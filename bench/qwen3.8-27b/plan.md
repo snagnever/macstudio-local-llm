@@ -30,7 +30,7 @@ seed 42 for benches.
 | # | Task | Status |
 |---|---|---|
 | 1 | Preflight + speed probe (+ 3.6 control) | ✅ 2026-08-15 |
-| 2 | Context-vs-speed sweep (depth 0.5k → 60k) | ⬜ |
+| 2 | Context-vs-speed sweep (depth 0.5k → 60k) | ✅ 2026-08-15 |
 | 3 | MTP A/B (`qwen3.8-27b-mtp` head, draft depth 2) | ⬜ |
 | 4 | Cheap quality signals — jdhodges, Veerman, HumanEval | ⬜ |
 | 5 | LiveCodeBench v6 (n=50) vs 3.6's 62 % | ⬜ |
