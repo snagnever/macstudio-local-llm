@@ -1,0 +1,27 @@
+{
+  "model": "qwen3.6-27b",
+  "timestamp": "2026-08-15T17:13:17.478046",
+  "base_url": "http://127.0.0.1:1234/v1",
+  "rows": [
+    {
+      "label": "sustained_decode",
+      "prompt_tokens": 47,
+      "completion_tokens": 1599,
+      "reasoning_tokens": 1599,
+      "ttft_s": 0.7,
+      "total_s": 79.22,
+      "decode_tok_s": 20.4,
+      "effective_tok_s": 20.2
+    },
+    {
+      "label": "prefill_8k5",
+      "prompt_tokens": 9551,
+      "completion_tokens": 255,
+      "reasoning_tokens": 255,
+      "ttft_s": 39.86,
+      "total_s": 52.46,
+      "decode_tok_s": 20.2,
+      "effective_tok_s": 4.9
+    }
+  ]
+}
