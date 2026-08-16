@@ -1,0 +1,19 @@
+{
+  "task": "Task 3 — MTP A/B (Qwen3.8-27B MLX 6bit + Qwen3.8-27B-MTP-8bit draft)",
+  "date": "2026-08-16",
+  "harness": "mlx-vlm 0.6.13 CLI (mlx_vlm.generate), wall-clock decode t/s = (gen-1)/(t_full - t_load); t_load~2.4s workload/config-independent",
+  "why_not_lmstudio": "LM Studio MLX engine (1.10.0/1.11.0) rejects speculation: 'Speculative decoding is not supported for batched MLX models'. 6bit has 0 embedded MTP tensors (2180 total); load-time draft-model is llama.cpp-only. Only reachable via mlx-vlm/mlx-lm direct.",
+  "main_model": "lmstudio-community/Qwen3.8-27B-MLX-6bit",
+  "draft_model": "mlx-community/Qwen3.8-27B-MTP-8bit (31 tensors, draft-only, reuses main embeddings; mtp_use_dedicated_embeddings=false)",
+  "sampling": "temp 0 (greedy) — best-case acceptance; vendor recommends temp 1.0 thinking / 0.7 instruct, acceptance would be lower",
+  "off_baseline_tps": 21.1,
+  "off_note": "workload-independent ~21 t/s, matches Tasks 1-2 sustained decode",
+  "block_size_semantics": "draft-block-size N drafts N-1 tokens/round (block2=1 draft, block3=2 drafts); vendor native MTP block size = 3",
+  "results": [
+    {"workload": "code (LRU cache)",        "block": 3, "decode_tps": 46.3, "speedup": 2.20, "acceptance_pct": 85.2},
+    {"workload": "prose (expository)",       "block": 3, "decode_tps": 38.7, "speedup": 1.83, "acceptance_pct": 63.9},
+    {"workload": "prose (expository)",       "block": 2, "decode_tps": 32.4, "speedup": 1.53, "acceptance_pct": 78.8},
+    {"workload": "creative (short story)",   "block": 3, "decode_tps": 36.3, "speedup": 1.73, "acceptance_pct": 56.3}
+  ],
+  "verdict": "MTP is a real 1.7x-2.2x decode lever on 3.8 (block3 optimal, matching vendor native block size 3), scaling with token predictability (code 2.2x > prose 1.8x > creative 1.7x). BUT unreachable through the LM Studio daily-driver stack — needs mlx-vlm as the server. Speed-at-parity verdict (Tasks 1-2) holds for the LM Studio path; MTP only changes the calculus if serving moves to mlx-vlm/mlx-lm."
+}

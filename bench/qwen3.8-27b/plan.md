@@ -31,7 +31,7 @@ seed 42 for benches.
 |---|---|---|
 | 1 | Preflight + speed probe (+ 3.6 control) | ✅ 2026-08-15 |
 | 2 | Context-vs-speed sweep (depth 0.5k → 60k) | ✅ 2026-08-15 |
-| 3 | MTP A/B (`qwen3.8-27b-mtp` head, draft depth 2) | ⬜ |
+| 3 | MTP A/B (`qwen3.8-27b-mtp` head, draft depth 2) | ✅ 2026-08-16 — 1.7-2.2× via mlx-vlm; **unreachable in LM Studio** (batched MLX) |
 | 4 | Cheap quality signals — jdhodges, Veerman, HumanEval | ⬜ |
 | 5 | LiveCodeBench v6 (n=50) vs 3.6's 62 % | ⬜ |
 | 6 | Terminal-Bench 2.x vs 3.6's 31.5 % — the slot-deciding bench | ⬜ |

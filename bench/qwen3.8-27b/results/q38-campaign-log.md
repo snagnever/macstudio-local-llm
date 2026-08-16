@@ -151,3 +151,73 @@ min — the same viability envelope the 3.6 has.
 
 Raw: [`q38-ctxspeed.json`](q38-ctxspeed.json),
 [`q36-control-ctxspeed.json`](q36-control-ctxspeed.json).
+
+---
+
+## Task 3 — MTP A/B (2026-08-16)
+
+Vendor guidance consulted first ([Qwen3.8-27B card](https://huggingface.co/Qwen/Qwen3.8-27B),
+[MTP-8bit card](https://huggingface.co/mlx-community/Qwen3.8-27B-MTP-8bit)): the MTP
+head is a **draft-only adapter** (31 tensors, reuses the target's embeddings/LM-head,
+`mtp_use_dedicated_embeddings=false`), **native block size 3**, paired via
+`--draft-model`. Recommended sampling is temp 1.0 (thinking) / 0.7 (instruct) — we
+benched temp 0 for a clean speed A/B (greedy = best-case acceptance).
+
+### The finding that shaped the run: MTP is unreachable through LM Studio
+
+The plan assumed `lms load --speculative-draft-mtp` would toggle it. It does not,
+for three independently confirmed reasons:
+
+1. **`--speculative-draft-mtp` is a no-op on the 6-bit.** The build carries **0 of
+   2180 tensors** for the MTP layer (stripped — that is *why* the head ships
+   separately), so the embedded-MTP flag has nothing to attach.
+2. **Load-time draft-*model* is llama.cpp-only.** `--speculative-draft-simple
+   --speculative-draft-model` errors: *"Load-time draft-model speculative decoding
+   is only supported by the llama.cpp engine … use the prediction-time draft-model
+   setting for native llama.cpp or MLX models."*
+3. **The prediction-time path is blocked by the batched MLX engine.** Setting
+   `draftModel` via the `lmstudio` Python SDK (the prediction-time route) returns
+   *"Speculative decoding is not supported for **batched MLX models**"* on both
+   MLX runtimes that can run 3.8 (1.11.0 and 1.10.0). 1.6.0 is too old to load the
+   model at all (vision arch unrecognised). `--parallel 1` does not help — "batched"
+   is the engine architecture, not the parallel count.
+
+So on the LM Studio MLX stack the daily driver actually uses, **MTP cannot be
+turned on.** Quantified instead via the vendor's documented path, `mlx-vlm 0.6.13`
+(`mlx_vlm.generate --draft-model … --draft-kind mtp --draft-block-size N`), same
+6-bit weights. Decode t/s measured wall-clock as `(gen−1)/(t_full − t_load)`,
+`t_load ≈ 2.4 s` (workload/config-independent). `draft-block-size N` drafts N−1
+tokens/round (block2 = 1 draft, block3 = 2 drafts).
+
+### Result — a real 1.7–2.2× decode lever, workload-scaled
+
+| workload | OFF t/s | block3 t/s | speedup | draft acceptance |
+|---|---:|---:|---:|---:|
+| code (LRU cache) | 21.0 | **46.3** | **2.20×** | 85.2 % |
+| prose (expository) | 21.2 | 38.7 | 1.83× | 63.9 % |
+| creative (short story) | 21.0 | 36.3 | 1.73× | 56.3 % |
+| prose, block2 (1 draft) | 21.2 | 32.4 | 1.53× | 78.8 % |
+
+OFF decode is flat ~21 t/s across workloads (confirms Tasks 1-2). **block3 (2 drafts,
+= vendor native block size 3) beats block2** everywhere — the extra accepted draft
+outweighs the lower per-draft acceptance. Speedup tracks token predictability: code
+(85 % accept) → 2.2×, creative (56 %) → 1.7×. Squarely inside the vendor's 1.4–2.2×
+claim and consistent with the 3.6 "per-workload toggle" verdict
+([[qwen36-mtp-tuning-verdict]]).
+
+### Verdict
+
+MTP is a **genuine ~1.8× (up to 2.2× on code) decode win** for Qwen3.8-27B — but
+**not from the LM Studio MLX server**, which is what Tasks 1-2 (and the daily
+driver) use. The speed-at-parity verdict stands *for the LM Studio path*. MTP only
+re-enters the agent-slot argument if serving moves to **mlx-vlm / mlx-lm** (or a
+GGUF + llama.cpp draft build). Two caveats before banking the number: (a) temp 0
+greedy is the acceptance ceiling — vendor temps 0.7–1.0 will accept less; (b) the
+mlx-vlm harness differs from the LM Studio bench used for the q36-mtp baseline, so
+compare the **ratios/acceptance**, not absolute t/s, across generations.
+
+Follow-up flagged: the context-flag anomaly (`--context-length 65536` loads at
+262144; API `loaded_context_length=262144`) means Tasks 1-2 may have run at 262k,
+not 65k — harmless to those A/Bs (both arms identical) but worth a note.
+
+Raw: [`q38-mtp-ab.json`](q38-mtp-ab.json), logs `mlxvlm-mtp-*.log`.
