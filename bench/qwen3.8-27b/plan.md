@@ -33,6 +33,7 @@ seed 42 for benches.
 | 2 | Context-vs-speed sweep (depth 0.5k → 60k) | ✅ 2026-08-15 |
 | 3 | MTP A/B (`qwen3.8-27b-mtp` head, draft depth 2) | ✅ 2026-08-16 — 1.7-2.2× via mlx-vlm; **unreachable in LM Studio** (batched MLX) |
 | 4 | Cheap quality signals — jdhodges, Veerman, HumanEval | ✅ 2026-08-17 — **NO-GO**: 87.5/92 · 67/75 · 84 % vs 3.6's 95/83.3/93, below at temp 0 AND vendor temp 1.0 |
+| 4b | 8-bit quant control (isolate quant vs model) | ✅ 2026-08-17 — quant partial: 8-bit 90/75/85 recovers tool-calling but clears no 3.6 baseline; coding quant-insensitive → residual is model |
 | 5 | LiveCodeBench v6 (n=50) vs 3.6's 62 % | ⛔ SKIPPED — gate STOP |
 | 6 | Terminal-Bench 2.x vs 3.6's 31.5 % — the slot-deciding bench | ⛔ SKIPPED — gate STOP |
 | 7 | Vision signals (new capability, no 3.6 baseline) | ⬜ optional — orthogonal to the swap decision |

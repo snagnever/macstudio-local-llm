@@ -286,3 +286,40 @@ mode (the 14-min HumanEval truncation).
 
 Raw: [`q38-cheap-signals.json`](q38-cheap-signals.json), logs `q38-jdhodges-*.log`,
 `q38-veerman-*.log`, `q38-humaneval-t0.log`.
+
+---
+
+## Task 4b — 8-bit quant control (2026-08-17)
+
+Why: the 6-bit gate loss could be *quant* (an early MLX conversion of a days-old
+arch) or *model*. The plan earmarked the 8-bit build as the control. Same gate,
+same conditions (temp 0, seed 42, thinking ON), on `qwen3.8-27b-mlx@8bit`.
+
+| suite | 6-bit | **8-bit** | 3.6 baseline | quant effect | still vs 3.6 |
+|---|---:|---:|---:|---|---:|
+| jdhodges (40) | 87.5 % | **90 %** (36/40) | 95 % | **+2.5 pp** (recovers) | −5 pp |
+| Veerman (12) | 66.7 % | **75 %** (9/12) | 83.3 % | **+8.3 pp** (recovers) | −8 pp |
+| HumanEval (100) | 84 % | **85 %** (85/100) | 93 % | +1 pp (noise) | −8 pp |
+
+### Verdict — quant damage is real but SELECTIVE and PARTIAL
+
+- **Tool-calling is quant-sensitive.** The naive 6-bit conversion cost ~3-8 pp of
+  format adherence; the 8-bit recovers it. This is genuine quant damage — the 6-bit
+  MLX build of this new arch is *not* the near-lossless quant the 3.6's 6-bit was.
+- **Coding is quant-insensitive.** HumanEval 84 → 85 % is noise; both quants sit
+  ~8 pp under the 3.6. Pure model. (8-bit also had 0 truncations vs the 6-bit's 1.)
+- **Even near-lossless 8-bit clears none of the three 3.6 baselines** (90<95, 75<83,
+  85<93). The `no_tool_called` Veerman failures **persist quant-free** (same p12
+  redundant_weather) → a model behavior, not quant noise.
+
+**So the expectation gap = ~half quant (tool-calling only) + half model.** 3.8 was
+*partly* wronged by the 6-bit conversion, but corrected to 8-bit it is **still
+genuinely weaker than the 3.6-27B on pure text**. The residual is the campaign's
+causal hypothesis #2 (multimodal/agentic generalist vs text specialist — a 27.8 B
+now carrying a vision encoder + agentic RL, trading pure-text tool/code) plus the
+thinking-mode "deliberate out of the tool call" behavior. **NO-GO stands, now robust
+to quant.** (Note we still did not test 3.8's *claimed* winning axis — agentic loops
+/ vision; that was Tasks 6/7, gated out.)
+
+Raw: [`q38-8bit-quant-control.json`](q38-8bit-quant-control.json), logs
+`q38-8bit-*.log`.
