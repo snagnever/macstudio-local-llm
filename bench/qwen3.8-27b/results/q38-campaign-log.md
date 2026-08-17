@@ -214,7 +214,16 @@ not permanent — the batched-MLX block reads as "not implemented yet" and a fut
 LM Studio runtime may add it (re-run the engagement probe on each `lms runtime`
 bump). The speed-at-parity verdict stands *for today's LM Studio path*. MTP is
 reachable now only if serving moves to **mlx-vlm / mlx-lm** (`mlx_vlm.server` keeps
-the same 6-bit weights, OpenAI API) or a GGUF + llama.cpp draft build. Two caveats before banking the number: (a) temp 0
+the same 6-bit weights, OpenAI API) or a GGUF + llama.cpp draft build.
+
+**Daily-realistic number (vendor temp 1.0 / top_p 0.95, thinking ON, via
+`mlx_vlm.server`, 2026-08-17):** the temp-0 table above is the acceptance ceiling; at
+the vendor's own sampling the win shrinks but survives — **code ~43 t/s (2.05×)**,
+**prose ~29.8 t/s (1.42×)**, vs the flat ~21 t/s OFF baseline. Code holds (predictable
+tokens survive the sampling noise); prose drops more (1.83× → 1.42×). Sanity: the
+server's temp-0 reads matched the Task 3 CLI (code 44.5 vs 46.3, prose 37.8 vs 38.7),
+and the server confirmed mlx-vlm's continuous-batching engine *does* speculate (unlike
+LM Studio's). top_k 20 not sent (no OpenAI field) → slightly conservative. Two caveats before banking the number: (a) temp 0
 greedy is the acceptance ceiling — vendor temps 0.7–1.0 will accept less; (b) the
 mlx-vlm harness differs from the LM Studio bench used for the q36-mtp baseline, so
 compare the **ratios/acceptance**, not absolute t/s, across generations.
