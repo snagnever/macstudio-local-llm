@@ -208,10 +208,13 @@ claim and consistent with the 3.6 "per-workload toggle" verdict
 ### Verdict
 
 MTP is a **genuine ~1.8× (up to 2.2× on code) decode win** for Qwen3.8-27B — but
-**not from the LM Studio MLX server**, which is what Tasks 1-2 (and the daily
-driver) use. The speed-at-parity verdict stands *for the LM Studio path*. MTP only
-re-enters the agent-slot argument if serving moves to **mlx-vlm / mlx-lm** (or a
-GGUF + llama.cpp draft build). Two caveats before banking the number: (a) temp 0
+**not from the LM Studio MLX server** *as of runtimes 1.10.0 / 1.11.0*, which is
+what Tasks 1-2 (and the daily driver) use. This is a current-version limitation,
+not permanent — the batched-MLX block reads as "not implemented yet" and a future
+LM Studio runtime may add it (re-run the engagement probe on each `lms runtime`
+bump). The speed-at-parity verdict stands *for today's LM Studio path*. MTP is
+reachable now only if serving moves to **mlx-vlm / mlx-lm** (`mlx_vlm.server` keeps
+the same 6-bit weights, OpenAI API) or a GGUF + llama.cpp draft build. Two caveats before banking the number: (a) temp 0
 greedy is the acceptance ceiling — vendor temps 0.7–1.0 will accept less; (b) the
 mlx-vlm harness differs from the LM Studio bench used for the q36-mtp baseline, so
 compare the **ratios/acceptance**, not absolute t/s, across generations.
@@ -221,3 +224,56 @@ Follow-up flagged: the context-flag anomaly (`--context-length 65536` loads at
 not 65k — harmless to those A/Bs (both arms identical) but worth a note.
 
 Raw: [`q38-mtp-ab.json`](q38-mtp-ab.json), logs `mlxvlm-mtp-*.log`.
+
+---
+
+## Task 4 — cheap quality signals = the gate (2026-08-17)
+
+Vendor sampling consulted first (card Best Practices: thinking temp 1.0 / top_p
+0.95 / top_k 20; instruct temp 0.7 / top_p 0.80; no coding-specific temp, unlike
+3.6). Run in **two phases** on the LM Studio 6-bit, thinking ON (3.8 default —
+terse), parallel 1:
+
+- **Phase A (gate)** — temp 0 / seed 42, matched to the 3.6 baseline *exactly*
+  (thinking-ON, native LM Studio tool parser, no template surgery — the way 3.6's
+  95% was scored). This is the clean, deterministic comparison.
+- **Phase B (sensitivity)** — vendor temp 1.0 / top_p 0.95, tool-calling only,
+  seeds 1/2/3, to check whether the recommended sampling rescues any regression
+  (top_k 20 omitted — the harness sends temp/top_p/seed only).
+
+### Result — below the incumbent on every axis
+
+| suite | 3.8 temp 0 | 3.8 temp 1.0 (mean, seeds) | 3.6-27B baseline | Δ |
+|---|---:|---:|---:|---:|
+| jdhodges (40) | 87.5 % (35/40) | **92.0 %** (92/92/92) | 95 % (38/40) | −3 to −7.5 pp |
+| Veerman (12) | 66.7 % (8/12) | **75.0 %** (67/75/83) | 83.3 % (10/12) | −8 to −16 pp |
+| HumanEval (100) | **84 %** (84/100) | — | 93 % | −9 pp |
+
+Vendor temp 1.0 **narrows** the tool-calling gap — jdhodges 87.5 → 92 % (rock-stable
+across 3 seeds), Veerman 67 → 75 % mean — but **clears neither baseline**, and
+Veerman is high-variance (67-83 %). The two temp-0 Veerman failures were
+`no_tool_called` (implicit_weather, redundant_weather): 3.8 thinking-reasons its way
+*out* of calling the tool. HumanEval is a saturated bench (LCB is the canonical code
+signal) and **1 of its 15 FAILs was a truncation** — Q85 `sort_array` spiraled to
+the 16,383-token cap over 822 s (~14 min) and got cut; trunc-adjusted ≈ 86 %, still
+under 93 %.
+
+### Verdict — NO-GO, robust to sampling. Gate = STOP.
+
+3.8 is below the 3.6-27B on all three cheap signals, at both temp 0 and the vendor's
+own recommended sampling. The vendor's agentic-improvement pitch (Terminal-Bench 2.1
+73 vs 63, the entire reason for this campaign) **does not survive local measurement**
+on these tool-calling / coding proxies — the same "vendor numbers run hot on this
+rig" pattern the 3.6 set (claimed T-Bench 59.3, measured 31.5 %). Per the plan's gate
+rule, **do not spend the ~35 h of Task 5 (LCB) + Task 6 (T-Bench)**.
+
+Combined with Tasks 1-3 (speed/memory at parity on the LM Studio path; MTP a real
+1.8× lever but only via mlx-vlm), the campaign verdict is: **3.8-27B does not displace
+the 3.6-27B for its Planning/agent role.** The only axes left where 3.8 could still
+win are **knowledge** (MMLU/MATH/GPQA/DROP — not run, the same untested gap as the
+ds4 campaign) and **vision** (new capability, Task 7) — neither justifies the swap for
+the current role. Also confirmed: 3.8 did **not** fix the 3.6 thinking-spiral failure
+mode (the 14-min HumanEval truncation).
+
+Raw: [`q38-cheap-signals.json`](q38-cheap-signals.json), logs `q38-jdhodges-*.log`,
+`q38-veerman-*.log`, `q38-humaneval-t0.log`.

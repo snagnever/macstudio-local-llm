@@ -32,12 +32,15 @@ seed 42 for benches.
 | 1 | Preflight + speed probe (+ 3.6 control) | ✅ 2026-08-15 |
 | 2 | Context-vs-speed sweep (depth 0.5k → 60k) | ✅ 2026-08-15 |
 | 3 | MTP A/B (`qwen3.8-27b-mtp` head, draft depth 2) | ✅ 2026-08-16 — 1.7-2.2× via mlx-vlm; **unreachable in LM Studio** (batched MLX) |
-| 4 | Cheap quality signals — jdhodges, Veerman, HumanEval | ⬜ |
-| 5 | LiveCodeBench v6 (n=50) vs 3.6's 62 % | ⬜ |
-| 6 | Terminal-Bench 2.x vs 3.6's 31.5 % — the slot-deciding bench | ⬜ |
-| 7 | Vision signals (new capability, no 3.6 baseline) | ⬜ |
+| 4 | Cheap quality signals — jdhodges, Veerman, HumanEval | ✅ 2026-08-17 — **NO-GO**: 87.5/92 · 67/75 · 84 % vs 3.6's 95/83.3/93, below at temp 0 AND vendor temp 1.0 |
+| 5 | LiveCodeBench v6 (n=50) vs 3.6's 62 % | ⛔ SKIPPED — gate STOP |
+| 6 | Terminal-Bench 2.x vs 3.6's 31.5 % — the slot-deciding bench | ⛔ SKIPPED — gate STOP |
+| 7 | Vision signals (new capability, no 3.6 baseline) | ⬜ optional — orthogonal to the swap decision |
 
-Gate after Task 4: if the cheap signals don't clear the 3.6, don't spend the
-~35 h that Tasks 5+6 cost.
+Gate after Task 4: **STOP.** The cheap signals did not clear the 3.6 (below on all
+three, robust to sampling), so Tasks 5+6 (~35 h) are skipped. **Campaign verdict:
+3.8-27B does not displace the 3.6-27B for its Planning/agent role.** Untested axes
+where 3.8 could still win: knowledge (MMLU/MATH/GPQA/DROP) and vision (Task 7) —
+neither justifies the swap for the current role.
 
 Results: [results/q38-campaign-log.md](results/q38-campaign-log.md)
