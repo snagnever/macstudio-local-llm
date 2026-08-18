@@ -381,3 +381,52 @@ format parity with the 3.6's 6-bit baseline, and 4b already showed 8-bit clears 
 
 Raw: [`q38-tbench-mtp.json`](q38-tbench-mtp.json), trials in
 `logs/tbench-runs/q38-mtp-tbench/`, driver `logs/q38-tbench-mtp-driver.log`.
+
+---
+
+## Addendum — MTP **and** prefix caching together (2026-08-18)
+
+Checked upstream for anything newer on serving this model with MTP plus a prompt
+cache. Two findings, one of which changes the rig's serving defaults.
+
+**LM Studio: unchanged.** MLX runtime 1.11.0 (latest installed) still raises
+`SpeculativeDecodingNotSupportedError` on batched MLX; upstream issues
+[mlx-engine#269](https://github.com/lmstudio-ai/mlx-engine/issues/269) and
+[bug-tracker#1519](https://github.com/lmstudio-ai/lmstudio-bug-tracker/issues/1519)
+are open. Still no MLX prefix caching either.
+
+**mlx-vlm 0.6.13 has Automatic Prefix Caching, and it runs alongside MTP.** APC is
+off by default, which is why every prior measurement on this rig saw no reuse. Turn
+it on with `APC_ENABLED=1` (optional `APC_DISK_PATH` for a disk tier). The server
+then logs both `APC enabled (block_size=16, num_blocks=2048, hash=fast, disk=True)`
+and `Drafter ready; speculative decoding enabled.`
+
+| test (11.3k-token prefix) | cold | warm | speedup |
+|---|---:|---:|---:|
+| identical request repeated | 48.33 s | **1.35 s** | 35.9× |
+| append-turn (agent loop shape) | 48.33 s | **1.29 s** | 37.6× |
+| second append-turn | 48.33 s | **2.00 s** | 24.2× |
+| temp 0, outputs compared | 32.27 s | **3.46 s** | 9.3×, **identical output** |
+
+Decode with APC on: 39.3 tok/s code, 33.0 tok/s prose — run-to-run variance against
+the 43 / 29.8 measured with APC off. **APC costs MTP nothing.**
+
+Qwen3.8 is a hybrid cache (64 layers = 3× `ArraysCache` for the Gated DeltaNet state
++ 1× `KVCache`, repeating). `ArraysCache` is checkpoint-capable but not pageable, so
+APC runs in **`mode=exact`** — whole-prefix reuse, not block-level. Exact mode still
+covers the append-only chat shape, which is what the table measures.
+
+### What this means for Task 6
+
+**Task 6 spent ~49 % of its wall clock re-prefilling.** 9.18 M prompt tokens at
+~236 tok/s is ~10.8 h of the 22.2 h run. The agent timeout is wall-clock, so that
+time came directly out of the turn budget. This does **not** overturn the verdict —
+the 3.6 baseline paid the same tax on LM Studio, so the comparison stays fair, and
+3.8 emitted 25 % *fewer* output tokens, so it was not clock-starved. But a rerun with
+APC on would be a materially different experiment for both models.
+
+**Not verified:** APC hit rate inside the actual terminus-2 loop (it rebuilds its
+prompt each turn), disk-tier reuse across restarts, memory pressure over a long run,
+and any effect on scores — only speed was measured.
+
+Raw: [`q38-apc-mtp.json`](q38-apc-mtp.json), server log `logs/mlxvlm-apc.log`.

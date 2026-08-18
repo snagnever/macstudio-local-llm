@@ -1,0 +1,37 @@
+{
+  "finding": "mlx-vlm 0.6.13 runs Automatic Prefix Caching (APC) and MTP speculative decoding AT THE SAME TIME on Qwen3.8-27B. Prefill on a repeated prefix drops 9-36x; MTP decode is unaffected.",
+  "date": "2026-08-18",
+  "why_it_matters": "Task 6 measured 9.18 M prompt tokens vs 0.41 M output tokens over 89 T-Bench tasks. At ~236 tok/s prefill that is ~10.8 h of the 22.2 h wall clock, ~49 %, spent re-prefilling. Every prior measurement on this rig assumed no MLX prefix caching (verified true for LM Studio, and true for mlx-vlm with APC OFF, which is the default).",
+  "how_to_enable": {
+    "env": {"APC_ENABLED": "1", "APC_DISK_PATH": "/Users/vitor/.cache/mlxvlm-apc (optional, survives restarts)", "APC_DISK_MAX_GB": "40", "APC_BLOCK_SIZE": "16 (default)", "APC_NUM_BLOCKS": "2048 (default)"},
+    "command": "APC_ENABLED=1 APC_DISK_PATH=~/.cache/mlxvlm-apc APC_DISK_MAX_GB=40 python -m mlx_vlm.server --model <6bit> --draft-model <MTP-8bit> --draft-kind mtp --draft-block-size 3 --host 127.0.0.1 --port 8080",
+    "runtime_toggle": "PATCH /v1/settings with apc_enabled (reloads text models)",
+    "confirm_in_log": ["APC enabled (block_size=16, num_blocks=2048, hash=fast, disk=True)", "Drafter ready; speculative decoding enabled.", "APC self-check ok mode=exact schema=v1 layers=64"]
+  },
+  "cache_layout": {
+    "note": "Qwen3.8 (model_type qwen3_5) is hybrid: 64 layers as 3x ArraysCache (Gated DeltaNet recurrent state) + 1x KVCache, repeating.",
+    "apc_mode": "exact",
+    "why": "ArraysCache is CHECKPOINT-capable (whole-prefix snapshot), not PAGEABLE, so APC falls back from block-level to exact whole-prefix reuse. Exact mode still covers the append-only chat/agent shape, which is what the measurements below show."
+  },
+  "measurements": {
+    "prefill_11.3k_tokens_temp1": {"cold_s": 48.33, "repeat_identical_s": 1.35, "append_turn_1_s": 1.29, "append_turn_2_s": 2.00, "speedup": "24-38x"},
+    "prefill_temp0_correctness": {"cold_s": 32.27, "warm_s": 3.46, "speedup": 9.3, "outputs_identical": true},
+    "decode_with_apc_on": {"code_tok_s": 39.3, "prose_tok_s": 33.0, "reference_apc_off": {"code_tok_s": 43, "prose_tok_s": 29.8}, "reading": "within run-to-run variance — APC does not cost MTP anything"}
+  },
+  "not_verified": [
+    "APC behaviour inside the actual terminus-2 agent loop (the harness rebuilds its prompt each turn; exact-mode hit rate there is unmeasured)",
+    "disk-tier reuse across a server restart",
+    "long-run memory pressure with a 2048-block pool plus the 21 GiB model plus the drafter",
+    "whether APC changes T-Bench scores — only speed was measured here"
+  ],
+  "lm_studio_status": {
+    "mlx_runtime_installed": "1.11.0 (latest)",
+    "speculative_decoding": "still blocked — SpeculativeDecodingNotSupportedError on batched MLX; upstream issues lmstudio-ai/mlx-engine#269 and lmstudio-ai/lmstudio-bug-tracker#1519 remain open",
+    "prefix_caching": "not available for MLX (measured earlier: 3 identical calls 10.23/10.08/10.11 s, ratio 0.99)",
+    "conclusion": "mlx-vlm is now strictly ahead of LM Studio for MLX serving on this rig: MTP + prefix caching vs neither."
+  },
+  "upstream": {
+    "mlx_vlm_version": "0.6.13",
+    "related_open_issue": "Blaizzy/mlx-vlm#999 — server calls mx.clear_cache() after every request, filed against 0.4.4. APC in 0.6.13 supersedes it for the reuse case; the issue is still open."
+  }
+}
