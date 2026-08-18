@@ -323,3 +323,61 @@ to quant.** (Note we still did not test 3.8's *claimed* winning axis — agentic
 
 Raw: [`q38-8bit-quant-control.json`](q38-8bit-quant-control.json), logs
 `q38-8bit-*.log`.
+
+---
+
+## Task 6 — Terminal-Bench 2.0, the slot-deciding bench (2026-08-17 → 18)
+
+Task 6 was gated out after Task 4, then **run anyway on request**. The reason is
+sound: Tasks 4/4b measure single-shot tool-calling and code. They do **not** measure
+the agentic loop — the one axis the vendor claims 3.8 improved (T-Bench 2.1 **73.0**
+vs the 3.6's 63.4). This run tests that claim directly, and gives 3.8 every
+advantage available.
+
+**Config.** `Qwen3.8-27B-MLX-6bit` served by `mlx_vlm.server` with the MTP draft head
+(block 3, ~2× decode), vendor thinking sampling (temp 1.0 / top_p 0.95 / top_k 20),
+89 tasks via `harbor run --dataset terminal-bench/terminal-bench-2 --agent terminus-2
+--agent-timeout-multiplier 0.5`. 22 h 10 min wall clock. Identical dataset, agent and
+timeout multipliers to the 3.6 baseline.
+
+| | pass | % | wall |
+|---|---:|---:|---:|
+| **Qwen3.6-27B** 6-bit (baseline) | 28/89 | **31.5 %** | 18.9 h |
+| **Qwen3.8-27B** 6-bit + MTP + vendor sampling | 19/89 | **21.3 %** | 22.2 h |
+| | | **−10.2 pp** | |
+
+**Paired analysis (same 89 tasks).** 16 both · **3 only 3.8** (cancel-async-tasks,
+custom-memory-heap-crash, prove-plus-comm) · **12 only 3.6** (build-pmars,
+build-pov-ray, configure-git-webserver, fix-code-vulnerability, fix-ocaml-gc,
+headless-terminal, hf-model-inference, large-scale-text-editing, mcmc-sampling-stan,
+pytorch-model-recovery, sqlite-with-gcov, vulnerable-secret). McNemar exact,
+**two-sided p = 0.035** — the loss is significant, not sampling noise.
+
+### The two advantages 3.8 held, and lost under anyway
+
+1. **MTP speed.** The agent timeout is wall-clock, so ~2× decode buys more turns.
+   The real effect is ~18 %, not 2×, because **prefill dominates** the agent loop
+   (9.2 M input vs 0.41 M output tokens) and MTP does not accelerate prefill.
+   *(This corrects the "~2× more turns" figure written in the driver script header.)*
+2. **Vendor sampling.** Task 4 showed temp 1.0 / top_p 0.95 / top_k 20 **helps** the
+   3.8 (jdhodges 87.5 → 92 %). The 3.6 baseline ran terminus-2 defaults.
+
+The token accounting closes the "it ran out of clock" escape: **3.8 emitted 409 k
+output tokens against the 3.6's 548 k — 25 % fewer, at twice the decode rate.** It
+was not starved for time. It did less work per task.
+
+### Verdict — the agentic claim does not survive local measurement
+
+**Task 6 confirms the Task 4 gate instead of overturning it.** The one axis where 3.8
+was supposed to win is the axis where it loses hardest, and by the widest margin of
+the campaign. Same trap as the vendor's 3.6 numbers (59.3 claimed, 31.5 % measured):
+the headline needs the vendor's own scaffold.
+
+Caveats, in full, in [`q38-tbench-mtp.json`](q38-tbench-mtp.json). The one worth
+naming here: the run used **6-bit**, and Task 4b showed the 6-bit specifically costs
+3.8 ~3-8 pp on tool-calling. An 8-bit rerun would score higher. It would also break
+format parity with the 3.6's 6-bit baseline, and 4b already showed 8-bit clears no
+3.6 baseline — so it changes the size of the loss, not its direction.
+
+Raw: [`q38-tbench-mtp.json`](q38-tbench-mtp.json), trials in
+`logs/tbench-runs/q38-mtp-tbench/`, driver `logs/q38-tbench-mtp-driver.log`.
