@@ -20,9 +20,10 @@
 #   splash-concurrency-2026-10: k2c* = k2a on Splash 1.5.0 with N parallel probe streams; w1zc1/w1zc2a = w1c1/w1c2a
 #   on mlx-serve 26.10.3
 #   claude-code-concurrency-2026-11: rc*/rm* = real Claude Code sessions (run-claude-pair.sh) on k2c1 / w1zc1 servers
+#   strata-smoke-2026-11: s6 = Strata 0.2.13 on the k6 GGUF (unsloth UD-IQ4_XS V3.1), port 8080
 set -euo pipefail
 
-CAND="${1:?uso: $0 <c1|c2|c3|c4|u1|u2|n1|n2|n2p|n2o|n2o2|n2q4|w1|m1|m1b|m1t|m1h|m1th|m1p|m1hp|m1v|m1x|m1q|m1xq|m1s|o1|d1|r27|r27b|m27|m27f|o27|s27|s27g|s27r|n2x|n2xd|w1x|w1q4|w1xq4|w1c8|w1xc8|w1p8|w1xp8|o1rm|s1m|w1t|n2t|o1x|o1r|x1|g0|g1|g1m|o27q8|o27q4|o27sw|r27d|r27m|w27d|w27m|k27|l27|l27n|w1c1|w1c1a|w1c1x2|w1c2|w1c2a|w1c2m8|w1c4|w1c4a|w1c2L|w1c2m4|w1c2q8|w1c2m4q8|w1c2ap3|w1c2ap5|w1c3a|w1zc1|w1zc2a|k2c1|k2c1a|k2c1x2|k2c2|k2c2a|k2c3a|k2c4|k2c4a|k2c2L|k2c2LL|k2c2Ls|k2c2ad1|k2c2ad0|k2c2v|rc1|rc2|rc2s|rc2d|rm1|rm2|rm2s|w1z|n2z|t6z|k1|k1a|k2|k2a|k2ab|k2as|k2m|k3|k3a|k3ab|k3ma|k3r|k3f|k2f|k2g|k3g|k2h|z0h|z1h|z2h|z3h|z4h|w1zq4|n2zq4|r1zy|r1|r1z> <ctx> [--scenarios a,b] [--repeat N] [--temperature T] [--tag X] [--yarn F] [--generation-mode M] [--exec CMD] [--print]}"
+CAND="${1:?uso: $0 <c1|c2|c3|c4|u1|u2|n1|n2|n2p|n2o|n2o2|n2q4|w1|m1|m1b|m1t|m1h|m1th|m1p|m1hp|m1v|m1x|m1q|m1xq|m1s|o1|d1|r27|r27b|m27|m27f|o27|s27|s27g|s27r|n2x|n2xd|w1x|w1q4|w1xq4|w1c8|w1xc8|w1p8|w1xp8|o1rm|s1m|w1t|n2t|o1x|o1r|x1|g0|g1|g1m|o27q8|o27q4|o27sw|r27d|r27m|w27d|w27m|k27|l27|l27n|w1c1|w1c1a|w1c1x2|w1c2|w1c2a|w1c2m8|w1c4|w1c4a|w1c2L|w1c2m4|w1c2q8|w1c2m4q8|w1c2ap3|w1c2ap5|w1c3a|w1zc1|w1zc2a|k2c1|k2c1a|k2c1x2|k2c2|k2c2a|k2c3a|k2c4|k2c4a|k2c2L|k2c2LL|k2c2Ls|k2c2ad1|k2c2ad0|k2c2v|rc1|rc2|rc2s|rc2d|rm1|rm2|rm2s|w1z|n2z|t6z|k1|k1a|k2|k2a|k2ab|k2as|k2m|k3|k3a|k3ab|k3ma|k3r|k3f|k2f|k2g|k3g|k2h|z0h|z1h|z2h|z3h|z4h|s6|w1zq4|n2zq4|r1zy|r1|r1z> <ctx> [--scenarios a,b] [--repeat N] [--temperature T] [--tag X] [--yarn F] [--generation-mode M] [--exec CMD] [--print]}"
 CTX="${2:?ctx obrigatorio}"; shift 2
 SCENARIOS=""; REPEAT=1; TEMP=1.0; TAG=""; YARN=""; GENMODE=""; PRINT=""; EXEC_CMD=""
 # A bateria troca o probe só quando o chamador passa --exec. Um FLASHNEXT_EXEC herdado do shell é ignorado.
@@ -531,6 +532,17 @@ print(f"{int(ok)} {found_factor} {found_ctx}")
       export QWEN38_SPLASH_BIN="$SBIN" QWEN38_SPLASH_EXPECTED_VERSION="$SVER" QWEN38_SPLASH_PORT=8585
       export QWEN38_SPLASH_EXTRA_ARGS="--verify-rows $VR$KVF"
       unset SPLASH_DRAFTER ;;
+  s6)
+      # strata-smoke-2026-11: Strata 0.2.13 (d2f0964), Metal engine built from source, on the k6 GGUF (unsloth
+      # UD-IQ4_XS V3.1 at 084c631; Strata pins the same four SHA-256 as UD-IQ4_XS-v31). Strata's setup repacked it
+      # into its own GPU file and wrote the config; run-strata.sh copies it with --max-context set to the band.
+      LAUNCHER="$HARNESS/run-strata.sh"; ARM=S; PORT=8080; RUNTIME=strata; REV=v0.2.13-d2f0964
+      MODEL_DIR="$HOME/.local/share/strata-gguf/UD-IQ4_XS-v31"; MODEL_REV=084c631ac221016019d6e0a863afe92d90edd3b0
+      # Strata has no /tokenize endpoint, and its pack's tokenizer.json is not in the HF format: the probe counts
+      # fixture tokens with the Flash-Next HF tokenizer of the IQDIR pack, in the oMLX venv (it has transformers).
+      PROBE_PY="$OMLX_072/bin/python"; TOKENIZER="$IQDIR"; SERVER_NAME=strata; METRICS=""
+      export STRATA_DIR="$OPT/strata-v0.2.13" STRATA_CONFIG="${STRATA_CONFIG:-$OPT/strata-v0.2.13/strata-unsloth-ud-iq4_xs-v31.json}"
+      export QWEN38_CTX_SIZE="$CTX" QWEN38_STRATA_PORT=8080 QWEN38_STRATA_EXPECTED_COMMIT=d2f0964 ;;
   r1)
       # stack-updates-2026-10: mbrown-uno GSQ-RCO-Coder-MLX 50fa68c (256 experts + Lightning MTP) on oMLX 0.7.2, arm FG.
       LAUNCHER="$HARNESS/run-omlx.sh"; ARM=FG; PORT=8000; RUNTIME=omlx; REV=v0.7.2
