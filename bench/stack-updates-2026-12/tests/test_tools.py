@@ -299,3 +299,15 @@ def test_contract_c8_fails_when_177_accepts_negative_temperature(ac):
 def test_contract_161_runs_c1_to_c7_only(ac):
     rows = ac.run_checks(_server_177(400), "m", "1.6.1")
     assert [r["check"] for r in rows] == ["C1", "C2", "C3", "C4", "C5", "C6", "C7"]
+
+
+def test_opencode_24_drops_pure_and_runs_standalone(tmp_path, fake_bin):
+    # 2.4.5 refuses --pure ("Unrecognized flag") and otherwise talks to a shared background service.
+    from harness import command
+    fake_bin("opencode", "opencode v2.4.5")
+    argv = command("opencode", "x", tmp_path, tmp_path / "h", _target()).argv
+    assert "--pure" not in argv and "--standalone" in argv
+    assert argv[1:3] == ["run", "x"] and argv[argv.index("--model") + 1] == "rig/" + _target().model_id
+    fake_bin("opencode", "opencode v2.3.0")
+    old = command("opencode", "x", tmp_path, tmp_path / "h", _target()).argv
+    assert "--pure" in old and "--standalone" not in old

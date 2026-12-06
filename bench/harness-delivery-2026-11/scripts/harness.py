@@ -6,7 +6,7 @@ HARNESS_BIN_<NAME> replaces the executable (tests use it). HARNESS_TOOLS_BIN, wh
 HARNESS_SANDBOX=0 turns the macOS sandbox off (see sandboxed). HARNESS_SANDBOX_READ adds readable paths (a:b).
 HARNESS_PASS_ENV is a comma-separated list of extra parent variables to pass through (tests use it).
 Adapters follow the installed version (stack-updates-2026-12): OpenCode >= 2.3.1 turns background compaction and
-automations off; Pi >= 1.0 adds --no-mcp; dsh >= 0.2 reads a --patch list instead of settings.yaml, with the DeepSeek
+automations off, and >= 2.4 runs --standalone (no --pure); Pi >= 1.0 adds --no-mcp; dsh >= 0.2 reads a --patch list instead of settings.yaml, with the DeepSeek
 web search off. A binary whose version cannot be read gets the adapter of the harness-delivery campaign.
 """
 from __future__ import annotations
@@ -96,7 +96,9 @@ def _claude(prompt: str, home: Path, target: Target):
 
 
 def _opencode(prompt: str, home: Path, target: Target):
-    argv = [_bin("opencode"), "run", prompt, "--model", f"{PROVIDER}/{target.model_id}", "--pure"]
+    argv = [_bin("opencode"), "run", prompt, "--model", f"{PROVIDER}/{target.model_id}"]
+    # 2.4 removed --pure and runs sessions in a shared background service unless --standalone asks for a private one.
+    argv.append("--standalone" if (version_tuple("opencode") or ()) >= (2, 4) else "--pure")
     return argv, {"OPENCODE_CONFIG_CONTENT": _opencode_config(target)}
 
 
