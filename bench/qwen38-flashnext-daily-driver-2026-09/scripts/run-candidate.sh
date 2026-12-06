@@ -118,13 +118,17 @@ splash_pack() {
     z3) HUB=SC117/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF; VARIANT=IQ3_S; MODEL_REV=3db919a964b1f0ae0d1000ba7be90b3e38b1f7a3 ;;
     z4) HUB=rig-local/Swift-1.5-Flash-Next-Heretic-V2-IQ4_XS-plus-bf16idx; VARIANT=IQ4_XS; MODEL_REV=bd3bca068a544d459cf42902bf21a0fac00ec853 ;;
     # stack-updates-2026-12: q4 = unsloth Qwen4-35B-A3B UD-Q4_K_M (split in UD-Q4_K_M/); i2s = UkisAI Swift-Inkling-2-Mini
-    # Q4_K_M (one file at the repo root). Both need Splash 1.7.7.
-    q4) HUB=unsloth/Qwen4-35B-A3B-GGUF; VARIANT=UD-Q4_K_M; MODEL_REV=85a51187d937d87d799be9a10fa30732ee31432c ;;
-    i2s) HUB=ukisai/Swift-Inkling-2-Mini-GGUF; VARIANT=Q4_K_M; MODEL_REV=9200a6d7c23bbc6f9c4438788855b07ec7a645eb ;;
+    # Q4_K_M (one file at the repo root). Both need Splash 1.7.7. Their draft is pinned: with --offline, Splash cannot
+    # resolve the draft it picks, because the HF cache holds the pinned commit and no refs/main.
+    q4) HUB=unsloth/Qwen4-35B-A3B-GGUF; VARIANT=UD-Q4_K_M; MODEL_REV=85a51187d937d87d799be9a10fa30732ee31432c
+        DRAFT_ARGS=" --draft-model RadixArk/Qwen4-35B-A3B-Dflash2 --draft-revision cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7" ;;
+    i2s) HUB=ukisai/Swift-Inkling-2-Mini-GGUF; VARIANT=Q4_K_M; MODEL_REV=9200a6d7c23bbc6f9c4438788855b07ec7a645eb
+        DRAFT_ARGS=" --draft-model incoai/Inkling-2-Mini-DFlash2 --draft-revision 4f9088ea66c21f2b99ed657d1941c306b03e84d2" ;;
     *) echo "FLASHNEXT_SPLASH_PACK must be k2, z0, z1, z2, z3, z4, q4 or i2s" >&2; exit 64 ;;
   esac
 }
 SPLASH_PACK="${FLASHNEXT_SPLASH_PACK:-k2}"
+DRAFT_ARGS=""
 pack_dir() {
   local m=("$MODEL_ROOT/$1"*)
   if [[ -e "${m[0]}" ]]; then echo "${m[0]}"; else echo "$MODEL_ROOT/$1-MISSING"; fi
@@ -536,7 +540,7 @@ print(f"{int(ok)} {found_factor} {found_ctx}")
       [[ "$CAND" == k[1-8]g ]] && { SBIN="$SPLASH_160"; SREV=v1.6.0; SVER=1.6.0; }
       [[ "$CAND" == k[1-8]h || "$CAND" == z[0-4]h ]] && { SBIN="$SPLASH_161"; SREV=v1.6.1; SVER=1.6.1; }
       [[ "$CAND" == k[1-8]j || "$CAND" == q4j || "$CAND" == i2sj ]] && { SBIN="$SPLASH_177"; SREV=v1.7.7; SVER=1.7.7; }
-      case "$CAND" in k[1-8][fghj]|z[0-4]h|q4j|i2sj) KVF="$KVF$SPLASH_XARGS"; REVX="$REVX$SPLASH_REVX" ;; esac
+      case "$CAND" in k[1-8][fghj]|z[0-4]h|q4j|i2sj) KVF="$KVF$DRAFT_ARGS$SPLASH_XARGS"; REVX="$REVX$SPLASH_REVX" ;; esac
       REV="$SREV-verify-$VR$REVX"
       export SPLASH_MODEL="$MODEL_ID_PREF" SPLASH_REVISION="$MODEL_REV" QWEN38_CTX_SIZE="$CTX"
       export QWEN38_SPLASH_BIN="$SBIN" QWEN38_SPLASH_EXPECTED_VERSION="$SVER" QWEN38_SPLASH_PORT=8585
@@ -667,7 +671,7 @@ print(f"{int(ok)} {found_factor} {found_ctx}")
         REV="v$SPLASH_CONC_TAG-verify-auto$REVX$SPLASH_REVX"
         export SPLASH_MODEL="$MODEL_ID_PREF" SPLASH_REVISION="$MODEL_REV" QWEN38_CTX_SIZE="$CTX"
         export QWEN38_SPLASH_BIN="$SPLASH_CONC_BIN" QWEN38_SPLASH_EXPECTED_VERSION="$SPLASH_CONC_TAG" QWEN38_SPLASH_PORT=8585
-        export QWEN38_SPLASH_EXTRA_ARGS="--verify-rows auto$XARGS$SPLASH_XARGS"
+        export QWEN38_SPLASH_EXTRA_ARGS="--verify-rows auto$DRAFT_ARGS$XARGS$SPLASH_XARGS"
         unset SPLASH_DRAFTER
       else
         LAUNCHER="$HARNESS/run-mlx-serve.sh"; ARM=FS; PORT=11234; RUNTIME=mlx-serve; REV=v26.10.3

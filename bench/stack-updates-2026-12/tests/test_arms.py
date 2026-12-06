@@ -72,6 +72,26 @@ def test_bad_tag_is_refused():
 
 
 def test_xargs_reach_the_j_arms():
-    env = {"FLASHNEXT_SPLASH_XARGS": "--draft-model x/y", "FLASHNEXT_SPLASH_REVX": "-dx"}
-    out = show_arm("i2sj", extra_env=env)
-    assert "--verify-rows auto --draft-model x/y" in out and "--runtime-revision v1.7.7-verify-auto-dx" in out
+    env = {"FLASHNEXT_SPLASH_XARGS": "--cached-states exact", "FLASHNEXT_SPLASH_REVX": "-cx"}
+    out = show_arm("k2j", extra_env=env)
+    assert "--verify-rows auto --cached-states exact" in out and "--runtime-revision v1.7.7-verify-auto-cx" in out
+
+
+Q4_DRAFT = "--draft-model RadixArk/Qwen4-35B-A3B-Dflash2 --draft-revision cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7"
+I2S_DRAFT = "--draft-model incoai/Inkling-2-Mini-DFlash2 --draft-revision 4f9088ea66c21f2b99ed657d1941c306b03e84d2"
+
+
+@pytest.mark.parametrize("arm,draft", [("q4j", Q4_DRAFT), ("i2sj", I2S_DRAFT)])
+def test_new_packs_pin_their_draft(arm, draft):
+    # With --offline, Splash 1.7.7 cannot resolve the draft it picks: the cache has the pinned commit, no refs/main.
+    assert f"--verify-rows auto {draft}" in show_arm(arm)
+
+
+@pytest.mark.parametrize("pack,draft", [("q4", Q4_DRAFT), ("i2s", I2S_DRAFT)])
+def test_rc_arm_pins_the_draft_of_a_new_pack(pack, draft):
+    out = show_arm("rc2", "131072", extra_env=dict(TAG_177, FLASHNEXT_SPLASH_PACK=pack))
+    assert f"--verify-rows auto {draft}" in out
+
+
+def test_k2_arms_get_no_draft_flag():
+    assert "--draft-model" not in show_arm("k2j") + show_arm("rc2", "131072", extra_env=TAG_177)
