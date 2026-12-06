@@ -1,13 +1,15 @@
 """Order of the session matrix, resume, and the loop that runs it.
 
-usage: matrix.py --packs k2,z4 [--harnesses claude,opencode,dsh,pi] [--dry-run] [--out DIR] [--logs DIR]
+usage: matrix.py --packs k2,z4[,...] [--harnesses claude,opencode,dsh,pi] [--drop H[,...]] [--dry-run] [--out DIR]
+                 [--logs DIR]
 
-Repetition 1 runs the first pack and then the second; repetition 2 runs them in the reverse order. Inside a
+Repetition 1 runs the packs in the order given; repetition 2 runs them in the reverse order. --drop leaves out
+harnesses that failed the smoke (stack-updates-2026-12). Inside a
 pack block the tasks go a b c d T1 T5 T7, and task i starts with harness i mod n. A session that already has
 a record does not run again. The rig serves one pack at a time: the loop asks rig-server.sh to switch packs
 between blocks and to stop at the end, which restarts the user's own server.
 The matrix runs on the rig, next to the server. Set RIG_SSH (user@host) to drive the rig from another machine;
-then RIG_HOST (default mac-studio) and RIG_REPO (the rig checkout) apply.
+then RIG_HOST (default mac-studio) and RIG_REPO (the rig checkout) apply, and RIG_SPLASH_TAG goes along.
 """
 from __future__ import annotations
 
@@ -33,7 +35,8 @@ def rig_argv(*args: str) -> list[str]:
     if not ssh:
         return ["bash", str(HERE / "scripts" / "rig-server.sh"), *args]
     repo = os.environ.get("RIG_REPO", "LocalProjects/macstudio-local-llm-swiftunc")
-    return ["ssh", "-o", "BatchMode=yes", ssh, "bash",
+    tag = os.environ.get("RIG_SPLASH_TAG")
+    return ["ssh", "-o", "BatchMode=yes", ssh, *(["env", f"RIG_SPLASH_TAG={tag}"] if tag else []), "bash",
             f"{repo}/bench/harness-delivery-2026-11/scripts/rig-server.sh", *args]
 
 
@@ -50,8 +53,10 @@ class Session:
     rep: int
 
 
-def order(packs: tuple[str, str], harnesses: tuple[str, ...], out: Path) -> list[Session]:
-    """Every session still to run, in run order."""
+def order(packs: tuple[str, ...], harnesses: tuple[str, ...], out: Path,
+          dropped: frozenset[str] = frozenset()) -> list[Session]:
+    """Every session still to run, in run order. Harnesses in dropped leave the rotation."""
+    harnesses = tuple(h for h in harnesses if h not in dropped)
     sessions = []
     for rep, block in ((1, packs), (2, packs[::-1])):
         for pack in block:
@@ -79,11 +84,11 @@ def stop_server() -> None:
     _rig("stop")
 
 
-def run_matrix(packs: tuple[str, str], harnesses: tuple[str, ...], out: Path, logs: Path,
+def run_matrix(packs: tuple[str, ...], harnesses: tuple[str, ...], out: Path, logs: Path,
                switch: Callable[[str], Target] = switch_server, run: Callable[..., dict] = run_session.run,
-               stop: Callable[[], None] = stop_server, log=print) -> int:
+               stop: Callable[[], None] = stop_server, log=print, dropped: frozenset[str] = frozenset()) -> int:
     """Run every pending session. Returns how many ran. Always stops the rig server at the end."""
-    pending = order(packs, harnesses, out)
+    pending = order(packs, harnesses, out, dropped)
     current, target, n = None, None, 0
     try:
         for s in pending:
@@ -101,20 +106,23 @@ def run_matrix(packs: tuple[str, str], harnesses: tuple[str, ...], out: Path, lo
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--packs", required=True, help="base,candidate")
+    ap.add_argument("--packs", required=True, help="base,candidate[,candidate...]")
     ap.add_argument("--harnesses", default=",".join(harness.HARNESSES))
+    ap.add_argument("--drop", default="", help="harnesses to leave out (failed the smoke)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--out", type=Path, default=HERE / "results")
     ap.add_argument("--logs", type=Path, default=HERE / "logs")
     a = ap.parse_args(argv)
     packs, names = tuple(a.packs.split(",")), tuple(a.harnesses.split(","))
-    if len(packs) != 2 or any(n not in harness.HARNESSES for n in names):
-        ap.error("--packs takes two packs; --harnesses takes names from " + ",".join(harness.HARNESSES))
+    dropped = frozenset(d for d in a.drop.split(",") if d)
+    if len(packs) < 2 or len(set(packs)) != len(packs) or any(n not in harness.HARNESSES for n in names + tuple(dropped)):
+        ap.error("--packs takes two or more distinct packs; --harnesses and --drop take names from "
+                 + ",".join(harness.HARNESSES))
     if a.dry_run:
-        for s in order(packs, names, a.out):
+        for s in order(packs, names, a.out, dropped):
             print(s.pack, s.harness, s.task, f"r{s.rep}")
         return 0
-    run_matrix(packs, names, a.out, a.logs, log=lambda m: print(m, flush=True))
+    run_matrix(packs, names, a.out, a.logs, log=lambda m: print(m, flush=True), dropped=dropped)
     return 0
 
 

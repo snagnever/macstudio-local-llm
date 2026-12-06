@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Serve one pack on the rig for the harness sessions. Runs ON THE RIG.
-# usage: rig-server.sh start <k2|z2|z4> [--print]   stop the user's server, boot Splash 1.6.1 (arm rc2, 131072)
-#                                                   with the pack, print BASE_URL= and MODEL_ID=
+# usage: rig-server.sh start <k2|z2|z4|q4|i2s> [--print]  stop the user's server, boot Splash $RIG_SPLASH_TAG
+#                                                   (arm rc2, 131072) with the pack, print BASE_URL= and MODEL_ID=
 #        rig-server.sh stop                         stop the bench server and start the user's server again
 #        rig-server.sh env                          print BASE_URL= and MODEL_ID= of the running bench server
+# RIG_SPLASH_TAG is 1.6.1 (default) or 1.7.7; packs q4 and i2s need 1.7.7 (stack-updates-2026-12).
 # The arm stays up because its --exec command waits for logs/server.stop. bash 3.2 (the rig's).
 set -uo pipefail
 export PATH="/opt/homebrew/bin:$HOME/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
@@ -13,7 +14,7 @@ LOGS="$HERE/logs"; ENVF="$LOGS/server.env"; STOPF="$LOGS/server.stop"; PIDF="$LO
 RC="$REPO/bench/qwen38-flashnext-daily-driver-2026-09/scripts/run-candidate.sh"
 USER_SERVER="$REPO/tools/scripts/serve-flashnext-splash.sh"
 PORT=8585
-usage() { sed -n '2,7p' "${BASH_SOURCE[0]}" >&2; exit 64; }
+usage() { sed -n '2,8p' "${BASH_SOURCE[0]}" >&2; exit 64; }
 
 port_busy() { lsof -nP -iTCP:$PORT -sTCP:LISTEN >/dev/null 2>&1; }
 wait_port_free() { local i; for i in $(seq 1 90); do port_busy || return 0; sleep 2; done; return 1; }
@@ -38,9 +39,15 @@ cmd="${1:-}"; [[ -n "$cmd" ]] || usage; shift
 case "$cmd" in
   start)
     pack="${1:-}"; print="${2:-}"
-    case "$pack" in k2|z2|z4) ;; *) usage ;; esac
+    tag="${RIG_SPLASH_TAG:-1.6.1}"
+    case "$tag" in 1.6.1|1.7.7) ;; *) echo "rig-server: RIG_SPLASH_TAG must be 1.6.1 or 1.7.7" >&2; exit 64 ;; esac
+    case "$pack" in
+      k2|z2|z4) ;;
+      q4|i2s) [[ "$tag" == 1.7.7 ]] || { echo "rig-server: pack $pack needs RIG_SPLASH_TAG=1.7.7" >&2; exit 64; } ;;
+      *) usage ;;
+    esac
     hold="printf 'BASE_URL=%s\nMODEL_ID=%s\n' \"\$BASE_URL\" \"\$MODEL_ID\" > '$ENVF'; while [ ! -e '$STOPF' ]; do sleep 2; done"
-    envs="FLASHNEXT_SPLASH_TAG=1.6.1 FLASHNEXT_SPLASH_PACK=$pack FLASHNEXT_RESULTS_DIR=$LOGS/server-results FLASHNEXT_LOGS_DIR=$LOGS"
+    envs="FLASHNEXT_SPLASH_TAG=$tag FLASHNEXT_SPLASH_PACK=$pack FLASHNEXT_RESULTS_DIR=$LOGS/server-results FLASHNEXT_LOGS_DIR=$LOGS"
     if [[ "$print" == "--print" ]]; then echo "$envs bash $RC rc2 131072 --tag hd-$pack --exec \"$hold\""; exit 0; fi
     mkdir -p "$LOGS/server-results"
     stop_bench

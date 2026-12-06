@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Checks C1 to C7 of the campaign plan against a running Splash server; one JSON line per check.
 
-usage: api_contract.py --base-url http://127.0.0.1:8585 --model ID --version 1.5.0|1.6.0|1.6.1 --out results/contract-X.jsonl
+usage: api_contract.py --base-url http://127.0.0.1:8585 --model ID --version 1.5.0|1.6.0|1.6.1|1.7.7 --out results/contract-X.jsonl
 A check whose expectation is None only records what the server does on that release.
+1.7.7 (stack-updates-2026-12) expects the 1.6.x behavior of C1 to C7, plus C8: Messages refuses temperature -1.
 """
 from __future__ import annotations
 
@@ -140,12 +141,20 @@ def _c7b(call, model, v):
     return None, None, _reuse_after_tool_call(call, model, "low")[1]
 
 
+def _c8(call, model, v):
+    """1.7.x validates sampling ranges on the Messages API."""
+    code, body = call("POST", "/v1/messages", _msg(model, temperature=-1))
+    return "400", code == 400, [code, body] if code != 400 else code
+
+
 CHECKS = (("C1", _c1), ("C2", _c2), ("C3", _c3), ("C4", _c4), ("C5", _c5), ("C6", _c6), ("C7", _c7))
+CHECKS_17 = CHECKS + (("C8", _c8),)
 EXTRA_CHECKS = (("C7b", _c7b),)
 
 
 def run_checks(call, model: str, version: str, only: list[str] | None = None, reps: int = 1) -> list[dict]:
-    chosen = [(n, dict(CHECKS + EXTRA_CHECKS)[n]) for n in only] if only else CHECKS
+    default = CHECKS_17 if version.startswith("1.7.") else CHECKS
+    chosen = [(n, dict(CHECKS_17 + EXTRA_CHECKS)[n]) for n in only] if only else default
     rows = []
     for rep in range(1, reps + 1):
         for name, check in chosen:
@@ -178,7 +187,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--base-url", required=True, help="server root, without /v1")
     ap.add_argument("--model", required=True)
-    ap.add_argument("--version", required=True, choices=("1.5.0", "1.6.0", "1.6.1"))  # 1.6.1 expects the 1.6.0 behavior
+    ap.add_argument("--version", required=True, choices=("1.5.0", "1.6.0", "1.6.1", "1.7.7"))  # 1.6.1 and 1.7.7 expect the 1.6.0 behavior
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--timeout", type=float, default=900)
     ap.add_argument("--only", help="comma list of checks; C7b runs only when named")
