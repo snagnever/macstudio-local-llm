@@ -1,0 +1,151 @@
+{
+  "duration_api_ms": 623897,
+  "stop_reason": "end_turn",
+  "session_id": "b381c3b8-2185-43fe-b2fb-2e783eb89dc3",
+  "total_cost_usd": 1.7269751999999994,
+  "usage": {
+    "input_tokens": 42988,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 1744128,
+    "output_tokens": 22045,
+    "output_tokens_details": {
+      "thinking_tokens": 13238
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M": {
+      "inputTokens": 103679,
+      "outputTokens": 45044,
+      "cacheReadInputTokens": 2056896,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 1.7269751999999994,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 15069,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "unsloth/qwen4-35b-a3b-gguf:ud-q4_k_m",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_b4f66cfc41d9bf44277edb4995ada08c_0",
+      "tool_input": {
+        "command": "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -t . 2>&1 | tail -15; echo \"=== per-module counts ===\"; for m in test_cli test_models test_parse test_report test_rules test_store; do n=$(PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -t . -p \"$m.py\" 2>&1 | tail -3 | grep -o 'Ran [0-9]* test'); echo \"$m: $n\"; done; echo \"=== pycache check (should be none) ===\"; find . -name '__pycache__' -not -path './.git/*' | head",
+        "description": "Run the documented test command and count tests per module"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_c703aca5b84259e6e583be9fc442508e_0",
+      "tool_input": {
+        "command": "python3 -c \"\nimport json, subprocess, sys\nfrom decimal import Decimal\ndef run(*a):\n    p = subprocess.run([sys.executable,'-m','ledger.cli','report',*a,'fixtures/transactions.csv'],capture_output=True,text=True)\n    assert p.returncode==0, p.stderr\n    return p.stdout\ntot = Decimal(run('--format','json').split('\\\"total\\\": ')[1].split(',')[0])\nfor key in ('month','category','account'):\n    d = json.loads(run('--group-by',key,'--format','json'))\n    s = sum((Decimal(str(v)) for v in d.values()), Decimal('0'))\n    print(key, 'groups:', len(d), 'sum==total:', s==tot, 'sorted:', list(d)==sorted(d))\nprint('filtered month:', run('--group-by','month','--from','2025-03-01','--to','2025-03-31').strip())\nprint('empty text repr:', repr(subprocess.run([sys.executable,'-m','ledger.cli','report','--group-by','month','--account','Nope','fixtures/transactions.csv'],capture_output=True,text=True).stdout))\n\" ; echo \"--- bad choice ---\"; python3 -m ledger.cli report --group-by week fixtures/transactions.csv 2>&1 | tail -2; echo \"exit=$?\"",
+        "description": "Cross-check group sums, filters, and bad choice"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_d192581b06ada96f7fcf963c0ce0a8c4_0",
+      "tool_input": {
+        "command": "git --no-pager diff --stat && git --no-pager diff -- ledger/",
+        "description": "Review the source diff"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_de2c2e23cce60af58be12630c58768c7_0",
+      "tool_input": {
+        "command": "git --no-pager diff --stat",
+        "description": "Show diff stat"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 2,
+    "requested": {
+      "background": 0,
+      "foreground": 2,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 1,
+    "spawned_by_subagents": 0,
+    "completed": 2,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {
+      "Explore": 2
+    }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 43,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changed `ledger/cli.py`, `ledger/report.py`, `tests/test_cli.py`, `tests/test_report.py`, and `README.md` \u2014 full suite passes (74 tests, up from 63), and ungrouped `report` output is byte-identical to before.",
+  "ttft_ms": 12664,
+  "type": "result",
+  "duration_ms": 426071,
+  "uuid": "c98007e2-a116-4a15-b343-339034cc6dff",
+  "ttft_stream_ms": 71,
+  "time_to_request_ms": 53,
+  "first_content_frame_ms": 11812,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M": {
+      "inputTokens": 103679,
+      "outputTokens": 45044,
+      "cacheReadInputTokens": 2056896,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 1.7269751999999994,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 15069,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "unsloth/qwen4-35b-a3b-gguf:ud-q4_k_m",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-07T21:40:33.689Z",
+  "task": "c",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 426.3,
+  "task_done": true,
+  "parallel_agent_calls": 1,
+  "subagents_spawned": 2,
+  "subagents": true
+}

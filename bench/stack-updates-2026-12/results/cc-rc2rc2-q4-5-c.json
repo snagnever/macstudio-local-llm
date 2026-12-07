@@ -1,0 +1,125 @@
+{
+  "duration_api_ms": 172608,
+  "stop_reason": "end_turn",
+  "session_id": "a23cecc6-6d87-4a09-b436-48b4daf417c4",
+  "total_cost_usd": 0.7116496000000003,
+  "usage": {
+    "input_tokens": 46784,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 987968,
+    "output_tokens": 16346,
+    "output_tokens_details": {
+      "thinking_tokens": 11661
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M": {
+      "inputTokens": 46784,
+      "outputTokens": 16346,
+      "cacheReadInputTokens": 987968,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.7116496000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 11661,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "unsloth/qwen4-35b-a3b-gguf:ud-q4_k_m",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_c48c7ff326b67b9b0d093ef48f18df47_0",
+      "tool_input": {
+        "command": "python3 -m unittest discover -s tests -t . 2>&1 | tail -4 && python3 -m ledger.cli report --help | tail -8 && git -C /Users/vitor/.cache/flashnext-concurrency/claude-work/rc2rc2-q4-5-c status --short",
+        "description": "Run full test suite, show report help, list changed files"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 25,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Done \u2014 all 69 tests pass (`python3 -m unittest discover -s tests -t .`).\n\nChanged files: `ledger/report.py`, `ledger/cli.py`, `tests/test_cli.py`, `README.md`",
+  "ttft_ms": 11052,
+  "type": "result",
+  "duration_ms": 173426,
+  "uuid": "b6efe053-561f-4451-a65d-ffee53d5e221",
+  "ttft_stream_ms": 73,
+  "time_to_request_ms": 55,
+  "first_content_frame_ms": 10859,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M": {
+      "inputTokens": 46784,
+      "outputTokens": 16346,
+      "cacheReadInputTokens": 987968,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.7116496000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 11661,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "unsloth/qwen4-35b-a3b-gguf:ud-q4_k_m",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-07T20:01:22.679Z",
+  "task": "c",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 173.8,
+  "task_done": true,
+  "parallel_agent_calls": 0,
+  "subagents_spawned": 0,
+  "subagents": false
+}

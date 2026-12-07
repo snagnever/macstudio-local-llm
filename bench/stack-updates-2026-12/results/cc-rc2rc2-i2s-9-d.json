@@ -1,0 +1,157 @@
+{
+  "duration_api_ms": 245195,
+  "stop_reason": "end_turn",
+  "session_id": "e5ec78e6-d592-48b3-9e57-5c03e697bcfe",
+  "total_cost_usd": 0.49093680000000006,
+  "usage": {
+    "input_tokens": 27170,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 673984,
+    "output_tokens": 12373,
+    "output_tokens_details": {
+      "thinking_tokens": 7759
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "ukisai/Swift-Inkling-2-Mini-GGUF:Q4_K_M": {
+      "inputTokens": 27170,
+      "outputTokens": 12373,
+      "cacheReadInputTokens": 673984,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.49093680000000006,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 7759,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-inkling-2-mini-gguf:q4_k_m",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_b899cc2df1d539b2d3ca8a063e2e360b_0",
+      "tool_input": {
+        "command": "t=$(mktemp -d) && mkdir -p \"$t/d\" && for i in 1 2 3; do touch \"$t/d/demo-20260101-00000$i.tar.gz\"; done && bash rotate.sh --quiet --dest \"$t/d\" --name demo --keep 2 >/dev/null && ls \"$t/d\"; rm -rf \"$t\"",
+        "description": "Sanity-check rotate keeps the newest archives"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_ff2152a9592bf74e1019733b8d236981_0",
+      "tool_input": {
+        "command": "t=$(mktemp -d) && mkdir -p \"$t/d\" && for i in 1 2 3; do touch \"$t/d/demo-20260101-00000$i.tar.gz\"; done && bash rotate.sh --quiet --dest \"$t/d\" --name demo --keep 2 >/dev/null && ls \"$t/d\" && rm -rf \"$t\"",
+        "description": "Sanity-check rotate keeps the newest archives"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_b2a79af5b38367c0dac6d37d75cc8f96_0",
+      "tool_input": {
+        "command": "t=$(mktemp -d); mkdir -p \"$t/d\"; for i in 1 2 3; do touch \"$t/d/demo-20260101-00000$i.tar.gz\"; done; bash rotate.sh --quiet --dest \"$t/d\" --name demo --keep 2 >/dev/null; ls \"$t/d\"",
+        "description": "Sanity-check rotate keeps the newest archives"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_dd862e9de9bb01b8a5fa59f71d4fb767_0",
+      "tool_input": {
+        "command": "rm -rf /tmp/rotate-check && mkdir -p /tmp/rotate-check/d && for i in 1 2 3; do touch \"/tmp/rotate-check/d/demo-20260101-00000$i.tar.gz\"; done && bash rotate.sh --quiet --dest /tmp/rotate-check/d --name demo --keep 2 >/dev/null && ls /tmp/rotate-check/d && rm -rf /tmp/rotate-check",
+        "description": "Sanity-check rotate keeps the newest archives, then clean up"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_0c294c9c133054b1338130c592e0533e_0",
+      "tool_input": {
+        "command": "rm -rf /tmp/rotate-check; mkdir -p /tmp/rotate-check/d; touch /tmp/rotate-check/d/demo-20260101-000001.tar.gz /tmp/rotate-check/d/demo-20260101-000002.tar.gz /tmp/rotate-check/d/demo-20260101-000003.tar.gz; bash rotate.sh --quiet --dest /tmp/rotate-check/d --name demo --keep 2 >/dev/null; ls /tmp/rotate-check/d; rm -rf /tmp/rotate-check",
+        "description": "Sanity-check rotate keeps the newest archives, then clean up"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 21,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changed `rotate.sh`, `verify.sh`, `tests/run_tests.sh`, and added `lib/common.sh` (shared parsing block + `resolve_dir`; `backup.sh`, `restore.sh`, `report.sh` left untouched). rotate.sh now keeps the N newest (deletes the oldest `total - keep`) and exits cleanly when `total <= keep`; verify.sh parses the sidecar digest and filename (`${line:66}`) so names with spaces check ok. All 8 tests pass via `bash tests/run_tests.sh`.",
+  "ttft_ms": 13009,
+  "type": "result",
+  "duration_ms": 245872,
+  "uuid": "0b4a51d4-e304-4990-ba9a-d4e39063890f",
+  "ttft_stream_ms": 9377,
+  "time_to_request_ms": 53,
+  "first_content_frame_ms": 12893,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "ukisai/Swift-Inkling-2-Mini-GGUF:Q4_K_M": {
+      "inputTokens": 27170,
+      "outputTokens": 12373,
+      "cacheReadInputTokens": 673984,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.49093680000000006,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 7759,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-inkling-2-mini-gguf:q4_k_m",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-07T20:37:09.754Z",
+  "task": "d",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 246.6,
+  "task_done": true,
+  "parallel_agent_calls": 0,
+  "subagents_spawned": 0,
+  "subagents": false
+}

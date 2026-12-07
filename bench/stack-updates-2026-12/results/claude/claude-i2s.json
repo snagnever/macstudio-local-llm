@@ -1,0 +1,86 @@
+{
+  "prefix": "rc",
+  "profiles": {
+    "realistic": {
+      "tasks": [
+        "c",
+        "d"
+      ],
+      "alone_s": {
+        "c": null,
+        "d": null
+      },
+      "pair_s": {
+        "c": 140.9,
+        "d": 236.9
+      },
+      "pair_wall_s": 236.9,
+      "serial_sum_s": null,
+      "time_saved": null,
+      "turns": {
+        "c": 20,
+        "d": 21
+      },
+      "task_done": true,
+      "errors": 0
+    }
+  },
+  "requests": {
+    "alone": null,
+    "pair": {
+      "n": 118,
+      "max_concurrent": 2,
+      "prefill_turns": 24,
+      "first_prompt_ttft_s": 14.813500000000001,
+      "new_tokens_p50": 172.5,
+      "warm": {
+        "n": 94,
+        "ttft_p50": 0.336,
+        "ttft_p90": 1.737,
+        "tps_p50": 110.4,
+        "tps_min": 35.2,
+        "tps_max": 391.8
+      },
+      "errors": 0
+    }
+  },
+  "subagents": {
+    "profile": {
+      "tasks": [
+        "c",
+        "d"
+      ],
+      "pair_s": {
+        "c": 259.8,
+        "d": 410.75
+      },
+      "pair_wall_s": 410.75,
+      "serial_sum_s": null,
+      "time_saved": null,
+      "turns": {
+        "c": 17,
+        "d": 21
+      },
+      "task_done": false,
+      "errors": 0
+    },
+    "requests": {
+      "n": 160,
+      "max_concurrent": 5,
+      "prefill_turns": 61,
+      "first_prompt_ttft_s": 16.3565,
+      "new_tokens_p50": 975.0,
+      "warm": {
+        "n": 99,
+        "ttft_p50": 0.626,
+        "ttft_p90": 3.118,
+        "tps_p50": 95.6,
+        "tps_min": 22.4,
+        "tps_max": 406.8
+      },
+      "errors": 0
+    },
+    "parallel_agent_calls": 6,
+    "subagents_spawned": 12
+  }
+}

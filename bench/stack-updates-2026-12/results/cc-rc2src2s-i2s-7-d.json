@@ -1,0 +1,151 @@
+{
+  "duration_api_ms": 397581,
+  "stop_reason": "end_turn",
+  "session_id": "3e7d46c6-f91d-4a46-af37-858203a8734b",
+  "total_cost_usd": 0.6944335999999997,
+  "usage": {
+    "input_tokens": 17294,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 510528,
+    "output_tokens": 14848,
+    "output_tokens_details": {
+      "thinking_tokens": 10654
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "ukisai/Swift-Inkling-2-Mini-GGUF:Q4_K_M": {
+      "inputTokens": 48905,
+      "outputTokens": 18421,
+      "cacheReadInputTokens": 651968,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.6944335999999997,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 11344,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-inkling-2-mini-gguf:q4_k_m",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_6443bddf0044b136e88b777bc3c096d5_0",
+      "tool_input": {
+        "command": "t=$(mktemp -d); mkdir -p \"$t/dest\"\nfor s in 20260101-000000 20260102-000000 20260103-000000; do printf x > \"$t/dest/r-$s.tar.gz\"; printf 'd  r-$s.tar.gz\\n' > \"$t/dest/r-$s.tar.gz.sha256\"; done\nbash rotate.sh --quiet --dest \"$t/dest\" --name r --keep 2\nls \"$t/dest\"\nrm -rf \"$t\"",
+        "description": "Verify rotate keeps the newest two archives"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_41d10e42a98490d12d158079f181deae_0",
+      "tool_input": {
+        "command": "t=$(mktemp -d) && mkdir -p \"$t/dest\" && for s in 20260101-000000 20260102-000000 20260103-000000; do printf x > \"$t/dest/r-$s.tar.gz\" && printf 'd  r-$s.tar.gz\\n' > \"$t/dest/r-$s.tar.gz.sha256\"; done && bash rotate.sh --quiet --dest \"$t/dest\" --name r --keep 2 && ls \"$t/dest\" && rm -rf \"$t\"",
+        "description": "Verify rotate keeps the newest two archives"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_bb647bfb572329a06bc94fd5bbf06742_0",
+      "tool_input": {
+        "command": "mktemp -d",
+        "description": "Create a temp directory"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_2d505fc9bdbfd2b6bdee262b4eca9d24_0",
+      "tool_input": {
+        "command": "mktemp -d",
+        "description": "Create a temp directory"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 2,
+    "requested": {
+      "background": 0,
+      "foreground": 2,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 1,
+    "spawned_by_subagents": 0,
+    "completed": 2,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {
+      "Explore": 2
+    }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 21,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Done \u2014 all 8 tests pass. Changed files: `rotate.sh`, `verify.sh`, `tests/run_tests.sh`, and new `lib/common.sh`. Other three scripts left as-is.",
+  "ttft_ms": 13229,
+  "type": "result",
+  "duration_ms": 334513,
+  "uuid": "1b0c6285-c806-4342-a2ea-0ea65c631ce7",
+  "ttft_stream_ms": 9375,
+  "time_to_request_ms": 54,
+  "first_content_frame_ms": 12975,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "ukisai/Swift-Inkling-2-Mini-GGUF:Q4_K_M": {
+      "inputTokens": 48905,
+      "outputTokens": 18421,
+      "cacheReadInputTokens": 651968,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.6944335999999997,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 11344,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-inkling-2-mini-gguf:q4_k_m",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-07T22:02:06.574Z",
+  "task": "d",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 335.7,
+  "task_done": false,
+  "parallel_agent_calls": 1,
+  "subagents_spawned": 2,
+  "subagents": true
+}

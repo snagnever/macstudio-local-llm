@@ -1,0 +1,127 @@
+{
+  "duration_api_ms": 594419,
+  "stop_reason": "end_turn",
+  "session_id": "684308d8-94c9-4431-9213-1a5dc567666e",
+  "total_cost_usd": 0.7224824,
+  "usage": {
+    "input_tokens": 26399,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 184064,
+    "output_tokens": 7380,
+    "output_tokens_details": {
+      "thinking_tokens": 3543
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS": {
+      "inputTokens": 84865,
+      "outputTokens": 15346,
+      "cacheReadInputTokens": 380512,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.7224824,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 5520,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-1.5-qwen3.8-flash-next-gguf:iq4_xs",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_adad8547a239f753407209afe18529b0_3",
+      "tool_input": {
+        "command": "ls -la /Users/vitor/.cache/flashnext-concurrency/claude-work/rc2src2s-k2-3-c /Users/vitor/.cache/flashnext-concurrency/claude-work/rc2src2s-k2-3-c/fixtures; git -C /Users/vitor/.cache/flashnext-concurrency/claude-work/rc2src2s-k2-3-c log --oneline -5",
+        "description": "Show repo layout, fixtures dir, and recent commits"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 2,
+    "requested": {
+      "background": 0,
+      "foreground": 2,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 1,
+    "spawned_by_subagents": 0,
+    "completed": 2,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {
+      "Explore": 2
+    }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 21,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "All 69 tests pass (63 existing + 6 new), and the README example matches real fixture output.\n\nChanged files: `ledger/cli.py`, `ledger/report.py`, `ledger/store.py`, `ledger/__init__.py`, `tests/test_cli.py`, `README.md` \u2014 added `report --group-by month|category|account` with text/JSON grouped totals, six new CLI tests (month/category/account, both formats, filter interaction, invalid-key argparse error), and README docs; behavior without `--group-by` is unchanged.",
+  "ttft_ms": 25230,
+  "type": "result",
+  "duration_ms": 386217,
+  "uuid": "f54dc82e-09e7-4d7d-be92-73b84b1eaa74",
+  "ttft_stream_ms": 73,
+  "time_to_request_ms": 52,
+  "first_content_frame_ms": 24476,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS": {
+      "inputTokens": 84865,
+      "outputTokens": 15346,
+      "cacheReadInputTokens": 380512,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.7224824,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 5520,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-1.5-qwen3.8-flash-next-gguf:iq4_xs",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-07T21:17:47.515Z",
+  "task": "c",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 386.9,
+  "task_done": true,
+  "parallel_agent_calls": 1,
+  "subagents_spawned": 2,
+  "subagents": true
+}
