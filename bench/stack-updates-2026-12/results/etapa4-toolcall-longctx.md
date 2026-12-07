@@ -20,6 +20,9 @@ penalidade, `fp1` = frequency penalty 1.
 - **Turno cortado sem tool:** o turno chega a 2048 tokens dentro do raciocínio e não chama a tool. Com `fp1`, o
   raciocínio quase sempre vira uma lista de palavras soltas. Os três pesos fazem isso. O erro do `q4j` em `fp0`
   (s13) também é um corte em 2048 tokens, sem lista de palavras.
+- **Variação do `fp1` no mesmo peso:** o `k2` acertou 11/20 na 1.5.0, 16/20 na 1.6.1
+  ([splash161](../../splash161-2026-11/results/etapa6-qualidade.md)) e 12/20 aqui, na 1.7.7. A amostra não separa
+  uma piora da 1.7.7 de ruído.
 - **Bug #978 (o turno fecha dentro do raciocínio, com `stop`):** não apareceu. O `reasoning_only.py` conta 0 nas
   120 sessões.
 - **`exit 2` da sonda:** o `q4j` e o `i2sj` saem com 2 porque a última sessão (s20) errou. O servidor não falhou.
