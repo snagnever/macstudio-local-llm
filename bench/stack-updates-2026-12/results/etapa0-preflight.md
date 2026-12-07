@@ -82,7 +82,12 @@ do `PATH` do shell de login; a matriz chama os dois pelo caminho completo (`HARN
 `HARNESS_BIN_DSH`), como na harness-delivery.
 
 O `dsh` 0.2.2-rc.5 sobe sem o erro de HMR do Cordis da harness-delivery: no perfil `headless`, o `hmr`
-vem com `disabled: true`.
+vem com `disabled: true`. A 0.1.0-rc.6 reinstalada pelo `npm` pode ter o erro de HMR de novo; por isso uma
+cópia da árvore do MacBook, que rodou a harness-delivery, fica em
+`~/.local/opt/harness/dsh-0.1.0-rc.6-macbook/dsh/lib/bin.js` para refazer baselines antigos.
+
+O binário do cask do Claude Code 2.1.337 travava no exec por causa da quarentena; a correção está em
+[etapa1-smoke.md](etapa1-smoke.md#claude-code-21337-step-6).
 
 ## Step 5: dados para os adaptadores
 

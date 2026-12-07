@@ -33,6 +33,26 @@ def test_parse_splash_log_reads_done_with_times(cr):
     assert (r["ttft_s"], r["tps"]) == (0.4, 120.0)
 
 
+FIXTURES = SCRIPTS.parent / "tests" / "fixtures"
+
+
+def test_parse_splash_log_reads_177_lines(cr):
+    # Three Started and three Done lines of the Task 1 smoke (rc1, Splash 1.7.7, Claude Code 2.1.337).
+    reqs = cr.parse_splash_log((FIXTURES / "splash-177-log.txt").read_text())
+    assert [(r["input_tokens"], r["cached_tokens"], r["output_tokens"]) for r in reqs] == [
+        (13124, 0, 92), (13415, 13184, 111), (13911, 13504, 65)]
+    assert [(r["ttft_s"], r["tps"]) for r in reqs] == [(15.5, 141.7), (0.5, 142.3), (0.7, 125.0)]
+
+
+def test_parse_splash_log_counts_match_proxy(cr):
+    # The same smoke session seen by the server log and by the request_log.py proxy.
+    reqs = cr.parse_splash_log((FIXTURES / "splash-177-session-log.txt").read_text())
+    proxy = [json.loads(ln) for ln in (FIXTURES / "req-rc1smoke6b-a.jsonl").read_text().splitlines() if ln.strip()]
+    assert len(reqs) == len(proxy) == 8
+    key = ("input_tokens", "cached_tokens", "output_tokens")
+    assert [tuple(r[k] for k in key) for r in reqs] == [tuple(p[k] for k in key) for p in proxy]
+
+
 @pytest.fixture(scope="module")
 def ro():
     return load(SCRIPTS / "reasoning_only.py", "reasoning_only")
