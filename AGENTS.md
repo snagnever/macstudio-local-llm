@@ -135,7 +135,10 @@ Rules for `demos/`:
 
 `reports/` plus the built demos are assembled and pushed to the `gh-pages`
 branch by `.github/workflows/publish-pages.yml`, which serves
-`https://snagnever.github.io/macstudio-local-llm/`.
+`https://snagnever.github.io/macstudio-local-llm/`. The
+workflow rebuilds the demos only when `demos/`, `tools/publish/` or the workflow
+itself changes; otherwise it copies them from `gh-pages`. To force a rebuild, run
+it by hand with `rebuild_demos`.
 
 ## Two machines: rig and client
 
