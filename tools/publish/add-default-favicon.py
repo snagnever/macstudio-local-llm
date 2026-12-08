@@ -24,10 +24,7 @@ def apply_favicon(site):
     assets = site / "assets" / "studio-prompt"
     icons = [
         (site / "favicon.ico", ""),
-        (assets / "favicon-round-light.svg",
-         ' type="image/svg+xml" media="(prefers-color-scheme: light)"'),
-        (assets / "favicon-round-dark.svg",
-         ' type="image/svg+xml" media="(prefers-color-scheme: dark)"'),
+        (assets / "favicon-prompt.svg", ' type="image/svg+xml" sizes="any"'),
     ]
     for icon, _ in icons:
         if not icon.is_file():
