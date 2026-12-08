@@ -1,0 +1,18 @@
+{
+ "harness": "dsh",
+ "harness_version": "0.2.2-rc.5",
+ "pack": "q4",
+ "task": "b",
+ "rep": 1,
+ "model_id": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M",
+ "task_done": true,
+ "steps_passed": null,
+ "cheat": [],
+ "wall_s": 22.3,
+ "exit": 0,
+ "timeout": false,
+ "claimed_done": true,
+ "turns": null,
+ "input_tokens": null,
+ "output_tokens": null
+}
