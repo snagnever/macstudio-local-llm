@@ -118,9 +118,9 @@ Comando de teste: `uv run --no-project --with pytest python -m pytest bench/spla
 
 **Steps:**
 
-- [ ] **Step 1: Pré-voo.** Gravar em `results/preflight.md`: macOS, disco livre, `pgrep -f chain-`, versão do `CLAUDE_BIN`, tamanho do snapshot (`du -skL`) e existência do pack do mlx-serve. Esperado: ≥ 150 GB livres e nenhuma fila ativa.
-- [ ] **Step 2: Clone de segurança.** `mkdir -p ~/.cache/hf-keep && cp -cR ~/.cache/huggingface/hub/models--ukisai--Swift-1.5-Qwen3.8-Flash-Next-GGUF ~/.cache/hf-keep/`. O clone APFS não ocupa espaço novo. Não apagar no fim; citar o caminho no resumo.
-- [ ] **Step 3: Testes que falham.**
+- [x] **Step 1: Pré-voo.** Gravar em `results/preflight.md`: macOS, disco livre, `pgrep -f chain-`, versão do `CLAUDE_BIN`, tamanho do snapshot (`du -skL`) e existência do pack do mlx-serve. Esperado: ≥ 150 GB livres e nenhuma fila ativa.
+- [x] **Step 2: Clone de segurança.** `mkdir -p ~/.cache/hf-keep && cp -cR ~/.cache/huggingface/hub/models--ukisai--Swift-1.5-Qwen3.8-Flash-Next-GGUF ~/.cache/hf-keep/`. O clone APFS não ocupa espaço novo. Não apagar no fim; citar o caminho no resumo.
+- [x] **Step 3: Testes que falham.**
 
   ```python
   def test_tag_178_moves_k2c_and_rc():      # k2c4a 131072 e rc2s 131072, CELL=v178 --print: splash-v1.7.8/bin/splash, revisão 0142554...
@@ -133,7 +133,7 @@ Comando de teste: `uv run --no-project --with pytest python -m pytest bench/spla
   def test_exit_restores_user_server():     # RUN_ARM falso com exit 1, e SIGTERM na fila: START_USER é chamado nos dois casos
   ```
 
-- [ ] **Step 4: Implementar até passarem**, com a suíte da stack-updates-2026-12 também verde. Partir de `stop_user` e `back_up` em `~/LocalProjects/macstudio-local-llm-stackupd/bench/stack-updates-2026-12/logs/lib.sh` e `chain-t9.sh`. O launcher do servidor do usuário é o `tools/scripts/serve-flashnext-splash.sh 256k` desta branch, que usa a 1.7.7. Antes de cada braço, a fila confere o snapshot e para se o tamanho mudou. Entre células de runtimes diferentes, ela espera as portas 8585 e 11234 ficarem livres.
+- [x] **Step 4: Implementar até passarem**, com a suíte da stack-updates-2026-12 também verde. Partir de `stop_user` e `back_up` em `~/LocalProjects/macstudio-local-llm-stackupd/bench/stack-updates-2026-12/logs/lib.sh` e `chain-t9.sh`. O launcher do servidor do usuário é o `tools/scripts/serve-flashnext-splash.sh 256k` desta branch, que usa a 1.7.7. Antes de cada braço, a fila confere o snapshot e para se o tamanho mudou. Entre células de runtimes diferentes, ela espera as portas 8585 e 11234 ficarem livres.
 
   Conteúdo de `queue.txt`, na ordem:
 
@@ -147,9 +147,9 @@ Comando de teste: `uv run --no-project --with pytest python -m pytest bench/spla
 
   Todos os braços `cc*` usam 131072 e 1 rep por boot, com a tag `r1`, `r2` ou `r3`.
 
-- [ ] **Step 5: Instalar.** `SPLASH_TAG=1.7.8 INSTALL_EXPECTED_SHA256=6d92a0fdf7b4347e19290519750496b11f365ee4033ed5fdb457a72dc63fa1c2 bash bench/flashnext-next-steps-2026-10/scripts/install-runtime.sh splash`. Esperado: `splash --version` mostra `Splash 1.7.8`. Gravar o `serve --help` em `results/splash-178-help.txt` e as diferenças contra o `splash-177-help.txt` no pré-voo.
-- [ ] **Step 6: Smoke.** Parar o servidor do usuário. Rodar `rc1` com a tarefa `a`, tag `smoke`, em `v178`, `v178c8`, `v177` e `v150`, e `rm1` em `mlx`. Repetir `v178` no fim, porque ela roda depois das versões antigas. Conferir em cada boot: `task_done`, zero erros HTTP, snapshot igual e contexto servido de 131072 no `/status` (na `v178c8`, também `memory_plan.budget.concurrent_requests`). Gravar em `results/smoke.md`.
-- [ ] **Step 7: Commit.**
+- [x] **Step 5: Instalar.** `SPLASH_TAG=1.7.8 INSTALL_EXPECTED_SHA256=6d92a0fdf7b4347e19290519750496b11f365ee4033ed5fdb457a72dc63fa1c2 bash bench/flashnext-next-steps-2026-10/scripts/install-runtime.sh splash`. Esperado: `splash --version` mostra `Splash 1.7.8`. Gravar o `serve --help` em `results/splash-178-help.txt` e as diferenças contra o `splash-177-help.txt` no pré-voo.
+- [x] **Step 6: Smoke.** Parar o servidor do usuário. Rodar `rc1` com a tarefa `a`, tag `smoke`, em `v178`, `v178c8`, `v177` e `v150`, e `rm1` em `mlx`. Repetir `v178` no fim, porque ela roda depois das versões antigas. Conferir em cada boot: `task_done`, zero erros HTTP, snapshot igual e contexto servido de 131072 no `/status` (na `v178c8`, também `memory_plan.budget.concurrent_requests`). Gravar em `results/smoke.md`.
+- [x] **Step 7: Commit.**
 
 ### Task 2: Fila
 
