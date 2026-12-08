@@ -140,6 +140,9 @@ jobs:
           sed -i.bak -E 's#\.\./bench/#bench/#g' site/artifacts.html
           rm -f site/artifacts.html.bak
 
+      - name: Apply the default favicon
+        run: python3 tools/publish/add-default-favicon.py site
+
       - name: Check the assembled tree
         run: |
           set -euo pipefail

@@ -27,6 +27,19 @@ Five self-contained dashboards for local-LLM benchmarks on the Mac Studio (M4 Ma
 
 `benchmark-charts.html` and `quality-benchmarks-charts.html` share a common runtime, `charts-common.js`, and the same two-array data model (`MODELS` + `RESULTS`). Each page still has its own roster, colors, and prose — they are not merged — but the machinery (filter bar, chart builders, scoreboard, sortable/best-highlight helpers) lives in one place. A fix to the machinery is a single edit to `charts-common.js`; a data change is an edit to the `RESULTS`/`MODELS` arrays inline in one page.
 
+## Site favicon
+
+The default is the circular Studio Prompt compact mark. The light and dark SVGs
+and transparent logo variants live in `assets/studio-prompt/`. The light
+`favicon.ico` at the site root includes 16, 32, and 48 px sizes for fallback.
+
+After assembling the site, the publish workflow runs
+`python3 tools/publish/add-default-favicon.py site`. It adds relative icon links
+to the index, reports, and demo pages, including reused builds. Pages with a
+`<link rel="icon">` (or `shortcut icon`) keep their own icon. Demo authors can
+declare that link in the demo itself. To preview the default locally, run the
+same command on a copy of the assembled tree and serve that copy.
+
 ## Architecture
 
 Three files, no build step, no network beyond the two CDN `<script>` tags:
