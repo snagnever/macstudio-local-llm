@@ -41,6 +41,7 @@ Server flags and why:
 |---|---|---|
 | `--max-context` | 262144 | The native window, and the context of the model card benchmarks. 512K and 1M turn YaRN on, which changes answers at every length. At 1M, T_turno is 7.1 s on 1.7.7 and 7.2 s on 1.6.1, and a cold prompt takes about 25 min ([etapa9](../../bench/stack-updates-2026-12/results/etapa9-1m.md)). |
 | `--ple-memory` | not set (`auto`) | The default since 1.6.1: the 27465 MiB PLE table stays on the SSD with a 237 MiB row cache. Frees 22–29 GB of RAM against `off`, with the same speed and quality ([splash161 Task 3](../../bench/splash161-2026-11/results/etapa3-concorrencia.md)). |
+| `--max-memory` | not set (automatic) | `64G` frees 9 GB at 256K (81.1 → 72.1 GB wired) but keeps 10% of the experts on the SSD, and a turn takes 1.16× the time (7.2 s against 6.2 s) ([memcap](../../bench/flashnext-memcap-2026-12/results/summary.md)). |
 | `--verify-rows` | `auto` | The measured setting since Splash 1.4.0 (`k2a`). |
 | `--idle-release` | `off` | Keeps the weights wired between sessions; a reload costs minutes. |
 | `--language-only --no-webui --offline` | on | Text only, no chat page, no Hub contact at start. |

@@ -8,6 +8,8 @@
 
 Campaign: [`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-updates-2026-12/results/summary.md).
 
+MacBook (client) deployment — runtime, quant and parameters for a 24 or 32 GB MacBook: [`research/qwen4-35b-macbook-20261208.md`](../../research/qwen4-35b-macbook-20261208.md).
+
 ## Variant on this rig
 
 | Item | Value |
