@@ -54,7 +54,7 @@ Pesos: `k2` = Swift 1.5 Flash-Next `IQ4_XS`, `q4` = Qwen4-35B-A3B `UD-Q4_K_M`, `
 - **Terminal-Bench 2.1:** fora da fila. O plano o reserva para um candidato a driver.
 - **Inkling-2-Mini base:** fora da fila. A economia de thinking do Swift contra a base não foi medida.
 - **Bateria de qualidade e carga de 4 h do `k2` na 1.7.7:** fora do escopo pedido. A referência de qualidade é o `k2h` na 1.6.1.
-- **Perfis `512k` e `1m` do launcher na 1.7.7:** não foram medidos.
+- **Perfil `512k` do launcher na 1.7.7:** não foi medido. O `1m` rodou depois, em 08/12, e passa: 7.1 s contra 7.2 s da 1.6.1 ([etapa9](etapa9-1m.md)).
 - **Harnesses do MacBook:** ficam com o usuário.
 
 ## Desvios do plano

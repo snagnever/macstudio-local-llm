@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Which Local Coding Model</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A visual summary that compares Qwen3.8-Flash-Next, Qwen4-35B-A3B and Swift-Inkling-2-Mini as local coding models on a Mac Studio M4 Max with 128 GB. Charts show agent turn time, memory, tool calls and Claude Code time. Flash-Next stays the daily driver.">
+<meta property="og:title" content="Which Local Coding Model">
+<meta property="og:description" content="A visual summary that compares Qwen3.8-Flash-Next, Qwen4-35B-A3B and Swift-Inkling-2-Mini as local coding models on a Mac Studio M4 Max with 128 GB. Charts show agent turn time, memory, tool calls and Claude Code time. Flash-Next stays the daily driver.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/flashnext-vs-qwen4-inkling.html">
+<style>
+:root{color-scheme:light dark;
+--plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
+--ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
+--base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f66c1,#6aa8f0);
+--k2:light-dark(#2a78d6,#3987e5);--q4:light-dark(#d9541f,#d95926);--i2:light-dark(#12946a,#199e70);
+--good:light-dark(#0a7a0a,#4ccb57);--bad:light-dark(#b92626,#ff8080);--good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 64px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.07;letter-spacing:-.025em;margin:0;text-wrap:balance}
+h2{font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:30em}
+h3{font-size:17px;line-height:1.3;margin:0}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;margin:14px 0 24px;color:var(--ink-2)}
+.lead b{color:var(--ink)}
+.nb{white-space:nowrap}
+.small{font-size:14px;color:var(--ink-2)}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
+.fig{position:relative;height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:14px system-ui,-apple-system,sans-serif;fill:var(--ink-2)}
+svg text.v{fill:var(--ink);font-weight:650}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
+.k2{--c:var(--k2)}.q4{--c:var(--q4)}.i2s{--c:var(--i2)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-top:1px solid var(--border);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--ink-2);font-weight:600}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+details{margin-top:12px;font-size:14px}
+summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mark{display:inline-block;font-weight:650;font-size:14px;border-radius:5px;padding:1px 8px;white-space:nowrap}
+.pass{color:var(--good);background:var(--good-bg)}.fail{color:var(--bad);background:var(--bad-bg)}
+td small,th small{display:block;color:var(--ink-2);font-size:13px;font-weight:400;margin-top:2px}
+ul{margin:0;padding-left:20px}li{margin-bottom:8px;max-width:68ch}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--plane);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:6px;max-width:260px;display:none}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:14px;color:var(--ink-2)}
+/* bars on a ratio axis: 1x is the reference */
+.rr{display:grid;grid-template-columns:minmax(0,11.5em) minmax(0,1fr) 4em;gap:12px;align-items:center;padding:7px 0;font-size:15px}
+.rr .tr{position:relative;height:18px;background:linear-gradient(var(--grid),var(--grid)) center/100% 1px no-repeat}
+.rr .tr::before{content:"";position:absolute;left:var(--one);top:-7px;bottom:-7px;width:2px;margin-left:-1px;background:var(--base)}
+.rr .b{position:absolute;top:4px;height:10px;background:var(--c);border-radius:4px}
+.rr b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rr small{display:block;font-size:13px;color:var(--ink-2);line-height:1.35}
+.axis{display:grid;grid-template-columns:minmax(0,11.5em) minmax(0,1fr) 4em;gap:12px;font-size:13px;color:var(--ink-2)}
+.axis div{position:relative;height:20px}
+.axis span{position:absolute;left:var(--one);transform:translateX(-50%);white-space:nowrap}
+@media(max-width:760px){.three{grid-template-columns:1fr}}
+@media(max-width:600px){.two{grid-template-columns:1fr}table{font-size:14px}th,td{padding:8px 6px}.rr,.axis{grid-template-columns:minmax(0,8.2em) minmax(0,1fr) 3.4em;gap:8px}.rr{font-size:14px}.panel{padding:14px 12px}
+.stack thead{display:none}.stack tr{display:block;border-top:1px solid var(--border);padding:8px 0}.stack td{display:block;border:0;padding:2px 0}}
+
+.opt{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.opt .mark{align-self:flex-start}
+.mem{position:relative;height:132px;border:1px solid var(--base);border-radius:6px;overflow:hidden;background:var(--surface-2)}
+.mem div{position:absolute;left:0;right:0;bottom:0;background:var(--c)}
+.mem span{position:absolute;left:10px;font-size:14px;line-height:1.3;top:8px;color:var(--ink);font-weight:600}
+.mem.full span{color:var(--ink)}
+.opt p{margin:0;font-size:15px}
+dl{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:0;font-size:14px}
+dt{color:var(--ink-2)}dd{margin:0;font-weight:650;text-align:right;white-space:nowrap}
+.units{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px;margin:5px 0 12px}
+.units i{aspect-ratio:1;border-radius:3px;border:1.5px solid var(--base)}
+.units i.on{background:var(--c);border-color:var(--c)}
+.ul{display:flex;justify-content:space-between;font-size:15px}
+@media(max-width:760px){.mem{height:96px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Keep <span class="nb">Qwen3.8-Flash-Next</span> as the daily coding model</h1>
+<p class="lead">I tested two smaller models against it on a Mac Studio M4 Max with 128 GB. <b>Both are faster at something and use less than half the memory. Each one fails 2 of the 7 rules</b> that I set before the test.</p>
+</header>
+<div class="three">
+<div class="opt k2"><h3>Qwen3.8-Flash-Next</h3><span class="mark pass">✓ Daily driver</span>
+<div class="mem" role="img" aria-label="83.3 GB of 128 GB"><div style="height:65.1%"></div><span>83.3 GB of 128 GB</span></div>
+<dl><dt>Agent turn at 128K</dt><dd>6.1 s</dd><dt>Agent sessions done</dt><dd>54 of 56</dd></dl><p>The same turn time from 32K to 256K of context, and no mixed languages.</p><p class="small">125B total, 6B active. Swift 1.5 GGUF, IQ4_XS.</p></div>
+<div class="opt q4"><h3>Qwen4-35B-A3B</h3><span class="mark fail">✕ Not adopted</span>
+<div class="mem" role="img" aria-label="34.0 GB of 128 GB"><div style="height:26.6%"></div><span>34.0 GB of 128 GB</span></div>
+<dl><dt>Agent turn at 128K</dt><dd>3.2 s</dd><dt>Agent sessions done</dt><dd>53 of 56</dd></dl><p>Almost twice as fast per turn. It breaks tool calls when the client sends a frequency penalty.</p><p class="small">35B total, 3B active. UD-Q4_K_M, Apache-2.0.</p></div>
+<div class="opt i2s"><h3>Swift-Inkling-2-Mini</h3><span class="mark fail">✕ Not adopted</span>
+<div class="mem" role="img" aria-label="31.9 GB of 128 GB"><div style="height:24.9%"></div><span>31.9 GB of 128 GB</span></div>
+<dl><dt>Agent turn at 128K</dt><dd>8.1 s</dd><dt>Agent sessions done</dt><dd>55 of 56</dd></dl><p>Finishes agent work first because it writes less. It slows down as the context grows.</p><p class="small">26.4B total, 3.4B active. Q4_K_M.</p></div>
+</div>
+<p class="small" style="margin-top:10px">The filled area is the peak wired memory with a 256K context. All three run on Splash 1.7.7 with DFlash2 draft models.</p>
+
+<section>
+<h2>Qwen4 is the fastest at every context size, and <span class="nb">Swift-Inkling</span> falls behind after 32K</h2>
+<p>One agent turn is a tool result in, then a 512-token reply, with the earlier prompt already in the cache. Lower is better.</p>
+<div class="panel"><div class="legend"><span class="k2"><i class="k"></i>Qwen3.8-Flash-Next</span><span class="q4"><i class="k"></i>Qwen4-35B-A3B</span><span class="i2s"><i class="k"></i>Swift-Inkling-2-Mini</span></div><div class="fig"><svg id="turn" role="img" aria-label="Agent turn time by context size. The table below has the values."></svg></div>
+<details><summary>Show the numbers</summary><div class="scroll"><table class="num"><thead><tr><th>At 32K / 128K / 256K</th><th>Flash-Next</th><th>Qwen4</th><th>Swift-Inkling</th></tr></thead><tbody>
+<tr><td>Agent turn (s)</td><td>5.9 / 6.1 / 6.1</td><td>3.4 / 3.2 / 3.5</td><td>5.5 / 8.1 / 11.4</td></tr>
+<tr><td>Generation (tok/s)</td><td>114 / 112 / 113</td><td>196 / 217 / 193</td><td>118 / 86 / 64</td></tr>
+<tr><td>First prompt, no cache (s)</td><td>33 / 161 / 338</td><td>16 / 80 / 171</td><td>24 / 162 / 471</td></tr>
+<tr><td>Peak wired memory (GB)</td><td>76.7 / 81.3 / 83.3</td><td>30.2 / 32.3 / 34.0</td><td>25.8 / 28.5 / 31.9</td></tr></tbody></table></div></details></div>
+</section>
+
+<section>
+<h2>In Claude Code, the number of tokens decides the time, not the speed</h2>
+<p>Two Claude Code sessions ran at the same time, 3 pairs per model. Qwen4 generates 1.56× faster than Flash-Next, but it writes 1.98× the tokens. The pair ends 5% later. Swift-Inkling is only 1.11× faster, and it writes a third less.</p>
+<div class="two"><div class="panel"><h3>Qwen4 against Flash-Next</h3><div id="rq"></div></div><div class="panel"><h3>Swift-Inkling against Flash-Next</h3><div id="ri"></div></div></div>
+<p class="small" style="margin-top:12px">With subagents the order stays the same: Qwen4 takes 1.20× the time of Flash-Next and Swift-Inkling takes 0.74×. The Swift-Inkling value uses 2 pairs, because 1 of its 12 tasks was not done.</p>
+</section>
+
+<section>
+<h2>A frequency penalty breaks tool calls, and Qwen4 suffers the most</h2>
+<p>Each square is one session of 4 tool turns. A filled square is a correct session. Check that your client does not send <code>frequency_penalty</code>.</p>
+<div class="two"><div class="panel"><h3 style="margin-bottom:12px">No penalty</h3><div id="u0"></div></div><div class="panel"><h3 style="margin-bottom:12px">Frequency penalty 1</h3><div id="u1"></div></div></div>
+<p style="margin-top:14px">With the penalty, Qwen4 also put Chinese, Japanese or Korean characters in 8 of its 372 recorded texts. Without it, there were none. The other two models had none at all.</p>
+</section>
+
+<section>
+<h2>Each new model passes 5 of 7 rules</h2>
+<p>A new daily driver must pass all seven. A second model may fail only on turn speed, or on one quality suite.</p>
+<div class="panel"><table><thead><tr><th>Rule</th><th>Qwen4</th><th>Swift-Inkling</th></tr></thead><tbody>
+<tr><th scope="row">Turn speed<small>No slower than Flash-Next at 128K and 256K</small></th><td><span class="mark pass">✓ pass</span><small>0.53× and 0.57×</small></td><td><span class="mark fail">✕ fail</span><small>1.33× and 1.87×</small></td></tr>
+<tr><th scope="row">Tool calls<small>At most 1 session below Flash-Next (20 and 12 of 20)</small></th><td><span class="mark fail">✕ fail</span><small>19 and 7</small></td><td><span class="mark pass">✓ pass</span><small>20 and 13</small></td></tr>
+<tr><th scope="row">Long context<small>All 16 questions right</small></th><td><span class="mark pass">✓ pass</span><small>16 of 16</small></td><td><span class="mark pass">✓ pass</span><small>16 of 16</small></td></tr>
+<tr><th scope="row">Quality<small>Six suites, each with a minimum score</small></th><td><span class="mark pass">✓ pass</span><small>Two suites needed a second run</small></td><td><span class="mark pass">✓ pass</span><small>Code counted with the prompt’s imports</small></td></tr>
+<tr><th scope="row">Language<small>At most 1% of texts with mixed languages</small></th><td><span class="mark fail">✕ fail</span><small>8 of 372</small></td><td><span class="mark pass">✓ pass</span><small>0 of 372</small></td></tr>
+<tr><th scope="row">Claude Code<small>All 12 tasks done, at most 1.25× the time</small></th><td><span class="mark pass">✓ pass</span><small>12 of 12</small></td><td><span class="mark fail">✕ fail</span><small>11 of 12</small></td></tr>
+<tr><th scope="row">Agent matrix<small>At least 51 of 56 sessions, at most 1.25× the time</small></th><td><span class="mark pass">✓ pass</span><small>53 of 56, 0.75×</small></td><td><span class="mark pass">✓ pass</span><small>55 of 56, 0.64×</small></td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:12px">Both quality passes depend on a choice that I made during the test. With the stricter choice, both models fail that rule too. The decision does not change.</p>
+</section>
+
+<section>
+<h2>When a small model is still worth a try</h2>
+<ul>
+<li><b>Qwen4 in Pi, with no frequency penalty.</b> It finished 14 of 14 sessions, with a median of 15 s against 51 s for Flash-Next. In Claude Code it was slower: 61 s against 39 s.</li>
+<li><b>Swift-Inkling for short agent tasks.</b> It had the best count in the agent matrix, 55 of 56, and the lowest median time. Keep the context near 32K.</li>
+<li><b>A Mac with less memory.</b> Both peak below 35 GB with a 256K context. I measured only the 128 GB M4 Max, so the speed on another Mac is unknown.</li>
+</ul>
+<p>Read the generated code in every case. Qwen4 wrote a backup script that deletes the newest archive, and its own tests passed.</p>
+</section>
+
+<footer><p>Mac Studio M4 Max, 40 GPU cores, 128 GB. Temperature 1.0, effort <code>xhigh</code>. Measured from 6 to 8 December 2026. Differences of 1 or 2 sessions do not separate the models. Terminal-Bench was not run.</p>
+<p><a href="stack-updates-2026-12.html">See the whole campaign</a> · <a href="qwen38-flashnext-splash-versions.html">Splash versions compared</a> · <a href="https://github.com/snagnever/macstudio-local-llm/tree/main/bench/stack-updates-2026-12">Raw results and scripts</a></p></footer>
+</main>
+<div id="tip" role="status"></div>
+<script>
+{
+
+const $=s=>document.querySelector(s),tip=$('#tip');
+const NAME={k2:'Flash-Next',q4:'Qwen4',i2s:'Swift-Inkling'},COL={k2:'var(--k2)',q4:'var(--q4)',i2s:'var(--i2)'};
+const show=(e,x,y)=>{tip.textContent=e.dataset.t;tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,x-w/2))+'px';tip.style.top=(y-h-14<8?y+18:y-h-14)+'px'};
+document.addEventListener('pointermove',ev=>{const e=ev.target.closest&&ev.target.closest('[data-t]');e?show(e,ev.clientX,ev.clientY):tip.style.display='none'});
+document.addEventListener('pointerdown',ev=>{const e=ev.target.closest&&ev.target.closest('[data-t]');if(e)show(e,ev.clientX,ev.clientY)});
+document.addEventListener('scroll',()=>tip.style.display='none',{passive:true});
+const ratio=(el,rows,max)=>{const one=100/max;$(el).innerHTML=rows.map(([c,l,s,r,t])=>{const a=Math.min(r,1)*one,w=r==1?0:Math.max(Math.abs(r-1)*one,.6);return `<div class="rr ${c}" style="--one:${one}%" data-t="${t}"><div>${l}<small>${s}</small></div><div class="tr"><div class="b" style="left:${a}%;width:${w}%"></div></div><b>${r.toFixed(2)}×</b></div>`}).join('')+`<div class="axis" style="--one:${one}%"><i></i><div><span>1× = same</span></div><i></i></div>`};
+
+
+const T={k2:[5.9,6.1,6.1],q4:[3.4,3.2,3.5],i2s:[5.5,8.1,11.4]},C=['32K','128K','256K'],s=$('#turn');
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight,n=W<520,L=34,R=n?92:128,TP=14,B=30,X=i=>L+10+[32,128,256][i]/256*(W-L-R-10),Y=v=>H-B-v/12*(H-B-TP);
+let o='';for(const v of [0,3,6,9,12])o+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L-8}" y="${Y(v)+5}" text-anchor="end">${v}${v==12?' s':''}</text>`;
+C.forEach((c,i)=>o+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${c}</text>`);
+for(const k of ['k2','q4','i2s']){o+=`<polyline points="${T[k].map((v,i)=>X(i)+','+Y(v)).join(' ')}" fill="none" stroke="${COL[k]}" stroke-width="2.5"/>`;
+T[k].forEach((v,i)=>o+=`<g data-t="${NAME[k]} at ${C[i]}: ${v} s per turn"><circle cx="${X(i)}" cy="${Y(v)}" r="16" fill="transparent"/><circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="${COL[k]}" stroke="var(--surface)" stroke-width="2"/></g>`);
+o+=`<text class="v" x="${X(2)+12}" y="${Y(T[k][2])-2}">${T[k][2]} s</text><text x="${X(2)+12}" y="${Y(T[k][2])+15}">${NAME[k]}</text>`}
+s.innerHTML=o};
+const ro=new ResizeObserver(draw);ro.observe(s);
+ratio('#rq',[['q4','Generation speed','155 against 99 tok/s',155.4/99.3,'More is better'],['q4','Tokens written','64,327 against 32,500',64327/32500,'Fewer is better'],['q4','Time for the pair','384 against 365 s',384.3/365.4,'Less is better']],2.1);
+ratio('#ri',[['i2s','Generation speed','110 against 99 tok/s',110.4/99.3,'More is better'],['i2s','Tokens written','21,442 against 32,500',21442/32500,'Fewer is better'],['i2s','Time for the pair','237 against 365 s',236.9/365.4,'Less is better']],2.1);
+const units=(el,d)=>$(el).innerHTML=Object.entries(d).map(([k,v])=>`<div class="${k}"><div class="ul"><span>${NAME[k]}</span><b>${v} of 20</b></div><div class="units" role="img" aria-label="${v} of 20 correct">${Array.from({length:20},(_,i)=>`<i class="${i<v?'on':''}"></i>`).join('')}</div></div>`).join('');
+units('#u0',{k2:20,q4:19,i2s:20});units('#u1',{k2:12,q4:7,i2s:13});
+
+}
+</script>
+</body>
+</html>

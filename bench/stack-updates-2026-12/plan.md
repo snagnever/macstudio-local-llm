@@ -288,6 +288,17 @@ Packs `k2`, `q4`, `i2s`, todos com `RIG_SPLASH_TAG=1.7.7`, braço `rc2`, 131072.
 - [ ] **Step 3: Servidor do usuário.** Conferir a porta 8585 com o launcher da Task 2.
 - [ ] **Step 4: Push e PR,** só com pedido do usuário. O corpo termina em `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. Não fazer merge.
 
+### Task 9: 1M de contexto na 1.7.7 (adendo de 2026-12-08, pedido do usuário)
+
+O perfil `1m` não rodou na 1.7.7, e a 1.6.1 tem 1 rep só (7.0 s). A fila mede as duas versões no mesmo dia, com o `k2` a 1000000.
+
+- **Ordem:** `k2j`, `k2h`, `k2h`, `k2j`, um boot por posição, tag `m1p<posição>`.
+- **Cenários:** `cold,identical,append,tool_turn`. O `middle_mutation` sai, porque refaz o prefill inteiro em todas as versões.
+- **Regra "1M":** `T_turno(k2j) ≤ 1.05 × T_turno(k2h)`, zero erros HTTP e zero `capacity_exhausted` no log de boot. Com 2 reps por versão, uma razão entre 1.05 e 1.10 fica sem veredito.
+
+- [x] **Step 1: Fila.** `logs/chain-t9.sh`, cerca de 2 h. O servidor do usuário volta no fim, com novas tentativas.
+- [x] **Step 2: Resultado.** Gravar `results/etapa9-1m.md` e atualizar o summary, o card do Flash-Next e o comentário do launcher.
+
 ### Fora da fila, só com pedido do usuário
 
 - **Terminal-Bench 2.1** de um peso que passe em "Candidato a driver".
