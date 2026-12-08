@@ -29,8 +29,8 @@ Five self-contained dashboards for local-LLM benchmarks on the Mac Studio (M4 Ma
 
 ## Site favicon
 
-The default is a white terminal prompt on a blue rounded square, designed for
-16 px browser tabs. The SVG lives at `assets/studio-prompt/favicon-prompt.svg`
+The default is a blue Mac Studio silhouette with a white terminal prompt and
+a transparent background, designed for 16 px browser tabs. The SVG lives at `assets/studio-prompt/favicon-prompt.svg`
 and works in both light and dark browser themes. The `favicon.ico` at the site
 root uses the same design in 16, 32, and 48 px sizes for fallback. The full
 Studio Prompt logos and circular variants remain in `assets/studio-prompt/`.
