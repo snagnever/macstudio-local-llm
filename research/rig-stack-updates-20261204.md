@@ -168,10 +168,12 @@ Buscas de 06/12 pela API do GitHub, pela API do Hugging Face e pelo r/LocalLLaMA
 
 Em ordem de prioridade. Cada teste usa o `k2h` (Swift 1.5 `IQ4_XS` `0142554`) como referência, salvo onde diz outro peso.
 
-1. **Splash 1.7.7 contra a 1.6.1, com o `k2h`.** Repetir as Tasks da [splash161](../bench/splash161-2026-11/plan.md): `cache_probe` a 32K, 128K e 256K, duas sessões de 256K, 20 sessões do Claude Code e a sonda de tool call. Medir também o TTFT do segundo subagente, que a 1.7.1 e a 1.7.2 devem baixar, e o prefill de cada turno de tool, que a 1.7.7 deve baixar (#947). Fixar `--max-concurrent-requests` e registrar `--verify-rows`. Regra: trocar o launcher se o decode não cair mais de 5% e o TTFT do subagente cair. Este teste vem antes dos testes 2 e 3, porque instala a 1.7.7.
-2. **Qwen4-35B-A3B no Splash 1.7.7.** Smoke, velocidade a 32K e 128K, e a matriz da [harness-delivery](../bench/harness-delivery-2026-11/plan.md) com dois harnesses contra o `k2`. Unsloth UD-Q4_K_M (35.2 GB) com o draft DFlash2 da RadixArk. A pergunta é se ele cumpre as tarefas como o Flash-Next com menos memória e mais velocidade. Contar os turnos que terminam só com thinking (#978) e a mistura de idioma (#996).
-3. **Inkling-2-Mini e Swift-Inkling-2-Mini no Splash 1.7.7.** Mesmo formato do teste 2, com Q4_K_M. A pergunta extra é a economia de thinking do Swift. Os relatos mistos da comunidade pedem a matriz completa antes de qualquer veredito.
-4. **Harnesses do rig.** Subir o Claude Code para 2.1.337, o OpenCode para 2.4.5, o Pi para 1.8.0 e o `dsh` para 0.2.2-rc.5, e repetir o smoke da harness-delivery contra o `k2`. Fixar nas campanhas: `CLAUDE_CODE_DISABLE_REPLAYED_THINKING_PROBE=1`, `CLAUDE_CODE_MAX_OUTPUT_TOKENS`, `compaction.background: false` e `automations: false` no OpenCode, e a busca do `dsh` desligada. Fazer antes dos testes 2 e 3 se eles usarem a matriz.
+Os testes 1 a 4 rodaram de 06/12 a 08/12 na campanha [stack-updates-2026-12](../bench/stack-updates-2026-12/results/summary.md).
+
+1. **Splash 1.7.7 contra a 1.6.1.** Feito numa versão curta: nenhum bug anterior voltou, e o launcher passa para a 1.7.7 ([resultado](../bench/stack-updates-2026-12/results/etapa2-splash.md)).
+2. **Qwen4-35B-A3B no Splash 1.7.7.** Feito: não é candidato. Falha em "Tool calls" e em "Idioma" ([resultado](../bench/stack-updates-2026-12/results/summary.md#regras-dos-pesos-novos)).
+3. **Swift-Inkling-2-Mini no Splash 1.7.7.** Feito: não é candidato. Falha em "Velocidade" e em "Claude Code" ([resultado](../bench/stack-updates-2026-12/results/summary.md#regras-dos-pesos-novos)). O Inkling-2-Mini base não rodou.
+4. **Harnesses do rig.** Feito: os quatro estão nas versões novas ([resultado](../bench/stack-updates-2026-12/results/etapa1-smoke-harness.md)).
 5. **Flint 1.1.** Conferir primeiro se o Splash 1.7.7 carrega a v1.1. Se não, smoke no llama.cpp v1.1.1.
 6. **llama.cpp v1.1.1 com o Flash-Next.** Prioridade baixa. Um smoke como o do Strata, com prefill de 100K+ para a #30726 e decode a 32K+ para a #33546.
 7. **mlx-serve 26.11.4 como rollback.** Trocar a 26.10.3 pela 26.11.4, não pela 26.12.1, que depende do MLX 0.33 sem release. Desligar o tier de SSD ou medir a escrita, por causa da #1439.

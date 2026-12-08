@@ -1,6 +1,6 @@
 # Atualizações de stack 2026-12 — runbook da campanha (2026-12-06)
 
-> **Status (2026-12-06): plano.** Nenhuma task rodou. Branch: `bench/stack-updates-2026-12`, a partir da `bench/strata-smoke-2026-11`, porque a campanha usa o código da swift-uncensored, da harness-delivery e do smoke do Strata, que ainda não têm merge na `main`.
+> **Status (2026-12-08): concluída.** Resultado em [results/summary.md](results/summary.md). Branch: `bench/stack-updates-2026-12`, a partir da `bench/strata-smoke-2026-11`, porque a campanha usa o código da swift-uncensored, da harness-delivery e do smoke do Strata, que ainda não têm merge na `main`.
 >
 > **Para agentes:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development (recomendado) ou superpowers:executing-plans para executar este plano task a task. Os steps usam checkbox (`- [ ]`). Pare só nas condições de "Execução".
 
