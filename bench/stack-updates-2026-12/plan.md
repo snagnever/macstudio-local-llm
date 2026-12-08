@@ -296,8 +296,8 @@ O perfil `1m` não rodou na 1.7.7, e a 1.6.1 tem 1 rep só (7.0 s). A fila mede 
 - **Cenários:** `cold,identical,append,tool_turn`. O `middle_mutation` sai, porque refaz o prefill inteiro em todas as versões.
 - **Regra "1M":** `T_turno(k2j) ≤ 1.05 × T_turno(k2h)`, zero erros HTTP e zero `capacity_exhausted` no log de boot. Com 2 reps por versão, uma razão entre 1.05 e 1.10 fica sem veredito.
 
-- [ ] **Step 1: Fila.** `logs/chain-t9.sh`, cerca de 2 h. O servidor do usuário volta no fim, com novas tentativas.
-- [ ] **Step 2: Resultado.** Gravar `results/etapa9-1m.md` e atualizar o summary, o card do Flash-Next e o comentário do launcher.
+- [x] **Step 1: Fila.** `logs/chain-t9.sh`, cerca de 2 h. O servidor do usuário volta no fim, com novas tentativas.
+- [x] **Step 2: Resultado.** Gravar `results/etapa9-1m.md` e atualizar o summary, o card do Flash-Next e o comentário do launcher.
 
 ### Fora da fila, só com pedido do usuário
 

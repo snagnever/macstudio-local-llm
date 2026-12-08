@@ -14,9 +14,9 @@
 #   256k (default) 262144 tokens, native context. T_turno 6.2 s at 256K on 1.7.7, decode ~111 tok/s.
 #   512k           524288 tokens; Splash turns YaRN on by itself. T_turno 6.7 s, folga 10.1 GB, longctx 100% (1.4.0;
 #                  not measured on 1.6.1).
-#   1m             1000000 tokens. On 1.6.1 the whole window stays resident: T_turno 7.0 s, decode 102 tok/s,
-#                  needles 5/5 (1 rep); a cold 1M prompt takes ~25 min. HumanEval sat 1 question under the G1
-#                  margin on 1.4.0 (run noise).
+#   1m             1000000 tokens. The whole window stays resident: T_turno 7.1 s on 1.7.7 and 7.2 s on 1.6.1,
+#                  decode ~100 tok/s, needles 7/8 on each (2 reps); a cold 1M prompt takes ~25 min. HumanEval sat
+#                  1 question under the G1 margin on 1.4.0 (run noise).
 # YaRN above 262144 changes answers to short prompts too: use 512k or 1m only when the context needs it.
 # Cache: Splash keeps the hybrid state only where a request ends. Editing or branching a long history before its
 #   last saved point (a compaction, a retried turn) re-prefills the whole prompt (incoai/splash#387, #361).
