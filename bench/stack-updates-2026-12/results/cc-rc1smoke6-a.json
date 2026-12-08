@@ -1,0 +1,11 @@
+{
+  "parse_error": true,
+  "task": "a",
+  "sessions": 1,
+  "exit": 143,
+  "wall_s": 1828.3,
+  "task_done": false,
+  "parallel_agent_calls": 0,
+  "subagents_spawned": 0,
+  "subagents": false
+}

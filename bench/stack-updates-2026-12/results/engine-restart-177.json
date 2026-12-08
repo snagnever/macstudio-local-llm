@@ -1,0 +1,26 @@
+{
+ "killed_pid": 16142,
+ "stream": {
+  "chunks": 4103,
+  "error": null,
+  "done": true
+ },
+ "attempts": [
+  {
+   "t": 0.0,
+   "status": 200
+  }
+ ],
+ "context_before": 32768,
+ "context_after": 32768,
+ "boot_seconds": 30.0,
+ "verdict": {
+  "pass": false,
+  "checks": {
+   "engine_recovering": false,
+   "retry_after": false,
+   "served_in_2x_boot": true,
+   "context_kept": true
+  }
+ }
+}

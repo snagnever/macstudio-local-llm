@@ -1,0 +1,6 @@
+14:45:54 Started · request 1 · input 13,124 · cached 0 · reuse ended: nothing matched · effort xhigh · thinking on
+14:46:10 Done · request 1 · input 13,124 · cached 0 · output 92 · tools 14·ee0fe907 · TTFT 15.5s · 141.7 tok/s · 5.4 tok/cycle
+14:46:10 Started · request 2 · input 13,415 · cached 13,184 · reuse ended: prompt parts from the cache at 13,184 · effort xhigh · thinking on
+14:46:11 Done · request 2 · input 13,415 · cached 13,184 · output 111 · tools 14·ee0fe907 · TTFT 0.5s · 142.3 tok/s · 5.2 tok/cycle
+14:46:12 Started · request 3 · input 13,911 · cached 13,504 · reuse ended: prompt parts from the cache at 13,504 · effort xhigh · thinking on
+14:46:13 Done · request 3 · input 13,911 · cached 13,504 · output 65 · tools 14·ee0fe907 · TTFT 0.7s · 125.0 tok/s · 4.8 tok/cycle

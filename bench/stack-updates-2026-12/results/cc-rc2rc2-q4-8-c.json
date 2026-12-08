@@ -1,0 +1,125 @@
+{
+  "duration_api_ms": 157993,
+  "stop_reason": "end_turn",
+  "session_id": "f520af43-2a6c-4f64-8faf-0b60696cbdd7",
+  "total_cost_usd": 0.54702,
+  "usage": {
+    "input_tokens": 45759,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 485920,
+    "output_tokens": 13340,
+    "output_tokens_details": {
+      "thinking_tokens": 8546
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M": {
+      "inputTokens": 45759,
+      "outputTokens": 13340,
+      "cacheReadInputTokens": 485920,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.54702,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 8546,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "unsloth/qwen4-35b-a3b-gguf:ud-q4_k_m",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_4113cf3f070f33b7e0b437a7aae43484_0",
+      "tool_input": {
+        "command": "python3 -m unittest discover -s tests -t . 2>&1 | tail -3 && git -C /Users/vitor/.cache/flashnext-concurrency/claude-work/rc2rc2-q4-8-c status --short && python3 -m ledger.cli report fixtures/transactions.csv | head -5",
+        "description": "Run test suite, show changed files, check default report output"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 28,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Done. All 70 tests pass (63 pre-existing + 7 new), and the default `report` output is byte-identical to before.\n\nWhat was added:\n\n- **`ledger/report.py`** \u2014 `GROUP_KEYS`, `group_totals(store, key)` (exact Decimal sums, ordered by label), and `render_group_text` / `render_group_json` / `render_groups`, reusing the existing `money()` and `as_number()` formatters so both renderers agree.\n- **`ledger/cli.py`** \u2014 `--group-by {month,category,account}` on `report`; `cmd_report` branches to the grouped path only when the flag is present.\n- **`tests/test_cli.py`** \u2014 `GroupByOptionTests`: month text (sorted labels, two decimals), month JSON, JSON key ordering, category JSON, account text, group-by combined with `--account`, and an invalid-key argparse error.\n- **`README.md`** \u2014 usage block and a documented `--group-by` section with real fixture output.\n\nChanged files: `ledger/report.py`, `ledger/cli.py`, `tests/test_cli.py`, `README.md`.",
+  "ttft_ms": 11204,
+  "type": "result",
+  "duration_ms": 158461,
+  "uuid": "5c97f7dc-661b-468b-b85d-022a88e7a5dc",
+  "ttft_stream_ms": 72,
+  "time_to_request_ms": 54,
+  "first_content_frame_ms": 10959,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M": {
+      "inputTokens": 45759,
+      "outputTokens": 13340,
+      "cacheReadInputTokens": 485920,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.54702,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 8546,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "unsloth/qwen4-35b-a3b-gguf:ud-q4_k_m",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-07T20:26:31.925Z",
+  "task": "c",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 158.7,
+  "task_done": true,
+  "parallel_agent_calls": 0,
+  "subagents_spawned": 0,
+  "subagents": false
+}

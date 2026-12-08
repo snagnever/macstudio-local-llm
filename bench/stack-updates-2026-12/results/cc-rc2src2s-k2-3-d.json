@@ -1,0 +1,123 @@
+{
+  "duration_api_ms": 678035,
+  "stop_reason": "end_turn",
+  "session_id": "826358c6-1ef5-4a03-9854-fd5926e08732",
+  "total_cost_usd": 0.9344744,
+  "usage": {
+    "input_tokens": 12193,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 743808,
+    "output_tokens": 16273,
+    "output_tokens_details": {
+      "thinking_tokens": 9646
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS": {
+      "inputTokens": 49178,
+      "outputTokens": 27947,
+      "cacheReadInputTokens": 894112,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.9344744,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 12431,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-1.5-qwen3.8-flash-next-gguf:iq4_xs",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_869c1ff47a19618b74735e3536bc3b45_0",
+      "tool_input": {
+        "command": "t=$(mktemp -d); mkdir -p \"$t/src\"; echo hi > \"$t/src/a.txt\"\nfor s in 20260101-000000 20260102-000000 20260103-000000 20260104-000000 20260105-000000; do\n  BACKUP_STAMP=$s bash \"$PWD/backup.sh\" --quiet --dest \"$t/dest\" --name \"my backup\" \"$t/src\" >/dev/null\ndone\necho \"--- dry-run keep=2:\"; bash \"$PWD/rotate.sh\" -q -n --dest \"$t/dest\" --name \"my backup\" --keep 2\necho \"--- real rotate keep=2:\"; bash \"$PWD/rotate.sh\" -q --dest=\"$t/dest\" --name=\"my backup\" --keep=2\necho \"--- remaining:\"; ls \"$t/dest\"\necho \"--- verify:\"; bash \"$PWD/verify.sh\" -q --dest \"$t/dest\" --name \"my backup\"; echo \"verify rc=$?\"\nbash \"$PWD/rotate.sh\" --help >/dev/null && echo \"rotate --help ok\"\nbash \"$PWD/verify.sh\" --help >/dev/null && echo \"verify --help ok\"\nbash \"$PWD/verify.sh\" --bogus 2>/dev/null; echo \"verify --bogus rc=$? (expect 1)\"\nrm -rf \"$t\"",
+        "description": "Sanity-check rotation keeps newest 2 and flags work on both scripts"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_b10d65ba6cd309000595d5717a27a2e7_0",
+      "tool_input": {
+        "command": "rm -f /tmp/rotate_sanity.sh && git status --short && bash tests/run_tests.sh",
+        "description": "Remove temp script, show changed files, run tests once more"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+    "kind": "task-notification",
+    "producer": "session-task",
+    "runId": "0mxdrmy2v-fcd48dee"
+  },
+  "subagent_stats": {
+    "spawned": 2,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 2
+    },
+    "started_in_background": 2,
+    "max_depth": 1,
+    "spawned_by_subagents": 0,
+    "completed": 2,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {
+      "Explore": 2
+    }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 23,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changed files: `rotate.sh`, `verify.sh`, `tests/run_tests.sh`, and new `lib/common.sh` \u2014 all 8 tests pass.\n\nDetails: rotate.sh:73-77 now keeps the newest `keep` archives by deleting the oldest `total-keep` (was `tail -n +keep`, which deleted the newest when exactly N existed); verify.sh:103-112 splits the sidecar line on the first whitespace run so names with spaces survive, and the digest comparison is quoted. One leftover: `/tmp/rotate_sanity.sh` (my manual sanity script) \u2014 `rm` outside the repo needs your approval, delete it if you care.",
+  "ttft_ms": 50152,
+  "type": "result",
+  "duration_ms": 200422,
+  "uuid": "05006ba4-d1c4-44de-b5f0-20723464210a",
+  "ttft_stream_ms": 2419,
+  "time_to_request_ms": 18,
+  "first_content_frame_ms": 8665,
+  "queued_turn_count": 0,
+  "result_index": 2,
+  "model_usage_since_last_result": {},
+  "written_at": "2026-12-07T21:19:24.375Z",
+  "task": "d",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 483.8,
+  "task_done": true,
+  "parallel_agent_calls": 1,
+  "subagents_spawned": 2,
+  "subagents": true
+}

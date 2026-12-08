@@ -5,11 +5,15 @@ xhigh and a 131072-token context. Nothing here reads or writes the user's global
 HARNESS_BIN_<NAME> replaces the executable (tests use it). HARNESS_TOOLS_BIN, when set, goes first on PATH.
 HARNESS_SANDBOX=0 turns the macOS sandbox off (see sandboxed). HARNESS_SANDBOX_READ adds readable paths (a:b).
 HARNESS_PASS_ENV is a comma-separated list of extra parent variables to pass through (tests use it).
+Adapters follow the installed version (stack-updates-2026-12): OpenCode >= 2.3.1 turns background compaction and
+automations off, and >= 2.4 runs --standalone (no --pure); Pi >= 1.0 adds --no-mcp; dsh >= 0.2 reads a --patch list instead of settings.yaml, with the DeepSeek
+web search off. A binary whose version cannot be read gets the adapter of the harness-delivery campaign.
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -58,7 +62,7 @@ def _base_env(home: Path) -> dict[str, str]:
 def _opencode_config(target: Target) -> str:
     model = f"{PROVIDER}/{target.model_id}"
     agent = {"model": model, "variant": EFFORT}
-    return json.dumps({
+    cfg = {
         "model": model,
         "provider": {PROVIDER: {
             "npm": "@ai-sdk/openai-compatible", "name": "rig",
@@ -69,13 +73,20 @@ def _opencode_config(target: Target) -> str:
                 "variants": {EFFORT: {"reasoningEffort": EFFORT}}}}}},
         "agent": {"build": agent, "plan": agent},
         "permission": {"edit": "allow", "bash": "allow"},
-    })
+    }
+    if (version_tuple("opencode") or ()) >= (2, 3, 1):
+        # 2.3.1 summarizes in a separate background request that competes with the next prompt on a one-model
+        # server; 2.4.0 turns automations on. Both stay off.
+        cfg.update(compaction={"background": False}, automations=False)
+    return json.dumps(cfg)
 
 
 def _claude(prompt: str, home: Path, target: Target):
     env = {"ANTHROPIC_BASE_URL": target.url, "ANTHROPIC_AUTH_TOKEN": "local",
            "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "CLAUDE_CODE_MAX_CONTEXT_TOKENS": str(CONTEXT),
-           "CLAUDE_CODE_EFFORT_LEVEL": EFFORT, "CLAUDE_CONFIG_DIR": str(home / ".claude")}
+           "CLAUDE_CODE_EFFORT_LEVEL": EFFORT, "CLAUDE_CONFIG_DIR": str(home / ".claude"),
+           # 2.1.334 silently resends a 400 or 422 without the earlier thinking; keep the error visible instead.
+           "CLAUDE_CODE_DISABLE_REPLAYED_THINKING_PROBE": "1", "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(MAX_OUTPUT)}
     for var in ("ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",
                 "ANTHROPIC_DEFAULT_OPUS_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL"):
         env[var] = target.model_id
@@ -85,19 +96,25 @@ def _claude(prompt: str, home: Path, target: Target):
 
 
 def _opencode(prompt: str, home: Path, target: Target):
-    argv = [_bin("opencode"), "run", prompt, "--model", f"{PROVIDER}/{target.model_id}", "--pure"]
+    argv = [_bin("opencode"), "run", prompt, "--model", f"{PROVIDER}/{target.model_id}"]
+    # 2.4 removed --pure and runs sessions in a shared background service unless --standalone asks for a private one.
+    argv.append("--standalone" if (version_tuple("opencode") or ()) >= (2, 4) else "--pure")
     return argv, {"OPENCODE_CONFIG_CONTENT": _opencode_config(target)}
 
 
 def _dsh(prompt: str, home: Path, target: Target):
     env = {"DSH_HOME": str(home / ".dsh"), "RIG_API_KEY": "local", "DSH_TELEMETRY_MODE": "DISABLED",
            "DSH_PERMISSION_MODE": "danger-full-access"}  # the session sandbox is the boundary; no nested one
+    if _dsh_patches():
+        return [_bin("dsh"), "--profile", "headless", "--patch", str(_dsh_patch_path(home)), prompt], env
     return [_bin("dsh"), "--profile", "headless", prompt], env
 
 
 def _pi(prompt: str, home: Path, target: Target):
     argv = [_bin("pi"), "-p", prompt, "--provider", PROVIDER, "--model", target.model_id, "--thinking", EFFORT,
             "--no-extensions", "--no-skills", "--no-prompt-templates", "--no-context-files", "--offline"]
+    if (version_tuple("pi") or ()) >= (1,):
+        argv.append("--no-mcp")  # 1.x connects MCP servers by default
     return argv, {"PI_OFFLINE": "1"}
 
 
@@ -168,6 +185,9 @@ def prepare(name: str, home: Path, target: Target) -> None:
     home.mkdir(parents=True, exist_ok=True)
     if name == "claude":
         (home / ".claude").mkdir(exist_ok=True)
+    elif name == "dsh" and _dsh_patches():
+        (home / ".dsh").mkdir(exist_ok=True)
+        _dsh_patch_path(home).write_text(json.dumps(_dsh_patch_list(target), indent=2))
     elif name == "dsh":
         (home / ".dsh").mkdir(exist_ok=True)
         (home / ".dsh/settings.yaml").write_text(
@@ -184,6 +204,33 @@ def prepare(name: str, home: Path, target: Target) -> None:
             "baseUrl": f"{target.url}/v1", "api": "openai-completions", "apiKey": "local",
             "models": [{"id": target.model_id, "name": target.model_id, "reasoning": True, "input": ["text"],
                         "contextWindow": CONTEXT, "maxTokens": MAX_OUTPUT}]}}}, indent=2))
+
+
+def _dsh_patches() -> bool:
+    return (version_tuple("dsh") or ()) >= (0, 2)
+
+
+def _dsh_patch_path(home: Path) -> Path:
+    return Path(home) / ".dsh" / "rig.patch.yml"
+
+
+def _dsh_patch_list(target: Target) -> list[dict]:
+    """The dsh >= 0.2 patch list (JSON, which YAML reads): the rig provider, the default model, and no web search.
+    A patch replaces the whole config of its entry, so tool-web keeps fetch on by hand."""
+    return [
+        {"id": "llm-pi-ai", "config": {"providers": {PROVIDER: {
+            "displayName": "rig", "api": "openai-completions", "baseURL": f"{target.url}/v1", "apiKeyEnv": "RIG_API_KEY",
+            "models": [{"id": target.model_id, "input": ["text"], "reasoningEfforts": {EFFORT: EFFORT}}]}}}},
+        {"id": "agent-default-model", "config": {"provider": PROVIDER, "model": target.model_id, "reasoningEffort": EFFORT}},
+        {"id": "tool-web", "config": {"search": False, "fetch": True}},
+        {"id": "web-search-deepseek", "disabled": True},
+    ]
+
+
+def version_tuple(name: str) -> tuple[int, ...] | None:
+    """The numeric part of version(name), e.g. (2, 4, 5) for "opencode v2.4.5"; None when it cannot be read."""
+    m = re.search(r"\d+(?:\.\d+)+", version(name))
+    return tuple(int(x) for x in m.group(0).split(".")) if m else None
 
 
 def version(name: str) -> str:

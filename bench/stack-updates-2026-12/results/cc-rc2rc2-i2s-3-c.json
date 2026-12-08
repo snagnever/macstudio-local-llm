@@ -1,0 +1,125 @@
+{
+  "duration_api_ms": 128977,
+  "stop_reason": "end_turn",
+  "session_id": "3a7f8325-908e-4547-b21a-9f0fd423da3f",
+  "total_cost_usd": 0.3994976,
+  "usage": {
+    "input_tokens": 32437,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 614848,
+    "output_tokens": 7339,
+    "output_tokens_details": {
+      "thinking_tokens": 3013
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "ukisai/Swift-Inkling-2-Mini-GGUF:Q4_K_M": {
+      "inputTokens": 32437,
+      "outputTokens": 7339,
+      "cacheReadInputTokens": 614848,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.3994976,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 3013,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-inkling-2-mini-gguf:q4_k_m",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_d6bd75300fe9a3a7b7bb02f4b78f711f_0",
+      "tool_input": {
+        "command": "cat >> tests/test_cli.py <<'EOF'\n\n\nclass GroupByCommandTests(unittest.TestCase):\n    def setUp(self):\n        self.tmp = tempfile.TemporaryDirectory()\n        self.csv = Path(self.tmp.name) / \"small.csv\"\n        self.csv.write_text(SMALL_CSV, encoding=\"utf-8\")\n\n    def tearDown(self):\n        self.tmp.cleanup()\n\n    def test_text_groups_by_month(self):\n        code, out = run_main([\"report\", \"--group-by\", \"month\", str(self.csv)])\n        self.assertEqual(code, 0)\n        self.assertEqual(out.splitlines(), [\n            \"2025-01 2960.00\",\n            \"2025-02 -15.99\",\n        ])\n\n    def test_json_groups_by_month(self):\n        code, out = run_main([\"report\", \"--format\", \"json\", \"--group-by\", \"month\", str(self.csv)])\n        self.assertEqual(code, 0)\n        self.assertEqual(json.loads(out), {\"2025-01\": 2960.0, \"2025-02\": -15.99})\n\n    def test_text_groups_by_account(self):\n        code, out = run_main([\"report\", \"--group-by\", \"account\", str(self.csv)])\n        self.assertEqual(code, 0)\n        self.assertEqual(out.splitlines(), [\n            \"Checking 2960.00\",\n            \"Visa Card -15.99\",\n        ])\n\n    def test_json_groups_by_category(self):\n        code, out = run_main([\"report\", \"--format\", \"json\", \"--group-by\", \"category\", str(self.csv)])\n        self.assertEqual(code, 0)\n        self.assertEqual(json.loads(out), {\n            \"Groceries\": -40.0,\n            \"Income\": 3000.0,\n            \"Subscriptions\": -15.99,\n        })\nEOF\npython3 - <<'EOF'\np = \"tests/test_cli.py\"\nsrc = open(p).read()\nsrc = src.replace(\"\\n\\nif __name__ == \\\"__main__\\\":\", \"\\n\\n\\nif __name__ == \\\"__main__\\\":\")\n# move the new class before the __main__ guard\nsrc = src.replace('if __name__ == \"__main__\":\\n    unittest.main()\\n\\n\\nclass GroupByCommandTests', 'class GroupByCommandTests')\nopen(p, \"w\").write(src)\nEOF\ntail -55 tests/test_cli.py",
+        "description": "Append group-by tests and fix file layout"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 20,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "All 67 tests pass.\n\nFiles changed: `ledger/cli.py` (added `--group-by` to `report`), `ledger/report.py` (added `group_totals`/`render_groups`), `tests/test_cli.py` (4 group-by tests), `README.md` (documented the option).",
+  "ttft_ms": 16973,
+  "type": "result",
+  "duration_ms": 129575,
+  "uuid": "2123886b-7942-41a0-9e6b-00e6224b6099",
+  "ttft_stream_ms": 71,
+  "time_to_request_ms": 53,
+  "first_content_frame_ms": 16867,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "ukisai/Swift-Inkling-2-Mini-GGUF:Q4_K_M": {
+      "inputTokens": 32437,
+      "outputTokens": 7339,
+      "cacheReadInputTokens": 614848,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.3994976,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 3013,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-inkling-2-mini-gguf:q4_k_m",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-07T19:48:27.414Z",
+  "task": "c",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 130.3,
+  "task_done": true,
+  "parallel_agent_calls": 0,
+  "subagents_spawned": 0,
+  "subagents": false
+}

@@ -1,0 +1,127 @@
+{
+  "duration_api_ms": 690938,
+  "stop_reason": "end_turn",
+  "session_id": "a496b161-aa9a-4018-bdac-08715521a89c",
+  "total_cost_usd": 0.7724608000000001,
+  "usage": {
+    "input_tokens": 28214,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 320896,
+    "output_tokens": 7719,
+    "output_tokens_details": {
+      "thinking_tokens": 3258
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS": {
+      "inputTokens": 88693,
+      "outputTokens": 15655,
+      "cacheReadInputTokens": 522944,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.7724608000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 4901,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-1.5-qwen3.8-flash-next-gguf:iq4_xs",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_36afc49ca4cb3a7fab267f0d770fc71c_2",
+      "tool_input": {
+        "command": "head -30 /Users/vitor/.cache/flashnext-concurrency/claude-work/rc2src2s-k2-9-c/ledger/rules.py; echo ---; head -5 /Users/vitor/.cache/flashnext-concurrency/claude-work/rc2src2s-k2-9-c/fixtures/transactions.csv; echo ---; git -C /Users/vitor/.cache/flashnext-concurrency/claude-work/rc2src2s-k2-9-c log --oneline -5",
+        "description": "Show rules.py head, CSV fixture head, recent git log"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 2,
+    "requested": {
+      "background": 0,
+      "foreground": 2,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 1,
+    "spawned_by_subagents": 0,
+    "completed": 2,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {
+      "Explore": 2
+    }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 22,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "All 68 tests pass (63 pre-existing + 5 new). The existing tests for the no-`--group-by` paths (`test_text_is_the_default_format`, `test_json_format`, the fixture cross-check, and the report render tests) all still pass unchanged, so the default output is byte-identical.\n\nSummary of the change:\n- `ledger/report.py` \u2014 added `GROUP_BY`, `group_key()`, `group_totals()` (Decimal sums per label, ordered by label), and `render_groups()` (text lines / single JSON object with cent-rounded numbers).\n- `ledger/cli.py` \u2014 added `--group-by {month,category,account}` to the `report` subparser; `cmd_report` takes the grouping path only when the flag is present.\n- `ledger/__init__.py` \u2014 exported `group_totals` and `render_groups` alongside the other report functions.\n- `tests/test_cli.py` \u2014 5 new tests: month text, category json, account text, month json (YYYY-MM labels), and argparse rejection of an unknown key.\n- `README.md` \u2014 documented the option in the `report` usage block and examples, with output generated from the real fixture (account totals match the documented balances).\n\nFiles changed: `ledger/report.py`, `ledger/cli.py`, `ledger/__init__.py`, `tests/test_cli.py`, `README.md`.",
+  "ttft_ms": 25014,
+  "type": "result",
+  "duration_ms": 449570,
+  "uuid": "5f5a9a9b-3b94-413c-bba6-b22e88b3748b",
+  "ttft_stream_ms": 76,
+  "time_to_request_ms": 55,
+  "first_content_frame_ms": 24541,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS": {
+      "inputTokens": 88693,
+      "outputTokens": 15655,
+      "cacheReadInputTokens": 522944,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.7724608000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 4901,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-1.5-qwen3.8-flash-next-gguf:iq4_xs",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-07T22:25:01.126Z",
+  "task": "c",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 450.4,
+  "task_done": true,
+  "parallel_agent_calls": 1,
+  "subagents_spawned": 2,
+  "subagents": true
+}

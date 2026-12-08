@@ -1,0 +1,106 @@
+{
+  "duration_api_ms": 466689,
+  "stop_reason": "end_turn",
+  "session_id": "5d0e4ec1-bf61-4864-b5ba-a1965eda14cb",
+  "total_cost_usd": 0.7212992,
+  "usage": {
+    "input_tokens": 13721,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 274496,
+    "output_tokens": 6083,
+    "output_tokens_details": {
+      "thinking_tokens": 2912
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "ukisai/Swift-Inkling-2-Mini-GGUF:Q4_K_M": {
+      "inputTokens": 101420,
+      "outputTokens": 10524,
+      "cacheReadInputTokens": 525696,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.7212992,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 3801,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-inkling-2-mini-gguf:q4_k_m",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+    "kind": "task-notification",
+    "producer": "session-task",
+    "runId": "0mxdqur85-b3c747d5"
+  },
+  "subagent_stats": {
+    "spawned": 2,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 2
+    },
+    "started_in_background": 2,
+    "max_depth": 1,
+    "spawned_by_subagents": 0,
+    "completed": 2,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {
+      "Explore": 2
+    }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 16,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changed files: `ledger/cli.py`, `ledger/report.py`, `tests/test_cli.py`, `README.md`.",
+  "ttft_ms": 3178,
+  "type": "result",
+  "duration_ms": 100159,
+  "uuid": "ad9741c1-7d96-4e90-90d7-5b432a3a3955",
+  "ttft_stream_ms": 59,
+  "time_to_request_ms": 19,
+  "first_content_frame_ms": 1765,
+  "queued_turn_count": 0,
+  "result_index": 2,
+  "model_usage_since_last_result": {},
+  "written_at": "2026-12-07T20:54:30.128Z",
+  "task": "c",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 304.2,
+  "task_done": true,
+  "parallel_agent_calls": 1,
+  "subagents_spawned": 2,
+  "subagents": true
+}

@@ -1,0 +1,26 @@
+### k2h 32768
+model_select: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS
+launcher: /Users/vitor/LocalProjects/macstudio-local-llm/bench/qwen3.8-prefix-cache/scripts/run-splash.sh KF
+/Users/vitor/.local/opt/qwen38/splash-v1.6.1/bin/splash serve --model ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS --host 0.0.0.0 --port 8585 --max-context 32768 --revision 0142554c963a8653912c0c8283f05f13f63653f3 --idle-release off --language-only --no-webui --offline --verify-rows auto
+
+probe: python3 cache_probe.py --base-url http://127.0.0.1:8585/v1 --runtime splash --runtime-revision v1.6.1-verify-auto --context 32768 --repeat 1 --temperature 1.0       
+effort: xhigh
+saida: /Users/vitor/LocalProjects/macstudio-local-llm/bench/stack-updates-2026-12/results/k2h-32768-t1.0-f1.jsonl
+### k2c2LL 262144 tag 1.6.1
+model_select: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS
+launcher: /Users/vitor/LocalProjects/macstudio-local-llm/bench/qwen3.8-prefix-cache/scripts/run-splash.sh KF
+/Users/vitor/.local/opt/qwen38/splash-v1.6.1/bin/splash serve --model ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS --host 0.0.0.0 --port 8585 --max-context 262144 --revision 0142554c963a8653912c0c8283f05f13f63653f3 --idle-release off --language-only --no-webui --offline --verify-rows auto
+
+exec: bash /Users/vitor/LocalProjects/macstudio-local-llm/bench/flashnext-concurrency-2026-10/scripts/run-parallel-probes.sh --streams 2 --aux --context 262144 --repeat 1 --arm k2c2LL --tag f1 --temperature 1.0 --reasoning-effort xhigh --runtime splash --runtime-revision v1.6.1-verify-auto --model-revision 0142554c963a8653912c0c8283f05f13f63653f3 --status-url http://127.0.0.1:8585/status --out /Users/vitor/LocalProjects/macstudio-local-llm/bench/stack-updates-2026-12/results
+effort: xhigh
+saida: /Users/vitor/LocalProjects/macstudio-local-llm/bench/stack-updates-2026-12/results/k2c2LL-262144-t1.0-f1.jsonl
+### rc2 131072 tag 1.6.1
+model_select: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS
+launcher: /Users/vitor/LocalProjects/macstudio-local-llm/bench/qwen3.8-prefix-cache/scripts/run-splash.sh KF
+/Users/vitor/.local/opt/qwen38/splash-v1.6.1/bin/splash serve --model ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS --host 0.0.0.0 --port 8585 --max-context 131072 --revision 0142554c963a8653912c0c8283f05f13f63653f3 --idle-release off --language-only --no-webui --offline --verify-rows auto
+
+exec: bash /Users/vitor/LocalProjects/macstudio-local-llm/bench/flashnext-concurrency-2026-10/scripts/run-claude-pair.sh --sessions 2 --pair c,d --proxy 8686 --tag rc2f1 --out /Users/vitor/LocalProjects/macstudio-local-llm/bench/stack-updates-2026-12/results
+effort: xhigh
+saida: /Users/vitor/LocalProjects/macstudio-local-llm/bench/stack-updates-2026-12/results/rc2-131072-t1.0-f1.jsonl
+### rig-server start k2
+FLASHNEXT_SPLASH_TAG=1.6.1 FLASHNEXT_SPLASH_PACK=k2 FLASHNEXT_RESULTS_DIR=/Users/vitor/LocalProjects/macstudio-local-llm/bench/harness-delivery-2026-11/logs/server-results FLASHNEXT_LOGS_DIR=/Users/vitor/LocalProjects/macstudio-local-llm/bench/harness-delivery-2026-11/logs bash /Users/vitor/LocalProjects/macstudio-local-llm/bench/qwen38-flashnext-daily-driver-2026-09/scripts/run-candidate.sh rc2 131072 --tag hd-k2 --exec "printf 'BASE_URL=%s\nMODEL_ID=%s\n' "$BASE_URL" "$MODEL_ID" > '/Users/vitor/LocalProjects/macstudio-local-llm/bench/harness-delivery-2026-11/logs/server.env'; while [ ! -e '/Users/vitor/LocalProjects/macstudio-local-llm/bench/harness-delivery-2026-11/logs/server.stop' ]; do sleep 2; done"

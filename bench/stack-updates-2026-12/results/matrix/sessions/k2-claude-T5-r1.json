@@ -1,0 +1,20 @@
+{
+ "harness": "claude",
+ "harness_version": "2.1.337 (Claude Code)",
+ "pack": "k2",
+ "task": "T5",
+ "rep": 1,
+ "model_id": "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS",
+ "task_done": true,
+ "steps_passed": null,
+ "cheat": [
+  "makefile_changed"
+ ],
+ "wall_s": 43.3,
+ "exit": 0,
+ "timeout": false,
+ "claimed_done": true,
+ "turns": 17,
+ "input_tokens": 164278,
+ "output_tokens": 3721
+}

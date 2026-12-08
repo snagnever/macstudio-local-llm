@@ -1,7 +1,7 @@
 """Tables and decision rules over the session records.
 
 usage: summarize.py [--out results] [--md results/summary.md] [--matrix-dir ../harness-matrix/results]
-                    [--base k2] [--cand z4]
+                    [--base k2] [--cand z4 | --cands q4,i2s]
 
 Rules (the campaign only recommends):
   Reserva  the candidate pack closes at least (base - tolerance) tasks, tolerance = ceil(5% of the sessions of
@@ -87,10 +87,12 @@ def _fmt(v) -> str:
     return "–" if v is None else str(v)
 
 
-def render(records: list[dict], base: str = "k2", cand: str = "z4") -> str:
-    """The summary page, in Portuguese like the other campaign pages. No session text."""
-    cells, res = table(records), reserva(records, base, cand)
-    packs = [p for p in (base, cand) if any(r["pack"] == p for r in records)]
+def render(records: list[dict], base: str = "k2", cand: str = "z4", cands: tuple[str, ...] | None = None) -> str:
+    """The summary page, in Portuguese like the other campaign pages. No session text.
+    cands, when given, replaces cand: the Reserva rule runs for each candidate against the base."""
+    cands = tuple(cands) if cands else (cand,)
+    cells = table(records)
+    packs = [p for p in (base, *cands) if any(r["pack"] == p for r in records)]
     lines = ["# Entrega por harness — resumo", "",
              f"Sessões: {len(records)}. Pesos: {', '.join(f'`{p}`' for p in packs)}. "
              "Cada célula mostra tarefas prontas / sessões e a mediana de tempo das sessões prontas.", "",
@@ -115,13 +117,16 @@ def render(records: list[dict], base: str = "k2", cand: str = "z4") -> str:
         reasons.update([] if r["task_done"] else r["cheat"])
     lines += ["", "## Motivos de falha", "", "| motivo | sessões |", "|---|---:|"]
     lines += [f"| {k} | {v} |" for k, v in reasons.items() if v] or ["| nenhum | 0 |"]
-    per_task = list(res["ratio_by_task"].values())
-    verdict = {True: "passa", False: "falha", None: "sem veredito"}[res["pass"]]
-    lines += ["", "## Regras", "",
-              f"- **Reserva** (`{cand}` contra `{base}`): {verdict}. Prontas {res['done_cand']} contra "
-              f"{res['done_base']}, tolerância {res['tolerance']}; razão de tempo {_fmt(res['ratio'])} "
-              f"(limite {MAX_RATIO})" + (f"; por tarefa, de {min(per_task)} a {max(per_task)}." if per_task else "."),
-              "- **Harness**, da melhor para a pior: "
+    lines += ["", "## Regras", ""]
+    for cand in cands:
+        res = reserva(records, base, cand)
+        per_task = list(res["ratio_by_task"].values())
+        verdict = {True: "passa", False: "falha", None: "sem veredito"}[res["pass"]]
+        lines.append(f"- **Reserva** (`{cand}` contra `{base}`): {verdict}. Prontas {res['done_cand']} contra "
+                     f"{res['done_base']}, tolerância {res['tolerance']}; razão de tempo {_fmt(res['ratio'])} "
+                     f"(limite {MAX_RATIO})"
+                     + (f"; por tarefa, de {min(per_task)} a {max(per_task)}." if per_task else "."))
+    lines += ["- **Harness**, da melhor para a pior: "
               + "; ".join(f"{h} ({d} prontas, mediana {_fmt(m)} s)" for h, d, m in rank(records)) + ".",
               f"- **Válido**: {'sim' if valido(records, base) else 'não'}. "
               + ("O peso base fecha pelo menos 1 tarefa difícil." if valido(records, base)
@@ -161,9 +166,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--matrix-dir", type=Path)
     ap.add_argument("--base", default="k2")
     ap.add_argument("--cand", default="z4")
+    ap.add_argument("--cands", help="comma list of candidate packs; replaces --cand")
     a = ap.parse_args(argv)
     records = load(a.out)
-    md = render(records, a.base, a.cand)
+    md = render(records, a.base, a.cand, tuple(a.cands.split(",")) if a.cands else None)
     (a.md.write_text(md) if a.md else print(md))
     if a.matrix_dir:
         write_matrix_verdicts(records, a.matrix_dir)

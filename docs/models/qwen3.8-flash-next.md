@@ -1,17 +1,18 @@
 # Qwen3.8-Flash-Next (125B-A6B MoE)
 
-> **Status: 🟢 DAILY DRIVER — Splash 1.6.1 since 2026-11-12.** The daily driver is the ukisai **Swift 1.5 GGUF
-> `IQ4_XS`** (revision `0142554`) on **Splash 1.6.1** with PLE `auto`, port 8585. T_turno (one tool turn with a
-> 512-token reply) **6.1 s at 32K, 6.1 s at 128K and 6.3 s at 256K**, decode 109–112 tok/s, wired peak 78–82 GB.
-> Two 256K sessions run 3.5% slower than on Splash 1.5.0, with no memory wait; Claude Code sessions finish sooner
-> than on 1.5.0; quality equals two 1.5.0 passes; a 4-hour agent load stays stable. Summary:
+> **Status: 🟢 DAILY DRIVER — Splash since 2026-11-12, release 1.7.7 since 2026-12-07.** The daily driver is the ukisai **Swift 1.5 GGUF
+> `IQ4_XS`** (revision `0142554`) on **Splash 1.7.7** with PLE `auto`, port 8585. T_turno (one tool turn with a
+> 512-token reply) **5.9 s at 32K, 6.1 s at 128K and 6.1 s at 256K**, decode 112–114 tok/s, wired peak 77–83 GB.
+> With two 256K sessions, the worst stream takes 0.86× its 1.6.1 time, with no memory wait. Summary:
+> [`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-updates-2026-12/results/summary.md).
+> The quality battery (300/336) and the 4-hour agent load were measured on 1.6.1, not on 1.7.7:
 > [`bench/splash161-2026-11/results/summary.md`](../../bench/splash161-2026-11/results/summary.md).
 > Agent quality (Terminal-Bench 2.1) is **not measured** on this stack; the last measure is 57/89 for the same
 > weights on Splash 1.4.0 (`k2a`). License: Swift Open License v1.0 on top of the Qwen Community License.
 > **Rollback driver:** Swift 1.5 MLX-4.7bpw on mlx-serve 26.10.1, port 11234
 > (`tools/scripts/serve-flashnext-daily-driver.sh`), the daily driver from 2026-10-11 to 2026-11-12. The
 > configuration below the Splash section documents it.
-> Last updated: 2026-11-12 (daily driver moved to Splash 1.6.1)
+> Last updated: 2026-12-08 (launcher moved to Splash 1.7.7)
 
 Campaign that kept the drivers and tested 26.10.2, 512K, the agent battery, oMLX packs, GGUF and `--ple-gpu`: [`bench/flashnext-next-steps-2026-10/results/summary.md`](../../bench/flashnext-next-steps-2026-10/results/summary.md) (2026-10-16).
 Campaign that selected these weights: [`bench/swift15-flashnext-2026-10/results/summary.md`](../../bench/swift15-flashnext-2026-10/results/summary.md) (2026-10-11: iQ-MLX-4.7bpw → Swift 1.5 MLX-4.7bpw, same runtime and flags).
@@ -20,11 +21,11 @@ Campaign that selected the stack: [`bench/qwen38-flashnext-daily-driver-2026-09/
 Model research, builds and older measurements: [`bench/qwen38-flash-next/references.md`](../../bench/qwen38-flash-next/references.md).
 Dashboard: [`reports/qwen38-flashnext-driver.html`](../../reports/qwen38-flashnext-driver.html).
 
-## Daily driver configuration (Splash 1.6.1)
+## Daily driver configuration (Splash 1.7.7)
 
 | Item | Value |
 |---|---|
-| Runtime | Splash **1.6.1** — `~/.local/opt/qwen38/splash-v1.6.1/bin/splash`. Rollback: 1.5.0 with `FLASHNEXT_SPLASH_BIN=$HOME/.local/opt/qwen38/splash-v1.5.0/bin/splash` |
+| Runtime | Splash **1.7.7** — `~/.local/opt/qwen38/splash-v1.7.7/bin/splash`. Rollback: 1.6.1 with `FLASHNEXT_SPLASH_BIN=$HOME/.local/opt/qwen38/splash-v1.6.1/bin/splash` |
 | Weights | [`ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF`](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF) `IQ4_XS`, revision `0142554c963a8653912c0c8283f05f13f63653f3` (97.7 GB with the PLE table), with the DFlash2 draft that Splash selects |
 | Endpoint | `http://<rig>:8585/v1` (OpenAI-compatible) and `http://<rig>:8585/v1/messages` (Anthropic) |
 | API model id | `ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS` |
@@ -39,7 +40,7 @@ Server flags and why:
 | Flag | Value | Reason |
 |---|---|---|
 | `--max-context` | 262144 | The native window, and the context of the model card benchmarks. 512K and 1M turn YaRN on, which changes answers at every length. |
-| `--ple-memory` | not set (`auto`) | The 1.6.1 default: the 27465 MiB PLE table stays on the SSD with a 237 MiB row cache. Frees 22–29 GB of RAM against `off`, with the same speed and quality ([splash161 Task 3](../../bench/splash161-2026-11/results/etapa3-concorrencia.md)). |
+| `--ple-memory` | not set (`auto`) | The default since 1.6.1: the 27465 MiB PLE table stays on the SSD with a 237 MiB row cache. Frees 22–29 GB of RAM against `off`, with the same speed and quality ([splash161 Task 3](../../bench/splash161-2026-11/results/etapa3-concorrencia.md)). |
 | `--verify-rows` | `auto` | The measured setting since Splash 1.4.0 (`k2a`). |
 | `--idle-release` | `off` | Keeps the weights wired between sessions; a reload costs minutes. |
 | `--language-only --no-webui --offline` | on | Text only, no chat page, no Hub contact at start. |
@@ -56,8 +57,8 @@ than the machine holds. With `IQ4_XS`, the tool-call probe passes 20/20 sessions
 request omits them, and `/v1/models` reports the efforts `low`, `medium` and `xhigh` with `xhigh` as the default.
 Clients do not need to send sampling. Rules for clients:
 
-- Send `frequency_penalty` 0 or omit it. Splash applies it, and at 1 the tool-call probe completes 16/20
-  sessions instead of 20/20.
+- Send `frequency_penalty` 0 or omit it. Splash applies it, and at 1 the tool-call probe completes 12/20
+  sessions on 1.7.7 (16/20 on 1.6.1) instead of 20/20.
 - Pin the effort per session: switching it rewrites the start of the system prompt and drops the prefix cache.
 - OpenAI clients (opencode): `reasoningEffort` `xhigh`. Splash uses `xhigh` when a Chat request sets none.
 - Claude Code (Anthropic Messages): a request thinks only when the client sends `thinking`, at
@@ -181,8 +182,10 @@ Experience bands used on the public page: reply starts ≤ 2 s good, 2–5 s acc
 ≥ 60 tok/s good, 30–60 acceptable, < 30 poor; first prompt ≤ 30 s good; side call ≤ 5 s good. The campaign gate
 (worst slowdown ≤ 1.5× passes, ≤ 2.0× warns) stays in the page's appendix.
 
-Since 2026-11-12 the daily driver runs on Splash 1.6.1, which removes the 1.6.0 memory wait of two long sessions
-([splash161](../../bench/splash161-2026-11/results/summary.md)). The numbers above are from Splash 1.5.0. Public page:
+Splash 1.6.1 (2026-11-12) removed the 1.6.0 memory wait of two long sessions
+([splash161](../../bench/splash161-2026-11/results/summary.md)). Splash 1.7.7 (2026-12-07) keeps it at zero and cuts
+the worst stream of two 256K sessions to 0.86×
+([stack-updates-2026-12](../../bench/stack-updates-2026-12/results/etapa2-splash.md)). The numbers above are from Splash 1.5.0. Public page:
 [`reports/qwen38-flashnext-concurrency.html`](../../reports/qwen38-flashnext-concurrency.html). Sources:
 [`bench/claude-code-concurrency-2026-11/results/summary.md`](../../bench/claude-code-concurrency-2026-11/results/summary.md)
 (real Claude Code sessions on both servers, 2026-10-30),

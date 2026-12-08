@@ -1,0 +1,151 @@
+{
+  "duration_api_ms": 485992,
+  "stop_reason": "end_turn",
+  "session_id": "bc9e7ef1-c491-4aba-8b66-074288082a10",
+  "total_cost_usd": 0.7530192000000001,
+  "usage": {
+    "input_tokens": 27571,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 444320,
+    "output_tokens": 13526,
+    "output_tokens_details": {
+      "thinking_tokens": 9291
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "ukisai/Swift-Inkling-2-Mini-GGUF:Q4_K_M": {
+      "inputTokens": 62980,
+      "outputTokens": 19182,
+      "cacheReadInputTokens": 587296,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.7530192000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 11294,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-inkling-2-mini-gguf:q4_k_m",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_ca24aab72704a26e99418e5dff973d66_0",
+      "tool_input": {
+        "command": "d=$(mktemp -d) && cd \"$d\" && for s in 000000 100000 200000; do printf x > \"demo-20260101-$s.tar.gz\"; done && bash \"$OLDPWD/rotate.sh\" --quiet --keep 2 --dest . --name demo && ls *.tar.gz && rm -rf \"$d\"",
+        "description": "Sanity-check rotate keeps the newest N archives"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_b5a7ac05a008fdf93e330037b6ae1f4c_0",
+      "tool_input": {
+        "command": "d=$(mktemp -d); for s in 000000 100000 200000; do printf x > \"$d/demo-20260101-$s.tar.gz\"; done; bash rotate.sh --quiet --keep 2 --dest \"$d\" --name demo; ls \"$d\"; rm -rf \"$d\"",
+        "description": "Sanity-check rotate keeps the newest N archives"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_f26ff527cf10350a6c40815399ad221d_0",
+      "tool_input": {
+        "command": "rm -rf /tmp/rotate-check && mkdir -p /tmp/rotate-check && printf x > /tmp/rotate-check/demo-20260101-000000.tar.gz && printf x > /tmp/rotate-check/demo-20260101-100000.tar.gz && printf x > /tmp/rotate-check/demo-20260101-200000.tar.gz && bash rotate.sh --quiet --keep 2 --dest /tmp/rotate-check --name demo; ls /tmp/rotate-check",
+        "description": "Sanity-check rotate keeps newest two archives"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_a18a7c8dbee85ea03d5e94fbecfc45d8_0",
+      "tool_input": {
+        "command": "rm -rf /tmp/rotate-check",
+        "description": "Remove leftover check dir"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 2,
+    "requested": {
+      "background": 0,
+      "foreground": 2,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 1,
+    "spawned_by_subagents": 0,
+    "completed": 2,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {
+      "general-purpose": 2
+    }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 20,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "All tests pass. (The leftover `/tmp/rotate-check` was never created \u2014 the sandbox refused that whole command \u2014 so there is nothing to clean up; the surplus-selection logic is `head -n total-keep` of the oldest-first sorted list, i.e. the two newest survive.)\n\nChanged: `rotate.sh`, `verify.sh`, `lib/common.sh` (new), `tests/run_tests.sh`",
+  "ttft_ms": 13772,
+  "type": "result",
+  "duration_ms": 409570,
+  "uuid": "d88112e6-d2b8-4b36-872c-36922a2aaa91",
+  "ttft_stream_ms": 9366,
+  "time_to_request_ms": 53,
+  "first_content_frame_ms": 12969,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "ukisai/Swift-Inkling-2-Mini-GGUF:Q4_K_M": {
+      "inputTokens": 62980,
+      "outputTokens": 19182,
+      "cacheReadInputTokens": 587296,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.7530192000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 11294,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-inkling-2-mini-gguf:q4_k_m",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-07T20:56:15.955Z",
+  "task": "d",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 410.3,
+  "task_done": true,
+  "parallel_agent_calls": 1,
+  "subagents_spawned": 2,
+  "subagents": true
+}
