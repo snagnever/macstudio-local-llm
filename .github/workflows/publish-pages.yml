@@ -12,6 +12,11 @@ on:
       - 'tools/publish/**'
       - '.github/workflows/publish-pages.yml'
   workflow_dispatch:
+    inputs:
+      rebuild_demos:
+        description: 'Build the demos even when their source did not change'
+        type: boolean
+        default: false
 
 concurrency:
   group: publish-pages
@@ -28,11 +33,41 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The demo builds take most of the run, and most runs change only reports/.
+      # Each publish stores a hash of the demo inputs in demos/.source-hash on
+      # gh-pages. When the hash still matches, take the built demos from there.
+      # Any failure here falls through to a full build.
+      - name: Reuse the published demos
+        id: demos
+        env:
+          REBUILD: ${{ inputs.rebuild_demos }}
+        run: |
+          set -euo pipefail
+          trees=$(git rev-parse HEAD:bench/agent-build-off/demos HEAD:bench/layout-skill-bench/demos \
+            HEAD:tools/publish HEAD:.github/workflows/publish-pages.yml)
+          hash=$(sha256sum <<<"$trees" | cut -d' ' -f1)
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          reused=false
+          if [ "$REBUILD" != true ] \
+            && git fetch -q --depth=1 origin gh-pages \
+            && [ "$(git show FETCH_HEAD:demos/.source-hash 2>/dev/null)" = "$hash" ]; then
+            mkdir -p site
+            if git archive FETCH_HEAD demos | tar -x -C site; then
+              reused=true
+            else
+              rm -rf site
+            fi
+          fi
+          echo "reused=$reused" >> "$GITHUB_OUTPUT"
+          echo "demo source $hash, reused: $reused"
+
       - uses: actions/setup-node@v4
+        if: steps.demos.outputs.reused != 'true'
         with:
           node-version: '22'
 
       - name: Build the Agent Build-Off demos
+        if: steps.demos.outputs.reused != 'true'
         run: |
           set -euo pipefail
           for arm in opencode-qwen38 opencode-qwen38-superpowers claude-opus5 codex-astra claude-qwen38; do
@@ -45,6 +80,7 @@ jobs:
           done
 
       - name: Build the taste-skill layout arm
+        if: steps.demos.outputs.reused != 'true'
         run: |
           set -euo pipefail
           pushd bench/layout-skill-bench/demos/taste-skill
@@ -54,12 +90,13 @@ jobs:
           git checkout -- src/App.tsx
           popd
 
-      - name: Assemble the site
+      - name: Assemble the demos
+        if: steps.demos.outputs.reused != 'true'
+        env:
+          DEMOS_HASH: ${{ steps.demos.outputs.hash }}
         run: |
           set -euo pipefail
           mkdir -p site/demos/build-off site/demos/layout
-          cp -R reports/. site/
-          touch site/.nojekyll
           for arm in opencode-qwen38 opencode-qwen38-superpowers claude-opus5 codex-astra claude-qwen38; do
             cp -R "bench/agent-build-off/demos/$arm/dist" "site/demos/build-off/$arm"
           done
@@ -71,6 +108,13 @@ jobs:
           rm -f site/demos/layout/design-skill/skills-lock.json
           rm -rf site/demos/layout/design-skill/.agents
           tools/publish/fix-layout-arms.sh site
+          echo "$DEMOS_HASH" > site/demos/.source-hash
+
+      - name: Assemble the site
+        run: |
+          set -euo pipefail
+          cp -R reports/. site/
+          touch site/.nojekyll
           # harness-matrix-svgbench.html references ../bench/harness-matrix/ for its
           # SVGBench scores, verdicts, run records, and the gallery's SVGs.
           # gpt-5.6-sol-svgbench.html links its 28 SVGs the same way. Two steps
@@ -115,6 +159,7 @@ jobs:
             test -f "site/demos/layout/$arm/index.html"
           done
           test -f site/demos/layout/taste-skill/404.html
+          test -s site/demos/.source-hash
           test -f site/bench/harness-matrix/results/svgbench/scores.json
           test -f site/bench/harness-matrix/plan.md
           test "$(find site/bench/harness-matrix/logs -name '*.svg' | wc -l)" -ge 80
