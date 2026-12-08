@@ -104,8 +104,31 @@ footer a{color:var(--accent)}
     <p class="s-note">Campaigns <code>bench/qwen38-flashnext-daily-driver-2026-09</code> and
     <code>bench/engine-updates-2026-10</code>: quant × runtime combinations of Flash-Next (MoE), to pick the most
     responsive setup. Verdict from 2026-10-07: ddalcu iQ-MLX 4.7 bpw on mlx-serve 26.10.1. Daily driver since 2026-10-11: Swift 1.5 on
-    the same runtime.</p>
+    the same runtime. Since December 2026: Swift 1.5 IQ4_XS on Splash 1.7.7.</p>
     <div class="cards">
+      <a class="card" style="--c:var(--s1)" href="flashnext-vs-qwen4-inkling.html">
+        <span class="c-title">Which local coding model?</span>
+        <p class="c-desc">Public summary for readers outside this repo: Qwen4-35B-A3B and Swift-Inkling-2-Mini against
+        Flash-Next on Splash 1.7.7, with seven rules set before the test. <b>Keep Flash-Next: each small model fails 2 of
+        the 7 rules. An agent turn at 128K takes 6.1 s on Flash-Next, 3.2 s on Qwen4 and 8.1 s on Swift-Inkling.</b> Both
+        small models use less than half the memory.</p>
+        <span class="c-meta"><span>2026-12-08</span><span class="path">flashnext-vs-qwen4-inkling.html</span></span>
+      </a>
+      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-splash-versions.html">
+        <span class="c-title">Splash versions on Flash-Next</span>
+        <p class="c-desc">Public summary for readers outside this repo: Splash 1.4.0, 1.5.0, 1.6.0, 1.6.1 and 1.7.7 with
+        the same Swift 1.5 weights, from one session to two, under a 64 GB limit and at 1M of context. <b>Use 1.7.7: one
+        session takes about 6 s per turn on all five, 1.6.1 frees about 29 GB, and two 256K sessions are 14% faster on
+        1.7.7 than on 1.6.1.</b> At 1M, 1.7.7 matches 1.6.1 (7.1 and 7.2 s).</p>
+        <span class="c-meta"><span>2026-12-08</span><span class="path">qwen38-flashnext-splash-versions.html</span></span>
+      </a>
+      <a class="card" style="--c:var(--s1)" href="stack-updates-2026-12.html">
+        <span class="c-title">Stack update, December 2026</span>
+        <p class="c-desc">Public summary for readers outside this repo: one server update, four agent tools and two new
+        models, with speed, six quality suites, Claude Code pairs and 168 agent sessions. <b>Splash 1.7.7 replaces 1.6.1,
+        and both new models stay out. 6 of the 168 sessions were not done.</b></p>
+        <span class="c-meta"><span>2026-12-08</span><span class="path">stack-updates-2026-12.html</span></span>
+      </a>
       <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-m4max-guide.html">
         <span class="c-title">The best way to run Flash-Next on an M4 Max 128 GB</span>
         <p class="c-desc">Public summary for readers outside this repo: five servers from 8K to 1M, agent turn time,
