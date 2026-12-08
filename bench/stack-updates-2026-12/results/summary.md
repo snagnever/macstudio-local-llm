@@ -8,7 +8,7 @@ Pesos: `k2` = Swift 1.5 Flash-Next `IQ4_XS`, `q4` = Qwen4-35B-A3B `UD-Q4_K_M`, `
 
 | # | pergunta | resposta | fonte |
 |---|---|---|---|
-| 1 | O Splash 1.7.7 traz de volta algum bug, ou fica mais lento que a 1.6.1 no `k2`? | **Não.** `T_turno` 1.017 × a 32K e 1.000 × a 256K. O pior stream de duas sessões de 256K cai para 0.86 ×. O prefill por turno de tool cai de 112 para 57 tokens na mediana. | [etapa2](etapa2-splash.md) |
+| 1 | O Splash 1.7.7 traz de volta algum bug, ou fica mais lento que a 1.6.1 no `k2`? | **Não.** `T_turno` 1.017 × a 32K e 1.000 × a 256K. O pior stream de duas sessões de 256K cai para 0.86 ×. O prefill por turno de tool cai de 112 para 57 tokens na mediana. Com `frequency_penalty` 1, o `k2` acerta 12 de 20 sessões de tool call, contra 16 na 1.6.1 e 11 na 1.5.0; a amostra não separa piora de ruído. | [etapa2](etapa2-splash.md) |
 | 2 | Os harnesses do rig estão nas versões novas? | **Sim.** Claude Code 2.1.337, OpenCode 2.4.5, Pi 1.8.0 e `dsh` 0.2.2-rc.5. | [etapa0](etapa0-preflight.md), [smoke](etapa1-smoke-harness.md) |
 | 3 | O Qwen4-35B-A3B entrega como o `k2`? | **Não, pelas regras.** Passa em 5 das 7. | tabela abaixo |
 | 4 | O Swift-Inkling-2-Mini entrega como o `k2`? | **Não, pelas regras.** Passa em 5 das 7. | tabela abaixo |
@@ -64,4 +64,6 @@ Pesos: `k2` = Swift 1.5 Flash-Next `IQ4_XS`, `q4` = Qwen4-35B-A3B `UD-Q4_K_M`, `
 - **OpenCode 2.4.5:** recusa `--pure`. O adaptador passa `--standalone`.
 - **Idioma na Task 3:** o `cache_probe` não guarda o texto das respostas certas. A regra usa as outras sondas.
 - **Task 5:** gpqa e livecodebench do `q4j` e humaneval do `i2sj` rodaram duas vezes, depois da matriz.
-- **Servidor do usuário:** ele não voltou no fim da Task 7 (22:55), e a fila seguinte o religou às 01:56. Essa é uma condição de parada do plano, mas a fila das repetições já estava agendada e seguiu. Na manhã de 08/12, a porta 8585 responde `ok` com a 1.7.7 e lista o `k2`.
+- **Contrato e restart na 1.7.7:** a C7 do `api_contract.py` e o `engine_restart.py` dão `pass: false`, e o plano conta isso como bug. A campanha não contou: a C7 falha igual na 1.6.1, e a 1.7.7 refaz o pedido dentro do servidor em vez de devolver 503 ([etapa2](etapa2-splash.md#step-1-contrato-e-restart)).
+- **Servidor do usuário:** ele ficou fora do ar das 22:45 de 07/12 às 01:56 de 08/12, por um erro da fila da Task 7 ([etapa7](etapa7-matriz.md#observações)). Na manhã de 08/12, a porta 8585 responde `ok` com a 1.7.7 e lista o `k2`.
+- **Condições de parada:** a falha do servidor era uma delas. As filas das Tasks 3 a 7 e das repetições já estavam agendadas, e nenhuma conferia as condições antes de começar. Por isso a campanha não parou.

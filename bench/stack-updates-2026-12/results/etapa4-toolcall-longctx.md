@@ -64,4 +64,4 @@ No pior caso (s15), a resposta tem 1.371 caracteres CJK. O veredito final da reg
 | **Contexto longo** (16/16) | **passa** | **passa** |
 | **Idioma** nestas sondas (taxa ≤ a do `k2` + 0,01) | **falha** (8/40 contra 0/40) | **passa** (0/40) |
 
-Fontes: `toolcall/*-v177.jsonl`, `longctx/*.jsonl`.
+Fontes: `toolcall/*-v177.jsonl`, [cjk-v177.jsonl](toolcall/cjk-v177.jsonl) (contagem de caracteres CJK por sessão, sem o texto), `longctx/*.jsonl`.

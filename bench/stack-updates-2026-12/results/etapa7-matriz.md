@@ -68,6 +68,6 @@ A taxa usa a última mensagem do assistente de cada sessão. O `k2` tem 1 sessã
 ## Observações
 
 - **`k2` dsh c r1 levou 771.9 s**, contra 81.1 s na rep 2. O modelo saiu da tarefa e procurou na web o texto de system prompts de outros agentes. A tarefa ficou pronta.
-- **Servidor do usuário:** a fila gravou `USER SERVER DID NOT COME BACK` às 22:55. A fila seguinte religou o servidor às 01:56. O log desse start foi sobrescrito. A causa provável é a corrida descrita no `rig-server.sh`: a porta libera antes de o Splash antigo sair, e o launcher recusa o start. O `start_user` da fila não tenta de novo.
+- **Servidor do usuário:** ele ficou fora do ar das 22:45 às 01:56, por um erro da fila. O `rig-server.sh`, no fim da matriz, religou o servidor às 22:45:27. O `start_user` da fila parou esse servidor um segundo depois e o iniciou de novo. O segundo start falhou, e a fila gravou `USER SERVER DID NOT COME BACK` às 22:55. O log do segundo start foi sobrescrito. O motivo provável da falha é a corrida descrita no `rig-server.sh`: a porta libera antes de o Splash antigo sair, e o launcher recusa o start. O `start_user` não tenta de novo, ao contrário do `rig-server.sh`.
 
 Fontes: [sessions/](matrix/sessions), [summary.md](matrix/summary.md). Os transcripts ficam em `logs/matrix/sessions/`, fora do git.
