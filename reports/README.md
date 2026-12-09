@@ -1,10 +1,11 @@
 # reports/ — maintenance guide
 
-Five self-contained dashboards for local-LLM benchmarks on the Mac Studio (M4 Max / 128GB):
+Self-contained dashboards and pages for local-LLM benchmarks on the Mac Studio (M4 Max / 128GB):
 
 | File | What it shows | Primary scope |
 |---|---|---|
 | `index.html` | **Index of the published site** — one card per published page and demo: the Flash-Next and 27B campaign dashboards, the local benchmarks, the harness/agent pages, and the playable demos (`demos/build-off/*`, `demos/layout/*`). Static HTML with a text filter. When you publish a new page in `reports/`, add its card here | Site entry point: the list of all work |
+| `campaigns.html` | **Campaign tracker** — status of every benchmark campaign in three tabs: table, kanban and timeline, with filters. Also lists the ideas in the backlog. Built by `uv run tools/campaigns/build.py` from `bench/*/campaign.yaml` and `bench/backlog.yaml`; also writes `campaigns.json` | Status, verdict and links of all campaigns in `bench/` |
 | `benchmarks.html` | **Benchmark dashboard (the landing page `index.html` until 2026-09-14)** — headline findings in one scroll: decode speed, long-context wall time, quality benchmarks (LiveCodeBench, τ²-bench), the hallucination and RAG experiments, reasoning probes, cross-harness consistency, and SVG draw quality. Its own inline data + Chart.js; links out to `harness-matrix-svgbench.html` | Entry point: the short story across all 9 benchmark datasets |
 | `benchmark-charts.html` | On-rig measurements (accuracy n=100, LCB n=50, tool calling, throughput, speed probe, prefill, elapsed) | The local runs themselves — what was actually measured on this rig |
 | `quality-benchmarks-charts.html` | Local-vs-frontier comparison using **published** scores (MMLU-Pro, GPQA, SWE-V, AIME, LCB v6, T-Bench, MMMU) | How the local models rank against frontier / open-weight references |
