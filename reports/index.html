@@ -156,11 +156,20 @@ footer a{color:var(--accent)}
       <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-concurrency.html">
         <span class="c-title">Can one Mac Studio serve Claude Code?</span>
         <p class="c-desc">Public summary for readers outside this repo, in seconds a person waits: one Claude Code
-        session, two at once, two with subagents, three or more, on Splash 1.5.0 and mlx-serve 26.10.3, from real
-        Claude Code sessions. <b>One session: yes, the reply starts in 0.9 s. Two: yes, at a cost (1.4 s), and the
-        pair finishes 6% sooner than one task after the other. Subagents: 5–6 streams, 2–3× longer. Three or more:
-        no, 2.4×–4.5× slower per turn.</b> Terminal-Bench 2.1: 57 and 58 of 89 tasks. Stay on Splash 1.5.0.</p>
-        <span class="c-meta"><span>2026-11-10</span><span class="path">qwen38-flashnext-concurrency.html</span></span>
+        session, two at once, two with subagents, three or more, from real Claude Code sessions. December update on
+        Splash 1.7.8, with Splash 1.7.7, 1.5.0 and mlx-serve 26.10.3 on the same days. <b>One session: yes, the reply
+        starts in 0.4 s. Two: yes, the reply still starts in 0.4 s and the pair finishes 22% sooner than one task after
+        the other (Splash 1.5.0: 27% later). Subagents: 1.7× the time of the two tasks in sequence. Three or more: no,
+        2.3×–2.8× slower per turn.</b> Use Splash 1.7.8 with the default limit of 4 requests.</p>
+        <span class="c-meta"><span>2026-12-09</span><span class="path">qwen38-flashnext-concurrency.html</span></span>
+      </a>
+      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-parallel-sessions.html">
+        <span class="c-title">How many Claude Code sessions can one Mac Studio run at once?</span>
+        <p class="c-desc">Public summary for readers outside this repo, only about parallel sessions on Splash 1.7.8,
+        with Splash 1.7.7, 1.5.0 and mlx-serve 26.10.3 on the same days. <b>Two sessions finish 22% sooner than one
+        task after the other, and the reply still starts in 0.4 s. Three or more run 2.3×–2.8× slower per turn. With
+        four sessions a 1-second side call waits 88 s at the 95th percentile, 4.4 s with a limit of 8 requests.</b></p>
+        <span class="c-meta"><span>2026-12-09</span><span class="path">qwen38-flashnext-parallel-sessions.html</span></span>
       </a>
       <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-uncensored-speed.html">
         <span class="c-title">Do uncensored weights cost speed?</span>
