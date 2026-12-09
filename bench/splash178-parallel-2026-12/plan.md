@@ -153,10 +153,10 @@ Comando de teste: `uv run --no-project --with pytest python -m pytest bench/spla
 
 ### Task 2: Fila
 
-- [ ] **Step 1: Iniciar a fila** com o comando de "Execução autônoma". Conferir nos primeiros 15 min que o primeiro braço terminou com marcador 0.
-- [ ] **Step 2: Conferir no fim.** Última linha `QUEUE: done`; `/health` e `/v1/models` da porta 8585 respondem; snapshot igual.
-- [ ] **Step 3: Reps inválidas.** Uma rep `rc*` ou `rm*` é inválida com tráfego de fora (Review Focus 3) ou com erro HTTP. Uma tarefa não cumprida conta como resultado, mas não tem tempo de tarefa. Para cada célula e perfil `cc2` ou `cc2s` com menos de 3 pares com tempo, rodar uma rep extra `r4`, uma vez só. Para um braço `syn` ou `long` com exit diferente de 0, repetir uma vez.
-- [ ] **Step 4: Commit** dos `results/`.
+- [x] **Step 1: Iniciar a fila** com o comando de "Execução autônoma". Conferir nos primeiros 15 min que o primeiro braço terminou com marcador 0.
+- [x] **Step 2: Conferir no fim.** Última linha `QUEUE: done`; `/health` e `/v1/models` da porta 8585 respondem; snapshot igual.
+- [x] **Step 3: Reps inválidas.** Uma rep `rc*` ou `rm*` é inválida com tráfego de fora (Review Focus 3) ou com erro HTTP. Uma tarefa não cumprida conta como resultado, mas não tem tempo de tarefa. Para cada célula e perfil `cc2` ou `cc2s` com menos de 3 pares com tempo, rodar uma rep extra `r4`, uma vez só. Para um braço `syn` ou `long` com exit diferente de 0, repetir uma vez.
+- [x] **Step 4: Commit** dos `results/`.
 
 ### Task 3: Resumo
 
@@ -170,10 +170,10 @@ Comando de teste: `uv run --no-project --with pytest python -m pytest bench/spla
  "long256": {"v177"|"v178": {"worst_s", "reps", "wired_gb", "claim_wait_max_s"}}}
 ```
 
-- [ ] **Step 1: Teste que falha.** `test_section9_matches_published`: `section9.py` sobre os resultados rastreados da claude-code-concurrency-2026-11, montados em `tmp_path/v150`, dá `tps_p50` 126.1 / 89.2 / 82.8, `tps_min` 78.9 / 39.0 / 20.1, `ttft_p90` 1.6 / 4.8 / 8.4, `serial_sum_s` 416.0, `pair_wall_s` 390.8 e `sub_wall_s` 860.9, com tolerância de 0.1. Nas células sem `rc1` (`v177` e `v178c8`), `alone`, `serial_sum_s` e `time_saved` ficam `null`.
-- [ ] **Step 2: Implementar.** Importar `summarize_claude.py`, `summarize_parallel.py` (`--ref-arm k2c1`) e `summarize_claims.py`; não refazer as contas deles. Os blocos `alone` e `pair` usam só as tarefas c e d.
-- [ ] **Step 3: `results/summary.md`.** Primeiro a conclusão. Depois: uma tabela 1.7.8 × 1.7.7 × 1.5.0 × mlx-serve por cenário, a tabela de 1 a 4 streams, o `k2c2LL`, o limite de 8, o veredito de cada regra, os desvios e o que não rodou.
-- [ ] **Step 4: Commit.**
+- [x] **Step 1: Teste que falha.** `test_section9_matches_published`: `section9.py` sobre os resultados rastreados da claude-code-concurrency-2026-11, montados em `tmp_path/v150`, dá `tps_p50` 126.1 / 89.2 / 82.8, `tps_min` 78.9 / 39.0 / 20.1, `ttft_p90` 1.6 / 4.8 / 8.4, `serial_sum_s` 416.0, `pair_wall_s` 390.8 e `sub_wall_s` 860.9, com tolerância de 0.1. Nas células sem `rc1` (`v177` e `v178c8`), `alone`, `serial_sum_s` e `time_saved` ficam `null`.
+- [x] **Step 2: Implementar.** Importar `summarize_claude.py`, `summarize_parallel.py` (`--ref-arm k2c1`) e `summarize_claims.py`; não refazer as contas deles. Os blocos `alone` e `pair` usam só as tarefas c e d.
+- [x] **Step 3: `results/summary.md`.** Primeiro a conclusão. Depois: uma tabela 1.7.8 × 1.7.7 × 1.5.0 × mlx-serve por cenário, a tabela de 1 a 4 streams, o `k2c2LL`, o limite de 8, o veredito de cada regra, os desvios e o que não rodou.
+- [x] **Step 4: Commit.**
 
 ### Task 4: Seção 9 da página
 
