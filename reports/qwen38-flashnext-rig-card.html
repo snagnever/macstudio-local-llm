@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flash Next Local Rig Card</title>
-<meta name="description" content="Best measured stack on an M4 Max 128 GB: Swift 1.5 IQ4_XS on Splash 1.7.7. 6.1 s per agent turn at 256K, 113 tok/s, 83 GB of wired memory.">
+<meta name="description" content="Best measured stack on an M4 Max 128 GB: Swift 1.5 IQ4_XS on Splash 1.7.8. On 1.7.7: 6.1 s per agent turn at 256K, 113 tok/s, 83 GB of wired memory.">
 <meta property="og:title" content="Qwen3.8 Flash Next on a Mac Studio: the local rig card">
-<meta property="og:description" content="Best measured stack on an M4 Max 128 GB: Swift 1.5 IQ4_XS on Splash 1.7.7. 6.1 s per agent turn at 256K, 113 tok/s, 83 GB of wired memory.">
+<meta property="og:description" content="Best measured stack on an M4 Max 128 GB: Swift 1.5 IQ4_XS on Splash 1.7.8. On 1.7.7: 6.1 s per agent turn at 256K, 113 tok/s, 83 GB of wired memory.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/qwen38-flashnext-rig-card.html">
 <meta property="og:image" content="https://snagnever.github.io/macstudio-local-llm/assets/qwen38-flashnext-rig-card.png">
@@ -185,7 +185,7 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
 
 <header class="top">
   <div>
-    <p class="eyebrow">Model card · Apple M4 Max 128 GB · updated 2026-12-08</p>
+    <p class="eyebrow">Model card · Apple M4 Max 128 GB · updated 2026-12-09</p>
     <h1>Qwen3.8 Flash Next on a Mac Studio</h1>
     <p class="sub">The current best way to run the 125B-A6B mixture-of-experts on one M4 Max with 128 GB, compiled from three months of campaigns. Measured on the rig, not vendor numbers.</p>
     <div class="chips">
@@ -196,22 +196,22 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
       <span class="chip"><span class="lab">GPU</span> 40 cores</span>
       <span class="chip"><span class="lab">License</span> Qwen Community 1.0 + Swift Open v1.0</span>
     </div>
-    <p class="tldr"><b>Result:</b> use the <b>Swift 1.5</b> fine-tune as GGUF <code>IQ4_XS</code> and serve it with <b>Splash 1.7.7</b>. One agent turn takes 6.1 s at 256K, decode is 112–114 tok/s, and wired memory peaks at 83 GB. The cost: Splash loads GGUF only, and a change in the middle of the history makes it read the whole prompt again. <a href="#stack">Commands</a> · <a href="#limits">limits</a>.</p>
+    <p class="tldr"><b>Result:</b> use the <b>Swift 1.5</b> fine-tune as GGUF <code>IQ4_XS</code> and serve it with <b>Splash 1.7.8</b>. On 1.7.7 one agent turn took 6.1 s at 256K, decode was 112–114 tok/s, and wired memory peaked at 83 GB; on the same day 1.7.8 kept the 128K turn and two 256K sessions within 3% of 1.7.7 and finished a pair of Claude Code sessions 19% sooner. The cost: Splash loads GGUF only, and a change in the middle of the history makes it read the whole prompt again. <a href="#stack">Commands</a> · <a href="#limits">limits</a>.</p>
   </div>
   <button class="theme" id="themeBtn" type="button">theme: auto</button>
 </header>
 
 <section class="verdict" aria-labelledby="v-title">
   <div>
-    <p class="kicker">Daily driver since 2026-11-12 · Splash 1.7.7 since 2026-12-07</p>
+    <p class="kicker">Daily driver since 2026-11-12 · Splash 1.7.8 since Dec 9</p>
     <h2 id="v-title">Swift 1.5 IQ4_XS on Splash halves the turn time of the first stack and uses 30 GB less memory than mlx-serve.</h2>
     <p><b>T_turn</b> is the metric of every campaign: time to first token of a tool turn on a cached prompt, plus 512 output tokens at the median warm decode speed. It is the wait for one step of a coding agent. Vendor sampling, thinking effort <code>xhigh</code>, 3 server boots per context.</p>
   </div>
   <div class="tiles">
-    <div class="tile"><span class="t-val">6.1 <small>s</small></span><span class="t-lab">One agent turn at 256K (T_turn)</span></div>
-    <div class="tile"><span class="t-val">112–114 <small>tok/s</small></span><span class="t-lab">Warm decode, 32K to 256K</span></div>
-    <div class="tile"><span class="t-val">83.3 <small>GB</small></span><span class="t-lab">Wired memory peak at 256K</span></div>
-    <div class="tile"><span class="t-val">338 <small>s</small></span><span class="t-lab">First read of a cold 256K prompt</span></div>
+    <div class="tile"><span class="t-val">6.1 <small>s</small></span><span class="t-lab">One agent turn at 256K (T_turn), 1.7.7</span></div>
+    <div class="tile"><span class="t-val">112–114 <small>tok/s</small></span><span class="t-lab">Warm decode, 32K to 256K, 1.7.7</span></div>
+    <div class="tile"><span class="t-val">83.3 <small>GB</small></span><span class="t-lab">Wired memory peak at 256K, 1.7.7</span></div>
+    <div class="tile"><span class="t-val">338 <small>s</small></span><span class="t-lab">First read of a cold 256K prompt, 1.7.7</span></div>
   </div>
 </section>
 
@@ -226,7 +226,7 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
   <div class="tbl-scroll"><table class="txt">
     <thead><tr><th>Part</th><th>Choice</th><th>Why</th></tr></thead><tbody>
     <tr><td>Weights</td><td><code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS</code><span class="cfg">rev 0142554 · 97.7 GB with the PLE table</span></td><td>Same accuracy as base Flash Next with far fewer thinking tokens. The largest quant that fits: <code>Q5_K_M</code> is 135 GB, <code>Q6_K</code> 168 GB.</td></tr>
-    <tr><td>Runtime</td><td>Splash 1.7.7 (<code>incoai/splash</code>)</td><td>25–36% less time per turn than mlx-serve on the same fine-tune, flat from 8K to 512K, and about 30 GB less wired memory at 256K.</td></tr>
+    <tr><td>Runtime</td><td>Splash 1.7.8 (<code>incoai/splash</code>)</td><td>25–36% less time per turn than mlx-serve on the same fine-tune, flat from 8K to 512K, and about 30 GB less wired memory at 256K.</td></tr>
     <tr><td>Context</td><td><code>--max-context 262144</code></td><td>The native window. 512K and 1M turn YaRN on, which changes answers at every prompt length.</td></tr>
     <tr><td>Sampling</td><td>temperature 1.0, top_p 0.95, top_k 20, effort <code>xhigh</code></td><td>Vendor profile and server default.</td></tr>
     <tr><td>API</td><td>OpenAI Chat and Responses, Anthropic Messages</td><td>Claude Code, OpenCode, Pi and dsh connect without a proxy.</td></tr>
@@ -268,7 +268,8 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
       <li class="up test"><time datetime="2026-10-29">10-29</time><div class="ev-b"><b>Splash 1.4.0 → 1.5.0</b> <span class="pill"><i class="up"></i>new release</span><p>Faster quantized kernels.</p></div><div class="ev-bar"></div></li>
       <li class="up test"><time datetime="2026-11-08">11-08</time><div class="ev-b"><b>Splash 1.5.0 → 1.6.0</b> <span class="pill"><i class="up"></i>new release</span> <span class="pill no"><i></i>rejected</span><p>Two 256K sessions run up to 65% slower.</p></div><div class="ev-bar"></div></li>
       <li class="up "><time datetime="2026-11-12">11-12</time><div class="ev-b"><b>Splash 1.5.0 → 1.6.1</b> <span class="pill"><i class="up"></i>new release</span> <span class="pill ok"><i></i>daily driver</span><p>Frees 29 GB of wired memory at 256K. Splash replaces mlx-serve as the daily driver.</p></div><div class="ev-bar"><div class="bar-track"><div class="bar-fill " style="width:26.0%" data-tip="Splash 1.5.0 → 1.6.1: 5.9 s per turn at 128K"></div></div><span class="ev-v"><b>5.9 s</b> −6%</span></div></li>
-      <li class="up now"><time datetime="2026-12-07">12-07</time><div class="ev-b"><b>Splash 1.6.1 → 1.7.7</b> <span class="pill"><i class="up"></i>new release</span> <span class="pill ok"><i></i>daily driver</span><p>Same turn time. Two 256K sessions take 0.86× the time. Tool turns re-read 57 tokens instead of 112.</p></div><div class="ev-bar"><div class="bar-track"><div class="bar-fill " style="width:26.9%" data-tip="Splash 1.6.1 → 1.7.7: 6.1 s per turn at 128K"></div></div><span class="ev-v"><b>6.1 s</b> tie</span></div></li>
+      <li class="up "><time datetime="2026-12-07">12-07</time><div class="ev-b"><b>Splash 1.6.1 → 1.7.7</b> <span class="pill"><i class="up"></i>new release</span> <span class="pill ok"><i></i>daily driver</span><p>Same turn time. Two 256K sessions take 0.86× the time. Tool turns re-read 57 tokens instead of 112.</p></div><div class="ev-bar"><div class="bar-track"><div class="bar-fill " style="width:26.9%" data-tip="Splash 1.6.1 → 1.7.7: 6.1 s per turn at 128K"></div></div><span class="ev-v"><b>6.1 s</b> tie</span></div></li>
+      <li class="up now"><time datetime="2026-12-09">12-09</time><div class="ev-b"><b>Splash 1.7.7 → 1.7.8</b> <span class="pill"><i class="up"></i>new release</span> <span class="pill ok"><i></i>daily driver</span><p>Same turn at 128K (0.98×). A pair of Claude Code sessions finishes in 0.81× the time.</p></div><div class="ev-bar"></div></li>
     </ol></div>
     <p class="p-interp"><b>The two runtime switches cut the turn by 46% and 27%.</b> One release upgrade gave 28%. The later Splash upgrades gave memory and parallel sessions, not single-session speed.</p>
   </div>
@@ -336,7 +337,8 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
         <tr><td class="num">1.5.0</td><td>Faster quantized kernels.</td><td><span class="pill ok"><i></i>pass</span></td></tr>
         <tr><td class="num">1.6.0</td><td>Two 256K sessions up to 65% slower.</td><td><span class="pill no"><i></i>rejected</span></td></tr>
         <tr><td class="num">1.6.1</td><td>PLE table read from SSD: 111 → 82 GB at 256K.</td><td><span class="pill ok"><i></i>pass</span></td></tr>
-        <tr class="pick"><td class="num">1.7.7</td><td>Tool turns re-read 57 tokens instead of 112 (median).</td><td><span class="pill ok"><i></i>current</span></td></tr>
+        <tr><td class="num">1.7.7</td><td>Tool turns re-read 57 tokens instead of 112 (median).</td><td><span class="pill ok"><i></i>pass</span></td></tr>
+        <tr class="pick"><td class="num">1.7.8</td><td>A pair of Claude Code sessions finishes in 0.81× the 1.7.7 time.</td><td><span class="pill ok"><i></i>current</span></td></tr>
       </tbody></table></div>
     </div>
   </div>
@@ -344,7 +346,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
   <ul class="tips">
     <li><b>GGUF only.</b> It refuses the MLX packs, so the runtime comparison is GGUF <code>IQ4_XS</code> against MLX 4.7bpw of the same fine-tune. Terminal-Bench is the check that the two are equivalent.</li>
     <li><b>An edit in the middle of the history re-reads everything.</b> Splash restores only from the last saved state (cache hit 0%). mlx-serve reuses the prefix (hit 44–45%). At 1M that is 25 minutes.</li>
-    <li><b>Prompts are read one at a time.</b> A second session waits while the first reads a large prompt. Decode is batched.</li>
+    <li><b>A second session can wait for the first one's prompt.</b> On 1.5.0 the reply start reached 5.2 s (90th percentile) with two Claude Code sessions; on 1.7.8 it is 0.9 s. Decode is batched.</li>
     <li><b><code>--verify-rows auto</code> is not deterministic.</b> It is 2–5% faster than <code>all</code>, and greedy output differs between runs.</li>
     <li><b>Missing API surface:</b> no <code>/v1/tokenize</code>, no <code>logprobs</code>, no <code>logit_bias</code>, no <code>n</code> &gt; 1.</li>
   </ul>
@@ -610,7 +612,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
   <ul class="tips">
     <li><b>A short side call waits longer as streams grow.</b> While other streams read 128K prompts, its 95th percentile on 1.7.8 is 4.3 s with two streams and 88.3 s with four.</li>
     <li><b>On Splash 1.7.7, the same day,</b> the pair takes 317.9 s and the pair with subagents 525.9 s, with 7 of 8 subagent tasks done.</li>
-    <li><b>Splash 1.7.8 caps at 4 concurrent requests</b> by default. With <code>--max-concurrent-requests 8</code> the pair with subagents takes 584.9 s, against 575.4 s with 4.</li>
+    <li><b>Splash 1.7.8 caps at 4 concurrent requests</b> by default. With <code>--max-concurrent-requests 8</code> the pair with subagents takes 584.9 s, against 575.4 s with 4. With four synthetic 128K streams, the short side call drops from 88.3 s (95th percentile) to 4.4 s with 8, in one run.</li>
     <li><b>Four streams get a few needle answers wrong:</b> 49 of 52 on 1.7.8 and on 1.5.0 at 128K.</li>
   </ul>
 </section>
@@ -690,7 +692,8 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
     <div class="panel">
       <div class="p-head"><span class="p-title">Not measured</span></div>
       <ul class="reads">
-        <li>Quality battery, 4-hour load and Terminal-Bench on Splash 1.7.7. The battery reference is 89.3% (300 of 336) on 1.6.1; Terminal-Bench is from 1.4.0.</li>
+        <li>Quality battery, 4-hour load and Terminal-Bench on Splash 1.7.7 and 1.7.8. The battery reference is 89.3% (300 of 336) on 1.6.1; Terminal-Bench is from 1.4.0.</li>
+        <li>Single-session turn time (T_turno), 512K and 1M on Splash 1.7.8. The 1.7.7 numbers stay on this page.</li>
         <li>The 512K profile on 1.6.1 and 1.7.7, and the quality battery at 1M on 1.7.7.</li>
         <li>Effort levels and the effort-tail template on Splash.</li>
         <li>Stock Swift 1.5 GSQ-RCO <code>IQ3_S</code> (83.7 GB). Its edited variants run at 69 GB wired and 6.2–6.3 s per turn, so it may be the low-memory option.</li>
@@ -724,7 +727,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
     <li><a href="https://snagnever.github.io/macstudio-local-llm/qwen38-flashnext-effort-tail.html">Where the thinking-effort line goes</a></li>
     <li><a href="https://snagnever.github.io/macstudio-local-llm/qwen38-flashnext-uncensored-speed.html">Do uncensored weights cost speed?</a></li>
   </ul>
-  <p class="foot-note">Campaign folders in the repository: <code>stack-updates-2026-12</code>, <code>flashnext-memcap-2026-12</code>, <code>splash161-2026-11</code>, <code>splash16-2026-11</code>, <code>flashnext-weights-2026-11</code>, <code>swift-uncensored-2026-11</code>, <code>harness-delivery-2026-11</code>, <code>claude-code-concurrency-2026-11</code>, <code>splash-longctx-2026-10</code>, <code>splash-concurrency-2026-10</code>, <code>stack-updates-2026-10</code>, <code>flashnext-next-steps-2026-10</code>, <code>swift15-flashnext-2026-10</code>, <code>qwen38-flashnext-updates-2026-10</code>, <code>qwen38-flashnext-daily-driver-2026-09</code>.</p>
+  <p class="foot-note">Campaign folders in the repository: <code>splash178-parallel-2026-12</code>, <code>stack-updates-2026-12</code>, <code>flashnext-memcap-2026-12</code>, <code>splash161-2026-11</code>, <code>splash16-2026-11</code>, <code>flashnext-weights-2026-11</code>, <code>swift-uncensored-2026-11</code>, <code>harness-delivery-2026-11</code>, <code>claude-code-concurrency-2026-11</code>, <code>splash-longctx-2026-10</code>, <code>splash-concurrency-2026-10</code>, <code>stack-updates-2026-10</code>, <code>flashnext-next-steps-2026-10</code>, <code>swift15-flashnext-2026-10</code>, <code>qwen38-flashnext-updates-2026-10</code>, <code>qwen38-flashnext-daily-driver-2026-09</code>.</p>
 </section>
 
 <footer>Independent measurements on one machine. Not affiliated with the model or runtime authors.</footer>
@@ -883,7 +886,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
   G('g-cttft',{max:15,pad:56,rows:tri([['1 session',0.6,1.5,0.9],['2 sessions',0.9,5.2,1.1],['2 sessions + subagents',3.7,7.5,14.2]],' s')});
   G('g-cwall',{max:900,pad:64,rows:tri([['One after the other',331.9,303.6,409.1],['As a pair',258.3,384.7,351.0],['Pair with subagents',575.4,861.4,787.6]],' s')});
   G('g-cn',{max:34,pad:56,rows:tri([['1 session',5.9,6.1,9.0],['2 sessions',13.9,15.0,15.6],['3 sessions',14.8,18.6,20.3],['4 sessions',16.6,22.2,33.1]],' s')});
-  G('g-c256',{max:25,pad:56,rows:[['Splash 1.5.0','',[[14.8,'o4','14.8 s']]],['Splash 1.6.0','rejected',[[24.4,'o4','24.4 s']]],['Splash 1.6.1','',[[17.45,'o4','17.5 s']]],['Splash 1.7.7','current',[[15.0,'','15.0 s']]],['Splash 1.7.8','same-day 1.7.7: 16.1 s',[[16.5,'','16.5 s']]],['mlx-serve','4 GB prompt cache',[[18.6,'b2','18.6 s']]]]});
+  G('g-c256',{max:25,pad:56,rows:[['Splash 1.5.0','',[[14.8,'o4','14.8 s']]],['Splash 1.6.0','rejected',[[24.4,'o4','24.4 s']]],['Splash 1.6.1','',[[17.45,'o4','17.5 s']]],['Splash 1.7.7','',[[15.0,'o4','15.0 s']]],['Splash 1.7.8','current · same-day 1.7.7: 16.1 s',[[16.5,'','16.5 s']]],['mlx-serve','4 GB prompt cache',[[18.6,'b2','18.6 s']]]]});
 
   /* agents */
   G('g-hdone',{max:100,track:1,rows:pair([['Claude Code',100.0,100.0],['dsh',100.0,92.9],['OpenCode',92.9,92.9],['Pi',92.9,100.0]],'','o4','December','November','%')});

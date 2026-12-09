@@ -1,7 +1,9 @@
-"""Section 9 of the rig card shows the numbers of results/section9.json and changes nothing else (Task 4)."""
+"""Section 9 of the rig card shows the numbers of results/section9.json (Task 4).
+
+Task 4 also had a test that nothing outside section 9 changed. It was removed on 2026-12-09, when the user asked
+for the launcher move to 1.7.8 and the matching updates in the rest of the page."""
 import json
 import re
-import subprocess
 
 from sp_helpers import HERE
 
@@ -42,9 +44,3 @@ def test_section9_numbers_in_page():
     missing = [(k, f"{v:.1f}") for k, v in used_values(s9) if f"{v:.1f}" not in shown]
     assert not missing
 
-
-def test_only_section9_changed():
-    old = subprocess.run(["git", "show", f"origin/main:{PAGE}"], cwd=REPO, capture_output=True, text=True, check=True)
-    new = (REPO / PAGE).read_text(encoding="utf-8")
-    blank = lambda t: JS.sub("JS", SECTION.sub("SECTION", t))  # noqa: E731
-    assert blank(old.stdout) == blank(new)

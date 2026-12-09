@@ -1,18 +1,23 @@
 # Qwen3.8-Flash-Next (125B-A6B MoE)
 
-> **Status: 🟢 DAILY DRIVER — Splash since 2026-11-12, release 1.7.7 since 2026-12-07.** The daily driver is the ukisai **Swift 1.5 GGUF
-> `IQ4_XS`** (revision `0142554`) on **Splash 1.7.7** with PLE `auto`, port 8585. T_turno (one tool turn with a
-> 512-token reply) **5.9 s at 32K, 6.1 s at 128K and 6.1 s at 256K**, decode 112–114 tok/s, wired peak 77–83 GB.
-> With two 256K sessions, the worst stream takes 0.86× its 1.6.1 time, with no memory wait. Summary:
-> [`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-updates-2026-12/results/summary.md).
-> The quality battery (300/336) and the 4-hour agent load were measured on 1.6.1, not on 1.7.7:
+> **Status: 🟢 DAILY DRIVER — Splash since 2026-11-12, release 1.7.8 since 2026-12-09.** The daily driver is the ukisai **Swift 1.5 GGUF
+> `IQ4_XS`** (revision `0142554`) on **Splash 1.7.8** with PLE `auto`, port 8585. Against 1.7.7 on the same day,
+> 1.7.8 takes 0.98× the worst synthetic turn at 128K (5.9 s), 1.03× the worst stream of two 256K sessions
+> (16.5 s), 0.81× the wall of a pair of Claude Code sessions and 1.09× the wall of a pair with subagents, with
+> zero HTTP errors. Summary:
+> [`bench/splash178-parallel-2026-12/results/summary.md`](../../bench/splash178-parallel-2026-12/results/summary.md).
+> On 1.7.7, T_turno (one tool turn with a 512-token reply) was **5.9 s at 32K, 6.1 s at 128K and 6.1 s at 256K**,
+> decode 112–114 tok/s, wired peak 77–83 GB
+> ([`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-updates-2026-12/results/summary.md)).
+> T_turno, 512K and 1M were not measured on 1.7.8.
+> The quality battery (300/336) and the 4-hour agent load were measured on 1.6.1, not on 1.7.7 or 1.7.8:
 > [`bench/splash161-2026-11/results/summary.md`](../../bench/splash161-2026-11/results/summary.md).
 > Agent quality (Terminal-Bench 2.1) is **not measured** on this stack; the last measure is 57/89 for the same
 > weights on Splash 1.4.0 (`k2a`). License: Swift Open License v1.0 on top of the Qwen Community License.
 > **Rollback driver:** Swift 1.5 MLX-4.7bpw on mlx-serve 26.10.1, port 11234
 > (`tools/scripts/serve-flashnext-daily-driver.sh`), the daily driver from 2026-10-11 to 2026-11-12. The
 > configuration below the Splash section documents it.
-> Last updated: 2026-12-08 (launcher moved to Splash 1.7.7)
+> Last updated: 2026-12-09 (launcher moved to Splash 1.7.8)
 
 Campaign that kept the drivers and tested 26.10.2, 512K, the agent battery, oMLX packs, GGUF and `--ple-gpu`: [`bench/flashnext-next-steps-2026-10/results/summary.md`](../../bench/flashnext-next-steps-2026-10/results/summary.md) (2026-10-16).
 Campaign that selected these weights: [`bench/swift15-flashnext-2026-10/results/summary.md`](../../bench/swift15-flashnext-2026-10/results/summary.md) (2026-10-11: iQ-MLX-4.7bpw → Swift 1.5 MLX-4.7bpw, same runtime and flags).
@@ -21,11 +26,11 @@ Campaign that selected the stack: [`bench/qwen38-flashnext-daily-driver-2026-09/
 Model research, builds and older measurements: [`bench/qwen38-flash-next/references.md`](../../bench/qwen38-flash-next/references.md).
 Dashboard: [`reports/qwen38-flashnext-driver.html`](../../reports/qwen38-flashnext-driver.html).
 
-## Daily driver configuration (Splash 1.7.7)
+## Daily driver configuration (Splash 1.7.8)
 
 | Item | Value |
 |---|---|
-| Runtime | Splash **1.7.7** — `~/.local/opt/qwen38/splash-v1.7.7/bin/splash`. Rollback: 1.6.1 with `FLASHNEXT_SPLASH_BIN=$HOME/.local/opt/qwen38/splash-v1.6.1/bin/splash` |
+| Runtime | Splash **1.7.8** — `~/.local/opt/qwen38/splash-v1.7.8/bin/splash`. Rollback: 1.7.7 with `FLASHNEXT_SPLASH_BIN=$HOME/.local/opt/qwen38/splash-v1.7.7/bin/splash` |
 | Weights | [`ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF`](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF) `IQ4_XS`, revision `0142554c963a8653912c0c8283f05f13f63653f3` (97.7 GB with the PLE table), with the DFlash2 draft that Splash selects |
 | Endpoint | `http://<rig>:8585/v1` (OpenAI-compatible) and `http://<rig>:8585/v1/messages` (Anthropic) |
 | API model id | `ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS` |
@@ -142,8 +147,9 @@ Cap `max_tokens` above 4096 for hard prompts: with `xhigh` the reasoning can pas
 
 ### Concurrent sessions (measured 2026-10-17 to 2026-10-30; Splash 1.7.8 on 2026-12-09)
 
-One Claude Code session works on both servers. A second session costs little on Splash 1.5.0 and halves the
-generation speed on mlx-serve 26.10.3, where the pair no longer finishes sooner than the tasks in sequence. Three or more sessions, or two sessions with parallel subagents, are not
+One Claude Code session works on both servers. In October (Claude Code 2.1.292), a second session cost little on
+Splash 1.5.0 and halved the generation speed on mlx-serve 26.10.3, where the pair no longer finished sooner than
+the tasks in sequence. The December numbers for Splash 1.7.8 are in the paragraph after the table. Three or more sessions, or two sessions with parallel subagents, are not
 advised. The table is in seconds a person waits, per server: Splash 1.5.0 with the ukisai Swift 1.5 GGUF `IQ4_XS`
 pack, and mlx-serve 26.10.3 with the Dankpaws Swift 1.5 MLX 4.7bpw pack, both at 131072 tokens. Claude Code
 values come from real `claude -p` sessions measured at a proxy (campaign of 2026-10-30, 62 sessions); the values
@@ -184,7 +190,7 @@ against 331.9 s for the two tasks in sequence (22% saved), and generation keeps 
 days Splash 1.5.0 lost 27% with the pair and mlx-serve 26.10.3 saved 14%. Subagents (575.4 s against 331.9 s) and
 3 or 4 sessions (worst turn 2.3–2.8× the solo turn) still do not pay off, and `--max-concurrent-requests 8` did not
 help (584.9 s against 575.4 s with 4). 1.7.8 passes every launcher criterion against 1.7.7, whose same-day pair took
-317.9 s. The launcher stays on 1.7.7 until the user decides. Summary:
+317.9 s. The launcher moved to 1.7.8 on 2026-12-09. Summary:
 [`bench/splash178-parallel-2026-12/results/summary.md`](../../bench/splash178-parallel-2026-12/results/summary.md).
 
 Experience bands used on the public page: reply starts ≤ 2 s good, 2–5 s acceptable, > 5 s poor; generation
