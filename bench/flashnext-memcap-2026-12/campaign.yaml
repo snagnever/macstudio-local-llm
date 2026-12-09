@@ -1,27 +1,46 @@
 id: flashnext-memcap-2026-12
-title: Flash-Next com `--max-memory 64G` em uma sessão de 256K — runbook
+title: Flash-Next with --max-memory 64G in one 256K session
 status: done
 track: flash-next
 created: '2026-12-08'
 started: '2026-12-08'
 finished: '2026-12-08'
-question: null
-verdict: null
-models: []
-runtimes: []
-machine: null
-metrics: []
+question: Can the Flash-Next server stay inside a 64 GB memory cap during one 256K session without getting slower?
+verdict: 'The 64G cap does not pass: it frees 9 GB of wired memory but each turn is 16% slower, against the 10% the rule accepts.'
+models:
+- qwen3.8-flash-next
+runtimes:
+- splash-1.7.7
+machine: rig
+metrics:
+- name: T_turno
+  value: 6.2
+  unit: s
+  context: 256K, no cap (k2j)
+- name: T_turno
+  value: 7.2
+  unit: s
+  context: 256K, --max-memory 64G
+- name: peak wired memory
+  value: 81.1
+  unit: GB
+  context: 256K, no cap (k2j)
+- name: peak wired memory
+  value: 72.1
+  unit: GB
+  context: 256K, --max-memory 64G
 links:
   plans:
   - plan.md
   summary: results/summary.md
   reports: []
   demos: []
-  prs: []
+  prs:
+  - 90
   branch: null
   references: []
-depends_on: []
+depends_on:
+- splash161-2026-11
 superseded_by: null
 parts: []
-notes: 'Draft from backfill.py; status line: > **Status (2026-12-08): concluída. O limite de 64G não passa.**
-  Resultado em [results/summary.md](results/summary.md).'
+notes: ''

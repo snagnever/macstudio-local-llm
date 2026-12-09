@@ -1,3 +1,5 @@
+> Current status: see [campaign.yaml](campaign.yaml).
+
 # Pesos do Flash-Next: Unsloth V3.1, ThinkingCap, GSQ-RCO e Swift — runbook da campanha (2026-11-07)
 
 > **Status (2026-11-07): na fila, aprovada pelo usuário.** Nada rodou nem foi baixado. Esta campanha começa depois da Task 7 da [splash16-2026-11](../splash16-2026-11/plan.md). Branch: `bench/splash16-2026-11`.

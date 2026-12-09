@@ -1,16 +1,34 @@
 id: swift15-flashnext-2026-10
-title: Campanha swift15-flashnext-2026-10 — Swift 1.5 × n2 com reasoning explícito
-status: unknown
+title: Swift 1.5 against iQ-MLX-4.7bpw on Flash-Next with explicit reasoning
+status: done
 track: flash-next
 created: '2026-10-10'
-started: null
-finished: null
-question: null
-verdict: null
-models: []
-runtimes: []
-machine: null
-metrics: []
+started: '2026-10-10'
+finished: '2026-10-11'
+question: Does Swift 1.5 keep the quality of the iQ-MLX-4.7bpw pack and reach the final answer faster with free thinking?
+verdict: Swift 1.5 passes all three gates and becomes the Flash-Next daily driver, reaching the final answer 2 to 3 times faster on reasoning suites with equal or lower T_turno.
+models:
+- qwen3.8-flash-next
+runtimes:
+- mlx-serve-26.10.1
+machine: rig
+metrics:
+- name: T_turno
+  value: 7.9
+  unit: s
+  context: Swift 1.5, 32K, 3 reps
+- name: T_turno
+  value: 8.6
+  unit: s
+  context: Swift 1.5, 128K, 3 reps
+- name: decode
+  value: 84.6
+  unit: tok/s
+  context: Swift 1.5, 32K
+- name: decode
+  value: 76.7
+  unit: tok/s
+  context: Swift 1.5, 128K
 links:
   plans:
   - plan.md
@@ -19,10 +37,12 @@ links:
   - qwen38-flashnext-m4max-guide.html
   - qwen38-flashnext-swift15.html
   demos: []
-  prs: []
+  prs:
+  - 58
   branch: null
   references: []
-depends_on: []
+depends_on:
+- qwen38-flashnext-updates-2026-10
 superseded_by: null
 parts: []
-notes: 'Draft from backfill.py; status line: None'
+notes: 'Status inferred 2026-12-09: plan.md has no status line. results/summary.md (2026-10-11) states the verdict that Swift 1.5 passes the three gates and is promoted; PR #58 is merged and docs/models/qwen3.8-flash-next.md cites this campaign as the one that selected the weights.'
