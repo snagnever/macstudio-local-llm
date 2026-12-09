@@ -1,16 +1,20 @@
 id: splash-concurrency-2026-10
-title: Splash concurrency 2026-10 — campaign runbook
-status: running
+title: Flash-Next session concurrency on Splash 1.5.0
+status: done
 track: flash-next
 created: '2026-10-29'
 started: '2026-10-29'
-finished: null
-question: null
-verdict: null
-models: []
-runtimes: []
-machine: null
-metrics: []
+finished: '2026-10-29'
+question: How much slower does each session get when two to four sessions share Flash-Next on Splash 1.5.0, in synthetic streams up to 256K and in real Claude Code?
+verdict: Two real Claude Code sessions gain time on Splash 1.5.0, but the synthetic streams with 2 or more sessions fail the 2.0x gate, so N=2 is not approved there.
+models: [qwen3.8-flash-next]
+runtimes: [splash-1.5.0, mlx-serve-26.10.3]
+machine: rig
+metrics:
+- {name: worst-stream ratio, value: 2.43, unit: x, context: "2 streams, 32K, Splash 1.5.0 (k2c2)"}
+- {name: worst-stream ratio, value: 2.52, unit: x, context: "2 streams, 128K, Splash 1.5.0 (k2c2)"}
+- {name: worst-stream ratio, value: 1.89, unit: x, context: "2 x 256K, Splash 1.5.0 (k2c2LL)"}
+- {name: Claude Code pair vs two tasks in sequence, value: 24, unit: '% less time', context: "Splash 1.5.0, Claude Code 2.1.292"}
 links:
   plans:
   - plan.md
@@ -18,12 +22,10 @@ links:
   reports:
   - qwen38-flashnext-concurrency.html
   demos: []
-  prs: []
+  prs: [78, 79]
   branch: bench/splash-concurrency-2026-10
   references: []
 depends_on: []
 superseded_by: null
 parts: []
-notes: 'Draft from backfill.py; status line: > **Status (2026-10-29): aprovado e em execução autônoma.**
-  O usuário aprovou o plano com os braços `w1zc*` e pediu execução autônoma. Branch: `bench/splash-concurrency-2026-10`,
-  a partir da `main`.'
+notes: "Status inferred 2026-12-09: plan.md says approved and running (2026-10-29), but results/summary.md is a finished campaign summary dated 2026-10-29 and PR #78 is merged (2026-10-30)."

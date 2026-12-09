@@ -1,16 +1,20 @@
 id: stack-updates-2026-12
-title: Atualizações de stack 2026-12 — runbook da campanha
+title: Rig stack updates of 2026-12
 status: done
 track: runtime
 created: '2026-12-06'
 started: '2026-12-06'
 finished: '2026-12-08'
-question: null
-verdict: null
-models: []
-runtimes: []
-machine: null
-metrics: []
+question: Does Splash 1.7.7 keep the 1.6.1 speed and fixes, and do Qwen4-35B-A3B or Swift-Inkling-2-Mini qualify as driver or second model next to Flash-Next?
+verdict: The launcher moves to Splash 1.7.7 and Flash-Next k2 stays as driver, because neither Qwen4-35B-A3B nor Swift-Inkling-2-Mini qualifies as driver or second model.
+models: [qwen3.8-flash-next, qwen4-35b-a3b, swift-inkling-2-mini]
+runtimes: [splash-1.6.1, splash-1.7.7]
+machine: rig
+metrics:
+- {name: T_turno, value: 6.1, unit: s, context: "128K, k2j (Flash-Next), Splash 1.7.7"}
+- {name: T_turno, value: 3.2, unit: s, context: "128K, q4j (Qwen4-35B-A3B), Splash 1.7.7"}
+- {name: T_turno, value: 8.1, unit: s, context: "128K, i2sj (Swift-Inkling-2-Mini), Splash 1.7.7"}
+- {name: CJK texts in answers, value: 8, unit: 'of 372 texts', context: "q4j; k2 has 0"}
 links:
   plans:
   - plan.md
@@ -19,12 +23,10 @@ links:
   - flashnext-vs-qwen4-inkling.html
   - stack-updates-2026-12.html
   demos: []
-  prs: []
+  prs: [88, 89]
   branch: bench/stack-updates-2026-12
   references: []
-depends_on: []
+depends_on: [strata-smoke-2026-11]
 superseded_by: null
 parts: []
-notes: 'Draft from backfill.py; status line: > **Status (2026-12-08): concluída.** Resultado em [results/summary.md](results/summary.md).
-  Branch: `bench/stack-updates-2026-12`, a partir da `bench/strata-smoke-2026-11`, porque a campanha usa
-  o código da swift-uncensored, da harness-delivery e do smoke do Strata, que ainda não têm merge na `main`.'
+notes: ""

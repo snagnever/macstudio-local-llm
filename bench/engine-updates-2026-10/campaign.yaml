@@ -1,16 +1,20 @@
 id: engine-updates-2026-10
-title: 'Engines atualizadas: Flash-Next e Qwen3.8-27B contra o mlx-serve 26.10.1'
+title: Updated engines for Flash-Next and Qwen3.8-27B against mlx-serve 26.10.1
 status: done
 track: runtime
 created: '2026-10-07'
 started: '2026-10-07'
 finished: '2026-10-27'
-question: null
-verdict: null
-models: []
-runtimes: []
-machine: null
-metrics: []
+question: Does any updated runtime (oMLX, MTPLX, mlx-dspark, ds4) beat mlx-serve 26.10.1 as the Flash-Next and Qwen3.8-27B daily driver on the M4 Max?
+verdict: For Flash-Next the n2 (mlx-serve 26.10.1 + iQ) stays driver because no updated runtime reaches 0.97x its T_turno, and for 27B the oMLX 0.7.0 leads among the arms that pass the gates.
+models: [qwen3.8-flash-next, qwen3.8-27b]
+runtimes: [mlx-serve-26.10.1, omlx-0.7.0, mtplx-2.12.2, mlx-dspark-0.20.3, ds4]
+machine: rig
+metrics:
+- {name: T_turno, value: 8.2, unit: s, context: "32K, n2 (Flash-Next, mlx-serve 26.10.1)"}
+- {name: T_turno, value: 8.8, unit: s, context: "128K, n2 (Flash-Next, mlx-serve 26.10.1)"}
+- {name: T_turno, value: 18.0, unit: s, context: "32K, o27 (Qwen3.8-27B, oMLX 0.7.0)"}
+- {name: T_turno, value: 29.8, unit: s, context: "128K, o27 (Qwen3.8-27B, oMLX 0.7.0)"}
 links:
   plans:
   - plan.md
@@ -20,13 +24,10 @@ links:
   - qwen38-flashnext-overview.html
   - qwen38-flashnext-perf-lines.html
   demos: []
-  prs: []
+  prs: [48, 55]
   branch: null
   references: []
 depends_on: []
 superseded_by: null
 parts: []
-notes: 'Draft from backfill.py; status line: > **Status (2026-10-08): concluída.** Flash-Next: o n2 (mlx-serve
-  26.10.1 + iQ) continua como driver; nenhum runtime atualizado chega a 0.97 × o `T_turno` dele. 27B (fechado
-  em 128K por decisão do usuário): o oMLX 0.7.0 lidera entre os braços que passam nos gates. Veredito
-  em [results/summary.md](results/summary.md).'
+notes: ""

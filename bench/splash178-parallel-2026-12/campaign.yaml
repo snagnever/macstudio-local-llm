@@ -1,26 +1,30 @@
 id: splash178-parallel-2026-12
-title: Sessões paralelas no Splash 1.7.8 — runbook da campanha
+title: Parallel sessions on Splash 1.7.8
 status: done
 track: flash-next
-created: '2026-12-09'
-started: '2026-12-09'
+created: '2026-12-08'
+started: '2026-12-08'
 finished: '2026-12-09'
-question: null
-verdict: null
-models: []
-runtimes: []
-machine: null
-metrics: []
+question: Do parallel sessions pay off on Splash 1.7.8 compared with 1.7.7, 1.5.0 and mlx-serve, and can 1.7.8 replace 1.7.7 in the launcher?
+verdict: Two sessions work on 1.7.8 (22.2% less time than in sequence), subagents and 3 or 4 sessions do not pay off, and 1.7.8 passes every launcher criterion against 1.7.7.
+models: [qwen3.8-flash-next]
+runtimes: [splash-1.7.8, splash-1.7.7, splash-1.5.0, mlx-serve-26.10.3]
+machine: rig
+metrics:
+- {name: Claude Code pair wall, value: 258.3, unit: s, context: "2 sessions, Splash 1.7.8; 331.9 s for the two tasks in sequence"}
+- {name: Claude Code pair with subagents wall, value: 575.4, unit: s, context: "2 sessions + subagents, Splash 1.7.8"}
+- {name: worst-stream ratio, value: 2.51, unit: x, context: "3 streams, 128K, Splash 1.7.8"}
+- {name: worst-stream ratio, value: 2.81, unit: x, context: "4 streams, 128K, Splash 1.7.8"}
 links:
   plans:
   - plan.md
   summary: results/summary.md
   reports: []
   demos: []
-  prs: []
+  prs: [94, 97]
   branch: null
   references: []
-depends_on: []
+depends_on: [stack-updates-2026-12]
 superseded_by: null
 parts: []
-notes: 'Draft from backfill.py; status line: **Status:** concluída em 2026-12-09. Resultados em [`results/summary.md`](results/summary.md).'
+notes: ""

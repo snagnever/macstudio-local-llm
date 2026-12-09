@@ -1,16 +1,19 @@
 id: splash16-2026-11
-title: Splash 1.6.0 contra 1.5.0 — runbook da campanha
-status: proposed
+title: Splash 1.6.0 vs 1.5.0
+status: done
 track: flash-next
 created: '2026-11-06'
-started: null
-finished: null
-question: null
-verdict: null
-models: []
-runtimes: []
-machine: null
-metrics: []
+started: '2026-11-06'
+finished: '2026-11-08'
+question: Does Splash 1.6.0 keep the 1.5.0 speed, cache and quality, and does its new scheduler and memory ledger improve concurrent sessions and memory pressure?
+verdict: The rig launcher stays on 1.5.0 because two 256K sessions get up to 65% slower on 1.6.0, although 1.6.0 is clearly better under a memory cap.
+models: [qwen3.8-flash-next]
+runtimes: [splash-1.5.0, splash-1.6.0]
+machine: rig
+metrics:
+- {name: worst stream, value: 24.4, unit: s, context: "2 x 256K (k2c2LL), Splash 1.6.0; 14.8 s on 1.5.0"}
+- {name: largest gap under --max-memory 64G, value: 2.5, unit: s, context: "Splash 1.6.0; 48.8 s on 1.5.0"}
+- {name: agent-load pairs completed in 4 h, value: 43, unit: pairs, context: "Splash 1.6.0; 38 on 1.5.0"}
 links:
   plans:
   - plan.md
@@ -18,11 +21,10 @@ links:
   reports:
   - qwen38-flashnext-splash160.html
   demos: []
-  prs: []
+  prs: [84]
   branch: bench/splash16-2026-11
   references: []
 depends_on: []
 superseded_by: null
 parts: []
-notes: 'Draft from backfill.py; status line: > **Status (2026-11-06): proposto, aguarda aprovação do usuário.**
-  Nada rodou. Branch: `bench/splash16-2026-11`, a partir da `main`.'
+notes: "Status inferred 2026-12-09: plan.md says proposed and nothing ran (2026-11-06), but results/summary.md reports the executed campaign (2026-11-06 to 08), PR #84 is merged and splash161-2026-11 builds on its results."
