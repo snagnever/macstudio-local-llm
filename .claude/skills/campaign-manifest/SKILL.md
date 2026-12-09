@@ -58,7 +58,9 @@ If the idea sits in `bench/backlog.yaml`, delete its item in the same commit.
 3. Run the generator.
 4. Commit the manifest and the two outputs in the same PR as the work.
 
-When a later campaign resolves this one, set `status: superseded` and `superseded_by: <later id>`.
+When a later campaign resolves this one, set `superseded_by: <later id>` on this manifest.
+Set `status: superseded` only if this campaign never reached its own verdict. If it reached a
+verdict (`done`), keep `done` and record the later campaign in `superseded_by` and `notes`.
 Add the pointer line to its `plan.md` if it has none.
 
 ### Close a campaign
@@ -142,5 +144,4 @@ depends_on:
 superseded_by: null
 parts: []
 notes: ''
-ideas: []
 ```

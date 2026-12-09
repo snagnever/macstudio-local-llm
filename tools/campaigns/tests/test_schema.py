@@ -133,3 +133,41 @@ def test_backlog_item_valid_and_invalid():
     assert len(errors(bad)) == 1
     missing = validate_backlog_item({"id": "i1"}, "w")
     assert len(errors(missing)) == 4
+
+
+def test_list_fields_must_be_lists_of_nonempty_strings(make_campaign):
+    for field, value in (("runtimes", ["mlx", 3.6]), ("models", "qwen3.8-27b"),
+                         ("depends_on", "a"), ("models", [""])):
+        issues = check(make_campaign, **{field: value})
+        assert any(field in i.path for i in errors(issues)), (field, value)
+
+
+def test_backlog_list_fields_are_type_checked():
+    base = {"id": "i", "title": "T", "track": "runtime", "created": "2026-12-01",
+            "question": "Q?", "models": [], "runtimes": [], "references": []}
+    for field, value in (("models", "qwen"), ("runtimes", ["mlx", 3.6]),
+                         ("references", "http://x"), ("references", [1])):
+        issues = validate_backlog_item({**base, field: value}, "w")
+        assert any(field in i.path for i in errors(issues)), (field, value)
+
+
+def test_unknown_keys_warn(make_campaign):
+    issues = check(make_campaign, status="unknown", bogus=1,
+                   links={"plans": [], "extra": 1})
+    warns = [i for i in issues if i.level == "warning"]
+    assert any("bogus" in i.message for i in warns)
+    assert any("extra" in i.message for i in warns)
+    assert errors(issues) == []
+
+
+def test_unknown_backlog_key_warns():
+    item = {"id": "i", "title": "T", "track": "runtime", "created": "2026-12-01",
+            "question": "Q?", "bogus": 1}
+    issues = validate_backlog_item(item, "w")
+    assert [i.level for i in issues] == ["warning"]
+
+
+def test_done_may_have_superseded_by(make_campaign):
+    campaign_dir, reports_dir = make_campaign
+    data = {**VALID_DONE, "superseded_by": "later"}
+    assert validate_campaign(normalize(data), campaign_dir, reports_dir, "w") == []

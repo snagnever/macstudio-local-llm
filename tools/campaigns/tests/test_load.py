@@ -42,6 +42,17 @@ def test_invalid_yaml_is_an_error_not_a_crash(tmp_path):
     assert len(errors(issues)) == 1
 
 
+def test_impossible_date_is_an_error_naming_the_file(tmp_path):
+    d = tmp_path / "bench" / "a"
+    d.mkdir(parents=True)
+    (d / "campaign.yaml").write_text("id: a\ncreated: 2026-02-30\n")
+    campaigns, _, issues = load_all(tmp_path)
+    assert campaigns == []
+    assert len(errors(issues)) == 1
+    assert "bench/a/campaign.yaml" in errors(issues)[0].path
+    assert "invalid YAML" in errors(issues)[0].message
+
+
 def test_missing_backlog_means_empty(tmp_path):
     write_manifest(tmp_path, "a")
     campaigns, backlog, issues = load_all(tmp_path)

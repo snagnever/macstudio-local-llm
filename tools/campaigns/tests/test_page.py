@@ -66,6 +66,22 @@ def test_site_index_links_the_dashboard():
     assert html.index('id="campaigns"') < html.index('id="flashnext"')
 
 
+def test_render_escapes_every_less_than():
+    index = build_index([{"id": "a", "title": "T", "status": "unknown", "track": "runtime",
+                          "created": "2026-12-01", "notes": "<!-- <script> hi"}], [])
+    out = render_html(index, TEMPLATE)
+    m = re.search(r'<script type="application/json" id="campaigns-data">(.*?)</script>',
+                  out, re.S)
+    block = m.group(1)
+    assert "<!--" not in block and "<script" not in block
+    assert out.count("<script") == TEMPLATE.count("<script")
+    assert json.loads(block)["campaigns"][0]["notes"] == "<!-- <script> hi"
+
+
+def test_status_filter_labels_unknown_as_to_review(page):
+    assert "unknown (to review)" in page
+
+
 def test_views_registered(page):
     assert "CT.views.kanban =" in page
     assert "CT.views.timeline =" in page

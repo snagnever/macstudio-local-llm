@@ -24,7 +24,7 @@ def _read_yaml(path: Path, where: str, issues: list[Issue]):
     """Parse a YAML file; record an error and return None if it is invalid."""
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (yaml.YAMLError, UnicodeDecodeError) as exc:
+    except (yaml.YAMLError, UnicodeDecodeError, ValueError) as exc:
         message = " ".join(str(exc).split())
         issues.append(Issue("error", where, f"invalid YAML: {message}"))
         return None

@@ -185,8 +185,10 @@ before pointing a harness at it; the port and quant change as arms come and go.
 - Each `bench/<campaign>/plan.md` preserves the original dated title so the
   chronology isn't lost.
 - When a later campaign resolves an item that an earlier campaign marked
-  deferred or blocked, update the earlier `campaign.yaml` and its
-  `superseded_by`. Add the pointer line to its `plan.md` if it has none. Stale
+  deferred or blocked, update the earlier `campaign.yaml`: set its
+  `superseded_by`. Set `status: superseded` only if the earlier campaign never
+  reached its own verdict; if it is `done`, keep `done` and record the later
+  campaign in `superseded_by` and `notes`. Add the pointer line to its `plan.md` if it has none. Stale
   "deferred" labels make agents propose tests that already ran.
 - Before proposing a test of a runtime or quant version, start with
   `reports/campaigns.json`. Then search `bench/*/results/` and `docs/models/`

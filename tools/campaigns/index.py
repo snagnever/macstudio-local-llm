@@ -99,4 +99,4 @@ def dump_json(index: dict) -> str:
 
 def render_html(index: dict, template: str) -> str:
     compact = json.dumps(index, separators=(",", ":"), ensure_ascii=False)
-    return template.replace(PLACEHOLDER, compact.replace("</", "<\\/"))
+    return template.replace(PLACEHOLDER, compact.replace("<", "\\u003c"))

@@ -16,6 +16,13 @@ TEXT_FIELDS = ("title", "question", "verdict", "notes")
 DATE_FIELDS = ("created", "started", "finished")
 LIST_LINKS = ("plans", "reports", "demos", "prs", "references")
 
+CAMPAIGN_KEYS = ("id", "title", "status", "track", "created", "started", "finished",
+                 "question", "verdict", "models", "runtimes", "machine", "metrics",
+                 "links", "depends_on", "superseded_by", "parts", "notes")
+LINK_KEYS = ("plans", "summary", "reports", "demos", "prs", "branch", "references")
+BACKLOG_KEYS = ("id", "title", "status", "track", "created", "question", "models",
+                "runtimes", "references", "notes")
+
 
 @dataclass(frozen=True)
 class Issue:
@@ -96,6 +103,21 @@ def _check_list(value, name: str, where: str, issues: list[Issue]) -> list:
     return value
 
 
+def _check_strings(data: dict, key: str, where: str, issues: list[Issue]) -> None:
+    """Require data[key] to be a list of non-empty strings."""
+    for item in _check_list(data.get(key, []), key, where, issues):
+        if not _filled(item):
+            issues.append(Issue("error", f"{where}: {key}",
+                                f"entry {item!r} must be a non-empty string"))
+
+
+def _check_unknown(data: dict, allowed: tuple, name: str, where: str,
+                   issues: list[Issue]) -> None:
+    for key in data:
+        if key not in allowed:
+            issues.append(Issue("warning", where, f"unknown {name} key {key!r}"))
+
+
 def _check_path(base: Path, rel, name: str, where: str, issues: list[Issue]) -> None:
     if not isinstance(rel, str) or not rel:
         issues.append(Issue("error", f"{where}: {name}", f"entry {rel!r} must be a file path"))
@@ -132,6 +154,12 @@ def validate_campaign(data: dict, campaign_dir: Path, reports_dir: Path,
     machine = data.get("machine")
     if machine is not None and machine not in MACHINES:
         err("machine", f"{machine!r} is not one of {', '.join(MACHINES)}")
+
+    for key in ("models", "runtimes", "depends_on"):
+        _check_strings(data, key, where, issues)
+    _check_unknown(data, CAMPAIGN_KEYS, "top-level", where, issues)
+    if isinstance(data.get("links"), dict):
+        _check_unknown(data["links"], LINK_KEYS, "links", where, issues)
 
     # Dates.
     parsed = {key: _check_date(data, key, where, issues) for key in DATE_FIELDS}
@@ -226,5 +254,8 @@ def validate_backlog_item(data: dict, where: str) -> list[Issue]:
         err("track", f"{data['track']!r} is not one of {', '.join(TRACKS)}")
     if data.get("status", "idea") != "idea":
         err("status", f"backlog items must have status 'idea', got {data['status']!r}")
+    for key in ("models", "runtimes", "references"):
+        _check_strings(data, key, where, issues)
+    _check_unknown(data, BACKLOG_KEYS, "backlog item", where, issues)
     _check_date(_iso(data), "created", where, issues)
     return issues

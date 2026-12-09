@@ -67,7 +67,7 @@ def test_render_html_escapes_script_close():
     out = render_html(idx, tpl)
     assert out.count("</script>") == 1
     assert out.endswith("</script>")
-    assert "<\\/script>" in out
+    assert "\\u003c/script>" in out
 
 
 def test_dump_json_format():

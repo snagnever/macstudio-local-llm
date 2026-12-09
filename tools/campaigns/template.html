@@ -235,7 +235,7 @@ function writeHash(){
 const $ = id => document.getElementById(id);
 function fillSelect(sel, label, values){
   sel.replaceChildren(el("option", {value:"", text:label}));
-  for(const v of values) sel.append(el("option", {value:v, text:v}));
+  for(const v of values) sel.append(el("option", {value:v, text:v === "unknown" ? "unknown (to review)" : v}));
 }
 function syncControls(){
   $("q").value = state.q;
