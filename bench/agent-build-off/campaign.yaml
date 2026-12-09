@@ -1,16 +1,25 @@
 id: agent-build-off
-title: 'Agent build-off: four stacks, one brief, one 3D game'
+title: 'Agent build-off: five stacks, one brief, one 3D game'
 status: done
 track: harness
 created: '2026-09-07'
 started: '2026-09-07'
 finished: '2026-09-08'
-question: null
-verdict: null
-models: []
+question: What does each coding-agent stack produce, and at what cost in tokens and wall time, when given the same verbatim brief to build a 3D runner game from an empty folder?
+verdict: The five stacks differ widely in wall time, tokens and code size, and the campaign publishes those numbers per arm without ranking model quality.
+models:
+- qwen3.8-flash-next
+- claude-opus-5
+- gpt-6-astra
+- gpt-5.6-sol
 runtimes: []
-machine: null
-metrics: []
+machine: both
+metrics:
+- {name: wall time, value: 41.9, unit: min, context: claude-opus5}
+- {name: wall time, value: 67, unit: min, context: codex-astra}
+- {name: wall time, value: 90, unit: min, context: opencode-qwen38}
+- {name: wall time, value: 144, unit: min, context: claude-qwen38 (snapshot at extraction)}
+- {name: wall time, value: 682.33, unit: min, context: opencode-qwen38-superpowers (raw clock, includes a 9h13m sleep)}
 links:
   plans:
   - plan.md
@@ -30,5 +39,4 @@ links:
 depends_on: []
 superseded_by: null
 parts: []
-notes: 'Draft from backfill.py; status line: > **Status:** closed. Source vendored, three self-reported
-  STATS files copied, one'
+notes: ''

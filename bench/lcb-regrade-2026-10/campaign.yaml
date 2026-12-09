@@ -1,27 +1,42 @@
 id: lcb-regrade-2026-10
-title: Reavaliação do LiveCodeBench com o runner corrigido
-status: unknown
+title: LiveCodeBench regrade with the fixed runner
+status: done
 track: cross-model
 created: '2026-10-14'
-started: null
-finished: null
-question: null
-verdict: null
-models: []
+started: '2026-10-14'
+finished: '2026-10-14'
+question: How much does each published LiveCodeBench score change when every saved answer is regraded with a runner that has the official harness import prelude and runs programs from a temporary file?
+verdict: 96 saved answers flip from fail to pass and none flip from pass to fail, so every published score stays the same or rises.
+models:
+- qwen3.6-27b
+- qwen3.6-35b-a3b
+- qwen3-coder-next
+- gemma-4-26b-a4b
+- gemma-4-31b
+- gemma-4-e4b
+- minimax-m2.5
+- deepseek-v4-flash
+- agents-a1-xl
+- qwen3.8-flash-next
 runtimes: []
-machine: null
-metrics: []
+machine: rig
+metrics:
+- {name: answers flipped fail to pass, value: 96, unit: answers, context: "0 flipped pass to fail; 60 NameError, 36 Errno 7"}
+- {name: LiveCodeBench score, value: 88, unit: '%', context: "qwen3.6-27b, regraded from 62%, 50 questions"}
+- {name: LiveCodeBench score, value: 84, unit: '%', context: "qwen3-coder-next, regraded from 56%, 50 questions"}
+- {name: LiveCodeBench score, value: 82, unit: '%', context: "qwen3.6-35b-a3b at 6bit, regraded from 54%, 50 questions"}
 links:
   plans:
   - plan.md
-  summary: null
+  summary: results/regrade-summary.md
   reports:
   - benchmark-charts.html
   demos: []
-  prs: []
+  prs:
+  - 65
   branch: null
   references: []
 depends_on: []
 superseded_by: null
 parts: []
-notes: 'Draft from backfill.py; status line: None'
+notes: 'Status inferred 2026-12-09: plan.md has no status line. results/regrade-summary.md and results/verdicts.json hold the finished regrade, and PR 65 (merged 2026-10-15) published the regraded scores.'

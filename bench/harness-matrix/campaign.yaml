@@ -1,15 +1,15 @@
 id: harness-matrix
-title: Harness × model matrix — artifacts per (harness, model) combination
+title: Harness x model matrix, artifacts per (harness, model) combination
 status: standing
 track: harness
 created: '2026-09-05'
 started: '2026-09-05'
 finished: null
-question: null
+question: How does each (harness, model) pair behave on the same coding and SVG tasks, along the harness axis and the model axis?
 verdict: null
 models: []
 runtimes: []
-machine: null
+machine: both
 metrics: []
 links:
   plans:
@@ -27,4 +27,4 @@ links:
 depends_on: []
 superseded_by: null
 parts: []
-notes: 'Draft from backfill.py; status line: None'
+notes: ''

@@ -1,3 +1,5 @@
+> Current status: see [campaign.yaml](campaign.yaml).
+
 # 2026-09-04 — Qwen3.8 × harness: plano de testes manual de coding e agente
 
 > **Status:** aberto. **Executor:** o usuário, à mão, um run por vez.
