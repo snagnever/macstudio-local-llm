@@ -1,5 +1,8 @@
 # Task 5: Qualidade (2026-12-07 e 2026-12-08)
 
+> **Ressalva (09/12/2026): parâmetros fora da recomendação dos fabricantes.** A bateria enviou `max_tokens` 65536, e resposta cortada por tamanho conta como errada. Cortes: `q4j` GPQA 4 de 50 (passada 1) e 1 de 50 (passada 2), LiveCodeBench 1 e 2; `i2sj` GPQA 3, HumanEval 1, LiveCodeBench 2. A qualidade do Qwen4 e do Inkling pode estar baixa em até essas questões. O Qwen4 também rodou em `xhigh` (padrão do fabricante: `high`) e o Inkling em `xhigh` (o fabricante diz `max`). Os números medidos não mudam; os vereditos ficam suspensos até o reteste ([plano](../../qwen4-vs-flashnext-2026-12/plan.md)).
+
+
 **Os dois pesos passam na regra "Qualidade", e nos dois casos o resultado depende de uma decisão tomada durante a execução. O `q4j` só fica na margem de gpqa e livecodebench na segunda passada. O `i2sj` só passa no humaneval com os imports do enunciado.**
 
 Bateria de 336 questões, contexto 262144, temperatura 1.0, esforço `xhigh`, Splash 1.7.7. A referência é o `k2h` v161 da [splash161](../../splash161-2026-11/results/), com 300 de 336 na nota estrita. Filas `logs/chain-t5.sh` e `logs/chain-t5r.sh`.

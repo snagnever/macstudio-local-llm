@@ -1,10 +1,19 @@
 # Qwen4-35B-A3B
 
-> **Status: 🔴 NO-GO as agent driver or second model (2026-12-08).** On Splash 1.7.7 an agent turn takes 0.53–0.58×
-> the time of the [Flash-Next driver](qwen3.8-flash-next.md) and uses about 50 GB less wired memory. It fails two
-> campaign rules: tool calls (7/20 sessions against 12/20) and language mix. Both failures come from the probes
-> with `frequency_penalty` 1. With `frequency_penalty` 0 it completes 19/20 sessions and stays in one language.
-> Last updated: 2026-12-08
+> **Status: 🟡 Re-test running (2026-12-09).** The 2026-12-08 NO-GO came from probes with `frequency_penalty` 1,
+> which no provider recommends, and from a 2048-token cap on each tool-call turn (the failures counted as "turn cut
+> without a tool" were cuts at that cap). With `frequency_penalty` 0 it completed 19/20 sessions against 20/20 for
+> the driver, which passes the campaign's own rule, and it did not mix languages. The campaign also ran effort `xhigh`
+> (provider default: `high`) and cut some quality answers at 65,536 tokens. Re-test:
+> [`bench/qwen4-vs-flashnext-2026-12/plan.md`](../../bench/qwen4-vs-flashnext-2026-12/plan.md), Q6/Q8 with the provider
+> parameters on Splash 1.7.8.
+>
+> Previous status (2026-12-08): 🔴 NO-GO as agent driver or second model. On Splash 1.7.7 an agent turn takes
+> 0.53–0.58× the time of the [Flash-Next driver](qwen3.8-flash-next.md) and uses about 50 GB less wired memory. It
+> fails two campaign rules: tool calls (7/20 sessions against 12/20) and language mix. Both failures come from the
+> probes with `frequency_penalty` 1. With `frequency_penalty` 0 it completes 19/20 sessions and stays in one language.
+>
+> Last updated: 2026-12-09
 
 Campaign: [`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-updates-2026-12/results/summary.md).
 

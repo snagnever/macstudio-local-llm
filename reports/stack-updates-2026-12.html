@@ -94,10 +94,19 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <h1>The new Splash server goes in, and both new models stay out</h1>
 <p class="lead">In three days of tests on a Mac Studio M4 Max with 128 GB, I checked one server update, four agent tools and two new models. <b>Splash 1.7.7 replaces 1.6.1. Qwen3.8-Flash-Next stays the daily model.</b></p>
 </header>
+<aside class="caveat" role="note" style="margin:0 0 24px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--bad);border-radius:10px">
+<h3 style="margin-bottom:6px">Parameter caveat (2026-12-09)</h3>
+<ul style="font-size:15px">
+<li>The Qwen4 and Inkling verdicts below used parameters outside the providers’ recommendations. They are suspended. The re-test running now covers only Qwen4.</li>
+<li>The tool-call probe capped each turn at 2048 tokens. The failures counted as “turn cut without a tool” were cuts at that cap.</li>
+<li>The tool-call and language rules used <code>frequency_penalty</code> 1, which no provider recommends. At <code>frequency_penalty</code> 0, Qwen4 got 19 of 20 sessions against 20 of 20 for Flash-Next, with no language mixing.</li>
+<li>Qwen4 ran at effort <code>xhigh</code> (provider default: <code>high</code>) and Swift-Inkling at <code>xhigh</code> (provider: <code>max</code>). The quality suite cut some answers at 65,536 tokens, and a cut answer scores as wrong.</li>
+<li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-vs-flashnext-2026-12/plan.md">The re-test plan</a> runs Qwen4 at Q6 and Q8 with the provider parameters on Splash 1.7.8. No measured number on this page changed.</li>
+</ul></aside>
 <div class="q">
 <div><h3>Splash 1.7.7</h3><span class="mark pass">✓ Adopted</span><p>The same speed with one session, 14% faster with two. No old bug came back.</p></div>
 <div><h3>Four agent tools</h3><span class="mark pass">✓ Updated</span><p>Claude Code 2.1.337, OpenCode 2.4.5, Pi 1.8.0 and dsh 0.2.2-rc.5.</p></div>
-<div><h3>Qwen4-35B-A3B</h3><span class="mark fail">✕ Not adopted</span><p>Turns take about half the time. It fails on tool calls and mixed languages.</p></div>
+<div><h3>Qwen4-35B-A3B</h3><span class="mark fail">✕ Not adopted</span><p>Turns take about half the time. It fails on tool calls and mixed languages (at frequency_penalty 1, outside the provider recommendation; re-test running).</p></div>
 <div><h3>Swift-Inkling-2-Mini</h3><span class="mark fail">✕ Not adopted</span><p>The fastest agent sessions. It is slow with long context and missed one Claude Code task.</p></div>
 </div>
 

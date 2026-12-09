@@ -1,5 +1,8 @@
 # Etapa 4 — tool calls, contexto longo e idioma (07/12/2026)
 
+> **Ressalva (09/12/2026): parâmetros fora da recomendação dos fabricantes.** (1) A sonda limitou cada turno a `--max-tokens 2048`, em todos os braços. As falhas "turno cortado sem tool" foram cortes em 2048 (`k2j` 5, `q4j` 8, `i2sj` 5 no `fp1`), e a única falha do `q4j` no `fp0` (s13) também. (2) O `fp1` (`frequency_penalty` 1) está fora da recomendação de todos os fabricantes. O NO-GO do Qwen4 em "Tool calls" e em "Idioma" vem do `fp1`: 7/20 contra 12/20 do `k2j`, e CJK só no `fp1`. No `fp0` o `q4j` fez 19/20 contra 20/20 do `k2j`, o que passa na regra (≥ `k2j` − 1), sem mistura de idioma. O veredito do Qwen4 fica suspenso até o reteste ([plano](../../qwen4-vs-flashnext-2026-12/plan.md)). O contexto longo usou `max-tokens` 4096, e os três braços fizeram 16/16, então não muda veredito. Os números medidos não mudam.
+
+
 **O `i2sj` passa em "Tool calls" e em "Contexto longo". O `q4j` passa em "Contexto longo" e falha em "Tool
 calls": 7 de 20 sessões certas com frequency penalty 1, contra 12 do `k2j`.** Sem penalidade, o `q4j` acerta 19
 de 20. O `q4j` também mistura caracteres CJK no texto, só com a penalidade.
