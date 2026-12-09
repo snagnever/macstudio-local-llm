@@ -3,7 +3,7 @@
 #
 # usage: nohup caffeinate -i bash scripts/campaign.sh > logs/campaign.log 2>&1 < /dev/null &
 #
-# It first waits for scripts/download.sh to end. Each stage runs scripts/queue.sh scripts/queue-<x>.txt and writes logs/stage-<x>.done when the queue ends with
+# It first waits for scripts/download.sh to end, and before each stage for any other queue.sh to end. Each stage runs scripts/queue.sh scripts/queue-<x>.txt and writes logs/stage-<x>.done when the queue ends with
 # "QUEUE: done". A new start skips stages that have the marker, and queue.sh skips lines that have theirs.
 # After stage C, scripts/rules.py writes results/rules-c.json and this script writes results/chosen.json:
 # sph if the Sparkle rule passes, else q6h if the Quant rule passes, else q8h.
@@ -33,7 +33,7 @@ PY
 }
 
 # Wait for scripts/download.sh, if it still runs, and stop if it did not end with "DOWNLOAD: done".
-while pgrep -f 'bash scripts/download.sh' > /dev/null; do sleep 60; done
+while pgrep -f '^bash scripts/download[.]sh' > /dev/null; do sleep 60; done
 if [ -f logs/download.log ] && ! grep -q 'DOWNLOAD: done' logs/download.log; then
   echo "$(ts) download.sh did not end with DOWNLOAD: done"
   echo "CAMPAIGN: stopped download"
@@ -45,6 +45,13 @@ for s in $STAGES; do
     echo "$(ts) stage $s: already done"
     continue
   fi
+  # Another campaign's queue.sh (ours is not running between stages) owns the rig: wait for it to end.
+  # The patterns are anchored at "bash" so a shell that only quotes them does not match.
+  while pgrep -f '^bash [^ ]*scripts/queue[.]sh' > /dev/null; do
+    [ -n "${WAITED:-}" ] || echo "$(ts) stage $s: waiting for another queue.sh to end"
+    WAITED=1; sleep 120
+  done
+  WAITED=
   echo "$(ts) stage $s: start"
   bash scripts/queue.sh "scripts/queue-$s.txt" > "logs/queue-$s.log" 2>&1 < /dev/null
   if ! tail -n 1 "logs/queue-$s.log" | grep -q '^QUEUE: done'; then

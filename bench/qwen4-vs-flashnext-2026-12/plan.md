@@ -423,7 +423,7 @@ Pare e pergunte ao usuário quando:
 O MacBook pode ser desligado durante a campanha. Por isso a campanha roda inteira no Mac Studio:
 
 - **Onde:** worktree `~/LocalProjects/macstudio-local-llm-q4vfn`, branch `bench/qwen4-vs-flashnext-2026-12`. Uma sessão do Claude Code no rig (conexão SSH `macstudio` do app) supervisiona.
-- **Cadeia destacada:** `scripts/campaign.sh` espera o `download.sh` terminar e roda as filas `queue-a.txt` a `queue-e.txt` em ordem, com `nohup caffeinate -i`, e não depende de nenhuma sessão. Ela grava `logs/campaign.log`, `logs/queue-<x>.log`, um marcador `logs/stage-<x>.done` por etapa, e a última linha `CAMPAIGN: done` ou `CAMPAIGN: stopped <etapa>`. Um novo start continua na primeira etapa sem marcador, e o `queue.sh` continua na primeira linha sem marcador.
+- **Cadeia destacada:** `scripts/campaign.sh` espera o `download.sh` terminar, espera qualquer outro `queue.sh` do rig terminar antes de cada etapa, e roda as filas `queue-a.txt` a `queue-e.txt` em ordem, com `nohup caffeinate -i`, e não depende de nenhuma sessão. Ela grava `logs/campaign.log`, `logs/queue-<x>.log`, um marcador `logs/stage-<x>.done` por etapa, e a última linha `CAMPAIGN: done` ou `CAMPAIGN: stopped <etapa>`. Um novo start continua na primeira etapa sem marcador, e o `queue.sh` continua na primeira linha sem marcador.
 - **Passos entre etapas:**
   - depois da C, a cadeia roda `rules.py` (`results/rules-c.json`) e grava `results/chosen.json` pela regra Quant e pela regra Sparkle (`sph` se a Sparkle passar; senão `q6h` se a Quant passar; senão `q8h`);
   - depois da D, a sessão supervisora roda `page_check.py` em cada saída e `blind_pairs.py`. O julgamento de Claude e o do usuário não bloqueiam a Etapa E, porque a E usa o escolhido da C.
