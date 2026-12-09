@@ -360,6 +360,17 @@ def test_rig_server_profile_and_proxy_print():
     assert rig_server("start", "q8", "--print", extra_env={**env, "RIG_PROFILE": "nope"}).returncode == 64
 
 
+def test_rig_server_ctx():
+    # The matrix of stage E boots at 262144 (plan section 4); the default stays 131072.
+    env = {"RIG_SPLASH_TAG": "1.7.8"}
+    assert " rc2 131072 " in rig_server("start", "q8", "--print", extra_env=env).stdout
+    assert " rc2 262144 " in rig_server("start", "q8", "--print", extra_env={**env, "RIG_CTX": "262144"}).stdout
+    assert rig_server("start", "q8", "--print", extra_env={**env, "RIG_CTX": "big"}).returncode == 64
+    matrix = [l for l in (SCRIPTS / "queue-e.txt").read_text().splitlines() if l.startswith("e matrix ")]
+    assert len(matrix) == 1 and "RIG_CTX=262144 " in matrix[0]
+    assert '--out "$CAMPAIGN/results/matrix" --logs "$CAMPAIGN/logs/matrix"' in matrix[0]
+
+
 def test_rig_server_boot_log_is_timestamped_and_stop_can_skip_the_user_server():
     text = (BENCH / "harness-delivery-2026-11" / "scripts" / "rig-server.sh").read_text()
     assert 'BOOT="$LOGS/server-$pack-$ts.log"' in text and 'echo "BOOT_LOG=$BOOT"' in text

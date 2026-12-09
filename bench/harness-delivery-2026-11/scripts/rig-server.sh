@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Serve one pack on the rig for the harness sessions. Runs ON THE RIG.
 # usage: rig-server.sh start <k2|z2|z4|q4|i2s|q8|q6|sp|lq> [--print]  stop the user's server, boot Splash $RIG_SPLASH_TAG
-#                                                   (arm rc2, 131072) with the pack, print BASE_URL= and MODEL_ID=
+#                                                   (arm rc2, $RIG_CTX) with the pack, print BASE_URL= and MODEL_ID=
 #        rig-server.sh stop                         stop the bench server and start the user's server again
 #        rig-server.sh env                          print BASE_URL= and MODEL_ID= of the running bench server
 # RIG_SPLASH_TAG is 1.6.1 (default), 1.7.7 or 1.7.8; packs q4 and i2s need 1.7.7 or 1.7.8 (stack-updates-2026-12), packs
@@ -13,6 +13,7 @@
 # front of Splash once it is up (log: $LOGS/sampling-proxy-<pack>-<timestamp>.jsonl) and BASE_URL names the proxy; stop kills
 # it. Each start keeps its boot log as $LOGS/server-<pack>-<timestamp>.log and prints BOOT_LOG=. RIG_NO_USER_RESTART=1 makes
 # stop leave the user's server stopped (a campaign queue owns that).
+# RIG_CTX (default 131072) is the boot context of the arm.
 # The arm stays up because its --exec command waits for logs/server.stop. bash 3.2 (the rig's).
 set -uo pipefail
 export PATH="/opt/homebrew/bin:$HOME/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
@@ -22,7 +23,7 @@ LOGS="$HERE/logs"; ENVF="$LOGS/server.env"; STOPF="$LOGS/server.stop"; PIDF="$LO
 RC="$REPO/bench/qwen38-flashnext-daily-driver-2026-09/scripts/run-candidate.sh"
 USER_SERVER="$REPO/tools/scripts/serve-flashnext-splash.sh"
 PORT=8585
-usage() { sed -n '2,16p' "${BASH_SOURCE[0]}" >&2; exit 64; }
+usage() { sed -n '2,17p' "${BASH_SOURCE[0]}" >&2; exit 64; }
 
 port_busy() { lsof -nP -iTCP:$PORT -sTCP:LISTEN >/dev/null 2>&1; }
 wait_port_free() { local i; for i in $(seq 1 90); do port_busy || return 0; sleep 2; done; return 1; }
@@ -69,6 +70,8 @@ case "$cmd" in
       FLASHNEXT_SPLASH_XARGS="$(profile_xargs "$pack" "$prof")" || { echo "rig-server: no provider profile for $pack/$prof" >&2; exit 64; }
       FLASHNEXT_SPLASH_REVX="-e$(profile_effort "$pack")"; [[ "$prof" == agente ]] && FLASHNEXT_SPLASH_REVX="$FLASHNEXT_SPLASH_REVX-pagente"
     fi
+    ctx="${RIG_CTX:-131072}"
+    [[ "$ctx" =~ ^[0-9]+$ ]] || { echo "rig-server: RIG_CTX must be a number of tokens" >&2; exit 64; }
     proxy="${RIG_SAMPLING_PROXY:-}"
     [[ -z "$proxy" || "$proxy" =~ ^[0-9]+$ ]] || { echo "rig-server: RIG_SAMPLING_PROXY must be a port" >&2; exit 64; }
     ts="$(date +%Y%m%d-%H%M%S)"; BOOT="$LOGS/server-$pack-$ts.log"
@@ -79,14 +82,14 @@ case "$cmd" in
     if [[ "$print" == "--print" ]]; then
       x=""; [[ -n "${FLASHNEXT_SPLASH_XARGS:-}" ]] && x=" FLASHNEXT_SPLASH_XARGS='$FLASHNEXT_SPLASH_XARGS'"
       [[ -n "${FLASHNEXT_SPLASH_REVX:-}" ]] && x="$x FLASHNEXT_SPLASH_REVX='$FLASHNEXT_SPLASH_REVX'"
-      echo "$envs$x bash $RC rc2 131072 --tag hd-$pack --exec \"$hold\""
+      echo "$envs$x bash $RC rc2 $ctx --tag hd-$pack --exec \"$hold\""
       [[ -n "$proxy" ]] && echo "python3 $PROXY_PY --listen $proxy --upstream http://127.0.0.1:$PORT --log $PROXYLOG"
       exit 0; fi
     mkdir -p "$LOGS/server-results"
     stop_bench
     stop_listener || { echo "rig-server: port $PORT still busy" >&2; exit 1; }
     # shellcheck disable=SC2086
-    nohup env $envs bash "$RC" rc2 131072 --tag "hd-$pack" --exec "$hold" < /dev/null > "$BOOT" 2>&1 &
+    nohup env $envs bash "$RC" rc2 $ctx --tag "hd-$pack" --exec "$hold" < /dev/null > "$BOOT" 2>&1 &
     echo $! > "$PIDF"
     for i in $(seq 1 300); do
       if [[ -s "$ENVF" ]]; then
