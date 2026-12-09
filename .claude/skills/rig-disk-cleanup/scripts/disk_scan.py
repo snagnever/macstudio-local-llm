@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""List disk cleanup candidates on this Mac, with codes A (high), M (medium) and N (keep). Read-only.
+
+usage: disk_scan.py [--home DIR] [--repo DIR] [--keep FILE] [--json OUT] [--min-gb 0.1] [--recent-days 14] [--no-proc]
+
+Run it on the machine whose disk you want to clean. From the MacBook, for the rig:
+  scp -rq .claude/skills/rig-disk-cleanup mac-studio:/tmp/rdc && ssh mac-studio python3 /tmp/rdc/scripts/disk_scan.py --json /tmp/rdc/scan.json
+
+Candidates: Hugging Face models (both cache layouts), orphan blobs, stalled .incomplete downloads, prefix-cache and
+hf-keep entries, Strata, LM Studio and Ollama models, runtimes under ~/.local/opt, the Docker Desktop data, and tool
+caches (~/.cache/*, ~/Library/Caches/*, Xcode DerivedData).
+Rules, first match wins:
+  N  in the keep file; used by a running process or an open file; named by a launcher in <repo>/tools/scripts;
+     named by a running campaign's folder; a download still writing (.incomplete changed in the last 10 min).
+  M  named in <repo>/docs/models (a documented rollback or option); built on this machine (rig-local--);
+     changed in the last --recent-days; a runtime; Docker Desktop (delete it from Docker Desktop).
+  A  everything else: no reference outside old campaign results, and it can be downloaded again.
+A folder whose files share their sha256 names with another model is flagged as a likely APFS clone (`cp -c`):
+deleting it frees little. Codes are numbered by size inside each category; the JSON keeps code -> paths for
+disk_delete.py.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rdc  # noqa: E402
+
+SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def candidates(home: str, min_bytes: int) -> list:
+    """[{kind, path, paths, size, mtime, tokens, note}] before classification."""
+    out = []
+    index = rdc.shared_blob_index(home)
+    referenced = set()
+    for m in rdc.model_dirs(home):
+        own, newest, links = rdc.tree(m)
+        shared = {t for t in links if t in index}
+        referenced |= shared
+        size = own + sum(index[t] for t in shared)
+        name = os.path.basename(m).split("--", 1)[1]
+        org, _, repo = name.partition("--")
+        incompletes = []
+        for d, _, files in os.walk(m):
+            incompletes += [os.path.join(d, f) for f in files if f.endswith(".incomplete")]
+        note = "shared layout (hub/blobs)" if shared and not own else ""
+        # Normal-layout blobs that no snapshot points to (a removed revision).
+        bdir = os.path.join(m, "blobs")
+        if os.path.isdir(bdir):
+            used = {os.path.realpath(t) for t in links}
+            orphan = [os.path.join(bdir, b) for b in os.listdir(bdir)
+                      if not b.endswith(".incomplete") and os.path.realpath(os.path.join(bdir, b)) not in used]
+            orphan_size = sum(rdc.file_size(p) for p in orphan)
+            if orphan_size >= min_bytes:
+                out.append(dict(kind="orphan-blobs", path=bdir, paths=orphan, size=orphan_size, mtime=newest,
+                                tokens=[], note="blobs of %s that no snapshot uses" % name))
+        if size >= min_bytes or incompletes:
+            out.append(dict(kind="hf-model", path=m, paths=[m], size=size, mtime=newest,
+                            tokens=[org + "/" + repo, name], note=note, incompletes=incompletes,
+                            shared=sorted(shared)))
+    orphan = sorted(set(index) - referenced)
+    osize = sum(index[p] for p in orphan)
+    if orphan and osize >= min_bytes:
+        out.append(dict(kind="orphan-blobs", path=os.path.join(rdc.hub_dir(home), "blobs"), paths=orphan, size=osize,
+                        mtime=max(os.path.getmtime(p) for p in orphan), tokens=[], note="shared blobs no model uses"))
+    hub_shas = set()
+    for m in rdc.model_dirs(home):
+        b = os.path.join(m, "blobs")
+        if os.path.isdir(b):
+            hub_shas |= {x for x in os.listdir(b) if rdc.HEX64.match(x)}
+    hub_shas |= {os.path.basename(p) for p in index}
+    groups = [(".cache/local-llms", 2, "cache-entry"), (".cache/hf-keep", 1, "hf-keep"),
+              (".lmstudio/models", 2, "lmstudio"), (".local/opt/qwen38", 1, "runtime"), (".local/opt", 1, "runtime"),
+              (".cache", 1, "cache"), ("Library/Caches", 1, "cache"), ("Library/Developer/Xcode/DerivedData", 1, "cache")]
+    skip = {os.path.join(home, x) for x in (".local/opt/qwen38", ".cache/huggingface", ".cache/local-llms",
+                                             ".cache/hf-keep")}
+    for rel, depth, kind in groups:
+        base = os.path.join(home, rel)
+        if not os.path.isdir(base):
+            continue
+        level = [base]
+        for _ in range(depth):
+            level = [os.path.join(p, c) for p in level if os.path.isdir(p) for c in sorted(os.listdir(p))]
+        for p in level:
+            if not os.path.isdir(p) or p in skip:
+                continue
+            size, newest, _ = rdc.tree(p)
+            if size < min_bytes:
+                continue
+            note = ""
+            files = [f for _, _, fs in os.walk(p) for f in fs]
+            same = [f for f in files if rdc.HEX64.match(f) and f in hub_shas]
+            if same and kind in ("hf-keep", "cache-entry"):
+                note = "likely APFS clone of a cached model (%d files share sha256 names): frees little" % len(same)
+            base_name = os.path.basename(p)
+            # Short cache names (`pip`, `uv`) match any text, so they are not searched in the repo.
+            tokens = [] if kind == "cache" and len(base_name) < 6 else [base_name]
+            out.append(dict(kind=kind, path=p, paths=[p], size=size, mtime=newest, tokens=tokens, note=note))
+    for rel, kind in ((".local/share/strata", "strata"), (".ollama/models", "ollama"),
+                      ("Library/Containers/com.docker.docker", "docker")):
+        p = os.path.join(home, rel)
+        if os.path.isdir(p):
+            size, newest, _ = rdc.tree(p)
+            if size >= min_bytes:
+                out.append(dict(kind=kind, path=p, paths=[p], size=size, mtime=newest,
+                                tokens=[os.path.basename(p)], note=""))
+    return out
+
+
+def references(cands: list, repo: str, camps: list) -> None:
+    """Add c['refs'] = {area: [files]} for areas launcher, active, docs, other."""
+    areas = []
+    if repo:
+        areas += [("launcher", [os.path.join(repo, "tools/scripts")]), ("docs", [os.path.join(repo, "docs/models")]),
+                  ("other", [repo])]
+    areas.insert(0, ("active", camps))
+    for c in cands:
+        c["refs"] = {}
+    seen = set()
+    for area, roots in areas:
+        for f in rdc.text_files(roots):
+            if f in seen:
+                continue
+            seen.add(f)
+            try:
+                text = open(f, encoding="utf-8", errors="replace").read()
+            except OSError:
+                continue
+            for c in cands:
+                if any(t and t in text for t in c["tokens"]):
+                    c["refs"].setdefault(area, []).append(os.path.relpath(f, repo) if repo and f.startswith(repo)
+                                                         else f)
+
+
+def classify(cands: list, home: str, keep: list, cmds: list, opened: set, recent_days: int) -> None:
+    t = rdc.now()
+    for c in cands:
+        why = rdc.keep_reason(c["path"], home, keep)
+        cat = "N" if why else ""
+        if not cat:
+            use = rdc.in_use(c["path"], cmds, opened)
+            if use:
+                cat, why = "N", use
+        if not cat and c.get("incompletes"):
+            fresh = [p for p in c["incompletes"] if t - os.path.getmtime(p) < 600]
+            if fresh:
+                cat, why = "N", "download still writing (%d .incomplete)" % len(fresh)
+        for area, label in (("launcher", "named by a launcher"), ("active", "named by a running campaign")):
+            if not cat and c["refs"].get(area):
+                cat, why = "N", "%s: %s" % (label, c["refs"][area][0])
+        if not cat and c["kind"] == "docker":
+            cat, why = "M", "Docker Desktop data: delete it from Docker Desktop, not by hand"
+        if not cat and c["refs"].get("docs"):
+            cat, why = "M", "documented: %s" % c["refs"]["docs"][0]
+        if not cat and c["kind"] == "cache" and t - c["mtime"] >= recent_days * 86400:
+            cat, why = "A", "tool cache: the tool rebuilds it when needed"
+        if not cat and "rig-local--" in c["path"]:
+            cat, why = "M", "built on this machine: deleting it means rebuilding it"
+        if not cat and t - c["mtime"] < recent_days * 86400:
+            cat, why = "M", "changed %d days ago" % ((t - c["mtime"]) // 86400)
+        if not cat and c["kind"] == "runtime":
+            cat, why = "M", "runtime: old campaigns need it to reproduce"
+        if not cat:
+            cat = "A"
+            if c["kind"] == "orphan-blobs":
+                why = c["note"]
+            elif c.get("incompletes"):
+                why = "stalled download (.incomplete untouched for 10+ min)"
+            else:
+                n = len(c["refs"].get("other", []))
+                why = "no reference outside old campaigns" + (" (%d old files)" % n if n else " (none at all)")
+        if c["note"] and c["note"] not in why:
+            why += "; " + c["note"]
+        c["category"], c["reason"] = cat, why
+    for cat in "AMN":
+        group = sorted((c for c in cands if c["category"] == cat), key=lambda c: -c["size"])
+        for i, c in enumerate(group, 1):
+            c["code"] = "%s%d" % (cat, i)
+
+
+def render(cands: list, home: str, free: int, total: int, camps: list) -> str:
+    title = {"A": "A — high priority", "M": "M — medium priority", "N": "N — keep"}
+    lines = ["# Disk cleanup candidates — %s — %s" % (rdc.host(), time.strftime("%Y-%m-%d %H:%M")), "",
+             "Free: %s of %s. Running campaigns: %s." % (rdc.gb(free), rdc.gb(total),
+                                                          ", ".join(camps) if camps else "none"), ""]
+    for cat in "AMN":
+        group = [c for c in cands if c["category"] == cat]
+        group.sort(key=lambda c: int(c["code"][1:]))
+        lines += ["## %s (%s)" % (title[cat], rdc.gb(sum(c["size"] for c in group))), "",
+                  "| Code | Size | Item | Last change | Why |", "|---|---:|---|---|---|"]
+        for c in group:
+            item = c["path"].replace(home, "~")
+            if c["kind"] == "orphan-blobs":
+                item += " (%d files)" % len(c["paths"])
+            lines.append("| %s | %s | `%s` | %s | %s |" % (c["code"], rdc.gb(c["size"]), item,
+                                                         time.strftime("%Y-%m-%d", time.localtime(c["mtime"]))
+                                                         if c["mtime"] else "-", c["reason"].replace("|", "/")))
+        lines.append("")
+    return "\n".join(lines)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--home", default=os.path.expanduser("~"))
+    ap.add_argument("--repo", default=os.environ.get("RIG_REPO",
+                                                     os.path.expanduser("~/LocalProjects/macstudio-local-llm")))
+    ap.add_argument("--keep", default=os.path.join(SKILL_DIR, "keep.txt"))
+    ap.add_argument("--json", default=None)
+    ap.add_argument("--min-gb", type=float, default=0.1)
+    ap.add_argument("--recent-days", type=int, default=14)
+    ap.add_argument("--no-proc", action="store_true", help="skip ps and lsof (tests)")
+    a = ap.parse_args(argv)
+    home = os.path.abspath(a.home)
+    repo = os.path.abspath(a.repo) if a.repo and os.path.isdir(a.repo) else ""
+    cmds, opened, camps = rdc.running(a.no_proc)
+    cands = candidates(home, int(a.min_gb * 2**30))
+    references(cands, repo, camps)
+    classify(cands, home, rdc.load_keep(a.keep), cmds, opened, a.recent_days)
+    free, total = rdc.disk_free(home)
+    print(render(cands, home, free, total, camps))
+    if a.json:
+        slim = [{k: c[k] for k in ("code", "category", "kind", "path", "paths", "size", "reason")} for c in cands]
+        with open(a.json, "w", encoding="utf-8") as fh:
+            json.dump({"host": rdc.host(), "home": home, "free": free, "time": time.time(),
+                       "candidates": slim}, fh, indent=1)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
