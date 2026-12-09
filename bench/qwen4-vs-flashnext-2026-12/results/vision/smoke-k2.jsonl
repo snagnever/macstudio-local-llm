@@ -1,0 +1,112 @@
+{
+ "model": "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS",
+ "summary": {
+  "receipts_total_ok": 0,
+  "receipts": 6,
+  "receipts_item_recall": 0.114,
+  "sketches_label_recall": 1.0,
+  "errors": 0
+ },
+ "results": [
+  {
+   "id": "receipt-1",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": false,
+   "item_recall": 0.0,
+   "items_found": 0,
+   "items_expected": 7,
+   "wall_s": 2.9,
+   "output_tokens": 396
+  },
+  {
+   "id": "receipt-2",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": false,
+   "item_recall": 0.0,
+   "items_found": 0,
+   "items_expected": 6,
+   "wall_s": 2.7,
+   "output_tokens": 362
+  },
+  {
+   "id": "receipt-3",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": false,
+   "item_recall": 0.2,
+   "items_found": 1,
+   "items_expected": 5,
+   "wall_s": 2.8,
+   "output_tokens": 369
+  },
+  {
+   "id": "receipt-4",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": false,
+   "item_recall": 0.2857142857142857,
+   "items_found": 2,
+   "items_expected": 7,
+   "wall_s": 2.3,
+   "output_tokens": 275
+  },
+  {
+   "id": "receipt-5",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": false,
+   "item_recall": 0.2,
+   "items_found": 1,
+   "items_expected": 5,
+   "wall_s": 2.3,
+   "output_tokens": 272
+  },
+  {
+   "id": "receipt-6",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": false,
+   "item_recall": 0.0,
+   "items_found": 0,
+   "items_expected": 4,
+   "wall_s": 2.2,
+   "output_tokens": 266
+  },
+  {
+   "id": "sketch-1",
+   "kind": "sketch",
+   "label_recall": 1.0,
+   "labels_found": 7,
+   "labels_expected": 7,
+   "missing": [],
+   "has_html": true,
+   "wall_s": 11.9,
+   "output_tokens": 1530
+  },
+  {
+   "id": "sketch-2",
+   "kind": "sketch",
+   "label_recall": 1.0,
+   "labels_found": 5,
+   "labels_expected": 5,
+   "missing": [],
+   "has_html": true,
+   "wall_s": 14.2,
+   "output_tokens": 2106
+  }
+ ]
+}
