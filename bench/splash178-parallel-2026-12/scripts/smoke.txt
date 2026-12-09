@@ -1,0 +1,7 @@
+# phase cell arm ctx reps tag task   (Task 1 Step 6; run with QUEUE_FILE=scripts/smoke.txt GATE=true GAP_S=30)
+smoke v178 rc1 131072 1 smoke a
+smoke v178c8 rc1 131072 1 smoke a
+smoke v177 rc1 131072 1 smoke a
+smoke v150 rc1 131072 1 smoke a
+smoke mlx rm1 131072 1 smoke a
+smoke v178 rc1 131072 1 smoke2 a

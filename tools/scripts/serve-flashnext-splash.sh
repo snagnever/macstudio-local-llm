@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
-# Start Qwen3.8-Flash-Next on Splash 1.7.7 (Inco AI): Swift 1.5 GGUF IQ4_XS (ukisai 0142554) with the DFlash2 draft
+# Start Qwen3.8-Flash-Next on Splash 1.7.8 (Inco AI): Swift 1.5 GGUF IQ4_XS (ukisai 0142554) with the DFlash2 draft
 # Splash selects, --verify-rows auto, KV int8 (the Splash default). This is the k2a arm of
 # bench/splash-longctx-2026-10 and the daily driver since 2026-11-12. The rollback driver is
 # serve-flashnext-daily-driver.sh (mlx-serve, port 11234).
-# Release 1.7.7 since 2026-12-07 (bench/stack-updates-2026-12, Task 2): T_turno 1.017 x 1.6.1 at 32K and 1.000 x
+# Release 1.7.8 since 2026-12-09 (bench/splash178-parallel-2026-12): against 1.7.7 on the same day, worst turn at
+#   128K 0.98 x, two 256K sessions 1.03 x (16.5 s vs 16.1 s), a pair of Claude Code sessions 0.81 x the wall
+#   (258.3 s vs 317.9 s), a pair with subagents 1.09 x (575.4 s vs 525.9 s), no memory wait, zero HTTP errors.
+#   Not measured on 1.7.8: the quality battery, 512K and 1M. Rollback:
+#   FLASHNEXT_SPLASH_BIN=$HOME/.local/opt/qwen38/splash-v1.7.7/bin/splash
+# Release 1.7.7 from 2026-12-07 (bench/stack-updates-2026-12, Task 2): T_turno 1.017 x 1.6.1 at 32K and 1.000 x
 #   at 256K, two 256K sessions 0.86 x (worst stream), no memory wait, largest gap 5.9 s under --max-memory 64G,
 #   tool turns re-prefill 57 tokens (p50) instead of 112 (incoai/splash#947). 1.7.7 runs at most 4 requests at once
 #   (--max-concurrent-requests, default 4) and retries a request inside the server after an engine restart.
 #   PLE table mode stays auto (the default since 1.6.1, no flag).
-#   Rollback: FLASHNEXT_SPLASH_BIN=$HOME/.local/opt/qwen38/splash-v1.6.1/bin/splash
+#   Older rollback: FLASHNEXT_SPLASH_BIN=$HOME/.local/opt/qwen38/splash-v1.6.1/bin/splash
 # Profiles (every one passed speed, memory and quality on Splash 1.4.0 in
 #   bench/splash-longctx-2026-10/results/params-512k-1m.md):
 #   256k (default) 262144 tokens, native context. T_turno 6.2 s at 256K on 1.7.7, decode ~111 tok/s.
@@ -20,10 +25,9 @@
 # YaRN above 262144 changes answers to short prompts too: use 512k or 1m only when the context needs it.
 # Cache: Splash keeps the hybrid state only where a request ends. Editing or branching a long history before its
 #   last saved point (a compaction, a retried turn) re-prefills the whole prompt (incoai/splash#387, #361).
-# Concurrency (1.7.7): decode runs in one batch, prefill one request at a time, so a second session's prefill
-#   stalls the first one's decode. Two 256K sessions: worst stream 15.0 s vs 17.5 s on 1.6.1; no memory wait.
-#   A second session still makes each turn about 2.4x slower than one session alone (15.0 s vs 6.2 s), as on 1.5.0,
-#   where no N >= 2 arm passed the gate (bench/splash-concurrency-2026-10).
+# Concurrency (1.7.8, bench/splash178-parallel-2026-12): two Claude Code sessions finish 22% sooner than in
+#   sequence (258.3 s vs 331.9 s); subagents (575.4 s) and 3 or 4 sessions (worst turn 2.3-2.8 x) do not pay off.
+#   --max-concurrent-requests 8 did not shorten the pair with subagents (584.9 s vs 575.4 s with the default 4).
 # Sampling: Splash defaults equal the model card (temperature 1.0, top_p 0.95, top_k 20, min_p 0) and the
 #   default effort is xhigh. Clients must send frequency_penalty 0 (or omit it) and pin the effort per session.
 # Overrides: FLASHNEXT_SPLASH_BIN, FLASHNEXT_SPLASH_PORT (default 8585), FLASHNEXT_SPLASH_HOST (default 0.0.0.0).
@@ -40,7 +44,7 @@ for arg in "$@"; do
   esac
 done
 
-BIN="${FLASHNEXT_SPLASH_BIN:-$HOME/.local/opt/qwen38/splash-v1.7.7/bin/splash}"
+BIN="${FLASHNEXT_SPLASH_BIN:-$HOME/.local/opt/qwen38/splash-v1.7.8/bin/splash}"
 HOST="${FLASHNEXT_SPLASH_HOST:-0.0.0.0}"
 PORT="${FLASHNEXT_SPLASH_PORT:-8585}"
 case "$PROFILE" in

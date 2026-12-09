@@ -36,9 +36,13 @@ def rig_server(*args, extra_env=None):
 
 
 def print_sections(path=FIXTURES / "print-before.txt"):
-    """The print-before.txt fixture as {header: text}; each section starts with a '### ' line."""
+    """The print-before.txt fixture as {header: text}; each section starts with a '### ' line.
+
+    The fixture was recorded in the main clone of the rig; its repository path becomes this checkout's.
+    """
     out, name = {}, None
-    for line in path.read_text().splitlines(keepends=True):
+    text = path.read_text().replace("/Users/vitor/LocalProjects/macstudio-local-llm/", f"{BENCH.parent}/")
+    for line in text.splitlines(keepends=True):
         if line.startswith("### "):
             name = line[4:].strip()
             out[name] = ""

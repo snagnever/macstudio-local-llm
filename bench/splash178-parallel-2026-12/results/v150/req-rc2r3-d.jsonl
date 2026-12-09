@@ -1,0 +1,14 @@
+{"t_start_s": 0.484, "ttft_s": 16.227, "t_end_s": 19.044, "input_tokens": 13293, "cached_tokens": 9728, "output_tokens": 186, "tps": 79.7, "status": 200, "stream": "rc2r3-d"}
+{"t_start_s": 19.124, "ttft_s": 3.757, "t_end_s": 26.787, "input_tokens": 14193, "cached_tokens": 13280, "output_tokens": 322, "tps": 82.4, "status": 200, "stream": "rc2r3-d"}
+{"t_start_s": 26.803, "ttft_s": 15.133, "t_end_s": 101.8, "input_tokens": 21068, "cached_tokens": 14176, "output_tokens": 1975, "tps": 33.0, "status": 200, "stream": "rc2r3-d"}
+{"t_start_s": 101.823, "ttft_s": 17.206, "t_end_s": 219.517, "input_tokens": 30286, "cached_tokens": 21056, "output_tokens": 4706, "tps": 46.8, "status": 200, "stream": "rc2r3-d"}
+{"t_start_s": 219.547, "ttft_s": 8.951, "t_end_s": 252.779, "input_tokens": 35072, "cached_tokens": 30272, "output_tokens": 1303, "tps": 53.7, "status": 200, "stream": "rc2r3-d"}
+{"t_start_s": 252.805, "ttft_s": 4.771, "t_end_s": 279.3, "input_tokens": 36529, "cached_tokens": 35040, "output_tokens": 1405, "tps": 64.7, "status": 200, "stream": "rc2r3-d"}
+{"t_start_s": 279.316, "ttft_s": 5.008, "t_end_s": 299.113, "input_tokens": 38160, "cached_tokens": 36512, "output_tokens": 784, "tps": 53.0, "status": 200, "stream": "rc2r3-d"}
+{"t_start_s": 299.14, "ttft_s": 5.218, "t_end_s": 305.98, "input_tokens": 39027, "cached_tokens": 38144, "output_tokens": 90, "tps": 55.5, "status": 200, "stream": "rc2r3-d"}
+{"t_start_s": 306.262, "ttft_s": 0.903, "t_end_s": 317.642, "input_tokens": 39250, "cached_tokens": 39008, "output_tokens": 680, "tps": 64.9, "status": 200, "stream": "rc2r3-d"}
+{"t_start_s": 317.668, "ttft_s": 2.868, "t_end_s": 330.255, "input_tokens": 39962, "cached_tokens": 39232, "output_tokens": 648, "tps": 66.7, "status": 200, "stream": "rc2r3-d"}
+{"t_start_s": 330.285, "ttft_s": 2.894, "t_end_s": 339.546, "input_tokens": 40654, "cached_tokens": 39936, "output_tokens": 568, "tps": 89.2, "status": 200, "stream": "rc2r3-d"}
+{"t_start_s": 339.563, "ttft_s": 2.439, "t_end_s": 374.917, "input_tokens": 41272, "cached_tokens": 40640, "output_tokens": 1574, "tps": 47.8, "status": 200, "stream": "rc2r3-d"}
+{"t_start_s": 374.944, "ttft_s": 6.457, "t_end_s": 385.874, "input_tokens": 42896, "cached_tokens": 41248, "output_tokens": 261, "tps": 58.3, "status": 200, "stream": "rc2r3-d"}
+{"t_start_s": 386.257, "ttft_s": 4.255, "t_end_s": 411.29, "input_tokens": 43919, "cached_tokens": 42880, "output_tokens": 887, "tps": 42.7, "status": 200, "stream": "rc2r3-d"}

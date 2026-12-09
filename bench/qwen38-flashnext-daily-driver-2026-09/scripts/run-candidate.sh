@@ -98,6 +98,7 @@ SPLASH_160="$OPT/splash-v1.6.0/bin/splash"
 SPLASH_161="$OPT/splash-v1.6.1/bin/splash"
 # Campaign stack-updates-2026-12: Splash 1.7.7 (2026-12-05), installed side by side. Arms k[1-8]j, q4j, i2sj and tag 1.7.7.
 SPLASH_177="$OPT/splash-v1.7.7/bin/splash"
+# Campaign splash178-parallel-2026-12: tag 1.7.8 (installed side by side) for the k2c* and rc* arms.
 # Campaign qwen4-vs-flashnext-2026-12: Splash 1.7.8, installed side by side. Arms k2k, q4k, q8k, q6k, spk, lqk and tag
 # 1.7.8. Packs q8, q6, sp and lq (Qwen4 and its fine-tunes) need 1.7.8.
 SPLASH_178="$OPT/splash-v1.7.8/bin/splash"
