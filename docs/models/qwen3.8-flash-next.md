@@ -140,7 +140,7 @@ Cap `max_tokens` above 4096 for hard prompts: with `xhigh` the reasoning can pas
 - One model at a time. Parallel requests to the driver batch their decode (see "Concurrent sessions" below).
 - Keep ≥ 100 GB free on the boot volume for the prefix-cache disk tier.
 
-### Concurrent sessions (measured 2026-10-17 to 2026-10-30)
+### Concurrent sessions (measured 2026-10-17 to 2026-10-30; Splash 1.7.8 on 2026-12-09)
 
 One Claude Code session works on both servers. A second session costs little on Splash 1.5.0 and halves the
 generation speed on mlx-serve 26.10.3, where the pair no longer finishes sooner than the tasks in sequence. Three or more sessions, or two sessions with parallel subagents, are not
@@ -178,6 +178,14 @@ finished the task; two sessions that did not (one per server) are reported in th
 5–6 streams: the pair takes 2–3× longer and the slowest turns fall to 20 tok/s (Splash) and 6.7 tok/s (mlx-serve).
 `--decode-share 1.0` did not help the real pair on Splash. With big prompts every turn (the synthetic battery)
 each turn runs about 2× slower with two sessions on both servers, and 2.4–4.5× slower with three or four.
+
+Splash 1.7.8 (2026-12-08/09, Claude Code 2.1.337, 68 sessions, zero HTTP errors): the pair finishes in 258.3 s
+against 331.9 s for the two tasks in sequence (22% saved), and generation keeps 107.9 of 129.1 tok/s. On the same
+days Splash 1.5.0 lost 27% with the pair and mlx-serve 26.10.3 saved 14%. Subagents (575.4 s against 331.9 s) and
+3 or 4 sessions (worst turn 2.3–2.8× the solo turn) still do not pay off, and `--max-concurrent-requests 8` did not
+help (584.9 s against 575.4 s with 4). 1.7.8 passes every launcher criterion against 1.7.7, whose same-day pair took
+317.9 s. The launcher stays on 1.7.7 until the user decides. Summary:
+[`bench/splash178-parallel-2026-12/results/summary.md`](../../bench/splash178-parallel-2026-12/results/summary.md).
 
 Experience bands used on the public page: reply starts ≤ 2 s good, 2–5 s acceptable, > 5 s poor; generation
 ≥ 60 tok/s good, 30–60 acceptable, < 30 poor; first prompt ≤ 30 s good; side call ≤ 5 s good. The campaign gate

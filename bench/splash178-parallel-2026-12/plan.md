@@ -1,5 +1,7 @@
 # Sessões paralelas no Splash 1.7.8 — runbook da campanha (2026-12-09)
 
+**Status:** concluída em 2026-12-09. Resultados em [`results/summary.md`](results/summary.md).
+
 > **Para agentes:** REQUIRED SUB-SKILL: use superpowers:executing-plans. Execute as tasks em ordem, sem pedir confirmação entre elas. Marque cada step (`- [ ]` → `- [x]`). Pare só nas condições de parada de "Execução autônoma".
 
 **Objetivo:** instalar o Splash 1.7.8 no rig, medir as sessões paralelas contra a 1.7.7, a 1.5.0 e o mlx-serve, e atualizar a seção 9 ("Parallel sessions", `id="concurrency"`) do [rig card](../../reports/qwen38-flashnext-rig-card.html).
@@ -177,14 +179,14 @@ Comando de teste: `uv run --no-project --with pytest python -m pytest bench/spla
 
 ### Task 4: Seção 9 da página
 
-- [ ] **Step 1: Teste que falha.** `test_section9_numbers_in_page`: cada valor de `section9.json` usado nos cards e nos gráficos aparece na seção `#concurrency` ou no bloco `/* parallel sessions */`, com 1 casa decimal. `test_only_section9_changed`: o `git diff` da página contra `origin/main` só toca esses dois trechos.
-- [ ] **Step 2: Editar.**
+- [x] **Step 1: Teste que falha.** `test_section9_numbers_in_page`: cada valor de `section9.json` usado nos cards e nos gráficos aparece na seção `#concurrency` ou no bloco `/* parallel sessions */`, com 1 casa decimal. `test_only_section9_changed`: o `git diff` da página contra `origin/main` só toca esses dois trechos.
+- [x] **Step 2: Editar.**
   - **Cards:** números da `v178` e a pill das regras de decisão.
   - **`g-ctps`, `g-cmin`, `g-cttft`, `g-cwall`:** três séries, `Splash 1.7.8` (classe vazia), `Splash 1.5.0` (`o4`) e `mlx-serve 26.10.3` (`b2`). Ajustar a legenda e os `max`.
   - **`g-cn`:** `v178`, `v150` do dia e os valores atuais do mlx-serve (9.0, 15.6, 20.3 e 33.1 s), com a nota de que eles são de outubro.
   - **`g-c256`:** somar a linha `Splash 1.7.8`. Manter `Splash 1.7.7` em 15.0 s e citar o controle do dia no texto.
   - **Textos:** reescrever `s-note`, cada `p-interp`, o `foot-note` (Claude Code 2.1.337, datas, total de sessões, erros HTTP) e as dicas. Cada frase precisa de um número do `section9.json`. A dica do limite diz o resultado com 4 e com 8. Não afirmar causa que a campanha não mediu.
-- [ ] **Step 3: Conferir no navegador,** em 1280 px e em 375 px: os seis gráficos aparecem, nenhum rótulo é cortado e o console não tem erro.
-- [ ] **Step 4: Documentos.** Atualizar a data do card da página em `reports/index.html` e o trecho de concorrência de `docs/models/qwen3.8-flash-next.md`, com link para o `summary.md`.
-- [ ] **Step 5: Commit** `docs(reports): parallel sessions on Splash 1.7.8 in the Flash-Next rig card`. Pôr o status "concluída" no topo deste plano.
+- [x] **Step 3: Conferir no navegador,** em 1280 px e em 375 px: os seis gráficos aparecem, nenhum rótulo é cortado e o console não tem erro.
+- [x] **Step 4: Documentos.** Atualizar a data do card da página em `reports/index.html` e o trecho de concorrência de `docs/models/qwen3.8-flash-next.md`, com link para o `summary.md`.
+- [x] **Step 5: Commit** `docs(reports): parallel sessions on Splash 1.7.8 in the Flash-Next rig card`. Pôr o status "concluída" no topo deste plano.
 - [ ] **Step 6: Relato final ao usuário,** em português: os cards antes e depois, a recomendação do launcher, o estado da porta 8585, a branch e o caminho do clone de segurança. Perguntar se pode fazer push e abrir o PR, porque a página pública só muda depois do merge.

@@ -563,55 +563,55 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
 
 <section class="block" id="concurrency">
   <h2 class="sec">Parallel sessions</h2>
-  <p class="s-note">All sessions share one GPU. A second Claude Code session costs little on Splash. More than two, or sessions that spawn subagents, cost more time than they save.</p>
+  <p class="s-note">On Splash 1.7.8 a second Claude Code session saves 22% of the time on one GPU. Subagents stretch the pair to 575 s against 332 s in sequence. With 3 or 4 sessions the worst turn is 2.3× to 2.8× slower.</p>
   <div class="vcards">
-    <div class="vc"><span class="pill ok"><i></i>good</span><b>1 session</b><span class="d">126 tok/s. The reply starts in 1.0 s.</span></div>
-    <div class="vc"><span class="pill ok"><i></i>works</span><b>2 sessions</b><span class="d">89 tok/s each. The pair finishes 6% sooner than the two tasks in sequence.</span></div>
-    <div class="vc"><span class="pill no"><i></i>not worth it</span><b>2 sessions + subagents</b><span class="d">6 streams. The pair takes 861 s against 416 s in sequence.</span></div>
-    <div class="vc"><span class="pill no"><i></i>no</span><b>3 or 4 sessions</b><span class="d">The worst turn is 2.4× to 4.4× slower than alone.</span></div>
+    <div class="vc"><span class="pill ok"><i></i>good</span><b>1 session</b><span class="d">129 tok/s. The reply starts in 0.4 s.</span></div>
+    <div class="vc"><span class="pill ok"><i></i>works</span><b>2 sessions</b><span class="d">108 tok/s each. The pair finishes 22% sooner than the two tasks in sequence.</span></div>
+    <div class="vc"><span class="pill no"><i></i>not worth it</span><b>2 sessions + subagents</b><span class="d">6 streams. The pair takes 575 s against 332 s in sequence.</span></div>
+    <div class="vc"><span class="pill no"><i></i>no</span><b>3 or 4 sessions</b><span class="d">The worst turn is 2.3× to 2.8× slower than alone.</span></div>
   </div>
-  <div class="legend"><span class="lg"><i class="sq" style="background:var(--s1)"></i>Splash 1.5.0</span><span class="lg"><i class="sq" style="background:var(--s2)"></i>mlx-serve 26.10.3</span></div>
+  <div class="legend"><span class="lg"><i class="sq" style="background:var(--s1)"></i>Splash 1.7.8</span><span class="lg"><i class="sq o4" style="background:var(--s1)"></i>Splash 1.5.0</span><span class="lg"><i class="sq" style="background:var(--s2)"></i>mlx-serve 26.10.3</span></div>
   <div class="grid2" style="margin-top:0">
     <div class="panel">
       <div class="p-head"><span class="p-title">Generation speed per session, median</span><span class="p-meta"><span class="p-unit">tok/s</span><span class="dir">↑ higher is better</span></span></div>
       <div class="bars" id="g-ctps"></div>
-      <p class="p-interp"><b>mlx-serve halves the speed with a second session.</b> Splash keeps 71% of it.</p>
+      <p class="p-interp"><b>Splash 1.7.8 keeps 84% of its speed with a second session.</b> It drops from 129.1 to 107.9 tok/s. Splash 1.5.0 keeps 64% and mlx-serve 47%.</p>
     </div>
     <div class="panel">
       <div class="p-head"><span class="p-title">Slowest turn</span><span class="p-meta"><span class="p-unit">tok/s</span><span class="dir">↑ higher is better</span></span></div>
       <div class="bars" id="g-cmin"></div>
-      <p class="p-interp"><b>Subagents make the slowest turns unusable:</b> 20 tok/s on Splash, 6.7 on mlx-serve.</p>
+      <p class="p-interp"><b>Subagents make the slowest turns unusable:</b> 11.4 tok/s on 1.7.8, 15.2 on 1.5.0, 6.6 on mlx-serve.</p>
     </div>
     <div class="panel">
       <div class="p-head"><span class="p-title">Reply start, 90th percentile</span><span class="p-meta"><span class="p-unit">seconds</span><span class="dir">↓ lower is better</span></span></div>
       <div class="bars" id="g-cttft"></div>
-      <p class="p-interp"><b>This is where Splash pays.</b> It reads one prompt at a time, so a reply waits while the other session reads. Medians: 1.0 / 1.4 / 2.5 s on Splash, 0.4 / 0.4 / 0.5 s on mlx-serve.</p>
+      <p class="p-interp"><b>With two sessions, 1.7.8 starts a reply in 0.9 s.</b> Splash 1.5.0 takes 5.2 s and mlx-serve 1.1 s. Medians on 1.7.8: 0.4 / 0.4 / 0.5 s.</p>
     </div>
     <div class="panel">
       <div class="p-head"><span class="p-title">Time to finish two tasks</span><span class="p-meta"><span class="p-unit">seconds</span><span class="dir">↓ lower is better</span></span></div>
       <div class="bars" id="g-cwall"></div>
-      <p class="p-interp"><b>The pair saves 6% on Splash and loses 3% on mlx-serve.</b> With subagents it takes 2.1× to 2.4× longer than the sequence.</p>
+      <p class="p-interp"><b>The pair saves 22% on 1.7.8 and 14% on mlx-serve, and loses 27% on 1.5.0.</b> With subagents it takes 1.7× to 2.8× longer than the sequence.</p>
     </div>
   </div>
-  <p class="foot-note">Real <code>claude -p</code> sessions, Claude Code 2.1.292, 131072 context, tasks of 45–75K tokens and 27–29 turns, measured at a proxy, 62 sessions, 2026-10-30. Zero HTTP errors.</p>
+  <p class="foot-note">Real <code>claude -p</code> sessions, Claude Code 2.1.337, 131072 context, tasks of 15–38 turns, measured at a proxy, 68 sessions, 2026-12-08 to 2026-12-09. Splash 1.5.0 and mlx-serve ran on the same days as controls. Zero HTTP errors.</p>
   <div class="grid2">
     <div class="panel">
       <div class="p-head"><span class="p-title">Worst turn by number of sessions</span><span class="p-meta"><span class="p-unit">seconds · synthetic 128K</span><span class="dir">↓ lower is better</span></span></div>
-      <div class="legend"><span class="lg"><i class="sq " style="background:var(--s1)"></i>Splash 1.5.0</span><span class="lg"><i class="sq " style="background:var(--s2)"></i>mlx-serve</span></div>
+      <div class="legend"><span class="lg"><i class="sq " style="background:var(--s1)"></i>Splash 1.7.8</span><span class="lg"><i class="sq o4" style="background:var(--s1)"></i>Splash 1.5.0</span><span class="lg"><i class="sq " style="background:var(--s2)"></i>mlx-serve (October)</span></div>
       <div class="bars" id="g-cn"></div>
-      <p class="p-interp"><b>A big prompt every turn is the worst case.</b> With two sessions, both runtimes take 15–16 s. mlx-serve values for 3 and 4 sessions are from 26.10.1.</p>
+      <p class="p-interp"><b>A big prompt every turn is the worst case.</b> With two sessions, 1.7.8 takes 13.9 s and 1.5.0 15.0 s. The mlx-serve values are from October; 3 and 4 sessions are from 26.10.1.</p>
     </div>
     <div class="panel">
       <div class="p-head"><span class="p-title">Two 256K sessions, worst stream</span><span class="p-meta"><span class="p-unit">seconds</span><span class="dir">↓ lower is better</span></span></div>
       <div class="bars" id="g-c256"></div>
-      <p class="p-interp"><b>1.6.0 regressed, 1.6.1 recovered most of it, 1.7.7 is back at the 1.5.0 level.</b> On 1.7.7 the two sessions fit at 89.7–89.9 GB wired with no memory tuning.</p>
+      <p class="p-interp"><b>1.7.8 is within 3% of 1.7.7.</b> On the same day the worst stream took 16.5 s on 1.7.8 and 16.1 s on 1.7.7, at 89.6 and 89.5 GB wired. The 15.0 s of 1.7.7 is from an earlier run.</p>
     </div>
   </div>
   <ul class="tips">
-    <li><b>A short side call does not get stuck on Splash.</b> While another session reads a 128K prompt, its 95th percentile is 5 s on Splash and 183 s on mlx-serve.</li>
-    <li><b>On Splash 1.7.7</b> the same pair takes 365 s and the pair with subagents 553 s, with 100.0% of tasks done. Claude Code was newer (2.1.337), so compare with care.</li>
-    <li><b>Splash 1.7.7 caps at 4 concurrent requests</b> by default.</li>
-    <li><b>Batched decode flips about 7.7% of needle answers</b> (1 in 13) on some streams with two or more sessions.</li>
+    <li><b>A short side call waits longer as streams grow.</b> While other streams read 128K prompts, its 95th percentile on 1.7.8 is 4.3 s with two streams and 88.3 s with four.</li>
+    <li><b>On Splash 1.7.7, the same day,</b> the pair takes 317.9 s and the pair with subagents 525.9 s, with 7 of 8 subagent tasks done.</li>
+    <li><b>Splash 1.7.8 caps at 4 concurrent requests</b> by default. With <code>--max-concurrent-requests 8</code> the pair with subagents takes 584.9 s, against 575.4 s with 4.</li>
+    <li><b>Four streams get a few needle answers wrong:</b> 49 of 52 on 1.7.8 and on 1.5.0 at 128K.</li>
   </ul>
 </section>
 
@@ -877,12 +877,13 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
   G('g-reuse',{max:100,track:1,rows:[['Official template','',[[96.4,'','96.4%','53 of 55 requests']]],['Effort line at the end','',[[0,'b3','0.0%','0 of 55 requests']]]]});
 
   /* parallel sessions */
-  G('g-ctps',{max:140,pad:76,rows:pair([['1 session',126.1,84.8],['2 sessions',89.2,39.9],['2 sessions + subagents',82.8,39.7]],'','b2','Splash','mlx-serve',' tok/s')});
-  G('g-cmin',{max:140,pad:76,rows:pair([['1 session',78.9,67.0],['2 sessions',39.0,19.6],['2 sessions + subagents',20.1,6.7]],'','b2','Splash','mlx-serve',' tok/s')});
-  G('g-cttft',{max:9,pad:56,rows:pair([['1 session',1.6,1.2],['2 sessions',4.8,1.0],['2 sessions + subagents',8.4,4.5]],'','b2','Splash','mlx-serve',' s')});
-  G('g-cwall',{max:1150,pad:64,rows:pair([['One after the other',416.0,465.2],['As a pair',390.8,479.3],['Pair with subagents',860.9,1125.0]],'','b2','Splash','mlx-serve',' s')});
-  G('g-cn',{max:34,pad:56,rows:pair([['1 session',6.1,9.0],['2 sessions',15.4,15.6],['3 sessions',14.6,20.3],['4 sessions',28.0,33.1]],'','b2','Splash 1.5.0','mlx-serve',' s')});
-  G('g-c256',{max:25,pad:56,rows:[['Splash 1.5.0','',[[14.8,'o4','14.8 s']]],['Splash 1.6.0','rejected',[[24.4,'o4','24.4 s']]],['Splash 1.6.1','',[[17.45,'o4','17.5 s']]],['Splash 1.7.7','current',[[15.0,'','15.0 s']]],['mlx-serve','4 GB prompt cache',[[18.6,'b2','18.6 s']]]]});
+  function tri(rows,unit){var n=['Splash 1.7.8','Splash 1.5.0','mlx-serve 26.10.3'],c=['','o4','b2'];return rows.map(function(r){return [r[0],r[4]||'',[1,2,3].map(function(i){var f=r[i].toFixed(1)+unit;return [r[i],c[i-1],f,n[i-1]+' · '+r[0]+': '+f]})]})}
+  G('g-ctps',{max:150,pad:76,rows:tri([['1 session',129.1,134.6,91.7],['2 sessions',107.9,85.8,42.7],['2 sessions + subagents',96.1,79.4,40.0]],' tok/s')});
+  G('g-cmin',{max:100,pad:76,rows:tri([['1 session',83.2,84.8,55.0],['2 sessions',47.3,41.8,20.8],['2 sessions + subagents',11.4,15.2,6.6]],' tok/s')});
+  G('g-cttft',{max:15,pad:56,rows:tri([['1 session',0.6,1.5,0.9],['2 sessions',0.9,5.2,1.1],['2 sessions + subagents',3.7,7.5,14.2]],' s')});
+  G('g-cwall',{max:900,pad:64,rows:tri([['One after the other',331.9,303.6,409.1],['As a pair',258.3,384.7,351.0],['Pair with subagents',575.4,861.4,787.6]],' s')});
+  G('g-cn',{max:34,pad:56,rows:tri([['1 session',5.9,6.1,9.0],['2 sessions',13.9,15.0,15.6],['3 sessions',14.8,18.6,20.3],['4 sessions',16.6,22.2,33.1]],' s')});
+  G('g-c256',{max:25,pad:56,rows:[['Splash 1.5.0','',[[14.8,'o4','14.8 s']]],['Splash 1.6.0','rejected',[[24.4,'o4','24.4 s']]],['Splash 1.6.1','',[[17.45,'o4','17.5 s']]],['Splash 1.7.7','current',[[15.0,'','15.0 s']]],['Splash 1.7.8','same-day 1.7.7: 16.1 s',[[16.5,'','16.5 s']]],['mlx-serve','4 GB prompt cache',[[18.6,'b2','18.6 s']]]]});
 
   /* agents */
   G('g-hdone',{max:100,track:1,rows:pair([['Claude Code',100.0,100.0],['dsh',100.0,92.9],['OpenCode',92.9,92.9],['Pi',92.9,100.0]],'','o4','December','November','%')});
