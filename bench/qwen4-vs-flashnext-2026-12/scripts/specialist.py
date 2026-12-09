@@ -103,7 +103,15 @@ def target_from(args) -> "object":
     return Target(u.hostname or "localhost", u.port or 80, model)
 
 
-def _file_ok(path: Path, name: str) -> bool:
+def _file_ok(path: Path, name: str, root: Path = None) -> bool:
+    # The session writes this file: refuse a symlink or a path that leaves the work dir.
+    if path.is_symlink():
+        return False
+    if root is not None:
+        try:
+            path.resolve().relative_to(Path(root).resolve())
+        except ValueError:
+            return False
     if not path.is_file() or path.stat().st_size == 0:
         return False
     if name.endswith(".svg"):
@@ -167,13 +175,13 @@ def main(argv: list[str]) -> int:
     dest = Path(a.out) / task / f"{a.pack}-r{a.rep}"
     dest.mkdir(parents=True, exist_ok=True)
     produced = repo / file
-    ok = _file_ok(produced, file)
+    ok = _file_ok(produced, file, repo)
     if ok:
-        shutil.copyfile(produced, dest / file)
+        shutil.copyfile(produced, dest / file, follow_symlinks=False)
         if a.svgbench:
             mdir = MATRIX_LOGS / HARNESS / model_dir_name(a.pack, a.arm)
             mdir.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(produced, mdir / svg_artifact_name(a.svgbench, a.rep))
+            shutil.copyfile(produced, mdir / svg_artifact_name(a.svgbench, a.rep), follow_symlinks=False)
     record = {"pack": a.pack, "task": task, "rep": a.rep, "wall_s": round(wall, 1), "exit": code,
               "timeout": timed_out, "file_ok": ok, "harness_version": harness.version(HARNESS),
               "model_id": target.model_id}

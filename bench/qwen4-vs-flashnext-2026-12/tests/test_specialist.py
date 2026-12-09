@@ -255,3 +255,18 @@ def test_vision_probe_http_path(tmp_path):
                             "repetition_penalty", "reasoning_effort", "reasoning") if k in body]
     part = body["messages"][0]["content"][1]
     assert part["type"] == "image_url" and part["image_url"]["url"].startswith("data:image/png;base64,")
+
+
+def test_produced_symlink_is_refused(tmp_path):
+    import specialist
+    repo = tmp_path / "repo"; repo.mkdir()
+    secret = tmp_path / "secret.txt"; secret.write_text("<svg>x</svg>")
+    (repo / "out.svg").symlink_to(secret)
+    assert specialist._file_ok(repo / "out.svg", "out.svg", repo) is False
+    (repo / "real.svg").write_text("<svg>ok</svg>")
+    assert specialist._file_ok(repo / "real.svg", "real.svg", repo) is True
+
+
+def test_page_check_keeps_chrome_sandbox():
+    import page_check
+    assert "--disable-gpu-sandbox" not in page_check.BASE_FLAGS

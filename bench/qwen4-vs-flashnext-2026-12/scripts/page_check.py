@@ -25,7 +25,9 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -38,7 +40,9 @@ FRAME_MS = (0, 1000, 2000, 4000)
 WINDOW = "1280,800"
 CHROME_TIMEOUT_S = 90
 GL_FLAGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
-BASE_FLAGS = ["--headless=new", "--disable-gpu-sandbox", "--hide-scrollbars", "--no-first-run",
+# Chrome keeps its sandboxes on. Each run gets a throwaway profile, and the page is opened from its own empty
+# temp dir, so a generated page cannot read the results next to it through file://.
+BASE_FLAGS = ["--headless=new", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
               "--force-device-scale-factor=1", f"--window-size={WINDOW}", *GL_FLAGS]
 # Chrome logs console.error and uncaught exceptions at INFO level in headless mode, so match the message too.
 CONSOLE_ERROR = re.compile(r":ERROR:CONSOLE|CONSOLE.*(?:Uncaught|Error\b|Failed to load resource)")
@@ -138,21 +142,26 @@ def console_errors(stderr: str) -> list:
 
 
 def _chrome(args: list, capture: bool = False):
-    return subprocess.run([CHROME, *BASE_FLAGS, *args], capture_output=True, text=True,
-                          timeout=CHROME_TIMEOUT_S, stdin=subprocess.DEVNULL)
+    with tempfile.TemporaryDirectory(prefix="page-check-profile-") as profile:
+        return subprocess.run([CHROME, *BASE_FLAGS, f"--user-data-dir={profile}", *args], capture_output=True,
+                              text=True, timeout=CHROME_TIMEOUT_S, stdin=subprocess.DEVNULL)
 
 
 def run_chrome(path: Path, out: Path) -> tuple:
     """(dom html, console errors, frame names)."""
-    url = "file://" + str(path.resolve())
-    dump = _chrome(["--dump-dom", "--virtual-time-budget=4000", "--enable-logging=stderr", "--v=0", url])
-    frames = []
-    for ms in FRAME_MS:
-        name = f"frame-{ms}.png"
-        budget = [f"--virtual-time-budget={ms}"] if ms else []
-        _chrome([*budget, f"--screenshot={out / name}", url])
-        if (out / name).is_file():
-            frames.append(name)
+    out = Path(out).resolve()
+    with tempfile.TemporaryDirectory(prefix="page-check-page-") as tmp:
+        page = Path(tmp) / path.name
+        shutil.copyfile(path, page, follow_symlinks=False)
+        url = "file://" + str(page)
+        dump = _chrome(["--dump-dom", "--virtual-time-budget=4000", "--enable-logging=stderr", "--v=0", url])
+        frames = []
+        for ms in FRAME_MS:
+            name = f"frame-{ms}.png"
+            budget = [f"--virtual-time-budget={ms}"] if ms else []
+            _chrome([*budget, f"--screenshot={out / name}", url])
+            if (out / name).is_file():
+                frames.append(name)
     return dump.stdout, console_errors(dump.stderr), frames
 
 
