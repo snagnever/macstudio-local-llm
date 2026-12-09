@@ -1,0 +1,26 @@
+id: qwen3.5-122b-a10b
+title: 'Qwen3.5-122B-A10B (MTP GGUF): planning-slot challenger'
+status: unknown
+track: model-eval
+created: '2026-07-10'
+started: null
+finished: null
+question: null
+verdict: null
+models: []
+runtimes: []
+machine: null
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: 'Draft from backfill.py; status line: None'

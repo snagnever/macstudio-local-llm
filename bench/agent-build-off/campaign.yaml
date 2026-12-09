@@ -1,0 +1,34 @@
+id: agent-build-off
+title: 'Agent build-off: four stacks, one brief, one 3D game'
+status: done
+track: harness
+created: '2026-09-07'
+started: '2026-09-07'
+finished: '2026-09-08'
+question: null
+verdict: null
+models: []
+runtimes: []
+machine: null
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports:
+  - agent-build-off.html
+  - artifacts.html
+  demos:
+  - demos/claude-opus5
+  - demos/claude-qwen38
+  - demos/codex-astra
+  - demos/opencode-qwen38
+  - demos/opencode-qwen38-superpowers
+  prs: []
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: 'Draft from backfill.py; status line: > **Status:** closed. Source vendored, three self-reported
+  STATS files copied, one'

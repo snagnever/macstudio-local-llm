@@ -1,0 +1,28 @@
+id: stack-updates-2026-10
+title: Stack updates 2026-10-22 — runbook dos testes 1, 4, 5 e 6
+status: done
+track: runtime
+created: '2026-10-22'
+started: '2026-10-22'
+finished: '2026-11-01'
+question: null
+verdict: null
+models: []
+runtimes: []
+machine: null
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports: []
+  demos: []
+  prs: []
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: 'Draft from backfill.py; status line: > **Status (2026-10-23): concluída.** Resultados e recomendações
+  em [results/summary.md](results/summary.md). O Task 4 parou na banda de 32K, e os Tasks 8 e 9 foram
+  adicionados durante a campanha.'

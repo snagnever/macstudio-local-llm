@@ -1,0 +1,28 @@
+id: minicpm5-2b-support-2026-09
+title: 'MiniCPM5-2B: modelo de suporte em paralelo ao Flash-Next'
+status: done
+track: model-eval
+created: '2026-09-15'
+started: '2026-09-15'
+finished: '2026-10-09'
+question: null
+verdict: null
+models: []
+runtimes: []
+machine: null
+metrics: []
+links:
+  plans:
+  - plan-tuning.md
+  - plan.md
+  summary: results/summary.md
+  reports: []
+  demos: []
+  prs: []
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: 'Draft from backfill.py; status line: > **Status (2026-09-16): CONCLUÍDA.** Veredito: **não adotar**
+  como suporte residente do'

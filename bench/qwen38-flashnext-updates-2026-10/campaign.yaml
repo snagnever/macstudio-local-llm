@@ -1,0 +1,29 @@
+id: qwen38-flashnext-updates-2026-10
+title: 'Qwen3.8-Flash-Next: updates de runtime e de pesos do driver diário'
+status: done
+track: flash-next
+created: '2026-10-06'
+started: '2026-10-06'
+finished: '2026-10-07'
+question: null
+verdict: null
+models: []
+runtimes: []
+machine: null
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports: []
+  demos: []
+  prs: []
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: 'Draft from backfill.py; status line: > **Status (2026-10-07): concluída.** O driver diário passa
+  para mlx-serve 26.10.1 + ddalcu iQ-MLX-4.7bpw (T_turno 8.3 s a 32K e 8.9 s a 128K, contra 11.4 e 12.1
+  s do par anterior). Veredito em [results/summary.md](results/summary.md). O `--ple-gpu` não cabe na
+  config diária ([results/etapa-p.md](results/etapa-p.md)).'

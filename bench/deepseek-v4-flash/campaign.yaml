@@ -1,0 +1,30 @@
+id: deepseek-v4-flash
+title: deepseek-v4-flash
+status: standing
+track: model-eval
+created: '2026-07-07'
+started: '2026-07-07'
+finished: null
+question: null
+verdict: null
+models: []
+runtimes: []
+machine: null
+metrics: []
+links:
+  plans:
+  - plan-0731-ds4.md
+  - plan-phase-3.md
+  - plan-remaining-benches.md
+  - plan-tool-template.md
+  - plan-udq2kxl.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: 'Draft from backfill.py; status line: None'
