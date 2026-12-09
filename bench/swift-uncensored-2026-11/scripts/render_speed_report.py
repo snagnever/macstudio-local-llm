@@ -129,6 +129,9 @@ def _hero(d: dict) -> str:
             "and 256K of context. On average the uncensored packs write tokens a few percent slower. Reading the "
             "prompt and reusing the cache are the same within about 1%. Two starts of the server with one pack differ "
             f"by up to {h['noise']:.0f}%, so at a single context size the packs cannot be told apart.</p>"
+            '<p class="lead"><b>Update 2026-12-09:</b> the rig keeps only Heretic v2, the one pack that also ran '
+            'agent sessions. The other two packs were deleted to free disk. No pack is approved as the daily '
+            'model.</p>'
             '<div class="tiles">' + "".join(
                 f'<div class="tile"><p class="t-lab">{rr._e(lab)}</p><p class="t-big">{big}</p>'
                 f'<p class="t-sub">{rr._e(sub)}</p></div>' for lab, big, sub in tiles) + "</div>"

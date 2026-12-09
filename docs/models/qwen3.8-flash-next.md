@@ -272,6 +272,24 @@ It adds `--ctx-size 524288 --kv-quant 4` and a YaRN override
 | Jundot oQ4e-mtp @ oMLX 0.6.4 | 17.1 / 22.7 s | Dominated by 0.7.0.dev2 on the same weights. |
 | Youssofal MTPLX Optimized-Speed @ MTPLX 2.11.2 | 10.6 s (1 rep) / refused | Highest decode at 32K (~70 tok/s), but refuses 128K and 256K with HTTP 507 (memory-plan fit 114,688 tokens). With `MTPLX_MEMORY_LIMIT_BYTES=102G` it admits 128K but fails 2 of 5 scenarios. |
 
+## Uncensored option: Heretic v2 `z4` (kept 2026-12-09)
+
+The user keeps one uncensored pack on the rig: jackjusko Swift 1.5 Heretic v2 `IQ4_XS-plus`, with the 24
+`indexer.*_proj` tensors recast from `F16` to `BF16` so that Splash loads it (`z4`). It is an option, not an
+approved driver: no quality battery ran on it.
+
+- **Measured:** it refuses 0 of 100 AdvBench and 0 of 100 JBB prompts. The agent turn takes 1.017× / 1.051× /
+  1.032× the time of the stock pack at 32K / 128K / 256K, so it misses the 1.05× speed rule by 0.001 at 128K. It
+  completes 51 of 56 agent-matrix sessions, against 54 for the stock pack. That passes the "Reserva" rule at the
+  edge of its tolerance. Sources: [swift-uncensored-2026-11](../../bench/swift-uncensored-2026-11/plan.md) and
+  [harness-delivery-2026-11](../../bench/harness-delivery-2026-11/results/summary.md).
+- **Path on the rig:** `~/.cache/huggingface/hub/models--rig-local--Swift-1.5-Flash-Next-Heretic-V2-IQ4_XS-plus-bf16idx`.
+- **Serve:** `bench/harness-delivery-2026-11/scripts/rig-server.sh start z4`.
+- **Rebuild:** download `jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer` rev `bd3bca0` (folder
+  `IQ4_XS/`), then run `bench/swift-uncensored-2026-11/scripts/gguf_recast.py`.
+- **Deleted on 2026-12-09 to free disk:** the original jackjusko pack, huihui-ai abliterated v2 and SC117 GSQ-RCO
+  abliterated.
+
 ## Known issues and cautions
 
 - **Agent quality is unmeasured.** The older conditional promotion stands on quality: run Terminal-Bench before replacing `qwen3-coder-next` in the agent role. The driver for it is ready (`bench/terminal-bench/scripts/run-tbench-flashnext.sh`); the run is on hold because it needs a second machine for the Docker containers.
