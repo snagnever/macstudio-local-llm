@@ -75,6 +75,9 @@ def sketch_html(s: dict) -> str:
     return f'<!doctype html><meta charset="utf-8"><style>{SKETCH_CSS}</style><div class="w">{boxes}</div>'
 
 
+RECEIPT_W = 520
+
+
 def render(html_path: Path, png_path: Path, width: int, height: int) -> None:
     subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
                     f"--window-size={width},{height}", f"--screenshot={png_path}", "file://" + str(html_path.resolve())],
@@ -88,7 +91,9 @@ def generate(out: Path, seed: int = 1209, html_only: bool = False) -> dict:
     for r in receipts:
         (out / f"{r['id']}.html").write_text(receipt_html(r))
         if not html_only:
-            render(out / f"{r['id']}.html", out / r["image"], 420, 220 + 26 * len(r["items"]))
+            # 520 px: --headless=new lays the page out at least 500 px wide; a narrower window cuts the centered
+            # receipt on the right (2026-12-09 smoke: every price lost its last digit).
+            render(out / f"{r['id']}.html", out / r["image"], RECEIPT_W, 220 + 26 * len(r["items"]))
     sketches = []
     for s in SKETCHES:
         (out / f"{s['id']}.html").write_text(sketch_html(s))

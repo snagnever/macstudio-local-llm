@@ -180,6 +180,8 @@ def test_vision_fixtures_match_truth(tmp_path):
         assert all(label in page for label in s["elements"])
     assert json.loads((tmp_path / "a" / "truth.json").read_text()) == t1
     assert vision_fixtures.generate(tmp_path / "c", seed=7, html_only=True) != t1
+    # --headless=new lays a page out at least 500 px wide: a narrower receipt window cuts the prices.
+    assert vision_fixtures.RECEIPT_W >= 500
 
 
 TRUTH_RECEIPT = {"id": "receipt-1", "store": "Blue Harbor Cafe", "date": "2026-03-04",
