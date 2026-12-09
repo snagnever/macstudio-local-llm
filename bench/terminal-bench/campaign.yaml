@@ -1,16 +1,20 @@
 id: terminal-bench
-title: Terminal-Bench 2.0 backfill (Phase A tie-breaker + Phase B expansion)
-status: unknown
+title: Terminal-Bench 2.0 backfill (Phase A tie-breaker and Phase B expansion)
+status: done
 track: cross-model
 created: '2026-05-24'
-started: null
-finished: null
-question: null
-verdict: null
-models: []
-runtimes: []
-machine: null
-metrics: []
+started: '2026-05-24'
+finished: '2026-05-29'
+question: How do the Phase 1 and Phase 2 local models score on Terminal-Bench 2.0, the only end-to-end agentic-shell signal, and which is the best agent for the OpenCode default slot?
+verdict: qwen3-coder-next is the best local agent at 32.6%, ahead of qwen3.6-27b (31.5%) and qwen3.6-35b-a3b (28.1%), and the Gemmas' coding lead does not transfer to the agent loop.
+models: [qwen3-coder-next, qwen3.6-27b, qwen3.6-35b-a3b, gemma-4-26b-a4b, gemma-4-31b, gemma-4-e4b]
+runtimes: [lm-studio]
+machine: rig
+metrics:
+- {name: Terminal-Bench 2.0, value: 32.6, unit: '%', context: "qwen3-coder-next, 89 tasks, terminus-2, agent-timeout multiplier 0.5"}
+- {name: Terminal-Bench 2.0, value: 31.5, unit: '%', context: "qwen3.6-27b dense, same protocol"}
+- {name: Terminal-Bench 2.0, value: 28.1, unit: '%', context: "qwen3.6-35b-a3b @6bit, same protocol"}
+- {name: Terminal-Bench 2.0, value: 22.5, unit: '%', context: "gemma-4-31b dense, the best Gemma, same protocol"}
 links:
   plans:
   - plan-ds4-udq2kxl-remote.md
@@ -18,11 +22,21 @@ links:
   summary: null
   reports:
   - benchmark-charts.html
+  - quality-benchmarks-charts.html
+  - terminal-bench-scoreboard.html
   demos: []
-  prs: []
+  prs: [20]
   branch: null
   references: []
-depends_on: []
+depends_on: [gemma-4-phase2]
 superseded_by: null
-parts: []
-notes: 'Draft from backfill.py; status line: None'
+parts:
+- plan: plan.md
+  title: Phase A tie-breaker and Phase B expansion on the local models
+  status: done
+  verdict: All 7 local models measured by 2026-05-29; qwen3-coder-next leads at 32.6%.
+- plan: plan-ds4-udq2kxl-remote.md
+  title: DeepSeek-V4-Flash UD-Q2_K_XL on a remote Docker host
+  status: unknown
+  verdict: A runbook and launcher exist (2026-07-14) but no result was found; the UD-Q2_K_XL campaign log ends at Task 5.
+notes: 'Status inferred 2026-12-09: plan.md has no status line; docs/testing-plan.md "Step G - Terminal-Bench 2.0 backfill" is marked DONE 2026-05-29 with the final standings. The remote runbook was added later for the deepseek-v4-flash UD-Q2_K_XL campaign (PR #27 lists only the runbook and scripts for it, and no result file exists).'

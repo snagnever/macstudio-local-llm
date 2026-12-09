@@ -1,15 +1,15 @@
 id: qwen3.6-27b-ud-mlx
-title: Qwen3.6-27B — UD-MLX-6bit vs the dense-27B daily driver
+title: 'Qwen3.6-27B UD-MLX-6bit vs the dense-27B daily driver'
 status: unknown
 track: dense-27b
 created: '2026-07-10'
-started: null
+started: '2026-07-10'
 finished: null
-question: null
+question: Does Unsloth's dynamic UD-MLX-6bit build of Qwen3.6-27B buy enough quality for its 34% extra memory over the mlx-community 6-bit daily driver?
 verdict: null
-models: []
-runtimes: []
-machine: null
+models: [qwen3.6-27b]
+runtimes: [lm-studio, mlx-lm]
+machine: rig
 metrics: []
 links:
   plans:
@@ -17,10 +17,10 @@ links:
   summary: null
   reports: []
   demos: []
-  prs: []
+  prs: [26]
   branch: null
   references: []
 depends_on: []
 superseded_by: null
 parts: []
-notes: 'Draft from backfill.py; status line: None'
+notes: 'Status inferred 2026-12-09: plan.md has no status line. Its Results stop on 2026-07-10 after the speed probe (about 15.8 tok/s) and a failed scenario sweep (all 4 scenarios produced 0 output tokens, reasoning only); Phase 2 was stopped mid-jdhodges (28/40) and its restart is marked pending, Phase 3 is gated, and the Verdict section reads "pending". PR #26 merged these runbooks as WIP and no later doc records an outcome.'

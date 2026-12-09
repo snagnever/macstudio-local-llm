@@ -1,26 +1,30 @@
 id: lcb-phase1
-title: LiveCodeBench backfill for Phase 1 daily drivers
-status: unknown
-track: cross-model
+title: LiveCodeBench backfill for the Phase 1 daily drivers
+status: done
+track: model-eval
 created: '2026-05-22'
-started: null
-finished: null
-question: null
-verdict: null
-models: []
-runtimes: []
-machine: null
-metrics: []
+started: '2026-05-22'
+finished: '2026-05-24'
+question: Where do the three Phase 1 Qwen daily drivers land on LiveCodeBench v6, a contamination-resistant coding signal that HumanEval saturation hides?
+verdict: qwen3.6-27b leads LCB (62%), then qwen3-coder-next (56%) and qwen3.6-35b-a3b (54%), the same order as the knowledge benches, and the 14-point spread shows that HumanEval had saturated.
+models: [qwen3.6-27b, qwen3-coder-next, qwen3.6-35b-a3b]
+runtimes: [lm-studio]
+machine: rig
+metrics:
+- {name: LiveCodeBench v6, value: 62, unit: '%', context: "qwen3.6-27b, n=50, max-tokens 65536; 88% after the 2026-10-14 regrade"}
+- {name: LiveCodeBench v6, value: 56, unit: '%', context: "qwen3-coder-next, n=50; 84% after the regrade"}
+- {name: LiveCodeBench v6, value: 54, unit: '%', context: "qwen3.6-35b-a3b @6bit, n=50, 6 truncations; 82% after the regrade"}
+- {name: qwen3.6-27b wall-clock, value: 16.2, unit: h, context: "LCB n=50; coder-next took 42 min and 35b-a3b 4.6 h"}
 links:
   plans:
   - plan.md
   summary: null
   reports: []
   demos: []
-  prs: []
+  prs: [20, 65]
   branch: null
   references: []
-depends_on: []
+depends_on: [gemma-4-phase2]
 superseded_by: null
 parts: []
-notes: 'Draft from backfill.py; status line: None'
+notes: 'Status inferred 2026-12-09: plan.md has no status line; docs/testing-plan.md "Step C - add LiveCodeBench to the Phase 1 daily drivers" is marked DONE 2026-05-24 with these scores.'
