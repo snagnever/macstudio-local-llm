@@ -1,1 +1,375 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Mac Studio Local LLM — Benchmark campaigns</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Status of every benchmark campaign: table, kanban and timeline, with filters.">
+<style>
+:root{
+  color-scheme: light;
+  --plane:#f9f9f7; --surface:#fcfcfb; --surface-2:#f3f2ee;
+  --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+  --border:rgba(11,11,11,0.10); --baseline:#c3c2b7;
+  --accent:#2a78d6; --warn:#b06a00; --warn-bg:#fbf1dd;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4;
+  --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
+    --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
+    --border:rgba(255,255,255,0.10); --baseline:#383835;
+    --accent:#3987e5; --warn:#e0a63a; --warn-bg:#2a2312;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
+  --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
+  --border:rgba(255,255,255,0.10); --baseline:#383835;
+  --accent:#3987e5; --warn:#e0a63a; --warn-bg:#2a2312;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0}
+body{background:var(--plane); color:var(--ink); font-family:var(--sans); line-height:1.5; -webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px; margin:0 auto; padding:32px 20px 64px}
+header{display:flex; flex-wrap:wrap; gap:20px 32px; align-items:flex-end; justify-content:space-between}
+h1{font-size:1.7rem; font-weight:700; letter-spacing:-0.02em; margin:0; text-wrap:balance}
+.sub{color:var(--ink-2); max-width:70ch; margin:8px 0 0; font-size:0.98rem}
+.eyebrow{font-family:var(--mono); font-size:0.72rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); margin:0 0 6px}
+.tools{display:flex; gap:10px; align-items:center}
+button, input, select{font:inherit}
+button.theme, a.back, input.filter, select.filter{font-family:var(--mono); font-size:0.78rem; color:var(--ink); background:var(--surface);
+  border:1px solid var(--border); border-radius:7px; padding:7px 12px}
+button.theme, a.back{cursor:pointer; color:var(--ink-2); text-decoration:none}
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, [tabindex]:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+/* status colors, shared by the badges, the Kanban cards and the timeline bars */
+[data-status]{--c:var(--muted)}
+[data-status="done"]{--c:var(--s3)}
+[data-status="running"]{--c:var(--s1)}
+[data-status="blocked"]{--c:var(--s2)}
+[data-status="proposed"], [data-status="approved"]{--c:var(--s4)}
+[data-status="standing"]{--c:var(--s5)}
+[data-status="unknown"]{--c:var(--baseline)}
+[data-status="abandoned"], [data-status="superseded"], [data-status="idea"]{--c:var(--muted)}
+
+.controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:24px 0 0}
+input.filter{width:240px}
+select.filter{max-width:200px}
+label.chk{display:flex; gap:6px; align-items:center; font-family:var(--mono); font-size:0.74rem; color:var(--ink-2)}
+.count{margin-left:auto; font-family:var(--mono); font-size:0.72rem; color:var(--muted)}
+.tabs{display:flex; gap:4px; margin:18px 0 0; border-bottom:1px solid var(--border)}
+.tabs button{font-family:var(--mono); font-size:0.78rem; color:var(--ink-2); background:none; border:0; border-bottom:2px solid transparent;
+  padding:8px 14px; cursor:pointer; margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink); border-bottom-color:var(--accent)}
+.panel{margin-top:18px}
+
+.st{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:0.72rem; color:var(--ink-2); white-space:nowrap}
+.st::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--c)}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+
+.tablewrap{overflow-x:auto; border:1px solid var(--border); border-radius:12px; background:var(--surface)}
+table.ct{width:100%; border-collapse:collapse; font-size:0.88rem}
+table.ct th{text-align:left; font-family:var(--mono); font-size:0.68rem; letter-spacing:0.08em; text-transform:uppercase;
+  color:var(--muted); font-weight:500; padding:10px 14px; border-bottom:1px solid var(--border); white-space:nowrap}
+table.ct td{padding:11px 14px; vertical-align:top; border-bottom:1px solid var(--border)}
+table.ct tr.row{cursor:pointer}
+table.ct tr.row:hover td{background:var(--surface-2)}
+table.ct tr:last-child td{border-bottom:0}
+.c-name{font-weight:600}
+.c-id{display:block; font-family:var(--mono); font-size:0.7rem; color:var(--muted)}
+.period{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); white-space:nowrap}
+.verdict{color:var(--ink-2); max-width:44ch}
+.pills{display:flex; flex-wrap:wrap; gap:4px}
+a.pill, span.pill{font-family:var(--mono); font-size:0.68rem; color:var(--ink-2); text-decoration:none; border:1px solid var(--border);
+  border-radius:999px; padding:0 8px; background:var(--plane)}
+a.pill:hover{border-color:var(--baseline); color:var(--ink)}
+tr.none td{text-align:center; color:var(--muted); padding:28px}
+tr.detail td{background:var(--surface-2)}
+.detail-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px 28px}
+.detail-grid h4{margin:0 0 4px; font-family:var(--mono); font-size:0.66rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); font-weight:500}
+.detail-grid p{margin:0; font-size:0.86rem; color:var(--ink-2)}
+.detail-grid .wide{grid-column:1/-1}
+.metrics{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px}
+.metric b{display:block; font-family:var(--mono); font-size:1.05rem; font-weight:700; color:var(--ink)}
+.metric span{display:block; font-size:0.76rem; color:var(--ink-2)}
+.metric em{display:block; font-size:0.7rem; color:var(--muted); font-style:normal}
+ul.plain{list-style:none; margin:0; padding:0; font-size:0.84rem; color:var(--ink-2)}
+ul.plain li{margin:2px 0}
+button.linkish{font-family:var(--mono); font-size:0.78rem; color:var(--accent); background:none; border:0; padding:0; cursor:pointer}
+
+.placeholder{color:var(--muted); font-size:0.9rem; padding:28px; text-align:center; border:1px dashed var(--border); border-radius:12px}
+
+footer{margin-top:40px; color:var(--ink-2); font-size:0.82rem; max-width:82ch}
+footer code{font-family:var(--mono); font-size:0.9em; background:var(--surface-2); padding:1px 5px; border-radius:4px}
+footer a{color:var(--accent)}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">Campaigns</p>
+      <h1>Benchmark campaigns</h1>
+      <p class="sub">Every benchmark campaign in this repository, with its status, verdict and links. Generated from the
+      <code>campaign.yaml</code> manifests.</p>
+    </div>
+    <div class="tools">
+      <a class="back" href="index.html">index</a>
+      <button class="theme" id="themeBtn" type="button">theme: auto</button>
+    </div>
+  </header>
+
+  <div class="controls" role="search">
+    <input class="filter" id="q" type="search" placeholder="search: title, id, model, runtime" aria-label="Search campaigns">
+    <select class="filter" id="f-status" aria-label="Filter by status"></select>
+    <select class="filter" id="f-track" aria-label="Filter by track"></select>
+    <select class="filter" id="f-model" aria-label="Filter by model"></select>
+    <select class="filter" id="f-runtime" aria-label="Filter by runtime"></select>
+    <label class="chk"><input type="checkbox" id="f-closed"> Closed out column (Kanban)</label>
+    <span class="count" id="count" aria-live="polite"></span>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" data-tab="table" aria-selected="true">Table</button>
+    <button type="button" role="tab" data-tab="kanban" aria-selected="false">Kanban</button>
+    <button type="button" role="tab" data-tab="timeline" aria-selected="false">Timeline</button>
+  </div>
+
+  <div class="panel" id="view-table" role="tabpanel"></div>
+  <div class="panel" id="view-kanban" role="tabpanel" hidden></div>
+  <div class="panel" id="view-timeline" role="tabpanel" hidden></div>
+
+  <footer>Source: <code>bench/*/campaign.yaml</code> and <code>bench/backlog.yaml</code>, built by
+  <code>tools/campaigns/build.py</code>. Do not edit this page by hand; edit the manifests and rebuild.</footer>
+</div>
+
 <script type="application/json" id="campaigns-data"><!-- CAMPAIGNS_JSON --></script>
+<script>
+(function(){
+"use strict";
+const data = JSON.parse(document.getElementById("campaigns-data").textContent);
+const TABS = ["table","kanban","timeline"];
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const state = {tab:"table", q:"", status:"", track:"", model:"", runtime:"", closed:false};
+
+function uniq(key){
+  const all = data.campaigns.concat(data.backlog).flatMap(x => x[key] || []);
+  return Array.from(new Set(all)).sort((a,b) => a.localeCompare(b));
+}
+const MODELS = uniq("models"), RUNTIMES = uniq("runtimes");
+
+function el(tag, attrs){
+  const n = document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs || {})){
+    if(v == null || v === false) continue;
+    if(k === "class") n.className = v;
+    else if(k === "text") n.textContent = v;
+    else if(k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for(const kid of Array.prototype.slice.call(arguments, 2).flat()){
+    if(kid == null || kid === false) continue;
+    n.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return n;
+}
+function monthLabel(iso){
+  if(!iso) return "";
+  const p = iso.split("-");
+  return (MONTHS[Number(p[1]) - 1] || p[1]) + " " + p[0];
+}
+
+/* ---- state <-> hash ---- */
+function readHash(){
+  const p = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const pick = (k, allowed) => { const v = p.get(k); return v !== null && allowed.indexOf(v) >= 0 ? v : ""; };
+  state.tab = pick("tab", TABS) || "table";
+  state.status = pick("status", data.statuses);
+  state.track = pick("track", data.tracks);
+  state.model = pick("model", MODELS);
+  state.runtime = pick("runtime", RUNTIMES);
+  state.q = p.get("q") || "";
+  state.closed = p.get("closed") === "1";
+}
+function writeHash(){
+  const p = new URLSearchParams();
+  p.set("tab", state.tab);
+  for(const k of ["status","track","model","runtime","q"]) if(state[k]) p.set(k, state[k]);
+  if(state.closed) p.set("closed", "1");
+  const h = "#" + p.toString();
+  try{ history.replaceState(null, "", h); }catch(e){ location.hash = h; }
+}
+
+/* ---- controls ---- */
+const $ = id => document.getElementById(id);
+function fillSelect(sel, label, values){
+  sel.replaceChildren(el("option", {value:"", text:label}));
+  for(const v of values) sel.append(el("option", {value:v, text:v}));
+}
+function syncControls(){
+  $("q").value = state.q;
+  $("f-status").value = state.status;
+  $("f-track").value = state.track;
+  $("f-model").value = state.model;
+  $("f-runtime").value = state.runtime;
+  $("f-closed").checked = state.closed;
+}
+
+/* ---- filtering ---- */
+function matches(item){
+  if(state.status && item.status !== state.status) return false;
+  if(state.track && item.track !== state.track) return false;
+  if(state.model && (item.models || []).indexOf(state.model) < 0) return false;
+  if(state.runtime && (item.runtimes || []).indexOf(state.runtime) < 0) return false;
+  const q = state.q.trim().toLowerCase();
+  if(q){
+    const hay = [item.title, item.id].concat(item.models || [], item.runtimes || []).join(" ").toLowerCase();
+    if(hay.indexOf(q) < 0) return false;
+  }
+  return true;
+}
+
+const CT = window.CT = {
+  data: data,
+  state: state,
+  views: {},
+  filtered: () => data.campaigns.filter(matches),
+  filteredBacklog: () => data.backlog.filter(matches),
+  el: el,
+  monthLabel: monthLabel,
+  statusBadge: status => el("span", {class:"st", "data-status":status, text:status}),
+  setState: function(patch){
+    Object.assign(state, patch);
+    syncControls();
+    CT.render();
+  },
+  render: function(){
+    writeHash();
+    document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === state.tab)));
+    for(const t of TABS) $("view-" + t).hidden = t !== state.tab;
+    const campaigns = CT.filtered(), backlog = CT.filteredBacklog();
+    $("count").textContent = campaigns.length + " of " + data.campaigns.length + " campaigns";
+    const root = $("view-" + state.tab);
+    root.replaceChildren();
+    CT.views[state.tab](root, campaigns, backlog);
+  }
+};
+
+/* ---- Table view ---- */
+const expanded = new Set();
+
+function linkPills(links, limit){
+  const shown = limit ? links.slice(0, limit) : links;
+  const pills = shown.map(l => el("a", {class:"pill", href:l.href, title:l.label, target:"_blank", rel:"noopener",
+    onclick:e => e.stopPropagation(), text:l.kind}));
+  if(limit && links.length > limit) pills.push(el("span", {class:"pill", text:"+" + (links.length - limit)}));
+  return el("div", {class:"pills"}, pills);
+}
+function field(label, content, wide){
+  return el("div", {class:wide ? "wide" : null}, el("h4", {text:label}), content);
+}
+function campaignButton(id){
+  return el("button", {class:"linkish", type:"button", text:id, onclick:e => {
+    e.stopPropagation(); CT.setState({tab:"table", q:id, status:"", track:"", model:"", runtime:""});
+  }});
+}
+function detailCell(c){
+  const grid = el("div", {class:"detail-grid"});
+  if(c.question) grid.append(field("Question", el("p", {text:c.question}), true));
+  if(c.metrics.length){
+    grid.append(field("Metrics", el("div", {class:"metrics"}, c.metrics.map(m =>
+      el("div", {class:"metric"},
+        el("b", {text:m.value + (m.unit ? " " + m.unit : "")}),
+        el("span", {text:m.name}),
+        m.context ? el("em", {text:m.context}) : null))), true));
+  }
+  if(c.models.length) grid.append(field("Models", el("p", {text:c.models.join(", ")})));
+  if(c.runtimes.length) grid.append(field("Runtimes", el("p", {text:c.runtimes.join(", ")})));
+  if(c.machine) grid.append(field("Machine", el("p", {text:c.machine})));
+  if(c.parts.length){
+    grid.append(field("Parts", el("ul", {class:"plain"}, c.parts.map(p =>
+      el("li", {}, CT.statusBadge(p.status), " ", p.title, p.verdict ? " — " + p.verdict : ""))), true));
+  }
+  if(c.depends_on.length) grid.append(field("Depends on", el("p", {}, c.depends_on.map((id, i) => [i ? ", " : "", campaignButton(id)]))));
+  if(c.superseded_by) grid.append(field("Superseded by", el("p", {}, campaignButton(c.superseded_by))));
+  if(c.notes) grid.append(field("Notes", el("p", {text:c.notes}), true));
+  if(c.links.length) grid.append(field("Links", linkPills(c.links), true));
+  grid.append(field("Source", el("p", {class:"mono muted", text:c.source})));
+  return el("td", {colspan:5}, grid);
+}
+function toggle(id){
+  if(expanded.has(id)) expanded.delete(id); else expanded.add(id);
+  CT.render();
+}
+
+CT.views.table = function(root, campaigns){
+  const body = el("tbody");
+  if(!campaigns.length){
+    body.append(el("tr", {class:"none"}, el("td", {colspan:5, text:"No campaign matches the filters."})));
+  }
+  for(const c of campaigns){
+    const open = expanded.has(c.id);
+    const start = c.started || c.created;
+    body.append(el("tr", {class:"row", tabindex:"0", "aria-expanded":String(open), "data-id":c.id,
+        onclick:() => toggle(c.id),
+        onkeydown:e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); toggle(c.id); } }},
+      el("td", {}, CT.statusBadge(c.status)),
+      el("td", {}, el("span", {class:"c-name", text:c.title}), el("span", {class:"c-id", text:c.id})),
+      el("td", {class:"period", text:monthLabel(start) + (c.finished ? " → " + monthLabel(c.finished) : "")}),
+      el("td", {class:"verdict", text:c.verdict || ""}),
+      el("td", {}, linkPills(c.links, 3))));
+    if(open) body.append(el("tr", {class:"detail"}, detailCell(c)));
+  }
+  const head = el("thead", {}, el("tr", {}, ["Status","Campaign","Period","Verdict","Links"].map(t => el("th", {text:t}))));
+  root.append(el("div", {class:"tablewrap"}, el("table", {class:"ct"}, head, body)));
+};
+
+/* Kanban and Timeline arrive with the next task. */
+const placeholder = name => root => root.append(el("div", {class:"placeholder", text:name + " view: not built yet."}));
+CT.views.kanban = placeholder("Kanban");
+CT.views.timeline = placeholder("Timeline");
+
+/* ---- wiring ---- */
+fillSelect($("f-status"), "All statuses", data.statuses);
+fillSelect($("f-track"), "All tracks", data.tracks);
+fillSelect($("f-model"), "All models", MODELS);
+fillSelect($("f-runtime"), "All runtimes", RUNTIMES);
+
+function bind(id, key, ev, read){
+  $(id).addEventListener(ev, () => { state[key] = read($(id)); CT.render(); });
+}
+bind("q", "q", "input", n => n.value);
+bind("f-status", "status", "change", n => n.value);
+bind("f-track", "track", "change", n => n.value);
+bind("f-model", "model", "change", n => n.value);
+bind("f-runtime", "runtime", "change", n => n.value);
+bind("f-closed", "closed", "change", n => n.checked);
+document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
+  state.tab = b.dataset.tab; CT.render();
+}));
+window.addEventListener("hashchange", () => { readHash(); syncControls(); CT.render(); });
+
+const btn = $("themeBtn");
+function applyLabel(){ btn.textContent = "theme: " + (document.documentElement.getAttribute("data-theme") || "auto"); }
+btn.addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  const next = cur == null ? "light" : cur === "light" ? "dark" : null;
+  if(next) document.documentElement.setAttribute("data-theme", next); else document.documentElement.removeAttribute("data-theme");
+  try{ next ? localStorage.setItem("theme", next) : localStorage.removeItem("theme"); }catch(e){}
+  applyLabel();
+});
+try{ const s = localStorage.getItem("theme"); if(s) document.documentElement.setAttribute("data-theme", s); }catch(e){}
+applyLabel();
+
+readHash();
+syncControls();
+CT.render();
+})();
+</script>

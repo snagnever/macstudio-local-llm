@@ -1,0 +1,7 @@
+ideas:
+  - id: idea-one
+    title: Idea one
+    track: model-eval
+    created: 2026-12-01
+    question: Would model X beat Flash-Next?
+    models: [Model-X]

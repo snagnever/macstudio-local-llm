@@ -1,0 +1,66 @@
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from index import build_index, render_html
+from load import load_all
+
+HERE = Path(__file__).resolve().parent
+FIXTURES = HERE / "fixtures"
+TEMPLATE = (HERE.parent / "template.html").read_text(encoding="utf-8")
+REPO = HERE.parents[2]
+
+DOM_IDS = ("q", "f-status", "f-track", "f-model", "f-runtime", "f-closed",
+           "view-table", "view-kanban", "view-timeline")
+
+
+@pytest.fixture(scope="module")
+def page():
+    campaigns, backlog, issues = load_all(FIXTURES)
+    assert [i for i in issues if i.level == "error"] == []
+    return render_html(build_index(campaigns, backlog), TEMPLATE)
+
+
+def embedded(page):
+    m = re.search(r'<script type="application/json" id="campaigns-data">(.*?)</script>',
+                  page, re.S)
+    assert m, "embedded JSON script not found"
+    return json.loads(m.group(1))
+
+
+def test_page_embeds_parsable_json(page):
+    data = embedded(page)
+    assert len(data["campaigns"]) == 4
+    assert len(data["backlog"]) == 1
+    done = next(c for c in data["campaigns"] if c["id"] == "done-camp")
+    assert "</script><b>x</b>" in done["verdict"]
+
+
+def test_page_has_controls_tabs_and_panels(page):
+    for dom_id in DOM_IDS:
+        assert f'id="{dom_id}"' in page, dom_id
+    for tab in ("table", "kanban", "timeline"):
+        assert f'data-tab="{tab}"' in page, tab
+
+
+def test_page_loads_nothing_external(page):
+    tags = re.findall(r"<(?:script|link)\b[^>]*>", page)
+    for tag in tags:
+        assert not re.search(r'(?:src|href)\s*=\s*["\']?(?:https?:)?//', tag), tag
+    assert "@import" not in page
+
+
+def test_page_has_light_and_dark_tokens(page):
+    assert "--plane:#f9f9f7" in page
+    assert "prefers-color-scheme: dark" in page
+
+
+def test_site_index_links_the_dashboard():
+    html = (REPO / "reports" / "index.html").read_text(encoding="utf-8")
+    nav = re.search(r'<nav class="jump".*?</nav>', html, re.S).group(0)
+    assert re.findall(r'<a href="(#[^"]+)"', nav)[0] == "#campaigns"
+    section = re.search(r'<section class="block" id="campaigns">.*?</section>', html, re.S)
+    assert section and 'href="campaigns.html"' in section.group(0)
+    assert html.index('id="campaigns"') < html.index('id="flashnext"')
