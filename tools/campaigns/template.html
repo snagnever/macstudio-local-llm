@@ -105,6 +105,30 @@ ul.plain{list-style:none; margin:0; padding:0; font-size:0.84rem; color:var(--in
 ul.plain li{margin:2px 0}
 button.linkish{font-family:var(--mono); font-size:0.78rem; color:var(--accent); background:none; border:0; padding:0; cursor:pointer}
 
+.board{display:grid; grid-auto-flow:column; grid-auto-columns:minmax(220px,1fr); gap:14px; overflow-x:auto; align-items:start}
+.col{background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:10px; min-width:0}
+.col h3{display:flex; justify-content:space-between; margin:2px 4px 10px; font-family:var(--mono); font-size:0.72rem;
+  letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-2); font-weight:500}
+.col h3 span{color:var(--muted)}
+.col .empty{font-size:0.8rem; color:var(--muted); margin:4px}
+.card{display:block; width:100%; text-align:left; font-family:var(--sans); color:inherit; background:var(--surface);
+  border:1px solid var(--border); border-left:4px solid var(--c); border-radius:8px; padding:9px 11px; margin:0 0 8px}
+button.card{cursor:pointer}
+button.card:hover{border-color:var(--baseline); border-left-color:var(--c)}
+.card .k-title{display:block; font-size:0.88rem; font-weight:600; letter-spacing:-0.01em}
+.card .k-line{display:block; font-size:0.78rem; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px}
+.card .k-meta{display:flex; gap:10px; margin-top:6px; font-family:var(--mono); font-size:0.68rem; color:var(--muted)}
+
+.tlwrap{overflow-x:auto; border:1px solid var(--border); border-radius:12px; background:var(--surface); padding:6px}
+svg.tl{display:block; width:100%; min-width:760px; height:auto; font-family:var(--mono)}
+.tl text{fill:var(--ink-2); font-size:11px}
+.tl .tl-axis text{fill:var(--muted); font-size:10px}
+.tl .tl-grid{stroke:var(--border); stroke-width:1}
+.tl .tl-group text{fill:var(--ink); font-weight:700; font-size:11px; letter-spacing:0.06em}
+.tl .tl-bar{fill:var(--c); cursor:pointer}
+.tl .tl-bar[data-status="standing"]{opacity:0.35}
+.tl .tl-today{stroke:var(--accent); stroke-width:1; stroke-dasharray:3 3}
+
 .placeholder{color:var(--muted); font-size:0.9rem; padding:28px; text-align:center; border:1px dashed var(--border); border-radius:12px}
 
 footer{margin-top:40px; color:var(--ink-2); font-size:0.82rem; max-width:82ch}
@@ -331,10 +355,125 @@ CT.views.table = function(root, campaigns){
   root.append(el("div", {class:"tablewrap"}, el("table", {class:"ct"}, head, body)));
 };
 
-/* Kanban and Timeline arrive with the next task. */
-const placeholder = name => root => root.append(el("div", {class:"placeholder", text:name + " view: not built yet."}));
-CT.views.kanban = placeholder("Kanban");
-CT.views.timeline = placeholder("Timeline");
+/* ---- Kanban view ---- */
+const KANBAN_COLUMNS = [
+  {title:"Planned", statuses:["proposed","approved"]},
+  {title:"Running", statuses:["running","blocked"]},
+  {title:"Done", statuses:["done"]}
+];
+const CLOSED_COLUMN = {title:"Closed out", statuses:["abandoned","superseded"]};
+
+function kanbanCard(item, clickable){
+  const line = item.verdict || item.question || "";
+  const kids = [
+    el("span", {class:"k-title", text:item.title}),
+    line ? el("span", {class:"k-line", title:line, text:line}) : null,
+    el("span", {class:"k-meta"}, el("span", {text:item.status}),
+      el("span", {text:monthLabel(item.finished || item.started || item.created)}))
+  ];
+  const attrs = {"data-status":item.status, "data-id":item.id, class:"card"};
+  if(!clickable) return el("div", attrs, kids);
+  attrs.type = "button";
+  attrs.onclick = () => CT.setState({tab:"table", q:item.id});
+  return el("button", attrs, kids);
+}
+
+CT.views.kanban = function(root, campaigns, backlog){
+  const columns = [{title:"Backlog", items:backlog, clickable:false}];
+  const defs = KANBAN_COLUMNS.concat(state.closed ? [CLOSED_COLUMN] : []);
+  for(const d of defs){
+    columns.push({title:d.title, items:campaigns.filter(c => d.statuses.indexOf(c.status) >= 0), clickable:true});
+  }
+  root.append(el("div", {class:"board"}, columns.map(col =>
+    el("section", {class:"col"},
+      el("h3", {}, col.title, el("span", {text:String(col.items.length)})),
+      col.items.length ? col.items.map(i => kanbanCard(i, col.clickable)) : el("p", {class:"empty", text:"Nothing here."})))));
+};
+
+/* ---- Timeline view ---- */
+const SVG_NS = "http://www.w3.org/2000/svg";
+function svg(tag, attrs, text){
+  const n = document.createElementNS(SVG_NS, tag);
+  for(const [k,v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
+  if(text != null) n.textContent = text;
+  return n;
+}
+function dayNumber(iso){
+  const p = iso.split("-").map(Number);
+  return Date.UTC(p[0], p[1] - 1, p[2]) / 86400000;
+}
+function todayIso(){
+  const d = new Date();
+  const z = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate());
+}
+const LIVE = ["running","blocked","standing"];
+
+CT.views.timeline = function(root, campaigns){
+  if(!campaigns.length){
+    root.append(el("div", {class:"placeholder", text:"No campaign matches the filters."}));
+    return;
+  }
+  const today = todayIso();
+  const rows = campaigns.map(c => {
+    const start = c.started || c.created;
+    const end = c.finished || (LIVE.indexOf(c.status) >= 0 ? today : start);
+    return {c:c, start:start, end:end < start ? start : end};
+  });
+  const minIso = rows.map(r => r.start).sort()[0];
+  const maxIso = rows.map(r => r.end).concat([today]).sort().pop();
+  const first = minIso.split("-").map(Number), last = maxIso.split("-").map(Number);
+  const axisStart = Date.UTC(first[0], first[1] - 1, 1) / 86400000;
+  const axisEnd = Date.UTC(last[0], last[1], 1) / 86400000;   // first day after the last month
+  const months = (last[0] - first[0]) * 12 + (last[1] - first[1]) + 1;
+
+  const W = 1100, LABEL = 230, PAD = 14, ROW = 24, HEAD = 26, GROUP = 26;
+  const plotW = W - LABEL - PAD;
+  const x = d => LABEL + (d - axisStart) / (axisEnd - axisStart) * plotW;
+
+  const groups = data.tracks.map(t => ({track:t, rows:rows.filter(r => r.c.track === t)})).filter(g => g.rows.length);
+  const height = HEAD + groups.reduce((h, g) => h + GROUP + g.rows.length * ROW, 0) + 10;
+  const root_svg = svg("svg", {class:"tl", viewBox:"0 0 " + W + " " + height, role:"img",
+    "aria-label":"Campaign timeline grouped by track"});
+
+  const step = Math.ceil(months / 14);
+  for(let i = 0; i < months; i++){
+    const y = first[0] + Math.floor((first[1] - 1 + i) / 12), m = (first[1] - 1 + i) % 12;
+    const gx = x(Date.UTC(y, m, 1) / 86400000);
+    root_svg.append(svg("line", {class:"tl-grid", x1:gx, x2:gx, y1:HEAD - 6, y2:height - 6}));
+    if(i % step === 0){
+      root_svg.append(svg("g", {class:"tl-axis"}, null));
+      const label = MONTHS[m] + (m === 0 || i === 0 ? " " + y : "");
+      root_svg.lastChild.append(svg("text", {x:gx + 3, y:HEAD - 10}, label));
+    }
+  }
+  const tx = x(dayNumber(today));
+  root_svg.append(svg("line", {class:"tl-today", x1:tx, x2:tx, y1:HEAD - 6, y2:height - 6}));
+
+  let y = HEAD;
+  for(const g of groups){
+    const gg = svg("g", {class:"tl-group"});
+    gg.append(svg("text", {x:4, y:y + 17}, g.track.toUpperCase()));
+    root_svg.append(gg);
+    y += GROUP;
+    for(const r of g.rows){
+      const c = r.c;
+      const name = c.title.length > 34 ? c.title.slice(0, 33) + "…" : c.title;
+      const row = svg("g", {});
+      row.append(svg("text", {x:LABEL - 8, y:y + 15, "text-anchor":"end"}, name));
+      const x1 = x(dayNumber(r.start)), x2 = x(dayNumber(r.end));
+      const width = Math.max(x2 - x1, 4);
+      const period = r.end === r.start ? monthLabel(r.start) : monthLabel(r.start) + " → " + (c.finished ? monthLabel(r.end) : "today");
+      const bar = svg("rect", {class:"tl-bar", "data-status":c.status, x:x1, y:y + 4, width:width, height:ROW - 10, rx:3});
+      bar.append(svg("title", {}, c.title + " — " + c.status + " — " + period));
+      bar.addEventListener("click", () => CT.setState({tab:"table", q:c.id}));
+      row.append(bar);
+      root_svg.append(row);
+      y += ROW;
+    }
+  }
+  root.append(el("div", {class:"tlwrap"}, root_svg));
+};
 
 /* ---- wiring ---- */
 fillSelect($("f-status"), "All statuses", data.statuses);

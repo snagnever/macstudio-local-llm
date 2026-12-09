@@ -64,3 +64,9 @@ def test_site_index_links_the_dashboard():
     section = re.search(r'<section class="block" id="campaigns">.*?</section>', html, re.S)
     assert section and 'href="campaigns.html"' in section.group(0)
     assert html.index('id="campaigns"') < html.index('id="flashnext"')
+
+
+def test_views_registered(page):
+    assert "CT.views.kanban =" in page
+    assert "CT.views.timeline =" in page
+    assert "not built yet" not in page
