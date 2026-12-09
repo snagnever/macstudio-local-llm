@@ -130,14 +130,15 @@ splash_pack() {
     i2s) HUB=ukisai/Swift-Inkling-2-Mini-GGUF; VARIANT=Q4_K_M; MODEL_REV=9200a6d7c23bbc6f9c4438788855b07ec7a645eb
         DRAFT_ARGS=" --draft-model incoai/Inkling-2-Mini-DFlash2 --draft-revision 4f9088ea66c21f2b99ed657d1941c306b03e84d2" ;;
     # qwen4-vs-flashnext-2026-12: q8/q6 = unsloth Qwen4-35B-A3B UD-Q8_K_XL / UD-Q6_K_XL (split in their folders, one
-    # revision); sp = Egzakta Kvark-Sparkle-2.1 Q8_0; lq = headroomlabs LeanQwen Q8_0. All need Splash 1.7.8 and pin the
+    # revision); sp = Egzakta Kvark-Sparkle-2.1 Q8_0; lq = headroomlabs LeanQwen Q8_0 (Splash names its split target by
+    # the folder, LeanQwen-35B-A3B-Q8_0, so ":Q8_0" matches nothing). All need Splash 1.7.8 and pin the
     # q4 draft for the same --offline reason.
     q8|q6) HUB=unsloth/Qwen4-35B-A3B-GGUF; MODEL_REV=3260a77d6f04ad2a5b227b1915b6a1d148140fad
         [[ "$1" == q8 ]] && VARIANT=UD-Q8_K_XL || VARIANT=UD-Q6_K_XL
         DRAFT_ARGS=" --draft-model RadixArk/Qwen4-35B-A3B-Dflash2 --draft-revision cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7" ;;
     sp) HUB=Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF; VARIANT=Q8_0; MODEL_REV=306a27333500b073e61e6a057afaf05f07017118
         DRAFT_ARGS=" --draft-model RadixArk/Qwen4-35B-A3B-Dflash2 --draft-revision cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7" ;;
-    lq) HUB=headroomlabs/LeanQwen-35B-A3B-GGUF; VARIANT=Q8_0; MODEL_REV=ac887ef4e3ca7b025d3c6b527aa85628023d6ad1
+    lq) HUB=headroomlabs/LeanQwen-35B-A3B-GGUF; VARIANT=LeanQwen-35B-A3B-Q8_0; MODEL_REV=ac887ef4e3ca7b025d3c6b527aa85628023d6ad1
         DRAFT_ARGS=" --draft-model RadixArk/Qwen4-35B-A3B-Dflash2 --draft-revision cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7" ;;
     *) echo "FLASHNEXT_SPLASH_PACK must be k2, z0, z1, z2, z3, z4, q4, i2s, q8, q6, sp or lq" >&2; exit 64 ;;
   esac
