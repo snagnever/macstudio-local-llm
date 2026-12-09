@@ -427,7 +427,7 @@ CT.views.timeline = function(root, campaigns){
   const axisEnd = Date.UTC(last[0], last[1], 1) / 86400000;   // first day after the last month
   const months = (last[0] - first[0]) * 12 + (last[1] - first[1]) + 1;
 
-  const W = 1100, LABEL = 230, PAD = 14, ROW = 24, HEAD = 26, GROUP = 26;
+  const W = 1100, LABEL = 300, PAD = 14, ROW = 24, HEAD = 26, GROUP = 26;
   const plotW = W - LABEL - PAD;
   const x = d => LABEL + (d - axisStart) / (axisEnd - axisStart) * plotW;
 
