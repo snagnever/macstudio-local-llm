@@ -1,0 +1,12 @@
+13:30:08 Done · request 87 · input 293 · cached 256 · output 19 · TTFT 0.1s · 17.8 tok/s · 3.6 tok/cycle
+13:30:28 Started · request 88 · input 227 · cached 32 · reuse ended: KV matched 32 tokens past the last state · effort absent · enable_thinking false · thinking off
+13:30:30 Done · request 88 · input 227 · cached 32 · deduplicated 32 · output 8 · TTFT 3.1s · 81.8 tok/s · 2.3 tok/cycle
+13:30:47 Started · request 89 · input 291 · cached 256 · reuse ended: prompt parts from the cache at 256 · effort absent · enable_thinking false · thinking off
+13:30:48 Done · request 89 · input 291 · cached 256 · output 23 · TTFT 0.2s · 20.3 tok/s · 2.8 tok/cycle
+13:31:04 Done · request 55 · input 256,696 · cached 32 · deduplicated 128,288 · output 876 · TTFT 632.8s · 108.5 tok/s · 3.9 tok/cycle
+13:31:04 Started · request 90 · input 256,657 · cached 256,640 · reuse ended: prompt parts from the cache at 256,640 · effort xhigh · thinking on
+13:31:04 Done · request 90 · input 256,657 · cached 256,640 · output 1 · TTFT 0.1s
+13:31:04 Started · request 91 · input 257,727 · cached 256,640 · reuse ended: prompt parts from the cache at 256,640 · effort xhigh · thinking on
+13:31:07 Started · request 92 · input 227 · cached 32 · reuse ended: KV matched 32 tokens past the last state · effort absent · enable_thinking false · thinking off
+13:31:08 Done · request 92 · input 227 · cached 32 · deduplicated 32 · output 8 · TTFT 0.4s · 36.2 tok/s · 2.0 tok/cycle
+13:31:22 Done · request 91 · input 257,727 · cached 256,640 · output 1,620 · TTFT 1.6s · 99.7 tok/s · 3.6 tok/cycle

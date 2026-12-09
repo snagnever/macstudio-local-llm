@@ -26,6 +26,20 @@ PROVIDER = "rig"
 PASSTHROUGH = ("LANG", "TERM")
 
 
+# HARNESS_EFFORT, HARNESS_CONTEXT and HARNESS_MAX_OUTPUT override the three defaults above. They are read at call
+# time, so a campaign (or a test) sets them per run without reloading the module.
+def effort() -> str:
+    return os.environ.get("HARNESS_EFFORT") or EFFORT
+
+
+def context() -> int:
+    return int(os.environ.get("HARNESS_CONTEXT") or CONTEXT)
+
+
+def max_output() -> int:
+    return int(os.environ.get("HARNESS_MAX_OUTPUT") or MAX_OUTPUT)
+
+
 @dataclass(frozen=True)
 class Target:
     host: str
@@ -61,7 +75,7 @@ def _base_env(home: Path) -> dict[str, str]:
 
 def _opencode_config(target: Target) -> str:
     model = f"{PROVIDER}/{target.model_id}"
-    agent = {"model": model, "variant": EFFORT}
+    agent = {"model": model, "variant": effort()}
     cfg = {
         "model": model,
         "provider": {PROVIDER: {
@@ -69,8 +83,8 @@ def _opencode_config(target: Target) -> str:
             "options": {"baseURL": f"{target.url}/v1", "apiKey": "local"},
             "models": {target.model_id: {
                 "name": target.model_id, "reasoning": True, "tool_call": True,
-                "limit": {"context": CONTEXT, "output": MAX_OUTPUT},
-                "variants": {EFFORT: {"reasoningEffort": EFFORT}}}}}},
+                "limit": {"context": context(), "output": max_output()},
+                "variants": {effort(): {"reasoningEffort": effort()}}}}}},
         "agent": {"build": agent, "plan": agent},
         "permission": {"edit": "allow", "bash": "allow"},
     }
@@ -83,10 +97,10 @@ def _opencode_config(target: Target) -> str:
 
 def _claude(prompt: str, home: Path, target: Target):
     env = {"ANTHROPIC_BASE_URL": target.url, "ANTHROPIC_AUTH_TOKEN": "local",
-           "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "CLAUDE_CODE_MAX_CONTEXT_TOKENS": str(CONTEXT),
-           "CLAUDE_CODE_EFFORT_LEVEL": EFFORT, "CLAUDE_CONFIG_DIR": str(home / ".claude"),
+           "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "CLAUDE_CODE_MAX_CONTEXT_TOKENS": str(context()),
+           "CLAUDE_CODE_EFFORT_LEVEL": effort(), "CLAUDE_CONFIG_DIR": str(home / ".claude"),
            # 2.1.334 silently resends a 400 or 422 without the earlier thinking; keep the error visible instead.
-           "CLAUDE_CODE_DISABLE_REPLAYED_THINKING_PROBE": "1", "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(MAX_OUTPUT)}
+           "CLAUDE_CODE_DISABLE_REPLAYED_THINKING_PROBE": "1", "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(max_output())}
     for var in ("ANTHROPIC_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",
                 "ANTHROPIC_DEFAULT_OPUS_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL"):
         env[var] = target.model_id
@@ -111,7 +125,7 @@ def _dsh(prompt: str, home: Path, target: Target):
 
 
 def _pi(prompt: str, home: Path, target: Target):
-    argv = [_bin("pi"), "-p", prompt, "--provider", PROVIDER, "--model", target.model_id, "--thinking", EFFORT,
+    argv = [_bin("pi"), "-p", prompt, "--provider", PROVIDER, "--model", target.model_id, "--thinking", effort(),
             "--no-extensions", "--no-skills", "--no-prompt-templates", "--no-context-files", "--offline"]
     if (version_tuple("pi") or ()) >= (1,):
         argv.append("--no-mcp")  # 1.x connects MCP servers by default
@@ -195,15 +209,15 @@ def prepare(name: str, home: Path, target: Target) -> None:
             f"    {PROVIDER}:\n      displayName: rig\n      api: openai-completions\n"
             f"      baseURL: {target.url}/v1\n      apiKeyEnv: RIG_API_KEY\n      models:\n"
             f"        - id: \"{target.model_id}\"\n          input: [text]\n"
-            f"          reasoningEfforts: {{ {EFFORT}: {EFFORT} }}\n"
+            f"          reasoningEfforts: {{ {effort()}: {effort()} }}\n"
             f"agent-default-model:\n  provider: {PROVIDER}\n  model: \"{target.model_id}\"\n"
-            f"  reasoningEffort: {EFFORT}\n")
+            f"  reasoningEffort: {effort()}\n")
     elif name == "pi":
         (home / ".pi/agent").mkdir(parents=True, exist_ok=True)
         (home / ".pi/agent/models.json").write_text(json.dumps({"providers": {PROVIDER: {
             "baseUrl": f"{target.url}/v1", "api": "openai-completions", "apiKey": "local",
             "models": [{"id": target.model_id, "name": target.model_id, "reasoning": True, "input": ["text"],
-                        "contextWindow": CONTEXT, "maxTokens": MAX_OUTPUT}]}}}, indent=2))
+                        "contextWindow": context(), "maxTokens": max_output()}]}}}, indent=2))
 
 
 def _dsh_patches() -> bool:
@@ -220,8 +234,8 @@ def _dsh_patch_list(target: Target) -> list[dict]:
     return [
         {"id": "llm-pi-ai", "config": {"providers": {PROVIDER: {
             "displayName": "rig", "api": "openai-completions", "baseURL": f"{target.url}/v1", "apiKeyEnv": "RIG_API_KEY",
-            "models": [{"id": target.model_id, "input": ["text"], "reasoningEfforts": {EFFORT: EFFORT}}]}}}},
-        {"id": "agent-default-model", "config": {"provider": PROVIDER, "model": target.model_id, "reasoningEffort": EFFORT}},
+            "models": [{"id": target.model_id, "input": ["text"], "reasoningEfforts": {effort(): effort()}}]}}}},
+        {"id": "agent-default-model", "config": {"provider": PROVIDER, "model": target.model_id, "reasoningEffort": effort()}},
         {"id": "tool-web", "config": {"search": False, "fetch": True}},
         {"id": "web-search-deepseek", "disabled": True},
     ]

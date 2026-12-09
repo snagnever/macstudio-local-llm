@@ -8,6 +8,10 @@
 # --sessions N runs N sessions per penalty (default 5). --suffix S writes <arm>-fp0-S.jsonl and tags the server
 # run toolcall-S, so a second probe of the same arm keeps the first one's files. --max-tokens N caps each tool
 # turn (default 512, the historical cap; Task 10 traced every turn-1 failure to it).
+# Campaign knobs (qwen4-vs-flashnext-2026-12), all optional and defaulting to the historical behaviour:
+# TOOLCALL_CTX (default 65536) is the boot context and part of the touched results file name; TOOLCALL_PROFILES
+# (default "0 1") lists the frequency-penalty profiles to run (fp0, fp1); TOOLCALL_SAMPLING (default
+# "--temperature 1.0 --top-p 0.95 --top-k 20") is the sampling flags of tool_loop.py.
 # usage: toolcall-probe.sh <arm> [--sessions N] [--suffix S] [--max-tokens N] [--print]
 set -euo pipefail
 ARM="${1:?usage: $0 <arm> [--sessions N] [--suffix S] [--max-tokens N] [--print]}"; shift
@@ -25,11 +29,21 @@ done
 HERE="${TOOLCALL_CAMPAIGN_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 REPO="$(cd "$HERE/../.." && pwd)"
 OUT="$HERE/results/toolcall"
+CTX="${TOOLCALL_CTX:-65536}"
+PROFILES="${TOOLCALL_PROFILES:-0 1}"
+SAMPLING="${TOOLCALL_SAMPLING:---temperature 1.0 --top-p 0.95 --top-k 20}"
+for fp in $PROFILES; do
+  case "$fp" in 0|1) ;; *) echo "toolcall-probe: TOOLCALL_PROFILES takes 0 and 1: $fp" >&2; exit 64 ;; esac
+done
 TL="$REPO/bench/qwen3.8-prefix-cache/scripts/tool_loop.py"
 run_fp() {  # run_fp <penalty>
-  echo "python3 '$TL' --base-url \"\$BASE_URL\" --model \"\$MODEL_ID\" --runtime $ARM --runtime-revision \"\$(date -u +%F)\" --model-revision n/a --arm $ARM --session-id $ARM-fp$1$SUFFIX-s\$s-\$(date -u +%s) --output '$OUT/$ARM-fp$1$SUFFIX.jsonl' --turns 4 --temperature 1.0 --top-p 0.95 --top-k 20 --reasoning-effort xhigh --frequency-penalty $1 --max-tokens $MAXTOK"
+  echo "python3 '$TL' --base-url \"\$BASE_URL\" --model \"\$MODEL_ID\" --runtime $ARM --runtime-revision \"\$(date -u +%F)\" --model-revision n/a --arm $ARM --session-id $ARM-fp$1$SUFFIX-s\$s-\$(date -u +%s) --output '$OUT/$ARM-fp$1$SUFFIX.jsonl' --turns 4 $SAMPLING --reasoning-effort xhigh --frequency-penalty $1 --max-tokens $MAXTOK"
 }
-# run-candidate.sh attaches memory samples to results/<arm>-65536-t1.0-toolcall.jsonl after the command: create it.
-EXEC="mkdir -p '$OUT' && rm -f '$OUT/$ARM-fp0$SUFFIX.jsonl' '$OUT/$ARM-fp1$SUFFIX.jsonl' && touch '$HERE/results/$ARM-65536-t1.0-toolcall$SUFFIX.jsonl'"
-EXEC+=" && for s in \$(seq $SESSIONS); do $(run_fp 0); done; for s in \$(seq $SESSIONS); do $(run_fp 1); done"
-exec bash "$HERE/scripts/run-arm.sh" "$ARM" 65536 --tag "toolcall$SUFFIX" --exec "$EXEC" ${PASS[@]+"${PASS[@]}"}
+# run-candidate.sh attaches memory samples to results/<arm>-<ctx>-t1.0-toolcall.jsonl after the command: create it.
+EXEC="mkdir -p '$OUT'"
+RM=""; for fp in $PROFILES; do RM+=" '$OUT/$ARM-fp$fp$SUFFIX.jsonl'"; done
+EXEC+=" && rm -f${RM}"
+EXEC+=" && touch '$HERE/results/$ARM-$CTX-t1.0-toolcall$SUFFIX.jsonl'"
+SEP=" &&"
+for fp in $PROFILES; do EXEC+="$SEP for s in \$(seq $SESSIONS); do $(run_fp "$fp"); done"; SEP=";"; done
+exec bash "$HERE/scripts/run-arm.sh" "$ARM" "$CTX" --tag "toolcall$SUFFIX" --exec "$EXEC" ${PASS[@]+"${PASS[@]}"}

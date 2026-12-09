@@ -246,12 +246,12 @@ A decisão de usar o Qwen4 como especialista fica com o usuário.
 | `.../scripts/vision_fixtures.py`, `vision_probe.py` | Create | recibos e esboço sintéticos com gabarito; sonda de visão |
 | `.../scripts/matrix_usage.py` | Create | junta os registros da matriz com o `splash_usage.py` |
 | `.../scripts/rules.py` | Create | as regras de decisão da §5, sobre os JSON de `results/` |
-| `.../tests/` | Create | `conftest.py`, `qf_helpers.py`, `test_arms.py`, `test_download.py`, `test_queue.py`, `test_tools.py`, `test_specialist.py`, `test_rules.py` |
+| `.../tests/` | Create | `conftest.py`, `qf_helpers.py`, `test_qf_arms.py`, `test_download.py`, `test_queue.py`, `test_qf_tools.py`, `test_profiles.py`, `test_specialist.py`, `test_rules.py` |
 
 Comando dos testes, no MacBook e no rig:
 
 ```bash
-uv run --no-project --with pytest python -m pytest bench/qwen4-vs-flashnext-2026-12/tests bench/stack-updates-2026-12/tests bench/harness-delivery-2026-11/tests -q
+uv run --no-project --with pytest python -m pytest --import-mode=importlib bench/qwen4-vs-flashnext-2026-12/tests bench/stack-updates-2026-12/tests bench/stack-updates-2026-10/tests bench/harness-delivery-2026-11/tests bench/qwen3.8-prefix-cache/tests/test_tool_loop.py -q
 ```
 
 ### 8.4 Paradas
@@ -276,7 +276,7 @@ Pare e pergunte ao usuário quando:
 
 ### Task 1: Splash 1.7.8 e packs novos no `run-candidate.sh` e no `rig-server.sh`
 
-**Files:** Modify `run-candidate.sh:54-55, 98-126, 493-548, 664-665` e `rig-server.sh`; Test `tests/test_arms.py`.
+**Files:** Modify `run-candidate.sh:54-55, 98-126, 493-548, 664-665` e `rig-server.sh`; Test `tests/test_qf_arms.py`.
 
 **Interfaces:** Produces os braços do RC `k2k q4k q8k q6k spk lqk` (sufixo `k` = `SPLASH_178`, `--runtime-revision v1.7.8-verify-auto…`), `FLASHNEXT_SPLASH_TAG=1.7.8` aceito pelos braços `rc*`, `FLASHNEXT_EFFORT=high` aceito, e `rig-server.sh start <k2|q8|q6|sp|lq>` com `RIG_SPLASH_TAG=1.7.8`.
 
@@ -291,7 +291,7 @@ Pare e pergunte ao usuário quando:
 
 ### Task 2: `run-arm.sh` e `serve-vision.sh` da campanha
 
-**Files:** Create `scripts/run-arm.sh`, `scripts/serve-vision.sh`; Test `tests/test_arms.py`.
+**Files:** Create `scripts/run-arm.sh`, `scripts/serve-vision.sh`; Test `tests/test_qf_arms.py`.
 
 **Interfaces:**
 - `run-arm.sh <braço> <ctx> [args do RC]`, braço em `k2k q8h q8x q6h sph lqh q4h` (o `q4h` usa o braço `q4k` do RC). Para um braço `rc*`, `PACK=<braço>` escolhe o pack. `PROFILE=agente` troca o perfil de sampling (padrão `geral`). Ele limpa `CLAUDE* ANTHROPIC* FLASHNEXT_SPLASH_* FLASHNEXT_EFFORT QWEN38_*`, lê o perfil em `profiles.sh`, exporta `FLASHNEXT_SPLASH_TAG=1.7.8`, `FLASHNEXT_SPLASH_XARGS="--reasoning-effort <e> --sampling-default …"`, `FLASHNEXT_SPLASH_REVX=-e<e>`, `FLASHNEXT_EFFORT=<e>`, `CLAUDE_CODE_MAX_OUTPUT_TOKENS=131072`, `CLAUDE_BIN=~/.local/opt/harness/claude-2.1.337/claude`, e grava em `results/` e `logs/`. Braço desconhecido: exit 64.
@@ -313,7 +313,7 @@ Pare e pergunte ao usuário quando:
 
 ### Task 4: Ferramentas de medição e regras
 
-**Files:** Create `splash_usage.py`, `script_mix.py`, `ptbr_probe.py`, `prompts/ptbr-30.jsonl`, `ferry_probe.py`, `repo_qa.py`, `prompts/repo-qa.json`, `matrix_usage.py`, `rules.py`, `swap_cost.sh`; Test `tests/test_tools.py`, `tests/test_rules.py`.
+**Files:** Create `splash_usage.py`, `script_mix.py`, `ptbr_probe.py`, `prompts/ptbr-30.jsonl`, `ferry_probe.py`, `repo_qa.py`, `prompts/repo-qa.json`, `matrix_usage.py`, `rules.py`, `swap_cost.sh`; Test `tests/test_qf_tools.py`, `tests/test_rules.py`.
 
 **Interfaces:**
 - `splash_usage.window(log: Path, t0: datetime, t1: datetime) -> dict` com `calls`, `input_tokens`, `cached_tokens`, `output_tokens`, `efforts: dict[str, int]`, lidos das linhas `Started ·` e `Done ·`.
@@ -394,7 +394,7 @@ Pare e pergunte ao usuário quando:
 - [ ] **Step 1: `queue-d.txt`**, com o pack escolhido (`$CHOSEN`) e o `k2k`:
   - 5 tarefas × 2 braços × 3 reps com `specialist.py`, com `PROFILE=agente`, servidor de 262144, `HARNESS_CONTEXT=262144` e `HARNESS_MAX_OUTPUT=131072`, pelo `sampling_proxy.py`;
   - as 25 perguntas do SVGBench que o `qwen3.8-flash-next` já tem em `bench/harness-matrix/logs/opencode/`, 1 rep por braço;
-  - `ferry_probe.py` com servidor de 262144 e de 393216 (prompts de ~130K e ~261K, mais 131072 de resposta) e `repo_qa.py` com servidor de 393216, em `k2k`, no escolhido e no `lqh`. O `k2` passa do contexto nativo de 262144 só no servidor de 393216, com YaRN fator 2.0, como a Qwen indica;
+  - `ferry_probe.py` com servidor de 262144 e de 393216 (prompts de ~130K e ~261K, mais 131072 de resposta) e `repo_qa.py` com servidor de 393216, em `k2k`, no escolhido e no `lqh`. O `k2` passa do contexto nativo de 262144 só no servidor de 393216, com o YaRN estático que o Splash liga sozinho acima da janela nativa (a Qwen indica ajustar o fator ao contexto);
   - `vision_probe.py` com `serve-vision.sh k2` e `serve-vision.sh <escolhido>`.
 - [ ] **Step 2: Capturas e notas:** `page_check.py` em cada arquivo; a skill `svgbench-eval` para as notas do SVGBench.
 - [ ] **Step 3: Pares cegos:** `blind_pairs.py`. Claude julga cada par com a rubrica e grava `results/specialist/claude-verdicts.json` sem ler a chave.
