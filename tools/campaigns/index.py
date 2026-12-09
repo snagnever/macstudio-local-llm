@@ -1,0 +1,102 @@
+"""Build the JSON index of campaigns and the backlog, and embed it in the page."""
+
+from __future__ import annotations
+
+import json
+from urllib.parse import urlparse
+
+from schema import STATUSES, TRACKS
+
+SCHEMA_VERSION = 1
+REPO_URL = "https://github.com/snagnever/macstudio-local-llm"
+PLACEHOLDER = "<!-- CAMPAIGNS_JSON -->"
+
+
+def _reference(url: str) -> dict:
+    return {"kind": "reference", "label": urlparse(url).netloc or url, "href": url}
+
+
+def _campaign_links(cid: str, links: dict) -> list[dict]:
+    blob = f"{REPO_URL}/blob/main/bench/{cid}/"
+    tree = f"{REPO_URL}/tree/main/bench/{cid}/"
+    out: list[dict] = []
+    for rel in links.get("plans") or []:
+        out.append({"kind": "plan", "label": rel, "href": blob + rel})
+    if links.get("summary"):
+        out.append({"kind": "summary", "label": links["summary"],
+                    "href": blob + links["summary"]})
+    for name in links.get("reports") or []:
+        out.append({"kind": "report", "label": name, "href": name})
+    for rel in links.get("demos") or []:
+        out.append({"kind": "demo", "label": rel, "href": tree + rel})
+    for pr in links.get("prs") or []:
+        out.append({"kind": "pr", "label": f"#{pr}", "href": f"{REPO_URL}/pull/{pr}"})
+    if links.get("branch"):
+        out.append({"kind": "branch", "label": links["branch"],
+                    "href": f"{REPO_URL}/tree/{links['branch']}"})
+    for url in links.get("references") or []:
+        out.append(_reference(url))
+    return out
+
+
+def _campaign_entry(c: dict) -> dict:
+    cid = c.get("id")
+    return {
+        "id": cid,
+        "title": c.get("title"),
+        "status": c.get("status"),
+        "track": c.get("track"),
+        "created": c.get("created"),
+        "started": c.get("started"),
+        "finished": c.get("finished"),
+        "question": c.get("question"),
+        "verdict": c.get("verdict"),
+        "models": list(c.get("models") or []),
+        "runtimes": list(c.get("runtimes") or []),
+        "machine": c.get("machine"),
+        "metrics": list(c.get("metrics") or []),
+        "parts": list(c.get("parts") or []),
+        "depends_on": list(c.get("depends_on") or []),
+        "superseded_by": c.get("superseded_by"),
+        "notes": c.get("notes") or "",
+        "source": f"bench/{cid}/campaign.yaml",
+        "links": _campaign_links(cid, c.get("links") or {}),
+    }
+
+
+def _backlog_entry(b: dict) -> dict:
+    return {
+        "id": b.get("id"),
+        "title": b.get("title"),
+        "status": "idea",
+        "track": b.get("track"),
+        "created": b.get("created"),
+        "question": b.get("question"),
+        "models": list(b.get("models") or []),
+        "runtimes": list(b.get("runtimes") or []),
+        "notes": b.get("notes") or "",
+        "links": [_reference(u) for u in b.get("references") or []],
+    }
+
+
+def build_index(campaigns: list[dict], backlog: list[dict]) -> dict:
+    entries = sorted((_campaign_entry(c) for c in campaigns), key=lambda e: e["id"] or "")
+    # Stable sort: newest first, ties keep the id order from above.
+    entries.sort(key=lambda e: e["finished"] or e["started"] or e["created"] or "",
+                 reverse=True)
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "statuses": list(STATUSES),
+        "tracks": list(TRACKS),
+        "campaigns": entries,
+        "backlog": [_backlog_entry(b) for b in backlog],
+    }
+
+
+def dump_json(index: dict) -> str:
+    return json.dumps(index, indent=2, ensure_ascii=False) + "\n"
+
+
+def render_html(index: dict, template: str) -> str:
+    compact = json.dumps(index, separators=(",", ":"), ensure_ascii=False)
+    return template.replace(PLACEHOLDER, compact.replace("</", "<\\/"))

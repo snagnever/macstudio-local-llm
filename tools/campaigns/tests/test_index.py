@@ -1,0 +1,74 @@
+from index import build_index, dump_json, render_html
+from schema import normalize
+
+CAMPAIGN_KEYS = {"id", "title", "status", "track", "created", "started", "finished",
+                 "question", "verdict", "models", "runtimes", "machine", "metrics", "parts",
+                 "depends_on", "superseded_by", "notes", "source", "links"}
+REPO = "https://github.com/snagnever/macstudio-local-llm"
+BLOB = f"{REPO}/blob/main/bench/c1/"
+
+
+def camp(cid="c1", **extra):
+    return normalize({"id": cid, "title": "T", "status": "unknown", "track": "runtime",
+                      "created": "2026-12-01", **extra})
+
+
+def test_minimal_unknown_campaign_gets_all_defaults():
+    idx = build_index([camp()], [])
+    c = idx["campaigns"][0]
+    assert set(c) == CAMPAIGN_KEYS
+    assert idx["schema_version"] == 1
+    for key in ("models", "runtimes", "metrics", "parts", "depends_on", "links"):
+        assert c[key] == []
+    assert c["started"] is None and c["notes"] == ""
+    assert c["source"] == "bench/c1/campaign.yaml"
+    assert "idea" in idx["statuses"] and "runtime" in idx["tracks"]
+
+
+def test_links_are_resolved():
+    c = camp(links={"plans": ["plan.md"], "summary": "results/summary.md",
+                    "reports": ["x.html"], "demos": ["demo"], "prs": [96],
+                    "branch": "feat/x", "references": ["https://example.com/a/b"]})
+    links = build_index([c], [])["campaigns"][0]["links"]
+    by_kind = {}
+    for link in links:
+        by_kind.setdefault(link["kind"], []).append(link)
+    assert by_kind["summary"][0]["href"] == BLOB + "results/summary.md"
+    assert by_kind["plan"][0]["href"] == BLOB + "plan.md"
+    assert by_kind["report"][0]["href"] == "x.html"
+    assert by_kind["demo"][0]["href"] == f"{REPO}/tree/main/bench/c1/demo"
+    assert by_kind["pr"][0]["href"] == f"{REPO}/pull/96"
+    assert by_kind["pr"][0]["label"] == "#96"
+    assert by_kind["branch"][0]["href"] == f"{REPO}/tree/feat/x"
+    assert by_kind["reference"][0]["label"] == "example.com"
+
+
+def test_backlog_items_get_reference_links():
+    item = {"id": "i1", "title": "T", "track": "runtime", "created": "2026-12-01",
+            "question": "Q?", "status": "idea", "references": ["https://a.org/x"]}
+    entry = build_index([], [item])["backlog"][0]
+    assert entry["status"] == "idea"
+    assert entry["models"] == [] and entry["notes"] == ""
+    assert entry["links"] == [{"kind": "reference", "label": "a.org", "href": "https://a.org/x"}]
+
+
+def test_campaigns_sorted_newest_first():
+    a = camp("a", created="2026-12-01")
+    b = camp("b", created="2026-12-01", started="2026-12-05")
+    c = camp("c", created="2026-12-01", started="2026-12-02", finished="2026-12-07")
+    d = camp("d", created="2026-12-05")
+    ids = [x["id"] for x in build_index([a, b, c, d], [])["campaigns"]]
+    assert ids == ["c", "b", "d", "a"]
+
+
+def test_render_html_escapes_script_close():
+    idx = build_index([camp(notes="</script><b>")], [])
+    tpl = '<script type="application/json" id="campaigns-data"><!-- CAMPAIGNS_JSON --></script>'
+    out = render_html(idx, tpl)
+    assert out.count("</script>") == 1
+    assert out.endswith("</script>")
+    assert "<\\/script>" in out
+
+
+def test_dump_json_format():
+    assert dump_json({"a": "é"}) == '{\n  "a": "é"\n}\n'

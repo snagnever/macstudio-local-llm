@@ -1,0 +1,80 @@
+from pathlib import Path
+
+import yaml
+
+from load import campaign_dirs, load_all
+
+
+def write_manifest(root: Path, cid: str, **extra) -> None:
+    data = {"id": cid, "title": "T", "status": "unknown", "track": "runtime",
+            "created": "2026-12-01", **extra}
+    d = root / "bench" / cid
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "campaign.yaml").write_text(yaml.safe_dump(data))
+
+
+def errors(issues):
+    return [i for i in issues if i.level == "error"]
+
+
+def test_campaign_dirs_skip_files_hidden_and_underscore(tmp_path):
+    bench = tmp_path / "bench"
+    for name in ("a", ".x", "_y", "__pycache__"):
+        (bench / name).mkdir(parents=True)
+    (bench / "backlog.yaml").write_text("ideas: []\n")
+    assert campaign_dirs(tmp_path) == [bench / "a"]
+
+
+def test_missing_manifest_is_an_error(tmp_path):
+    (tmp_path / "bench" / "a").mkdir(parents=True)
+    _, _, issues = load_all(tmp_path)
+    assert len(errors(issues)) == 1
+    assert "missing campaign.yaml" in issues[0].message
+    assert issues[0].path.startswith("bench/a/campaign.yaml")
+
+
+def test_invalid_yaml_is_an_error_not_a_crash(tmp_path):
+    d = tmp_path / "bench" / "a"
+    d.mkdir(parents=True)
+    (d / "campaign.yaml").write_text("id: [unclosed\n")
+    campaigns, _, issues = load_all(tmp_path)
+    assert campaigns == []
+    assert len(errors(issues)) == 1
+
+
+def test_missing_backlog_means_empty(tmp_path):
+    write_manifest(tmp_path, "a")
+    campaigns, backlog, issues = load_all(tmp_path)
+    assert len(campaigns) == 1
+    assert backlog == []
+    assert errors(issues) == []
+
+
+def test_duplicate_id_between_campaign_and_backlog(tmp_path):
+    write_manifest(tmp_path, "a")
+    (tmp_path / "bench" / "backlog.yaml").write_text(yaml.safe_dump({"ideas": [
+        {"id": "a", "title": "T", "track": "runtime", "created": "2026-12-01",
+         "question": "Q?"}]}))
+    _, backlog, issues = load_all(tmp_path)
+    assert backlog[0]["status"] == "idea"
+    errs = errors(issues)
+    assert len(errs) == 1
+    assert "duplicate" in errs[0].message
+
+
+def test_dangling_superseded_by_and_depends_on(tmp_path):
+    write_manifest(tmp_path, "a", status="superseded", superseded_by="ghost",
+                   depends_on=["phantom"])
+    _, _, issues = load_all(tmp_path)
+    errs = errors(issues)
+    assert len(errs) == 2
+    assert any("ghost" in e.message for e in errs)
+    assert any("phantom" in e.message for e in errs)
+
+
+def test_near_duplicate_model_names_warn(tmp_path):
+    write_manifest(tmp_path, "a", models=["Qwen3.8-Flash-Next"])
+    write_manifest(tmp_path, "b", models=["qwen3.8 flash next"])
+    _, _, issues = load_all(tmp_path)
+    assert errors(issues) == []
+    assert [i.level for i in issues] == ["warning"]
