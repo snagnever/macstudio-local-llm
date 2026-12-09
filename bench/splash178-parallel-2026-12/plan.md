@@ -189,4 +189,4 @@ Comando de teste: `uv run --no-project --with pytest python -m pytest bench/spla
 - [x] **Step 3: Conferir no navegador,** em 1280 px e em 375 px: os seis gráficos aparecem, nenhum rótulo é cortado e o console não tem erro.
 - [x] **Step 4: Documentos.** Atualizar a data do card da página em `reports/index.html` e o trecho de concorrência de `docs/models/qwen3.8-flash-next.md`, com link para o `summary.md`.
 - [x] **Step 5: Commit** `docs(reports): parallel sessions on Splash 1.7.8 in the Flash-Next rig card`. Pôr o status "concluída" no topo deste plano.
-- [ ] **Step 6: Relato final ao usuário,** em português: os cards antes e depois, a recomendação do launcher, o estado da porta 8585, a branch e o caminho do clone de segurança. Perguntar se pode fazer push e abrir o PR, porque a página pública só muda depois do merge.
+- [x] **Step 6: Relato final ao usuário,** em português: os cards antes e depois, a recomendação do launcher, o estado da porta 8585, a branch e o caminho do clone de segurança. Perguntar se pode fazer push e abrir o PR, porque a página pública só muda depois do merge.
