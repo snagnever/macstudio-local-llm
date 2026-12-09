@@ -34,9 +34,27 @@
 4. **Texto com `</script>` num manifesto.** Esperado: a página continua válida, porque o JSON embutido escapa `</`. Teste na Task 3.
 5. **Manifesto mínimo.** Uma campanha `unknown` sem `started`, `metrics`, `links` nem `parts`. Esperado: o índice preenche listas vazias e `null`, e a página mostra a linha sem erro no console. Teste na Task 2 (índice) e verificação na Task 4 (página).
 
+## Execution Models
+
+O orquestrador (a sessão principal) despacha cada task para um subagente com o modelo abaixo, em sequência, porque as tasks commitam no mesmo worktree. Depois de cada task, o orquestrador roda os testes e lê o diff antes de despachar a próxima. A regra de escolha: `haiku` para trabalho mecânico que o plano já determina; `sonnet` para código com várias regras ou para julgamento guiado por regras explícitas; `opus` só para a revisão final da branch inteira.
+
+| Task | Modelo | Motivo |
+| --- | --- | --- |
+| 1. Esquema e validação | sonnet | Muitas regras por status e casos de tipo do YAML; os testes estão definidos |
+| 2. Carga, índice, `build.py` | sonnet | Três módulos com interfaces exatas e o modo `--check` |
+| 3. Página: estrutura, filtros, Tabela, card | sonnet | JavaScript de estado, hash e filtros; HTML no padrão do site |
+| 4. Página: Kanban e Linha do tempo | sonnet | Cálculo de escala e regras de barra. A verificação no navegador (Step 5) fica com o orquestrador |
+| 5. Workflow de CI | haiku | O YAML está pronto no plano |
+| 6. Script de backfill | sonnet | Regex, git e mapeamento de status com casos de teste |
+| 7. Revisão do backfill | sonnet | A busca de evidência é mecânica; a regra "sem evidência → `unknown`" remove o julgamento difícil, e o usuário revisa a lista. Um subagente por lote, em sequência. O orquestrador confere por amostra cada status inferido |
+| 8. Documentação e skill | sonnet | O texto do AGENTS.md e da skill orienta outros agentes; a redação importa |
+| 9. Verificação final | orquestrador + revisor opus | O orquestrador roda os Steps 1 a 4; um revisor `opus` novo lê a branch inteira contra o desenho |
+
 ---
 
 ### Task 1: Esquema e validação de um manifesto
+
+**Model:** sonnet
 
 **Files:**
 - Create: `tools/campaigns/schema.py`
@@ -98,6 +116,8 @@ git commit -m "feat(campaigns): manifest schema and per-campaign validation"
 ```
 
 ### Task 2: Carga, checagens cruzadas, índice JSON e CLI `build.py`
+
+**Model:** sonnet
 
 **Files:**
 - Create: `tools/campaigns/load.py`
@@ -175,6 +195,8 @@ git commit -m "feat(campaigns): load manifests, cross-check, build the JSON inde
 
 ### Task 3: Página — estrutura, filtros, Tabela e card no índice do site
 
+**Model:** sonnet
+
 **Files:**
 - Modify: `tools/campaigns/template.html` (página completa)
 - Create: `tools/campaigns/tests/fixtures/` (um mini-repo: 4 campanhas — `done` com métricas, partes e links; `running`; `superseded`; `unknown` mínima — e um `backlog.yaml` com 1 ideia)
@@ -212,6 +234,8 @@ git commit -m "feat(campaigns): dashboard page with filters and table view"
 
 ### Task 4: Página — Kanban e Linha do tempo, e verificação no navegador
 
+**Model:** sonnet
+
 **Files:**
 - Modify: `tools/campaigns/template.html`
 - Modify: `tools/campaigns/tests/test_page.py`
@@ -237,6 +261,8 @@ git commit -m "feat(campaigns): kanban and timeline views"
 ```
 
 ### Task 5: Workflow de CI
+
+**Model:** haiku
 
 **Files:**
 - Create: `.github/workflows/campaigns.yml`
@@ -273,6 +299,8 @@ git commit -m "ci(campaigns): validate manifests and generated dashboard"
 ```
 
 ### Task 6: Script de backfill e rascunhos dos manifestos
+
+**Model:** sonnet
 
 **Files:**
 - Create: `tools/campaigns/backfill.py`
@@ -330,6 +358,8 @@ git commit -m "feat(campaigns): backfill script and draft manifests for every ca
 
 ### Task 7: Revisão do backfill, ponteiros nos planos e lista de revisão
 
+**Model:** sonnet
+
 **Files:**
 - Modify: `bench/*/campaign.yaml` (43)
 - Modify: `bench/<id>/plan*.md` só onde o status mudou (uma linha no topo)
@@ -360,6 +390,8 @@ Antes do commit, `git diff --cached --stat` deve mostrar só manifestos, a linha
 
 ### Task 8: Documentação e skill de agentes
 
+**Model:** sonnet
+
 **Files:**
 - Modify: `AGENTS.md`, `README.md`, `docs/testing-plan.md`, `reports/README.md`
 - Create: `.claude/skills/campaign-manifest/SKILL.md`
@@ -384,6 +416,8 @@ git commit -m "docs(campaigns): agent instructions for the campaign lifecycle"
 ```
 
 ### Task 9: Verificação final
+
+**Model:** orquestrador; revisão final com opus
 
 - [ ] **Step 1:** `uv run --with pyyaml --with pytest pytest tools/campaigns/tests -q` → todos PASS.
 - [ ] **Step 2:** `uv run tools/campaigns/build.py --check` → código 0.
