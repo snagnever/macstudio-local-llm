@@ -23,18 +23,18 @@ def test_default_is_k2a_at_256k():
     assert "--kv-format" not in out
 
 
-def test_launcher_defaults_to_177():
-    # bench/stack-updates-2026-12 Task 2: no earlier bug returns and the four Splash rules pass on 1.7.7.
+def test_launcher_defaults_to_178():
+    # bench/splash178-parallel-2026-12: 1.7.8 passes every launcher criterion against 1.7.7 on the same day.
     # PLE stays auto (the default since 1.6.1), so the launcher passes no --ple-memory flag.
     for profile in ("256k", "512k", "1m"):
         out = _print(profile)
-        assert "splash-v1.7.7/bin/splash serve " in out
+        assert "splash-v1.7.8/bin/splash serve " in out
         assert "--ple-memory" not in out
 
 
-def test_161_stays_the_rollback():
-    out = _print(extra={"FLASHNEXT_SPLASH_BIN": "/opt/splash-v1.6.1/bin/splash"})
-    assert out.startswith("/opt/splash-v1.6.1/bin/splash serve ")
+def test_177_is_the_rollback():
+    out = _print(extra={"FLASHNEXT_SPLASH_BIN": "/opt/splash-v1.7.7/bin/splash"})
+    assert out.startswith("/opt/splash-v1.7.7/bin/splash serve ")
 
 
 def test_512k_and_1m_profiles_use_the_measured_contexts():

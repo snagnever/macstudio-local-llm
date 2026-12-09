@@ -1,0 +1,59 @@
+# phase cell arm ctx reps tag [task]   (order: see plan.md, Task 1 Step 4)
+cc1 v178 rc1 131072 1 r1 c
+cc1 v178 rc1 131072 1 r1 d
+cc1 v150 rc1 131072 1 r1 c
+cc1 v150 rc1 131072 1 r1 d
+cc1 mlx rm1 131072 1 r1 c
+cc1 mlx rm1 131072 1 r1 d
+cc1 mlx rm1 131072 1 r2 c
+cc1 mlx rm1 131072 1 r2 d
+cc1 v150 rc1 131072 1 r2 c
+cc1 v150 rc1 131072 1 r2 d
+cc1 v178 rc1 131072 1 r2 c
+cc1 v178 rc1 131072 1 r2 d
+cc2 v178 rc2 131072 1 r1
+cc2 v177 rc2 131072 1 r1
+cc2 v150 rc2 131072 1 r1
+cc2 mlx rm2 131072 1 r1
+cc2 mlx rm2 131072 1 r2
+cc2 v150 rc2 131072 1 r2
+cc2 v177 rc2 131072 1 r2
+cc2 v178 rc2 131072 1 r2
+cc2 v178 rc2 131072 1 r3
+cc2 v177 rc2 131072 1 r3
+cc2 v150 rc2 131072 1 r3
+cc2 mlx rm2 131072 1 r3
+cc2s v178 rc2s 131072 1 r1
+cc2s v178c8 rc2s 131072 1 r1
+cc2s v177 rc2s 131072 1 r1
+cc2s v150 rc2s 131072 1 r1
+cc2s mlx rm2s 131072 1 r1
+cc2s mlx rm2s 131072 1 r2
+cc2s v150 rc2s 131072 1 r2
+cc2s v177 rc2s 131072 1 r2
+cc2s v178c8 rc2s 131072 1 r2
+cc2s v178 rc2s 131072 1 r2
+cc2s v178 rc2s 131072 1 r3
+cc2s v178c8 rc2s 131072 1 r3
+cc2s v177 rc2s 131072 1 r3
+cc2s v150 rc2s 131072 1 r3
+cc2s mlx rm2s 131072 1 r3
+syn v178 k2c1 32768 3 p1
+syn v178 k2c2a 32768 3 p1
+syn v178 k2c3a 32768 3 p1
+syn v178 k2c4a 32768 3 p1
+syn v178 k2c1 131072 3 p1
+syn v177 k2c1 131072 3 p1
+syn v150 k2c1 131072 3 p1
+syn v150 k2c2a 131072 3 p1
+syn v177 k2c2a 131072 3 p1
+syn v178 k2c2a 131072 3 p1
+syn v178 k2c3a 131072 3 p1
+syn v150 k2c3a 131072 3 p1
+syn v150 k2c4a 131072 3 p1
+syn v178 k2c4a 131072 3 p1
+syn v178c8 k2c4a 131072 3 p1
+long v177 k2c2LL 262144 1 p1
+long v178 k2c2LL 262144 1 p2
+long v178 k2c2LL 262144 1 p3
+long v177 k2c2LL 262144 1 p4

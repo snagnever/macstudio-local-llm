@@ -104,14 +104,14 @@ footer a{color:var(--accent)}
     <p class="s-note">Campaigns <code>bench/qwen38-flashnext-daily-driver-2026-09</code> and
     <code>bench/engine-updates-2026-10</code>: quant × runtime combinations of Flash-Next (MoE), to pick the most
     responsive setup. Verdict from 2026-10-07: ddalcu iQ-MLX 4.7 bpw on mlx-serve 26.10.1. Daily driver since 2026-10-11: Swift 1.5 on
-    the same runtime. Since December 2026: Swift 1.5 IQ4_XS on Splash 1.7.7.</p>
+    the same runtime. Since December 2026: Swift 1.5 IQ4_XS on Splash 1.7.7, and on Splash 1.7.8 since 2026-12-09.</p>
     <div class="cards">
       <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-rig-card.html">
         <span class="c-title">Flash-Next rig card</span>
         <p class="c-desc">Public model card for readers outside this repo: the stack, its timeline, speed by context,
         weights, memory, parameters, parallel sessions, agent work and negative results. <b>Use Swift 1.5 IQ4_XS on
-        Splash 1.7.7: 6.1 s per agent turn at 256K, with 83 GB of wired memory.</b></p>
-        <span class="c-meta"><span>2026-12-08</span><span class="path">qwen38-flashnext-rig-card.html</span></span>
+        Splash 1.7.8. On 1.7.7: 6.1 s per agent turn at 256K, with 83 GB of wired memory.</b></p>
+        <span class="c-meta"><span>2026-12-09</span><span class="path">qwen38-flashnext-rig-card.html</span></span>
       </a>
       <a class="card" style="--c:var(--s1)" href="flashnext-vs-qwen4-inkling.html">
         <span class="c-title">Which local coding model?</span>
@@ -126,7 +126,7 @@ footer a{color:var(--accent)}
         <p class="c-desc">Public summary for readers outside this repo: Splash 1.4.0, 1.5.0, 1.6.0, 1.6.1 and 1.7.7 with
         the same Swift 1.5 weights, from one session to two, under a 64 GB limit and at 1M of context. <b>Use 1.7.7: one
         session takes about 6 s per turn on all five, 1.6.1 frees about 29 GB, and two 256K sessions are 14% faster on
-        1.7.7 than on 1.6.1.</b> At 1M, 1.7.7 matches 1.6.1 (7.1 and 7.2 s).</p>
+        1.7.7 than on 1.6.1.</b> At 1M, 1.7.7 matches 1.6.1 (7.1 and 7.2 s). Since 2026-12-09 the launcher uses 1.7.8.</p>
         <span class="c-meta"><span>2026-12-08</span><span class="path">qwen38-flashnext-splash-versions.html</span></span>
       </a>
       <a class="card" style="--c:var(--s1)" href="stack-updates-2026-12.html">

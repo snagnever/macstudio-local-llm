@@ -97,8 +97,9 @@ SPLASH_160="$OPT/splash-v1.6.0/bin/splash"
 SPLASH_161="$OPT/splash-v1.6.1/bin/splash"
 # Campaign stack-updates-2026-12: Splash 1.7.7 (2026-12-05), installed side by side. Arms k[1-8]j, q4j, i2sj and tag 1.7.7.
 SPLASH_177="$OPT/splash-v1.7.7/bin/splash"
+# Campaign splash178-parallel-2026-12: tag 1.7.8 (installed side by side) for the k2c* and rc* arms.
 SPLASH_CONC_TAG="${FLASHNEXT_SPLASH_TAG:-1.5.0}"
-case "$SPLASH_CONC_TAG" in 1.5.0|1.6.0|1.6.1|1.7.7) ;; *) echo "FLASHNEXT_SPLASH_TAG must be 1.5.0, 1.6.0, 1.6.1 or 1.7.7" >&2; exit 64 ;; esac
+case "$SPLASH_CONC_TAG" in 1.5.0|1.6.0|1.6.1|1.7.7|1.7.8) ;; *) echo "FLASHNEXT_SPLASH_TAG must be 1.5.0, 1.6.0, 1.6.1, 1.7.7 or 1.7.8" >&2; exit 64 ;; esac
 SPLASH_XARGS="${FLASHNEXT_SPLASH_XARGS:+ $FLASHNEXT_SPLASH_XARGS}"
 SPLASH_REVX="${FLASHNEXT_SPLASH_REVX:-}"
 SPLASH_CONC_BIN="$OPT/splash-v$SPLASH_CONC_TAG/bin/splash"
