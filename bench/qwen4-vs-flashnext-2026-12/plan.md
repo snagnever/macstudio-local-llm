@@ -13,7 +13,7 @@ Campanha anterior: [`bench/stack-updates-2026-12/results/summary.md`](../stack-u
 2. O Q8 ganha do Q6 o bastante para valer 10 GB a mais? O Q6 ou o Q8 ganham do `UD-Q4_K_M` medido em 12/2026?
 3. O esforço `high` no lugar de `xhigh` corta tokens sem perder qualidade?
 4. O Kvark-Sparkle-2.1 corta tokens sem perder qualidade, comparado com o Qwen4 base no mesmo quant?
-5. As falhas de tool call do `q4` com `frequency_penalty` 1 vieram em parte do teto de 2048 tokens da sonda?
+5. Com os parâmetros do fabricante (sem penalidade e com a saída recomendada de até 131072 tokens), o `q4` chega a 20/20 sessões certas na sonda de tool calls? Em 12/2026 ele fez 19/20 em `fp0`, e a sessão errada foi um corte no teto de 2048 tokens.
 6. Quanto custa trocar de modelo no rig (parar o `k2`, subir o Qwen4 e voltar)?
 7. O LeanQwen-35B-A3B, um fine-tune do Qwen4 para coding agents, faz o mesmo trabalho de agente com menos turnos e menos thinking que o Qwen4 base, no mesmo quant? (Pedido do usuário, 09/12, a partir do post [r/Qwen_AI 1yghvkl](https://www.reddit.com/r/Qwen_AI/comments/1yghvkl/).)
 
@@ -23,7 +23,8 @@ O Flash-Next continua como driver. O Qwen4 entra como especialista e troca de lu
 
 - Nenhuma fonte comparou o Qwen4 em Q6 ou Q8 com o Flash-Next em Q4 ou mais, no mesmo hardware. As vitórias publicadas do Qwen4 usam o Flash-Next em IQ2 ou IQ3.
 - O braço `q4` de 12/2026 usou o `UD-Q4_K_M` em `xhigh`. A comunidade e a Unsloth indicam uma qualidade maior com Q6+ e um gasto menor de tokens com `high`.
-- A sonda de tool calls de 12/2026 usou `--max-tokens 2048`. A comunidade pede um teto de 32K para o Qwen4, que pensa 13–29K tokens em tarefas difíceis.
+- A sonda de tool calls de 12/2026 usou `--max-tokens 2048`, e os harnesses usaram 32768. A Qwen recomenda até 131072 tokens de resposta e até 262144 de raciocínio em tarefas de agente (§3.1).
+- A campanha de 12/2026 também rodou o perfil `fp1` (`frequency_penalty 1`), que fica fora da recomendação dos fabricantes.
 - Geração 3D, animação e visão têm demos do Qwen4, mas nenhuma comparação controlada com o Flash-Next.
 
 ## 3. Braços
@@ -36,14 +37,37 @@ O Flash-Next continua como driver. O Qwen4 entra como especialista e troca de lu
 | `q6h` | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL` (52.2 GB) | Splash 1.7.8 | `high` | o Q6 basta? |
 | `sph` | `Egzakta/Kvark-Sparkle-2.1-35B-A3B` GGUF `Q8_0` | Splash 1.7.8 | `high` | versão menos verbosa |
 | `lqh` | `headroomlabs/LeanQwen-35B-A3B-GGUF` `Q8_0` (60.0 GB, 2 partes) | Splash 1.7.8 | `high` | fine-tune para coding agents; só texto |
-| `q4k` | o `UD-Q4_K_M` de 12/2026 | Splash 1.7.8 | `xhigh` | só na Etapa B, para testar o teto de tokens |
+| `q4h` | o `UD-Q4_K_M` de 12/2026 | Splash 1.7.8 | `high` | só na Etapa B: tool calls com os parâmetros do fabricante (pergunta 5) |
 | `q8m` (futuro) | `mlx-community` `oQ8e-mtp` | oMLX | `high` | runtime MLX; fora desta campanha, por decisão do usuário |
 
 Sufixo dos braços: `k` = Splash 1.7.8 (em 12/2026, `h` era a 1.6.1 e `j` a 1.7.7). O `k2k` repete o driver na 1.7.8, porque os números da 1.7.7 não valem como base direta.
 
 O runtime de cada braço Qwen4 é o Splash 1.7.8. Se o Splash não carregar um peso, esse braço passa para o llama.cpp (master ≥ b12973, com `--spec-type draft-mtp --spec-draft-n-max 2`), e o resumo registra a troca.
 
-**Sampling.** `temperature 1.0`, `top_p 0.95`, `top_k 20`, `min_p 0`, `frequency_penalty 0` e `presence_penalty 0`. As sondas também rodam o perfil `fp1`, para comparar com 12/2026. Teto de saída: 32768 tokens em todas as sondas e harnesses. Nenhum braço usa o esforço `low`.
+**Parâmetros.** Todo braço roda com os parâmetros que o fabricante do peso recomenda (§3.1). Nenhum braço usa o esforço `low` nem o perfil `fp1`.
+
+### 3.1 Parâmetros recomendados pelos fabricantes (levantados em 09/12)
+
+| peso | fonte | esforço | temperature | top_p | top_k | min_p | presence | repetition | saída |
+|---|---|---|---|---|---|---|---|---|---|
+| Qwen4-35B-A3B (`q8`, `q6`, `q4`) | card da Qwen, `generation_config.json`, card e docs da Unsloth | `high` (padrão); níveis `xhigh`, `high`, `low`, `off` | 1.0 | 0.95 | 20 | 0 | 0 | 1.0 | até 131072 de resposta e 262144 de raciocínio em tarefas de agente |
+| Swift-1.5 Flash-Next (`k2`) | card do Swift 1.5 (avaliação), card e `generation_config.json` do Qwen3.8-Flash-Next | `xhigh` (padrão da Qwen3.8; o Swift foi avaliado em `xhigh`); níveis `xhigh`, `medium`, `low` | 1.0 | 0.95 | 20 | 0 | 0 | 1.0 | igual ao Qwen4; contexto nativo 262144 |
+| Kvark-Sparkle-2.1 (`sp`) | card da Egzakta, `generation_config.json` | `high` (padrão); níveis `off`, `low`, `high`, `xhigh`; em agentes, `high` explícito | 1.0 em tarefas gerais; **0.6 em agentes de código** | 0.95 | 20 | 0 | 0 | 1.0 | 32768 na avaliação de 1 turno; 64K nos runs do OpenCode |
+| LeanQwen-35B-A3B (`lq`) | card da Headroom (Modelfile do Ollama) | não declarado; herda o `high` do Qwen4 | **0.6** | não declarado; herda 0.95 | não declarado; herda 20 | 0 | 0 | 1.0 | não declarado |
+
+Notas dos fabricantes que mudam a campanha:
+- **Penalidades:** a Qwen permite `presence_penalty` entre 0 e 2 contra repetição, mas avisa que um valor alto pode misturar idiomas. A Unsloth só usa `min_p 0.01` e `presence_penalty 1.5` nos quants de 1 e 2 bits. Nenhum braço desta campanha usa penalidade.
+- **Raciocínio preservado:** o Qwen4 e o Qwen3.8 mantêm o thinking dos turnos anteriores por padrão (`preserve_thinking`). O Splash não tem flag para isso, então vale o padrão do template. A auditoria da Etapa A registra se cada harness devolve o thinking ao servidor.
+- **Esforço baixo em agentes:** a Qwen avisa que um esforço menor nem sempre reduz o tempo total de uma tarefa de agente.
+- **Sparkle em agentes:** a Egzakta pede um guarda contra loop de tool calls. Sem ele, o modelo às vezes repete a mesma edição com thinking vazio. A matriz registra esses loops pelo timeout e pelo número de chamadas.
+- **Draft:** a Unsloth recomenda o MTP com profundidade 2 no llama.cpp. O Splash escolhe o próprio draft (DFlash2). O draft muda só a velocidade, não a distribuição das respostas.
+
+**Como a campanha aplica os parâmetros:**
+- **Servidor:** cada braço sobe o Splash com `--reasoning-effort` e com `--sampling-default` para os 7 parâmetros de sampling do perfil dele. O perfil "agente" do `sp` troca só a temperatura para 0.6. Um arquivo só (`scripts/profiles.sh`) guarda os perfis.
+- **Sondas da campanha** (`ptbr_probe.py`, `ferry_probe.py`, `repo_qa.py`, `vision_probe.py`): não mandam sampling nem esforço no request, então valem os padrões do servidor.
+- **Sondas antigas** (`tool_loop.py` via `toolcall-probe.sh`, bateria `t1`): mandam sampling no request. A campanha passa os valores do perfil do braço por variável de ambiente.
+- **Harnesses:** o `--sampling-default` só vale para o request que não manda sampling. Um proxy (`sampling_proxy.py`) fica entre o harness e o Splash, tira do request os campos de sampling, e registra o que cada harness mandava. Assim valem os padrões do servidor também nos harnesses.
+- **Saída:** teto de 131072 tokens de resposta em sondas, bateria e harnesses (`CLAUDE_CODE_MAX_OUTPUT_TOKENS=131072`), raciocínio sem teto (padrão do Splash), e contexto de servidor de 262144 para caber o prompt e a resposta. Nas sondas de contexto longo, o servidor sobe com o tamanho do prompt mais 131072.
 
 ## 4. Etapas
 
@@ -53,30 +77,31 @@ O runtime de cada braço Qwen4 é o Splash 1.7.8. Se o Splash não carregar um p
 - Download dos pesos com a revisão fixada no `plan.md`.
 - Para cada braço:
   - o Splash carrega o peso com a tabela n-gram;
-  - HTTP 200 com `high` e com `xhigh`;
+  - HTTP 200 com o esforço e o sampling do perfil do braço;
   - uma resposta com tool call;
   - o draft que o Splash escolhe fica registrado.
+- **Auditoria de parâmetros.** Uma sessão curta de cada harness (Claude Code, OpenCode, Pi e `dsh`) passa pelo `sampling_proxy.py`. O proxy registra os campos de sampling que o harness mandava, o teto de saída e se ele devolve o thinking dos turnos anteriores. A linha `Started ·` do log do Splash confirma o esforço.
 - **Custo da troca.** Medir 3 vezes:
   - o tempo de `stop k2k` → `start q8h` até `/health`;
   - o primeiro prompt frio de 32K;
   - a volta para o `k2k`.
 
-### Etapa B — Teto de tokens, quant e esforço (~6 h)
+### Etapa B — Tool calls, quant e esforço (~6 h)
 
-- **Tool calls.** `toolcall-probe.sh --sessions 20 --max-tokens 32768` em `k2k`, `q4k`, `q8h`, `q8x`, `q6h`, `sph` e `lqh`, com os perfis `fp0` e `fp1`. Contar também os turnos só de thinking (`reasoning_only.py`) e a mistura de idioma (`lang_mix.py`).
-- **Pergunta 5.** Se o `q4k` passar de 7/20 para ≥ 11/20 em `fp1` com o teto de 32K, o teto de 2048 explica parte da falha de 12/2026.
+- **Tool calls.** `toolcall-probe.sh --sessions 20 --max-tokens 131072`, num servidor de 262144, em `k2k`, `q4h`, `q8h`, `q8x`, `q6h`, `sph` e `lqh`, só com o perfil `fp0` e o sampling do fabricante. Contar também os turnos só de thinking (`reasoning_only.py`) e a mistura de idioma (`script_mix.py`).
+- **Pergunta 5.** O `q4h` com 20/20 em `fp0` mostra que a falha de 12/2026 em `fp0` veio do teto de 2048.
 - **Idioma em português.** Uma sonda nova de 30 prompts em pt-BR (texto livre, explicação de código e resumo), em todos os braços. A contagem segue o `leak_eval.py` do `yi-sudo/qwen4-langfix`. Ela soma os caracteres Han, Hangul, Kana e Cirílico.
 - **Velocidade.** `cache_probe` a 32K e 128K, 2 reps, em `k2k`, `q8h` e `q6h`. O Q8 decodifica mais devagar que o Q4; esta etapa mede quanto.
 
 ### Etapa C — Bateria de qualidade (~25 h)
 
-- `run-battery.sh` com as suítes `gpqa livecodebench humaneval`, em `k2k`, `q8h`, `q8x`, `q6h`, `sph` e `lqh`.
+- `run-battery.sh` com as suítes `gpqa livecodebench humaneval`, em `k2k`, `q8h`, `q8x`, `q6h`, `sph` e `lqh`, com o perfil `t1` no sampling do fabricante de cada braço, `TOOLBENCH_MAX_TOKENS=131072` e contexto de 262144.
 - O `k2k` roda a mesma bateria na 1.7.8. Os números de 12/2026 eram da 1.7.7, então só servem como referência.
 - Os JSONL por questão vão para `results/`, com a mediana de tokens de saída por suíte.
 
 ### Etapa D — Tarefas de especialista (~12 h)
 
-São tarefas novas, todas com o mesmo prompt em `k2k` e no melhor braço Qwen4 das Etapas B e C (o "Qwen4 escolhido"). Cada tarefa roda 3 reps por braço, em um harness só: OpenCode, a 131072.
+São tarefas novas, todas com o mesmo prompt em `k2k` e no melhor braço Qwen4 das Etapas B e C (o "Qwen4 escolhido"). Cada tarefa roda 3 reps por braço, em um harness só: OpenCode, a 262144, com o perfil "agente" de cada peso.
 
 | categoria | tarefas | o que se mede |
 |---|---|---|
@@ -91,8 +116,8 @@ Em todas as tarefas: wall, tokens de saída e tokens de thinking.
 
 ### Etapa E — Agente de código (~15 h)
 
-- **Matriz.** 7 tarefas × 4 harnesses × 3 pesos (`k2`, Qwen4 escolhido, `lqh`) × 2 reps = 168 sessões, com o método de 12/2026. Por sessão: prontas, `wall_s`, chamadas ao modelo, tokens de thinking e tokens visíveis.
-- **Pares do Claude Code.** `rc2` e `rc2s` em `k2`, no Qwen4 escolhido e no `lqh`, com `CLAUDE_CODE_MAX_OUTPUT_TOKENS=32768`. A pergunta é se o `high` reduz os 2× de tokens de 12/2026.
+- **Matriz.** 7 tarefas × 4 harnesses × 3 pesos (`k2`, Qwen4 escolhido, `lqh`) × 2 reps = 168 sessões, com o método de 12/2026, mas com o contexto de 262144, a saída de 131072 e o perfil "agente" de cada peso, pelo `sampling_proxy.py`. Por sessão: prontas, `wall_s`, chamadas ao modelo, tokens de thinking e tokens visíveis.
+- **Pares do Claude Code.** `rc2` e `rc2s` em `k2`, no Qwen4 escolhido e no `lqh`, com `CLAUDE_CODE_MAX_OUTPUT_TOKENS=131072`, a 262144. A pergunta é se o `high` reduz os 2× de tokens de 12/2026.
 
 ### Etapa F — Fechamento (~2 h)
 
@@ -100,7 +125,7 @@ Em todas as tarefas: wall, tokens de saída e tokens de thinking.
 - Report público em `reports/`, com o card no `index.html`.
 - Card do modelo atualizado em `docs/models/qwen4-35b-a3b.md`.
 
-**Total estimado: ~66 h de rig**, com a visão e o `lqh`, sem o `q8m`.
+**Total estimado: ~66 h de rig**, com a visão e o `lqh`, sem o `q8m`. O teto de 131072 e o contexto de 262144 podem alongar as sessões em que o modelo pensa muito; a Etapa B mede quanto, e o resumo registra o total real.
 
 ## 5. Regras de decisão
 
@@ -110,7 +135,7 @@ Em todas as tarefas: wall, tokens de saída e tokens de thinking.
 | **Esforço** | O `high` vence se o `q8h` ficar a no máximo 1 questão do `q8x` por suíte e gastar ≥ 20% menos tokens de saída na mediana. |
 | **Sparkle** | O `sph` substitui o Qwen4 base se ficar a no máximo 1 questão do `q8h` por suíte e gastar ≥ 20% menos tokens. |
 | **LeanQwen** | O `lqh` substitui o Qwen4 escolhido no papel de agente de código se, na matriz, fizer prontas ≥ as do escolhido − 3 (5% de 56), e a mediana de `wall_s` e a de tokens gerados ficarem ≤ 0.85 × as do escolhido. A bateria e as guardas valem igual para ele. Ele não entra na visão, porque não tem o projetor. |
-| **Teto da sonda** | O teto explica parte da falha se o `q4k` com 32K em `fp1` acertar ≥ 11/20 sessões (contra 7/20 com 2048). |
+| **Saída recomendada** | Só registro: sessões certas do `q4h` em `fp0` com o teto de 131072, contra 19/20 com 2048 em 12/2026. |
 | **Guarda: tool calls** | Qwen4 escolhido ≥ `k2k` − 1 sessão em `fp0`; zero turnos só de thinking. |
 | **Guarda: idioma** | taxa de respostas em pt-BR com outra escrita ≤ a do `k2k` + 0.01. |
 | **Ganha na categoria** | Nas tarefas da Etapa D: o Qwen4 escolhido vence ou empata em ≥ 50% dos pares cegos, e a mediana do wall fica ≤ a do `k2k`. |
@@ -176,9 +201,9 @@ A decisão de usar o Qwen4 como especialista fica com o usuário.
   | `lq` | `headroomlabs/LeanQwen-35B-A3B-GGUF`, `LeanQwen-35B-A3B-Q8_0/*` (60.0 GB) | `ac887ef4e3ca7b025d3c6b527aa85628023d6ad1` |
 
   Projetores de visão: `mmproj-F16.gguf` do repo da Unsloth (`3260a77`) e `mmproj-Swift-1.5-Qwen3.8-Flash-Next-BF16.gguf` do repo do `k2` (`0142554`). Draft do Qwen4: `RadixArk/Qwen4-35B-A3B-Dflash2` `cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7`, já no rig.
-- **Braços:** `k2k` = `k2` em `xhigh`; `q8h`, `q8x` = `q8` em `high` e `xhigh`; `q6h`, `sph`, `lqh` = `q6`, `sp`, `lq` em `high`; `q4k` = `q4` em `xhigh`. Todos no Splash 1.7.8.
+- **Braços:** `k2k` = `k2` em `xhigh`; `q8h`, `q8x` = `q8` em `high` e `xhigh`; `q6h`, `sph`, `lqh`, `q4h` = `q6`, `sp`, `lq`, `q4` em `high`. Todos no Splash 1.7.8.
 - **Esforço:** flag de servidor `--reasoning-effort <high|xhigh>`. A linha `Started ·` do log do Splash mostra o esforço de cada request.
-- **Sampling das sondas:** `temperature 1.0`, `top_p 0.95`, `top_k 20`, `min_p 0`, perfis `fp0` e `fp1`. Teto de saída: 32768 tokens em sondas, bateria e harnesses (`CLAUDE_CODE_MAX_OUTPUT_TOKENS=32768` nos pares do Claude Code).
+- **Parâmetros:** os da §3.1, por perfil (`geral` ou `agente`), em `scripts/profiles.sh`. Servidor: `--reasoning-effort` e `--sampling-default` para `temperature`, `top_p`, `top_k`, `min_p`, `presence_penalty`, `frequency_penalty` e `repetition_penalty`. Sem perfil `fp1`. Teto de resposta: 131072 tokens em sondas, bateria e harnesses (`CLAUDE_CODE_MAX_OUTPUT_TOKENS=131072`); raciocínio sem teto; contexto de 262144 nas sessões de agente, na bateria e nas sondas de tool call.
 - **Fila:** começa só depois que `logs/queue.log` da splash178-parallel (worktree `~/LocalProjects/local-llms-863d9e3c204840d0/splash178-parallel-run-ab3d69/`) mostra `QUEUE: done`. A fila desta campanha para com `GUARD` se o disco livre cair abaixo de 150 GB ou o swap crescer mais de 2048 MB.
 - **Térmico:** `idle-gate.sh --minutes 10` antes de cada fase; 120 s entre linhas da fila; ordem ABBA nas fases com dois ou mais braços.
 - **Saídas:** `results/` rastreado; `logs/` ignorado. Nenhum texto de sessão no git. As chaves do julgamento cego ficam em `logs/` até o fim do julgamento do usuário.
@@ -188,9 +213,11 @@ A decisão de usar o Qwen4 como especialista fica com o usuário.
 
 1. **Um peso que o Splash não carrega** (o `sp` tem 10 GB a menos que o Q8_0 da Unsloth, sinal de uma tabela n-gram diferente; o `lq` nunca rodou no Splash): a linha falha com rc ≠ 0, a fila segue, e o resumo marca o braço como "não carregou". Teste: `test_queue_continues_after_failed_line`.
 2. **O esforço do servidor não chega ao request:** o `run-arm.sh` põe `--reasoning-effort` no comando do Splash, e o smoke confere `effort high` nas linhas `Started ·`. Testes: `test_arm_effort_flag` e `test_usage_reads_effort`.
-3. **Variáveis `CLAUDE*` limpas antes do braço** apagam o teto de 32768 dos pares do Claude Code: o `run-arm.sh` limpa o ambiente e depois exporta `CLAUDE_CODE_MAX_OUTPUT_TOKENS=32768`. Teste: `test_arm_exports_claude_max_output`.
+3. **Variáveis `CLAUDE*` limpas antes do braço** apagam o teto de 131072 dos pares do Claude Code: o `run-arm.sh` limpa o ambiente e depois exporta `CLAUDE_CODE_MAX_OUTPUT_TOKENS=131072`. Teste: `test_arm_exports_claude_max_output`.
 4. **Uma sessão da matriz que cruza a meia-noite:** o log do Splash só tem `HH:MM:SS`. O `splash_usage.py` soma um dia quando a hora volta. Teste: `test_usage_window_crosses_midnight`.
 5. **A fila para no meio** (STOP, sinal, guard): o servidor do usuário volta, e um novo start continua na primeira linha sem marcador. Testes: `test_stop_file_ends_after_current_line` e `test_user_server_back_on_signal`.
+6. **Um harness manda o próprio sampling** e passa por cima do `--sampling-default`: o `sampling_proxy.py` tira os campos e registra os valores tirados. Testes: `test_proxy_strips_sampling` e `test_proxy_logs_stripped_fields`.
+7. **Um braço sobe sem o perfil do fabricante:** o `run-arm.sh` falha com 64 se o `profiles.sh` não tiver o perfil. Teste: `test_every_arm_has_provider_profile`.
 
 ### 8.3 Mapa de arquivos
 
@@ -198,6 +225,11 @@ A decisão de usar o Qwen4 como especialista fica com o usuário.
 |---|---|---|
 | `bench/qwen38-flashnext-daily-driver-2026-09/scripts/run-candidate.sh` | Modify | Splash 1.7.8 (`SPLASH_178`, sufixo `k`, tag `1.7.8`), packs `q8 q6 sp lq` em `splash_pack()`, esforço `high` em `FLASHNEXT_EFFORT` |
 | `bench/harness-delivery-2026-11/scripts/rig-server.sh` | Modify | `RIG_SPLASH_TAG=1.7.8`, packs `q8 q6 sp lq`, `RIG_SPLASH_XARGS` passa para `FLASHNEXT_SPLASH_XARGS` |
+| `bench/stack-updates-2026-10/scripts/toolcall-probe.sh` | Modify | `TOOLCALL_CTX` (padrão 65536), `TOOLCALL_PROFILES` (padrão `fp0 fp1`) e `TOOLCALL_SAMPLING` (padrão os valores de hoje) |
+| `bench/swift15-flashnext-2026-10/scripts/ab-battery.sh` | Modify | `AB_T1_SAMPLING` troca os valores do perfil `t1` (padrão os de hoje) |
+| `bench/harness-delivery-2026-11/scripts/harness.py` | Modify | `HARNESS_CONTEXT`, `HARNESS_MAX_OUTPUT` e `HARNESS_EFFORT` (padrões de hoje) |
+| `.../scripts/profiles.sh` | Create | perfis do fabricante (§3.1) por pack e perfil (`geral` ou `agente`) |
+| `.../scripts/sampling_proxy.py` | Create | proxy que tira o sampling do request e registra os campos tirados e se o thinking anterior volta |
 | `bench/qwen4-vs-flashnext-2026-12/scripts/run-arm.sh` | Create | código do braço → braço do RC, tag, `--reasoning-effort`, saídas |
 | `.../scripts/serve-vision.sh` | Create | Splash com `--model-dir` e `--mmproj`, sem `--language-only` |
 | `.../scripts/download.sh` | Create | downloads com revisão fixa e conferência de tamanho |
@@ -214,7 +246,7 @@ A decisão de usar o Qwen4 como especialista fica com o usuário.
 | `.../scripts/vision_fixtures.py`, `vision_probe.py` | Create | recibos e esboço sintéticos com gabarito; sonda de visão |
 | `.../scripts/matrix_usage.py` | Create | junta os registros da matriz com o `splash_usage.py` |
 | `.../scripts/rules.py` | Create | as regras de decisão da §5, sobre os JSON de `results/` |
-| `.../tests/` | Create | `conftest.py`, `test_arms.py`, `test_queue.py`, `test_tools.py`, `test_specialist.py`, `test_rules.py` |
+| `.../tests/` | Create | `conftest.py`, `qf_helpers.py`, `test_arms.py`, `test_download.py`, `test_queue.py`, `test_tools.py`, `test_specialist.py`, `test_rules.py` |
 
 Comando dos testes, no MacBook e no rig:
 
@@ -233,7 +265,7 @@ Pare e pergunte ao usuário quando:
 
 ### Task 0: Branch, worktree e downloads
 
-**Files:** Create `scripts/download.sh`; Test `tests/test_tools.py`.
+**Files:** Create `scripts/download.sh`; Test `tests/test_download.py`.
 
 **Interfaces:** Produces `download.sh [--print]`: para cada pack da §8.1, `snapshot_download(repo, revision=rev, allow_patterns=[...])` com o Python do Splash 1.7.8; no fim, confere o tamanho de cada snapshot (±1%) e imprime `DOWNLOAD: done`.
 
@@ -262,10 +294,10 @@ Pare e pergunte ao usuário quando:
 **Files:** Create `scripts/run-arm.sh`, `scripts/serve-vision.sh`; Test `tests/test_arms.py`.
 
 **Interfaces:**
-- `run-arm.sh <braço> <ctx> [args do RC]`, braço em `k2k q8h q8x q6h sph lqh q4k`. Para um braço `rc*`, `PACK=<braço>` escolhe o pack. Ele limpa `CLAUDE* ANTHROPIC* FLASHNEXT_SPLASH_* FLASHNEXT_EFFORT QWEN38_*`, exporta `FLASHNEXT_SPLASH_TAG=1.7.8`, `FLASHNEXT_SPLASH_XARGS="--reasoning-effort <e>"`, `FLASHNEXT_SPLASH_REVX=-e<e>`, `FLASHNEXT_EFFORT=<e>`, `CLAUDE_CODE_MAX_OUTPUT_TOKENS=32768`, `CLAUDE_BIN=~/.local/opt/harness/claude-2.1.337/claude`, e grava em `results/` e `logs/`. Braço desconhecido: exit 64.
+- `run-arm.sh <braço> <ctx> [args do RC]`, braço em `k2k q8h q8x q6h sph lqh q4h` (o `q4h` usa o braço `q4k` do RC). Para um braço `rc*`, `PACK=<braço>` escolhe o pack. `PROFILE=agente` troca o perfil de sampling (padrão `geral`). Ele limpa `CLAUDE* ANTHROPIC* FLASHNEXT_SPLASH_* FLASHNEXT_EFFORT QWEN38_*`, lê o perfil em `profiles.sh`, exporta `FLASHNEXT_SPLASH_TAG=1.7.8`, `FLASHNEXT_SPLASH_XARGS="--reasoning-effort <e> --sampling-default …"`, `FLASHNEXT_SPLASH_REVX=-e<e>`, `FLASHNEXT_EFFORT=<e>`, `CLAUDE_CODE_MAX_OUTPUT_TOKENS=131072`, `CLAUDE_BIN=~/.local/opt/harness/claude-2.1.337/claude`, e grava em `results/` e `logs/`. Braço desconhecido: exit 64.
 - `serve-vision.sh <k2|q8|q6> [--print]`: `splash serve --model-dir <snapshot>/<variante> --mmproj <arquivo> --model <id>` com as flags de base menos `--language-only`, na porta 8585.
 
-- [ ] **Step 1: Testes:** `test_arm_maps_to_rc` (cada código → braço do RC e esforço da §8.1), `test_arm_effort_flag` (`--reasoning-effort high` no comando do `q8h`, `xhigh` no do `q8x`), `test_arm_exports_claude_max_output` (com `CLAUDE_CODE_MAX_OUTPUT_TOKENS=1` no ambiente de entrada, o RC recebe 32768), `test_unknown_arm_exits_64`, `test_vision_drops_language_only`.
+- [ ] **Step 1: Testes:** `test_arm_maps_to_rc` (cada código → braço do RC e esforço da §8.1), `test_arm_effort_flag` (`--reasoning-effort high` no comando do `q8h`, `xhigh` no do `q8x`), `test_arm_exports_claude_max_output` (com `CLAUDE_CODE_MAX_OUTPUT_TOKENS=1` no ambiente de entrada, o RC recebe 131072), `test_unknown_arm_exits_64`, `test_vision_drops_language_only`.
 - [ ] **Step 2: Ver falhar; implementar; ver passar.**
 - [ ] **Step 3: Commit.**
 
@@ -286,7 +318,7 @@ Pare e pergunte ao usuário quando:
 **Interfaces:**
 - `splash_usage.window(log: Path, t0: datetime, t1: datetime) -> dict` com `calls`, `input_tokens`, `cached_tokens`, `output_tokens`, `efforts: dict[str, int]`, lidos das linhas `Started ·` e `Done ·`.
 - `script_mix.rate(texts: list[str]) -> dict` com `texts`, `leaks`, `rate`, `by_script`; Han, Hangul, Kana e Cirílico.
-- `ptbr_probe.py --base-url --model --out [--n 30]`: um request por prompt, `max_tokens 32768`; JSONL com `id`, `kind` (`livre`, `codigo`, `resumo`), `content`, `reasoning_tokens`, `output_tokens`.
+- `ptbr_probe.py --base-url --model --out [--n 30]`: um request por prompt, `max_tokens 131072`, sem campos de sampling nem de esforço; JSONL com `id`, `kind` (`livre`, `codigo`, `resumo`), `content`, `reasoning_tokens`, `output_tokens`.
 - `ferry_probe.py --base-url --model --context N --out [--seed 0]`: relatório sintético com 1 agulha, 1 isca com o mesmo campo, 1 correção posterior e 2 perguntas sobre campos ausentes; nota `correct`, `decoy_taken`, `absent_ok` por pergunta.
 - `repo_qa.py --base-url --model --context 262144 --out`: empacota os arquivos de `prompts/repo-qa.json["files"]` até o contexto e faz as 10 perguntas com resposta exata.
 - `matrix_usage.py --records D --boot-log F --sessions-logs D --out F`: para cada registro, a janela é `[mtime(log) − wall_s − 10 s, mtime(log)]`.
@@ -301,6 +333,19 @@ Pare e pergunte ao usuário quando:
   - `test_repo_qa_fits_context` (o pacote fica abaixo de 262144 − 8192 tokens pela estimativa de 4 caracteres por token);
   - `test_rules_leanqwen` (prontas 50 contra 52, `wall_s` 0.80× e tokens 0.84× → `True`; tokens 0.90× → `False`), `test_rules_quant` e `test_rules_missing_data_is_none`.
 - [ ] **Step 2: Ver falhar; implementar; ver passar.**
+- [ ] **Step 3: Commit.**
+
+### Task 4b: Perfis do fabricante, proxy de sampling e teto de saída
+
+**Files:** Create `scripts/profiles.sh`, `scripts/sampling_proxy.py`; Modify `scripts/run-arm.sh`, `scripts/serve-vision.sh`, `rig-server.sh`, `toolcall-probe.sh`, `ab-battery.sh`, `harness.py`, `specialist.py`, `vision_probe.py`, `queue-*.txt`; Test `tests/test_profiles.py`.
+
+**Interfaces:**
+- `profiles.sh` (bash 3.2, para `source`): `profile_xargs <pack> <geral|agente> [esforço]` imprime `--reasoning-effort <e>` e um `--sampling-default NOME=VALOR` para cada um dos 7 parâmetros da §3.1; `profile_sampling <pack> <perfil>` imprime as flags de `tool_loop.py` e do `ab-battery.sh` (`--temperature … --top-p … --top-k … --min-p 0 --presence-penalty 0 --repetition-penalty 1.0`). Pack ou perfil desconhecido: exit 64.
+- `rig-server.sh start <pack>`: com `RIG_PROFILES_SH` apontando para o `profiles.sh` da campanha, usa o perfil `RIG_PROFILE` (padrão `geral`) e o esforço do pack; com `RIG_SAMPLING_PROXY=<porta>`, sobe o proxy na frente do Splash e imprime o `BASE_URL` do proxy.
+- `sampling_proxy.py --listen P --upstream URL --log F`: repassa tudo; nos POST JSON de `/v1/chat/completions`, `/v1/messages` e `/v1/responses`, tira os 7 campos de sampling e grava por request `{"t", "path", "stripped": {...}, "max_tokens", "reasoning_back": bool}`. Python 3.9 stdlib; streaming repassado chunk a chunk.
+
+- [ ] **Step 1: Testes:** `test_every_arm_has_provider_profile`, `test_sparkle_agent_profile_is_06`, `test_leanqwen_is_06_in_both_profiles`, `test_k2_xhigh_qwen4_high`, `test_proxy_strips_sampling`, `test_proxy_logs_stripped_fields`, `test_proxy_streams_unchanged`, `test_toolcall_probe_env_defaults_unchanged` (sem as variáveis novas, o `--print` é igual ao de hoje), `test_harness_env_overrides`.
+- [ ] **Step 2: Ver falhar; implementar; ver passar.** Todos os testes antigos continuam verdes.
 - [ ] **Step 3: Commit.**
 
 ### Task 5: Ferramentas das tarefas de especialista
@@ -321,7 +366,7 @@ Pare e pergunte ao usuário quando:
 
 ### Task 6: Etapa A — smoke e custo da troca
 
-- [ ] **Step 1: Smoke** (`queue-a.txt`): para cada braço `k2k q8h q8x q6h sph lqh q4k`, `run-arm.sh <braço> 32768 --scenarios cold --tag smoke`; para cada pack `q8 q6 sp lq`, uma resposta com tool call (`toolcall-probe.sh <braço> --sessions 1 --max-tokens 32768 --suffix smoke`); `serve-vision.sh k2` e `serve-vision.sh q8` com uma imagem de `vision_fixtures.py`.
+- [ ] **Step 1: Smoke** (`queue-a.txt`): para cada braço `k2k q8h q8x q6h sph lqh q4h`, `run-arm.sh <braço> 32768 --scenarios cold --tag smoke`; para cada pack `q8 q6 sp lq`, uma resposta com tool call (`toolcall-probe.sh <braço> --sessions 1 --max-tokens 131072 --suffix smoke`); `serve-vision.sh k2` e `serve-vision.sh q8` com uma imagem de `vision_fixtures.py`.
   Esperado: HTTP 200; `effort high` ou `effort xhigh` nas linhas `Started ·`; o draft escolhido aparece no boot log.
 - [ ] **Step 2: Custo da troca:** `swap_cost.sh --reps 3`.
 - [ ] **Step 3: `results/etapa-a.md`:** quais braços carregaram, o draft de cada um, o tipo do tensor n-gram do `sp` e do `lq` (do boot log), a visão no Splash, e o custo da troca. Um braço que não carregou sai das etapas seguintes. Se a visão não subir no Splash, ela passa para o llama.cpp ≥ b12973 (parada da §8.4, por ser uma instalação nova).
@@ -330,7 +375,7 @@ Pare e pergunte ao usuário quando:
 ### Task 7: Etapa B — tool calls, idioma e velocidade
 
 - [ ] **Step 1: `queue-b.txt`:**
-  - `toolcall-probe.sh <braço> --sessions 20 --max-tokens 32768 --suffix b` para `k2k q4k q8h q8x q6h sph lqh`, em ordem ABBA com o `k2k` nas pontas;
+  - `toolcall-probe.sh <braço> --sessions 20 --max-tokens 131072 --suffix b` com `TOOLCALL_CTX=262144`, `TOOLCALL_PROFILES=fp0` e `TOOLCALL_SAMPLING` do perfil do braço, para `k2k q4h q8h q8x q6h sph lqh`, em ordem ABBA com o `k2k` nas pontas;
   - `run-arm.sh <braço> 65536 --exec "python3 scripts/ptbr_probe.py …" --tag ptbr` nos mesmos braços;
   - `run-arm.sh <braço> <ctx> --repeat 2 --tag spd` com `ctx` 32768 e 131072, em `k2k q8h q6h`.
 - [ ] **Step 2: `results/etapa-b.md`:** sessões certas por braço e perfil, `reasoning_only.py`, `script_mix.py`, `turn_prefill.py`, e os gates de velocidade. Rodar `rules.py` (`probe_cap`, `toolcall_guard`, `language_guard`).
@@ -347,9 +392,9 @@ Pare e pergunte ao usuário quando:
 ### Task 9: Etapa D — tarefas de especialista e julgamento cego
 
 - [ ] **Step 1: `queue-d.txt`**, com o pack escolhido (`$CHOSEN`) e o `k2k`:
-  - 5 tarefas × 2 braços × 3 reps com `specialist.py`;
+  - 5 tarefas × 2 braços × 3 reps com `specialist.py`, com `PROFILE=agente`, servidor de 262144, `HARNESS_CONTEXT=262144` e `HARNESS_MAX_OUTPUT=131072`, pelo `sampling_proxy.py`;
   - as 25 perguntas do SVGBench que o `qwen3.8-flash-next` já tem em `bench/harness-matrix/logs/opencode/`, 1 rep por braço;
-  - `ferry_probe.py` a 131072 e 262144 e `repo_qa.py` a 262144, em `k2k`, no escolhido e no `lqh`;
+  - `ferry_probe.py` com servidor de 262144 e de 393216 (prompts de ~130K e ~261K, mais 131072 de resposta) e `repo_qa.py` com servidor de 393216, em `k2k`, no escolhido e no `lqh`. O `k2` passa do contexto nativo de 262144 só no servidor de 393216, com YaRN fator 2.0, como a Qwen indica;
   - `vision_probe.py` com `serve-vision.sh k2` e `serve-vision.sh <escolhido>`.
 - [ ] **Step 2: Capturas e notas:** `page_check.py` em cada arquivo; a skill `svgbench-eval` para as notas do SVGBench.
 - [ ] **Step 3: Pares cegos:** `blind_pairs.py`. Claude julga cada par com a rubrica e grava `results/specialist/claude-verdicts.json` sem ler a chave.
@@ -360,9 +405,9 @@ Pare e pergunte ao usuário quando:
 ### Task 10: Etapa E — matriz e pares do Claude Code
 
 - [ ] **Step 1: `queue-e.txt`:**
-  - `matrix.py --packs k2,$CHOSEN_PACK,lq --harnesses claude,opencode,pi,dsh --out results/matrix --logs logs/matrix`, com `RIG_SPLASH_TAG=1.7.8` e `RIG_SPLASH_XARGS="--reasoning-effort <e do pack>"` (o `k2` em `xhigh`, os Qwen4 em `high`);
+  - `matrix.py --packs k2,$CHOSEN_PACK,lq --harnesses claude,opencode,pi,dsh --out results/matrix --logs logs/matrix`, com `RIG_SPLASH_TAG=1.7.8`, `RIG_PROFILES_SH=<este profiles.sh>`, `RIG_PROFILE=agente`, `RIG_SAMPLING_PROXY=8586`, `HARNESS_CONTEXT=262144` e `HARNESS_MAX_OUTPUT=131072`. O esforço sai do perfil de cada pack (`k2` em `xhigh`, os Qwen4 em `high`);
   - `matrix_usage.py` sobre cada pack;
-  - `PACK=<pack> run-arm.sh rc2 131072 --tag rc2-<pack>-<n>` e `rc2s`, 3 pares por pack, em `k2`, no escolhido e no `lq`, em ordem ABBA.
+  - `PACK=<pack> PROFILE=agente run-arm.sh rc2 262144 --tag rc2-<pack>-<n>` e `rc2s`, 3 pares por pack, em `k2`, no escolhido e no `lq`, em ordem ABBA.
 - [ ] **Step 2: `results/etapa-e.md`:** prontas, `wall_s`, chamadas e tokens por pack e harness; tokens de thinking dos pares. Rodar `rules.py` (`leanqwen`, `specialist`).
 - [ ] **Step 3: Commit.**
 

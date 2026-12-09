@@ -56,7 +56,8 @@ than the machine holds. With `IQ4_XS`, the tool-call probe passes 20/20 sessions
 **Sampling.** The model card benchmarks use `temperature=1.0`, `top_p=0.95`, `top_k=20`, `min_p=0`,
 `presence_penalty=0`, `repetition_penalty=1` and thinking effort `xhigh`. Splash uses the same values when a
 request omits them, and `/v1/models` reports the efforts `low`, `medium` and `xhigh` with `xhigh` as the default.
-Clients do not need to send sampling. Rules for clients:
+Clients do not need to send sampling. For agent tasks the Qwen3.8 card recommends output of up to 131,072 tokens
+for the final response and 262,144 for reasoning (checked 2026-12-09). Rules for clients:
 
 - Send `frequency_penalty` 0 or omit it. Splash applies it, and at 1 the tool-call probe completes 12/20
   sessions on 1.7.7 (16/20 on 1.6.1) instead of 20/20.

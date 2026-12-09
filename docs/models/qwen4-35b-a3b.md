@@ -38,6 +38,21 @@ Web and Reddit research (Q6+ quants, less verbose variants, use cases, benchmark
 | Claude Code pair, plain / subagents | 384 / 663 s, 12/12 tasks | 365 / 553 s, 12/12 tasks |
 | Agent matrix (4 harnesses, 7 tasks) | 53/56 | 54/56 |
 
+## Provider-recommended parameters (checked 2026-12-09)
+
+Sources: the Qwen model card and `generation_config.json`, and the Unsloth card and docs.
+
+| Mode | Effort | temperature | top_p | top_k | min_p | presence_penalty | repetition_penalty |
+|---|---|---|---|---|---|---|---|
+| Thinking (default) | `high` (default); also `xhigh`, `low` | 1.0 | 0.95 | 20 | 0 | 0 | 1.0 |
+| Non-thinking (`off`) | `off` | 0.7 | 0.80 | 20 | 0 | 1.5 | 1.0 |
+
+- **Output length:** up to 131,072 tokens for the final response and 262,144 for reasoning on agent tasks.
+- **Thinking is preserved** across turns by default (`preserve_thinking`).
+- **Penalties:** presence_penalty 0–2 reduces loops but can mix languages. Unsloth adds `min_p 0.01` and presence_penalty 1.5 only for 1- and 2-bit quants.
+- **Fine-tunes:** Kvark-Sparkle-2.1 recommends temperature 0.6 with explicit `high` effort in coding agents (1.0 elsewhere). LeanQwen-35B-A3B ships temperature 0.6.
+- **The 2026-12 measurements above do not follow these values:** they used effort `xhigh`, a 2048-token cap on the tool-call probe, 32768 in the harnesses, and a `frequency_penalty` 1 profile. The specialist campaign uses the provider values on every arm.
+
 ## Known behavior
 
 - **Token use in Claude Code:** it writes 2.0× the driver's output tokens in the plain pair and 2.5× with subagents,

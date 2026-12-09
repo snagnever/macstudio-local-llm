@@ -106,7 +106,7 @@ Todas as fontes são [terceiro].
   - DGX Spark: mediana de 988 contra 1.087, com acerto igual [terceiro].
   - Um usuário do Reddit diz que o `xhigh` gastou 3× mais e acertou menos [comunidade, 1 fonte].
   - O card da Qwen diz que `high` é o padrão, e avisa que esforço baixo pode custar mais tokens em agentes por causa de retries [fabricante].
-- **Teto de raciocínio.** Tetos de 2–4K deram respostas erradas em tarefas difíceis [comunidade, 1 fonte]. Na análise do TLDR, 13% das respostas levam 80% dos tokens de thinking [comunidade]. Um teto de 16–32K deve cortar só as respostas que fogem do controle. Isso é uma inferência, não uma medida.
+- **Teto de raciocínio.** Tetos de 2–4K deram respostas erradas em tarefas difíceis [comunidade, 1 fonte]. Na análise do TLDR, 13% das respostas levam 80% dos tokens de thinking [comunidade]. A Qwen recomenda até 131072 tokens de resposta e até 262144 de raciocínio em tarefas de agente [fabricante] (§6). A campanha usa esse teto, não 16–32K.
 - **A verbosidade está documentada.** A Artificial Analysis mede 205 mil tokens de saída por tarefa do índice para o Qwen4, contra 148 mil do Flash-Next (1.39×) [terceiro]. No Reddit, o Qwen4 gasta 29% a 64% mais tokens, e chega a 1.7–2× em `high` [comunidade]. O rig mediu 2.0–2.5× no Claude Code [medido-no-rig].
 - **Uncensored e abliterated.** Há mais de 20 builds. Nenhum mira a verbosidade, e nenhum foi avaliado aqui.
 
@@ -184,16 +184,38 @@ A pesquisa juntou 14 prompts com texto completo. A campanha usa estes:
 | Decodificação 196–217 contra 112–114 tok/s (1.8×) | oMLX no M5 Max: 1.3×. llama.cpp num M4 Max, Q4, sem MTP: 72 tok/s | O Splash com DFlash2 deixa o Qwen4 mais rápido aqui que nas outras fontes |
 | HumanEval 160 contra 155 | paridade | a diferença de 5 questões é ruído |
 | GPQA 38 e 42 contra 43 de 50 | 86.9 contra 91.7 | mesma direção |
-| Tool calls 19/20 com `fp0`, 7/20 com `fp1` | piora com `presence_penalty` alto [fabricante]; loops com teto curto [comunidade] | a sonda do rig usou `--max-tokens 2048`, e a comunidade pede 32K para o Qwen4. As falhas com `fp1` podem vir em parte do teto |
+| Tool calls 19/20 com `fp0`, 7/20 com `fp1` | piora com `presence_penalty` alto [fabricante]; loops com teto curto [comunidade] | a sonda do rig usou `--max-tokens 2048`, e a Qwen recomenda até 131072 de resposta (§6). O `fp1` fica fora da recomendação dos fabricantes; o único erro em `fp0` foi um corte em 2048 |
 | `q4` = `UD-Q4_K_M` em `xhigh` | as vitórias do Qwen4 usam Q6 ou Q8; `xhigh` gasta mais que `high` sem ganho claro | o rig pode ter medido o Qwen4 abaixo do que ele entrega |
+
+## 6. Parâmetros recomendados pelos fabricantes (levantados em 09/12)
+
+Fontes: os cards e os `generation_config.json` de `Qwen/Qwen4-35B-A3B`, `Qwen/Qwen3.8-Flash-Next`, `Egzakta/Kvark-Sparkle-2.1-35B-A3B` e do GGUF dele, o card do `ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF`, o card do `headroomlabs/LeanQwen-35B-A3B-GGUF`, e o card e a página de docs da Unsloth para o Qwen4 [fabricante].
+
+| peso | esforço | temperature | top_p | top_k | min_p | presence | repetition | saída |
+|---|---|---|---|---|---|---|---|---|
+| Qwen4-35B-A3B (Qwen e Unsloth) | `high` (padrão); níveis `xhigh`, `high`, `low`, `off` | 1.0 | 0.95 | 20 | 0 | 0 | 1.0 | até 131072 de resposta e 262144 de raciocínio em tarefas de agente |
+| Qwen4 sem thinking (`off`) | — | 0.7 | 0.80 | 20 | 0 | 1.5 | 1.0 | — |
+| Qwen3.8-Flash-Next (base do `k2`) | `xhigh` (padrão); níveis `xhigh`, `medium`, `low` | 1.0 | 0.95 | 20 | 0 | 0 | 1.0 | igual ao Qwen4; nativo 262144, YaRN acima disso |
+| Swift-1.5 Flash-Next (`k2`) | avaliado em `xhigh` | 1.0 | 0.95 | 20 | 0 | 0 | 1.0 | avaliado com contexto de 262144 |
+| Kvark-Sparkle-2.1 | `high` (padrão); níveis `off`, `low`, `high`, `xhigh` | 1.0 em tarefas gerais; 0.6 em agentes de código, com `high` explícito | 0.95 | 20 | — | — | — | 32768 na avaliação; 64K nos runs do OpenCode |
+| LeanQwen-35B-A3B | não declarado | 0.6 (Modelfile do Ollama) | não declarado | não declarado | — | — | — | não declarado |
+
+- **Penalidades.** A Qwen permite `presence_penalty` de 0 a 2 contra repetição, mas avisa que um valor alto pode misturar idiomas. A Unsloth usa `min_p 0.01` e `presence_penalty 1.5` só nos quants de 1 e 2 bits, que entram em loop. Para Q6+, a penalidade fica em 0.
+- **Raciocínio preservado.** O Qwen4 e o Qwen3.8 mantêm o thinking dos turnos anteriores por padrão (`preserve_thinking`).
+- **Esforço em agentes.** A Qwen avisa que um esforço menor nem sempre encurta uma tarefa de agente, porque gera mais erros e retries.
+- **Sparkle em agentes.** A Egzakta pede um guarda contra loop de tool calls no harness.
+- **Draft.** A Unsloth recomenda o MTP com profundidade 2 no llama.cpp. O Splash usa o DFlash2, e o draft só muda a velocidade.
+- **O que muda no rig.** A campanha de 12/2026 usou um teto de 2048 na sonda de tool calls, 32768 nos harnesses, o perfil `fp1` e o Qwen4 em `xhigh`. A campanha nova usa os valores desta tabela em todos os braços ([plano, §3.1](../bench/qwen4-vs-flashnext-2026-12/plan.md#31-parâmetros-recomendados-pelos-fabricantes-levantados-em-0912)).
 
 ## Não verificado
 
-- Se o Splash 1.7.7 carrega o `UD-Q8_K_XL` e o `UD-Q6_K_XL` no rig. As notas da 1.7.6 dizem que os 22 quants da Unsloth carregam, mas ninguém testou aqui.
+- Se o Splash 1.7.8 carrega o `UD-Q8_K_XL` e o `UD-Q6_K_XL` no rig. As notas da 1.7.6 dizem que os 22 quants da Unsloth carregam, mas ninguém testou aqui.
 - A qualidade de qualquer build MLX ou oQ em Q6+.
 - Algum benchmark do Swift 1.5 publicado fora deste repo.
 - Algum benchmark independente do Sparkle 2.1.
 - A taxa de vazamento de idioma em português.
+- Os valores de top_p e top_k do LeanQwen: o card só declara a temperatura.
+- Que valores de sampling cada harness manda: o Splash usa o `--sampling-default` só quando o request não manda nenhum.
 - Números oficiais do Qwen4 para LiveCodeBench, SWE-bench, BFCL e RULER. O card publica a tabela só como imagem.
 
 ## Fontes
