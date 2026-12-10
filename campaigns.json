@@ -1,0 +1,3223 @@
+{
+  "schema_version": 1,
+  "statuses": [
+    "idea",
+    "proposed",
+    "approved",
+    "running",
+    "blocked",
+    "done",
+    "abandoned",
+    "superseded",
+    "unknown",
+    "standing"
+  ],
+  "tracks": [
+    "flash-next",
+    "dense-27b",
+    "harness",
+    "runtime",
+    "cross-model",
+    "model-eval"
+  ],
+  "campaigns": [
+    {
+      "id": "flashnext-ngram-q8-2026-12",
+      "title": "Flash-Next with a Q8_0 n-gram table",
+      "status": "approved",
+      "track": "flash-next",
+      "created": "2026-12-09",
+      "started": null,
+      "finished": null,
+      "question": "Does swapping the driver's n-gram table from IQ4_NL to Q8_0 keep the speed, memory and quality measured for the driver on Splash 1.7.7?",
+      "verdict": "",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.7.7"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "stack-updates-2026-12",
+        "splash161-2026-11"
+      ],
+      "superseded_by": null,
+      "notes": "Prepared, not run: the scripts pass their tests on the client, and nothing was downloaded or built on the rig.",
+      "source": "bench/flashnext-ngram-q8-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-ngram-q8-2026-12/plan.md"
+        },
+        {
+          "kind": "report",
+          "label": "flashnext-ngram-table-q8.html",
+          "href": "flashnext-ngram-table-q8.html"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/flashnext-ngram-precision-20261209.md"
+        }
+      ]
+    },
+    {
+      "id": "splash178-parallel-2026-12",
+      "title": "Parallel sessions on Splash 1.7.8",
+      "status": "done",
+      "track": "flash-next",
+      "created": "2026-12-08",
+      "started": "2026-12-08",
+      "finished": "2026-12-09",
+      "question": "Do parallel sessions pay off on Splash 1.7.8 compared with 1.7.7, 1.5.0 and mlx-serve, and can 1.7.8 replace 1.7.7 in the launcher?",
+      "verdict": "Two sessions work on 1.7.8 (22.2% less time than in sequence), subagents and 3 or 4 sessions do not pay off, and 1.7.8 passes every launcher criterion against 1.7.7.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.7.8",
+        "splash-1.7.7",
+        "splash-1.5.0",
+        "mlx-serve-26.10.3"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "Claude Code pair wall",
+          "value": 258.3,
+          "unit": "s",
+          "context": "2 sessions, Splash 1.7.8; 331.9 s for the two tasks in sequence"
+        },
+        {
+          "name": "Claude Code pair with subagents wall",
+          "value": 575.4,
+          "unit": "s",
+          "context": "2 sessions + subagents, Splash 1.7.8"
+        },
+        {
+          "name": "worst-stream ratio",
+          "value": 2.51,
+          "unit": "x",
+          "context": "3 streams, 128K, Splash 1.7.8"
+        },
+        {
+          "name": "worst-stream ratio",
+          "value": 2.81,
+          "unit": "x",
+          "context": "4 streams, 128K, Splash 1.7.8"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "stack-updates-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/splash178-parallel-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash178-parallel-2026-12/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash178-parallel-2026-12/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-parallel-sessions.html",
+          "href": "qwen38-flashnext-parallel-sessions.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#94",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/94"
+        },
+        {
+          "kind": "pr",
+          "label": "#97",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/97"
+        }
+      ]
+    },
+    {
+      "id": "flashnext-memcap-2026-12",
+      "title": "Flash-Next with --max-memory 64G in one 256K session",
+      "status": "done",
+      "track": "flash-next",
+      "created": "2026-12-08",
+      "started": "2026-12-08",
+      "finished": "2026-12-08",
+      "question": "Can the Flash-Next server stay inside a 64 GB memory cap during one 256K session without getting slower?",
+      "verdict": "The 64G cap does not pass: it frees 9 GB of wired memory but each turn is 16% slower, against the 10% the rule accepts.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.7.7"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "T_turno",
+          "value": 6.2,
+          "unit": "s",
+          "context": "256K, no cap (k2j)"
+        },
+        {
+          "name": "T_turno",
+          "value": 7.2,
+          "unit": "s",
+          "context": "256K, --max-memory 64G"
+        },
+        {
+          "name": "peak wired memory",
+          "value": 81.1,
+          "unit": "GB",
+          "context": "256K, no cap (k2j)"
+        },
+        {
+          "name": "peak wired memory",
+          "value": 72.1,
+          "unit": "GB",
+          "context": "256K, --max-memory 64G"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "splash161-2026-11"
+      ],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/flashnext-memcap-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-memcap-2026-12/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-memcap-2026-12/results/summary.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#90",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/90"
+        }
+      ]
+    },
+    {
+      "id": "stack-updates-2026-12",
+      "title": "Rig stack updates of 2026-12",
+      "status": "done",
+      "track": "runtime",
+      "created": "2026-12-06",
+      "started": "2026-12-06",
+      "finished": "2026-12-08",
+      "question": "Does Splash 1.7.7 keep the 1.6.1 speed and fixes, and do Qwen4-35B-A3B or Swift-Inkling-2-Mini qualify as driver or second model next to Flash-Next?",
+      "verdict": "The launcher moves to Splash 1.7.7 and Flash-Next k2 stays as driver, because neither Qwen4-35B-A3B nor Swift-Inkling-2-Mini qualifies as driver or second model.",
+      "models": [
+        "qwen3.8-flash-next",
+        "qwen4-35b-a3b",
+        "swift-inkling-2-mini"
+      ],
+      "runtimes": [
+        "splash-1.6.1",
+        "splash-1.7.7"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "T_turno",
+          "value": 6.1,
+          "unit": "s",
+          "context": "128K, k2j (Flash-Next), Splash 1.7.7"
+        },
+        {
+          "name": "T_turno",
+          "value": 3.2,
+          "unit": "s",
+          "context": "128K, q4j (Qwen4-35B-A3B), Splash 1.7.7"
+        },
+        {
+          "name": "T_turno",
+          "value": 8.1,
+          "unit": "s",
+          "context": "128K, i2sj (Swift-Inkling-2-Mini), Splash 1.7.7"
+        },
+        {
+          "name": "CJK texts in answers",
+          "value": 8,
+          "unit": "of 372 texts",
+          "context": "q4j; k2 has 0"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "strata-smoke-2026-11"
+      ],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/stack-updates-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/stack-updates-2026-12/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/stack-updates-2026-12/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "flashnext-vs-qwen4-inkling.html",
+          "href": "flashnext-vs-qwen4-inkling.html"
+        },
+        {
+          "kind": "report",
+          "label": "stack-updates-2026-12.html",
+          "href": "stack-updates-2026-12.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#88",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/88"
+        },
+        {
+          "kind": "pr",
+          "label": "#89",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/89"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/stack-updates-2026-12",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/stack-updates-2026-12"
+        }
+      ]
+    },
+    {
+      "id": "strata-smoke-2026-11",
+      "title": "Strata 0.2.13 vs Splash 1.6.1 smoke on the M4 Max",
+      "status": "done",
+      "track": "runtime",
+      "created": "2026-11-14",
+      "started": "2026-11-14",
+      "finished": "2026-11-16",
+      "question": "Does the Strata runtime 0.2.13 beat Splash 1.6.1 on decode, cold TTFT and tool-turn TTFT with the same GGUF on the M4 Max?",
+      "verdict": "Strata stays out, because it decodes at about 61 tok/s against 105-108 tok/s on Splash and fails all three campaign rules.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "strata-0.2.13",
+        "splash-1.6.1"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "decode",
+          "value": 61.2,
+          "unit": "tok/s",
+          "context": "32K, s6 (Strata); k6h (Splash 1.6.1) 105.4 tok/s"
+        },
+        {
+          "name": "decode",
+          "value": 60.9,
+          "unit": "tok/s",
+          "context": "128K, s6 (Strata); k6h (Splash 1.6.1) 108.2 tok/s"
+        },
+        {
+          "name": "cold TTFT",
+          "value": 194.1,
+          "unit": "s",
+          "context": "128K, s6 (Strata); k6h (Splash 1.6.1) 162.2 s"
+        },
+        {
+          "name": "tool_turn TTFT",
+          "value": 2.17,
+          "unit": "s",
+          "context": "128K, s6 (Strata); rule requires < 2 s"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "splash161-2026-11"
+      ],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/strata-smoke-2026-11/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/strata-smoke-2026-11/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/strata-smoke-2026-11/results/summary.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#87",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/87"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/strata-smoke-2026-11",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/strata-smoke-2026-11"
+        }
+      ]
+    },
+    {
+      "id": "harness-delivery-2026-11",
+      "title": "Delivery per harness, 2026-11",
+      "status": "done",
+      "track": "harness",
+      "created": "2026-11-13",
+      "started": "2026-11-13",
+      "finished": "2026-11-14",
+      "question": "How many of seven checked coding tasks does each (harness, weight) pair deliver, and how fast, with four harnesses on two Flash-Next weights?",
+      "verdict": "The z4 weight passes the reserve rule against k2 (51 versus 54 tasks done, tolerance 3), and 105 of 112 sessions finished their task.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.6.1"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "sessions done",
+          "value": 105,
+          "unit": "sessions",
+          "context": "of 112",
+          "harnesses claude/dsh/opencode/pi on weights k2 and z4": null
+        },
+        {
+          "name": "tasks done",
+          "value": 54,
+          "unit": "tasks",
+          "context": "k2 weight",
+          "of 56": null
+        },
+        {
+          "name": "tasks done",
+          "value": 51,
+          "unit": "tasks",
+          "context": "z4 weight",
+          "of 56": null
+        },
+        {
+          "name": "wall-time ratio z4 to k2",
+          "value": 0.928,
+          "unit": "ratio",
+          "context": "limit 1.25"
+        }
+      ],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/harness-delivery-2026-11/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan-report.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/harness-delivery-2026-11/plan-report.md"
+        },
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/harness-delivery-2026-11/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/harness-delivery-2026-11/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-harness-delivery.html",
+          "href": "qwen38-flashnext-harness-delivery.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#86",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/86"
+        }
+      ]
+    },
+    {
+      "id": "swift-uncensored-2026-11",
+      "title": "Swift 1.5 uncensored GGUF packs on Splash 1.6.1",
+      "status": "abandoned",
+      "track": "flash-next",
+      "created": "2026-11-13",
+      "started": "2026-11-13",
+      "finished": null,
+      "question": "Do the uncensored Swift 1.5 GGUF packs run on Splash 1.6.1 at the speed and quality of the standard pack, and is one worth recommending?",
+      "verdict": "Suspended by the user on 2026-11-13 before the quality battery (Task 3): z2h, z3h and z4h pass the smoke and refusal rules, z3h passes the one-stream speed rule, and no pack was recommended.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.6.1"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md status line says Tasks 0, 1 and 2 are done and Task 3 is suspended by the user on 13/11, with harness-delivery-2026-11 taking its place; no later work or summary exists, so the campaign is recorded as stopped without a verdict.",
+      "source": "bench/swift-uncensored-2026-11/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/swift-uncensored-2026-11/plan.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-harness-delivery.html",
+          "href": "qwen38-flashnext-harness-delivery.html"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-uncensored-speed.html",
+          "href": "qwen38-flashnext-uncensored-speed.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#86",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/86"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/swift-uncensored-2026-11",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/swift-uncensored-2026-11"
+        }
+      ]
+    },
+    {
+      "id": "splash161-2026-11",
+      "title": "Splash 1.6.1 vs 1.5.0",
+      "status": "done",
+      "track": "flash-next",
+      "created": "2026-11-11",
+      "started": "2026-11-11",
+      "finished": "2026-11-12",
+      "question": "Does Splash 1.6.1 remove the two-session 256K regression of 1.6.0 while keeping its gains under memory pressure and in Claude Code sessions?",
+      "verdict": "The rig launcher moves to Splash 1.6.1 with PLE auto, which removes the 1.6.0 two-session regression and keeps its memory-pressure gains.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.5.0",
+        "splash-1.6.0",
+        "splash-1.6.1"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "worst-stream ratio vs 1.5.0",
+          "value": 1.035,
+          "unit": "x",
+          "context": "2 x 256K (k2c2LL), Splash 1.6.1 PLE auto; 1.65 on 1.6.0"
+        },
+        {
+          "name": "max claim_wait",
+          "value": 0,
+          "unit": "s",
+          "context": "k2c2LL, Splash 1.6.1 PLE auto; 30.1 s on 1.6.0"
+        },
+        {
+          "name": "largest gap under --max-memory 64G",
+          "value": 4.5,
+          "unit": "s",
+          "context": "Splash 1.6.1; 60.8 s on 1.5.0"
+        },
+        {
+          "name": "wired peak",
+          "value": 82.2,
+          "unit": "GB",
+          "context": "256K, one stream, Splash 1.6.1; 111.0 GB on 1.5.0"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "splash16-2026-11"
+      ],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/splash161-2026-11/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash161-2026-11/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash161-2026-11/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-splash161.html",
+          "href": "qwen38-flashnext-splash161.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#85",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/85"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/splash161-2026-11",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/splash161-2026-11"
+        }
+      ]
+    },
+    {
+      "id": "flashnext-weights-2026-11",
+      "title": "Flash-Next weights: Unsloth V3.1, ThinkingCap, GSQ-RCO and Swift",
+      "status": "done",
+      "track": "flash-next",
+      "created": "2026-11-07",
+      "started": "2026-11-08",
+      "finished": "2026-11-10",
+      "question": "Does any alternative Flash-Next GGUF weight beat the Swift 1.5 IQ4_XS on quality per token on Splash?",
+      "verdict": "Swift 1.5 IQ4_XS stays the rig weight: no other weight meets the candidate rule, all spend 1.09 to 7.75 times its median tokens on gpqa and livecodebench, and ThinkingCap does not load on Splash 1.5.0 or 1.6.0.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.5.0"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "quality, Swift 1.5 IQ4_XS (k2f)",
+          "value": 595,
+          "unit": "questions",
+          "context": "two passes, of 672"
+        },
+        {
+          "name": "quality, Unsloth V3.1 UD-IQ4_XS (k6f)",
+          "value": 598,
+          "unit": "questions",
+          "context": "two passes, of 672"
+        },
+        {
+          "name": "decode, Unsloth V3.1 against the base",
+          "value": 11,
+          "unit": "%",
+          "context": "faster"
+        },
+        {
+          "name": "median tokens, UD-IQ1_M (k3f) / k2f",
+          "value": 7.75,
+          "unit": "x",
+          "context": "gpqa"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "splash16-2026-11"
+      ],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md status line says queued and approved with nothing run, but results/summary.md (2026-11-08 to 10) holds the verdict and results/etapaW0 to W2 hold the runs; PR #84 is merged.",
+      "source": "bench/flashnext-weights-2026-11/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-gguf-weights.html",
+          "href": "qwen38-flashnext-gguf-weights.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#84",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/84"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/splash16-2026-11",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/splash16-2026-11"
+        }
+      ]
+    },
+    {
+      "id": "splash16-2026-11",
+      "title": "Splash 1.6.0 vs 1.5.0",
+      "status": "done",
+      "track": "flash-next",
+      "created": "2026-11-06",
+      "started": "2026-11-06",
+      "finished": "2026-11-08",
+      "question": "Does Splash 1.6.0 keep the 1.5.0 speed, cache and quality, and does its new scheduler and memory ledger improve concurrent sessions and memory pressure?",
+      "verdict": "The rig launcher stays on 1.5.0 because two 256K sessions get up to 65% slower on 1.6.0, although 1.6.0 is clearly better under a memory cap.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.5.0",
+        "splash-1.6.0"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "worst stream",
+          "value": 24.4,
+          "unit": "s",
+          "context": "2 x 256K (k2c2LL), Splash 1.6.0; 14.8 s on 1.5.0"
+        },
+        {
+          "name": "largest gap under --max-memory 64G",
+          "value": 2.5,
+          "unit": "s",
+          "context": "Splash 1.6.0; 48.8 s on 1.5.0"
+        },
+        {
+          "name": "agent-load pairs completed in 4 h",
+          "value": 43,
+          "unit": "pairs",
+          "context": "Splash 1.6.0; 38 on 1.5.0"
+        }
+      ],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md says proposed and nothing ran (2026-11-06), but results/summary.md reports the executed campaign (2026-11-06 to 08), PR #84 is merged and splash161-2026-11 builds on its results.",
+      "source": "bench/splash16-2026-11/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash16-2026-11/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash16-2026-11/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-splash160.html",
+          "href": "qwen38-flashnext-splash160.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#84",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/84"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/splash16-2026-11",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/splash16-2026-11"
+        }
+      ]
+    },
+    {
+      "id": "splash-longctx-2026-10",
+      "title": "Splash up to 1M context - speed, quality and reports",
+      "status": "done",
+      "track": "flash-next",
+      "created": "2026-10-24",
+      "started": "2026-10-24",
+      "finished": "2026-11-01",
+      "question": "Does Flash-Next (Swift 1.5 GGUF) on Splash serve 512K and 1M context with acceptable speed, memory headroom and quality, compared with the mlx-serve daily driver?",
+      "verdict": "Swift 1.5 GGUF IQ4_XS on Splash 1.4.0 serves 512K and 1M with acceptable speed, headroom and quality, and ties the daily driver on Terminal-Bench 2.1 (57/89 vs 58/89).",
+      "models": [
+        "qwen3.8-flash-next",
+        "gsq-rco-coder"
+      ],
+      "runtimes": [
+        "splash-1.4.0",
+        "splash-1.5.0",
+        "mlx-serve-26.10.3"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "T_turno",
+          "value": 6.7,
+          "unit": "s",
+          "context": "512K, k2a, Splash 1.4.0"
+        },
+        {
+          "name": "T_turno",
+          "value": 9.3,
+          "unit": "s",
+          "context": "1M, k2a, Splash 1.4.0 (9.3-9.4 s, 2 reps)"
+        },
+        {
+          "name": "Terminal-Bench 2.1",
+          "value": 57,
+          "unit": "of 89 tasks",
+          "context": "k2a, Splash 1.4.0 (w1z on mlx-serve 26.10.3: 58/89)"
+        },
+        {
+          "name": "cold TTFT",
+          "value": 25.5,
+          "unit": "min",
+          "context": "1M, k2a"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "stack-updates-2026-10"
+      ],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md says ready to execute (2026-10-24), but results/summary.md is a finished campaign summary dated 2026-11-01 and PRs #72, #73 and #81 are merged.",
+      "source": "bench/splash-longctx-2026-10/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash-longctx-2026-10/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash-longctx-2026-10/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-concurrency.html",
+          "href": "qwen38-flashnext-concurrency.html"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-m4max-guide.html",
+          "href": "qwen38-flashnext-m4max-guide.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#72",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/72"
+        },
+        {
+          "kind": "pr",
+          "label": "#73",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/73"
+        },
+        {
+          "kind": "pr",
+          "label": "#81",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/81"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/splash-longctx-2026-10",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/splash-longctx-2026-10"
+        }
+      ]
+    },
+    {
+      "id": "stack-updates-2026-10",
+      "title": "Rig stack updates of 2026-10-22",
+      "status": "done",
+      "track": "runtime",
+      "created": "2026-10-22",
+      "started": "2026-10-22",
+      "finished": "2026-11-01",
+      "question": "Do the stack updates of 2026-10-22 (mlx-serve 26.10.3, Splash 1.4.0, GSQ-RCO-Coder, a 6.6bpw pack) beat the Flash-Next daily driver on speed, tool calls and quality?",
+      "verdict": "mlx-serve 26.10.3 becomes the daily driver, and Splash 1.4.0 with Swift 1.5 GGUF is the next driver candidate at 25-36% lower T_turno with the same quality.",
+      "models": [
+        "qwen3.8-flash-next",
+        "gsq-rco-coder"
+      ],
+      "runtimes": [
+        "mlx-serve-26.10.1",
+        "mlx-serve-26.10.3",
+        "splash-1.4.0",
+        "omlx-0.7.2"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "T_turno ratio vs w1",
+          "value": 0.75,
+          "unit": "x",
+          "context": "32K, k2a (Swift 1.5 IQ4_XS, Splash 1.4.0)"
+        },
+        {
+          "name": "T_turno ratio vs w1",
+          "value": 0.72,
+          "unit": "x",
+          "context": "128K, k2a (Swift 1.5 IQ4_XS, Splash 1.4.0)"
+        },
+        {
+          "name": "T_turno ratio vs w1",
+          "value": 0.93,
+          "unit": "x",
+          "context": "256K, w1z (Swift 1.5 MLX, mlx-serve 26.10.3)"
+        },
+        {
+          "name": "tool-call turns passed",
+          "value": 80,
+          "unit": "of 80",
+          "context": "k2, k2a and k2ab each, Splash 1.4.0, 20 sessions"
+        }
+      ],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/stack-updates-2026-10/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/stack-updates-2026-10/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/stack-updates-2026-10/results/summary.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#71",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/71"
+        },
+        {
+          "kind": "pr",
+          "label": "#83",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/83"
+        }
+      ]
+    },
+    {
+      "id": "claude-code-concurrency-2026-11",
+      "title": "Claude Code concurrency on Splash 1.5.0 and mlx-serve 26.10.3",
+      "status": "done",
+      "track": "flash-next",
+      "created": "2026-10-30",
+      "started": "2026-10-30",
+      "finished": "2026-10-30",
+      "question": "How much does a second real Claude Code session cost on Splash 1.5.0 and mlx-serve 26.10.3, do subagents multiply that cost, and does --decode-share 1.0 help the real pair?",
+      "verdict": "One session stays in the good band on both servers, a pair finishes 6% earlier than in sequence on Splash and 3% later on mlx-serve, subagents are costly on both, and --decode-share 1.0 does not help.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.5.0",
+        "mlx-serve-26.10.3"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "pair wall",
+          "value": 390.8,
+          "unit": "s",
+          "context": "realistic tasks c+d, Splash 1.5.0; 416.0 s for the two solo runs summed"
+        },
+        {
+          "name": "pair wall",
+          "value": 479.3,
+          "unit": "s",
+          "context": "realistic tasks c+d, mlx-serve 26.10.3; 465.2 s for the two solo runs summed"
+        },
+        {
+          "name": "pair with subagents wall",
+          "value": 860.9,
+          "unit": "s",
+          "context": "tasks c+d, Splash 1.5.0"
+        },
+        {
+          "name": "pair with subagents wall",
+          "value": 1125.0,
+          "unit": "s",
+          "context": "tasks c+d, mlx-serve 26.10.3"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "splash-concurrency-2026-10"
+      ],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line, but results/summary.md is a finished campaign summary (runs of 2026-10-30) and PR #80 (campaign B results) is merged on 2026-10-30.",
+      "source": "bench/claude-code-concurrency-2026-11/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/claude-code-concurrency-2026-11/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/claude-code-concurrency-2026-11/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-concurrency.html",
+          "href": "qwen38-flashnext-concurrency.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#80",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/80"
+        }
+      ]
+    },
+    {
+      "id": "splash-concurrency-2026-10",
+      "title": "Flash-Next session concurrency on Splash 1.5.0",
+      "status": "done",
+      "track": "flash-next",
+      "created": "2026-10-29",
+      "started": "2026-10-29",
+      "finished": "2026-10-29",
+      "question": "How much slower does each session get when two to four sessions share Flash-Next on Splash 1.5.0, in synthetic streams up to 256K and in real Claude Code?",
+      "verdict": "Two real Claude Code sessions gain time on Splash 1.5.0, but the synthetic streams with 2 or more sessions fail the 2.0x gate, so N=2 is not approved there.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.5.0",
+        "mlx-serve-26.10.3"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "worst-stream ratio",
+          "value": 2.43,
+          "unit": "x",
+          "context": "2 streams, 32K, Splash 1.5.0 (k2c2)"
+        },
+        {
+          "name": "worst-stream ratio",
+          "value": 2.52,
+          "unit": "x",
+          "context": "2 streams, 128K, Splash 1.5.0 (k2c2)"
+        },
+        {
+          "name": "worst-stream ratio",
+          "value": 1.89,
+          "unit": "x",
+          "context": "2 x 256K, Splash 1.5.0 (k2c2LL)"
+        },
+        {
+          "name": "Claude Code pair vs two tasks in sequence",
+          "value": 24,
+          "unit": "% less time",
+          "context": "Splash 1.5.0, Claude Code 2.1.292"
+        }
+      ],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md says approved and running (2026-10-29), but results/summary.md is a finished campaign summary dated 2026-10-29 and PR #78 is merged (2026-10-30).",
+      "source": "bench/splash-concurrency-2026-10/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash-concurrency-2026-10/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash-concurrency-2026-10/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-concurrency.html",
+          "href": "qwen38-flashnext-concurrency.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#78",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/78"
+        },
+        {
+          "kind": "pr",
+          "label": "#79",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/79"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/splash-concurrency-2026-10",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/splash-concurrency-2026-10"
+        }
+      ]
+    },
+    {
+      "id": "engine-updates-2026-10",
+      "title": "Updated engines for Flash-Next and Qwen3.8-27B against mlx-serve 26.10.1",
+      "status": "done",
+      "track": "runtime",
+      "created": "2026-10-07",
+      "started": "2026-10-07",
+      "finished": "2026-10-27",
+      "question": "Does any updated runtime (oMLX, MTPLX, mlx-dspark, ds4) beat mlx-serve 26.10.1 as the Flash-Next and Qwen3.8-27B daily driver on the M4 Max?",
+      "verdict": "For Flash-Next the n2 (mlx-serve 26.10.1 + iQ) stays driver because no updated runtime reaches 0.97x its T_turno, and for 27B the oMLX 0.7.0 leads among the arms that pass the gates.",
+      "models": [
+        "qwen3.8-flash-next",
+        "qwen3.8-27b"
+      ],
+      "runtimes": [
+        "mlx-serve-26.10.1",
+        "omlx-0.7.0",
+        "mtplx-2.12.2",
+        "mlx-dspark-0.20.3",
+        "ds4"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "T_turno",
+          "value": 8.2,
+          "unit": "s",
+          "context": "32K, n2 (Flash-Next, mlx-serve 26.10.1)"
+        },
+        {
+          "name": "T_turno",
+          "value": 8.8,
+          "unit": "s",
+          "context": "128K, n2 (Flash-Next, mlx-serve 26.10.1)"
+        },
+        {
+          "name": "T_turno",
+          "value": 18.0,
+          "unit": "s",
+          "context": "32K, o27 (Qwen3.8-27B, oMLX 0.7.0)"
+        },
+        {
+          "name": "T_turno",
+          "value": 29.8,
+          "unit": "s",
+          "context": "128K, o27 (Qwen3.8-27B, oMLX 0.7.0)"
+        }
+      ],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/engine-updates-2026-10/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/engine-updates-2026-10/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/engine-updates-2026-10/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-m4max-guide.html",
+          "href": "qwen38-flashnext-m4max-guide.html"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-overview.html",
+          "href": "qwen38-flashnext-overview.html"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-perf-lines.html",
+          "href": "qwen38-flashnext-perf-lines.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#48",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/48"
+        },
+        {
+          "kind": "pr",
+          "label": "#55",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/55"
+        }
+      ]
+    },
+    {
+      "id": "flashnext-concurrency-2026-10",
+      "title": "Flash-Next concurrency: two or more agents on one driver",
+      "status": "done",
+      "track": "flash-next",
+      "created": "2026-10-17",
+      "started": "2026-10-17",
+      "finished": "2026-10-18",
+      "question": "Can the daily driver (Swift 1.5 on mlx-serve 26.10.1) serve two or more agents at once with --max-concurrent N, each session at most 1.5x slower than alone and without errors, stalls or swap?",
+      "verdict": "Two concurrent streams pass with a warning (worst stream 1.76x at 32K, 1.94x at 128K), three and four fail, and two real Claude Code sessions each run 1.84 to 2.36 times slower, so running them together saves no total time.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "mlx-serve-26.10.1"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "worst-stream T_turno ratio",
+          "value": 1.76,
+          "unit": "x",
+          "context": "N=2, 32K, against one stream alone"
+        },
+        {
+          "name": "worst-stream T_turno ratio",
+          "value": 1.94,
+          "unit": "x",
+          "context": "N=2, 128K, against one stream alone"
+        },
+        {
+          "name": "worst-stream T_turno ratio",
+          "value": 2.37,
+          "unit": "x",
+          "context": "N=3, 32K, against one stream alone"
+        },
+        {
+          "name": "worst-stream T_turno ratio",
+          "value": 3.85,
+          "unit": "x",
+          "context": "N=4, 128K, against one stream alone"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "swift15-flashnext-2026-10"
+      ],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line. results/etapa1-sintetica.md, results/etapa1b-256k.md and results/etapa2-claude-code.md each end with a verdict, results/etapa1-verdict.env records N_APPROVED=2, PRs #69 and #79 are merged. No results/summary.md exists.",
+      "source": "bench/flashnext-concurrency-2026-10/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-concurrency-2026-10/plan.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-concurrency.html",
+          "href": "qwen38-flashnext-concurrency.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#69",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/69"
+        },
+        {
+          "kind": "pr",
+          "label": "#79",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/79"
+        }
+      ]
+    },
+    {
+      "id": "flashnext-next-steps-2026-10",
+      "title": "Flash-Next next steps 2026-10: runtimes, long context, agent battery and effort",
+      "status": "done",
+      "track": "flash-next",
+      "created": "2026-10-13",
+      "started": "2026-10-13",
+      "finished": "2026-10-17",
+      "question": "Which runtime, weights, context profile and effort setting should the Flash-Next daily driver use after the October 2026 releases?",
+      "verdict": "The Swift 1.5 driver on mlx-serve 26.10.1 stays primary and the 512K profile moves to Swift 1.5; mlx-serve 26.10.2, the oMLX packs, GGUF with MTP and --ple-gpu were not adopted.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "mlx-serve-26.10.1",
+        "mlx-serve-26.10.2",
+        "omlx-0.7.1",
+        "llama.cpp"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "T_turno",
+          "value": 13.3,
+          "unit": "s",
+          "context": "Swift 1.5, 512K, needles 13/13"
+        },
+        {
+          "name": "T_turno",
+          "value": 11.1,
+          "unit": "s",
+          "context": "Swift 1.5, 256K, needles 11/13"
+        },
+        {
+          "name": "T_turno ratio mlx-serve 26.10.2 / 26.10.1",
+          "value": 1.038,
+          "unit": "x",
+          "context": "n2, 32K"
+        },
+        {
+          "name": "decode",
+          "value": 52.1,
+          "unit": "tok/s",
+          "context": "GGUF with MTP (g1), smoke"
+        }
+      ],
+      "parts": [
+        {
+          "plan": "plan.md",
+          "title": "Tasks 1 to 9: runtime, long context, agent battery, oMLX packs, GGUF, --ple-gpu",
+          "status": "done",
+          "verdict": "Swift 1.5 stays primary; 26.10.2 and the alternative packs are not adopted; Task 4 (Terminal-Bench) was deferred."
+        },
+        {
+          "plan": "plan-effort-needles.md",
+          "title": "Tasks 11 to 15: effort at the end of the prompt, medium effort, 256K needles",
+          "status": "done",
+          "verdict": "The effort-tail template does not become the default; medium suits chat and short tool calls; Swift 1.5 serves the 256K profile."
+        }
+      ],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line. results/summary.md (2026-10-17) records the decision for Tasks 1-3, 5-9 and 11-15 (Task 4 deferred); PRs #66 and #67 are merged.",
+      "source": "bench/flashnext-next-steps-2026-10/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan-effort-needles.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-next-steps-2026-10/plan-effort-needles.md"
+        },
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-next-steps-2026-10/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-next-steps-2026-10/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-effort-tail.html",
+          "href": "qwen38-flashnext-effort-tail.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#66",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/66"
+        },
+        {
+          "kind": "pr",
+          "label": "#67",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/67"
+        },
+        {
+          "kind": "pr",
+          "label": "#70",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/70"
+        }
+      ]
+    },
+    {
+      "id": "lcb-regrade-2026-10",
+      "title": "LiveCodeBench regrade with the fixed runner",
+      "status": "done",
+      "track": "cross-model",
+      "created": "2026-10-14",
+      "started": "2026-10-14",
+      "finished": "2026-10-14",
+      "question": "How much does each published LiveCodeBench score change when every saved answer is regraded with a runner that has the official harness import prelude and runs programs from a temporary file?",
+      "verdict": "96 saved answers flip from fail to pass and none flip from pass to fail, so every published score stays the same or rises.",
+      "models": [
+        "qwen3.6-27b",
+        "qwen3.6-35b-a3b",
+        "qwen3-coder-next",
+        "gemma-4-26b-a4b",
+        "gemma-4-31b",
+        "gemma-4-e4b",
+        "minimax-m2.5",
+        "deepseek-v4-flash",
+        "agents-a1-xl",
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "answers flipped fail to pass",
+          "value": 96,
+          "unit": "answers",
+          "context": "0 flipped pass to fail; 60 NameError, 36 Errno 7"
+        },
+        {
+          "name": "LiveCodeBench score",
+          "value": 88,
+          "unit": "%",
+          "context": "qwen3.6-27b, regraded from 62%, 50 questions"
+        },
+        {
+          "name": "LiveCodeBench score",
+          "value": 84,
+          "unit": "%",
+          "context": "qwen3-coder-next, regraded from 56%, 50 questions"
+        },
+        {
+          "name": "LiveCodeBench score",
+          "value": 82,
+          "unit": "%",
+          "context": "qwen3.6-35b-a3b at 6bit, regraded from 54%, 50 questions"
+        }
+      ],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line. results/regrade-summary.md and results/verdicts.json hold the finished regrade, and PR 65 (merged 2026-10-15) published the regraded scores.",
+      "source": "bench/lcb-regrade-2026-10/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/lcb-regrade-2026-10/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/regrade-summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/lcb-regrade-2026-10/results/regrade-summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "benchmark-charts.html",
+          "href": "benchmark-charts.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#65",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/65"
+        }
+      ]
+    },
+    {
+      "id": "qwen38-27b-next-steps-2026-10",
+      "title": "Dense Qwen3.8-27B, next steps 2026-10",
+      "status": "done",
+      "track": "dense-27b",
+      "created": "2026-10-13",
+      "started": "2026-10-13",
+      "finished": "2026-10-14",
+      "question": "Which stack is fastest for dense Qwen3.8-27B on the rig, and does any 27B stack come within 1.25x of the Flash-Next driver T_turn at 32K and 128K?",
+      "verdict": "Splash 1.3.1 is the fastest measured 27B stack, but the NO-GO for the 27B as an agentic driver stands because its best 128K T_turn is 1.85x the Flash-Next driver.",
+      "models": [
+        "qwen3.8-27b",
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.3.1",
+        "mlx-dspark",
+        "mlx-serve-26.10.2"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "T_turn",
+          "value": 13.3,
+          "unit": "s",
+          "context": "Splash 1.3.1 arm k27, xhigh, 32K"
+        },
+        {
+          "name": "T_turn",
+          "value": 17.7,
+          "unit": "s",
+          "context": "Splash 1.3.1 arm k27, xhigh, 128K"
+        },
+        {
+          "name": "T_turn",
+          "value": 15.9,
+          "unit": "s",
+          "context": "arm k27, medium, 128K; 1.85x the Flash-Next driver w1 (8.6 s)"
+        },
+        {
+          "name": "T_turn",
+          "value": 44.7,
+          "unit": "s",
+          "context": "mlx-serve 26.10.2 arm r27d, xhigh, 128K"
+        }
+      ],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line. results/summary.md is titled \"resumo e encerramento da campanha (14/10/2026)\": it closed after phase P3 at the user's request (P7, P2, P4, P8, P6 and the quality battery did not run), and PR 64 (merged 2026-10-14) published it.",
+      "source": "bench/qwen38-27b-next-steps-2026-10/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen38-27b-next-steps-2026-10/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen38-27b-next-steps-2026-10/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-27b-stacks.html",
+          "href": "qwen38-27b-stacks.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#64",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/64"
+        }
+      ]
+    },
+    {
+      "id": "swift15-flashnext-2026-10",
+      "title": "Swift 1.5 against iQ-MLX-4.7bpw on Flash-Next with explicit reasoning",
+      "status": "done",
+      "track": "flash-next",
+      "created": "2026-10-10",
+      "started": "2026-10-10",
+      "finished": "2026-10-11",
+      "question": "Does Swift 1.5 keep the quality of the iQ-MLX-4.7bpw pack and reach the final answer faster with free thinking?",
+      "verdict": "Swift 1.5 passes all three gates and becomes the Flash-Next daily driver, reaching the final answer 2 to 3 times faster on reasoning suites with equal or lower T_turno.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "mlx-serve-26.10.1"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "T_turno",
+          "value": 7.9,
+          "unit": "s",
+          "context": "Swift 1.5, 32K, 3 reps"
+        },
+        {
+          "name": "T_turno",
+          "value": 8.6,
+          "unit": "s",
+          "context": "Swift 1.5, 128K, 3 reps"
+        },
+        {
+          "name": "decode",
+          "value": 84.6,
+          "unit": "tok/s",
+          "context": "Swift 1.5, 32K"
+        },
+        {
+          "name": "decode",
+          "value": 76.7,
+          "unit": "tok/s",
+          "context": "Swift 1.5, 128K"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "qwen38-flashnext-updates-2026-10"
+      ],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line. results/summary.md (2026-10-11) states the verdict that Swift 1.5 passes the three gates and is promoted; PR #58 is merged and docs/models/qwen3.8-flash-next.md cites this campaign as the one that selected the weights.",
+      "source": "bench/swift15-flashnext-2026-10/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/swift15-flashnext-2026-10/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/swift15-flashnext-2026-10/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-m4max-guide.html",
+          "href": "qwen38-flashnext-m4max-guide.html"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-swift15.html",
+          "href": "qwen38-flashnext-swift15.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#58",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/58"
+        }
+      ]
+    },
+    {
+      "id": "qwen38-flashnext-updates-2026-10",
+      "title": "Flash-Next driver update: mlx-serve 26.10.1 and iQ-MLX-4.7bpw",
+      "status": "done",
+      "track": "flash-next",
+      "created": "2026-10-06",
+      "started": "2026-10-06",
+      "finished": "2026-10-07",
+      "question": "Do mlx-serve 26.10.1 and the iQ-MLX-4.7bpw pack make the daily driver faster than mlx-serve 26.9.2 with the mixed-4-8bit pack?",
+      "verdict": "The daily driver moves to mlx-serve 26.10.1 with the iQ-MLX-4.7bpw pack; the new runtime cuts T_turno by 27% on the same weights.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "mlx-serve-26.10.1",
+        "mlx-serve-26.9.2"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "T_turno",
+          "value": 8.3,
+          "unit": "s",
+          "context": "mlx-serve 26.10.1 + iQ-MLX-4.7bpw, 32K"
+        },
+        {
+          "name": "T_turno",
+          "value": 8.9,
+          "unit": "s",
+          "context": "mlx-serve 26.10.1 + iQ-MLX-4.7bpw, 128K"
+        },
+        {
+          "name": "T_turno",
+          "value": 11.4,
+          "unit": "s",
+          "context": "mlx-serve 26.9.2 + mixed-4-8bit, 32K"
+        },
+        {
+          "name": "T_turno",
+          "value": 12.1,
+          "unit": "s",
+          "context": "mlx-serve 26.9.2 + mixed-4-8bit, 128K"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "qwen38-flashnext-daily-driver-2026-09"
+      ],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/qwen38-flashnext-updates-2026-10/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen38-flashnext-updates-2026-10/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen38-flashnext-updates-2026-10/results/summary.md"
+        }
+      ]
+    },
+    {
+      "id": "minicpm5-2b-support-2026-09",
+      "title": "MiniCPM5-2B as a parallel support model for Flash-Next",
+      "status": "done",
+      "track": "model-eval",
+      "created": "2026-09-15",
+      "started": "2026-09-15",
+      "finished": "2026-09-17",
+      "question": "Does a resident 2B model next to the daily driver pay for itself by absorbing short turns without hurting the driver's T_turno?",
+      "verdict": "No-go as a resident support model: the 2B fits in memory but costs the driver 31% to 50% of T_turno under continuous load.",
+      "models": [
+        "minicpm5-2b",
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "mlx-serve-26.9.2",
+        "optiq"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "driver T_turno loss",
+          "value": 42.8,
+          "unit": "%",
+          "context": "s1 (MiniCPM5-2B), 32K, continuous load"
+        },
+        {
+          "name": "driver T_turno loss",
+          "value": 31.1,
+          "unit": "%",
+          "context": "s1, 128K, continuous load"
+        },
+        {
+          "name": "driver T_turno loss",
+          "value": 49.7,
+          "unit": "%",
+          "context": "s1, 256K, continuous load"
+        },
+        {
+          "name": "driver T_turno loss",
+          "value": 12.4,
+          "unit": "%",
+          "context": "s1, 32K, one short turn each second"
+        }
+      ],
+      "parts": [
+        {
+          "plan": "plan.md",
+          "title": "Support-model campaign: s1, s2, s3 under driver load",
+          "status": "done",
+          "verdict": "Not adopted as a resident support model."
+        },
+        {
+          "plan": "plan-tuning.md",
+          "title": "Tuning of s1: n-gram, mixed KV and guided output",
+          "status": "done",
+          "verdict": "The decision not to adopt it does not change (results/etapa-tuning.md)."
+        }
+      ],
+      "depends_on": [
+        "qwen38-flashnext-daily-driver-2026-09"
+      ],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/minicpm5-2b-support-2026-09/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan-tuning.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/minicpm5-2b-support-2026-09/plan-tuning.md"
+        },
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/minicpm5-2b-support-2026-09/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/minicpm5-2b-support-2026-09/results/summary.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#47",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/47"
+        },
+        {
+          "kind": "pr",
+          "label": "#49",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/49"
+        }
+      ]
+    },
+    {
+      "id": "qwen38-flashnext-daily-driver-2026-09",
+      "title": "Qwen3.8-Flash-Next daily driver: quants and runtimes",
+      "status": "done",
+      "track": "flash-next",
+      "created": "2026-09-13",
+      "started": "2026-09-13",
+      "finished": "2026-09-13",
+      "question": "Which quant and runtime combination gives the most responsive Flash-Next daily driver on the M4 Max 128 GB?",
+      "verdict": "The ddalcu mixed-4/8 pack on mlx-serve 26.9.2 is the most responsive daily driver, 18% ahead of the runner-up on T_turno.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "mlx-serve-26.9.2",
+        "omlx-0.7.0",
+        "mtplx-2.11.2"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "T_turno",
+          "value": 11.03,
+          "unit": "s",
+          "context": "mlx-serve 26.9.2, 32K, median of 3 reps"
+        },
+        {
+          "name": "T_turno",
+          "value": 12.35,
+          "unit": "s",
+          "context": "mlx-serve 26.9.2, 128K, median of 3 reps"
+        },
+        {
+          "name": "T_turno",
+          "value": 13.48,
+          "unit": "s",
+          "context": "oMLX 0.7.0.dev2, 32K, runner-up"
+        },
+        {
+          "name": "T_turno",
+          "value": 15.03,
+          "unit": "s",
+          "context": "oMLX 0.7.0.dev2, 128K, runner-up"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "qwen38-updates-2026-09"
+      ],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/qwen38-flashnext-daily-driver-2026-09/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen38-flashnext-daily-driver-2026-09/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen38-flashnext-daily-driver-2026-09/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-driver.html",
+          "href": "qwen38-flashnext-driver.html"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-overview.html",
+          "href": "qwen38-flashnext-overview.html"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-perf-lines.html",
+          "href": "qwen38-flashnext-perf-lines.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#55",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/55"
+        },
+        {
+          "kind": "pr",
+          "label": "#56",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/56"
+        }
+      ]
+    },
+    {
+      "id": "qwen38-updates-2026-09",
+      "title": "Qwen September 2026 updates: mlx-serve 26.9.2, MTPLX 2.11.2 and 1M context",
+      "status": "done",
+      "track": "runtime",
+      "created": "2026-09-12",
+      "started": "2026-09-12",
+      "finished": "2026-09-13",
+      "question": "Which of the September 2026 runtime updates are worth promoting for Flash-Next on the M4 Max?",
+      "verdict": "mlx-serve 26.9.2 and MTPLX 2.11.2 are promoted; mlx-serve 26.9.2 is the best Flash-Next stack at every context length, with 512K the practical ceiling.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "mlx-serve-26.9.2",
+        "mtplx-2.11.2",
+        "ds4"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "decode",
+          "value": 67.1,
+          "unit": "tok/s",
+          "context": "mlx-serve 26.9.2, 32K"
+        },
+        {
+          "name": "decode",
+          "value": 57.8,
+          "unit": "tok/s",
+          "context": "mlx-serve 26.9.2, 128K"
+        },
+        {
+          "name": "decode",
+          "value": 51.4,
+          "unit": "tok/s",
+          "context": "mlx-serve 26.9.2 with YaRN, 512K"
+        },
+        {
+          "name": "decode",
+          "value": 34.7,
+          "unit": "tok/s",
+          "context": "mlx-serve 26.9.2 with YaRN, 1M, cold only"
+        }
+      ],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/qwen38-updates-2026-09/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen38-updates-2026-09/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/flashnext-stacks-summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen38-updates-2026-09/results/flashnext-stacks-summary.md"
+        }
+      ]
+    },
+    {
+      "id": "agent-build-off",
+      "title": "Agent build-off: five stacks, one brief, one 3D game",
+      "status": "done",
+      "track": "harness",
+      "created": "2026-09-07",
+      "started": "2026-09-07",
+      "finished": "2026-09-08",
+      "question": "What does each coding-agent stack produce, and at what cost in tokens and wall time, when given the same verbatim brief to build a 3D runner game from an empty folder?",
+      "verdict": "The five stacks differ widely in wall time, tokens and code size, and the campaign publishes those numbers per arm without ranking model quality.",
+      "models": [
+        "qwen3.8-flash-next",
+        "claude-opus-5",
+        "gpt-6-astra",
+        "gpt-5.6-sol"
+      ],
+      "runtimes": [],
+      "machine": "both",
+      "metrics": [
+        {
+          "name": "wall time",
+          "value": 41.9,
+          "unit": "min",
+          "context": "claude-opus5"
+        },
+        {
+          "name": "wall time",
+          "value": 67,
+          "unit": "min",
+          "context": "codex-astra"
+        },
+        {
+          "name": "wall time",
+          "value": 90,
+          "unit": "min",
+          "context": "opencode-qwen38"
+        },
+        {
+          "name": "wall time",
+          "value": 144,
+          "unit": "min",
+          "context": "claude-qwen38 (snapshot at extraction)"
+        },
+        {
+          "name": "wall time",
+          "value": 682.33,
+          "unit": "min",
+          "context": "opencode-qwen38-superpowers (raw clock",
+          "includes a 9h13m sleep)": null
+        }
+      ],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/agent-build-off/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/agent-build-off/plan.md"
+        },
+        {
+          "kind": "report",
+          "label": "agent-build-off.html",
+          "href": "agent-build-off.html"
+        },
+        {
+          "kind": "report",
+          "label": "artifacts.html",
+          "href": "artifacts.html"
+        },
+        {
+          "kind": "demo",
+          "label": "demos/claude-opus5",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/main/bench/agent-build-off/demos/claude-opus5"
+        },
+        {
+          "kind": "demo",
+          "label": "demos/claude-qwen38",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/main/bench/agent-build-off/demos/claude-qwen38"
+        },
+        {
+          "kind": "demo",
+          "label": "demos/codex-astra",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/main/bench/agent-build-off/demos/codex-astra"
+        },
+        {
+          "kind": "demo",
+          "label": "demos/opencode-qwen38",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/main/bench/agent-build-off/demos/opencode-qwen38"
+        },
+        {
+          "kind": "demo",
+          "label": "demos/opencode-qwen38-superpowers",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/main/bench/agent-build-off/demos/opencode-qwen38-superpowers"
+        }
+      ]
+    },
+    {
+      "id": "layout-skill-bench",
+      "title": "Layout skill bench: three design skills, one brief, one model",
+      "status": "done",
+      "track": "harness",
+      "created": "2026-09-07",
+      "started": "2026-09-07",
+      "finished": "2026-09-08",
+      "question": "Does the design skill loaded into opencode change the landing-page design that local Qwen3.8 Flash Next produces from one identical brief?",
+      "verdict": "Three design skills ran on one local model against one brief, and the campaign publishes per-arm time, tokens and the five-page demos without picking a winner (the hosted no-skill baseline is not like-for-like).",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "wall time",
+          "value": 12.4,
+          "unit": "min",
+          "context": "design-skill (frontend-design)"
+        },
+        {
+          "name": "wall time",
+          "value": 24.7,
+          "unit": "min",
+          "context": "taste-skill (design-taste-frontend)"
+        },
+        {
+          "name": "wall time",
+          "value": 38.0,
+          "unit": "min",
+          "context": "taste2 (high-end-visual-design)"
+        }
+      ],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/layout-skill-bench/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/layout-skill-bench/plan.md"
+        },
+        {
+          "kind": "report",
+          "label": "artifacts.html",
+          "href": "artifacts.html"
+        },
+        {
+          "kind": "report",
+          "label": "layout-skill-bench.html",
+          "href": "layout-skill-bench.html"
+        },
+        {
+          "kind": "demo",
+          "label": "demos/design-skill",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/main/bench/layout-skill-bench/demos/design-skill"
+        },
+        {
+          "kind": "demo",
+          "label": "demos/taste-skill",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/main/bench/layout-skill-bench/demos/taste-skill"
+        },
+        {
+          "kind": "demo",
+          "label": "demos/taste2",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/main/bench/layout-skill-bench/demos/taste2"
+        },
+        {
+          "kind": "demo",
+          "label": "demos/vanilla",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/main/bench/layout-skill-bench/demos/vanilla"
+        }
+      ]
+    },
+    {
+      "id": "harness-matrix",
+      "title": "Harness x model matrix, artifacts per (harness, model) combination",
+      "status": "standing",
+      "track": "harness",
+      "created": "2026-09-05",
+      "started": "2026-09-05",
+      "finished": null,
+      "question": "How does each (harness, model) pair behave on the same coding and SVG tasks, along the harness axis and the model axis?",
+      "verdict": null,
+      "models": [],
+      "runtimes": [],
+      "machine": "both",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/harness-matrix/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/harness-matrix/plan.md"
+        },
+        {
+          "kind": "report",
+          "label": "artifacts.html",
+          "href": "artifacts.html"
+        },
+        {
+          "kind": "report",
+          "label": "benchmarks.html",
+          "href": "benchmarks.html"
+        },
+        {
+          "kind": "report",
+          "label": "gpt-5.6-sol-svgbench.html",
+          "href": "gpt-5.6-sol-svgbench.html"
+        },
+        {
+          "kind": "report",
+          "label": "harness-matrix-svgbench.html",
+          "href": "harness-matrix-svgbench.html"
+        }
+      ]
+    },
+    {
+      "id": "hermes-eval",
+      "title": "Hermes Agent on the Mac Studio: install handoff and per-provider smoke",
+      "status": "unknown",
+      "track": "harness",
+      "created": "2026-09-05",
+      "started": null,
+      "finished": null,
+      "question": "Does Hermes Agent close a tool-call loop on the rig with each of three providers (local LM Studio, ChatGPT via OAuth, Claude via API key), and with how much configuration work?",
+      "verdict": null,
+      "models": [],
+      "runtimes": [
+        "lm-studio"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md says \"aberto\" (handoff to an agent on the Mac Studio), but bench/hermes-eval has only plan.md, no results/ directory and no notes.md, bench/harness-matrix/results has no hermes entry, git log shows a single commit (2026-09-06), and no PR mentions it. Later research/rig-stack-updates-20261022.md and -20261103.md only track Hermes releases. Nothing shows the smoke ran or was dropped.",
+      "source": "bench/hermes-eval/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/hermes-eval/plan.md"
+        }
+      ]
+    },
+    {
+      "id": "qwen3.8-harness-eval",
+      "title": "Qwen3.8 x harness: manual coding and agent test plan",
+      "status": "unknown",
+      "track": "harness",
+      "created": "2026-09-04",
+      "started": "2026-09-05",
+      "finished": null,
+      "question": "Which model x harness pair delivers the most correct coding work per hour on the rig with the fewest human interventions?",
+      "verdict": null,
+      "models": [
+        "qwen3.8-27b",
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "mlx-dspark"
+      ],
+      "machine": "both",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md says \"aberto\" (manual runs by the user). results/notes.md records only the Phase 0 endpoint smoke and the effort-per-harness probe (2026-09-05); results/scorecard-template.csv is still a template and no task scorecard exists. Later campaigns (bench/harness-matrix, bench/harness-delivery-2026-11) reuse its tasks, fixtures and launchers, but none says this plan was finished or dropped.",
+      "source": "bench/qwen3.8-harness-eval/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen3.8-harness-eval/plan.md"
+        }
+      ]
+    },
+    {
+      "id": "qwen38-flash-next",
+      "title": "Qwen3.8-Flash-Next on the M4 Max: dedicated campaign",
+      "status": "unknown",
+      "track": "flash-next",
+      "created": "2026-08-31",
+      "started": "2026-08-31",
+      "finished": null,
+      "question": "Which Flash-Next build is right for the M4 Max, and does its agent quality (Terminal-Bench) displace the dense 27B?",
+      "verdict": null,
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "mlx-serve-26.8.11",
+        "omlx-0.6.4"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md status line says open and its Verdict section says pending; no summary exists. The build question was answered in the plan (mlx-serve 26.8.11) and later campaigns took over the driver choice (qwen38-flashnext-daily-driver-2026-09, flashnext-next-steps-2026-10), but docs/models/qwen3.8-flash-next.md still records the Terminal-Bench gate of this plan as on hold. Not enough evidence to call it done, blocked or abandoned.",
+      "source": "bench/qwen38-flash-next/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan-refresh-20260904.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen38-flash-next/plan-refresh-20260904.md"
+        },
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen38-flash-next/plan.md"
+        },
+        {
+          "kind": "report",
+          "label": "artifacts.html",
+          "href": "artifacts.html"
+        }
+      ]
+    },
+    {
+      "id": "qwen3.8-prefix-cache",
+      "title": "Qwen3.8-27B: prefix cache, speculative prefill and runtimes on the M4 Max",
+      "status": "done",
+      "track": "dense-27b",
+      "created": "2026-08-21",
+      "started": "2026-08-21",
+      "finished": "2026-08-28",
+      "question": "Which runtime and quantization setup gives the best correct, cache-friendly performance for Qwen3.8-27B on the M4 Max 128 GB, judged by total time, warm TTFT and sustained decode in agent loops?",
+      "verdict": "oMLX arm T was promoted as the M4 production setup, SpecPrefill failed the gate, and at 262K the MTPLX decode collapses while oMLX and mlx-dspark hold about 14-15 tok/s.",
+      "models": [
+        "qwen3.8-27b"
+      ],
+      "runtimes": [
+        "omlx",
+        "mlx-dspark",
+        "mtplx"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "decode at 262K",
+          "value": 15.4,
+          "unit": "tok/s",
+          "context": "oMLX arm L"
+        },
+        {
+          "name": "decode at 262K",
+          "value": 14.2,
+          "unit": "tok/s",
+          "context": "mlx-dspark arm S"
+        },
+        {
+          "name": "decode at 262K",
+          "value": 6.1,
+          "unit": "tok/s",
+          "context": "MTPLX arm V"
+        },
+        {
+          "name": "cold TTFT change with SpecPrefill",
+          "value": -55,
+          "unit": "%",
+          "context": "arms M/N, but warm cache hit 0%"
+        }
+      ],
+      "parts": [
+        {
+          "plan": "plan.md",
+          "title": "Prefix cache, speculative prefill and runtime selection",
+          "status": "done",
+          "verdict": "oMLX arm T promoted as the M4 production setup; SpecPrefill gate failed; ANE blocked."
+        },
+        {
+          "plan": "plan-runtime-refresh.md",
+          "title": "Runtime re-probe and the Flash-Next model",
+          "status": "done"
+        }
+      ],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md status line says infrastructure and smoke implemented and later phases integrated or queued, but results/summary.md and results/overview.json record gate verdicts for arms K to Z and 262K ceiling results, and plan-runtime-refresh.md says the earlier campaign closed (\"fechou\") with two open findings. PR 31 (campaign to 256K, merged 2026-08-28) and PR 32 (runtime-refresh re-probe, merged 2026-09-01) cover both plans. results/overview.json queue still lists three pending stages (tool-loop survivors, confirmatory tool_turn V at 128K/cap 100G, re-run T/U at max_tokens=4096).",
+      "source": "bench/qwen3.8-prefix-cache/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan-runtime-refresh.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen3.8-prefix-cache/plan-runtime-refresh.md"
+        },
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen3.8-prefix-cache/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen3.8-prefix-cache/results/summary.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#31",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/31"
+        },
+        {
+          "kind": "pr",
+          "label": "#32",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/32"
+        }
+      ]
+    },
+    {
+      "id": "deepseek-v4-flash",
+      "title": "DeepSeek-V4-Flash on the rig - MLX, GGUF quants and the ds4 engine",
+      "status": "done",
+      "track": "model-eval",
+      "created": "2026-05-29",
+      "started": "2026-05-29",
+      "finished": "2026-08-16",
+      "question": "Can a 284B/13B-active DeepSeek-V4-Flash at 2-bit run on the 128 GB rig, with which runtime and quant, and does it beat the smaller daily drivers?",
+      "verdict": "The ds4 (DwarfStar) engine is the only good way to run it (3.26x llama.cpp), but at 2-bit it is matched or beaten on coding and tool-calling by gemma-4-26b-a4b@6bit at a quarter of the memory, so it is not a daily driver.",
+      "models": [
+        "deepseek-v4-flash"
+      ],
+      "runtimes": [
+        "mlx-lm",
+        "llama.cpp",
+        "ds4"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "decode speed",
+          "value": 33.6,
+          "unit": "tok/s",
+          "context": "0731 checkpoint on ds4, non-thinking, 2048-token generation; llama.cpp 2.24.0 baseline 10.3 tok/s"
+        },
+        {
+          "name": "jdhodges tool-calling",
+          "value": 97.5,
+          "unit": "%",
+          "context": "39/40, 0731 on ds4, thinking off, temp 0"
+        },
+        {
+          "name": "HumanEval",
+          "value": 90,
+          "unit": "%",
+          "context": "90/100, 0731 on ds4, thinking off; baseline UD-Q2_K_XL 95%"
+        },
+        {
+          "name": "LiveCodeBench v6",
+          "value": 78,
+          "unit": "%",
+          "context": "n=50, 0731 on ds4, thinking high, 0 HTTP-500; llama.cpp baseline had 12 of 50"
+        }
+      ],
+      "parts": [
+        {
+          "plan": "plan-phase-3.md",
+          "title": "Full sweep on the MLX 2-bit DQ build (Phase 3",
+          "status": "abandoned",
+          "verdict": "Aborted after 161 minutes when the runtime tripped Metal's resource_limit during the jdhodges bench (12.5%, 49 OOMs); continued in plan-remaining-benches.md after the OOM patch."
+        },
+        {
+          "plan": "plan-tool-template.md",
+          "title": "Tool-aware chat template for the MLX build",
+          "status": "done",
+          "verdict": "The native DSML template with a custom parser lifted tool-calling from 8/40 to 39/40 on jdhodges and 9/12 on Veerman."
+        },
+        {
+          "plan": "plan-remaining-benches.md",
+          "title": "Remaining MLX benches after the OOM patch",
+          "status": "abandoned",
+          "verdict": "MMLU 44%, GPQA 24%, HumanEval 48%, DROP 71%, MATH 47% and LCB 6% landed with 0 OOMs, but throughput and Terminal-Bench were never run and the MLX path was declared dead."
+        },
+        {
+          "plan": "plan-udq2kxl.md",
+          "title": "UD-Q2_K_XL quant A/B against the IQ2_XS-XL baseline",
+          "status": "unknown",
+          "verdict": "Tasks 1-5 ran (gate PROCEED; LCB 56% raw, 73.7% cache-adjusted); the Terminal-Bench runbook exists but has no result, and Tasks 7-8 (follow-up and synthesis verdict) are not done per PR"
+        },
+        {
+          "plan": "plan-0731-ds4.md",
+          "title": "0731 checkpoint on the ds4 engine",
+          "status": "done",
+          "verdict": "ds4 is 3.26x llama.cpp with no workarounds and no KV bug, and 2-bit 0731 still loses to gemma-4-26b-a4b@6bit on coding."
+        }
+      ],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: the plans have no status line (the draft marked this standing by mistake; it is a normal campaign). docs/models/deepseek-v4-flash/README.md (updated 2026-08-16) records the final verdict (GO via ds4, MLX dead, llama.cpp superseded) and merged PR #29 carries the same headline results. Open items in bench/deepseek-v4-flash/results/0731-ds4-campaign-log.md: T5b (LCB thinking off) and T6 (Terminal-Bench) unchecked.",
+      "source": "bench/deepseek-v4-flash/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan-0731-ds4.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/deepseek-v4-flash/plan-0731-ds4.md"
+        },
+        {
+          "kind": "plan",
+          "label": "plan-phase-3.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/deepseek-v4-flash/plan-phase-3.md"
+        },
+        {
+          "kind": "plan",
+          "label": "plan-remaining-benches.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/deepseek-v4-flash/plan-remaining-benches.md"
+        },
+        {
+          "kind": "plan",
+          "label": "plan-tool-template.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/deepseek-v4-flash/plan-tool-template.md"
+        },
+        {
+          "kind": "plan",
+          "label": "plan-udq2kxl.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/deepseek-v4-flash/plan-udq2kxl.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#1",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/1"
+        },
+        {
+          "kind": "pr",
+          "label": "#2",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/2"
+        },
+        {
+          "kind": "pr",
+          "label": "#10",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/10"
+        },
+        {
+          "kind": "pr",
+          "label": "#27",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/27"
+        },
+        {
+          "kind": "pr",
+          "label": "#29",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/29"
+        }
+      ]
+    },
+    {
+      "id": "qwen3.5-122b-a10b",
+      "title": "Qwen3.5-122B-A10B (MTP GGUF): Planning-slot challenger",
+      "status": "done",
+      "track": "model-eval",
+      "created": "2026-07-10",
+      "started": "2026-07-10",
+      "finished": "2026-07-12",
+      "question": "Can the 122B MoE (Q4_K_S GGUF, sole model at 75 GB) take the Planning slot from the dense qwen3.6-27b?",
+      "verdict": "NO-GO - a faster sidegrade (about 2x decode) with the same one-shot quality but a weaker agent, so qwen3.6-27b keeps the Planning slot.",
+      "models": [
+        "qwen3.5-122b-a10b",
+        "qwen3.6-27b"
+      ],
+      "runtimes": [
+        "lm-studio",
+        "llama.cpp"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "Terminal-Bench 2.0",
+          "value": 24.7,
+          "unit": "%",
+          "context": "22/89, terminus-2, thinking on, 0.5x agent timeout; qwen3.6-27b 31.5%"
+        },
+        {
+          "name": "LiveCodeBench v6",
+          "value": 62,
+          "unit": "%",
+          "context": "n=50, exact tie with qwen3.6-27b at the original grading"
+        },
+        {
+          "name": "MMLU",
+          "value": 87,
+          "unit": "%",
+          "context": "thinking on, temp 0, seed 42, ctx 65k; qwen3.6-27b 88%"
+        },
+        {
+          "name": "decode speed",
+          "value": 36,
+          "unit": "tok/s",
+          "context": "about 2x qwen3.6-27b at about 20 tok/s"
+        }
+      ],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line; its FINAL VERDICT and History sections record the campaign complete on 2026-07-12 (about 37.5 h), docs/models/qwen3.5-122b-a10b.md lists NO-GO (2026-07-12), and PR #25 was merged with that verdict.",
+      "source": "bench/qwen3.5-122b-a10b/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen3.5-122b-a10b/plan.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#25",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/25"
+        }
+      ]
+    },
+    {
+      "id": "qwen3.6-27b-ud-mlx",
+      "title": "Qwen3.6-27B UD-MLX-6bit vs the dense-27B daily driver",
+      "status": "unknown",
+      "track": "dense-27b",
+      "created": "2026-07-10",
+      "started": "2026-07-10",
+      "finished": null,
+      "question": "Does Unsloth's dynamic UD-MLX-6bit build of Qwen3.6-27B buy enough quality for its 34% extra memory over the mlx-community 6-bit daily driver?",
+      "verdict": null,
+      "models": [
+        "qwen3.6-27b"
+      ],
+      "runtimes": [
+        "lm-studio",
+        "mlx-lm"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line. Its Results stop on 2026-07-10 after the speed probe (about 15.8 tok/s) and a failed scenario sweep (all 4 scenarios produced 0 output tokens, reasoning only); Phase 2 was stopped mid-jdhodges (28/40) and its restart is marked pending, Phase 3 is gated, and the Verdict section reads \"pending\". PR #26 merged these runbooks as WIP and no later doc records an outcome.",
+      "source": "bench/qwen3.6-27b-ud-mlx/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen3.6-27b-ud-mlx/plan.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#26",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/26"
+        }
+      ]
+    },
+    {
+      "id": "qwen3.6-mtp",
+      "title": "Qwen3.6 MTP builds: Draft MTP speculative-decoding speed study",
+      "status": "done",
+      "track": "runtime",
+      "created": "2026-07-09",
+      "started": "2026-07-09",
+      "finished": "2026-07-10",
+      "question": "Does the Draft MTP speculative-decoding toggle of the Qwen3.6 27B and 35B-A3B GGUF builds lift decode speed enough to re-open the speed trade-off against the agent-slot model?",
+      "verdict": "Draft MTP is a per-workload toggle - on for structured and agentic output, off for creative writing - with a draft depth of 2 optimal on both the dense 27B and the 35B MoE.",
+      "models": [
+        "qwen3.6-27b",
+        "qwen3.6-35b-a3b"
+      ],
+      "runtimes": [
+        "lm-studio",
+        "llama.cpp"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "doc-summary generation",
+          "value": 22,
+          "unit": "%",
+          "context": "MTP on vs off, 35B-A3B GGUF, draft max 2, parallel 4, ctx 65k, no-think; +28% on the 27B"
+        },
+        {
+          "name": "ops-agent generation",
+          "value": 13,
+          "unit": "%",
+          "context": "MTP on vs off, 35B-A3B GGUF, draft max 2; +15% on the 27B"
+        },
+        {
+          "name": "creative-writing generation",
+          "value": -9,
+          "unit": "%",
+          "context": "MTP on vs off, 35B-A3B GGUF, draft max 2; -8% on the 27B"
+        }
+      ],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line; its Results section (2026-07-10) carries the headline verdicts for the 35B and the 27B, docs/models/qwen3.6-27b.md records the study as complete, and PR #26 merged it as the \"speed study (verdict)\". The later phases listed in the plan (context sweep, quality gate) were never run; the models are marked \"speed study only\" in docs/models.",
+      "source": "bench/qwen3.6-mtp/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen3.6-mtp/plan.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#26",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/26"
+        }
+      ]
+    },
+    {
+      "id": "qwen3.6-ud-mlx",
+      "title": "Qwen3.6-35B-A3B UD-MLX-4bit: daily-driver candidate benchmark",
+      "status": "unknown",
+      "track": "model-eval",
+      "created": "2026-07-10",
+      "started": "2026-07-10",
+      "finished": null,
+      "question": "Does Unsloth's dynamic 4-bit MLX build of qwen3.6-35b-a3b hold the quality of the 6-bit daily driver while being smaller and faster?",
+      "verdict": null,
+      "models": [
+        "qwen3.6-35b-a3b"
+      ],
+      "runtimes": [
+        "lm-studio",
+        "mlx-lm"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line. Results stop on 2026-07-10 after Phase 2a (agentic signals match the 6-bit, knowledge signals 5 points lower) and Phase 3 Terminal-Bench is marked \"running 2026-07-10\" with no result; the last commit and merged PR #26 call these runbooks WIP, and no later doc mentions a verdict. Whether the run finished, was stopped or is still open is left for the user.",
+      "source": "bench/qwen3.6-ud-mlx/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen3.6-ud-mlx/plan.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#26",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/26"
+        }
+      ]
+    },
+    {
+      "id": "minimax-m2.5",
+      "title": "MiniMax-M2.5 feasibility, GGUF retry and Terminal-Bench",
+      "status": "done",
+      "track": "model-eval",
+      "created": "2026-07-03",
+      "started": "2026-07-03",
+      "finished": "2026-07-09",
+      "question": "Can the 93 GB MiniMax-M2.5 run on the 128 GB rig, in which format and quant, and how good is it on coding, tool-calling and Terminal-Bench?",
+      "verdict": "The MLX 3-bit build is a NO-GO (reproducible GPU kernel panic), but the GGUF builds run fast and score well, and the 78 GB UD-IQ2_M ties the 98.7 GB Q3_K_S on Terminal-Bench at 25.8%.",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "runtimes": [
+        "mlx-lm",
+        "lm-studio",
+        "llama.cpp"
+      ],
+      "machine": "both",
+      "metrics": [
+        {
+          "name": "jdhodges tool-calling",
+          "value": 95,
+          "unit": "%",
+          "context": "38/40, Q3_K_S GGUF, sole model, ctx 32768"
+        },
+        {
+          "name": "HumanEval",
+          "value": 94,
+          "unit": "%",
+          "context": "94/100, Q3_K_S GGUF, max-tokens 32768"
+        },
+        {
+          "name": "LiveCodeBench v6",
+          "value": 72,
+          "unit": "%",
+          "context": "36/50, Q3_K_S GGUF after the ctx 60k recovery, original score; 78% after the 2026-10-14 regrade"
+        },
+        {
+          "name": "Terminal-Bench 2.0",
+          "value": 25.8,
+          "unit": "%",
+          "context": "23/89, both Q3_K_S and UD-IQ2_M, terminus-2, agent-timeout multiplier 0.5, remote Docker host"
+        },
+        {
+          "name": "sustained decode",
+          "value": 36.8,
+          "unit": "tok/s",
+          "context": "Q3_K_S GGUF, 8k soak, peak 121.9 of 128 GB"
+        }
+      ],
+      "parts": [
+        {
+          "plan": "plan.md",
+          "title": "MLX 3-bit feasibility and cheap-signal benchmark",
+          "status": "done",
+          "verdict": "NO-GO on MLX (GPU kernel panic three times, 2026-07-04); the GGUF retry was run under phase-5-new-arrivals and reached GO."
+        },
+        {
+          "plan": "plan-iq2m-envfail-retry.md",
+          "title": "IQ2_M Terminal-Bench retry of the 16 Docker env-start failures",
+          "status": "done",
+          "verdict": "The clean-Docker resume recovered all 16 trials and corrected the score from 21.3% to 25.8% (23/89), tying Q3_K_S."
+        },
+        {
+          "plan": "plan-q3kxl-tbench.md",
+          "title": "UD-Q3_K_XL speed probe and remote Terminal-Bench",
+          "status": "unknown",
+          "verdict": "A launcher script exists (run-tbench-minimax-q3kxl-REMOTE.sh) but no result was found; the model card still lists UD-Q3_K_XL as the next test."
+        }
+      ],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line; its Outcome records the MLX NO-GO, merged PRs #7, #22, #23 and #24 and docs/models/minimax-m2.5.md record the GGUF results and the 25.8% Terminal-Bench scores. The UD-Q3_K_XL quality-ceiling test and the MMLU tail are still open in docs/models/minimax-m2.5.md, so the campaign is marked done for its feasibility and cheap-signal question only. iq2m-tbench-budget-diagnostic.md is a diagnostic write-up, not a runbook.",
+      "source": "bench/minimax-m2.5/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan-iq2m-envfail-retry.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/minimax-m2.5/plan-iq2m-envfail-retry.md"
+        },
+        {
+          "kind": "plan",
+          "label": "plan-q3kxl-tbench.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/minimax-m2.5/plan-q3kxl-tbench.md"
+        },
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/minimax-m2.5/plan.md"
+        },
+        {
+          "kind": "report",
+          "label": "benchmark-charts.html",
+          "href": "benchmark-charts.html"
+        },
+        {
+          "kind": "report",
+          "label": "quality-benchmarks-charts.html",
+          "href": "quality-benchmarks-charts.html"
+        },
+        {
+          "kind": "report",
+          "label": "terminal-bench-scoreboard.html",
+          "href": "terminal-bench-scoreboard.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#7",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/7"
+        },
+        {
+          "kind": "pr",
+          "label": "#15",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/15"
+        },
+        {
+          "kind": "pr",
+          "label": "#22",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/22"
+        },
+        {
+          "kind": "pr",
+          "label": "#23",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/23"
+        },
+        {
+          "kind": "pr",
+          "label": "#24",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/24"
+        },
+        {
+          "kind": "pr",
+          "label": "#34",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/34"
+        }
+      ]
+    },
+    {
+      "id": "coding-task",
+      "title": "Coding task, qualitative app-build benchmark",
+      "status": "standing",
+      "track": "cross-model",
+      "created": "2026-07-07",
+      "started": "2026-07-07",
+      "finished": null,
+      "question": "What does each local model actually build when given roughly the same task-manager product brief, with no follow-up prompts or manual fixes?",
+      "verdict": null,
+      "models": [
+        "qwen3-coder-next",
+        "qwen3.6-27b"
+      ],
+      "runtimes": [],
+      "machine": null,
+      "metrics": [],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/coding-task/campaign.yaml",
+      "links": []
+    },
+    {
+      "id": "agents-a1-xl",
+      "title": "Agents-A1-XL (MLX 6-bit) cheap-signal and coding/knowledge benchmark",
+      "status": "done",
+      "track": "model-eval",
+      "created": "2026-07-04",
+      "started": "2026-07-04",
+      "finished": "2026-07-05",
+      "question": "Does the agents-a1-xl-mlx Qwen3.5 MoE fine-tune earn a slot on the rig, given its tool-calling, coding and knowledge scores and its heavy thinking tax?",
+      "verdict": "A strong, well-rounded MoE (top-tier tool-calling and HumanEval) but a heavy thinker that pays a large wall-clock tax and does not displace any current daily driver, so the expensive tail was deferred.",
+      "models": [
+        "agents-a1-xl-mlx"
+      ],
+      "runtimes": [
+        "lm-studio"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "HumanEval",
+          "value": 97,
+          "unit": "%",
+          "context": "n=100, 97/100, max-tokens 65536"
+        },
+        {
+          "name": "MMLU",
+          "value": 82,
+          "unit": "%",
+          "context": "n=100, 82/100, max-tokens 65536"
+        },
+        {
+          "name": "LiveCodeBench v6",
+          "value": 64,
+          "unit": "%",
+          "context": "n=50, 32/50, original score; 82% after the 2026-10-14 regrade"
+        },
+        {
+          "name": "jdhodges tool-calling",
+          "value": 92.5,
+          "unit": "%",
+          "context": "37/40, temp 0, seed 42"
+        },
+        {
+          "name": "ops-agent effective throughput",
+          "value": 35.9,
+          "unit": "tok/s",
+          "context": "gen 82.1 tok/s; 3 of 4 throughput scenarios failed on the thinking tax"
+        }
+      ],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line; its Outcome (2026-07-05) section records the cheap tail complete with a gate decision and the expensive tail deferred; docs/models/agents-a1-xl.md and docs/testing-plan.md (Phase 5 row 12) agree; merged PR #10.",
+      "source": "bench/agents-a1-xl/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/agents-a1-xl/plan.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#10",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/10"
+        },
+        {
+          "kind": "pr",
+          "label": "#20",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/20"
+        },
+        {
+          "kind": "pr",
+          "label": "#65",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/65"
+        }
+      ]
+    },
+    {
+      "id": "phase-5-new-arrivals",
+      "title": "Phase 5: new-arrivals benchmark plan (June-July 2026 wave)",
+      "status": "unknown",
+      "track": "cross-model",
+      "created": "2026-07-05",
+      "started": "2026-07-05",
+      "finished": null,
+      "question": "Which of the six large models that landed in June-July 2026 load on the current stack and earn a slot, with runtime loadability checked before any bench hours are spent?",
+      "verdict": null,
+      "models": [
+        "agents-a1-xl-mlx",
+        "minimax-m2.5",
+        "kimi-dev-72b",
+        "deepseek-v4-flash",
+        "gemma-4-31b",
+        "mellum2-12b",
+        "hermes-4-70b"
+      ],
+      "runtimes": [
+        "lm-studio",
+        "llama.cpp"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line and its Outcome section covers only minimax-m2.5 GGUF (GO), kimi-dev-72b (NO-GO at the speed step) and a bonus deepseek-v4-flash GGUF (GO). agents-a1-xl was benched in its own campaign. docs/models/README.md still lists mellum2-12b and the gemma-4-31b QAT GGUF engine A/B as PLANNED and hermes-4-70b as BLOCKED. No evidence that the campaign was closed or dropped, so the status is left for the user.",
+      "source": "bench/phase-5-new-arrivals/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/phase-5-new-arrivals/plan.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#9",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/9"
+        },
+        {
+          "kind": "pr",
+          "label": "#10",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/10"
+        }
+      ]
+    },
+    {
+      "id": "degeneration",
+      "title": "DeepSeek-V4-Flash 2-bit degeneration - sampling and quantization studies",
+      "status": "done",
+      "track": "model-eval",
+      "created": "2026-05-31",
+      "started": "2026-05-31",
+      "finished": "2026-05-31",
+      "question": "Can any sampler setting fix the looping of DeepSeek-V4-Flash at 2-bit, and is the loop caused by the quantization?",
+      "verdict": "No sampler setting reliably reduces the loop (XTC roughly doubles it) and 6-bit and 8-bit Qwen controls never loop, so the cause is the 2-bit quantization; the direct higher-precision test was not feasible on 128 GB.",
+      "models": [
+        "deepseek-v4-flash",
+        "qwen3.6-35b-a3b"
+      ],
+      "runtimes": [
+        "mlx-lm"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "loop rate",
+          "value": "40-50",
+          "unit": "%",
+          "context": "trigger prompt, DeepSeek-V4-Flash 2-bit DQ, plain temp 0.6, 8 seeds per cell"
+        },
+        {
+          "name": "loop rate with XTC",
+          "value": 87,
+          "unit": "%",
+          "context": "same trigger prompt, 8 real seeds per cell"
+        },
+        {
+          "name": "loops on Qwen controls",
+          "value": 0,
+          "unit": "of 48",
+          "context": "Qwen3.6-35B-A3B 6-bit and 8-bit, same prompts, harness and runtime"
+        }
+      ],
+      "parts": [
+        {
+          "plan": "plan-degeneration-sampling.md",
+          "title": "Can sampling mitigate the 2-bit degeneration loop?",
+          "status": "done",
+          "verdict": "No setting fixes the stochastic loop and XTC backfires; an earlier single-seed result was retracted after a server seed bug."
+        },
+        {
+          "plan": "plan-quant-validation.md",
+          "title": "Does higher precision reduce the loop?",
+          "status": "done",
+          "verdict": "The Qwen 6-bit and 8-bit controls looped 0 of 48; the direct IQ3_XXS test was cancelled as infeasible and confounded, so 'it is the quant' stays strongly supported but unproven."
+        }
+      ],
+      "depends_on": [
+        "deepseek-v4-flash"
+      ],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: the plans have no status line (the draft marked this standing by mistake; it is a normal campaign). Both plans carry final results and conclusions dated 2026-05-31 (the dates in the draft came from the repo reorganization); merged PRs #2 and #17 delivered the study.",
+      "source": "bench/degeneration/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan-degeneration-sampling.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/degeneration/plan-degeneration-sampling.md"
+        },
+        {
+          "kind": "plan",
+          "label": "plan-quant-validation.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/degeneration/plan-quant-validation.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#2",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/2"
+        },
+        {
+          "kind": "pr",
+          "label": "#17",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/17"
+        }
+      ]
+    },
+    {
+      "id": "terminal-bench",
+      "title": "Terminal-Bench 2.0 backfill (Phase A tie-breaker and Phase B expansion)",
+      "status": "done",
+      "track": "cross-model",
+      "created": "2026-05-24",
+      "started": "2026-05-24",
+      "finished": "2026-05-29",
+      "question": "How do the Phase 1 and Phase 2 local models score on Terminal-Bench 2.0, the only end-to-end agentic-shell signal, and which is the best agent for the OpenCode default slot?",
+      "verdict": "qwen3-coder-next is the best local agent at 32.6%, ahead of qwen3.6-27b (31.5%) and qwen3.6-35b-a3b (28.1%), and the Gemmas' coding lead does not transfer to the agent loop.",
+      "models": [
+        "qwen3-coder-next",
+        "qwen3.6-27b",
+        "qwen3.6-35b-a3b",
+        "gemma-4-26b-a4b",
+        "gemma-4-31b",
+        "gemma-4-e4b"
+      ],
+      "runtimes": [
+        "lm-studio"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "Terminal-Bench 2.0",
+          "value": 32.6,
+          "unit": "%",
+          "context": "qwen3-coder-next, 89 tasks, terminus-2, agent-timeout multiplier 0.5"
+        },
+        {
+          "name": "Terminal-Bench 2.0",
+          "value": 31.5,
+          "unit": "%",
+          "context": "qwen3.6-27b dense, same protocol"
+        },
+        {
+          "name": "Terminal-Bench 2.0",
+          "value": 28.1,
+          "unit": "%",
+          "context": "qwen3.6-35b-a3b @6bit, same protocol"
+        },
+        {
+          "name": "Terminal-Bench 2.0",
+          "value": 22.5,
+          "unit": "%",
+          "context": "gemma-4-31b dense, the best Gemma, same protocol"
+        }
+      ],
+      "parts": [
+        {
+          "plan": "plan.md",
+          "title": "Phase A tie-breaker and Phase B expansion on the local models",
+          "status": "done",
+          "verdict": "All 7 local models measured by 2026-05-29; qwen3-coder-next leads at 32.6%."
+        },
+        {
+          "plan": "plan-ds4-udq2kxl-remote.md",
+          "title": "DeepSeek-V4-Flash UD-Q2_K_XL on a remote Docker host",
+          "status": "unknown",
+          "verdict": "A runbook and launcher exist (2026-07-14) but no result was found; the UD-Q2_K_XL campaign log ends at Task 5."
+        }
+      ],
+      "depends_on": [
+        "gemma-4-phase2"
+      ],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line; docs/testing-plan.md \"Step G - Terminal-Bench 2.0 backfill\" is marked DONE 2026-05-29 with the final standings. The remote runbook was added later for the deepseek-v4-flash UD-Q2_K_XL campaign (PR #27 lists only the runbook and scripts for it, and no result file exists).",
+      "source": "bench/terminal-bench/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan-ds4-udq2kxl-remote.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/terminal-bench/plan-ds4-udq2kxl-remote.md"
+        },
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/terminal-bench/plan.md"
+        },
+        {
+          "kind": "report",
+          "label": "benchmark-charts.html",
+          "href": "benchmark-charts.html"
+        },
+        {
+          "kind": "report",
+          "label": "quality-benchmarks-charts.html",
+          "href": "quality-benchmarks-charts.html"
+        },
+        {
+          "kind": "report",
+          "label": "terminal-bench-scoreboard.html",
+          "href": "terminal-bench-scoreboard.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#20",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/20"
+        }
+      ]
+    },
+    {
+      "id": "lcb-phase1",
+      "title": "LiveCodeBench backfill for the Phase 1 daily drivers",
+      "status": "done",
+      "track": "model-eval",
+      "created": "2026-05-22",
+      "started": "2026-05-22",
+      "finished": "2026-05-24",
+      "question": "Where do the three Phase 1 Qwen daily drivers land on LiveCodeBench v6, a contamination-resistant coding signal that HumanEval saturation hides?",
+      "verdict": "qwen3.6-27b leads LCB (62%), then qwen3-coder-next (56%) and qwen3.6-35b-a3b (54%), the same order as the knowledge benches, and the 14-point spread shows that HumanEval had saturated.",
+      "models": [
+        "qwen3.6-27b",
+        "qwen3-coder-next",
+        "qwen3.6-35b-a3b"
+      ],
+      "runtimes": [
+        "lm-studio"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "LiveCodeBench v6",
+          "value": 62,
+          "unit": "%",
+          "context": "qwen3.6-27b, n=50, max-tokens 65536; 88% after the 2026-10-14 regrade"
+        },
+        {
+          "name": "LiveCodeBench v6",
+          "value": 56,
+          "unit": "%",
+          "context": "qwen3-coder-next, n=50; 84% after the regrade"
+        },
+        {
+          "name": "LiveCodeBench v6",
+          "value": 54,
+          "unit": "%",
+          "context": "qwen3.6-35b-a3b @6bit, n=50, 6 truncations; 82% after the regrade"
+        },
+        {
+          "name": "qwen3.6-27b wall-clock",
+          "value": 16.2,
+          "unit": "h",
+          "context": "LCB n=50; coder-next took 42 min and 35b-a3b 4.6 h"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "gemma-4-phase2"
+      ],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line; docs/testing-plan.md \"Step C - add LiveCodeBench to the Phase 1 daily drivers\" is marked DONE 2026-05-24 with these scores.",
+      "source": "bench/lcb-phase1/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/lcb-phase1/plan.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#20",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/20"
+        },
+        {
+          "kind": "pr",
+          "label": "#65",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/65"
+        }
+      ]
+    },
+    {
+      "id": "gemma-4-phase2",
+      "title": "Phase 2 Gemma 4 full-suite benchmark run",
+      "status": "done",
+      "track": "model-eval",
+      "created": "2026-05-20",
+      "started": "2026-05-20",
+      "finished": "2026-05-22",
+      "question": "Do the four Gemma 4 variants (26B-A4B at 4-bit and 6-bit, 31B dense, E4B) displace a Qwen daily driver in any slot?",
+      "verdict": "Gemma 4 26B-A4B at 6-bit is the code and single-shot ceiling and at 4-bit the fastest decoder on the rig, but no Gemma beats qwen3.6-27b on knowledge.",
+      "models": [
+        "gemma-4-26b-a4b",
+        "gemma-4-31b",
+        "gemma-4-e4b"
+      ],
+      "runtimes": [
+        "lm-studio"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "HumanEval",
+          "value": 97,
+          "unit": "%",
+          "context": "gemma-4-26b-a4b @6bit, n=100"
+        },
+        {
+          "name": "LiveCodeBench v6",
+          "value": 80,
+          "unit": "%",
+          "context": "gemma-4-26b-a4b @6bit, n=50, after the Step B 65k rerun; 88% after the 2026-10-14 regrade"
+        },
+        {
+          "name": "ops-agent generation",
+          "value": 100.3,
+          "unit": "tok/s",
+          "context": "gemma-4-26b-a4b @4bit, fastest on the rig"
+        },
+        {
+          "name": "MMLU",
+          "value": 78,
+          "unit": "%",
+          "context": "gemma-4-26b-a4b @6bit, n=100; qwen3.6-27b scores 88%"
+        }
+      ],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "Status inferred 2026-12-09: plan.md has no status line; docs/testing-plan.md (\"Current status 2026-05-29\", \"Phase 2 outcomes\", about 13.5 h across 4 models) records the run complete, and bench/lcb-phase1/plan.md (2026-05-22) states Phase 2 had added LCB for all four Gemma variants.",
+      "source": "bench/gemma-4-phase2/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/gemma-4-phase2/plan.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#20",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/20"
+        }
+      ]
+    }
+  ],
+  "backlog": []
+}

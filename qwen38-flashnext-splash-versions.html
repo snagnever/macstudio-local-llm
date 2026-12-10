@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="favicon.ico">
+<link rel="icon" href="assets/studio-prompt/favicon-prompt.svg" type="image/svg+xml" sizes="any">
+<title>Splash Versions on Flash-Next</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A visual comparison of five Splash server versions, 1.4.0 to 1.7.7, that run the same Qwen3.8-Flash-Next Swift 1.5 weights on a Mac Studio M4 Max with 128 GB. Dot charts show turn time, memory, pauses, parallel sessions, Claude Code time and 1M context.">
+<meta property="og:title" content="Splash Versions on Flash-Next">
+<meta property="og:description" content="A visual comparison of five Splash server versions, 1.4.0 to 1.7.7, that run the same Qwen3.8-Flash-Next Swift 1.5 weights on a Mac Studio M4 Max with 128 GB. Dot charts show turn time, memory, pauses, parallel sessions, Claude Code time and 1M context.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/qwen38-flashnext-splash-versions.html">
+<style>
+:root{color-scheme:light dark;
+--plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
+--ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
+--base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f66c1,#6aa8f0);
+--k2:light-dark(#2a78d6,#3987e5);--q4:light-dark(#d9541f,#d95926);--i2:light-dark(#12946a,#199e70);
+--good:light-dark(#0a7a0a,#4ccb57);--bad:light-dark(#b92626,#ff8080);--good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 64px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.07;letter-spacing:-.025em;margin:0;text-wrap:balance}
+h2{font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:30em}
+h3{font-size:17px;line-height:1.3;margin:0}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;margin:14px 0 24px;color:var(--ink-2)}
+.lead b{color:var(--ink)}
+.nb{white-space:nowrap}
+.small{font-size:14px;color:var(--ink-2)}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
+.fig{position:relative;height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:14px system-ui,-apple-system,sans-serif;fill:var(--ink-2)}
+svg text.v{fill:var(--ink);font-weight:650}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
+.k2{--c:var(--k2)}.q4{--c:var(--q4)}.i2s{--c:var(--i2)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-top:1px solid var(--border);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--ink-2);font-weight:600}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+details{margin-top:12px;font-size:14px}
+summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mark{display:inline-block;font-weight:650;font-size:14px;border-radius:5px;padding:1px 8px;white-space:nowrap}
+.pass{color:var(--good);background:var(--good-bg)}.fail{color:var(--bad);background:var(--bad-bg)}
+td small,th small{display:block;color:var(--ink-2);font-size:13px;font-weight:400;margin-top:2px}
+ul{margin:0;padding-left:20px}li{margin-bottom:8px;max-width:68ch}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--plane);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:6px;max-width:260px;display:none}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:14px;color:var(--ink-2)}
+/* bars on a ratio axis: 1x is the reference */
+.rr{display:grid;grid-template-columns:minmax(0,11.5em) minmax(0,1fr) 4em;gap:12px;align-items:center;padding:7px 0;font-size:15px}
+.rr .tr{position:relative;height:18px;background:linear-gradient(var(--grid),var(--grid)) center/100% 1px no-repeat}
+.rr .tr::before{content:"";position:absolute;left:var(--one);top:-7px;bottom:-7px;width:2px;margin-left:-1px;background:var(--base)}
+.rr .b{position:absolute;top:4px;height:10px;background:var(--c);border-radius:4px}
+.rr b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rr small{display:block;font-size:13px;color:var(--ink-2);line-height:1.35}
+.axis{display:grid;grid-template-columns:minmax(0,11.5em) minmax(0,1fr) 4em;gap:12px;font-size:13px;color:var(--ink-2)}
+.axis div{position:relative;height:20px}
+.axis span{position:absolute;left:var(--one);transform:translateX(-50%);white-space:nowrap}
+@media(max-width:760px){.three{grid-template-columns:1fr}}
+@media(max-width:600px){.two{grid-template-columns:1fr}table{font-size:14px}th,td{padding:8px 6px}.rr,.axis{grid-template-columns:minmax(0,8.2em) minmax(0,1fr) 3.4em;gap:8px}.rr{font-size:14px}.panel{padding:14px 12px}
+.stack thead{display:none}.stack tr{display:block;border-top:1px solid var(--border);padding:8px 0}.stack td{display:block;border:0;padding:2px 0}}
+
+.st{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px;padding:7px 0}
+.st .t,.db .t{position:relative;height:16px;background:linear-gradient(var(--grid),var(--grid)) center/100% 1px no-repeat}
+.st .t{border-left:2px solid var(--base)}
+.st .t i,.db .t i{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--k2);box-shadow:0 0 0 2px var(--surface)}
+.st b,.db b{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.st.no b{font-weight:400;color:var(--ink-2)}
+.lim{position:absolute;top:-8px;bottom:-8px;width:2px;margin-left:-1px;background:var(--bad)}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.st .w{min-width:5.6em}
+.panel h3+.small{margin:2px 0 8px}
+.db{display:grid;grid-template-columns:minmax(0,12.5em) minmax(0,1fr) 8.4em;gap:14px;align-items:center;padding:10px 0;font-size:15px}
+.db small{display:block;color:var(--ink-2);font-size:13px}
+.db .t u{position:absolute;top:50%;height:4px;margin-top:-2px;background:var(--k2);opacity:.45}
+.db .t i.o{background:var(--surface);box-shadow:inset 0 0 0 2.5px var(--k2)}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--ink-2);margin-bottom:6px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--k2);vertical-align:-1px;margin-right:7px}
+.key i.o{background:none;box-shadow:inset 0 0 0 2.5px var(--k2)}
+.nr{color:var(--ink-2)}
+.cov tr.now th,.cov tr.now td{background:var(--good-bg)}
+@media(max-width:760px){.g3{grid-template-columns:1fr}}
+@media(max-width:600px){.db{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.db .t{grid-column:1/-1;grid-row:2;margin:0 6px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Five Splash versions: the same speed, less memory, shorter pauses</h1>
+<p class="lead">I ran the same model, Qwen3.8-Flash-Next with the Swift 1.5 weights, on five versions of the Splash server. <b>With one session, an agent turn takes about 6 s on all of them.</b> The gains are in memory, in long pauses and in parallel sessions. <b>Use 1.7.7. Skip 1.6.0 if you run two long sessions.</b> Update of 2026-12-09: the daily launcher now uses 1.7.8, which finished a pair of Claude Code sessions in 0.81× the 1.7.7 time on the same day (<a href="qwen38-flashnext-rig-card.html#concurrency">rig card</a>).</p>
+</header>
+<div class="three g3">
+<div class="panel" style="margin:0"><h3>Agent turn stays near 6 s</h3><p class="small">Seconds, 256K context</p><div id="s1"></div></div>
+<div class="panel" style="margin:0"><h3>1.6.1 frees about 29 GB</h3><p class="small">Peak wired memory, GB, 256K context</p><div id="s2"></div></div>
+<div class="panel" style="margin:0"><h3>1.6.1 starts 4% faster</h3><p class="small">First prompt, seconds, 256K context</p><div id="s3"></div></div>
+</div>
+<p class="small" style="margin-top:10px">Each dot is one test campaign with 1 to 3 runs. One agent turn is a tool result in, then a 512-token reply, with the earlier prompt in the cache. Since 1.6.1, Splash keeps a 27 GB table of the model on the SSD by default.</p>
+
+<section>
+<h2>Two long sessions: 1.6.0 was a step back, and 1.7.7 is faster than 1.6.1</h2>
+<p>Two sessions of 256K ran at the same time. The value is the turn time of the slower one. Results change from day to day, so each row compares two versions tested in the same queue.</p>
+<div class="panel"><div class="key"><span><i class="o"></i>Older version</span><span><i></i>Newer version</span></div><div id="d1"></div></div>
+<p style="margin-top:14px">In 1.6.0, a request could wait up to 30 s for memory. In 1.6.1 and 1.7.7 that wait was zero in this test. The 1.5.0 side of the first row is a single run.</p>
+</section>
+
+<section>
+<h2>With a 64 GB limit, 1.5.0 could freeze for more than a minute</h2>
+<p>Three sessions ran for 15 minutes while Splash could use only 64 GB. Each dot is the longest pause in one run. The red line is my limit of 10 s.</p>
+<div class="panel" id="s4"></div>
+<p style="margin-top:14px">The newer versions also do more work in the same 15 minutes: 163 to 168 requests on 1.5.0, 217 on 1.6.0, and 225 on 1.6.1 and 1.7.7.</p>
+</section>
+
+<section>
+<h2>Claude Code with subagents ends 25% to 33% sooner after 1.5.0</h2>
+<p>Two Claude Code sessions worked at the same time. The value is the time until both end, with a 128K context.</p>
+<div class="panel"><div class="key"><span><i class="o"></i>Splash 1.5.0</span><span><i></i>Newer version</span></div><div id="d2"></div></div>
+<p style="margin-top:14px">On 1.7.7 the same work took 365 s, and 553 s with subagents. That test used a newer Claude Code and had no older Splash beside it, so it does not prove a change.</p>
+</section>
+
+<section>
+<h2>At 1M of context, 1.6.1 and 1.7.7 come near normal speed</h2>
+<div class="two"><div class="panel"><h3>Agent turn at 1M</h3><p class="small">Seconds</p><div id="s5"></div></div>
+<div class="panel"><h3>Generation speed at 1M</h3><p class="small">Tokens per second</p><div id="s6"></div></div></div>
+<p style="margin-top:14px">I tested 1.6.1 and 1.7.7 side by side on 8 December, with two runs each: 7.2 and 7.1 s per turn. Each version got 7 of 8 answers right. The older versions have one or two runs. The first 1M prompt still takes about 25 minutes. At 512K, versions 1.4.0 to 1.6.0 all took 6.5 to 6.8 s per turn.</p>
+</section>
+
+<section>
+<h2>The weights change more than the server version does</h2>
+<p>Each table uses one Splash version, one session and a 256K context. The Swift weights think less, so a full reply ends much sooner.</p>
+<div class="two">
+<div class="panel"><h3>Splash 1.4.0</h3><table class="num"><thead><tr><th>Weights</th><th>Agent turn</th><th>Speed</th></tr></thead><tbody>
+<tr><td><b>Swift 1.5</b></td><td>6.6 s</td><td>106 tok/s</td></tr><tr><td>Base</td><td>7.0 s</td><td>99 tok/s</td></tr></tbody></table></div>
+<div class="panel"><h3>Splash 1.5.0</h3><table class="num"><thead><tr><th>Weights</th><th>Full reply</th><th>Speed</th></tr></thead><tbody>
+<tr><td><b>Swift 1.5</b></td><td>12.0 s</td><td>111 tok/s</td></tr><tr><td>Base V3.1</td><td>19.4 s</td><td>106 tok/s</td></tr><tr><td>Base</td><td>31.1 s</td><td>96 tok/s</td></tr></tbody></table></div>
+</div>
+<p class="small" style="margin-top:12px">A full reply includes the thinking. An agent turn counts a fixed 512 tokens, so the two columns do not compare. Swift 1.5 is the ukisai IQ4_XS GGUF. Both base weights are the unsloth UD-IQ4_XS GGUF. On 1.6.1, three uncensored packs were 0% to 5% slower per turn than Swift 1.5.</p>
+</section>
+
+<section>
+<h2>Quality stays within the noise</h2>
+<div class="panel scroll" tabindex="0" role="region" aria-label="Quality and stability by version"><table class="cov num"><thead><tr><th>Splash</th><th>Quality, of 336</th><th>Tool calls, of 20</th><th>Penalty 1, of 20</th><th>4-hour load, pairs</th></tr></thead><tbody>
+<tr><td>1.4.0</td><td>301</td><td>20</td><td>13</td><td class="nr">not run</td></tr>
+<tr><td>1.5.0</td><td>293, 302</td><td>20</td><td>11</td><td>38</td></tr>
+<tr><td>1.6.0</td><td class="nr">partial</td><td class="nr">not run</td><td class="nr">not run</td><td>43</td></tr>
+<tr><td>1.6.1</td><td>300</td><td>20</td><td>16</td><td>43</td></tr>
+<tr class="now"><td><b>1.7.7</b></td><td class="nr">not run</td><td>20</td><td>12</td><td class="nr">not run</td></tr>
+</tbody></table></div>
+<p style="margin-top:14px">The two runs of 1.5.0 differ by 9 points. The scores of 1.4.0 and 1.6.1 fall between them. The penalty column is <code>frequency_penalty</code> 1, which breaks tool calls on all four versions tested. Leave it at 0. The load column counts pairs of Claude Code sessions finished in 4 hours.</p>
+</section>
+
+<section>
+<h2>What to do with this</h2>
+<ul>
+<li><b>On 1.6.1, move to 1.7.7.</b> One session does not change. Two long sessions get 14% faster, and each tool turn reprocesses 57 tokens in place of 112.</li>
+<li><b>On 1.5.0 or older, move now.</b> You get back about 29 GB of memory, and the long pauses under a memory limit go away.</li>
+<li><b>For 1M of context, use 1.7.7 too.</b> It matches 1.6.1 there. The 512K profile did not run on either version.</li>
+<li><b>Do not expect a fix for edits in the middle of a prompt.</b> All five versions read the whole prompt again. At 256K, that takes more than 5 minutes.</li>
+</ul>
+</section>
+
+<footer><p>Mac Studio M4 Max, 40 GPU cores, 128 GB. Swift 1.5 IQ4_XS GGUF, revision <code>0142554</code>, with the DFlash2 draft model. Temperature 1.0, effort <code>xhigh</code>. Measured from 23 October to 8 December 2026. Other Splash versions did not run with these weights.</p>
+<p><a href="stack-updates-2026-12.html">The December campaign</a> · <a href="flashnext-vs-qwen4-inkling.html">Which model to use</a> · <a href="https://github.com/snagnever/macstudio-local-llm/tree/main/bench">Raw results and scripts</a></p></footer>
+</main>
+<div id="tip" role="status"></div>
+<script>
+{
+
+const $=s=>document.querySelector(s),tip=$('#tip');
+const NAME={k2:'Flash-Next',q4:'Qwen4',i2s:'Swift-Inkling'},COL={k2:'var(--k2)',q4:'var(--q4)',i2s:'var(--i2)'};
+const show=(e,x,y)=>{tip.textContent=e.dataset.t;tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,x-w/2))+'px';tip.style.top=(y-h-14<8?y+18:y-h-14)+'px'};
+document.addEventListener('pointermove',ev=>{const e=ev.target.closest&&ev.target.closest('[data-t]');e?show(e,ev.clientX,ev.clientY):tip.style.display='none'});
+document.addEventListener('pointerdown',ev=>{const e=ev.target.closest&&ev.target.closest('[data-t]');if(e)show(e,ev.clientX,ev.clientY)});
+document.addEventListener('scroll',()=>tip.style.display='none',{passive:true});
+const ratio=(el,rows,max)=>{const one=100/max;$(el).innerHTML=rows.map(([c,l,s,r,t])=>{const a=Math.min(r,1)*one,w=r==1?0:Math.max(Math.abs(r-1)*one,.6);return `<div class="rr ${c}" style="--one:${one}%" data-t="${t}"><div>${l}<small>${s}</small></div><div class="tr"><div class="b" style="left:${a}%;width:${w}%"></div></div><b>${r.toFixed(2)}×</b></div>`}).join('')+`<div class="axis" style="--one:${one}%"><i></i><div><span>1× = same</span></div><i></i></div>`};
+
+
+const V=['1.4.0','1.5.0','1.6.0','1.6.1','1.7.7'];
+const strip=(el,d,max,u,f,lim)=>$(el).innerHTML=V.map((v,i)=>{const a=d[i];if(!a)return `<div class="st no"><span>${v}</span><div class="t"></div><b class="w">not run</b></div>`;const lo=f(Math.min(...a)),hi=f(Math.max(...a));return `<div class="st"><span>${v}</span><div class="t">${lim?`<span class="lim" style="left:${lim/max*100}%"></span>`:''}${a.map(x=>`<i style="left:${x/max*100}%" data-t="Splash ${v}: ${x} ${u}"></i>`).join('')}</div><b class="w">${lo==hi?lo:lo+'–'+hi}</b></div>`}).join('');
+const f1=x=>x.toFixed(1),f0=x=>x.toFixed(0);
+strip('#s1',[[6.3,6.6],[6.2,6.3],[6.2],[6.3,6.2,6.2],[6.2,6.1]],8,'s',f1);
+strip('#s2',[[110.9,116.4],[110.9,111],[111],[82.2,82.4,82.5],[81.4,83.3]],128,'GB',f0);
+strip('#s3',[[351.1],[351.3],[351.8],[337.1,337.3,337.2],[337.9,338]],400,'s',f0);
+strip('#s4',[null,[36.2,48.8,60.8,87.8],[2.5,1.1],[4.5,4.9,3.85],[5.86]],92,'s',f1,10);
+strip('#s5',[[9.3,9.4],[9.8],[10.1],[7,7.2],[7.1]],12,'s',f1);
+strip('#s6',[[75.3,76.7],[71.4],[76.9],[101.7,98.9],[100.3]],120,'tok/s',f0);
+const bell=(el,d,max)=>$(el).innerHTML=d.map(([l,s,a,b])=>{const A=a/max*100,B=b/max*100,p=Math.round((b/a-1)*100);return `<div class="db" data-t="${a} s, then ${b} s"><div>${l}<small>${s}</small></div><div class="t"><u style="left:${Math.min(A,B)}%;width:${Math.abs(A-B)}%"></u><i class="o" style="left:${A}%"></i><i style="left:${B}%"></i></div><b>${a<100?(Math.round(a*10)/10).toFixed(1):Math.round(a)} → ${b<100?b.toFixed(1):Math.round(b)} s<small>${p>0?p+'% slower':-p+'% faster'}</small></b></div>`}).join('');
+bell('#d1',[['1.5.0 to 1.6.0','7 and 8 November',14.8,24.4],['1.5.0 to 1.6.1','11 and 12 November',16.07,16.63],['1.6.1 to 1.7.7','6 December',17.45,15]],26);
+bell('#d2',[['Plain, 1.6.0','7 and 8 November',398.6,321.4],['Plain, 1.6.1','12 November',347.6,336.1],['Subagents, 1.6.0','7 and 8 November',969.9,724.4],['Subagents, 1.6.1','12 November',848.1,568.4]],1000);
+
+}
+</script>
+</body>
+</html>
