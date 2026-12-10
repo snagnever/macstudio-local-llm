@@ -4,6 +4,10 @@
 <title>Mac Studio Local LLM — Benchmark campaigns</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Status of every benchmark campaign: table, kanban and timeline, with filters.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.56.0/dist/tabler-icons.min.css">
 <style>
 :root{
   color-scheme: light;
@@ -87,10 +91,18 @@ table.ct tr:last-child td{border-bottom:0}
 .c-id{display:block; font-family:var(--mono); font-size:0.7rem; color:var(--muted)}
 .period{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); white-space:nowrap}
 .verdict{color:var(--ink-2); max-width:44ch}
-.pills{display:flex; flex-wrap:wrap; gap:4px}
-a.pill, span.pill{font-family:var(--mono); font-size:0.68rem; color:var(--ink-2); text-decoration:none; border:1px solid var(--border);
-  border-radius:999px; padding:0 8px; background:var(--plane)}
-a.pill:hover{border-color:var(--baseline); color:var(--ink)}
+.links{display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-family:var(--mono); font-size:0.74rem}
+a.lb{display:inline-flex; align-items:center; gap:5px; color:var(--ink); text-decoration:none; background:var(--surface);
+  border:1px solid var(--baseline); border-radius:6px; padding:3px 9px; white-space:nowrap}
+a.lb:hover{background:var(--surface-2); border-color:var(--ink-2)}
+a.lb i{font-size:15px; color:var(--ink-2)}
+a.lb.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+a.lb.primary:hover{background:color-mix(in srgb, var(--accent) 85%, #000)}
+a.lb.primary i{color:inherit}
+a.lb.compact{padding:1px 7px}
+a.tlink{color:var(--accent); text-decoration:none; white-space:nowrap}
+a.tlink:hover{text-decoration:underline}
+.links .sep, .links .more{color:var(--muted)}
 tr.none td{text-align:center; color:var(--muted); padding:28px}
 tr.detail td{background:var(--surface-2)}
 .detail-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px 28px}
@@ -289,12 +301,42 @@ const CT = window.CT = {
 /* ---- Table view ---- */
 const expanded = new Set();
 
-function linkPills(links, limit){
-  const shown = limit ? links.slice(0, limit) : links;
-  const pills = shown.map(l => el("a", {class:"pill", href:l.href, title:l.label, target:"_blank", rel:"noopener",
-    onclick:e => e.stopPropagation(), text:l.kind}));
-  if(limit && links.length > limit) pills.push(el("span", {class:"pill", text:"+" + (links.length - limit)}));
-  return el("div", {class:"pills"}, pills);
+const LINK_ICONS = {plan:"ti-file-text", summary:"ti-list-check", report:"ti-chart-bar", demo:"ti-player-play",
+  pr:"ti-git-pull-request", branch:"ti-git-branch", reference:"ti-external-link"};
+const KIND_LABELS = {summary:"Summary", demo:"Demo", branch:"Branch"};
+
+// The first report is the main link. Every other link keeps its order.
+function splitLinks(links){
+  const i = links.findIndex(l => l.kind === "report");
+  return {primary: i < 0 ? null : links[i], rest: links.filter((_, j) => j !== i)};
+}
+function linkLabel(l){
+  if(l.kind === "pr") return "PR " + l.label;
+  if(l.kind === "plan") return l.label === "plan.md" ? "Plan" : l.label;
+  return KIND_LABELS[l.kind] || l.label;
+}
+function linkAnchor(l, cls, text, icon){
+  return el("a", {class:cls, href:l.href, title:l.label, target:"_blank", rel:"noopener",
+    onclick:e => e.stopPropagation()},
+    icon ? el("i", {class:"ti " + (LINK_ICONS[l.kind] || "ti-link"), "aria-hidden":"true"}) : null, text);
+}
+// Table cell: the report as a small main button, then up to `limit` text links.
+function linkCell(links, limit){
+  const {primary, rest} = splitLinks(links);
+  const kids = primary ? [linkAnchor(primary, "lb primary compact", "Report", true)] : [];
+  rest.slice(0, limit).forEach((l, i) => {
+    if(i) kids.push(el("span", {class:"sep", text:"·"}));
+    kids.push(linkAnchor(l, "tlink", l.kind === "pr" || l.kind === "reference" ? l.label : l.kind));
+  });
+  if(rest.length > limit) kids.push(el("span", {class:"more", text:"+" + (rest.length - limit)}));
+  return el("div", {class:"links"}, kids);
+}
+// Detail panel: "Open report" as the main button, every other link as a secondary button.
+function linkButtons(links){
+  const {primary, rest} = splitLinks(links);
+  return el("div", {class:"links"},
+    primary ? linkAnchor(primary, "lb primary", "Open report", true) : null,
+    rest.map(l => linkAnchor(l, "lb", linkLabel(l), true)));
 }
 function field(label, content, wide){
   return el("div", {class:wide ? "wide" : null}, el("h4", {text:label}), content);
@@ -324,7 +366,7 @@ function detailCell(c){
   if(c.depends_on.length) grid.append(field("Depends on", el("p", {}, c.depends_on.map((id, i) => [i ? ", " : "", campaignButton(id)]))));
   if(c.superseded_by) grid.append(field("Superseded by", el("p", {}, campaignButton(c.superseded_by))));
   if(c.notes) grid.append(field("Notes", el("p", {text:c.notes}), true));
-  if(c.links.length) grid.append(field("Links", linkPills(c.links), true));
+  if(c.links.length) grid.append(field("Links", linkButtons(c.links), true));
   grid.append(field("Source", el("p", {class:"mono muted", text:c.source})));
   return el("td", {colspan:5}, grid);
 }
@@ -348,7 +390,7 @@ CT.views.table = function(root, campaigns){
       el("td", {}, el("span", {class:"c-name", text:c.title}), el("span", {class:"c-id", text:c.id})),
       el("td", {class:"period", text:monthLabel(start) + (c.finished ? " → " + monthLabel(c.finished) : "")}),
       el("td", {class:"verdict", text:c.verdict || ""}),
-      el("td", {}, linkPills(c.links, 3))));
+      el("td", {}, linkCell(c.links, 2))));
     if(open) body.append(el("tr", {class:"detail"}, detailCell(c)));
   }
   const head = el("thead", {}, el("tr", {}, ["Status","Campaign","Period","Verdict","Links"].map(t => el("th", {text:t}))));

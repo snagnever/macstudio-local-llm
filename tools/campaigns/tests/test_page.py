@@ -47,11 +47,22 @@ def test_page_has_controls_tabs_and_panels(page):
         assert f'data-tab="{tab}"' in page, tab
 
 
-def test_page_loads_nothing_external(page):
+ALLOWED_HOSTS = {"fonts.googleapis.com", "fonts.gstatic.com", "cdn.jsdelivr.net"}
+
+
+def test_page_loads_only_allowed_hosts(page):
     tags = re.findall(r"<(?:script|link)\b[^>]*>", page)
+    hosts = set()
     for tag in tags:
-        assert not re.search(r'(?:src|href)\s*=\s*["\']?(?:https?:)?//', tag), tag
+        for url in re.findall(r'(?:src|href)\s*=\s*["\']?((?:https?:)?//[^"\'\s>]+)', tag):
+            hosts.add(re.match(r"(?:https?:)?//([^/]+)", url).group(1))
+    assert hosts <= ALLOWED_HOSTS, hosts
     assert "@import" not in page
+
+
+def test_page_loads_pinned_icons_and_mono_font(page):
+    assert "cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.56.0/" in page
+    assert "fonts.googleapis.com/css2?family=JetBrains+Mono" in page
 
 
 def test_page_has_light_and_dark_tokens(page):
@@ -111,3 +122,49 @@ console.log(JSON.stringify(p.kids.map(k => k.nodeType === 3 ? k.text : k.tag)));
 """
     out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
     assert json.loads(out.stdout) == ["", "button", ", ", "button"]
+
+
+def _js_function(name: str) -> str:
+    m = re.search(rf"^function {name}\(.*?^\}}", TEMPLATE, re.S | re.M)
+    assert m, f"{name}() not found in template"
+    return m.group(0)
+
+
+def _run_node(script: str):
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+LINKS = [
+    {"kind": "plan", "label": "plan.md", "href": "p"},
+    {"kind": "summary", "label": "results/summary.md", "href": "s"},
+    {"kind": "report", "label": "a.html", "href": "a.html"},
+    {"kind": "report", "label": "b.html", "href": "b.html"},
+    {"kind": "pr", "label": "#84", "href": "u"},
+    {"kind": "reference", "label": "example.org", "href": "https://example.org/x"},
+]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_split_links_promotes_the_first_report():
+    script = _js_function("splitLinks") + f"""
+const r = splitLinks({json.dumps(LINKS)});
+const none = splitLinks({json.dumps(LINKS[:2])});
+console.log(JSON.stringify({{primary: r.primary && r.primary.href, rest: r.rest.map(l => l.href),
+  nonePrimary: none.primary, noneRest: none.rest.length}}));
+"""
+    assert _run_node(script) == {"primary": "a.html", "rest": ["p", "s", "b.html", "u", "https://example.org/x"],
+                                 "nonePrimary": None, "noneRest": 2}
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_link_label_names_each_kind():
+    extra = [{"kind": "plan", "label": "plan-runtime-refresh.md", "href": "q"},
+             {"kind": "branch", "label": "feat/x", "href": "t"},
+             {"kind": "demo", "label": "demo/", "href": "d"}]
+    consts = re.search(r"^const KIND_LABELS = .*?;$", TEMPLATE, re.M).group(0)
+    script = consts + "\n" + _js_function("linkLabel") + f"""
+console.log(JSON.stringify({json.dumps(LINKS + extra)}.map(linkLabel)));
+"""
+    assert _run_node(script) == ["Plan", "Summary", "a.html", "b.html", "PR #84", "example.org",
+                                 "plan-runtime-refresh.md", "Branch", "Demo"]

@@ -21,7 +21,7 @@
 - Máquinas: `rig`, `client`, `both`.
 - Datas no formato `AAAA-MM-DD`.
 - Campos de texto dos manifestos (`title`, `question`, `verdict`, `notes`) em inglês. Código, comentários, mensagens de erro e commits em inglês. Assunto de commit no formato `<type>(<scope>): <summary>`. Todo commit termina com `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- A página não carrega nada de fora: sem CDN, sem fonte remota, sem Chart.js. Tokens de cor, fontes e tema copiados do `<style>` de `reports/index.html`.
+- A página carrega recursos externos só de `fonts.googleapis.com`, `fonts.gstatic.com` e `cdn.jsdelivr.net`, com versão fixa. Sem esses recursos, a página continua legível: os ícones somem e a fonte cai para `ui-monospace`. Tokens de cor, fontes e tema copiados do `<style>` de `reports/index.html`. (Revisado em 2026-12-10: a regra original proibia todo recurso externo.)
 - As saídas geradas não contêm a data da geração. Assim o `--check` dá o mesmo resultado em qualquer dia. A página calcula "hoje" no navegador. (Isto refina o desenho, que dizia "até a data da geração".)
 - `git add` sempre com caminhos explícitos. Nunca `git add -A` nem `git add .`: o diretório `.superpowers/` dos mockups não entra no git.
 - Repositório no GitHub: `snagnever/macstudio-local-llm`, branch padrão `main`.
@@ -212,7 +212,7 @@ git commit -m "feat(campaigns): load manifests, cross-check, build the JSON inde
 ```python
 def test_page_embeds_parsable_json(): ...          # extract #campaigns-data, json.loads, 4 campaigns, 1 backlog item
 def test_page_has_controls_tabs_and_panels(): ...  # every DOM id above present; data-tab buttons for the 3 tabs
-def test_page_loads_nothing_external(): ...        # no "http://" or "https://" in src= / href= of <script>/<link>
+def test_page_loads_only_allowed_hosts(): ...      # every external src= / href= of <script>/<link> is on an allowed host
 def test_page_has_light_and_dark_tokens(): ...     # contains "--plane:#f9f9f7" and "prefers-color-scheme: dark"
 def test_site_index_links_the_dashboard(): ...     # reports/index.html has <a href="#campaigns"> first in nav.jump and <section class="block" id="campaigns"> with href="campaigns.html"
 ```
