@@ -19,7 +19,8 @@ links:
   plans:
   - plan.md
   summary: results/summary.md
-  reports: []
+  reports:
+  - qwen38-flashnext-parallel-sessions.html
   demos: []
   prs: [94, 97]
   branch: null

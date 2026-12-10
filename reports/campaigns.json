@@ -22,6 +22,50 @@
   ],
   "campaigns": [
     {
+      "id": "flashnext-ngram-q8-2026-12",
+      "title": "Flash-Next with a Q8_0 n-gram table",
+      "status": "approved",
+      "track": "flash-next",
+      "created": "2026-12-09",
+      "started": null,
+      "finished": null,
+      "question": "Does swapping the driver's n-gram table from IQ4_NL to Q8_0 keep the speed, memory and quality measured for the driver on Splash 1.7.7?",
+      "verdict": "",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.7.7"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "stack-updates-2026-12",
+        "splash161-2026-11"
+      ],
+      "superseded_by": null,
+      "notes": "Prepared, not run: the scripts pass their tests on the client, and nothing was downloaded or built on the rig.",
+      "source": "bench/flashnext-ngram-q8-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-ngram-q8-2026-12/plan.md"
+        },
+        {
+          "kind": "report",
+          "label": "flashnext-ngram-table-q8.html",
+          "href": "flashnext-ngram-table-q8.html"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/flashnext-ngram-precision-20261209.md"
+        }
+      ]
+    },
+    {
       "id": "splash178-parallel-2026-12",
       "title": "Parallel sessions on Splash 1.7.8",
       "status": "done",
@@ -84,6 +128,11 @@
           "kind": "summary",
           "label": "results/summary.md",
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash178-parallel-2026-12/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen38-flashnext-parallel-sessions.html",
+          "href": "qwen38-flashnext-parallel-sessions.html"
         },
         {
           "kind": "pr",
