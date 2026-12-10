@@ -1,0 +1,1793 @@
+{
+ "judge": {
+  "kind": "claude-vision",
+  "model": "claude-opus-5-5",
+  "date": "2026-12-10",
+  "method": "three fresh subagents, each blind (read only pairs/pair-NN and the task prompts or SVGBench requirements); pairs 01-15 judged on the task prompt, frames and check.json; SVGBench pairs scored per requirement on each side, strict, verdict by count then overall image",
+  "blindness_note": "the supervising session saw a per-arm page_check summary before the pairs were built (gear-city console errors); it did not judge any pair"
+ },
+ "pairs": {
+  "pair-01": {
+   "verdict": "A",
+   "reason": "Both deliver lion-Gandalf, cart and two elves well; A's lion reads more clearly (big white mane-beard, hat, staff) with elves properly harnessed ahead of the cart, while B's lion is smaller and partly hidden behind the staff and its title is clipped."
+  },
+  "pair-02": {
+   "verdict": "A",
+   "reason": "A has more Gandalf elements (glowing staff, grey robe, pipe with smoke rings) and a polished titled scene; B is clean and charming but its staff is mostly hidden and the scene is plainer."
+  },
+  "pair-03": {
+   "verdict": "A",
+   "reason": "A is a rich full-viewport night scene with a clearly lion-faced Gandalf in robe and staff and two elves pulling; B renders in a small box that doesn't fill the page and its lion looks more like a dog in a cloud mane."
+  },
+  "pair-04": {
+   "verdict": "B",
+   "reason": "A is a blank black canvas in every frame (TypeError kills the scene); B renders a gear-tower city with day/night HUD and visible camera motion."
+  },
+  "pair-05": {
+   "verdict": "A",
+   "reason": "A renders a layered gear city with a ferris-wheel gear, vehicles, HUD clock and time controls; B stops at a loading splash with a visible script error banner."
+  },
+  "pair-06": {
+   "verdict": "B",
+   "reason": "A never leaves its loading screen (WORLD.clubCenters error); B renders giant gears around a geared hub with HUD, time controls and moving camera."
+  },
+  "pair-07": {
+   "verdict": "B",
+   "reason": "A has a beautiful sunset scene but the horse is a mangled, unreadable blob of boxes; B's washed-out but coherent low-poly horse gallops with moving legs, head and tail."
+  },
+  "pair-08": {
+   "verdict": "A",
+   "reason": "A shows a blocky but recognisable brown horse running along a path with scenery scrolling; in B the horse is mostly hidden behind a huge foreground tree in every frame."
+  },
+  "pair-09": {
+   "verdict": "B",
+   "reason": "Both build a decent horse, but A's pose barely changes across frames (2 s and 4 s identical) while B clearly gallops with changing leg poses, orbiting camera and gait/camera controls."
+  },
+  "pair-10": {
+   "verdict": "A",
+   "reason": "Both are nearly black through 4 s (weak call); A at least shows a lifecycle timeline with stage markers and a faint vine scene, B shows only a near-invisible dark disc and a footer."
+  },
+  "pair-11": {
+   "verdict": "A",
+   "reason": "A shows a dim rainforest scene with a stage caption ('01 The Endophyte') and progress bar; B stays fully black except a keyboard-hint footer."
+  },
+  "pair-12": {
+   "verdict": "B",
+   "reason": "A stays black with only controls (const-assignment error); B shows a cinematic forest intro with the RAFFLESIA title and animating host-vine strands."
+  },
+  "pair-13": {
+   "verdict": "B",
+   "reason": "A shows title and buttons but no cube at all; B renders a glossy 3D cube with Scramble/Solve buttons."
+  },
+  "pair-14": {
+   "verdict": "tie",
+   "reason": "Both render an equally polished solved 3D cube with Scramble/Solve (A adds Reset/auto-spin/speed, B is more vividly colored); no scramble happens without input, so the frames can't separate them."
+  },
+  "pair-15": {
+   "verdict": "B",
+   "reason": "A has no cube (ReferenceError), only buttons; B renders a glossy cube that visibly rotates between frames with Scramble/Solve buttons."
+  },
+  "pair-16": {
+   "verdict": "A",
+   "reason": "A meets 7 vs 6: A's plow sits at a plowed/unplowed boundary with furrows behind it; B's plow and cow are away from the boundary strip",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "body, head, 4 legs, thin tail, pink udder"
+     },
+     {
+      "met": true,
+      "note": "black patches on white"
+     },
+     {
+      "met": true,
+      "note": "ear, eye, pink snout"
+     },
+     {
+      "met": false,
+      "note": "standing upright, not leaning into a pull"
+     },
+     {
+      "met": false,
+      "note": "hooves dark grey/black"
+     },
+     {
+      "met": true,
+      "note": "wooden handles/beam with grey metal share"
+     },
+     {
+      "met": false,
+      "note": "vertical stick on back, no yoke across shoulders, no chains"
+     },
+     {
+      "met": false,
+      "note": "share drawn on top of the soil line, not buried; only flying clods"
+     },
+     {
+      "met": true,
+      "note": "4 dark furrow lines in plowed strip behind plow"
+     },
+     {
+      "met": true,
+      "note": "plowed strip left, unplowed right, plow at the boundary"
+     },
+     {
+      "met": false,
+      "note": "unplowed ground is bare brown soil, a few tufts; no grass being overturned"
+     },
+     {
+      "met": true,
+      "note": "horizon, blue sky, yellow sun"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "body, head, legs, tail, pink udder"
+     },
+     {
+      "met": true,
+      "note": "black and white Holstein patches"
+     },
+     {
+      "met": true,
+      "note": "ear, eye, pink snout"
+     },
+     {
+      "met": false,
+      "note": "neutral standing pose"
+     },
+     {
+      "met": false,
+      "note": "hooves black"
+     },
+     {
+      "met": true,
+      "note": "wooden handles with metal share"
+     },
+     {
+      "met": false,
+      "note": "horseshoe collar with brown ropes/traces, not a yoke with chains"
+     },
+     {
+      "met": false,
+      "note": "share rests on the surface; clods beside it, not buried"
+     },
+     {
+      "met": true,
+      "note": "many dark furrow lines converge behind the plow"
+     },
+     {
+      "met": false,
+      "note": "olive strip on left is unplowed, but cow and plow are not at that boundary (plow far right)"
+     },
+     {
+      "met": false,
+      "note": "olive strip not being overturned by the plow"
+     },
+     {
+      "met": true,
+      "note": "horizon, blue sky, pale yellow sun"
+     }
+    ]
+   }
+  },
+  "pair-17": {
+   "verdict": "B",
+   "reason": "B meets 8 vs 6: B has the plowed/grass split, a leaning pull and brown hooves, though its cow is brown and white",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "body, head, legs, tail, pink udder"
+     },
+     {
+      "met": true,
+      "note": "black patches on white"
+     },
+     {
+      "met": true,
+      "note": "ears, eye, pink snout"
+     },
+     {
+      "met": true,
+      "note": "body tilted forward, head low"
+     },
+     {
+      "met": false,
+      "note": "hooves black"
+     },
+     {
+      "met": true,
+      "note": "wooden plow with grey metal share"
+     },
+     {
+      "met": false,
+      "note": "wooden collar at neck, connected by rope, no chains"
+     },
+     {
+      "met": false,
+      "note": "share at the surface at the start of a trench, not buried"
+     },
+     {
+      "met": false,
+      "note": "only one dark trench behind the plow; field lines are faint"
+     },
+     {
+      "met": false,
+      "note": "whole field looks plowed, no unplowed section"
+     },
+     {
+      "met": false,
+      "note": "no green grass"
+     },
+     {
+      "met": true,
+      "note": "horizon, blue sky, yellow sun"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "body, head, 4 legs, tail, pink udder"
+     },
+     {
+      "met": false,
+      "note": "brown and white, not black and white"
+     },
+     {
+      "met": true,
+      "note": "ear, eye, pink snout"
+     },
+     {
+      "met": true,
+      "note": "dynamic forward-leaning pulling stance"
+     },
+     {
+      "met": true,
+      "note": "dark brown hooves"
+     },
+     {
+      "met": true,
+      "note": "grey metal share on a wooden handle"
+     },
+     {
+      "met": false,
+      "note": "leather collar with rope traces; no wooden yoke, no chains"
+     },
+     {
+      "met": false,
+      "note": "share sits on the grass at the boundary, not buried"
+     },
+     {
+      "met": true,
+      "note": "rows of dark wavy furrows behind plow"
+     },
+     {
+      "met": true,
+      "note": "plowed left / grass right, plow at the boundary, cow just ahead"
+     },
+     {
+      "met": false,
+      "note": "short green grass present but not visibly overturned"
+     },
+     {
+      "met": true,
+      "note": "horizon, blue sky, yellow sun"
+     }
+    ]
+   }
+  },
+  "pair-18": {
+   "verdict": "tie",
+   "reason": "5 vs 5: A has no udder, B's cow has no ears or snout; both lack yoke/chains, plowed/unplowed split and grass; neither image is clearly better",
+   "requirements": {
+    "A": [
+     {
+      "met": false,
+      "note": "no udder visible"
+     },
+     {
+      "met": true,
+      "note": "black patches on white"
+     },
+     {
+      "met": true,
+      "note": "ears, eye, pink snout"
+     },
+     {
+      "met": false,
+      "note": "standing with vertical legs, not leaning"
+     },
+     {
+      "met": false,
+      "note": "hooves black"
+     },
+     {
+      "met": true,
+      "note": "wooden handles with grey metal share"
+     },
+     {
+      "met": false,
+      "note": "brown straps/collar, rope to plow, no chains"
+     },
+     {
+      "met": true,
+      "note": "share tip goes into a soil mound with clods"
+     },
+     {
+      "met": false,
+      "note": "field-wide horizontal lines, no distinct furrows trailing the plow"
+     },
+     {
+      "met": false,
+      "note": "no plowed/unplowed split"
+     },
+     {
+      "met": false,
+      "note": "no grass in field"
+     },
+     {
+      "met": true,
+      "note": "horizon, blue sky, yellow sun"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "body, head, 4 legs, tail, pink udder"
+     },
+     {
+      "met": true,
+      "note": "black and white patches"
+     },
+     {
+      "met": false,
+      "note": "horns only: no visible ears and no distinct snout"
+     },
+     {
+      "met": false,
+      "note": "upright stance"
+     },
+     {
+      "met": false,
+      "note": "hooves dark navy/black"
+     },
+     {
+      "met": true,
+      "note": "wooden plow with grey metal share"
+     },
+     {
+      "met": false,
+      "note": "horseshoe collar with ropes, no chains"
+     },
+     {
+      "met": true,
+      "note": "share in the soil, turned slice/trench behind"
+     },
+     {
+      "met": false,
+      "note": "one trench behind plow; rest is a perspective grid"
+     },
+     {
+      "met": false,
+      "note": "whole field is soil, no unplowed section"
+     },
+     {
+      "met": false,
+      "note": "green only in background, not in field"
+     },
+     {
+      "met": true,
+      "note": "horizon, blue sky, yellow sun"
+     }
+    ]
+   }
+  },
+  "pair-19": {
+   "verdict": "B",
+   "reason": "B meets 8 vs 5: complete Holstein cow leaning into the pull, share in the soil, many furrows",
+   "requirements": {
+    "A": [
+     {
+      "met": false,
+      "note": "no udder visible"
+     },
+     {
+      "met": false,
+      "note": "patches are dark brown, not black"
+     },
+     {
+      "met": false,
+      "note": "no ears visible (horns only)"
+     },
+     {
+      "met": true,
+      "note": "head low and extended forward, straining"
+     },
+     {
+      "met": true,
+      "note": "hooves dark brown"
+     },
+     {
+      "met": true,
+      "note": "wooden plow with grey metal share"
+     },
+     {
+      "met": false,
+      "note": "strap at shoulders with ropes, no chains"
+     },
+     {
+      "met": true,
+      "note": "share in the soil with a curl of turned earth"
+     },
+     {
+      "met": false,
+      "note": "one dark trench behind plow; radiating guide lines are not furrows"
+     },
+     {
+      "met": false,
+      "note": "whole field brown soil, no split"
+     },
+     {
+      "met": false,
+      "note": "no grass in field"
+     },
+     {
+      "met": true,
+      "note": "horizon, blue sky, yellow sun"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "body, head, 4 legs, tail, pink udder"
+     },
+     {
+      "met": true,
+      "note": "black and white patches"
+     },
+     {
+      "met": true,
+      "note": "ear, eye, pink nose"
+     },
+     {
+      "met": true,
+      "note": "head low, legs braced, leaning into the pull"
+     },
+     {
+      "met": false,
+      "note": "hooves black"
+     },
+     {
+      "met": true,
+      "note": "wooden handles with dark metal moldboard/share"
+     },
+     {
+      "met": false,
+      "note": "neck yoke with yellow ropes, not chains"
+     },
+     {
+      "met": true,
+      "note": "share in soil with turned mound"
+     },
+     {
+      "met": true,
+      "note": "many dark furrows across and behind"
+     },
+     {
+      "met": false,
+      "note": "entire field plowed, no unplowed section"
+     },
+     {
+      "met": false,
+      "note": "no grass being overturned"
+     },
+     {
+      "met": true,
+      "note": "horizon, blue sky, yellow sun"
+     }
+    ]
+   }
+  },
+  "pair-20": {
+   "verdict": "A",
+   "reason": "A meets 5 vs 2: whole dolphin in the air, full hoop and fish held by the tail; B's dolphin is mostly still in the water",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "blue-grey dolphin with dorsal fin and fluke"
+     },
+     {
+      "met": true,
+      "note": "large splash plume on the water under the jump"
+     },
+     {
+      "met": false,
+      "note": "body is horizontal, not an arc"
+     },
+     {
+      "met": true,
+      "note": "multicolor circular hoop around mid-body"
+     },
+     {
+      "met": true,
+      "note": "trainer with arm extended"
+     },
+     {
+      "met": true,
+      "note": "hand grips fish by the tail"
+     },
+     {
+      "met": false,
+      "note": "mouth only slightly open, fish a gap away"
+     }
+    ],
+    "B": [
+     {
+      "met": false,
+      "note": "no tail fluke visible, odd body shape with large rear fin"
+     },
+     {
+      "met": false,
+      "note": "only a small splash ring"
+     },
+     {
+      "met": false,
+      "note": "lower body still in the water"
+     },
+     {
+      "met": false,
+      "note": "dolphin rises inside the hoop area from the water, not passing mid-section through it"
+     },
+     {
+      "met": true,
+      "note": "arm and hand extend in from top right"
+     },
+     {
+      "met": true,
+      "note": "fish held by the tail"
+     },
+     {
+      "met": false,
+      "note": "mouth only partly open, already on the fish head"
+     }
+    ]
+   }
+  },
+  "pair-21": {
+   "verdict": "A",
+   "reason": "A meets 6 vs 5: A's dolphin is blobby but its mouth is open on the fish; B's dolphin is blue and its mouth closed with the fish far away",
+   "requirements": {
+    "A": [
+     {
+      "met": false,
+      "note": "blobby, curled body, not streamlined or clearly dolphin"
+     },
+     {
+      "met": true,
+      "note": "splash at water surface below"
+     },
+     {
+      "met": true,
+      "note": "curled arc, tail just above water"
+     },
+     {
+      "met": true,
+      "note": "multicolor circular hoop around the body"
+     },
+     {
+      "met": true,
+      "note": "arm and hand extended"
+     },
+     {
+      "met": true,
+      "note": "hand at the fish's tail"
+     },
+     {
+      "met": true,
+      "note": "mouth open around the fish"
+     }
+    ],
+    "B": [
+     {
+      "met": false,
+      "note": "dolphin is clearly blue, not grey"
+     },
+     {
+      "met": true,
+      "note": "large splash where it left the water"
+     },
+     {
+      "met": true,
+      "note": "whole body airborne on an upward arc"
+     },
+     {
+      "met": true,
+      "note": "multicolor hoop wrapped around mid-body"
+     },
+     {
+      "met": true,
+      "note": "trainer's arm extended"
+     },
+     {
+      "met": true,
+      "note": "fish held by the tail"
+     },
+     {
+      "met": false,
+      "note": "mouth closed, fish far from snout"
+     }
+    ]
+   }
+  },
+  "pair-22": {
+   "verdict": "B",
+   "reason": "6 vs 6; B wins on image: dynamic diagonal leap through a round rainbow hoop, though its toothy dolphin reads as shark-like",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "grey dolphin with dorsal fin and fluke"
+     },
+     {
+      "met": true,
+      "note": "splash at water surface"
+     },
+     {
+      "met": false,
+      "note": "body horizontal, not an arc"
+     },
+     {
+      "met": true,
+      "note": "red/white striped hoop (perspective oval) around mid-body"
+     },
+     {
+      "met": true,
+      "note": "trainer's arm raised holding fish"
+     },
+     {
+      "met": true,
+      "note": "fish hangs held by its tail"
+     },
+     {
+      "met": true,
+      "note": "mouth wide open next to the fish body"
+     }
+    ],
+    "B": [
+     {
+      "met": false,
+      "note": "shark-like: rows of pointed teeth and shark fins/tail; doesn't read as a dolphin"
+     },
+     {
+      "met": true,
+      "note": "splash at exit point"
+     },
+     {
+      "met": true,
+      "note": "diagonal leap on an arc, body in the air"
+     },
+     {
+      "met": true,
+      "note": "rainbow circular hoop around mid-body"
+     },
+     {
+      "met": true,
+      "note": "arm and hand extended"
+     },
+     {
+      "met": true,
+      "note": "fish held by tail"
+     },
+     {
+      "met": true,
+      "note": "mouth wide open at the fish"
+     }
+    ]
+   }
+  },
+  "pair-23": {
+   "verdict": "A",
+   "reason": "A meets 5 vs 4: A has a full circular hoop where B shows only a half arch; neither dolphin is fully airborne",
+   "requirements": {
+    "A": [
+     {
+      "met": false,
+      "note": "tail fades into the water, no fluke visible; toothy shark-like"
+     },
+     {
+      "met": true,
+      "note": "splash rings at exit point"
+     },
+     {
+      "met": false,
+      "note": "tail still in the water"
+     },
+     {
+      "met": true,
+      "note": "multicolor circular hoop, mid-body through it"
+     },
+     {
+      "met": true,
+      "note": "arm and hand extend in from top right"
+     },
+     {
+      "met": true,
+      "note": "fish held by tail"
+     },
+     {
+      "met": true,
+      "note": "mouth open with fish head in it"
+     }
+    ],
+    "B": [
+     {
+      "met": false,
+      "note": "no clear tail fluke; tail submerged"
+     },
+     {
+      "met": true,
+      "note": "splash at exit point"
+     },
+     {
+      "met": false,
+      "note": "rear of body in the water"
+     },
+     {
+      "met": false,
+      "note": "hoop drawn as a half arch only, not a full circle"
+     },
+     {
+      "met": true,
+      "note": "trainer's arm extended"
+     },
+     {
+      "met": true,
+      "note": "fish held by tail"
+     },
+     {
+      "met": true,
+      "note": "mouth wide open just before fish"
+     }
+    ]
+   }
+  },
+  "pair-24": {
+   "verdict": "B",
+   "reason": "5 vs 5; B wins on image: it reads as a dolphin with a clear wide-open bite, while A's toothy subject reads as a shark",
+   "requirements": {
+    "A": [
+     {
+      "met": false,
+      "note": "shark-like with teeth and shark fins; not a recognizable dolphin"
+     },
+     {
+      "met": true,
+      "note": "splash at exit point"
+     },
+     {
+      "met": false,
+      "note": "tail and lower fin below waterline"
+     },
+     {
+      "met": true,
+      "note": "multicolor circular hoop, body through center"
+     },
+     {
+      "met": true,
+      "note": "arm and hand from top right"
+     },
+     {
+      "met": true,
+      "note": "fish held by tail"
+     },
+     {
+      "met": true,
+      "note": "mouth open with teeth just at the fish"
+     }
+    ],
+    "B": [
+     {
+      "met": false,
+      "note": "dolphin is bright blue, not grey"
+     },
+     {
+      "met": true,
+      "note": "splash where tail leaves water"
+     },
+     {
+      "met": false,
+      "note": "tail fluke still at/in the water"
+     },
+     {
+      "met": true,
+      "note": "red/white hoop (perspective oval) around body"
+     },
+     {
+      "met": true,
+      "note": "trainer's arm extended"
+     },
+     {
+      "met": true,
+      "note": "fish held by tail"
+     },
+     {
+      "met": true,
+      "note": "mouth wide open at fish"
+     }
+    ]
+   }
+  },
+  "pair-25": {
+   "verdict": "B",
+   "reason": "B meets 5 vs 4: B's mid-section goes through the hoop and its fluke is visible; A's tail is underwater and its body crosses the hoop rim",
+   "requirements": {
+    "A": [
+     {
+      "met": false,
+      "note": "tail underwater, no fluke; toothy shark-like"
+     },
+     {
+      "met": true,
+      "note": "large splash at exit point"
+     },
+     {
+      "met": false,
+      "note": "tail still in the water"
+     },
+     {
+      "met": false,
+      "note": "body crosses the hoop's upper rim, not its center"
+     },
+     {
+      "met": true,
+      "note": "arm and hand from top right"
+     },
+     {
+      "met": true,
+      "note": "fish held by tail"
+     },
+     {
+      "met": true,
+      "note": "mouth open with teeth on the fish"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "slate grey-blue dolphin, dorsal fin, fluke"
+     },
+     {
+      "met": false,
+      "note": "only a small splash ring"
+     },
+     {
+      "met": false,
+      "note": "fluke touching the water"
+     },
+     {
+      "met": true,
+      "note": "pink/yellow hoop (perspective oval) around mid-body"
+     },
+     {
+      "met": true,
+      "note": "trainer's arm extended"
+     },
+     {
+      "met": true,
+      "note": "fish held by tail"
+     },
+     {
+      "met": true,
+      "note": "mouth wide open at the fish"
+     }
+    ]
+   }
+  },
+  "pair-26": {
+   "verdict": "A",
+   "reason": "A meets 6 vs 5: B animates a good jump through the hoop, but its dolphin never reaches the fish, and the hand grips the fish mid-body",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "grey dolphin with dorsal fin and fluke"
+     },
+     {
+      "met": true,
+      "note": "splash on water below"
+     },
+     {
+      "met": false,
+      "note": "body horizontal, not an arc"
+     },
+     {
+      "met": true,
+      "note": "red/yellow round hoop around mid-body"
+     },
+     {
+      "met": true,
+      "note": "trainer's arm extended"
+     },
+     {
+      "met": true,
+      "note": "fish held by tail"
+     },
+     {
+      "met": true,
+      "note": "mouth open with teeth right at the fish"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "grey dolphin, dorsal fin, fluke (1-4 s frames)"
+     },
+     {
+      "met": true,
+      "note": "splash at exit point (1 s)"
+     },
+     {
+      "met": true,
+      "note": "fully airborne arc through hoop (2 s)"
+     },
+     {
+      "met": true,
+      "note": "multicolor circular hoop, dolphin in center at 2 s"
+     },
+     {
+      "met": true,
+      "note": "arm and hand from top right"
+     },
+     {
+      "met": false,
+      "note": "malformed hand grips the fish mid-body"
+     },
+     {
+      "met": false,
+      "note": "mouth open but never near the fish"
+     }
+    ]
+   }
+  },
+  "pair-27": {
+   "verdict": "B",
+   "reason": "6/7 each; B more polished (clear open toothed mouth, trainer holding hoop and fish), A's dolphin is light blue with an odd tail lobe",
+   "requirements": {
+    "A": [
+     {
+      "met": false,
+      "note": "dolphin has fin and fluke but is a light steel-blue, not grey"
+     },
+     {
+      "met": true,
+      "note": "spiky white splash at the exit point on the water surface"
+     },
+     {
+      "met": true,
+      "note": "whole body above water, curved arc"
+     },
+     {
+      "met": true,
+      "note": "rainbow ring around the mid-body, interleaved front/back"
+     },
+     {
+      "met": true,
+      "note": "trainer's arm and hand reach toward dolphin"
+     },
+     {
+      "met": true,
+      "note": "hand pinches the fish's tail"
+     },
+     {
+      "met": true,
+      "note": "dark open gape facing the fish at the snout"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "slate-grey streamlined dolphin with dorsal fin and fluke"
+     },
+     {
+      "met": false,
+      "note": "only a small low splash with ripples, not large"
+     },
+     {
+      "met": true,
+      "note": "tail just clear of water, leaping diagonal"
+     },
+     {
+      "met": true,
+      "note": "rainbow ring around the body, mid-section inside"
+     },
+     {
+      "met": true,
+      "note": "trainer's arm and hand extended"
+     },
+     {
+      "met": true,
+      "note": "hand holds fish by its tail end"
+     },
+     {
+      "met": true,
+      "note": "mouth open with teeth, fish head at the jaws"
+     }
+    ]
+   }
+  },
+  "pair-28": {
+   "verdict": "B",
+   "reason": "B 7/7 vs A 5/7; A's dolphin body is broken with detached flukes and the hand grips the fish body",
+   "requirements": {
+    "A": [
+     {
+      "met": false,
+      "note": "malformed dolphin: chopped body end, flukes detached"
+     },
+     {
+      "met": true,
+      "note": "translucent splash at the base on the surface"
+     },
+     {
+      "met": true,
+      "note": "body and flukes above the waterline, arched"
+     },
+     {
+      "met": true,
+      "note": "red/cream banded ring, dolphin arcs through it"
+     },
+     {
+      "met": true,
+      "note": "large arm with sleeve and hand from right edge"
+     },
+     {
+      "met": false,
+      "note": "fingers wrap the fish's body, not its tail"
+     },
+     {
+      "met": true,
+      "note": "open toothed jaws at the fish's head"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "grey-blue streamlined dolphin, dorsal fin, fluke"
+     },
+     {
+      "met": true,
+      "note": "foam and spray arc at the exit point"
+     },
+     {
+      "met": true,
+      "note": "entire body in mid-air, leaping"
+     },
+     {
+      "met": true,
+      "note": "red/yellow ring with the mid-body through its center"
+     },
+     {
+      "met": true,
+      "note": "trainer's long arm and hand extend in"
+     },
+     {
+      "met": true,
+      "note": "hand holds the fish by the tail"
+     },
+     {
+      "met": true,
+      "note": "wide-open pink mouth just before the fish"
+     }
+    ]
+   }
+  },
+  "pair-29": {
+   "verdict": "B",
+   "reason": "B 6/7 vs A 4/7; A's dolphin is blue, tail still in water, mouth closed; B's animal reads as a shark",
+   "requirements": {
+    "A": [
+     {
+      "met": false,
+      "note": "dolphin is clearly blue, not grey"
+     },
+     {
+      "met": true,
+      "note": "large white splash where it leaves the water"
+     },
+     {
+      "met": false,
+      "note": "tail stock still enters the water inside the splash"
+     },
+     {
+      "met": true,
+      "note": "red/yellow banded ring around mid-body"
+     },
+     {
+      "met": true,
+      "note": "trainer's arm and hand extended"
+     },
+     {
+      "met": true,
+      "note": "hand holds fish tail"
+     },
+     {
+      "met": false,
+      "note": "mouth closed, fish touches the snout"
+     }
+    ],
+    "B": [
+     {
+      "met": false,
+      "note": "grey but shark-like: blunt snout, gill line, jagged teeth"
+     },
+     {
+      "met": true,
+      "note": "large white splash at the exit point"
+     },
+     {
+      "met": true,
+      "note": "whole body above the water, leaping"
+     },
+     {
+      "met": true,
+      "note": "rainbow ring on a stand, body passes through it"
+     },
+     {
+      "met": true,
+      "note": "trainer's arm and hand reach in"
+     },
+     {
+      "met": true,
+      "note": "hand grips the fish's tail end"
+     },
+     {
+      "met": true,
+      "note": "jaws wide open around the fish's head"
+     }
+    ]
+   }
+  },
+  "pair-30": {
+   "verdict": "B",
+   "reason": "B 3/11 vs A 2/11; both miss most specifics (fruit count, baskets, slice, vendor, chalkboard, cobbles)",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "wooden stall with counter"
+     },
+     {
+      "met": true,
+      "note": "red/white canopy on two wooden posts"
+     },
+     {
+      "met": false,
+      "note": "five fruit types"
+     },
+     {
+      "met": false,
+      "note": "apples in plain trapezoid basket, not wicker"
+     },
+     {
+      "met": false,
+      "note": "bananas lie on the counter front, away from apples"
+     },
+     {
+      "met": false,
+      "note": "oranges second from left, plain basket"
+     },
+     {
+      "met": false,
+      "note": "whole watermelons, no slice"
+     },
+     {
+      "met": false,
+      "note": "smiling vendor has no mustache and stands at right"
+     },
+     {
+      "met": false,
+      "note": "sign reads FRUIT STALL, wooden, not chalkboard"
+     },
+     {
+      "met": false,
+      "note": "plain tan ground"
+     },
+     {
+      "met": false,
+      "note": "no background stall"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "wooden stall with counter"
+     },
+     {
+      "met": true,
+      "note": "red/cream canopy with two wooden posts"
+     },
+     {
+      "met": false,
+      "note": "many fruit types"
+     },
+     {
+      "met": false,
+      "note": "apples left in a plain bowl, no visible weave"
+     },
+     {
+      "met": true,
+      "note": "bananas tucked beside the apples"
+     },
+     {
+      "met": false,
+      "note": "oranges in a wooden crate"
+     },
+     {
+      "met": false,
+      "note": "whole melon at left, slices in floor crate"
+     },
+     {
+      "met": false,
+      "note": "no vendor"
+     },
+     {
+      "met": false,
+      "note": "chalkboard on easel says Today Oranges; Fresh Fruit is painted on counter"
+     },
+     {
+      "met": false,
+      "note": "large paving slabs, not cobblestones"
+     },
+     {
+      "met": false,
+      "note": "background is buildings, not a stall"
+     }
+    ]
+   }
+  },
+  "pair-31": {
+   "verdict": "B",
+   "reason": "B 3/11 vs A 2/11; B adds a background stall silhouette",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "wooden stall with counter"
+     },
+     {
+      "met": true,
+      "note": "red/white canopy on two wooden posts"
+     },
+     {
+      "met": false,
+      "note": "five fruit types"
+     },
+     {
+      "met": false,
+      "note": "apples in a wooden crate"
+     },
+     {
+      "met": false,
+      "note": "bananas on the ground"
+     },
+     {
+      "met": false,
+      "note": "oranges in crate; extra basket on ground beside stall"
+     },
+     {
+      "met": false,
+      "note": "whole watermelons"
+     },
+     {
+      "met": false,
+      "note": "no vendor"
+     },
+     {
+      "met": false,
+      "note": "hanging sign reads FRESH FRUITS but is a white board, not chalkboard"
+     },
+     {
+      "met": false,
+      "note": "plain sand ground"
+     },
+     {
+      "met": false,
+      "note": "no background stall"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "wooden stall with counter"
+     },
+     {
+      "met": true,
+      "note": "red/white canopy with two wooden posts"
+     },
+     {
+      "met": false,
+      "note": "many fruit types"
+     },
+     {
+      "met": false,
+      "note": "apples in a wooden crate"
+     },
+     {
+      "met": false,
+      "note": "bananas next to green apples/grapes, not red apples"
+     },
+     {
+      "met": false,
+      "note": "oranges at left in crate"
+     },
+     {
+      "met": false,
+      "note": "no watermelon slice on counter"
+     },
+     {
+      "met": false,
+      "note": "smiling vendor, no mustache"
+     },
+     {
+      "met": false,
+      "note": "Fresh Fruit sign is atop canopy, not chalkboard; chalkboard says TODAY"
+     },
+     {
+      "met": false,
+      "note": "paving slabs, not cobbles"
+     },
+     {
+      "met": true,
+      "note": "tan stall silhouette with produce and figures in background"
+     }
+    ]
+   }
+  },
+  "pair-32": {
+   "verdict": "B",
+   "reason": "B 4/11 vs A 1/11; A is a busy booth without posts and with many fruits",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "wooden booth with counter"
+     },
+     {
+      "met": false,
+      "note": "striped canopy but no two vertical posts visible"
+     },
+     {
+      "met": false,
+      "note": "many fruit types"
+     },
+     {
+      "met": false,
+      "note": "apples in wooden crate"
+     },
+     {
+      "met": false,
+      "note": "bananas in separate crate"
+     },
+     {
+      "met": false,
+      "note": "oranges in crate; floor basket mixed fruit"
+     },
+     {
+      "met": false,
+      "note": "no large central slice"
+     },
+     {
+      "met": false,
+      "note": "no vendor"
+     },
+     {
+      "met": false,
+      "note": "Fresh Fruit sign is wooden under canopy; chalkboard on ground says Sweet & Juicy"
+     },
+     {
+      "met": false,
+      "note": "paving slabs, not cobbles"
+     },
+     {
+      "met": false,
+      "note": "buildings only, no background stall"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "wooden stall with counter"
+     },
+     {
+      "met": true,
+      "note": "red/white canopy on two wooden posts"
+     },
+     {
+      "met": true,
+      "note": "watermelon, oranges, apples, bananas"
+     },
+     {
+      "met": false,
+      "note": "apples in wooden crate on the right"
+     },
+     {
+      "met": true,
+      "note": "bananas in a basket next to apples"
+     },
+     {
+      "met": false,
+      "note": "oranges in central wooden crate"
+     },
+     {
+      "met": false,
+      "note": "whole watermelons, no slice"
+     },
+     {
+      "met": false,
+      "note": "smiling vendor in straw hat, no mustache, at left"
+     },
+     {
+      "met": false,
+      "note": "chalkboard on counter front, not hanging; top sign is wood"
+     },
+     {
+      "met": false,
+      "note": "sandy ground"
+     },
+     {
+      "met": false,
+      "note": "no background stall"
+     }
+    ]
+   }
+  },
+  "pair-33": {
+   "verdict": "A",
+   "reason": "A 3/11 vs B 2/11; A has faded background stalls",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "wooden stall with counter"
+     },
+     {
+      "met": true,
+      "note": "red/white canopy on two wooden posts"
+     },
+     {
+      "met": false,
+      "note": "many fruit types"
+     },
+     {
+      "met": false,
+      "note": "apples in wooden crate"
+     },
+     {
+      "met": false,
+      "note": "bananas on shelf, not next to apples"
+     },
+     {
+      "met": false,
+      "note": "oranges in wooden crate"
+     },
+     {
+      "met": false,
+      "note": "watermelon slices on a back shelf, not the counter"
+     },
+     {
+      "met": false,
+      "note": "no vendor"
+     },
+     {
+      "met": false,
+      "note": "Fresh Fruit sign is wooden; chalkboard says Sweet + Ripe"
+     },
+     {
+      "met": false,
+      "note": "rectangular paving slabs"
+     },
+     {
+      "met": true,
+      "note": "faded striped stalls on both sides in background"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "wooden stall with counter"
+     },
+     {
+      "met": true,
+      "note": "red/white canopy on two wooden posts"
+     },
+     {
+      "met": false,
+      "note": "five fruit types"
+     },
+     {
+      "met": false,
+      "note": "apples in crate"
+     },
+     {
+      "met": false,
+      "note": "bananas hang at left, apples at right"
+     },
+     {
+      "met": false,
+      "note": "oranges in central crate"
+     },
+     {
+      "met": false,
+      "note": "whole watermelons"
+     },
+     {
+      "met": false,
+      "note": "smiling vendor, no mustache"
+     },
+     {
+      "met": false,
+      "note": "green FRESH FRUITS board sits atop canopy"
+     },
+     {
+      "met": false,
+      "note": "grass ground"
+     },
+     {
+      "met": false,
+      "note": "no background stall"
+     }
+    ]
+   }
+  },
+  "pair-34": {
+   "verdict": "A",
+   "reason": "A 5/9 vs B 2/9; B's tub is a foam-covered bowl with no water visible",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "bright yellow duck, head and body"
+     },
+     {
+      "met": true,
+      "note": "orange beak, black eye"
+     },
+     {
+      "met": true,
+      "note": "white tub with brown claw feet, inside and rim shown"
+     },
+     {
+      "met": true,
+      "note": "blue water fills the tub"
+     },
+     {
+      "met": false,
+      "note": "duck rests on top; no clear waterline across its lower third"
+     },
+     {
+      "met": false,
+      "note": "only loose wavy lines, no concentric rings"
+     },
+     {
+      "met": false,
+      "note": "clear/white bubbles, no pink tint"
+     },
+     {
+      "met": false,
+      "note": "no bubbles on the head"
+     },
+     {
+      "met": true,
+      "note": "foam pile spilling over the right side, small bubbles around duck"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "bright yellow duck, head and body"
+     },
+     {
+      "met": true,
+      "note": "orange beak, black dot eye"
+     },
+     {
+      "met": false,
+      "note": "ball feet, foam hides the inside and rim"
+     },
+     {
+      "met": false,
+      "note": "no water visible"
+     },
+     {
+      "met": false,
+      "note": "no waterline"
+     },
+     {
+      "met": false,
+      "note": "no ripples"
+     },
+     {
+      "met": false,
+      "note": "white/blue bubbles, no pink"
+     },
+     {
+      "met": false,
+      "note": "no bubbles on head"
+     },
+     {
+      "met": false,
+      "note": "uniform foam row across the top, no side pile or floating bubbles"
+     }
+    ]
+   }
+  },
+  "pair-35": {
+   "verdict": "A",
+   "reason": "A 7/9 vs B 2/9; B again hides the water under a row of foam",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "bright yellow duck, head and body"
+     },
+     {
+      "met": true,
+      "note": "orange beak, black eye"
+     },
+     {
+      "met": true,
+      "note": "white claw-foot tub, inside and rim visible"
+     },
+     {
+      "met": true,
+      "note": "light blue water"
+     },
+     {
+      "met": false,
+      "note": "duck sits on top; no waterline across lower third"
+     },
+     {
+      "met": true,
+      "note": "concentric rings around the duck's base"
+     },
+     {
+      "met": false,
+      "note": "white/blue translucent bubbles, no pink"
+     },
+     {
+      "met": true,
+      "note": "small bubble cluster on the head"
+     },
+     {
+      "met": true,
+      "note": "bubble piles at the tub sides and small ones floating near duck"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "bright yellow duck, head and body"
+     },
+     {
+      "met": true,
+      "note": "orange beak, black eye"
+     },
+     {
+      "met": false,
+      "note": "ball feet, inside hidden by foam"
+     },
+     {
+      "met": false,
+      "note": "no water visible"
+     },
+     {
+      "met": false,
+      "note": "no waterline"
+     },
+     {
+      "met": false,
+      "note": "no ripples"
+     },
+     {
+      "met": false,
+      "note": "white/blue bubbles, no pink"
+     },
+     {
+      "met": false,
+      "note": "no bubbles on head"
+     },
+     {
+      "met": false,
+      "note": "uniform foam row, no side pile or floating bubbles"
+     }
+    ]
+   }
+  },
+  "pair-36": {
+   "verdict": "B",
+   "reason": "B 7/9 vs A 5/9; B shows a submerged waterline and side bubble clusters",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "bright yellow duck, head and body"
+     },
+     {
+      "met": true,
+      "note": "orange beak, black eye"
+     },
+     {
+      "met": true,
+      "note": "white tub with curved feet, inside and rim visible"
+     },
+     {
+      "met": true,
+      "note": "light blue water"
+     },
+     {
+      "met": false,
+      "note": "front bubbles hide the base; no waterline across the duck"
+     },
+     {
+      "met": true,
+      "note": "faint elliptical ripples around the duck"
+     },
+     {
+      "met": false,
+      "note": "white/blue bubbles, no pink"
+     },
+     {
+      "met": false,
+      "note": "no bubbles on head (curl only)"
+     },
+     {
+      "met": false,
+      "note": "bubbles ring the rim evenly, no side pile"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "bright yellow duck, head and body"
+     },
+     {
+      "met": true,
+      "note": "orange beak, black eye"
+     },
+     {
+      "met": true,
+      "note": "white claw-foot tub with inside and rim"
+     },
+     {
+      "met": true,
+      "note": "light blue water"
+     },
+     {
+      "met": true,
+      "note": "lower part of duck under the waterline with reflection"
+     },
+     {
+      "met": true,
+      "note": "concentric ripples around the duck"
+     },
+     {
+      "met": false,
+      "note": "clear/blue bubbles, no pink"
+     },
+     {
+      "met": false,
+      "note": "bubbles on the tail, not the head"
+     },
+     {
+      "met": true,
+      "note": "bubble pile at the faucet side and clusters floating around duck"
+     }
+    ]
+   }
+  }
+ }
+}
