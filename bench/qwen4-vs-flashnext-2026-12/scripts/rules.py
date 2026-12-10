@@ -18,8 +18,9 @@ Input files under --results (D); arms are the codes of section 3 (k2k q8h q8x q6
         packs k2 q8 q6 sp lq q4. "smoke-*" files are ignored.
   matrix/usage-*.json               matrix_usage.py output; sessions.<stem>.usage.output_tokens replaces the record's
         output_tokens when present.
-  specialist/<task>/<arm>-r<N>/record.json              specialist.py records (wall_s); the folder prefix is the
-        arm name used in the pairs key.
+  specialist/<task>/<name>-r<N>/record.json             specialist.py records (wall_s); the folder prefix is the
+        name used in the pairs key. specialist.py writes the pack (k2, q6); an arm name (k2k, q6h) also works,
+        because the rules compare both through PACK_OF.
   specialist/claude-verdicts.json, specialist/verdicts-user.json   {pair_id: "A" | "B" | "tie" ("empate" counts as tie)}
   <--key>                           {pair_id: {"A": arm, "B": arm, "task": task}} (logs/pairs-key.json by default;
         read it only after the Claude verdicts are written).
@@ -319,6 +320,11 @@ def leanqwen(d: dict, chosen: str = "q8h", lq: str = "lqh", gates: bool = True) 
                    wall_ratio=wall_r, tokens_ratio=tok_r, **extra)
 
 
+def _same(name: str, arm: str) -> bool:
+    """name (an arm or a pack, as the specialist folders and the pairs key hold) is the arm or the arm's pack."""
+    return name == arm or name == PACK_OF.get(arm)
+
+
 def _pair_outcomes(d: dict, category: str, chosen: str, base: str, judge: str) -> Optional[list]:
     sp = d.get("specialist") or {}
     verdicts, key = sp.get(judge), sp.get("key")
@@ -327,13 +333,15 @@ def _pair_outcomes(d: dict, category: str, chosen: str, base: str, judge: str) -
     out = []
     for pid, v in verdicts.items():
         pair = key.get(pid)
-        if not pair or category_of(pair.get("task", "")) != category or {pair["A"], pair["B"]} != {chosen, base}:
+        if not pair or category_of(pair.get("task", "")) != category:
+            continue
+        if not ((_same(pair["A"], chosen) and _same(pair["B"], base)) or (_same(pair["A"], base) and _same(pair["B"], chosen))):
             continue
         v = str(v)
         if v.lower() in TIES:
             out.append("tie")
         elif v in ("A", "B"):
-            out.append("chosen" if pair[v] == chosen else "base")
+            out.append("chosen" if _same(pair[v], chosen) else "base")
     return out or None
 
 
@@ -351,7 +359,8 @@ def category_win(d: dict, category: str, chosen: Optional[str], base: str = BASE
             rates[j] = round(sum(o != "base" for o in outcomes) / len(outcomes), 3)
             parts.append(rates[j] >= 0.5)
     walls = _get(d, "specialist", "walls", category) or {}
-    wc, wb = _median(walls.get(chosen, [])), _median(walls.get(base, []))
+    wc = _median(walls.get(chosen) or walls.get(PACK_OF.get(chosen), []))
+    wb = _median(walls.get(base) or walls.get(PACK_OF.get(base), []))
     if auto and (wc is None or wb is None):
         wc, wb = auto.get("wall_chosen_s"), auto.get("wall_base_s")
     parts.append(None if wc is None or wb is None else wc <= wb)

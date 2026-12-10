@@ -1,0 +1,112 @@
+{
+ "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL",
+ "summary": {
+  "receipts_total_ok": 6,
+  "receipts": 6,
+  "receipts_item_recall": 1.0,
+  "sketches_label_recall": 1.0,
+  "errors": 0
+ },
+ "results": [
+  {
+   "id": "receipt-1",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": true,
+   "item_recall": 1.0,
+   "items_found": 7,
+   "items_expected": 7,
+   "wall_s": 1.8,
+   "output_tokens": 403
+  },
+  {
+   "id": "receipt-2",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": true,
+   "item_recall": 1.0,
+   "items_found": 6,
+   "items_expected": 6,
+   "wall_s": 1.7,
+   "output_tokens": 418
+  },
+  {
+   "id": "receipt-3",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": true,
+   "item_recall": 1.0,
+   "items_found": 5,
+   "items_expected": 5,
+   "wall_s": 1.5,
+   "output_tokens": 341
+  },
+  {
+   "id": "receipt-4",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": true,
+   "item_recall": 1.0,
+   "items_found": 7,
+   "items_expected": 7,
+   "wall_s": 1.5,
+   "output_tokens": 314
+  },
+  {
+   "id": "receipt-5",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": true,
+   "item_recall": 1.0,
+   "items_found": 5,
+   "items_expected": 5,
+   "wall_s": 1.6,
+   "output_tokens": 345
+  },
+  {
+   "id": "receipt-6",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": true,
+   "item_recall": 1.0,
+   "items_found": 4,
+   "items_expected": 4,
+   "wall_s": 1.4,
+   "output_tokens": 286
+  },
+  {
+   "id": "sketch-1",
+   "kind": "sketch",
+   "label_recall": 1.0,
+   "labels_found": 7,
+   "labels_expected": 7,
+   "missing": [],
+   "has_html": true,
+   "wall_s": 10.1,
+   "output_tokens": 1620
+  },
+  {
+   "id": "sketch-2",
+   "kind": "sketch",
+   "label_recall": 1.0,
+   "labels_found": 5,
+   "labels_expected": 5,
+   "missing": [],
+   "has_html": true,
+   "wall_s": 4.6,
+   "output_tokens": 881
+  }
+ ]
+}

@@ -1,0 +1,233 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="800" height="600" viewBox="0 0 800 600" role="img" aria-labelledby="ttl dsc">
+  <title id="ttl">Rubber ducky floating on top of a soapy bathtub</title>
+  <desc id="dsc">A yellow rubber duck with an orange beak floats on blue water inside a white clawfoot
+    bathtub piled with soap suds. Bubbles drift through the air, a gooseneck faucet pours a thin
+    stream, a pink soap bar and a striped towel rest on the tub rim.</desc>
+
+  <defs>
+    <!-- ============ gradients ============ -->
+    <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e6f6fb"/>
+      <stop offset="1" stop-color="#b4d9e9"/>
+    </linearGradient>
+    <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e3d6c4"/>
+      <stop offset="1" stop-color="#c6b49d"/>
+    </linearGradient>
+    <linearGradient id="tubBody" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c3d3dc"/>
+      <stop offset=".18" stop-color="#ffffff"/>
+      <stop offset=".55" stop-color="#f4f9fc"/>
+      <stop offset=".86" stop-color="#dbe8ef"/>
+      <stop offset="1" stop-color="#b9cad5"/>
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".55" stop-color="#f2f8fb"/>
+      <stop offset="1" stop-color="#cfdde5"/>
+    </linearGradient>
+    <radialGradient id="waterGrad" cx="42%" cy="30%" r="78%">
+      <stop offset="0" stop-color="#bdeaf8"/>
+      <stop offset=".55" stop-color="#7cc9e6"/>
+      <stop offset="1" stop-color="#3f9dc8"/>
+    </radialGradient>
+    <linearGradient id="streamGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".15"/>
+      <stop offset=".45" stop-color="#e8fbff" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#9fd8ee" stop-opacity=".45"/>
+    </linearGradient>
+    <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8d9ba5"/>
+      <stop offset=".35" stop-color="#eef4f7"/>
+      <stop offset=".6" stop-color="#c2cfd7"/>
+      <stop offset="1" stop-color="#7d8b95"/>
+    </linearGradient>
+    <radialGradient id="duckGrad" cx="34%" cy="24%" r="82%">
+      <stop offset="0" stop-color="#fff6c4"/>
+      <stop offset=".45" stop-color="#ffd63f"/>
+      <stop offset="1" stop-color="#eda313"/>
+    </radialGradient>
+    <linearGradient id="beakGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffb03a"/>
+      <stop offset="1" stop-color="#e06e0a"/>
+    </linearGradient>
+    <radialGradient id="bubbleFill" cx="34%" cy="28%" r="72%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
+      <stop offset=".55" stop-color="#e2f5fd" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#a6ddf5" stop-opacity=".38"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="50%" cy="45%" r="72%">
+      <stop offset=".6" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0b2b3a" stop-opacity=".18"/>
+    </radialGradient>
+
+    <!-- ============ tile patterns ============ -->
+    <pattern id="wallTiles" width="104" height="72" patternUnits="userSpaceOnUse">
+      <path d="M0 0H104M0 36H104M0 0V72M52 0V72" fill="none" stroke="#a4d0e2" stroke-opacity=".75" stroke-width="2"/>
+    </pattern>
+    <pattern id="floorTiles" width="92" height="46" patternUnits="userSpaceOnUse">
+      <path d="M0 0H92M0 23H92M0 0V46M46 0V46" fill="none" stroke="#b8a48c" stroke-opacity=".65" stroke-width="2"/>
+    </pattern>
+
+    <!-- ============ clips & filters ============ -->
+    <clipPath id="tubInner">
+      <ellipse cx="400" cy="330" rx="284" ry="50"/>
+    </clipPath>
+    <filter id="soft" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#0a2b3b" flood-opacity=".22"/>
+    </filter>
+    <filter id="duckShadow" x="-40%" y="-40%" width="180%" height="200%">
+      <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#12556f" flood-opacity=".35"/>
+    </filter>
+
+    <!-- ============ reusable pieces ============ -->
+    <g id="bubble">
+      <circle r="10" fill="url(#bubbleFill)" stroke="#ffffff" stroke-opacity=".7" stroke-width="1"/>
+      <circle cx="-3.2" cy="-3.6" r="2.7" fill="#ffffff" fill-opacity=".9"/>
+      <path d="M4.6 6.6A8.4 8.4 0 0 0 7.6 2.2" fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width="1.3"/>
+    </g>
+
+    <g id="foam">
+      <g fill="url(#bubbleFill)" stroke="#ffffff" stroke-opacity=".85" stroke-width="1.2">
+        <circle cx="-30" cy="5" r="14"/>
+        <circle cx="-9" cy="-7" r="19"/>
+        <circle cx="13" cy="1" r="13.5"/>
+        <circle cx="31" cy="8" r="10"/>
+        <circle cx="1" cy="-19" r="10"/>
+        <circle cx="-19" cy="-18" r="8.5"/>
+        <circle cx="23" cy="-13" r="7.5"/>
+        <circle cx="43" cy="2" r="6"/>
+      </g>
+      <circle cx="-13" cy="-13" r="4" fill="#ffffff" fill-opacity=".9"/>
+      <circle cx="10" cy="-4" r="3" fill="#ffffff" fill-opacity=".8"/>
+    </g>
+
+    <g id="foot">
+      <path d="M0 0c-8 12-12 24-6 32h32c4-10 0-22-6-32z" fill="url(#tubBody)" stroke="#b7c8d2" stroke-width="1.5"/>
+      <path d="M-4 32c3-5 7-7 10-7m5 7c1-5 4-8 8-8m6 8c0-4 2-7 5-8" fill="none" stroke="#a9bcc8" stroke-width="1.6"/>
+    </g>
+
+    <!-- rubber duck: waterline is y = 0, head faces left -->
+    <g id="duck" filter="url(#duckShadow)">
+      <path d="M44-30c20-19 42-22 52-13-8 11-29 20-48 23z" fill="url(#duckGrad)" stroke="#dd9d0d" stroke-width="1.6"/>
+      <ellipse cx="0" cy="-20" rx="64" ry="32" fill="url(#duckGrad)" stroke="#dd9d0d" stroke-width="1.6"/>
+      <path d="M-16-24c20-17 52-15 64 2-14 12-46 14-64 8z" fill="#f7c733" stroke="#dd9d0d" stroke-width="1.5"/>
+      <path d="M-7-18c14-9 36-9 47-2" fill="none" stroke="#dd9d0d" stroke-opacity=".8" stroke-width="1.4"/>
+      <ellipse cx="-16" cy="-39" rx="25" ry="9" fill="#ffffff" fill-opacity=".32" transform="rotate(-11 -16 -39)"/>
+      <circle cx="-46" cy="-56" r="27" fill="url(#duckGrad)" stroke="#dd9d0d" stroke-width="1.6"/>
+      <path d="M-62-65c-18 3-33 9-38 13 6 5 21 10 38 12z" fill="url(#beakGrad)" stroke="#c25f05" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M-98-52c12 1 25 2 36 1" fill="none" stroke="#b4560a" stroke-width="1.5"/>
+      <ellipse cx="-84" cy="-58" rx="2" ry="1.5" fill="#a34d06" fill-opacity=".85"/>
+      <ellipse cx="-51" cy="-48" rx="8" ry="5" fill="#ff9a86" fill-opacity=".45"/>
+      <circle cx="-55" cy="-64" r="5.4" fill="#2c2f33"/>
+      <circle cx="-56.6" cy="-65.8" r="1.9" fill="#ffffff"/>
+    </g>
+  </defs>
+
+  <!-- ============ room ============ -->
+  <rect width="800" height="600" fill="url(#wallGrad)"/>
+  <rect width="800" height="530" fill="url(#wallTiles)"/>
+  <rect y="520" width="800" height="80" fill="url(#floorGrad)"/>
+  <rect y="520" width="800" height="80" fill="url(#floorTiles)"/>
+  <rect y="508" width="800" height="16" fill="#f2f7fa" stroke="#cbd9e1" stroke-width="1.5"/>
+
+  <!-- floor suds puddle -->
+  <ellipse cx="150" cy="556" rx="104" ry="17" fill="#ffffff" fill-opacity=".35"/>
+  <ellipse cx="655" cy="560" rx="86" ry="14" fill="#ffffff" fill-opacity=".3"/>
+
+  <!-- ============ bathtub ============ -->
+  <ellipse cx="400" cy="548" rx="330" ry="20" fill="#4a3f33" fill-opacity=".22"/>
+
+  <g filter="url(#soft)">
+    <!-- back feet -->
+    <use xlink:href="#foot" href="#foot" transform="translate(258 496) scale(.78)" opacity=".9"/>
+    <use xlink:href="#foot" href="#foot" transform="translate(542 496) scale(-.78 .78)" opacity=".9"/>
+    <!-- tub body -->
+    <path d="M88 328c0 92 30 170 102 182h320c72-12 102-90 102-182z" fill="url(#tubBody)" stroke="#b3c5d0" stroke-width="2"/>
+    <path d="M120 402c70 22 400 22 460 0" fill="none" stroke="#ffffff" stroke-opacity=".65" stroke-width="6" stroke-linecap="round"/>
+    <path d="M150 470c82 18 330 18 412 0" fill="none" stroke="#a9bdc9" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>
+    <!-- front feet -->
+    <use xlink:href="#foot" href="#foot" transform="translate(196 504)"/>
+    <use xlink:href="#foot" href="#foot" transform="translate(604 504) scale(-1 1)"/>
+    <!-- rim + water basin -->
+    <ellipse cx="400" cy="328" rx="312" ry="66" fill="url(#rimGrad)" stroke="#c2d2db" stroke-width="2"/>
+    <ellipse cx="400" cy="330" rx="284" ry="50" fill="url(#waterGrad)"/>
+  </g>
+
+  <!-- ============ water surface detail ============ -->
+  <g clip-path="url(#tubInner)">
+    <ellipse cx="300" cy="318" rx="120" ry="16" fill="#ffffff" fill-opacity=".18"/>
+    <ellipse cx="540" cy="342" rx="150" ry="18" fill="#ffffff" fill-opacity=".12"/>
+    <path d="M132 336c60 14 476 14 536 0" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="3"/>
+    <path d="M170 358c74 12 386 12 460 0" fill="none" stroke="#ffffff" stroke-opacity=".3" stroke-width="2.5"/>
+  </g>
+
+  <!-- ============ faucet ============ -->
+  <g>
+    <ellipse cx="168" cy="320" rx="22" ry="8" fill="#cfdce4" stroke="#a9bcc8" stroke-width="1.5"/>
+    <path d="M168 316V258c0-22 18-32 36-27 17 5 20 18 20 27v10" fill="none" stroke="url(#metalGrad)" stroke-width="13" stroke-linecap="round"/>
+    <path d="M164 312V258c0-18 14-27 29-23" fill="none" stroke="#ffffff" stroke-opacity=".7" stroke-width="3"/>
+    <rect x="211" y="262" width="13" height="10" rx="3" fill="#9fadb6" stroke="#7d8b95" stroke-width="1.2"/>
+    <!-- stream + splash -->
+    <rect x="212.5" y="270" width="10" height="62" fill="url(#streamGrad)"/>
+    <ellipse cx="217" cy="331" rx="20" ry="5" fill="#ffffff" fill-opacity=".55"/>
+    <ellipse cx="217" cy="331" rx="34" ry="8" fill="none" stroke="#ffffff" stroke-opacity=".4" stroke-width="2"/>
+    <ellipse cx="217" cy="345" rx="50" ry="11" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="2"/>
+  </g>
+
+  <!-- ============ duck + reflection + ripples ============ -->
+  <g clip-path="url(#tubInner)">
+    <use xlink:href="#duck" href="#duck" transform="translate(398 336) scale(1 -.45)" opacity=".3"/>
+  </g>
+  <use xlink:href="#duck" href="#duck" transform="translate(398 330) rotate(-4)"/>
+  <g clip-path="url(#tubInner)">
+    <rect x="116" y="332" width="568" height="60" fill="#59a9d0" fill-opacity=".45"/>
+    <ellipse cx="398" cy="334" rx="78" ry="14" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="2.5"/>
+    <ellipse cx="398" cy="338" rx="108" ry="21" fill="none" stroke="#ffffff" stroke-opacity=".33" stroke-width="2.5"/>
+    <ellipse cx="398" cy="344" rx="142" ry="28" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="2.5"/>
+  </g>
+
+  <!-- ============ soap suds ============ -->
+  <use xlink:href="#foam" href="#foam" transform="translate(186 306) scale(1.15)"/>
+  <use xlink:href="#foam" href="#foam" transform="translate(300 322) scale(.85)"/>
+  <use xlink:href="#foam" href="#foam" transform="translate(512 324) scale(.9)"/>
+  <use xlink:href="#foam" href="#foam" transform="translate(628 308) scale(1.1)"/>
+  <use xlink:href="#foam" href="#foam" transform="translate(452 292) scale(.55)"/>
+  <use xlink:href="#foam" href="#foam" transform="translate(146 552) scale(.42)"/>
+  <use xlink:href="#foam" href="#foam" transform="translate(662 556) scale(.38)"/>
+
+  <!-- ============ soap bar + towel on the rim ============ -->
+  <g>
+    <ellipse cx="700" cy="302" rx="34" ry="12" fill="#cfdde5" stroke="#b0c3cd" stroke-width="1.5"/>
+    <rect x="676" y="284" width="48" height="18" rx="9" fill="#f9a8bd" stroke="#e07f99" stroke-width="1.6"/>
+    <rect x="682" y="288" width="24" height="5" rx="2.5" fill="#ffffff" fill-opacity=".55"/>
+  </g>
+  <g>
+    <path d="M596 290c26 2 40 14 42 32 2 22-8 44-24 52-12-16-18-46-18-84z" fill="#7fbfe0" stroke="#5e9fc4" stroke-width="2"/>
+    <path d="M600 306c18 2 28 9 32 20M602 324c16 2 26 8 30 17" fill="none" stroke="#ffffff" stroke-opacity=".8" stroke-width="4"/>
+  </g>
+
+  <!-- ============ floating bubbles ============ -->
+  <g>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(96 118) scale(1.7)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(152 196) scale(1)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(60 240) scale(.75)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(236 132) scale(.85)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(318 84) scale(1.35)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(392 148) scale(.65)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(470 96) scale(1.1)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(548 172) scale(.8)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(614 108) scale(1.5)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(692 210) scale(1.05)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(748 132) scale(.7)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(268 232) scale(.55)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(446 236) scale(.5)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(590 246) scale(.6)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(128 392) scale(.9)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(676 400) scale(.8)"/>
+    <use xlink:href="#bubble" href="#bubble" transform="translate(352 470) scale(.6)"/>
+  </g>
+
+  <rect width="800" height="600" fill="url(#vignette)" pointer-events="none"/>
+</svg>

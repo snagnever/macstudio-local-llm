@@ -1,0 +1,36 @@
+{
+ "file": "index.html",
+ "task": "gear-city",
+ "chrome": true,
+ "console_errors": [
+  "[72483:137506584:1210/184657.665487:INFO:CONSOLE:357] \"Uncaught TypeError: Cannot read properties of undefined (reading 'set')\", source: file:///var/folders/td/_v2phdsx5pv9l62fw60x3nvm0000gn/T/page-check-page-5aoyze98/index.html (357)"
+ ],
+ "rubric": [
+  {
+   "item": "canvas: true",
+   "result": "pass"
+  },
+  {
+   "item": "text: three",
+   "result": "pass"
+  },
+  {
+   "item": "text: night",
+   "result": "pass"
+  },
+  {
+   "item": "text: gear",
+   "result": "pass"
+  },
+  {
+   "item": "text: day",
+   "result": "pass"
+  }
+ ],
+ "frames": [
+  "frame-0.png",
+  "frame-1000.png",
+  "frame-2000.png",
+  "frame-4000.png"
+ ]
+}

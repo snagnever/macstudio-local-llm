@@ -1,0 +1,229 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="t d">
+  <title id="t">A cow plowing a field</title>
+  <desc id="d">A black-and-white dairy cow, harnessed to a wooden walking plow, pulls the plow across a freshly turned brown field while green hills and a bright sky sit behind it.</desc>
+
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8ecff2"/>
+      <stop offset="0.65" stop-color="#c8e9fa"/>
+      <stop offset="1" stop-color="#eef7fb"/>
+    </linearGradient>
+    <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9b6a42"/>
+      <stop offset="0.35" stop-color="#7d5231"/>
+      <stop offset="1" stop-color="#4e3018"/>
+    </linearGradient>
+    <linearGradient id="grassBand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9dc97c"/>
+      <stop offset="1" stop-color="#6ea25c"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff6c9" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#fff6c9" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- silhouette of the cow's body (head excluded) so the black patches stay inside -->
+    <clipPath id="cowBody">
+      <ellipse cx="330" cy="345" rx="92" ry="55"/>
+      <circle cx="255" cy="350" r="38"/>
+      <circle cx="400" cy="338" r="42"/>
+      <path d="M248,336 Q240,300 258,278 Q282,252 318,258 L330,312 Q302,332 288,356 Z"/>
+      <path d="M258,372 L250,440 L272,440 L280,372 Z"/>
+      <path d="M386,372 Q396,406 392,440 L414,440 Q418,404 410,372 Z"/>
+    </clipPath>
+    <clipPath id="headClip">
+      <path transform="translate(228,302) rotate(-12)" d="M10,-36 Q34,-36 38,-10 Q40,12 34,26 Q28,40 6,40 L-22,38 Q-46,36 -56,20 Q-64,4 -56,-10 Q-40,-30 -12,-36 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- ============ sky ============ -->
+  <rect width="800" height="420" fill="url(#sky)"/>
+  <circle cx="686" cy="86" r="86" fill="url(#sunGlow)"/>
+  <circle cx="686" cy="86" r="34" fill="#ffe37a"/>
+
+  <g fill="#ffffff" opacity="0.9">
+    <ellipse cx="130" cy="88" rx="52" ry="20"/>
+    <ellipse cx="168" cy="76" rx="34" ry="22"/>
+    <ellipse cx="96" cy="76" rx="26" ry="17"/>
+    <ellipse cx="470" cy="58" rx="40" ry="15"/>
+    <ellipse cx="500" cy="49" rx="24" ry="15"/>
+    <ellipse cx="600" cy="150" rx="34" ry="12" opacity="0.75"/>
+  </g>
+
+  <g fill="none" stroke="#5b6b78" stroke-width="2.5" stroke-linecap="round" opacity="0.75">
+    <path d="M300,96 q10,-8 19,0 q9,-8 19,0"/>
+    <path d="M360,132 q8,-6 15,0 q7,-6 15,0"/>
+  </g>
+
+  <!-- ============ distant hills & treeline ============ -->
+  <path d="M0,386 Q110,338 246,376 Q356,404 470,372 Q600,338 800,380 L800,410 L0,410 Z" fill="#8fbe76"/>
+  <path d="M0,398 Q150,364 300,392 Q450,418 620,388 Q710,374 800,392 L800,414 L0,414 Z" fill="#6fa365"/>
+
+  <g>
+    <rect x="54" y="356" width="7" height="30" fill="#6b4a2c"/>
+    <circle cx="57" cy="348" r="22" fill="#4f8c52"/>
+    <circle cx="42" cy="356" r="15" fill="#5a9a58"/>
+    <circle cx="72" cy="356" r="14" fill="#5a9a58"/>
+    <rect x="118" y="366" width="6" height="24" fill="#6b4a2c"/>
+    <circle cx="121" cy="358" r="16" fill="#558f52"/>
+    <rect x="742" y="360" width="7" height="30" fill="#6b4a2c"/>
+    <circle cx="745" cy="350" r="21" fill="#4f8c52"/>
+    <circle cx="729" cy="358" r="13" fill="#5a9a58"/>
+    <circle cx="761" cy="358" r="13" fill="#5a9a58"/>
+  </g>
+
+  <!-- ============ grass strip then plowed field ============ -->
+  <rect x="0" y="404" width="800" height="26" fill="url(#grassBand)"/>
+  <path d="M0,424 Q400,414 800,424 L800,600 L0,600 Z" fill="url(#soil)"/>
+
+  <!-- furrows running to a vanishing point behind the cow -->
+  <g fill="none" stroke-linecap="round">
+    <g stroke="#6d4526">
+      <path d="M330,424 L-560,600" stroke-width="9"/>
+      <path d="M330,424 L-180,600" stroke-width="8"/>
+      <path d="M330,424 L130,600" stroke-width="7"/>
+      <path d="M330,424 L560,600" stroke-width="7"/>
+      <path d="M330,424 L940,600" stroke-width="8"/>
+      <path d="M330,424 L1360,600" stroke-width="9"/>
+    </g>
+    <g stroke="#a9754b" stroke-width="2.6" opacity="0.85">
+      <path d="M330,424 L-370,600"/>
+      <path d="M330,424 L-20,600"/>
+      <path d="M330,424 L340,600"/>
+      <path d="M330,424 L750,600"/>
+      <path d="M330,424 L1150,600"/>
+    </g>
+    <g stroke="#3f2613" stroke-width="3" opacity="0.55">
+      <path d="M240,470 Q400,462 560,470"/>
+      <path d="M150,510 Q400,500 660,510"/>
+      <path d="M40,560 Q400,546 780,560"/>
+    </g>
+  </g>
+
+  <!-- ============ freshly turned furrow ridge behind the plow ============ -->
+  <path d="M592,452 Q656,442 716,450 Q760,456 800,448 L800,486 Q700,494 620,480 Q594,470 588,458 Z" fill="#5d3a1e"/>
+  <path d="M594,452 Q654,442 712,450 Q758,456 800,448 L800,458 Q700,466 624,456 Q600,456 594,452 Z" fill="#8b5c34"/>
+  <g fill="#7d5231">
+    <ellipse cx="566" cy="452" rx="12" ry="7"/>
+    <ellipse cx="614" cy="444" rx="9" ry="6"/>
+    <ellipse cx="660" cy="456" rx="13" ry="7"/>
+    <ellipse cx="710" cy="464" rx="10" ry="6"/>
+    <circle cx="552" cy="428" r="4"/>
+    <circle cx="574" cy="416" r="3"/>
+    <circle cx="596" cy="424" r="2.5"/>
+  </g>
+
+  <!-- ============ shadow ============ -->
+  <ellipse cx="332" cy="447" rx="112" ry="11" fill="#2c1a0c" opacity="0.28"/>
+
+  <!-- ============ the cow ============ -->
+  <g>
+    <!-- far-side legs -->
+    <g fill="#d9d3c8">
+      <path d="M284,370 L282,436 L300,436 L304,370 Z"/>
+      <path d="M414,370 Q424,404 420,436 L438,436 Q442,402 434,370 Z"/>
+    </g>
+    <g fill="#4a4643">
+      <path d="M281,430 h21 v8 q-11,4 -21,0 z"/>
+      <path d="M419,430 h21 v8 q-11,4 -21,0 z"/>
+    </g>
+
+    <!-- tail -->
+    <path d="M418,318 Q452,336 450,384 Q449,404 440,416" fill="none" stroke="#2f2f33" stroke-width="7" stroke-linecap="round"/>
+    <path d="M440,412 Q428,424 432,440 Q442,438 446,424 Q449,416 446,410 Z" fill="#2f2f33"/>
+
+    <!-- udder -->
+    <ellipse cx="384" cy="392" rx="26" ry="17" fill="#f0b3a9"/>
+    <g fill="#dd9188">
+      <path d="M370,404 q-3,10 3,12 q6,-2 4,-12 z"/>
+      <path d="M386,406 q-2,11 4,13 q6,-2 4,-13 z"/>
+    </g>
+
+    <!-- body -->
+    <ellipse cx="330" cy="345" rx="92" ry="55" fill="#f6f3ec"/>
+    <circle cx="255" cy="350" r="38" fill="#f6f3ec"/>
+    <circle cx="400" cy="338" r="42" fill="#f6f3ec"/>
+    <path d="M248,336 Q240,300 258,278 Q282,252 318,258 L330,312 Q302,332 288,356 Z" fill="#f6f3ec"/>
+
+    <!-- near-side legs -->
+    <g fill="#f6f3ec">
+      <path d="M258,372 L250,440 L272,440 L280,372 Z"/>
+      <path d="M386,372 Q396,406 392,440 L414,440 Q418,404 410,372 Z"/>
+    </g>
+    <g fill="#3b3835">
+      <path d="M249,434 h25 v9 q-13,4 -25,0 z"/>
+      <path d="M391,434 h25 v9 q-13,4 -25,0 z"/>
+    </g>
+
+    <!-- black patches, clipped to the body silhouette -->
+    <g clip-path="url(#cowBody)" fill="#33323a">
+      <path d="M236,268 Q286,250 322,268 Q342,300 330,336 Q300,352 268,344 Q240,318 236,268 Z"/>
+      <ellipse cx="402" cy="316" rx="44" ry="36"/>
+      <ellipse cx="336" cy="386" rx="32" ry="20"/>
+      <path d="M356,296 Q386,282 412,292 L410,312 Q382,304 358,314 Z"/>
+      <path d="M250,418 h24 v30 h-26 z"/>
+      <path d="M390,414 h26 v30 h-28 z"/>
+    </g>
+
+    <!-- belly line & shading -->
+    <path d="M268,388 Q332,412 392,388" fill="none" stroke="#cfc7b8" stroke-width="4" opacity="0.8"/>
+    <path d="M262,318 Q330,290 396,306" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.5"/>
+
+    <!-- head -->
+    <g transform="translate(228,302) rotate(-12)">
+      <path d="M24,-22 Q48,-40 62,-26 Q54,-8 30,-8 Z" fill="#33323a"/>
+      <path d="M28,-18 Q44,-30 52,-24 Q46,-14 32,-12 Z" fill="#e6a49c"/>
+      <path d="M2,-32 Q12,-50 30,-48 Q20,-38 12,-28 Z" fill="#efe6cf"/>
+      <path d="M-16,-34 Q-6,-50 6,-46 Q-2,-38 -8,-28 Z" fill="#efe6cf"/>
+      <path d="M10,-36 Q34,-36 38,-10 Q40,12 34,26 Q28,40 6,40 L-22,38 Q-46,36 -56,20 Q-64,4 -56,-10 Q-40,-30 -12,-36 Z" fill="#f6f3ec"/>
+      <g clip-path="url(#headClip)">
+        <ellipse cx="-44" cy="16" rx="22" ry="19" fill="#eaa79f"/>
+        <ellipse cx="-56" cy="18" rx="5" ry="4" fill="#8f5b53"/>
+        <ellipse cx="-42" cy="26" rx="5" ry="4" fill="#8f5b53"/>
+        <path d="M14,-36 Q38,-34 40,-6 L20,-2 Q12,-18 14,-36 Z" fill="#33323a"/>
+        <ellipse cx="4" cy="-14" rx="16" ry="13" fill="#33323a" opacity="0.92"/>
+      </g>
+      <circle cx="-20" cy="-10" r="5.2" fill="#ffffff"/>
+      <circle cx="-21" cy="-9" r="3.4" fill="#2b2b30"/>
+      <circle cx="-22.4" cy="-10.4" r="1.1" fill="#ffffff"/>
+    </g>
+
+    <!-- forelock tuft -->
+    <path d="M246,272 Q262,258 280,266 Q272,282 254,288 Z" fill="#33323a"/>
+
+    <!-- harness: collar, hames and traces to the plow -->
+    <path d="M244,296 Q228,320 238,348" fill="none" stroke="#5f3d21" stroke-width="9" stroke-linecap="round"/>
+    <path d="M244,296 Q228,320 238,348" fill="none" stroke="#8a5a2f" stroke-width="4" stroke-linecap="round"/>
+    <path d="M240,306 L254,300" stroke="#4a2f19" stroke-width="4" stroke-linecap="round"/>
+    <path d="M234,340 L248,346" stroke="#4a2f19" stroke-width="4" stroke-linecap="round"/>
+    <path d="M240,330 Q372,388 500,410" fill="none" stroke="#5f3d21" stroke-width="6" stroke-linecap="round"/>
+    <path d="M244,344 Q374,402 502,418" fill="none" stroke="#7a4e28" stroke-width="5" stroke-linecap="round"/>
+    <path d="M404,378 L406,398" stroke="#5f3d21" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- ============ the plow ============ -->
+  <g>
+    <!-- beam / drawbar -->
+    <path d="M496,408 L590,438" fill="none" stroke="#6b4526" stroke-width="11" stroke-linecap="round"/>
+    <path d="M496,408 L590,438" fill="none" stroke="#94643a" stroke-width="5" stroke-linecap="round"/>
+    <!-- mouldboard + standard -->
+    <path d="M566,414 Q600,398 620,416 Q630,430 614,444 Q588,458 564,444 Z" fill="#8b5a33" stroke="#5a3719" stroke-width="3"/>
+    <path d="M574,420 Q600,410 614,422 Q604,436 582,438 Z" fill="#b98454"/>
+    <!-- share cutting the soil -->
+    <path d="M546,436 L592,428 L596,452 L550,456 Z" fill="#5a5f66" stroke="#33383d" stroke-width="2"/>
+    <path d="M546,436 L592,428 L592,434 L548,441 Z" fill="#8b929a"/>
+    <!-- handles -->
+    <path d="M592,430 Q618,412 640,374" fill="none" stroke="#6b4526" stroke-width="9" stroke-linecap="round"/>
+    <path d="M600,440 Q626,420 648,384" fill="none" stroke="#8a5a2f" stroke-width="8" stroke-linecap="round"/>
+    <path d="M620,404 L636,412" stroke="#5a3719" stroke-width="4" stroke-linecap="round"/>
+    <!-- dirt pushed up at the share -->
+    <path d="M534,450 Q552,436 574,442 Q556,452 544,462 Z" fill="#a4703f"/>
+  </g>
+
+  <!-- grass tufts along the field edge -->
+  <g stroke="#4f8050" stroke-width="3" stroke-linecap="round" fill="none">
+    <path d="M60,432 q-4,-12 -10,-16 M60,432 q2,-13 9,-17 M60,432 q9,-8 16,-9"/>
+    <path d="M180,428 q-4,-11 -10,-14 M180,428 q3,-12 10,-15"/>
+    <path d="M740,430 q-5,-12 -12,-15 M740,430 q3,-13 11,-16"/>
+  </g>
+</svg>

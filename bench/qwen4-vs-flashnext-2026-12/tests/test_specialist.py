@@ -272,3 +272,28 @@ def test_produced_symlink_is_refused(tmp_path):
 def test_page_check_keeps_chrome_sandbox():
     import page_check
     assert "--disable-gpu-sandbox" not in page_check.BASE_FLAGS
+
+
+def test_auto_outcomes_ties_and_walls(tmp_path):
+    """auto_outcomes.py: a tie when both arms agree, the right arm otherwise; walls are medians over tasks/items."""
+    import importlib.util, json as _json
+    spec = importlib.util.spec_from_file_location("auto_outcomes", HERE / "scripts" / "auto_outcomes.py")
+    ao = importlib.util.module_from_spec(spec); spec.loader.exec_module(ao)
+    lc = tmp_path / "longctx"; lc.mkdir()
+    def w(name, kind, oks, el):
+        lc.joinpath(name).write_text("\n".join(_json.dumps({"record_type": kind, "id": f"q{i}", "correct": ok,
+                                                             "elapsed_s": el}) for i, ok in enumerate(oks)))
+    for arm, oks, el in (("chosen", [True, True], 1.0), ("k2", [True, False], 2.0)):
+        w(f"ferry-{arm}-262144.jsonl", "ferry", oks, el); w(f"ferry-{arm}-393216.jsonl", "ferry", oks, el)
+        w(f"repo-qa-{arm}.jsonl", "repo_qa", oks, el)
+    vis = tmp_path / "vision"; vis.mkdir()
+    for arm, total_ok, wall in (("chosen", True, 1.0), ("k2", True, 3.0)):
+        vis.joinpath(f"{arm}.jsonl").write_text(_json.dumps({"results": [
+            {"id": "receipt-1", "kind": "receipt", "total_ok": total_ok, "wall_s": wall},
+            {"id": "sketch-1", "kind": "sketch", "label_recall": 1.0, "wall_s": wall}]}))
+    (tmp_path / "specialist").mkdir()
+    assert ao.main(["--results", str(tmp_path)]) == 0
+    out = _json.loads((tmp_path / "specialist" / "auto-outcomes.json").read_text())
+    assert out["longctx"]["outcomes"] == ["tie", "chosen"] * 3
+    assert out["longctx"]["wall_chosen_s"] == 2.0 and out["longctx"]["wall_base_s"] == 4.0
+    assert out["vision"] == {"outcomes": ["tie", "tie"], "wall_chosen_s": 1.0, "wall_base_s": 3.0}

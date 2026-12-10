@@ -1,0 +1,40 @@
+{
+ "longctx": {
+  "outcomes": [
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie"
+  ],
+  "wall_chosen_s": 174.5,
+  "wall_base_s": 347.4
+ },
+ "vision": {
+  "outcomes": [
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie",
+   "tie"
+  ],
+  "wall_chosen_s": 1.65,
+  "wall_base_s": 2.3499999999999996
+ }
+}

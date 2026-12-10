@@ -1,0 +1,519 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 650" width="900" height="650" role="img" aria-labelledby="title desc">
+  <title id="title">Fruit Stall at the Market</title>
+  <desc id="desc">A wooden market fruit stall with a red-and-cream striped awning, crates and baskets of oranges, apples, bananas, grapes, lemons, peaches, pineapples and watermelons, hanging string lights, an A-frame chalkboard price sign and potted herbs.</desc>
+
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#bfe3f5"/>
+      <stop offset="55%" stop-color="#e6f3f7"/>
+      <stop offset="100%" stop-color="#fdf3e0"/>
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c9b79c"/>
+      <stop offset="100%" stop-color="#a4907a"/>
+    </linearGradient>
+    <linearGradient id="woodDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8b5e3c"/>
+      <stop offset="100%" stop-color="#5e3c22"/>
+    </linearGradient>
+    <linearGradient id="woodLight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#b8834f"/>
+      <stop offset="100%" stop-color="#8a5c33"/>
+    </linearGradient>
+    <linearGradient id="awningRed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e0503f"/>
+      <stop offset="100%" stop-color="#b8332a"/>
+    </linearGradient>
+    <linearGradient id="awningCream" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fdf6e3"/>
+      <stop offset="100%" stop-color="#e8d8b6"/>
+    </linearGradient>
+    <linearGradient id="chalkboard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#33463c"/>
+      <stop offset="100%" stop-color="#22312a"/>
+    </linearGradient>
+    <radialGradient id="orangeG" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#ffc25c"/>
+      <stop offset="60%" stop-color="#f5901f"/>
+      <stop offset="100%" stop-color="#cf6a10"/>
+    </radialGradient>
+    <radialGradient id="appleRed" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#f2705f"/>
+      <stop offset="60%" stop-color="#d1352c"/>
+      <stop offset="100%" stop-color="#9a1f1a"/>
+    </radialGradient>
+    <radialGradient id="appleGreen" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#d6e86a"/>
+      <stop offset="60%" stop-color="#9dc53c"/>
+      <stop offset="100%" stop-color="#6d9223"/>
+    </radialGradient>
+    <radialGradient id="lemonG" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#fff2a0"/>
+      <stop offset="60%" stop-color="#f5d63c"/>
+      <stop offset="100%" stop-color="#d0ac18"/>
+    </radialGradient>
+    <radialGradient id="grapeG" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#a97fd6"/>
+      <stop offset="60%" stop-color="#7a4ba8"/>
+      <stop offset="100%" stop-color="#542f78"/>
+    </radialGradient>
+    <radialGradient id="melonG" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#5fa855"/>
+      <stop offset="100%" stop-color="#2c6b32"/>
+    </radialGradient>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff8d0" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#fff8d0" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
+
+  <!-- SKY -->
+  <rect width="900" height="650" fill="url(#sky)"/>
+  <circle cx="782" cy="66" r="92" fill="url(#sun)"/>
+  <circle cx="782" cy="66" r="33" fill="#fff3c4"/>
+  <g fill="#ffffff" opacity="0.75">
+    <ellipse cx="150" cy="70" rx="62" ry="20"/>
+    <ellipse cx="195" cy="58" rx="42" ry="17"/>
+    <ellipse cx="110" cy="60" rx="32" ry="14"/>
+    <ellipse cx="470" cy="44" rx="52" ry="16"/>
+    <ellipse cx="508" cy="34" rx="34" ry="13"/>
+  </g>
+
+  <!-- BACKGROUND BUILDINGS -->
+  <g opacity="0.55">
+    <rect x="-10" y="150" width="150" height="300" fill="#b4a58f"/>
+    <rect x="120" y="120" width="130" height="330" fill="#c4b49c"/>
+    <rect x="235" y="175" width="120" height="275" fill="#a89a86"/>
+    <rect x="540" y="140" width="140" height="310" fill="#bfae95"/>
+    <rect x="665" y="185" width="120" height="265" fill="#ab9c87"/>
+    <rect x="775" y="130" width="140" height="320" fill="#c7b7a0"/>
+  </g>
+  <g opacity="0.35" fill="#7d8fa0">
+    <rect x="140" y="150" width="22" height="30"/>
+    <rect x="180" y="150" width="22" height="30"/>
+    <rect x="140" y="200" width="22" height="30"/>
+    <rect x="180" y="200" width="22" height="30"/>
+    <rect x="565" y="175" width="24" height="32"/>
+    <rect x="610" y="175" width="24" height="32"/>
+    <rect x="565" y="230" width="24" height="32"/>
+    <rect x="610" y="230" width="24" height="32"/>
+    <rect x="800" y="165" width="24" height="32"/>
+    <rect x="845" y="165" width="24" height="32"/>
+    <rect x="800" y="220" width="24" height="32"/>
+    <rect x="845" y="220" width="24" height="32"/>
+  </g>
+  <g opacity="0.5">
+    <circle cx="330" cy="405" r="42" fill="#6f9a5a"/>
+    <rect x="326" y="405" width="8" height="45" fill="#6b503a"/>
+    <circle cx="618" cy="412" r="36" fill="#7aa365"/>
+    <rect x="614" y="412" width="8" height="40" fill="#6b503a"/>
+  </g>
+
+  <!-- GROUND -->
+  <rect x="0" y="440" width="900" height="210" fill="url(#ground)"/>
+  <g stroke="#8d7a63" stroke-width="2" opacity="0.5" fill="none">
+    <path d="M0 480 H900"/>
+    <path d="M0 525 H900"/>
+    <path d="M0 580 H900"/>
+    <path d="M120 480 L90 525 M300 480 L285 525 M520 480 L530 525 M720 480 L750 525"/>
+    <path d="M60 525 L20 580 M240 525 L230 580 M470 525 L470 580 M690 525 L710 580 M860 525 L895 580"/>
+  </g>
+  <ellipse cx="450" cy="596" rx="330" ry="24" fill="#000000" opacity="0.16" filter="url(#soft)"/>
+
+  <!-- STALL FRAME -->
+  <g>
+    <rect x="118" y="175" width="18" height="420" fill="url(#woodDark)"/>
+    <rect x="764" y="175" width="18" height="420" fill="url(#woodDark)"/>
+    <rect x="136" y="205" width="628" height="225" fill="#e8dcc4"/>
+    <rect x="136" y="205" width="628" height="10" fill="#d3c3a4"/>
+    <g stroke="#d8c9ab" stroke-width="2" fill="none">
+      <path d="M220 215 V430 M330 215 V430 M450 215 V430 M570 215 V430 M680 215 V430"/>
+    </g>
+    <rect x="150" y="290" width="600" height="9" fill="#a8794e"/>
+    <g>
+      <rect x="170" y="252" width="26" height="38" rx="4" fill="#e88f3c"/>
+      <rect x="202" y="252" width="26" height="38" rx="4" fill="#d9534f"/>
+      <rect x="234" y="252" width="26" height="38" rx="4" fill="#f0c419"/>
+      <rect x="266" y="252" width="26" height="38" rx="4" fill="#7cb342"/>
+      <rect x="470" y="252" width="26" height="38" rx="4" fill="#e88f3c"/>
+      <rect x="502" y="252" width="26" height="38" rx="4" fill="#7cb342"/>
+      <g fill="#8a6a44">
+        <rect x="170" y="245" width="26" height="8" rx="3"/>
+        <rect x="202" y="245" width="26" height="8" rx="3"/>
+        <rect x="234" y="245" width="26" height="8" rx="3"/>
+        <rect x="266" y="245" width="26" height="8" rx="3"/>
+        <rect x="470" y="245" width="26" height="8" rx="3"/>
+        <rect x="502" y="245" width="26" height="8" rx="3"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- AWNING -->
+  <g>
+    <path d="M96 176 H804 L756 262 H116 Z" fill="url(#awningCream)"/>
+    <g>
+      <path d="M96 176 L116 262 H180 L167 176 Z" fill="url(#awningRed)"/>
+      <path d="M238 176 L244 262 H308 L308 176 Z" fill="url(#awningRed)"/>
+      <path d="M379 176 L372 262 H436 L450 176 Z" fill="url(#awningRed)"/>
+      <path d="M521 176 L500 262 H564 L592 176 Z" fill="url(#awningRed)"/>
+      <path d="M662 176 L628 262 H692 L733 176 Z" fill="url(#awningRed)"/>
+    </g>
+    <g stroke-width="1.5">
+      <path d="M116 262 h64 a32 22 0 0 1 -64 0 z" fill="url(#awningRed)" stroke="#9c2b23"/>
+      <path d="M180 262 h64 a32 22 0 0 1 -64 0 z" fill="url(#awningCream)" stroke="#c9b58f"/>
+      <path d="M244 262 h64 a32 22 0 0 1 -64 0 z" fill="url(#awningRed)" stroke="#9c2b23"/>
+      <path d="M308 262 h64 a32 22 0 0 1 -64 0 z" fill="url(#awningCream)" stroke="#c9b58f"/>
+      <path d="M372 262 h64 a32 22 0 0 1 -64 0 z" fill="url(#awningRed)" stroke="#9c2b23"/>
+      <path d="M436 262 h64 a32 22 0 0 1 -64 0 z" fill="url(#awningCream)" stroke="#c9b58f"/>
+      <path d="M500 262 h64 a32 22 0 0 1 -64 0 z" fill="url(#awningRed)" stroke="#9c2b23"/>
+      <path d="M564 262 h64 a32 22 0 0 1 -64 0 z" fill="url(#awningCream)" stroke="#c9b58f"/>
+      <path d="M628 262 h64 a32 22 0 0 1 -64 0 z" fill="url(#awningRed)" stroke="#9c2b23"/>
+      <path d="M692 262 h64 a32 22 0 0 1 -64 0 z" fill="url(#awningCream)" stroke="#c9b58f"/>
+    </g>
+    <rect x="90" y="163" width="720" height="14" rx="7" fill="#7d4f2e"/>
+  </g>
+
+  <!-- STRING LIGHTS -->
+  <path d="M120 292 Q450 332 780 292" fill="none" stroke="#6b5b3e" stroke-width="2.5"/>
+  <g>
+    <circle cx="200" cy="308" r="9" fill="#ffd25f"/>
+    <circle cx="290" cy="316" r="9" fill="#ff9c4d"/>
+    <circle cx="380" cy="321" r="9" fill="#ffe083"/>
+    <circle cx="470" cy="321" r="9" fill="#ff9c4d"/>
+    <circle cx="560" cy="316" r="9" fill="#ffd25f"/>
+    <circle cx="650" cy="308" r="9" fill="#ffe083"/>
+  </g>
+
+  <!-- COUNTER -->
+  <g>
+    <rect x="100" y="428" width="700" height="26" rx="5" fill="url(#woodLight)"/>
+    <rect x="100" y="450" width="700" height="10" fill="#6f4826"/>
+    <rect x="118" y="460" width="664" height="120" fill="url(#woodDark)"/>
+    <g stroke="#4a2f1b" stroke-width="2" opacity="0.75" fill="none">
+      <path d="M118 492 H782 M118 524 H782 M118 556 H782"/>
+    </g>
+    <g fill="#7d5333">
+      <rect x="118" y="460" width="14" height="120"/>
+      <rect x="768" y="460" width="14" height="120"/>
+    </g>
+    <text x="450" y="522" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="700" letter-spacing="8" fill="#f4e3c2">FRESH FRUIT</text>
+    <path d="M180 544 H720" stroke="#c8a878" stroke-width="2" opacity="0.7"/>
+  </g>
+
+  <!-- TIERED DISPLAY BINS -->
+  <g>
+    <path d="M150 428 V382 H750 V428 Z" fill="#a9764a"/>
+    <path d="M150 382 H750 L742 394 H158 Z" fill="#c78e5c"/>
+    <rect x="150" y="416" width="600" height="14" fill="#b98152"/>
+  </g>
+
+  <!-- BACK ROW: watermelons, pineapples, peaches, pears, green apples -->
+  <g>
+    <ellipse cx="196" cy="372" rx="34" ry="30" fill="url(#melonG)"/>
+    <g stroke="#1e4f26" stroke-width="4" fill="none" opacity="0.85">
+      <path d="M170 356 q26 -14 52 0"/>
+      <path d="M168 372 q28 -12 56 0"/>
+      <path d="M172 388 q24 -10 48 0"/>
+    </g>
+    <ellipse cx="262" cy="376" rx="30" ry="27" fill="url(#melonG)"/>
+    <g stroke="#1e4f26" stroke-width="4" fill="none" opacity="0.85">
+      <path d="M240 362 q22 -12 44 0"/>
+      <path d="M238 376 q24 -10 48 0"/>
+    </g>
+    <path d="M196 342 q6 -10 16 -10" stroke="#2f6b34" stroke-width="4" fill="none"/>
+
+    <g transform="translate(640,366)">
+      <ellipse cx="0" cy="14" rx="21" ry="27" fill="#e0a53c"/>
+      <g stroke="#b47a1e" stroke-width="1.6" opacity="0.9" fill="none">
+        <path d="M-18 2 L18 26 M-18 14 L18 38 M-14 -8 L18 16 M-18 26 L6 42 M-6 -12 L18 8"/>
+        <path d="M18 2 L-18 26 M18 14 L-18 38 M14 -8 L-18 16 M18 26 L-6 42 M6 -12 L-18 8"/>
+      </g>
+      <g fill="#3f8a43">
+        <path d="M0 -12 L-14 -40 L-3 -20 Z"/>
+        <path d="M0 -12 L0 -46 L7 -18 Z"/>
+        <path d="M0 -12 L16 -38 L5 -19 Z"/>
+      </g>
+    </g>
+    <g transform="translate(694,370)">
+      <ellipse cx="0" cy="12" rx="19" ry="24" fill="#d8992f"/>
+      <g stroke="#ab7219" stroke-width="1.5" opacity="0.9" fill="none">
+        <path d="M-16 2 L16 24 M-16 12 L16 34 M-12 -8 L16 14"/>
+        <path d="M16 2 L-16 24 M16 12 L-16 34 M12 -8 L-16 14"/>
+      </g>
+      <g fill="#489a4c">
+        <path d="M0 -10 L-12 -34 L-2 -17 Z"/>
+        <path d="M0 -10 L1 -38 L6 -15 Z"/>
+        <path d="M0 -10 L14 -32 L4 -16 Z"/>
+      </g>
+    </g>
+
+    <g>
+      <circle cx="560" cy="364" r="17" fill="url(#appleGreen)"/>
+      <circle cx="592" cy="366" r="17" fill="url(#appleGreen)"/>
+      <circle cx="576" cy="350" r="17" fill="url(#appleGreen)"/>
+      <g stroke="#5c3a22" stroke-width="2.5" fill="none">
+        <path d="M560 348 v-7 M592 350 v-7 M576 334 v-7"/>
+      </g>
+      <g fill="#4e8a30">
+        <ellipse cx="566" cy="341" rx="7" ry="3.5" transform="rotate(-25 566 341)"/>
+        <ellipse cx="598" cy="343" rx="7" ry="3.5" transform="rotate(-25 598 343)"/>
+        <ellipse cx="582" cy="327" rx="7" ry="3.5" transform="rotate(-25 582 327)"/>
+      </g>
+    </g>
+
+    <g transform="translate(352,356)">
+      <path d="M0 24 C-16 24 -19 8 -13 -2 C-8 -10 -7 -18 0 -22 C7 -18 8 -10 13 -2 C19 8 16 24 0 24 Z" fill="#b8c94a"/>
+      <path d="M0 -22 v-8" stroke="#5c3a22" stroke-width="2.5" fill="none"/>
+    </g>
+    <g transform="translate(390,358)">
+      <path d="M0 23 C-15 23 -18 8 -12 -2 C-8 -9 -6 -17 0 -21 C6 -17 8 -9 12 -2 C18 8 15 23 0 23 Z" fill="#a9bd40"/>
+      <path d="M0 -21 v-8" stroke="#5c3a22" stroke-width="2.5" fill="none"/>
+    </g>
+
+    <g>
+      <circle cx="440" cy="366" r="16" fill="#f6a56a"/>
+      <circle cx="472" cy="364" r="16" fill="#f4915c"/>
+      <circle cx="456" cy="350" r="16" fill="#f8b078"/>
+      <g fill="#5f8f36">
+        <ellipse cx="446" cy="342" rx="7" ry="3.5" transform="rotate(-30 446 342)"/>
+        <ellipse cx="462" cy="342" rx="7" ry="3.5" transform="rotate(30 462 342)"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- MIDDLE ROW: bananas, oranges, lemons, strawberries -->
+  <g>
+    <g fill="#f6cf49" stroke="#d9a91f" stroke-width="1.6">
+      <path d="M182 390 q-26 18 -6 36 q22 -8 30 -26 q-16 -4 -24 -10 Z"/>
+      <path d="M196 384 q-24 22 -2 40 q24 -10 32 -30 q-18 -3 -30 -10 Z"/>
+      <path d="M212 382 q-20 24 4 40 q24 -12 30 -32 q-18 -2 -34 -8 Z"/>
+    </g>
+    <g fill="#7a6420">
+      <circle cx="182" cy="390" r="3"/>
+      <circle cx="196" cy="384" r="3"/>
+      <circle cx="212" cy="382" r="3"/>
+    </g>
+
+    <g>
+      <circle cx="330" cy="396" r="19" fill="url(#orangeG)"/>
+      <circle cx="368" cy="398" r="19" fill="url(#orangeG)"/>
+      <circle cx="406" cy="396" r="19" fill="url(#orangeG)"/>
+      <circle cx="349" cy="376" r="19" fill="url(#orangeG)"/>
+      <circle cx="387" cy="376" r="19" fill="url(#orangeG)"/>
+      <g fill="#2f6b34">
+        <ellipse cx="353" cy="358" rx="8" ry="4" transform="rotate(-30 353 358)"/>
+        <ellipse cx="391" cy="358" rx="8" ry="4" transform="rotate(30 391 358)"/>
+      </g>
+      <g fill="#ffffff" opacity="0.28">
+        <ellipse cx="323" cy="389" rx="6" ry="4"/>
+        <ellipse cx="361" cy="391" rx="6" ry="4"/>
+        <ellipse cx="399" cy="389" rx="6" ry="4"/>
+      </g>
+    </g>
+
+    <g>
+      <ellipse cx="530" cy="396" rx="20" ry="16" fill="url(#lemonG)"/>
+      <ellipse cx="570" cy="398" rx="20" ry="16" fill="url(#lemonG)"/>
+      <ellipse cx="608" cy="396" rx="20" ry="16" fill="url(#lemonG)"/>
+      <ellipse cx="550" cy="378" rx="20" ry="16" fill="url(#lemonG)"/>
+      <ellipse cx="590" cy="378" rx="20" ry="16" fill="url(#lemonG)"/>
+      <g fill="#4e8a30">
+        <ellipse cx="556" cy="364" rx="8" ry="3.6" transform="rotate(-28 556 364)"/>
+        <ellipse cx="596" cy="364" rx="8" ry="3.6" transform="rotate(28 596 364)"/>
+      </g>
+    </g>
+
+    <g transform="translate(662,390)">
+      <path d="M0 16 C-11 12 -13 0 -8 -6 C-3 -11 3 -11 8 -6 C13 0 11 12 0 16 Z" fill="#e0353f"/>
+      <path d="M-7 -8 L0 -14 L7 -8 L0 -4 Z" fill="#3f8a43"/>
+      <g fill="#ffe6a8">
+        <circle cx="-4" cy="0" r="1.3"/><circle cx="3" cy="-2" r="1.3"/>
+        <circle cx="0" cy="6" r="1.3"/><circle cx="-6" cy="7" r="1.3"/>
+      </g>
+    </g>
+    <g transform="translate(692,394)">
+      <path d="M0 15 C-10 11 -12 0 -7 -5 C-3 -10 3 -10 7 -5 C12 0 10 11 0 15 Z" fill="#c92a34"/>
+      <path d="M-6 -7 L0 -12 L6 -7 L0 -3 Z" fill="#3f8a43"/>
+      <g fill="#ffe6a8">
+        <circle cx="-3" cy="1" r="1.3"/><circle cx="4" cy="-1" r="1.3"/><circle cx="0" cy="7" r="1.3"/>
+      </g>
+    </g>
+    <g transform="translate(720,390)">
+      <path d="M0 16 C-11 12 -13 0 -8 -6 C-3 -11 3 -11 8 -6 C13 0 11 12 0 16 Z" fill="#e0353f"/>
+      <path d="M-7 -8 L0 -14 L7 -8 L0 -4 Z" fill="#3f8a43"/>
+      <g fill="#ffe6a8">
+        <circle cx="-4" cy="0" r="1.3"/><circle cx="4" cy="2" r="1.3"/><circle cx="0" cy="-4" r="1.3"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- HANGING GRAPES -->
+  <g>
+    <path d="M262 286 q0 10 6 16" stroke="#4f7a2e" stroke-width="3" fill="none"/>
+    <g fill="url(#grapeG)">
+      <circle cx="262" cy="308" r="8"/><circle cx="278" cy="308" r="8"/>
+      <circle cx="254" cy="322" r="8"/><circle cx="270" cy="322" r="8"/><circle cx="286" cy="322" r="8"/>
+      <circle cx="262" cy="336" r="8"/><circle cx="278" cy="336" r="8"/>
+      <circle cx="270" cy="350" r="8"/><circle cx="270" cy="364" r="7.5"/>
+    </g>
+    <path d="M618 286 q0 10 -6 16" stroke="#4f7a2e" stroke-width="3" fill="none"/>
+    <g fill="url(#grapeG)">
+      <circle cx="618" cy="308" r="8"/><circle cx="602" cy="308" r="8"/>
+      <circle cx="594" cy="322" r="8"/><circle cx="610" cy="322" r="8"/><circle cx="626" cy="322" r="8"/>
+      <circle cx="602" cy="336" r="8"/><circle cx="618" cy="336" r="8"/>
+      <circle cx="610" cy="350" r="8"/><circle cx="610" cy="364" r="7.5"/>
+    </g>
+  </g>
+
+  <!-- COUNTER-TOP BASKETS AND CRATES -->
+  <g>
+    <g>
+      <circle cx="200" cy="410" r="18" fill="url(#appleRed)"/>
+      <circle cx="238" cy="412" r="18" fill="url(#appleRed)"/>
+      <circle cx="219" cy="394" r="18" fill="url(#appleRed)"/>
+      <g stroke="#5c3a22" stroke-width="2.5" fill="none">
+        <path d="M200 392 v-8 M238 394 v-8 M219 376 v-8"/>
+      </g>
+      <g fill="#4e8a30">
+        <ellipse cx="207" cy="385" rx="8" ry="3.6" transform="rotate(-28 207 385)"/>
+        <ellipse cx="226" cy="369" rx="8" ry="3.6" transform="rotate(-28 226 369)"/>
+      </g>
+      <path d="M176 408 q46 26 92 0 q-6 24 -46 24 q-40 0 -46 -24 Z" fill="#c08a4e" stroke="#8b5e3c" stroke-width="2"/>
+      <g stroke="#8b5e3c" stroke-width="2" fill="none" opacity="0.8">
+        <path d="M181 417 q41 22 82 0"/>
+        <path d="M187 426 q35 16 70 0"/>
+      </g>
+    </g>
+
+    <g>
+      <circle cx="470" cy="410" r="14" fill="#8e4f7a"/>
+      <circle cx="498" cy="412" r="14" fill="#7a3f68"/>
+      <circle cx="526" cy="410" r="14" fill="#8e4f7a"/>
+      <circle cx="484" cy="396" r="14" fill="#96578a"/>
+      <circle cx="512" cy="396" r="14" fill="#7a3f68"/>
+      <path d="M452 414 q52 22 104 0 q-6 20 -52 20 q-46 0 -52 -20 Z" fill="#d0a06a" stroke="#96693a" stroke-width="2"/>
+    </g>
+
+    <g>
+      <circle cx="600" cy="404" r="17" fill="url(#orangeG)"/>
+      <circle cx="634" cy="406" r="17" fill="url(#orangeG)"/>
+      <circle cx="668" cy="404" r="17" fill="url(#orangeG)"/>
+      <circle cx="617" cy="388" r="17" fill="url(#orangeG)"/>
+      <circle cx="651" cy="388" r="17" fill="url(#orangeG)"/>
+      <g fill="#2f6b34">
+        <ellipse cx="622" cy="373" rx="8" ry="3.6" transform="rotate(-30 622 373)"/>
+        <ellipse cx="656" cy="373" rx="8" ry="3.6" transform="rotate(30 656 373)"/>
+      </g>
+      <path d="M584 400 H684 L676 432 H592 Z" fill="url(#woodLight)" stroke="#6f4826" stroke-width="2"/>
+      <g stroke="#7d5333" stroke-width="2" fill="none">
+        <path d="M590 410 H678 M592 422 H676 M593 430 H675"/>
+      </g>
+    </g>
+
+    <g fill="#f7f0dd" stroke="#b7a482" stroke-width="1.2">
+      <rect x="296" y="392" width="36" height="20" rx="3" transform="rotate(-7 296 392)"/>
+      <rect x="540" y="392" width="36" height="20" rx="3" transform="rotate(6 540 392)"/>
+    </g>
+    <g font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#6b4a2a" font-weight="700">
+      <text x="303" y="406" transform="rotate(-7 296 392)">2,50</text>
+      <text x="547" y="406" transform="rotate(6 540 392)">1,80</text>
+    </g>
+  </g>
+
+  <!-- GROUND PROPS -->
+  <g>
+    <!-- potted herbs -->
+    <g transform="translate(72,540) scale(0.9)">
+      <path d="M-26 30 h52 l-6 46 h-40 Z" fill="#a8573a"/>
+      <rect x="-30" y="22" width="60" height="12" rx="3" fill="#bf6a4c"/>
+      <g fill="#5c9a3a">
+        <path d="M0 22 C-22 4 -20 -20 -6 -28 C-2 -8 -2 8 0 22 Z"/>
+        <path d="M0 22 C22 4 20 -20 6 -28 C2 -8 2 8 0 22 Z"/>
+        <path d="M0 22 C-8 -4 -4 -28 2 -38 C8 -24 8 -4 0 22 Z"/>
+      </g>
+      <circle cx="-13" cy="-18" r="5" fill="#f06a8a"/>
+      <circle cx="13" cy="-22" r="5" fill="#ffd25f"/>
+    </g>
+    <g transform="translate(842,540)">
+      <path d="M-26 30 h52 l-6 46 h-40 Z" fill="#b0603f"/>
+      <rect x="-30" y="22" width="60" height="12" rx="3" fill="#c67150"/>
+      <g fill="#4e8a30">
+        <path d="M0 22 C-22 4 -20 -20 -6 -28 C-2 -8 -2 8 0 22 Z"/>
+        <path d="M0 22 C22 4 20 -20 6 -28 C2 -8 2 8 0 22 Z"/>
+        <path d="M0 22 C-8 -4 -4 -28 2 -38 C8 -24 8 -4 0 22 Z"/>
+      </g>
+      <circle cx="-14" cy="-18" r="5" fill="#f2c94c"/>
+      <circle cx="14" cy="-24" r="5" fill="#f06a8a"/>
+      <circle cx="1" cy="-34" r="5" fill="#ffd25f"/>
+    </g>
+
+    <!-- stacked empty crates, back right -->
+    <g>
+      <path d="M612 476 H724 L718 522 H618 Z" fill="#b07c4a" stroke="#754d29" stroke-width="2.5"/>
+      <g stroke="#7d5333" stroke-width="2.5" fill="none">
+        <path d="M616 492 H720 M617 508 H719"/>
+      </g>
+    </g>
+
+    <!-- left fruit crate -->
+    <g>
+      <path d="M348 540 H472 L464 614 H356 Z" fill="url(#woodLight)" stroke="#6f4826" stroke-width="2.5"/>
+      <g stroke="#7d5333" stroke-width="2.5" fill="none">
+        <path d="M354 562 H466 M356 584 H464 M358 606 H462"/>
+      </g>
+      <circle cx="378" cy="530" r="16" fill="url(#orangeG)"/>
+      <circle cx="410" cy="528" r="16" fill="url(#appleRed)"/>
+      <circle cx="442" cy="530" r="16" fill="url(#lemonG)"/>
+      <circle cx="394" cy="513" r="16" fill="url(#appleGreen)"/>
+      <circle cx="426" cy="513" r="16" fill="url(#orangeG)"/>
+    </g>
+
+    <!-- right crate with melon slices -->
+    <g>
+      <path d="M716 544 H848 L840 616 H724 Z" fill="url(#woodLight)" stroke="#6f4826" stroke-width="2.5"/>
+      <g stroke="#7d5333" stroke-width="2.5" fill="none">
+        <path d="M722 566 H842 M724 588 H840 M726 610 H838"/>
+      </g>
+      <path d="M742 540 a32 32 0 0 1 54 0 Z" fill="#e0454f" stroke="#2f6b34" stroke-width="5"/>
+      <g fill="#33291f">
+        <ellipse cx="761" cy="528" rx="2" ry="3"/>
+        <ellipse cx="769" cy="518" rx="2" ry="3"/>
+        <ellipse cx="778" cy="530" rx="2" ry="3"/>
+      </g>
+      <path d="M800 540 a28 28 0 0 1 42 0 Z" fill="#f06a6a" stroke="#2f6b34" stroke-width="5"/>
+      <g fill="#33291f">
+        <ellipse cx="815" cy="528" rx="2" ry="3"/>
+        <ellipse cx="828" cy="522" rx="2" ry="3"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- A-FRAME CHALKBOARD SIGN -->
+  <g>
+    <g stroke="#7d5333" stroke-width="8" stroke-linecap="round" fill="none">
+      <path d="M140 586 L126 634"/>
+      <path d="M252 586 L266 634"/>
+    </g>
+    <rect x="118" y="482" width="156" height="116" rx="9" fill="#8b5e3c"/>
+    <rect x="129" y="493" width="134" height="94" rx="4" fill="url(#chalkboard)"/>
+    <text x="196" y="521" text-anchor="middle" font-family="Georgia, serif" font-size="20" font-style="italic" fill="#f6f1de">Today</text>
+    <path d="M152 530 H240" stroke="#f6f1de" stroke-width="1.6" opacity="0.7"/>
+    <text x="196" y="552" text-anchor="middle" font-family="Georgia, serif" font-size="16" fill="#ffd25f">Oranges</text>
+    <text x="196" y="576" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#a8e6a1">2 for 1&#8364;</text>
+  </g>
+
+  <!-- scattered fruit on the paving -->
+  <g>
+    <ellipse cx="348" cy="640" rx="12" ry="4" fill="#000000" opacity="0.14"/>
+    <ellipse cx="566" cy="644" rx="12" ry="4" fill="#000000" opacity="0.14"/>
+    <circle cx="348" cy="632" r="11" fill="url(#orangeG)"/>
+    <circle cx="520" cy="634" r="9" fill="url(#appleRed)"/>
+    <ellipse cx="566" cy="634" rx="11" ry="9" fill="url(#lemonG)"/>
+  </g>
+
+  <rect x="0" y="626" width="900" height="24" fill="#000000" opacity="0.06"/>
+</svg>

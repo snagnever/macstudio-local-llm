@@ -1,0 +1,239 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <title>Fruit Stall in the Market</title>
+  <desc>A market fruit stall with a red-and-white striped awning, wooden crates of apples, oranges, grapes and watermelons, a hanging "FRESH FRUITS" sign, and fruit displays on the ground.</desc>
+
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7ec9ea"/>
+      <stop offset="1" stop-color="#e6f6fd"/>
+    </linearGradient>
+    <clipPath id="awningClip">
+      <path d="M80 95 L720 95 L720 150 Q688 192 656 150 Q624 192 592 150 Q560 192 528 150 Q496 192 464 150 Q432 192 400 150 Q368 192 336 150 Q304 192 272 150 Q240 192 208 150 Q176 192 144 150 Q112 192 80 150 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Sky -->
+  <rect width="800" height="600" fill="url(#sky)"/>
+
+  <!-- Sun -->
+  <circle cx="724" cy="64" r="54" fill="#fff176" opacity="0.4"/>
+  <circle cx="724" cy="64" r="40" fill="#ffd54f"/>
+
+  <!-- Clouds -->
+  <g fill="#ffffff" opacity="0.9">
+    <ellipse cx="130" cy="60" rx="28" ry="14"/>
+    <ellipse cx="162" cy="52" rx="32" ry="18"/>
+    <ellipse cx="192" cy="62" rx="24" ry="12"/>
+    <ellipse cx="545" cy="46" rx="22" ry="11"/>
+    <ellipse cx="572" cy="40" rx="26" ry="13"/>
+    <ellipse cx="597" cy="48" rx="18" ry="10"/>
+  </g>
+
+  <!-- Birds -->
+  <path d="M498 80 q7 -9 14 0 M516 80 q7 -9 14 0" fill="none" stroke="#546e7a" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Ground -->
+  <rect y="500" width="800" height="100" fill="#c9a06a"/>
+  <rect y="500" width="800" height="8" fill="#b58a52"/>
+  <g fill="#b9925e" opacity="0.55">
+    <ellipse cx="300" cy="560" rx="22" ry="6"/>
+    <ellipse cx="500" cy="572" rx="26" ry="7"/>
+    <ellipse cx="620" cy="545" rx="18" ry="5"/>
+    <ellipse cx="380" cy="588" rx="20" ry="6"/>
+    <ellipse cx="700" cy="580" rx="24" ry="6"/>
+  </g>
+
+  <!-- Shadow under the stall -->
+  <ellipse cx="400" cy="532" rx="330" ry="20" fill="#000000" opacity="0.10"/>
+
+  <!-- Wooden posts -->
+  <rect x="112" y="96" width="16" height="420" fill="#7a4a21"/>
+  <rect x="112" y="96" width="5" height="420" fill="#96612f"/>
+  <rect x="672" y="96" width="16" height="420" fill="#7a4a21"/>
+  <rect x="672" y="96" width="5" height="420" fill="#96612f"/>
+
+  <!-- Striped awning with scalloped edge -->
+  <g clip-path="url(#awningClip)">
+    <rect x="70" y="90" width="660" height="110" fill="#fdf6ec"/>
+    <rect x="80" y="90" width="64" height="110" fill="#e53935"/>
+    <rect x="208" y="90" width="64" height="110" fill="#e53935"/>
+    <rect x="336" y="90" width="64" height="110" fill="#e53935"/>
+    <rect x="464" y="90" width="64" height="110" fill="#e53935"/>
+    <rect x="592" y="90" width="64" height="110" fill="#e53935"/>
+    <rect x="70" y="100" width="660" height="8" fill="#000000" opacity="0.06"/>
+  </g>
+  <path d="M80 95 L720 95 L720 150 Q688 192 656 150 Q624 192 592 150 Q560 192 528 150 Q496 192 464 150 Q432 192 400 150 Q368 192 336 150 Q304 192 272 150 Q240 192 208 150 Q176 192 144 150 Q112 192 80 150 Z" fill="none" stroke="#000000" stroke-opacity="0.08" stroke-width="2"/>
+  <rect x="70" y="84" width="660" height="16" rx="5" fill="#7a4a21"/>
+
+  <!-- Hanging sign -->
+  <line x1="330" y1="180" x2="322" y2="214" stroke="#4e342e" stroke-width="3"/>
+  <line x1="470" y1="180" x2="478" y2="214" stroke="#4e342e" stroke-width="3"/>
+  <rect x="302" y="212" width="196" height="54" rx="8" fill="#fff8e1" stroke="#795548" stroke-width="3"/>
+  <text x="400" y="247" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="bold" fill="#bf360c" letter-spacing="1">FRESH FRUITS</text>
+
+  <!-- Counter -->
+  <rect x="112" y="422" width="576" height="93" fill="#8b5a2b"/>
+  <path d="M152 422V515M192 422V515M232 422V515M272 422V515M312 422V515M352 422V515M392 422V515M432 422V515M472 422V515M512 422V515M552 422V515M592 422V515M632 422V515M672 422V515" stroke="#6f4620" stroke-width="2"/>
+  <rect x="112" y="505" width="576" height="10" fill="#000000" opacity="0.12"/>
+  <rect x="96" y="400" width="608" height="22" fill="#b07a44"/>
+  <rect x="96" y="400" width="608" height="6" fill="#c79460"/>
+  <rect x="96" y="418" width="608" height="4" fill="#96653a"/>
+
+  <!-- Crate 1: apples -->
+  <rect x="115" y="343" width="130" height="57" fill="#c68a4f"/>
+  <rect x="115" y="343" width="7" height="57" fill="#000000" opacity="0.08"/>
+  <path d="M115 362h130M115 381h130" stroke="#9c6a35" stroke-width="3"/>
+  <rect x="111" y="331" width="138" height="12" rx="2" fill="#a06a33"/>
+  <g>
+    <circle cx="139" cy="317" r="14" fill="#e53935"/>
+    <circle cx="135" cy="312" r="3.5" fill="#ffffff" opacity="0.45"/>
+    <path d="M139 303 q1 -6 5 -8" fill="none" stroke="#5d4037" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="171" cy="317" r="14" fill="#e53935"/>
+    <circle cx="167" cy="312" r="3.5" fill="#ffffff" opacity="0.45"/>
+    <path d="M171 303 q1 -6 5 -8" fill="none" stroke="#5d4037" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="203" cy="317" r="14" fill="#e53935"/>
+    <circle cx="199" cy="312" r="3.5" fill="#ffffff" opacity="0.45"/>
+    <path d="M203 303 q1 -6 5 -8" fill="none" stroke="#5d4037" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="233" cy="317" r="14" fill="#e53935"/>
+    <circle cx="229" cy="312" r="3.5" fill="#ffffff" opacity="0.45"/>
+    <circle cx="155" cy="298" r="14" fill="#e53935"/>
+    <circle cx="151" cy="293" r="3.5" fill="#ffffff" opacity="0.45"/>
+    <path d="M155 284 q1 -6 5 -8" fill="none" stroke="#5d4037" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="164" cy="277" rx="6" ry="3" fill="#66bb6a" transform="rotate(25 164 277)"/>
+    <circle cx="185" cy="298" r="14" fill="#e53935"/>
+    <circle cx="181" cy="293" r="3.5" fill="#ffffff" opacity="0.45"/>
+    <path d="M185 284 q1 -6 5 -8" fill="none" stroke="#5d4037" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="215" cy="298" r="14" fill="#e53935"/>
+    <circle cx="211" cy="293" r="3.5" fill="#ffffff" opacity="0.45"/>
+  </g>
+
+  <!-- Crate 2: oranges -->
+  <rect x="265" y="343" width="130" height="57" fill="#c68a4f"/>
+  <rect x="265" y="343" width="7" height="57" fill="#000000" opacity="0.08"/>
+  <path d="M265 362h130M265 381h130" stroke="#9c6a35" stroke-width="3"/>
+  <rect x="261" y="331" width="138" height="12" rx="2" fill="#a06a33"/>
+  <g>
+    <circle cx="289" cy="317" r="14" fill="#fb8c00"/>
+    <circle cx="289" cy="304" r="2" fill="#a84300"/>
+    <circle cx="321" cy="317" r="14" fill="#fb8c00"/>
+    <circle cx="321" cy="304" r="2" fill="#a84300"/>
+    <circle cx="353" cy="317" r="14" fill="#fb8c00"/>
+    <circle cx="353" cy="304" r="2" fill="#a84300"/>
+    <circle cx="383" cy="317" r="14" fill="#fb8c00"/>
+    <circle cx="383" cy="304" r="2" fill="#a84300"/>
+    <circle cx="305" cy="298" r="14" fill="#fb8c00"/>
+    <circle cx="305" cy="285" r="2" fill="#a84300"/>
+    <circle cx="335" cy="298" r="14" fill="#fb8c00"/>
+    <circle cx="335" cy="285" r="2" fill="#a84300"/>
+    <ellipse cx="344" cy="281" rx="7" ry="3.5" fill="#7cb342" transform="rotate(15 344 281)"/>
+    <circle cx="365" cy="298" r="14" fill="#fb8c00"/>
+    <circle cx="365" cy="285" r="2" fill="#a84300"/>
+  </g>
+
+  <!-- Crate 3: grapes -->
+  <rect x="415" y="343" width="130" height="57" fill="#c68a4f"/>
+  <rect x="415" y="343" width="7" height="57" fill="#000000" opacity="0.08"/>
+  <path d="M415 362h130M415 381h130" stroke="#9c6a35" stroke-width="3"/>
+  <rect x="411" y="331" width="138" height="12" rx="2" fill="#a06a33"/>
+  <g>
+    <circle cx="456" cy="300" r="9" fill="#8e24aa"/>
+    <circle cx="476" cy="300" r="9" fill="#8e24aa"/>
+    <circle cx="496" cy="300" r="9" fill="#8e24aa"/>
+    <circle cx="446" cy="314" r="9" fill="#8e24aa"/>
+    <circle cx="466" cy="314" r="9" fill="#8e24aa"/>
+    <circle cx="486" cy="314" r="9" fill="#8e24aa"/>
+    <circle cx="506" cy="314" r="9" fill="#8e24aa"/>
+    <circle cx="456" cy="328" r="9" fill="#8e24aa"/>
+    <circle cx="476" cy="328" r="9" fill="#8e24aa"/>
+    <circle cx="496" cy="328" r="9" fill="#8e24aa"/>
+    <circle cx="466" cy="342" r="9" fill="#8e24aa"/>
+    <circle cx="486" cy="342" r="9" fill="#8e24aa"/>
+    <g fill="#e1bee7" opacity="0.7">
+      <circle cx="453" cy="297" r="2.5"/>
+      <circle cx="473" cy="297" r="2.5"/>
+      <circle cx="493" cy="297" r="2.5"/>
+      <circle cx="443" cy="311" r="2.5"/>
+      <circle cx="463" cy="311" r="2.5"/>
+      <circle cx="483" cy="311" r="2.5"/>
+      <circle cx="503" cy="311" r="2.5"/>
+      <circle cx="453" cy="325" r="2.5"/>
+      <circle cx="473" cy="325" r="2.5"/>
+      <circle cx="493" cy="325" r="2.5"/>
+      <circle cx="463" cy="339" r="2.5"/>
+      <circle cx="483" cy="339" r="2.5"/>
+    </g>
+    <path d="M476 291 q0 -10 9 -14" fill="none" stroke="#6d4c41" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="494" cy="278" rx="9" ry="4.5" fill="#7cb342" transform="rotate(-15 494 278)"/>
+  </g>
+
+  <!-- Crate 4: watermelons -->
+  <rect x="565" y="343" width="130" height="57" fill="#c68a4f"/>
+  <rect x="565" y="343" width="7" height="57" fill="#000000" opacity="0.08"/>
+  <path d="M565 362h130M565 381h130" stroke="#9c6a35" stroke-width="3"/>
+  <rect x="561" y="331" width="138" height="12" rx="2" fill="#a06a33"/>
+  <g stroke="#1b5e20" stroke-width="4" stroke-linecap="round" fill="none">
+    <ellipse cx="597" cy="306" rx="30" ry="25" fill="#2e7d32" stroke="none"/>
+    <ellipse cx="663" cy="306" rx="30" ry="25" fill="#2e7d32" stroke="none"/>
+    <path d="M587 286 Q580 306 587 326 M597 282 Q594 306 597 330 M607 286 Q614 306 607 326"/>
+    <path d="M653 286 Q646 306 653 326 M663 282 Q660 306 663 330 M673 286 Q680 306 673 326"/>
+    <ellipse cx="630" cy="320" rx="32" ry="26" fill="#388e3c" stroke="none"/>
+    <path d="M620 300 Q613 320 620 340 M630 296 Q627 320 630 344 M640 300 Q647 320 640 340"/>
+  </g>
+  <path d="M628 295 q2 -8 9 -7" fill="none" stroke="#4e342e" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Price tags -->
+  <g transform="rotate(-4 180 372)">
+    <rect x="152" y="358" width="56" height="28" rx="3" fill="#fffde7" stroke="#a1887f" stroke-width="2"/>
+    <text x="180" y="378" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#4e342e">$2</text>
+  </g>
+  <g transform="rotate(3 330 372)">
+    <rect x="302" y="358" width="56" height="28" rx="3" fill="#fffde7" stroke="#a1887f" stroke-width="2"/>
+    <text x="330" y="378" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#4e342e">$3</text>
+  </g>
+  <g transform="rotate(-3 480 372)">
+    <rect x="452" y="358" width="56" height="28" rx="3" fill="#fffde7" stroke="#a1887f" stroke-width="2"/>
+    <text x="480" y="378" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#4e342e">$4</text>
+  </g>
+  <g transform="rotate(4 630 372)">
+    <rect x="602" y="358" width="56" height="28" rx="3" fill="#fffde7" stroke="#a1887f" stroke-width="2"/>
+    <text x="630" y="378" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#4e342e">$5</text>
+  </g>
+
+  <!-- Stacked crates with apples on the left -->
+  <g>
+    <ellipse cx="64" cy="514" rx="56" ry="8" fill="#000000" opacity="0.10"/>
+    <rect x="18" y="448" width="92" height="62" fill="#c68a4f"/>
+    <path d="M18 468h92M18 488h92" stroke="#9c6a35" stroke-width="3"/>
+    <rect x="14" y="442" width="100" height="12" rx="2" fill="#a06a33"/>
+    <rect x="26" y="392" width="76" height="50" fill="#c68a4f"/>
+    <path d="M26 408h76M26 426h76" stroke="#9c6a35" stroke-width="3"/>
+    <rect x="22" y="386" width="84" height="12" rx="2" fill="#a06a33"/>
+    <circle cx="46" cy="378" r="11" fill="#e53935"/>
+    <circle cx="66" cy="374" r="11" fill="#e53935"/>
+    <circle cx="86" cy="378" r="11" fill="#e53935"/>
+  </g>
+
+  <!-- Basket of oranges on the right -->
+  <g>
+    <ellipse cx="740" cy="514" rx="48" ry="8" fill="#000000" opacity="0.10"/>
+    <path d="M700 455 L780 455 L771 512 L709 512 Z" fill="#a1662f"/>
+    <path d="M704 472h72M706 488h68M708 502h64" stroke="#7c4f1f" stroke-width="3"/>
+    <circle cx="716" cy="446" r="11" fill="#fb8c00"/>
+    <circle cx="740" cy="442" r="11" fill="#fb8c00"/>
+    <circle cx="764" cy="446" r="11" fill="#fb8c00"/>
+    <circle cx="728" cy="436" r="11" fill="#fb8c00"/>
+    <circle cx="752" cy="436" r="11" fill="#fb8c00"/>
+    <rect x="694" y="449" width="92" height="11" rx="5" fill="#8d5524"/>
+  </g>
+
+  <!-- Bananas lying in front of the stall -->
+  <g>
+    <ellipse cx="180" cy="554" rx="56" ry="7" fill="#000000" opacity="0.10"/>
+    <path d="M140 520 Q178 498 220 512 Q180 510 146 528 Z" fill="#ffd93b" stroke="#d4a017" stroke-width="2"/>
+    <path d="M150 536 Q186 516 226 528 Q188 528 154 544 Z" fill="#ffe15c" stroke="#d4a017" stroke-width="2"/>
+    <path d="M136 550 Q172 532 214 544 Q174 544 140 558 Z" fill="#ffd93b" stroke="#d4a017" stroke-width="2"/>
+    <circle cx="218" cy="512" r="2.5" fill="#6d4c41"/>
+    <circle cx="224" cy="528" r="2.5" fill="#6d4c41"/>
+    <circle cx="212" cy="544" r="2.5" fill="#6d4c41"/>
+  </g>
+</svg>

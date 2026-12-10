@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rafflesia arnoldii — A Lifecycle</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: #000; overflow: hidden;
+  }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+"use strict";
+/* =====================================================================
+   RAFFLESIA ARNOLDII — a cinematic, fully procedural lifecycle.
+   No external libraries. No reference images. Everything below is
+   drawn with the Canvas 2D API from math alone.
+
+   Biology encoded here:
+   - Rafflesia is a rootless, stemless endoparasite. For most of its
+     life it exists as a mass of thread-like filaments (thallus) growing
+     inside a host vine of the genus Tetrastigma, absorbing its nutrients
+     throughhaustoria.
+   - A knobby bud pushes through the bark, then swells over a few weeks
+     into one of the largest single flowers in the plant world.
+   - The open flower has five thick, leather-like petals mottled with
+     raised whitish warts, surrounding a large sunken central disk.
+   - It is a "corpse flower": the disk generates heat and the odor of
+     rotting flesh to attract carrion (flesh) flies, its pollinators.
+   - The bloom lasts under a week; the petals blacken, curl and the
+     whole flower collapses and rots back into the forest floor.
+   ===================================================================== */
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+/* ----------------------------- utilities ---------------------------- */
+const TAU = Math.PI * 2;
+const clamp = (x, a, b) => x < a ? a : (x > b ? b : x);
+const lerp  = (a, b, t) => a + (b - a) * t;
+function sstep(a, b, x){ x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
+const easeOutCubic   = t => 1 - Math.pow(1 - t, 3);
+const easeInOutCubic = t => t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function mix(c1, c2, t){
+  return [ lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t) ];
+}
+function rgba(c, a){ return 'rgba(' + (c[0]|0) + ',' + (c[1]|0) + ',' + (c[2]|0) + ',' + a + ')'; }
+
+/* --------------------------- global state --------------------------- */
+let W = 0, H = 0, DPR = 1;
+const TOTAL = 42;               // seconds for one full lifecycle loop
+let vineCanvas = null;          // pre-rendered host vine
+let grainPattern = null;        // film-grain tile
+
+/* Palette: fresh (vital) and withered (dead) colors, mixed by vitality. */
+const PAL = {
+  petalDeep: [ 92, 34, 28], petalDeepW: [ 44, 31, 23],
+  petalMid:  [142, 66, 53], petalMidW:  [ 68, 49, 37],
+  petalLite: [170, 94, 73], petalLiteW: [ 88, 66, 50],
+  wart:      [236, 224, 205], wartW:    [148, 136, 114],
+  diskRim:   [122, 54, 43],  diskRimW:  [ 60, 42, 32],
+  diskDeep:  [ 56, 20, 16],  diskDeepW: [ 22, 14, 10],
+};
+
+/* Flower geometry (world units). */
+const FR = 300;      // max flower radius
+const R0 = 42;       // petal base distance from center
+const PETL = 250;    // petal length at full bloom
+const PETW = 96;     // petal half-width at full bloom
+const DISK = 118;    // central disk radius
+const TILT = 0.82;   // vertical squash => viewing at an angle
+
+/* ------------------------- host vine model -------------------------- */
+const vineHW = 120;
+function vineCX(y){ return 16 * Math.sin(y * 0.004 + 1.7) + 7 * Math.sin(y * 0.011 + 0.5); }
+
+const vineDeco = { striations: [], moss: [], knots: [] };
+(function(){
+  const rng = mulberry32(99);
+  for (let i = 0; i < 42; i++)
+    vineDeco.striations.push({ off:(rng()-0.5)*200, phase:rng()*TAU, amp:2+rng()*4,
+                               w:0.5+rng()*1.5, a:0.05+rng()*0.10, dark:rng()<0.6 });
+  for (let i = 0; i < 10; i++)
+    vineDeco.moss.push({ y:(rng()-0.5)*1500, side:rng()<0.5?-1:1, r:22+rng()*55, a:0.10+rng()*0.14 });
+  for (let i = 0; i < 28; i++)
+    vineDeco.knots.push({ y:(rng()-0.5)*1700, off:(rng()-0.5)*180, r:2+rng()*6, a:0.18+rng()*0.30 });
+})();
+
+function buildVineCanvas(){
+  const res = 1.5, VW = 520, VH = 2400;
+  const c = document.createElement('canvas');
+  c.width = VW * res; c.height = VH * res;
+  const g = c.getContext('2d');
+  const X = wx => (wx + VW/2) * res;
+  const Y = wy => (wy + VH/2) * res;
+
+  g.beginPath();
+  const y0 = -VH/2, y1 = VH/2, step = 30;
+  for (let y = y0; y <= y1; y += step){
+    const x = X(vineCX(y) - vineHW);
+    if (y === y0) g.moveTo(x, Y(y)); else g.lineTo(x, Y(y));
+  }
+  for (let y = y1; y >= y0; y -= step) g.lineTo(X(vineCX(y) + vineHW), Y(y));
+  g.closePath();
+
+  const grad = g.createLinearGradient(X(-vineHW), 0, X(vineHW), 0);
+  grad.addColorStop(0.00, '#241a12');
+  grad.addColorStop(0.18, '#4a3322');
+  grad.addColorStop(0.50, '#6f4c31');
+  grad.addColorStop(0.82, '#4a3322');
+  grad.addColorStop(1.00, '#20160f');
+  g.fillStyle = grad; g.fill();
+
+  g.save(); g.clip();
+  for (const s of vineDeco.striations){
+    g.beginPath();
+    let started = false;
+    for (let y = y0; y <= y1; y += 24){
+      const x = vineCX(y) + s.off + s.amp * Math.sin(y * 0.02 + s.phase);
+      const px = X(x), py = Y(y);
+      if (!started){ g.moveTo(px, py); started = true; } else g.lineTo(px, py);
+    }
+    g.strokeStyle = s.dark ? 'rgba(20,12,8,' + s.a + ')' : 'rgba(150,110,70,' + s.a + ')';
+    g.lineWidth = s.w * res;
+    g.stroke();
+  }
+  for (const m of vineDeco.moss){
+    const x = vineCX(m.y) + m.side * vineHW * 0.55;
+    const rg = g.createRadialGradient(X(x), Y(m.y), 0, X(x), Y(m.y), m.r * res);
+    rg.addColorStop(0, 'rgba(70,95,45,' + m.a + ')');
+    rg.addColorStop(1, 'rgba(70,95,45,0)');
+    g.fillStyle = rg;
+    g.beginPath(); g.arc(X(x), Y(m.y), m.r * res, 0, TAU); g.fill();
+  }
+  for (const k of vineDeco.knots){
+    const x = vineCX(k.y) + k.off;
+    g.fillStyle = 'rgba(15,10,6,' + k.a + ')';
+    g.beginPath(); g.ellipse(X(x), Y(k.y), k.r * res, k.r * 0.6 * res, 0, 0, TAU); g.fill();
+  }
+  g.restore();
+  return c;
+}
+
+/* ------------------- parasitic filaments (thallus) ------------------ */
+const filaments = [];
+(function(){
+  const rng = mulberry32(1234);
+  const n = 18;
+  for (let i = 0; i < n; i++){
+    const up = i % 2 === 0;
+    const dirY = up ? -1 : 1;
+    const pts = [];
+    let cx = (rng() - 0.5) * 36, cy = (rng() - 0.5) * 26;
+    pts.push({ x: cx, y: cy, cum: 0 });
+    let total = 0;
+    const steps = 20 + Math.floor(rng() * 22);
+    for (let s = 0; s < steps; s++){
+      const wander = (rng() - 0.5) * 0.9;
+      const dx = Math.sin(wander) * 0.6 + (rng() - 0.5) * 0.3;
+      const dy = dirY;
+      const stepLen = 14 + rng() * 10;
+      let nx = cx + dx * stepLen * 0.5;
+      let ny = cy + dy * stepLen;
+      const cxx = vineCX(ny), maxOff = 92;
+      if (nx - cxx >  maxOff) nx = cxx + maxOff;
+      if (nx - cxx < -maxOff) nx = cxx - maxOff;
+      cx = nx; cy = ny; total += stepLen;
+      pts.push({ x: cx, y: cy, cum: total });
+    }
+    filaments.push({ pts, total });
+  }
+})();
+
+function drawFilPath(f, len, style, w){
+  ctx.beginPath();
+  let started = false;
+  for (const pt of f.pts){
+    if (pt.cum > len) break;
+    if (!started){ ctx.moveTo(pt.x, pt.y); started = true; } else ctx.lineTo(pt.x, pt.y);
+  }
+  ctx.strokeStyle = style; ctx.lineWidth = w; ctx.stroke();
+}
+function drawFilaments(growth, vis, time){
+  if (vis <= 0.01) return;
+  const pulse = 0.75 + 0.25 * Math.sin(time * 2.0);
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // soft thallus mass at the origin
+  const mg = ctx.createRadialGradient(0, 0, 0, 0, 0, 90);
+  mg.addColorStop(0, 'rgba(255,240,200,' + (0.16 * vis * pulse) + ')');
+  mg.addColorStop(1, 'rgba(255,240,200,0)');
+  ctx.fillStyle = mg;
+  ctx.beginPath(); ctx.arc(0, 0, 90, 0, TAU); ctx.fill();
+
+  for (const f of filaments){
+    const len = growth * f.total;
+    drawFilPath(f, len, 'rgba(255,240,200,' + (0.10 * vis) + ')', 6);
+    drawFilPath(f, len, 'rgba(255,235,180,' + (0.22 * vis * pulse) + ')', 2.5);
+    drawFilPath(f, len, 'rgba(255,250,232,' + (0.50 * vis) + ')', 1);
+  }
+  ctx.restore();
+}
+
+/* ------------------------------ the bud ----------------------------- */
+const budWarts = [];
+(function(){
+  const rng = mulberry32(3);
+  for (let i = 0; i < 20; i++){
+    const a = rng() * TAU, r = Math.sqrt(rng());
+    budWarts.push({ a, r, s: 2 + rng() * 3.5 });
+  }
+})();
+function drawBud(g, alpha){
+  if (alpha <= 0.01 || g <= 0) return;
+  const r = 26 + 84 * g;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // contact shadow on the bark
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(6, 10, r * 1.15, r * 1.05, 0, 0, TAU); ctx.fill();
+
+  const maturity = g;
+  const top = mix([112, 128, 72], [124, 60, 47], maturity);
+  const bot = mix([ 66,  82, 44], [ 78, 38, 30], maturity);
+  const grad = ctx.createRadialGradient(-r*0.3, -r*0.4, r*0.1, 0, 0, r*1.25);
+  grad.addColorStop(0.0, rgba(mix(top, [255,255,255], 0.18), 1));
+  grad.addColorStop(0.6, rgba(top, 1));
+  grad.addColorStop(1.0, rgba(bot, 1));
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.ellipse(0, 0, r * 1.05, r * 1.15, 0, 0, TAU); ctx.fill();
+
+  for (const wt of budWarts){
+    const x = Math.cos(wt.a) * wt.r * r * 0.8;
+    const y = Math.sin(wt.a) * wt.r * r * 0.9;
+    ctx.fillStyle = rgba(mix(bot, [0,0,0], 0.25), 0.5);
+    ctx.beginPath(); ctx.ellipse(x + 1, y + 1, wt.s, wt.s * 0.8, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = rgba(mix(top, [255,255,255], 0.25), 0.8);
+    ctx.beginPath(); ctx.ellipse(x, y, wt.s, wt.s * 0.8, 0, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------------------------- the flower ---------------------------- */
+const petalRot = [0.03, -0.02, 0.015, -0.03, 0.02];
+const petalWarts = [];
+(function(){
+  const rng = mulberry32(7);
+  for (let i = 0; i < 16; i++)
+    petalWarts.push({ t: 0.15 + rng() * 0.8, s: (rng() - 0.5) * 1.6, r: 2.5 + rng() * 4 });
+})();
+const diskWarts = [];
+(function(){
+  const rng = mulberry32(21);
+  for (let i = 0; i < 18; i++)
+    diskWarts.push({ a: rng() * TAU, r: 0.55 + rng() * 0.4, s: 1.5 + rng() * 2.5 });
+})();
+
+function petalW(t){
+  const rise = sstep(0, 0.55, t);
+  const fall = 1 - 0.7 * sstep(0.55, 1, t);
+  return rise * fall;
+}
+
+function drawPetal(b, decay, collapse, cDeep, cMid, cLite, wartC){
+  const L = lerp(70, PETL, easeOutCubic(b)) * (1 - 0.55 * collapse);
+  const Wd = lerp(120, PETW, b) * (1 - 0.45 * collapse);
+  const baseX = R0;
+  const N = 26;
+
+  ctx.beginPath();
+  for (let j = 0; j <= N; j++){
+    const t = j / N, x = baseX + t * L, y = Wd * petalW(t);
+    if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  const tipX = baseX + L, tipW = Wd * petalW(1);
+  ctx.quadraticCurveTo(tipX + L * 0.12, 0, tipX, -tipW);
+  for (let j = N; j >= 0; j--){
+    const t = j / N, x = baseX + t * L;
+    ctx.lineTo(x, -Wd * petalW(t));
+  }
+  ctx.closePath();
+
+  const g = ctx.createLinearGradient(baseX, 0, baseX + L, 0);
+  g.addColorStop(0.00, rgba(cDeep, 1));
+  g.addColorStop(0.45, rgba(cMid, 1));
+  g.addColorStop(0.80, rgba(cLite, 1));
+  g.addColorStop(1.00, rgba(mix(cLite, [0,0,0], 0.15), 1));
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = rgba(mix(cDeep, [0,0,0], 0.4), 0.5);
+  ctx.lineWidth = 2; ctx.stroke();
+
+  ctx.save();
+  ctx.clip();
+  // veins
+  ctx.strokeStyle = rgba(mix(cDeep, [0,0,0], 0.3), 0.35);
+  ctx.lineWidth = 1.4;
+  for (let k = -1; k <= 1; k++){
+    ctx.beginPath();
+    ctx.moveTo(baseX + L * 0.05, 0);
+    ctx.quadraticCurveTo(baseX + L * 0.5, k * Wd * 0.35, baseX + L * 0.95, k * Wd * 0.55);
+    ctx.stroke();
+  }
+  // warts
+  for (const wt of petalWarts){
+    const t = wt.t, x = baseX + t * L, y = wt.s * Wd * petalW(t) * 0.85;
+    const rr = wt.r * (0.6 + 0.4 * b);
+    ctx.fillStyle = rgba(wartC, 0.9);
+    ctx.beginPath(); ctx.ellipse(x, y, rr, rr * 0.8, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = rgba(mix(wartC, [255,255,255], 0.5), 0.5);
+    ctx.beginPath(); ctx.ellipse(x - rr*0.2, y - rr*0.2, rr*0.4, rr*0.3, 0, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawDisk(b, decay, collapse, v, wartC, time){
+  const Rd = DISK * (0.25 + 0.75 * b) * (1 - 0.5 * collapse);
+  if (Rd < 2) return;
+  const rim  = mix(PAL.diskRimW, PAL.diskRim, v);
+  const deep = mix(PAL.diskDeepW, PAL.diskDeep, v);
+
+  const g = ctx.createRadialGradient(0, 0, Rd * 0.1, 0, 0, Rd);
+  g.addColorStop(0.00, rgba(deep, 1));
+  g.addColorStop(0.55, rgba(mix(deep, rim, 0.5), 1));
+  g.addColorStop(0.85, rgba(rim, 1));
+  g.addColorStop(1.00, rgba(mix(rim, [0,0,0], 0.3), 1));
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(0, 0, Rd, Rd, 0, 0, TAU); ctx.fill();
+
+  ctx.strokeStyle = rgba(mix(rim, [255,255,255], 0.25), 0.6);
+  ctx.lineWidth = Rd * 0.06;
+  ctx.beginPath(); ctx.ellipse(0, 0, Rd * 0.86, Rd * 0.86, 0, 0, TAU); ctx.stroke();
+
+  ctx.strokeStyle = rgba(mix(deep, [0,0,0], 0.3), 0.5);
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 24; i++){
+    const a = i / 24 * TAU;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * Rd * 0.32, Math.sin(a) * Rd * 0.32);
+    ctx.lineTo(Math.cos(a) * Rd * 0.82, Math.sin(a) * Rd * 0.82);
+    ctx.stroke();
+  }
+
+  const pitR = Rd * 0.34;
+  const pg = ctx.createRadialGradient(0, 0, pitR * 0.2, 0, 0, pitR);
+  pg.addColorStop(0, 'rgba(0,0,0,0.9)');
+  pg.addColorStop(1, rgba(mix(deep, [0,0,0], 0.5), 0.9));
+  ctx.fillStyle = pg;
+  ctx.beginPath(); ctx.ellipse(0, 0, pitR, pitR, 0, 0, TAU); ctx.fill();
+
+  ctx.fillStyle = rgba(mix(rim, [255,255,255], 0.1), 0.9);
+  ctx.beginPath(); ctx.ellipse(0, -pitR * 0.1, pitR * 0.3, pitR * 0.5, 0, 0, TAU); ctx.fill();
+
+  for (const wt of diskWarts){
+    const a = wt.a, rr = wt.r * Rd;
+    ctx.fillStyle = rgba(wartC, 0.85);
+    ctx.beginPath(); ctx.ellipse(Math.cos(a)*rr, Math.sin(a)*rr, wt.s, wt.s*0.8, 0, 0, TAU); ctx.fill();
+  }
+}
+
+function drawFlower(b, decay, collapse, time, alpha){
+  const v = 1 - decay;
+  const sink = collapse * 70;
+  const tiltNow = TILT * (1 - 0.35 * collapse);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(0, sink);
+
+  // soft shadow cast on the host vine
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.5;
+  const sh = ctx.createRadialGradient(10, 20, 20, 10, 20, FR * 1.1);
+  sh.addColorStop(0, 'rgba(0,0,0,0.5)');
+  sh.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = sh;
+  ctx.beginPath(); ctx.ellipse(6, 26, FR * 1.05, FR * 0.9, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+
+  ctx.scale(1, tiltNow);
+  const breathe = 1 + 0.012 * Math.sin(time * 1.5) * (b * v);
+  ctx.scale(breathe, breathe);
+
+  const cDeep = mix(PAL.petalDeepW, PAL.petalDeep, v);
+  const cMid  = mix(PAL.petalMidW,  PAL.petalMid,  v);
+  const cLite = mix(PAL.petalLiteW, PAL.petalLite, v);
+  const wartC = mix(PAL.wartW, PAL.wart, v);
+
+  for (let i = 0; i < 5; i++){
+    const ang = -Math.PI / 2 + i * (TAU / 5) + petalRot[i];
+    ctx.save();
+    ctx.rotate(ang);
+    drawPetal(b, decay, collapse, cDeep, cMid, cLite, wartC);
+    ctx.restore();
+  }
+  drawDisk(b, decay, collapse, v, wartC, time);
+
+  // thermogenesis: a faint warm pulse from the disk while fresh
+  const heat = b * v;
+  if (heat > 0.01){
+    const Rd = DISK * (0.25 + 0.75 * b);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const pulse = 0.5 + 0.5 * Math.sin(time * 2.2);
+    const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, Rd * 1.6);
+    hg.addColorStop(0, 'rgba(255,120,40,' + (0.10 * heat * (0.6 + 0.4 * pulse)) + ')');
+    hg.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.ellipse(0, 0, Rd * 1.6, Rd * 1.6, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/* ------------------------- flies & odor wisps ----------------------- */
+const flies = [];
+function initFlies(){
+  const rng = mulberry32(555);
+  for (let i = 0; i < 5; i++){
+    flies.push({
+      baseR: 150 + rng() * 200, ra: 40 + rng() * 80,
+      wf: 0.5 + rng() * 0.8, ph: rng() * TAU,
+      angle: rng() * TAU, speed: (0.4 + rng() * 0.7) * (rng() < 0.5 ? 1 : -1),
+      ja: 8 + rng() * 18, jf1: 3 + rng() * 4, jp1: rng() * TAU,
+      jf2: 3 + rng() * 4, jp2: rng() * TAU,
+      wp: rng() * TAU, size: 0.8 + rng() * 0.6, x: 0, y: 0
+    });
+  }
+}
+function updateFlies(dt, time){
+  for (const f of flies){
+    f.angle += f.speed * dt;
+    f.wp += dt * 46;
+    const r = f.baseR + Math.sin(time * f.wf + f.ph) * f.ra;
+    f.x = Math.cos(f.angle) * r + Math.sin(time * f.jf1 + f.jp1) * f.ja;
+    f.y = Math.sin(f.angle) * r * 0.75 - 30 + Math.cos(time * f.jf2 + f.jp2) * f.ja;
+  }
+}
+function drawFlies(alpha){
+  if (alpha <= 0.01) return;
+  ctx.save();
+  for (const f of flies){
+    const orient = f.angle + Math.PI / 2;
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.globalAlpha = alpha;
+    ctx.rotate(orient);
+    ctx.scale(f.size, f.size);
+    const flap = Math.abs(Math.sin(f.wp));
+    ctx.fillStyle = 'rgba(200,210,220,0.25)';
+    ctx.save(); ctx.rotate(0.5);
+    ctx.beginPath(); ctx.ellipse(-2, -6, 9, 3.5 * (0.4 + 0.6 * flap), -0.5, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.rotate(-0.5);
+    ctx.beginPath(); ctx.ellipse(-2, 6, 9, 3.5 * (0.4 + 0.6 * flap), 0.5, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(15,12,10,0.95)';
+    ctx.beginPath(); ctx.ellipse(0, 0, 6, 2.6, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(5, 0, 2.2, 1.8, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+const wisps = [];
+function updateWisps(dt, active){
+  if (active && wisps.length < 40 && Math.random() < dt * 8){
+    wisps.push({ x:(Math.random()-0.5)*80, y:-10+(Math.random()-0.5)*40,
+                 vx:(Math.random()-0.5)*12, vy:-20-Math.random()*25,
+                 life:0, max:2+Math.random()*2, r:8+Math.random()*16 });
+  }
+  for (let i = wisps.length - 1; i >= 0; i--){
+    const w = wisps[i]; w.life += dt;
+    if (w.life > w.max){ wisps.splice(i, 1); continue; }
+    w.x += w.vx * dt + Math.sin((w.life + w.r)) * 8 * dt;
+    w.y += w.vy * dt;
+    w.vy *= 0.995;
+  }
+}
+function drawWisps(alpha){
+  if (!wisps.length) return;
+  ctx.save();
+  for (const w of wisps){
+    const t = w.life / w.max;
+    const a = alpha * 0.12 * (1 - t) * Math.min(1, t * 4);
+    const r = w.r * (0.6 + t * 1.6);
+    const g = ctx.createRadialGradient(w.x, w.y, 0, w.x, w.y, r);
+    g.addColorStop(0, 'rgba(150,170,110,' + a + ')');
+    g.addColorStop(1, 'rgba(150,170,110,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(w.x, w.y, r, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* --------------------------- environment ---------------------------- */
+const foliage = [];
+(function(){
+  const rng = mulberry32(77);
+  for (let i = 0; i < 9; i++)
+    foliage.push({ x:rng(), y:0.1+rng()*0.9, r:0.2+rng()*0.4, a:0.05+rng()*0.1, hue:90+rng()*40 });
+})();
+function drawBackground(){
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0.00, '#0d1510');
+  g.addColorStop(0.55, '#0a0f0b');
+  g.addColorStop(1.00, '#040704');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (const f of foliage){
+    const R = f.r * Math.min(W, H);
+    const rg = ctx.createRadialGradient(f.x*W, f.y*H, 0, f.x*W, f.y*H, R);
+    rg.addColorStop(0, 'hsla(' + f.hue + ',30%,12%,' + f.a + ')');
+    rg.addColorStop(1, 'hsla(120,30%,8%,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(f.x*W, f.y*H, R, 0, TAU); ctx.fill();
+  }
+}
+
+const rays = [];
+(function(){
+  const rng = mulberry32(88);
+  for (let i = 0; i < 4; i++)
+    rays.push({ x:0.15+rng()*0.7, w:30+rng()*60, a:0.05+rng()*0.06,
+                sp:0.1+rng()*0.2, ph:rng()*TAU, amp:20+rng()*40, skew:(rng()-0.5)*0.5 });
+})();
+function drawRays(time){
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const r of rays){
+    const sway = Math.sin(time * r.sp + r.ph) * r.amp;
+    const topX = r.x * W + sway;
+    const grad = ctx.createLinearGradient(topX, 0, topX + r.skew * H, H);
+    grad.addColorStop(0, 'rgba(255,240,200,' + r.a + ')');
+    grad.addColorStop(1, 'rgba(255,240,200,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(topX - r.w, 0);
+    ctx.lineTo(topX + r.w, 0);
+    ctx.lineTo(topX + r.skew * H + r.w * 2.2, H);
+    ctx.lineTo(topX + r.skew * H - r.w * 2.2, H);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+const motes = [];
+function initMotes(){
+  const rng = mulberry32(31);
+  for (let i = 0; i < 70; i++)
+    motes.push({ x:rng(), y:rng(), z:0.3+rng()*0.7, s:0.6+rng()*2.2,
+                 sp:0.004+rng()*0.02, ph:rng()*TAU, drift:(rng()-0.5) });
+}
+function drawMotes(time, dt){
+  ctx.save();
+  for (const m of motes){
+    m.y -= m.sp * dt * (0.3 + m.z);
+    m.x += m.drift * dt * 0.01;
+    if (m.y < -0.02){ m.y = 1.02; m.x = Math.random(); }
+    if (m.x < -0.02) m.x = 1.02;
+    if (m.x > 1.02) m.x = -0.02;
+    const a = 0.05 + 0.10 * m.z * (0.6 + 0.4 * Math.sin(time * 2 + m.ph));
+    ctx.fillStyle = 'rgba(220,230,200,' + a + ')';
+    ctx.beginPath(); ctx.arc(m.x * W, m.y * H, m.s * m.z * 2, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ------------------------------ camera ------------------------------ */
+const CAM = [
+  [0.00, 0, -30, 2.30],
+  [0.10, 0, -10, 1.90],
+  [0.16, 0,   0, 1.50],
+  [0.26, 0,   0, 1.25],
+  [0.40, 0,   0, 1.02],
+  [0.50, 0,   5, 1.15],
+  [0.60, 0,  10, 1.45],
+  [0.72, 0,  10, 1.35],
+  [0.80, 0,  30, 1.05],
+  [0.92, 0,  50, 1.15],
+  [1.00, 0,  60, 1.05],
+];
+function cameraAt(p){
+  for (let i = 0; i < CAM.length - 1; i++){
+    if (p >= CAM[i][0] && p <= CAM[i+1][0]){
+      const t = (p - CAM[i][0]) / (CAM[i+1][0] - CAM[i][0]);
+      const e = t * t * (3 - 2 * t);
+      return { fx: lerp(CAM[i][1], CAM[i+1][1], e),
+               fy: lerp(CAM[i][2], CAM[i+1][2], e),
+               zoom: lerp(CAM[i][3], CAM[i+1][3], e) };
+    }
+  }
+  const l = CAM[CAM.length - 1];
+  return { fx:l[1], fy:l[2], zoom:l[3] };
+}
+function applyCamera(cam){
+  const S = (Math.min(W, H) / 900) * cam.zoom;
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(S, S);
+  ctx.translate(-cam.fx, -cam.fy);
+}
+
+/* ------------------------- timeline params -------------------------- */
+function computeParams(p){
+  return {
+    cam: cameraAt(p),
+    filamentGrowth: sstep(0.00, 0.12, p),
+    xray: 1 - sstep(0.10, 0.17, p),
+    budGrowth: sstep(0.13, 0.36, p),
+    budAlpha: sstep(0.13, 0.17, p) * (1 - sstep(0.42, 0.55, p)),
+    bloom: sstep(0.40, 0.58, p),
+    decay: sstep(0.74, 0.92, p),
+    collapse: sstep(0.86, 0.96, p),
+    flyAlpha: sstep(0.52, 0.58, p) * (1 - sstep(0.72, 0.78, p)),
+    flowerAlpha: 1 - sstep(0.94, 1.00, p),
+  };
+}
+
+/* ------------------------------- text ------------------------------- */
+function textWidthSpaced(text, spacing){
+  let w = 0;
+  for (const ch of text) w += ctx.measureText(ch).width + spacing;
+  return w - spacing;
+}
+function drawSpaced(text, cx, y, spacing){
+  const prevAlign = ctx.textAlign;
+  ctx.textAlign = 'left';
+  const total = textWidthSpaced(text, spacing);
+  let x = cx - total / 2;
+  for (const ch of text){
+    ctx.fillText(ch, x, y);
+    x += ctx.measureText(ch).width + spacing;
+  }
+  ctx.textAlign = prevAlign;
+}
+function drawWrapped(text, cx, y, maxW, lh){
+  const words = text.split(' ');
+  const lines = []; let cur = '';
+  for (const w of words){
+    const test = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && cur){ lines.push(cur); cur = w; }
+    else cur = test;
+  }
+  if (cur) lines.push(cur);
+  const startY = y - (lines.length - 1) * lh / 2;
+  ctx.textAlign = 'center';
+  for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], cx, startY + i * lh);
+  ctx.textAlign = 'left';
+}
+function fadeInOut(p, a, b, c, d){
+  if (p < a || p > d) return 0;
+  if (p < b) return sstep(a, b, p);
+  if (p > c) return 1 - sstep(c, d, p);
+  return 1;
+}
+
+const captions = [
+  { start:0.080, end:0.140, head:'THE HIDDEN THALLUS',
+    body:'For years Rafflesia lives as a mass of thread-like filaments inside a Tetrastigma vine, drawing water and nutrients from its host.' },
+  { start:0.150, end:0.255, head:'THE BUD EMERGES',
+    body:'A knobby bud breaks through the bark, swelling with the strength of its stolen harvest.' },
+  { start:0.265, end:0.395, head:'A SWELL WITHOUT PRECEDENT',
+    body:'In a matter of weeks the bud balloons toward an enormous size — among the largest single flowers in the plant world.' },
+  { start:0.405, end:0.575, head:'THE BLOOM OPENS',
+    body:'Five thick, leather-like petals unfold to reveal a vast sunken disk.' },
+  { start:0.585, end:0.735, head:'CORPSE FLOWER',
+    body:'The disk radiates warmth and the reek of carrion, summoning flesh flies to carry its pollen.' },
+  { start:0.745, end:0.915, head:'COLLAPSE',
+    body:'In under a week the petals blacken and curl; the great flower sinks and rots back into the forest floor.' },
+];
+
+function drawTitle(p){
+  const a = fadeInOut(p, 0.015, 0.045, 0.060, 0.085);
+  if (a <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.textBaseline = 'middle';
+  const fs = Math.min(W * 0.09, 84);
+  ctx.fillStyle = '#e8e0d0';
+  ctx.font = '300 ' + fs + 'px Georgia, "Times New Roman", serif';
+  drawSpaced('RAFFLESIA', W / 2, H * 0.42, fs * 0.18);
+  ctx.font = 'italic 300 ' + Math.min(W * 0.028, 22) + 'px Georgia, serif';
+  ctx.fillStyle = 'rgba(220,210,190,0.8)';
+  drawSpaced('arnoldii — a lifecycle', W / 2, H * 0.42 + fs * 0.72, 2);
+  ctx.restore();
+}
+function drawCaption(c, p){
+  const a = fadeInOut(p, c.start, c.start + 0.02, c.end - 0.02, c.end);
+  if (a <= 0) return;
+  const y = H * 0.80;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#d8cbb2';
+  ctx.font = '600 ' + Math.min(W * 0.02, 17) + 'px Georgia, serif';
+  drawSpaced(c.head, W / 2, y - 22, 3);
+  ctx.strokeStyle = 'rgba(200,180,140,0.4)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(W/2 - 40, y - 6); ctx.lineTo(W/2 + 40, y - 6); ctx.stroke();
+  ctx.fillStyle = 'rgba(230,224,210,0.9)';
+  ctx.font = 'italic 300 ' + Math.min(W * 0.024, 20) + 'px Georgia, serif';
+  drawWrapped(c.body, W / 2, y + 16, Math.min(W * 0.7, 640), 26);
+  ctx.restore();
+}
+function drawProgress(p){
+  const bw = Math.min(W * 0.3, 260), x = W/2 - bw/2, y = H * 0.90;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + bw, y); ctx.stroke();
+  ctx.strokeStyle = 'rgba(230,200,150,0.7)';
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + bw * p, y); ctx.stroke();
+  ctx.restore();
+}
+function drawUI(p){
+  drawTitle(p);
+  for (const c of captions) drawCaption(c, p);
+  drawProgress(p);
+}
+
+/* --------------------------- post effects --------------------------- */
+function drawVignette(){
+  const g = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.35, W/2, H/2, Math.max(W,H)*0.75);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(0,0,0,0.55)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function initGrain(){
+  const n = document.createElement('canvas');
+  n.width = n.height = 140;
+  const g = n.getContext('2d');
+  const id = g.createImageData(140, 140);
+  for (let i = 0; i < id.data.length; i += 4){
+    const v = Math.random() * 255;
+    id.data[i] = v; id.data[i+1] = v; id.data[i+2] = v;
+    id.data[i+3] = 18;
+  }
+  g.putImageData(id, 0, 0);
+  grainPattern = ctx.createPattern(n, 'repeat');
+}
+function drawGrain(time){
+  if (!grainPattern) return;
+  ctx.save();
+  ctx.globalAlpha = 0.6;
+  const ox = (Math.sin(time * 60) * 40) | 0, oy = (Math.cos(time * 53) * 40) | 0;
+  ctx.translate(ox, oy);
+  ctx.fillStyle = grainPattern;
+  ctx.fillRect(-80, -80, W + 160, H + 160);
+  ctx.restore();
+}
+function drawLetterbox(){
+  const bar = H * 0.05;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, bar);
+  ctx.fillRect(0, H - bar, W, bar);
+}
+function drawFade(p){
+  let a = 1 - sstep(0, 0.035, p);
+  a += sstep(0.965, 1, p);
+  a = clamp(a, 0, 1);
+  if (a > 0){ ctx.fillStyle = 'rgba(0,0,0,' + a + ')'; ctx.fillRect(0, 0, W, H); }
+}
+
+/* ------------------------------ render ------------------------------ */
+function drawVine(xray){
+  ctx.save();
+  ctx.globalAlpha = 1 - 0.62 * xray;
+  ctx.drawImage(vineCanvas, -260, -1200, 520, 2400);
+  ctx.restore();
+}
+function render(p, time, dt, params){
+  drawBackground();
+  drawRays(time);
+
+  ctx.save();
+  applyCamera(params.cam);
+  drawVine(params.xray);
+  drawFilaments(params.filamentGrowth, params.xray, time);
+  drawBud(params.budGrowth, params.budAlpha);
+  if (params.bloom > 0.001)
+    drawFlower(params.bloom, params.decay, params.collapse, time, params.flowerAlpha);
+  drawFlies(params.flyAlpha);
+  drawWisps(params.flyAlpha);
+  ctx.restore();
+
+  drawMotes(time, dt);
+  drawVignette();
+  drawGrain(time);
+  drawLetterbox();
+  drawUI(p);
+  drawFade(p);
+}
+
+/* ------------------------------- loop ------------------------------- */
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+}
+window.addEventListener('resize', resize);
+
+let start = null, last = null;
+function frame(now){
+  if (start === null){ start = now; last = now; }
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const elapsed = (now - start) / 1000;
+  const time = elapsed;
+  const p = (elapsed % TOTAL) / TOTAL;
+
+  const params = computeParams(p);
+  updateFlies(dt, time);
+  updateWisps(dt, params.flyAlpha > 0.25);
+
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  render(p, time, dt, params);
+  requestAnimationFrame(frame);
+}
+
+/* ------------------------------- init ------------------------------- */
+resize();
+vineCanvas = buildVineCanvas();
+initGrain();
+initFlies();
+initMotes();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

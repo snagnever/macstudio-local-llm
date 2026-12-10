@@ -3,3 +3,8 @@
 # Qwen4 arm in stage B. It runs after stage E: CAMPAIGN_STAGES=l bash scripts/campaign.sh.
 l download bash scripts/download.sh
 l lora-chosen bash scripts/run-lora.sh "$(python3 -c 'import json; print(json.load(open("results/chosen.json"))["arm"])')" --reps 3
+
+# Stage D re-run (2026-12-10): the 4 stunt-car SVGBench tasks. Stage D asked for the slug 'stunt-car-fire-ring',
+# which matches no question (the prompt says 'circle of fire'); the benchmark slug is 'stunt-car' (question 6).
+l svgbench-stunt-chosen CHOSEN=$(python3 -c 'import json;print(json.load(open("results/chosen.json"))["arm"])') || exit 1; CHOSEN_PACK=${CHOSEN%?}; PROFILE=agente HARNESS_CONTEXT=262144 HARNESS_MAX_OUTPUT=131072 bash scripts/run-arm.sh $CHOSEN 262144 --tag svgbench-stunt --exec "rc=0; for s in stunt-car stunt-car-animated stunt-car-v2 stunt-car-v3; do bash \"$CAMPAIGN/scripts/with-proxy.sh\" 8586 \"$CAMPAIGN/logs/proxy/svgbench-stunt-chosen.jsonl\" python3 \"$CAMPAIGN/scripts/specialist.py\" --out \"$CAMPAIGN/results/specialist\" --logs \"$CAMPAIGN/logs/specialist\" --pack $CHOSEN_PACK --arm $CHOSEN --svgbench \$s --rep 1 || rc=1; done; exit \$rc"
+l svgbench-stunt-k2 PROFILE=agente HARNESS_CONTEXT=262144 HARNESS_MAX_OUTPUT=131072 bash scripts/run-arm.sh k2k 262144 --tag svgbench-stunt --exec "rc=0; for s in stunt-car stunt-car-animated stunt-car-v2 stunt-car-v3; do bash \"$CAMPAIGN/scripts/with-proxy.sh\" 8586 \"$CAMPAIGN/logs/proxy/svgbench-stunt-k2.jsonl\" python3 \"$CAMPAIGN/scripts/specialist.py\" --out \"$CAMPAIGN/results/specialist\" --logs \"$CAMPAIGN/logs/specialist\" --pack k2 --arm k2k --svgbench \$s --rep 1 || rc=1; done; exit \$rc"

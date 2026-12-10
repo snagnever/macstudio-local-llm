@@ -1,0 +1,29 @@
+{
+ "rubric": [
+  {
+   "item": "no-external: true",
+   "result": "pass"
+  },
+  {
+   "item": "text: rafflesia",
+   "result": "pass"
+  },
+  {
+   "item": "selector: canvas, svg",
+   "result": "pass"
+  },
+  {
+   "item": "selector: script",
+   "result": "pass"
+  }
+ ],
+ "console_errors": [
+  "[75313:137546279:1210/185214.292233:INFO:CONSOLE:661] \"Uncaught TypeError: Assignment to constant variable.\", source: file:///index.html (661)"
+ ],
+ "frames": [
+  "frame-0.png",
+  "frame-1000.png",
+  "frame-2000.png",
+  "frame-4000.png"
+ ]
+}

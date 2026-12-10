@@ -165,3 +165,14 @@ def test_rules_cli_reads_results_files(tmp_path):
     got = json.loads(out.read_text())
     assert got["toolcall_guard"]["verdict"] is True and got["language_guard"]["verdict"] is True
     assert got["quant"]["verdict"] is None and "probe_cap" not in got
+
+
+def test_specialist_rules_accept_pack_names():
+    """specialist.py names its folders and the pairs key by pack (k2, q6); the rules take the arm (k2k, q6h)."""
+    key = {"p1": {"A": "q6", "B": "k2", "task": "rubik"}, "p2": {"A": "k2", "B": "q6", "task": "horse"}}
+    d = {"specialist": {"claude": {"p1": "A", "p2": "B"}, "user": None, "key": key, "auto": None,
+                        "walls": {"3d": {"q6": [100.0, 120.0], "k2": [200.0, 220.0]}}}}
+    r = rules.category_win(d, "3d", "q6h")
+    assert r["verdict"] is True
+    assert r["inputs"]["win_or_tie_rate"] == {"claude": 1.0}
+    assert r["inputs"]["median_wall_chosen_s"] == 110.0 and r["inputs"]["median_wall_base_s"] == 210.0

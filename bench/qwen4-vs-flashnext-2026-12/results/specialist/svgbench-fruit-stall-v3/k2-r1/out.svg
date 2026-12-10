@@ -1,0 +1,413 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">Fruit stall in the market</title>
+  <desc id="desc">A striped awning shades a wooden market fruit stall stacked with crates of apples, oranges, lemons, bananas, melons and pineapples, with a hanging scale, price boards, a chalkboard sign and a cat asleep on the cobbles.</desc>
+
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9dcf2"/>
+      <stop offset="0.55" stop-color="#dceef0"/>
+      <stop offset="1" stop-color="#fbeed2"/>
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c9b596"/>
+      <stop offset="1" stop-color="#a78f6d"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c68f5c"/>
+      <stop offset="1" stop-color="#8d5c34"/>
+    </linearGradient>
+    <linearGradient id="woodDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8e6039"/>
+      <stop offset="1" stop-color="#5d3c22"/>
+    </linearGradient>
+    <linearGradient id="backWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7c5a3a"/>
+      <stop offset="1" stop-color="#5a3f27"/>
+    </linearGradient>
+    <linearGradient id="awningRed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e05a50"/>
+      <stop offset="1" stop-color="#b83227"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffe9a8" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/>
+    </radialGradient>
+
+    <clipPath id="awningClip">
+      <path d="M100,96 H700 V152 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 Z"/>
+    </clipPath>
+
+    <!-- ===== fruit symbols (centred on 0,0) ===== -->
+    <g id="apple">
+      <circle r="11" fill="#d63a3a"/>
+      <path d="M-11,0 a11,11 0 0 0 11,11 a6,5 0 0 1 -9,-11 z" fill="#b32a2c" opacity="0.6"/>
+      <path d="M0,-10 q3,-6 7,-7" stroke="#6b4426" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <path d="M1,-12 q7,-5 11,0 q-6,5 -11,0 z" fill="#4f9a46"/>
+      <circle cx="-4" cy="-4" r="2.6" fill="#fff" opacity="0.35"/>
+    </g>
+    <g id="orange">
+      <circle r="11" fill="#f3901d"/>
+      <path d="M-11,0 a11,11 0 0 0 22,0 a9,9 0 0 1 -22,0 z" fill="#d9761a" opacity="0.7"/>
+      <circle cx="0" cy="-10" r="2" fill="#4f8a3c"/>
+      <path d="M1,-11 q6,-4 9,-1 q-5,4 -9,1 z" fill="#4f9a46"/>
+      <circle cx="-4" cy="-4" r="2.4" fill="#fff" opacity="0.35"/>
+    </g>
+    <g id="lemon">
+      <ellipse rx="12" ry="9" fill="#f2d63c"/>
+      <path d="M-12,0 a12,9 0 0 0 24,0 a10,7 0 0 1 -24,0 z" fill="#dcc02a" opacity="0.8"/>
+      <circle cx="12" cy="0" r="2" fill="#e3c93a"/>
+      <circle cx="-4" cy="-3" r="2.2" fill="#fff" opacity="0.4"/>
+    </g>
+    <g id="pear">
+      <path d="M0,-12 q7,3 7,10 q0,10 -7,13 q-7,-3 -7,-13 q0,-7 7,-10 z" fill="#a8bf4a"/>
+      <path d="M0,-12 q7,3 7,10 q0,10 -7,13 z" fill="#8ea63a" opacity="0.75"/>
+      <path d="M0,-12 q1,-6 5,-8" stroke="#6b4426" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    </g>
+    <g id="peach">
+      <circle r="10" fill="#f79b6d"/>
+      <path d="M-10,0 a10,10 0 0 0 10,10 a6,6 0 0 1 -8,-10 z" fill="#dd7b52" opacity="0.7"/>
+      <path d="M0,-9 q4,-5 9,-4 q-3,6 -9,4 z" fill="#4f9a46"/>
+    </g>
+    <g id="banana">
+      <path d="M-19,-8 q3,17 21,20 q10,2 13,-3 q-4,9 -15,8 q-20,-3 -24,-21 q-1,-6 5,-4 z" fill="#e8b62c"/>
+      <path d="M-18,-7 q4,15 20,18 q8,2 11,-1" stroke="#f6d34f" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path d="M15,9 q4,0 5,-3" stroke="#7a5a20" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    </g>
+    <g id="grapes">
+      <g fill="#7c4fa8">
+        <circle cx="0" cy="0" r="5.4"/><circle cx="-9" cy="4" r="5.4"/><circle cx="9" cy="4" r="5.4"/>
+        <circle cx="-5" cy="12" r="5.4"/><circle cx="5" cy="12" r="5.4"/><circle cx="0" cy="20" r="5.4"/>
+      </g>
+      <g fill="#9165bb">
+        <circle cx="-4.5" cy="1.5" r="2"/><circle cx="-9" cy="9" r="1.8"/>
+      </g>
+      <path d="M0,-4 q2,-7 8,-9" stroke="#6b4426" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    </g>
+    <g id="melon">
+      <circle r="19" fill="#3f7a3a"/>
+      <g stroke="#24512a" stroke-width="3" fill="none" opacity="0.9">
+        <path d="M-13,-14 q7,14 0,28"/>
+        <path d="M0,-19 q6,19 0,38"/>
+        <path d="M13,-14 q-7,14 0,28"/>
+      </g>
+      <path d="M0,-19 q3,-5 8,-6" stroke="#4f7a34" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <circle cx="-7" cy="-8" r="3.4" fill="#fff" opacity="0.22"/>
+    </g>
+    <g id="melonSlice">
+      <path d="M-24,0 a24,24 0 0 1 48,0 z" fill="#e5484f"/>
+      <path d="M-24,0 a24,24 0 0 1 48,0 z" fill="none" stroke="#f6f1e2" stroke-width="4"/>
+      <path d="M-28,0 a28,28 0 0 1 56,0 z" fill="none" stroke="#356b33" stroke-width="6"/>
+      <g fill="#2f2119">
+        <ellipse cx="-10" cy="-7" rx="1.8" ry="2.6"/><ellipse cx="2" cy="-11" rx="1.8" ry="2.6"/><ellipse cx="12" cy="-6" rx="1.8" ry="2.6"/>
+      </g>
+    </g>
+    <g id="pineapple">
+      <ellipse cy="6" rx="15" ry="21" fill="#e2a63a"/>
+      <g stroke="#b97f24" stroke-width="1.8" opacity="0.9">
+        <path d="M-14,-4 L14,14"/><path d="M-14,4 L14,-14"/><path d="M-11,10 L11,24" opacity="0.6"/>
+      </g>
+      <g fill="#4f8a3c">
+        <path d="M0,-14 q-2,-16 -8,-21 q9,3 10,19 z"/>
+        <path d="M0,-14 q2,-16 8,-21 q-9,3 -10,19 z"/>
+        <path d="M0,-14 q-11,-9 -19,-9 q8,7 17,12 z"/>
+        <path d="M0,-14 q11,-9 19,-9 q-8,7 -17,12 z"/>
+      </g>
+    </g>
+    <g id="coconut">
+      <circle r="12" fill="#77533a"/>
+      <circle cx="-4" cy="-4" r="3" fill="#8f6a4c"/>
+      <g fill="#4a3222"><circle cx="-3" cy="1" r="1.6"/><circle cx="3" cy="0" r="1.6"/><circle cx="0" cy="5" r="1.6"/></g>
+    </g>
+    <g id="strawberry">
+      <path d="M0,11 q-9,-3 -9,-11 q0,-6 9,-6 q9,0 9,6 q0,8 -9,11 z" fill="#d8353f"/>
+      <path d="M-7,-13 q7,-6 14,0 q-7,4 -14,0 z" fill="#4f9a46"/>
+      <g fill="#f7e08a"><circle cx="-3" cy="-3" r="1.1"/><circle cx="3" cy="-1" r="1.1"/><circle cx="-1" cy="4" r="1.1"/><circle cx="5" cy="5" r="1.1"/></g>
+    </g>
+    <g id="crate">
+      <rect x="-40" y="-21" width="80" height="42" rx="3" fill="url(#wood)" stroke="#6b4527" stroke-width="2"/>
+      <path d="M-40,-7 H40 M-40,7 H40" stroke="#7d5330" stroke-width="1.6" opacity="0.8"/>
+      <path d="M-22,-21 V21 M22,-21 V21" stroke="#7d5330" stroke-width="1.4" opacity="0.45"/>
+    </g>
+    <g id="tag">
+      <path d="M0,0 V-26" stroke="#8a6a44" stroke-width="2"/>
+      <rect x="-30" y="-48" width="60" height="24" rx="3" fill="#f8f1de" stroke="#8a6a44" stroke-width="2"/>
+    </g>
+    <g id="person">
+      <circle cx="0" cy="-46" r="11" fill="currentColor"/>
+      <path d="M-15,0 q0,-32 15,-34 q15,2 15,34 z" fill="currentColor"/>
+    </g>
+  </defs>
+
+  <!-- ===== sky ===== -->
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <circle cx="726" cy="58" r="72" fill="url(#sunGlow)"/>
+  <circle cx="726" cy="58" r="30" fill="#ffdf85"/>
+  <g fill="#ffffff" opacity="0.75">
+    <ellipse cx="120" cy="72" rx="46" ry="17"/><ellipse cx="160" cy="62" rx="32" ry="14"/>
+    <ellipse cx="470" cy="46" rx="40" ry="14"/><ellipse cx="505" cy="55" rx="28" ry="11"/>
+  </g>
+
+  <!-- ===== distant market rows ===== -->
+  <g opacity="0.55">
+    <g fill="#9aa79c">
+      <rect x="6" y="300" width="8" height="170"/><rect x="86" y="300" width="8" height="170"/>
+      <path d="M0,262 L104,262 L96,300 L8,300 Z"/>
+      <rect x="706" y="300" width="8" height="170"/><rect x="786" y="300" width="8" height="170"/>
+      <path d="M696,262 L800,262 L792,300 L704,300 Z"/>
+    </g>
+    <g fill="#c4756b">
+      <path d="M0,262 L26,262 L22,300 L8,300 Z"/><path d="M52,262 L78,262 L74,300 L60,300 Z"/>
+      <path d="M696,262 L722,262 L718,300 L704,300 Z"/><path d="M748,262 L774,262 L770,300 L756,300 Z"/>
+    </g>
+    <g fill="#8f9d8f">
+      <rect x="10" y="360" width="82" height="14"/><rect x="704" y="360" width="82" height="14"/>
+      <rect x="10" y="374" width="82" height="96" opacity="0.6"/><rect x="704" y="374" width="82" height="96" opacity="0.6"/>
+    </g>
+  </g>
+
+  <!-- ===== ground ===== -->
+  <rect x="0" y="462" width="800" height="138" fill="url(#ground)"/>
+  <rect x="0" y="462" width="800" height="7" fill="#8f7a5b" opacity="0.5"/>
+  <g stroke="#9a8462" stroke-width="2" fill="none" opacity="0.5">
+    <path d="M0,502 H800"/><path d="M0,544 H800"/>
+    <path d="M60,462 V502 M190,462 V502 M330,462 V502 M470,462 V502 M610,462 V502 M740,462 V502"/>
+    <path d="M120,502 V544 M260,502 V544 M400,502 V544 M540,502 V544 M680,502 V544"/>
+    <path d="M50,544 V600 M200,544 V600 M350,544 V600 M500,544 V600 M650,544 V600 M780,544 V600"/>
+  </g>
+
+  <!-- shoppers in the lane -->
+  <g opacity="0.35">
+    <use href="#person" x="46" y="470" style="color:#6f6152"/>
+    <use href="#person" x="756" y="470" style="color:#6f6152"/>
+    <use href="#person" x="712" y="466" style="color:#7d6e5d"/>
+  </g>
+
+  <!-- ===== stall frame ===== -->
+  <ellipse cx="400" cy="478" rx="330" ry="20" fill="#4a3a26" opacity="0.22"/>
+  <rect x="112" y="100" width="16" height="378" fill="url(#woodDark)"/>
+  <rect x="672" y="100" width="16" height="378" fill="url(#woodDark)"/>
+  <rect x="108" y="466" width="24" height="14" fill="#4d3220"/>
+  <rect x="668" y="466" width="24" height="14" fill="#4d3220"/>
+
+  <!-- back board with shelves -->
+  <rect x="140" y="176" width="520" height="216" fill="url(#backWall)"/>
+  <g stroke="#4a3320" stroke-width="1.5" opacity="0.55">
+    <path d="M190,176 V392 M240,176 V392 M290,176 V392 M340,176 V392 M390,176 V392 M440,176 V392 M490,176 V392 M540,176 V392 M590,176 V392 M640,176 V392"/>
+  </g>
+  <rect x="148" y="228" width="504" height="10" fill="#3f2b1b"/>
+  <rect x="148" y="282" width="504" height="10" fill="#3f2b1b"/>
+  <rect x="140" y="176" width="520" height="22" fill="#2b1c10" opacity="0.3"/>
+  <rect x="140" y="372" width="520" height="20" fill="#2b1c10" opacity="0.25"/>
+
+  <!-- upper shelf produce -->
+  <g>
+    <use href="#pineapple" x="178" y="206"/>
+    <use href="#pineapple" x="216" y="208"/>
+    <use href="#coconut" x="256" y="216"/>
+    <use href="#coconut" x="284" y="216"/>
+    <use href="#melon" x="336" y="209"/>
+    <use href="#melon" x="378" y="209"/>
+    <use href="#melon" x="420" y="209"/>
+    <use href="#grapes" x="462" y="203"/>
+    <use href="#grapes" x="492" y="203"/>
+    <use href="#orange" x="530" y="217"/>
+    <use href="#orange" x="552" y="217"/>
+    <use href="#orange" x="541" y="205"/>
+    <use href="#apple" x="580" y="217"/>
+    <use href="#apple" x="602" y="217"/>
+    <use href="#apple" x="591" y="205"/>
+    <use href="#peach" x="632" y="218"/>
+    <use href="#peach" x="614" y="218"/>
+  </g>
+
+  <!-- lower shelf produce -->
+  <g>
+    <use href="#melon" x="176" y="261" transform="scale(1.12) translate(-18,-31)"/>
+    <use href="#melon" x="216" y="261" transform="scale(1.12) translate(-22,-31)"/>
+    <use href="#melonSlice" x="268" y="282"/>
+    <use href="#melonSlice" x="330" y="282"/>
+    <use href="#melonSlice" x="392" y="282"/>
+    <use href="#pear" x="446" y="269"/>
+    <use href="#pear" x="470" y="269"/>
+    <use href="#pear" x="494" y="269"/>
+    <use href="#banana" x="556" y="266" transform="rotate(-6 556 266)"/>
+    <use href="#lemon" x="620" y="273"/>
+    <use href="#lemon" x="644" y="273"/>
+  </g>
+
+  <!-- bananas hanging from the awning -->
+  <g>
+    <path d="M196,152 V166" stroke="#6b4426" stroke-width="2"/>
+    <use href="#banana" x="196" y="176"/>
+    <use href="#banana" x="192" y="188" transform="rotate(8 192 188)"/>
+    <path d="M604,152 V166" stroke="#6b4426" stroke-width="2"/>
+    <use href="#banana" x="604" y="176" transform="scale(-1,1) translate(-1208,0)"/>
+    <use href="#banana" x="600" y="188" transform="scale(-1,1) translate(-1200,0)"/>
+  </g>
+
+  <!-- ===== awning ===== -->
+  <path d="M100,96 H700 V152 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 Z" fill="#f8eeda"/>
+  <g clip-path="url(#awningClip)" fill="url(#awningRed)">
+    <rect x="100" y="90" width="25" height="90"/>
+    <rect x="150" y="90" width="25" height="90"/>
+    <rect x="200" y="90" width="25" height="90"/>
+    <rect x="250" y="90" width="25" height="90"/>
+    <rect x="300" y="90" width="25" height="90"/>
+    <rect x="350" y="90" width="25" height="90"/>
+    <rect x="400" y="90" width="25" height="90"/>
+    <rect x="450" y="90" width="25" height="90"/>
+    <rect x="500" y="90" width="25" height="90"/>
+    <rect x="550" y="90" width="25" height="90"/>
+    <rect x="600" y="90" width="25" height="90"/>
+    <rect x="650" y="90" width="25" height="90"/>
+  </g>
+  <path d="M100,96 H700 V152 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 a25,18 0 0 1 -50,0 Z" fill="none" stroke="#8f2a21" stroke-width="2"/>
+  <rect x="94" y="86" width="612" height="12" rx="4" fill="#7d4a2b"/>
+
+  <!-- bunting above the awning -->
+  <path d="M60,60 Q400,110 740,60" fill="none" stroke="#6b4a2b" stroke-width="2"/>
+  <g stroke="#8a6a44" stroke-width="1">
+    <path d="M120,69 h16 l-8,25 z" fill="#f0b429"/>
+    <path d="M188,76 h16 l-8,25 z" fill="#5aa469"/>
+    <path d="M256,81 h16 l-8,25 z" fill="#e2685f"/>
+    <path d="M324,84 h16 l-8,25 z" fill="#5b8fc9"/>
+    <path d="M392,85 h16 l-8,25 z" fill="#f0b429"/>
+    <path d="M460,84 h16 l-8,25 z" fill="#e2685f"/>
+    <path d="M528,81 h16 l-8,25 z" fill="#5aa469"/>
+    <path d="M596,76 h16 l-8,25 z" fill="#5b8fc9"/>
+    <path d="M664,69 h16 l-8,25 z" fill="#f0b429"/>
+  </g>
+
+  <!-- hanging shop sign -->
+  <g>
+    <path d="M300,152 V164 M500,152 V164" stroke="#5b3d24" stroke-width="3"/>
+    <rect x="278" y="164" width="244" height="44" rx="6" fill="#6d4a2a" stroke="#4b3120" stroke-width="3"/>
+    <rect x="286" y="171" width="228" height="30" rx="4" fill="none" stroke="#e9d7ad" stroke-width="1.5" opacity="0.7"/>
+    <text x="400" y="192" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="24" letter-spacing="2" fill="#fdf3d8">FRESH FRUIT</text>
+  </g>
+
+  <!-- hanging balance scale -->
+  <g transform="translate(120,150)" stroke="#5b3d24" fill="none" stroke-width="2.5">
+    <path d="M0,4 H34"/>
+    <path d="M34,8 V18"/>
+    <path d="M8,18 H60"/>
+    <path d="M8,18 V30 M60,18 V30"/>
+    <circle cx="34" cy="8" r="3" fill="#5b3d24"/>
+    <path d="M-8,30 a18,10 0 0 0 32,0 z" fill="#c9a35f" stroke="#8a6a3a"/>
+    <path d="M44,30 a18,10 0 0 0 32,0 z" fill="#c9a35f" stroke="#8a6a3a"/>
+  </g>
+
+  <!-- ===== counter ===== -->
+  <rect x="132" y="388" width="536" height="16" rx="3" fill="#c78e58"/>
+  <rect x="140" y="404" width="520" height="76" fill="url(#wood)"/>
+  <g stroke="#7a5330" stroke-width="2" opacity="0.7">
+    <path d="M140,428 H660 M140,452 H660"/>
+    <path d="M240,404 V480 M340,404 V480 M460,404 V480 M560,404 V480"/>
+  </g>
+  <rect x="132" y="388" width="536" height="6" fill="#e0b183" opacity="0.8"/>
+  <rect x="140" y="404" width="520" height="9" fill="#3a2413" opacity="0.35"/>
+
+  <!-- produce crates on the counter -->
+  <g>
+    <!-- apples -->
+    <use href="#apple" x="168" y="356"/><use href="#apple" x="192" y="356"/><use href="#apple" x="216" y="356"/><use href="#apple" x="240" y="356"/>
+    <use href="#apple" x="180" y="342"/><use href="#apple" x="204" y="342"/><use href="#apple" x="228" y="342"/>
+    <use href="#crate" transform="translate(204,372) scale(1.42,1.35)"/>
+
+    <!-- oranges -->
+    <use href="#orange" x="298" y="356"/><use href="#orange" x="322" y="356"/><use href="#orange" x="346" y="356"/><use href="#orange" x="370" y="356"/>
+    <use href="#orange" x="310" y="342"/><use href="#orange" x="334" y="342"/><use href="#orange" x="358" y="342"/>
+    <use href="#crate" transform="translate(334,372) scale(1.42,1.35)"/>
+
+    <!-- lemons -->
+    <use href="#lemon" x="428" y="357"/><use href="#lemon" x="452" y="357"/><use href="#lemon" x="476" y="357"/><use href="#lemon" x="500" y="357"/>
+    <use href="#lemon" x="440" y="343"/><use href="#lemon" x="464" y="343"/><use href="#lemon" x="488" y="343"/>
+    <use href="#crate" transform="translate(464,372) scale(1.42,1.35)"/>
+
+    <!-- peaches & pears -->
+    <use href="#peach" x="556" y="357"/><use href="#peach" x="578" y="357"/><use href="#peach" x="600" y="357"/><use href="#peach" x="622" y="357"/>
+    <use href="#peach" x="567" y="344"/><use href="#peach" x="589" y="344"/><use href="#peach" x="611" y="344"/>
+    <use href="#crate" transform="translate(589,372) scale(1.42,1.35)"/>
+  </g>
+
+  <!-- price tags -->
+  <g font-family="'Trebuchet MS', Verdana, sans-serif" text-anchor="middle" fill="#5b3d24">
+    <use href="#tag" x="204" y="346"/>
+    <text x="204" y="315" font-size="12" font-weight="bold">APPLES</text>
+    <use href="#tag" x="334" y="346"/>
+    <text x="334" y="315" font-size="11" font-weight="bold">ORANGES</text>
+    <use href="#tag" x="464" y="346"/>
+    <text x="464" y="315" font-size="12" font-weight="bold">LEMONS</text>
+    <use href="#tag" x="589" y="346"/>
+    <text x="589" y="315" font-size="11" font-weight="bold">PEACHES</text>
+  </g>
+
+  <!-- chalkboard sign on the counter front -->
+  <g transform="rotate(-2 400 442)">
+    <rect x="322" y="412" width="156" height="58" rx="5" fill="#6d4a2a" stroke="#4b3120" stroke-width="3"/>
+    <rect x="330" y="419" width="140" height="44" rx="3" fill="#2c3a37"/>
+    <text x="400" y="437" text-anchor="middle" font-family="'Marker Felt', 'Trebuchet MS', sans-serif" font-size="14" fill="#f5efdd">SWEET + RIPE</text>
+    <text x="400" y="455" text-anchor="middle" font-family="'Marker Felt', 'Trebuchet MS', sans-serif" font-size="12" fill="#e8c86a">picked today</text>
+  </g>
+
+  <!-- ===== foreground produce ===== -->
+  <g>
+    <ellipse cx="118" cy="578" rx="86" ry="12" fill="#4a3a26" opacity="0.25"/>
+    <ellipse cx="300" cy="584" rx="92" ry="12" fill="#4a3a26" opacity="0.25"/>
+    <ellipse cx="470" cy="582" rx="88" ry="12" fill="#4a3a26" opacity="0.25"/>
+    <ellipse cx="640" cy="580" rx="76" ry="12" fill="#4a3a26" opacity="0.25"/>
+
+    <!-- pineapples, left -->
+    <use href="#pineapple" x="88" y="524" transform="scale(1.25) translate(-17.6,-104.8)"/>
+    <use href="#pineapple" x="136" y="528" transform="scale(1.25) translate(-27.2,-104.8)"/>
+    <use href="#crate" transform="translate(112,552) scale(1.7,1.35)"/>
+
+    <!-- watermelons -->
+    <use href="#melon" transform="translate(268,522) scale(1.2)"/>
+    <use href="#melon" transform="translate(316,522) scale(1.2)"/>
+    <use href="#melon" transform="translate(342,516) scale(1.2)"/>
+    <use href="#crate" transform="translate(300,552) scale(1.75,1.35)"/>
+
+    <!-- oranges & pears -->
+    <use href="#orange" transform="translate(432,518) scale(1.25)"/>
+    <use href="#orange" transform="translate(462,518) scale(1.25)"/>
+    <use href="#pear" transform="translate(492,514) scale(1.25)"/>
+    <use href="#apple" transform="translate(444,506) scale(1.25)"/>
+    <use href="#apple" transform="translate(476,506) scale(1.25)"/>
+    <use href="#crate" transform="translate(462,548) scale(1.6,1.3)"/>
+
+    <!-- wicker basket with melon slices -->
+    <g>
+      <path d="M566,532 h148 l-14,48 h-120 z" fill="#c98f4f" stroke="#8a5c2c" stroke-width="2.5"/>
+      <g stroke="#a4703a" stroke-width="2" opacity="0.8">
+        <path d="M570,546 h140 M574,560 h132"/>
+        <path d="M600,532 l-4,48 M640,532 v48 M680,532 l4,48"/>
+      </g>
+      <rect x="560" y="524" width="160" height="12" rx="6" fill="#dcac6d" stroke="#8a5c2c" stroke-width="2"/>
+      <use href="#apple" transform="translate(592,512) scale(1.15)"/>
+      <use href="#orange" transform="translate(622,510) scale(1.15)"/>
+      <use href="#lemon" transform="translate(654,514) scale(1.15)"/>
+      <use href="#strawberry" transform="translate(684,506) scale(1.2)"/>
+      <use href="#grapes" transform="translate(702,520) scale(0.95)"/>
+    </g>
+
+    <!-- sleeping cat -->
+    <g fill="#6b5a4a" transform="translate(26,8)">
+      <path d="M716,586 q-22,0 -22,-14 q0,-16 24,-16 q26,0 26,15 q0,15 -28,15 z"/>
+      <path d="M744,572 q14,-4 12,-16 q-1,-7 -8,-8 q3,7 -4,12 z"/>
+      <circle cx="714" cy="562" r="12"/>
+      <path d="M704,553 l-3,-10 l9,5 z"/><path d="M722,551 l4,-10 l3,10 z"/>
+      <path d="M708,563 q3,3 6,0" stroke="#3f342a" stroke-width="1.6" fill="none"/>
+      <path d="M717,563 q3,3 6,0" stroke="#3f342a" stroke-width="1.6" fill="none"/>
+      <circle cx="713" cy="567" r="1.6" fill="#3f342a"/>
+      <path d="M700,559 h-8 M700,563 h-8" stroke="#3f342a" stroke-width="1.2"/>
+    </g>
+  </g>
+
+  <!-- fallen fruit on the cobbles -->
+  <use href="#apple" x="196" y="586" transform="scale(0.9) translate(21.8,65.1)"/>
+  <use href="#orange" x="546" y="588" transform="scale(0.9) translate(60.7,65.3)"/>
+
+  <!-- light on the awning -->
+  <path d="M100,96 H700 V104 H100 Z" fill="#fff" opacity="0.18"/>
+</svg>

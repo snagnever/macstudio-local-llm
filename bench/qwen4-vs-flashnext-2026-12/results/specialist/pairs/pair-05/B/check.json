@@ -1,0 +1,33 @@
+{
+ "rubric": [
+  {
+   "item": "canvas: true",
+   "result": "pass"
+  },
+  {
+   "item": "text: three",
+   "result": "pass"
+  },
+  {
+   "item": "text: night",
+   "result": "pass"
+  },
+  {
+   "item": "text: gear",
+   "result": "pass"
+  },
+  {
+   "item": "text: day",
+   "result": "pass"
+  }
+ ],
+ "console_errors": [
+  "[72623:137508428:1210/184710.753365:INFO:CONSOLE:705] \"Uncaught TypeError: (intermediate value).add(...).build is not a function\", source: file:///index.html (705)"
+ ],
+ "frames": [
+  "frame-0.png",
+  "frame-1000.png",
+  "frame-2000.png",
+  "frame-4000.png"
+ ]
+}
