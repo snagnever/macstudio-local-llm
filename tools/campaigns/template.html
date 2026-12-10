@@ -198,7 +198,7 @@ function el(tag, attrs){
     else if(k.startsWith("on")) n.addEventListener(k.slice(2), v);
     else n.setAttribute(k, v === true ? "" : v);
   }
-  for(const kid of Array.prototype.slice.call(arguments, 2).flat()){
+  for(const kid of Array.prototype.slice.call(arguments, 2).flat(Infinity)){
     if(kid == null || kid === false) continue;
     n.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
   }

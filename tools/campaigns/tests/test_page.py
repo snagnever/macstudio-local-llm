@@ -1,5 +1,7 @@
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -86,3 +88,26 @@ def test_views_registered(page):
     assert "CT.views.kanban =" in page
     assert "CT.views.timeline =" in page
     assert "not built yet" not in page
+
+
+def _el_source() -> str:
+    m = re.search(r"^function el\(tag, attrs\)\{.*?^\}", TEMPLATE, re.S | re.M)
+    assert m, "el() not found in template"
+    return m.group(0)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_el_appends_nested_children_as_nodes():
+    # The "Depends on" field passes [[sep, button], ...] to el().
+    script = _el_source() + r"""
+const document = {
+  createElement: tag => ({nodeType: 1, tag, kids: [], append(k){ this.kids.push(k); },
+                          setAttribute(){}, addEventListener(){}}),
+  createTextNode: text => ({nodeType: 3, text}),
+};
+const a = document.createElement("button"), b = document.createElement("button");
+const p = el("p", {}, [["", a], [", ", b]].map(x => x));
+console.log(JSON.stringify(p.kids.map(k => k.nodeType === 3 ? k.text : k.tag)));
+"""
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+    assert json.loads(out.stdout) == ["", "button", ", ", "button"]
