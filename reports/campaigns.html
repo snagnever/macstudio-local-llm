@@ -97,7 +97,6 @@ a.lb{display:inline-flex; align-items:center; gap:5px; color:var(--ink-2); text-
   border:1px solid var(--border); border-radius:7px; padding:3px 9px; white-space:nowrap}
 a.lb:hover{background:var(--surface-2); border-color:var(--baseline); color:var(--ink)}
 a.lb i{font-size:15px; color:inherit}
-a.lb.compact{padding:1px 7px}
 a.tlink{color:var(--accent); text-decoration:none; white-space:nowrap}
 a.tlink:hover{text-decoration:underline}
 .links .sep, .links .more{color:var(--muted)}
@@ -318,15 +317,16 @@ function linkAnchor(l, cls, text, icon){
     onclick:e => e.stopPropagation()},
     icon ? el("i", {class:"ti " + (LINK_ICONS[l.kind] || "ti-link"), "aria-hidden":"true"}) : null, text);
 }
-// Table cell: the report as a small button, then up to `limit` text links.
+// Table cell: up to `limit` text links, the report first.
 function linkCell(links, limit){
   const {primary, rest} = splitLinks(links);
-  const kids = primary ? [linkAnchor(primary, "lb compact", "Report", true)] : [];
-  rest.slice(0, limit).forEach((l, i) => {
+  const ordered = primary ? [primary, ...rest] : rest;
+  const kids = [];
+  ordered.slice(0, limit).forEach((l, i) => {
     if(i) kids.push(el("span", {class:"sep", text:"·"}));
     kids.push(linkAnchor(l, "tlink", l.kind === "pr" || l.kind === "reference" ? l.label : l.kind));
   });
-  if(rest.length > limit) kids.push(el("span", {class:"more", text:"+" + (rest.length - limit)}));
+  if(ordered.length > limit) kids.push(el("span", {class:"more", text:"+" + (ordered.length - limit)}));
   return el("div", {class:"links"}, kids);
 }
 // Detail panel: one button per link, "Open report" first.
@@ -388,7 +388,7 @@ CT.views.table = function(root, campaigns){
       el("td", {}, el("span", {class:"c-name", text:c.title}), el("span", {class:"c-id", text:c.id})),
       el("td", {class:"period", text:monthLabel(start) + (c.finished ? " → " + monthLabel(c.finished) : "")}),
       el("td", {class:"verdict", text:c.verdict || ""}),
-      el("td", {}, linkCell(c.links, 2))));
+      el("td", {}, linkCell(c.links, 3))));
     if(open) body.append(el("tr", {class:"detail"}, detailCell(c)));
   }
   const head = el("thead", {}, el("tr", {}, ["Status","Campaign","Period","Verdict","Links"].map(t => el("th", {text:t}))));
