@@ -1,0 +1,5 @@
+# Stage L (user request, 2026-12-09): the pt-BR probe on the chosen Qwen4 with and without the LPFchan
+# Multilingual-Fix LoRA v3.2, on llama.cpp b11609 (Splash has no --lora). The language guard failed on every
+# Qwen4 arm in stage B. It runs after stage E: CAMPAIGN_STAGES=l bash scripts/campaign.sh.
+l download bash scripts/download.sh
+l lora-chosen bash scripts/run-lora.sh "$(python3 -c 'import json; print(json.load(open("results/chosen.json"))["arm"])')" --reps 3

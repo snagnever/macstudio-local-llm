@@ -163,6 +163,7 @@ A decisão de usar o Qwen4 como especialista fica com o usuário.
 2. **Braço MLX (`q8m`): trabalho futuro.** Fica fora desta campanha.
 3. **Visão: entra.** Ela roda nas tarefas de recibos e de esboço para HTML, em `k2` e no Qwen4 escolhido (+~3 h). Ajuste de 09/12: o Splash 1.7.8 tem `--mmproj` (com `--model-dir`), e o `--language-only` é só uma flag da base. A visão roda no Splash, com o runtime igual ao dos outros braços. O llama.cpp ≥ b12973 fica como reserva, porque o rig só tem o b11609.
 4. **LoRA de idioma: entra.** Se a guarda de idioma falhar, o Qwen4 escolhido roda a sonda em pt-BR de novo no llama.cpp com `--lora` (LPFchan v3.2).
+5. **LoRA de idioma: Etapa L, no fim da fila (09/12, depois da Etapa B).** A guarda de idioma falhou em todos os Qwen4. A Etapa L roda depois da Etapa E (`scripts/queue-l.txt`, `CAMPAIGN_STAGES=l`). O `run-lora.sh` sobe o Qwen4 escolhido no llama.cpp b11609 com o LoRA em escala 0 e liga ou desliga o LoRA por `POST /lora-adapters`. A sonda em pt-BR roda 3 vezes em cada condição, em ordem ABBA, no mesmo processo. O LoRA (`b34eb577`, 17.7 MiB) entrou no `download.sh`.
 
 **LeanQwen (pedido do usuário, 09/12):** braço `lqh`, no quant `Q8_0`, o maior publicado.
 - **O que é:** LoRA de rank 16 na atenção, na atenção linear e no expert compartilhado, fundido nos pesos em fp32 antes do quant. Os experts roteados, o roteador, os embeddings e a cabeça de saída não mudaram. Só texto. Apache-2.0.
@@ -409,6 +410,12 @@ Pare e pergunte ao usuário quando:
   - `matrix_usage.py` sobre cada pack;
   - `PACK=<pack> PROFILE=agente run-arm.sh rc2 262144 --tag rc2-<pack>-<n>` e `rc2s`, 3 pares por pack, em `k2`, no escolhido e no `lq`, em ordem ABBA.
 - [ ] **Step 2: `results/etapa-e.md`:** prontas, `wall_s`, chamadas e tokens por pack e harness; tokens de thinking dos pares. Rodar `rules.py` (`leanqwen`, `specialist`).
+- [ ] **Step 3: Commit.**
+
+### Task 10b: Etapa L — LoRA de idioma (decisão 5)
+
+- [ ] **Step 1:** `queue-l.txt`: `download.sh` e `run-lora.sh <escolhido> --reps 3`. Roda depois de `CAMPAIGN: done`.
+- [ ] **Step 2: `results/etapa-l.md`:** a taxa de `script_mix.py` com e sem o LoRA, por repetição e somada. A guarda de idioma com o LoRA (≤ `k2k` + 0.01). O efeito do runtime fica de fora porque as duas condições rodam no llama.cpp.
 - [ ] **Step 3: Commit.**
 
 ### Task 11: Etapa F — fechamento

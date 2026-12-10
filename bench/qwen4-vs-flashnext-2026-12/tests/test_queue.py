@@ -115,7 +115,7 @@ QUEUE_FILES = sorted(SCRIPTS.glob("queue-*.txt"))
 
 
 def test_queue_files_exist():
-    assert [p.name for p in QUEUE_FILES] == [f"queue-{c}.txt" for c in "abcde"]
+    assert [p.name for p in QUEUE_FILES] == [f"queue-{c}.txt" for c in "abcdel"]  # l: the language LoRA stage (user request, 2026-12-09)
 
 
 @pytest.mark.parametrize("path", QUEUE_FILES, ids=lambda p: p.name)

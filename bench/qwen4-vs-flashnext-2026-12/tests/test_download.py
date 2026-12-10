@@ -12,6 +12,8 @@ PINS = {
            "LeanQwen-35B-A3B-Q8_0/*.gguf"),
     "k2-mmproj": ("ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF", "0142554c963a8653912c0c8283f05f13f63653f3",
                   "mmproj-Swift-1.5-Qwen3.8-Flash-Next-BF16.gguf"),
+    "lora": ("LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA", "b34eb577a3a488f593a992c8f7a2f82cbf940a67",
+             "qwen4-35b-a3b-multilingual-fix.gguf"),
 }
 
 
