@@ -92,13 +92,12 @@ table.ct tr:last-child td{border-bottom:0}
 .period{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); white-space:nowrap}
 .verdict{color:var(--ink-2); max-width:44ch}
 .links{display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-family:var(--mono); font-size:0.74rem}
-a.lb{display:inline-flex; align-items:center; gap:5px; color:var(--ink); text-decoration:none; background:var(--surface);
-  border:1px solid var(--baseline); border-radius:6px; padding:3px 9px; white-space:nowrap}
-a.lb:hover{background:var(--surface-2); border-color:var(--ink-2)}
-a.lb i{font-size:15px; color:var(--ink-2)}
-a.lb.primary{background:var(--accent); border-color:var(--accent); color:#fff}
-a.lb.primary:hover{background:color-mix(in srgb, var(--accent) 85%, #000)}
-a.lb.primary i{color:inherit}
+/* link buttons use the colors of button.theme, the default button of the site */
+a.lb{display:inline-flex; align-items:center; gap:5px; color:var(--ink-2); text-decoration:none; background:var(--surface);
+  border:1px solid var(--border); border-radius:7px; padding:3px 9px; white-space:nowrap}
+a.lb:hover{background:var(--surface-2); border-color:var(--baseline); color:var(--ink)}
+a.lb i{font-size:15px; color:inherit}
+a.lb.primary{color:var(--ink); font-weight:500}
 a.lb.compact{padding:1px 7px}
 a.tlink{color:var(--accent); text-decoration:none; white-space:nowrap}
 a.tlink:hover{text-decoration:underline}
