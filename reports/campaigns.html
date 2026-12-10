@@ -97,9 +97,10 @@ a.lb{display:inline-flex; align-items:center; gap:5px; color:var(--ink-2); text-
   border:1px solid var(--border); border-radius:7px; padding:3px 9px; white-space:nowrap}
 a.lb:hover{background:var(--surface-2); border-color:var(--baseline); color:var(--ink)}
 a.lb i{font-size:15px; color:inherit}
-a.tlink{color:var(--accent); text-decoration:none; white-space:nowrap}
-a.tlink:hover{text-decoration:underline}
-.links .sep, .links .more{color:var(--muted)}
+a.tlink{display:inline-flex; align-items:center; gap:3px; color:var(--accent); text-decoration:none; white-space:nowrap}
+a.tlink i{font-size:14px; color:var(--ink-2)}
+a.tlink:hover span{text-decoration:underline}
+.links .more{color:var(--muted)}
 tr.none td{text-align:center; color:var(--muted); padding:28px}
 tr.detail td{background:var(--surface-2)}
 .detail-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px 28px}
@@ -315,16 +316,16 @@ function linkLabel(l){
 function linkAnchor(l, cls, text, icon){
   return el("a", {class:cls, href:l.href, title:l.label, target:"_blank", rel:"noopener",
     onclick:e => e.stopPropagation()},
-    icon ? el("i", {class:"ti " + (LINK_ICONS[l.kind] || "ti-link"), "aria-hidden":"true"}) : null, text);
+    icon ? el("i", {class:"ti " + (LINK_ICONS[l.kind] || "ti-link"), "aria-hidden":"true"}) : null,
+    el("span", {text:text}));
 }
-// Table cell: up to `limit` text links, the report first.
+// Table cell: up to `limit` text links with icons, the report first.
 function linkCell(links, limit){
   const {primary, rest} = splitLinks(links);
   const ordered = primary ? [primary, ...rest] : rest;
   const kids = [];
-  ordered.slice(0, limit).forEach((l, i) => {
-    if(i) kids.push(el("span", {class:"sep", text:"·"}));
-    kids.push(linkAnchor(l, "tlink", l.kind === "pr" || l.kind === "reference" ? l.label : l.kind));
+  ordered.slice(0, limit).forEach(l => {
+    kids.push(linkAnchor(l, "tlink", l.kind === "pr" || l.kind === "reference" ? l.label : l.kind, true));
   });
   if(ordered.length > limit) kids.push(el("span", {class:"more", text:"+" + (ordered.length - limit)}));
   return el("div", {class:"links"}, kids);
