@@ -1,0 +1,44 @@
+id: qwen3.8-prefix-cache
+title: 'Qwen3.8-27B: prefix cache, speculative prefill and runtimes on the M4 Max'
+status: done
+track: dense-27b
+created: '2026-08-21'
+started: '2026-08-21'
+finished: '2026-08-28'
+question: Which runtime and quantization setup gives the best correct, cache-friendly performance for Qwen3.8-27B on the M4 Max 128 GB, judged by total time, warm TTFT and sustained decode in agent loops?
+verdict: oMLX arm T was promoted as the M4 production setup, SpecPrefill failed the gate, and at 262K the MTPLX decode collapses while oMLX and mlx-dspark hold about 14-15 tok/s.
+models:
+- qwen3.8-27b
+runtimes:
+- omlx
+- mlx-dspark
+- mtplx
+machine: rig
+metrics:
+- {name: decode at 262K, value: 15.4, unit: tok/s, context: oMLX arm L}
+- {name: decode at 262K, value: 14.2, unit: tok/s, context: mlx-dspark arm S}
+- {name: decode at 262K, value: 6.1, unit: tok/s, context: MTPLX arm V}
+- {name: cold TTFT change with SpecPrefill, value: -55, unit: '%', context: "arms M/N, but warm cache hit 0%"}
+links:
+  plans:
+  - plan-runtime-refresh.md
+  - plan.md
+  summary: results/summary.md
+  reports: []
+  demos: []
+  prs:
+  - 31
+  - 32
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts:
+- plan: plan.md
+  title: Prefix cache, speculative prefill and runtime selection
+  status: done
+  verdict: oMLX arm T promoted as the M4 production setup; SpecPrefill gate failed; ANE blocked.
+- plan: plan-runtime-refresh.md
+  title: Runtime re-probe and the Flash-Next model
+  status: done
+notes: 'Status inferred 2026-12-09: plan.md status line says infrastructure and smoke implemented and later phases integrated or queued, but results/summary.md and results/overview.json record gate verdicts for arms K to Z and 262K ceiling results, and plan-runtime-refresh.md says the earlier campaign closed ("fechou") with two open findings. PR 31 (campaign to 256K, merged 2026-08-28) and PR 32 (runtime-refresh re-probe, merged 2026-09-01) cover both plans. results/overview.json queue still lists three pending stages (tool-loop survivors, confirmatory tool_turn V at 128K/cap 100G, re-run T/U at max_tokens=4096).'

@@ -1,0 +1,30 @@
+id: stack-updates-2026-10
+title: Rig stack updates of 2026-10-22
+status: done
+track: runtime
+created: '2026-10-22'
+started: '2026-10-22'
+finished: '2026-11-01'
+question: Do the stack updates of 2026-10-22 (mlx-serve 26.10.3, Splash 1.4.0, GSQ-RCO-Coder, a 6.6bpw pack) beat the Flash-Next daily driver on speed, tool calls and quality?
+verdict: mlx-serve 26.10.3 becomes the daily driver, and Splash 1.4.0 with Swift 1.5 GGUF is the next driver candidate at 25-36% lower T_turno with the same quality.
+models: [qwen3.8-flash-next, gsq-rco-coder]
+runtimes: [mlx-serve-26.10.1, mlx-serve-26.10.3, splash-1.4.0, omlx-0.7.2]
+machine: rig
+metrics:
+- {name: T_turno ratio vs w1, value: 0.75, unit: x, context: "32K, k2a (Swift 1.5 IQ4_XS, Splash 1.4.0)"}
+- {name: T_turno ratio vs w1, value: 0.72, unit: x, context: "128K, k2a (Swift 1.5 IQ4_XS, Splash 1.4.0)"}
+- {name: T_turno ratio vs w1, value: 0.93, unit: x, context: "256K, w1z (Swift 1.5 MLX, mlx-serve 26.10.3)"}
+- {name: tool-call turns passed, value: 80, unit: 'of 80', context: "k2, k2a and k2ab each, Splash 1.4.0, 20 sessions"}
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports: []
+  demos: []
+  prs: [71, 83]
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: ""

@@ -1,0 +1,32 @@
+id: splash-longctx-2026-10
+title: Splash up to 1M context - speed, quality and reports
+status: done
+track: flash-next
+created: '2026-10-24'
+started: '2026-10-24'
+finished: '2026-11-01'
+question: Does Flash-Next (Swift 1.5 GGUF) on Splash serve 512K and 1M context with acceptable speed, memory headroom and quality, compared with the mlx-serve daily driver?
+verdict: Swift 1.5 GGUF IQ4_XS on Splash 1.4.0 serves 512K and 1M with acceptable speed, headroom and quality, and ties the daily driver on Terminal-Bench 2.1 (57/89 vs 58/89).
+models: [qwen3.8-flash-next, gsq-rco-coder]
+runtimes: [splash-1.4.0, splash-1.5.0, mlx-serve-26.10.3]
+machine: rig
+metrics:
+- {name: T_turno, value: 6.7, unit: s, context: "512K, k2a, Splash 1.4.0"}
+- {name: T_turno, value: 9.3, unit: s, context: "1M, k2a, Splash 1.4.0 (9.3-9.4 s, 2 reps)"}
+- {name: Terminal-Bench 2.1, value: 57, unit: 'of 89 tasks', context: "k2a, Splash 1.4.0 (w1z on mlx-serve 26.10.3: 58/89)"}
+- {name: cold TTFT, value: 25.5, unit: min, context: "1M, k2a"}
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports:
+  - qwen38-flashnext-concurrency.html
+  - qwen38-flashnext-m4max-guide.html
+  demos: []
+  prs: [72, 73, 81]
+  branch: bench/splash-longctx-2026-10
+  references: []
+depends_on: [stack-updates-2026-10]
+superseded_by: null
+parts: []
+notes: "Status inferred 2026-12-09: plan.md says ready to execute (2026-10-24), but results/summary.md is a finished campaign summary dated 2026-11-01 and PRs #72, #73 and #81 are merged."

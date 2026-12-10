@@ -25,8 +25,10 @@ per-campaign **runs** they produce, the **dashboards** that visualise them, the
 │   └── mlx-lm/                   Runtime writeups not tied to one model
 │
 ├── bench/                        Benchmark campaigns (one dir per campaign)
+│   ├── backlog.yaml              Ideas without a directory yet
 │   └── <campaign>/
 │       ├── plan.md               Runbook (plan-<topic>.md if several)
+│       ├── campaign.yaml         Index data: status, verdict, links (tracked)
 │       ├── scripts/              Driver .sh + probe .py            (tracked)
 │       ├── results/              Distilled .jsonl / summaries      (tracked)
 │       └── logs/                 Raw logs, run dirs, GPU traces     (gitignored)
@@ -38,6 +40,7 @@ per-campaign **runs** they produce, the **dashboards** that visualise them, the
 ├── tools/                        Benchmarking tools (git submodules)
 │   ├── local-llm-bench-m4-32gb/  Knowledge + tool-calling (MMLU, HE, MATH, …)
 │   ├── local-llm-bench/          Scenario / real-workflow (ops-agent, tok/s)
+│   ├── campaigns/                Campaign dashboard generator
 │   └── scripts/                  Shared helpers (toggle-thinking.py)
 │
 ├── reports/                      Self-contained Chart.js dashboards (GitHub Pages)

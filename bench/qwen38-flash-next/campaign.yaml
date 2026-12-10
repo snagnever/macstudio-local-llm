@@ -1,0 +1,31 @@
+id: qwen38-flash-next
+title: 'Qwen3.8-Flash-Next on the M4 Max: dedicated campaign'
+status: unknown
+track: flash-next
+created: '2026-08-31'
+started: '2026-08-31'
+finished: null
+question: Which Flash-Next build is right for the M4 Max, and does its agent quality (Terminal-Bench) displace the dense 27B?
+verdict: null
+models:
+- qwen3.8-flash-next
+runtimes:
+- mlx-serve-26.8.11
+- omlx-0.6.4
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan-refresh-20260904.md
+  - plan.md
+  summary: null
+  reports:
+  - artifacts.html
+  demos: []
+  prs: []
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: 'Status inferred 2026-12-09: plan.md status line says open and its Verdict section says pending; no summary exists. The build question was answered in the plan (mlx-serve 26.8.11) and later campaigns took over the driver choice (qwen38-flashnext-daily-driver-2026-09, flashnext-next-steps-2026-10), but docs/models/qwen3.8-flash-next.md still records the Terminal-Bench gate of this plan as on hold. Not enough evidence to call it done, blocked or abandoned.'

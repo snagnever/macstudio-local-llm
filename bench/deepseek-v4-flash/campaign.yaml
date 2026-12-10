@@ -1,0 +1,54 @@
+id: deepseek-v4-flash
+title: DeepSeek-V4-Flash on the rig - MLX, GGUF quants and the ds4 engine
+status: done
+track: model-eval
+created: '2026-05-29'
+started: '2026-05-29'
+finished: '2026-08-16'
+question: Can a 284B/13B-active DeepSeek-V4-Flash at 2-bit run on the 128 GB rig, with which runtime and quant, and does it beat the smaller daily drivers?
+verdict: The ds4 (DwarfStar) engine is the only good way to run it (3.26x llama.cpp), but at 2-bit it is matched or beaten on coding and tool-calling by gemma-4-26b-a4b@6bit at a quarter of the memory, so it is not a daily driver.
+models: [deepseek-v4-flash]
+runtimes: [mlx-lm, llama.cpp, ds4]
+machine: rig
+metrics:
+- {name: decode speed, value: 33.6, unit: tok/s, context: "0731 checkpoint on ds4, non-thinking, 2048-token generation; llama.cpp 2.24.0 baseline 10.3 tok/s"}
+- {name: jdhodges tool-calling, value: 97.5, unit: '%', context: "39/40, 0731 on ds4, thinking off, temp 0"}
+- {name: HumanEval, value: 90, unit: '%', context: "90/100, 0731 on ds4, thinking off; baseline UD-Q2_K_XL 95%"}
+- {name: LiveCodeBench v6, value: 78, unit: '%', context: "n=50, 0731 on ds4, thinking high, 0 HTTP-500; llama.cpp baseline had 12 of 50"}
+links:
+  plans:
+  - plan-0731-ds4.md
+  - plan-phase-3.md
+  - plan-remaining-benches.md
+  - plan-tool-template.md
+  - plan-udq2kxl.md
+  summary: null
+  reports: []
+  demos: []
+  prs: [1, 2, 10, 27, 29]
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts:
+- plan: plan-phase-3.md
+  title: Full sweep on the MLX 2-bit DQ build (Phase 3 #10)
+  status: abandoned
+  verdict: Aborted after 161 minutes when the runtime tripped Metal's resource_limit during the jdhodges bench (12.5%, 49 OOMs); continued in plan-remaining-benches.md after the OOM patch.
+- plan: plan-tool-template.md
+  title: Tool-aware chat template for the MLX build
+  status: done
+  verdict: The native DSML template with a custom parser lifted tool-calling from 8/40 to 39/40 on jdhodges and 9/12 on Veerman.
+- plan: plan-remaining-benches.md
+  title: Remaining MLX benches after the OOM patch
+  status: abandoned
+  verdict: MMLU 44%, GPQA 24%, HumanEval 48%, DROP 71%, MATH 47% and LCB 6% landed with 0 OOMs, but throughput and Terminal-Bench were never run and the MLX path was declared dead.
+- plan: plan-udq2kxl.md
+  title: UD-Q2_K_XL quant A/B against the IQ2_XS-XL baseline
+  status: unknown
+  verdict: Tasks 1-5 ran (gate PROCEED; LCB 56% raw, 73.7% cache-adjusted); the Terminal-Bench runbook exists but has no result, and Tasks 7-8 (follow-up and synthesis verdict) are not done per PR #27.
+- plan: plan-0731-ds4.md
+  title: 0731 checkpoint on the ds4 engine
+  status: done
+  verdict: ds4 is 3.26x llama.cpp with no workarounds and no KV bug, and 2-bit 0731 still loses to gemma-4-26b-a4b@6bit on coding.
+notes: 'Status inferred 2026-12-09: the plans have no status line (the draft marked this standing by mistake; it is a normal campaign). docs/models/deepseek-v4-flash/README.md (updated 2026-08-16) records the final verdict (GO via ds4, MLX dead, llama.cpp superseded) and merged PR #29 carries the same headline results. Open items in bench/deepseek-v4-flash/results/0731-ds4-campaign-log.md: T5b (LCB thinking off) and T6 (Terminal-Bench) unchecked.'

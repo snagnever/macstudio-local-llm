@@ -1,0 +1,30 @@
+id: qwen3.5-122b-a10b
+title: 'Qwen3.5-122B-A10B (MTP GGUF): Planning-slot challenger'
+status: done
+track: model-eval
+created: '2026-07-10'
+started: '2026-07-10'
+finished: '2026-07-12'
+question: Can the 122B MoE (Q4_K_S GGUF, sole model at 75 GB) take the Planning slot from the dense qwen3.6-27b?
+verdict: NO-GO - a faster sidegrade (about 2x decode) with the same one-shot quality but a weaker agent, so qwen3.6-27b keeps the Planning slot.
+models: [qwen3.5-122b-a10b, qwen3.6-27b]
+runtimes: [lm-studio, llama.cpp]
+machine: rig
+metrics:
+- {name: Terminal-Bench 2.0, value: 24.7, unit: '%', context: "22/89, terminus-2, thinking on, 0.5x agent timeout; qwen3.6-27b 31.5%"}
+- {name: LiveCodeBench v6, value: 62, unit: '%', context: "n=50, exact tie with qwen3.6-27b at the original grading"}
+- {name: MMLU, value: 87, unit: '%', context: "thinking on, temp 0, seed 42, ctx 65k; qwen3.6-27b 88%"}
+- {name: decode speed, value: 36, unit: tok/s, context: "about 2x qwen3.6-27b at about 20 tok/s"}
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: [25]
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: 'Status inferred 2026-12-09: plan.md has no status line; its FINAL VERDICT and History sections record the campaign complete on 2026-07-12 (about 37.5 h), docs/models/qwen3.5-122b-a10b.md lists NO-GO (2026-07-12), and PR #25 was merged with that verdict.'

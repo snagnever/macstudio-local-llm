@@ -1,0 +1,60 @@
+id: flashnext-next-steps-2026-10
+title: 'Flash-Next next steps 2026-10: runtimes, long context, agent battery and effort'
+status: done
+track: flash-next
+created: '2026-10-13'
+started: '2026-10-13'
+finished: '2026-10-17'
+question: Which runtime, weights, context profile and effort setting should the Flash-Next daily driver use after the October 2026 releases?
+verdict: The Swift 1.5 driver on mlx-serve 26.10.1 stays primary and the 512K profile moves to Swift 1.5; mlx-serve 26.10.2, the oMLX packs, GGUF with MTP and --ple-gpu were not adopted.
+models:
+- qwen3.8-flash-next
+runtimes:
+- mlx-serve-26.10.1
+- mlx-serve-26.10.2
+- omlx-0.7.1
+- llama.cpp
+machine: rig
+metrics:
+- name: T_turno
+  value: 13.3
+  unit: s
+  context: Swift 1.5, 512K, needles 13/13
+- name: T_turno
+  value: 11.1
+  unit: s
+  context: Swift 1.5, 256K, needles 11/13
+- name: T_turno ratio mlx-serve 26.10.2 / 26.10.1
+  value: 1.038
+  unit: x
+  context: n2, 32K
+- name: decode
+  value: 52.1
+  unit: tok/s
+  context: GGUF with MTP (g1), smoke
+links:
+  plans:
+  - plan-effort-needles.md
+  - plan.md
+  summary: results/summary.md
+  reports:
+  - qwen38-flashnext-effort-tail.html
+  demos: []
+  prs:
+  - 66
+  - 67
+  - 70
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts:
+- plan: plan.md
+  title: 'Tasks 1 to 9: runtime, long context, agent battery, oMLX packs, GGUF, --ple-gpu'
+  status: done
+  verdict: Swift 1.5 stays primary; 26.10.2 and the alternative packs are not adopted; Task 4 (Terminal-Bench) was deferred.
+- plan: plan-effort-needles.md
+  title: 'Tasks 11 to 15: effort at the end of the prompt, medium effort, 256K needles'
+  status: done
+  verdict: The effort-tail template does not become the default; medium suits chat and short tool calls; Swift 1.5 serves the 256K profile.
+notes: 'Status inferred 2026-12-09: plan.md has no status line. results/summary.md (2026-10-17) records the decision for Tasks 1-3, 5-9 and 11-15 (Task 4 deferred); PRs #66 and #67 are merged.'

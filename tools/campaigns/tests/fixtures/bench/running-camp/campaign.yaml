@@ -1,0 +1,12 @@
+id: running-camp
+title: Running campaign
+status: running
+track: runtime
+created: 2026-11-20
+started: 2026-11-25
+question: Does the new runtime hold 256K?
+models: [Qwen3.8-27B]
+runtimes: [oMLX]
+depends_on: [done-camp]
+links:
+  plans: [plan.md]

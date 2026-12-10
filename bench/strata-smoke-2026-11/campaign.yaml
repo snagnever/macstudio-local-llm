@@ -1,0 +1,30 @@
+id: strata-smoke-2026-11
+title: Strata 0.2.13 vs Splash 1.6.1 smoke on the M4 Max
+status: done
+track: runtime
+created: '2026-11-14'
+started: '2026-11-14'
+finished: '2026-11-16'
+question: Does the Strata runtime 0.2.13 beat Splash 1.6.1 on decode, cold TTFT and tool-turn TTFT with the same GGUF on the M4 Max?
+verdict: Strata stays out, because it decodes at about 61 tok/s against 105-108 tok/s on Splash and fails all three campaign rules.
+models: [qwen3.8-flash-next]
+runtimes: [strata-0.2.13, splash-1.6.1]
+machine: rig
+metrics:
+- {name: decode, value: 61.2, unit: tok/s, context: "32K, s6 (Strata); k6h (Splash 1.6.1) 105.4 tok/s"}
+- {name: decode, value: 60.9, unit: tok/s, context: "128K, s6 (Strata); k6h (Splash 1.6.1) 108.2 tok/s"}
+- {name: cold TTFT, value: 194.1, unit: s, context: "128K, s6 (Strata); k6h (Splash 1.6.1) 162.2 s"}
+- {name: tool_turn TTFT, value: 2.17, unit: s, context: "128K, s6 (Strata); rule requires < 2 s"}
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports: []
+  demos: []
+  prs: [87]
+  branch: bench/strata-smoke-2026-11
+  references: []
+depends_on: [splash161-2026-11]
+superseded_by: null
+parts: []
+notes: ""

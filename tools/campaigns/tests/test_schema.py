@@ -1,0 +1,173 @@
+import copy
+from datetime import date
+
+from schema import Issue, normalize, validate_backlog_item, validate_campaign
+
+VALID_DONE = {
+    "id": "c1", "title": "T", "status": "done", "track": "runtime",
+    "created": date(2026, 12, 1), "started": date(2026, 12, 2), "finished": date(2026, 12, 3),
+    "verdict": "It passes.",
+    "links": {"plans": ["plan.md"], "summary": "results/summary.md", "reports": ["x.html"]},
+}
+
+BASE = {"id": "c1", "title": "T", "track": "runtime", "created": "2026-12-01"}
+
+
+def check(make_campaign, **overrides):
+    campaign_dir, reports_dir = make_campaign
+    data = {**copy.deepcopy(BASE), **overrides}
+    return validate_campaign(normalize(data), campaign_dir, reports_dir, "bench/c1/campaign.yaml")
+
+
+def errors(issues):
+    return [i for i in issues if i.level == "error"]
+
+
+def test_valid_done_has_no_errors(make_campaign):
+    campaign_dir, reports_dir = make_campaign
+    issues = validate_campaign(normalize(VALID_DONE), campaign_dir, reports_dir, "w")
+    assert issues == []
+
+
+def test_normalize_turns_dates_into_iso_strings():
+    assert normalize(VALID_DONE)["created"] == "2026-12-01"
+    assert VALID_DONE["created"] == date(2026, 12, 1)  # input untouched
+
+
+def test_normalize_fills_defaults():
+    out = normalize({"id": "c1"})
+    assert out["metrics"] == [] and out["models"] == [] and out["parts"] == []
+    assert out["links"]["prs"] == [] and out["links"]["summary"] is None
+    assert out["notes"] == "" and out["machine"] is None and out["started"] is None
+
+
+def test_id_must_match_directory(make_campaign):
+    errs = errors(check(make_campaign, id="other", status="unknown"))
+    assert len(errs) == 1 and "id" in errs[0].message
+
+
+def test_unknown_status_and_track_are_errors(make_campaign):
+    errs = errors(check(make_campaign, status="closed", track="misc"))
+    assert len(errs) == 2
+
+
+def test_idea_is_not_a_campaign_status(make_campaign):
+    errs = errors(check(make_campaign, status="idea"))
+    assert len(errs) == 1 and "idea" in errs[0].message
+
+
+def test_done_requires_started_finished_verdict_and_plan_or_summary(make_campaign):
+    errs = errors(check(make_campaign, status="done"))
+    assert len(errs) == 4
+
+
+def test_running_requires_started(make_campaign):
+    errs = errors(check(make_campaign, status="running"))
+    assert len(errs) == 1 and "started" in errs[0].message
+
+
+def test_abandoned_requires_verdict(make_campaign):
+    errs = errors(check(make_campaign, status="abandoned"))
+    assert len(errs) == 1 and "verdict" in errs[0].message
+
+
+def test_superseded_requires_superseded_by(make_campaign):
+    errs = errors(check(make_campaign, status="superseded"))
+    assert len(errs) == 1 and "superseded_by" in errs[0].message
+
+
+def test_unknown_needs_only_base_fields(make_campaign):
+    assert check(make_campaign, status="unknown") == []
+
+
+def test_dates_must_be_ordered(make_campaign):
+    errs = errors(check(make_campaign, status="running",
+                        started="2026-12-05", finished="2026-12-04"))
+    assert len(errs) == 1 and "finished" in errs[0].message
+
+
+def test_bad_date_string_is_an_error(make_campaign):
+    errs = errors(check(make_campaign, status="unknown", created="Dec 2026"))
+    assert len(errs) == 1 and "created" in errs[0].path
+
+
+def test_text_field_must_be_string(make_campaign):
+    errs = errors(check(make_campaign, status="abandoned", verdict=False))
+    assert any("verdict" in e.path for e in errs)
+
+
+def test_missing_link_targets_are_errors(make_campaign):
+    errs = errors(check(make_campaign, status="unknown",
+                        links={"plans": ["nope.md"], "reports": ["nope.html"]}))
+    assert len(errs) == 2
+    assert any("nope.md" in e.message for e in errs)
+    assert any("nope.html" in e.message for e in errs)
+
+
+def test_machine_must_be_known(make_campaign):
+    errs = errors(check(make_campaign, status="unknown", machine="laptop"))
+    assert len(errs) == 1 and "machine" in errs[0].path
+
+
+def test_metric_needs_name_value_unit(make_campaign):
+    errs = errors(check(make_campaign, status="unknown", metrics=[{"name": "TPS"}]))
+    assert len(errs) >= 1 and "metrics" in errs[0].path
+
+
+def test_part_plan_must_exist(make_campaign):
+    errs = errors(check(make_campaign, status="unknown",
+                        parts=[{"plan": "plan-x.md", "title": "X", "status": "done"}]))
+    assert len(errs) == 1 and "plan-x.md" in errs[0].message
+
+
+def test_issue_str():
+    assert str(Issue("error", "a/b", "bad")) == "error: a/b: bad"
+
+
+def test_backlog_item_valid_and_invalid():
+    item = {"id": "i1", "title": "T", "track": "harness", "created": date(2026, 12, 1),
+            "question": "Why?"}
+    assert validate_backlog_item(item, "bench/backlog.yaml[0]") == []
+    assert validate_backlog_item({**item, "status": "idea"}, "w") == []
+    bad = validate_backlog_item({**item, "status": "done"}, "w")
+    assert len(errors(bad)) == 1
+    missing = validate_backlog_item({"id": "i1"}, "w")
+    assert len(errors(missing)) == 4
+
+
+def test_list_fields_must_be_lists_of_nonempty_strings(make_campaign):
+    for field, value in (("runtimes", ["mlx", 3.6]), ("models", "qwen3.8-27b"),
+                         ("depends_on", "a"), ("models", [""])):
+        issues = check(make_campaign, **{field: value})
+        assert any(field in i.path for i in errors(issues)), (field, value)
+
+
+def test_backlog_list_fields_are_type_checked():
+    base = {"id": "i", "title": "T", "track": "runtime", "created": "2026-12-01",
+            "question": "Q?", "models": [], "runtimes": [], "references": []}
+    for field, value in (("models", "qwen"), ("runtimes", ["mlx", 3.6]),
+                         ("references", "http://x"), ("references", [1])):
+        issues = validate_backlog_item({**base, field: value}, "w")
+        assert any(field in i.path for i in errors(issues)), (field, value)
+
+
+def test_unknown_keys_warn(make_campaign):
+    issues = check(make_campaign, status="unknown", bogus=1,
+                   links={"plans": [], "extra": 1})
+    warns = [i for i in issues if i.level == "warning"]
+    assert any("bogus" in i.message for i in warns)
+    assert any("extra" in i.message for i in warns)
+    assert errors(issues) == []
+
+
+def test_unknown_backlog_key_warns():
+    item = {"id": "i", "title": "T", "track": "runtime", "created": "2026-12-01",
+            "question": "Q?", "bogus": 1}
+    issues = validate_backlog_item(item, "w")
+    assert [i.level for i in issues] == ["warning"]
+
+
+def test_done_may_have_superseded_by(make_campaign):
+    campaign_dir, reports_dir = make_campaign
+    data = {**VALID_DONE, "superseded_by": "later"}
+    assert validate_campaign(normalize(data), campaign_dir, reports_dir, "w") == []

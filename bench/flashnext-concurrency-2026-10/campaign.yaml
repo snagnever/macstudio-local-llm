@@ -1,0 +1,48 @@
+id: flashnext-concurrency-2026-10
+title: 'Flash-Next concurrency: two or more agents on one driver'
+status: done
+track: flash-next
+created: '2026-10-17'
+started: '2026-10-17'
+finished: '2026-10-18'
+question: Can the daily driver (Swift 1.5 on mlx-serve 26.10.1) serve two or more agents at once with --max-concurrent N, each session at most 1.5x slower than alone and without errors, stalls or swap?
+verdict: Two concurrent streams pass with a warning (worst stream 1.76x at 32K, 1.94x at 128K), three and four fail, and two real Claude Code sessions each run 1.84 to 2.36 times slower, so running them together saves no total time.
+models:
+- qwen3.8-flash-next
+runtimes:
+- mlx-serve-26.10.1
+machine: rig
+metrics:
+- name: worst-stream T_turno ratio
+  value: 1.76
+  unit: x
+  context: N=2, 32K, against one stream alone
+- name: worst-stream T_turno ratio
+  value: 1.94
+  unit: x
+  context: N=2, 128K, against one stream alone
+- name: worst-stream T_turno ratio
+  value: 2.37
+  unit: x
+  context: N=3, 32K, against one stream alone
+- name: worst-stream T_turno ratio
+  value: 3.85
+  unit: x
+  context: N=4, 128K, against one stream alone
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports:
+  - qwen38-flashnext-concurrency.html
+  demos: []
+  prs:
+  - 69
+  - 79
+  branch: null
+  references: []
+depends_on:
+- swift15-flashnext-2026-10
+superseded_by: null
+parts: []
+notes: 'Status inferred 2026-12-09: plan.md has no status line. results/etapa1-sintetica.md, results/etapa1b-256k.md and results/etapa2-claude-code.md each end with a verdict, results/etapa1-verdict.env records N_APPROVED=2, PRs #69 and #79 are merged. No results/summary.md exists.'

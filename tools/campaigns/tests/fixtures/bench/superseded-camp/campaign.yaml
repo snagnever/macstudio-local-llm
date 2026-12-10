@@ -1,0 +1,11 @@
+id: superseded-camp
+title: Superseded campaign
+status: superseded
+track: dense-27b
+created: 2026-09-05
+started: 2026-09-06
+finished: 2026-09-10
+question: Old question?
+superseded_by: done-camp
+links:
+  plans: [plan.md]

@@ -1,0 +1,46 @@
+id: qwen38-updates-2026-09
+title: 'Qwen September 2026 updates: mlx-serve 26.9.2, MTPLX 2.11.2 and 1M context'
+status: done
+track: runtime
+created: '2026-09-12'
+started: '2026-09-12'
+finished: '2026-09-13'
+question: Which of the September 2026 runtime updates are worth promoting for Flash-Next on the M4 Max?
+verdict: mlx-serve 26.9.2 and MTPLX 2.11.2 are promoted; mlx-serve 26.9.2 is the best Flash-Next stack at every context length, with 512K the practical ceiling.
+models:
+- qwen3.8-flash-next
+runtimes:
+- mlx-serve-26.9.2
+- mtplx-2.11.2
+- ds4
+machine: rig
+metrics:
+- name: decode
+  value: 67.1
+  unit: tok/s
+  context: mlx-serve 26.9.2, 32K
+- name: decode
+  value: 57.8
+  unit: tok/s
+  context: mlx-serve 26.9.2, 128K
+- name: decode
+  value: 51.4
+  unit: tok/s
+  context: mlx-serve 26.9.2 with YaRN, 512K
+- name: decode
+  value: 34.7
+  unit: tok/s
+  context: mlx-serve 26.9.2 with YaRN, 1M, cold only
+links:
+  plans:
+  - plan.md
+  summary: results/flashnext-stacks-summary.md
+  reports: []
+  demos: []
+  prs: []
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: ''

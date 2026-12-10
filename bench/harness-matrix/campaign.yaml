@@ -1,0 +1,30 @@
+id: harness-matrix
+title: Harness x model matrix, artifacts per (harness, model) combination
+status: standing
+track: harness
+created: '2026-09-05'
+started: '2026-09-05'
+finished: null
+question: How does each (harness, model) pair behave on the same coding and SVG tasks, along the harness axis and the model axis?
+verdict: null
+models: []
+runtimes: []
+machine: both
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports:
+  - artifacts.html
+  - benchmarks.html
+  - gpt-5.6-sol-svgbench.html
+  - harness-matrix-svgbench.html
+  demos: []
+  prs: []
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: ''

@@ -1,3 +1,5 @@
+> Current status: see [campaign.yaml](campaign.yaml).
+
 # 2026-08-29 — Qwen3.8 no M4 Max: re-probe de runtimes atualizados e o modelo Flash-Next
 
 > **Status:** planejado. Reusa o harness da campanha `qwen3.8-prefix-cache`

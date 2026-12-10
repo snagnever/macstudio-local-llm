@@ -1,0 +1,31 @@
+id: splash161-2026-11
+title: Splash 1.6.1 vs 1.5.0
+status: done
+track: flash-next
+created: '2026-11-11'
+started: '2026-11-11'
+finished: '2026-11-12'
+question: Does Splash 1.6.1 remove the two-session 256K regression of 1.6.0 while keeping its gains under memory pressure and in Claude Code sessions?
+verdict: The rig launcher moves to Splash 1.6.1 with PLE auto, which removes the 1.6.0 two-session regression and keeps its memory-pressure gains.
+models: [qwen3.8-flash-next]
+runtimes: [splash-1.5.0, splash-1.6.0, splash-1.6.1]
+machine: rig
+metrics:
+- {name: worst-stream ratio vs 1.5.0, value: 1.035, unit: x, context: "2 x 256K (k2c2LL), Splash 1.6.1 PLE auto; 1.65 on 1.6.0"}
+- {name: max claim_wait, value: 0, unit: s, context: "k2c2LL, Splash 1.6.1 PLE auto; 30.1 s on 1.6.0"}
+- {name: largest gap under --max-memory 64G, value: 4.5, unit: s, context: "Splash 1.6.1; 60.8 s on 1.5.0"}
+- {name: wired peak, value: 82.2, unit: GB, context: "256K, one stream, Splash 1.6.1; 111.0 GB on 1.5.0"}
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports:
+  - qwen38-flashnext-splash161.html
+  demos: []
+  prs: [85]
+  branch: bench/splash161-2026-11
+  references: []
+depends_on: [splash16-2026-11]
+superseded_by: null
+parts: []
+notes: ""

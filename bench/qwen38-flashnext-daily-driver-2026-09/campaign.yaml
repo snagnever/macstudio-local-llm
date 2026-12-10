@@ -1,0 +1,52 @@
+id: qwen38-flashnext-daily-driver-2026-09
+title: 'Qwen3.8-Flash-Next daily driver: quants and runtimes'
+status: done
+track: flash-next
+created: '2026-09-13'
+started: '2026-09-13'
+finished: '2026-09-13'
+question: Which quant and runtime combination gives the most responsive Flash-Next daily driver on the M4 Max 128 GB?
+verdict: The ddalcu mixed-4/8 pack on mlx-serve 26.9.2 is the most responsive daily driver, 18% ahead of the runner-up on T_turno.
+models:
+- qwen3.8-flash-next
+runtimes:
+- mlx-serve-26.9.2
+- omlx-0.7.0
+- mtplx-2.11.2
+machine: rig
+metrics:
+- name: T_turno
+  value: 11.03
+  unit: s
+  context: mlx-serve 26.9.2, 32K, median of 3 reps
+- name: T_turno
+  value: 12.35
+  unit: s
+  context: mlx-serve 26.9.2, 128K, median of 3 reps
+- name: T_turno
+  value: 13.48
+  unit: s
+  context: oMLX 0.7.0.dev2, 32K, runner-up
+- name: T_turno
+  value: 15.03
+  unit: s
+  context: oMLX 0.7.0.dev2, 128K, runner-up
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports:
+  - qwen38-flashnext-driver.html
+  - qwen38-flashnext-overview.html
+  - qwen38-flashnext-perf-lines.html
+  demos: []
+  prs:
+  - 55
+  - 56
+  branch: null
+  references: []
+depends_on:
+- qwen38-updates-2026-09
+superseded_by: null
+parts: []
+notes: ''

@@ -1,0 +1,58 @@
+id: minicpm5-2b-support-2026-09
+title: MiniCPM5-2B as a parallel support model for Flash-Next
+status: done
+track: model-eval
+created: '2026-09-15'
+started: '2026-09-15'
+finished: '2026-09-17'
+question: Does a resident 2B model next to the daily driver pay for itself by absorbing short turns without hurting the driver's T_turno?
+verdict: 'No-go as a resident support model: the 2B fits in memory but costs the driver 31% to 50% of T_turno under continuous load.'
+models:
+- minicpm5-2b
+- qwen3.8-flash-next
+runtimes:
+- mlx-serve-26.9.2
+- optiq
+machine: rig
+metrics:
+- name: driver T_turno loss
+  value: 42.8
+  unit: '%'
+  context: s1 (MiniCPM5-2B), 32K, continuous load
+- name: driver T_turno loss
+  value: 31.1
+  unit: '%'
+  context: s1, 128K, continuous load
+- name: driver T_turno loss
+  value: 49.7
+  unit: '%'
+  context: s1, 256K, continuous load
+- name: driver T_turno loss
+  value: 12.4
+  unit: '%'
+  context: s1, 32K, one short turn each second
+links:
+  plans:
+  - plan-tuning.md
+  - plan.md
+  summary: results/summary.md
+  reports: []
+  demos: []
+  prs:
+  - 47
+  - 49
+  branch: null
+  references: []
+depends_on:
+- qwen38-flashnext-daily-driver-2026-09
+superseded_by: null
+parts:
+- plan: plan.md
+  title: 'Support-model campaign: s1, s2, s3 under driver load'
+  status: done
+  verdict: Not adopted as a resident support model.
+- plan: plan-tuning.md
+  title: 'Tuning of s1: n-gram, mixed KV and guided output'
+  status: done
+  verdict: The decision not to adopt it does not change (results/etapa-tuning.md).
+notes: ''

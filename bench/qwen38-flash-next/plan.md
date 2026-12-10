@@ -1,3 +1,5 @@
+> Current status: see [campaign.yaml](campaign.yaml).
+
 # 2026-08-31 — Qwen3.8-Flash-Next no M4 Max: campanha dedicada
 
 > **Status:** aberta. O smoke inicial (velocidade + cache) já rodou como a Trilha D/R5 da

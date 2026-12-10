@@ -1,3 +1,5 @@
+> Current status: see [campaign.yaml](campaign.yaml).
+
 # Splash até 1M — runbook de velocidade, qualidade e relatórios
 
 > **Status (2026-10-24): pronto para executar.** Branch `bench/splash-longctx-2026-10`, criada sobre `flashnext/daily-256k` (PR #71). Depois do merge do #71, fazer rebase na `main`.

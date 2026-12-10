@@ -1,0 +1,47 @@
+id: flashnext-weights-2026-11
+title: 'Flash-Next weights: Unsloth V3.1, ThinkingCap, GSQ-RCO and Swift'
+status: done
+track: flash-next
+created: '2026-11-07'
+started: '2026-11-08'
+finished: '2026-11-10'
+question: Does any alternative Flash-Next GGUF weight beat the Swift 1.5 IQ4_XS on quality per token on Splash?
+verdict: 'Swift 1.5 IQ4_XS stays the rig weight: no other weight meets the candidate rule, all spend 1.09 to 7.75 times its median tokens on gpqa and livecodebench, and ThinkingCap does not load on Splash 1.5.0 or 1.6.0.'
+models:
+- qwen3.8-flash-next
+runtimes:
+- splash-1.5.0
+machine: rig
+metrics:
+- name: quality, Swift 1.5 IQ4_XS (k2f)
+  value: 595
+  unit: questions
+  context: two passes, of 672
+- name: quality, Unsloth V3.1 UD-IQ4_XS (k6f)
+  value: 598
+  unit: questions
+  context: two passes, of 672
+- name: decode, Unsloth V3.1 against the base
+  value: 11
+  unit: '%'
+  context: faster
+- name: median tokens, UD-IQ1_M (k3f) / k2f
+  value: 7.75
+  unit: x
+  context: gpqa
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports:
+  - qwen38-flashnext-gguf-weights.html
+  demos: []
+  prs:
+  - 84
+  branch: bench/splash16-2026-11
+  references: []
+depends_on:
+- splash16-2026-11
+superseded_by: null
+parts: []
+notes: 'Status inferred 2026-12-09: plan.md status line says queued and approved with nothing run, but results/summary.md (2026-11-08 to 10) holds the verdict and results/etapaW0 to W2 hold the runs; PR #84 is merged.'

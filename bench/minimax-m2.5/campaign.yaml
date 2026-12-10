@@ -1,0 +1,48 @@
+id: minimax-m2.5
+title: MiniMax-M2.5 feasibility, GGUF retry and Terminal-Bench
+status: done
+track: model-eval
+created: '2026-07-03'
+started: '2026-07-03'
+finished: '2026-07-09'
+question: Can the 93 GB MiniMax-M2.5 run on the 128 GB rig, in which format and quant, and how good is it on coding, tool-calling and Terminal-Bench?
+verdict: The MLX 3-bit build is a NO-GO (reproducible GPU kernel panic), but the GGUF builds run fast and score well, and the 78 GB UD-IQ2_M ties the 98.7 GB Q3_K_S on Terminal-Bench at 25.8%.
+models: [minimax-m2.5]
+runtimes: [mlx-lm, lm-studio, llama.cpp]
+machine: both
+metrics:
+- {name: jdhodges tool-calling, value: 95, unit: '%', context: "38/40, Q3_K_S GGUF, sole model, ctx 32768"}
+- {name: HumanEval, value: 94, unit: '%', context: "94/100, Q3_K_S GGUF, max-tokens 32768"}
+- {name: LiveCodeBench v6, value: 72, unit: '%', context: "36/50, Q3_K_S GGUF after the ctx 60k recovery, original score; 78% after the 2026-10-14 regrade"}
+- {name: Terminal-Bench 2.0, value: 25.8, unit: '%', context: "23/89, both Q3_K_S and UD-IQ2_M, terminus-2, agent-timeout multiplier 0.5, remote Docker host"}
+- {name: sustained decode, value: 36.8, unit: tok/s, context: "Q3_K_S GGUF, 8k soak, peak 121.9 of 128 GB"}
+links:
+  plans:
+  - plan-iq2m-envfail-retry.md
+  - plan-q3kxl-tbench.md
+  - plan.md
+  summary: null
+  reports:
+  - benchmark-charts.html
+  - quality-benchmarks-charts.html
+  - terminal-bench-scoreboard.html
+  demos: []
+  prs: [7, 15, 22, 23, 24, 34]
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts:
+- plan: plan.md
+  title: MLX 3-bit feasibility and cheap-signal benchmark
+  status: done
+  verdict: NO-GO on MLX (GPU kernel panic three times, 2026-07-04); the GGUF retry was run under phase-5-new-arrivals and reached GO.
+- plan: plan-iq2m-envfail-retry.md
+  title: IQ2_M Terminal-Bench retry of the 16 Docker env-start failures
+  status: done
+  verdict: The clean-Docker resume recovered all 16 trials and corrected the score from 21.3% to 25.8% (23/89), tying Q3_K_S.
+- plan: plan-q3kxl-tbench.md
+  title: UD-Q3_K_XL speed probe and remote Terminal-Bench
+  status: unknown
+  verdict: A launcher script exists (run-tbench-minimax-q3kxl-REMOTE.sh) but no result was found; the model card still lists UD-Q3_K_XL as the next test.
+notes: 'Status inferred 2026-12-09: plan.md has no status line; its Outcome records the MLX NO-GO, merged PRs #7, #22, #23 and #24 and docs/models/minimax-m2.5.md record the GGUF results and the 25.8% Terminal-Bench scores. The UD-Q3_K_XL quality-ceiling test and the MMLU tail are still open in docs/models/minimax-m2.5.md, so the campaign is marked done for its feasibility and cheap-signal question only. iq2m-tbench-budget-diagnostic.md is a diagnostic write-up, not a runbook.'

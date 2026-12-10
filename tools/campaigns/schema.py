@@ -1,0 +1,261 @@
+"""Schema and per-manifest validation for bench/<campaign>/campaign.yaml."""
+
+from __future__ import annotations
+
+import copy
+from dataclasses import dataclass
+from datetime import date, datetime
+from pathlib import Path
+
+STATUSES = ("idea", "proposed", "approved", "running", "blocked", "done",
+            "abandoned", "superseded", "unknown", "standing")
+TRACKS = ("flash-next", "dense-27b", "harness", "runtime", "cross-model", "model-eval")
+MACHINES = ("rig", "client", "both")
+
+TEXT_FIELDS = ("title", "question", "verdict", "notes")
+DATE_FIELDS = ("created", "started", "finished")
+LIST_LINKS = ("plans", "reports", "demos", "prs", "references")
+
+CAMPAIGN_KEYS = ("id", "title", "status", "track", "created", "started", "finished",
+                 "question", "verdict", "models", "runtimes", "machine", "metrics",
+                 "links", "depends_on", "superseded_by", "parts", "notes")
+LINK_KEYS = ("plans", "summary", "reports", "demos", "prs", "branch", "references")
+BACKLOG_KEYS = ("id", "title", "status", "track", "created", "question", "models",
+                "runtimes", "references", "notes")
+
+
+@dataclass(frozen=True)
+class Issue:
+    level: str  # "error" | "warning"
+    path: str
+    message: str
+
+    def __str__(self) -> str:
+        return f"{self.level}: {self.path}: {self.message}"
+
+
+def _iso(value):
+    if isinstance(value, datetime):
+        return value.date().isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    if isinstance(value, dict):
+        return {k: _iso(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_iso(v) for v in value]
+    return value
+
+
+def normalize(raw: dict) -> dict:
+    """Return a copy of raw with dates as ISO strings and defaults filled in."""
+    data = _iso(copy.deepcopy(raw))
+    for key in ("models", "runtimes", "metrics", "depends_on", "parts"):
+        if data.get(key) is None:
+            data[key] = []
+    for key in ("started", "finished", "question", "verdict", "superseded_by", "machine"):
+        data.setdefault(key, None)
+    if data.get("notes") is None:
+        data["notes"] = ""
+    links = data.get("links")
+    if not isinstance(links, dict):
+        links = {}
+    for key in LIST_LINKS:
+        if links.get(key) is None:
+            links[key] = []
+    for key in ("summary", "branch"):
+        links.setdefault(key, None)
+    data["links"] = links
+    return data
+
+
+def _check_date(data: dict, key: str, where: str, issues: list[Issue]):
+    """Validate a date field; return the parsed date or None."""
+    value = data.get(key)
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        issues.append(Issue("error", f"{where}: {key}", "must be a date in YYYY-MM-DD format"))
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        issues.append(Issue("error", f"{where}: {key}",
+                            f"{value!r} is not a date in YYYY-MM-DD format"))
+        return None
+
+
+def _check_text(data: dict, key: str, where: str, issues: list[Issue]) -> None:
+    value = data.get(key)
+    if value is not None and not isinstance(value, str):
+        issues.append(Issue("error", f"{where}: {key}",
+                            f"must be a string, got {type(value).__name__} ({value!r}); "
+                            "quote the value in the YAML"))
+
+
+def _filled(value) -> bool:
+    return isinstance(value, str) and value.strip() != ""
+
+
+def _check_list(value, name: str, where: str, issues: list[Issue]) -> list:
+    if not isinstance(value, list):
+        issues.append(Issue("error", f"{where}: {name}", "must be a list"))
+        return []
+    return value
+
+
+def _check_strings(data: dict, key: str, where: str, issues: list[Issue]) -> None:
+    """Require data[key] to be a list of non-empty strings."""
+    for item in _check_list(data.get(key, []), key, where, issues):
+        if not _filled(item):
+            issues.append(Issue("error", f"{where}: {key}",
+                                f"entry {item!r} must be a non-empty string"))
+
+
+def _check_unknown(data: dict, allowed: tuple, name: str, where: str,
+                   issues: list[Issue]) -> None:
+    for key in data:
+        if key not in allowed:
+            issues.append(Issue("warning", where, f"unknown {name} key {key!r}"))
+
+
+def _check_path(base: Path, rel, name: str, where: str, issues: list[Issue]) -> None:
+    if not isinstance(rel, str) or not rel:
+        issues.append(Issue("error", f"{where}: {name}", f"entry {rel!r} must be a file path"))
+    elif not (base / rel).exists():
+        issues.append(Issue("error", f"{where}: {name}", f"{rel} does not exist in {base.name}/"))
+
+
+def validate_campaign(data: dict, campaign_dir: Path, reports_dir: Path,
+                      where: str) -> list[Issue]:
+    issues: list[Issue] = []
+
+    def err(field: str, message: str) -> None:
+        issues.append(Issue("error", f"{where}: {field}", message))
+
+    # Required base fields.
+    for key in ("id", "title", "status", "track", "created"):
+        if data.get(key) is None:
+            err(key, f"{key} is required")
+    for key in TEXT_FIELDS:
+        _check_text(data, key, where, issues)
+
+    if data.get("id") is not None and data["id"] != campaign_dir.name:
+        err("id", f"id {data['id']!r} must equal the directory name {campaign_dir.name!r}")
+
+    status = data.get("status")
+    if status is not None:
+        if status == "idea":
+            err("status", "'idea' is only valid in bench/backlog.yaml, not in a campaign")
+        elif status not in STATUSES:
+            err("status", f"{status!r} is not one of {', '.join(STATUSES)}")
+    track = data.get("track")
+    if track is not None and track not in TRACKS:
+        err("track", f"{track!r} is not one of {', '.join(TRACKS)}")
+    machine = data.get("machine")
+    if machine is not None and machine not in MACHINES:
+        err("machine", f"{machine!r} is not one of {', '.join(MACHINES)}")
+
+    for key in ("models", "runtimes", "depends_on"):
+        _check_strings(data, key, where, issues)
+    _check_unknown(data, CAMPAIGN_KEYS, "top-level", where, issues)
+    if isinstance(data.get("links"), dict):
+        _check_unknown(data["links"], LINK_KEYS, "links", where, issues)
+
+    # Dates.
+    parsed = {key: _check_date(data, key, where, issues) for key in DATE_FIELDS}
+    ordered = [(k, parsed[k]) for k in DATE_FIELDS if parsed[k] is not None]
+    for (k1, d1), (k2, d2) in zip(ordered, ordered[1:]):
+        if d2 < d1:
+            err(k2, f"{k2} ({d2}) is before {k1} ({d1})")
+
+    links = data.get("links") if isinstance(data.get("links"), dict) else {}
+
+    # Required fields by status.
+    if status in ("running", "blocked", "done") and data.get("started") is None:
+        err("started", f"started is required when status is {status}")
+    if status == "done":
+        if data.get("finished") is None:
+            err("finished", "finished is required when status is done")
+        if not _filled(data.get("verdict")):
+            err("verdict", "verdict is required when status is done")
+        if not links.get("summary") and not links.get("plans"):
+            err("links", "done needs at least one of links.summary or links.plans")
+    if status == "abandoned" and not _filled(data.get("verdict")):
+        err("verdict", "verdict is required when status is abandoned")
+    if status == "superseded" and not data.get("superseded_by"):
+        err("superseded_by", "superseded_by is required when status is superseded")
+
+    # Links.
+    for name in ("plans", "demos"):
+        for rel in _check_list(links.get(name, []), f"links.{name}", where, issues):
+            _check_path(campaign_dir, rel, f"links.{name}", where, issues)
+    summary = links.get("summary")
+    if summary is not None:
+        _check_path(campaign_dir, summary, "links.summary", where, issues)
+    for rel in _check_list(links.get("reports", []), "links.reports", where, issues):
+        _check_path(reports_dir, rel, "links.reports", where, issues)
+    for pr in _check_list(links.get("prs", []), "links.prs", where, issues):
+        if not isinstance(pr, int) or isinstance(pr, bool):
+            err("links.prs", f"{pr!r} must be an integer PR number")
+    for key in ("branch",):
+        if links.get(key) is not None and not isinstance(links[key], str):
+            err(f"links.{key}", "must be a string")
+    for url in _check_list(links.get("references", []), "links.references", where, issues):
+        if not isinstance(url, str):
+            err("links.references", f"{url!r} must be a string")
+
+    # Metrics.
+    for i, metric in enumerate(_check_list(data.get("metrics", []), "metrics", where, issues)):
+        path = f"metrics[{i}]"
+        if not isinstance(metric, dict):
+            err(path, "must be a mapping with name, value and unit")
+            continue
+        if not isinstance(metric.get("name"), str) or not metric["name"]:
+            err(path, "needs a string 'name'")
+        value = metric.get("value")
+        if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+            err(path, "needs a 'value' that is a number or a string")
+        if not isinstance(metric.get("unit"), str):
+            err(path, "needs a string 'unit'")
+        if metric.get("context") is not None and not isinstance(metric["context"], str):
+            err(path, "'context' must be a string")
+
+    # Parts.
+    for i, part in enumerate(_check_list(data.get("parts", []), "parts", where, issues)):
+        path = f"parts[{i}]"
+        if not isinstance(part, dict):
+            err(path, "must be a mapping with plan, title and status")
+            continue
+        if not isinstance(part.get("title"), str) or not part["title"]:
+            err(path, "needs a string 'title'")
+        pstatus = part.get("status")
+        if pstatus not in STATUSES or pstatus == "idea":
+            err(path, f"status {pstatus!r} must be one of "
+                      f"{', '.join(s for s in STATUSES if s != 'idea')}")
+        _check_path(campaign_dir, part.get("plan"), path, where, issues)
+        if part.get("verdict") is not None and not isinstance(part["verdict"], str):
+            err(path, "'verdict' must be a string")
+
+    return issues
+
+
+def validate_backlog_item(data: dict, where: str) -> list[Issue]:
+    issues: list[Issue] = []
+
+    def err(field: str, message: str) -> None:
+        issues.append(Issue("error", f"{where}: {field}", message))
+
+    for key in ("id", "title", "track", "created", "question"):
+        if data.get(key) is None:
+            err(key, f"{key} is required")
+    for key in TEXT_FIELDS:
+        _check_text(data, key, where, issues)
+    if data.get("track") is not None and data["track"] not in TRACKS:
+        err("track", f"{data['track']!r} is not one of {', '.join(TRACKS)}")
+    if data.get("status", "idea") != "idea":
+        err("status", f"backlog items must have status 'idea', got {data['status']!r}")
+    for key in ("models", "runtimes", "references"):
+        _check_strings(data, key, where, issues)
+    _check_unknown(data, BACKLOG_KEYS, "backlog item", where, issues)
+    _check_date(_iso(data), "created", where, issues)
+    return issues

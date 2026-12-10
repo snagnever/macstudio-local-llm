@@ -1,0 +1,38 @@
+id: degeneration
+title: DeepSeek-V4-Flash 2-bit degeneration - sampling and quantization studies
+status: done
+track: model-eval
+created: '2026-05-31'
+started: '2026-05-31'
+finished: '2026-05-31'
+question: Can any sampler setting fix the looping of DeepSeek-V4-Flash at 2-bit, and is the loop caused by the quantization?
+verdict: No sampler setting reliably reduces the loop (XTC roughly doubles it) and 6-bit and 8-bit Qwen controls never loop, so the cause is the 2-bit quantization; the direct higher-precision test was not feasible on 128 GB.
+models: [deepseek-v4-flash, qwen3.6-35b-a3b]
+runtimes: [mlx-lm]
+machine: rig
+metrics:
+- {name: loop rate, value: 40-50, unit: '%', context: "trigger prompt, DeepSeek-V4-Flash 2-bit DQ, plain temp 0.6, 8 seeds per cell"}
+- {name: loop rate with XTC, value: 87, unit: '%', context: "same trigger prompt, 8 real seeds per cell"}
+- {name: loops on Qwen controls, value: 0, unit: 'of 48', context: "Qwen3.6-35B-A3B 6-bit and 8-bit, same prompts, harness and runtime"}
+links:
+  plans:
+  - plan-degeneration-sampling.md
+  - plan-quant-validation.md
+  summary: null
+  reports: []
+  demos: []
+  prs: [2, 17]
+  branch: null
+  references: []
+depends_on: [deepseek-v4-flash]
+superseded_by: null
+parts:
+- plan: plan-degeneration-sampling.md
+  title: Can sampling mitigate the 2-bit degeneration loop?
+  status: done
+  verdict: No setting fixes the stochastic loop and XTC backfires; an earlier single-seed result was retracted after a server seed bug.
+- plan: plan-quant-validation.md
+  title: Does higher precision reduce the loop?
+  status: done
+  verdict: The Qwen 6-bit and 8-bit controls looped 0 of 48; the direct IQ3_XXS test was cancelled as infeasible and confounded, so 'it is the quant' stays strongly supported but unproven.
+notes: 'Status inferred 2026-12-09: the plans have no status line (the draft marked this standing by mistake; it is a normal campaign). Both plans carry final results and conclusions dated 2026-05-31 (the dates in the draft came from the repo reorganization); merged PRs #2 and #17 delivered the study.'

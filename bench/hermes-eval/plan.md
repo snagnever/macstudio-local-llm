@@ -1,3 +1,5 @@
+> Current status: see [campaign.yaml](campaign.yaml).
+
 # 2026-09-05 — Hermes Agent no Mac Studio: handoff de instalação e smoke por provider
 
 > **Status:** aberto. **Executor:** um agente que roda **no Mac Studio** (shell local, não SSH).

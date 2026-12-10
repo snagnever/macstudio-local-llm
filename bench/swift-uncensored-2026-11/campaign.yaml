@@ -1,0 +1,31 @@
+id: swift-uncensored-2026-11
+title: Swift 1.5 uncensored GGUF packs on Splash 1.6.1
+status: abandoned
+track: flash-next
+created: '2026-11-13'
+started: '2026-11-13'
+finished: null
+question: Do the uncensored Swift 1.5 GGUF packs run on Splash 1.6.1 at the speed and quality of the standard pack, and is one worth recommending?
+verdict: 'Suspended by the user on 2026-11-13 before the quality battery (Task 3): z2h, z3h and z4h pass the smoke and refusal rules, z3h passes the one-stream speed rule, and no pack was recommended.'
+models:
+- qwen3.8-flash-next
+runtimes:
+- splash-1.6.1
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports:
+  - qwen38-flashnext-harness-delivery.html
+  - qwen38-flashnext-uncensored-speed.html
+  demos: []
+  prs:
+  - 86
+  branch: bench/swift-uncensored-2026-11
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: 'Status inferred 2026-12-09: plan.md status line says Tasks 0, 1 and 2 are done and Task 3 is suspended by the user on 13/11, with harness-delivery-2026-11 taking its place; no later work or summary exists, so the campaign is recorded as stopped without a verdict.'

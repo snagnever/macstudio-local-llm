@@ -92,12 +92,26 @@ footer a{color:var(--accent)}
   </header>
 
   <nav class="jump" aria-label="Sections">
+    <a href="#campaigns">Campaigns</a>
     <a href="#flashnext">Qwen3.8-Flash-Next</a>
     <a href="#dense">Qwen3.8-27B</a>
     <a href="#benchmarks">Local benchmarks</a>
     <a href="#agents">Harnesses and agents</a>
     <a href="#demos">Demos</a>
   </nav>
+
+  <section class="block" id="campaigns">
+    <h2 class="sec"><span class="sw" style="background:var(--s3)"></span>Campaigns</h2>
+    <p class="s-note">The status of every benchmark campaign, from the <code>campaign.yaml</code> manifests in <code>bench/</code>.</p>
+    <div class="cards">
+      <a class="card" style="--c:var(--s3)" href="campaigns.html">
+        <span class="c-title">Campaign tracker</span>
+        <p class="c-desc">Every benchmark campaign with its status, verdict, metrics and links, as a table, a Kanban board
+        and a timeline. Filter by status, track, model or runtime.</p>
+        <span class="c-meta"><span>2026-12-09</span><span class="path">campaigns.html</span></span>
+      </a>
+    </div>
+  </section>
 
   <section class="block" id="flashnext">
     <h2 class="sec"><span class="sw" style="background:var(--s1)"></span>Qwen3.8-Flash-Next — daily driver</h2>

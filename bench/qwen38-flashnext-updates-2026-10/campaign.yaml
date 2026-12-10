@@ -1,0 +1,46 @@
+id: qwen38-flashnext-updates-2026-10
+title: 'Flash-Next driver update: mlx-serve 26.10.1 and iQ-MLX-4.7bpw'
+status: done
+track: flash-next
+created: '2026-10-06'
+started: '2026-10-06'
+finished: '2026-10-07'
+question: Do mlx-serve 26.10.1 and the iQ-MLX-4.7bpw pack make the daily driver faster than mlx-serve 26.9.2 with the mixed-4-8bit pack?
+verdict: The daily driver moves to mlx-serve 26.10.1 with the iQ-MLX-4.7bpw pack; the new runtime cuts T_turno by 27% on the same weights.
+models:
+- qwen3.8-flash-next
+runtimes:
+- mlx-serve-26.10.1
+- mlx-serve-26.9.2
+machine: rig
+metrics:
+- name: T_turno
+  value: 8.3
+  unit: s
+  context: mlx-serve 26.10.1 + iQ-MLX-4.7bpw, 32K
+- name: T_turno
+  value: 8.9
+  unit: s
+  context: mlx-serve 26.10.1 + iQ-MLX-4.7bpw, 128K
+- name: T_turno
+  value: 11.4
+  unit: s
+  context: mlx-serve 26.9.2 + mixed-4-8bit, 32K
+- name: T_turno
+  value: 12.1
+  unit: s
+  context: mlx-serve 26.9.2 + mixed-4-8bit, 128K
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports: []
+  demos: []
+  prs: []
+  branch: null
+  references: []
+depends_on:
+- qwen38-flashnext-daily-driver-2026-09
+superseded_by: null
+parts: []
+notes: ''
