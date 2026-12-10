@@ -10,7 +10,7 @@ O download terminou antes, com `DOWNLOAD: done` e os 6 tamanhos conferidos (±1%
 - O esforço do servidor vale em todo request. Quando o request pede outro esforço, o Splash troca e registra `effort xhigh → high`.
 - A visão sobe no Splash, no `k2` e no `q8`. A nota dos recibos desta fila não vale, por um erro na imagem (abaixo).
 - Custo da troca, mediana de 3 reps: **43.6 s** (10.0 s até o `q8h` responder, 16.2 s do primeiro prompt frio de 32K, 17.4 s até o `k2` responder de novo).
-- Auditoria: o Claude Code e o OpenCode não mandam sampling, devolvem o thinking e chegam ao servidor. O `pi` e o `dsh` não rodaram, por um erro de caminho. Eles rodam de novo no início da Etapa C.
+- Auditoria: os quatro harnesses não mandam sampling, devolvem o thinking e chegam ao servidor. O `pi` e o `dsh` falharam aqui por um erro de caminho e rodaram de novo no início da Etapa C.
 
 ## Linhas da fila
 
@@ -88,13 +88,13 @@ Uma sessão da tarefa `a` por harness, no `k2` (perfil `agente`), pelo `sampling
 |---|---|---|---|---|---|
 | Claude Code 2.1.337 | 6 (`/v1/messages`) | nenhum campo | **128000** | 5 de 6 | `xhigh` |
 | OpenCode 2.4.5 | 32 (`/v1/chat/completions`) | nenhum campo | 131072 (31 de 32) | 29 de 32 | nenhum |
-| Pi 1.8.0 | 0 | — | — | — | — |
-| dsh 0.2.2-rc.5 | 0 | — | — | — | — |
+| Pi 1.8.0 (re-run, 09/12 18:44) | 10 (`/v1/chat/completions`) | nenhum campo | 131072 (10 de 10) | 9 de 10 | não registrado |
+| dsh 0.2.2-rc.5 (re-run, 09/12 18:45) | 14 (`/v1/chat/completions`) | nenhum campo | **128000** (13 de 14); 4096 (1) | 12 de 14 | não registrado |
 
 - **Claude Code e o teto de 131072:** o `harness.py` passa `CLAUDE_CODE_MAX_OUTPUT_TOKENS=131072`, mas o Claude Code manda `max_tokens 128000`. Ele limita o teto ao próprio máximo. A diferença é de 3072 tokens. Os pares `rc2` da Etapa E têm o mesmo limite.
 - **Thinking de volta:** o primeiro request de cada sessão não tem turno anterior, então o `false` ali é esperado. O OpenCode tem um request sem `max_tokens` e dois outros sem thinking anterior; não li o corpo deles.
 - **Sampling:** nenhum dos dois manda sampling. Então o `--sampling-default` do servidor vale mesmo sem o proxy.
-- **Pi e dsh:** o `run_session.py` junta um `--logs` relativo à pasta de trabalho do sandbox. O HOME de cada harness virou um caminho que não existe. O Pi respondeu `Unknown provider "rig"`, e o dsh não achou o `rig.patch.yml`. A linha da auditoria e a linha da matriz da Etapa E agora passam caminhos absolutos (commit `dcfdb7d0`). A auditoria do Pi e do dsh roda de novo no início da Etapa C (linha `a audit-proxy-pidsh`).
+- **Pi e dsh:** o `run_session.py` junta um `--logs` relativo à pasta de trabalho do sandbox. O HOME de cada harness virou um caminho que não existe. O Pi respondeu `Unknown provider "rig"`, e o dsh não achou o `rig.patch.yml`. A linha da auditoria e a linha da matriz da Etapa E agora passam caminhos absolutos (commit `dcfdb7d0`). A auditoria do Pi e do dsh rodou de novo no início da Etapa C (linha `a audit-proxy-pidsh`, rc 0). Os dois terminaram a tarefa `a`. Nenhum manda sampling. O Pi pede 131072 de saída. O dsh pede 128000, como o Claude Code, e um request curto de 4096. O proxy não registra o esforço, mas o servidor aplica o esforço do braço em todo request.
 - **Contexto do servidor:** o `rig-server.sh` subia o servidor a 131072 fixo, e a auditoria rodou a 128K. Para a auditoria isso não muda nada. Para a matriz da Etapa E, que pede 262144, a variável nova `RIG_CTX` resolve (commit `48e028eb`).
 
 ## Servidor do usuário

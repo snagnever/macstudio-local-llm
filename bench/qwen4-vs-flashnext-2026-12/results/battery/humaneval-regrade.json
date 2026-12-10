@@ -1,0 +1,64 @@
+{
+ "k2k": {
+  "run": "humaneval.jsonl",
+  "n": 164,
+  "strict": 144,
+  "with_imports": 155,
+  "fixed_by_imports": [
+   2,
+   10,
+   45,
+   64,
+   75,
+   82,
+   84,
+   96,
+   111,
+   147,
+   148
+  ],
+  "truncated": []
+ },
+ "q8h": {
+  "run": "humaneval.jsonl",
+  "n": 164,
+  "strict": 156,
+  "with_imports": 156,
+  "fixed_by_imports": [],
+  "truncated": []
+ },
+ "q8x": {
+  "run": "humaneval.jsonl",
+  "n": 164,
+  "strict": 158,
+  "with_imports": 158,
+  "fixed_by_imports": [],
+  "truncated": []
+ },
+ "q6h": {
+  "run": "humaneval.jsonl",
+  "n": 164,
+  "strict": 157,
+  "with_imports": 158,
+  "fixed_by_imports": [
+   27
+  ],
+  "truncated": []
+ },
+ "sph": {
+  "run": "humaneval.jsonl",
+  "n": 164,
+  "strict": 155,
+  "with_imports": 155,
+  "fixed_by_imports": [],
+  "truncated": []
+ },
+ "lqh": {
+  "run": "humaneval.jsonl",
+  "n": 164,
+  "strict": 156,
+  "with_imports": 156,
+  "fixed_by_imports": [],
+  "truncated": []
+ }
+}
