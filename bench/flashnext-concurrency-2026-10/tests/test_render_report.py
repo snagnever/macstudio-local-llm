@@ -822,3 +822,57 @@ def test_recommendation_reads_tbench_and_names_the_splash_release(tmp_path):
     assert 'href="qwen38-flashnext-splash161.html"' in rec
     pending = R.render(R.collect(REAL_RESULTS, SPLASH_RESULTS, claude_dirs={}, tbench_status=[]))
     assert "pending Terminal-Bench on both" in _section_of(pending, "recommend")
+
+
+# ---- December update: Splash 1.7.8 (bench/splash178-parallel-2026-12/results/section9.json) ----
+
+S178 = R.SPLASH178_SUMMARY
+HAS_S178 = S178.exists()
+
+
+@pytest.fixture(scope="module")
+def html_178():
+    dirs = {"splash": SPLASH_RESULTS, "legacy": REAL_RESULTS} if HAS_SPLASH else {"legacy": REAL_RESULTS}
+    return R.render(R.collect(REAL_RESULTS, SPLASH_RESULTS if HAS_SPLASH else None, claude_dirs=dirs,
+                              tbench_status=Path("/none"), splash178=S178))
+
+
+@pytest.mark.skipif(not HAS_S178, reason="no Splash 1.7.8 results")
+def test_178_hero_reads_section9(html_178):
+    u = json.loads(S178.read_text())
+    hero = " ".join(html.unescape(_section_of(html_178, "verdict")).split())
+    c = u["claude"]["v178"]
+    assert f"Reply starts in {c['alone']['ttft_p50']:.1f} s" in hero
+    assert f"finishes {c['time_saved'] * 100:.0f}% sooner" in hero and "finishes 22% sooner" in hero
+    assert "Splash 1.5.0 27% later" in hero and "2.3×–2.8×" in hero and 'href="#splash178"' in hero
+    eyebrow = re.search(r'<p class="eyebrow">(.*?)</p>', html_178).group(1)
+    assert "Splash 1.7.8" in eyebrow and "2026-12-09" in eyebrow
+
+
+@pytest.mark.skipif(not HAS_S178, reason="no Splash 1.7.8 results")
+def test_178_update_section_numbers(html_178):
+    sec = re.search(r'<section class="block card" id="splash178">.*?</section>', html_178, re.S).group(0)
+    txt = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", sec)).split())
+    assert "Claude Code 2.1.337" in txt and "2.1.292" in txt
+    for value in ("332", "258", "575", "861", "88 s", "4.4 s", "16.5 s", "16.1 s", "2.4×", "7/8"):
+        assert value in txt, value
+    assert txt.count("n/m") >= 1  # 1.7.7 has no single-session run
+
+
+@pytest.mark.skipif(not HAS_S178, reason="no Splash 1.7.8 results")
+def test_178_recommendation_and_order(html_178):
+    rec = " ".join(html.unescape(_section_of(html_178, "recommend")).split())
+    assert "Splash 1.7.8" in rec and "22% sooner" in rec and "--max-concurrent-requests 8" in rec
+    assert "Splash 1.6.1 page" in rec and "Splash 1.6.1. On" not in rec
+    assert html_178.index('id="verdict"') < html_178.index('id="splash178"') < html_178.index('id="one"')
+
+
+@pytest.mark.skipif(not HAS_S178, reason="no Splash 1.7.8 results")
+def test_178_body_has_no_insider_terms(html_178):
+    body = html_178.split('<section id="appendix"')[0]
+    body = re.sub(r'href="[^"]*"', "", body)  # file names in links are not prose (qwen38-flashnext-rig-card.html)
+    assert sorted({m.group(0) for m in INSIDER.finditer(_public_body(body))}) == []
+
+
+def test_178_absent_keeps_the_october_page(full_html):
+    assert 'id="splash178"' not in full_html and "Splash 1.6.1" in _section_of(full_html, "recommend")
