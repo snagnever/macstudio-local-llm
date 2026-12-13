@@ -1,0 +1,306 @@
+{
+ "judge": {
+  "kind": "claude-vision",
+  "model": "claude-opus (subagent, model opus)",
+  "date": "2026-12-13",
+  "method": "one fresh Opus subagent, blind (read only pairs-stunt/pair-NN and the SVGBench requirements); strict per-requirement scoring of each side, verdict by count then overall image"
+ },
+ "pairs": {
+  "pair-01": {
+   "verdict": "B",
+   "reason": "2-2 tie; B has the full jump setup (both ramps, stand, jagged flames) while A is a car in a sun-petal ring with no ramps; B's car is silver, not red",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "red sports car with spoiler, window, two wheels"
+     },
+     {
+      "met": false,
+      "note": "distinct hoop, but flames are smooth regular teardrop petals in orange/yellow, not jagged/irregular, little red"
+     },
+     {
+      "met": false,
+      "note": "no ramps at all"
+     },
+     {
+      "met": false,
+      "note": "car entirely inside the ring, front has not passed through"
+     },
+     {
+      "met": false,
+      "note": "no take-off ramp to leave"
+     },
+     {
+      "met": true,
+      "note": "dark ground band below the ring"
+     },
+     {
+      "met": false,
+      "note": "trailing lines are tan/salmon, not gray"
+     },
+     {
+      "met": false,
+      "note": "no ramp, no sparks"
+     }
+    ],
+    "B": [
+     {
+      "met": false,
+      "note": "car is silver/gray with a red stripe, not a red car"
+     },
+     {
+      "met": false,
+      "note": "jagged red/orange/yellow flames form a circle but there is no distinct hoop; inside is a filled orange disc"
+     },
+     {
+      "met": true,
+      "note": "take-off ramp left, landing ramp right"
+     },
+     {
+      "met": false,
+      "note": "car sits inside the fire circle, front not through"
+     },
+     {
+      "met": false,
+      "note": "car is far above and right of the take-off ramp edge"
+     },
+     {
+      "met": true,
+      "note": "ground strip under ramps and stand"
+     },
+     {
+      "met": false,
+      "note": "speed lines are tan/brownish, not gray"
+     },
+     {
+      "met": false,
+      "note": "no sparks at the ramp edge"
+     }
+    ]
+   }
+  },
+  "pair-02": {
+   "verdict": "A",
+   "reason": "A 5/8 vs B 3/8: A animates the car from ramp through a flaming ring between two ramps with gray speed lines; B has a single ramp and a sunflower-style burst",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "red sports car with spoiler, windows, wheels"
+     },
+     {
+      "met": true,
+      "note": "distinct circular ring of fire with irregular red/orange/yellow flame tongues"
+     },
+     {
+      "met": true,
+      "note": "take-off ramp left, landing ramp right"
+     },
+     {
+      "met": false,
+      "note": "no captured frame shows front past the ring with rear inside (1 s entering rear-first side, 2 s fully inside, 4 s landing)"
+     },
+     {
+      "met": false,
+      "note": "0 s car still on the ramp; 1 s already far from it"
+     },
+     {
+      "met": true,
+      "note": "road/ground below the setup"
+     },
+     {
+      "met": true,
+      "note": "gray-white speed lines trail the car at 1-2 s"
+     },
+     {
+      "met": false,
+      "note": "only exhaust flame at the rear, no orange sparks at the ramp lip"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "red sports car with spoiler, windows, wheels"
+     },
+     {
+      "met": false,
+      "note": "regular petal burst; hoop only a faint thin line, not distinct; flames not jagged/irregular"
+     },
+     {
+      "met": false,
+      "note": "only the left take-off ramp, no landing ramp"
+     },
+     {
+      "met": false,
+      "note": "car inside the burst, front not through"
+     },
+     {
+      "met": false,
+      "note": "rear wheel well above and past the ramp lip"
+     },
+     {
+      "met": true,
+      "note": "asphalt road below"
+     },
+     {
+      "met": true,
+      "note": "mix of yellow and pale gray speed lines behind the car"
+     },
+     {
+      "met": false,
+      "note": "gray smoke puff at the ramp lip, not orange sparks"
+     }
+    ]
+   }
+  },
+  "pair-03": {
+   "verdict": "B",
+   "reason": "B 4/8 vs A 3/8: B has a distinct hoop with flame tongues and gray speed lines; A has ramps but no visible hoop and tan dashes",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "red sports car with windows, wheels, spoiler"
+     },
+     {
+      "met": false,
+      "note": "no distinct hoop, just a ring of regular yellow/orange petal flames"
+     },
+     {
+      "met": true,
+      "note": "kicker ramp left, ramp right"
+     },
+     {
+      "met": false,
+      "note": "car fully inside the flame ring"
+     },
+     {
+      "met": false,
+      "note": "car far above the take-off ramp"
+     },
+     {
+      "met": true,
+      "note": "ground strip below"
+     },
+     {
+      "met": false,
+      "note": "dashed lines are tan/brown and detached below-left of the car"
+     },
+     {
+      "met": false,
+      "note": "no sparks"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "red car with spoiler, windows, wheels, racing number"
+     },
+     {
+      "met": true,
+      "note": "distinct dark hoop with glow, surrounded by multi-tongue red-orange/orange/yellow flames"
+     },
+     {
+      "met": false,
+      "note": "no ramps"
+     },
+     {
+      "met": false,
+      "note": "car fully inside the hoop"
+     },
+     {
+      "met": false,
+      "note": "no ramp"
+     },
+     {
+      "met": true,
+      "note": "ground band below the stand"
+     },
+     {
+      "met": true,
+      "note": "gray speed lines behind the car"
+     },
+     {
+      "met": false,
+      "note": "no sparks / no ramp"
+     }
+    ]
+   }
+  },
+  "pair-04": {
+   "verdict": "B",
+   "reason": "B 5/8 vs A 2/8: B has jagged red/orange/yellow flames on a distinct hoop, both ramps and pale gray speed lines; A has one ramp and regular teardrop flames",
+   "requirements": {
+    "A": [
+     {
+      "met": true,
+      "note": "red sports car with spoiler, window, wheels"
+     },
+     {
+      "met": false,
+      "note": "thin hoop with evenly spaced orange/yellow teardrops, not jagged/irregular, no red"
+     },
+     {
+      "met": false,
+      "note": "only a left take-off ramp"
+     },
+     {
+      "met": false,
+      "note": "car fully inside the hoop"
+     },
+     {
+      "met": false,
+      "note": "car far above the ramp top"
+     },
+     {
+      "met": true,
+      "note": "road below"
+     },
+     {
+      "met": false,
+      "note": "speed lines are tan/brown"
+     },
+     {
+      "met": false,
+      "note": "orange dots scattered in the sky, none at the ramp"
+     }
+    ],
+    "B": [
+     {
+      "met": true,
+      "note": "red car with spoiler, windows, wheels (stray tan rod drawn across the body)"
+     },
+     {
+      "met": true,
+      "note": "distinct glowing hoop ringed by jagged red/orange/yellow flames"
+     },
+     {
+      "met": true,
+      "note": "take-off ramp left, landing ramp right"
+     },
+     {
+      "met": false,
+      "note": "car mostly inside the hoop, front not through"
+     },
+     {
+      "met": false,
+      "note": "car well above and away from the take-off ramp"
+     },
+     {
+      "met": true,
+      "note": "ground with crowd silhouettes below"
+     },
+     {
+      "met": true,
+      "note": "thin pale gray speed lines trail the car"
+     },
+     {
+      "met": false,
+      "note": "star sparkles in the sky, no orange sparks at the ramp"
+     }
+    ]
+   }
+  }
+ }
+}

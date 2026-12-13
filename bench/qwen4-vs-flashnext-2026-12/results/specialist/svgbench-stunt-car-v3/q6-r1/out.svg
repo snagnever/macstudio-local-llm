@@ -1,0 +1,224 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <title>Stunt car jumping through a circle of fire</title>
+  <desc>A stunt car with flaming exhaust leaps through a glowing hoop of fire at night, launched from a ramp.</desc>
+
+  <defs>
+    <!-- Night sky -->
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1026"/>
+      <stop offset="0.6" stop-color="#1a1030"/>
+      <stop offset="1" stop-color="#2a1230"/>
+    </linearGradient>
+
+    <!-- Ambient fire glow -->
+    <radialGradient id="fireGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff9d00" stop-opacity="0.32"/>
+      <stop offset="0.55" stop-color="#ff6a00" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ff3d00" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Glow concentrated near the hoop -->
+    <radialGradient id="ringHalo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff8c00" stop-opacity="0"/>
+      <stop offset="0.72" stop-color="#ff8c00" stop-opacity="0"/>
+      <stop offset="0.88" stop-color="#ffb347" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#ff3d00" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Flame gradient (base to tip) -->
+    <linearGradient id="flameGrad" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#ff3d00"/>
+      <stop offset="0.5" stop-color="#ff9500"/>
+      <stop offset="1" stop-color="#ffd54a"/>
+    </linearGradient>
+
+    <linearGradient id="carGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff4646"/>
+      <stop offset="0.55" stop-color="#c1121f"/>
+      <stop offset="1" stop-color="#7a0a12"/>
+    </linearGradient>
+
+    <!-- One big flame, base at origin, pointing up -->
+    <path id="flame" d="M 0 0 C -13 -16 -15 -38 0 -62 C 15 -38 13 -16 0 0 Z" fill="url(#flameGrad)"/>
+    <!-- Bright inner core -->
+    <path id="flameCore" d="M 0 -6 C -7 -18 -8 -32 0 -46 C 8 -32 7 -18 0 -6 Z" fill="#fff0a8" opacity="0.9"/>
+  </defs>
+
+  <!-- Sky -->
+  <rect width="800" height="600" fill="url(#sky)"/>
+
+  <!-- Stars -->
+  <g fill="#ffffff">
+    <circle cx="60" cy="60" r="1.6" opacity="0.8"/>
+    <circle cx="150" cy="40" r="1.2" opacity="0.6"/>
+    <circle cx="240" cy="90" r="1.4" opacity="0.7"/>
+    <circle cx="300" cy="30" r="1.1" opacity="0.5"/>
+    <circle cx="520" cy="50" r="1.5" opacity="0.8"/>
+    <circle cx="610" cy="70" r="1.2" opacity="0.6"/>
+    <circle cx="720" cy="160" r="1.4" opacity="0.7"/>
+    <circle cx="90" cy="150" r="1.3" opacity="0.6"/>
+    <circle cx="40" cy="300" r="1.2" opacity="0.5"/>
+    <circle cx="760" cy="300" r="1.3" opacity="0.5"/>
+  </g>
+
+  <!-- Moon -->
+  <g>
+    <circle cx="700" cy="95" r="34" fill="#f4f1de" opacity="0.9"/>
+    <circle cx="688" cy="86" r="6" fill="#d8d4bd" opacity="0.8"/>
+    <circle cx="710" cy="106" r="4.5" fill="#d8d4bd" opacity="0.8"/>
+    <circle cx="704" cy="80" r="3" fill="#d8d4bd" opacity="0.8"/>
+  </g>
+
+  <!-- Ambient glow behind the hoop -->
+  <circle cx="420" cy="260" r="240" fill="url(#fireGlow)"/>
+
+  <!-- Ground -->
+  <rect x="0" y="545" width="800" height="55" fill="#101018"/>
+  <line x1="0" y1="545" x2="800" y2="545" stroke="#2a2a35" stroke-width="2"/>
+  <g stroke="#23232e" stroke-width="3" stroke-dasharray="26 18">
+    <line x1="380" y1="572" x2="800" y2="572"/>
+    <line x1="0" y1="572" x2="330" y2="572"/>
+  </g>
+
+  <!-- Ramp -->
+  <g>
+    <polygon points="40,545 320,455 320,545" fill="#1c1c26" stroke="#33333f" stroke-width="2"/>
+    <line x1="40" y1="545" x2="320" y2="455" stroke="#ff7b2f" stroke-width="3" opacity="0.85"/>
+    <line x1="180" y1="545" x2="180" y2="500" stroke="#33333f" stroke-width="5"/>
+    <line x1="260" y1="545" x2="260" y2="475" stroke="#33333f" stroke-width="5"/>
+  </g>
+
+  <!-- Hoop support legs (behind everything) -->
+  <g stroke="#1f1f2b" stroke-width="9" stroke-linecap="round">
+    <line x1="352" y1="392" x2="300" y2="545"/>
+    <line x1="488" y1="392" x2="540" y2="545"/>
+  </g>
+
+  <!-- Ring halo + structure -->
+  <circle cx="420" cy="260" r="185" fill="url(#ringHalo)"/>
+  <circle cx="420" cy="260" r="150" fill="none" stroke="#2b1a10" stroke-width="9"/>
+  <circle cx="420" cy="260" r="150" fill="none" stroke="#ff8c42" stroke-width="2.5" opacity="0.55"/>
+
+  <!-- Flames: outer layer -->
+  <g>
+    <use href="#flame" transform="rotate(0 420 260) translate(420 110)"/>
+    <use href="#flame" transform="rotate(15 420 260) translate(420 113) scale(0.92)"/>
+    <use href="#flame" transform="rotate(30 420 260) translate(420 110)"/>
+    <use href="#flame" transform="rotate(45 420 260) translate(420 113) scale(0.92)"/>
+    <use href="#flame" transform="rotate(60 420 260) translate(420 110)"/>
+    <use href="#flame" transform="rotate(75 420 260) translate(420 113) scale(0.92)"/>
+    <use href="#flame" transform="rotate(90 420 260) translate(420 110)"/>
+    <use href="#flame" transform="rotate(105 420 260) translate(420 113) scale(0.92)"/>
+    <use href="#flame" transform="rotate(120 420 260) translate(420 110)"/>
+    <use href="#flame" transform="rotate(135 420 260) translate(420 113) scale(0.92)"/>
+    <use href="#flame" transform="rotate(150 420 260) translate(420 110)"/>
+    <use href="#flame" transform="rotate(165 420 260) translate(420 113) scale(0.92)"/>
+    <use href="#flame" transform="rotate(180 420 260) translate(420 110)"/>
+    <use href="#flame" transform="rotate(195 420 260) translate(420 113) scale(0.92)"/>
+    <use href="#flame" transform="rotate(210 420 260) translate(420 110)"/>
+    <use href="#flame" transform="rotate(225 420 260) translate(420 113) scale(0.92)"/>
+    <use href="#flame" transform="rotate(240 420 260) translate(420 110)"/>
+    <use href="#flame" transform="rotate(255 420 260) translate(420 113) scale(0.92)"/>
+    <use href="#flame" transform="rotate(270 420 260) translate(420 110)"/>
+    <use href="#flame" transform="rotate(285 420 260) translate(420 113) scale(0.92)"/>
+    <use href="#flame" transform="rotate(300 420 260) translate(420 110)"/>
+    <use href="#flame" transform="rotate(315 420 260) translate(420 113) scale(0.92)"/>
+    <use href="#flame" transform="rotate(330 420 260) translate(420 110)"/>
+    <use href="#flame" transform="rotate(345 420 260) translate(420 113) scale(0.92)"/>
+  </g>
+
+  <!-- Flames: bright inner layer -->
+  <g>
+    <use href="#flameCore" transform="rotate(0 420 260) translate(420 114) scale(0.6)"/>
+    <use href="#flameCore" transform="rotate(15 420 260) translate(420 116) scale(0.55)"/>
+    <use href="#flameCore" transform="rotate(30 420 260) translate(420 114) scale(0.6)"/>
+    <use href="#flameCore" transform="rotate(45 420 260) translate(420 116) scale(0.55)"/>
+    <use href="#flameCore" transform="rotate(60 420 260) translate(420 114) scale(0.6)"/>
+    <use href="#flameCore" transform="rotate(75 420 260) translate(420 116) scale(0.55)"/>
+    <use href="#flameCore" transform="rotate(90 420 260) translate(420 114) scale(0.6)"/>
+    <use href="#flameCore" transform="rotate(105 420 260) translate(420 116) scale(0.55)"/>
+    <use href="#flameCore" transform="rotate(120 420 260) translate(420 114) scale(0.6)"/>
+    <use href="#flameCore" transform="rotate(135 420 260) translate(420 116) scale(0.55)"/>
+    <use href="#flameCore" transform="rotate(150 420 260) translate(420 114) scale(0.6)"/>
+    <use href="#flameCore" transform="rotate(165 420 260) translate(420 116) scale(0.55)"/>
+    <use href="#flameCore" transform="rotate(180 420 260) translate(420 114) scale(0.6)"/>
+    <use href="#flameCore" transform="rotate(195 420 260) translate(420 116) scale(0.55)"/>
+    <use href="#flameCore" transform="rotate(210 420 260) translate(420 114) scale(0.6)"/>
+    <use href="#flameCore" transform="rotate(225 420 260) translate(420 116) scale(0.55)"/>
+    <use href="#flameCore" transform="rotate(240 420 260) translate(420 114) scale(0.6)"/>
+    <use href="#flameCore" transform="rotate(255 420 260) translate(420 116) scale(0.55)"/>
+    <use href="#flameCore" transform="rotate(270 420 260) translate(420 114) scale(0.6)"/>
+    <use href="#flameCore" transform="rotate(285 420 260) translate(420 116) scale(0.55)"/>
+    <use href="#flameCore" transform="rotate(300 420 260) translate(420 114) scale(0.6)"/>
+    <use href="#flameCore" transform="rotate(315 420 260) translate(420 116) scale(0.55)"/>
+    <use href="#flameCore" transform="rotate(330 420 260) translate(420 114) scale(0.6)"/>
+    <use href="#flameCore" transform="rotate(345 420 260) translate(420 116) scale(0.55)"/>
+  </g>
+
+  <!-- Speed lines trailing the car -->
+  <g transform="translate(420 268) rotate(-8)" stroke="#ffb066" stroke-linecap="round" opacity="0.55">
+    <line x1="-108" y1="-18" x2="-178" y2="-18" stroke-width="4"/>
+    <line x1="-102" y1="0" x2=" -198" y2="0" stroke-width="3"/>
+    <line x1="-108" y1="18" x2="-168" y2="18" stroke-width="4"/>
+  </g>
+
+  <!-- Stunt car, mid-flight through the hoop -->
+  <g transform="translate(420 268) rotate(-8)">
+    <!-- Exhaust flame -->
+    <path d="M -96 0 C -116 -8 -132 -4 -152 4 C -132 14 -114 12 -96 8 Z" fill="#ff6a00"/>
+    <path d="M -96 1 C -108 -2 -116 0 -128 4 C -116 9 -106 8 -96 6 Z" fill="#ffd54a"/>
+
+    <!-- Rear spoiler -->
+    <rect x="-104" y="-30" width="30" height="7" rx="2" fill="#8f0f16"/>
+    <path d="M -90 -24 L -86 -8 L -80 -8 L -84 -24 Z" fill="#7a0d13"/>
+
+    <!-- Body -->
+    <path d="M -92 8 L -88 -6 L -34 -12 L -16 -30 L 26 -32 L 44 -10 L 84 -4 L 92 8 L 84 16 L -84 16 Z"
+          fill="url(#carGrad)" stroke="#5c060c" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- Racing stripe -->
+    <rect x="-84" y="0" width="168" height="4" fill="#ffd23f" opacity="0.9"/>
+
+    <!-- Cockpit + driver -->
+    <polygon points="-12,-27 20,-29 32,-12 -10,-12" fill="#182234" opacity="0.95"/>
+    <circle cx="4" cy="-17" r="6" fill="#ffd23f"/>
+    <path d="M 6 -20 A 6 6 0 0 1 10 -15 L 6 -15 Z" fill="#26303e"/>
+
+    <!-- Headlight -->
+    <circle cx="86" cy="2" r="5" fill="#fff3b0"/>
+    <polygon points="92,2 142,-6 142,10" fill="#fff3b0" opacity="0.16"/>
+
+    <!-- Wheels -->
+    <g>
+      <circle cx="-52" cy="16" r="20" fill="#151515" stroke="#2e2e2e" stroke-width="4"/>
+      <circle cx="-52" cy="16" r="8.5" fill="#c9ced6" stroke="#8b929c" stroke-width="2"/>
+      <path d="M -52 8 L -52 24 M -60 16 L -44 16 M -58 10 L -46 22 M -46 10 L -58 22"
+            stroke="#6d747e" stroke-width="2"/>
+      <circle cx="-52" cy="16" r="20" fill="none" stroke="#ffb066" stroke-width="1.5" opacity="0.35" stroke-dasharray="10 22"/>
+
+      <circle cx="56" cy="16" r="20" fill="#151515" stroke="#2e2e2e" stroke-width="4"/>
+      <circle cx="56" cy="16" r="8.5" fill="#c9ced6" stroke="#8b929c" stroke-width="2"/>
+      <path d="M 56 8 L 56 24 M 48 16 L 64 16 M 50 10 L 62 22 M 62 10 L 50 22"
+            stroke="#6d747e" stroke-width="2"/>
+      <circle cx="56" cy="16" r="20" fill="none" stroke="#ffb066" stroke-width="1.5" opacity="0.35" stroke-dasharray="10 22"/>
+    </g>
+  </g>
+
+  <!-- Flying embers / sparks -->
+  <g>
+    <circle cx="250" cy="140" r="2.5" fill="#ffd166"/>
+    <circle cx="600" cy="150" r="2" fill="#ff8c42"/>
+    <circle cx="640" cy="320" r="2.5" fill="#ffd166"/>
+    <circle cx="215" cy="330" r="2" fill="#ff8c42"/>
+    <circle cx="420" cy="78" r="2" fill="#ffd166"/>
+    <circle cx="520" cy="425" r="2.5" fill="#ff8c42"/>
+    <circle cx="325" cy="432" r="2" fill="#ffd166"/>
+    <circle cx="682" cy="242" r="2" fill="#ffd166"/>
+    <circle cx="178" cy="232" r="2.5" fill="#ff8c42"/>
+    <circle cx="472" cy="58" r="2" fill="#ffd166"/>
+    <circle cx="560" cy="96" r="1.8" fill="#ffb347"/>
+    <circle cx="288" cy="212" r="1.8" fill="#ffb347"/>
+    <circle cx="556" cy="360" r="1.8" fill="#ffb347"/>
+    <circle cx="300" cy="118" r="1.6" fill="#ff8c42"/>
+  </g>
+</svg>

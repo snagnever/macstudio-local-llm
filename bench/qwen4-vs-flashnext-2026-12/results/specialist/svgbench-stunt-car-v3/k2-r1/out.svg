@@ -1,0 +1,506 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 1200 800" width="1200" height="800" role="img"
+     aria-labelledby="t d">
+  <title id="t">Stunt car jumping through a circle of fire</title>
+  <desc id="d">A flame-decaled stunt car soars through the middle of a giant blazing ring of fire, with take-off and landing ramps, sparks, smoke and a crowd of silhouettes.</desc>
+
+  <defs>
+    <!-- ============ gradients ============ -->
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0"    stop-color="#05060f"/>
+      <stop offset="0.35" stop-color="#160f2c"/>
+      <stop offset="0.68" stop-color="#40182b"/>
+      <stop offset="0.88" stop-color="#8c3418"/>
+      <stop offset="1"    stop-color="#e0721f"/>
+    </linearGradient>
+
+    <radialGradient id="ringGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0"    stop-color="#ffd9a0" stop-opacity="0.85"/>
+      <stop offset="0.35" stop-color="#ff9a2e" stop-opacity="0.55"/>
+      <stop offset="0.7"  stop-color="#e8460d" stop-opacity="0.28"/>
+      <stop offset="1"    stop-color="#7a1a05" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="flameOuter" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0"   stop-color="#ff5f12"/>
+      <stop offset="0.4" stop-color="#f4360a"/>
+      <stop offset="1"   stop-color="#8e1b04" stop-opacity="0.15"/>
+    </linearGradient>
+
+    <linearGradient id="flameMid" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0"   stop-color="#ffb43c"/>
+      <stop offset="0.5" stop-color="#ff7a15"/>
+      <stop offset="1"   stop-color="#ff4a06" stop-opacity="0.1"/>
+    </linearGradient>
+
+    <linearGradient id="flameCore" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0"   stop-color="#fff6cf"/>
+      <stop offset="0.45" stop-color="#ffdc72"/>
+      <stop offset="1"   stop-color="#ff9d20" stop-opacity="0.15"/>
+    </linearGradient>
+
+    <linearGradient id="ringBand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0"   stop-color="#ffe9ae"/>
+      <stop offset="0.45" stop-color="#ff9b24"/>
+      <stop offset="1"   stop-color="#d43a06"/>
+    </linearGradient>
+
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0"   stop-color="#3a2116"/>
+      <stop offset="0.3" stop-color="#21130e"/>
+      <stop offset="1"   stop-color="#0b0708"/>
+    </linearGradient>
+
+    <linearGradient id="rampFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b3a22"/>
+      <stop offset="1" stop-color="#170d0b"/>
+    </linearGradient>
+
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0"    stop-color="#ff5a3c"/>
+      <stop offset="0.35" stop-color="#c11527"/>
+      <stop offset="0.72" stop-color="#7d0c22"/>
+      <stop offset="1"    stop-color="#2b0512"/>
+    </linearGradient>
+
+    <linearGradient id="decal" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0"   stop-color="#fff8dc"/>
+      <stop offset="0.5" stop-color="#ffc447"/>
+      <stop offset="1"   stop-color="#ff7a12" stop-opacity="0.6"/>
+    </linearGradient>
+
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0"   stop-color="#ffd9a0" stop-opacity="0.95"/>
+      <stop offset="0.5" stop-color="#5b7fa8" stop-opacity="0.85"/>
+      <stop offset="1"   stop-color="#12203a" stop-opacity="0.95"/>
+    </linearGradient>
+
+    <radialGradient id="tire" cx="0.42" cy="0.4" r="0.7">
+      <stop offset="0"   stop-color="#4a4a52"/>
+      <stop offset="0.55" stop-color="#1b1b20"/>
+      <stop offset="1"   stop-color="#07070a"/>
+    </radialGradient>
+
+    <linearGradient id="trail" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0"   stop-color="#fff3c4" stop-opacity="0.95"/>
+      <stop offset="0.3" stop-color="#ffb03a" stop-opacity="0.8"/>
+      <stop offset="0.7" stop-color="#ef4a09" stop-opacity="0.45"/>
+      <stop offset="1"   stop-color="#7d1a04" stop-opacity="0"/>
+    </linearGradient>
+
+    <radialGradient id="headlight" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0"   stop-color="#fffbe6"/>
+      <stop offset="0.5" stop-color="#ffd77a" stop-opacity="0.7"/>
+      <stop offset="1"   stop-color="#ffb03a" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="smoke" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0"   stop-color="#8a6a58" stop-opacity="0.55"/>
+      <stop offset="1"   stop-color="#2a2230" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- ============ filters ============ -->
+    <filter id="flicker" x="-25%" y="-25%" width="150%" height="150%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.018 0.045" numOctaves="4" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+
+    <filter id="flickerSoft" x="-35%" y="-35%" width="170%" height="170%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03 0.07" numOctaves="3" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="1.2"/>
+    </filter>
+
+    <filter id="bigGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+
+    <filter id="midGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+
+    <filter id="tinyGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+
+    <filter id="softShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+
+    <!-- ============ reusable shapes ============ -->
+    <!-- outward flame tongue: base sits on the ring, tip points away from centre (600,380) -->
+    <path id="tongue" d="M 600,182 C 583,152 592,132 585,112 C 599,126 604,138 606,124
+                         C 610,146 616,158 600,182 Z"/>
+    <!-- inward flame tongue: points toward the centre -->
+    <path id="tongueIn" d="M 600,204 C 589,222 594,236 588,250 C 600,238 606,232 609,242
+                           C 612,224 613,214 600,204 Z"/>
+    <!-- spark -->
+    <path id="spark" d="M 0,-7 L 2,-2 L 7,0 L 2,2 L 0,7 L -2,2 L -7,0 L -2,-2 Z"/>
+    <!-- crowd silhouette -->
+    <g id="head">
+      <circle cx="0" cy="0" r="9"/>
+      <path d="M -15,34 C -15,18 -8,11 0,11 C 8,11 15,18 15,34 Z"/>
+    </g>
+  </defs>
+
+  <!-- ================= SKY ================= -->
+  <rect width="1200" height="800" fill="url(#sky)"/>
+
+  <!-- stars -->
+  <g fill="#fff" opacity="0.7">
+    <circle cx="90"  cy="70"  r="1.6"/>
+    <circle cx="180" cy="140" r="1.1"/>
+    <circle cx="300" cy="60"  r="1.4"/>
+    <circle cx="420" cy="120" r="1"/>
+    <circle cx="520" cy="48"  r="1.2"/>
+    <circle cx="700" cy="86"  r="1.5"/>
+    <circle cx="820" cy="40"  r="1.1"/>
+    <circle cx="930" cy="130" r="1.3"/>
+    <circle cx="1050" cy="66" r="1.6"/>
+    <circle cx="1140" cy="150" r="1.1"/>
+    <circle cx="240" cy="210" r="0.9"/>
+    <circle cx="1010" cy="228" r="0.9"/>
+  </g>
+
+  <!-- haze behind the ring -->
+  <circle cx="600" cy="380" r="360" fill="url(#ringGlow)"/>
+  <circle cx="600" cy="380" r="215" fill="#ffb44d" opacity="0.18" filter="url(#bigGlow)"/>
+
+  <!-- rising smoke columns -->
+  <g filter="url(#softShadow)" opacity="0.55">
+    <path d="M 470,600 C 430,520 470,470 440,400 C 470,450 500,510 508,596 Z" fill="url(#smoke)"/>
+    <path d="M 740,600 C 780,510 745,460 782,392 C 754,448 726,512 720,596 Z" fill="url(#smoke)"/>
+  </g>
+
+  <!-- ================= GROUND ================= -->
+  <rect x="0" y="688" width="1200" height="112" fill="url(#ground)"/>
+  <ellipse cx="600" cy="694" rx="520" ry="34" fill="#ff8a24" opacity="0.16" filter="url(#bigGlow)"/>
+  <g opacity="0.5" fill="#000">
+    <ellipse cx="600" cy="712" rx="230" ry="16" opacity="0.6"/>
+    <ellipse cx="250" cy="726" rx="180" ry="12" opacity="0.45"/>
+    <ellipse cx="1000" cy="730" rx="170" ry="12" opacity="0.45"/>
+  </g>
+
+  <!-- ================= RING OF FIRE ================= -->
+  <!-- support stand -->
+  <g fill="#1a1116" stroke="#39222a" stroke-width="3">
+    <path d="M 575,580 L 625,580 L 640,690 L 560,690 Z"/>
+    <rect x="510" y="676" width="180" height="18" rx="5"/>
+    <path d="M 452,660 L 470,660 L 486,690 L 436,690 Z"/>
+    <path d="M 730,660 L 748,660 L 764,690 L 714,690 Z"/>
+  </g>
+
+  <!-- fire at the base of the stand -->
+  <g filter="url(#flickerSoft)" opacity="0.95">
+    <use xlink:href="#tongue" href="#tongue" transform="translate(600 690) scale(2.6 2.2) translate(-600 -182)" fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="translate(520 694) scale(1.8 1.9) translate(-600 -182)" fill="url(#flameMid)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="translate(686 694) scale(1.7 1.7) translate(-600 -182)" fill="url(#flameMid)"/>
+  </g>
+
+  <!-- outer flame halo (blurred copy of the ring) -->
+  <circle cx="600" cy="380" r="206" fill="none" stroke="#ff6a12" stroke-width="58"
+          opacity="0.5" filter="url(#bigGlow)"/>
+
+  <!-- main burning band -->
+  <circle cx="600" cy="380" r="206" fill="none" stroke="url(#ringBand)" stroke-width="26"
+          stroke-linecap="round" opacity="0.95"/>
+  <circle cx="600" cy="380" r="206" fill="none" stroke="#fff0c2" stroke-width="7"
+          stroke-dasharray="140 220" stroke-dashoffset="-60" opacity="0.75" filter="url(#midGlow)"/>
+
+  <!-- outward flame tongues -->
+  <g filter="url(#flicker)">
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(0 600 380) translate(600 182) scale(1 1.5) translate(-600 -182)"     fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(15 600 380) translate(600 182) scale(1.15 1.15) translate(-600 -182)" fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(30 600 380) translate(600 182) scale(0.95 1.75) translate(-600 -182)" fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(45 600 380) translate(600 182) scale(1.2 1.25) translate(-600 -182)"  fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(60 600 380) translate(600 182) scale(1 1.6) translate(-600 -182)"     fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(75 600 380) translate(600 182) scale(1.1 1.35) translate(-600 -182)"  fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(90 600 380) translate(600 182) scale(0.9 1.9) translate(-600 -182)"   fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(105 600 380) translate(600 182) scale(1.15 1.2) translate(-600 -182)" fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(120 600 380) translate(600 182) scale(1 1.55) translate(-600 -182)"   fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(135 600 380) translate(600 182) scale(1.2 1.3) translate(-600 -182)"  fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(150 600 380) translate(600 182) scale(0.95 1.7) translate(-600 -182)" fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(165 600 380) translate(600 182) scale(1.1 1.2) translate(-600 -182)"  fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(180 600 380) translate(600 182) scale(1 1.45) translate(-600 -182)"   fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(195 600 380) translate(600 182) scale(1.18 1.35) translate(-600 -182)" fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(210 600 380) translate(600 182) scale(0.95 1.8) translate(-600 -182)" fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(225 600 380) translate(600 182) scale(1.15 1.2) translate(-600 -182)" fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(240 600 380) translate(600 182) scale(1 1.65) translate(-600 -182)"   fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(255 600 380) translate(600 182) scale(1.1 1.4) translate(-600 -182)"  fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(270 600 380) translate(600 182) scale(0.9 1.85) translate(-600 -182)" fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(285 600 380) translate(600 182) scale(1.15 1.25) translate(-600 -182)" fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(300 600 380) translate(600 182) scale(1 1.6) translate(-600 -182)"    fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(315 600 380) translate(600 182) scale(1.2 1.3) translate(-600 -182)"  fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(330 600 380) translate(600 182) scale(0.95 1.75) translate(-600 -182)" fill="url(#flameOuter)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(345 600 380) translate(600 182) scale(1.1 1.2) translate(-600 -182)"  fill="url(#flameOuter)"/>
+  </g>
+
+  <!-- mid + core flame layer, brighter and closer to the band -->
+  <g filter="url(#flickerSoft)">
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(7 600 380) translate(600 186) scale(0.9 1.15) translate(-600 -186)"  fill="url(#flameMid)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(37 600 380) translate(600 186) scale(0.85 1.3) translate(-600 -186)" fill="url(#flameMid)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(67 600 380) translate(600 186) scale(0.9 1.05) translate(-600 -186)" fill="url(#flameMid)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(97 600 380) translate(600 186) scale(0.8 1.35) translate(-600 -186)" fill="url(#flameMid)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(127 600 380) translate(600 186) scale(0.9 1.1) translate(-600 -186)" fill="url(#flameMid)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(157 600 380) translate(600 186) scale(0.85 1.25) translate(-600 -186)" fill="url(#flameMid)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(187 600 380) translate(600 186) scale(0.9 1.1) translate(-600 -186)" fill="url(#flameMid)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(217 600 380) translate(600 186) scale(0.85 1.3) translate(-600 -186)" fill="url(#flameMid)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(247 600 380) translate(600 186) scale(0.9 1.1) translate(-600 -186)" fill="url(#flameMid)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(277 600 380) translate(600 186) scale(0.8 1.4) translate(-600 -186)" fill="url(#flameMid)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(307 600 380) translate(600 186) scale(0.9 1.15) translate(-600 -186)" fill="url(#flameMid)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(337 600 380) translate(600 186) scale(0.85 1.28) translate(-600 -186)" fill="url(#flameMid)"/>
+
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(22 600 380) translate(600 190) scale(0.6 0.75) translate(-600 -190)"  fill="url(#flameCore)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(82 600 380) translate(600 190) scale(0.55 0.9) translate(-600 -190)"  fill="url(#flameCore)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(142 600 380) translate(600 190) scale(0.6 0.8) translate(-600 -190)"  fill="url(#flameCore)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(202 600 380) translate(600 190) scale(0.55 0.85) translate(-600 -190)" fill="url(#flameCore)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(262 600 380) translate(600 190) scale(0.6 0.78) translate(-600 -190)" fill="url(#flameCore)"/>
+    <use xlink:href="#tongue" href="#tongue" transform="rotate(322 600 380) translate(600 190) scale(0.55 0.9) translate(-600 -190)"  fill="url(#flameCore)"/>
+  </g>
+
+  <!-- flames licking the inside of the ring -->
+  <g filter="url(#flickerSoft)" opacity="0.8">
+    <use xlink:href="#tongueIn" href="#tongueIn" transform="rotate(20 600 380)"  fill="url(#flameMid)"/>
+    <use xlink:href="#tongueIn" href="#tongueIn" transform="rotate(80 600 380)"  fill="url(#flameMid)"/>
+    <use xlink:href="#tongueIn" href="#tongueIn" transform="rotate(140 600 380)" fill="url(#flameMid)"/>
+    <use xlink:href="#tongueIn" href="#tongueIn" transform="rotate(200 600 380)" fill="url(#flameMid)"/>
+    <use xlink:href="#tongueIn" href="#tongueIn" transform="rotate(260 600 380)" fill="url(#flameMid)"/>
+    <use xlink:href="#tongueIn" href="#tongueIn" transform="rotate(320 600 380)" fill="url(#flameMid)"/>
+  </g>
+
+  <!-- ================= RAMPS ================= -->
+  <!-- take-off ramp (left) -->
+  <g>
+    <path d="M 8,690 L 320,690 L 320,556 L 8,652 Z" fill="url(#rampFace)"/>
+    <path d="M 8,652 L 320,556 L 320,570 L 8,666 Z" fill="#c1631f" opacity="0.75"/>
+    <g stroke="#0d0808" stroke-width="4" opacity="0.55">
+      <path d="M 70,646 L 70,690"/>
+      <path d="M 150,622 L 150,690"/>
+      <path d="M 230,596 L 230,690"/>
+    </g>
+    <path d="M 300,556 L 320,556 L 320,690 L 300,690 Z" fill="#ffb648" opacity="0.25"/>
+  </g>
+
+  <!-- landing ramp (right) -->
+  <g>
+    <path d="M 880,556 L 1192,690 L 880,690 Z" fill="url(#rampFace)"/>
+    <path d="M 880,556 L 1192,690 L 1176,690 L 880,570 Z" fill="#c1631f" opacity="0.7"/>
+    <g stroke="#0d0808" stroke-width="4" opacity="0.55">
+      <path d="M 960,592 L 960,690"/>
+      <path d="M 1040,626 L 1040,690"/>
+      <path d="M 1120,660 L 1120,690"/>
+    </g>
+    <path d="M 880,556 L 898,564 L 898,690 L 880,690 Z" fill="#ffb648" opacity="0.25"/>
+  </g>
+
+  <!-- dust kicked off the take-off ramp -->
+  <g filter="url(#softShadow)" opacity="0.45">
+    <ellipse cx="330" cy="562" rx="70" ry="34" fill="#a67a4e" opacity="0.5"/>
+    <ellipse cx="252" cy="596" rx="52" ry="24" fill="#8b6642" opacity="0.4"/>
+    <ellipse cx="866" cy="572" rx="46" ry="22" fill="#8b6642" opacity="0.35"/>
+  </g>
+
+  <!-- ================= FIRE TRAIL BEHIND THE CAR ================= -->
+  <g filter="url(#flickerSoft)">
+    <path d="M 470,352 C 392,356 320,388 236,432 C 316,412 396,398 470,388 Z" fill="url(#trail)"/>
+    <path d="M 466,336 C 386,330 312,346 226,376 C 314,362 394,358 468,366 Z" fill="url(#trail)" opacity="0.8"/>
+    <path d="M 474,372 C 410,388 356,420 292,470 C 366,438 424,412 480,398 Z" fill="url(#trail)" opacity="0.6"/>
+  </g>
+
+  <!-- ================= STUNT CAR ================= -->
+  <g transform="translate(600 348) rotate(-13)">
+    <!-- underglow heat -->
+    <ellipse cx="0" cy="30" rx="170" ry="26" fill="#ff7a18" opacity="0.35" filter="url(#midGlow)"/>
+
+    <!-- exhaust flame blast from the rear -->
+    <g filter="url(#flickerSoft)">
+      <path d="M -150,-12 C -186,-22 -222,-16 -258,2 C -220,-4 -186,4 -150,4 Z" fill="url(#trail)"/>
+      <path d="M -150,-4 C -182,-8 -210,-2 -238,12 C -206,6 -178,10 -150,8 Z" fill="url(#flameCore)" opacity="0.9"/>
+    </g>
+
+    <!-- rear wing -->
+    <g fill="#20060f" stroke="#4a0d18" stroke-width="2">
+      <path d="M -154,-78 L -96,-72 L -96,-62 L -154,-68 Z"/>
+      <path d="M -110,-70 L -104,-70 L -100,-40 L -108,-40 Z"/>
+      <path d="M -140,-74 L -134,-74 L -132,-46 L -140,-46 Z"/>
+    </g>
+
+    <!-- main body -->
+    <path d="M 148,-6
+             C 154,-14 151,-23 141,-25
+             L 62,-33
+             C 42,-35 32,-39 24,-47
+             L 8,-64
+             C 1,-71 -8,-73 -19,-73
+             L -56,-73
+             C -67,-73 -75,-69 -81,-61
+             L -97,-41
+             L -141,-35
+             C -152,-33 -156,-26 -153,-16
+             L -150,-2
+             L -146,14
+             L 140,16
+             Z"
+          fill="url(#body)" stroke="#2a0410" stroke-width="3" stroke-linejoin="round"/>
+
+    <!-- top-edge highlight -->
+    <path d="M 141,-25 L 62,-33 C 42,-35 32,-39 24,-47 L 8,-64 C 1,-71 -8,-73 -19,-73 L -56,-73"
+          fill="none" stroke="#ffd9b0" stroke-width="3" opacity="0.55" stroke-linecap="round"/>
+
+    <!-- flame decal along the flank -->
+    <path d="M -148,-12 C -118,-16 -96,-12 -74,-24 C -84,-8 -100,-2 -124,2
+             C -104,4 -86,0 -70,-10 C -78,8 -104,18 -140,16 Z"
+          fill="url(#decal)" opacity="0.9"/>
+
+    <!-- glazing -->
+    <path d="M 15,-48 L 1,-63 L -15,-66 L -15,-48 Z" fill="url(#glass)"/>
+    <path d="M -23,-66 L -53,-66 L -66,-62 L -80,-44 L -23,-44 Z" fill="url(#glass)"/>
+    <!-- roll cage -->
+    <g stroke="#f2e6d2" stroke-width="4" opacity="0.85" fill="none" stroke-linecap="round">
+      <path d="M -18,-44 L -18,-66"/>
+      <path d="M -44,-66 L -44,-44"/>
+      <path d="M -62,-62 L -46,-44"/>
+    </g>
+
+    <!-- door seam + number roundel -->
+    <g stroke="#3b0713" stroke-width="2.5" fill="none" opacity="0.8">
+      <path d="M -20,-44 L -20,12"/>
+      <path d="M -84,-42 L -84,10"/>
+    </g>
+    <circle cx="-52" cy="-14" r="15" fill="#f7f2e6" opacity="0.95"/>
+    <text x="-52" y="-8" font-family="Impact, Haettenschweiler, Arial Black, sans-serif"
+          font-size="20" font-weight="700" text-anchor="middle" fill="#8f1220">13</text>
+
+    <!-- front splitter + rear diffuser -->
+    <path d="M 138,10 L 168,12 L 166,22 L 132,20 Z" fill="#24060f" stroke="#4c0f1c" stroke-width="2"/>
+    <path d="M -152,8 L -176,10 L -176,20 L -146,20 Z" fill="#24060f" stroke="#4c0f1c" stroke-width="2"/>
+
+    <!-- headlight + its beam -->
+    <ellipse cx="150" cy="-16" rx="13" ry="7" fill="url(#headlight)"/>
+    <path d="M 152,-16 L 244,-40 L 244,10 L 152,-8 Z" fill="#ffe6ae" opacity="0.14" filter="url(#midGlow)"/>
+    <path d="M 141,-22 L 152,-19 L 152,-11 L 139,-14 Z" fill="#fff8dc"/>
+    <path d="M -151,-20 L -141,-22 L -141,-13 L -151,-14 Z" fill="#ff5a3c" opacity="0.95"/>
+
+    <!-- wheels -->
+    <g>
+      <circle cx="-92" cy="14" r="31" fill="url(#tire)"/>
+      <circle cx="-92" cy="14" r="16" fill="#c9ccd6"/>
+      <g stroke="#6a6e7a" stroke-width="3.5" stroke-linecap="round">
+        <path d="M -92,-1 L -92,29"/>
+        <path d="M -107,14 L -77,14"/>
+        <path d="M -103,3 L -81,25"/>
+        <path d="M -81,3 L -103,25"/>
+      </g>
+      <circle cx="-92" cy="14" r="5" fill="#2b2e36"/>
+
+      <circle cx="94" cy="14" r="31" fill="url(#tire)"/>
+      <circle cx="94" cy="14" r="16" fill="#c9ccd6"/>
+      <g stroke="#6a6e7a" stroke-width="3.5" stroke-linecap="round">
+        <path d="M 94,-1 L 94,29"/>
+        <path d="M 79,14 L 109,14"/>
+        <path d="M 83,3 L 105,25"/>
+        <path d="M 105,3 L 83,25"/>
+      </g>
+      <circle cx="94" cy="14" r="5" fill="#2b2e36"/>
+    </g>
+    <!-- wheel-arch shadowing -->
+    <g fill="#150309" opacity="0.65">
+      <path d="M -128,14 A 36,36 0 0 1 -56,14 L -56,20 L -128,20 Z"/>
+      <path d="M 58,14 A 36,36 0 0 1 130,14 L 130,20 L 58,20 Z"/>
+    </g>
+
+    <!-- heat rim-light from the ring, on the car's underside -->
+    <path d="M -146,14 L 140,16 L 138,8 L -144,6 Z" fill="#ffb85c" opacity="0.5"/>
+  </g>
+
+  <!-- ================= SPARKS & EMBERS ================= -->
+  <g fill="#ffdc8a">
+    <use xlink:href="#spark" href="#spark" transform="translate(404 300) scale(1.5)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(352 356) scale(1)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(316 268) scale(1.2)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(462 226) scale(0.9)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(268 452) scale(1.4)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(212 372) scale(1)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(166 430) scale(1.3)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(120 500) scale(0.9)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(352 512) scale(1.1)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(430 556) scale(0.8)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(742 262) scale(1.3)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(806 336) scale(1)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(848 420) scale(1.5)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(884 508) scale(0.9)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(690 470) scale(0.8)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(560 196) scale(1.1)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(642 158) scale(0.9)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(524 470) scale(1)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(786 190) scale(1.2)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(410 152) scale(1)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(954 300) scale(1.1)"/>
+    <use xlink:href="#spark" href="#spark" transform="translate(240 214) scale(1.2)"/>
+  </g>
+  <g fill="#ff9c34" opacity="0.75" filter="url(#tinyGlow)">
+    <circle cx="376" cy="430" r="3.5"/>
+    <circle cx="330" cy="330" r="2.5"/>
+    <circle cx="470" cy="470" r="3"/>
+    <circle cx="700" cy="238" r="2.5"/>
+    <circle cx="820" cy="386" r="3.5"/>
+    <circle cx="906" cy="452" r="2.5"/>
+    <circle cx="588" cy="252" r="2.5"/>
+    <circle cx="286" cy="500" r="3"/>
+    <circle cx="1010" cy="382" r="2.5"/>
+    <circle cx="196" cy="318" r="2.5"/>
+  </g>
+
+  <!-- speed streaks -->
+  <g stroke="#ffcf86" stroke-linecap="round" fill="none" opacity="0.35">
+    <path d="M 300,306 C 366,300 424,300 470,308" stroke-width="3"/>
+    <path d="M 244,368 C 322,358 392,354 452,358" stroke-width="4"/>
+    <path d="M 320,430 C 382,428 430,432 468,440" stroke-width="2.5"/>
+  </g>
+
+  <!-- ================= FOREGROUND CROWD ================= -->
+  <g fill="#07050a">
+    <use xlink:href="#head" href="#head" transform="translate(60 748) scale(1.25)"/>
+    <use xlink:href="#head" href="#head" transform="translate(124 762) scale(1.5)"/>
+    <use xlink:href="#head" href="#head" transform="translate(196 752) scale(1.15)"/>
+    <use xlink:href="#head" href="#head" transform="translate(258 770) scale(1.6)"/>
+    <use xlink:href="#head" href="#head" transform="translate(336 756) scale(1.2)"/>
+    <use xlink:href="#head" href="#head" transform="translate(398 772) scale(1.45)"/>
+    <use xlink:href="#head" href="#head" transform="translate(468 760) scale(1.1)"/>
+    <use xlink:href="#head" href="#head" transform="translate(528 776) scale(1.55)"/>
+    <use xlink:href="#head" href="#head" transform="translate(602 764) scale(1.2)"/>
+    <use xlink:href="#head" href="#head" transform="translate(672 776) scale(1.4)"/>
+    <use xlink:href="#head" href="#head" transform="translate(742 758) scale(1.15)"/>
+    <use xlink:href="#head" href="#head" transform="translate(810 774) scale(1.5)"/>
+    <use xlink:href="#head" href="#head" transform="translate(884 760) scale(1.2)"/>
+    <use xlink:href="#head" href="#head" transform="translate(948 774) scale(1.45)"/>
+    <use xlink:href="#head" href="#head" transform="translate(1018 756) scale(1.15)"/>
+    <use xlink:href="#head" href="#head" transform="translate(1082 770) scale(1.5)"/>
+    <use xlink:href="#head" href="#head" transform="translate(1152 754) scale(1.2)"/>
+  </g>
+  <!-- raised arms / phone lights in the crowd -->
+  <g stroke="#07050a" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M 140,756 L 128,716"/>
+    <path d="M 272,762 L 288,722"/>
+    <path d="M 540,768 L 524,726"/>
+    <path d="M 690,770 L 706,730"/>
+    <path d="M 960,752 L 946,712"/>
+    <path d="M 1096,764 L 1112,724"/>
+  </g>
+  <g fill="#fff7dd" opacity="0.85">
+    <circle cx="128" cy="712" r="3.5"/>
+    <circle cx="288" cy="718" r="3"/>
+    <circle cx="524" cy="722" r="3.5"/>
+    <circle cx="706" cy="726" r="3"/>
+    <circle cx="946" cy="708" r="3.5"/>
+    <circle cx="1112" cy="720" r="3"/>
+  </g>
+
+  <!-- vignette -->
+  <rect width="1200" height="800" fill="none"/>
+  <radialGradient id="vig" cx="0.5" cy="0.48" r="0.75">
+    <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+    <stop offset="1"    stop-color="#000" stop-opacity="0.55"/>
+  </radialGradient>
+  <rect width="1200" height="800" fill="url(#vig)"/>
+</svg>

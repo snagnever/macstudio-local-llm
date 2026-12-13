@@ -1,0 +1,11 @@
+{
+ "pack": "q6",
+ "task": "svgbench-stunt-car-animated",
+ "rep": 1,
+ "wall_s": 172.8,
+ "exit": 1,
+ "timeout": false,
+ "file_ok": true,
+ "harness_version": "opencode v2.4.5",
+ "model_id": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL"
+}

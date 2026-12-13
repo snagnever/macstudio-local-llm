@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 800 600" width="800" height="600">
+  <title>Stunt car jumping through a circle of fire</title>
+  <desc>A red stunt car soars through a flaming hoop at a dusk stunt show, launching off a ramp.</desc>
+
+  <defs>
+    <!-- Sky / ground -->
+    <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#150f38"/>
+      <stop offset="0.45" stop-color="#4a2158"/>
+      <stop offset="0.78" stop-color="#a63b2a"/>
+      <stop offset="1" stop-color="#ff7f3f"/>
+    </linearGradient>
+    <linearGradient id="gGround" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e343d"/>
+      <stop offset="1" stop-color="#15181d"/>
+    </linearGradient>
+    <linearGradient id="gRamp" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#46586a"/>
+      <stop offset="1" stop-color="#171d24"/>
+    </linearGradient>
+
+    <!-- Fire glow behind the hoop -->
+    <radialGradient id="gGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffd54f" stop-opacity="0.5"/>
+      <stop offset="0.4" stop-color="#ff7043" stop-opacity="0.32"/>
+      <stop offset="0.75" stop-color="#d84315" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#d84315" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Flame gradients (tip to base of each flame) -->
+    <linearGradient id="gFlame1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e64a19"/>
+      <stop offset="0.45" stop-color="#ff7043"/>
+      <stop offset="1" stop-color="#ffa726"/>
+    </linearGradient>
+    <linearGradient id="gFlame2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9800"/>
+      <stop offset="0.6" stop-color="#ffb300"/>
+      <stop offset="1" stop-color="#ffca28"/>
+    </linearGradient>
+    <linearGradient id="gFlame3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffc107"/>
+      <stop offset="1" stop-color="#fff59d"/>
+    </linearGradient>
+
+    <!-- Car paint and glass -->
+    <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff6f60"/>
+      <stop offset="0.4" stop-color="#e53935"/>
+      <stop offset="1" stop-color="#8e0000"/>
+    </linearGradient>
+    <linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e1f5fe"/>
+      <stop offset="0.6" stop-color="#81d4fa"/>
+      <stop offset="1" stop-color="#2196f3"/>
+    </linearGradient>
+
+    <!-- Single flame, tip pointing up, base near the hoop rim -->
+    <path id="flame" d="M 0,-215
+      C 13,-192 23,-173 22,-152
+      C 21,-135 12,-121 0,-108
+      C -12,-121 -21,-135 -22,-152
+      C -23,-173 -13,-192 0,-215 Z"/>
+
+    <!-- One full ring of 24 flames -->
+    <g id="fr">
+      <use href="#flame" xlink:href="#flame" transform="rotate(0)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(15)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(30)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(45)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(60)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(75)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(90)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(105)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(120)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(135)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(150)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(165)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(180)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(195)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(210)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(225)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(240)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(255)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(270)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(285)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(300)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(315)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(330)"/>
+      <use href="#flame" xlink:href="#flame" transform="rotate(345)"/>
+    </g>
+
+    <clipPath id="bodyClip">
+      <path d="M -96,20 L -100,2 Q -100,-12 -88,-14 L -66,-18 L -50,-42
+               Q -47,-46 -40,-46 L 2,-46 Q 9,-46 13,-40 L 28,-18 L 76,-10
+               Q 96,-7 98,2 L 98,14 Q 98,20 90,20 L 84,20
+               A 24,24 0 0,0 36,20 L -34,20 A 24,24 0 0,0 -82,20 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- ======= SCENE ======= -->
+
+  <!-- Dusk sky -->
+  <rect x="0" y="0" width="800" height="520" fill="url(#gSky)"/>
+
+  <!-- Stars -->
+  <g fill="#ffffff">
+    <circle cx="60" cy="80" r="2" opacity="0.9"/>
+    <circle cx="150" cy="50" r="1.5" opacity="0.7"/>
+    <circle cx="230" cy="120" r="1.5" opacity="0.6"/>
+    <circle cx="300" cy="40" r="2" opacity="0.8"/>
+    <circle cx="420" cy="28" r="1.5" opacity="0.7"/>
+    <circle cx="520" cy="60" r="2" opacity="0.9"/>
+    <circle cx="640" cy="90" r="1.5" opacity="0.7"/>
+    <circle cx="720" cy="50" r="2" opacity="0.85"/>
+    <circle cx="760" cy="140" r="1.5" opacity="0.6"/>
+    <circle cx="580" cy="140" r="1.5" opacity="0.5"/>
+  </g>
+
+  <!-- Heat glow behind the hoop -->
+  <circle cx="430" cy="270" r="235" fill="url(#gGlow)"/>
+
+  <!-- Ground -->
+  <rect x="0" y="520" width="800" height="80" fill="url(#gGround)"/>
+  <rect x="0" y="520" width="800" height="3" fill="#4a5568" opacity="0.8"/>
+  <line x1="0" y1="568" x2="800" y2="568" stroke="#39424e" stroke-width="4"
+        stroke-dasharray="40 30" opacity="0.7"/>
+
+  <!-- Stadium floodlights -->
+  <g>
+    <rect x="96" y="330" width="8" height="190" fill="#263238"/>
+    <rect x="78" y="316" width="44" height="15" rx="4" fill="#37474f"/>
+    <circle cx="87" cy="323" r="4" fill="#fff9c4"/>
+    <circle cx="100" cy="323" r="4" fill="#fff9c4"/>
+    <circle cx="113" cy="323" r="4" fill="#fff9c4"/>
+    <rect x="698" y="330" width="8" height="190" fill="#263238"/>
+    <rect x="680" y="316" width="44" height="15" rx="4" fill="#37474f"/>
+    <circle cx="689" cy="323" r="4" fill="#fff9c4"/>
+    <circle cx="702" cy="323" r="4" fill="#fff9c4"/>
+    <circle cx="715" cy="323" r="4" fill="#fff9c4"/>
+  </g>
+
+  <!-- Launch ramp -->
+  <polygon points="28,520 252,406 252,520" fill="url(#gRamp)"/>
+  <path d="M 44,516 L 246,414" stroke="#ffb300" stroke-width="9"
+        stroke-dasharray="16 12" opacity="0.9" fill="none"/>
+  <line x1="28" y1="520" x2="252" y2="406" stroke="#ffb74d" stroke-width="4"
+        stroke-linecap="round"/>
+
+  <!-- Smoke at the launch point -->
+  <g fill="#cfd8dc">
+    <circle cx="258" cy="398" r="13" opacity="0.45"/>
+    <circle cx="278" cy="390" r="9" opacity="0.35"/>
+    <circle cx="246" cy="384" r="7" opacity="0.3"/>
+  </g>
+
+  <!-- Hoop support posts (behind the flames) -->
+  <g stroke="#37474f" stroke-width="10" stroke-linecap="round">
+    <line x1="380" y1="520" x2="408" y2="428"/>
+    <line x1="480" y1="520" x2="452" y2="428"/>
+  </g>
+  <rect x="366" y="513" width="30" height="8" rx="2" fill="#263238"/>
+  <rect x="464" y="513" width="30" height="8" rx="2" fill="#263238"/>
+
+  <!-- ======= CIRCLE OF FIRE ======= -->
+  <g transform="translate(430,270)">
+    <use href="#fr" xlink:href="#fr" fill="url(#gFlame1)"/>
+    <use href="#fr" xlink:href="#fr" transform="scale(0.75) translate(0,-36)" fill="url(#gFlame2)"/>
+    <use href="#fr" xlink:href="#fr" transform="scale(0.5) translate(0,-108)" fill="url(#gFlame3)"/>
+  </g>
+  <circle cx="430" cy="270" r="108" fill="none" stroke="#ffe0b2" stroke-width="2" opacity="0.45"/>
+
+  <!-- Car shadow on the ground -->
+  <ellipse cx="430" cy="550" rx="125" ry="12" fill="#000000" opacity="0.3"/>
+
+  <!-- ======= STUNT CAR ======= -->
+  <g transform="translate(430,285) rotate(-12)">
+    <!-- Speed lines -->
+    <g stroke-linecap="round" fill="none">
+      <line x1="-230" y1="-16" x2="-165" y2="-16" stroke="#ffd54f" stroke-width="4" opacity="0.8"/>
+      <line x1="-245" y1="2" x2="-175" y2="2" stroke="#ffffff" stroke-width="3" opacity="0.5"/>
+      <line x1="-225" y1="20" x2="-160" y2="20" stroke="#ffd54f" stroke-width="4" opacity="0.8"/>
+      <line x1="-200" y1="36" x2="-150" y2="36" stroke="#ff8a65" stroke-width="3" opacity="0.6"/>
+    </g>
+
+    <!-- Exhaust flame -->
+    <path d="M -102,2 L -148,-2 L -124,8 L -158,14 L -116,16 Z" fill="#ff7043"/>
+    <path d="M -102,5 L -132,4 L -118,9 L -136,12 L -110,12 Z" fill="#ffd54f"/>
+    <rect x="-106" y="6" width="8" height="7" rx="2" fill="#546e7a"/>
+
+    <!-- Spoiler -->
+    <rect x="-110" y="-34" width="6" height="20" rx="2" fill="#8e0000"/>
+    <rect x="-90" y="-34" width="6" height="18" rx="2" fill="#8e0000"/>
+    <rect x="-118" y="-42" width="40" height="9" rx="4" fill="#c62828"/>
+
+    <!-- Body -->
+    <path d="M -96,20 L -100,2 Q -100,-12 -88,-14 L -66,-18 L -50,-42
+             Q -47,-46 -40,-46 L 2,-46 Q 9,-46 13,-40 L 28,-18 L 76,-10
+             Q 96,-7 98,2 L 98,14 Q 98,20 90,20 L 84,20
+             A 24,24 0 0,0 36,20 L -34,20 A 24,24 0 0,0 -82,20 Z"
+          fill="url(#gBody)"/>
+
+    <!-- Clipped detailing -->
+    <g clip-path="url(#bodyClip)">
+      <path d="M -100,2 L 98,2 L 98,9 L -100,9 Z" fill="#ffffff" opacity="0.9"/>
+      <circle cx="-8" cy="-10" r="13" fill="#ffffff"/>
+      <text x="-8" y="-4" text-anchor="middle" font-family="Arial, Helvetica, sans-serif"
+            font-size="18" font-weight="bold" fill="#c62828">7</text>
+      <rect x="58" y="4" width="30" height="9" rx="3" fill="#263238"/>
+      <line x1="-24" y1="-18" x2="-24" y2="20" stroke="#7f0000" stroke-width="2" opacity="0.6"/>
+    </g>
+
+    <!-- Windows -->
+    <path d="M -44,-22 L -44,-38 Q -44,-41 -40,-41 L -6,-41 L 6,-22 Z" fill="url(#gGlass)"/>
+    <line x1="-20" y1="-41" x2="-20" y2="-22" stroke="#b71c1c" stroke-width="4"/>
+
+    <!-- Lights and trim -->
+    <ellipse cx="93" cy="-2" rx="5" ry="4" fill="#fff59d" stroke="#fbc02d" stroke-width="1"/>
+    <rect x="-101" y="-10" width="5" height="9" rx="1" fill="#ff1744"/>
+    <rect x="86" y="15" width="14" height="5" rx="2" fill="#263238"/>
+    <rect x="-98" y="14" width="14" height="6" rx="2" fill="#263238"/>
+
+    <!-- Wheels -->
+    <g>
+      <circle cx="-58" cy="24" r="20" fill="#111214"/>
+      <circle cx="-58" cy="24" r="11" fill="#b0bec5"/>
+      <g stroke="#546e7a" stroke-width="2.5">
+        <line x1="-58" y1="14" x2="-58" y2="34"/>
+        <line x1="-68" y1="24" x2="-48" y2="24"/>
+        <line x1="-65" y1="17" x2="-51" y2="31"/>
+        <line x1="-51" y1="17" x2="-65" y2="31"/>
+      </g>
+      <circle cx="-58" cy="24" r="4" fill="#37474f"/>
+    </g>
+    <g>
+      <circle cx="60" cy="24" r="20" fill="#111214"/>
+      <circle cx="60" cy="24" r="11" fill="#b0bec5"/>
+      <g stroke="#546e7a" stroke-width="2.5">
+        <line x1="60" y1="14" x2="60" y2="34"/>
+        <line x1="50" y1="24" x2="70" y2="24"/>
+        <line x1="53" y1="17" x2="67" y2="31"/>
+        <line x1="67" y1="17" x2="53" y2="31"/>
+      </g>
+      <circle cx="60" cy="24" r="4" fill="#37474f"/>
+    </g>
+  </g>
+
+  <!-- Little flame licks in front of the car's spoiler (engulfing the car) -->
+  <g transform="translate(430,270)">
+    <use href="#flame" xlink:href="#flame" transform="rotate(172) scale(0.5) translate(0,-108)" fill="#ff7043"/>
+    <use href="#flame" xlink:href="#flame" transform="rotate(190) scale(0.42) translate(0,-108)" fill="#ffc107"/>
+    <use href="#flame" xlink:href="#flame" transform="rotate(181) scale(0.34) translate(0,-108)" fill="#fff176"/>
+  </g>
+
+  <!-- Stray embers -->
+  <g>
+    <circle cx="285" cy="150" r="2.5" fill="#ffcc80" opacity="0.85"/>
+    <circle cx="575" cy="140" r="2" fill="#ffd54f" opacity="0.8"/>
+    <circle cx="612" cy="320" r="2.5" fill="#ffcc80" opacity="0.8"/>
+    <circle cx="300" cy="410" r="2" fill="#ffd54f" opacity="0.7"/>
+    <circle cx="240" cy="300" r="1.8" fill="#ffab91" opacity="0.7"/>
+    <circle cx="640" cy="220" r="2.2" fill="#ffcc80" opacity="0.8"/>
+  </g>
+</svg>
