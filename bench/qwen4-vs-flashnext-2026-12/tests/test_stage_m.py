@@ -42,7 +42,7 @@ def test_tbench_smoke_print_q6h():
     for part in ("--dataset terminal-bench/terminal-bench-2-1", "--agent terminus-2", "--env docker", "-n 1",
                  "--agent-timeout-multiplier 1.0", "--environment-build-timeout-multiplier 3.0",
                  "--ak reasoning_effort=high", "--ak temperature=1.0", "--job-name tb21-q6h-smoke",
-                 "-i vulnerable-secret", "-i log-summary-date-ranges"):
+                 "-i terminal-bench/vulnerable-secret", "-i terminal-bench/log-summary-date-ranges"):
         assert part in out, part
     assert out.count(" -i ") == 5
 

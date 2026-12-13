@@ -18,7 +18,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$HERE/scripts/profiles.sh"
 export PATH="$HOME/.local/bin:/Applications/Docker.app/Contents/Resources/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 JOBS="$HERE/logs/tbench-runs"
-SMOKE_TASKS="${TB_SMOKE_TASKS:-vulnerable-secret db-wal-recovery git-leak-recovery fix-git log-summary-date-ranges}"
+# harbor matches -i against the full task name, terminal-bench/<task>.
+SMOKE_TASKS="${TB_SMOKE_TASKS:-terminal-bench/vulnerable-secret terminal-bench/db-wal-recovery terminal-bench/git-leak-recovery terminal-bench/fix-git terminal-bench/log-summary-date-ranges}"
 EXPORT="$HERE/../splash-longctx-2026-10/scripts/export_tbench.py"
 
 pack_of() { case "$1" in q6h) echo q6 ;; lqh) echo lq ;; *) return 1 ;; esac; }
