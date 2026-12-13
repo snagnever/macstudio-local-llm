@@ -12,7 +12,8 @@ PY="${DOWNLOAD_PY:-$HOME/.local/opt/qwen38/splash-v1.7.8/python/bin/python3}"
 HUB="${HF_HOME:-$HOME/.cache/huggingface}/hub"
 MIN_FREE_GB="${DOWNLOAD_MIN_FREE_GB:-240}"
 
-# lora: the language LoRA of stage L (user request, 2026-12-09), for llama.cpp --lora (scripts/run-lora.sh).
+# lora: the language LoRA of stage L (user request, 2026-12-09), for llama.cpp --lora (scripts/run-lora.sh);
+# its peft/ folder is the same adapter for Splash 1.8.1 --lora (stage M).
 # Its size is 0 (non-empty only): du counts blocks, which is more than 1% over 17.7 MiB; run-lora.sh checks its SHA-256.
 # pack|repo|revision|allow_patterns (python list)|size glob (inside the snapshot)|expected bytes (0 = non-empty only)
 PACKS='q8|unsloth/Qwen4-35B-A3B-GGUF|3260a77d6f04ad2a5b227b1915b6a1d148140fad|["UD-Q8_K_XL/*.gguf","README.md"]|UD-Q8_K_XL/*.gguf|62290000000
@@ -21,7 +22,7 @@ mmproj|unsloth/Qwen4-35B-A3B-GGUF|3260a77d6f04ad2a5b227b1915b6a1d148140fad|["mmp
 sp|Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF|306a27333500b073e61e6a057afaf05f07017118|["Kvark-Sparkle-2.1-35B-A3B-Q8_0-*.gguf","README.md"]|Kvark-Sparkle-2.1-35B-A3B-Q8_0-*.gguf|49930000000
 lq|headroomlabs/LeanQwen-35B-A3B-GGUF|ac887ef4e3ca7b025d3c6b527aa85628023d6ad1|["LeanQwen-35B-A3B-Q8_0/*.gguf","README.md"]|LeanQwen-35B-A3B-Q8_0/*.gguf|60020000000
 k2-mmproj|ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF|0142554c963a8653912c0c8283f05f13f63653f3|["mmproj-Swift-1.5-Qwen3.8-Flash-Next-BF16.gguf"]|mmproj-Swift-1.5-Qwen3.8-Flash-Next-BF16.gguf|0
-lora|LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA|b34eb577a3a488f593a992c8f7a2f82cbf940a67|["qwen4-35b-a3b-multilingual-fix.gguf","README.md"]|qwen4-35b-a3b-multilingual-fix.gguf|0'
+lora|LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA|b34eb577a3a488f593a992c8f7a2f82cbf940a67|["qwen4-35b-a3b-multilingual-fix.gguf","README.md","peft/*"]|qwen4-35b-a3b-multilingual-fix.gguf|0'
 
 if [[ "${1:-}" == --print ]]; then
   echo "$PACKS" | while IFS='|' read -r pack repo rev pats glob bytes; do echo "$pack $repo $rev $pats"; done

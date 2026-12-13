@@ -558,6 +558,12 @@ print(f"{int(ok)} {found_factor} {found_ctx}")
       [[ "$CAND" == k[1-8]h || "$CAND" == z[0-4]h ]] && { SBIN="$SPLASH_161"; SREV=v1.6.1; SVER=1.6.1; }
       [[ "$CAND" == k[1-8]j || "$CAND" == q4j || "$CAND" == i2sj ]] && { SBIN="$SPLASH_177"; SREV=v1.7.7; SVER=1.7.7; }
       [[ "$CAND" == k2k || "$CAND" == q[48]k || "$CAND" == q6k || "$CAND" == spk || "$CAND" == lqk ]] && { SBIN="$SPLASH_178"; SREV=v1.7.8; SVER=1.7.8; }
+      # qwen4-vs-flashnext-2026-12, stage M: QF_SPLASH_TAG=1.8.1 moves these arms to Splash 1.8.1, the first with
+      # --lora (a PEFT adapter applied at runtime). The default stays 1.7.8, the runtime of stages A to E.
+      case "${QF_SPLASH_TAG:-1.7.8}" in 1.7.8|1.8.1) ;; *) echo "QF_SPLASH_TAG must be 1.7.8 or 1.8.1" >&2; exit 64 ;; esac
+      if [[ "${QF_SPLASH_TAG:-1.7.8}" == 1.8.1 && "$SVER" == 1.7.8 && "$CAND" != k2k ]]; then
+        SBIN="$OPT/splash-v1.8.1/bin/splash"; SREV=v1.8.1; SVER=1.8.1
+      fi
       case "$CAND" in k[1-8][fghj]|z[0-4]h|q4j|i2sj|k2k|q4k|q8k|q6k|spk|lqk) KVF="$KVF$DRAFT_ARGS$SPLASH_XARGS"; REVX="$REVX$SPLASH_REVX" ;; esac
       REV="$SREV-verify-$VR$REVX"
       export SPLASH_MODEL="$MODEL_ID_PREF" SPLASH_REVISION="$MODEL_REV" QWEN38_CTX_SIZE="$CTX"

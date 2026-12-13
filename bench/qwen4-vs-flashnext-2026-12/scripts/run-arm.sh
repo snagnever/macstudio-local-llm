@@ -45,6 +45,20 @@ case "$EFF" in high|xhigh) ;; *) echo "run-arm: EFFORT must be high or xhigh: $E
 XARGS="$(profile_xargs "$SPACK" "$PROFILE_IN" "$EFF")" || { echo "run-arm: no provider profile for $SPACK/$PROFILE_IN" >&2; exit 64; }
 SAMPLING="$(profile_sampling "$SPACK" "$PROFILE_IN")" || exit 64
 REVX="-e$EFF"; [[ "$PROFILE_IN" == agente ]] && REVX="$REVX-pagente"
+# Stage M: ARM_SPLASH_TAG=1.8.1 runs a Qwen4 arm on Splash 1.8.1 (the RC reads QF_SPLASH_TAG); ARM_LORA=DIR adds
+# that Splash's --lora DIR (a PEFT adapter directory). The revision label carries both, so outputs do not mix.
+SPLASH_TAG_IN="${ARM_SPLASH_TAG:-1.7.8}"; LORA_IN="${ARM_LORA:-}"
+case "$SPLASH_TAG_IN" in
+  1.7.8) ;;
+  1.8.1) [[ "$SPACK" == k2 ]] && { echo "run-arm: Splash 1.8.1 is for the Qwen4 arms only" >&2; exit 64; }
+         REVX="$REVX-s181" ;;
+  *) echo "run-arm: ARM_SPLASH_TAG must be 1.7.8 or 1.8.1: $SPLASH_TAG_IN" >&2; exit 64 ;;
+esac
+if [[ -n "$LORA_IN" ]]; then
+  [[ "$SPLASH_TAG_IN" == 1.8.1 ]] || { echo "run-arm: ARM_LORA needs ARM_SPLASH_TAG=1.8.1" >&2; exit 64; }
+  [[ -f "$LORA_IN/adapter_config.json" ]] || { echo "run-arm: no PEFT adapter in $LORA_IN" >&2; exit 66; }
+  XARGS="$XARGS --lora $LORA_IN"; REVX="$REVX-lora"
+fi
 
 # A clean slate: nothing of the caller's Claude, Anthropic or Splash settings may reach the arm.
 for v in $(compgen -e); do
@@ -52,7 +66,7 @@ for v in $(compgen -e); do
 done
 
 export FLASHNEXT_RESULTS_DIR="$HERE/results" FLASHNEXT_LOGS_DIR="$HERE/logs"
-export FLASHNEXT_SPLASH_TAG=1.7.8
+export FLASHNEXT_SPLASH_TAG=1.7.8 QF_SPLASH_TAG="$SPLASH_TAG_IN"
 export FLASHNEXT_SPLASH_XARGS="$XARGS"
 export FLASHNEXT_SPLASH_REVX="$REVX"
 export TOOLCALL_SAMPLING="$SAMPLING" AB_T1_SAMPLING="$SAMPLING"
