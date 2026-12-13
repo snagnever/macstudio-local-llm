@@ -1,0 +1,118 @@
+{
+  "duration_api_ms": 592465,
+  "stop_reason": "end_turn",
+  "session_id": "e1502842-f1e0-4e3b-bbcf-05dc3d776302",
+  "total_cost_usd": 0.7447936000000001,
+  "usage": {
+    "input_tokens": 27119,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 279040,
+    "output_tokens": 7178,
+    "output_tokens_details": {
+      "thinking_tokens": 2727
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS": {
+      "inputTokens": 87819,
+      "outputTokens": 15097,
+      "cacheReadInputTokens": 457888,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.7447936000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 3681,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-1.5-qwen3.8-flash-next-gguf:iq4_xs",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 2,
+    "requested": {
+      "background": 0,
+      "foreground": 2,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 1,
+    "spawned_by_subagents": 0,
+    "completed": 2,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {
+      "Explore": 2
+    }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 19,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "All done \u2014 the suite passes (68 tests, `OK`), and default (no `--group-by`) output is unchanged; the existing tests pin the exact summary text/JSON.\n\nImplementation summary:\n- `ledger/report.py:112-155` \u2014 added `GROUP_KEYS`, `group_totals()` (exact Decimal sums per group, ordered by label; unknown key raises `ValueError`), `render_grouped_text()` (`<group> <total>`, two decimals), `render_grouped_json()` (one JSON object, values rounded to cents) and a `render_groups()` dispatcher mirroring `render()`.\n- `ledger/cli.py` \u2014 `--group-by {month,category,account}` on the `report` subparser (argparse rejects bad keys with exit 2); `cmd_report` branches to grouped rendering only when the flag is present. Grouping runs after the existing filters, and `category` uses the rules-filled categories.\n- `tests/test_cli.py` \u2014 5 new tests: month text, account JSON, category text (rules-filled categories), month JSON on the 660-row fixture (label ordering, sums match the grand total), and an invalid-key argparse error.\n- `README.md` \u2014 documented the option in the usage block and the `report` section with a real example.\n\nChanged files: `ledger/report.py`, `ledger/cli.py`, `tests/test_cli.py`, `README.md`.",
+  "ttft_ms": 26775,
+  "type": "result",
+  "duration_ms": 377655,
+  "uuid": "f3bfbb1f-3d15-45f5-b1f5-73fedd410bc6",
+  "ttft_stream_ms": 74,
+  "time_to_request_ms": 53,
+  "first_content_frame_ms": 24498,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS": {
+      "inputTokens": 87819,
+      "outputTokens": 15097,
+      "cacheReadInputTokens": 457888,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.7447936000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 3681,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-1.5-qwen3.8-flash-next-gguf:iq4_xs",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-11T02:29:02.653Z",
+  "task": "c",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 378.8,
+  "task_done": true,
+  "parallel_agent_calls": 1,
+  "subagents_spawned": 2,
+  "subagents": true
+}

@@ -1,0 +1,106 @@
+{
+  "duration_api_ms": 801567,
+  "stop_reason": "end_turn",
+  "session_id": "25258789-5f9f-4a04-b870-b3f8dc21fe19",
+  "total_cost_usd": 0.8660231999999999,
+  "usage": {
+    "input_tokens": 10726,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 284032,
+    "output_tokens": 6624,
+    "output_tokens_details": {
+      "thinking_tokens": 2542
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS": {
+      "inputTokens": 122611,
+      "outputTokens": 13522,
+      "cacheReadInputTokens": 525696,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.8660231999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 3297,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-1.5-qwen3.8-flash-next-gguf:iq4_xs",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+    "kind": "task-notification",
+    "producer": "session-task",
+    "runId": "0mxiag0ik-dcc4da69"
+  },
+  "subagent_stats": {
+    "spawned": 2,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 2
+    },
+    "started_in_background": 2,
+    "max_depth": 1,
+    "spawned_by_subagents": 0,
+    "completed": 2,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {
+      "Explore": 2
+    }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 18,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "All 70 tests pass (63 existing + 7 new), and the new option's output was verified against the real fixture.\n\nImplementation summary:\n- `ledger/cli.py` \u2014 added `--group-by {month,category,account}` to the `report` subparser; when present, `cmd_report` computes per-group totals and renders them via `render_groups`; the absent path is byte-for-byte unchanged.\n- `ledger/store.py` \u2014 added `LedgerStore.sums_by(key)`, a Decimal per-key sum mirroring the existing `count_by`.\n- `ledger/report.py` \u2014 added `render_groups(groups, fmt)`: text emits one `<group> <total>` line per label (two decimals), json emits a single object with labels mapped to cent-rounded numbers; both ordered by label.\n- `tests/test_cli.py` \u2014 added `ReportGroupByTests` (7 tests): text and JSON for `month`, text for `category`, JSON for `account`, combination with filters, argparse rejection of an unknown key, and an unchanged-baseline check.\n- `README.md` \u2014 documented the option with verified example output.\n\nChanged files: `ledger/cli.py`, `ledger/store.py`, `ledger/report.py`, `tests/test_cli.py`, `README.md`.",
+  "ttft_ms": 5641,
+  "type": "result",
+  "duration_ms": 105578,
+  "uuid": "58f369a6-016f-4d25-a952-cbc5a33edbd3",
+  "ttft_stream_ms": 51,
+  "time_to_request_ms": 23,
+  "first_content_frame_ms": 4697,
+  "queued_turn_count": 0,
+  "result_index": 2,
+  "model_usage_since_last_result": {},
+  "written_at": "2026-12-11T01:16:50.960Z",
+  "task": "c",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 484.9,
+  "task_done": true,
+  "parallel_agent_calls": 1,
+  "subagents_spawned": 2,
+  "subagents": true
+}

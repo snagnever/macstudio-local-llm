@@ -1,0 +1,143 @@
+{
+  "duration_api_ms": 781551,
+  "stop_reason": "end_turn",
+  "session_id": "157a3a6f-20b4-45e5-a8d4-b74ac328da55",
+  "total_cost_usd": 1.4321287999999996,
+  "usage": {
+    "input_tokens": 45889,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 1308768,
+    "output_tokens": 19307,
+    "output_tokens_details": {
+      "thinking_tokens": 12370
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "headroomlabs/LeanQwen-35B-A3B-GGUF:LeanQwen-35B-A3B-Q8_0": {
+      "inputTokens": 103456,
+      "outputTokens": 36001,
+      "cacheReadInputTokens": 1491424,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 1.4321287999999996,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 13408,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "headroomlabs/leanqwen-35b-a3b-gguf:leanqwen-35b-a3b-q8_0",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_d19980f28ac58848d4589b632ed32ac0_1",
+      "tool_input": {
+        "command": "ls -la /Users/vitor/.cache/flashnext-concurrency/claude-work/rc2src2s-lq-2-c; git -C /Users/vitor/.cache/flashnext-concurrency/claude-work/rc2src2s-lq-2-c log --oneline -5 2>/dev/null",
+        "description": "Show repo root and recent git log"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_026929307df940c1e41fb315af93fd9b_0",
+      "tool_input": {
+        "command": "git -C /Users/vitor/.cache/flashnext-concurrency/claude-work/rc2src2s-lq-2-c log --oneline -5 && git -C /Users/vitor/.cache/flashnext-concurrency/claude-work/rc2src2s-lq-2-c status --short",
+        "description": "Show recent git history and working tree status"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_08679bf32afaf5c805fcf03fe3433307_0",
+      "tool_input": {
+        "command": "python3 -m ledger.cli report fixtures/transactions.csv | head -6 && echo --- && python3 -m ledger.cli report --format json --group-by category fixtures/transactions.csv | head -c 300 && echo && echo --- && git -C /Users/vitor/.cache/flashnext-concurrency/claude-work/rc2src2s-lq-2-c diff --stat",
+        "description": "Smoke-test default and grouped report output, show diff stat"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 2,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 2
+    },
+    "started_in_background": 2,
+    "max_depth": 1,
+    "spawned_by_subagents": 0,
+    "completed": 2,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {
+      "Explore": 2
+    }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 40,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changed: `ledger/cli.py`, `ledger/report.py`, `tests/test_cli.py`, `README.md` \u2014 all 69 tests pass (`python3 -m unittest discover -s tests -t .`), default report output verified byte-identical to before.",
+  "ttft_ms": 11879,
+  "type": "result",
+  "duration_ms": 362845,
+  "uuid": "b288a693-876d-4e78-a540-85a2c1827635",
+  "ttft_stream_ms": 71,
+  "time_to_request_ms": 53,
+  "first_content_frame_ms": 11656,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "headroomlabs/LeanQwen-35B-A3B-GGUF:LeanQwen-35B-A3B-Q8_0": {
+      "inputTokens": 103456,
+      "outputTokens": 36001,
+      "cacheReadInputTokens": 1491424,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 1.4321287999999996,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 13408,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "headroomlabs/leanqwen-35b-a3b-gguf:leanqwen-35b-a3b-q8_0",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-11T02:05:42.215Z",
+  "task": "c",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 363.7,
+  "task_done": true,
+  "parallel_agent_calls": 1,
+  "subagents_spawned": 2,
+  "subagents": true
+}
