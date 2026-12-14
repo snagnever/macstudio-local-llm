@@ -3219,5 +3219,33 @@
       ]
     }
   ],
-  "backlog": []
+  "backlog": [
+    {
+      "id": "swift-flashnext-q5kl",
+      "title": "Swift 1.5 Flash-Next Q5_K_L after the Q8_0 n-gram table",
+      "status": "idea",
+      "track": "flash-next",
+      "created": "2026-12-14",
+      "question": "After flashnext-ngram-q8-2026-12, do Q5 experts (ukisai Q5_K_L, 151.1 GB, KLD at 32K 0.0575 against 0.0740 for Q4_K_L) improve quality over t8j, with T_turno at most 1.10 x t8j at 128K and 256K?",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.7.7"
+      ],
+      "notes": "Depends on flashnext-ngram-q8-2026-12: run it only if t8j passes. Weights k10 = ukisai Q5_K_L 0142554, arm k10j against t8j. Needs iogpu.wired_limit_mb=124518; estimated wired peak at 256K is ~111 GB. Q4_K_L is covered by t8, because its gain comes from the Q8_0 n-gram table. Q4_K_M, Q5_K_S and Q5_K_M have worse KLD than IQ4_XS.",
+      "links": [
+        {
+          "kind": "reference",
+          "label": "research/swift-flashnext-larger-quants-20261214.md",
+          "href": "research/swift-flashnext-larger-quants-20261214.md"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF"
+        }
+      ]
+    }
+  ]
 }
