@@ -424,6 +424,14 @@ Pare e pergunte ao usuário quando:
 - `queue-m.txt`: smoke do LoRA (5 prompts) e a sonda em pt-BR no `q6h` na 1.8.1, com e sem o LoRA, 3 vezes cada, em ABBA. Depois, o Terminal-Bench 2.1 no `q6h` e no `lqh` com o Docker no próprio rig (`run-tbench.sh`): smoke de 5 tarefas por braço e, se passar, as 89 tarefas. O Flash-Next não roda de novo (decisão do usuário); a referência é o 57/89 de 10/2026 (`splash-longctx-2026-10`). No fim, a fila fecha o Docker Desktop. Em 14/12, o usuário adiou as 89 tarefas do `lqh`: a linha `tb-lqh` foi marcada como pulada e fica para uma execução futura (ver `results/etapa-m.md`).
 - `results/etapa-m.md`: a taxa de vazamento com e sem o LoRA, e a guarda de idioma com o LoRA; aprovadas por braço, pares McNemar contra o 57/89, memória do rig.
 
+### Task 10d: Etapa N — Flash-Next com limite de 2400 s (pedido do usuário, 14/12)
+
+- Na Etapa D, 5 das 7 respostas quebradas do `k2` bateram no limite de 1200 s do OpenCode com o arquivo pela metade (`gear-city` r1–r3, `rafflesia` r2 e r3). As do `q6h` terminaram dentro do limite.
+- `queue-n.txt`: o `k2k` roda de novo `gear-city` e `rafflesia`, 3 reps cada, com `--limit-s 2400`. O resto é igual à Etapa D: perfil, Splash 1.7.8, harness e prompts. Sem Docker. Custo máximo: 6 × 40 min = 4 h.
+- As respostas vão para `results/specialist/<tarefa>/k2-t2400-r<N>/`. As respostas da Etapa D, os pares cegos e os walls do `rules.py` não mudam.
+- Depois: `page_check.py` em cada resposta; registrar timeout, wall, tokens de saída (log do Splash) e se a página roda. Comparar 1200 s e 2400 s em `results/etapa-n.md`.
+- Roda depois que a Etapa M termina: `CAMPAIGN_STAGES=n bash scripts/campaign.sh`. A fila devolve o servidor do usuário na porta 8585 no fim.
+
 ### Task 11: Etapa F — fechamento
 
 - [ ] **Step 1:** `results/summary.md` com as respostas às 7 perguntas, o `rules.json`, a ressalva de quant do `lq` e um veredito por categoria.

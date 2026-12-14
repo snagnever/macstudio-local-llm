@@ -1,0 +1,8 @@
+# Stage N (user request, 2026-12-14): the Flash-Next k2k arm reruns gear-city and rafflesia with a 2400 s limit.
+# Run it with: CAMPAIGN_STAGES=n bash scripts/campaign.sh (after stage M ends; no Docker).
+# In stage D, 5 of the 7 broken k2 answers hit the 1200 s OpenCode limit with a half-written file
+# (gear-city k2-r1..r3, rafflesia k2-r2/r3). Same arm, profile, Splash 1.7.8, harness and prompts as stage D;
+# only --limit-s changes. Answers go to results/specialist/<task>/k2-t2400-r<N>/, so the stage D answers, the
+# blind pairs and the rules.py walls (keyed k2k or k2) stay unchanged.
+n gear-city-k2-t2400 PROFILE=agente HARNESS_CONTEXT=262144 HARNESS_MAX_OUTPUT=131072 bash scripts/run-arm.sh k2k 262144 --tag spec-n-gear-city --exec "rc=0; for r in 1 2 3; do bash \"$CAMPAIGN/scripts/with-proxy.sh\" 8586 \"$CAMPAIGN/logs/proxy/n-gear-city-k2.jsonl\" python3 \"$CAMPAIGN/scripts/specialist.py\" --out \"$CAMPAIGN/results/specialist\" --logs \"$CAMPAIGN/logs/specialist\" --pack k2-t2400 --arm k2k --task gear-city --rep \$r --limit-s 2400 || rc=1; done; exit \$rc"
+n rafflesia-k2-t2400 PROFILE=agente HARNESS_CONTEXT=262144 HARNESS_MAX_OUTPUT=131072 bash scripts/run-arm.sh k2k 262144 --tag spec-n-rafflesia --exec "rc=0; for r in 1 2 3; do bash \"$CAMPAIGN/scripts/with-proxy.sh\" 8586 \"$CAMPAIGN/logs/proxy/n-rafflesia-k2.jsonl\" python3 \"$CAMPAIGN/scripts/specialist.py\" --out \"$CAMPAIGN/results/specialist\" --logs \"$CAMPAIGN/logs/specialist\" --pack k2-t2400 --arm k2k --task rafflesia --rep \$r --limit-s 2400 || rc=1; done; exit \$rc"
