@@ -184,3 +184,78 @@ def test_table_link_text_is_cut_with_an_ellipsis():
 
 def test_doc_links_have_an_icon():
     assert re.search(r"doc:\s*\"ti-[a-z-]+\"", TEMPLATE)
+
+
+def _css_rule(selector: str) -> str:
+    m = re.search(re.escape(selector) + r"\{[^}]*\}", TEMPLATE)
+    assert m, f"{selector} rule not found"
+    return m.group(0)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_period_label_shows_one_month_once():
+    consts = re.search(r"^const MONTHS = .*?;$", TEMPLATE, re.M).group(0)
+    script = consts + "\n" + _js_function("monthLabel") + "\n" + _js_function("periodLabel") + """
+console.log(JSON.stringify([periodLabel("2026-11-03", "2026-11-20"), periodLabel("2026-11-03", "2026-12-01"),
+  periodLabel("2026-12-09", null), periodLabel("2026-12-20", "2027-01-05")]));
+"""
+    assert _run_node(script) == ["Nov 2026", "Nov → Dec 2026", "Dec 2026", "Dec 2026 → Jan 2027"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_window_start_is_the_first_day_two_months_back():
+    script = _js_function("windowStart") + """
+console.log(JSON.stringify([windowStart("2026-12-14", 3), windowStart("2027-01-31", 3)]));
+"""
+    assert _run_node(script) == ["2026-10-01", "2026-11-01"]
+
+
+def test_table_verdict_is_cut_at_four_lines():
+    assert "-webkit-line-clamp:4" in _css_rule(".verdict .vtext")
+
+
+def test_filters_and_table_head_stay_on_screen():
+    assert "position:sticky" in _css_rule(".bar")
+    assert "position:sticky" in _css_rule("table.ct th")
+    # A scroll container on the table would stop the head from sticking to the page.
+    assert "overflow-x:auto" not in _css_rule(".tablewrap")
+
+
+def test_narrow_screens_show_rows_as_cards():
+    narrow = TEMPLATE[TEMPLATE.index("@media (max-width:700px)"):]
+    assert "table.ct thead{display:none}" in narrow
+    assert "table.ct tr.row{display:grid" in narrow
+
+
+def test_closed_out_checkbox_shows_only_on_the_kanban_tab(page):
+    assert re.search(r'<label class="chk" id="closedWrap" hidden>', page)
+    assert '$("closedWrap").hidden = state.tab !== "kanban"' in page
+
+
+def test_kanban_columns_scroll_inside_and_empty_ones_are_narrow():
+    assert "max-height" in _css_rule(".col")
+    assert "overflow-y:auto" in _css_rule(".col-body")
+    assert "flex:0 0" in _css_rule(".col.is-empty")
+
+
+def test_timeline_opens_on_the_last_three_months(page):
+    assert 'range:"3m"' in page
+    assert "Last 3 months" in page and "windowStart(today, 3)" in page
+
+
+def test_detail_panel_shows_the_full_verdict(page):
+    # The table cuts the verdict at four lines, so the detail panel carries the whole text.
+    assert 'field("Verdict", el("p", {text:c.verdict}), true)' in page
+
+
+def test_period_sits_under_the_title_not_in_its_own_column(page):
+    assert '["Status","Campaign","Verdict","Links"]' in page
+    assert 'el("span", {class:"period", text:periodLabel(start, c.finished)})' in page
+    # On narrow screens the period goes to the top right corner of the card.
+    narrow = TEMPLATE[TEMPLATE.index("@media (max-width:700px)"):]
+    assert ".c-id .period{position:absolute; top:12px; right:14px}" in narrow
+    assert "colspan:5" not in page
+
+
+def test_page_uses_wide_screens():
+    assert "max-width:1400px" in _css_rule(".wrap")

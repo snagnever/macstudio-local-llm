@@ -41,12 +41,13 @@
 [hidden]{display:none !important}
 html,body{margin:0}
 body{background:var(--plane); color:var(--ink); font-family:var(--sans); line-height:1.5; -webkit-font-smoothing:antialiased}
-.wrap{max-width:1180px; margin:0 auto; padding:32px 20px 64px}
-header{display:flex; flex-wrap:wrap; gap:20px 32px; align-items:flex-end; justify-content:space-between}
+.wrap{max-width:1400px; margin:0 auto; padding:22px 20px 64px}
+header{display:flex; gap:12px 24px; align-items:flex-start; justify-content:space-between}
+header > div:first-child{flex:1 1 0; min-width:0}
 h1{font-size:1.7rem; font-weight:700; letter-spacing:-0.02em; margin:0; text-wrap:balance}
-.sub{color:var(--ink-2); max-width:70ch; margin:8px 0 0; font-size:0.98rem}
+.sub{color:var(--ink-2); max-width:70ch; margin:4px 0 0; font-size:0.9rem}
 .eyebrow{font-family:var(--mono); font-size:0.72rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); margin:0 0 6px}
-.tools{display:flex; gap:10px; align-items:center}
+.tools{display:flex; flex:none; gap:10px; align-items:center}
 button, input, select{font:inherit}
 button.theme, a.back, input.filter, select.filter{font-family:var(--mono); font-size:0.78rem; color:var(--ink); background:var(--surface);
   border:1px solid var(--border); border-radius:7px; padding:7px 12px}
@@ -63,26 +64,39 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 [data-status="unknown"]{--c:var(--baseline)}
 [data-status="abandoned"], [data-status="superseded"], [data-status="idea"]{--c:var(--muted)}
 
-.controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:24px 0 0}
-input.filter{width:240px}
-select.filter{max-width:200px}
+/* the filters and the tabs stay on screen; --bar-h is the height of this bar, set by the script */
+.bar{position:sticky; top:0; z-index:5; background:var(--plane); margin-top:8px; padding-top:10px}
+.controls{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+input.filter{flex:1 1 180px; min-width:0; max-width:260px}
+select.filter{flex:1 1 120px; min-width:0; max-width:200px}
 label.chk{display:flex; gap:6px; align-items:center; font-family:var(--mono); font-size:0.74rem; color:var(--ink-2)}
 .count{margin-left:auto; font-family:var(--mono); font-size:0.72rem; color:var(--muted)}
-.tabs{display:flex; gap:4px; margin:18px 0 0; border-bottom:1px solid var(--border)}
+.tabrow{display:flex; flex-wrap:wrap; gap:0 14px; align-items:center; margin-top:8px; border-bottom:1px solid var(--border)}
+.tabs{display:flex; gap:4px}
+button.seg{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); background:var(--surface); border:1px solid var(--border);
+  border-radius:7px; padding:4px 10px; cursor:pointer}
+button.seg[aria-pressed="true"]{color:var(--ink); background:var(--surface-2); border-color:var(--baseline)}
+.viewbar{display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; margin:0 0 10px; font-family:var(--mono); font-size:0.72rem; color:var(--muted)}
 .tabs button{font-family:var(--mono); font-size:0.78rem; color:var(--ink-2); background:none; border:0; border-bottom:2px solid transparent;
   padding:8px 14px; cursor:pointer; margin-bottom:-1px}
 .tabs button[aria-selected="true"]{color:var(--ink); border-bottom-color:var(--accent)}
-.panel{margin-top:18px}
+.panel{margin-top:14px}
 
 .st{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:0.72rem; color:var(--ink-2); white-space:nowrap}
 .st::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--c)}
 .mono{font-family:var(--mono)}
 .muted{color:var(--muted)}
 
-.tablewrap{overflow-x:auto; border:1px solid var(--border); border-radius:12px; background:var(--surface)}
+/* overflow:clip keeps the round corners and, unlike auto, lets the head stick to the page */
+.tablewrap{overflow:clip; border:1px solid var(--border); border-radius:12px; background:var(--surface)}
 table.ct{width:100%; border-collapse:collapse; font-size:0.88rem}
 table.ct th{text-align:left; font-family:var(--mono); font-size:0.68rem; letter-spacing:0.08em; text-transform:uppercase;
-  color:var(--muted); font-weight:500; padding:10px 14px; border-bottom:1px solid var(--border); white-space:nowrap}
+  color:var(--muted); font-weight:500; padding:10px 14px; white-space:nowrap;
+  position:sticky; top:var(--bar-h, 0px); z-index:2; background:var(--surface); box-shadow:inset 0 -1px 0 var(--border)}
+/* the status takes the width of its text; the verdict takes what the title and the links leave */
+table.ct th:nth-child(1){width:1%}
+table.ct th:nth-child(2){width:27%}
+table.ct th:nth-child(4){width:170px}
 table.ct td{padding:11px 14px; vertical-align:top; border-bottom:1px solid var(--border)}
 table.ct tr.row{cursor:pointer}
 table.ct tr.row:hover td{background:var(--surface-2)}
@@ -90,7 +104,9 @@ table.ct tr:last-child td{border-bottom:0}
 .c-name{font-weight:600}
 .c-id{display:block; font-family:var(--mono); font-size:0.7rem; color:var(--muted)}
 .period{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); white-space:nowrap}
-.verdict{color:var(--ink-2); max-width:44ch}
+.c-id .period::before{content:" · "}
+.verdict{color:var(--ink-2)}
+.verdict .vtext{display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden}
 .links{display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-family:var(--mono); font-size:0.74rem}
 /* link buttons use the colors of button.theme, the default button of the site */
 a.lb{display:inline-flex; align-items:center; gap:5px; color:var(--ink-2); text-decoration:none; background:var(--surface);
@@ -116,8 +132,11 @@ ul.plain{list-style:none; margin:0; padding:0; font-size:0.84rem; color:var(--in
 ul.plain li{margin:2px 0}
 button.linkish{font-family:var(--mono); font-size:0.78rem; color:var(--accent); background:none; border:0; padding:0; cursor:pointer}
 
-.board{display:grid; grid-auto-flow:column; grid-auto-columns:minmax(220px,1fr); gap:14px; overflow-x:auto; align-items:start}
-.col{background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:10px; min-width:0}
+.board{display:flex; gap:14px; overflow-x:auto; align-items:flex-start}
+.col{flex:1 1 220px; min-width:220px; display:flex; flex-direction:column; max-height:max(320px, calc(100vh - var(--bar-h, 0px) - 40px));
+  background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:10px}
+.col.is-empty{flex:0 0 150px; min-width:150px}
+.col-body{overflow-y:auto; min-height:0}
 .col h3{display:flex; justify-content:space-between; margin:2px 4px 10px; font-family:var(--mono); font-size:0.72rem;
   letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-2); font-weight:500}
 .col h3 span{color:var(--muted)}
@@ -140,6 +159,24 @@ svg.tl{display:block; width:100%; min-width:760px; height:auto; font-family:var(
 .tl .tl-bar[data-status="standing"]{opacity:0.35}
 .tl .tl-today{stroke:var(--accent); stroke-width:1; stroke-dasharray:3 3}
 
+/* narrow screens: each table row is a card (status and period, title, id, verdict, links) */
+@media (max-width:700px){
+  header{flex-wrap:wrap}
+  header > div:first-child{flex:1 1 100%}
+  .bar{position:static}
+  .col{max-height:70vh}
+  table.ct thead{display:none}
+  table.ct, table.ct tbody, table.ct tr, table.ct td{display:block}
+  table.ct tr.row{display:grid; gap:4px; padding:12px 14px; border-bottom:1px solid var(--border); position:relative}
+  /* the period moves to the top right corner of the card, on the status line */
+  .c-id .period{position:absolute; top:12px; right:14px}
+  .c-id .period::before{content:none}
+  table.ct tr.row td{padding:0; border:0}
+  table.ct tr.row td.verdict:empty{display:none}
+  table.ct tr.row:hover{background:var(--surface-2)}
+  table.ct tr:last-child{border-bottom:0}
+}
+
 .placeholder{color:var(--muted); font-size:0.9rem; padding:28px; text-align:center; border:1px dashed var(--border); border-radius:12px}
 
 footer{margin-top:40px; color:var(--ink-2); font-size:0.82rem; max-width:82ch}
@@ -161,20 +198,24 @@ footer a{color:var(--accent)}
     </div>
   </header>
 
+  <div class="bar" id="bar">
   <div class="controls" role="search">
     <input class="filter" id="q" type="search" placeholder="search: title, id, model, runtime" aria-label="Search campaigns">
     <select class="filter" id="f-status" aria-label="Filter by status"></select>
     <select class="filter" id="f-track" aria-label="Filter by track"></select>
     <select class="filter" id="f-model" aria-label="Filter by model"></select>
     <select class="filter" id="f-runtime" aria-label="Filter by runtime"></select>
-    <label class="chk"><input type="checkbox" id="f-closed"> Closed out column (Kanban)</label>
-    <span class="count" id="count" aria-live="polite"></span>
   </div>
 
-  <div class="tabs" role="tablist" aria-label="Views">
-    <button type="button" role="tab" data-tab="table" aria-selected="true">Table</button>
-    <button type="button" role="tab" data-tab="kanban" aria-selected="false">Kanban</button>
-    <button type="button" role="tab" data-tab="timeline" aria-selected="false">Timeline</button>
+  <div class="tabrow">
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" data-tab="table" aria-selected="true">Table</button>
+      <button type="button" role="tab" data-tab="kanban" aria-selected="false">Kanban</button>
+      <button type="button" role="tab" data-tab="timeline" aria-selected="false">Timeline</button>
+    </div>
+    <label class="chk" id="closedWrap" hidden><input type="checkbox" id="f-closed"> Closed out column</label>
+    <span class="count" id="count" aria-live="polite"></span>
+  </div>
   </div>
 
   <div class="panel" id="view-table" role="tabpanel"></div>
@@ -192,7 +233,8 @@ footer a{color:var(--accent)}
 const data = JSON.parse(document.getElementById("campaigns-data").textContent);
 const TABS = ["table","kanban","timeline"];
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-const state = {tab:"table", q:"", status:"", track:"", model:"", runtime:"", closed:false};
+const RANGES = ["3m","all"];
+const state = {tab:"table", q:"", status:"", track:"", model:"", runtime:"", closed:false, range:"3m"};
 
 function uniq(key){
   const all = data.campaigns.concat(data.backlog).flatMap(x => x[key] || []);
@@ -220,6 +262,12 @@ function monthLabel(iso){
   const p = iso.split("-");
   return (MONTHS[Number(p[1]) - 1] || p[1]) + " " + p[0];
 }
+// One month shows once. Two months of one year share the year: "Oct → Nov 2026".
+function periodLabel(start, finished){
+  const a = monthLabel(start), b = finished ? monthLabel(finished) : "";
+  if(!b || b === a) return a;
+  return (a.slice(-4) === b.slice(-4) ? a.slice(0, -5) : a) + " → " + b;
+}
 
 /* ---- state <-> hash ---- */
 function readHash(){
@@ -232,12 +280,14 @@ function readHash(){
   state.runtime = pick("runtime", RUNTIMES);
   state.q = p.get("q") || "";
   state.closed = p.get("closed") === "1";
+  state.range = pick("range", RANGES) || "3m";
 }
 function writeHash(){
   const p = new URLSearchParams();
   p.set("tab", state.tab);
   for(const k of ["status","track","model","runtime","q"]) if(state[k]) p.set(k, state[k]);
   if(state.closed) p.set("closed", "1");
+  if(state.range !== "3m") p.set("range", state.range);
   const h = "#" + p.toString();
   try{ history.replaceState(null, "", h); }catch(e){ location.hash = h; }
 }
@@ -289,6 +339,7 @@ const CT = window.CT = {
     writeHash();
     document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === state.tab)));
     for(const t of TABS) $("view-" + t).hidden = t !== state.tab;
+    $("closedWrap").hidden = state.tab !== "kanban";
     const campaigns = CT.filtered(), backlog = CT.filteredBacklog();
     $("count").textContent = campaigns.length + " of " + data.campaigns.length + " campaigns, "
       + backlog.length + " of " + data.backlog.length + " ideas";
@@ -351,6 +402,7 @@ function campaignButton(id){
 function detailCell(c){
   const grid = el("div", {class:"detail-grid"});
   if(c.question) grid.append(field("Question", el("p", {text:c.question}), true));
+  if(c.verdict) grid.append(field("Verdict", el("p", {text:c.verdict}), true));
   if(c.metrics.length){
     grid.append(field("Metrics", el("div", {class:"metrics"}, c.metrics.map(m =>
       el("div", {class:"metric"},
@@ -370,7 +422,7 @@ function detailCell(c){
   if(c.notes) grid.append(field("Notes", el("p", {text:c.notes}), true));
   if(c.links.length) grid.append(field("Links", linkButtons(c.links), true));
   grid.append(field("Source", el("p", {class:"mono muted", text:c.source})));
-  return el("td", {colspan:5}, grid);
+  return el("td", {colspan:4}, grid);
 }
 function toggle(id){
   if(expanded.has(id)) expanded.delete(id); else expanded.add(id);
@@ -388,7 +440,7 @@ CT.views.table = function(root, campaigns, backlog){
   const rows = campaigns.concat(ideas).sort((a, b) => rowDate(b).localeCompare(rowDate(a)));
   const body = el("tbody");
   if(!rows.length){
-    body.append(el("tr", {class:"none"}, el("td", {colspan:5, text:"No campaign or idea matches the filters."})));
+    body.append(el("tr", {class:"none"}, el("td", {colspan:4, text:"No campaign or idea matches the filters."})));
   }
   for(const c of rows){
     const open = expanded.has(c.id);
@@ -397,13 +449,13 @@ CT.views.table = function(root, campaigns, backlog){
         onclick:() => toggle(c.id),
         onkeydown:e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); toggle(c.id); } }},
       el("td", {}, CT.statusBadge(c.status)),
-      el("td", {}, el("span", {class:"c-name", text:c.title}), el("span", {class:"c-id", text:c.id})),
-      el("td", {class:"period", text:monthLabel(start) + (c.finished ? " → " + monthLabel(c.finished) : "")}),
-      el("td", {class:"verdict", text:c.verdict || ""}),
+      el("td", {}, el("span", {class:"c-name", text:c.title}),
+        el("span", {class:"c-id"}, c.id, el("span", {class:"period", text:periodLabel(start, c.finished)}))),
+      el("td", {class:"verdict"}, c.verdict ? el("span", {class:"vtext", title:c.verdict, text:c.verdict}) : null),
       el("td", {}, linkCell(c.links, 3))));
     if(open) body.append(el("tr", {class:"detail"}, detailCell(c)));
   }
-  const head = el("thead", {}, el("tr", {}, ["Status","Campaign","Period","Verdict","Links"].map(t => el("th", {text:t}))));
+  const head = el("thead", {}, el("tr", {}, ["Status","Campaign","Verdict","Links"].map(t => el("th", {text:t}))));
   root.append(el("div", {class:"tablewrap"}, el("table", {class:"ct"}, head, body)));
 };
 
@@ -437,9 +489,10 @@ CT.views.kanban = function(root, campaigns, backlog){
     columns.push({title:d.title, items:campaigns.filter(c => d.statuses.indexOf(c.status) >= 0), clickable:true});
   }
   root.append(el("div", {class:"board"}, columns.map(col =>
-    el("section", {class:"col"},
+    el("section", {class:"col" + (col.items.length ? "" : " is-empty")},
       el("h3", {}, col.title, el("span", {text:String(col.items.length)})),
-      col.items.length ? col.items.map(i => kanbanCard(i, col.clickable)) : el("p", {class:"empty", text:"Nothing here."})))));
+      el("div", {class:"col-body"},
+        col.items.length ? col.items.map(i => kanbanCard(i, col.clickable)) : el("p", {class:"empty", text:"Nothing here."}))))));
 };
 
 /* ---- Timeline view ---- */
@@ -459,6 +512,11 @@ function todayIso(){
   const z = n => String(n).padStart(2, "0");
   return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate());
 }
+// First day of the month that opens a window of `months` months ending in the month of `today`.
+function windowStart(today, months){
+  const p = today.split("-").map(Number);
+  return new Date(Date.UTC(p[0], p[1] - months, 1)).toISOString().slice(0, 10);
+}
 const LIVE = ["running","blocked","standing"];
 
 CT.views.timeline = function(root, campaigns){
@@ -467,19 +525,30 @@ CT.views.timeline = function(root, campaigns){
     return;
   }
   const today = todayIso();
-  const rows = campaigns.map(c => {
+  const every = campaigns.map(c => {
     const start = c.started || c.created;
     const end = c.finished || (LIVE.indexOf(c.status) >= 0 ? today : start);
     return {c:c, start:start, end:end < start ? start : end};
   });
-  const minIso = rows.map(r => r.start).sort()[0];
+  // The default window is the last 3 months; "All" starts at the first campaign.
+  const from = state.range === "all" ? null : windowStart(today, 3);
+  const rows = from ? every.filter(r => r.end >= from) : every;
+  const rangeButton = (range, label) => el("button", {class:"seg", type:"button", "data-range":range,
+    "aria-pressed":String(state.range === range), text:label, onclick:() => CT.setState({range:range})});
+  root.append(el("div", {class:"viewbar"}, rangeButton("3m", "Last 3 months"), rangeButton("all", "All"),
+    el("span", {text:rows.length + " of " + every.length + " campaigns in this period"})));
+  if(!rows.length){
+    root.append(el("div", {class:"placeholder", text:"No campaign in the last 3 months."}));
+    return;
+  }
+  const minIso = from || rows.map(r => r.start).sort()[0];
   const maxIso = rows.map(r => r.end).concat([today]).sort().pop();
   const first = minIso.split("-").map(Number), last = maxIso.split("-").map(Number);
   const axisStart = Date.UTC(first[0], first[1] - 1, 1) / 86400000;
   const axisEnd = Date.UTC(last[0], last[1], 1) / 86400000;   // first day after the last month
   const months = (last[0] - first[0]) * 12 + (last[1] - first[1]) + 1;
 
-  const W = 1100, LABEL = 300, PAD = 14, ROW = 24, HEAD = 26, GROUP = 26;
+  const W = 1100, LABEL = 380, PAD = 14, ROW = 24, HEAD = 26, GROUP = 26;
   const plotW = W - LABEL - PAD;
   const x = d => LABEL + (d - axisStart) / (axisEnd - axisStart) * plotW;
 
@@ -510,11 +579,11 @@ CT.views.timeline = function(root, campaigns){
     y += GROUP;
     for(const r of g.rows){
       const c = r.c;
-      const name = c.title.length > 34 ? c.title.slice(0, 33) + "…" : c.title;
+      const name = c.title.length > 50 ? c.title.slice(0, 49) + "…" : c.title;
       const row = svg("g", {});
       row.append(svg("text", {x:LABEL - 8, y:y + 15, "text-anchor":"end"}, name));
-      const x1 = x(dayNumber(r.start)), x2 = x(dayNumber(r.end));
-      const width = Math.max(x2 - x1, 4);
+      const x1 = Math.max(x(dayNumber(r.start)), LABEL), x2 = x(dayNumber(r.end) + 1);
+      const width = Math.max(x2 - x1, 8);
       const period = r.end === r.start ? monthLabel(r.start) : monthLabel(r.start) + " → " + (c.finished ? monthLabel(r.end) : "today");
       const bar = svg("rect", {class:"tl-bar", "data-status":c.status, x:x1, y:y + 4, width:width, height:ROW - 10, rx:3});
       bar.append(svg("title", {}, c.title + " — " + c.status + " — " + period));
@@ -559,8 +628,14 @@ btn.addEventListener("click", () => {
 try{ const s = localStorage.getItem("theme"); if(s) document.documentElement.setAttribute("data-theme", s); }catch(e){}
 applyLabel();
 
+// The table head sticks under the bar, so it needs the height of the bar.
+const bar = $("bar");
+function measureBar(){ document.documentElement.style.setProperty("--bar-h", bar.offsetHeight + "px"); }
+if(window.ResizeObserver) new ResizeObserver(measureBar).observe(bar);
+
 readHash();
 syncControls();
 CT.render();
+measureBar();
 })();
 </script>
