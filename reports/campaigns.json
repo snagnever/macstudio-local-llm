@@ -3233,7 +3233,7 @@
       "runtimes": [
         "splash-1.7.7"
       ],
-      "notes": "Depends on flashnext-ngram-q8-2026-12: run it only if t8j passes. Weights k10 = ukisai Q5_K_L 0142554, arm k10j against t8j. Needs iogpu.wired_limit_mb=124518; estimated wired peak at 256K is ~111 GB. Q4_K_L is covered by t8, because its gain comes from the Q8_0 n-gram table. Q4_K_M, Q5_K_S and Q5_K_M have worse KLD than IQ4_XS.",
+      "notes": "Depends on flashnext-ngram-q8-2026-12: run it only if t8j passes. Weights k10 = ukisai Q5_K_L 0142554, arm k10j against t8j, with iogpu.wired_limit_mb=124518. Estimated Splash peak at 256K is ~100 GB (body 96.0 GB). On the base model, Q5 experts cut KLD 31-34% and the Q8_0 table 6-10% (Vardaan97, M5 Max). The unsloth UD-Q5_K_XL is a base-model quant, not Swift: body 103.9 GB, Splash peak 100.8 GiB at 256K on an M5 Max.",
       "links": [
         {
           "kind": "doc",
@@ -3244,6 +3244,11 @@
           "kind": "reference",
           "label": "huggingface.co",
           "href": "https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/Vardaan97/Qwen3.8-Flash-Next-Splash-GGUF"
         }
       ]
     }
