@@ -253,8 +253,14 @@ def test_period_sits_under_the_title_not_in_its_own_column(page):
     assert 'el("span", {class:"period", text:periodLabel(start, c.finished)})' in page
     # On narrow screens the period goes to the top right corner of the card.
     narrow = TEMPLATE[TEMPLATE.index("@media (max-width:700px)"):]
-    assert ".c-id .period{position:absolute; top:12px; right:14px}" in narrow
+    assert ".row .period{position:absolute; top:12px; right:14px}" in narrow
     assert "colspan:5" not in page
+
+
+def test_campaign_id_shows_only_in_the_detail_panel(page):
+    # The table row keeps the title and the period; the id goes to the detail panel.
+    assert 'class:"c-id"' not in page
+    assert 'field("ID", el("p", {class:"mono", text:c.id}))' in page
 
 
 def test_page_uses_wide_screens():
@@ -273,3 +279,13 @@ console.log(JSON.stringify([effortParts(1, null), effortParts(3, 6.25), effortPa
 def test_table_and_detail_show_days_and_run_time(page):
     assert "effortParts(c.days, c.compute_hours)" in page
     assert 'field("Run time"' in page and 'field("Calendar days"' in page
+
+
+def test_campaign_column_fits_most_titles_on_one_line():
+    # At 1400 px, 38% fits 37 of 45 titles on one line; 27% fit only 13.
+    assert "width:38%" in _css_rule("table.ct th:nth-child(2)")
+
+
+def test_days_and_run_time_follow_the_period_under_the_title(page):
+    assert 'el("span", {class:"c-sub"}, el("span", {class:"period", text:periodLabel(start, c.finished)}),' in page
+    assert '.c-sub .period + .effort::before, .c-sub .effort + .effort::before{content:" · "}' in page
