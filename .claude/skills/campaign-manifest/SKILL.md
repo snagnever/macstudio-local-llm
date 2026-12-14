@@ -1,6 +1,6 @@
 ---
 name: campaign-manifest
-description: Use when creating a bench/ campaign directory, changing a campaign's status, closing a campaign, adding an idea to bench/backlog.yaml, or when the campaigns CI check fails.
+description: Use when creating a bench/ campaign directory, changing a campaign's status, closing a campaign, adding an idea to bench/backlog.yaml (a test proposed in a research note or a chat answer counts), or when the campaigns CI check fails.
 ---
 
 # Campaign manifests

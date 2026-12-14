@@ -289,7 +289,8 @@ const CT = window.CT = {
     document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === state.tab)));
     for(const t of TABS) $("view-" + t).hidden = t !== state.tab;
     const campaigns = CT.filtered(), backlog = CT.filteredBacklog();
-    $("count").textContent = campaigns.length + " of " + data.campaigns.length + " campaigns";
+    $("count").textContent = campaigns.length + " of " + data.campaigns.length + " campaigns, "
+      + backlog.length + " of " + data.backlog.length + " ideas";
     const root = $("view-" + state.tab);
     root.replaceChildren();
     CT.views[state.tab](root, campaigns, backlog);
@@ -374,12 +375,20 @@ function toggle(id){
   CT.render();
 }
 
-CT.views.table = function(root, campaigns){
+// Backlog ideas have no run data; give them the fields detailCell reads.
+const IDEA_DEFAULTS = {verdict:"", started:null, finished:null, machine:null, metrics:[], parts:[],
+  depends_on:[], superseded_by:null, models:[], runtimes:[], links:[], source:"bench/backlog.yaml"};
+const rowDate = c => c.finished || c.started || c.created || "";
+
+CT.views.table = function(root, campaigns, backlog){
+  const ideas = backlog.map(b => Object.assign({}, IDEA_DEFAULTS, b));
+  // Stable sort: newest first, like the campaigns in the index.
+  const rows = campaigns.concat(ideas).sort((a, b) => rowDate(b).localeCompare(rowDate(a)));
   const body = el("tbody");
-  if(!campaigns.length){
-    body.append(el("tr", {class:"none"}, el("td", {colspan:5, text:"No campaign matches the filters."})));
+  if(!rows.length){
+    body.append(el("tr", {class:"none"}, el("td", {colspan:5, text:"No campaign or idea matches the filters."})));
   }
-  for(const c of campaigns){
+  for(const c of rows){
     const open = expanded.has(c.id);
     const start = c.started || c.created;
     body.append(el("tr", {class:"row", tabindex:"0", "aria-expanded":String(open), "data-id":c.id,

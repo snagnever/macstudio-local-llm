@@ -168,3 +168,8 @@ console.log(JSON.stringify({json.dumps(LINKS + extra)}.map(linkLabel)));
 """
     assert _run_node(script) == ["Plan", "Summary", "a.html", "b.html", "PR #84", "example.org",
                                  "plan-runtime-refresh.md", "Branch", "Demo"]
+
+
+def test_table_view_lists_backlog_ideas(page):
+    assert "CT.views.table = function(root, campaigns, backlog)" in page
+    assert "No campaign or idea matches the filters." in page

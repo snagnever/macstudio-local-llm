@@ -79,6 +79,15 @@ uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
 ## Campaign lifecycle
 
 The status of a campaign lives in its `bench/<campaign>/campaign.yaml`.
+The campaign tracker (`reports/campaigns.html`) shows every campaign and idea.
+Keep it current in the same change as the work, at each of these steps:
+
+| Step | Update |
+| --- | --- |
+| Propose a campaign or a test (in a chat answer you commit, a research note, a "suggested tests" list, or a `plan.md` of another campaign) | Add an item to `bench/backlog.yaml` |
+| Create `bench/<campaign>/` | Add `campaign.yaml` with `status: proposed`; delete its backlog item, if any |
+| Start, block or approve a campaign | Change `status` in `campaign.yaml` |
+| Finish or drop a campaign | Set `done` or `abandoned`, with `verdict`, `metrics` and `links` |
 
 - Update the manifest in the same PR that changes the status.
 - When you close a campaign, fill `verdict`, `metrics` and `links`.
