@@ -5,6 +5,7 @@ track: model-eval
 created: '2026-07-03'
 started: '2026-07-03'
 finished: '2026-07-09'
+compute_hours: 5.84
 question: Can the 93 GB MiniMax-M2.5 run on the 128 GB rig, in which format and quant, and how good is it on coding, tool-calling and Terminal-Bench?
 verdict: The MLX 3-bit build is a NO-GO (reproducible GPU kernel panic), but the GGUF builds run fast and score well, and the 78 GB UD-IQ2_M ties the 98.7 GB Q3_K_S on Terminal-Bench at 25.8%.
 models: [minimax-m2.5]

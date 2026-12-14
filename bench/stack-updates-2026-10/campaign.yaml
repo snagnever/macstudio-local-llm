@@ -5,6 +5,7 @@ track: runtime
 created: '2026-10-22'
 started: '2026-10-22'
 finished: '2026-11-01'
+compute_hours: 5.96
 question: Do the stack updates of 2026-10-22 (mlx-serve 26.10.3, Splash 1.4.0, GSQ-RCO-Coder, a 6.6bpw pack) beat the Flash-Next daily driver on speed, tool calls and quality?
 verdict: mlx-serve 26.10.3 becomes the daily driver, and Splash 1.4.0 with Swift 1.5 GGUF is the next driver candidate at 25-36% lower T_turno with the same quality.
 models: [qwen3.8-flash-next, gsq-rco-coder]

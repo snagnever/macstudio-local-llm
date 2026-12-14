@@ -5,6 +5,7 @@ track: flash-next
 created: '2026-12-08'
 started: '2026-12-08'
 finished: '2026-12-09'
+compute_hours: 17.89
 question: Do parallel sessions pay off on Splash 1.7.8 compared with 1.7.7, 1.5.0 and mlx-serve, and can 1.7.8 replace 1.7.7 in the launcher?
 verdict: Two sessions work on 1.7.8 (22.2% less time than in sequence), subagents and 3 or 4 sessions do not pay off, and 1.7.8 passes every launcher criterion against 1.7.7.
 models: [qwen3.8-flash-next]
