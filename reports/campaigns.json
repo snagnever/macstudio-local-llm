@@ -31,6 +31,8 @@
       "finished": null,
       "days": null,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "Does swapping the driver's n-gram table from IQ4_NL to Q8_0 keep the speed, memory and quality measured for the driver on Splash 1.7.7?",
       "verdict": "",
       "models": [
@@ -77,6 +79,8 @@
       "finished": "2026-12-09",
       "days": 2,
       "compute_hours": 17.89,
+      "tokens_out": 1152631,
+      "tokens_in": 102627125,
       "question": "Do parallel sessions pay off on Splash 1.7.8 compared with 1.7.7, 1.5.0 and mlx-serve, and can 1.7.8 replace 1.7.7 in the launcher?",
       "verdict": "Two sessions work on 1.7.8 (22.2% less time than in sequence), subagents and 3 or 4 sessions do not pay off, and 1.7.8 passes every launcher criterion against 1.7.7.",
       "models": [
@@ -160,6 +164,8 @@
       "finished": "2026-12-08",
       "days": 1,
       "compute_hours": 0.84,
+      "tokens_out": 28805,
+      "tokens_in": 6685772,
       "question": "Can the Flash-Next server stay inside a 64 GB memory cap during one 256K session without getting slower?",
       "verdict": "The 64G cap does not pass: it frees 9 GB of wired memory but each turn is 16% slower, against the 10% the rule accepts.",
       "models": [
@@ -230,6 +236,8 @@
       "finished": "2026-12-08",
       "days": 3,
       "compute_hours": 20.73,
+      "tokens_out": 4418500,
+      "tokens_in": 141234581,
       "question": "Does Splash 1.7.7 keep the 1.6.1 speed and fixes, and do Qwen4-35B-A3B or Swift-Inkling-2-Mini qualify as driver or second model next to Flash-Next?",
       "verdict": "The launcher moves to Splash 1.7.7 and Flash-Next k2 stays as driver, because neither Qwen4-35B-A3B nor Swift-Inkling-2-Mini qualifies as driver or second model.",
       "models": [
@@ -323,6 +331,8 @@
       "finished": "2026-11-16",
       "days": 3,
       "compute_hours": 0.73,
+      "tokens_out": 66322,
+      "tokens_in": 4055872,
       "question": "Does the Strata runtime 0.2.13 beat Splash 1.6.1 on decode, cold TTFT and tool-turn TTFT with the same GGUF on the M4 Max?",
       "verdict": "Strata stays out, because it decodes at about 61 tok/s against 105-108 tok/s on Splash and fails all three campaign rules.",
       "models": [
@@ -399,6 +409,8 @@
       "finished": "2026-11-14",
       "days": 2,
       "compute_hours": 2.44,
+      "tokens_out": 159440,
+      "tokens_in": 8815101,
       "question": "How many of seven checked coding tasks does each (harness, weight) pair deliver, and how fast, with four harnesses on two Flash-Next weights?",
       "verdict": "The z4 weight passes the reserve rule against k2 (51 versus 54 tasks done, tolerance 3), and 105 of 112 sessions finished their task.",
       "models": [
@@ -480,6 +492,8 @@
       "finished": null,
       "days": null,
       "compute_hours": 2.84,
+      "tokens_out": 153467,
+      "tokens_in": 16850344,
       "question": "Do the uncensored Swift 1.5 GGUF packs run on Splash 1.6.1 at the speed and quality of the standard pack, and is one worth recommending?",
       "verdict": "Suspended by the user on 2026-11-13 before the quality battery (Task 3): z2h, z3h and z4h pass the smoke and refusal rules, z3h passes the one-stream speed rule, and no pack was recommended.",
       "models": [
@@ -533,6 +547,8 @@
       "finished": "2026-11-12",
       "days": 2,
       "compute_hours": 23.41,
+      "tokens_out": 2516394,
+      "tokens_in": 198151687,
       "question": "Does Splash 1.6.1 remove the two-session 256K regression of 1.6.0 while keeping its gains under memory pressure and in Claude Code sessions?",
       "verdict": "The rig launcher moves to Splash 1.6.1 with PLE auto, which removes the 1.6.0 two-session regression and keeps its memory-pressure gains.",
       "models": [
@@ -615,6 +631,8 @@
       "finished": "2026-11-10",
       "days": 3,
       "compute_hours": 39.85,
+      "tokens_out": 13241096,
+      "tokens_in": 26541117,
       "question": "Does any alternative Flash-Next GGUF weight beat the Swift 1.5 IQ4_XS on quality per token on Splash?",
       "verdict": "Swift 1.5 IQ4_XS stays the rig weight: no other weight meets the candidate rule, all spend 1.09 to 7.75 times its median tokens on gpqa and livecodebench, and ThinkingCap does not load on Splash 1.5.0 or 1.6.0.",
       "models": [
@@ -695,6 +713,8 @@
       "finished": "2026-11-08",
       "days": 3,
       "compute_hours": 38.89,
+      "tokens_out": 3710565,
+      "tokens_in": 279679071,
       "question": "Does Splash 1.6.0 keep the 1.5.0 speed, cache and quality, and does its new scheduler and memory ledger improve concurrent sessions and memory pressure?",
       "verdict": "The rig launcher stays on 1.5.0 because two 256K sessions get up to 65% slower on 1.6.0, although 1.6.0 is clearly better under a memory cap.",
       "models": [
@@ -768,6 +788,8 @@
       "finished": "2026-11-01",
       "days": 9,
       "compute_hours": 45.84,
+      "tokens_out": 10189155,
+      "tokens_in": 125916099,
       "question": "Does Flash-Next (Swift 1.5 GGUF) on Splash serve 512K and 1M context with acceptable speed, memory headroom and quality, compared with the mlx-serve daily driver?",
       "verdict": "Swift 1.5 GGUF IQ4_XS on Splash 1.4.0 serves 512K and 1M with acceptable speed, headroom and quality, and ties the daily driver on Terminal-Bench 2.1 (57/89 vs 58/89).",
       "models": [
@@ -866,6 +888,8 @@
       "finished": "2026-11-01",
       "days": 11,
       "compute_hours": 5.96,
+      "tokens_out": 1939695,
+      "tokens_in": 21569014,
       "question": "Do the stack updates of 2026-10-22 (mlx-serve 26.10.3, Splash 1.4.0, GSQ-RCO-Coder, a 6.6bpw pack) beat the Flash-Next daily driver on speed, tool calls and quality?",
       "verdict": "mlx-serve 26.10.3 becomes the daily driver, and Splash 1.4.0 with Swift 1.5 GGUF is the next driver candidate at 25-36% lower T_turno with the same quality.",
       "models": [
@@ -943,6 +967,8 @@
       "finished": "2026-10-30",
       "days": 1,
       "compute_hours": 7.41,
+      "tokens_out": 714359,
+      "tokens_in": 52302775,
       "question": "How much does a second real Claude Code session cost on Splash 1.5.0 and mlx-serve 26.10.3, do subagents multiply that cost, and does --decode-share 1.0 help the real pair?",
       "verdict": "One session stays in the good band on both servers, a pair finishes 6% earlier than in sequence on Splash and 3% later on mlx-serve, subagents are costly on both, and --decode-share 1.0 does not help.",
       "models": [
@@ -1019,6 +1045,8 @@
       "finished": "2026-10-29",
       "days": 1,
       "compute_hours": 12.87,
+      "tokens_out": 489948,
+      "tokens_in": 73190383,
       "question": "How much slower does each session get when two to four sessions share Flash-Next on Splash 1.5.0, in synthetic streams up to 256K and in real Claude Code?",
       "verdict": "Two real Claude Code sessions gain time on Splash 1.5.0, but the synthetic streams with 2 or more sessions fail the 2.0x gate, so N=2 is not approved there.",
       "models": [
@@ -1103,6 +1131,8 @@
       "finished": "2026-10-27",
       "days": 21,
       "compute_hours": null,
+      "tokens_out": 804453,
+      "tokens_in": 53021039,
       "question": "Does any updated runtime (oMLX, MTPLX, mlx-dspark, ds4) beat mlx-serve 26.10.1 as the Flash-Next and Qwen3.8-27B daily driver on the M4 Max?",
       "verdict": "For Flash-Next the n2 (mlx-serve 26.10.1 + iQ) stays driver because no updated runtime reaches 0.97x its T_turno, and for 27B the oMLX 0.7.0 leads among the arms that pass the gates.",
       "models": [
@@ -1196,6 +1226,8 @@
       "finished": "2026-10-18",
       "days": 2,
       "compute_hours": 16.19,
+      "tokens_out": 477635,
+      "tokens_in": 76109151,
       "question": "Can the daily driver (Swift 1.5 on mlx-serve 26.10.1) serve two or more agents at once with --max-concurrent N, each session at most 1.5x slower than alone and without errors, stalls or swap?",
       "verdict": "Two concurrent streams pass with a warning (worst stream 1.76x at 32K, 1.94x at 128K), three and four fail, and two real Claude Code sessions each run 1.84 to 2.36 times slower, so running them together saves no total time.",
       "models": [
@@ -1271,6 +1303,8 @@
       "finished": "2026-10-17",
       "days": 5,
       "compute_hours": 42.87,
+      "tokens_out": 12403018,
+      "tokens_in": 54955719,
       "question": "Which runtime, weights, context profile and effort setting should the Flash-Next daily driver use after the October 2026 releases?",
       "verdict": "The Swift 1.5 driver on mlx-serve 26.10.1 stays primary and the 512K profile moves to Swift 1.5; mlx-serve 26.10.2, the oMLX packs, GGUF with MTP and --ple-gpu were not adopted.",
       "models": [
@@ -1375,6 +1409,8 @@
       "finished": "2026-10-14",
       "days": 1,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "How much does each published LiveCodeBench score change when every saved answer is regraded with a runner that has the official harness import prelude and runs programs from a temporary file?",
       "verdict": "96 saved answers flip from fail to pass and none flip from pass to fail, so every published score stays the same or rises.",
       "models": [
@@ -1455,6 +1491,8 @@
       "finished": "2026-10-14",
       "days": 2,
       "compute_hours": null,
+      "tokens_out": 212631,
+      "tokens_in": 13213132,
       "question": "Which stack is fastest for dense Qwen3.8-27B on the rig, and does any 27B stack come within 1.25x of the Flash-Next driver T_turn at 32K and 128K?",
       "verdict": "Splash 1.3.1 is the fastest measured 27B stack, but the NO-GO for the 27B as an agentic driver stands because its best 128K T_turn is 1.85x the Flash-Next driver.",
       "models": [
@@ -1531,6 +1569,8 @@
       "finished": "2026-10-11",
       "days": 2,
       "compute_hours": 16.92,
+      "tokens_out": 4729562,
+      "tokens_in": 4556548,
       "question": "Does Swift 1.5 keep the quality of the iQ-MLX-4.7bpw pack and reach the final answer faster with free thinking?",
       "verdict": "Swift 1.5 passes all three gates and becomes the Flash-Next daily driver, reaching the final answer 2 to 3 times faster on reasoning suites with equal or lower T_turno.",
       "models": [
@@ -1611,6 +1651,8 @@
       "finished": "2026-10-07",
       "days": 2,
       "compute_hours": null,
+      "tokens_out": 119952,
+      "tokens_in": 6020434,
       "question": "Do mlx-serve 26.10.1 and the iQ-MLX-4.7bpw pack make the daily driver faster than mlx-serve 26.9.2 with the mixed-4-8bit pack?",
       "verdict": "The daily driver moves to mlx-serve 26.10.1 with the iQ-MLX-4.7bpw pack; the new runtime cuts T_turno by 27% on the same weights.",
       "models": [
@@ -1677,6 +1719,8 @@
       "finished": "2026-09-17",
       "days": 3,
       "compute_hours": 0.84,
+      "tokens_out": 304519,
+      "tokens_in": 18045988,
       "question": "Does a resident 2B model next to the daily driver pay for itself by absorbing short turns without hurting the driver's T_turno?",
       "verdict": "No-go as a resident support model: the 2B fits in memory but costs the driver 31% to 50% of T_turno under continuous load.",
       "models": [
@@ -1772,6 +1816,8 @@
       "finished": "2026-09-13",
       "days": 1,
       "compute_hours": null,
+      "tokens_out": 335360,
+      "tokens_in": 25150254,
       "question": "Which quant and runtime combination gives the most responsive Flash-Next daily driver on the M4 Max 128 GB?",
       "verdict": "The ddalcu mixed-4/8 pack on mlx-serve 26.9.2 is the most responsive daily driver, 18% ahead of the runner-up on T_turno.",
       "models": [
@@ -1864,6 +1910,8 @@
       "finished": "2026-09-13",
       "days": 2,
       "compute_hours": null,
+      "tokens_out": 205808,
+      "tokens_in": 12890162,
       "question": "Which of the September 2026 runtime updates are worth promoting for Flash-Next on the M4 Max?",
       "verdict": "mlx-serve 26.9.2 and MTPLX 2.11.2 are promoted; mlx-serve 26.9.2 is the best Flash-Next stack at every context length, with 512K the practical ceiling.",
       "models": [
@@ -1929,6 +1977,8 @@
       "finished": "2026-09-08",
       "days": 2,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "What does each coding-agent stack produce, and at what cost in tokens and wall time, when given the same verbatim brief to build a 3D runner game from an empty folder?",
       "verdict": "The five stacks differ widely in wall time, tokens and code size, and the campaign publishes those numbers per arm without ranking model quality.",
       "models": [
@@ -2030,6 +2080,8 @@
       "finished": "2026-09-08",
       "days": 2,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "Does the design skill loaded into opencode change the landing-page design that local Qwen3.8 Flash Next produces from one identical brief?",
       "verdict": "Three design skills ran on one local model against one brief, and the campaign publishes per-arm time, tokens and the five-page demos without picking a winner (the hosted no-skill baseline is not like-for-like).",
       "models": [
@@ -2110,6 +2162,8 @@
       "finished": null,
       "days": null,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "How does each (harness, model) pair behave on the same coding and SVG tasks, along the harness axis and the model axis?",
       "verdict": null,
       "models": [],
@@ -2159,6 +2213,8 @@
       "finished": null,
       "days": null,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "Does Hermes Agent close a tool-call loop on the rig with each of three providers (local LM Studio, ChatGPT via OAuth, Claude via API key), and with how much configuration work?",
       "verdict": null,
       "models": [],
@@ -2190,6 +2246,8 @@
       "finished": null,
       "days": null,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "Which model x harness pair delivers the most correct coding work per hour on the rig with the fewest human interventions?",
       "verdict": null,
       "models": [
@@ -2224,6 +2282,8 @@
       "finished": null,
       "days": null,
       "compute_hours": null,
+      "tokens_out": 55382,
+      "tokens_in": 3843103,
       "question": "Which Flash-Next build is right for the M4 Max, and does its agent quality (Terminal-Bench) displace the dense 27B?",
       "verdict": null,
       "models": [
@@ -2268,6 +2328,8 @@
       "finished": "2026-08-28",
       "days": 8,
       "compute_hours": 0.69,
+      "tokens_out": 1807498,
+      "tokens_in": 52455198,
       "question": "Which runtime and quantization setup gives the best correct, cache-friendly performance for Qwen3.8-27B on the M4 Max 128 GB, judged by total time, warm TTFT and sustained decode in agent loops?",
       "verdict": "oMLX arm T was promoted as the M4 production setup, SpecPrefill failed the gate, and at 262K the MTPLX decode collapses while oMLX and mlx-dspark hold about 14-15 tok/s.",
       "models": [
@@ -2360,6 +2422,8 @@
       "finished": "2026-08-16",
       "days": 80,
       "compute_hours": 0.32,
+      "tokens_out": null,
+      "tokens_in": 377647,
       "question": "Can a 284B/13B-active DeepSeek-V4-Flash at 2-bit run on the 128 GB rig, with which runtime and quant, and does it beat the smaller daily drivers?",
       "verdict": "The ds4 (DwarfStar) engine is the only good way to run it (3.26x llama.cpp), but at 2-bit it is matched or beaten on coding and tool-calling by gemma-4-26b-a4b@6bit at a quarter of the memory, so it is not a daily driver.",
       "models": [
@@ -2496,6 +2560,8 @@
       "finished": "2026-07-12",
       "days": 3,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "Can the 122B MoE (Q4_K_S GGUF, sole model at 75 GB) take the Planning slot from the dense qwen3.6-27b?",
       "verdict": "NO-GO - a faster sidegrade (about 2x decode) with the same one-shot quality but a weaker agent, so qwen3.6-27b keeps the Planning slot.",
       "models": [
@@ -2561,6 +2627,8 @@
       "finished": null,
       "days": null,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "Does Unsloth's dynamic UD-MLX-6bit build of Qwen3.6-27B buy enough quality for its 34% extra memory over the mlx-community 6-bit daily driver?",
       "verdict": null,
       "models": [
@@ -2600,6 +2668,8 @@
       "finished": "2026-07-10",
       "days": 2,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "Does the Draft MTP speculative-decoding toggle of the Qwen3.6 27B and 35B-A3B GGUF builds lift decode speed enough to re-open the speed trade-off against the agent-slot model?",
       "verdict": "Draft MTP is a per-workload toggle - on for structured and agentic output, off for creative writing - with a draft depth of 2 optimal on both the dense 27B and the 35B MoE.",
       "models": [
@@ -2659,6 +2729,8 @@
       "finished": null,
       "days": null,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "Does Unsloth's dynamic 4-bit MLX build of qwen3.6-35b-a3b hold the quality of the 6-bit daily driver while being smaller and faster?",
       "verdict": null,
       "models": [
@@ -2698,6 +2770,8 @@
       "finished": "2026-07-09",
       "days": 7,
       "compute_hours": 5.84,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "Can the 93 GB MiniMax-M2.5 run on the 128 GB rig, in which format and quant, and how good is it on coding, tool-calling and Terminal-Bench?",
       "verdict": "The MLX 3-bit build is a NO-GO (reproducible GPU kernel panic), but the GGUF builds run fast and score well, and the 78 GB UD-IQ2_M ties the 98.7 GB Q3_K_S on Terminal-Bench at 25.8%.",
       "models": [
@@ -2838,6 +2912,8 @@
       "finished": null,
       "days": null,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "What does each local model actually build when given roughly the same task-manager product brief, with no follow-up prompts or manual fixes?",
       "verdict": null,
       "models": [
@@ -2864,6 +2940,8 @@
       "finished": "2026-07-05",
       "days": 2,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "Does the agents-a1-xl-mlx Qwen3.5 MoE fine-tune earn a slot on the rig, given its tool-calling, coding and knowledge scores and its heavy thinking tax?",
       "verdict": "A strong, well-rounded MoE (top-tier tool-calling and HumanEval) but a heavy thinker that pays a large wall-clock tax and does not displace any current daily driver, so the expensive tail was deferred.",
       "models": [
@@ -2943,6 +3021,8 @@
       "finished": null,
       "days": null,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "Which of the six large models that landed in June-July 2026 load on the current stack and earn a slot, with runtime loadability checked before any bench hours are spent?",
       "verdict": null,
       "models": [
@@ -2993,6 +3073,8 @@
       "finished": "2026-05-31",
       "days": 1,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "Can any sampler setting fix the looping of DeepSeek-V4-Flash at 2-bit, and is the loop caused by the quantization?",
       "verdict": "No sampler setting reliably reduces the loop (XTC roughly doubles it) and 6-bit and 8-bit Qwen controls never loop, so the cause is the 2-bit quantization; the direct higher-precision test was not feasible on 128 GB.",
       "models": [
@@ -3076,6 +3158,8 @@
       "finished": "2026-05-29",
       "days": 6,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "How do the Phase 1 and Phase 2 local models score on Terminal-Bench 2.0, the only end-to-end agentic-shell signal, and which is the best agent for the OpenCode default slot?",
       "verdict": "qwen3-coder-next is the best local agent at 32.6%, ahead of qwen3.6-27b (31.5%) and qwen3.6-35b-a3b (28.1%), and the Gemmas' coding lead does not transfer to the agent loop.",
       "models": [
@@ -3179,6 +3263,8 @@
       "finished": "2026-05-24",
       "days": 3,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "Where do the three Phase 1 Qwen daily drivers land on LiveCodeBench v6, a contamination-resistant coding signal that HumanEval saturation hides?",
       "verdict": "qwen3.6-27b leads LCB (62%), then qwen3-coder-next (56%) and qwen3.6-35b-a3b (54%), the same order as the knowledge benches, and the 14-point spread shows that HumanEval had saturated.",
       "models": [
@@ -3251,6 +3337,8 @@
       "finished": "2026-05-22",
       "days": 3,
       "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
       "question": "Do the four Gemma 4 variants (26B-A4B at 4-bit and 6-bit, 31B dense, E4B) displace a Qwen daily driver in any slot?",
       "verdict": "Gemma 4 26B-A4B at 6-bit is the code and single-shot ceiling and at 4-bit the fastest decoder on the rig, but no Gemma beats qwen3.6-27b on knowledge.",
       "models": [

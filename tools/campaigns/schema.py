@@ -19,7 +19,7 @@ DATE_FIELDS = ("created", "started", "finished")
 LIST_LINKS = ("plans", "reports", "demos", "prs", "references")
 
 CAMPAIGN_KEYS = ("id", "title", "status", "track", "created", "started", "finished",
-                 "compute_hours", "question", "verdict", "models", "runtimes", "machine", "metrics",
+                 "compute_hours", "tokens_out", "tokens_in", "question", "verdict", "models", "runtimes", "machine", "metrics",
                  "links", "depends_on", "superseded_by", "parts", "notes")
 LINK_KEYS = ("plans", "summary", "reports", "demos", "prs", "branch", "references")
 BACKLOG_KEYS = ("id", "title", "status", "track", "created", "question", "models",
@@ -55,7 +55,7 @@ def normalize(raw: dict) -> dict:
         if data.get(key) is None:
             data[key] = []
     for key in ("started", "finished", "question", "verdict", "superseded_by", "machine",
-                "compute_hours"):
+                "compute_hours", "tokens_out", "tokens_in"):
         data.setdefault(key, None)
     if data.get("notes") is None:
         data["notes"] = ""
@@ -176,6 +176,12 @@ def validate_campaign(data: dict, campaign_dir: Path, reports_dir: Path,
     if hours is not None and (isinstance(hours, bool) or not isinstance(hours, (int, float))
                               or hours < 0):
         err("compute_hours", f"{hours!r} must be a number of hours that is not negative")
+
+    for key in ("tokens_out", "tokens_in"):
+        count = data.get(key)
+        if count is not None and (isinstance(count, bool) or not isinstance(count, int)
+                                  or count < 0):
+            err(key, f"{count!r} must be a whole number of tokens that is not negative")
 
     links = data.get("links") if isinstance(data.get("links"), dict) else {}
 

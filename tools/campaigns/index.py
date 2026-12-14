@@ -64,6 +64,8 @@ def _campaign_entry(c: dict) -> dict:
         "finished": c.get("finished"),
         "days": _days(c.get("started"), c.get("finished")),
         "compute_hours": c.get("compute_hours"),
+        "tokens_out": c.get("tokens_out"),
+        "tokens_in": c.get("tokens_in"),
         "question": c.get("question"),
         "verdict": c.get("verdict"),
         "models": list(c.get("models") or []),

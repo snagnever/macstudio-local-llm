@@ -5,6 +5,8 @@ track: flash-next
 created: '2026-09-13'
 started: '2026-09-13'
 finished: '2026-09-13'
+tokens_out: 335360
+tokens_in: 25150254
 question: Which quant and runtime combination gives the most responsive Flash-Next daily driver on the M4 Max 128 GB?
 verdict: The ddalcu mixed-4/8 pack on mlx-serve 26.9.2 is the most responsive daily driver, 18% ahead of the runner-up on T_turno.
 models:

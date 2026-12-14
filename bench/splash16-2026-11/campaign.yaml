@@ -6,6 +6,8 @@ created: '2026-11-06'
 started: '2026-11-06'
 finished: '2026-11-08'
 compute_hours: 38.89
+tokens_out: 3710565
+tokens_in: 279679071
 question: Does Splash 1.6.0 keep the 1.5.0 speed, cache and quality, and does its new scheduler and memory ledger improve concurrent sessions and memory pressure?
 verdict: The rig launcher stays on 1.5.0 because two 256K sessions get up to 65% slower on 1.6.0, although 1.6.0 is clearly better under a memory cap.
 models: [qwen3.8-flash-next]

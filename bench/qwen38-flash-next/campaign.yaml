@@ -5,6 +5,8 @@ track: flash-next
 created: '2026-08-31'
 started: '2026-08-31'
 finished: null
+tokens_out: 55382
+tokens_in: 3843103
 question: Which Flash-Next build is right for the M4 Max, and does its agent quality (Terminal-Bench) displace the dense 27B?
 verdict: null
 models:

@@ -6,6 +6,8 @@ created: '2026-10-13'
 started: '2026-10-13'
 finished: '2026-10-17'
 compute_hours: 42.87
+tokens_out: 12403018
+tokens_in: 54955719
 question: Which runtime, weights, context profile and effort setting should the Flash-Next daily driver use after the October 2026 releases?
 verdict: The Swift 1.5 driver on mlx-serve 26.10.1 stays primary and the 512K profile moves to Swift 1.5; mlx-serve 26.10.2, the oMLX packs, GGUF with MTP and --ple-gpu were not adopted.
 models:

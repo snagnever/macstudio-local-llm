@@ -6,6 +6,7 @@ created: '2026-05-29'
 started: '2026-05-29'
 finished: '2026-08-16'
 compute_hours: 0.32
+tokens_in: 377647
 question: Can a 284B/13B-active DeepSeek-V4-Flash at 2-bit run on the 128 GB rig, with which runtime and quant, and does it beat the smaller daily drivers?
 verdict: The ds4 (DwarfStar) engine is the only good way to run it (3.26x llama.cpp), but at 2-bit it is matched or beaten on coding and tool-calling by gemma-4-26b-a4b@6bit at a quarter of the memory, so it is not a daily driver.
 models: [deepseek-v4-flash]

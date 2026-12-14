@@ -189,3 +189,10 @@ def test_done_campaign_without_compute_hours_warns_from_the_rule_date(make_campa
     # Campaigns that finished before the rule have no time data to measure.
     assert check(make_campaign, started="2026-12-02", finished="2026-12-14", **done) == []
     assert check(make_campaign, started="2026-12-15", finished="2026-12-15", compute_hours=2.5, **done) == []
+
+
+def test_token_counts_must_be_whole_numbers_that_are_not_negative(make_campaign):
+    assert errors(check(make_campaign, status="unknown", tokens_out=120, tokens_in=0)) == []
+    for bad in (-1, 1.5, "9", True):
+        found = errors(check(make_campaign, status="unknown", tokens_out=bad))
+        assert [i.path for i in found] == ["bench/c1/campaign.yaml: tokens_out"], bad

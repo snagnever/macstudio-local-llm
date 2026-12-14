@@ -6,6 +6,8 @@ created: '2026-10-29'
 started: '2026-10-29'
 finished: '2026-10-29'
 compute_hours: 12.87
+tokens_out: 489948
+tokens_in: 73190383
 question: How much slower does each session get when two to four sessions share Flash-Next on Splash 1.5.0, in synthetic streams up to 256K and in real Claude Code?
 verdict: Two real Claude Code sessions gain time on Splash 1.5.0, but the synthetic streams with 2 or more sessions fail the 2.0x gate, so N=2 is not approved there.
 models: [qwen3.8-flash-next]

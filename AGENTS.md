@@ -31,13 +31,15 @@ destination asks for (for example, the published reports and the `reports/index.
   phase, or a cross-model study like `terminal-bench/` or `degeneration/`), not
   one script. Add `campaign.yaml` in the first commit of the directory. An idea
   without a directory goes in `bench/backlog.yaml`.
-- **Every result record carries its time.** Each record a driver script writes
-  to `bench/<campaign>/results/` (one JSON file, or one JSONL line) has
-  `wall_start` and `wall_end` in epoch seconds. A record that cannot have both
-  has `timestamp` (ISO 8601, written at the end) and `elapsed_s`. The campaign
-  tracker reads these fields to measure the run time of the campaign. A record
-  with a duration but no timestamp is counted, but two such records that ran
-  in parallel count twice.
+- **Every result record carries its time and its tokens.** Each record a driver
+  script writes to `bench/<campaign>/results/` (one JSON file, or one JSONL
+  line) has `wall_start` and `wall_end` in epoch seconds. A record that cannot
+  have both has `timestamp` (ISO 8601, written at the end) and `elapsed_s`. A
+  record of a model call also has `prompt_tokens` and `completion_tokens`. The
+  campaign tracker reads these fields to measure the run time and the tokens
+  of the campaign. A record with a duration but no timestamp is counted, but
+  two such records that ran in parallel count twice. Do not write one model
+  call in two files: its tokens count twice.
 - **An artifact a harness run produced** (anything a model wrote while running
   in a coding harness — generated code, SVGs, ad-hoc files) →
   `bench/harness-matrix/`: file under `logs/<harness>/<model>/` plus a verdict
@@ -94,12 +96,12 @@ Keep it current in the same change as the work, at each of these steps:
 | Propose a campaign or a test (in a chat answer you commit, a research note, a "suggested tests" list, or a `plan.md` of another campaign) | Add an item to `bench/backlog.yaml` |
 | Create `bench/<campaign>/` | Add `campaign.yaml` with `status: proposed`; delete its backlog item, if any |
 | Start, block or approve a campaign | Change `status` in `campaign.yaml` |
-| Finish or drop a campaign | Set `done` or `abandoned`, with `verdict`, `metrics`, `links` and `compute_hours` |
+| Finish or drop a campaign | Set `done` or `abandoned`, with `verdict`, `metrics`, `links`, `compute_hours` and the token counts |
 
 - Update the manifest in the same PR that changes the status.
 - When you close a campaign, fill `verdict`, `metrics` and `links`.
-- Then run `uv run tools/campaigns/runtime.py --write`. It sets `compute_hours`
-  from the time fields in `results/`. The build warns when a campaign that
+- Then run `uv run tools/campaigns/runtime.py --write`. It sets `compute_hours`,
+  `tokens_out` and `tokens_in` from the fields in `results/`. The build warns when a campaign that
   finished on or after 2026-12-15 has no `compute_hours`.
 - Run `uv run tools/campaigns/build.py`.
 - Commit `reports/campaigns.json` and `reports/campaigns.html`.

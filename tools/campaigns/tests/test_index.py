@@ -3,7 +3,8 @@ from schema import normalize
 
 CAMPAIGN_KEYS = {"id", "title", "status", "track", "created", "started", "finished",
                  "question", "verdict", "models", "runtimes", "machine", "metrics", "parts",
-                 "depends_on", "superseded_by", "notes", "source", "links", "days", "compute_hours"}
+                 "depends_on", "superseded_by", "notes", "source", "links", "days", "compute_hours",
+                 "tokens_out", "tokens_in"}
 REPO = "https://github.com/snagnever/macstudio-local-llm"
 BLOB = f"{REPO}/blob/main/bench/c1/"
 
@@ -92,3 +93,9 @@ def test_days_count_both_the_first_and_the_last_day():
     by_id = {c["id"]: c for c in idx["campaigns"]}
     assert (by_id["a"]["days"], by_id["b"]["days"], by_id["c"]["days"]) == (1, 3, None)
     assert by_id["b"]["compute_hours"] == 6.25 and by_id["a"]["compute_hours"] is None
+
+
+def test_token_counts_pass_through_to_the_index():
+    c = build_index([camp(tokens_out=27, tokens_in=111)], [])["campaigns"][0]
+    assert (c["tokens_out"], c["tokens_in"]) == (27, 111)
+    assert build_index([camp()], [])["campaigns"][0]["tokens_out"] is None
