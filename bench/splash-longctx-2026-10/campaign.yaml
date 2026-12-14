@@ -5,6 +5,7 @@ track: flash-next
 created: '2026-10-24'
 started: '2026-10-24'
 finished: '2026-11-01'
+compute_hours: 45.84
 question: Does Flash-Next (Swift 1.5 GGUF) on Splash serve 512K and 1M context with acceptable speed, memory headroom and quality, compared with the mlx-serve daily driver?
 verdict: Swift 1.5 GGUF IQ4_XS on Splash 1.4.0 serves 512K and 1M with acceptable speed, headroom and quality, and ties the daily driver on Terminal-Bench 2.1 (57/89 vs 58/89).
 models: [qwen3.8-flash-next, gsq-rco-coder]

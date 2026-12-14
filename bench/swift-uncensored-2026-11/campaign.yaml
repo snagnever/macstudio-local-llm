@@ -5,6 +5,7 @@ track: flash-next
 created: '2026-11-13'
 started: '2026-11-13'
 finished: null
+compute_hours: 2.84
 question: Do the uncensored Swift 1.5 GGUF packs run on Splash 1.6.1 at the speed and quality of the standard pack, and is one worth recommending?
 verdict: 'Suspended by the user on 2026-11-13 before the quality battery (Task 3): z2h, z3h and z4h pass the smoke and refusal rules, z3h passes the one-stream speed rule, and no pack was recommended.'
 models:

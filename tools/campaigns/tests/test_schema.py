@@ -171,3 +171,21 @@ def test_done_may_have_superseded_by(make_campaign):
     campaign_dir, reports_dir = make_campaign
     data = {**VALID_DONE, "superseded_by": "later"}
     assert validate_campaign(normalize(data), campaign_dir, reports_dir, "w") == []
+
+
+def test_compute_hours_must_be_a_number_that_is_not_negative(make_campaign):
+    assert errors(check(make_campaign, status="unknown", compute_hours=6.5)) == []
+    assert errors(check(make_campaign, status="unknown", compute_hours=0)) == []
+    for bad in (-1, "6", True):
+        found = errors(check(make_campaign, status="unknown", compute_hours=bad))
+        assert [i.path for i in found] == ["bench/c1/campaign.yaml: compute_hours"], bad
+
+
+def test_done_campaign_without_compute_hours_warns_from_the_rule_date(make_campaign):
+    done = dict(status="done", verdict="V", links={"plans": ["plan.md"]})
+    new = check(make_campaign, started="2026-12-15", finished="2026-12-15", **done)
+    assert [(i.level, i.path) for i in new] == [("warning", "bench/c1/campaign.yaml: compute_hours")]
+    assert "runtime.py --write" in new[0].message
+    # Campaigns that finished before the rule have no time data to measure.
+    assert check(make_campaign, started="2026-12-02", finished="2026-12-14", **done) == []
+    assert check(make_campaign, started="2026-12-15", finished="2026-12-15", compute_hours=2.5, **done) == []

@@ -5,6 +5,7 @@ track: flash-next
 created: '2026-11-11'
 started: '2026-11-11'
 finished: '2026-11-12'
+compute_hours: 23.41
 question: Does Splash 1.6.1 remove the two-session 256K regression of 1.6.0 while keeping its gains under memory pressure and in Claude Code sessions?
 verdict: The rig launcher moves to Splash 1.6.1 with PLE auto, which removes the 1.6.0 two-session regression and keeps its memory-pressure gains.
 models: [qwen3.8-flash-next]

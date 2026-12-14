@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 from urllib.parse import urlparse
 
 from schema import STATUSES, TRACKS
@@ -44,6 +45,13 @@ def _campaign_links(cid: str, links: dict) -> list[dict]:
     return out
 
 
+def _days(started, finished) -> int | None:
+    """Calendar days from started to finished; both the first and the last day count."""
+    if not started or not finished:
+        return None
+    return (date.fromisoformat(finished) - date.fromisoformat(started)).days + 1
+
+
 def _campaign_entry(c: dict) -> dict:
     cid = c.get("id")
     return {
@@ -54,6 +62,8 @@ def _campaign_entry(c: dict) -> dict:
         "created": c.get("created"),
         "started": c.get("started"),
         "finished": c.get("finished"),
+        "days": _days(c.get("started"), c.get("finished")),
+        "compute_hours": c.get("compute_hours"),
         "question": c.get("question"),
         "verdict": c.get("verdict"),
         "models": list(c.get("models") or []),

@@ -104,7 +104,8 @@ table.ct tr:last-child td{border-bottom:0}
 .c-name{font-weight:600}
 .c-id{display:block; font-family:var(--mono); font-size:0.7rem; color:var(--muted)}
 .period{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); white-space:nowrap}
-.c-id .period::before{content:" · "}
+.c-id .period::before, .c-id .effort::before{content:" · "}
+.c-id .effort{white-space:nowrap}
 .verdict{color:var(--ink-2)}
 .verdict .vtext{display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden}
 .links{display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-family:var(--mono); font-size:0.74rem}
@@ -391,6 +392,13 @@ function linkButtons(links){
     primary ? linkAnchor(primary, "lb", "Open report", true) : null,
     rest.map(l => linkAnchor(l, "lb", linkLabel(l), true)));
 }
+// Calendar days and recorded run time, as short text. Under one hour shows minutes.
+function effortParts(days, hours){
+  const parts = [];
+  if(days != null) parts.push(days + (days === 1 ? " day" : " days"));
+  if(hours != null) parts.push(hours < 1 ? Math.round(hours * 60) + " min run" : hours.toFixed(1) + " h run");
+  return parts;
+}
 function field(label, content, wide){
   return el("div", {class:wide ? "wide" : null}, el("h4", {text:label}), content);
 }
@@ -413,6 +421,9 @@ function detailCell(c){
   if(c.models.length) grid.append(field("Models", el("p", {text:c.models.join(", ")})));
   if(c.runtimes.length) grid.append(field("Runtimes", el("p", {text:c.runtimes.join(", ")})));
   if(c.machine) grid.append(field("Machine", el("p", {text:c.machine})));
+  if(c.days != null) grid.append(field("Calendar days", el("p", {text:effortParts(c.days, null)[0] + ", from started to finished"})));
+  if(c.compute_hours != null) grid.append(field("Run time", el("p", {text:effortParts(null, c.compute_hours)[0].replace(" run", "")
+    + " recorded in the result files. Setup and runs with no result file are not counted."})));
   if(c.parts.length){
     grid.append(field("Parts", el("ul", {class:"plain"}, c.parts.map(p =>
       el("li", {}, CT.statusBadge(p.status), " ", p.title, p.verdict ? " — " + p.verdict : ""))), true));
@@ -430,7 +441,7 @@ function toggle(id){
 }
 
 // Backlog ideas have no run data; give them the fields detailCell reads.
-const IDEA_DEFAULTS = {verdict:"", started:null, finished:null, machine:null, metrics:[], parts:[],
+const IDEA_DEFAULTS = {verdict:"", started:null, finished:null, days:null, compute_hours:null, machine:null, metrics:[], parts:[],
   depends_on:[], superseded_by:null, models:[], runtimes:[], links:[], source:"bench/backlog.yaml"};
 const rowDate = c => c.finished || c.started || c.created || "";
 
@@ -450,7 +461,8 @@ CT.views.table = function(root, campaigns, backlog){
         onkeydown:e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); toggle(c.id); } }},
       el("td", {}, CT.statusBadge(c.status)),
       el("td", {}, el("span", {class:"c-name", text:c.title}),
-        el("span", {class:"c-id"}, c.id, el("span", {class:"period", text:periodLabel(start, c.finished)}))),
+        el("span", {class:"c-id"}, c.id, el("span", {class:"period", text:periodLabel(start, c.finished)}),
+          effortParts(c.days, c.compute_hours).map(t => el("span", {class:"effort", text:t})))),
       el("td", {class:"verdict"}, c.verdict ? el("span", {class:"vtext", title:c.verdict, text:c.verdict}) : null),
       el("td", {}, linkCell(c.links, 3))));
     if(open) body.append(el("tr", {class:"detail"}, detailCell(c)));

@@ -11,13 +11,15 @@ STATUSES = ("idea", "proposed", "approved", "running", "blocked", "done",
             "abandoned", "superseded", "unknown", "standing")
 TRACKS = ("flash-next", "dense-27b", "harness", "runtime", "cross-model", "model-eval")
 MACHINES = ("rig", "client", "both")
+# A campaign that finishes on or after this date records its run time (see AGENTS.md).
+COMPUTE_HOURS_SINCE = date(2026, 12, 15)
 
 TEXT_FIELDS = ("title", "question", "verdict", "notes")
 DATE_FIELDS = ("created", "started", "finished")
 LIST_LINKS = ("plans", "reports", "demos", "prs", "references")
 
 CAMPAIGN_KEYS = ("id", "title", "status", "track", "created", "started", "finished",
-                 "question", "verdict", "models", "runtimes", "machine", "metrics",
+                 "compute_hours", "question", "verdict", "models", "runtimes", "machine", "metrics",
                  "links", "depends_on", "superseded_by", "parts", "notes")
 LINK_KEYS = ("plans", "summary", "reports", "demos", "prs", "branch", "references")
 BACKLOG_KEYS = ("id", "title", "status", "track", "created", "question", "models",
@@ -52,7 +54,8 @@ def normalize(raw: dict) -> dict:
     for key in ("models", "runtimes", "metrics", "depends_on", "parts"):
         if data.get(key) is None:
             data[key] = []
-    for key in ("started", "finished", "question", "verdict", "superseded_by", "machine"):
+    for key in ("started", "finished", "question", "verdict", "superseded_by", "machine",
+                "compute_hours"):
         data.setdefault(key, None)
     if data.get("notes") is None:
         data["notes"] = ""
@@ -168,6 +171,12 @@ def validate_campaign(data: dict, campaign_dir: Path, reports_dir: Path,
         if d2 < d1:
             err(k2, f"{k2} ({d2}) is before {k1} ({d1})")
 
+    # Run time recorded in the result files; tools/campaigns/runtime.py measures it.
+    hours = data.get("compute_hours")
+    if hours is not None and (isinstance(hours, bool) or not isinstance(hours, (int, float))
+                              or hours < 0):
+        err("compute_hours", f"{hours!r} must be a number of hours that is not negative")
+
     links = data.get("links") if isinstance(data.get("links"), dict) else {}
 
     # Required fields by status.
@@ -180,6 +189,11 @@ def validate_campaign(data: dict, campaign_dir: Path, reports_dir: Path,
             err("verdict", "verdict is required when status is done")
         if not links.get("summary") and not links.get("plans"):
             err("links", "done needs at least one of links.summary or links.plans")
+    if (status == "done" and hours is None and parsed["finished"] is not None
+            and parsed["finished"] >= COMPUTE_HOURS_SINCE):
+        issues.append(Issue("warning", f"{where}: compute_hours",
+                            "a done campaign records its run time; run "
+                            "`uv run tools/campaigns/runtime.py --write`, or set compute_hours by hand"))
     if status == "abandoned" and not _filled(data.get("verdict")):
         err("verdict", "verdict is required when status is abandoned")
     if status == "superseded" and not data.get("superseded_by"):

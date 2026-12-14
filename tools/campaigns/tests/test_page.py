@@ -259,3 +259,17 @@ def test_period_sits_under_the_title_not_in_its_own_column(page):
 
 def test_page_uses_wide_screens():
     assert "max-width:1400px" in _css_rule(".wrap")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_effort_parts_name_days_and_run_time():
+    script = _js_function("effortParts") + """
+console.log(JSON.stringify([effortParts(1, null), effortParts(3, 6.25), effortParts(null, 0.42),
+  effortParts(null, null), effortParts(2, 12)]));
+"""
+    assert _run_node(script) == [["1 day"], ["3 days", "6.3 h run"], ["25 min run"], [], ["2 days", "12.0 h run"]]
+
+
+def test_table_and_detail_show_days_and_run_time(page):
+    assert "effortParts(c.days, c.compute_hours)" in page
+    assert 'field("Run time"' in page and 'field("Calendar days"' in page

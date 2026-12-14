@@ -3,7 +3,7 @@ from schema import normalize
 
 CAMPAIGN_KEYS = {"id", "title", "status", "track", "created", "started", "finished",
                  "question", "verdict", "models", "runtimes", "machine", "metrics", "parts",
-                 "depends_on", "superseded_by", "notes", "source", "links"}
+                 "depends_on", "superseded_by", "notes", "source", "links", "days", "compute_hours"}
 REPO = "https://github.com/snagnever/macstudio-local-llm"
 BLOB = f"{REPO}/blob/main/bench/c1/"
 
@@ -83,3 +83,12 @@ def test_repo_path_references_link_to_github():
                         "href": f"{REPO}/blob/main/research/note-20261214.md"}
     assert links[1]["href"] == f"{REPO}/blob/main/docs/x.md"
     assert links[2]["kind"] == "reference"
+
+
+def test_days_count_both_the_first_and_the_last_day():
+    idx = build_index([camp("a", started="2026-12-08", finished="2026-12-08"),
+                       camp("b", started="2026-11-30", finished="2026-12-02", compute_hours=6.25),
+                       camp("c", started="2026-12-01")], [])
+    by_id = {c["id"]: c for c in idx["campaigns"]}
+    assert (by_id["a"]["days"], by_id["b"]["days"], by_id["c"]["days"]) == (1, 3, None)
+    assert by_id["b"]["compute_hours"] == 6.25 and by_id["a"]["compute_hours"] is None

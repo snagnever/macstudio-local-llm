@@ -5,6 +5,7 @@ track: model-eval
 created: '2026-09-15'
 started: '2026-09-15'
 finished: '2026-09-17'
+compute_hours: 0.84
 question: Does a resident 2B model next to the daily driver pay for itself by absorbing short turns without hurting the driver's T_turno?
 verdict: 'No-go as a resident support model: the 2B fits in memory but costs the driver 31% to 50% of T_turno under continuous load.'
 models:

@@ -22,6 +22,9 @@ Required in every manifest: `id`, `title`, `status`, `track`, `created`.
   `superseded`, `unknown`, `standing`. `idea` is valid only in `bench/backlog.yaml`.
 - `track` is one of `flash-next`, `dense-27b`, `harness`, `runtime`, `cross-model`, `model-eval`.
 - `machine` is optional: `rig`, `client` or `both`.
+- `compute_hours` is optional: the run time, in hours, that the result files record.
+  `uv run tools/campaigns/runtime.py --write` measures it and sets it. It is a lower bound:
+  setup, model loads and runs with no result file are not counted.
 - Optional text: `question`, `verdict`, `notes`. Quote a value that contains a colon or starts with a number.
 - Optional lists: `models`, `runtimes`, `depends_on` (campaign ids), `metrics`, `parts`.
 - `metrics` entries have `name`, `value` (number or string), `unit` and optional `context`.
@@ -32,12 +35,35 @@ Required in every manifest: `id`, `title`, `status`, `track`, `created`.
 - `references` (in `links` or in a backlog idea) are full URLs or repo-relative paths, such as `research/note.md`.
   The page links a repo path to the file on GitHub and shows it as a `doc` link.
 
+## Data the tracker reads
+
+The page shows only what the manifest and the result files give it. A missing input leaves a blank.
+
+| Input | Where | The page shows |
+| --- | --- | --- |
+| `status`, `track`, `models`, `runtimes` | manifest | Filters, the Kanban column, the timeline group |
+| `created`, `started`, `finished` | manifest | Period, calendar days, the timeline bar |
+| `verdict`, `question`, `notes` | manifest | Table and detail panel |
+| `metrics` | manifest | Headline numbers in the detail panel |
+| `links` | manifest | Link buttons; the first report is "Open report" |
+| `compute_hours` | manifest, set by `runtime.py --write` | Run time |
+| Time fields in each record | `bench/<campaign>/results/*.json` and `*.jsonl` | The input of `compute_hours` |
+
+Time fields that `runtime.py` reads, in order of preference:
+
+1. `wall_start` and `wall_end`, in epoch seconds. Use these in a new driver script.
+2. `timestamp_start` and `timestamp_end`, in ISO 8601.
+3. `timestamp` (ISO 8601) or `ts` (epoch), written at the end, with a duration.
+4. A duration alone: `wall_s`, `duration_ms`, `elapsed_s`, `elapsed_ms`, `total_s` or `durationSeconds`.
+
+Records with a timestamp count once when they overlap. Records with a duration alone are summed.
+
 Required by status:
 
 | Status | Also required |
 | --- | --- |
 | `running`, `blocked` | `started` |
-| `done` | `started`, `finished`, `verdict`, and `links.summary` or `links.plans` |
+| `done` | `started`, `finished`, `verdict`, and `links.summary` or `links.plans`. The build warns without `compute_hours` from 2026-12-15 |
 | `abandoned` | `verdict` |
 | `superseded` | `superseded_by` (the id of the later campaign) |
 
@@ -71,7 +97,8 @@ Add the pointer line to its `plan.md` if it has none.
 2. Write `verdict` in one or two sentences. State the decision and the numbers behind it.
 3. Add `metrics`: one entry per headline number, with `unit` and `context`.
 4. Fill `links`: `plans`, `summary` (usually `results/summary.md`), `reports` and `prs`.
-5. Run the generator and commit the outputs.
+5. Run `uv run tools/campaigns/runtime.py --write` to set `compute_hours` from the result files.
+6. Run the generator and commit the outputs.
 
 For a dropped campaign, use `abandoned` and write the reason in `verdict`.
 
@@ -88,6 +115,7 @@ For a dropped campaign, use `abandoned` and write the reason in `verdict`.
 ```bash
 uv run tools/campaigns/build.py          # validate, then write reports/campaigns.{json,html}
 uv run tools/campaigns/build.py --check  # validate and compare with disk; writes nothing
+uv run tools/campaigns/runtime.py --write  # set compute_hours from bench/*/results/
 uv run --with pyyaml --with pytest pytest tools/campaigns/tests -q
 ```
 
