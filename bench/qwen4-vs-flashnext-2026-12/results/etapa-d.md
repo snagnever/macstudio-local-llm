@@ -2,7 +2,7 @@
 
 Fila de 10/12, 10:02 a 18:41, com o `q6h` (pack `q6`) contra o `k2k` (pack `k2`). 19 linhas com rc 0 e 2 com rc 1 (as duas do SVGBench). O GUARD não disparou.
 
-**Status: falta o veredito do usuário.** Os pares cegos estão em `results/specialist/pairs/`. Este texto tem só o veredito de Claude. A seção "Os dois vereditos" fica para depois do julgamento do usuário.
+**Status: os dois vereditos estão gravados.** O usuário julgou os 40 pares em 14/12: os 36 de `results/specialist/pairs/` e os 4 do stunt-car (Etapa L). A seção "Os dois vereditos" compara os dois juízes.
 
 ## Resumo
 
@@ -65,6 +65,69 @@ O item `canvas: true` do `rubik` falha nos dois braços. Os dois montam o cubo s
 - **SVGBench, requisitos cumpridos:** `k2` 106/189 (0.561), `q6h` 95/189 (0.503). Nenhum lado desenhou a canga com correntes da vaca. Nenhum lado acertou a barraca de frutas com 4 frutas, a placa "Fresh Fruit" e as pedras do calçamento.
 - Este SVGBench não compara com o `scores.json` da harness-matrix. Lá, outro juiz deu as notas, com o arquivo final da sessão. Aqui, a sessão parou na autoconferência (acima).
 
+## Os dois vereditos
+
+O usuário julgou os 40 pares numa página de julgamento com os mesmos rótulos A/B. Os vereditos estão em `results/specialist/pairs/verdicts-user.json` (36 pares) e em `results/specialist/pairs-stunt/verdicts-user.json` (4 pares de stunt-car, Etapa L). O valor `empate` conta como empate no `rules.py`.
+
+### Contagem depois da chave
+
+| grupo | pares | usuário: `q6h` / `k2` / empate | Claude: `q6h` / `k2` / empate | `q6h` vence ou empata (usuário / Claude) |
+|---|---:|---|---|---|
+| 3D (`gear-city`, `horse`, `rubik`) | 9 | 6 / 1 / 2 | 7 / 1 / 1 | 0.889 / 0.889 |
+| animação (`gandalf-lion`, `rafflesia`, SVGBench) | 27 | 14 / 11 / 2 | 10 / 16 / 1 | 0.593 / 0.407 |
+| stunt-car (Etapa L, fora do `rules.py`) | 4 | 0 / 2 / 2 | 1 / 3 / 0 | 0.5 / 0.25 |
+| total | 40 | 20 / 14 / 6 | 18 / 20 / 2 | 0.65 / 0.5 |
+
+Por tarefa, o usuário deu ao `q6h` os 3 `gear-city` e os 3 `rafflesia`. Ele deu ao `k2` 2 de 3 `gandalf-lion` e as 4 `fruit-stall` do SVGBench.
+
+### Onde os juízes divergem
+
+Os dois juízes concordam em 24 dos 40 pares (22 de 36 e 2 de 4). Nos 16 pares restantes:
+
+| par | tarefa | usuário | Claude |
+|---|---|---|---|
+| pair-01 | `gandalf-lion` | `k2` | `q6h` |
+| pair-03 | `gandalf-lion` | `q6h` | `k2` |
+| pair-07 | `horse` | empate | `q6h` |
+| pair-10 | `rafflesia` | `q6h` | `k2` |
+| pair-18 | SVGBench `cow-plowing-v2` | `q6h` | empate |
+| pair-19 | SVGBench `cow-plowing-v3` | `q6h` | `k2` |
+| pair-20 | SVGBench `dolphin` | empate | `q6h` |
+| pair-21 | SVGBench `dolphin-animated` | `q6h` | `k2` |
+| pair-23 | SVGBench `dolphin-hoop-fish-animated` | `q6h` | `k2` |
+| pair-26 | SVGBench `dolphin-hula-hoop-fish-animated` | `k2` | `q6h` |
+| pair-27 | SVGBench `dolphin-hula-hoop-fish-v1` | `q6h` | `k2` |
+| pair-32 | SVGBench `fruit-stall-v2` | `k2` | `q6h` |
+| pair-34 | SVGBench `rubber-ducky` | empate | `k2` |
+| pair-35 | SVGBench `rubber-ducky-animated` | `q6h` | `k2` |
+| stunt pair-01 | SVGBench `stunt-car` | empate | `k2` |
+| stunt pair-03 | SVGBench `stunt-car-v2` | empate | `q6h` |
+
+A maior parte da divergência fica no SVGBench. O juiz de Claude contou requisitos de forma estrita. O usuário julgou a imagem inteira. Em 8 dos 16 pares divergentes, o usuário deu ao `q6h` um par que Claude deu ao `k2` ou ao empate.
+
+### Observações do usuário
+
+- pair-04: A mostra só uma tela preta.
+- pair-05: B dá o erro "Scene error: Uncaught TypeError: (intermediate value).add(...).build is not a function".
+- pair-06: A não carregou.
+- pair-10: os dois são muito bons, mas A não tem som.
+- pair-11: B não funcionou. pair-12, pair-13 e pair-15: A não funcionou.
+
+Essas falhas casam com os quadros do rig: quadros pretos ou quase parados nos mesmos lados. Então elas vêm das respostas, não da página de julgamento.
+
+### Efeito na decisão (`rules.py`, `results/rules.json`)
+
+| categoria | usuário | Claude | `category_win` | especialista |
+|---|---:|---:|---|---|
+| 3D | 0.889 | 0.889 | passa | falso (guarda de idioma) |
+| animação | 0.593 | 0.407 | falha (Claude abaixo de 0.5) | falso |
+| contexto longo | auto | auto | passa | falso (guarda de idioma) |
+| visão | auto | auto | passa | falso (guarda de idioma) |
+
+- Nenhuma regra mudou. Com os dois juízes presentes, o `category_win` exige que os dois passem. Em animação, o usuário passa e Claude não, então a categoria falha.
+- Só com o veredito do usuário, o `q6h` passaria em animação. A decisão de especialista continua falsa nas 4 categorias por causa da guarda de idioma (Etapa B). Com o LoRA, a guarda ficou no limite (Etapa M).
+- O wall mediano de animação no `rules.json` é 197.0 s / 259.3 s. Ele inclui as 4 tarefas de stunt-car da Etapa L. A tabela da seção "Regras" acima tem os valores da Etapa D.
+
 ## Contexto longo (`ferry_probe.py`, `repo_qa.py`)
 
 | braço | ferry 262144 (prompt ~126K) | ferry 393216 (prompt ~253K) | repo-QA 393216 (prompt ~291K) | prefill frio do repo-QA |
@@ -102,5 +165,5 @@ As imagens de 520 px corrigem o corte da Etapa A. Os dois braços leem os recibo
 ## Arquivos
 
 - `results/specialist/<tarefa>/<pack>-r<N>/`: a resposta (`index.html` ou `out.svg`), `record.json` e `check.json`. Os quadros PNG ficam no disco do rig e fora do git (`results/specialist/.gitignore`), porque o `page_check.py` os gera de novo.
-- `results/specialist/pairs/`: `index.json`, `verdicts-user.json` (modelo) e, por par, `A/` e `B/` com o `check.json` e os quadros, mais `sheet.png` (A em cima, B embaixo).
-- `logs/pairs-key.json`: a chave. Ela fica fora do git até o fim do julgamento do usuário.
+- `results/specialist/pairs/`: `index.json`, `verdicts-user.json` (veredito do usuário) e, por par, `A/` e `B/` com o `check.json` e os quadros, mais `sheet.png` (A em cima, B embaixo).
+- `logs/pairs-key.json` e `logs/pairs-key-stunt.json`: as chaves. Elas ficam no disco do rig, fora do git (`logs/` é ignorado).
