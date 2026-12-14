@@ -86,3 +86,8 @@ def test_views_registered(page):
     assert "CT.views.kanban =" in page
     assert "CT.views.timeline =" in page
     assert "not built yet" not in page
+
+
+def test_table_view_lists_backlog_ideas(page):
+    assert "CT.views.table = function(root, campaigns, backlog)" in page
+    assert "No campaign or idea matches the filters." in page
