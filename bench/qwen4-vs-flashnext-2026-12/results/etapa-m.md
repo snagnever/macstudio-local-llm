@@ -28,6 +28,21 @@ Fila iniciada em 13/12, às 13:13. **Status: o LoRA terminou; o Terminal-Bench e
 
 Rodando. Esta seção recebe os resultados quando a fila terminar:
 - os smokes de 5 tarefas do Qwen4 Q6 e do LeanQwen;
-- as 89 tarefas de cada braço cujo smoke passou;
+- as 89 tarefas do Qwen4 Q6;
 - a comparação com os 57/89 do Flash-Next de 10/2026;
 - a memória do rig com o Docker no Studio.
+
+### LeanQwen: adiado (decisão do usuário, 14/12)
+
+O usuário pediu para pular as 89 tarefas do LeanQwen por ora. O smoke do LeanQwen passou 5/5. A execução completa fica para o futuro.
+
+Como foi pulado: o marcador `logs/done/m-tb-lqh` foi criado à mão com o texto `skipped-by-user-2026-12-14`. A fila trata a linha como feita e segue para `docker-quit`.
+
+Para rodar no futuro (o rig precisa estar livre):
+
+```bash
+rm logs/done/m-tb-lqh logs/stage-m.done
+CAMPAIGN_STAGES=m nohup caffeinate -i bash scripts/campaign.sh >> logs/campaign.log 2>&1 &
+```
+
+A fila só roda as linhas sem marcador: a linha `tb-lqh` e depois `docker-quit`. O smoke não roda de novo. Leva cerca de 25 h.

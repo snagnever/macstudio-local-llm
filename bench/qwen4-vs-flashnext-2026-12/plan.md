@@ -421,7 +421,7 @@ Pare e pergunte ao usuário quando:
 ### Task 10c: Etapa M — LoRA na Splash 1.8.1 e Terminal-Bench 2.1 (pedido do usuário, 13/12)
 
 - A Etapa L falhou no LoRA: o llama.cpp b11609 não conhece o tokenizer `qwen4`. A Splash 1.8.1 (12/12) aplica um adaptador PEFT com `--lora DIR`, inclusive no `lm_head`, o único módulo do LoRA do LPFchan. O usuário aprovou instalar a 1.8.1.
-- `queue-m.txt`: smoke do LoRA (5 prompts) e a sonda em pt-BR no `q6h` na 1.8.1, com e sem o LoRA, 3 vezes cada, em ABBA. Depois, o Terminal-Bench 2.1 no `q6h` e no `lqh` com o Docker no próprio rig (`run-tbench.sh`): smoke de 5 tarefas por braço e, se passar, as 89 tarefas. O Flash-Next não roda de novo (decisão do usuário); a referência é o 57/89 de 10/2026 (`splash-longctx-2026-10`). No fim, a fila fecha o Docker Desktop.
+- `queue-m.txt`: smoke do LoRA (5 prompts) e a sonda em pt-BR no `q6h` na 1.8.1, com e sem o LoRA, 3 vezes cada, em ABBA. Depois, o Terminal-Bench 2.1 no `q6h` e no `lqh` com o Docker no próprio rig (`run-tbench.sh`): smoke de 5 tarefas por braço e, se passar, as 89 tarefas. O Flash-Next não roda de novo (decisão do usuário); a referência é o 57/89 de 10/2026 (`splash-longctx-2026-10`). No fim, a fila fecha o Docker Desktop. Em 14/12, o usuário adiou as 89 tarefas do `lqh`: a linha `tb-lqh` foi marcada como pulada e fica para uma execução futura (ver `results/etapa-m.md`).
 - `results/etapa-m.md`: a taxa de vazamento com e sem o LoRA, e a guarda de idioma com o LoRA; aprovadas por braço, pares McNemar contra o 57/89, memória do rig.
 
 ### Task 11: Etapa F — fechamento
