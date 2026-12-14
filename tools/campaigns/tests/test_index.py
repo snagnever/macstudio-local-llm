@@ -72,3 +72,14 @@ def test_render_html_escapes_script_close():
 
 def test_dump_json_format():
     assert dump_json({"a": "é"}) == '{\n  "a": "é"\n}\n'
+
+
+def test_repo_path_references_link_to_github():
+    item = {"id": "i1", "title": "T", "track": "runtime", "created": "2026-12-01",
+            "question": "Q?", "status": "idea",
+            "references": ["research/note-20261214.md", "/docs/x.md", "https://a.org/x"]}
+    links = build_index([], [item])["backlog"][0]["links"]
+    assert links[0] == {"kind": "doc", "label": "research/note-20261214.md",
+                        "href": f"{REPO}/blob/main/research/note-20261214.md"}
+    assert links[1]["href"] == f"{REPO}/blob/main/docs/x.md"
+    assert links[2]["kind"] == "reference"
