@@ -95,16 +95,15 @@ table.ct th{text-align:left; font-family:var(--mono); font-size:0.68rem; letter-
   position:sticky; top:var(--bar-h, 0px); z-index:2; background:var(--surface); box-shadow:inset 0 -1px 0 var(--border)}
 /* the status takes the width of its text; the verdict takes what the title and the links leave */
 table.ct th:nth-child(1){width:1%}
-table.ct th:nth-child(2){width:27%}
+table.ct th:nth-child(2){width:38%}
 table.ct th:nth-child(4){width:170px}
 table.ct td{padding:11px 14px; vertical-align:top; border-bottom:1px solid var(--border)}
 table.ct tr.row{cursor:pointer}
 table.ct tr.row:hover td{background:var(--surface-2)}
 table.ct tr:last-child td{border-bottom:0}
 .c-name{font-weight:600}
-.c-id{display:block; font-family:var(--mono); font-size:0.7rem; color:var(--muted)}
 .period{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); white-space:nowrap}
-.c-id .period::before{content:" · "}
+.row .period{display:block}
 .verdict{color:var(--ink-2)}
 .verdict .vtext{display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden}
 .links{display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-family:var(--mono); font-size:0.74rem}
@@ -169,8 +168,7 @@ svg.tl{display:block; width:100%; min-width:760px; height:auto; font-family:var(
   table.ct, table.ct tbody, table.ct tr, table.ct td{display:block}
   table.ct tr.row{display:grid; gap:4px; padding:12px 14px; border-bottom:1px solid var(--border); position:relative}
   /* the period moves to the top right corner of the card, on the status line */
-  .c-id .period{position:absolute; top:12px; right:14px}
-  .c-id .period::before{content:none}
+  .row .period{position:absolute; top:12px; right:14px}
   table.ct tr.row td{padding:0; border:0}
   table.ct tr.row td.verdict:empty{display:none}
   table.ct tr.row:hover{background:var(--surface-2)}
@@ -421,6 +419,7 @@ function detailCell(c){
   if(c.superseded_by) grid.append(field("Superseded by", el("p", {}, campaignButton(c.superseded_by))));
   if(c.notes) grid.append(field("Notes", el("p", {text:c.notes}), true));
   if(c.links.length) grid.append(field("Links", linkButtons(c.links), true));
+  grid.append(field("ID", el("p", {class:"mono", text:c.id})));
   grid.append(field("Source", el("p", {class:"mono muted", text:c.source})));
   return el("td", {colspan:4}, grid);
 }
@@ -450,7 +449,7 @@ CT.views.table = function(root, campaigns, backlog){
         onkeydown:e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); toggle(c.id); } }},
       el("td", {}, CT.statusBadge(c.status)),
       el("td", {}, el("span", {class:"c-name", text:c.title}),
-        el("span", {class:"c-id"}, c.id, el("span", {class:"period", text:periodLabel(start, c.finished)}))),
+        el("span", {class:"period", text:periodLabel(start, c.finished)})),
       el("td", {class:"verdict"}, c.verdict ? el("span", {class:"vtext", title:c.verdict, text:c.verdict}) : null),
       el("td", {}, linkCell(c.links, 3))));
     if(open) body.append(el("tr", {class:"detail"}, detailCell(c)));
