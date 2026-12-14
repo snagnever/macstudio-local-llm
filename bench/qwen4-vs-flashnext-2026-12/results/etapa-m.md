@@ -1,6 +1,6 @@
 # Etapa M — LoRA de idioma na Splash 1.8.1 e Terminal-Bench 2.1 (pedido do usuário, 13/12)
 
-Fila iniciada em 13/12, às 13:13. **Status: o LoRA terminou; o Terminal-Bench está rodando.**
+Fila iniciada em 13/12, às 13:13. **Status: o LoRA e o Terminal-Bench do Qwen4 Q6 terminaram. As 89 tarefas do LeanQwen ficaram adiadas.**
 
 ## LoRA de idioma (LPFchan Multilingual-Fix v3.2)
 
@@ -26,11 +26,59 @@ Fila iniciada em 13/12, às 13:13. **Status: o LoRA terminou; o Terminal-Bench e
 
 ## Terminal-Bench 2.1
 
-Rodando. Esta seção recebe os resultados quando a fila terminar:
-- os smokes de 5 tarefas do Qwen4 Q6 e do LeanQwen;
-- as 89 tarefas do Qwen4 Q6;
-- a comparação com os 57/89 do Flash-Next de 10/2026;
-- a memória do rig com o Docker no Studio.
+**Resultado: o Qwen4 Q6 passa 58 das 89 tarefas (65.2%). O Flash-Next passou 57/89 (64.0%) em 10/2026. É um empate.**
+
+**Configuração.** O harbor 0.8.0 roda no próprio Studio, com o Docker Desktop local (VM de 26 GB). Agente `terminus-2`, `-n 1` (uma tarefa por vez), timeout do agente 1.0×, build 3.0×, contexto 262144. O Qwen4 Q6 (Qwen4-35B-A3B, Unsloth UD-Q6_K_XL) roda na Splash 1.7.8 com esforço `high` e o sampling do fabricante. A tabela por tarefa está em `results/tbench/tbench21-q6h-tasks.csv` e o placar em `results/tbench/tb21-q6h.json`.
+
+### Smokes
+
+| braço | tarefas | aprovadas | memória livre mínima |
+|---|---:|---:|---:|
+| Qwen4 Q6 | 5 | 5 | 45.6 GB |
+| LeanQwen (Qwen4 com o LoRA de agente, Q8_0) | 5 | 5 | 37.5 GB |
+
+As 5 tarefas são `vulnerable-secret`, `db-wal-recovery`, `git-leak-recovery`, `fix-git` e `log-summary-date-ranges`. A primeira tentativa não rodou nada (`No tasks matched`), porque o filtro do harbor casa o nome completo `terminal-bench/<tarefa>`. O commit `a0efcf5f` corrigiu os nomes.
+
+### 89 tarefas: Qwen4 Q6 contra o Flash-Next de outubro
+
+| | Flash-Next (`k2a`, 10/2026) | Qwen4 Q6 (`q6h`, 12/2026) |
+|---|---|---|
+| modelo | Swift 1.5 125B MoE, GGUF IQ4_XS | Qwen4-35B-A3B, UD-Q6_K_XL |
+| runtime | Splash 1.4.0 | Splash 1.7.8 |
+| esforço e sampling | `xhigh`, temperatura 1.0 (perfil t1) | `high`, sampling do fabricante |
+| onde roda o Docker | MacBook, contra o rig | o próprio Studio |
+| aprovadas | 57/89 (64.0%) | **58/89 (65.2%)** |
+| `AgentTimeoutError` | 33 | 34 |
+| outros erros | 0 | 1 `VerifierTimeoutError` (`filter-js-from-html`) |
+| aprovadas mesmo com timeout do agente | 7 | 11 |
+| tempo total | 30.0 h | 27.8 h |
+| mediana por tarefa | 15.4 min | 15.6 min |
+| tokens de saída (mediana por tarefa / soma) | 22481 / 2.91 M | 39413 / 4.75 M |
+| mediana de duração por pedido | 9.8 s | 5.8 s |
+
+**Tarefa a tarefa (McNemar exato):** 9 tarefas passam só no Flash-Next e 10 só no Qwen4 Q6. O p é 1.0. Não há diferença.
+- Só o Flash-Next: `db-wal-recovery`, `dna-insert`, `extract-elf`, `financial-document-processor`, `mteb-retrieve`, `openssl-selfsigned-cert`, `path-tracing`, `path-tracing-reverse`, `protein-assembly`.
+- Só o Qwen4 Q6: `code-from-image`, `compile-compcert`, `git-multibranch`, `mailman`, `mcmc-sampling-stan`, `rstan-to-pystan`, `sam-cell-seg`, `sanitize-git-repo`, `schemelike-metacircular-eval`, `winning-avg-corewars`.
+
+**Ressalvas.**
+- Cada tarefa roda uma vez (`-n 1`). O `db-wal-recovery` passou no smoke do Q6 e falhou nas 89. Uma diferença de 1 tarefa fica dentro do ruído.
+- As duas rodadas diferem em mais de um fator: runtime, esforço, sampling e onde roda o Docker. O teste compara os dois braços como o usuário os roda, não um fator isolado.
+- O Qwen4 Q6 gera 1.6× mais tokens de saída por tarefa. Mas cada pedido leva 5.8 s contra 9.8 s, e o tempo total fica 2 h menor.
+- Em outubro, o `w1z` (Swift 1.5 MLX no mlx-serve) passou 58/89. O Qwen4 Q6 empata com os dois braços do Flash-Next.
+
+### Memória do Studio com o Docker local
+
+| medida | valor |
+|---|---|
+| amostras | 19748 (a cada 5 s, `logs/q6k-262144-t1.0-tb21-q6h-mem.jsonl`) |
+| RSS máximo do servidor | 51.6 GB |
+| memória wired máxima | 111.0 GB |
+| memória comprimida máxima | 13.6 GB |
+| memória livre mínima | ~0 GB |
+| swap | 0.79 GB no começo e no fim, sem crescimento |
+| disparos do GUARD | 0 |
+
+A memória livre fica perto de zero na maior parte da rodada, porque o macOS usa a sobra como cache. O swap não cresceu e o GUARD não parou a fila. O Studio roda o Qwen4 Q6 e o Docker juntos sem pressão de memória. O Flash-Next (pack de ~92 GB) não foi testado assim, a pedido do usuário.
 
 ### LeanQwen: adiado (decisão do usuário, 14/12)
 
