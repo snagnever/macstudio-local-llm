@@ -320,8 +320,25 @@ console.log(JSON.stringify([compact(950), compact(12300), compact(4560000), comp
     assert _run_node(script) == ["950", "12.3 K", "4.6 M", "1.25 B"]
 
 
-def test_kpi_strip_sits_above_the_filters_and_follows_them(page):
-    assert page.index('id="kpis"') < page.index('id="bar"')
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_kpi_summary_is_one_line_of_totals():
+    script = _js_function("compact") + "\n" + _js_function("kpiSummary") + """
+const t = {campaigns: 44, done: 34, hours: 303.4, tokensOut: 60200000};
+console.log(JSON.stringify([kpiSummary(t, 44), kpiSummary({campaigns: 6, done: 6, hours: 27.4, tokensOut: 950}, 44)]));
+"""
+    assert _run_node(script) == ["44 campaigns · 34 done · 303 h run · 60.2 M tokens",
+                                 "6 of 44 campaigns · 6 done · 27.4 h run · 950 tokens"]
+
+
+def test_kpi_strip_is_closed_until_the_summary_line_opens_it(page):
+    # The summary line sits on the tab row, inside the bar that stays on screen.
+    assert page.index('id="bar"') < page.index('id="kpiToggle"') < page.index('id="kpis"')
+    assert re.search(r'<section class="kpis" id="kpis"[^>]* hidden>', page)
+    assert '$("kpis").hidden = !state.totals' in page
+    assert 'if(state.totals) p.set("totals", "1")' in page
+
+
+def test_kpi_strip_follows_the_filters(page):
     assert "renderKpis(campaigns)" in page
     for removed in ("To review", "No report", "Ideas"):
         assert f'kpiTile("{removed}"' not in page
