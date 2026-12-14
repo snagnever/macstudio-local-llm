@@ -6,6 +6,8 @@ created: '2026-12-08'
 started: '2026-12-08'
 finished: '2026-12-08'
 compute_hours: 0.84
+tokens_out: 28805
+tokens_in: 6685772
 question: Can the Flash-Next server stay inside a 64 GB memory cap during one 256K session without getting slower?
 verdict: 'The 64G cap does not pass: it frees 9 GB of wired memory but each turn is 16% slower, against the 10% the rule accepts.'
 models:

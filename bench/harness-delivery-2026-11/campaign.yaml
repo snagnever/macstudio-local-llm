@@ -6,6 +6,8 @@ created: '2026-11-13'
 started: '2026-11-13'
 finished: '2026-11-14'
 compute_hours: 2.44
+tokens_out: 159440
+tokens_in: 8815101
 question: How many of seven checked coding tasks does each (harness, weight) pair deliver, and how fast, with four harnesses on two Flash-Next weights?
 verdict: The z4 weight passes the reserve rule against k2 (51 versus 54 tasks done, tolerance 3), and 105 of 112 sessions finished their task.
 models:

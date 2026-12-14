@@ -5,6 +5,8 @@ track: runtime
 created: '2026-10-07'
 started: '2026-10-07'
 finished: '2026-10-27'
+tokens_out: 804453
+tokens_in: 53021039
 question: Does any updated runtime (oMLX, MTPLX, mlx-dspark, ds4) beat mlx-serve 26.10.1 as the Flash-Next and Qwen3.8-27B daily driver on the M4 Max?
 verdict: For Flash-Next the n2 (mlx-serve 26.10.1 + iQ) stays driver because no updated runtime reaches 0.97x its T_turno, and for 27B the oMLX 0.7.0 leads among the arms that pass the gates.
 models: [qwen3.8-flash-next, qwen3.8-27b]

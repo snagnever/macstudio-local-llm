@@ -5,6 +5,8 @@ track: runtime
 created: '2026-09-12'
 started: '2026-09-12'
 finished: '2026-09-13'
+tokens_out: 205808
+tokens_in: 12890162
 question: Which of the September 2026 runtime updates are worth promoting for Flash-Next on the M4 Max?
 verdict: mlx-serve 26.9.2 and MTPLX 2.11.2 are promoted; mlx-serve 26.9.2 is the best Flash-Next stack at every context length, with 512K the practical ceiling.
 models:

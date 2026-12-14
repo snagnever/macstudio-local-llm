@@ -5,6 +5,8 @@ track: dense-27b
 created: '2026-10-13'
 started: '2026-10-13'
 finished: '2026-10-14'
+tokens_out: 212631
+tokens_in: 13213132
 question: Which stack is fastest for dense Qwen3.8-27B on the rig, and does any 27B stack come within 1.25x of the Flash-Next driver T_turn at 32K and 128K?
 verdict: Splash 1.3.1 is the fastest measured 27B stack, but the NO-GO for the 27B as an agentic driver stands because its best 128K T_turn is 1.85x the Flash-Next driver.
 models:

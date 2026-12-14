@@ -6,6 +6,8 @@ created: '2026-08-21'
 started: '2026-08-21'
 finished: '2026-08-28'
 compute_hours: 0.69
+tokens_out: 1807498
+tokens_in: 52455198
 question: Which runtime and quantization setup gives the best correct, cache-friendly performance for Qwen3.8-27B on the M4 Max 128 GB, judged by total time, warm TTFT and sustained decode in agent loops?
 verdict: oMLX arm T was promoted as the M4 production setup, SpecPrefill failed the gate, and at 262K the MTPLX decode collapses while oMLX and mlx-dspark hold about 14-15 tok/s.
 models:

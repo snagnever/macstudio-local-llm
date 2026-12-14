@@ -64,13 +64,30 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 [data-status="unknown"]{--c:var(--baseline)}
 [data-status="abandoned"], [data-status="superseded"], [data-status="idea"]{--c:var(--muted)}
 
+/* totals of the campaigns on screen; they follow the filters. The line on the tab row opens the strip. */
+button.kpi-line{margin-left:auto; display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:0.72rem;
+  color:var(--ink-2); background:none; border:0; border-radius:6px; padding:6px 4px; cursor:pointer; text-align:right}
+button.kpi-line:hover{color:var(--ink)}
+button.kpi-line::after{content:"▾"; color:var(--muted)}
+button.kpi-line[aria-expanded="true"]::after{content:"▴"}
+.kpis{display:grid; grid-template-columns:repeat(auto-fit, minmax(132px, 1fr)); gap:10px; margin-top:14px}
+.kpi{background:var(--surface);
+  border:1px solid var(--border); border-radius:10px; padding:9px 12px; min-width:0}
+.kpi .k-label{display:block; font-family:var(--mono); font-size:0.64rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted)}
+.kpi b{display:block; font-family:var(--mono); font-size:1.2rem; font-weight:700; line-height:1.35}
+.kpi .k-sub{display:block; font-size:0.72rem; color:var(--ink-2)}
+.kpi.tracks{grid-column:span 2}
+/* one bar per track, one hue: the length is the run time */
+.trk{display:grid; grid-template-columns:82px 1fr auto; gap:8px; align-items:center; margin-top:3px;
+  font-family:var(--mono); font-size:0.68rem; color:var(--ink-2)}
+.trk i{display:block; height:6px; min-width:2px; border-radius:0 4px 4px 0; background:var(--accent)}
+
 /* the filters and the tabs stay on screen; --bar-h is the height of this bar, set by the script */
 .bar{position:sticky; top:0; z-index:5; background:var(--plane); margin-top:8px; padding-top:10px}
 .controls{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
 input.filter{flex:1 1 180px; min-width:0; max-width:260px}
 select.filter{flex:1 1 120px; min-width:0; max-width:200px}
 label.chk{display:flex; gap:6px; align-items:center; font-family:var(--mono); font-size:0.74rem; color:var(--ink-2)}
-.count{margin-left:auto; font-family:var(--mono); font-size:0.72rem; color:var(--muted)}
 .tabrow{display:flex; flex-wrap:wrap; gap:0 14px; align-items:center; margin-top:8px; border-bottom:1px solid var(--border)}
 .tabs{display:flex; gap:4px}
 button.seg{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); background:var(--surface); border:1px solid var(--border);
@@ -166,6 +183,9 @@ svg.tl{display:block; width:100%; min-width:760px; height:auto; font-family:var(
   header{flex-wrap:wrap}
   header > div:first-child{flex:1 1 100%}
   .bar{position:static}
+  .kpis{grid-template-columns:1fr 1fr}
+  button.kpi-line{width:100%; justify-content:space-between; text-align:left; font-size:0.66rem}
+  button.kpi-line .opt{display:none}
   .col{max-height:70vh}
   table.ct thead{display:none}
   table.ct, table.ct tbody, table.ct tr, table.ct td{display:block}
@@ -216,9 +236,12 @@ footer a{color:var(--accent)}
       <button type="button" role="tab" data-tab="timeline" aria-selected="false">Timeline</button>
     </div>
     <label class="chk" id="closedWrap" hidden><input type="checkbox" id="f-closed"> Closed out column</label>
-    <span class="count" id="count" aria-live="polite"></span>
+    <button class="kpi-line" id="kpiToggle" type="button" aria-expanded="false" aria-controls="kpis"
+      title="Show or hide the totals"></button>
   </div>
   </div>
+
+  <section class="kpis" id="kpis" aria-label="Totals of the campaigns on screen" hidden></section>
 
   <div class="panel" id="view-table" role="tabpanel"></div>
   <div class="panel" id="view-kanban" role="tabpanel" hidden></div>
@@ -236,7 +259,7 @@ const data = JSON.parse(document.getElementById("campaigns-data").textContent);
 const TABS = ["table","kanban","timeline"];
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const RANGES = ["3m","all"];
-const state = {tab:"table", q:"", status:"", track:"", model:"", runtime:"", closed:false, range:"3m"};
+const state = {tab:"table", q:"", status:"", track:"", model:"", runtime:"", closed:false, range:"3m", totals:false};
 
 function uniq(key){
   const all = data.campaigns.concat(data.backlog).flatMap(x => x[key] || []);
@@ -282,6 +305,7 @@ function readHash(){
   state.runtime = pick("runtime", RUNTIMES);
   state.q = p.get("q") || "";
   state.closed = p.get("closed") === "1";
+  state.totals = p.get("totals") === "1";
   state.range = pick("range", RANGES) || "3m";
 }
 function writeHash(){
@@ -289,6 +313,7 @@ function writeHash(){
   p.set("tab", state.tab);
   for(const k of ["status","track","model","runtime","q"]) if(state[k]) p.set(k, state[k]);
   if(state.closed) p.set("closed", "1");
+  if(state.totals) p.set("totals", "1");
   if(state.range !== "3m") p.set("range", state.range);
   const h = "#" + p.toString();
   try{ history.replaceState(null, "", h); }catch(e){ location.hash = h; }
@@ -343,13 +368,72 @@ const CT = window.CT = {
     for(const t of TABS) $("view-" + t).hidden = t !== state.tab;
     $("closedWrap").hidden = state.tab !== "kanban";
     const campaigns = CT.filtered(), backlog = CT.filteredBacklog();
-    $("count").textContent = campaigns.length + " of " + data.campaigns.length + " campaigns, "
-      + backlog.length + " of " + data.backlog.length + " ideas";
+    renderKpis(campaigns);
     const root = $("view-" + state.tab);
     root.replaceChildren();
     CT.views[state.tab](root, campaigns, backlog);
   }
 };
+
+/* ---- KPI strip ---- */
+// 950, 12.3 K, 4.6 M, 1.25 B
+function compact(n){
+  if(n >= 1e9) return (n / 1e9).toFixed(2) + " B";
+  if(n >= 1e6) return (n / 1e6).toFixed(1) + " M";
+  if(n >= 1e3) return (n / 1e3).toFixed(1) + " K";
+  return String(n);
+}
+// Totals of a list of campaigns. hoursOf and tokensOf count the campaigns that have the data.
+function kpiTotals(campaigns, tracks){
+  const t = {campaigns:campaigns.length, done:0, hours:0, hoursOf:0, tokensOut:0, tokensOf:0, byTrack:[]};
+  const perTrack = {};
+  for(const c of campaigns){
+    if(c.status === "done") t.done++;
+    if(c.compute_hours != null){
+      t.hours += c.compute_hours; t.hoursOf++;
+      perTrack[c.track] = (perTrack[c.track] || 0) + c.compute_hours;
+    }
+    if(c.tokens_out != null){ t.tokensOut += c.tokens_out; t.tokensOf++; }
+  }
+  t.hours = Math.round(t.hours * 10) / 10;
+  t.byTrack = tracks.filter(k => perTrack[k] > 0).map(k => ({track:k, hours:Math.round(perTrack[k] * 10) / 10}))
+    .sort((a, b) => b.hours - a.hours);
+  return t;
+}
+function kpiTile(label, value, sub){
+  return el("div", {class:"kpi"}, el("span", {class:"k-label", text:label}), el("b", {text:value}), el("span", {class:"k-sub", text:sub}));
+}
+// The totals as one line: "44 campaigns · 34 done · 303 h run · 60.2 M tokens".
+function kpiSummary(t, all){
+  const hours = t.hours >= 100 ? Math.round(t.hours) : t.hours.toFixed(1);
+  return [t.campaigns + (t.campaigns < all ? " of " + all : "") + " campaigns", t.done + " done",
+    hours + " h run", compact(t.tokensOut) + " tokens"].join(" · ");
+}
+function renderKpis(campaigns){
+  const t = kpiTotals(campaigns, data.tracks);
+  const all = data.campaigns.length;
+  // Each total is a span, so a narrow screen can leave out the "done" count.
+  $("kpiToggle").replaceChildren(el("span", {}, kpiSummary(t, all).split(" · ").map((part, i) =>
+    el("span", {class:i === 1 ? "opt" : null, text:(i ? " · " : "") + part}))));
+  $("kpiToggle").setAttribute("aria-expanded", String(state.totals));
+  $("kpis").hidden = !state.totals;
+  if(!state.totals){ $("kpis").replaceChildren(); return; }
+  const have = n => n + " of " + t.campaigns + " campaigns have data";
+  const tiles = [
+    kpiTile("Campaigns", String(t.campaigns), (t.campaigns < all ? "of " + all + " · " : "") + t.done + " done"),
+    kpiTile("Run time", (t.hours >= 100 ? Math.round(t.hours) : t.hours.toFixed(1)) + " h", have(t.hoursOf)),
+    kpiTile("Tokens generated", compact(t.tokensOut), have(t.tokensOf))
+  ];
+  if(t.byTrack.length){
+    const max = t.byTrack[0].hours;
+    tiles.push(el("div", {class:"kpi tracks"}, el("span", {class:"k-label", text:"Run time by track"}),
+      t.byTrack.map(r => el("div", {class:"trk", title:r.track + ": " + r.hours.toFixed(1) + " h, "
+          + Math.round(r.hours / t.hours * 100) + "% of the run time"},
+        el("span", {text:r.track}), el("i", {style:"width:" + (r.hours / max * 100).toFixed(1) + "%"}),
+        el("span", {text:r.hours.toFixed(1) + " h"})))));
+  }
+  $("kpis").replaceChildren(...tiles);
+}
 
 /* ---- Table view ---- */
 const expanded = new Set();
@@ -429,6 +513,8 @@ function detailCell(c){
     grid.append(field("Parts", el("ul", {class:"plain"}, c.parts.map(p =>
       el("li", {}, CT.statusBadge(p.status), " ", p.title, p.verdict ? " — " + p.verdict : ""))), true));
   }
+  if(c.tokens_out != null || c.tokens_in != null) grid.append(field("Tokens", el("p", {text:compact(c.tokens_out || 0) + " generated, "
+    + compact(c.tokens_in || 0) + " read, in the result files. Cached input counts as read."})));
   if(c.depends_on.length) grid.append(field("Depends on", el("p", {}, c.depends_on.map((id, i) => [i ? ", " : "", campaignButton(id)]))));
   if(c.superseded_by) grid.append(field("Superseded by", el("p", {}, campaignButton(c.superseded_by))));
   if(c.notes) grid.append(field("Notes", el("p", {text:c.notes}), true));
@@ -443,7 +529,7 @@ function toggle(id){
 }
 
 // Backlog ideas have no run data; give them the fields detailCell reads.
-const IDEA_DEFAULTS = {verdict:"", started:null, finished:null, days:null, compute_hours:null, machine:null, metrics:[], parts:[],
+const IDEA_DEFAULTS = {verdict:"", started:null, finished:null, days:null, compute_hours:null, tokens_out:null, tokens_in:null, machine:null, metrics:[], parts:[],
   depends_on:[], superseded_by:null, models:[], runtimes:[], links:[], source:"bench/backlog.yaml"};
 const rowDate = c => c.finished || c.started || c.created || "";
 
@@ -625,6 +711,7 @@ bind("f-track", "track", "change", n => n.value);
 bind("f-model", "model", "change", n => n.value);
 bind("f-runtime", "runtime", "change", n => n.value);
 bind("f-closed", "closed", "change", n => n.checked);
+$("kpiToggle").addEventListener("click", () => CT.setState({totals:!state.totals}));
 document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
   state.tab = b.dataset.tab; CT.render();
 }));

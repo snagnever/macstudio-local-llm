@@ -6,6 +6,8 @@ created: '2026-11-14'
 started: '2026-11-14'
 finished: '2026-11-16'
 compute_hours: 0.73
+tokens_out: 66322
+tokens_in: 4055872
 question: Does the Strata runtime 0.2.13 beat Splash 1.6.1 on decode, cold TTFT and tool-turn TTFT with the same GGUF on the M4 Max?
 verdict: Strata stays out, because it decodes at about 61 tok/s against 105-108 tok/s on Splash and fails all three campaign rules.
 models: [qwen3.8-flash-next]

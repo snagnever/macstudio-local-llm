@@ -289,3 +289,59 @@ def test_campaign_column_fits_most_titles_on_one_line():
 def test_days_and_run_time_follow_the_period_under_the_title(page):
     assert 'el("span", {class:"c-sub"}, el("span", {class:"period", text:periodLabel(start, c.finished)}),' in page
     assert '.c-sub .period + .effort::before, .c-sub .effort + .effort::before{content:" · "}' in page
+
+
+KPI_CAMPAIGNS = [
+    {"status": "done", "track": "runtime", "compute_hours": 2.5, "tokens_out": 1000,
+     "links": [{"kind": "report"}]},
+    {"status": "done", "track": "flash-next", "compute_hours": 7.5, "tokens_out": None, "links": []},
+    {"status": "unknown", "track": "flash-next", "compute_hours": None, "tokens_out": 500, "links": []},
+]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_kpi_totals_sum_the_campaigns_on_screen():
+    script = _js_function("kpiTotals") + f"""
+console.log(JSON.stringify(kpiTotals({json.dumps(KPI_CAMPAIGNS)}, ["flash-next", "runtime", "harness"])));
+"""
+    assert _run_node(script) == {
+        "campaigns": 3, "done": 2,
+        "hours": 10, "hoursOf": 2, "tokensOut": 1500, "tokensOf": 2,
+        # Every track with hours, largest first; a track with no hours is left out.
+        "byTrack": [{"track": "flash-next", "hours": 7.5}, {"track": "runtime", "hours": 2.5}],
+    }
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_compact_number_uses_k_and_m():
+    script = _js_function("compact") + """
+console.log(JSON.stringify([compact(950), compact(12300), compact(4560000), compact(1250000000)]));
+"""
+    assert _run_node(script) == ["950", "12.3 K", "4.6 M", "1.25 B"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_kpi_summary_is_one_line_of_totals():
+    script = _js_function("compact") + "\n" + _js_function("kpiSummary") + """
+const t = {campaigns: 44, done: 34, hours: 303.4, tokensOut: 60200000};
+console.log(JSON.stringify([kpiSummary(t, 44), kpiSummary({campaigns: 6, done: 6, hours: 27.4, tokensOut: 950}, 44)]));
+"""
+    assert _run_node(script) == ["44 campaigns · 34 done · 303 h run · 60.2 M tokens",
+                                 "6 of 44 campaigns · 6 done · 27.4 h run · 950 tokens"]
+
+
+def test_kpi_strip_is_closed_until_the_summary_line_opens_it(page):
+    # The summary line sits on the tab row, inside the bar that stays on screen.
+    assert page.index('id="bar"') < page.index('id="kpiToggle"') < page.index('id="kpis"')
+    assert re.search(r'<section class="kpis" id="kpis"[^>]* hidden>', page)
+    assert '$("kpis").hidden = !state.totals' in page
+    assert 'if(state.totals) p.set("totals", "1")' in page
+
+
+def test_kpi_strip_follows_the_filters(page):
+    assert "renderKpis(campaigns)" in page
+    for removed in ("To review", "No report", "Ideas"):
+        assert f'kpiTile("{removed}"' not in page
+    # The strip replaces the count that sat on the tab row.
+    assert 'id="count"' not in page
+    assert 'field("Tokens"' in page
