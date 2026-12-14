@@ -161,15 +161,26 @@ console.log(JSON.stringify({{primary: r.primary && r.primary.href, rest: r.rest.
 def test_link_label_names_each_kind():
     extra = [{"kind": "plan", "label": "plan-runtime-refresh.md", "href": "q"},
              {"kind": "branch", "label": "feat/x", "href": "t"},
-             {"kind": "demo", "label": "demo/", "href": "d"}]
+             {"kind": "demo", "label": "demo/", "href": "d"},
+             {"kind": "doc", "label": "research/note-20261214.md", "href": "n"}]
     consts = re.search(r"^const KIND_LABELS = .*?;$", TEMPLATE, re.M).group(0)
     script = consts + "\n" + _js_function("linkLabel") + f"""
 console.log(JSON.stringify({json.dumps(LINKS + extra)}.map(linkLabel)));
 """
     assert _run_node(script) == ["Plan", "Summary", "a.html", "b.html", "PR #84", "example.org",
-                                 "plan-runtime-refresh.md", "Branch", "Demo"]
+                                 "plan-runtime-refresh.md", "Branch", "Demo", "note-20261214.md"]
 
 
 def test_table_view_lists_backlog_ideas(page):
     assert "CT.views.table = function(root, campaigns, backlog)" in page
     assert "No campaign or idea matches the filters." in page
+
+
+def test_table_link_text_is_cut_with_an_ellipsis():
+    rule = re.search(r"a\.tlink span\{[^}]*\}", TEMPLATE)
+    assert rule, "a.tlink span rule not found"
+    assert "text-overflow:ellipsis" in rule.group(0) and "max-width" in rule.group(0)
+
+
+def test_doc_links_have_an_icon():
+    assert re.search(r"doc:\s*\"ti-[a-z-]+\"", TEMPLATE)

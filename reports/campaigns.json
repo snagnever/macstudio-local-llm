@@ -3236,9 +3236,9 @@
       "notes": "Depends on flashnext-ngram-q8-2026-12: run it only if t8j passes. Weights k10 = ukisai Q5_K_L 0142554, arm k10j against t8j. Needs iogpu.wired_limit_mb=124518; estimated wired peak at 256K is ~111 GB. Q4_K_L is covered by t8, because its gain comes from the Q8_0 n-gram table. Q4_K_M, Q5_K_S and Q5_K_M have worse KLD than IQ4_XS.",
       "links": [
         {
-          "kind": "reference",
+          "kind": "doc",
           "label": "research/swift-flashnext-larger-quants-20261214.md",
-          "href": "research/swift-flashnext-larger-quants-20261214.md"
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/swift-flashnext-larger-quants-20261214.md"
         },
         {
           "kind": "reference",

@@ -13,7 +13,12 @@ PLACEHOLDER = "<!-- CAMPAIGNS_JSON -->"
 
 
 def _reference(url: str) -> dict:
-    return {"kind": "reference", "label": urlparse(url).netloc or url, "href": url}
+    """An external URL, or a repo-relative path that links to the file on GitHub."""
+    parsed = urlparse(url)
+    if not parsed.scheme:
+        path = url.lstrip("/")
+        return {"kind": "doc", "label": path, "href": f"{REPO_URL}/blob/main/{path}"}
+    return {"kind": "reference", "label": parsed.netloc or url, "href": url}
 
 
 def _campaign_links(cid: str, links: dict) -> list[dict]:

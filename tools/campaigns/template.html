@@ -99,6 +99,7 @@ a.lb:hover{background:var(--surface-2); border-color:var(--baseline); color:var(
 a.lb i{font-size:15px; color:inherit}
 a.tlink{display:inline-flex; align-items:center; gap:3px; color:var(--accent); text-decoration:none; white-space:nowrap}
 a.tlink i{font-size:14px; color:var(--ink-2)}
+a.tlink span{display:inline-block; max-width:16ch; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom}
 a.tlink:hover span{text-decoration:underline}
 .links .more{color:var(--muted)}
 tr.none td{text-align:center; color:var(--muted); padding:28px}
@@ -301,7 +302,7 @@ const CT = window.CT = {
 const expanded = new Set();
 
 const LINK_ICONS = {plan:"ti-file-text", summary:"ti-list-check", report:"ti-chart-bar", demo:"ti-player-play",
-  pr:"ti-git-pull-request", branch:"ti-git-branch", reference:"ti-external-link"};
+  pr:"ti-git-pull-request", branch:"ti-git-branch", doc:"ti-file-description", reference:"ti-external-link"};
 const KIND_LABELS = {summary:"Summary", demo:"Demo", branch:"Branch"};
 
 // The first report is the main link. Every other link keeps its order.
@@ -312,6 +313,7 @@ function splitLinks(links){
 function linkLabel(l){
   if(l.kind === "pr") return "PR " + l.label;
   if(l.kind === "plan") return l.label === "plan.md" ? "Plan" : l.label;
+  if(l.kind === "doc") return l.label.split("/").pop();
   return KIND_LABELS[l.kind] || l.label;
 }
 function linkAnchor(l, cls, text, icon){

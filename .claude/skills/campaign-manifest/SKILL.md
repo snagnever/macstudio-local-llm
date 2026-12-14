@@ -29,6 +29,8 @@ Required in every manifest: `id`, `title`, `status`, `track`, `created`.
 - `links` has `plans`, `reports`, `demos`, `prs`, `references`, `summary` and `branch`.
 - `links.plans`, `links.demos` and `links.summary` are paths inside the campaign directory.
 - `links.reports` are file names inside `reports/`. `links.prs` are integers.
+- `references` (in `links` or in a backlog idea) are full URLs or repo-relative paths, such as `research/note.md`.
+  The page links a repo path to the file on GitHub and shows it as a `doc` link.
 
 Required by status:
 
