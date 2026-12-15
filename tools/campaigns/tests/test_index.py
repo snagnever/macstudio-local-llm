@@ -99,3 +99,12 @@ def test_token_counts_pass_through_to_the_index():
     c = build_index([camp(tokens_out=27, tokens_in=111)], [])["campaigns"][0]
     assert (c["tokens_out"], c["tokens_in"]) == (27, 111)
     assert build_index([camp()], [])["campaigns"][0]["tokens_out"] is None
+
+
+def test_github_file_references_are_docs_named_by_their_path():
+    from index import _reference
+    url = "https://github.com/other/repo/blob/main/research/note-20261209.md"
+    assert _reference(url) == {"kind": "doc", "label": "research/note-20261209.md", "href": url}
+    assert _reference("https://github.com/other/repo")["kind"] == "reference"
+    assert _reference("https://huggingface.co/a/b") == {"kind": "reference", "label": "huggingface.co",
+                                                        "href": "https://huggingface.co/a/b"}

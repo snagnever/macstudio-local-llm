@@ -146,7 +146,7 @@ LINKS = [
 
 
 def _link_consts() -> str:
-    names = ("ARTIFACT_KINDS", "ARTIFACT_LABELS", "KIND_LABELS")
+    names = ("ARTIFACT_KINDS", "ARTIFACT_LABELS", "KIND_LABELS", "FORMATS")
     return "\n".join(re.search(rf"^const {n} = .*?;$", TEMPLATE, re.M).group(0) for n in names)
 
 
@@ -178,30 +178,13 @@ console.log(JSON.stringify({{artifacts: r.artifacts.map(l => l.href), refs: r.re
                                  "more": 1, "fewMore": 0}
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-def test_artifact_label_names_the_kind_and_the_file():
-    links = [LINKS[2], {"kind": "demo", "label": "demo/", "href": "d"}, LINKS[1]]
-    script = _link_consts() + "\n" + _js_function("artifactLabel") + f"""
-console.log(JSON.stringify({json.dumps(links)}.map(artifactLabel)));
-"""
-    assert _run_node(script) == ["Open report · a.html", "Open demo · demo/", "Open summary · summary.md"]
-
-
 def test_artifact_links_have_a_tint_and_reference_links_are_gray_text():
     art = _css_rule("a.art")
     assert "color-mix(in srgb, var(--accent)" in art and "color:var(--accent-fill)" in art
     assert "color:var(--ink-2)" in _css_rule("a.ref")
     assert "text-overflow:ellipsis" in _css_rule("a.ref span")
-    assert "background:var(--accent-fill)" in _css_rule("a.lb.art")
+    assert "max-width:none" in _css_rule(".links.full a.ref span")
     assert TEMPLATE.count("--accent-fill:") == 3 and TEMPLATE.count("--on-accent:") == 3
-
-
-def test_detail_panel_shows_results_after_the_verdict(page):
-    verdict = page.index('field("Verdict"')
-    results = page.index('field("Results"')
-    assert verdict < results < page.index('field("Metrics"')
-    assert results < page.index('field("References"') < page.index('field("ID"')
-    assert 'field("Links"' not in page
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
@@ -210,22 +193,27 @@ def test_link_label_names_each_kind():
              {"kind": "branch", "label": "feat/x", "href": "t"},
              {"kind": "demo", "label": "demo/", "href": "d"},
              {"kind": "doc", "label": "research/note-20261214.md", "href": "n"}]
-    script = _link_consts() + "\n" + _js_function("linkLabel") + f"""
-console.log(JSON.stringify({json.dumps(LINKS + extra)}.map(linkLabel)));
+    fns = "\n".join(_js_function(n) for n in ("fileName", "linkLabel", "shortLabel"))
+    script = _link_consts() + "\n" + fns + f"""
+const links = {json.dumps(LINKS + extra)};
+console.log(JSON.stringify({{full: links.map(linkLabel), short: links.map(shortLabel)}}));
 """
-    assert _run_node(script) == ["Plan", "Summary", "a.html", "b.html", "PR #84", "example.org",
-                                 "plan-runtime-refresh.md", "Branch", "Demo", "note-20261214.md"]
+    # The detail panel names the file or what the link is. The table names a doc by its format.
+    assert _run_node(script) == {
+        "full": ["Plan", "Summary", "a.html", "b.html", "PR #84", "example.org",
+                 "plan-runtime-refresh.md", "Branch", "Demo demo", "note-20261214.md"],
+        "short": ["Plan", "Summary", "Report", "Report", "#84", "example.org",
+                  "Plan", "Branch", "Demo", "Markdown"]}
+
+
+def test_detail_panel_shows_every_link_after_the_verdict(page):
+    assert page.index('field("Verdict"') < page.index('field("Links", linkList(c.links)') < page.index('field("Metrics"')
+    assert 'field("Results"' not in page and 'field("References"' not in page
 
 
 def test_table_view_lists_backlog_ideas(page):
     assert "CT.views.table = function(root, campaigns, backlog)" in page
     assert "No campaign or idea matches the filters." in page
-
-
-def test_table_link_text_is_cut_with_an_ellipsis():
-    rule = re.search(r"a\.tlink span\{[^}]*\}", TEMPLATE)
-    assert rule, "a.tlink span rule not found"
-    assert "text-overflow:ellipsis" in rule.group(0) and "max-width" in rule.group(0)
 
 
 def test_doc_links_have_an_icon():
