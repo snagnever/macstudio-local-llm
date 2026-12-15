@@ -132,21 +132,20 @@ a.lb{display:inline-flex; align-items:center; gap:5px; color:var(--ink-2); text-
   border:1px solid var(--border); border-radius:7px; padding:3px 9px; white-space:nowrap}
 a.lb:hover{background:var(--surface-2); border-color:var(--baseline); color:var(--ink)}
 a.lb i{font-size:15px; color:inherit}
-/* artifact links (report, demo, summary) are filled; reference links are muted */
-a.lb.art, a.art{background:var(--accent-fill); border-color:var(--accent-fill); color:var(--on-accent); font-weight:500}
-a.lb.art{padding:6px 12px; font-size:0.8rem; max-width:100%}
+/* artifact links (report, demo, summary) have an accent tint; reference links are gray text */
+a.lb.art{background:var(--accent-fill); border-color:var(--accent-fill); color:var(--on-accent); font-weight:500;
+  padding:6px 12px; font-size:0.8rem; max-width:100%}
+a.lb.art:hover{background:var(--accent-fill); border-color:var(--accent-fill); color:var(--on-accent); filter:brightness(1.12)}
 a.lb.art span{overflow:hidden; text-overflow:ellipsis}
-a.lb.art:hover, a.art:hover{background:var(--accent-fill); border-color:var(--accent-fill); color:var(--on-accent); filter:brightness(1.12)}
-a.art{display:inline-flex; align-items:center; gap:4px; text-decoration:none; white-space:nowrap; border:1px solid var(--accent-fill);
-  border-radius:6px; padding:1px 7px}
+a.art{display:inline-flex; align-items:center; gap:4px; text-decoration:none; white-space:nowrap; font-weight:500;
+  background:color-mix(in srgb, var(--accent) 14%, transparent); color:var(--accent-fill); border-radius:6px; padding:1px 7px}
+a.art:hover{background:color-mix(in srgb, var(--accent) 24%, transparent)}
 a.art i{font-size:14px}
-a.ref{display:inline-flex; align-items:center; color:var(--muted); text-decoration:none; padding:2px}
+a.ref{display:inline-flex; align-items:center; gap:3px; color:var(--ink-2); text-decoration:none; white-space:nowrap}
 a.ref:hover{color:var(--ink)}
-a.ref i{font-size:16px}
-/* a reference link shows its text only when the icon font did not load */
-a.ref span{display:none}
-.no-icons a.ref{color:var(--ink-2)}
-.no-icons a.ref span{display:inline; max-width:9ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+a.ref:hover span{text-decoration:underline}
+a.ref i{font-size:14px; color:var(--muted)}
+a.ref span{display:inline-block; max-width:12ch; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom}
 a.tlink{display:inline-flex; align-items:center; gap:3px; color:var(--accent); text-decoration:none; white-space:nowrap}
 a.tlink i{font-size:14px; color:var(--ink-2)}
 a.tlink span{display:inline-block; max-width:16ch; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom}
@@ -490,12 +489,12 @@ function linkAnchor(l, cls, text, icon){
     icon ? el("i", {class:"ti " + (LINK_ICONS[l.kind] || "ti-link"), "aria-hidden":"true"}) : null,
     el("span", {text:text}));
 }
-// Table cell: filled artifact links first, then reference links as icons only.
+// Table cell: tinted artifact links first, then reference links as gray text.
 function linkCell(links){
   const cell = cellLinks(links, 3, 3);
   return el("div", {class:"links"},
     cell.artifacts.map(l => linkAnchor(l, "art", ARTIFACT_LABELS[l.kind], true)),
-    cell.refs.map(l => { const a = linkAnchor(l, "ref", linkLabel(l), true); a.title = linkLabel(l); a.setAttribute("aria-label", linkLabel(l)); return a; }),
+    cell.refs.map(l => linkAnchor(l, "ref", l.kind === "pr" ? l.label : linkLabel(l), true)),
     cell.more ? el("span", {class:"more", text:"+" + cell.more}) : null);
 }
 // Detail panel: one filled button per artifact, and one text link per reference.
@@ -768,8 +767,5 @@ readHash();
 syncControls();
 CT.render();
 measureBar();
-// Reference links are icons only. When the icon font does not load, they show their text.
-function checkIcons(){ document.body.classList.toggle("no-icons", ![...document.fonts].some(f => f.family.replace(/"/g, "") === "tabler-icons" && f.status === "loaded")); }
-if(document.fonts && document.fonts.ready) document.fonts.ready.then(checkIcons);
 })();
 </script>

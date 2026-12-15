@@ -187,10 +187,12 @@ console.log(JSON.stringify({json.dumps(links)}.map(artifactLabel)));
     assert _run_node(script) == ["Open report · a.html", "Open demo · demo/", "Open summary · summary.md"]
 
 
-def test_artifact_links_are_filled_and_reference_links_are_muted():
+def test_artifact_links_have_a_tint_and_reference_links_are_gray_text():
     art = _css_rule("a.art")
-    assert "background:var(--accent-fill)" in art and "color:var(--on-accent)" in art
-    assert "color:var(--muted)" in _css_rule("a.ref")
+    assert "color-mix(in srgb, var(--accent)" in art and "color:var(--accent-fill)" in art
+    assert "color:var(--ink-2)" in _css_rule("a.ref")
+    assert "text-overflow:ellipsis" in _css_rule("a.ref span")
+    assert "background:var(--accent-fill)" in _css_rule("a.lb.art")
     assert TEMPLATE.count("--accent-fill:") == 3 and TEMPLATE.count("--on-accent:") == 3
 
 
@@ -389,8 +391,3 @@ def test_kpi_strip_follows_the_filters(page):
     # The strip replaces the count that sat on the tab row.
     assert 'id="count"' not in page
     assert 'field("Tokens"' in page
-
-
-def test_reference_links_show_text_when_the_icon_font_is_missing(page):
-    assert "display:inline" in _css_rule(".no-icons a.ref span")
-    assert 'classList.toggle("no-icons"' in page
