@@ -564,6 +564,15 @@ print(f"{int(ok)} {found_factor} {found_ctx}")
       if [[ "${QF_SPLASH_TAG:-1.7.8}" == 1.8.1 && "$SVER" == 1.7.8 && "$CAND" != k2k ]]; then
         SBIN="$OPT/splash-v1.8.1/bin/splash"; SREV=v1.8.1; SVER=1.8.1
       fi
+      # qwen4-vs-flashnext-2026-12, stage O: QF_SPLASH_VISION=1 serves k2k or q6k with its vision projector. The
+      # campaign's splash-vision.sh stands in for the binary: it drops --language-only and adds --model-dir and
+      # --mmproj from the pinned HF snapshot, then runs the same Splash binary.
+      case "${QF_SPLASH_VISION:-0}" in 0|1) ;; *) echo "QF_SPLASH_VISION must be 0 or 1" >&2; exit 64 ;; esac
+      if [[ "${QF_SPLASH_VISION:-0}" == 1 ]]; then
+        [[ "$CAND" == k2k || "$CAND" == q6k ]] || { echo "QF_SPLASH_VISION is for k2k and q6k only" >&2; exit 64; }
+        export QF_SPLASH_REAL_BIN="$SBIN"; SBIN="$REPO/bench/qwen4-vs-flashnext-2026-12/scripts/splash-vision.sh"
+        SREV="$SREV-vis"
+      fi
       case "$CAND" in k[1-8][fghj]|z[0-4]h|q4j|i2sj|k2k|q4k|q8k|q6k|spk|lqk) KVF="$KVF$DRAFT_ARGS$SPLASH_XARGS"; REVX="$REVX$SPLASH_REVX" ;; esac
       REV="$SREV-verify-$VR$REVX"
       export SPLASH_MODEL="$MODEL_ID_PREF" SPLASH_REVISION="$MODEL_REV" QWEN38_CTX_SIZE="$CTX"

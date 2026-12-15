@@ -59,6 +59,15 @@ if [[ -n "$LORA_IN" ]]; then
   [[ -f "$LORA_IN/adapter_config.json" ]] || { echo "run-arm: no PEFT adapter in $LORA_IN" >&2; exit 66; }
   XARGS="$XARGS --lora $LORA_IN"; REVX="$REVX-lora"
 fi
+# Stage O: ARM_VISION=1 serves k2k or q6h with its vision projector on Splash 1.7.8 (the RC reads QF_SPLASH_VISION
+# and runs scripts/splash-vision.sh in place of the binary).
+VISION_IN="${ARM_VISION:-0}"
+case "$VISION_IN" in
+  0) ;;
+  1) [[ "$ARM" == k2k || "$ARM" == q6h ]] || { echo "run-arm: ARM_VISION is for k2k and q6h only" >&2; exit 64; }
+     [[ "$SPLASH_TAG_IN" == 1.7.8 ]] || { echo "run-arm: ARM_VISION needs Splash 1.7.8" >&2; exit 64; } ;;
+  *) echo "run-arm: ARM_VISION must be 0 or 1: $VISION_IN" >&2; exit 64 ;;
+esac
 
 # A clean slate: nothing of the caller's Claude, Anthropic or Splash settings may reach the arm.
 for v in $(compgen -e); do
@@ -66,7 +75,7 @@ for v in $(compgen -e); do
 done
 
 export FLASHNEXT_RESULTS_DIR="$HERE/results" FLASHNEXT_LOGS_DIR="$HERE/logs"
-export FLASHNEXT_SPLASH_TAG=1.7.8 QF_SPLASH_TAG="$SPLASH_TAG_IN"
+export FLASHNEXT_SPLASH_TAG=1.7.8 QF_SPLASH_TAG="$SPLASH_TAG_IN" QF_SPLASH_VISION="$VISION_IN"
 export FLASHNEXT_SPLASH_XARGS="$XARGS"
 export FLASHNEXT_SPLASH_REVX="$REVX"
 export TOOLCALL_SAMPLING="$SAMPLING" AB_T1_SAMPLING="$SAMPLING"

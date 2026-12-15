@@ -432,6 +432,15 @@ Pare e pergunte ao usuário quando:
 - Depois: `page_check.py` em cada resposta; registrar timeout, wall, tokens de saída (log do Splash) e se a página roda. Comparar 1200 s e 2400 s em `results/etapa-n.md`.
 - Roda depois que a Etapa M termina: `CAMPAIGN_STAGES=n bash scripts/campaign.sh`. A fila devolve o servidor do usuário na porta 8585 no fim.
 
+### Task 10e: Etapa O — 3D com a visão ligada (pedido do usuário, 15/12)
+
+- Nas Etapas D e N, o OpenCode mandou a prévia PNG ao servidor, e o servidor recusou (`--language-only`). O OpenCode encerra a sessão nesse erro, antes da autoconferência. Isso aconteceu em 34 de 46 sessões do `k2` e em 25 de 40 do `q6`.
+- `queue-o.txt`: o `k2k` e o `q6h` servidos com o projetor de visão (`ARM_VISION=1` no `run-arm.sh`; `splash-vision.sh` tira o `--language-only` e põe `--model-dir` e `--mmproj` do snapshot fixado, como o `serve-vision.sh` da Etapa D). O resto é igual à Etapa D: perfil `agente`, esforço, sampling e Splash 1.7.8.
+- Primeiro, um smoke por braço (`tasks/smoke-image.md`, `vision_smoke.py`): a sessão precisa ler um PNG e seguir. Se um smoke falhar, a linha `smoke-gate` para a fila.
+- Depois, as tarefas de 3D (`gear-city`, `horse`, `rubik`), 3 reps por braço, com `--limit-s 2400` nos dois. Assim o `k2` contra a Etapa N isola a visão.
+- Respostas em `results/specialist/<tarefa>/<pack>-vis-r<N>/`; o `rules.json` não as lê. Pares cegos novos com a chave em `logs/pairs-key-o.json`. Registro: wall, timeout, erro de imagem, `page_check`, RSS e tok/s. Resultado em `results/etapa-o.md`.
+- No fim, a fila devolve o servidor do usuário na porta 8585 como antes (mesma seleção, com `--language-only`).
+
 ### Task 11: Etapa F — fechamento
 
 - [ ] **Step 1:** `results/summary.md` com as respostas às 7 perguntas, o `rules.json`, a ressalva de quant do `lq` e um veredito por categoria.
