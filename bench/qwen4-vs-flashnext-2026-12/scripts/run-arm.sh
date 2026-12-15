@@ -52,7 +52,10 @@ case "$SPLASH_TAG_IN" in
   1.7.8) ;;
   1.8.1) [[ "$SPACK" == k2 ]] && { echo "run-arm: Splash 1.8.1 is for the Qwen4 arms only" >&2; exit 64; }
          REVX="$REVX-s181" ;;
-  *) echo "run-arm: ARM_SPLASH_TAG must be 1.7.8 or 1.8.1: $SPLASH_TAG_IN" >&2; exit 64 ;;
+  # Stage P: the Longtail-SWE run serves k2k and q6h on Splash 1.8.2.
+  1.8.2) [[ "$ARM" == k2k || "$ARM" == q6h ]] || { echo "run-arm: Splash 1.8.2 is for k2k and q6h only" >&2; exit 64; }
+         REVX="$REVX-s182" ;;
+  *) echo "run-arm: ARM_SPLASH_TAG must be 1.7.8, 1.8.1 or 1.8.2: $SPLASH_TAG_IN" >&2; exit 64 ;;
 esac
 if [[ -n "$LORA_IN" ]]; then
   [[ "$SPLASH_TAG_IN" == 1.8.1 ]] || { echo "run-arm: ARM_LORA needs ARM_SPLASH_TAG=1.8.1" >&2; exit 64; }

@@ -560,9 +560,13 @@ print(f"{int(ok)} {found_factor} {found_ctx}")
       [[ "$CAND" == k2k || "$CAND" == q[48]k || "$CAND" == q6k || "$CAND" == spk || "$CAND" == lqk ]] && { SBIN="$SPLASH_178"; SREV=v1.7.8; SVER=1.7.8; }
       # qwen4-vs-flashnext-2026-12, stage M: QF_SPLASH_TAG=1.8.1 moves these arms to Splash 1.8.1, the first with
       # --lora (a PEFT adapter applied at runtime). The default stays 1.7.8, the runtime of stages A to E.
-      case "${QF_SPLASH_TAG:-1.7.8}" in 1.7.8|1.8.1) ;; *) echo "QF_SPLASH_TAG must be 1.7.8 or 1.8.1" >&2; exit 64 ;; esac
+      # Stage P: QF_SPLASH_TAG=1.8.2 moves these arms, k2k included, to Splash 1.8.2 (the Longtail-SWE run).
+      case "${QF_SPLASH_TAG:-1.7.8}" in 1.7.8|1.8.1|1.8.2) ;; *) echo "QF_SPLASH_TAG must be 1.7.8, 1.8.1 or 1.8.2" >&2; exit 64 ;; esac
       if [[ "${QF_SPLASH_TAG:-1.7.8}" == 1.8.1 && "$SVER" == 1.7.8 && "$CAND" != k2k ]]; then
         SBIN="$OPT/splash-v1.8.1/bin/splash"; SREV=v1.8.1; SVER=1.8.1
+      fi
+      if [[ "${QF_SPLASH_TAG:-1.7.8}" == 1.8.2 && "$SVER" == 1.7.8 ]]; then
+        SBIN="$OPT/splash-v1.8.2/bin/splash"; SREV=v1.8.2; SVER=1.8.2
       fi
       # qwen4-vs-flashnext-2026-12, stage O: QF_SPLASH_VISION=1 serves k2k or q6k with its vision projector. The
       # campaign's splash-vision.sh stands in for the binary: it drops --language-only and adds --model-dir and

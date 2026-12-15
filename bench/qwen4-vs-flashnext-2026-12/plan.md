@@ -441,6 +441,38 @@ Pare e pergunte ao usuário quando:
 - Respostas em `results/specialist/<tarefa>/<pack>-vis-r<N>/`; o `rules.json` não as lê. Pares cegos novos com a chave em `logs/pairs-key-o.json`. Registro: wall, timeout, erro de imagem, `page_check`, RSS e tok/s. Resultado em `results/etapa-o.md`.
 - No fim, a fila devolve o servidor do usuário na porta 8585 como antes (mesma seleção, com `--language-only`).
 
+### Task 10f: Etapa P — Longtail-SWE no Qwen4 Q6 e no Flash-Next, na Splash 1.8.2 (pedido do usuário, 15/12)
+
+**Pergunta.** Em issues reais e recentes, o Qwen4 Q6 (`q6h`, sem LoRA) resolve tantas tarefas quanto o Flash-Next (`k2k`)? Em quanto tempo e com quantos tokens? A validação com o `oracle` (`results/longtail-docker.md`) mostrou que o Docker do Studio roda o Longtail-SWE. O usuário aprovou a rodada ("Sim, peça a rodada") e pediu a Splash mais recente ("use o splash mais recente para rodar").
+
+- **Sorteio** (`longtail_sample.py`, `results/longtail/sample-order.json`): dataset `longtail-swe/longtail-swe` 1.1.0, fixado pelo hash `ae541b836c71…` (`-d longtail-swe/longtail-swe@sha256:…`), split `hard`. Sem Elixir e Julia, que falham por emulação: sobram 152 tarefas. Cotas: Scala 7, F# 6, Dart 6, Haskell 6, R 5, Swift 5, Clojure 5, Lua 5, OCaml 5, Kotlin 5, Erlang 5. Dentro de cada linguagem, a ordem é a de `md5('42' || instance_id)`. As 8 tarefas que passaram na validação são a primeira da sua linguagem nessa ordem e contam como triadas (`results/longtail/triage-prior.json`).
+- **Triagem** (`longtail-triage.sh`, `longtail_triage.py`): o `oracle` roda em cada tarefa, uma por vez, com o servidor do usuário no ar. Uma tarefa que falha roda de novo. Duas falhas excluem a tarefa, com o motivo, e a próxima da mesma linguagem entra. Uma linguagem sem tarefas passa as vagas para a linguagem com mais tarefas restantes. A lista final (`results/longtail/tasks-60.json`, `ids-a.txt`, `ids-b.txt`) e as excluídas são commitadas antes de qualquer modelo rodar, e não mudam depois.
+- **Runtime:** Splash **1.8.2** (14/12) nos dois braços, em `~/.local/opt/qwen38/splash-v1.8.2`, instalada pelo `install-runtime.sh` com o SHA-256 da release (`8c4c9fa8…`, commit `dc47951`). A versão fica fixa até o fim da etapa. As outras etapas usaram a 1.7.8 (e a M, a 1.8.1): os tempos não são comparáveis entre etapas. Se a 1.8.2 falhar num braço, a etapa para; nenhum braço roda em outra versão.
+- **Braços:** os mesmos pesos, contexto (262144), esforço (`k2k` `xhigh`, `q6h` `high`), sampling do fabricante (perfil `agente`) e limites de memória da campanha (`run-arm.sh` com `ARM_SPLASH_TAG=1.8.2`). Nenhum recurso novo opcional: sem KV de 4 bits (`nvfp4`), sem LoRA, sem Energy Mode (`--gpu-share` fica no padrão 100). O `q6h` mantém o draft fixado da campanha (`RadixArk/Qwen4-35B-A3B-Dflash2` `cb9d9b2`), e não o draft novo da Inco.
+- **Padrões que mudaram da 1.7.8 para a 1.8.2** (pelo `splash serve --help` das duas versões e pelas notas das releases 1.8.0 a 1.8.2):
+
+  | padrão | 1.7.8 | 1.8.2 | valor efetivo nos dois braços |
+  |---|---|---|---|
+  | `--kv-format` | `int8` | `int8` (`nvfp4` é opcional) | `int8` |
+  | `--activations` | `auto` no Qwen4 | `bf16` no Qwen4 | `bf16`: no M4 Max o `auto` também fica em `bf16` (o `auto` só arredonda no M5) |
+  | `--ple-file-cache` | não existe | `auto` | desligado: o `auto` só vale para checkpoint MLX, e os dois braços são GGUF |
+  | `--gpu-share` | não existe | 100 | 100 |
+  | draft do Qwen4 | RadixArk | Inco DFlash2 numa partida online sem pino | RadixArk `cb9d9b2` (a campanha fixa o draft e roda `--offline`) |
+  | tabela n-gram de GGUF dividido | Q8_0 | BF16, se houver | registrado no smoke (log do Splash) |
+
+- **Agente:** `terminus-2`, harbor 0.8.0, `-n 1`, uma tentativa por tarefa, `--no-delete` (as imagens ficam), o timeout do agente definido pelo dataset (3600 s, multiplicador 1.0) igual nos dois braços, e o sampling do braço como kwargs do agente, como no Terminal-Bench da Etapa M (`run-longtail.sh`).
+- **Ordem** (`queue-p.txt`, com `CAMPAIGN_STAGES=p bash scripts/campaign.sh`): smoke de 3 tarefas por braço (`results/longtail/smoke.ids`), depois o `q6h` nas 60, depois o `k2k` nas 60. Antes das tarefas de cada job, `server_smoke.py` confere que o modelo carrega, que uma tool call funciona, que a resposta é coerente e que o cache de prefixo é reusado no segundo turno, e anota tok/s e memória de pico. Os scripts comparam o código do erro HTTP, e não o texto (a 1.8.2 mudou o texto do 503 `runtime_unavailable`). O smoke do `k2k` é também o teste de memória, com o Docker em 12 GB e o modelo gerando.
+- **Guarda** (`longtail_guard.sh`, a cada 5 s): memória livre (páginas livres + especulativas) abaixo de 8 GB em duas amostras seguidas, ou disco livre abaixo de 300 GB, para a fila (`logs/STOP`) e interrompe o harbor. O contexto não diminui para caber.
+- **Tempo:** a estimativa do pedido é de 21 h no Q6 e 35 h no Flash-Next, mais cerca de 4 h de testes por braço. Depois das 10 primeiras tarefas de cada braço (`ids-a.txt`), `longtail_report.py --gate` projeta as 60. A fila para se a projeção passar de 2× a estimativa (50 h no Q6, 78 h no Flash-Next). Com a 1.8.2, a projeção substitui a estimativa nos relatos.
+- **Servidor:** a fila troca o modelo da porta 8585 pelo procedimento da campanha (`queue.sh`), depois de conferir que ninguém usa o servidor. Em toda saída, a fila devolve o servidor do usuário (Flash-Next na Splash 1.7.8, a configuração de hoje). A troca definitiva para a 1.8.2 é outra decisão do usuário.
+- **Docker:** a VM sobe de 4096 para 12288 MiB, sem nenhum container em uso. A última linha da fila devolve o arquivo de configuração original (`logs/longtail/docker-settings-orig-p.json`). As imagens existentes não são apagadas.
+- **Validade:**
+  - Uma falha de infraestrutura (Docker, rede, servidor, verificador) roda de novo uma vez, no job `<job>-retry`. Conta como falha de modelo, sem nova tentativa: `AgentTimeoutError`, `ContextLengthExceededError` e `OutputLengthExceededError`.
+  - Os containers têm internet. `longtail_report.py` marca a tarefa quando um comando do agente acessa o repositório de origem no GitHub ou roda `git fetch`, `pull`, `clone` ou `ls-remote`. O placar sai com e sem as tarefas marcadas, com o mesmo critério nos dois braços.
+  - O relatório conta `Illegal instruction` na saída do terminal: a emulação pode quebrar comandos do agente mesmo quando o `oracle` passa.
+- **Regra de leitura:** McNemar exato nas 60 tarefas pareadas. Sem diferença significativa (p ≥ 0.05), o texto diz "não detectamos diferença", e não "são iguais". O placar não é comparável com o público: sem Elixir e Julia, dataset 1.1.0, outro agente.
+- **Entrega:** `results/longtail-swe.md` (placar por braço, tabela por tarefa e por linguagem, McNemar, só-um-passa, timeouts, wall mediano e total, tokens de saída, passos e limites) e o `summary.md` atualizado. Nada além das 60 tarefas e dos dois braços.
+
 ### Task 11: Etapa F — fechamento
 
 - [x] **Step 1:** `results/summary.md` com as respostas às 7 perguntas, o `rules.json`, a ressalva de quant do `lq` e um veredito por categoria.
