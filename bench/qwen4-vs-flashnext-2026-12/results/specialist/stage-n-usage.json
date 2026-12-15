@@ -1,0 +1,128 @@
+{
+ "gear-city/k2-r1": {
+  "calls": 25,
+  "started": 25,
+  "output_tokens": 91212,
+  "from": "2026-12-10T10:12:30",
+  "to": "2026-12-10T10:32:40"
+ },
+ "gear-city/k2-r2": {
+  "calls": 7,
+  "started": 8,
+  "output_tokens": 118665,
+  "from": "2026-12-10T10:31:57",
+  "to": "2026-12-10T10:52:08"
+ },
+ "gear-city/k2-r3": {
+  "calls": 38,
+  "started": 38,
+  "output_tokens": 100843,
+  "from": "2026-12-10T10:52:08",
+  "to": "2026-12-10T11:12:18"
+ },
+ "gear-city/k2-t2400-r1": {
+  "calls": 55,
+  "started": 57,
+  "output_tokens": 133074,
+  "from": "2026-12-14T19:03:29",
+  "to": "2026-12-14T19:24:50"
+ },
+ "gear-city/k2-t2400-r2": {
+  "calls": 30,
+  "started": 30,
+  "output_tokens": 102925,
+  "from": "2026-12-14T19:24:41",
+  "to": "2026-12-14T19:41:59"
+ },
+ "gear-city/k2-t2400-r3": {
+  "calls": 72,
+  "started": 73,
+  "output_tokens": 216797,
+  "from": "2026-12-14T19:41:34",
+  "to": "2026-12-14T20:21:44"
+ },
+ "gear-city/q6-r1": {
+  "calls": 6,
+  "started": 7,
+  "output_tokens": 47522,
+  "from": "2026-12-10T11:15:12",
+  "to": "2026-12-10T11:21:45"
+ },
+ "gear-city/q6-r2": {
+  "calls": 40,
+  "started": 41,
+  "output_tokens": 126665,
+  "from": "2026-12-10T11:21:36",
+  "to": "2026-12-10T11:40:46"
+ },
+ "gear-city/q6-r3": {
+  "calls": 11,
+  "started": 10,
+  "output_tokens": 159689,
+  "from": "2026-12-10T11:40:37",
+  "to": "2026-12-10T12:00:06"
+ },
+ "rafflesia/k2-r1": {
+  "calls": 29,
+  "started": 31,
+  "output_tokens": 76226,
+  "from": "2026-12-10T13:38:24",
+  "to": "2026-12-10T13:56:14"
+ },
+ "rafflesia/k2-r2": {
+  "calls": 13,
+  "started": 14,
+  "output_tokens": 106797,
+  "from": "2026-12-10T13:55:02",
+  "to": "2026-12-10T14:15:12"
+ },
+ "rafflesia/k2-r3": {
+  "calls": 12,
+  "started": 13,
+  "output_tokens": 110870,
+  "from": "2026-12-10T14:16:04",
+  "to": "2026-12-10T14:36:14"
+ },
+ "rafflesia/k2-t2400-r1": {
+  "calls": 59,
+  "started": 60,
+  "output_tokens": 98760,
+  "from": "2026-12-14T20:24:08",
+  "to": "2026-12-14T20:44:51"
+ },
+ "rafflesia/k2-t2400-r2": {
+  "calls": 65,
+  "started": 66,
+  "output_tokens": 80021,
+  "from": "2026-12-14T20:44:41",
+  "to": "2026-12-14T21:04:43"
+ },
+ "rafflesia/k2-t2400-r3": {
+  "calls": 46,
+  "started": 45,
+  "output_tokens": 115651,
+  "from": "2026-12-14T21:04:33",
+  "to": "2026-12-14T21:23:47"
+ },
+ "rafflesia/q6-r1": {
+  "calls": 13,
+  "started": 14,
+  "output_tokens": 77891,
+  "from": "2026-12-10T13:14:08",
+  "to": "2026-12-10T13:24:54"
+ },
+ "rafflesia/q6-r2": {
+  "calls": 11,
+  "started": 12,
+  "output_tokens": 18799,
+  "from": "2026-12-10T13:24:45",
+  "to": "2026-12-10T13:28:23"
+ },
+ "rafflesia/q6-r3": {
+  "calls": 10,
+  "started": 10,
+  "output_tokens": 54754,
+  "from": "2026-12-10T13:28:14",
+  "to": "2026-12-10T13:36:18"
+ }
+}

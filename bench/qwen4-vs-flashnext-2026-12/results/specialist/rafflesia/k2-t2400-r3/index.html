@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rafflesia — a life in ninety seconds</title>
+<!--
+  Rafflesia arnoldii: full lifecycle, rendered as a single-file raymarched film.
+  No libraries, no images, no fonts fetched — every petal, wart, louse-bird-free fly is math.
+  Biology notes:
+   - Rafflesia is a root parasite of Tetrastigma vines: no leaves, stems, or roots of its own.
+   - The bud takes 6-12 months to swell to cabbage size, wine-dark and warded.
+   - Anthesis: the bud seams split and the five leathery lobes force apart within ~a day.
+   - The bloom is up to 1 m across and ~100 kg, heats itself, and reeks of carrion (flies lure).
+   - Senescence: within days it blackens, blisters, slumps, and collapses into pulp.
+-->
+<style>
+  :root{ --gold:#d8b48a; --ink:#e8e2d6; }
+  html,body{ margin:0; height:100%; background:#000; overflow:hidden;
+    font-family:Georgia,'Times New Roman',serif; color:var(--ink); }
+  #gl{ position:fixed; inset:0; width:100%; height:100%; display:block; }
+  .bar{ position:fixed; left:0; right:0; height:7.2vh; background:#000; z-index:5; pointer-events:none; }
+  .bar.top{ top:0; } .bar.bot{ bottom:0; }
+  #ui{ position:fixed; inset:0; z-index:10; pointer-events:none; opacity:0; transition:opacity .9s ease; }
+  #ui.show{ opacity:1; }
+  #chip{ position:absolute; top:calc(7.2vh + 18px); left:28px; letter-spacing:.14em; font-size:11px;
+    text-transform:uppercase; color:#cfc6b4; opacity:.85; }
+  #chip i{ text-transform:none; letter-spacing:.05em; }
+  #tc{ position:absolute; top:calc(7.2vh + 18px); right:28px; font-size:11px; letter-spacing:.22em;
+    color:#8f887a; font-variant-numeric:tabular-nums; }
+  #title{ position:absolute; top:26%; left:0; right:0; text-align:center; opacity:0; }
+  #title h1{ margin:0; font-weight:400; font-size:clamp(34px,7vw,84px); letter-spacing:.42em;
+    text-indent:.42em; color:#efe7d8; text-shadow:0 2px 40px rgba(0,0,0,.9); }
+  #title p{ margin:14px 0 0; font-style:italic; font-size:clamp(12px,1.6vw,18px); letter-spacing:.18em;
+    color:#b7ab95; }
+  #caption{ position:absolute; left:50%; transform:translateX(-50%); bottom:13vh; width:min(760px,86vw);
+    text-align:center; opacity:0; transition:opacity 1s ease; text-shadow:0 2px 24px rgba(0,0,0,.95); }
+  #caption .lbl{ display:block; font-size:11px; letter-spacing:.34em; color:var(--gold);
+    text-transform:uppercase; margin-bottom:9px; }
+  #caption .txt{ font-size:clamp(14px,1.9vw,20px); line-height:1.55; color:#e9e2d3; }
+  #progress{ position:absolute; left:6vw; right:6vw; bottom:max(10px, calc(7.2vh - 26px)); height:3px;
+    background:rgba(255,255,255,.14); pointer-events:auto; cursor:pointer; }
+  #fill{ position:absolute; left:0; top:0; bottom:0; width:0%; background:var(--gold); }
+  #dots{ position:absolute; inset:0; }
+  #dots i{ position:absolute; top:-2px; width:3px; height:7px; margin-left:-1px; background:rgba(255,255,255,.4); }
+  #controls{ position:absolute; left:6vw; bottom:calc(7.2vh - 58px); display:flex; gap:18px; align-items:center;
+    pointer-events:auto; font-size:13px; color:#cfc6b4; }
+  #controls button{ background:none; border:1px solid rgba(255,255,255,.25); color:#e8e2d6; border-radius:2px;
+    font:inherit; font-size:12px; letter-spacing:.1em; padding:3px 10px; cursor:pointer; }
+  #controls button:hover{ border-color:var(--gold); color:var(--gold); }
+  #hint{ position:absolute; right:6vw; bottom:calc(7.2vh - 58px); font-size:11px; letter-spacing:.18em;
+    color:#7d766a; text-transform:uppercase; }
+  #err{ position:fixed; inset:auto 8vw 8vh; z-index:40; background:#100; color:#f88; font:12px/1.5 monospace;
+    padding:14px; display:none; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="bar top"></div><div class="bar bot"></div>
+<div id="ui">
+  <div id="chip"><i>Rafflesia arnoldii</i> · a life in ninety seconds</div>
+  <div id="tc"></div>
+  <div id="title"><h1>RAFFLESIA</h1><p>the giant padma — a parasitic bloom of the rainforest floor</p></div>
+  <div id="caption"><span class="lbl"></span><span class="txt"></span></div>
+  <div id="progress"><div id="fill"></div><div id="dots"></div></div>
+  <div id="controls">
+    <button id="play" title="Play / Pause (space)">❚❚ Pause</button>
+    <button id="restart" title="Restart (R)">⟲ Restart</button>
+    <button id="speed" title="Playback speed">1×</button>
+    <button id="caps" title="Toggle captions (C)">Captions</button>
+  </div>
+  <div id="hint">space · r · ← → · drag timeline</div>
+</div>
+<div id="err"></div>
+<canvas id="probe" width="16" height="16" style="display:none"></canvas>
+<script>
+"use strict";
+/* ============================================================
+   RAFFLESIA — single-file raymarched lifecycle film (raw WebGL1)
+   ============================================================ */
+const canvas = document.getElementById('gl');
+const opts = { alpha:false, antialias:false, depth:false, stencil:false,
+               powerPreference:'high-performance', preserveDrawingBuffer:false };
+let gl = canvas.getContext('webgl', opts) || canvas.getContext('experimental-webgl', opts);
+if (!gl) { // WebGL context creation is stateful: a failed getContext permanently taints a
+           // canvas, so probe on a throwaway canvas first, then claim the real one.
+  const probe = document.getElementById('probe');
+  const p = probe.getContext('webgl', opts) || probe.getContext('experimental-webgl', opts);
+  if (p) { const loss = p.getExtension('WEBGL_lose_context'); if (loss) loss.loseContext(); }
+  gl = canvas.getContext('webgl', opts);
+}
+if (!gl) {
+  const e = document.getElementById('err');
+  e.style.display = 'block';
+  e.textContent = 'WebGL is required to render this film.';
+  throw new Error('no webgl');
+}
+
+const VS = `
+attribute vec2 p;
+void main(){ gl_Position = vec4(p,0.0,1.0); }
+`;
+
+const FS = `
+precision highp float;
+
+uniform vec2  uRes;
+uniform float uTime;      // ambient seconds (wind, drift, flies)
+uniform vec3  uCamPos, uCamTgt;
+uniform float uFov, uAperture, uFocus;
+uniform float uGrow, uOpen, uSen, uDecay;
+uniform vec3  uSun;       // key-light direction (sun or moon)
+uniform vec3  uSunCol;    // key-light color * intensity
+uniform float uNight, uOvercast, uFogAmt, uRain, uWet, uFlash;
+uniform float uFlies, uFire, uExposure, uFade;
+uniform float uLp, uR0, uTh0, uK, uQ;
+uniform float uW0, uSen0, uSen1, uSeal, uWartAmp, uWartW, uDroop;
+uniform float uRingR, uRingTube, uRingY, uColH, uColRingY, uBaseR;
+uniform vec3  uFly[12];
+uniform vec3  uOdor;
+
+const float PI  = 3.141592653589793;
+const float TAU = 6.283185307179586;
+
+vec3 fax, fb1, fb2;
+const vec3 FC  = vec3(0.02,0.42,0.05);
+const vec3 lcA = vec3(-1.90,-0.82,0.55);
+const vec3 lcB = vec3(-0.35,-0.85,1.15);
+
+/* ---------- noise ---------- */
+float hash12(vec2 p){
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+vec2 hash22(vec2 p){
+  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031,0.1030,0.0973));
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.xx + p3.yz) * p3.zy);
+}
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f*f*(3.0-2.0*f);
+  float a = hash12(i), b = hash12(i+vec2(1.0,0.0));
+  float c = hash12(i+vec2(0.0,1.0)), d = hash12(i+vec2(1.0,1.0));
+  return mix(mix(a,b,f.x), mix(c,d,f.x), f.y);
+}
+float fbm(vec2 p){
+  float s = 0.0, a = 0.5;
+  for(int i=0;i<4;i++){ s += a*vnoise(p); p = p*2.03 + vec2(1.7,9.2); a *= 0.5; }
+  return s;
+}
+float sstep(float a, float b, float x){
+  x = clamp((x-a)/(b-a+1e-9), 0.0, 1.0);
+  return x*x*(3.0-2.0*x);
+}
+
+/* ---------- SDF helpers ---------- */
+float sdEll(vec3 p, vec3 r){ return (length(p/r)-1.0)*min(min(r.x,r.y),r.z); }
+float sdSeg(vec3 p, vec3 a, vec3 b, float ra, float rb){
+  vec3 pa = p-a, ba = b-a;
+  float h = clamp(dot(pa,ba)/dot(ba,ba), 0.0, 1.0);
+  return length(pa-ba*h) - mix(ra,rb,h);
+}
+float smin(float a, float b, float k){
+  float h = clamp(0.5+0.5*(b-a)/k, 0.0, 1.0);
+  return mix(b,a,h) - k*h*(1.0-h);
+}
+
+vec3 vinePt(float y){
+  return vec3(0.14*sin(0.30+y*0.7)+0.02, y, 0.14*cos(y*0.7-0.4)-0.02);
+}
+
+/* Tetrastigma leaf: petiole from the vine + a drooping, wind-nudged blade */
+float leafSDF(vec3 p, float fi){
+  vec3 base = vinePt(1.95 + fi*0.35 + 0.15*sin(fi*5.1));
+  float az0 = fi*2.4 + 0.09*sin(uTime*0.55+fi*2.2);
+  vec3 s1 = normalize(vec3(cos(az0)*0.85, -0.42+0.28*sin(fi*3.3+1.0), sin(az0)*0.85));
+  vec3 dir = normalize(s1 + vec3(0.0, 0.06*sin(uTime*0.8+fi*1.7), 0.0));
+  float pet = sdSeg(p, base, base+dir*0.42, 0.013, 0.008);
+  vec3 lp = p - base;
+  vec3 w = normalize(cross(dir, vec3(0.0,1.0,0.0)) + vec3(1e-4,0.0,1e-4));
+  float px = dot(lp,dir), py = lp.y + 0.12*px*px, pz = dot(lp,w);
+  float blade = (length(vec3((px-0.44)/0.30, py/0.013, pz/0.16)) - 1.0)*0.013;
+  return min(pet, blade);
+}
+
+/* Rafflesia lobes: 5 radial shells, spheroid-curved mid-surface, warded faces, sealed bud tips. */
+float petalsSDF(vec3 p, out float uOut){
+  float r = length(p.xz);
+  float a = atan(p.z, p.x);
+  float d = 1e9; float bestU = 0.0;
+  for(int i=0;i<5;i++){
+    float ai = float(i)*TAU/5.0;
+    float dl = abs(mod(a - ai + PI/5.0, TAU/5.0) - PI/5.0);   // 0..36 deg from lobe center
+    float s = clamp((r - uR0)/max(cos(uTh0),0.06), 0.0, uLp);
+    float u = s/uLp;
+    float th = uTh0 + uK*u;
+    float rho = uR0 + (sin(th)-sin(uTh0))/uK;
+    float ys  = (uLp/uK)*(cos(uTh0)-cos(th)) + uQ*u*u*u;
+    for(int it=0; it<2; it++){
+      float dsr = (rho - r)/max(cos(th), 0.08);
+      float sNew = clamp(s - dsr, 0.0, uLp);
+      float uNew = sNew/uLp;
+      float dU = uNew - u;
+      th  += (uK + uQ*(uNew+u))*dU;
+      rho += uLp*dU*cos(th);
+      ys  += uLp*dU*sin(th) + uQ*(uNew*uNew*uNew - u*u*u);
+      u = uNew; s = sNew;
+    }
+    float dperp = -(r-rho)*sin(th) + (p.y-ys)*cos(th);
+    float wMask = sstep(0.02,0.15,u)*(1.0-0.55*sstep(0.65,1.0,u));
+    vec2 gu = vec2(a*(40.0/TAU), u*uWartW);
+    vec2 gi = floor(gu);
+    float wmax = 0.0;
+    for(int m=0;m<2;m++)
+      for(int n=0;n<2;n++){
+        vec2 cid = gi + vec2(float(m),float(n));
+        vec2 hh = hash22(cid);
+        vec2 cc = cid + vec2(0.12,0.12) + hh*0.76;
+        vec2 dv = gu - cc;
+        float amp = 0.25 + 0.95*hh.x*hh.y;
+        wmax = max(wmax, amp*exp(-dot(dv,dv)*5.5));
+      }
+    dperp -= wmax*uWartAmp*wMask;
+    float dp  = abs(dperp) - (0.015 + 0.15*pow(max(1.0-u,0.0),1.5))*uLp
+               - uSeal*(0.35+0.65*sstep(0.45,1.0,u));
+    float woC = (0.62+0.38*sin(0.9*PI*min(u,1.0)))*(1.0-0.55*sstep(0.75,1.0,u));
+    float woO =  0.55+0.45*sin(0.93*PI*min(u,1.0));
+    float W   = uW0*mix(woC,woO,uOpen);
+    float dlw = dl - W;
+    float dlat = max(dlw, 0.0)*max(r,0.04) + min(dlw, 0.0);
+    float dP = max(dlat, dp + uSen*0.025*(vnoise(vec2(u*14.0, a*5.0))*2.0-1.0)*(0.4+0.6*u));
+    if (dP < d){ d = dP; bestU = u; }
+  }
+  uOut = bestU;
+  float db = length(p - vec3(0.0,-0.045,0.0)) - uBaseR;
+  return min(d, db);
+}
+
+float ringSDF(vec3 p){
+  return length(vec2(length(p.xz)-uRingR, p.y-uRingY)) - uRingTube;
+}
+float columnSDF(vec3 p){
+  float hc = length(p.xz);
+  float dC = max(hc-0.05, max(p.y-uColH, -0.05-p.y));
+  float dT = length(vec2(hc-0.085, p.y-uColRingY)) - 0.028;
+  return min(dC, dT);
+}
+float flowerSDF(vec3 q, out float uOut){
+  float d = petalsSDF(q, uOut);
+  d = min(d, ringSDF(q));
+  d = min(d, columnSDF(q));
+  return d;
+}
+
+float gU; // flower-surface u at hit (for shading)
+float map(vec3 p){
+  vec3 q = p - FC;
+  vec3 f = vec3(dot(q,fb1), dot(q,fb2), dot(q,fax));
+  float uo;
+  float d  = flowerSDF(f, uo);
+  float dS = length(p - FC) - 0.06 - 0.34*uGrow;   // basal swelling on the vine
+  float dV = smin(smin(sdSeg(p,vinePt(-0.95),vinePt(0.75),0.052,0.048),
+                       sdSeg(p,vinePt(0.75),vinePt(2.25),0.048,0.042),0.02),
+                  sdSeg(p,vinePt(2.25),vinePt(3.7),0.042,0.034), 0.02);
+  float dG = p.y + 0.98 + 0.05*(vnoise(p.xz*1.7)-0.5) + 0.02*(vnoise(p.xz*5.3+7.0)-0.5);
+  float dL = 1e9;
+  for(int i=0;i<4;i++){
+    dL = min(dL, leafSDF(p, float(i)));
+  }
+  float dT = sdSeg(p, lcA, lcB, 0.135, 0.105);
+  float dR = min(sdEll(p-vec3(0.75,-0.87,0.90), vec3(0.28,0.16,0.24)),
+                 sdEll(p-vec3(-0.45,-0.90,-1.00), vec3(0.40,0.20,0.35)));
+  float dF = 1e9;
+  for(int i=0;i<8;i++){
+    dF = min(dF, length(p-uFly[i]) - (0.014 + 0.004*step(7.5,float(i))));
+  }
+  float dM = 1e9;
+  for(int i=0;i<5;i++){
+    float fi = float(i);
+    vec3 mp = vec3(-2.4, -0.85, -2.2) + vec3(hash12(vec2(fi,3.1))*4.8,
+                 hash12(vec2(fi,7.7))*2.0, hash12(vec2(fi,5.3))*4.8);
+    mp += vec3(sin(uTime*0.13+fi*2.0), sin(uTime*0.11+fi*3.0), cos(uTime*0.09+fi*1.3))*0.5;
+    dM = min(dM, length(p-mp)-0.035);
+  }
+  float dMo = 1e9;
+  for(int i=0;i<16;i++){
+    float fi = float(i);
+    vec3 mp = vec3(hash12(vec2(fi*1.3,1.7))*4.4-2.2, hash12(vec2(fi*2.1,4.3))*2.3-0.85,
+                 hash12(vec2(fi*3.7,8.9))*4.4-2.2);
+    mp += vec3(sin(uTime*0.22+fi), 0.0, cos(uTime*0.19+fi*1.7))*0.18;
+    mp.y += mod(uTime*0.05+fi*0.37, 1.0)*0.3;
+    dMo = min(dMo, length(p-mp)-0.006);
+  }
+  d = min(d, dG);
+  d = min(d, dV);
+  d = min(d, dS);
+  d = min(d, dL);
+  d = min(d, dT);
+  d = min(d, dR);
+  d = min(d, dF);
+  d = min(d, dM);
+  d = min(d, dMo);
+  gU = uo;
+  return d;
+}
+
+vec3 calcNormal(vec3 p){
+  const vec2 e = vec2(1.0,-1.0)*0.0014;
+  return normalize( e.xyy*map(p+e.xyy) + e.yyx*map(p+e.yyx) + e.yxy*map(p+e.yxy) + e.xxx*map(p+e.xxx) );
+}
+float calcAO(vec3 p, vec3 n){
+  float ao = 0.0, sc = 1.0;
+  for(int i=0;i<4;i++){
+    float h = 0.015 + 0.11*float(i);
+    ao += sc*sstep(0.0, 0.11, map(p+n*h));
+    sc *= 0.62;
+  }
+  return clamp(1.0 - ao*0.95, 0.08, 1.0);
+}
+float softShadow(vec3 ro, vec3 L){
+  float res = 1.0, t = 0.03;
+  for(int i=0;i<20;i++){
+    float h = map(ro+L*t);
+    res = min(res, 9.0*h/t);
+    t += clamp(h, 0.03, 0.45);
+    if (res < 0.01 || t > 9.0) break;
+  }
+  res = clamp(res, 0.0, 1.0);
+  return res*res*(3.0-2.0*res);
+}
+
+float wartCol(float a, float u){
+  float wMask = sstep(0.02,0.15,u)*(1.0-0.55*sstep(0.65,1.0,u));
+  vec2 gu = vec2(a*(40.0/TAU), u*uWartW);
+  vec2 gi = floor(gu);
+  float wmax = 0.0;
+  for(int m=0;m<2;m++)
+    for(int n=0;n<2;n++){
+      vec2 cid = gi + vec2(float(m),float(n));
+      vec2 hh = hash22(cid);
+      vec2 cc = cid + vec2(0.12,0.12) + hh*0.76;
+      vec2 dv = gu - cc;
+      float amp = 0.25 + 0.95*hh.x*hh.y;
+      wmax = max(wmax, amp*exp(-dot(dv,dv)*5.5));
+    }
+  return wmax*wMask;
+}
+
+vec3 gapField(vec2 uv){
+  float n = fbm(uv*3.2 + vec2(0.07,0.05)*uTime*1.6);
+  return vec3(smoothstep(0.40,0.72,n), smoothstep(0.30,0.55,n), smoothstep(0.46,0.80,n));
+}
+
+vec3 shade(vec3 ro, vec3 rd, vec3 pos, vec3 n, float d0, float ao, float marchT){
+  float albedoK = 1.0;
+  vec3 alb; float rough = 0.55, spec = 0.3, emis = 0.0;
+  vec3 emisCol = vec3(0.0);
+  int id;
+  vec3 q = pos - FC;
+  vec3 f = vec3(dot(q,fb1), dot(q,fb2), dot(q,fax));
+  float du;
+  float dF = flowerSDF(f, du);
+  float dS = length(pos - FC) - 0.06 - 0.34*uGrow;
+  float dV = smin(smin(sdSeg(pos,vinePt(-0.95),vinePt(0.75),0.052,0.048),
+                       sdSeg(pos,vinePt(0.75),vinePt(2.25),0.048,0.042),0.02),
+                  sdSeg(pos,vinePt(2.25),vinePt(3.7),0.042,0.034), 0.02);
+  if (dF < 0.006 && dF <= dS+0.0015 && dF <= dV+0.0015){
+    float r = length(f.xz);
+    float a = atan(f.z, f.x);
+    float u = clamp(gU, 0.0, 1.0);
+    if (columnSDF(f) < 0.005){
+      alb = mix(vec3(0.42,0.34,0.16), vec3(0.72,0.63,0.44),
+                smoothstep(0.55,0.9, wartCol(a*0.35, f.y*3.0)));
+      alb = mix(alb, vec3(0.10,0.05,0.03), smoothstep(0.30,0.5,f.y));
+      rough = 0.5; id = 3;
+    } else if (ringSDF(f) < 0.005){
+      alb = mix(vec3(0.16,0.03,0.025), vec3(0.34,0.06,0.04), smoothstep(0.0,0.5,f.y));
+      alb = mix(alb, vec3(0.62,0.52,0.34), smoothstep(0.6,0.95, wartCol(a*0.5, f.y*4.0+0.5)));
+      alb = mix(alb, vec3(0.02,0.01,0.01), uSen*0.8);
+      rough = 0.45; id = 2;
+    } else {
+      float v = vnoise(vec2(a*2.2, u*3.1));
+      alb = mix(vec3(0.30,0.050,0.032), vec3(0.155,0.028,0.024), v);
+      alb = mix(alb, vec3(0.10,0.020,0.020), sstep(0.72,1.0,u));
+      alb = mix(alb, vec3(0.115,0.022,0.020), 1.0-sstep(0.0,0.22,u));
+      alb = mix(alb, vec3(0.78,0.70,0.54)*0.62, smoothstep(0.52,0.82, wartCol(a,u)));
+      float blotch = smoothstep(0.45,0.75, vnoise(vec2(u*8.0+uSen*2.0, a*3.0)));
+      alb = mix(alb, vec3(0.040,0.028,0.020), blotch*0.35);
+      alb = mix(alb, vec3(0.030,0.024,0.018), smoothstep(0.10,0.95,uSen)*0.88);
+      alb = mix(alb, vec3(0.018,0.016,0.012), smoothstep(0.25,1.0,uDecay)*0.5);
+      rough = mix(0.42, 0.7, uSen); spec = 0.35;
+      albedoK = 1.35;
+      id = 1;
+    }
+  } else {
+    int cid = -1; float cd = 1e9;
+    for(int i=0;i<8;i++){
+      float dd = length(pos-uFly[i]) - 0.014;
+      if (dd < cd){ cd = dd; cid = i; }
+    }
+    if (cd < 0.0035){ alb = vec3(0.020,0.022,0.026); rough = 0.12; spec = 1.6; id = 9; }
+    else {
+      vec3 mp = vec3(-2.4,-0.85,-2.2) + vec3(hash12(vec2(1.0,3.1))*4.8, hash12(vec2(1.0,7.7))*2.0, hash12(vec2(1.0,5.3))*4.8);
+      int mid = -1; float md = 1e9;
+      for(int i=0;i<5;i++){
+        float fi = float(i);
+        vec3 pp = vec3(-2.4, -0.85, -2.2) + vec3(hash12(vec2(fi,3.1))*4.8, hash12(vec2(fi,7.7))*2.0, hash12(vec2(fi,5.3))*4.8);
+        pp += vec3(sin(uTime*0.13+fi*2.0), sin(uTime*0.11+fi*3.0), cos(uTime*0.09+fi*1.3))*0.5;
+        float dd = length(pos-pp)-0.035;
+        if (dd < md){ md = dd; mid = i; }
+      }
+      if (md < 0.004){
+        float blink = smoothstep(0.55, 0.95, sin(uTime*2.6 + float(mid)*2.4));
+        emis = uFire*blink*3.2;
+        emisCol = vec3(0.45,1.0,0.35);
+        alb = vec3(0.02); rough = 0.5; id = 10;
+      } else {
+        int momid = -1; float momd = 1e9;
+        for(int i=0;i<16;i++){
+          float fi = float(i);
+          vec3 pp = vec3(hash12(vec2(fi*1.3,1.7))*4.4-2.2, hash12(vec2(fi*2.1,4.3))*2.3-0.85, hash12(vec2(fi*3.7,8.9))*4.4-2.2);
+          pp += vec3(sin(uTime*0.22+fi), 0.0, cos(uTime*0.19+fi*1.7))*0.18;
+          pp.y += mod(uTime*0.05+fi*0.37, 1.0)*0.3;
+          float dd = length(pos-pp)-0.006;
+          if (dd < momd){ momd = dd; momid = i; }
+        }
+        if (momd < 0.002){
+          emis = 0.16*(0.4+0.6*sin(float(momid)*7.3))*length(uSunCol)*0.5;
+          emisCol = vec3(1.0,0.9,0.7);
+          alb = vec3(0.02); rough = 0.4; id = 11;
+        } else {
+          float dL = 1e9;
+          for(int i=0;i<4;i++){
+            dL = min(dL, leafSDF(pos, float(i)));
+          }
+          float dT = sdSeg(pos, lcA, lcB, 0.135, 0.105);
+          float dR = min(sdEll(pos-vec3(0.75,-0.87,0.90), vec3(0.28,0.16,0.24)),
+                          sdEll(pos-vec3(-0.45,-0.90,-1.00), vec3(0.40,0.20,0.35)));
+          if (cd < 0.014){ alb = vec3(0.02); rough=0.12; spec=1.6; id=9; }
+          else if (dL < dT && dL < dR && dL < dV){
+            alb = mix(vec3(0.030,0.075,0.026), vec3(0.055,0.13,0.040), vnoise(pos.xz*9.0));
+            if (n.y < 0.0) alb *= 1.35;
+            rough = 0.32; spec = 0.8; id = 6;
+          }
+          else if (dT < dR && dT < dV){
+            float moss = smoothstep(0.5,0.85, vnoise(pos.xz*6.0+pos.y*4.0)) * sstep(0.1,0.6,n.y);
+            alb = mix(vec3(0.075,0.050,0.032), vec3(0.035,0.085,0.030), moss);
+            rough = 0.75; id = 8;
+          }
+          else if (dR < dV){
+            alb = mix(vec3(0.09,0.088,0.082), vec3(0.04,0.075,0.035),
+                      smoothstep(0.4,0.8, vnoise(pos.xz*8.0))*sstep(0.2,0.7,n.y));
+            rough = 0.8; id = 7;
+          }
+          else if (dV < dS){
+            float bark = vnoise(vec2(atan(pos.z-pos.x, pos.x+pos.z)*3.0, pos.y*5.0));
+            alb = mix(vec3(0.10,0.072,0.048), vec3(0.055,0.045,0.032), bark);
+            alb = mix(alb, vec3(0.04,0.09,0.035), smoothstep(0.55,0.9, vnoise(pos.zx*7.0))*sstep(0.1,0.6,n.y));
+            rough = 0.6; id = 5;
+          }
+          else {
+            float litter = fbm(pos.xz*7.0);
+            alb = mix(vec3(0.045,0.031,0.020), vec3(0.085,0.060,0.033), litter);
+            alb = mix(alb, vec3(0.030,0.050,0.022), smoothstep(0.62,0.85, vnoise(pos.xz*15.0+3.0)));
+            alb *= 1.0 - 0.42*uWet;
+            rough = mix(0.85, 0.22, uWet);
+            spec = mix(0.25, 0.9, uWet);
+            id = 4;
+          }
+        }
+      }
+    }
+  }
+
+  vec3 L = normalize(uSun);
+  vec3 sunC = uSunCol;
+  vec3 gap = gapField(rd.xz/(abs(rd.y)+0.18)*0.35 + vec2(0.0,0.6));
+  float dapple = mix(0.5, 1.0, gap.x);
+  float sh = softShadow(pos + n*0.008, L) * (0.35 + 0.65*dapple);
+  vec3 V = -rd;
+  vec3 H = normalize(L+V);
+  float ndl = max(dot(n,L), 0.0);
+  float ndh = max(dot(n,H), 0.0);
+
+  float skyAO = ao*(0.55+0.45*clamp(n.y*0.5+0.5,0.0,1.0));
+  vec3 ambC = mix(vec3(0.030,0.042,0.031), vec3(0.008,0.014,0.020), uNight)
+            * (0.55+0.45*gap.y) * (1.0+0.4*uOvercast) + vec3(0.004,0.005,0.006);
+  vec3 col = alb*albedoK*(sunC*ndl*sh + ambC*skyAO*2.2);
+  col += alb*alb*vec3(0.05,0.030,0.018)*max(-dot(n,L),0.0)*sh*0.6*length(sunC)*step(0.1,length(sunC));
+
+  if (id == 1){
+    float thin = exp(-5.5*(0.015+0.15*pow(max(1.0-gU,0.0),1.5)*uLp)*2.0);
+    float trans = pow(max(dot(n,-L),0.0),2.2)*thin*sh;
+    col += alb*albedoK*2.0*sunC*trans*vec3(1.0,0.32,0.12)*1.1;
+  }
+  float spow = exp2(9.0*(1.0-rough));
+  col += sunC*pow(ndh, spow)*sh*spec*(1.0-rough*0.5);
+  float fres = pow(1.0-max(n.y,0.0),3.0);
+  col += ambC*fres*1.8;
+  col += emisCol*emis;
+  return col;
+}
+
+vec3 skyColor(vec3 rd){
+  vec3 gap = gapField(rd.xz/(abs(rd.y)+0.18)*0.35 + vec2(0.0,0.6));
+  vec3 base = mix(vec3(0.010,0.013,0.011), vec3(0.020,0.024,0.020), uOvercast);
+  vec3 gapC = mix(vec3(0.10,0.11,0.095), vec3(0.02,0.035,0.06), uNight)*mix(1.0,0.5,uOvercast)
+            + vec3(0.35,0.28,0.18)*uFlash*1.5;
+  vec3 c = mix(base, gapC, gap.x);
+  c += vec3(0.010,0.016,0.020)*smoothstep(0.1,0.9,rd.y)*(1.0-uNight*0.5);
+  float sd = max(dot(rd, normalize(uSun)), 0.0);
+  c += uSunCol*(pow(sd,260.0)*7.0 + pow(sd,9.0)*0.10)*gap.z;
+  return c;
+}
+
+void main(){
+  fax = normalize(vec3(0.34,0.86,0.38));
+  fb1 = normalize(cross(vec3(0.0,0.0,1.0), fax));
+  fb2 = cross(fax, fb1);
+
+  vec2 uv = (2.0*gl_FragCoord.xy - uRes)/uRes.y;
+  vec3 fwd = normalize(uCamTgt-uCamPos), rt = normalize(cross(fwd,vec3(0.0,1.0,0.0))), up = cross(rt,fwd);
+  float fs = tan(uFov*0.5);
+
+  vec2 jitter = vec2(hash12(gl_FragCoord.xy+fract(uTime)*13.0),
+                     hash12(gl_FragCoord.yx+fract(uTime)*7.0)) - 0.5;
+  vec3 lens = (rt*jitter.x + up*jitter.y)*uAperture;
+  vec3 ro = uCamPos + lens;
+  vec3 rd = normalize(normalize(fwd + (rt*uv.x + up*uv.y)*fs)*uFocus - lens);
+
+  // carrion-heat shimmer around the living bloom
+  float od = 1.0 - smoothstep(0.0, 2.6, abs(dot(ro-FC, fax) - dot(rd, fax)*1.4));
+  rd = normalize(rd + (fb2*0.9+fax*0.5)*(vnoise(uv*7.0+uTime*0.9)-0.5)*0.0045*od);
+
+  float t = 0.06, hit = -1.0;
+  for(int i=0;i<110;i++){
+    vec3 pp = ro + rd*t;
+    float d = map(pp);
+    if (d < 0.0008*t + 0.0006){ hit = t; break; }
+    t += max(d, 0.006)*0.85;
+    if (t > 18.0) break;
+  }
+  vec3 col;
+  float coc = 0.0, fogT = 0.0;
+  if (hit > 0.0){
+    vec3 pos = ro + rd*hit;
+    vec3 n = calcNormal(pos);
+    coc = abs(hit-uFocus)/max(hit,0.01)*uAperture*60.0;
+    col = shade(ro, rd, pos, n, hit, calcAO(pos,n), hit);
+  } else {
+    col = skyColor(rd);
+    coc = 3.0;
+  }
+  // ground mist / beams
+  fogT = (1.0-exp(-0.010*t*t))*(0.35+0.65*exp(-max(ro.y,-0.35)*2.0));
+  vec3 fogC = mix(vec3(0.030,0.038,0.034), vec3(0.012,0.020,0.028), uNight)
+            * (0.6+0.6*uOvercast) + uSunCol*0.05 + vec3(0.4,0.45,0.5)*uFlash*0.6;
+  col = mix(col, fogC, clamp(fogT*uFogAmt, 0.0, 0.85));
+
+  // rain (streaks + bokeh drops)
+  if (uRain > 0.01){
+    vec2 ruv = uv*vec2(7.0,1.3) + vec2(0.9,0.0)*uTime*1.2;
+    ruv.y -= uTime*7.0;
+    float st = vnoise(ruv*vec2(7.0,1.6));
+    float streak = smoothstep(0.90,1.0,st)*0.6;
+    float drop = vnoise((uv*vec2(3.0,2.4))+vec2(1.3,5.1)*uTime*0.15);
+    float bokehMask = clamp(coc*0.5, 0.0, 1.0);
+    col += vec3(0.55,0.60,0.66)*(streak*0.10 + smoothstep(0.86,0.97,drop)*0.16*bokehMask)*uRain;
+  }
+
+  // grade
+  col *= uExposure*uFade;
+  vec3 lm = vec3(0.39,0.39,0.39);
+  col = mix(col, vec3(dot(col,lm)), -0.12);
+  col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
+  col = clamp(col, 0.0, 1.0);
+  float lum = dot(col, vec3(0.299,0.587,0.114));
+  col = mix(col*vec3(0.82,0.94,1.06), col*vec3(1.06,0.98,0.86), smoothstep(0.05,0.55,lum));
+  vec2 q2 = gl_FragCoord.xy/uRes;
+  float vig = 1.0 - 0.42*pow(length(q2-0.5)*1.42, 2.2);
+  col *= vig;
+  float g = hash12(gl_FragCoord.xy + fract(uTime)*171.0);
+  col += (g-0.5)*0.030*(1.0-lum*0.7);
+  gl_FragColor = vec4(pow(max(col,0.0), vec3(1.0/2.2)), 1.0);
+}
+`;
+const FS_FULL = FS;
+
+function compile(type, src){
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+    throw new Error(gl.getShaderInfoLog(s) + '\n--- shader source excerpt ---\n' +
+      src.split('\n').map((l,i)=>(i+1)+': '+l).slice(0,400).join('\n'));
+  return s;
+}
+let prog;
+try {
+  const vs = compile(gl.VERTEX_SHADER, VS), fs = compile(gl.FRAGMENT_SHADER, FS_FULL);
+  prog = gl.createProgram();
+  gl.attachShader(prog, vs); gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS))
+    throw new Error(gl.getProgramInfoLog(prog));
+} catch(e){
+  const e2 = document.getElementById('err');
+  e2.style.display = 'block';
+  e2.textContent = String(e.message).slice(0, 4000);
+  throw e;
+}
+gl.useProgram(prog);
+
+const quad = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+const locP = gl.getAttribLocation(prog, 'p');
+gl.enableVertexAttribArray(locP);
+gl.vertexAttribPointer(locP, 2, gl.FLOAT, false, 0, 0);
+
+const U = {};
+(function(){
+  const info = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
+  for (let i=0;i<info;i++){
+    const u = gl.getActiveUniform(prog, i);
+    U[u.name] = gl.getUniformLocation(prog, u.name);
+  }
+})();
+function u1(n,v){ const l=U[n]; if(l) gl.uniform1f(l,v); }
+function u2(n,x,y){ const l=U[n]; if(l) gl.uniform2f(l,x,y); }
+function u3(n,x,y,z){ const l=U[n]; if(l) gl.uniform3f(l,x,y,z); }
+function u3v(n,arr){ const l=U[n]; if(l) gl.uniform3fv(l,arr); }
+
+/* ================= film timeline ================= */
+const TOTAL = 96;
+const TAU = Math.PI*2;
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const sm  = x => { x = clamp01(x); return x*x*(3-2*x); };
+const mix = (a,b,t) => a+(b-a)*t;
+const bell = (t,c,w) => Math.exp(-Math.pow((t-c)/w,2));
+
+const CAM = [
+  {t:0,    p:[3.45,0.50,3.25], l:[0.05,0.35,0.0],  fov:0.55},
+  {t:8,    p:[1.85,0.18,1.75], l:[0.02,0.38,0.02], fov:0.50},
+  {t:14.5, p:[-1.30,0.55,1.95],l:[0.0,0.42,0.02],  fov:0.50},
+  {t:21,   p:[-1.95,0.22,-1.30],l:[0.0,0.45,0.0],  fov:0.46},
+  {t:26,   p:[-0.95,0.50,1.05], l:[0.0,0.44,0.02], fov:0.44},
+  {t:32.5, p:[-0.46,0.62,0.58], l:[0.0,0.52,0.02], fov:0.42},
+  {t:38,   p:[-0.55,0.35,0.72], l:[0.0,0.45,0.02], fov:0.42},
+  {t:45,   p:[0.70,0.85,0.70],  l:[0.0,0.40,0.02], fov:0.46},
+  {t:53,   p:[0.92,0.30,0.60],  l:[0.0,0.40,0.02], fov:0.44},
+  {t:60,   p:[-0.40,0.10,0.90], l:[0.0,0.38,0.02], fov:0.44},
+  {t:68,   p:[-0.60,0.25,0.75], l:[0.0,0.35,0.02], fov:0.44},
+  {t:74,   p:[-1.30,0.30,1.50], l:[0.0,0.30,0.0],  fov:0.50},
+  {t:85,   p:[2.85,0.55,2.70],  l:[0.0,0.20,0.0],  fov:0.55},
+  {t:96,   p:[3.45,0.50,3.25],  l:[0.05,0.35,0.0], fov:0.55},
+];
+function camAt(t){
+  let i = 0;
+  while (i < CAM.length-1 && CAM[i+1].t <= t) i++;
+  const A = CAM[i], B = CAM[Math.min(i+1,CAM.length-1)];
+  const k = sm((t-A.t)/Math.max(1e-6,(B.t-A.t)));
+  const p = [mix(A.p[0],B.p[0],k), mix(A.p[1],B.p[1],k), mix(A.p[2],B.p[2],k)];
+  const l = [mix(A.l[0],B.l[0],k), mix(A.l[1],B.l[1],k), mix(A.l[2],B.l[2],k)];
+  const fov = mix(A.fov,B.fov,k);
+  return {p,l,fov};
+}
+const CAPTIONS = [
+  { t0:0.8,  t1:7.5,  lbl:'The host',
+    txt:'<i>Rafflesia</i> has no leaves, no stem, no roots. For months it is a pale swelling on a <i>Tetrastigma</i> vine.' },
+  { t0:9.0,  t1:15.5, lbl:'The bud',
+    txt:'Nine months in the making — a cabbage-sized bud of wine-dark leather, warded with pale warts.' },
+  { t0:16.5, t1:25.0, lbl:'Anthesis',
+    txt:'At dawn the bud seams split, and over a single day the five leathery lobes force themselves apart.' },
+  { t0:27.0, t1:37.0, lbl:'The bloom',
+    txt:'Up to a metre across, near a hundred kilograms — the largest flower on Earth. It breathes heat and reeks of carrion to lure carrion flies.' },
+  { t0:39.0, t1:49.0, lbl:'Senescence',
+    txt:'Within days the warts blacken, the lobes blister and slump, and the bloom collapses into pulp.' },
+  { t0:51.0, t1:56.5, lbl:'Seed',
+    txt:'Only a fertilised flower sets the urn-shaped fruit; from its seeds a new parasite finds a vine, and the slow years begin again.' },
+];
+
+const FCj = [0.02,0.42,0.05];
+const faxj = norm([0.34,0.86,0.38]);
+const fb1j = norm(cross3([0,0,1], faxj));
+const fb2j = cross3(faxj, fb1j);
+function norm(v){ const l=Math.hypot(v[0],v[1],v[2]); return [v[0]/l,v[1]/l,v[2]/l]; }
+function cross3(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+function lobePoint(ang,u,Lp,R0,th0,k,q){
+  const th = th0 + k*u;
+  const rho = R0 + (Math.sin(th)-Math.sin(th0))/k;
+  const ys = (Lp/k)*(Math.cos(th0)-Math.cos(th)) + q*u*u*u;
+  const e1=[fb1j[0]*Math.cos(ang)*rho + fb2j[0]*Math.sin(ang)*rho + faxj[0]*ys,
+           fb1j[1]*Math.cos(ang)*rho + fb2j[1]*Math.sin(ang)*rho + faxj[1]*ys,
+           fb1j[2]*Math.cos(ang)*rho + fb2j[2]*Math.sin(ang)*rho + faxj[2]*ys];
+  return [FCj[0]+e1[0], FCj[1]+e1[1], FCj[2]+e1[2]];
+}
+
+const flyFly = [], flyLand = [];
+for (let i=0;i<8;i++){
+  flyFly.push({ a0:i*1.87, sp:0.5+0.55*(0.5+0.5*Math.sin(i*12.9898)*2), r:0.5+0.55*(0.5+0.5*Math.sin(i*78.233)*2),
+                yb:0.30+0.45*(0.5+0.5*Math.sin(i*37.719)*2) });
+}
+for (let i=0;i<4;i++){
+  flyLand.push({ petal:(i*2)%5, u:0.42+0.16*((i*13)%5)/4, t0:59+i*3.4 });
+}
+const flyArr = new Float32Array(12*3);
+
+let wet = 0;
+function sceneState(t, dt){
+  // biology
+  const g = sm((t-4)/22);
+  const o = sm((t-26)/11.5);
+  const s = sm((t-55)/17);
+  const dcy = sm((t-60)/18);
+
+  // weather & light
+  let night=0, overcast=0, fog=0, rain=0, fire=0, flash=0, sunEl, sunAz=2.35;
+  if (t < 8){
+    sunEl = mix(0.05,0.30, sm(t/8));
+    fog = 0.85 - 0.35*sm((t-2)/5);
+  } else if (t < 26){
+    const cyc = (t-8)/18 * 2.6;
+    const s2 = Math.sin(cyc*TAU);
+    sunEl = 1.05*s2;
+    night = sm((0.04-s2)/0.08);
+    fire = night;
+    fog = 0.25 + 0.45*bell(t,11,2.5) + 0.4*bell(t,19,3);
+    rain = 0.9*bell(t,12,2.2) + 0.75*bell(t,19.5,2.6);
+    if (rain > 0.45 && Math.random() < 0.02) flash = 1.0;
+  } else if (t < 40){
+    sunEl = mix(0.04,0.52, sm((t-26)/13));
+    fog = 0.55*(1-sm((t-27)/10)) + 0.35*bell(t,33,4);
+    rain = 0.5*bell(t,33,3.5);
+    if (rain > 0.3 && Math.random() < 0.012) flash = 0.8;
+  } else if (t < 55){
+    sunEl = mix(0.52,0.90, sm((t-40)/13));
+    fog = 0.12 + 0.45*bell(t,48,3.5);
+    rain = 0.45*bell(t,48,3.5);
+  } else if (t < 74){
+    overcast = sm((t-56)/8);
+    sunEl = 0.55;
+    fog = 0.18 + 0.30*sm((t-64)/10);
+    rain = 0.6*bell(t,68,6);
+  } else {
+    sunEl = mix(0.28,-0.10, sm((t-74)/11));
+    night = sm((t-79)/6)*0.9;
+    overcast = 0.6;
+    fire = night*0.5;
+    fog = 0.5;
+    rain = 0.25*bell(t,78,5);
+  }
+  wet = clamp01(wet + (rain*2.2 - 0.075)*dt);
+  const sunI = clamp01(Math.sin(Math.max(sunEl,-0.2))*1.6) * (1-0.75*overcast) + 0.001;
+  const moonI = night*(1-0.5*overcast)*0.10;
+  const L = [ Math.cos(sunEl)*Math.cos(sunAz), Math.max(0.10, Math.sin(sunEl)), Math.cos(sunEl)*Math.sin(sunAz) ];
+  if (night > 0.01){
+    const mL = [ Math.cos(0.75)*Math.cos(sunAz+3.6), Math.sin(0.75), Math.cos(0.75)*Math.sin(sunAz+3.6) ];
+    for (let i=0;i<3;i++) L[i] = mix(L[i], mL[i], night);
+  }
+  const warm = [1.0,0.62,0.32], noon = [1.0,0.88,0.72], cool=[0.45,0.60,1.0], over=[0.62,0.66,0.72];
+  const warmth = clamp01(1-Math.sin(Math.max(sunEl,0))*1.8);
+  let sc = [ mix(warm[0],noon[0],1-warmth), mix(warm[1],noon[1],1-warmth), mix(warm[2],noon[2],1-warmth) ];
+  sc = [ mix(sc[0],over[0],overcast), mix(sc[1],over[1],overcast), mix(sc[2],over[2],overcast) ];
+  const key = sunI*(1-night*0.8) + moonI;
+  const scKey = [sc[0]*key, sc[1]*key, sc[2]*key];
+
+  const flies = clamp01((t-30)/4)*(1-sm((t-72)/8));
+  const exposure = mix(mix(1.12,1.30,sm((t-26)/10)), 1.02, sm((t-56)/10));
+
+  // camera
+  const cam = camAt(t);
+  const sh = 0.0045;
+  cam.p[0] += sh*Math.sin(t*0.9+1.3)+0.002*Math.sin(t*2.3);
+  cam.p[1] += sh*0.7*Math.sin(t*0.7+4.1)+0.0015*Math.sin(t*1.9+1.0);
+  cam.p[2] += sh*Math.sin(t*0.5+2.2)+0.002*Math.sin(t*2.6+2.0);
+  const fov = cam.fov + 0.004*Math.sin(t*0.43+0.7);
+  const focus = Math.hypot(cam.p[0]-FCj[0], cam.p[1]-FCj[1], cam.p[2]-FCj[2]) * 0.97;
+
+  // flower morph parameters (mirrors the petal math)
+  const Lp = (0.14+0.88*g)*(1-0.10*s);
+  const R0 = 0.09+0.13*g;
+  const th0 = mix(1.22,0.30,o) - 0.26*s - 0.40*dcy;
+  const k = Math.max(0.055, mix(0.40,-0.115,o) + 0.10*dcy);
+  const q = -0.24*o - 0.18*s;
+  const seal = 0.115*(1-o) + 0.10*sm((t-50)/10)*o;
+
+  // flies
+  const flyPos = flyArr;
+  for (let i=0;i<8;i++){
+    const f = flyFly[i];
+    let x = FCj[0] + Math.cos(f.a0 + t*f.sp)*f.r;
+    let y = FCj[1] + f.yb + 0.16*Math.sin(t*f.sp*2.1+i);
+    let z = FCj[2] + Math.sin(f.a0 + t*f.sp*0.9)*f.r;
+    let vis = 1;
+    if (i < 4){
+      const ld = flyLand[i];
+      const landK = sm((t-ld.t0)/2.2);
+      if (landK > 0){
+        const lp = lobePoint(ld.petal*TAU/5 + 0.25, ld.u, Lp, R0, th0, k, q);
+        x = mix(x, lp[0], landK); y = mix(y, lp[1]+0.035, landK); z = mix(z, lp[2], landK);
+      }
+    }
+    vis = flies;
+    flyPos[i*3+0] = x; flyPos[i*3+1] = y; flyPos[i*3+2] = z;
+    flyPos[i*3+0] = vis>0.05 ? x : 1e6; // cull
+    flyPos[i*3+1] = vis>0.05 ? y : 1e6;
+    flyPos[i*3+2] = vis>0.05 ? z : 1e6;
+  }
+  for (let i=8;i<12;i++){ flyPos[i*3]=1e6; flyPos[i*3+1]=1e6; flyPos[i*3+2]=1e6; }
+
+  const fade = Math.min(1, Math.min(sm(t/2.5), 1-sm((t-91.5)/4)));
+
+  return { g,o,s,dcy, night,overcast,fog,rain,flash,fire,sunI,key,scKey,L,
+           cam,fov,focus,seal,flies,exposure,fade,wet,
+           Lp,R0,th0,k,q };
+}
+
+/* ================= boot & UI ================= */
+let playing = true, speed = 1, filmT = 0, captionsOn = true;
+let uiTimer = null;
+const uiEl = document.getElementById('ui');
+function showUI(){
+  uiEl.classList.add('show');
+  clearTimeout(uiTimer);
+  uiTimer = setTimeout(()=>{ if (playing && performance.now() > 6000) uiEl.classList.remove('show'); }, 3800);
+}
+['mousemove','pointerdown','keydown','touchstart'].forEach(e=>window.addEventListener(e, showUI, {passive:true}));
+
+const capEl = document.getElementById('caption');
+const capLbl = capEl.querySelector('.lbl'), capTxt = capEl.querySelector('.txt');
+let capIdx = -1;
+const titleEl = document.getElementById('title');
+const fillEl = document.getElementById('fill'), tcEl = document.getElementById('tc');
+CAPTIONS.forEach(c=>{
+  const d = document.createElement('i');
+  d.style.left = (c.t0/TOTAL*100)+'%';
+  document.getElementById('dots').appendChild(d);
+});
+const playBtn = document.getElementById('play');
+playBtn.onclick = ()=>{ playing = !playing; playBtn.textContent = playing?'❚❚ Pause':'▶ Play'; showUI(); };
+document.getElementById('restart').onclick = ()=>{ filmT = 0; wet = 0; showUI(); };
+const speedBtn = document.getElementById('speed');
+speedBtn.onclick = ()=>{ speed = speed===1?0.5:(speed===0.5?2:1); speedBtn.textContent = speed+'×'; showUI(); };
+document.getElementById('caps').onclick = ()=>{ captionsOn = !captionsOn; showUI(); };
+
+const progEl = document.getElementById('progress');
+let scrubbing = false;
+function scrubTo(clientX){
+  const r = progEl.getBoundingClientRect();
+  filmT = clamp01((clientX-r.left)/r.width)*TOTAL;
+  wet = 0.5;
+}
+progEl.addEventListener('pointerdown', e=>{ scrubbing = true; progEl.setPointerCapture(e.pointerId); scrubTo(e.clientX); });
+progEl.addEventListener('pointermove', e=>{ if (scrubbing) scrubTo(e.clientX); });
+progEl.addEventListener('pointerup',   ()=>{ scrubbing = false; });
+window.addEventListener('keydown', e=>{
+  if (e.code === 'Space'){ e.preventDefault(); playBtn.click(); }
+  else if (e.key === 'r' || e.key === 'R'){ filmT = 0; }
+  else if (e.key === 'ArrowRight'){ filmT = clamp01((filmT+4)/TOTAL)*TOTAL; }
+  else if (e.key === 'ArrowLeft'){ filmT = clamp01((filmT-4)/TOTAL)*TOTAL; }
+  else if (e.key === 'c' || e.key === 'C'){ document.getElementById('caps').click(); }
+});
+
+/* canvas sizing (adaptive supersampling) */
+let scale = 0.8, W = 0, H = 0;
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+function resize(){
+  const cw = canvas.clientWidth || window.innerWidth, ch = canvas.clientHeight || window.innerHeight;
+  W = Math.max(320, Math.round(cw*dpr*scale));
+  H = Math.max(200, Math.round(ch*dpr*scale));
+  if (canvas.width !== W || canvas.height !== H){ canvas.width = W; canvas.height = H; }
+  gl.viewport(0,0,W,H);
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* reduced motion: open on the mature bloom, paused */
+if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  filmT = 44; playing = false; playBtn.textContent = '▶ Play';
+}
+showUI();
+gl.clearColor(0,0,0,1);
+let last = performance.now(), ema = 33, frameN = 0;
+function frame(now){
+  const dtms = now - last; last = now;
+  const dt = Math.min(0.05, dtms/1000);
+  if (playing) filmT = (filmT + dt*speed) % TOTAL;
+  const t = filmT;
+  const S = sceneState(t, dt);
+  const amb = S.flash*0.6 + S.fire;
+
+  u2('uRes', W, H);
+  u1('uTime', now*0.001);
+  u3('uCamPos', S.cam.p[0], S.cam.p[1], S.cam.p[2]);
+  u3('uCamTgt', S.cam.l[0], S.cam.l[1], S.cam.l[2]);
+  u1('uFov', S.fov);
+  u1('uAperture', 0.020*sm((t-0.5)/5));
+  u1('uFocus', S.focus);
+  u1('uGrow', S.g); u1('uOpen', S.o); u1('uSen', S.s); u1('uDecay', S.dcy);
+  u3('uSun', S.L[0], S.L[1], S.L[2]);
+  u3('uSunCol', S.scKey[0], S.scKey[1], S.scKey[2]);
+  u1('uNight', S.night); u1('uOvercast', S.overcast); u1('uFogAmt', S.fog);
+  u1('uRain', S.rain); u1('uWet', S.wet); u1('uFlash', S.flash);
+  u1('uFlies', S.flies); u1('uFire', S.fire);
+  u1('uExposure', S.exposure); u1('uFade', S.fade);
+  u1('uLp', S.Lp); u1('uR0', S.R0); u1('uTh0', S.th0); u1('uK', S.k); u1('uQ', S.q);
+  u1('uW0', 0.606);
+  u1('uSen0', Math.max(0.001, (0.98-Math.min(S.Lp,0.979))/0.36));
+  u1('uSen1', 1.262);
+  u1('uSeal', S.seal);
+  u1('uWartAmp', 0.013+0.050*S.g*(0.55+0.45*S.o));
+  u1('uWartW', 7.5+4.5*S.o);
+  u1('uDroop', 0);
+  u1('uRingR', 0.22*0.55*(0.2+0.8*S.o)+0.02);
+  u1('uRingTube', 0.052*(0.35+0.65*S.o));
+  u1('uRingY', 0.17*S.o*(1-0.6*S.s));
+  u1('uColH', 0.05+0.42*(0.15+0.85*S.o)*(1-0.55*S.s));
+  u1('uColRingY', (0.05+0.42*(0.15+0.85*S.o)*(1-0.55*S.s))-0.02);
+  u1('uBaseR', (0.09+0.13*S.g)*1.06*(1-0.05*S.dcy));
+  u3v('uFly[0]', flyArr);
+
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  // captions / HUD
+  const flash = (Math.random()<0.02 && S.rain>0.45)?1:0;
+  if (t < 6){
+    titleEl.style.opacity = String(Math.min(1, Math.min(sm((t-0.3)/1.2), 1-sm((t-4.2)/1.8))));
+  } else titleEl.style.opacity = '0';
+  let ci = -1;
+  if (captionsOn) for (let i=0;i<CAPTIONS.length;i++){
+    const c = CAPTIONS[i];
+    if (t >= c.t0 && t < c.t1){ ci = i; break; }
+  }
+  if (ci !== capIdx){
+    capIdx = ci;
+    if (ci >= 0){
+      capLbl.textContent = CAPTIONS[ci].lbl;
+      capTxt.innerHTML = CAPTIONS[ci].txt;
+      capEl.style.opacity = '1';
+    } else capEl.style.opacity = '0';
+  }
+  fillEl.style.width = (t/TOTAL*100).toFixed(2)+'%';
+  const mm = Math.floor(t/60), ss = (t%60);
+  tcEl.textContent = (S.fade<0.05?'· · · ':'')+mm+':'+(ss<10?'0':'')+ss.toFixed(0)+'  ·  '+
+    (t<8?'HOST':t<26?'BUD':t<40?'BLOOM':t<55?'ANTHESIS':t<74?'SENESCENCE':'RECYCLED');
+  u1('uFlash', Math.max(S.flash, flash*0.35));
+
+  // adaptive resolution
+  ema = ema*0.94 + dtms*0.06;
+  if ((frameN++ % 72) === 71){
+    if (ema > 46 && scale > 0.46){ scale = Math.max(0.46, scale-0.08); resize(); }
+    else if (ema < 21 && scale < 1.0){ scale = Math.min(1.0, scale+0.05); resize(); }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
