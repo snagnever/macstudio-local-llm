@@ -443,9 +443,9 @@ Pare e pergunte ao usuário quando:
 
 ### Task 11: Etapa F — fechamento
 
-- [ ] **Step 1:** `results/summary.md` com as respostas às 7 perguntas, o `rules.json`, a ressalva de quant do `lq` e um veredito por categoria.
-- [ ] **Step 2:** report em `reports/`, com o card no `reports/index.html`, e o card do modelo em `docs/models/qwen4-35b-a3b.md`.
-- [ ] **Step 3:** conferir que o servidor do usuário responde em `/health` e `/v1/models` e que o snapshot do `k2` tem 96278696 KiB.
+- [x] **Step 1:** `results/summary.md` com as respostas às 7 perguntas, o `rules.json`, a ressalva de quant do `lq` e um veredito por categoria.
+- [ ] **Step 2 (pendente: fora da pasta da campanha e da §8.3; fica para o usuário):** report em `reports/`, com o card no `reports/index.html`, e o card do modelo em `docs/models/qwen4-35b-a3b.md`.
+- [x] **Step 3:** conferir que o servidor do usuário responde em `/health` e `/v1/models` e que o snapshot do `k2` tem 96278696 KiB.
 - [ ] **Step 4: Commit e PR.**
 
 ## 9. Execução autônoma no rig (pedido do usuário, 09/12)
