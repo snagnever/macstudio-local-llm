@@ -87,7 +87,7 @@ Três condições pesam nesse "se":
 - **Terminal-Bench do LeanQwen:** adiado pelo usuário em 14/12. O comando está em `etapa-m.md`.
 - **T1 e T7 da matriz:** o `rig-server.sh` deve manter o `HARNESS_TOOLS_BIN` antes do `/opt/homebrew/bin`.
 - **Visão no uso diário:** ligar o projetor custa ~0.9 GB. Se o usuário ligar, o limite de tempo do OpenCode precisa subir, porque as sessões ficam mais longas.
-- **Report público e card do modelo** (Task 11 Step 2): `reports/` e `docs/models/qwen4-35b-a3b.md` ficam fora da pasta da campanha e da lista da §8.3. Não os criei.
+- **Report público e card do modelo** (Task 11 Step 2): feitos em 15/12, com a aprovação do usuário: `reports/qwen4-specialist-2026-12.html` e `docs/models/qwen4-35b-a3b.md`. Os vereditos cegos do usuário para os 9 pares da Etapa O ainda faltam.
 
 ## Estado do rig no fim
 
