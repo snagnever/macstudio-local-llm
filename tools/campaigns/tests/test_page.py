@@ -145,16 +145,61 @@ LINKS = [
 ]
 
 
+def _link_consts() -> str:
+    names = ("ARTIFACT_KINDS", "ARTIFACT_LABELS", "KIND_LABELS")
+    return "\n".join(re.search(rf"^const {n} = .*?;$", TEMPLATE, re.M).group(0) for n in names)
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-def test_split_links_promotes_the_first_report():
-    script = _js_function("splitLinks") + f"""
-const r = splitLinks({json.dumps(LINKS)});
-const none = splitLinks({json.dumps(LINKS[:2])});
-console.log(JSON.stringify({{primary: r.primary && r.primary.href, rest: r.rest.map(l => l.href),
-  nonePrimary: none.primary, noneRest: none.rest.length}}));
+def test_split_links_separates_artifacts_from_references():
+    demo = {"kind": "demo", "label": "demo/", "href": "d"}
+    script = _link_consts() + "\n" + _js_function("splitLinks") + f"""
+const r = splitLinks({json.dumps([demo] + LINKS)});
+const none = splitLinks({json.dumps(LINKS[:1])});
+console.log(JSON.stringify({{artifacts: r.artifacts.map(l => l.href), refs: r.refs.map(l => l.href),
+  noneArtifacts: none.artifacts.length, noneRefs: none.refs.length}}));
 """
-    assert _run_node(script) == {"primary": "a.html", "rest": ["p", "s", "b.html", "u", "https://example.org/x"],
-                                 "nonePrimary": None, "noneRest": 2}
+    # Reports come first, then demos, then summaries. References keep their order.
+    assert _run_node(script) == {"artifacts": ["a.html", "b.html", "d", "s"],
+                                 "refs": ["p", "u", "https://example.org/x"],
+                                 "noneArtifacts": 0, "noneRefs": 1}
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_cell_links_keep_artifacts_before_references():
+    demo = {"kind": "demo", "label": "demo/", "href": "d"}
+    script = _link_consts() + "\n" + _js_function("splitLinks") + "\n" + _js_function("cellLinks") + f"""
+const r = cellLinks({json.dumps([demo] + LINKS)}, 3, 3);
+const few = cellLinks({json.dumps(LINKS[:2])}, 3, 3);
+console.log(JSON.stringify({{artifacts: r.artifacts.map(l => l.href), refs: r.refs.map(l => l.href), more: r.more,
+  fewMore: few.more}}));
+"""
+    assert _run_node(script) == {"artifacts": ["a.html", "b.html", "d"], "refs": ["p", "u", "https://example.org/x"],
+                                 "more": 1, "fewMore": 0}
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_artifact_label_names_the_kind_and_the_file():
+    links = [LINKS[2], {"kind": "demo", "label": "demo/", "href": "d"}, LINKS[1]]
+    script = _link_consts() + "\n" + _js_function("artifactLabel") + f"""
+console.log(JSON.stringify({json.dumps(links)}.map(artifactLabel)));
+"""
+    assert _run_node(script) == ["Open report · a.html", "Open demo · demo/", "Open summary · summary.md"]
+
+
+def test_artifact_links_are_filled_and_reference_links_are_muted():
+    art = _css_rule("a.art")
+    assert "background:var(--accent-fill)" in art and "color:var(--on-accent)" in art
+    assert "color:var(--muted)" in _css_rule("a.ref")
+    assert TEMPLATE.count("--accent-fill:") == 3 and TEMPLATE.count("--on-accent:") == 3
+
+
+def test_detail_panel_shows_results_after_the_verdict(page):
+    verdict = page.index('field("Verdict"')
+    results = page.index('field("Results"')
+    assert verdict < results < page.index('field("Metrics"')
+    assert results < page.index('field("References"') < page.index('field("ID"')
+    assert 'field("Links"' not in page
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
@@ -163,8 +208,7 @@ def test_link_label_names_each_kind():
              {"kind": "branch", "label": "feat/x", "href": "t"},
              {"kind": "demo", "label": "demo/", "href": "d"},
              {"kind": "doc", "label": "research/note-20261214.md", "href": "n"}]
-    consts = re.search(r"^const KIND_LABELS = .*?;$", TEMPLATE, re.M).group(0)
-    script = consts + "\n" + _js_function("linkLabel") + f"""
+    script = _link_consts() + "\n" + _js_function("linkLabel") + f"""
 console.log(JSON.stringify({json.dumps(LINKS + extra)}.map(linkLabel)));
 """
     assert _run_node(script) == ["Plan", "Summary", "a.html", "b.html", "PR #84", "example.org",
@@ -345,3 +389,8 @@ def test_kpi_strip_follows_the_filters(page):
     # The strip replaces the count that sat on the tab row.
     assert 'id="count"' not in page
     assert 'field("Tokens"' in page
+
+
+def test_reference_links_show_text_when_the_icon_font_is_missing(page):
+    assert "display:inline" in _css_rule(".no-icons a.ref span")
+    assert 'classList.toggle("no-icons"' in page
