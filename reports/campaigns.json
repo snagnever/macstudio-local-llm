@@ -63,8 +63,8 @@
           "href": "flashnext-ngram-table-q8.html"
         },
         {
-          "kind": "reference",
-          "label": "github.com",
+          "kind": "doc",
+          "label": "research/flashnext-ngram-precision-20261209.md",
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/flashnext-ngram-precision-20261209.md"
         }
       ]

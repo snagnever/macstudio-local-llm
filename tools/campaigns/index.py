@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import json
 from datetime import date
 from urllib.parse import urlparse
@@ -13,12 +14,18 @@ REPO_URL = "https://github.com/snagnever/macstudio-local-llm"
 PLACEHOLDER = "<!-- CAMPAIGNS_JSON -->"
 
 
+GITHUB_FILE = re.compile(r"^/[^/]+/[^/]+/blob/[^/]+/(.+)$")
+
+
 def _reference(url: str) -> dict:
-    """An external URL, or a repo-relative path that links to the file on GitHub."""
+    """An external URL, or a file on GitHub. A file on GitHub is a doc, with its path as the label."""
     parsed = urlparse(url)
     if not parsed.scheme:
         path = url.lstrip("/")
         return {"kind": "doc", "label": path, "href": f"{REPO_URL}/blob/main/{path}"}
+    file = GITHUB_FILE.match(parsed.path) if parsed.netloc == "github.com" else None
+    if file:
+        return {"kind": "doc", "label": file.group(1), "href": url}
     return {"kind": "reference", "label": parsed.netloc or url, "href": url}
 
 

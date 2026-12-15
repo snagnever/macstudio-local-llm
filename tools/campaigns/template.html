@@ -127,16 +127,7 @@ table.ct tr:last-child td{border-bottom:0}
 .verdict{color:var(--ink-2)}
 .verdict .vtext{display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden}
 .links{display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-family:var(--mono); font-size:0.74rem}
-/* link buttons use the colors of button.theme, the default button of the site */
-a.lb{display:inline-flex; align-items:center; gap:5px; color:var(--ink-2); text-decoration:none; background:var(--surface);
-  border:1px solid var(--border); border-radius:7px; padding:3px 9px; white-space:nowrap}
-a.lb:hover{background:var(--surface-2); border-color:var(--baseline); color:var(--ink)}
-a.lb i{font-size:15px; color:inherit}
 /* artifact links (report, demo, summary) have an accent tint; reference links are gray text */
-a.lb.art{background:var(--accent-fill); border-color:var(--accent-fill); color:var(--on-accent); font-weight:500;
-  padding:6px 12px; font-size:0.8rem; max-width:100%}
-a.lb.art:hover{background:var(--accent-fill); border-color:var(--accent-fill); color:var(--on-accent); filter:brightness(1.12)}
-a.lb.art span{overflow:hidden; text-overflow:ellipsis}
 a.art{display:inline-flex; align-items:center; gap:4px; text-decoration:none; white-space:nowrap; font-weight:500;
   background:color-mix(in srgb, var(--accent) 14%, transparent); color:var(--accent-fill); border-radius:6px; padding:1px 7px}
 a.art:hover{background:color-mix(in srgb, var(--accent) 24%, transparent)}
@@ -146,13 +137,9 @@ a.ref:hover{color:var(--ink)}
 a.ref:hover span{text-decoration:underline}
 a.ref i{font-size:14px; color:var(--muted)}
 a.ref span{display:inline-block; max-width:12ch; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom}
-a.tlink{display:inline-flex; align-items:center; gap:3px; color:var(--accent); text-decoration:none; white-space:nowrap}
-a.tlink i{font-size:14px; color:var(--ink-2)}
-a.tlink span{display:inline-block; max-width:16ch; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom}
-a.tlink:hover span{text-decoration:underline}
-/* the detail panel shows the full text of each reference link */
-.links.refs a.tlink{color:var(--ink-2)}
-.links.refs a.tlink span{max-width:none}
+/* the detail panel shows every link, with its full text */
+.links.full{gap:8px 12px; font-size:0.8rem}
+.links.full a.ref span{max-width:none}
 .links .more{color:var(--muted)}
 tr.none td{text-align:center; color:var(--muted); padding:28px}
 tr.detail td{background:var(--surface-2)}
@@ -473,15 +460,26 @@ function cellLinks(links, maxArtifacts, maxRefs){
   return {artifacts: artifacts.slice(0, maxArtifacts), refs: refs.slice(0, maxRefs),
     more: Math.max(0, artifacts.length - maxArtifacts) + Math.max(0, refs.length - maxRefs)};
 }
+const FORMATS = {md:"Markdown", html:"HTML", json:"JSON", jsonl:"JSON Lines", pdf:"PDF", csv:"CSV", yaml:"YAML", yml:"YAML", txt:"Text"};
+
+function fileName(label){
+  return label.replace(/\/+$/, "").split("/").pop();
+}
+// Detail panel: the name of the file, or the name of what the link is.
 function linkLabel(l){
   if(l.kind === "pr") return "PR " + l.label;
   if(l.kind === "plan") return l.label === "plan.md" ? "Plan" : l.label;
-  if(l.kind === "doc") return l.label.split("/").pop();
+  if(l.kind === "report" || l.kind === "doc") return fileName(l.label);
+  if(l.kind === "demo") return "Demo " + fileName(l.label);
   return KIND_LABELS[l.kind] || l.label;
 }
-function artifactLabel(l){
-  const name = l.label.replace(/\/$/, "").split("/").pop() + (l.label.endsWith("/") ? "/" : "");
-  return "Open " + ARTIFACT_LABELS[l.kind].toLowerCase() + " · " + name;
+// Table cell: a short name. A doc shows its format, a pull request its number.
+function shortLabel(l){
+  if(ARTIFACT_KINDS.includes(l.kind)) return ARTIFACT_LABELS[l.kind];
+  if(l.kind === "pr") return l.label;
+  if(l.kind === "plan") return "Plan";
+  if(l.kind === "doc") return FORMATS[fileName(l.label).split(".").pop().toLowerCase()] || "Doc";
+  return linkLabel(l);
 }
 function linkAnchor(l, cls, text, icon){
   return el("a", {class:cls, href:l.href, title:l.label, target:"_blank", rel:"noopener",
@@ -493,16 +491,16 @@ function linkAnchor(l, cls, text, icon){
 function linkCell(links){
   const cell = cellLinks(links, 3, 3);
   return el("div", {class:"links"},
-    cell.artifacts.map(l => linkAnchor(l, "art", ARTIFACT_LABELS[l.kind], true)),
-    cell.refs.map(l => linkAnchor(l, "ref", l.kind === "pr" ? l.label : linkLabel(l), true)),
+    cell.artifacts.map(l => linkAnchor(l, "art", shortLabel(l), true)),
+    cell.refs.map(l => linkAnchor(l, "ref", shortLabel(l), true)),
     cell.more ? el("span", {class:"more", text:"+" + cell.more}) : null);
 }
-// Detail panel: one filled button per artifact, and one text link per reference.
-function artifactButtons(artifacts){
-  return el("div", {class:"links"}, artifacts.map(l => linkAnchor(l, "lb art", artifactLabel(l), true)));
-}
-function referenceLinks(refs){
-  return el("div", {class:"links refs"}, refs.map(l => linkAnchor(l, "tlink", linkLabel(l), true)));
+// Detail panel: every link, in the colors of the table cell, with its full name.
+function linkList(links){
+  const {artifacts, refs} = splitLinks(links);
+  return el("div", {class:"links full"},
+    artifacts.map(l => linkAnchor(l, "art", linkLabel(l), true)),
+    refs.map(l => linkAnchor(l, "ref", linkLabel(l), true)));
 }
 // Calendar days and recorded run time, as short text. Under one hour shows minutes.
 function effortParts(days, hours){
@@ -523,8 +521,7 @@ function detailCell(c){
   const grid = el("div", {class:"detail-grid"});
   if(c.question) grid.append(field("Question", el("p", {text:c.question}), true));
   if(c.verdict) grid.append(field("Verdict", el("p", {text:c.verdict}), true));
-  const {artifacts, refs} = splitLinks(c.links);
-  if(artifacts.length) grid.append(field("Results", artifactButtons(artifacts), true));
+  if(c.links.length) grid.append(field("Links", linkList(c.links), true));
   if(c.metrics.length){
     grid.append(field("Metrics", el("div", {class:"metrics"}, c.metrics.map(m =>
       el("div", {class:"metric"},
@@ -547,7 +544,6 @@ function detailCell(c){
   if(c.depends_on.length) grid.append(field("Depends on", el("p", {}, c.depends_on.map((id, i) => [i ? ", " : "", campaignButton(id)]))));
   if(c.superseded_by) grid.append(field("Superseded by", el("p", {}, campaignButton(c.superseded_by))));
   if(c.notes) grid.append(field("Notes", el("p", {text:c.notes}), true));
-  if(refs.length) grid.append(field("References", referenceLinks(refs), true));
   grid.append(field("ID", el("p", {class:"mono", text:c.id})));
   grid.append(field("Source", el("p", {class:"mono muted", text:c.source})));
   return el("td", {colspan:4}, grid);
