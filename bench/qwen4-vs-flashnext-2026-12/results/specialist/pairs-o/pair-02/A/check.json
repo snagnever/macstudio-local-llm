@@ -1,0 +1,34 @@
+{
+ "rubric": [
+  {
+   "item": "canvas: true",
+   "result": "pass"
+  },
+  {
+   "item": "text: three",
+   "result": "pass"
+  },
+  {
+   "item": "text: night",
+   "result": "pass"
+  },
+  {
+   "item": "text: gear",
+   "result": "pass"
+  },
+  {
+   "item": "text: day",
+   "result": "pass"
+  }
+ ],
+ "console_errors": [
+  "[85952:146387195:1215/123005.089666:INFO:CONSOLE:68] \"Uncaught SyntaxError: Unexpected token '<'\", source: file:///index.html (68)",
+  "[85952:146387195:1215/123005.091779:INFO:CONSOLE:106] \"Uncaught ReferenceError: THREE is not defined\", source: file:///index.html (106)"
+ ],
+ "frames": [
+  "frame-0.png",
+  "frame-1000.png",
+  "frame-2000.png",
+  "frame-4000.png"
+ ]
+}

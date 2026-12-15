@@ -1,0 +1,11 @@
+{
+ "pack": "k2-vis",
+ "task": "horse",
+ "rep": 2,
+ "wall_s": 2400.1,
+ "exit": null,
+ "timeout": true,
+ "file_ok": true,
+ "harness_version": "opencode v2.4.5",
+ "model_id": "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS"
+}

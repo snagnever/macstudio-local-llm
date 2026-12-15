@@ -1,0 +1,419 @@
+{
+ "sessions": [
+  {
+   "task": "gear-city",
+   "pack": "k2",
+   "rep": 1,
+   "wall": 2063.6,
+   "timeout": false,
+   "exit": 0,
+   "png_reads": 16,
+   "image_errors": 0,
+   "screenshots": 5
+  },
+  {
+   "task": "gear-city",
+   "pack": "k2",
+   "rep": 2,
+   "wall": 2400.1,
+   "timeout": true,
+   "exit": null,
+   "png_reads": 0,
+   "image_errors": 0,
+   "screenshots": 6
+  },
+  {
+   "task": "gear-city",
+   "pack": "k2",
+   "rep": 3,
+   "wall": 2400.1,
+   "timeout": true,
+   "exit": null,
+   "png_reads": 11,
+   "image_errors": 0,
+   "screenshots": 4
+  },
+  {
+   "task": "gear-city",
+   "pack": "q6",
+   "rep": 1,
+   "wall": 574.6,
+   "timeout": false,
+   "exit": 0,
+   "png_reads": 0,
+   "image_errors": 0,
+   "screenshots": 0
+  },
+  {
+   "task": "gear-city",
+   "pack": "q6",
+   "rep": 2,
+   "wall": 438.6,
+   "timeout": false,
+   "exit": 0,
+   "png_reads": 0,
+   "image_errors": 0,
+   "screenshots": 0
+  },
+  {
+   "task": "gear-city",
+   "pack": "q6",
+   "rep": 3,
+   "wall": 1170.5,
+   "timeout": false,
+   "exit": 0,
+   "png_reads": 18,
+   "image_errors": 0,
+   "screenshots": 0
+  },
+  {
+   "task": "horse",
+   "pack": "k2",
+   "rep": 1,
+   "wall": 2400.4,
+   "timeout": true,
+   "exit": null,
+   "png_reads": 1,
+   "image_errors": 0,
+   "screenshots": 2
+  },
+  {
+   "task": "horse",
+   "pack": "k2",
+   "rep": 2,
+   "wall": 2400.1,
+   "timeout": true,
+   "exit": null,
+   "png_reads": 2,
+   "image_errors": 0,
+   "screenshots": 9
+  },
+  {
+   "task": "horse",
+   "pack": "k2",
+   "rep": 3,
+   "wall": 1895.1,
+   "timeout": false,
+   "exit": 0,
+   "png_reads": 21,
+   "image_errors": 0,
+   "screenshots": 8
+  },
+  {
+   "task": "horse",
+   "pack": "q6",
+   "rep": 1,
+   "wall": 144.8,
+   "timeout": false,
+   "exit": 0,
+   "png_reads": 0,
+   "image_errors": 0,
+   "screenshots": 0
+  },
+  {
+   "task": "horse",
+   "pack": "q6",
+   "rep": 2,
+   "wall": 2400.1,
+   "timeout": true,
+   "exit": null,
+   "png_reads": 1,
+   "image_errors": 0,
+   "screenshots": 5
+  },
+  {
+   "task": "horse",
+   "pack": "q6",
+   "rep": 3,
+   "wall": 116.1,
+   "timeout": false,
+   "exit": 0,
+   "png_reads": 0,
+   "image_errors": 0,
+   "screenshots": 0
+  },
+  {
+   "task": "rubik",
+   "pack": "k2",
+   "rep": 1,
+   "wall": 548.9,
+   "timeout": false,
+   "exit": 0,
+   "png_reads": 8,
+   "image_errors": 0,
+   "screenshots": 8
+  },
+  {
+   "task": "rubik",
+   "pack": "k2",
+   "rep": 2,
+   "wall": 502.2,
+   "timeout": false,
+   "exit": 0,
+   "png_reads": 3,
+   "image_errors": 0,
+   "screenshots": 9
+  },
+  {
+   "task": "rubik",
+   "pack": "k2",
+   "rep": 3,
+   "wall": 1567.3,
+   "timeout": false,
+   "exit": 0,
+   "png_reads": 4,
+   "image_errors": 0,
+   "screenshots": 2
+  },
+  {
+   "task": "rubik",
+   "pack": "q6",
+   "rep": 1,
+   "wall": 224.7,
+   "timeout": false,
+   "exit": 0,
+   "png_reads": 0,
+   "image_errors": 0,
+   "screenshots": 0
+  },
+  {
+   "task": "rubik",
+   "pack": "q6",
+   "rep": 2,
+   "wall": 378.2,
+   "timeout": false,
+   "exit": 0,
+   "png_reads": 0,
+   "image_errors": 0,
+   "screenshots": 0
+  },
+  {
+   "task": "rubik",
+   "pack": "q6",
+   "rep": 3,
+   "wall": 496.2,
+   "timeout": false,
+   "exit": 0,
+   "png_reads": 10,
+   "image_errors": 0,
+   "screenshots": 10
+  }
+ ],
+ "lines": [
+  {
+   "task": "gear-city",
+   "arm": "k2k",
+   "o_boot": {
+    "calls": 165,
+    "output": 444884,
+    "tok_s_median": 107.3,
+    "tok_s_n": 55
+   },
+   "o_mem": {
+    "rss_max": 11.49,
+    "wired_max": 96.54,
+    "free_min": 0.06,
+    "swap_max": 0.79,
+    "compressor_max": 2.5
+   },
+   "d_boot": {
+    "calls": 68,
+    "output": 309843,
+    "tok_s_median": 101.3,
+    "tok_s_n": 23
+   },
+   "d_mem": {
+    "rss_max": 6.94,
+    "wired_max": 87.55,
+    "free_min": 12.61,
+    "swap_max": 0.8,
+    "compressor_max": 2.6
+   }
+  },
+  {
+   "task": "gear-city",
+   "arm": "q6k",
+   "o_boot": {
+    "calls": 94,
+    "output": 249634,
+    "tok_s_median": 132.9,
+    "tok_s_n": 27
+   },
+   "o_mem": {
+    "rss_max": 7.49,
+    "wired_max": 45.5,
+    "free_min": 50.57,
+    "swap_max": 0.79,
+    "compressor_max": 2.4
+   },
+   "d_boot": {
+    "calls": 53,
+    "output": 332269,
+    "tok_s_median": 137.9,
+    "tok_s_n": 18
+   },
+   "d_mem": {
+    "rss_max": 6.3,
+    "wired_max": 43.58,
+    "free_min": 59.43,
+    "swap_max": 0.8,
+    "compressor_max": 2.52
+   }
+  },
+  {
+   "task": "horse",
+   "arm": "k2k",
+   "o_boot": {
+    "calls": 227,
+    "output": 291646,
+    "tok_s_median": 116.7,
+    "tok_s_n": 40
+   },
+   "o_mem": {
+    "rss_max": 10.99,
+    "wired_max": 98.35,
+    "free_min": 0.06,
+    "swap_max": 0.79,
+    "compressor_max": 2.4
+   },
+   "d_boot": {
+    "calls": 57,
+    "output": 154523,
+    "tok_s_median": 111.4,
+    "tok_s_n": 20
+   },
+   "d_mem": {
+    "rss_max": 4.75,
+    "wired_max": 82.81,
+    "free_min": 20.44,
+    "swap_max": 0.8,
+    "compressor_max": 2.52
+   }
+  },
+  {
+   "task": "horse",
+   "arm": "q6k",
+   "o_boot": {
+    "calls": 46,
+    "output": 91606,
+    "tok_s_median": 137.2,
+    "tok_s_n": 15
+   },
+   "o_mem": {
+    "rss_max": 4.55,
+    "wired_max": 40.64,
+    "free_min": 59.68,
+    "swap_max": 0.79,
+    "compressor_max": 2.37
+   },
+   "d_boot": {
+    "calls": 36,
+    "output": 111035,
+    "tok_s_median": 183.2,
+    "tok_s_n": 5
+   },
+   "d_mem": {
+    "rss_max": 3.74,
+    "wired_max": 39.58,
+    "free_min": 62.41,
+    "swap_max": 0.8,
+    "compressor_max": 2.52
+   }
+  },
+  {
+   "task": "rubik",
+   "arm": "k2k",
+   "o_boot": {
+    "calls": 120,
+    "output": 180351,
+    "tok_s_median": 99.2,
+    "tok_s_n": 24
+   },
+   "o_mem": {
+    "rss_max": 6.82,
+    "wired_max": 88.46,
+    "free_min": 10.49,
+    "swap_max": 0.79,
+    "compressor_max": 2.36
+   },
+   "d_boot": {
+    "calls": 45,
+    "output": 61339,
+    "tok_s_median": 129.7,
+    "tok_s_n": 13
+   },
+   "d_mem": {
+    "rss_max": 3.38,
+    "wired_max": 79.91,
+    "free_min": 22.88,
+    "swap_max": 0.8,
+    "compressor_max": 2.52
+   }
+  },
+  {
+   "task": "rubik",
+   "arm": "q6k",
+   "o_boot": {
+    "calls": 41,
+    "output": 127522,
+    "tok_s_median": 140.9,
+    "tok_s_n": 12
+   },
+   "o_mem": {
+    "rss_max": 5.18,
+    "wired_max": 41.15,
+    "free_min": 58.01,
+    "swap_max": 0.79,
+    "compressor_max": 2.36
+   },
+   "d_boot": {
+    "calls": 25,
+    "output": 102297,
+    "tok_s_median": 148.0,
+    "tok_s_n": 6
+   },
+   "d_mem": {
+    "rss_max": 3.57,
+    "wired_max": 38.87,
+    "free_min": 63.35,
+    "swap_max": 0.8,
+    "compressor_max": 2.51
+   }
+  },
+  {
+   "task": "smoke",
+   "arm": "k2k",
+   "o_boot": {
+    "calls": 8,
+    "output": 973,
+    "tok_s_median": null,
+    "tok_s_n": 0
+   },
+   "o_mem": {
+    "rss_max": 3.31,
+    "wired_max": 77.36,
+    "free_min": 24.73,
+    "swap_max": 0.79,
+    "compressor_max": 2.5
+   }
+  },
+  {
+   "task": "smoke",
+   "arm": "q6k",
+   "o_boot": {
+    "calls": 9,
+    "output": 1555,
+    "tok_s_median": null,
+    "tok_s_n": 0
+   },
+   "o_mem": {
+    "rss_max": 3.41,
+    "wired_max": 37.6,
+    "free_min": 62.41,
+    "swap_max": 0.79,
+    "compressor_max": 2.5
+   }
+  }
+ ],
+ "note": "Stage O (vision on). sessions: wall/timeout from record.json, png_reads and image_errors from the OpenCode session log. lines: Splash Done lines per queue line (3 reps); tok_s_median over requests with >=1000 output tokens; memory from the *-mem.jsonl sampler. d_* = the stage D line of the same arm and task."
+}

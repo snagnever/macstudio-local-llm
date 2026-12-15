@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubik's Cube — Scramble &amp; Solve</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%F0%9F%A7%A9%3C/text%3E%3C/svg%3E">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(1100px 700px at 50% -10%, #31345f 0%, #181a33 48%, #0b0c18 100%);
+    color: #e8eaf2;
+    padding: 28px 16px;
+  }
+
+  .wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+
+  h1 {
+    font-size: clamp(30px, 5vw, 46px);
+    font-weight: 800;
+    letter-spacing: .5px;
+    background: linear-gradient(90deg, #ffd60a, #ff7a1a, #ff2d78, #9b5cff, #00c2ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .sub { color: #9aa0bd; font-size: 15px; margin-top: -6px; text-align: center; }
+
+  .scene {
+    position: relative;
+    width: 360px;
+    height: 360px;
+    perspective: 1300px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .scene.dragging { cursor: grabbing; }
+
+  .shadow {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    width: 240px;
+    height: 46px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,.55), transparent 68%);
+    filter: blur(7px);
+  }
+
+  .cube {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform-style: preserve-3d;
+  }
+
+  .cubie {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .face {
+    position: absolute;
+    backface-visibility: hidden;
+    background: linear-gradient(145deg, #232433, #0b0c13);
+    border-radius: 11px;
+    box-shadow: inset 0 0 7px rgba(0,0,0,.85);
+  }
+
+  .sticker {
+    position: absolute;
+    inset: 5px;
+    border-radius: 8px;
+    box-shadow:
+      inset 2px 2px 5px rgba(255,255,255,.38),
+      inset -3px -3px 7px rgba(0,0,0,.30);
+  }
+
+  .controls { display: flex; gap: 18px; margin-top: 4px; }
+
+  .controls button {
+    padding: 14px 38px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: .6px;
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease, filter .15s ease, opacity .15s ease;
+  }
+
+  #scrambleBtn {
+    background: linear-gradient(135deg, #ff9f1a, #ff4d2e);
+    box-shadow: 0 10px 26px rgba(255, 77, 46, .35);
+  }
+
+  #solveBtn {
+    background: linear-gradient(135deg, #00c2ff, #4053e0);
+    box-shadow: 0 10px 26px rgba(64, 83, 224, .35);
+  }
+
+  .controls button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
+  .controls button:active:not(:disabled) { transform: translateY(0) scale(.97); }
+  .controls button:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+
+  #status { min-height: 22px; font-size: 14px; color: #aeb3cf; letter-spacing: .3px; }
+  .hint { font-size: 12.5px; color: #61667f; }
+
+  @media (max-width: 430px) {
+    .scene { transform: scale(.8); margin: -36px 0; }
+    .controls button { padding: 13px 30px; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Rubik's Cube</h1>
+  <p class="sub">Scramble the cube, then watch it solve itself face by face.</p>
+
+  <div class="scene" id="scene">
+    <div class="shadow"></div>
+    <div class="cube" id="cube"></div>
+  </div>
+
+  <div class="controls">
+    <button id="scrambleBtn" type="button">Scramble</button>
+    <button id="solveBtn" type="button" disabled>Solve</button>
+  </div>
+
+  <div id="status">Press Scramble to mix the cube up.</div>
+  <div class="hint">Tip: drag the cube to look around</div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Geometry constants ----------
+  var SPACING = 70;   // distance between cubie centres
+  var CUBIE = 64;     // cubie edge length
+  var HALF = CUBIE / 2;
+
+  // Sticker gradients: [light, base]
+  var COLORS = {
+    white:  ['#ffffff', '#c9cedb'],
+    yellow: ['#ffe14d', '#eab800'],
+    green:  ['#12c063', '#00843c'],
+    blue:   ['#2f7ff0', '#0a3f9e'],
+    red:    ['#f0264a', '#a3122a'],
+    orange: ['#ff8a1e', '#e05600']
+  };
+
+  function colorFor(x, y, z) {
+    if (x === 1) return COLORS.red;     // right face
+    if (x === -1) return COLORS.orange; // left face
+    if (y === -1) return COLORS.white;  // top face (CSS y grows downwards)
+    if (y === 1) return COLORS.yellow;  // bottom face
+    if (z === 1) return COLORS.green;   // front face
+    return COLORS.blue;                 // back face
+  }
+
+  // The six sides of a cubie, as CSS transforms.
+  var FACE_DEFS = [
+    { axis: 'x', v: 1,  tf: 'rotateY(90deg) translateZ(' + HALF + 'px)' },
+    { axis: 'x', v: -1, tf: 'rotateY(-90deg) translateZ(' + HALF + 'px)' },
+    { axis: 'y', v: -1, tf: 'rotateX(90deg) translateZ(' + HALF + 'px)' },
+    { axis: 'y', v: 1,  tf: 'rotateX(-90deg) translateZ(' + HALF + 'px)' },
+    { axis: 'z', v: 1,  tf: 'translateZ(' + HALF + 'px)' },
+    { axis: 'z', v: -1, tf: 'rotateY(180deg) translateZ(' + HALF + 'px)' }
+  ];
+
+  // ---------- Matrix helpers (3x3, row-major arrays of 9) ----------
+  function mulM(A, B) {
+    var C = new Array(9);
+    for (var i = 0; i < 3; i++) {
+      for (var j = 0; j < 3; j++) {
+        C[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j];
+      }
+    }
+    return C;
+  }
+
+  function rotM(axis, rad) {
+    var c = Math.cos(rad), s = Math.sin(rad);
+    if (axis === 'x') return [1, 0, 0,  0, c, -s,  0, s, c];
+    if (axis === 'y') return [c, 0, s,  0, 1, 0,  -s, 0, c];
+    return [c, -s, 0,  s, c, 0,  0, 0, 1];
+  }
+
+  // Exact +/-90 degree rotations (dir = +1 or -1)
+  function rotExact(axis, dir) {
+    if (axis === 'x') return [1, 0, 0,  0, 0, -dir,  0, dir, 0];
+    if (axis === 'y') return [0, 0, dir,  0, 1, 0,  -dir, 0, 0];
+    return [0, -dir, 0,  dir, 0, 0,  0, 0, 1];
+  }
+
+  function m3d(M) {
+    // CSS matrix3d() is column-major
+    return 'matrix3d(' +
+      M[0] + ',' + M[3] + ',' + M[6] + ',0,' +
+      M[1] + ',' + M[4] + ',' + M[7] + ',0,' +
+      M[2] + ',' + M[5] + ',' + M[8] + ',0,' +
+      '0,0,0,1)';
+  }
+
+  // ---------- Build the 26 cubies ----------
+  var cubeEl = document.getElementById('cube');
+  var cubies = [];
+
+  for (var x = -1; x <= 1; x++) {
+    for (var y = -1; y <= 1; y++) {
+      for (var z = -1; z <= 1; z++) {
+        if (x === 0 && y === 0 && z === 0) continue; // no hidden core cubie
+
+        var el = document.createElement('div');
+        el.className = 'cubie';
+
+        for (var f = 0; f < FACE_DEFS.length; f++) {
+          var def = FACE_DEFS[f];
+          var face = document.createElement('div');
+          face.className = 'face';
+          face.style.width = CUBIE + 'px';
+          face.style.height = CUBIE + 'px';
+          face.style.left = (-HALF) + 'px';
+          face.style.top = (-HALF) + 'px';
+          face.style.transform = def.tf;
+
+          var coord = def.axis === 'x' ? x : (def.axis === 'y' ? y : z);
+          if (coord === def.v) {
+            // outward-facing side gets a coloured sticker
+            var pair = colorFor(x, y, z);
+            var sticker = document.createElement('div');
+            sticker.className = 'sticker';
+            sticker.style.background = 'linear-gradient(145deg,' + pair[0] + ',' + pair[1] + ')';
+            face.appendChild(sticker);
+          }
+          el.appendChild(face);
+        }
+
+        cubeEl.appendChild(el);
+        var cubie = { x: x, y: y, z: z, O: [1, 0, 0, 0, 1, 0, 0, 0, 1], el: el };
+        cubies.push(cubie);
+        place(cubie);
+      }
+    }
+  }
+
+  function place(c) {
+    c.el.style.transform =
+      'translate3d(' + (c.x * SPACING) + 'px,' + (c.y * SPACING) + 'px,' + (c.z * SPACING) + 'px) ' +
+      m3d(c.O);
+  }
+
+  // ---------- Move queue + animation ----------
+  var queue = [];
+  var currentAnim = null;
+  var history = [];
+
+  var sceneEl = document.getElementById('scene');
+  var scrambleBtn = document.getElementById('scrambleBtn');
+  var solveBtn = document.getElementById('solveBtn');
+  var statusEl = document.getElementById('status');
+
+  function busy() { return currentAnim !== null || queue.length > 0; }
+
+  function updateUI() {
+    var b = busy();
+    scrambleBtn.disabled = b;
+    solveBtn.disabled = b || history.length === 0;
+  }
+
+  function easeInOutCubic(p) {
+    return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+  }
+
+  function pump() {
+    if (currentAnim) return;
+    var item = queue.shift();
+    if (item) startAnim(item);
+  }
+
+  function startAnim(item) {
+    var move = item.move;
+    var layer = cubies.filter(function (c) { return c[move.axis] === move.layer; });
+    currentAnim = {
+      move: move,
+      layer: layer,
+      Rend: rotExact(move.axis, move.dir),
+      dur: item.dur,
+      t0: performance.now(),
+      done: item.done
+    };
+    requestAnimationFrame(animStep);
+  }
+
+  function animStep(t) {
+    var a = currentAnim;
+    if (!a) return;
+
+    var p = Math.min(1, (t - a.t0) / a.dur);
+    var e = easeInOutCubic(p);
+    var Rm = m3d(rotM(a.move.axis, a.move.dir * (Math.PI / 2) * e));
+
+    // Rotate the whole layer around the cube centre for a visible turn.
+    for (var i = 0; i < a.layer.length; i++) {
+      var c = a.layer[i];
+      c.el.style.transform =
+        Rm + ' translate3d(' + (c.x * SPACING) + 'px,' + (c.y * SPACING) + 'px,' + (c.z * SPACING) + 'px) ' + m3d(c.O);
+    }
+
+    if (p < 1) { requestAnimationFrame(animStep); return; }
+
+    // Bake the finished 90-degree turn into the logical state.
+    for (var k = 0; k < a.layer.length; k++) {
+      var q = a.layer[k];
+      var px = q.x, py = q.y, pz = q.z, R = a.Rend;
+      q.x = Math.round(R[0] * px + R[1] * py + R[2] * pz);
+      q.y = Math.round(R[3] * px + R[4] * py + R[5] * pz);
+      q.z = Math.round(R[6] * px + R[7] * py + R[8] * pz);
+      q.O = mulM(R, q.O);
+      place(q);
+    }
+
+    currentAnim = null;
+    if (a.done) a.done();
+    updateUI();
+    pump();
+  }
+
+  function enqueue(moves, durBase, finalMsg) {
+    moves.forEach(function (m, i) {
+      queue.push({
+        move: m,
+        dur: durBase + (Math.random() * 50 - 25),
+        done: (i === moves.length - 1 && finalMsg) ? function () { statusEl.textContent = finalMsg; } : null
+      });
+    });
+    updateUI();
+    pump();
+  }
+
+  function scramble() {
+    if (busy()) return;
+    var moves = [];
+    var lastAxis = '';
+    for (var i = 0; i < 22; i++) {
+      var axis;
+      do { axis = 'xyz'.charAt(Math.floor(Math.random() * 3)); } while (axis === lastAxis);
+      lastAxis = axis;
+      moves.push({
+        axis: axis,
+        layer: [-1, 0, 1][Math.floor(Math.random() * 3)],
+        dir: Math.random() < 0.5 ? 1 : -1
+      });
+    }
+    history = history.concat(moves);
+    statusEl.textContent = 'Scrambling…';
+    enqueue(moves, 150, 'Scrambled! Press Solve to watch it go back.');
+  }
+
+  function solve() {
+    if (busy() || history.length === 0) return;
+    var moves = history.slice().reverse().map(function (m) {
+      return { axis: m.axis, layer: m.layer, dir: -m.dir };
+    });
+    history = [];
+    statusEl.textContent = 'Solving…';
+    enqueue(moves, 160, 'Solved — nice! 🎉');
+  }
+
+  scrambleBtn.addEventListener('click', scramble);
+  solveBtn.addEventListener('click', solve);
+
+  // ---------- View: gentle auto-spin + drag to orbit ----------
+  var rx = -24, ry = 35;
+  var dragging = false, lastPX = 0, lastPY = 0;
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function viewLoop() {
+    if (!dragging && !reduceMotion) ry += 0.12;
+    cubeEl.style.transform = 'rotateX(' + rx + 'deg) rotateY(' + ry + 'deg)';
+    requestAnimationFrame(viewLoop);
+  }
+  requestAnimationFrame(viewLoop);
+
+  sceneEl.addEventListener('pointerdown', function (e) {
+    dragging = true;
+    lastPX = e.clientX;
+    lastPY = e.clientY;
+    sceneEl.classList.add('dragging');
+    if (sceneEl.setPointerCapture) sceneEl.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+
+  sceneEl.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    ry += (e.clientX - lastPX) * 0.35;
+    rx -= (e.clientY - lastPY) * 0.35;
+    rx = Math.max(-85, Math.min(85, rx));
+    lastPX = e.clientX;
+    lastPY = e.clientY;
+  });
+
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) {
+    sceneEl.addEventListener(ev, function () {
+      dragging = false;
+      sceneEl.classList.remove('dragging');
+    });
+  });
+
+  updateUI();
+})();
+</script>
+</body>
+</html>

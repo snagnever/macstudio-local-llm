@@ -1,0 +1,31 @@
+{
+ "rubric": [
+  {
+   "item": "canvas: true",
+   "result": "pass"
+  },
+  {
+   "item": "text: three",
+   "result": "pass"
+  },
+  {
+   "item": "text: night",
+   "result": "pass"
+  },
+  {
+   "item": "text: gear",
+   "result": "pass"
+  },
+  {
+   "item": "text: day",
+   "result": "pass"
+  }
+ ],
+ "console_errors": [],
+ "frames": [
+  "frame-0.png",
+  "frame-1000.png",
+  "frame-2000.png",
+  "frame-4000.png"
+ ]
+}

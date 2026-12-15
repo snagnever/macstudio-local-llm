@@ -1,0 +1,27 @@
+{
+ "rubric": [
+  {
+   "item": "canvas: true",
+   "result": "fail"
+  },
+  {
+   "item": "text: Scramble",
+   "result": "pass"
+  },
+  {
+   "item": "text: Solve",
+   "result": "pass"
+  },
+  {
+   "item": "selector: button",
+   "result": "pass"
+  }
+ ],
+ "console_errors": [],
+ "frames": [
+  "frame-0.png",
+  "frame-1000.png",
+  "frame-2000.png",
+  "frame-4000.png"
+ ]
+}
