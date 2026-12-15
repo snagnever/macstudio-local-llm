@@ -14,7 +14,7 @@
   --plane:#f9f9f7; --surface:#fcfcfb; --surface-2:#f3f2ee;
   --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
   --border:rgba(11,11,11,0.10); --baseline:#c3c2b7;
-  --accent:#2a78d6; --warn:#b06a00; --warn-bg:#fbf1dd;
+  --accent:#2a78d6; --accent-fill:#1f66bd; --on-accent:#ffffff; --warn:#b06a00; --warn-bg:#fbf1dd;
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4;
   --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -25,7 +25,7 @@
     --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
     --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
     --border:rgba(255,255,255,0.10); --baseline:#383835;
-    --accent:#3987e5; --warn:#e0a63a; --warn-bg:#2a2312;
+    --accent:#3987e5; --accent-fill:#3987e5; --on-accent:#0b0b0b; --warn:#e0a63a; --warn-bg:#2a2312;
     --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
   }
 }
@@ -34,7 +34,7 @@
   --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
   --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
   --border:rgba(255,255,255,0.10); --baseline:#383835;
-  --accent:#3987e5; --warn:#e0a63a; --warn-bg:#2a2312;
+  --accent:#3987e5; --accent-fill:#3987e5; --on-accent:#0b0b0b; --warn:#e0a63a; --warn-bg:#2a2312;
   --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
 }
 *{box-sizing:border-box}
@@ -132,10 +132,28 @@ a.lb{display:inline-flex; align-items:center; gap:5px; color:var(--ink-2); text-
   border:1px solid var(--border); border-radius:7px; padding:3px 9px; white-space:nowrap}
 a.lb:hover{background:var(--surface-2); border-color:var(--baseline); color:var(--ink)}
 a.lb i{font-size:15px; color:inherit}
+/* artifact links (report, demo, summary) are filled; reference links are muted */
+a.lb.art, a.art{background:var(--accent-fill); border-color:var(--accent-fill); color:var(--on-accent); font-weight:500}
+a.lb.art{padding:6px 12px; font-size:0.8rem; max-width:100%}
+a.lb.art span{overflow:hidden; text-overflow:ellipsis}
+a.lb.art:hover, a.art:hover{background:var(--accent-fill); border-color:var(--accent-fill); color:var(--on-accent); filter:brightness(1.12)}
+a.art{display:inline-flex; align-items:center; gap:4px; text-decoration:none; white-space:nowrap; border:1px solid var(--accent-fill);
+  border-radius:6px; padding:1px 7px}
+a.art i{font-size:14px}
+a.ref{display:inline-flex; align-items:center; color:var(--muted); text-decoration:none; padding:2px}
+a.ref:hover{color:var(--ink)}
+a.ref i{font-size:16px}
+/* a reference link shows its text only when the icon font did not load */
+a.ref span{display:none}
+.no-icons a.ref{color:var(--ink-2)}
+.no-icons a.ref span{display:inline; max-width:9ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 a.tlink{display:inline-flex; align-items:center; gap:3px; color:var(--accent); text-decoration:none; white-space:nowrap}
 a.tlink i{font-size:14px; color:var(--ink-2)}
 a.tlink span{display:inline-block; max-width:16ch; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom}
 a.tlink:hover span{text-decoration:underline}
+/* the detail panel shows the full text of each reference link */
+.links.refs a.tlink{color:var(--ink-2)}
+.links.refs a.tlink span{max-width:none}
 .links .more{color:var(--muted)}
 tr.none td{text-align:center; color:var(--muted); padding:28px}
 tr.detail td{background:var(--surface-2)}
@@ -442,10 +460,19 @@ const LINK_ICONS = {plan:"ti-file-text", summary:"ti-list-check", report:"ti-cha
   pr:"ti-git-pull-request", branch:"ti-git-branch", doc:"ti-file-description", reference:"ti-external-link"};
 const KIND_LABELS = {summary:"Summary", demo:"Demo", branch:"Branch"};
 
-// The first report is the main link. Every other link keeps its order.
+const ARTIFACT_KINDS = ["report", "demo", "summary"];
+const ARTIFACT_LABELS = {report:"Report", demo:"Demo", summary:"Summary"};
+
+// Artifacts are the generated results: reports, then demos, then summaries. Every other link is a reference.
 function splitLinks(links){
-  const i = links.findIndex(l => l.kind === "report");
-  return {primary: i < 0 ? null : links[i], rest: links.filter((_, j) => j !== i)};
+  return {artifacts: ARTIFACT_KINDS.flatMap(k => links.filter(l => l.kind === k)),
+    refs: links.filter(l => !ARTIFACT_KINDS.includes(l.kind))};
+}
+// The links of a table cell: the first artifacts, the first references, and the count of hidden links.
+function cellLinks(links, maxArtifacts, maxRefs){
+  const {artifacts, refs} = splitLinks(links);
+  return {artifacts: artifacts.slice(0, maxArtifacts), refs: refs.slice(0, maxRefs),
+    more: Math.max(0, artifacts.length - maxArtifacts) + Math.max(0, refs.length - maxRefs)};
 }
 function linkLabel(l){
   if(l.kind === "pr") return "PR " + l.label;
@@ -453,29 +480,30 @@ function linkLabel(l){
   if(l.kind === "doc") return l.label.split("/").pop();
   return KIND_LABELS[l.kind] || l.label;
 }
+function artifactLabel(l){
+  const name = l.label.replace(/\/$/, "").split("/").pop() + (l.label.endsWith("/") ? "/" : "");
+  return "Open " + ARTIFACT_LABELS[l.kind].toLowerCase() + " · " + name;
+}
 function linkAnchor(l, cls, text, icon){
   return el("a", {class:cls, href:l.href, title:l.label, target:"_blank", rel:"noopener",
     onclick:e => e.stopPropagation()},
     icon ? el("i", {class:"ti " + (LINK_ICONS[l.kind] || "ti-link"), "aria-hidden":"true"}) : null,
     el("span", {text:text}));
 }
-// Table cell: up to `limit` text links with icons, the report first.
-function linkCell(links, limit){
-  const {primary, rest} = splitLinks(links);
-  const ordered = primary ? [primary, ...rest] : rest;
-  const kids = [];
-  ordered.slice(0, limit).forEach(l => {
-    kids.push(linkAnchor(l, "tlink", l.kind === "pr" || l.kind === "reference" ? l.label : l.kind, true));
-  });
-  if(ordered.length > limit) kids.push(el("span", {class:"more", text:"+" + (ordered.length - limit)}));
-  return el("div", {class:"links"}, kids);
-}
-// Detail panel: one button per link, "Open report" first.
-function linkButtons(links){
-  const {primary, rest} = splitLinks(links);
+// Table cell: filled artifact links first, then reference links as icons only.
+function linkCell(links){
+  const cell = cellLinks(links, 3, 3);
   return el("div", {class:"links"},
-    primary ? linkAnchor(primary, "lb", "Open report", true) : null,
-    rest.map(l => linkAnchor(l, "lb", linkLabel(l), true)));
+    cell.artifacts.map(l => linkAnchor(l, "art", ARTIFACT_LABELS[l.kind], true)),
+    cell.refs.map(l => { const a = linkAnchor(l, "ref", linkLabel(l), true); a.title = linkLabel(l); a.setAttribute("aria-label", linkLabel(l)); return a; }),
+    cell.more ? el("span", {class:"more", text:"+" + cell.more}) : null);
+}
+// Detail panel: one filled button per artifact, and one text link per reference.
+function artifactButtons(artifacts){
+  return el("div", {class:"links"}, artifacts.map(l => linkAnchor(l, "lb art", artifactLabel(l), true)));
+}
+function referenceLinks(refs){
+  return el("div", {class:"links refs"}, refs.map(l => linkAnchor(l, "tlink", linkLabel(l), true)));
 }
 // Calendar days and recorded run time, as short text. Under one hour shows minutes.
 function effortParts(days, hours){
@@ -496,6 +524,8 @@ function detailCell(c){
   const grid = el("div", {class:"detail-grid"});
   if(c.question) grid.append(field("Question", el("p", {text:c.question}), true));
   if(c.verdict) grid.append(field("Verdict", el("p", {text:c.verdict}), true));
+  const {artifacts, refs} = splitLinks(c.links);
+  if(artifacts.length) grid.append(field("Results", artifactButtons(artifacts), true));
   if(c.metrics.length){
     grid.append(field("Metrics", el("div", {class:"metrics"}, c.metrics.map(m =>
       el("div", {class:"metric"},
@@ -518,7 +548,7 @@ function detailCell(c){
   if(c.depends_on.length) grid.append(field("Depends on", el("p", {}, c.depends_on.map((id, i) => [i ? ", " : "", campaignButton(id)]))));
   if(c.superseded_by) grid.append(field("Superseded by", el("p", {}, campaignButton(c.superseded_by))));
   if(c.notes) grid.append(field("Notes", el("p", {text:c.notes}), true));
-  if(c.links.length) grid.append(field("Links", linkButtons(c.links), true));
+  if(refs.length) grid.append(field("References", referenceLinks(refs), true));
   grid.append(field("ID", el("p", {class:"mono", text:c.id})));
   grid.append(field("Source", el("p", {class:"mono muted", text:c.source})));
   return el("td", {colspan:4}, grid);
@@ -552,7 +582,7 @@ CT.views.table = function(root, campaigns, backlog){
         el("span", {class:"c-sub"}, el("span", {class:"period", text:periodLabel(start, c.finished)}),
           effortParts(c.days, c.compute_hours).map(t => el("span", {class:"effort", text:t})))),
       el("td", {class:"verdict"}, c.verdict ? el("span", {class:"vtext", title:c.verdict, text:c.verdict}) : null),
-      el("td", {}, linkCell(c.links, 3))));
+      el("td", {}, linkCell(c.links))));
     if(open) body.append(el("tr", {class:"detail"}, detailCell(c)));
   }
   const head = el("thead", {}, el("tr", {}, ["Status","Campaign","Verdict","Links"].map(t => el("th", {text:t}))));
@@ -738,5 +768,8 @@ readHash();
 syncControls();
 CT.render();
 measureBar();
+// Reference links are icons only. When the icon font does not load, they show their text.
+function checkIcons(){ document.body.classList.toggle("no-icons", ![...document.fonts].some(f => f.family.replace(/"/g, "") === "tabler-icons" && f.status === "loaded")); }
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(checkIcons);
 })();
 </script>
