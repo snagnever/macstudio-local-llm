@@ -1,0 +1,28 @@
+id: flashnext-lora-uncensored-2026-12
+title: Swift 1.5 Flash-Next driver uncensored by a runtime LoRA
+status: proposed
+track: flash-next
+created: '2026-12-16'
+started: null
+finished: null
+question: Does the huihui v2 abliteration, applied as a PEFT LoRA on Splash 1.8.2, remove the refusals of the driver's pack with a Q8_0 n-gram table, at no loss of quality and at most 10% of speed?
+verdict: ''
+models: [qwen3.8-flash-next]
+runtimes: [splash-1.8.2]
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: bench/flashnext-lora-uncensored
+  references:
+  - https://huggingface.co/nazeshinjite/Qwen3.8-Flash-Next-Abliterated-LoRA
+  - https://github.com/incoai/splash/blob/1.8.2/docs/models.md#lora-adapters
+depends_on: [flashnext-ngram-q8-2026-12]
+superseded_by: null
+parts: []
+notes: 'Needs pack t8 and the t8k battery of flashnext-ngram-q8-2026-12, which has not run. The GGUF LoRA stores the GDN output columns in the order of llama.cpp: the conversion to PEFT must undo it. Checked on 2026-12-16 against the BF16 base weights.'
