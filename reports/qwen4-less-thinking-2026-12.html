@@ -70,7 +70,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <main>
 <header>
 <h1>Kvark 2.1 answers in half the time of <span class="nb">Qwen4-35B-A3B</span>, with 4 fewer right answers in 264</h1>
-<p class="lead">Qwen4-35B-A3B thinks at length before it answers. Three fine-tunes promise the same quality with less thinking. I gave the base model and the three fine-tunes the same 264 questions on a Mac Studio M4 Max with 128 GB (16 December 2026). <b>Only Kvark 2.1 saved tokens and kept its quality inside the limits I set before the test.</b></p>
+<p class="lead">Qwen4-35B-A3B thinks at length before it answers. Three fine-tunes promise the same quality with less thinking. I gave the base model and the three fine-tunes the same 264 questions on a Mac Studio M4 Max with 128 GB (16 December 2026). All four ran at reasoning effort <code>high</code>, with the same parameters. <b>Only Kvark 2.1 saved tokens and kept its quality inside the limits I set before the test.</b></p>
 </header>
 
 <section style="margin-top:0;border-top:0;padding-top:0">
@@ -144,11 +144,28 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 </ul>
 </section>
 
+<section id="parameters">
+<h2>Parameters: effort <code>high</code> and the Qwen sampling, the same for all four models</h2>
+<div class="scroll"><table>
+<thead><tr><th>Parameter</th><th>Value</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td>Reasoning effort</td><td><b><code>high</code></b></td><td>The Qwen default. UkisAI recommends <code>xhigh</code> for Swift, which has no result here. In the battery, the server log shows <code>high</code> on every request.</td></tr>
+<tr><td>Temperature</td><td>1.0</td><td rowspan="3">The values Qwen recommends for thinking mode</td></tr>
+<tr><td>top_p</td><td>0.95</td></tr>
+<tr><td>top_k</td><td>20</td></tr>
+<tr><td>min_p</td><td>0</td><td>Off</td></tr>
+<tr><td>Presence, frequency and repetition penalties</td><td>0, 0 and 1.0</td><td>Off</td></tr>
+<tr><td>Answer limit</td><td>131,072 tokens</td><td>Thinking included</td></tr>
+<tr><td>Context</td><td>262,144 tokens</td><td></td></tr>
+<tr><td>Server</td><td>Splash 1.8.2</td><td>One request at a time, one model loaded at a time</td></tr>
+<tr><td>Draft model</td><td><code>RadixArk/Qwen4-35B-A3B-Dflash2</code></td><td>Revision <code>cb9d9b2</code></td></tr>
+</tbody></table></div>
+</section>
+
 <section>
 <h2>Method and limits</h2>
 <ul>
 <li>One answer per question. The test finds only a large loss of quality. A gap of 4 answers is inside the noise.</li>
-<li>All models ran on Splash 1.8.2 with the same DFlash2 draft model, a 262,144-token context and the sampling Qwen recommends: temperature 1.0, top_p 0.95, top_k 20.</li>
 <li>The files are not identical in precision. Kvark stores its n-gram table at about 4 bits, the other three at about 8 bits. The test does not separate this from the training.</li>
 <li>Not covered: agent coding, long context and answers in Portuguese. Kvark failed a Portuguese language check earlier in December. Kvark is a candidate for an agent test, not yet a daily model.</li>
 </ul>
