@@ -5,6 +5,9 @@ track: cross-model
 created: '2026-12-09'
 started: '2026-12-09'
 finished: null
+compute_hours: 32.47
+tokens_out: 6927898
+tokens_in: 51181050
 question: In which tasks does Qwen4-35B-A3B at Q6 or Q8 match or beat the Flash-Next driver in less time?
 verdict: ''
 models: [qwen3.8-flash-next, qwen4-35b-a3b]

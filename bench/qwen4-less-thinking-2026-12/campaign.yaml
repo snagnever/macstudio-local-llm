@@ -1,20 +1,30 @@
 id: qwen4-less-thinking-2026-12
 title: Qwen4-35B-A3B with fewer thinking tokens on Splash 1.8.2
-status: running
+status: done
 track: model-eval
 created: '2026-12-16'
 started: '2026-12-16'
-finished: null
+finished: '2026-12-16'
+compute_hours: 5.85
+tokens_out: 3158055
+tokens_in: 616651
 question: With the parameters Qwen recommends, do ThinkingCap, Kvark-Sparkle-2.1 and Swift use fewer thinking tokens than the base Qwen4-35B-A3B without losing quality?
-verdict: ''
+verdict: 'Only Kvark-Sparkle-2.1 passes: 0.52 of the base thinking tokens and 237 of 264 right against 241. ThinkingCap saves the same (0.50) but loses 11 answers; Swift at effort high keeps quality (237) but saves nothing significant (0.95).'
 models: [qwen4-35b-a3b, thinkingcap-qwen4-35b-a3b, kvark-sparkle-2.1-35b-a3b, swift-qwen4-35b-a3b]
 runtimes: [splash-1.8.2]
 machine: rig
-metrics: []
+metrics:
+- {name: thinking tokens vs base, value: 0.52, unit: ratio, context: "Kvark 2.1, 95% CI 0.34-0.70"}
+- {name: thinking tokens vs base, value: 0.5, unit: ratio, context: "ThinkingCap, 95% CI 0.32-0.73"}
+- {name: thinking tokens vs base, value: 0.95, unit: ratio, context: "Swift at effort high, 95% CI 0.66-1.37"}
+- {name: right answers, value: 241, unit: of 264, context: "base"}
+- {name: right answers, value: 237, unit: of 264, context: "Kvark 2.1"}
+- {name: right answers, value: 230, unit: of 264, context: "ThinkingCap"}
+- {name: right answers, value: 237, unit: of 264, context: "Swift at effort high"}
 links:
   plans:
   - plan.md
-  summary: null
+  summary: results/summary.md
   reports: []
   demos: []
   prs: []
@@ -27,4 +37,4 @@ links:
 depends_on: [qwen4-vs-flashnext-2026-12]
 superseded_by: null
 parts: []
-notes: 'Queue started on the rig on 2026-12-16 (worktree macstudio-local-llm-q4less). All four packs load on Splash 1.8.2.'
+notes: 'One answer per question. The Kvark pack stores the n-gram table in IQ4_NL, the others in Q8_0. Optional stage x (Swift at effort xhigh) did not run.'
