@@ -1,3 +1,5 @@
+> Current status: see [campaign.yaml](campaign.yaml).
+
 # Splash 1.6.0 contra 1.5.0 — runbook da campanha (2026-11-06)
 
 > **Status (2026-11-06): proposto, aguarda aprovação do usuário.** Nada rodou. Branch: `bench/splash16-2026-11`, a partir da `main`.

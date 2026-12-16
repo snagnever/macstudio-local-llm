@@ -1,0 +1,26 @@
+id: qwen3.6-ud-mlx
+title: 'Qwen3.6-35B-A3B UD-MLX-4bit: daily-driver candidate benchmark'
+status: unknown
+track: model-eval
+created: '2026-07-10'
+started: '2026-07-10'
+finished: null
+question: Does Unsloth's dynamic 4-bit MLX build of qwen3.6-35b-a3b hold the quality of the 6-bit daily driver while being smaller and faster?
+verdict: null
+models: [qwen3.6-35b-a3b]
+runtimes: [lm-studio, mlx-lm]
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: [26]
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: 'Status inferred 2026-12-09: plan.md has no status line. Results stop on 2026-07-10 after Phase 2a (agentic signals match the 6-bit, knowledge signals 5 points lower) and Phase 3 Terminal-Bench is marked "running 2026-07-10" with no result; the last commit and merged PR #26 call these runbooks WIP, and no later doc mentions a verdict. Whether the run finished, was stopped or is still open is left for the user.'

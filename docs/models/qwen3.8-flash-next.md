@@ -58,6 +58,13 @@ than the machine holds. With `IQ4_XS`, the tool-call probe passes 20/20 sessions
 1.6.1. No other GGUF pack beat it: the others spend 1.09–7.75× its median tokens with the same quality
 ([weights campaign](../../bench/flashnext-weights-2026-11/results/summary.md)).
 
+**N-gram table precision.** The `IQ4_XS` pack stores the n-gram (PLE) table in `IQ4_NL` (4.5 bits per weight,
+27466 MiB); `IQ4_XS` names the rest of the pack. The table is the base model's table, byte for byte. Third-party
+measurements say a `Q8_0` table cuts the KLD of the `IQ4_NL` table by about a third (top-1 95.0% → 96.2%) at the same
+speed; on the rig it would cost ~26 GB of SSD and little RAM. Splash 1.7.7 has no flag to load a separate table.
+Findings: [`research/flashnext-ngram-precision-20261209.md`](../../research/flashnext-ngram-precision-20261209.md).
+Test, not run yet: [`bench/flashnext-ngram-q8-2026-12/plan.md`](../../bench/flashnext-ngram-q8-2026-12/plan.md).
+
 **Sampling.** The model card benchmarks use `temperature=1.0`, `top_p=0.95`, `top_k=20`, `min_p=0`,
 `presence_penalty=0`, `repetition_penalty=1` and thinking effort `xhigh`. Splash uses the same values when a
 request omits them, and `/v1/models` reports the efforts `low`, `medium` and `xhigh` with `xhigh` as the default.

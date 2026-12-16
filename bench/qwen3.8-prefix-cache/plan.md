@@ -1,3 +1,5 @@
+> Current status: see [campaign.yaml](campaign.yaml).
+
 # 2026-08-21 — Qwen3.8-27B: prefix cache, prefill especulativo e runtime no M4 Max
 
 > **Status:** infraestrutura e smoke canônico de 8K implementados; o gate isolado

@@ -1,3 +1,5 @@
+> Current status: see [campaign.yaml](campaign.yaml).
+
 # Splash concurrency 2026-10 — campaign runbook
 
 > **Status (2026-10-29): aprovado e em execução autônoma.** O usuário aprovou o plano com os braços `w1zc*` e pediu execução autônoma. Branch: `bench/splash-concurrency-2026-10`, a partir da `main`.
