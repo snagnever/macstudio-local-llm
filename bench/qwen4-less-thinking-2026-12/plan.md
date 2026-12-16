@@ -24,8 +24,8 @@ Todos no Splash 1.8.2, com o draft `RadixArk/Qwen4-35B-A3B-Dflash2` `cb9d9b2`, p
 | braço | peso | revisão | tabela n-gram | no rig |
 |---|---|---|---|---|
 | `q8h` (base) | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q8_K_XL` (62.3 GB) | `3260a77` | Q8_0 | sim |
-| `tch` | `bottlecapai/ThinkingCap-Qwen4-35B-A3B-GGUF:Q8_0` (60.0 GB) | `1bb8faf` | a conferir no boot | baixar |
-| `swh` | `ukisai/Swift-Qwen4-35B-A3B-GGUF:Q8_K_XL` (62.3 GB) | `660ec6c` | a conferir no boot | baixar |
+| `tch` | `bottlecapai/ThinkingCap-Qwen4-35B-A3B-GGUF:Q8_0` (60.0 GB) | `1bb8faf` | Q8_0 | sim (16/12) |
+| `swh` | `ukisai/Swift-Qwen4-35B-A3B-GGUF:Q8_K_XL` (62.3 GB) | `660ec6c` | Q8_0 | sim (16/12) |
 | `sph` | `Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF:Q8_0` (49.9 GB) | `306a273` | IQ4_NL | sim |
 | `swx` (opcional) | o peso do `swh`, em `xhigh` | `660ec6c` | — | — |
 

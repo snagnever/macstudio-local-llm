@@ -24,10 +24,10 @@
     {
       "id": "qwen4-less-thinking-2026-12",
       "title": "Qwen4-35B-A3B with fewer thinking tokens on Splash 1.8.2",
-      "status": "proposed",
+      "status": "running",
       "track": "model-eval",
       "created": "2026-12-16",
-      "started": null,
+      "started": "2026-12-16",
       "finished": null,
       "days": null,
       "compute_hours": null,
@@ -51,7 +51,7 @@
         "qwen4-vs-flashnext-2026-12"
       ],
       "superseded_by": null,
-      "notes": "Ready to run, nothing started on the rig. Needs 122 GB of downloads.",
+      "notes": "Queue started on the rig on 2026-12-16 (worktree macstudio-local-llm-q4less). All four packs load on Splash 1.8.2.",
       "source": "bench/qwen4-less-thinking-2026-12/campaign.yaml",
       "links": [
         {

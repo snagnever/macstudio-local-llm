@@ -1,9 +1,9 @@
 id: qwen4-less-thinking-2026-12
 title: Qwen4-35B-A3B with fewer thinking tokens on Splash 1.8.2
-status: proposed
+status: running
 track: model-eval
 created: '2026-12-16'
-started: null
+started: '2026-12-16'
 finished: null
 question: With the parameters Qwen recommends, do ThinkingCap, Kvark-Sparkle-2.1 and Swift use fewer thinking tokens than the base Qwen4-35B-A3B without losing quality?
 verdict: ''
@@ -27,4 +27,4 @@ links:
 depends_on: [qwen4-vs-flashnext-2026-12]
 superseded_by: null
 parts: []
-notes: 'Ready to run, nothing started on the rig. Needs 122 GB of downloads.'
+notes: 'Queue started on the rig on 2026-12-16 (worktree macstudio-local-llm-q4less). All four packs load on Splash 1.8.2.'
