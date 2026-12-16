@@ -1,0 +1,29 @@
+id: qwen3.8-harness-eval
+title: 'Qwen3.8 x harness: manual coding and agent test plan'
+status: unknown
+track: harness
+created: '2026-09-04'
+started: '2026-09-05'
+finished: null
+question: Which model x harness pair delivers the most correct coding work per hour on the rig with the fewest human interventions?
+verdict: null
+models:
+- qwen3.8-27b
+- qwen3.8-flash-next
+runtimes:
+- mlx-dspark
+machine: both
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: 'Status inferred 2026-12-09: plan.md says "aberto" (manual runs by the user). results/notes.md records only the Phase 0 endpoint smoke and the effort-per-harness probe (2026-09-05); results/scorecard-template.csv is still a template and no task scorecard exists. Later campaigns (bench/harness-matrix, bench/harness-delivery-2026-11) reuse its tasks, fixtures and launchers, but none says this plan was finished or dropped.'

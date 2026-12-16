@@ -1,0 +1,27 @@
+id: coding-task
+title: Coding task, qualitative app-build benchmark
+status: standing
+track: cross-model
+created: '2026-07-07'
+started: '2026-07-07'
+finished: null
+question: What does each local model actually build when given roughly the same task-manager product brief, with no follow-up prompts or manual fixes?
+verdict: null
+models:
+- qwen3-coder-next
+- qwen3.6-27b
+runtimes: []
+machine: null
+metrics: []
+links:
+  plans: []
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: ''

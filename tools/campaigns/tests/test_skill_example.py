@@ -1,0 +1,21 @@
+import re
+from pathlib import Path
+
+import yaml
+
+from schema import normalize, validate_campaign
+
+REPO = Path(__file__).resolve().parents[3]
+SKILL = REPO / ".claude" / "skills" / "campaign-manifest" / "SKILL.md"
+
+
+def test_filled_example_validates_cleanly():
+    text = SKILL.read_text(encoding="utf-8")
+    after = text.split("## Filled example", 1)[1]
+    block = re.search(r"```yaml\n(.*?)```", after, re.S).group(1)
+    raw = yaml.safe_load(block)
+    cdir = REPO / "bench" / raw["id"]
+    assert cdir.is_dir()
+    issues = validate_campaign(normalize(raw), cdir, REPO / "reports",
+                               f"bench/{raw['id']}/campaign.yaml")
+    assert issues == []

@@ -1,0 +1,36 @@
+id: layout-skill-bench
+title: 'Layout skill bench: three design skills, one brief, one model'
+status: done
+track: harness
+created: '2026-09-07'
+started: '2026-09-07'
+finished: '2026-09-08'
+question: Does the design skill loaded into opencode change the landing-page design that local Qwen3.8 Flash Next produces from one identical brief?
+verdict: Three design skills ran on one local model against one brief, and the campaign publishes per-arm time, tokens and the five-page demos without picking a winner (the hosted no-skill baseline is not like-for-like).
+models:
+- qwen3.8-flash-next
+runtimes: []
+machine: rig
+metrics:
+- {name: wall time, value: 12.4, unit: min, context: design-skill (frontend-design)}
+- {name: wall time, value: 24.7, unit: min, context: taste-skill (design-taste-frontend)}
+- {name: wall time, value: 38.0, unit: min, context: taste2 (high-end-visual-design)}
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports:
+  - artifacts.html
+  - layout-skill-bench.html
+  demos:
+  - demos/design-skill
+  - demos/taste-skill
+  - demos/taste2
+  - demos/vanilla
+  prs: []
+  branch: null
+  references: []
+depends_on: []
+superseded_by: null
+parts: []
+notes: ''

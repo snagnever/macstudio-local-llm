@@ -151,7 +151,9 @@ stays blocked (mlx-llm 1.9.1: `Model type deepseek_v4 not supported`).
 "cheap signals" for every Phase 5 model; MATH / DROP / GPQA / throughput /
 Terminal-Bench run **only if** a model clears the cheap-signal gate.
 
-## Current status (2026-05-29, Phase 1 + Phase 2 + Steps B/C/G complete)
+## Phase 1–2 results (snapshot 2026-05-29)
+
+Campaign status lives in the [campaign tracker](../reports/campaigns.html) and in each `bench/<campaign>/campaign.yaml`. This section is a frozen snapshot of the Phase 1–2 measurements.
 
 Full write-up: [`tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md`](../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md).
 Phase 2 plan: [`bench/gemma-4-phase2/plan.md`](../bench/gemma-4-phase2/plan.md).
@@ -543,7 +545,7 @@ After each phase, update:
 4. `tools/local-llm-bench/results/<model-label>/` — effective-tok/s scenario JSONs (auto-written).
 5. `reports/benchmark-charts.html` + `reports/quality-benchmarks-charts.html` — refresh per `reports/README.md`.
 6. `docs/local-llm-reference.md` — slot/role updates if a model displaces another in the daily-driver lineup.
-7. This plan — bump model IDs / Phase tables / Current status as facts change.
+7. This plan — bump model IDs / Phase tables as facts change, and the status in the campaign's `campaign.yaml`.
 
 ## What's explicitly NOT in scope
 

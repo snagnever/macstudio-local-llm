@@ -15,7 +15,7 @@ destination asks for (for example, the published reports and the `reports/index.
 | Directory | Holds | Not |
 |-----------|-------|-----|
 | `docs/` | Stable reference: hardware, model cards, the master plan, runtime writeups | Per-run scratch, benchmark output |
-| `bench/` | Benchmark **campaigns**: runbook + driver scripts + distilled results + raw logs | The tools themselves (those are submodules) |
+| `bench/` | Benchmark **campaigns**: runbook + `campaign.yaml` manifest + driver scripts + distilled results + raw logs; `bench/backlog.yaml` lists ideas without a directory | The tools themselves (those are submodules) |
 | `fixes/` | Patches, chat-template overrides, install scripts we apply to make a model/runtime work | General-purpose code |
 | `tools/` | The benchmark runners (git submodules) + shared helper scripts | Rig-specific orchestration |
 | `reports/` | Self-contained Chart.js dashboards (served via GitHub Pages) | Source data |
@@ -29,7 +29,17 @@ destination asks for (for example, the published reports and the `reports/index.
   probe `.py` under `scripts/`, distilled `.jsonl`/summaries under `results/`,
   and raw logs under `logs/`. A campaign is a coherent line of work (a model's
   phase, or a cross-model study like `terminal-bench/` or `degeneration/`), not
-  one script.
+  one script. Add `campaign.yaml` in the first commit of the directory. An idea
+  without a directory goes in `bench/backlog.yaml`.
+- **Every result record carries its time and its tokens.** Each record a driver
+  script writes to `bench/<campaign>/results/` (one JSON file, or one JSONL
+  line) has `wall_start` and `wall_end` in epoch seconds. A record that cannot
+  have both has `timestamp` (ISO 8601, written at the end) and `elapsed_s`. A
+  record of a model call also has `prompt_tokens` and `completion_tokens`. The
+  campaign tracker reads these fields to measure the run time and the tokens
+  of the campaign. A record with a duration but no timestamp is counted, but
+  two such records that ran in parallel count twice. Do not write one model
+  call in two files: its tokens count twice.
 - **An artifact a harness run produced** (anything a model wrote while running
   in a coding harness — generated code, SVGs, ad-hoc files) →
   `bench/harness-matrix/`: file under `logs/<harness>/<model>/` plus a verdict
@@ -74,6 +84,30 @@ TTFT, prefill, context size, cache hit, cost — from day-to-day use.
 `tools/opencode_metrics.py` + `tools/build_opencode_metrics.sh`). It is
 uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
 `reports/README.md` for the metric definitions and caveats.
+
+## Campaign lifecycle
+
+The status of a campaign lives in its `bench/<campaign>/campaign.yaml`.
+The campaign tracker (`reports/campaigns.html`) shows every campaign and idea.
+Keep it current in the same change as the work, at each of these steps:
+
+| Step | Update |
+| --- | --- |
+| Propose a campaign or a test (in a chat answer you commit, a research note, a "suggested tests" list, or a `plan.md` of another campaign) | Add an item to `bench/backlog.yaml` |
+| Create `bench/<campaign>/` | Add `campaign.yaml` with `status: proposed`; delete its backlog item, if any |
+| Start, block or approve a campaign | Change `status` in `campaign.yaml` |
+| Finish or drop a campaign | Set `done` or `abandoned`, with `verdict`, `metrics`, `links`, `compute_hours` and the token counts |
+
+- Update the manifest in the same PR that changes the status.
+- When you close a campaign, fill `verdict`, `metrics` and `links`.
+- Then run `uv run tools/campaigns/runtime.py --write`. It sets `compute_hours`,
+  `tokens_out` and `tokens_in` from the fields in `results/`. The build warns when a campaign that
+  finished on or after 2026-12-15 has no `compute_hours`.
+- Run `uv run tools/campaigns/build.py`.
+- Commit `reports/campaigns.json` and `reports/campaigns.html`.
+- The CI check `.github/workflows/campaigns.yml` fails when they are stale.
+
+The `campaign-manifest` skill has the fields and the step-by-step recipes.
 
 ## The results boundary (important)
 
@@ -172,11 +206,14 @@ before pointing a harness at it; the port and quant change as arms come and go.
 - Each `bench/<campaign>/plan.md` preserves the original dated title so the
   chronology isn't lost.
 - When a later campaign resolves an item that an earlier campaign marked
-  deferred or blocked, update the earlier `plan.md` status and the blocker note
-  with a link to the new result. Stale "deferred" labels make agents propose
-  tests that already ran.
-- Before proposing a test of a runtime or quant version, search
-  `bench/*/results/` and `docs/models/` for that version string.
+  deferred or blocked, update the earlier `campaign.yaml`: set its
+  `superseded_by`. Set `status: superseded` only if the earlier campaign never
+  reached its own verdict; if it is `done`, keep `done` and record the later
+  campaign in `superseded_by` and `notes`. Add the pointer line to its `plan.md` if it has none. Stale
+  "deferred" labels make agents propose tests that already ran.
+- Before proposing a test of a runtime or quant version, start with
+  `reports/campaigns.json`. Then search `bench/*/results/` and `docs/models/`
+  for that version string.
 - Don't add a new top-level directory without a reason that none of the above
   cover.
 - Write code and git messages in English, even when the conversation or the

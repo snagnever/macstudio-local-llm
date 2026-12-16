@@ -297,6 +297,9 @@ TBENCH_STATUS = [REPO / "bench" / "splash-longctx-2026-10" / "results" / "tbench
                  REPO / "bench" / "stack-updates-2026-10" / "results" / "tbench-status-mlx.json"]
 TBENCH_WEIGHTS = "swift 1.5"
 CAMPAIGN_B_RESULTS = REPO / "bench" / "claude-code-concurrency-2026-11" / "results"
+# December update: Splash 1.7.8 against 1.7.7, 1.5.0 and mlx-serve 26.10.3 on the same days (Claude Code 2.1.337).
+SPLASH178_SUMMARY = REPO / "bench" / "splash178-parallel-2026-12" / "results" / "section9.json"
+SPLASH178_DATES = ["2026-12-08", "2026-12-09"]
 COVERAGE_SCENARIOS = ["One session, synthetic (32K / 128K / 256K)", "One Claude Code session",
                       "Two Claude Code sessions", "Two sessions, synthetic worst case", "Three and four sessions",
                       "Two 256K sessions", "Realistic Claude Code task (60–120K, 20–40 turns)",
@@ -520,7 +523,9 @@ def collect_scenarios(data: dict, claude: dict[str, Optional[dict]],
 
 
 def collect(results_dir: Path, splash_dir: Optional[Path] = None, claude_dirs: Optional[dict[str, Path]] = None,
-            tbench_status: Union[Path, Sequence[Path], None] = None) -> dict[str, Any]:
+            tbench_status: Union[Path, Sequence[Path], None] = None,
+            splash178: Optional[Path] = None) -> dict[str, Any]:
+    """splash178: section9.json of bench/splash178-parallel-2026-12; None leaves the October page as it was."""
     results_dir = Path(results_dir)
     configs = [_config(results_dir, code, ctx, tag, context) for code, ctx, tag, context in CONFIGS]
     by_code = {(c["code"], c["ctx"]): c for c in configs}
@@ -547,6 +552,8 @@ def collect(results_dir: Path, splash_dir: Optional[Path] = None, claude_dirs: O
     tbench = read_tbench_statuses(tbench_status)
     data["tbench"] = tbench
     data["scenarios"] = collect_scenarios(data, claude, tbench)
+    data["splash178"] = (json.loads(Path(splash178).read_text(encoding="utf-8"))
+                         if splash178 is not None and Path(splash178).exists() else None)
     return data
 
 
@@ -1507,6 +1514,10 @@ pre{background:var(--surface-2); border:1px solid var(--border); border-radius:1
 pre code{background:none; padding:0; overflow-wrap:normal}
 details{margin-top:8px}
 summary{cursor:pointer; font-weight:600; margin:0 0 10px}
+.card h3{font-size:1rem; margin:22px 0 8px}
+ul.tips{margin:14px 0; padding-left:22px; display:grid; gap:8px; max-width:82ch}
+ul.tips li{font-size:0.92rem; color:var(--ink-2)}
+ul.tips b{color:var(--ink)}
 .callout{margin:0 0 12px; padding:10px 14px; border-left:3px solid var(--warn); background:var(--warn-bg); border-radius:6px; font-size:0.92rem}
 footer{margin-top:48px; padding-top:20px; border-top:1px solid var(--border)}
 """
@@ -1539,6 +1550,13 @@ def render(data: dict, generated: Optional[str] = None) -> str:
     desc = (f"One Claude Code session on a local Flash-Next server: {v['one']['word'] or 'n/m'}. Two at once: "
             f"{v['two']['word'] or 'n/m'}. Three or more: {v['many']['word'] or 'n/m'}. Measured in seconds a "
             "person waits, on Splash 1.5.0 and mlx-serve.")
+    if data.get("splash178"):
+        eyebrow = " · ".join(["Qwen3.8 Flash-Next", "Splash 1.7.8", data["rig"],
+                              "updated " + SPLASH178_DATES[-1], "first tests 2026-10-17 to 2026-10-30"])
+        w = S.verdict_178(data["splash178"])
+        desc = (f"One Claude Code session on a local Flash-Next server: {w['one']}. Two at once: {w['two']}. "
+                f"Three or more: {w['many']}. Measured in seconds a person waits, on Splash 1.7.8, with Splash 1.7.7, "
+                "Splash 1.5.0 and mlx-serve as same-day controls.")
     parts = [
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n',
         f"<title>{_e(TITLE)}</title>\n",
@@ -1551,7 +1569,7 @@ def render(data: dict, generated: Optional[str] = None) -> str:
         f"<style>{CSS}</style>\n</head>\n<body>\n<div class=\"wrap\">\n",
         f'<header><div><p class="eyebrow">{_e(eyebrow)}</p><h1>{_e(H1)}</h1></div>'
         '<button class="theme" id="themeBtn" type="button">theme: auto</button></header>\n', HATCH_DEFS,
-        S.hero(data), S.one_session(data), S.two_sessions(data), S.worst_case(data), S.many_sessions(data),
+        S.hero(data), S.update_178(data), S.one_session(data), S.two_sessions(data), S.worst_case(data), S.many_sessions(data),
         S.long_context(data), S.recommendation(data), S.coverage(data), S.appendix(data), "\n", _footer(generated),
         "\n</div>\n",
         f'<script id="data" type="application/json">{payload}</script>\n',
@@ -1569,6 +1587,8 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--campaign-b-dir", default=str(CAMPAIGN_B_RESULTS),
                    help="results of the Claude Code campaign (claude-summary-splash.json, claude-summary-mlx.json)")
     p.add_argument("--tbench-status", nargs="*", default=[str(x) for x in TBENCH_STATUS])
+    p.add_argument("--splash178-summary", default=str(SPLASH178_SUMMARY),
+                   help="section9.json of the December Splash 1.7.8 campaign; an empty value renders the October page")
     return p
 
 
@@ -1577,7 +1597,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     campaign_b, splash_dir = Path(args.campaign_b_dir), Path(args.splash_results_dir)
     claude_dirs = {"splash": campaign_b if (campaign_b / "claude-summary-splash.json").exists() else splash_dir,
                    "mlx": campaign_b, "legacy": Path(args.results_dir)}
-    data = collect(Path(args.results_dir), splash_dir, claude_dirs, [Path(x) for x in args.tbench_status])
+    data = collect(Path(args.results_dir), splash_dir, claude_dirs, [Path(x) for x in args.tbench_status],
+                   Path(args.splash178_summary) if args.splash178_summary else None)
     out_html, out_json = Path(args.out_html), Path(args.out_json)
     out_html.parent.mkdir(parents=True, exist_ok=True)
     out_json.parent.mkdir(parents=True, exist_ok=True)

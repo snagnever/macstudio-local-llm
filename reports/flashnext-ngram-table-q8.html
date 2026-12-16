@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flash-Next n-gram table in Q8_0</title>
+<meta name="claude:search" content="A technical brief on the precision of the n-gram (PLE) table of Qwen3.8 Flash-Next on a Mac Studio rig: what the daily-driver pack uses, what third parties measured with IQ4_NL against Q8_0, what the community says, and a proposed A/B campaign on the Splash runtime. Dark plum page with dumbbell charts of KLD and top-1, a table of decision rules and the boot queue of the campaign.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The Flash-Next daily driver keeps its n-gram table in IQ4_NL. A Q8_0 table cuts KLD by about a third at the same speed and costs 26 GB of SSD, not RAM. An A/B campaign is ready and has not run.">
+<meta property="og:title" content="Flash-Next: a Q8_0 n-gram table for the local rig">
+<meta property="og:description" content="The Flash-Next daily driver keeps its n-gram table in IQ4_NL. A Q8_0 table cuts KLD by about a third at the same speed and costs 26 GB of SSD, not RAM. An A/B campaign is ready and has not run.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/flashnext-ngram-table-q8.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: a technical write-up with a decision to make
+   IDEA a night-desk data brief: finding first, the measured gap drawn large
+   PICTURE dumbbells of KLD and top-1, IQ4_NL against Q8_0, per source
+   COLOUR plum-black ground, white ink, rose for Q8_0, dusk for IQ4_NL
+   TYPE Inter Tight 300 display + Inter text
+   LAYOUT laptop: finding left, chart right, figures below; phone: title, chart, figures, text */
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#24162b;--line:#3a2742;--ink:#f6eef7;--mute:#bfaec6;--q8:#ff8fa3;--iq:#8f7aa8;--ok:#b9e6c3;--warn:#ffd08a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--q8)}
+code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#ffd9e0;overflow-wrap:anywhere}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-weight:300;font-size:clamp(32px,4.4vw,52px);text-wrap:balance}
+h2{font-weight:500;font-size:clamp(24px,2.6vw,32px);margin-bottom:16px;text-wrap:balance}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:17px;color:var(--mute);margin-top:18px}
+.first{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);align-items:start}
+.nav{display:flex;gap:18px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);font-size:14px}
+.nav a{flex:none;color:var(--mute);text-decoration:none}
+.nav a:hover,.nav a:focus-visible{color:var(--ink)}
+@media(min-width:900px){.nav{position:sticky;top:0;background:var(--bg);z-index:2}}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:28px}
+.fig1{background:var(--bg);padding:14px 16px}
+.fig1 b{display:block;font:300 clamp(28px,3vw,38px)/1.05 "Inter Tight",sans-serif;white-space:nowrap}
+.fig1 span{font-size:13px;color:var(--mute)}
+.chart{background:var(--panel);border:1px solid var(--line);padding:18px 20px 14px}
+.chart h3{font:500 16px/1.3 Inter,sans-serif;margin:0 0 4px}
+.chart .sub{font-size:13px;color:var(--mute);margin-bottom:14px}
+.legend{display:flex;gap:18px;font-size:13px;color:var(--mute);margin-bottom:10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 7.5em;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.row .lab{font-size:14px}
+.row .lab small{display:block;color:var(--mute);font-size:13px}
+.track{position:relative;height:22px}
+.track::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed var(--line)}
+.seg{position:absolute;top:50%;height:4px;margin-top:-2px;background:linear-gradient(90deg,var(--q8),var(--iq));opacity:.55;border-radius:2px}
+.dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid var(--bg)}
+.val{font-size:13px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.val b{color:var(--q8);font-weight:600}
+.axis{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin:6px 0 0 calc(9.5em + 12px);margin-right:calc(7.5em + 12px)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.packs{display:grid;gap:8px}
+.pk{display:grid;grid-template-columns:7em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px}
+.pk .bar{height:12px;border-radius:2px;background:var(--iq)}
+.pk.q8 .bar{background:var(--q8)}
+.pk.now{font-weight:600}
+.pk span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 10px 10px 0;border-top:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-top:0}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:9px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.tag.odd{border-color:var(--warn);color:var(--warn)}
+ul{margin:0;padding-left:20px}
+li{margin:0 0 10px;max-width:72ch}
+.queue{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
+.boot{width:64px;padding:10px 0;text-align:center;border-radius:4px;font:500 15px/1 "Inter Tight",sans-serif;background:var(--iq);color:#160c1b}
+.boot.t{background:var(--q8)}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:18px 0 24px}
+.step{background:var(--panel);padding:14px}
+.step b{display:block;font:500 17px/1.2 "Inter Tight",sans-serif;margin-bottom:6px}
+.step span{font-size:13px;color:var(--mute)}
+.step em{display:block;font-style:normal;font-size:13px;color:var(--q8);margin-top:8px}
+.risk{border-left:2px solid var(--warn);padding-left:14px}
+footer{font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+footer a{color:var(--mute)}
+@media(max-width:900px){.first,.cols{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(auto-fit,minmax(10em,1fr))}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 6px 8px 0}.row{grid-template-columns:6.5em minmax(0,1fr) 6em;gap:8px}.axis{margin-left:calc(6.5em + 8px);margin-right:calc(6em + 8px)}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}}
+@media(prefers-reduced-motion:no-preference){.dot{transition:left .6s ease}}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Sections">
+  <a href="index.html">All reports</a><a href="#finding">Finding</a><a href="#today">The pack today</a><a href="#evidence">Evidence</a><a href="#community">Community</a><a href="#campaign">A/B campaign</a><a href="#risks">Risks</a><a href="#sources">Sources</a>
+</nav>
+
+<section class="band" id="finding"><div class="wrap first">
+  <div>
+    <h1>A Q8_0 n-gram table should improve Flash-Next without costing RAM. The rig has not tested it yet.</h1>
+    <p class="lead">The daily driver keeps its n-gram table in <code>IQ4_NL</code>, at 4.5 bits per weight. In third-party tests, a <code>Q8_0</code> table cuts KLD by about a third and gains ~1.2 points of top-1 at the same speed. The table stays on the SSD, so the change costs disk space. An A/B campaign is ready and has not run.</p>
+    <div class="figs">
+      <div class="fig1"><b>−36%</b><span>KLD, Q8_0 against IQ4_NL (Delgon, unseen text)</span></div>
+      <div class="fig1"><b>+1.2 pt</b><span>top-1 against the BF16 table</span></div>
+      <div class="fig1"><b>+25.6 GB</b><span>of SSD; almost no RAM</span></div>
+      <div class="fig1"><b>0</b><span>measured speed difference</span></div>
+    </div>
+  </div>
+  <div class="chart" role="img" aria-label="KLD against the BF16 table: IQ4_NL against Q8_0 on two corpora">
+    <h3>Q8_0 stays closer to the BF16 table</h3>
+    <div class="sub">Mean KLD against the same stack with the BF16 table. Lower is better. Only the table changes.</div>
+    <div class="legend"><span><i style="background:var(--iq)"></i>IQ4_NL (driver today)</span><span><i style="background:var(--q8)"></i>Q8_0</span></div>
+    <div id="kld"></div>
+    <div class="axis"><span>0</span><span>0.015</span><span>0.030</span></div>
+    <h3 style="margin-top:22px">Same top-1 token as the BF16 table</h3>
+    <div class="sub">Share of tokens where the model picks the same token. Higher is better.</div>
+    <div id="top1"></div>
+    <div class="axis"><span>94%</span><span>95.5%</span><span>97%</span></div>
+    <p class="note">Source: Delgon, Strix Halo, <code>UD-Q4_K_XL</code> weights, 150 chunks of 512 tokens. Perplexity barely moves: ratio 1.0022 against 1.0019.</p>
+  </div>
+</div></section>
+
+<section class="band" id="today" style="background:var(--panel)"><div class="wrap cols">
+  <div>
+    <h2>The pack name does not tell the table precision</h2>
+    <p>The driver pack is called <code>IQ4_XS</code>, but its n-gram table (<code>per_layer_token_embd</code>, 51.2 billion values) is <code>IQ4_NL</code>, 27,466 MiB. The ukisai repository stores the table at a different precision in each pack. These types come from the GGUF headers at revision <code>0142554</code>.</p>
+    <p><strong>The Swift 1.5 table is the base model's table.</strong> 4,000 rows, read at four points of the table in the <code>IQ4_NL</code> and <code>Q8_0</code> versions, have the same bytes as Unsloth's files. So measurements made on the base model apply to the driver.</p>
+    <p>The table gets no importance matrix: llama.cpp reads it row by row, with no matrix multiplication. Its 4 bits are quantized without calibration.</p>
+  </div>
+  <div>
+    <div class="sub" style="font-size:13px;color:var(--mute);margin-bottom:10px">Table size per Swift 1.5 pack (GB)</div>
+    <div class="packs" id="packs"></div>
+    <p class="note">The <code>_L</code> packs also store <code>token_embd</code> and <code>output</code> in Q8_0. So the KLD on the ukisai card (0.0929 for IQ4_XS, 0.0740 for Q4_K_L) does not isolate the table.</p>
+  </div>
+</div></section>
+
+<section class="band" id="evidence"><div class="wrap">
+  <h2>The sources agree on the direction and disagree on the size of the gain</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Source</th><th>Comparison</th><th>Result</th><th>Weight</th></tr></thead>
+    <tbody id="ev"></tbody>
+  </table></div>
+  <p class="note">No source measured agent tasks with the table alone. Every number comes from third-party cards and posts.</p>
+</div></section>
+
+<section class="band" id="community" style="background:var(--panel)"><div class="wrap cols">
+  <div>
+    <h2>Reddit talks mostly about Qwen4, which uses the same table</h2>
+    <ul>
+      <li><strong>ISTA-DASLab (PSA):</strong> their GSQ-RCO quants of Qwen4 were calibrated against the BF16 table. The group recommends BF16, accepts Q8_0 when disk is short and advises against 4 bits. For Flash-Next, the same authors ship <code>IQ4_NL</code> at every level.</li>
+      <li><strong>Coding-agent logs:</strong> one user says the <code>IQ4_NL</code> table degrades Qwen4 a lot and that Q8_0 and BF16 tie. They published no data, and the comments ask for it.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>The cost that can show on the rig</h2>
+    <ul>
+      <li><strong>SSD reads:</strong> a Q8_0 row is 170 bytes, against 90 for IQ4_NL. One user says the page cache hid this cost on Flash-Next. Without the cache, latency went up.</li>
+      <li><strong>Row cache:</strong> Splash keeps up to the rows of a 128K-token prompt. With Q8_0, that cache takes about 450 MiB, against 237 MiB today.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" id="campaign"><div class="wrap">
+  <h2>The campaign changes only the table and measures the rest of the driver</h2>
+  <p>Splash 1.7.7 cannot load a table apart from its pack. So the new arm is a local pack: the driver's <code>IQ4_XS</code> with the table replaced in shard 1. The Q8_0 table comes from shard 2 of the ukisai <code>Q4_K_L</code> pack, at the same revision. The other 271 tensors of shard 1 and shards 2 and 3 do not change.</p>
+  <div class="steps" id="steps"></div>
+  <h3 style="font:500 17px/1.3 Inter,sans-serif;margin:0">Speed queue at 256K</h3>
+  <div class="queue" id="queue"></div>
+  <p class="note">Six boots, one rep each, 120 s between boots. <span style="color:var(--iq)">c</span> = the driver with the IQ4_NL table. <span style="color:var(--q8)">t</span> = the same pack with the Q8_0 table. The first boot of each arm runs all five <code>cache_probe</code> scenarios.</p>
+  <h3 style="font:500 17px/1.3 Inter,sans-serif;margin:24px 0 8px">Decision rule</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Rule</th><th>Passes if</th><th>Measured by</th></tr></thead>
+    <tbody id="rules"></tbody>
+  </table></div>
+  <p style="margin-top:16px">If every rule passes, the campaign recommends the Q8_0 pack, and the owner decides the launcher change. The campaign does not measure KLD: the quality gain comes from the external measurement, and the rig only has to show that the change costs no speed, memory or quality.</p>
+</div></section>
+
+<section class="band" id="risks" style="background:var(--panel)"><div class="wrap cols">
+  <div class="risk">
+    <h2>What is not known yet</h2>
+    <ul>
+      <li>Whether Splash accepts the table in Q8_0. The notes only record BF16 and F16 tables. The smoke test answers this first.</li>
+      <li>Whether the rig has free disk. The build needs 140 GB free. On 2026-11-13 it had 615 GB.</li>
+      <li>Whether the KLD gain shows in real tasks. The quality battery only detects a loss, not a gain.</li>
+      <li>The campaign is written for Splash 1.7.7. The driver moved to Splash 1.7.8 on 2026-12-09.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Out of scope</h2>
+    <ul>
+      <li><strong>BF16 table:</strong> the Q8_0 error against it is 0.5% per row, and shard 1 would grow past 120 GB.</li>
+      <li><strong>The whole Q4_K_L pack:</strong> it takes ~41 GB more and puts more weights in RAM.</li>
+      <li><strong>KLD on the rig:</strong> it needs a reference with the BF16 table and a llama.cpp build with <code>--ple</code>.</li>
+    </ul>
+  </div>
+</div></section>
+
+<footer class="band" id="sources"><div class="wrap">
+  <p>Sources: <a href="https://huggingface.co/Delgon/Qwen3.8-Flash-Next-PLE-GGUF">Delgon</a>, <a href="https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF/blob/main/engram/README.md">Unsloth engram</a>, <a href="https://huggingface.co/Atomic-Germ/Qwen3.8-Flash-Next-APEX-GGUF">Atomic-Germ APEX</a>, <a href="https://huggingface.co/AtomicChat/Qwen3.8-Flash-Next-GGUF">AtomicChat</a>, <a href="https://huggingface.co/qtum/Qwen3.8-Flash-Next-GGUF">qtum</a>, <a href="https://huggingface.co/darrellbest/Qwen3.8-Flash-Next-Magma-Coder-GGUF-PerExpert">darrellbest</a>, <a href="https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF">ISTA-DASLab</a>, <a href="https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF">ukisai</a>, <a href="https://wpnews.pro/news/ainews-nano-banana-3-editability-is-all-you-need">AINews summary of the PSA</a>, <a href="https://www.reddit.com/r/LocalLLaMA/comments/1ygjqh6/unsloth_qwen4_35b_findings_from_huge_quantities/">coding-agent logs</a>, <a href="https://www.reddit.com/r/LocalLLaMA/comments/1ygl022/lossless_compression_of_bf16_engram_table_by_35/">BF16 compression</a>.</p>
+  <p>In the repository: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/research/flashnext-ngram-precision-20261209.md">research note</a> and <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-ngram-q8-2026-12/plan.md">campaign runbook</a>. Written on 2026-12-09. Nothing ran on the rig for this report.</p>
+</div></footer>
+
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (v, d) => v.toFixed(d);
+const kld = [
+  {lab:"Unseen text", sub:"150 chunks", iq:0.0255, q8:0.0162},
+  {lab:"wikitext-2", sub:"memorized text", iq:0.0239, q8:0.0122}
+];
+const top1 = [
+  {lab:"Unseen text", sub:"150 chunks", iq:95.02, q8:96.20},
+  {lab:"wikitext-2", sub:"memorized text", iq:94.71, q8:96.44}
+];
+const dumb = (rows, lo, hi, d, unit) => rows.map(r => {
+  const p = v => ((v - lo) / (hi - lo) * 100).toFixed(2) + "%";
+  const a = Math.min(r.iq, r.q8), b = Math.max(r.iq, r.q8);
+  return `<div class="row"><div class="lab">${esc(r.lab)}<small>${esc(r.sub)}</small></div>
+    <div class="track"><div class="seg" style="left:${p(a)};width:calc(${p(b)} - ${p(a)})"></div>
+    <div class="dot" style="left:${p(r.iq)};background:var(--iq)"></div><div class="dot" style="left:${p(r.q8)};background:var(--q8)"></div></div>
+    <div class="val">${fmt(r.iq, d)}${unit} → <b>${fmt(r.q8, d)}${unit}</b></div></div>`;
+}).join("");
+document.getElementById("kld").innerHTML = dumb(kld, 0, 0.03, 4, "");
+document.getElementById("top1").innerHTML = dumb(top1, 94, 97, 1, "%");
+
+const packs = [
+  {n:"IQ4_XS", t:"IQ4_NL", gb:28.8, now:true},
+  {n:"Q4_K_M", t:"Q5_0", gb:35.2},
+  {n:"Q5_K_M", t:"Q5_1", gb:38.4},
+  {n:"Q4_K_L", t:"Q8_0", gb:54.4},
+  {n:"Q5_K_L", t:"Q8_0", gb:54.4},
+  {n:"Q6_K", t:"Q8_0", gb:54.4}
+];
+document.getElementById("packs").innerHTML = packs.map(p =>
+  `<div class="pk${p.t === "Q8_0" ? " q8" : ""}${p.now ? " now" : ""}"><span>${esc(p.n)}${p.now ? " (driver)" : ""}</span>
+   <div><div class="bar" style="width:${(p.gb / 54.4 * 100).toFixed(1)}%"></div></div><span>${esc(p.t)}</span></div>`).join("");
+
+const ev = [
+  {s:"Delgon", c:"IQ4_NL → Q8_0, only the table changes, BF16 reference", r:"KLD 0.0255 → 0.0162; top-1 95.0% → 96.2%; same speed and MTP acceptance", w:"most controlled"},
+  {s:"Atomic-Germ APEX", c:"Q8_0 → IQ4_NL, two builds equal in everything else", r:"KLD +0.032; PPL +0.71%; −6% top-1. Calls the table the cheapest place to cut bits", w:"controlled"},
+  {s:"AtomicChat", c:"6 bits against 8.5 bits", r:"KLD moves 0.0005, inside the error bar", w:"controlled"},
+  {s:"qtum", c:"Q8_0 → Q4_0", r:"“costs nothing”, no numbers", w:"no data"},
+  {s:"darrellbest", c:"Q8_0 against BF16", r:"KLD 0.171 and −13 points of top-1, on 2 chunks", w:"outlier", odd:true},
+  {s:"Unsloth engram", c:"row error against BF16", r:"relative RMSE: Q8_0 0.0053; Q5_1 0.0376; IQ4_NL 0.0757", w:"weight error"}
+];
+document.getElementById("ev").innerHTML = ev.map(e =>
+  `<tr><td data-l="Source"><strong>${esc(e.s)}</strong></td><td data-l="Comparison">${esc(e.c)}</td><td data-l="Result">${esc(e.r)}</td>
+   <td data-l="Weight"><span class="tag${e.odd ? " odd" : ""}">${esc(e.w)}</span></td></tr>`).join("");
+
+const steps = [
+  {b:"Build the pack", s:"download the Q8_0 table (54.4 GB) and rewrite shard 1 (70.4 GB)", e:"~30 min, driver stays up"},
+  {b:"Smoke", s:"one boot at 32K: does Splash accept the table?", e:"15 min"},
+  {b:"Speed", s:"6 boots at 256K, c t t c c t", e:"1 h 30"},
+  {b:"Quality", s:"tool calls in 20 sessions, long context 16/16, six-suite battery", e:"~11 h"},
+  {b:"Decision", s:"summary, model card and the proposed change", e:"owner"}
+];
+document.getElementById("steps").innerHTML = steps.map(s =>
+  `<div class="step"><b>${esc(s.b)}</b><span>${esc(s.s)}</span><em>${esc(s.e)}</em></div>`).join("");
+
+document.getElementById("queue").innerHTML = ["c","t","t","c","c","t"].map((a, i) =>
+  `<div class="boot${a === "t" ? " t" : ""}">${a}${i + 1}</div>`).join("");
+
+const rules = [
+  ["Load", "Splash starts the Q8_0 pack and the boot log shows a ~51,880 MiB table", "smoke"],
+  ["Speed", "agent turn time and cold first token ≤ 1.05 × the driver; decode ≥ 0.95 ×", "256K queue"],
+  ["Memory", "wired peak ≤ the driver's + 1.0 GB", "256K queue"],
+  ["Gates", "no HTTP 4xx/5xx, needles correct, cache hit ≥ 0.90, swap Δ ≤ 0.5 GB, 3 boots per arm", "256K queue"],
+  ["Tool calls", "20/20 sessions at frequency penalty 0, as the driver", "tool-call probe"],
+  ["Long context", "16/16 at 131072 and 262144 tokens", "long-context probe"],
+  ["Quality", "no suite below its minimum (300 of 336 on the reference run)", "quality battery"]
+];
+document.getElementById("rules").innerHTML = rules.map(r =>
+  `<tr><td data-l="Rule"><strong>${esc(r[0])}</strong></td><td data-l="Passes if">${esc(r[1])}</td><td data-l="Measured by">${esc(r[2])}</td></tr>`).join("");
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+id: done-camp
+title: Done campaign
+status: done
+track: flash-next
+created: 2026-10-01
+started: 2026-10-02
+finished: 2026-10-20
+question: Which runtime gives the shortest agent turn at 128K?
+verdict: Splash wins with 6.1 s per turn. Edge case text </script><b>x</b> stays inert.
+models: [Qwen3.8-Flash-Next]
+runtimes: [Splash 1.7.7, mlx-serve]
+machine: rig
+metrics:
+  - {name: T_turn, value: 6.1, unit: s, context: "128K, one session"}
+  - {name: Memory, value: 83, unit: GB}
+parts:
+  - {plan: plan-a.md, title: Part A, status: done, verdict: Part A done.}
+notes: Second-run notes.
+links:
+  plans: [plan.md]
+  summary: results/summary.md
+  reports: [x.html]
+  prs: [96]
+  branch: feat/done-camp
+  references: ["https://example.com/ref"]

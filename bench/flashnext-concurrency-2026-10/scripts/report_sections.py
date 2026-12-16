@@ -92,6 +92,8 @@ def _tbench_text(data: dict) -> str:
 # ---- sections ----
 
 def hero(data: dict) -> str:
+    if data.get("splash178"):
+        return hero_178(data)
     sc = data["scenarios"]
     v, rec = sc["verdict"], data["recommended"]
     srv = {s["key"]: s for s in _servers(data)}
@@ -334,6 +336,8 @@ def long_context(data: dict) -> str:
 
 
 def recommendation(data: dict) -> str:
+    if data.get("splash178"):
+        return recommendation_178(data)
     srv = {s["key"]: s for s in _servers(data)}
     rec = srv[data["recommended"]]["label"]
     tbs = data.get("tbench") or {}
@@ -376,3 +380,215 @@ def appendix(data: dict) -> str:
              f"{' and '.join(data['dates'])} as it was published.")
     return (f'<section id="appendix" class="block"><h2 class="sec">Appendix</h2><p class="s-note">{intro}</p>'
             f'<details class="appx"><summary>Open the appendix</summary>{"".join(old)}</details></section>')
+
+
+# ---- December 2026 update: Splash 1.7.8 (bench/splash178-parallel-2026-12, results/section9.json) ----
+# The same Claude Code tasks (c and d, 131072 context, Claude Code 2.1.337) and the same synthetic streams, with
+# Splash 1.7.7, Splash 1.5.0 and mlx-serve 26.10.3 as same-day controls. Every number comes from section9.json.
+
+CELLS_178 = [("v178", "Splash 1.7.8", "s1"), ("v177", "Splash 1.7.7", "s3"), ("v150", "Splash 1.5.0", "s4"),
+             ("mlx", "mlx-serve 26.10.3", "s2")]
+RATIO_RULE_178 = 2.0  # the campaign rule: worst stream at most 2.0x one stream alone
+
+
+def verdict_178(u: dict) -> dict[str, Any]:
+    """The tile words and the numbers behind them, from section9.json."""
+    c = u["claude"]["v178"]
+    ratios = [u["streams"]["v178"][ctx][n]["ratio"] for ctx in ("32768", "131072") for n in ("3", "4")]
+    pair_ok = (c["time_saved"] is not None and c["time_saved"] > 0
+               and c["pair"]["tasks_done"] == c["pair"]["tasks"])
+    return {"one": "Yes", "two": "Yes" if pair_ok else "Yes, at a cost",
+            "many": "No" if min(ratios) > RATIO_RULE_178 else "Yes",
+            "slow_lo": min(ratios), "slow_hi": max(ratios),
+            "subagents": "No" if c["sub_wall_s"] > c["serial_sum_s"] else "Yes"}
+
+
+def _p(v: Optional[float]) -> str:
+    return "n/m" if v is None else f"{abs(v) * 100:.0f}% {'sooner' if v >= 0 else 'later'}"
+
+
+def hero_178(data: dict) -> str:
+    u = data["splash178"]
+    w = verdict_178(u)
+    c, m, old = u["claude"]["v178"], u["claude"]["mlx"], u["claude"]["v150"]
+
+    def tile(lab: str, word: str, sub: str, other_line: str) -> str:
+        return (f'<div class="tile"><p class="t-lab">{_e(lab)}</p><p class="t-big">{_e(word)}</p>'
+                f'<p class="t-sub">{sub}</p><p class="t-other">{other_line}</p></div>')
+
+    tiles = [
+        tile("One session", w["one"],
+             f"Reply starts in {_n(c['alone']['ttft_p50'], unit='s')}. First prompt of a session: "
+             f"{_n(c['alone']['first_ttft'], '{:.0f}', 's')}.",
+             f"mlx-serve 26.10.3: reply starts {_n(m['alone']['ttft_p50'], unit='s')}"),
+        tile("Two sessions", w["two"],
+             f"Reply starts in {_n(c['pair']['ttft_p50'], unit='s')}, as alone. The pair finishes "
+             f"{_p(c['time_saved'])} than the two tasks one after the other.",
+             f"Same day: mlx-serve 26.10.3 {_p(m['time_saved'])}; Splash 1.5.0 {_p(old['time_saved'])}"),
+        tile("Three or more", w["many"],
+             f"Each turn runs {w['slow_lo']:.1f}×–{w['slow_hi']:.1f}× slower than alone at 32K and 128K.",
+             f"Subagents do not pay either: the pair takes {_n(c['sub_wall_s'], '{:.0f}', 's')} against "
+             f"{_n(c['serial_sum_s'], '{:.0f}', 's')} in sequence."),
+    ]
+    lead = ("Can a local Qwen3.8 Flash-Next server on one Mac Studio "
+            f"({_e(data['rig'])}) give a usable Claude Code session, and what does a second session cost? "
+            "<b>Updated 2026-12-09:</b> the verdict tiles read <b>Splash 1.7.8</b>, measured on 2026-12-08 and "
+            "2026-12-09 with Splash 1.7.7, Splash 1.5.0 and mlx-serve 26.10.3 as same-day controls "
+            '(<a href="#splash178">December update</a>). Sections 1 to 6 keep the October measurements on Splash '
+            "1.5.0 and mlx-serve 26.10.3.")
+    body = (f'<p class="hero-lead">{lead}</p><div class="tiles">{"".join(tiles)}</div>' + _band_chips()
+            + f'<p class="s-note">{_tbench_text(data)}</p>')
+    return f'<section id="verdict" class="hero">{body}</section>'
+
+
+def _cell_legend() -> str:
+    return '<div class="legend">' + "".join(
+        f'<span class="chip"><span class="sw" style="background:var(--{sr})"></span>{_e(lab)}</span>'
+        for _, lab, sr in CELLS_178) + "</div>"
+
+
+def update_178(data: dict) -> str:
+    u = data.get("splash178")
+    if not u:
+        return ""
+    cl, st = u["claude"], u["streams"]
+    w = verdict_178(u)
+
+    def g(cell: str, prof: str, key: str, fmt: str = "{:.1f}") -> str:
+        block = cl[cell].get(prof)
+        return _n(block.get(key) if block else None, fmt)
+
+    def pair(cell: str, prof: str) -> str:
+        if not cl[cell].get(prof):
+            return "n/m"
+        return f"{g(cell, prof, 'ttft_p50')} / {g(cell, prof, 'ttft_p90')}"
+
+    def done(cell: str, prof: str) -> str:
+        block = cl[cell].get(prof)
+        return f"{block['tasks_done']}/{block['tasks']}" if block else "n/m"
+
+    head = ["scenario", "metric"] + [_e(lab) for _, lab, _ in CELLS_178]
+    rows = []
+    for prof, name in (("alone", "One session"), ("pair", "Two sessions"), ("subagents", "Two sessions + subagents")):
+        rows.append([name, "generation, tok/s, median"] + [g(k, prof, "tps_p50") for k, _, _ in CELLS_178])
+        rows.append(["", "generation, tok/s, slowest turn"] + [g(k, prof, "tps_min") for k, _, _ in CELLS_178])
+        rows.append(["", "reply starts, s, median / 90th pct"] + [pair(k, prof) for k, _, _ in CELLS_178])
+        rows.append(["", "tasks done"] + [done(k, prof) for k, _, _ in CELLS_178])
+    rows.append(["Two tasks", "one after the other, s"] + [_n(cl[k]["serial_sum_s"], "{:.0f}") for k, _, _ in CELLS_178])
+    rows.append(["", "as a pair, s"] + [_n(cl[k]["pair_wall_s"], "{:.0f}") for k, _, _ in CELLS_178])
+    rows.append(["", "as a pair with subagents, s"] + [_n(cl[k]["sub_wall_s"], "{:.0f}") for k, _, _ in CELLS_178])
+    claude_table = RR._table(head, rows, "wide")
+
+    wall_rows = [{"label": lab, "series": sr, "value": cl[k]["pair_wall_s"]} for k, lab, sr in CELLS_178]
+    seq_rows = [{"label": lab, "series": sr, "value": cl[k]["serial_sum_s"]} for k, lab, sr in CELLS_178]
+    ttft_rows = [{"label": lab, "series": sr, "value": (cl[k]["pair"] or {}).get("ttft_p90")} for k, lab, sr in CELLS_178]
+    charts = (
+        _panel(svg_band_bars("Two tasks one after the other", seq_rows, 450, "s", None),
+               table_view(["server", "s"], [[r["label"], _n(r["value"], "{:.0f}")] for r in seq_rows]),
+               "The campaign ran no single sessions on Splash 1.7.7 (n/m).")
+        + _panel(svg_band_bars("The same two tasks as a pair", wall_rows, 450, "s", None),
+                 table_view(["server", "s"], [[r["label"], _n(r["value"], "{:.0f}")] for r in wall_rows]),
+                 f"<b>On Splash 1.7.8 the pair finishes {_p(cl['v178']['time_saved'])}</b> than one task after the "
+                 f"other. On Splash 1.5.0 the same day it finishes {_p(cl['v150']['time_saved'])}.")
+        + _panel(svg_band_bars("Reply starts with two sessions, 90th percentile", ttft_rows, 6, "s", "ttft"),
+                 table_view(["server", "s"], [[r["label"], _n(r["value"])] for r in ttft_rows]),
+                 "The second session no longer delays the reply on Splash 1.7.x.")
+    )
+
+    def stream_cell(cell: str, ctx: str, n: str) -> str:
+        x = st.get(cell, {}).get(ctx, {}).get(n)
+        if not x:
+            return "n/m"
+        ratio = f" ({x['ratio']:.2f}×)" if x["ratio"] is not None else ""
+        return f"{x['worst_s']:.1f} s{ratio}"
+
+    def side_cell(cell: str, ctx: str, n: str) -> str:
+        x = st.get(cell, {}).get(ctx, {}).get(n)
+        return _n(x.get("aux_p95") if x else None, unit="s")
+
+    s_head = ["sessions", "Splash 1.7.8, 32K", "Splash 1.7.8, 128K", "Splash 1.7.7, 128K", "Splash 1.5.0, 128K"]
+    s_rows = [[n, stream_cell("v178", "32768", n), stream_cell("v178", "131072", n), stream_cell("v177", "131072", n),
+               stream_cell("v150", "131072", n)] for n in ("1", "2", "3", "4")]
+    side_head = ["sessions", "Splash 1.7.8, 32K", "Splash 1.7.8, 128K", "Splash 1.5.0, 128K"]
+    side_rows = [[n, side_cell("v178", "32768", n), side_cell("v178", "131072", n), side_cell("v150", "131072", n)]
+                 for n in ("2", "3", "4")]
+    c8 = st["v178c8"]["131072"]["4"]
+    l8, l7 = u["long256"]["v178"], u["long256"]["v177"]
+    sub4, sub8 = cl["v178"]["subagents"], cl["v178c8"]["subagents"]
+    two = st["v178"]["131072"]["2"]
+    notes = [
+        f"<b>The synthetic test is harsher than real sessions.</b> Its sessions read and write without pause, so two "
+        f"of them at 128K reach {two['ratio']:.1f}× on Splash 1.7.8. Real Claude Code sessions pause for tools, and "
+        "the pair above still finishes sooner.",
+        f"<b>Three or four sessions still fail the rule</b> (worst turn at most {RATIO_RULE_178:.1f}× one session "
+        f"alone): {w['slow_lo']:.1f}× to {w['slow_hi']:.1f}× on Splash 1.7.8. On Splash 1.5.0 the same day, three "
+        f"and four sessions at 128K reach {st['v150']['131072']['3']['ratio']:.1f}× and "
+        f"{st['v150']['131072']['4']['ratio']:.1f}×.",
+        f"<b>A short side call gets stuck with four sessions at 128K:</b> 95th percentile "
+        f"{_n(st['v178']['131072']['4']['aux_p95'], '{:.0f}', 's')} on Splash 1.7.8. Splash 1.7.8 runs at most 4 "
+        f"requests at once by default, and four sessions plus the side call are five. With "
+        f"<code>--max-concurrent-requests 8</code> the same test gives {_n(c8['aux_p95'], unit='s')}.",
+        f"<b>The limit of 8 does not speed up subagents:</b> the pair with subagents takes "
+        f"{_n(cl['v178c8']['sub_wall_s'], '{:.0f}', 's')} with 8 and {_n(cl['v178']['sub_wall_s'], '{:.0f}', 's')} with "
+        f"the default of 4. Its slowest turn is {_n(sub8['tps_min'])} and {_n(sub4['tps_min'])} tok/s.",
+        f"<b>Two 256K sessions:</b> worst turn {_n(l8['worst_s'], unit='s')} on Splash 1.7.8 and "
+        f"{_n(l7['worst_s'], unit='s')} on Splash 1.7.7 the same day, at {_n(l8['wired_gb'], unit='GB')} wired memory, "
+        "with no wait for memory.",
+        f"Splash 1.7.7 with subagents: one of 4 runs left a task undone, so its time is the mean of the other 3 "
+        f"runs ({_n(cl['v177']['sub_wall_s'], '{:.0f}', 's')}).",
+        "<b>October and December do not compare directly.</b> Claude Code moved from 2.1.292 to 2.1.337. Splash "
+        f"1.5.0 ran the two tasks one after the other in {_n(cl['v150']['serial_sum_s'], '{:.0f}', 's')} in December "
+        "and in 416 s in October. Compare the servers within one month.",
+    ]
+    body = (
+        '<p class="callout">Measured 2026-12-08 and 2026-12-09. Claude Code 2.1.337 in every run.</p>'
+        '<p class="s-note">The same real Claude Code tasks as in October (two coding tasks at 131072 context, one '
+        "fresh server per run, 2 runs alone and 3 runs as a pair) and the same synthetic sessions, now on "
+        "Splash 1.7.8. Splash 1.7.7, Splash 1.5.0 and mlx-serve 26.10.3 ran on the same days as controls. "
+        "Zero HTTP errors. The server log and the proxy count the same requests, so no other client used the "
+        "server.</p>"
+        + _cell_legend() + charts
+        + "<h3>Every number from the real sessions</h3>" + claude_table
+        + "<h3>Synthetic sessions: worst turn and slowdown against one session</h3>"
+        + RR._table(s_head, s_rows, "wide")
+        + "<h3>Short side call while the sessions run, 95th percentile</h3>" + RR._table(side_head, side_rows, "wide")
+        + '<ul class="tips">' + "".join(f"<li>{x}</li>" for x in notes) + "</ul>"
+        + '<p class="s-note">Data: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/'
+        'splash178-parallel-2026-12/results/summary.md">campaign summary</a> and '
+        '<a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash178-parallel-2026-12/'
+        'results/section9.json">section9.json</a>.</p>'
+    )
+    return (f'<section class="block card" id="splash178"><h2 class="sec">December update: Splash 1.7.8</h2>'
+            f"{body}</section>")
+
+
+def recommendation_178(data: dict) -> str:
+    u = data["splash178"]
+    w = verdict_178(u)
+    c = u["claude"]["v178"]
+    tbs = data.get("tbench") or {}
+    if all(tbs.get(k) and tbs[k].get("score") is not None for k in ("splash", "mlx")):
+        solved = sorted(round(tbs[k]["score"] * tbs[k]["total"] / 100) for k in ("splash", "mlx"))
+        quality = ["Quality-critical work", "either",
+                   f"Terminal-Bench 2.1 solved {solved[0]} and {solved[1]} of 89 tasks (October, Splash 1.4.0 and "
+                   "mlx-serve 26.10.3), within the noise of one attempt"]
+    else:
+        quality = ["Quality-critical work", "pending Terminal-Bench on both",
+                   "the two servers run different weights (GGUF IQ4_XS vs MLX 4.7 bpw)"]
+    l8, l7 = u["long256"]["v178"], u["long256"]["v177"]
+    rows = [["One or two Claude Code sessions", "Splash 1.7.8",
+             f"the reply starts in {_n(c['pair']['ttft_p50'], unit='s')} alone and in a pair; the pair finishes "
+             f"{_p(c['time_saved'])} than one task after the other"],
+            quality,
+            ["Three sessions, or parallel subagents", "neither",
+             f"{w['slow_lo']:.1f}× or slower per turn; a pair with subagents takes "
+             f"{c['sub_wall_s'] / c['serial_sum_s']:.1f}× the time of the two tasks in sequence"],
+            ["Two long (256K) sessions", "Splash 1.7.8",
+             f"worst turn {_n(l8['worst_s'], unit='s')}, against {_n(l7['worst_s'], unit='s')} on 1.7.7 the same day"],
+            ["Concurrency limit", "default (4)", "--max-concurrent-requests 8 did not make the subagent pair faster"]]
+    note = ('<p class="s-note">Splash releases: sections 1 to 6 ran on Splash 1.5.0 in October. My Mac Studio runs '
+            "Splash 1.7.8 since 2026-12-09. Earlier releases: on Splash 1.6.0 two 256K sessions were up to 65% slower "
+            'because of memory claim waits, and 1.6.1 fixed that (<a href="qwen38-flashnext-splash161.html">Splash '
+            '1.6.1 page</a>). The <a href="qwen38-flashnext-rig-card.html#concurrency">Flash Next card</a> has the same '
+            "December numbers.</p>")
+    return _sec("recommend", "6. Recommendation", "", RR._table(["use", "server", "why"], rows, "wide") + note)
