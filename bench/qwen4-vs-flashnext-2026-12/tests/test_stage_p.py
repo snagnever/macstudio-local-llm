@@ -66,8 +66,9 @@ def test_mcnemar_exact():
     assert longtail_report.mcnemar_exact(0, 6) == pytest.approx(0.03125)
 
 
-def test_queue_p_parses():
-    r = run_script("queue.sh", "--dry-run", str(SCRIPTS / "queue-p.txt"))
+def test_queue_p_parses(tmp_path):
+    # An empty LOGS_DIR, so the live done markers of a running stage do not hide lines.
+    r = run_script("queue.sh", "--dry-run", str(SCRIPTS / "queue-p.txt"), extra_env={"LOGS_DIR": str(tmp_path)})
     assert r.returncode == 0, r.stderr
     ids = [l.split()[2] for l in r.stdout.splitlines() if l.startswith("pending p ")]
     assert ids[:3] == ["smoke-q6", "smoke-k2", "smoke-gate"] and ids[-1] == "docker-restore"

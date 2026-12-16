@@ -28,6 +28,9 @@ while true; do
     echo "$(date '+%F %T') $reason" | tee -a "$TRIP" >> "$OUT"
     touch "$STOPF"
     pkill -INT -f "harbor run" || true
+    # harbor 0.8.0 can ignore SIGINT during a trial (stage P, 16/12): send SIGTERM after 30 s.
+    for _ in $(seq 1 6); do pgrep -f "harbor run" > /dev/null || break; sleep 5; done
+    pkill -TERM -f "harbor run" || true
     exit 3
   fi
   sleep "$EVERY"

@@ -1,0 +1,91 @@
+{
+ "model": "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS",
+ "checks": {
+  "tool_call": true,
+  "coherent": true,
+  "prefix_cache": true
+ },
+ "tool_call": {
+  "tool_calls": [
+   {
+    "name": "read_file",
+    "arguments": "{\"path\":\"src/config/settings.toml\"}"
+   }
+  ],
+  "error": null,
+  "usage": {
+   "prompt_tokens": 341,
+   "completion_tokens": 49,
+   "total_tokens": 390,
+   "prompt_tokens_details": {
+    "cached_tokens": 0,
+    "prefix_tokens": 0,
+    "state_source": null,
+    "lost_state": false,
+    "reuse_end": "nothing_matched",
+    "reuse_end_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 18
+   }
+  },
+  "ttft_s": 0.520374059677124,
+  "total_s": 0.7830629348754883,
+  "decode_tps": 186.5
+ },
+ "turn1": {
+  "content": "LRWNSGLG",
+  "error": null,
+  "usage": {
+   "prompt_tokens": 14011,
+   "completion_tokens": 87,
+   "total_tokens": 14098,
+   "prompt_tokens_details": {
+    "cached_tokens": 0,
+    "prefix_tokens": 32,
+    "state_source": null,
+    "lost_state": false,
+    "reuse_end": "kv_without_state",
+    "reuse_end_tokens": 32
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 79
+   }
+  },
+  "ttft_s": 15.944178819656372,
+  "total_s": 16.523464918136597,
+  "decode_tps": 150.2,
+  "cached_tokens": 0,
+  "want": "LRWNSGLG",
+  "reasoning_chars": 246
+ },
+ "turn2": {
+  "content": "CW2Z5H4K",
+  "error": null,
+  "usage": {
+   "prompt_tokens": 14047,
+   "completion_tokens": 83,
+   "total_tokens": 14130,
+   "prompt_tokens_details": {
+    "cached_tokens": 13984,
+    "prefix_tokens": 13984,
+    "state_source": "memory",
+    "lost_state": false,
+    "reuse_end": "prefix_end",
+    "reuse_end_tokens": 13984
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 73
+   }
+  },
+  "ttft_s": 0.16416621208190918,
+  "total_s": 0.7240140438079834,
+  "decode_tps": 148.3,
+  "cached_tokens": 13984,
+  "want": "CW2Z5H4K",
+  "reasoning_chars": 235
+ },
+ "peak_engine_rss_gb": 1.64,
+ "peak_wired_gb": 76.19,
+ "passed": true
+}
