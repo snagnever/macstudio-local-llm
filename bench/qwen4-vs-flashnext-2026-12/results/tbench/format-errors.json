@@ -1,0 +1,61 @@
+{
+ "tb21-k2a": {
+  "trajectories": 89,
+  "agent_steps": 2098,
+  "format_errors": 7,
+  "rate": 0.0033,
+  "tasks_with_errors": 7,
+  "by_task": {
+   "compile-compcert": 1,
+   "custom-memory-heap-crash": 1,
+   "dna-assembly": 1,
+   "gpt2-codegolf": 1,
+   "install-windows-3.11": 1,
+   "path-tracing-reverse": 1,
+   "path-tracing": 1
+  }
+ },
+ "tb21-q6h": {
+  "trajectories": 89,
+  "agent_steps": 2520,
+  "format_errors": 61,
+  "rate": 0.0242,
+  "tasks_with_errors": 13,
+  "by_task": {
+   "build-pov-ray": 2,
+   "constraints-scheduling": 5,
+   "dna-assembly": 1,
+   "feal-differential-cryptanalysis": 1,
+   "filter-js-from-html": 1,
+   "headless-terminal": 1,
+   "install-windows-3.11": 1,
+   "make-mips-interpreter": 1,
+   "path-tracing-reverse": 40,
+   "path-tracing": 4,
+   "pytorch-model-recovery": 1,
+   "sanitize-git-repo": 1,
+   "video-processing": 2
+  }
+ },
+ "lt-q6h-smoke": {
+  "trajectories": 3,
+  "agent_steps": 440,
+  "format_errors": 5,
+  "rate": 0.0114,
+  "tasks_with_errors": 2,
+  "by_task": {
+   "johnynek__bosatsu-1699": 4,
+   "widgrensit__asobi-259": 1
+  }
+ },
+ "lt-k2k-smoke": {
+  "trajectories": 1,
+  "agent_steps": 131,
+  "format_errors": 1,
+  "rate": 0.0076,
+  "tasks_with_errors": 1,
+  "by_task": {
+   "johnynek__bosatsu-1699": 1
+  }
+ }
+}

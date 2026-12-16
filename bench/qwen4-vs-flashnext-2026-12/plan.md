@@ -1,5 +1,7 @@
 # Campanha qwen4-vs-flashnext-2026-12 — Qwen4-35B-A3B em Q6+ como especialista ao lado do Flash-Next
 
+> Current status: see [campaign.yaml](campaign.yaml).
+
 > **Status: APROVADA (2026-12-09).** O usuário aprovou a proposta em 09/12. A parte executável está na [§8](#8-execução). Branch: `bench/qwen4-vs-flashnext-2026-12`, a partir da `origin/main`.
 >
 > **Para agentes:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development (recomendado) ou superpowers:executing-plans para executar este plano task a task. Os steps usam checkbox (`- [ ]`). Pare só nas condições de "Paradas" (§8).

@@ -1,0 +1,34 @@
+id: qwen4-vs-flashnext-2026-12
+title: Qwen4-35B-A3B at Q6 and Q8 as a specialist next to Flash-Next
+status: running
+track: cross-model
+created: '2026-12-09'
+started: '2026-12-09'
+compute_hours: 32.47
+tokens_out: 6927898
+tokens_in: 51181050
+question: With the provider parameters, does Qwen4-35B-A3B at Q6 or Q8 serve as a specialist next to the Flash-Next daily driver?
+models: [qwen4-35b-a3b, qwen3.8-flash-next]
+runtimes: [splash-1.7.8, splash-1.8.1, splash-1.8.2]
+machine: both
+metrics:
+- {name: Decode, value: 209.7, unit: tok/s, context: "128K, Qwen4 Q6, Splash 1.7.8; Flash-Next 110.1"}
+- {name: Wired memory after boot, value: 36.4, unit: GB, context: "Qwen4 Q6, text-only; Flash-Next 76.1"}
+- {name: Terminal-Bench 2.1, value: 58, unit: of 89, context: "Qwen4 Q6, Splash 1.7.8; Flash-Next 57 in 2026-10 on Splash 1.4.0"}
+- {name: Tool-call sessions, value: 20, unit: of 20, context: "Qwen4 Q6; Flash-Next 20 of 20"}
+- {name: Foreign script in Portuguese answers, value: 1, unit: of 30, context: "Qwen4 Q6 without the LoRA; Flash-Next 0 of 30"}
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports:
+  - qwen4-specialist-2026-12.html
+  - qwen4-rig-card.html
+  - qwen4-35b-community-findings.html
+  demos: []
+  prs: []
+  branch: bench/qwen4-vs-flashnext-2026-12
+  references:
+  - research/qwen4-35b-community-20261209.md
+depends_on: [stack-updates-2026-12]
+notes: 'Partial results of 2026-12-16: stages A to O are done. Open: the 60-task Longtail-SWE comparison (stage P), the decision on the language LoRA (0.011 against a 0.010 limit) and the blind votes on the 9 pairs of the 3D rerun with vision.'

@@ -180,6 +180,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <ul style="margin-top:14px">
 <li>In Claude Code, Qwen4 Q6 writes 2.4× the tokens of Flash-Next, so it ends later although it generates faster.</li>
 <li>The Terminal-Bench rows come from different runs. Flash-Next ran in October 2026 on Splash 1.4.0, with Docker on a MacBook. Qwen4 Q6 ran in December on Splash 1.7.8, with Docker on the Studio. 9 tasks pass only on Flash-Next and 10 only on Qwen4 Q6 (McNemar p = 1.0).</li>
+<li>In Terminal-Bench the agent writes its commands as JSON text, not as native tool calls. Qwen4 Q6 sent JSON that did not parse in 61 of 2,520 steps (2.4%), Flash-Next in 7 of 2,098 (0.3%). One task, <code>path-tracing-reverse</code>, holds 40 of the 61. The runs use different Splash versions, so the gap may not come from the model alone.</li>
 <li>Two of the seven matrix tasks are out: their check ran in a Python without <code>pytest</code>.</li>
 <li>LeanQwen did 40/40 in the matrix and was the fastest in Claude Code (113 s), but it fell 8 questions behind Qwen4 Q6 on LiveCodeBench and failed the language check. Its Terminal-Bench run is deferred.</li>
 </ul>
