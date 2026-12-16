@@ -1,10 +1,19 @@
 # Swift-Inkling-2-Mini
 
-> **Status: 🔴 NO-GO as agent driver or second model (2026-12-08).** On Splash 1.7.7 it finishes agent sessions
+> **Status: 🟡 Verdict suspended (2026-12-09).** The 2026-12-08 campaign ran this model at effort
+> `xhigh`, but the ukisai card says it was "benchmarked, trained and made to be used at max reasoning effort". It also
+> used the `frequency_penalty` 1 profile (outside every provider's recommendation) in the tool-call probe, capped each
+> probe turn at 2048 tokens, and cut some quality answers at 65,536 tokens (GPQA 3, HumanEval 1, LiveCodeBench 2).
+> The measured numbers below do not change. The re-test that finished on 2026-12-15
+> ([`bench/qwen4-vs-flashnext-2026-12/results/summary.md`](../../bench/qwen4-vs-flashnext-2026-12/results/summary.md)) covered only Qwen4. No Inkling
+> re-test at effort `max` is scheduled.
+>
+> Previous status (2026-12-08): 🔴 NO-GO as agent driver or second model. On Splash 1.7.7 it finishes agent sessions
 > sooner than the [Flash-Next driver](qwen3.8-flash-next.md) (0.64× in the agent matrix, 55/56 done) and uses about
 > 50 GB less wired memory. It fails two campaign rules: turn speed at 128K (1.33×) and 256K (1.87×), and Claude Code
 > tasks (11 of 12 done, the rule asks for all).
-> Last updated: 2026-12-08
+>
+> Last updated: 2026-12-09
 
 Campaign: [`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-updates-2026-12/results/summary.md).
 

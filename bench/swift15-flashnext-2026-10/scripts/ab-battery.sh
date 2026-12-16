@@ -4,10 +4,11 @@
 # `source ab-battery.sh --lib` só define profile_flags (para os testes).
 
 # t1 = sampling recomendado pelo vendor (generation_config.json dos dois packs + card do Swift 1.5).
+# AB_T1_SAMPLING (env) replaces the t1 flags: the qwen4-vs-flashnext-2026-12 campaign passes the provider profile of the arm.
 # t0 = greedy, o modo das baterias de qualidade anteriores.
 profile_flags() {
   case "$1" in
-    t1) echo "--temperature 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0 --repetition-penalty 1.0" ;;
+    t1) echo "${AB_T1_SAMPLING:---temperature 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0 --repetition-penalty 1.0}" ;;
     t0) echo "--temperature 0" ;;
     *) echo "ab-battery: perfil desconhecido: $1" >&2; return 64 ;;
   esac
@@ -51,6 +52,7 @@ for p in $PROFILES; do
     case "$s" in
       humaneval|gpqa|livecodebench)
         if [[ "$s" == humaneval ]]; then n=164; mt=32768; else n=50; mt=65536; fi
+        mt="${AB_MAX_TOKENS:-$mt}"  # the qwen4-vs-flashnext-2026-12 campaign caps the answer at 131072 everywhere
         (cd "$BENCH" && LMSTUDIO_URL="$BASE_URL" .venv/bin/python scripts/bench2.py "$s" --examples "$n" \
           --model "$MODEL_ID" --max-tokens "$mt" --reasoning-effort "$EFFORT" $FLAGS \
           ${AB_ONLY:+--only "$AB_ONLY"}) || rc=$?

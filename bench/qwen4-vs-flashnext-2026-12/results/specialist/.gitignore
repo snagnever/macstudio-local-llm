@@ -1,0 +1,4 @@
+# Frames and contact sheets: renders that page_check.py and the sheet step make again from index.html / out.svg.
+*.png
+# page_check.py stderr: headless Chrome noise.
+*.err

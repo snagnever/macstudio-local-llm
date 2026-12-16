@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8ecae6"/>
+      <stop offset="1" stop-color="#dff3fb"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9744f"/>
+      <stop offset="1" stop-color="#7c4a2d"/>
+    </linearGradient>
+    <linearGradient id="counterTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c68e5a"/>
+      <stop offset="1" stop-color="#9c6b3f"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sky and ground -->
+  <rect x="0" y="0" width="800" height="600" fill="url(#sky)"/>
+  <rect x="0" y="470" width="800" height="130" fill="#c9b18a"/>
+  <rect x="0" y="470" width="800" height="14" fill="#b39a72"/>
+
+  <!-- Sun and clouds -->
+  <circle cx="710" cy="70" r="38" fill="#ffd166"/>
+  <ellipse cx="140" cy="70" rx="55" ry="18" fill="#ffffff" opacity="0.9"/>
+  <ellipse cx="185" cy="80" rx="40" ry="14" fill="#ffffff" opacity="0.8"/>
+  <ellipse cx="560" cy="110" rx="45" ry="15" fill="#ffffff" opacity="0.85"/>
+
+  <!-- Stall posts -->
+  <rect x="120" y="150" width="16" height="330" fill="#6b4226"/>
+  <rect x="664" y="150" width="16" height="330" fill="#6b4226"/>
+
+  <!-- Awning (striped canopy) -->
+  <g>
+    <path d="M90 150 L710 150 L680 60 L120 60 Z" fill="#e63946"/>
+    <path d="M120 60 L170 60 L155 150 L90 150 Z" fill="#f1faee"/>
+    <path d="M220 60 L270 60 L266 150 L212 150 Z" fill="#f1faee"/>
+    <path d="M320 60 L370 60 L377 150 L329 150 Z" fill="#f1faee"/>
+    <path d="M420 60 L470 60 L488 150 L440 150 Z" fill="#f1faee"/>
+    <path d="M520 60 L570 60 L599 150 L551 150 Z" fill="#f1faee"/>
+    <path d="M620 60 L670 60 L710 150 L662 150 Z" fill="#f1faee"/>
+    <!-- scalloped edge -->
+    <path d="M90 150 Q106 172 122 150 Q138 172 154 150 Q170 172 186 150 Q202 172 218 150 Q234 172 250 150 Q266 172 282 150 Q298 172 314 150 Q330 172 346 150 Q362 172 378 150 Q394 172 410 150 Q426 172 442 150 Q458 172 474 150 Q490 172 506 150 Q522 172 538 150 Q554 172 570 150 Q586 172 602 150 Q618 172 634 150 Q650 172 666 150 Q682 172 698 150 L710 150 L710 150 L90 150 Z" fill="#e63946"/>
+    <path d="M90 150 Q106 172 122 150 Q138 172 154 150 Q170 172 186 150 Q202 172 218 150 Q234 172 250 150 Q266 172 282 150 Q298 172 314 150 Q330 172 346 150 Q362 172 378 150 Q394 172 410 150 Q426 172 442 150 Q458 172 474 150 Q490 172 506 150 Q522 172 538 150 Q554 172 570 150 Q586 172 602 150 Q618 172 634 150 Q650 172 666 150 Q682 172 698 150" fill="none" stroke="#b02a35" stroke-width="3"/>
+  </g>
+
+  <!-- Sign hanging from awning -->
+  <g>
+    <line x1="330" y1="150" x2="330" y2="175" stroke="#5c3a21" stroke-width="4"/>
+    <line x1="470" y1="150" x2="470" y2="175" stroke="#5c3a21" stroke-width="4"/>
+    <rect x="290" y="175" width="220" height="56" rx="8" fill="#f4e1c1" stroke="#8b5e34" stroke-width="4"/>
+    <text x="400" y="212" text-anchor="middle" font-family="Georgia, serif" font-size="30" font-weight="bold" fill="#7c3f12">FRUIT STALL</text>
+  </g>
+
+  <!-- Counter -->
+  <rect x="100" y="380" width="600" height="26" rx="6" fill="url(#counterTop)"/>
+  <rect x="112" y="406" width="576" height="80" fill="url(#wood)"/>
+  <line x1="150" y1="406" x2="150" y2="486" stroke="#5c3a21" stroke-width="3"/>
+  <line x1="250" y1="406" x2="250" y2="486" stroke="#5c3a21" stroke-width="3"/>
+  <line x1="350" y1="406" x2="350" y2="486" stroke="#5c3a21" stroke-width="3"/>
+  <line x1="450" y1="406" x2="450" y2="486" stroke="#5c3a21" stroke-width="3"/>
+  <line x1="550" y1="406" x2="550" y2="486" stroke="#5c3a21" stroke-width="3"/>
+  <line x1="650" y1="406" x2="650" y2="486" stroke="#5c3a21" stroke-width="3"/>
+
+  <!-- Baskets on counter -->
+  <!-- Basket 1: apples -->
+  <g>
+    <path d="M130 380 L120 330 Q120 322 128 322 L222 322 Q230 322 230 330 L220 380 Z" fill="#b5793d" stroke="#7c4a2d" stroke-width="3"/>
+    <circle cx="145" cy="318" r="14" fill="#d62828"/>
+    <circle cx="172" cy="312" r="14" fill="#e5383b"/>
+    <circle cx="199" cy="318" r="14" fill="#d62828"/>
+    <circle cx="158" cy="300" r="14" fill="#c1121f"/>
+    <circle cx="186" cy="300" r="14" fill="#e5383b"/>
+    <line x1="158" y1="286" x2="160" y2="278" stroke="#5c3a21" stroke-width="3"/>
+    <line x1="186" y1="286" x2="188" y2="278" stroke="#5c3a21" stroke-width="3"/>
+  </g>
+
+  <!-- Basket 2: oranges -->
+  <g>
+    <path d="M255 380 L245 330 Q245 322 253 322 L347 322 Q355 322 355 330 L345 380 Z" fill="#b5793d" stroke="#7c4a2d" stroke-width="3"/>
+    <circle cx="270" cy="318" r="14" fill="#f77f00"/>
+    <circle cx="297" cy="312" r="14" fill="#fb8500"/>
+    <circle cx="324" cy="318" r="14" fill="#f77f00"/>
+    <circle cx="284" cy="300" r="14" fill="#fb8500"/>
+    <circle cx="311" cy="300" r="14" fill="#f77f00"/>
+    <ellipse cx="297" cy="284" rx="6" ry="4" fill="#2a9d3a"/>
+  </g>
+
+  <!-- Basket 3: grapes -->
+  <g>
+    <path d="M380 380 L370 330 Q370 322 378 322 L472 322 Q480 322 480 330 L470 380 Z" fill="#b5793d" stroke="#7c4a2d" stroke-width="3"/>
+    <circle cx="400" cy="318" r="10" fill="#7b2cbf"/>
+    <circle cx="418" cy="314" r="10" fill="#9d4edd"/>
+    <circle cx="436" cy="318" r="10" fill="#7b2cbf"/>
+    <circle cx="454" cy="314" r="10" fill="#9d4edd"/>
+    <circle cx="409" cy="300" r="10" fill="#9d4edd"/>
+    <circle cx="427" cy="300" r="10" fill="#7b2cbf"/>
+    <circle cx="445" cy="300" r="10" fill="#9d4edd"/>
+    <circle cx="418" cy="286" r="10" fill="#7b2cbf"/>
+    <circle cx="436" cy="286" r="10" fill="#9d4edd"/>
+    <path d="M427 276 Q430 266 438 264" stroke="#5c3a21" stroke-width="3" fill="none"/>
+    <ellipse cx="444" cy="262" rx="8" ry="5" fill="#2a9d3a"/>
+  </g>
+
+  <!-- Watermelons on the right -->
+  <g>
+    <circle cx="530" cy="340" r="34" fill="#1b7a3d"/>
+    <path d="M504 318 Q530 300 556 318 Q548 340 530 340 Q512 340 504 318" fill="none" stroke="#0f5132" stroke-width="4"/>
+    <path d="M498 330 Q530 316 562 330" fill="none" stroke="#0f5132" stroke-width="4"/>
+    <path d="M504 352 Q530 366 556 352" fill="none" stroke="#0f5132" stroke-width="4"/>
+    <circle cx="595" cy="345" r="30" fill="#2d9b50"/>
+    <path d="M573 326 Q595 312 617 326" fill="none" stroke="#1b7a3d" stroke-width="4"/>
+    <path d="M568 340 Q595 330 622 340" fill="none" stroke="#1b7a3d" stroke-width="4"/>
+    <path d="M573 358 Q595 370 617 358" fill="none" stroke="#1b7a3d" stroke-width="4"/>
+    <ellipse cx="645" cy="352" rx="26" ry="22" fill="#3cb371"/>
+    <path d="M624 338 Q645 328 666 338" fill="none" stroke="#1b7a3d" stroke-width="4"/>
+    <path d="M622 356 Q645 366 668 356" fill="none" stroke="#1b7a3d" stroke-width="4"/>
+  </g>
+
+  <!-- Banana bunch on counter front -->
+  <g>
+    <path d="M330 470 Q360 440 400 448 Q380 468 348 474 Z" fill="#ffd60a" stroke="#d4a017" stroke-width="2"/>
+    <path d="M340 474 Q372 448 412 456 Q392 476 358 480 Z" fill="#ffe45e" stroke="#d4a017" stroke-width="2"/>
+    <path d="M352 478 Q384 456 424 464 Q404 482 370 484 Z" fill="#ffd60a" stroke="#d4a017" stroke-width="2"/>
+  </g>
+
+  <!-- Price tags -->
+  <g font-family="Arial, sans-serif" font-size="14" fill="#333">
+    <rect x="150" y="255" width="56" height="24" rx="4" fill="#fffbea" stroke="#b5793d" stroke-width="2"/>
+    <text x="178" y="272" text-anchor="middle">$2/kg</text>
+    <rect x="272" y="245" width="56" height="24" rx="4" fill="#fffbea" stroke="#b5793d" stroke-width="2"/>
+    <text x="300" y="262" text-anchor="middle">$3/kg</text>
+    <rect x="400" y="235" width="56" height="24" rx="4" fill="#fffbea" stroke="#b5793d" stroke-width="2"/>
+    <text x="428" y="252" text-anchor="middle">$4/kg</text>
+    <line x1="178" y1="279" x2="178" y2="292" stroke="#8b5e34" stroke-width="2"/>
+    <line x1="300" y1="269" x2="300" y2="286" stroke="#8b5e34" stroke-width="2"/>
+    <line x1="428" y1="259" x2="428" y2="276" stroke="#8b5e34" stroke-width="2"/>
+  </g>
+
+  <!-- Vendor behind counter -->
+  <g>
+    <circle cx="620" cy="300" r="26" fill="#f2c9a0"/>
+    <path d="M594 296 Q620 268 646 296 L646 288 Q620 262 594 288 Z" fill="#5c3a21"/>
+    <path d="M592 292 L648 292 L644 280 Q620 264 596 280 Z" fill="#2a9d8f"/>
+    <circle cx="612" cy="300" r="3" fill="#333"/>
+    <circle cx="628" cy="300" r="3" fill="#333"/>
+    <path d="M612 312 Q620 318 628 312" stroke="#333" stroke-width="2" fill="none"/>
+    <path d="M598 326 Q620 340 642 326 L648 380 L592 380 Z" fill="#2a9d8f"/>
+    <rect x="600" y="352" width="40" height="10" fill="#f4a261"/>
+  </g>
+
+  <!-- Crates on the ground -->
+  <g>
+    <rect x="150" y="492" width="120" height="70" rx="6" fill="#c68e5a" stroke="#7c4a2d" stroke-width="3"/>
+    <line x1="150" y1="515" x2="270" y2="515" stroke="#7c4a2d" stroke-width="3"/>
+    <line x1="150" y1="538" x2="270" y2="538" stroke="#7c4a2d" stroke-width="3"/>
+    <circle cx="180" cy="490" r="13" fill="#f77f00"/>
+    <circle cx="208" cy="486" r="13" fill="#fb8500"/>
+    <circle cx="236" cy="490" r="13" fill="#f77f00"/>
+
+    <rect x="520" y="492" width="120" height="70" rx="6" fill="#c68e5a" stroke="#7c4a2d" stroke-width="3"/>
+    <line x1="520" y1="515" x2="640" y2="515" stroke="#7c4a2d" stroke-width="3"/>
+    <line x1="520" y1="538" x2="640" y2="538" stroke="#7c4a2d" stroke-width="3"/>
+    <circle cx="548" cy="490" r="12" fill="#d62828"/>
+    <circle cx="576" cy="486" r="12" fill="#e5383b"/>
+    <circle cx="604" cy="490" r="12" fill="#d62828"/>
+  </g>
+
+  <!-- Scale on counter -->
+  <g>
+    <rect x="676" y="360" width="44" height="20" rx="4" fill="#8d99ae"/>
+    <circle cx="698" cy="352" r="16" fill="#edf2f4" stroke="#8d99ae" stroke-width="3"/>
+    <line x1="698" y1="352" x2="698" y2="341" stroke="#e63946" stroke-width="2"/>
+  </g>
+</svg>

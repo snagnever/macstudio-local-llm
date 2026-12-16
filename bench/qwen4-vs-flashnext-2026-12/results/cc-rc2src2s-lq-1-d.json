@@ -1,0 +1,135 @@
+{
+  "duration_api_ms": 559343,
+  "stop_reason": "end_turn",
+  "session_id": "7dad4057-3c2f-4bf8-9a7b-d4a485b7dbe8",
+  "total_cost_usd": 1.1709432,
+  "usage": {
+    "input_tokens": 24727,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 1148032,
+    "output_tokens": 22736,
+    "output_tokens_details": {
+      "thinking_tokens": 15461
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "headroomlabs/LeanQwen-35B-A3B-GGUF:LeanQwen-35B-A3B-Q8_0": {
+      "inputTokens": 61620,
+      "outputTokens": 33483,
+      "cacheReadInputTokens": 1274016,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 1.1709432,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 20736,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "headroomlabs/leanqwen-35b-a3b-gguf:leanqwen-35b-a3b-q8_0",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_e06f720da63426742a88e088e23f116f_1",
+      "tool_input": {
+        "command": "git -C /Users/vitor/.cache/flashnext-concurrency/claude-work/rc2src2s-lq-1-d log --oneline -15 -- tests/ && git -C /Users/vitor/.cache/flashnext-concurrency/claude-work/rc2src2s-lq-1-d log --oneline -5",
+        "description": "Show git history for tests and repo"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_f40989deb49bead03b7ae7752d28c207_0",
+      "tool_input": {
+        "command": "for f in backup.sh restore.sh report.sh rotate.sh verify.sh; do start=$(grep -n '^# Option parsing\\.$' \"$f\" | cut -d: -f1); end=$(grep -n '^# Main$' \"$f\" | cut -d: -f1); echo \"$f block: $((start-1))..$((end-2))\"; done",
+        "description": "Locate option-parsing block line ranges in each script"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 2,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 2
+    },
+    "started_in_background": 2,
+    "max_depth": 1,
+    "spawned_by_subagents": 0,
+    "completed": 2,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {
+      "Explore": 2
+    }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 35,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "All done. Every test passes (10/10), the other three scripts are untouched, and all scripts pass `bash -n`.\n\n**Changed files:** `lib/common.sh` (new), `rotate.sh`, `verify.sh`, `tests/run_tests.sh`.",
+  "ttft_ms": 9433,
+  "type": "result",
+  "duration_ms": 319152,
+  "uuid": "73ecd33e-ae4b-4419-89a4-89821d1ab708",
+  "ttft_stream_ms": 5441,
+  "time_to_request_ms": 53,
+  "first_content_frame_ms": 7691,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "headroomlabs/LeanQwen-35B-A3B-GGUF:LeanQwen-35B-A3B-Q8_0": {
+      "inputTokens": 61620,
+      "outputTokens": 33483,
+      "cacheReadInputTokens": 1274016,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 1.1709432,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 20736,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "headroomlabs/leanqwen-35b-a3b-gguf:leanqwen-35b-a3b-q8_0",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-11T01:39:12.764Z",
+  "task": "d",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 320.2,
+  "task_done": true,
+  "parallel_agent_calls": 1,
+  "subagents_spawned": 2,
+  "subagents": true
+}

@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="A dolphin leaps out of the water through a striped hula hoop to bite a fish held in its trainer's hand">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7ec8ea"/>
+      <stop offset="0.55" stop-color="#b8e6f7"/>
+      <stop offset="1" stop-color="#e8f7fd"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f97c4"/>
+      <stop offset="0.35" stop-color="#1d6fa5"/>
+      <stop offset="1" stop-color="#08324f"/>
+    </linearGradient>
+    <linearGradient id="skinDolphin" gradientUnits="userSpaceOnUse" x1="300" y1="110" x2="330" y2="360">
+      <stop offset="0" stop-color="#3f5f7d"/>
+      <stop offset="0.45" stop-color="#6b8ca8"/>
+      <stop offset="0.78" stop-color="#a9c3d4"/>
+      <stop offset="1" stop-color="#e6f0f6"/>
+    </linearGradient>
+    <linearGradient id="fishSkin" gradientUnits="userSpaceOnUse" x1="550" y1="196" x2="600" y2="250">
+      <stop offset="0" stop-color="#8ba7bc"/>
+      <stop offset="0.5" stop-color="#c6d8e4"/>
+      <stop offset="1" stop-color="#f2f8fb"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff4c2" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#fff4c2" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- hula hoop ring: alternating red / cream stripes with thin dark edges -->
+    <g id="ring">
+      <circle cx="400" cy="255" r="109" fill="none" stroke="#e2453c" stroke-width="18" stroke-dasharray="34.24 34.24"/>
+      <circle cx="400" cy="255" r="109" fill="none" stroke="#fff4dd" stroke-width="18" stroke-dasharray="34.24 34.24" stroke-dashoffset="34.24"/>
+      <circle cx="400" cy="255" r="118" fill="none" stroke="#1f2d3d" stroke-width="2.5" opacity="0.75"/>
+      <circle cx="400" cy="255" r="100" fill="none" stroke="#1f2d3d" stroke-width="2.5" opacity="0.75"/>
+    </g>
+    <clipPath id="topClip">
+      <rect x="288" y="124" width="224" height="96"/>
+    </clipPath>
+  </defs>
+
+  <!-- sky -->
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <circle cx="690" cy="86" r="86" fill="url(#sunGlow)"/>
+  <circle cx="690" cy="86" r="38" fill="#ffdb70"/>
+  <g fill="#ffffff" opacity="0.85">
+    <ellipse cx="120" cy="92" rx="58" ry="21"/>
+    <ellipse cx="168" cy="80" rx="40" ry="17"/>
+    <ellipse cx="80" cy="78" rx="30" ry="14"/>
+    <ellipse cx="520" cy="58" rx="46" ry="15"/>
+    <ellipse cx="560" cy="66" rx="30" ry="11"/>
+  </g>
+
+  <!-- hoop stand -->
+  <rect x="393" y="360" width="14" height="52" rx="4" fill="#8d99a6"/>
+  <rect x="396" y="360" width="4" height="52" fill="#c2ccd6" opacity="0.8"/>
+
+  <!-- water -->
+  <rect x="0" y="400" width="800" height="200" fill="url(#sea)"/>
+  <ellipse cx="400" cy="404" rx="150" ry="16" fill="#0b3c5d" opacity="0.35"/>
+  <path d="M0,404 Q60,394 120,404 T240,404 T360,404 T480,404 T600,404 T720,404 T840,404" fill="none" stroke="#d6f1fb" stroke-width="3" opacity="0.9"/>
+  <g fill="none" stroke="#7fc6e8" stroke-width="3" stroke-linecap="round" opacity="0.55">
+    <path d="M40,440 q34,-10 68,0 t68,0"/>
+    <path d="M470,452 q34,-10 68,0 t68,0"/>
+    <path d="M120,500 q40,-11 80,0 t80,0"/>
+    <path d="M520,536 q40,-11 80,0 t80,0"/>
+    <path d="M240,570 q44,-12 88,0 t88,0"/>
+  </g>
+
+  <!-- splash the dolphin launched from -->
+  <path d="M236,406 C258,376 286,360 312,352 C320,370 330,388 344,400 C356,384 372,370 394,362 C398,382 400,396 402,410 Z" fill="#ffffff" opacity="0.8"/>
+  <g fill="#ffffff" opacity="0.85">
+    <circle cx="278" cy="346" r="5.5"/>
+    <circle cx="252" cy="368" r="4"/>
+    <circle cx="302" cy="318" r="3.5"/>
+    <circle cx="352" cy="336" r="4.5"/>
+    <circle cx="378" cy="360" r="3"/>
+    <circle cx="424" cy="330" r="3.5"/>
+  </g>
+  <ellipse cx="322" cy="406" rx="84" ry="9" fill="none" stroke="#cdeefb" stroke-width="3" opacity="0.9"/>
+
+  <!-- hula hoop (back half) -->
+  <use href="#ring" xlink:href="#ring"/>
+
+  <!-- ================= dolphin ================= -->
+  <g>
+    <!-- tail flukes -->
+    <path d="M252,318 C226,300 202,290 176,286 C186,306 208,324 238,334 Z" fill="#54748f"/>
+    <path d="M258,336 C284,346 306,358 324,374 C300,372 272,360 250,344 Z" fill="#4a6a85"/>
+    <!-- dorsal fin -->
+    <path d="M352,166 C358,140 368,118 380,104 C392,116 404,130 418,145 C400,150 376,158 352,166 Z" fill="#4d6d88"/>
+    <!-- body with open jaws -->
+    <path d="M244,308 C258,266 284,222 314,192 C356,152 412,132 462,142 C494,148 520,166 540,196
+             L512,212 L536,232 C512,226 490,222 466,218 C424,208 384,214 350,244 C314,276 286,314 264,346 Z"
+          fill="url(#skinDolphin)" stroke="#2f4a63" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- belly highlight -->
+    <path d="M264,346 C286,314 314,276 350,244 C384,214 424,208 466,218 C490,222 512,226 536,232
+             L528,238 C504,232 482,228 460,224 C420,216 388,224 356,252 C322,282 294,320 272,352 Z"
+          fill="#f4fafd" opacity="0.6"/>
+    <!-- melon / head line -->
+    <path d="M530,194 C518,180 502,174 486,173" fill="none" stroke="#33526b" stroke-width="2" opacity="0.5"/>
+    <!-- eye patch -->
+    <path d="M490,200 C486,208 484,214 483,219" fill="none" stroke="#2f4a63" stroke-width="2.5" opacity="0.55"/>
+    <ellipse cx="490" cy="190" rx="5.5" ry="6.5" fill="#16283a" transform="rotate(-18 490 190)"/>
+    <circle cx="488.5" cy="187.5" r="1.8" fill="#ffffff" opacity="0.9"/>
+    <!-- teeth -->
+    <g fill="#ffffff" stroke="#c3d2de" stroke-width="0.8">
+      <path d="M517,208 L524,216 L523.5,205.5 Z"/>
+      <path d="M525.5,203 L532,211 L532,200.5 Z"/>
+      <path d="M534,198 L540,206 L540.5,195.5 Z"/>
+      <path d="M518,219 L524,211 L521,220.5 Z"/>
+      <path d="M526,225 L532,217 L529,226.5 Z"/>
+    </g>
+    <!-- pectoral fin -->
+    <path d="M428,212 C418,238 402,262 380,280 C384,254 392,230 400,212 Z" fill="#5b7f9e" stroke="#2f4a63" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+
+  <!-- ================= trainer's arm, fish, fingers ================= -->
+  <g>
+    <!-- wetsuit sleeve -->
+    <path d="M800,192 C748,189 700,197 668,213 C655,220 651,232 656,242 C665,263 700,279 742,283 C762,285 782,285 800,283 Z" fill="#16324f"/>
+    <path d="M800,200 C756,198 714,205 686,218" fill="none" stroke="#2b5274" stroke-width="6" stroke-linecap="round" opacity="0.9"/>
+    <path d="M666,214 C658,224 658,236 666,246" fill="none" stroke="#0d2035" stroke-width="4" stroke-linecap="round"/>
+    <!-- palm -->
+    <path d="M652,220 C634,211 610,211 594,220 C579,228 575,245 584,257 C595,271 623,279 653,277 C665,276 673,268 675,258 C677,243 668,228 658,223 Z"
+          fill="#e9b48c" stroke="#b8825e" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- fish -->
+    <g transform="rotate(8 588 222)">
+      <path d="M552,220 C542,210 534,202 528,196 C532,212 532,232 528,248 C534,242 544,230 552,224 Z" fill="#93aec1" stroke="#5f7f95" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M584,200 C590,190 600,184 610,182 C604,190 598,197 594,201 Z" fill="#8ba7bc" stroke="#5f7f95" stroke-width="1.2"/>
+      <path d="M586,244 C592,250 600,254 608,256 C604,248 600,244 596,240 Z" fill="#8ba7bc" stroke="#5f7f95" stroke-width="1.2"/>
+      <path d="M550,222 C560,206 578,198 598,200 C614,202 626,212 630,222 C626,234 612,244 594,246 C574,248 558,238 550,222 Z"
+            fill="url(#fishSkin)" stroke="#5f7f95" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M600,236 C598,244 594,250 588,254 C588,246 590,240 594,234 Z" fill="#93aec1" stroke="#5f7f95" stroke-width="1.2"/>
+      <path d="M612,208 C608,216 608,228 612,236" fill="none" stroke="#6d8ba1" stroke-width="2" stroke-linecap="round"/>
+      <path d="M556,225 C576,223 600,221 620,221" fill="none" stroke="#8ba7bc" stroke-width="1.6" opacity="0.8"/>
+      <circle cx="622" cy="216" r="3.4" fill="#16283a"/>
+      <circle cx="621" cy="215" r="1.1" fill="#ffffff"/>
+    </g>
+    <!-- fingers wrapped over the fish -->
+    <g fill="none" stroke="#e9b48c" stroke-width="13" stroke-linecap="round">
+      <path d="M600,258 C588,246 584,228 590,212"/>
+      <path d="M618,262 C606,252 602,232 608,216"/>
+      <path d="M636,262 C626,252 622,236 628,220"/>
+      <path d="M652,258 C644,250 642,238 646,226"/>
+      <path d="M604,252 C592,250 583,245 578,237"/>
+    </g>
+    <g fill="none" stroke="#c98a63" stroke-width="1.8" stroke-linecap="round" opacity="0.85">
+      <path d="M594,254 C584,242 582,228 587,214"/>
+      <path d="M612,258 C602,248 599,232 604,218"/>
+      <path d="M630,258 C622,249 619,236 624,222"/>
+    </g>
+  </g>
+
+  <!-- jaws clamping over the fish: front teeth drawn on top -->
+  <g fill="#ffffff" stroke="#b9c9d6" stroke-width="0.8">
+    <path d="M522,203 L527,212 L529,201.5 Z"/>
+    <path d="M531,198 L536,207 L538,196.5 Z"/>
+    <path d="M524,228 L529,218 L531,229 Z"/>
+    <path d="M532,231 L537,221 L539,232 Z"/>
+  </g>
+
+  <!-- hoop front edge, drawn over the dolphin so it reads as passing through -->
+  <use href="#ring" xlink:href="#ring" clip-path="url(#topClip)"/>
+
+  <!-- foreground droplets -->
+  <g fill="#ffffff" opacity="0.75">
+    <circle cx="446" cy="272" r="3"/>
+    <circle cx="466" cy="300" r="2.4"/>
+    <circle cx="336" cy="252" r="2.6"/>
+    <circle cx="286" cy="300" r="2.2"/>
+  </g>
+</svg>

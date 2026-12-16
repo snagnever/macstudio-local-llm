@@ -1,0 +1,116 @@
+{
+  "duration_api_ms": 98367,
+  "stop_reason": "end_turn",
+  "session_id": "47e48f32-afa7-4ade-8811-1e250c8de648",
+  "total_cost_usd": 0.38351999999999997,
+  "usage": {
+    "input_tokens": 26041,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 507680,
+    "output_tokens": 8891,
+    "output_tokens_details": {
+      "thinking_tokens": 4627
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "headroomlabs/LeanQwen-35B-A3B-GGUF:LeanQwen-35B-A3B-Q8_0": {
+      "inputTokens": 26041,
+      "outputTokens": 8891,
+      "cacheReadInputTokens": 507680,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.38351999999999997,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 4627,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "headroomlabs/leanqwen-35b-a3b-gguf:leanqwen-35b-a3b-q8_0",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 24,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Done \u2014 all 69 tests pass with `python3 -m unittest discover -s tests -t .`.\n\nImplementation notes:\n- `ledger/report.py` \u2014 added `build_group_totals(store, key)` (exact Decimal cents, ordered by label) plus `render_group_text` / `render_group_json` / `render_group` dispatch, following the existing compute/render split.\n- `ledger/cli.py` \u2014 `report` gained `--group-by month|category|account`; when set, `cmd_report` prints group totals instead of the summary. Filters (`--account`, `--category`, `--from`, `--to`) still apply first, and output without `--group-by` is untouched.\n- `tests/test_cli.py` \u2014 new `GroupByOptionTests` with 6 tests: month text, month json (float values), account text+json, category json (uses rule-categorised rows), filter interaction, and invalid key \u2192 argparse error.\n- `README.md` \u2014 documented the option with example output.\n\nChanged files: `ledger/cli.py`, `ledger/report.py`, `tests/test_cli.py`, `README.md`.",
+  "ttft_ms": 10804,
+  "type": "result",
+  "duration_ms": 98974,
+  "uuid": "4361b717-ebf2-40ec-a416-152bc2ea21f0",
+  "ttft_stream_ms": 70,
+  "time_to_request_ms": 52,
+  "first_content_frame_ms": 10643,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "headroomlabs/LeanQwen-35B-A3B-GGUF:LeanQwen-35B-A3B-Q8_0": {
+      "inputTokens": 26041,
+      "outputTokens": 8891,
+      "cacheReadInputTokens": 507680,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.38351999999999997,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 4627,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "headroomlabs/leanqwen-35b-a3b-gguf:leanqwen-35b-a3b-q8_0",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-11T01:43:02.878Z",
+  "task": "c",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 100.0,
+  "task_done": true,
+  "parallel_agent_calls": 0,
+  "subagents_spawned": 0,
+  "subagents": false
+}

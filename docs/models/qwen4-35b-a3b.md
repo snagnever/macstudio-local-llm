@@ -1,14 +1,28 @@
 # Qwen4-35B-A3B
 
-> **Status: 🔴 NO-GO as agent driver or second model (2026-12-08).** On Splash 1.7.7 an agent turn takes 0.53–0.58×
-> the time of the [Flash-Next driver](qwen3.8-flash-next.md) and uses about 50 GB less wired memory. It fails two
-> campaign rules: tool calls (7/20 sessions against 12/20) and language mix. Both failures come from the probes
-> with `frequency_penalty` 1. With `frequency_penalty` 0 it completes 19/20 sessions and stays in one language.
-> Last updated: 2026-12-08
+> **Status: 🟡 Specialist candidate, decision open (2026-12-16).** The re-test with the provider parameters
+> ([`bench/qwen4-vs-flashnext-2026-12/results/summary.md`](../../bench/qwen4-vs-flashnext-2026-12/results/summary.md))
+> keeps the [Flash-Next driver](qwen3.8-flash-next.md). The chosen arm is UD-Q6_K_XL at effort `high`. It is faster
+> than the driver in 3D, long context and vision, ties in agent coding (Terminal-Bench 2.1 58/89 against 57/89), and
+> loses in animation. It passes the tool-call rule (20/20) and fails the language rule (1 of 30 Portuguese answers
+> with a foreign script, against 0 of 30). With the LPFchan language LoRA on Splash 1.8.1 it leaks in 1 of 90 answers
+> (0.011) against a limit of 0.010. Two decisions are open for the user: whether 0.011 passes, and whether to run
+> Splash 1.8.1 for this model. Public page: [`reports/qwen4-specialist-2026-12.html`](../../reports/qwen4-specialist-2026-12.html).
+> Rig card: [`reports/qwen4-rig-card.html`](../../reports/qwen4-rig-card.html).
+>
+> Earlier status (2026-12-09): 🟡 Re-test running. The 2026-12-08 NO-GO came from probes with `frequency_penalty` 1,
+> which no provider recommends, and from a 2048-token cap on each tool-call turn.
+>
+> Earlier status (2026-12-08): 🔴 NO-GO as agent driver or second model, on Splash 1.7.7 with `frequency_penalty` 1
+> in the probes.
+>
+> Last updated: 2026-12-16
 
-Campaign: [`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-updates-2026-12/results/summary.md).
+First campaign (2026-12-07 and 08): [`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-updates-2026-12/results/summary.md).
 
 MacBook (client) deployment — runtime, quant and parameters for a 24 or 32 GB MacBook: [`research/qwen4-35b-macbook-20261208.md`](../../research/qwen4-35b-macbook-20261208.md).
+
+Web and Reddit research (Q6+ quants, less verbose variants, use cases, benchmarks against Flash-Next): [`research/qwen4-35b-community-20261209.md`](../../research/qwen4-35b-community-20261209.md). Specialist campaign (2026-12-09 to 15, done): [`bench/qwen4-vs-flashnext-2026-12/plan.md`](../../bench/qwen4-vs-flashnext-2026-12/plan.md).
 
 ## Variant on this rig
 
@@ -19,6 +33,43 @@ MacBook (client) deployment — runtime, quant and parameters for a 24 or 32 GB 
 | Draft | `RadixArk/Qwen4-35B-A3B-Dflash2`, revision `cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7`. With `--offline`, pass `--draft-model` and `--draft-revision` |
 | Runtime | Splash 1.7.7, `--verify-rows auto` |
 | Bench arms | `q4j`, or pack `q4` with the `rc2` and `rc2s` arms |
+| Specialist pack (2026-12) | `unsloth/Qwen4-35B-A3B-GGUF` `UD-Q6_K_XL`, 52.2 GB, revision `3260a77d6f04ad2a5b227b1915b6a1d148140fad`; vision projector `mmproj-F16.gguf` (0.90 GB) in the same snapshot |
+| Specialist runtime and arm | Splash 1.7.8, `--verify-rows auto`, effort `high`; arm `q6h` (pack `q6`) |
+
+## Measured in the specialist campaign (2026-12-09 to 15, Splash 1.7.8, provider parameters, Q6 at effort `high`)
+
+| Measure | Qwen4 Q6 | Flash-Next driver |
+|---|---:|---:|
+| Decode at 32K / 128K (tok/s) | 195 / 210 | 115 / 110 |
+| Cold first prompt at 32K / 128K | 16.3 / 79.7 s | 33.1 / 160.8 s |
+| Wired memory after boot, text-only / with the vision projector | 36.4 / 37.4 GB | 76.1 / 77.0 GB |
+| Tool-call probe, `frequency_penalty` 0, cap 131,072 | 20/20 | 20/20 |
+| Portuguese answers with a foreign script | 1/30; 5/90 on Splash 1.8.1; 1/90 with the LoRA | 0/30 |
+| GPQA / LiveCodeBench (50 each) | 40 / 40 | 42 / 46 |
+| HumanEval, strict / with the prompt imports | 157 / 158 | 144 / 155 |
+| Agent matrix, 5 valid tasks × 4 harnesses × 2 reps | 38/40 | 38/40 |
+| Claude Code pair, plain / subagents, median | 286 / 530 s | 205 / 501 s |
+| Terminal-Bench 2.1 (89 tasks; the driver run is from 2026-10, Splash 1.4.0) | 58/89 | 57/89 |
+| 3D blind pairs won or tied (Claude / user) | 0.889 / 0.889 | — |
+| Animation blind pairs won or tied (Claude / user) | 0.407 / 0.593 | — |
+| Long context: ferry 393,216 and repo-QA (~291K prompt) | 4/4, 10/10 | 4/4, 10/10 |
+| Vision: receipts and sketches, median per item | 8/8, 1.65 s | 8/8, 2.35 s |
+| 3D pages that run, 1200 s text-only / 2400 s with vision | 8/9 / 9/9 | 5/9 / 8/9 |
+
+- Q6 replaced UD-Q8_K_XL: it stays within 1 question of Q8 per suite and decodes 10% to 20% faster.
+- Effort `high` saves only 1.7% of output tokens against `xhigh` on Q8.
+- The 3D rerun with vision also raised the time limit from 1200 s to 2400 s, so it does not separate the two effects.
+- LeanQwen-35B-A3B and Kvark-Sparkle-2.1 did not replace the base model (see the campaign summary).
+
+### Longtail-SWE, partial (2026-12-16, Splash 1.8.2)
+
+The 60-task comparison has not started. A 3-task check ran first:
+
+- **Qwen4 Q6:** 1 of 3 passed. The other two hit the 3600 s agent limit. The pass (`serverpod__skills-30`) is flagged:
+  the agent ran `git fetch` on the source repository on GitHub. At this pace, 60 tasks take about 47 h.
+- **Flash-Next:** no result. The memory guard (8 GB free) stopped the first task at 112K tokens of context, with
+  87.0 GB wired and Docker on the same Mac. Swap did not grow.
+- Short server check on 1.8.2: tool call, coherence and prefix cache pass on both models.
 
 ## Measured (2026-12-07 and 08, M4 Max 128 GB, temperature 1.0, effort `xhigh`)
 
@@ -36,6 +87,21 @@ MacBook (client) deployment — runtime, quant and parameters for a 24 or 32 GB 
 | Claude Code pair, plain / subagents | 384 / 663 s, 12/12 tasks | 365 / 553 s, 12/12 tasks |
 | Agent matrix (4 harnesses, 7 tasks) | 53/56 | 54/56 |
 
+## Provider-recommended parameters (checked 2026-12-09)
+
+Sources: the Qwen model card and `generation_config.json`, and the Unsloth card and docs.
+
+| Mode | Effort | temperature | top_p | top_k | min_p | presence_penalty | repetition_penalty |
+|---|---|---|---|---|---|---|---|
+| Thinking (default) | `high` (default); also `xhigh`, `low` | 1.0 | 0.95 | 20 | 0 | 0 | 1.0 |
+| Non-thinking (`off`) | `off` | 0.7 | 0.80 | 20 | 0 | 1.5 | 1.0 |
+
+- **Output length:** up to 131,072 tokens for the final response and 262,144 for reasoning on agent tasks.
+- **Thinking is preserved** across turns by default (`preserve_thinking`).
+- **Penalties:** presence_penalty 0–2 reduces loops but can mix languages. Unsloth adds `min_p 0.01` and presence_penalty 1.5 only for 1- and 2-bit quants.
+- **Fine-tunes:** Kvark-Sparkle-2.1 recommends temperature 0.6 with explicit `high` effort in coding agents (1.0 elsewhere). LeanQwen-35B-A3B ships temperature 0.6.
+- **The 2026-12 measurements above do not follow these values:** they used effort `xhigh`, a 2048-token cap on the tool-call probe, 32768 in the harnesses, and a `frequency_penalty` 1 profile. The specialist campaign uses the provider values on every arm.
+
 ## Known behavior
 
 - **Token use in Claude Code:** it writes 2.0× the driver's output tokens in the plain pair and 2.5× with subagents,
@@ -47,4 +113,4 @@ MacBook (client) deployment — runtime, quant and parameters for a 24 or 32 GB 
 - **Cache miss:** 1 of 14 reusable long-context prompts ran the whole prefill again (118,642 tokens, 76 s).
 - **Wrong fix that passes its own tests:** in one OpenCode session, its backup rotation deleted the newest archive.
 
-Not measured: Terminal-Bench 2.1, other quants, image input.
+Not measured: the UD-Q6_K_XL with a Q5_1 n-gram table, the MLX `oQ8e-mtp` build, Splash 1.8.0, speed by context on Splash 1.8.2.

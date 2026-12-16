@@ -1,0 +1,285 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="ttl dsc">
+  <title id="ttl">Dolphin jumping through a hula hoop to take a fish from its trainer's hand</title>
+  <desc id="dsc">Animated marine-park scene: a dolphin bursts out of the pool, arcs up through a spinning striped hula hoop, snaps a fish out of the trainer's outstretched hand and dives back into the water with a splash.</desc>
+
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3f93dc"/>
+      <stop offset="0.55" stop-color="#9ed8f4"/>
+      <stop offset="1" stop-color="#ffe2ab"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff8cf" stop-opacity="0.95"/>
+      <stop offset="0.45" stop-color="#ffe07a" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ffd166" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sea" x1="0" y1="388" x2="0" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#39a2d4"/>
+      <stop offset="0.45" stop-color="#1d72ab"/>
+      <stop offset="1" stop-color="#0c3f68"/>
+    </linearGradient>
+    <linearGradient id="dolphinSkin" x1="0" y1="-74" x2="0" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2d4a63"/>
+      <stop offset="0.42" stop-color="#628aa6"/>
+      <stop offset="0.72" stop-color="#aecbdd"/>
+      <stop offset="1" stop-color="#f1f9fd"/>
+    </linearGradient>
+    <linearGradient id="fishSkin" x1="-6" y1="-16" x2="56" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f4f9fb"/>
+      <stop offset="0.5" stop-color="#b9cfd9"/>
+      <stop offset="1" stop-color="#7d9fae"/>
+    </linearGradient>
+    <linearGradient id="skinArm" x1="640" y1="130" x2="800" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f0c19a"/>
+      <stop offset="1" stop-color="#d99a6d"/>
+    </linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+
+  <!-- ============ SKY ============ -->
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <circle cx="120" cy="118" r="118" fill="url(#sunGlow)"/>
+  <circle cx="120" cy="118" r="44" fill="#fff6cd"/>
+  <g fill="#ffffff" opacity="0.85">
+    <g>
+      <ellipse cx="290" cy="92" rx="52" ry="19"/>
+      <ellipse cx="330" cy="80" rx="34" ry="16"/>
+      <ellipse cx="252" cy="82" rx="26" ry="13"/>
+      <animateTransform attributeName="transform" type="translate" values="0 0;40 0;0 0" dur="34s" repeatCount="indefinite"/>
+    </g>
+    <g opacity="0.75">
+      <ellipse cx="600" cy="60" rx="46" ry="15"/>
+      <ellipse cx="636" cy="50" rx="26" ry="12"/>
+      <animateTransform attributeName="transform" type="translate" values="0 0;-56 0;0 0" dur="46s" repeatCount="indefinite"/>
+    </g>
+  </g>
+  <g fill="none" stroke="#33526d" stroke-width="2.4" stroke-linecap="round" opacity="0.7">
+    <path d="M690 150 q10 -9 19 0 q9 -9 19 0"/>
+    <path d="M736 116 q7 -6 13 0 q6 -6 13 0"/>
+  </g>
+
+  <!-- ============ SEA ============ -->
+  <rect x="0" y="388" width="800" height="212" fill="url(#sea)"/>
+  <g stroke="#bfeaff" stroke-width="2" opacity="0.35" fill="none">
+    <path d="M40 430 h90 M180 452 h60 M320 440 h110 M520 470 h70 M120 500 h120 M420 520 h90 M620 436 h80"/>
+  </g>
+
+  <!-- ============ HOOPA STAND ============ -->
+  <g stroke="#8b97a4" stroke-width="10" fill="none" stroke-linecap="round">
+    <path d="M478 368 H786"/>
+    <path d="M786 368 V512"/>
+  </g>
+  <ellipse cx="786" cy="512" rx="36" ry="11" fill="#5b6b7a"/>
+
+  <!-- ============ HOOP (back half) ============ -->
+  <g>
+    <animateTransform attributeName="transform" type="rotate" values="-1.6 360 250;1.6 360 250;-1.6 360 250" dur="3.1s" repeatCount="indefinite"/>
+    <g stroke-width="13" fill="none">
+      <animateTransform attributeName="transform" type="rotate" from="0 360 250" to="360 360 250" dur="7s" repeatCount="indefinite"/>
+      <circle cx="360" cy="250" r="118" stroke="#e8412f" stroke-dasharray="61.79 123.57" stroke-dashoffset="0"/>
+      <circle cx="360" cy="250" r="118" stroke="#f7c93e" stroke-dasharray="61.79 123.57" stroke-dashoffset="-61.79"/>
+      <circle cx="360" cy="250" r="118" stroke="#2f7fe0" stroke-dasharray="61.79 123.57" stroke-dashoffset="-123.57"/>
+    </g>
+    <circle cx="360" cy="250" r="111" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.35"/>
+  </g>
+
+  <!-- ============ TRAINER'S ARM, HAND AND FISH ============ -->
+  <g id="trainer">
+    <animateTransform attributeName="transform" type="translate"
+      values="0 0;0 0;0 -16;0 -6;0 -11;0 0" keyTimes="0;0.68;0.74;0.8;0.87;1"
+      dur="6s" repeatCount="indefinite"/>
+    <!-- forearm -->
+    <path d="M800 26 C758 48 706 80 664 108" fill="none" stroke="url(#skinArm)" stroke-width="34" stroke-linecap="round"/>
+    <!-- wetsuit sleeve -->
+    <path d="M800 20 C782 30 764 40 748 50" fill="none" stroke="#1d3f5e" stroke-width="42" stroke-linecap="round"/>
+    <path d="M752 44 C746 48 741 52 736 56" fill="none" stroke="#e8412f" stroke-width="6" stroke-linecap="round"/>
+
+    <!-- palm (behind fish) -->
+    <g transform="translate(648 112) rotate(22)">
+      <path d="M-8 -18 C-22 -14 -30 -2 -24 10 C-18 22 0 26 12 20 C22 15 26 4 22 -6 C16 -18 2 -22 -8 -18 Z"
+            fill="#e6b088" stroke="#a9714c" stroke-width="1.4"/>
+      <path d="M20 -8 C34 -6 43 1 47 10 C40 16 29 16 21 12 Z" fill="#e6b088" stroke="#a9714c" stroke-width="1.2"/>
+    </g>
+
+    <!-- fish: snatched from the hand into the dolphin's mouth -->
+    <g id="fish">
+      <animateMotion dur="6s" repeatCount="indefinite" calcMode="linear"
+        keyPoints="0;0;0.42;1" keyTimes="0;0.5;0.68;1"
+        path="M612 130 C594 142 578 158 562 176 C536 214 500 300 462 430"/>
+      <g transform="rotate(-35)">
+        <animateTransform attributeName="transform" type="rotate" additive="sum"
+          values="0;-14;0;14;0" dur="0.55s" repeatCount="indefinite"/>
+        <path d="M54 0 L78 -18 C71 -7 71 7 78 18 Z" fill="#8fb4c4" stroke="#5e8494" stroke-width="1.2"/>
+        <path d="M22 -13 C27 -25 36 -30 43 -27 C38 -20 33 -16 30 -12 Z" fill="#9dbdc9" stroke="#5e8494" stroke-width="1"/>
+        <path d="M24 12 C28 22 35 27 40 25 C35 19 31 15 30 12 Z" fill="#9dbdc9" stroke="#5e8494" stroke-width="1"/>
+        <path d="M-6 0 C0 -9 15 -15 30 -13 C44 -11 52 -5 56 0 C52 6 44 12 30 14 C15 16 0 10 -6 0 Z"
+              fill="url(#fishSkin)" stroke="#5e8494" stroke-width="1.3"/>
+        <path d="M12 -11 C8 -3 8 4 12 11" fill="none" stroke="#7d9fae" stroke-width="1.4"/>
+        <g fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.6">
+          <path d="M24 -9 C21 -2 21 4 24 10 M34 -10 C31 -3 31 4 34 11 M44 -8 C41 -2 41 3 44 9"/>
+        </g>
+        <circle cx="4" cy="-4" r="3.4" fill="#ffffff"/>
+        <circle cx="4.6" cy="-4" r="1.7" fill="#16242e"/>
+        <path d="M-6 0 C-2 3 2 5 6 6" fill="none" stroke="#5e8494" stroke-width="1.2"/>
+      </g>
+    </g>
+
+    <!-- open fingers (grip the fish, snap shut once it is gone) -->
+    <g transform="translate(648 112) rotate(22)" fill="none" stroke="#e6b088" stroke-width="10" stroke-linecap="round">
+      <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.66;0.72;0.98;1" dur="6s" repeatCount="indefinite"/>
+      <path d="M2 -12 C12 -20 24 -28 31 -36" stroke="#eab890"/>
+      <path d="M0 -15 C9 -24 19 -33 25 -42" stroke="#e6b088"/>
+      <path d="M-4 -16 C-3 -27 -3 -38 -5 -46" stroke="#e2a97f"/>
+      <path d="M-8 -15 C-14 -24 -21 -30 -28 -35" stroke="#dda277"/>
+      <path d="M8 8 C20 10 31 8 40 4" stroke="#eab890" stroke-width="11"/>
+    </g>
+
+    <!-- closed fist (empty) -->
+    <g transform="translate(648 112) rotate(22)" opacity="0">
+      <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.66;0.72;0.98;1" dur="6s" repeatCount="indefinite"/>
+      <path d="M-8 -18 C-22 -14 -30 -2 -24 10 C-18 22 0 26 12 20 C22 15 26 4 22 -6 C16 -18 2 -22 -8 -18 Z"
+            fill="#e6b088" stroke="#a9714c" stroke-width="1.4"/>
+      <g fill="#eab890" stroke="#a9714c" stroke-width="1.2">
+        <path d="M2 -12 C12 -16 22 -18 27 -14 C31 -10 29 -3 23 -1 C14 1 5 -2 2 -6 Z"/>
+        <path d="M-1 -14 C6 -21 15 -25 21 -22 C26 -19 25 -12 19 -10 C11 -8 2 -9 -1 -12 Z" fill="#e6b088"/>
+        <path d="M-5 -13 C0 -21 7 -27 13 -26 C18 -25 18 -18 13 -15 C7 -12 0 -11 -4 -11 Z" fill="#e2a97f"/>
+        <path d="M-9 -10 C-6 -18 -1 -24 5 -24 C10 -24 11 -17 7 -14 C2 -11 -4 -9 -8 -9 Z" fill="#dda277"/>
+        <path d="M12 4 C24 6 33 4 39 -1 C41 -7 36 -12 29 -11 C21 -10 14 -5 11 0 Z" fill="#eab890"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- ============ DOLPHIN ============ -->
+  <g id="dolphin" opacity="0">
+    <animate attributeName="opacity" values="0;0;1;1;1;0" keyTimes="0;0.05;0.14;0.55;0.97;1" dur="6s" repeatCount="indefinite"/>
+    <animateMotion dur="6s" repeatCount="indefinite" rotate="auto" calcMode="linear"
+      keyPoints="0;0.04;0.24;0.34;0.44;0.5;0.56;0.7;0.9;1"
+      keyTimes="0;0.1;0.28;0.36;0.44;0.5;0.56;0.76;0.92;1"
+      path="M108 486 C170 486 210 392 265 315 C320 240 380 200 455 192 C520 185 560 205 600 250 C640 295 670 372 700 486"/>
+
+    <!-- far pectoral fin -->
+    <path d="M30 14 C22 28 8 38 -10 42 C-4 28 4 18 13 9 Z" fill="#33566f"/>
+    <!-- body -->
+    <path d="M100 0
+             C84 -14 66 -26 46 -32
+             C18 -41 -14 -41 -38 -31
+             C-44 -52 -52 -64 -64 -70
+             C-58 -54 -54 -42 -52 -30
+             C-70 -22 -86 -14 -96 -6
+             C-104 -18 -114 -28 -126 -34
+             C-134 -38 -138 -32 -134 -24
+             C-126 -14 -114 -7 -102 -1
+             C-114 5 -126 12 -134 22
+             C-138 30 -134 36 -126 32
+             C-114 26 -104 16 -96 6
+             C-86 14 -70 22 -52 28
+             C-24 36 6 36 32 30
+             C52 25 68 17 80 9
+             C89 4 96 2 100 0 Z"
+          fill="url(#dolphinSkin)" stroke="#26425a" stroke-width="2"/>
+    <!-- belly highlight -->
+    <path d="M74 8 C50 22 16 32 -20 32 C-46 32 -68 24 -88 12 C-66 30 -34 42 2 40 C36 38 62 26 78 14 Z"
+          fill="#f4fbff" opacity="0.75"/>
+    <!-- dorsal sheen -->
+    <path d="M40 -30 C12 -40 -16 -40 -36 -30 C-12 -35 16 -36 40 -26 Z" fill="#ffffff" opacity="0.28"/>
+    <!-- near pectoral fin -->
+    <path d="M36 20 C26 38 6 52 -16 57 C-8 41 0 29 12 17 Z" fill="#54748d" stroke="#26425a" stroke-width="1.6"/>
+    <!-- melon / head line -->
+    <path d="M96 -3 C82 -18 66 -27 48 -32" fill="none" stroke="#26425a" stroke-width="1.4" opacity="0.5"/>
+    <!-- mouth cavity -->
+    <g>
+      <animateTransform attributeName="transform" type="rotate"
+        values="-18 58 3;-18 58 3;-18 58 3;0 58 3;0 58 3;-18 58 3;-18 58 3"
+        keyTimes="0;0.3;0.4;0.55;0.64;0.72;1" dur="6s" repeatCount="indefinite"/>
+      <path d="M56 1 L104 -5 L104 13 Z" fill="#8b2a3d"/>
+      <!-- lower jaw -->
+      <path d="M56 0 C70 0 86 2 100 5 C92 13 76 18 58 17 C53 12 52 4 56 0 Z"
+            fill="#cfe2ee" stroke="#26425a" stroke-width="1.8"/>
+      <path d="M74 3 l4 -7 l4 7 z M86 4 l4 -7 l4 7 z" fill="#ffffff"/>
+    </g>
+    <!-- upper teeth -->
+    <path d="M72 3 l3 8 l4 -8 z M82 1 l3 9 l4 -9 z M92 0 l3 8 l4 -8 z" fill="#ffffff"/>
+    <!-- eye -->
+    <ellipse cx="62" cy="-16" rx="4.4" ry="5" fill="#14222d"/>
+    <circle cx="63.4" cy="-17.6" r="1.5" fill="#ffffff"/>
+    <!-- blowhole -->
+    <path d="M22 -37 C26 -40 32 -40 35 -37" fill="none" stroke="#1f3b50" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+
+  <!-- ============ HOOP (front arc, over the dolphin) ============ -->
+  <g stroke-width="13" fill="none" stroke-linecap="butt">
+    <animateTransform attributeName="transform" type="rotate" values="-1.6 360 250;1.6 360 250;-1.6 360 250" dur="3.1s" repeatCount="indefinite"/>
+    <path d="M349.7 367.6 A118 118 0 0 1 292.3 346.7" stroke="#e8412f"/>
+    <path d="M292.3 346.7 A118 118 0 0 1 253.1 299.9" stroke="#f7c93e"/>
+    <path d="M253.1 299.9 A118 118 0 0 1 242.4 239.7" stroke="#2f7fe0"/>
+  </g>
+
+  <!-- ============ FOREGROUND WATER, SPRAY AND SPLASHES ============ -->
+  <g>
+    <path d="M-200 404 Q-175 392 -150 404 T-100 404 T-50 404 T0 404 T50 404 T100 404 T150 404 T200 404 T250 404 T300 404 T350 404 T400 404 T450 404 T500 404 T550 404 T600 404 T650 404 T700 404 T750 404 T800 404 T850 404 T900 404 T950 404 T1000 404 V600 H-200 Z"
+          fill="#3aa0d2" opacity="0.55">
+      <animateTransform attributeName="transform" type="translate" values="0 0;-100 0" dur="5.5s" repeatCount="indefinite"/>
+    </path>
+    <path d="M-200 416 Q-160 402 -120 416 T-40 416 T40 416 T120 416 T200 416 T280 416 T360 416 T440 416 T520 416 T600 416 T680 416 T760 416 T840 416 T920 416 T1000 416 V600 H-200 Z"
+          fill="#1f76ae" opacity="0.75">
+      <animateTransform attributeName="transform" type="translate" values="0 0;80 0" dur="7.5s" repeatCount="indefinite"/>
+    </path>
+    <path d="M-200 470 Q-140 452 -80 470 T80 470 T240 470 T400 470 T560 470 T720 470 T880 470 T1040 470 V600 H-200 Z"
+          fill="#124f7d" opacity="0.8">
+      <animateTransform attributeName="transform" type="translate" values="0 0;-160 0" dur="9s" repeatCount="indefinite"/>
+    </path>
+  </g>
+
+  <!-- launch splash -->
+  <g transform="translate(152 400)" opacity="0">
+    <animate attributeName="opacity" values="0;0;0.95;0.8;0;0" keyTimes="0;0.1;0.2;0.32;0.46;1" dur="6s" repeatCount="indefinite"/>
+    <g>
+      <animateTransform attributeName="transform" type="scale" values="0.25;0.25;1.1;1.4;1.6;1.6" keyTimes="0;0.1;0.2;0.32;0.46;1" dur="6s" repeatCount="indefinite"/>
+      <path d="M-64 6 C-52 -22 -34 -12 -26 -44 C-16 -18 -8 -40 0 -60 C8 -34 16 -46 24 -42 C32 -16 46 -30 54 -46 C58 -22 62 -10 68 6 Z"
+            fill="#ffffff" opacity="0.92" filter="url(#soft)"/>
+      <path d="M-52 4 C-42 -14 -30 -8 -22 -30 C-14 -14 -6 -28 0 -42 C6 -24 14 -32 20 -28 C26 -10 38 -20 44 -32 C48 -14 50 -6 54 4 Z"
+            fill="#e8f8ff"/>
+    </g>
+    <ellipse cx="0" cy="8" rx="70" ry="14" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.7">
+      <animate attributeName="rx" values="12;12;86;104;104" keyTimes="0;0.12;0.34;0.5;1" dur="6s" repeatCount="indefinite"/>
+      <animate attributeName="ry" values="4;4;22;28;28" keyTimes="0;0.12;0.34;0.5;1" dur="6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;0;0.75;0;0" keyTimes="0;0.12;0.3;0.52;1" dur="6s" repeatCount="indefinite"/>
+    </ellipse>
+  </g>
+
+  <!-- landing splash -->
+  <g transform="translate(690 398)" opacity="0">
+    <animate attributeName="opacity" values="0;0;0.95;0.75;0" keyTimes="0;0.84;0.9;0.95;1" dur="6s" repeatCount="indefinite"/>
+    <g>
+      <animateTransform attributeName="transform" type="scale" values="0.2;0.2;0.85;1.35;1.5" keyTimes="0;0.84;0.9;0.95;1" dur="6s" repeatCount="indefinite"/>
+      <path d="M-60 6 C-50 -20 -32 -10 -24 -42 C-14 -16 -6 -38 2 -58 C10 -32 18 -44 26 -40 C34 -14 48 -28 56 -44 C60 -20 64 -8 70 6 Z"
+            fill="#ffffff" opacity="0.9" filter="url(#soft)"/>
+    </g>
+  </g>
+
+  <!-- droplets -->
+  <g fill="#eaf9ff" opacity="0.95">
+    <circle r="6" cx="0" cy="0">
+      <animateMotion path="M120 400 Q150 -40 230 330" dur="6s" begin="0.75s" repeatCount="indefinite" keyPoints="0;0;1" keyTimes="0;0.02;1"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.6;1" dur="6s" begin="0.75s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="4.5">
+      <animateMotion path="M160 396 Q186 -10 252 300" dur="6s" begin="0.85s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.6;1" dur="6s" begin="0.85s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="3.6">
+      <animateMotion path="M186 398 Q214 -34 292 320" dur="6s" begin="0.95s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.6;1" dur="6s" begin="0.95s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="5">
+      <animateMotion path="M660 396 Q626 -18 566 318" dur="6s" begin="5.35s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.55;1" dur="6s" begin="5.35s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="3.8">
+      <animateMotion path="M706 396 Q742 -24 790 322" dur="6s" begin="5.45s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.55;1" dur="6s" begin="5.45s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+</svg>

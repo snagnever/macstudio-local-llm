@@ -1,0 +1,4 @@
+# Stage P smoke: 3 of the 60 tasks with quick oracle tests (Dart, Erlang) and the largest container of the Docker check (Scala, 3.7 GiB).
+serverpod__skills-30
+widgrensit__asobi-259
+johnynek__bosatsu-1699

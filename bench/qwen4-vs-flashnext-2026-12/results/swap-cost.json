@@ -1,0 +1,31 @@
+{
+ "reps": [
+  {
+   "rep": 1,
+   "to_q8h_s": 9.9,
+   "cold32k_s": 16.2,
+   "back_k2_s": 17.4,
+   "total_s": 43.5
+  },
+  {
+   "rep": 2,
+   "to_q8h_s": 10.0,
+   "cold32k_s": 16.2,
+   "back_k2_s": 17.4,
+   "total_s": 43.6
+  },
+  {
+   "rep": 3,
+   "to_q8h_s": 15.0,
+   "cold32k_s": 16.2,
+   "back_k2_s": 17.4,
+   "total_s": 48.6
+  }
+ ],
+ "median": {
+  "to_q8h_s": 10.0,
+  "cold32k_s": 16.2,
+  "back_k2_s": 17.4,
+  "total_s": 43.6
+ }
+}

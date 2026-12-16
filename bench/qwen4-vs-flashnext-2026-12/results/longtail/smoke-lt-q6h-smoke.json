@@ -1,0 +1,91 @@
+{
+ "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL",
+ "checks": {
+  "tool_call": true,
+  "coherent": true,
+  "prefix_cache": true
+ },
+ "tool_call": {
+  "tool_calls": [
+   {
+    "name": "read_file",
+    "arguments": "{\"path\":\"src/config/settings.toml\"}"
+   }
+  ],
+  "error": null,
+  "usage": {
+   "prompt_tokens": 201,
+   "completion_tokens": 38,
+   "total_tokens": 239,
+   "prompt_tokens_details": {
+    "cached_tokens": 0,
+    "prefix_tokens": 0,
+    "state_source": null,
+    "lost_state": false,
+    "reuse_end": "nothing_matched",
+    "reuse_end_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 8
+   }
+  },
+  "ttft_s": 0.2033219337463379,
+  "total_s": 0.39382076263427734,
+  "decode_tps": 199.5
+ },
+ "turn1": {
+  "content": "LRWNSGLG",
+  "error": null,
+  "usage": {
+   "prompt_tokens": 13985,
+   "completion_tokens": 32,
+   "total_tokens": 14017,
+   "prompt_tokens_details": {
+    "cached_tokens": 0,
+    "prefix_tokens": 0,
+    "state_source": null,
+    "lost_state": false,
+    "reuse_end": "nothing_matched",
+    "reuse_end_tokens": 0
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 25
+   }
+  },
+  "ttft_s": 7.651666879653931,
+  "total_s": 7.776055812835693,
+  "decode_tps": 257.3,
+  "cached_tokens": 0,
+  "want": "LRWNSGLG",
+  "reasoning_chars": 59
+ },
+ "turn2": {
+  "content": "CW2Z5H4K",
+  "error": null,
+  "usage": {
+   "prompt_tokens": 14019,
+   "completion_tokens": 36,
+   "total_tokens": 14055,
+   "prompt_tokens_details": {
+    "cached_tokens": 13952,
+    "prefix_tokens": 13984,
+    "state_source": "memory",
+    "lost_state": false,
+    "reuse_end": "kv_without_state",
+    "reuse_end_tokens": 32
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 27
+   }
+  },
+  "ttft_s": 0.09596800804138184,
+  "total_s": 0.22233033180236816,
+  "decode_tps": 284.9,
+  "cached_tokens": 13952,
+  "want": "CW2Z5H4K",
+  "reasoning_chars": 59
+ },
+ "peak_engine_rss_gb": 1.73,
+ "peak_wired_gb": 36.69,
+ "passed": true
+}

@@ -1,5 +1,8 @@
 # Task 7: Matriz de agentes (2026-12-07)
 
+> **Ressalva (09/12/2026): parâmetros fora da recomendação dos fabricantes.** Esta etapa usou o teto de saída do harness de 32768 (`harness.py`, `MAX_OUTPUT`), e os pares do Claude Code rodaram sem `CLAUDE_CODE_MAX_OUTPUT_TOKENS` (padrão do Claude Code). O fabricante recomenda até 131 072 tokens na resposta final e 262 144 no raciocínio, em tarefas de agente. A amostragem dos harnesses não foi auditada. Qwen4 em `xhigh` (padrão: `high`) e Inkling em `xhigh` (fabricante: `max`). Os números medidos não mudam; os vereditos do Qwen4 e do Inkling ficam suspensos até o reteste ([plano](../../qwen4-vs-flashnext-2026-12/plan.md)).
+
+
 **Os dois pesos novos passam na regra "Reserva na matriz". O `q4` fecha 53 de 56 sessões e o `i2s` fecha 55, contra 54 do `k2`. A mediana de tempo é 0.75 × a do `k2` no `q4` e 0.64 × no `i2s`. Nenhuma sessão tem caracteres CJK.**
 
 168 sessões: 7 tarefas × 4 harnesses × 3 pesos × 2 reps. Splash 1.7.7, braço `rc2`, contexto 131072. Harnesses: Claude Code 2.1.337, OpenCode 2.4.5, Pi 1.8.0 e dsh 0.2.2-rc.5. Fila `logs/chain-t7.sh`. Nenhuma sessão atingiu o limite de tempo.

@@ -1,0 +1,1218 @@
+{
+ "boot_log": "../harness-delivery-2026-11/logs/rc2-262144-t1.0-hd-k2-boot.log",
+ "sessions": {
+  "k2-claude-T1-r1": {
+   "pack": "k2",
+   "harness": "claude",
+   "task": "T1",
+   "rep": 1,
+   "task_done": false,
+   "wall_s": 17.8,
+   "window": [
+    "2026-12-10T19:17:53",
+    "2026-12-10T19:18:21"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-claude-T1-r2": {
+   "pack": "k2",
+   "harness": "claude",
+   "task": "T1",
+   "rep": 2,
+   "task_done": false,
+   "wall_s": 22.0,
+   "window": [
+    "2026-12-10T21:27:38",
+    "2026-12-10T21:28:10"
+   ],
+   "usage": {
+    "calls": 9,
+    "input_tokens": 203554,
+    "cached_tokens": 195808,
+    "output_tokens": 2340,
+    "efforts": {
+     "high \u2192 xhigh": 3,
+     "xhigh": 6
+    },
+    "started": 8
+   }
+  },
+  "k2-claude-T5-r1": {
+   "pack": "k2",
+   "harness": "claude",
+   "task": "T5",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 31.2,
+   "window": [
+    "2026-12-10T19:21:42",
+    "2026-12-10T19:22:23"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-claude-T5-r2": {
+   "pack": "k2",
+   "harness": "claude",
+   "task": "T5",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 42.3,
+   "window": [
+    "2026-12-10T21:30:57",
+    "2026-12-10T21:31:49"
+   ],
+   "usage": {
+    "calls": 12,
+    "input_tokens": 158411,
+    "cached_tokens": 152320,
+    "output_tokens": 4806,
+    "efforts": {
+     "xhigh": 12
+    },
+    "started": 11
+   }
+  },
+  "k2-claude-T7-r1": {
+   "pack": "k2",
+   "harness": "claude",
+   "task": "T7",
+   "rep": 1,
+   "task_done": false,
+   "wall_s": 52.3,
+   "window": [
+    "2026-12-10T19:24:32",
+    "2026-12-10T19:25:34"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-claude-T7-r2": {
+   "pack": "k2",
+   "harness": "claude",
+   "task": "T7",
+   "rep": 2,
+   "task_done": false,
+   "wall_s": 45.3,
+   "window": [
+    "2026-12-10T21:33:14",
+    "2026-12-10T21:34:09"
+   ],
+   "usage": {
+    "calls": 21,
+    "input_tokens": 341164,
+    "cached_tokens": 332704,
+    "output_tokens": 5820,
+    "efforts": {
+     "xhigh": 21
+    },
+    "started": 20
+   }
+  },
+  "k2-claude-a-r1": {
+   "pack": "k2",
+   "harness": "claude",
+   "task": "a",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 26.2,
+   "window": [
+    "2026-12-10T18:51:42",
+    "2026-12-10T18:52:18"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-claude-a-r2": {
+   "pack": "k2",
+   "harness": "claude",
+   "task": "a",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 34.0,
+   "window": [
+    "2026-12-10T21:01:22",
+    "2026-12-10T21:02:06"
+   ],
+   "usage": {
+    "calls": 7,
+    "input_tokens": 99521,
+    "cached_tokens": 85376,
+    "output_tokens": 2434,
+    "efforts": {
+     "xhigh": 7
+    },
+    "started": 7
+   }
+  },
+  "k2-claude-b-r1": {
+   "pack": "k2",
+   "harness": "claude",
+   "task": "b",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 21.7,
+   "window": [
+    "2026-12-10T18:57:52",
+    "2026-12-10T18:58:24"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-claude-b-r2": {
+   "pack": "k2",
+   "harness": "claude",
+   "task": "b",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 20.3,
+   "window": [
+    "2026-12-10T21:04:44",
+    "2026-12-10T21:05:15"
+   ],
+   "usage": {
+    "calls": 9,
+    "input_tokens": 113970,
+    "cached_tokens": 107936,
+    "output_tokens": 2740,
+    "efforts": {
+     "xhigh": 9
+    },
+    "started": 9
+   }
+  },
+  "k2-claude-c-r1": {
+   "pack": "k2",
+   "harness": "claude",
+   "task": "c",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 96.0,
+   "window": [
+    "2026-12-10T19:03:55",
+    "2026-12-10T19:05:41"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-claude-c-r2": {
+   "pack": "k2",
+   "harness": "claude",
+   "task": "c",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 51.1,
+   "window": [
+    "2026-12-10T21:10:50",
+    "2026-12-10T21:11:51"
+   ],
+   "usage": {
+    "calls": 16,
+    "input_tokens": 532579,
+    "cached_tokens": 516320,
+    "output_tokens": 5036,
+    "efforts": {
+     "xhigh": 16
+    },
+    "started": 15
+   }
+  },
+  "k2-claude-d-r1": {
+   "pack": "k2",
+   "harness": "claude",
+   "task": "d",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 152.5,
+   "window": [
+    "2026-12-10T19:09:33",
+    "2026-12-10T19:12:16"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-claude-d-r2": {
+   "pack": "k2",
+   "harness": "claude",
+   "task": "d",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 142.9,
+   "window": [
+    "2026-12-10T21:18:34",
+    "2026-12-10T21:21:07"
+   ],
+   "usage": {
+    "calls": 21,
+    "input_tokens": 683553,
+    "cached_tokens": 667168,
+    "output_tokens": 15564,
+    "efforts": {
+     "xhigh": 21
+    },
+    "started": 20
+   }
+  },
+  "k2-dsh-T1-r1": {
+   "pack": "k2",
+   "harness": "dsh",
+   "task": "T1",
+   "rep": 1,
+   "task_done": false,
+   "wall_s": 24.9,
+   "window": [
+    "2026-12-10T19:18:47",
+    "2026-12-10T19:19:22"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-dsh-T1-r2": {
+   "pack": "k2",
+   "harness": "dsh",
+   "task": "T1",
+   "rep": 2,
+   "task_done": false,
+   "wall_s": 27.3,
+   "window": [
+    "2026-12-10T21:28:37",
+    "2026-12-10T21:29:14"
+   ],
+   "usage": {
+    "calls": 12,
+    "input_tokens": 83922,
+    "cached_tokens": 78304,
+    "output_tokens": 3492,
+    "efforts": {
+     "high \u2192 xhigh": 4,
+     "xhigh": 8
+    },
+    "started": 11
+   }
+  },
+  "k2-dsh-T5-r1": {
+   "pack": "k2",
+   "harness": "dsh",
+   "task": "T5",
+   "rep": 1,
+   "task_done": false,
+   "wall_s": 70.5,
+   "window": [
+    "2026-12-10T19:20:31",
+    "2026-12-10T19:21:52"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-dsh-T5-r2": {
+   "pack": "k2",
+   "harness": "dsh",
+   "task": "T5",
+   "rep": 2,
+   "task_done": false,
+   "wall_s": 35.7,
+   "window": [
+    "2026-12-10T21:30:21",
+    "2026-12-10T21:31:07"
+   ],
+   "usage": {
+    "calls": 15,
+    "input_tokens": 111562,
+    "cached_tokens": 108384,
+    "output_tokens": 3710,
+    "efforts": {
+     "high \u2192 xhigh": 3,
+     "xhigh": 12
+    },
+    "started": 15
+   }
+  },
+  "k2-dsh-T7-r1": {
+   "pack": "k2",
+   "harness": "dsh",
+   "task": "T7",
+   "rep": 1,
+   "task_done": false,
+   "wall_s": 76.0,
+   "window": [
+    "2026-12-10T19:23:16",
+    "2026-12-10T19:24:42"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-dsh-T7-r2": {
+   "pack": "k2",
+   "harness": "dsh",
+   "task": "T7",
+   "rep": 2,
+   "task_done": false,
+   "wall_s": 44.0,
+   "window": [
+    "2026-12-10T21:32:29",
+    "2026-12-10T21:33:23"
+   ],
+   "usage": {
+    "calls": 24,
+    "input_tokens": 246653,
+    "cached_tokens": 241440,
+    "output_tokens": 5889,
+    "efforts": {
+     "high \u2192 xhigh": 3,
+     "xhigh": 21
+    },
+    "started": 23
+   }
+  },
+  "k2-dsh-a-r1": {
+   "pack": "k2",
+   "harness": "dsh",
+   "task": "a",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 28.1,
+   "window": [
+    "2026-12-10T18:54:04",
+    "2026-12-10T18:54:42"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-dsh-a-r2": {
+   "pack": "k2",
+   "harness": "dsh",
+   "task": "a",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 24.0,
+   "window": [
+    "2026-12-10T21:03:03",
+    "2026-12-10T21:03:37"
+   ],
+   "usage": {
+    "calls": 11,
+    "input_tokens": 73049,
+    "cached_tokens": 65024,
+    "output_tokens": 2629,
+    "efforts": {
+     "high \u2192 xhigh": 4,
+     "xhigh": 7
+    },
+    "started": 10
+   }
+  },
+  "k2-dsh-b-r1": {
+   "pack": "k2",
+   "harness": "dsh",
+   "task": "b",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 152.5,
+   "window": [
+    "2026-12-10T18:55:19",
+    "2026-12-10T18:58:02"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-dsh-b-r2": {
+   "pack": "k2",
+   "harness": "dsh",
+   "task": "b",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 41.3,
+   "window": [
+    "2026-12-10T21:04:03",
+    "2026-12-10T21:04:54"
+   ],
+   "usage": {
+    "calls": 16,
+    "input_tokens": 107025,
+    "cached_tokens": 103776,
+    "output_tokens": 5371,
+    "efforts": {
+     "high \u2192 xhigh": 4,
+     "xhigh": 12
+    },
+    "started": 15
+   }
+  },
+  "k2-dsh-c-r1": {
+   "pack": "k2",
+   "harness": "dsh",
+   "task": "c",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 156.1,
+   "window": [
+    "2026-12-10T19:01:18",
+    "2026-12-10T19:04:05"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-dsh-c-r2": {
+   "pack": "k2",
+   "harness": "dsh",
+   "task": "c",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 193.7,
+   "window": [
+    "2026-12-10T21:07:36",
+    "2026-12-10T21:11:00"
+   ],
+   "usage": {
+    "calls": 49,
+    "input_tokens": 2395308,
+    "cached_tokens": 2347008,
+    "output_tokens": 17105,
+    "efforts": {
+     "high \u2192 xhigh": 4,
+     "xhigh": 45
+    },
+    "started": 49
+   }
+  },
+  "k2-dsh-d-r1": {
+   "pack": "k2",
+   "harness": "dsh",
+   "task": "d",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 140.8,
+   "window": [
+    "2026-12-10T19:07:12",
+    "2026-12-10T19:09:43"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-dsh-d-r2": {
+   "pack": "k2",
+   "harness": "dsh",
+   "task": "d",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 254.5,
+   "window": [
+    "2026-12-10T21:14:19",
+    "2026-12-10T21:18:44"
+   ],
+   "usage": {
+    "calls": 38,
+    "input_tokens": 1068276,
+    "cached_tokens": 1048256,
+    "output_tokens": 25263,
+    "efforts": {
+     "absent \u2192 xhigh": 3,
+     "xhigh": 35
+    },
+    "started": 37
+   }
+  },
+  "k2-opencode-T1-r1": {
+   "pack": "k2",
+   "harness": "opencode",
+   "task": "T1",
+   "rep": 1,
+   "task_done": false,
+   "wall_s": 16.8,
+   "window": [
+    "2026-12-10T19:18:11",
+    "2026-12-10T19:18:38"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-opencode-T1-r2": {
+   "pack": "k2",
+   "harness": "opencode",
+   "task": "T1",
+   "rep": 2,
+   "task_done": false,
+   "wall_s": 18.8,
+   "window": [
+    "2026-12-10T21:28:00",
+    "2026-12-10T21:28:29"
+   ],
+   "usage": {
+    "calls": 10,
+    "input_tokens": 91607,
+    "cached_tokens": 87008,
+    "output_tokens": 2691,
+    "efforts": {
+     "xhigh": 3,
+     "absent \u2192 xhigh": 7
+    },
+    "started": 9
+   }
+  },
+  "k2-opencode-T5-r1": {
+   "pack": "k2",
+   "harness": "opencode",
+   "task": "T5",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 31.9,
+   "window": [
+    "2026-12-10T19:19:12",
+    "2026-12-10T19:19:54"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-opencode-T5-r2": {
+   "pack": "k2",
+   "harness": "opencode",
+   "task": "T5",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 30.6,
+   "window": [
+    "2026-12-10T21:29:04",
+    "2026-12-10T21:29:45"
+   ],
+   "usage": {
+    "calls": 12,
+    "input_tokens": 91193,
+    "cached_tokens": 88064,
+    "output_tokens": 3492,
+    "efforts": {
+     "xhigh": 3,
+     "absent \u2192 xhigh": 9
+    },
+    "started": 11
+   }
+  },
+  "k2-opencode-T7-r1": {
+   "pack": "k2",
+   "harness": "opencode",
+   "task": "T7",
+   "rep": 1,
+   "task_done": false,
+   "wall_s": 46.1,
+   "window": [
+    "2026-12-10T19:25:24",
+    "2026-12-10T19:26:21"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-opencode-T7-r2": {
+   "pack": "k2",
+   "harness": "opencode",
+   "task": "T7",
+   "rep": 2,
+   "task_done": false,
+   "wall_s": 63.1,
+   "window": [
+    "2026-12-10T21:33:59",
+    "2026-12-10T21:35:12"
+   ],
+   "usage": {
+    "calls": 31,
+    "input_tokens": 366528,
+    "cached_tokens": 360544,
+    "output_tokens": 8151,
+    "efforts": {
+     "xhigh": 4,
+     "absent \u2192 xhigh": 27
+    },
+    "started": 30
+   }
+  },
+  "k2-opencode-a-r1": {
+   "pack": "k2",
+   "harness": "opencode",
+   "task": "a",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 26.7,
+   "window": [
+    "2026-12-10T18:53:19",
+    "2026-12-10T18:53:55"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-opencode-a-r2": {
+   "pack": "k2",
+   "harness": "opencode",
+   "task": "a",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 24.4,
+   "window": [
+    "2026-12-10T21:01:57",
+    "2026-12-10T21:02:31"
+   ],
+   "usage": {
+    "calls": 14,
+    "input_tokens": 126995,
+    "cached_tokens": 118336,
+    "output_tokens": 3667,
+    "efforts": {
+     "xhigh": 4,
+     "absent \u2192 xhigh": 10
+    },
+    "started": 13
+   }
+  },
+  "k2-opencode-b-r1": {
+   "pack": "k2",
+   "harness": "opencode",
+   "task": "b",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 27.0,
+   "window": [
+    "2026-12-10T18:54:32",
+    "2026-12-10T18:55:09"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-opencode-b-r2": {
+   "pack": "k2",
+   "harness": "opencode",
+   "task": "b",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 21.5,
+   "window": [
+    "2026-12-10T21:03:28",
+    "2026-12-10T21:03:59"
+   ],
+   "usage": {
+    "calls": 13,
+    "input_tokens": 84059,
+    "cached_tokens": 76640,
+    "output_tokens": 2532,
+    "efforts": {
+     "xhigh": 5,
+     "absent \u2192 xhigh": 8
+    },
+    "started": 12
+   }
+  },
+  "k2-opencode-c-r1": {
+   "pack": "k2",
+   "harness": "opencode",
+   "task": "c",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 99.9,
+   "window": [
+    "2026-12-10T19:05:31",
+    "2026-12-10T19:07:21"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-opencode-c-r2": {
+   "pack": "k2",
+   "harness": "opencode",
+   "task": "c",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 157.2,
+   "window": [
+    "2026-12-10T21:11:42",
+    "2026-12-10T21:14:29"
+   ],
+   "usage": {
+    "calls": 46,
+    "input_tokens": 1917271,
+    "cached_tokens": 1872960,
+    "output_tokens": 13368,
+    "efforts": {
+     "xhigh": 5,
+     "absent \u2192 xhigh": 41
+    },
+    "started": 45
+   }
+  },
+  "k2-opencode-d-r1": {
+   "pack": "k2",
+   "harness": "opencode",
+   "task": "d",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 229.8,
+   "window": [
+    "2026-12-10T19:12:07",
+    "2026-12-10T19:16:06"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-opencode-d-r2": {
+   "pack": "k2",
+   "harness": "opencode",
+   "task": "d",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 227.8,
+   "window": [
+    "2026-12-10T21:20:58",
+    "2026-12-10T21:24:56"
+   ],
+   "usage": {
+    "calls": 38,
+    "input_tokens": 1576306,
+    "cached_tokens": 1537984,
+    "output_tokens": 20914,
+    "efforts": {
+     "xhigh": 2,
+     "absent \u2192 xhigh": 36
+    },
+    "started": 38
+   }
+  },
+  "k2-pi-T1-r1": {
+   "pack": "k2",
+   "harness": "pi",
+   "task": "T1",
+   "rep": 1,
+   "task_done": false,
+   "wall_s": 18.8,
+   "window": [
+    "2026-12-10T19:18:28",
+    "2026-12-10T19:18:57"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-pi-T1-r2": {
+   "pack": "k2",
+   "harness": "pi",
+   "task": "T1",
+   "rep": 2,
+   "task_done": false,
+   "wall_s": 17.1,
+   "window": [
+    "2026-12-10T21:28:19",
+    "2026-12-10T21:28:46"
+   ],
+   "usage": {
+    "calls": 10,
+    "input_tokens": 52634,
+    "cached_tokens": 47360,
+    "output_tokens": 2523,
+    "efforts": {
+     "absent \u2192 xhigh": 3,
+     "high \u2192 xhigh": 7
+    },
+    "started": 9
+   }
+  },
+  "k2-pi-T5-r1": {
+   "pack": "k2",
+   "harness": "pi",
+   "task": "T5",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 46.1,
+   "window": [
+    "2026-12-10T19:19:45",
+    "2026-12-10T19:20:41"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-pi-T5-r2": {
+   "pack": "k2",
+   "harness": "pi",
+   "task": "T5",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 45.2,
+   "window": [
+    "2026-12-10T21:29:35",
+    "2026-12-10T21:30:31"
+   ],
+   "usage": {
+    "calls": 18,
+    "input_tokens": 97811,
+    "cached_tokens": 92416,
+    "output_tokens": 4880,
+    "efforts": {
+     "absent \u2192 xhigh": 4,
+     "high \u2192 xhigh": 14
+    },
+    "started": 17
+   }
+  },
+  "k2-pi-T7-r1": {
+   "pack": "k2",
+   "harness": "pi",
+   "task": "T7",
+   "rep": 1,
+   "task_done": false,
+   "wall_s": 61.6,
+   "window": [
+    "2026-12-10T19:22:14",
+    "2026-12-10T19:23:25"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-pi-T7-r2": {
+   "pack": "k2",
+   "harness": "pi",
+   "task": "T7",
+   "rep": 2,
+   "task_done": false,
+   "wall_s": 49.2,
+   "window": [
+    "2026-12-10T21:31:40",
+    "2026-12-10T21:32:39"
+   ],
+   "usage": {
+    "calls": 20,
+    "input_tokens": 164360,
+    "cached_tokens": 157952,
+    "output_tokens": 5948,
+    "efforts": {
+     "xhigh": 3,
+     "high \u2192 xhigh": 17
+    },
+    "started": 19
+   }
+  },
+  "k2-pi-a-r1": {
+   "pack": "k2",
+   "harness": "pi",
+   "task": "a",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 17.3,
+   "window": [
+    "2026-12-10T18:53:46",
+    "2026-12-10T18:54:13"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-pi-a-r2": {
+   "pack": "k2",
+   "harness": "pi",
+   "task": "a",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 41.5,
+   "window": [
+    "2026-12-10T21:02:21",
+    "2026-12-10T21:03:13"
+   ],
+   "usage": {
+    "calls": 23,
+    "input_tokens": 129548,
+    "cached_tokens": 124800,
+    "output_tokens": 5556,
+    "efforts": {
+     "absent \u2192 xhigh": 7,
+     "high \u2192 xhigh": 16
+    },
+    "started": 22
+   }
+  },
+  "k2-pi-b-r1": {
+   "pack": "k2",
+   "harness": "pi",
+   "task": "b",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 19.0,
+   "window": [
+    "2026-12-10T18:55:00",
+    "2026-12-10T18:55:29"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-pi-b-r2": {
+   "pack": "k2",
+   "harness": "pi",
+   "task": "b",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 13.0,
+   "window": [
+    "2026-12-10T21:03:50",
+    "2026-12-10T21:04:13"
+   ],
+   "usage": {
+    "calls": 10,
+    "input_tokens": 47002,
+    "cached_tokens": 44096,
+    "output_tokens": 2375,
+    "efforts": {
+     "absent \u2192 xhigh": 5,
+     "high \u2192 xhigh": 5
+    },
+    "started": 9
+   }
+  },
+  "k2-pi-c-r1": {
+   "pack": "k2",
+   "harness": "pi",
+   "task": "c",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 183.8,
+   "window": [
+    "2026-12-10T18:58:14",
+    "2026-12-10T19:01:28"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-pi-c-r2": {
+   "pack": "k2",
+   "harness": "pi",
+   "task": "c",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 150.2,
+   "window": [
+    "2026-12-10T21:05:05",
+    "2026-12-10T21:07:45"
+   ],
+   "usage": {
+    "calls": 25,
+    "input_tokens": 1014765,
+    "cached_tokens": 963616,
+    "output_tokens": 12090,
+    "efforts": {
+     "xhigh": 4,
+     "high \u2192 xhigh": 21
+    },
+    "started": 24
+   }
+  },
+  "k2-pi-d-r1": {
+   "pack": "k2",
+   "harness": "pi",
+   "task": "d",
+   "rep": 1,
+   "task_done": true,
+   "wall_s": 115.1,
+   "window": [
+    "2026-12-10T19:15:57",
+    "2026-12-10T19:18:02"
+   ],
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "cached_tokens": 0,
+    "output_tokens": 0,
+    "efforts": {},
+    "started": 0
+   }
+  },
+  "k2-pi-d-r2": {
+   "pack": "k2",
+   "harness": "pi",
+   "task": "d",
+   "rep": 2,
+   "task_done": true,
+   "wall_s": 170.9,
+   "window": [
+    "2026-12-10T21:24:46",
+    "2026-12-10T21:27:47"
+   ],
+   "usage": {
+    "calls": 26,
+    "input_tokens": 741907,
+    "cached_tokens": 716896,
+    "output_tokens": 17195,
+    "efforts": {
+     "absent \u2192 xhigh": 2,
+     "high \u2192 xhigh": 24
+    },
+    "started": 25
+   }
+  }
+ },
+ "by_pack": {
+  "k2": {
+   "sessions": 56,
+   "done": 38,
+   "calls": 556,
+   "input_tokens": 12720533,
+   "cached_tokens": 12338496,
+   "output_tokens": 207581,
+   "efforts": {
+    "high \u2192 xhigh": 129,
+    "xhigh": 265,
+    "absent \u2192 xhigh": 162
+   }
+  }
+ }
+}

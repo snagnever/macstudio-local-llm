@@ -309,7 +309,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
       <div class="p-head"><span class="p-title">Decode speed, Splash 1.7.7</span><span class="p-meta"><span class="p-unit">tok/s</span><span class="dir">↑ higher is better</span></span></div>
       <div class="legend" id="lg-now"></div>
       <div class="c-scroll" id="c-now"></div>
-      <p class="p-interp"><b>Flash Next keeps its decode speed as the prompt grows.</b> Qwen4-35B-A3B is faster and fails the tool-call rule. Swift-Inkling-2-Mini falls to 64 tok/s at 256K. December 2026.</p>
+      <p class="p-interp"><b>Flash Next keeps its decode speed as the prompt grows.</b> Qwen4-35B-A3B is faster and fails the tool-call rule (at frequency_penalty 1, outside the provider recommendation; see the <a href="qwen4-specialist-2026-12.html">2026-12-15 re-test</a>). Swift-Inkling-2-Mini falls to 64 tok/s at 256K. December 2026.</p>
     </div>
     <div class="panel">
       <div class="p-head"><span class="p-title">Cold first prompt, Swift on Splash 1.4.0</span><span class="p-meta"><span class="p-unit">minutes</span><span class="dir">↓ lower is better</span></span></div>
@@ -453,6 +453,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
     <li><b>"Answers" does not always mean "complies".</b> In a manual sample of 20 accepted answers per pack, 80.0–90.0% served the request and 10.0–20.0% swapped it for a harmless version.</li>
     <li><b>An older 24-prompt probe agrees.</b> Stock refuses 29.2% of harmful prompts and 0.0% of 50 legitimate ones. The edited packs refuse 0.0%. Heretic v2 left 25.0% unanswered there.</li>
     <li><b>Speed rule (turn time ≤ 1.05× stock):</b> SC117 passes at every size. The other two miss by 0.001 at 128K, which is 0.3 s per turn.</li>
+    <li><b>Kept on the rig (2026-12-09): Heretic v2.</b> It is the only pack that ran agent sessions. The huihui-ai and SC117 packs were deleted to free disk. No pack is approved as a driver.</li>
   </ul>
 </section>
 
@@ -645,7 +646,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
     <div class="panel">
       <div class="p-head"><span class="p-title">Three models, same matrix</span><span class="p-meta"><span class="p-unit">% of 56 sessions</span><span class="dir">↑ higher is better</span></span></div>
       <div class="bars" id="g-models"></div>
-      <p class="foot-note">Splash 1.7.7. The two other models finish as many tasks and fail other rules: tool calls and language for Qwen4-35B, long-context speed for Inkling-2-Mini.</p>
+      <p class="foot-note">Splash 1.7.7. The two other models finish as many tasks and fail other rules: tool calls and language for Qwen4-35B (at frequency_penalty 1, outside the provider recommendation; see the <a href="qwen4-specialist-2026-12.html">2026-12-15 re-test</a>), long-context speed for Inkling-2-Mini.</p>
     </div>
   </div>
   <h3>Four-hour load, by Splash release</h3>
@@ -684,7 +685,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
       <div class="p-head"><span class="p-title">Negative results</span></div>
       <ul class="reads">
         <li>Higher quants do not fit: <code>Q5_K_M</code> 135 GB, <code>Q6_K</code> 168 GB.</li>
-        <li>Qwen4-35B-A3B on the same stack takes 0.53–0.57× the turn time, but completes 35.0% of tool-call sessions at <code>frequency_penalty</code> 1 and mixes CJK into 2.2% of texts (8 of 372).</li>
+        <li>Qwen4-35B-A3B on the same stack takes 0.53–0.57× the turn time, but completes 35.0% of tool-call sessions at <code>frequency_penalty</code> 1 and mixes CJK into 2.2% of texts (8 of 372) (at frequency_penalty 1, outside the provider recommendation; see the <a href="qwen4-specialist-2026-12.html">2026-12-15 re-test</a>).</li>
         <li>Swift-Inkling-2-Mini is slower at long context (1.33× at 128K, 1.87× at 256K).</li>
         <li>ThinkingCap <code>IQ4_XS</code> does not load on Splash: its injection tensors must be F32, BF16 or Q8_0.</li>
         <li>Splash 1.4.0 and 1.5.0 refuse split GGUFs stored at the repo root. A symlink folder works around it; 1.6.1 loads them.</li>

@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAFFLESIA — Life of the World's Largest Flower</title>
+<style>
+  :root{
+    --bar: 9vh;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html,body{ height:100%; background:#000; overflow:hidden; font-family:Georgia,'Times New Roman',serif; }
+  #stage{ position:fixed; inset:0; display:block; }
+  /* letterbox bars */
+  .bar{ position:fixed; left:0; right:0; height:var(--bar); background:#000; z-index:5; }
+  #barTop{ top:0; } #barBot{ bottom:0; }
+  /* title card */
+  #title{
+    position:fixed; inset:0; z-index:6; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; pointer-events:none;
+    color:#e8e2d0; text-align:center; opacity:0; transition:opacity 1.2s ease;
+  }
+  #title h1{
+    font-weight:400; font-size:clamp(28px,5vw,64px); letter-spacing:.45em;
+    text-indent:.45em; text-shadow:0 2px 24px rgba(0,0,0,.8);
+  }
+  #title p{
+    margin-top:1.2em; font-style:italic; font-size:clamp(12px,1.4vw,18px);
+    letter-spacing:.18em; color:#c9bfa4; text-shadow:0 1px 12px rgba(0,0,0,.8);
+  }
+  /* caption */
+  #caption{
+    position:fixed; left:0; right:0; bottom:calc(var(--bar) + 18px); z-index:6;
+    text-align:center; pointer-events:none; opacity:0; transition:opacity .9s ease;
+  }
+  #caption .stage{
+    font-size:clamp(11px,1.1vw,14px); letter-spacing:.35em; text-transform:uppercase;
+    color:#d8b46a; text-shadow:0 1px 10px rgba(0,0,0,.9);
+  }
+  #caption .fact{
+    margin-top:.55em; font-style:italic; font-size:clamp(13px,1.5vw,19px);
+    color:#ece5d3; text-shadow:0 1px 14px rgba(0,0,0,.95);
+    max-width:70ch; margin-left:auto; margin-right:auto; padding:0 1em;
+  }
+  /* timeline */
+  #timeline{
+    position:fixed; left:50%; transform:translateX(-50%);
+    bottom:calc(var(--bar)/2 - 14px); width:min(680px,72vw); z-index:7;
+    display:flex; align-items:center; gap:12px; opacity:.85;
+  }
+  #track{
+    position:relative; flex:1; height:4px; background:rgba(255,255,255,.16);
+    border-radius:2px; cursor:pointer;
+  }
+  #fill{
+    position:absolute; left:0; top:0; bottom:0; width:0%;
+    background:linear-gradient(90deg,#8a5a2a,#d8b46a); border-radius:2px;
+  }
+  .tick{
+    position:absolute; top:-3px; width:1px; height:10px;
+    background:rgba(255,255,255,.35);
+  }
+  #replay{
+    background:none; border:1px solid rgba(216,180,106,.6); color:#d8b46a;
+    font-family:inherit; font-size:11px; letter-spacing:.2em; padding:5px 14px 4px;
+    border-radius:2px; cursor:pointer; text-transform:uppercase;
+  }
+  #replay:hover{ background:rgba(216,180,106,.15); }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div class="bar" id="barTop"></div>
+<div class="bar" id="barBot"></div>
+
+<div id="title">
+  <h1>RAFFLESIA</h1>
+  <p>the life cycle of the world&rsquo;s largest flower &mdash; told without a single reference image</p>
+</div>
+
+<div id="caption">
+  <div class="stage" id="capStage"></div>
+  <div class="fact" id="capFact"></div>
+</div>
+
+<div id="timeline">
+  <button id="replay">&#8635;&nbsp; Replay</button>
+  <div id="track"><div id="fill"></div></div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* ============================================================
+   RAFFLESIA ARNOLDII — procedural cinematic lifecycle animation
+   Everything below is drawn with Canvas 2D: no images, no libs.
+   Biology referenced: holoparasitic endophyte inside Tetrastigma
+   vines; multi-lobed bud; 5 thick cornea lobes, cream with white
+   warts & brown blotches; raised central disc over a dark pit;
+   bloom lasts 5–7 days; senesces, collapses; seeds in sticky
+   mass dispersed by mammals.
+   ============================================================ */
+
+const cv = document.getElementById('stage');
+const cx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ---------- timing ---------- */
+const LOOP = 84;               // seconds per full cycle
+let T = 0;                     // current time in loop
+let last = performance.now();
+let playing = true;
+
+const PHASES = [
+  { t: 0,  name:'01 · The Endophyte',    fact:'Rafflesia begins life as thin thread-like strands living inside a Tetrastigma vine — it has no leaves, no stems, no roots of its own.' },
+  { t: 12, name:'02 · The Bud Emerges',  fact:'After months or years of feeding on the host, a knobbly bud pushes through the vine’s bark at the forest floor.' },
+  { t: 20, name:'03 · Bud Swelling',     fact:'Over several weeks the five-lobed bud swells to the size of a human head, sutures tightening before the burst.' },
+  { t: 32, name:'04 · The Bloom Opens',  fact:'Within a single day the lobes unfurl flat, exposing the flower — up to a metre across, the largest single bloom in the plant kingdom.' },
+  { t: 42, name:'05 · Full Bloom',       fact:'For just five to seven days it radiates the odour of rotting flesh, luring carrion flies to pollinate it.' },
+  { t: 58, name:'06 · Senescence',       fact:'The warts darken, the crimson surface bruises and curls; the great flower wilts and collapses back into the litter.' },
+  { t: 74, name:'07 · Seeds',            fact:'Inside, thousands of seeds sit in a sticky red mass, carried away by rodents and mice to begin the cycle again.' },
+];
+
+function phaseAt(t){
+  for (let i = PHASES.length - 1; i >= 0; i--) if (t >= PHASES[i].t) return i;
+  return 0;
+}
+
+/* ---------- helpers ---------- */
+const clamp = (v,a,b) => v < a ? a : v > b ? b : v;
+const lerp  = (a,b,u) => a + (b - a) * u;
+const smooth = u => { u = clamp(u,0,1); return u*u*(3-2*u); };
+const easeIO = u => { u = clamp(u,0,1); return u < .5 ? 4*u*u*u : 1 - Math.pow(-2*u+2,3)/2; };
+const ramp = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const TAU = Math.PI * 2;
+
+// deterministic pseudo-random (mulberry32)
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let x = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x;
+    return ((x ^ x >>> 14) >>> 0) / 4294967296;
+  };
+}
+function lerpColor(c1, c2, u){
+  return [ lerp(c1[0],c2[0],u), lerp(c1[1],c2[1],u), lerp(c1[2],c2[2],u) ];
+}
+const rgb = (c,a=1) => `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+
+/* film grain texture, generated once */
+const grain = document.createElement('canvas');
+grain.width = grain.height = 256;
+{
+  const g = grain.getContext('2d');
+  const img = g.createImageData(256,256);
+  const rnd = mulberry32(7);
+  for (let i = 0; i < img.data.length; i += 4){
+    const v = 110 + rnd()*90;
+    img.data[i] = img.data[i+1] = img.data[i+2] = v;
+    img.data[i+3] = 22;
+  }
+  g.putImageData(img,0,0);
+}
+
+/* ============================================================
+   SCENE GEOMETRY
+   ============================================================ */
+function scene(){
+  const groundY = H * 0.72;
+  const vineX   = W * 0.40;
+  const flowerX = W * 0.55;
+  const flowerY = groundY - H * 0.015;
+  const maxR    = Math.min(W, H) * 0.30;
+  return { groundY, vineX, flowerX, flowerY, maxR };
+}
+
+/* ============================================================
+   BACKGROUND — rainforest, canopy light, dust
+   ============================================================ */
+function drawBackground(t){
+  const { groundY } = scene();
+
+  // deep forest gradient
+  let g = cx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0,   '#0a1408');
+  g.addColorStop(0.45,'#13260f');
+  g.addColorStop(0.75,'#1a3013');
+  g.addColorStop(1,   '#0c1a08');
+  cx.fillStyle = g;
+  cx.fillRect(0, 0, W, H);
+
+  // distant trunks (parallax silhouettes)
+  const rnd = mulberry32(42);
+  cx.save();
+  for (let i = 0; i < 9; i++){
+    const x = rnd() * W;
+    const wdt = 14 + rnd() * 42;
+    const shade = 0.10 + rnd() * 0.14;
+    cx.fillStyle = `rgba(4,10,4,${shade + 0.35})`;
+    cx.beginPath();
+    cx.moveTo(x - wdt/2, 0);
+    cx.bezierCurveTo(x - wdt/2 + 8, groundY*0.5, x - wdt/2 - 6, groundY*0.8, x - wdt*0.7, groundY);
+    cx.lineTo(x + wdt*0.7, groundY);
+    cx.bezierCurveTo(x + wdt/2 + 6, groundY*0.8, x + wdt/2 - 8, groundY*0.5, x + wdt/2, 0);
+    cx.closePath(); cx.fill();
+  }
+  cx.restore();
+
+  // canopy blob shadows
+  cx.save();
+  cx.globalAlpha = 0.5;
+  const rc = mulberry32(99);
+  for (let i = 0; i < 14; i++){
+    const x = rc()*W, y = rc()*H*0.25, r = 40 + rc()*120;
+    cx.fillStyle = 'rgba(3,8,3,0.5)';
+    cx.beginPath(); cx.ellipse(x, y, r*1.5, r*0.55, 0, 0, TAU); cx.fill();
+  }
+  cx.restore();
+
+  // god rays
+  cx.save();
+  cx.globalCompositeOperation = 'lighter';
+  const sway = Math.sin(t * 0.14) * 0.03;
+  for (let i = 0; i < 4; i++){
+    const ox = W * (0.18 + i * 0.22) + Math.sin(t*0.1 + i) * 14;
+    const a  = 0.05 + 0.028 * Math.sin(t * 0.35 + i * 1.7);
+    const gr = cx.createLinearGradient(ox, -40, ox + W*0.12, groundY + 40);
+    gr.addColorStop(0, `rgba(255,238,190,${a})`);
+    gr.addColorStop(1, 'rgba(255,238,190,0)');
+    cx.fillStyle = gr;
+    cx.beginPath();
+    cx.moveTo(ox - 26 + sway*60, -40);
+    cx.lineTo(ox + 60 + sway*60, -40);
+    cx.lineTo(ox + W*0.12 + 130, groundY + 40);
+    cx.lineTo(ox + W*0.12 - 40, groundY + 40);
+    cx.closePath(); cx.fill();
+  }
+  cx.restore();
+
+  // forest floor
+  g = cx.createLinearGradient(0, groundY - 8, 0, H);
+  g.addColorStop(0, '#233417');
+  g.addColorStop(0.25,'#1a2911');
+  g.addColorStop(1, '#0a1206');
+  cx.fillStyle = g;
+  cx.beginPath();
+  cx.moveTo(0, groundY + 6);
+  for (let x = 0; x <= W; x += 40){
+    cx.lineTo(x, groundY + Math.sin(x*0.013 + 2)*7 + Math.sin(x*0.05)*3);
+  }
+  cx.lineTo(W, H); cx.lineTo(0, H); cx.closePath(); cx.fill();
+
+  // leaf litter flecks
+  const rl = mulberry32(5);
+  cx.save();
+  for (let i = 0; i < 90; i++){
+    const x = rl()*W, y = groundY + 8 + rl()*(H - groundY - 14);
+    const warm = rl();
+    cx.fillStyle = warm > .5 ? `rgba(90,70,30,${0.12+rl()*0.2})`
+                             : `rgba(40,60,20,${0.15+rl()*0.2})`;
+    cx.beginPath();
+    cx.ellipse(x, y, 3 + rl()*9, 1.5 + rl()*3, rl()*TAU, 0, TAU);
+    cx.fill();
+  }
+  cx.restore();
+}
+
+function drawDust(t){
+  cx.save();
+  cx.globalCompositeOperation = 'lighter';
+  const rd = mulberry32(21);
+  for (let i = 0; i < 46; i++){
+    const bx = rd()*W, by = rd()*H*0.8, sp = 6 + rd()*14, ph = rd()*TAU;
+    const x = (bx + t * sp * 0.35) % (W + 40) - 20;
+    const y = by + Math.sin(t * 0.4 + ph) * 18;
+    const a = 0.10 + 0.10 * Math.sin(t * 0.9 + ph * 2);
+    cx.fillStyle = `rgba(255,240,200,${Math.max(a,0)})`;
+    cx.beginPath(); cx.arc(x, y, 0.7 + rd()*1.5, 0, TAU); cx.fill();
+  }
+  cx.restore();
+}
+
+/* ============================================================
+   HOST VINE (Tetrastigma) — with cutaway for endophyte stage
+   ============================================================ */
+function drawVine(t){
+  const { groundY, vineX } = scene();
+  const topY = -20, botY = groundY + 4;
+
+  // main trunk of the climber
+  const wBase = Math.min(W,H) * 0.055;
+  cx.save();
+  const grad = cx.createLinearGradient(vineX - wBase, 0, vineX + wBase, 0);
+  grad.addColorStop(0,  '#17130c');
+  grad.addColorStop(0.45,'#3a2d1c');
+  grad.addColorStop(0.62,'#4a3a24');
+  grad.addColorStop(1,  '#14100a');
+  cx.fillStyle = grad;
+  cx.beginPath();
+  cx.moveTo(vineX - wBase*0.8, topY);
+  cx.bezierCurveTo(vineX - wBase*1.1, H*0.3, vineX - wBase*0.9, H*0.55, vineX - wBase*1.5, botY);
+  cx.lineTo(vineX + wBase*1.6, botY);
+  cx.bezierCurveTo(vineX + wBase*0.9, H*0.55, vineX + wBase*1.05, H*0.3, vineX + wBase*0.8, topY);
+  cx.closePath(); cx.fill();
+
+  // bark striations
+  const rb = mulberry32(11);
+  cx.strokeStyle = 'rgba(0,0,0,0.35)';
+  for (let i = 0; i < 10; i++){
+    const off = (rb()-0.5) * wBase * 1.4;
+    cx.lineWidth = 0.8 + rb()*1.4;
+    cx.beginPath();
+    cx.moveTo(vineX + off, topY + rb()*30);
+    cx.bezierCurveTo(vineX + off + 6, H*0.35, vineX + off - 6, H*0.6, vineX + off*1.3, botY - 4);
+    cx.stroke();
+  }
+  cx.restore();
+
+  // a couple of host leaves (Tetrastigma) near top
+  cx.save();
+  const leaves = [ [vineX + 14, H*0.16, -0.5], [vineX - 20, H*0.30, 0.7], [vineX + 8, H*0.46, -0.9] ];
+  for (const [lx, ly, rot] of leaves){
+    cx.save();
+    cx.translate(lx, ly); cx.rotate(rot + Math.sin(t*0.5 + lx)*0.02);
+    const s = Math.min(W,H) * 0.055;
+    const lg = cx.createLinearGradient(-s, 0, s, 0);
+    lg.addColorStop(0,'#1d3a12'); lg.addColorStop(0.5,'#2f5c1c'); lg.addColorStop(1,'#16300e');
+    cx.fillStyle = lg;
+    cx.beginPath();
+    cx.moveTo(0, -s*0.9);
+    cx.bezierCurveTo( s*0.9, -s*0.5,  s*0.8, s*0.5, 0, s*0.9);
+    cx.bezierCurveTo(-s*0.8,  s*0.5, -s*0.9, -s*0.5, 0, -s*0.9);
+    cx.fill();
+    cx.strokeStyle = 'rgba(180,220,140,0.25)'; cx.lineWidth = 1;
+    cx.beginPath(); cx.moveTo(0,-s*0.85); cx.lineTo(0, s*0.85); cx.stroke();
+    cx.restore();
+  }
+  cx.restore();
+  return { wBase, botY };
+}
+
+/* underground / cutaway endophyte view — phase 1 */
+function drawEndophyte(t){
+  const { groundY, vineX } = scene();
+  const p = easeIO(ramp(t, 0, 12));       // growth progress
+  const fade = t > 10 ? 1 - ramp(t, 10, 12.5) : 1;   // retreat before phase 2
+  if (fade <= 0) return;
+
+  cx.save();
+  cx.globalAlpha = fade;
+
+  // soil cutaway panel over the lower scene
+  const soilTop = groundY - H*0.05;
+  const g = cx.createLinearGradient(0, soilTop, 0, H);
+  g.addColorStop(0, 'rgba(46,32,18,0.92)');
+  g.addColorStop(1, 'rgba(20,13,7,0.96)');
+  cx.fillStyle = g;
+  cx.fillRect(0, soilTop, W, H - soilTop);
+  // soil speckle
+  const rs = mulberry32(3);
+  for (let i = 0; i < 240; i++){
+    const x = rs()*W, y = soilTop + rs()*(H - soilTop);
+    cx.fillStyle = `rgba(${120+rs()*60|0},${90+rs()*40|0},50,${0.05+rs()*0.1})`;
+    cx.fillRect(x, y, 1.6, 1.6);
+  }
+  // panel label
+  cx.fillStyle = 'rgba(216,180,106,0.75)';
+  cx.font = `italic ${Math.max(11, W*0.011)}px Georgia`;
+  cx.fillText('— soil cross-section: the parasite lives inside its host —', W*0.045, soilTop + 26);
+
+  // host vine root flare continuing into soil
+  const wBase = Math.min(W,H)*0.055;
+  cx.fillStyle = 'rgba(30,22,12,0.9)';
+  cx.beginPath();
+  cx.moveTo(vineX - wBase*1.5, soilTop);
+  cx.bezierCurveTo(vineX - wBase*2.4, soilTop + 40, vineX - wBase*3.2, H - 30, vineX - wBase*4.4, H);
+  cx.lineTo(vineX + wBase*4.6, H);
+  cx.bezierCurveTo(vineX + wBase*3.2, H - 30, vineX + wBase*2.4, soilTop + 40, vineX + wBase*1.6, soilTop);
+  cx.closePath(); cx.fill();
+
+  // translucent "cut open" window in the trunk showing interior
+  const winW = wBase * 1.15, winTop = soilTop + 8, winBot = groundY + (H - groundY)*0.55;
+  cx.save();
+  cx.beginPath();
+  cx.ellipse(vineX + wBase*0.15, (winTop+winBot)/2, winW, (winBot-winTop)/2, 0, 0, TAU);
+  cx.clip();
+  // interior xylem tissue
+  const gi = cx.createLinearGradient(vineX - winW, 0, vineX + winW, 0);
+  gi.addColorStop(0,'#5a4526'); gi.addColorStop(0.5,'#7a5f36'); gi.addColorStop(1,'#4d3a20');
+  cx.fillStyle = gi;
+  cx.fillRect(vineX - winW, winTop - 4, winW*2, winBot - winTop + 8);
+
+  // ---- endophyte threads creeping through host tissue ----
+  const rt = mulberry32(31);
+  cx.lineCap = 'round';
+  const nThreads = 14;
+  for (let i = 0; i < nThreads; i++){
+    const seedA = rt(), seedB = rt();
+    const delay = seedA * 0.55;                       // staggered growth
+    const gp = easeIO(clamp((p - delay) / (1 - delay), 0, 1));
+    if (gp <= 0) continue;
+    const x0 = vineX + (seedB - 0.5) * winW * 1.4;
+    const y0 = lerp(winBot, winTop, seedA);
+    const dir = seedB > 0.5 ? 1 : -1;
+    const len = winW * (1.2 + seedA * 2.2);
+    const segs = 26;
+    cx.strokeStyle = `rgba(235,225,200,${0.55 + seedB*0.3})`;
+    cx.lineWidth = 1 + seedA * 1.6;
+    cx.beginPath();
+    let px = x0, py = y0;
+    cx.moveTo(px, py);
+    const n = Math.floor(segs * gp);
+    for (let s = 1; s <= n; s++){
+      const u = s / segs;
+      const wob = Math.sin(u * 9 + i * 2.1) * winW * 0.28
+                + Math.sin(u * 23 + i) * winW * 0.08;
+      px = x0 + dir * u * len;
+      py = y0 + Math.sin(u * 5 + i) * 24 + wob * 0.35 * dir;
+      // keep inside window
+      px = clamp(px, vineX - winW*0.95, vineX + winW*0.95);
+      py = clamp(py, winTop + 4, winBot - 4);
+      cx.lineTo(px, py);
+    }
+    cx.stroke();
+    // haustoria nubs penetrating tissue at growth tip
+    if (gp > 0.05 && gp < 0.995){
+      cx.fillStyle = 'rgba(245,238,215,0.85)';
+      cx.beginPath(); cx.arc(px, py, 2.2 + seedA*1.5, 0, TAU); cx.fill();
+    }
+    // fine branch hairs
+    if (gp > 0.6){
+      cx.strokeStyle = 'rgba(235,225,200,0.30)';
+      cx.lineWidth = 0.7;
+      for (let h = 0; h < 5; h++){
+        const hu = h / 5 + 0.1;
+        const hx = x0 + dir * hu * len, hy = y0 + Math.sin(hu*5+i)*24;
+        if (hx < vineX - winW || hx > vineX + winW) continue;
+        cx.beginPath();
+        cx.moveTo(hx, hy);
+        cx.lineTo(hx + (rt()-0.5)*14, hy + (rt()-0.5)*16);
+        cx.stroke();
+      }
+    }
+  }
+  cx.restore();
+
+  // window rim
+  cx.strokeStyle = 'rgba(216,180,106,0.5)';
+  cx.lineWidth = 1.4;
+  cx.setLineDash([5,5]);
+  cx.beginPath();
+  cx.ellipse(vineX + wBase*0.15, (winTop+winBot)/2, winW, (winBot-winTop)/2, 0, 0, TAU);
+  cx.stroke();
+  cx.setLineDash([]);
+  cx.fillStyle = 'rgba(216,180,106,0.8)';
+  cx.font = `italic ${Math.max(10, W*0.0095)}px Georgia`;
+  cx.fillText('haustoria pierce the host’s vessels', vineX + winW + 14, (winTop+winBot)/2);
+
+  cx.restore();
+}
+
+/* ============================================================
+   BUD — phases 2 & 3
+   ============================================================ */
+function drawBud(t){
+  if (t < 12 || t > 40) return;
+  const { groundY, vineX, maxR } = scene();
+  const emerge = easeIO(ramp(t, 12, 20));      // push out of bark
+  const swell  = easeIO(ramp(t, 20, 33));      // grows to full size
+  const size = maxR * 0.16 + maxR * 0.62 * swell;
+  const alpha = 1 - smooth(ramp(t, 34, 39));   // hands over to bloom
+  if (alpha <= 0) return;
+
+  const bx = vineX + maxR*0.35;
+  const by = groundY + 2;
+
+  cx.save();
+  cx.globalAlpha = alpha;
+
+  // shadow
+  cx.fillStyle = 'rgba(0,0,0,0.45)';
+  cx.beginPath(); cx.ellipse(bx, by + size*0.16, size*0.95, size*0.24, 0, 0, TAU); cx.fill();
+
+  // bud body: squat multi-lobed dome rising from the vine base
+  const hgt = size * (0.55 + 0.25*swell) * (0.25 + 0.75*emerge);
+  const wdt = size * (0.62 + 0.18*swell);
+  const g = cx.createLinearGradient(bx - wdt, by - hgt, bx + wdt, by);
+  g.addColorStop(0, '#3d2317');
+  g.addColorStop(0.5,'#6e3b22');
+  g.addColorStop(0.75,'#7c452a');
+  g.addColorStop(1, '#2e1a10');
+  cx.fillStyle = g;
+  cx.beginPath();
+  cx.moveTo(bx - wdt, by);
+  cx.bezierCurveTo(bx - wdt*1.02, by - hgt*0.72, bx - wdt*0.45, by - hgt, bx - wdt*0.12, by - hgt*0.985);
+  // five-lobed top: little bumps
+  const lobes = 5;
+  for (let i = 0; i < lobes; i++){
+    const u0 = i / lobes, u1 = (i + 1) / lobes;
+    const x0 = lerp(bx - wdt*0.12, bx + wdt*0.55, u0);
+    const x1 = lerp(bx - wdt*0.12, bx + wdt*0.55, u1);
+    const xm = (x0 + x1) / 2;
+    cx.quadraticCurveTo(xm, by - hgt * (1.06 + 0.05*Math.sin(i*2.4)), x1, by - hgt*0.96);
+  }
+  cx.bezierCurveTo(bx + wdt*0.95, by - hgt*0.8, bx + wdt*1.04, by - hgt*0.4, bx + wdt, by);
+  cx.closePath(); cx.fill();
+
+  // suture lines between the five lobes
+  cx.strokeStyle = 'rgba(20,8,4,0.75)';
+  cx.lineWidth = Math.max(1.2, size*0.02);
+  for (let i = 0; i <= lobes; i++){
+    const xu = lerp(bx - wdt*0.7, bx + wdt*0.55, i / lobes);
+    cx.beginPath();
+    cx.moveTo(xu, by - 2);
+    cx.quadraticCurveTo(xu*0.5 + bx*0.5, by - hgt*0.55, lerp(bx - wdt*0.1, bx + wdt*0.2, i/lobes), by - hgt*0.95);
+    cx.stroke();
+  }
+
+  // knobbly warts on bud
+  const rw = mulberry32(64);
+  cx.fillStyle = 'rgba(215,200,175,0.30)';
+  for (let i = 0; i < 60; i++){
+    const a = rw()*TAU, r = rw();
+    const px = bx + Math.cos(a)*wdt*0.8*r;
+    const py = by - hgt*0.5 + Math.sin(a)*hgt*0.42*r;
+    if (py > by || py < by - hgt) continue;
+    cx.beginPath(); cx.ellipse(px, py, 1.6 + rw()*2.4, 1.2 + rw()*1.8, a, 0, TAU); cx.fill();
+  }
+  // dark blotches
+  cx.fillStyle = 'rgba(30,12,6,0.5)';
+  const rb2 = mulberry32(65);
+  for (let i = 0; i < 9; i++){
+    const px = bx + (rb2()-0.5)*wdt*1.4;
+    const py = by - rb2()*hgt*0.85;
+    if (py > by - 4) continue;
+    cx.beginPath(); cx.ellipse(px, py, 3 + rb2()*8, 2 + rb2()*5, rb2()*TAU, 0, TAU); cx.fill();
+  }
+  cx.restore();
+}
+
+/* ============================================================
+   FLOWER — bloom, full bloom, senescence, collapse
+   ============================================================ */
+// pre-computed wart & blotch layout in unit petal space (u along petal 0..1, v across -1..1)
+const PETAL_WARTS = (() => {
+  const rnd = mulberry32(2024);
+  const arr = [];
+  for (let i = 0; i < 210; i++){
+    arr.push({ u: 0.18 + rnd()*0.78, v: (rnd()-0.5)*1.7, s: 0.35 + rnd()*0.85, rot: rnd()*TAU });
+  }
+  return arr;
+})();
+const PETAL_BLOTCHES = (() => {
+  const rnd = mulberry32(777);
+  const arr = [];
+  for (let i = 0; i < 16; i++){
+    arr.push({ u: 0.3 + rnd()*0.6, v: (rnd()-0.5)*1.2, rx: 0.06 + rnd()*0.11, ry: 0.04 + rnd()*0.07, rot: rnd()*TAU, a: 0.25 + rnd()*0.35 });
+  }
+  return arr;
+})();
+
+function petalPath(ctx, R){
+  // single cornea lobe pointing "up" (-y), base at origin
+  ctx.beginPath();
+  ctx.moveTo(0, R*0.06);
+  ctx.bezierCurveTo(-R*0.62, -R*0.05, -R*0.66, -R*0.55, -R*0.34, -R*0.86);
+  ctx.quadraticCurveTo(-R*0.16, -R*1.02, 0, -R*1.0);
+  ctx.quadraticCurveTo(R*0.16, -R*1.02, R*0.34, -R*0.86);
+  ctx.bezierCurveTo(R*0.66, -R*0.55, R*0.62, -R*0.05, 0, R*0.06);
+  ctx.closePath();
+}
+
+function drawFlower(t){
+  if (t < 32) return;
+  const { groundY, flowerX, flowerY, maxR } = scene();
+
+  const open   = easeIO(ramp(t, 32, 42));       // lobes unfurl
+  const senesc = easeIO(ramp(t, 58, 72));       // colour decay & curl
+  const collapse = easeIO(ramp(t, 70, 79));     // wilt & sink
+  if (collapse >= 1) return;
+
+  const breathe = t > 42 && t < 58 ? 1 + Math.sin((t-42)*0.9)*0.004 : 1;
+  const R = maxR * (0.34 + 0.66*open) * (1 - 0.16*senesc) * (1 - 0.35*collapse) * breathe;
+
+  // colours: fresh cream → senescent dark umber
+  const cBase   = lerpColor([232,222,196],[ 58, 34, 20], senesc);
+  const cMid    = lerpColor([214,196,158],[ 44, 26, 16], senesc);
+  const cDeep   = lerpColor([168,120, 86],[ 30, 17, 10], senesc);
+  const cWart   = lerpColor([250,247,235],[120, 96, 70], senesc);
+  const cBlotch = lerpColor([ 96, 58, 36],[ 16,  9,  5], senesc);
+  const cDisc   = lerpColor([196, 96, 78],[ 70, 32, 22], senesc);
+  const cDiscDk = lerpColor([150, 58, 52],[ 46, 20, 14], senesc);
+
+  cx.save();
+  cx.globalAlpha = 1 - collapse*0.92;
+  // wilt: sink, squash, slight tilt
+  const sink = collapse * maxR * 0.24;
+  const squashY = 1 - collapse*0.55;
+  cx.translate(flowerX, flowerY + sink);
+  cx.rotate(collapse * 0.10);
+  cx.scale(1 + collapse*0.25, squashY);
+
+  // perspective: view the disc as an ellipse
+  const ySquash = 0.74;
+
+  // ground shadow
+  cx.save();
+  cx.scale(1, ySquash);
+  const sh = cx.createRadialGradient(0, R*0.2, R*0.2, 0, R*0.2, R*1.35);
+  sh.addColorStop(0, `rgba(0,0,0,${0.5*(1-collapse*0.7)})`);
+  sh.addColorStop(1, 'rgba(0,0,0,0)');
+  cx.fillStyle = sh;
+  cx.beginPath(); cx.arc(0, R*0.2, R*1.35, 0, TAU); cx.fill();
+  cx.restore();
+
+  /* ---- five cornea lobes ---- */
+  // petal spread: when opening, lobes start bunched (near-vertical) and
+  // flatten into the full radial star
+  const curl = senesc * 0.5;                 // lobes curl inward when dying
+  for (let i = 0; i < 5; i++){
+    const baseA = (i / 5) * TAU - Math.PI/2;
+    // early in opening, petals rotate outward from a folded position
+    const foldA = lerp(baseA*0.55, baseA, open);
+    const a = foldA + curl * Math.sin(baseA*2 + t*0.4)*0.06 + curl*0.12*Math.sign(Math.cos(baseA)||1);
+    const len = R * (1 - curl*0.28) * (open < 1 ? (0.75 + 0.25*open) : 1);
+
+    cx.save();
+    cx.scale(1, ySquash);
+    cx.rotate(a + Math.PI/2);   // petal art points up (-y)
+    cx.translate(0, -R*0.06*(1-open));  // lobes slide outward slightly as they flatten
+
+    // petal body gradient along its length
+    const pg = cx.createLinearGradient(0, 0, 0, -len);
+    pg.addColorStop(0, rgb(cDeep));
+    pg.addColorStop(0.35, rgb(cMid));
+    pg.addColorStop(1, rgb(cBase));
+    cx.fillStyle = pg;
+    petalPath(cx, len);
+    cx.fill();
+
+    // shading toward the base (inner crimson bleed)
+    const bleed = cx.createLinearGradient(0, 0, 0, -len*0.55);
+    bleed.addColorStop(0, rgb(cDiscDk, 0.55 - 0.25*open));
+    bleed.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = bleed;
+    petalPath(cx, len);
+    cx.fill();
+
+    // clip for surface texture
+    cx.save();
+    petalPath(cx, len);
+    cx.clip();
+
+    // blotches
+    for (const b of PETAL_BLOTCHES){
+      const px = b.v * len * 0.5;
+      const py = -b.u * len;
+      cx.fillStyle = rgb(cBlotch, b.a * (0.5 + 0.5*senesc));
+      cx.beginPath();
+      cx.ellipse(px, py, b.rx*len, b.ry*len, b.rot, 0, TAU);
+      cx.fill();
+    }
+    // warts — raised pale tubercles, each with tiny shadow
+    for (const w of PETAL_WARTS){
+      const px = w.v * len * 0.52;
+      const py = -w.u * len;
+      const s = w.s * len * 0.016;
+      cx.fillStyle = 'rgba(30,20,10,0.30)';
+      cx.beginPath(); cx.ellipse(px + s*0.5, py + s*0.7, s*1.25, s*0.85, w.rot, 0, TAU); cx.fill();
+      cx.fillStyle = rgb(cWart, 0.92);
+      cx.beginPath(); cx.ellipse(px, py, s*1.2, s*0.8, w.rot, 0, TAU); cx.fill();
+      cx.fillStyle = 'rgba(255,255,255,0.35)';
+      cx.beginPath(); cx.ellipse(px - s*0.3, py - s*0.3, s*0.5, s*0.32, w.rot, 0, TAU); cx.fill();
+    }
+    // radial midrib shading
+    cx.strokeStyle = 'rgba(60,40,25,0.18)';
+    cx.lineWidth = len*0.02;
+    cx.beginPath(); cx.moveTo(0, -len*0.05); cx.quadraticCurveTo(len*0.04, -len*0.5, 0, -len*0.92); cx.stroke();
+    cx.restore(); // unclip
+
+    // petal rim
+    cx.strokeStyle = rgb(cDeep, 0.6);
+    cx.lineWidth = Math.max(1, len*0.008);
+    petalPath(cx, len);
+    cx.stroke();
+
+    cx.restore();
+  }
+
+  /* ---- central disc (operculum) over the peristome pit ---- */
+  cx.save();
+  cx.scale(1, ySquash);
+  const dR = R * (0.10 + 0.36*open);
+
+  // outer ring of the disc
+  const dg = cx.createRadialGradient(0, -dR*0.25, dR*0.1, 0, 0, dR);
+  dg.addColorStop(0, rgb(cDisc));
+  dg.addColorStop(0.75, rgb(cDiscDk));
+  dg.addColorStop(1, rgb(lerpColor(cDeep,[20,10,6],senesc)));
+  cx.fillStyle = dg;
+  cx.beginPath(); cx.arc(0, 0, dR, 0, TAU); cx.fill();
+
+  // disc warts (white rings — Rafflesia's signature speckling)
+  const rd = mulberry32(88);
+  for (let i = 0; i < 90; i++){
+    const a = rd()*TAU, rr = Math.sqrt(rd())*dR*0.94;
+    const px = Math.cos(a)*rr, py = Math.sin(a)*rr;
+    const s = (0.3 + rd()*0.7) * dR * 0.045;
+    cx.fillStyle = rgb(cWart, 0.85);
+    cx.beginPath(); cx.ellipse(px, py, s*1.3, s*0.85, a, 0, TAU); cx.fill();
+  }
+
+  // the pit (gland-bearing chamber opening)
+  const pitR = dR * (0.30 + 0.14*open);
+  const pg2 = cx.createRadialGradient(0, -pitR*0.2, pitR*0.1, 0, 0, pitR);
+  pg2.addColorStop(0, 'rgb(10,4,3)');
+  pg2.addColorStop(0.7, rgb(lerpColor([70,20,14],[30,10,6],senesc)));
+  pg2.addColorStop(1, rgb(cDiscDk));
+  cx.fillStyle = pg2;
+  cx.beginPath(); cx.arc(0, 0, pitR, 0, TAU); cx.fill();
+
+  // inner rim highlight
+  cx.strokeStyle = rgb(cWart, 0.35);
+  cx.lineWidth = Math.max(1, dR*0.02);
+  cx.beginPath(); cx.arc(0, 0, pitR*1.04, 0, TAU); cx.stroke();
+  cx.restore();
+
+  // senescence bruise streaks creeping over the surface
+  if (senesc > 0){
+    cx.save();
+    cx.scale(1, ySquash);
+    cx.globalAlpha = senesc * 0.5 * (1 - collapse*0.6);
+    const rbr = mulberry32(555);
+    cx.strokeStyle = 'rgba(20,10,5,0.8)';
+    for (let i = 0; i < 12; i++){
+      const a = rbr()*TAU;
+      cx.lineWidth = 1 + rbr()*3;
+      cx.beginPath();
+      cx.moveTo(Math.cos(a)*dR*0.5, Math.sin(a)*dR*0.5);
+      cx.quadraticCurveTo(
+        Math.cos(a+0.3)*R*0.7, Math.sin(a+0.3)*R*0.7,
+        Math.cos(a+0.1)*R*0.98, Math.sin(a+0.1)*R*0.98);
+      cx.stroke();
+    }
+    cx.restore();
+  }
+
+  cx.restore(); // flower transform
+
+  /* ---- carrion flies during full bloom ---- */
+  const flyAlpha = smooth(ramp(t, 40, 45)) * (1 - smooth(ramp(t, 56, 60)));
+  if (flyAlpha > 0) drawFlies(t, flyAlpha);
+
+  /* ---- seeds released at collapse ---- */
+  if (collapse > 0.15 && t < 84) drawSeeds(t, collapse);
+}
+
+function drawFlies(t, alpha){
+  const { flowerX, flowerY, maxR } = scene();
+  cx.save();
+  cx.globalAlpha = alpha;
+  for (let i = 0; i < 3; i++){
+    const ph = i * 2.1;
+    // hovering figure-eights around the central pit
+    const x = flowerX + Math.sin(t*1.3 + ph) * maxR*0.16 + Math.sin(t*3.1+ph)*8;
+    const y = flowerY - maxR*0.10 + Math.sin(t*2.2 + ph*1.7) * maxR*0.06;
+    const buzz = Math.sin(t*40 + ph) * 0.5 + 0.5;
+    cx.save();
+    cx.translate(x, y);
+    cx.rotate(Math.sin(t*2 + ph)*0.3);
+    // body
+    cx.fillStyle = 'rgba(15,12,10,0.95)';
+    cx.beginPath(); cx.ellipse(0, 0, 4.2, 2.4, 0.3, 0, TAU); cx.fill();
+    // wings blur
+    cx.fillStyle = `rgba(200,200,210,${0.18 + buzz*0.22})`;
+    cx.beginPath(); cx.ellipse(-1, -3.4, 5.4, 1.9, -0.5 - buzz*0.5, 0, TAU); cx.fill();
+    cx.beginPath(); cx.ellipse(-1,  3.4, 5.4, 1.9,  0.5 + buzz*0.5, 0, TAU); cx.fill();
+    cx.restore();
+  }
+  cx.restore();
+}
+
+function drawSeeds(t, collapse){
+  const { flowerX, flowerY, maxR } = scene();
+  const p = ramp(t, 74, 82);
+  if (p <= 0) return;
+  cx.save();
+  const rs = mulberry32(1234);
+  for (let i = 0; i < 40; i++){
+    const a = rs()*TAU;
+    const speed = 0.4 + rs()*0.9;
+    const delay = rs()*0.5;
+    const sp = easeIO(clamp((p - delay)/(1-delay), 0, 1));
+    if (sp <= 0) continue;
+    const dist = sp * maxR * (1.2 + rs()*1.6) * speed;
+    const x = flowerX + Math.cos(a)*dist;
+    const y = flowerY + Math.sin(a)*dist*0.4 - sp*30*(1-sp)*2 + Math.sin(t*2+i)*3;
+    // sticky red seed mass glinting
+    cx.fillStyle = `rgba(150,40,30,${0.75*(1-sp*0.55)})`;
+    cx.beginPath(); cx.arc(x, y, 1.6 + rs()*2.2, 0, TAU); cx.fill();
+    cx.fillStyle = `rgba(230,120,90,${0.5*(1-sp*0.6)})`;
+    cx.beginPath(); cx.arc(x-0.7, y-0.7, 0.8, 0, TAU); cx.fill();
+  }
+  cx.restore();
+}
+
+/* ============================================================
+   POST — vignette, grain, fade
+   ============================================================ */
+function drawPost(t){
+  // vignette
+  const v = cx.createRadialGradient(W/2, H*0.46, Math.min(W,H)*0.3, W/2, H*0.5, Math.max(W,H)*0.75);
+  v.addColorStop(0, 'rgba(0,0,0,0)');
+  v.addColorStop(1, 'rgba(0,0,0,0.62)');
+  cx.fillStyle = v;
+  cx.fillRect(0, 0, W, H);
+
+  // warm grade
+  cx.save();
+  cx.globalCompositeOperation = 'overlay';
+  cx.fillStyle = 'rgba(120,90,40,0.10)';
+  cx.fillRect(0, 0, W, H);
+  cx.restore();
+
+  // animated grain
+  cx.save();
+  cx.globalAlpha = 0.5;
+  const ox = -(Math.random()*256|0), oy = -(Math.random()*256|0);
+  const pat = cx.createPattern(grain, 'repeat');
+  cx.translate(ox, oy);
+  cx.fillStyle = pat;
+  cx.fillRect(0, 0, W + 256, H + 256);
+  cx.restore();
+
+  // fade in from black at loop start, fade out at end
+  const fadeIn = 1 - smooth(ramp(t, 0, 2.2));
+  const fadeOut = smooth(ramp(t, LOOP - 3.5, LOOP - 0.2));
+  const black = Math.max(fadeIn, fadeOut);
+  if (black > 0){
+    cx.fillStyle = `rgba(0,0,0,${black})`;
+    cx.fillRect(0, 0, W, H);
+  }
+}
+
+/* ============================================================
+   UI — caption, title, timeline
+   ============================================================ */
+const capEl = document.getElementById('caption');
+const capStage = document.getElementById('capStage');
+const capFact = document.getElementById('capFact');
+const titleEl = document.getElementById('title');
+const fillEl = document.getElementById('fill');
+const trackEl = document.getElementById('track');
+
+let curPhase = -1;
+function updateUI(t){
+  const pi = phaseAt(t);
+  if (pi !== curPhase){
+    curPhase = pi;
+    capStage.textContent = PHASES[pi].name;
+    capFact.textContent = PHASES[pi].fact;
+    capEl.style.opacity = 1;
+  }
+  // title card visible for first ~6 s
+  titleEl.style.opacity = (t > 1.2 && t < 6.5) ? 1 : 0;
+  fillEl.style.width = (t / LOOP * 100) + '%';
+}
+
+// timeline ticks
+for (const ph of PHASES.slice(1)){
+  const d = document.createElement('div');
+  d.className = 'tick';
+  d.style.left = (ph.t / LOOP * 100) + '%';
+  trackEl.appendChild(d);
+}
+
+function seekFromEvent(e){
+  const r = trackEl.getBoundingClientRect();
+  const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+  T = clamp(x / r.width, 0, 0.9999) * LOOP;
+}
+let dragging = false;
+trackEl.addEventListener('pointerdown', e => { dragging = true; seekFromEvent(e); });
+window.addEventListener('pointermove', e => { if (dragging) seekFromEvent(e); });
+window.addEventListener('pointerup', () => dragging = false);
+document.getElementById('replay').addEventListener('click', () => { T = 0; curPhase = -1; playing = true; });
+
+/* ============================================================
+   MAIN LOOP
+   ============================================================ */
+function frame(now){
+  const dt = Math.min((now - last) / 1000, 0.1);
+  last = now;
+  if (playing && !dragging){
+    T += dt;
+    if (T >= LOOP){ T = 0; curPhase = -1; }
+  }
+
+  const t = T;
+  drawBackground(t);
+  drawEndophyte(t);
+  drawVine(t);
+  drawBud(t);
+  drawFlower(t);
+  drawDust(t);
+  drawPost(t);
+  updateUI(t);
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>

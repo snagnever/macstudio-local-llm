@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+  <title>A cow plowing a field</title>
+  <desc>A spotted cow harnessed to a walking plow turns over dark soil in a farm field, guided by a farmer in a straw hat under a sunny sky.</desc>
+
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7cc4e4"/>
+      <stop offset="1" stop-color="#d8eef8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sky -->
+  <rect x="0" y="0" width="800" height="345" fill="url(#sky)"/>
+
+  <!-- Sun -->
+  <circle cx="700" cy="75" r="46" fill="#ffd23f" opacity="0.35"/>
+  <circle cx="700" cy="75" r="30" fill="#ffd23f"/>
+  <g stroke="#ffd23f" stroke-width="5" stroke-linecap="round">
+    <line x1="738" y1="75" x2="750" y2="75"/>
+    <line x1="726.9" y1="101.9" x2="735.4" y2="110.4"/>
+    <line x1="700" y1="113" x2="700" y2="125"/>
+    <line x1="673.1" y1="101.9" x2="664.6" y2="110.4"/>
+    <line x1="662" y1="75" x2="650" y2="75"/>
+    <line x1="673.1" y1="48.1" x2="664.6" y2="39.6"/>
+    <line x1="700" y1="37" x2="700" y2="25"/>
+    <line x1="726.9" y1="48.1" x2="735.4" y2="39.6"/>
+  </g>
+
+  <!-- Clouds -->
+  <g fill="#ffffff" opacity="0.95">
+    <g transform="translate(150,85)">
+      <ellipse cx="0" cy="0" rx="34" ry="15"/>
+      <ellipse cx="-30" cy="6" rx="20" ry="10"/>
+      <ellipse cx="30" cy="7" rx="22" ry="11"/>
+    </g>
+    <g transform="translate(480,62) scale(0.8)">
+      <ellipse cx="0" cy="0" rx="34" ry="15"/>
+      <ellipse cx="-30" cy="6" rx="20" ry="10"/>
+      <ellipse cx="30" cy="7" rx="22" ry="11"/>
+    </g>
+    <g transform="translate(330,125) scale(0.55)" opacity="0.85">
+      <ellipse cx="0" cy="0" rx="34" ry="15"/>
+      <ellipse cx="-30" cy="6" rx="20" ry="10"/>
+      <ellipse cx="30" cy="7" rx="22" ry="11"/>
+    </g>
+  </g>
+
+  <!-- Birds -->
+  <g fill="none" stroke="#3d4852" stroke-width="2.5" stroke-linecap="round">
+    <path d="M585,125 q7,-7 14,0 q7,-7 14,0"/>
+    <path d="M620,95 q6,-6 12,0 q6,-6 12,0"/>
+  </g>
+
+  <!-- Distant hills and trees -->
+  <ellipse cx="130" cy="352" rx="190" ry="55" fill="#a3c178"/>
+  <ellipse cx="600" cy="356" rx="240" ry="65" fill="#93b56a"/>
+  <rect x="625" y="296" width="6" height="22" fill="#7a5230"/>
+  <circle cx="628" cy="292" r="15" fill="#6f9b4e"/>
+  <circle cx="616" cy="299" r="10" fill="#6f9b4e"/>
+  <circle cx="640" cy="299" r="10" fill="#6f9b4e"/>
+  <rect x="666" y="306" width="4" height="13" fill="#7a5230"/>
+  <circle cx="668" cy="303" r="9" fill="#77a355"/>
+
+  <!-- Ground -->
+  <rect x="0" y="340" width="800" height="160" fill="#a97c4a"/>
+
+  <!-- Soil texture and stones on unplowed ground -->
+  <g fill="#96693c">
+    <ellipse cx="255" cy="382" rx="9" ry="3"/>
+    <ellipse cx="345" cy="428" rx="7" ry="2.5"/>
+    <ellipse cx="470" cy="392" rx="8" ry="3"/>
+    <ellipse cx="560" cy="448" rx="10" ry="3.5"/>
+    <ellipse cx="645" cy="402" rx="7" ry="2.5"/>
+    <ellipse cx="720" cy="458" rx="9" ry="3"/>
+    <ellipse cx="300" cy="478" rx="8" ry="3"/>
+    <ellipse cx="520" cy="468" rx="6" ry="2.5"/>
+    <ellipse cx="760" cy="382" rx="6" ry="2.5"/>
+  </g>
+  <ellipse cx="612" cy="352" rx="7" ry="4" fill="#a8a89e"/>
+  <ellipse cx="700" cy="372" rx="5" ry="3" fill="#99998f"/>
+  <ellipse cx="243" cy="357" rx="4" ry="2.5" fill="#a8a89e"/>
+
+  <!-- Dry grass tufts -->
+  <g stroke="#9aa04f" stroke-width="2.5" stroke-linecap="round" fill="none">
+    <path d="M215,341 l-4,-9 M215,341 l0,-12 M215,341 l4,-8"/>
+    <path d="M247,340 l-4,-9 M247,340 l0,-12 M247,340 l4,-8"/>
+    <path d="M486,340 l-4,-9 M486,340 l0,-12 M486,340 l4,-8"/>
+    <path d="M536,341 l-4,-9 M536,341 l0,-12 M536,341 l4,-8"/>
+    <path d="M590,340 l-4,-9 M590,340 l0,-12 M590,340 l4,-8"/>
+    <path d="M645,341 l-4,-9 M645,341 l0,-12 M645,341 l4,-8"/>
+    <path d="M703,340 l-4,-9 M703,340 l0,-12 M703,340 l4,-8"/>
+    <path d="M757,341 l-4,-9 M757,341 l0,-12 M757,341 l4,-8"/>
+  </g>
+
+  <!-- Freshly plowed strip of soil -->
+  <path d="M0,340 L178,340 C170,388 183,442 173,500 L0,500 Z" fill="#6f4726"/>
+  <g stroke="#5a371c" stroke-width="7" stroke-linecap="round" fill="none">
+    <path d="M8,375 Q85,369 172,376"/>
+    <path d="M6,411 Q88,404 176,412"/>
+    <path d="M10,447 Q84,441 174,449"/>
+    <path d="M6,481 Q92,475 174,483"/>
+  </g>
+
+  <!-- Fresh dirt ridge at the furrow -->
+  <g fill="#5d3a1e">
+    <circle cx="170" cy="345" r="7"/>
+    <circle cx="183" cy="350" r="6"/>
+    <circle cx="159" cy="351" r="6"/>
+    <circle cx="191" cy="342" r="5"/>
+  </g>
+
+  <!-- Shadows -->
+  <g fill="#000000" opacity="0.13">
+    <ellipse cx="365" cy="353" rx="112" ry="10"/>
+    <ellipse cx="120" cy="349" rx="32" ry="5"/>
+    <ellipse cx="174" cy="352" rx="30" ry="5"/>
+  </g>
+
+  <!-- Trace pole connecting cow to plow -->
+  <line x1="400" y1="294" x2="198" y2="307" stroke="#7a4a21" stroke-width="7" stroke-linecap="round"/>
+
+  <!-- Plow -->
+  <line x1="196" y1="308" x2="176" y2="344" stroke="#543317" stroke-width="8" stroke-linecap="round"/>
+  <path d="M157,336 L194,329 L187,358 L164,353 Z" fill="#7d838c" stroke="#4f545b" stroke-width="2" stroke-linejoin="round"/>
+  <line x1="196" y1="307" x2="150" y2="260" stroke="#543317" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="149" cy="259" r="6.5" fill="#543317"/>
+  <circle cx="197" cy="307" r="5" fill="#3e2712"/>
+
+  <!-- Farmer guiding the plow -->
+  <g>
+    <line x1="118" y1="300" x2="107" y2="341" stroke="#35507e" stroke-width="9" stroke-linecap="round"/>
+    <line x1="122" y1="300" x2="134" y2="341" stroke="#35507e" stroke-width="9" stroke-linecap="round"/>
+    <rect x="97" y="337" width="19" height="10" rx="4" fill="#3a3a3a"/>
+    <rect x="125" y="337" width="19" height="10" rx="4" fill="#3a3a3a"/>
+    <line x1="119" y1="303" x2="130" y2="263" stroke="#c34a36" stroke-width="15" stroke-linecap="round"/>
+    <line x1="127" y1="270" x2="150" y2="264" stroke="#a93c2b" stroke-width="7" stroke-linecap="round"/>
+    <line x1="129" y1="267" x2="147" y2="260" stroke="#c34a36" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="149" cy="259" r="4.5" fill="#edbb90"/>
+    <circle cx="152" cy="264" r="4.5" fill="#edbb90"/>
+    <circle cx="133" cy="247" r="11" fill="#edbb90"/>
+    <ellipse cx="133" cy="240" rx="17" ry="4.5" fill="#d9a94e"/>
+    <path d="M123,240 Q123,227 133,227 Q143,227 143,240 Z" fill="#e0b45c"/>
+    <line x1="124.5" y1="237" x2="141.5" y2="237" stroke="#8a5a2b" stroke-width="3"/>
+    <circle cx="137.5" cy="247" r="1.6" fill="#333333"/>
+  </g>
+
+  <!-- Dirt clods flying off the plow -->
+  <g fill="#5d3a1e">
+    <circle cx="150" cy="317" r="5"/>
+    <circle cx="136" cy="327" r="4"/>
+    <circle cx="158" cy="303" r="3.5"/>
+    <circle cx="143" cy="337" r="4.5"/>
+    <circle cx="128" cy="313" r="3"/>
+  </g>
+
+  <!-- Cow -->
+  <g>
+    <!-- Far legs -->
+    <rect x="312" y="286" width="16" height="58" rx="7" fill="#ddd2bc"/>
+    <rect x="415" y="286" width="16" height="58" rx="7" fill="#ddd2bc"/>
+    <rect x="311" y="334" width="18" height="12" rx="4" fill="#383029"/>
+    <rect x="414" y="334" width="18" height="12" rx="4" fill="#383029"/>
+    <!-- Tail -->
+    <path d="M285,226 C262,246 254,272 261,297" stroke="#efe7d6" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <ellipse cx="262" cy="304" rx="7" ry="11" fill="#383029" transform="rotate(8 262 304)"/>
+    <!-- Body with spots -->
+    <ellipse cx="360" cy="250" rx="90" ry="52" fill="#f4eee0"/>
+    <ellipse cx="322" cy="232" rx="30" ry="19" fill="#383029" transform="rotate(-18 322 232)"/>
+    <ellipse cx="386" cy="272" rx="24" ry="15" fill="#383029" transform="rotate(12 386 272)"/>
+    <ellipse cx="292" cy="270" rx="13" ry="9" fill="#383029" transform="rotate(-8 292 270)"/>
+    <!-- Neck -->
+    <ellipse cx="440" cy="236" rx="34" ry="30" fill="#f4eee0"/>
+    <ellipse cx="446" cy="226" rx="13" ry="9" fill="#383029" transform="rotate(-20 446 226)"/>
+    <!-- Udder -->
+    <ellipse cx="352" cy="300" rx="20" ry="11" fill="#ecc3b3"/>
+    <!-- Near legs -->
+    <rect x="292" y="286" width="16" height="58" rx="7" fill="#f4eee0"/>
+    <rect x="395" y="286" width="16" height="58" rx="7" fill="#f4eee0"/>
+    <rect x="291" y="334" width="18" height="12" rx="4" fill="#383029"/>
+    <rect x="394" y="334" width="18" height="12" rx="4" fill="#383029"/>
+    <!-- Head -->
+    <ellipse cx="494" cy="199" rx="9" ry="5" fill="#ddd2bc" transform="rotate(18 494 199)"/>
+    <ellipse cx="478" cy="215" rx="28" ry="22" fill="#f4eee0" transform="rotate(-12 478 215)"/>
+    <ellipse cx="500" cy="229" rx="17" ry="12" fill="#eab7a5" transform="rotate(-12 500 229)"/>
+    <circle cx="502" cy="226" r="2" fill="#7c4636"/>
+    <circle cx="508" cy="223" r="2" fill="#7c4636"/>
+    <path d="M492,236 Q499,240 506,236" stroke="#7c4636" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <circle cx="470" cy="207" r="4.5" fill="#2c2620"/>
+    <circle cx="471.6" cy="205.4" r="1.5" fill="#ffffff"/>
+    <!-- Horns -->
+    <path d="M465,203 C456,190 459,178 468,174" stroke="#e6d3a3" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M482,198 C482,184 489,177 497,178" stroke="#e6d3a3" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <!-- Near ear -->
+    <ellipse cx="452" cy="201" rx="12" ry="6.5" fill="#efe7d6" transform="rotate(-28 452 201)"/>
+    <ellipse cx="452" cy="201" rx="6" ry="3" fill="#e8b0a0" transform="rotate(-28 452 201)"/>
+    <!-- Collar and bell -->
+    <line x1="424" y1="241" x2="453" y2="256" stroke="#8a3324" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="445" cy="264" r="8" fill="#e0a92e" stroke="#a87b16" stroke-width="2"/>
+    <line x1="445" y1="260" x2="445" y2="268" stroke="#6b4a10" stroke-width="2" stroke-linecap="round"/>
+    <!-- Harness strap -->
+    <line x1="330" y1="203" x2="330" y2="299" stroke="#7a4a21" stroke-width="6"/>
+  </g>
+</svg>

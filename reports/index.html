@@ -127,6 +127,29 @@ footer a{color:var(--accent)}
         Splash 1.7.8. On 1.7.7: 6.1 s per agent turn at 256K, with 83 GB of wired memory.</b></p>
         <span class="c-meta"><span>2026-12-09</span><span class="path">qwen38-flashnext-rig-card.html</span></span>
       </a>
+      <a class="card" style="--c:var(--s1)" href="qwen4-specialist-2026-12.html">
+        <span class="c-title">Qwen4-35B-A3B as a specialist next to Flash-Next</span>
+        <p class="c-desc">Public summary for readers outside this repo: Qwen4-35B-A3B at Q6 and Q8 with the provider
+        parameters, against the Flash-Next driver on Splash 1.7.8, in 3D, animation, long context, vision and agent coding.
+        <b>Keep Flash-Next as the driver. Qwen4 Q6 is faster in 3D, long context and vision and ties in agent coding, but it
+        fails the language check (0.011 with a LoRA against a 0.010 limit).</b> Partial: two decisions, the blind verdicts for the 3D-with-vision rerun and the 60-task Longtail-SWE comparison are open.</p>
+        <span class="c-meta"><span>2026-12-16</span><span class="path">qwen4-specialist-2026-12.html</span></span>
+      </a>
+      <a class="card" style="--c:var(--s1)" href="qwen4-rig-card.html">
+        <span class="c-title">Qwen4-35B-A3B: the local rig card</span>
+        <p class="c-desc">One page with the measured stack, launch flags, speed, memory, quality and agent results of Qwen4 Q6 on
+        the M4 Max 128 GB. <b>195 to 210 tok/s and 36.4 GB of wired memory, against 110 to 115 tok/s and 76.1 GB for Flash-Next.
+        It fails the language check, so it is not a specialist yet.</b></p>
+        <span class="c-meta"><span>2026-12-16</span><span class="path">qwen4-rig-card.html</span></span>
+      </a>
+      <a class="card" style="--c:var(--s1)" href="qwen4-35b-community-findings.html">
+        <span class="c-title">Qwen4-35B-A3B: what the web says</span>
+        <p class="c-desc">Research summary from the web and Reddit: quality quants at Q6 and above, less verbose variants,
+        validated use cases and published benchmarks against Flash-Next. <b>Flash-Next leads on quality at Q4 or above;
+        Qwen4 wins on speed, memory and long context.</b> Lists each provider's recommended
+        parameters and the approved rig campaign for Qwen4 at Q6+ as a specialist.</p>
+        <span class="c-meta"><span>2026-12-09</span><span class="path">qwen4-35b-community-findings.html</span></span>
+      </a>
       <a class="card" style="--c:var(--s1)" href="flashnext-ngram-table-q8.html">
         <span class="c-title">A Q8_0 n-gram table for Flash-Next</span>
         <p class="c-desc">Technical brief and campaign proposal: the daily driver keeps its n-gram (PLE) table in IQ4_NL, and
@@ -139,7 +162,7 @@ footer a{color:var(--accent)}
         <p class="c-desc">Public summary for readers outside this repo: Qwen4-35B-A3B and Swift-Inkling-2-Mini against
         Flash-Next on Splash 1.7.7, with seven rules set before the test. <b>Keep Flash-Next: each small model fails 2 of
         the 7 rules. An agent turn at 128K takes 6.1 s on Flash-Next, 3.2 s on Qwen4 and 8.1 s on Swift-Inkling.</b> Both
-        small models use less than half the memory.</p>
+        small models use less than half the memory. The Qwen4 and Inkling verdicts used parameters outside the providers' recommendations; the Qwen4 re-test finished on 2026-12-15 (see “Qwen4-35B-A3B as a specialist”).</p>
         <span class="c-meta"><span>2026-12-08</span><span class="path">flashnext-vs-qwen4-inkling.html</span></span>
       </a>
       <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-splash-versions.html">
@@ -154,7 +177,7 @@ footer a{color:var(--accent)}
         <span class="c-title">Stack update, December 2026</span>
         <p class="c-desc">Public summary for readers outside this repo: one server update, four agent tools and two new
         models, with speed, six quality suites, Claude Code pairs and 168 agent sessions. <b>Splash 1.7.7 replaces 1.6.1,
-        and both new models stay out. 6 of the 168 sessions were not done.</b></p>
+        and both new models stay out. 6 of the 168 sessions were not done.</b> The Qwen4 and Inkling verdicts used parameters outside the providers' recommendations; the Qwen4 re-test finished on 2026-12-15 (see “Qwen4-35B-A3B as a specialist”).</p>
         <span class="c-meta"><span>2026-12-08</span><span class="path">stack-updates-2026-12.html</span></span>
       </a>
       <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-m4max-guide.html">

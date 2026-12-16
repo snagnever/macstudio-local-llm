@@ -1,0 +1,206 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600">
+  <title>Dolphin jumping through a hula hoop to snatch a fish</title>
+  <desc>A dolphin leaps out of the water, arcs through a red-and-white hula hoop, and snaps a fish out of a trainer's outstretched hand on the pool deck.</desc>
+
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#aee1f5"/>
+      <stop offset="1" stop-color="#eaf8fe"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#58aade"/>
+      <stop offset="1" stop-color="#2b6d9c"/>
+    </linearGradient>
+    <linearGradient id="dolphinBody" gradientUnits="userSpaceOnUse" x1="560" y1="160" x2="380" y2="420">
+      <stop offset="0" stop-color="#8ab9dc"/>
+      <stop offset="1" stop-color="#5d8fb5"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sky -->
+  <rect width="900" height="600" fill="url(#sky)"/>
+
+  <!-- Sun -->
+  <circle cx="90" cy="82" r="46" fill="#ffe9a8" opacity="0.6"/>
+  <circle cx="90" cy="82" r="34" fill="#ffd166"/>
+
+  <!-- Clouds -->
+  <g fill="#ffffff" opacity="0.95">
+    <ellipse cx="185" cy="105" rx="34" ry="16"/>
+    <ellipse cx="215" cy="95" rx="28" ry="18"/>
+    <ellipse cx="245" cy="108" rx="30" ry="14"/>
+    <ellipse cx="585" cy="80" rx="30" ry="14"/>
+    <ellipse cx="612" cy="70" rx="26" ry="16"/>
+    <ellipse cx="640" cy="82" rx="26" ry="12"/>
+  </g>
+
+  <!-- Water -->
+  <rect x="0" y="470" width="900" height="130" fill="url(#water)"/>
+  <g fill="none" stroke="#eaf7ff" stroke-width="3" opacity="0.7">
+    <path d="M 0 473 Q 30 466 60 473 T 120 473 T 180 473 T 240 473 T 300 473 T 360 473 T 420 473 T 480 473 T 540 473 T 600 473 T 660 473 T 720 473 T 780 473 T 840 473 T 900 473"/>
+  </g>
+  <g fill="none" stroke="#cfeafb" stroke-width="2.5" opacity="0.25">
+    <path d="M 0 512 Q 30 519 60 512 T 120 512 T 180 512 T 240 512 T 300 512 T 360 512 T 420 512 T 480 512 T 540 512 T 600 512 T 660 512 T 720 512 T 780 512 T 840 512 T 900 512"/>
+    <path d="M 0 552 Q 30 559 60 552 T 120 552 T 180 552 T 240 552 T 300 552 T 360 552 T 420 552 T 480 552 T 540 552 T 600 552 T 660 552 T 720 552 T 780 552 T 840 552 T 900 552"/>
+  </g>
+
+  <!-- Ripples where the dolphin left the water -->
+  <g fill="none" stroke="#ffffff" stroke-width="2.5">
+    <ellipse cx="310" cy="480" rx="130" ry="12" opacity="0.5"/>
+    <ellipse cx="310" cy="492" rx="170" ry="16" opacity="0.3"/>
+  </g>
+
+  <!-- Soft shadow of dolphin on the water -->
+  <ellipse cx="400" cy="478" rx="130" ry="10" fill="#17456b" opacity="0.22"/>
+
+  <!-- Motion trail + splash -->
+  <g fill="none" stroke="#ffffff" stroke-linecap="round">
+    <path d="M 256 452 C 270 428 286 410 304 396" stroke-width="4" opacity="0.5"/>
+    <path d="M 288 466 C 300 448 312 434 326 422" stroke-width="4" opacity="0.5"/>
+  </g>
+  <path d="M 244 470
+           C 250 452 254 442 260 452
+           C 264 436 272 430 276 446
+           C 282 428 292 424 294 442
+           C 302 420 314 420 314 440
+           C 322 428 332 430 334 446
+           C 342 436 352 440 354 454
+           C 360 448 368 452 370 462
+           C 372 466 374 468 376 470 Z"
+        fill="#f0f9ff" opacity="0.95"/>
+  <ellipse cx="310" cy="473" rx="95" ry="9" fill="#ffffff" opacity="0.75"/>
+  <g fill="#dff1fb" opacity="0.9">
+    <circle cx="266" cy="416" r="4"/>
+    <circle cx="298" cy="392" r="3"/>
+    <circle cx="352" cy="404" r="3.5"/>
+    <circle cx="386" cy="346" r="3"/>
+    <circle cx="240" cy="440" r="3"/>
+  </g>
+
+  <!-- Hula hoop (back half, behind the dolphin) -->
+  <ellipse cx="430" cy="250" rx="118" ry="70" transform="rotate(50 430 250)" fill="none" stroke="#e63946" stroke-width="13"/>
+  <ellipse cx="430" cy="250" rx="118" ry="70" transform="rotate(50 430 250)" fill="none" stroke="#ffffff" stroke-width="13" stroke-dasharray="30 30"/>
+
+  <!-- Hula hoop spin hints -->
+  <g fill="none" stroke="#ffffff" stroke-width="3" opacity="0.55" stroke-linecap="round">
+    <path d="M 296 178 Q 310 150 340 136"/>
+    <path d="M 566 298 Q 578 328 568 358"/>
+  </g>
+
+  <!-- Pool deck platform -->
+  <rect x="755" y="386" width="145" height="94" fill="#aab7bf"/>
+  <rect x="750" y="376" width="150" height="10" rx="2" fill="#d3dce1"/>
+  <g stroke="#93a1ab" stroke-linecap="round">
+    <path d="M 872 388 L 872 468" stroke-width="5"/>
+    <path d="M 894 388 L 894 468" stroke-width="5"/>
+    <path d="M 872 404 L 894 404" stroke-width="4"/>
+    <path d="M 872 426 L 894 426" stroke-width="4"/>
+    <path d="M 872 448 L 894 448" stroke-width="4"/>
+  </g>
+  <ellipse cx="820" cy="378" rx="34" ry="4" fill="#6b7880" opacity="0.45"/>
+
+  <!-- Trainer (far arm first) -->
+  <path d="M 834 292 C 856 278 872 256 880 236" fill="none" stroke="#f2c9a0" stroke-width="13" stroke-linecap="round"/>
+  <circle cx="882" cy="232" r="9" fill="#f2c9a0"/>
+  <rect x="830" y="281" width="17" height="14" rx="6" fill="#d62839"/>
+
+  <!-- Trainer legs and feet -->
+  <g stroke="#f2c9a0" stroke-width="12" stroke-linecap="round">
+    <path d="M 810 336 L 807 372"/>
+    <path d="M 828 336 L 831 372"/>
+  </g>
+  <ellipse cx="804" cy="376" rx="9" ry="4.5" fill="#22303f"/>
+  <ellipse cx="834" cy="376" rx="9" ry="4.5" fill="#22303f"/>
+  <rect x="800" y="316" width="40" height="26" rx="9" fill="#2f4b6e"/>
+
+  <!-- Trainer neck and torso -->
+  <rect x="813" y="270" width="14" height="18" fill="#f2c9a0"/>
+  <rect x="799" y="284" width="42" height="48" rx="12" fill="#e63946"/>
+
+  <!-- Trainer head -->
+  <circle cx="820" cy="260" r="20" fill="#f2c9a0"/>
+  <path d="M 800 258 A 20 20 0 0 1 840 258 C 834 247 828 243 820 243 C 812 243 805 248 800 258 Z" fill="#4a3527"/>
+  <circle cx="808" cy="256" r="2.2" fill="#333333"/>
+  <circle cx="819" cy="256" r="2.2" fill="#333333"/>
+  <ellipse cx="811" cy="269" rx="4" ry="3" fill="#7a2f2f"/>
+  <path d="M 813 280 L 819 300" stroke="#333333" stroke-width="1.5"/>
+  <rect x="815" y="298" width="11" height="7" rx="3" fill="#f4c542" stroke="#b8860b" stroke-width="1"/>
+
+  <!-- Trainer's outstretched arm -->
+  <path d="M 806 292 C 758 272 700 232 654 211" fill="none" stroke="#f2c9a0" stroke-width="13" stroke-linecap="round"/>
+  <rect x="797" y="283" width="18" height="15" rx="7" fill="#d62839"/>
+  <circle cx="648" cy="208" r="10.5" fill="#f2c9a0"/>
+
+  <!-- The fish, held by the tail -->
+  <g stroke="#c05e07" stroke-width="2" stroke-linejoin="round">
+    <path d="M 626 207 C 634 200 642 195 650 193 C 646 201 646 213 650 221 C 642 219 634 214 626 207 Z" fill="#f4820b"/>
+    <path d="M 596 198 C 600 189 611 187 618 193 C 610 194 602 196 596 198 Z" fill="#e06d05"/>
+    <ellipse cx="606" cy="207" rx="24" ry="11" fill="#f4820b"/>
+    <path d="M 602 211 C 606 217 613 219 619 217 C 613 212 607 210 602 211 Z" fill="#e06d05"/>
+  </g>
+  <path d="M 601 199 C 598 204 598 210 601 215" fill="none" stroke="#c05e07" stroke-width="1.8"/>
+  <circle cx="593" cy="204" r="2.4" fill="#26333d"/>
+  <circle cx="594" cy="203" r="0.9" fill="#ffffff"/>
+
+  <!-- Fingers gripping the fish tail -->
+  <g fill="none" stroke="#f2c9a0" stroke-width="5" stroke-linecap="round">
+    <path d="M 646 199 C 641 197 636 197 632 199"/>
+    <path d="M 647 215 C 642 217 637 217 633 215"/>
+  </g>
+
+  <!-- Excitement lines -->
+  <g stroke="#4a6f8f" stroke-width="2.5" stroke-linecap="round" opacity="0.85">
+    <path d="M 592 180 L 586 171"/>
+    <path d="M 607 177 L 606 167"/>
+    <path d="M 622 180 L 628 171"/>
+  </g>
+
+  <!-- Open mouth interior (shows through the jaw notch) -->
+  <path d="M 590 188 L 508 214 L 572 232 Z" fill="#7d2f35"/>
+
+  <!-- Dorsal fin (behind body) -->
+  <path d="M 502 178 C 488 156 466 142 440 136 C 454 156 460 176 454 200 C 470 192 488 184 502 178 Z"
+        fill="#4f7d9e" stroke="#35617f" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Dolphin body, mid-leap through the hoop -->
+  <path d="M 590 188
+           C 560 176 535 166 512 170
+           C 478 176 452 200 434 230
+           C 408 272 372 340 334 402
+           C 330 410 326 416 318 420
+           C 300 424 282 420 270 430
+           C 262 438 272 448 286 446
+           C 296 444 304 440 308 436
+           C 304 452 302 468 314 476
+           C 326 482 336 472 336 458
+           C 336 444 342 424 350 414
+           C 386 352 414 300 448 268
+           C 470 246 495 232 516 226
+           C 535 232 555 236 572 232
+           C 545 224 525 218 508 214
+           C 535 208 565 198 590 188 Z"
+        fill="url(#dolphinBody)" stroke="#35617f" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- Belly patch -->
+  <path d="M 352 406 C 390 342 424 296 456 264 C 478 243 500 231 516 226 C 502 244 490 258 478 268 C 448 296 412 340 384 388 C 374 402 362 408 352 406 Z"
+        fill="#ecf5fb" opacity="0.95"/>
+
+  <!-- Pectoral fin -->
+  <path d="M 492 248 C 476 266 458 280 438 286 C 448 266 462 252 480 242 Z"
+        fill="#4f7d9e" stroke="#35617f" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Eye -->
+  <circle cx="518" cy="193" r="5" fill="#223140"/>
+  <circle cx="520" cy="191" r="1.6" fill="#ffffff"/>
+
+  <!-- Hula hoop (front half, over the dolphin so it looks like it passes through) -->
+  <path d="M 354 160 C 324 185 334 245 376 295 C 418 345 476 365 506 340" fill="none" stroke="#e63946" stroke-width="13" stroke-linecap="round"/>
+  <path d="M 354 160 C 324 185 334 245 376 295 C 418 345 476 365 506 340" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round" stroke-dasharray="30 30"/>
+
+  <!-- A few droplets in front of the dolphin -->
+  <g fill="#e8f5fc" opacity="0.9">
+    <circle cx="372" cy="382" r="3"/>
+    <circle cx="402" cy="318" r="2.5"/>
+    <circle cx="340" cy="430" r="3.5"/>
+  </g>
+</svg>

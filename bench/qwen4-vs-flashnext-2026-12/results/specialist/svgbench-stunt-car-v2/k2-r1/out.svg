@@ -1,0 +1,367 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1200" height="800" viewBox="0 0 1200 800"
+     role="img" aria-labelledby="ttl dsc">
+  <title id="ttl">Stunt car jumping through a circle of fire</title>
+  <desc id="dsc">A red stunt car soars through a blazing hoop of fire at a nighttime stunt show, framed by a takeoff ramp, a landing ramp, spotlight beams, flying sparks and a silhouetted crowd.</desc>
+
+  <defs>
+    <!-- ============ GRADIENTS ============ -->
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#03050e"/>
+      <stop offset=".30" stop-color="#0f1631"/>
+      <stop offset=".56" stop-color="#31204c"/>
+      <stop offset=".80" stop-color="#7b2f47"/>
+      <stop offset="1" stop-color="#d8682c"/>
+    </linearGradient>
+
+    <radialGradient id="haze" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffb154" stop-opacity=".55"/>
+      <stop offset=".5" stop-color="#ff6a1c" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#ff4a00" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="ground" gradientUnits="userSpaceOnUse" x1="0" y1="688" x2="0" y2="800">
+      <stop offset="0" stop-color="#2a1d26"/>
+      <stop offset=".45" stop-color="#140f16"/>
+      <stop offset="1" stop-color="#05050a"/>
+    </linearGradient>
+
+    <linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="0" y1="720" x2="0" y2="40">
+      <stop offset="0" stop-color="#fff6d6" stop-opacity=".55"/>
+      <stop offset=".45" stop-color="#ffe9ad" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#dfe9ff" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Fire hoop: bright gas ring, brightest at the inner edge -->
+    <radialGradient id="ringFire" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="218">
+      <stop offset=".72" stop-color="#fff0bb" stop-opacity="0"/>
+      <stop offset=".765" stop-color="#ffe49a" stop-opacity=".95"/>
+      <stop offset=".84" stop-color="#ffa62c"/>
+      <stop offset=".90" stop-color="#ff5f10" stop-opacity=".88"/>
+      <stop offset=".97" stop-color="#c82503" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#8c1500" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Outer flame tongues (base at r=150, tip at r=252) -->
+    <linearGradient id="tongueG" gradientUnits="userSpaceOnUse" x1="0" y1="-146" x2="0" y2="-254">
+      <stop offset="0" stop-color="#fff2b8" stop-opacity=".95"/>
+      <stop offset=".28" stop-color="#ffc24c" stop-opacity=".95"/>
+      <stop offset=".58" stop-color="#ff7a18" stop-opacity=".85"/>
+      <stop offset=".85" stop-color="#e5360a" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#b81c00" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Inner flame tongues licking toward the centre -->
+    <linearGradient id="innerG" gradientUnits="userSpaceOnUse" x1="0" y1="-160" x2="0" y2="-104">
+      <stop offset="0" stop-color="#fff8d6" stop-opacity=".92"/>
+      <stop offset=".45" stop-color="#ffd05e" stop-opacity=".70"/>
+      <stop offset="1" stop-color="#ff6a10" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="jet" gradientUnits="userSpaceOnUse" x1="-120" y1="0" x2="-200" y2="0">
+      <stop offset="0" stop-color="#fff5cc" stop-opacity=".95"/>
+      <stop offset=".32" stop-color="#ffb03a" stop-opacity=".85"/>
+      <stop offset=".68" stop-color="#ff5c0e" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#ff3300" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="carBody" gradientUnits="userSpaceOnUse" x1="0" y1="-100" x2="0" y2="-8">
+      <stop offset="0" stop-color="#ff6b46"/>
+      <stop offset=".34" stop-color="#e01f1f"/>
+      <stop offset=".72" stop-color="#a5100f"/>
+      <stop offset="1" stop-color="#520406"/>
+    </linearGradient>
+
+    <linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="0" y1="-96" x2="0" y2="-58">
+      <stop offset="0" stop-color="#bfe4ff" stop-opacity=".92"/>
+      <stop offset=".55" stop-color="#5f8fbe" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#1d3050" stop-opacity=".95"/>
+    </linearGradient>
+
+    <radialGradient id="rim" cx=".38" cy=".32" r=".75">
+      <stop offset="0" stop-color="#f1f5fa"/>
+      <stop offset=".5" stop-color="#8d97a4"/>
+      <stop offset="1" stop-color="#2b3138"/>
+    </radialGradient>
+
+    <radialGradient id="ember">
+      <stop offset="0" stop-color="#fff6cf"/>
+      <stop offset=".4" stop-color="#ffab33" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#ff4d00" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="vig" gradientUnits="userSpaceOnUse" cx="600" cy="360" r="780">
+      <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+      <stop offset=".62" stop-color="#000000" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#000000" stop-opacity=".68"/>
+    </radialGradient>
+
+    <!-- ============ FILTERS ============ -->
+    <filter id="fSoft" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="2.5"/>
+    </filter>
+    <filter id="fGlowS" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <filter id="fGlowM" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <filter id="fGlowL" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+
+    <!-- ============ FIRE HOOP (centred on 0,0) ============ -->
+    <path id="tongue"
+          d="M -23 -150 C -35 -186 -20 -208 -11 -240
+             C -5 -222 4 -226 9 -244
+             C 21 -210 37 -188 23 -148
+             Q 0 -136 -23 -150 Z"/>
+    <path id="lick"
+          d="M -15 -158 C -22 -138 -13 -124 -6 -102
+             C 0 -122 7 -130 11 -150
+             Q 0 -144 -15 -158 Z"/>
+
+    <g id="fireRing">
+      <!-- steel hoop the burners are mounted on -->
+      <circle r="196" fill="none" stroke="#171119" stroke-width="13"/>
+      <circle r="201" fill="none" stroke="#3a2f3d" stroke-width="2" stroke-opacity=".7"/>
+      <!-- burner nozzles -->
+      <g fill="#241a22">
+        <circle cx="0" cy="-188" r="6"/><circle cx="133" cy="-133" r="6"/>
+        <circle cx="188" cy="0" r="6"/><circle cx="133" cy="133" r="6"/>
+        <circle cx="0" cy="188" r="6"/><circle cx="-133" cy="133" r="6"/>
+        <circle cx="-188" cy="0" r="6"/><circle cx="-133" cy="-133" r="6"/>
+      </g>
+      <!-- body of flame -->
+      <circle r="190" fill="none" stroke="url(#ringFire)" stroke-width="58" filter="url(#fGlowM)"/>
+      <!-- white-hot core -->
+      <circle r="174" fill="none" stroke="#ffe6a4" stroke-width="11" stroke-opacity=".85" filter="url(#fSoft)"/>
+      <!-- outer tongues -->
+      <g fill="url(#tongueG)">
+        <use xlink:href="#tongue" transform="rotate(0)"/>
+        <use xlink:href="#tongue" transform="rotate(20)"/>
+        <use xlink:href="#tongue" transform="rotate(40)"/>
+        <use xlink:href="#tongue" transform="rotate(60)"/>
+        <use xlink:href="#tongue" transform="rotate(80)"/>
+        <use xlink:href="#tongue" transform="rotate(100)"/>
+        <use xlink:href="#tongue" transform="rotate(120)"/>
+        <use xlink:href="#tongue" transform="rotate(140)"/>
+        <use xlink:href="#tongue" transform="rotate(160)"/>
+        <use xlink:href="#tongue" transform="rotate(180)"/>
+        <use xlink:href="#tongue" transform="rotate(200)"/>
+        <use xlink:href="#tongue" transform="rotate(220)"/>
+        <use xlink:href="#tongue" transform="rotate(240)"/>
+        <use xlink:href="#tongue" transform="rotate(260)"/>
+        <use xlink:href="#tongue" transform="rotate(280)"/>
+        <use xlink:href="#tongue" transform="rotate(300)"/>
+        <use xlink:href="#tongue" transform="rotate(320)"/>
+        <use xlink:href="#tongue" transform="rotate(340)"/>
+      </g>
+      <!-- inner tongues -->
+      <g fill="url(#innerG)">
+        <use xlink:href="#lick" transform="rotate(10)"/>
+        <use xlink:href="#lick" transform="rotate(50)"/>
+        <use xlink:href="#lick" transform="rotate(90)"/>
+        <use xlink:href="#lick" transform="rotate(130)"/>
+        <use xlink:href="#lick" transform="rotate(170)"/>
+        <use xlink:href="#lick" transform="rotate(210)"/>
+        <use xlink:href="#lick" transform="rotate(250)"/>
+        <use xlink:href="#lick" transform="rotate(290)"/>
+        <use xlink:href="#lick" transform="rotate(330)"/>
+      </g>
+      <!-- tall licks rising off the bottom of the hoop -->
+      <g fill="url(#tongueG)" transform="translate(0 -6) scale(1.35)">
+        <use xlink:href="#tongue" transform="rotate(167)"/>
+        <use xlink:href="#tongue" transform="rotate(180)"/>
+        <use xlink:href="#tongue" transform="rotate(193)"/>
+      </g>
+    </g>
+
+    <clipPath id="frontClip">
+      <rect x="330" y="332" width="540" height="280"/>
+    </clipPath>
+
+    <!-- crowd silhouette tiles -->
+    <pattern id="crowd" x="0" y="670" width="22" height="50" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="10" r="6.5" fill="#080512"/>
+      <path d="M-2 50 q 13 -27 26 0 z" fill="#080512"/>
+      <circle cx="0" cy="17" r="5.5" fill="#0c0716"/>
+      <path d="M-13 50 q 13 -23 26 0 z" fill="#0c0716"/>
+    </pattern>
+  </defs>
+
+  <!-- ============ SKY ============ -->
+  <rect width="1200" height="800" fill="url(#sky)"/>
+  <g fill="#e9f0ff">
+    <circle cx="92" cy="62" r="1.6" opacity=".8"/><circle cx="210" cy="128" r="1.2" opacity=".6"/>
+    <circle cx="340" cy="48" r="1.8" opacity=".9"/><circle cx="452" cy="164" r="1.1" opacity=".5"/>
+    <circle cx="596" cy="72" r="1.5" opacity=".7"/><circle cx="742" cy="132" r="1.2" opacity=".6"/>
+    <circle cx="880" cy="54" r="1.9" opacity=".85"/><circle cx="1004" cy="150" r="1.2" opacity=".55"/>
+    <circle cx="1112" cy="88" r="1.6" opacity=".75"/><circle cx="1168" cy="36" r="1.2" opacity=".6"/>
+    <circle cx="150" cy="212" r="1.1" opacity=".45"/><circle cx="1046" cy="238" r="1.1" opacity=".45"/>
+  </g>
+  <ellipse cx="600" cy="340" rx="470" ry="400" fill="url(#haze)"/>
+
+  <!-- ============ SPOTLIGHT BEAMS ============ -->
+  <g opacity=".26" filter="url(#fGlowL)">
+    <path d="M120 730 L500 46 L636 46 L300 730 Z" fill="url(#beam)"/>
+    <path d="M1080 730 L700 46 L564 46 L900 730 Z" fill="url(#beam)"/>
+  </g>
+
+  <!-- ============ ARENA GROUND ============ -->
+  <rect x="0" y="688" width="1200" height="112" fill="url(#ground)"/>
+  <ellipse cx="600" cy="706" rx="430" ry="52" fill="#ff7a22" opacity=".30" filter="url(#fGlowL)"/>
+  <rect x="0" y="686" width="1200" height="34" fill="url(#crowd)" opacity=".95"/>
+  <g stroke="#241c28" stroke-width="3" stroke-opacity=".8">
+    <line x1="0" y1="724" x2="1200" y2="724"/>
+    <line x1="0" y1="756" x2="1200" y2="756" stroke-opacity=".45"/>
+  </g>
+
+  <!-- ============ HOOP SUPPORT ============ -->
+  <g fill="#15101a" stroke="#2e2534" stroke-width="2">
+    <path d="M566 706 L592 520 L608 520 L634 706 Z"/>
+    <rect x="512" y="700" width="176" height="16" rx="4"/>
+    <g stroke="#3a2e40" stroke-width="4" fill="none">
+      <path d="M556 700 L644 560 M644 700 L556 560"/>
+    </g>
+  </g>
+
+  <!-- ============ RAMPS ============ -->
+  <g>
+    <!-- takeoff ramp (left) -->
+    <path d="M22 702 L212 672 L302 640 L346 574 L360 702 Z" fill="#191322" stroke="#2c2334" stroke-width="2"/>
+    <path d="M22 702 L212 672 L302 640 L346 574" fill="none" stroke="#ffb347" stroke-width="5" stroke-opacity=".85"/>
+    <g stroke="#332a3c" stroke-width="5">
+      <line x1="96" y1="700" x2="96" y2="690"/><line x1="160" y1="690" x2="160" y2="680"/>
+      <line x1="232" y1="676" x2="232" y2="662"/><line x1="296" y1="656" x2="296" y2="640"/>
+      <line x1="330" y1="618" x2="330" y2="668"/>
+    </g>
+    <!-- landing ramp (right) -->
+    <path d="M1178 702 L988 672 L898 640 L854 574 L840 702 Z" fill="#191322" stroke="#2c2334" stroke-width="2"/>
+    <path d="M1178 702 L988 672 L898 640 L854 574" fill="none" stroke="#ffb347" stroke-width="5" stroke-opacity=".85"/>
+    <g stroke="#332a3c" stroke-width="5">
+      <line x1="1104" y1="700" x2="1104" y2="690"/><line x1="1040" y1="690" x2="1040" y2="680"/>
+      <line x1="968" y1="676" x2="968" y2="662"/><line x1="904" y1="656" x2="904" y2="640"/>
+      <line x1="870" y1="618" x2="870" y2="668"/>
+    </g>
+    <!-- stacked tyre landing stack -->
+    <g fill="#0d0b12" stroke="#231d2a" stroke-width="2">
+      <ellipse cx="1120" cy="686" rx="46" ry="13"/>
+      <ellipse cx="1120" cy="664" rx="42" ry="12"/>
+      <ellipse cx="1120" cy="644" rx="37" ry="11"/>
+      <ellipse cx="1120" cy="626" rx="31" ry="10"/>
+    </g>
+  </g>
+
+  <!-- ============ FIRE HOOP (far side, behind the car) ============ -->
+  <use xlink:href="#fireRing" transform="translate(600 330)"/>
+
+  <!-- ============ STUNT CAR ============ -->
+  <!-- speed streaks -->
+  <g stroke="#ffcf7a" stroke-linecap="round" fill="none" opacity=".45">
+    <path d="M196 484 L404 442" stroke-width="4" stroke-dasharray="46 26 18 34"/>
+    <path d="M226 520 L418 470" stroke-width="3" stroke-dasharray="30 22 54 20"/>
+    <path d="M268 552 L436 502" stroke-width="2.5" stroke-dasharray="20 18 40 26"/>
+  </g>
+
+  <g transform="translate(600 378) rotate(-10)">
+    <!-- exhaust flame jet -->
+    <path d="M -120 -40 C -146 -40 -168 -34 -196 -24
+             C -170 -28 -150 -20 -120 -24 Z" fill="url(#jet)" filter="url(#fGlowS)"/>
+
+    <!-- rear wing -->
+    <g fill="#20232b">
+      <path d="M -124 -80 L -82 -76 L -82 -68 L -124 -72 Z"/>
+      <rect x="-100" y="-72" width="7" height="16" rx="2"/>
+      <rect x="-88" y="-71" width="7" height="15" rx="2"/>
+    </g>
+
+    <!-- body -->
+    <path d="M -122 -34
+             C -124 -48 -116 -56 -102 -58
+             L -76 -60 L -44 -96 L 4 -96 L 32 -62
+             L 84 -56
+             C 106 -54 120 -46 124 -36
+             L 124 -26 L 96 -24
+             A 33 33 0 0 0 30 -24
+             L -28 -24
+             A 33 33 0 0 0 -94 -24
+             L -122 -26 Z"
+          fill="url(#carBody)" stroke="#3a0708" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- glass -->
+    <path d="M -38 -90 L 0 -90 L 22 -64 L -58 -64 Z" fill="url(#glass)"/>
+    <path d="M -20 -90 L -14 -64 L -22 -64 Z" fill="#8f1418"/>
+
+    <!-- roll cage -->
+    <g stroke="#2b2f38" stroke-width="4" fill="none" stroke-linecap="round">
+      <path d="M -40 -88 L -22 -62"/>
+      <path d="M -2 -88 L 16 -64"/>
+    </g>
+
+    <!-- door decal chevrons -->
+    <g fill="#ffd84d" opacity=".92">
+      <path d="M -80 -50 L 34 -45 L 34 -38 L -80 -43 Z"/>
+      <path d="M -66 -35 L 18 -31 L 18 -27 L -66 -31 Z" opacity=".65"/>
+    </g>
+
+    <!-- front splitter + headlight + taillight -->
+    <path d="M 102 -24 L 130 -21 L 130 -15 L 98 -18 Z" fill="#20232b"/>
+    <path d="M 112 -42 L 126 -39 L 126 -30 L 112 -31 Z" fill="#fff6d2"/>
+    <path d="M 112 -42 L 126 -39 L 126 -30 L 112 -31 Z" fill="#ffe9a0" filter="url(#fGlowS)"/>
+    <path d="M -124 -44 L -116 -45 L -116 -33 L -124 -34 Z" fill="#ff3b2f"/>
+
+    <!-- wheels -->
+    <g>
+      <circle cx="-61" cy="-24" r="28" fill="#0d0d12"/>
+      <circle cx="-61" cy="-24" r="15" fill="url(#rim)"/>
+      <g stroke="#3d444d" stroke-width="3.5">
+        <line x1="-61" y1="-38" x2="-61" y2="-10"/>
+        <line x1="-75" y1="-24" x2="-47" y2="-24"/>
+        <line x1="-71" y1="-34" x2="-51" y2="-14"/>
+        <line x1="-51" y1="-34" x2="-71" y2="-14"/>
+      </g>
+      <circle cx="-61" cy="-24" r="4.5" fill="#e6ecf3"/>
+      <circle cx="63" cy="-24" r="28" fill="#0d0d12"/>
+      <circle cx="63" cy="-24" r="15" fill="url(#rim)"/>
+      <g stroke="#3d444d" stroke-width="3.5">
+        <line x1="63" y1="-38" x2="63" y2="-10"/>
+        <line x1="49" y1="-24" x2="77" y2="-24"/>
+        <line x1="53" y1="-34" x2="73" y2="-14"/>
+        <line x1="73" y1="-34" x2="53" y2="-14"/>
+      </g>
+      <circle cx="63" cy="-24" r="4.5" fill="#e6ecf3"/>
+    </g>
+
+    <!-- rim-lit highlight along the body -->
+    <path d="M -100 -58 L -76 -60 L -44 -96 L 4 -96 L 32 -62 L 84 -56"
+          fill="none" stroke="#ffd9b0" stroke-width="2.5" stroke-opacity=".55"/>
+  </g>
+
+  <!-- ============ FIRE HOOP (near side, in front of the car) ============ -->
+  <g clip-path="url(#frontClip)" opacity=".97">
+    <use xlink:href="#fireRing" transform="translate(600 330) scale(1.03)"/>
+  </g>
+
+  <!-- ============ SPARKS AND EMBERS ============ -->
+  <g fill="url(#ember)" filter="url(#fGlowS)">
+    <circle cx="486" cy="252" r="4"/><circle cx="534" cy="188" r="2.6"/>
+    <circle cx="592" cy="142" r="3.4"/><circle cx="664" cy="196" r="2.2"/>
+    <circle cx="716" cy="244" r="4.4"/><circle cx="758" cy="176" r="2.4"/>
+    <circle cx="418" cy="322" r="3"/><circle cx="380" cy="404" r="4.2"/>
+    <circle cx="804" cy="336" r="3.2"/><circle cx="836" cy="418" r="4.6"/>
+    <circle cx="470" cy="470" r="2.6"/><circle cx="742" cy="486" r="3"/>
+    <circle cx="300" cy="536" r="5"/><circle cx="912" cy="548" r="5.2"/>
+    <circle cx="556" cy="596" r="3.6"/><circle cx="660" cy="614" r="4.2"/>
+    <circle cx="238" cy="622" r="3.4"/><circle cx="978" cy="628" r="3.4"/>
+    <circle cx="164" cy="388" r="2.8"/><circle cx="1046" cy="356" r="2.8"/>
+  </g>
+  <g fill="#ffe9ae" opacity=".85">
+    <circle cx="502" cy="440" r="2.1"/><circle cx="528" cy="452" r="1.5"/>
+    <circle cx="474" cy="462" r="1.7"/><circle cx="700" cy="436" r="1.6"/>
+    <circle cx="676" cy="458" r="2.2"/><circle cx="630" cy="470" r="1.4"/>
+  </g>
+
+  <!-- ============ VIGNETTE ============ -->
+  <rect width="1200" height="800" fill="url(#vig)"/>
+</svg>

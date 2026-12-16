@@ -1,0 +1,11 @@
+{
+ "pack": "k2",
+ "task": "gandalf-lion",
+ "rep": 1,
+ "wall_s": 167.6,
+ "exit": 1,
+ "timeout": false,
+ "file_ok": true,
+ "harness_version": "opencode v2.4.5",
+ "model_id": "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS"
+}

@@ -1,0 +1,131 @@
+{
+  "duration_api_ms": 724350,
+  "stop_reason": "end_turn",
+  "session_id": "0db9f59b-1559-4c17-b05c-ad79accff1e2",
+  "total_cost_usd": 1.5858144000000003,
+  "usage": {
+    "input_tokens": 18248,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 1245824,
+    "output_tokens": 15011,
+    "output_tokens_details": {
+      "thinking_tokens": 9367
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL": {
+      "inputTokens": 129209,
+      "outputTokens": 36215,
+      "cacheReadInputTokens": 1723392,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 1.5858144000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 13395,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "unsloth/qwen4-35b-a3b-gguf:ud-q6_k_xl",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_8eac5c5a2acbd1b5aa096849227f4b28_0",
+      "tool_input": {
+        "command": "printf 'date,account,payee,amount,category,memo\\n2025-01-05,Checking,Tesco Stores,-40.00,,\\n2025-01-25,Checking,Acme Ltd Payroll,3000.00,Income,\\n2025-02-03,Visa Card,Netflix.com,-15.99,,\\n' > /tmp/small_group.csv && for k in month category account; do echo \"--- $k text ---\"; python3 -I -m ledger.cli report --group-by $k /tmp/small_group.csv; echo \"--- $k json ---\"; python3 -I -m ledger.cli report --format json --group-by $k /tmp/small_group.csv; done",
+        "description": "Check group-by output on sample CSV"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_c6923ad8fe769aa52b45701160651186_0",
+      "tool_input": {
+        "command": "printf 'date,account,payee,amount,category,memo\\n2025-01-05,Checking,Tesco Stores,-40.00,,\\n2025-01-25,Checking,Acme Ltd Payroll,3000.00,Income,\\n2025-02-03,Visa Card,Netflix.com,-15.99,,\\n' > /tmp/small_group.csv; echo \"--- month text ---\"; python3 -m ledger.cli report --group-by month /tmp/small_group.csv; echo \"--- month json ---\"; python3 -m ledger.cli report --format json --group-by month /tmp/small_group.csv",
+        "description": "Check month grouping output"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_6c812db4deb071a660acc636c8ce6b1c_0",
+      "tool_input": {
+        "command": "rm -rf ledger/__pycache__ tests/__pycache__ && git diff ledger/cli.py ledger/report.py",
+        "description": "Remove pycache and review source diff"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+    "kind": "task-notification",
+    "producer": "session-task",
+    "runId": "0mxiep1b5-a0002126"
+  },
+  "subagent_stats": {
+    "spawned": 2,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 2
+    },
+    "started_in_background": 2,
+    "max_depth": 1,
+    "spawned_by_subagents": 0,
+    "completed": 2,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {
+      "Explore": 2
+    }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 30,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changed `README.md`, `ledger/cli.py`, `ledger/report.py`, `tests/test_cli.py` and `tests/test_report.py` \u2014 74 tests pass, and `report` without `--group-by` still emits the exact previous output.",
+  "ttft_ms": 18339,
+  "type": "result",
+  "duration_ms": 157228,
+  "uuid": "6df4ca76-b3f6-4773-982a-0412fe618dda",
+  "ttft_stream_ms": 37,
+  "time_to_request_ms": 7,
+  "first_content_frame_ms": 9087,
+  "queued_turn_count": 0,
+  "result_index": 2,
+  "model_usage_since_last_result": {},
+  "written_at": "2026-12-11T03:15:20.923Z",
+  "task": "c",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 453.6,
+  "task_done": true,
+  "parallel_agent_calls": 1,
+  "subagents_spawned": 2,
+  "subagents": true
+}

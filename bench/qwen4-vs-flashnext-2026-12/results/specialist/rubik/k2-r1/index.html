@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Rubik's Cube — 3D Scramble &amp; Solve</title>
+<style>
+  :root{
+    --cubie: 60px;
+    --plastic: #0b0c10;
+    --u: #f4f6fb; /* up    - white  */
+    --d: #ffd400; /* down  - yellow */
+    --f: #00b34a; /* front - green  */
+    --b: #0057d8; /* back  - blue   */
+    --r: #e6332a; /* right - red    */
+    --l: #ff8c00; /* left  - orange */
+  }
+
+  *{ box-sizing: border-box; }
+
+  html,body{ height:100%; }
+
+  body{
+    margin:0;
+    min-height:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:28px 18px 22px;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, Roboto, Helvetica, Arial, sans-serif;
+    color:#e8ecf6;
+    background:
+      radial-gradient(1100px 700px at 18% -10%, #2a3557 0%, rgba(42,53,87,0) 60%),
+      radial-gradient(900px 600px at 85% 8%, #4a1f4d 0%, rgba(74,31,77,0) 55%),
+      radial-gradient(1200px 800px at 50% 120%, #0d2a3a 0%, rgba(13,42,58,0) 60%),
+      linear-gradient(160deg, #0a0c14 0%, #12141f 45%, #07080d 100%);
+    overflow-x:hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  header{ text-align:center; user-select:none; }
+
+  h1{
+    margin:0;
+    font-size:clamp(24px, 4.6vw, 40px);
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    font-weight:800;
+    background:linear-gradient(92deg, var(--r), var(--l) 22%, var(--d) 40%, var(--f) 58%, var(--b) 78%, #b06bff 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    filter:drop-shadow(0 3px 14px rgba(0,120,255,.28));
+  }
+
+  header p{
+    margin:8px 0 0;
+    font-size:13px;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:#8b95ad;
+  }
+
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative;
+    display:grid;
+    place-items:center;
+    width:min(94vw, 520px);
+  }
+
+  .halo{
+    position:absolute;
+    width:min(88vw, 520px);
+    height:min(88vw, 520px);
+    border-radius:50%;
+    background:radial-gradient(circle at 50% 45%, rgba(120,170,255,.20), rgba(120,170,255,0) 62%);
+    filter:blur(6px);
+    pointer-events:none;
+  }
+
+  .scene{
+    position:relative;
+    width:min(84vw, 360px);
+    height:min(84vw, 360px);
+    display:grid;
+    place-items:center;
+    perspective:1500px;
+    perspective-origin:50% 45%;
+    cursor:grab;
+    touch-action:none;
+  }
+  .scene.dragging{ cursor:grabbing; }
+
+  .cube{
+    position:relative;
+    width:180px;
+    height:180px;
+    transform-style:preserve-3d;
+    will-change:transform;
+  }
+
+  .layer{
+    position:absolute;
+    inset:0;
+    transform-style:preserve-3d;
+    will-change:transform;
+  }
+
+  .cubie{
+    position:absolute;
+    left:60px;                            /* 90px (half cube) - 30px (half cubie) */
+    top:60px;
+    width:var(--cubie);
+    height:var(--cubie);
+    transform-origin:50% 50%;
+    transform-style:preserve-3d;
+  }
+
+  .face{
+    position:absolute;
+    inset:0;
+    border-radius:9px;
+    background:
+      linear-gradient(148deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.08) 34%, rgba(0,0,0,.16) 68%, rgba(0,0,0,.40) 100%),
+      radial-gradient(circle at 32% 26%, rgba(255,255,255,.30), rgba(255,255,255,0) 58%),
+      var(--plastic);
+    box-shadow:
+      inset 0 0 0 3px rgba(0,0,0,.55),
+      inset 0 0 0 4.5px rgba(255,255,255,.06),
+      inset 0 -6px 12px rgba(0,0,0,.45);
+  }
+
+  .face.sticker{
+    inset:3px;
+    border-radius:8px;
+    background:
+      linear-gradient(148deg, rgba(255,255,255,.52) 0%, rgba(255,255,255,.13) 30%, rgba(255,255,255,0) 55%, rgba(0,0,0,.26) 100%),
+      radial-gradient(circle at 30% 24%, rgba(255,255,255,.45), rgba(255,255,255,0) 62%),
+      var(--face-color);
+    box-shadow:
+      inset 0 0 0 1px rgba(0,0,0,.38),
+      inset 0 2px 6px rgba(255,255,255,.32),
+      inset 0 -7px 14px rgba(0,0,0,.30);
+  }
+
+  /* directional tint per face normal, faked as fixed-scene lighting */
+  .face.sticker::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:inherit;
+    background:var(--shade, transparent);
+    pointer-events:none;
+  }
+
+  .floor{
+    position:relative;
+    width:min(74vw, 300px);
+    height:52px;
+    margin-top:-6px;
+    border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(0,0,0,.62) 0%, rgba(0,0,0,.30) 45%, rgba(0,0,0,0) 72%);
+    filter:blur(7px);
+    pointer-events:none;
+  }
+
+  /* ---------- controls ---------- */
+  .panel{
+    width:min(94vw, 560px);
+    padding:16px;
+    border-radius:20px;
+    background:linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.03));
+    border:1px solid rgba(255,255,255,.10);
+    box-shadow:0 22px 50px rgba(0,0,0,.50), inset 0 1px 0 rgba(255,255,255,.10);
+    backdrop-filter:blur(14px);
+    text-align:center;
+  }
+
+  .buttons{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+
+  button{
+    position:relative;
+    appearance:none;
+    border:0;
+    cursor:pointer;
+    min-width:132px;
+    padding:13px 22px;
+    border-radius:14px;
+    font:inherit;
+    font-size:14px;
+    font-weight:700;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+    color:#0a0c12;
+    transition:transform .12s ease, box-shadow .2s ease, filter .2s ease, opacity .2s ease;
+  }
+  button:focus-visible{ outline:2px solid #9ecbff; outline-offset:3px; }
+
+  #scramble{
+    background:linear-gradient(180deg, #ffd45e, #ff9d1c 55%, #f4740b);
+    box-shadow:0 10px 24px rgba(255,140,0,.35), inset 0 1px 0 rgba(255,255,255,.6);
+  }
+  #solve{
+    background:linear-gradient(180deg, #6ff0a6, #16c46a 55%, #059f52);
+    box-shadow:0 10px 24px rgba(0,200,110,.32), inset 0 1px 0 rgba(255,255,255,.6);
+  }
+  #reset{
+    background:linear-gradient(180deg, rgba(255,255,255,.92), rgba(205,214,232,.85));
+    box-shadow:0 10px 22px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.7);
+  }
+
+  button:hover:not(:disabled){ transform:translateY(-2px); filter:brightness(1.06); }
+  button:active:not(:disabled){ transform:translateY(1px) scale(.985); }
+  button:disabled{ opacity:.42; cursor:not-allowed; transform:none; filter:saturate(.5); }
+
+  .status{
+    margin-top:13px;
+    min-height:34px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    flex-wrap:wrap;
+    font-size:12.5px;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+    color:#9aa5bd;
+  }
+  .status b{ color:#f2f5ff; font-weight:700; }
+  .status .tag{
+    padding:5px 11px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.06);
+    font-variant-numeric:tabular-nums;
+  }
+  .status .tag.ok{ color:#7ff0ae; border-color:rgba(80,230,150,.45); background:rgba(20,120,70,.25); }
+  .status .tag.busy{ color:#ffd45e; border-color:rgba(255,190,60,.45); background:rgba(140,95,10,.25); }
+
+  .moves{
+    margin-top:10px;
+    font-size:11.5px;
+    line-height:1.9;
+    letter-spacing:.16em;
+    color:#6f7c96;
+    word-spacing:.35em;
+    min-height:1.4em;
+    user-select:none;
+  }
+
+  footer{
+    font-size:11px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:#5b6580;
+    text-align:center;
+    user-select:none;
+  }
+  footer kbd{
+    font:inherit;
+    padding:2px 6px;
+    margin:0 2px;
+    border-radius:5px;
+    border:1px solid rgba(255,255,255,.16);
+    background:rgba(255,255,255,.07);
+    color:#aab4ca;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .cube{ transition:none !important; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Rubik&rsquo;s Cube</h1>
+    <p>Drag to look around &middot; scramble, then solve</p>
+  </header>
+
+  <div class="stage">
+    <div class="halo"></div>
+    <div class="scene" id="scene">
+      <div class="cube" id="cube"></div>
+    </div>
+  </div>
+  <div class="floor"></div>
+
+  <div class="panel">
+    <div class="buttons">
+      <button id="scramble" type="button">Scramble</button>
+      <button id="solve" type="button">Solve</button>
+      <button id="reset" type="button">Reset</button>
+    </div>
+    <div class="status">
+      <span class="tag ok" id="state">Solved</span>
+      <span class="tag" id="count">0 turns</span>
+    </div>
+    <div class="moves" id="moves">&nbsp;</div>
+  </div>
+
+  <footer>
+    <kbd>S</kbd> scramble <kbd>Enter</kbd> solve <kbd>R</kbd> reset <kbd>Space</kbd> auto-spin
+  </footer>
+
+<script>
+(() => {
+  'use strict';
+
+  const S = 60;                              // cubie edge, px
+  const cubeEl   = document.getElementById('cube');
+  const sceneEl  = document.getElementById('scene');
+  const btnSolve = document.getElementById('solve');
+  const btnScram = document.getElementById('scramble');
+  const btnReset = document.getElementById('reset');
+  const stateEl  = document.getElementById('state');
+  const countEl  = document.getElementById('count');
+  const movesEl  = document.getElementById('moves');
+
+  /* face table: outward normal, CSS transform, sticker colour */
+  const FACES = [
+    { n: [ 0, 0, 1], t: 'translateZ(30px)',                    key: 'f', css: 'var(--f)' },
+    { n: [ 0, 0,-1], t: 'rotateY(180deg) translateZ(30px)',    key: 'b', css: 'var(--b)' },
+    { n: [ 1, 0, 0], t: 'rotateY(90deg) translateZ(30px)',     key: 'r', css: 'var(--r)' },
+    { n: [-1, 0, 0], t: 'rotateY(-90deg) translateZ(30px)',    key: 'l', css: 'var(--l)' },
+    { n: [ 0,-1, 0], t: 'rotateX(90deg) translateZ(30px)',     key: 'u', css: 'var(--u)' },
+    { n: [ 0, 1, 0], t: 'rotateX(-90deg) translateZ(30px)',    key: 'd', css: 'var(--d)' }
+  ];
+
+  const AXIS_INDEX = { x: 0, y: 1, z: 2 };
+  const AXIS_VEC   = { x: '1,0,0', y: '0,1,0', z: '0,0,1' };
+  /* classic notation per (axis, layer) */
+  const FACE_NAME = {
+    'x1': 'R', 'x0': 'M', 'x-1': 'L',
+    'y-1': 'U', 'y0': 'E', 'y1': 'D',
+    'z1': 'F', 'z0': 'S', 'z-1': 'B'
+  };
+
+  /* ---------- tiny 3x3 matrix helpers (integer arithmetic) ---------- */
+  const identity = () => [[1,0,0],[0,1,0],[0,0,1]];
+
+  const mul = (a, b) => {
+    const r = [[0,0,0],[0,0,0],[0,0,0]];
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 3; j++)
+        r[i][j] = a[i][0]*b[0][j] + a[i][1]*b[1][j] + a[i][2]*b[2][j];
+    return r;
+  };
+
+  const apply = (m, v) => [
+    m[0][0]*v[0] + m[0][1]*v[1] + m[0][2]*v[2],
+    m[1][0]*v[0] + m[1][1]*v[1] + m[1][2]*v[2],
+    m[2][0]*v[0] + m[2][1]*v[1] + m[2][2]*v[2]
+  ];
+
+  /* quarter turn of 90deg * dir about a coordinate axis (right-hand rule, CSS axes) */
+  const quarter = (axis, dir) => {
+    const c = 0, s = dir;
+    if (axis === 'x') return [[1,0,0],[0,c,-s],[0,s,c]];
+    if (axis === 'y') return [[c,0,s],[0,1,0],[-s,0,c]];
+    return [[c,-s,0],[s,c,0],[0,0,1]];
+  };
+
+  const transformOf = (pos, m) =>
+    `translate3d(${pos[0]*S}px,${pos[1]*S}px,${pos[2]*S}px) ` +
+    `matrix3d(${m[0][0]},${m[1][0]},${m[2][0]},0,${m[0][1]},${m[1][1]},${m[2][1]},0,` +
+    `${m[0][2]},${m[1][2]},${m[2][2]},0,0,0,1,0)`;
+
+  /* ---------- model ---------- */
+  let cubies = [];
+  let history = [];      // executed moves, used to build the solve
+  let busy = false;
+  let spinning = true;
+
+  function buildCube(){
+    cubeEl.innerHTML = '';
+    cubies = [];
+    for (let x = -1; x <= 1; x++)
+      for (let y = -1; y <= 1; y++)
+        for (let z = -1; z <= 1; z++){
+          const el = document.createElement('div');
+          el.className = 'cubie';
+          for (const f of FACES){
+            // a face is painted only when it lies on the outer surface
+            const painted =
+              (f.key === 'r' && x ===  1) || (f.key === 'l' && x === -1) ||
+              (f.key === 'u' && y === -1) || (f.key === 'd' && y ===  1) ||
+              (f.key === 'f' && z ===  1) || (f.key === 'b' && z === -1);
+            const face = document.createElement('div');
+            face.className = painted ? 'face sticker' : 'face';
+            face.style.transform = f.t;
+            if (painted){
+              face.style.setProperty('--face-color', f.css);
+              // directional shading keeps the plastic readable under rotation
+              const shade =
+                f.key === 'u' ? 'rgba(255,255,255,.20)' :
+                f.key === 'd' ? 'rgba(0,0,0,.45)' :
+                f.key === 'l' ? 'rgba(0,0,0,.30)' :
+                f.key === 'r' ? 'rgba(255,255,255,.10)' :
+                f.key === 'b' ? 'rgba(0,0,0,.35)' : 'rgba(255,255,255,.06)';
+              face.style.setProperty('--shade', shade);
+            }
+            el.appendChild(face);
+          }
+          const c = { el, pos: [x, y, z], mat: identity() };
+          el.style.transform = transformOf(c.pos, c.mat);
+          cubeEl.appendChild(el);
+          cubies.push(c);
+        }
+  }
+
+  /* ---------- animated quarter turn ---------- */
+  function turn(move, duration){
+    return new Promise(resolve => {
+      const { axis, layer, dir } = move;
+      const idx = AXIS_INDEX[axis];
+      const members = cubies.filter(c => c.pos[idx] === layer);
+
+      const group = document.createElement('div');
+      group.className = 'layer';
+      members.forEach(c => group.appendChild(c.el));
+      cubeEl.appendChild(group);
+
+      const vec = AXIS_VEC[axis];
+      group.style.transition = 'none';
+      group.style.transform  = `rotate3d(${vec},0deg)`;
+      void group.getBoundingClientRect();               // flush styles
+
+      group.style.transition = `transform ${duration}ms cubic-bezier(.34,.02,.22,1)`;
+      group.style.transform  = `rotate3d(${vec},${90 * dir}deg)`;
+
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        group.removeEventListener('transitionend', finish);
+        clearTimeout(guard);
+
+        // bake the turn into the model, then hand the cubies back to the cube
+        group.style.transition = 'none';
+        const R = quarter(axis, dir);
+        members.forEach(c => {
+          c.pos = apply(R, c.pos).map(v => Math.round(v));
+          c.mat = mul(R, c.mat);
+          c.el.style.transform = transformOf(c.pos, c.mat);
+          cubeEl.appendChild(c.el);
+        });
+        group.remove();
+        resolve();
+      };
+
+      group.addEventListener('transitionend', finish);
+      const guard = setTimeout(finish, duration + 140);  // safety net
+    });
+  }
+
+  async function run(moves, duration, { record = false } = {}){
+    busy = true;
+    sync();
+    for (const m of moves){
+      await turn(m, duration);
+      if (record) history.push(m);
+      paintMoves();
+    }
+    busy = false;
+    sync();
+  }
+
+  /* ---------- moves ---------- */
+  const inverse = m => ({ axis: m.axis, layer: m.layer, dir: -m.dir });
+  const label   = m => FACE_NAME[`${m.axis}${m.layer}`] + (m.dir === 1 ? '' : "'");
+
+  function randomScramble(n){
+    const moves = [];
+    let last = null;
+    while (moves.length < n){
+      const axis = 'xyz'[Math.floor(Math.random() * 3)];
+      if (last && axis === last.axis && Math.random() < 0.6) continue;   // avoid back-to-back same axis
+      const layer = [-1, 1][Math.floor(Math.random() * 2)];
+      const dir   = Math.random() < 0.5 ? 1 : -1;
+      const m = { axis, layer, dir };
+      moves.push(m);
+      last = m;
+    }
+    return moves;
+  }
+
+  function paintMoves(){
+    const list = history.map(label);
+    movesEl.textContent = list.length ? list.join(' ') : '\u00A0';
+    countEl.textContent = `${list.length} turn${list.length === 1 ? '' : 's'}`;
+  }
+
+  function sync(){
+    const solved = history.length === 0;
+    stateEl.textContent = busy ? 'Turning…' : (solved ? 'Solved' : 'Scrambled');
+    stateEl.className = 'tag ' + (busy ? 'busy' : (solved ? 'ok' : ''));
+    btnScram.disabled = busy;
+    btnSolve.disabled = busy || solved;
+    btnReset.disabled = busy;
+    btnSolve.textContent = solved ? 'Solve' : `Solve (${history.length})`;
+  }
+
+  function reset(){
+    if (busy) return;
+    history = [];
+    buildCube();
+    paintMoves();
+    sync();
+  }
+
+  btnScram.addEventListener('click', async () => {
+    if (busy) return;
+    const moves = randomScramble(22);
+    movesEl.textContent = '';
+    await run(moves, 210, { record: true });
+  });
+
+  btnSolve.addEventListener('click', async () => {
+    if (busy || !history.length) return;
+    const rewind = history.slice().reverse().map(inverse);
+    history = [];
+    paintMoves();
+    await run(rewind, 200);
+    stateEl.textContent = 'Solved';
+    stateEl.className = 'tag ok';
+  });
+
+  btnReset.addEventListener('click', reset);
+
+  window.addEventListener('keydown', e => {
+    if (e.target instanceof HTMLInputElement) return;
+    const k = e.key.toLowerCase();
+    if (k === 's'){ e.preventDefault(); btnScram.click(); }
+    else if (k === 'enter'){ e.preventDefault(); btnSolve.click(); }
+    else if (k === 'r'){ e.preventDefault(); reset(); }
+    else if (k === ' '){ e.preventDefault(); spinning = !spinning; }
+  });
+
+  /* ---------- camera: drag to orbit + gentle idle spin ---------- */
+  let rx = -26, ry = 34;
+  let dragging = false, px = 0, py = 0, bob = 0;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function camera(){
+    cubeEl.style.transform = `rotateX(${rx + bob}deg) rotateY(${ry}deg)`;
+  }
+
+  sceneEl.addEventListener('pointerdown', e => {
+    dragging = true;
+    px = e.clientX; py = e.clientY;
+    sceneEl.classList.add('dragging');
+    sceneEl.setPointerCapture(e.pointerId);
+  });
+
+  sceneEl.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    ry += (e.clientX - px) * 0.42;
+    rx -= (e.clientY - py) * 0.42;
+    rx = Math.max(-88, Math.min(88, rx));
+    px = e.clientX; py = e.clientY;
+    camera();
+  });
+
+  const endDrag = e => {
+    if (!dragging) return;
+    dragging = false;
+    sceneEl.classList.remove('dragging');
+    try { sceneEl.releasePointerCapture(e.pointerId); } catch (_) {}
+  };
+  sceneEl.addEventListener('pointerup', endDrag);
+  sceneEl.addEventListener('pointercancel', endDrag);
+
+  (function tick(t){
+    if (!dragging && spinning && !reduceMotion){
+      ry += 0.075;
+      bob = Math.sin(t * 0.0009) * 3.5;
+      camera();
+    }
+    requestAnimationFrame(tick);
+  })(0);
+
+  /* ---------- start ---------- */
+  buildCube();
+  camera();
+  paintMoves();
+  sync();
+})();
+</script>
+</body>
+</html>

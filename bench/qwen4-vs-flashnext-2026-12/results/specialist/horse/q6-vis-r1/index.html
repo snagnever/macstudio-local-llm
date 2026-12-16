@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Low-Poly Horse Gallop — Three.js</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #d6ecf5; }
+  canvas { display: block; }
+  #hud {
+    position: fixed; top: 18px; left: 22px;
+    font-family: system-ui, -apple-system, sans-serif;
+    color: #2b3a42; text-shadow: 0 1px 0 rgba(255,255,255,.7);
+    font-size: 20px; font-weight: 700; letter-spacing: .3px;
+    user-select: none; pointer-events: none;
+  }
+  #hud span {
+    display: block; font-size: 12px; font-weight: 500;
+    opacity: .65; margin-top: 2px; letter-spacing: .4px;
+  }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="hud">🐎 Low-Poly Gallop<span>procedural Three.js &middot; seamless loop</span></div>
+<script type="module">
+import * as THREE from 'three';
+
+/* ------------------------------------------------------------------ *
+ *  Setup
+ * ------------------------------------------------------------------ */
+const T = 0.9;          // stride period (seconds) — every animated term is
+                        // periodic in this, so the loop never "seams"
+const SPEED = 10;       // world scroll speed (units/s)
+
+const scene = new THREE.Scene();
+const SKY = 0xd6ecf5;
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 18, 46);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+const CAM_BASE = new THREE.Vector3(2.2, 2.4, 7.4);
+camera.position.copy(CAM_BASE);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+
+/* Lights */
+scene.add(new THREE.HemisphereLight(0xbfe3ff, 0x7ab648, 0.85));
+const sun = new THREE.DirectionalLight(0xfff2d9, 2.0);
+sun.position.set(7, 10, 5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -7;  sun.shadow.camera.right = 7;
+sun.shadow.camera.top = 7;    sun.shadow.camera.bottom = -7;
+sun.shadow.camera.near = 1;   sun.shadow.camera.far = 30;
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+
+/* ------------------------------------------------------------------ *
+ *  Helpers
+ * ------------------------------------------------------------------ */
+const COL = {
+  body: 0x9c6b3f, dark: 0x46301e, hoof: 0x2e2a26,
+  ground: 0x7ab648, track: 0xb5885a, rock: 0x9a9a92,
+  trunk: 0x6b4a2f, leaf: 0x3f7d3a, grass: 0x5ea23e,
+  dust: 0xd8c49a, eye: 0x1a1a1a,
+};
+
+const mat = (c, opts = {}) => new THREE.MeshStandardMaterial(
+  Object.assign({ color: c, flatShading: true, roughness: 0.95, metalness: 0 }, opts));
+
+function box(w, h, d, c, opts) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, opts));
+  m.castShadow = true;
+  return m;
+}
+const rand = (a, b) => a + Math.random() * (b - a);
+
+/* ------------------------------------------------------------------ *
+ *  Environment: ground, track, scenery (scrolls & wraps)
+ * ------------------------------------------------------------------ */
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 55), mat(COL.ground));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const track = new THREE.Mesh(new THREE.BoxGeometry(60, 0.05, 2.4), mat(COL.track));
+track.position.y = 0.025;
+track.receiveShadow = true;
+scene.add(track);
+
+const scenery = [];
+
+function addTree(x, z) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.55, 6), mat(COL.trunk));
+  trunk.position.y = 0.27; trunk.castShadow = true; g.add(trunk);
+  const leaf = mat(COL.leaf);
+  const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.0, 6), leaf);
+  c1.position.y = 0.95; c1.castShadow = true; g.add(c1);
+  const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.7, 6), leaf);
+  c2.position.y = 1.5; c2.castShadow = true; g.add(c2);
+  g.position.set(x, 0, z);
+  g.rotation.y = rand(0, Math.PI);
+  scene.add(g); scenery.push(g);
+}
+
+function addRock(x, z) {
+  const r = rand(0.14, 0.36);
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0),
+    mat(COL.rock).clone());
+  rock.material.color.offsetHSL(0, 0, rand(-0.06, 0.06));
+  rock.position.set(x, r * 0.45, z);
+  rock.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3));
+  rock.castShadow = true;
+  scene.add(rock); scenery.push(rock);
+}
+
+function addGrass(x, z) {
+  const g = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.3, 5), mat(COL.grass));
+  g.position.set(x, 0.15, z);
+  g.rotation.y = rand(0, Math.PI);
+  g.castShadow = true;
+  scene.add(g); scenery.push(g);
+}
+
+const zsBack = () => rand(-8.5, -1.8);
+const zsFar  = () => rand(1.8, 3.6);
+for (let i = 0; i < 8; i++)  addTree(rand(-14, 14), i < 6 ? rand(-8.5, -4) : zsFar());
+for (let i = 0; i < 9; i++)  addRock(rand(-14, 14), i % 2 ? zsBack() : zsFar());
+for (let i = 0; i < 26; i++) addGrass(rand(-14, 14), i % 2 ? rand(-3, -1.5) : rand(1.5, 3.4));
+
+/* Clouds (slow independent drift, gentle periodic bob) */
+const clouds = [];
+function addCloud(x, y, z) {
+  const g = new THREE.Group();
+  const m = mat(0xffffff, { roughness: 1 });
+  [[0, 0, 0, 0.55], [0.55, 0.08, 0.1, 0.38], [-0.5, 0.05, -0.05, 0.34], [0.15, 0.28, -0.1, 0.3]]
+    .forEach(([px, py, pz, r]) => {
+      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m);
+      puff.position.set(px, py, pz);
+      puff.scale.y = 0.62;
+      g.add(puff);
+    });
+  g.position.set(x, y, z);
+  scene.add(g); clouds.push(g);
+}
+addCloud(-7, 6.4, -12); addCloud(2, 7.2, -15); addCloud(10, 6.0, -11);
+
+/* ------------------------------------------------------------------ *
+ *  The horse — built entirely from primitives
+ * ------------------------------------------------------------------ */
+const BODY_Y = 1.26;
+const horse = new THREE.Group();
+horse.position.y = BODY_Y;
+scene.add(horse);
+
+/* Torso */
+const torsoMain = box(1.45, 0.72, 0.70, COL.body);
+const chest     = box(0.50, 0.78, 0.76, COL.body); chest.position.set(0.55, 0.03, 0);
+const rump      = box(0.55, 0.74, 0.74, COL.body); rump.position.set(-0.60, 0.02, 0);
+horse.add(torsoMain, chest, rump);
+
+/* Neck + mane */
+const neck = new THREE.Group();
+neck.position.set(0.78, 0.28, 0);
+const NECK_BASE = -0.62;
+neck.rotation.z = NECK_BASE;
+horse.add(neck);
+
+const neckMesh = box(0.34, 0.80, 0.44, COL.body);
+neckMesh.position.y = 0.34;
+neck.add(neckMesh);
+
+for (let i = 0; i < 3; i++) {
+  const strand = box(0.10, 0.22, 0.12, COL.dark);
+  strand.position.set(-0.16, 0.18 + i * 0.22, 0);
+  neck.add(strand);
+}
+
+/* Head */
+const HEAD_BASE = -0.45;
+const head = new THREE.Group();
+head.position.set(0.02, 0.72, 0);
+head.rotation.z = HEAD_BASE;
+neck.add(head);
+
+const skull  = box(0.46, 0.30, 0.36, COL.body); skull.position.set(0.16, 0.02, 0);
+const muzzle = box(0.22, 0.20, 0.26, COL.body); muzzle.position.set(0.44, -0.03, 0);
+const forelock = box(0.14, 0.16, 0.20, COL.dark); forelock.position.set(0.06, 0.18, 0);
+head.add(skull, muzzle, forelock);
+
+for (const s of [-1, 1]) {
+  const ear = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 4), mat(COL.body));
+  ear.position.set(0.0, 0.22, 0.11 * s);
+  ear.castShadow = true;
+  head.add(ear);
+  const eye = box(0.05, 0.06, 0.02, COL.eye, { roughness: 0.4 });
+  eye.position.set(0.20, 0.09, 0.185 * s);
+  head.add(eye);
+}
+
+/* Tail (3 nested segments so it can whip) */
+const tail = new THREE.Group();
+tail.position.set(-0.88, 0.30, 0);
+horse.add(tail);
+const TAIL_BASE = -1.05;
+tail.rotation.z = TAIL_BASE;
+const tailSegs = [];
+{
+  let parent = tail;
+  const sizes = [[0.16, 0.40], [0.13, 0.36], [0.09, 0.30]];
+  sizes.forEach(([w, l], i) => {
+    const seg = new THREE.Group();
+    seg.position.y = i === 0 ? 0 : -sizes[i - 1][1];
+    const m = box(w, l, w, COL.dark);
+    m.position.y = -l / 2;
+    seg.add(m);
+    parent.add(seg);
+    tailSegs.push(seg);
+    parent = seg;
+  });
+}
+
+/* Legs */
+const LEG_CFG = [
+  { x:  0.50, z:  0.27, phase: 0.0, amp: 0.72, fold: 1.05, attachY: -0.34 },
+  { x:  0.50, z: -0.27, phase: 0.3, amp: 0.72, fold: 1.05, attachY: -0.34 },
+  { x: -0.58, z:  0.27, phase: 2.2, amp: 0.92, fold: 1.40, attachY: -0.32 },
+  { x: -0.58, z: -0.27, phase: 2.5, amp: 0.92, fold: 1.40, attachY: -0.32 },
+];
+const legs = LEG_CFG.map(cfg => {
+  const g = new THREE.Group();
+  g.position.set(cfg.x, cfg.attachY, cfg.z);
+
+  const upper = box(0.18, 0.42, 0.18, COL.body);
+  upper.position.y = -0.21;
+  g.add(upper);
+
+  const knee = new THREE.Group();
+  knee.position.y = -0.42;
+  g.add(knee);
+
+  const lower = box(0.13, 0.35, 0.13, COL.body);
+  lower.position.y = -0.175;
+  knee.add(lower);
+
+  const hoof = box(0.15, 0.09, 0.19, COL.hoof);
+  hoof.position.set(0.01, -0.395, 0);
+  knee.add(hoof);
+
+  horse.add(g);
+  return { group: g, knee, ...cfg };
+});
+
+/* Dust puffs behind the gallop */
+const dust = [];
+for (let i = 0; i < 3; i++) {
+  const d = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.14, 0),
+    mat(COL.dust, { transparent: true, opacity: 0 }));
+  d.position.set(-1.05 - i * 0.18, 0.1, (i - 1) * 0.28);
+  scene.add(d);
+  dust.push(d);
+}
+
+/* ------------------------------------------------------------------ *
+ *  Animation — everything is a periodic function of the stride phase,
+ *  so the loop repeats perfectly with no visible seam.
+ * ------------------------------------------------------------------ */
+const clock = new THREE.Clock();
+let parallax = 0, parallaxTarget = 0;
+
+addEventListener('pointermove', (e) => {
+  parallaxTarget = (e.clientX / innerWidth) * 2 - 1;
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.getElapsedTime();
+  const p = (t % T) / T;            // stride phase 0..1
+  const a = p * Math.PI * 2;        // stride angle
+
+  /* Legs: hip swing + knee tuck during the recovery (forward) swing */
+  for (const leg of legs) {
+    const ph = a + leg.phase;
+    leg.group.rotation.z = leg.amp * Math.sin(ph);
+    const tuck = Math.max(0, Math.sin(ph + 0.55));
+    leg.knee.rotation.z = -leg.fold * Math.pow(tuck, 1.4);
+  }
+
+  /* Body bounce (2x stride frequency) + pitch + roll */
+  horse.position.y = BODY_Y + 0.06 * Math.sin(2 * a + 0.7) + 0.035 * Math.sin(a + 2.1);
+  horse.rotation.z = 0.05 * Math.sin(2 * a + 1.4);
+  horse.rotation.x = 0.04 * Math.sin(a + 0.4);
+
+  /* Head / neck counter-bob */
+  neck.rotation.z = NECK_BASE + 0.16 * Math.sin(2 * a + 2.2);
+  head.rotation.z = HEAD_BASE + 0.12 * Math.sin(2 * a + 2.9);
+
+  /* Tail whip */
+  tail.rotation.z = TAIL_BASE + 0.15 * Math.sin(2 * a + 1.0);
+  tailSegs.forEach((seg, i) => {
+    seg.rotation.z = 0.14 * Math.sin(2 * a + 1.0 + i * 0.8);
+    seg.rotation.x = 0.10 * Math.sin(a + i * 0.5);
+  });
+
+  /* Dust: scale/opacity ramp smoothly to zero at each cycle boundary */
+  dust.forEach((d, i) => {
+    const frac = (p + i / 3) % 1;
+    const s = Math.sin(Math.PI * frac);
+    d.scale.setScalar(0.3 + 1.3 * s);
+    d.material.opacity = 0.55 * s;
+  });
+
+  /* Scenery scrolls past; wrap off-screen (continuous — no seam) */
+  for (const item of scenery) {
+    item.position.x -= SPEED * dt;
+    if (item.position.x < -14) item.position.x += 28;
+  }
+  for (const c of clouds) {
+    c.position.x -= 1.0 * dt;
+    if (c.position.x < -20) c.position.x += 40;
+    c.position.y += Math.sin(t * 0.6 + c.position.z) * 0.0015;
+  }
+
+  /* Gentle camera sway synced to the stride */
+  parallax += (parallaxTarget - parallax) * 0.05;
+  camera.position.set(
+    CAM_BASE.x + parallax * 0.8,
+    CAM_BASE.y + 0.04 * Math.sin(2 * a + 0.5),
+    CAM_BASE.z);
+  camera.lookAt(0, 1.05, 0);
+
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+ "rubric": [
+  {
+   "item": "canvas: true",
+   "result": "fail"
+  },
+  {
+   "item": "text: Scramble",
+   "result": "pass"
+  },
+  {
+   "item": "text: Solve",
+   "result": "pass"
+  },
+  {
+   "item": "selector: button",
+   "result": "pass"
+  }
+ ],
+ "console_errors": [
+  "[76705:137563540:1210/185419.256220:INFO:CONSOLE:410] \"Uncaught ReferenceError: Cannot access 'norm' before initialization\", source: file:///index.html (410)"
+ ],
+ "frames": [
+  "frame-0.png",
+  "frame-1000.png",
+  "frame-2000.png",
+  "frame-4000.png"
+ ]
+}

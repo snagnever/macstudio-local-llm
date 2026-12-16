@@ -1,0 +1,131 @@
+{"kind": "final", "instance_id": "serverpod__skills-30", "language": "Dart", "passed": true, "reason": null, "source": "results/longtail-docker.md (15/12)"}
+{"kind": "final", "instance_id": "widgrensit__asobi-259", "language": "Erlang", "passed": true, "reason": null, "source": "results/longtail-docker.md (15/12)"}
+{"kind": "final", "instance_id": "neftedollar__fslangmcp-43", "language": "F#", "passed": true, "reason": null, "source": "results/longtail-docker.md (15/12)"}
+{"kind": "final", "instance_id": "jacquescarette__drasil-5334", "language": "Haskell", "passed": true, "reason": null, "source": "results/longtail-docker.md (15/12)"}
+{"kind": "final", "instance_id": "openwallet-foundation__multipaz-1582", "language": "Kotlin", "passed": true, "reason": null, "source": "results/longtail-docker.md (15/12)"}
+{"kind": "final", "instance_id": "jeong-sik__masc-22468", "language": "OCaml", "passed": true, "reason": null, "source": "results/longtail-docker.md (15/12)"}
+{"kind": "final", "instance_id": "johnynek__bosatsu-1699", "language": "Scala", "passed": true, "reason": null, "source": "results/longtail-docker.md (15/12)"}
+{"kind": "final", "instance_id": "umputun__agterm-318", "language": "Swift", "passed": true, "reason": null, "source": "results/longtail-docker.md (15/12)"}
+{"kind": "attempt", "instance_id": "samply__blaze-3960", "attempt": 1, "pull_rc": 0, "pull_s": 17.8, "harbor_rc": 0, "harbor_s": 27.0, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:07:23"}
+{"kind": "final", "instance_id": "samply__blaze-3960", "language": "Clojure", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "babashka__cli-162", "attempt": 1, "pull_rc": 0, "pull_s": 3.3, "harbor_rc": 0, "harbor_s": 26.0, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:07:52"}
+{"kind": "final", "instance_id": "babashka__cli-162", "language": "Clojure", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "kuhumcst__dannet-199", "attempt": 1, "pull_rc": 0, "pull_s": 8.6, "harbor_rc": 0, "harbor_s": 34.4, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:08:35"}
+{"kind": "final", "instance_id": "kuhumcst__dannet-199", "language": "Clojure", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "replikativ__spindel-29", "attempt": 1, "pull_rc": 0, "pull_s": 5.6, "harbor_rc": 0, "harbor_s": 28.3, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:09:09"}
+{"kind": "final", "instance_id": "replikativ__spindel-29", "language": "Clojure", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "samply__blaze-3368", "attempt": 1, "pull_rc": 0, "pull_s": 8.7, "harbor_rc": 0, "harbor_s": 595.9, "reward": 0.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:19:14"}
+{"kind": "attempt", "instance_id": "samply__blaze-3368", "attempt": 2, "pull_rc": 0, "pull_s": 0.9, "harbor_rc": 0, "harbor_s": 171.7, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:22:07"}
+{"kind": "final", "instance_id": "samply__blaze-3368", "language": "Clojure", "passed": true, "reason": null, "source": "triage", "attempts": 2}
+{"kind": "attempt", "instance_id": "flutter__packages-12032", "attempt": 1, "pull_rc": 0, "pull_s": 18.2, "harbor_rc": 0, "harbor_s": 65.6, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:23:30"}
+{"kind": "final", "instance_id": "flutter__packages-12032", "language": "Dart", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "leehack__mcp_dart-136", "attempt": 1, "pull_rc": 0, "pull_s": 4.9, "harbor_rc": 0, "harbor_s": 20.1, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:23:55"}
+{"kind": "final", "instance_id": "leehack__mcp_dart-136", "language": "Dart", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "dart-lang__native-2940", "attempt": 1, "pull_rc": 0, "pull_s": 5.6, "harbor_rc": 0, "harbor_s": 18.9, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:24:20"}
+{"kind": "final", "instance_id": "dart-lang__native-2940", "language": "Dart", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "dart-lang__native-2978", "attempt": 1, "pull_rc": 0, "pull_s": 6.2, "harbor_rc": 0, "harbor_s": 18.2, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:24:44"}
+{"kind": "final", "instance_id": "dart-lang__native-2978", "language": "Dart", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "tsutsu3__pi-hole-client-631", "attempt": 1, "pull_rc": 0, "pull_s": 11.4, "harbor_rc": 0, "harbor_s": 36.0, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:25:32"}
+{"kind": "final", "instance_id": "tsutsu3__pi-hole-client-631", "language": "Dart", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "epgsql__pooler-106", "attempt": 1, "pull_rc": 0, "pull_s": 3.6, "harbor_rc": 0, "harbor_s": 14.2, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:25:50"}
+{"kind": "final", "instance_id": "epgsql__pooler-106", "language": "Erlang", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "widgrensit__asobi-254", "attempt": 1, "pull_rc": 0, "pull_s": 6.6, "harbor_rc": 0, "harbor_s": 33.2, "reward": 0.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:26:29"}
+{"kind": "attempt", "instance_id": "widgrensit__asobi-254", "attempt": 2, "pull_rc": 0, "pull_s": 0.9, "harbor_rc": 0, "harbor_s": 32.2, "reward": 0.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:27:02"}
+{"kind": "final", "instance_id": "widgrensit__asobi-254", "language": "Erlang", "passed": false, "reason": "tests fail with the gold patch / tests fail with the gold patch", "source": "triage", "attempts": 2}
+{"kind": "attempt", "instance_id": "widgrensit__asobi-322", "attempt": 1, "pull_rc": 0, "pull_s": 8.3, "harbor_rc": 0, "harbor_s": 109.1, "reward": 0.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:29:00"}
+{"kind": "attempt", "instance_id": "widgrensit__asobi-322", "attempt": 2, "pull_rc": 0, "pull_s": 0.9, "harbor_rc": 0, "harbor_s": 107.3, "reward": 0.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:30:48"}
+{"kind": "final", "instance_id": "widgrensit__asobi-322", "language": "Erlang", "passed": false, "reason": "tests fail with the gold patch / tests fail with the gold patch", "source": "triage", "attempts": 2}
+{"kind": "attempt", "instance_id": "widgrensit__asobi-434", "attempt": 1, "pull_rc": 0, "pull_s": 20.9, "harbor_rc": 0, "harbor_s": 23.4, "reward": 0.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:31:32"}
+{"kind": "attempt", "instance_id": "widgrensit__asobi-434", "attempt": 2, "pull_rc": 0, "pull_s": 0.9, "harbor_rc": 0, "harbor_s": 21.7, "reward": 0.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:31:55"}
+{"kind": "final", "instance_id": "widgrensit__asobi-434", "language": "Erlang", "passed": false, "reason": "tests fail with the gold patch / tests fail with the gold patch", "source": "triage", "attempts": 2}
+{"kind": "attempt", "instance_id": "erlsci__iso8601-69", "attempt": 1, "pull_rc": 0, "pull_s": 3.9, "harbor_rc": 0, "harbor_s": 15.0, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:32:14"}
+{"kind": "final", "instance_id": "erlsci__iso8601-69", "language": "Erlang", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "rabbitmq__khepri-357", "attempt": 1, "pull_rc": 0, "pull_s": 3.5, "harbor_rc": 0, "harbor_s": 46.7, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:33:04"}
+{"kind": "final", "instance_id": "rabbitmq__khepri-357", "language": "Erlang", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "widgrensit__asobi-317", "attempt": 1, "pull_rc": 0, "pull_s": 6.3, "harbor_rc": 0, "harbor_s": 24.5, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:33:35"}
+{"kind": "final", "instance_id": "widgrensit__asobi-317", "language": "Erlang", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "tw0po1nt__fshttp.studio-37", "attempt": 1, "pull_rc": 0, "pull_s": 21.6, "harbor_rc": 0, "harbor_s": 42.2, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:34:39"}
+{"kind": "final", "instance_id": "tw0po1nt__fshttp.studio-37", "language": "F#", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "scottarbeit__grace-173", "attempt": 1, "pull_rc": 0, "pull_s": 30.1, "harbor_rc": 0, "harbor_s": 108.5, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:36:57"}
+{"kind": "final", "instance_id": "scottarbeit__grace-173", "language": "F#", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "scottarbeit__grace-136", "attempt": 1, "pull_rc": 0, "pull_s": 22.7, "harbor_rc": 0, "harbor_s": 98.6, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:38:59"}
+{"kind": "final", "instance_id": "scottarbeit__grace-136", "language": "F#", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "scottarbeit__grace-800", "attempt": 1, "pull_rc": 0, "pull_s": 24.8, "harbor_rc": 0, "harbor_s": 101.7, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:41:05"}
+{"kind": "final", "instance_id": "scottarbeit__grace-800", "language": "F#", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "scottarbeit__grace-793", "attempt": 1, "pull_rc": 0, "pull_s": 28.0, "harbor_rc": 0, "harbor_s": 81.7, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:42:55"}
+{"kind": "final", "instance_id": "scottarbeit__grace-793", "language": "F#", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "well-typed__hs-bindgen-2073", "attempt": 1, "pull_rc": 0, "pull_s": 20.8, "harbor_rc": 0, "harbor_s": 397.8, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:49:53"}
+{"kind": "final", "instance_id": "well-typed__hs-bindgen-2073", "language": "Haskell", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "jacquescarette__drasil-5082", "attempt": 1, "pull_rc": 0, "pull_s": 62.1, "harbor_rc": 0, "harbor_s": 146.6, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:53:22"}
+{"kind": "final", "instance_id": "jacquescarette__drasil-5082", "language": "Haskell", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "well-typed__hs-bindgen-2070", "attempt": 1, "pull_rc": 0, "pull_s": 29.6, "harbor_rc": 0, "harbor_s": 234.3, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 19:57:46"}
+{"kind": "final", "instance_id": "well-typed__hs-bindgen-2070", "language": "Haskell", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "intersectmbo__cardano-ledger-5671", "attempt": 1, "pull_rc": 0, "pull_s": 51.0, "harbor_rc": 0, "harbor_s": 511.5, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:07:08"}
+{"kind": "final", "instance_id": "intersectmbo__cardano-ledger-5671", "language": "Haskell", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "scrive__kitab-20", "attempt": 1, "pull_rc": 0, "pull_s": 123.2, "harbor_rc": 0, "harbor_s": 47.2, "reward": 0.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:09:59"}
+{"kind": "attempt", "instance_id": "scrive__kitab-20", "attempt": 2, "pull_rc": 0, "pull_s": 0.9, "harbor_rc": 0, "harbor_s": 43.2, "reward": 0.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:10:43"}
+{"kind": "final", "instance_id": "scrive__kitab-20", "language": "Haskell", "passed": false, "reason": "tests fail with the gold patch / tests fail with the gold patch", "source": "triage", "attempts": 2}
+{"kind": "attempt", "instance_id": "jappeace__hatter-126", "attempt": 1, "pull_rc": 0, "pull_s": 15.7, "harbor_rc": 0, "harbor_s": 62.1, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:12:00"}
+{"kind": "final", "instance_id": "jappeace__hatter-126", "language": "Haskell", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "stellio-hub__stellio-context-broker-1742", "attempt": 1, "pull_rc": 0, "pull_s": 22.3, "harbor_rc": 0, "harbor_s": 288.4, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:17:11"}
+{"kind": "final", "instance_id": "stellio-hub__stellio-context-broker-1742", "language": "Kotlin", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "livekit__client-sdk-android-874", "attempt": 1, "pull_rc": 0, "pull_s": 14.4, "harbor_rc": 0, "harbor_s": 361.8, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:23:27"}
+{"kind": "final", "instance_id": "livekit__client-sdk-android-874", "language": "Kotlin", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "greghib__void-1054", "attempt": 1, "pull_rc": 0, "pull_s": 32.1, "harbor_rc": 0, "harbor_s": 150.6, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:26:30"}
+{"kind": "final", "instance_id": "greghib__void-1054", "language": "Kotlin", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "home-assistant__android-7187", "attempt": 1, "pull_rc": 0, "pull_s": 97.2, "harbor_rc": 0, "harbor_s": 151.2, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:30:38"}
+{"kind": "final", "instance_id": "home-assistant__android-7187", "language": "Kotlin", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "esmuellert__codediff.nvim-410", "attempt": 1, "pull_rc": 0, "pull_s": 12.3, "harbor_rc": 0, "harbor_s": 28.6, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:31:19"}
+{"kind": "final", "instance_id": "esmuellert__codediff.nvim-410", "language": "Lua", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "obsidian-nvim__obsidian.nvim-913", "attempt": 1, "pull_rc": 0, "pull_s": 3.1, "harbor_rc": 0, "harbor_s": 12.5, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:31:35"}
+{"kind": "final", "instance_id": "obsidian-nvim__obsidian.nvim-913", "language": "Lua", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "tg123__myslot-116", "attempt": 1, "pull_rc": 0, "pull_s": 3.6, "harbor_rc": 0, "harbor_s": 10.9, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:31:49"}
+{"kind": "final", "instance_id": "tg123__myslot-116", "language": "Lua", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "lewis6991__gitsigns.nvim-1535", "attempt": 1, "pull_rc": 0, "pull_s": 4.0, "harbor_rc": 0, "harbor_s": 26.2, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:32:19"}
+{"kind": "final", "instance_id": "lewis6991__gitsigns.nvim-1535", "language": "Lua", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "mistweaverco__kulala.nvim-999", "attempt": 1, "pull_rc": 0, "pull_s": 5.5, "harbor_rc": 0, "harbor_s": 13.7, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:32:39"}
+{"kind": "final", "instance_id": "mistweaverco__kulala.nvim-999", "language": "Lua", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "jeong-sik__masc-23385", "attempt": 1, "pull_rc": 0, "pull_s": 46.4, "harbor_rc": 0, "harbor_s": 130.4, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:35:35"}
+{"kind": "final", "instance_id": "jeong-sik__masc-23385", "language": "OCaml", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "jeong-sik__masc-10169", "attempt": 1, "pull_rc": 0, "pull_s": 38.7, "harbor_rc": 0, "harbor_s": 108.7, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:38:03"}
+{"kind": "final", "instance_id": "jeong-sik__masc-10169", "language": "OCaml", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "jeong-sik__masc-4332", "attempt": 1, "pull_rc": 0, "pull_s": 50.3, "harbor_rc": 0, "harbor_s": 55.6, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:39:49"}
+{"kind": "final", "instance_id": "jeong-sik__masc-4332", "language": "OCaml", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "jeong-sik__masc-4675", "attempt": 1, "pull_rc": 0, "pull_s": 59.8, "harbor_rc": 0, "harbor_s": 98.0, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:42:27"}
+{"kind": "final", "instance_id": "jeong-sik__masc-4675", "language": "OCaml", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "pharmaverse__anca-1401", "attempt": 1, "pull_rc": 0, "pull_s": 59.6, "harbor_rc": 0, "harbor_s": 18.7, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:43:45"}
+{"kind": "final", "instance_id": "pharmaverse__anca-1401", "language": "R", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "rstudio__renv-2200", "attempt": 1, "pull_rc": 0, "pull_s": 4.9, "harbor_rc": 0, "harbor_s": 33.6, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:44:23"}
+{"kind": "final", "instance_id": "rstudio__renv-2200", "language": "R", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "rstudio__renv-2225", "attempt": 1, "pull_rc": 0, "pull_s": 4.6, "harbor_rc": 0, "harbor_s": 53.8, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:45:22"}
+{"kind": "final", "instance_id": "rstudio__renv-2225", "language": "R", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "ohdsi__cohortconstructor-741", "attempt": 1, "pull_rc": 0, "pull_s": 25.4, "harbor_rc": 0, "harbor_s": 51.4, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:46:39"}
+{"kind": "final", "instance_id": "ohdsi__cohortconstructor-741", "language": "R", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "rstudio__renv-2289", "attempt": 1, "pull_rc": 0, "pull_s": 4.6, "harbor_rc": 0, "harbor_s": 88.1, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:48:11"}
+{"kind": "final", "instance_id": "rstudio__renv-2289", "language": "R", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "johnynek__bosatsu-1928", "attempt": 1, "pull_rc": 0, "pull_s": 19.1, "harbor_rc": 0, "harbor_s": 170.0, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:51:20"}
+{"kind": "final", "instance_id": "johnynek__bosatsu-1928", "language": "Scala", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "scalalandio__chimney-876", "attempt": 1, "pull_rc": 0, "pull_s": 11.4, "harbor_rc": 0, "harbor_s": 180.0, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:54:32"}
+{"kind": "final", "instance_id": "scalalandio__chimney-876", "language": "Scala", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "nasa__fpp-906", "attempt": 1, "pull_rc": 0, "pull_s": 12.4, "harbor_rc": 0, "harbor_s": 121.0, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 20:56:45"}
+{"kind": "final", "instance_id": "nasa__fpp-906", "language": "Scala", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "johnynek__bosatsu-1922", "attempt": 1, "pull_rc": 0, "pull_s": 22.5, "harbor_rc": 0, "harbor_s": 316.8, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 21:02:24"}
+{"kind": "final", "instance_id": "johnynek__bosatsu-1922", "language": "Scala", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "apache__datafusion-comet-4429", "attempt": 1, "pull_rc": 0, "pull_s": 51.4, "harbor_rc": 0, "harbor_s": 1635.0, "reward": 0.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 21:30:31"}
+{"kind": "attempt", "instance_id": "apache__datafusion-comet-4429", "attempt": 2, "pull_rc": 0, "pull_s": 0.9, "harbor_rc": 0, "harbor_s": 2823.8, "reward": 0.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 22:17:36"}
+{"kind": "final", "instance_id": "apache__datafusion-comet-4429", "language": "Scala", "passed": false, "reason": "tests fail with the gold patch / tests fail with the gold patch", "source": "triage", "attempts": 2}
+{"kind": "attempt", "instance_id": "llm4s__llm4s-634", "attempt": 1, "pull_rc": 0, "pull_s": 25.4, "harbor_rc": 0, "harbor_s": 220.4, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 22:21:41"}
+{"kind": "final", "instance_id": "llm4s__llm4s-634", "language": "Scala", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "scalameta__metals-8357", "attempt": 1, "pull_rc": 0, "pull_s": 22.0, "harbor_rc": 0, "harbor_s": 228.5, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 22:25:52"}
+{"kind": "final", "instance_id": "scalameta__metals-8357", "language": "Scala", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "steipete__codexbar-1087", "attempt": 1, "pull_rc": 0, "pull_s": 18.2, "harbor_rc": 0, "harbor_s": 160.4, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 22:28:51"}
+{"kind": "final", "instance_id": "steipete__codexbar-1087", "language": "Swift", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "cocoanetics__swiftmcp-148", "attempt": 1, "pull_rc": 0, "pull_s": 20.6, "harbor_rc": 0, "harbor_s": 122.5, "reward": 0.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 22:31:14"}
+{"kind": "attempt", "instance_id": "cocoanetics__swiftmcp-148", "attempt": 2, "pull_rc": 0, "pull_s": 0.9, "harbor_rc": 0, "harbor_s": 125.5, "reward": 0.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 22:33:20"}
+{"kind": "final", "instance_id": "cocoanetics__swiftmcp-148", "language": "Swift", "passed": false, "reason": "tests fail with the gold patch / tests fail with the gold patch", "source": "triage", "attempts": 2}
+{"kind": "attempt", "instance_id": "corveil__crow-905", "attempt": 1, "pull_rc": 0, "pull_s": 4.9, "harbor_rc": 0, "harbor_s": 55.1, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 22:34:20"}
+{"kind": "final", "instance_id": "corveil__crow-905", "language": "Swift", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "openclaw__imsg-125", "attempt": 1, "pull_rc": 0, "pull_s": 6.1, "harbor_rc": 0, "harbor_s": 57.7, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 22:35:24"}
+{"kind": "final", "instance_id": "openclaw__imsg-125", "language": "Swift", "passed": true, "reason": null, "source": "triage", "attempts": 1}
+{"kind": "attempt", "instance_id": "phranck__tuikit-53", "attempt": 1, "pull_rc": 0, "pull_s": 6.1, "harbor_rc": 0, "harbor_s": 143.1, "reward": 1.0, "exception": null, "illegal_instruction": false, "end": "2026-12-15 22:37:53"}
+{"kind": "final", "instance_id": "phranck__tuikit-53", "language": "Swift", "passed": true, "reason": null, "source": "triage", "attempts": 1}

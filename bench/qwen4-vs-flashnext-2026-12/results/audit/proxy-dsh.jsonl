@@ -1,0 +1,14 @@
+{"t": 1796852685.078, "path": "/v1/chat/completions", "stripped": {}, "max_tokens": 128000, "reasoning_back": false}
+{"t": 1796852685.078, "path": "/v1/chat/completions", "stripped": {}, "max_tokens": 4096, "reasoning_back": false}
+{"t": 1796852697.967, "path": "/v1/chat/completions", "stripped": {}, "max_tokens": 128000, "reasoning_back": true}
+{"t": 1796852699.666, "path": "/v1/chat/completions", "stripped": {}, "max_tokens": 128000, "reasoning_back": true}
+{"t": 1796852701.166, "path": "/v1/chat/completions", "stripped": {}, "max_tokens": 128000, "reasoning_back": true}
+{"t": 1796852707.286, "path": "/v1/chat/completions", "stripped": {}, "max_tokens": 128000, "reasoning_back": true}
+{"t": 1796852709.707, "path": "/v1/chat/completions", "stripped": {}, "max_tokens": 128000, "reasoning_back": true}
+{"t": 1796852710.738, "path": "/v1/chat/completions", "stripped": {}, "max_tokens": 128000, "reasoning_back": true}
+{"t": 1796852712.763, "path": "/v1/chat/completions", "stripped": {}, "max_tokens": 128000, "reasoning_back": true}
+{"t": 1796852715.629, "path": "/v1/chat/completions", "stripped": {}, "max_tokens": 128000, "reasoning_back": true}
+{"t": 1796852719.849, "path": "/v1/chat/completions", "stripped": {}, "max_tokens": 128000, "reasoning_back": true}
+{"t": 1796852721.932, "path": "/v1/chat/completions", "stripped": {}, "max_tokens": 128000, "reasoning_back": true}
+{"t": 1796852723.306, "path": "/v1/chat/completions", "stripped": {}, "max_tokens": 128000, "reasoning_back": true}
+{"t": 1796852724.351, "path": "/v1/chat/completions", "stripped": {}, "max_tokens": 128000, "reasoning_back": true}

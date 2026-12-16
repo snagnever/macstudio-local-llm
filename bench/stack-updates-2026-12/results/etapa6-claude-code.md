@@ -1,5 +1,8 @@
 # Task 6: Pares do Claude Code (2026-12-07)
 
+> **Ressalva (09/12/2026): parâmetros fora da recomendação dos fabricantes.** Esta etapa usou o teto de saída do harness de 32768 (`harness.py`, `MAX_OUTPUT`), e os pares do Claude Code rodaram sem `CLAUDE_CODE_MAX_OUTPUT_TOKENS` (padrão do Claude Code). O fabricante recomenda até 131 072 tokens na resposta final e 262 144 no raciocínio, em tarefas de agente. A amostragem dos harnesses não foi auditada. Qwen4 em `xhigh` (padrão: `high`) e Inkling em `xhigh` (fabricante: `max`). Os números medidos não mudam; os vereditos do Qwen4 e do Inkling ficam suspensos até o reteste ([plano](../../qwen4-vs-flashnext-2026-12/plan.md)).
+
+
 **O `q4j` passa na regra "Claude Code" e o `i2sj` falha. O `i2sj` é o mais rápido dos três (wall do par 0.65 × e 0.74 × o do `k2j`), mas deixa 1 das 12 tarefas sem cumprir. O `q4j` cumpre as 12 e gasta cerca do dobro de tokens de saída do `k2j`.**
 
 Tarefas c e d ao mesmo tempo, contexto 131072, Claude Code 2.1.337, Splash 1.7.7. Fila `logs/chain-t6.sh`, com 3 boots por peso e perfil, na ordem do plano. `rc2` é o par simples. `rc2s` é o par com subagents.

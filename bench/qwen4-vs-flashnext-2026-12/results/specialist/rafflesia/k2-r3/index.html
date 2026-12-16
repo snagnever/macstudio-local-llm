@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RAFFLESIA — The Life of a Corpse Flower</title>
+<style>
+  :root{
+    --cream:#e9e3d2;
+    --copper:#c98a52;
+    --ink:#04070500;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
+  body{font-family:var(--serif);color:var(--cream);cursor:default}
+  #stage{position:fixed;inset:0}
+  canvas#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+  /* letterbox */
+  .bar{position:absolute;left:0;right:0;height:6.2vh;background:#000;z-index:6;pointer-events:none}
+  #barTop{top:0;box-shadow:0 1px 0 rgba(255,255,255,.05)}
+  #barBot{bottom:0}
+
+  /* slate / titles */
+  #slate{position:absolute;top:6.2vh;bottom:6.2vh;left:0;right:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;z-index:5;pointer-events:none;
+    opacity:0;transition:opacity 1.1s ease}
+  #slate .over{font-family:var(--mono);font-size:clamp(9px,1.05vw,13px);letter-spacing:.42em;
+    text-transform:uppercase;color:var(--copper);opacity:.9;margin:0 0 1.4vh}
+  #slate h1{font-size:clamp(34px,7.4vw,104px);letter-spacing:.34em;margin:0;font-weight:400;
+    text-indent:.34em;color:#f2ecdc;text-shadow:0 4px 40px rgba(0,0,0,.8)}
+  #slate .rule{width:min(46vw,420px);height:1px;background:linear-gradient(90deg,transparent,var(--copper),transparent);
+    margin:2.4vh 0 2vh;opacity:.75}
+  #slate p{max-width:52ch;font-size:clamp(12px,1.35vw,17px);line-height:1.75;margin:0;opacity:.82;font-style:italic}
+
+  /* captions */
+  #cap{position:absolute;left:min(7vw,92px);bottom:calc(15vh + 26px);max-width:min(46ch,640px);z-index:5;
+    pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .85s ease,transform .85s ease}
+  #cap.on{opacity:1;transform:none}
+  #cap .k{font-family:var(--mono);font-size:clamp(8px,.95vw,11px);letter-spacing:.4em;text-transform:uppercase;
+    color:var(--copper);margin:0 0 .8em}
+  #cap .b{font-size:clamp(14px,1.5vw,20px);line-height:1.62;margin:0;color:#ded7c5;
+    text-shadow:0 2px 22px rgba(0,0,0,.92),0 1px 3px rgba(0,0,0,.9)}
+
+  /* clock */
+  #clock{position:absolute;top:calc(6.2vh + 20px);right:min(7vw,92px);z-index:5;pointer-events:none;
+    font-family:var(--mono);font-size:clamp(8px,.92vw,11px);letter-spacing:.3em;text-transform:uppercase;
+    color:rgba(233,227,210,.5);text-align:right}
+
+  /* controls */
+  #ui{position:absolute;left:0;right:0;bottom:0;height:15vh;z-index:8;display:flex;align-items:center;
+    gap:16px;padding:0 min(7vw,92px);transition:opacity .6s ease;
+    background:linear-gradient(to top,rgba(0,0,0,.82),rgba(0,0,0,0))}
+  #ui.hide{opacity:0;pointer-events:none}
+  button{appearance:none;background:none;border:1px solid rgba(233,227,210,.28);color:var(--cream);
+    font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    padding:7px 12px;border-radius:2px;cursor:pointer;transition:.25s}
+  button:hover{border-color:var(--copper);color:var(--copper);background:rgba(201,138,82,.08)}
+  #tl{position:relative;flex:1;height:34px;cursor:pointer}
+  #track{position:absolute;left:0;right:0;top:16px;height:2px;background:rgba(233,227,210,.16)}
+  #fill{position:absolute;left:0;top:16px;height:2px;width:0;background:linear-gradient(90deg,#7d4a2c,var(--copper));
+    box-shadow:0 0 12px rgba(201,138,82,.5)}
+  .tick{position:absolute;top:11px;width:1px;height:12px;background:rgba(233,227,210,.3);transform:translateX(-.5px)}
+  .chap{position:absolute;top:0;transform:translateX(-50%);font-family:var(--mono);font-size:9px;
+    letter-spacing:.16em;color:rgba(233,227,210,.34);transition:.3s;user-select:none}
+  .chap.act{color:var(--copper);opacity:1}
+  #hint{position:absolute;left:min(7vw,92px);bottom:calc(15vh + 4px);z-index:7;font-family:var(--mono);
+    font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:rgba(233,227,210,.28);transition:opacity 1s}
+  @media (max-width:760px){ #cap{max-width:78vw} .chap{display:none} }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="view"></canvas>
+  <div class="bar" id="barTop"></div>
+  <div class="bar" id="barBot"></div>
+
+  <div id="slate">
+    <p class="over">A natural-history animation</p>
+    <h1>RAFFLESIA</h1>
+    <div class="rule"></div>
+    <p>The complete flowering of Arnold&rsquo;s corpse lily &mdash; a parasite that lives its whole life inside a grape vine, and appears to the world for seven days.</p>
+  </div>
+
+  <div id="cap"><p class="k"></p><p class="b"></p></div>
+  <div id="clock"></div>
+  <div id="hint">space &middot; play &nbsp;|&nbsp; &larr; &rarr; &middot; scrub &nbsp;|&nbsp; 1&ndash;4 &middot; speed &nbsp;|&nbsp; r &middot; restart</div>
+
+  <div id="ui">
+    <button id="play" aria-label="Play or pause">PAUSE</button>
+    <button id="spd">1&times;</button>
+    <button id="re">RESTART</button>
+    <div id="tl" aria-label="Timeline">
+      <div id="track"></div><div id="fill"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   RAFFLESIA — a procedural, biologically-structured lifecycle animation
+   Everything is generated at runtime: no images, no fonts, no libraries.
+   ===================================================================== */
+
+/* ------------------------------ math ------------------------------ */
+const TAU = Math.PI * 2, PI = Math.PI;
+const clamp = (v,a,b)=> v<a?a:(v>b?b:v);
+const clamp01 = v=> v<0?0:(v>1?1:v);
+const lerp  = (a,b,t)=> a+(b-a)*t;
+function ss(a,b,x){ const t=clamp01((x-a)/(b-a)); return t*t*(3-2*t); }           // smoothstep
+function es(a,b,x){ const t=clamp01((x-a)/(b-a)); return t*t*t*(t*(t*6-15)+10); }  // quintic
+function h1(a,b){ let n=(a*374761393 + b*668265263)|0; n=(n^(n>>>13))*1274126177|0; return ((n^(n>>>16))>>>0)/4294967296; }
+function vn2(x,y){
+  const i=Math.floor(x), j=Math.floor(y), fx=x-i, fy=y-j;
+  const u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy);
+  const a=h1(i,j), b=h1(i+1,j), c=h1(i,j+1), d=h1(i+1,j+1);
+  return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+}
+function fbm2(x,y){ return vn2(x,y)*0.56 + vn2(x*2.07+11.3,y*2.07-5.7)*0.29 + vn2(x*4.13-3.1,y*4.13+7.9)*0.15; }
+function bell(x,c,w){ const z=(x-c)/w; return Math.exp(-z*z); }
+function nrm3(v){ const l=Math.hypot(v[0],v[1],v[2])||1; v[0]/=l;v[1]/=l;v[2]/=l; return v; }
+function cr(a,b,c,d,t){ // catmull-rom component
+  const t2=t*t,t3=t2*t;
+  return 0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);
+}
+
+/* wart / spot field: returns 0..1 bump at nearest jittered lattice point */
+function wartField(x,y,rad){
+  const xi=Math.floor(x), yi=Math.floor(y);
+  let best=1e9;
+  for(let j=-1;j<=1;j++) for(let i=-1;i<=1;i++){
+    const gx=xi+i, gy=yi+j;
+    const px=gx+0.18+0.64*h1(gx*7+3,gy*13-5);
+    const py=gy+0.18+0.64*h1(gx*11-2,gy*5+9);
+    const dx=x-px, dy=y-py, d=dx*dx+dy*dy;
+    if(d<best) best=d;
+  }
+  best=Math.sqrt(best)/rad;
+  return best>=1?0:(1-best)*(1-best);
+}
+
+/* --------------------------- narrative ---------------------------- */
+const DUR = 140; // seconds at 1x
+const CAPTIONS = [
+ {t:0.006,dur:0.052,k:"I · Infection",
+  b:"A Rafflesia seed, wiped from the fur of a shrew or a tree rat, settles in a crevice of a <i>Tetrastigma</i> grape vine and germinates straight into the bark."},
+ {t:0.062,dur:0.050,k:"",
+  b:"Inside the host it spreads as a fungal-like strand — the haustorium. The plant grows no leaves, no stems, no roots, and makes no chlorophyll. It is a thread living inside a vine."},
+ {t:0.121,dur:0.056,k:"II · The knob",
+  b:"Two hundred to three hundred days after infection, a rounded swelling — the bud knot — splits the bark and pushes out into the light."},
+ {t:0.196,dur:0.058,k:"III · The bud",
+  b:"For six to nine months the bud swells: green, banded, warty, gathering to the size of a cabbage. Five seams run from apex to base. They are the five lobes, fused."},
+ {t:0.262,dur:0.060,k:"",
+  b:"The bud darkens from green to liver-brown. Inside, the sex organs mature, the frilled diaphragm forms, and the tissue begins to generate heat."},
+ {t:0.348,dur:0.056,k:"IV · Anthesis",
+  b:"On a humid morning the seams split from the apex downward. In three to five hours the five lobes peel outward and the flower opens."},
+ {t:0.410,dur:0.054,k:"",
+  b:"The scent arrives — dimethyl disulfide, isovaleric acid, the chemistry of a carcass — and the diaphragm contracts and releases in pulses, throwing off plumes."},
+ {t:0.474,dur:0.058,k:"V · Full bloom",
+  b:"<i>Rafflesia arnoldii</i>: up to a metre across and ten kilograms of leathery crimson lobes. The largest single flower on Earth, borne on a vine."},
+ {t:0.538,dur:0.058,k:"",
+  b:"Carrion flies, lured by heat and rot, land on the warty disc and slide down the diaphragm. As the ring contracts they are pressed against the anthers, and pollen dusts their backs."},
+ {t:0.602,dur:0.056,k:"",
+  b:"The plant is dioecious: male flowers and female flowers grow on separate vines, often metres apart, each blooming on a schedule it cannot know."},
+ {t:0.664,dur:0.052,k:"",
+  b:"Most flowers go unvisited; wild pollination is measured in single percentages. Saving one often means clearing undergrowth so a fly can cross between two buds."},
+ {t:0.748,dur:0.056,k:"VI · Senescence",
+  b:"By the fifth day the lobes blacken from the margins inward. The warts weep, the disc softens to a black mass, and the diaphragm collapses over it."},
+ {t:0.810,dur:0.056,k:"",
+  b:"The flower rots where it stands. Above ground, nothing of the plant remains but a scar on the vine — and, inside, the thread, already building the next bud."},
+ {t:0.884,dur:0.080,k:"Epilogue",
+  b:"Fewer than thirty species of Rafflesia are known, and most are threatened. Lose the vine, and you lose the flower: the largest, foullest, most patient parasite in the plant kingdom."}
+];
+const CHAPTERS = [
+ {n:"I",  name:"Infection",  t:0.000},
+ {n:"II", name:"Knob",       t:0.115},
+ {n:"III",name:"Bud",        t:0.190},
+ {n:"IV", name:"Anthesis",   t:0.345},
+ {n:"V",  name:"Bloom",      t:0.470},
+ {n:"VI", name:"Senescence", t:0.745}
+];
+function clockLabel(t){
+  if(t<0.115) return "DAY "+String(Math.round(lerp(0,64,t/0.115))).padStart(3,"0")+" · SPORE";
+  if(t<0.190) return "DAY "+Math.round(lerp(200,300,(t-0.115)/0.075))+" · BUD KNOT";
+  if(t<0.345){ const d=lerp(305,565,(t-0.190)/0.155);
+    return "MONTH "+String(Math.floor(d/30)).padStart(2,"0")+" · DAY "+String(Math.round(d%30)).padStart(2,"0"); }
+  if(t<0.470) return "BLOOM · DAY 1";
+  if(t<0.745) return "BLOOM · DAY "+(1+Math.round(lerp(1,4,(t-0.470)/0.275)));
+  return "BLOOM · DAY "+(5+Math.round(lerp(0,2,(t-0.745)/0.255)));
+}
+
+/* --------------------------- geometry ----------------------------- */
+const HR = 0.60;                       // throat radius, world units
+const VC = [[-3.2,-1.35,-1.85],[-2.05,-0.66,-1.05],[-1.05,-0.20,-0.52],[-0.32,0.05,-0.20],
+           [ 0.55,-0.02, 0.06],[ 1.55,-0.52,-0.16],[ 2.60,-1.30,-0.78],[ 3.62,-2.28,-1.52]];
+const VSEGS = VC.length-1;
+function vineAt(s,o){
+  const u=clamp01(s)*VSEGS; let i=Math.floor(u); if(i>=VSEGS)i=VSEGS-1;
+  const t=u-i, p=(k)=>VC[clamp(i+k,0,VSEGS)];
+  o[0]=cr(p(-1)[0],p(0)[0],p(1)[0],p(2)[0],t);
+  o[1]=cr(p(-1)[1],p(0)[1],p(1)[1],p(2)[1],t);
+  o[2]=cr(p(-1)[2],p(0)[2],p(1)[2],p(2)[2],t);
+  return o;
+}
+function vineTan(s,o){ const e=0.0015; const a=vineAt(clamp01(s-e),[0,0,0]), b=vineAt(clamp01(s+e),[0,0,0]);
+  o[0]=b[0]-a[0];o[1]=b[1]-a[1];o[2]=b[2]-a[2]; return nrm3(o); }
+
+const knotS = 0.50;
+const B0 = vineAt(knotS,[0,0,0]);                  // ossuary base = vine centreline
+const KS = [B0[0], B0[1]+0.135, B0[2]];            // bud-knot centre (growth origin)
+
+/* per-lobe data */
+const LT = [0,1,2,3,4].map(i=>i*TAU/5);
+
+/* Flower local frame: z = 0 sits on the vine centreline (the ossuary).
+   The throat rim lands at z = ZTHR. All profiles are in units of HR. */
+const Z0 = 2.32;                 // neck length
+const ZTHR = 0.38 + Z0;          // throat rim height
+
+/* urn (perianth tube + neck) profile: [r,z] */
+const P_URN = [[0.16,0.02],[0.22,0.20],[0.30,0.40],[0.40,0.62],[0.52,0.85],[0.64,1.08],
+               [0.73,1.32],[0.79,1.57],[0.83,1.82],[0.85,2.07],[0.87,2.30],[0.91,2.44],
+               [0.97,2.57],[1.02,2.655],[1.04,2.70]];
+/* throat inner wall */
+const P_IN = [[1.00,2.715],[0.88,2.595],[0.76,2.41],[0.67,2.16],[0.61,1.86],[0.575,1.53],[0.56,1.26]];
+/* column: shaft, apical crown, anther zone */
+const P_COL = [[0.02,2.02],[0.125,2.065],[0.132,2.16],[0.118,2.30],[0.124,2.42],[0.142,2.545],
+               [0.225,2.603],[0.212,2.638],[0.09,2.650],[0.02,2.643]];
+/* basal disc annulus */
+const P_DISC = [[0.285,2.235],[0.40,2.22],[0.505,2.185],[0.565,2.145]];
+
+function profileAt(P,t,o){
+  const n=P.length-1, u=clamp01(t)*n; let i=Math.floor(u); if(i>=n)i=n-1;
+  const f=u-i; o[0]=lerp(P[i][0],P[i+1][0],f); o[1]=lerp(P[i][1],P[i+1][1],f); return o;
+}
+
+/* lobe surface: closed (dome) ↔ reflexed (open), interpolated by S.open */
+function lobeSurf(i,u,v,S,out){
+  const open=S.open, dec=S.dec;
+  const ch=Math.cos(u*PI*0.5), sh=Math.sin(u*PI*0.5);
+  const rc = 1.04*Math.pow(ch<0?0:ch,0.55) + 0.02;
+  const zc = 0.38 + 0.62*Math.pow(sh<0?0:sh,0.80);
+  const ro = 1.04 + 0.46*Math.pow(u,0.85);
+  const zo = 0.38 + 0.10*Math.sin(PI*Math.min(1,u*1.25)) - 0.24*Math.pow(u,1.5)
+                   - 0.52*dec*Math.pow(u,1.7);
+  const ac = 0.20*Math.pow(1-0.62*u,0.72);
+  const ao = 0.20*(1-0.40*Math.pow(u,1.5));
+  const av = lerp(ac,ao,open);
+  const th = LT[i] + v*av;
+  const bowl = -(0.055+0.155*u)*v*v + (0.030+0.190*dec)*u*v*v;
+  const edge = 0.075*u*Math.pow(Math.abs(v),3.2) - 0.085*dec*u*v*v;
+  const rip  = 0.013*Math.sin(v*PI*4.5)*u + 0.009*Math.sin(u*22.0)*v*v;
+  out[0]=lerp(rc,ro,open)+bowl+edge+rip;   // radial (units HR)
+  out[1]=lerp(zc,zo,open)+Z0;              // height (units HR)
+  out[2]=th;                               // azimuth
+  out[3]=av;                               // half-angle at u
+  return out;
+}
+
+/* --------------------------- canvases ----------------------------- */
+const cvs = document.getElementById("view");
+const ctx = cvs.getContext("2d");
+const CANFIL = (function(){ try{ const c=document.createElement("canvas").getContext("2d");
+  c.filter="blur(2px)"; return c.filter==="blur(2px)"; }catch(e){ return false; } })();
+const blurStr = v=> CANFIL ? "blur("+v.toFixed(2)+"px)" : "none";
+
+let W=0,H=0,DPR=1,W2=0,H2=0;
+const bgC=document.createElement("canvas"), bgX=bgC.getContext("2d");
+const farC=document.createElement("canvas"), farX=farC.getContext("2d");
+const midC=document.createElement("canvas"), midX=midC.getContext("2d");
+const nearC=document.createElement("canvas"),nearX=nearC.getContext("2d");
+const fxC=document.createElement("canvas"),   fxX=fxC.getContext("2d");
+const bloomC=document.createElement("canvas"),bloomX=bloomC.getContext("2d");
+let vigC=null, gradeC=null, grainC=null;
+
+/* --------------------------- materials ---------------------------- */
+const M_LOBE=1,M_URN=2,M_IN=3,M_DIA=4,M_DISC=5,M_COL=6,M_ANt=7,M_VINE=8,M_LEAF=9;
+
+/* colour cache (5 bits per channel) */
+const CST=new Array(32768);
+function q255(c){ return c<=0?0:(c>=1?31:(c*31.0001)|0); }
+function colStr(r,g,b){ const i=(r<<10)|(g<<5)|b; let s=CST[i];
+  if(s===undefined){ s="rgb("+(r*8+4)+","+(g*8+4)+","+(b*8+4)+")"; CST[i]=s; } return s; }
+
+/* --------------------------- the mesh ----------------------------- */
+function MB(){ return {mat:[],pu:[],pv:[],pw:[],a:[],b:[],c:[],fm:[],fl:[],fr:[],groups:[]}; }
+function vadd(M,mat,u,v,w){ M.mat.push(mat); M.pu.push(u); M.pv.push(v); M.pw.push(w); return M.mat.length-1; }
+function fadd(M,a,b,c,mat,layer,rev){ M.a.push(a);M.b.push(b);M.c.push(c);M.fm.push(mat);M.fl.push(layer);M.fr.push(rev?1:0); }
+function qadd(M,a,b,c,d,mat,layer,rev){
+  if(rev){ fadd(M,a,c,b,mat,layer,1); fadd(M,a,d,c,mat,layer,1); }
+  else   { fadd(M,a,b,c,mat,layer,0); fadd(M,a,c,d,mat,layer,0); }
+}
+function finish(M){
+  const nv=M.mat.length, nf=M.a.length;
+  const O={ nv:nv, nf:nf,
+    mat:new Uint8Array(M.mat), prm:new Float32Array(nv*3),
+    a:new Uint16Array(M.a), b:new Uint16Array(M.b), c:new Uint16Array(M.c),
+    fmat:new Uint8Array(M.fm), flay:new Uint8Array(M.fl), frev:new Uint8Array(M.fr),
+    vpos:new Float32Array(nv*3), vnrm:new Float32Array(nv*3), vcol:new Float32Array(nv*3),
+    vcolB:new Float32Array(nv*3),
+    pp:new Float32Array(nv*4), vis:new Uint8Array(nv),
+    key:new Float32Array(nf), depth:new Float32Array(nf), order:new Int32Array(nf),
+    groups:M.groups };
+  for(let i=0;i<nv;i++){ O.prm[i*3]=M.pu[i]; O.prm[i*3+1]=M.pv[i]; O.prm[i*3+2]=M.pw[i]; }
+  return O;
+}
+
+function buildFlower(Q){
+  const M=MB();
+  const NU=Q.lnU, NV=Q.lnV, NS=Q.urnS, NR=Q.urnR, ND=Q.diaR, NC=Q.colR, NCS=Q.colS, NDS=4;
+  /* lobes (both surfaces share one sheet) */
+  const lb=M.mat.length;
+  for(let i=0;i<5;i++) for(let j=0;j<=NU;j++) for(let k=0;k<=NV;k++) vadd(M,M_LOBE,j/NU,-1+2*k/NV, i);
+  for(let i=0;i<5;i++) for(let j=0;j<NU;j++) for(let k=0;k<NV;k++){
+    const base=lb+i*(NU+1)*(NV+1)+j*(NV+1)+k;
+    qadd(M, base, base+(NV+1), base+(NV+2), base+1, M_LOBE, 1, false);
+  }
+  M.groups.push({kind:0,start:lb,n:5*(NU+1)*(NV+1),a:NU,b:NV});
+
+  function revolve(P,mat,rows,segs,layer,rev,kind){
+    const st=M.mat.length;
+    for(let j=0;j<=rows;j++) for(let k=0;k<=segs;k++) vadd(M,mat,j/rows,k/segs*TAU,0);
+    for(let j=0;j<rows;j++) for(let k=0;k<segs;k++){
+      const base=st+j*(segs+1)+k;
+      qadd(M, base, base+(segs+1), base+(segs+2), base+1, mat, layer, rev);
+    }
+    M.groups.push({kind:kind,start:st,n:(rows+1)*(segs+1),a:rows,b:segs});
+  }
+  revolve(P_URN,M_URN,NR,NS,1,false,1);
+  revolve(P_IN ,M_IN ,6,NS,1,true ,2);
+  revolve(P_COL,M_COL,NC,NCS,1,false,5);
+
+  /* basal disc */
+  { const st=M.mat.length;
+    for(let j=0;j<=NDS;j++) for(let k=0;k<=NS;k++) vadd(M,M_DISC,j/NDS,k/NS*TAU,0);
+    for(let j=0;j<NDS;j++) for(let k=0;k<NS;k++){ const base=st+j*(NS+1)+k;
+      qadd(M, base, base+(NS+1), base+(NS+2), base+1, M_DISC, 1, true); }
+    M.groups.push({kind:4,start:st,n:(NDS+1)*(NS+1),a:NDS,b:NS}); }
+
+  /* diaphragm */
+  { const st=M.mat.length;
+    for(let j=0;j<=ND;j++) for(let k=0;k<=NS;k++) vadd(M,M_DIA,j/ND,k/NS*TAU,0);
+    for(let j=0;j<ND;j++) for(let k=0;k<NS;k++){ const base=st+j*(NS+1)+k;
+      qadd(M, base, base+(NS+1), base+(NS+2), base+1, M_DIA, 1, true); }
+    M.groups.push({kind:3,start:st,n:(ND+1)*(NS+1),a:ND,b:NS}); }
+
+  /* anther fringe on the disc rim */
+  { const cells=16, st=M.mat.length;
+    for(let i=0;i<cells;i++){ const a=i/cells*TAU;
+      vadd(M,M_ANt,a,0,0.285); vadd(M,M_ANt,a,0.5,0.40); vadd(M,M_ANt,a,1,0.50); vadd(M,M_ANt,a,0.5,0.30); }
+    for(let i=0;i<cells;i++){ const s=st+i*4;
+      fadd(M,s+1,s+2,s+3,M_ANt,1,1); fadd(M,s+1,s+3,s+0,M_ANt,1,1); }
+    M.groups.push({kind:6,start:st,n:cells*4,a:cells,b:1}); }
+
+  /* apical anther tuft */
+  { const cells=14, st=M.mat.length;
+    for(let i=0;i<cells;i++){ const a=i/cells*TAU;
+      vadd(M,M_ANt,a,0,0.205); vadd(M,M_ANt,a,0,0.246); vadd(M,M_ANt,a,0,0.372); }
+    for(let i=0;i<cells;i++){ const s=st+i*3; fadd(M,s,s+2,s+1,M_ANt,1,0); }
+    M.groups.push({kind:7,start:st,n:cells*3,a:cells,b:1}); }
+
+  return finish(M);
+}
+
+function buildVine(Q){
+  const M=MB();
+  const st=M.mat.length, rows=Q.vineSeg, side=Q.vineSide;
+  for(let i=0;i<=rows;i++) for(let j=0;j<side;j++) vadd(M,M_VINE,i/rows,j/side*TAU,0);
+  for(let i=0;i<rows;i++) for(let j=0;j<side;j++){
+    const base=st+i*(side+1)+j;
+    qadd(M, base, base+(side+1), base+(side+2), base+1, M_VINE, 0, false);
+  }
+  M.groups.push({kind:8,start:st,n:(rows+1)*(side+1),a:rows,b:side});
+
+  /* Tetrastigma leaves along the vine */
+  const LS=[[0.06,0.9],[0.16,-2.1],[0.28,1.7],[0.72,-1.2],[0.84,2.4],[0.94,0.4],[0.40,3.5],[0.62,-2.9]];
+  for(let li=0; li<LS.length; li++){
+    const s=LS[li][0], roll=LS[li][1];
+    const stL=M.mat.length;
+    const pts=11;
+    for(let lf=0; lf<3; lf++){
+      const sc=(lf===0?1:0.74)*(0.55+0.34*h1(li*5+lf,7));
+      for(let k=0;k<=pts;k++){ const th=k/pts*TAU;
+        const lx=0.5+0.5*Math.cos(th), ly=0.30*Math.sin(th)*(1-0.28*Math.cos(th));
+        vadd(M,M_LEAF, stL+lf*(pts+2)+1, k, (lf? (lf===1?1:-1):0)); // k stores perimeter; lf stored via idx math
+        M.pw[M.pw.length-1]=sc; M.pv[M.pv.length-1]=k; M.pu[M.pu.length-1]=lx;
+        M.prm; // (filled by updateVineLeaves)
+        M.leafPush && M.leafPush();
+        M.lx=lx; M.ly=ly;
+        M.px_=lx; M.py_=ly;
+        M.lastK=k;
+        M.pz_=0;
+        M.p2_=0;
+      }
+      vadd(M,M_LEAF,0,0,0);
+    }
+    M.groups.push({kind:9,start:stL,n:3*(pts+2),a:li,b:roll});
+    /* petiole quad */
+    const pp=M.mat.length;
+    vadd(M,M_VINE,0,0,0); vadd(M,M_VINE,0,0,0); vadd(M,M_VINE,0,0,0); vadd(M,M_VINE,0,0,0);
+    fadd(M,pp,pp+1,pp+2,M_VINE,0,0); fadd(M,pp,pp+2,pp+3,M_VINE,0,0);
+    M.groups.push({kind:10,start:pp,n:4,a:li,b:roll});
+  }
+  return finish(M);
+}
+
+/* leaves need their own transform data: store per-vertex local coords */
+function leafLocal(lf,k,pts){
+  if(k===0) return [0,0,0];
+  const th=(k-1)/pts*TAU;
+  return [0.5+0.5*Math.cos(th), 0.30*Math.sin(th)*(1-0.28*Math.cos(th)),0];
+}
+
+/* ---------------------- per-frame flower update ------------------- */
+const _ls=[0,0,0,0], _lp=[0,0,0], _lp2=[0,0,0];
+function updateFlower(F,S){
+  const pos=F.vpos, nrm=F.vnrm, col=F.vcol, colB=F.vcolB, prm=F.prm, groups=F.groups;
+  const tx=S.tiltX, ty=S.tiltY, cx=Math.cos(tx), sx=Math.sin(tx), cy=Math.cos(ty), sy=Math.sin(ty);
+  const bs=S.bud, s2=bs*bs, open=S.open, dec=S.dec, dia=S.dia, mat=S.mat;
+  const ap=0.13+0.87*dia, arch=(0.20+0.80*dia)*(1-0.85*dec);
+
+  function put(i,lx,ly,lz,nx,ny,nz){
+    const y1=ly*cx-lz*sx, z1=ly*sx+lz*cx;
+    const x2=lx*cy+z1*sy, z2=-lx*sy+z1*cy;
+    const wx=B0[0]+x2, wy=B0[1]+y1, wz=B0[2]+z2;
+    const j=i*3;
+    pos[j]  =KS[0]+bs*(wx-KS[0]);
+    pos[j+1]=KS[1]+bs*(wy-KS[1]);
+    pos[j+2]=KS[2]+bs*(wz-KS[2]);
+    /* normal: rotate, then re-derive sign for closed-bud shrink (normals stay) */
+    const m1=ny*cx-nz*sx, n1=ny*sx+nz*cx;
+    const m2=nx*cy+n1*sy, n2=-nx*sy+n1*cy;
+    nrm[j]=m2; nrm[j+1]=m1; nrm[j+2]=n2;
+  }
+
+  for(const g of groups){
+    if(g.kind===0){ /* lobes */
+      const NU=g.a, NV=g.b, rows=NU+1, cols=NV+1;
+      for(let i=0;i<5;i++){
+        for(let j=0;j<=NU;j++){
+          const u=j/NU;
+          for(let k=0;k<=NV;k++){
+            const v=-1+2*k/NV;
+            const idx=g.start+i*rows*cols+j*cols+k;
+            /* position */
+            lobeSurf(i,u,v,S,_ls);
+            const r=_ls[0]*HR, th=_ls[2], z=_ls[1]*HR;
+            /* analytic normal from the meridian slope */
+            const e=0.5/NU;
+            lobeSurf(i,clamp01(u-e),v,S,_lp); const r1=_lp[0], z1=_lp[1];
+            lobeSurf(i,Math.min(1,u+e),v,S,_lp2); const r2=_lp2[0], z2=_lp2[1];
+            let dr=(r2-r1), dz=(z2-z1);
+            let nr=dz, nz=-dr;
+            const nl=Math.hypot(nr,nz)||1; nr/=nl; nz/=nl;
+            put(idx, Math.cos(th)*r, Math.sin(th)*r, z, nr*Math.cos(th), nr*Math.sin(th), nz);
+            /* colours: adaxial (inner) and abaxial (outer) */
+            const c1=idx*3;
+            colLobeInner(u,v,i,S,col,c1);
+            colLobeOuter(u,v,i,S,colB,c1);
+          }
+        }
+      }
+    }
+    else if(g.kind===1 || g.kind===2 || g.kind===5){
+      const P = g.kind===1?P_URN:(g.kind===2?P_IN:P_COL);
+      const rows=g.a, segs=g.b;
+      for(let j=0;j<=rows;j++){
+        const t=j/rows;
+        profileAt(P,t,_lp); let r=_lp[0], z=_lp[1];
+        profileAt(P,Math.max(0,t-0.5/rows),_lp); const r1=_lp[0],z1=_lp[1];
+        profileAt(P,Math.min(1,t+0.5/rows),_lp2); const r2=_lp2[0],z2=_lp2[1];
+        if(g.kind===1){ const sag=1+0.18*dec*Math.pow(t,6); r*=sag; }
+        const dr=r2-r1, dz=z2-z1;
+        let nr=dz, nz=-dr; const nl=Math.hypot(nr,nz)||1; nr/=nl; nz/=nl;
+        for(let k=0;k<=segs;k++){
+          const th=k/segs*TAU, idx=g.start+j*(segs+1)+k;
+          let rr=r;
+          if(g.kind===1) rr*=1+0.045*Math.cos(5*(th-PI/5));
+          put(idx, Math.cos(th)*rr*HR, Math.sin(th)*rr*HR, z*HR,
+                   nr*Math.cos(th), nr*Math.sin(th), nz);
+          const c=idx*3;
+          if(g.kind===1) colUrn(t,th,S,col,c);
+          else if(g.kind===2) colThroat(t,th,S,col,c);
+          else colColumn(t,th,S,col,c);
+          colB[c]=col[c];colB[c+1]=col[c+1];colB[c+2]=col[c+2];
+        }
+      }
+    }
+    else if(g.kind===3){ /* diaphragm */
+      const rows=g.a, segs=g.b;
+      for(let j=0;j<=rows;j++){
+        const q=j/rows*0.94+0.06;
+        const r=0.50+0.45*q;
+        const z=-0.14+0.48*q+Z0+arch*Math.sin(PI*q);
+        const dr=0.45, dz=0.48+arch*PI*Math.cos(PI*q);
+        let nr=dz, nz=-dr; const nl=Math.hypot(nr,nz)||1; nr/=nl; nz/=nl;
+        for(let k=0;k<=segs;k++){
+          const th=k/segs*TAU, idx=g.start+j*(segs+1)+k;
+          const fr=1+0.022*Math.sin(13*th)*(q*q);
+          put(idx, Math.cos(th)*r*HR, Math.sin(th)*r*HR, (z+0.012*Math.sin(15*th)*q*q)*HR,
+                   nr*Math.cos(th), nr*Math.sin(th), nz);
+          const c=idx*3; colDia(q,th,S,col,c);
+          colB[c]=col[c];colB[c+1]=col[c+1];colB[c+2]=col[c+2];
+        }
+      }
+    }
+    else if(g.kind===4){ /* basal disc */
+      const rows=g.a, segs=g.b;
+      for(let j=0;j<=rows;j++){
+        profileAt(P_DISC,j/rows,_lp); const r=_lp[0], z=_lp[1];
+        profileAt(P_DISC,Math.max(0,j/rows-0.5/rows),_lp); const r1=_lp[0],z1=_lp[1];
+        profileAt(P_DISC,Math.min(1,j/rows+0.5/rows),_lp2); const r2=_lp2[0],z2=_lp2[1];
+        const dr=r2-r1, dz=z2-z1;
+        let nr=dz, nz=-dr; let nl=Math.hypot(nr,nz)||1; nr/=nl; nz/=nl;
+        for(let k=0;k<=segs;k++){
+          const th=k/segs*TAU, idx=g.start+j*(segs+1)+k;
+          const w=0.012*wartField(Math.cos(th)*r*9,Math.sin(th)*r*9,0.7);
+          put(idx, Math.cos(th)*r*HR, Math.sin(th)*r*HR, (z+w)*HR,
+                   nr*Math.cos(th), nr*Math.sin(th), nz);
+          const c=idx*3; colDisc(j/rows,th,S,col,c);
+          colB[c]=col[c];colB[c+1]=col[c+1];colB[c+2]=col[c+2];
+        }
+      }
+    }
+    else if(g.kind===6){ /* anther fringe */
+      const cells=g.a;
+      for(let i=0;i<cells;i++){
+        const th=g.start? prm[(g.start+i*4)*3] : 0;
+        const slots=[[0.285,Z0-0.075],[0.455,Z0-0.135],[0.395,Z0-0.275],[0.30,Z0-0.175]];
+        for(let k=0;k<4;k++){
+          const idx=g.start+i*4+k, sp=slots[k];
+          const dr=sp[0], dz=sp[1]*(1-0.35*dec);
+          put(idx, Math.cos(th)*dr*HR, Math.sin(th)*dr*HR, (dz-0.02*dec)*HR,
+                   Math.cos(th)*0.55, Math.sin(th)*0.55, -0.83);
+          const c=idx*3;
+          const rot=es(0.745,1,S.t);
+          col[c]=lerp(126,44,rot); col[c+1]=lerp(74,26,rot); col[c+2]=lerp(46,20,rot);
+          colB[c]=col[c];colB[c+1]=col[c+1];colB[c+2]=col[c+2];
+        }
+      }
+    }
+    else if(g.kind===7){ /* apical tuft */
+      for(let i=0;i<g.a;i++){
+        const th=prm[(g.start+i*3)*3];
+        const slots=[[0.205,Z0+0.300],[0.238,Z0+0.318],[0.196,Z0+0.404-0.06*dec]];
+        for(let k=0;k<3;k++){
+          const idx=g.start+i*3+k, sp=slots[k];
+          put(idx, Math.cos(th)*sp[0]*HR, Math.sin(th)*sp[0]*HR, sp[1]*HR,
+                   Math.cos(th)*0.7, Math.sin(th)*0.7, 0.7);
+          const c=idx*3;
+          col[c]=88;col[c+1]=38;col[c+2]=34;
+          colB[c]=col[c];colB[c+1]=col[c+1];colB[c+2]=col[c+2];
+        }
+      }
+    }
+  }
+}
+
+/* ------------------------- colour functions ----------------------- */
+function mixc(o,br,bg,bb,t){ o[0]+=(br-o[0])*t; o[1]+=(bg-o[1])*t; o[2]+=(bb-o[2])*t; }
+function setRot(o,S,u,v){
+  const d=S.dec*(0.35+0.72*u+0.42*Math.abs(v));
+  if(d>0) mixc(o,20,13,11,Math.min(0.95,d));
+}
+function colLobeInner(u,v,i,S,o,c){
+  const t1=es(0.0,0.30,u), t2=es(0.60,1.0,u);
+  let r=92+104*t1-52*t2, g=18+9*t1-4*t2, b=22+7*t1-3*t2;
+  const m1=es(0.30,0.44,u)*(1-es(0.80,0.94,u))*Math.max(0,1-Math.abs(v)/0.74);
+  const m2=es(0.06,0.20,u)*(1-es(0.52,0.70,u))*Math.max(0,1-Math.abs(v)/0.36);
+  const w1=wartField(u*8.4+i*2.7, v*4.6, 0.46)*m1;
+  const w2=wartField(u*19.0+i*5.1, v*13.0, 0.42)*m2;
+  const w=Math.min(1,(w1+w2*0.85)*(0.72+0.28*S.mat));
+  r=r+(230-r)*w*0.94; g=g+(216-g)*w*0.94; b=b+(178-b)*w*0.94;
+  o[c]=r; o[c+1]=g; o[c+2]=b;
+  const arr=[o[c],o[c+1],o[c+2]]; setRot(arr,S,u,v*0.8);
+  o[c]=arr[0];o[c+1]=arr[1];o[c+2]=arr[2];
+  if(w>0.02){ const rot=S.dec*0.9; o[c]=lerp(o[c],150*w,rot*0.5); o[c+1]=lerp(o[c+1],112*w,rot*0.5); o[c+2]=lerp(o[c+2],58*w,rot*0.5); }
+}
+function colLobeOuter(u,v,i,S,o,c){
+  const band=0.5+0.5*Math.sin(u*23.0+fbm2(u*7+i*3,v*4)*1.6);
+  const m=S.mat;
+  let r=lerp(84+30*band, 104+34*u, m);
+  let g=lerp(78+22*band,  38+7*u, m);
+  let b=lerp(58+16*band,  32+5*u, m);
+  const w=wartField(u*7.2+i*4.3, v*3.7, 0.40)*es(0.05,0.42,u)*(1-es(0.86,1,u));
+  r+=w*30; g+=w*27; b+=w*20;
+  o[c]=r;o[c+1]=g;o[c+2]=b;
+  const arr=[o[c],o[c+1],o[c+2]]; setRot(arr,S,u*0.8,v*0.6);
+  o[c]=arr[0];o[c+1]=arr[1];o[c+2]=arr[2];
+}
+function colUrn(t,th,S,o,c){
+  const m=S.mat, bud=1-S.open;
+  const band=0.5+0.5*Math.sin((1-t)*27+fbm2(t*10,th*2.2)*1.7);
+  let r=lerp(lerp(72+26*band,58+22*band,m), 96+26*band, m*0.55);
+  let g=lerp(lerp(74+22*band,38+12*band,m), 40+14*band, m*0.55);
+  let b=lerp(lerp(56+16*band,32+ 9*band,m), 34+10*band, m*0.55);
+  const w=wartField(t*30,th*4.5,0.42)*0.6;
+  r+=w*26;g+=w*22;b+=w*16;
+  o[c]=r;o[c+1]=g;o[c+2]=b;
+  const arr=[o[c],o[c+1],o[c+2]];
+  const d=S.dec*(0.4+0.6*t); if(d>0) mixc(arr,22,14,12,Math.min(0.92,d));
+  o[c]=arr[0];o[c+1]=arr[1];o[c+2]=arr[2];
+}
+function colThroat(t,th,S,o,c){
+  const w=wartField(t*26+2.2,th*5.0,0.45);
+  let r=54+w*46, g=18+w*36, b=20+w*26;
+  o[c]=r;o[c+1]=g;o[c+2]=b;
+  const arr=[o[c],o[c+1],o[c+2]];
+  const d=S.dec*(0.45+0.5*t); if(d>0) mixc(arr,19,12,10,Math.min(0.93,d));
+  o[c]=arr[0];o[c+1]=arr[1];o[c+2]=arr[2];
+}
+function colDia(q,th,S,o,c){
+  const w=wartField(q*14,th*3.4,0.40);
+  const rim=es(0.72,1.0,q);
+  let r=lerp(84,150,rim*0.8)+w*34, g=lerp(24,116,rim*0.8)+w*28, b=lerp(28,92,rim*0.8)+w*20;
+  o[c]=r;o[c+1]=g;o[c+2]=b;
+  const arr=[o[c],o[c+1],o[c+2]];
+  const d=S.dec*(0.5+0.5*q); if(d>0) mixc(arr,21,13,11,Math.min(0.94,d));
+  o[c]=arr[0];o[c+1]=arr[1];o[c+2]=arr[2];
+}
+function colDisc(q,th,S,o,c){
+  const w=wartField(q*18,th*4.2,0.42);
+  let r=116+w*84, g=64+w*60, b=34+w*40;
+  o[c]=r;o[c+1]=g;o[c+2]=b;
+  const arr=[o[c],o[c+1],o[c+2]];
+  const d=S.dec*(0.45+0.55*q); if(d>0) mixc(arr,24,15,11,Math.min(0.93,d));
+  o[c]=arr[0];o[c+1]=arr[1];o[c+2]=arr[2];
+}
+function colColumn(t,th,S,o,c){
+  const apical=es(0.68,0.92,t);
+  const w=wartField(t*22,th*3.8,0.40)*apical;
+  let r=lerp(96,138,apical)+w*62, g=lerp(26,72,apical)+w*48, b=lerp(30,46,apical)+w*32;
+  o[c]=r;o[c+1]=g;o[c+2]=b;
+  const arr=[o[c],o[c+1],o[c+2]];
+  const d=S.dec*(0.4+0.6*t); if(d>0) mixc(arr,20,13,11,Math.min(0.93,d));
+  o[c]=arr[0];o[c+1]=arr[1];o[c+2]=arr[2];
+}
+
+/* --------------------------- vine update -------------------------- */
+const _vp=[0,0,0],_vt=[0,0,0],_vt2=[0,0,0],_n1=[0,0,0],_u1=[0,0,0];
+function buildVineStatic(M,Q){
+  const rows=Q.vineSeg, side=Q.vineSide;
+  const g=M.groups.find(g=>g.kind===8);
+  const pos=M.vpos,nrm=M.vnrm,col=M.vcol,colB=M.vcolB,prm=M.prm;
+  let nx=[1,0,0],ux=[0,1,0];
+  for(let i=0;i<=rows;i++){
+    const s=i/rows;
+    vineAt(s,_vp); vineTan(s,_vt);
+    if(i===0){
+      let ax=[_vt[1]*0-_vt[2]*1, _vt[2]*0-_vt[0]*0, _vt[0]*1-_vt[1]*0];
+      nx=nrm3(ax); ux=[nx[1]*_vt[2]-nx[2]*_vt[1], nx[2]*_vt[0]-nx[0]*_vt[2], nx[0]*_vt[1]-nx[1]*_vt[0]];
+      ux=nrm3(ux);
+    } else {
+      /* parallel transport */
+      const ax=[_vt2[1]*_vt[2]-_vt2[2]*_vt[1], _vt2[2]*_vt[0]-_vt2[0]*_vt[2], _vt2[0]*_vt[1]-_vt2[1]*_vt[0]];
+      const al=Math.hypot(ax[0],ax[1],ax[2]);
+      if(al>1e-7){
+        ax=nrm3(ax); const ang=Math.acos(clamp(_vt2[0]*_vt[0]+_vt2[1]*_vt[1]+_vt2[2]*_vt[2],-1,1));
+        nx=nrm3(rotAxis(nx,ax,ang));
+      }
+      const d=nx[0]*_vt[0]+nx[1]*_vt[1]+nx[2]*_vt[2];
+      nx=nrm3([nx[0]-_vt[0]*d,nx[1]-_vt[1]*d,nx[2]-_vt[2]*d]);
+      ux=[nx[1]*_vt[2]-nx[2]*_vt[1], nx[2]*_vt[0]-nx[0]*_vt[2], nx[0]*_vt[1]-nx[1]*_vt[0]];
+      ux=nrm3(ux);
+    }
+    _vt2[0]=_vt[0];_vt2[1]=_vt[1];_vt2[2]=_vt[2];
+    const knot=Math.exp(-Math.pow((s-knotS)/0.075,2));
+    for(let j=0;j<=side;j++){
+      const a=j/side*TAU, idx=g.start+i*(side+1)+j, k=idx*3;
+      const rr=0.115*(1+0.34*fbm2(s*34,a*1.7)+0.85*knot);
+      const ca=Math.cos(a), sa=Math.sin(a);
+      pos[k]  =_vp[0]+(nx[0]*ca+ux[0]*sa)*rr;
+      pos[k+1]=_vp[1]+(nx[1]*ca+ux[1]*sa)*rr;
+      pos[k+2]=_vp[2]+(nx[2]*ca+ux[2]*sa)*rr;
+      nrm[k]=nx[0]*ca+ux[0]*sa; nrm[k+1]=nx[1]*ca+ux[1]*sa; nrm[k+2]=nx[2]*ca+ux[2]*sa;
+      const up=Math.max(0,nrm[k+2]);
+      const moss=clamp01((fbm2(s*11+3.7,a*0.55+8.1)-0.42)*2.1)*(0.25+0.75*up);
+      const m=fbm2(s*46,a*2.3);
+      let r=58+40*m, gg=50+30*m, b=42+22*m;
+      r=lerp(r,52+42*moss,moss*0.82); gg=lerp(gg,84+52*moss,moss*0.82); b=lerp(b,40+26*moss,moss*0.82);
+      col[k]=r;col[k+1]=gg;col[k+2]=b; colB[k]=r;colB[k+1]=gg;colB[k+2]=b;
+      prm[idx*3]=s; prm[idx*3+1]=a;
+    }
+  }
+  /* leaves + petioles */
+  for(const grp of M.groups){
+    if(grp.kind===9){
+      const s=grp.a, roll=grp.b, pts=11;
+      vineAt(s,_vp); vineTan(s,_vt);
+      let upv=[0,0,1];
+      let pet=[_vt[1]*upv[2]-_vt[2]*upv[1], _vt[2]*upv[0]-_vt[0]*upv[2], _vt[0]*upv[1]-_vt[1]*upv[0]];
+      pet=nrm3(pet);
+      const lift=0.62;
+      pet=[pet[0]+0, pet[1]*1+lift, pet[2]]; pet=nrm3(pet);
+      const axi=[pet[1]*_vt[2]-pet[2]*_vt[1], pet[2]*_vt[0]-pet[0]*_vt[2], pet[0]*_vt[1]-pet[1]*_vt[0]];
+      const bn=nrm3(axi);
+      for(let lf=0;lf<3;lf++){
+        const sc=(lf===0?1:0.72)*(0.62+0.30*h1(grp.start+lf,11));
+        const spread=lf===0?0:(lf===1?0.62:-0.62);
+        const dir=nrm3(rotAxis(rotAxis(pet,bn,spread),pet,roll*0.18*(lf===1?1:-1)));
+        const side=nrm3(rotAxis(bn,pet,spread));
+        const up2=nrm3([dir[1]*side[2]-dir[2]*side[1], dir[2]*side[0]-dir[0]*side[2], dir[0]*side[1]-dir[1]*side[0]]);
+        const off=lf===0?0:0.34;
+        const ox=_vp[0]+dir[0]*0.10+pet[0]*0.10, oy=_vp[1]+dir[1]*0.10+pet[1]*0.10+0.06, oz=_vp[2]+dir[2]*0.10+pet[2]*0.10;
+        const len=(0.62+0.30*h1(grp.start+lf,3))*sc*1.25, wid=len*0.52;
+        for(let k=0;k<=pts;k++){
+          const idx=grp.start+lf*(pts+2)+k, c=idx*3;
+          const lx=k===0?0.06:0.5+0.5*Math.cos((k-1)/pts*TAU);
+          const ly=k===0?0:0.30*Math.sin((k-1)/pts*TAU)*(1-0.28*Math.cos((k-1)/pts*TAU));
+          const px=ox+dir[0]*(lx-0.06)*len+side[0]*ly*wid*2.2;
+          const py=oy+dir[1]*(lx-0.06)*len+side[1]*ly*wid*2.2;
+          const pz=oz+dir[2]*(lx-0.06)*len+side[2]*ly*wid*2.2;
+          const bend=-0.16*len*lx*lx;
+          pos[c]=px+up2[0]*bend; pos[c+1]=py+up2[1]*bend; pos[c+2]=pz+up2[2]*bend;
+          nrm[c]=up2[0];nrm[c+1]=up2[1];nrm[c+2]=up2[2];
+          const v=fbm2(lx*5+lf,ly*7+grp.start);
+          col[c]=34+40*v; col[c+1]=58+46*v; col[c+2]=28+26*v;
+          colB[c]=30+24*v; colB[c+1]=44+30*v; colB[c+2]=24+18*v;
+        }
+        const idx=grp.start+lf*(pts+2)+pts+1, c=idx*3;
+        pos[c]=ox;pos[c+1]=oy;pos[c+2]=oz; nrm[c]=up2[0];nrm[c+1]=up2[1];nrm[c+2]=up2[2];
+        col[c]=48;col[c+1]=62;col[c+2]=36; colB[c]=48;colB[c+1]=62;colB[c+2]=36;
+      }
+    }
+    else if(grp.kind===10){
+      const s=grp.a, roll=grp.b;
+      vineAt(s,_vp); vineTan(s,_vt);
+      let pet=[_vt[1]*1-_vt[2]*0, _vt[2]*0-_vt[0]*0, _vt[0]*0-_vt[1]*0];
+      pet=nrm3([_vt[1]*0-_vt[2]*0.4,_vt[2]*0.4-_vt[0]*0+_vt[2]*0.2,_vt[0]*0.4-_vt[1]*0.4]);
+      const knot=[_vp[0],_vp[1]+0.135,_vp[2]];
+      const d=[knot[0]-_vp[0],knot[1]-_vp[1],knot[2]-_vp[2]];
+      for(let k=0;k<4;k++){
+        const idx=grp.start+k, c=idx*3;
+        const sg=(k===1||k===2)?1:-1;
+        pos[c]=_vp[0]+d[0]*0.55+sg*0.09; pos[c+1]=_vp[1]+d[1]*0.55+0.06; pos[c+2]=_vp[2]+d[2]*0.55+sg*0.06;
+        nrm[c]=0;nrm[c+1]=1;nrm[c+2]=0;
+        col[c]=60;col[c+1]=54;col[c+2]=44; colB[c]=60;colB[c+1]=54;colB[c+2]=44;
+      }
+    }
+  }
+}
+function rotAxis(v,ax,ang){
+  const c=Math.cos(ang), s=Math.sin(ang);
+  const d=ax[0]*v[0]+ax[1]*v[1]+ax[2]*v[2];
+  const cx=ax[1]*v[2]-ax[2]*v[1], cy=ax[2]*v[0]-ax[0]*v[2], cz=ax[0]*v[1]-ax[1]*v[0];
+  return [v[0]*c+cx*s+ax[0]*d*(1-c), v[1]*c+cy*s+ax[1]*d*(1-c), v[2]*c+cz*s+ax[2]*d*(1-c)];
+}
+
+/* ----------------------------- camera ----------------------------- */
+const CAM=[
+ {t:0.000,p:[-2.85, 1.30, 3.25],g:[-1.10,-0.10,-0.35],f:0.585},
+ {t:0.100,p:[ 0.42, 0.42, 1.62],g:[ 0.11, 0.20,-0.06],f:0.575},
+ {t:0.185,p:[ 0.92, 0.72, 2.42],g:[ 0.11, 0.26,-0.06],f:0.545},
+ {t:0.300,p:[-0.48, 0.44, 1.34],g:[ 0.11, 0.34,-0.06],f:0.615},
+ {t:0.346,p:[-0.86, 0.62, 1.78],g:[ 0.11, 0.38,-0.06],f:0.640},
+ {t:0.400,p:[-1.22, 0.92, 2.28],g:[ 0.11, 0.42,-0.06],f:0.700},
+ {t:0.470,p:[-1.72, 1.42, 2.92],g:[ 0.11, 0.44,-0.06],f:0.760},
+ {t:0.575,p:[ 1.55, 1.86, 2.86],g:[ 0.11, 0.40,-0.06],f:0.790},
+ {t:0.745,p:[-2.02, 1.72, 3.10],g:[ 0.11, 0.30,-0.06],f:0.820},
+ {t:0.880,p:[-2.32, 1.55, 3.32],g:[ 0.11, 0.16,-0.06],f:0.850},
+ {t:1.000,p:[ 1.35, 2.55, 5.05],g:[ 0.11,-0.18,-0.06],f:0.940}
+];
+const cam={px:0,py:0,pz:0,r:[1,0,0],u:[0,1,0],f:[0,0,1],focal:600,dof:1};
+function updateCamera(t,now){
+  let i=0; while(i<CAM.length-2 && CAM[i+1].t<t) i++;
+  const A=CAM[i], B=CAM[i+1];
+  const u=es(A.t,B.t,t);
+  const P=[lerp(A.p[0],B.p[0],u),lerp(A.p[1],B.p[1],u),lerp(A.p[2],B.p[2],u)];
+  const G=[lerp(A.g[0],B.g[0],u),lerp(A.g[1],B.g[1],u),lerp(A.g[2],B.g[2],u)];
+  const fov=lerp(A.f,B.f,u);
+  const shake=REDUCED?0.25:1;
+  P[0]+=Math.sin(now*0.13)*0.055*shake+Math.sin(now*0.41+1.7)*0.012*shake;
+  P[1]+=Math.sin(now*0.17+2.1)*0.045*shake+Math.cos(now*0.63)*0.008*shake;
+  P[2]+=Math.sin(now*0.091+0.6)*0.05*shake;
+  G[0]+=Math.sin(now*0.11+1.1)*0.02*shake;
+  G[1]+=Math.sin(now*0.15+0.3)*0.018*shake;
+  cam.px=P[0];cam.py=P[1];cam.pz=P[2];
+  cam.f=nrm3([G[0]-P[0],G[1]-P[1],G[2]-P[2]]);
+  let r=[cam.f[1]*1-0*cam.f[2], 0*cam.f[2]-cam.f[0]*1, cam.f[0]*0-cam.f[1]*0];
+  r=nrm3([cam.f[1]*0-0*cam.f[2], 0-cam.f[0]*1, cam.f[0]*1-0]);
+  r=nrm3([cam.f[1], 0, -cam.f[0]]);
+  const roll=Math.sin(now*0.07)*0.02*shake;
+  r=nrm3(rotAxis(r,cam.f,roll));
+  cam.r=r;
+  cam.u=[cam.f[1]*r[2]-cam.f[2]*r[1], cam.f[2]*r[0]-cam.f[0]*r[2], cam.f[0]*r[1]-cam.f[1]*r[0]];
+  cam.focal=(H*0.5)/Math.tan(fov*0.5);
+  cam.d=Math.hypot(G[0]-P[0],G[1]-P[1],G[2]-P[2]);
+  cam.dof=lerp(0.85,2.9,t*t)+0.35;
+}
+const _pj=[0,0,0,0];
+function proj(x,y,z,out){
+  const dx=x-cam.px, dy=y-cam.py, dz=z-cam.pz;
+  const zc=dx*cam.f[0]+dy*cam.f[1]+dz*cam.f[2];
+  if(zc<0.03) return false;
+  const xc=dx*cam.r[0]+dy*cam.r[1]+dz*cam.r[2];
+  const yc=dx*cam.u[0]+dy*cam.u[1]+dz*cam.u[2];
+  const k=cam.focal/zc;
+  out[0]=W2+xc*k; out[1]=H2-yc*k; out[2]=zc; out[3]=k;
+  return true;
+}
+
+/* ------------------------- lighting & state ----------------------- */
+const LKEY=nrm3([-0.46,-0.44,0.77]);
+const LFILL=nrm3([0.33,0.62,-0.71]);
+function computeState(t,now){
+  const S={};
+  S.t=t; S.now=now;
+  S.bud    = 0.055+0.945*es(0.098,0.336,t);
+  S.open   = es(0.352,0.462,t);
+  S.dec    = es(0.748,1.0,t);
+  S.mat    = es(0.190,0.425,t);
+  const breath=0.5+0.5*Math.sin(now*0.70)+0.5*Math.sin(now*0.31+1.9);
+  S.dia    = S.open*clamp01(0.12+0.88*(0.5+0.5*Math.sin(now*0.78)))*(1-0.85*S.dec);
+  S.tiltX  = 0.10-0.30*S.dec+Math.sin(now*0.19)*0.028+Math.sin(now*0.071)*0.016;
+  S.tiltY  = Math.sin(now*0.123+2.4)*0.035+Math.sin(now*0.047)*0.02;
+  S.sun    = clamp(0.30+0.85*bell(t,0.40,0.13)+0.62*bell(t,0.60,0.20)-0.42*ss(0.76,1,t),0.16,1.28);
+  S.keyI   = 0.55+0.85*S.sun;
+  S.fillI  = 0.26+0.10*S.sun;
+  S.amb    = [0.115+0.05*S.sun, 0.145+0.055*S.sun, 0.125+0.045*S.sun];
+  S.sss    = [1.02,0.19,0.11];
+  S.rim    = [0.26,0.31,0.27];
+  S.exp    = 1.0+0.10*bell(t,0.452,0.028);
+  S.scent  = clamp01(es(0.392,0.50,t)-0.55*ss(0.84,0.99,t));
+  S.xray   = clamp01(1-ss(0.078,0.128,t));
+  S.rayI   = 0.45+0.75*S.sun;
+  S.grade  = [lerp(0.86,1.0,S.sun),lerp(0.92,1.0,S.sun),lerp(1.10,1.0,S.sun)];
+  return S;
+}
+
+/* -------------------------- mesh drawing -------------------------- */
+const _sh=[0,0,0];
+function shade(S,b,bi,nx,ny,nz,px,py,pz,mat,vv,uu,out){
+  let vx=S?0:0;
+  const dx=cam.px-px, dy=cam.py-py, dz=cam.pz-pz;
+  const dl=Math.sqrt(dx*dx+dy*dy+dz*dz)||1;
+  const ndx=dx/dl,ndy=dy/dl,ndz=dz/dl;
+  const kd=nx*LKEY[0]+ny*LKEY[1]+nz*LKEY[2];
+  const kdw=(kd+0.45)/1.45;
+  let kf=nx*LFILL[0]+ny*LFILL[1]+nz*LFILL[2]; if(kf<0)kf=0;
+  const hemi=0.55+0.45*nz;
+  let fr=1-(nx*ndx+ny*ndy+nz*ndz); fr=fr*fr*fr;
+  let tr=(-kd+0.30)/1.30; tr=tr>0?tr*tr*tr:0;
+  let thin=0.10;
+  if(mat===M_LOBE) thin=0.26+0.80*vv*vv;
+  else if(mat===M_URN) thin=0.15;
+  else if(mat===M_DIA) thin=0.22+0.26*(1-uu);
+  else if(mat===M_LEAF) thin=0.55;
+  const ki=S.keyI*kdw, fi=S.fillI*kf, am=S.amb, ex=S.exp, sc=S.sss, rm=S.rim;
+  const br=b[bi]/255, bg=b[bi+1]/255, bb=b[bi+2]/255;
+  let r=(br*(am[0]*hemi+ki+fi*0.6)+tr*thin*sc[0]*0.62+fr*rm[0]*0.42)*ex;
+  let g=(bg*(am[1]*hemi+ki*0.92+fi*0.95)+tr*thin*sc[1]*0.62+fr*rm[1]*0.42)*ex;
+  let bl=(bb*(am[2]*hemi+ki*0.78+fi*1.15)+tr*thin*sc[2]*0.62+fr*rm[2]*0.42)*ex;
+  r=r*1.06-0.028; g=g*1.06-0.028; bl=bl*1.06-0.028;
+  out[0]=q255(r); out[1]=q255(g); out[2]=q255(bl);
+}
+function drawMesh(M,g,layer,S){
+  const vp=M.vpos, vn=M.vnrm, vc=M.vcol, vc2=M.vcolB, a=M.a,b=M.b,c=M.c;
+  const pp=M.pp, vis=M.vis;
+  for(let i=0,n=M.nv;i<n;i++){
+    const j=i*3,k=i*4;
+    const dx=vp[j]-cam.px, dy=vp[j+1]-cam.py, dz=vp[j+2]-cam.pz;
+    const zc=dx*cam.f[0]+dy*cam.f[1]+dz*cam.f[2];
+    if(zc>0.035){
+      const xc=dx*cam.r[0]+dy*cam.r[1]+dz*cam.r[2];
+      const yc=dx*cam.u[0]+dy*cam.u[1]+dz*cam.u[2];
+      const kk=cam.focal/zc;
+      pp[k]=W2+xc*kk; pp[k+1]=H2-yc*kk; pp[k+2]=zc; pp[k+3]=kk; vis[i]=1;
+    } else vis[i]=0;
+  }
+  let cnt=0; const ord=M.order, key=M.key;
+  for(let f=0,n=M.nf;f<n;f++){
+    if(M.flay[f]!==layer) continue;
+    const ia=a[f],ib=b[f],ic=c[f];
+    if(!(vis[ia]&&vis[ib]&&vis[ic])) continue;
+    const k=(pp[ia*4+2]+pp[ib*4+2]+pp[ic*4+2])*0.333;
+    key[f]=k; ord[cnt++]=f;
+  }
+  const list=Array.prototype.slice.call(ord.subarray(0,cnt));
+  list.sort((A,B)=>key[B]-key[A]);
+  const nrm=M.vnrm;
+  let last=null, has=false;
+  g.globalCompositeOperation="source-over";
+  for(let n=0;n<list.length;n++){
+    const f=list[n];
+    const ia=a[f],ib=b[f],ic=c[f];
+    let nx=nrm[ia*3]+nrm[ib*3]+nrm[ic*3];
+    let ny=nrm[ia*3+1]+nrm[ib*3+1]+nrm[ic*3+1];
+    let nz=nrm[ia*3+2]+nrm[ib*3+2]+nrm[ic*3+2];
+    const px=(vp[ia*3]+vp[ib*3]+vp[ic*3])*0.333;
+    const py=(vp[ia*3+1]+vp[ib*3+1]+vp[ic*3+1])*0.333;
+    const pz=(vp[ia*3+2]+vp[ib*3+2]+vp[ic*3+2])*0.333;
+    const vx=cam.px-px, vy=cam.py-py, vz=cam.pz-pz;
+    if(nx*vx+ny*vy+nz*vz<=0) continue;
+    const nl=Math.sqrt(nx*nx+ny*ny+nz*nz)||1; nx/=nl;ny/=nl;nz/=nl;
+    const mat=M.fmat[f];
+    let useCol=vc, off=ia*3;
+    if(mat===M_LOBE){
+      const s=nx*nrm[ia*3]+ny*nrm[ia*3+1]+nz*nrm[ia*3+2];
+      const pidx=(ia+ib+ic)/3;
+      if(s<0) useCol=vc2;
+    }
+    shade(S,useCol,off,nx,ny,nz,px,py,pz,mat,M.prm[ia*3+1]||0,M.prm[ia*3]||0,_sh);
+    const cs=colStr(_sh[0],_sh[1],_sh[2]);
+    if(cs!==last){ if(has) g.fill(); g.beginPath(); last=cs; g.fillStyle=cs; has=false; }
+    g.moveTo(pp[ia*4],pp[ia*4+1]);
+    g.lineTo(pp[ib*4],pp[ib*4+1]);
+    g.lineTo(pp[ic*4],pp[ic*4+1]);
+    g.closePath(); has=true;
+  }
+  if(has) g.fill();
+}
+
+/* -------------------------- background ---------------------------- */
+function buildBackground(){
+  bgC.width=W; bgC.height=H;
+  const g=bgX;
+  const grd=g.createLinearGradient(0,0,0,H);
+  grd.addColorStop(0,"#0b1610"); grd.addColorStop(0.42,"#08110c"); grd.addColorStop(1,"#03070500");
+  g.fillStyle=grd; g.fillRect(0,0,W,H);
+  const gr2=g.createLinearGradient(0,H*0.55,0,H);
+  gr2.addColorStop(0,"rgba(2,5,3,0)"); gr2.addColorStop(1,"rgba(1,3,2,0.95)");
+  g.fillStyle=gr2; g.fillRect(0,H*0.55,W,H*0.45);
+  /* distant trunks */
+  for(let i=0;i<5;i++){
+    const x=(0.06+0.24*i+0.11*h1(i*13,7))*W, w=(0.018+0.05*h1(i*5,11))*W;
+    const tg=g.createLinearGradient(x-w,0,x+w,0);
+    const a=0.22+0.28*h1(i*3,17);
+    tg.addColorStop(0,"rgba(9,17,13,0)"); tg.addColorStop(0.5,"rgba(13,23,17,"+a+")"); tg.addColorStop(1,"rgba(9,17,13,0)");
+    g.fillStyle=tg; g.fillRect(x-w,0,w*2,H);
+  }
+  /* canopy masses */
+  if(CANFIL) g.filter=blurStr(Math.max(10,W*0.011));
+  g.globalCompositeOperation="source-over";
+  for(let i=0;i<130;i++){
+    const rx=h1(i*7+1,i*3+5), ry=h1(i*11+3,i*17+9), rs=h1(i*5+13,i*23+1);
+    const x=rx*W, y=ry*H*0.52-rs*H*0.05;
+    const rad=(0.02+0.075*rs)*W;
+    const grn=18+40*ry;
+    g.fillStyle="rgba("+(7+9*rx)+","+(grn)+","+(10+8*rs)+","+(0.30+0.45*rs)+")";
+    g.beginPath(); g.ellipse(x,y,rad,rad*(0.42+0.5*rx),rx*3,0,TAU); g.fill();
+  }
+  /* ground litter */
+  for(let i=0;i<40;i++){
+    const x=h1(i*19+2,i*3+1)*W, y=H*(0.86+0.16*h1(i*5+7,i*13+2)), rad=(0.02+0.05*h1(i*2+3,i*7+11))*W;
+    g.fillStyle="rgba(6,11,7,"+(0.35+0.4*h1(i*29,i*3))+")";
+    g.beginPath(); g.ellipse(x,y,rad,rad*0.34,h1(i,i*5)*3,0,TAU); g.fill();
+  }
+  g.filter="none";
+  /* mist bands */
+  for(let i=0;i<5;i++){
+    const y=H*(0.44+0.13*i), mg=g.createLinearGradient(0,y-H*0.07,0,y+H*0.07);
+    mg.addColorStop(0,"rgba(150,180,160,0)"); mg.addColorStop(0.5,"rgba(150,180,160,0.030)"); mg.addColorStop(1,"rgba(150,180,160,0)");
+    g.fillStyle=mg; g.fillRect(0,y-H*0.07,W,H*0.14);
+  }
+  /* sun bloom in the canopy */
+  const sg=g.createRadialGradient(W*0.21,-H*0.05,0,W*0.21,-H*0.05,H*0.78);
+  sg.addColorStop(0,"rgba(255,240,205,0.30)"); sg.addColorStop(0.35,"rgba(220,215,170,0.09)"); sg.addColorStop(1,"rgba(200,210,170,0)");
+  g.globalCompositeOperation="lighter"; g.fillStyle=sg; g.fillRect(0,0,W,H);
+  g.globalCompositeOperation="source-over";
+}
+function buildVignette(){
+  vigC=document.createElement("canvas"); vigC.width=W; vigC.height=H;
+  const g=vigC.getContext("2d");
+  const gr=g.createRadialGradient(W*0.5,H*0.47,Math.min(W,H)*0.20,W*0.5,H*0.5,Math.max(W,H)*0.74);
+  gr.addColorStop(0,"rgba(0,0,0,0)"); gr.addColorStop(0.60,"rgba(0,0,0,0.30)"); gr.addColorStop(1,"rgba(0,0,0,0.90)");
+  g.fillStyle=gr; g.fillRect(0,0,W,H);
+  gradeC=document.createElement("canvas"); gradeC.width=1; gradeC.height=H;
+  const g2=gradeC.getContext("2d");
+  const gg=g2.createLinearGradient(0,0,0,H);
+  gg.addColorStop(0,"rgba(255,214,160,0.16)"); gg.addColorStop(0.5,"rgba(20,40,44,0.10)"); gg.addColorStop(1,"rgba(8,26,30,0.26)");
+  g2.fillStyle=gg; g2.fillRect(0,0,1,H);
+}
+function buildGrain(){
+  grainC=document.createElement("canvas"); grainC.width=grainC.height=180;
+  const g=grainC.getContext("2d");
+  const im=g.createImageData(180,180), d=im.data;
+  for(let i=0;i<180*180;i++){
+    const v=110+(Math.random()*2-1)*62;
+    d[i*4]=d[i*4+1]=d[i*4+2]=v; d[i*4+3]=255;
+  }
+  g.putImageData(im,0,0);
+}
+
+/* --------------------------- FX systems --------------------------- */
+const motes=[]; for(let i=0;i<170;i++) motes.push({x:-3+6*Math.random(),y:-1.4+4.4*Math.random(),z:-2.4+4*Math.random(),
+  s:0.006+0.022*Math.random(),ph:Math.random()*TAU,sp:0.2+0.7*Math.random()});
+const bokeh=[]; for(let i=0;i<14;i++) bokeh.push({x:Math.random(),y:Math.random()*0.7,r:0.008+0.032*Math.random(),
+  ph:Math.random()*TAU,c:h1(i*7,i*13)});
+const rings=[]; for(let i=0;i<7;i++) rings.push({p:i/7,a:Math.random()*TAU,v:0.7+0.7*Math.random()});
+const flies=[];
+const gnats=[]; for(let i=0;i<30;i++) gnats.push({a:Math.random()*TAU,r:0.35+2.2*Math.random(),z:0.15+1.5*Math.random(),
+  ph:Math.random()*TAU,sp:0.8+2.2*Math.random(),sc:0.5+0.9*Math.random()});
+const haust=[];
+(function(){
+  for(let i=0;i<44;i++){
+    const dir=i%2===0?1:-1;
+    haust.push({s0:knotS+(h1(i*7,3)-0.5)*0.012, dir:dir, len:0.03+0.20*h1(i*11,5),
+      lat:(h1(i*3,9)-0.5)*0.085, ph:h1(i*5,13)*TAU, w:0.4+1.5*h1(i*17,7), ord:i});
+  }
+})();
+function flyCount(t){
+  const n=Math.round(10*clamp01(es(0.418,0.505,t))*(1-0.55*ss(0.86,1,t)));
+  if(n===flies.length) return;
+  flies.length=0;
+  for(let i=0;i<n;i++){
+    flies.push({ang:Math.random()*TAU,r:0.55+1.5*Math.random(),sc:0.55+0.85*Math.random(),
+      ph:Math.random()*TAU,sp:0.55+1.4*Math.random(),trap:i<2});
+  }
+}
+const _fp=[0,0,0];
+function drawFlies(S,g,layer){
+  for(const f of flies){
+    let x,y,z;
+    const a=f.ang+S.now*f.sp*1.15;
+    const dip=clamp01(S.dia);
+    const rad=f.r*(1.95-1.05*dip)*(1+0.14*Math.sin(S.now*f.sp*3.1+f.ph));
+    x=B0[0]+Math.cos(a)*rad;
+    z=B0[2]+Math.sin(a)*rad*0.85;
+    y=B0[1]+0.55+0.30*Math.sin(S.now*f.sp*2.3+f.ph*2)-0.42*dip*rad*0.5;
+    if(f.trap && S.t>0.520 && S.t<0.700){
+      const u=clamp01((S.t-0.520)/0.18);
+      const q=0.92-0.78*Math.sin(PI*u);
+      const th=f.ang+Math.sin(u*7.3+f.ph)*0.6;
+      const rr=(0.50+0.45*q)*HR, zz=(-0.14+0.48*q+0.30*Math.sin(PI*q))*HR;
+      x=B0[0]+Math.cos(th)*rr; z=B0[2]+Math.sin(th)*rr; y=B0[1]+zz+0.02;
+    }
+    if(!proj(x,y,z,_fp)) continue;
+    const near=_fp[2]<cam.d*0.72;
+    if((layer==="near")!==near) continue;
+    const c=near?nearX:midX;
+    const sz=Math.max(1.4,0.020*_fp[3]*f.sc);
+    c.save(); c.translate(_fp[0],_fp[1]);
+    c.rotate(Math.sin(S.now*f.sp*4+f.ph)*0.8);
+    c.fillStyle="rgba(10,11,13,0.95)";
+    c.beginPath(); c.ellipse(0,0,sz*1.15,sz*0.52,0,0,TAU); c.fill();
+    c.fillStyle="rgba(126,146,164,0.26)";
+    c.beginPath(); c.ellipse(-sz*0.25,-sz*0.15,sz*0.66,sz*0.22,0,0,TAU); c.fill();
+    const w=Math.abs(Math.sin(S.now*44+f.ph*9))*0.9+0.1;
+    c.fillStyle="rgba(206,221,236,"+(0.10+0.14*w)+")";
+    c.beginPath(); c.ellipse(sz*0.2,-sz*0.85,sz*1.3,sz*0.34,-0.55+0.4*w,0,TAU); c.fill();
+    c.beginPath(); c.ellipse(sz*0.2, sz*0.85,sz*1.3,sz*0.34, 0.55-0.4*w,0,TAU); c.fill();
+    c.restore();
+  }
+}
+function drawScent(S,g,dt){
+  if(S.scent<0.02) return;
+  g.globalCompositeOperation="lighter";
+  const cx=B0[0], cy=B0[1]+0.30, cz=B0[2];
+  for(const r of rings){
+    r.p=(r.p+dt*0.10*r.v)%1;
+    const q=r.p;
+    const rad=(0.30+2.5*q)*1.0;
+    const hgt=0.22+2.9*q*q+0.5*q;
+    const wob=0.22*Math.sin(r.a+S.now*0.5+q*5);
+    if(!proj(cx+Math.cos(r.a)*wob, cy+hgt, cz+Math.sin(r.a)*wob,_fp)) continue;
+    const rx=rad*_fp[3]*(0.55+0.45*Math.sin(r.a*3+S.now*0.4));
+    const al=S.scent*(1-q)*(1-q)*0.055;
+    if(al<0.002) continue;
+    g.strokeStyle="rgba(226,206,190,"+al.toFixed(4)+")";
+    g.lineWidth=Math.max(1,_fp[3]*0.035);
+    g.beginPath(); g.ellipse(_fp[0],_fp[1],Math.abs(rx),Math.abs(rx)*0.42,0,0,TAU); g.stroke();
+  }
+  g.globalCompositeOperation="source-over";
+}
+function drawMotes(S,g,dt){
+  g.globalCompositeOperation="lighter";
+  for(const m of motes){
+    m.y+=0.018*dt*m.sp; m.x+=0.010*dt*Math.sin(S.now*0.3+m.ph);
+    if(m.y>3.2) m.y=-1.4;
+    if(!proj(m.x,m.y,m.z,_fp)) continue;
+    const al=(0.05+0.34*Math.max(0,Math.sin(S.now*0.7+m.ph*5)))*S.rayI*(0.25+0.75*clamp01(1-_fp[2]/9));
+    const rad=Math.max(0.6,m.s*_fp[3]);
+    g.fillStyle="rgba(255,238,206,"+(al*0.55).toFixed(4)+")";
+    g.beginPath(); g.arc(_fp[0],_fp[1],rad,0,TAU); g.fill();
+  }
+  g.globalCompositeOperation="source-over";
+}
+function drawGnats(S,g){
+  for(const n of gnats){
+    const a=n.a+S.now*n.sp*0.9;
+    const r=n.r*(0.6+0.4*Math.sin(S.now*n.sp*1.7+n.ph));
+    const x=B0[0]+Math.cos(a)*r*1.7, z=B0[2]+Math.sin(a)*r*1.5;
+    const y=B0[1]+0.35+n.z*0.9+0.25*Math.sin(S.now*n.sp*3+n.ph);
+    if(!proj(x,y,z,_fp)) continue;
+    const sz=Math.max(0.8,0.010*_fp[3]*n.sc);
+    g.fillStyle="rgba(14,15,17,0.85)";
+    g.beginPath(); g.arc(_fp[0],_fp[1],sz,0,TAU); g.fill();
+  }
+}
+function drawInfection(S,g,dt){
+  const x=S.xray;
+  if(x<0.01) return;
+  const grow=clamp01(ss(0.004,0.108,S.t));
+  g.globalCompositeOperation="lighter";
+  /* glowing infection core */
+  const kp=vineAt(knotS,_vp);
+  if(proj(kp[0],kp[1],kp[2],_fp)){
+    const rad=Math.max(2,(0.05+0.16*grow)*_fp[3]);
+    const gr=g.createRadialGradient(_fp[0],_fp[1],0,_fp[0],_fp[1],rad);
+    gr.addColorStop(0,"rgba(255,190,110,"+(0.34*x).toFixed(3)+")");
+    gr.addColorStop(0.5,"rgba(212,120,60,"+(0.13*x).toFixed(3)+")");
+    gr.addColorStop(1,"rgba(160,80,40,0)");
+    g.fillStyle=gr; g.beginPath(); g.arc(_fp[0],_fp[1],rad,0,TAU); g.fill();
+  }
+  /* haustoria: fungal threads threading the vine, screen-space along the centreline */
+  const path=[];
+  for(let i=0;i<=30;i++){
+    const s=knotS+(i/30-0.5)*0.34;
+    const p=vineAt(s,[0,0,0]);
+    if(!proj(p[0],p[1],p[2],_fp)) continue;
+    path.push(_fp[0],_fp[1],_fp[2]);
+  }
+  const n=path.length/3;
+  for(const hb of haust){
+    const pts=[];
+    const N=13;
+    for(let j=0;j<=N;j++){
+      const u=j/N;
+      const f=Math.min(1,u*1.25)*grow;
+      const s=hb.s0+hb.dir*f*hb.len;
+      const idx=clamp(Math.round((s-(knotS-0.17))/0.34*(n-1)),0,n-1);
+      const i2=clamp(idx,1,n-2);
+      const ax=path[(i2-1)*3], ay=path[(i2-1)*3+1];
+      const bx=path[(i2+1)*3], by=path[(i2+1)*3+1];
+      let px=-(by-ay), py=(bx-ax);
+      const pl=Math.hypot(px,py)||1; px/=pl; py/=pl;
+      const wob=Math.sin(u*6.1+hb.ph)*0.55+Math.sin(u*15.3+hb.ph*2)*0.2;
+      const off=(hb.lat*0.55+wob*hb.lat*1.6)*_fp[3]*f;
+      pts.push(path[idx*3]+px*off, path[idx*3+1]+py*off);
+    }
+    g.strokeStyle="rgba(232,150,74,"+(0.055*x*(0.4+0.6*grow)).toFixed(4)+")";
+    g.lineWidth=Math.max(0.6,(hb.w*0.0045)*cam.focal/3);
+    g.beginPath(); g.moveTo(pts[0],pts[1]);
+    for(let j=1;j<pts.length/2;j++) g.lineTo(pts[j*2],pts[j*2+1]);
+    g.stroke();
+  }
+  /* the seed itself */
+  if(grow<0.55 && proj(kp[0],kp[1]+0.02,kp[2],_fp)){
+    const r=Math.max(1.2,0.016*_fp[3]);
+    g.fillStyle="rgba(226,196,140,"+(0.55*x*(1-grow*1.6)).toFixed(3)+")";
+    g.beginPath(); g.ellipse(_fp[0],_fp[1],r*1.35,r,0.6,0,TAU); g.fill();
+  }
+  g.globalCompositeOperation="source-over";
+}
+function drawRays(S,g){
+  const ax=W*0.20, ay=-H*0.12;
+  g.globalCompositeOperation="lighter";
+  for(let i=0;i<8;i++){
+    const a=0.60+i*0.105+Math.sin(S.now*0.045+i*1.9)*0.022;
+    const w=(0.012+0.055*fbm2(i*3.3+1,S.now*0.028))*W;
+    const len=Math.hypot(W,H)*1.35;
+    const al=(0.018+0.052*fbm2(i*7.7+2,S.now*0.036+5))*S.rayI;
+    if(al<0.002) continue;
+    g.save(); g.translate(ax,ay); g.rotate(a);
+    const gr=g.createLinearGradient(0,0,0,len);
+    gr.addColorStop(0,"rgba(255,240,206,"+al.toFixed(4)+")");
+    gr.addColorStop(0.5,"rgba(250,232,188,"+(al*0.5).toFixed(4)+")");
+    gr.addColorStop(1,"rgba(240,226,180,0)");
+    g.fillStyle=gr; g.fillRect(-w/2,0,w,len);
+    g.restore();
+  }
+  /* canopy bokeh */
+  for(const b of bokeh){
+    const x=(b.x+Math.sin(S.now*0.03+b.ph)*0.008)*W, y=(b.y+Math.cos(S.now*0.021+b.ph)*0.01)*H;
+    const r=b.r*H*(0.85+0.3*Math.sin(S.now*0.11+b.ph));
+    const al=(0.03+0.05*Math.sin(S.now*0.17+b.ph*2))*S.rayI;
+    if(al<=0) continue;
+    g.fillStyle=b.c>0.5?"rgba(220,236,190,"+al.toFixed(4)+")":"rgba(255,236,196,"+al.toFixed(4)+")";
+    g.beginPath(); g.arc(x,y,r,0,TAU); g.fill();
+  }
+  g.globalCompositeOperation="source-over";
+}
+function drawGlow(S,g){
+  const p=[0,0,0,0];
+  const y=B0[1]+0.34+0.62*HR;
+  if(!proj(B0[0],y,B0[2],p)) return;
+  const inten=(0.10*S.open*(1-0.7*S.dec)+0.10*bell(S.t,0.452,0.03))*(1+0.35*S.dia);
+  if(inten<0.005) return;
+  const r=Math.max(8,1.35*HR*p[3]);
+  const gr=g.createRadialGradient(p[0],p[1],0,p[0],p[1],r);
+  gr.addColorStop(0,"rgba(255,186,132,"+(inten*0.55).toFixed(3)+")");
+  gr.addColorStop(0.4,"rgba(214,112,72,"+(inten*0.20).toFixed(3)+")");
+  gr.addColorStop(1,"rgba(150,60,40,0)");
+  g.globalCompositeOperation="lighter"; g.fillStyle=gr;
+  g.beginPath(); g.arc(p[0],p[1],r,0,TAU); g.fill();
+  g.globalCompositeOperation="source-over";
+}
+function drawFoliageForeground(S,g){
+  /* near, deframented leaf silhouettes drifting in front of the lens */
+  const sw=Math.sin(S.now*0.21)*0.02, sw2=Math.cos(S.now*0.17)*0.02;
+  g.fillStyle="rgba(3,7,4,0.97)";
+  leaf2D(g,W*0.055+W*0.02*sw,H*0.30+H*0.02*Math.sin(S.now*0.19),W*0.30,H*0.13,-0.75+sw2);
+  leaf2D(g,W*0.09+W*0.025*sw,H*0.42+H*0.02*Math.cos(S.now*0.23),W*0.26,H*0.11,-1.35+sw2);
+  leaf2D(g,W*0.945+W*0.02*sw2,H*0.74+H*0.02*Math.sin(S.now*0.15),W*0.32,H*0.14,-2.45+sw);
+  leaf2D(g,W*0.90+W*0.018*sw,H*0.86+H*0.015*Math.cos(S.now*0.27),W*0.24,H*0.10,-2.05+sw2);
+  leaf2D(g,W*0.30,H*0.03+H*0.012*sw,W*0.24,H*0.10,2.4+sw2);
+}
+function leaf2D(g,x,y,rx,ry,rot){
+  g.save(); g.translate(x,y); g.rotate(rot);
+  g.beginPath();
+  g.moveTo(-rx*0.5,0);
+  g.bezierCurveTo(-rx*0.2,-ry, rx*0.45,-ry*0.95, rx*0.62,0);
+  g.bezierCurveTo(rx*0.45,ry*0.95, -rx*0.2,ry, -rx*0.5,0);
+  g.fill(); g.restore();
+}
+
+/* ------------------------------ HUD -------------------------------- */
+const el=id=>document.getElementById(id);
+const ui=el("ui"), capEl=el("cap"), capK=capEl.querySelector(".k"), capB=capEl.querySelector(".b");
+const slate=el("slate"), clockEl=el("clock"), fillEl=el("fill"), tlEl=el("tl"), hintEl=el("hint");
+const playBtn=el("play"), spdBtn=el("spd"), reBtn=el("re");
+for(const c of CHAPTERS){
+  const tk=document.createElement("div"); tk.className="tick"; tk.style.left=(c.t*100)+"%"; tlEl.appendChild(tk);
+  const ch=document.createElement("div"); ch.className="chap"; ch.style.left=((c.t+0.055)*100)+"%";
+  ch.textContent=c.n; ch.dataset.t=c.t; tlEl.appendChild(ch);
+}
+const chapEls=[...tlEl.querySelectorAll(".chap")];
+let capIdx=-2;
+function updateHUD(t){
+  fillEl.style.width=(t*100)+"%";
+  clockEl.textContent=clockLabel(t);
+  let idx=-1;
+  for(let i=0;i<CAPTIONS.length;i++){ const c=CAPTIONS[i]; if(t>=c.t && t<c.t+c.dur){ idx=i; break; } }
+  if(idx!==capIdx){
+    capIdx=idx;
+    if(idx<0){ capEl.classList.remove("on"); }
+    else{
+      const c=CAPTIONS[idx];
+      capK.textContent=c.k||""; capK.style.display=c.k?"":"none";
+      capB.innerHTML=c.b;
+      capEl.classList.remove("on"); void capEl.offsetWidth; capEl.classList.add("on");
+    }
+  }
+  let ph=0; for(let i=0;i<CHAPTERS.length;i++) if(t>=CHAPTERS[i].t) ph=i;
+  chapEls.forEach((e,i)=>e.classList.toggle("act",i===ph));
+  const sv=1-ss(0.012,0.075,t);
+  slate.style.opacity=sv.toFixed(3);
+  slate.style.transform="translateY("+((-10*(1-sv)).toFixed(2))+"px)";
+}
+let idle=0;
+function poke(){ idle=0; ui.classList.remove("hide"); hintEl.style.opacity=""; }
+["mousemove","pointerdown","keydown","wheel","touchstart"].forEach(e=>window.addEventListener(e,poke,{passive:true}));
+
+/* --------------------------- main loop ---------------------------- */
+let QLIST=[
+ {lnU:14,lnV:8, urnR:13,diaR:7,colR:7,colS:16,urnS:32,vineSeg:30,vineSide:9},
+ {lnU:17,lnV:10,urnR:15,diaR:8,colR:8,colS:21,urnS:38,vineSeg:36,vineSide:10},
+ {lnU:21,lnV:12,urnR:18,diaR:9,colR:9,colS:26,urnS:46,vineSeg:44,vineSide:12}
+];
+let QI=1, FLOWER=null, VINE=null, REDUCED=false;
+let T=0, playing=true, speed=1, lastNow=0, nowSec=0;
+let frameAcc=0, frameN=0;
+
+function setQuality(q){
+  QI=clamp(q,0,QLIST.length-1);
+  FLOWER=buildFlower(QLIST[QI]);
+  VINE=buildVine(QLIST[QI]);
+  buildVineStatic(VINE,QLIST[QI]);
+}
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  let cw=window.innerWidth, ch=window.innerHeight;
+  let area=cw*ch*DPR*DPR;
+  if(area>2600000) DPR*=Math.sqrt(2600000/area);
+  cvs.width=Math.max(2,Math.round(cw*DPR)); cvs.height=Math.max(2,Math.round(ch*DPR));
+  cvs.style.width=cw+"px"; cvs.style.height=ch+"px";
+  W=cvs.width; H=cvs.height; W2=W*0.5; H2=H*0.5;
+  const half=Math.round(W*0.5)+"x"+Math.round(H*0.5);
+  farC.width=Math.round(W*0.5); farC.height=Math.round(H*0.5);
+  nearC.width=Math.round(W*0.5); nearC.height=Math.round(H*0.5);
+  fxC.width=Math.round(W*0.5); fxC.height=Math.round(H*0.5);
+  midC.width=W; midC.height=H;
+  bloomC.width=Math.max(2,Math.round(W*0.22)); bloomC.height=Math.max(2,Math.round(H*0.22));
+  farX.setTransform(0.5,0,0,0.5,0,0);
+  nearX.setTransform(0.5,0,0,0.5,0,0);
+  fxX.setTransform(0.5,0,0,0.5,0,0);
+  buildBackground(); buildVignette(); buildGrain();
+  const want=(W*H)<1.15e6?2:((W*H)<2.1e6?1:0);
+  if(want!==QI) setQuality(want);
+  else if(!FLOWER) setQuality(QI);
+}
+window.addEventListener("resize",resize);
+
+function render(S,dt){
+  midX.clearRect(0,0,W,H);
+  farX.clearRect(0,0,W,H);
+  nearX.clearRect(0,0,W,H);
+  fxX.clearRect(0,0,W*0.5,H*0.5);
+
+  updateFlower(FLOWER,S);
+
+  updateCamera(S.t,S.now);
+  drawMesh(VINE,farX,0,S);
+  drawMesh(FLOWER,midX,1,S);
+  drawMesh(VINE,farX,0,S);
+  drawFlies(S,midX,"mid");
+  drawGnats(S,nearX);
+  drawFlies(S,nearX,"near");
+
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.globalCompositeOperation="source-over"; ctx.globalAlpha=1; ctx.filter="none";
+  ctx.drawImage(bgC,0,0,W,H);
+
+  fxX.globalCompositeOperation="source-over";
+  drawRays(S,fxX);
+  drawMotes(S,fxX,dt);
+  drawInfection(S,fxX,dt);
+  drawScent(S,fxX,dt);
+  drawGlow(S,fxX);
+  ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=1;
+  ctx.filter=blurStr(Math.max(3,W*0.0042));
+  ctx.drawImage(fxC,0,0,W,H);
+  ctx.filter="none"; ctx.globalCompositeOperation="source-over";
+
+  ctx.filter=blurStr(Math.max(2.2,W*0.0043)); ctx.drawImage(farC,0,0,W,H);
+  ctx.filter=blurStr(clamp(S.dof*W*0.00055,0.45,3.2)); ctx.drawImage(midC,0,0,W,H);
+  ctx.filter="none";
+
+  /* soft bloom from the flower layer */
+  bloomX.clearRect(0,0,bloomC.width,bloomC.height);
+  bloomX.globalCompositeOperation="source-over";
+  bloomX.drawImage(midC,0,0,bloomC.width,bloomC.height);
+  ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=0.17;
+  ctx.filter=blurStr(Math.max(4,W*0.006));
+  ctx.drawImage(bloomC,0,0,W,H);
+  ctx.filter="none"; ctx.globalAlpha=1; ctx.globalCompositeOperation="source-over";
+
+  ctx.filter=blurStr(Math.max(7,W*0.011)); ctx.drawImage(nearC,0,0,W,H); ctx.filter="none";
+
+  ctx.filter=blurStr(Math.max(9,W*0.0135));
+  drawFoliageForeground(S,ctx);
+  ctx.filter="none";
+
+  /* grade */
+  ctx.globalCompositeOperation="overlay"; ctx.globalAlpha=0.55;
+  ctx.drawImage(gradeC,0,0,1,H,0,0,W,H);
+  ctx.globalAlpha=1; ctx.globalCompositeOperation="source-over";
+
+  /* vignette */
+  ctx.drawImage(vigC,0,0,W,H);
+
+  /* grain */
+  ctx.globalCompositeOperation="overlay"; ctx.globalAlpha=0.055;
+  const ox=(Math.random()*180)|0, oy=(Math.random()*180)|0;
+  for(let yy=-oy;yy<H;yy+=180) for(let xx=-ox;xx<W;xx+=180) ctx.drawImage(grainC,xx,yy);
+  ctx.globalAlpha=1; ctx.globalCompositeOperation="source-over";
+}
+
+let rafId=0;
+function frame(now){
+  const dt=Math.min(0.06,(now-lastNow)/1000)||0;
+  lastNow=now; nowSec+=dt;
+  if(playing){
+    T+=dt*speed/DUR;
+    if(T>=1){ T=1; playing=false; playBtn.textContent="REPLAY"; }
+  }
+  flyCount(T);
+  const S=computeState(T,nowSec);
+  render(S,dt);
+  updateHUD(T);
+  idle+=dt;
+  if(idle>4.2){ ui.classList.add("hide"); hintEl.style.opacity="0"; }
+  /* adaptive quality */
+  frameAcc+=dt; frameN++;
+  if(frameN>=70){
+    const avg=frameAcc/frameN; frameAcc=0; frameN=0;
+    if(avg>0.034 && QI>0) setQuality(QI-1);
+  }
+  rafId=requestAnimationFrame(frame);
+}
+
+/* --------------------------- interaction -------------------------- */
+function setPlayIcon(){ playBtn.textContent=playing?"PAUSE":(T>=1?"REPLAY":"PLAY"); }
+playBtn.addEventListener("click",()=>{
+  if(T>=1){ T=0; playing=true; }
+  else playing=!playing;
+  setPlayIcon(); poke();
+});
+spdBtn.addEventListener("click",()=>{
+  const L=[0.5,1,2,4,8]; let i=L.indexOf(speed); speed=L[(i+1)%L.length];
+  spdBtn.textContent=speed+"×"; poke();
+});
+reBtn.addEventListener("click",()=>{ T=0; playing=true; setPlayIcon(); poke(); });
+function seekFromEvent(e){
+  const r=tlEl.getBoundingClientRect();
+  T=clamp01((e.clientX-r.left)/r.width);
+  capIdx=-2;
+  setPlayIcon();
+}
+let dragging=false;
+tlEl.addEventListener("pointerdown",e=>{dragging=true;tlEl.setPointerCapture(e.pointerId);seekFromEvent(e);});
+tlEl.addEventListener("pointermove",e=>{ if(dragging) seekFromEvent(e); });
+tlEl.addEventListener("pointerup",()=>{dragging=false;});
+window.addEventListener("keydown",e=>{
+  if(e.code==="Space"){ e.preventDefault(); playBtn.click(); }
+  else if(e.code==="ArrowRight"){ T=clamp01(T+(e.shiftKey?0.05:0.008)); playing=false; setPlayIcon(); poke(); }
+  else if(e.code==="ArrowLeft"){ T=clamp01(T-(e.shiftKey?0.05:0.008)); playing=false; setPlayIcon(); poke(); }
+  else if(e.key==="r"||e.key==="R"){ T=0; playing=true; setPlayIcon(); poke(); }
+  else if(e.key>="1"&&e.key<="4"){ speed=[0.5,1,2,4][+e.key-1]; spdBtn.textContent=speed+"×"; poke(); }
+});
+if(window.matchMedia) REDUCED=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ------------------------------ boot ------------------------------ */
+resize();
+if(!FLOWER) setQuality(QI);
+lastNow=performance.now();
+rafId=requestAnimationFrame(frame);
+
+/* small hook for automated checks */
+window.__RAF__={ get T(){return T;}, set T(v){T=v;capIdx=-2;}, DUR:()=>DUR,
+  stats:()=>({quality:QI,flowerVerts:FLOWER.nv,flowerFaces:FLOWER.nf,vineVerts:VINE.nv,vineFaces:VINE.nf}),
+  seek:t=>{T=clamp01(t);capIdx=-2;}, setSpeed:v=>{speed=v;}, pause:()=>{playing=false;}, play:()=>{playing=true;} };
+</script>
+</body>
+</html>

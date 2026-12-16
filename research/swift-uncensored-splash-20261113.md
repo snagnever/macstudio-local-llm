@@ -7,6 +7,9 @@ durante a pesquisa. Os números de qualidade e de velocidade abaixo são **decla
 Pedido do usuário: achar os melhores modelos uncensored do Flash-Next ou do Swift para o rig, com preferência
 para o Splash e para o Swift, e medir o desempenho geral.
 
+**Decisão (09/12/2026):** o rig guarda só o Heretic v2 com o indexer em `BF16` (`z4`) como opção uncensored. Os packs
+da huihui-ai e do SC117 e o jackjusko original saíram do rig. Detalhes no status do plano abaixo.
+
 Plano da campanha: [bench/swift-uncensored-2026-11/plan.md](../bench/swift-uncensored-2026-11/plan.md).
 Nota anterior sobre derivados: [qwen38-flashnext-derivatives-20261009.md](qwen38-flashnext-derivatives-20261009.md), seção 6.
 

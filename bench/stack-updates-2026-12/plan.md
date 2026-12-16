@@ -2,6 +2,8 @@
 
 > **Status (2026-12-08): concluída.** Resultado em [results/summary.md](results/summary.md). Branch: `bench/stack-updates-2026-12`, a partir da `bench/strata-smoke-2026-11`, porque a campanha usa o código da swift-uncensored, da harness-delivery e do smoke do Strata, que ainda não têm merge na `main`.
 >
+> **Ressalva (2026-12-09):** os vereditos do Qwen4 e do Inkling usaram parâmetros fora da recomendação dos fabricantes. Veja a ressalva em [results/summary.md](results/summary.md) e o reteste em [../qwen4-vs-flashnext-2026-12/plan.md](../qwen4-vs-flashnext-2026-12/plan.md).
+>
 > **Para agentes:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development (recomendado) ou superpowers:executing-plans para executar este plano task a task. Os steps usam checkbox (`- [ ]`). Pare só nas condições de "Execução".
 
 **Objetivo:** atualizar o Splash e os harnesses do rig com uma validação mínima, e decidir se o Qwen4-35B-A3B ou o Swift-Inkling-2-Mini servem como modelo de agente no lugar do Flash-Next `k2`, ou ao lado dele.

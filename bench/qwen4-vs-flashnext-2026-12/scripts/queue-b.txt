@@ -1,0 +1,23 @@
+# Stage B (plan.md Task 7): tool calls at 262144 with a 131072 cap (fp0 only; the campaign dropped fp1), pt-BR probe, speed.
+# k2k runs first and last (b, b2) so drift shows; the six other arms run once. Speed bands alternate order (ABBA).
+b tool-k2k-b . scripts/profiles.sh && TOOLCALL_CAMPAIGN_DIR="$CAMPAIGN" TOOLCALL_CTX=262144 TOOLCALL_PROFILES=0 TOOLCALL_SAMPLING="$(profile_sampling k2 geral)" bash "$REPO/bench/stack-updates-2026-10/scripts/toolcall-probe.sh" k2k --sessions 20 --max-tokens 131072 --suffix b
+b tool-q4h-b . scripts/profiles.sh && TOOLCALL_CAMPAIGN_DIR="$CAMPAIGN" TOOLCALL_CTX=262144 TOOLCALL_PROFILES=0 TOOLCALL_SAMPLING="$(profile_sampling q4 geral)" bash "$REPO/bench/stack-updates-2026-10/scripts/toolcall-probe.sh" q4h --sessions 20 --max-tokens 131072 --suffix b
+b tool-q8h-b . scripts/profiles.sh && TOOLCALL_CAMPAIGN_DIR="$CAMPAIGN" TOOLCALL_CTX=262144 TOOLCALL_PROFILES=0 TOOLCALL_SAMPLING="$(profile_sampling q8 geral)" bash "$REPO/bench/stack-updates-2026-10/scripts/toolcall-probe.sh" q8h --sessions 20 --max-tokens 131072 --suffix b
+b tool-q8x-b . scripts/profiles.sh && TOOLCALL_CAMPAIGN_DIR="$CAMPAIGN" TOOLCALL_CTX=262144 TOOLCALL_PROFILES=0 TOOLCALL_SAMPLING="$(profile_sampling q8 geral)" bash "$REPO/bench/stack-updates-2026-10/scripts/toolcall-probe.sh" q8x --sessions 20 --max-tokens 131072 --suffix b
+b tool-q6h-b . scripts/profiles.sh && TOOLCALL_CAMPAIGN_DIR="$CAMPAIGN" TOOLCALL_CTX=262144 TOOLCALL_PROFILES=0 TOOLCALL_SAMPLING="$(profile_sampling q6 geral)" bash "$REPO/bench/stack-updates-2026-10/scripts/toolcall-probe.sh" q6h --sessions 20 --max-tokens 131072 --suffix b
+b tool-sph-b . scripts/profiles.sh && TOOLCALL_CAMPAIGN_DIR="$CAMPAIGN" TOOLCALL_CTX=262144 TOOLCALL_PROFILES=0 TOOLCALL_SAMPLING="$(profile_sampling sp geral)" bash "$REPO/bench/stack-updates-2026-10/scripts/toolcall-probe.sh" sph --sessions 20 --max-tokens 131072 --suffix b
+b tool-lqh-b . scripts/profiles.sh && TOOLCALL_CAMPAIGN_DIR="$CAMPAIGN" TOOLCALL_CTX=262144 TOOLCALL_PROFILES=0 TOOLCALL_SAMPLING="$(profile_sampling lq geral)" bash "$REPO/bench/stack-updates-2026-10/scripts/toolcall-probe.sh" lqh --sessions 20 --max-tokens 131072 --suffix b
+b tool-k2k-b2 . scripts/profiles.sh && TOOLCALL_CAMPAIGN_DIR="$CAMPAIGN" TOOLCALL_CTX=262144 TOOLCALL_PROFILES=0 TOOLCALL_SAMPLING="$(profile_sampling k2 geral)" bash "$REPO/bench/stack-updates-2026-10/scripts/toolcall-probe.sh" k2k --sessions 20 --max-tokens 131072 --suffix b2
+b ptbr-k2k mkdir -p results/ptbr && bash scripts/run-arm.sh k2k 65536 --tag ptbr --exec 'python3 "$CAMPAIGN/scripts/ptbr_probe.py" --base-url "$BASE_URL" --model "$MODEL_ID" --out "$CAMPAIGN/results/ptbr/k2k.jsonl"'
+b ptbr-q4h mkdir -p results/ptbr && bash scripts/run-arm.sh q4h 65536 --tag ptbr --exec 'python3 "$CAMPAIGN/scripts/ptbr_probe.py" --base-url "$BASE_URL" --model "$MODEL_ID" --out "$CAMPAIGN/results/ptbr/q4h.jsonl"'
+b ptbr-q8h mkdir -p results/ptbr && bash scripts/run-arm.sh q8h 65536 --tag ptbr --exec 'python3 "$CAMPAIGN/scripts/ptbr_probe.py" --base-url "$BASE_URL" --model "$MODEL_ID" --out "$CAMPAIGN/results/ptbr/q8h.jsonl"'
+b ptbr-q8x mkdir -p results/ptbr && bash scripts/run-arm.sh q8x 65536 --tag ptbr --exec 'python3 "$CAMPAIGN/scripts/ptbr_probe.py" --base-url "$BASE_URL" --model "$MODEL_ID" --out "$CAMPAIGN/results/ptbr/q8x.jsonl"'
+b ptbr-q6h mkdir -p results/ptbr && bash scripts/run-arm.sh q6h 65536 --tag ptbr --exec 'python3 "$CAMPAIGN/scripts/ptbr_probe.py" --base-url "$BASE_URL" --model "$MODEL_ID" --out "$CAMPAIGN/results/ptbr/q6h.jsonl"'
+b ptbr-sph mkdir -p results/ptbr && bash scripts/run-arm.sh sph 65536 --tag ptbr --exec 'python3 "$CAMPAIGN/scripts/ptbr_probe.py" --base-url "$BASE_URL" --model "$MODEL_ID" --out "$CAMPAIGN/results/ptbr/sph.jsonl"'
+b ptbr-lqh mkdir -p results/ptbr && bash scripts/run-arm.sh lqh 65536 --tag ptbr --exec 'python3 "$CAMPAIGN/scripts/ptbr_probe.py" --base-url "$BASE_URL" --model "$MODEL_ID" --out "$CAMPAIGN/results/ptbr/lqh.jsonl"'
+b spd-k2k-32768 bash scripts/run-arm.sh k2k 32768 --repeat 2 --tag spd
+b spd-q8h-32768 bash scripts/run-arm.sh q8h 32768 --repeat 2 --tag spd
+b spd-q6h-32768 bash scripts/run-arm.sh q6h 32768 --repeat 2 --tag spd
+b spd-q6h-131072 bash scripts/run-arm.sh q6h 131072 --repeat 2 --tag spd
+b spd-q8h-131072 bash scripts/run-arm.sh q8h 131072 --repeat 2 --tag spd
+b spd-k2k-131072 bash scripts/run-arm.sh k2k 131072 --repeat 2 --tag spd

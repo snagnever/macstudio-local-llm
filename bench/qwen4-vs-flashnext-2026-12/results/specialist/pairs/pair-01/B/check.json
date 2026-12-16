@@ -1,0 +1,27 @@
+{
+ "rubric": [
+  {
+   "item": "selector: svg",
+   "result": "pass"
+  },
+  {
+   "item": "selector: path",
+   "result": "pass"
+  },
+  {
+   "item": "selector: circle, ellipse",
+   "result": "pass"
+  },
+  {
+   "item": "no-external: true",
+   "result": "pass"
+  }
+ ],
+ "console_errors": [],
+ "frames": [
+  "frame-0.png",
+  "frame-1000.png",
+  "frame-2000.png",
+  "frame-4000.png"
+ ]
+}

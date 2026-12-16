@@ -1,0 +1,32 @@
+{
+ "file": "index.html",
+ "task": "rafflesia",
+ "chrome": true,
+ "console_errors": [
+  "[75313:137546279:1210/185214.292233:INFO:CONSOLE:661] \"Uncaught TypeError: Assignment to constant variable.\", source: file:///var/folders/td/_v2phdsx5pv9l62fw60x3nvm0000gn/T/page-check-page-cfxmj4o_/index.html (661)"
+ ],
+ "rubric": [
+  {
+   "item": "no-external: true",
+   "result": "pass"
+  },
+  {
+   "item": "text: rafflesia",
+   "result": "pass"
+  },
+  {
+   "item": "selector: canvas, svg",
+   "result": "pass"
+  },
+  {
+   "item": "selector: script",
+   "result": "pass"
+  }
+ ],
+ "frames": [
+  "frame-0.png",
+  "frame-1000.png",
+  "frame-2000.png",
+  "frame-4000.png"
+ ]
+}

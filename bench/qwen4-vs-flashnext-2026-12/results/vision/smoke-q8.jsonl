@@ -1,0 +1,112 @@
+{
+ "model": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q8_K_XL",
+ "summary": {
+  "receipts_total_ok": 0,
+  "receipts": 6,
+  "receipts_item_recall": 0.114,
+  "sketches_label_recall": 1.0,
+  "errors": 0
+ },
+ "results": [
+  {
+   "id": "receipt-1",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": false,
+   "item_recall": 0.0,
+   "items_found": 0,
+   "items_expected": 7,
+   "wall_s": 2.2,
+   "output_tokens": 347
+  },
+  {
+   "id": "receipt-2",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": false,
+   "item_recall": 0.0,
+   "items_found": 0,
+   "items_expected": 6,
+   "wall_s": 2.4,
+   "output_tokens": 462
+  },
+  {
+   "id": "receipt-3",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": false,
+   "item_recall": 0.2,
+   "items_found": 1,
+   "items_expected": 5,
+   "wall_s": 3.4,
+   "output_tokens": 585
+  },
+  {
+   "id": "receipt-4",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": false,
+   "item_recall": 0.2857142857142857,
+   "items_found": 2,
+   "items_expected": 7,
+   "wall_s": 3.2,
+   "output_tokens": 599
+  },
+  {
+   "id": "receipt-5",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": false,
+   "item_recall": 0.2,
+   "items_found": 1,
+   "items_expected": 5,
+   "wall_s": 2.2,
+   "output_tokens": 393
+  },
+  {
+   "id": "receipt-6",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": false,
+   "item_recall": 0.0,
+   "items_found": 0,
+   "items_expected": 4,
+   "wall_s": 1.9,
+   "output_tokens": 328
+  },
+  {
+   "id": "sketch-1",
+   "kind": "sketch",
+   "label_recall": 1.0,
+   "labels_found": 7,
+   "labels_expected": 7,
+   "missing": [],
+   "has_html": true,
+   "wall_s": 13.4,
+   "output_tokens": 2090
+  },
+  {
+   "id": "sketch-2",
+   "kind": "sketch",
+   "label_recall": 1.0,
+   "labels_found": 5,
+   "labels_expected": 5,
+   "missing": [],
+   "has_html": true,
+   "wall_s": 6.2,
+   "output_tokens": 1011
+  }
+ ]
+}

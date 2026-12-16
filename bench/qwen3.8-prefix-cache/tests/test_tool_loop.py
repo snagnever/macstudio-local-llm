@@ -171,6 +171,17 @@ class ToolLoopTests(unittest.TestCase):
         self.assertEqual(payload["frequency_penalty"], 1.0)
         self.assertEqual(sampling_record_fields(controls)["frequency_penalty"], 1.0)
 
+    def test_min_p_presence_repetition_flags_override_only_when_given(self):
+        base = ["--base-url", "u", "--model", "m", "--runtime", "r", "--runtime-revision", "v",
+                "--model-revision", "w", "--arm", "a", "--session-id", "s", "--output", "o.jsonl"]
+        default = sampling_controls_from_args(build_parser().parse_args(base))
+        self.assertEqual((default["min_p"], default["presence_penalty"], default["repetition_penalty"]), (0.0, 0.0, 1.0))
+        args = build_parser().parse_args(base + ["--min-p", "0.01", "--presence-penalty", "1.5",
+                                                 "--repetition-penalty", "1.1"])
+        controls = sampling_controls_from_args(args)
+        self.assertEqual((controls["min_p"], controls["presence_penalty"], controls["repetition_penalty"]),
+                         (0.01, 1.5, 1.1))
+
     def test_tool_loop_max_tokens_reaches_payload(self):
         """Splash stack-updates Task 10: turn-1 failures were finish_reason length at 512 tokens."""
         base = ["--base-url", "u", "--model", "m", "--runtime", "r", "--runtime-revision", "v",

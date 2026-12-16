@@ -1,0 +1,112 @@
+{
+ "model": "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS",
+ "summary": {
+  "receipts_total_ok": 6,
+  "receipts": 6,
+  "receipts_item_recall": 1.0,
+  "sketches_label_recall": 1.0,
+  "errors": 0
+ },
+ "results": [
+  {
+   "id": "receipt-1",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": true,
+   "item_recall": 1.0,
+   "items_found": 7,
+   "items_expected": 7,
+   "wall_s": 2.4,
+   "output_tokens": 273
+  },
+  {
+   "id": "receipt-2",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": true,
+   "item_recall": 1.0,
+   "items_found": 6,
+   "items_expected": 6,
+   "wall_s": 2.5,
+   "output_tokens": 296
+  },
+  {
+   "id": "receipt-3",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": true,
+   "item_recall": 1.0,
+   "items_found": 5,
+   "items_expected": 5,
+   "wall_s": 1.9,
+   "output_tokens": 244
+  },
+  {
+   "id": "receipt-4",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": true,
+   "item_recall": 1.0,
+   "items_found": 7,
+   "items_expected": 7,
+   "wall_s": 2.2,
+   "output_tokens": 265
+  },
+  {
+   "id": "receipt-5",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": true,
+   "item_recall": 1.0,
+   "items_found": 5,
+   "items_expected": 5,
+   "wall_s": 2.3,
+   "output_tokens": 291
+  },
+  {
+   "id": "receipt-6",
+   "kind": "receipt",
+   "json_ok": true,
+   "store_ok": true,
+   "date_ok": true,
+   "total_ok": true,
+   "item_recall": 1.0,
+   "items_found": 4,
+   "items_expected": 4,
+   "wall_s": 2.0,
+   "output_tokens": 227
+  },
+  {
+   "id": "sketch-1",
+   "kind": "sketch",
+   "label_recall": 1.0,
+   "labels_found": 7,
+   "labels_expected": 7,
+   "missing": [],
+   "has_html": true,
+   "wall_s": 18.7,
+   "output_tokens": 2352
+  },
+  {
+   "id": "sketch-2",
+   "kind": "sketch",
+   "label_recall": 1.0,
+   "labels_found": 5,
+   "labels_expected": 5,
+   "missing": [],
+   "has_html": true,
+   "wall_s": 14.8,
+   "output_tokens": 2076
+  }
+ ]
+}

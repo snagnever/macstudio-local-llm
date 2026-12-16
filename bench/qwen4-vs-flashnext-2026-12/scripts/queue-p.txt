@@ -1,0 +1,21 @@
+# Stage P (user request, 2026-12-15): Longtail-SWE, 60 real issues in 11 languages, on Qwen4 Q6 (q6h) and the
+# Flash-Next (k2k), both on Splash 1.8.2. Run it with: CAMPAIGN_STAGES=p bash scripts/campaign.sh, after the oracle
+# triage wrote results/longtail/tasks-60.json, ids-a.txt and ids-b.txt (committed before any model runs).
+# Docker Desktop holds 12288 MiB during the stage; the last line restores the user's settings file (4096 MiB).
+# run-longtail.sh: server smoke (tool call, coherence, prefix cache in turn 2), then harbor with terminus-2, -n 1,
+# one attempt, the dataset's agent timeout; the guard stops the queue below 8 GB of free memory or 300 GB of disk.
+# 1. Smokes: 3 tasks per arm. The k2k smoke is also the memory test (Docker at 12 GB with the Flash-Next generating).
+p smoke-q6 bash scripts/run-longtail.sh q6h lt-q6h-smoke results/longtail/smoke.ids
+p smoke-k2 bash scripts/run-longtail.sh k2k lt-k2k-smoke results/longtail/smoke.ids
+p smoke-gate python3 -c 'import json,sys; ok=all(json.load(open("results/longtail/smoke-lt-%s-smoke.json" % a))["passed"] and (lambda j: j["n"] == 3 and not any(t["infra_failure"] for t in j["tasks"]))(json.load(open("results/longtail/lt-%s-smoke.json" % a))) for a in ("q6h", "k2k")); print("smokes", "passed" if ok else "FAILED"); sys.exit(0 if ok else 1)' || { echo "stage P: a smoke failed"; touch logs/STOP; exit 3; }
+# 2. Q6: 10 tasks, the projection gate (2x the estimate of 21 h + 4 h of tests = 50 h), then the other 50.
+p q6-a bash scripts/run-longtail.sh q6h lt-q6h-a results/longtail/ids-a.txt
+p q6-gate python3 scripts/longtail_report.py --gate q6h --limit-h 50 || { echo "stage P: the q6h projection is above 2x the estimate"; touch logs/STOP; exit 3; }
+p q6-b bash scripts/run-longtail.sh q6h lt-q6h-b results/longtail/ids-b.txt
+# 3. Flash-Next: the same, with 2x (35 h + 4 h) = 78 h.
+p k2-a bash scripts/run-longtail.sh k2k lt-k2k-a results/longtail/ids-a.txt
+p k2-gate python3 scripts/longtail_report.py --gate k2k --limit-h 78 || { echo "stage P: the k2k projection is above 2x the estimate"; touch logs/STOP; exit 3; }
+p k2-b bash scripts/run-longtail.sh k2k lt-k2k-b results/longtail/ids-b.txt
+p final python3 scripts/longtail_report.py --final
+# 4. Docker Desktop back to the user's settings (MemoryMiB 4096).
+p docker-restore bash scripts/docker-memory.sh --restore logs/longtail/docker-settings-orig-p.json

@@ -377,11 +377,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--frequency-penalty", type=float, default=SAMPLING_CONTROLS["frequency_penalty"]
     )
+    # Left out, these keep the SAMPLING_CONTROLS value of the request; given, they replace it.
+    parser.add_argument("--min-p", type=float, default=None)
+    parser.add_argument("--presence-penalty", type=float, default=None)
+    parser.add_argument("--repetition-penalty", type=float, default=None)
     return parser
 
 
 def sampling_controls_from_args(args: argparse.Namespace) -> dict[str, Any]:
-    return {
+    controls = {
         **SAMPLING_CONTROLS,
         "temperature": args.temperature,
         "top_p": args.top_p,
@@ -389,6 +393,10 @@ def sampling_controls_from_args(args: argparse.Namespace) -> dict[str, Any]:
         "frequency_penalty": args.frequency_penalty,
         "reasoning_effort": args.reasoning_effort,
     }
+    for key in ("min_p", "presence_penalty", "repetition_penalty"):
+        if getattr(args, key) is not None:
+            controls[key] = getattr(args, key)
+    return controls
 
 
 def main() -> int:

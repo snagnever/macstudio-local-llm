@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <title>Rubber ducky floating on top of a soapy bathtub</title>
+  <desc>A yellow rubber ducky sits among overflowing soap suds in a classic clawfoot bathtub against a tiled bathroom wall.</desc>
+
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d8f1f5"/>
+      <stop offset="1" stop-color="#a9dce6"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#dbe7ec"/>
+      <stop offset="1" stop-color="#c3d5dd"/>
+    </linearGradient>
+    <linearGradient id="tubBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8fbfd"/>
+      <stop offset="1" stop-color="#cfdfe8"/>
+    </linearGradient>
+    <linearGradient id="tubRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dde9f0"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fdcee"/>
+      <stop offset="1" stop-color="#55b7d6"/>
+    </linearGradient>
+    <radialGradient id="duck" gradientUnits="userSpaceOnUse" cx="430" cy="160" r="250">
+      <stop offset="0" stop-color="#ffe95e"/>
+      <stop offset="0.6" stop-color="#ffd23f"/>
+      <stop offset="1" stop-color="#f5b52a"/>
+    </radialGradient>
+    <linearGradient id="beak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb03a"/>
+      <stop offset="1" stop-color="#f08c1e"/>
+    </linearGradient>
+    <radialGradient id="brass" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#f3cd6b"/>
+      <stop offset="1" stop-color="#c9922e"/>
+    </radialGradient>
+  </defs>
+
+  <!-- wall -->
+  <rect x="0" y="0" width="800" height="545" fill="url(#wall)"/>
+  <g stroke="#aed7e0" stroke-width="2" opacity="0.35">
+    <line x1="133" y1="0" x2="133" y2="545"/>
+    <line x1="266" y1="0" x2="266" y2="545"/>
+    <line x1="400" y1="0" x2="400" y2="545"/>
+    <line x1="533" y1="0" x2="533" y2="545"/>
+    <line x1="666" y1="0" x2="666" y2="545"/>
+    <line x1="0" y1="136" x2="800" y2="136"/>
+    <line x1="0" y1="272" x2="800" y2="272"/>
+    <line x1="0" y1="408" x2="800" y2="408"/>
+  </g>
+
+  <!-- floor -->
+  <rect x="0" y="545" width="800" height="55" fill="url(#floor)"/>
+  <line x1="0" y1="545" x2="800" y2="545" stroke="#a9bec8" stroke-width="3"/>
+
+  <!-- floor shadow under tub -->
+  <ellipse cx="400" cy="582" rx="295" ry="14" fill="#9fb8c2" opacity="0.5"/>
+
+  <!-- tub feet (drawn behind tub) -->
+  <g>
+    <rect x="207" y="480" width="16" height="82" fill="#c9922e"/>
+    <circle cx="215" cy="562" r="16" fill="url(#brass)"/>
+    <rect x="577" y="480" width="16" height="82" fill="#c9922e"/>
+    <circle cx="585" cy="562" r="16" fill="url(#brass)"/>
+  </g>
+
+  <!-- tub body -->
+  <path d="M 105 360 C 110 470 250 540 400 540 C 550 540 690 470 695 360 Z"
+        fill="url(#tubBody)" stroke="#c3d4dd" stroke-width="3"/>
+  <path d="M 145 385 Q 155 460 235 500" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+
+  <!-- water peeking above the rim -->
+  <ellipse cx="400" cy="318" rx="295" ry="32" fill="url(#water)"/>
+
+  <!-- tub rim -->
+  <rect x="80" y="310" width="640" height="50" rx="25" fill="url(#tubRim)" stroke="#c3d4dd" stroke-width="3"/>
+
+  <!-- small bubbles on the water line -->
+  <g fill="#e8f7fc" stroke="#b7dcea" stroke-width="2">
+    <circle cx="230" cy="296" r="8"/>
+    <circle cx="320" cy="292" r="6"/>
+    <circle cx="520" cy="294" r="7"/>
+    <circle cx="610" cy="297" r="6"/>
+  </g>
+
+  <!-- rubber ducky -->
+  <g>
+    <!-- tail -->
+    <path d="M 305 215 Q 250 198 248 152 Q 296 172 318 205 Z" fill="url(#duck)"/>
+    <!-- body -->
+    <ellipse cx="390" cy="245" rx="105" ry="62" fill="url(#duck)"/>
+    <!-- head -->
+    <circle cx="455" cy="158" r="50" fill="url(#duck)"/>
+    <!-- wing -->
+    <path d="M 330 248 Q 375 225 415 250 Q 378 275 332 264 Z"
+          fill="#f2b71f" stroke="#dd9c17" stroke-width="2" stroke-linejoin="round"/>
+    <!-- blush -->
+    <ellipse cx="472" cy="172" rx="9" ry="5.5" fill="#ff9d9d" opacity="0.55"/>
+    <!-- eye -->
+    <circle cx="470" cy="146" r="6" fill="#2b2b2b"/>
+    <circle cx="472" cy="144" r="2" fill="#ffffff"/>
+    <!-- beak -->
+    <path d="M 500 142 C 540 133 558 144 556 156 C 554 168 530 175 498 169 Z" fill="url(#beak)"/>
+    <path d="M 504 158 Q 530 163 552 157" fill="none" stroke="#d97714" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- soap suds (in front of ducky so it looks seated in the foam) -->
+  <g fill="#eef8fd" stroke="#b9ddec" stroke-width="2">
+    <!-- main row -->
+    <circle cx="140" cy="298" r="24"/>
+    <circle cx="185" cy="302" r="27"/>
+    <circle cx="235" cy="296" r="21"/>
+    <circle cx="285" cy="300" r="29"/>
+    <circle cx="335" cy="296" r="23"/>
+    <circle cx="385" cy="302" r="27"/>
+    <circle cx="435" cy="296" r="24"/>
+    <circle cx="485" cy="300" r="28"/>
+    <circle cx="535" cy="296" r="23"/>
+    <circle cx="585" cy="300" r="27"/>
+    <circle cx="635" cy="296" r="21"/>
+    <circle cx="668" cy="302" r="17"/>
+    <!-- second row -->
+    <circle cx="160" cy="324" r="18"/>
+    <circle cx="215" cy="326" r="20"/>
+    <circle cx="270" cy="324" r="17"/>
+    <circle cx="330" cy="328" r="21"/>
+    <circle cx="395" cy="324" r="18"/>
+    <circle cx="455" cy="328" r="20"/>
+    <circle cx="515" cy="324" r="17"/>
+    <circle cx="570" cy="328" r="19"/>
+    <circle cx="620" cy="324" r="16"/>
+    <!-- third row -->
+    <circle cx="190" cy="344" r="12"/>
+    <circle cx="300" cy="346" r="13"/>
+    <circle cx="420" cy="344" r="12"/>
+    <circle cx="545" cy="346" r="12"/>
+    <circle cx="650" cy="342" r="11"/>
+    <!-- overflow, left -->
+    <circle cx="112" cy="318" r="20"/>
+    <circle cx="96" cy="348" r="15"/>
+    <circle cx="116" cy="376" r="12"/>
+    <circle cx="100" cy="402" r="9"/>
+    <!-- overflow, right -->
+    <circle cx="688" cy="318" r="20"/>
+    <circle cx="704" cy="348" r="14"/>
+    <circle cx="684" cy="376" r="12"/>
+    <circle cx="700" cy="400" r="9"/>
+  </g>
+
+  <!-- suds highlights -->
+  <g fill="#ffffff" opacity="0.9">
+    <circle cx="178" cy="292" r="5"/>
+    <circle cx="278" cy="290" r="6"/>
+    <circle cx="378" cy="293" r="5"/>
+    <circle cx="478" cy="290" r="6"/>
+    <circle cx="578" cy="291" r="5"/>
+    <circle cx="325" cy="320" r="4"/>
+    <circle cx="450" cy="321" r="4"/>
+    <circle cx="565" cy="321" r="4"/>
+  </g>
+
+  <!-- floating bubbles -->
+  <g stroke="#a9d8e8" stroke-width="2" fill="#ffffff" fill-opacity="0.35">
+    <circle cx="180" cy="120" r="11"/>
+    <circle cx="225" cy="75" r="7"/>
+    <circle cx="350" cy="58" r="9"/>
+    <circle cx="610" cy="95" r="13"/>
+    <circle cx="655" cy="55" r="8"/>
+    <circle cx="140" cy="205" r="8"/>
+    <circle cx="690" cy="170" r="10"/>
+    <circle cx="95" cy="150" r="7"/>
+  </g>
+  <g fill="#ffffff" opacity="0.85">
+    <circle cx="176" cy="116" r="3"/>
+    <circle cx="222" cy="72" r="2"/>
+    <circle cx="347" cy="55" r="2.5"/>
+    <circle cx="605" cy="90" r="3.5"/>
+    <circle cx="652" cy="52" r="2"/>
+    <circle cx="137" cy="202" r="2"/>
+    <circle cx="686" cy="166" r="2.5"/>
+    <circle cx="92" cy="147" r="2"/>
+  </g>
+</svg>

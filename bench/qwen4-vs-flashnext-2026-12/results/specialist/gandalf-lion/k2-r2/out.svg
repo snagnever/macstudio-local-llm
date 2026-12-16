@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800"
+     role="img" aria-label="A lion dressed as Gandalf the Grey - pointed hat, long beard, grey robe and tall staff - riding in a wooden cart pulled by two elves along a forest road.">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5d7695"/>
+      <stop offset="0.45" stop-color="#9fb4c6"/>
+      <stop offset="0.75" stop-color="#e3d3ae"/>
+      <stop offset="1" stop-color="#f3e4c0"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b39a72"/>
+      <stop offset="1" stop-color="#8b7250"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9764a"/>
+      <stop offset="0.5" stop-color="#8a5c34"/>
+      <stop offset="1" stop-color="#6b4526"/>
+    </linearGradient>
+    <linearGradient id="woodDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7c5330"/>
+      <stop offset="1" stop-color="#4e3320"/>
+    </linearGradient>
+    <radialGradient id="wheelG" cx="0.42" cy="0.38" r="0.75">
+      <stop offset="0" stop-color="#9a6b40"/>
+      <stop offset="1" stop-color="#5b3c22"/>
+    </radialGradient>
+    <linearGradient id="lionFur" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#e8b869"/>
+      <stop offset="0.6" stop-color="#d29a4a"/>
+      <stop offset="1" stop-color="#b37c33"/>
+    </linearGradient>
+    <radialGradient id="maneG" cx="0.5" cy="0.45" r="0.62">
+      <stop offset="0" stop-color="#a56a2c"/>
+      <stop offset="0.65" stop-color="#8a5422"/>
+      <stop offset="1" stop-color="#663b16"/>
+    </radialGradient>
+    <linearGradient id="hatG" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#a9b3bd"/>
+      <stop offset="0.5" stop-color="#8b96a2"/>
+      <stop offset="1" stop-color="#69737f"/>
+    </linearGradient>
+    <linearGradient id="robeG" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#9aa5b1"/>
+      <stop offset="0.55" stop-color="#7d8894"/>
+      <stop offset="1" stop-color="#5c6672"/>
+    </linearGradient>
+    <linearGradient id="beardG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.6" stop-color="#e7e9ec"/>
+      <stop offset="1" stop-color="#c6ccd3"/>
+    </linearGradient>
+    <radialGradient id="orbG" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.35" stop-color="#cdefff"/>
+      <stop offset="0.7" stop-color="#7fc9f0" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7fc9f0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sunG" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff6d8"/>
+      <stop offset="0.5" stop-color="#f6dfa4" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#f6dfa4" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- twelve-point lion mane, drawn around (655,375) -->
+    <polygon id="maneStar" points="655,287 670.5,317 699,298.8 697.4,332.6 731.2,331 714,359.5 743,375 714,390.5 731.2,419 697.4,417.4 699,451.2 670.5,433 655,463 639.5,433 611,451.2 612.6,417.4 578.8,419 596,390.5 567,375 596,359.5 578.8,331 612.6,332.6 611,298.8 639.5,317"/>
+
+    <!-- elf, origin at the feet, walking left -->
+    <g id="elf">
+      <path d="M 14,-100 A 34,34 0 0 1 20,-46" stroke="#7d5127" stroke-width="3.6" fill="none"/>
+      <path d="M 14,-100 L 20,-46" stroke="#efe8d4" stroke-width="1.3"/>
+      <path d="M 6,-70 L 14,-38 L 9,-12" stroke="#4a6b3c" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M 8,-14 L 8,-4 L -6,-4 L -6,-10 Z" fill="#4e3320"/>
+      <path d="M -8,-104 C 6,-108 20,-96 24,-70 C 26,-56 22,-46 16,-42 C 8,-56 4,-76 -6,-88 Z" fill="#3c6547"/>
+      <path d="M -2,-70 L -13,-38 L -19,-12" stroke="#5f8a4c" stroke-width="9.5" fill="none" stroke-linecap="round"/>
+      <path d="M -19,-14 L -19,-4 L -33,-4 L -33,-10 Z" fill="#6b452a"/>
+      <path d="M -13,-108 C -21,-94 -22,-78 -18,-64 L 15,-64 C 18,-80 13,-97 7,-108 Z" fill="#6da056"/>
+      <path d="M -18,-77 L 16,-77 L 16,-69 L -18,-69 Z" fill="#6b452a"/>
+      <rect x="-3.5" y="-79" width="9" height="12" rx="2.5" fill="#d9b64f"/>
+      <path d="M -6,-100 L -28,-88 L -48,-94" stroke="#e8c39a" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <path d="M -15,-126 C -10,-140 12,-142 17,-128 C 20,-118 18,-108 14,-102 C 20,-116 14,-128 -2,-131 Z" fill="#e2c069"/>
+      <path d="M 12,-122 L 27,-127 L 14,-111 Z" fill="#e8c39a"/>
+      <circle cx="0" cy="-120" r="15" fill="#f0cda4"/>
+      <path d="M -17,-127 C -12,-144 13,-146 18,-129 L 31,-142 L 14,-124 C 2,-119 -10,-120 -17,-127 Z" fill="#4d7d55"/>
+      <path d="M -14,-98 C -6,-88 8,-88 15,-95" stroke="#7d5127" stroke-width="3.2" fill="none"/>
+      <circle cx="-7" cy="-121" r="1.9" fill="#3a2a1c"/>
+      <path d="M -12.5,-113 L -6,-112" stroke="#b07a52" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+
+    <g id="pine">
+      <rect x="-5" y="-26" width="10" height="30" fill="#3b2a1b"/>
+      <path d="M 0,-186 L 30,-116 L -30,-116 Z" fill="#2f4b39"/>
+      <path d="M 0,-150 L 40,-72 L -40,-72 Z" fill="#35543f"/>
+      <path d="M 0,-108 L 50,-22 L -50,-22 Z" fill="#3b5c45"/>
+    </g>
+  </defs>
+
+  <!-- sky and far country -->
+  <rect width="1200" height="800" fill="url(#sky)"/>
+  <circle cx="962" cy="214" r="150" fill="url(#sunG)"/>
+  <circle cx="962" cy="214" r="46" fill="#fdf3d2" opacity="0.92"/>
+  <g fill="#f4ead4" opacity="0.5">
+    <ellipse cx="250" cy="150" rx="120" ry="24"/>
+    <ellipse cx="345" cy="182" rx="86" ry="17"/>
+    <ellipse cx="770" cy="112" rx="104" ry="19"/>
+    <ellipse cx="1085" cy="300" rx="110" ry="18"/>
+  </g>
+  <g stroke="#4a5a70" stroke-width="1.6" fill="none" opacity="0.55">
+    <path d="M 430,132 c 12,-9 22,-9 32,0 c 10,-9 20,-9 32,0"/>
+    <path d="M 520,96 c 10,-8 19,-8 27,0 c 9,-8 18,-8 27,0"/>
+  </g>
+  <path d="M 0,520 L 120,404 L 196,470 L 292,352 L 388,462 L 470,404 L 560,506 L 0,560 Z" fill="#8b98a8" opacity="0.75"/>
+  <path d="M 560,520 L 700,384 L 780,452 L 892,336 L 1004,458 L 1096,398 L 1200,500 L 1200,560 L 560,560 Z" fill="#7e8b9c" opacity="0.8"/>
+  <path d="M 292,352 L 336,412 L 248,412 Z" fill="#f2f5f8" opacity="0.8"/>
+  <path d="M 892,336 L 936,400 L 848,400 Z" fill="#f2f5f8" opacity="0.8"/>
+  <path d="M 0,560 C 200,536 380,540 560,552 C 760,566 980,556 1200,540 L 1200,600 L 0,600 Z" fill="#6d7f5f"/>
+  <path d="M 0,592 C 240,572 420,584 620,592 C 840,600 1020,588 1200,576 L 1200,624 L 0,624 Z" fill="#57684a"/>
+
+  <!-- woodlands -->
+  <g opacity="0.92">
+    <use href="#pine" transform="translate(58,600) scale(1.15)"/>
+    <use href="#pine" transform="translate(150,608) scale(0.9)"/>
+    <use href="#pine" transform="translate(-6,612) scale(0.8)"/>
+    <use href="#pine" transform="translate(1128,604) scale(1.2)"/>
+    <use href="#pine" transform="translate(1036,612) scale(0.86)"/>
+    <use href="#pine" transform="translate(1188,616) scale(0.95)"/>
+    <use href="#pine" transform="translate(214,596) scale(0.6)"/>
+    <use href="#pine" transform="translate(962,598) scale(0.55)"/>
+  </g>
+
+  <!-- road -->
+  <path d="M 0,640 C 260,614 520,626 760,640 C 940,650 1080,644 1200,632 L 1200,800 L 0,800 Z" fill="url(#road)"/>
+  <path d="M 0,640 C 260,614 520,626 760,640 C 940,650 1080,644 1200,632" stroke="#6f5a3d" stroke-width="3" fill="none" opacity="0.55"/>
+  <g fill="#7a6446" opacity="0.5">
+    <ellipse cx="180" cy="700" rx="70" ry="9"/>
+    <ellipse cx="640" cy="742" rx="120" ry="12"/>
+    <ellipse cx="1010" cy="694" rx="80" ry="9"/>
+  </g>
+  <g fill="#6f5a3d" opacity="0.45">
+    <circle cx="300" cy="756" r="7"/>
+    <circle cx="336" cy="770" r="4.5"/>
+    <circle cx="880" cy="732" r="6"/>
+    <circle cx="1064" cy="762" r="8"/>
+  </g>
+
+  <!-- shadow -->
+  <ellipse cx="606" cy="664" rx="238" ry="17" fill="#3b2c19" opacity="0.2"/>
+  <ellipse cx="252" cy="664" rx="62" ry="9" fill="#3b2c19" opacity="0.18"/>
+  <ellipse cx="330" cy="656" rx="54" ry="8" fill="#3b2c19" opacity="0.15"/>
+
+  <!-- shafts, crossbar and traces -->
+  <g stroke-linecap="round" fill="none">
+    <path d="M 442,552 L 262,582" stroke="url(#woodDark)" stroke-width="9"/>
+    <path d="M 442,576 L 262,604" stroke="url(#woodDark)" stroke-width="9"/>
+    <path d="M 236,574 L 274,610" stroke="#5a3c22" stroke-width="10"/>
+    <path d="M 252,588 L 244,564" stroke="#8f7448" stroke-width="3.4"/>
+    <path d="M 262,598 L 318,566" stroke="#8f7448" stroke-width="3.4"/>
+  </g>
+
+  <!-- the elves pulling the wain -->
+  <use href="#elf" transform="translate(322,654) scale(0.94)"/>
+  <use href="#elf" transform="translate(248,662)"/>
+  <path d="M 150,672 c 16,-14 34,-14 48,0 c 14,-16 32,-16 48,-2" stroke="#5f8a4c" stroke-width="3.2" fill="none" opacity="0.75"/>
+
+  <!-- dust kicked up behind the wheels -->
+  <g fill="#e6d6b4" opacity="0.4">
+    <circle cx="812" cy="648" r="20"/>
+    <circle cx="846" cy="640" r="14"/>
+    <circle cx="874" cy="650" r="10"/>
+    <circle cx="584" cy="654" r="13"/>
+  </g>
+
+  <!-- ============ wooden cart ============ -->
+  <g>
+    <!-- wheels -->
+    <g>
+      <g stroke="#4b3220" stroke-width="7">
+        <path d="M 505,532 L 505,656 M 443,594 L 567,594 M 461,550 L 549,638 M 549,550 L 461,638"/>
+      </g>
+      <circle cx="505" cy="594" r="62" fill="none" stroke="url(#wheelG)" stroke-width="13"/>
+      <circle cx="505" cy="594" r="62" fill="none" stroke="#4b3220" stroke-width="2"/>
+      <circle cx="505" cy="594" r="14" fill="#6b4526" stroke="#3f2a19" stroke-width="3"/>
+      <g stroke="#4b3220" stroke-width="7">
+        <path d="M 735,532 L 735,656 M 673,594 L 797,594 M 691,550 L 779,638 M 779,550 L 691,638"/>
+      </g>
+      <circle cx="735" cy="594" r="62" fill="none" stroke="url(#wheelG)" stroke-width="13"/>
+      <circle cx="735" cy="594" r="62" fill="none" stroke="#4b3220" stroke-width="2"/>
+      <circle cx="735" cy="594" r="14" fill="#6b4526" stroke="#3f2a19" stroke-width="3"/>
+    </g>
+
+    <!-- underframe -->
+    <path d="M 452,600 L 758,600" stroke="#4e3320" stroke-width="12" stroke-linecap="round"/>
+    <path d="M 505,594 L 505,556 M 735,594 L 735,556" stroke="#4e3320" stroke-width="11" stroke-linecap="round"/>
+    <rect x="436" y="542" width="336" height="15" rx="4" fill="url(#woodDark)"/>
+
+    <!-- bed and side panel -->
+    <rect x="428" y="516" width="352" height="26" rx="4" fill="url(#wood)"/>
+    <rect x="432" y="452" width="344" height="66" rx="3" fill="url(#wood)"/>
+    <g stroke="#5f3f22" stroke-width="2" opacity="0.75">
+      <path d="M 472,454 L 472,516 M 512,454 L 512,516 M 552,454 L 552,516 M 592,454 L 592,516 M 632,454 L 632,516 M 672,454 L 672,516 M 712,454 L 712,516 M 752,454 L 752,516"/>
+      <path d="M 434,528 L 776,528"/>
+    </g>
+    <rect x="424" y="443" width="360" height="13" rx="4" fill="url(#woodDark)"/>
+    <rect x="422" y="436" width="16" height="118" rx="5" fill="url(#woodDark)"/>
+    <rect x="770" y="436" width="16" height="118" rx="5" fill="url(#woodDark)"/>
+    <g fill="#3f2a19">
+      <circle cx="430" cy="452" r="2.6"/>
+      <circle cx="778" cy="452" r="2.6"/>
+      <circle cx="430" cy="546" r="2.6"/>
+      <circle cx="778" cy="546" r="2.6"/>
+    </g>
+  </g>
+
+  <!-- ============ Gandalf the Lion ============ -->
+  <g>
+    <!-- tail curling over the wheel -->
+    <path d="M 726,498 C 782,506 812,486 806,452 C 802,430 782,422 770,432" stroke="url(#lionFur)" stroke-width="15" fill="none" stroke-linecap="round"/>
+    <path d="M 772,436 c -14,-14 -6,-32 10,-30 c 12,2 14,16 4,22 Z" fill="#8a5422"/>
+
+    <!-- haunch, body, forelegs -->
+    <path d="M 700,516 C 748,514 766,478 748,448 C 730,420 690,412 662,420 L 662,516 Z" fill="url(#lionFur)"/>
+    <path d="M 588,516 C 574,470 588,430 626,414 L 706,410 C 738,426 748,472 740,516 Z" fill="url(#lionFur)"/>
+    <path d="M 616,470 C 600,446 604,424 626,414 L 668,412 C 690,420 698,442 690,462 Z" fill="#f0c87c" opacity="0.55"/>
+    <path d="M 600,516 L 600,452 C 600,440 612,434 620,440 L 620,516 Z" fill="url(#lionFur)"/>
+    <path d="M 632,516 L 632,456 C 632,444 644,438 652,444 L 652,516 Z" fill="#c48a3c"/>
+    <g fill="#e8b869" stroke="#a8722d" stroke-width="2">
+      <ellipse cx="610" cy="516" rx="16" ry="9"/>
+      <ellipse cx="642" cy="518" rx="15" ry="9"/>
+    </g>
+    <g stroke="#a8722d" stroke-width="1.8">
+      <path d="M 604,512 L 604,521 M 612,512 L 612,521 M 638,514 L 638,523 M 646,514 L 646,523"/>
+    </g>
+
+    <!-- grey robe draped over the shoulders and cart rail -->
+    <path d="M 606,424 C 592,452 586,492 588,520 L 588,576 C 596,584 610,584 618,576 L 616,520 C 616,492 622,466 632,446 Z" fill="url(#robeG)"/>
+    <path d="M 704,424 C 726,452 736,490 734,520 L 736,570 C 726,580 712,580 704,570 L 706,520 C 706,490 700,462 690,444 Z" fill="url(#robeG)"/>
+    <path d="M 604,428 C 626,412 690,408 712,426 C 720,446 720,470 714,486 C 700,458 690,442 676,434 C 656,426 630,430 616,442 C 610,452 606,462 604,470 C 600,454 600,438 604,428 Z" fill="url(#robeG)"/>
+    <path d="M 604,428 C 626,412 690,408 712,426" stroke="#555f6a" stroke-width="3" fill="none" opacity="0.6"/>
+    <path d="M 596,540 L 620,540 M 704,540 L 730,540" stroke="#555f6a" stroke-width="2.4" opacity="0.5"/>
+
+    <!-- mane -->
+    <use href="#maneStar" fill="url(#maneG)"/>
+    <use href="#maneStar" fill="#a86d2c" opacity="0.9" transform="translate(655,375) scale(0.85) translate(-655,-375)"/>
+
+    <!-- ears -->
+    <g fill="#c48a3c">
+      <circle cx="620" cy="336" r="15"/>
+      <circle cx="690" cy="336" r="15"/>
+    </g>
+    <g fill="#8a5422">
+      <circle cx="620" cy="337" r="8"/>
+      <circle cx="690" cy="337" r="8"/>
+    </g>
+
+    <!-- head -->
+    <circle cx="655" cy="375" r="53" fill="url(#lionFur)"/>
+    <ellipse cx="655" cy="398" rx="30" ry="24" fill="#f6dda8"/>
+    <path d="M 655,382 L 668,396 L 642,396 Z" fill="#8a5b3b"/>
+    <path d="M 655,396 L 655,406 M 655,406 C 647,414 638,412 634,405 M 655,406 C 663,414 672,412 676,405" stroke="#8a5b3b" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <g fill="#3a2a1c">
+      <ellipse cx="636" cy="368" rx="6.5" ry="7.5"/>
+      <ellipse cx="674" cy="368" rx="6.5" ry="7.5"/>
+    </g>
+    <g fill="#fff" opacity="0.85">
+      <circle cx="638" cy="365.5" r="2.1"/>
+      <circle cx="676" cy="365.5" r="2.1"/>
+    </g>
+    <g stroke="#5d3f26" stroke-width="2.6" fill="none" stroke-linecap="round">
+      <path d="M 626,354 C 632,348 642,348 648,352"/>
+      <path d="M 684,354 C 678,348 668,348 662,352"/>
+    </g>
+    <g stroke="#f6dda8" stroke-width="1.8" opacity="0.9">
+      <path d="M 630,398 L 592,392 M 630,404 L 594,406 M 680,398 L 718,392 M 680,404 L 716,406"/>
+    </g>
+
+    <!-- long grey beard -->
+    <path d="M 626,404 C 612,436 614,478 632,504 C 640,514 648,516 655,516 C 662,516 670,514 678,504 C 696,478 698,436 684,404 C 676,418 666,424 655,424 C 644,424 634,418 626,404 Z" fill="url(#beardG)"/>
+    <path d="M 638,424 C 632,452 634,478 646,498 M 655,428 L 655,506 M 672,424 C 678,452 676,478 664,498" stroke="#b9c0c8" stroke-width="2" fill="none" opacity="0.85"/>
+    <path d="M 620,408 C 616,426 616,442 620,456 C 628,446 632,430 630,412 Z" fill="#eef1f4"/>
+
+    <!-- pipe and smoke rings -->
+    <path d="M 668,410 L 700,428" stroke="#5a3c22" stroke-width="5" stroke-linecap="round"/>
+    <path d="M 700,428 l 14,7 -6,12 -14,-7 Z" fill="#4a3018"/>
+    <g fill="none" stroke="#f1f4f6" opacity="0.6">
+      <ellipse cx="724" cy="418" rx="12" ry="7" transform="rotate(-18 724 418)"/>
+      <ellipse cx="754" cy="382" rx="18" ry="10" transform="rotate(-18 754 382)"/>
+      <ellipse cx="790" cy="336" rx="25" ry="14" transform="rotate(-18 790 336)"/>
+      <ellipse cx="832" cy="282" rx="33" ry="18" transform="rotate(-18 832 282)"/>
+    </g>
+
+    <!-- pointed grey hat -->
+    <g>
+      <path d="M 566,318 C 596,300 714,300 744,318 C 726,336 686,344 655,344 C 624,344 584,336 566,318 Z" fill="url(#hatG)"/>
+      <path d="M 600,314 C 612,254 630,214 664,174 C 682,168 694,176 690,190 C 682,228 692,272 712,312 C 686,322 626,322 600,314 Z" fill="url(#hatG)"/>
+      <path d="M 664,174 C 682,168 694,176 690,190 C 704,176 706,158 692,152 C 678,146 664,158 664,174 Z" fill="#98a3ae"/>
+      <path d="M 601,312 C 636,322 686,322 711,312 L 707,296 C 684,306 630,306 605,296 Z" fill="#5d6672"/>
+      <rect x="646" y="294" width="20" height="18" rx="3" fill="#d9b64f" stroke="#9a7c2c" stroke-width="2"/>
+      <path d="M 612,304 C 626,246 644,206 670,172" stroke="#b6bfc8" stroke-width="3" fill="none" opacity="0.55"/>
+    </g>
+
+    <!-- paw holding the staff, and the staff itself -->
+    <path d="M 578,522 L 540,150" stroke="#8b6134" stroke-width="10" stroke-linecap="round"/>
+    <path d="M 578,522 L 540,150" stroke="#a8794a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 540,150 C 528,138 530,122 544,116 C 558,110 570,120 566,134 C 562,146 550,152 540,150 Z" fill="#a8794a"/>
+    <circle cx="540" cy="122" r="40" fill="url(#orbG)"/>
+    <circle cx="540" cy="122" r="13" fill="#eaf8ff"/>
+    <g fill="#eaf8ff" opacity="0.8">
+      <circle cx="500" cy="196" r="3"/>
+      <circle cx="478" cy="152" r="2.2"/>
+      <circle cx="518" cy="82" r="2.6"/>
+      <circle cx="574" cy="58" r="2"/>
+      <circle cx="452" cy="238" r="2.4"/>
+    </g>
+    <ellipse cx="578" cy="490" rx="19" ry="15" fill="#e8b869" stroke="#a8722d" stroke-width="2"/>
+    <g stroke="#a8722d" stroke-width="1.8">
+      <path d="M 570,480 L 566,470 M 578,477 L 576,466 M 586,480 L 586,470"/>
+    </g>
+    <!-- reins -->
+    <path d="M 574,500 C 520,540 470,556 442,554" stroke="#7d5127" stroke-width="3.4" fill="none"/>
+    <path d="M 574,504 C 520,548 472,566 444,564" stroke="#7d5127" stroke-width="3.4" fill="none" opacity="0.7"/>
+  </g>
+
+  <!-- foreground grass and stones -->
+  <g stroke="#4f6b41" stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M 60,782 c 4,-22 10,-32 18,-40 M 74,784 c -2,-18 2,-28 8,-36 M 92,782 c 6,-20 14,-30 24,-36"/>
+    <path d="M 1040,778 c 4,-22 10,-32 18,-40 M 1058,780 c -2,-18 2,-28 8,-36 M 1080,778 c 6,-20 14,-30 24,-36"/>
+    <path d="M 388,788 c 4,-20 10,-30 18,-38 M 406,790 c -2,-16 2,-26 8,-34"/>
+  </g>
+  <g fill="#8a7355">
+    <ellipse cx="196" cy="758" rx="26" ry="12"/>
+    <ellipse cx="916" cy="748" rx="20" ry="10"/>
+  </g>
+
+  <text x="44" y="72" font-family="Georgia, 'Times New Roman', serif" font-size="36" font-style="italic" fill="#25313f">Gandalf the Lion</text>
+  <text x="46" y="102" font-family="Georgia, 'Times New Roman', serif" font-size="18" letter-spacing="2" fill="#3c4a59">THE WAIN OF THE ELVES</text>
+</svg>

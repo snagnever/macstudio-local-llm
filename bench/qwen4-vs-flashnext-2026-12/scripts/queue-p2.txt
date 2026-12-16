@@ -1,0 +1,9 @@
+# Stage P, split run (user decision, 2026-12-16): the Flash-Next (k2k) smoke again, on the same 3 tasks
+# (results/longtail/smoke.ids), with harbor and the task containers on the MacBook and the Studio serving only the
+# model. Splash 1.8.2, context 262144, terminus-2, harbor 0.8.0, -n 1, the agent timeout of the dataset, and the
+# memory guard on the Studio (8 GB free, 300 GB disk). The Docker VM of the Studio stays at 4096 MiB.
+# Start (only on the user's word): rm logs/STOP, then
+#   nohup caffeinate -i bash scripts/queue.sh scripts/queue-p2.txt > logs/queue-p2.log 2>&1 < /dev/null &
+# and on the MacBook: bash longtail_mb.sh <studio ssh target> lt-k2k-smoke-mb (see plan.md, Task 10f).
+# The queue brings the user's server (Flash-Next on Splash 1.7.8) back on 8585 on every exit.
+p2 smoke-k2-mb bash scripts/run-longtail-split.sh k2k lt-k2k-smoke-mb results/longtail/smoke.ids

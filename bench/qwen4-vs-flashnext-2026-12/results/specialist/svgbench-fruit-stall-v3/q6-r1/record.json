@@ -1,0 +1,11 @@
+{
+ "pack": "q6",
+ "task": "svgbench-fruit-stall-v3",
+ "rep": 1,
+ "wall_s": 155.8,
+ "exit": 0,
+ "timeout": false,
+ "file_ok": true,
+ "harness_version": "opencode v2.4.5",
+ "model_id": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL"
+}

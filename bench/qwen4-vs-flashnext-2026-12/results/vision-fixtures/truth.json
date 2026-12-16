@@ -1,0 +1,221 @@
+{
+ "seed": 1209,
+ "receipts": [
+  {
+   "id": "receipt-1",
+   "image": "receipt-1.png",
+   "store": "Northside Hardware",
+   "date": "2026-09-19",
+   "items": [
+    {
+     "name": "Whole milk 1L",
+     "price": 2.62
+    },
+    {
+     "name": "Dish soap",
+     "price": 15.45
+    },
+    {
+     "name": "Paper towels",
+     "price": 16.44
+    },
+    {
+     "name": "Orange juice",
+     "price": 16.09
+    },
+    {
+     "name": "Notebook A5",
+     "price": 9.06
+    },
+    {
+     "name": "Free-range eggs x12",
+     "price": 32.06
+    },
+    {
+     "name": "Sparkling water",
+     "price": 3.99
+    }
+   ],
+   "total": 95.71
+  },
+  {
+   "id": "receipt-2",
+   "image": "receipt-2.png",
+   "store": "Old Mill Diner",
+   "date": "2026-09-07",
+   "items": [
+    {
+     "name": "Bananas 1kg",
+     "price": 14.73
+    },
+    {
+     "name": "Green tea 20 bags",
+     "price": 24.14
+    },
+    {
+     "name": "Basmati rice 2kg",
+     "price": 28.27
+    },
+    {
+     "name": "Olive oil 500ml",
+     "price": 13.92
+    },
+    {
+     "name": "Paper towels",
+     "price": 29.43
+    },
+    {
+     "name": "Pasta 500g",
+     "price": 10.26
+    }
+   ],
+   "total": 120.75
+  },
+  {
+   "id": "receipt-3",
+   "image": "receipt-3.png",
+   "store": "Corner Bakery 24",
+   "date": "2026-12-17",
+   "items": [
+    {
+     "name": "Paper towels",
+     "price": 23.0
+    },
+    {
+     "name": "Coffee beans 250g",
+     "price": 20.65
+    },
+    {
+     "name": "Free-range eggs x12",
+     "price": 19.01
+    },
+    {
+     "name": "Dish soap",
+     "price": 24.21
+    },
+    {
+     "name": "Green tea 20 bags",
+     "price": 33.26
+    }
+   ],
+   "total": 120.13
+  },
+  {
+   "id": "receipt-4",
+   "image": "receipt-4.png",
+   "store": "Riverbend Books",
+   "date": "2026-01-17",
+   "items": [
+    {
+     "name": "Cheddar block",
+     "price": 4.48
+    },
+    {
+     "name": "Greek yogurt",
+     "price": 30.75
+    },
+    {
+     "name": "Free-range eggs x12",
+     "price": 25.2
+    },
+    {
+     "name": "Dish soap",
+     "price": 19.51
+    },
+    {
+     "name": "Dark chocolate",
+     "price": 6.77
+    },
+    {
+     "name": "Pasta 500g",
+     "price": 34.1
+    },
+    {
+     "name": "Olive oil 500ml",
+     "price": 11.61
+    }
+   ],
+   "total": 132.42
+  },
+  {
+   "id": "receipt-5",
+   "image": "receipt-5.png",
+   "store": "Riverbend Books",
+   "date": "2026-11-12",
+   "items": [
+    {
+     "name": "Free-range eggs x12",
+     "price": 11.6
+    },
+    {
+     "name": "Paper towels",
+     "price": 34.32
+    },
+    {
+     "name": "Pasta 500g",
+     "price": 15.36
+    },
+    {
+     "name": "Tomato sauce",
+     "price": 29.68
+    },
+    {
+     "name": "Orange juice",
+     "price": 29.61
+    }
+   ],
+   "total": 120.57
+  },
+  {
+   "id": "receipt-6",
+   "image": "receipt-6.png",
+   "store": "Green Leaf Grocers",
+   "date": "2026-05-09",
+   "items": [
+    {
+     "name": "Sourdough loaf",
+     "price": 31.48
+    },
+    {
+     "name": "Basmati rice 2kg",
+     "price": 21.26
+    },
+    {
+     "name": "Dish soap",
+     "price": 2.27
+    },
+    {
+     "name": "Orange juice",
+     "price": 14.45
+    }
+   ],
+   "total": 69.46
+  }
+ ],
+ "sketches": [
+  {
+   "id": "sketch-1",
+   "image": "sketch-1.png",
+   "elements": [
+    "Header",
+    "Logo",
+    "Search",
+    "Card",
+    "Card",
+    "Card",
+    "Footer"
+   ]
+  },
+  {
+   "id": "sketch-2",
+   "image": "sketch-2.png",
+   "elements": [
+    "Navbar",
+    "Sidebar",
+    "Main content",
+    "Button",
+    "Footer"
+   ]
+  }
+ ]
+}

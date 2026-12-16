@@ -1,0 +1,36 @@
+{
+ "file": "index.html",
+ "task": "gear-city",
+ "chrome": true,
+ "console_errors": [
+  "[72845:137511613:1210/184730.943969:INFO:CONSOLE:1691] \"Uncaught TypeError: WORLD.clubCenters is not iterable\", source: file:///var/folders/td/_v2phdsx5pv9l62fw60x3nvm0000gn/T/page-check-page-fcgvfp4y/index.html (1691)"
+ ],
+ "rubric": [
+  {
+   "item": "canvas: true",
+   "result": "pass"
+  },
+  {
+   "item": "text: three",
+   "result": "pass"
+  },
+  {
+   "item": "text: night",
+   "result": "pass"
+  },
+  {
+   "item": "text: gear",
+   "result": "pass"
+  },
+  {
+   "item": "text: day",
+   "result": "pass"
+  }
+ ],
+ "frames": [
+  "frame-0.png",
+  "frame-1000.png",
+  "frame-2000.png",
+  "frame-4000.png"
+ ]
+}

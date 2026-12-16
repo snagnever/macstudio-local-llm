@@ -1,0 +1,143 @@
+{
+ "note": "Tracked files of older campaigns (scripts, tests, plans), sources of the answers first; run-candidate.sh and rig-server.sh are left out because this campaign edits them. Total about 1 MB, about 250K tokens at 4 characters per token. Answers are literal substrings of the source file (test_repo_qa_answers_are_in_sources).",
+ "files": [
+  "bench/harness-delivery-2026-11/scripts/summarize.py",
+  "bench/harness-delivery-2026-11/scripts/tasks.py",
+  "bench/harness-delivery-2026-11/scripts/harness.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/scripts/summarize_driver.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/scripts/make-yarn-overlay.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/scripts/sonda_to_json.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/scripts/mem-sampler.sh",
+  "bench/harness-delivery-2026-11/plan-report.md",
+  "bench/harness-delivery-2026-11/plan.md",
+  "bench/harness-delivery-2026-11/scripts/checks.py",
+  "bench/harness-delivery-2026-11/scripts/matrix.py",
+  "bench/harness-delivery-2026-11/scripts/render_report.py",
+  "bench/harness-delivery-2026-11/scripts/run_session.py",
+  "bench/harness-delivery-2026-11/scripts/svg_charts.py",
+  "bench/harness-delivery-2026-11/tests/conftest.py",
+  "bench/harness-delivery-2026-11/tests/fake_harness.py",
+  "bench/harness-delivery-2026-11/tests/solutions.py",
+  "bench/harness-delivery-2026-11/tests/test_checks.py",
+  "bench/harness-delivery-2026-11/tests/test_harness.py",
+  "bench/harness-delivery-2026-11/tests/test_matrix.py",
+  "bench/harness-delivery-2026-11/tests/test_render_report.py",
+  "bench/harness-delivery-2026-11/tests/test_sandbox.py",
+  "bench/harness-delivery-2026-11/tests/test_session.py",
+  "bench/harness-delivery-2026-11/tests/test_summarize.py",
+  "bench/harness-delivery-2026-11/tests/test_svg_charts.py",
+  "bench/harness-delivery-2026-11/tests/test_tasks.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/plan.md",
+  "bench/qwen38-flashnext-daily-driver-2026-09/scripts/attach_memory.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/scripts/attach_mtp.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/scripts/compare_hashes.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/scripts/consolidate_reports.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/scripts/refusal_probe.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/scripts/render_dashboard.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/scripts/render_m4max_guide.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/scripts/render_overview.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/scripts/render_perf_lines.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/tests/test_attach_memory.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/tests/test_attach_mtp.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/tests/test_compare_hashes.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/tests/test_consolidate_reports.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/tests/test_make_yarn_overlay.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/tests/test_render_dashboard.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/tests/test_render_m4max_guide.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/tests/test_render_perf_lines.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/tests/test_sonda_to_json.py",
+  "bench/qwen38-flashnext-daily-driver-2026-09/tests/test_summarize_driver.py",
+  "bench/qwen3.8-prefix-cache/scripts/tool_loop.py",
+  "bench/qwen3.8-prefix-cache/scripts/cache_probe.py",
+  "bench/qwen3.8-prefix-cache/scripts/consolidate.py",
+  "bench/qwen3.8-prefix-cache/scripts/summarize.py",
+  "bench/qwen3.8-prefix-cache/scripts/render_overview.py",
+  "bench/qwen3.8-prefix-cache/scripts/run-campaign.sh",
+  "bench/flashnext-concurrency-2026-10/scripts/report_sections.py",
+  "bench/flashnext-concurrency-2026-10/scripts/summarize_parallel.py",
+  "bench/flashnext-concurrency-2026-10/scripts/request_log.py",
+  "bench/flashnext-concurrency-2026-10/scripts/summarize_claude.py"
+ ],
+ "questions": [
+  {
+   "id": "r01",
+   "question": "In summarize.py of harness-delivery-2026-11, what is the value of MAX_RATIO?",
+   "answer": [
+    "1.25"
+   ],
+   "source": "bench/harness-delivery-2026-11/scripts/summarize.py"
+  },
+  {
+   "id": "r02",
+   "question": "In tasks.py of harness-delivery-2026-11, what is the time limit in seconds of task T5?",
+   "answer": [
+    "1200"
+   ],
+   "source": "bench/harness-delivery-2026-11/scripts/tasks.py"
+  },
+  {
+   "id": "r03",
+   "question": "In tasks.py of harness-delivery-2026-11, which fixture directory does task T5 use?",
+   "answer": [
+    "envfail"
+   ],
+   "source": "bench/harness-delivery-2026-11/scripts/tasks.py"
+  },
+  {
+   "id": "r04",
+   "question": "In harness.py of harness-delivery-2026-11, what is the path stored in SANDBOX_EXEC?",
+   "answer": [
+    "/usr/bin/sandbox-exec"
+   ],
+   "source": "bench/harness-delivery-2026-11/scripts/harness.py"
+  },
+  {
+   "id": "r05",
+   "question": "In summarize_driver.py of qwen38-flashnext-daily-driver-2026-09, what is the value of WIRED_WARN_GB?",
+   "answer": [
+    "102"
+   ],
+   "source": "bench/qwen38-flashnext-daily-driver-2026-09/scripts/summarize_driver.py"
+  },
+  {
+   "id": "r06",
+   "question": "In make-yarn-overlay.py, what is the value of ORIGINAL_MAX_POSITION_EMBEDDINGS?",
+   "answer": [
+    "262144"
+   ],
+   "source": "bench/qwen38-flashnext-daily-driver-2026-09/scripts/make-yarn-overlay.py"
+  },
+  {
+   "id": "r07",
+   "question": "In make-yarn-overlay.py, what is the value of REFUSED_ANCESTOR_NAME?",
+   "answer": [
+    "qwen3.8-prefix-cache"
+   ],
+   "source": "bench/qwen38-flashnext-daily-driver-2026-09/scripts/make-yarn-overlay.py"
+  },
+  {
+   "id": "r08",
+   "question": "In sonda_to_json.py, what is the value of NOTE_MAXLEN?",
+   "answer": [
+    "160"
+   ],
+   "source": "bench/qwen38-flashnext-daily-driver-2026-09/scripts/sonda_to_json.py"
+  },
+  {
+   "id": "r09",
+   "question": "In sonda_to_json.py, what is the value of DEFAULT_GLOB?",
+   "answer": [
+    "c*-524288-t1.0-yarn2.jsonl"
+   ],
+   "source": "bench/qwen38-flashnext-daily-driver-2026-09/scripts/sonda_to_json.py"
+  },
+  {
+   "id": "r10",
+   "question": "In mem-sampler.sh, which key of the sysctl command reads the swap usage (sysctl -n <key>)?",
+   "answer": [
+    "vm.swapusage"
+   ],
+   "source": "bench/qwen38-flashnext-daily-driver-2026-09/scripts/mem-sampler.sh"
+  }
+ ]
+}

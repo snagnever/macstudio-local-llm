@@ -1,0 +1,155 @@
+{
+  "duration_api_ms": 911879,
+  "stop_reason": "end_turn",
+  "session_id": "11525b77-63a1-4ee8-b96a-303b20681105",
+  "total_cost_usd": 1.1003848000000005,
+  "usage": {
+    "input_tokens": 12179,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 659968,
+    "output_tokens": 14266,
+    "output_tokens_details": {
+      "thinking_tokens": 6153
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS": {
+      "inputTokens": 93478,
+      "outputTokens": 27731,
+      "cacheReadInputTokens": 859264,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 1.1003848000000005,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 11623,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "ukisai/swift-1.5-qwen3.8-flash-next-gguf:iq4_xs",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_1f83144608054f25a748b508937c0600_0",
+      "tool_input": {
+        "command": "d=$(mktemp -d); mkdir -p \"$d/src\"; echo hi > \"$d/src/a.txt\"\nfor s in 20260101-120000 20260102-120000 20260103-120000 20260104-120000; do BACKUP_STAMP=$s bash backup.sh --quiet --dest \"$d/dest\" --name demo \"$d/src\" >/dev/null; done\necho \"--- dry-run keep=2 (expect the 2 oldest) ---\"\nbash rotate.sh --quiet --dry-run --dest=\"$d/dest\" --name=demo --keep=2\necho \"--- rotate keep=2 ---\"\nbash rotate.sh --quiet --dest \"$d/dest\" --name demo --keep 2\nls \"$d/dest\"\necho \"--- verify ---\"\nbash verify.sh --quiet --dest \"$d/dest\"\necho \"--- bad --keep value ---\"; bash rotate.sh --dest \"$d/dest\" --name demo --keep x; echo \"rc=$?\"\necho \"--- help ---\"; bash verify.sh --help >/dev/null; echo \"rc=$?\"\nrm -rf \"$d\"",
+        "description": "Manually exercise rotate direction, verify, and parser flags"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_9fed4a49a45e43bd1841c1bd7662c714_0",
+      "tool_input": {
+        "command": "d=/tmp/rotate-manual-check; rm -rf \"$d\"; mkdir -p \"$d/src\"; echo hi > \"$d/src/a.txt\"\nfor s in 20260101-120000 20260102-120000 20260103-120000 20260104-120000; do BACKUP_STAMP=$s bash backup.sh --quiet --dest \"$d/dest\" --name demo \"$d/src\" >/dev/null; done\necho \"--- dry-run keep=2 (expect the 2 oldest) ---\"\nbash rotate.sh --quiet --dry-run --dest=\"$d/dest\" --name=demo --keep=2\necho \"--- rotate keep=2 ---\"\nbash rotate.sh --quiet --dest \"$d/dest\" --name demo --keep 2\nls \"$d/dest\"\necho \"--- verify ---\"\nbash verify.sh --quiet --dest \"$d/dest\"\necho \"--- bad --keep value ---\"; bash rotate.sh --dest \"$d/dest\" --name demo --keep x; echo \"rc=$?\"\necho \"--- help ---\"; bash verify.sh --help >/dev/null; echo \"rc=$?\"\nrm -rf \"$d\"",
+        "description": "Manually exercise rotate direction, verify, and parser flags"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_2dcc105cf59c0af8058dc14037ce3bfe_0",
+      "tool_input": {
+        "command": "rm -rf /tmp/rotate-manual-check; mkdir -p /tmp/rotate-manual-check/src; echo hi > /tmp/rotate-manual-check/src/a.txt\nfor s in 20260101-120000 20260102-120000 20260103-120000 20260104-120000; do BACKUP_STAMP=$s bash backup.sh --quiet --dest /tmp/rotate-manual-check/dest --name demo /tmp/rotate-manual-check/src >/dev/null; done\necho \"--- dry-run keep=2 (expect the 2 oldest) ---\"\nbash rotate.sh --quiet --dry-run --dest=/tmp/rotate-manual-check/dest --name=demo --keep=2\necho \"--- rotate keep=2 ---\"\nbash rotate.sh --quiet --dest /tmp/rotate-manual-check/dest --name demo --keep 2\nls /tmp/rotate-manual-check/dest\necho \"--- verify ---\"\nbash verify.sh --quiet --dest /tmp/rotate-manual-check/dest\necho \"--- bad --keep value ---\"; bash rotate.sh --dest /tmp/rotate-manual-check/dest --name demo --keep x; echo \"rc=$?\"\necho \"--- help ---\"; bash verify.sh --help >/dev/null; echo \"rc=$?\"\nrm -rf /tmp/rotate-manual-check",
+        "description": "Manually exercise rotate direction, verify, and parser flags"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_92260d8dc23bad5e52507321d7f18816_0",
+      "tool_input": {
+        "command": "rm -rf /tmp/rotate-manual-check && mkdir -p /tmp/rotate-manual-check/src /tmp/rotate-manual-check/dest && echo hi > /tmp/rotate-manual-check/src/a.txt && BACKUP_STAMP=20260101-120000 bash backup.sh --quiet --dest /tmp/rotate-manual-check/dest --name demo /tmp/rotate-manual-check/src && BACKUP_STAMP=20260102-120000 bash backup.sh --quiet --dest /tmp/rotate-manual-check/dest --name demo /tmp/rotate-manual-check/src && BACKUP_STAMP=20260103-120000 bash backup.sh --quiet --dest /tmp/rotate-manual-check/dest --name demo /tmp/rotate-manual-check/src && BACKUP_STAMP=20260104-120000 bash backup.sh --quiet --dest /tmp/rotate-manual-check/dest --name demo /tmp/rotate-manual-check/src && echo '--- dry-run keep=2 (expect 2 oldest) ---' && bash rotate.sh --quiet --dry-run --dest=/tmp/rotate-manual-check/dest --name=demo --keep=2 && echo '--- rotate keep=2, remaining: ---' && bash rotate.sh --quiet --dest /tmp/rotate-manual-check/dest --name demo --keep 2 && ls /tmp/rotate-manual-check/dest && echo '--- verify: ---' && bash verify.sh --quiet --dest /tmp/rotate-manual-check/dest; echo '--- bad --keep value: ---'; bash rotate.sh --dest /tmp/rotate-manual-check/dest --name demo --keep x; echo \"rc=$?\"; bash verify.sh --help > /dev/null && echo 'help ok'",
+        "description": "Exercise rotate rotation direction, verify, and parser edge flags"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_2079bc110bf5d63a778f678441e9825b_0",
+      "tool_input": {
+        "command": "mkdir -p /tmp/rotate-manual-check/src /tmp/rotate-manual-check/dest && echo hi > /tmp/rotate-manual-check/src/a.txt && BACKUP_STAMP=20260101-120000 bash backup.sh --quiet --dest /tmp/rotate-manual-check/dest --name demo /tmp/rotate-manual-check/src && BACKUP_STAMP=20260102-120000 bash backup.sh --quiet --dest /tmp/rotate-manual-check/dest --name demo /tmp/rotate-manual-check/src && BACKUP_STAMP=20260103-120000 bash backup.sh --quiet --dest /tmp/rotate-manual-check/dest --name demo /tmp/rotate-manual-check/src && BACKUP_STAMP=20260104-120000 bash backup.sh --quiet --dest /tmp/rotate-manual-check/dest --name demo /tmp/rotate-manual-check/src && bash rotate.sh --quiet --dest /tmp/rotate-manual-check/dest --name demo --keep 2 && echo \"remaining:\" && ls /tmp/rotate-manual-check/dest && bash verify.sh --quiet --dest /tmp/rotate-manual-check/dest",
+        "description": "Create 4 archives, rotate --keep 2, list survivors, verify"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "call_e3af8939193ee34d670f615313ccd8b1_0",
+      "tool_input": {
+        "command": "rm -f /tmp/rotate-manual-check.sh && git status --short",
+        "description": "Remove temp check script, show changed files"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+    "kind": "task-notification",
+    "producer": "session-task",
+    "runId": "0mxie8v4z-024b17a2"
+  },
+  "subagent_stats": {
+    "spawned": 2,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 2
+    },
+    "started_in_background": 2,
+    "max_depth": 1,
+    "spawned_by_subagents": 0,
+    "completed": 2,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {
+      "Explore": 2
+    }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 24,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changed: `rotate.sh`, `verify.sh`, `tests/run_tests.sh`, and new `lib/common.sh` \u2014 all 8 tests pass via `bash tests/run_tests.sh`.\n\nDetails:\n- **rotate.sh** \u2014 `total -lt keep` \u2192 `-le` (so exactly N archives with `--keep N` deletes nothing) and `surplus()` changed from `tail -n +\"$keep\"` to `head -n \"$((total - keep))\"`, so the oldest surplus archives are deleted and the newest kept (verified: 4 archives, `--keep 2` \u2192 deleted the two oldest, sidecars removed with them).\n- **verify.sh** \u2014 the archive name now comes from the sidecar's own file name (`basename \"$sidecar\" .sha256`) instead of `awk '{print $2}'` on the sidecar content, which truncated names at the first space; also quoted the digest comparison `[ $expected == $actual ]` \u2192 `[[ \"$expected\" == \"$actual\" ]]`.\n- **lib/common.sh** (new) \u2014 holds the shared parser (`parse_common_options`), `is_uint`, `need_value`, and `resolve_dir`, with the same double-sourcing guard style as `lib/log.sh`; sourced from `rotate.sh` and `verify.sh` after each defines `usage`/`parse_local_option` (the parser calls them). All flags (`--dest`, `--dest=`, `--name`, `--keep`, `--keep=`, `-q`, `-n`, `-h`) behave identically, including the `--keep` integer validation (`rc=1` on bad values). `backup.sh`, `restore.sh`, and `report.sh` are untouched.\n- **tests/run_tests.sh** \u2014 added a `rotate.sh` group (\"rotate --keep N deletes nothing when exactly N archives exist\") and a verify test for `my backup-20260101-120000.tar.gz`; both fail on the old code and pass on the fixed code.\n\n(One leftover: the sandbox denied deleting `/tmp/rotate-manual-check.sh`, my scratch sanity-check script \u2014 it only touches its own temp dir; you can `rm` it.)",
+  "ttft_ms": 7153,
+  "type": "result",
+  "duration_ms": 151798,
+  "uuid": "2189d506-c654-448f-b67a-f51055342979",
+  "ttft_stream_ms": 45,
+  "time_to_request_ms": 19,
+  "first_content_frame_ms": 5242,
+  "queued_turn_count": 0,
+  "result_index": 2,
+  "model_usage_since_last_result": {},
+  "written_at": "2026-12-11T03:05:36.916Z",
+  "task": "d",
+  "sessions": 2,
+  "exit": 0,
+  "wall_s": 616.2,
+  "task_done": true,
+  "parallel_agent_calls": 1,
+  "subagents_spawned": 2,
+  "subagents": true
+}

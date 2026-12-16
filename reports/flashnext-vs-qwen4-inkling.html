@@ -92,13 +92,22 @@ dt{color:var(--ink-2)}dd{margin:0;font-weight:650;text-align:right;white-space:n
 <h1>Keep <span class="nb">Qwen3.8-Flash-Next</span> as the daily coding model</h1>
 <p class="lead">I tested two smaller models against it on a Mac Studio M4 Max with 128 GB. <b>Both are faster at something and use less than half the memory. Each one fails 2 of the 7 rules</b> that I set before the test.</p>
 </header>
+<aside class="caveat" role="note" style="margin:0 0 24px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--bad);border-radius:10px">
+<h3 style="margin-bottom:6px">Parameter caveat (2026-12-09)</h3>
+<ul style="font-size:15px">
+<li>The Qwen4 and Inkling verdicts below used parameters outside the providers’ recommendations. They are suspended. The Qwen4 re-test finished on 2026-12-15: <a href="qwen4-specialist-2026-12.html">Qwen4 as a specialist</a>. Inkling was not re-tested.</li>
+<li>The tool-call probe capped each turn at 2048 tokens. The failures counted as “turn cut without a tool” were cuts at that cap.</li>
+<li>The tool-call and language rules used <code>frequency_penalty</code> 1, which no provider recommends. At <code>frequency_penalty</code> 0, Qwen4 got 19 of 20 sessions against 20 of 20 for Flash-Next, with no language mixing.</li>
+<li>Qwen4 ran at effort <code>xhigh</code> (provider default: <code>high</code>) and Swift-Inkling at <code>xhigh</code> (provider: <code>max</code>). The quality suite cut some answers at 65,536 tokens, and a cut answer scores as wrong.</li>
+<li>The re-test ran Qwen4 at Q6 and Q8 with the provider parameters on Splash 1.7.8. Qwen4 Q6 did 20 of 20 tool-call sessions and put a foreign script into 1 of 30 Portuguese answers, so it still fails the language rule. No measured number on this page changed.</li>
+</ul></aside>
 <div class="three">
 <div class="opt k2"><h3>Qwen3.8-Flash-Next</h3><span class="mark pass">✓ Daily driver</span>
 <div class="mem" role="img" aria-label="83.3 GB of 128 GB"><div style="height:65.1%"></div><span>83.3 GB of 128 GB</span></div>
 <dl><dt>Agent turn at 128K</dt><dd>6.1 s</dd><dt>Agent sessions done</dt><dd>54 of 56</dd></dl><p>The same turn time from 32K to 256K of context, and no mixed languages.</p><p class="small">125B total, 6B active. Swift 1.5 GGUF, IQ4_XS.</p></div>
 <div class="opt q4"><h3>Qwen4-35B-A3B</h3><span class="mark fail">✕ Not adopted</span>
 <div class="mem" role="img" aria-label="34.0 GB of 128 GB"><div style="height:26.6%"></div><span>34.0 GB of 128 GB</span></div>
-<dl><dt>Agent turn at 128K</dt><dd>3.2 s</dd><dt>Agent sessions done</dt><dd>53 of 56</dd></dl><p>Almost twice as fast per turn. It breaks tool calls when the client sends a frequency penalty.</p><p class="small">35B total, 3B active. UD-Q4_K_M, Apache-2.0.</p></div>
+<dl><dt>Agent turn at 128K</dt><dd>3.2 s</dd><dt>Agent sessions done</dt><dd>53 of 56</dd></dl><p>Almost twice as fast per turn. It breaks tool calls when the client sends a frequency penalty (at frequency_penalty 1, outside the provider recommendation; see the 2026-12-15 re-test).</p><p class="small">35B total, 3B active. UD-Q4_K_M, Apache-2.0.</p></div>
 <div class="opt i2s"><h3>Swift-Inkling-2-Mini</h3><span class="mark fail">✕ Not adopted</span>
 <div class="mem" role="img" aria-label="31.9 GB of 128 GB"><div style="height:24.9%"></div><span>31.9 GB of 128 GB</span></div>
 <dl><dt>Agent turn at 128K</dt><dd>8.1 s</dd><dt>Agent sessions done</dt><dd>55 of 56</dd></dl><p>Finishes agent work first because it writes less. It slows down as the context grows.</p><p class="small">26.4B total, 3.4B active. Q4_K_M.</p></div>
@@ -135,10 +144,10 @@ dt{color:var(--ink-2)}dd{margin:0;font-weight:650;text-align:right;white-space:n
 <p>A new daily driver must pass all seven. A second model may fail only on turn speed, or on one quality suite.</p>
 <div class="panel"><table><thead><tr><th>Rule</th><th>Qwen4</th><th>Swift-Inkling</th></tr></thead><tbody>
 <tr><th scope="row">Turn speed<small>No slower than Flash-Next at 128K and 256K</small></th><td><span class="mark pass">✓ pass</span><small>0.53× and 0.57×</small></td><td><span class="mark fail">✕ fail</span><small>1.33× and 1.87×</small></td></tr>
-<tr><th scope="row">Tool calls<small>At most 1 session below Flash-Next (20 and 12 of 20)</small></th><td><span class="mark fail">✕ fail</span><small>19 and 7</small></td><td><span class="mark pass">✓ pass</span><small>20 and 13</small></td></tr>
+<tr><th scope="row">Tool calls<small>At most 1 session below Flash-Next (20 and 12 of 20)</small></th><td><span class="mark fail">✕ fail</span><small>19 and 7 (at frequency_penalty 1, outside the provider recommendation; see the 2026-12-15 re-test)</small></td><td><span class="mark pass">✓ pass</span><small>20 and 13</small></td></tr>
 <tr><th scope="row">Long context<small>All 16 questions right</small></th><td><span class="mark pass">✓ pass</span><small>16 of 16</small></td><td><span class="mark pass">✓ pass</span><small>16 of 16</small></td></tr>
 <tr><th scope="row">Quality<small>Six suites, each with a minimum score</small></th><td><span class="mark pass">✓ pass</span><small>Two suites needed a second run</small></td><td><span class="mark pass">✓ pass</span><small>Code counted with the prompt’s imports</small></td></tr>
-<tr><th scope="row">Language<small>At most 1% of texts with mixed languages</small></th><td><span class="mark fail">✕ fail</span><small>8 of 372</small></td><td><span class="mark pass">✓ pass</span><small>0 of 372</small></td></tr>
+<tr><th scope="row">Language<small>At most 1% of texts with mixed languages</small></th><td><span class="mark fail">✕ fail</span><small>8 of 372 (at frequency_penalty 1, outside the provider recommendation; see the 2026-12-15 re-test)</small></td><td><span class="mark pass">✓ pass</span><small>0 of 372</small></td></tr>
 <tr><th scope="row">Claude Code<small>All 12 tasks done, at most 1.25× the time</small></th><td><span class="mark pass">✓ pass</span><small>12 of 12</small></td><td><span class="mark fail">✕ fail</span><small>11 of 12</small></td></tr>
 <tr><th scope="row">Agent matrix<small>At least 51 of 56 sessions, at most 1.25× the time</small></th><td><span class="mark pass">✓ pass</span><small>53 of 56, 0.75×</small></td><td><span class="mark pass">✓ pass</span><small>55 of 56, 0.64×</small></td></tr>
 </tbody></table></div>
