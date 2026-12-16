@@ -13,3 +13,18 @@ ideas:
   - https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF
   - https://huggingface.co/Vardaan97/Qwen3.8-Flash-Next-Splash-GGUF
   notes: 'Depends on flashnext-ngram-q8-2026-12: run it only if t8j passes. Weights k10 = ukisai Q5_K_L 0142554, arm k10j against t8j, with iogpu.wired_limit_mb=124518. Estimated Splash peak at 256K is ~100 GB (body 96.0 GB). On the base model, Q5 experts cut KLD 31-34% and the Q8_0 table 6-10% (Vardaan97, M5 Max). The unsloth UD-Q5_K_XL is a base-model quant, not Swift: body 103.9 GB, Splash peak 100.8 GiB at 256K on an M5 Max.'
+- id: qwen4-swift-fixed-weights
+  title: Swift-Qwen4-35B-A3B again, with corrected weights
+  track: model-eval
+  created: '2026-12-16'
+  question: When UkisAI publishes weights with the trained MoE blocks, does Swift-Qwen4-35B-A3B at effort xhigh use fewer thinking tokens than the base at xhigh without losing quality?
+  models:
+  - qwen4-35b-a3b
+  - swift-qwen4-35b-a3b
+  runtimes:
+  - splash-1.8.2
+  references:
+  - bench/qwen4-less-thinking-2026-12/results/summary.md
+  - https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B/discussions/8
+  - https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GGUF
+  notes: 'Blocked on UkisAI: on 2026-12-16 the latest revisions are still b4be5d49 (BF16) and 660ec6cb (GGUF), the ones with MoE blocks identical to the base. Start only if a new revision changes mlp.experts in the BF16 files and ffn_*_exps in the Q8_K_XL GGUF; compare samples with the base first, no full download of BF16 needed. If UkisAI says the weights are right and only the card is wrong, drop this idea or run it on 660ec6cb to settle the wide interval (0.66-1.37). Arms: Swift Q8_K_XL and base UD-Q8_K_XL. EFFORT: xhigh in both arms (UkisAI trained and measured Swift at xhigh; the Qwen default is high, used in qwen4-less-thinking-2026-12). PARAMETERS, the same in both arms: temperature 1.0, top_p 0.95, top_k 20, min_p 0, presence_penalty 0, frequency_penalty 0, repetition_penalty 1.0, answer cap 131072 tokens, context 262144, one request at a time, draft RadixArk/Qwen4-35B-A3B-Dflash2 cb9d9b21. Qwen and UkisAI list the same sampling. The server log must show effort xhigh on every request, or the run stops. Three answers per question on GPQA (50) and LiveCodeBench (50), one on HumanEval (164), 20 tool-call sessions. Same rules as qwen4-less-thinking-2026-12: thinking at most 0.80 of the base with the 95% interval below 1, at most 5 fewer right answers of 264 per pass and 3 per suite, tool calls at least base - 1. Reuse its scripts: arm swx exists, a base arm at xhigh and the repeats do not. Estimated 11-13 h on the rig, with port 8585 down.'

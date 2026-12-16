@@ -61,6 +61,21 @@ Web and Reddit research (Q6+ quants, less verbose variants, use cases, benchmark
 - The 3D rerun with vision also raised the time limit from 1200 s to 2400 s, so it does not separate the two effects.
 - LeanQwen-35B-A3B and Kvark-Sparkle-2.1 did not replace the base model (see the campaign summary).
 
+## Variants with less thinking (2026-12-16, Splash 1.8.2, Q8, effort `high`)
+
+Campaign: [`bench/qwen4-less-thinking-2026-12/results/summary.md`](../../bench/qwen4-less-thinking-2026-12/results/summary.md).
+264 questions (GPQA 50, LiveCodeBench 50, HumanEval 164), one answer each.
+
+| Variant | Thinking tokens vs base (95% CI) | Right answers | Verdict |
+|---|---:|---:|---|
+| Base, UD-Q8_K_XL | 1 | 241/264 | reference |
+| Kvark-Sparkle-2.1, Q8_0 | 0.52 (0.34–0.70) | 237/264 | passes |
+| ThinkingCap, Q8_0 | 0.50 (0.32–0.73) | 230/264 | fails on quality |
+| Swift, Q8_K_XL | 0.95 (0.66–1.37) | 237/264 | fails on tokens |
+
+Kvark is a candidate for an agent test. Its n-gram table is IQ4_NL and the base table is Q8_0, so the comparison does not
+isolate the training. Swift ran at `high`; its publisher recommends `xhigh`.
+
 ### Longtail-SWE, partial (2026-12-16, Splash 1.8.2)
 
 The 60-task comparison has not started. A 3-task check ran first:

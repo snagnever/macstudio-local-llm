@@ -14,7 +14,8 @@
 # bash 3.2 (the rig's).
 set -uo pipefail
 export PATH="/opt/homebrew/bin:$HOME/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
+# QUEUE_CAMPAIGN_DIR runs the queue of another campaign from its folder, with its logs.
+HERE="${QUEUE_CAMPAIGN_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"; REPO="$(cd "$HERE/../.." && pwd)"
 CAMPAIGN="$HERE"; export REPO CAMPAIGN
 LOGS_DIR="${LOGS_DIR:-$HERE/logs}"
 GATE="${GATE:-bash $REPO/bench/flashnext-next-steps-2026-10/scripts/idle-gate.sh --minutes 10}"

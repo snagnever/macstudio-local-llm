@@ -1,0 +1,71 @@
+{
+ "tch": {
+  "tokens": true,
+  "quality": false,
+  "toolcall": true,
+  "passed": false,
+  "think_ratio": [
+   0.49561316568724023,
+   0.31637699806660674,
+   0.7316517456111199
+  ],
+  "out_ratio": [
+   0.5213508555341464,
+   0.3528981675278092,
+   0.7456629161605224
+  ],
+  "lost": 18,
+  "won": 7,
+  "loss_suite": {
+   "gpqa": 2,
+   "livecodebench": 6,
+   "humaneval": 3
+  }
+ },
+ "swh": {
+  "tokens": false,
+  "quality": true,
+  "toolcall": true,
+  "passed": false,
+  "think_ratio": [
+   0.9475887405094238,
+   0.6575340062046409,
+   1.3670860307505563
+  ],
+  "out_ratio": [
+   0.9459527023648817,
+   0.6736293692309312,
+   1.3393390649127854
+  ],
+  "lost": 13,
+  "won": 9,
+  "loss_suite": {
+   "gpqa": 3,
+   "livecodebench": 0,
+   "humaneval": 1
+  }
+ },
+ "sph": {
+  "tokens": true,
+  "quality": true,
+  "toolcall": true,
+  "passed": true,
+  "think_ratio": [
+   0.5215133282303538,
+   0.33828823266814206,
+   0.7022916090343652
+  ],
+  "out_ratio": [
+   0.5439478026098695,
+   0.3758190187647948,
+   0.7165292060011046
+  ],
+  "lost": 14,
+  "won": 10,
+  "loss_suite": {
+   "gpqa": 0,
+   "livecodebench": 2,
+   "humaneval": 2
+  }
+ }
+}

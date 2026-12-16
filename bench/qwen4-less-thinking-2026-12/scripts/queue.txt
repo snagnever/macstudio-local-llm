@@ -1,0 +1,16 @@
+# Queue of qwen4-less-thinking-2026-12 (plan.md). <phase> <id> <command>, run by queue.sh of qwen4-vs-flashnext-2026-12.
+# Phase a: every arm boots, answers a 32K prompt and gets the effort; then the tool-call guard.
+a smoke-q8h bash scripts/run-arm.sh q8h 32768 --scenarios cold --tag smoke
+a smoke-sph bash scripts/run-arm.sh sph 32768 --scenarios cold --tag smoke
+a smoke-tch bash scripts/run-arm.sh tch 32768 --scenarios cold --tag smoke
+a smoke-swh bash scripts/run-arm.sh swh 32768 --scenarios cold --tag smoke
+a effort rc=0; for a in q8k tck swk spk; do f=logs/$a-32768-t1.0-smoke-boot.log; grep -ao "effort [^·]*" "$f" | awk '$NF != "high" {bad=1} END {exit (bad || NR == 0)}' && echo "$a high" || { echo "$a WRONG EFFORT"; rc=1; }; done; [ $rc = 0 ] || touch logs/STOP; exit $rc
+a tool-q8h [ "$(cat logs/done/a-smoke-q8h)" = 0 ] && bash scripts/toolcall.sh q8h
+a tool-sph [ "$(cat logs/done/a-smoke-sph)" = 0 ] && bash scripts/toolcall.sh sph
+a tool-tch [ "$(cat logs/done/a-smoke-tch)" = 0 ] && bash scripts/toolcall.sh tch
+a tool-swh [ "$(cat logs/done/a-smoke-swh)" = 0 ] && bash scripts/toolcall.sh swh
+# Phase b: the battery, base first, then Kvark (user request, 2026-12-16). The summary runs after each arm, so partial results are readable.
+b battery-q8h [ "$(cat logs/done/a-smoke-q8h)" = 0 ] && bash scripts/battery.sh q8h
+b battery-sph [ "$(cat logs/done/a-smoke-sph)" = 0 ] && bash scripts/battery.sh sph; rc=$?; python3 scripts/summarize.py; exit $rc
+b battery-tch [ "$(cat logs/done/a-smoke-tch)" = 0 ] && bash scripts/battery.sh tch; rc=$?; python3 scripts/summarize.py; exit $rc
+b battery-swh [ "$(cat logs/done/a-smoke-swh)" = 0 ] && bash scripts/battery.sh swh; rc=$?; python3 scripts/summarize.py; exit $rc

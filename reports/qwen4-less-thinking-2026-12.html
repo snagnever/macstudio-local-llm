@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Qwen4-35B-A3B with less thinking: time and tokens of four models</title>
+<meta name="claude:search" content="A benchmark report that compares total tokens, total time and right answers of Qwen4-35B-A3B and three fine-tunes made to think less: Kvark-Sparkle-2.1, ThinkingCap and Swift. It has stacked bars per question set, a rules table and the limits of the test. A reader uses it to pick a less verbose local Qwen4. Also a reasoning token comparison on a Mac Studio.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Four Qwen4-35B-A3B models answered the same 264 questions on a Mac Studio M4 Max. Kvark 2.1 used 46% fewer output tokens and 55% less time than the base, with 4 fewer right answers.">
+<meta property="og:title" content="Qwen4-35B-A3B with less thinking: time and tokens of four models">
+<meta property="og:description" content="Kvark 2.1 used 46% fewer output tokens and 55% less time than the base on the same 264 questions, with 4 fewer right answers. ThinkingCap saved as much and lost 11. Swift saved almost nothing.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/qwen4-less-thinking-2026-12.html">
+<style>
+:root{color-scheme:light dark;
+--plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
+--ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
+--base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f66c1,#6aa8f0);
+--s1:light-dark(#2a78d6,#3987e5);--s2:light-dark(#eb6834,#d95926);--s3:light-dark(#1baf7a,#199e70);
+--good:light-dark(#0a7a0a,#4ccb57);--bad:light-dark(#b92626,#ff8080);--warn:light-dark(#8a5a00,#f0b44c);
+--good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a);--warn-bg:light-dark(#fbefd6,#3a2c10)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 64px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.07;letter-spacing:-.025em;margin:0;text-wrap:balance}
+h2{font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:32em}
+h3{font-size:17px;line-height:1.3;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;margin:14px 0 24px;color:var(--ink-2)}
+.lead b{color:var(--ink)}
+.nb{white-space:nowrap}
+.small{font-size:14px;color:var(--ink-2)}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-top:1px solid var(--border);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--ink-2);font-weight:600}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+td small,th small{display:block;color:var(--ink-2);font-size:13px;font-weight:400;margin-top:2px}
+.scroll{overflow-x:auto}
+details{margin-top:12px;font-size:14px}
+summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mark{display:inline-block;font-weight:650;font-size:14px;border-radius:5px;padding:1px 8px;white-space:nowrap}
+.pass{color:var(--good);background:var(--good-bg)}.fail{color:var(--bad);background:var(--bad-bg)}.open{color:var(--warn);background:var(--warn-bg)}
+ul{margin:0;padding-left:20px}li{margin-bottom:8px;max-width:68ch}
+.note{margin:0 0 24px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:10px}
+.note li{font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
+.s1{--c:var(--s1)}.s2{--c:var(--s2)}.s3{--c:var(--s3)}
+/* stacked bars: one row per model, one segment per suite */
+.sb{display:grid;grid-template-columns:8.5em minmax(0,1fr) 10em;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--grid);font-size:15px}
+.sb:first-child{border-top:0}
+.sb .tr{display:flex;gap:2px;height:20px;border-left:1px solid var(--base)}
+.sb .tr i{display:block;height:100%;background:var(--c);min-width:1px}
+.sb .tr i:last-child{border-radius:0 4px 4px 0}
+.sb .tr i:hover{filter:brightness(1.12)}
+.sb b{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+.sb small{display:block;color:var(--ink-2);font-size:13px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--plane);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:6px;max-width:260px;display:none}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:14px;color:var(--ink-2)}
+@media(max-width:700px){.two{grid-template-columns:1fr}table{font-size:14px}th,td{padding:8px 6px}.panel{padding:14px 12px}.sb{grid-template-columns:1fr auto;gap:4px 10px}.sb .tr{grid-column:1/-1;grid-row:2}.sb .v{text-align:right}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Kvark 2.1 answers in half the time of <span class="nb">Qwen4-35B-A3B</span>, with 4 fewer right answers in 264</h1>
+<p class="lead">Qwen4-35B-A3B thinks at length before it answers. Three fine-tunes promise the same quality with less thinking. I gave the base model and the three fine-tunes the same 264 questions on a Mac Studio M4 Max with 128 GB (16 December 2026). All four ran at reasoning effort <code>high</code>, with the same parameters. <b>Only Kvark 2.1 saved tokens and kept its quality inside the limits I set before the test.</b></p>
+</header>
+
+<section style="margin-top:0;border-top:0;padding-top:0">
+<h2>Total tokens: Kvark and ThinkingCap write about half as much</h2>
+<p>Output tokens for all 264 questions, thinking included. Thinking is 90% to 95% of the total for every model.</p>
+<div class="panel">
+<div class="legend"><span class="s1"><i class="k"></i>GPQA (science, 50)</span><span class="s2"><i class="k"></i>LiveCodeBench (code, 50)</span><span class="s3"><i class="k"></i>HumanEval (code, 164)</span></div>
+<div id="tok"></div>
+</div>
+</section>
+
+<section>
+<h2>Total time: 56 and 57 minutes against 123</h2>
+<p>Time to generate all the answers, one question at a time. Model loading, answer checking and pauses are not included.</p>
+<div class="panel">
+<div class="legend"><span class="s1"><i class="k"></i>GPQA</span><span class="s2"><i class="k"></i>LiveCodeBench</span><span class="s3"><i class="k"></i>HumanEval</span></div>
+<div id="time"></div>
+</div>
+<div class="scroll" style="margin-top:16px"><table class="num">
+<thead><tr><th>Time and output tokens</th><th>Base</th><th>Kvark 2.1</th><th>ThinkingCap</th><th>Swift</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<p class="small" style="margin-top:10px">The questions add 74,834 input tokens for each model, the same for all four.</p>
+</section>
+
+<section>
+<h2>Quality: ThinkingCap loses 11 answers, the other two lose 4</h2>
+<p>I wrote three rules before the test. A model passes when it meets all of them against the base.</p>
+<div class="scroll"><table class="num">
+<thead><tr><th>Right answers</th><th>Base</th><th>Kvark 2.1</th><th>ThinkingCap</th><th>Swift</th></tr></thead>
+<tbody>
+<tr><td>GPQA</td><td>43/50</td><td>43/50</td><td>41/50</td><td>40/50</td></tr>
+<tr><td>LiveCodeBench</td><td>41/50</td><td>39/50</td><td>35/50</td><td>41/50</td></tr>
+<tr><td>HumanEval</td><td>157/164</td><td>155/164</td><td>154/164</td><td>156/164</td></tr>
+<tr><td><b>Total</b></td><td><b>241/264</b></td><td><b>237/264</b></td><td><b>230/264</b></td><td><b>237/264</b></td></tr>
+<tr><td>Right only in the base / only in this model</td><td>—</td><td>14 / 10</td><td>18 / 7</td><td>13 / 9</td></tr>
+<tr><td>Tool-call sessions</td><td>20/20</td><td>20/20</td><td>20/20</td><td>20/20</td></tr>
+</tbody></table></div>
+<div class="scroll" style="margin-top:16px"><table>
+<thead><tr><th>Rule</th><th>Kvark 2.1</th><th>ThinkingCap</th><th>Swift</th></tr></thead>
+<tbody>
+<tr><td>Thinking tokens at most 0.80 of the base, with the 95% interval below 1</td><td><span class="mark pass">✓ 0.52</span><small>0.34 to 0.70</small></td><td><span class="mark pass">✓ 0.50</span><small>0.32 to 0.73</small></td><td><span class="mark fail">✕ 0.95</span><small>0.66 to 1.37</small></td></tr>
+<tr><td>At most 5 fewer right answers, and at most 3 fewer in one set</td><td><span class="mark pass">✓ 4 fewer</span></td><td><span class="mark fail">✕ 11 fewer</span><small>6 in LiveCodeBench</small></td><td><span class="mark pass">✓ 4 fewer</span></td></tr>
+<tr><td>Tool calls as reliable as the base</td><td><span class="mark pass">✓ 20/20</span></td><td><span class="mark pass">✓ 20/20</span></td><td><span class="mark pass">✓ 20/20</span></td></tr>
+<tr><td><b>Result</b></td><td><span class="mark pass">✓ passes</span></td><td><span class="mark fail">✕ quality</span></td><td><span class="mark fail">✕ tokens</span></td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>A few long questions decide the totals</h2>
+<p>The five longest answers of each model hold about half of its tokens. One GPQA question cost the base 104,300 tokens and 12 minutes, and the answer was wrong. The median question takes 1 to 2 seconds.</p>
+<div class="scroll"><table class="num">
+<thead><tr><th></th><th>Base</th><th>Kvark 2.1</th><th>ThinkingCap</th><th>Swift</th></tr></thead>
+<tbody>
+<tr><td>Median output tokens per question</td><td>360</td><td>265</td><td>296</td><td>331</td></tr>
+<tr><td>Median time per question</td><td>1.7 s</td><td>1.1 s</td><td>1.2 s</td><td>1.5 s</td></tr>
+<tr><td>Share of tokens in the 5 longest answers</td><td>47%</td><td>56%</td><td>49%</td><td>55%</td></tr>
+<tr><td>Total time without the 5 slowest answers</td><td>66 min</td><td>23 min</td><td>28 min</td><td>51 min</td></tr>
+<tr><td>Answers cut at the 131,072-token limit</td><td>2</td><td>1</td><td>0</td><td>1</td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">So the size of a saving is uncertain, and the intervals in the rules table are wide. Kvark and ThinkingCap stay faster than the base without their longest answers.</p>
+</section>
+
+<section>
+<h2>Swift: the published weights do not match its description</h2>
+<ul>
+<li>UkisAI <a href="https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B">says</a> that it cut tokens in the mixture-of-experts blocks and kept attention close to the base.</li>
+<li>In every sample I compared, the expert blocks are identical to the base, and only attention changed. This holds for the GGUF file I tested and for layers 3, 20 and 33 of the original BF16 files.</li>
+<li><a href="https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B/discussions/8">Another user reported the same</a> and asked if it is an export error. I saw no answer from UkisAI in that thread on 16 December.</li>
+<li>This does not prove why Swift saved so little. Kvark and ThinkingCap also keep the experts of the base in the layer I checked, and they save half.</li>
+<li>UkisAI recommends effort <code>xhigh</code>. This test used <code>high</code>, the Qwen default, for all four models. I stopped a run at <code>xhigh</code> after 129 HumanEval questions, so it has no result.</li>
+</ul>
+</section>
+
+<section id="parameters">
+<h2>Parameters: effort <code>high</code> and the Qwen sampling, the same for all four models</h2>
+<div class="scroll"><table>
+<thead><tr><th>Parameter</th><th>Value</th><th>Note</th></tr></thead>
+<tbody>
+<tr><td>Reasoning effort</td><td><b><code>high</code></b></td><td>The Qwen default. UkisAI recommends <code>xhigh</code> for Swift, which has no result here. In the battery, the server log shows <code>high</code> on every request.</td></tr>
+<tr><td>Temperature</td><td>1.0</td><td rowspan="3">The values Qwen recommends for thinking mode</td></tr>
+<tr><td>top_p</td><td>0.95</td></tr>
+<tr><td>top_k</td><td>20</td></tr>
+<tr><td>min_p</td><td>0</td><td>Off</td></tr>
+<tr><td>Presence, frequency and repetition penalties</td><td>0, 0 and 1.0</td><td>Off</td></tr>
+<tr><td>Answer limit</td><td>131,072 tokens</td><td>Thinking included</td></tr>
+<tr><td>Context</td><td>262,144 tokens</td><td></td></tr>
+<tr><td>Server</td><td>Splash 1.8.2</td><td>One request at a time, one model loaded at a time</td></tr>
+<tr><td>Draft model</td><td><code>RadixArk/Qwen4-35B-A3B-Dflash2</code></td><td>Revision <code>cb9d9b2</code></td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>Method and limits</h2>
+<ul>
+<li>One answer per question. The test finds only a large loss of quality. A gap of 4 answers is inside the noise.</li>
+<li>The files are not identical in precision. Kvark stores its n-gram table at about 4 bits, the other three at about 8 bits. The test does not separate this from the training.</li>
+<li>Not covered: agent coding, long context and answers in Portuguese. Kvark failed a Portuguese language check earlier in December. Kvark is a candidate for an agent test, not yet a daily model.</li>
+</ul>
+<div class="scroll" style="margin-top:16px"><table>
+<thead><tr><th>Model</th><th>File</th><th>Size</th><th>Revision</th></tr></thead>
+<tbody>
+<tr><td>Base</td><td><code>unsloth/Qwen4-35B-A3B-GGUF</code> UD-Q8_K_XL</td><td>62.3 GB</td><td><code>3260a77</code></td></tr>
+<tr><td>Kvark 2.1</td><td><code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF</code> Q8_0</td><td>49.9 GB</td><td><code>306a273</code></td></tr>
+<tr><td>ThinkingCap</td><td><code>bottlecapai/ThinkingCap-Qwen4-35B-A3B-GGUF</code> Q8_0</td><td>60.0 GB</td><td><code>1bb8faf</code></td></tr>
+<tr><td>Swift</td><td><code>ukisai/Swift-Qwen4-35B-A3B-GGUF</code> Q8_K_XL</td><td>62.3 GB</td><td><code>660ec6c</code></td></tr>
+</tbody></table></div>
+</section>
+
+<footer>
+<p>Campaign: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-less-thinking-2026-12/results/summary.md">summary (Portuguese)</a> and <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-less-thinking-2026-12/plan.md">plan</a>. Model card: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/qwen4-35b-a3b.md">Qwen4-35B-A3B</a>. All reports: <a href="index.html">index</a>.</p>
+<p>Updated 2026-12-16.</p>
+</footer>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+// Per model: [GPQA, LiveCodeBench, HumanEval], from results/battery/t1/<arm>/<suite>.jsonl
+const SUITES=['GPQA','LiveCodeBench','HumanEval'];
+const M=[
+  {name:'Base',out:[419880,532908,87264],think:983739,sec:[3295,3649,451]},
+  {name:'Kvark 2.1',out:[243454,263789,58491],think:513033,sec:[1544,1571,245]},
+  {name:'ThinkingCap',out:[251075,233593,57564],think:487554,sec:[1746,1419,232]},
+  {name:'Swift',out:[496186,421671,65983],think:932180,sec:[3468,2915,313]}];
+const sum=a=>a.reduce((x,y)=>x+y,0), int=v=>Math.round(v).toLocaleString('en-US'), min=v=>(v/60).toFixed(v<600?1:0)+' min';
+const tip=document.getElementById('tip');
+function bindTip(el,text){el.addEventListener('mousemove',e=>{tip.textContent=text;tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-270)+'px';tip.style.top=(e.clientY+12)+'px'});el.addEventListener('mouseleave',()=>tip.style.display='none')}
+function bars(id,key,fmt){
+  const max=Math.max(...M.map(m=>sum(m[key]))), base=sum(M[0][key]), root=document.getElementById(id);
+  for(const m of M){
+    const t=sum(m[key]), r=document.createElement('div'); r.className='sb';
+    const d=m===M[0]?'reference':`${Math.round((1-t/base)*100)}% less`;
+    r.innerHTML=`<span>${m.name}</span><div class="tr" role="img" aria-label="${m.name}: ${fmt(t)}"></div><div class="v"><b>${fmt(t)}</b><small>${d}</small></div>`;
+    m[key].forEach((v,i)=>{const s=document.createElement('i'); s.className='s'+(i+1); s.style.width=(v/max*100)+'%'; bindTip(s,`${m.name}, ${SUITES[i]}: ${fmt(v)}`); r.querySelector('.tr').appendChild(s)});
+    root.appendChild(r);
+  }
+}
+bars('tok','out',int); bars('time','sec',min);
+const row=(label,f,strong)=>{const w=s=>strong?`<b>${s}</b>`:s; return `<tr><td>${w(label)}</td>${M.map(m=>`<td>${w(f(m))}</td>`).join('')}</tr>`};
+document.getElementById('rows').innerHTML=
+  SUITES.map((s,i)=>row(s+', time',m=>min(m.sec[i]))).join('')+row('Total time',m=>min(sum(m.sec)),true)+
+  SUITES.map((s,i)=>row(s+', tokens',m=>int(m.out[i]))).join('')+row('Total output tokens',m=>int(sum(m.out)),true)+
+  row('Of which thinking',m=>int(m.think))+row('Average speed',m=>(sum(m.out)/sum(m.sec)).toFixed(0)+' tok/s');
+</script>
+</body>
+</html>
