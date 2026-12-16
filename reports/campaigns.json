@@ -159,6 +159,11 @@
           "href": "qwen4-35b-community-findings.html"
         },
         {
+          "kind": "pr",
+          "label": "#109",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/109"
+        },
+        {
           "kind": "branch",
           "label": "bench/qwen4-vs-flashnext-2026-12",
           "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/qwen4-vs-flashnext-2026-12"

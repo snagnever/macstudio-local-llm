@@ -26,7 +26,7 @@ links:
   - qwen4-rig-card.html
   - qwen4-35b-community-findings.html
   demos: []
-  prs: []
+  prs: [109]
   branch: bench/qwen4-vs-flashnext-2026-12
   references:
   - research/qwen4-35b-community-20261209.md
