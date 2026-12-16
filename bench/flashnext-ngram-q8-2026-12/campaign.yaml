@@ -1,14 +1,14 @@
 id: flashnext-ngram-q8-2026-12
-title: Flash-Next with a Q8_0 n-gram table
+title: Swift 1.5 Flash-Next with a Q8_0 n-gram table, then Q5 experts
 status: approved
 track: flash-next
 created: '2026-12-09'
 started: null
 finished: null
-question: Does swapping the driver's n-gram table from IQ4_NL to Q8_0 keep the speed, memory and quality measured for the driver on Splash 1.7.7?
+question: Does swapping the driver's n-gram table from IQ4_NL to Q8_0 keep the speed, memory and quality of the driver's pack on Splash 1.8.2? If it does, do Q5 experts (ukisai Q5_K_L) fit at 256K without swap, cost at most 10% of speed and keep or improve quality?
 verdict: ''
 models: [qwen3.8-flash-next]
-runtimes: [splash-1.7.7]
+runtimes: [splash-1.8.2]
 machine: rig
 metrics: []
 links:
@@ -22,7 +22,9 @@ links:
   branch: null
   references:
   - https://github.com/snagnever/macstudio-local-llm/blob/main/research/flashnext-ngram-precision-20261209.md
+  - research/swift-flashnext-larger-quants-20261214.md
+  - https://huggingface.co/Vardaan97/Qwen3.8-Flash-Next-Splash-GGUF
 depends_on: [stack-updates-2026-12, splash161-2026-11]
 superseded_by: null
 parts: []
-notes: 'Prepared, not run: the scripts pass their tests on the client, and nothing was downloaded or built on the rig.'
+notes: 'Moved from Splash 1.7.7 to 1.8.2 on 2026-12-16, before any run. The backlog idea swift-flashnext-q5kl became stage 2 on the same day; it runs only if stage 1 passes speed and memory, and it needs iogpu.wired_limit_mb=124518. Prepared, not run: the scripts pass their tests on the client, and nothing was downloaded or built on the rig.'

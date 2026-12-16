@@ -6,6 +6,9 @@ muda, e a referência tem a tabela BF16. Nela, a `Q8_0` corta cerca de um terço
 de top-1, sem perder velocidade. A tabela fica no SSD com `--ple-memory auto`, então a troca custa ~26 GB de SSD e
 pouca RAM. A campanha [flashnext-ngram-q8-2026-12](../bench/flashnext-ngram-q8-2026-12/plan.md) testa a troca no rig.
 
+**Atualização de 16/12:** o ganho total deve ser menor que "um terço", porque a medição do Delgon isola o erro da tabela.
+Contra o BF16 inteiro, ele fica entre 5% e 10%. O Splash carrega a tabela `Q8_0`. Detalhes na [seção de 16/12](#atualização-de-1612).
+
 **Procedência.** Leitura de cabeçalhos GGUF e de linhas da tabela no Hugging Face, cards no HF, issues no GitHub e
 posts do r/LocalLLaMA, em 09/12. As marcas seguem as notas anteriores: **terceiro** cobre card, release, issue e post;
 **medido-aqui** vem de bytes lidos para esta nota. Nada rodou no rig para esta nota: o SSH do rig não respondia.
@@ -71,6 +74,43 @@ A discussão no r/LocalLLaMA é quase toda sobre o Qwen4-35B, que tem a mesma ar
 - **Não se sabe se o Splash aceita a tabela em `Q8_0`.** As notas registram que tabelas BF16 e F16 carregam desde a
   1.6.x ([rig-stack-updates-20261103](rig-stack-updates-20261103.md)). A campanha começa por esse smoke.
 - **A troca do pack inteiro para `Q4_K_L` não serve.** Ele ocupa ~41 GB a mais e põe mais pesos na RAM.
+
+## Atualização de 16/12
+
+Busca na web e leitura de cards, PRs e releases em 16/12. Tudo é **terceiro**. Nada rodou no rig.
+
+**Qualidade.** O tamanho do ganho depende da referência da KLD.
+
+| fonte | modelo e referência | `IQ4_NL` → `Q8_0` |
+|---|---|---|
+| [Vardaan97](https://huggingface.co/Vardaan97/Qwen3.8-Flash-Next-Splash-GGUF) | Flash-Next `UD-Q4_K_XL`, contra o BF16 inteiro, 178 mil tokens | KLD 0,0223 → 0,0210 (−5,6%); top-1 94,66% → 94,81% |
+| mesma fonte | Flash-Next com experts em Q5, contra o BF16 inteiro | KLD 0,0154 → 0,0138 (−10,0%); top-1 95,56% → 95,74% |
+| [Delgon](https://huggingface.co/Delgon/Qwen3.8-Flash-Next-PLE-GGUF) | Flash-Next `UD-Q4_K_XL`, contra os mesmos pesos com a tabela BF16 | KLD 0,0255 → 0,0162 (−36%) |
+| [sanmai, llama.cpp #31185](https://github.com/ggml-org/llama.cpp/pull/31185#issuecomment-6649104403) | Flash-Next, `IQ4_NL` contra a tabela `Q8_0` | KLD 0,025; top-1 95,1%. O mesmo tamanho de erro que um KV `q4_0` (0,027) |
+| [Unsloth](https://unsloth.ai/docs/models/qwen4) | Qwen4-35B `UD-Q4_K_XL`, 11 conjuntos | KLD 0,0375 → 0,0352 (−6%); BF16 também dá 0,0352. No `UD-Q8_K_XL`, descer para `IQ4_NL` sobe a KLD em 33% |
+| [CarloArpini, splash #1069](https://github.com/incoai/splash/pull/1069) | Qwen4-35B `UD-IQ4_XS` no Splash, M3 Ultra, contra a tabela BF16 | KL 2,32e-2 → 1,78e-2 a 8K e 1,80e-2 → 1,31e-2 a 32K. A `Q8_0` fica no piso de ruído do Splash |
+
+- **Leitura.** Os pesos de 4 bits dominam o erro total, então a tabela corrige uma parte pequena dele. Quanto mais
+  preciso o corpo, mais a tabela pesa. O corpo do driver (`IQ4_XS`) é menor que o `UD-Q4_K_XL`, então o ganho relativo
+  no driver deve ficar perto de 5% ou abaixo. Essa última frase é uma inferência: ninguém mediu o `IQ4_XS` do Swift.
+- **BF16.** Unsloth e CarloArpini não separam a BF16 da `Q8_0`. A [ISTA-DASLab](https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF/discussions/14)
+  recomenda BF16 para os builds dela, quantizados contra essa tabela, e não publica números.
+- **Agentes.** Nenhuma fonte compara as duas tabelas em tarefas de agente ou em tool calls. Os 16 testes do Vardaan97
+  usam a `Q8_0` em todos os braços.
+
+**Velocidade e memória no Splash.**
+
+- M3 Ultra, Qwen4, seis amostras por tabela: TTFT de 16K em 6104 ms (`IQ4_NL`) e 6074 ms (`Q8_0`); ciclo de decode em
+  20,56 e 20,84 ms (#1069).
+- M1 Pro, Qwen4, num port da 1.7.7: 54,9 contra 54,0 tok/s. O cache de linhas sobe de 198 para 336 MiB (#1069).
+- Com a tabela `Q8_0` do Flash-Next, o cache de linhas é de 409 MiB num M4 Pro (#1069).
+- M5 Max, Flash-Next: o pico do Splash é de 80,9 GiB com as duas tabelas (Vardaan97, Splash 1.4.0).
+
+**Suporte.** O Vardaan97 serviu o Flash-Next com a tabela `Q8_0` no Splash 1.4.0 de fábrica, com 4 de 4 checagens e 256K
+de contexto. Isso responde à dúvida "não se sabe se o Splash aceita a tabela em `Q8_0`" desta nota. O `--ple` segue
+aberto no [#1069](https://github.com/incoai/splash/pull/1069). A 1.8.0 criou o sufixo `-ngram-Q8_0`, só para repos com a
+tabela na pasta `ngram/` ([#1106](https://github.com/incoai/splash/pull/1106)), e passou a ler as linhas em blocos
+alinhados de 4 KiB ([#1093](https://github.com/incoai/splash/pull/1093)). A campanha usa a 1.8.2, a mais nova em 16/12.
 
 ## Fontes
 
