@@ -1,0 +1,29 @@
+id: qwen4-vs-flashnext-2026-12
+title: Qwen4-35B-A3B at Q6 and Q8 as a specialist next to Flash-Next
+status: running
+track: cross-model
+created: '2026-12-09'
+started: '2026-12-09'
+finished: null
+question: In which tasks does Qwen4-35B-A3B at Q6 or Q8 match or beat the Flash-Next driver in less time?
+verdict: ''
+models: [qwen3.8-flash-next, qwen4-35b-a3b]
+runtimes: [splash-1.7.8, splash-1.8.1, splash-1.8.2]
+machine: both
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports:
+  - qwen4-specialist-2026-12.html
+  - qwen4-rig-card.html
+  demos: []
+  prs: []
+  branch: bench/qwen4-vs-flashnext-2026-12
+  references:
+  - research/qwen4-35b-community-20261209.md
+depends_on: [stack-updates-2026-12]
+superseded_by: null
+parts: []
+notes: 'Stages A to O are done. Stage P (Longtail-SWE) stopped on 2026-12-16 and is open.'

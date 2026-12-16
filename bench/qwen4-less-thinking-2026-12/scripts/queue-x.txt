@@ -1,0 +1,3 @@
+# Optional stage x, off by default (plan.md): Swift at xhigh, the effort UkisAI trained it for, against the base at high.
+x tool-swx bash scripts/toolcall.sh swx
+x battery-swx bash scripts/battery.sh swx; rc=$?; python3 scripts/summarize.py; exit $rc
