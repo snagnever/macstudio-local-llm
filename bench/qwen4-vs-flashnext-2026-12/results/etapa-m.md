@@ -60,6 +60,8 @@ As 5 tarefas são `vulnerable-secret`, `db-wal-recovery`, `git-leak-recovery`, `
 - Só o Flash-Next: `db-wal-recovery`, `dna-insert`, `extract-elf`, `financial-document-processor`, `mteb-retrieve`, `openssl-selfsigned-cert`, `path-tracing`, `path-tracing-reverse`, `protein-assembly`.
 - Só o Qwen4 Q6: `code-from-image`, `compile-compcert`, `git-multibranch`, `mailman`, `mcmc-sampling-stan`, `rstan-to-pystan`, `sam-cell-seg`, `sanitize-git-repo`, `schemelike-metacircular-eval`, `winning-avg-corewars`.
 
+**Erros de formato do comando (contados em 16/12 com `scripts/format_errors.py`, dados em `results/tbench/format-errors.json`):** o `terminus-2` pede um JSON no texto, não uma tool call nativa. O JSON do Qwen4 Q6 foi inválido em 61 de 2520 passos (2.4%), em 13 tarefas. O do Flash-Next (`k2a`) foi inválido em 7 de 2098 (0.3%), em 7 tarefas. A tarefa `path-tracing-reverse` concentra 40 dos 61. As versões da Splash são diferentes, então a diferença pode não vir só do modelo.
+
 **Ressalvas.**
 - Cada tarefa roda uma vez (`-n 1`). O `db-wal-recovery` passou no smoke do Q6 e falhou nas 89. Uma diferença de 1 tarefa fica dentro do ruído.
 - As duas rodadas diferem em mais de um fator: runtime, esforço, sampling e onde roda o Docker. O teste compara os dois braços como o usuário os roda, não um fator isolado.
