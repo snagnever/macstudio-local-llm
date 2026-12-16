@@ -108,6 +108,11 @@
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-less-thinking-2026-12/results/summary.md"
         },
         {
+          "kind": "report",
+          "label": "qwen4-less-thinking-2026-12.html",
+          "href": "qwen4-less-thinking-2026-12.html"
+        },
+        {
           "kind": "branch",
           "label": "bench/qwen4-less-thinking-2026-12",
           "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/qwen4-less-thinking-2026-12"

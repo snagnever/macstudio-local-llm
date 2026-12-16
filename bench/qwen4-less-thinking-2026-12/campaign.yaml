@@ -25,7 +25,8 @@ links:
   plans:
   - plan.md
   summary: results/summary.md
-  reports: []
+  reports:
+  - qwen4-less-thinking-2026-12.html
   demos: []
   prs: []
   branch: bench/qwen4-less-thinking-2026-12
