@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Qwen4-35B-A3B as a specialist next to Flash-Next</title>
+<meta name="claude:search" content="A benchmark report on Qwen4-35B-A3B as a specialist next to Qwen3.8-Flash-Next on a Mac Studio M4 Max with 128 GB. It has paired speed bars, a rules table by task category, 3D page checks, agent coding and quality tables, and a partial Longtail-SWE check. A reader uses it to decide which local model to run. Also a local LLM comparison.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="A December 2026 test of Qwen4-35B-A3B at Q6 and Q8 with the provider parameters, as a specialist next to the Qwen3.8-Flash-Next daily driver on a Mac Studio M4 Max with 128 GB. Flash-Next stays the driver. Qwen4 Q6 is faster in 3D, long context and vision, and fails the language check.">
 <meta property="og:title" content="Qwen4-35B-A3B as a specialist next to Flash-Next">
@@ -77,15 +78,16 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <main>
 <header>
 <h1>Keep <span class="nb">Qwen3.8-Flash-Next</span> as the driver. <span class="nb">Qwen4-35B-A3B</span> could take 3D and long context.</h1>
-<p class="lead">I tested Qwen4-35B-A3B at Q6 and Q8, with the provider parameters, next to the Flash-Next daily driver on a Mac Studio M4 Max with 128 GB (9 to 15 December 2026). <b>Qwen4 Q6 is faster in 3D, long context and vision, and ties in agent coding. It fails the language check, so by my own rules it is not a specialist yet.</b></p>
+<p class="lead">I tested Qwen4-35B-A3B at Q6 and Q8, with the provider parameters, next to the Flash-Next daily driver on a Mac Studio M4 Max with 128 GB (9 to 16 December 2026, partial results). <b>Qwen4 Q6 is faster in 3D, long context and vision, and ties in agent coding. It fails the language check, so by my own rules it is not a specialist yet.</b></p>
 </header>
 
 <aside class="note" role="note">
-<h3>Open decisions for the reader of this rig (as of 2026-12-15)</h3>
+<h3>Open decisions for the reader of this rig (as of 2026-12-16)</h3>
 <ul>
 <li><b>Language check.</b> With the language LoRA, Qwen4 Q6 put a foreign script into 1 of 90 Portuguese answers (0.011). The rule allows 0.010, the Flash-Next rate plus 0.01. Without the LoRA it was 5 of 90. The sample cannot separate 0.011 from 0.010, so this is a pass or a fail by reading. The user decides.</li>
 <li><b>Runtime for the LoRA.</b> The LoRA runs only on Splash 1.8.1. The daily server runs Splash 1.7.8. Using Qwen4 Q6 with the LoRA means running 1.8.1 for that model.</li>
 <li><b>Blind verdicts for the 3D-with-vision rerun are pending.</b> The 9 new pairs are on the user's judging page. This page shows only the automatic checks for that rerun.</li>
+<li><b>The Longtail-SWE comparison has not run.</b> Only a 3-task check ran, and a memory guard stopped it on Flash-Next. <a href="#longtail">See the partial result</a>.</li>
 </ul>
 </aside>
 
@@ -183,6 +185,25 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 </ul>
 </section>
 
+<section id="longtail">
+<h2>Longtail-SWE: a partial check, not a score</h2>
+<p>Longtail-SWE uses recent issues from real repositories in many languages. The plan is 60 tasks per model, with one attempt and a 1 h agent limit. <b>None of the 60-task runs has started.</b> A check of 3 tasks came first, on Splash 1.8.2, so its times do not compare with the rest of this page. Flash-Next stopped during its first task.</p>
+<div class="scroll"><table>
+<thead><tr><th>Task</th><th>Qwen4 Q6</th><th>Flash-Next</th></tr></thead>
+<tbody>
+<tr><td><code>serverpod__skills-30</code><small>Dart</small></td><td><span class="mark open">passed, flagged</span><small>1076 s of agent time, 71 steps</small></td><td>not run</td></tr>
+<tr><td><code>johnynek__bosatsu-1699</code><small>Scala</small></td><td><span class="mark fail">✕ time limit</span><small>3600 s, 205 steps</small></td><td><span class="mark open">stopped</span><small>by the memory guard, at 112K tokens of context</small></td></tr>
+<tr><td><code>widgrensit__asobi-259</code><small>Erlang</small></td><td><span class="mark fail">✕ time limit</span><small>3600 s, 166 steps</small></td><td>not run</td></tr>
+</tbody></table></div>
+<ul style="margin-top:14px">
+<li><b>The pass is flagged.</b> The agent ran <code>git fetch</code> on the source repository on GitHub, where the fix can be visible. I did not confirm that it used the fix.</li>
+<li><b>Flash-Next has no result.</b> The guard stops a run when free memory falls below 8 GB. Wired memory grew from 76.3 to 87.0 GB as the context grew to 112K tokens, and free memory fell to 7.94 GB with a 12 GB Docker machine on the same Mac. Swap did not grow, so the guard stopped before real memory pressure.</li>
+<li><b>Time.</b> At the pace of these 3 tasks, 60 tasks take about 47 h on Qwen4 Q6. Three tasks are a small sample.</li>
+<li><b>Task selection.</b> The 60 tasks cover 11 languages. Elixir and Julia are out, because the one task tried in each failed with the reference solution under x86 emulation. Another 6 tasks are out because their reference solution failed twice.</li>
+<li><b>Next step.</b> The 3 tasks run again on Flash-Next with Docker on another computer.</li>
+</ul>
+</section>
+
 <section>
 <h2>Quality suites: the differences are inside the noise</h2>
 <div class="scroll"><table class="num">
@@ -215,8 +236,8 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 </section>
 
 <footer>
-<p>Campaign: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-vs-flashnext-2026-12/results/summary.md">summary (Portuguese)</a> and <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-vs-flashnext-2026-12/plan.md">plan</a>. Model card: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/qwen4-35b-a3b.md">Qwen4-35B-A3B</a>. Earlier test: <a href="flashnext-vs-qwen4-inkling.html">Which local coding model</a>.</p>
-<p>Updated 2026-12-15.</p>
+<p>Campaign: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-vs-flashnext-2026-12/results/summary.md">summary (Portuguese)</a> and <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-vs-flashnext-2026-12/plan.md">plan</a>. Model card: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/qwen4-35b-a3b.md">Qwen4-35B-A3B</a>. Rig card: <a href="qwen4-rig-card.html">Qwen4 on this Mac Studio</a>. Earlier test: <a href="flashnext-vs-qwen4-inkling.html">Which local coding model</a>.</p>
+<p>Updated 2026-12-16.</p>
 </footer>
 </main>
 <div id="tip" role="tooltip"></div>

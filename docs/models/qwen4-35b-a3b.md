@@ -1,6 +1,6 @@
 # Qwen4-35B-A3B
 
-> **Status: 🟡 Specialist candidate, decision open (2026-12-15).** The re-test with the provider parameters
+> **Status: 🟡 Specialist candidate, decision open (2026-12-16).** The re-test with the provider parameters
 > ([`bench/qwen4-vs-flashnext-2026-12/results/summary.md`](../../bench/qwen4-vs-flashnext-2026-12/results/summary.md))
 > keeps the [Flash-Next driver](qwen3.8-flash-next.md). The chosen arm is UD-Q6_K_XL at effort `high`. It is faster
 > than the driver in 3D, long context and vision, ties in agent coding (Terminal-Bench 2.1 58/89 against 57/89), and
@@ -8,6 +8,7 @@
 > with a foreign script, against 0 of 30). With the LPFchan language LoRA on Splash 1.8.1 it leaks in 1 of 90 answers
 > (0.011) against a limit of 0.010. Two decisions are open for the user: whether 0.011 passes, and whether to run
 > Splash 1.8.1 for this model. Public page: [`reports/qwen4-specialist-2026-12.html`](../../reports/qwen4-specialist-2026-12.html).
+> Rig card: [`reports/qwen4-rig-card.html`](../../reports/qwen4-rig-card.html).
 >
 > Earlier status (2026-12-09): 🟡 Re-test running. The 2026-12-08 NO-GO came from probes with `frequency_penalty` 1,
 > which no provider recommends, and from a 2048-token cap on each tool-call turn.
@@ -15,7 +16,7 @@
 > Earlier status (2026-12-08): 🔴 NO-GO as agent driver or second model, on Splash 1.7.7 with `frequency_penalty` 1
 > in the probes.
 >
-> Last updated: 2026-12-15
+> Last updated: 2026-12-16
 
 First campaign (2026-12-07 and 08): [`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-updates-2026-12/results/summary.md).
 
@@ -60,6 +61,16 @@ Web and Reddit research (Q6+ quants, less verbose variants, use cases, benchmark
 - The 3D rerun with vision also raised the time limit from 1200 s to 2400 s, so it does not separate the two effects.
 - LeanQwen-35B-A3B and Kvark-Sparkle-2.1 did not replace the base model (see the campaign summary).
 
+### Longtail-SWE, partial (2026-12-16, Splash 1.8.2)
+
+The 60-task comparison has not started. A 3-task check ran first:
+
+- **Qwen4 Q6:** 1 of 3 passed. The other two hit the 3600 s agent limit. The pass (`serverpod__skills-30`) is flagged:
+  the agent ran `git fetch` on the source repository on GitHub. At this pace, 60 tasks take about 47 h.
+- **Flash-Next:** no result. The memory guard (8 GB free) stopped the first task at 112K tokens of context, with
+  87.0 GB wired and Docker on the same Mac. Swap did not grow.
+- Short server check on 1.8.2: tool call, coherence and prefix cache pass on both models.
+
 ## Measured (2026-12-07 and 08, M4 Max 128 GB, temperature 1.0, effort `xhigh`)
 
 | Measure | Qwen4-35B-A3B | Flash-Next driver |
@@ -102,4 +113,4 @@ Sources: the Qwen model card and `generation_config.json`, and the Unsloth card 
 - **Cache miss:** 1 of 14 reusable long-context prompts ran the whole prefill again (118,642 tokens, 76 s).
 - **Wrong fix that passes its own tests:** in one OpenCode session, its backup rotation deleted the newest archive.
 
-Not measured: the UD-Q6_K_XL with a Q5_1 n-gram table, the MLX `oQ8e-mtp` build, Splash 1.8.0.
+Not measured: the UD-Q6_K_XL with a Q5_1 n-gram table, the MLX `oQ8e-mtp` build, Splash 1.8.0, speed by context on Splash 1.8.2.
