@@ -115,7 +115,7 @@ QUEUE_FILES = sorted(SCRIPTS.glob("queue-*.txt"))
 
 
 def test_queue_files_exist():
-    assert [p.name for p in QUEUE_FILES] == [f"queue-{c}.txt" for c in "abcdelmnop"]  # l, m, n, o, p: stages added by the user (2026-12-09, 2026-12-13, 2026-12-14, 2026-12-15, 2026-12-15)
+    assert [p.name for p in QUEUE_FILES] == [f"queue-{c}.txt" for c in "abcdelmnop"] + ["queue-p2.txt"]  # l, m, n, o, p, p2: stages added by the user (2026-12-09, 2026-12-13, 2026-12-14, 2026-12-15, 2026-12-15, 2026-12-16)
 
 
 @pytest.mark.parametrize("path", QUEUE_FILES, ids=lambda p: p.name)

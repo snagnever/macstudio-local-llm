@@ -7,6 +7,8 @@
 #   The dataset is pinned by its hash; --no-delete keeps the task images (the triage pulled them).
 #   <ids file>: one instance_id per line (# comments allowed); the job runs those tasks only.
 #   --print  print the harbor command and exit 0
+# Args mode: run-longtail.sh --args <arm> <job> <ids file> <model id> prints the harbor command, one word per line
+#   (run-longtail-split.sh writes it for the MacBook). LONGTAIL_JOBS replaces the jobs folder.
 # Inner mode, which run-arm.sh --exec calls: run-longtail.sh --inner <arm> <job> <ids file>; needs BASE_URL, MODEL_ID.
 #   1. server_smoke.py once per job folder (results/longtail/smoke-<job>.json); a failed smoke exits 3.
 #   2. longtail_guard.sh in the background (free memory < 8 GB twice in a row, or free disk < 300 GB: STOP).
@@ -22,7 +24,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=profiles.sh
 source "$HERE/scripts/profiles.sh"
 export PATH="$HOME/.local/bin:/Applications/Docker.app/Contents/Resources/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
-JOBS="$HERE/logs/longtail-runs"
+JOBS="${LONGTAIL_JOBS:-$HERE/logs/longtail-runs}"
 DATASET="longtail-swe/longtail-swe@sha256:ae541b836c71a9140dc904ffa5fb0404698c5d39b703d3f77f62e37b1ec72a41"
 MODEL_FAILURES="AgentTimeoutError ContextLengthExceededError OutputLengthExceededError"
 
@@ -73,6 +75,11 @@ run_job() {  # run_job <arm> <job> <ids file>
   while IFS= read -r w; do CMD+=("$w"); done < <(harbor_cmd "$arm" "$job" "$ids" "$MODEL_ID")
   caffeinate -i "${CMD[@]}"
 }
+
+if [[ "${1:-}" == --args ]]; then
+  [[ $# -eq 5 && -f "$4" ]] || { echo "usage: run-longtail.sh --args <arm> <job> <ids file> <model id>" >&2; exit 64; }
+  harbor_cmd "$2" "$3" "$4" "$5"; exit $?
+fi
 
 if [[ "${1:-}" == --inner ]]; then
   ARM="${2:?}"; JOB="${3:?}"; IDS="${4:?}"
