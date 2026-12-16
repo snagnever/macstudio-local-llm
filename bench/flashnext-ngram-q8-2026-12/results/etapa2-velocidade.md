@@ -74,6 +74,8 @@ linhas nos dois braços, com 0 descartes e 0 erros de leitura.
 | `k2k` c5 | 71.156 | 6,4 | 0,989 | 0,690 | 0,512 / 1,024 / 2,61 | 65,5 / 65,5 / 55,8 |
 | `t8k` t6 | 62.254 | 10,6 | 0,989 | 0,793 | 0,256 / 1,024 / 2,67 | 65,5 / 65,5 / 57,2 |
 
+O Splash arredonda p50 e p95 para o limite superior de uma faixa; por isso, eles podem passar do máximo.
+
 Cada linha lida custa 170 bytes no `t8k` e 90 no `k2k`. A leitura total por boot não passa de 12,7 MB, e nenhum gap de
 decode tem `ssd_read` como causa.
 
