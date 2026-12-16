@@ -71,12 +71,12 @@ O repo do ukisai não mudou desde 24/09 (`0142554`). Nenhuma campanha testou um 
 
 ## Ideia registrada: `Q5_K_L` depois do `t8`
 
-A ideia `swift-flashnext-q5kl` está em [bench/backlog.yaml](../bench/backlog.yaml). Ela depende do veredito da [flashnext-ngram-q8-2026-12](../bench/flashnext-ngram-q8-2026-12/plan.md).
+**Atualização de 16/12:** a ideia saiu do backlog e virou a etapa 2 da [flashnext-ngram-q8-2026-12](../bench/flashnext-ngram-q8-2026-12/plan.md), no Splash 1.8.2. O braço se chama `t5k`.
 
-- **Se o `t8` passar:** o `Q5_K_L` vira a pergunta seguinte. A pergunta é se os experts em Q5 melhoram a qualidade contra o `t8j`.
+- **Se o `t8` passar:** o `Q5_K_L` vira a pergunta seguinte. A pergunta é se os experts em Q5 melhoram a qualidade contra o `t8k`.
 - **Se o `t8` falhar em velocidade ou memória:** o `Q5_K_L` também falha, porque usa a mesma tabela.
 - **Custo:** 151.1 GB de download. O pico estimado do Splash é ~100 GB a 256K, e o wired do sistema fica até ~111 GB. O braço roda com `iogpu.wired_limit_mb=124518`, como o Vardaan97 fez com 110 592 MB.
-- **Regra de velocidade sugerida:** `T_turno(k10j) ≤ 1.10 × T_turno(t8j)` a 128K e a 256K. O corpo maior lê ~40% mais bytes de experts por token. O Vardaan97 mede −6% de decode do Q4 para o Q5 num stream, no M5 Max. A regra é uma proposta e não foi validada.
+- **Regra de velocidade sugerida:** `T_turno(t5k) ≤ 1.10 × T_turno(t8k)` a 128K e a 256K. O corpo maior lê ~40% mais bytes de experts por token. O Vardaan97 mede −6% de decode do Q4 para o Q5 num stream, no M5 Max. A regra é uma proposta e não foi validada.
 
 ## Não verificado
 
