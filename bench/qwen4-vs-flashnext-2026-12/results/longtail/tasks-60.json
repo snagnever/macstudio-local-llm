@@ -1,0 +1,295 @@
+{
+ "dataset": "longtail-swe/longtail-swe@sha256:ae541b836c71a9140dc904ffa5fb0404698c5d39b703d3f77f62e37b1ec72a41",
+ "n": 60,
+ "quotas_final": {
+  "Scala": 7,
+  "F#": 6,
+  "Dart": 6,
+  "Haskell": 6,
+  "R": 5,
+  "Swift": 5,
+  "Clojure": 5,
+  "Lua": 5,
+  "OCaml": 5,
+  "Kotlin": 5,
+  "Erlang": 5
+ },
+ "tasks": [
+  {
+   "instance_id": "jeong-sik__masc-22468",
+   "language": "OCaml"
+  },
+  {
+   "instance_id": "johnynek__bosatsu-1699",
+   "language": "Scala"
+  },
+  {
+   "instance_id": "esmuellert__codediff.nvim-410",
+   "language": "Lua"
+  },
+  {
+   "instance_id": "obsidian-nvim__obsidian.nvim-913",
+   "language": "Lua"
+  },
+  {
+   "instance_id": "samply__blaze-3960",
+   "language": "Clojure"
+  },
+  {
+   "instance_id": "jacquescarette__drasil-5334",
+   "language": "Haskell"
+  },
+  {
+   "instance_id": "pharmaverse__anca-1401",
+   "language": "R"
+  },
+  {
+   "instance_id": "umputun__agterm-318",
+   "language": "Swift"
+  },
+  {
+   "instance_id": "jeong-sik__masc-23385",
+   "language": "OCaml"
+  },
+  {
+   "instance_id": "serverpod__skills-30",
+   "language": "Dart"
+  },
+  {
+   "instance_id": "neftedollar__fslangmcp-43",
+   "language": "F#"
+  },
+  {
+   "instance_id": "openwallet-foundation__multipaz-1582",
+   "language": "Kotlin"
+  },
+  {
+   "instance_id": "widgrensit__asobi-259",
+   "language": "Erlang"
+  },
+  {
+   "instance_id": "well-typed__hs-bindgen-2073",
+   "language": "Haskell"
+  },
+  {
+   "instance_id": "johnynek__bosatsu-1928",
+   "language": "Scala"
+  },
+  {
+   "instance_id": "scalalandio__chimney-876",
+   "language": "Scala"
+  },
+  {
+   "instance_id": "rstudio__renv-2200",
+   "language": "R"
+  },
+  {
+   "instance_id": "rstudio__renv-2225",
+   "language": "R"
+  },
+  {
+   "instance_id": "jacquescarette__drasil-5082",
+   "language": "Haskell"
+  },
+  {
+   "instance_id": "jeong-sik__masc-10169",
+   "language": "OCaml"
+  },
+  {
+   "instance_id": "tw0po1nt__fshttp.studio-37",
+   "language": "F#"
+  },
+  {
+   "instance_id": "scottarbeit__grace-173",
+   "language": "F#"
+  },
+  {
+   "instance_id": "babashka__cli-162",
+   "language": "Clojure"
+  },
+  {
+   "instance_id": "ohdsi__cohortconstructor-741",
+   "language": "R"
+  },
+  {
+   "instance_id": "well-typed__hs-bindgen-2070",
+   "language": "Haskell"
+  },
+  {
+   "instance_id": "intersectmbo__cardano-ledger-5671",
+   "language": "Haskell"
+  },
+  {
+   "instance_id": "rstudio__renv-2289",
+   "language": "R"
+  },
+  {
+   "instance_id": "nasa__fpp-906",
+   "language": "Scala"
+  },
+  {
+   "instance_id": "steipete__codexbar-1087",
+   "language": "Swift"
+  },
+  {
+   "instance_id": "johnynek__bosatsu-1922",
+   "language": "Scala"
+  },
+  {
+   "instance_id": "flutter__packages-12032",
+   "language": "Dart"
+  },
+  {
+   "instance_id": "jeong-sik__masc-4332",
+   "language": "OCaml"
+  },
+  {
+   "instance_id": "leehack__mcp_dart-136",
+   "language": "Dart"
+  },
+  {
+   "instance_id": "scottarbeit__grace-136",
+   "language": "F#"
+  },
+  {
+   "instance_id": "dart-lang__native-2940",
+   "language": "Dart"
+  },
+  {
+   "instance_id": "stellio-hub__stellio-context-broker-1742",
+   "language": "Kotlin"
+  },
+  {
+   "instance_id": "scottarbeit__grace-800",
+   "language": "F#"
+  },
+  {
+   "instance_id": "scottarbeit__grace-793",
+   "language": "F#"
+  },
+  {
+   "instance_id": "livekit__client-sdk-android-874",
+   "language": "Kotlin"
+  },
+  {
+   "instance_id": "dart-lang__native-2978",
+   "language": "Dart"
+  },
+  {
+   "instance_id": "jappeace__hatter-126",
+   "language": "Haskell"
+  },
+  {
+   "instance_id": "jeong-sik__masc-4675",
+   "language": "OCaml"
+  },
+  {
+   "instance_id": "epgsql__pooler-106",
+   "language": "Erlang"
+  },
+  {
+   "instance_id": "llm4s__llm4s-634",
+   "language": "Scala"
+  },
+  {
+   "instance_id": "tsutsu3__pi-hole-client-631",
+   "language": "Dart"
+  },
+  {
+   "instance_id": "tg123__myslot-116",
+   "language": "Lua"
+  },
+  {
+   "instance_id": "kuhumcst__dannet-199",
+   "language": "Clojure"
+  },
+  {
+   "instance_id": "scalameta__metals-8357",
+   "language": "Scala"
+  },
+  {
+   "instance_id": "corveil__crow-905",
+   "language": "Swift"
+  },
+  {
+   "instance_id": "lewis6991__gitsigns.nvim-1535",
+   "language": "Lua"
+  },
+  {
+   "instance_id": "mistweaverco__kulala.nvim-999",
+   "language": "Lua"
+  },
+  {
+   "instance_id": "replikativ__spindel-29",
+   "language": "Clojure"
+  },
+  {
+   "instance_id": "samply__blaze-3368",
+   "language": "Clojure"
+  },
+  {
+   "instance_id": "openclaw__imsg-125",
+   "language": "Swift"
+  },
+  {
+   "instance_id": "phranck__tuikit-53",
+   "language": "Swift"
+  },
+  {
+   "instance_id": "erlsci__iso8601-69",
+   "language": "Erlang"
+  },
+  {
+   "instance_id": "rabbitmq__khepri-357",
+   "language": "Erlang"
+  },
+  {
+   "instance_id": "widgrensit__asobi-317",
+   "language": "Erlang"
+  },
+  {
+   "instance_id": "greghib__void-1054",
+   "language": "Kotlin"
+  },
+  {
+   "instance_id": "home-assistant__android-7187",
+   "language": "Kotlin"
+  }
+ ],
+ "excluded": [
+  {
+   "instance_id": "widgrensit__asobi-254",
+   "language": "Erlang",
+   "reason": "tests fail with the gold patch / tests fail with the gold patch"
+  },
+  {
+   "instance_id": "widgrensit__asobi-322",
+   "language": "Erlang",
+   "reason": "tests fail with the gold patch / tests fail with the gold patch"
+  },
+  {
+   "instance_id": "widgrensit__asobi-434",
+   "language": "Erlang",
+   "reason": "tests fail with the gold patch / tests fail with the gold patch"
+  },
+  {
+   "instance_id": "scrive__kitab-20",
+   "language": "Haskell",
+   "reason": "tests fail with the gold patch / tests fail with the gold patch"
+  },
+  {
+   "instance_id": "apache__datafusion-comet-4429",
+   "language": "Scala",
+   "reason": "tests fail with the gold patch / tests fail with the gold patch"
+  },
+  {
+   "instance_id": "cocoanetics__swiftmcp-148",
+   "language": "Swift",
+   "reason": "tests fail with the gold patch / tests fail with the gold patch"
+  }
+ ],
+ "excluded_languages": [
+  "Elixir",
+  "Julia"
+ ]
+}
