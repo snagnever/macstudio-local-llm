@@ -48,7 +48,7 @@ def test_probe_commands_print(script, arm):
     assert "splash-v1.8.2/bin/splash" in r.stdout and "262144" in r.stdout
 
 
-@pytest.mark.parametrize("name,lines", [("queue.txt", 13), ("queue-x.txt", 2)])
+@pytest.mark.parametrize("name,lines", [("queue.txt", 13), ("queue-x.txt", 3)])
 def test_queue_is_valid(name, lines):
     q = HERE.parent / "qwen4-vs-flashnext-2026-12" / "scripts" / "queue.sh"
     r = subprocess.run(["bash", str(q), "--dry-run", str(SCRIPTS / name)], capture_output=True, text=True,

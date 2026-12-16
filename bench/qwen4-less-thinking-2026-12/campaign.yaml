@@ -1,10 +1,10 @@
 id: qwen4-less-thinking-2026-12
 title: Qwen4-35B-A3B with fewer thinking tokens on Splash 1.8.2
-status: done
+status: running
 track: model-eval
 created: '2026-12-16'
 started: '2026-12-16'
-finished: '2026-12-16'
+finished: null
 compute_hours: 5.85
 tokens_out: 3158055
 tokens_in: 616651
@@ -37,4 +37,4 @@ links:
 depends_on: [qwen4-vs-flashnext-2026-12]
 superseded_by: null
 parts: []
-notes: 'One answer per question. The Kvark pack stores the n-gram table in IQ4_NL, the others in Q8_0. Optional stage x (Swift at effort xhigh) did not run.'
+notes: 'One answer per question. The Kvark pack stores the n-gram table in IQ4_NL, the others in Q8_0. Stage x (Swift at effort xhigh) started on the rig on 2026-12-16 by user request; the verdict covers the arms at high.'

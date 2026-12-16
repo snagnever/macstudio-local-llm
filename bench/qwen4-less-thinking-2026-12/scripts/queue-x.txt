@@ -1,3 +1,5 @@
-# Optional stage x, off by default (plan.md): Swift at xhigh, the effort UkisAI trained it for, against the base at high.
+# Stage x (plan.md), started by user request on 2026-12-16: Swift at xhigh, the effort UkisAI trained it for, against the base at high.
 x tool-swx bash scripts/toolcall.sh swx
+# The tool-call log must show effective effort xhigh on every request, or the queue stops before the battery.
+x effort-swx f=logs/swk-262144-t1.0-toolcall-boot.log; grep -ao "effort [^·]*" "$f" | awk '$NF != "xhigh" {bad=1} END {exit (bad || NR == 0)}' && echo "swx xhigh" || { echo "swx WRONG EFFORT"; touch logs/STOP; exit 1; }
 x battery-swx bash scripts/battery.sh swx; rc=$?; python3 scripts/summarize.py; exit $rc

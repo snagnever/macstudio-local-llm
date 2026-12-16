@@ -25,7 +25,7 @@ O Kvark repete o resultado de 12/2026 no Splash 1.7.8, que tinha razão de 0,63 
 - **Uma resposta por questão.** O teste detecta só uma perda grande de qualidade.
 - **Quantização do Kvark.** A tabela n-gram dele vem em IQ4_NL (11,5 GB); a dos outros vem em Q8_0 (21,8 GB). A Egzakta não publica um Q8 com a tabela em Q8_0. O efeito do treino não fica isolado.
 - **Quantização do ThinkingCap.** O pack é `Q8_0`; a base e o Swift guardam a atenção e tensores pequenos em BF16.
-- **Swift fora do effort recomendado.** A UkisAI recomenda `xhigh`. A etapa x, que mede isso, não rodou.
+- **Swift fora do effort recomendado.** A UkisAI recomenda `xhigh`. A etapa x, que mede isso, começou em 16/12 a pedido do usuário.
 - **Campo `reasoning_effort` das sondas de tool call.** Os registros mostram `xhigh`, o valor que o cliente pediu. O log do servidor mostra `effort xhigh → high` em todos os requests dos quatro braços.
 - **Fora do teste:** agente de código, contexto longo e vazamento de idioma em pt-BR. O Kvark já falhou na guarda de idioma em 12/2026.
 
