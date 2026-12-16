@@ -25,9 +25,29 @@ O Kvark repete o resultado de 12/2026 no Splash 1.7.8, que tinha razão de 0,63 
 - **Uma resposta por questão.** O teste detecta só uma perda grande de qualidade.
 - **Quantização do Kvark.** A tabela n-gram dele vem em IQ4_NL (11,5 GB); a dos outros vem em Q8_0 (21,8 GB). A Egzakta não publica um Q8 com a tabela em Q8_0. O efeito do treino não fica isolado.
 - **Quantização do ThinkingCap.** O pack é `Q8_0`; a base e o Swift guardam a atenção e tensores pequenos em BF16.
-- **Swift fora do effort recomendado.** A UkisAI recomenda `xhigh`. A etapa x, que mede isso, começou em 16/12 a pedido do usuário.
+- **Swift fora do effort recomendado.** A UkisAI recomenda `xhigh`. A etapa x foi interrompida pelo usuário em 16/12 e não dá veredito (seção abaixo).
 - **Campo `reasoning_effort` das sondas de tool call.** Os registros mostram `xhigh`, o valor que o cliente pediu. O log do servidor mostra `effort xhigh → high` em todos os requests dos quatro braços.
 - **Fora do teste:** agente de código, contexto longo e vazamento de idioma em pt-BR. O Kvark já falhou na guarda de idioma em 12/2026.
+
+## Etapa x: Swift em `xhigh`, interrompida
+
+O usuário parou a etapa durante o HumanEval. GPQA e LiveCodeBench não rodaram em `xhigh`. O log confirma `effort xhigh` nas sondas.
+
+| As mesmas 129 questões do HumanEval | Base `high` | Swift `high` | Swift `xhigh` |
+|---|---:|---:|---:|
+| Tokens de thinking | 32135 | 22980 | 26576 |
+| Mediana por questão | 103 | 84 | 98 |
+| Acertos | 125 | 123 | 120 |
+
+Sondas de tool call em `xhigh`: 19/20 sessões, 10893 tokens de saída, contra 3897 do Swift em `high`.
+
+## Diagnóstico: por que o Swift não economizou
+
+- **O teste carregou o peso certo.** O GGUF do Swift tem o mesmo chat template da base e a atenção diferente.
+- **O teste detecta economia.** Kvark e ThinkingCap gastaram metade do thinking da base na mesma bateria.
+- **O peso publicado não bate com o model card.** A UkisAI diz que cortou tokens nos blocos MoE/MLP e ancorou a atenção. Por amostragem, os blocos MoE/MLP são idênticos aos da base no GGUF (todas as camadas) e no BF16 original (camadas 3, 20 e 33). Só a atenção mudou, cerca de 0,1%. Relato igual: [discussão 8](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B/discussions/8).
+- **Isso não prova a causa.** ThinkingCap e Kvark também têm os experts da base na camada 20 e economizam.
+- **O intervalo é largo.** A razão de 0,66 a 1,37 não exclui uma economia de até 34%. Por suíte, a razão é 1,18 no GPQA, 0,79 no LiveCodeBench e 0,61 no HumanEval. Só mais respostas por questão resolvem a dúvida.
 
 ## Decisão
 

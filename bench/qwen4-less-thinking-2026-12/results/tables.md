@@ -25,6 +25,7 @@
 | ThinkingCap, high (`tch`) | 20/20 | 0 | 6293 |
 | Swift, high (`swh`) | 20/20 | 0 | 3897 |
 | Kvark 2.1, high (`sph`) | 20/20 | 0 | 7164 |
+| Swift, xhigh (`swx`) | 19/20 | 0 | 10893 |
 
 ## Regras
 
