@@ -1,14 +1,14 @@
 # Swift 1.5 Flash-Next com a tabela n-gram em `Q8_0` e experts em Q5 — runbook (2026-12-09)
 
-> **Status (2026-12-17): concluída.** A etapa 1 passa em todas as regras, e a recomendação é a tabela `Q8_0`. A etapa 2
-> falha na regra de velocidade (decode 0,899 × a 128K, mínimo 0,90), e a Task 6 não rodou. Vereditos e números:
-> [results/summary.md](results/summary.md).
+> **Status (2026-12-17): rodando a qualidade da etapa 2.** A etapa 1 passa em todas as regras. A etapa 2 reprovou no decode a
+> 128K (0,899 ×) na regra original de 0,90. Depois de ver esse número, o usuário mudou o mínimo para 0,85, e a Task 6 roda.
+> Vereditos e números: [results/summary.md](results/summary.md).
 
 **Etapa 1, tabela:** trocar a tabela n-gram do driver de `IQ4_NL` para `Q8_0` mantém a velocidade, a memória e a qualidade
 do pack do driver no Splash 1.8.2?
 
 **Etapa 2, experts:** com a tabela já em `Q8_0`, os experts em Q5 (`Q5_K_L`) cabem no rig a 256K sem swap, custam no
-máximo 10% de velocidade e mantêm ou melhoram a qualidade? A etapa 2 só roda se a etapa 1 passar em velocidade e
+máximo 10% de velocidade (15% no decode desde 17/12) e mantêm ou melhoram a qualidade? A etapa 2 só roda se a etapa 1 passar em velocidade e
 memória. Cada etapa tem o próprio veredito: uma falha do `Q5_K_L` não derruba a troca da tabela.
 
 O ganho esperado da tabela é pequeno. Contra o modelo BF16 inteiro, a `Q8_0` corta a KLD em 5,6% num corpo Q4 e em 10% num corpo
@@ -84,7 +84,7 @@ A tabela `Q8_0` passa se todas as condições valem:
 |---|---|---|
 | **Entrada** | "Velocidade" e "Memória" da etapa 1 passam | `compare.md` |
 | **Memória** | no smoke a 256K e em todos os boots: swap Δ ≤ 0,5 GB, needles certas, zero erro HTTP | Task 4, `compare.py --smoke`; Task 5 |
-| **Velocidade** | a 128K e a 256K: `T_turno` e cold TTFT do `t5k` ≤ 1,10 × os do `t8k`; decode ≥ 0,90 × | Task 5, `compare.py --stage q5` |
+| **Velocidade** | a 128K e a 256K: `T_turno` e cold TTFT do `t5k` ≤ 1,10 × os do `t8k`; decode ≥ 0,85 × (era 0,90 até 17/12, ver abaixo) | Task 5, `compare.py --stage q5` |
 | **Tool calls, Contexto longo, Qualidade** | as condições da etapa 1, com o `t8k` como base | Task 6, `compare_quality.py --stage q5` |
 
 - **Tudo passa:** apresentar o `Q5_K_L` ao usuário como opção, com o custo de memória medido e o ganho de KLD das fontes.
@@ -92,6 +92,9 @@ A tabela `Q8_0` passa se todas as condições valem:
 - **"Memória" falha no smoke:** a etapa 2 termina. O contexto não diminui para o pack caber.
 - **Outra regra falha:** o `Q5_K_L` sai, e a recomendação da etapa 1 continua valendo.
 - O limite de 10% vem da nota de 14/12 e é uma escolha, não uma medição.
+- **Mudança de regra em 2026-12-17, depois do resultado.** O usuário aceitou uma perda de decode de até 15% (≥ 0,85 ×) na
+  etapa 2. Ele já tinha visto as razões medidas: 0,899 a 128K e 0,911 a 256K. **Na regra original de 0,90, o `Q5_K_L`
+  reprova.** Só o limite de decode mudou: `T_turno` e cold TTFT seguem em ≤ 1,10 ×. A fila `q5-speed` não rodou de novo.
 
 ## Restrições
 

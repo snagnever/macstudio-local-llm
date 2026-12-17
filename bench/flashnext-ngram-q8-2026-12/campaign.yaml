@@ -1,15 +1,15 @@
 id: flashnext-ngram-q8-2026-12
 title: Swift 1.5 Flash-Next with a Q8_0 n-gram table, then Q5 experts
-status: done
+status: running
 track: flash-next
 created: '2026-12-09'
 started: '2026-12-16'
-finished: '2026-12-17'
+finished: null
 compute_hours: 7.05
 tokens_out: 2118413
 tokens_in: 21644133
-question: Does swapping the driver's n-gram table from IQ4_NL to Q8_0 keep the speed, memory and quality of the driver's pack on Splash 1.8.2? If it does, do Q5 experts (ukisai Q5_K_L) fit at 256K without swap, cost at most 10% of speed and keep or improve quality?
-verdict: 'The Q8_0 n-gram table passes every rule against the IQ4_NL table at 256K (T_turno 5.6 vs 5.9 s, wired 81.2 vs 81.4 GB, battery 236 vs 229 of 264), so it is recommended for the driver. Q5_K_L fits at 256K without swap but fails the speed rule: decode at 128K is 0.899x of the Q8_0 pack, against the 0.90x minimum, so its quality was not tested.'
+question: Does swapping the driver's n-gram table from IQ4_NL to Q8_0 keep the speed, memory and quality of the driver's pack on Splash 1.8.2? If it does, do Q5 experts (ukisai Q5_K_L) fit at 256K without swap, cost at most 10% of speed (15% of decode since 2026-12-17) and keep or improve quality?
+verdict: ''
 models: [qwen3.8-flash-next]
 runtimes: [splash-1.8.2]
 machine: rig
@@ -37,4 +37,4 @@ links:
 depends_on: [stack-updates-2026-12, splash161-2026-11]
 superseded_by: null
 parts: []
-notes: 'Moved from Splash 1.7.7 to 1.8.2 on 2026-12-16, before any run. The backlog idea swift-flashnext-q5kl became stage 2 on the same day; it runs only if stage 1 passes speed and memory, and it needs iogpu.wired_limit_mb=124518. The t8 pack was built on the rig on 2026-12-16 and the queues started the same day. Stage 1 passed every rule on 2026-12-17. Stage 2 stopped after the speed queue the same day: the decode miss at 128K is 0.0014 in the ratio, smaller than the spread between boots.'
+notes: 'Moved from Splash 1.7.7 to 1.8.2 on 2026-12-16, before any run. The backlog idea swift-flashnext-q5kl became stage 2 on the same day; it runs only if stage 1 passes speed and memory, and it needs iogpu.wired_limit_mb=124518. The t8 pack was built on the rig on 2026-12-16 and the queues started the same day. Stage 1 passed every rule on 2026-12-17. Stage 2 stopped after the speed queue the same day: the decode miss at 128K is 0.0014 in the ratio, smaller than the spread between boots. Reopened the same day: after seeing 0.899x at 128K and 0.911x at 256K, the user changed the stage 2 decode minimum from 0.90x to 0.85x. Q5_K_L fails the original rule.'

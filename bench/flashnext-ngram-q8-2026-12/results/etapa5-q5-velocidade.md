@@ -1,6 +1,12 @@
 # Task 5: velocidade e memória do `t5k` a 128K e 256K (2026-12-17)
 
-**Veredito: a regra "Velocidade" falha, e a regra "Memória" passa.** O `compare.py` imprimiu
+**Mudança de regra em 2026-12-17, depois do resultado.** O usuário mudou o decode mínimo da etapa 2 de 0,90 para 0,85 ×. Ele
+já tinha visto 0,899 a 128K e 0,911 a 256K. Na regra original de 0,90, o `Q5_K_L` reprova. Na regra nova, ele passa.
+A fila `q5-speed` não rodou de novo, e as outras regras não mudaram.
+
+O texto abaixo é o registro na regra original. O `compare-q5.md` agora mostra o veredito da regra nova.
+
+**Veredito na regra original: a regra "Velocidade" falha, e a regra "Memória" passa.** O `compare.py` imprimiu
 `VERDICT: fail (decode ratio 0.899 < 0.9 @ 128K)`. Pela regra do plano, o `Q5_K_L` sai e a Task 6 não roda.
 
 Fila: `logs/chain-q5-speed.log`, 05:20 a 07:02, 12 boots com `rc=0`, ordem `b q q b b q` em cada contexto. A fila rodou

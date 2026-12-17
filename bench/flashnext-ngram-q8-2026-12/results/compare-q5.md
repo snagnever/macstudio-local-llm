@@ -10,4 +10,4 @@
 - t5k @ 256K: livre mínimo 0.06 GB; gates passa; alertas wired>102
 - t8k @ 256K: livre mínimo 23.40 GB; gates passa; alertas —
 
-VERDICT: fail (decode ratio 0.899 < 0.9 @ 128K)
+VERDICT: pass

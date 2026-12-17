@@ -4,10 +4,9 @@
 
 - **Etapa 1, tabela `Q8_0` (`t8k`): passa em todas as regras.** A troca não custa velocidade, memória nem qualidade no rig.
   Recomendação: usar o pack `t8` com o Splash 1.8.2. A troca do launcher fica com o usuário.
-- **Etapa 2, experts em Q5 (`t5k`): não passa.** O decode a 128K é 0,899 × o do `t8k`, e a regra pede 0,90. A falha é de
-  0,0014, menor que a variação entre boots. O pack cabe a 256K sem swap na fila de velocidade.
+- **Etapa 2, experts em Q5 (`t5k`): em andamento.** O decode a 128K é 0,899 × o do `t8k`. Isso reprova na regra original
+  (≥ 0,90) e passa na regra que o usuário definiu depois do resultado (≥ 0,85). A qualidade está em teste.
 - **A bateria não prova um ganho de qualidade da tabela.** O `t8k` acerta 236 de 264 e o `k2k` 229 (p = 0,17).
-- **A qualidade do `Q5_K_L` não foi medida no rig**, porque a Task 6 depende da velocidade.
 
 Todos os braços rodam o Splash 1.8.2. `k2k` é o pack do driver, com a tabela `IQ4_NL`.
 
@@ -28,6 +27,12 @@ Todos os braços rodam o Splash 1.8.2. `k2k` é o pack do driver, com a tabela `
 | Qualidade: HumanEval | no máximo 3 a menos | 141/164 | 145/164 | passa |
 | Qualidade: total | no máximo 5 a menos | 229/264 | 236/264 | passa |
 
+## Mudança de regra na etapa 2
+
+**Mudança de regra em 2026-12-17, depois do resultado.** O usuário mudou o decode mínimo da etapa 2 de 0,90 para 0,85 ×. Ele
+já tinha visto 0,899 a 128K e 0,911 a 256K. Na regra original de 0,90, o `Q5_K_L` reprova. Na regra nova, ele passa.
+A fila `q5-speed` não rodou de novo, e as outras regras não mudaram.
+
 ## Etapa 2: `t5k` contra `t8k`, com `iogpu.wired_limit_mb` = 124518
 
 | regra | condição | `t8k` | `t5k` | veredito |
@@ -37,14 +42,14 @@ Todos os braços rodam o Splash 1.8.2. `k2k` é o pack do driver, com a tabela `
 | Memória: 12 boots da fila | a mesma | 0,0 GB, 26/26, 0 | 0,0 GB, 25/26 (1 truncado), 0 | passa |
 | Velocidade: `T_turno` a 128K | ≤ 1,10 × | 5,8 s | 6,3 s (1,086) | passa |
 | Velocidade: cold TTFT a 128K | ≤ 1,10 × | 158,1 s | 159,6 s (1,009) | passa |
-| Velocidade: decode a 128K | ≥ 0,90 × | 119,3 tok/s | 107,2 tok/s (0,899) | **falha** |
+| Velocidade: decode a 128K | ≥ 0,85 × (original: 0,90) | 119,3 tok/s | 107,2 tok/s (0,899) | passa (**falha na original**) |
 | Velocidade: `T_turno` a 256K | ≤ 1,10 × | 5,9 s | 6,3 s (1,068) | passa |
 | Velocidade: cold TTFT a 256K | ≤ 1,10 × | 332,1 s | 335,4 s (1,010) | passa |
-| Velocidade: decode a 256K | ≥ 0,90 × | 118,5 tok/s | 107,9 tok/s (0,911) | passa |
-| Tool calls, contexto longo, qualidade | as condições da etapa 1 | — | — | não rodou |
+| Velocidade: decode a 256K | ≥ 0,85 × (original: 0,90) | 118,5 tok/s | 107,9 tok/s (0,911) | passa (também na original) |
+| Tool calls, contexto longo, qualidade | as condições da etapa 1 | — | — | em andamento |
 
 O pico de wired do `t5k` a 256K é 109,0 GB na fila e 109,2 GB no smoke, contra 81,3 GB do `t8k`. A 128K, 26 das 49
-combinações de boots passam na regra de decode. O `t5k` é mais lento que o `t8k` em todas elas.
+combinações de boots passam na regra original de decode. O `t5k` é mais lento que o `t8k` em todas elas.
 
 ## O que a campanha não mediu
 
