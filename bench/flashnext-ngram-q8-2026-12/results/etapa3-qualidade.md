@@ -22,7 +22,7 @@ Fila: `logs/chain-quality.log`, 19:42 a 03:06, 5 sondas com `rc=0`. Tabela do `c
 - **Diferença entre os braços:** em 264 pares, o `t8k` perde 6 questões e ganha 13 (McNemar p = 0,17). A amostra não
   separa essa diferença do ruído. O resultado mostra que a troca não custa qualidade; ele não prova um ganho.
 - **HumanEval com imports** (`battery/humaneval-regrade.json`, `regrade_humaneval.py`): o `k2k` sobe 15 e o `t8k` sobe 14.
-  Com essa nota, a regra também passa: 247 contra 244 no total, e +3 no HumanEval.
+  Com essa nota, a regra também passa: 250 contra 244 no total, e +3 no HumanEval.
 - **Corte no teto de 131072 tokens:** uma questão do GPQA no `k2k` e nenhuma no `t8k`. O truncamento do `t8k` na Task 2
   (teto de 4096) não se repetiu aqui.
 - **Referência da 1.7.8:** a Etapa C usou contexto de 131072, e esta fila usou 262144. Ela não entra em regra.
