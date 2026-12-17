@@ -144,6 +144,122 @@
       ]
     },
     {
+      "id": "qwen4-kvark-uncensored-2026-12",
+      "title": "Uncensored Kvark-Sparkle-2.1 for Qwen4-35B-A3B on Splash 1.8.2",
+      "status": "approved",
+      "track": "model-eval",
+      "created": "2026-12-17",
+      "started": null,
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "Does Heretic v3 in Q8 with the Kvark-Sparkle-2.1 LoRA stop refusing, with the quality of our Kvark Q8 pack and the same saving of thinking tokens?",
+      "verdict": "",
+      "models": [
+        "qwen4-35b-a3b",
+        "kvark-sparkle-2.1-35b-a3b",
+        "qwen4-35b-a3b-heretic-v3"
+      ],
+      "runtimes": [
+        "splash-1.8.2"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "qwen4-less-thinking-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "The user approved it on 2026-12-17. The scripts are not written yet (plan.md, tasks 1 and 2). The battery and tool calls of the controls come from qwen4-less-thinking-2026-12, so only the candidate runs them. It does not wait for flashnext-ngram-q8-2026-12. HauhauCS Balanced Q8_K_P is the second candidate, used only if Heretic v3 fails.",
+      "source": "bench/qwen4-kvark-uncensored-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/plan.md"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/qwen4-kvark-uncensored",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/qwen4-kvark-uncensored"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/models.md",
+          "href": "https://github.com/incoai/splash/blob/1.8.2/docs/models.md#lora-adapters"
+        }
+      ]
+    },
+    {
+      "id": "flashnext-lora-uncensored-2026-12",
+      "title": "Swift 1.5 Flash-Next driver uncensored by a runtime LoRA",
+      "status": "proposed",
+      "track": "flash-next",
+      "created": "2026-12-16",
+      "started": null,
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "Does the huihui v2 abliteration, applied as a PEFT LoRA on Splash 1.8.2, remove the refusals of the driver's pack with a Q8_0 n-gram table, at no loss of quality and at most 10% of speed?",
+      "verdict": "",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.8.2"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "flashnext-ngram-q8-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "Needs pack t8 and the t8k battery of flashnext-ngram-q8-2026-12, which has not run. The GGUF LoRA stores the GDN output columns in the order of llama.cpp: the conversion to PEFT must undo it. Checked on 2026-12-16 against the BF16 base weights.",
+      "source": "bench/flashnext-lora-uncensored-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/plan.md"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/flashnext-lora-uncensored",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/flashnext-lora-uncensored"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/nazeshinjite/Qwen3.8-Flash-Next-Abliterated-LoRA"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/models.md",
+          "href": "https://github.com/incoai/splash/blob/1.8.2/docs/models.md#lora-adapters"
+        }
+      ]
+    },
+    {
       "id": "qwen4-less-thinking-2026-12",
       "title": "Qwen4-35B-A3B with fewer thinking tokens on Splash 1.8.2",
       "status": "done",
