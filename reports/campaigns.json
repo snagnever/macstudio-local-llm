@@ -49,7 +49,7 @@
         "splash161-2026-11"
       ],
       "superseded_by": null,
-      "notes": "Moved from Splash 1.7.7 to 1.8.2 on 2026-12-16, before any run. The backlog idea swift-flashnext-q5kl became stage 2 on the same day; it runs only if stage 1 passes speed and memory, and it needs iogpu.wired_limit_mb=124518. The t8 pack was built on the rig on 2026-12-16 and the queues started the same day.",
+      "notes": "Moved from Splash 1.7.7 to 1.8.2 on 2026-12-16, before any run. The backlog idea swift-flashnext-q5kl became stage 2 on the same day; it runs only if stage 1 passes speed and memory, and it needs iogpu.wired_limit_mb=124518. The t8 pack was built on the rig on 2026-12-16 and the queues started the same day. Stage 1 passed every rule on 2026-12-17; stage 2 waits for the wired limit.",
       "source": "bench/flashnext-ngram-q8-2026-12/campaign.yaml",
       "links": [
         {
