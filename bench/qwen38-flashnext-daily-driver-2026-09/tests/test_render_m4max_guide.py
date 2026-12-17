@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import subprocess
 import sys
@@ -69,9 +70,11 @@ def test_js_labels_1m_and_draws_every_marker():
 
 
 def test_splash_command_matches_the_launcher():
-    # The page shows the 1M profile of tools/scripts/serve-flashnext-splash.sh with the binary named splash.
+    # The page shows the 1M profile of tools/scripts/serve-flashnext-splash.sh with the binary named splash and the
+    # public ukisai pack, the one it measured. The launcher's default since 2026-12-17 is a pack built on the rig.
+    env = {**os.environ, "FLASHNEXT_SPLASH_MODEL": "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS"}
     out = subprocess.run(["bash", str(REPO / "tools" / "scripts" / "serve-flashnext-splash.sh"), "1m", "--print"],
-                         capture_output=True, text=True, check=True).stdout.split()
+                         env=env, capture_output=True, text=True, check=True).stdout.split()
     assert out[1] == "serve"
     shown = guide.SPLASH_COMMAND.replace("\\\n", " ").split()
     assert shown == ["splash"] + out[1:]
