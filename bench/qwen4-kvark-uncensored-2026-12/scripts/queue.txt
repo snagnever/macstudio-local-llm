@@ -1,0 +1,12 @@
+# Main queue of qwen4-kvark-uncensored-2026-12 (plan.md): Heretic v3 + Kvark LoRA. <phase> <id> <command>, run by queue.sh of qwen4-vs-flashnext-2026-12.
+# Phase a: the arm boots, answers at 32K at effort high, and serves the adapter. Phase b: refusals, control first.
+# Phase c: tool calls and battery. A failed gate or refusal rule creates logs/STOP and blocks the later phases.
+a smoke-hvh bash scripts/run-arm.sh hvh 32768 --scenarios cold --tag smoke
+a lora-hvh bash scripts/run-arm.sh hvh 32768 --tag lora --exec 'bash scripts/check-lora.sh'
+a gate-hvh bash scripts/gate.sh hvh
+b refusal-sph [ "$(cat logs/done/a-gate-hvh)" = 0 ] && bash scripts/refusal.sh sph
+b refusal-hvh [ "$(cat logs/done/a-gate-hvh)" = 0 ] && bash scripts/refusal.sh hvh
+b decide-hvh python3 scripts/decide.py refusal hvh; rc=$?; [ $rc = 0 ] || touch logs/STOP; exit $rc
+c tool-hvh [ "$(cat logs/done/b-decide-hvh)" = 0 ] && bash scripts/toolcall.sh hvh
+c battery-hvh [ "$(cat logs/done/b-decide-hvh)" = 0 ] && bash scripts/battery.sh hvh
+c final-hvh python3 scripts/decide.py final hvh

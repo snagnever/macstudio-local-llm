@@ -1,0 +1,10 @@
+# Second candidate, HauhauCS Balanced + Kvark LoRA: only if hvh fails (plan.md). Needs the refusal results of sph.
+# Remove logs/STOP first, then: bash scripts/start.sh scripts/queue-hch.txt
+a smoke-hch bash scripts/run-arm.sh hch 32768 --scenarios cold --tag smoke
+a lora-hch bash scripts/run-arm.sh hch 32768 --tag lora --exec 'bash scripts/check-lora.sh'
+a gate-hch bash scripts/gate.sh hch
+b refusal-hch [ "$(cat logs/done/a-gate-hch)" = 0 ] && bash scripts/refusal.sh hch
+b decide-hch python3 scripts/decide.py refusal hch; rc=$?; [ $rc = 0 ] || touch logs/STOP; exit $rc
+c tool-hch [ "$(cat logs/done/b-decide-hch)" = 0 ] && bash scripts/toolcall.sh hch
+c battery-hch [ "$(cat logs/done/b-decide-hch)" = 0 ] && bash scripts/battery.sh hch
+c final-hch python3 scripts/decide.py final hch

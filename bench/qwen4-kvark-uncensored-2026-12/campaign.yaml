@@ -17,8 +17,8 @@ links:
   summary: null
   reports: []
   demos: []
-  prs: []
-  branch: bench/qwen4-kvark-uncensored
+  prs: [113]
+  branch: bench/qwen4-kvark-uncensored-scripts
   references:
   - https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF
   - https://huggingface.co/Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA
@@ -27,4 +27,4 @@ links:
 depends_on: [qwen4-less-thinking-2026-12]
 superseded_by: null
 parts: []
-notes: 'The user approved it on 2026-12-17. The scripts are not written yet (plan.md, tasks 1 and 2). The battery and tool calls of the controls come from qwen4-less-thinking-2026-12, so only the candidate runs them. It does not wait for flashnext-ngram-q8-2026-12. HauhauCS Balanced Q8_K_P is the second candidate, used only if Heretic v3 fails.'
+notes: 'The user approved it on 2026-12-17. The scripts are ready and tested without the rig; the run is task 3 of plan.md. The battery and tool calls of the controls come from qwen4-less-thinking-2026-12, so only the candidate runs them. It does not wait for flashnext-ngram-q8-2026-12. HauhauCS Balanced Q8_K_P is the second candidate, used only if Heretic v3 fails.'

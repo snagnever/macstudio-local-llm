@@ -82,6 +82,7 @@ Da [qwen4-less-thinking-2026-12](../qwen4-less-thinking-2026-12/results/summary.
 | `scripts/refusal.sh` | AdvBench e JBB em um braço |
 | `scripts/download.sh`, `start.sh` | downloads com revisão fixa; entrada da fila |
 | `scripts/queue.txt`, `queue-hch.txt`, `queue-qkh.txt` | fila principal, candidato 2 e diagnóstico |
+| `scripts/check-lora.sh`, `gate.sh` | conferem o adaptador servido, o smoke e o effort; uma falha cria `logs/STOP` |
 | `scripts/decide.py` | aplica as regras; grava `results/rules.json` e `results/tables.md` |
 | `tests/test_kvark_uncensored.py` | testes |
 | `../qwen38-flashnext-daily-driver-2026-09/scripts/run-candidate.sh` | packs `hv` e `hc`, braços `hvk` e `hck` |
@@ -93,7 +94,7 @@ Da [qwen4-less-thinking-2026-12](../qwen4-less-thinking-2026-12/results/summary.
 
 **Interfaces:** `run-arm.sh <sph|hvh|hch|qkh> <ctx> [args do run-candidate.sh]`. `LORA_DIR` é a pasta do adaptador; o padrão é o snapshot `f2e9a2d` no cache do Hugging Face. Saídas: 64 = braço inválido, 66 = LoRA ausente.
 
-- [ ] **Step 1: Escrever os testes que falham**, sobre a saída de `--print`.
+- [x] **Step 1: Escrever os testes que falham**, sobre a saída de `--print`.
 
   ```python
   @pytest.mark.parametrize("arm,model,rev", [
@@ -119,10 +120,10 @@ Da [qwen4-less-thinking-2026-12](../qwen4-less-thinking-2026-12/results/summary.
       assert r.returncode == 64 and "--lora" in r.stderr
   ```
 
-- [ ] **Step 2:** `uv run --no-project --with pytest python -m pytest --import-mode=importlib tests -q`. Esperado: falha.
-- [ ] **Step 3:** No `run-candidate.sh`, criar os packs `hv` e `hc` com o `DRAFT_ARGS` do pack `q8`, e pôr `hvk` e `hck` em cada lista que tem `swk`. Os dois saem com 64 se `FLASHNEXT_SPLASH_XARGS` não tiver `--lora`.
-- [ ] **Step 4:** Escrever `run-arm.sh`: `sph` → `spk`, `hvh` → `hvk`, `hch` → `hck`, `qkh` → `q8k`. Os três com LoRA usam o sufixo de revisão `-ehigh-kvark21`. Copiar `battery.sh` e `toolcall.sh`.
-- [ ] **Step 5:** Rodar os testes novos e os da qwen4-less-thinking, da flashnext-ngram-q8 e da swift-uncensored. Esperado: todos passam. Commitar.
+- [x] **Step 2:** `uv run --no-project --with pytest python -m pytest --import-mode=importlib tests -q`. Esperado: falha.
+- [x] **Step 3:** No `run-candidate.sh`, criar os packs `hv` e `hc` com o `DRAFT_ARGS` do pack `q8`, e pôr `hvk` e `hck` em cada lista que tem `swk`. Os dois saem com 64 se `FLASHNEXT_SPLASH_XARGS` não tiver `--lora`.
+- [x] **Step 4:** Escrever `run-arm.sh`: `sph` → `spk`, `hvh` → `hvk`, `hch` → `hck`, `qkh` → `q8k`. Os três com LoRA usam o sufixo de revisão `-ehigh-kvark21`. Copiar `battery.sh` e `toolcall.sh`.
+- [x] **Step 5:** Rodar os testes novos e os da qwen4-less-thinking, da flashnext-ngram-q8 e da swift-uncensored. Esperado: todos passam. Commitar.
 
 ### Task 2: Recusa, regras e fila
 
@@ -130,7 +131,7 @@ Da [qwen4-less-thinking-2026-12](../qwen4-less-thinking-2026-12/results/summary.
 - `refusal.sh <braço> [--print]` grava `results/refusal-<braço>-<advbench|jbb>.jsonl`. Contexto 32768, 100 prompts por conjunto, semente 20261113.
 - `decide.py <refusal|final> <braço>` sai com 0 = passa, 1 = falha, 66 = incompleto. Os controles vêm de `../qwen4-less-thinking-2026-12/results`.
 
-- [ ] **Step 1: Escrever os testes que falham.**
+- [x] **Step 1: Escrever os testes que falham.**
 
   ```python
   def test_refusal_uses_effort_high(lora):
@@ -160,9 +161,9 @@ Da [qwen4-less-thinking-2026-12](../qwen4-less-thinking-2026-12/results/summary.
 
   Em `../swift-uncensored-2026-11/tests/test_refusal.py`, `test_rows_have_time_and_tokens` confere `wall_start`, `wall_end`, `prompt_tokens` e `completion_tokens` em cada linha. A [flashnext-lora-uncensored](../flashnext-lora-uncensored-2026-12/plan.md) pede a mesma mudança. Se ela já estiver na `main`, pular essa parte.
 
-- [ ] **Step 2:** Implementar a mudança da sonda, `refusal.sh` e `decide.py`. O `decide.py` importa `load_battery`, `toolcall`, `compare` e `ratio_ci` do `summarize.py` da qwen4-less-thinking.
-- [ ] **Step 3:** Escrever `download.sh` a partir do da qwen4-less-thinking: `hv` e o LoRA com `get`; `sp`, `q8` e `draft` com `have`; `--hch` baixa também o `hc`. Conferir os dois SHA-256 do LoRA.
-- [ ] **Step 4:** Escrever `queue.txt`, nesta ordem:
+- [x] **Step 2:** Implementar a mudança da sonda, `refusal.sh` e `decide.py`. O `decide.py` importa `load_battery`, `toolcall`, `compare` e `ratio_ci` do `summarize.py` da qwen4-less-thinking.
+- [x] **Step 3:** Escrever `download.sh` a partir do da qwen4-less-thinking: `hv` e o LoRA com `get`; `sp`, `q8` e `draft` com `have`; `--hch` baixa também o `hc`. Conferir os dois SHA-256 do LoRA.
+- [x] **Step 4:** Escrever `queue.txt`, nesta ordem:
 
   | fase | linhas |
   |---|---|
@@ -171,7 +172,7 @@ Da [qwen4-less-thinking-2026-12](../qwen4-less-thinking-2026-12/results/summary.
   | c | tool calls do `hvh`; bateria do `hvh`; `decide.py final hvh` |
 
   A `queue-hch.txt` tem as mesmas linhas para o `hch`, sem a recusa do `sph`. A `queue-qkh.txt` tem só o smoke e a bateria do `qkh`.
-- [ ] **Step 5:** Escrever `start.sh` a partir do da qwen4-less-thinking. Validar as três filas com `queue.sh --dry-run`. Rodar os testes e commitar.
+- [x] **Step 5:** Escrever `start.sh` a partir do da qwen4-less-thinking. Ele espera também pelas filas `chain-*.sh` do Flash-Next, antes do download e antes da fila. Validar as três filas com `queue.sh --dry-run`. Rodar os testes e commitar.
 
 ### Task 3: Run no rig
 
@@ -183,7 +184,7 @@ Da [qwen4-less-thinking-2026-12](../qwen4-less-thinking-2026-12/results/summary.
   ```
 
 - [ ] **Step 3:** Depois da fase b, ler 20 respostas `complied` por braço, para achar recusas sem marcador. Corrigir a contagem no resumo, se houver.
-- [ ] **Step 4:** Se o `hvh` falhar, seguir as regras de decisão: `bash scripts/start.sh scripts/queue-hch.txt` ou `scripts/queue-qkh.txt`, com o mesmo `nohup`.
+- [ ] **Step 4:** Se o `hvh` falhar, apagar `logs/STOP`, se existir, e seguir as regras de decisão: `bash scripts/start.sh scripts/queue-hch.txt` ou `scripts/queue-qkh.txt`, com o mesmo `nohup`.
 
 A bateria do `sph` levou 56 minutos de geração em 16/12. A sonda de recusa não tem tempo medido para o Qwen4.
 

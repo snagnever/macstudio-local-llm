@@ -50,7 +50,7 @@
         "qwen4-less-thinking-2026-12"
       ],
       "superseded_by": null,
-      "notes": "The user approved it on 2026-12-17. The scripts are not written yet (plan.md, tasks 1 and 2). The battery and tool calls of the controls come from qwen4-less-thinking-2026-12, so only the candidate runs them. It does not wait for flashnext-ngram-q8-2026-12. HauhauCS Balanced Q8_K_P is the second candidate, used only if Heretic v3 fails.",
+      "notes": "The user approved it on 2026-12-17. The scripts are ready and tested without the rig; the run is task 3 of plan.md. The battery and tool calls of the controls come from qwen4-less-thinking-2026-12, so only the candidate runs them. It does not wait for flashnext-ngram-q8-2026-12. HauhauCS Balanced Q8_K_P is the second candidate, used only if Heretic v3 fails.",
       "source": "bench/qwen4-kvark-uncensored-2026-12/campaign.yaml",
       "links": [
         {
@@ -59,9 +59,14 @@
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/plan.md"
         },
         {
+          "kind": "pr",
+          "label": "#113",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/113"
+        },
+        {
           "kind": "branch",
-          "label": "bench/qwen4-kvark-uncensored",
-          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/qwen4-kvark-uncensored"
+          "label": "bench/qwen4-kvark-uncensored-scripts",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/qwen4-kvark-uncensored-scripts"
         },
         {
           "kind": "reference",
