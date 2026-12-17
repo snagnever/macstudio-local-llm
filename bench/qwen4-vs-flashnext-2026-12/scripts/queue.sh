@@ -10,6 +10,8 @@
 #   paths of the repo and of the campaign folder) are exported to the command.
 #   touch logs/STOP  ends the queue after the current line; remove the file and start again to continue.
 # The last line is "QUEUE: done" or "QUEUE: stopped" (exit 75). Exit 64: usage; 65: bad queue file; 66: no file.
+# USER_LAUNCHER: the script that brings the user's server back, when the driver of the rig is newer than this branch
+# (default, also when the file is missing: tools/scripts/serve-flashnext-splash.sh of this repo).
 # Env (the tests replace these): LOGS_DIR, GATE, STOP_USER, START_USER, GUARD, GAP_S, PORTS.
 # bash 3.2 (the rig's).
 set -uo pipefail
@@ -52,12 +54,13 @@ stop_user() {
 user_up() { curl -fs -m3 http://127.0.0.1:8585/health >/dev/null; }
 
 start_user() {
-  local try i p
+  local try i p launcher="${USER_LAUNCHER:-}"
+  [[ -s "$launcher" ]] || launcher="$REPO/tools/scripts/serve-flashnext-splash.sh"
   for try in 1 2 3 4 5; do
     user_up && break
     for i in $(seq 1 60); do pgrep -f "engine/splash serve-native" >/dev/null || break; sleep 2; done
-    log "starting the user's server, try $try"
-    nohup bash "$REPO/tools/scripts/serve-flashnext-splash.sh" 256k > "$LOGS_DIR/user-server-$try.log" 2>&1 < /dev/null &
+    log "starting the user's server, try $try ($launcher)"
+    nohup bash "$launcher" 256k > "$LOGS_DIR/user-server-$try.log" 2>&1 < /dev/null &
     p=$!
     for i in $(seq 1 120); do user_up && break; kill -0 "$p" 2>/dev/null || break; sleep 3; done
   done

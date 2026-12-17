@@ -370,7 +370,9 @@ def start(tmp_path, ps_lines, *args, stop=False):
 
 @pytest.mark.parametrize("other", ["bash scripts/chain-ngram.sh q5-speed", "bash scripts/queue.sh scripts/queue.txt",
                                    "bash ../qwen4-vs-flashnext-2026-12/scripts/queue.sh scripts/queue.txt",
-                                   "bash scripts/campaign.sh", "/bin/bash /r/bench/x/scripts/chain-lora.sh speed"])
+                                   "bash scripts/campaign.sh", "bash bench/x/scripts/run-candidate.sh t8k 262144",
+                                   "/L/Python.app/Contents/MacOS/Python bench/qwen3.8-prefix-cache/scripts/cache_probe.py --x",
+                                   "/bin/bash /r/bench/x/scripts/chain-lora.sh speed"])
 def test_start_waits_for_every_kind_of_queue(tmp_path, other):
     r, calls = start(tmp_path, [other])
     assert r.returncode == 0, r.stderr
