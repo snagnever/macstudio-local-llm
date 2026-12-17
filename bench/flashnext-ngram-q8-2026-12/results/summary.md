@@ -3,7 +3,7 @@
 ## Conclusão
 
 - **Etapa 1, tabela `Q8_0` (`t8k`): passa em todas as regras.** A troca não custa velocidade, memória nem qualidade no rig.
-  Recomendação: usar o pack `t8` com o Splash 1.8.2. A troca do launcher fica com o usuário.
+  O usuário decidiu pela troca em 2026-12-17, e o driver roda o pack `t8` no Splash 1.8.2 ([driver-swap.md](driver-swap.md)).
 - **Etapa 2, experts em Q5 (`t5k`): passa na regra que o usuário mudou depois do resultado, e reprova na original.** O decode
   a 128K é 0,899 × o do `t8k`. A regra original pedia 0,90, e a nova pede 0,85. As outras regras não mudaram, e todas passam.
 - **O `Q5_K_L` é uma opção, com custo alto de memória.** O pico de wired na bateria é 120,2 GB, e o swap não cresce. Ele precisa
@@ -11,7 +11,7 @@
 - **A bateria não prova um ganho dos experts em Q5.** O `t5k` acerta 239 de 264 e o `t8k` 236 (p = 0,69).
 - **A bateria não prova um ganho de qualidade da tabela.** O `t8k` acerta 236 de 264 e o `k2k` 229 (p = 0,17).
 
-Todos os braços rodam o Splash 1.8.2. `k2k` é o pack do driver, com a tabela `IQ4_NL`.
+Todos os braços rodam o Splash 1.8.2. `k2k` é o pack do driver até 2026-12-17, com a tabela `IQ4_NL`.
 
 ## Etapa 1: `t8k` contra `k2k`
 
@@ -62,7 +62,8 @@ combinações de boots passam na regra original de decode. O `t5k` é mais lento
 
 ## O que a campanha não mediu
 
-- A diferença entre o Splash 1.8.2 e o 1.7.8 do driver. Os braços usam só a 1.8.2.
+- A diferença entre o Splash 1.8.2 e o 1.7.8, que era o driver. Os braços usam só a 1.8.2. O
+  [driver-swap.md](driver-swap.md) compara o driver novo com os números de 2026-12-08/09, sem controle do mesmo dia.
 - KLD no rig. O ganho da tabela e o dos experts vêm de medidas de terceiros.
 - O `t5k` com outros programas pesados abertos. O Docker Desktop ficou fechado nas filas. Na bateria, sobraram 12,9 GB fora de
   wired e do compressor, no pior momento.

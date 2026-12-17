@@ -118,7 +118,8 @@ footer a{color:var(--accent)}
     <p class="s-note">Campaigns <code>bench/qwen38-flashnext-daily-driver-2026-09</code> and
     <code>bench/engine-updates-2026-10</code>: quant × runtime combinations of Flash-Next (MoE), to pick the most
     responsive setup. Verdict from 2026-10-07: ddalcu iQ-MLX 4.7 bpw on mlx-serve 26.10.1. Daily driver since 2026-10-11: Swift 1.5 on
-    the same runtime. Since December 2026: Swift 1.5 IQ4_XS on Splash 1.7.7, and on Splash 1.7.8 since 2026-12-09.</p>
+    the same runtime. Since December 2026: Swift 1.5 IQ4_XS on Splash 1.7.7, on Splash 1.7.8 from 2026-12-09, and with a Q8_0 n-gram
+    table on Splash 1.8.2 since 2026-12-17 (<code>bench/flashnext-ngram-q8-2026-12</code>).</p>
     <div class="cards">
       <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-rig-card.html">
         <span class="c-title">Flash-Next rig card</span>
@@ -159,9 +160,10 @@ footer a{color:var(--accent)}
       </a>
       <a class="card" style="--c:var(--s1)" href="flashnext-ngram-table-q8.html">
         <span class="c-title">A Q8_0 n-gram table for Flash-Next</span>
-        <p class="c-desc">Technical brief and campaign proposal: the daily driver keeps its n-gram (PLE) table in IQ4_NL, and
+        <p class="c-desc">Technical brief and campaign proposal: the daily driver kept its n-gram (PLE) table in IQ4_NL, and
         third parties measured IQ4_NL against Q8_0. <b>Q8_0 cuts KLD by about a third at the same speed and costs 26 GB
-        of SSD, not RAM.</b> The A/B campaign on the rig is ready and has not run.</p>
+        of SSD, not RAM.</b> Update 2026-12-17: the A/B campaign ran. Q8_0 passed every rule and is the
+        daily driver table, with no quality gain proven (236 against 229 of 264, p = 0.17).</p>
         <span class="c-meta"><span>2026-12-09</span><span class="path">flashnext-ngram-table-q8.html</span></span>
       </a>
       <a class="card" style="--c:var(--s1)" href="flashnext-vs-qwen4-inkling.html">

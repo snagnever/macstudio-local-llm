@@ -34,7 +34,7 @@
       "tokens_out": 2965851,
       "tokens_in": 25066396,
       "question": "Does swapping the driver's n-gram table from IQ4_NL to Q8_0 keep the speed, memory and quality of the driver's pack on Splash 1.8.2? If it does, do Q5 experts (ukisai Q5_K_L) fit at 256K without swap, cost at most 10% of speed (15% of decode since 2026-12-17) and keep or improve quality?",
-      "verdict": "The Q8_0 n-gram table passes every rule against IQ4_NL at 256K (T_turno 5.6 vs 5.9 s, battery 236 vs 229 of 264) and is recommended for the driver. Q5_K_L is an option, not a recommendation: it fails the original decode rule (0.899x at 128K, minimum 0.90x) and passes the 0.85x minimum the user set after that result. Its battery is 239 vs 236 of 264 (no gain proven) and its wired peak is 120.2 GB without swap growth.",
+      "verdict": "The Q8_0 n-gram table passes every rule against IQ4_NL at 256K (T_turno 5.6 vs 5.9 s, battery 236 vs 229 of 264) and is the daily driver since 2026-12-17. Q5_K_L is an option, not a recommendation: it fails the original decode rule (0.899x at 128K, minimum 0.90x) and passes the 0.85x minimum the user set after that result. Its battery is 239 vs 236 of 264 (no gain proven) and its wired peak is 120.2 GB without swap growth.",
       "models": [
         "qwen3.8-flash-next"
       ],
@@ -98,7 +98,7 @@
         "splash161-2026-11"
       ],
       "superseded_by": null,
-      "notes": "Moved from Splash 1.7.7 to 1.8.2 on 2026-12-16, before any run. The backlog idea swift-flashnext-q5kl became stage 2 on the same day; it runs only if stage 1 passes speed and memory, and it needs iogpu.wired_limit_mb=124518. The t8 pack was built on the rig on 2026-12-16 and the queues started the same day. Stage 1 passed every rule on 2026-12-17. Stage 2 stopped after the speed queue the same day: the decode miss at 128K is 0.0014 in the ratio, smaller than the spread between boots. Reopened the same day: after seeing 0.899x at 128K and 0.911x at 256K, the user changed the stage 2 decode minimum from 0.90x to 0.85x. Q5_K_L fails the original rule.",
+      "notes": "Moved from Splash 1.7.7 to 1.8.2 on 2026-12-16, before any run. The backlog idea swift-flashnext-q5kl became stage 2 on the same day; it runs only if stage 1 passes speed and memory, and it needs iogpu.wired_limit_mb=124518. The t8 pack was built on the rig on 2026-12-16 and the queues started the same day. Stage 1 passed every rule on 2026-12-17. Stage 2 stopped after the speed queue the same day: the decode miss at 128K is 0.0014 in the ratio, smaller than the spread between boots. Reopened the same day: after seeing 0.899x at 128K and 0.911x at 256K, the user changed the stage 2 decode minimum from 0.90x to 0.85x. Q5_K_L fails the original rule. On 2026-12-17 the user chose t8k on Splash 1.8.2 as the daily driver; results/driver-swap.md has the check.",
       "source": "bench/flashnext-ngram-q8-2026-12/campaign.yaml",
       "links": [
         {
