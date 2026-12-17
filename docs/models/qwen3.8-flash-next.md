@@ -61,9 +61,15 @@ than the machine holds. With `IQ4_XS`, the tool-call probe passes 20/20 sessions
 **N-gram table precision.** The `IQ4_XS` pack stores the n-gram (PLE) table in `IQ4_NL` (4.5 bits per weight,
 27466 MiB); `IQ4_XS` names the rest of the pack. The table is the base model's table, byte for byte. Third-party
 measurements against the full BF16 model say a `Q8_0` table cuts the KLD by 5.6% with a Q4 body and 10% with a Q5 body,
-at the same speed; on the rig it would cost ~26 GB of SSD and little RAM. Splash 1.8.2 has no flag to load a separate table.
+at the same speed; on the rig it costs ~26 GB of SSD and no extra RAM. Splash 1.8.2 has no flag to load a separate table.
 Findings: [`research/flashnext-ngram-precision-20261209.md`](../../research/flashnext-ngram-precision-20261209.md).
-Test, not run yet, with Q5 experts (`Q5_K_L`) as its second stage: [`bench/flashnext-ngram-q8-2026-12/plan.md`](../../bench/flashnext-ngram-q8-2026-12/plan.md).
+Measured on the rig on 2026-12-16/17, Splash 1.8.2 at 256K: the same pack with a `Q8_0` table (`t8k`) passes every rule
+against `IQ4_NL`: T_turno 5.6 vs 5.9 s, wired peak 81.2 vs 81.4 GB, tool calls 20/20 both, battery 236 vs 229 of 264
+(p = 0.17, so no quality gain is proven). It is the recommended pack; the launcher did not change.
+The ukisai `Q5_K_L` pack (Q5 experts, same table) is not recommended. It serves 256K without swap with
+`iogpu.wired_limit_mb=124518` and a 109 GB wired peak, but its decode at 128K is 0.899× of `t8k` and the rule asks for
+0.90×. The miss is smaller than the spread between boots, and its quality was not tested. Summary:
+[`bench/flashnext-ngram-q8-2026-12/results/summary.md`](../../bench/flashnext-ngram-q8-2026-12/results/summary.md).
 
 **Sampling.** The model card benchmarks use `temperature=1.0`, `top_p=0.95`, `top_k=20`, `min_p=0`,
 `presence_penalty=0`, `repetition_penalty=1` and thinking effort `xhigh`. Splash uses the same values when a

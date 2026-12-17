@@ -1,9 +1,8 @@
 # Swift 1.5 Flash-Next com a tabela n-gram em `Q8_0` e experts em Q5 — runbook (2026-12-09)
 
-> **Status (2026-12-16): preparada, não rodou.** O usuário pediu a versão mais nova do Splash. Os dois braços passam da
-> 1.7.7 para a **1.8.2** (14/12), e a etapa de qualidade agora roda nos dois braços. Os scripts passam nos testes do
-> MacBook (`tests/test_ngram.py`). A pedido do usuário, o teste do `Q5_K_L`, que era uma ideia do backlog, entrou como
-> etapa 2. Nada foi baixado nem montado no rig para esta campanha.
+> **Status (2026-12-17): concluída.** A etapa 1 passa em todas as regras, e a recomendação é a tabela `Q8_0`. A etapa 2
+> falha na regra de velocidade (decode 0,899 × a 128K, mínimo 0,90), e a Task 6 não rodou. Vereditos e números:
+> [results/summary.md](results/summary.md).
 
 **Etapa 1, tabela:** trocar a tabela n-gram do driver de `IQ4_NL` para `Q8_0` mantém a velocidade, a memória e a qualidade
 do pack do driver no Splash 1.8.2?
