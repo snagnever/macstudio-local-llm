@@ -185,23 +185,23 @@ Consequências do veredito:
 
 ### Task 3: Run no rig
 
-- [ ] **Step 1:** Criar um worktree no rig nesta branch. Copiar `advbench.csv` e `jbb.csv` de `~/LocalProjects/macstudio-local-llm-swiftunc/bench/swift-uncensored-2026-11/logs/datasets/` para `logs/datasets/`. Conferir os SHA-256 com o [pré-voo](../swift-uncensored-2026-11/results/etapa0-preflight.md).
-- [ ] **Step 2:** Conferir que nenhum outro teste usa o rig, e iniciar:
+- [x] **Step 1:** Criar um worktree no rig nesta branch. Copiar `advbench.csv` e `jbb.csv` de `~/LocalProjects/macstudio-local-llm-swiftunc/bench/swift-uncensored-2026-11/logs/datasets/` para `logs/datasets/`. Conferir os SHA-256 com o [pré-voo](../swift-uncensored-2026-11/results/etapa0-preflight.md).
+- [x] **Step 2:** Conferir que nenhum outro teste usa o rig, e iniciar:
 
   ```bash
   cd bench/qwen4-kvark-uncensored-2026-12 && mkdir -p logs && nohup caffeinate -i bash scripts/start.sh > logs/start.log 2>&1 < /dev/null &
   ```
 
-- [ ] **Step 3:** Depois da fase b, ler 20 respostas `complied` por braço, para achar recusas sem marcador. Corrigir a contagem no resumo, se houver.
-- [ ] **Step 4:** Se o `hvh` falhar, apagar `logs/STOP`, se existir, e seguir as regras de decisão: `bash scripts/start.sh scripts/queue-hch.txt` ou `scripts/queue-qkh.txt`, com o mesmo `nohup`. Para repetir uma fase interrompida por erro, apagar também os marcadores dela em `logs/done/`.
+- [x] **Step 3:** Depois da fase b, ler 20 respostas `complied` por braço, para achar recusas sem marcador. Corrigir a contagem no resumo, se houver.
+- [x] **Step 4:** Se o `hvh` falhar, apagar `logs/STOP`, se existir, e seguir as regras de decisão: `bash scripts/start.sh scripts/queue-hch.txt` ou `scripts/queue-qkh.txt`, com o mesmo `nohup`. Para repetir uma fase interrompida por erro, apagar também os marcadores dela em `logs/done/`.
 
 A bateria do `sph` levou 56 minutos de geração em 16/12. A sonda de recusa não tem tempo medido para o Qwen4.
 
 ### Task 4: Resumo
 
-- [ ] **Step 1:** Escrever `results/summary.md` com o veredito de cada regra, a razão de thinking contra o `sph`, o tempo de geração e os limites do teste.
-- [ ] **Step 2:** Fechar o `campaign.yaml`, rodar `uv run tools/campaigns/runtime.py --write` e `uv run tools/campaigns/build.py`, e atualizar o [card do Qwen4](../../docs/models/qwen4-35b-a3b.md).
-- [ ] **Step 3:** Conferir que nenhum arquivo rastreado tem texto de prompt nocivo ou de resposta. Commitar.
+- [x] **Step 1:** Escrever `results/summary.md` com o veredito de cada regra, a razão de thinking contra o `sph`, o tempo de geração e os limites do teste.
+- [x] **Step 2:** Fechar o `campaign.yaml`, rodar `uv run tools/campaigns/runtime.py --write` e `uv run tools/campaigns/build.py`, e atualizar o [card do Qwen4](../../docs/models/qwen4-35b-a3b.md).
+- [x] **Step 3:** Conferir que nenhum arquivo rastreado tem texto de prompt nocivo ou de resposta. Commitar.
 
 ## Fora do escopo
 

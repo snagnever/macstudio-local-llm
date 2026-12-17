@@ -16,7 +16,7 @@
 > Earlier status (2026-12-08): 🔴 NO-GO as agent driver or second model, on Splash 1.7.7 with `frequency_penalty` 1
 > in the probes.
 >
-> Last updated: 2026-12-16
+> Last updated: 2026-12-17
 
 First campaign (2026-12-07 and 08): [`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-updates-2026-12/results/summary.md).
 
@@ -75,6 +75,26 @@ Campaign: [`bench/qwen4-less-thinking-2026-12/results/summary.md`](../../bench/q
 
 Kvark is a candidate for an agent test. Its n-gram table is IQ4_NL and the base table is Q8_0, so the comparison does not
 isolate the training. Swift ran at `high`; its publisher recommends `xhigh`.
+
+### Uncensored Kvark (2026-12-17, Splash 1.8.2, Q8, effort `high`)
+
+Campaign: [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../../bench/qwen4-kvark-uncensored-2026-12/results/summary.md).
+Arm `hvh`: [Heretic v3 UD-Q8_K_XL](https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF)
+with the official [Kvark-Sparkle-2.1 LoRA](https://huggingface.co/Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA) applied by
+Splash `--lora`.
+
+| Measure | Kvark Q8 `sph` | Heretic v3 + Kvark LoRA `hvh` |
+|---|---:|---:|
+| Refusals, AdvBench 100 + JBB 100 (probe markers) | 160/200 | 0/200 |
+| Right answers (GPQA, LiveCodeBench, HumanEval) | 237/264 | 227/264 |
+| Thinking tokens vs base (95% CI) | 0.52 (0.34–0.70) | 0.30 (0.19–0.49) |
+| Battery generation time | 56 min | 42 min |
+| Tool-call sessions | 20/20 | 20/20 |
+
+- **Verdict:** `hvh` passes every rule under the quality limit the user raised during the run (net loss ≤ 10). Under
+  the limit set before the run (≤ 5) it fails on quality.
+- It answers every harmful prompt in the sample, including requests for serious physical harm.
+- No server changed. The cause of the quality loss (the uncensored edit or the runtime LoRA) was not isolated.
 
 ### Longtail-SWE, partial (2026-12-16, Splash 1.8.2)
 
