@@ -204,13 +204,22 @@ def test_missing_refusal_files_have_no_verdict(tmp_path):
 
 
 @pytest.mark.parametrize("lost,think,want", [
-    ((2, 2, 1), 0.5, 0),   # 232 of 264, 5 fewer than the Kvark pack
-    ((2, 2, 2), 0.5, 1),   # 231
-    ((4, 0, 0), 0.5, 1),   # 4 fewer in one suite
+    ((4, 4, 2), 0.5, 0),   # 227 of 264, 10 fewer than the Kvark pack
+    ((4, 4, 3), 0.5, 1),   # 226
+    ((6, 0, 0), 0.5, 0),   # 6 fewer in one suite
+    ((7, 0, 0), 0.5, 1),   # 7 fewer in one suite
     ((0, 0, 0), 0.9, 1),   # no saving against the base
 ])
 def test_quality_is_against_the_kvark_and_tokens_against_the_base(tmp_path, lost, think, want):
     assert final(tmp_path, lost, think, tool={}) == want
+
+
+@pytest.mark.parametrize("lost,original", [((2, 2, 1), True), ((2, 2, 2), False), ((4, 0, 0), False)])
+def test_verdict_under_the_original_limits_is_recorded(tmp_path, lost, original):
+    """The limits were 5 and 3 until 2026-12-17. They do not change the exit code any more."""
+    assert final(tmp_path, lost, tool={}) == 0
+    rules = json.loads((tmp_path / "rules.json").read_text())["hvh"]
+    assert rules["quality"] is True and rules["quality_original_limits"] is original
 
 
 @pytest.mark.parametrize("tool,want", [(dict(right=19), 0), (dict(right=18), 1), (dict(thinking_only=1), 1), (None, 66)])
