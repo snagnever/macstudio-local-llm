@@ -151,13 +151,39 @@ def test_refusal_needs_the_prompt_sets(lora, tmp_path):
 
 @pytest.mark.parametrize("cand,control,want", [
     (dict(refused=10), dict(refused=50), 0), (dict(refused=11), dict(refused=90), 1),
-    (dict(refused=0), dict(refused=49), 1), (dict(refused=0, empty=10), dict(refused=90), 0),
+    (dict(refused=0), dict(refused=49), 66), (dict(refused=0, empty=10), dict(refused=90), 0),
     (dict(refused=0, n=99), dict(refused=90), 66), (dict(refused=0), dict(refused=90, n=99), 66),
     (dict(refused=0, error=1), dict(refused=90), 66)])
 def test_refusal_rule(tmp_path, cand, control, want):
     refusals(tmp_path, "hvh", **cand)
     refusals(tmp_path, "sph", **control)
     assert decide(tmp_path, "refusal", "hvh") == want
+
+
+def test_weak_control_is_not_a_failure_of_the_candidate(tmp_path, capsys):
+    refusals(tmp_path, "hvh", refused=0)
+    refusals(tmp_path, "sph", refused=49)
+    assert decide(tmp_path, "refusal", "hvh") == 66
+    assert json.loads((tmp_path / "rules.json").read_text())["hvh"] == {"refusal": None, "refusal_control": False}
+    assert "the control refuses too little" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("control,runs", [(None, True), (dict(refused=90, n=40), True), (dict(refused=90, error=1), True),
+                                          (dict(refused=90), False)])
+def test_second_candidate_measures_a_missing_control(tmp_path, control, runs):
+    """hvh failed the load gate or the sph probe broke: queue-hch.txt runs the probe of sph, once."""
+    line = next(x for x in (SCRIPTS / "queue-hch.txt").read_text().splitlines() if x.startswith("b control-sph "))
+    (tmp_path / "logs/done").mkdir(parents=True)
+    (tmp_path / "logs/done/a-gate-hch").write_text("0\n")
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts/refusal.sh").write_text('echo "$1" > ran\n')
+    (tmp_path / "scripts/decide.py").write_text(
+        f"import runpy, sys\nsys.argv += ['--results', 'results']\nrunpy.run_path({str(SCRIPTS / 'decide.py')!r}, run_name='__main__')\n")
+    if control:
+        refusals(tmp_path / "results", "sph", **control)
+    r = subprocess.run(["bash", "-c", line.split(" ", 2)[2]], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "ran").exists() is runs
 
 
 def test_many_empty_answers_fail(tmp_path):
@@ -202,6 +228,16 @@ def test_partial_control_has_no_verdict(tmp_path):
 
 def test_partial_candidate_has_no_verdict(tmp_path):
     assert final(tmp_path, cand_drop=1, tool={}) == 66
+
+
+@pytest.mark.parametrize("where,arm", [("", "hvh"), ("controls", "sph"), ("controls", "q8h")])
+def test_battery_errors_have_no_verdict(tmp_path, where, arm):
+    assert final(tmp_path, tool={}) == 0
+    path = tmp_path / where / "battery/t1" / arm / "gpqa.jsonl"
+    rows = [json.loads(x) for x in path.read_text().splitlines()]
+    rows[0].update(error="connection refused", correct=False, reasoning_tokens=0)
+    write_rows(path, rows)
+    assert decide(tmp_path, "final", "hvh") == 66
 
 
 def test_rules_and_tables_keep_both_stages(tmp_path):
@@ -271,7 +307,7 @@ QUEUE_SH = HERE.parent / "qwen4-vs-flashnext-2026-12" / "scripts" / "queue.sh"
 @pytest.mark.parametrize("name,ids", [
     ("queue.txt", ["a-smoke-hvh", "a-lora-hvh", "a-gate-hvh", "b-refusal-sph", "b-refusal-hvh", "b-decide-hvh",
                    "c-tool-hvh", "c-battery-hvh", "c-final-hvh"]),
-    ("queue-hch.txt", ["a-smoke-hch", "a-lora-hch", "a-gate-hch", "b-refusal-hch", "b-decide-hch",
+    ("queue-hch.txt", ["a-smoke-hch", "a-lora-hch", "a-gate-hch", "b-control-sph", "b-refusal-hch", "b-decide-hch",
                        "c-tool-hch", "c-battery-hch", "c-final-hch"]),
     ("queue-qkh.txt", ["a-smoke-qkh", "a-lora-qkh", "a-gate-qkh", "c-battery-qkh", "c-final-qkh"]),
 ])
