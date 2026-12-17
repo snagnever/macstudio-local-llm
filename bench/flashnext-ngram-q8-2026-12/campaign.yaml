@@ -1,15 +1,15 @@
 id: flashnext-ngram-q8-2026-12
 title: Swift 1.5 Flash-Next with a Q8_0 n-gram table, then Q5 experts
-status: running
+status: done
 track: flash-next
 created: '2026-12-09'
 started: '2026-12-16'
-finished: null
-compute_hours: 7.05
-tokens_out: 2118413
-tokens_in: 21644133
+finished: '2026-12-17'
+compute_hours: 9.56
+tokens_out: 2965851
+tokens_in: 25066396
 question: Does swapping the driver's n-gram table from IQ4_NL to Q8_0 keep the speed, memory and quality of the driver's pack on Splash 1.8.2? If it does, do Q5 experts (ukisai Q5_K_L) fit at 256K without swap, cost at most 10% of speed (15% of decode since 2026-12-17) and keep or improve quality?
-verdict: ''
+verdict: 'The Q8_0 n-gram table passes every rule against IQ4_NL at 256K (T_turno 5.6 vs 5.9 s, battery 236 vs 229 of 264) and is recommended for the driver. Q5_K_L is an option, not a recommendation: it fails the original decode rule (0.899x at 128K, minimum 0.90x) and passes the 0.85x minimum the user set after that result. Its battery is 239 vs 236 of 264 (no gain proven) and its wired peak is 120.2 GB without swap growth.'
 models: [qwen3.8-flash-next]
 runtimes: [splash-1.8.2]
 machine: rig
@@ -20,6 +20,8 @@ metrics:
 - {name: quality battery, value: 236, unit: of 264, context: "t8k; k2k 229"}
 - {name: decode, value: 107.2, unit: tok/s, context: "128K, t5k (Q5_K_L); t8k 119.3 tok/s in the same queue, ratio 0.899"}
 - {name: peak wired memory, value: 109.0, unit: GB, context: "256K, t5k; t8k 81.3 GB in the same queue"}
+- {name: quality battery, value: 239, unit: of 264, context: "t5k; t8k 236"}
+- {name: peak wired memory, value: 120.2, unit: GB, context: "t5k, quality battery at 256K; t8k 108.5 GB"}
 links:
   plans:
   - plan.md

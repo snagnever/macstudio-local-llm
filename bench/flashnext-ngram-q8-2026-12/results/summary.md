@@ -4,8 +4,11 @@
 
 - **Etapa 1, tabela `Q8_0` (`t8k`): passa em todas as regras.** A troca não custa velocidade, memória nem qualidade no rig.
   Recomendação: usar o pack `t8` com o Splash 1.8.2. A troca do launcher fica com o usuário.
-- **Etapa 2, experts em Q5 (`t5k`): em andamento.** O decode a 128K é 0,899 × o do `t8k`. Isso reprova na regra original
-  (≥ 0,90) e passa na regra que o usuário definiu depois do resultado (≥ 0,85). A qualidade está em teste.
+- **Etapa 2, experts em Q5 (`t5k`): passa na regra que o usuário mudou depois do resultado, e reprova na original.** O decode
+  a 128K é 0,899 × o do `t8k`. A regra original pedia 0,90, e a nova pede 0,85. As outras regras não mudaram, e todas passam.
+- **O `Q5_K_L` é uma opção, com custo alto de memória.** O pico de wired na bateria é 120,2 GB, e o swap não cresce. Ele precisa
+  de `iogpu.wired_limit_mb=124518`, que só o usuário define.
+- **A bateria não prova um ganho dos experts em Q5.** O `t5k` acerta 239 de 264 e o `t8k` 236 (p = 0,69).
 - **A bateria não prova um ganho de qualidade da tabela.** O `t8k` acerta 236 de 264 e o `k2k` 229 (p = 0,17).
 
 Todos os braços rodam o Splash 1.8.2. `k2k` é o pack do driver, com a tabela `IQ4_NL`.
@@ -46,7 +49,13 @@ A fila `q5-speed` não rodou de novo, e as outras regras não mudaram.
 | Velocidade: `T_turno` a 256K | ≤ 1,10 × | 5,9 s | 6,3 s (1,068) | passa |
 | Velocidade: cold TTFT a 256K | ≤ 1,10 × | 332,1 s | 335,4 s (1,010) | passa |
 | Velocidade: decode a 256K | ≥ 0,85 × (original: 0,90) | 118,5 tok/s | 107,9 tok/s (0,911) | passa (também na original) |
-| Tool calls, contexto longo, qualidade | as condições da etapa 1 | — | — | em andamento |
+| Memória: `q5-quality` | swap Δ ≤ 0,5 GB | 0,0 GB | 0,0 GB | passa |
+| Tool calls | ≥ base − 1, sem turno só de thinking | 20/20 | 20/20 | passa |
+| Contexto longo, 128K e 256K | 16/16 | 16/16 | 16/16 | passa |
+| Qualidade: GPQA | no máximo 3 a menos | 43/50 | 46/50 | passa |
+| Qualidade: LiveCodeBench | no máximo 3 a menos | 48/50 | 46/50 | passa |
+| Qualidade: HumanEval | no máximo 3 a menos | 145/164 | 147/164 | passa |
+| Qualidade: total | no máximo 5 a menos | 236/264 | 239/264 | passa |
 
 O pico de wired do `t5k` a 256K é 109,0 GB na fila e 109,2 GB no smoke, contra 81,3 GB do `t8k`. A 128K, 26 das 49
 combinações de boots passam na regra original de decode. O `t5k` é mais lento que o `t8k` em todas elas.
@@ -55,7 +64,8 @@ combinações de boots passam na regra original de decode. O `t5k` é mais lento
 
 - A diferença entre o Splash 1.8.2 e o 1.7.8 do driver. Os braços usam só a 1.8.2.
 - KLD no rig. O ganho da tabela e o dos experts vêm de medidas de terceiros.
-- A memória do `t5k` na bateria. Na etapa 1, a bateria subiu o wired do `t8k` de ~81 para ~108,5 GB.
+- O `t5k` com outros programas pesados abertos. O Docker Desktop ficou fechado nas filas. Na bateria, sobraram 12,9 GB fora de
+  wired e do compressor, no pior momento.
 - Sessões paralelas e contextos acima de 256K com os packs novos.
 
 ## Eventos
@@ -64,4 +74,5 @@ combinações de boots passam na regra original de decode. O `t5k` é mais lento
 - As filas `q5-*` depois do smoke rodaram sem a espera fixa de 10 min, a pedido do usuário.
 
 Detalhes: [pack](etapa0-pack.md), [smoke](etapa1-smoke.md), [velocidade](etapa2-velocidade.md),
-[qualidade](etapa3-qualidade.md), [smoke do Q5](etapa4-q5-smoke.md), [velocidade do Q5](etapa5-q5-velocidade.md).
+[qualidade](etapa3-qualidade.md), [smoke do Q5](etapa4-q5-smoke.md), [velocidade do Q5](etapa5-q5-velocidade.md),
+[qualidade do Q5](etapa6-q5-qualidade.md).

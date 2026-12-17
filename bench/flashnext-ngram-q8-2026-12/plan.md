@@ -1,8 +1,8 @@
 # Swift 1.5 Flash-Next com a tabela n-gram em `Q8_0` e experts em Q5 — runbook (2026-12-09)
 
-> **Status (2026-12-17): rodando a qualidade da etapa 2.** A etapa 1 passa em todas as regras. A etapa 2 reprovou no decode a
-> 128K (0,899 ×) na regra original de 0,90. Depois de ver esse número, o usuário mudou o mínimo para 0,85, e a Task 6 roda.
-> Vereditos e números: [results/summary.md](results/summary.md).
+> **Status (2026-12-17): concluída.** A etapa 1 passa em todas as regras. A etapa 2 reprovou no decode a 128K (0,899 ×) na regra
+> original de 0,90. Depois de ver esse número, o usuário mudou o mínimo para 0,85. Com a regra nova, a etapa 2 passa em todas
+> as regras. Vereditos e números: [results/summary.md](results/summary.md).
 
 **Etapa 1, tabela:** trocar a tabela n-gram do driver de `IQ4_NL` para `Q8_0` mantém a velocidade, a memória e a qualidade
 do pack do driver no Splash 1.8.2?

@@ -66,9 +66,11 @@ Findings: [`research/flashnext-ngram-precision-20261209.md`](../../research/flas
 Measured on the rig on 2026-12-16/17, Splash 1.8.2 at 256K: the same pack with a `Q8_0` table (`t8k`) passes every rule
 against `IQ4_NL`: T_turno 5.6 vs 5.9 s, wired peak 81.2 vs 81.4 GB, tool calls 20/20 both, battery 236 vs 229 of 264
 (p = 0.17, so no quality gain is proven). It is the recommended pack; the launcher did not change.
-The ukisai `Q5_K_L` pack (Q5 experts, same table) is not recommended. It serves 256K without swap with
-`iogpu.wired_limit_mb=124518` and a 109 GB wired peak, but its decode at 128K is 0.899× of `t8k` and the rule asks for
-0.90×. The miss is smaller than the spread between boots, and its quality was not tested. Summary:
+The ukisai `Q5_K_L` pack (Q5 experts, same table, `t5k`) is an option, not the recommendation. It needs
+`iogpu.wired_limit_mb=124518`. Against `t8k`, its decode is 0.899× at 128K and 0.911× at 256K. That fails the original
+0.90× rule and passes the 0.85× rule the user set after the result. Battery 239 vs 236 of 264 (p = 0.69, no gain
+proven), tool calls 20/20, long context 16/16. The wired peak in the battery is 120.2 GB, with no swap growth and 12.9 GB
+left outside wired and compressed memory, with Docker Desktop closed. Summary:
 [`bench/flashnext-ngram-q8-2026-12/results/summary.md`](../../bench/flashnext-ngram-q8-2026-12/results/summary.md).
 
 **Sampling.** The model card benchmarks use `temperature=1.0`, `top_p=0.95`, `top_k=20`, `min_p=0`,
