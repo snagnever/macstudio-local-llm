@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="favicon.ico">
+<link rel="icon" href="assets/studio-prompt/favicon-prompt.svg" type="image/svg+xml" sizes="any">
+<title>Qwen4-35B-A3B: What the Web Says</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A research summary of Qwen4-35B-A3B from the web and Reddit, five days after release: quality quants at Q6 and above, less verbose variants, validated use cases, and published benchmarks against Qwen3.8-Flash-Next. It ends with a proposed test campaign on a Mac Studio M4 Max 128 GB.">
+<meta property="og:title" content="Qwen4-35B-A3B: What the Web Says">
+<meta property="og:description" content="Quality quants, less verbose variants, validated use cases and benchmarks of Qwen4-35B-A3B against Qwen3.8-Flash-Next, from the web and Reddit, plus a proposed rig campaign.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/qwen4-35b-community-findings.html">
+<style>
+:root{color-scheme:light dark;
+--plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
+--ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
+--base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f66c1,#6aa8f0);
+--k2:light-dark(#2a78d6,#3987e5);--q4:light-dark(#d9541f,#d95926);
+--good:light-dark(#0a7a0a,#4ccb57);--bad:light-dark(#b92626,#ff8080);--warn:light-dark(#8a5a00,#f0b84a);
+--good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a);--warn-bg:light-dark(#fbf0d9,#3a2c10)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 64px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.07;letter-spacing:-.025em;margin:0;text-wrap:balance}
+h2{font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:30em}
+h3{font-size:17px;line-height:1.3;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;margin:14px 0 24px;color:var(--ink-2)}
+.lead b{color:var(--ink)}
+.small{font-size:14px;color:var(--ink-2)}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
+.k2{--c:var(--k2)}.q4{--c:var(--q4)}.gr{--c:var(--base)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:8px}
+.tile{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.tile .n{font-size:32px;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile .l{font-size:14px;color:var(--ink-2);margin-top:4px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-top:1px solid var(--border);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--ink-2);font-weight:600}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+td small{display:block;color:var(--ink-2);font-size:13px;margin-top:2px}
+.mark{display:inline-block;font-weight:650;font-size:14px;border-radius:5px;padding:1px 8px;white-space:nowrap}
+.pass{color:var(--good);background:var(--good-bg)}.fail{color:var(--bad);background:var(--bad-bg)}.mixed{color:var(--warn);background:var(--warn-bg)}
+ul{margin:0;padding-left:20px}li{margin-bottom:8px;max-width:68ch}
+details{margin-top:12px;font-size:14px}summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* horizontal bars */
+.hb{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:4px 12px;align-items:center}
+.hb .lab{font-size:15px;line-height:1.3}
+.hb .lab small{display:block;font-size:13px;color:var(--ink-2)}
+.hb .bars{display:flex;flex-direction:column;gap:2px;padding:6px 0;position:relative}
+.hb .row{display:flex;align-items:center;gap:8px;height:16px}
+.hb .b{height:10px;border-radius:0 4px 4px 0;background:var(--c);flex:none}
+.hb .v{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.hb .grp{border-top:1px solid var(--grid)}
+.floor{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--base)}
+.hit{cursor:default}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--plane);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:6px;max-width:280px;display:none}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.step{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.step .h{font-size:13px;color:var(--ink-2);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.step p{font-size:15px;margin:6px 0 0}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:14px;color:var(--ink-2)}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:1fr}}
+@media(max-width:600px){.hb{grid-template-columns:minmax(0,8.5em) minmax(0,1fr)}table{font-size:14px}th,td{padding:8px 6px}.panel{padding:14px 12px}}
+</style>
+</head>
+<body>
+<main>
+<p class="small">Research summary · 2026-12-09 · Mac Studio M4 Max 128 GB · <a href="index.html">all reports</a></p>
+<h1>Qwen4-35B-A3B: what the web and Reddit say</h1>
+<p class="lead"><b>Published data puts Flash-Next ahead on quality when it runs at Q4 or above. Qwen4 wins on speed, memory and long context.</b> Every published Qwen4 win in coding uses Flash-Next at a 2- or 3-bit quant. No source has tested Qwen4 at Q6 or Q8 against Flash-Next at Q4+ on the same machine, so we propose to run that test on our rig.</p>
+
+<div class="tiles">
+  <div class="tile"><div class="n">0.0171</div><div class="l">KLD of Unsloth <code>UD-Q8_K_XL</code>, the best Q6+ build (62.3 GB)</div></div>
+  <div class="tile"><div class="n">1.39×</div><div class="l">Qwen4 output tokens per task against Flash-Next (Artificial Analysis)</div></div>
+  <div class="tile"><div class="n">−32%</div><div class="l">reasoning tokens claimed by Kvark-Sparkle-2.1. No Swift build of Qwen4 exists.</div></div>
+  <div class="tile"><div class="n">25 vs 28</div><div class="l">Artificial Analysis Intelligence Index, Qwen4 against Flash-Next</div></div>
+</div>
+
+<p class="small" style="margin-top:16px">Sources were tagged by kind: <b>vendor</b> (Qwen), <b>third party</b> (quantizer, fine-tuner, blog, leaderboard) and <b>community</b> (Reddit, Hacker News). The model came out on 2026-12-04, so all evidence is one to six days old. The full note with every link is <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/research/qwen4-35b-community-20261209.md"><code>research/qwen4-35b-community-20261209.md</code></a>.</p>
+
+<section>
+<h2>The two models are not the same size</h2>
+<p>Flash-Next has 125B total and 6B active parameters. Qwen4 has 35B total and 3B active. At Q4, Flash-Next weighs 94–120 GB and Qwen4 weighs 32–36 GB. The community calls it a "125B-A6B against 35B-A3B" match.</p>
+<p>Our rig runs a fine-tune of Flash-Next, Swift 1.5 <code>IQ4_XS</code>. No published benchmark uses Swift 1.5, so every Flash-Next number below is for the base model.</p>
+</section>
+
+<section>
+<h2>Published benchmarks: Flash-Next leads on reasoning and terminal work</h2>
+<p>Qwen4 leads on DeepSWE, NL2Repo, AutomationBench and on not hallucinating. Flash-Next leads on GPQA, Terminal-Bench, FrontierCode, vision and medical long context.</p>
+<div class="panel">
+  <div class="legend"><span><i class="k q4"></i>Qwen4-35B-A3B</span><span><i class="k k2"></i>Qwen3.8-Flash-Next (base)</span></div>
+  <div class="hb" id="bench"></div>
+  <details><summary>Data table and sources</summary>
+  <div class="scroll"><table class="num"><thead><tr><th>Benchmark</th><th>Qwen4</th><th>Flash-Next</th><th>Source</th></tr></thead><tbody id="bench-t"></tbody></table></div>
+  </details>
+</div>
+<p class="small" style="margin-top:12px">Paired community run, both at <code>xhigh</code>, Qwen4 FP8 against Flash-Next NVFP4: Terminal-Bench 2.0 48.9% against 55.6%, SWE-bench Verified 80.0 against 82.2 (difference not significant). This is a single source.</p>
+</section>
+
+<section>
+<h2>Quants at Q6 and above: the recipe matters more than the bits</h2>
+<p>From Q6 to Q8, KLD falls by about 0.01. From the Unsloth Q4 recipe to Q6, it falls by about 0.02. A plain <code>Q4_K_M</code> is almost twice as far from BF16 as <code>UD-Q4_K_XL</code>. SolsticeAI estimates a noise floor of about 0.02 for this MoE, so Q8 sits at that floor.</p>
+<div class="panel">
+  <h3>KLD against BF16, one source (SolsticeAI, wikitext-2)</h3>
+  <div class="legend"><span><i class="k q4"></i>Q6 and above</span><span><i class="k gr"></i>below Q6, for reference</span><span><i style="display:inline-block;width:14px;border-top:2px dashed var(--base)"></i>noise floor ≈ 0.02</span></div>
+  <div class="hb" id="kld"></div>
+  <details><summary>All Q6+ builds found</summary>
+  <div class="scroll"><table><thead><tr><th>Build</th><th>Size</th><th>KLD</th><th>Runtime</th></tr></thead><tbody>
+  <tr><td><b>Unsloth <code>UD-Q8_K_XL</code></b><small>n-gram table at Q8_0; BFCL v3 0.870; RULER to 128K 1.000</small></td><td>62.3 GB</td><td>0.0171 (Unsloth)</td><td>llama.cpp; Splash (verified in 1.7.6 notes)</td></tr>
+  <tr><td>bartowski <code>Q8_0</code></td><td>60.0 GB</td><td>0.0287 (bartowski)</td><td>llama.cpp</td></tr>
+  <tr><td>ggml-org <code>Q8_0</code></td><td>59.4 GB</td><td>0.0248 (SolsticeAI)</td><td>llama.cpp, MTP sidecar</td></tr>
+  <tr><td><b>Unsloth <code>UD-Q6_K_XL</code></b></td><td>52.2 GB</td><td>0.0247 (Unsloth)</td><td>llama.cpp; Splash (verified in 1.7.6 notes)</td></tr>
+  <tr><td>bartowski <code>Q6_K_L</code></td><td>54.9 GB</td><td>0.0304 (bartowski)</td><td>llama.cpp</td></tr>
+  <tr><td>oMLX <code>oQ8e-mtp</code> / <code>oQ6e-mtp</code></td><td>62.1 / 48.7 GB</td><td>not published</td><td>oMLX, mlx-lm</td></tr>
+  </tbody></table></div>
+  <p class="small" style="margin-top:8px">Compare KLD only within one source. Each source uses a different text and reference.</p>
+  </details>
+</div>
+<ul style="margin-top:16px">
+<li><b>Keep the n-gram table at Q8_0 or above.</b> Dropping it to IQ4_NL raises the KLD of <code>UD-Q8_K_XL</code> by 33% (Unsloth).</li>
+<li><b>Q6 helped on agent work in one test.</b> On an RTX 3090, <code>UD-Q6_K_XL</code> passed 4 of 12 long bugfix runs, against 0 of 12 for <code>UD-Q4_K_XL</code>. That test used different engines for the two quants.</li>
+<li><b>The best 6-bit recipe is Unsloth's.</b> <code>UD-Q6_K_XL</code> keeps the routed experts at Q6_K and every small tensor (attention, shared expert, linear-attention projections, embeddings, output, n-gram table) at Q8_0. With the same Q6_K experts, that protection cuts KLD by 11% for 0.5 GB. No published custom 6-bit recipe beats it beyond noise.</li>
+<li><b>Q8 does not fix language mixing.</b> Chinese and Korean words leaked into Japanese answers at Q8_0, on the CPU and through Qwen's own API.</li>
+</ul>
+</section>
+
+<section>
+<h2>Less verbose variants: no Swift, two candidates</h2>
+<p>ukisai, the maker of Swift, has no Qwen4 build and has not announced one. The Swift-class options are Egzakta's Kvark-Sparkle-2.1 and Headroom's LeanQwen, a coding-agent fine-tune. Without using the <code>low</code> effort, the best cut is to run <code>high</code> in place of <code>xhigh</code>.</p>
+<div class="panel scroll"><table>
+<thead><tr><th>Option</th><th>Token cut</th><th>Quality</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><b>Kvark-Sparkle-2.1-35B-A3B</b></td><td>−32% mean, −42% median</td><td>78.6% against 78.4% for the base model</td><td>Cuts only 15–26% on coding and math. LoRA of 87 MB on the attention tensors. Can loop without a loop guard. All numbers are the author's own.</td></tr>
+<tr><td><b>LeanQwen-35B-A3B</b> (published 2026-12-09)</td><td>−48% thinking, −21% model calls</td><td>76.3% against 73.6% solved, within noise</td><td>Fine-tuned for coding agents on 80 bug-fix tasks from one codebase. Text only. GGUF Q4_K_M and Q8_0. The numbers are the author's own, measured in bf16, not on the GGUF files.</td></tr>
+<tr><td><b><code>high</code> in place of <code>xhigh</code></b></td><td>−10% to −26% in two tests</td><td>no visible loss</td><td><code>high</code> is the vendor default. Our rig ran <code>xhigh</code>.</td></tr>
+<tr><td>Reasoning cap of 2–4K</td><td>large</td><td>wrong answers on hard tasks</td><td>A cap of 16–32K should cut only runaway traces. That is an inference, not a measurement.</td></tr>
+<tr><td>Multilingual-Fix LoRA</td><td>none</td><td>no relevant loss</td><td>Masks foreign-script tokens. A fix for language mixing, not for length.</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>Validated use cases</h2>
+<p>"Validated" means a shown output, a reproducible test or a detailed user report. 3D generation and animation have demos, but no controlled comparison with Flash-Next.</p>
+<div class="panel scroll"><table>
+<thead><tr><th>Use case</th><th>Verdict</th><th>Evidence against Flash-Next</th></tr></thead>
+<tbody>
+<tr><td>Coding agent, short and mid tasks</td><td><span class="mark pass">good</span></td><td>Akita benchmark-v3: 99.9 against 98.4. 24-turn bugfix: 4/5 against 1/5. Flash-Next ran at 3 bits in both.</td></tr>
+<tr><td>Coding agent, long tasks and long rule sets</td><td><span class="mark fail">weak</span></td><td>Flash-Next found 10 of 24 planted bugs in code review, Qwen4 found 5. Qwen4 loops on large, vague tasks.</td></tr>
+<tr><td>3D with three.js</td><td><span class="mark mixed">unproven</span></td><td>About 8 working one-shot demos, with frequent geometry bugs. No controlled comparison.</td></tr>
+<tr><td>3D with Blender MCP</td><td><span class="mark mixed">mixed</span></td><td>Good on single objects, weak on scenes. In one report, Flash-Next aligned a UV map that Qwen4 did not.</td></tr>
+<tr><td>Animation (SVG, CSS, Canvas)</td><td><span class="mark mixed">mixed</span></td><td>Loses to Sonnet and sometimes beats Haiku 5.5. One lifecycle animation failed. No SVGBench data.</td></tr>
+<tr><td>Vision</td><td><span class="mark mixed">unproven</span></td><td>Good results on receipts and sketches, all from one blog. MMMU-Pro: 76 against 79.</td></tr>
+<tr><td>Long context</td><td><span class="mark pass">good</span></td><td>Needle retrieval holds to 137K at Q6 and to about 1M at BF16. With a whole repo in the prompt: 48.6% against 45.0% (one source).</td></tr>
+<tr><td>Grounded answers</td><td><span class="mark pass">good</span></td><td>Artificial Analysis: does not hallucinate in 79.6% of cases, against 53.2% for Flash-Next.</td></tr>
+<tr><td>Language mixing</td><td><span class="mark fail">bad</span></td><td>Han, English and Cyrillic words leak into answers in other languages, at every precision and engine. No official fix.</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>Where the web disagrees with our rig</h2>
+<div class="panel scroll"><table>
+<thead><tr><th>Our rig (Splash 1.7.7)</th><th>Published view</th><th>Reading</th></tr></thead>
+<tbody>
+<tr><td>Decode 196–217 against 112–114 tok/s (1.8×)</td><td>1.3× on oMLX on an M5 Max</td><td>Splash with the DFlash2 draft makes Qwen4 faster here than in other reports.</td></tr>
+<tr><td>Tool calls 7 of 20 with <code>frequency_penalty</code> 1, 19 of 20 without</td><td>Qwen recommends up to 131,072 output tokens and no penalty</td><td>Our probe capped output at 2048 tokens and used a penalty profile outside the recommendation. The one miss without a penalty was a cut at 2048.</td></tr>
+<tr><td>Qwen4 tested at <code>UD-Q4_K_M</code>, <code>xhigh</code></td><td>Qwen4 wins appear at Q6 or Q8, and <code>xhigh</code> spends more than <code>high</code></td><td>Our earlier test may understate Qwen4.</td></tr>
+<tr><td>HumanEval 160 against 155</td><td>parity</td><td>The 5-problem gap is noise.</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2>Provider-recommended parameters</h2>
+<p>Every model card in this comparison publishes its own settings. Our December runs did not follow them: effort <code>xhigh</code> on Qwen4, a 2048-token cap on the tool-call probe, 32,768 in the harnesses, and a <code>frequency_penalty</code> 1 profile. The new campaign uses these values on every arm.</p>
+<div class="panel scroll"><table>
+<thead><tr><th>Model</th><th>Effort</th><th>temperature</th><th>top_p</th><th>top_k</th><th>Penalties</th><th>Output</th></tr></thead>
+<tbody>
+<tr><td>Qwen4-35B-A3B (Qwen, Unsloth)</td><td><code>high</code> (default)</td><td>1.0</td><td>0.95</td><td>20</td><td>none; min_p 0</td><td>up to 131,072 response + 262,144 reasoning</td></tr>
+<tr><td>Swift 1.5 Flash-Next</td><td><code>xhigh</code> (Qwen3.8 default)</td><td>1.0</td><td>0.95</td><td>20</td><td>none; min_p 0</td><td>same as Qwen4</td></tr>
+<tr><td>Kvark-Sparkle-2.1</td><td><code>high</code></td><td>1.0; 0.6 in coding agents</td><td>0.95</td><td>20</td><td>none</td><td>32,768 in its evals</td></tr>
+<tr><td>LeanQwen-35B-A3B</td><td>not stated</td><td>0.6</td><td>not stated</td><td>not stated</td><td>not stated</td><td>not stated</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:12px">Sources: the Qwen, Egzakta, ukisai and Headroom model cards, their <code>generation_config.json</code> files, and the Unsloth Qwen4 docs. Qwen warns that a high presence penalty can mix languages, and that a lower effort does not always shorten an agent task. Unsloth adds min_p 0.01 and presence penalty 1.5 only for 1- and 2-bit quants.</p>
+</section>
+
+<section>
+<h2>Campaign: Qwen4 at Q6+ as a specialist</h2>
+<p>Flash-Next stays the daily driver. The campaign asks where Qwen4 at Q6 or Q8 matches or beats it in less time, so the rig can swap Qwen4 in for those tasks. The plan was approved on 2026-12-09 and runs on Splash 1.7.8 with the provider parameters above: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-vs-flashnext-2026-12/plan.md"><code>bench/qwen4-vs-flashnext-2026-12/plan.md</code></a>.</p>
+<div class="panel scroll"><table>
+<thead><tr><th>Arm</th><th>Weights</th><th>Effort</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>k2k</code></td><td>Swift 1.5 Flash-Next <code>IQ4_XS</code></td><td><code>xhigh</code></td><td>baseline: the current driver</td></tr>
+<tr><td><code>q8h</code></td><td>Unsloth <code>UD-Q8_K_XL</code></td><td><code>high</code></td><td>specialist candidate</td></tr>
+<tr><td><code>q8x</code></td><td>Unsloth <code>UD-Q8_K_XL</code></td><td><code>xhigh</code></td><td>isolates the effort level</td></tr>
+<tr><td><code>q6h</code></td><td>Unsloth <code>UD-Q6_K_XL</code></td><td><code>high</code></td><td>is Q6 enough?</td></tr>
+<tr><td><code>sph</code></td><td>Kvark-Sparkle-2.1 <code>Q8_0</code></td><td><code>high</code></td><td>less verbose variant</td></tr>
+<tr><td><code>lqh</code></td><td>LeanQwen-35B-A3B <code>Q8_0</code></td><td><code>high</code></td><td>coding-agent fine-tune</td></tr>
+</tbody></table></div>
+<div class="steps">
+  <div class="step"><div class="h">A–B · ~9 h</div><p>Load check and model-swap cost. Tool calls with the recommended 131,072-token output cap and no penalty, a Portuguese language-mixing probe and speed at 32K and 128K.</p></div>
+  <div class="step"><div class="h">C–D · ~37 h</div><p>GPQA, LiveCodeBench and HumanEval. Then 3D, animation and long-context tasks with blind pairwise judging.</p></div>
+  <div class="step"><div class="h">E–F · ~17 h</div><p>Agent matrix and Claude Code pairs against Flash-Next, then the summary and a public report.</p></div>
+</div>
+<p class="small" style="margin-top:12px">Decision rule: Qwen4 becomes the specialist for a task type if it matches Flash-Next on tool calls, does not mix languages more, wins or ties at least half of the blind pairs, and saves more time than the swap costs. The final choice stays with the rig owner.</p>
+</section>
+
+<footer>
+<p>Research by four web-search agents on 2026-12-09. No rig test ran for this page. Single-source numbers are marked in the full note. Earlier rig results: <a href="flashnext-vs-qwen4-inkling.html">Which local coding model?</a></p>
+</footer>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+const bench=[
+ ["GPQA Diamond",86.9,91.7,"Vendor model cards"],
+ ["DeepSWE",61.8,58.7,"Vendor model cards"],
+ ["NL2Repo",51.7,48.1,"Qwen chart, via atomicagent"],
+ ["AA Intelligence Index",25,28,"Artificial Analysis, 2026-12-09"],
+ ["Terminal-Bench 4.1",21.2,24.2,"Artificial Analysis"],
+ ["FrontierCode-AA 2.0",16.1,27.1,"Artificial Analysis"],
+ ["AutomationBench-AA",57.9,55.9,"Artificial Analysis"],
+ ["Omniscience: no hallucination",79.6,53.2,"Artificial Analysis"],
+ ["MMMU-Pro (vision)",76,79,"Artificial Analysis"],
+ ["MLCR-AA (long context)",5.6,20.6,"Artificial Analysis"]];
+const kld=[["UD-Q8_K_XL",0.0217,1],["Q8_0 (stock)",0.0248,1],["UD-Q6_K_XL",0.0325,1],["Q6_K (stock)",0.0365,1],["UD-Q5_K_XL",0.0380,0],["UD-Q4_K_XL",0.0522,0],["Q4_K_M (plain)",0.0907,0]];
+const tip=document.getElementById('tip');
+function hover(el,txt){el.classList.add('hit');el.tabIndex=0;el.setAttribute('aria-label',txt);
+ const show=e=>{tip.textContent=txt;tip.style.display='block';const r=el.getBoundingClientRect();const x=e&&e.clientX?e.clientX:r.left+r.width/2,y=e&&e.clientY?e.clientY:r.top;tip.style.left=Math.min(x+12,innerWidth-290)+'px';tip.style.top=(y-40)+'px'};
+ el.addEventListener('mousemove',show);el.addEventListener('focus',()=>show());el.addEventListener('mouseleave',()=>tip.style.display='none');el.addEventListener('blur',()=>tip.style.display='none')}
+function bar(cls,val,max,label){const r=document.createElement('div');r.className='row';
+ const b=document.createElement('div');b.className='b '+cls;b.style.width='calc((100% - 4.5em) * '+(val/max)+')';
+ const v=document.createElement('span');v.className='v';v.textContent=label;r.append(b,v);return r}
+const B=document.getElementById('bench'),BT=document.getElementById('bench-t');
+bench.forEach(([n,q,f,s])=>{const l=document.createElement('div');l.className='lab grp';l.textContent=n;
+ const g=document.createElement('div');g.className='bars grp';g.append(bar('q4',q,100,q),bar('k2',f,100,f));
+ hover(g,n+': Qwen4 '+q+', Flash-Next '+f+' ('+s+')');B.append(l,g);
+ BT.insertAdjacentHTML('beforeend','<tr><td>'+n+'</td><td>'+q+'</td><td>'+f+'</td><td>'+s+'</td></tr>')});
+const K=document.getElementById('kld'),KM=0.1;
+kld.forEach(([n,v,hi])=>{const l=document.createElement('div');l.className='lab grp';l.innerHTML='<code>'+n+'</code>';
+ const g=document.createElement('div');g.className='bars grp';g.append(bar(hi?'q4':'gr',v,KM,v.toFixed(4)));
+ const fl=document.createElement('div');fl.className='floor';fl.style.left='calc((100% - 4.5em) * '+(0.02/KM)+')';g.append(fl);
+ hover(g,n+': KLD '+v.toFixed(4)+(hi?' (Q6 or above)':' (below Q6)'));K.append(l,g)});
+</script>
+</body>
+</html>

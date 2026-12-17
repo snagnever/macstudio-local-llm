@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico">
+<link rel="icon" href="assets/studio-prompt/favicon-prompt.svg" type="image/svg+xml" sizes="any">
+<title>Qwen4 Local Rig Card</title>
+<meta name="claude:search" content="A model card for running Qwen4-35B-A3B (35B mixture of experts, 3B active) at UD-Q6_K_XL on a Mac Studio M4 Max with 128 GB. It gives the stack, launch flags, speed and memory bars against Qwen3.8 Flash-Next, quality and agent scores, what to use it for, known problems and the open tests. Laid out like a benchmark report. Also a local LLM rig card or rig guide.">
+<meta name="description" content="Qwen4-35B-A3B at Q6 on an M4 Max 128 GB: 195 to 210 tok/s and 36.4 GB of wired memory. Faster than the Flash-Next driver, tied in agent coding, and it fails the language check.">
+<meta property="og:title" content="Qwen4-35B-A3B on a Mac Studio: the local rig card">
+<meta property="og:description" content="Qwen4-35B-A3B at Q6 on an M4 Max 128 GB: 195 to 210 tok/s and 36.4 GB of wired memory. Faster than the Flash-Next driver, tied in agent coding, and it fails the language check.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/qwen4-rig-card.html">
+<style>
+/* Layout: the repository's report layout (reports/qwen38-flashnext-m4max-guide.html): header with chips and a result box, collapsible contents, numbered section blocks, rounded panels, mono numbers. */
+:root{
+  color-scheme: light;
+  --plane:#f9f9f7; --surface:#fcfcfb; --surface-2:#f3f2ee;
+  --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --baseline:#c3c2b7; --border:rgba(11,11,11,0.10);
+  --accent:#2a78d6; --accent-soft:rgba(42,120,214,0.16);
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#7c5cd6;
+  --good:#0aac23; --warn:#fbb315; --crit:#dc3c3d;
+  --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
+    --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --baseline:#383835; --border:rgba(255,255,255,0.10);
+    --accent:#3987e5; --accent-soft:rgba(57,135,229,0.22);
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#9277e6;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
+  --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --baseline:#383835; --border:rgba(255,255,255,0.10);
+  --accent:#3987e5; --accent-soft:rgba(57,135,229,0.22);
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#9277e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--plane); color:var(--ink); font-family:var(--sans); line-height:1.5; -webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+code{font-family:var(--mono); font-size:0.88em; background:var(--surface-2); padding:1px 5px; border-radius:4px}
+.wrap{max-width:1080px; margin:0 auto; padding:32px 16px 64px}
+header.top{display:flex; gap:20px; align-items:flex-start; justify-content:space-between}
+header.top>div{min-width:0}
+h1{font-size:2rem; line-height:1.15; letter-spacing:-0.025em; margin:0; text-wrap:balance; max-width:22ch}
+.sub{color:var(--ink-2); max-width:62ch; margin:10px 0 0; font-size:1.02rem}
+.eyebrow{font-family:var(--mono); font-size:0.72rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); margin:0 0 8px}
+.chips{display:flex; flex-wrap:wrap; gap:6px 8px; margin-top:16px}
+.chip{font-family:var(--mono); font-size:0.74rem; background:var(--surface); border:1px solid var(--border); border-radius:999px; padding:3px 10px; color:var(--ink)}
+.chip .lab{color:var(--muted)}
+.tldr{margin:16px 0 0; padding:10px 14px; border-left:3px solid var(--accent); background:var(--surface); border-radius:0 8px 8px 0; font-size:0.95rem; max-width:72ch}
+button.theme{flex:none; font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); background:var(--surface); border:1px solid var(--border); border-radius:7px; padding:7px 12px; cursor:pointer}
+button.theme:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:4px}
+
+details.toc{margin-top:24px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 14px}
+details.toc summary{cursor:pointer; font-size:0.88rem; font-weight:600; color:var(--ink); list-style-position:inside}
+details.toc ol{list-style:none; margin:10px 0 2px; padding:0; columns:2 260px; column-gap:24px}
+details.toc li{break-inside:avoid; padding:3px 0}
+details.toc a{color:var(--ink-2); text-decoration:none; font-size:0.86rem; display:flex; gap:8px}
+details.toc a:hover{color:var(--accent)}
+.toc-n{font-family:var(--mono); font-size:0.78rem; color:var(--muted); min-width:1.6em; text-align:right}
+
+.verdict{margin-top:24px; background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--s1); border-radius:12px; padding:20px; display:grid; gap:18px}
+.verdict>*{min-width:0}
+.kicker{font-family:var(--mono); font-size:0.7rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--accent); margin:0 0 6px}
+.verdict h2{font-size:1.35rem; line-height:1.3; margin:0 0 8px; letter-spacing:-0.015em; font-weight:600}
+.verdict p{margin:0; color:var(--ink-2); max-width:72ch}
+.tiles{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+@media (min-width:880px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--surface-2); border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:2px}
+.t-val{font-size:1.9rem; font-weight:700; letter-spacing:-0.02em}
+.t-val small{font-size:0.9rem; font-weight:600; color:var(--ink-2)}
+.t-lab{font-size:0.84rem; color:var(--ink-2); line-height:1.35}
+
+section.block{margin-top:44px; scroll-margin-top:12px}
+h2.sec{font-size:1.25rem; margin:0 0 6px; letter-spacing:-0.015em; text-wrap:balance}
+.block h3{font-size:1rem; margin:20px 0 6px; letter-spacing:-0.01em}
+.s-note{color:var(--ink-2); font-size:0.95rem; margin:0 0 14px; max-width:78ch}
+.reads,.tips{margin:14px 0 0; padding-left:18px; color:var(--ink-2); font-size:0.92rem; display:grid; gap:6px; max-width:80ch}
+.reads b,.tips b{color:var(--ink)}
+.foot-note{color:var(--muted); font-size:0.8rem; margin:10px 0 0; max-width:86ch}
+
+.legend{display:flex; flex-wrap:wrap; gap:8px 18px; margin:6px 2px 10px}
+.lg{display:inline-flex; align-items:center; gap:7px; font-size:0.86rem; color:var(--ink-2)}
+.lg i{width:14px; height:3px; border-radius:2px; display:inline-block}
+.lg i.sq{width:10px; height:10px}
+.panel{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 14px 10px; position:relative; min-width:0}
+.panel.big{margin-bottom:14px}
+.p-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; margin:0 2px 4px}
+.p-title{font-size:0.98rem; font-weight:700; letter-spacing:-0.01em}
+.p-unit{font-family:var(--mono); font-size:0.72rem; color:var(--muted)}
+.p-interp{font-size:0.84rem; color:var(--ink-2); margin:6px 2px 6px}
+.grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr)); gap:14px; margin-top:14px}
+.c-scroll{overflow-x:auto}
+svg.chart{width:100%; height:auto; display:block; min-width:520px}
+.grid2 svg.chart{min-width:300px}
+.ax{font-size:11px; fill:var(--muted); font-family:var(--mono)}
+.gl{stroke:var(--grid); stroke-width:1}
+.bl{stroke:var(--baseline); stroke-width:1}
+.dl{font-size:12px; font-weight:600; fill:var(--ink); font-family:var(--sans)}
+
+.tbl-scroll{overflow-x:auto; border:1px solid var(--border); border-radius:10px; background:var(--surface)}
+table{border-collapse:collapse; width:100%; font-size:0.85rem}
+th,td{padding:8px 11px; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+th{font-size:0.72rem; letter-spacing:0.03em; color:var(--muted); font-weight:500; border-bottom:1px solid var(--border); background:var(--surface)}
+td{font-family:var(--mono); font-size:0.82rem}
+td:first-child,th:first-child{text-align:left; font-family:var(--sans)}
+tbody tr+tr td{border-top:1px solid var(--border)}
+table.txt td,table.txt th{text-align:left}
+table.txt td{font-family:var(--sans); white-space:normal; vertical-align:top; line-height:1.4; font-size:0.86rem}
+table.txt td.num{font-family:var(--mono); white-space:nowrap; font-size:0.82rem}
+td .cfg{display:block; color:var(--muted); font-size:0.85em}
+tr.pick td{background:var(--accent-soft)}
+tr.grp td{font-family:var(--mono); font-size:0.7rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); background:var(--surface-2)}
+pre{margin:0; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; overflow-x:auto; font:400 0.8rem/1.6 var(--mono)}
+details.tv{margin:8px 2px 4px; font-size:0.84rem; color:var(--ink-2)}
+details.tv summary{cursor:pointer}
+details.tv .tbl-scroll{margin-top:8px}
+
+.pill{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:0.72rem; padding:2px 8px; border:1px solid var(--border); border-radius:999px; white-space:nowrap; color:var(--ink)}
+.pill i{width:8px; height:8px; border-radius:50%; display:inline-block}
+.pill.ok i{background:var(--good)} .pill.no i{background:var(--crit)} .pill.mid i{background:var(--warn)}
+
+.bars{display:grid; gap:9px; margin:8px 2px 4px}
+.bar-row{display:grid; grid-template-columns:minmax(96px,32%) minmax(0,1fr); gap:12px; align-items:center; font-size:0.86rem}
+.bar-row .lab small{display:block; color:var(--muted); font-size:0.78rem}
+.bar-track{position:relative; height:18px; display:flex; align-items:center; gap:8px}
+.bar-fill{height:16px; background:var(--s1); border-radius:0 4px 4px 0; min-width:2px}
+.bar-fill.b2{background:var(--s2)} .bar-fill.mute{background:var(--baseline)}
+.bar-val{font-family:var(--mono); font-size:0.78rem; white-space:nowrap}
+.era{display:grid; grid-template-columns:120px minmax(0,1fr); gap:4px 14px; padding:12px 2px 0; border-top:1px solid var(--border)}
+.p-head + .era{border-top:0; padding-top:4px}
+.era-h b{display:block; font-size:0.95rem} .era-h span{font-size:0.76rem; color:var(--muted); line-height:1.35; display:block}
+.evs{list-style:none; margin:0; padding:0}
+.evs li{position:relative; display:grid; grid-template-columns:42px minmax(0,1fr) auto; gap:0 12px; padding:0 0 12px 18px; font-size:0.9rem}
+.evs li::before{content:""; position:absolute; left:0; top:6px; width:8px; height:8px; border-radius:50%; border:2px solid var(--ink-2); background:var(--ink-2); z-index:1}
+.evs li.test::before{background:var(--surface); border-color:var(--muted)}
+.evs li::after{content:""; position:absolute; left:5px; top:6px; bottom:-6px; width:2px; background:var(--grid)}
+.evs li:last-child::after{display:none}
+.evs time{font-family:var(--mono); font-size:0.76rem; color:var(--muted); padding-top:2px}
+.evs p{margin:1px 0 0; color:var(--ink-2); font-size:0.85rem}
+.evs .tag{font-size:0.8rem; color:var(--muted); font-weight:400}
+.ev-v{font-family:var(--mono); font-size:0.82rem; color:var(--ink); white-space:nowrap; text-align:right; padding-top:1px}
+.evs li.test .ev-v{color:var(--muted)}
+@media (max-width:720px){.era{grid-template-columns:minmax(0,1fr)} .era-h{margin-bottom:4px}}
+.minis{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px 18px; margin:8px 2px}
+@media (max-width:900px){.minis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.minis{grid-template-columns:minmax(0,1fr)}}
+.mini b{font-size:0.86rem} .mini span{font-size:0.8rem; color:var(--ink-2); display:block}
+.minis svg.chart{min-width:0}
+
+.dir{display:inline-flex; align-items:center; font-family:var(--mono); font-size:0.7rem; font-weight:700; padding:2px 9px; border-radius:999px; background:var(--accent-soft); color:var(--ink); white-space:nowrap}
+.p-meta{display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap}
+.t-cap{display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin:0 0 8px; font-size:0.8rem; color:var(--ink-2)}
+.bar-fill.b3{background:var(--s3)} .bar-fill.b4{background:var(--s4)} .bar-fill.b5{background:var(--s5)} .bar-fill.b6{background:var(--s6)}
+.bar-fill.o7{opacity:.62} .bar-fill.o4{opacity:.34}
+.lg i.o7{opacity:.62} .lg i.o4{opacity:.34}
+.stk{display:flex; gap:2px; height:22px; min-width:0}
+.stk span{display:flex; align-items:center; padding-left:6px; font-family:var(--mono); font-size:0.72rem; color:#fff; border-radius:3px; min-width:0; overflow:hidden; white-space:nowrap}
+.stk span.mute{background:var(--baseline); color:var(--ink)} .stk span.c1{background:var(--s1)} .stk span.c2{background:var(--s2)}
+.vcards{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin:0 0 14px}
+.vc{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:6px}
+.vc .pill{align-self:flex-start} .vc b{font-size:0.98rem} .vc span.d{font-size:0.84rem; color:var(--ink-2); line-height:1.4}
+.pill i.rt{background:var(--s2)} .pill i.up{background:var(--s1)} .pill i.wt{background:var(--s3)} .pill i.st{background:var(--baseline)}
+.grid3{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; margin-top:14px}
+#tip{position:fixed; pointer-events:none; background:var(--ink); color:var(--plane); font:500 0.76rem/1.4 var(--mono); padding:6px 9px; border-radius:6px; opacity:0; transition:opacity .1s; z-index:10; max-width:280px}
+@media (prefers-reduced-motion:reduce){#tip{transition:none}}
+footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div>
+    <p class="eyebrow">Model card · Apple M4 Max 128 GB · updated 2026-12-16 · partial results</p>
+    <h1>Qwen4-35B-A3B on a Mac Studio</h1>
+    <p class="sub">The measured way to run the 35B mixture-of-experts next to the Flash-Next daily driver. Measured on the rig from 9 to 16 December 2026, with the provider parameters.</p>
+    <div class="chips">
+      <span class="chip"><span class="lab">Model</span> 35B total · 3B active</span>
+      <span class="chip"><span class="lab">Weights</span> UD-Q6_K_XL · 52.2 GB</span>
+      <span class="chip"><span class="lab">Context</span> 262,144</span>
+      <span class="chip"><span class="lab">Effort</span> high</span>
+      <span class="chip"><span class="lab">License</span> Apache-2.0</span>
+    </div>
+    <p class="tldr"><b>Result:</b> Flash-Next stays the daily driver. Qwen4 Q6 is faster, uses less than half the memory and ties in agent coding. It put a foreign script into 1 of 30 Portuguese answers, so it fails the language check and is <b>not a specialist yet</b>. <a href="#use">Where it fits</a> · <a href="#open">what is still open</a>.</p>
+  </div>
+  <button class="theme" id="themeBtn" type="button">theme: auto</button>
+</header>
+
+<section class="verdict" aria-labelledby="v-title" style="border-left-color:var(--s2)">
+  <div>
+    <p class="kicker">Specialist candidate · decision open</p>
+    <h2 id="v-title">Qwen4 Q6 decodes 1.7× to 1.9× faster than Flash-Next and reads a cold prompt 2× faster.</h2>
+    <p>Speed is the median of 2 runs on Splash 1.7.8. Terminal-Bench is one attempt per task.</p>
+  </div>
+  <div class="tiles">
+    <div class="tile"><span class="t-val">195–210 <small>tok/s</small></span><span class="t-lab">Decode at 32K and 128K</span></div>
+    <div class="tile"><span class="t-val">36.4 <small>GB</small></span><span class="t-lab">Wired memory after boot, text-only</span></div>
+    <div class="tile"><span class="t-val">79.7 <small>s</small></span><span class="t-lab">First read of a cold 128K prompt</span></div>
+    <div class="tile"><span class="t-val">58 <small>of 89</small></span><span class="t-lab">Terminal-Bench 2.1 tasks passed</span></div>
+  </div>
+</section>
+
+<section class="block" id="use">
+  <h2 class="sec">Where it fits</h2>
+  <p class="s-note">A specialist must win its category, pass the tool-call and language checks, and save more time than the 43.6 s model swap. The language check blocks every category today.</p>
+  <div class="tbl-scroll"><table class="txt">
+    <thead><tr><th>Work</th><th>Against Flash-Next</th><th>Median time, Qwen4 Q6 / Flash-Next</th><th>Without the language block</th></tr></thead><tbody>
+    <tr><td>3D pages</td><td>Wins or ties 8 of 9 blind pairs, for both judges</td><td class="num">307 / 548 s</td><td><span class="pill ok"><i></i>worth the swap</span></td></tr>
+    <tr><td>Long context</td><td>Same quality: 4/4 and 10/10 on prompts up to 291K tokens</td><td class="num">175 / 347 s</td><td><span class="pill ok"><i></i>worth the swap</span></td></tr>
+    <tr><td>Vision</td><td>Same quality: 8 of 8 items</td><td class="num">1.65 / 2.35 s</td><td><span class="pill mid"><i></i>gain too small to swap</span></td></tr>
+    <tr><td>Animation</td><td>The judges disagree: 0.407 (Claude) and 0.593 (user)</td><td class="num">197 / 259 s</td><td><span class="pill no"><i></i>keep Flash-Next</span></td></tr>
+    <tr><td>Agent coding</td><td>Tie, see <a href="#agents">agents</a></td><td class="num">30.1 / 43.8 s</td><td><span class="pill no"><i></i>no reason to swap</span></td></tr>
+  </tbody></table></div>
+  <p class="foot-note">Agent coding time is the median session of the agent matrix. It was not a specialist category in the rules.</p>
+</section>
+
+<section class="block" id="stack">
+  <h2 class="sec">The measured stack</h2>
+  <div class="tbl-scroll"><table class="txt">
+    <thead><tr><th>Part</th><th>Choice</th><th>Why</th></tr></thead><tbody>
+    <tr><td>Weights</td><td><code>unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL</code></td><td>Within 1 question of Q8 in each quality suite, 10 GB smaller, and 10% to 20% faster to decode.</td></tr>
+    <tr><td>Draft</td><td><code>RadixArk/Qwen4-35B-A3B-Dflash2</code></td><td>The draft used in every measurement on this card.</td></tr>
+    <tr><td>Runtime</td><td>Splash 1.7.8</td><td>The version behind the numbers here. The language LoRA needs 1.8.1. A 3-task check on 1.8.2 also ran.</td></tr>
+    <tr><td>Sampling</td><td>temperature 1.0, top_p 0.95, top_k 20, no penalties, effort <code>high</code></td><td>Provider values. <code>xhigh</code> costs only 1.7% more tokens on Q8, with no clear gain.</td></tr>
+    <tr><td>Output cap</td><td>131,072 tokens</td><td>Provider value for the final response.</td></tr>
+  </tbody></table></div>
+  <h3>Launch</h3>
+<pre>splash serve --model unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL \
+  --draft-model RadixArk/Qwen4-35B-A3B-Dflash2 \
+  --host 127.0.0.1 --port 8585 --max-context 262144 \
+  --verify-rows auto --reasoning-effort high \
+  --sampling-default temperature=1.0 --sampling-default top_p=0.95 \
+  --sampling-default top_k=20 --language-only</pre>
+  <p class="foot-note">Shortened from the campaign launcher, which also pins the revisions and runs offline. <code>127.0.0.1</code> keeps the server on this machine.</p>
+</section>
+
+<section class="block" id="speed">
+  <h2 class="sec">Speed and memory against the driver</h2>
+  <div class="legend"><span class="lg"><i class="sq" style="background:var(--s2)"></i>Qwen4 Q6</span><span class="lg"><i class="sq" style="background:var(--s1)"></i>Flash-Next, the daily driver</span></div>
+  <div class="grid2" style="margin-top:0">
+    <div class="panel"><div class="p-head"><span class="p-title">Decode speed</span><span class="p-meta"><span class="dir">↑ higher is better</span></span></div>
+    <div class="bars"><div class="bar-row"><div class="lab">32K<small>context</small></div><div style="display:grid;gap:2px"><div class="bar-track" data-tip="Qwen4 Q6, 32K: 195.3 tok/s"><div class="bar-fill b2" style="width:calc((100% - 96px)*0.9300)"></div><span class="bar-val">195.3 tok/s</span></div><div class="bar-track" data-tip="Flash-Next, 32K: 114.8 tok/s"><div class="bar-fill " style="width:calc((100% - 96px)*0.5467)"></div><span class="bar-val">114.8 tok/s</span></div></div></div><div class="bar-row"><div class="lab">128K<small>context</small></div><div style="display:grid;gap:2px"><div class="bar-track" data-tip="Qwen4 Q6, 128K: 209.7 tok/s"><div class="bar-fill b2" style="width:calc((100% - 96px)*0.9986)"></div><span class="bar-val">209.7 tok/s</span></div><div class="bar-track" data-tip="Flash-Next, 128K: 110.1 tok/s"><div class="bar-fill " style="width:calc((100% - 96px)*0.5243)"></div><span class="bar-val">110.1 tok/s</span></div></div></div></div></div>
+    <div class="panel"><div class="p-head"><span class="p-title">First read of a cold prompt</span><span class="p-meta"><span class="dir">↓ lower is better</span></span></div>
+    <div class="bars"><div class="bar-row"><div class="lab">32K<small>context</small></div><div style="display:grid;gap:2px"><div class="bar-track" data-tip="Qwen4 Q6, 32K: 16.3 s"><div class="bar-fill b2" style="width:calc((100% - 96px)*0.1012)"></div><span class="bar-val">16.3 s</span></div><div class="bar-track" data-tip="Flash-Next, 32K: 33.1 s"><div class="bar-fill " style="width:calc((100% - 96px)*0.2056)"></div><span class="bar-val">33.1 s</span></div></div></div><div class="bar-row"><div class="lab">128K<small>context</small></div><div style="display:grid;gap:2px"><div class="bar-track" data-tip="Qwen4 Q6, 128K: 79.7 s"><div class="bar-fill b2" style="width:calc((100% - 96px)*0.4950)"></div><span class="bar-val">79.7 s</span></div><div class="bar-track" data-tip="Flash-Next, 128K: 160.8 s"><div class="bar-fill " style="width:calc((100% - 96px)*0.9988)"></div><span class="bar-val">160.8 s</span></div></div></div></div></div>
+    <div class="panel"><div class="p-head"><span class="p-title">Wired memory</span><span class="p-meta"><span class="dir">↓ lower is better</span></span></div>
+    <div class="bars"><div class="bar-row"><div class="lab">After boot<small>text-only</small></div><div style="display:grid;gap:2px"><div class="bar-track" data-tip="Qwen4 Q6, After boot: 36.4 GB"><div class="bar-fill b2" style="width:calc((100% - 96px)*0.2844)"></div><span class="bar-val">36.4 GB</span></div><div class="bar-track" data-tip="Flash-Next, After boot: 76.1 GB"><div class="bar-fill " style="width:calc((100% - 96px)*0.5945)"></div><span class="bar-val">76.1 GB</span></div></div></div><div class="bar-row"><div class="lab">After boot<small>with vision</small></div><div style="display:grid;gap:2px"><div class="bar-track" data-tip="Qwen4 Q6, After boot: 37.4 GB"><div class="bar-fill b2" style="width:calc((100% - 96px)*0.2922)"></div><span class="bar-val">37.4 GB</span></div><div class="bar-track" data-tip="Flash-Next, After boot: 77.0 GB"><div class="bar-fill " style="width:calc((100% - 96px)*0.6016)"></div><span class="bar-val">77.0 GB</span></div></div></div><div class="bar-row"><div class="lab">Peak, 3D sessions<small>with vision, 2400 s limit</small></div><div style="display:grid;gap:2px"><div class="bar-track" data-tip="Qwen4 Q6, Peak, 3D sessions: 45.5 GB"><div class="bar-fill b2" style="width:calc((100% - 96px)*0.3555)"></div><span class="bar-val">45.5 GB</span></div><div class="bar-track" data-tip="Flash-Next, Peak, 3D sessions: 98.4 GB"><div class="bar-fill " style="width:calc((100% - 96px)*0.7688)"></div><span class="bar-val">98.4 GB</span></div></div></div></div>
+    <p class="p-interp">The scale ends at the 128 GB of the machine.</p></div>
+    <div class="panel"><div class="p-head"><span class="p-title">Start of a warm tool turn</span><span class="p-meta"><span class="dir">↓ lower is better</span></span></div>
+    <div class="bars"><div class="bar-row"><div class="lab">32K<small>context</small></div><div style="display:grid;gap:2px"><div class="bar-track" data-tip="Qwen4 Q6, 32K: 0.73 s"><div class="bar-fill b2" style="width:calc((100% - 96px)*0.4562)"></div><span class="bar-val">0.73 s</span></div><div class="bar-track" data-tip="Flash-Next, 32K: 1.44 s"><div class="bar-fill " style="width:calc((100% - 96px)*0.9000)"></div><span class="bar-val">1.44 s</span></div></div></div><div class="bar-row"><div class="lab">128K<small>context</small></div><div style="display:grid;gap:2px"><div class="bar-track" data-tip="Qwen4 Q6, 128K: 0.78 s"><div class="bar-fill b2" style="width:calc((100% - 96px)*0.4875)"></div><span class="bar-val">0.78 s</span></div><div class="bar-track" data-tip="Flash-Next, 128K: 1.53 s"><div class="bar-fill " style="width:calc((100% - 96px)*0.9562)"></div><span class="bar-val">1.53 s</span></div></div></div></div></div>
+  </div>
+</section>
+
+<section class="block" id="quality">
+  <h2 class="sec">Quality</h2>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>Suite</th><th>Qwen4 Q6</th><th>Flash-Next</th></tr></thead><tbody>
+    <tr><td>GPQA, 50 questions</td><td>40</td><td>42</td></tr>
+    <tr><td>LiveCodeBench, 50 questions</td><td>40</td><td>46</td></tr>
+    <tr><td>HumanEval, 164 tasks, with the prompt imports</td><td>158</td><td>155</td></tr>
+    <tr><td>Tool-call sessions, 20</td><td>20</td><td>20</td></tr>
+    <tr><td>Portuguese answers with a foreign script</td><td>1 of 30</td><td>0 of 30</td></tr>
+  </tbody></table></div>
+  <p class="foot-note">One suite of 50 questions has a standard deviation of about 2.8 questions, so small gaps are noise.</p>
+</section>
+
+<section class="block" id="agents">
+  <h2 class="sec">Agents: a tie, with more tokens</h2>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>Measure</th><th>Qwen4 Q6</th><th>Flash-Next</th></tr></thead><tbody>
+    <tr><td>Agent matrix, 40 sessions done</td><td>38</td><td>38</td></tr>
+    <tr><td>Terminal-Bench 2.1, 89 tasks</td><td>58 (65.2%)</td><td>57 (64.0%)</td></tr>
+    <tr><td>Claude Code pair, plain, median time</td><td>286 s</td><td>205 s</td></tr>
+    <tr><td>Claude Code pair, plain, median output tokens</td><td>28,247</td><td>11,688</td></tr>
+  </tbody></table></div>
+  <ul class="reads">
+    <li><b>In Claude Code it ends later.</b> It writes 2.4× the tokens, and that cancels the faster decode.</li>
+    <li><b>The Terminal-Bench runs are not identical.</b> Flash-Next ran in October on Splash 1.4.0. The paired test finds no difference (p = 1.0).</li>
+  </ul>
+</section>
+
+<section class="block" id="open">
+  <h2 class="sec">Still open</h2>
+  <div class="vcards">
+    <div class="vc"><span class="pill mid"><i></i>user decides</span><b>Language LoRA</b><span class="d">With the LoRA on Splash 1.8.1, 1 of 90 answers had a foreign script (0.011). The limit is 0.010. Without it, 5 of 90. The difference is not significant (p = 0.21).</span></div>
+    <div class="vc"><span class="pill mid"><i></i>partial</span><b>Longtail-SWE</b><span class="d">Only a 3-task check ran, on Splash 1.8.2: 1 passed, 2 hit the 1 h limit. The pass is flagged, because the agent fetched the source repository from GitHub. This is not a score.</span></div>
+    <div class="vc"><span class="pill mid"><i></i>pending votes</span><b>3D with vision</b><span class="d">With vision and a 2400 s limit, 9 of 9 pages run, against 8 of 9 for Flash-Next. The user's blind votes are missing.</span></div>
+  </div>
+  <p class="s-note">Full tables and method: <a href="qwen4-specialist-2026-12.html">the specialist report</a>.</p>
+</section>
+
+<footer>One Mac Studio M4 Max, 128 GB, one model served at a time. Results from this rig, not vendor numbers. Updated 2026-12-16.</footer>
+</div>
+<div id="tip" role="tooltip"></div>
+<script>
+(function(){
+  var root=document.documentElement,btn=document.getElementById('themeBtn'),modes=['auto','light','dark'],i=0;
+  btn.addEventListener('click',function(){i=(i+1)%3;if(i)root.setAttribute('data-theme',modes[i]);else root.removeAttribute('data-theme');btn.textContent='theme: '+modes[i]});
+  var tip=document.getElementById('tip');
+  document.querySelectorAll('[data-tip]').forEach(function(n){
+    n.addEventListener('mousemove',function(e){tip.textContent=n.getAttribute('data-tip');tip.style.opacity=1;tip.style.left=Math.min(e.clientX+12,innerWidth-290)+'px';tip.style.top=(e.clientY+14)+'px'});
+    n.addEventListener('mouseleave',function(){tip.style.opacity=0})});
+})();
+</script>
+</body>
+</html>
