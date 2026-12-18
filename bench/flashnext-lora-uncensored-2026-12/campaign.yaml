@@ -5,7 +5,7 @@ track: flash-next
 created: '2026-12-16'
 started: null
 finished: null
-question: Does the huihui v2 abliteration, applied as a PEFT LoRA on Splash 1.8.2, remove the refusals of the driver's pack with a Q8_0 n-gram table, at no loss of quality and at most 10% of speed?
+question: Does the mrfakename abliteration LoRA, applied as a PEFT LoRA on Splash 1.8.2, remove the refusals of the Swift 1.5 driver's pack with a Q8_0 n-gram table, at no loss of quality, at most 1.10x of the thinking tokens and at most 10% of speed? If it fails, does the z4 pack (Swift 1.5 Heretic v2) with the Q8_0 table pass?
 verdict: ''
 models: [qwen3.8-flash-next]
 runtimes: [splash-1.8.2]
@@ -18,11 +18,11 @@ links:
   reports: []
   demos: []
   prs: []
-  branch: bench/flashnext-lora-uncensored
+  branch: bench/flashnext-lora-uncensored-run
   references:
-  - https://huggingface.co/nazeshinjite/Qwen3.8-Flash-Next-Abliterated-LoRA
+  - https://huggingface.co/mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF
   - https://github.com/incoai/splash/blob/1.8.2/docs/models.md#lora-adapters
 depends_on: [flashnext-ngram-q8-2026-12]
 superseded_by: null
 parts: []
-notes: 'Needs pack t8 and the t8k battery of flashnext-ngram-q8-2026-12, which has not run. The GGUF LoRA stores the GDN output columns in the order of llama.cpp: the conversion to PEFT must undo it. Checked on 2026-12-16 against the BF16 base weights.'
+notes: 'Changed on 2026-12-18, with the approval of the user. The huihui v2 LoRA of nazeshinjite answers HTTP 401 since 2026-12-17 and no local copy exists; the mrfakename LoRA (rank 1, strength 1.6, the same 96 tensors) replaces it. The goal is a Flash-Next trained for less thinking without refusals, so thinking tokens became a rule (at most 1.10x of t8k) and z8k (z4 with the Q8_0 table) is a conditional second arm. The refusal probe uses a cap of 8192 tokens. The GGUF LoRA stores the GDN output columns in the order of llama.cpp: the conversion to PEFT must undo it. The base t8k results are in flashnext-ngram-q8-2026-12 (done on 2026-12-17). No queue starts on the rig before qwen4-kvark-tbench-2026-12 ends.'
