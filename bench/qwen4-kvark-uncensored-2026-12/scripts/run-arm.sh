@@ -4,6 +4,8 @@
 # usage: run-arm.sh <arm> <ctx> [args of the RC, e.g. --tag X --exec CMD --print]
 #   sph  Kvark-Sparkle-2.1 Q8_0 (control)        hvh  Heretic v3 UD-Q8_K_XL + Kvark LoRA
 #   hch  HauhauCS Balanced Q8_K_P + Kvark LoRA   qkh  Qwen4-35B-A3B base UD-Q8_K_XL + Kvark LoRA (diagnosis)
+#   q8h  Qwen4-35B-A3B base UD-Q8_K_XL, no adapter (reference; used by qwen4-kvark-tbench-2026-12)
+# ARM_OUT_DIR: the campaign folder that gets results/ and logs/ (default: this campaign).
 # Effort high and the sampling Qwen recommends, as in qwen4-less-thinking-2026-12, whose sph and q8h results are the
 # controls. LORA_DIR is the folder of the PEFT adapter (default: the pinned snapshot in the Hugging Face cache).
 # Exit 64: unknown arm; 66: no adapter in LORA_DIR.
@@ -15,6 +17,7 @@ LORA_SNAP="models--Egzakta--Kvark-Sparkle-2.1-35B-A3B-LoRA/snapshots/f2e9a2d33df
 LORA="${LORA_DIR:-${HF_HOME:-$HOME/.cache/huggingface}/hub/$LORA_SNAP}"
 case "$ARM" in
   sph) RC_ARM=spk; LORA="" ;;
+  q8h) RC_ARM=q8k; LORA="" ;;
   hvh) RC_ARM=hvk ;;
   hch) RC_ARM=hck ;;
   qkh) RC_ARM=q8k ;;
@@ -37,7 +40,8 @@ for kv in temperature=1.0 top_p=0.95 top_k=20 min_p=0 presence_penalty=0 frequen
 done
 [[ -n "$LORA" ]] && { XARGS="$XARGS --lora $LORA"; REVX="$REVX-kvark21"; }
 SAMPLING="--temperature 1.0 --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0 --repetition-penalty 1.0"
-export FLASHNEXT_RESULTS_DIR="$HERE/results" FLASHNEXT_LOGS_DIR="$HERE/logs"
+OUT="${ARM_OUT_DIR:-$HERE}"
+export FLASHNEXT_RESULTS_DIR="$OUT/results" FLASHNEXT_LOGS_DIR="$OUT/logs"
 export QF_SPLASH_TAG=1.8.2 FLASHNEXT_SPLASH_XARGS="$XARGS" FLASHNEXT_SPLASH_REVX="$REVX" FLASHNEXT_EFFORT=high
 export AB_T1_SAMPLING="$SAMPLING" TOOLCALL_SAMPLING="$SAMPLING"
 exec bash "$RC" "$RC_ARM" "$@"

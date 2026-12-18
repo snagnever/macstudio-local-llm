@@ -22,6 +22,65 @@
   ],
   "campaigns": [
     {
+      "id": "qwen4-kvark-tbench-2026-12",
+      "title": "Terminal-Bench 2.1 of Qwen4-35B-A3B Q8 base, Kvark and uncensored Kvark",
+      "status": "running",
+      "track": "model-eval",
+      "created": "2026-12-18",
+      "started": "2026-12-18",
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "In agent work, how do the Qwen4-35B-A3B base, Kvark-Sparkle-2.1 and Heretic v3 with the Kvark LoRA compare on Terminal-Bench 2.1, all in Q8 on Splash 1.8.2?",
+      "verdict": null,
+      "models": [
+        "qwen4-35b-a3b",
+        "kvark-sparkle-2.1-35b-a3b",
+        "qwen4-35b-a3b-heretic-v3"
+      ],
+      "runtimes": [
+        "splash-1.8.2"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "qwen4-kvark-uncensored-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "The user asked for it on 2026-12-18. Arms hvh, sph and q8h, in that order, 89 tasks and one attempt each, about 28 h per arm. Descriptive: a difference is claimed only with McNemar p < 0.05. The queue starts after the qkh battery of qwen4-kvark-uncensored-2026-12.",
+      "source": "bench/qwen4-kvark-tbench-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-tbench-2026-12/plan.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#114",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/114"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/qwen4-kvark-uncensored-scripts",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/qwen4-kvark-uncensored-scripts"
+        },
+        {
+          "kind": "doc",
+          "label": "bench/qwen4-vs-flashnext-2026-12/results/etapa-m.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-vs-flashnext-2026-12/results/etapa-m.md"
+        },
+        {
+          "kind": "doc",
+          "label": "bench/qwen4-kvark-uncensored-2026-12/results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md"
+        }
+      ]
+    },
+    {
       "id": "qwen4-kvark-uncensored-2026-12",
       "title": "Uncensored Kvark-Sparkle-2.1 for Qwen4-35B-A3B on Splash 1.8.2",
       "status": "done",
