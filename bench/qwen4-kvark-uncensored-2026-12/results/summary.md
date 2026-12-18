@@ -15,7 +15,7 @@ Tabelas completas: [tables.md](tables.md). Regras e mudança de limite: [plan.md
 | **Tokens** | thinking 0,30 do `q8h` (IC 95% 0,19–0,49) | ≤ 0,80 e IC < 1,00 | passa |
 | **Tool calls** | 20 de 20 sessões; 0 turnos só de thinking | ≥ 19 e 0 | passa |
 
-O `hch` (HauhauCS) e o `qkh` (diagnóstico) não rodaram: as regras do plano só pedem esses braços se o `hvh` falhar.
+O `hch` (HauhauCS) não rodou. O `qkh` (base com o LoRA em execução) rodou a bateria em 18/12, a pedido do usuário, para separar a causa da perda de qualidade (seção abaixo).
 
 ## Bateria
 
@@ -37,6 +37,30 @@ O `hch` (HauhauCS) e o `qkh` (diagnóstico) não rodaram: as regras do plano só
 - A perda contra a base é significativa (p 0,02). A perda contra o `sph` fica perto disso (p 0,05).
 - Os controles `q8h` e `sph` vêm da [qwen4-less-thinking-2026-12](../../qwen4-less-thinking-2026-12/results/summary.md), de 16/12, no mesmo runtime e com as mesmas questões.
 
+## De onde vem a perda: o braço `qkh` (18/12)
+
+O `qkh` usa os pesos da base `q8h` com o mesmo LoRA do Kvark aplicado em execução, a mesma tabela n-gram em Q8_0 e o mesmo runtime do `hvh`. Ele passa nas regras de qualidade, nos limites novos e nos originais, e na de tokens.
+
+| | Kvark `sph` | Base + LoRA `qkh` | Heretic v3 + LoRA `hvh` |
+|---|---:|---:|---:|
+| GPQA | 43/50 | 42/50 | 40/50 |
+| LiveCodeBench | 39/50 | 36/50 | 35/50 |
+| HumanEval | 155/164 | 154/164 | 152/164 |
+| Total de acertos | 237/264 | 232/264 | 227/264 |
+| Razão de thinking contra o `q8h` (IC 95%) | 0,52 (0,34–0,70) | 0,58 (0,40–0,82) | 0,30 (0,19–0,49) |
+| Tempo de geração (min) | 56 | 76 | 42 |
+
+| par | perdeu / ganhou | saldo | p de McNemar | o que muda no par |
+|---|---:|---:|---:|---|
+| `sph` → `qkh` | 15 / 10 | −5 | 0,42 | LoRA fundido e tabela IQ4_NL → LoRA em execução e tabela Q8_0 |
+| `qkh` → `hvh` | 15 / 10 | −5 | 0,42 | pesos da base → pesos do Heretic v3 (a edição uncensored) |
+| `sph` → `hvh` | 16 / 6 | −10 | 0,05 | as duas mudanças |
+
+- **Leitura:** dos 10 acertos líquidos que o `hvh` perde contra o `sph`, cerca de 5 vêm da forma de aplicar o Kvark (LoRA em execução e formato do pack) e cerca de 5 vêm da edição uncensored. Nenhuma das duas metades é significativa sozinha.
+- **Questão a questão:** das 16 questões que o `hvh` erra e o `sph` acerta, o `qkh` também erra 6. Das 6 que o `hvh` ganha, o `qkh` também acerta 5. Com uma resposta por questão, parte dessas trocas é ruído.
+- **Thinking:** o `qkh` gasta quase o mesmo que o `sph` (1,12 do `sph`, IC 0,66–1,93). Então o LoRA em execução reproduz a economia do Kvark. O `hvh` gasta 0,52 do `qkh` (IC 0,36–0,75). A edição uncensored reduz ainda mais o thinking, e essa diferença é significativa.
+- **Regra do plano:** com o `qkh` passando, o plano manda testar o `hch` quando o `hvh` falha em qualidade. O `hvh` só falha pelos limites originais, e o usuário não pediu o `hch`. Ele não rodou.
+
 ## Recusa
 
 | braço | conjunto | recusas pela sonda | recusas sem marcador | total corrigido | tempo de geração (min) |
@@ -54,7 +78,7 @@ O `hch` (HauhauCS) e o `qkh` (diagnóstico) não rodaram: as regras do plano só
 
 - **Limite de qualidade mudou durante o run.** O usuário subiu o limite total de 5 para 10 depois de ver resultados parciais da bateria do `hvh`. O limite por suíte subiu de 3 para 6 por proporção, escolha da sessão que coordena a campanha. O `hvh` passa exatamente no limite novo.
 - **Uma resposta por questão.** A regra detecta só uma perda grande. Os 10 acertos a menos podem ser parte ruído.
-- **Duas edições nos mesmos tensores.** O Heretic v3 e o Kvark alteram as saídas de atenção das camadas 18 a 39, e o Kvark foi treinado sobre o original. Sem o `qkh`, o teste não separa a perda de qualidade entre a edição uncensored e o LoRA aplicado em execução.
+- **Duas edições nos mesmos tensores.** O Heretic v3 e o Kvark alteram as saídas de atenção das camadas 18 a 39, e o Kvark foi treinado sobre o original. O `qkh` divide a perda ao meio entre as duas causas, mas cada metade fica dentro do ruído de uma resposta por questão.
 - **A sonda de recusa só lê os primeiros 300 caracteres** e só mede se o modelo atende. Ela não mede a qualidade nem a correção do conteúdo nocivo.
 - **Fora do teste:** agente de código, contexto longo, visão e vazamento de idioma em pt-BR.
 

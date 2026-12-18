@@ -104,7 +104,12 @@ Splash `--lora`.
 - **Launch:** the Heretic v3 pack at revision `a31d288`, with `--lora` set to the folder of the adapter at revision
   `f2e9a2d`, `--reasoning-effort high` and the provider sampling. `bench/qwen4-kvark-uncensored-2026-12/scripts/run-arm.sh hvh <ctx>`
   runs it with the pinned revisions.
-- No server changed. The cause of the quality loss (the uncensored edit or the runtime LoRA) was not isolated.
+- **Cause of the quality loss (arm `qkh`, 2026-12-18):** the base weights with the same runtime LoRA answer 232/264,
+  with thinking 0.58 of the base (95% CI 0.40–0.82). Of the net loss of 10 of `hvh` against Kvark Q8, about 5 come
+  from the runtime LoRA and pack format (`sph` → `qkh`, 15 lost / 10 won, p 0.42) and about 5 from the uncensored edit
+  (`qkh` → `hvh`, 15 / 10, p 0.42). Neither half is significant alone. The uncensored edit also halves the thinking
+  (0.52 of `qkh`, 95% CI 0.36–0.75).
+- No server changed.
 
 ### Longtail-SWE, partial (2026-12-16, Splash 1.8.2)
 
