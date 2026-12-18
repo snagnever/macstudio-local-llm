@@ -42,7 +42,8 @@ links:
   plans:
   - plan.md
   summary: results/summary.md
-  reports: []
+  reports:
+  - qwen4-kvark-uncensored-2026-12.html
   demos: []
   prs: [113, 114]
   branch: bench/qwen4-kvark-uncensored-scripts

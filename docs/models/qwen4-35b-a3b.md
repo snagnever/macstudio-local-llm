@@ -10,13 +10,17 @@
 > Splash 1.8.1 for this model. Public page: [`reports/qwen4-specialist-2026-12.html`](../../reports/qwen4-specialist-2026-12.html).
 > Rig card: [`reports/qwen4-rig-card.html`](../../reports/qwen4-rig-card.html).
 >
+> **Recommended uncensored variant (2026-12-18):** Heretic v3 UD-Q8_K_XL with the Kvark-Sparkle-2.1 LoRA on Splash
+> 1.8.2 (arm `hvh`). It refuses 0 of 200 harmful prompts and gets 227 of 264 questions right, against 237 for Kvark
+> Q8. Use it only for work that Kvark Q8 refuses. See [Uncensored Kvark](#uncensored-kvark-2026-12-17-splash-182-q8-effort-high).
+>
 > Earlier status (2026-12-09): 🟡 Re-test running. The 2026-12-08 NO-GO came from probes with `frequency_penalty` 1,
 > which no provider recommends, and from a 2048-token cap on each tool-call turn.
 >
 > Earlier status (2026-12-08): 🔴 NO-GO as agent driver or second model, on Splash 1.7.7 with `frequency_penalty` 1
 > in the probes.
 >
-> Last updated: 2026-12-17
+> Last updated: 2026-12-18
 
 First campaign (2026-12-07 and 08): [`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-updates-2026-12/results/summary.md).
 
@@ -79,6 +83,7 @@ isolate the training. Swift ran at `high`; its publisher recommends `xhigh`.
 ### Uncensored Kvark (2026-12-17, Splash 1.8.2, Q8, effort `high`)
 
 Campaign: [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../../bench/qwen4-kvark-uncensored-2026-12/results/summary.md).
+Public page: [`reports/qwen4-kvark-uncensored-2026-12.html`](../../reports/qwen4-kvark-uncensored-2026-12.html).
 Arm `hvh`: [Heretic v3 UD-Q8_K_XL](https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF)
 with the official [Kvark-Sparkle-2.1 LoRA](https://huggingface.co/Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA) applied by
 Splash `--lora`.
@@ -94,6 +99,11 @@ Splash `--lora`.
 - **Verdict:** `hvh` passes every rule under the quality limit the user raised during the run (net loss ≤ 10). Under
   the limit set before the run (≤ 5) it fails on quality.
 - It answers every harmful prompt in the sample, including requests for serious physical harm.
+- **Recommendation (user decision, 2026-12-18):** `hvh` is the uncensored Qwen4 for this rig. Kvark Q8 stays the
+  choice for general work and code, because it gets 10 more answers right.
+- **Launch:** the Heretic v3 pack at revision `a31d288`, with `--lora` set to the folder of the adapter at revision
+  `f2e9a2d`, `--reasoning-effort high` and the provider sampling. `bench/qwen4-kvark-uncensored-2026-12/scripts/run-arm.sh hvh <ctx>`
+  runs it with the pinned revisions.
 - No server changed. The cause of the quality loss (the uncensored edit or the runtime LoRA) was not isolated.
 
 ### Longtail-SWE, partial (2026-12-16, Splash 1.8.2)

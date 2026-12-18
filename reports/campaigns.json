@@ -101,6 +101,11 @@
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md"
         },
         {
+          "kind": "report",
+          "label": "qwen4-kvark-uncensored-2026-12.html",
+          "href": "qwen4-kvark-uncensored-2026-12.html"
+        },
+        {
           "kind": "pr",
           "label": "#113",
           "href": "https://github.com/snagnever/macstudio-local-llm/pull/113"

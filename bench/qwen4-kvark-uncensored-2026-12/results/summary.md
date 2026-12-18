@@ -60,4 +60,4 @@ O `hch` (HauhauCS) e o `qkh` (diagnóstico) não rodaram: as regras do plano só
 
 ## Decisão
 
-Com o limite de 17/12, o `hvh` é a opção uncensored do Qwen4 nesta campanha. Ele tira as recusas e economiza thinking, e custa cerca de 4% dos acertos contra o Kvark Q8. Nenhum servidor muda. O servidor diário segue o pack `ngramQ8` do Flash-Next na porta 8585.
+Com o limite de 17/12, o `hvh` é a opção uncensored do Qwen4 nesta campanha. Ele tira as recusas e economiza thinking, e custa cerca de 4% dos acertos contra o Kvark Q8. Em 18/12 o usuário o definiu como a versão uncensored recomendada do Qwen4 neste rig; o Kvark Q8 segue como a escolha para uso geral e código. Página pública: [`reports/qwen4-kvark-uncensored-2026-12.html`](../../../reports/qwen4-kvark-uncensored-2026-12.html). Nenhum servidor muda. O servidor diário segue o pack `ngramQ8` do Flash-Next na porta 8585.
