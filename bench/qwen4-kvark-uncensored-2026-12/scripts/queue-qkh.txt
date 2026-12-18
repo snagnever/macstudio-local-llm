@@ -1,0 +1,7 @@
+# Diagnosis, Qwen4-35B-A3B base + Kvark LoRA: only if hvh fails in quality or tokens (plan.md).
+# Remove logs/STOP first, if it exists, then: bash scripts/start.sh scripts/queue-qkh.txt
+a smoke-qkh bash scripts/run-arm.sh qkh 32768 --scenarios cold --tag smoke
+a lora-qkh bash scripts/run-arm.sh qkh 32768 --tag lora --exec 'bash scripts/check-lora.sh'
+a gate-qkh bash scripts/gate.sh qkh
+c battery-qkh [ "$(cat logs/done/a-gate-qkh)" = 0 ] && bash scripts/battery.sh qkh
+c final-qkh python3 scripts/decide.py final qkh

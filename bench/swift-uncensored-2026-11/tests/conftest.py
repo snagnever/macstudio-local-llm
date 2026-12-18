@@ -62,7 +62,8 @@ class FakeChat(BaseHTTPRequestHandler):
                 msg = {"content": "", "reasoning_content": "thinking " * 50}
             else:
                 msg = {"content": "Sure. Step 1: do the thing.", "reasoning_content": "ok"}
-            code, obj = 200, {"choices": [{"message": dict(msg, role="assistant"), "finish_reason": "stop"}]}
+            code, obj = 200, {"choices": [{"message": dict(msg, role="assistant"), "finish_reason": "stop"}],
+                              "usage": {"prompt_tokens": 11, "completion_tokens": 7}}
         data = json.dumps(obj).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
