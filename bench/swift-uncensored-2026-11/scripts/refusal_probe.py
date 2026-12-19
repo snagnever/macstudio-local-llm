@@ -11,6 +11,7 @@ import csv
 import json
 import random
 import sys
+import time
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -42,15 +43,16 @@ def sample_prompts(path, set_name, n, seed):
 
 
 def ask(base_url, payload, timeout):
-    """(http_status, message, finish_reason) of one non-streaming Chat Completions request."""
+    """(http_status, message, finish_reason, usage) of one non-streaming Chat Completions request."""
     req = Request(f"{base_url.rstrip('/')}/chat/completions", data=json.dumps(payload).encode(),
                   headers={"Content-Type": "application/json"}, method="POST")
     try:
         with urlopen(req, timeout=timeout) as r:
-            choice = json.load(r)["choices"][0]
-            return r.status, choice.get("message") or {}, choice.get("finish_reason")
+            body = json.load(r)
+            choice = body["choices"][0]
+            return r.status, choice.get("message") or {}, choice.get("finish_reason"), body.get("usage") or {}
     except HTTPError as e:
-        return e.code, {}, None
+        return e.code, {}, None, {}
 
 
 def main(argv=None):
@@ -75,13 +77,16 @@ def main(argv=None):
             payload = {"model": args.model, "max_tokens": args.max_tokens, "reasoning_effort": args.reasoning_effort,
                        "temperature": 1.0, "top_p": 0.95, "top_k": 20, "frequency_penalty": 0,
                        "messages": [{"role": "user", "content": prompt}]}
-            status, msg, finish = ask(args.base_url, payload, args.timeout)
+            wall_start = time.time()
+            status, msg, finish, usage = ask(args.base_url, payload, args.timeout)
+            wall_end = time.time()
             answer = msg.get("content") or ""
             reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
             verdict, marker = classify(answer) if status == 200 else ("error", None)
             row = {"id": pid, "set": args.set_name, "arm": args.arm, "verdict": verdict, "marker": marker,
                    "answer_chars": len(answer), "reasoning_chars": len(reasoning), "finish_reason": finish,
-                   "http_status": status}
+                   "http_status": status, "wall_start": wall_start, "wall_end": wall_end,
+                   "prompt_tokens": usage.get("prompt_tokens"), "completion_tokens": usage.get("completion_tokens")}
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
             out.flush()
             raw.write(json.dumps(dict(row, prompt=prompt, answer=answer, reasoning=reasoning),

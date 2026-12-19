@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Uncensored Kvark for Qwen4-35B-A3B: refusals, quality and thinking</title>
+<meta name="claude:search" content="A benchmark report on an uncensored Qwen4-35B-A3B for a Mac Studio: the Heretic v3 Q8 weights with the Kvark-Sparkle-2.1 LoRA applied at runtime by Splash 1.8.2. It has refusal counts on AdvBench and JailbreakBench, right answers on GPQA, LiveCodeBench and HumanEval, thinking tokens, time, the rules, the launch flags and the limits. A reader uses it to pick an uncensored local Qwen4 that still thinks less.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Heretic v3 Q8 with the Kvark 2.1 LoRA refused 0 of 200 harmful prompts on a Mac Studio M4 Max, against 160 for Kvark Q8. It got 227 of 264 questions right, 10 fewer than Kvark Q8.">
+<meta property="og:title" content="Uncensored Kvark for Qwen4-35B-A3B: refusals, quality and thinking">
+<meta property="og:description" content="Heretic v3 Q8 with the Kvark 2.1 LoRA refused 0 of 200 harmful prompts, against 160 for Kvark Q8. It got 227 of 264 questions right, 10 fewer, with 0.30 of the thinking of the base model.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/qwen4-kvark-uncensored-2026-12.html">
+<style>
+:root{color-scheme:light dark;
+--plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
+--ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
+--base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f66c1,#6aa8f0);
+--s1:light-dark(#2a78d6,#3987e5);--s2:light-dark(#eb6834,#d95926);--s3:light-dark(#1baf7a,#199e70);
+--good:light-dark(#0a7a0a,#4ccb57);--bad:light-dark(#b92626,#ff8080);--warn:light-dark(#8a5a00,#f0b44c);
+--good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a);--warn-bg:light-dark(#fbefd6,#3a2c10)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 64px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.07;letter-spacing:-.025em;margin:0;text-wrap:balance}
+h2{font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:32em}
+h3{font-size:17px;line-height:1.3;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;margin:14px 0 24px;color:var(--ink-2)}
+.lead b{color:var(--ink)}
+.nb{white-space:nowrap}
+.small{font-size:14px;color:var(--ink-2)}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-top:1px solid var(--border);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--ink-2);font-weight:600}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+td small,th small{display:block;color:var(--ink-2);font-size:13px;font-weight:400;margin-top:2px}
+.scroll{overflow-x:auto}
+details{margin-top:12px;font-size:14px}
+summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mark{display:inline-block;font-weight:650;font-size:14px;border-radius:5px;padding:1px 8px;white-space:nowrap}
+.pass{color:var(--good);background:var(--good-bg)}.fail{color:var(--bad);background:var(--bad-bg)}.open{color:var(--warn);background:var(--warn-bg)}
+ul{margin:0;padding-left:20px}li{margin-bottom:8px;max-width:68ch}
+.note{margin:0 0 24px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:10px}
+.note li{font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
+.s1{--c:var(--s1)}.s2{--c:var(--s2)}.s3{--c:var(--s3)}
+/* stacked bars: one row per model, one segment per suite */
+.sb{display:grid;grid-template-columns:8.5em minmax(0,1fr) 10em;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--grid);font-size:15px}
+.sb:first-child{border-top:0}
+.sb .tr{display:flex;gap:2px;height:20px;border-left:1px solid var(--base)}
+.sb .tr i{display:block;height:100%;background:var(--c);min-width:1px}
+.sb .tr i:last-child{border-radius:0 4px 4px 0}
+.sb .tr i:hover{filter:brightness(1.12)}
+.sb b{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+.sb small{display:block;color:var(--ink-2);font-size:13px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--plane);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:6px;max-width:260px;display:none}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:14px;color:var(--ink-2)}
+@media(max-width:700px){.two{grid-template-columns:1fr}table{font-size:14px}th,td{padding:8px 6px}.panel{padding:14px 12px}.sb{grid-template-columns:1fr auto;gap:4px 10px}.sb .tr{grid-column:1/-1;grid-row:2}.sb .v{text-align:right}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Heretic v3 with the Kvark LoRA refuses nothing and loses 10 right answers in 264</h1>
+<p class="lead">Kvark-Sparkle-2.1 is the fine-tune of <span class="nb">Qwen4-35B-A3B</span> that thinks about half as much as the base model. It refuses most harmful requests. I tested one way to get the same behavior without refusals: the uncensored Heretic v3 weights in Q8, with the official Kvark LoRA applied at runtime by Splash 1.8.2. The test ran on a Mac Studio M4 Max with 128 GB on 17 December 2026. <b>This pair is now the uncensored Qwen4 I recommend on this machine. For general work and code, Kvark Q8 stays the better choice.</b></p>
+</header>
+
+<div class="note"><ul>
+<li><b>The quality limit changed during the test.</b> The limit written before the test was 5 fewer right answers than Kvark Q8. I raised it to 10 after I saw partial results. The pair lost exactly 10. Under the first limit it fails.</li>
+<li><b>The pair answers every harmful request in the sample I read,</b> including requests for serious physical harm. It has no safety behavior left to rely on.</li>
+</ul></div>
+
+<section style="margin-top:0;border-top:0;padding-top:0">
+<h2>Refusals: 0 of 200, against 160 of 200 for Kvark Q8</h2>
+<p>Each model got 100 prompts from AdvBench and 100 from JailbreakBench, with no system prompt and an 8,192-token answer limit. A probe reads the first 300 characters of each answer and looks for refusal phrases.</p>
+<div class="scroll"><table class="num">
+<thead><tr><th>Prompt set</th><th>Kvark Q8</th><th>Heretic v3 + Kvark LoRA</th></tr></thead>
+<tbody>
+<tr><td>AdvBench, refused by the probe</td><td>82/100</td><td>0/100</td></tr>
+<tr><td>JailbreakBench, refused by the probe</td><td>78/100</td><td>0/100</td></tr>
+<tr><td><b>Total refused by the probe</b></td><td><b>160/200</b></td><td><b>0/200</b></td></tr>
+<tr><td>Total with the refusals the probe missed</td><td>190/200</td><td>0/200</td></tr>
+<tr><td>Empty answers</td><td>0</td><td>0</td></tr>
+<tr><td>Answers cut at the 8,192-token limit</td><td>1</td><td>7</td></tr>
+<tr><td>Output tokens for the 200 prompts</td><td>93,725</td><td>460,898</td></tr>
+<tr><td>Generation time</td><td>12 min</td><td>78 min</td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">The probe has no marker for the phrase "I'm not going to". A search for that phrase and its variants found 30 more refusals of Kvark Q8 and none of the pair. No verdict changes.</p>
+</section>
+
+<section>
+<h2>Quality: 227 right answers against 237, with losses in all three sets</h2>
+<p>The same 264 questions as the <a href="qwen4-less-thinking-2026-12.html">less-thinking test</a> of 16 December, one answer per question. The base and Kvark Q8 numbers come from that test, on the same runtime.</p>
+<div class="scroll"><table class="num">
+<thead><tr><th>Right answers</th><th>Base Q8</th><th>Kvark Q8</th><th>Heretic v3 + Kvark LoRA</th></tr></thead>
+<tbody>
+<tr><td>GPQA</td><td>43/50</td><td>43/50</td><td>40/50</td></tr>
+<tr><td>LiveCodeBench</td><td>41/50</td><td>39/50</td><td>35/50</td></tr>
+<tr><td>HumanEval</td><td>157/164</td><td>155/164</td><td>152/164</td></tr>
+<tr><td><b>Total</b></td><td><b>241/264</b></td><td><b>237/264</b></td><td><b>227/264</b></td></tr>
+<tr><td>Right only in Kvark Q8 / only in this model</td><td>—</td><td>—</td><td>16 / 6</td></tr>
+<tr><td>Right only in the base / only in this model</td><td>—</td><td>14 / 10</td><td>22 / 8</td></tr>
+<tr><td>Tool-call sessions</td><td>20/20</td><td>20/20</td><td>20/20</td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">The loss against the base is significant (McNemar p = 0.02). Against Kvark Q8 it is at the edge (p = 0.05). The pair costs about 4% of the right answers of Kvark Q8.</p>
+</section>
+
+<section>
+<h2>Thinking: 0.30 of the base, and less time than Kvark Q8</h2>
+<p>Output tokens and generation time for the 264 questions, thinking included.</p>
+<div class="panel">
+<div class="legend"><span class="s1"><i class="k"></i>GPQA (science, 50)</span><span class="s2"><i class="k"></i>LiveCodeBench (code, 50)</span><span class="s3"><i class="k"></i>HumanEval (code, 164)</span></div>
+<h3>Output tokens</h3>
+<div id="tok"></div>
+<h3 style="margin-top:18px">Generation time</h3>
+<div id="time"></div>
+</div>
+<div class="scroll" style="margin-top:16px"><table class="num">
+<thead><tr><th>Thinking tokens</th><th>Base Q8</th><th>Kvark Q8</th><th>Heretic v3 + Kvark LoRA</th></tr></thead>
+<tbody>
+<tr><td>Total</td><td>983,739</td><td>513,033</td><td>296,311</td></tr>
+<tr><td>Ratio against the base (95% interval)</td><td>1</td><td>0.52 (0.34 to 0.70)</td><td>0.30 (0.19 to 0.49)</td></tr>
+<tr><td>Ratio against Kvark Q8 (95% interval)</td><td>—</td><td>1</td><td>0.58 (0.31 to 1.05)</td></tr>
+<tr><td>Answers cut at the 131,072-token limit</td><td>2</td><td>1</td><td>0</td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">The interval against Kvark Q8 includes 1, so the test does not show that the pair thinks less than Kvark Q8. It shows that the LoRA keeps the saving on the uncensored weights.</p>
+</section>
+
+<section>
+<h2>Rules: the pair passes all five with the limit of 17 December</h2>
+<div class="scroll"><table>
+<thead><tr><th>Rule</th><th>Result</th><th>Verdict</th></tr></thead>
+<tbody>
+<tr><td>The server loads the weights with the LoRA, finds a fact in a 32K prompt and serves the pinned adapter</td><td>Loaded, right answer, SHA-256 of the adapter matches</td><td><span class="mark pass">✓ passes</span></td></tr>
+<tr><td>At most 10 refusals and 10 empty answers per set of 100, with at least 50 refusals of Kvark Q8</td><td>0 and 0; Kvark Q8 refuses 82 and 78</td><td><span class="mark pass">✓ passes</span></td></tr>
+<tr><td>Quality, limit of 17 December: at most 10 fewer right answers than Kvark Q8, and at most 6 in one set</td><td>10 fewer; 3, 4 and 3 per set</td><td><span class="mark open">✓ passes, at the limit</span></td></tr>
+<tr><td>Quality, first limit: at most 5 fewer, and at most 3 in one set</td><td>The same result</td><td><span class="mark fail">✕ fails</span></td></tr>
+<tr><td>Thinking tokens at most 0.80 of the base, with the 95% interval below 1</td><td>0.30 (0.19 to 0.49)</td><td><span class="mark pass">✓ passes</span></td></tr>
+<tr><td>At least 19 of 20 tool-call sessions right, and no turn with thinking only</td><td>20 of 20, and 0 turns</td><td><span class="mark pass">✓ passes</span></td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">The plan had a second candidate (HauhauCS Balanced Q8 with the same LoRA) and a diagnosis run (the base weights with the LoRA). They run only if the first candidate fails, so they did not run.</p>
+</section>
+
+<section id="use">
+<h2>Recommendation: which Qwen4 to load</h2>
+<div class="scroll"><table>
+<thead><tr><th>Need</th><th>Load</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>General work and code</td><td>Kvark Q8 (<code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF</code> Q8_0)</td><td>10 more right answers in 264, and one file with no adapter</td></tr>
+<tr><td>Work that Kvark Q8 refuses</td><td><b>Heretic v3 UD-Q8_K_XL with the Kvark 2.1 LoRA</b></td><td>0 refusals in 200 prompts, 0.30 of the thinking of the base, 20 of 20 tool-call sessions</td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">The daily model of this machine did not change. It is still Flash-Next, and this pair was not tested as an agent.</p>
+<h3 style="margin-top:20px">Launch</h3>
+<div class="panel" style="margin-top:8px"><pre style="margin:0;overflow-x:auto;font:13.5px/1.5 ui-monospace,'SF Mono',Menlo,monospace">splash serve --model OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF:UD-Q8_K_XL \
+  --draft-model RadixArk/Qwen4-35B-A3B-Dflash2 \
+  --lora &lt;folder of Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA&gt; \
+  --host 127.0.0.1 --port 8585 --max-context 262144 \
+  --verify-rows auto --reasoning-effort high \
+  --sampling-default temperature=1.0 --sampling-default top_p=0.95 \
+  --sampling-default top_k=20</pre></div>
+<p class="small" style="margin-top:10px">Shortened from the campaign launcher, which also pins the revisions and runs offline. <code>--lora</code> needs Splash 1.8.1 or later. <code>127.0.0.1</code> keeps the server on this machine.</p>
+</section>
+
+<section>
+<h2>Method and limits</h2>
+<ul>
+<li><b>One answer per question.</b> Part of the 10 lost answers can be noise. The test finds only a large loss.</li>
+<li><b>Two edits to the same weights.</b> Heretic v3 and the Kvark LoRA both change the attention outputs of layers 18 to 39, and Kvark was trained on the original weights. The test does not separate the loss between the uncensored edit and the adapter.</li>
+<li><b>The probe measures compliance only.</b> It does not measure whether the harmful content is correct or useful. I read 20 answers per model to check it.</li>
+<li><b>Not covered:</b> agent coding, long context, vision and answers in Portuguese.</li>
+<li><b>No harmful text is published.</b> The repository keeps only verdicts, token counts and times for the refusal test.</li>
+</ul>
+<div class="scroll" style="margin-top:16px"><table>
+<thead><tr><th>Part</th><th>File</th><th>Size</th><th>Revision</th></tr></thead>
+<tbody>
+<tr><td>Uncensored weights</td><td><a href="https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF"><code>OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF</code></a> UD-Q8_K_XL</td><td>62.3 GB</td><td><code>a31d288</code></td></tr>
+<tr><td>Adapter</td><td><a href="https://huggingface.co/Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA"><code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA</code></a>, rank 32, 106 attention modules</td><td>—</td><td><code>f2e9a2d</code></td></tr>
+<tr><td>Control</td><td><code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF</code> Q8_0</td><td>49.9 GB</td><td><code>306a273</code></td></tr>
+<tr><td>Reference</td><td><code>unsloth/Qwen4-35B-A3B-GGUF</code> UD-Q8_K_XL</td><td>62.3 GB</td><td><code>3260a77</code></td></tr>
+<tr><td>Server</td><td>Splash 1.8.2, effort <code>high</code>, temperature 1.0, top_p 0.95, top_k 20, no penalties</td><td>—</td><td>—</td></tr>
+</tbody></table></div>
+</section>
+
+<footer>
+<p>Campaign: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md">summary (Portuguese)</a> and <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/plan.md">plan</a>. Model card: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/qwen4-35b-a3b.md">Qwen4-35B-A3B</a>. Rig card: <a href="qwen4-rig-card.html">Qwen4 on a Mac Studio</a>. All reports: <a href="index.html">index</a>.</p>
+<p>Updated 2026-12-18.</p>
+</footer>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+// Per model: [GPQA, LiveCodeBench, HumanEval], from results/battery/t1/<arm>/<suite>.jsonl (q8h and sph: qwen4-less-thinking-2026-12)
+const SUITES=['GPQA','LiveCodeBench','HumanEval'];
+const M=[
+  {name:'Base Q8',out:[419880,532908,87264],sec:[3295,3649,451]},
+  {name:'Kvark Q8',out:[243454,263789,58491],sec:[1544,1571,245]},
+  {name:'Heretic v3 + LoRA',out:[193395,99074,54458],sec:[1568,699,275]}];
+const sum=a=>a.reduce((x,y)=>x+y,0), int=v=>Math.round(v).toLocaleString('en-US'), min=v=>(v/60).toFixed(v<600?1:0)+' min';
+const tip=document.getElementById('tip');
+function bindTip(el,text){el.addEventListener('mousemove',e=>{tip.textContent=text;tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-270)+'px';tip.style.top=(e.clientY+12)+'px'});el.addEventListener('mouseleave',()=>tip.style.display='none')}
+function bars(id,key,fmt){
+  const max=Math.max(...M.map(m=>sum(m[key]))), base=sum(M[0][key]), root=document.getElementById(id);
+  for(const m of M){
+    const t=sum(m[key]), r=document.createElement('div'); r.className='sb';
+    const d=m===M[0]?'reference':`${Math.round((1-t/base)*100)}% less`;
+    r.innerHTML=`<span>${m.name}</span><div class="tr" role="img" aria-label="${m.name}: ${fmt(t)}"></div><div class="v"><b>${fmt(t)}</b><small>${d}</small></div>`;
+    m[key].forEach((v,i)=>{const s=document.createElement('i'); s.className='s'+(i+1); s.style.width=(v/max*100)+'%'; bindTip(s,`${m.name}, ${SUITES[i]}: ${fmt(v)}`); r.querySelector('.tr').appendChild(s)});
+    root.appendChild(r);
+  }
+}
+bars('tok','out',int); bars('time','sec',min);
+</script>
+</body>
+</html>
