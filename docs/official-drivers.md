@@ -131,5 +131,16 @@ planned for Flash-Next slot 3 was removed).
 
 - 2026-12-21: `install.sh` moved 17 files (281 GB). Each cache path resolves to the file in `~/rig-drivers/`.
   The daily driver answered a request after the move, with no restart.
-- Not verified: a boot of each launcher from `~/rig-drivers/`, and a boot after `link-cache.sh` rebuilds an empty
-  cache. Both need a stop of the daily driver.
+- 2026-12-21: `SHA256SUMS` has 17 sums. 13 equal the upstream blob name (the SHA-256 that Hugging Face stores).
+  The other 4 are three small files that the cache names by another hash and the shard that was built on this rig.
+- 2026-12-21: each launcher booted from `~/rig-drivers/` on port 8585 and answered one request: `base`, `reduced`,
+  `heretic` and `serve-flashnext.sh`. The model that Splash prepared for `heretic` links the adapter in
+  `~/rig-drivers/qwen4-35b/lora/`. The daily driver runs from `serve-flashnext.sh` since that check.
+- **After a move, slot 3 needs one boot without the adapter.** The first `heretic` boot failed with
+  "the installed model changed during preparation". Splash keeps a record of each prepared pack, and the move
+  changed the files of that record. One boot of the Heretic pack without `--lora` wrote a new record, and the next
+  `heretic` boot passed. The slots without an adapter passed at the first boot.
+- Not verified: a boot after a real loss of the cache. Splash keeps its own links to the cache paths
+  (`~/Library/Application Support/Splash/models/.resolved`), so a boot with an empty `HF_HOME` did not read the
+  cache and proved nothing. `link-cache.sh` writes the same paths again; only the test on a fake cache covers it.
+- Not verified: the answers of each slot against the campaign results. The check sent one arithmetic question.

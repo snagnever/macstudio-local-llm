@@ -27,6 +27,12 @@ The rig serves one model at a time. Stop the running server before you start ano
 Splash loads a model by its Hub ID and revision, so the cache holds a symbolic link to each file here.
 If the cache is cleaned or deleted, run `link-cache.sh`. It writes the missing links. The launchers run it at start.
 
+## After `install.sh` moves a file
+
+Splash keeps a record of each pack that it prepared. A move changes the files of that record. Boot each moved slot
+once. If `serve-qwen4-35b.sh heretic` fails with "the installed model changed during preparation", start the same
+command once without `--lora` (`serve-qwen4-35b.sh heretic --print` shows it), stop it, then start the slot again.
+
 ## Do not delete
 
 See `DO-NOT-DELETE.md`.
