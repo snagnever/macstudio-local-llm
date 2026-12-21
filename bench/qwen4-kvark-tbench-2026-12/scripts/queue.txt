@@ -1,0 +1,11 @@
+# Queue of qwen4-kvark-tbench-2026-12 (plan.md): Terminal-Bench 2.1 on three Qwen4 Q8 arms. <phase> <id> <command>, run
+# by queue.sh of qwen4-vs-flashnext-2026-12 from this folder. Each full run needs the smoke of its arm (smoke_ok.py).
+# Order: the uncensored arm and the Kvark first, because that pair is the user's question; the base is the reference.
+# About 28 h per arm. `touch logs/STOP` ends the queue after the current line; a new start resumes the harbor job.
+s smoke-hvh bash scripts/run-tbench.sh hvh --smoke
+s smoke-sph bash scripts/run-tbench.sh sph --smoke
+s smoke-q8h bash scripts/run-tbench.sh q8h --smoke
+t tb-hvh python3 scripts/smoke_ok.py hvh && bash scripts/run-tbench.sh hvh
+t tb-sph python3 scripts/smoke_ok.py sph && bash scripts/run-tbench.sh sph
+t tb-q8h python3 scripts/smoke_ok.py q8h && bash scripts/run-tbench.sh q8h
+t compare python3 scripts/compare.py
