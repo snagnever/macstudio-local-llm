@@ -1,0 +1,31 @@
+id: nemochonk-omlx-2026-12
+title: NemoChonk-Nano 95B-A7B on oMLX 0.8.8
+status: proposed
+track: model-eval
+created: '2026-12-21'
+started: null
+finished: null
+question: Does NemoChonk-Nano oQ4e-mtp on oMLX 0.8.8 fit in the rig at 256K of context, and does it match the Flash-Next driver in speed, tool calls, long context and quality?
+verdict: ''
+models: [nemochonk-nano-95b-a7b, qwen3.8-flash-next]
+runtimes: [omlx-0.8.8]
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: bench/nemochonk-omlx-2026-12
+  references:
+  - https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview
+  - https://huggingface.co/mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp
+  - https://github.com/jundot/omlx/releases/tag/v0.8.8
+  - https://github.com/jundot/omlx/issues/6613
+  - https://github.com/jundot/omlx/pull/6617
+depends_on: [flashnext-ngram-q8-2026-12]
+superseded_by: null
+parts: []
+notes: 'Proposed on 2026-12-21 from the user request to test NemoChonk on oMLX on the rig; not approved yet. The scripts are not written (plan.md, tasks 1 and 2). The control is the t8k driver measured on Splash 1.8.2 in flashnext-ngram-q8-2026-12; it does not run again. No M4 Max number exists for this model on oMLX. The repo has no oMLX 0.8 support: omlx_config.py rejects the 0.8 line. queue.sh on main stops at its guard on the rig; task 0 takes the version of docs/official-driver-slots.'
