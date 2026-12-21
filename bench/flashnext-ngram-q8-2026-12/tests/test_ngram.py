@@ -156,7 +156,7 @@ def q5_results(tmp_path, decode=1.0, ctxs=(131072, 262144), swap=0.0):
     return ["--stage", "q5", "--results-dir", str(tmp_path), "--logs-dir", str(tmp_path)]
 
 
-@pytest.mark.parametrize("kw, code", [({}, 0), ({"decode": 0.92}, 0), ({"decode": 0.85}, 1), ({"ctxs": (262144,)}, 1),
+@pytest.mark.parametrize("kw, code", [({}, 0), ({"decode": 0.89}, 0), ({"decode": 0.83}, 1), ({"ctxs": (262144,)}, 1),
                                       ({"swap": 0.8}, 1)])
 def test_q5_speed_rules(tmp_path, kw, code):
     # 27 GB more wired memory is expected of Q5_K_L and is not a failure; swap is.

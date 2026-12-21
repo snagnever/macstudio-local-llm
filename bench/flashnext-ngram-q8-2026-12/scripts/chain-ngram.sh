@@ -105,7 +105,8 @@ if [[ -z "$DRY" ]]; then
   trap start_user EXIT
   trap 'exit 130' INT TERM
   stop_user || exit 75
-  bash "$GATE" --minutes 10 || exit 75
+  IDLE_MIN=10; [[ "$MODE" == q5-* ]] && IDLE_MIN=0  # the user asked for no fixed wait in stage 2
+  bash "$GATE" --minutes "$IDLE_MIN" || exit 75
 fi
 
 if [[ "$MODE" == *quality ]]; then

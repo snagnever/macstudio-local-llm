@@ -4,7 +4,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 LAUNCHER = REPO / "tools" / "scripts" / "serve-flashnext-splash.sh"
-SWIFT = "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS"
+SWIFT = "rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS"
+UKISAI = "ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS"
 SWIFT_REV = "0142554c963a8653912c0c8283f05f13f63653f3"
 
 
@@ -15,26 +16,31 @@ def _print(*args, extra=None):
                           env=env, check=True).stdout
 
 
-def test_default_is_k2a_at_256k():
-    # bench/splash-longctx-2026-10: k2a = Swift 1.5 GGUF IQ4_XS, --verify-rows auto, KV int8.
+def test_default_is_t8k_at_256k():
+    # bench/flashnext-ngram-q8-2026-12: t8k = Swift 1.5 GGUF IQ4_XS with a Q8_0 n-gram table, KV int8.
     out = _print()
     assert f"serve --model {SWIFT} --host 0.0.0.0 --port 8585 --max-context 262144 --revision {SWIFT_REV} " in out
-    assert out.rstrip().endswith("--idle-release off --language-only --no-webui --offline --verify-rows auto")
+    # The id of the previous pack stays valid for clients configured before 2026-12-17.
+    assert out.rstrip().endswith("--idle-release off --language-only --no-webui --offline --verify-rows auto "
+                                 f"--served-model-name {UKISAI}")
     assert "--kv-format" not in out
 
 
-def test_launcher_defaults_to_178():
-    # bench/splash178-parallel-2026-12: 1.7.8 passes every launcher criterion against 1.7.7 on the same day.
+def test_launcher_defaults_to_182():
+    # bench/flashnext-ngram-q8-2026-12 measured t8k on 1.8.2.
     # PLE stays auto (the default since 1.6.1), so the launcher passes no --ple-memory flag.
     for profile in ("256k", "512k", "1m"):
         out = _print(profile)
-        assert "splash-v1.7.8/bin/splash serve " in out
+        assert "splash-v1.8.2/bin/splash serve " in out
         assert "--ple-memory" not in out
 
 
-def test_177_is_the_rollback():
-    out = _print(extra={"FLASHNEXT_SPLASH_BIN": "/opt/splash-v1.7.7/bin/splash"})
-    assert out.startswith("/opt/splash-v1.7.7/bin/splash serve ")
+def test_rollback_is_178_with_the_ukisai_pack():
+    # The exact command of the driver from 2026-12-09 to 2026-12-17.
+    out = _print(extra={"FLASHNEXT_SPLASH_BIN": "/opt/splash-v1.7.8/bin/splash", "FLASHNEXT_SPLASH_MODEL": UKISAI})
+    assert out.strip() == (f"/opt/splash-v1.7.8/bin/splash serve --model {UKISAI} --host 0.0.0.0 --port 8585 "
+                           f"--max-context 262144 --revision {SWIFT_REV} --idle-release off --language-only "
+                           "--no-webui --offline --verify-rows auto")
 
 
 def test_512k_and_1m_profiles_use_the_measured_contexts():

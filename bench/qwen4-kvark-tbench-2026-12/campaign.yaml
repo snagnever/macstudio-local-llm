@@ -1,0 +1,37 @@
+id: qwen4-kvark-tbench-2026-12
+title: Terminal-Bench 2.1 of Qwen4-35B-A3B Q8 base, Kvark and uncensored Kvark
+status: done
+track: model-eval
+created: '2026-12-18'
+started: '2026-12-18'
+finished: '2026-12-21'
+compute_hours: 82.04
+tokens_out: 10681755
+tokens_in: 378498849
+question: In agent work, how do the Qwen4-35B-A3B base, Kvark-Sparkle-2.1 and Heretic v3 with the Kvark LoRA compare on Terminal-Bench 2.1, all in Q8 on Splash 1.8.2?
+verdict: 'The three Q8 arms tie on Terminal-Bench 2.1: base q8h 60/89, Kvark sph 53/89, uncensored Kvark hvh 56/89, with no pair at McNemar p < 0.05. hvh writes the fewest output tokens (2.60 M against 3.40 M and 4.68 M).'
+models: [qwen4-35b-a3b, kvark-sparkle-2.1-35b-a3b, qwen4-35b-a3b-heretic-v3]
+runtimes: [splash-1.8.2]
+machine: rig
+metrics:
+- {name: Terminal-Bench 2.1 passed, value: 60, unit: of 89, context: q8h (base UD-Q8_K_XL)}
+- {name: Terminal-Bench 2.1 passed, value: 53, unit: of 89, context: sph (Kvark Q8)}
+- {name: Terminal-Bench 2.1 passed, value: 56, unit: of 89, context: hvh (Heretic v3 Q8 + Kvark LoRA)}
+- {name: McNemar p, value: 0.14, unit: '', context: q8h against sph, the smallest p of the three pairs}
+- {name: output tokens, value: 2.60, unit: M, context: hvh (sph 3.40, q8h 4.68)}
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports:
+  - qwen4-kvark-uncensored-2026-12.html
+  demos: []
+  prs: [114]
+  branch: bench/qwen4-kvark-uncensored-scripts
+  references:
+  - bench/qwen4-vs-flashnext-2026-12/results/etapa-m.md
+  - bench/qwen4-kvark-uncensored-2026-12/results/summary.md
+depends_on: [qwen4-kvark-uncensored-2026-12]
+superseded_by: null
+parts: []
+notes: 'The user asked for it on 2026-12-18. Arms hvh, sph and q8h, in that order, 89 tasks and one attempt each, about 28 h per arm. Descriptive: a difference is claimed only with McNemar p < 0.05. The queue starts after the qkh battery of qwen4-kvark-uncensored-2026-12. compute_hours and the token counts are set by hand from total_min, output_tokens and input_tokens of the three full-run CSV files (runtime.py finds no time fields there); smokes are not counted and one sph task has no input count.'

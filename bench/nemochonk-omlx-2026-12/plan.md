@@ -27,7 +27,7 @@ O `ncx` usa `max` porque as sondas e o controle usam `xhigh`, e o oMLX 0.8.7+ co
 
 ## O que já se sabe
 
-**Controle `t8k`** (Swift 1.5 `IQ4_XS` com tabela n-gram Q8_0, Splash 1.8.2, 16 e 17/12). Os números estão em `bench/flashnext-ngram-q8-2026-12/results/summary.md`, na branch `origin/bench/flashnext-ngram-q8-splash182`:
+**Controle `t8k`** (Swift 1.5 `IQ4_XS` com tabela n-gram Q8_0, Splash 1.8.2, 16 e 17/12). Os números estão em [`results/summary.md`](../flashnext-ngram-q8-2026-12/results/summary.md) da flashnext-ngram-q8:
 
 | medida | 128K | 256K |
 |---|---:|---:|
@@ -136,16 +136,16 @@ Não existe medida do modelo num M4 Max; os tempos abaixo são estimativas.
 | `../qwen3.8-prefix-cache/config/omlx-arms.json` | modelo `nemochonk-nano-oq4e` e os três braços |
 | `../qwen3.8-prefix-cache/scripts/sse_client.py`, `cache_probe.py` | `QWEN38_PROBE_TIMEOUT_S`; leitura de `reasoning` e de `reasoning_content` |
 | `../qwen38-flashnext-daily-driver-2026-09/scripts/run-candidate.sh` | candidatos `ncx`, `nch`, `ncn` |
-| `../qwen4-vs-flashnext-2026-12/scripts/queue.sh` | versão da branch `docs/official-driver-slots` |
+| `../qwen4-vs-flashnext-2026-12/scripts/queue.sh` | usado sem mudança, com `USER_LAUNCHER` |
 
 ## Tasks
 
 ### Task 0: Base da branch
 
-A branch parte da `main` (`fe790bd7`). O `queue.sh` da `main` para no `GUARD` no rig, porque espera o tamanho antigo do snapshot do Swift. A versão corrigida, com `USER_LAUNCHER`, está em `origin/docs/official-driver-slots`.
+A branch já tem o merge da `main` de 21/12 (`7a82da47`), com o `queue.sh` que aceita `USER_LAUNCHER` e com os resultados do controle.
 
-- [ ] **Step 1:** Se `docs/official-driver-slots` já tiver merge na `main`, fazer `git merge origin/main`. Se não tiver, fazer `git merge origin/docs/official-driver-slots`.
-- [ ] **Step 2:** Conferir: `grep -c USER_LAUNCHER bench/qwen4-vs-flashnext-2026-12/scripts/queue.sh` devolve 2 ou mais.
+- [x] **Step 1:** `git merge origin/main`, feito em 21/12.
+- [ ] **Step 2:** Antes de escrever código, fazer `git merge origin/main` de novo se a `main` tiver mudado. Conferir: `grep -c USER_LAUNCHER bench/qwen4-vs-flashnext-2026-12/scripts/queue.sh` devolve 2 ou mais.
 - [ ] **Step 3:** Rodar `uv run --no-project --with pytest python -m pytest --import-mode=importlib bench/qwen4-vs-flashnext-2026-12/tests -q`. Esperado: passa.
 
 ### Task 1: oMLX 0.8.8 e os braços

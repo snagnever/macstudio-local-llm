@@ -28,4 +28,4 @@ links:
 depends_on: [flashnext-ngram-q8-2026-12]
 superseded_by: null
 parts: []
-notes: 'Proposed on 2026-12-21 from the user request to test NemoChonk on oMLX on the rig; not approved yet. The scripts are not written (plan.md, tasks 1 and 2). The control is the t8k driver measured on Splash 1.8.2 in flashnext-ngram-q8-2026-12; it does not run again. No M4 Max number exists for this model on oMLX. The repo has no oMLX 0.8 support: omlx_config.py rejects the 0.8 line. queue.sh on main stops at its guard on the rig; task 0 takes the version of docs/official-driver-slots.'
+notes: 'Proposed on 2026-12-21 from the user request to test NemoChonk on oMLX on the rig; not approved yet. The scripts are not written (plan.md, tasks 1 and 2). The control is the t8k driver measured on Splash 1.8.2 in flashnext-ngram-q8-2026-12; it does not run again. No M4 Max number exists for this model on oMLX. The repo has no oMLX 0.8 support: omlx_config.py rejects the 0.8 line.'
