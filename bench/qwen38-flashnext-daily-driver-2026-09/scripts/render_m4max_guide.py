@@ -120,8 +120,9 @@ MISSING = {
     ("w1", 1000000): "loads, but fails: mlx-serve 26.10.3 serves the first 1M message, then 2 of 5 requests fail "
                      "with PrefillDoesNotFit (~18 GB needed, 7–9 GB free)",
 }
-# The 1M profile of tools/scripts/serve-flashnext-splash.sh (--print), with the binary named splash. The 256k and
-# 512k profiles change only --max-context (262144, 524288).
+# The 1M profile of tools/scripts/serve-flashnext-splash.sh (--print) with FLASHNEXT_SPLASH_MODEL set to the public
+# ukisai pack, the one this page measured, and the binary named splash. The 256k and 512k profiles
+# change only --max-context (262144, 524288).
 SPLASH_COMMAND = r"""splash serve --model ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS \
   --host 0.0.0.0 --port 8585 --max-context 1000000 \
   --revision 0142554c963a8653912c0c8283f05f13f63653f3 \

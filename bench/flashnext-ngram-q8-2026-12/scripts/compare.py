@@ -24,11 +24,12 @@ from decide import table  # noqa: E402
 REPS = 3
 MAX_SWAP_GB = 0.5
 # base and cand: (arm, boot prefix). max_ratio: T_turno and cold TTFT; min_decode: decode tok/s; both cand against base.
+# q5 min_decode was 0.90 until 2026-12-17: the user set 0.85 after the q5-speed result (plan.md).
 # max_extra_gb: wired peak, cand minus base. Q5_K_L has a 27.5 GB larger body by design: only the swap gate limits it.
 STAGES = {
     "table": {"base": ("k2k", "c"), "cand": ("t8k", "t"), "ctxs": (262144,), "max_ratio": 1.05, "min_decode": 0.95,
               "max_extra_gb": 1.0, "out": "compare.md"},
-    "q5": {"base": ("t8k", "b"), "cand": ("t5k", "q"), "ctxs": (131072, 262144), "max_ratio": 1.10, "min_decode": 0.90,
+    "q5": {"base": ("t8k", "b"), "cand": ("t5k", "q"), "ctxs": (131072, 262144), "max_ratio": 1.10, "min_decode": 0.85,
            "max_extra_gb": None, "out": "compare-q5.md"},
 }
 STATUS_KEYS = ("memory_governor", "streamed_table", "streamed_experts", "disk", "metrics")

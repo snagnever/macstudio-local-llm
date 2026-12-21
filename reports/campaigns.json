@@ -124,6 +124,128 @@
       ]
     },
     {
+      "id": "flashnext-ngram-q8-2026-12",
+      "title": "Swift 1.5 Flash-Next with a Q8_0 n-gram table, then Q5 experts",
+      "status": "done",
+      "track": "flash-next",
+      "created": "2026-12-09",
+      "started": "2026-12-16",
+      "finished": "2026-12-17",
+      "days": 2,
+      "compute_hours": 9.56,
+      "tokens_out": 2965851,
+      "tokens_in": 25066396,
+      "question": "Does swapping the driver's n-gram table from IQ4_NL to Q8_0 keep the speed, memory and quality of the driver's pack on Splash 1.8.2? If it does, do Q5 experts (ukisai Q5_K_L) fit at 256K without swap, cost at most 10% of speed (15% of decode since 2026-12-17) and keep or improve quality?",
+      "verdict": "The Q8_0 n-gram table passes every rule against IQ4_NL at 256K (T_turno 5.6 vs 5.9 s, battery 236 vs 229 of 264) and is the daily driver since 2026-12-17. Q5_K_L is an option, not a recommendation: it fails the original decode rule (0.899x at 128K, minimum 0.90x) and passes the 0.85x minimum the user set after that result. Its battery is 239 vs 236 of 264 (no gain proven) and its wired peak is 120.2 GB without swap growth.",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.8.2"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "T_turno",
+          "value": 5.6,
+          "unit": "s",
+          "context": "256K, t8k (Q8_0 table); k2k (IQ4_NL table) 5.9 s"
+        },
+        {
+          "name": "decode",
+          "value": 126.3,
+          "unit": "tok/s",
+          "context": "256K, t8k; k2k 117.2 tok/s"
+        },
+        {
+          "name": "peak wired memory",
+          "value": 81.2,
+          "unit": "GB",
+          "context": "256K, t8k; k2k 81.4 GB"
+        },
+        {
+          "name": "quality battery",
+          "value": 236,
+          "unit": "of 264",
+          "context": "t8k; k2k 229"
+        },
+        {
+          "name": "decode",
+          "value": 107.2,
+          "unit": "tok/s",
+          "context": "128K, t5k (Q5_K_L); t8k 119.3 tok/s in the same queue, ratio 0.899"
+        },
+        {
+          "name": "peak wired memory",
+          "value": 109.0,
+          "unit": "GB",
+          "context": "256K, t5k; t8k 81.3 GB in the same queue"
+        },
+        {
+          "name": "quality battery",
+          "value": 239,
+          "unit": "of 264",
+          "context": "t5k; t8k 236"
+        },
+        {
+          "name": "peak wired memory",
+          "value": 120.2,
+          "unit": "GB",
+          "context": "t5k, quality battery at 256K; t8k 108.5 GB"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "stack-updates-2026-12",
+        "splash161-2026-11"
+      ],
+      "superseded_by": null,
+      "notes": "Moved from Splash 1.7.7 to 1.8.2 on 2026-12-16, before any run. The backlog idea swift-flashnext-q5kl became stage 2 on the same day; it runs only if stage 1 passes speed and memory, and it needs iogpu.wired_limit_mb=124518. The t8 pack was built on the rig on 2026-12-16 and the queues started the same day. Stage 1 passed every rule on 2026-12-17. Stage 2 stopped after the speed queue the same day: the decode miss at 128K is 0.0014 in the ratio, smaller than the spread between boots. Reopened the same day: after seeing 0.899x at 128K and 0.911x at 256K, the user changed the stage 2 decode minimum from 0.90x to 0.85x. Q5_K_L fails the original rule. On 2026-12-17 the user chose t8k on Splash 1.8.2 as the daily driver; results/driver-swap.md has the check.",
+      "source": "bench/flashnext-ngram-q8-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-ngram-q8-2026-12/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-ngram-q8-2026-12/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "flashnext-ngram-table-q8.html",
+          "href": "flashnext-ngram-table-q8.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#111",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/111"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/flashnext-ngram-q8-splash182",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/flashnext-ngram-q8-splash182"
+        },
+        {
+          "kind": "doc",
+          "label": "research/flashnext-ngram-precision-20261209.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/flashnext-ngram-precision-20261209.md"
+        },
+        {
+          "kind": "doc",
+          "label": "research/swift-flashnext-larger-quants-20261214.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/swift-flashnext-larger-quants-20261214.md"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/Vardaan97/Qwen3.8-Flash-Next-Splash-GGUF"
+        }
+      ]
+    },
+    {
       "id": "qwen4-kvark-uncensored-2026-12",
       "title": "Uncensored Kvark-Sparkle-2.1 for Qwen4-35B-A3B on Splash 1.8.2",
       "status": "done",
@@ -411,64 +533,6 @@
           "kind": "reference",
           "label": "www.reddit.com",
           "href": "https://www.reddit.com/r/LocalLLaMA/comments/1yjh30b/qwen435ba3b_finetunes_18_nanobench_runs_token/"
-        }
-      ]
-    },
-    {
-      "id": "flashnext-ngram-q8-2026-12",
-      "title": "Swift 1.5 Flash-Next with a Q8_0 n-gram table, then Q5 experts",
-      "status": "approved",
-      "track": "flash-next",
-      "created": "2026-12-09",
-      "started": null,
-      "finished": null,
-      "days": null,
-      "compute_hours": null,
-      "tokens_out": null,
-      "tokens_in": null,
-      "question": "Does swapping the driver's n-gram table from IQ4_NL to Q8_0 keep the speed, memory and quality of the driver's pack on Splash 1.8.2? If it does, do Q5 experts (ukisai Q5_K_L) fit at 256K without swap, cost at most 10% of speed and keep or improve quality?",
-      "verdict": "",
-      "models": [
-        "qwen3.8-flash-next"
-      ],
-      "runtimes": [
-        "splash-1.8.2"
-      ],
-      "machine": "rig",
-      "metrics": [],
-      "parts": [],
-      "depends_on": [
-        "stack-updates-2026-12",
-        "splash161-2026-11"
-      ],
-      "superseded_by": null,
-      "notes": "Moved from Splash 1.7.7 to 1.8.2 on 2026-12-16, before any run. The backlog idea swift-flashnext-q5kl became stage 2 on the same day; it runs only if stage 1 passes speed and memory, and it needs iogpu.wired_limit_mb=124518. Prepared, not run: the scripts pass their tests on the client, and nothing was downloaded or built on the rig.",
-      "source": "bench/flashnext-ngram-q8-2026-12/campaign.yaml",
-      "links": [
-        {
-          "kind": "plan",
-          "label": "plan.md",
-          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-ngram-q8-2026-12/plan.md"
-        },
-        {
-          "kind": "report",
-          "label": "flashnext-ngram-table-q8.html",
-          "href": "flashnext-ngram-table-q8.html"
-        },
-        {
-          "kind": "doc",
-          "label": "research/flashnext-ngram-precision-20261209.md",
-          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/flashnext-ngram-precision-20261209.md"
-        },
-        {
-          "kind": "doc",
-          "label": "research/swift-flashnext-larger-quants-20261214.md",
-          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/swift-flashnext-larger-quants-20261214.md"
-        },
-        {
-          "kind": "reference",
-          "label": "huggingface.co",
-          "href": "https://huggingface.co/Vardaan97/Qwen3.8-Flash-Next-Splash-GGUF"
         }
       ]
     },
