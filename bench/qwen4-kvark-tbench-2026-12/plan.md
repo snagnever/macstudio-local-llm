@@ -60,4 +60,4 @@ Cerca de 28 h por braço, pelo tempo do Qwen4 Q6 em dezembro (27,8 h). Os três 
 2. Execução no rig:
    `USER_LAUNCHER=$HOME/LocalProjects/macstudio-local-llm-ngramq8/tools/scripts/serve-flashnext-splash.sh nohup caffeinate -i bash scripts/start.sh > logs/start.log 2>&1 < /dev/null &`
    Parar depois da linha atual: `touch logs/STOP`. Um novo início retoma o job do harbor.
-3. Resumo em `results/summary.md`, com `results/tables.md`, e fechamento do manifesto.
+3. Resumo em `results/summary.md`, com `results/tables.md`, e fechamento do manifesto (feito em 21/12).
