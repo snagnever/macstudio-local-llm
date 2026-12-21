@@ -80,6 +80,8 @@ if [[ -n "$PRINT" ]]; then
 fi
 
 [[ -x "$BIN" ]] || { echo "splash binary not found: $BIN" >&2; exit 66; }
+# The weights are in ~/rig-drivers (docs/official-drivers.md). The cache holds links to them: write any missing link.
+[[ ! -x "$HOME/rig-drivers/link-cache.sh" ]] || bash "$HOME/rig-drivers/link-cache.sh"
 if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
   echo "port $PORT is already in use; stop the running server first" >&2
   exit 69
