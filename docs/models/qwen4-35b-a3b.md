@@ -20,7 +20,7 @@
 > Earlier status (2026-12-08): 🔴 NO-GO as agent driver or second model, on Splash 1.7.7 with `frequency_penalty` 1
 > in the probes.
 >
-> Last updated: 2026-12-18
+> Last updated: 2026-12-21
 
 First campaign (2026-12-07 and 08): [`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-updates-2026-12/results/summary.md).
 
@@ -109,6 +109,11 @@ Splash `--lora`.
   from the runtime LoRA and pack format (`sph` → `qkh`, 15 lost / 10 won, p 0.42) and about 5 from the uncensored edit
   (`qkh` → `hvh`, 15 / 10, p 0.42). Neither half is significant alone. The uncensored edit also halves the thinking
   (0.52 of `qkh`, 95% CI 0.36–0.75).
+- **Agent coding (Terminal-Bench 2.1, 2026-12-18 to 2026-12-21, one attempt, 89 tasks):** `q8h` 60/89, `sph` 53/89,
+  `hvh` 56/89. No pair reaches exact McNemar p < 0.05 (`sph` vs `hvh` 0.68, `q8h` vs `hvh` 0.48, `q8h` vs `sph` 0.14),
+  so the test shows no agent loss from the uncensored edit. Agent timeouts: 38, 28 and 26; `q8h` passes 12 tasks
+  after a timeout. The 2 `RuntimeError` tasks of `sph` are infrastructure failures and count as failed. Summary:
+  [bench/qwen4-kvark-tbench-2026-12/results/summary.md](../../bench/qwen4-kvark-tbench-2026-12/results/summary.md).
 - No server changed.
 
 ### Longtail-SWE, partial (2026-12-16, Splash 1.8.2)
