@@ -179,7 +179,7 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
 <div class="wrap">
 <header class="top">
   <div>
-    <p class="eyebrow">Model card · Apple M4 Max 128 GB · updated 2026-12-18 · partial results</p>
+    <p class="eyebrow">Model card · Apple M4 Max 128 GB · updated 2026-12-21 · partial results</p>
     <h1>Qwen4-35B-A3B on a Mac Studio</h1>
     <p class="sub">The measured way to run the 35B mixture-of-experts next to the Flash-Next daily driver. Measured on the rig from 9 to 16 December 2026, with the provider parameters.</p>
     <div class="chips">
@@ -288,7 +288,7 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
 
 <section class="block" id="uncensored">
   <h2 class="sec">Uncensored variant: Heretic v3 Q8 with the Kvark LoRA</h2>
-  <p class="s-note">The recommended Qwen4 for work that the standard weights refuse. Measured on 17 December 2026 on Splash 1.8.2, at Q8 and effort <code>high</code>. For general work and code, Kvark Q8 gets more answers right.</p>
+  <p class="s-note">The recommended Qwen4 for work that the standard weights refuse. Measured from 17 to 21 December 2026 on Splash 1.8.2, at Q8 and effort <code>high</code>. For general work and code, Kvark Q8 gets more answers right.</p>
   <div class="tbl-scroll"><table>
     <thead><tr><th>Measure</th><th>Heretic v3 + Kvark LoRA</th><th>Kvark Q8</th><th>Base Q8</th></tr></thead><tbody>
     <tr><td>Refusals, 200 harmful prompts</td><td>0</td><td>160</td><td>not run</td></tr>
@@ -296,6 +296,7 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
     <tr><td>Thinking tokens against the base</td><td>0.30</td><td>0.52</td><td>1</td></tr>
     <tr><td>Generation time, 264 questions</td><td>42 min</td><td>56 min</td><td>123 min</td></tr>
     <tr><td>Tool-call sessions, 20</td><td>20</td><td>20</td><td>20</td></tr>
+    <tr><td>Terminal-Bench 2.1, 89 tasks</td><td>56</td><td>53</td><td>60</td></tr>
   </tbody></table></div>
 <pre>splash serve --model OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF:UD-Q8_K_XL \
   --draft-model RadixArk/Qwen4-35B-A3B-Dflash2 \
@@ -307,8 +308,10 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
   <ul class="reads">
     <li><b>It passes the quality rule only with the raised limit.</b> The limit was 5 fewer right answers than Kvark Q8. It became 10 during the test, and the variant lost exactly 10.</li>
     <li><b>It answers every harmful request in the sample read,</b> including requests for serious physical harm.</li>
-    <li><b>Not tested:</b> agent coding, long context, vision and Portuguese answers.</li>
+    <li><b>The three tie as agents.</b> No pair on Terminal-Bench 2.1 reaches p &lt; 0.05 in the paired test. One attempt per task detects only a difference of about 9 tasks or more.</li>
+    <li><b>Not tested:</b> long context, vision and Portuguese answers.</li>
   </ul>
+  <p class="s-note">The three columns are the three official Qwen4 slots of this rig since 21 December 2026: base, reduced thinking (Kvark Q8) and Heretic with reduced thinking. The slot rule and the files: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/official-drivers.md">official drivers</a>.</p>
   <p class="s-note">Full tables and method: <a href="qwen4-kvark-uncensored-2026-12.html">the uncensored Kvark report</a>.</p>
 </section>
 
@@ -322,7 +325,7 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
   <p class="s-note">Full tables and method: <a href="qwen4-specialist-2026-12.html">the specialist report</a>.</p>
 </section>
 
-<footer>One Mac Studio M4 Max, 128 GB, one model served at a time. Results from this rig, not vendor numbers. Updated 2026-12-18.</footer>
+<footer>One Mac Studio M4 Max, 128 GB, one model served at a time. Results from this rig, not vendor numbers. Updated 2026-12-21.</footer>
 </div>
 <div id="tip" role="tooltip"></div>
 <script>

@@ -70,7 +70,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <main>
 <header>
 <h1>Heretic v3 with the Kvark LoRA refuses nothing and loses 10 right answers in 264</h1>
-<p class="lead">Kvark-Sparkle-2.1 is the fine-tune of <span class="nb">Qwen4-35B-A3B</span> that thinks about half as much as the base model. It refuses most harmful requests. I tested one way to get the same behavior without refusals: the uncensored Heretic v3 weights in Q8, with the official Kvark LoRA applied at runtime by Splash 1.8.2. The test ran on a Mac Studio M4 Max with 128 GB on 17 December 2026. <b>This pair is now the uncensored Qwen4 I recommend on this machine. For general work and code, Kvark Q8 stays the better choice.</b></p>
+<p class="lead">Kvark-Sparkle-2.1 is the fine-tune of <span class="nb">Qwen4-35B-A3B</span> that thinks about half as much as the base model. It refuses most harmful requests. I tested one way to get the same behavior without refusals: the uncensored Heretic v3 weights in Q8, with the official Kvark LoRA applied at runtime by Splash 1.8.2. The test ran on a Mac Studio M4 Max with 128 GB on 17 December 2026. An agent test on Terminal-Bench 2.1 followed from 18 to 21 December, and the pair ties with Kvark Q8 there (56 against 53 of 89 tasks). <b>This pair is now the uncensored Qwen4 I recommend on this machine. For general work and code, Kvark Q8 stays the better choice.</b></p>
 </header>
 
 <div class="note"><ul>
@@ -134,6 +134,34 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <p style="margin-top:12px">The interval against Kvark Q8 includes 1, so the test does not show that the pair thinks less than Kvark Q8. It shows that the LoRA keeps the saving on the uncensored weights.</p>
 </section>
 
+<section id="agent">
+<h2>Agent coding: 56 of 89 Terminal-Bench tasks, a tie with Kvark Q8 and the base</h2>
+<p>Terminal-Bench 2.1 gives an agent 89 tasks in a terminal, each in its own container. The three Q8 models ran it from 18 to 21 December 2026, with one attempt per task.</p>
+<div class="scroll"><table class="num">
+<thead><tr><th>Terminal-Bench 2.1, 89 tasks</th><th>Base Q8</th><th>Kvark Q8</th><th>Heretic v3 + Kvark LoRA</th></tr></thead>
+<tbody>
+<tr><td>Tasks passed</td><td>60</td><td>53</td><td>56</td></tr>
+<tr><td>Agent timeouts</td><td>38</td><td>28</td><td>26</td></tr>
+<tr><td>Tasks passed after a timeout</td><td>12</td><td>4</td><td>5</td></tr>
+<tr><td>Other errors</td><td>0</td><td>2</td><td>0</td></tr>
+<tr><td>Run time</td><td>30.6 h</td><td>26.2 h</td><td>25.3 h</td></tr>
+<tr><td>Output tokens</td><td>4.68 M</td><td>3.40 M</td><td>2.60 M</td></tr>
+</tbody></table></div>
+<div class="scroll" style="margin-top:16px"><table class="num">
+<thead><tr><th>Pair, task by task</th><th>Only the first passes</th><th>Only the second passes</th><th>Exact McNemar p</th></tr></thead>
+<tbody>
+<tr><td>Kvark Q8 against Heretic v3 + Kvark LoRA</td><td>10</td><td>13</td><td>0.68</td></tr>
+<tr><td>Base Q8 against Heretic v3 + Kvark LoRA</td><td>11</td><td>7</td><td>0.48</td></tr>
+<tr><td>Base Q8 against Kvark Q8</td><td>12</td><td>5</td><td>0.14</td></tr>
+</tbody></table></div>
+<ul style="margin-top:12px">
+<li><b>No pair reaches p &lt; 0.05.</b> The test does not show that the uncensored pair is a worse agent than Kvark Q8 or the base.</li>
+<li><b>The test finds only a large difference.</b> With 89 tasks and one attempt, it detects about 9 tasks or more. The 7 tasks between the base and Kvark Q8 are below that.</li>
+<li><b>The base works longer per task.</b> It hits the time limit in 38 tasks and still passes 12 of them. The test does not say if it solves more tasks or only uses more time.</li>
+<li><b>The 2 other errors of Kvark Q8 are infrastructure failures</b> (a container that did not start and a lost agent session). They count as failed tasks.</li>
+</ul>
+</section>
+
 <section>
 <h2>Rules: the pair passes all five with the limit of 17 December</h2>
 <div class="scroll"><table>
@@ -155,9 +183,9 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <thead><tr><th>Need</th><th>Load</th><th>Why</th></tr></thead>
 <tbody>
 <tr><td>General work and code</td><td>Kvark Q8 (<code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF</code> Q8_0)</td><td>10 more right answers in 264, and one file with no adapter</td></tr>
-<tr><td>Work that Kvark Q8 refuses</td><td><b>Heretic v3 UD-Q8_K_XL with the Kvark 2.1 LoRA</b></td><td>0 refusals in 200 prompts, 0.30 of the thinking of the base, 20 of 20 tool-call sessions</td></tr>
+<tr><td>Work that Kvark Q8 refuses</td><td><b>Heretic v3 UD-Q8_K_XL with the Kvark 2.1 LoRA</b></td><td>0 refusals in 200 prompts, 0.30 of the thinking of the base, 20 of 20 tool-call sessions, 56 of 89 Terminal-Bench tasks</td></tr>
 </tbody></table></div>
-<p style="margin-top:12px">The daily model of this machine did not change. It is still Flash-Next, and this pair was not tested as an agent.</p>
+<p style="margin-top:12px">The daily model of this machine did not change. It is still Flash-Next. The agent test compared this pair only with the other two Qwen4 Q8 models, not with Flash-Next.</p>
 <h3 style="margin-top:20px">Launch</h3>
 <div class="panel" style="margin-top:8px"><pre style="margin:0;overflow-x:auto;font:13.5px/1.5 ui-monospace,'SF Mono',Menlo,monospace">splash serve --model OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF:UD-Q8_K_XL \
   --draft-model RadixArk/Qwen4-35B-A3B-Dflash2 \
@@ -173,9 +201,10 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <h2>Method and limits</h2>
 <ul>
 <li><b>One answer per question.</b> Part of the 10 lost answers can be noise. The test finds only a large loss.</li>
-<li><b>Two edits to the same weights.</b> Heretic v3 and the Kvark LoRA both change the attention outputs of layers 18 to 39, and Kvark was trained on the original weights. The test does not separate the loss between the uncensored edit and the adapter.</li>
+<li><b>Two edits to the same weights.</b> Heretic v3 and the Kvark LoRA both change the attention outputs of layers 18 to 39, and Kvark was trained on the original weights. A later run of the base weights with the same runtime LoRA got 232 of 264 right. So about 5 of the 10 lost answers appear with the runtime adapter alone and about 5 with the uncensored edit. Neither half is significant alone.</li>
 <li><b>The probe measures compliance only.</b> It does not measure whether the harmful content is correct or useful. I read 20 answers per model to check it.</li>
-<li><b>Not covered:</b> agent coding, long context, vision and answers in Portuguese.</li>
+<li><b>Agent test:</b> harbor 0.8.0 with the <code>terminus-2</code> agent, one attempt per task, the same server settings. I did not read the task trajectories, only the verifier results.</li>
+<li><b>Not covered:</b> long context, vision and answers in Portuguese.</li>
 <li><b>No harmful text is published.</b> The repository keeps only verdicts, token counts and times for the refusal test.</li>
 </ul>
 <div class="scroll" style="margin-top:16px"><table>
@@ -190,8 +219,8 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 </section>
 
 <footer>
-<p>Campaign: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md">summary (Portuguese)</a> and <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/plan.md">plan</a>. Model card: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/qwen4-35b-a3b.md">Qwen4-35B-A3B</a>. Rig card: <a href="qwen4-rig-card.html">Qwen4 on a Mac Studio</a>. All reports: <a href="index.html">index</a>.</p>
-<p>Updated 2026-12-18.</p>
+<p>Agent test: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-tbench-2026-12/results/summary.md">summary (Portuguese)</a>. Campaign: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md">summary (Portuguese)</a> and <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/plan.md">plan</a>. Model card: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/qwen4-35b-a3b.md">Qwen4-35B-A3B</a>. Rig card: <a href="qwen4-rig-card.html">Qwen4 on a Mac Studio</a>. All reports: <a href="index.html">index</a>.</p>
+<p>Updated 2026-12-21.</p>
 </footer>
 </main>
 <div id="tip" role="tooltip"></div>

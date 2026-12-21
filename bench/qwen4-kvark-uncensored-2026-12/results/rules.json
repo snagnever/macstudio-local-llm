@@ -23,5 +23,27 @@
    1.0518184340789674
   ],
   "toolcall": true
+ },
+ "qkh": {
+  "quality": true,
+  "quality_original_limits": true,
+  "tokens": true,
+  "lost": 15,
+  "won": 10,
+  "loss_suite": {
+   "gpqa": 1,
+   "livecodebench": 3,
+   "humaneval": 1
+  },
+  "think_vs_base": [
+   0.5846266133598444,
+   0.40215033717415183,
+   0.8180200983427705
+  ],
+  "think_vs_kvark": [
+   1.121019505567868,
+   0.655005758534386,
+   1.9266574240323644
+  ]
  }
 }

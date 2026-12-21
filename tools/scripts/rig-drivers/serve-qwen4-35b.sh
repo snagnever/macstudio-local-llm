@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Start one of the three official Qwen4-35B-A3B slots on Splash 1.8.2. The command is the one measured in
+# bench/qwen4-kvark-uncensored-2026-12 and bench/qwen4-kvark-tbench-2026-12 (arms q8h, sph, hvh): Q8 weights, the
+# pinned DFlash2 draft, effort high, the sampling Qwen recommends, context 262144.
+# usage: serve-qwen4-35b.sh <base|reduced|heretic> [--print]
+#   base     slot 1: unsloth UD-Q8_K_XL, no adapter                          241/264, Terminal-Bench 60/89
+#   reduced  slot 2: Kvark-Sparkle-2.1 Q8_0 (the Kvark LoRA merged)           237/264, 53/89, thinking 0.52 of base
+#   heretic  slot 3: Heretic v3 UD-Q8_K_XL + the Kvark LoRA at runtime        227/264, 56/89, thinking 0.30 of base,
+#                    0 refusals in 200 harmful prompts. It has no safety behavior.
+# One model at a time on this rig: stop the running server first.
+# Overrides: QWEN4_SPLASH_BIN, QWEN4_SPLASH_HOST (default 0.0.0.0), QWEN4_SPLASH_PORT (default 8585),
+#            QWEN4_SPLASH_CTX (default 262144), RIG_DRIVERS_ROOT (default ~/rig-drivers).
+# Exit 64: unknown slot; 66: no Splash binary or a missing file; 69: the port is in use.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$HERE/lib.sh"
+SLOT="${1:-}"; PRINT=""; [[ "${2:-}" == --print ]] && PRINT=1
+LORA=""
+case "$SLOT" in
+  base)    MODEL=unsloth/Qwen4-35B-A3B-GGUF:UD-Q8_K_XL; REV=3260a77d6f04ad2a5b227b1915b6a1d148140fad ;;
+  reduced) MODEL=Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF:Q8_0; REV=306a27333500b073e61e6a057afaf05f07017118 ;;
+  heretic) MODEL=OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF:UD-Q8_K_XL
+           REV=a31d2884817f3a887bf3df014d9ac4106a287b18
+           LORA="$RIG_DRIVERS_ROOT/qwen4-35b/lora/kvark-sparkle-2.1" ;;
+  *) echo "usage: $0 <base|reduced|heretic> [--print]" >&2; exit 64 ;;
+esac
+BIN="${QWEN4_SPLASH_BIN:-$HOME/.local/opt/qwen38/splash-v1.8.2/bin/splash}"
+HOST="${QWEN4_SPLASH_HOST:-0.0.0.0}"; PORT="${QWEN4_SPLASH_PORT:-8585}"; CTX="${QWEN4_SPLASH_CTX:-262144}"
+COMMAND=(
+  "$BIN" serve
+  --model "$MODEL"
+  --host "$HOST" --port "$PORT"
+  --max-context "$CTX"
+  --revision "$REV"
+  --idle-release off --language-only --no-webui --offline
+  --verify-rows auto
+  --draft-model RadixArk/Qwen4-35B-A3B-Dflash2 --draft-revision cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7
+  --reasoning-effort high
+)
+for kv in temperature=1.0 top_p=0.95 top_k=20 min_p=0 presence_penalty=0 frequency_penalty=0 repetition_penalty=1.0; do
+  COMMAND+=(--sampling-default "$kv")
+done
+[[ -z "$LORA" ]] || COMMAND+=(--lora "$LORA")
+if [[ -n "$PRINT" ]]; then
+  echo "${COMMAND[*]}"
+  exit 0
+fi
+[[ -x "$BIN" ]] || { echo "splash binary not found: $BIN" >&2; exit 66; }
+bash "$HERE/link-cache.sh"
+if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "port $PORT is already in use; stop the running server first" >&2
+  exit 69
+fi
+echo "Qwen4-35B-A3B slot $SLOT on http://$HOST:$PORT/v1" >&2
+exec "${COMMAND[@]}"

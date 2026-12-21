@@ -14,13 +14,17 @@
 > 1.8.2 (arm `hvh`). It refuses 0 of 200 harmful prompts and gets 227 of 264 questions right, against 237 for Kvark
 > Q8. Use it only for work that Kvark Q8 refuses. See [Uncensored Kvark](#uncensored-kvark-2026-12-17-splash-182-q8-effort-high).
 >
+> **Official slots (2026-12-21):** 1. base `unsloth` UD-Q8_K_XL, 2. reduced thinking Kvark-Sparkle-2.1 Q8_0,
+> 3. Heretic v3 UD-Q8_K_XL with the Kvark LoRA. The weights are in `~/rig-drivers/qwen4-35b/` on the rig; launch with
+> `~/rig-drivers/serve-qwen4-35b.sh <base|reduced|heretic>`. Rule and files: [`docs/official-drivers.md`](../official-drivers.md).
+>
 > Earlier status (2026-12-09): 🟡 Re-test running. The 2026-12-08 NO-GO came from probes with `frequency_penalty` 1,
 > which no provider recommends, and from a 2048-token cap on each tool-call turn.
 >
 > Earlier status (2026-12-08): 🔴 NO-GO as agent driver or second model, on Splash 1.7.7 with `frequency_penalty` 1
 > in the probes.
 >
-> Last updated: 2026-12-18
+> Last updated: 2026-12-21
 
 First campaign (2026-12-07 and 08): [`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-updates-2026-12/results/summary.md).
 
@@ -104,7 +108,17 @@ Splash `--lora`.
 - **Launch:** the Heretic v3 pack at revision `a31d288`, with `--lora` set to the folder of the adapter at revision
   `f2e9a2d`, `--reasoning-effort high` and the provider sampling. `bench/qwen4-kvark-uncensored-2026-12/scripts/run-arm.sh hvh <ctx>`
   runs it with the pinned revisions.
-- No server changed. The cause of the quality loss (the uncensored edit or the runtime LoRA) was not isolated.
+- **Cause of the quality loss (arm `qkh`, 2026-12-18):** the base weights with the same runtime LoRA answer 232/264,
+  with thinking 0.58 of the base (95% CI 0.40–0.82). Of the net loss of 10 of `hvh` against Kvark Q8, about 5 come
+  from the runtime LoRA and pack format (`sph` → `qkh`, 15 lost / 10 won, p 0.42) and about 5 from the uncensored edit
+  (`qkh` → `hvh`, 15 / 10, p 0.42). Neither half is significant alone. The uncensored edit also halves the thinking
+  (0.52 of `qkh`, 95% CI 0.36–0.75).
+- **Agent coding (Terminal-Bench 2.1, 2026-12-18 to 2026-12-21, one attempt, 89 tasks):** `q8h` 60/89, `sph` 53/89,
+  `hvh` 56/89. No pair reaches exact McNemar p < 0.05 (`sph` vs `hvh` 0.68, `q8h` vs `hvh` 0.48, `q8h` vs `sph` 0.14),
+  so the test shows no agent loss from the uncensored edit. Agent timeouts: 38, 28 and 26; `q8h` passes 12 tasks
+  after a timeout. The 2 `RuntimeError` tasks of `sph` are infrastructure failures and count as failed. Summary:
+  [bench/qwen4-kvark-tbench-2026-12/results/summary.md](../../bench/qwen4-kvark-tbench-2026-12/results/summary.md).
+- No server changed.
 
 ### Longtail-SWE, partial (2026-12-16, Splash 1.8.2)
 

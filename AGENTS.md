@@ -200,6 +200,28 @@ runtimes bind `0.0.0.0`, so their OpenAI (`/v1/chat/completions`) and Anthropic
 tailnet. Always confirm the live `model-id` with `curl http://mac-studio:<port>/v1/models`
 before pointing a harness at it; the port and quant change as arms come and go.
 
+## Official drivers: three slots, protected files
+
+Each main driver of the rig has three slots: **base**, **reduced thinking**, and **Heretic + reduced thinking**.
+[docs/official-drivers.md](docs/official-drivers.md) lists the weights, revision and launch command of each slot,
+and is the place to record a change of slot. A new main driver needs the three slots, or a recorded reason for
+each gap.
+
+The weights of the slots are in `~/rig-drivers/` on the rig, with launchers beside them. The source of the
+launchers is `tools/scripts/rig-drivers/`; `install.sh` there moves the files of `manifest.tsv` out of the
+Hugging Face cache and leaves a symbolic link in the cache for each.
+
+**These files are not part of any cleanup.** When you free disk space on the rig, clean a cache or finish a campaign:
+
+- Do not delete, move or rewrite anything in `~/rig-drivers/`.
+- Do not delete the cache entries of the repositories in `tools/scripts/rig-drivers/manifest.tsv`
+  (`~/.cache/huggingface/hub/models--<owner>--<repo>`). They hold the links that Splash loads.
+- Do not clear the immutable flag of a weight file (`chflags nouchg`), and do not use `sudo` or `rm -f` to get
+  past it. A failed `rm` there is the protection, not an error to fix.
+- Remove one of these files only when the user asks for that file by name.
+
+If a cache entry is lost, run `~/rig-drivers/link-cache.sh` on the rig. It writes the missing links again.
+
 ## Conventions
 
 - Reference other files by repo-relative path so links stay clickable on GitHub.
