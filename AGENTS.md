@@ -203,6 +203,40 @@ runtimes bind `0.0.0.0`, so their OpenAI (`/v1/chat/completions`) and Anthropic
 tailnet. Always confirm the live `model-id` with `curl http://mac-studio:<port>/v1/models`
 before pointing a harness at it; the port and quant change as arms come and go.
 
+### Long work on the rig: a desktop session on the rig, not a headless agent
+
+When a session on the MacBook must run long work on the rig (a campaign, a queue, any task of more than a few
+commands), it starts a **linked session of the Claude desktop app on the SSH connection `macstudio`**. The user
+opens that session in the sidebar of the app on the MacBook, reads it and sends messages to it. This is the
+standard; the campaigns qwen4-kvark-uncensored-2026-12 and flashnext-ngram-q8-2026-12 ran this way.
+
+Start it with `mcp__ccd_session__start_session`:
+
+| parameter | value |
+|---|---|
+| `initiation` | `user_asked`, after the user asked for the work on the rig |
+| `target`, `host` | `ssh`, `macstudio` (confirm the name with `list_start_targets`) |
+| `cwd` | the worktree of the campaign on the rig, `~/LocalProjects/macstudio-local-llm-<slug>` |
+| `use_worktree` | `false`: the session works in that folder as it is |
+| `context` | `fresh` |
+| `model` | `claude-opus-5-6` (Opus 5.6) by default; another model only if the user names it |
+| `wake_when_done` | `true` |
+
+- **Prepare the folder first.** Create the worktree on the rig on the branch of the campaign. To bring new commits
+  from the MacBook, push to a temporary ref on the rig and run `git merge --ff-only` there. Do not push to a branch
+  that is checked out.
+- **Write a complete brief.** It names the plan (`bench/<campaign>/plan.md`), the order of the work, the limits
+  (branch, no push without the user's approval, what stays in `logs/`, the protected files of `~/rig-drivers/`),
+  the stop conditions and what done looks like. The session has none of the context of the session that starts it.
+- **One writer per worktree.** While the rig session runs, the MacBook session does not edit that worktree.
+- **Check before you report.** The note of the rig session is a report. Read the results or the diff before you
+  tell the user that the work is done.
+- **Do not start a headless agent** (`claude -p` over SSH, `screen`, `nohup` or a `launchd` job). An SSH shell cannot
+  read the Claude login from the macOS keychain (`User interaction is not allowed`), so the agent fails with
+  `OAuth session expired`. An agent started through `launchd` works, but the user cannot open or steer it.
+
+Plain `ssh vitor@mac-studio '<command>'` stays the tool for short commands and for checks of state.
+
 ## Official drivers: four slots, protected files
 
 Each main driver of the rig has four slots. Write a slot as number and nickname, for example "slot 1/c":
