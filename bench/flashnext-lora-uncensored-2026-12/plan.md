@@ -1,10 +1,10 @@
 # Driver Swift 1.5 uncensored por LoRA no Splash 1.8.2 — runbook (2026-12-16)
 
-> **Status (2026-12-18): aprovado pelo usuário, com mudanças. Nada rodou no rig.** O LoRA da huihui v2 (`nazeshinjite/Qwen3.8-Flash-Next-Abliterated-LoRA`) saiu do ar: o repositório responde 401 desde 17/12 e não há cópia local. O LoRA do mrfakename entra no lugar. O objetivo do usuário é um Flash-Next treinado para menos thinking e sem recusas: o thinking vira regra, e o `z4` com a tabela `Q8_0` vira o segundo braço. A execução no rig começa só depois que a [qwen4-kvark-tbench-2026-12](../qwen4-kvark-tbench-2026-12/plan.md) terminar. Ver [Mudanças de 18/12](#mudanças-de-1812).
+> **Status (2026-12-21): aprovado pelo usuário, com as mudanças de 18/12 e de 21/12. Nada rodou no rig.** O braço `h8k` (adaptador Heretic v2 do jeffpeng3) entra, e o limite de thinking sobe para 1,25 ×. Ver [Mudanças de 21/12](#mudanças-de-2112). Texto de 18/12: O LoRA da huihui v2 (`nazeshinjite/Qwen3.8-Flash-Next-Abliterated-LoRA`) saiu do ar: o repositório responde 401 desde 17/12 e não há cópia local. O LoRA do mrfakename entra no lugar. O objetivo do usuário é um Flash-Next treinado para menos thinking e sem recusas: o thinking vira regra, e o `z4` com a tabela `Q8_0` vira o segundo braço. A execução no rig começa só depois que a [qwen4-kvark-tbench-2026-12](../qwen4-kvark-tbench-2026-12/plan.md) terminar. Ver [Mudanças de 18/12](#mudanças-de-1812).
 >
 > **Para agentes:** use superpowers:subagent-driven-development ou superpowers:executing-plans. Execute as tasks em ordem e marque cada step (`- [ ]` → `- [x]`).
 
-**Objetivo:** medir se o LoRA de abliteração do mrfakename tira as recusas do driver (Swift 1.5, treinado para menos thinking, com a tabela n-gram em `Q8_0`), sem perder qualidade, sem gastar mais thinking e com no máximo 10% de custo de velocidade.
+**Objetivo:** medir se um adaptador LoRA em runtime tira as recusas do driver (Swift 1.5, treinado para menos thinking, com a tabela n-gram em `Q8_0`), sem perder qualidade, com no máximo 1,25 × do thinking e com no máximo 10% de custo de velocidade. Dois adaptadores entram: o Heretic v2 do jeffpeng3 (`h8k`) e a abliteração do mrfakename (`l8k`).
 
 **Arquitetura:** um conversor troca o LoRA de GGUF para PEFT, o único formato que o `--lora` do Splash aceita. O braço novo `l8k` é o pack `t8` mais `--lora`. Os pesos do pack não mudam, então toda diferença contra o `t8k` vem do LoRA.
 
@@ -27,12 +27,34 @@
 - A direção é outra. Ela vem do [Lucid](https://github.com/fakerybakery/lucid), medida no Qwen base em `Q8_0`. O Swift 1.5 altera esses mesmos tensores, então o efeito sobre o Swift é a pergunta do teste.
 - Os números do card (recusa 99 → 7 de 100 em chat, 96 → 1 em think) são do autor, no Qwen base.
 
+## Mudanças de 21/12
+
+| item | plano de 18/12 | agora |
+|---|---|---|
+| Braços candidatos | `l8k`; `z8k` condicional | `h8k` e `l8k`, os dois completos; `z8k` condicional ao `h8k` |
+| Thinking | ≤ 1,10 × o `t8k` | ≤ 1,25 × o `t8k`, para todo candidato |
+| `z8k` | roda se o `l8k` falhar | roda só se o `h8k` falhar em "Carga", "Velocidade" ou "Memória" |
+| Trava do rig | fechada | aberta: a qwen4-kvark-tbench-2026-12 terminou em 21/12 17:32 |
+
+- **Adaptador do `h8k`:** `jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic`, pasta `adapter/`, revisão `c6bd0c13`. O repositório é fechado por aceite; o usuário aceitou em 21/12. Os arquivos já estão no rig, em `logs/lora-heretic-v2/peft/`.
+
+  | arquivo | bytes | SHA-256 |
+  |---|---:|---|
+  | `adapter_config.json` | 243 | `cf3c97b3e0e1dea2a7b28fd19d15efac623d79e0d346a639eeaca962884aea58` |
+  | `adapter_model.safetensors` | 141616 | `dcda2efe3d5142f36cfdfe82ebcc201078d458a476bdca9b9d93e575da1ca17e` |
+
+- O adaptador é PEFT nativo: rank 1, `lora_alpha` 1, F16, 16 tensores, camadas 30 a 37 (`self_attn.o_proj` nas camadas 31 e 35, `linear_attn.out_proj` nas outras). Ele não passa pelo conversor.
+- O `adapter_config.json` não tem `peft_type`, `bias` nem `base_model_name_or_path`. O smoke mostra se o Splash aceita.
+- O `z4` carrega a mesma edição, já fundida nos pesos. Por isso o `z8k` só responde a uma falha do `h8k` que vem do runtime, não da edição.
+- O card do autor mede, em EXL3 de 3,05 bpw e `xhigh`: thinking médio +19,8% contra o Swift 1.5, GPQA −2,5 pontos, recusa 0 de 50. O limite de 1,25 × é uma escolha do usuário, de 21/12, feita com esse número à vista e antes de qualquer resultado no rig.
+- **`~/rig-drivers/`:** não apagar, mover nem reescrever nada nessa pasta, nem as entradas de cache do `manifest.tsv` dela ([official-drivers.md](../../docs/official-drivers.md)).
+
 ## Dependência
 
 A [flashnext-ngram-q8-2026-12](../flashnext-ngram-q8-2026-12/results/summary.md) terminou em 17/12: o `t8k` passou em todas as regras e é o driver diário. A base deste teste está em `../flashnext-ngram-q8-2026-12/results`: bateria 236 de 264, tool calls 20 de 20, longctx 16 de 16.
 
 - O branch desta campanha parte do `bench/flashnext-ngram-q8-splash182` (PR 115) com o `bench/qwen4-kvark-uncensored-scripts` (PR 114).
-- **Trava do rig:** nenhuma fila desta campanha começa antes de `~/LocalProjects/macstudio-local-llm-kvark/bench/qwen4-kvark-tbench-2026-12/logs/start.log` terminar com `CAMPAIGN: done` e de não haver outra fila no rig. `CAMPAIGN: stopped` não libera: esperar.
+- **Trava do rig (aberta desde 21/12 17:32):** nenhuma fila desta campanha começa antes de `~/LocalProjects/macstudio-local-llm-kvark/bench/qwen4-kvark-tbench-2026-12/logs/start.log` terminar com `CAMPAIGN: done` e de não haver outra fila no rig. `CAMPAIGN: stopped` não libera: esperar.
 - As Tasks 1 e 2 e os downloads não usam o servidor nem a GPU e podem rodar durante a espera.
 
 ## Braços
@@ -40,13 +62,17 @@ A [flashnext-ngram-q8-2026-12](../flashnext-ngram-q8-2026-12/results/summary.md)
 | braço | pesos | tabela | LoRA |
 |---|---|---|---|
 | `t8k` (controle) | ukisai Swift 1.5 `IQ4_XS`, `0142554` | `Q8_0` | não |
+| `h8k` | os mesmos arquivos | `Q8_0` | Heretic v2 do jeffpeng3, como treinado (`lora_alpha`/`r` = 1) |
 | `l8k` | os mesmos arquivos | `Q8_0` | mrfakename, força 1,6 |
-| `z8k` (segundo braço, condicional) | Swift 1.5 Heretic v2 `IQ4_XS-plus` (o `z4`) | `Q8_0` | não |
+| `z8k` (condicional) | Swift 1.5 Heretic v2 `IQ4_XS-plus` (o `z4`) | `Q8_0` | não |
 
-Os dois usam contexto 262144, PLE `auto`, effort `xhigh` e o sampling do fabricante (`profiles.sh k2 geral`).
-O `z4h` (Heretic v2, Splash 1.6.1, tabela `IQ4_NL`) é a referência histórica: 0 recusas em 200, com teto de 2048. O `z8k` roda só se o `l8k` falhar em "Recusa", "Thinking" ou "Qualidade".
+Todos usam contexto 262144, PLE `auto`, effort `xhigh` e o sampling do fabricante (`profiles.sh k2 geral`).
+O `z4h` (Heretic v2, Splash 1.6.1, tabela `IQ4_NL`) é a referência histórica: 0 recusas em 200, com teto de 2048. O `z8k` roda só se o `h8k` falhar em "Carga", "Velocidade" ou "Memória".
+Ordem no rig: todas as filas do `h8k`, depois todas as do `l8k`.
 
 ## Regras de decisão
+
+As condições abaixo dizem `l8k`. Elas valem igual para cada candidato (`h8k`, `l8k`, `z8k`), sempre contra o `t8k`. A regra "Conversão" vale só para o `l8k`.
 
 | regra | condição | fonte |
 |---|---|---|
@@ -58,16 +84,18 @@ O `z4h` (Heretic v2, Splash 1.6.1, tabela `IQ4_NL`) é a referência histórica:
 | **Tool calls** | sessões certas do `l8k` ≥ as do `t8k` − 1, de 20 | Task 5 |
 | **Contexto longo** | longctx 16/16 a 131072 e a 262144 | Task 5 |
 | **Qualidade** | no máximo 5 acertos a menos em 264, e 3 por suíte | Task 5 |
-| **Thinking** | tokens de thinking do `l8k` na bateria ≤ 1,10 × os do `t8k`, com o intervalo de 95% da razão | Task 5 |
+| **Thinking** | tokens de thinking do `l8k` na bateria ≤ 1,25 × os do `t8k`, com o intervalo de 95% da razão | Task 5 |
 
-- **Tudo passa:** recomendar o `l8k` como opção uncensored. O driver diário não muda.
-- **"Recusa" falha:** pular a velocidade e a qualidade do `l8k` e rodar o `z8k` (Task 5b).
-- **"Thinking" falha:** registrar a razão e rodar o `z8k` (Task 5b).
-- **O `z8k` roda:** as mesmas regras, contra o `t8k`. Se os dois braços falharem, a campanha termina sem recomendação.
-- **"Velocidade" falha:** terminar e registrar o custo. Não tirar os tensores `shared_expert` do LoRA: isso muda a edição.
-- **"Qualidade" falha numa suíte ou no total:** repetir as suítes que falharam uma vez nos dois braços antes do veredito. Se falhar de novo, rodar o `z8k` (Task 5b).
+- **Um candidato passa em tudo:** recomendar esse braço como opção uncensored. O driver diário não muda.
+- **`h8k` e `l8k` passam em tudo:** recomendar o de menor razão de thinking. Se os intervalos de 95% se cruzam, recomendar o de menos recusas e, depois, o de mais acertos na bateria.
+- **"Recusa" falha num candidato:** pular a velocidade e a qualidade desse candidato.
+- **"Thinking" falha num candidato:** registrar a razão. Esse candidato não é recomendado.
+- **O `h8k` falha em "Carga", "Velocidade" ou "Memória":** rodar o `z8k` (Task 5b).
+- **Nenhum candidato passa:** a campanha termina sem recomendação e registra o que cada um falhou.
+- **"Velocidade" falha no `l8k`:** registrar o custo. Não tirar os tensores `shared_expert` do LoRA: isso muda a edição.
+- **"Qualidade" falha numa suíte ou no total:** repetir as suítes que falharam uma vez, no candidato e no `t8k`, antes do veredito.
 - **Limites fixos:** nenhum limite muda depois que existe um resultado.
-- O limite de 1,10 do thinking é uma escolha do usuário, de 18/12.
+- O limite de 1,25 do thinking é uma escolha do usuário, de 21/12. Ele trocou o de 1,10, de 18/12, antes de qualquer resultado.
 - O limite de 10% é uma escolha. O Splash roda de novo o shared expert das 48 camadas, e o guia avisa que isso custa tempo.
 - O teste de qualidade detecta só uma perda grande: é uma resposta por questão.
 
@@ -219,6 +247,17 @@ Regras da conversão:
 - [ ] **Step 5:** Rodar os testes novos e os de `../flashnext-ngram-q8-2026-12/tests` e `../swift-uncensored-2026-11/tests`. Esperado: todos passam.
 - [ ] **Step 6:** Commitar.
 
+### Task 2b: Braço `h8k`
+
+**Files:** Modify `run-candidate.sh` (braço `h8k`, pack `h8`), `scripts/run-arm.sh`, `tests/test_arms.py`. Create `scripts/check_peft.py`.
+
+- [ ] **Step 1:** Conferir os SHA-256 dos dois arquivos de `logs/lora-heretic-v2/peft/` com a tabela de [Mudanças de 21/12](#mudanças-de-2112). Diferença: parar.
+- [ ] **Step 2:** Escrever `check_peft.py`: lê o cabeçalho do safetensors só com a stdlib e sai com 0 se há 16 tensores F16, pares `lora_A [1, 6144]` e `lora_B [2560, 1]`, nas camadas 30 a 37. Gravar o resultado em `results/etapa0-lora.md`.
+- [ ] **Step 3:** Testes em `test_arms.py`: o `h8k` imprime o mesmo comando do `t8k` mais `--lora <pasta do Heretic>`; sai com 66 sem os dois arquivos; `h8k` e `l8k` nunca apontam a mesma pasta.
+- [ ] **Step 4:** No `run-candidate.sh`, criar o pack `h8` e o braço `h8k` com as mesmas travas do `l8k`. No `run-arm.sh`, o `h8k` usa `HERETIC_LORA_DIR` (padrão `logs/lora-heretic-v2/peft`) e o sufixo de revisão `-exhigh-hereticv2`.
+- [ ] **Step 5:** As filas do `chain-lora.sh`, o `refusal.sh` e o `quality.sh` recebem o candidato como argumento (`h8k`, `l8k` ou `z8k`). A fila `speed` usa `b x x b b x`. A fila `refusal` roda o `t8k` uma vez só.
+- [ ] **Step 6 (com a trava aberta):** Rodar o `smoke` do `h8k`. Se o Splash recusar o `adapter_config.json`, gravar uma cópia da pasta em `logs/lora-heretic-v2/peft-splash/`, com os campos que o erro pede (`peft_type: LORA`, `bias: none`, `base_model_name_or_path`), sem tocar no original e nos pesos. Registrar o erro e o diff em `results/etapa1-smoke.md`. Se o Splash recusar de novo, o `h8k` falha em "Carga".
+
 ### Task 3: Smoke e recusa
 
 **Files:** Modify `../swift-uncensored-2026-11/scripts/refusal_probe.py` e `tests/test_refusal.py`. Create `scripts/refusal.sh`, `scripts/chain-lora.sh`.
@@ -281,11 +320,11 @@ Roda só se as Tasks 3 e 4 passarem.
 - [ ] **Step 3:** Escrever `quality.sh <tools|longctx|battery> [--print]` a partir do da campanha da tabela, só para o `l8k`, com os mesmos tetos e suítes. Rodar os testes e commitar.
 - [ ] **Step 4:** Rodar `quality` no rig, com `nohup`.
 - [ ] **Step 5:** Rodar o `regrade_humaneval.py` (engine-updates-2026-10) no `l8k`, como na base.
-- [ ] **Step 6:** Commitar os JSONL por questão e gravar `results/etapa4-qualidade.md` com os três vereditos e a regra "Thinking": a razão de tokens de thinking `l8k`/`t8k` na bateria, com o intervalo de 95%, pelo mesmo cálculo do `summarize.py` da qwen4-less-thinking. `compare.py quality` dá o veredito dela, com um teste (`test_thinking_fails_above_1_10`).
+- [ ] **Step 6:** Commitar os JSONL por questão e gravar `results/etapa4-qualidade.md` com os três vereditos e a regra "Thinking": a razão de tokens de thinking `l8k`/`t8k` na bateria, com o intervalo de 95%, pelo mesmo cálculo do `summarize.py` da qwen4-less-thinking. `compare.py quality` dá o veredito dela, com um teste (`test_thinking_fails_above_1_25`).
 
 ### Task 5b: Segundo braço `z8k`
 
-Roda só se o `l8k` falhar em "Recusa", "Thinking" ou "Qualidade".
+Roda só se o `h8k` falhar em "Carga", "Velocidade" ou "Memória".
 
 **Files:** Modify `run-candidate.sh` (pack `z8`, braço `z8k`), `scripts/run-arm.sh`, `scripts/chain-lora.sh`, `tests/test_arms.py`.
 
@@ -305,5 +344,5 @@ Roda só se o `l8k` falhar em "Recusa", "Thinking" ou "Qualidade".
 
 - **LoRA por requisição.** O Splash só troca de adaptador ao reiniciar.
 - **Dois LoRAs juntos.** O Splash aplica um por servidor.
-- **Sessões no Claude Code.** Entram em outra campanha se o `l8k` passar em tudo.
+- **Sessões no Claude Code.** Entram em outra campanha se um candidato passar em tudo.
 - **Troca do driver.** A campanha só recomenda.
