@@ -10,6 +10,8 @@
 #   paths of the repo and of the campaign folder) are exported to the command.
 #   touch logs/STOP  ends the queue after the current line; remove the file and start again to continue.
 # The last line is "QUEUE: done" or "QUEUE: stopped" (exit 75). Exit 64: usage; 65: bad queue file; 66: no file.
+# USER_LAUNCHER: the script that brings the user's server back, when the driver of the rig is newer than this branch
+# (default, also when the file is missing: tools/scripts/serve-flashnext-splash.sh of this repo).
 # Env (the tests replace these): LOGS_DIR, GATE, STOP_USER, START_USER, GUARD, GAP_S, PORTS.
 # bash 3.2 (the rig's).
 set -uo pipefail
@@ -22,7 +24,8 @@ GATE="${GATE:-bash $REPO/bench/flashnext-next-steps-2026-10/scripts/idle-gate.sh
 STOP_USER="${STOP_USER:-stop_user}"; START_USER="${START_USER:-start_user}"; GUARD="${GUARD:-guard}"
 GAP_S="${GAP_S:-120}"; PORTS="${PORTS-8585 11234}"
 SNAP="$HOME/.cache/huggingface/hub/models--ukisai--Swift-1.5-Qwen3.8-Flash-Next-GGUF/snapshots/0142554c963a8653912c0c8283f05f13f63653f3"
-SNAP_KIB=96278696; DISK_MIN_GB=150; SWAP_MAX_MB=2048
+# The IQ4_XS pack only: flashnext-ngram-q8-2026-12 downloads other packs into the same snapshot.
+PACK_KIB=95392420; DISK_MIN_GB=150; SWAP_MAX_MB=2048
 
 log() { echo "$(date '+%F %T') $*"; }
 listeners() { lsof -nP -tiTCP:"$1" -sTCP:LISTEN 2>/dev/null; }
@@ -51,12 +54,13 @@ stop_user() {
 user_up() { curl -fs -m3 http://127.0.0.1:8585/health >/dev/null; }
 
 start_user() {
-  local try i p
+  local try i p launcher="${USER_LAUNCHER:-}"
+  [[ -s "$launcher" ]] || launcher="$REPO/tools/scripts/serve-flashnext-splash.sh"
   for try in 1 2 3 4 5; do
     user_up && break
     for i in $(seq 1 60); do pgrep -f "engine/splash serve-native" >/dev/null || break; sleep 2; done
-    log "starting the user's server, try $try"
-    nohup bash "$REPO/tools/scripts/serve-flashnext-splash.sh" 256k > "$LOGS_DIR/user-server-$try.log" 2>&1 < /dev/null &
+    log "starting the user's server, try $try ($launcher)"
+    nohup bash "$launcher" 256k > "$LOGS_DIR/user-server-$try.log" 2>&1 < /dev/null &
     p=$!
     for i in $(seq 1 120); do user_up && break; kill -0 "$p" 2>/dev/null || break; sleep 3; done
   done
@@ -67,9 +71,9 @@ start_user() {
 # The stop conditions of plan.md that a script can see. Prints the reason and returns 1.
 guard() {
   local kib disk swap
-  kib="$(du -skL "$SNAP" 2>/dev/null | cut -f1)"; disk="$(df -g "$HOME" | awk 'NR==2 {print $4}')"; swap="$(swap_mb)"
-  log "snapshot ${kib:-0} KiB, disk free $disk GB, swap $swap MB (start $SWAP0)"
-  [[ "${kib:-0}" == "$SNAP_KIB" ]] || { log "GUARD: the snapshot changed size (want $SNAP_KIB KiB)"; return 1; }
+  kib="$(du -skL "$SNAP/IQ4_XS" 2>/dev/null | cut -f1)"; disk="$(df -g "$HOME" | awk 'NR==2 {print $4}')"; swap="$(swap_mb)"
+  log "IQ4_XS pack ${kib:-0} KiB, disk free $disk GB, swap $swap MB (start $SWAP0)"
+  [[ "${kib:-0}" == "$PACK_KIB" ]] || { log "GUARD: the IQ4_XS pack changed size (want $PACK_KIB KiB)"; return 1; }
   [[ "$disk" -ge "$DISK_MIN_GB" ]] || { log "GUARD: less than $DISK_MIN_GB GB free"; return 1; }
   [[ $((swap - SWAP0)) -le "$SWAP_MAX_MB" ]] || { log "GUARD: swap grew more than $SWAP_MAX_MB MB"; return 1; }
 }

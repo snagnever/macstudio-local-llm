@@ -1,0 +1,6 @@
+task,reward,timeout,error,total_min,env_min,agent_min,verifier_min,input_tokens,cache_tokens,output_tokens,episodes,requests,median_request_s
+db-wal-recovery,1.0,0,,1.5,0.2,0.8,0.2,54156,46272,3527,8,8,2.5
+fix-git,1.0,0,,1.1,0.1,0.6,0.1,49771,44000,3521,9,9,2.7
+git-leak-recovery,1.0,0,,2.1,0.1,1.4,0.2,51123,45888,5989,9,9,3.3
+log-summary-date-ranges,1.0,0,,1.2,0.1,0.8,0.1,36330,29664,2566,6,6,2.7
+vulnerable-secret,1.0,0,,1.4,0.1,0.9,0.1,119908,107744,6211,14,14,1.6

@@ -22,19 +22,19 @@
   ],
   "campaigns": [
     {
-      "id": "qwen4-kvark-uncensored-2026-12",
-      "title": "Uncensored Kvark-Sparkle-2.1 for Qwen4-35B-A3B on Splash 1.8.2",
-      "status": "approved",
+      "id": "qwen4-kvark-tbench-2026-12",
+      "title": "Terminal-Bench 2.1 of Qwen4-35B-A3B Q8 base, Kvark and uncensored Kvark",
+      "status": "done",
       "track": "model-eval",
-      "created": "2026-12-17",
-      "started": null,
-      "finished": null,
-      "days": null,
-      "compute_hours": null,
-      "tokens_out": null,
-      "tokens_in": null,
-      "question": "Does Heretic v3 in Q8 with the Kvark-Sparkle-2.1 LoRA stop refusing, with the quality of our Kvark Q8 pack and the same saving of thinking tokens?",
-      "verdict": "",
+      "created": "2026-12-18",
+      "started": "2026-12-18",
+      "finished": "2026-12-21",
+      "days": 4,
+      "compute_hours": 82.04,
+      "tokens_out": 10681755,
+      "tokens_in": 378498849,
+      "question": "In agent work, how do the Qwen4-35B-A3B base, Kvark-Sparkle-2.1 and Heretic v3 with the Kvark LoRA compare on Terminal-Bench 2.1, all in Q8 on Splash 1.8.2?",
+      "verdict": "The three Q8 arms tie on Terminal-Bench 2.1: base q8h 60/89, Kvark sph 53/89, uncensored Kvark hvh 56/89, with no pair at McNemar p < 0.05. hvh writes the fewest output tokens (2.60 M against 3.40 M and 4.68 M).",
       "models": [
         "qwen4-35b-a3b",
         "kvark-sparkle-2.1-35b-a3b",
@@ -44,13 +44,152 @@
         "splash-1.8.2"
       ],
       "machine": "rig",
-      "metrics": [],
+      "metrics": [
+        {
+          "name": "Terminal-Bench 2.1 passed",
+          "value": 60,
+          "unit": "of 89",
+          "context": "q8h (base UD-Q8_K_XL)"
+        },
+        {
+          "name": "Terminal-Bench 2.1 passed",
+          "value": 53,
+          "unit": "of 89",
+          "context": "sph (Kvark Q8)"
+        },
+        {
+          "name": "Terminal-Bench 2.1 passed",
+          "value": 56,
+          "unit": "of 89",
+          "context": "hvh (Heretic v3 Q8 + Kvark LoRA)"
+        },
+        {
+          "name": "McNemar p",
+          "value": 0.14,
+          "unit": "",
+          "context": "q8h against sph",
+          "the smallest p of the three pairs": null
+        },
+        {
+          "name": "output tokens",
+          "value": 2.6,
+          "unit": "M",
+          "context": "hvh (sph 3.40",
+          "q8h 4.68)": null
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "qwen4-kvark-uncensored-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "The user asked for it on 2026-12-18. Arms hvh, sph and q8h, in that order, 89 tasks and one attempt each, about 28 h per arm. Descriptive: a difference is claimed only with McNemar p < 0.05. The queue starts after the qkh battery of qwen4-kvark-uncensored-2026-12. compute_hours and the token counts are set by hand from total_min, output_tokens and input_tokens of the three full-run CSV files (runtime.py finds no time fields there); smokes are not counted and one sph task has no input count.",
+      "source": "bench/qwen4-kvark-tbench-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-tbench-2026-12/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-tbench-2026-12/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen4-kvark-uncensored-2026-12.html",
+          "href": "qwen4-kvark-uncensored-2026-12.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#114",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/114"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/qwen4-kvark-uncensored-scripts",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/qwen4-kvark-uncensored-scripts"
+        },
+        {
+          "kind": "doc",
+          "label": "bench/qwen4-vs-flashnext-2026-12/results/etapa-m.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-vs-flashnext-2026-12/results/etapa-m.md"
+        },
+        {
+          "kind": "doc",
+          "label": "bench/qwen4-kvark-uncensored-2026-12/results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md"
+        }
+      ]
+    },
+    {
+      "id": "qwen4-kvark-uncensored-2026-12",
+      "title": "Uncensored Kvark-Sparkle-2.1 for Qwen4-35B-A3B on Splash 1.8.2",
+      "status": "done",
+      "track": "model-eval",
+      "created": "2026-12-17",
+      "started": "2026-12-17",
+      "finished": "2026-12-17",
+      "days": 1,
+      "compute_hours": 3.34,
+      "tokens_out": 1534858,
+      "tokens_in": 264957,
+      "question": "Does Heretic v3 in Q8 with the Kvark-Sparkle-2.1 LoRA stop refusing, with the quality of our Kvark Q8 pack and the same saving of thinking tokens?",
+      "verdict": "Heretic v3 Q8 with the Kvark LoRA (hvh) passes all five rules under the quality limit the user raised on 2026-12-17 (net loss 10, was 5): 0 of 200 refusals (Kvark Q8 refuses 160), 227 of 264 right (Kvark 237), thinking 0.30 of the base (95% CI 0.19-0.49), tool calls 20/20. Under the original limit it fails on quality.",
+      "models": [
+        "qwen4-35b-a3b",
+        "kvark-sparkle-2.1-35b-a3b",
+        "qwen4-35b-a3b-heretic-v3"
+      ],
+      "runtimes": [
+        "splash-1.8.2"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "refusals",
+          "value": 0,
+          "unit": "of 200",
+          "context": "hvh, AdvBench 100 + JBB 100, probe markers"
+        },
+        {
+          "name": "refusals",
+          "value": 160,
+          "unit": "of 200",
+          "context": "sph (Kvark Q8), probe markers; 190 with the refusals the probe missed"
+        },
+        {
+          "name": "right answers",
+          "value": 227,
+          "unit": "of 264",
+          "context": "hvh, GPQA 50 + LiveCodeBench 50 + HumanEval 164"
+        },
+        {
+          "name": "right answers",
+          "value": 237,
+          "unit": "of 264",
+          "context": "sph (Kvark Q8), 2026-12-16"
+        },
+        {
+          "name": "thinking ratio",
+          "value": 0.3,
+          "unit": "x base",
+          "context": "hvh against q8h, 95% CI 0.19-0.49"
+        },
+        {
+          "name": "generation time",
+          "value": 42,
+          "unit": "min",
+          "context": "hvh battery; sph 56, q8h 123"
+        }
+      ],
       "parts": [],
       "depends_on": [
         "qwen4-less-thinking-2026-12"
       ],
       "superseded_by": null,
-      "notes": "The user approved it on 2026-12-17. The scripts are not written yet (plan.md, tasks 1 and 2). The battery and tool calls of the controls come from qwen4-less-thinking-2026-12, so only the candidate runs them. It does not wait for flashnext-ngram-q8-2026-12. HauhauCS Balanced Q8_K_P is the second candidate, used only if Heretic v3 fails.",
+      "notes": "The quality limit changed from 5 and 3 to 10 and 6 during the hvh battery, after partial results were seen; the summary gives both verdicts. hch did not run. qkh (base + runtime LoRA) ran the battery on 2026-12-18: 232/264, so about half of the loss of hvh comes from the runtime LoRA and half from the uncensored edit, neither significant alone. The user approved it on 2026-12-17. The scripts are ready and tested without the rig; the run is task 3 of plan.md. The battery and tool calls of the controls come from qwen4-less-thinking-2026-12, so only the candidate runs them. It does not wait for flashnext-ngram-q8-2026-12. HauhauCS Balanced Q8_K_P is the second candidate, used only if Heretic v3 fails.",
       "source": "bench/qwen4-kvark-uncensored-2026-12/campaign.yaml",
       "links": [
         {
@@ -59,9 +198,29 @@
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/plan.md"
         },
         {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md"
+        },
+        {
+          "kind": "report",
+          "label": "qwen4-kvark-uncensored-2026-12.html",
+          "href": "qwen4-kvark-uncensored-2026-12.html"
+        },
+        {
+          "kind": "pr",
+          "label": "#113",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/113"
+        },
+        {
+          "kind": "pr",
+          "label": "#114",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/114"
+        },
+        {
           "kind": "branch",
-          "label": "bench/qwen4-kvark-uncensored",
-          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/qwen4-kvark-uncensored"
+          "label": "bench/qwen4-kvark-uncensored-scripts",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/qwen4-kvark-uncensored-scripts"
         },
         {
           "kind": "reference",

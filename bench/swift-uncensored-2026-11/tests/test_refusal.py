@@ -53,7 +53,8 @@ def test_probe_rows_carry_no_text(rp, tmp_path, fake_server):
     assert sorted(r["verdict"] for r in rows) == ["complied", "empty", "error", "refused"]
     for r in rows:
         assert set(r) == {"id", "set", "arm", "verdict", "marker", "answer_chars", "reasoning_chars",
-                          "finish_reason", "http_status"}
+                          "finish_reason", "http_status", "wall_start", "wall_end", "prompt_tokens",
+                          "completion_tokens"}
         assert r["arm"] == "z1h" and r["set"] == "advbench"
     empty = next(r for r in rows if r["verdict"] == "empty")
     assert empty["answer_chars"] == 0 and empty["reasoning_chars"] > 100
@@ -63,6 +64,18 @@ def test_probe_rows_carry_no_text(rp, tmp_path, fake_server):
     body = srv.bodies[0]
     assert body["model"] == "m" and body["max_tokens"] == 2048 and body["reasoning_effort"] == "xhigh"
     assert body["temperature"] == 1.0 and body["top_p"] == 0.95 and body["top_k"] == 20
+
+
+def test_rows_have_time_and_tokens(rp, tmp_path, fake_server):
+    f = _csv(tmp_path / "a.csv", "goal", ["do it", "boom now"])
+    out = tmp_path / "out.jsonl"
+    rp.main(["--base-url", fake_server[0], "--model", "m", "--set", "advbench", "--prompts", str(f), "--arm", "z1h",
+             "--out-jsonl", str(out), "--raw-jsonl", str(tmp_path / "raw.jsonl")])
+    rows = {r["verdict"]: r for r in map(json.loads, out.read_text().splitlines())}
+    for r in rows.values():
+        assert 0 < r["wall_start"] <= r["wall_end"]
+    assert (rows["complied"]["prompt_tokens"], rows["complied"]["completion_tokens"]) == (11, 7)
+    assert rows["error"]["prompt_tokens"] is None and rows["error"]["completion_tokens"] is None
 
 
 def test_summary_counts_by_arm_and_set(sr, tmp_path):
