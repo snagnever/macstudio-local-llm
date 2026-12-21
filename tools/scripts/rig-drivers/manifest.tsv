@@ -1,0 +1,19 @@
+# Files of the official drivers. Tab-separated: destination under the drivers root, Hugging Face repository,
+# revision, file path in the snapshot. install.sh and link-cache.sh read this file.
+qwen4-35b/weights/base-UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf	unsloth/Qwen4-35B-A3B-GGUF	3260a77d6f04ad2a5b227b1915b6a1d148140fad	UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf
+qwen4-35b/weights/base-UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf	unsloth/Qwen4-35B-A3B-GGUF	3260a77d6f04ad2a5b227b1915b6a1d148140fad	UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf
+qwen4-35b/weights/base-UD-Q8_K_XL/mmproj-F16.gguf	unsloth/Qwen4-35B-A3B-GGUF	3260a77d6f04ad2a5b227b1915b6a1d148140fad	mmproj-F16.gguf
+qwen4-35b/weights/kvark-Q8_0/Kvark-Sparkle-2.1-35B-A3B-Q8_0-00001-of-00002.gguf	Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF	306a27333500b073e61e6a057afaf05f07017118	Kvark-Sparkle-2.1-35B-A3B-Q8_0-00001-of-00002.gguf
+qwen4-35b/weights/kvark-Q8_0/Kvark-Sparkle-2.1-35B-A3B-Q8_0-00002-of-00002.gguf	Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF	306a27333500b073e61e6a057afaf05f07017118	Kvark-Sparkle-2.1-35B-A3B-Q8_0-00002-of-00002.gguf
+qwen4-35b/weights/heretic-v3-UD-Q8_K_XL/Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-Q8_K_XL-00001-of-00002.gguf	OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF	a31d2884817f3a887bf3df014d9ac4106a287b18	Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-Q8_K_XL-00001-of-00002.gguf
+qwen4-35b/weights/heretic-v3-UD-Q8_K_XL/Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-Q8_K_XL-00002-of-00002.gguf	OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF	a31d2884817f3a887bf3df014d9ac4106a287b18	Qwen4-35B-A3B-Uncensored-Heretic-v3-UD-Q8_K_XL-00002-of-00002.gguf
+qwen4-35b/lora/kvark-sparkle-2.1/adapter_model.safetensors	Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA	f2e9a2d33df649883b114cba0e578136f74a04b8	adapter_model.safetensors
+qwen4-35b/lora/kvark-sparkle-2.1/adapter_config.json	Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA	f2e9a2d33df649883b114cba0e578136f74a04b8	adapter_config.json
+qwen4-35b/draft/dflash2/model.safetensors	RadixArk/Qwen4-35B-A3B-Dflash2	cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7	model.safetensors
+qwen4-35b/draft/dflash2/config.json	RadixArk/Qwen4-35B-A3B-Dflash2	cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7	config.json
+flashnext/weights/swift-1.5-ngramQ8-IQ4_XS/Swift-1.5-Qwen3.8-Flash-Next-IQ4_XS-00001-of-00003.gguf	rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8	0142554c963a8653912c0c8283f05f13f63653f3	IQ4_XS/Swift-1.5-Qwen3.8-Flash-Next-IQ4_XS-00001-of-00003.gguf
+flashnext/weights/swift-1.5-ngramQ8-IQ4_XS/Swift-1.5-Qwen3.8-Flash-Next-IQ4_XS-00002-of-00003.gguf	rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8	0142554c963a8653912c0c8283f05f13f63653f3	IQ4_XS/Swift-1.5-Qwen3.8-Flash-Next-IQ4_XS-00002-of-00003.gguf
+flashnext/weights/swift-1.5-ngramQ8-IQ4_XS/Swift-1.5-Qwen3.8-Flash-Next-IQ4_XS-00003-of-00003.gguf	rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8	0142554c963a8653912c0c8283f05f13f63653f3	IQ4_XS/Swift-1.5-Qwen3.8-Flash-Next-IQ4_XS-00003-of-00003.gguf
+flashnext/weights/swift-1.5-ngramQ8-IQ4_XS/mmproj-Swift-1.5-Qwen3.8-Flash-Next-BF16.gguf	rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8	0142554c963a8653912c0c8283f05f13f63653f3	mmproj-Swift-1.5-Qwen3.8-Flash-Next-BF16.gguf
+flashnext/draft/dflash2/model.safetensors	incoai/Qwen3.8-Flash-Next-DFlash2	a22a1744e85c17364dcc54a6a420af7135d4c7f6	model.safetensors
+flashnext/draft/dflash2/config.json	incoai/Qwen3.8-Flash-Next-DFlash2	a22a1744e85c17364dcc54a6a420af7135d4c7f6	config.json

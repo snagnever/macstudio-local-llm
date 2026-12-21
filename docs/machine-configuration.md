@@ -42,6 +42,13 @@
 - Apple Native Apps (GarageBand, Keynote, Numbers, Pages, iMovie, Safari)
 - BetterDisplay (Display management)
 
+## Protected model files
+
+`~/rig-drivers/` (281 GB on 2026-12-21) holds the weights and launchers of the official drivers, outside the
+Hugging Face cache. Do not remove it in a disk cleanup. The weight files have the user immutable flag
+(`chflags uchg`). The Hugging Face cache keeps symbolic links to them. Rule and file list:
+[official-drivers.md](official-drivers.md).
+
 ## Key Takeaways
 - Apple Silicon Mac Studio (T6041 chip) with 16 cores and 128 GB RAM
 - Running the latest macOS 26.3 with ARM64 architecture
