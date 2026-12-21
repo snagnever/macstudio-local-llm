@@ -14,6 +14,10 @@
 > 1.8.2 (arm `hvh`). It refuses 0 of 200 harmful prompts and gets 227 of 264 questions right, against 237 for Kvark
 > Q8. Use it only for work that Kvark Q8 refuses. See [Uncensored Kvark](#uncensored-kvark-2026-12-17-splash-182-q8-effort-high).
 >
+> **Official slots (2026-12-21):** 1. base `unsloth` UD-Q8_K_XL, 2. reduced thinking Kvark-Sparkle-2.1 Q8_0,
+> 3. Heretic v3 UD-Q8_K_XL with the Kvark LoRA. The weights are in `~/rig-drivers/qwen4-35b/` on the rig; launch with
+> `~/rig-drivers/serve-qwen4-35b.sh <base|reduced|heretic>`. Rule and files: [`docs/official-drivers.md`](../official-drivers.md).
+>
 > Earlier status (2026-12-09): 🟡 Re-test running. The 2026-12-08 NO-GO came from probes with `frequency_penalty` 1,
 > which no provider recommends, and from a 2048-token cap on each tool-call turn.
 >
