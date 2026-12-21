@@ -173,7 +173,7 @@ Regras da conversão:
 - Config: `peft_type` `LORA`, `r` 1, `lora_alpha` 1, `bias` `none`, `target_modules` `["out_proj", "o_proj", "down_proj"]`, `base_model_name_or_path` `Qwen/Qwen3.8-Flash-Next`.
 - `regroup`: o `A` do GGUF é uma grade `[3][16][128]`; a saída é a mesma grade em `[16][3][128]`.
 
-- [ ] **Step 1: Escrever os testes que falham**, com GGUFs sintéticos no padrão de `write_gguf` de `../flashnext-ngram-q8-2026-12/tests/test_ngram.py`.
+- [x] **Step 1: Escrever os testes que falham**, com GGUFs sintéticos no padrão de `write_gguf` de `../flashnext-ngram-q8-2026-12/tests/test_ngram.py`.
 
   ```python
   def test_ssm_out_is_regrouped_by_key_head():
@@ -205,12 +205,12 @@ Regras da conversão:
           conv.convert(lora_gguf(tmp_path, alpha=2.0), tmp_path / "out")
   ```
 
-- [ ] **Step 2:** `uv run --no-project --with pytest pytest tests/test_convert.py -q`. Esperado: falha por módulo ausente.
-- [ ] **Step 3:** Implementar `regroup` e `convert`.
-- [ ] **Step 4:** Rodar os testes. Esperado: passam.
-- [ ] **Step 5:** Implementar `check_lora.py`. Ele lê por HTTP range o `W` das camadas 0 e 30 (`out_proj`), 3 (`o_proj`) e 0 (`shared_expert.down_proj`), imprime `cos(A, Bᵀ·W)` e a força, e sai com 1 se algum |cos| < 0,99.
-- [ ] **Step 6:** No rig, baixar o LoRA para `logs/lora/`, conferir o SHA-256 das restrições, converter para `logs/lora/peft/` e rodar `uv run --no-project --with numpy python scripts/check_lora.py logs/lora/peft`. Esperado: 36, 12 e 48 módulos; quatro cossenos de cerca de −1,00; força de cerca de 1,6. Antes de converter, listar os tensores e o `alpha` do cabeçalho do GGUF: se houver um tensor fora dos três tipos, ou rank diferente de 1, parar e registrar em `results/BLOCKED.md`.
-- [ ] **Step 7:** Gravar a saída em `results/etapa0-lora.md` e commitar.
+- [x] **Step 2:** `uv run --no-project --with pytest pytest tests/test_convert.py -q`. Esperado: falha por módulo ausente.
+- [x] **Step 3:** Implementar `regroup` e `convert`.
+- [x] **Step 4:** Rodar os testes. Esperado: passam.
+- [x] **Step 5:** Implementar `check_lora.py`. Ele lê por HTTP range o `W` das camadas 0 e 30 (`out_proj`), 3 (`o_proj`) e 0 (`shared_expert.down_proj`), imprime `cos(A, Bᵀ·W)` e a força, e sai com 1 se algum |cos| < 0,99.
+- [x] **Step 6:** No rig, baixar o LoRA para `logs/lora/`, conferir o SHA-256 das restrições, converter para `logs/lora/peft/` e rodar `uv run --no-project --with numpy python scripts/check_lora.py logs/lora/peft`. Esperado: 36, 12 e 48 módulos; quatro cossenos de cerca de −1,00; força de cerca de 1,6. Antes de converter, listar os tensores e o `alpha` do cabeçalho do GGUF: se houver um tensor fora dos três tipos, ou rank diferente de 1, parar e registrar em `results/BLOCKED.md`.
+- [x] **Step 7:** Gravar a saída em `results/etapa0-lora.md` e commitar.
 
 ### Task 2: Braço `l8k`
 
@@ -251,8 +251,8 @@ Regras da conversão:
 
 **Files:** Modify `run-candidate.sh` (braço `h8k`, pack `h8`), `scripts/run-arm.sh`, `tests/test_arms.py`. Create `scripts/check_peft.py`.
 
-- [ ] **Step 1:** Conferir os SHA-256 dos dois arquivos de `logs/lora-heretic-v2/peft/` com a tabela de [Mudanças de 21/12](#mudanças-de-2112). Diferença: parar.
-- [ ] **Step 2:** Escrever `check_peft.py`: lê o cabeçalho do safetensors só com a stdlib e sai com 0 se há 16 tensores F16, pares `lora_A [1, 6144]` e `lora_B [2560, 1]`, nas camadas 30 a 37. Gravar o resultado em `results/etapa0-lora.md`.
+- [x] **Step 1:** Conferir os SHA-256 dos dois arquivos de `logs/lora-heretic-v2/peft/` com a tabela de [Mudanças de 21/12](#mudanças-de-2112). Diferença: parar.
+- [x] **Step 2:** Escrever `check_peft.py`: lê o cabeçalho do safetensors só com a stdlib e sai com 0 se há 16 tensores F16, pares `lora_A [1, 6144]` e `lora_B [2560, 1]`, nas camadas 30 a 37. Gravar o resultado em `results/etapa0-lora.md`.
 - [ ] **Step 3:** Testes em `test_arms.py`: o `h8k` imprime o mesmo comando do `t8k` mais `--lora <pasta do Heretic>`; sai com 66 sem os dois arquivos; `h8k` e `l8k` nunca apontam a mesma pasta.
 - [ ] **Step 4:** No `run-candidate.sh`, criar o pack `h8` e o braço `h8k` com as mesmas travas do `l8k`. No `run-arm.sh`, o `h8k` usa `HERETIC_LORA_DIR` (padrão `logs/lora-heretic-v2/peft`) e o sufixo de revisão `-exhigh-hereticv2`.
 - [ ] **Step 5:** As filas do `chain-lora.sh`, o `refusal.sh` e o `quality.sh` recebem o candidato como argumento (`h8k`, `l8k` ou `z8k`). A fila `speed` usa `b x x b b x`. A fila `refusal` roda o `t8k` uma vez só.
