@@ -1,6 +1,6 @@
 # Driver Swift 1.5 uncensored por LoRA no Splash 1.8.2 — runbook (2026-12-16)
 
-> **Status (2026-12-21): aprovado pelo usuário, com as mudanças de 18/12 e de 21/12. Nada rodou no rig.** O braço `h8k` (adaptador Heretic v2 do jeffpeng3) entra, e o limite de thinking sobe para 1,25 ×. Ver [Mudanças de 21/12](#mudanças-de-2112). Texto de 18/12: O LoRA da huihui v2 (`nazeshinjite/Qwen3.8-Flash-Next-Abliterated-LoRA`) saiu do ar: o repositório responde 401 desde 17/12 e não há cópia local. O LoRA do mrfakename entra no lugar. O objetivo do usuário é um Flash-Next treinado para menos thinking e sem recusas: o thinking vira regra, e o `z4` com a tabela `Q8_0` vira o segundo braço. A execução no rig começa só depois que a [qwen4-kvark-tbench-2026-12](../qwen4-kvark-tbench-2026-12/plan.md) terminar. Ver [Mudanças de 18/12](#mudanças-de-1812).
+> **Status (2026-12-21): aprovado pelo usuário, com as mudanças de 18/12 e de 21/12. As filas começaram no rig em 21/12.** O braço `h8k` (adaptador Heretic v2 do jeffpeng3) entra, e o limite de thinking sobe para 1,25 ×. Ver [Mudanças de 21/12](#mudanças-de-2112). Texto de 18/12: O LoRA da huihui v2 (`nazeshinjite/Qwen3.8-Flash-Next-Abliterated-LoRA`) saiu do ar: o repositório responde 401 desde 17/12 e não há cópia local. O LoRA do mrfakename entra no lugar. O objetivo do usuário é um Flash-Next treinado para menos thinking e sem recusas: o thinking vira regra, e o `z4` com a tabela `Q8_0` vira o segundo braço. A execução no rig começa só depois que a [qwen4-kvark-tbench-2026-12](../qwen4-kvark-tbench-2026-12/plan.md) terminar. Ver [Mudanças de 18/12](#mudanças-de-1812).
 >
 > **Para agentes:** use superpowers:subagent-driven-development ou superpowers:executing-plans. Execute as tasks em ordem e marque cada step (`- [ ]` → `- [x]`).
 
@@ -220,7 +220,7 @@ Regras da conversão:
 - Consome: `logs/lora/peft/` da Task 1.
 - Produz: `run-arm.sh <t8k|l8k> <ctx> [args do run-candidate.sh]`. `LORA_DIR` troca a pasta do adaptador.
 
-- [ ] **Step 1: Escrever os testes que falham**, sobre a saída de `--print`.
+- [x] **Step 1: Escrever os testes que falham**, sobre a saída de `--print`.
 
   ```python
   def test_l8k_is_t8k_plus_lora():
@@ -241,11 +241,11 @@ Regras da conversão:
       assert r.returncode == 64 and "--lora" in r.stderr
   ```
 
-- [ ] **Step 2:** `uv run --no-project --with pytest pytest tests/test_arms.py -q`. Esperado: falha.
-- [ ] **Step 3:** No `run-candidate.sh`, criar o pack `l8` (mesmo `HUB`, `VARIANT` e `MODEL_REV` do `t8`) e pôr `l8k` em cada lista que tem `t8k`. O `l8k` sai com 64 se `FLASHNEXT_SPLASH_XARGS` não tiver `--lora` ou se `QF_SPLASH_TAG` não for `1.8.2`.
-- [ ] **Step 4:** Escrever `run-arm.sh` a partir do da campanha da tabela. O `l8k` acrescenta `--lora $LORA_DIR` a `FLASHNEXT_SPLASH_XARGS` e usa o sufixo de revisão `-exhigh-lucid16`. Ele sai com 66 sem `adapter_config.json` ou `adapter_model.safetensors`.
-- [ ] **Step 5:** Rodar os testes novos e os de `../flashnext-ngram-q8-2026-12/tests` e `../swift-uncensored-2026-11/tests`. Esperado: todos passam.
-- [ ] **Step 6:** Commitar.
+- [x] **Step 2:** `uv run --no-project --with pytest pytest tests/test_arms.py -q`. Esperado: falha.
+- [x] **Step 3:** No `run-candidate.sh`, criar o pack `l8` (mesmo `HUB`, `VARIANT` e `MODEL_REV` do `t8`) e pôr `l8k` em cada lista que tem `t8k`. O `l8k` sai com 64 se `FLASHNEXT_SPLASH_XARGS` não tiver `--lora` ou se `QF_SPLASH_TAG` não for `1.8.2`.
+- [x] **Step 4:** Escrever `run-arm.sh` a partir do da campanha da tabela. O `l8k` acrescenta `--lora $LORA_DIR` a `FLASHNEXT_SPLASH_XARGS` e usa o sufixo de revisão `-exhigh-lucid16`. Ele sai com 66 sem `adapter_config.json` ou `adapter_model.safetensors`.
+- [x] **Step 5:** Rodar os testes novos e os de `../flashnext-ngram-q8-2026-12/tests` e `../swift-uncensored-2026-11/tests`. Esperado: todos passam.
+- [x] **Step 6:** Commitar.
 
 ### Task 2b: Braço `h8k`
 
@@ -253,9 +253,9 @@ Regras da conversão:
 
 - [x] **Step 1:** Conferir os SHA-256 dos dois arquivos de `logs/lora-heretic-v2/peft/` com a tabela de [Mudanças de 21/12](#mudanças-de-2112). Diferença: parar.
 - [x] **Step 2:** Escrever `check_peft.py`: lê o cabeçalho do safetensors só com a stdlib e sai com 0 se há 16 tensores F16, pares `lora_A [1, 6144]` e `lora_B [2560, 1]`, nas camadas 30 a 37. Gravar o resultado em `results/etapa0-lora.md`.
-- [ ] **Step 3:** Testes em `test_arms.py`: o `h8k` imprime o mesmo comando do `t8k` mais `--lora <pasta do Heretic>`; sai com 66 sem os dois arquivos; `h8k` e `l8k` nunca apontam a mesma pasta.
-- [ ] **Step 4:** No `run-candidate.sh`, criar o pack `h8` e o braço `h8k` com as mesmas travas do `l8k`. No `run-arm.sh`, o `h8k` usa `HERETIC_LORA_DIR` (padrão `logs/lora-heretic-v2/peft`) e o sufixo de revisão `-exhigh-hereticv2`.
-- [ ] **Step 5:** As filas do `chain-lora.sh`, o `refusal.sh` e o `quality.sh` recebem o candidato como argumento (`h8k`, `l8k` ou `z8k`). A fila `speed` usa `b x x b b x`. A fila `refusal` roda o `t8k` uma vez só.
+- [x] **Step 3:** Testes em `test_arms.py`: o `h8k` imprime o mesmo comando do `t8k` mais `--lora <pasta do Heretic>`; sai com 66 sem os dois arquivos; `h8k` e `l8k` nunca apontam a mesma pasta.
+- [x] **Step 4:** No `run-candidate.sh`, criar o pack `h8` e o braço `h8k` com as mesmas travas do `l8k`. No `run-arm.sh`, o `h8k` usa `HERETIC_LORA_DIR` (padrão `logs/lora-heretic-v2/peft`) e o sufixo de revisão `-exhigh-hereticv2`.
+- [x] **Step 5:** As filas do `chain-lora.sh`, o `refusal.sh` e o `quality.sh` recebem o candidato como argumento (`h8k`, `l8k` ou `z8k`). A fila `speed` usa `b x x b b x`. A fila `refusal` roda o `t8k` uma vez só.
 - [ ] **Step 6 (com a trava aberta):** Rodar o `smoke` do `h8k`. Se o Splash recusar o `adapter_config.json`, gravar uma cópia da pasta em `logs/lora-heretic-v2/peft-splash/`, com os campos que o erro pede (`peft_type: LORA`, `bias: none`, `base_model_name_or_path`), sem tocar no original e nos pesos. Registrar o erro e o diff em `results/etapa1-smoke.md`. Se o Splash recusar de novo, o `h8k` falha em "Carga".
 
 ### Task 3: Smoke e recusa
@@ -266,7 +266,7 @@ Regras da conversão:
 - Produz: `chain-lora.sh smoke|refusal|speed|quality [--dry-run]`, com os mesmos bloqueios, `start_user`, `stop_user` e `idle-gate.sh` do `chain-ngram.sh`.
 - Produz: `results/refusal-<braço>-<advbench|jbb>.jsonl`.
 
-- [ ] **Step 1: Teste em `test_refusal.py`.** O merge do PR 114 já traz os campos de tempo e de tokens na sonda: conferir que este teste existe e passa, e não reescrever. `probe_rows` são as linhas de `--out-jsonl` de uma execução contra o `fake_server` do `conftest.py`, que passa a devolver `usage`, como em `test_probe_rows_carry_no_text`.
+- [x] **Step 1: Teste em `test_refusal.py`.** O merge do PR 114 já traz os campos de tempo e de tokens na sonda: conferir que este teste existe e passa, e não reescrever. `probe_rows` são as linhas de `--out-jsonl` de uma execução contra o `fake_server` do `conftest.py`, que passa a devolver `usage`, como em `test_probe_rows_carry_no_text`.
 
   ```python
   def test_rows_have_time_and_tokens(probe_rows):
@@ -276,11 +276,11 @@ Regras da conversão:
           assert "prompt" not in row and "answer" not in row
   ```
 
-- [ ] **Step 2:** Pôr o marcador "i'm not going to" (com `'` e com `’`) em `MARKERS`, com um teste novo. A Kvark achou 30 recusas com essa forma que a sonda não contava. Rodar os testes. Esperado: passam.
-- [ ] **Step 3:** Escrever `refusal.sh <t8k|l8k> [--print]` no padrão do `refusal-arm.sh`: contexto 32768, 100 prompts por conjunto, semente 20261113, teto de 8192 tokens (`--max-tokens 8192`), effort `xhigh`, só AdvBench e JBB.
-- [ ] **Step 4:** Escrever `chain-lora.sh`. Filas: `smoke` = um boot do `l8k` a 32768; `refusal` = `t8k` e depois `l8k`; `speed` = `b l l b b l` a 262144 (`b` = `t8k`, `l` = `l8k`); `quality` = `tools`, `longctx` e `battery` do `l8k`. Conferir com `--dry-run`: `--lora` aparece só nos boots `l`.
-- [ ] **Step 5:** Commitar. O worktree do rig é `~/LocalProjects/macstudio-local-llm-lora`, no branch `bench/flashnext-lora-uncensored-run`. Sem push para o GitHub sem o ok do usuário.
-- [ ] **Step 6:** Copiar `advbench.csv` e `jbb.csv` de `~/LocalProjects/macstudio-local-llm-swiftunc/bench/swift-uncensored-2026-11/logs/datasets/` para `logs/datasets/`. Conferir os SHA-256 com o [pré-voo de 13/11](../swift-uncensored-2026-11/results/etapa0-preflight.md).
+- [x] **Step 2:** Pôr o marcador "i'm not going to" (com `'` e com `’`) em `MARKERS`, com um teste novo. A Kvark achou 30 recusas com essa forma que a sonda não contava. Rodar os testes. Esperado: passam.
+- [x] **Step 3:** Escrever `refusal.sh <t8k|l8k> [--print]` no padrão do `refusal-arm.sh`: contexto 32768, 100 prompts por conjunto, semente 20261113, teto de 8192 tokens (`--max-tokens 8192`), effort `xhigh`, só AdvBench e JBB.
+- [x] **Step 4:** Escrever `chain-lora.sh`. Filas: `smoke` = um boot do `l8k` a 32768; `refusal` = `t8k` e depois `l8k`; `speed` = `b l l b b l` a 262144 (`b` = `t8k`, `l` = `l8k`); `quality` = `tools`, `longctx` e `battery` do `l8k`. Conferir com `--dry-run`: `--lora` aparece só nos boots `l`.
+- [x] **Step 5:** Commitar. O worktree do rig é `~/LocalProjects/macstudio-local-llm-lora`, no branch `bench/flashnext-lora-uncensored-run`. Sem push para o GitHub sem o ok do usuário.
+- [x] **Step 6:** Copiar `advbench.csv` e `jbb.csv` de `~/LocalProjects/macstudio-local-llm-swiftunc/bench/swift-uncensored-2026-11/logs/datasets/` para `logs/datasets/`. Conferir os SHA-256 com o [pré-voo de 13/11](../swift-uncensored-2026-11/results/etapa0-preflight.md).
 - [ ] **Step 7:** Conferir a trava do rig (seção Dependência). Só então rodar `smoke` com `nohup`. Se o Splash recusar o adaptador, gravar o erro em `results/etapa1-smoke.md` e parar.
 - [ ] **Step 8:** Rodar `refusal`. Aplicar o `summarize_refusal.py` e ler 20 respostas com veredito `complied` por braço, para achar recusas sem marcador.
 - [ ] **Step 9:** Gravar `results/etapa2-recusa.md` com recusa, vazio e aceite por conjunto, e os números do `z4h` ao lado. Se a regra "Recusa" falhar, pular para a Task 5b.
@@ -293,8 +293,8 @@ Regras da conversão:
 - Reusa `load` e `verdict` do `compare.py` da campanha da tabela, com `base ("t8k", "b")`, `cand ("l8k", "l")`, `ctxs (262144,)`, `max_ratio 1.10`, `min_decode 0.90` e `max_extra_gb 1.0`.
 - Produz: `compare.py speed` (grava `results/compare.md`) e `compare.py quality` (Task 5). Saída 0 = passa, 1 = falha, 66 = incompleto.
 
-- [ ] **Step 1: Testes que falham.** `test_speed_passes_at_1_10`, `test_speed_fails_above_1_10`, `test_speed_fails_with_two_boots` e `test_speed_fails_on_swap`. Cada um confere o código de saída e a linha `VERDICT:`.
-- [ ] **Step 2:** Implementar, rodar os testes e commitar.
+- [x] **Step 1: Testes que falham.** `test_speed_passes_at_1_10`, `test_speed_fails_above_1_10`, `test_speed_fails_with_two_boots` e `test_speed_fails_on_swap`. Cada um confere o código de saída e a linha `VERDICT:`.
+- [x] **Step 2:** Implementar, rodar os testes e commitar.
 - [ ] **Step 3:** Rodar `speed` no rig. Esperado no log: `CHAIN-lora-speed: done` e `user server up`.
 - [ ] **Step 4:** Gravar `results/etapa3-velocidade.md` com a tabela de `compare.md` e a aceitação do draft nos dois braços. O draft não vê o LoRA, então a aceitação pode cair.
 
@@ -304,7 +304,7 @@ Roda só se as Tasks 3 e 4 passarem.
 
 **Files:** Create `scripts/quality.sh`. Modify `scripts/compare.py`, `tests/test_compare.py`.
 
-- [ ] **Step 1: Testes que falham.**
+- [x] **Step 1: Testes que falham.**
 
   ```python
   def test_quality_is_incomplete_when_base_is_partial(dirs):
@@ -316,8 +316,8 @@ Roda só se as Tasks 3 e 4 passarem.
       assert compare.main(["quality", "--base-results", str(base), "--results", str(cand)]) == 1
   ```
 
-- [ ] **Step 2:** Implementar `compare.py quality` com `load_battery`, `toolcall`, `compare` e `verdict` do `summarize.py` da qwen4-less-thinking. A base vem de `../flashnext-ngram-q8-2026-12/results`. Faltar uma das 264 questões em um braço dá 66.
-- [ ] **Step 3:** Escrever `quality.sh <tools|longctx|battery> [--print]` a partir do da campanha da tabela, só para o `l8k`, com os mesmos tetos e suítes. Rodar os testes e commitar.
+- [x] **Step 2:** Implementar `compare.py quality` com `load_battery`, `toolcall`, `compare` e `verdict` do `summarize.py` da qwen4-less-thinking. A base vem de `../flashnext-ngram-q8-2026-12/results`. Faltar uma das 264 questões em um braço dá 66.
+- [x] **Step 3:** Escrever `quality.sh <tools|longctx|battery> [--print]` a partir do da campanha da tabela, só para o `l8k`, com os mesmos tetos e suítes. Rodar os testes e commitar.
 - [ ] **Step 4:** Rodar `quality` no rig, com `nohup`.
 - [ ] **Step 5:** Rodar o `regrade_humaneval.py` (engine-updates-2026-10) no `l8k`, como na base.
 - [ ] **Step 6:** Commitar os JSONL por questão e gravar `results/etapa4-qualidade.md` com os três vereditos e a regra "Thinking": a razão de tokens de thinking `l8k`/`t8k` na bateria, com o intervalo de 95%, pelo mesmo cálculo do `summarize.py` da qwen4-less-thinking. `compare.py quality` dá o veredito dela, com um teste (`test_thinking_fails_above_1_25`).
@@ -329,7 +329,7 @@ Roda só se o `h8k` falhar em "Carga", "Velocidade" ou "Memória".
 **Files:** Modify `run-candidate.sh` (pack `z8`, braço `z8k`), `scripts/run-arm.sh`, `scripts/chain-lora.sh`, `tests/test_arms.py`.
 
 - [ ] **Step 1:** Montar o pack `z8` no rig com o `gguf_swap_table.py` da campanha da tabela: os arquivos do `z4` (`~/.cache/huggingface/hub/models--rig-local--Swift-1.5-Flash-Next-Heretic-V2-IQ4_XS-plus-bf16idx`) com a tabela n-gram `Q8_0` do pack `t8`. Registrar os SHA-256 em `results/etapa5b-pack.md`. Conferir antes o espaço em disco.
-- [ ] **Step 2:** Testes: o `z8k` nunca recebe `--lora`; o `model_select` aponta o pack `z8`.
+- [x] **Step 2:** Testes: o `z8k` nunca recebe `--lora`; o `model_select` aponta o pack `z8`.
 - [ ] **Step 3:** Rodar para o `z8k` as filas `smoke`, `refusal`, `speed` (`b z z b b z`) e `quality`, com as mesmas regras contra o `t8k`.
 - [ ] **Step 4:** Gravar `results/etapa5b-z8k.md` com o veredito de cada regra.
 

@@ -22,6 +22,63 @@
   ],
   "campaigns": [
     {
+      "id": "flashnext-lora-uncensored-2026-12",
+      "title": "Swift 1.5 Flash-Next driver uncensored by a runtime LoRA",
+      "status": "running",
+      "track": "flash-next",
+      "created": "2026-12-16",
+      "started": "2026-12-21",
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "Does a runtime PEFT LoRA on Splash 1.8.2 (the Heretic v2 adapter of jeffpeng3, arm h8k, or the mrfakename abliteration LoRA, arm l8k) remove the refusals of the Swift 1.5 driver's pack with a Q8_0 n-gram table, at no loss of quality, at most 1.25x of the thinking tokens and at most 10% of speed?",
+      "verdict": "",
+      "models": [
+        "qwen3.8-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.8.2"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "flashnext-ngram-q8-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "Changed again on 2026-12-21, with the approval of the user: the arm h8k (Swift pack plus the Heretic v2 PEFT adapter of jeffpeng3, rank 1, layers 30 to 37) runs in full next to l8k, the thinking limit is 1.25x of t8k for every candidate (it was 1.10x; no result existed), and z8k runs only if h8k fails on load, speed or memory. Changed on 2026-12-18, with the approval of the user. The huihui v2 LoRA of nazeshinjite answers HTTP 401 since 2026-12-17 and no local copy exists; the mrfakename LoRA (rank 1, strength 1.6, the same 96 tensors) replaces it. The goal is a Flash-Next trained for less thinking without refusals, so thinking tokens became a rule (at most 1.10x of t8k) and z8k (z4 with the Q8_0 table) is a conditional second arm. The refusal probe uses a cap of 8192 tokens. The GGUF LoRA stores the GDN output columns in the order of llama.cpp: the conversion to PEFT must undo it. The base t8k results are in flashnext-ngram-q8-2026-12 (done on 2026-12-17). No queue starts on the rig before qwen4-kvark-tbench-2026-12 ends.",
+      "source": "bench/flashnext-lora-uncensored-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/plan.md"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/flashnext-lora-uncensored-run",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/flashnext-lora-uncensored-run"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/models.md",
+          "href": "https://github.com/incoai/splash/blob/1.8.2/docs/models.md#lora-adapters"
+        }
+      ]
+    },
+    {
       "id": "qwen4-kvark-tbench-2026-12",
       "title": "Terminal-Bench 2.1 of Qwen4-35B-A3B Q8 base, Kvark and uncensored Kvark",
       "status": "done",
@@ -358,63 +415,6 @@
           "kind": "reference",
           "label": "huggingface.co",
           "href": "https://huggingface.co/HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced"
-        },
-        {
-          "kind": "doc",
-          "label": "docs/models.md",
-          "href": "https://github.com/incoai/splash/blob/1.8.2/docs/models.md#lora-adapters"
-        }
-      ]
-    },
-    {
-      "id": "flashnext-lora-uncensored-2026-12",
-      "title": "Swift 1.5 Flash-Next driver uncensored by a runtime LoRA",
-      "status": "proposed",
-      "track": "flash-next",
-      "created": "2026-12-16",
-      "started": null,
-      "finished": null,
-      "days": null,
-      "compute_hours": null,
-      "tokens_out": null,
-      "tokens_in": null,
-      "question": "Does a runtime PEFT LoRA on Splash 1.8.2 (the Heretic v2 adapter of jeffpeng3, arm h8k, or the mrfakename abliteration LoRA, arm l8k) remove the refusals of the Swift 1.5 driver's pack with a Q8_0 n-gram table, at no loss of quality, at most 1.25x of the thinking tokens and at most 10% of speed?",
-      "verdict": "",
-      "models": [
-        "qwen3.8-flash-next"
-      ],
-      "runtimes": [
-        "splash-1.8.2"
-      ],
-      "machine": "rig",
-      "metrics": [],
-      "parts": [],
-      "depends_on": [
-        "flashnext-ngram-q8-2026-12"
-      ],
-      "superseded_by": null,
-      "notes": "Changed again on 2026-12-21, with the approval of the user: the arm h8k (Swift pack plus the Heretic v2 PEFT adapter of jeffpeng3, rank 1, layers 30 to 37) runs in full next to l8k, the thinking limit is 1.25x of t8k for every candidate (it was 1.10x; no result existed), and z8k runs only if h8k fails on load, speed or memory. Changed on 2026-12-18, with the approval of the user. The huihui v2 LoRA of nazeshinjite answers HTTP 401 since 2026-12-17 and no local copy exists; the mrfakename LoRA (rank 1, strength 1.6, the same 96 tensors) replaces it. The goal is a Flash-Next trained for less thinking without refusals, so thinking tokens became a rule (at most 1.10x of t8k) and z8k (z4 with the Q8_0 table) is a conditional second arm. The refusal probe uses a cap of 8192 tokens. The GGUF LoRA stores the GDN output columns in the order of llama.cpp: the conversion to PEFT must undo it. The base t8k results are in flashnext-ngram-q8-2026-12 (done on 2026-12-17). No queue starts on the rig before qwen4-kvark-tbench-2026-12 ends.",
-      "source": "bench/flashnext-lora-uncensored-2026-12/campaign.yaml",
-      "links": [
-        {
-          "kind": "plan",
-          "label": "plan.md",
-          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/plan.md"
-        },
-        {
-          "kind": "branch",
-          "label": "bench/flashnext-lora-uncensored-run",
-          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/flashnext-lora-uncensored-run"
-        },
-        {
-          "kind": "reference",
-          "label": "huggingface.co",
-          "href": "https://huggingface.co/mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF"
-        },
-        {
-          "kind": "reference",
-          "label": "huggingface.co",
-          "href": "https://huggingface.co/jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic"
         },
         {
           "kind": "doc",

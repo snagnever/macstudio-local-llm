@@ -1,9 +1,9 @@
 id: flashnext-lora-uncensored-2026-12
 title: Swift 1.5 Flash-Next driver uncensored by a runtime LoRA
-status: proposed
+status: running
 track: flash-next
 created: '2026-12-16'
-started: null
+started: '2026-12-21'
 finished: null
 question: Does a runtime PEFT LoRA on Splash 1.8.2 (the Heretic v2 adapter of jeffpeng3, arm h8k, or the mrfakename abliteration LoRA, arm l8k) remove the refusals of the Swift 1.5 driver's pack with a Q8_0 n-gram table, at no loss of quality, at most 1.25x of the thinking tokens and at most 10% of speed?
 verdict: ''
