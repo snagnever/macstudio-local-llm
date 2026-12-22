@@ -62,7 +62,8 @@ def test_install_moves_each_file_and_the_cache_still_resolves(rig):
         target = tmp / "rd" / dest
         assert target.is_file() and not target.is_symlink()
         assert snapshot(hub, repo, rev, file).read_text() == dest
-    assert (tmp / "rd" / "serve-qwen4-35b.sh").stat().st_mode & 0o111
+    for launcher in ("serve-qwen4-35b.sh", "serve-flashnext.sh", "serve-flashnext-heretic.sh"):
+        assert (tmp / "rd" / launcher).stat().st_mode & 0o111
 
 
 def test_second_install_moves_nothing(rig):

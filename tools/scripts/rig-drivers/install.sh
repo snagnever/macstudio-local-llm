@@ -31,8 +31,10 @@ while IFS=$'\t' read -r dest repo rev file; do
   fi
   case "$dest" in *.gguf|*.safetensors) run chflags uchg "$target" ;; esac
 done < <(rows "$HERE/manifest.tsv")
-for f in README.md DO-NOT-DELETE.md manifest.tsv lib.sh link-cache.sh serve-qwen4-35b.sh serve-flashnext.sh; do
+for f in README.md DO-NOT-DELETE.md manifest.tsv lib.sh link-cache.sh serve-qwen4-35b.sh serve-flashnext.sh \
+  serve-flashnext-heretic.sh; do
   run install -m 0644 "$HERE/$f" "$ROOT/$f"
 done
-run chmod 0755 "$ROOT/link-cache.sh" "$ROOT/serve-qwen4-35b.sh" "$ROOT/serve-flashnext.sh"
+run chmod 0755 "$ROOT/link-cache.sh" "$ROOT/serve-qwen4-35b.sh" "$ROOT/serve-flashnext.sh" \
+  "$ROOT/serve-flashnext-heretic.sh"
 [[ -n "$PRINT" ]] || bash "$ROOT/link-cache.sh"

@@ -100,9 +100,9 @@ The weights of every slot are in `~/rig-drivers/` on the Mac Studio, outside the
 The source of the scripts is [`tools/scripts/rig-drivers/`](../tools/scripts/rig-drivers/). `install.sh` moves each
 file of `manifest.tsv` out of the cache and copies the scripts.
 
-Flash-Next slot 3 was added by hand on 2026-12-22, and no existing file of `~/rig-drivers/` changed. For that reason
-`manifest.tsv`, `SHA256SUMS`, `install.sh` and the `README.md` of the folder do not name it yet. The adapter is not in
-the Hugging Face cache, so `link-cache.sh` does not need it.
+The adapter of Flash-Next slot 3 has the name `rig-local/Swift-1.5-Qwen3.8-Flash-Next-heretic-v2-lora` in
+`manifest.tsv`, because its `adapter_config.json` has three fields that the upstream file does not have. The launcher
+reads the adapter from `~/rig-drivers/`, not from the cache.
 
 Splash loads a model by its Hub ID and revision, so the Hugging Face cache keeps one symbolic link per file. The
 campaign scripts that use the cache path continue to work. If the cache is cleaned or deleted, only the links are
@@ -167,6 +167,7 @@ planned for Flash-Next slot 3 was removed).
 - 2026-12-22: `serve-flashnext-heretic.sh` booted from `~/rig-drivers/` on port 8586 in 27 s and answered one request.
   The model that Splash prepared links the adapter in `~/rig-drivers/flashnext/lora/heretic-v2/`. With the daily
   driver running, the launcher refused to start (exit 69). The daily driver answered on port 8585 after the test.
+- 2026-12-22: `SHA256SUMS` has 19 sums with the two files of the Flash-Next adapter. `shasum -a 256 -c` passed for all 19.
 - Not verified: a boot after a real loss of the cache. Splash keeps its own links to the cache paths
   (`~/Library/Application Support/Splash/models/.resolved`), so a boot with an empty `HF_HOME` did not read the
   cache and proved nothing. `link-cache.sh` writes the same paths again; only the test on a fake cache covers it.
