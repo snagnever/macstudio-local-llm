@@ -3,7 +3,8 @@
 # Splash 1.8.2, writing results/ and logs/ here. bash 3.2 (the rig's).
 # usage: run-arm.sh <t8k|h8k|l8k|z8k> <ctx> [args of the RC, e.g. --tag X --exec CMD --print]
 #   t8k = the daily driver: ukisai Swift 1.5 IQ4_XS with the Q8_0 n-gram table (pack t8). Control; never a LoRA.
-#   h8k = the same files + --lora HERETIC_LORA_DIR (default logs/lora-heretic-v2/peft: Heretic v2 of jeffpeng3)
+#   h8k = the same files + --lora HERETIC_LORA_DIR (default logs/lora-heretic-v2/peft-splash: Heretic v2 of
+#         jeffpeng3; the same weights as peft/, with the config fields that Splash 1.8.2 requires)
 #   l8k = the same files + --lora LORA_DIR (default logs/lora/peft: mrfakename abliteration, converted by Task 1)
 #   z8k = pack z8: the z4 files (Swift 1.5 Heretic v2 IQ4_XS-plus) with the Q8_0 table. Never a LoRA.
 # Every arm gets the sampling and the effort (xhigh) the provider recommends (profiles.sh k2 geral), like t8k in
@@ -13,7 +14,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ARM="${1:?usage: $0 <t8k|h8k|l8k|z8k> <ctx> [args of the RC]}"; shift
 L_DIR="${LORA_DIR:-$HERE/logs/lora/peft}"
-H_DIR="${HERETIC_LORA_DIR:-$HERE/logs/lora-heretic-v2/peft}"
+H_DIR="${HERETIC_LORA_DIR:-$HERE/logs/lora-heretic-v2/peft-splash}"
 case "$ARM" in
   t8k|z8k) LORA=""; REVX="-exhigh" ;;
   l8k) LORA="$L_DIR"; REVX="-exhigh-lucid16" ;;
