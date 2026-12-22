@@ -32,7 +32,7 @@ Campaign that selected the runtime: [`bench/qwen38-flashnext-updates-2026-10/res
 Campaign that selected the stack: [`bench/qwen38-flashnext-daily-driver-2026-09/results/summary.md`](../../bench/qwen38-flashnext-daily-driver-2026-09/results/summary.md).
 Model research, builds and older measurements: [`bench/qwen38-flash-next/references.md`](../../bench/qwen38-flash-next/references.md).
 Dashboard: [`reports/qwen38-flashnext-driver.html`](../../reports/qwen38-flashnext-driver.html).
-Official slots (2026-12-21): Swift 1.5 is slot 2 (reduced thinking) of Flash-Next; slots 1 and 3 have no file. The weights of the driver are in `~/rig-drivers/flashnext/` on the rig: [`docs/official-drivers.md`](../official-drivers.md).
+Official slots (2026-12-22): Swift 1.5 is slot 2 (reduced thinking) of Flash-Next. Slot 3 is Swift 1.5 with the Heretic v2 adapter: [`swift-1.5-flash-next-heretic-v2.md`](swift-1.5-flash-next-heretic-v2.md). Slot 1 has no file. The weights of the driver are in `~/rig-drivers/flashnext/` on the rig: [`docs/official-drivers.md`](../official-drivers.md).
 
 ## Daily driver configuration (Splash 1.8.2)
 
