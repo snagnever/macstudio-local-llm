@@ -328,7 +328,7 @@ Roda só se o `h8k` falhar em "Carga", "Velocidade" ou "Memória".
 
 **Files:** Modify `run-candidate.sh` (pack `z8`, braço `z8k`), `scripts/run-arm.sh`, `scripts/chain-lora.sh`, `tests/test_arms.py`.
 
-- [ ] **Step 1:** Montar o pack `z8` no rig com o `gguf_swap_table.py` da campanha da tabela: os arquivos do `z4` (`~/.cache/huggingface/hub/models--rig-local--Swift-1.5-Flash-Next-Heretic-V2-IQ4_XS-plus-bf16idx`) com a tabela n-gram `Q8_0` do pack `t8`. Registrar os SHA-256 em `results/etapa5b-pack.md`. Conferir antes o espaço em disco.
+- [x] **Step 1:** Montar o pack `z8` no rig com o `gguf_swap_table.py` da campanha da tabela: os arquivos do `z4` (`~/.cache/huggingface/hub/models--rig-local--Swift-1.5-Flash-Next-Heretic-V2-IQ4_XS-plus-bf16idx`) com a tabela n-gram `Q8_0` do pack `t8`. Registrar os SHA-256 em `results/etapa5b-pack.md`. Conferir antes o espaço em disco.
 - [x] **Step 2:** Testes: o `z8k` nunca recebe `--lora`; o `model_select` aponta o pack `z8`.
 - [ ] **Step 3:** Rodar para o `z8k` as filas `smoke`, `refusal`, `speed` (`b z z b b z`) e `quality`, com as mesmas regras contra o `t8k`.
 - [ ] **Step 4:** Gravar `results/etapa5b-z8k.md` com o veredito de cada regra.
