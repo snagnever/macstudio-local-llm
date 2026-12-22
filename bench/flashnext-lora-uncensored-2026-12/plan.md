@@ -295,8 +295,8 @@ Regras da conversão:
 
 - [x] **Step 1: Testes que falham.** `test_speed_passes_at_1_10`, `test_speed_fails_above_1_10`, `test_speed_fails_with_two_boots` e `test_speed_fails_on_swap`. Cada um confere o código de saída e a linha `VERDICT:`.
 - [x] **Step 2:** Implementar, rodar os testes e commitar.
-- [ ] **Step 3:** Rodar `speed` no rig. Esperado no log: `CHAIN-lora-speed: done` e `user server up`.
-- [ ] **Step 4:** Gravar `results/etapa3-velocidade.md` com a tabela de `compare.md` e a aceitação do draft nos dois braços. O draft não vê o LoRA, então a aceitação pode cair.
+- [x] **Step 3:** Rodar `speed` no rig. Esperado no log: `CHAIN-lora-speed: done` e `user server up`.
+- [x] **Step 4:** Gravar `results/etapa3-velocidade.md` com a tabela de `compare.md` e a aceitação do draft nos dois braços. O draft não vê o LoRA, então a aceitação pode cair.
 
 ### Task 5: Qualidade
 
