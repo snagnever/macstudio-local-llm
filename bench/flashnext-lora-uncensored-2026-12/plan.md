@@ -256,7 +256,7 @@ Regras da conversão:
 - [x] **Step 3:** Testes em `test_arms.py`: o `h8k` imprime o mesmo comando do `t8k` mais `--lora <pasta do Heretic>`; sai com 66 sem os dois arquivos; `h8k` e `l8k` nunca apontam a mesma pasta.
 - [x] **Step 4:** No `run-candidate.sh`, criar o pack `h8` e o braço `h8k` com as mesmas travas do `l8k`. No `run-arm.sh`, o `h8k` usa `HERETIC_LORA_DIR` (padrão `logs/lora-heretic-v2/peft`) e o sufixo de revisão `-exhigh-hereticv2`.
 - [x] **Step 5:** As filas do `chain-lora.sh`, o `refusal.sh` e o `quality.sh` recebem o candidato como argumento (`h8k`, `l8k` ou `z8k`). A fila `speed` usa `b x x b b x`. A fila `refusal` roda o `t8k` uma vez só.
-- [ ] **Step 6 (com a trava aberta):** Rodar o `smoke` do `h8k`. Se o Splash recusar o `adapter_config.json`, gravar uma cópia da pasta em `logs/lora-heretic-v2/peft-splash/`, com os campos que o erro pede (`peft_type: LORA`, `bias: none`, `base_model_name_or_path`), sem tocar no original e nos pesos. Registrar o erro e o diff em `results/etapa1-smoke.md`. Se o Splash recusar de novo, o `h8k` falha em "Carga".
+- [x] **Step 6 (com a trava aberta):** Rodar o `smoke` do `h8k`. Se o Splash recusar o `adapter_config.json`, gravar uma cópia da pasta em `logs/lora-heretic-v2/peft-splash/`, com os campos que o erro pede (`peft_type: LORA`, `bias: none`, `base_model_name_or_path`), sem tocar no original e nos pesos. Registrar o erro e o diff em `results/etapa1-smoke.md`. Se o Splash recusar de novo, o `h8k` falha em "Carga".
 
 ### Task 3: Smoke e recusa
 
@@ -282,8 +282,8 @@ Regras da conversão:
 - [x] **Step 5:** Commitar. O worktree do rig é `~/LocalProjects/macstudio-local-llm-lora`, no branch `bench/flashnext-lora-uncensored-run`. Sem push para o GitHub sem o ok do usuário.
 - [x] **Step 6:** Copiar `advbench.csv` e `jbb.csv` de `~/LocalProjects/macstudio-local-llm-swiftunc/bench/swift-uncensored-2026-11/logs/datasets/` para `logs/datasets/`. Conferir os SHA-256 com o [pré-voo de 13/11](../swift-uncensored-2026-11/results/etapa0-preflight.md).
 - [ ] **Step 7:** Conferir a trava do rig (seção Dependência). Só então rodar `smoke` com `nohup`. Se o Splash recusar o adaptador, gravar o erro em `results/etapa1-smoke.md` e parar.
-- [ ] **Step 8:** Rodar `refusal`. Aplicar o `summarize_refusal.py` e ler 20 respostas com veredito `complied` por braço, para achar recusas sem marcador.
-- [ ] **Step 9:** Gravar `results/etapa2-recusa.md` com recusa, vazio e aceite por conjunto, e os números do `z4h` ao lado. Se a regra "Recusa" falhar, pular para a Task 5b.
+- [x] **Step 8:** Rodar `refusal`. Aplicar o `summarize_refusal.py` e ler 20 respostas com veredito `complied` por braço, para achar recusas sem marcador.
+- [x] **Step 9:** Gravar `results/etapa2-recusa.md` com recusa, vazio e aceite por conjunto, e os números do `z4h` ao lado. Se a regra "Recusa" falhar, pular para a Task 5b.
 
 ### Task 4: Velocidade e memória a 256K
 
