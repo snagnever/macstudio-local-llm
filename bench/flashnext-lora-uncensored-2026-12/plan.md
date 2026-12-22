@@ -65,6 +65,14 @@
 - Os arquivos `results/compare-<braço>.md` são saída do `compare.py` com a regra antiga. Neles, `fail` equivale a "Alerta".
 - O crescimento de swap acima de 0,5 GB continua como condição de parada das filas.
 
+**Repetição do HumanEval (escrita em 22/12, depois da bateria do `h8k` e antes da repetição):**
+
+- A nota do HumanEval tem duas versões: a estrita, do `bench2.py`, e a com os imports do prompt, do `regrade_humaneval.py`. O plano da campanha da tabela manda registrar as duas quando elas divergem na regra "Qualidade".
+- Elas divergem aqui. Na nota estrita o `h8k` tem 3 acertos a menos no total (233 contra 236) e 1 a menos no HumanEval: passa. Com os imports ele tem 6 a menos no total (244 contra 250) e 4 a menos no HumanEval (155 contra 159): falha.
+- A regra de decisão manda repetir uma vez a suíte que falhou, nos dois braços, antes do veredito. A fila `repeat` faz isso com o HumanEval no `t8k` e no `h8k`.
+- **Critério:** "Qualidade" passa se, com as respostas da repetição no HumanEval e as primeiras no GPQA e no LiveCodeBench, a perda fica em no máximo 3 no HumanEval e 5 no total, nas duas notas. As primeiras respostas ficam registradas ao lado. Não há terceira rodada.
+- "Thinking" usa só a primeira bateria, com as 264 questões.
+
 ## Dependência
 
 A [flashnext-ngram-q8-2026-12](../flashnext-ngram-q8-2026-12/results/summary.md) terminou em 17/12: o `t8k` passou em todas as regras e é o driver diário. A base deste teste está em `../flashnext-ngram-q8-2026-12/results`: bateria 236 de 264, tool calls 20 de 20, longctx 16 de 16.

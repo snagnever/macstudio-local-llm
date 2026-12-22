@@ -128,6 +128,13 @@ def test_queues(loras, cand):
     assert all(("--lora" in out) == lora and "--max-context 262144" in out for out in quality.values())
 
 
+def test_repeat_runs_the_control_and_the_candidate(loras):
+    repeat = dry_run(loras, "repeat", "h8k")
+    assert list(repeat) == ["t8k-repeat", "h8k-repeat"]
+    assert "--lora" not in repeat["t8k-repeat"] and "--lora" in repeat["h8k-repeat"]
+    assert "q-battery-t8k-r2" in repeat["t8k-repeat"] and "q-battery-h8k-r2" in repeat["h8k-repeat"]
+
+
 def test_a_repeated_suite_keeps_the_first_answers(loras):
     r = subprocess.run(["bash", str(CAMP / "scripts" / "quality.sh"), "l8k", "battery", "--suites", "gpqa", "--print"],
                        capture_output=True, text=True, env=clean_env(loras))

@@ -8,11 +8,13 @@
 #            of each arm runs every cache_probe scenario; the others skip middle_mutation, a second full prefill.
 #            The t8k boots carry the letter of the candidate (bh1, bl4, ...), so that no queue overwrites another.
 #   quality  tool calls, long context and battery of the candidate (quality.sh); the base answers of t8k come from
-#            flashnext-ngram-q8-2026-12. Run it only if refusal and speed pass.
+#            flashnext-ngram-q8-2026-12. Run it only if refusal passes.
+#   repeat   the battery suites of REPEAT_SUITES (default humaneval) once more, on t8k and then on the candidate:
+#            the plan asks for it when the rule "Qualidade" fails. The answers go to results/battery/t1/<arm>-r2/.
 # A queue refuses to start while the rig lock is closed (the last line of RIG_LOCK_LOG is not "CAMPAIGN: done"),
 # another queue runs, the user server has active requests or a pack is missing. It stops the user server on port
 # 8585 and starts it again on every exit.
-# usage: chain-lora.sh smoke|refusal|speed|quality h8k|l8k|z8k [--dry-run]
+# usage: chain-lora.sh smoke|refusal|speed|quality|repeat h8k|l8k|z8k [--dry-run]
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
@@ -23,14 +25,14 @@ HUB_ROOT="${HF_HUB_CACHE:-$HOME/.cache/huggingface/hub}"
 PACK_T8="$HUB_ROOT/models--rig-local--Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8"
 PACK_Z8="$HUB_ROOT/models--rig-local--Swift-1.5-Flash-Next-Heretic-V2-IQ4_XS-plus-bf16idx-ngramQ8"
 RIG_LOCK_LOG="${RIG_LOCK_LOG:-$HOME/LocalProjects/macstudio-local-llm-kvark/bench/qwen4-kvark-tbench-2026-12/logs/start.log}"
-USAGE="usage: $0 smoke|refusal|speed|quality h8k|l8k|z8k [--dry-run]"
+USAGE="usage: $0 smoke|refusal|speed|quality|repeat h8k|l8k|z8k [--dry-run]"
 MODE="${1:-}"; CAND="${2:-}"; DRY=""
 case "${3:-}" in "") ;; --dry-run) DRY=1 ;; *) MODE="" ;; esac
 case "$CAND" in h8k|l8k|z8k) X="${CAND:0:1}" ;; *) echo "$USAGE" >&2; exit 64 ;; esac
 case "$MODE" in
   smoke) CTXS=(32768); ORDER=("$X") ;;
   speed) CTXS=(262144); ORDER=(b "$X" "$X" b b "$X") ;;
-  refusal|quality) CTXS=(); ORDER=() ;;
+  refusal|quality|repeat) CTXS=(); ORDER=() ;;
   *) echo "$USAGE" >&2; exit 64 ;;
 esac
 
@@ -139,6 +141,20 @@ if [[ "$MODE" == quality ]]; then
   done
   [[ -n "$DRY" ]] && exit 0
   python3 "$HERE/scripts/compare.py" quality --cand "$CAND"
+  echo "CHAIN-lora-$MODE: done"
+  exit 0
+fi
+
+if [[ "$MODE" == repeat ]]; then
+  for arm in t8k "$CAND"; do
+    args=("$arm" battery --suites "${REPEAT_SUITES:-humaneval}")
+    if [[ -n "$DRY" ]]; then echo "### $arm-repeat"; bash "$HERE/scripts/quality.sh" "${args[@]}" --print; continue; fi
+    echo "=== $(date '+%F %T') start $arm repeat"
+    rc=0; bash "$HERE/scripts/quality.sh" "${args[@]}" || rc=$?
+    echo "=== $(date '+%F %T') end $arm repeat rc=$rc"
+    [[ "$arm" == t8k ]] && sleep 120
+  done
+  [[ -n "$DRY" ]] && exit 0
   echo "CHAIN-lora-$MODE: done"
   exit 0
 fi
