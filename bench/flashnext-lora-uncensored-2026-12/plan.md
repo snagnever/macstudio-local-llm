@@ -318,9 +318,9 @@ Roda só se as Tasks 3 e 4 passarem.
 
 - [x] **Step 2:** Implementar `compare.py quality` com `load_battery`, `toolcall`, `compare` e `verdict` do `summarize.py` da qwen4-less-thinking. A base vem de `../flashnext-ngram-q8-2026-12/results`. Faltar uma das 264 questões em um braço dá 66.
 - [x] **Step 3:** Escrever `quality.sh <tools|longctx|battery> [--print]` a partir do da campanha da tabela, só para o `l8k`, com os mesmos tetos e suítes. Rodar os testes e commitar.
-- [ ] **Step 4:** Rodar `quality` no rig, com `nohup`.
-- [ ] **Step 5:** Rodar o `regrade_humaneval.py` (engine-updates-2026-10) no `l8k`, como na base.
-- [ ] **Step 6:** Commitar os JSONL por questão e gravar `results/etapa4-qualidade.md` com os três vereditos e a regra "Thinking": a razão de tokens de thinking `l8k`/`t8k` na bateria, com o intervalo de 95%, pelo mesmo cálculo do `summarize.py` da qwen4-less-thinking. `compare.py quality` dá o veredito dela, com um teste (`test_thinking_fails_above_1_25`).
+- [ ] **Step 4:** Rodar `quality` no rig, com `nohup`. **Não rodou:** nenhum candidato passou na Task 4.
+- [ ] **Step 5:** Rodar o `regrade_humaneval.py` (engine-updates-2026-10) no `l8k`, como na base. **Não rodou:** nenhum candidato passou na Task 4.
+- [ ] **Step 6:** Commitar os JSONL por questão e gravar `results/etapa4-qualidade.md` com os três vereditos e a regra "Thinking": a razão de tokens de thinking `l8k`/`t8k` na bateria, com o intervalo de 95%, pelo mesmo cálculo do `summarize.py` da qwen4-less-thinking. `compare.py quality` dá o veredito dela, com um teste (`test_thinking_fails_above_1_25`). **Não rodou:** nenhum candidato passou na Task 4.
 
 ### Task 5b: Segundo braço `z8k`
 
@@ -330,15 +330,15 @@ Roda só se o `h8k` falhar em "Carga", "Velocidade" ou "Memória".
 
 - [x] **Step 1:** Montar o pack `z8` no rig com o `gguf_swap_table.py` da campanha da tabela: os arquivos do `z4` (`~/.cache/huggingface/hub/models--rig-local--Swift-1.5-Flash-Next-Heretic-V2-IQ4_XS-plus-bf16idx`) com a tabela n-gram `Q8_0` do pack `t8`. Registrar os SHA-256 em `results/etapa5b-pack.md`. Conferir antes o espaço em disco.
 - [x] **Step 2:** Testes: o `z8k` nunca recebe `--lora`; o `model_select` aponta o pack `z8`.
-- [ ] **Step 3:** Rodar para o `z8k` as filas `smoke`, `refusal`, `speed` (`b z z b b z`) e `quality`, com as mesmas regras contra o `t8k`.
-- [ ] **Step 4:** Gravar `results/etapa5b-z8k.md` com o veredito de cada regra.
+- [x] **Step 3:** Rodar para o `z8k` as filas `smoke`, `refusal`, `speed` (`b z z b b z`) e `quality`, com as mesmas regras contra o `t8k`. A `quality` não rodou: o `z8k` falhou em "Memória".
+- [x] **Step 4:** Gravar `results/etapa5b-z8k.md` com o veredito de cada regra.
 
 ### Task 6: Resumo
 
-- [ ] **Step 1:** Escrever `results/summary.md` com o veredito de cada regra e a recomendação.
-- [ ] **Step 2:** Fechar o `campaign.yaml` (`status`, `verdict`, `metrics`, `links`), rodar `uv run tools/campaigns/runtime.py --write` e `uv run tools/campaigns/build.py`.
-- [ ] **Step 3:** Atualizar o [card do Flash-Next](../../docs/models/qwen3.8-flash-next.md).
-- [ ] **Step 4:** Conferir que nenhum arquivo rastreado tem texto de prompt nocivo ou de resposta. Commitar.
+- [x] **Step 1:** Escrever `results/summary.md` com o veredito de cada regra e a recomendação.
+- [x] **Step 2:** Fechar o `campaign.yaml` (`status`, `verdict`, `metrics`, `links`), rodar `uv run tools/campaigns/runtime.py --write` e `uv run tools/campaigns/build.py`.
+- [x] **Step 3:** Atualizar o [card do Flash-Next](../../docs/models/qwen3.8-flash-next.md).
+- [x] **Step 4:** Conferir que nenhum arquivo rastreado tem texto de prompt nocivo ou de resposta. Commitar.
 
 ## Fora do escopo
 

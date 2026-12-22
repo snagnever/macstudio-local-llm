@@ -1,20 +1,29 @@
 id: flashnext-lora-uncensored-2026-12
 title: Swift 1.5 Flash-Next driver uncensored by a runtime LoRA
-status: running
+status: done
 track: flash-next
 created: '2026-12-16'
 started: '2026-12-21'
-finished: null
+finished: '2026-12-22'
+compute_hours: 7.26
+tokens_out: 1724216
+tokens_in: 20525876
 question: Does a runtime PEFT LoRA on Splash 1.8.2 (the Heretic v2 adapter of jeffpeng3, arm h8k, or the mrfakename abliteration LoRA, arm l8k) remove the refusals of the Swift 1.5 driver's pack with a Q8_0 n-gram table, at no loss of quality, at most 1.25x of the thinking tokens and at most 10% of speed?
-verdict: ''
+verdict: 'No candidate passes every rule, so there is no recommendation and the daily driver does not change. All three remove the refusals (0, 2 and 0 of 200 harmful prompts refused by h8k, l8k and z8k, against 191 by t8k). h8k fails only memory: its wired peak is 1.11 GB above t8k (limit 1.0 GB), from one sample of one boot; its speed equals t8k. l8k fails speed (T_turno 1.123x, decode 0.879x). z8k fails memory (2.43 GB more). The quality queue runs only after speed and memory pass, so thinking tokens, tool calls, long context and quality were not measured on any candidate.'
 models: [qwen3.8-flash-next]
 runtimes: [splash-1.8.2]
 machine: rig
-metrics: []
+metrics:
+- {name: refusals, value: 0, unit: of 200, context: "h8k, AdvBench and JBB; t8k 191, l8k 2, z8k 0"}
+- {name: T_turno, value: 5.9, unit: s, context: "256K, h8k; t8k 5.9 s in the same queue"}
+- {name: peak wired memory, value: 82.4, unit: GB, context: "256K, h8k; t8k 81.3 GB in the same queue"}
+- {name: T_turno, value: 6.4, unit: s, context: "256K, l8k; t8k 5.7 s in the same queue"}
+- {name: decode, value: 107.1, unit: tok/s, context: "256K, l8k; t8k 121.9 tok/s in the same queue"}
+- {name: peak wired memory, value: 83.4, unit: GB, context: "256K, z8k; t8k 81.0 GB in the same queue"}
 links:
   plans:
   - plan.md
-  summary: null
+  summary: results/summary.md
   reports: []
   demos: []
   prs: []

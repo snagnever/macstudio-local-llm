@@ -64,3 +64,7 @@ A aceitação do draft fica entre 0,45 e 0,49 nos dois braços.
 - **Aceitação do draft:** média de 0,452 no `l8k` e 0,477 no `t8k`. A diferença é do tamanho da variação entre boots do `t8k`.
 - **Needle cortada:** um pedido `append` do boot `l3` chegou ao teto de 4096 tokens sem responder. O `t8k` não teve corte. É um caso só.
 - **Consequência:** o `l8k` não roda a fila de qualidade, porque a Task 5 "roda só se as Tasks 3 e 4 passarem".
+
+## z8k (fila de 22/12, 05:25 a 06:43)
+
+`z8k` passa em "Velocidade" (`T_turno` 1,03 ×, cold TTFT 1,00 ×, decode 0,97 ×) e falha em "Memória" (+2,43 GB). As tabelas estão em `etapa5b-z8k.md` e `compare-z8k.md`.

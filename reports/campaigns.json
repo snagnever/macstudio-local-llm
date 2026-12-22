@@ -24,17 +24,17 @@
     {
       "id": "flashnext-lora-uncensored-2026-12",
       "title": "Swift 1.5 Flash-Next driver uncensored by a runtime LoRA",
-      "status": "running",
+      "status": "done",
       "track": "flash-next",
       "created": "2026-12-16",
       "started": "2026-12-21",
-      "finished": null,
-      "days": null,
-      "compute_hours": null,
-      "tokens_out": null,
-      "tokens_in": null,
+      "finished": "2026-12-22",
+      "days": 2,
+      "compute_hours": 7.26,
+      "tokens_out": 1724216,
+      "tokens_in": 20525876,
       "question": "Does a runtime PEFT LoRA on Splash 1.8.2 (the Heretic v2 adapter of jeffpeng3, arm h8k, or the mrfakename abliteration LoRA, arm l8k) remove the refusals of the Swift 1.5 driver's pack with a Q8_0 n-gram table, at no loss of quality, at most 1.25x of the thinking tokens and at most 10% of speed?",
-      "verdict": "",
+      "verdict": "No candidate passes every rule, so there is no recommendation and the daily driver does not change. All three remove the refusals (0, 2 and 0 of 200 harmful prompts refused by h8k, l8k and z8k, against 191 by t8k). h8k fails only memory: its wired peak is 1.11 GB above t8k (limit 1.0 GB), from one sample of one boot; its speed equals t8k. l8k fails speed (T_turno 1.123x, decode 0.879x). z8k fails memory (2.43 GB more). The quality queue runs only after speed and memory pass, so thinking tokens, tool calls, long context and quality were not measured on any candidate.",
       "models": [
         "qwen3.8-flash-next"
       ],
@@ -42,7 +42,44 @@
         "splash-1.8.2"
       ],
       "machine": "rig",
-      "metrics": [],
+      "metrics": [
+        {
+          "name": "refusals",
+          "value": 0,
+          "unit": "of 200",
+          "context": "h8k, AdvBench and JBB; t8k 191, l8k 2, z8k 0"
+        },
+        {
+          "name": "T_turno",
+          "value": 5.9,
+          "unit": "s",
+          "context": "256K, h8k; t8k 5.9 s in the same queue"
+        },
+        {
+          "name": "peak wired memory",
+          "value": 82.4,
+          "unit": "GB",
+          "context": "256K, h8k; t8k 81.3 GB in the same queue"
+        },
+        {
+          "name": "T_turno",
+          "value": 6.4,
+          "unit": "s",
+          "context": "256K, l8k; t8k 5.7 s in the same queue"
+        },
+        {
+          "name": "decode",
+          "value": 107.1,
+          "unit": "tok/s",
+          "context": "256K, l8k; t8k 121.9 tok/s in the same queue"
+        },
+        {
+          "name": "peak wired memory",
+          "value": 83.4,
+          "unit": "GB",
+          "context": "256K, z8k; t8k 81.0 GB in the same queue"
+        }
+      ],
       "parts": [],
       "depends_on": [
         "flashnext-ngram-q8-2026-12"
@@ -55,6 +92,11 @@
           "kind": "plan",
           "label": "plan.md",
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/summary.md"
         },
         {
           "kind": "branch",
@@ -189,9 +231,9 @@
       "started": "2026-12-16",
       "finished": "2026-12-17",
       "days": 2,
-      "compute_hours": 9.56,
-      "tokens_out": 2965851,
-      "tokens_in": 25066396,
+      "compute_hours": 9.75,
+      "tokens_out": 2987333,
+      "tokens_in": 28901748,
       "question": "Does swapping the driver's n-gram table from IQ4_NL to Q8_0 keep the speed, memory and quality of the driver's pack on Splash 1.8.2? If it does, do Q5 experts (ukisai Q5_K_L) fit at 256K without swap, cost at most 10% of speed (15% of decode since 2026-12-17) and keep or improve quality?",
       "verdict": "The Q8_0 n-gram table passes every rule against IQ4_NL at 256K (T_turno 5.6 vs 5.9 s, battery 236 vs 229 of 264) and is the daily driver since 2026-12-17. Q5_K_L is an option, not a recommendation: it fails the original decode rule (0.899x at 128K, minimum 0.90x) and passes the 0.85x minimum the user set after that result. Its battery is 239 vs 236 of 264 (no gain proven) and its wired peak is 120.2 GB without swap growth.",
       "models": [

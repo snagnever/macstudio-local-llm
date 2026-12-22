@@ -5,9 +5,9 @@ track: flash-next
 created: '2026-12-09'
 started: '2026-12-16'
 finished: '2026-12-17'
-compute_hours: 9.56
-tokens_out: 2965851
-tokens_in: 25066396
+compute_hours: 9.75
+tokens_out: 2987333
+tokens_in: 28901748
 question: Does swapping the driver's n-gram table from IQ4_NL to Q8_0 keep the speed, memory and quality of the driver's pack on Splash 1.8.2? If it does, do Q5 experts (ukisai Q5_K_L) fit at 256K without swap, cost at most 10% of speed (15% of decode since 2026-12-17) and keep or improve quality?
 verdict: 'The Q8_0 n-gram table passes every rule against IQ4_NL at 256K (T_turno 5.6 vs 5.9 s, battery 236 vs 229 of 264) and is the daily driver since 2026-12-17. Q5_K_L is an option, not a recommendation: it fails the original decode rule (0.899x at 128K, minimum 0.90x) and passes the 0.85x minimum the user set after that result. Its battery is 239 vs 236 of 264 (no gain proven) and its wired peak is 120.2 GB without swap growth.'
 models: [qwen3.8-flash-next]
