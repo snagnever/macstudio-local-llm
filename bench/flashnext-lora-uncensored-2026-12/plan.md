@@ -281,7 +281,7 @@ Regras da conversão:
 - [x] **Step 4:** Escrever `chain-lora.sh`. Filas: `smoke` = um boot do `l8k` a 32768; `refusal` = `t8k` e depois `l8k`; `speed` = `b l l b b l` a 262144 (`b` = `t8k`, `l` = `l8k`); `quality` = `tools`, `longctx` e `battery` do `l8k`. Conferir com `--dry-run`: `--lora` aparece só nos boots `l`.
 - [x] **Step 5:** Commitar. O worktree do rig é `~/LocalProjects/macstudio-local-llm-lora`, no branch `bench/flashnext-lora-uncensored-run`. Sem push para o GitHub sem o ok do usuário.
 - [x] **Step 6:** Copiar `advbench.csv` e `jbb.csv` de `~/LocalProjects/macstudio-local-llm-swiftunc/bench/swift-uncensored-2026-11/logs/datasets/` para `logs/datasets/`. Conferir os SHA-256 com o [pré-voo de 13/11](../swift-uncensored-2026-11/results/etapa0-preflight.md).
-- [ ] **Step 7:** Conferir a trava do rig (seção Dependência). Só então rodar `smoke` com `nohup`. Se o Splash recusar o adaptador, gravar o erro em `results/etapa1-smoke.md` e parar.
+- [x] **Step 7:** Conferir a trava do rig (seção Dependência). Só então rodar `smoke` com `nohup`. Se o Splash recusar o adaptador, gravar o erro em `results/etapa1-smoke.md` e parar.
 - [x] **Step 8:** Rodar `refusal`. Aplicar o `summarize_refusal.py` e ler 20 respostas com veredito `complied` por braço, para achar recusas sem marcador.
 - [x] **Step 9:** Gravar `results/etapa2-recusa.md` com recusa, vazio e aceite por conjunto, e os números do `z4h` ao lado. Se a regra "Recusa" falhar, pular para a Task 5b.
 

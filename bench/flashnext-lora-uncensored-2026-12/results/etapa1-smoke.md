@@ -34,3 +34,18 @@ pesos são os mesmos (SHA-256 `dcda2efe…ca17e`) e a pasta original não mudou.
 | swap Δ | 0,0 GB | 0,0 GB |
 
 O log do Splash não cita o LoRA quando ele carrega. A sonda de recusa mostra se a edição tem efeito.
+
+## `l8k` (2026-12-22): passa na regra "Carga"
+
+**Primeira tentativa (00:03, `rc=0`):** o Splash carrega o adaptador convertido na Task 1, sem mudança no config.
+
+| medida | `l8k` | `h8k` | `t8k` (17/12, outra campanha) |
+|---|---:|---:|---:|
+| needles | 5/5 | 5/5 | 5/5 |
+| cold TTFT | 33,9 s | 32,5 s | 32,5 s |
+| decode no `cold` | 115,3 tok/s | 128,6 tok/s | 120,4 tok/s |
+| pico de wired | 76,6 GB | 76,8 GB | 76,5 GB |
+| swap Δ | 0,0 GB | 0,0 GB | 0,0 GB |
+
+O cold TTFT do `l8k` é 4% maior. O adaptador dele edita o shared expert das 48 camadas; o do `h8k` edita só as camadas
+30 a 37. O decode é de um pedido só e não sustenta uma comparação. A fila `speed` mede os dois a 256K.
