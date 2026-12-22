@@ -16,6 +16,7 @@ done
 OUT="$HERE/results/longctx"
 # run-candidate.sh attaches memory samples to results/<arm>-<ctx>-t1.0-lc-q.jsonl after the command: create it.
 EXEC="mkdir -p '$OUT' && touch '$HERE/results/$ARM-$CTX-t1.0-lc-q.jsonl' && rc=0; for b in ${BANDS[*]}; do"
-EXEC+=" python3 '$HERE/../splash-longctx-2026-10/scripts/longctx_probe.py' --base-url \"\$BASE_URL\" --model \"\$MODEL_ID\" --context \$b"
+# longctx_probe.py appends: a second run of the line must not add rows to the first one's file.
+EXEC+=" : > \"$OUT/$ARM-$CTX-\$b.jsonl\"; python3 '$HERE/../splash-longctx-2026-10/scripts/longctx_probe.py' --base-url \"\$BASE_URL\" --model \"\$MODEL_ID\" --context \$b"
 EXEC+=" --arm $ARM --output \"$OUT/$ARM-$CTX-\$b.jsonl\" || rc=\$?; done; exit \$rc"
 exec bash "$HERE/scripts/run-arm.sh" "$ARM" "$CTX" --tag lc-q --exec "$EXEC" ${PASS[@]+"${PASS[@]}"}

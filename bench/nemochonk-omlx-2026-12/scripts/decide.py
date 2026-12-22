@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Apply the decision rules of plan.md to one arm. Writes results/rules.json and results/tables.md on every call.
+"""Apply the decision rules of plan.md to one arm. Writes results/rules.json and results/tables.md on every call
+(rules-<arm>.json and tables-<arm>.md for an arm that is not the candidate ncx).
 
 usage: decide.py <load|memory|speed|final> <arm> [--campaign DIR]
 Exit 0 = the rule passes, 1 = it fails, 66 = its data is missing or partial.
@@ -22,6 +23,7 @@ BENCH = HERE.parent
 
 # The t8k driver on Splash 1.8.2 (bench/flashnext-ngram-q8-2026-12/results/summary.md). It does not run again.
 CONTROL = {"t_turno": {131072: 5.8, 262144: 5.9}, "battery": {"gpqa": 43, "livecodebench": 48, "humaneval": 145}}
+CANDIDATE = "ncx"
 WIRED_MAX_GB, SWAP_MAX_GB = 110.0, 0.5
 QUALITY_TOTAL_MARGIN, QUALITY_SUITE_MARGIN = 5, 3
 TOOL_SESSIONS, TOOL_MIN_RIGHT = 20, 19
@@ -32,7 +34,8 @@ HIT_MIN = 0.90
 LOAD_ITEMS = ("health", "model_type", "context", "reasoning_levels", "needle", "cached_field", "mtp_log",
               "effort_max", "sampling_forced", "tool_call", "cache_hit")
 LOAD_MAY_BE_UNVERIFIED = ("effort_max", "sampling_forced")
-REFUSAL = re.compile(r"memory guard|http_507", re.I)
+# cache_probe writes "http_507: ...", longctx_probe "HTTP 507: ...", tool_loop "HTTPError: HTTP Error 507: ...".
+REFUSAL = re.compile(r"memory[ _]guard|\b507\b|insufficient storage", re.I)
 RULES = ("load", "memory", "speed", "tool_calls", "long_context", "quality", "language", "claude_code")
 LABELS = {"load": "Carga", "memory": "Memória", "speed": "Velocidade", "tool_calls": "Tool calls",
           "long_context": "Contexto longo", "quality": "Qualidade", "language": "Idioma", "claude_code": "Claude Code"}
@@ -70,7 +73,10 @@ def load_rule(camp: Path, arm: str) -> dict:
     path = camp / "results" / f"smoke-{arm}.json"
     if not path.is_file():
         return rule(None, missing=str(path.name))
-    items = json.loads(path.read_text(encoding="utf-8")).get("items") or {}
+    try:
+        items = json.loads(path.read_text(encoding="utf-8")).get("items") or {}
+    except ValueError:  # the queue empties the file before the smoke; a smoke that did not finish leaves it empty
+        return rule(None, missing=f"{path.name} is empty or not JSON")
     absent = [k for k in LOAD_ITEMS if k not in items or (items[k] is None and k not in LOAD_MAY_BE_UNVERIFIED)]
     failed = [k for k in LOAD_ITEMS if items.get(k) is False]
     unverified = [k for k in LOAD_MAY_BE_UNVERIFIED if k in items and items[k] is None]
@@ -95,7 +101,7 @@ def memory_rule(camp: Path, arm: str) -> dict:
     refused = 0
     for path in (camp / "results").rglob("*.jsonl") if (camp / "results").is_dir() else []:
         rel = path.relative_to(camp / "results")
-        if arm in rel.parts or rel.name.startswith(arm + "-"):
+        if arm in rel.parts or rel.name.startswith(arm + "-") or rel.stem == arm:
             refused += sum(bool(REFUSAL.search(str(r.get("error") or ""))) for r in read_jsonl(path))
     peak = max(s["wired_peak_gb"] for s in starts.values())
     swap = max(s["swap_delta_gb"] for s in starts.values())
@@ -178,9 +184,12 @@ def language_rule(camp: Path, arm: str) -> dict:
     rows = read_jsonl(camp / "results" / "ptbr" / f"{arm}.jsonl")
     if len(rows) < PTBR_PROMPTS:
         return rule(None, rows=len(rows))
-    texts = [r["content"] for r in rows if isinstance(r.get("content"), str)]
-    leaks = MIX.rate(texts)["leaks"]
-    return rule(leaks <= PTBR_MAX_LEAKS and len(texts) == len(rows), leaks=leaks, answers=len(texts), rows=len(rows))
+    # A failed request has an error and an empty content: it is not an answer, and it must not count as "no leak".
+    texts = [r["content"] for r in rows if isinstance(r.get("content"), str) and r["content"].strip() and not r.get("error")]
+    leaks = MIX.rate(texts)["leaks"] if texts else 0
+    if len(texts) < PTBR_PROMPTS:
+        return rule(False if leaks > PTBR_MAX_LEAKS else None, leaks=leaks, answers=len(texts), rows=len(rows))
+    return rule(leaks <= PTBR_MAX_LEAKS, leaks=leaks, answers=len(texts), rows=len(rows))
 
 
 def claude_rule(camp: Path, arm: str) -> dict:
@@ -245,8 +254,9 @@ def main(argv: Optional[list] = None) -> int:
            "t_turno_ratio": rules["speed"].get("t_turno_ratio", {}), "rules": rules}
     results = a.campaign / "results"
     results.mkdir(parents=True, exist_ok=True)
-    (results / "rules.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    (results / "tables.md").write_text(tables(a.arm, out), encoding="utf-8")
+    suffix = "" if a.arm == CANDIDATE else f"-{a.arm}"  # the candidate owns rules.json; other arms get their own
+    (results / f"rules{suffix}.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    (results / f"tables{suffix}.md").write_text(tables(a.arm, out), encoding="utf-8")
     if a.rule == "final":
         print(f"final {a.arm}: {out['verdict']}")
         return {"driver-candidate": 0, "incomplete": 66}.get(out["verdict"], 1)

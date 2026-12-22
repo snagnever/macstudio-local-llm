@@ -807,6 +807,7 @@ MODEL_SELECT="${MODEL_ID_PREF:-$(basename "$MODEL_DIR")}"
 if [[ -n "$PRINT" ]]; then
   echo "model_select: $MODEL_SELECT"
   echo "launcher: $LAUNCHER $ARM"; bash "$LAUNCHER" "$ARM" --print; echo
+  [[ -n "${FLASHNEXT_READY_CHECK:-}" ]] && echo "ready-check: $FLASHNEXT_READY_CHECK"
   # --exec troca o probe por outro comando contra o servidor (ex.: bateria de qualidade).
   [[ -n "$EXEC_CMD" ]] && { echo "exec: $EXEC_CMD"; echo "effort: $EFFORT"; echo "saida: $OUT"; exit 0; }
   echo "probe: $PROBE_PY cache_probe.py --base-url $BASE/v1 --runtime $RUNTIME --runtime-revision $REV --context $CTX --repeat $REPEAT --temperature $TEMP ${SCENARIOS:+--scenarios $SCENARIOS} ${TOKENIZER:+--tokenizer-path $TOKENIZER} ${METRICS:+--metrics-url $METRICS} ${SCENARIO_REPEATS:+--scenario-repeats $SCENARIO_REPEATS} ${PROBE_SESSION_HEADER:+--session-header $PROBE_SESSION_HEADER} ${PROBE_PRIME_MAX_TOKENS:+--prime-max-tokens $PROBE_PRIME_MAX_TOKENS} ${QWEN38_PROBE_MAX_TOKENS:+--max-tokens $QWEN38_PROBE_MAX_TOKENS}"
@@ -902,6 +903,12 @@ else:
 [[ -n "$MODEL_ID" ]] || { echo "run-candidate: could not select model id for $CAND (basename=$MODEL_BASENAME); see /v1/models" >&2; exit 69; }
 echo ">>> $NAME: model_id=$MODEL_ID"
 echo ">>> $NAME: pronto. model_id=$MODEL_ID -> $OUT"
+# FLASHNEXT_READY_CHECK (optional): a command run against the ready server, with BASE_URL and MODEL_ID, before any
+# probe. A failure ends the candidate with exit 70 (nemochonk-omlx-2026-12: the context the server applies).
+if [[ -n "${FLASHNEXT_READY_CHECK:-}" ]]; then
+  BASE_URL="$BASE/v1" MODEL_ID="$MODEL_ID" bash -c "$FLASHNEXT_READY_CHECK" || {
+    echo "run-candidate: ready check failed for $CAND; see the line above" >&2; exit 70; }
+fi
 # /props (mlx-serve >= 26.9.4) mostra MTP, KV quant e PLD em vigor. O 26.9.2 não tem o endpoint.
 if [[ "$RUNTIME" == mlx-serve ]]; then
   mkdir -p "$RESULTS/props"

@@ -77,7 +77,7 @@ O `ncx` usa `max` porque as sondas e o controle usam `xhigh`, e o oMLX 0.8.7+ co
 - **Pack:** só o `oQ4e-mtp` da `mlx-community`. Um pack com `model_type` `nemochonk` não carrega no oMLX.
 - **Servidor:** `omlx serve --host 127.0.0.1 --port 8000 --headless --no-hf-cache --max-concurrent-requests 1 --memory-guard balanced --paged-ssd-cache-max-size 100GB`, com `--base-path` novo a cada boot em `logs/omlx/<run>/`. Sem `--memory-guard-gb`. Sem `--hot-cache-max-size`.
 - **Ajustes do modelo** (em `model_settings.json`): `mtp_enabled: true` (`false` no `ncn`), `skip_vision_encoder: true`, `max_context_window: 262144`, `temperature 1.0`, `top_p 1.0`, `min_p 0.005`, `force_sampling: true`. O `prefill_priority` fica no padrão, `context`.
-- **Sampling:** o do card da Mistral, fixado no servidor. As sondas enviam o sampling da Qwen (`top_p 0.95`, `top_k 20`); o `force_sampling` precisa vencer. O smoke confere.
+- **Sampling:** o do card da Mistral. O `force_sampling` do oMLX 0.8.8 força só `temperature`, `top_p` e `top_k`; para `min_p` e penalidades, a requisição vence ([schema](results/etapa0-omlx-08-schema.md)). Por isso o `run-arm.sh` faz toda sonda enviar `min_p 0.005`. O smoke confere `temperature`, `top_p` e `top_k` com `seed` fixo.
 - **Effort:** o modelo aceita `low`, `high` e `max`. O thinking não desliga.
 - **Timeouts:** o `cache_probe` e o `tool_loop.py` param em 900 s. Um prefill frio de 256K abaixo de 290 tok/s passa disso. A Task 1 cria `QWEN38_PROBE_TIMEOUT_S`, e esta campanha usa 3600.
 - **Idioma e commits:** prosa em pt-BR; código e git em inglês. Commits `bench(nemochonk-omlx-2026-12): ...`, com `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>` no fim.
@@ -95,7 +95,8 @@ O `ncx` usa `max` porque as sondas e o controle usam `xhigh`, e o oMLX 0.8.7+ co
 
 - **Código no rig:** push da branch e um worktree próprio: `ssh vitor@mac-studio 'cd ~/LocalProjects/macstudio-local-llm && git fetch origin && git worktree add ~/LocalProjects/macstudio-local-llm-nemochonk bench/nemochonk-omlx-2026-12'`.
 - **Fila:** `cd bench/nemochonk-omlx-2026-12 && mkdir -p logs && nohup caffeinate -i bash scripts/start.sh > logs/start.log 2>&1 < /dev/null &`. `touch logs/STOP` encerra a fila depois da linha atual.
-- **Falha:** uma linha que falha não para a fila, salvo as linhas de gate das fases `a` e `b`, que criam `logs/STOP`.
+- **Falha:** uma linha que falha não para a fila, salvo as linhas de gate (`load-ncx` e as linhas `memory-*` das fases `b`, `c` e `d`), que criam `logs/STOP`. O `start.sh` não reinicia a fila enquanto existe um marcador de gate com falha em `logs/done/`.
+- **Contexto:** todo boot confere `max_context_window` com o `pin_context.py` antes de medir; a falha encerra a linha com saída 70.
 - **Pare e espere o usuário se:**
   1. a wheel do oMLX 0.8.8 não instalar, ou os kernels nativos não carregarem;
   2. o `ncx` não subir, ou falhar em "Carga";

@@ -6,6 +6,8 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ARM="${1:?usage: $0 <arm> [--print]}"; shift
 EFF=xhigh; [[ "$ARM" == nch ]] && EFF=high
+# run-arm.sh sets AB_T1_SAMPLING to the sampling of the Mistral card; --print shows it here.
+export AB_T1_SAMPLING="--temperature 1.0 --top-p 1.0 --top-k 0 --min-p 0.005 --presence-penalty 0 --repetition-penalty 1.0"
 export TOOLBENCH_MAX_TOKENS=131072 AB_MAX_TOKENS=131072 BATTERY_CAMPAIGN_DIR="$HERE"
 exec bash "$HERE/../flashnext-next-steps-2026-10/scripts/run-battery.sh" "$ARM" battery \
-  --suites "humaneval gpqa livecodebench" --profiles t1 --effort "$EFF" --ctx 262144 --label "$ARM" "$@"
+  --suites "humaneval gpqa livecodebench" --profiles t1 --effort "$EFF" --ctx 262144 --label "$ARM" "$@" | { [[ " $* " == *" --print "* ]] && { cat; echo "sampling: $AB_T1_SAMPLING"; } || cat; }

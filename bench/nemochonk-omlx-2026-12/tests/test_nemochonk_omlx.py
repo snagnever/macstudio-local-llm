@@ -477,3 +477,127 @@ def test_start_sets_the_queue_environment():
     text = (SCRIPTS / "start.sh").read_text()
     for want in ('PORTS="8585 11234 8000"', "scripts/guard.sh", "rig-drivers/serve-flashnext.sh"):
         assert want in text, want
+
+
+# --- Review fixes ---
+
+def test_guard_stops_on_a_wired_peak_the_sampler_saw(tmp_path):
+    """The guard runs between lines, when the server is down: the peak is in the sampler files, not in vm_stat."""
+    jsonl(tmp_path / "logs" / "ncx-131072-t1.0-b-mem.jsonl", [{"wired_gb": 70.0}, {"wired_gb": 119.2}, {"wired_gb": 9.0}])
+    (tmp_path / "vm").write_text("(page size of 16384 bytes)\nPages wired down: 100.\n")
+    (tmp_path / "df").write_text("300\n")
+    env = dict(GUARD_VM_STAT=str(tmp_path / "vm"), GUARD_DF=str(tmp_path / "df"), GUARD_SWAP_MB="0",
+               GUARD_SWAP0_FILE=str(tmp_path / "s0"), GUARD_LOGS_DIR=str(tmp_path / "logs"))
+    r = sh("guard.sh", **env)
+    assert r.returncode == 1 and "119.2" in r.stdout, r.stdout + r.stderr
+    jsonl(tmp_path / "logs" / "ncx-131072-t1.0-b-mem.jsonl", [{"wired_gb": 117.9}])
+    assert sh("guard.sh", **env).returncode == 0
+
+
+def test_probes_send_the_min_p_of_the_card(monkeypatch):
+    """oMLX 0.8.8 forces temperature, top_p and top_k only: a min_p in the request wins over the model setting."""
+    sys.path.insert(0, str(HARNESS / "scripts"))
+    CP = load("nemochonk_cache_probe", HARNESS / "scripts" / "cache_probe.py")
+    monkeypatch.delenv("QWEN38_PROBE_MIN_P", raising=False)
+    assert CP.probe_min_p() == 0.0
+    monkeypatch.setenv("QWEN38_PROBE_MIN_P", "0.005")
+    assert CP.probe_min_p() == 0.005
+    assert "QWEN38_PROBE_MIN_P=0.005" in sh("run-arm.sh", "ncx", "32768", "--print").stdout
+    assert "--min-p 0.005 " in sh("toolcall.sh", "ncx", "--print").stdout
+    assert "--min-p 0.005" in sh("battery.sh", "ncx", "--print").stdout
+    assert "--min-p 0 " not in sh("battery.sh", "ncx", "--print").stdout
+
+
+def test_language_rule_does_not_pass_on_failed_requests(tmp_path):
+    everything(tmp_path)
+    jsonl(tmp_path / "results" / "ptbr" / "ncx.jsonl",
+          [{"id": i, "content": "", "error": "HTTPError: HTTP Error 400"} for i in range(30)])
+    assert decide(tmp_path, "final", "ncx") == 66
+    rule = json.loads((tmp_path / "results" / "rules.json").read_text())["rules"]["language"]
+    assert rule["pass"] is None and rule["answers"] == 0
+
+
+@pytest.mark.parametrize("path,error", [
+    ("longctx/ncx-262144-262144.jsonl", "HTTP 507: prompt does not fit"),
+    ("toolcall/ncx-fp0.jsonl", "HTTPError: HTTP Error 507: Insufficient Storage"),
+    ("ptbr/ncx.jsonl", "http_503: oMLX memory guard: ceiling reached"),
+    ("ncx-262144-t1.0-b.jsonl", "http_400: oMLX prefill memory guard rejected this prompt"),
+])
+def test_memory_rule_counts_refusals_of_every_probe(tmp_path, path, error):
+    phase(tmp_path, "ncx", "b", peak_wired_gb=80, swap_delta_gb=0)
+    jsonl(tmp_path / "results" / path, [{"error": error}])
+    assert decide(tmp_path, "memory", "ncx") == 1
+
+
+def test_other_arms_refusals_do_not_count(tmp_path):
+    phase(tmp_path, "ncx", "b", peak_wired_gb=80, swap_delta_gb=0)
+    jsonl(tmp_path / "results" / "ptbr" / "nch.jsonl", [{"error": "HTTP 507"}])
+    assert decide(tmp_path, "memory", "ncx") == 0
+
+
+@pytest.mark.parametrize("ctx", ["32768", "131072", "262144"])
+def test_every_server_start_checks_the_context(ctx):
+    out = sh("run-arm.sh", "ncx", ctx, "--print").stdout
+    line = next((l for l in out.splitlines() if l.startswith("ready-check: ")), "")
+    assert "pin_context.py" in line and f"--want {ctx}" in line, out
+
+
+def test_ready_check_failure_stops_the_candidate():
+    text = (REPO / "bench/qwen38-flashnext-daily-driver-2026-09/scripts/run-candidate.sh").read_text()
+    assert 'bash -c "$FLASHNEXT_READY_CHECK" || {' in text and "exit 70" in text
+
+
+def test_longctx_starts_each_band_from_an_empty_file():
+    out = sh("longctx-arm.sh", "ncx", "262144", "131072", "262144", "--print").stdout
+    exec_line = next(l for l in out.splitlines() if l.startswith("exec: "))
+    assert exec_line.index(': > "') < exec_line.index("longctx_probe.py")
+    assert '-$b.jsonl"; python3' in exec_line
+
+
+def test_empty_smoke_file_is_incomplete_and_the_queue_empties_it(tmp_path):
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results" / "smoke-ncx.json").write_text("")
+    assert decide(tmp_path, "load", "ncx") == 66
+    smoke = next(c for p, i, c in queue_commands("queue.txt") if i == "smoke-ncx")
+    assert smoke.startswith(": > results/smoke-ncx.json")
+
+
+def test_memory_is_a_gate_after_every_measuring_phase(tmp_path):
+    cmds = {i: c for p, i, c in queue_commands("queue.txt")}
+    for gate in ("memory-ncx", "memory-c", "memory-d"):
+        assert "touch logs/STOP" in cmds[gate], gate
+
+
+def test_start_refuses_a_gate_that_failed_before(tmp_path):
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "start.sh").write_text((SCRIPTS / "start.sh").read_text())
+    (tmp_path / "logs" / "done").mkdir(parents=True)
+    (tmp_path / "logs" / "done" / "a-load-ncx").write_text("1\n")
+    r = subprocess.run(["bash", str(tmp_path / "scripts" / "start.sh")], capture_output=True, text=True, env=clean_env())
+    assert r.returncode == 75 and "a-load-ncx" in r.stdout, r.stdout + r.stderr
+    (tmp_path / "logs" / "done" / "a-load-ncx").write_text("0\n")
+    r = subprocess.run(["bash", str(tmp_path / "scripts" / "start.sh")], capture_output=True, text=True, env=clean_env())
+    assert "CAMPAIGN: stopped (download)" in r.stdout      # past the gate check; the copy has no download.sh
+
+
+def test_effort_item_fails_only_on_a_wrong_applied_effort():
+    C = mod("smoke_checks")
+    assert C.effort_item({"max"}) is True and C.effort_item({"xhigh", "max"}) is True
+    assert C.effort_item(set()) is None and C.effort_item({"xhigh"}) is None   # only the requested value: unknown
+    assert C.effort_item({"high"}) is False and C.effort_item({"xhigh", "high"}) is False
+
+
+def test_tool_call_label_names_a_failed_request():
+    C = mod("smoke_checks")
+    assert C.tool_label({"error": "http_500: x", "message": {}, "finish_reason": None}) == "request_failed"
+    assert C.tool_label({"error": None, "message": {}, "finish_reason": "length"}) == "truncated"
+    assert C.tool_label({"error": None, "message": {"content": "text"}, "finish_reason": "stop"}) == "no_tool_call"
+
+
+def test_rules_files_are_per_arm(tmp_path):
+    everything(tmp_path)
+    decide(tmp_path, "final", "ncx")
+    before = (tmp_path / "results" / "rules.json").read_text()
+    decide(tmp_path, "final", "nch")
+    assert (tmp_path / "results" / "rules.json").read_text() == before
+    assert json.loads((tmp_path / "results" / "rules-nch.json").read_text())["arm"] == "nch"

@@ -6,7 +6,7 @@ could not be verified. decide.py load reads the file. Exit 0 when no item is fal
 
 Items: health, model_type, context, reasoning_levels, needle, cached_field, cache_hit, tool_call, mtp_log,
 effort_max, sampling_forced. The detail records the wall time of every request, the usage, the name of the thinking
-field and the tool-call label ("ok", "no_tool_call" or "invalid_json").
+field and the tool-call label ("ok", "no_tool_call", "invalid_json", "request_failed" or "truncated").
 Runs on the rig's Python 3.9, stdlib only.
 
 usage: smoke_checks.py --base-url URL/v1 --model ID --arm ncx --want-ctx 262144 --pack-dir DIR --out F
@@ -28,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pin_context import check as context_check, fetch_status  # noqa: E402
 
 LEVELS = ["low", "high", "max"]
+MAX_TOKENS = 32768  # effort max can think for thousands of tokens before the answer
 NEEDLE = "amber-7391"
 TOOL = {"type": "function", "function": {
     "name": "read_file", "description": "Read a file of the repository.",
@@ -50,6 +51,25 @@ def judge_tool_call(message: dict) -> str:
         except (TypeError, ValueError):
             return "invalid_json"
     return "ok"
+
+
+def tool_label(reply: dict) -> str:
+    """judge_tool_call, after the cases that are not the model's answer: a failed request and a cut reply."""
+    if reply.get("error"):
+        return "request_failed"
+    if reply.get("finish_reason") == "length" and not reply["message"].get("tool_calls"):
+        return "truncated"
+    return judge_tool_call(reply["message"])
+
+
+def effort_item(efforts: set) -> Optional[bool]:
+    """True when the log names max. None when it names no effort, or only xhigh (the value the probes request, which
+    the server maps to max). False when it names another effort and not max."""
+    if "max" in efforts:
+        return True
+    if not efforts - {"xhigh"}:
+        return None
+    return False
 
 
 def cache_ratio(usage: dict) -> Optional[float]:
@@ -110,7 +130,7 @@ def main(argv: Optional[list] = None) -> int:
     ap.add_argument("--timeout", type=int, default=3600)
     a = ap.parse_args(argv)
     items, detail = {}, {"wall_start": time.time(), "model": a.model}
-    base = {"model": a.model, "reasoning_effort": "xhigh", "max_tokens": 4096}
+    base = {"model": a.model, "reasoning_effort": "xhigh", "max_tokens": MAX_TOKENS}
 
     # 1. health, without an API key
     try:
@@ -152,12 +172,13 @@ def main(argv: Optional[list] = None) -> int:
     # 5. tool_choice "required": a tool call with valid JSON, not a text answer
     tool = chat(a.base_url, dict(base, tools=[TOOL], tool_choice="required", messages=[
         {"role": "user", "content": "Read the file README.md of the repository with the tool."}]), a.timeout)
-    detail["tool_call"] = dict(tool, label=judge_tool_call(tool["message"]))
+    detail["tool_call"] = dict(tool, label=tool_label(tool))
     items["tool_call"] = detail["tool_call"]["label"] == "ok"
 
     # 4. the sampling of the Mistral card must win over the sampling a probe sends
     short = {"model": a.model, "reasoning_effort": "low", "max_tokens": 512, "seed": 7,
              "messages": [{"role": "user", "content": "Write one sentence about a lighthouse keeper."}]}
+    # min_p stays out: the server does not force it (results/etapa0-omlx-08-schema.md), so the probes send 0.005.
     probe = chat(a.base_url, dict(short, temperature=0.2, top_p=0.95, top_k=20), a.timeout)
     server = [chat(a.base_url, short, a.timeout) for _ in range(2)]
     texts = [(r["message"].get("content") or "") for r in [probe] + server]
@@ -174,7 +195,7 @@ def main(argv: Optional[list] = None) -> int:
     has_mtp = "MTP[" in log_text
     items["mtp_log"] = (has_mtp if a.mtp == "on" else not has_mtp) if log_text else None
     efforts = sorted({m.lower() for m in EFFORT_LOG.findall(log_text)} & {"low", "high", "max", "xhigh", "medium"})
-    items["effort_max"] = ("max" in efforts) if efforts else None
+    items["effort_max"] = effort_item(set(efforts))
     detail["log"] = {"files": [str(p) for p in a.log], "bytes": len(log_text), "mtp_line": has_mtp, "efforts": efforts}
 
     detail["wall_end"] = time.time()

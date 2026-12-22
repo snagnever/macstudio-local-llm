@@ -9,6 +9,12 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 QUEUE="${1:-scripts/queue.txt}"
 mkdir -p logs results
+# queue.sh marks a failed line as finished. A failed gate must not be skipped on the next start.
+for gate in a-smoke-ncx a-load-ncx b-memory-ncx c-memory-c d-memory-d; do
+  if [[ -e "logs/done/$gate" && "$(cat "logs/done/$gate")" != 0 ]]; then
+    echo "CAMPAIGN: stopped (gate $gate failed in an earlier start; move logs/done/$gate away to run it again)"; exit 75
+  fi
+done
 bash scripts/download.sh || { echo "CAMPAIGN: stopped (download)"; exit 1; }
 while pgrep -f '^bash [^ ]*scripts/(queue|campaign)[.]sh' > /dev/null; do
   echo "$(date '+%F %T') waiting for another queue on the rig"; sleep 300
