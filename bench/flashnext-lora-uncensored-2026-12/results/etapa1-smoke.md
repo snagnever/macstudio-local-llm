@@ -49,3 +49,16 @@ O log do Splash não cita o LoRA quando ele carrega. A sonda de recusa mostra se
 
 O cold TTFT do `l8k` é 4% maior. O adaptador dele edita o shared expert das 48 camadas; o do `h8k` edita só as camadas
 30 a 37. O decode é de um pedido só e não sustenta uma comparação. A fila `speed` mede os dois a 256K.
+
+## `z8k` (2026-12-22): passa na regra "Carga"
+
+| medida | `z8k` | `t8k` (17/12, outra campanha) |
+|---|---:|---:|
+| needles | 5/5 | 5/5 |
+| cold TTFT | 32,6 s | 32,5 s |
+| decode no `cold` | 116,1 tok/s | 120,4 tok/s |
+| pico de wired | 78,9 GB | 76,5 GB |
+| swap Δ | 0,0 GB | 0,0 GB |
+
+O pico de wired fica 2,4 GB acima do `t8k` a 32K. A regra "Memória" compara os braços a 256K, com limite de +1,0 GB. A
+fila `speed` dá o veredito.
