@@ -145,8 +145,8 @@ Não existe medida do modelo num M4 Max; os tempos abaixo são estimativas.
 A branch já tem o merge da `main` de 21/12 (`7a82da47`), com o `queue.sh` que aceita `USER_LAUNCHER` e com os resultados do controle.
 
 - [x] **Step 1:** `git merge origin/main`, feito em 21/12.
-- [ ] **Step 2:** Antes de escrever código, fazer `git merge origin/main` de novo se a `main` tiver mudado. Conferir: `grep -c USER_LAUNCHER bench/qwen4-vs-flashnext-2026-12/scripts/queue.sh` devolve 2 ou mais.
-- [ ] **Step 3:** Rodar `uv run --no-project --with pytest python -m pytest --import-mode=importlib bench/qwen4-vs-flashnext-2026-12/tests -q`. Esperado: passa.
+- [x] **Step 2:** Antes de escrever código, fazer `git merge origin/main` de novo se a `main` tiver mudado. Conferir: `grep -c USER_LAUNCHER bench/qwen4-vs-flashnext-2026-12/scripts/queue.sh` devolve 2 ou mais.
+- [x] **Step 3:** Rodar `uv run --no-project --with pytest python -m pytest --import-mode=importlib bench/qwen4-vs-flashnext-2026-12/tests -q`. Esperado: passa.
 
 ### Task 1: oMLX 0.8.8 e os braços
 
@@ -156,8 +156,8 @@ A branch já tem o merge da `main` de 21/12 (`7a82da47`), com o `queue.sh` que a
 - `scripts/run-arm.sh <ncx|nch|ncn> <ctx> [args do run-candidate.sh]`. Exporta `FLASHNEXT_EFFORT` (`xhigh` no `ncx` e no `ncn`, `high` no `nch`) e `QWEN38_PROBE_TIMEOUT_S=3600`. Saída 64 = braço inválido.
 - `stream_chat(base_url, payload, timeout_s=None, headers=None)`: `timeout_s=None` lê `QWEN38_PROBE_TIMEOUT_S`, com padrão 900.
 
-- [ ] **Step 1: Ler o schema da linha 0.8.** Em `omlx/model_settings.py` e `omlx/settings.py`, na tag `v0.8.8`, anotar `SETTINGS_VERSION` e o nome exato das chaves `mtp_enabled`, `skip_vision_encoder`, `max_context_window`, `temperature`, `top_p`, `min_p`, `force_sampling` e da chave que permite inferência sem API key em `127.0.0.1`. Gravar o resultado em `results/etapa0-omlx-08-schema.md`. Se uma chave não existir, parar e perguntar ao usuário.
-- [ ] **Step 2: Escrever os testes que falham.**
+- [x] **Step 1: Ler o schema da linha 0.8.** Em `omlx/model_settings.py` e `omlx/settings.py`, na tag `v0.8.8`, anotar `SETTINGS_VERSION` e o nome exato das chaves `mtp_enabled`, `skip_vision_encoder`, `max_context_window`, `temperature`, `top_p`, `min_p`, `force_sampling` e da chave que permite inferência sem API key em `127.0.0.1`. Gravar o resultado em `results/etapa0-omlx-08-schema.md`. Se uma chave não existir, parar e perguntar ao usuário.
+- [x] **Step 2: Escrever os testes que falham.**
 
   ```python
   def test_omlx_08_line_is_known():
@@ -202,12 +202,12 @@ A branch já tem o merge da `main` de 21/12 (`7a82da47`), com o `queue.sh` que a
       assert resolve_timeout(None) == 3600 and resolve_timeout(120) == 120
   ```
 
-- [ ] **Step 3:** Rodar `uv run --no-project --with pytest python -m pytest --import-mode=importlib bench/nemochonk-omlx-2026-12/tests -q`. Esperado: falha.
-- [ ] **Step 4:** No `omlx_config.py`, adicionar a linha `"0.8"` e deixar passar as chaves novas de `model_settings`. No `omlx-arms.json`, adicionar o modelo e os braços `NX`, `NH`, `NN`. O `omlx_version` do arquivo não muda; a versão vem de `QWEN38_OMLX_EXPECTED_VERSION`.
-- [ ] **Step 5:** No `run-omlx.sh`, adicionar os três braços à lista. Só para eles, passar ao `serve` as flags da seção "Restrições globais" e gravar `max_context_window` a partir de `QWEN38_CTX_SIZE`. Os braços antigos mantêm a linha de comando atual.
-- [ ] **Step 6:** No `run-candidate.sh`, criar os candidatos `ncx`, `nch` e `ncn` a partir do bloco `r1)`, com `OMLX_088="$HOME/.local/opt/qwen38/omlx-v0.8.8"` e `QWEN38_OMLX_EXPECTED_VERSION=0.8.8`.
-- [ ] **Step 7:** No `sse_client.py`, implementar `resolve_timeout(timeout_s: Optional[int]) -> int` e a leitura dos dois campos de thinking. Escrever `scripts/run-arm.sh`.
-- [ ] **Step 8:** Rodar os testes desta campanha e os da qwen3.8-prefix-cache, da qwen38-flashnext-daily-driver e da qwen4-vs-flashnext. Esperado: todos passam. Commitar.
+- [x] **Step 3:** Rodar `uv run --no-project --with pytest python -m pytest --import-mode=importlib bench/nemochonk-omlx-2026-12/tests -q`. Esperado: falha.
+- [x] **Step 4:** No `omlx_config.py`, adicionar a linha `"0.8"` e deixar passar as chaves novas de `model_settings`. No `omlx-arms.json`, adicionar o modelo e os braços `NX`, `NH`, `NN`. O `omlx_version` do arquivo não muda; a versão vem de `QWEN38_OMLX_EXPECTED_VERSION`.
+- [x] **Step 5:** No `run-omlx.sh`, adicionar os três braços à lista. Só para eles, passar ao `serve` as flags da seção "Restrições globais" e gravar `max_context_window` a partir de `QWEN38_CTX_SIZE`. Os braços antigos mantêm a linha de comando atual.
+- [x] **Step 6:** No `run-candidate.sh`, criar os candidatos `ncx`, `nch` e `ncn` a partir do bloco `r1)`, com `OMLX_088="$HOME/.local/opt/qwen38/omlx-v0.8.8"` e `QWEN38_OMLX_EXPECTED_VERSION=0.8.8`.
+- [x] **Step 7:** No `sse_client.py`, implementar `resolve_timeout(timeout_s: Optional[int]) -> int` e a leitura dos dois campos de thinking. Escrever `scripts/run-arm.sh`.
+- [x] **Step 8:** Rodar os testes desta campanha e os da qwen3.8-prefix-cache, da qwen38-flashnext-daily-driver e da qwen4-vs-flashnext. Esperado: todos passam. Commitar.
 
 ### Task 2: Download, guard, regras e fila
 

@@ -27,6 +27,10 @@ MODEL_SETTINGS_VERSION = 1
 MODEL_SETTINGS_VERSION_BY_OMLX_LINE = {
     "0.6": 1,
     "0.7": 1,
+    # Read 2026-12-22 from omlx/model_settings.py at tag v0.8.8: SETTINGS_VERSION = 4,
+    # same {"version", "models"} envelope. A file below 4 loses the DFlash values on
+    # load (bench/nemochonk-omlx-2026-12/results/etapa0-omlx-08-schema.md).
+    "0.8": 4,
 }
 
 
@@ -189,6 +193,8 @@ def validate_arm(profile: dict, model_paths: dict[str, Path]) -> None:
 def _resolved_model_settings(profile: dict, model_paths: dict[str, Path]) -> dict:
     """Return the persisted model settings, including local-only inputs."""
     settings = copy.deepcopy(profile["model_settings"])
+    if profile.get("max_context_window") is not None:
+        settings["max_context_window"] = profile["max_context_window"]
     draft_key = profile.get("draft_key")
     if draft_key:
         settings["specprefill_draft_model"] = str(model_paths[draft_key])
@@ -260,6 +266,11 @@ def main() -> None:
     parser.add_argument("--dflash2-path", type=Path)
     parser.add_argument("--ane-profile", type=Path)
     parser.add_argument("--skip-auth", action="store_true")
+    parser.add_argument(
+        "--max-context-window",
+        type=int,
+        help="per-model max_context_window (oMLX 0.8+); the global default is 32768",
+    )
     parser.add_argument("--print-profile", action="store_true")
     parser.add_argument(
         "--dry-run",
@@ -281,6 +292,10 @@ def main() -> None:
     args = parser.parse_args()
 
     profile = load_arm(args.config, args.arm)
+    if args.max_context_window is not None:
+        if args.max_context_window <= 0:
+            parser.error("--max-context-window must be positive")
+        profile["max_context_window"] = args.max_context_window
     omlx_version = (
         args.omlx_version
         or os.environ.get("QWEN38_OMLX_EXPECTED_VERSION")
@@ -297,6 +312,8 @@ def main() -> None:
     if args.dry_run:
         resolved = copy.deepcopy(profile)
         resolved["model_settings"] = copy.deepcopy(profile["model_settings"])
+        if args.max_context_window is not None:
+            resolved["model_settings"]["max_context_window"] = args.max_context_window
         resolved["model_dir"] = str(_target_model_dir(profile, args.model_root))
         resolved["omlx_version"] = omlx_version
         resolved["dry_run"] = True

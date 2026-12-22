@@ -1,4 +1,5 @@
 import json
+import os
 import time
 from dataclasses import dataclass
 from typing import Any, Iterable, Iterator, Optional
@@ -63,6 +64,34 @@ def _seconds_to_ms(value: Any) -> Optional[float]:
     return float(value) * 1000 if isinstance(value, (int, float)) else None
 
 
+DEFAULT_TIMEOUT_S = 900
+
+
+def resolve_timeout(timeout_s: Optional[int]) -> int:
+    """Socket timeout of a probe request: the argument, else QWEN38_PROBE_TIMEOUT_S, else 900 s.
+
+    A cold prefill of 256K tokens below 290 tok/s sends no byte for more than 900 s.
+    """
+    if timeout_s is not None:
+        return timeout_s
+    try:
+        value = int(os.environ.get("QWEN38_PROBE_TIMEOUT_S", ""))
+    except ValueError:
+        return DEFAULT_TIMEOUT_S
+    return value if value > 0 else DEFAULT_TIMEOUT_S
+
+
+def delta_reasoning(delta: dict[str, Any]) -> str:
+    """Thinking text of one delta. Servers name the field `reasoning_content` or `reasoning`; one that sends
+    both sends the same text twice, so only one counts."""
+    return delta.get("reasoning_content") or delta.get("reasoning") or ""
+
+
+def delta_piece(delta: dict[str, Any]) -> str:
+    """Any generated text in one delta, visible or thinking: its arrival marks the first token."""
+    return delta.get("content") or delta_reasoning(delta)
+
+
 def iter_sse_json(lines: Iterable[bytes]) -> Iterator[dict[str, Any]]:
     for raw_line in lines:
         line = raw_line.decode("utf-8").strip()
@@ -93,7 +122,7 @@ def stream_delta_fields(chunks: Iterable[dict[str, Any]]) -> dict[str, Any]:
         choice = choices[0]
         delta = choice.get("delta") or {}
         content.append(delta.get("content") or "")
-        reasoning.append(delta.get("reasoning_content") or "")
+        reasoning.append(delta_reasoning(delta))
         if choice.get("finish_reason") is not None:
             finish_reason = choice["finish_reason"]
     return {
@@ -107,7 +136,7 @@ def stream_delta_fields(chunks: Iterable[dict[str, Any]]) -> dict[str, Any]:
 def stream_chat(
     base_url: str,
     payload: dict[str, Any],
-    timeout_s: int = 900,
+    timeout_s: Optional[int] = None,
     headers: Optional[dict[str, str]] = None,
 ) -> StreamResult:
     body = dict(payload)
@@ -124,13 +153,13 @@ def stream_chat(
     first_content_at = None
     chunks: list[dict[str, Any]] = []
 
-    with urlopen(request, timeout=timeout_s) as response:
+    with urlopen(request, timeout=resolve_timeout(timeout_s)) as response:
         for chunk in iter_sse_json(response):
             chunks.append(chunk)
 
             choices = chunk.get("choices") or []
             delta = choices[0].get("delta", {}) if choices else {}
-            piece = delta.get("content") or delta.get("reasoning_content") or ""
+            piece = delta_piece(delta)
             if piece and first_content_at is None:
                 first_content_at = time.perf_counter()
 

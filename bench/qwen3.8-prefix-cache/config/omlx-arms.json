@@ -60,6 +60,10 @@
     "flashnext-gsq-coder": {
       "repository": "mbrown-uno/Qwen3.8-Flash-Next-GSQ-RCO-Coder-MLX",
       "revision": "50fa68c5e9cebf53276d8eae8af594fa8b3de9e4"
+    },
+    "nemochonk-nano-oq4e": {
+      "repository": "mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp",
+      "revision": "764746fac552478b10594a3bd6989e3b6e26b608"
     }
   },
   "arms": {
@@ -254,6 +258,42 @@
         "specprefill_enabled": false,
         "qwen4_ple_ssd_offload": true,
         "qwen35_ane_prefill_enabled": false
+      }
+    },
+    "NX": {
+      "model_key": "nemochonk-nano-oq4e",
+      "cache_enabled": true,
+      "model_settings": {
+        "mtp_enabled": true,
+        "skip_vision_encoder": true,
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "min_p": 0.005,
+        "force_sampling": true
+      }
+    },
+    "NH": {
+      "model_key": "nemochonk-nano-oq4e",
+      "cache_enabled": true,
+      "model_settings": {
+        "mtp_enabled": true,
+        "skip_vision_encoder": true,
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "min_p": 0.005,
+        "force_sampling": true
+      }
+    },
+    "NN": {
+      "model_key": "nemochonk-nano-oq4e",
+      "cache_enabled": true,
+      "model_settings": {
+        "mtp_enabled": false,
+        "skip_vision_encoder": true,
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "min_p": 0.005,
+        "force_sampling": true
       }
     }
   }
