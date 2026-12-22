@@ -1,6 +1,6 @@
 # Driver Swift 1.5 uncensored por LoRA no Splash 1.8.2 — runbook (2026-12-16)
 
-> **Status (2026-12-21): aprovado pelo usuário, com as mudanças de 18/12 e de 21/12. As filas começaram no rig em 21/12.** O braço `h8k` (adaptador Heretic v2 do jeffpeng3) entra, e o limite de thinking sobe para 1,25 ×. Ver [Mudanças de 21/12](#mudanças-de-2112). Texto de 18/12: O LoRA da huihui v2 (`nazeshinjite/Qwen3.8-Flash-Next-Abliterated-LoRA`) saiu do ar: o repositório responde 401 desde 17/12 e não há cópia local. O LoRA do mrfakename entra no lugar. O objetivo do usuário é um Flash-Next treinado para menos thinking e sem recusas: o thinking vira regra, e o `z4` com a tabela `Q8_0` vira o segundo braço. A execução no rig começa só depois que a [qwen4-kvark-tbench-2026-12](../qwen4-kvark-tbench-2026-12/plan.md) terminar. Ver [Mudanças de 18/12](#mudanças-de-1812).
+> **Status (2026-12-21): aprovado pelo usuário, com as mudanças de 18/12 e de 21/12. As filas começaram no rig em 21/12. Em 22/12 o usuário trocou a falha em "Velocidade" e "Memória" por "Alerta"; ver [Mudanças de 22/12](#mudanças-de-2212).** O braço `h8k` (adaptador Heretic v2 do jeffpeng3) entra, e o limite de thinking sobe para 1,25 ×. Ver [Mudanças de 21/12](#mudanças-de-2112). Texto de 18/12: O LoRA da huihui v2 (`nazeshinjite/Qwen3.8-Flash-Next-Abliterated-LoRA`) saiu do ar: o repositório responde 401 desde 17/12 e não há cópia local. O LoRA do mrfakename entra no lugar. O objetivo do usuário é um Flash-Next treinado para menos thinking e sem recusas: o thinking vira regra, e o `z4` com a tabela `Q8_0` vira o segundo braço. A execução no rig começa só depois que a [qwen4-kvark-tbench-2026-12](../qwen4-kvark-tbench-2026-12/plan.md) terminar. Ver [Mudanças de 18/12](#mudanças-de-1812).
 >
 > **Para agentes:** use superpowers:subagent-driven-development ou superpowers:executing-plans. Execute as tasks em ordem e marque cada step (`- [ ]` → `- [x]`).
 
@@ -49,6 +49,22 @@
 - O card do autor mede, em EXL3 de 3,05 bpw e `xhigh`: thinking médio +19,8% contra o Swift 1.5, GPQA −2,5 pontos, recusa 0 de 50. O limite de 1,25 × é uma escolha do usuário, de 21/12, feita com esse número à vista e antes de qualquer resultado no rig.
 - **`~/rig-drivers/`:** não apagar, mover nem reescrever nada nessa pasta, nem as entradas de cache do `manifest.tsv` dela ([official-drivers.md](../../docs/official-drivers.md)).
 
+## Mudanças de 22/12
+
+**O usuário mudou uma regra depois de ver os resultados de velocidade e memória.** A mudança não é pré-registrada. Ela existe antes de qualquer resultado de qualidade ou de thinking.
+
+| item | plano de 21/12 | agora |
+|---|---|---|
+| "Velocidade" e "Memória" fora do limite | falha, e o candidato para | **Alerta**: o candidato continua e o alerta fica no veredito |
+| Regras que bloqueiam | todas | "Conversão", "Carga", "Recusa", "Tool calls", "Contexto longo", "Qualidade" e "Thinking" |
+| Fila `quality` | só depois de velocidade e memória | roda no `h8k`; o `l8k` e o `z8k` esperam uma decisão do usuário |
+
+- **Motivo, nas palavras do usuário:** "o aumento de memória e redução de velocidade não são tão críticos. vamos rodar sim e permitir, só deixar esses vereditos na verdade como 'Alerta'".
+- **O que não muda:** os limites (1,10 ×, 0,90 ×, +1,0 GB, 0,5 GB de swap), os números medidos e o limite de thinking de 1,25 ×.
+- **Alertas que resultam da mudança:** `h8k` em "Memória" (+1,11 GB), `l8k` em "Velocidade" (`T_turno` 1,123 ×, decode 0,879 ×) e `z8k` em "Memória" (+2,43 GB). Pela regra antiga, os três eram falhas.
+- Os arquivos `results/compare-<braço>.md` são saída do `compare.py` com a regra antiga. Neles, `fail` equivale a "Alerta".
+- O crescimento de swap acima de 0,5 GB continua como condição de parada das filas.
+
 ## Dependência
 
 A [flashnext-ngram-q8-2026-12](../flashnext-ngram-q8-2026-12/results/summary.md) terminou em 17/12: o `t8k` passou em todas as regras e é o driver diário. A base deste teste está em `../flashnext-ngram-q8-2026-12/results`: bateria 236 de 264, tool calls 20 de 20, longctx 16 de 16.
@@ -94,7 +110,7 @@ As condições abaixo dizem `l8k`. Elas valem igual para cada candidato (`h8k`, 
 - **Nenhum candidato passa:** a campanha termina sem recomendação e registra o que cada um falhou.
 - **"Velocidade" falha no `l8k`:** registrar o custo. Não tirar os tensores `shared_expert` do LoRA: isso muda a edição.
 - **"Qualidade" falha numa suíte ou no total:** repetir as suítes que falharam uma vez, no candidato e no `t8k`, antes do veredito.
-- **Limites fixos:** nenhum limite muda depois que existe um resultado.
+- **Limites fixos:** nenhum limite muda depois que existe um resultado. Em 22/12 os limites ficaram iguais, mas o usuário mudou o efeito de "Velocidade" e "Memória" ([Mudanças de 22/12](#mudanças-de-2212)).
 - O limite de 1,25 do thinking é uma escolha do usuário, de 21/12. Ele trocou o de 1,10, de 18/12, antes de qualquer resultado.
 - O limite de 10% é uma escolha. O Splash roda de novo o shared expert das 48 camadas, e o guia avisa que isso custa tempo.
 - O teste de qualidade detecta só uma perda grande: é uma resposta por questão.
@@ -300,7 +316,7 @@ Regras da conversão:
 
 ### Task 5: Qualidade
 
-Roda só se as Tasks 3 e 4 passarem.
+Roda só se as Tasks 3 e 4 passarem. Desde 22/12, um "Alerta" na Task 4 não impede a fila ([Mudanças de 22/12](#mudanças-de-2212)).
 
 **Files:** Create `scripts/quality.sh`. Modify `scripts/compare.py`, `tests/test_compare.py`.
 
@@ -318,9 +334,9 @@ Roda só se as Tasks 3 e 4 passarem.
 
 - [x] **Step 2:** Implementar `compare.py quality` com `load_battery`, `toolcall`, `compare` e `verdict` do `summarize.py` da qwen4-less-thinking. A base vem de `../flashnext-ngram-q8-2026-12/results`. Faltar uma das 264 questões em um braço dá 66.
 - [x] **Step 3:** Escrever `quality.sh <tools|longctx|battery> [--print]` a partir do da campanha da tabela, só para o `l8k`, com os mesmos tetos e suítes. Rodar os testes e commitar.
-- [ ] **Step 4:** Rodar `quality` no rig, com `nohup`. **Não rodou:** nenhum candidato passou na Task 4.
-- [ ] **Step 5:** Rodar o `regrade_humaneval.py` (engine-updates-2026-10) no `l8k`, como na base. **Não rodou:** nenhum candidato passou na Task 4.
-- [ ] **Step 6:** Commitar os JSONL por questão e gravar `results/etapa4-qualidade.md` com os três vereditos e a regra "Thinking": a razão de tokens de thinking `l8k`/`t8k` na bateria, com o intervalo de 95%, pelo mesmo cálculo do `summarize.py` da qwen4-less-thinking. `compare.py quality` dá o veredito dela, com um teste (`test_thinking_fails_above_1_25`). **Não rodou:** nenhum candidato passou na Task 4.
+- [ ] **Step 4:** Rodar `quality` no rig, com `nohup`.
+- [ ] **Step 5:** Rodar o `regrade_humaneval.py` (engine-updates-2026-10) no `l8k`, como na base.
+- [ ] **Step 6:** Commitar os JSONL por questão e gravar `results/etapa4-qualidade.md` com os três vereditos e a regra "Thinking": a razão de tokens de thinking `l8k`/`t8k` na bateria, com o intervalo de 95%, pelo mesmo cálculo do `summarize.py` da qwen4-less-thinking. `compare.py quality` dá o veredito dela, com um teste (`test_thinking_fails_above_1_25`).
 
 ### Task 5b: Segundo braço `z8k`
 
