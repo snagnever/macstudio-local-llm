@@ -366,6 +366,9 @@ approved driver: no quality battery ran on it.
   against 238 of 264 on the strict score, 247 against 248 with the prompt imports. The first run failed on the score
   with the imports (244 against 250, limit 5).
 
+  `h8k` is slot 3 of Flash-Next since 2026-12-22: `~/rig-drivers/serve-flashnext-heretic.sh`, port 8586
+  ([`official-drivers.md`](../official-drivers.md)).
+
 - **Deleted on 2026-12-09 to free disk:** the original jackjusko pack, huihui-ai abliterated v2 and SC117 GSQ-RCO
   abliterated.
 

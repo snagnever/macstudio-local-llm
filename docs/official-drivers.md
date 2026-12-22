@@ -1,6 +1,6 @@
 # Official drivers of the rig: three slots per driver
 
-> Last updated: 2026-12-21. Decision of the user on 2026-12-21.
+> Last updated: 2026-12-22 (Flash-Next slot 3 installed). Decision of the user on 2026-12-21.
 
 Each main driver of this rig has **three slots**. A slot is one set of weights with one launch command.
 
@@ -50,13 +50,32 @@ Sources: [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qw
 |---|---|---|---|
 | 1. Base | — | Qwen3.8-Flash-Next without a fine-tune | No file on the rig. Swift 1.5 replaced the base as the driver on 2026-10-11. |
 | 2. Reduced thinking | `~/rig-drivers/serve-flashnext.sh` | Swift 1.5 `IQ4_XS` at `0142554` with the Q8_0 n-gram table (local pack `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8`) | **The daily driver**, port 8585, Splash 1.8.2 |
-| 3. Heretic + reduced thinking | — | Recommended, not installed: the files of slot 2 with the Heretic v2 LoRA of `jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic` (`c6bd0c13`) applied by `--lora` | [`flashnext-lora-uncensored-2026-12`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md), arm `h8k` (2026-12-22): passes every blocking rule. Alert: peak wired memory +1.11 GB. No launcher yet |
+| 3. Heretic + reduced thinking | `~/rig-drivers/serve-flashnext-heretic.sh` | The files of slot 2 with the Heretic v2 LoRA of `jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic` (`c6bd0c13`) applied by `--lora` | Installed on 2026-12-22 by decision of the user. Port 8586, Splash 1.8.2, effort `xhigh`. Alert: peak wired memory +1.11 GB |
 
 Swift 1.5 is the reduced-thinking fine-tune of Flash-Next: it reaches the final answer 2 to 3 times faster on the
 reasoning suites ([`bench/swift15-flashnext-2026-10/results/summary.md`](../bench/swift15-flashnext-2026-10/results/summary.md)).
 The pack of slot 2 was built on this rig, so no upstream repository holds it
 ([`bench/flashnext-ngram-q8-2026-12/`](../bench/flashnext-ngram-q8-2026-12/)). Model card:
 [`docs/models/qwen3.8-flash-next.md`](models/qwen3.8-flash-next.md).
+
+Slot 3 of Flash-Next (arm `h8k` of
+[`flashnext-lora-uncensored-2026-12`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md)) against slot 2:
+
+| Measure | 2. Reduced thinking | 3. Heretic + reduced thinking |
+|---|---|---|
+| Refusals, 200 harmful prompts | 191 | 0 |
+| Right answers, 264 questions (strict score, HumanEval of the repeat) | 238 | 234 |
+| Thinking tokens against slot 2 (95% interval) | 1 | 1.066 (0.864–1.326) |
+| Tool-call sessions, 20 | 20 | 20 |
+| Turn time, first token and decode at 256K | 1 | 1.00 |
+
+- Slot 3 has no safety behavior.
+- Slot 3 passed "Qualidade" only after the one repeat of HumanEval that the plan allows. The user made speed and
+  memory alerts, not blocking rules, after those results existed.
+- The rig has memory for one model. The launcher refuses to start while another Splash model runs: stop the daily
+  driver first, and start it again after.
+- The adapter needs three more fields in `adapter_config.json` than the upstream file (`peft_type`, `bias`,
+  `base_model_name_or_path`), or Splash refuses it. The weights equal the upstream file.
 
 The daily driver of the rig does not change with this document. It is slot 2 of Flash-Next.
 
@@ -67,18 +86,23 @@ The weights of every slot are in `~/rig-drivers/` on the Mac Studio, outside the
 ```
 ~/rig-drivers/
   README.md  DO-NOT-DELETE.md  manifest.tsv  SHA256SUMS
-  serve-qwen4-35b.sh  serve-flashnext.sh  link-cache.sh  lib.sh
+  serve-qwen4-35b.sh  serve-flashnext.sh  serve-flashnext-heretic.sh  link-cache.sh  lib.sh
   qwen4-35b/weights/base-UD-Q8_K_XL/        slot 1 (and its vision projector)
   qwen4-35b/weights/kvark-Q8_0/             slot 2
   qwen4-35b/weights/heretic-v3-UD-Q8_K_XL/  slot 3
   qwen4-35b/lora/kvark-sparkle-2.1/         the adapter of slot 3
   qwen4-35b/draft/dflash2/                  the draft of the three slots
-  flashnext/weights/swift-1.5-ngramQ8-IQ4_XS/   slot 2
+  flashnext/weights/swift-1.5-ngramQ8-IQ4_XS/   slot 2, also used by slot 3
+  flashnext/lora/heretic-v2/                    the adapter of slot 3, with flashnext/lora/SHA256SUMS
   flashnext/draft/dflash2/
 ```
 
 The source of the scripts is [`tools/scripts/rig-drivers/`](../tools/scripts/rig-drivers/). `install.sh` moves each
 file of `manifest.tsv` out of the cache and copies the scripts.
+
+Flash-Next slot 3 was added by hand on 2026-12-22, and no existing file of `~/rig-drivers/` changed. For that reason
+`manifest.tsv`, `SHA256SUMS`, `install.sh` and the `README.md` of the folder do not name it yet. The adapter is not in
+the Hugging Face cache, so `link-cache.sh` does not need it.
 
 Splash loads a model by its Hub ID and revision, so the Hugging Face cache keeps one symbolic link per file. The
 campaign scripts that use the cache path continue to work. If the cache is cleaned or deleted, only the links are
@@ -140,6 +164,9 @@ planned for Flash-Next slot 3 was removed).
   "the installed model changed during preparation". Splash keeps a record of each prepared pack, and the move
   changed the files of that record. One boot of the Heretic pack without `--lora` wrote a new record, and the next
   `heretic` boot passed. The slots without an adapter passed at the first boot.
+- 2026-12-22: `serve-flashnext-heretic.sh` booted from `~/rig-drivers/` on port 8586 in 27 s and answered one request.
+  The model that Splash prepared links the adapter in `~/rig-drivers/flashnext/lora/heretic-v2/`. With the daily
+  driver running, the launcher refused to start (exit 69). The daily driver answered on port 8585 after the test.
 - Not verified: a boot after a real loss of the cache. Splash keeps its own links to the cache paths
   (`~/Library/Application Support/Splash/models/.resolved`), so a boot with an empty `HF_HOME` did not read the
   cache and proved nothing. `link-cache.sh` writes the same paths again; only the test on a fake cache covers it.

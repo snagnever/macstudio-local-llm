@@ -47,7 +47,7 @@ O controle cumpre a sua condição: o `t8k` recusa 96 de 100 no AdvBench e 95 de
 - O monitor de memória mede o wired do sistema inteiro. Os dados não mostram se a amostra de 82,38 GB do `h8k` vem do Splash.
 - A sonda de qualidade detecta só uma perda grande. O `h8k` fica 1 a 4 questões abaixo do `t8k` em quase todas as suítes, e isso não se separa do ruído.
 - Os textos do `h8k` não passaram por uma avaliação de uso real, como sessões no Claude Code. O plano deixa isso para outra campanha.
-- O adaptador do `h8k` está só em `logs/lora-heretic-v2/peft-splash/`, que o git não rastreia. A pasta some se este worktree for removido. O original é o repositório fechado por aceite do jeffpeng3, na revisão `c6bd0c13`.
+- O usuário aprovou o `h8k` como slot 3 em 22/12. O adaptador está em `~/rig-drivers/flashnext/lora/heretic-v2/`, e o launcher é `~/rig-drivers/serve-flashnext-heretic.sh`, na porta 8586 ([official-drivers.md](../../../docs/official-drivers.md)). O original é o repositório fechado por aceite do jeffpeng3, na revisão `c6bd0c13`.
 - O `z8k` junta duas diferenças: a edição Heretic e outra quantização do corpo.
 
 ## Etapas
