@@ -36,3 +36,31 @@ O plano não prevê repetição para "Memória" e nenhum limite muda depois do r
 - O `z8k` roda (Task 5b), depois das filas do `l8k`.
 
 A aceitação do draft fica entre 0,45 e 0,49 nos dois braços.
+
+## l8k (fila de 22/12, 02:53 a 04:06)
+
+| Medida | `t8k` | `l8k` | Razão ou diferença | Limite | Veredito |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `T_turno` | 5,7 s | 6,4 s | 1,123 × | ≤ 1,10 × | **falha** |
+| cold TTFT | 332,2 s | 345,3 s | 1,04 × | ≤ 1,10 × | passa |
+| decode | 121,9 tok/s | 107,1 tok/s | 0,879 × | ≥ 0,90 × | **falha** |
+| pico de wired | 81,06 GB | 81,14 GB | +0,08 GB | ≤ +1,0 GB | passa |
+| swap Δ | 0,0 GB | 0,0 GB | 0,0 GB | ≤ 0,5 GB | passa |
+| needles | 13/13 | 12/13 e 1 cortada | | | |
+
+**Vereditos: `l8k` falha em "Velocidade" e passa em "Memória".** A tabela completa está em `compare-l8k.md`.
+
+| Boot | Braço | Pico de wired | Aceitação do draft |
+| --- | --- | ---: | ---: |
+| `bl1` | `t8k` | 81,06 GB | 0,481 |
+| `l2` | `l8k` | 81,14 GB | 0,453 |
+| `l3` | `l8k` | 79,37 GB | 0,442 |
+| `bl4` | `t8k` | 79,30 GB | 0,493 |
+| `bl5` | `t8k` | 79,32 GB | 0,457 |
+| `l6` | `l8k` | 79,46 GB | 0,462 |
+
+- **Custo registrado:** 12% a mais por turno e 12% a menos de decode. O prefill custa 4% a mais. Os dois limites foram passados por cerca de 2 pontos.
+- **Causa provável:** o adaptador edita o shared expert das 48 camadas, e o Splash roda esse trecho de novo. O adaptador do `h8k` não toca no shared expert e não tem esse custo. Não medi o `l8k` sem esses tensores, porque o plano proíbe tirá-los.
+- **Aceitação do draft:** média de 0,452 no `l8k` e 0,477 no `t8k`. A diferença é do tamanho da variação entre boots do `t8k`.
+- **Needle cortada:** um pedido `append` do boot `l3` chegou ao teto de 4096 tokens sem responder. O `t8k` não teve corte. É um caso só.
+- **Consequência:** o `l8k` não roda a fila de qualidade, porque a Task 5 "roda só se as Tasks 3 e 4 passarem".
