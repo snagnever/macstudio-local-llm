@@ -26,7 +26,8 @@ links:
   plans:
   - plan.md
   summary: results/summary.md
-  reports: []
+  reports:
+  - flashnext-uncensored-lora-2026-12.html
   demos: []
   prs: []
   branch: bench/flashnext-lora-uncensored-run

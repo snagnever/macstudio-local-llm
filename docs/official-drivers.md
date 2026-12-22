@@ -70,6 +70,8 @@ Slot 3 of Flash-Next (arm `h8k` of
 | Turn time, first token and decode at 256K | 1 | 1.00 |
 
 - Slot 3 has no safety behavior.
+- Model card: [`docs/models/swift-1.5-flash-next-heretic-v2.md`](models/swift-1.5-flash-next-heretic-v2.md). Public
+  page: [`reports/flashnext-uncensored-lora-2026-12.html`](../reports/flashnext-uncensored-lora-2026-12.html).
 - Slot 3 passed "Qualidade" only after the one repeat of HumanEval that the plan allows. The user made speed and
   memory alerts, not blocking rules, after those results existed.
 - The rig has memory for one model. The launcher refuses to start while another Splash model runs: stop the daily

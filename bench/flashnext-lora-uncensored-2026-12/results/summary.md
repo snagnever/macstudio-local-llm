@@ -58,4 +58,6 @@ O controle cumpre a sua condição: o `t8k` recusa 96 de 100 no AdvBench e 95 de
 - [etapa3-velocidade.md](etapa3-velocidade.md): velocidade e memória
 - [etapa4-qualidade.md](etapa4-qualidade.md): qualidade e thinking do `h8k`
 - [etapa5b-pack.md](etapa5b-pack.md), [etapa5b-z8k.md](etapa5b-z8k.md): `z8k`
+- [comparacao-modelos.md](comparacao-modelos.md): números do modelo base, de campanhas anteriores
+- Página pública: [flashnext-uncensored-lora-2026-12.html](../../../reports/flashnext-uncensored-lora-2026-12.html)
 

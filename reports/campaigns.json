@@ -111,6 +111,11 @@
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/summary.md"
         },
         {
+          "kind": "report",
+          "label": "flashnext-uncensored-lora-2026-12.html",
+          "href": "flashnext-uncensored-lora-2026-12.html"
+        },
+        {
           "kind": "branch",
           "label": "bench/flashnext-lora-uncensored-run",
           "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/flashnext-lora-uncensored-run"

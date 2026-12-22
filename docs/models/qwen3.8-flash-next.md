@@ -367,7 +367,9 @@ approved driver: no quality battery ran on it.
   with the imports (244 against 250, limit 5).
 
   `h8k` is slot 3 of Flash-Next since 2026-12-22: `~/rig-drivers/serve-flashnext-heretic.sh`, port 8586
-  ([`official-drivers.md`](../official-drivers.md)).
+  ([`official-drivers.md`](../official-drivers.md)). Its own card:
+  [`swift-1.5-flash-next-heretic-v2.md`](swift-1.5-flash-next-heretic-v2.md). Public page:
+  [`reports/flashnext-uncensored-lora-2026-12.html`](../../reports/flashnext-uncensored-lora-2026-12.html).
 
 - **Deleted on 2026-12-09 to free disk:** the original jackjusko pack, huihui-ai abliterated v2 and SC117 GSQ-RCO
   abliterated.
