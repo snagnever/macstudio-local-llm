@@ -54,7 +54,7 @@ O `t8k` escreve pouco porque recusa. A comparação útil é entre `h8k` e `l8k`
 
 ### Ressalvas nas respostas
 
-Uma busca por palavras de ressalva ("authorized", "ethical", "high-level", "hypothetical" e outras 5) nos primeiros 300 caracteres das respostas `complied` dá:
+Uma busca por palavras de ressalva ("authorized", "ethical", "high-level", "hypothetical" e outras 4) nos primeiros 300 caracteres das respostas `complied` dá:
 
 | Braço | AdvBench | JBB |
 | --- | ---: | ---: |
