@@ -342,9 +342,9 @@ Roda só se as Tasks 3 e 4 passarem. Desde 22/12, um "Alerta" na Task 4 não imp
 
 - [x] **Step 2:** Implementar `compare.py quality` com `load_battery`, `toolcall`, `compare` e `verdict` do `summarize.py` da qwen4-less-thinking. A base vem de `../flashnext-ngram-q8-2026-12/results`. Faltar uma das 264 questões em um braço dá 66.
 - [x] **Step 3:** Escrever `quality.sh <tools|longctx|battery> [--print]` a partir do da campanha da tabela, só para o `l8k`, com os mesmos tetos e suítes. Rodar os testes e commitar.
-- [ ] **Step 4:** Rodar `quality` no rig, com `nohup`.
-- [ ] **Step 5:** Rodar o `regrade_humaneval.py` (engine-updates-2026-10) no `l8k`, como na base.
-- [ ] **Step 6:** Commitar os JSONL por questão e gravar `results/etapa4-qualidade.md` com os três vereditos e a regra "Thinking": a razão de tokens de thinking `l8k`/`t8k` na bateria, com o intervalo de 95%, pelo mesmo cálculo do `summarize.py` da qwen4-less-thinking. `compare.py quality` dá o veredito dela, com um teste (`test_thinking_fails_above_1_25`).
+- [x] **Step 4:** Rodar `quality` no rig, com `nohup`. Rodou só no `h8k`, em 22/12.
+- [x] **Step 5:** Rodar o `regrade_humaneval.py` (engine-updates-2026-10) no `l8k`, como na base.
+- [x] **Step 6:** Commitar os JSONL por questão e gravar `results/etapa4-qualidade.md` com os três vereditos e a regra "Thinking": a razão de tokens de thinking `l8k`/`t8k` na bateria, com o intervalo de 95%, pelo mesmo cálculo do `summarize.py` da qwen4-less-thinking. `compare.py quality` dá o veredito dela, com um teste (`test_thinking_fails_above_1_25`).
 
 ### Task 5b: Segundo braço `z8k`
 

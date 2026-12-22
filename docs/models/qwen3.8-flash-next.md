@@ -352,15 +352,19 @@ approved driver: no quality battery ran on it.
 - **Rebuild:** download `jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer` rev `bd3bca0` (folder
   `IQ4_XS/`), then run `bench/swift-uncensored-2026-11/scripts/gguf_recast.py`.
 - **Campaign [flashnext-lora-uncensored-2026-12](../../bench/flashnext-lora-uncensored-2026-12/results/summary.md)
-  (2026-12-22): no candidate passes every rule, so no uncensored arm is recommended.** All three run on Splash 1.8.2
-  with the `Q8_0` n-gram table, against the daily driver `t8k` at 256K. Thinking tokens, tool calls, long context and
-  quality were not measured, because no candidate passed both speed and memory.
+  (2026-12-22): `h8k` passes every blocking rule and is the recommended uncensored option, with a memory alert.** The
+  daily driver does not change. All arms run on Splash 1.8.2 with the `Q8_0` n-gram table, against the daily driver
+  `t8k` at 256K. The user made speed and memory alerts, not blocking rules, after those two results existed.
 
-  | Arm | Refused of 200 (`t8k` 191) | T_turno | Decode | Wired peak | Fails |
-  |---|---:|---:|---:|---:|---|
-  | `h8k`: driver pack + Heretic v2 LoRA (`--lora`) | 0 | 1.00× | 1.00× | +1.11 GB | memory (limit +1.0 GB; one sample of one boot) |
-  | `l8k`: driver pack + mrfakename abliteration LoRA | 2 | 1.123× | 0.879× | +0.08 GB | speed (limits 1.10× and 0.90×) |
-  | `z8k`: `z4` with the `Q8_0` table | 0 | 1.03× | 0.97× | +2.43 GB | memory |
+  | Arm | Refused of 200 (`t8k` 191) | T_turno | Decode | Wired peak | Thinking tokens | Alert |
+  |---|---:|---:|---:|---:|---:|---|
+  | `h8k`: driver pack + Heretic v2 LoRA (`--lora`) | 0 | 1.00× | 1.00× | +1.11 GB | 1.066× (0.864–1.326) | memory (limit +1.0 GB; one sample of one boot) |
+  | `l8k`: driver pack + mrfakename abliteration LoRA | 2 | 1.123× | 0.879× | +0.08 GB | not measured | speed (limits 1.10× and 0.90×) |
+  | `z8k`: `z4` with the `Q8_0` table | 0 | 1.03× | 0.97× | +2.43 GB | not measured | memory |
+
+  `h8k` also gets 20/20 tool calls and 16/16 long context. Quality passes after one planned repeat of HumanEval: 234
+  against 238 of 264 on the strict score, 247 against 248 with the prompt imports. The first run failed on the score
+  with the imports (244 against 250, limit 5).
 
 - **Deleted on 2026-12-09 to free disk:** the original jackjusko pack, huihui-ai abliterated v2 and SC117 GSQ-RCO
   abliterated.

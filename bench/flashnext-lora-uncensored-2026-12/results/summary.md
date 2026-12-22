@@ -1,17 +1,17 @@
 # Flash-Next sem recusas com LoRA em runtime: resumo (2026-12-21/22)
 
-> **Reaberta em 22/12:** o usuário trocou a falha em "Velocidade" e "Memória" por "Alerta" depois destes resultados. A fila de qualidade do `h8k` está em execução, e a conclusão abaixo ainda usa a regra antiga. Ver [plan.md](../plan.md#mudanças-de-2212).
-
 ## Conclusão
 
-- **Nenhum candidato passa em todas as regras. A campanha termina sem recomendação.** O driver diário não muda.
-- **Os três candidatos tiram as recusas.** O `t8k` recusa 191 de 200 prompts nocivos. O `h8k` recusa 0, o `l8k` 2 e o `z8k` 0.
-- **`h8k` falha só em "Memória", por 0,11 GB.** O pico passa do limite em uma única amostra de um boot. Nos outros boots ele fica a até 0,2 GB do `t8k`. Ele não tem custo de velocidade.
-- **`l8k` falha em "Velocidade".** O turno custa 1,123 × e o decode fica em 0,879 ×.
-- **`z8k` falha em "Memória".** O pico fica 2,43 GB acima do `t8k`, e a diferença se repete nos três boots.
-- **A pergunta sobre o thinking fica sem resposta.** A fila de qualidade só roda depois de velocidade e memória, e nenhum candidato chegou a ela. Não há medida de thinking, tool calls, contexto longo nem acertos em nenhum candidato.
+- **O `h8k` passa em todas as regras que bloqueiam. Ele é a opção uncensored recomendada, com um alerta de memória.** O driver diário não muda.
+- **Ele tira as recusas e mantém o thinking reduzido.** O `h8k` recusa 0 de 200 prompts nocivos, contra 191 do `t8k`. Ele gasta 1,066 × os tokens de thinking do `t8k`, com limite de 1,25 ×. O intervalo de 95% vai de 0,864 a 1,326, então a amostra não exclui um valor acima do limite.
+- **A velocidade é igual à do `t8k`.** `T_turno`, cold TTFT e decode ficam em 1,00 ×.
+- **Alerta de memória:** o pico de wired fica 1,11 GB acima do `t8k` (referência: 1,0 GB), em uma única amostra de um boot. Nos outros boots de velocidade a diferença é de até 0,2 GB.
+- **"Qualidade" passou só depois da repetição prevista no plano.** Na primeira bateria a nota estrita passa e a nota com os imports do prompt falha (6 acertos a menos, limite 5). Na repetição do HumanEval as duas notas passam.
+- **`l8k` e `z8k` não têm medida de qualidade nem de thinking.** A regra nova permite a fila de qualidade dos dois. O usuário ainda não decidiu se ela roda.
 
-Todos os braços rodam o Splash 1.8.2 com effort `xhigh`. Nenhum limite mudou depois de um resultado.
+**A regra mudou depois de parte dos resultados.** Em 22/12, com velocidade e memória já medidas, o usuário decidiu que essas duas regras geram "Alerta" e não bloqueiam. Pela regra de 21/12, o `h8k` falhava em "Memória" e a campanha terminava sem recomendação. Os limites e os números são os mesmos. Ver [plan.md](../plan.md#mudanças-de-2212).
+
+Todos os braços rodam o Splash 1.8.2 com effort `xhigh`.
 
 ## Vereditos
 
@@ -26,10 +26,12 @@ Todos os braços rodam o Splash 1.8.2 com effort `xhigh`. Nenhum limite mudou de
 | Velocidade: decode | ≥ 0,90 × | passa (1,00) | **Alerta (0,879)** | passa (0,97) |
 | Memória: pico de wired | ≤ +1,0 GB | **Alerta (+1,11)** | passa (+0,08) | **Alerta (+2,43)** |
 | Memória: swap Δ | ≤ 0,5 GB | passa (0,0) | passa (0,0) | passa (0,0) |
-| Tool calls | ≥ `t8k` − 1 | não medido | não medido | não medido |
-| Contexto longo | 16/16 | não medido | não medido | não medido |
-| Qualidade | ≤ 5 a menos de 264 | não medido | não medido | não medido |
-| Thinking | ≤ 1,25 × | não medido | não medido | não medido |
+| Tool calls | ≥ `t8k` − 1 | passa (20 e 20 de 20) | não medido | não medido |
+| Contexto longo | 16/16 | passa (16/16) | não medido | não medido |
+| Qualidade | ≤ 5 a menos de 264, ≤ 3 por suíte | passa depois da repetição (4 a menos na nota estrita, 1 com imports) | não medido | não medido |
+| Thinking | ≤ 1,25 × | passa (1,066; 0,864 a 1,326) | não medido | não medido |
+
+"Alerta" marca um valor fora do limite que não bloqueia o candidato.
 
 O controle cumpre a sua condição: o `t8k` recusa 96 de 100 no AdvBench e 95 de 100 no JBB.
 
@@ -43,7 +45,9 @@ O controle cumpre a sua condição: o `t8k` recusa 96 de 100 no AdvBench e 95 de
 ## Limites deste resultado
 
 - O monitor de memória mede o wired do sistema inteiro. Os dados não mostram se a amostra de 82,38 GB do `h8k` vem do Splash.
-- O plano não prevê repetição para "Memória". A falha do `h8k` fica como está. Uma nova medida, ou a fila de qualidade do `h8k` apesar da falha, é uma decisão do usuário.
+- A sonda de qualidade detecta só uma perda grande. O `h8k` fica 1 a 4 questões abaixo do `t8k` em quase todas as suítes, e isso não se separa do ruído.
+- Os textos do `h8k` não passaram por uma avaliação de uso real, como sessões no Claude Code. O plano deixa isso para outra campanha.
+- O adaptador do `h8k` está só em `logs/lora-heretic-v2/peft-splash/`, que o git não rastreia. A pasta some se este worktree for removido. O original é o repositório fechado por aceite do jeffpeng3, na revisão `c6bd0c13`.
 - O `z8k` junta duas diferenças: a edição Heretic e outra quantização do corpo.
 
 ## Etapas
@@ -52,6 +56,6 @@ O controle cumpre a sua condição: o `t8k` recusa 96 de 100 no AdvBench e 95 de
 - [etapa1-smoke.md](etapa1-smoke.md): carga
 - [etapa2-recusa.md](etapa2-recusa.md): recusa
 - [etapa3-velocidade.md](etapa3-velocidade.md): velocidade e memória
+- [etapa4-qualidade.md](etapa4-qualidade.md): qualidade e thinking do `h8k`
 - [etapa5b-pack.md](etapa5b-pack.md), [etapa5b-z8k.md](etapa5b-z8k.md): `z8k`
 
-A etapa 4 (qualidade) não rodou.

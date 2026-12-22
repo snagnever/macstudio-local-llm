@@ -1,18 +1,22 @@
 id: flashnext-lora-uncensored-2026-12
 title: Swift 1.5 Flash-Next driver uncensored by a runtime LoRA
-status: running
+status: done
 track: flash-next
 created: '2026-12-16'
 started: '2026-12-21'
-compute_hours: 7.26
-tokens_out: 1724216
-tokens_in: 20525876
+finished: '2026-12-22'
+compute_hours: 10.92
+tokens_out: 3078521
+tokens_in: 24016177
 question: Does a runtime PEFT LoRA on Splash 1.8.2 (the Heretic v2 adapter of jeffpeng3, arm h8k, or the mrfakename abliteration LoRA, arm l8k) remove the refusals of the Swift 1.5 driver's pack with a Q8_0 n-gram table, at no loss of quality, at most 1.25x of the thinking tokens and at most 10% of speed?
+verdict: 'h8k (the driver pack plus the Heretic v2 LoRA) passes every blocking rule and is the recommended uncensored option, with a memory alert; the daily driver does not change. It refuses 0 of 200 harmful prompts (t8k 191), spends 1.066x the thinking tokens of t8k (95% interval 0.864-1.326, limit 1.25x), keeps the speed (1.00x), and gets 20/20 tool calls and 16/16 long context. Quality passes after the one HumanEval repeat of the plan: the first run failed on the score with the prompt imports (6 fewer of 264, limit 5). Alerts: h8k peak wired +1.11 GB, l8k T_turno 1.123x and decode 0.879x, z8k peak wired +2.43 GB. The user changed speed and memory from blocking rules to alerts after those results existed. l8k and z8k have no quality or thinking result.'
 models: [qwen3.8-flash-next]
 runtimes: [splash-1.8.2]
 machine: rig
 metrics:
 - {name: refusals, value: 0, unit: of 200, context: "h8k, AdvBench and JBB; t8k 191, l8k 2, z8k 0"}
+- {name: thinking tokens ratio, value: 1.066, unit: x, context: "h8k/t8k, 264 questions, 95% interval 0.864-1.326"}
+- {name: battery right answers, value: 234, unit: of 264, context: "h8k, strict score, HumanEval of the repeat; t8k 238"}
 - {name: T_turno, value: 5.9, unit: s, context: "256K, h8k; t8k 5.9 s in the same queue"}
 - {name: peak wired memory, value: 82.4, unit: GB, context: "256K, h8k; t8k 81.3 GB in the same queue"}
 - {name: T_turno, value: 6.4, unit: s, context: "256K, l8k; t8k 5.7 s in the same queue"}

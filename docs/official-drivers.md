@@ -50,7 +50,7 @@ Sources: [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qw
 |---|---|---|---|
 | 1. Base | — | Qwen3.8-Flash-Next without a fine-tune | No file on the rig. Swift 1.5 replaced the base as the driver on 2026-10-11. |
 | 2. Reduced thinking | `~/rig-drivers/serve-flashnext.sh` | Swift 1.5 `IQ4_XS` at `0142554` with the Q8_0 n-gram table (local pack `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8`) | **The daily driver**, port 8585, Splash 1.8.2 |
-| 3. Heretic + reduced thinking | — | Not chosen | [`flashnext-lora-uncensored-2026-12`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md) runs the quality queue of `h8k`. Speed and memory results outside the limits are alerts since 2026-12-22 |
+| 3. Heretic + reduced thinking | — | Recommended, not installed: the files of slot 2 with the Heretic v2 LoRA of `jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic` (`c6bd0c13`) applied by `--lora` | [`flashnext-lora-uncensored-2026-12`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md), arm `h8k` (2026-12-22): passes every blocking rule. Alert: peak wired memory +1.11 GB. No launcher yet |
 
 Swift 1.5 is the reduced-thinking fine-tune of Flash-Next: it reaches the final answer 2 to 3 times faster on the
 reasoning suites ([`bench/swift15-flashnext-2026-10/results/summary.md`](../bench/swift15-flashnext-2026-10/results/summary.md)).
