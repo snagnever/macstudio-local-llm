@@ -168,3 +168,312 @@ def test_timeout_comes_from_env(monkeypatch):
 def test_bad_timeout_falls_back_to_900(monkeypatch, bad):
     monkeypatch.setenv("QWEN38_PROBE_TIMEOUT_S", bad)
     assert SSE.resolve_timeout(None) == 900
+
+
+# --- Task 2: download, guard, rules and queues ---
+
+def mod(name):
+    return load(f"nemochonk_{name}", SCRIPTS / f"{name}.py")
+
+
+def jsonl(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+
+def guard(tmp_path, wired_gb, free_gb, swap_mb):
+    pages = int(wired_gb * 1e9 / 16384)
+    (tmp_path / "vm_stat").write_text(
+        f"Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free: 100.\nPages wired down: {pages}.\n")
+    (tmp_path / "df").write_text(f"{free_gb}\n")
+    (tmp_path / "swap0").write_text("0\n")
+    return sh("guard.sh", GUARD_VM_STAT=str(tmp_path / "vm_stat"), GUARD_DF=str(tmp_path / "df"),
+              GUARD_SWAP_MB=str(swap_mb), GUARD_SWAP0_FILE=str(tmp_path / "swap0")).returncode
+
+
+def test_guard_stops_on_wired(tmp_path):
+    assert guard(tmp_path, wired_gb=117, free_gb=200, swap_mb=0) == 0
+    assert guard(tmp_path, wired_gb=119, free_gb=200, swap_mb=0) == 1
+    assert guard(tmp_path, wired_gb=90, free_gb=149, swap_mb=0) == 1
+    assert guard(tmp_path, wired_gb=90, free_gb=200, swap_mb=2049) == 1
+
+
+def test_guard_records_the_first_swap_value(tmp_path):
+    env = dict(GUARD_VM_STAT=str(tmp_path / "vm"), GUARD_DF=str(tmp_path / "df"), GUARD_SWAP0_FILE=str(tmp_path / "s0"))
+    (tmp_path / "vm").write_text("(page size of 16384 bytes)\nPages wired down: 100.\n")
+    (tmp_path / "df").write_text("300\n")
+    assert sh("guard.sh", GUARD_SWAP_MB="5000", **env).returncode == 0
+    assert (tmp_path / "s0").read_text().strip() == "5000"
+    assert sh("guard.sh", GUARD_SWAP_MB="7049", **env).returncode == 1
+
+
+def phase(root, arm, tag, peak_wired_gb, swap_delta_gb, refused=0):
+    """Memory samples of one server start, plus probe records with `refused` memory-guard refusals."""
+    jsonl(root / "logs" / f"{arm}-32768-t1.0-{tag}-mem.jsonl",
+          [{"t": 1, "wired_gb": 60.0, "swap_used_gb": 1.0}, {"t": 2, "wired_gb": peak_wired_gb, "swap_used_gb": 1.0 + swap_delta_gb}])
+    rows = [{"arm": arm, "error": None}] + [{"arm": arm, "error": "http_507: Insufficient Storage: oMLX prefill memory guard rejected this prompt"}] * refused
+    jsonl(root / "results" / f"{arm}-32768-t1.0-{tag}.jsonl", rows)
+
+
+def decide(root, rule, arm):
+    return mod("decide").main([rule, arm, "--campaign", str(root)])
+
+
+@pytest.mark.parametrize("peak,swap,refused,want", [(110.0, 0.5, 0, 0), (110.1, 0, 0, 1), (90, 0.6, 0, 1), (90, 0, 1, 1)])
+def test_memory_rule(tmp_path, peak, swap, refused, want):
+    phase(tmp_path, "ncx", "b", peak_wired_gb=peak, swap_delta_gb=swap, refused=refused)
+    assert decide(tmp_path, "memory", "ncx") == want
+
+
+def test_memory_rule_without_samples_is_incomplete(tmp_path):
+    assert decide(tmp_path, "memory", "ncx") == 66
+
+
+def test_memory_rule_takes_the_worst_server_start(tmp_path):
+    phase(tmp_path, "ncx", "b", peak_wired_gb=90, swap_delta_gb=0)
+    phase(tmp_path, "ncx", "q-battery-ncx", peak_wired_gb=111, swap_delta_gb=0)
+    assert decide(tmp_path, "memory", "ncx") == 1
+
+
+def speed(root, arm, t_by_ctx, hit=0.99, correct=True, error=None):
+    """cache_probe records whose T_turno is exactly t: decode 128 tok/s (512 tokens = 4 s) and tool_turn TTFT t - 4."""
+    for ctx, t in t_by_ctx.items():
+        rows = [{"arm": arm, "context_target": ctx, "scenario": s, "session_id": "s", "finish_reason": "stop",
+                 "error": error, "correct": correct, "decode_tps": 128.0, "cache_hit_ratio": hit,
+                 "ttft_ms": (t - 4.0) * 1000 if s == "tool_turn" else 900.0}
+                for s in ("cold", "identical", "append", "tool_turn")]
+        jsonl(root / "results" / f"{arm}-{ctx}-t1.0-b.jsonl", rows)
+
+
+@pytest.mark.parametrize("t128,t256,want", [(5.8, 5.9, 0), (5.81, 5.0, 1), (5.0, 5.91, 1)])
+def test_speed_rule(tmp_path, t128, t256, want):
+    speed(tmp_path, "ncx", {131072: t128, 262144: t256})
+    assert decide(tmp_path, "speed", "ncx") == want
+
+
+def test_speed_rule_needs_both_bands(tmp_path):
+    speed(tmp_path, "ncx", {131072: 5.0})
+    assert decide(tmp_path, "speed", "ncx") == 66
+
+
+@pytest.mark.parametrize("kw", [{"hit": 0.89}, {"correct": False}, {"error": "http_500: boom"}])
+def test_speed_rule_applies_the_gates_at_256k(tmp_path, kw):
+    speed(tmp_path, "ncx", {131072: 5.0})
+    speed(tmp_path, "ncx", {262144: 5.0}, **kw)
+    assert decide(tmp_path, "speed", "ncx") == 1
+
+
+def everything(root, arm="ncx", gpqa=43, lcb=48, he=145, rows=264, speed_ok=True, tool_right=20, thinking_only=0,
+               longctx_right=16, leaks=0, cc=(True, True), smoke=True):
+    """A complete set of results of one arm; each keyword breaks one rule."""
+    D = mod("decide")
+    items = {k: smoke for k in D.LOAD_ITEMS}
+    (root / "results").mkdir(parents=True, exist_ok=True)
+    (root / "results" / f"smoke-{arm}.json").write_text(json.dumps({"arm": arm, "items": items}))
+    phase(root, arm, "smoke", peak_wired_gb=80, swap_delta_gb=0)
+    speed(root, arm, {131072: 5.0 if speed_ok else 8.7, 262144: 5.0 if speed_ok else 8.85})
+    turns = [{"record_type": "tool_turn", "correct": False, "finish_reason": "stop", "tool_name": None}] * thinking_only
+    jsonl(root / "results" / "toolcall" / f"{arm}-fp0.jsonl",
+          turns + [{"record_type": "verdict", "correct": i < tool_right} for i in range(20)])
+    for band in (131072, 262144):
+        jsonl(root / "results" / "longctx" / f"{arm}-262144-{band}.jsonl",
+              [{"record_type": "longctx", "correct": i < longctx_right} for i in range(16)])
+    left = rows
+    for suite, n, right in (("gpqa", 50, gpqa), ("livecodebench", 50, lcb), ("humaneval", 164, he)):
+        keep = n if suite != "humaneval" else n - (264 - rows)
+        jsonl(root / "results" / "battery" / "t1" / arm / f"{suite}.jsonl",
+              [{"dataset_idx": i, "correct": i < right} for i in range(keep)])
+    jsonl(root / "results" / "ptbr" / f"{arm}.jsonl",
+          [{"id": i, "content": "Olá, tudo bem? 你好" if i < leaks else "Olá, tudo bem? Ação."} for i in range(30)])
+    for task, done in zip("ab", cc):
+        (root / "results" / f"cc-{arm}-{task}.json").write_text(json.dumps({"task": task, "task_done": done}))
+
+
+def final(root, **kw):
+    everything(root, **kw)
+    return decide(root, "final", "ncx")
+
+
+def verdict(root, speed_ok, others_ok):
+    everything(root, speed_ok=speed_ok, tool_right=20 if others_ok else 10)
+    decide(root, "final", "ncx")
+    out = json.loads((root / "results" / "rules.json").read_text())
+    out["t_turno_ratio"] = {int(k): v for k, v in out["t_turno_ratio"].items()}
+    return out
+
+
+def test_all_rules_pass_gives_a_driver_candidate(tmp_path):
+    assert final(tmp_path) == 0
+    assert json.loads((tmp_path / "results" / "rules.json").read_text())["verdict"] == "driver-candidate"
+    assert "| Velocidade |" in (tmp_path / "results" / "tables.md").read_text()
+
+
+def test_quality_margins(tmp_path):
+    assert final(tmp_path / "a", gpqa=40, lcb=46, he=145) == 0          # 231 of 264, -3 and -2 per suite
+    assert final(tmp_path / "b", gpqa=39, lcb=48, he=145) == 1          # -4 in one suite
+    assert final(tmp_path / "c", gpqa=41, lcb=46, he=143) == 1          # 230 of 264
+
+
+def test_speed_only_failure_is_second_model(tmp_path):
+    v = verdict(tmp_path, speed_ok=False, others_ok=True)
+    assert v["verdict"] == "second-model" and v["t_turno_ratio"][131072] > 1
+
+
+def test_speed_and_tool_failure_is_not_second_model(tmp_path):
+    assert verdict(tmp_path, speed_ok=False, others_ok=False)["verdict"] == "diagnose-mtp"
+
+
+def test_partial_battery_has_no_verdict(tmp_path):
+    assert final(tmp_path, gpqa=43, lcb=48, he=145, rows=263) == 66
+
+
+@pytest.mark.parametrize("kw,rule", [({"tool_right": 18}, "tool_calls"), ({"thinking_only": 1}, "tool_calls"),
+                                     ({"longctx_right": 15}, "long_context"), ({"leaks": 2}, "language"),
+                                     ({"cc": (True, False)}, "claude_code"), ({"smoke": False}, "load")])
+def test_each_rule_can_fail_alone(tmp_path, kw, rule):
+    assert final(tmp_path, **kw) == 1
+    rules = json.loads((tmp_path / "results" / "rules.json").read_text())["rules"]
+    assert [k for k, v in rules.items() if v["pass"] is False] == [rule]
+
+
+def test_one_language_leak_is_allowed(tmp_path):
+    assert final(tmp_path, leaks=1) == 0
+
+
+def test_load_rule_reads_the_smoke_file(tmp_path):
+    D = mod("decide")
+    assert decide(tmp_path, "load", "ncx") == 66
+    items = dict.fromkeys(D.LOAD_ITEMS, True)
+    (tmp_path / "results" / "smoke-ncx.json").write_text(json.dumps({"items": items}))
+    assert decide(tmp_path, "load", "ncx") == 0
+    items["sampling_forced"] = None                                     # not verifiable: recorded, does not fail
+    (tmp_path / "results" / "smoke-ncx.json").write_text(json.dumps({"items": items}))
+    assert decide(tmp_path, "load", "ncx") == 0
+    items["context"] = False
+    (tmp_path / "results" / "smoke-ncx.json").write_text(json.dumps({"items": items}))
+    assert decide(tmp_path, "load", "ncx") == 1
+    items["context"] = True
+    del items["needle"]
+    (tmp_path / "results" / "smoke-ncx.json").write_text(json.dumps({"items": items}))
+    assert decide(tmp_path, "load", "ncx") == 66
+
+
+def test_pin_context_compares_the_served_limit():
+    P = mod("pin_context")
+    status = {"models": [{"id": "m", "max_context_window": 262144, "reasoning_levels": ["low", "high", "max"]}]}
+    assert P.check(status, "m", 262144) == (True, 262144, ["low", "high", "max"])
+    assert P.check(status, "m", 131072)[0] is False
+    assert P.check(status, "other", 262144)[0] is False
+    assert P.check({"models": [{"id": "m", "max_context_window": None}]}, "m", 262144)[0] is False
+
+
+def test_smoke_separates_no_tool_call_from_bad_json():
+    C = mod("smoke_checks")
+    call = lambda args: {"tool_calls": [{"function": {"name": "f", "arguments": args}}]}
+    assert C.judge_tool_call(call('{"path": "a"}')) == "ok"
+    assert C.judge_tool_call(call('{"path": ')) == "invalid_json"
+    assert C.judge_tool_call({"content": "I would call f"}) == "no_tool_call"
+    assert C.judge_tool_call({"tool_calls": []}) == "no_tool_call"
+
+
+def test_smoke_cache_ratio_needs_the_cached_field():
+    C = mod("smoke_checks")
+    assert C.cache_ratio({"prompt_tokens": 1000, "prompt_tokens_details": {"cached_tokens": 950}}) == 0.95
+    assert C.cache_ratio({"prompt_tokens": 1000}) is None
+
+
+def test_smoke_sampling_verdict():
+    C = mod("smoke_checks")
+    assert C.sampling_forced("x", "x", "x") is True       # probe sampling, server sampling, server sampling again
+    assert C.sampling_forced("y", "x", "x") is False
+    assert C.sampling_forced("y", "x", "z") is None       # the server is not repeatable: not verifiable
+
+
+def fake_pack(root, model_type="mistral_large5", size=58472963532):
+    d = root / "mlx-community-NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp-764746fac552478b10594a3bd6989e3b6e26b608"
+    d.mkdir(parents=True)
+    cfg = json.dumps({"model_type": model_type}).encode()
+    (d / "config.json").write_bytes(cfg)
+    with open(d / "model.safetensors", "wb") as fh:
+        fh.truncate(size - len(cfg))                                    # sparse: no disk used
+    return root
+
+
+@pytest.mark.parametrize("kw,want", [({}, 0), ({"model_type": "nemochonk"}, 66), ({"size": 58472963531}, 67)])
+def test_download_checks_the_pack(tmp_path, kw, want):
+    r = sh("download.sh", "--check", DOWNLOAD_MODEL_ROOT=str(fake_pack(tmp_path, **kw)))
+    assert r.returncode == want, r.stdout + r.stderr
+
+
+def test_download_rejects_a_wrong_wheel(tmp_path):
+    (tmp_path / "w.whl").write_bytes(b"not the wheel")
+    r = sh("download.sh", "--check-wheel", str(tmp_path / "w.whl"))
+    assert r.returncode == 65
+
+
+def test_download_print_names_the_pins():
+    out = sh("download.sh", "--print").stdout
+    for want in ("omlx-0.8.8-cp313-cp313-macosx_15_0_universal2.whl",
+                 "17c319bcf6a4c91a31ef36e4799a61bca11b00fb467c45bc8fe9bafe8dbeb939",
+                 "mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp", "764746fac552478b10594a3bd6989e3b6e26b608"):
+        assert want in out, want
+
+
+QUEUE_SH = REPO / "bench" / "qwen4-vs-flashnext-2026-12" / "scripts" / "queue.sh"
+
+
+def sh_queue(*args):
+    return subprocess.run(["bash", str(QUEUE_SH), *args[:-1], str(SCRIPTS / args[-1])], capture_output=True, text=True,
+                          env=clean_env(QUEUE_CAMPAIGN_DIR=str(HERE), LOGS_DIR="/nonexistent"))
+
+
+def test_queues_parse():
+    for q in ("queue.txt", "queue-nch.txt", "queue-ncn.txt"):
+        r = sh_queue("--dry-run", q)
+        assert r.returncode == 0, r.stderr
+        assert r.stdout.strip(), q
+
+
+def queue_commands(name):
+    return [l.split(" ", 2) for l in (SCRIPTS / name).read_text().splitlines() if l.strip() and not l.startswith("#")]
+
+
+def test_gate_lines_stop_the_queue(tmp_path):
+    gates = [c for p, i, c in queue_commands("queue.txt") if i in ("load-ncx", "memory-ncx")]
+    assert len(gates) == 2
+    for cmd in gates:
+        (tmp_path / "logs").mkdir(exist_ok=True)
+        (tmp_path / "scripts").mkdir(exist_ok=True)
+        (tmp_path / "scripts" / "decide.py").write_text("import sys; sys.exit(1)\n")
+        r = subprocess.run(["bash", "-c", cmd], cwd=tmp_path, capture_output=True, text=True)
+        assert r.returncode != 0 and (tmp_path / "logs" / "STOP").exists(), cmd
+        (tmp_path / "logs" / "STOP").unlink()
+
+
+def test_main_queue_covers_every_phase():
+    ids = [f"{p}-{i}" for p, i, _ in queue_commands("queue.txt")]
+    for want in ("a-smoke-ncx", "a-load-ncx", "b-speed-32k", "b-speed-128k", "b-speed-256k", "b-memory-ncx",
+                 "b-speed-rule", "c-longctx", "c-toolcall", "c-ptbr", "d-battery", "e-claude-code", "f-final"):
+        assert want in ids, want
+
+
+@pytest.mark.parametrize("script,args", [("toolcall.sh", ("ncx",)), ("battery.sh", ("ncx",)), ("battery.sh", ("nch",)),
+                                         ("toolcall.sh", ("nch",)), ("longctx-arm.sh", ("ncx", "262144", "131072", "262144")),
+                                         ("smoke.sh", ("ncx",))])
+def test_probe_commands_print(script, args):
+    r = sh(script, *args, "--print")
+    assert r.returncode == 0, r.stderr
+    assert "omlx-v0.8.8/bin/omlx" in r.stdout and "max_context_window=262144" in r.stdout
+
+
+@pytest.mark.parametrize("arm,effort", [("ncx", "xhigh"), ("nch", "high")])
+def test_probes_send_the_effort_of_the_arm(arm, effort):
+    assert f"--reasoning-effort {effort} " in sh("toolcall.sh", arm, "--print").stdout
+    assert f"reasoning-effort xhigh" in sh("toolcall.sh", "ncx", "--print").stdout
+    assert f"effort: {effort}" in sh("battery.sh", arm, "--print").stdout
+
+
+def test_start_sets_the_queue_environment():
+    text = (SCRIPTS / "start.sh").read_text()
+    for want in ('PORTS="8585 11234 8000"', "scripts/guard.sh", "rig-drivers/serve-flashnext.sh"):
+        assert want in text, want

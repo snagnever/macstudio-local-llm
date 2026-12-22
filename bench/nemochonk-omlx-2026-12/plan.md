@@ -125,9 +125,10 @@ Não existe medida do modelo num M4 Max; os tempos abaixo são estimativas.
 | `scripts/run-arm.sh` | `ncx`, `nch`, `ncn` → `run-candidate.sh` com o effort e os ajustes do braço |
 | `scripts/download.sh` | pack com revisão fixa, conferência de `model_type` e de tamanho |
 | `scripts/pin_context.py` | lê `/v1/models/status`; sai com 1 se `max_context_window` difere do pedido |
-| `scripts/smoke.sh` | os gates da regra "Carga" |
+| `scripts/smoke.sh`, `smoke_checks.py` | os gates da regra "Carga"; grava `results/smoke-<braço>.json` |
 | `scripts/guard.sh` | disco, swap e wired; usado como `GUARD` do `queue.sh` |
 | `scripts/queue.txt`, `queue-nch.txt`, `queue-ncn.txt` | fila principal, braço de effort e diagnóstico |
+| `scripts/toolcall.sh`, `battery.sh`, `longctx-arm.sh` | sondas com o effort do braço, a 262144 |
 | `scripts/start.sh` | download, espera de outras filas, fila e resumo |
 | `scripts/decide.py` | aplica as regras; grava `results/rules.json` e `results/tables.md` |
 | `tests/test_nemochonk_omlx.py` | testes |
@@ -217,7 +218,7 @@ A branch já tem o merge da `main` de 21/12 (`7a82da47`), com o `queue.sh` que a
 - `guard.sh`: saída 0, ou 1 se disco livre < 150 GB, swap Δ > 2048 MB ou wired > 118 GB. Lê `GUARD_VM_STAT` e `GUARD_DF` nos testes.
 - `decide.py <load|memory|speed|final> <braço>`: saída 0 = passa, 1 = falha, 66 = incompleto. O controle vem de `CONTROL = {"t_turno": {131072: 5.8, 262144: 5.9}, "battery": {"gpqa": 43, "livecodebench": 48, "humaneval": 145}}`.
 
-- [ ] **Step 1: Escrever os testes que falham.**
+- [x] **Step 1: Escrever os testes que falham.**
 
   ```python
   def test_guard_stops_on_wired(tmp_path):
@@ -253,8 +254,8 @@ A branch já tem o merge da `main` de 21/12 (`7a82da47`), com o `queue.sh` que a
           assert sh_queue("--dry-run", q).returncode == 0
   ```
 
-- [ ] **Step 2:** Implementar `download.sh`, `pin_context.py`, `guard.sh` e `decide.py`. O `decide.py` importa `load_battery` e `toolcall` do `summarize.py` da qwen4-less-thinking, e lê o `T_turno` da saída do `summarize_driver.py`. O `summarize_driver.py` aplica os gates só a 32K e 128K; o `decide.py speed` confere a 256K os mesmos gates: zero HTTP 4xx/5xx, agulhas certas e hit ≥ 0,90 em `append` e `tool_turn`.
-- [ ] **Step 3:** Escrever `queue.txt`, com `PORTS="8585 11234 8000"`, `GUARD=scripts/guard.sh` e `USER_LAUNCHER=$HOME/rig-drivers/serve-flashnext.sh`:
+- [x] **Step 2:** Implementar `download.sh`, `pin_context.py`, `guard.sh` e `decide.py`. O `decide.py` importa `load_battery` e `toolcall` do `summarize.py` da qwen4-less-thinking, e lê o `T_turno` da saída do `summarize_driver.py`. O `summarize_driver.py` aplica os gates só a 32K e 128K; o `decide.py speed` confere a 256K os mesmos gates: zero HTTP 4xx/5xx, agulhas certas e hit ≥ 0,90 em `append` e `tool_turn`.
+- [x] **Step 3:** Escrever `queue.txt`, com `PORTS="8585 11234 8000"`, `GUARD=scripts/guard.sh` e `USER_LAUNCHER=$HOME/rig-drivers/serve-flashnext.sh`:
 
   | fase | linhas |
   |---|---|
@@ -266,7 +267,7 @@ A branch já tem o merge da `main` de 21/12 (`7a82da47`), com o `queue.sh` que a
   | fim | `decide.py final ncx` |
 
   A `queue-nch.txt` tem `toolcall.sh nch` e `battery.sh nch`. A `queue-ncn.txt` tem o `cache_probe` do `ncn` a 32768 e uma linha comentada para a sonda que falhou.
-- [ ] **Step 4:** Escrever `smoke.sh` e `start.sh`, este a partir do da qwen4-less-thinking. Rodar os testes e commitar.
+- [x] **Step 4:** Escrever `smoke.sh` e `start.sh`, este a partir do da qwen4-less-thinking. Rodar os testes e commitar.
 
 ### Task 3: Pré-voo e smoke no rig
 

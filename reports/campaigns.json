@@ -49,7 +49,7 @@
         "flashnext-ngram-q8-2026-12"
       ],
       "superseded_by": null,
-      "notes": "The user approved it on 2026-12-21. The scripts are not written (plan.md, tasks 1 and 2). The control is the t8k driver measured on Splash 1.8.2 in flashnext-ngram-q8-2026-12; it does not run again. No M4 Max number exists for this model on oMLX. The repo has no oMLX 0.8 support: omlx_config.py rejects the 0.8 line.",
+      "notes": "The user approved it on 2026-12-21. The scripts and their tests are written (plan.md, tasks 1 and 2); nothing ran on the rig. The control is the t8k driver measured on Splash 1.8.2 in flashnext-ngram-q8-2026-12; it does not run again. No M4 Max number exists for this model on oMLX.",
       "source": "bench/nemochonk-omlx-2026-12/campaign.yaml",
       "links": [
         {
