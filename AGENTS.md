@@ -240,6 +240,15 @@ that thinks with fewer tokens, so a comparison that says only "Flash-Next" hides
 - When a comparison mixes base models and reduced-thinking fine-tunes, say which is which. The slots are in
   [docs/official-drivers.md](docs/official-drivers.md).
 - "Swift" alone is ambiguous too: UkisAI also publishes Swift versions of Qwen3.8-27B, Qwen4-35B and Inkling.
+- **The same rule holds for every other model.** Write the model, then the variant, with these labels. They are the
+  `tune` values of `tools/reports/stacks.yaml`:
+
+  | Label | Weights |
+  |---|---|
+  | Base | The maker's weights with no fine-tune, in any quant |
+  | `<name>` fine-tune | A fine-tune by its own name: Swift 1.5, Kvark, ThinkingCap, LeanQwen |
+  | ..., uncensored | Added when the refusals were removed: "Base, uncensored", "Swift 1.5 fine-tune, uncensored" |
+  | Base, pruned | Experts removed. It has another parameter count, so it is a model of its own in the catalog |
 - In `campaign.yaml`, `models` has `qwen3.8-flash-next` for the family. Add `swift-1.5-flash-next` when an arm ran the
   Swift 1.5 weights.
 - **Older documents** (`research/`, `docs/superpowers/` and the records in `bench/`) are not rewritten. Read "the
@@ -254,6 +263,10 @@ A reader cannot judge a comparison without the exact stack of each side. This ru
 - **State the thinking effort of each model where the comparison is**, not only in the method: in the line below the
   header, and in the table header or chart legend when the efforts differ. If two sides ran at different efforts, say so.
   If one model ran two tests at different efforts, name the effort of each number.
+- **State the quantization of each number when a model ran in more than one pack**, for example "Qwen4 Q8" and
+  "Qwen4 Q4", in the table header, the cell or the chart label. For the main number, use the pack of the official slot
+  ([docs/official-drivers.md](docs/official-drivers.md)). Use another pack only for a test that the official pack does not
+  have, and say so. Search `bench/*/results/` before you write that a pack has no measure.
 - **The last section of the document lists the full stack of every model that it compares or cites.** Keep it short: one
   heading per model, one row per pack below it, and one line per test in the row. Write each repeated value once. It has:
 
@@ -273,6 +286,9 @@ A reader cannot judge a comparison without the exact stack of each side. This ru
 - For the pages of `reports/`, put the data in `tools/reports/stacks.yaml` and run `uv run tools/reports/stack.py`. It
   writes the section and the effort line, also after a renderer rebuilt the page. The CI check
   `.github/workflows/reports.yml` fails when a page is stale or has no entry.
+- A new model needs an entry in `catalog.models` with the numbers of its model card. A new pack needs an entry in
+  `catalog.weights` with `tune`, `arch`, `repo`, `rev` and `quant`. The CI check fails without them. If you calculate a
+  parameter count, write the calculation in a comment.
 - `without_stack` in that file is for pages with no model comparison and for dashboards older than this rule
   (2026-12-23). A new report does not go there. When you update one of the older dashboards, move it to `pages`.
 
