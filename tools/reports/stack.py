@@ -25,32 +25,42 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DATA = HERE / "stacks.yaml"
 COLUMNS = ("weights", "quant", "lora", "draft", "engine", "effort")
+HOSTED = {"hosted", "hospedado"}
+NONE = {"none", "nenhum"}
 TEXT = {
-    "en": {"title": "Full stack of every model on this page", "model": "Model", "weights": "Weights and revision",
-           "quant": "Quantization", "lora": "LoRA or adapter", "draft": "Draft or MTP", "engine": "Engine and version",
-           "effort": "Thinking effort", "effort_line": "Thinking effort", "link": "Full stack", "sampling": "Sampling",
-           "tools": "Agents and tools", "machine": "Machine", "note": "Note"},
-    "pt": {"title": "Stack completa dos modelos desta página", "model": "Modelo", "weights": "Pesos e revisão",
-           "quant": "Quantização", "lora": "LoRA ou adaptador", "draft": "Draft ou MTP", "engine": "Engine e versão",
-           "effort": "Thinking effort", "effort_line": "Thinking effort", "link": "Stack completa",
-           "sampling": "Sampling", "tools": "Agentes e ferramentas", "machine": "Máquina", "note": "Nota"},
+    "en": {"title": "Full stack of every model on this page", "packs": "Weights and quantization, with the LoRA and draft if any",
+           "tests": "Engine and thinking effort of each test", "effort_line": "Thinking effort", "link": "Full stack",
+           "effort": "effort", "no_draft": "no draft", "drafts": "DFlash2 drafts", "sampling": "Sampling",
+           "tools": "Agents and tools", "machine": "Machine", "note": "Note", "params": "{total} parameters, {active} active",
+           "dense": "{total} parameters, all active", "plus": "plus {extra}", "experts": "{n} experts, {active} active per token",
+           "layers": "{n} layers", "context": "{n} native context", "hosted": "Hosted models",
+           "hosted_note": "parameters not recorded", "several": "Several of the models above", "draft": "draft", "quant": "quantization"},
+    "pt": {"title": "Stack completa dos modelos desta página", "packs": "Pesos e quantização, com a LoRA e o draft se houver",
+           "tests": "Engine e thinking effort de cada teste", "effort_line": "Thinking effort", "link": "Stack completa",
+           "effort": "effort", "no_draft": "sem draft", "drafts": "Drafts DFlash2", "sampling": "Sampling",
+           "tools": "Agentes e ferramentas", "machine": "Máquina", "note": "Nota", "params": "{total} de parâmetros, {active} ativos",
+           "dense": "{total} de parâmetros, todos ativos", "plus": "mais {extra}", "experts": "{n} experts, {active} ativos por token",
+           "layers": "{n} camadas", "context": "contexto nativo de {n}", "hosted": "Modelos hospedados",
+           "hosted_note": "parâmetros sem registro", "several": "Vários dos modelos acima", "draft": "draft", "quant": "quantização"},
 }
 CSS = """<style>
-#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:48px auto 0;padding:24px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:36px auto 0;padding:16px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
 #model-stack.pad{padding-inline:max(4vw,16px)}
-#model-stack h2{font-size:22px;line-height:1.25;margin:0 0 12px}
-#model-stack table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.45;table-layout:auto;display:table;min-width:0;white-space:normal}
-#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:8px 8px;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:break-word;white-space:normal;background:none;position:static;font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:inherit}
-#model-stack thead th{border-top:0;font-weight:600;font-size:13px}
-.model-effort a{color:inherit;text-decoration:underline}
-#model-stack tbody th{font-weight:650;min-width:8em}
-#model-stack p{font-size:14px;line-height:1.5;margin:12px 0 0;max-width:75ch}
+#model-stack h2{font-size:18px;line-height:1.25;margin:0 0 6px}
+#model-stack table{border-collapse:collapse;width:100%;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:break-word;white-space:normal;background:none;position:static;font-family:inherit;font-size:12.5px;line-height:1.4;font-weight:400;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600}
+#model-stack .arch th{padding-top:9px;border-top-color:color-mix(in srgb,currentColor 40%,transparent)}
+#model-stack .arch b{font-size:13.5px}
+#model-stack span{display:block}
+#model-stack p{font-size:12.5px;line-height:1.5;margin:8px 0 0;max-width:none}
+#model-stack a,.model-effort a{color:inherit;text-decoration:underline}
 #model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0;overflow-wrap:anywhere;white-space:normal}
 .model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
 .model-effort.pad{margin-inline:max(4vw,16px)}
-@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack th,#model-stack td{display:block}#model-stack thead{display:none}
-#model-stack tr{padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}#model-stack tbody th,#model-stack td{border:0;padding:2px 0}
-#model-stack td::before{content:attr(data-l) ": ";font-weight:600}}
+@media(min-width:861px){#model-stack .pack td:first-child{width:50%}}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack tbody th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack .pack{padding:6px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}#model-stack td{border:0;padding:1px 0}}
 </style>"""
 
 
@@ -60,13 +70,13 @@ def code(text: str) -> str:
 
 
 def cells(row: dict, catalog: dict) -> dict:
-    """The text of each column of a row. `weights` and `draft` can name an entry of the catalog."""
+    """The text of each value of a row. `weights`, `lora` and `draft` can name an entry of the catalog."""
     known = catalog["weights"].get(row["weights"])
     out = {"weights": row["weights"], "quant": row.get("quant", "not recorded")}
     if known:
         rev = f" @ `{known['rev']}`" if known.get("rev") else ", revision not recorded"
-        out = {"weights": f"`{known['repo']}`{rev}", "quant": row.get("quant", known["quant"])}
-    lora = row.get("lora", "hosted" if row["engine"] == "hosted" else "none")
+        out = {"weights": f"{known['tune']}: `{known['repo']}`{rev}", "quant": row.get("quant", known["quant"])}
+    lora = row.get("lora", "hosted" if row["engine"] in HOSTED else "none")
     out["lora"] = catalog["lora"].get(lora, lora)
     draft = row.get("draft", (known or {}).get("draft", "not recorded"))
     out["draft"] = catalog["draft"].get(draft, draft)
@@ -74,20 +84,77 @@ def cells(row: dict, catalog: dict) -> dict:
     return out
 
 
+def archs(row: dict, catalog: dict) -> list[str]:
+    """The ids of catalog.models that a row runs. A hosted model has none."""
+    known = catalog["weights"].get(row["weights"])
+    arch = row.get("arch", (known or {}).get("arch", []))
+    return [arch] if isinstance(arch, str) else arch
+
+
+def model_facts(model: dict, text: dict) -> str:
+    """Parameters, experts, layers and context of a model, as its maker states them."""
+    active = model.get("active")
+    facts = [(text["params"] if active else text["dense"]).format(total=model["total"], active=active)]
+    if model.get("extra"):
+        facts[0] += ", " + text["plus"].format(extra=model["extra"])
+    if model.get("experts"):
+        facts.append("MoE, " + text["experts"].format(n=model["experts"], active=model["experts_active"]))
+    else:
+        facts.append(model["kind"])
+    note = f" ({model['layers_note']})" if model.get("layers_note") else ""
+    facts += [text["layers"].format(n=model["layers"]) + note, text["context"].format(n=model["context"]), model["license"]]
+    return " · ".join(str(f) for f in facts if f)
+
+
 def section(page: dict, catalog: dict) -> str:
+    """One heading per model with its parameters, one row per pack below it, one line per test in the row."""
     text = TEXT[page.get("lang", "en")]
-    head = "".join(f'<th scope="col">{text[c]}</th>' for c in ("model", *COLUMNS))
-    body = []
+    groups: dict[str, dict] = {}
+    several: dict = {}
+    drafts: list[str] = []
     for row in page["rows"]:
-        c = cells(row, catalog)
-        body.append(f'<tr><th scope="row">{code(row["model"])}</th>'
-                    + "".join(f'<td data-l="{text[k]}">{code(c[k])}</td>' for k in COLUMNS) + "</tr>")
-    extra = [("sampling", page.get("sampling")), ("tools", page.get("tools")),
+        c, ids = cells(row, catalog), archs(row, catalog)
+        for arch in ids or ["hosted"]:
+            groups.setdefault(arch, {})
+        draft = c["draft"]
+        if draft.startswith("DFlash2, `"):  # name each draft repository once, below the table
+            if draft[9:] not in drafts:
+                drafts.append(draft[9:])
+            draft = "DFlash2"
+        detail = [] if c["quant"] in HOSTED else [f"{text['quant']} {c['quant']}" if c["quant"].startswith("not ") else c["quant"]]
+        detail += [c["lora"]] if c["lora"] not in NONE | HOSTED else []
+        if draft in NONE:
+            detail.append(text["no_draft"])
+        elif draft not in HOSTED:
+            detail.append(f"{text['draft']} {draft}" if draft.startswith("not ") else draft)
+        packs = several if len(ids) > 1 else groups[(ids or ["hosted"])[0]]
+        engine = "" if c["engine"] in HOSTED | NONE else f"{c['engine']}, "
+        effort = "" if c["effort"] in NONE else f"{text['effort']} {c['effort']}"
+        run = ": ".join(x for x in (f"<b>{code(row['model'])}</b>", code((engine + effort).removesuffix(", "))) if x)
+        packs.setdefault((c["weights"], " · ".join(detail)), []).append(run)
+    body = []
+
+    def add(head: str, packs: dict) -> None:
+        body.append(f'<tr class="arch"><th colspan="2" scope="rowgroup">{head}</th></tr>')
+        for (weights, detail), runs in packs.items():
+            body.append(f'<tr class="pack"><td>{code(weights)}' + (f"<span>{code(detail)}</span>" if detail else "") + "</td><td>"
+                        + "".join(f"<span>{r}</span>" for r in runs) + "</td></tr>")
+
+    for arch, packs in groups.items():
+        if arch != "hosted":
+            m = catalog["models"][arch]
+            add(f'<b><a href="https://huggingface.co/{m["repo"]}">{code(m["name"])}</a></b> ({code(m["maker"])}): {code(model_facts(m, text))}', packs)
+    if several:
+        add(f"<b>{text['several']}</b>", several)
+    if "hosted" in groups:
+        add(f"<b>{text['hosted']}</b>: {text['hosted_note']}", groups["hosted"])
+    extra = [("drafts", "; ".join(drafts)), ("sampling", page.get("sampling")), ("tools", page.get("tools")),
              ("machine", page.get("machine", catalog["machine"])), ("note", page.get("note"))]
-    notes = "".join(f"\n<p><b>{text[k]}:</b> {code(v)}</p>" for k, v in extra if v)
+    notes = " ".join(f"<b>{text[k]}:</b> {code(str(v).rstrip('.'))}." for k, v in extra if v)
     pad = " pad" if page.get("pad") else ""
-    return (f'<section class="model-stack{pad}" id="model-stack">\n{CSS}\n<h2>{text["title"]}</h2>\n<table>\n<thead><tr>{head}</tr></thead>\n'
-            "<tbody>\n" + "\n".join(body) + f"\n</tbody>\n</table>{notes}\n</section>")
+    return (f'<section class="model-stack{pad}" id="model-stack">\n{CSS}\n<h2>{text["title"]}</h2>\n<table>\n'
+            f'<thead><tr><th scope="col">{text["packs"]}</th><th scope="col">{text["tests"]}</th></tr></thead>\n'
+            "<tbody>\n" + "\n".join(body) + f"\n</tbody>\n</table>\n<p>{notes}</p>\n</section>")
 
 
 def effort_line(page: dict) -> str:
@@ -135,7 +202,18 @@ def problems(data: dict, reports: Path) -> list[str]:
     out += [f"{n}: listed in {DATA.name}, not in reports/" for n in sorted((set(pages) | set(excused)) - names)]
     out += [f"{n}: in pages and in without_stack" for n in sorted(set(pages) & set(excused))]
     out += [f"weights {k}: put quotes around rev" for k, w in data["catalog"]["weights"].items() if not isinstance(w.get("rev", ""), str)]
+    models = data["catalog"].get("models", {})
+    for key, w in data["catalog"]["weights"].items():
+        out += [f"weights {key}: has no {k}" for k in ("tune", "arch") if not w.get(k)]
+    for key, m in models.items():
+        need = ("name", "repo", "maker", "total", "layers", "context", "license") + (("active", "experts_active") if m.get("experts") else ("kind",))
+        out += [f"models {key}: has no {k}" for k in need if not m.get(k)]
     for name, page in pages.items():
+        for row in page.get("rows") or []:
+            ids = archs(row, data["catalog"]) if row.get("weights") else []
+            out += [f"{name}: row {row.get('model')!r}: no model {i!r} in the catalog" for i in ids if i not in models]
+            if not ids and row.get("engine") not in HOSTED:
+                out.append(f"{name}: row {row.get('model')!r} needs arch, an id of catalog.models")
         if not page.get("effort") or not page.get("rows"):
             out.append(f"{name}: needs effort and rows")
         for row in page.get("rows") or []:

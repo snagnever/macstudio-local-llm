@@ -254,18 +254,19 @@ A reader cannot judge a comparison without the exact stack of each side. This ru
 - **State the thinking effort of each model where the comparison is**, not only in the method: in the line below the
   header, and in the table header or chart legend when the efforts differ. If two sides ran at different efforts, say so.
   If one model ran two tests at different efforts, name the effort of each number.
-- **The last section of the document lists the full stack of every model that it compares or cites**, one row per
-  combination. The columns are:
+- **The last section of the document lists the full stack of every model that it compares or cites.** Keep it short: one
+  heading per model, one row per pack below it, and one line per test in the row. Write each repeated value once. It has:
 
-  | Column | Content |
+  | Item | Content |
   |---|---|
-  | Model | The name that the page uses, with the arm or the use if one model has several rows |
-  | Weights | Repository and revision |
+  | Model | Name and maker, total and active parameters, n-gram embedding and MTP parameters, experts, layers, native context and license, as the maker's model card states them |
+  | Weights | Base or the name of the fine-tune, repository and revision |
   | Quantization | The format and level, and the n-gram table when it differs |
-  | LoRA or adapter | Repository, revision, and merged or applied at runtime; "none" when there is none |
+  | LoRA or adapter | Repository, revision, and merged or applied at runtime; leave it out when there is none |
   | Draft or MTP | The draft model and revision, or the MTP head |
   | Engine | Name and exact version of the engine or runtime; a commit for a build of main |
   | Thinking effort | The level that ran, or "does not apply" with the reason |
+  | Test | The name that the page uses, with the arm or the use, before its engine and effort |
 
   Below the table: the sampling, the versions of the agents and test tools, and the machine.
 - Write "not recorded" for a value that no record states. Never infer a version from the date.

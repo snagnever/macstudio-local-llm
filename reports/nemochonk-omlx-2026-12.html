@@ -132,35 +132,35 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <!-- stack:start (tools/reports/stack.py) -->
 <section class="model-stack" id="model-stack">
 <style>
-#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:48px auto 0;padding:24px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:36px auto 0;padding:16px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
 #model-stack.pad{padding-inline:max(4vw,16px)}
-#model-stack h2{font-size:22px;line-height:1.25;margin:0 0 12px}
-#model-stack table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.45;table-layout:auto;display:table;min-width:0;white-space:normal}
-#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:8px 8px;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:break-word;white-space:normal;background:none;position:static;font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:inherit}
-#model-stack thead th{border-top:0;font-weight:600;font-size:13px}
-.model-effort a{color:inherit;text-decoration:underline}
-#model-stack tbody th{font-weight:650;min-width:8em}
-#model-stack p{font-size:14px;line-height:1.5;margin:12px 0 0;max-width:75ch}
+#model-stack h2{font-size:18px;line-height:1.25;margin:0 0 6px}
+#model-stack table{border-collapse:collapse;width:100%;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:break-word;white-space:normal;background:none;position:static;font-family:inherit;font-size:12.5px;line-height:1.4;font-weight:400;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600}
+#model-stack .arch th{padding-top:9px;border-top-color:color-mix(in srgb,currentColor 40%,transparent)}
+#model-stack .arch b{font-size:13.5px}
+#model-stack span{display:block}
+#model-stack p{font-size:12.5px;line-height:1.5;margin:8px 0 0;max-width:none}
+#model-stack a,.model-effort a{color:inherit;text-decoration:underline}
 #model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0;overflow-wrap:anywhere;white-space:normal}
 .model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
 .model-effort.pad{margin-inline:max(4vw,16px)}
-@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack th,#model-stack td{display:block}#model-stack thead{display:none}
-#model-stack tr{padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}#model-stack tbody th,#model-stack td{border:0;padding:2px 0}
-#model-stack td::before{content:attr(data-l) ": ";font-weight:600}}
+@media(min-width:861px){#model-stack .pack td:first-child{width:50%}}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack tbody th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack .pack{padding:6px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}#model-stack td{border:0;padding:1px 0}}
 </style>
 <h2>Full stack of every model on this page</h2>
 <table>
-<thead><tr><th scope="col">Model</th><th scope="col">Weights and revision</th><th scope="col">Quantization</th><th scope="col">LoRA or adapter</th><th scope="col">Draft or MTP</th><th scope="col">Engine and version</th><th scope="col">Thinking effort</th></tr></thead>
+<thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
 <tbody>
-<tr><th scope="row">NemoChonk-Nano, effort max (<code>ncx</code>)</th><td data-l="Weights and revision"><code>mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp</code> @ <code>a4c320e</code></td><td data-l="Quantization">MLX oQ4e: MXFP4 experts, 8-bit trunk</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">Lightning MTP, the head of the pack</td><td data-l="Engine and version">oMLX 0.8.8</td><td data-l="Thinking effort"><code>max</code></td></tr>
-<tr><th scope="row">NemoChonk-Nano, effort high (<code>nch</code>)</th><td data-l="Weights and revision"><code>mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp</code> @ <code>a4c320e</code></td><td data-l="Quantization">MLX oQ4e: MXFP4 experts, 8-bit trunk</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">Lightning MTP, the head of the pack</td><td data-l="Engine and version">oMLX 0.8.8</td><td data-l="Thinking effort"><code>high</code></td></tr>
-<tr><th scope="row">Flash-Next Swift 1.5, the driver and control (<code>t8k</code>)</th><td data-l="Weights and revision"><code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code></td><td data-l="Quantization">GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack)</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.8.2</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview">NemoChonk-Nano-95B-A7B-Preview</a></b> (Mistral): 95.2B parameters, 6.7B active · MoE, 512 experts, 10 + 1 shared active per token · 40 layers · 1M native context · Mistral 5 Ecosystem Open-Weight</th></tr>
+<tr class="pack"><td>Base: <code>mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp</code> @ <code>a4c320e</code><span>MLX oQ4e: MXFP4 experts, 8-bit trunk · Lightning MTP, the head of the pack</span></td><td><span><b>NemoChonk-Nano, effort max (<code>ncx</code>)</b>: oMLX 0.8.8, effort <code>max</code></span><span><b>NemoChonk-Nano, effort high (<code>nch</code>)</b>: oMLX 0.8.8, effort <code>high</code></span></td></tr>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a></b> (Qwen): 125B parameters, 6B active, plus 51B n-gram embedding and 4B MTP · MoE, 512 experts, 10 + 1 shared active per token · 48 layers · 262K native context · Qwen Community 1.0</th></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack) · DFlash2</span></td><td><span><b>Flash-Next Swift 1.5, the driver and control (<code>t8k</code>)</b>: Splash 1.8.2, effort <code>xhigh</code></span></td></tr>
 </tbody>
 </table>
-<p><b>Sampling:</b> NemoChonk: temperature 1.0, top_p 1.0, min_p 0.005. Driver: temperature 1.0, top_p 0.95, top_k 20.</p>
-<p><b>Agents and tools:</b> Claude Code 2.1.353 for tasks a and b. The version is that of the installed binary, read after the run.</p>
-<p><b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB</p>
-<p><b>Note:</b> The probes send <code>xhigh</code>, and oMLX 0.8.7 and later map it to <code>max</code> for this model. The oMLX environment has mlx 0.32.5, mlx-lm 0.32.3.dev8 and mlx-vlm 0.8.1.</p>
+<p><b>DFlash2 drafts:</b> <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code>. <b>Sampling:</b> NemoChonk: temperature 1.0, top_p 1.0, min_p 0.005. Driver: temperature 1.0, top_p 0.95, top_k 20. <b>Agents and tools:</b> Claude Code 2.1.353 for tasks a and b. The version is that of the installed binary, read after the run. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB. <b>Note:</b> The probes send <code>xhigh</code>, and oMLX 0.8.7 and later map it to <code>max</code> for this model. The oMLX environment has mlx 0.32.5, mlx-lm 0.32.3.dev8 and mlx-vlm 0.8.1.</p>
 </section>
 <!-- stack:end -->
 <footer><p>Comparison with both drivers: <a href="nemochonk-vs-drivers-2026-12.html">NemoChonk against the drivers</a>. Campaign: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/results/summary.md">summary (Portuguese)</a>, <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/plan.md">plan with the rules (Portuguese)</a>.</p><p>Updated 2026-12-23.</p></footer>

@@ -94,13 +94,12 @@ Em tempo de geração, o `t8k` leva 160 min, o `nch` 129 min e o `ncx` 311 min. 
 
 ## Stack completa
 
-| Modelo | Pesos e revisão | Quantização | LoRA ou adaptador | Draft ou MTP | Engine e versão | Thinking effort |
-|---|---|---|---|---|---|---|
-| NemoChonk-Nano, effort max (`ncx`) | `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` @ `a4c320e` | MLX oQ4e: experts em MXFP4, tronco em 8 bits | nenhum | Lightning MTP, a cabeça do pack | oMLX 0.8.8 | `max` |
-| NemoChonk-Nano, effort high (`nch`) | `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` @ `a4c320e` | MLX oQ4e: experts em MXFP4, tronco em 8 bits | nenhum | Lightning MTP, a cabeça do pack | oMLX 0.8.8 | `high` |
-| Flash-Next Swift 1.5, driver e controle (`t8k`) | `ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF` @ `0142554` | GGUF `IQ4_XS`, tabela n-gram `Q8_0` (pack local) | nenhum | DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174` | Splash 1.8.2 | `xhigh` |
+**[NemoChonk-Nano-95B-A7B-Preview](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview)** (Mistral): 95,2B de parâmetros, 6,7B ativos · MoE, 512 experts, 10 + 1 compartilhado ativos por token · 40 camadas · contexto nativo de 1M · Mistral 5 Ecosystem Open-Weight
 
-- **Sampling:** NemoChonk: temperature 1.0, top_p 1.0, min_p 0.005. Driver: temperature 1.0, top_p 0.95, top_k 20.
-- **Agentes:** Claude Code 2.1.353 nas tarefas a e b. A versão é a do binário instalado, lida depois do run.
-- **Máquina:** Mac Studio M4 Max, 40 núcleos de GPU, 128 GB, macOS 26.6.2.
-- **Nota:** As sondas enviam `xhigh`, e o oMLX 0.8.7 ou mais novo converte esse valor em `max` neste modelo. O ambiente do oMLX tem mlx 0.32.5, mlx-lm 0.32.3.dev8 e mlx-vlm 0.8.1.
+- Base: `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` @ `a4c320e` · MLX oQ4e: experts em MXFP4, tronco em 8 bits · Lightning MTP, a cabeça do pack. **NemoChonk-Nano, effort max (`ncx`)**: oMLX 0.8.8, effort `max`; **NemoChonk-Nano, effort high (`nch`)**: oMLX 0.8.8, effort `high`.
+
+**[Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next)** (Qwen): 125B de parâmetros, 6B ativos, mais 51B de tabela n-gram e 4B de MTP · MoE, 512 experts, 10 + 1 compartilhado ativos por token · 48 camadas · contexto nativo de 262K · Qwen Community 1.0
+
+- Fine-tune Swift 1.5: `ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF` @ `0142554` · GGUF `IQ4_XS`, tabela n-gram `Q8_0` (pack local) · DFlash2. **Flash-Next Swift 1.5, driver e controle (`t8k`)**: Splash 1.8.2, effort `xhigh`.
+
+**Drafts DFlash2:** `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`. **Sampling:** NemoChonk: temperature 1.0, top_p 1.0, min_p 0.005. Driver: temperature 1.0, top_p 0.95, top_k 20. **Agentes e ferramentas:** Claude Code 2.1.353 nas tarefas a e b. A versão é a do binário instalado, lida depois do run. **Máquina:** Mac Studio M4 Max, 40 núcleos de GPU, 128 GB. **Nota:** As sondas enviam `xhigh`, e o oMLX 0.8.7 ou mais novo converte esse valor em `max` neste modelo. O ambiente do oMLX tem mlx 0.32.5, mlx-lm 0.32.3.dev8 e mlx-vlm 0.8.1.

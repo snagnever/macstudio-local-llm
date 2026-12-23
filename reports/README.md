@@ -37,7 +37,8 @@ Self-contained dashboards and pages for local-LLM benchmarks on the Mac Studio (
 
 Every report that compares models has a line with the thinking effort below its header, and ends with the section "Full
 stack of every model on this page". `tools/reports/stack.py` writes both from `tools/reports/stacks.yaml`. Edit the YAML
-file, not the HTML between the `stack:start` and `effort:start` comments. Run it again after a renderer rebuilds a page:
+file, not the HTML between the `stack:start` and `effort:start` comments: `catalog.models` has the parameters of each
+model, and `catalog.weights` has the packs. Run the tool again after a renderer rebuilds a page:
 
 ```bash
 uv run tools/reports/stack.py          # write
