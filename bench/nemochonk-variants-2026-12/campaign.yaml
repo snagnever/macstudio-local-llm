@@ -1,0 +1,32 @@
+id: nemochonk-variants-2026-12
+title: 'NemoChonk-Nano variants: less thinking and uncensored, in good oMLX packs'
+status: proposed
+track: model-eval
+created: '2026-12-23'
+started: null
+finished: null
+question: Which NemoChonk-Nano variants fill slot 2 (reduced thinking) and slot 3 (uncensored with reduced thinking) on the rig without losing quality, tool calls or decode speed against the original at effort high?
+verdict: ''
+models: [nemochonk-nano-95b-a7b, mistral-5-nano-concise, nemochonk-nano-concise-heretic]
+runtimes: [omlx-0.8.8]
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: bench/nemochonk-campaigns
+  references:
+  - docs/official-drivers.md
+  - https://huggingface.co/detectivevoke/Mistral-5-Nano-Concise
+  - https://huggingface.co/CreeJee/Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp
+  - https://huggingface.co/CreeJee/Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp
+  - https://huggingface.co/synthetic0x/NemoChonk-Nano-95B-A7B-Heretic
+  - https://github.com/jundot/omlx/pull/6837
+depends_on: [nemochonk-omlx-2026-12]
+superseded_by: null
+parts: []
+notes: 'Requested by the user on 2026-12-23. It replaces nemochonk-less-thinking-2026-12, which was proposed on the same day and never started; its arms cv2, cv1 and cdk are here. The scripts are not written and nothing was downloaded. The user chose on 2026-12-23 to start slot 3 with the ready chh pack, to accept up to 10 fewer right answers of 264 (6 per suite) in slot 3, and to keep hrc as a diagnostic arm. Only the 30 prompts of the over-refusal test are open. The packs run on oMLX 0.8.8, like the control; oMLX 0.8.9 only converts, because it is the first release with the FP8 rounding of the trunk (jundot/omlx#6837). The control battery (nch, 236 of 264, 671601 thinking tokens) comes from nemochonk-omlx-2026-12 and does not run again.'

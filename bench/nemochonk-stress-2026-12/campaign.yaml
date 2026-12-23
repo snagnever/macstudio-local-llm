@@ -1,0 +1,29 @@
+id: nemochonk-stress-2026-12
+title: NemoChonk-Nano against Flash-Next Swift 1.5 on hard tests
+status: proposed
+track: model-eval
+created: '2026-12-23'
+started: null
+finished: null
+question: In which work, if any, does NemoChonk-Nano at effort high give better results than the Flash-Next driver (Swift 1.5, effort xhigh) on tests that are not saturated?
+verdict: ''
+models: [nemochonk-nano-95b-a7b, qwen3.8-flash-next, swift-1.5-flash-next]
+runtimes: [omlx-0.8.8, splash-1.8.2]
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: bench/nemochonk-campaigns
+  references:
+  - bench/nemochonk-omlx-2026-12/results/summary.md
+  - https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview
+  - https://huggingface.co/datasets/ArtificialAnalysis/AA-Omniscience-Public
+depends_on: [nemochonk-omlx-2026-12]
+superseded_by: null
+parts: []
+notes: 'Requested by the user on 2026-12-23. The plan is written; the scripts are not, and nothing was downloaded or run. The arms nch and t8k do not wait for nemochonk-variants-2026-12. If a variant passes there, it enters test 1 as a third arm. Two inputs are missing: the 12 tasks from the user repositories (test 2) and the judge of test 3.'

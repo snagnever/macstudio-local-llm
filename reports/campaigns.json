@@ -22,64 +22,6 @@
   ],
   "campaigns": [
     {
-      "id": "nemochonk-less-thinking-2026-12",
-      "title": "NemoChonk-Nano with less thinking (Mistral-5-Nano-Concise v2) on oMLX 0.8.8",
-      "status": "proposed",
-      "track": "model-eval",
-      "created": "2026-12-23",
-      "started": null,
-      "finished": null,
-      "days": null,
-      "compute_hours": null,
-      "tokens_out": null,
-      "tokens_in": null,
-      "question": "Does Mistral-5-Nano-Concise v2 use at most 0.80 of the thinking tokens of NemoChonk-Nano at effort high, without losing quality, tool calls or decode speed on the rig?",
-      "verdict": "",
-      "models": [
-        "nemochonk-nano-95b-a7b",
-        "mistral-5-nano-concise"
-      ],
-      "runtimes": [
-        "omlx-0.8.8"
-      ],
-      "machine": "rig",
-      "metrics": [],
-      "parts": [],
-      "depends_on": [
-        "nemochonk-omlx-2026-12"
-      ],
-      "superseded_by": null,
-      "notes": "Requested by the user on 2026-12-23, to run later. The plan is written; the scripts are not (plan.md, task 1), and nothing was downloaded. No clean oMLX pack of the Concise tune was found, so the plan converts it on the rig with the oQ4e recipe of the control. The control battery (nch, 236 of 264, 671601 thinking tokens) comes from nemochonk-omlx-2026-12 and does not run again.",
-      "source": "bench/nemochonk-less-thinking-2026-12/campaign.yaml",
-      "links": [
-        {
-          "kind": "plan",
-          "label": "plan.md",
-          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-less-thinking-2026-12/plan.md"
-        },
-        {
-          "kind": "branch",
-          "label": "bench/nemochonk-less-thinking-2026-12",
-          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/nemochonk-less-thinking-2026-12"
-        },
-        {
-          "kind": "reference",
-          "label": "huggingface.co",
-          "href": "https://huggingface.co/detectivevoke/Mistral-5-Nano-Concise"
-        },
-        {
-          "kind": "reference",
-          "label": "huggingface.co",
-          "href": "https://huggingface.co/CreeJee/Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp"
-        },
-        {
-          "kind": "reference",
-          "label": "github.com",
-          "href": "https://github.com/jundot/omlx/pull/6837"
-        }
-      ]
-    },
-    {
       "id": "nemochonk-omlx-2026-12",
       "title": "NemoChonk-Nano 95B-A7B on oMLX 0.8.8",
       "status": "done",
@@ -208,6 +150,140 @@
           "kind": "reference",
           "label": "github.com",
           "href": "https://github.com/jundot/omlx/pull/6617"
+        }
+      ]
+    },
+    {
+      "id": "nemochonk-stress-2026-12",
+      "title": "NemoChonk-Nano against Flash-Next Swift 1.5 on hard tests",
+      "status": "proposed",
+      "track": "model-eval",
+      "created": "2026-12-23",
+      "started": null,
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "In which work, if any, does NemoChonk-Nano at effort high give better results than the Flash-Next driver (Swift 1.5, effort xhigh) on tests that are not saturated?",
+      "verdict": "",
+      "models": [
+        "nemochonk-nano-95b-a7b",
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
+      ],
+      "runtimes": [
+        "omlx-0.8.8",
+        "splash-1.8.2"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "nemochonk-omlx-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "Requested by the user on 2026-12-23. The plan is written; the scripts are not, and nothing was downloaded or run. The arms nch and t8k do not wait for nemochonk-variants-2026-12. If a variant passes there, it enters test 1 as a third arm. Two inputs are missing: the 12 tasks from the user repositories (test 2) and the judge of test 3.",
+      "source": "bench/nemochonk-stress-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-stress-2026-12/plan.md"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/nemochonk-campaigns",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/nemochonk-campaigns"
+        },
+        {
+          "kind": "doc",
+          "label": "bench/nemochonk-omlx-2026-12/results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/results/summary.md"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/datasets/ArtificialAnalysis/AA-Omniscience-Public"
+        }
+      ]
+    },
+    {
+      "id": "nemochonk-variants-2026-12",
+      "title": "NemoChonk-Nano variants: less thinking and uncensored, in good oMLX packs",
+      "status": "proposed",
+      "track": "model-eval",
+      "created": "2026-12-23",
+      "started": null,
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "Which NemoChonk-Nano variants fill slot 2 (reduced thinking) and slot 3 (uncensored with reduced thinking) on the rig without losing quality, tool calls or decode speed against the original at effort high?",
+      "verdict": "",
+      "models": [
+        "nemochonk-nano-95b-a7b",
+        "mistral-5-nano-concise",
+        "nemochonk-nano-concise-heretic"
+      ],
+      "runtimes": [
+        "omlx-0.8.8"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "nemochonk-omlx-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "Requested by the user on 2026-12-23. It replaces nemochonk-less-thinking-2026-12, which was proposed on the same day and never started; its arms cv2, cv1 and cdk are here. The scripts are not written and nothing was downloaded. The user chose on 2026-12-23 to start slot 3 with the ready chh pack, to accept up to 10 fewer right answers of 264 (6 per suite) in slot 3, and to keep hrc as a diagnostic arm. Only the 30 prompts of the over-refusal test are open. The packs run on oMLX 0.8.8, like the control; oMLX 0.8.9 only converts, because it is the first release with the FP8 rounding of the trunk (jundot/omlx#6837). The control battery (nch, 236 of 264, 671601 thinking tokens) comes from nemochonk-omlx-2026-12 and does not run again.",
+      "source": "bench/nemochonk-variants-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/plan.md"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/nemochonk-campaigns",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/nemochonk-campaigns"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/official-drivers.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/official-drivers.md"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/detectivevoke/Mistral-5-Nano-Concise"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/CreeJee/Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/CreeJee/Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/synthetic0x/NemoChonk-Nano-95B-A7B-Heretic"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/jundot/omlx/pull/6837"
         }
       ]
     },
