@@ -4,7 +4,7 @@
 
 **Pergunta:** a Mistral-5-Nano-Concise v2 gasta menos thinking que o NemoChonk-Nano original no effort `high`, sem perder qualidade, tool calls nem velocidade de decode?
 
-**Origem:** pedido do usuário de 23/12. A campanha espera a aprovação do usuário. Os scripts ainda não existem (Task 1). A branch `bench/nemochonk-less-thinking-2026-12` parte da `bench/nemochonk-omlx-2026-12`, que tem as sondas e o controle e ainda não tem merge.
+**Origem:** pedido do usuário de 23/12. A campanha espera a aprovação do usuário. Os scripts ainda não existem (Task 1). As sondas e o controle vêm da nemochonk-omlx-2026-12, que está na `main` desde 23/12.
 
 ## O que já se sabe
 
@@ -83,7 +83,7 @@ O `cv2` contra o `nch`, questão a questão onde há pares:
 ## Execução
 
 - **Rig:** Mac Studio M4 Max 128 GB. A sessão anterior rodou no próprio rig, sem SSH.
-- **Disco.** Em 23/12 há 268 GB livres. Os pesos de origem e o pack somam cerca de 122 GB, e o guard da fila exige 150 GB livres. Depois que o smoke passar, apagar só os pesos de origem que esta campanha baixou. Os caches SSD dos boots do oMLX em `bench/qwen3.8-prefix-cache/logs/omlx/` ocupam 98 GB; apagar esses caches só com o OK do usuário.
+- **Disco.** Em 23/12 há 366 GB livres. Os pesos de origem e o pack somam cerca de 122 GB, e o guard da fila exige 150 GB livres. Depois que o smoke passar, apagar só os pesos de origem que esta campanha baixou. Os 98 GB de caches SSD dos boots da campanha anterior foram apagados em 23/12. Os boots desta campanha criam caches novos em `bench/qwen3.8-prefix-cache/logs/omlx/`; apagar esses caches só com o OK do usuário.
 - **Driver do usuário.** A fila para o servidor da porta 8585 e o religa no fim com `~/rig-drivers/serve-flashnext.sh`. Nunca apagar nem mover nada em `~/rig-drivers/`. O Docker Desktop fecha antes da fila e reabre depois.
 - **Tempo da bateria.** Comparar a soma de `elapsed_s`, não o tempo da fila. A fila soma cerca de 40 min de intervalos.
 - **Parar e esperar o usuário se:** a conversão falha ou gera um mapa de quantização diferente do controle; o `cv2` falha em "Carga"; disco < 150 GB, swap Δ > 2 GB, wired > 118 GB ou kernel panic; o driver não volta na porta 8585.
