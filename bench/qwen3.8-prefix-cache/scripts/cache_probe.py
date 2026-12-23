@@ -3,6 +3,7 @@ import argparse
 import fcntl
 import hashlib
 import json
+import os
 import sys
 import time
 from copy import deepcopy
@@ -47,6 +48,20 @@ SAMPLING_CONTROLS = {
     "repetition_penalty": 1.0,
     "reasoning_effort": "xhigh",
 }
+
+
+def probe_min_p() -> float:
+    """min_p of every probe request: QWEN38_PROBE_MIN_P, else 0.0.
+
+    oMLX 0.8 forces only temperature, top_p and top_k from the model settings; a min_p in the request wins, so a
+    campaign whose model needs another min_p sets it here.
+    """
+    try:
+        return float(os.environ.get("QWEN38_PROBE_MIN_P", ""))
+    except ValueError:
+        return SAMPLING_CONTROLS["min_p"]
+
+
 WARMUP_ID = "cache-probe-independent-v2"
 MAX_TOKENS = 4096  # main() replaces it with --max-tokens
 REQUEST_LOCK: Optional[Path] = None  # main() replaces it with --request-lock
@@ -1077,6 +1092,7 @@ def main() -> int:
         "temperature": args.temperature,
         "top_p": args.top_p,
         "top_k": args.top_k,
+        "min_p": probe_min_p(),
         "reasoning_effort": args.reasoning_effort,
     }
     api_model = args.api_model or args.model

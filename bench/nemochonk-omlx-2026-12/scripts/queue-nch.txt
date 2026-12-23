@@ -1,0 +1,4 @@
+# Effort arm of nemochonk-omlx-2026-12 (plan.md, Task 5): nch = effort high, Lightning MTP on.
+# Run only when ncx passed the "Carga" and "Memória" rules: bash scripts/start.sh scripts/queue-nch.txt
+n toolcall-nch bash scripts/toolcall.sh nch
+n battery-nch bash scripts/battery.sh nch

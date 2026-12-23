@@ -1,0 +1,43 @@
+id: nemochonk-omlx-2026-12
+title: NemoChonk-Nano 95B-A7B on oMLX 0.8.8
+status: done
+track: model-eval
+created: '2026-12-21'
+started: '2026-12-22'
+finished: '2026-12-23'
+compute_hours: 7.73
+tokens_out: 2484210
+tokens_in: 7374314
+question: Does NemoChonk-Nano oQ4e-mtp on oMLX 0.8.8 fit in the rig at 256K of context, and does it match the Flash-Next driver in speed, tool calls, long context and quality?
+verdict: 'Second-model candidate, not a driver. On oMLX 0.8.8 at 256K the ncx arm passes load, memory (71.4 GB wired peak), tool calls (20/20), long context (16/16), quality (235 vs 236 of 264), language and Claude Code, and fails speed: T_turno is 1.278x the t8k driver at 128K and 1.416x at 256K. Effort high (nch) gives 236 of 264 with 0.41x the thinking tokens and 0.41x the generation time of ncx. The Flash-Next driver stays.'
+models: [nemochonk-nano-95b-a7b, qwen3.8-flash-next, swift-1.5-flash-next]
+runtimes: [omlx-0.8.8]
+machine: rig
+metrics:
+- {name: T_turno, value: 7.41, unit: s, context: "128K, ncx; t8k 5.8 s"}
+- {name: T_turno, value: 8.35, unit: s, context: "256K, ncx; t8k 5.9 s"}
+- {name: decode, value: 80.6, unit: tok/s, context: "256K warm, ncx; t8k 126.3 tok/s"}
+- {name: cold TTFT, value: 294.4, unit: s, context: "256K, ncx; t8k 332.2 s"}
+- {name: peak wired memory, value: 71.4, unit: GB, context: "256K, ncx; t8k 81.2 GB"}
+- {name: quality battery, value: 235, unit: of 264, context: "ncx (effort max); t8k 236"}
+- {name: quality battery, value: 236, unit: of 264, context: "nch (effort high), 129 min of generation against 311 min for ncx and 160 min for t8k"}
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports:
+  - nemochonk-omlx-2026-12.html
+  - nemochonk-vs-drivers-2026-12.html
+  demos: []
+  prs: [119]
+  branch: bench/nemochonk-omlx-2026-12
+  references:
+  - https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview
+  - https://huggingface.co/mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp
+  - https://github.com/jundot/omlx/releases/tag/v0.8.8
+  - https://github.com/jundot/omlx/issues/6613
+  - https://github.com/jundot/omlx/pull/6617
+depends_on: [flashnext-ngram-q8-2026-12]
+superseded_by: null
+parts: []
+notes: 'Ran on 2026-12-22 and 23 on the rig, from a worktree of the local-llms checkout. The pack revision moved to a4c320e9 (requantized on 2026-12-22) before any run. The control is the t8k driver measured on Splash 1.8.2 in flashnext-ngram-q8-2026-12; it did not run again. Forced server sampling and effort max have only indirect evidence. The ncn arm did not run, because ncx passed tool calls and long context.'

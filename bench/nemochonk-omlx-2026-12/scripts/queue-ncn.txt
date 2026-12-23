@@ -1,0 +1,5 @@
+# Diagnostic arm of nemochonk-omlx-2026-12 (plan.md, Task 5): ncn = effort max, Lightning MTP off.
+# Run only when ncx failed the "Tool calls" or the "Contexto longo" rule. Remove the # of the probe that failed.
+m speed-ncn bash scripts/run-arm.sh ncn 32768 --repeat 2 --tag b
+# m toolcall-ncn bash scripts/toolcall.sh ncn
+# m longctx-ncn bash scripts/longctx-arm.sh ncn 262144 131072 262144

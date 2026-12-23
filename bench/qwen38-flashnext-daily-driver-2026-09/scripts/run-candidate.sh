@@ -30,9 +30,11 @@
 #     with QF_SPLASH_TAG=1.8.2 against k2k
 #   flashnext-lora-uncensored-2026-12: l8k/h8k = packs l8/h8 (the t8 files) with a PEFT LoRA (--lora in
 #     FLASHNEXT_SPLASH_XARGS and QF_SPLASH_TAG=1.8.2 are required); z8k = pack z8 (z4 with the Q8_0 table), never a LoRA
+#   nemochonk-omlx-2026-12: ncx/nch/ncn = NemoChonk-Nano 95B-A7B oQ4e-mtp on oMLX 0.8.8 (ncn: Lightning MTP off);
+#     run through that campaign's scripts/run-arm.sh, which sets the effort and the probe timeout
 set -euo pipefail
 
-CAND="${1:?uso: $0 <c1|c2|c3|c4|u1|u2|n1|n2|n2p|n2o|n2o2|n2q4|w1|m1|m1b|m1t|m1h|m1th|m1p|m1hp|m1v|m1x|m1q|m1xq|m1s|o1|d1|r27|r27b|m27|m27f|o27|s27|s27g|s27r|n2x|n2xd|w1x|w1q4|w1xq4|w1c8|w1xc8|w1p8|w1xp8|o1rm|s1m|w1t|n2t|o1x|o1r|x1|g0|g1|g1m|o27q8|o27q4|o27sw|r27d|r27m|w27d|w27m|k27|l27|l27n|w1c1|w1c1a|w1c1x2|w1c2|w1c2a|w1c2m8|w1c4|w1c4a|w1c2L|w1c2m4|w1c2q8|w1c2m4q8|w1c2ap3|w1c2ap5|w1c3a|w1zc1|w1zc2a|k2c1|k2c1a|k2c1x2|k2c2|k2c2a|k2c3a|k2c4|k2c4a|k2c2L|k2c2LL|k2c2Ls|k2c2ad1|k2c2ad0|k2c2v|rc1|rc2|rc2s|rc2d|rm1|rm2|rm2s|w1z|n2z|t6z|k1|k1a|k2|k2a|k2ab|k2as|k2m|k3|k3a|k3ab|k3ma|k3r|k3f|k2f|k2g|k3g|k2h|z0h|z1h|z2h|z3h|z4h|k2j|q4j|i2sj|k2k|q4k|q8k|q6k|spk|lqk|tck|swk|t8k|t5k|l8k|h8k|z8k|s6|w1zq4|n2zq4|r1zy|r1|r1z> <ctx> [--scenarios a,b] [--repeat N] [--temperature T] [--tag X] [--yarn F] [--generation-mode M] [--exec CMD] [--print]}"
+CAND="${1:?uso: $0 <c1|c2|c3|c4|u1|u2|n1|n2|n2p|n2o|n2o2|n2q4|w1|m1|m1b|m1t|m1h|m1th|m1p|m1hp|m1v|m1x|m1q|m1xq|m1s|o1|d1|r27|r27b|m27|m27f|o27|s27|s27g|s27r|n2x|n2xd|w1x|w1q4|w1xq4|w1c8|w1xc8|w1p8|w1xp8|o1rm|s1m|w1t|n2t|o1x|o1r|x1|g0|g1|g1m|o27q8|o27q4|o27sw|r27d|r27m|w27d|w27m|k27|l27|l27n|w1c1|w1c1a|w1c1x2|w1c2|w1c2a|w1c2m8|w1c4|w1c4a|w1c2L|w1c2m4|w1c2q8|w1c2m4q8|w1c2ap3|w1c2ap5|w1c3a|w1zc1|w1zc2a|k2c1|k2c1a|k2c1x2|k2c2|k2c2a|k2c3a|k2c4|k2c4a|k2c2L|k2c2LL|k2c2Ls|k2c2ad1|k2c2ad0|k2c2v|rc1|rc2|rc2s|rc2d|rm1|rm2|rm2s|w1z|n2z|t6z|k1|k1a|k2|k2a|k2ab|k2as|k2m|k3|k3a|k3ab|k3ma|k3r|k3f|k2f|k2g|k3g|k2h|z0h|z1h|z2h|z3h|z4h|k2j|q4j|i2sj|k2k|q4k|q8k|q6k|spk|lqk|tck|swk|t8k|t5k|l8k|h8k|z8k|s6|w1zq4|n2zq4|r1zy|r1|r1z|ncx|nch|ncn> <ctx> [--scenarios a,b] [--repeat N] [--temperature T] [--tag X] [--yarn F] [--generation-mode M] [--exec CMD] [--print]}"
 CTX="${2:?ctx obrigatorio}"; shift 2
 SCENARIOS=""; REPEAT=1; TEMP=1.0; TAG=""; YARN=""; GENMODE=""; PRINT=""; EXEC_CMD=""
 # A bateria troca o probe só quando o chamador passa --exec. Um FLASHNEXT_EXEC herdado do shell é ignorado.
@@ -91,6 +93,7 @@ LLAMA_B11609="$OPT/llama-b11609/llama-server"
 # Campaign stack-updates-2026-10: mlx-serve 26.10.3 (#912 frequency_penalty fix), oMLX 0.7.2, Splash 1.4.0.
 MLXSERVE_26103="$OPT/mlx-serve-v26.10.3/mlx-serve"
 OMLX_072="$OPT/omlx-v0.7.2"
+OMLX_088="$OPT/omlx-v0.8.8"
 SPLASH_140="$OPT/splash-v1.4.0/bin/splash"
 SPLASH_MAIN="$OPT/splash-main-3135ab4/bin/splash"
 SPLASH_141="$OPT/splash-v1.4.1/bin/splash"
@@ -644,6 +647,16 @@ print(f"{int(ok)} {found_factor} {found_ctx}")
       PROBE_PY="$OMLX_072/bin/python"
       export OMLX_MODEL_ROOT="$MODEL_ROOT" QWEN38_CTX_SIZE="$CTX"
       export QWEN38_OMLX_BIN="$OMLX_072/bin/omlx" QWEN38_OMLX_EXPECTED_VERSION=0.7.2 ;;
+  ncx|nch|ncn)
+      # nemochonk-omlx-2026-12: mlx-community NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp a4c320e on oMLX 0.8.8.
+      # ncx/nch = arms NX/NH (Lightning MTP on; the effort comes from FLASHNEXT_EFFORT), ncn = arm NN (MTP off).
+      LAUNCHER="$HARNESS/run-omlx.sh"; PORT=8000; RUNTIME=omlx; REV=v0.8.8
+      case "$CAND" in ncx) ARM=NX ;; nch) ARM=NH ;; ncn) ARM=NN ;; esac
+      MODEL_DIR="$(pack_dir mlx-community-NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp-a4c320e)"; MODEL_REV="${MODEL_DIR##*-}"
+      TOKENIZER="$MODEL_DIR"; METRICS=""; SERVER_NAME=omlx
+      PROBE_PY="$OMLX_088/bin/python"
+      export OMLX_MODEL_ROOT="$MODEL_ROOT" QWEN38_CTX_SIZE="$CTX"
+      export QWEN38_OMLX_BIN="$OMLX_088/bin/omlx" QWEN38_OMLX_EXPECTED_VERSION=0.8.8 ;;
   g0|g1|g1m)
       # flashnext-next-steps-2026-10, test #8: ggml-org GGUF IQ4_NL + MTP head Q8_0. g0 = llama.cpp b11569 without
       # speculative decoding; g1 = --spec-type draft-mtp; g1m = mlx-serve 26.10.2 (embedded llama.cpp), same files.
@@ -809,6 +822,7 @@ MODEL_SELECT="${MODEL_ID_PREF:-$(basename "$MODEL_DIR")}"
 if [[ -n "$PRINT" ]]; then
   echo "model_select: $MODEL_SELECT"
   echo "launcher: $LAUNCHER $ARM"; bash "$LAUNCHER" "$ARM" --print; echo
+  [[ -n "${FLASHNEXT_READY_CHECK:-}" ]] && echo "ready-check: $FLASHNEXT_READY_CHECK"
   # --exec troca o probe por outro comando contra o servidor (ex.: bateria de qualidade).
   [[ -n "$EXEC_CMD" ]] && { echo "exec: $EXEC_CMD"; echo "effort: $EFFORT"; echo "saida: $OUT"; exit 0; }
   echo "probe: $PROBE_PY cache_probe.py --base-url $BASE/v1 --runtime $RUNTIME --runtime-revision $REV --context $CTX --repeat $REPEAT --temperature $TEMP ${SCENARIOS:+--scenarios $SCENARIOS} ${TOKENIZER:+--tokenizer-path $TOKENIZER} ${METRICS:+--metrics-url $METRICS} ${SCENARIO_REPEATS:+--scenario-repeats $SCENARIO_REPEATS} ${PROBE_SESSION_HEADER:+--session-header $PROBE_SESSION_HEADER} ${PROBE_PRIME_MAX_TOKENS:+--prime-max-tokens $PROBE_PRIME_MAX_TOKENS} ${QWEN38_PROBE_MAX_TOKENS:+--max-tokens $QWEN38_PROBE_MAX_TOKENS}"
@@ -904,6 +918,12 @@ else:
 [[ -n "$MODEL_ID" ]] || { echo "run-candidate: could not select model id for $CAND (basename=$MODEL_BASENAME); see /v1/models" >&2; exit 69; }
 echo ">>> $NAME: model_id=$MODEL_ID"
 echo ">>> $NAME: pronto. model_id=$MODEL_ID -> $OUT"
+# FLASHNEXT_READY_CHECK (optional): a command run against the ready server, with BASE_URL and MODEL_ID, before any
+# probe. A failure ends the candidate with exit 70 (nemochonk-omlx-2026-12: the context the server applies).
+if [[ -n "${FLASHNEXT_READY_CHECK:-}" ]]; then
+  BASE_URL="$BASE/v1" MODEL_ID="$MODEL_ID" bash -c "$FLASHNEXT_READY_CHECK" || {
+    echo "run-candidate: ready check failed for $CAND; see the line above" >&2; exit 70; }
+fi
 # /props (mlx-serve >= 26.9.4) mostra MTP, KV quant e PLD em vigor. O 26.9.2 não tem o endpoint.
 if [[ "$RUNTIME" == mlx-serve ]]; then
   mkdir -p "$RESULTS/props"

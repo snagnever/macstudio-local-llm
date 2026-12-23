@@ -1,0 +1,23 @@
+{
+ "nch": {
+  "run": "humaneval.jsonl",
+  "n": 164,
+  "strict": 145,
+  "with_imports": 157,
+  "fixed_by_imports": [
+   2,
+   3,
+   14,
+   38,
+   45,
+   64,
+   75,
+   82,
+   111,
+   126,
+   147,
+   148
+  ],
+  "truncated": []
+ }
+}

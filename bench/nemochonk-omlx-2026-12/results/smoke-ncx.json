@@ -1,0 +1,258 @@
+{
+ "arm": "ncx",
+ "items": {
+  "health": true,
+  "context": true,
+  "reasoning_levels": true,
+  "model_type": true,
+  "needle": true,
+  "cached_field": true,
+  "cache_hit": true,
+  "tool_call": true,
+  "sampling_forced": null,
+  "mtp_log": true,
+  "effort_max": null
+ },
+ "detail": {
+  "wall_start": 1797989023.011672,
+  "model": "mlx-community-NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp-a4c320e9bbdc8185075ba58cf82cf51c6d71ca73",
+  "health": {
+   "status": "healthy",
+   "default_model": "Dankpaws-Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw-13839b7191e0973ff9fea58232267c395b76c6c0",
+   "engine_pool": {
+    "model_count": 5,
+    "loaded_count": 0,
+    "final_ceiling": 120502551212,
+    "current_model_memory": 0
+   },
+   "mcp": null,
+   "pid": 37504
+  },
+  "max_context_window": 262144,
+  "reasoning_levels": [
+   "low",
+   "high",
+   "max"
+  ],
+  "model_type": "mistral_large5",
+  "needle": {
+   "wall_start": 1797989023.022264,
+   "wall_end": 1797989071.89819,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "content": "amber-7391",
+    "reasoning_content": "I need respond with the code only. Should inspect huge prompt. Special entry: \"Entry special: the access code of the east gate is amber-7391.\" I'll output amber-7391 only. Make sure no trick? User asks access code east gate. It's explicit. I should respond with just the code. No need more."
+   },
+   "usage": {
+    "prompt_tokens": 26508,
+    "completion_tokens": 78,
+    "total_tokens": 26586,
+    "input_tokens": 26508,
+    "output_tokens": 78,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 72
+    },
+    "model_load_duration": 16.55,
+    "time_to_first_token": 30.11,
+    "total_time": 32.3,
+    "prompt_eval_duration": 30.11,
+    "generation_duration": 2.19,
+    "prompt_tokens_per_second": 880.47,
+    "generation_tokens_per_second": 35.56
+   },
+   "prompt_tokens": 26508,
+   "completion_tokens": 78,
+   "finish_reason": "stop"
+  },
+  "cache": {
+   "wall_start": 1797989071.898483,
+   "wall_end": 1797989075.997272,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "content": "East",
+    "reasoning_content": "I need respond one word gate special entry names. User huge log with special: \"the access code of the east gate is amber-7391.\" Question which gate does special entry name? Answer one word. It's east gate, likely \"east\" or \"East\". I'll respond one word. I should ensure no trick: special entry names east gate. Respond \"east\" or \"East\". User asks which gate, one word. Likely \"east\". Should not reveal code. Just East. I can respond \"East\". Should consider if User wants \"east gate\" but one word means \"east\". Use \"East\". No extra."
+   },
+   "usage": {
+    "prompt_tokens": 26505,
+    "completion_tokens": 140,
+    "total_tokens": 26645,
+    "input_tokens": 26505,
+    "output_tokens": 140,
+    "prompt_tokens_details": {
+     "cached_tokens": 24576
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 137
+    },
+    "time_to_first_token": 2.44,
+    "total_time": 4.09,
+    "prompt_eval_duration": 2.44,
+    "generation_duration": 1.66,
+    "prompt_tokens_per_second": 791.23,
+    "generation_tokens_per_second": 84.51
+   },
+   "prompt_tokens": 26505,
+   "completion_tokens": 140,
+   "finish_reason": "stop",
+   "cache_ratio": 0.9272
+  },
+  "thinking_field": "reasoning_content",
+  "tool_call": {
+   "wall_start": 1797989075.99734,
+   "wall_end": 1797989076.932977,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "reasoning_content": "I need respond to user by reading repository README.md with tool. Should call functions.read_file path README.md. Then likely provide content? Should inspect tool result. I should simply call the tool.",
+    "tool_calls": [
+     {
+      "id": "call_55c1f9f3",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"README.md\"}"
+      }
+     }
+    ]
+   },
+   "usage": {
+    "prompt_tokens": 91,
+    "completion_tokens": 52,
+    "total_tokens": 143,
+    "input_tokens": 91,
+    "output_tokens": 52,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 39
+    },
+    "time_to_first_token": 0.4,
+    "total_time": 0.93,
+    "prompt_eval_duration": 0.4,
+    "generation_duration": 0.53,
+    "prompt_tokens_per_second": 228.62,
+    "generation_tokens_per_second": 97.25
+   },
+   "prompt_tokens": 91,
+   "completion_tokens": 52,
+   "finish_reason": "tool_calls",
+   "label": "ok"
+  },
+  "sampling": {
+   "probe": {
+    "wall_start": 1797989076.933024,
+    "wall_end": 1797989077.971925,
+    "error": null,
+    "message": {
+     "role": "assistant",
+     "content": "Each dusk, the lighthouse keeper climbs the spiral stairs to trim the flame, keeping watch over the sea until dawn.",
+     "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Should be creative simple. \"Each dusk, the lighthouse keeper climbs the spiral stairs to trim the flame, keeping watch over the sea until dawn.\" One sentence. Should have no extra."
+    },
+    "usage": {
+     "prompt_tokens": 24,
+     "completion_tokens": 79,
+     "total_tokens": 103,
+     "input_tokens": 24,
+     "output_tokens": 79,
+     "prompt_tokens_details": {
+      "cached_tokens": 0
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 52
+     },
+     "time_to_first_token": 0.18,
+     "total_time": 1.04,
+     "prompt_eval_duration": 0.18,
+     "generation_duration": 0.85,
+     "prompt_tokens_per_second": 132.04,
+     "generation_tokens_per_second": 92.48
+    },
+    "prompt_tokens": 24,
+    "completion_tokens": 79,
+    "finish_reason": "stop"
+   },
+   "server": [
+    {
+     "wall_start": 1797989077.971972,
+     "wall_end": 1797989078.932087,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Each dusk, the lighthouse keeper climbs the spiral stairs to light the lamp, keeping watch over the sea until dawn.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Should be creative simple. \"Each dusk, the lighthouse keeper climbs the spiral stairs to trim the flame, keeping watch over the sea until dawn.\" One sentence. Should have no extra."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 79,
+      "total_tokens": 103,
+      "input_tokens": 24,
+      "output_tokens": 79,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 52
+      },
+      "time_to_first_token": 0.07,
+      "total_time": 0.96,
+      "prompt_eval_duration": 0.07,
+      "generation_duration": 0.89,
+      "prompt_tokens_per_second": 13.94,
+      "generation_tokens_per_second": 89.22
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 79,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1797989078.932128,
+     "wall_end": 1797989079.750367,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every night, the lighthouse keeper polished the great lens and watched the darkness gather beyond the glass.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Should be creative simple. \"Every night, the lighthouse keeper polished the great lens and watched the darkness gather beyond the glass.\" One sentence. Ensure no extra."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 68,
+      "total_tokens": 92,
+      "input_tokens": 24,
+      "output_tokens": 68,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 46
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.82,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.8,
+      "prompt_tokens_per_second": 53.51,
+      "generation_tokens_per_second": 85.32
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 68,
+     "finish_reason": "stop"
+    }
+   ]
+  },
+  "log": {
+   "files": [
+    "/Users/vitor/LocalProjects/local-llms/.claude/worktrees/bench+nemochonk-omlx-2026-12/bench/nemochonk-omlx-2026-12/logs/ncx-262144-t1.0-smoke-boot.log",
+    "/Users/vitor/LocalProjects/local-llms/.claude/worktrees/bench+nemochonk-omlx-2026-12/bench/qwen3.8-prefix-cache/logs/omlx/20261223T012310Z-NX-27957/logs/server.log"
+   ],
+   "bytes": 45495,
+   "mtp_line": true,
+   "efforts": []
+  },
+  "wall_end": 1797989079.750787
+ }
+}

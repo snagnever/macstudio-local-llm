@@ -1,0 +1,27 @@
+# Main queue of nemochonk-omlx-2026-12 (plan.md). <phase> <id> <command>, run by queue.sh of qwen4-vs-flashnext-2026-12
+# through scripts/start.sh, which sets PORTS, GUARD and USER_LAUNCHER. Arm ncx: effort max, Lightning MTP on.
+# Phase a: the "Carga" rule. A failure creates logs/STOP. The smoke file is emptied first: an old one must not pass.
+a smoke-ncx : > results/smoke-ncx.json; bash scripts/smoke.sh ncx
+a load-ncx python3 scripts/decide.py load ncx || { touch logs/STOP; exit 1; }
+# Phase b: speed at 32K, 128K and 256K, 2 reps, with the idle gate between bands. Then the "Memória" rule (a failure
+# creates logs/STOP) and the "Velocidade" rule (recorded only).
+b speed-32k bash scripts/run-arm.sh ncx 32768 --repeat 2 --tag b
+b gate-128k bash "$REPO/bench/flashnext-next-steps-2026-10/scripts/idle-gate.sh" --minutes 10
+b speed-128k bash scripts/run-arm.sh ncx 131072 --repeat 2 --tag b
+b gate-256k bash "$REPO/bench/flashnext-next-steps-2026-10/scripts/idle-gate.sh" --minutes 10
+b speed-256k bash scripts/run-arm.sh ncx 262144 --repeat 2 --tag b
+b memory-ncx python3 scripts/decide.py memory ncx || { touch logs/STOP; exit 1; }
+b speed-rule python3 scripts/decide.py speed ncx
+# Phase c: long context, tool calls and the pt-BR probe. ptbr_probe.py sends no effort, so it runs at the model's
+# default effort (high), not at max.
+c longctx bash scripts/longctx-arm.sh ncx 262144 131072 262144
+c toolcall bash scripts/toolcall.sh ncx
+c ptbr mkdir -p results/ptbr && bash scripts/run-arm.sh ncx 65536 --tag ptbr --exec 'python3 "$REPO/bench/qwen4-vs-flashnext-2026-12/scripts/ptbr_probe.py" --base-url "$BASE_URL" --model "$MODEL_ID" --out "$CAMPAIGN/results/ptbr/ncx.jsonl"'
+c memory-c python3 scripts/decide.py memory ncx || { touch logs/STOP; exit 1; }
+# Phase d: the quality battery.
+d battery bash scripts/battery.sh ncx
+d memory-d python3 scripts/decide.py memory ncx || { touch logs/STOP; exit 1; }
+# Phase e: Claude Code, tasks a and b, one session at a time, on one server start.
+e claude-code bash scripts/run-arm.sh ncx 262144 --tag cc --exec 'rc=0; for t in a b; do bash "$REPO/bench/flashnext-concurrency-2026-10/scripts/run-claude-pair.sh" --sessions 1 --task $t --tag ncx --out "$CAMPAIGN/results" || rc=1; done; exit $rc'
+# End: every rule and the verdict, in results/rules.json and results/tables.md.
+f final python3 scripts/decide.py final ncx

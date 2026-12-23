@@ -16,6 +16,7 @@ from cache_probe import (
     cached_tokens_from_usage,
 )
 from metrics import normalize_server_measurements, parse_prometheus
+from sse_client import resolve_timeout
 
 
 TOOLS = [
@@ -352,7 +353,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--metrics-url")
     parser.add_argument("--turns", type=int, default=20)
-    parser.add_argument("--timeout", type=int, default=900)
+    parser.add_argument("--timeout", type=int, default=resolve_timeout(None))
     # Per tool turn. 512 is the historical probe cap; a long reasoning turn can stop at it before the call.
     parser.add_argument("--max-tokens", type=int, default=512)
     parser.add_argument("--cache-enabled", action="store_true")
