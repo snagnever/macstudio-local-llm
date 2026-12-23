@@ -216,10 +216,10 @@
     {
       "id": "nemochonk-variants-2026-12",
       "title": "NemoChonk-Nano variants: less thinking and uncensored, in good oMLX packs",
-      "status": "proposed",
+      "status": "running",
       "track": "model-eval",
       "created": "2026-12-23",
-      "started": null,
+      "started": "2026-12-23",
       "finished": null,
       "days": null,
       "compute_hours": null,

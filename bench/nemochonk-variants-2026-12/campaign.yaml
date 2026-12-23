@@ -1,9 +1,9 @@
 id: nemochonk-variants-2026-12
 title: 'NemoChonk-Nano variants: less thinking and uncensored, in good oMLX packs'
-status: proposed
+status: running
 track: model-eval
 created: '2026-12-23'
-started: null
+started: '2026-12-23'
 finished: null
 question: Which NemoChonk-Nano variants fill slot 2 (reduced thinking) and slot 3 (uncensored with reduced thinking) on the rig without losing quality, tool calls or decode speed against the original at effort high?
 verdict: ''
