@@ -7,37 +7,25 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PORT=none; NET=1
 [[ "${1:-}" == --no-network ]] && { NET=""; shift; }
-REPO="$(cd "${1:?usage: $0 [--no-network] <work copy> <command> [args]}" && pwd -P)"; shift
+REPO="${1:?usage: $0 [--no-network] <work copy> <command> [args]}"; REPO="${REPO%/}"; shift
+# The profile opens the folders by name, so a link in place of one would open its target.
+[[ -d "$REPO" && ! -L "$REPO" ]] || { echo "sandbox-session: $REPO is a link or is not a folder" >&2; exit 70; }
+REPO="$(cd "$REPO" && pwd -P)"
 if [[ -n "$NET" ]]; then
   PORT="${ANTHROPIC_BASE_URL:?}"; PORT="${PORT##*:}"; PORT="${PORT%%/*}"
   [[ "$PORT" =~ ^[0-9]+$ ]] || { echo "sandbox-session: no port in ANTHROPIC_BASE_URL" >&2; exit 64; }
 fi
-mkdir -p "$REPO.config" "$REPO.home" "$REPO.tmp" "$REPO.bin"
-# $REPO.bin is not writable from the sandbox: this script writes to it from outside, before each command.
-# The macOS mktemp ignores TMPDIR when it gets no template or a -t prefix.
-rm -f "$REPO.bin/mktemp"
-cat > "$REPO.bin/mktemp" <<'MKTEMP'
-#!/bin/bash
-flags=(); prefix=tmp; own=1
-args=("$@")
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    -t) prefix="${2:-tmp}"; shift; [[ $# -gt 0 ]] && shift ;;
-    -[dqu]*) flags+=("$1"); shift ;;
-    *) own=""; break ;;
-  esac
+for d in "$REPO.config" "$REPO.home" "$REPO.tmp"; do
+  [[ ! -L "$d" ]] || { echo "sandbox-session: $d is a link" >&2; exit 70; }
+  mkdir -p "$d"
 done
-[[ -n "$own" ]] || exec /usr/bin/mktemp "${args[@]}"
-exec /usr/bin/mktemp ${flags[@]+"${flags[@]}"} "$TMPDIR/$prefix.XXXXXXXX"
-MKTEMP
-chmod 755 "$REPO.bin/mktemp"
 # The real git comes before the /usr/bin one, which writes a cache outside the folders of the session.
 CLEAN_PATH=/opt/homebrew/bin:/Library/Developer/CommandLineTools/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin
 CMD="$(PATH="$CLEAN_PATH:$PATH" command -v "$1")" || { echo "sandbox-session: no command $1" >&2; exit 127; }; shift
 CMD="$(/usr/bin/python3 -I -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$CMD")"
 KEEP=(); for v in $(compgen -e); do case "$v" in ANTHROPIC_*|CLAUDE_CODE_EFFORT_LEVEL|DISABLE_*) KEEP+=("$v=${!v}") ;; esac; done
 cd "$REPO"
-exec /usr/bin/env -i PATH="$REPO.bin:$CLEAN_PATH" HOME="$REPO.home" TMPDIR="$REPO.tmp" CLAUDE_CODE_TMPDIR="$REPO.tmp" \
+exec /usr/bin/env -i PATH="$HERE/sandbox-bin:$CLEAN_PATH" HOME="$REPO.home" TMPDIR="$REPO.tmp" CLAUDE_CODE_TMPDIR="$REPO.tmp" \
   CLAUDE_CONFIG_DIR="$REPO.config" USER="${USER:-bench}" LANG=en_US.UTF-8 SHELL=/bin/bash TERM=dumb \
-  ${KEEP[@]+"${KEEP[@]}"} "${VARIANTS_SANDBOX_EXEC:-/usr/bin/sandbox-exec}" -D "REPO=$REPO" -D "PORT=$PORT" -D "CMD=$CMD" \
+  ${KEEP[@]+"${KEEP[@]}"} "${VARIANTS_SANDBOX_EXEC:-/usr/bin/sandbox-exec}" -D "REPO=$REPO" -D "PORT=$PORT" -D "CMD=$CMD" -D "BIN=$HERE/sandbox-bin" \
   -f "$HERE/sandbox-session.sb" "$CMD" "$@"

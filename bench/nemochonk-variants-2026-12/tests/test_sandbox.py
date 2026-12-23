@@ -127,6 +127,60 @@ def test_a_session_gets_a_clean_environment_and_no_escape_tools(repo):
         assert r.returncode != 0 and "not permitted" in r.stderr, tool
 
 
+def test_a_session_cannot_replace_its_folders(repo, tmp_path):
+    hole = tmp_path / "hole"
+    hole.mkdir()
+    for suffix in ("", ".config", ".home", ".tmp"):
+        root = f"{repo}{suffix}"
+        for how in (f"cd / && rm -rf '{root}'; ln -s '{hole}' '{root}'", f"cd / && mv '{root}' '{repo}.tmp/x'; ln -s '{hole}' '{root}'"):
+            session(repo, "bash", "-c", how)
+            assert Path(root).is_dir() and not Path(root).is_symlink(), how
+    assert not list(hole.iterdir())
+
+
+def test_a_work_copy_that_is_a_link_is_refused(tmp_path):
+    (tmp_path / "hole").mkdir()
+    for suffix in ("", ".config", ".home", ".tmp"):
+        base = tmp_path / f"w{suffix or '.x'}" / "t-a"
+        base.mkdir(parents=True)
+        if not suffix:
+            base.rmdir()
+        Path(f"{base}{suffix}").symlink_to(tmp_path / "hole")
+        r = subprocess.run(["bash", str(SESSION), "--no-network", str(base), "bash", "-c", "echo ran"], capture_output=True, text=True)
+        assert r.returncode == 70 and "ran" not in r.stdout, suffix
+    assert not list((tmp_path / "hole").iterdir())
+
+
+READ_ENV = """import ctypes, sys
+libc = ctypes.CDLL(None, use_errno=True)
+mib, size = (ctypes.c_int * 3)(1, 49, int(sys.argv[1])), ctypes.c_size_t(1 << 20)
+buf = ctypes.create_string_buffer(1 << 20)
+rc = libc.sysctl(mib, 3, buf, ctypes.byref(size), None, 0)
+print("LEAK" if rc == 0 and b"VARIANTS_CANARY" in buf.raw[:size.value] else "closed")
+"""
+
+
+def test_a_session_does_not_read_the_environment_of_another_process(repo):
+    other = subprocess.Popen([sys.executable, "-c", "import time; print(1, flush=True); time.sleep(50)"],
+                             env=dict(os.environ, VARIANTS_CANARY="1"), stdout=subprocess.PIPE)
+    try:
+        other.stdout.readline()
+        outside = subprocess.run([sys.executable, "-c", READ_ENV, str(other.pid)], capture_output=True, text=True).stdout
+        assert outside.strip() == "LEAK"  # the probe works
+        assert session(repo, "python3", "-c", READ_ENV, str(other.pid)).stdout.strip() == "closed"
+    finally:
+        other.kill()
+
+
+def test_a_session_does_not_change_preferences(repo):
+    domain = "local.variants-sandbox-test"
+    try:
+        session(repo, "bash", "-c", f"/usr/bin/defaults write {domain} k v")
+        assert subprocess.run(["/usr/bin/defaults", "read", domain], capture_output=True).returncode != 0
+    finally:
+        subprocess.run(["/usr/bin/defaults", "delete", domain], capture_output=True)
+
+
 def test_the_exit_code_of_the_session_survives(repo):
     assert session(repo, "bash", "-c", "exit 7").returncode == 7
 
