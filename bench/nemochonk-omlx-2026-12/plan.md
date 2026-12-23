@@ -287,22 +287,22 @@ A branch já tem o merge da `main` de 21/12 (`7a82da47`), com o `queue.sh` que a
 
 ### Task 4: Fila principal
 
-- [ ] **Step 1:** Iniciar a fila (seção "Execução"). Depois da fase `b`, ler `results/rules.json`. Se "Memória" falhar, a fila já parou; ir à Task 6.
-- [ ] **Step 2:** Depois da fase `b`, gravar `results/etapa2-velocidade.md`: decode frio e quente, prefill em tok/s, cold TTFT, `T_turno` e wired no pico por contexto, ao lado do `t8k`. Gravar também `du -sk` da pasta do cache SSD de cada boot.
-- [ ] **Step 3:** Depois da fase `c`, ler 10 respostas da sonda pt-BR e as sessões de tool call que falharam. Rodar `reasoning_only.py` e `lang_mix.py` da stack-updates-2026-12 sobre os JSONL. Gravar `results/etapa3-toolcall-longctx.md`.
-- [ ] **Step 4:** Depois da fase `d`, rodar `regrade_humaneval.py` da engine-updates-2026-10 e gravar as duas notas do HumanEval. Commitar as respostas por questão.
-- [ ] **Step 5:** Conferir que o driver do usuário responde na porta 8585: `curl -s http://mac-studio:8585/v1/models`.
+- [x] **Step 1:** Iniciar a fila (seção "Execução"). Depois da fase `b`, ler `results/rules.json`. Se "Memória" falhar, a fila já parou; ir à Task 6.
+- [x] **Step 2:** Depois da fase `b`, gravar `results/etapa2-velocidade.md`: decode frio e quente, prefill em tok/s, cold TTFT, `T_turno` e wired no pico por contexto, ao lado do `t8k`. Gravar também `du -sk` da pasta do cache SSD de cada boot.
+- [x] **Step 3:** Depois da fase `c`, ler 10 respostas da sonda pt-BR e as sessões de tool call que falharam. Rodar `reasoning_only.py` e `lang_mix.py` da stack-updates-2026-12 sobre os JSONL. Gravar `results/etapa3-toolcall-longctx.md`.
+- [x] **Step 4:** Depois da fase `d`, rodar `regrade_humaneval.py` da engine-updates-2026-10 e gravar as duas notas do HumanEval. Commitar as respostas por questão.
+- [x] **Step 5:** Conferir que o driver do usuário responde na porta 8585: `curl -s http://mac-studio:8585/v1/models`.
 
 ### Task 5: Braços condicionais
 
-- [ ] **Step 1:** Se o `ncx` passou em "Carga" e "Memória": `bash scripts/start.sh scripts/queue-nch.txt`. Gravar no resumo a razão de tokens de thinking e de tempo da bateria, `nch` contra `ncx`.
+- [x] **Step 1:** Se o `ncx` passou em "Carga" e "Memória": `bash scripts/start.sh scripts/queue-nch.txt`. Gravar no resumo a razão de tokens de thinking e de tempo da bateria, `nch` contra `ncx`.
 - [ ] **Step 2:** Se o `ncx` falhou em "Tool calls" ou em "Contexto longo": descomentar a linha da sonda que falhou em `queue-ncn.txt` e rodar a fila.
 
 ### Task 6: Resumo
 
-- [ ] **Step 1:** Escrever `results/summary.md`: o veredito de cada regra, a tabela `ncx` contra `t8k`, o custo do effort (`nch`), o tempo de geração e os limites do teste (controle de outro dia, uma resposta por questão, uma requisição por vez).
-- [ ] **Step 2:** Criar o card [`docs/models/nemochonk-nano-95b-a7b.md`](../../docs/models/nemochonk-nano-95b-a7b.md) com a licença, o pack, os ajustes do oMLX e o veredito.
-- [ ] **Step 3:** Fechar o `campaign.yaml`, rodar `uv run tools/campaigns/runtime.py --write` e `uv run tools/campaigns/build.py`. Commitar e abrir o PR.
+- [x] **Step 1:** Escrever `results/summary.md`: o veredito de cada regra, a tabela `ncx` contra `t8k`, o custo do effort (`nch`), o tempo de geração e os limites do teste (controle de outro dia, uma resposta por questão, uma requisição por vez).
+- [x] **Step 2:** Criar o card [`docs/models/nemochonk-nano-95b-a7b.md`](../../docs/models/nemochonk-nano-95b-a7b.md) com a licença, o pack, os ajustes do oMLX e o veredito.
+- [x] **Step 3:** Fechar o `campaign.yaml`, rodar `uv run tools/campaigns/runtime.py --write` e `uv run tools/campaigns/build.py`. Commitar e abrir o PR.
 
 ## Fora do escopo
 

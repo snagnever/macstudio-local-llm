@@ -1,0 +1,82 @@
+# NemoChonk-Nano 95B-A7B no oMLX 0.8.8: resumo (2026-12-22/23)
+
+## Conclusão
+
+- **O `ncx` é candidato a segundo modelo, não a driver.** Ele passa em sete regras e falha só em "Velocidade". O `T_turno` é 1,278 × o do `t8k` a 128K e 1,416 × a 256K.
+- **A qualidade empata com a do driver.** O `ncx` acerta 235 de 264 e o `t8k` 236. O `nch` acerta 236.
+- **O effort `high` (`nch`) é o ajuste melhor.** Ele dá a mesma nota com 0,41 × os tokens de thinking e 0,49 × o tempo de bateria do `ncx`.
+- **O modelo cabe com folga.** O wired no pico é 71,4 GB a 256K, contra 81,2 GB do `t8k`. O swap não muda em nenhuma fase.
+- **O driver Flash-Next (`t8k`, Splash 1.8.2) continua.**
+
+Braços: `ncx` é o pack `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` (revisão `a4c320e9`) no oMLX 0.8.8, contexto 262144, effort `xhigh` (o oMLX converte em `max`), Lightning MTP ligada, uma requisição por vez. `nch` muda só o effort para `high`. `t8k` é o driver, medido em [flashnext-ngram-q8-2026-12](../../flashnext-ngram-q8-2026-12/results/summary.md), e não roda de novo.
+
+## Regras: `ncx` contra `t8k`
+
+| regra | condição | `t8k` | `ncx` | veredito |
+|---|---|---:|---:|---|
+| Carga | sobe a 262144, agulha, cache, tool call, MTP no log | — | 8 itens passam, 2 sem conferência direta | passa |
+| Memória: pico de wired | ≤ 110 GB | 81,2 GB | 71,4 GB | passa |
+| Memória: swap Δ | ≤ 0,5 GB | 0,0 GB | 0,0 GB | passa |
+| Velocidade: `T_turno` a 128K | ≤ 5,8 s | 5,8 s | 7,41 s (1,278) | falha |
+| Velocidade: `T_turno` a 256K | ≤ 5,9 s | 5,9 s | 8,35 s (1,416) | falha |
+| Tool calls | ≥ 19/20, sem turno só de thinking | 20/20 | 20/20, 0 turnos | passa |
+| Contexto longo, 128K e 256K | 16/16 | 16/16 | 16/16 | passa |
+| Qualidade: GPQA | no máximo 3 a menos | 43/50 | 45/50 | passa |
+| Qualidade: LiveCodeBench | no máximo 3 a menos | 48/50 | 47/50 | passa |
+| Qualidade: HumanEval | no máximo 3 a menos | 145/164 | 143/164 | passa |
+| Qualidade: total | no máximo 5 a menos | 236/264 | 235/264 | passa |
+| Idioma | ≤ 1/30 com vazamento | — | 0/30 | passa |
+| Claude Code | tarefas `a` e `b` feitas | — | 59,7 s e 53,6 s | passa |
+
+## Velocidade
+
+| contexto | `T_turno` `ncx` | `T_turno` `t8k` | cold TTFT `ncx` | cold TTFT `t8k` | razão cold TTFT | decode quente `ncx` | decode `t8k` | prefill frio `ncx` |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 32768 | 6,60 s | sem medida | 28,2 s | sem medida | | 96,1 tok/s | sem medida | 965 tok/s |
+| 131072 | 7,41 s | 5,8 s | 136,0 s | 158,1 s | 0,860 | 88,0 tok/s | 119,3 tok/s | 923 tok/s |
+| 262144 | 8,35 s | 5,9 s | 294,4 s | 332,2 s | 0,886 | 80,6 tok/s | 126,3 tok/s | 872 tok/s |
+
+O `ncx` perde no decode e ganha no cold TTFT. O cache de prefixo reusa de 0,94 a 0,996 do prompt em `append` e `tool_turn`. Detalhes em [etapa2-velocidade.md](etapa2-velocidade.md).
+
+## Custo do effort: `nch` contra `ncx`
+
+| medida | `ncx` (`max`) | `nch` (`high`) | razão `nch`/`ncx` |
+|---|---:|---:|---:|
+| GPQA | 45/50 | 44/50 | |
+| LiveCodeBench | 47/50 | 47/50 | |
+| HumanEval, estrita / com imports | 143 / 159 | 145 / 157 | |
+| Total (estrita) | 235/264 | 236/264 | |
+| Tokens de thinking na bateria | 1.656.243 | 671.601 | 0,405 |
+| Tempo da bateria (fila) | 354 min | 172 min | 0,486 |
+| Respostas com `finish_reason: length` | 2 | 0 | |
+| Tool calls | 20/20 | 20/20 | |
+
+A bateria do `t8k` leva 160 min. O `nch` leva 172 min, e o `ncx` 354 min.
+
+## Não conferido
+
+- **Sampling forçado.** O servidor não repete a saída com `seed` fixo, então o teste do smoke não conclui. A evidência é o `model_settings.json` do boot, com `force_sampling: true`, `temperature 1.0`, `top_p 1.0` e `min_p 0.005`.
+- **Effort `max` no log.** O log não cita o effort. A evidência indireta é a razão de thinking: o `ncx` gasta 2,47 × os tokens de thinking do `nch`.
+- **Nota do `t8k` com imports no HumanEval.** A regra compara as notas estritas.
+
+## Limites do teste
+
+- O controle é de outro dia e de outro runtime (Splash 1.8.2). As razões de `T_turno` ficam acima da margem de 5% do plano.
+- Uma resposta por questão, com temperatura 1.0. Diferenças de 1 a 3 questões em 264 não são conclusão.
+- Uma requisição por vez. As jundot/omlx#6613 e #6617 seguem abertas, e os subagentes do Claude Code ficam fora.
+- O `nch` não tem medida de `T_turno`, de contexto longo nem de Claude Code.
+- A sonda de velocidade usa effort `xhigh`. O cenário `middle_mutation` terminou só com thinking a 32K e a 128K (4096 tokens), fora dos gates.
+
+## Eventos
+
+- A primeira partida da fila falhou em 0 s: o `run-candidate.sh` ainda apontava para a revisão curta antiga do pack. Corrigido no commit `371304481`.
+- O `decide.py` esperava 16 perguntas de contexto longo por faixa. A sonda tem 8 por faixa. Corrigido no commit `b1e30d2ba`.
+- O `attach_mtp.py` falha com `FileNotFoundError` depois das fases sem arquivo de velocidade. O erro não afeta as medidas.
+- As jundot/omlx#6638 e #6895 não apareceram. O oMLX não ficou ligado entre as filas.
+
+## Próximos passos possíveis
+
+- Medir o `nch` na velocidade e no Claude Code, porque ele é o ajuste de uso.
+- Repetir com o oMLX depois do jundot/omlx#6834 (decode +9% relatado com `min_p`). Esse ganho não fecha a diferença: 88,0 tok/s viram 95,9, contra 119,3.
+- Repetir no Splash se o incoai/splash#1312 entrar.
+- Matriz de harnesses e Terminal-Bench, que o plano deixa para outra campanha.
