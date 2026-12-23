@@ -25,7 +25,9 @@ links:
   plans:
   - plan.md
   summary: results/summary.md
-  reports: []
+  reports:
+  - nemochonk-omlx-2026-12.html
+  - nemochonk-vs-drivers-2026-12.html
   demos: []
   prs: []
   branch: bench/nemochonk-omlx-2026-12
