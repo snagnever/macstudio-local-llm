@@ -200,10 +200,10 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
     <p class="tldr"><b>Result:</b> use the <b>Swift 1.5</b> fine-tune as GGUF <code>IQ4_XS</code> and serve it with <b>Splash 1.7.8</b>. On 1.7.7 one agent turn took 6.1 s at 256K, decode was 112–114 tok/s, and wired memory peaked at 83 GB; on the same day 1.7.8 kept the 128K turn and two 256K sessions within 3% of 1.7.7 and finished a pair of Claude Code sessions 19% sooner. The cost: Splash loads GGUF only, and a change in the middle of the history makes it read the whole prompt again. <a href="#stack">Commands</a> · <a href="#limits">limits</a>.</p>
   </div>
   <button class="theme" id="themeBtn" type="button">theme: auto</button>
-</header>
-<!-- effort:start (tools/reports/stack.py) -->
+</header><!-- effort:start (tools/reports/stack.py) -->
 <p class="model-effort"><b>Thinking effort:</b> Flash-Next ran at <code>xhigh</code> everywhere, except in the section that compares effort levels. Qwen4 and Swift-Inkling also ran at <code>xhigh</code> on this page. <a href="#model-stack">Full stack</a></p>
 <!-- effort:end -->
+
 
 <section class="verdict" aria-labelledby="v-title">
   <div>

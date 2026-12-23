@@ -71,10 +71,10 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <header>
 <h1>Heretic v3 with the Kvark LoRA refuses nothing and loses 10 right answers in 264</h1>
 <p class="lead">Kvark-Sparkle-2.1 is the fine-tune of <span class="nb">Qwen4-35B-A3B</span> that thinks about half as much as the base model. It refuses most harmful requests. I tested one way to get the same behavior without refusals: the uncensored Heretic v3 weights in Q8, with the official Kvark LoRA applied at runtime by Splash 1.8.2. The test ran on a Mac Studio M4 Max with 128 GB on 17 December 2026. An agent test on Terminal-Bench 2.1 followed from 18 to 21 December, and the pair ties with Kvark Q8 there (56 against 53 of 89 tasks). <b>This pair is now the uncensored Qwen4 I recommend on this machine. For general work and code, Kvark Q8 stays the better choice.</b></p>
-</header>
-<!-- effort:start (tools/reports/stack.py) -->
+</header><!-- effort:start (tools/reports/stack.py) -->
 <p class="model-effort"><b>Thinking effort:</b> all models ran at <code>high</code>. <a href="#model-stack">Full stack</a></p>
 <!-- effort:end -->
+
 
 <div class="note"><ul>
 <li><b>The quality limit changed during the test.</b> The limit written before the test was 5 fewer right answers than Kvark Q8. I raised it to 10 after I saw partial results. The pair lost exactly 10. Under the first limit it fails.</li>

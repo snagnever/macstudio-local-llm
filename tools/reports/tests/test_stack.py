@@ -30,6 +30,11 @@ def test_render_is_idempotent_and_replaces_old_data():
     assert "both ran at" not in changed and changed.count('id="model-stack"') == 1
 
 
+def test_strip_gives_back_the_original_page():
+    for doc in (DOC, DOC.replace("</header>\n", "</header>")):
+        assert stack.strip(stack.render(doc, PAGE, CATALOG)) == doc
+
+
 def test_a_row_shows_every_column():
     out = stack.section(PAGE, CATALOG)
     for text in ("<code>o/r</code> @ <code>0142554</code>", "<code>Q4</code>", "<code>o/l</code>", "<code>o/d</code>", "Splash 1.0", "A &lt;x&gt;"):

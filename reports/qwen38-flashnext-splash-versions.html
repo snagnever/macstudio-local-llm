@@ -98,10 +98,10 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <header>
 <h1>Five Splash versions: the same speed, less memory, shorter pauses</h1>
 <p class="lead">I ran the same model, Qwen3.8-Flash-Next with the Swift 1.5 weights, on five versions of the Splash server. <b>With one session, an agent turn takes about 6 s on all of them.</b> The gains are in memory, in long pauses and in parallel sessions. <b>Use 1.7.7. Skip 1.6.0 if you run two long sessions.</b> Update of 2026-12-09: the daily launcher now uses 1.7.8, which finished a pair of Claude Code sessions in 0.81× the 1.7.7 time on the same day (<a href="qwen38-flashnext-rig-card.html#concurrency">rig card</a>).</p>
-</header>
-<!-- effort:start (tools/reports/stack.py) -->
+</header><!-- effort:start (tools/reports/stack.py) -->
 <p class="model-effort"><b>Thinking effort:</b> every run used <code>xhigh</code>. <a href="#model-stack">Full stack</a></p>
 <!-- effort:end -->
+
 <div class="three g3">
 <div class="panel" style="margin:0"><h3>Agent turn stays near 6 s</h3><p class="small">Seconds, 256K context</p><div id="s1"></div></div>
 <div class="panel" style="margin:0"><h3>1.6.1 frees about 29 GB</h3><p class="small">Peak wired memory, GB, 256K context</p><div id="s2"></div></div>

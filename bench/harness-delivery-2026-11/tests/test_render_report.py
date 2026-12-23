@@ -134,7 +134,9 @@ def test_page_has_social_tags(page):
 # ---- Task 4: publication
 
 def test_published_page_is_the_current_render(data):
-    strip = lambda s: re.sub(r'<span id="generated">[^<]*</span>', "", s)  # noqa: E731
+    # tools/reports/stack.py adds the thinking-effort line and the "Full stack" section between these comments.
+    added = r"<!-- (stack|effort):start.*?<!-- \1:end -->\n"
+    strip = lambda s: re.sub(r'<span id="generated">[^<]*</span>', "", re.sub(added, "", s, flags=re.S))  # noqa: E731
     assert strip(PAGE.read_text()) == strip(rr.render(data))
 
 
