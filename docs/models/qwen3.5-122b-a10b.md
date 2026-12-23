@@ -29,6 +29,8 @@
 |---|---|---|---|---|---|---|---|
 | `qwen3.5-122b-a10b-mtp` | [unsloth/Qwen3.5-122B-A10B-MTP-GGUF](https://huggingface.co/unsloth/Qwen3.5-122B-A10B-MTP-GGUF) | GGUF | UD-Q4_K_S | 75.23 GB | LM Studio llama.cpp | 🔴 **benched — NO-GO** | Sole variant benched; MTP left OFF for the quality/speed baseline |
 
+**In memory after loading:** 75.23 GB, recorded as "resident". Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory).
+
 Optional quality-bump quant (untested): UD-Q4_K_XL, 78.6 GB — the one-step probe if a MARGINAL result had warranted it (it didn't).
 
 ## Architecture & spec notes

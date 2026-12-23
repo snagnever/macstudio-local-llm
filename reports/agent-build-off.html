@@ -297,13 +297,13 @@
 <thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
 <tbody>
 <tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a></b> (Qwen): 125B parameters, 6B active, plus 51B n-gram embedding and 4B MTP · MoE, 512 experts, 10 + 1 shared active per token · 48 layers · 262K native context · Qwen Community 1.0</th></tr>
-<tr class="pack"><td>Base: <code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit</code>, revision not recorded<span>MLX mixed 4/8-bit · MTP head of the pack</span></td><td><span><b>OpenCode + Flash-Next base</b>: mlx-serve, version not recorded, effort not recorded</span><span><b>OpenCode + Flash-Next base + superpowers</b>: mlx-serve, version not recorded, effort not recorded</span><span><b>Claude Code + Flash-Next base</b>: mlx-serve, version not recorded, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Base: <code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit</code>, revision not recorded<span>MLX mixed 4/8-bit · MTP head of the pack</span><span>size on disk not recorded · memory not recorded</span></td><td><span><b>OpenCode + Flash-Next base</b>: mlx-serve, version not recorded, effort not recorded</span><span><b>OpenCode + Flash-Next base + superpowers</b>: mlx-serve, version not recorded, effort not recorded</span><span><b>Claude Code + Flash-Next base</b>: mlx-serve, version not recorded, effort <code>xhigh</code></span></td></tr>
 <tr class="arch"><th colspan="2" scope="rowgroup"><b>Hosted models</b>: parameters not recorded</th></tr>
 <tr class="pack"><td><code>claude-opus-5</code>, hosted by Anthropic</td><td><span><b>Claude Code + Claude Opus 5</b>: effort not recorded</span></td></tr>
 <tr class="pack"><td><code>gpt-6-astra</code>, with <code>gpt-5.6-sol</code> and <code>codex-auto-review</code>, hosted by OpenAI</td><td><span><b>Codex + GPT-6 Astra</b>: effort not recorded</span></td></tr>
 </tbody>
 </table>
-<p><b>Sampling:</b> not recorded. <b>Agents and tools:</b> OpenCode, Claude Code and Codex; versions not recorded. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
+<p><b>Size:</b> disk is the weight files, without a separate draft model or vision projector. Memory is the growth of wired memory from before the server start to the end of the load, before the first prompt. It includes the draft and the engine buffers, not the conversation or an n-gram table read from the SSD. <b>Sampling:</b> not recorded. <b>Agents and tools:</b> OpenCode, Claude Code and Codex; versions not recorded. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
 </section>
 <!-- stack:end -->
 </main>

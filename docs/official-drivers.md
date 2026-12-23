@@ -17,11 +17,14 @@ A new main driver is not complete until each slot has a file or a recorded reaso
 All three slots: Q8 weights, Splash 1.8.2, draft `RadixArk/Qwen4-35B-A3B-Dflash2` at `cb9d9b2`, effort `high`,
 temperature 1.0, top_p 0.95, top_k 20, context 262144. Launch on the rig: `~/rig-drivers/serve-qwen4-35b.sh <slot>`.
 
-| Slot | Launch | Weights | Revision | Size |
-|---|---|---|---|---|
-| 1. Base | `base` | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q8_K_XL` | `3260a77` | 62.3 GB |
-| 2. Reduced thinking | `reduced` | `Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF:Q8_0` (the Kvark LoRA merged) | `306a273` | 49.9 GB |
-| 3. Heretic + reduced thinking | `heretic` | `OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF:UD-Q8_K_XL` with `Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA` applied by `--lora` | `a31d288` and `f2e9a2d` | 62.3 GB + 87 MB |
+| Slot | Launch | Weights | Revision | Size on disk | In memory after load |
+|---|---|---|---|---|---|
+| 1. Base | `base` | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q8_K_XL` | `3260a77` | 62.3 GB | 41.8 GB |
+| 2. Reduced thinking | `reduced` | `Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF:Q8_0` (the Kvark LoRA merged) | `306a273` | 49.9 GB | 39.4 GB |
+| 3. Heretic + reduced thinking | `heretic` | `OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF:UD-Q8_K_XL` with `Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA` applied by `--lora` | `a31d288` and `f2e9a2d` | 62.3 GB + 87 MB | 41.3 GB |
+
+The memory is the growth of wired memory before the first prompt, on Splash 1.8.2
+([measure](../AGENTS.md#weight-size-on-disk-and-in-memory)).
 
 Measured from 2026-12-17 to 2026-12-21 (arms `q8h`, `sph`, `hvh`):
 
@@ -49,11 +52,11 @@ Sources: [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qw
 **The daily driver is Swift 1.5, not the base model.** "Flash-Next" is the family. Slot 1 is Flash-Next base, and slots 2
 and 3 are Flash-Next Swift 1.5. Naming rule: [AGENTS.md](../AGENTS.md#model-names-flash-next-base-and-swift-15).
 
-| Slot | Launch | Weights | State |
-|---|---|---|---|
-| 1. Base | — | Qwen3.8-Flash-Next without a fine-tune | No file on the rig. Swift 1.5 replaced the base as the driver on 2026-10-11. |
-| 2. Reduced thinking | `~/rig-drivers/serve-flashnext.sh` | Swift 1.5 `IQ4_XS` at `0142554` with the Q8_0 n-gram table (local pack `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8`) | **The daily driver**, port 8585, Splash 1.8.2 |
-| 3. Heretic + reduced thinking | `~/rig-drivers/serve-flashnext-heretic.sh` | The files of slot 2 with the Heretic v2 LoRA of `jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic` (`c6bd0c13`) applied by `--lora` | Installed on 2026-12-22 by decision of the user. Port 8586, Splash 1.8.2, effort `xhigh`. Alert: peak wired memory +1.11 GB |
+| Slot | Launch | Weights | Size on disk | In memory after load | State |
+|---|---|---|---|---|---|
+| 1. Base | — | Qwen3.8-Flash-Next without a fine-tune | — | — | No file on the rig. Swift 1.5 replaced the base as the driver on 2026-10-11. |
+| 2. Reduced thinking | `~/rig-drivers/serve-flashnext.sh` | Swift 1.5 `IQ4_XS` at `0142554` with the Q8_0 n-gram table (local pack `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8`) | 123.3 GB | 71.6 GB | **The daily driver**, port 8585, Splash 1.8.2 |
+| 3. Heretic + reduced thinking | `~/rig-drivers/serve-flashnext-heretic.sh` | The files of slot 2 with the Heretic v2 LoRA of `jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic` (`c6bd0c13`) applied by `--lora` | 123.3 GB + 142 KB | 71.6 GB | Installed on 2026-12-22 by decision of the user. Port 8586, Splash 1.8.2, effort `xhigh`. Alert: peak wired memory +1.11 GB |
 
 Swift 1.5 is the reduced-thinking fine-tune of Flash-Next: it reaches the final answer 2 to 3 times faster on the
 reasoning suites ([`bench/swift15-flashnext-2026-10/results/summary.md`](../bench/swift15-flashnext-2026-10/results/summary.md)).

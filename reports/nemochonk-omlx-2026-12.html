@@ -109,6 +109,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 
 <section><h2>Memory stays below 72 GB in every phase</h2>
 <div class="panel"><h3>Peak wired memory of the system, in GB</h3><div id="mem"></div></div>
+<p>The weights take 58.4 GB on disk and 55.6 GB in memory after loading, before the first prompt. The driver takes 123.3 GB on disk and 71.6 GB in memory, because Splash reads its 54.4 GB n-gram table from the SSD.</p>
 <p>Swap stayed at 512 MB from start to end. The server refused no request for memory.</p></section>
 
 <section><h2>What the test does not prove</h2><ul>
@@ -122,7 +123,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <section><h2>How it ran</h2>
 <div class="scroll"><table><tbody>
 <tr><th>Model</th><td>NemoChonk-Nano 95B-A7B Preview, from Mistral</td></tr>
-<tr><th>Pack</th><td><code>mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp</code>, revision <code>a4c320e9</code>, 58.5 GB</td></tr>
+<tr><th>Pack</th><td><code>mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp</code>, revision <code>a4c320e9</code>, 58.4 GB on disk</td></tr>
 <tr><th>Control driver</th><td>Swift 1.5 <code>IQ4_XS</code> with a Q8_0 n-gram table, a reduced-thinking fine-tune of Qwen3.8-Flash-Next, effort xhigh, on Splash 1.8.2</td></tr>
 <tr><th>Runtime</th><td>oMLX 0.8.8, Lightning MTP on, 262,144-token context</td></tr>
 <tr><th>Sampling</th><td><code>temperature 1.0</code>, <code>top_p 1.0</code>, <code>min_p 0.005</code>, as Mistral recommends</td></tr>
@@ -155,12 +156,12 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
 <tbody>
 <tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview">NemoChonk-Nano-95B-A7B-Preview</a></b> (Mistral): 95.2B parameters, 6.7B active · MoE, 512 experts, 10 + 1 shared active per token · 40 layers · 1M native context · Mistral 5 Ecosystem Open-Weight</th></tr>
-<tr class="pack"><td>Base: <code>mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp</code> @ <code>a4c320e</code><span>MLX oQ4e: MXFP4 experts, 8-bit trunk · Lightning MTP, the head of the pack</span></td><td><span><b>NemoChonk-Nano, effort max (<code>ncx</code>)</b>: oMLX 0.8.8, effort <code>max</code></span><span><b>NemoChonk-Nano, effort high (<code>nch</code>)</b>: oMLX 0.8.8, effort <code>high</code></span></td></tr>
+<tr class="pack"><td>Base: <code>mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp</code> @ <code>a4c320e</code><span>MLX oQ4e: MXFP4 experts, 8-bit trunk · Lightning MTP, the head of the pack</span><span>58.4 GB on disk · in memory 55.6 GB (oMLX 0.8.8)</span></td><td><span><b>NemoChonk-Nano, effort max (<code>ncx</code>)</b>: oMLX 0.8.8, effort <code>max</code></span><span><b>NemoChonk-Nano, effort high (<code>nch</code>)</b>: oMLX 0.8.8, effort <code>high</code></span></td></tr>
 <tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a></b> (Qwen): 125B parameters, 6B active, plus 51B n-gram embedding and 4B MTP · MoE, 512 experts, 10 + 1 shared active per token · 48 layers · 262K native context · Qwen Community 1.0</th></tr>
-<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack) · DFlash2</span></td><td><span><b>Flash-Next Swift 1.5, the driver and control (<code>t8k</code>)</b>: Splash 1.8.2, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack) · DFlash2</span><span>123.3 GB on disk (54.4 GB of it n-gram table) · in memory 71.6 GB (Splash 1.8.2)</span></td><td><span><b>Flash-Next Swift 1.5, the driver and control (<code>t8k</code>)</b>: Splash 1.8.2, effort <code>xhigh</code></span></td></tr>
 </tbody>
 </table>
-<p><b>DFlash2 drafts:</b> <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code>. <b>Sampling:</b> NemoChonk: temperature 1.0, top_p 1.0, min_p 0.005. Driver: temperature 1.0, top_p 0.95, top_k 20. <b>Agents and tools:</b> Claude Code 2.1.353 for tasks a and b. The version is that of the installed binary, read after the run. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB. <b>Note:</b> The probes send <code>xhigh</code>, and oMLX 0.8.7 and later map it to <code>max</code> for this model. The oMLX environment has mlx 0.32.5, mlx-lm 0.32.3.dev8 and mlx-vlm 0.8.1.</p>
+<p><b>Size:</b> disk is the weight files, without a separate draft model or vision projector. Memory is the growth of wired memory from before the server start to the end of the load, before the first prompt. It includes the draft and the engine buffers, not the conversation or an n-gram table read from the SSD. <b>DFlash2 drafts:</b> <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code>. <b>Sampling:</b> NemoChonk: temperature 1.0, top_p 1.0, min_p 0.005. Driver: temperature 1.0, top_p 0.95, top_k 20. <b>Agents and tools:</b> Claude Code 2.1.353 for tasks a and b. The version is that of the installed binary, read after the run. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB. <b>Note:</b> The probes send <code>xhigh</code>, and oMLX 0.8.7 and later map it to <code>max</code> for this model. The oMLX environment has mlx 0.32.5, mlx-lm 0.32.3.dev8 and mlx-vlm 0.8.1.</p>
 </section>
 <!-- stack:end -->
 <footer><p>Comparison with both drivers: <a href="nemochonk-vs-drivers-2026-12.html">NemoChonk against the drivers</a>. Campaign: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/results/summary.md">summary (Portuguese)</a>, <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/plan.md">plan with the rules (Portuguese)</a>.</p><p>Updated 2026-12-23.</p></footer>

@@ -34,14 +34,23 @@ TEXT = {
            "tools": "Agents and tools", "machine": "Machine", "note": "Note", "params": "{total} parameters, {active} active",
            "dense": "{total} parameters, all active", "plus": "plus {extra}", "experts": "{n} experts, {active} active per token",
            "layers": "{n} layers", "context": "{n} native context", "hosted": "Hosted models",
-           "hosted_note": "parameters not recorded", "several": "Several of the models above", "draft": "draft", "quant": "quantization"},
+           "hosted_note": "parameters not recorded", "several": "Several of the models above", "draft": "draft", "quant": "quantization",
+           "disk": "{gb} GB on disk", "ngram": "{gb} GB of it n-gram table", "memory": "in memory", "no_disk": "size on disk not recorded",
+           "no_memory": "memory not recorded", "size": "Size", "size_note": "disk is the weight files, without a separate draft model or "
+           "vision projector. Memory is the growth of wired memory from before the server start to the end of the load, before the "
+           "first prompt. It includes the draft and the engine buffers, not the conversation or an n-gram table read from the SSD"},
     "pt": {"title": "Stack completa dos modelos desta página", "packs": "Pesos e quantização, com a LoRA e o draft se houver",
            "tests": "Engine e thinking effort de cada teste", "effort_line": "Thinking effort", "link": "Stack completa",
            "effort": "effort", "no_draft": "sem draft", "drafts": "Drafts DFlash2", "sampling": "Sampling",
            "tools": "Agentes e ferramentas", "machine": "Máquina", "note": "Nota", "params": "{total} de parâmetros, {active} ativos",
            "dense": "{total} de parâmetros, todos ativos", "plus": "mais {extra}", "experts": "{n} experts, {active} ativos por token",
            "layers": "{n} camadas", "context": "contexto nativo de {n}", "hosted": "Modelos hospedados",
-           "hosted_note": "parâmetros sem registro", "several": "Vários dos modelos acima", "draft": "draft", "quant": "quantização"},
+           "hosted_note": "parâmetros sem registro", "several": "Vários dos modelos acima", "draft": "draft", "quant": "quantização",
+           "disk": "{gb} GB em disco", "ngram": "{gb} GB são a tabela n-gram", "memory": "na memória", "no_disk": "tamanho em disco sem registro",
+           "no_memory": "memória sem registro", "size": "Tamanho", "size_note": "o disco é a soma dos arquivos de pesos, sem um draft "
+           "separado e sem o projetor de visão. A memória é o aumento da memória wired desde antes do início do servidor até o fim da "
+           "carga, antes do primeiro prompt. Ela inclui o draft e os buffers do engine, e não inclui a conversa nem uma tabela n-gram "
+           "lida do SSD"},
 }
 CSS = """<style>
 #model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:36px auto 0;padding:16px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
@@ -82,6 +91,31 @@ def cells(row: dict, catalog: dict) -> dict:
     out["draft"] = catalog["draft"].get(draft, draft)
     out["engine"], out["effort"] = str(row["engine"]), str(row["effort"])
     return out
+
+
+def size(row: dict, page: dict, catalog: dict) -> str:
+    """Size of a pack on disk and in memory. Memory names its engine version, because it changes with the version."""
+    lang = page.get("lang", "en")
+    text = TEXT[lang]
+    pack = {**catalog["weights"].get(row["weights"], {}), **{k: row[k] for k in ("disk", "ngram", "memory") if k in row}}
+
+    def gb(value: float) -> str:
+        return f"{value:.1f}".replace(".", "," if lang == "pt" else ".")
+
+    disk, memory = pack.get("disk"), pack.get("memory")
+    out = text["no_disk"]
+    if isinstance(disk, (int, float)):
+        out = text["disk"].format(gb=gb(disk)) + (f" ({text['ngram'].format(gb=gb(pack['ngram']))})" if pack.get("ngram") else "")
+    if not isinstance(memory, dict):
+        return f"{out} · {text['no_memory']}"
+    ran = " ; ".join(str(r["engine"]) for r in page["rows"] if r["weights"] == row["weights"])
+
+    def used(engine: str) -> bool:
+        name, version = engine.rsplit(" ", 1)
+        return name in ran and re.search(rf"(?<![\w.]){re.escape(version)}(?![\w.]*\w)", ran) is not None
+
+    shown = {e: v for e, v in memory.items() if used(e)} or memory
+    return f"{out} · {text['memory']} " + ", ".join(f"{gb(v)} GB ({e})" for e, v in shown.items())
 
 
 def archs(row: dict, catalog: dict) -> list[str]:
@@ -131,13 +165,14 @@ def section(page: dict, catalog: dict) -> str:
         engine = "" if c["engine"] in HOSTED | NONE else f"{c['engine']}, "
         effort = "" if c["effort"] in NONE else f"{text['effort']} {c['effort']}"
         run = ": ".join(x for x in (f"<b>{code(row['model'])}</b>", code((engine + effort).removesuffix(", "))) if x)
-        packs.setdefault((c["weights"], " · ".join(detail)), []).append(run)
+        sized = "" if c["engine"] in HOSTED else size(row, page, catalog)
+        packs.setdefault((c["weights"], " · ".join(detail), sized), []).append(run)
     body = []
 
     def add(head: str, packs: dict) -> None:
         body.append(f'<tr class="arch"><th colspan="2" scope="rowgroup">{head}</th></tr>')
-        for (weights, detail), runs in packs.items():
-            body.append(f'<tr class="pack"><td>{code(weights)}' + (f"<span>{code(detail)}</span>" if detail else "") + "</td><td>"
+        for (weights, detail, sized), runs in packs.items():
+            body.append(f'<tr class="pack"><td>{code(weights)}' + "".join(f"<span>{code(d)}</span>" for d in (detail, sized) if d) + "</td><td>"
                         + "".join(f"<span>{r}</span>" for r in runs) + "</td></tr>")
 
     for arch, packs in groups.items():
@@ -148,7 +183,8 @@ def section(page: dict, catalog: dict) -> str:
         add(f"<b>{text['several']}</b>", several)
     if "hosted" in groups:
         add(f"<b>{text['hosted']}</b>: {text['hosted_note']}", groups["hosted"])
-    extra = [("drafts", "; ".join(drafts)), ("sampling", page.get("sampling")), ("tools", page.get("tools")),
+    local = any(row["engine"] not in HOSTED for row in page["rows"])
+    extra = [("size", text["size_note"] if local else None), ("drafts", "; ".join(drafts)), ("sampling", page.get("sampling")), ("tools", page.get("tools")),
              ("machine", page.get("machine", catalog["machine"])), ("note", page.get("note"))]
     notes = " ".join(f"<b>{text[k]}:</b> {code(str(v).rstrip('.'))}." for k, v in extra if v)
     pad = " pad" if page.get("pad") else ""
@@ -205,6 +241,11 @@ def problems(data: dict, reports: Path) -> list[str]:
     models = data["catalog"].get("models", {})
     for key, w in data["catalog"]["weights"].items():
         out += [f"weights {key}: has no {k}" for k in ("tune", "arch") if not w.get(k)]
+        disk, memory = w.get("disk"), w.get("memory")
+        if disk != "not recorded" and not isinstance(disk, (int, float)):
+            out.append(f"weights {key}: has no disk, the GB of the weight files or 'not recorded'")
+        if memory != "not recorded" and not (isinstance(memory, dict) and memory and all(isinstance(v, (int, float)) for v in memory.values())):
+            out.append(f"weights {key}: has no memory, the GB per engine version or 'not recorded'")
     for key, m in models.items():
         need = ("name", "repo", "maker", "total", "layers", "context", "license") + (("active", "experts_active") if m.get("experts") else ("kind",))
         out += [f"models {key}: has no {k}" for k in need if not m.get(k)]

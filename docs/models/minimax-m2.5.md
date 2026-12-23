@@ -28,6 +28,8 @@
 | `unsloth/minimax-m2.5` | [unsloth/MiniMax-M2.5-GGUF](https://huggingface.co/unsloth/MiniMax-M2.5-GGUF) | GGUF | Q3_K_S | 98.7 GB (98.69 GB resident) | LM Studio llama.cpp 2.23.1 (native — no fork/flags) | 🟢 **GO 2026-07-05** | Soak passed; cheap-signal gate cleared. Sole-model (>80 GB) |
 | `unsloth/minimax-m2.5` @ `iq2_m` | [unsloth/MiniMax-M2.5-GGUF](https://huggingface.co/unsloth/MiniMax-M2.5-GGUF) (UD-IQ2_M) | GGUF | UD-IQ2_M (2-bit) | 78.2 GB (72.83 GiB weights) | LM Studio llama.cpp (native) | 🟢 **GO 2026-07-07 — preferred** | Cleared the hard 2-bit gate (jdhodges 92.5%); **beats Q3_K_S on LCB 76/68 & Veerman 83/75**, ~43 t/s. **Under the 80 GB co-residency line** |
 
+**In memory after loading:** Q3_K_S 98.69 GB and UD-IQ2_M 78.20 GB, recorded as "resident". Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory).
+
 **Pinned HF revisions** (verified 2026-07-06 via HF API: no upstream commits since download → local snapshot = current `main`): MLX 3-bit: [`a583b88`](https://huggingface.co/mlx-community/MiniMax-M2.5-3bit/tree/a583b889bd59a5335e0ba5f3c74bb25ed7f01aaf) (downloaded 2026-07-03) · GGUF Q3_K_S: [`7c50dca`](https://huggingface.co/unsloth/MiniMax-M2.5-GGUF/tree/7c50dca0e5592483ad308ecffc876aecac725660) (downloaded 2026-07-04).
 
 ### Quant roadmap (ranked 2026-07-06)

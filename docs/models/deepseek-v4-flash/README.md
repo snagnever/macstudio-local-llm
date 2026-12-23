@@ -28,6 +28,8 @@
 | `deepseek-v4-flash-iq2xs` | [teamblobfish/DeepSeek-V4-Flash-GGUF](https://huggingface.co/teamblobfish/DeepSeek-V4-Flash-GGUF) | GGUF | IQ2_XS-XL (2.45 BPW; non-expert tensors pinned Q8_0) | 81 GB (2 shards) | Standalone `llama-server` 2.24.0 (LM Studio beta-channel binary) with `--no-repack -np 1` — LM Studio-native load BLOCKED | 🟢 **GO 2026-07-05** | 16,384-tok soak dead-flat; jdhodges 87.5%, HumanEval 88% |
 | ~~`deepseek-v4-flash`~~ | — | MLX | 4-bit | 151 GB | — | ⚫ **REMOVED 2026-05-18** | Never loaded — exceeded 128 GB unified memory ([local-llm-reference.md](../../local-llm-reference.md) inventory note) |
 
+**In memory after loading:** GGUF 82.3 GB, recorded as "resident" during a 16,384-token generation. MLX: not recorded. Measure: [AGENTS.md](../../../AGENTS.md#weight-size-on-disk-and-in-memory).
+
 **Pinned HF revisions** (verified 2026-07-06 via HF API: no upstream commits since download → local snapshot = current `main`): MLX 2-bit DQ: [`722bf55`](https://huggingface.co/mlx-community/DeepSeek-V4-Flash-2bit-DQ/tree/722bf559b7de93575b2320973cf2002e05bfe6c9) (downloaded 2026-05-16) · GGUF IQ2_XS-XL: [`b281094`](https://huggingface.co/teamblobfish/DeepSeek-V4-Flash-GGUF/tree/b281094221a72c210a2b986709510b4c4b51b67e) (downloaded 2026-07-04).
 
 ## Architecture & spec notes

@@ -308,11 +308,11 @@ details[open] > summary h2.sec::after{content:" ▾"}
 <thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
 <tbody>
 <tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a></b> (Qwen): 125B parameters, 6B active, plus 51B n-gram embedding and 4B MTP · MoE, 512 experts, 10 + 1 shared active per token · 48 layers · 262K native context · Qwen Community 1.0</th></tr>
-<tr class="pack"><td>Base: <code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw</code> @ <code>dafff5c</code><span>iQ-MLX 4.7 bpw · MTP head of the pack</span></td><td><span><b>iQ-MLX (Flash-Next base)</b>: mlx-serve 26.10.1, effort <code>xhigh</code></span></td></tr>
-<tr class="pack"><td>Swift 1.5 fine-tune: <code>Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw</code> @ <code>13839b7</code><span>MLX 4.7 bpw · MTP head of the pack</span></td><td><span><b>Flash-Next Swift 1.5</b>: mlx-serve 26.10.1, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Base: <code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw</code> @ <code>dafff5c</code><span>iQ-MLX 4.7 bpw · MTP head of the pack</span><span>107.3 GB on disk (32.0 GB of it n-gram table) · in memory 76.1 GB (mlx-serve 26.10.3)</span></td><td><span><b>iQ-MLX (Flash-Next base)</b>: mlx-serve 26.10.1, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw</code> @ <code>13839b7</code><span>MLX 4.7 bpw · MTP head of the pack</span><span>106.7 GB on disk (32.0 GB of it n-gram table) · in memory 77.4 GB (mlx-serve 26.10.3)</span></td><td><span><b>Flash-Next Swift 1.5</b>: mlx-serve 26.10.1, effort <code>xhigh</code></span></td></tr>
 </tbody>
 </table>
-<p><b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0 (recommended), and a second pass at temperature 0. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
+<p><b>Size:</b> disk is the weight files, without a separate draft model or vision projector. Memory is the growth of wired memory from before the server start to the end of the load, before the first prompt. It includes the draft and the engine buffers, not the conversation or an n-gram table read from the SSD. <b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0 (recommended), and a second pass at temperature 0. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
 </section>
 <!-- stack:end -->
 <footer id="foot">Data, scripts and per-question results: <a href="https://github.com/snagnever/macstudio-local-llm/tree/main/bench/swift15-flashnext-2026-10">github.com/snagnever/macstudio-local-llm</a>. Generated <code>2026-10-14T21:59:27Z</code>.</footer>

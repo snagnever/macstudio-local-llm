@@ -3,6 +3,7 @@
 # A row: model, weights (an id of catalog.weights, or text), engine, effort; optional quant, lora, draft. A row with text
 # in weights also needs arch, an id of catalog.models or a list of ids, unless the engine is "hosted".
 # catalog.models holds the parameters that the maker states in its model card (read on 2026-12-23).
+# A row with text in weights can have disk and memory too, in the form that catalog.weights uses.
 # Write "not recorded" for a value that no campaign record states.
 catalog:
   machine: Mac Studio M4 Max, 40 GPU cores, 128 GB
@@ -27,45 +28,52 @@ catalog:
     inkling: {name: Inkling-2-Mini, repo: thinkingmachines/Inkling-2-Mini, maker: Thinking Machines, total: 26.4B, active: 3.4B, experts: 128, experts_active: 8, layers: 24, layers_note: the middle 12 run 3 times, context: 1M, license: Apache-2.0}
     # Parameters, context and license: the card of mistralai. Experts and layers: config.json of the mlx-community pack.
     nemochonk: {name: NemoChonk-Nano-95B-A7B-Preview, repo: mistralai/NemoChonk-Nano-95B-A7B-Preview, maker: Mistral, total: 95.2B, active: 6.7B, experts: 512, experts_active: 10 + 1 shared, layers: 40, context: 1M, license: Mistral 5 Ecosystem Open-Weight}
+  # disk: GB (1e9 bytes) of the weight files at `rev`, from the Hugging Face API or the local files. It leaves out the
+  # vision projector and a draft model in another repository. `ngram` is the part of it that holds the n-gram table.
+  # memory: GB per engine version, from tools/reports/memory_after_load.py (median of the server starts).
+  # Sizes from a campaign record, because Hugging Face no longer has the revision: d27-oq8, d27-oq4, d27-swift, base-u1,
+  # and base-oq4e. For base-oq4e the records disagree: 106 GB in bench/qwen38-flash-next/references.md, 132.2 GB in
+  # bench/qwen38-flashnext-daily-driver-2026-09/results/quant-fidelity.md. The later revision has 107.7 GB.
+  # q4-heretic was measured with the Kvark LoRA applied.
   weights:
-    swift: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF, rev: "0142554", quant: "GGUF `IQ4_XS`, n-gram table `IQ4_NL`", draft: fn-dflash}
-    swift-q8t: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF, rev: "0142554", quant: "GGUF `IQ4_XS`, n-gram table `Q8_0` (local pack)", draft: fn-dflash}
-    swift-mlx: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw, rev: "13839b7", quant: "MLX 4.7 bpw", draft: mtp}
-    swift-q2: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-GGUF, rev: "99bb8f7", quant: "GGUF GSQ-RCO `Q2_0`", draft: fn-dflash}
-    z4: {tune: "Swift 1.5 fine-tune, uncensored", arch: flashnext, repo: jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer, rev: "bd3bca0", quant: "GGUF `IQ4_XS-plus`, 24 indexer tensors recast to BF16", draft: fn-dflash}
-    z8: {tune: "Swift 1.5 fine-tune, uncensored", arch: flashnext, repo: jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer, rev: "bd3bca0", quant: "GGUF `IQ4_XS-plus`, n-gram table `Q8_0` (local pack)", draft: fn-dflash}
-    huihui: {tune: "Base, uncensored", arch: flashnext, repo: huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF, rev: "cbc7fba", quant: "GGUF GSQ-RCO `IQ3_S`", draft: fn-dflash}
-    sc117: {tune: "Swift 1.5 fine-tune, uncensored", arch: flashnext, repo: SC117/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF, rev: "3db919a", quant: "GGUF GSQ-RCO `IQ3_S`", draft: fn-dflash}
-    base-ud: {tune: "Base", arch: flashnext, repo: unsloth/Qwen3.8-Flash-Next-GGUF, rev: "766911a", quant: "GGUF `UD-IQ4_XS`", draft: fn-dflash}
-    base-ud31: {tune: "Base", arch: flashnext, repo: unsloth/Qwen3.8-Flash-Next-GGUF, rev: "084c631", quant: "GGUF `UD-IQ4_XS`, Dynamic V3.1", draft: fn-dflash}
-    base-ud31-3: {tune: "Base", arch: flashnext, repo: unsloth/Qwen3.8-Flash-Next-GGUF, rev: "084c631", quant: "GGUF `UD-IQ3_XXS`, Dynamic V3.1", draft: fn-dflash}
-    base-ista: {tune: "Base", arch: flashnext, repo: ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF, rev: "ed59f92", quant: "GGUF GSQ-RCO `Q2_0`", draft: fn-dflash}
-    coder-gguf: {tune: "Base, pruned", arch: flashnext-coder, repo: ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF, rev: "bba8885", quant: "GGUF GSQ-RCO `IQ1_M`, 256 of 512 experts", draft: fn-dflash}
-    coder-mlx: {tune: "Base, pruned", arch: flashnext-coder, repo: mbrown-uno/Qwen3.8-Flash-Next-GSQ-RCO-Coder-MLX, rev: "50fa68c", quant: "MLX GSQ-RCO, 256 of 512 experts", draft: mtp}
-    base-tc: {tune: "ThinkingCap fine-tune", arch: flashnext, repo: bottlecapai/ThinkingCap-Qwen3.8-Flash-Next-GGUF, rev: "2a053f7", quant: "GGUF `IQ4_XS`", draft: fn-dflash}
-    base-iq: {tune: "Base", arch: flashnext, repo: ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw, rev: "dafff5c", quant: "iQ-MLX 4.7 bpw", draft: mtp}
-    base-mixed: {tune: "Base", arch: flashnext, repo: ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit, rev: "ef5b919", quant: "MLX mixed 4/8-bit", draft: mtp}
-    base-oq4e: {tune: "Base", arch: flashnext, repo: Jundot/Qwen3.8-Flash-Next-oQ4e-mtp, rev: "2615fc0", quant: "MLX oQ4e, 5.97 bpw", draft: mtp}
-    base-mtplx: {tune: "Base", arch: flashnext, repo: Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed, rev: "6bc2f6e", quant: "MTPLX Optimized-Speed, 5.43 bpw", draft: mtp}
-    base-ds4: {tune: "Base", arch: flashnext, repo: antirez/qwen3.8-flash-next-gguf, quant: "GGUF Q4, `qwen38-q4k`", draft: mtp}
-    base-u1: {tune: "Base, uncensored", arch: flashnext, repo: ARC4NUM/Qwen3.8-Flash-Next-Uncensored-MLX-Serve-4bit, rev: "9ebf999", quant: "MLX mixed 4/8-bit, abliterated", draft: mtp}
-    q4-q4: {tune: "Base", arch: qwen4, repo: unsloth/Qwen4-35B-A3B-GGUF, rev: "85a5118", quant: "GGUF `UD-Q4_K_M`", draft: q4-dflash}
-    q4-q6: {tune: "Base", arch: qwen4, repo: unsloth/Qwen4-35B-A3B-GGUF, rev: "3260a77", quant: "GGUF `UD-Q6_K_XL`", draft: q4-dflash}
-    q4-q8: {tune: "Base", arch: qwen4, repo: unsloth/Qwen4-35B-A3B-GGUF, rev: "3260a77", quant: "GGUF `UD-Q8_K_XL`", draft: q4-dflash}
-    q4-kvark: {tune: "Kvark fine-tune", arch: qwen4, repo: Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF, rev: "306a273", quant: "GGUF `Q8_0`, n-gram table `IQ4_NL`", draft: q4-dflash}
-    q4-lean: {tune: "LeanQwen fine-tune", arch: qwen4, repo: headroomlabs/LeanQwen-35B-A3B-GGUF, rev: "ac887ef", quant: "GGUF `Q8_0`", draft: q4-dflash}
-    q4-tc: {tune: "ThinkingCap fine-tune", arch: qwen4, repo: bottlecapai/ThinkingCap-Qwen4-35B-A3B-GGUF, rev: "1bb8faf", quant: "GGUF `Q8_0`", draft: q4-dflash}
-    q4-swift: {tune: "Swift fine-tune", arch: qwen4, repo: ukisai/Swift-Qwen4-35B-A3B-GGUF, rev: "660ec6c", quant: "GGUF `Q8_K_XL`", draft: q4-dflash}
-    q4-heretic: {tune: "Base, uncensored", arch: qwen4, repo: OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF, rev: "a31d288", quant: "GGUF `UD-Q8_K_XL`", draft: q4-dflash}
-    q4-hauhau: {tune: "Base, uncensored", arch: qwen4, repo: HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced, rev: "0750406", quant: "GGUF `Q8_K_P`", draft: q4-dflash}
-    inkling: {tune: "Swift fine-tune", arch: inkling, repo: ukisai/Swift-Inkling-2-Mini-GGUF, rev: "9200a6d", quant: "GGUF `Q4_K_M`", draft: ink-dflash}
-    d27-mc: {tune: "Base", arch: qwen27, repo: mlx-community/Qwen3.8-27B-8bit, rev: "815b83c", quant: "MLX 8-bit", draft: d27-dflash}
-    d27-dd: {tune: "Base", arch: qwen27, repo: ddalcu/Qwen3.8-27B-MLX-Serve-8bit, rev: "7775059", quant: "MLX 8-bit", draft: DFlash2 drafter of the pack}
-    d27-oq8: {tune: "Base", arch: qwen27, repo: Jundot/Qwen3.8-27B-oQ8e-mtp, rev: "6c76ddf", quant: "MLX oQ8e", draft: mtp}
-    d27-oq4: {tune: "Base", arch: qwen27, repo: Jundot/Qwen3.8-27B-oQ4e-mtp, rev: "49c1d60", quant: "MLX oQ4e", draft: mtp}
-    d27-swift: {tune: "Swift 1.5 fine-tune", arch: qwen27, repo: scottlowry/Swift-1.5-Qwen3.8-27b-oQ4e-mtp, rev: "881dc19", quant: "MLX oQ4e", draft: mtp}
-    nemo: {tune: "Base", arch: nemochonk, repo: mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp, rev: "a4c320e", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk", draft: "Lightning MTP, the head of the pack"}
-    d27-gguf: {tune: "Base", arch: qwen27, repo: ggml-org/Qwen3.8-27B-GGUF, rev: "71bc7b6", quant: "GGUF `Q8_0`", draft: "MTP `Q8_0` draft, and none"}
+    swift: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF, rev: "0142554", quant: "GGUF `IQ4_XS`, n-gram table `IQ4_NL`", draft: fn-dflash, disk: 97.7, ngram: 28.8, memory: {Splash 1.4.0: 100.9, Splash 1.6.1: 72.5, Splash 1.7.7: 71.5, Splash 1.7.8: 71.7, Splash 1.8.2: 71.9}}
+    swift-q8t: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF, rev: "0142554", quant: "GGUF `IQ4_XS`, n-gram table `Q8_0` (local pack)", draft: fn-dflash, disk: 123.3, ngram: 54.4, memory: {Splash 1.8.2: 71.6}}
+    swift-mlx: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw, rev: "13839b7", quant: "MLX 4.7 bpw", draft: mtp, disk: 106.7, ngram: 32.0, memory: {mlx-serve 26.10.3: 77.4}}
+    swift-q2: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-GGUF, rev: "99bb8f7", quant: "GGUF GSQ-RCO `Q2_0`", draft: fn-dflash, disk: 66.6, memory: not recorded}
+    z4: {tune: "Swift 1.5 fine-tune, uncensored", arch: flashnext, repo: jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer, rev: "bd3bca0", quant: "GGUF `IQ4_XS-plus`, 24 indexer tensors recast to BF16", draft: fn-dflash, disk: 94.7, ngram: 28.8, memory: {Splash 1.6.1: 74.7}}
+    z8: {tune: "Swift 1.5 fine-tune, uncensored", arch: flashnext, repo: jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer, rev: "bd3bca0", quant: "GGUF `IQ4_XS-plus`, n-gram table `Q8_0` (local pack)", draft: fn-dflash, disk: 120.3, ngram: 54.4, memory: {Splash 1.8.2: 74.3}}
+    huihui: {tune: "Base, uncensored", arch: flashnext, repo: huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF, rev: "cbc7fba", quant: "GGUF GSQ-RCO `IQ3_S`", draft: fn-dflash, disk: 83.7, memory: {Splash 1.6.1: 59.1}}
+    sc117: {tune: "Swift 1.5 fine-tune, uncensored", arch: flashnext, repo: SC117/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF, rev: "3db919a", quant: "GGUF GSQ-RCO `IQ3_S`", draft: fn-dflash, disk: 83.6, memory: {Splash 1.6.1: 58.9}}
+    base-ud: {tune: "Base", arch: flashnext, repo: unsloth/Qwen3.8-Flash-Next-GGUF, rev: "766911a", quant: "GGUF `UD-IQ4_XS`", draft: fn-dflash, disk: 93.7, memory: {Splash 1.4.0: 103.2}}
+    base-ud31: {tune: "Base", arch: flashnext, repo: unsloth/Qwen3.8-Flash-Next-GGUF, rev: "084c631", quant: "GGUF `UD-IQ4_XS`, Dynamic V3.1", draft: fn-dflash, disk: 93.7, memory: not recorded}
+    base-ud31-3: {tune: "Base", arch: flashnext, repo: unsloth/Qwen3.8-Flash-Next-GGUF, rev: "084c631", quant: "GGUF `UD-IQ3_XXS`, Dynamic V3.1", draft: fn-dflash, disk: 83.6, memory: not recorded}
+    base-ista: {tune: "Base", arch: flashnext, repo: ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF, rev: "ed59f92", quant: "GGUF GSQ-RCO `Q2_0`", draft: fn-dflash, disk: 66.4, memory: not recorded}
+    coder-gguf: {tune: "Base, pruned", arch: flashnext-coder, repo: ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF, rev: "bba8885", quant: "GGUF GSQ-RCO `IQ1_M`, 256 of 512 experts", draft: fn-dflash, disk: 58.4, memory: {Splash 1.4.1: 61.8, Splash 3135ab4: 61.9}}
+    coder-mlx: {tune: "Base, pruned", arch: flashnext-coder, repo: mbrown-uno/Qwen3.8-Flash-Next-GSQ-RCO-Coder-MLX, rev: "50fa68c", quant: "MLX GSQ-RCO, 256 of 512 experts", draft: mtp, disk: 81.3, memory: {mlx-serve 26.10.3: 43.2}}
+    base-tc: {tune: "ThinkingCap fine-tune", arch: flashnext, repo: bottlecapai/ThinkingCap-Qwen3.8-Flash-Next-GGUF, rev: "2a053f7", quant: "GGUF `IQ4_XS`", draft: fn-dflash, disk: 95.5, memory: not recorded}
+    base-iq: {tune: "Base", arch: flashnext, repo: ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw, rev: "dafff5c", quant: "iQ-MLX 4.7 bpw", draft: mtp, disk: 107.3, ngram: 32.0, memory: {mlx-serve 26.10.3: 76.1}}
+    base-mixed: {tune: "Base", arch: flashnext, repo: ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit, rev: "ef5b919", quant: "MLX mixed 4/8-bit", draft: mtp, disk: 107.3, ngram: 32.0, memory: not recorded}
+    base-oq4e: {tune: "Base", arch: flashnext, repo: Jundot/Qwen3.8-Flash-Next-oQ4e-mtp, rev: "2615fc0", quant: "MLX oQ4e, 5.97 bpw", draft: mtp, disk: 106.0, memory: not recorded}
+    base-mtplx: {tune: "Base", arch: flashnext, repo: Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed, rev: "6bc2f6e", quant: "MTPLX Optimized-Speed, 5.43 bpw", draft: mtp, disk: 115.0, memory: not recorded}
+    base-ds4: {tune: "Base", arch: flashnext, repo: antirez/qwen3.8-flash-next-gguf, quant: "GGUF Q4, `qwen38-q4k`", draft: mtp, disk: 177.3, memory: not recorded}
+    base-u1: {tune: "Base, uncensored", arch: flashnext, repo: ARC4NUM/Qwen3.8-Flash-Next-Uncensored-MLX-Serve-4bit, rev: "9ebf999", quant: "MLX mixed 4/8-bit, abliterated", draft: mtp, disk: 107.3, memory: not recorded}
+    q4-q4: {tune: "Base", arch: qwen4, repo: unsloth/Qwen4-35B-A3B-GGUF, rev: "85a5118", quant: "GGUF `UD-Q4_K_M`", draft: q4-dflash, disk: 35.2, ngram: 11.5, memory: {Splash 1.7.7: 25.5, Splash 1.7.8: 25.4}}
+    q4-q6: {tune: "Base", arch: qwen4, repo: unsloth/Qwen4-35B-A3B-GGUF, rev: "3260a77", quant: "GGUF `UD-Q6_K_XL`", draft: q4-dflash, disk: 52.2, ngram: 21.8, memory: {Splash 1.7.8: 32.4}}
+    q4-q8: {tune: "Base", arch: qwen4, repo: unsloth/Qwen4-35B-A3B-GGUF, rev: "3260a77", quant: "GGUF `UD-Q8_K_XL`", draft: q4-dflash, disk: 62.3, ngram: 21.8, memory: {Splash 1.7.8: 41.4, Splash 1.8.2: 41.8}}
+    q4-kvark: {tune: "Kvark fine-tune", arch: qwen4, repo: Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF, rev: "306a273", quant: "GGUF `Q8_0`, n-gram table `IQ4_NL`", draft: q4-dflash, disk: 49.9, ngram: 11.5, memory: {Splash 1.7.8: 40.4, Splash 1.8.2: 39.4}}
+    q4-lean: {tune: "LeanQwen fine-tune", arch: qwen4, repo: headroomlabs/LeanQwen-35B-A3B-GGUF, rev: "ac887ef", quant: "GGUF `Q8_0`", draft: q4-dflash, disk: 60.0, ngram: 21.8, memory: {Splash 1.7.8: 40.0}}
+    q4-tc: {tune: "ThinkingCap fine-tune", arch: qwen4, repo: bottlecapai/ThinkingCap-Qwen4-35B-A3B-GGUF, rev: "1bb8faf", quant: "GGUF `Q8_0`", draft: q4-dflash, disk: 60.0, ngram: 21.8, memory: {Splash 1.8.2: 40.3}}
+    q4-swift: {tune: "Swift fine-tune", arch: qwen4, repo: ukisai/Swift-Qwen4-35B-A3B-GGUF, rev: "660ec6c", quant: "GGUF `Q8_K_XL`", draft: q4-dflash, disk: 62.3, ngram: 21.8, memory: {Splash 1.8.2: 41.2}}
+    q4-heretic: {tune: "Base, uncensored", arch: qwen4, repo: OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF, rev: "a31d288", quant: "GGUF `UD-Q8_K_XL`", draft: q4-dflash, disk: 62.3, ngram: 21.8, memory: {Splash 1.8.2: 41.3}}
+    q4-hauhau: {tune: "Base, uncensored", arch: qwen4, repo: HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced, rev: "0750406", quant: "GGUF `Q8_K_P`", draft: q4-dflash, disk: 60.5, memory: not recorded}
+    inkling: {tune: "Swift fine-tune", arch: inkling, repo: ukisai/Swift-Inkling-2-Mini-GGUF, rev: "9200a6d", quant: "GGUF `Q4_K_M`", draft: ink-dflash, disk: 18.7, memory: {Splash 1.7.7: 20.0}}
+    d27-mc: {tune: "Base", arch: qwen27, repo: mlx-community/Qwen3.8-27B-8bit, rev: "815b83c", quant: "MLX 8-bit", draft: d27-dflash, disk: 29.5, memory: not recorded}
+    d27-dd: {tune: "Base", arch: qwen27, repo: ddalcu/Qwen3.8-27B-MLX-Serve-8bit, rev: "7775059", quant: "MLX 8-bit", draft: DFlash2 drafter of the pack, disk: 35.0, memory: not recorded}
+    d27-oq8: {tune: "Base", arch: qwen27, repo: Jundot/Qwen3.8-27B-oQ8e-mtp, rev: "6c76ddf", quant: "MLX oQ8e", draft: mtp, disk: 30.0, memory: not recorded}
+    d27-oq4: {tune: "Base", arch: qwen27, repo: Jundot/Qwen3.8-27B-oQ4e-mtp, rev: "49c1d60", quant: "MLX oQ4e", draft: mtp, disk: 17.0, memory: not recorded}
+    d27-swift: {tune: "Swift 1.5 fine-tune", arch: qwen27, repo: scottlowry/Swift-1.5-Qwen3.8-27b-oQ4e-mtp, rev: "881dc19", quant: "MLX oQ4e", draft: mtp, disk: 17.0, memory: not recorded}
+    nemo: {tune: "Base", arch: nemochonk, repo: mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp, rev: "a4c320e", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk", draft: "Lightning MTP, the head of the pack", disk: 58.4, memory: {oMLX 0.8.8: 55.6}}
+    d27-gguf: {tune: "Base", arch: qwen27, repo: ggml-org/Qwen3.8-27B-GGUF, rev: "71bc7b6", quant: "GGUF `Q8_0`", draft: "MTP `Q8_0` draft, and none", disk: 28.6, memory: not recorded}
 sampling:
   - &vendor "temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends."
   - &vendorfp "temperature 1.0, top_p 0.95, top_k 20, min_p 0. The tool-call probe runs with frequency_penalty 0 and 1."

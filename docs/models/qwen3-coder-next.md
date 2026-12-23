@@ -26,6 +26,8 @@
 | `qwen/qwen3-coder-next` | [lmstudio-community/Qwen3-Coder-Next-MLX-6bit](https://huggingface.co/lmstudio-community/Qwen3-Coder-Next-MLX-6bit) | MLX safetensors | 6-bit | 64.76 GB | LM Studio MLX | 🟢 **Benched — daily driver** | Full Phase 1 suite + LCB backfill + T-Bench A1 all on this variant |
 | `qwen/qwen3-coder-next@4bit` | [lmstudio-community/Qwen3-Coder-Next-MLX-4bit](https://huggingface.co/lmstudio-community/Qwen3-Coder-Next-MLX-4bit) | MLX safetensors | 4-bit | ~44 GB | LM Studio MLX | ⏳ **Un-benched** (pending Phase 2 #8 quant A/B) | Kept on disk for two-resident pairing — see Loading & memory |
 
+**In memory after loading:** not recorded. Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory).
+
 **Pinned HF revisions** (verified 2026-07-06 via HF API: no upstream commits since download → local snapshot = current `main`): 6-bit: [`6b4712e`](https://huggingface.co/lmstudio-community/Qwen3-Coder-Next-MLX-6bit/tree/6b4712e5519c7a7c5612992c5fca1608f42a14c2) (downloaded 2026-05-16) · 4-bit: [`03cba26`](https://huggingface.co/lmstudio-community/Qwen3-Coder-Next-MLX-4bit/tree/03cba26036330b7553d252c1f3fb899f16cc5ea5) (downloaded 2026-04-28).
 
 ## Architecture & spec notes

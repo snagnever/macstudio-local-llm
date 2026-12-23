@@ -23,6 +23,7 @@ Campaign: [`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-u
 |---|---|
 | Base model | [thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini): 26.4B total, 3.4B active. Swift fine-tune: [ukisai/Swift-Inkling-2-Mini](https://huggingface.co/ukisai/Swift-Inkling-2-Mini) |
 | Pack | [`ukisai/Swift-Inkling-2-Mini-GGUF`](https://huggingface.co/ukisai/Swift-Inkling-2-Mini-GGUF) `Q4_K_M`, 18.7 GB, revision `9200a6d7c23bbc6f9c4438788855b07ec7a645eb` |
+| Size of the weights | 18.7 GB on disk. 20.0 GB in memory after loading, with the draft (Splash 1.7.7, median of 10 starts). Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory). |
 | Draft | `incoai/Inkling-2-Mini-DFlash2`, revision `4f9088ea66c21f2b99ed657d1941c306b03e84d2`. With `--offline`, pass `--draft-model` and `--draft-revision` |
 | Runtime | Splash 1.7.7, `--verify-rows auto` |
 | Bench arms | `i2sj`, or pack `i2s` with the `rc2` and `rc2s` arms |

@@ -21,6 +21,8 @@
 |---|---|---|---|---|---|---|---|
 | `text-embedding-nomic-embed-text-v1.5` | GGUF conversion (exact conversion repo not recorded; not in current LM Studio store — verify repo before re-downloading) | GGUF | Q4_K_M | 84 MB | LM Studio | 🟢 ACTIVE | Embeddings endpoint for RAG |
 
+**In memory after loading:** not recorded. Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory).
+
 ## Architecture & spec notes
 - BERT-family encoder, not a generative model — served via `/v1/embeddings`, not chat completions.
 - **Task prefixes are required** for correct behavior: `search_document:` (indexing), `search_query:` (queries), plus `clustering:` / `classification:` — omitting them degrades retrieval quality (HF card).

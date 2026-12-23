@@ -275,6 +275,7 @@ A reader cannot judge a comparison without the exact stack of each side. This ru
   | Model | Name and maker, total and active parameters, n-gram embedding and MTP parameters, experts, layers, native context and license, as the maker's model card states them |
   | Weights | Base or the name of the fine-tune, repository and revision |
   | Quantization | The format and level, and the n-gram table when it differs |
+  | Size | GB on disk, and GB in memory after loading with the engine version ([how to measure](#weight-size-on-disk-and-in-memory)) |
   | LoRA or adapter | Repository, revision, and merged or applied at runtime; leave it out when there is none |
   | Draft or MTP | The draft model and revision, or the MTP head |
   | Engine | Name and exact version of the engine or runtime; a commit for a build of main |
@@ -287,10 +288,31 @@ A reader cannot judge a comparison without the exact stack of each side. This ru
   writes the section and the effort line, also after a renderer rebuilt the page. The CI check
   `.github/workflows/reports.yml` fails when a page is stale or has no entry.
 - A new model needs an entry in `catalog.models` with the numbers of its model card. A new pack needs an entry in
-  `catalog.weights` with `tune`, `arch`, `repo`, `rev` and `quant`. The CI check fails without them. If you calculate a
+  `catalog.weights` with `tune`, `arch`, `repo`, `rev`, `quant`, `disk` and `memory`. The CI check fails without `tune`,
+  `arch`, `disk` or `memory`. If you calculate a
   parameter count, write the calculation in a comment.
 - `without_stack` in that file is for pages with no model comparison and for dashboards older than this rule
   (2026-12-23). A new report does not go there. When you update one of the older dashboards, move it to `pages`.
+
+## Weight size on disk and in memory
+
+Every benchmark and every model card states the size of the weights on disk and in memory. A benchmark is a page of
+`reports/`, a claude.ai artifact, or a `results/summary.md` that gives results of a model. A report that compares memory
+also has both sizes in its comparison table, not only in the full stack.
+
+- **On disk:** the sum of the weight files of the pack, in GB (1e9 bytes). Leave out the vision projector and a draft model
+  in another repository. If the pack has an n-gram table, state how much of the total it is.
+- **In memory:** the growth of wired memory from before the server start to the end of the load, before the first prompt.
+  It includes the draft and the engine buffers. It does not include the conversation, or an n-gram table that the engine
+  reads from the SSD. Get it with `python3 tools/reports/memory_after_load.py <repo folder>`, which reads the samples of
+  the campaigns.
+- Name the engine version beside the memory. The same Swift 1.5 pack takes 100.9 GB on Splash 1.4.0, which keeps the
+  n-gram table in memory, and 71.7 GB on Splash 1.7.8, which reads it from the SSD.
+- Do not calculate the memory from the disk size. Do not use the peak of a test in its place: the peak includes the
+  conversations, so give it a separate line.
+- An older record can hold another measure, such as "resident". Keep it and name the measure.
+- Write "not recorded" when no record has the value.
+- In a model card, put both in the table of the variant. Add them to `docs/models/README.md` too.
 
 ## Conventions
 

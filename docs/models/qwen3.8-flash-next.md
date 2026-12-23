@@ -47,6 +47,7 @@ Official slots (2026-12-22): Swift 1.5 is slot 2 (reduced thinking) of Flash-Nex
 |---|---|
 | Runtime | Splash **1.8.2** — `~/.local/opt/qwen38/splash-v1.8.2/bin/splash`. Rollback: 1.7.8 with the previous pack, see below |
 | Weights | Pack `t8`: `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8`, built by [`build-pack.sh`](../../bench/flashnext-ngram-q8-2026-12/scripts/build-pack.sh) in the Hugging Face cache (123 GB with the `Q8_0` table; two of the three shards are APFS clones). Source: [`ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF`](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF) `IQ4_XS`, revision `0142554c963a8653912c0c8283f05f13f63653f3` with the `Q8_0` table of the same repo's `Q5_K_L` pack. DFlash2 draft that Splash selects |
+| Size of the weights | 123.3 GB on disk, of which 54.4 GB is the n-gram table. 71.6 GB in memory after loading (Splash 1.8.2, median of 19 starts). [Other packs](#size-of-the-weights-by-pack) |
 | Endpoint | `http://<rig>:8585/v1` (OpenAI-compatible) and `http://<rig>:8585/v1/messages` (Anthropic) |
 | API model id | `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS`. The server also accepts the previous id, `ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS` (`--served-model-name`); responses carry the new id |
 | Launcher | [`tools/scripts/serve-flashnext-splash.sh`](../../tools/scripts/serve-flashnext-splash.sh) (profiles `256k` default, `512k`, `1m`; `--print` shows the command) |
@@ -121,6 +122,26 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude
 - Terminal-Bench 2.1 in the model card uses `temperature=1` and `top_p=1`. That is a benchmark setting, not the
   daily one.
 
+## Size of the weights by pack
+
+| Pack | On disk | In memory after loading |
+|---|---:|---:|
+| Swift 1.5 `IQ4_XS`, `Q8_0` n-gram table (the driver) | 123.3 GB | 71.6 GB (Splash 1.8.2) |
+| Swift 1.5 `IQ4_XS`, `IQ4_NL` n-gram table | 97.7 GB | 71.9 GB (Splash 1.8.2), 71.7 GB (1.7.8), 72.5 GB (1.6.1), 100.9 GB (1.4.0) |
+| Swift 1.5 MLX 4.7 bpw | 106.7 GB | 77.4 GB (mlx-serve 26.10.3) |
+| Swift 1.5 GSQ-RCO `Q2_0` | 66.6 GB | not recorded |
+| Heretic v2 `z4`, `IQ4_XS-plus` | 94.7 GB | 74.7 GB (Splash 1.6.1) |
+| Heretic v2 `z8`, `Q8_0` n-gram table | 120.3 GB | 74.3 GB (Splash 1.8.2) |
+| Huihui abliterated v2 `IQ3_S` | 83.7 GB | 59.1 GB (Splash 1.6.1) |
+| SC117 abliterated `IQ3_S` | 83.6 GB | 58.9 GB (Splash 1.6.1) |
+| Base `UD-IQ4_XS` | 93.7 GB | 103.2 GB (Splash 1.4.0) |
+| Base iQ-MLX 4.7 bpw | 107.3 GB | 76.1 GB (mlx-serve 26.10.3) |
+| Base mixed 4/8-bit | 107.3 GB | not recorded |
+| Base MTPLX Optimized-Speed | 115.0 GB | not recorded |
+| Base `qwen38-q4k` (ds4) | 177.3 GB | not recorded |
+
+Splash 1.4.0 keeps the n-gram table in memory. Splash 1.6.1 and later read it from the SSD. Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory).
+
 ## Rollback driver configuration (mlx-serve 26.10.1)
 
 | Item | Value |
@@ -131,6 +152,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude
 | Secondary driver (rollback) | [`ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw`](https://huggingface.co/ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw) rev `dafff5c` (HEAD on HF as of 2026-10-12), in the same cache directory; start the launcher with `FLASHNEXT_MODEL=<that path>`. Reference arm for runtime A/B tests |
 | License | Swift Open License v1.0 (free up to US$ 1M annual revenue; above that, a Swift Enterprise License) on top of the Qwen Community License 1.0 |
 | Quant | Swift 1.5: calibrated 4-bit experts + 8-bit spine, same layout as the iQ pack; its n-gram table differs from the iQ pack (different LFS hash), so it is a separate 107 GB download. iQ pack (rollback): same layout as mixed-4/8 (experts 4-bit, non-expert weights 8-bit), experts calibrated with an importance matrix (`imatrix-weighted affine`); n-gram table identical to mixed-4/8, memory-mapped from SSD. The mixed-4-8bit pack is deprecated upstream since 2026-10-06 |
+| Size of the weights | Swift 1.5: 106.7 GB on disk, 77.4 GB in memory after loading. iQ pack: 107.3 GB on disk, 76.1 GB in memory. The n-gram table is 32.0 GB of each. Both memory values are from mlx-serve 26.10.3 |
 | Endpoint | `http://<rig>:11234/v1` (OpenAI-compatible); `/metrics` (Prometheus) |
 | API model id | the weights directory name above (read it from `/v1/models`) |
 | Launcher | [`tools/scripts/serve-flashnext-daily-driver.sh`](../../tools/scripts/serve-flashnext-daily-driver.sh) |
