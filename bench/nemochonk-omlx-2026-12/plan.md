@@ -274,16 +274,16 @@ A branch já tem o merge da `main` de 21/12 (`7a82da47`), com o `queue.sh` que a
 
 ### Task 3: Pré-voo e smoke no rig
 
-- [ ] **Step 1:** Criar o worktree no rig (seção "Execução"). Conferir que nenhuma outra fila usa o rig: `pgrep -fl "queue.sh|start.sh"` não devolve nada.
-- [ ] **Step 2:** Rodar `bash scripts/download.sh`. Conferir os kernels nativos: `~/.local/opt/qwen38/omlx-v0.8.8/bin/python -c "from omlx.custom_kernels import native_kernel_status; print(native_kernel_status())"`. Gravar a saída, a versão do MLX e `sysctl iogpu.wired_limit_mb` em `results/etapa0-preflight.md`.
-- [ ] **Step 3:** Rodar `bash scripts/smoke.sh ncx`. O smoke sobe o `ncx` a 262144 e confere, nesta ordem:
+- [x] **Step 1:** Criar o worktree no rig (seção "Execução"). Conferir que nenhuma outra fila usa o rig: `pgrep -fl "queue.sh|start.sh"` não devolve nada.
+- [x] **Step 2:** Rodar `bash scripts/download.sh`. Conferir os kernels nativos: `~/.local/opt/qwen38/omlx-v0.8.8/bin/python -c "from omlx.custom_kernels import native_kernel_status; print(native_kernel_status())"`. Gravar a saída, a versão do MLX e `sysctl iogpu.wired_limit_mb` em `results/etapa0-preflight.md`.
+- [x] **Step 3:** Rodar `bash scripts/smoke.sh ncx`. O smoke sobe o `ncx` a 262144 e confere, nesta ordem:
   1. `GET /health` devolve `healthy` em até 10 min, sem API key;
   2. `pin_context.py --want 262144` sai com 0, e `reasoning_levels` é `["low", "high", "max"]`;
   3. a agulha a 32K sai certa, e o `usage` tem `prompt_tokens_details.cached_tokens`;
   4. o log `logs/omlx/<run>/logs/server.log` tem uma linha `MTP[`, e a requisição com `top_p 0.95` e `top_k 20` roda com o sampling do servidor;
   5. uma chamada com `tool_choice: "required"` devolve uma tool call com JSON válido;
   6. uma segunda requisição com o mesmo prefixo tem `cached_tokens` ≥ 0,90 do prompt.
-- [ ] **Step 4:** Gravar `results/etapa1-smoke.md` com o resultado de cada item, o tempo de carga, o wired no pico e o nome do campo de thinking no stream. Se o item 4 não puder ser conferido pelo log, comparar duas respostas com `seed` fixo, uma com o sampling da sonda e outra sem sampling. Se um item falhar, parar e perguntar ao usuário.
+- [x] **Step 4:** Gravar `results/etapa1-smoke.md` com o resultado de cada item, o tempo de carga, o wired no pico e o nome do campo de thinking no stream. Se o item 4 não puder ser conferido pelo log, comparar duas respostas com `seed` fixo, uma com o sampling da sonda e outra sem sampling. Se um item falhar, parar e perguntar ao usuário.
 
 ### Task 4: Fila principal
 

@@ -5,12 +5,24 @@
  "t_turno_ratio": {},
  "rules": {
   "load": {
-   "pass": null,
-   "missing": "smoke-ncx.json is empty or not JSON"
+   "pass": true,
+   "failed": [],
+   "unverified": [
+    "effort_max",
+    "sampling_forced"
+   ]
   },
   "memory": {
-   "pass": null,
-   "missing": "logs/ncx-*-mem.jsonl"
+   "pass": true,
+   "wired_peak_gb": 63.71,
+   "swap_delta_gb": 0.0,
+   "refused": 0,
+   "starts": {
+    "ncx-262144-t1.0-smoke": {
+     "wired_peak_gb": 63.71,
+     "swap_delta_gb": 0.0
+    }
+   }
   },
   "speed": {
    "pass": null,
