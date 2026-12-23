@@ -29,6 +29,8 @@ Required in every manifest: `id`, `title`, `status`, `track`, `created`.
   read, as the result files record them. `runtime.py --write` sets them too.
 - Optional text: `question`, `verdict`, `notes`. Quote a value that contains a colon or starts with a number.
 - Optional lists: `models`, `runtimes`, `depends_on` (campaign ids), `metrics`, `parts`.
+- `models` has `qwen3.8-flash-next` for every Flash-Next campaign. Add `swift-1.5-flash-next` when an arm ran the Swift 1.5
+  weights (AGENTS.md, "Model names"), and name the weights in `question` and `verdict`.
 - `metrics` entries have `name`, `value` (number or string), `unit` and optional `context`.
 - `parts` entries have `plan`, `title`, `status` and optional `verdict`. Use `parts` when one campaign has several plans.
 - `links` has `plans`, `reports`, `demos`, `prs`, `references`, `summary` and `branch`.

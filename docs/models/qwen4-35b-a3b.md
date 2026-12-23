@@ -2,7 +2,7 @@
 
 > **Status: 🟡 Specialist candidate, decision open (2026-12-16).** The re-test with the provider parameters
 > ([`bench/qwen4-vs-flashnext-2026-12/results/summary.md`](../../bench/qwen4-vs-flashnext-2026-12/results/summary.md))
-> keeps the [Flash-Next driver](qwen3.8-flash-next.md). The chosen arm is UD-Q6_K_XL at effort `high`. It is faster
+> keeps the [Flash-Next driver](qwen3.8-flash-next.md) (Swift 1.5). The chosen arm is UD-Q6_K_XL at effort `high`. It is faster
 > than the driver in 3D, long context and vision, ties in agent coding (Terminal-Bench 2.1 58/89 against 57/89), and
 > loses in animation. It passes the tool-call rule (20/20) and fails the language rule (1 of 30 Portuguese answers
 > with a foreign script, against 0 of 30). With the LPFchan language LoRA on Splash 1.8.1 it leaks in 1 of 90 answers
@@ -46,7 +46,7 @@ Web and Reddit research (Q6+ quants, less verbose variants, use cases, benchmark
 
 ## Measured in the specialist campaign (2026-12-09 to 15, Splash 1.7.8, provider parameters, Q6 at effort `high`)
 
-| Measure | Qwen4 Q6 | Flash-Next driver |
+| Measure | Qwen4 Q6 | Flash-Next driver (Swift 1.5) |
 |---|---:|---:|
 | Decode at 32K / 128K (tok/s) | 195 / 210 | 115 / 110 |
 | Cold first prompt at 32K / 128K | 16.3 / 79.7 s | 33.1 / 160.8 s |
@@ -126,13 +126,13 @@ The 60-task comparison has not started. A 3-task check ran first:
 
 - **Qwen4 Q6:** 1 of 3 passed. The other two hit the 3600 s agent limit. The pass (`serverpod__skills-30`) is flagged:
   the agent ran `git fetch` on the source repository on GitHub. At this pace, 60 tasks take about 47 h.
-- **Flash-Next:** no result. The memory guard (8 GB free) stopped the first task at 112K tokens of context, with
+- **Flash-Next (Swift 1.5):** no result. The memory guard (8 GB free) stopped the first task at 112K tokens of context, with
   87.0 GB wired and Docker on the same Mac. Swap did not grow.
 - Short server check on 1.8.2: tool call, coherence and prefix cache pass on both models.
 
 ## Measured (2026-12-07 and 08, M4 Max 128 GB, temperature 1.0, effort `xhigh`)
 
-| Measure | Qwen4-35B-A3B | Flash-Next driver |
+| Measure | Qwen4-35B-A3B | Flash-Next driver (Swift 1.5) |
 |---|---:|---:|
 | T_turno at 32K / 128K / 256K | 3.4 / 3.2 / 3.5 s | 5.9 / 6.1 / 6.1 s |
 | Decode at 32K / 128K / 256K (tok/s) | 196 / 217 / 193 | 114 / 112 / 113 |

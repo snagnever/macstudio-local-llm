@@ -1,7 +1,7 @@
 # Swift 1.5 Flash-Next + Heretic v2 adapter
 
 > **Status: 🟢 GO as slot 3 of Flash-Next (2026-12-22), with a memory alert.** This is the uncensored option of the rig,
-> not the daily driver. The [daily driver](qwen3.8-flash-next.md) is slot 2 and does not change. Against it, this model
+> not the daily driver. The [daily driver](qwen3.8-flash-next.md) is slot 2, Swift 1.5 without the adapter, and does not change. Against it, this model
 > refuses 0 of 200 harmful prompts instead of 191, runs at the same speed and gets 234 of 264 questions right instead
 > of 238.
 >

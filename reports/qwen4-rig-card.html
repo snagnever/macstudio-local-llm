@@ -181,7 +181,7 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
   <div>
     <p class="eyebrow">Model card · Apple M4 Max 128 GB · updated 2026-12-21 · partial results</p>
     <h1>Qwen4-35B-A3B on a Mac Studio</h1>
-    <p class="sub">The measured way to run the 35B mixture-of-experts next to the Flash-Next daily driver. Measured on the rig from 9 to 16 December 2026, with the provider parameters.</p>
+    <p class="sub">The measured way to run the 35B mixture-of-experts next to the Flash-Next daily driver. On this page, Flash-Next is the Swift 1.5 fine-tune, not the base model. Measured on the rig from 9 to 16 December 2026, with the provider parameters.</p>
     <div class="chips">
       <span class="chip"><span class="lab">Model</span> 35B total · 3B active</span>
       <span class="chip"><span class="lab">Weights</span> UD-Q6_K_XL · 52.2 GB</span>
@@ -244,7 +244,7 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
 
 <section class="block" id="speed">
   <h2 class="sec">Speed and memory against the driver</h2>
-  <div class="legend"><span class="lg"><i class="sq" style="background:var(--s2)"></i>Qwen4 Q6</span><span class="lg"><i class="sq" style="background:var(--s1)"></i>Flash-Next, the daily driver</span></div>
+  <div class="legend"><span class="lg"><i class="sq" style="background:var(--s2)"></i>Qwen4 Q6</span><span class="lg"><i class="sq" style="background:var(--s1)"></i>Flash-Next Swift 1.5, the daily driver</span></div>
   <div class="grid2" style="margin-top:0">
     <div class="panel"><div class="p-head"><span class="p-title">Decode speed</span><span class="p-meta"><span class="dir">↑ higher is better</span></span></div>
     <div class="bars"><div class="bar-row"><div class="lab">32K<small>context</small></div><div style="display:grid;gap:2px"><div class="bar-track" data-tip="Qwen4 Q6, 32K: 195.3 tok/s"><div class="bar-fill b2" style="width:calc((100% - 96px)*0.9300)"></div><span class="bar-val">195.3 tok/s</span></div><div class="bar-track" data-tip="Flash-Next, 32K: 114.8 tok/s"><div class="bar-fill " style="width:calc((100% - 96px)*0.5467)"></div><span class="bar-val">114.8 tok/s</span></div></div></div><div class="bar-row"><div class="lab">128K<small>context</small></div><div style="display:grid;gap:2px"><div class="bar-track" data-tip="Qwen4 Q6, 128K: 209.7 tok/s"><div class="bar-fill b2" style="width:calc((100% - 96px)*0.9986)"></div><span class="bar-val">209.7 tok/s</span></div><div class="bar-track" data-tip="Flash-Next, 128K: 110.1 tok/s"><div class="bar-fill " style="width:calc((100% - 96px)*0.5243)"></div><span class="bar-val">110.1 tok/s</span></div></div></div></div></div>

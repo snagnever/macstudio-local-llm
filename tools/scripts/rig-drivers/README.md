@@ -8,9 +8,9 @@ Each main driver has three slots:
 
 | Slot | Qwen4-35B-A3B | Flash-Next |
 |---|---|---|
-| 1. Base | `serve-qwen4-35b.sh base` | no file on the rig |
+| 1. Base | `serve-qwen4-35b.sh base` | no file on the rig (Flash-Next base) |
 | 2. Reduced thinking | `serve-qwen4-35b.sh reduced` | `serve-flashnext.sh` (Swift 1.5, the daily driver) |
-| 3. Heretic + reduced thinking | `serve-qwen4-35b.sh heretic` | `serve-flashnext-heretic.sh` (port 8586) |
+| 3. Heretic + reduced thinking | `serve-qwen4-35b.sh heretic` | `serve-flashnext-heretic.sh` (Swift 1.5 with the Heretic v2 adapter, port 8586) |
 
 The rig serves one model at a time. Stop the running server before you start another slot. Flash-Next slot 3 uses port
 8586, the other slots use 8585. Slot 3 of each driver has no safety behavior.

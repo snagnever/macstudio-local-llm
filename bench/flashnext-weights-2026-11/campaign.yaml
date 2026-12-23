@@ -12,6 +12,7 @@ question: Does any alternative Flash-Next GGUF weight beat the Swift 1.5 IQ4_XS 
 verdict: 'Swift 1.5 IQ4_XS stays the rig weight: no other weight meets the candidate rule, all spend 1.09 to 7.75 times its median tokens on gpqa and livecodebench, and ThinkingCap does not load on Splash 1.5.0 or 1.6.0.'
 models:
 - qwen3.8-flash-next
+- swift-1.5-flash-next
 runtimes:
 - splash-1.5.0
 machine: rig

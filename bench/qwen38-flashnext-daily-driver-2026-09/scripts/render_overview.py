@@ -226,7 +226,7 @@ OCT_TEXT = [
      "<h1>Qwen3.8-Flash-Next, October 2026: four runtimes</h1>"),
     ("""<p class="sub">Picks the most responsive setup for daily use. The cache, correctness, swap and server
     gates eliminate candidates. Among those that pass, T_turn at 32K and 128K decides. Decode only breaks ties.</p>""",
-     """<p class="sub">The October 2026 stack on one rig: mlx-serve 26.10.1, oMLX 0.7.0, MTPLX 2.12.2 and ds4, each
+     """<p class="sub">The October 2026 stack on one rig, with the base weights (not the Swift 1.5 fine-tune): mlx-serve 26.10.1, oMLX 0.7.0, MTPLX 2.12.2 and ds4, each
     with its own quant. The cache, correctness, swap and server gates eliminate candidates. Among those that pass,
     T_turn at 32K and 128K decides. Speed, cache and memory; the Quality tab adds a cheap quality check.</p>"""),
     ('placeholder="e.g. mlx-serve, oQ4e, c3"', 'placeholder="e.g. mlx-serve, oQ4e, ds4"'),

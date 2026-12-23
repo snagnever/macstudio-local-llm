@@ -115,5 +115,5 @@ Plans: [2026-05-20-gemma-4-phase-2.md](../../bench/gemma-4-phase2/plan.md) · [t
 - **2026-05-29** — Terminal-Bench 2.0 Phase B leg B1: **4.5 %** — confirmed 4B agentic floor; FIM / quick-call verdict unchanged.
 - **2026-09-16** — As the `s3` control of the MiniCPM5 support campaign: serving it on the rig
   required `mlx_vlm 0.7.1` (see Client configuration); under continuous concurrency it cost the
-  Flash-Next driver **+65,5 % `T_turno` at 32K** and **+48,7 % at 128K** (wired 117 GB) — the
+  Flash-Next driver (base weights) **+65,5 % `T_turno` at 32K** and **+48,7 % at 128K** (wired 117 GB) — the
   worst of the three support candidates. Details: [campaign results](../../bench/minicpm5-2b-support-2026-09/results/etapa2.md).

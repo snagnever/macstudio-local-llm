@@ -12,6 +12,7 @@ question: Does Swift 1.5 keep the quality of the iQ-MLX-4.7bpw pack and reach th
 verdict: Swift 1.5 passes all three gates and becomes the Flash-Next daily driver, reaching the final answer 2 to 3 times faster on reasoning suites with equal or lower T_turno.
 models:
 - qwen3.8-flash-next
+- swift-1.5-flash-next
 runtimes:
 - mlx-serve-26.10.1
 machine: rig

@@ -83,7 +83,7 @@ Runtime: `optiq serve` 0.5.8 (venv isolado em `~/.local/opt/minicpm5-support/ven
 | tool call → `tool_calls` | sim | sim |
 | `:no-think` suprime o reasoning | sim (47 vs 105–112 tokens) | sim |
 
-Concorrência (driver Flash-Next + suporte gerando em laço, `T_turno` do driver):
+Concorrência (driver Flash-Next base, mixed-4/8, + suporte gerando em laço, `T_turno` do driver):
 
 | arranjo | 32K | 128K | 256K | 512K |
 |---|---:|---:|---:|---:|
