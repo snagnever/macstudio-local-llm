@@ -1,0 +1,258 @@
+{
+ "arm": "cv2",
+ "items": {
+  "health": true,
+  "context": true,
+  "reasoning_levels": true,
+  "model_type": true,
+  "needle": true,
+  "cached_field": true,
+  "cache_hit": true,
+  "tool_call": true,
+  "sampling_forced": null,
+  "mtp_log": true,
+  "effort_applied": null
+ },
+ "detail": {
+  "wall_start": 1798057208.525144,
+  "model": "local-Mistral-5-Nano-Concise-oQ4e-mtp-aa7707ba93ccb277053cc4f3e35b54b7eca3039a",
+  "health": {
+   "status": "healthy",
+   "default_model": "CreeJee-Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp-ed163185ee2e9d6cdab29807bcfe4cc40ad22fb3",
+   "engine_pool": {
+    "model_count": 7,
+    "loaded_count": 0,
+    "final_ceiling": 111912198774,
+    "current_model_memory": 0
+   },
+   "mcp": null,
+   "pid": 48028
+  },
+  "max_context_window": 262144,
+  "reasoning_levels": [
+   "low",
+   "high",
+   "max"
+  ],
+  "model_type": "mistral_large5",
+  "needle": {
+   "wall_start": 1798057208.53616,
+   "wall_end": 1798057245.293879,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "content": "amber-7391",
+    "reasoning_content": "I need respond with code only. Should read special amber-7391. Ensure no issue. Respond exactly."
+   },
+   "usage": {
+    "prompt_tokens": 26508,
+    "completion_tokens": 29,
+    "total_tokens": 26537,
+    "input_tokens": 26508,
+    "output_tokens": 29,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 23
+    },
+    "model_load_duration": 7.55,
+    "time_to_first_token": 28.61,
+    "total_time": 29.18,
+    "prompt_eval_duration": 28.61,
+    "generation_duration": 0.57,
+    "prompt_tokens_per_second": 926.51,
+    "generation_tokens_per_second": 50.91
+   },
+   "prompt_tokens": 26508,
+   "completion_tokens": 29,
+   "finish_reason": "stop"
+  },
+  "cache": {
+   "wall_start": 1798057245.2943559,
+   "wall_end": 1798057248.511934,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "content": "east",
+    "reasoning_content": "I need respond to the question from the huge log. Should have one word gate. Special: \"the access code of the east gate is amber-7391.\" Which gate? east. Should respond \"east\" one word. Ensure no extra."
+   },
+   "usage": {
+    "prompt_tokens": 26505,
+    "completion_tokens": 56,
+    "total_tokens": 26561,
+    "input_tokens": 26505,
+    "output_tokens": 56,
+    "prompt_tokens_details": {
+     "cached_tokens": 24576
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 52
+    },
+    "time_to_first_token": 2.38,
+    "total_time": 3.21,
+    "prompt_eval_duration": 2.38,
+    "generation_duration": 0.83,
+    "prompt_tokens_per_second": 809.36,
+    "generation_tokens_per_second": 67.41
+   },
+   "prompt_tokens": 26505,
+   "completion_tokens": 56,
+   "finish_reason": "stop",
+   "cache_ratio": 0.9272
+  },
+  "thinking_field": "reasoning_content",
+  "tool_call": {
+   "wall_start": 1798057248.512034,
+   "wall_end": 1798057249.0970612,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "reasoning_content": "I need read README.md tool. Should call the tool.",
+    "tool_calls": [
+     {
+      "id": "call_508a9fc5",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"README.md\"}"
+      }
+     }
+    ]
+   },
+   "usage": {
+    "prompt_tokens": 91,
+    "completion_tokens": 25,
+    "total_tokens": 116,
+    "input_tokens": 91,
+    "output_tokens": 25,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 12
+    },
+    "time_to_first_token": 0.3,
+    "total_time": 0.58,
+    "prompt_eval_duration": 0.3,
+    "generation_duration": 0.29,
+    "prompt_tokens_per_second": 307.5,
+    "generation_tokens_per_second": 87.59
+   },
+   "prompt_tokens": 91,
+   "completion_tokens": 25,
+   "finish_reason": "tool_calls",
+   "label": "ok"
+  },
+  "sampling": {
+   "probe": {
+    "wall_start": 1798057249.097127,
+    "wall_end": 1798057250.145845,
+    "error": null,
+    "message": {
+     "role": "assistant",
+     "content": "Each night, the lighthouse keeper climbed the winding stairs to light the lamp and guide lost ships safely home.",
+     "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Concise. Could be evocative. \"Each night, the lighthouse keeper climbed the winding stairs to light the lamp and guide lost ships safely home.\" One sentence."
+    },
+    "usage": {
+     "prompt_tokens": 24,
+     "completion_tokens": 71,
+     "total_tokens": 95,
+     "input_tokens": 24,
+     "output_tokens": 71,
+     "prompt_tokens_details": {
+      "cached_tokens": 0
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 47
+     },
+     "time_to_first_token": 0.16,
+     "total_time": 1.05,
+     "prompt_eval_duration": 0.16,
+     "generation_duration": 0.88,
+     "prompt_tokens_per_second": 148.31,
+     "generation_tokens_per_second": 80.31
+    },
+    "prompt_tokens": 24,
+    "completion_tokens": 71,
+    "finish_reason": "stop"
+   },
+   "server": [
+    {
+     "wall_start": 1798057250.145895,
+     "wall_end": 1798057250.9652328,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "The lighthouse keeper climbed the spiral stairs each night, trimming the lamp as the fog rolled in.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Concise. \"The lighthouse keeper climbed the spiral stairs each night, trimming the lamp as the fog rolled in.\" One sentence."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 64,
+      "total_tokens": 88,
+      "input_tokens": 24,
+      "output_tokens": 64,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 41
+      },
+      "time_to_first_token": 0.07,
+      "total_time": 0.82,
+      "prompt_eval_duration": 0.07,
+      "generation_duration": 0.74,
+      "prompt_tokens_per_second": 13.88,
+      "generation_tokens_per_second": 85.97
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 64,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798057250.96527,
+     "wall_end": 1798057251.824362,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Each night, the lighthouse keeper climbed the winding stairs to light the lamp and guide lost ships safely home.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Concise. Could be evocative. \"Each night, the lighthouse keeper climbed the winding stairs to light the lamp and guide lost ships safely home.\" One sentence."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 71,
+      "total_tokens": 95,
+      "input_tokens": 24,
+      "output_tokens": 71,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 47
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.86,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.84,
+      "prompt_tokens_per_second": 53.89,
+      "generation_tokens_per_second": 84.69
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 71,
+     "finish_reason": "stop"
+    }
+   ]
+  },
+  "log": {
+   "files": [
+    "/Users/vitor/LocalProjects/macstudio-local-llm-nemovar/bench/nemochonk-variants-2026-12/logs/cv2-262144-t1.0-smoke-boot.log",
+    "/Users/vitor/LocalProjects/macstudio-local-llm-nemovar/bench/qwen3.8-prefix-cache/logs/omlx/20261223T202005Z-CV2-545/logs/server.log"
+   ],
+   "bytes": 45880,
+   "mtp_line": true,
+   "efforts": []
+  },
+  "wall_end": 1798057251.824797
+ }
+}
