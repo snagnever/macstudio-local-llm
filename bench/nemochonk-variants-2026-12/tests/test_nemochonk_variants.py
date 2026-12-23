@@ -75,7 +75,8 @@ def test_the_launcher_serves_the_pack_of_the_arm(arm):
     assert r.returncode == 0, r.stderr
     profile = json.loads(next(l for l in r.stdout.splitlines() if l.startswith("profile="))[len("profile="):])
     want = mod("arms").pack_name(arm)
-    assert Path(profile["model_dir"]).name == want
+    # not "model_dir": the profile has it only on a host without the pack
+    assert f"{profile['model']['repository'].replace('/', '-')}-{profile['model']['revision']}" == want
     served = next(l for l in r.stdout.splitlines() if l.startswith("model_select: ")).split(": ")[1]
     served = re.sub("-MISSING$", "", served)
     # run-candidate.sh looks for the control by the short form of its revision
