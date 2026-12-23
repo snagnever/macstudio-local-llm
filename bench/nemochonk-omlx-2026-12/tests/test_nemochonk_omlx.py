@@ -264,7 +264,7 @@ def test_speed_rule_applies_the_gates_at_256k(tmp_path, kw):
 
 
 def everything(root, arm="ncx", gpqa=43, lcb=48, he=145, rows=264, speed_ok=True, tool_right=20, thinking_only=0,
-               longctx_right=16, leaks=0, cc=(True, True), smoke=True):
+               longctx_right=8, leaks=0, cc=(True, True), smoke=True):
     """A complete set of results of one arm; each keyword breaks one rule."""
     D = mod("decide")
     items = {k: smoke for k in D.LOAD_ITEMS}
@@ -277,7 +277,7 @@ def everything(root, arm="ncx", gpqa=43, lcb=48, he=145, rows=264, speed_ok=True
           turns + [{"record_type": "verdict", "correct": i < tool_right} for i in range(20)])
     for band in (131072, 262144):
         jsonl(root / "results" / "longctx" / f"{arm}-262144-{band}.jsonl",
-              [{"record_type": "longctx", "correct": i < longctx_right} for i in range(16)])
+              [{"record_type": "longctx", "correct": i < longctx_right} for i in range(8)])
     left = rows
     for suite, n, right in (("gpqa", 50, gpqa), ("livecodebench", 50, lcb), ("humaneval", 164, he)):
         keep = n if suite != "humaneval" else n - (264 - rows)
@@ -328,7 +328,7 @@ def test_partial_battery_has_no_verdict(tmp_path):
 
 
 @pytest.mark.parametrize("kw,rule", [({"tool_right": 18}, "tool_calls"), ({"thinking_only": 1}, "tool_calls"),
-                                     ({"longctx_right": 15}, "long_context"), ({"leaks": 2}, "language"),
+                                     ({"longctx_right": 7}, "long_context"), ({"leaks": 2}, "language"),
                                      ({"cc": (True, False)}, "claude_code"), ({"smoke": False}, "load")])
 def test_each_rule_can_fail_alone(tmp_path, kw, rule):
     assert final(tmp_path, **kw) == 1
