@@ -37,7 +37,8 @@
       "verdict": "Second-model candidate, not a driver. On oMLX 0.8.8 at 256K the ncx arm passes load, memory (71.4 GB wired peak), tool calls (20/20), long context (16/16), quality (235 vs 236 of 264), language and Claude Code, and fails speed: T_turno is 1.278x the t8k driver at 128K and 1.416x at 256K. Effort high (nch) gives 236 of 264 with 0.41x the thinking tokens and 0.41x the generation time of ncx. The Flash-Next driver stays.",
       "models": [
         "nemochonk-nano-95b-a7b",
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "omlx-0.8.8"
