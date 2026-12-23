@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Start the official Flash-Next slot on Splash 1.8.2: Swift 1.5 IQ4_XS with the Q8_0 n-gram table. This is slot 2
-# (reduced thinking) of Flash-Next and the daily driver of the rig since 2026-12-17. Slots 1 and 3 have no file yet.
+# (reduced thinking) of Flash-Next and the daily driver of the rig since 2026-12-17. Slot 3 is
+# serve-flashnext-heretic.sh. Slot 1 has no file yet.
 # The command equals tools/scripts/serve-flashnext-splash.sh, which holds the measurement notes of each profile.
 # usage: serve-flashnext.sh [256k|512k|1m] [--print]
 # Overrides: FLASHNEXT_SPLASH_BIN, FLASHNEXT_SPLASH_HOST (default 0.0.0.0), FLASHNEXT_SPLASH_PORT (default 8585),

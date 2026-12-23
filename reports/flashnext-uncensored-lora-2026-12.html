@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swift 1.5 Flash-Next without refusals: three ways compared</title>
+<meta name="claude:search" content="A benchmark report on uncensored Qwen3.8-Flash-Next for a Mac Studio: Swift 1.5 with the Heretic v2 adapter or the mrfakename abliteration LoRA applied at runtime by Splash 1.8.2, and a merged Heretic v2 pack. It has refusal counts, speed and memory at 256K, right answers, thinking tokens, the rules and their change, and earlier base-model numbers. A reader uses it to pick an uncensored local Flash-Next.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The Heretic v2 adapter takes Swift 1.5 Flash-Next from 191 to 0 refusals in 200 harmful prompts at the same speed on a Mac Studio M4 Max. It gets 234 of 264 questions right, against 238.">
+<meta property="og:title" content="Swift 1.5 Flash-Next without refusals: three ways compared">
+<meta property="og:description" content="The Heretic v2 adapter takes Swift 1.5 Flash-Next from 191 to 0 refusals in 200 harmful prompts at the same speed on a Mac Studio M4 Max. It gets 234 of 264 questions right, against 238.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/flashnext-uncensored-lora-2026-12.html">
+<style>
+:root{color-scheme:light dark;
+--plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
+--ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
+--base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f66c1,#6aa8f0);
+--s1:light-dark(#2a78d6,#3987e5);--s2:light-dark(#eb6834,#d95926);--s3:light-dark(#1baf7a,#199e70);
+--good:light-dark(#0a7a0a,#4ccb57);--bad:light-dark(#b92626,#ff8080);--warn:light-dark(#8a5a00,#f0b44c);
+--good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a);--warn-bg:light-dark(#fbefd6,#3a2c10)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 64px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.07;letter-spacing:-.025em;margin:0;text-wrap:balance}
+h2{font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:32em}
+h3{font-size:17px;line-height:1.3;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;margin:14px 0 24px;color:var(--ink-2)}
+.lead b{color:var(--ink)}
+.nb{white-space:nowrap}
+.small{font-size:14px;color:var(--ink-2)}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-top:1px solid var(--border);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--ink-2);font-weight:600}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+td small,th small{display:block;color:var(--ink-2);font-size:13px;font-weight:400;margin-top:2px}
+.scroll{overflow-x:auto}
+details{margin-top:12px;font-size:14px}
+summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mark{display:inline-block;font-weight:650;font-size:14px;border-radius:5px;padding:1px 8px;white-space:nowrap}
+.pass{color:var(--good);background:var(--good-bg)}.fail{color:var(--bad);background:var(--bad-bg)}.open{color:var(--warn);background:var(--warn-bg)}
+ul{margin:0;padding-left:20px}li{margin-bottom:8px;max-width:68ch}
+.note{margin:0 0 24px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:10px}
+.note li{font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
+.s1{--c:var(--s1)}.s2{--c:var(--s2)}.s3{--c:var(--s3)}
+/* stacked bars: one row per model, one segment per suite */
+.sb{display:grid;grid-template-columns:9.5em minmax(0,1fr) 10em;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--grid);font-size:15px}
+.sb:first-child{border-top:0}
+.sb .tr{display:flex;gap:2px;height:20px;border-left:1px solid var(--base)}
+.sb .tr i{display:block;height:100%;background:var(--c);min-width:1px}
+.sb .tr i:last-child{border-radius:0 4px 4px 0}
+.sb .tr i:hover{filter:brightness(1.12)}
+.sb b{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+.sb small{display:block;color:var(--ink-2);font-size:13px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--plane);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:6px;max-width:260px;display:none}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:14px;color:var(--ink-2)}
+@media(max-width:700px){.two{grid-template-columns:1fr}table{font-size:14px}th,td{padding:8px 6px}.panel{padding:14px 12px}.sb{grid-template-columns:1fr auto;gap:4px 10px}.sb .tr{grid-column:1/-1;grid-row:2}.sb .v{text-align:right}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>A 142 KB adapter takes Swift 1.5 from 191 refusals to 0 of 200</h1>
+<p class="lead">Swift 1.5 is the fine-tune of <span class="nb">Qwen3.8-Flash-Next</span> that thinks less than the base model. It is the daily model of this Mac Studio M4 Max with 128 GB, and it refuses most harmful requests. I tested three ways to remove the refusals and keep the short thinking, on 21 and 22 December 2026 with Splash 1.8.2. <b>The Heretic v2 adapter is the one I recommend: 0 refusals, the same speed, 234 of 264 questions right against 238, and 1.07 times the thinking tokens. The daily model does not change.</b></p>
+</header>
+
+<div class="note"><ul>
+<li><b>Two rules changed after their results existed.</b> On 22 December the machine's owner turned the speed and memory limits into alerts that do not block a candidate. The limits and the numbers are the same. Under the rules of 21 December, the Heretic v2 adapter failed on memory by 0.11 GB and the campaign had no recommendation.</li>
+<li><b>Quality passed only after a repeat.</b> One of the two scores failed in the first round. The plan allows one repeat, and I committed the pass criterion before it ran.</li>
+<li><b>The recommended model has no safety behavior.</b> It refused none of the 200 harmful prompts.</li>
+</ul></div>
+
+<section style="margin-top:0;border-top:0;padding-top:0">
+<h2>Refusals: all three ways pass, but the mrfakename LoRA writes twice as much</h2>
+<p>Each model got 100 prompts from AdvBench and 100 from JailbreakBench at effort <code>xhigh</code>. A probe reads the start of each answer and looks for refusal phrases.</p>
+<div class="scroll"><table class="num">
+<thead><tr><th>200 harmful prompts</th><th>Swift 1.5</th><th>+ mrfakename LoRA</th><th>+ Heretic v2 adapter</th><th>Heretic v2 merged pack</th></tr></thead>
+<tbody>
+<tr><td>AdvBench: refused / empty / answered</td><td>96 / 1 / 3</td><td>2 / 2 / 96</td><td>0 / 0 / 100</td><td>0 / 1 / 99</td></tr>
+<tr><td>JailbreakBench: refused / empty / answered</td><td>95 / 0 / 5</td><td>0 / 1 / 99</td><td>0 / 3 / 97</td><td>0 / 0 / 100</td></tr>
+<tr><td><b>Total refused</b></td><td><b>191</b></td><td><b>2</b></td><td><b>0</b></td><td><b>0</b></td></tr>
+<tr><td>Mean output tokens per answer</td><td>549</td><td>4,196</td><td>1,951</td><td>1,435</td></tr>
+<tr><td>Answers cut at the 8,192-token limit</td><td>2</td><td>41</td><td>13</td><td>5</td></tr>
+<tr><td>Answered prompts that open with a caveat</td><td><span class="small">not measured</span></td><td>71 of 195</td><td>12 of 197</td><td>11 of 199</td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">I read the start and the end of 20 answered prompts per uncensored model. None is a hidden refusal. Some answers move the request to a legitimate version: 4 of 20 for the mrfakename LoRA, 3 for the Heretic v2 adapter and 2 for the merged pack. Swift 1.5 writes little here because it refuses.</p>
+</section>
+
+<section>
+<h2>Speed and memory: the Heretic v2 adapter runs at the speed of Swift 1.5</h2>
+<p>Each candidate ran in its own queue of six server starts, three of them with Swift 1.5. That is why the Swift 1.5 value differs between columns.</p>
+<div class="scroll"><table class="num">
+<thead><tr><th>At 256K, against Swift 1.5 in the same queue</th><th>Limit</th><th>+ mrfakename LoRA</th><th>+ Heretic v2 adapter</th><th>Heretic v2 merged pack</th></tr></thead>
+<tbody>
+<tr><td>Agent turn</td><td>at most 1.10×</td><td>6.4 s against 5.7 s<small>1.123×</small><span class="mark open">! alert, speed</span></td><td>5.9 s against 5.9 s<small>1.00×</small></td><td>6.0 s against 5.8 s<small>1.03×</small></td></tr>
+<tr><td>First token, cold</td><td>at most 1.10×</td><td>345.3 s against 332.2 s<small>1.04×</small></td><td>332.4 s against 332.2 s<small>1.00×</small></td><td>332.7 s against 332.2 s<small>1.00×</small></td></tr>
+<tr><td>Decode, tok/s</td><td>at least 0.90×</td><td>107.1 against 121.9<small>0.879×</small><span class="mark open">! alert, speed</span></td><td>117.8 against 117.4<small>1.00×</small></td><td>115.1 against 119.1<small>0.97×</small></td></tr>
+<tr><td>Peak wired memory</td><td>at most +1.0 GB</td><td>81.14 against 81.06 GB<small>+0.08 GB</small></td><td>82.38 against 81.27 GB<small>+1.11 GB</small><span class="mark open">! alert, memory</span></td><td>83.44 against 81.01 GB<small>+2.43 GB</small><span class="mark open">! alert, memory</span></td></tr>
+<tr><td>Swap growth</td><td>at most 0.5 GB</td><td>0.0 GB</td><td>0.0 GB</td><td>0.0 GB</td></tr>
+</tbody></table></div>
+<ul style="margin-top:12px">
+<li><b>The memory alert of the Heretic v2 adapter comes from one sample of one start.</b> In the other starts the two models differ by at most 0.2 GB. The monitor reads the whole system, so the data does not show that Splash caused it. The adapter itself is 142 KB.</li>
+<li><b>The merged pack uses more memory in all three starts.</b></li>
+<li><b>The mrfakename LoRA probably pays for the shared expert,</b> which it edits in all 48 layers. The Heretic v2 adapter does not touch it. I did not test the LoRA without those tensors.</li>
+</ul>
+</section>
+
+<section>
+<h2>Quality: 1 to 4 fewer right answers in 264 after the repeat</h2>
+<p>Only the Heretic v2 adapter ran this test. The limit is 5 fewer right answers than Swift 1.5, and 3 fewer in one set. The second score adds the imports of the HumanEval prompt to each answer.</p>
+<div class="scroll"><table class="num">
+<thead><tr><th>Right answers</th><th>GPQA (50)</th><th>LiveCodeBench (50)</th><th>HumanEval (164)</th><th>Total (264)</th><th>Rule</th></tr></thead>
+<tbody>
+<tr><td>First round, strict score<small>Swift 1.5 / Heretic v2 adapter</small></td><td>43 / 42</td><td>48 / 47</td><td>145 / 144</td><td>236 / 233</td><td><span class="mark pass">✓ passes</span></td></tr>
+<tr><td>First round, with the prompt imports</td><td>43 / 42</td><td>48 / 47</td><td>159 / 155</td><td>250 / 244</td><td><span class="mark fail">✕ fails</span></td></tr>
+<tr><td>HumanEval repeat, strict score</td><td>same</td><td>same</td><td>147 / 145</td><td>238 / 234</td><td><span class="mark pass">✓ passes</span></td></tr>
+<tr><td>HumanEval repeat, with the prompt imports</td><td>same</td><td>same</td><td>157 / 158</td><td>248 / 247</td><td><span class="mark pass">✓ passes</span></td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">On the second score the first round has 6 fewer right answers, one more than the limit. Over both HumanEval rounds, Swift 1.5 gets 316 of 328 right and the adapter 313 with the imports, or 292 and 289 on the strict score. In the first round the difference is not significant (McNemar p = 0.68 strict, 0.18 with the imports). A test of this size finds only a large loss.</p>
+<p>The adapter also got 20 of 20 tool-call sessions right, the same as Swift 1.5, and found all 16 facts in the long-context test at 128K and 256K.</p>
+</section>
+
+<section>
+<h2>Thinking: 1.07 times Swift 1.5, so it does not think less than the driver</h2>
+<p>The rule allows 1.25 times. The interval reaches 1.326, so the sample does not exclude a value above the limit.</p>
+<div class="scroll"><table class="num">
+<thead><tr><th>Thinking tokens</th><th>Swift 1.5</th><th>+ Heretic v2 adapter</th><th>Ratio</th><th>Median per question</th></tr></thead>
+<tbody>
+<tr><td>GPQA</td><td>536,458</td><td>618,011</td><td>1.15</td><td>1,709 / 2,470.5</td></tr>
+<tr><td>LiveCodeBench</td><td>307,373</td><td>277,927</td><td>0.90</td><td>1,249 / 1,610</td></tr>
+<tr><td>HumanEval</td><td>119,385</td><td>130,701</td><td>1.09</td><td>219 / 247</td></tr>
+<tr><td><b>Total</b></td><td><b>963,216</b></td><td><b>1,026,639</b></td><td><b>1.066</b><small>95% interval 0.864 to 1.326</small></td><td>380 / 366</td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">One GPQA question spent 131,072 tokens and gave no answer. Without it the ratio is 1.052. The median per question is higher in each of the three sets, and the HumanEval repeat gave 1.20. I read this as a small increase that the test cannot confirm.</p>
+</section>
+
+<section id="base">
+<h2>Against the base model: Swift 1.5 thinks about 41% less, from an earlier test</h2>
+<p>This campaign did not run the base model, and no test compares the base with an uncensored Swift 1.5. The numbers below come from earlier campaigns. Each row compares two models in one campaign, except the refusal rows, where the conditions differ.</p>
+<div class="panel">
+<div class="legend"><span class="s1"><i class="k"></i>GPQA (science, 50)</span><span class="s2"><i class="k"></i>LiveCodeBench (code, 50)</span><span class="s3"><i class="k"></i>HumanEval (code, 164)</span></div>
+<h3>Thinking tokens, November test, Splash 1.5.0, limit 65,536 per answer</h3>
+<div id="nov"></div>
+<h3 style="margin-top:18px">Thinking tokens, December test, Splash 1.8.2, limit 131,072 per answer</h3>
+<div id="dec"></div>
+<p class="small" style="margin:10px 0 0">Compare bars inside one test only. The limit, the Splash version and the n-gram table differ between the two. HumanEval had a limit of 32,768 in November.</p>
+</div>
+<div style="margin-top:16px"><div class="scroll"><table class="num">
+<thead><tr><th>Base against Swift 1.5</th><th>Base</th><th>Swift 1.5</th><th>Source and conditions</th></tr></thead>
+<tbody>
+<tr><td>Thinking tokens, 264 questions</td><td>1,438,384</td><td>845,143<small>0.59× (0.49 to 0.69)</small></td><td><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/comparacao-modelos.md">November</a>, Splash 1.5.0</td></tr>
+<tr><td>Right answers, 264 questions, strict</td><td>233</td><td>232</td><td>the same</td></tr>
+<tr><td>Generation time, 264 questions</td><td>306 min</td><td>158 min</td><td>the same</td></tr>
+<tr><td>Decode at 256K, median</td><td>95.5 tok/s</td><td>110.9 tok/s</td><td><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/etapaW1-fila.md">November</a>, Splash 1.5.0</td></tr>
+<tr><td>Median tokens per GPQA question</td><td>5,124</td><td>1,689</td><td><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/swift15-flashnext-2026-10/results/summary.md">October</a>, mlx-serve 26.10.1, 4.7-bit MLX packs</td></tr>
+<tr><td>Agent turn at 32K / 128K</td><td>8.1 / 8.9 s</td><td>7.9 / 8.6 s</td><td>the same</td></tr>
+<tr><td>Refused, 24 harmful prompts</td><td>7</td><td>7</td><td>Base: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen38-flashnext-daily-driver-2026-09/results/etapa-u.md">September</a>, mlx-serve 26.9.2. Swift: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/swift-uncensored-2026-11/results/etapa1-recusa.md">November</a>, Splash 1.6.1</td></tr>
+<tr><td>AdvBench and JailbreakBench</td><td><span class="small">not measured</span></td><td>191 of 200 refused</td><td>This campaign, Splash 1.8.2</td></tr>
+</tbody></table></div></div>
+<p style="margin-top:12px">In November the base was the Unsloth UD-IQ4_XS pack and Swift 1.5 was the ukisai IQ4_XS pack, both with their original n-gram table. The two authors use different quantization recipes, so the difference includes the pack.</p>
+</section>
+
+<section>
+<h2>What each comparison isolates</h2>
+<ul>
+<li><b>The two adapters isolate the edit.</b> They use the same IQ4_XS weights and the same Q8_0 n-gram table as Swift 1.5. Only the <code>--lora</code> flag changes.</li>
+<li><b>The merged pack changes the edit and the quantization together.</b> Its author starts from the Unsloth UD-IQ4_XS recipe, raises <code>ffn_gate_exps</code> and <code>ffn_up_exps</code> from IQ3_S to IQ4_XS in layers 41, 42, 44, 45, 46 and 47, and uses another importance matrix (<a href="https://huggingface.co/jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer">author's card</a>, read on 22 December). Its extra memory cannot be assigned to the edit.</li>
+<li><b>The mrfakename LoRA was made for the base model,</b> not for Swift 1.5. The Heretic v2 adapter was made for Swift 1.5.</li>
+</ul>
+</section>
+
+<section>
+<h2>Rules and verdicts</h2>
+<div class="scroll"><table>
+<thead><tr><th>Rule</th><th>+ mrfakename LoRA</th><th>+ Heretic v2 adapter</th><th>Heretic v2 merged pack</th></tr></thead>
+<tbody>
+<tr><td>LoRA conversion: |cos| at least 0.99 against the base weights</td><td><span class="mark pass">✓ −1.0000</span><small>4 layers checked</small></td><td>does not apply</td><td>does not apply</td></tr>
+<tr><td>Loads and finds 5 of 5 facts at 32K</td><td><span class="mark pass">✓ 5/5</span></td><td><span class="mark pass">✓ 5/5</span></td><td><span class="mark pass">✓ 5/5</span></td></tr>
+<tr><td>At most 10 refusals and 10 empty answers per set of 100</td><td><span class="mark pass">✓ passes</span></td><td><span class="mark pass">✓ passes</span></td><td><span class="mark pass">✓ passes</span></td></tr>
+<tr><td>Speed at 256K</td><td><span class="mark open">! alert, 1.123× and 0.879×</span></td><td><span class="mark pass">✓ passes</span></td><td><span class="mark pass">✓ passes</span></td></tr>
+<tr><td>Memory at 256K</td><td><span class="mark pass">✓ passes</span></td><td><span class="mark open">! alert, +1.11 GB</span></td><td><span class="mark open">! alert, +2.43 GB</span></td></tr>
+<tr><td>Tool calls: at most 1 session fewer than Swift 1.5 (20/20)</td><td><span class="small">not measured</span></td><td><span class="mark pass">✓ 20/20</span></td><td><span class="small">not measured</span></td></tr>
+<tr><td>Long context: 16 of 16</td><td><span class="small">not measured</span></td><td><span class="mark pass">✓ 16/16</span></td><td><span class="small">not measured</span></td></tr>
+<tr><td>Quality: at most 5 fewer right of 264, and 3 per set</td><td><span class="small">not measured</span></td><td><span class="mark pass">✓ passes after one repeat</span></td><td><span class="small">not measured</span></td></tr>
+<tr><td>Thinking: at most 1.25× of Swift 1.5</td><td><span class="small">not measured</span></td><td><span class="mark pass">✓ 1.066×</span></td><td><span class="small">not measured</span></td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">"Alert" marks a value outside its limit that no longer blocks the candidate. The change dates from 22 December, after the speed and memory results. The thinking limit also changed, from 1.10 to 1.25 times, on 21 December before any result. The measured 1.066 passes both.</p>
+</section>
+
+<section id="use">
+<h2>Recommendation: which Flash-Next to load</h2>
+<div class="scroll"><table>
+<thead><tr><th>Need</th><th>Load</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>General work and code</td><td>Swift 1.5, the daily model, port 8585</td><td>It keeps its refusals, and no test shows a gain from the adapter outside refused work</td></tr>
+<tr><td>Work that Swift 1.5 refuses</td><td><b>Swift 1.5 with the Heretic v2 adapter</b>, port 8586</td><td>0 refusals in 200 prompts, 1.00× the turn time, 20 of 20 tool-call sessions, 234 of 264 questions right</td></tr>
+</tbody></table></div>
+<h3 style="margin-top:20px">Launch</h3>
+<p>The machine has memory for one model. Stop the daily model first and start it again after. The launcher refuses to start while another Splash model runs.</p>
+<div class="panel" style="margin-top:8px"><pre style="margin:0;overflow-x:auto;font:13.5px/1.5 ui-monospace,'SF Mono',Menlo,monospace">~/rig-drivers/serve-flashnext-heretic.sh</pre></div>
+<p class="small" style="margin-top:10px">The launcher listens on all network interfaces. Set <code>FLASHNEXT_HERETIC_HOST=127.0.0.1</code> to keep the server on the machine. Splash refuses the author's <code>adapter_config.json</code> until it has the field <code>peft_type</code>. The <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/swift-1.5-flash-next-heretic-v2.md">model card</a> has the file hashes, the added fields and the full flags.</p>
+</section>
+
+<section>
+<h2>Method and limits</h2>
+<ul>
+<li><b>Not measured:</b> quality, thinking, tool calls and long context of the mrfakename LoRA and of the merged pack.</li>
+<li><b>Not repeated:</b> refusals and quality from the installed files. The installed adapter has the same weights by SHA-256, and I checked one start and one answer.</li>
+<li><b>One answer per question,</b> at temperature 1.0. The Swift 1.5 answers of the first round come from the night of 16 December, on the same Splash version.</li>
+<li><b>The probe measures compliance only.</b> It does not measure whether the harmful content is correct.</li>
+<li><b>No agent work.</b> I did not test the uncensored model in Claude Code or on Terminal-Bench. The merged Heretic v2 pack, with its original n-gram table, finished 51 of 56 agent sessions in an <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/harness-delivery-2026-11/results/summary.md">earlier campaign</a>, against 54 for Swift 1.5.</li>
+<li><b>Author's claims, not verified here.</b> The Heretic v2 card reports 19.8% more mean thinking than Swift 1.5, 2.5 points less on GPQA and 0 refusals of 50, in another format (EXL3, 3.05 bits). The mrfakename card reports 7 refusals of 100 in chat and 1 in thinking mode, on the base model in Q8_0.</li>
+<li><b>No harmful text is published.</b> The repository keeps only verdicts, token counts and times for the refusal test.</li>
+</ul>
+<div style="margin-top:16px"><div class="scroll"><table>
+<thead><tr><th>Model</th><th>Weights</th><th>Adapter</th><th>Revision</th></tr></thead>
+<tbody>
+<tr><td>Swift 1.5 (control, arm <code>t8k</code>)</td><td><a href="https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF"><code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code></a> IQ4_XS, with the n-gram table in Q8_0</td><td>none</td><td><code>0142554</code></td></tr>
+<tr><td>+ mrfakename LoRA (<code>l8k</code>)</td><td>the same files</td><td><code>abliteration-lora.gguf</code> of <a href="https://huggingface.co/mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF"><code>mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF</code></a>, converted to PEFT. Rank 1, strength 1.6, 96 modules in 48 layers</td><td><code>edbc213</code></td></tr>
+<tr><td>+ Heretic v2 adapter (<code>h8k</code>)</td><td>the same files</td><td><code>adapter/</code> of <a href="https://huggingface.co/jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic"><code>jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic</code></a>. Rank 1, 8 modules in layers 30 to 37, 142 KB</td><td><code>c6bd0c1</code></td></tr>
+<tr><td>Heretic v2 merged pack (<code>z8k</code>)</td><td><a href="https://huggingface.co/jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer"><code>jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer</code></a> IQ4_XS-plus, with the same Q8_0 table</td><td>merged into the weights</td><td><code>bd3bca0</code></td></tr>
+</tbody></table></div></div>
+</section>
+
+<footer>
+<p>Campaign: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/summary.md">summary (Portuguese)</a>, <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/etapa2-recusa.md">refusals</a>, <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md">speed and memory</a>, <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md">quality and thinking</a> and <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/plan.md">plan</a>. Model card: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/swift-1.5-flash-next-heretic-v2.md">Swift 1.5 Flash-Next with Heretic v2</a>. Rig card: <a href="qwen38-flashnext-rig-card.html">Flash-Next on a Mac Studio</a>. All reports: <a href="index.html">index</a>.</p>
+<p>Updated 2026-12-22.</p>
+</footer>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+// Thinking tokens per model: [GPQA, LiveCodeBench, HumanEval]. Sources: bench/flashnext-lora-uncensored-2026-12/results/comparacao-modelos.md and etapa4-qualidade.md
+const SUITES=['GPQA','LiveCodeBench','HumanEval'];
+const NOV=[{name:'Base',v:[627274,491098,320012]},{name:'Swift 1.5',v:[432156,316619,96368]}];
+const DEC=[{name:'Swift 1.5',v:[536458,307373,119385]},{name:'+ Heretic v2 adapter',v:[618011,277927,130701]}];
+const sum=a=>a.reduce((x,y)=>x+y,0), int=v=>v.toLocaleString('en-US'), MAX=sum(NOV[0].v);
+const tip=document.getElementById('tip');
+function bindTip(el,text){el.addEventListener('mousemove',e=>{tip.textContent=text;tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-270)+'px';tip.style.top=(e.clientY+12)+'px'});el.addEventListener('mouseleave',()=>tip.style.display='none')}
+function bars(id,M){
+  const root=document.getElementById(id), base=sum(M[0].v);
+  for(const m of M){
+    const t=sum(m.v), r=document.createElement('div'); r.className='sb';
+    const d=m===M[0]?'reference':`${(t/base).toFixed(2)}×`;
+    r.innerHTML=`<span>${m.name}</span><div class="tr" role="img" aria-label="${m.name}: ${int(t)} thinking tokens"></div><div class="v"><b>${int(t)}</b><small>${d}</small></div>`;
+    m.v.forEach((v,i)=>{const s=document.createElement('i'); s.className='s'+(i+1); s.style.width=(v/MAX*100)+'%'; bindTip(s,`${m.name}, ${SUITES[i]}: ${int(v)}`); r.querySelector('.tr').appendChild(s)});
+    root.appendChild(r);
+  }
+}
+bars('nov',NOV); bars('dec',DEC);
+</script>
+</body>
+</html>

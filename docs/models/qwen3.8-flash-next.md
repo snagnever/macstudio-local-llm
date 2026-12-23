@@ -32,7 +32,7 @@ Campaign that selected the runtime: [`bench/qwen38-flashnext-updates-2026-10/res
 Campaign that selected the stack: [`bench/qwen38-flashnext-daily-driver-2026-09/results/summary.md`](../../bench/qwen38-flashnext-daily-driver-2026-09/results/summary.md).
 Model research, builds and older measurements: [`bench/qwen38-flash-next/references.md`](../../bench/qwen38-flash-next/references.md).
 Dashboard: [`reports/qwen38-flashnext-driver.html`](../../reports/qwen38-flashnext-driver.html).
-Official slots (2026-12-21): Swift 1.5 is slot 2 (reduced thinking) of Flash-Next; slots 1 and 3 have no file. The weights of the driver are in `~/rig-drivers/flashnext/` on the rig: [`docs/official-drivers.md`](../official-drivers.md).
+Official slots (2026-12-22): Swift 1.5 is slot 2 (reduced thinking) of Flash-Next. Slot 3 is Swift 1.5 with the Heretic v2 adapter: [`swift-1.5-flash-next-heretic-v2.md`](swift-1.5-flash-next-heretic-v2.md). Slot 1 has no file. The weights of the driver are in `~/rig-drivers/flashnext/` on the rig: [`docs/official-drivers.md`](../official-drivers.md).
 
 ## Daily driver configuration (Splash 1.8.2)
 
@@ -351,6 +351,26 @@ approved driver: no quality battery ran on it.
 - **Serve:** `bench/harness-delivery-2026-11/scripts/rig-server.sh start z4`.
 - **Rebuild:** download `jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer` rev `bd3bca0` (folder
   `IQ4_XS/`), then run `bench/swift-uncensored-2026-11/scripts/gguf_recast.py`.
+- **Campaign [flashnext-lora-uncensored-2026-12](../../bench/flashnext-lora-uncensored-2026-12/results/summary.md)
+  (2026-12-22): `h8k` passes every blocking rule and is the recommended uncensored option, with a memory alert.** The
+  daily driver does not change. All arms run on Splash 1.8.2 with the `Q8_0` n-gram table, against the daily driver
+  `t8k` at 256K. The user made speed and memory alerts, not blocking rules, after those two results existed.
+
+  | Arm | Refused of 200 (`t8k` 191) | T_turno | Decode | Wired peak | Thinking tokens | Alert |
+  |---|---:|---:|---:|---:|---:|---|
+  | `h8k`: driver pack + Heretic v2 LoRA (`--lora`) | 0 | 1.00× | 1.00× | +1.11 GB | 1.066× (0.864–1.326) | memory (limit +1.0 GB; one sample of one boot) |
+  | `l8k`: driver pack + mrfakename abliteration LoRA | 2 | 1.123× | 0.879× | +0.08 GB | not measured | speed (limits 1.10× and 0.90×) |
+  | `z8k`: `z4` with the `Q8_0` table | 0 | 1.03× | 0.97× | +2.43 GB | not measured | memory |
+
+  `h8k` also gets 20/20 tool calls and 16/16 long context. Quality passes after one planned repeat of HumanEval: 234
+  against 238 of 264 on the strict score, 247 against 248 with the prompt imports. The first run failed on the score
+  with the imports (244 against 250, limit 5).
+
+  `h8k` is slot 3 of Flash-Next since 2026-12-22: `~/rig-drivers/serve-flashnext-heretic.sh`, port 8586
+  ([`official-drivers.md`](../official-drivers.md)). Its own card:
+  [`swift-1.5-flash-next-heretic-v2.md`](swift-1.5-flash-next-heretic-v2.md). Public page:
+  [`reports/flashnext-uncensored-lora-2026-12.html`](../../reports/flashnext-uncensored-lora-2026-12.html).
+
 - **Deleted on 2026-12-09 to free disk:** the original jackjusko pack, huihui-ai abliterated v2 and SC117 GSQ-RCO
   abliterated.
 
