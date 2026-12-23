@@ -15,6 +15,7 @@ profile_flags() {
 }
 [[ "${1:-}" == --lib ]] && return 0
 
+# AB_RUNNER (env): a Python script that runs bench2.py, for example with the answers in a sandbox (nemochonk-variants-2026-12).
 set -euo pipefail
 : "${BASE_URL:?}" "${MODEL_ID:?}" "${AB_ARM:?}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -53,7 +54,7 @@ for p in $PROFILES; do
       humaneval|gpqa|livecodebench)
         if [[ "$s" == humaneval ]]; then n=164; mt=32768; else n=50; mt=65536; fi
         mt="${AB_MAX_TOKENS:-$mt}"  # the qwen4-vs-flashnext-2026-12 campaign caps the answer at 131072 everywhere
-        (cd "$BENCH" && LMSTUDIO_URL="$BASE_URL" .venv/bin/python scripts/bench2.py "$s" --examples "$n" \
+        (cd "$BENCH" && LMSTUDIO_URL="$BASE_URL" .venv/bin/python ${AB_RUNNER:+"$AB_RUNNER"} scripts/bench2.py "$s" --examples "$n" \
           --model "$MODEL_ID" --max-tokens "$mt" --reasoning-effort "$EFFORT" $FLAGS \
           ${AB_ONLY:+--only "$AB_ONLY"}) || rc=$?
         copy_run "${s}_*.jsonl" "$OUT/$s.jsonl" || rc=1 ;;

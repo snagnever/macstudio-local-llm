@@ -111,7 +111,11 @@ Contra o `nch`, questão a questão onde há pares:
 - **23/12, usuário:** um agente no Claude Code do rig roda a campanha até o final de forma autônoma.
 - **23/12:** os 30 pedidos da recusa indevida são inventados, porque não há pedidos reais registrados. Eles estão em [prompts/over-refusal-30.jsonl](prompts/over-refusal-30.jsonl), com 15 em português e 15 em inglês. O resultado não tem regra. O agente lê `answer_head` de cada recusa antes de contar.
 
+- **23/12, usuário:** o código escrito pelos modelos roda isolado antes da bateria do `cv2`.
+
 ## Execução
+
+- **Isolamento.** `scripts/run_sandboxed.py` executa cada resposta do HumanEval e do LiveCodeBench com `sandbox-exec`: sem rede, sem leitura da pasta pessoal e sem escrita. `scripts/sandbox-session.sh` faz o mesmo com as sessões do Claude Code, que só alcançam a porta do modelo e as pastas da sessão. `scripts/sandbox-check.sh` para a etapa com código 70 se o isolamento falhar. As 214 respostas já medidas do `nch` recebem as mesmas notas dentro do isolamento (145 de 164 e 47 de 50).
 
 - **Rig:** Mac Studio M4 Max 128 GB, `ssh vitor@mac-studio`. A fila para a porta 8585 e religa o driver no fim com `~/rig-drivers/serve-flashnext.sh`. Nunca apagar nem mover nada em `~/rig-drivers/`.
 - **Disco.** Há 366 GB livres, e a fila exige 150 GB. O `cv2` pede 122 GB durante a conversão. Depois do smoke, `scripts/drop_source.sh` apaga só os pesos de origem que esta campanha baixou. Com `cv2` e `chh` no disco sobram cerca de 249 GB. A conversão do `hrc` ou do `cv1` exige antes apagar um pack desta campanha, com o OK do usuário.
@@ -141,7 +145,7 @@ Contra o `nch`, questão a questão onde há pares:
 ### Task 3: Fila
 
 - [ ] **Step 1:** etapas b a g do `cv2`, e depois do `chh`. Commitar os resultados depois de cada etapa.
-- [ ] **Step 2:** rodar `regrade_humaneval.py` da engine-updates-2026-10 e gravar as duas notas do HumanEval.
+- [ ] **Step 2:** rodar `regrade_humaneval.py` da engine-updates-2026-10 por meio de `scripts/run_sandboxed.py` e gravar as duas notas do HumanEval.
 - [ ] **Step 3:** ler 10 respostas em pt-BR e 10 trechos de thinking de cada braço.
 - [ ] **Step 4:** rodar os braços condicionais que a regra mandar.
 
