@@ -1,8 +1,8 @@
 # Etapa 4: bateria do `ncx` (fase `d`)
 
-Data: 2026-12-23, das 00:45 às 06:38 (5 h 54 min). Contexto 262144, effort `xhigh`, MTP ligada.
+Data: 2026-12-23, das 00:45 às 06:38 (5 h 54 min de fila, 311 min de geração). Contexto 262144, effort `xhigh`, MTP ligada.
 
-A regra "Qualidade" passa: 235/264 contra 236/264 do `t8k`. A regra "Memória" passa de novo, com wired no pico de 71,4 GB.
+A regra "Qualidade" passa: 235/264 contra 236/264 do `t8k`. A regra "Memória" passa de novo, com wired no pico de 65,6 GB nesta fase e de 71,4 GB na campanha.
 
 | suíte | `ncx` | `t8k` | diferença | thinking médio | tempo médio |
 |---|---:|---:|---:|---:|---:|
@@ -17,7 +17,7 @@ A regra "Qualidade" passa: 235/264 contra 236/264 do `t8k`. A regra "Memória" p
 
 ## Não conferido
 
-- A nota do `t8k` com imports não está neste registro. A comparação da regra usa a nota estrita dos dois lados.
+- A comparação da regra usa a nota estrita dos dois lados. Com imports, o `ncx` e o `t8k` têm 159/164.
 - A diferença de 1 questão em 264 fica dentro do ruído de uma amostra com temperatura 1.0.
 
 ## Evento

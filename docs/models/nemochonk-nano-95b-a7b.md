@@ -31,12 +31,12 @@
 | Tool-call probe | 20/20 | 20/20 |
 | Long context, 128K and 256K | 16/16 | 16/16 |
 | GPQA / LiveCodeBench (50 each) | 45 / 47 | 43 / 48 |
-| HumanEval, strict / with the prompt imports | 143 / 159 | 145 / not recorded |
-| Battery total | 235/264 in 354 min | 236/264 in 160 min |
+| HumanEval, strict / with the prompt imports | 143 / 159 | 145 / 159 |
+| Battery total | 235/264, 311 min of generation | 236/264, 160 min of generation |
 | Portuguese answers with a foreign script | 0/30 | not measured in that campaign |
 | Claude Code tasks `a` and `b` | done, 59.7 and 53.6 s | not measured in that campaign |
 
-Effort `high` (`nch`): GPQA 44, LiveCodeBench 47, HumanEval 145 strict and 157 with imports, total 236/264 in 172 min,
+Effort `high` (`nch`): GPQA 44, LiveCodeBench 47, HumanEval 145 strict and 157 with imports, total 236/264 in 129 min of generation,
 tool calls 20/20. It uses 0.41 × the thinking tokens of `ncx`.
 
 ## Limits

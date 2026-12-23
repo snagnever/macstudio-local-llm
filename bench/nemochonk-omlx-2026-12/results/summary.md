@@ -4,7 +4,7 @@
 
 - **O `ncx` é candidato a segundo modelo, não a driver.** Ele passa em sete regras e falha só em "Velocidade". O `T_turno` é 1,278 × o do `t8k` a 128K e 1,416 × a 256K.
 - **A qualidade empata com a do driver.** O `ncx` acerta 235 de 264 e o `t8k` 236. O `nch` acerta 236.
-- **O effort `high` (`nch`) é o ajuste melhor.** Ele dá a mesma nota com 0,41 × os tokens de thinking e 0,49 × o tempo de bateria do `ncx`.
+- **O effort `high` (`nch`) é o ajuste melhor.** Ele dá a mesma nota com 0,41 × os tokens de thinking e 0,41 × o tempo de geração do `ncx`. Contra o `t8k`, ele gasta 0,70 × o thinking (IC 95% 0,51–0,94) e 0,81 × o tempo de geração.
 - **O modelo cabe com folga.** O wired no pico é 71,4 GB a 256K, contra 81,2 GB do `t8k`. O swap não muda em nenhuma fase.
 - **O driver Flash-Next (`t8k`, Splash 1.8.2) continua.**
 
@@ -25,6 +25,7 @@ Braços: `ncx` é o pack `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`
 | Qualidade: LiveCodeBench | no máximo 3 a menos | 48/50 | 47/50 | passa |
 | Qualidade: HumanEval | no máximo 3 a menos | 145/164 | 143/164 | passa |
 | Qualidade: total | no máximo 5 a menos | 236/264 | 235/264 | passa |
+| HumanEval com os imports do prompt, fora da regra | — | 159/164 | 159/164 | — |
 | Idioma | ≤ 1/30 com vazamento | — | 0/30 | passa |
 | Claude Code | tarefas `a` e `b` feitas | — | 59,7 s e 53,6 s | passa |
 
@@ -47,17 +48,27 @@ O `ncx` perde no decode e ganha no cold TTFT. O cache de prefixo reusa de 0,94 a
 | HumanEval, estrita / com imports | 143 / 159 | 145 / 157 | |
 | Total (estrita) | 235/264 | 236/264 | |
 | Tokens de thinking na bateria | 1.656.243 | 671.601 | 0,405 |
-| Tempo da bateria (fila) | 354 min | 172 min | 0,486 |
+| Tempo de geração da bateria | 311 min | 129 min | 0,415 |
+| Tempo da fila da bateria | 354 min | 172 min | 0,486 |
 | Respostas com `finish_reason: length` | 2 | 0 | |
 | Tool calls | 20/20 | 20/20 | |
 
-A bateria do `t8k` leva 160 min. O `nch` leva 172 min, e o `ncx` 354 min.
+Em tempo de geração, o `t8k` leva 160 min, o `nch` 129 min e o `ncx` 311 min. A fila soma cerca de 40 min de intervalos nos três braços.
+
+**Correção de 2026-12-23:** a primeira versão comparava o tempo da fila do `ncx` e do `nch` (354 e 172 min) com o tempo de geração do `t8k` (160 min). Os dois tempos não são comparáveis.
+
+## Comparação questão a questão
+
+| par | só o primeiro acerta | só o segundo acerta | p de McNemar | razão de thinking (IC 95%) |
+|---|---:|---:|---:|---:|
+| `ncx` contra `t8k` | 5 | 6 | 1,00 | 1,72 (1,29–2,29) |
+| `nch` contra `t8k` | 10 | 10 | 1,00 | 0,70 (0,51–0,94) |
+| `nch` contra `ncx` | 7 | 6 | 1,00 | 0,41 (0,36–0,45) |
 
 ## Não conferido
 
 - **Sampling forçado.** O servidor não repete a saída com `seed` fixo, então o teste do smoke não conclui. A evidência é o `model_settings.json` do boot, com `force_sampling: true`, `temperature 1.0`, `top_p 1.0` e `min_p 0.005`.
 - **Effort `max` no log.** O log não cita o effort. A evidência indireta é a razão de thinking: o `ncx` gasta 2,47 × os tokens de thinking do `nch`.
-- **Nota do `t8k` com imports no HumanEval.** A regra compara as notas estritas.
 
 ## Limites do teste
 

@@ -9,7 +9,7 @@ compute_hours: 7.73
 tokens_out: 2484210
 tokens_in: 7374314
 question: Does NemoChonk-Nano oQ4e-mtp on oMLX 0.8.8 fit in the rig at 256K of context, and does it match the Flash-Next driver in speed, tool calls, long context and quality?
-verdict: 'Second-model candidate, not a driver. On oMLX 0.8.8 at 256K the ncx arm passes load, memory (71.4 GB wired peak), tool calls (20/20), long context (16/16), quality (235 vs 236 of 264), language and Claude Code, and fails speed: T_turno is 1.278x the t8k driver at 128K and 1.416x at 256K. Effort high (nch) gives 236 of 264 with 0.41x the thinking tokens and 0.49x the battery time. The Flash-Next driver stays.'
+verdict: 'Second-model candidate, not a driver. On oMLX 0.8.8 at 256K the ncx arm passes load, memory (71.4 GB wired peak), tool calls (20/20), long context (16/16), quality (235 vs 236 of 264), language and Claude Code, and fails speed: T_turno is 1.278x the t8k driver at 128K and 1.416x at 256K. Effort high (nch) gives 236 of 264 with 0.41x the thinking tokens and 0.41x the generation time of ncx. The Flash-Next driver stays.'
 models: [nemochonk-nano-95b-a7b, qwen3.8-flash-next]
 runtimes: [omlx-0.8.8]
 machine: rig
@@ -20,7 +20,7 @@ metrics:
 - {name: cold TTFT, value: 294.4, unit: s, context: "256K, ncx; t8k 332.2 s"}
 - {name: peak wired memory, value: 71.4, unit: GB, context: "256K, ncx; t8k 81.2 GB"}
 - {name: quality battery, value: 235, unit: of 264, context: "ncx (effort max); t8k 236"}
-- {name: quality battery, value: 236, unit: of 264, context: "nch (effort high), 172 min against 354 min for ncx"}
+- {name: quality battery, value: 236, unit: of 264, context: "nch (effort high), 129 min of generation against 311 min for ncx and 160 min for t8k"}
 links:
   plans:
   - plan.md
