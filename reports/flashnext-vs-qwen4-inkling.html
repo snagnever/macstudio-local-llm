@@ -90,8 +90,11 @@ dt{color:var(--ink-2)}dd{margin:0;font-weight:650;text-align:right;white-space:n
 <main>
 <header>
 <h1>Keep <span class="nb">Qwen3.8-Flash-Next</span> as the daily coding model</h1>
-<p class="lead">I tested two smaller models against it on a Mac Studio M4 Max with 128 GB. <b>Both are faster at something and use less than half the memory. Each one fails 2 of the 7 rules</b> that I set before the test.</p>
-</header>
+<p class="lead">I tested two smaller models against it on a Mac Studio M4 Max with 128 GB. My Flash-Next runs the Swift 1.5 fine-tune, not the base model. <b>Both are faster at something and use less than half the memory. Each one fails 2 of the 7 rules</b> that I set before the test.</p>
+</header><!-- effort:start (tools/reports/stack.py) -->
+<p class="model-effort"><b>Thinking effort:</b> all three models ran at <code>xhigh</code>. The provider defaults are <code>high</code> for Qwen4 and <code>max</code> for Swift-Inkling. The Qwen4 re-test ran at <code>high</code>. <a href="#model-stack">Full stack</a></p>
+<!-- effort:end -->
+
 <aside class="caveat" role="note" style="margin:0 0 24px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--bad);border-radius:10px">
 <h3 style="margin-bottom:6px">Parameter caveat (2026-12-09)</h3>
 <ul style="font-size:15px">
@@ -164,6 +167,43 @@ dt{color:var(--ink-2)}dd{margin:0;font-weight:650;text-align:right;white-space:n
 <p>Read the generated code in every case. Qwen4 wrote a backup script that deletes the newest archive, and its own tests passed.</p>
 </section>
 
+<!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:36px auto 0;padding:16px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:18px;line-height:1.25;margin:0 0 6px}
+#model-stack table{border-collapse:collapse;width:100%;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:break-word;white-space:normal;background:none;position:static;font-family:inherit;font-size:12.5px;line-height:1.4;font-weight:400;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600}
+#model-stack .arch th{padding-top:9px;border-top-color:color-mix(in srgb,currentColor 40%,transparent)}
+#model-stack .arch b{font-size:13.5px}
+#model-stack span{display:block}
+#model-stack p{font-size:12.5px;line-height:1.5;margin:8px 0 0;max-width:none}
+#model-stack a,.model-effort a{color:inherit;text-decoration:underline}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0;overflow-wrap:anywhere;white-space:normal}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(min-width:861px){#model-stack .pack td:first-child{width:50%}}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack tbody th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack .pack{padding:6px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}#model-stack td{border:0;padding:1px 0}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
+<tbody>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a></b> (Qwen): 125B parameters, 6B active, plus 51B n-gram embedding and 4B MTP · MoE, 512 experts, 10 + 1 shared active per token · 48 layers · 262K native context · Qwen Community 1.0</th></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>IQ4_XS</code>, n-gram table <code>IQ4_NL</code> · DFlash2</span></td><td><span><b>Flash-Next Swift 1.5</b>: Splash 1.7.7, effort <code>xhigh</code></span></td></tr>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">Qwen4-35B-A3B</a></b> (Qwen): 35B parameters, 3B active, plus 20B n-gram embedding and 2B MTP · MoE, 256 experts, 8 + 1 shared active per token · 40 layers · 1M native context · Apache-2.0</th></tr>
+<tr class="pack"><td>Base: <code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>85a5118</code><span>GGUF <code>UD-Q4_K_M</code> · DFlash2</span></td><td><span><b>Qwen4-35B-A3B</b>: Splash 1.7.7, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Base: <code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>3260a77</code><span>GGUF <code>UD-Q6_K_XL</code> and <code>UD-Q8_K_XL</code> · DFlash2</span></td><td><span><b>Qwen4 Q6 and Q8 (re-test)</b>: Splash 1.7.8, effort <code>high</code>; Q8 also at <code>xhigh</code></span></td></tr>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/thinkingmachines/Inkling-2-Mini">Inkling-2-Mini</a></b> (Thinking Machines): 26.4B parameters, 3.4B active · MoE, 128 experts, 8 active per token · 24 layers (the middle 12 run 3 times) · 1M native context · Apache-2.0</th></tr>
+<tr class="pack"><td>Swift fine-tune: <code>ukisai/Swift-Inkling-2-Mini-GGUF</code> @ <code>9200a6d</code><span>GGUF <code>Q4_K_M</code> · DFlash2</span></td><td><span><b>Swift-Inkling-2-Mini</b>: Splash 1.7.7, effort <code>xhigh</code></span></td></tr>
+</tbody>
+</table>
+<p><b>DFlash2 drafts:</b> <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code>; <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code>; <code>incoai/Inkling-2-Mini-DFlash2</code> @ <code>4f9088e</code>. <b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0. The tool-call probe runs with frequency_penalty 0 and 1. <b>Agents and tools:</b> Claude Code 2.1.337, OpenCode 2.4.5, Pi 1.8.0, dsh 0.2.2-rc.5. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
+</section>
+<!-- stack:end -->
 <footer><p>Mac Studio M4 Max, 40 GPU cores, 128 GB. Temperature 1.0, effort <code>xhigh</code>. Measured from 6 to 8 December 2026. Differences of 1 or 2 sessions do not separate the models. Terminal-Bench was not run.</p>
 <p><a href="stack-updates-2026-12.html">See the whole campaign</a> · <a href="qwen38-flashnext-splash-versions.html">Splash versions compared</a> · <a href="https://github.com/snagnever/macstudio-local-llm/tree/main/bench/stack-updates-2026-12">Raw results and scripts</a></p></footer>
 </main>

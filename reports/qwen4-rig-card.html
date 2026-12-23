@@ -181,7 +181,7 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
   <div>
     <p class="eyebrow">Model card · Apple M4 Max 128 GB · updated 2026-12-21 · partial results</p>
     <h1>Qwen4-35B-A3B on a Mac Studio</h1>
-    <p class="sub">The measured way to run the 35B mixture-of-experts next to the Flash-Next daily driver. Measured on the rig from 9 to 16 December 2026, with the provider parameters.</p>
+    <p class="sub">The measured way to run the 35B mixture-of-experts next to the Flash-Next daily driver. On this page, Flash-Next is the Swift 1.5 fine-tune, not the base model. Measured on the rig from 9 to 16 December 2026, with the provider parameters.</p>
     <div class="chips">
       <span class="chip"><span class="lab">Model</span> 35B total · 3B active</span>
       <span class="chip"><span class="lab">Weights</span> UD-Q6_K_XL · 52.2 GB</span>
@@ -192,7 +192,10 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
     <p class="tldr"><b>Result:</b> Flash-Next stays the daily driver. Qwen4 Q6 is faster, uses less than half the memory and ties in agent coding. It put a foreign script into 1 of 30 Portuguese answers, so it fails the language check and is <b>not a specialist yet</b>. <a href="#use">Where it fits</a> · <a href="#uncensored">uncensored variant</a> · <a href="#open">what is still open</a>.</p>
   </div>
   <button class="theme" id="themeBtn" type="button">theme: auto</button>
-</header>
+</header><!-- effort:start (tools/reports/stack.py) -->
+<p class="model-effort"><b>Thinking effort:</b> Qwen4 ran at <code>high</code> and Flash-Next Swift 1.5 at <code>xhigh</code>, each at its usual setting. <a href="#model-stack">Full stack</a></p>
+<!-- effort:end -->
+
 
 <section class="verdict" aria-labelledby="v-title" style="border-left-color:var(--s2)">
   <div>
@@ -244,7 +247,7 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
 
 <section class="block" id="speed">
   <h2 class="sec">Speed and memory against the driver</h2>
-  <div class="legend"><span class="lg"><i class="sq" style="background:var(--s2)"></i>Qwen4 Q6</span><span class="lg"><i class="sq" style="background:var(--s1)"></i>Flash-Next, the daily driver</span></div>
+  <div class="legend"><span class="lg"><i class="sq" style="background:var(--s2)"></i>Qwen4 Q6, <code>high</code></span><span class="lg"><i class="sq" style="background:var(--s1)"></i>Flash-Next Swift 1.5, the daily driver, <code>xhigh</code></span></div>
   <div class="grid2" style="margin-top:0">
     <div class="panel"><div class="p-head"><span class="p-title">Decode speed</span><span class="p-meta"><span class="dir">↑ higher is better</span></span></div>
     <div class="bars"><div class="bar-row"><div class="lab">32K<small>context</small></div><div style="display:grid;gap:2px"><div class="bar-track" data-tip="Qwen4 Q6, 32K: 195.3 tok/s"><div class="bar-fill b2" style="width:calc((100% - 96px)*0.9300)"></div><span class="bar-val">195.3 tok/s</span></div><div class="bar-track" data-tip="Flash-Next, 32K: 114.8 tok/s"><div class="bar-fill " style="width:calc((100% - 96px)*0.5467)"></div><span class="bar-val">114.8 tok/s</span></div></div></div><div class="bar-row"><div class="lab">128K<small>context</small></div><div style="display:grid;gap:2px"><div class="bar-track" data-tip="Qwen4 Q6, 128K: 209.7 tok/s"><div class="bar-fill b2" style="width:calc((100% - 96px)*0.9986)"></div><span class="bar-val">209.7 tok/s</span></div><div class="bar-track" data-tip="Flash-Next, 128K: 110.1 tok/s"><div class="bar-fill " style="width:calc((100% - 96px)*0.5243)"></div><span class="bar-val">110.1 tok/s</span></div></div></div></div></div>
@@ -261,7 +264,7 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
 <section class="block" id="quality">
   <h2 class="sec">Quality</h2>
   <div class="tbl-scroll"><table>
-    <thead><tr><th>Suite</th><th>Qwen4 Q6</th><th>Flash-Next</th></tr></thead><tbody>
+    <thead><tr><th>Suite</th><th>Qwen4 Q6, <code>high</code></th><th>Flash-Next, <code>xhigh</code></th></tr></thead><tbody>
     <tr><td>GPQA, 50 questions</td><td>40</td><td>42</td></tr>
     <tr><td>LiveCodeBench, 50 questions</td><td>40</td><td>46</td></tr>
     <tr><td>HumanEval, 164 tasks, with the prompt imports</td><td>158</td><td>155</td></tr>
@@ -274,7 +277,7 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
 <section class="block" id="agents">
   <h2 class="sec">Agents: a tie, with more tokens</h2>
   <div class="tbl-scroll"><table>
-    <thead><tr><th>Measure</th><th>Qwen4 Q6</th><th>Flash-Next</th></tr></thead><tbody>
+    <thead><tr><th>Measure</th><th>Qwen4 Q6, <code>high</code></th><th>Flash-Next, <code>xhigh</code></th></tr></thead><tbody>
     <tr><td>Agent matrix, 40 sessions done</td><td>38</td><td>38</td></tr>
     <tr><td>Terminal-Bench 2.1, 89 tasks</td><td>58 (65.2%)</td><td>57 (64.0%)</td></tr>
     <tr><td>Claude Code pair, plain, median time</td><td>286 s</td><td>205 s</td></tr>
@@ -325,6 +328,44 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
   <p class="s-note">Full tables and method: <a href="qwen4-specialist-2026-12.html">the specialist report</a>.</p>
 </section>
 
+<!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:36px auto 0;padding:16px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:18px;line-height:1.25;margin:0 0 6px}
+#model-stack table{border-collapse:collapse;width:100%;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:break-word;white-space:normal;background:none;position:static;font-family:inherit;font-size:12.5px;line-height:1.4;font-weight:400;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600}
+#model-stack .arch th{padding-top:9px;border-top-color:color-mix(in srgb,currentColor 40%,transparent)}
+#model-stack .arch b{font-size:13.5px}
+#model-stack span{display:block}
+#model-stack p{font-size:12.5px;line-height:1.5;margin:8px 0 0;max-width:none}
+#model-stack a,.model-effort a{color:inherit;text-decoration:underline}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0;overflow-wrap:anywhere;white-space:normal}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(min-width:861px){#model-stack .pack td:first-child{width:50%}}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack tbody th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack .pack{padding:6px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}#model-stack td{border:0;padding:1px 0}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
+<tbody>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">Qwen4-35B-A3B</a></b> (Qwen): 35B parameters, 3B active, plus 20B n-gram embedding and 2B MTP · MoE, 256 experts, 8 + 1 shared active per token · 40 layers · 1M native context · Apache-2.0</th></tr>
+<tr class="pack"><td>Base: <code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>3260a77</code><span>GGUF <code>UD-Q6_K_XL</code> · DFlash2</span></td><td><span><b>Qwen4 Q6, the model of this card</b>: Splash 1.7.8, effort <code>high</code></span></td></tr>
+<tr class="pack"><td>Base: <code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>3260a77</code><span>GGUF <code>UD-Q6_K_XL</code> · <code>LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA</code> v3.2 @ <code>b34eb57</code>, applied at runtime · DFlash2</span></td><td><span><b>Qwen4 Q6, language check with the LoRA</b>: Splash 1.8.1, effort <code>high</code></span></td></tr>
+<tr class="pack"><td>Base: <code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>3260a77</code><span>GGUF <code>UD-Q8_K_XL</code> · DFlash2</span></td><td><span><b>Qwen4 Q8 base</b>: Splash 1.7.8 and 1.8.2, effort <code>high</code>; <code>xhigh</code> for the token cost on 1.7.8</span></td></tr>
+<tr class="pack"><td>Kvark fine-tune: <code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF</code> @ <code>306a273</code><span>GGUF <code>Q8_0</code>, n-gram table <code>IQ4_NL</code> · Kvark LoRA merged into the weights · DFlash2</span></td><td><span><b>Kvark Q8</b>: Splash 1.8.2, effort <code>high</code></span></td></tr>
+<tr class="pack"><td>Base, uncensored: <code>OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF</code> @ <code>a31d288</code><span>GGUF <code>UD-Q8_K_XL</code> · <code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA</code> @ <code>f2e9a2d</code>, applied at runtime · DFlash2</span></td><td><span><b>Heretic v3 + Kvark LoRA, uncensored</b>: Splash 1.8.2, effort <code>high</code></span></td></tr>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a></b> (Qwen): 125B parameters, 6B active, plus 51B n-gram embedding and 4B MTP · MoE, 512 experts, 10 + 1 shared active per token · 48 layers · 262K native context · Qwen Community 1.0</th></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>IQ4_XS</code>, n-gram table <code>IQ4_NL</code> · DFlash2</span></td><td><span><b>Flash-Next Swift 1.5 (driver)</b>: Splash 1.7.8, effort <code>xhigh</code></span><span><b>Flash-Next Swift 1.5, Terminal-Bench</b>: Splash 1.4.0, effort <code>xhigh</code></span></td></tr>
+</tbody>
+</table>
+<p><b>DFlash2 drafts:</b> <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code>; <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code>. <b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends. <b>Agents and tools:</b> Claude Code 2.1.337, OpenCode 2.4.5, Pi 1.8.0, dsh 0.2.2-rc.5. Terminal-Bench 2.1: harbor 0.8.0 with terminus-2. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB. <b>Note:</b> The 3-task Longtail-SWE check ran on Splash 1.8.2.</p>
+</section>
+<!-- stack:end -->
 <footer>One Mac Studio M4 Max, 128 GB, one model served at a time. Results from this rig, not vendor numbers. Updated 2026-12-21.</footer>
 </div>
 <div id="tip" role="tooltip"></div>

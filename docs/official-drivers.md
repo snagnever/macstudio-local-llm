@@ -46,6 +46,9 @@ Sources: [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qw
 
 ## Flash-Next (Qwen3.8-Flash-Next 125B-A6B)
 
+**The daily driver is Swift 1.5, not the base model.** "Flash-Next" is the family. Slot 1 is Flash-Next base, and slots 2
+and 3 are Flash-Next Swift 1.5. Naming rule: [AGENTS.md](../AGENTS.md#model-names-flash-next-base-and-swift-15).
+
 | Slot | Launch | Weights | State |
 |---|---|---|---|
 | 1. Base | — | Qwen3.8-Flash-Next without a fine-tune | No file on the rig. Swift 1.5 replaced the base as the driver on 2026-10-11. |
@@ -79,7 +82,7 @@ Slot 3 of Flash-Next (arm `h8k` of
 - The adapter needs three more fields in `adapter_config.json` than the upstream file (`peft_type`, `bias`,
   `base_model_name_or_path`), or Splash refuses it. The weights equal the upstream file.
 
-The daily driver of the rig does not change with this document. It is slot 2 of Flash-Next.
+The daily driver of the rig does not change with this document. It is slot 2 of Flash-Next, Swift 1.5.
 
 ## Where the files are on the rig
 

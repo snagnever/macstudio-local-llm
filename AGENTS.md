@@ -74,6 +74,7 @@ destination asks for (for example, the published reports and the `reports/index.
   and a `c-meta` with the date and the file name. If no section fits, add a new
   section and its link in the `<nav>`. When a report replaces an older one,
   update the older card instead of adding a second card.
+- **Every report ends with its full stack.** See [Reports: thinking effort and full stack](#reports-thinking-effort-and-full-stack).
 - **A cross-model analysis note** → `research/`.
 
 **Real-world performance data source.** Beyond the controlled benchmarks, the
@@ -221,6 +222,75 @@ Hugging Face cache and leaves a symbolic link in the cache for each.
 - Remove one of these files only when the user asks for that file by name.
 
 If a cache entry is lost, run `~/rig-drivers/link-cache.sh` on the rig. It writes the missing links again.
+
+## Model names: Flash-Next base and Swift 1.5
+
+"Flash-Next" names a model family, and the rig has used two sets of its weights. Swift 1.5 is a fine-tune of the base
+that thinks with fewer tokens, so a comparison that says only "Flash-Next" hides a difference the reader needs.
+
+| Write | It means | On the rig |
+|---|---|---|
+| **Flash-Next base** | `Qwen/Qwen3.8-Flash-Next` with no fine-tune, in any quant (mixed-4/8, iQ-MLX, oQ4e, `UD-IQ4_XS`) | Daily driver until 2026-10-11. No file in `~/rig-drivers/` today |
+| **Flash-Next Swift 1.5** | The UkisAI fine-tune of the base that thinks less (`ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF` and its MLX ports) | Daily driver since 2026-10-11 |
+| **Flash-Next** alone | The family or the architecture only (125B total, 6B active) | - |
+
+- Name the weights at the first mention in every report, card, summary, table header and chart legend. After that,
+  "Flash-Next" alone is fine if the page says which weights it means.
+- "The Flash-Next driver" is not enough. Write "the Flash-Next driver (Swift 1.5)".
+- When a comparison mixes base models and reduced-thinking fine-tunes, say which is which. The slots are in
+  [docs/official-drivers.md](docs/official-drivers.md).
+- "Swift" alone is ambiguous too: UkisAI also publishes Swift versions of Qwen3.8-27B, Qwen4-35B and Inkling.
+- **The same rule holds for every other model.** Write the model, then the variant, with these labels. They are the
+  `tune` values of `tools/reports/stacks.yaml`:
+
+  | Label | Weights |
+  |---|---|
+  | Base | The maker's weights with no fine-tune, in any quant |
+  | `<name>` fine-tune | A fine-tune by its own name: Swift 1.5, Kvark, ThinkingCap, LeanQwen |
+  | ..., uncensored | Added when the refusals were removed: "Base, uncensored", "Swift 1.5 fine-tune, uncensored" |
+  | Base, pruned | Experts removed. It has another parameter count, so it is a model of its own in the catalog |
+- In `campaign.yaml`, `models` has `qwen3.8-flash-next` for the family. Add `swift-1.5-flash-next` when an arm ran the
+  Swift 1.5 weights.
+- **Older documents** (`research/`, `docs/superpowers/` and the records in `bench/`) are not rewritten. Read "the
+  Flash-Next driver" there by date: base before 2026-10-11, Swift 1.5 from that day on. An arm that names its pack
+  overrides the date.
+
+## Reports: thinking effort and full stack
+
+A reader cannot judge a comparison without the exact stack of each side. This rule covers every report: the pages of
+`reports/`, a claude.ai artifact, and a `results/summary.md` that compares models.
+
+- **State the thinking effort of each model where the comparison is**, not only in the method: in the line below the
+  header, and in the table header or chart legend when the efforts differ. If two sides ran at different efforts, say so.
+  If one model ran two tests at different efforts, name the effort of each number.
+- **State the quantization of each number when a model ran in more than one pack**, for example "Qwen4 Q8" and
+  "Qwen4 Q4", in the table header, the cell or the chart label. For the main number, use the pack of the official slot
+  ([docs/official-drivers.md](docs/official-drivers.md)). Use another pack only for a test that the official pack does not
+  have, and say so. Search `bench/*/results/` before you write that a pack has no measure.
+- **The last section of the document lists the full stack of every model that it compares or cites.** Keep it short: one
+  heading per model, one row per pack below it, and one line per test in the row. Write each repeated value once. It has:
+
+  | Item | Content |
+  |---|---|
+  | Model | Name and maker, total and active parameters, n-gram embedding and MTP parameters, experts, layers, native context and license, as the maker's model card states them |
+  | Weights | Base or the name of the fine-tune, repository and revision |
+  | Quantization | The format and level, and the n-gram table when it differs |
+  | LoRA or adapter | Repository, revision, and merged or applied at runtime; leave it out when there is none |
+  | Draft or MTP | The draft model and revision, or the MTP head |
+  | Engine | Name and exact version of the engine or runtime; a commit for a build of main |
+  | Thinking effort | The level that ran, or "does not apply" with the reason |
+  | Test | The name that the page uses, with the arm or the use, before its engine and effort |
+
+  Below the table: the sampling, the versions of the agents and test tools, and the machine.
+- Write "not recorded" for a value that no record states. Never infer a version from the date.
+- For the pages of `reports/`, put the data in `tools/reports/stacks.yaml` and run `uv run tools/reports/stack.py`. It
+  writes the section and the effort line, also after a renderer rebuilt the page. The CI check
+  `.github/workflows/reports.yml` fails when a page is stale or has no entry.
+- A new model needs an entry in `catalog.models` with the numbers of its model card. A new pack needs an entry in
+  `catalog.weights` with `tune`, `arch`, `repo`, `rev` and `quant`. The CI check fails without them. If you calculate a
+  parameter count, write the calculation in a comment.
+- `without_stack` in that file is for pages with no model comparison and for dashboards older than this rule
+  (2026-12-23). A new report does not go there. When you update one of the older dashboards, move it to `pages`.
 
 ## Conventions
 

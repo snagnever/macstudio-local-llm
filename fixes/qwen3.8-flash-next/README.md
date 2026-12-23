@@ -1,5 +1,7 @@
 # Qwen3.8 Flash-Next — template overrides
 
+The override below is for the Swift 1.5 weights, not for the base model.
+
 ## `swift15-effort-tail.jinja`
 
 This file is the chat template of `Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw` at `13839b7` (MD5 `519239a4908bb1f805bbce5fa8c8a242`), with one change. The reasoning-effort instruction moves out of the first system block. It now goes into a separate system block right before the final `<|im_start|>assistant`.

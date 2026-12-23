@@ -4,7 +4,7 @@
 > rig is **Splash 1.3.1** with `mlx-community/Qwen3.8-27B-8bit` and the DFlash2 draft, at `reasoning_effort`
 > **medium**: T_turno (time for one tool turn with a 512-token reply) **10.4 s at 32K** and **15.9 s at 128K**.
 > That is 0.69× the previous best 27B stack at 128K (`xhigh`), and still **1.85×** the Flash-Next daily driver of
-> that time (mlx-serve, 8.6 s at 128K). The daily driver is now Flash-Next with a `Q8_0` n-gram table on Splash 1.8.2 (since
+> that time (Swift 1.5 on mlx-serve, 8.6 s at 128K). The daily driver is now Flash-Next Swift 1.5 with a `Q8_0` n-gram table on Splash 1.8.2 (since
 > 2026-12-17) at 5.8 s at 128K ([etapa 5](../../bench/flashnext-ngram-q8-2026-12/results/etapa5-q5-velocidade.md)), so the gap is **2.7×** (`medium`). The NO-GO as agentic driver stands (`P5_GO=0`). Use the 27B in place of Flash-Next when you need
 > image input or ~27–39 GB more free RAM. Quality is **not measured** on this stack.
 > Last updated: 2026-10-14
@@ -13,7 +13,7 @@ Campaign that selected this stack: [`bench/qwen38-27b-next-steps-2026-10/results
 Earlier 27B campaign (2026-10-08, oMLX / MTPLX / mlx-dspark / mlx-serve 26.10.1): [`bench/engine-updates-2026-10/results/27b-summary.md`](../../bench/engine-updates-2026-10/results/27b-summary.md), fixes in [`etapa-f-fixes.md`](../../bench/engine-updates-2026-10/results/etapa-f-fixes.md).
 Research behind the campaign: [`research/qwen38-27b-next-steps-20261013.md`](../../research/qwen38-27b-next-steps-20261013.md), [`research/swift15-27b-mlx-serve-20261013.md`](../../research/swift15-27b-mlx-serve-20261013.md).
 Dashboard: [`reports/qwen38-27b-stacks.html`](../../reports/qwen38-27b-stacks.html) (public: <https://snagnever.github.io/macstudio-local-llm/qwen38-27b-stacks.html>).
-Agentic driver this model is compared against: [`qwen3.8-flash-next.md`](qwen3.8-flash-next.md).
+Agentic driver this model is compared against: Flash-Next Swift 1.5, [`qwen3.8-flash-next.md`](qwen3.8-flash-next.md).
 
 ## At a glance
 
@@ -89,7 +89,7 @@ T_turno = warm TTFT of `tool_turn` + 512 / median warm decode.
 | mlx-serve 26.10.2, ddalcu 8bit, bundled DFlash2 drafter (r27d) | medium | 15.7 s | 34.8 s | 5.8 / 11 s | 51.9 / 21.3 tok/s | 252 / 175 tok/s | 69.5 GB |
 | mlx-serve 26.10.2, ddalcu 8bit, bundled DFlash2 drafter (r27d) | xhigh | 19.9 s | 44.7 s | 5.8 / 11 s | 36.3 / 15.1 tok/s | 250 / 175 tok/s | 70.4 GB |
 | Flash-Next driver w1 (Swift 1.5, mlx-serve 26.10.1) | xhigh | 7.9 s | 8.6 s | 1.8 / 1.9 s | 84.6 / 76.7 tok/s | 791 / 759 tok/s | 111.2 GB |
-| Flash-Next secondary n2 (iQ-MLX-4.7bpw) | xhigh | 8.1 s | 8.9 s | 1.8 / 1.9 s | 82.3 / 73.2 tok/s | 791 / 760 tok/s | 110.6 GB |
+| Flash-Next secondary n2 (base weights, iQ-MLX-4.7bpw) | xhigh | 8.1 s | 8.9 s | 1.8 / 1.9 s | 82.3 / 73.2 tok/s | 791 / 760 tok/s | 110.6 GB |
 
 All 27B arms pass every gate: zero HTTP errors, cache hit ≥ 0.94 (append) and ≥ 0.96 (tool_turn), swap Δ ≤ 0.04 GB,
 needles 13/13 (12/13 in two 32K `xhigh` runs, one answer truncated at 4096 reasoning tokens). Empty answers
@@ -110,7 +110,7 @@ verdict is ≤ 1.25 on both bands.
   and ahead on the one careful third-party agentic benchmark found (OpenCode, 98% vs 77%; see the research note). The bottleneck is the 27B warm TTFT on `tool_turn` (7.4 s at 128K
   on Splash). Reopening the verdict needs ≤ ~3 s warm TTFT and ≥ ~65 tok/s decode at 128K at the same time.
 - **Alternative model, loaded instead of Flash-Next.** The rig serves one model at a time. The 27B on Splash peaks
-  at 42–54 GB wired against 79–81 GB for the Flash-Next driver (Splash 1.8.2, 128K–256K), so it frees ~27–39 GB for other work. Its vision
+  at 42–54 GB wired against 79–81 GB for the Flash-Next driver (Swift 1.5, Splash 1.8.2, 128K–256K), so it frees ~27–39 GB for other work. Its vision
   encoder makes it the choice for image tasks (vision speed and quality are not measured here).
 - **Quality on this stack is unmeasured.** Run the quality battery (~11 h) before using it for real work.
 

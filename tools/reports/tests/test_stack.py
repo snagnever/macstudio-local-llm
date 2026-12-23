@@ -1,0 +1,95 @@
+import importlib.util
+from pathlib import Path
+
+import pytest
+import yaml
+
+HERE = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("report_stack", HERE / "stack.py")
+stack = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(stack)
+
+MODEL = {"name": "Big", "repo": "o/big", "maker": "O", "total": "35B", "active": "3B", "extra": "2B MTP", "experts": 256,
+         "experts_active": "8 + 1 shared", "layers": 40, "context": "1M", "license": "MIT"}
+CATALOG = {"machine": "M", "models": {"big": MODEL}, "weights": {"w": {"repo": "o/r", "rev": "0142554", "quant": "`Q4`", "draft": "d", "tune": "Base", "arch": "big"}},
+           "draft": {"d": "DFlash2, `o/d` @ `a`"}, "lora": {"l": "`o/l` @ `b`"}}
+PAGE = {"effort": "both ran at `high`.", "sampling": "temperature 1.0",
+        "rows": [{"model": "A <x>", "weights": "w", "lora": "l", "engine": "Splash 1.0", "effort": "`high`"},
+                 {"model": "B", "weights": "`gpt`, hosted", "quant": "hosted", "draft": "hosted", "engine": "hosted", "effort": "not recorded"}]}
+DOC = "<html><body><main><header><h1>T</h1></header>\n<p>x</p>\n<footer>f</footer></main><script>'</main><footer'</script></body></html>"
+
+
+def test_section_goes_before_the_footer_and_the_effort_after_the_header():
+    out = stack.render(DOC, PAGE, CATALOG)
+    order = [out.index(x) for x in ("</header>", "effort:start", "<p>x</p>", "stack:start", 'id="model-stack"', "stack:end", "<footer>")]
+    assert order == sorted(order)
+
+
+def test_render_is_idempotent_and_replaces_old_data():
+    once = stack.render(DOC, PAGE, CATALOG)
+    assert stack.render(once, PAGE, CATALOG) == once
+    changed = stack.render(once, {**PAGE, "effort": "low"}, CATALOG)
+    assert "both ran at" not in changed and changed.count('id="model-stack"') == 1
+
+
+def test_strip_gives_back_the_original_page():
+    for doc in (DOC, DOC.replace("</header>\n", "</header>")):
+        assert stack.strip(stack.render(doc, PAGE, CATALOG)) == doc
+
+
+def test_a_row_shows_the_whole_stack():
+    out = stack.section(PAGE, CATALOG)
+    for text in ("Base: <code>o/r</code> @ <code>0142554</code>", "<code>Q4</code>", "<code>o/l</code>", "DFlash2 drafts:</b> <code>o/d</code>",
+                 "Splash 1.0, effort <code>high</code>", "A &lt;x&gt;", "Hosted models", "effort not recorded"):
+        assert text in out
+
+
+def test_a_model_shows_its_parameters():
+    out = stack.section(PAGE, CATALOG)
+    assert "35B parameters, 3B active, plus 2B MTP · MoE, 256 experts, 8 + 1 shared active per token · 40 layers · 1M native context · MIT" in out
+    dense = {**MODEL, "total": "27B", "active": None, "extra": None, "experts": None, "kind": "dense"}
+    assert stack.model_facts(dense, stack.TEXT["en"]).startswith("27B parameters, all active · dense · 40 layers")
+
+
+def test_tests_of_one_pack_share_a_row_and_another_draft_gets_its_own():
+    row = PAGE["rows"][0]
+    page = {**PAGE, "rows": [row, {**row, "model": "A2", "effort": "`max`"}, {**row, "model": "A3", "draft": "none"}]}
+    out = stack.section(page, CATALOG)
+    assert out.count('class="pack"') == 2 and out.count("o/big") == 1 and out.count("<code>o/d</code>") == 1
+    assert "no draft" in out
+
+
+def test_a_row_that_cites_several_models_shows_the_parameters_of_each():
+    small = {**MODEL, "name": "Small", "repo": "o/small", "total": "9B"}
+    page = {**PAGE, "rows": [{"model": "Cited", "weights": "both", "arch": ["big", "small"], "engine": "e", "effort": "`low`"}]}
+    out = stack.section(page, {**CATALOG, "models": {"big": MODEL, "small": small}})
+    assert "35B parameters" in out and "9B parameters" in out and out.count("Cited") == 1
+
+
+def test_a_page_with_the_footer_after_main_and_one_without_a_header():
+    out = stack.render("<body><main><h1>T</h1><p>lead</p></main><footer>f</footer></body>", PAGE, CATALOG)
+    assert out.index("</p>") < out.index("effort:start") < out.index("stack:start") < out.index("</main>")
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"pages": {}}, "add it to pages"), ({"without_stack": {"a.html": "x", "gone.html": "y"}}, "not in reports/"),
+    ({"pages": {"a.html": {"rows": PAGE["rows"]}}}, "needs effort"),
+    ({"pages": {"a.html": {"effort": "x", "rows": [{"model": "A", "weights": "w", "engine": "e"}]}}}, "has no effort"),
+    ({"catalog": {**CATALOG, "weights": {"w": {"repo": "o/r", "rev": 142554, "quant": "q"}}}}, "put quotes around rev"),
+    ({"catalog": {**CATALOG, "weights": {"w": {"repo": "o/r", "rev": "a", "quant": "q", "arch": "big"}}}}, "has no tune"),
+    ({"catalog": {**CATALOG, "models": {"big": {**MODEL, "active": None}}}}, "has no active"),
+    ({"catalog": {**CATALOG, "models": {}}}, "no model 'big'"),
+    ({"pages": {"a.html": {"effort": "x", "rows": [{"model": "A", "weights": "text", "engine": "e", "effort": "f"}]}}}, "needs arch")])
+def test_problems(tmp_path, change, message):
+    (tmp_path / "a.html").write_text(DOC)
+    data = {"catalog": CATALOG, "pages": {"a.html": PAGE}, "without_stack": {}, **change}
+    assert any(message in p for p in stack.problems(data, tmp_path))
+
+
+def test_every_report_of_the_repository_is_current():
+    data = yaml.safe_load(stack.DATA.read_text(encoding="utf-8"))
+    reports = stack.ROOT / "reports"
+    assert stack.problems(data, reports) == []
+    for name, page in data["pages"].items():
+        doc = (reports / name).read_text(encoding="utf-8")
+        assert stack.render(doc, page, data["catalog"]) == doc, name

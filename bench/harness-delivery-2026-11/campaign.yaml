@@ -12,6 +12,7 @@ question: How many of seven checked coding tasks does each (harness, weight) pai
 verdict: The z4 weight passes the reserve rule against k2 (51 versus 54 tasks done, tolerance 3), and 105 of 112 sessions finished their task.
 models:
 - qwen3.8-flash-next
+- swift-1.5-flash-next
 runtimes:
 - splash-1.6.1
 machine: rig

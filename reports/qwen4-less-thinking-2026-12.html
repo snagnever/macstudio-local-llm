@@ -71,7 +71,10 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <header>
 <h1>Kvark 2.1 answers in half the time of <span class="nb">Qwen4-35B-A3B</span>, with 4 fewer right answers in 264</h1>
 <p class="lead">Qwen4-35B-A3B thinks at length before it answers. Three fine-tunes promise the same quality with less thinking. I gave the base model and the three fine-tunes the same 264 questions on a Mac Studio M4 Max with 128 GB (16 December 2026). All four ran at reasoning effort <code>high</code>, with the same parameters. <b>Only Kvark 2.1 saved tokens and kept its quality inside the limits I set before the test.</b></p>
-</header>
+</header><!-- effort:start (tools/reports/stack.py) -->
+<p class="model-effort"><b>Thinking effort:</b> all four models ran at <code>high</code>. <a href="#model-stack">Full stack</a></p>
+<!-- effort:end -->
+
 
 <section style="margin-top:0;border-top:0;padding-top:0">
 <h2>Total tokens: Kvark and ThinkingCap write about half as much</h2>
@@ -179,6 +182,41 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 </tbody></table></div>
 </section>
 
+<!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:36px auto 0;padding:16px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:18px;line-height:1.25;margin:0 0 6px}
+#model-stack table{border-collapse:collapse;width:100%;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:break-word;white-space:normal;background:none;position:static;font-family:inherit;font-size:12.5px;line-height:1.4;font-weight:400;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600}
+#model-stack .arch th{padding-top:9px;border-top-color:color-mix(in srgb,currentColor 40%,transparent)}
+#model-stack .arch b{font-size:13.5px}
+#model-stack span{display:block}
+#model-stack p{font-size:12.5px;line-height:1.5;margin:8px 0 0;max-width:none}
+#model-stack a,.model-effort a{color:inherit;text-decoration:underline}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0;overflow-wrap:anywhere;white-space:normal}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(min-width:861px){#model-stack .pack td:first-child{width:50%}}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack tbody th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack .pack{padding:6px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}#model-stack td{border:0;padding:1px 0}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
+<tbody>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">Qwen4-35B-A3B</a></b> (Qwen): 35B parameters, 3B active, plus 20B n-gram embedding and 2B MTP · MoE, 256 experts, 8 + 1 shared active per token · 40 layers · 1M native context · Apache-2.0</th></tr>
+<tr class="pack"><td>Base: <code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>3260a77</code><span>GGUF <code>UD-Q8_K_XL</code> · DFlash2</span></td><td><span><b>Qwen4 base</b>: Splash 1.8.2, effort <code>high</code></span></td></tr>
+<tr class="pack"><td>Kvark fine-tune: <code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF</code> @ <code>306a273</code><span>GGUF <code>Q8_0</code>, n-gram table <code>IQ4_NL</code> · Kvark LoRA merged into the weights · DFlash2</span></td><td><span><b>Kvark-Sparkle-2.1</b>: Splash 1.8.2, effort <code>high</code></span></td></tr>
+<tr class="pack"><td>ThinkingCap fine-tune: <code>bottlecapai/ThinkingCap-Qwen4-35B-A3B-GGUF</code> @ <code>1bb8faf</code><span>GGUF <code>Q8_0</code> · DFlash2</span></td><td><span><b>ThinkingCap</b>: Splash 1.8.2, effort <code>high</code></span></td></tr>
+<tr class="pack"><td>Swift fine-tune: <code>ukisai/Swift-Qwen4-35B-A3B-GGUF</code> @ <code>660ec6c</code><span>GGUF <code>Q8_K_XL</code> · DFlash2</span></td><td><span><b>Swift-Qwen4</b>: Splash 1.8.2, effort <code>high</code>; one run at <code>xhigh</code> stopped after 129 questions</span></td></tr>
+</tbody>
+</table>
+<p><b>DFlash2 drafts:</b> <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code>. <b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
+</section>
+<!-- stack:end -->
 <footer>
 <p>Campaign: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-less-thinking-2026-12/results/summary.md">summary (Portuguese)</a> and <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-less-thinking-2026-12/plan.md">plan</a>. Model card: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/qwen4-35b-a3b.md">Qwen4-35B-A3B</a>. All reports: <a href="index.html">index</a>.</p>
 <p>Updated 2026-12-16.</p>

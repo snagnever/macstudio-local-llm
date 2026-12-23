@@ -1,0 +1,384 @@
+# The stack of every report in reports/. Read by tools/reports/stack.py, which writes the "Full stack" section and the
+# thinking-effort line. Rule: AGENTS.md, "Every report ends with its full stack".
+# A row: model, weights (an id of catalog.weights, or text), engine, effort; optional quant, lora, draft. A row with text
+# in weights also needs arch, an id of catalog.models or a list of ids, unless the engine is "hosted".
+# catalog.models holds the parameters that the maker states in its model card (read on 2026-12-23).
+# Write "not recorded" for a value that no campaign record states.
+catalog:
+  machine: Mac Studio M4 Max, 40 GPU cores, 128 GB
+  draft:
+    fn-dflash: "DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`"
+    q4-dflash: "DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`"
+    ink-dflash: "DFlash2, `incoai/Inkling-2-Mini-DFlash2` @ `4f9088e`"
+    d27-dflash: "DFlash2, `incoai/Qwen3.8-27B-DFlash2` @ `dedf8df`"
+    mtp: MTP head of the pack
+  lora:
+    kvark: "`Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA` @ `f2e9a2d`, applied at runtime"
+    lpf: "`LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA` v3.2 @ `b34eb57`, applied at runtime"
+    heretic2: "Heretic v2, `jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic` @ `c6bd0c1`, applied at runtime"
+    mrfake: "`mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF` @ `edbc213`, converted to PEFT, applied at runtime"
+  models:
+    flashnext: {name: Qwen3.8-Flash-Next, repo: Qwen/Qwen3.8-Flash-Next, maker: Qwen, total: 125B, active: 6B, extra: "51B n-gram embedding and 4B MTP", experts: 512, experts_active: 10 + 1 shared, layers: 48, context: 262K, license: Qwen Community 1.0}
+    # The card states 256 of 512 experts. The GGUF metadata has 116.5B, less the 51B n-gram table: 65B. The router still
+    # runs 10 + 1 experts per token, so the active count is the one of the full model.
+    flashnext-coder: {name: Qwen3.8-Flash-Next Coder, repo: ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF, maker: "ISTA-DASLab, pruned from Qwen3.8-Flash-Next", total: 65B, active: 6B, extra: 51B n-gram embedding, experts: 256 of the 512, experts_active: 10 + 1 shared, layers: 48, context: 262K, license: Apache-2.0}
+    qwen4: {name: Qwen4-35B-A3B, repo: Qwen/Qwen4-35B-A3B, maker: Qwen, total: 35B, active: 3B, extra: "20B n-gram embedding and 2B MTP", experts: 256, experts_active: 8 + 1 shared, layers: 40, context: 1M, license: Apache-2.0}
+    qwen27: {name: Qwen3.8-27B, repo: Qwen/Qwen3.8-27B, maker: Qwen, total: 27B, kind: dense, layers: 64, context: 262K, license: Apache-2.0}
+    inkling: {name: Inkling-2-Mini, repo: thinkingmachines/Inkling-2-Mini, maker: Thinking Machines, total: 26.4B, active: 3.4B, experts: 128, experts_active: 8, layers: 24, layers_note: the middle 12 run 3 times, context: 1M, license: Apache-2.0}
+  weights:
+    swift: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF, rev: "0142554", quant: "GGUF `IQ4_XS`, n-gram table `IQ4_NL`", draft: fn-dflash}
+    swift-q8t: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF, rev: "0142554", quant: "GGUF `IQ4_XS`, n-gram table `Q8_0` (local pack)", draft: fn-dflash}
+    swift-mlx: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw, rev: "13839b7", quant: "MLX 4.7 bpw", draft: mtp}
+    swift-q2: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-GGUF, rev: "99bb8f7", quant: "GGUF GSQ-RCO `Q2_0`", draft: fn-dflash}
+    z4: {tune: "Swift 1.5 fine-tune, uncensored", arch: flashnext, repo: jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer, rev: "bd3bca0", quant: "GGUF `IQ4_XS-plus`, 24 indexer tensors recast to BF16", draft: fn-dflash}
+    z8: {tune: "Swift 1.5 fine-tune, uncensored", arch: flashnext, repo: jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer, rev: "bd3bca0", quant: "GGUF `IQ4_XS-plus`, n-gram table `Q8_0` (local pack)", draft: fn-dflash}
+    huihui: {tune: "Base, uncensored", arch: flashnext, repo: huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF, rev: "cbc7fba", quant: "GGUF GSQ-RCO `IQ3_S`", draft: fn-dflash}
+    sc117: {tune: "Swift 1.5 fine-tune, uncensored", arch: flashnext, repo: SC117/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF, rev: "3db919a", quant: "GGUF GSQ-RCO `IQ3_S`", draft: fn-dflash}
+    base-ud: {tune: "Base", arch: flashnext, repo: unsloth/Qwen3.8-Flash-Next-GGUF, rev: "766911a", quant: "GGUF `UD-IQ4_XS`", draft: fn-dflash}
+    base-ud31: {tune: "Base", arch: flashnext, repo: unsloth/Qwen3.8-Flash-Next-GGUF, rev: "084c631", quant: "GGUF `UD-IQ4_XS`, Dynamic V3.1", draft: fn-dflash}
+    base-ud31-3: {tune: "Base", arch: flashnext, repo: unsloth/Qwen3.8-Flash-Next-GGUF, rev: "084c631", quant: "GGUF `UD-IQ3_XXS`, Dynamic V3.1", draft: fn-dflash}
+    base-ista: {tune: "Base", arch: flashnext, repo: ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF, rev: "ed59f92", quant: "GGUF GSQ-RCO `Q2_0`", draft: fn-dflash}
+    coder-gguf: {tune: "Base, pruned", arch: flashnext-coder, repo: ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF, rev: "bba8885", quant: "GGUF GSQ-RCO `IQ1_M`, 256 of 512 experts", draft: fn-dflash}
+    coder-mlx: {tune: "Base, pruned", arch: flashnext-coder, repo: mbrown-uno/Qwen3.8-Flash-Next-GSQ-RCO-Coder-MLX, rev: "50fa68c", quant: "MLX GSQ-RCO, 256 of 512 experts", draft: mtp}
+    base-tc: {tune: "ThinkingCap fine-tune", arch: flashnext, repo: bottlecapai/ThinkingCap-Qwen3.8-Flash-Next-GGUF, rev: "2a053f7", quant: "GGUF `IQ4_XS`", draft: fn-dflash}
+    base-iq: {tune: "Base", arch: flashnext, repo: ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw, rev: "dafff5c", quant: "iQ-MLX 4.7 bpw", draft: mtp}
+    base-mixed: {tune: "Base", arch: flashnext, repo: ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit, rev: "ef5b919", quant: "MLX mixed 4/8-bit", draft: mtp}
+    base-oq4e: {tune: "Base", arch: flashnext, repo: Jundot/Qwen3.8-Flash-Next-oQ4e-mtp, rev: "2615fc0", quant: "MLX oQ4e, 5.97 bpw", draft: mtp}
+    base-mtplx: {tune: "Base", arch: flashnext, repo: Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed, rev: "6bc2f6e", quant: "MTPLX Optimized-Speed, 5.43 bpw", draft: mtp}
+    base-ds4: {tune: "Base", arch: flashnext, repo: antirez/qwen3.8-flash-next-gguf, quant: "GGUF Q4, `qwen38-q4k`", draft: mtp}
+    base-u1: {tune: "Base, uncensored", arch: flashnext, repo: ARC4NUM/Qwen3.8-Flash-Next-Uncensored-MLX-Serve-4bit, rev: "9ebf999", quant: "MLX mixed 4/8-bit, abliterated", draft: mtp}
+    q4-q4: {tune: "Base", arch: qwen4, repo: unsloth/Qwen4-35B-A3B-GGUF, rev: "85a5118", quant: "GGUF `UD-Q4_K_M`", draft: q4-dflash}
+    q4-q6: {tune: "Base", arch: qwen4, repo: unsloth/Qwen4-35B-A3B-GGUF, rev: "3260a77", quant: "GGUF `UD-Q6_K_XL`", draft: q4-dflash}
+    q4-q8: {tune: "Base", arch: qwen4, repo: unsloth/Qwen4-35B-A3B-GGUF, rev: "3260a77", quant: "GGUF `UD-Q8_K_XL`", draft: q4-dflash}
+    q4-kvark: {tune: "Kvark fine-tune", arch: qwen4, repo: Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF, rev: "306a273", quant: "GGUF `Q8_0`, n-gram table `IQ4_NL`", draft: q4-dflash}
+    q4-lean: {tune: "LeanQwen fine-tune", arch: qwen4, repo: headroomlabs/LeanQwen-35B-A3B-GGUF, rev: "ac887ef", quant: "GGUF `Q8_0`", draft: q4-dflash}
+    q4-tc: {tune: "ThinkingCap fine-tune", arch: qwen4, repo: bottlecapai/ThinkingCap-Qwen4-35B-A3B-GGUF, rev: "1bb8faf", quant: "GGUF `Q8_0`", draft: q4-dflash}
+    q4-swift: {tune: "Swift fine-tune", arch: qwen4, repo: ukisai/Swift-Qwen4-35B-A3B-GGUF, rev: "660ec6c", quant: "GGUF `Q8_K_XL`", draft: q4-dflash}
+    q4-heretic: {tune: "Base, uncensored", arch: qwen4, repo: OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF, rev: "a31d288", quant: "GGUF `UD-Q8_K_XL`", draft: q4-dflash}
+    q4-hauhau: {tune: "Base, uncensored", arch: qwen4, repo: HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced, rev: "0750406", quant: "GGUF `Q8_K_P`", draft: q4-dflash}
+    inkling: {tune: "Swift fine-tune", arch: inkling, repo: ukisai/Swift-Inkling-2-Mini-GGUF, rev: "9200a6d", quant: "GGUF `Q4_K_M`", draft: ink-dflash}
+    d27-mc: {tune: "Base", arch: qwen27, repo: mlx-community/Qwen3.8-27B-8bit, rev: "815b83c", quant: "MLX 8-bit", draft: d27-dflash}
+    d27-dd: {tune: "Base", arch: qwen27, repo: ddalcu/Qwen3.8-27B-MLX-Serve-8bit, rev: "7775059", quant: "MLX 8-bit", draft: DFlash2 drafter of the pack}
+    d27-oq8: {tune: "Base", arch: qwen27, repo: Jundot/Qwen3.8-27B-oQ8e-mtp, rev: "6c76ddf", quant: "MLX oQ8e", draft: mtp}
+    d27-oq4: {tune: "Base", arch: qwen27, repo: Jundot/Qwen3.8-27B-oQ4e-mtp, rev: "49c1d60", quant: "MLX oQ4e", draft: mtp}
+    d27-swift: {tune: "Swift 1.5 fine-tune", arch: qwen27, repo: scottlowry/Swift-1.5-Qwen3.8-27b-oQ4e-mtp, rev: "881dc19", quant: "MLX oQ4e", draft: mtp}
+    d27-gguf: {tune: "Base", arch: qwen27, repo: ggml-org/Qwen3.8-27B-GGUF, rev: "71bc7b6", quant: "GGUF `Q8_0`", draft: "MTP `Q8_0` draft, and none"}
+sampling:
+  - &vendor "temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends."
+  - &vendorfp "temperature 1.0, top_p 0.95, top_k 20, min_p 0. The tool-call probe runs with frequency_penalty 0 and 1."
+
+pages:
+  qwen4-specialist-2026-12.html:
+    effort: "Flash-Next Swift 1.5 ran at `xhigh` and Qwen4 at `high`, each at its usual setting. The efforts differ in every comparison on this page."
+    sampling: *vendor
+    tools: "Claude Code 2.1.337, OpenCode 2.4.5, Pi 1.8.0, dsh 0.2.2-rc.5. Terminal-Bench 2.1: harbor 0.8.0 with terminus-2."
+    rows:
+      - {model: Flash-Next Swift 1.5 (driver), weights: swift, engine: Splash 1.7.8, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, Terminal-Bench", weights: swift, engine: Splash 1.4.0, effort: "`xhigh`"}
+      - {model: "Qwen4 Q6, the chosen Qwen4", weights: q4-q6, engine: Splash 1.7.8, effort: "`high`"}
+      - {model: "Qwen4 Q6, language check with the LoRA", weights: q4-q6, lora: lpf, engine: Splash 1.8.1, effort: "`high`"}
+      - {model: Qwen4 Q8, weights: q4-q8, engine: Splash 1.7.8, effort: "`high` and `xhigh`"}
+      - {model: Kvark-Sparkle-2.1, weights: q4-kvark, lora: Kvark LoRA merged into the weights, engine: Splash 1.7.8, effort: "`high`"}
+      - {model: LeanQwen, weights: q4-lean, lora: Coding-agent LoRA merged into the weights, engine: Splash 1.7.8, effort: "`high`"}
+    note: "The 3-task Longtail-SWE check ran both models on Splash 1.8.2."
+  qwen4-less-thinking-2026-12.html:
+    effort: "all four models ran at `high`."
+    sampling: *vendor
+    rows:
+      - {model: Qwen4 base, weights: q4-q8, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: Kvark-Sparkle-2.1, weights: q4-kvark, lora: Kvark LoRA merged into the weights, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: ThinkingCap, weights: q4-tc, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: Swift-Qwen4, weights: q4-swift, engine: Splash 1.8.2, effort: "`high`; one run at `xhigh` stopped after 129 questions"}
+  qwen4-kvark-uncensored-2026-12.html:
+    effort: "all models ran at `high`."
+    sampling: *vendor
+    tools: "Terminal-Bench 2.1: harbor 0.8.0 with terminus-2, one attempt per task."
+    rows:
+      - {model: Base Q8, weights: q4-q8, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: Kvark Q8, weights: q4-kvark, lora: Kvark LoRA merged into the weights, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: Heretic v3 + Kvark LoRA, weights: q4-heretic, lora: kvark, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: "Base Q8 + Kvark LoRA, the later diagnosis run", weights: q4-q8, lora: kvark, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: "HauhauCS Balanced, planned and not run", weights: q4-hauhau, lora: kvark, engine: none, effort: none}
+      - {model: "Flash-Next Swift 1.5, the daily model, cited only", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
+  qwen4-rig-card.html:
+    effort: "Qwen4 ran at `high` and Flash-Next Swift 1.5 at `xhigh`, each at its usual setting."
+    sampling: *vendor
+    tools: "Claude Code 2.1.337, OpenCode 2.4.5, Pi 1.8.0, dsh 0.2.2-rc.5. Terminal-Bench 2.1: harbor 0.8.0 with terminus-2."
+    rows:
+      - {model: "Qwen4 Q6, the model of this card", weights: q4-q6, engine: Splash 1.7.8, effort: "`high`"}
+      - {model: "Qwen4 Q6, language check with the LoRA", weights: q4-q6, lora: lpf, engine: Splash 1.8.1, effort: "`high`"}
+      - {model: Qwen4 Q8 base, weights: q4-q8, engine: Splash 1.7.8 and 1.8.2, effort: "`high`; `xhigh` for the token cost on 1.7.8"}
+      - {model: Kvark Q8, weights: q4-kvark, lora: Kvark LoRA merged into the weights, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: "Heretic v3 + Kvark LoRA, uncensored", weights: q4-heretic, lora: kvark, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: Flash-Next Swift 1.5 (driver), weights: swift, engine: Splash 1.7.8, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, Terminal-Bench", weights: swift, engine: Splash 1.4.0, effort: "`xhigh`"}
+    note: "The 3-task Longtail-SWE check ran on Splash 1.8.2."
+  qwen4-35b-community-findings.html:
+    effort: "the published benchmarks use the effort of each source; the paired community run used `xhigh` on both models. On this rig, Qwen4 and Flash-Next Swift 1.5 ran at `xhigh` in the first campaign, and the new campaign runs Qwen4 at `high`."
+    sampling: "each published result uses the settings of its source. The rig arms use temperature 1.0, top_p 0.95, top_k 20."
+    rows:
+      - {model: "Qwen4, rig numbers on this page", weights: q4-q4, engine: Splash 1.7.7, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, rig numbers on this page", weights: swift, engine: Splash 1.7.7, effort: "`xhigh`"}
+      - {model: Qwen4 Q8 (planned arms), weights: q4-q8, engine: Splash 1.7.8, effort: "`high` and `xhigh`"}
+      - {model: Qwen4 Q6 (planned arm), weights: q4-q6, engine: Splash 1.7.8, effort: "`high`"}
+      - {model: Kvark-Sparkle-2.1 (planned arm), weights: q4-kvark, lora: Kvark LoRA merged into the weights, engine: Splash 1.7.8, effort: "`high`"}
+      - {model: LeanQwen (planned arm), weights: q4-lean, lora: Coding-agent LoRA merged into the weights, engine: Splash 1.7.8, effort: "`high`"}
+      - {model: "Qwen4 and Flash-Next base, published numbers", weights: "`Qwen/Qwen4-35B-A3B` and `Qwen/Qwen3.8-Flash-Next`, revisions not stated by the sources", arch: [qwen4, flashnext], quant: "differs per source; the paired run used FP8 and NVFP4", draft: not stated by the sources, engine: differs per source, effort: differs per source}
+  flashnext-uncensored-lora-2026-12.html:
+    effort: "all models ran at `xhigh`."
+    sampling: *vendor
+    rows:
+      - {model: "Swift 1.5, the control", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: Swift 1.5 + mrfakename LoRA, weights: swift-q8t, lora: mrfake, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: Swift 1.5 + Heretic v2 adapter, weights: swift-q8t, lora: heretic2, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: Heretic v2 merged pack, weights: z8, lora: Heretic v2 merged into the weights, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: "Base, November", weights: base-ud, engine: Splash 1.5.0, effort: "`xhigh`"}
+      - {model: "Swift 1.5, November", weights: swift, engine: "Splash 1.5.0; 1.6.1 for the 24 harmful prompts", effort: "`xhigh`"}
+      - {model: "Base, October", weights: base-iq, engine: mlx-serve 26.10.1, effort: "`xhigh`"}
+      - {model: "Swift 1.5, October", weights: swift-mlx, engine: mlx-serve 26.10.1, effort: "`xhigh`"}
+      - {model: "Base, September refusals", weights: base-mixed, engine: mlx-serve 26.9.2, effort: "`xhigh`"}
+  flashnext-ngram-table-q8.html:
+    effort: "it does not apply to the KLD and token-match numbers, which measure next-token probabilities. The planned rig arms run at `xhigh`."
+    pad: true
+    sampling: "temperature 1.0, top_p 0.95, top_k 20 in the planned rig arms."
+    rows:
+      - {model: "Flash-Next Swift 1.5, the driver", weights: swift, engine: "Splash 1.7.7, 1.7.8 from 2026-12-09", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5 with the Q8_0 table, the new arm", weights: swift-q8t, engine: "Splash 1.7.7 in the plan; 1.8.2 in the campaign that ran", effort: "`xhigh`"}
+      - {model: "Third-party measurements", weights: "Flash-Next base, Swift 1.5 and Qwen4 packs named beside each source", arch: [flashnext, qwen4], quant: "`IQ4_NL`, `Q8_0` and BF16 n-gram tables", draft: not stated by the sources, engine: "llama.cpp, versions not stated by the sources", effort: does not apply}
+  flashnext-vs-qwen4-inkling.html:
+    effort: "all three models ran at `xhigh`. The provider defaults are `high` for Qwen4 and `max` for Swift-Inkling. The Qwen4 re-test ran at `high`."
+    sampling: *vendorfp
+    tools: "Claude Code 2.1.337, OpenCode 2.4.5, Pi 1.8.0, dsh 0.2.2-rc.5."
+    rows:
+      - {model: Flash-Next Swift 1.5, weights: swift, engine: Splash 1.7.7, effort: "`xhigh`"}
+      - {model: Qwen4-35B-A3B, weights: q4-q4, engine: Splash 1.7.7, effort: "`xhigh`"}
+      - {model: Swift-Inkling-2-Mini, weights: inkling, engine: Splash 1.7.7, effort: "`xhigh`"}
+      - {model: Qwen4 Q6 and Q8 (re-test), weights: q4-q6, quant: "GGUF `UD-Q6_K_XL` and `UD-Q8_K_XL`", engine: Splash 1.7.8, effort: "`high`; Q8 also at `xhigh`"}
+  stack-updates-2026-12.html:
+    effort: "all three models ran at `xhigh`. The provider defaults are `high` for Qwen4 and `max` for Swift-Inkling. The Qwen4 re-test ran at `high`."
+    sampling: *vendorfp
+    tools: "Claude Code 2.1.337, OpenCode 2.4.5, Pi 1.8.0, dsh 0.2.2-rc.5."
+    rows:
+      - {model: "Flash-Next Swift 1.5, new server", weights: swift, engine: Splash 1.7.7, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, old server and quality battery", weights: swift, engine: Splash 1.6.1, effort: "`xhigh`"}
+      - {model: Qwen4-35B-A3B, weights: q4-q4, engine: Splash 1.7.7, effort: "`xhigh`"}
+      - {model: Swift-Inkling-2-Mini, weights: inkling, engine: Splash 1.7.7, effort: "`xhigh`"}
+      - {model: Qwen4 Q6 and Q8 (re-test), weights: q4-q6, quant: "GGUF `UD-Q6_K_XL` and `UD-Q8_K_XL`", engine: Splash 1.7.8, effort: "`high`; Q8 also at `xhigh`"}
+    note: "One Splash 1.5.0 number, the tool calls with a penalty, comes from an earlier campaign with the same Swift 1.5 weights."
+  qwen38-flashnext-splash-versions.html:
+    effort: "every run used `xhigh`."
+    sampling: *vendorfp
+    rows:
+      - {model: Flash-Next Swift 1.5, weights: swift, engine: "Splash 1.4.0, 1.5.0, 1.6.0, 1.6.1 and 1.7.7", effort: "`xhigh`"}
+      - {model: Flash-Next base, weights: base-ud, engine: Splash 1.4.0 and 1.5.0, effort: "`xhigh`"}
+      - {model: Flash-Next base V3.1, weights: base-ud31, engine: Splash 1.5.0, effort: "`xhigh`"}
+      - {model: "Uncensored: Heretic v2", weights: z4, lora: Heretic v2 merged into the weights, engine: Splash 1.6.1, effort: "`xhigh`"}
+      - {model: "Uncensored: Huihui v2", weights: huihui, engine: Splash 1.6.1, effort: "`xhigh`"}
+      - {model: "Uncensored: SC117", weights: sc117, engine: Splash 1.6.1, effort: "`xhigh`"}
+  qwen38-flashnext-uncensored-speed.html:
+    effort: "all four packs ran at `xhigh`."
+    sampling: "temperature 1.0, top_p 0.95, top_k 20."
+    rows:
+      - {model: "Standard, Flash-Next Swift 1.5", weights: swift, engine: Splash 1.6.1, effort: "`xhigh`"}
+      - {model: Heretic v2, weights: z4, lora: Heretic v2 merged into the weights, engine: Splash 1.6.1, effort: "`xhigh`"}
+      - {model: Huihui v2 IQ3_S, weights: huihui, engine: Splash 1.6.1, effort: "`xhigh`"}
+      - {model: SC117 IQ3_S, weights: sc117, engine: Splash 1.6.1, effort: "`xhigh`"}
+  qwen38-flashnext-harness-delivery.html:
+    effort: "both packs ran at `xhigh` in the four harnesses."
+    sampling: "temperature 1.0, top_p 0.95, top_k 20."
+    tools: "Claude Code 2.1.292, OpenCode 1.15.10, pi 0.85.1, dsh 0.1.0-rc.6."
+    rows:
+      - {model: "Standard, Flash-Next Swift 1.5", weights: swift, engine: Splash 1.6.1, effort: "`xhigh`"}
+      - {model: "Uncensored, Heretic v2", weights: z4, lora: Heretic v2 merged into the weights, engine: Splash 1.6.1, effort: "`xhigh`"}
+      - {model: "Huihui v2 IQ3_S, refusals and speed only", weights: huihui, engine: Splash 1.6.1, effort: "`xhigh`"}
+      - {model: "SC117 IQ3_S, refusals and speed only", weights: sc117, engine: Splash 1.6.1, effort: "`xhigh`"}
+  qwen38-flashnext-gguf-weights.html:
+    effort: "every pack ran at `xhigh`."
+    sampling: *vendorfp
+    rows:
+      - {model: Swift 1.5 IQ4_XS, weights: swift, engine: "Splash 1.5.0; 1.6.1 for one cited score", effort: "`xhigh`"}
+      - {model: Unsloth UD-IQ4_XS V3.1 (base), weights: base-ud31, engine: Splash 1.5.0, effort: "`xhigh`"}
+      - {model: Unsloth UD-IQ4_XS (base), weights: base-ud, engine: Splash 1.5.0, effort: "`xhigh`"}
+      - {model: Unsloth UD-IQ3_XXS V3.1 (base), weights: base-ud31-3, engine: Splash 1.5.0, effort: "`xhigh`"}
+      - {model: Swift 1.5 GSQ-RCO Q2_0, weights: swift-q2, engine: Splash 1.5.0, effort: "`xhigh`"}
+      - {model: ISTA GSQ-RCO Q2_0 (base), weights: base-ista, engine: Splash 1.5.0, effort: "`xhigh`"}
+      - {model: ISTA GSQ-RCO-Coder IQ1_M (base), weights: coder-gguf, engine: Splash 1.5.0, effort: "`xhigh`"}
+      - {model: "BottleCap ThinkingCap, did not load", weights: base-tc, engine: Splash 1.5.0 and 1.6.0, effort: none}
+  qwen38-flashnext-splash160.html:
+    effort: "every run used `xhigh`."
+    sampling: *vendor
+    tools: Claude Code 2.1.292.
+    rows:
+      - {model: "Flash-Next Swift 1.5, control", weights: swift, engine: Splash 1.5.0, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, candidate", weights: swift, engine: Splash 1.6.0, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, quality baseline", weights: swift, engine: Splash 1.4.0, effort: "`xhigh`"}
+  qwen38-flashnext-splash161.html:
+    effort: "every run used `xhigh`."
+    sampling: *vendor
+    rows:
+      - {model: "Flash-Next Swift 1.5, control", weights: swift, engine: Splash 1.5.0, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, candidate", weights: swift, engine: Splash 1.6.1, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, earlier campaign", weights: swift, engine: Splash 1.6.0, effort: "`xhigh`"}
+  qwen38-flashnext-parallel-sessions.html:
+    effort: "every session used `xhigh`."
+    sampling: *vendor
+    tools: Claude Code 2.1.337.
+    rows:
+      - {model: "Flash-Next Swift 1.5, GGUF", weights: swift, engine: "Splash 1.7.8, 1.7.7 and 1.5.0", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, MLX", weights: swift-mlx, engine: mlx-serve 26.10.3, effort: "`xhigh`"}
+  qwen38-flashnext-concurrency.html:
+    effort: "every session used `xhigh`. The synthetic side calls ran with thinking off."
+    sampling: *vendor
+    tools: "Claude Code 2.1.292 in October, 2.1.337 in December. Terminal-Bench 2.1 with terminus-2."
+    rows:
+      - {model: "Flash-Next Swift 1.5, GGUF, December", weights: swift, engine: "Splash 1.7.8, 1.7.7 and 1.5.0", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, MLX, December", weights: swift-mlx, engine: mlx-serve 26.10.3, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, GGUF, October", weights: swift, engine: "Splash 1.5.0; 1.4.0 for Terminal-Bench", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, MLX, October", weights: swift-mlx, engine: mlx-serve 26.10.1 and 26.10.3, effort: "`xhigh`"}
+  qwen38-flashnext-swift15.html:
+    effort: "both models ran at `xhigh`."
+    sampling: "temperature 1.0, top_p 0.95, top_k 20, min_p 0 (recommended), and a second pass at temperature 0."
+    rows:
+      - {model: iQ-MLX (Flash-Next base), weights: base-iq, engine: mlx-serve 26.10.1, effort: "`xhigh`"}
+      - {model: Flash-Next Swift 1.5, weights: swift-mlx, engine: mlx-serve 26.10.1, effort: "`xhigh`"}
+  qwen38-flashnext-effort-tail.html:
+    effort: "it is the variable of this page. Each chart and table names `xhigh`, `medium` or `low`."
+    sampling: *vendor
+    rows:
+      - {model: Flash-Next Swift 1.5, weights: swift-mlx, engine: mlx-serve 26.10.1, effort: "`xhigh`, `medium` and `low`"}
+      - {model: iQ-MLX (Flash-Next base), weights: base-iq, engine: mlx-serve 26.10.1, effort: "`xhigh`, `medium` and `low`"}
+    note: "Each pack ran with two chat templates: the official one and the effort-tail template."
+  qwen38-flashnext-perf-lines.html:
+    effort: "every runtime ran at `xhigh`."
+    sampling: *vendor
+    rows:
+      - {model: "n2, Flash-Next base", weights: base-iq, engine: mlx-serve 26.10.1, effort: "`xhigh`"}
+      - {model: "n3, Flash-Next base", weights: base-iq, engine: mlx-serve 26.10.3, effort: "`xhigh`"}
+      - {model: "o1, Flash-Next base", weights: base-oq4e, engine: oMLX 0.7.0, effort: "`xhigh`"}
+      - {model: "m1, Flash-Next base", weights: base-mtplx, engine: MTPLX 2.12.2, effort: "`xhigh`"}
+      - {model: "d1, Flash-Next base", weights: base-ds4, engine: "ds4 upstream, build `0aaea5a`", effort: "`xhigh`"}
+      - {model: "k1, Flash-Next base", weights: base-ud, engine: Splash 1.4.0, effort: "`xhigh`"}
+      - {model: "k2, Flash-Next Swift 1.5", weights: swift, engine: Splash 1.4.0, effort: "`xhigh`"}
+      - {model: "w1, Flash-Next Swift 1.5", weights: swift-mlx, engine: mlx-serve 26.10.3, effort: "`xhigh`"}
+      - {model: "g1, GSQ-RCO-Coder", weights: coder-mlx, engine: mlx-serve 26.10.3, effort: "`xhigh`"}
+      - {model: "g2, GSQ-RCO-Coder", weights: coder-gguf, engine: "Splash, build of main `3135ab4`", effort: "`xhigh`"}
+  qwen38-flashnext-overview.html:
+    effort: "every arm ran at `xhigh`."
+    sampling: "temperature 1.0, top_p 0.95, top_k 20 in the speed test; temperature 0 in the quality check."
+    rows:
+      - {model: "n2, Flash-Next base", weights: base-iq, engine: mlx-serve 26.10.1, effort: "`xhigh`"}
+      - {model: "n1, Flash-Next base", weights: base-mixed, engine: mlx-serve 26.10.1, effort: "`xhigh`"}
+      - {model: "o1, Flash-Next base", weights: base-oq4e, engine: oMLX 0.7.0, effort: "`xhigh`"}
+      - {model: "m1, Flash-Next base", weights: base-mtplx, engine: MTPLX 2.12.2, effort: "`xhigh`"}
+      - {model: "d1, Flash-Next base", weights: base-ds4, engine: "ds4 upstream, build `0aaea5a`", effort: "`xhigh`"}
+      - {model: "c1, Flash-Next base, September", weights: base-mixed, engine: mlx-serve 26.9.2, effort: "`xhigh`"}
+      - {model: "u1, uncensored base, September", weights: base-u1, engine: mlx-serve 26.9.2, effort: "`xhigh`"}
+  qwen38-flashnext-driver.html:
+    pad_effort: true
+    effort: "every candidate ran at `xhigh`."
+    sampling: *vendor
+    rows:
+      - {model: "c1, Flash-Next base", weights: base-mixed, engine: mlx-serve 26.9.2, effort: "`xhigh`"}
+      - {model: "c2, Flash-Next base", weights: base-oq4e, engine: oMLX 0.6.4, effort: "`xhigh`"}
+      - {model: "c3, Flash-Next base", weights: base-oq4e, engine: oMLX 0.7.0.dev2, effort: "`xhigh`"}
+      - {model: "c4, Flash-Next base", weights: base-mtplx, engine: MTPLX 2.11.2, effort: "`xhigh`"}
+  qwen38-flashnext-m4max-guide.html:
+    effort: "every server ran at `xhigh`."
+    sampling: *vendor
+    rows:
+      - {model: "mlx-serve, Flash-Next base", weights: base-iq, engine: mlx-serve 26.10.1 and 26.10.3, effort: "`xhigh`"}
+      - {model: "oMLX, Flash-Next base", weights: base-oq4e, engine: oMLX 0.7.0, effort: "`xhigh`"}
+      - {model: "MTPLX, Flash-Next base", weights: base-mtplx, engine: MTPLX 2.12.2, effort: "`xhigh`"}
+      - {model: "ds4, Flash-Next base", weights: base-ds4, engine: "ds4 upstream, build `0aaea5a`", effort: "`xhigh`"}
+      - {model: "Splash, Flash-Next base", weights: base-ud, engine: "Splash 1.4.0; 1.5.0 for the November quality battery", effort: "`xhigh`"}
+      - {model: "Splash, Flash-Next base V3.1", weights: base-ud31, engine: Splash 1.5.0, effort: "`xhigh`"}
+      - {model: "Splash, Flash-Next Swift 1.5", weights: swift, engine: "Splash 1.4.0; 1.5.0 and 1.6.1 in the November updates", effort: "`xhigh`"}
+      - {model: "mlx-serve, Flash-Next Swift 1.5", weights: swift-mlx, engine: mlx-serve 26.10.1 and 26.10.3, effort: "`xhigh`"}
+  qwen38-flashnext-rig-card.html:
+    effort: "Flash-Next ran at `xhigh` everywhere, except in the section that compares effort levels. Qwen4 and Swift-Inkling also ran at `xhigh` on this page."
+    sampling: *vendorfp
+    tools: "Claude Code 2.1.292 until November, 2.1.337 in December. Terminal-Bench 2.1 with terminus-2."
+    rows:
+      - {model: "Flash-Next Swift 1.5, the recommended stack", weights: swift, engine: "Splash 1.7.8; earlier numbers on 1.4.0, 1.5.0, 1.6.0, 1.6.1 and 1.7.7", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, the rollback", weights: swift-mlx, engine: mlx-serve 26.10.1 and 26.10.3, effort: "`xhigh`; `medium` and `low` in the effort section"}
+      - {model: "Flash-Next base, iQ-MLX", weights: base-iq, engine: mlx-serve 26.10.1, effort: "`xhigh`; `medium` and `low` in the effort section"}
+      - {model: "Flash-Next base, mixed 4/8", weights: base-mixed, engine: mlx-serve 26.9.2, effort: "`xhigh`"}
+      - {model: "Flash-Next base, oQ4e", weights: base-oq4e, engine: oMLX 0.6.4 and 0.7.0, effort: "`xhigh`"}
+      - {model: "Flash-Next base, MTPLX", weights: base-mtplx, engine: MTPLX 2.12.2, effort: "`xhigh`"}
+      - {model: "Flash-Next base, ds4", weights: base-ds4, engine: "ds4 upstream, build `0aaea5a`", effort: "`xhigh`"}
+      - {model: "Flash-Next base, Unsloth", weights: base-ud, engine: Splash 1.4.0 and 1.5.0, effort: "`xhigh`"}
+      - {model: "Flash-Next base, Unsloth V3.1", weights: base-ud31, engine: Splash 1.5.0, effort: "`xhigh`"}
+      - {model: "Uncensored: Heretic v2", weights: z4, lora: Heretic v2 merged into the weights, engine: Splash 1.6.1, effort: "`xhigh`"}
+      - {model: "Uncensored: Huihui v2", weights: huihui, engine: Splash 1.6.1, effort: "`xhigh`"}
+      - {model: "Uncensored: SC117", weights: sc117, engine: Splash 1.6.1, effort: "`xhigh`"}
+      - {model: Qwen4-35B-A3B, weights: q4-q4, engine: Splash 1.7.7, effort: "`xhigh`"}
+      - {model: Swift-Inkling-2-Mini, weights: inkling, engine: Splash 1.7.7, effort: "`xhigh`"}
+    note: "The other GGUF packs of the weights section are listed with their revisions in the page Flash-Next GGUF weights."
+  qwen38-27b-stacks.html:
+    effort: "the 27B ran at `xhigh` and `medium`, and each bar and row names its effort. The Flash-Next reference ran at `xhigh`."
+    sampling: "temperature 1.0, top_p 0.95, top_k 20."
+    rows:
+      - {model: "Qwen3.8-27B, baseline", weights: d27-mc, engine: mlx-dspark 0.20.3, effort: "`xhigh` and `medium`"}
+      - {model: "Qwen3.8-27B, fastest", weights: d27-mc, engine: Splash 1.3.1, effort: "`xhigh` and `medium`"}
+      - {model: Qwen3.8-27B, weights: d27-dd, draft: "DFlash2 drafter of the pack; MTP only in the 8K smoke", engine: mlx-serve 26.10.2, effort: "`xhigh` and `medium`"}
+      - {model: "Qwen3.8-27B oQ4e, 8K smoke only", weights: d27-oq4, engine: oMLX 0.7.1.dev1, effort: not recorded on this page}
+      - {model: "Qwen3.8-27B GGUF, 8K smoke only", weights: d27-gguf, engine: llama.cpp b11569, effort: not recorded on this page}
+      - {model: "Qwen3.8-27B oQ8e, not run", weights: d27-oq8, engine: oMLX 0.7.1.dev1, effort: none}
+      - {model: "Swift 1.5 of the 27B, not run", weights: d27-swift, draft: DFlash2 or MTP, engine: mlx-serve 26.10.2 and oMLX 0.7.1.dev1, effort: none}
+      - {model: "Flash-Next Swift 1.5, reference", weights: swift-mlx, engine: mlx-serve 26.10.1, effort: "`xhigh`"}
+      - {model: "Flash-Next base, reference", weights: base-iq, engine: mlx-serve 26.10.1, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, driver since 2026-11-12", weights: swift, engine: Splash 1.6.1, effort: "`xhigh`"}
+  agent-build-off.html:
+    pad_effort: true
+    effort: "Claude Code with Flash-Next ran at `xhigh`. The records of the other four arms do not state an effort."
+    sampling: not recorded
+    tools: "OpenCode, Claude Code and Codex; versions not recorded."
+    rows:
+      - {model: OpenCode + Flash-Next base, weights: "Base: `ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit`, revision not recorded", arch: flashnext, quant: MLX mixed 4/8-bit, draft: mtp, engine: "mlx-serve, version not recorded", effort: not recorded}
+      - {model: OpenCode + Flash-Next base + superpowers, weights: "Base: `ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit`, revision not recorded", arch: flashnext, quant: MLX mixed 4/8-bit, draft: mtp, engine: "mlx-serve, version not recorded", effort: not recorded}
+      - {model: Claude Code + Flash-Next base, weights: "Base: `ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit`, revision not recorded", arch: flashnext, quant: MLX mixed 4/8-bit, draft: mtp, engine: "mlx-serve, version not recorded", effort: "`xhigh`"}
+      - {model: Claude Code + Claude Opus 5, weights: "`claude-opus-5`, hosted by Anthropic", quant: hosted, draft: hosted, engine: hosted, effort: not recorded}
+      - {model: Codex + GPT-6 Astra, weights: "`gpt-6-astra`, with `gpt-5.6-sol` and `codex-auto-review`, hosted by OpenAI", quant: hosted, draft: hosted, engine: hosted, effort: not recorded}
+  layout-skill-bench.html:
+    pad_effort: true
+    effort: "the three local runs used `xhigh`. The no-skill run on the hosted model used `high`, so it is not a clean baseline."
+    sampling: not recorded
+    tools: "OpenCode, version not recorded."
+    rows:
+      - {model: "Flash-Next base, three design skills", weights: base-mixed, engine: "mlx-serve, version not recorded", effort: "`xhigh`"}
+      - {model: "Qwen3.8 Flash, no skill", weights: "`qwen/qwen3.8-flash`, hosted on OpenRouter; not the local Flash-Next", quant: hosted, draft: hosted, engine: hosted, effort: "`high`"}
+  harness-matrix-svgbench.html:
+    pad_effort: true
+    effort: "it differs per pair: `xhigh` for Flash-Next, and not recorded for the others."
+    sampling: not recorded
+    tools: "Claude Code 2.1.228 for the Opus pairs, OpenCode 1.18.20 for the local pairs; other versions not recorded."
+    rows:
+      - {model: OpenCode + Flash-Next base, weights: base-mixed, engine: "mlx-serve, version not recorded", effort: "`xhigh`"}
+      - {model: OpenCode + Qwen3.8-27B, weights: d27-mc, draft: DFlash2, engine: "mlx-dspark, version not recorded", effort: not recorded}
+      - {model: Claude Code + Claude Opus 5, weights: "`claude-opus-5`, hosted by Anthropic", quant: hosted, draft: hosted, engine: hosted, effort: not recorded}
+      - {model: Claude Code + Claude Opus 4.8, weights: "`claude-opus-4-8`, hosted by Anthropic", quant: hosted, draft: hosted, engine: hosted, effort: not recorded}
+      - {model: Claude Code + Fable 5.1, weights: "`fable-5-1`, hosted by Anthropic", quant: hosted, draft: hosted, engine: hosted, effort: not recorded}
+      - {model: OpenCode + GPT-5.6 Terra, weights: "`gpt-5.6-terra`, hosted by OpenAI", quant: hosted, draft: hosted, engine: hosted, effort: not recorded}
+  gpt-5.6-sol-svgbench.html:
+    pad_effort: true
+    lang: pt
+    effort: "`medium` em todas as imagens."
+    sampling: não registrado
+    tools: "Codex, versão não registrada."
+    machine: modelo hospedado, sem uso do rig
+    rows:
+      - {model: GPT-5.6 Sol, weights: "`gpt-5.6-sol`, hospedado pela OpenAI", quant: hospedado, lora: nenhum, draft: hospedado, engine: hospedado, effort: "`medium`"}
+
+# Pages with no model comparison, and older dashboards that predate the rule. Do not add a new report here to skip the rule.
+without_stack:
+  index.html: index of the site
+  campaigns.html: campaign tracker, generated by tools/campaigns/build.py
+  opencode-metrics.html: field usage, each series names its model and provider
+  opencode-metrics.template.html: template of opencode-metrics.html
+  artifacts.html: gallery; the participants of each section carry their config, and the stacks are on the build-off, layout and SVGBench pages
+  overview.html: historical 27B dashboard, kept as published
+  perf-lines.html: historical 27B dashboard, kept as published
+  benchmarks.html: dashboard of May to September 2026, predates the rule
+  benchmark-charts.html: dashboard of May to September 2026, predates the rule
+  quality-benchmarks-charts.html: published scores of other parties, predates the rule
+  terminal-bench-scoreboard.html: dashboard of May to September 2026, predates the rule

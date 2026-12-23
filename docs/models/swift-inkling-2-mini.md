@@ -9,7 +9,7 @@
 > re-test at effort `max` is scheduled.
 >
 > Previous status (2026-12-08): 🔴 NO-GO as agent driver or second model. On Splash 1.7.7 it finishes agent sessions
-> sooner than the [Flash-Next driver](qwen3.8-flash-next.md) (0.64× in the agent matrix, 55/56 done) and uses about
+> sooner than the [Flash-Next driver](qwen3.8-flash-next.md) (Swift 1.5; 0.64× in the agent matrix, 55/56 done) and uses about
 > 50 GB less wired memory. It fails two campaign rules: turn speed at 128K (1.33×) and 256K (1.87×), and Claude Code
 > tasks (11 of 12 done, the rule asks for all).
 >

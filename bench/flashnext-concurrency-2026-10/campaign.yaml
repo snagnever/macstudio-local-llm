@@ -12,6 +12,7 @@ question: Can the daily driver (Swift 1.5 on mlx-serve 26.10.1) serve two or mor
 verdict: Two concurrent streams pass with a warning (worst stream 1.76x at 32K, 1.94x at 128K), three and four fail, and two real Claude Code sessions each run 1.84 to 2.36 times slower, so running them together saves no total time.
 models:
 - qwen3.8-flash-next
+- swift-1.5-flash-next
 runtimes:
 - mlx-serve-26.10.1
 machine: rig

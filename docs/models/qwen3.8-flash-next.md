@@ -1,5 +1,12 @@
 # Qwen3.8-Flash-Next (125B-A6B MoE)
 
+This card covers two sets of weights. Each section and table row belongs to one of them.
+
+| Weights | What they are | Role on this rig | Where in this card |
+|---|---|---|---|
+| **Flash-Next base** | `Qwen/Qwen3.8-Flash-Next` with no fine-tune | Daily driver until 2026-10-11: ddalcu mixed-4/8, then iQ-MLX-4.7bpw from 2026-10-07. No official slot file today | "Previous pair", the iQ rows, and the packs named mixed-4/8, iQ, oQ4e, mix6, ggml-org or MTPLX |
+| **Flash-Next Swift 1.5** | The UkisAI fine-tune of the base, with fewer thinking tokens | **Daily driver since 2026-10-11**: MLX-4.7bpw, then GGUF `IQ4_XS` on Splash from 2026-11-12 | The two driver configurations, "Concurrent sessions" and every row named Swift 1.5, `w1`, `k2` or `t8k` |
+
 > **Status: 🟢 DAILY DRIVER — Splash since 2026-11-12, release 1.8.2 with a `Q8_0` n-gram table since 2026-12-17.** The
 > daily driver is the ukisai **Swift 1.5 GGUF `IQ4_XS`** (revision `0142554`) with its n-gram table in `Q8_0` (pack `t8`,
 > built on the rig) on **Splash 1.8.2** with PLE `auto`, port 8585. On 1.8.2 at 256K it takes 5.6 s per T_turno against
@@ -249,7 +256,7 @@ the worst stream of two 256K sessions to 0.86×
 tools/scripts/serve-flashnext-daily-driver.sh 256k   # two long sessions: 262144 tokens, 4 GB RAM prefix cache
 ```
 
-## Measured performance of the daily driver (2026-12-16/17, Splash 1.8.2, `Q8_0` table, effort `xhigh`, temp 1.0)
+## Measured performance of the daily driver, Swift 1.5 (2026-12-16/17, Splash 1.8.2, `Q8_0` table, effort `xhigh`, temp 1.0)
 
 Arm `t8k`, 3 boots per row. The two 256K rows are two queues on different days; the spread between them is run noise.
 
@@ -264,7 +271,7 @@ long context 16/16 ([etapa 3](../../bench/flashnext-ngram-q8-2026-12/results/eta
 108.5 GB wired. T_turno at 32K, 512K, 1M, parallel sessions and Terminal-Bench were not repeated on 1.8.2. The last
 numbers are 5.9 s at 32K and 7.1 s at 1M on 1.7.7, and 6.7 s at 512K on 1.4.0.
 
-## Measured performance of the rollback driver (2026-10-07, M4 Max 128 GB, temp 1.0)
+## Measured performance of the base weights, iQ-MLX (2026-10-07, M4 Max 128 GB, temp 1.0)
 
 iQ-MLX-4.7bpw @ mlx-serve 26.10.1 (the daily pair until 2026-10-11, now the secondary driver). Swift 1.5 matches or beats these numbers (T_turno 7.9 / 8.6 s at 32K / 128K, same prefill and TTFT); see [`bench/swift15-flashnext-2026-10/results/summary.md`](../../bench/swift15-flashnext-2026-10/results/summary.md). Median of 3 repetitions. Source: [`bench/qwen38-flashnext-updates-2026-10/results/summary.md`](../../bench/qwen38-flashnext-updates-2026-10/results/summary.md).
 
@@ -289,7 +296,7 @@ The gain over 26.9.2 comes from decode: MTP acceptance rises from 0.50 to 0.81 a
 26.10.2 against 26.10.1 on the same iQ weights: ratio 1.038 at 32K and 1.000 at 128K, above the adoption rule of ≤ 0.97. At 256K (1 rep) 26.10.2 refused the tool turn with `PrefillDoesNotFit` (~11.1 GB asked, ~10.0 GB free); 26.10.1 served 256K before. Source: [`etapa1-runtime.md`](../../bench/flashnext-next-steps-2026-10/results/etapa1-runtime.md).
 Swift 1.5 at 256K uses unquantized KV and missed needles in 2 of 13 records, all with `finish_reason=stop`. A rerun in Task 13 of the same campaign (3 reps) found 15/15 for Swift and 14/15 for iQ (one truncated turn), so the 2 misses were variance: Swift totals 26/28 at 256K. Both arms reach 0.01 GB free memory ([`etapa13-needles256k.md`](../../bench/flashnext-next-steps-2026-10/results/etapa13-needles256k.md)). The 512K row is the `512k` profile (YaRN 2.0 + 4-bit KV); it passed every gate. Source: [`etapa2-swift-long.md`](../../bench/flashnext-next-steps-2026-10/results/etapa2-swift-long.md).
 
-## Previous pair: mixed-4/8 @ mlx-serve 26.9.2 (2026-09-13)
+## Previous pair: base weights, mixed-4/8 @ mlx-serve 26.9.2 (2026-09-13)
 
 T_turno = TTFT of the `tool_turn` scenario + 512 / median warm decode (identical, append, tool_turn). Median of 3 repetitions at 32K and 128K; 1 repetition at 256K.
 

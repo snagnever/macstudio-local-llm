@@ -36,7 +36,8 @@
       "question": "Does a runtime PEFT LoRA on Splash 1.8.2 (the Heretic v2 adapter of jeffpeng3, arm h8k, or the mrfakename abliteration LoRA, arm l8k) remove the refusals of the Swift 1.5 driver's pack with a Q8_0 n-gram table, at no loss of quality, at most 1.25x of the thinking tokens and at most 10% of speed?",
       "verdict": "h8k (the driver pack plus the Heretic v2 LoRA) passes every blocking rule and is the recommended uncensored option, with a memory alert; the daily driver does not change. It refuses 0 of 200 harmful prompts (t8k 191), spends 1.066x the thinking tokens of t8k (95% interval 0.864-1.326, limit 1.25x), keeps the speed (1.00x), and gets 20/20 tool calls and 16/16 long context. Quality passes after the one HumanEval repeat of the plan: the first run failed on the score with the prompt imports (6 fewer of 264, limit 5). Alerts: h8k peak wired +1.11 GB, l8k T_turno 1.123x and decode 0.879x, z8k peak wired +2.43 GB. The user changed speed and memory from blocking rules to alerts after those results existed. l8k and z8k have no quality or thinking result.",
       "models": [
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "splash-1.8.2"
@@ -254,7 +255,8 @@
       "question": "Does swapping the driver's n-gram table from IQ4_NL to Q8_0 keep the speed, memory and quality of the driver's pack on Splash 1.8.2? If it does, do Q5 experts (ukisai Q5_K_L) fit at 256K without swap, cost at most 10% of speed (15% of decode since 2026-12-17) and keep or improve quality?",
       "verdict": "The Q8_0 n-gram table passes every rule against IQ4_NL at 256K (T_turno 5.6 vs 5.9 s, battery 236 vs 229 of 264) and is the daily driver since 2026-12-17. Q5_K_L is an option, not a recommendation: it fails the original decode rule (0.899x at 128K, minimum 0.90x) and passes the 0.85x minimum the user set after that result. Its battery is 239 vs 236 of 264 (no gain proven) and its wired peak is 120.2 GB without swap growth.",
       "models": [
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "splash-1.8.2"
@@ -616,7 +618,8 @@
       "verdict": null,
       "models": [
         "qwen4-35b-a3b",
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "splash-1.7.8",
@@ -721,7 +724,8 @@
       "question": "Do parallel sessions pay off on Splash 1.7.8 compared with 1.7.7, 1.5.0 and mlx-serve, and can 1.7.8 replace 1.7.7 in the launcher?",
       "verdict": "Two sessions work on 1.7.8 (22.2% less time than in sequence), subagents and 3 or 4 sessions do not pay off, and 1.7.8 passes every launcher criterion against 1.7.7.",
       "models": [
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "splash-1.7.8",
@@ -806,7 +810,8 @@
       "question": "Can the Flash-Next server stay inside a 64 GB memory cap during one 256K session without getting slower?",
       "verdict": "The 64G cap does not pass: it frees 9 GB of wired memory but each turn is 16% slower, against the 10% the rule accepts.",
       "models": [
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "splash-1.7.7"
@@ -879,6 +884,7 @@
       "verdict": "The launcher moves to Splash 1.7.7 and Flash-Next k2 stays as driver, because neither Qwen4-35B-A3B nor Swift-Inkling-2-Mini qualifies as driver or second model.",
       "models": [
         "qwen3.8-flash-next",
+        "swift-1.5-flash-next",
         "qwen4-35b-a3b",
         "swift-inkling-2-mini"
       ],
@@ -1051,7 +1057,8 @@
       "question": "How many of seven checked coding tasks does each (harness, weight) pair deliver, and how fast, with four harnesses on two Flash-Next weights?",
       "verdict": "The z4 weight passes the reserve rule against k2 (51 versus 54 tasks done, tolerance 3), and 105 of 112 sessions finished their task.",
       "models": [
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "splash-1.6.1"
@@ -1134,7 +1141,8 @@
       "question": "Do the uncensored Swift 1.5 GGUF packs run on Splash 1.6.1 at the speed and quality of the standard pack, and is one worth recommending?",
       "verdict": "Suspended by the user on 2026-11-13 before the quality battery (Task 3): z2h, z3h and z4h pass the smoke and refusal rules, z3h passes the one-stream speed rule, and no pack was recommended.",
       "models": [
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "splash-1.6.1"
@@ -1189,7 +1197,8 @@
       "question": "Does Splash 1.6.1 remove the two-session 256K regression of 1.6.0 while keeping its gains under memory pressure and in Claude Code sessions?",
       "verdict": "The rig launcher moves to Splash 1.6.1 with PLE auto, which removes the 1.6.0 two-session regression and keeps its memory-pressure gains.",
       "models": [
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "splash-1.5.0",
@@ -1273,7 +1282,8 @@
       "question": "Does any alternative Flash-Next GGUF weight beat the Swift 1.5 IQ4_XS on quality per token on Splash?",
       "verdict": "Swift 1.5 IQ4_XS stays the rig weight: no other weight meets the candidate rule, all spend 1.09 to 7.75 times its median tokens on gpqa and livecodebench, and ThinkingCap does not load on Splash 1.5.0 or 1.6.0.",
       "models": [
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "splash-1.5.0"
@@ -1355,7 +1365,8 @@
       "question": "Does Splash 1.6.0 keep the 1.5.0 speed, cache and quality, and does its new scheduler and memory ledger improve concurrent sessions and memory pressure?",
       "verdict": "The rig launcher stays on 1.5.0 because two 256K sessions get up to 65% slower on 1.6.0, although 1.6.0 is clearly better under a memory cap.",
       "models": [
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "splash-1.5.0",
@@ -1431,6 +1442,7 @@
       "verdict": "Swift 1.5 GGUF IQ4_XS on Splash 1.4.0 serves 512K and 1M with acceptable speed, headroom and quality, and ties the daily driver on Terminal-Bench 2.1 (57/89 vs 58/89).",
       "models": [
         "qwen3.8-flash-next",
+        "swift-1.5-flash-next",
         "gsq-rco-coder"
       ],
       "runtimes": [
@@ -1531,6 +1543,7 @@
       "verdict": "mlx-serve 26.10.3 becomes the daily driver, and Splash 1.4.0 with Swift 1.5 GGUF is the next driver candidate at 25-36% lower T_turno with the same quality.",
       "models": [
         "qwen3.8-flash-next",
+        "swift-1.5-flash-next",
         "gsq-rco-coder"
       ],
       "runtimes": [
@@ -1609,7 +1622,8 @@
       "question": "How much does a second real Claude Code session cost on Splash 1.5.0 and mlx-serve 26.10.3, do subagents multiply that cost, and does --decode-share 1.0 help the real pair?",
       "verdict": "One session stays in the good band on both servers, a pair finishes 6% earlier than in sequence on Splash and 3% later on mlx-serve, subagents are costly on both, and --decode-share 1.0 does not help.",
       "models": [
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "splash-1.5.0",
@@ -1687,7 +1701,8 @@
       "question": "How much slower does each session get when two to four sessions share Flash-Next on Splash 1.5.0, in synthetic streams up to 256K and in real Claude Code?",
       "verdict": "Two real Claude Code sessions gain time on Splash 1.5.0, but the synthetic streams with 2 or more sessions fail the 2.0x gate, so N=2 is not approved there.",
       "models": [
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "splash-1.5.0",
@@ -1868,7 +1883,8 @@
       "question": "Can the daily driver (Swift 1.5 on mlx-serve 26.10.1) serve two or more agents at once with --max-concurrent N, each session at most 1.5x slower than alone and without errors, stalls or swap?",
       "verdict": "Two concurrent streams pass with a warning (worst stream 1.76x at 32K, 1.94x at 128K), three and four fail, and two real Claude Code sessions each run 1.84 to 2.36 times slower, so running them together saves no total time.",
       "models": [
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "mlx-serve-26.10.1"
@@ -1945,7 +1961,8 @@
       "question": "Which runtime, weights, context profile and effort setting should the Flash-Next daily driver use after the October 2026 releases?",
       "verdict": "The Swift 1.5 driver on mlx-serve 26.10.1 stays primary and the 512K profile moves to Swift 1.5; mlx-serve 26.10.2, the oMLX packs, GGUF with MTP and --ple-gpu were not adopted.",
       "models": [
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "mlx-serve-26.10.1",
@@ -2060,7 +2077,8 @@
         "minimax-m2.5",
         "deepseek-v4-flash",
         "agents-a1-xl",
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [],
       "machine": "rig",
@@ -2134,7 +2152,8 @@
       "verdict": "Splash 1.3.1 is the fastest measured 27B stack, but the NO-GO for the 27B as an agentic driver stands because its best 128K T_turn is 1.85x the Flash-Next driver.",
       "models": [
         "qwen3.8-27b",
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "splash-1.3.1",
@@ -2211,7 +2230,8 @@
       "question": "Does Swift 1.5 keep the quality of the iQ-MLX-4.7bpw pack and reach the final answer faster with free thinking?",
       "verdict": "Swift 1.5 passes all three gates and becomes the Flash-Next daily driver, reaching the final answer 2 to 3 times faster on reasoning suites with equal or lower T_turno.",
       "models": [
-        "qwen3.8-flash-next"
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
       ],
       "runtimes": [
         "mlx-serve-26.10.1"

@@ -10,7 +10,7 @@ tokens_out: 4418500
 tokens_in: 141234581
 question: Does Splash 1.7.7 keep the 1.6.1 speed and fixes, and do Qwen4-35B-A3B or Swift-Inkling-2-Mini qualify as driver or second model next to Flash-Next?
 verdict: The launcher moves to Splash 1.7.7 and Flash-Next k2 stays as driver, because neither Qwen4-35B-A3B nor Swift-Inkling-2-Mini qualifies as driver or second model.
-models: [qwen3.8-flash-next, qwen4-35b-a3b, swift-inkling-2-mini]
+models: [qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b, swift-inkling-2-mini]
 runtimes: [splash-1.6.1, splash-1.7.7]
 machine: rig
 metrics:

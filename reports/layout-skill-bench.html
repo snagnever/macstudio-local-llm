@@ -176,11 +176,14 @@
     <h1>Layout Skill Bench &mdash; three skills and a baseline, one brief</h1>
     <label class="toggle"><input type="checkbox" id="toggleLabels" checked /> Show data labels</label>
   </div>
-  <p class="sub">One local model &mdash; <strong>Qwen3.8 Flash Next (MLX)</strong> &mdash; built the same deliverable <strong>three times</strong>, once per design skill: five landing-page iterations for a note-taking &ldquo;second brain&rdquo; app, with an easy switcher between them. Every run received the <strong>same byte-identical verbatim brief</strong> and ran on the same model in the same harness (<code>opencode</code>). The one thing that changed between runs was the <strong>design skill loaded</strong>. Every figure on this page comes from <code>bench/layout-skill-bench/results/arms.json</code>, the single source; a value that was not collected would render as a gap (&mdash;), never zero. This is a controlled comparison of <strong>three different skills</strong>, not one skill against a baseline and not one configuration run twice.</p>
+  <p class="sub">One local model &mdash; <strong>Qwen3.8 Flash Next (base model, MLX)</strong> &mdash; built the same deliverable <strong>three times</strong>, once per design skill: five landing-page iterations for a note-taking &ldquo;second brain&rdquo; app, with an easy switcher between them. Every run received the <strong>same byte-identical verbatim brief</strong> and ran on the same model in the same harness (<code>opencode</code>). The one thing that changed between runs was the <strong>design skill loaded</strong>. Every figure on this page comes from <code>bench/layout-skill-bench/results/arms.json</code>, the single source; a value that was not collected would render as a gap (&mdash;), never zero. This is a controlled comparison of <strong>three different skills</strong>, not one skill against a baseline and not one configuration run twice.</p>
   <blockquote class="brief-quote">&ldquo;I want you to design the landing page for a note-taking application as essentially a second brain. You should design five iterations and each of them should be accessible within the slash one, slash two, slash three like pages directory. And then you should add a little button that lets me switch between them easily.&rdquo;
     <span class="cite">The verbatim brief &mdash; SHA <code>eaebe847&hellip;</code>, 318 characters, byte-identical across the three skill runs (confirmed against the opencode session database). The <code>vanilla</code> baseline adds a two-line no-skills preface and one trailing space.</span>
   </blockquote>
-</header>
+</header><!-- effort:start (tools/reports/stack.py) -->
+<p class="model-effort pad"><b>Thinking effort:</b> the three local runs used <code>xhigh</code>. The no-skill run on the hosted model used <code>high</code>, so it is not a clean baseline. <a href="#model-stack">Full stack</a></p>
+<!-- effort:end -->
+
 
 <div class="filter-bar" id="filterBar"></div>
 
@@ -193,7 +196,7 @@
       <h3>Held identical across the three skill runs</h3>
       <ul>
         <li><b>The brief</b> &mdash; the exact 318-character text above, SHA <code>eaebe847&hellip;</code>, byte-identical in every run.</li>
-        <li><b>The model</b> &mdash; Qwen3.8 Flash Next, MLX, on the local rig, at zero API cost.</li>
+        <li><b>The model</b> &mdash; Qwen3.8 Flash Next, the base model, before the Swift 1.5 fine-tune, MLX, on the local rig, at zero API cost.</li>
         <li><b>The harness</b> &mdash; <code>opencode</code>, one session per run.</li>
         <li><b>The task</b> &mdash; five landing-page iterations plus a switcher; every run shipped exactly <b>5 pages</b>.</li>
       </ul>
@@ -268,6 +271,40 @@
     </ul>
   </div>
 
+<!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:36px auto 0;padding:16px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:18px;line-height:1.25;margin:0 0 6px}
+#model-stack table{border-collapse:collapse;width:100%;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:break-word;white-space:normal;background:none;position:static;font-family:inherit;font-size:12.5px;line-height:1.4;font-weight:400;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600}
+#model-stack .arch th{padding-top:9px;border-top-color:color-mix(in srgb,currentColor 40%,transparent)}
+#model-stack .arch b{font-size:13.5px}
+#model-stack span{display:block}
+#model-stack p{font-size:12.5px;line-height:1.5;margin:8px 0 0;max-width:none}
+#model-stack a,.model-effort a{color:inherit;text-decoration:underline}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0;overflow-wrap:anywhere;white-space:normal}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(min-width:861px){#model-stack .pack td:first-child{width:50%}}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack tbody th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack .pack{padding:6px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}#model-stack td{border:0;padding:1px 0}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
+<tbody>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a></b> (Qwen): 125B parameters, 6B active, plus 51B n-gram embedding and 4B MTP · MoE, 512 experts, 10 + 1 shared active per token · 48 layers · 262K native context · Qwen Community 1.0</th></tr>
+<tr class="pack"><td>Base: <code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit</code> @ <code>ef5b919</code><span>MLX mixed 4/8-bit · MTP head of the pack</span></td><td><span><b>Flash-Next base, three design skills</b>: mlx-serve, version not recorded, effort <code>xhigh</code></span></td></tr>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b>Hosted models</b>: parameters not recorded</th></tr>
+<tr class="pack"><td><code>qwen/qwen3.8-flash</code>, hosted on OpenRouter; not the local Flash-Next</td><td><span><b>Qwen3.8 Flash, no skill</b>: effort <code>high</code></span></td></tr>
+</tbody>
+</table>
+<p><b>Sampling:</b> not recorded. <b>Agents and tools:</b> OpenCode, version not recorded. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
+</section>
+<!-- stack:end -->
 </main>
 
 <footer>

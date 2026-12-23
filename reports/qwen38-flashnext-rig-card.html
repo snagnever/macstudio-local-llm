@@ -200,7 +200,10 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
     <p class="tldr"><b>Result:</b> use the <b>Swift 1.5</b> fine-tune as GGUF <code>IQ4_XS</code> and serve it with <b>Splash 1.7.8</b>. On 1.7.7 one agent turn took 6.1 s at 256K, decode was 112–114 tok/s, and wired memory peaked at 83 GB; on the same day 1.7.8 kept the 128K turn and two 256K sessions within 3% of 1.7.7 and finished a pair of Claude Code sessions 19% sooner. The cost: Splash loads GGUF only, and a change in the middle of the history makes it read the whole prompt again. <a href="#stack">Commands</a> · <a href="#limits">limits</a>.</p>
   </div>
   <button class="theme" id="themeBtn" type="button">theme: auto</button>
-</header>
+</header><!-- effort:start (tools/reports/stack.py) -->
+<p class="model-effort"><b>Thinking effort:</b> Flash-Next ran at <code>xhigh</code> everywhere, except in the section that compares effort levels. Qwen4 and Swift-Inkling also ran at <code>xhigh</code> on this page. <a href="#model-stack">Full stack</a></p>
+<!-- effort:end -->
+
 
 <section class="verdict" aria-labelledby="v-title">
   <div>
@@ -736,6 +739,53 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
   <p class="foot-note">Campaign folders in the repository: <code>splash178-parallel-2026-12</code>, <code>stack-updates-2026-12</code>, <code>flashnext-memcap-2026-12</code>, <code>splash161-2026-11</code>, <code>splash16-2026-11</code>, <code>flashnext-weights-2026-11</code>, <code>swift-uncensored-2026-11</code>, <code>harness-delivery-2026-11</code>, <code>claude-code-concurrency-2026-11</code>, <code>splash-longctx-2026-10</code>, <code>splash-concurrency-2026-10</code>, <code>stack-updates-2026-10</code>, <code>flashnext-next-steps-2026-10</code>, <code>swift15-flashnext-2026-10</code>, <code>qwen38-flashnext-updates-2026-10</code>, <code>qwen38-flashnext-daily-driver-2026-09</code>.</p>
 </section>
 
+<!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:36px auto 0;padding:16px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:18px;line-height:1.25;margin:0 0 6px}
+#model-stack table{border-collapse:collapse;width:100%;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:break-word;white-space:normal;background:none;position:static;font-family:inherit;font-size:12.5px;line-height:1.4;font-weight:400;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600}
+#model-stack .arch th{padding-top:9px;border-top-color:color-mix(in srgb,currentColor 40%,transparent)}
+#model-stack .arch b{font-size:13.5px}
+#model-stack span{display:block}
+#model-stack p{font-size:12.5px;line-height:1.5;margin:8px 0 0;max-width:none}
+#model-stack a,.model-effort a{color:inherit;text-decoration:underline}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0;overflow-wrap:anywhere;white-space:normal}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(min-width:861px){#model-stack .pack td:first-child{width:50%}}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack tbody th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack .pack{padding:6px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}#model-stack td{border:0;padding:1px 0}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
+<tbody>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a></b> (Qwen): 125B parameters, 6B active, plus 51B n-gram embedding and 4B MTP · MoE, 512 experts, 10 + 1 shared active per token · 48 layers · 262K native context · Qwen Community 1.0</th></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>IQ4_XS</code>, n-gram table <code>IQ4_NL</code> · DFlash2</span></td><td><span><b>Flash-Next Swift 1.5, the recommended stack</b>: Splash 1.7.8; earlier numbers on 1.4.0, 1.5.0, 1.6.0, 1.6.1 and 1.7.7, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw</code> @ <code>13839b7</code><span>MLX 4.7 bpw · MTP head of the pack</span></td><td><span><b>Flash-Next Swift 1.5, the rollback</b>: mlx-serve 26.10.1 and 26.10.3, effort <code>xhigh</code>; <code>medium</code> and <code>low</code> in the effort section</span></td></tr>
+<tr class="pack"><td>Base: <code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw</code> @ <code>dafff5c</code><span>iQ-MLX 4.7 bpw · MTP head of the pack</span></td><td><span><b>Flash-Next base, iQ-MLX</b>: mlx-serve 26.10.1, effort <code>xhigh</code>; <code>medium</code> and <code>low</code> in the effort section</span></td></tr>
+<tr class="pack"><td>Base: <code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit</code> @ <code>ef5b919</code><span>MLX mixed 4/8-bit · MTP head of the pack</span></td><td><span><b>Flash-Next base, mixed 4/8</b>: mlx-serve 26.9.2, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Base: <code>Jundot/Qwen3.8-Flash-Next-oQ4e-mtp</code> @ <code>2615fc0</code><span>MLX oQ4e, 5.97 bpw · MTP head of the pack</span></td><td><span><b>Flash-Next base, oQ4e</b>: oMLX 0.6.4 and 0.7.0, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Base: <code>Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed</code> @ <code>6bc2f6e</code><span>MTPLX Optimized-Speed, 5.43 bpw · MTP head of the pack</span></td><td><span><b>Flash-Next base, MTPLX</b>: MTPLX 2.12.2, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Base: <code>antirez/qwen3.8-flash-next-gguf</code>, revision not recorded<span>GGUF Q4, <code>qwen38-q4k</code> · MTP head of the pack</span></td><td><span><b>Flash-Next base, ds4</b>: ds4 upstream, build <code>0aaea5a</code>, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Base: <code>unsloth/Qwen3.8-Flash-Next-GGUF</code> @ <code>766911a</code><span>GGUF <code>UD-IQ4_XS</code> · DFlash2</span></td><td><span><b>Flash-Next base, Unsloth</b>: Splash 1.4.0 and 1.5.0, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Base: <code>unsloth/Qwen3.8-Flash-Next-GGUF</code> @ <code>084c631</code><span>GGUF <code>UD-IQ4_XS</code>, Dynamic V3.1 · DFlash2</span></td><td><span><b>Flash-Next base, Unsloth V3.1</b>: Splash 1.5.0, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune, uncensored: <code>jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer</code> @ <code>bd3bca0</code><span>GGUF <code>IQ4_XS-plus</code>, 24 indexer tensors recast to BF16 · Heretic v2 merged into the weights · DFlash2</span></td><td><span><b>Uncensored: Heretic v2</b>: Splash 1.6.1, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Base, uncensored: <code>huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF</code> @ <code>cbc7fba</code><span>GGUF GSQ-RCO <code>IQ3_S</code> · DFlash2</span></td><td><span><b>Uncensored: Huihui v2</b>: Splash 1.6.1, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune, uncensored: <code>SC117/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF</code> @ <code>3db919a</code><span>GGUF GSQ-RCO <code>IQ3_S</code> · DFlash2</span></td><td><span><b>Uncensored: SC117</b>: Splash 1.6.1, effort <code>xhigh</code></span></td></tr>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">Qwen4-35B-A3B</a></b> (Qwen): 35B parameters, 3B active, plus 20B n-gram embedding and 2B MTP · MoE, 256 experts, 8 + 1 shared active per token · 40 layers · 1M native context · Apache-2.0</th></tr>
+<tr class="pack"><td>Base: <code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>85a5118</code><span>GGUF <code>UD-Q4_K_M</code> · DFlash2</span></td><td><span><b>Qwen4-35B-A3B</b>: Splash 1.7.7, effort <code>xhigh</code></span></td></tr>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/thinkingmachines/Inkling-2-Mini">Inkling-2-Mini</a></b> (Thinking Machines): 26.4B parameters, 3.4B active · MoE, 128 experts, 8 active per token · 24 layers (the middle 12 run 3 times) · 1M native context · Apache-2.0</th></tr>
+<tr class="pack"><td>Swift fine-tune: <code>ukisai/Swift-Inkling-2-Mini-GGUF</code> @ <code>9200a6d</code><span>GGUF <code>Q4_K_M</code> · DFlash2</span></td><td><span><b>Swift-Inkling-2-Mini</b>: Splash 1.7.7, effort <code>xhigh</code></span></td></tr>
+</tbody>
+</table>
+<p><b>DFlash2 drafts:</b> <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code>; <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code>; <code>incoai/Inkling-2-Mini-DFlash2</code> @ <code>4f9088e</code>. <b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0. The tool-call probe runs with frequency_penalty 0 and 1. <b>Agents and tools:</b> Claude Code 2.1.292 until November, 2.1.337 in December. Terminal-Bench 2.1 with terminus-2. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB. <b>Note:</b> The other GGUF packs of the weights section are listed with their revisions in the page Flash-Next GGUF weights.</p>
+</section>
+<!-- stack:end -->
 <footer>Independent measurements on one machine. Not affiliated with the model or runtime authors.</footer>
 </div>
 <div id="tip" role="status"></div>
