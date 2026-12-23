@@ -1,7 +1,7 @@
 {
  "arm": "ncx",
  "control": "t8k",
- "verdict": "incomplete",
+ "verdict": "second-model",
  "t_turno_ratio": {
   "131072": 1.278,
   "262144": 1.416
@@ -27,6 +27,10 @@
     },
     "ncx-262144-t1.0-b": {
      "wired_peak_gb": 71.4,
+     "swap_delta_gb": 0.0
+    },
+    "ncx-262144-t1.0-cc": {
+     "wired_peak_gb": 63.25,
      "swap_delta_gb": 0.0
     },
     "ncx-262144-t1.0-lc-q": {
@@ -124,8 +128,17 @@
    "rows": 30
   },
   "claude_code": {
-   "pass": null,
-   "missing": "cc-ncx-a.json"
+   "pass": true,
+   "tasks": {
+    "a": {
+     "task_done": true,
+     "wall_s": 59.7
+    },
+    "b": {
+     "task_done": true,
+     "wall_s": 53.6
+    }
+   }
   }
  }
 }

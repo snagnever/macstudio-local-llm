@@ -1,6 +1,6 @@
 # Regras de decisão: `ncx` contra o `t8k`
 
-Veredito: **incomplete**
+Veredito: **second-model**
 
 | regra | resultado | detalhe |
 |---|---|---|
@@ -11,7 +11,7 @@ Veredito: **incomplete**
 | Contexto longo | passa | `{"right": {"131072": 8, "262144": 8}}` |
 | Qualidade | passa | `{"right": {"gpqa": 45, "livecodebench": 47, "humaneval": 143}, "total": 235, "control_total": 236, "loss": {"gpqa": -2, "livecodebench": 1, "humaneval": 2}}` |
 | Idioma | passa | `{"leaks": 0, "answers": 30, "rows": 30}` |
-| Claude Code | sem dados | `{"missing": "cc-ncx-a.json"}` |
+| Claude Code | passa | `{"tasks": {"a": {"task_done": true, "wall_s": 59.7}, "b": {"task_done": true, "wall_s": 53.6}}}` |
 
 | contexto | `T_turno` s | controle s | razão | cold TTFT s | decode quente tok/s | gates |
 |---:|---:|---:|---:|---:|---:|---|
