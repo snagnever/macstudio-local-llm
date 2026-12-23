@@ -274,33 +274,35 @@
 <!-- stack:start (tools/reports/stack.py) -->
 <section class="model-stack" id="model-stack">
 <style>
-#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:48px auto 0;padding:24px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:36px auto 0;padding:16px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
 #model-stack.pad{padding-inline:max(4vw,16px)}
-#model-stack h2{font-size:22px;line-height:1.25;margin:0 0 12px}
-#model-stack table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.45;table-layout:auto;display:table;min-width:0;white-space:normal}
-#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:8px 8px;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:break-word;white-space:normal;background:none;position:static;font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:inherit}
-#model-stack thead th{border-top:0;font-weight:600;font-size:13px}
-.model-effort a{color:inherit;text-decoration:underline}
-#model-stack tbody th{font-weight:650;min-width:8em}
-#model-stack p{font-size:14px;line-height:1.5;margin:12px 0 0;max-width:75ch}
+#model-stack h2{font-size:18px;line-height:1.25;margin:0 0 6px}
+#model-stack table{border-collapse:collapse;width:100%;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:break-word;white-space:normal;background:none;position:static;font-family:inherit;font-size:12.5px;line-height:1.4;font-weight:400;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600}
+#model-stack .arch th{padding-top:9px;border-top-color:color-mix(in srgb,currentColor 40%,transparent)}
+#model-stack .arch b{font-size:13.5px}
+#model-stack span{display:block}
+#model-stack p{font-size:12.5px;line-height:1.5;margin:8px 0 0;max-width:none}
+#model-stack a,.model-effort a{color:inherit;text-decoration:underline}
 #model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0;overflow-wrap:anywhere;white-space:normal}
 .model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
 .model-effort.pad{margin-inline:max(4vw,16px)}
-@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack th,#model-stack td{display:block}#model-stack thead{display:none}
-#model-stack tr{padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}#model-stack tbody th,#model-stack td{border:0;padding:2px 0}
-#model-stack td::before{content:attr(data-l) ": ";font-weight:600}}
+@media(min-width:861px){#model-stack .pack td:first-child{width:50%}}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack tbody th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack .pack{padding:6px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}#model-stack td{border:0;padding:1px 0}}
 </style>
 <h2>Full stack of every model on this page</h2>
 <table>
-<thead><tr><th scope="col">Model</th><th scope="col">Weights and revision</th><th scope="col">Quantization</th><th scope="col">LoRA or adapter</th><th scope="col">Draft or MTP</th><th scope="col">Engine and version</th><th scope="col">Thinking effort</th></tr></thead>
+<thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
 <tbody>
-<tr><th scope="row">Flash-Next base, three design skills</th><td data-l="Weights and revision"><code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit</code> @ <code>ef5b919</code></td><td data-l="Quantization">MLX mixed 4/8-bit</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">MTP head of the pack</td><td data-l="Engine and version">mlx-serve, version not recorded</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
-<tr><th scope="row">Qwen3.8 Flash, no skill</th><td data-l="Weights and revision"><code>qwen/qwen3.8-flash</code>, hosted on OpenRouter; not the local Flash-Next</td><td data-l="Quantization">hosted</td><td data-l="LoRA or adapter">hosted</td><td data-l="Draft or MTP">hosted</td><td data-l="Engine and version">hosted</td><td data-l="Thinking effort"><code>high</code></td></tr>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a></b> (Qwen): 125B parameters, 6B active, plus 51B n-gram embedding and 4B MTP · MoE, 512 experts, 10 + 1 shared active per token · 48 layers · 262K native context · Qwen Community 1.0</th></tr>
+<tr class="pack"><td>Base: <code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit</code> @ <code>ef5b919</code><span>MLX mixed 4/8-bit · MTP head of the pack</span></td><td><span><b>Flash-Next base, three design skills</b>: mlx-serve, version not recorded, effort <code>xhigh</code></span></td></tr>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b>Hosted models</b>: parameters not recorded</th></tr>
+<tr class="pack"><td><code>qwen/qwen3.8-flash</code>, hosted on OpenRouter; not the local Flash-Next</td><td><span><b>Qwen3.8 Flash, no skill</b>: effort <code>high</code></span></td></tr>
 </tbody>
 </table>
-<p><b>Sampling:</b> not recorded</p>
-<p><b>Agents and tools:</b> OpenCode, version not recorded.</p>
-<p><b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB</p>
+<p><b>Sampling:</b> not recorded. <b>Agents and tools:</b> OpenCode, version not recorded. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
 </section>
 <!-- stack:end -->
 </main>

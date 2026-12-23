@@ -9,8 +9,10 @@ spec = importlib.util.spec_from_file_location("report_stack", HERE / "stack.py")
 stack = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(stack)
 
-CATALOG = {"machine": "M", "weights": {"w": {"repo": "o/r", "rev": "0142554", "quant": "`Q4`", "draft": "d"}},
-           "draft": {"d": "DFlash2 `o/d` @ `a`"}, "lora": {"l": "`o/l` @ `b`"}}
+MODEL = {"name": "Big", "repo": "o/big", "maker": "O", "total": "35B", "active": "3B", "extra": "2B MTP", "experts": 256,
+         "experts_active": "8 + 1 shared", "layers": 40, "context": "1M", "license": "MIT"}
+CATALOG = {"machine": "M", "models": {"big": MODEL}, "weights": {"w": {"repo": "o/r", "rev": "0142554", "quant": "`Q4`", "draft": "d", "tune": "Base", "arch": "big"}},
+           "draft": {"d": "DFlash2, `o/d` @ `a`"}, "lora": {"l": "`o/l` @ `b`"}}
 PAGE = {"effort": "both ran at `high`.", "sampling": "temperature 1.0",
         "rows": [{"model": "A <x>", "weights": "w", "lora": "l", "engine": "Splash 1.0", "effort": "`high`"},
                  {"model": "B", "weights": "`gpt`, hosted", "quant": "hosted", "draft": "hosted", "engine": "hosted", "effort": "not recorded"}]}
@@ -35,11 +37,33 @@ def test_strip_gives_back_the_original_page():
         assert stack.strip(stack.render(doc, PAGE, CATALOG)) == doc
 
 
-def test_a_row_shows_every_column():
+def test_a_row_shows_the_whole_stack():
     out = stack.section(PAGE, CATALOG)
-    for text in ("<code>o/r</code> @ <code>0142554</code>", "<code>Q4</code>", "<code>o/l</code>", "<code>o/d</code>", "Splash 1.0", "A &lt;x&gt;"):
+    for text in ("Base: <code>o/r</code> @ <code>0142554</code>", "<code>Q4</code>", "<code>o/l</code>", "DFlash2 drafts:</b> <code>o/d</code>",
+                 "Splash 1.0, effort <code>high</code>", "A &lt;x&gt;", "Hosted models", "effort not recorded"):
         assert text in out
-    assert out.count("<td ") == 2 * len(stack.COLUMNS)
+
+
+def test_a_model_shows_its_parameters():
+    out = stack.section(PAGE, CATALOG)
+    assert "35B parameters, 3B active, plus 2B MTP · MoE, 256 experts, 8 + 1 shared active per token · 40 layers · 1M native context · MIT" in out
+    dense = {**MODEL, "total": "27B", "active": None, "extra": None, "experts": None, "kind": "dense"}
+    assert stack.model_facts(dense, stack.TEXT["en"]).startswith("27B parameters, all active · dense · 40 layers")
+
+
+def test_tests_of_one_pack_share_a_row_and_another_draft_gets_its_own():
+    row = PAGE["rows"][0]
+    page = {**PAGE, "rows": [row, {**row, "model": "A2", "effort": "`max`"}, {**row, "model": "A3", "draft": "none"}]}
+    out = stack.section(page, CATALOG)
+    assert out.count('class="pack"') == 2 and out.count("o/big") == 1 and out.count("<code>o/d</code>") == 1
+    assert "no draft" in out
+
+
+def test_a_row_that_cites_several_models_shows_the_parameters_of_each():
+    small = {**MODEL, "name": "Small", "repo": "o/small", "total": "9B"}
+    page = {**PAGE, "rows": [{"model": "Cited", "weights": "both", "arch": ["big", "small"], "engine": "e", "effort": "`low`"}]}
+    out = stack.section(page, {**CATALOG, "models": {"big": MODEL, "small": small}})
+    assert "35B parameters" in out and "9B parameters" in out and out.count("Cited") == 1
 
 
 def test_a_page_with_the_footer_after_main_and_one_without_a_header():
@@ -51,7 +75,11 @@ def test_a_page_with_the_footer_after_main_and_one_without_a_header():
     ({"pages": {}}, "add it to pages"), ({"without_stack": {"a.html": "x", "gone.html": "y"}}, "not in reports/"),
     ({"pages": {"a.html": {"rows": PAGE["rows"]}}}, "needs effort"),
     ({"pages": {"a.html": {"effort": "x", "rows": [{"model": "A", "weights": "w", "engine": "e"}]}}}, "has no effort"),
-    ({"catalog": {**CATALOG, "weights": {"w": {"repo": "o/r", "rev": 142554, "quant": "q"}}}}, "put quotes around rev")])
+    ({"catalog": {**CATALOG, "weights": {"w": {"repo": "o/r", "rev": 142554, "quant": "q"}}}}, "put quotes around rev"),
+    ({"catalog": {**CATALOG, "weights": {"w": {"repo": "o/r", "rev": "a", "quant": "q", "arch": "big"}}}}, "has no tune"),
+    ({"catalog": {**CATALOG, "models": {"big": {**MODEL, "active": None}}}}, "has no active"),
+    ({"catalog": {**CATALOG, "models": {}}}, "no model 'big'"),
+    ({"pages": {"a.html": {"effort": "x", "rows": [{"model": "A", "weights": "text", "engine": "e", "effort": "f"}]}}}, "needs arch")])
 def test_problems(tmp_path, change, message):
     (tmp_path / "a.html").write_text(DOC)
     data = {"catalog": CATALOG, "pages": {"a.html": PAGE}, "without_stack": {}, **change}
