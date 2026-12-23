@@ -5,7 +5,7 @@
 #        download.sh --check            check the pack that is on disk, nothing else
 #        download.sh --check-wheel F    check the SHA-256 of a wheel file, nothing else
 # Exit 65: wrong SHA-256 of the wheel. 66: model_type of the pack is not mistral_large5. 67: the pack is not
-# 58472963532 bytes. 1: any other failure. It never touches ~/.local/bin/omlx (0.6.4) or ~/.omlx.
+# 58472961943 bytes. 1: any other failure. It never touches ~/.local/bin/omlx (0.6.4) or ~/.omlx.
 # The wheel stays in logs/wheel/ (gitignored). This script deletes nothing.
 # The last line is "DOWNLOAD: done" on success. bash 3.2 (the rig's).
 set -uo pipefail
@@ -15,8 +15,8 @@ WHEEL=omlx-0.8.8-cp313-cp313-macosx_15_0_universal2.whl
 WHEEL_SHA=17c319bcf6a4c91a31ef36e4799a61bca11b00fb467c45bc8fe9bafe8dbeb939
 WHEEL_URL="https://github.com/jundot/omlx/releases/download/$TAG/$WHEEL"
 REPO_ID=mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp
-REV=764746fac552478b10594a3bd6989e3b6e26b608
-PACK_BYTES=58472963532; MIN_FREE_GB="${DOWNLOAD_MIN_FREE_GB:-220}"
+REV=a4c320e9bbdc8185075ba58cf82cf51c6d71ca73
+PACK_BYTES=58472961943; MIN_FREE_GB="${DOWNLOAD_MIN_FREE_GB:-220}"
 DEST="${DOWNLOAD_OPT:-$HOME/.local/opt/qwen38}/omlx-$TAG"
 ROOT="${DOWNLOAD_MODEL_ROOT:-$HOME/.cache/local-llms/qwen3.8-prefix-cache}"
 PACK="$ROOT/${REPO_ID//\//-}-$REV"

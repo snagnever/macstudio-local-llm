@@ -14,7 +14,7 @@
 
 ## Braços
 
-Todos no oMLX 0.8.8, com o pack `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`, revisão `764746fac552478b10594a3bd6989e3b6e26b608` (58,47 GB), contexto de 262144 e uma requisição por vez.
+Todos no oMLX 0.8.8, com o pack `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`, revisão `a4c320e9bbdc8185075ba58cf82cf51c6d71ca73` (58,47 GB), a requantização de 22/12 com o tronco arredondado para FP8 ([jundot/omlx#6837](https://github.com/jundot/omlx/pull/6837)); o plano de 21/12 fixava a `764746fa`, que o autor do pack substituiu, contexto de 262144 e uma requisição por vez.
 
 | braço | effort | Lightning MTP | papel | o que roda |
 |---|---|---|---|---|
@@ -46,6 +46,8 @@ O `ncx` usa `max` porque as sondas e o controle usam `xhigh`, e o oMLX 0.8.7+ co
 - **Prefill, oMLX 0.8.8, M3 Ultra 96 GB:** 1 253 a 1 273 tok/s de 8K a 32K, com pico de 58,45 GB no MLX ([PR #6729](https://github.com/jundot/omlx/pull/6729)).
 - **Benchmarks do card da Mistral**, atribuídos à Artificial Analysis: Terminal-Bench 4.1 de 32,8 contra 24,2 do Flash-Next.
 - **Memória:** a [#6613](https://github.com/jundot/omlx/issues/6613), aberta, relata um salto de 49 GB num M5 Max 128 GB com 2 requisições a 83K. O [PR #6617](https://github.com/jundot/omlx/pull/6617), aberto, relata um M4 Max 128 GB que recusa toda requisição com `prefill_priority: speed` e 2 sessões.
+- **Tool calls em streaming:** a [#6638](https://github.com/jundot/omlx/issues/6638), aberta, relata que o Nano corta o texto antes de um marcador de tool call citado em prosa. A chamada sai certa. Ler as sessões de tool call que falharem com esse caso em vista.
+- **Servidor parado:** a [#6895](https://github.com/jundot/omlx/issues/6895), aberta, relata que o servidor da 0.8.8 cresceu até 98,75 GB sem requisições e causou kernel panic num M5 Ultra de 96 GB. Não deixar o oMLX ligado depois de uma fila.
 - **MTP:** a [#6611](https://github.com/jundot/omlx/issues/6611), aberta, relata que o Lightning MTP muda a saída greedy.
 - **O repo nunca rodou o oMLX 0.8.x.** A última medida é do 0.7.2, não adotado: `T_turno` de 10,5 s contra 8,0 s do mlx-serve a 32K ([stack-updates-2026-10](../stack-updates-2026-10/results/etapa6-gsq-coder.md)).
 
@@ -174,7 +176,7 @@ A branch já tem o merge da `main` de 21/12 (`7a82da47`), com o `queue.sh` que a
   def test_model_is_the_pinned_pack():
       m = ARMS["models"]["nemochonk-nano-oq4e"]
       assert m == {"repository": "mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp",
-                   "revision": "764746fac552478b10594a3bd6989e3b6e26b608"}
+                   "revision": "a4c320e9bbdc8185075ba58cf82cf51c6d71ca73"}
 
   def test_print_shows_context_pin():
       out = sh("run-arm.sh", "ncx", "262144", "--print").stdout

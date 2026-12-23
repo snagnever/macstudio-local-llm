@@ -7,7 +7,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 ARM="${1:?usage: $0 <arm> [--print]}"; shift
 CTX=262144
-PACK="$HOME/.cache/local-llms/qwen3.8-prefix-cache/mlx-community-NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp-764746fac552478b10594a3bd6989e3b6e26b608"
+PACK="$HOME/.cache/local-llms/qwen3.8-prefix-cache/mlx-community-NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp-a4c320e9bbdc8185075ba58cf82cf51c6d71ca73"
 MTP=on; [[ "$ARM" == ncn ]] && MTP=off
 # run-candidate.sh attaches memory samples to results/<arm>-<ctx>-t1.0-smoke.jsonl after the command: create it.
 EXEC="touch '$HERE/results/$ARM-$CTX-t1.0-smoke.jsonl'"

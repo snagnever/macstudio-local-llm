@@ -77,12 +77,12 @@ def test_arm_settings_force_mistral_sampling(arm, mtp):
 def test_model_is_the_pinned_pack():
     m = ARMS["models"]["nemochonk-nano-oq4e"]
     assert m == {"repository": "mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp",
-                 "revision": "764746fac552478b10594a3bd6989e3b6e26b608"}
+                 "revision": "a4c320e9bbdc8185075ba58cf82cf51c6d71ca73"}
 
 
 def test_state_files_carry_schema_4_context_and_no_auth(tmp_path):
     root = tmp_path / "models"
-    (root / "mlx-community-NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp-764746fac552478b10594a3bd6989e3b6e26b608").mkdir(parents=True)
+    (root / "mlx-community-NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp-a4c320e9bbdc8185075ba58cf82cf51c6d71ca73").mkdir(parents=True)
     r = subprocess.run([sys.executable, str(HARNESS / "scripts" / "omlx_config.py"), "--config", str(ARMS_FILE),
                         "--arm", "NX", "--base-path", str(tmp_path / "base"), "--model-root", str(root),
                         "--skip-auth", "--max-context-window", "262144", "--omlx-version", "0.8.8"],
@@ -389,8 +389,8 @@ def test_smoke_sampling_verdict():
     assert C.sampling_forced("y", "x", "z") is None       # the server is not repeatable: not verifiable
 
 
-def fake_pack(root, model_type="mistral_large5", size=58472963532):
-    d = root / "mlx-community-NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp-764746fac552478b10594a3bd6989e3b6e26b608"
+def fake_pack(root, model_type="mistral_large5", size=58472961943):
+    d = root / "mlx-community-NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp-a4c320e9bbdc8185075ba58cf82cf51c6d71ca73"
     d.mkdir(parents=True)
     cfg = json.dumps({"model_type": model_type}).encode()
     (d / "config.json").write_bytes(cfg)
@@ -399,7 +399,7 @@ def fake_pack(root, model_type="mistral_large5", size=58472963532):
     return root
 
 
-@pytest.mark.parametrize("kw,want", [({}, 0), ({"model_type": "nemochonk"}, 66), ({"size": 58472963531}, 67)])
+@pytest.mark.parametrize("kw,want", [({}, 0), ({"model_type": "nemochonk"}, 66), ({"size": 58472961942}, 67)])
 def test_download_checks_the_pack(tmp_path, kw, want):
     r = sh("download.sh", "--check", DOWNLOAD_MODEL_ROOT=str(fake_pack(tmp_path, **kw)))
     assert r.returncode == want, r.stdout + r.stderr
@@ -415,7 +415,7 @@ def test_download_print_names_the_pins():
     out = sh("download.sh", "--print").stdout
     for want in ("omlx-0.8.8-cp313-cp313-macosx_15_0_universal2.whl",
                  "17c319bcf6a4c91a31ef36e4799a61bca11b00fb467c45bc8fe9bafe8dbeb939",
-                 "mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp", "764746fac552478b10594a3bd6989e3b6e26b608"):
+                 "mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp", "a4c320e9bbdc8185075ba58cf82cf51c6d71ca73"):
         assert want in out, want
 
 
