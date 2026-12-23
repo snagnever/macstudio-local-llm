@@ -24,6 +24,9 @@ The files of slot 2 plus one adapter that Splash applies at runtime with `--lora
 | Fine-tune and weights | [ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF) `IQ4_XS`, with the n-gram table in `Q8_0`. Local pack `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8` | `0142554c963a8653912c0c8283f05f13f63653f3` | shared with slot 2 |
 | Adapter | [jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic](https://huggingface.co/jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic), folder `adapter/` | `c6bd0c139bd0149d75ba0a881c8326ff44c40077` | 141,616 bytes |
 
+Size with the weights of slot 2: 123.3 GB on disk, and 71.6 GB in memory after loading (Splash 1.8.2, median of 4 starts).
+The adapter does not change either number. Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory).
+
 The adapter is PEFT, rank 1, alpha 1, F16, with 16 tensors. It edits the attention output (`linear_attn.out_proj` or
 `self_attn.o_proj`) of layers 30 to 37.
 

@@ -43,6 +43,22 @@ Web and Reddit research (Q6+ quants, less verbose variants, use cases, benchmark
 | Bench arms | `q4j`, or pack `q4` with the `rc2` and `rc2s` arms |
 | Specialist pack (2026-12) | `unsloth/Qwen4-35B-A3B-GGUF` `UD-Q6_K_XL`, 52.2 GB, revision `3260a77d6f04ad2a5b227b1915b6a1d148140fad`; vision projector `mmproj-F16.gguf` (0.90 GB) in the same snapshot |
 | Specialist runtime and arm | Splash 1.7.8, `--verify-rows auto`, effort `high`; arm `q6h` (pack `q6`) |
+| Size of the weights | On disk and in memory, by pack, in the table below |
+
+### Size of the weights by pack
+
+| Pack | On disk | n-gram table, part of the disk size | In memory after loading |
+|---|---:|---:|---:|
+| Base `UD-Q8_K_XL` (slot 1) | 62.3 GB | 21.8 GB | 41.8 GB (Splash 1.8.2), 41.4 GB (1.7.8) |
+| Base `UD-Q6_K_XL` | 52.2 GB | 21.8 GB | 32.4 GB (Splash 1.7.8) |
+| Base `UD-Q4_K_M` | 35.2 GB | 11.5 GB | 25.5 GB (Splash 1.7.7) |
+| Kvark `Q8_0` (slot 2) | 49.9 GB | 11.5 GB | 39.4 GB (Splash 1.8.2), 40.4 GB (1.7.8) |
+| Heretic v3 `UD-Q8_K_XL` (slot 3) | 62.3 GB | 21.8 GB | 41.3 GB with the Kvark LoRA (Splash 1.8.2) |
+| ThinkingCap `Q8_0` | 60.0 GB | 21.8 GB | 40.3 GB (Splash 1.8.2) |
+| Swift-Qwen4 `Q8_K_XL` | 62.3 GB | 21.8 GB | 41.2 GB (Splash 1.8.2) |
+| LeanQwen `Q8_0` | 60.0 GB | 21.8 GB | 40.0 GB (Splash 1.7.8) |
+
+Splash reads the n-gram table from the SSD. Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory).
 
 ## Measured in the specialist campaign (2026-12-09 to 15, Splash 1.7.8, provider parameters, Q6 at effort `high`)
 

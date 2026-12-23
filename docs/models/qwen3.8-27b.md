@@ -33,6 +33,7 @@ Agentic driver this model is compared against: Flash-Next Swift 1.5, [`qwen3.8-f
 |---|---|
 | Runtime | Splash 1.3.1 (Inco AI), standalone install in `~/.local/opt/qwen38/splash-v1.3.1/` (not the LM Studio copy) |
 | Target weights | [`mlx-community/Qwen3.8-27B-8bit`](https://huggingface.co/mlx-community/Qwen3.8-27B-8bit) rev `815b83c0df8ffd1d1b5244cf75fd6ef14fca9ef9`, passed as a Hub ID. Splash refuses a local target directory: pre-fill the HF cache, then run with `--offline` |
+| Size of the weights | 29.5 GB on disk, plus 3.8 GB for the draft. In memory after loading: not recorded. Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory). |
 | Draft | [`incoai/Qwen3.8-27B-DFlash2`](https://huggingface.co/incoai/Qwen3.8-27B-DFlash2) rev `dedf8df68adfb1afeaf7b7480c0a0243108177b4`, local directory via `--draft-model` |
 | KV cache | int8, the Splash 1.3.1 default (`--kv-format`) |
 | Context | `--max-context 131072` |

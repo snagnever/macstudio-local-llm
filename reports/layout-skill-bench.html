@@ -297,12 +297,12 @@
 <thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
 <tbody>
 <tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a></b> (Qwen): 125B parameters, 6B active, plus 51B n-gram embedding and 4B MTP · MoE, 512 experts, 10 + 1 shared active per token · 48 layers · 262K native context · Qwen Community 1.0</th></tr>
-<tr class="pack"><td>Base: <code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit</code> @ <code>ef5b919</code><span>MLX mixed 4/8-bit · MTP head of the pack</span></td><td><span><b>Flash-Next base, three design skills</b>: mlx-serve, version not recorded, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Base: <code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit</code> @ <code>ef5b919</code><span>MLX mixed 4/8-bit · MTP head of the pack</span><span>107.3 GB on disk (32.0 GB of it n-gram table) · memory not recorded</span></td><td><span><b>Flash-Next base, three design skills</b>: mlx-serve, version not recorded, effort <code>xhigh</code></span></td></tr>
 <tr class="arch"><th colspan="2" scope="rowgroup"><b>Hosted models</b>: parameters not recorded</th></tr>
 <tr class="pack"><td><code>qwen/qwen3.8-flash</code>, hosted on OpenRouter; not the local Flash-Next</td><td><span><b>Qwen3.8 Flash, no skill</b>: effort <code>high</code></span></td></tr>
 </tbody>
 </table>
-<p><b>Sampling:</b> not recorded. <b>Agents and tools:</b> OpenCode, version not recorded. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
+<p><b>Size:</b> disk is the weight files, without a separate draft model or vision projector. Memory is the growth of wired memory from before the server start to the end of the load, before the first prompt. It includes the draft and the engine buffers, not the conversation or an n-gram table read from the SSD. <b>Sampling:</b> not recorded. <b>Agents and tools:</b> OpenCode, version not recorded. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
 </section>
 <!-- stack:end -->
 </main>

@@ -11,7 +11,8 @@ spec.loader.exec_module(stack)
 
 MODEL = {"name": "Big", "repo": "o/big", "maker": "O", "total": "35B", "active": "3B", "extra": "2B MTP", "experts": 256,
          "experts_active": "8 + 1 shared", "layers": 40, "context": "1M", "license": "MIT"}
-CATALOG = {"machine": "M", "models": {"big": MODEL}, "weights": {"w": {"repo": "o/r", "rev": "0142554", "quant": "`Q4`", "draft": "d", "tune": "Base", "arch": "big"}},
+CATALOG = {"machine": "M", "models": {"big": MODEL}, "weights": {"w": {"repo": "o/r", "rev": "0142554", "quant": "`Q4`", "draft": "d", "tune": "Base", "arch": "big", "disk": 35.24, "ngram": 11.5,
+                               "memory": {"Splash 1.0": 25.5, "Splash 1.0.1": 40}}},
            "draft": {"d": "DFlash2, `o/d` @ `a`"}, "lora": {"l": "`o/l` @ `b`"}}
 PAGE = {"effort": "both ran at `high`.", "sampling": "temperature 1.0",
         "rows": [{"model": "A <x>", "weights": "w", "lora": "l", "engine": "Splash 1.0", "effort": "`high`"},
@@ -42,6 +43,22 @@ def test_a_row_shows_the_whole_stack():
     for text in ("Base: <code>o/r</code> @ <code>0142554</code>", "<code>Q4</code>", "<code>o/l</code>", "DFlash2 drafts:</b> <code>o/d</code>",
                  "Splash 1.0, effort <code>high</code>", "A &lt;x&gt;", "Hosted models", "effort not recorded"):
         assert text in out
+
+
+def test_a_pack_shows_its_size_with_the_memory_of_the_engines_that_ran():
+    out = stack.section(PAGE, CATALOG)
+    assert "35.2 GB on disk (11.5 GB of it n-gram table) · in memory 25.5 GB (Splash 1.0)<" in out
+    assert out.count("Size:</b>") == 1 and out.count("GB on disk") == 1
+    other = stack.section({**PAGE, "lang": "pt", "rows": [{**PAGE["rows"][0], "engine": "Splash 2.0"}]}, CATALOG)
+    assert "35,2 GB em disco" in other and "25,5 GB (Splash 1.0), 40,0 GB (Splash 1.0.1)" in other
+    text = {"model": "T", "weights": "text", "arch": "big", "engine": "e", "effort": "`low`"}
+    assert "size on disk not recorded · memory not recorded" in stack.section({**PAGE, "rows": [text]}, CATALOG)
+    assert "12.0 GB on disk · memory not recorded" in stack.section({**PAGE, "rows": [{**text, "disk": 12}]}, CATALOG)
+
+
+def test_a_page_with_only_hosted_models_has_no_size():
+    out = stack.section({**PAGE, "rows": PAGE["rows"][1:]}, CATALOG)
+    assert "on disk" not in out and "Size:" not in out
 
 
 def test_a_model_shows_its_parameters():
@@ -77,6 +94,8 @@ def test_a_page_with_the_footer_after_main_and_one_without_a_header():
     ({"pages": {"a.html": {"effort": "x", "rows": [{"model": "A", "weights": "w", "engine": "e"}]}}}, "has no effort"),
     ({"catalog": {**CATALOG, "weights": {"w": {"repo": "o/r", "rev": 142554, "quant": "q"}}}}, "put quotes around rev"),
     ({"catalog": {**CATALOG, "weights": {"w": {"repo": "o/r", "rev": "a", "quant": "q", "arch": "big"}}}}, "has no tune"),
+    ({"catalog": {**CATALOG, "weights": {"w": {**CATALOG["weights"]["w"], "disk": None}}}}, "has no disk"),
+    ({"catalog": {**CATALOG, "weights": {"w": {**CATALOG["weights"]["w"], "memory": 25}}}}, "has no memory"),
     ({"catalog": {**CATALOG, "models": {"big": {**MODEL, "active": None}}}}, "has no active"),
     ({"catalog": {**CATALOG, "models": {}}}, "no model 'big'"),
     ({"pages": {"a.html": {"effort": "x", "rows": [{"model": "A", "weights": "text", "engine": "e", "effort": "f"}]}}}, "needs arch")])

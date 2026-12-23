@@ -17,6 +17,8 @@
 |---|---|---|---|---|---|---|---|
 | `nvidia/nemotron-3-nano-omni` | nvidia (GGUF conversion, exact repo not recorded) | GGUF | Q4_K_M | 26 GB | LM Studio | ⚫ REMOVED 2026-05-18 | Dropped in inventory pass; `lms`/HF entries gone |
 
+**In memory after loading:** not recorded. Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory).
+
 ## Architecture & spec notes
 Not captured before removal.
 

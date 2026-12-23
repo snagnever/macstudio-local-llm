@@ -227,12 +227,12 @@
 <thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
 <tbody>
 <tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a></b> (Qwen): 125B parameters, 6B active, plus 51B n-gram embedding and 4B MTP · MoE, 512 experts, 10 + 1 shared active per token · 48 layers · 262K native context · Qwen Community 1.0</th></tr>
-<tr class="pack"><td>Base: <code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit</code> @ <code>ef5b919</code><span>MLX mixed 4/8-bit · MTP head of the pack</span></td><td><span><b>c1, Flash-Next base</b>: mlx-serve 26.9.2, effort <code>xhigh</code></span></td></tr>
-<tr class="pack"><td>Base: <code>Jundot/Qwen3.8-Flash-Next-oQ4e-mtp</code> @ <code>2615fc0</code><span>MLX oQ4e, 5.97 bpw · MTP head of the pack</span></td><td><span><b>c2, Flash-Next base</b>: oMLX 0.6.4, effort <code>xhigh</code></span><span><b>c3, Flash-Next base</b>: oMLX 0.7.0.dev2, effort <code>xhigh</code></span></td></tr>
-<tr class="pack"><td>Base: <code>Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed</code> @ <code>6bc2f6e</code><span>MTPLX Optimized-Speed, 5.43 bpw · MTP head of the pack</span></td><td><span><b>c4, Flash-Next base</b>: MTPLX 2.11.2, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Base: <code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit</code> @ <code>ef5b919</code><span>MLX mixed 4/8-bit · MTP head of the pack</span><span>107.3 GB on disk (32.0 GB of it n-gram table) · memory not recorded</span></td><td><span><b>c1, Flash-Next base</b>: mlx-serve 26.9.2, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Base: <code>Jundot/Qwen3.8-Flash-Next-oQ4e-mtp</code> @ <code>2615fc0</code><span>MLX oQ4e, 5.97 bpw · MTP head of the pack</span><span>106.0 GB on disk · memory not recorded</span></td><td><span><b>c2, Flash-Next base</b>: oMLX 0.6.4, effort <code>xhigh</code></span><span><b>c3, Flash-Next base</b>: oMLX 0.7.0.dev2, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Base: <code>Youssofal/Qwen3.8-Flash-Next-MTPLX-Optimized-Speed</code> @ <code>6bc2f6e</code><span>MTPLX Optimized-Speed, 5.43 bpw · MTP head of the pack</span><span>115.0 GB on disk · memory not recorded</span></td><td><span><b>c4, Flash-Next base</b>: MTPLX 2.11.2, effort <code>xhigh</code></span></td></tr>
 </tbody>
 </table>
-<p><b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
+<p><b>Size:</b> disk is the weight files, without a separate draft model or vision projector. Memory is the growth of wired memory from before the server start to the end of the load, before the first prompt. It includes the draft and the engine buffers, not the conversation or an n-gram table read from the SSD. <b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
 </section>
 <!-- stack:end -->
 </main>

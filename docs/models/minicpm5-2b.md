@@ -37,6 +37,8 @@ This card covers the MLX line only.
 | `mlx-community-MiniCPM5-2B-OptiQ-4bit-d139292…` | [mlx-community/MiniCPM5-2B-OptiQ-4bit](https://huggingface.co/mlx-community/MiniCPM5-2B-OptiQ-4bit) | MLX safetensors | mixed 4/8-bit, 5.34 bpw achieved (112 of 295 linear layers at 8-bit) | 1.8 GB | untested | ⚪ PLANNED | First choice. Ships `kv_config.json` (per-layer KV plan) and `optiq/metadata.json` |
 | `mlx-community-MiniCPM5-2B-8bit-2d20e8e…` | [mlx-community/MiniCPM5-2B-8bit](https://huggingface.co/mlx-community/MiniCPM5-2B-8bit) | MLX safetensors | 8-bit, group size 64, mlx-lm 0.31.3 | 2.5 GB | untested | ⚪ PLANNED | Quality reference for the 4-bit A/B |
 
+**In memory after loading:** not recorded. Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory).
+
 **Pinned HF revisions** (downloaded 2026-09-15 with `hf download --revision`, so the pin is exact):
 OptiQ: [`d139292`](https://huggingface.co/mlx-community/MiniCPM5-2B-OptiQ-4bit/tree/d1392929adb5693640daeebe6b45e12a07a60b5a) ·
 8-bit: [`2d20e8e`](https://huggingface.co/mlx-community/MiniCPM5-2B-8bit/tree/2d20e8e672ce892d50f7265bfd3fc9b59b718f2a).

@@ -29,6 +29,8 @@
 | `qwen3.6-35b-a3b@8bit` | [mlx-community/Qwen3.6-35B-A3B-8bit](https://huggingface.co/mlx-community/Qwen3.6-35B-A3B-8bit) | MLX safetensors | 8-bit (mlx-vlm 0.4.4 conversion) | 37.75 GB | LM Studio MLX | ⏸ **Pending quant A/B (Phase 2 #9)** | Same weights, heavier quant — does it close the knowledge gap to `qwen3.6-27b`? All benches TBD |
 | `qwen3.6-35b-a3b-mtp` | [unsloth/Qwen3.6-35B-A3B-MTP-GGUF](https://huggingface.co/unsloth/Qwen3.6-35B-A3B-MTP-GGUF) | GGUF | UD-Q6_K_XL | 32.61 GB | LM Studio llama.cpp | ⚗️ **speed study only** | Not a quality candidate — benched only to isolate Draft MTP speculative decoding (see [Draft MTP tuning](#draft-mtp-speculative-decoding--speed-tuning-2026-07-10)). MLX `@6bit` stays the pick |
 
+**In memory after loading:** not recorded. Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory).
+
 **Pinned HF revisions** (verified 2026-07-06 via HF API: no upstream commits since download → local snapshot = current `main`): @6bit: [`cb7e092`](https://huggingface.co/mlx-community/Qwen3.6-35B-A3B-6bit/tree/cb7e092ef8efe540bc3672c8929c4adbe5f4f759) (downloaded 2026-05-17) · @8bit: [`e06a74e`](https://huggingface.co/mlx-community/Qwen3.6-35B-A3B-8bit/tree/e06a74e6236a60c8367e1a3214e83d8b61b637b0) (downloaded 2026-05-17).
 
 ## Architecture & spec notes
