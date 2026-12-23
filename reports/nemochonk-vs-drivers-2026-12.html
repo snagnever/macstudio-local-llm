@@ -59,10 +59,13 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <body>
 <main>
 <h1>NemoChonk ties with Flash‑Next in right answers and is the slowest per turn</h1>
-<p class="lead"><b>Flash-Next</b> stays as the daily driver. On this page, Flash-Next is always <b>Swift 1.5</b>, the reduced-thinking fine-tune, and not the base model. <b>Qwen4</b> is the fastest and uses the least memory. NemoChonk gets more code questions right than Qwen4, but it does not beat Flash-Next measurably in any suite.</p>
+<p class="lead"><b>Flash-Next</b> stays as the daily driver. On this page, Flash-Next is always <b>Swift 1.5</b>, the reduced-thinking fine-tune, and not the base model. <b>Qwen4</b> is the fastest and uses the least memory. NemoChonk gets more code questions right than Qwen4, but it does not beat Flash-Next measurably in any suite.</p><!-- effort:start (tools/reports/stack.py) -->
+<p class="model-effort"><b>Thinking effort:</b> the efforts differ, so each table and chart names them. Quality and thinking: NemoChonk <code>high</code>, Flash-Next Swift 1.5 <code>xhigh</code>, Qwen4 <code>high</code>. Speed: NemoChonk <code>max</code>, Flash-Next Swift 1.5 <code>xhigh</code>, Qwen4 <code>xhigh</code>. <a href="#model-stack">Full stack</a></p>
+<!-- effort:end -->
+
 <section class="first"><div class="panel"><h3>Time of one agent turn, in seconds (lower is better)</h3>
-<div class="legend"><span class="s1"><i></i>NemoChonk-Nano</span><span class="s2"><i></i>Flash-Next Swift 1.5, daily driver</span><span class="s3"><i></i>Qwen4-35B-A3B</span></div><div id="turn"></div>
-<p class="small" style="margin:12px 0 0">The Qwen4 numbers are from its Q4 pack on Splash 1.7.7. Its official packs are Q8 and have no measure at 128K or 256K. At 32K, the Q8 base pack decoded at 174 tok/s, against 200 for Q4.</p></div></section>
+<div class="legend"><span class="s1"><i></i>NemoChonk-Nano, effort max</span><span class="s2"><i></i>Flash-Next Swift 1.5, daily driver, effort xhigh</span><span class="s3"><i></i>Qwen4-35B-A3B, effort xhigh</span></div><div id="turn"></div>
+<p class="small" style="margin:12px 0 0">Every turn has a fixed 512-token reply, so the effort changes only the draft acceptance and not the length. The Qwen4 numbers are from its Q4 pack on Splash 1.7.7. Its official packs are Q8 and have no measure at 128K or 256K. At 32K, the Q8 base pack decoded at 174 tok/s, against 200 for Q4.</p></div></section>
 
 <section><h2>Which one to use</h2>
 <div class="scroll"><table><thead><tr><th>Use</th><th>Model</th><th>Measured reason</th></tr></thead><tbody>
@@ -73,7 +76,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 
 <section><h2>Right answers: a tie with Flash-Next, a lead in code over Qwen4</h2>
 <p>The models answered the same 264 questions, once each. Each one runs with its usual settings.</p>
-<div class="scroll"><table class="num wide"><thead><tr><th>Right answers</th><th>NemoChonk<small>original weights, effort high</small></th><th>Flash-Next<small>Swift 1.5, slot 2</small></th><th>Qwen4 base<small>slot 1</small></th><th>Qwen4 Kvark<small>reduced thinking, slot 2</small></th></tr></thead><tbody>
+<div class="scroll"><table class="num wide"><thead><tr><th>Right answers</th><th>NemoChonk<small>original weights, effort high</small></th><th>Flash-Next<small>Swift 1.5, slot 2, effort xhigh</small></th><th>Qwen4 base<small>slot 1, effort high</small></th><th>Qwen4 Kvark<small>reduced thinking, slot 2, effort high</small></th></tr></thead><tbody>
 <tr><td>GPQA, science</td><td>44/50</td><td>43/50</td><td>43/50</td><td>43/50</td></tr>
 <tr><td>LiveCodeBench, code</td><td>47/50</td><td>48/50</td><td>41/50</td><td>39/50</td></tr>
 <tr><td>HumanEval, strict score</td><td>145/164</td><td>145/164</td><td>157/164</td><td>155/164</td></tr>
@@ -98,24 +101,63 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <p>This does not contradict the slower turn. The turn uses a fixed 512-token reply with a long context. The battery uses short prompts, and a model that writes less finishes earlier.</p></section>
 
 <section><h2>Speed and memory, side by side</h2>
-<div class="scroll"><table class="num wide"><thead><tr><th>Measure</th><th>NemoChonk</th><th>Flash-Next<small>Swift 1.5</small></th><th>Qwen4<small>base, Q4 pack</small></th></tr></thead><tbody>
+<div class="scroll"><table class="num wide"><thead><tr><th>Measure</th><th>NemoChonk<small>effort max unless noted</small></th><th>Flash-Next<small>Swift 1.5, effort xhigh</small></th><th>Qwen4<small>base, Q4 pack, effort xhigh</small></th></tr></thead><tbody>
 <tr><td>Turn at 128K / 256K</td><td>7.4 / 8.4 s</td><td>5.8 / 5.9 s</td><td>3.2 / 3.5 s</td></tr>
 <tr><td>Decode at 128K / 256K, tok/s</td><td>88 / 81</td><td>119 / 126</td><td>217 / 193</td></tr>
 <tr><td>First prompt at 128K, no cache</td><td>136 s</td><td>158 s</td><td>80 s</td></tr>
 <tr><td>First prompt at 256K, no cache</td><td>294 s</td><td>332 s</td><td>171 s</td></tr>
 <tr><td>Peak wired, 256K speed test</td><td>71.4 GB</td><td>81.2 GB</td><td>34.0 GB</td></tr>
-<tr><td>Peak wired, 20 tool-call sessions</td><td>61.1 GB</td><td>82.0 GB</td><td>47.7 / 47.6 GB<small>Q8 packs, slots 1 and 2</small></td></tr>
-<tr><td>Peak wired, battery</td><td>62.5 GB</td><td>108.5 GB</td><td>68.5 / 62.1 GB<small>Q8 packs, slots 1 and 2</small></td></tr>
-<tr><td>Tool calls</td><td>20/20</td><td>20/20</td><td>20/20<small>Q8 packs, slots 1 and 2</small></td></tr>
+<tr><td>Peak wired, 20 tool-call sessions</td><td>61.1 GB<small>effort high</small></td><td>82.0 GB</td><td>47.7 / 47.6 GB<small>Q8 packs, slots 1 and 2, effort high</small></td></tr>
+<tr><td>Peak wired, battery</td><td>62.5 GB<small>effort high</small></td><td>108.5 GB</td><td>68.5 / 62.1 GB<small>Q8 packs, slots 1 and 2, effort high</small></td></tr>
+<tr><td>Tool calls</td><td>20/20<small>effort max and high</small></td><td>20/20</td><td>20/20<small>Q8 packs, slots 1 and 2, effort high</small></td></tr>
 <tr><td>Long context, 128K and 256K</td><td>16/16</td><td>16/16</td><td>16/16</td></tr>
 </tbody></table></div>
 <p>Splash keeps conversations in a memory cache, and the use grows during a session. Qwen4 Q8 reached 108.6 GB in Terminal-Bench. The battery peak is not the minimum that each model needs.</p></section>
 
 <section><h2>What is missing to compare agent work</h2><ul>
-<li><b>Terminal-Bench 2.1.</b> The Qwen4 base passes 60 of 89 tasks and Kvark passes 53. Swift 1.5 passed 57 in October, on Splash 1.4.0 and before the Q8_0 n-gram table. NemoChonk has no run.</li>
+<li><b>Terminal-Bench 2.1.</b> At effort high, the Qwen4 base passes 60 of 89 tasks and Kvark passes 53. At xhigh, Swift 1.5 passed 57 in October, on Splash 1.4.0 and before the Q8_0 n-gram table. NemoChonk has no run.</li>
 <li><b>Claude Code.</b> NemoChonk finished the two tasks it ran. The drivers ran other tasks or other settings, so no time is comparable.</li>
 <li><b>Different conditions.</b> NemoChonk ran on oMLX 0.8.8, and the drivers on Splash. The dates go from 7 to 23 December. The speed of NemoChonk was measured at effort max.</li>
 <li><b>Slot 3 of the drivers.</b> The versions without refusals are not on this page, because NemoChonk has no measured equivalent.</li></ul></section>
+<!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:48px auto 0;padding:24px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:22px;line-height:1.25;margin:0 0 12px}
+#model-stack table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.45;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:8px 8px;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:anywhere;white-space:normal;background:none;position:static;font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600;font-size:13px}
+.model-effort a{color:inherit;text-decoration:underline}
+#model-stack tbody th{font-weight:650;min-width:8em}
+#model-stack p{font-size:14px;line-height:1.5;margin:12px 0 0;max-width:75ch}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack tr{padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}#model-stack tbody th,#model-stack td{border:0;padding:2px 0}
+#model-stack td::before{content:attr(data-l) ": ";font-weight:600}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Model</th><th scope="col">Weights and revision</th><th scope="col">Quantization</th><th scope="col">LoRA or adapter</th><th scope="col">Draft or MTP</th><th scope="col">Engine and version</th><th scope="col">Thinking effort</th></tr></thead>
+<tbody>
+<tr><th scope="row">NemoChonk-Nano, quality</th><td data-l="Weights and revision"><code>mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp</code> @ <code>a4c320e</code></td><td data-l="Quantization">MLX oQ4e: MXFP4 experts, 8-bit trunk</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">Lightning MTP, the head of the pack</td><td data-l="Engine and version">oMLX 0.8.8</td><td data-l="Thinking effort"><code>high</code></td></tr>
+<tr><th scope="row">NemoChonk-Nano, speed and long context</th><td data-l="Weights and revision"><code>mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp</code> @ <code>a4c320e</code></td><td data-l="Quantization">MLX oQ4e: MXFP4 experts, 8-bit trunk</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">Lightning MTP, the head of the pack</td><td data-l="Engine and version">oMLX 0.8.8</td><td data-l="Thinking effort"><code>max</code></td></tr>
+<tr><th scope="row">Flash-Next Swift 1.5, daily driver (slot 2)</th><td data-l="Weights and revision"><code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code></td><td data-l="Quantization">GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack)</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.8.2</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Flash-Next Swift 1.5, Terminal-Bench</th><td data-l="Weights and revision"><code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code></td><td data-l="Quantization">GGUF <code>IQ4_XS</code>, n-gram table <code>IQ4_NL</code></td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.4.0</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Qwen4 base (slot 1), quality and memory</th><td data-l="Weights and revision"><code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>3260a77</code></td><td data-l="Quantization">GGUF <code>UD-Q8_K_XL</code></td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code></td><td data-l="Engine and version">Splash 1.8.2</td><td data-l="Thinking effort"><code>high</code></td></tr>
+<tr><th scope="row">Qwen4 Kvark (slot 2), quality and memory</th><td data-l="Weights and revision"><code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF</code> @ <code>306a273</code></td><td data-l="Quantization">GGUF <code>Q8_0</code>, n-gram table <code>IQ4_NL</code></td><td data-l="LoRA or adapter">Kvark LoRA merged into the weights</td><td data-l="Draft or MTP">DFlash2, <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code></td><td data-l="Engine and version">Splash 1.8.2</td><td data-l="Thinking effort"><code>high</code></td></tr>
+<tr><th scope="row">Qwen4 base, speed at 128K and 256K</th><td data-l="Weights and revision"><code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>85a5118</code></td><td data-l="Quantization">GGUF <code>UD-Q4_K_M</code></td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code></td><td data-l="Engine and version">Splash 1.7.7</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Qwen4 base, decode at 32K</th><td data-l="Weights and revision"><code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>3260a77</code></td><td data-l="Quantization">GGUF <code>UD-Q8_K_XL</code>, against <code>UD-Q4_K_M</code> @ <code>85a5118</code></td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code></td><td data-l="Engine and version">Splash 1.7.8</td><td data-l="Thinking effort"><code>high</code></td></tr>
+</tbody>
+</table>
+<p><b>Sampling:</b> NemoChonk: temperature 1.0, top_p 1.0, min_p 0.005. Flash-Next and Qwen4: temperature 1.0, top_p 0.95, top_k 20.</p>
+<p><b>Agents and tools:</b> Terminal-Bench 2.1 with terminus-2; harbor 0.8.0 for Qwen4.</p>
+<p><b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB</p>
+<p><b>Note:</b> The oMLX environment has mlx 0.32.5, mlx-lm 0.32.3.dev8 and mlx-vlm 0.8.1.</p>
+</section>
+<!-- stack:end -->
 <footer><p>All results of the campaign: <a href="nemochonk-omlx-2026-12.html">NemoChonk-Nano, measured results</a>. Sources (Portuguese): <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/results/summary.md">NemoChonk</a>, <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-ngram-q8-2026-12/results/summary.md">Flash-Next</a>, <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-less-thinking-2026-12/results/summary.md">Qwen4 battery</a>, <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/stack-updates-2026-12/results/etapa3-velocidade.md">Qwen4 speed</a>, <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-tbench-2026-12/results/summary.md">Terminal-Bench</a>. Slots: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/official-drivers.md">official drivers</a>.</p><p>Updated 2026-12-23.</p></footer>
 </main>
 <div id="tip" role="tooltip"></div>
@@ -132,9 +174,9 @@ document.addEventListener('pointermove',e=>{const b=e.target.closest?.('[data-ti
   tip.textContent=b.dataset.tip;tip.style.display='block';tip.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8))+'px';tip.style.top=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8)+'px'});
 document.addEventListener('pointerleave',()=>tip.style.display='none');
 
-const T=(a,b,c)=>[['NemoChonk',[['s1',a]]],['Flash-Next',[['s2',b]]],['Qwen4, Q4 pack',[['s3',c]]]];
+const T=(a,b,c)=>[['NemoChonk, max',[['s1',a]]],['Flash-Next, xhigh',[['s2',b]]],['Qwen4 Q4, xhigh',[['s3',c]]]];
 bars('turn',[['128K',T(7.41,5.8,3.2)],['256K',T(8.352,5.9,3.5)]],8.6,' s',1);
-const F=(a,b,c,d)=>[['',[['NemoChonk high',[['s1',a]]],['Flash-Next',[['s2',b]]],['Qwen4 base',[['s3',c]]],['Qwen4 Kvark',[['s3',d]]]]]];
+const F=(a,b,c,d)=>[['',[['NemoChonk high',[['s1',a]]],['Flash-Next xhigh',[['s2',b]]],['Qwen4 base high',[['s3',c]]],['Qwen4 Kvark high',[['s3',d]]]]]];
 bars('think',F(671601,963216,983739,513033),1000000,'K',0,1000);
 bars('time',F(129,160.1,123.2,56),162,' min',0);
 }

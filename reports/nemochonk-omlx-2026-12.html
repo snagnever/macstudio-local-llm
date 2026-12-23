@@ -59,9 +59,12 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <body>
 <main>
 <h1>NemoChonk-Nano passes seven of eight rules and fails on speed</h1>
-<p class="lead">It gets <b>235 of 264</b> questions right, against 236 for the daily driver, Flash-Next with the Swift 1.5 weights. An agent turn at 128K takes <b>7.4 s</b>, against 5.8 s. It is a candidate for second model, and the driver stays.</p>
+<p class="lead">It gets <b>235 of 264</b> questions right, against 236 for the daily driver, Flash-Next with the Swift 1.5 weights. An agent turn at 128K takes <b>7.4 s</b>, against 5.8 s. It is a candidate for second model, and the driver stays.</p><!-- effort:start (tools/reports/stack.py) -->
+<p class="model-effort"><b>Thinking effort:</b> NemoChonk ran at <code>max</code>, except the Portuguese probe, which ran at <code>high</code>. The battery and the tool calls ran at both levels. The driver, Swift 1.5, ran at <code>xhigh</code>. <a href="#model-stack">Full stack</a></p>
+<!-- effort:end -->
+
 <section class="first"><div class="panel"><h3>Time of one agent turn, in seconds (lower is better)</h3>
-<div class="legend"><span class="s1"><i></i>NemoChonk-Nano</span><span class="s2"><i></i>Flash-Next Swift 1.5, daily driver</span></div><div id="turn"></div>
+<div class="legend"><span class="s1"><i></i>NemoChonk-Nano, effort max</span><span class="s2"><i></i>Flash-Next Swift 1.5, daily driver, effort xhigh</span></div><div id="turn"></div>
 <p class="small" style="margin:12px 0 0">Time to the first token of a turn with a warm cache, plus a 512-token reply. The driver has no measure at 32K. Its numbers are from 16 and 17 December.</p></div></section>
 
 <section><h2>Verdict of each rule, written before the test</h2>
@@ -77,7 +80,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 </tbody></table></div></section>
 
 <section><h2>Decode causes the failure, and the first prompt is faster than the driver's</h2>
-<div class="scroll"><table class="num wide"><thead><tr><th>Measure</th><th>32K</th><th>128K</th><th>256K</th></tr></thead><tbody>
+<div class="scroll"><table class="num wide"><thead><tr><th>Measure<small>NemoChonk at effort max, driver at xhigh</small></th><th>32K</th><th>128K</th><th>256K</th></tr></thead><tbody>
 <tr><td>Turn, NemoChonk</td><td>6.60 s</td><td>7.41 s</td><td>8.35 s</td></tr>
 <tr><td>Turn, ratio against the driver</td><td>not measured</td><td>1.28</td><td>1.42</td></tr>
 <tr><td>Decode with a warm cache, NemoChonk</td><td>96.1 tok/s</td><td>88.0 tok/s</td><td>80.6 tok/s</td></tr>
@@ -93,7 +96,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <p>Effort high is the recommended setting. It gets 236 of 264 right, and effort max gets 235. Thinking falls to 0.41 of the total, with a 95% interval of 0.36 to 0.45.</p>
 <div class="legend"><span class="q1"><i></i>GPQA, 50</span><span class="q2"><i></i>LiveCodeBench, 50</span><span class="q3"><i></i>HumanEval, 164</span></div>
 <div class="two"><div class="panel"><h3>Thinking tokens, in thousands</h3><div id="think"></div></div><div class="panel"><h3>Generation time, in minutes</h3><div id="time"></div></div></div>
-<div class="scroll"><table class="num wide"><thead><tr><th>Right answers</th><th>Effort max</th><th>Effort high</th><th>Driver</th></tr></thead><tbody>
+<div class="scroll"><table class="num wide"><thead><tr><th>Right answers</th><th>NemoChonk<small>effort max</small></th><th>NemoChonk<small>effort high</small></th><th>Driver, Swift 1.5<small>effort xhigh</small></th></tr></thead><tbody>
 <tr><td>GPQA</td><td>45/50</td><td>44/50</td><td>43/50</td></tr>
 <tr><td>LiveCodeBench</td><td>47/50</td><td>47/50</td><td>48/50</td></tr>
 <tr><td>HumanEval, strict score</td><td>143/164</td><td>145/164</td><td>145/164</td></tr>
@@ -126,6 +129,40 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <tr><th>Machine</th><td>Mac Studio M4 Max, 128 GB, macOS 26.6.2</td></tr>
 <tr><th>Date</th><td>22 and 23 December 2026</td></tr></tbody></table></div>
 <p>Battery times are the sum of the generation time of each answer: 311 min at max, 129 min at high and 160 min for the driver.</p></section>
+<!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:48px auto 0;padding:24px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:22px;line-height:1.25;margin:0 0 12px}
+#model-stack table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.45;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:8px 8px;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:anywhere;white-space:normal;background:none;position:static;font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600;font-size:13px}
+.model-effort a{color:inherit;text-decoration:underline}
+#model-stack tbody th{font-weight:650;min-width:8em}
+#model-stack p{font-size:14px;line-height:1.5;margin:12px 0 0;max-width:75ch}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack tr{padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}#model-stack tbody th,#model-stack td{border:0;padding:2px 0}
+#model-stack td::before{content:attr(data-l) ": ";font-weight:600}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Model</th><th scope="col">Weights and revision</th><th scope="col">Quantization</th><th scope="col">LoRA or adapter</th><th scope="col">Draft or MTP</th><th scope="col">Engine and version</th><th scope="col">Thinking effort</th></tr></thead>
+<tbody>
+<tr><th scope="row">NemoChonk-Nano, effort max (<code>ncx</code>)</th><td data-l="Weights and revision"><code>mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp</code> @ <code>a4c320e</code></td><td data-l="Quantization">MLX oQ4e: MXFP4 experts, 8-bit trunk</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">Lightning MTP, the head of the pack</td><td data-l="Engine and version">oMLX 0.8.8</td><td data-l="Thinking effort"><code>max</code></td></tr>
+<tr><th scope="row">NemoChonk-Nano, effort high (<code>nch</code>)</th><td data-l="Weights and revision"><code>mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp</code> @ <code>a4c320e</code></td><td data-l="Quantization">MLX oQ4e: MXFP4 experts, 8-bit trunk</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">Lightning MTP, the head of the pack</td><td data-l="Engine and version">oMLX 0.8.8</td><td data-l="Thinking effort"><code>high</code></td></tr>
+<tr><th scope="row">Flash-Next Swift 1.5, the driver and control (<code>t8k</code>)</th><td data-l="Weights and revision"><code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code></td><td data-l="Quantization">GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack)</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.8.2</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+</tbody>
+</table>
+<p><b>Sampling:</b> NemoChonk: temperature 1.0, top_p 1.0, min_p 0.005. Driver: temperature 1.0, top_p 0.95, top_k 20.</p>
+<p><b>Agents and tools:</b> Claude Code 2.1.353 for tasks a and b. The version is that of the installed binary, read after the run.</p>
+<p><b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB</p>
+<p><b>Note:</b> The probes send <code>xhigh</code>, and oMLX 0.8.7 and later map it to <code>max</code> for this model. The oMLX environment has mlx 0.32.5, mlx-lm 0.32.3.dev8 and mlx-vlm 0.8.1.</p>
+</section>
+<!-- stack:end -->
 <footer><p>Comparison with both drivers: <a href="nemochonk-vs-drivers-2026-12.html">NemoChonk against the drivers</a>. Campaign: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/results/summary.md">summary (Portuguese)</a>, <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/plan.md">plan with the rules (Portuguese)</a>.</p><p>Updated 2026-12-23.</p></footer>
 </main>
 <div id="tip" role="tooltip"></div>
@@ -145,9 +182,9 @@ document.addEventListener('pointerleave',()=>tip.style.display='none');
 bars('turn',[['32K',[['NemoChonk',[['s1',6.603]]]]],['128K',[['NemoChonk',[['s1',7.41]]],['Flash-Next',[['s2',5.8]]]]],['256K',[['NemoChonk',[['s1',8.352]]],['Flash-Next',[['s2',5.9]]]]]],8.6,' s',1);
 // Per arm: [GPQA, LiveCodeBench, HumanEval], from results/battery/t1/<arm>/<suite>.jsonl (driver: flashnext-ngram-q8-2026-12)
 const su=(a,b,c)=>[['q1',a,'GPQA'],['q2',b,'LiveCodeBench'],['q3',c,'HumanEval']];
-bars('think',[['',[['Effort max',su(681162,626040,349041)],['Effort high',su(257589,259694,154318)],['Driver',su(536458,307373,119385)]]]],1700000,'K',0,1000);
-bars('time',[['',[['Effort max',su(127.2,120.7,63.1)],['Effort high',su(48,51.2,29.8)],['Driver',su(85.3,53.9,20.9)]]]],320,' min',0);
-bars('mem',[['',[['Speed, 256K',71.40],['Long context',67.27],['Speed, 128K',65.85],['Battery, max',65.60],['Speed, 32K',63.98],['Claude Code',63.25],['Battery, high',62.48],['Tool calls, max',60.73],['Portuguese',60.34]].map(([n,v])=>[n,[['s1',v]]])]],72,' GB',1);
+bars('think',[['',[['Effort max',su(681162,626040,349041)],['Effort high',su(257589,259694,154318)],['Driver, xhigh',su(536458,307373,119385)]]]],1700000,'K',0,1000);
+bars('time',[['',[['Effort max',su(127.2,120.7,63.1)],['Effort high',su(48,51.2,29.8)],['Driver, xhigh',su(85.3,53.9,20.9)]]]],320,' min',0);
+bars('mem',[['',[['Speed 256K, max',71.40],['Long context, max',67.27],['Speed 128K, max',65.85],['Battery, max',65.60],['Speed 32K, max',63.98],['Claude Code, max',63.25],['Battery, high',62.48],['Tool calls, max',60.73],['Portuguese, high',60.34]].map(([n,v])=>[n,[['s1',v]]])]],72,' GB',1);
 }
 </script>
 </body>

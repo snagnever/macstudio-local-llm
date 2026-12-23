@@ -12,7 +12,7 @@ Braços: `ncx` é o pack `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`
 
 ## Regras: `ncx` contra `t8k`
 
-| regra | condição | `t8k` | `ncx` | veredito |
+| regra | condição | `t8k` (Swift 1.5, `xhigh`) | `ncx` (`max`) | veredito |
 |---|---|---:|---:|---|
 | Carga | sobe a 262144, agulha, cache, tool call, MTP no log | — | 8 itens passam, 2 sem conferência direta | passa |
 | Memória: pico de wired | ≤ 110 GB | 81,2 GB | 71,4 GB | passa |
@@ -91,3 +91,16 @@ Em tempo de geração, o `t8k` leva 160 min, o `nch` 129 min e o `ncx` 311 min. 
 - Repetir com o oMLX depois do jundot/omlx#6834 (decode +9% relatado com `min_p`). Esse ganho não fecha a diferença: 88,0 tok/s viram 95,9, contra 119,3.
 - Repetir no Splash se o incoai/splash#1312 entrar.
 - Matriz de harnesses e Terminal-Bench, que o plano deixa para outra campanha.
+
+## Stack completa
+
+| Modelo | Pesos e revisão | Quantização | LoRA ou adaptador | Draft ou MTP | Engine e versão | Thinking effort |
+|---|---|---|---|---|---|---|
+| NemoChonk-Nano, effort max (`ncx`) | `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` @ `a4c320e` | MLX oQ4e: experts em MXFP4, tronco em 8 bits | nenhum | Lightning MTP, a cabeça do pack | oMLX 0.8.8 | `max` |
+| NemoChonk-Nano, effort high (`nch`) | `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` @ `a4c320e` | MLX oQ4e: experts em MXFP4, tronco em 8 bits | nenhum | Lightning MTP, a cabeça do pack | oMLX 0.8.8 | `high` |
+| Flash-Next Swift 1.5, driver e controle (`t8k`) | `ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF` @ `0142554` | GGUF `IQ4_XS`, tabela n-gram `Q8_0` (pack local) | nenhum | DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174` | Splash 1.8.2 | `xhigh` |
+
+- **Sampling:** NemoChonk: temperature 1.0, top_p 1.0, min_p 0.005. Driver: temperature 1.0, top_p 0.95, top_k 20.
+- **Agentes:** Claude Code 2.1.353 nas tarefas a e b. A versão é a do binário instalado, lida depois do run.
+- **Máquina:** Mac Studio M4 Max, 40 núcleos de GPU, 128 GB, macOS 26.6.2.
+- **Nota:** As sondas enviam `xhigh`, e o oMLX 0.8.7 ou mais novo converte esse valor em `max` neste modelo. O ambiente do oMLX tem mlx 0.32.5, mlx-lm 0.32.3.dev8 e mlx-vlm 0.8.1.

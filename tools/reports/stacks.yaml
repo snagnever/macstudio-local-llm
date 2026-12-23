@@ -52,6 +52,7 @@ catalog:
     d27-oq8: {repo: Jundot/Qwen3.8-27B-oQ8e-mtp, rev: "6c76ddf", quant: "MLX oQ8e", draft: mtp}
     d27-oq4: {repo: Jundot/Qwen3.8-27B-oQ4e-mtp, rev: "49c1d60", quant: "MLX oQ4e", draft: mtp}
     d27-swift: {repo: scottlowry/Swift-1.5-Qwen3.8-27b-oQ4e-mtp, rev: "881dc19", quant: "MLX oQ4e", draft: mtp}
+    nemo: {repo: mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp, rev: "a4c320e", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk", draft: "Lightning MTP, the head of the pack"}
     d27-gguf: {repo: ggml-org/Qwen3.8-27B-GGUF, rev: "71bc7b6", quant: "GGUF `Q8_0`", draft: "MTP `Q8_0` draft, and none"}
 sampling:
   - &vendor "temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends."
@@ -358,6 +359,29 @@ pages:
     machine: modelo hospedado, sem uso do rig
     rows:
       - {model: GPT-5.6 Sol, weights: "`gpt-5.6-sol`, hospedado pela OpenAI", quant: hospedado, lora: nenhum, draft: hospedado, engine: hospedado, effort: "`medium`"}
+  nemochonk-omlx-2026-12.html:
+    effort: "NemoChonk ran at `max`, except the Portuguese probe, which ran at `high`. The battery and the tool calls ran at both levels. The driver, Swift 1.5, ran at `xhigh`."
+    sampling: "NemoChonk: temperature 1.0, top_p 1.0, min_p 0.005. Driver: temperature 1.0, top_p 0.95, top_k 20."
+    tools: "Claude Code 2.1.353 for tasks a and b. The version is that of the installed binary, read after the run."
+    note: "The probes send `xhigh`, and oMLX 0.8.7 and later map it to `max` for this model. The oMLX environment has mlx 0.32.5, mlx-lm 0.32.3.dev8 and mlx-vlm 0.8.1."
+    rows:
+      - {model: "NemoChonk-Nano, effort max (`ncx`)", weights: nemo, engine: oMLX 0.8.8, effort: "`max`"}
+      - {model: "NemoChonk-Nano, effort high (`nch`)", weights: nemo, engine: oMLX 0.8.8, effort: "`high`"}
+      - {model: "Flash-Next Swift 1.5, the driver and control (`t8k`)", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
+  nemochonk-vs-drivers-2026-12.html:
+    effort: "the efforts differ, so each table and chart names them. Quality and thinking: NemoChonk `high`, Flash-Next Swift 1.5 `xhigh`, Qwen4 `high`. Speed: NemoChonk `max`, Flash-Next Swift 1.5 `xhigh`, Qwen4 `xhigh`."
+    sampling: "NemoChonk: temperature 1.0, top_p 1.0, min_p 0.005. Flash-Next and Qwen4: temperature 1.0, top_p 0.95, top_k 20."
+    tools: "Terminal-Bench 2.1 with terminus-2; harbor 0.8.0 for Qwen4."
+    note: "The oMLX environment has mlx 0.32.5, mlx-lm 0.32.3.dev8 and mlx-vlm 0.8.1."
+    rows:
+      - {model: "NemoChonk-Nano, quality", weights: nemo, engine: oMLX 0.8.8, effort: "`high`"}
+      - {model: "NemoChonk-Nano, speed and long context", weights: nemo, engine: oMLX 0.8.8, effort: "`max`"}
+      - {model: "Flash-Next Swift 1.5, daily driver (slot 2)", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, Terminal-Bench", weights: swift, engine: Splash 1.4.0, effort: "`xhigh`"}
+      - {model: "Qwen4 base (slot 1), quality and memory", weights: q4-q8, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: "Qwen4 Kvark (slot 2), quality and memory", weights: q4-kvark, lora: Kvark LoRA merged into the weights, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: "Qwen4 base, speed at 128K and 256K", weights: q4-q4, engine: Splash 1.7.7, effort: "`xhigh`"}
+      - {model: "Qwen4 base, decode at 32K", weights: q4-q8, quant: "GGUF `UD-Q8_K_XL`, against `UD-Q4_K_M` @ `85a5118`", engine: Splash 1.7.8, effort: "`high`"}
 
 # Pages with no model comparison, and older dashboards that predate the rule. Do not add a new report here to skip the rule.
 without_stack:
