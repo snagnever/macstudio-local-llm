@@ -2,7 +2,10 @@
  "arm": "ncx",
  "control": "t8k",
  "verdict": "incomplete",
- "t_turno_ratio": {},
+ "t_turno_ratio": {
+  "131072": 1.278,
+  "262144": 1.416
+ },
  "rules": {
   "load": {
    "pass": true,
@@ -14,20 +17,60 @@
   },
   "memory": {
    "pass": true,
-   "wired_peak_gb": 63.71,
+   "wired_peak_gb": 71.4,
    "swap_delta_gb": 0.0,
    "refused": 0,
    "starts": {
+    "ncx-131072-t1.0-b": {
+     "wired_peak_gb": 65.85,
+     "swap_delta_gb": 0.0
+    },
+    "ncx-262144-t1.0-b": {
+     "wired_peak_gb": 71.4,
+     "swap_delta_gb": 0.0
+    },
     "ncx-262144-t1.0-smoke": {
      "wired_peak_gb": 63.71,
+     "swap_delta_gb": 0.0
+    },
+    "ncx-32768-t1.0-b": {
+     "wired_peak_gb": 63.98,
      "swap_delta_gb": 0.0
     }
    }
   },
   "speed": {
-   "pass": null,
-   "bands": {},
-   "t_turno_ratio": {}
+   "pass": false,
+   "bands": {
+    "32768": {
+     "t_turno_s": 6.603,
+     "tool_turn_ttft_s": 1.2733323546126485,
+     "warm_decode_tps": 96.07059510900257,
+     "cold_ttft_s": 28.22180646006018,
+     "gates_failed": [],
+     "n": 9
+    },
+    "131072": {
+     "t_turno_s": 7.41,
+     "tool_turn_ttft_s": 1.5895962296053767,
+     "warm_decode_tps": 87.96322205673546,
+     "cold_ttft_s": 136.02130312472582,
+     "gates_failed": [],
+     "n": 9
+    },
+    "262144": {
+     "t_turno_s": 8.352,
+     "tool_turn_ttft_s": 2.0009887292981148,
+     "warm_decode_tps": 80.62096024813928,
+     "cold_ttft_s": 294.400772000663,
+     "gates_failed": [],
+     "n": 9
+    }
+   },
+   "t_turno_ratio": {
+    "131072": 1.278,
+    "262144": 1.416
+   }
   },
   "tool_calls": {
    "pass": null,
