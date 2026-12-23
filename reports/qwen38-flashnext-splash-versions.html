@@ -99,6 +99,9 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <h1>Five Splash versions: the same speed, less memory, shorter pauses</h1>
 <p class="lead">I ran the same model, Qwen3.8-Flash-Next with the Swift 1.5 weights, on five versions of the Splash server. <b>With one session, an agent turn takes about 6 s on all of them.</b> The gains are in memory, in long pauses and in parallel sessions. <b>Use 1.7.7. Skip 1.6.0 if you run two long sessions.</b> Update of 2026-12-09: the daily launcher now uses 1.7.8, which finished a pair of Claude Code sessions in 0.81× the 1.7.7 time on the same day (<a href="qwen38-flashnext-rig-card.html#concurrency">rig card</a>).</p>
 </header>
+<!-- effort:start (tools/reports/stack.py) -->
+<p class="model-effort"><b>Thinking effort:</b> every run used <code>xhigh</code>. <a href="#model-stack">Full stack</a></p>
+<!-- effort:end -->
 <div class="three g3">
 <div class="panel" style="margin:0"><h3>Agent turn stays near 6 s</h3><p class="small">Seconds, 256K context</p><div id="s1"></div></div>
 <div class="panel" style="margin:0"><h3>1.6.1 frees about 29 GB</h3><p class="small">Peak wired memory, GB, 256K context</p><div id="s2"></div></div>
@@ -168,6 +171,41 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 </ul>
 </section>
 
+<!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:48px auto 0;padding:24px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:22px;line-height:1.25;margin:0 0 12px}
+#model-stack table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.45;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:8px 8px;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:anywhere;white-space:normal;background:none;position:static;font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600;font-size:13px}
+.model-effort a{color:inherit;text-decoration:underline}
+#model-stack tbody th{font-weight:650;min-width:8em}
+#model-stack p{font-size:14px;line-height:1.5;margin:12px 0 0;max-width:75ch}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack tr{padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}#model-stack tbody th,#model-stack td{border:0;padding:2px 0}
+#model-stack td::before{content:attr(data-l) ": ";font-weight:600}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Model</th><th scope="col">Weights and revision</th><th scope="col">Quantization</th><th scope="col">LoRA or adapter</th><th scope="col">Draft or MTP</th><th scope="col">Engine and version</th><th scope="col">Thinking effort</th></tr></thead>
+<tbody>
+<tr><th scope="row">Flash-Next Swift 1.5</th><td data-l="Weights and revision"><code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code></td><td data-l="Quantization">GGUF <code>IQ4_XS</code>, n-gram table <code>IQ4_NL</code></td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.4.0, 1.5.0, 1.6.0, 1.6.1 and 1.7.7</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Flash-Next base</th><td data-l="Weights and revision"><code>unsloth/Qwen3.8-Flash-Next-GGUF</code> @ <code>766911a</code></td><td data-l="Quantization">GGUF <code>UD-IQ4_XS</code></td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.4.0 and 1.5.0</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Flash-Next base V3.1</th><td data-l="Weights and revision"><code>unsloth/Qwen3.8-Flash-Next-GGUF</code> @ <code>084c631</code></td><td data-l="Quantization">GGUF <code>UD-IQ4_XS</code>, Dynamic V3.1</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.5.0</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Uncensored: Heretic v2</th><td data-l="Weights and revision"><code>jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer</code> @ <code>bd3bca0</code></td><td data-l="Quantization">GGUF <code>IQ4_XS-plus</code>, 24 indexer tensors recast to BF16</td><td data-l="LoRA or adapter">Heretic v2 merged into the weights</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.6.1</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Uncensored: Huihui v2</th><td data-l="Weights and revision"><code>huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF</code> @ <code>cbc7fba</code></td><td data-l="Quantization">GGUF GSQ-RCO <code>IQ3_S</code></td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.6.1</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Uncensored: SC117</th><td data-l="Weights and revision"><code>SC117/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF</code> @ <code>3db919a</code></td><td data-l="Quantization">GGUF GSQ-RCO <code>IQ3_S</code></td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.6.1</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+</tbody>
+</table>
+<p><b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0. The tool-call probe runs with frequency_penalty 0 and 1.</p>
+<p><b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB</p>
+</section>
+<!-- stack:end -->
 <footer><p>Mac Studio M4 Max, 40 GPU cores, 128 GB. Swift 1.5 IQ4_XS GGUF, revision <code>0142554</code>, with the DFlash2 draft model. Temperature 1.0, effort <code>xhigh</code>. Measured from 23 October to 8 December 2026. Other Splash versions did not run with these weights.</p>
 <p><a href="stack-updates-2026-12.html">The December campaign</a> · <a href="flashnext-vs-qwen4-inkling.html">Which model to use</a> · <a href="https://github.com/snagnever/macstudio-local-llm/tree/main/bench">Raw results and scripts</a></p></footer>
 </main>

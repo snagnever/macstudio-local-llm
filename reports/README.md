@@ -31,6 +31,19 @@ Self-contained dashboards and pages for local-LLM benchmarks on the Mac Studio (
 
 `benchmark-charts.html` and `quality-benchmarks-charts.html` share a common runtime, `charts-common.js`, and the same two-array data model (`MODELS` + `RESULTS`). Each page still has its own roster, colors, and prose — they are not merged — but the machinery (filter bar, chart builders, scoreboard, sortable/best-highlight helpers) lives in one place. A fix to the machinery is a single edit to `charts-common.js`; a data change is an edit to the `RESULTS`/`MODELS` arrays inline in one page.
 
+## Full stack and thinking effort
+
+Every report that compares models has a line with the thinking effort below its header, and ends with the section "Full
+stack of every model on this page". `tools/reports/stack.py` writes both from `tools/reports/stacks.yaml`. Edit the YAML
+file, not the HTML between the `stack:start` and `effort:start` comments. Run it again after a renderer rebuilds a page:
+
+```bash
+uv run tools/reports/stack.py          # write
+uv run tools/reports/stack.py --check  # CI check, writes nothing
+```
+
+The rule and the columns are in [`AGENTS.md`](../AGENTS.md#reports-thinking-effort-and-full-stack).
+
 ## Site favicon
 
 The default is a blue Mac Studio silhouette with a white terminal prompt and

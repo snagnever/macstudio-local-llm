@@ -74,6 +74,7 @@ destination asks for (for example, the published reports and the `reports/index.
   and a `c-meta` with the date and the file name. If no section fits, add a new
   section and its link in the `<nav>`. When a report replaces an older one,
   update the older card instead of adding a second card.
+- **Every report ends with its full stack.** See [Reports: thinking effort and full stack](#reports-thinking-effort-and-full-stack).
 - **A cross-model analysis note** → `research/`.
 
 **Real-world performance data source.** Beyond the controlled benchmarks, the
@@ -244,6 +245,35 @@ that thinks with fewer tokens, so a comparison that says only "Flash-Next" hides
 - **Older documents** (`research/`, `docs/superpowers/` and the records in `bench/`) are not rewritten. Read "the
   Flash-Next driver" there by date: base before 2026-10-11, Swift 1.5 from that day on. An arm that names its pack
   overrides the date.
+
+## Reports: thinking effort and full stack
+
+A reader cannot judge a comparison without the exact stack of each side. This rule covers every report: the pages of
+`reports/`, a claude.ai artifact, and a `results/summary.md` that compares models.
+
+- **State the thinking effort of each model where the comparison is**, not only in the method: in the line below the
+  header, and in the table header or chart legend when the efforts differ. If two sides ran at different efforts, say so.
+  If one model ran two tests at different efforts, name the effort of each number.
+- **The last section of the document lists the full stack of every model that it compares or cites**, one row per
+  combination. The columns are:
+
+  | Column | Content |
+  |---|---|
+  | Model | The name that the page uses, with the arm or the use if one model has several rows |
+  | Weights | Repository and revision |
+  | Quantization | The format and level, and the n-gram table when it differs |
+  | LoRA or adapter | Repository, revision, and merged or applied at runtime; "none" when there is none |
+  | Draft or MTP | The draft model and revision, or the MTP head |
+  | Engine | Name and exact version of the engine or runtime; a commit for a build of main |
+  | Thinking effort | The level that ran, or "does not apply" with the reason |
+
+  Below the table: the sampling, the versions of the agents and test tools, and the machine.
+- Write "not recorded" for a value that no record states. Never infer a version from the date.
+- For the pages of `reports/`, put the data in `tools/reports/stacks.yaml` and run `uv run tools/reports/stack.py`. It
+  writes the section and the effort line, also after a renderer rebuilt the page. The CI check
+  `.github/workflows/reports.yml` fails when a page is stale or has no entry.
+- `without_stack` in that file is for pages with no model comparison and for dashboards older than this rule
+  (2026-12-23). A new report does not go there. When you update one of the older dashboards, move it to `pages`.
 
 ## Conventions
 

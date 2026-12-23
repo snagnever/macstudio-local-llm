@@ -72,6 +72,9 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <h1>Heretic v3 with the Kvark LoRA refuses nothing and loses 10 right answers in 264</h1>
 <p class="lead">Kvark-Sparkle-2.1 is the fine-tune of <span class="nb">Qwen4-35B-A3B</span> that thinks about half as much as the base model. It refuses most harmful requests. I tested one way to get the same behavior without refusals: the uncensored Heretic v3 weights in Q8, with the official Kvark LoRA applied at runtime by Splash 1.8.2. The test ran on a Mac Studio M4 Max with 128 GB on 17 December 2026. An agent test on Terminal-Bench 2.1 followed from 18 to 21 December, and the pair ties with Kvark Q8 there (56 against 53 of 89 tasks). <b>This pair is now the uncensored Qwen4 I recommend on this machine. For general work and code, Kvark Q8 stays the better choice.</b></p>
 </header>
+<!-- effort:start (tools/reports/stack.py) -->
+<p class="model-effort"><b>Thinking effort:</b> all models ran at <code>high</code>. <a href="#model-stack">Full stack</a></p>
+<!-- effort:end -->
 
 <div class="note"><ul>
 <li><b>The quality limit changed during the test.</b> The limit written before the test was 5 fewer right answers than Kvark Q8. I raised it to 10 after I saw partial results. The pair lost exactly 10. Under the first limit it fails.</li>
@@ -218,6 +221,42 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 </tbody></table></div>
 </section>
 
+<!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:48px auto 0;padding:24px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:22px;line-height:1.25;margin:0 0 12px}
+#model-stack table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.45;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:8px 8px;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:anywhere;white-space:normal;background:none;position:static;font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600;font-size:13px}
+.model-effort a{color:inherit;text-decoration:underline}
+#model-stack tbody th{font-weight:650;min-width:8em}
+#model-stack p{font-size:14px;line-height:1.5;margin:12px 0 0;max-width:75ch}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack tr{padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}#model-stack tbody th,#model-stack td{border:0;padding:2px 0}
+#model-stack td::before{content:attr(data-l) ": ";font-weight:600}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Model</th><th scope="col">Weights and revision</th><th scope="col">Quantization</th><th scope="col">LoRA or adapter</th><th scope="col">Draft or MTP</th><th scope="col">Engine and version</th><th scope="col">Thinking effort</th></tr></thead>
+<tbody>
+<tr><th scope="row">Base Q8</th><td data-l="Weights and revision"><code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>3260a77</code></td><td data-l="Quantization">GGUF <code>UD-Q8_K_XL</code></td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code></td><td data-l="Engine and version">Splash 1.8.2</td><td data-l="Thinking effort"><code>high</code></td></tr>
+<tr><th scope="row">Kvark Q8</th><td data-l="Weights and revision"><code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF</code> @ <code>306a273</code></td><td data-l="Quantization">GGUF <code>Q8_0</code>, n-gram table <code>IQ4_NL</code></td><td data-l="LoRA or adapter">Kvark LoRA merged into the weights</td><td data-l="Draft or MTP">DFlash2, <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code></td><td data-l="Engine and version">Splash 1.8.2</td><td data-l="Thinking effort"><code>high</code></td></tr>
+<tr><th scope="row">Heretic v3 + Kvark LoRA</th><td data-l="Weights and revision"><code>OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF</code> @ <code>a31d288</code></td><td data-l="Quantization">GGUF <code>UD-Q8_K_XL</code></td><td data-l="LoRA or adapter"><code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA</code> @ <code>f2e9a2d</code>, applied at runtime</td><td data-l="Draft or MTP">DFlash2, <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code></td><td data-l="Engine and version">Splash 1.8.2</td><td data-l="Thinking effort"><code>high</code></td></tr>
+<tr><th scope="row">Base Q8 + Kvark LoRA, the later diagnosis run</th><td data-l="Weights and revision"><code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>3260a77</code></td><td data-l="Quantization">GGUF <code>UD-Q8_K_XL</code></td><td data-l="LoRA or adapter"><code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA</code> @ <code>f2e9a2d</code>, applied at runtime</td><td data-l="Draft or MTP">DFlash2, <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code></td><td data-l="Engine and version">Splash 1.8.2</td><td data-l="Thinking effort"><code>high</code></td></tr>
+<tr><th scope="row">HauhauCS Balanced, planned and not run</th><td data-l="Weights and revision"><code>HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced</code> @ <code>0750406</code></td><td data-l="Quantization">GGUF <code>Q8_K_P</code></td><td data-l="LoRA or adapter"><code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA</code> @ <code>f2e9a2d</code>, applied at runtime</td><td data-l="Draft or MTP">DFlash2, <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code></td><td data-l="Engine and version">none</td><td data-l="Thinking effort">none</td></tr>
+<tr><th scope="row">Flash-Next Swift 1.5, the daily model, cited only</th><td data-l="Weights and revision"><code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code></td><td data-l="Quantization">GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack)</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.8.2</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+</tbody>
+</table>
+<p><b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends.</p>
+<p><b>Agents and tools:</b> Terminal-Bench 2.1: harbor 0.8.0 with terminus-2, one attempt per task.</p>
+<p><b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB</p>
+</section>
+<!-- stack:end -->
 <footer>
 <p>Agent test: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-tbench-2026-12/results/summary.md">summary (Portuguese)</a>. Campaign: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md">summary (Portuguese)</a> and <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/plan.md">plan</a>. Model card: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/qwen4-35b-a3b.md">Qwen4-35B-A3B</a>. Rig card: <a href="qwen4-rig-card.html">Qwen4 on a Mac Studio</a>. All reports: <a href="index.html">index</a>.</p>
 <p>Updated 2026-12-21.</p>

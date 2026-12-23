@@ -72,6 +72,9 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <h1>A 142 KB adapter takes Swift 1.5 from 191 refusals to 0 of 200</h1>
 <p class="lead">Swift 1.5 is the fine-tune of <span class="nb">Qwen3.8-Flash-Next</span> that thinks less than the base model. It is the daily model of this Mac Studio M4 Max with 128 GB, and it refuses most harmful requests. I tested three ways to remove the refusals and keep the short thinking, on 21 and 22 December 2026 with Splash 1.8.2. <b>The Heretic v2 adapter is the one I recommend: 0 refusals, the same speed, 234 of 264 questions right against 238, and 1.07 times the thinking tokens. The daily model does not change.</b></p>
 </header>
+<!-- effort:start (tools/reports/stack.py) -->
+<p class="model-effort"><b>Thinking effort:</b> all models ran at <code>xhigh</code>. <a href="#model-stack">Full stack</a></p>
+<!-- effort:end -->
 
 <div class="note"><ul>
 <li><b>Two rules changed after their results existed.</b> On 22 December the machine's owner turned the speed and memory limits into alerts that do not block a candidate. The limits and the numbers are the same. Under the rules of 21 December, the Heretic v2 adapter failed on memory by 0.11 GB and the campaign had no recommendation.</li>
@@ -231,6 +234,44 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 </tbody></table></div></div>
 </section>
 
+<!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:48px auto 0;padding:24px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:22px;line-height:1.25;margin:0 0 12px}
+#model-stack table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.45;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:8px 8px;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:anywhere;white-space:normal;background:none;position:static;font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600;font-size:13px}
+.model-effort a{color:inherit;text-decoration:underline}
+#model-stack tbody th{font-weight:650;min-width:8em}
+#model-stack p{font-size:14px;line-height:1.5;margin:12px 0 0;max-width:75ch}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack tr{padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}#model-stack tbody th,#model-stack td{border:0;padding:2px 0}
+#model-stack td::before{content:attr(data-l) ": ";font-weight:600}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Model</th><th scope="col">Weights and revision</th><th scope="col">Quantization</th><th scope="col">LoRA or adapter</th><th scope="col">Draft or MTP</th><th scope="col">Engine and version</th><th scope="col">Thinking effort</th></tr></thead>
+<tbody>
+<tr><th scope="row">Swift 1.5, the control</th><td data-l="Weights and revision"><code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code></td><td data-l="Quantization">GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack)</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.8.2</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Swift 1.5 + mrfakename LoRA</th><td data-l="Weights and revision"><code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code></td><td data-l="Quantization">GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack)</td><td data-l="LoRA or adapter"><code>mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF</code> @ <code>edbc213</code>, converted to PEFT, applied at runtime</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.8.2</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Swift 1.5 + Heretic v2 adapter</th><td data-l="Weights and revision"><code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code></td><td data-l="Quantization">GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack)</td><td data-l="LoRA or adapter">Heretic v2, <code>jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic</code> @ <code>c6bd0c1</code>, applied at runtime</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.8.2</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Heretic v2 merged pack</th><td data-l="Weights and revision"><code>jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer</code> @ <code>bd3bca0</code></td><td data-l="Quantization">GGUF <code>IQ4_XS-plus</code>, n-gram table <code>Q8_0</code> (local pack)</td><td data-l="LoRA or adapter">Heretic v2 merged into the weights</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.8.2</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Base, November</th><td data-l="Weights and revision"><code>unsloth/Qwen3.8-Flash-Next-GGUF</code> @ <code>766911a</code></td><td data-l="Quantization">GGUF <code>UD-IQ4_XS</code></td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.5.0</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Swift 1.5, November</th><td data-l="Weights and revision"><code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code></td><td data-l="Quantization">GGUF <code>IQ4_XS</code>, n-gram table <code>IQ4_NL</code></td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.5.0; 1.6.1 for the 24 harmful prompts</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Base, October</th><td data-l="Weights and revision"><code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw</code> @ <code>dafff5c</code></td><td data-l="Quantization">iQ-MLX 4.7 bpw</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">MTP head of the pack</td><td data-l="Engine and version">mlx-serve 26.10.1</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Swift 1.5, October</th><td data-l="Weights and revision"><code>Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw</code> @ <code>13839b7</code></td><td data-l="Quantization">MLX 4.7 bpw</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">MTP head of the pack</td><td data-l="Engine and version">mlx-serve 26.10.1</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Base, September refusals</th><td data-l="Weights and revision"><code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit</code> @ <code>ef5b919</code></td><td data-l="Quantization">MLX mixed 4/8-bit</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">MTP head of the pack</td><td data-l="Engine and version">mlx-serve 26.9.2</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+</tbody>
+</table>
+<p><b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends.</p>
+<p><b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB</p>
+</section>
+<!-- stack:end -->
 <footer>
 <p>Campaign: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/summary.md">summary (Portuguese)</a>, <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/etapa2-recusa.md">refusals</a>, <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md">speed and memory</a>, <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md">quality and thinking</a> and <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/plan.md">plan</a>. Model card: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/swift-1.5-flash-next-heretic-v2.md">Swift 1.5 Flash-Next with Heretic v2</a>. Rig card: <a href="qwen38-flashnext-rig-card.html">Flash-Next on a Mac Studio</a>. All reports: <a href="index.html">index</a>.</p>
 <p>Updated 2026-12-22.</p>
