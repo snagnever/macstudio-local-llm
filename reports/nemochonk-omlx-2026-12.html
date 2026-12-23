@@ -59,9 +59,9 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <body>
 <main>
 <h1>NemoChonk-Nano passes seven of eight rules and fails on speed</h1>
-<p class="lead">It gets <b>235 of 264</b> questions right, against 236 for the daily driver, Flash-Next. An agent turn at 128K takes <b>7.4 s</b>, against 5.8 s. It is a candidate for second model, and the driver stays.</p>
+<p class="lead">It gets <b>235 of 264</b> questions right, against 236 for the daily driver, Flash-Next with the Swift 1.5 weights. An agent turn at 128K takes <b>7.4 s</b>, against 5.8 s. It is a candidate for second model, and the driver stays.</p>
 <section class="first"><div class="panel"><h3>Time of one agent turn, in seconds (lower is better)</h3>
-<div class="legend"><span class="s1"><i></i>NemoChonk-Nano</span><span class="s2"><i></i>Flash-Next, daily driver</span></div><div id="turn"></div>
+<div class="legend"><span class="s1"><i></i>NemoChonk-Nano</span><span class="s2"><i></i>Flash-Next Swift 1.5, daily driver</span></div><div id="turn"></div>
 <p class="small" style="margin:12px 0 0">Time to the first token of a turn with a warm cache, plus a 512-token reply. The driver has no measure at 32K. Its numbers are from 16 and 17 December.</p></div></section>
 
 <section><h2>Verdict of each rule, written before the test</h2>
@@ -120,6 +120,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <div class="scroll"><table><tbody>
 <tr><th>Model</th><td>NemoChonk-Nano 95B-A7B Preview, from Mistral</td></tr>
 <tr><th>Pack</th><td><code>mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp</code>, revision <code>a4c320e9</code>, 58.5 GB</td></tr>
+<tr><th>Control driver</th><td>Swift 1.5 <code>IQ4_XS</code> with a Q8_0 n-gram table, a reduced-thinking fine-tune of Qwen3.8-Flash-Next, effort xhigh, on Splash 1.8.2</td></tr>
 <tr><th>Runtime</th><td>oMLX 0.8.8, Lightning MTP on, 262,144-token context</td></tr>
 <tr><th>Sampling</th><td><code>temperature 1.0</code>, <code>top_p 1.0</code>, <code>min_p 0.005</code>, as Mistral recommends</td></tr>
 <tr><th>Machine</th><td>Mac Studio M4 Max, 128 GB, macOS 26.6.2</td></tr>

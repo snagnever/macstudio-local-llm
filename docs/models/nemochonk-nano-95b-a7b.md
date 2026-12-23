@@ -22,7 +22,7 @@
 
 ## Measured (2026-12-22/23, oMLX 0.8.8, context 262144)
 
-| Measure | NemoChonk `ncx` | Flash-Next driver `t8k` (Splash 1.8.2, earlier day) |
+| Measure | NemoChonk `ncx` | Flash-Next driver `t8k` (Swift 1.5, Splash 1.8.2, earlier day) |
 |---|---:|---:|
 | Agent turn `T_turno` at 128K / 256K | 7.41 / 8.35 s | 5.8 / 5.9 s |
 | Warm decode at 128K / 256K | 88.0 / 80.6 tok/s | 119.3 / 126.3 tok/s |

@@ -6,7 +6,7 @@
 - **A qualidade empata com a do driver.** O `ncx` acerta 235 de 264 e o `t8k` 236. O `nch` acerta 236.
 - **O effort `high` (`nch`) é o ajuste melhor.** Ele dá a mesma nota com 0,41 × os tokens de thinking e 0,41 × o tempo de geração do `ncx`. Contra o `t8k`, ele gasta 0,70 × o thinking (IC 95% 0,51–0,94) e 0,81 × o tempo de geração.
 - **O modelo cabe com folga.** O wired no pico é 71,4 GB a 256K, contra 81,2 GB do `t8k`. O swap não muda em nenhuma fase.
-- **O driver Flash-Next (`t8k`, Splash 1.8.2) continua.**
+- **O driver Flash-Next (`t8k`, Splash 1.8.2) continua.** O `t8k` é o Swift 1.5 `IQ4_XS` com a tabela n-gram `Q8_0`, um ajuste com menos thinking, e não o Flash-Next base.
 
 Braços: `ncx` é o pack `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` (revisão `a4c320e9`) no oMLX 0.8.8, contexto 262144, effort `xhigh` (o oMLX converte em `max`), Lightning MTP ligada, uma requisição por vez. `nch` muda só o effort para `high`. `t8k` é o driver, medido em [flashnext-ngram-q8-2026-12](../../flashnext-ngram-q8-2026-12/results/summary.md), e não roda de novo.
 

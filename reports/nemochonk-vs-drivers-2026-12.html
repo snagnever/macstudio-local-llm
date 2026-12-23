@@ -59,9 +59,9 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <body>
 <main>
 <h1>NemoChonk ties with Flash‑Next in right answers and is the slowest per turn</h1>
-<p class="lead"><b>Flash-Next</b> stays as the daily driver. <b>Qwen4</b> is the fastest and uses the least memory. NemoChonk gets more code questions right than Qwen4, but it does not beat Flash-Next measurably in any suite.</p>
+<p class="lead"><b>Flash-Next</b> stays as the daily driver. On this page, Flash-Next is always <b>Swift 1.5</b>, the reduced-thinking fine-tune, and not the base model. <b>Qwen4</b> is the fastest and uses the least memory. NemoChonk gets more code questions right than Qwen4, but it does not beat Flash-Next measurably in any suite.</p>
 <section class="first"><div class="panel"><h3>Time of one agent turn, in seconds (lower is better)</h3>
-<div class="legend"><span class="s1"><i></i>NemoChonk-Nano</span><span class="s2"><i></i>Flash-Next, daily driver</span><span class="s3"><i></i>Qwen4-35B-A3B</span></div><div id="turn"></div>
+<div class="legend"><span class="s1"><i></i>NemoChonk-Nano</span><span class="s2"><i></i>Flash-Next Swift 1.5, daily driver</span><span class="s3"><i></i>Qwen4-35B-A3B</span></div><div id="turn"></div>
 <p class="small" style="margin:12px 0 0">The Qwen4 numbers are from its Q4 pack on Splash 1.7.7. Its official packs are Q8 and have no measure at 128K or 256K. At 32K, the Q8 base pack decoded at 174 tok/s, against 200 for Q4.</p></div></section>
 
 <section><h2>Which one to use</h2>
@@ -73,7 +73,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 
 <section><h2>Right answers: a tie with Flash-Next, a lead in code over Qwen4</h2>
 <p>The models answered the same 264 questions, once each. Each one runs with its usual settings.</p>
-<div class="scroll"><table class="num wide"><thead><tr><th>Right answers</th><th>NemoChonk<small>effort high</small></th><th>Flash-Next<small>daily driver</small></th><th>Qwen4 base<small>slot 1</small></th><th>Qwen4 Kvark<small>slot 2</small></th></tr></thead><tbody>
+<div class="scroll"><table class="num wide"><thead><tr><th>Right answers</th><th>NemoChonk<small>original weights, effort high</small></th><th>Flash-Next<small>Swift 1.5, slot 2</small></th><th>Qwen4 base<small>slot 1</small></th><th>Qwen4 Kvark<small>reduced thinking, slot 2</small></th></tr></thead><tbody>
 <tr><td>GPQA, science</td><td>44/50</td><td>43/50</td><td>43/50</td><td>43/50</td></tr>
 <tr><td>LiveCodeBench, code</td><td>47/50</td><td>48/50</td><td>41/50</td><td>39/50</td></tr>
 <tr><td>HumanEval, strict score</td><td>145/164</td><td>145/164</td><td>157/164</td><td>155/164</td></tr>
@@ -94,10 +94,11 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <section><h2>Thinking and time: NemoChonk at high spends less than Flash-Next</h2>
 <div class="two"><div class="panel"><h3>Thinking tokens, in thousands</h3><div id="think"></div></div><div class="panel"><h3>Generation time, in minutes</h3><div id="time"></div></div></div>
 <p style="margin-top:16px">On the 264 questions, NemoChonk at high spends 0.70 of the thinking of Flash-Next, with a 95% interval of 0.51 to 0.94. It finishes in 129 min, against 160 min. Flash-Next ran at effort xhigh, its daily setting.</p>
+<p>Flash-Next and Kvark are reduced-thinking fine-tunes. NemoChonk and the Qwen4 base use the original weights. No reduced-thinking version of NemoChonk has a measure on this rig yet, and the Flash-Next base no longer runs on it.</p>
 <p>This does not contradict the slower turn. The turn uses a fixed 512-token reply with a long context. The battery uses short prompts, and a model that writes less finishes earlier.</p></section>
 
 <section><h2>Speed and memory, side by side</h2>
-<div class="scroll"><table class="num wide"><thead><tr><th>Measure</th><th>NemoChonk</th><th>Flash-Next</th><th>Qwen4<small>Q4 pack</small></th></tr></thead><tbody>
+<div class="scroll"><table class="num wide"><thead><tr><th>Measure</th><th>NemoChonk</th><th>Flash-Next<small>Swift 1.5</small></th><th>Qwen4<small>base, Q4 pack</small></th></tr></thead><tbody>
 <tr><td>Turn at 128K / 256K</td><td>7.4 / 8.4 s</td><td>5.8 / 5.9 s</td><td>3.2 / 3.5 s</td></tr>
 <tr><td>Decode at 128K / 256K, tok/s</td><td>88 / 81</td><td>119 / 126</td><td>217 / 193</td></tr>
 <tr><td>First prompt at 128K, no cache</td><td>136 s</td><td>158 s</td><td>80 s</td></tr>
@@ -111,7 +112,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <p>Splash keeps conversations in a memory cache, and the use grows during a session. Qwen4 Q8 reached 108.6 GB in Terminal-Bench. The battery peak is not the minimum that each model needs.</p></section>
 
 <section><h2>What is missing to compare agent work</h2><ul>
-<li><b>Terminal-Bench 2.1.</b> The Qwen4 base passes 60 of 89 tasks and Kvark passes 53. Flash-Next passed 57 in October, on another Splash version. NemoChonk has no run.</li>
+<li><b>Terminal-Bench 2.1.</b> The Qwen4 base passes 60 of 89 tasks and Kvark passes 53. Swift 1.5 passed 57 in October, on Splash 1.4.0 and before the Q8_0 n-gram table. NemoChonk has no run.</li>
 <li><b>Claude Code.</b> NemoChonk finished the two tasks it ran. The drivers ran other tasks or other settings, so no time is comparable.</li>
 <li><b>Different conditions.</b> NemoChonk ran on oMLX 0.8.8, and the drivers on Splash. The dates go from 7 to 23 December. The speed of NemoChonk was measured at effort max.</li>
 <li><b>Slot 3 of the drivers.</b> The versions without refusals are not on this page, because NemoChonk has no measured equivalent.</li></ul></section>
