@@ -102,6 +102,7 @@ def block(name: str, content: str) -> str:
 
 
 def strip(doc: str) -> str:
+    """The page without the two blocks: exactly what the renderer or the author wrote."""
     for name in ("stack", "effort"):
         doc = re.sub(rf"<!-- {name}:start.*?<!-- {name}:end -->\n", "", doc, flags=re.S)
     return doc
@@ -123,7 +124,7 @@ def render(doc: str, page: dict, catalog: dict) -> str:
     if at == -1 or at > end:
         raise SystemExit("stack: no place for the effort line: the page has no </header> and no paragraph after <h1>")
     at += len(mark)
-    return doc[:at] + "\n" + block("effort", effort_line(page)) + doc[at:].removeprefix("\n")
+    return doc[:at] + block("effort", effort_line(page)) + doc[at:]
 
 
 def problems(data: dict, reports: Path) -> list[str]:

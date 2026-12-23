@@ -96,10 +96,10 @@ footer a{color:var(--mute)}
 <section class="band" id="finding"><div class="wrap first">
   <div>
     <h1>A Q8_0 n-gram table should improve Flash-Next without costing RAM. The rig has not tested it yet.</h1>
-    <p class="lead">The daily driver keeps its n-gram table in <code>IQ4_NL</code>, at 4.5 bits per weight. In third-party tests, a <code>Q8_0</code> table cuts KLD by about a third and gains ~1.2 points of top-1 at the same speed. The table stays on the SSD, so the change costs disk space. An A/B campaign is ready and has not run.</p>
-<!-- effort:start (tools/reports/stack.py) -->
+    <p class="lead">The daily driver keeps its n-gram table in <code>IQ4_NL</code>, at 4.5 bits per weight. In third-party tests, a <code>Q8_0</code> table cuts KLD by about a third and gains ~1.2 points of top-1 at the same speed. The table stays on the SSD, so the change costs disk space. An A/B campaign is ready and has not run.</p><!-- effort:start (tools/reports/stack.py) -->
 <p class="model-effort"><b>Thinking effort:</b> it does not apply to the KLD and token-match numbers, which measure next-token probabilities. The planned rig arms run at <code>xhigh</code>. <a href="#model-stack">Full stack</a></p>
 <!-- effort:end -->
+
     <div class="figs">
       <div class="fig1"><b>−36%</b><span>KLD, Q8_0 against IQ4_NL (Delgon, unseen text)</span></div>
       <div class="fig1"><b>+1.2 pt</b><span>top-1 against the BF16 table</span></div>

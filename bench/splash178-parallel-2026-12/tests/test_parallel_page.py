@@ -14,7 +14,9 @@ def _text(page: str) -> str:
 
 
 def test_committed_page_is_the_render_of_section9():
-    assert PAGE.read_text(encoding="utf-8") == P.render(P.collect())
+    # tools/reports/stack.py adds the thinking-effort line and the "Full stack" section between these comments.
+    page = re.sub(r"<!-- (stack|effort):start.*?<!-- \1:end -->\n", "", PAGE.read_text(encoding="utf-8"), flags=re.S)
+    assert page == P.render(P.collect())
 
 
 def test_page_numbers_come_from_section9():

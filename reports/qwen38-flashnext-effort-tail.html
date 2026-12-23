@@ -160,10 +160,10 @@ details[open] > summary h2.sec::after{content:" ▾"}
       <p class="sub">The same effort line, first or last in the prompt, on two 4.7-bit MLX packs (Swift 1.5 and iQ-MLX): effort switches at 128K, short tool-calling prompts, obedience to the level, and time, tokens and accuracy at xhigh, medium and low.</p>
     </div>
     <button class="theme" id="themeBtn" type="button">theme: auto</button>
-  </header>
-<!-- effort:start (tools/reports/stack.py) -->
+  </header><!-- effort:start (tools/reports/stack.py) -->
 <p class="model-effort"><b>Thinking effort:</b> it is the variable of this page. Each chart and table names <code>xhigh</code>, <code>medium</code> or <code>low</code>. <a href="#model-stack">Full stack</a></p>
 <!-- effort:end -->
+
 
 <section class="hero" id="tldr"><p class="hero-lead">Qwen3.8-Flash-Next takes its thinking effort from one line of the prompt. Put that line <b>first</b> (the official template) and changing the effort
 in a 128K session costs <b>167 s</b>, because the whole prefix cache is lost. Put it <b>last</b> and the switch costs <b>0.8–5.8 s</b>, the model still obeys it, and accuracy holds.

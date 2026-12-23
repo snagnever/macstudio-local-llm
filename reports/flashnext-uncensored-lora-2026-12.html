@@ -71,10 +71,10 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <header>
 <h1>A 142 KB adapter takes Swift 1.5 from 191 refusals to 0 of 200</h1>
 <p class="lead">Swift 1.5 is the fine-tune of <span class="nb">Qwen3.8-Flash-Next</span> that thinks less than the base model. It is the daily model of this Mac Studio M4 Max with 128 GB, and it refuses most harmful requests. I tested three ways to remove the refusals and keep the short thinking, on 21 and 22 December 2026 with Splash 1.8.2. <b>The Heretic v2 adapter is the one I recommend: 0 refusals, the same speed, 234 of 264 questions right against 238, and 1.07 times the thinking tokens. The daily model does not change.</b></p>
-</header>
-<!-- effort:start (tools/reports/stack.py) -->
+</header><!-- effort:start (tools/reports/stack.py) -->
 <p class="model-effort"><b>Thinking effort:</b> all models ran at <code>xhigh</code>. <a href="#model-stack">Full stack</a></p>
 <!-- effort:end -->
+
 
 <div class="note"><ul>
 <li><b>Two rules changed after their results existed.</b> On 22 December the machine's owner turned the speed and memory limits into alerts that do not block a candidate. The limits and the numbers are the same. Under the rules of 21 December, the Heretic v2 adapter failed on memory by 0.11 GB and the campaign had no recommendation.</li>
