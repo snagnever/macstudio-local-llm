@@ -1,0 +1,29 @@
+id: qwen4-q8-speed-2026-12
+title: Speed of the official Qwen4 Q8 slot on Splash 1.8.2 and 1.9.1
+status: proposed
+track: model-eval
+created: '2026-12-23'
+started: null
+finished: null
+question: How fast is Qwen4-35B-A3B UD-Q8_K_XL at effort high at 32K, 128K and 256K on Splash 1.8.2, and does Splash 1.9.1 cut its cold TTFT without losing decode speed?
+verdict: ''
+models: [qwen4-35b-a3b]
+runtimes: [splash-1.8.2, splash-1.9.1]
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: bench/qwen4-q8-speed-2026-12
+  references:
+  - https://github.com/incoai/splash/releases/tag/1.9.0
+  - https://github.com/incoai/splash/releases/tag/1.9.1
+  - https://github.com/incoai/splash/issues/1371
+depends_on: [qwen4-vs-flashnext-2026-12]
+superseded_by: null
+parts: []
+notes: 'Requested by the user on 2026-12-23. The plan is written; the scripts are not (plan.md, task 1), and Splash 1.9.1 is not installed. The earlier Q8 speed run (qwen4-vs-flashnext-2026-12) used Splash 1.7.8 and stopped at 128K.'
