@@ -13,12 +13,20 @@
   },
   "memory": {
    "pass": true,
-   "wired_peak_gb": 63.89,
+   "wired_peak_gb": 66.12,
    "swap_delta_gb": 0.0,
    "refused": 0,
    "starts": {
+    "cv2-131072-t1.0-b": {
+     "wired_peak_gb": 66.12,
+     "swap_delta_gb": 0.0
+    },
     "cv2-262144-t1.0-smoke": {
      "wired_peak_gb": 63.89,
+     "swap_delta_gb": 0.0
+    },
+    "cv2-32768-t1.0-b": {
+     "wired_peak_gb": 64.08,
      "swap_delta_gb": 0.0
     }
    }
@@ -51,16 +59,23 @@
    "rows": 0
   },
   "decode": {
-   "pass": null,
+   "pass": true,
    "tok_s": {
-    "32768": null,
-    "131072": null
+    "32768": 95.70656276300562,
+    "131072": 87.12319562322199
    },
    "min_tok_s": {
     "32768": 91.29,
     "131072": 83.6
    },
-   "gates_failed": {}
+   "gates_failed": {
+    "32768": [
+     "needle"
+    ],
+    "131072": [
+     "needle"
+    ]
+   }
   },
   "claude_code": {
    "pass": null,
