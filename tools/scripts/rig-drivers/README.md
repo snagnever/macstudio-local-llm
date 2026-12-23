@@ -8,17 +8,20 @@ Each main driver has three slots:
 
 | Slot | Qwen4-35B-A3B | Flash-Next |
 |---|---|---|
-| 1. Base | `serve-qwen4-35b.sh base` | no file on the rig |
+| 1. Base | `serve-qwen4-35b.sh base` | no file on the rig (Flash-Next base) |
 | 2. Reduced thinking | `serve-qwen4-35b.sh reduced` | `serve-flashnext.sh` (Swift 1.5, the daily driver) |
-| 3. Heretic + reduced thinking | `serve-qwen4-35b.sh heretic` | not chosen yet |
+| 3. Heretic + reduced thinking | `serve-qwen4-35b.sh heretic` | `serve-flashnext-heretic.sh` (Swift 1.5 with the Heretic v2 adapter, port 8586) |
 
-The rig serves one model at a time. Stop the running server before you start another slot.
+The rig serves one model at a time. Stop the running server before you start another slot. Flash-Next slot 3 uses port
+8586, the other slots use 8585. Slot 3 of each driver has no safety behavior.
 
 ## Files
 
 - `qwen4-35b/weights/`: the three Q8 packs. `qwen4-35b/lora/`: the Kvark-Sparkle-2.1 adapter of slot 3.
   `qwen4-35b/draft/`: the DFlash2 draft of the three slots.
 - `flashnext/weights/`: Swift 1.5 IQ4_XS with the Q8_0 n-gram table. `flashnext/draft/`: its DFlash2 draft.
+- `flashnext/lora/heretic-v2/`: the Heretic v2 adapter of Flash-Next slot 3, which uses the weights of slot 2.
+  `flashnext/lora/SHA256SUMS`: the checksums of the adapter alone.
 - `manifest.tsv`: each file with its Hugging Face repository and revision.
 - `SHA256SUMS`: the checksum of each file. Check with `shasum -a 256 -c SHA256SUMS`.
 

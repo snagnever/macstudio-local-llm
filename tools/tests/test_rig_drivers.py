@@ -62,7 +62,8 @@ def test_install_moves_each_file_and_the_cache_still_resolves(rig):
         target = tmp / "rd" / dest
         assert target.is_file() and not target.is_symlink()
         assert snapshot(hub, repo, rev, file).read_text() == dest
-    assert (tmp / "rd" / "serve-qwen4-35b.sh").stat().st_mode & 0o111
+    for launcher in ("serve-qwen4-35b.sh", "serve-flashnext.sh", "serve-flashnext-heretic.sh"):
+        assert (tmp / "rd" / launcher).stat().st_mode & 0o111
 
 
 def test_second_install_moves_nothing(rig):
@@ -129,3 +130,18 @@ def test_flashnext_launcher_prints_the_daily_driver_command(rig):
     assert "--model rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS " in out
     assert "--revision 0142554c963a8653912c0c8283f05f13f63653f3" in out
     assert "--served-model-name ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS" in out
+
+
+def test_flashnext_heretic_launcher_adds_the_adapter_and_leaves_the_daily_port(rig):
+    tmp, hub, env = rig
+    out = run("serve-flashnext-heretic.sh", env, "--print").stdout
+    assert "--model rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS " in out
+    assert "--revision 0142554c963a8653912c0c8283f05f13f63653f3" in out
+    assert "--reasoning-effort xhigh" in out and "--port 8586 " in out
+    assert "--lora " + str(tmp / "rd" / "flashnext" / "lora" / "heretic-v2") in out
+
+
+def test_flashnext_heretic_launcher_refuses_a_missing_adapter(rig):
+    tmp, hub, env = rig
+    out = run("serve-flashnext-heretic.sh", {**env, "FLASHNEXT_SPLASH_BIN": "/usr/bin/true"})
+    assert out.returncode == 66 and "adapter_config.json" in out.stderr

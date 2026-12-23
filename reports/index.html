@@ -117,8 +117,9 @@ footer a{color:var(--accent)}
     <h2 class="sec"><span class="sw" style="background:var(--s1)"></span>Qwen3.8-Flash-Next — daily driver</h2>
     <p class="s-note">Campaigns <code>bench/qwen38-flashnext-daily-driver-2026-09</code> and
     <code>bench/engine-updates-2026-10</code>: quant × runtime combinations of Flash-Next (MoE), to pick the most
-    responsive setup. Verdict from 2026-10-07: ddalcu iQ-MLX 4.7 bpw on mlx-serve 26.10.1. Daily driver since 2026-10-11: Swift 1.5 on
-    the same runtime. Since December 2026: Swift 1.5 IQ4_XS on Splash 1.7.7, on Splash 1.7.8 from 2026-12-09, and with a Q8_0 n-gram
+    responsive setup. <b>Two sets of weights appear on these pages: the Flash-Next base model, the driver until 2026-10-11, and
+    Swift 1.5, its fine-tune with less thinking, the driver since then.</b> Verdict from 2026-10-07: ddalcu iQ-MLX 4.7 bpw (base) on
+    mlx-serve 26.10.1. Daily driver since 2026-10-11: Swift 1.5 on the same runtime. Since December 2026: Swift 1.5 IQ4_XS on Splash 1.7.7, on Splash 1.7.8 from 2026-12-09, and with a Q8_0 n-gram
     table on Splash 1.8.2 since 2026-12-17 (<code>bench/flashnext-ngram-q8-2026-12</code>).</p>
     <div class="cards">
       <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-rig-card.html">
@@ -143,7 +144,7 @@ footer a{color:var(--accent)}
       <a class="card" style="--c:var(--s1)" href="qwen4-specialist-2026-12.html">
         <span class="c-title">Qwen4-35B-A3B as a specialist next to Flash-Next</span>
         <p class="c-desc">Public summary for readers outside this repo: Qwen4-35B-A3B at Q6 and Q8 with the provider
-        parameters, against the Flash-Next driver on Splash 1.7.8, in 3D, animation, long context, vision and agent coding.
+        parameters, against the Flash-Next driver (Swift 1.5) on Splash 1.7.8, in 3D, animation, long context, vision and agent coding.
         <b>Keep Flash-Next as the driver. Qwen4 Q6 is faster in 3D, long context and vision and ties in agent coding, but it
         fails the language check (0.011 with a LoRA against a 0.010 limit).</b> Partial: two decisions, the blind verdicts for the 3D-with-vision rerun and the 60-task Longtail-SWE comparison are open.</p>
         <span class="c-meta"><span>2026-12-16</span><span class="path">qwen4-specialist-2026-12.html</span></span>
@@ -166,21 +167,29 @@ footer a{color:var(--accent)}
       <a class="card" style="--c:var(--s1)" href="qwen4-rig-card.html">
         <span class="c-title">Qwen4-35B-A3B: the local rig card</span>
         <p class="c-desc">One page with the measured stack, launch flags, speed, memory, quality and agent results of Qwen4 Q6 on
-        the M4 Max 128 GB. <b>195 to 210 tok/s and 36.4 GB of wired memory, against 110 to 115 tok/s and 76.1 GB for Flash-Next.
+        the M4 Max 128 GB. <b>195 to 210 tok/s and 36.4 GB of wired memory, against 110 to 115 tok/s and 76.1 GB for Flash-Next (Swift 1.5).
         It fails the language check, so it is not a specialist yet.</b> Uncensored variant: Heretic v3 Q8 with the Kvark 2.1 LoRA.</p>
         <span class="c-meta"><span>2026-12-21</span><span class="path">qwen4-rig-card.html</span></span>
       </a>
       <a class="card" style="--c:var(--s1)" href="qwen4-35b-community-findings.html">
         <span class="c-title">Qwen4-35B-A3B: what the web says</span>
         <p class="c-desc">Research summary from the web and Reddit: quality quants at Q6 and above, less verbose variants,
-        validated use cases and published benchmarks against Flash-Next. <b>Flash-Next leads on quality at Q4 or above;
+        validated use cases and published benchmarks against Flash-Next base. <b>Flash-Next leads on quality at Q4 or above;
         Qwen4 wins on speed, memory and long context.</b> Lists each provider's recommended
         parameters and the approved rig campaign for Qwen4 at Q6+ as a specialist.</p>
         <span class="c-meta"><span>2026-12-09</span><span class="path">qwen4-35b-community-findings.html</span></span>
       </a>
+      <a class="card" style="--c:var(--s1)" href="flashnext-uncensored-lora-2026-12.html">
+        <span class="c-title">Swift 1.5 Flash-Next without refusals: three ways compared</span>
+        <p class="c-desc">Two adapters applied by Splash 1.8.2 and one merged pack, against the Swift 1.5 driver, with earlier
+        numbers of the base model. <b>The Heretic v2 adapter refuses 0 of 200 harmful prompts (Swift 1.5: 191) at the same speed
+        and gets 234 of 264 questions right, against 238.</b> It is the recommended uncensored Flash-Next. It passes with a memory
+        alert, after a rule change during the test and one repeat of HumanEval. The daily driver does not change.</p>
+        <span class="c-meta"><span>2026-12-22</span><span class="path">flashnext-uncensored-lora-2026-12.html</span></span>
+      </a>
       <a class="card" style="--c:var(--s1)" href="flashnext-ngram-table-q8.html">
         <span class="c-title">A Q8_0 n-gram table for Flash-Next</span>
-        <p class="c-desc">Technical brief and campaign proposal: the daily driver kept its n-gram (PLE) table in IQ4_NL, and
+        <p class="c-desc">Technical brief and campaign proposal: the daily driver (Swift 1.5) kept its n-gram (PLE) table in IQ4_NL, and
         third parties measured IQ4_NL against Q8_0. <b>Q8_0 cuts KLD by about a third at the same speed and costs 26 GB
         of SSD, not RAM.</b> Update 2026-12-17: the A/B campaign ran. Q8_0 passed every rule and is the
         daily driver table, with no quality gain proven (236 against 229 of 264, p = 0.17).</p>
@@ -189,7 +198,7 @@ footer a{color:var(--accent)}
       <a class="card" style="--c:var(--s1)" href="flashnext-vs-qwen4-inkling.html">
         <span class="c-title">Which local coding model?</span>
         <p class="c-desc">Public summary for readers outside this repo: Qwen4-35B-A3B and Swift-Inkling-2-Mini against
-        Flash-Next on Splash 1.7.7, with seven rules set before the test. <b>Keep Flash-Next: each small model fails 2 of
+        Flash-Next (Swift 1.5) on Splash 1.7.7, with seven rules set before the test. <b>Keep Flash-Next: each small model fails 2 of
         the 7 rules. An agent turn at 128K takes 6.1 s on Flash-Next, 3.2 s on Qwen4 and 8.1 s on Swift-Inkling.</b> Both
         small models use less than half the memory. The Qwen4 and Inkling verdicts used parameters outside the providers' recommendations; the Qwen4 re-test finished on 2026-12-15 (see “Qwen4-35B-A3B as a specialist”).</p>
         <span class="c-meta"><span>2026-12-08</span><span class="path">flashnext-vs-qwen4-inkling.html</span></span>
@@ -270,7 +279,7 @@ footer a{color:var(--accent)}
       </a>
       <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-overview.html">
         <span class="c-title">Campaign dashboard, October 2026</span>
-        <p class="c-desc">Four runtimes: headline numbers, bars per metric, gates per band, test coverage, a cheap
+        <p class="c-desc">Flash-Next base on four runtimes: headline numbers, bars per metric, gates per band, test coverage, a cheap
         quality check (HumanEval, tool calls) and the September uncensored stage. n2 wins with
         <b>T_turn 8.23 s at 32K and 8.84 s at 128K</b>.</p>
         <span class="c-meta"><span>2026-10-10</span><span class="path">qwen38-flashnext-overview.html</span></span>
@@ -290,14 +299,14 @@ footer a{color:var(--accent)}
       </a>
       <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-swift15.html">
         <span class="c-title">Swift 1.5 vs iQ-MLX</span>
-        <p class="c-desc">Two 4.7-bit MLX packs of Qwen3.8-Flash-Next on mlx-serve 26.10.1: time per question as dot plots,
+        <p class="c-desc">Two 4.7-bit MLX packs of Qwen3.8-Flash-Next on mlx-serve 26.10.1, the Swift 1.5 fine-tune and the base (iQ-MLX): time per question as dot plots,
         tokens and generation speed, accuracy on six suites. <b>Same accuracy; with the recommended sampling, 2–3× less
         time to the final answer on GPQA and LiveCodeBench, because Swift 1.5 thinks with fewer tokens.</b></p>
         <span class="c-meta"><span>2026-10-11</span><span class="path">qwen38-flashnext-swift15.html</span></span>
       </a>
       <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-driver.html">
         <span class="c-title">Responsive driver — scoreboard</span>
-        <p class="c-desc">The campaign's first dashboard: verdict in prose, scoreboard per band, T_turn and TTFT lines,
+        <p class="c-desc">The campaign's first dashboard, with Flash-Next base only: verdict in prose, scoreboard per band, T_turn and TTFT lines,
         cache hit per scenario, wired memory and the 512K probe.</p>
         <span class="c-meta"><span>2026-09-14</span><span class="path">qwen38-flashnext-driver.html</span></span>
       </a>
@@ -324,7 +333,7 @@ footer a{color:var(--accent)}
       <a class="card" style="--c:var(--s2)" href="qwen38-27b-stacks.html">
         <span class="c-title">Dense Qwen3.8-27B on an M4 Max: which server runs it fastest? (Oct 2026)</span>
         <p class="c-desc">Splash 1.3.1 + DFlash2 is the fastest of three servers: 17.7 s (thinking effort xhigh) / 15.9 s
-        (medium) per agent turn at 128K, 0.69× the mlx-dspark baseline, still about 2× Qwen3.8-Flash-Next (8.6 s).
+        (medium) per agent turn at 128K, 0.69× the mlx-dspark baseline, still about 2× Flash-Next Swift 1.5 (8.6 s).
         mlx-serve 26.10.2 was slower than the baseline. Funnel, run command, limitations.</p>
         <span class="c-meta"><span>2026-10-14</span><span class="path">qwen38-27b-stacks.html</span></span>
       </a>
@@ -397,7 +406,7 @@ footer a{color:var(--accent)}
       </a>
       <a class="card" style="--c:var(--s4)" href="layout-skill-bench.html">
         <span class="c-title">Layout Skill Bench</span>
-        <p class="c-desc">One local model (Qwen3.8-Flash-Next), three design skills and a no-skill baseline build five
+        <p class="c-desc">One local model (Qwen3.8-Flash-Next base), three design skills and a no-skill baseline build five
         landing-page iterations: time, output tokens and the pages side by side.</p>
         <span class="c-meta"><span>2026-09-08</span><span class="path">layout-skill-bench.html</span></span>
       </a>
@@ -409,7 +418,7 @@ footer a{color:var(--accent)}
       </a>
       <a class="card" style="--c:var(--s4)" href="artifacts.html">
         <span class="c-title">Artifacts gallery</span>
-        <p class="c-desc">Qwen3.8-Flash-Next's work next to frontier models' work on the same tasks: graded SVG drawings,
+        <p class="c-desc">Qwen3.8-Flash-Next base's work next to frontier models' work on the same tasks: graded SVG drawings,
         the built games and the landing pages, each with its numbers. 112 drawings from four newer pairs (gpt-5.6-sol, gpt-6-astra and two DeepSeek
         models) have no verdict yet and are marked unscored.</p>
         <span class="c-meta"><span>2026-09-15</span><span class="path">artifacts.html</span></span>

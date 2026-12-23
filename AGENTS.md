@@ -222,6 +222,29 @@ Hugging Face cache and leaves a symbolic link in the cache for each.
 
 If a cache entry is lost, run `~/rig-drivers/link-cache.sh` on the rig. It writes the missing links again.
 
+## Model names: Flash-Next base and Swift 1.5
+
+"Flash-Next" names a model family, and the rig has used two sets of its weights. Swift 1.5 is a fine-tune of the base
+that thinks with fewer tokens, so a comparison that says only "Flash-Next" hides a difference the reader needs.
+
+| Write | It means | On the rig |
+|---|---|---|
+| **Flash-Next base** | `Qwen/Qwen3.8-Flash-Next` with no fine-tune, in any quant (mixed-4/8, iQ-MLX, oQ4e, `UD-IQ4_XS`) | Daily driver until 2026-10-11. No file in `~/rig-drivers/` today |
+| **Flash-Next Swift 1.5** | The UkisAI fine-tune of the base that thinks less (`ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF` and its MLX ports) | Daily driver since 2026-10-11 |
+| **Flash-Next** alone | The family or the architecture only (125B total, 6B active) | - |
+
+- Name the weights at the first mention in every report, card, summary, table header and chart legend. After that,
+  "Flash-Next" alone is fine if the page says which weights it means.
+- "The Flash-Next driver" is not enough. Write "the Flash-Next driver (Swift 1.5)".
+- When a comparison mixes base models and reduced-thinking fine-tunes, say which is which. The slots are in
+  [docs/official-drivers.md](docs/official-drivers.md).
+- "Swift" alone is ambiguous too: UkisAI also publishes Swift versions of Qwen3.8-27B, Qwen4-35B and Inkling.
+- In `campaign.yaml`, `models` has `qwen3.8-flash-next` for the family. Add `swift-1.5-flash-next` when an arm ran the
+  Swift 1.5 weights.
+- **Older documents** (`research/`, `docs/superpowers/` and the records in `bench/`) are not rewritten. Read "the
+  Flash-Next driver" there by date: base before 2026-10-11, Swift 1.5 from that day on. An arm that names its pack
+  overrides the date.
+
 ## Conventions
 
 - Reference other files by repo-relative path so links stay clickable on GitHub.

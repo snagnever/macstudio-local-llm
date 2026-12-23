@@ -12,6 +12,7 @@ question: Which runtime, weights, context profile and effort setting should the 
 verdict: The Swift 1.5 driver on mlx-serve 26.10.1 stays primary and the 512K profile moves to Swift 1.5; mlx-serve 26.10.2, the oMLX packs, GGUF with MTP and --ple-gpu were not adopted.
 models:
 - qwen3.8-flash-next
+- swift-1.5-flash-next
 runtimes:
 - mlx-serve-26.10.1
 - mlx-serve-26.10.2

@@ -28,11 +28,13 @@
 #   stack-updates-2026-12: k[1-8]j = k[1-8]h on Splash 1.7.7; q4j/i2sj = packs q4/i2s on 1.7.7
 #   flashnext-ngram-q8-2026-12: t8k = pack t8 (k2 with a Q8_0 n-gram table) and t5k = pack t5 (ukisai Q5_K_L), run
 #     with QF_SPLASH_TAG=1.8.2 against k2k
+#   flashnext-lora-uncensored-2026-12: l8k/h8k = packs l8/h8 (the t8 files) with a PEFT LoRA (--lora in
+#     FLASHNEXT_SPLASH_XARGS and QF_SPLASH_TAG=1.8.2 are required); z8k = pack z8 (z4 with the Q8_0 table), never a LoRA
 #   nemochonk-omlx-2026-12: ncx/nch/ncn = NemoChonk-Nano 95B-A7B oQ4e-mtp on oMLX 0.8.8 (ncn: Lightning MTP off);
 #     run through that campaign's scripts/run-arm.sh, which sets the effort and the probe timeout
 set -euo pipefail
 
-CAND="${1:?uso: $0 <c1|c2|c3|c4|u1|u2|n1|n2|n2p|n2o|n2o2|n2q4|w1|m1|m1b|m1t|m1h|m1th|m1p|m1hp|m1v|m1x|m1q|m1xq|m1s|o1|d1|r27|r27b|m27|m27f|o27|s27|s27g|s27r|n2x|n2xd|w1x|w1q4|w1xq4|w1c8|w1xc8|w1p8|w1xp8|o1rm|s1m|w1t|n2t|o1x|o1r|x1|g0|g1|g1m|o27q8|o27q4|o27sw|r27d|r27m|w27d|w27m|k27|l27|l27n|w1c1|w1c1a|w1c1x2|w1c2|w1c2a|w1c2m8|w1c4|w1c4a|w1c2L|w1c2m4|w1c2q8|w1c2m4q8|w1c2ap3|w1c2ap5|w1c3a|w1zc1|w1zc2a|k2c1|k2c1a|k2c1x2|k2c2|k2c2a|k2c3a|k2c4|k2c4a|k2c2L|k2c2LL|k2c2Ls|k2c2ad1|k2c2ad0|k2c2v|rc1|rc2|rc2s|rc2d|rm1|rm2|rm2s|w1z|n2z|t6z|k1|k1a|k2|k2a|k2ab|k2as|k2m|k3|k3a|k3ab|k3ma|k3r|k3f|k2f|k2g|k3g|k2h|z0h|z1h|z2h|z3h|z4h|k2j|q4j|i2sj|k2k|q4k|q8k|q6k|spk|lqk|tck|swk|t8k|t5k|s6|w1zq4|n2zq4|r1zy|r1|r1z|ncx|nch|ncn> <ctx> [--scenarios a,b] [--repeat N] [--temperature T] [--tag X] [--yarn F] [--generation-mode M] [--exec CMD] [--print]}"
+CAND="${1:?uso: $0 <c1|c2|c3|c4|u1|u2|n1|n2|n2p|n2o|n2o2|n2q4|w1|m1|m1b|m1t|m1h|m1th|m1p|m1hp|m1v|m1x|m1q|m1xq|m1s|o1|d1|r27|r27b|m27|m27f|o27|s27|s27g|s27r|n2x|n2xd|w1x|w1q4|w1xq4|w1c8|w1xc8|w1p8|w1xp8|o1rm|s1m|w1t|n2t|o1x|o1r|x1|g0|g1|g1m|o27q8|o27q4|o27sw|r27d|r27m|w27d|w27m|k27|l27|l27n|w1c1|w1c1a|w1c1x2|w1c2|w1c2a|w1c2m8|w1c4|w1c4a|w1c2L|w1c2m4|w1c2q8|w1c2m4q8|w1c2ap3|w1c2ap5|w1c3a|w1zc1|w1zc2a|k2c1|k2c1a|k2c1x2|k2c2|k2c2a|k2c3a|k2c4|k2c4a|k2c2L|k2c2LL|k2c2Ls|k2c2ad1|k2c2ad0|k2c2v|rc1|rc2|rc2s|rc2d|rm1|rm2|rm2s|w1z|n2z|t6z|k1|k1a|k2|k2a|k2ab|k2as|k2m|k3|k3a|k3ab|k3ma|k3r|k3f|k2f|k2g|k3g|k2h|z0h|z1h|z2h|z3h|z4h|k2j|q4j|i2sj|k2k|q4k|q8k|q6k|spk|lqk|tck|swk|t8k|t5k|l8k|h8k|z8k|s6|w1zq4|n2zq4|r1zy|r1|r1z|ncx|nch|ncn> <ctx> [--scenarios a,b] [--repeat N] [--temperature T] [--tag X] [--yarn F] [--generation-mode M] [--exec CMD] [--print]}"
 CTX="${2:?ctx obrigatorio}"; shift 2
 SCENARIOS=""; REPEAT=1; TEMP=1.0; TAG=""; YARN=""; GENMODE=""; PRINT=""; EXEC_CMD=""
 # A bateria troca o probe só quando o chamador passa --exec. Um FLASHNEXT_EXEC herdado do shell é ignorado.
@@ -140,6 +142,10 @@ splash_pack() {
     t8) HUB=rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8; VARIANT=IQ4_XS; MODEL_REV=0142554c963a8653912c0c8283f05f13f63653f3 ;;
     # t5 = the ukisai Q5_K_L pack of the same model and revision: Q5 experts and the Q8_0 table.
     t5) HUB=ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF; VARIANT=Q5_K_L; MODEL_REV=0142554c963a8653912c0c8283f05f13f63653f3 ;;
+    # flashnext-lora-uncensored-2026-12: l8 and h8 = the t8 files; the arm adds the LoRA (mrfakename for l8k, Heretic v2
+    # of jeffpeng3 for h8k). z8 = the z4 files with the Q8_0 n-gram table of t8, built on the rig by gguf_swap_table.py.
+    l8|h8) HUB=rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8; VARIANT=IQ4_XS; MODEL_REV=0142554c963a8653912c0c8283f05f13f63653f3 ;;
+    z8) HUB=rig-local/Swift-1.5-Flash-Next-Heretic-V2-IQ4_XS-plus-bf16idx-ngramQ8; VARIANT=IQ4_XS; MODEL_REV=bd3bca068a544d459cf42902bf21a0fac00ec853 ;;
     i2s) HUB=ukisai/Swift-Inkling-2-Mini-GGUF; VARIANT=Q4_K_M; MODEL_REV=9200a6d7c23bbc6f9c4438788855b07ec7a645eb
         DRAFT_ARGS=" --draft-model incoai/Inkling-2-Mini-DFlash2 --draft-revision 4f9088ea66c21f2b99ed657d1941c306b03e84d2" ;;
     # qwen4-vs-flashnext-2026-12: q8/q6 = unsloth Qwen4-35B-A3B UD-Q8_K_XL / UD-Q6_K_XL (split in their folders, one
@@ -165,7 +171,7 @@ splash_pack() {
         DRAFT_ARGS=" --draft-model RadixArk/Qwen4-35B-A3B-Dflash2 --draft-revision cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7" ;;
     hc) HUB=HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced; VARIANT=Q8_K_P; MODEL_REV=0750406588815b19857082c9c05c7ba4ba05ce21
         DRAFT_ARGS=" --draft-model RadixArk/Qwen4-35B-A3B-Dflash2 --draft-revision cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7" ;;
-    *) echo "FLASHNEXT_SPLASH_PACK must be k2, z0, z1, z2, z3, z4, q4, i2s, q8, q6, sp, lq, tc, sw, hv, hc, t8 or t5" >&2; exit 64 ;;
+    *) echo "FLASHNEXT_SPLASH_PACK must be k2, z0, z1, z2, z3, z4, q4, i2s, q8, q6, sp, lq, tc, sw, hv, hc, t8, t5, l8, h8 or z8" >&2; exit 64 ;;
   esac
 }
 SPLASH_PACK="${FLASHNEXT_SPLASH_PACK:-k2}"
@@ -531,7 +537,7 @@ print(f"{int(ok)} {found_factor} {found_ctx}")
         export QWEN38_MLX_CONFIG_OVERRIDES="{\"text_config\":{\"rope_parameters\":{\"rope_type\":\"yarn\",\"factor\":${YARN},\"original_max_position_embeddings\":262144},\"max_position_embeddings\":${CTX}}}"
         REV="${REV}-yarn${YARN}-kv4"
       fi ;;
-  k1|k1a|k2|k2a|k2ab|k2as|k2m|k3|k3a|k3ab|k3ma|k3r|k3f|k2f|k2g|k3g|k1f|k1g|k4f|k4g|k5f|k5g|k6f|k6g|k7f|k7g|k8f|k8g|k1h|k2h|k3h|k4h|k5h|k6h|k7h|k8h|z0h|z1h|z2h|z3h|z4h|k1j|k2j|k3j|k4j|k5j|k6j|k7j|k8j|q4j|i2sj|k2k|q4k|q8k|q6k|spk|lqk|tck|swk|hvk|hck|t8k|t5k)
+  k1|k1a|k2|k2a|k2ab|k2as|k2m|k3|k3a|k3ab|k3ma|k3r|k3f|k2f|k2g|k3g|k1f|k1g|k4f|k4g|k5f|k5g|k6f|k6g|k7f|k7g|k8f|k8g|k1h|k2h|k3h|k4h|k5h|k6h|k7h|k8h|z0h|z1h|z2h|z3h|z4h|k1j|k2j|k3j|k4j|k5j|k6j|k7j|k8j|q4j|i2sj|k2k|q4k|q8k|q6k|spk|lqk|tck|swk|hvk|hck|t8k|t5k|l8k|h8k|z8k)
       # flashnext-weights-2026-11: k1f/k1g = k1a on Splash 1.5.0/1.6.0; k4* = ISTA-DASLab GSQ-RCO Q2_0 at ed59f92;
       # k5* = unsloth UD-IQ3_XXS and k6* = unsloth UD-IQ4_XS, both Dynamic V3.1 at 084c631. Suffix f/g = release.
       # k7* = BottleCap ThinkingCap IQ4_XS at 2a053f7; k8* = UkisAI Swift 1.5 GSQ-RCO Q2_0 at 99bb8f7. Both split at the repo root.
@@ -566,7 +572,7 @@ print(f"{int(ok)} {found_factor} {found_ctx}")
         k2*) HUB=ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF; VARIANT=IQ4_XS; MODEL_REV=0142554c963a8653912c0c8283f05f13f63653f3 ;;
         z[0-4]h) splash_pack "${CAND%h}" ;;
         q4j|i2sj) splash_pack "${CAND%j}" ;;
-        q4k|q8k|q6k|spk|lqk|tck|swk|hvk|hck|t8k|t5k) splash_pack "${CAND%k}" ;;
+        q4k|q8k|q6k|spk|lqk|tck|swk|hvk|hck|t8k|t5k|l8k|h8k|z8k) splash_pack "${CAND%k}" ;;
         k3*) HUB=ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF; VARIANT=IQ1_M; MODEL_REV=bba88856f8c3c0c9e40e45f82d05e228b814ac43 ;;
       esac
       MODEL_DIR="$HOME/.cache/huggingface/hub/models--${HUB//\//--}"
@@ -575,6 +581,15 @@ print(f"{int(ok)} {found_factor} {found_ctx}")
       # hvk and hck are the packs hv and hc with the Kvark LoRA: without --lora they would measure another model.
       if [[ ( "$CAND" == hvk || "$CAND" == hck ) && " $SPLASH_XARGS " != *" --lora "* ]]; then
         echo "run-candidate: $CAND needs --lora DIR in FLASHNEXT_SPLASH_XARGS" >&2; exit 64
+      fi
+      # l8k and h8k are the t8 files with a LoRA, on Splash 1.8.2 only: without --lora they would measure the driver.
+      if [[ "$CAND" == l8k || "$CAND" == h8k ]]; then
+        [[ " $SPLASH_XARGS " == *" --lora "* ]] || { echo "run-candidate: $CAND needs --lora DIR in FLASHNEXT_SPLASH_XARGS" >&2; exit 64; }
+        [[ "${QF_SPLASH_TAG:-}" == 1.8.2 ]] || { echo "run-candidate: $CAND needs QF_SPLASH_TAG=1.8.2" >&2; exit 64; }
+      fi
+      # z8k carries the Heretic v2 edit in its weights: a LoRA on top would apply a second edit.
+      if [[ "$CAND" == z8k && " $SPLASH_XARGS " == *" --lora "* ]]; then
+        echo "run-candidate: z8k never takes --lora" >&2; exit 64
       fi
       case "$CAND" in k1|k2|k3) VR=all ;; *) VR=auto ;; esac
       KVF=""; REVX=""
@@ -587,7 +602,7 @@ print(f"{int(ok)} {found_factor} {found_ctx}")
       [[ "$CAND" == k[1-8]g ]] && { SBIN="$SPLASH_160"; SREV=v1.6.0; SVER=1.6.0; }
       [[ "$CAND" == k[1-8]h || "$CAND" == z[0-4]h ]] && { SBIN="$SPLASH_161"; SREV=v1.6.1; SVER=1.6.1; }
       [[ "$CAND" == k[1-8]j || "$CAND" == q4j || "$CAND" == i2sj ]] && { SBIN="$SPLASH_177"; SREV=v1.7.7; SVER=1.7.7; }
-      [[ "$CAND" == k2k || "$CAND" == q[48]k || "$CAND" == q6k || "$CAND" == spk || "$CAND" == lqk || "$CAND" == tck || "$CAND" == swk || "$CAND" == hvk || "$CAND" == hck || "$CAND" == t8k || "$CAND" == t5k ]] && { SBIN="$SPLASH_178"; SREV=v1.7.8; SVER=1.7.8; }
+      [[ "$CAND" == k2k || "$CAND" == q[48]k || "$CAND" == q6k || "$CAND" == spk || "$CAND" == lqk || "$CAND" == tck || "$CAND" == swk || "$CAND" == hvk || "$CAND" == hck || "$CAND" == t8k || "$CAND" == t5k || "$CAND" == [lhz]8k ]] && { SBIN="$SPLASH_178"; SREV=v1.7.8; SVER=1.7.8; }
       # qwen4-vs-flashnext-2026-12, stage M: QF_SPLASH_TAG=1.8.1 moves these arms to Splash 1.8.1, the first with
       # --lora (a PEFT adapter applied at runtime). The default stays 1.7.8, the runtime of stages A to E.
       # Stage P: QF_SPLASH_TAG=1.8.2 moves these arms, k2k included, to Splash 1.8.2 (the Longtail-SWE run).
@@ -607,7 +622,7 @@ print(f"{int(ok)} {found_factor} {found_ctx}")
         export QF_SPLASH_REAL_BIN="$SBIN"; SBIN="$REPO/bench/qwen4-vs-flashnext-2026-12/scripts/splash-vision.sh"
         SREV="$SREV-vis"
       fi
-      case "$CAND" in k[1-8][fghj]|z[0-4]h|q4j|i2sj|k2k|q4k|q8k|q6k|spk|lqk|tck|swk|hvk|hck|t8k|t5k) KVF="$KVF$DRAFT_ARGS$SPLASH_XARGS"; REVX="$REVX$SPLASH_REVX" ;; esac
+      case "$CAND" in k[1-8][fghj]|z[0-4]h|q4j|i2sj|k2k|q4k|q8k|q6k|spk|lqk|tck|swk|hvk|hck|t8k|t5k|l8k|h8k|z8k) KVF="$KVF$DRAFT_ARGS$SPLASH_XARGS"; REVX="$REVX$SPLASH_REVX" ;; esac
       REV="$SREV-verify-$VR$REVX"
       export SPLASH_MODEL="$MODEL_ID_PREF" SPLASH_REVISION="$MODEL_REV" QWEN38_CTX_SIZE="$CTX"
       export QWEN38_SPLASH_BIN="$SBIN" QWEN38_SPLASH_EXPECTED_VERSION="$SVER" QWEN38_SPLASH_PORT=8585

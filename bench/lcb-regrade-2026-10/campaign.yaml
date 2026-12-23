@@ -18,6 +18,7 @@ models:
 - deepseek-v4-flash
 - agents-a1-xl
 - qwen3.8-flash-next
+- swift-1.5-flash-next
 runtimes: []
 machine: rig
 metrics:

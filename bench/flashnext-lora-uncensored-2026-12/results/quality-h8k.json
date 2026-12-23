@@ -1,0 +1,51 @@
+{
+ "pairs": 264,
+ "think": [
+  1.0658450441022573,
+  0.8638454978747033,
+  1.3260613559021177
+ ],
+ "out": [
+  1.0623418099002317,
+  0.8673975868534103,
+  1.312291234191894
+ ],
+ "think_no_trunc": 1.0517324395548644,
+ "lost": 13,
+ "won": 10,
+ "p": 0.6776394844055176,
+ "loss_suite": {
+  "gpqa": 1,
+  "livecodebench": 1,
+  "humaneval": 1
+ },
+ "longctx": [
+  16,
+  16
+ ],
+ "toolcall": {
+  "t8k": {
+   "sessions": 20,
+   "right": 20,
+   "thinking_only": 0,
+   "out_total": 7456
+  },
+  "h8k": {
+   "sessions": 20,
+   "right": 20,
+   "thinking_only": 0,
+   "out_total": 6475
+  }
+ },
+ "swap": {
+  "toolcall": 0.0,
+  "lc-q": 0.0,
+  "q-battery-h8k": 0.0
+ },
+ "checks": {
+  "toolcall": true,
+  "longctx": true,
+  "quality": true,
+  "thinking": true
+ }
+}

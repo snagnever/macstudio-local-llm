@@ -12,6 +12,7 @@ question: Can the Flash-Next server stay inside a 64 GB memory cap during one 25
 verdict: 'The 64G cap does not pass: it frees 9 GB of wired memory but each turn is 16% slower, against the 10% the rule accepts.'
 models:
 - qwen3.8-flash-next
+- swift-1.5-flash-next
 runtimes:
 - splash-1.7.7
 machine: rig

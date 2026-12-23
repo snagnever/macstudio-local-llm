@@ -10,7 +10,7 @@ tokens_out: 714359
 tokens_in: 52302775
 question: How much does a second real Claude Code session cost on Splash 1.5.0 and mlx-serve 26.10.3, do subagents multiply that cost, and does --decode-share 1.0 help the real pair?
 verdict: One session stays in the good band on both servers, a pair finishes 6% earlier than in sequence on Splash and 3% later on mlx-serve, subagents are costly on both, and --decode-share 1.0 does not help.
-models: [qwen3.8-flash-next]
+models: [qwen3.8-flash-next, swift-1.5-flash-next]
 runtimes: [splash-1.5.0, mlx-serve-26.10.3]
 machine: rig
 metrics:

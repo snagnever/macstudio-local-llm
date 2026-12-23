@@ -12,6 +12,7 @@ question: Do the uncensored Swift 1.5 GGUF packs run on Splash 1.6.1 at the spee
 verdict: 'Suspended by the user on 2026-11-13 before the quality battery (Task 3): z2h, z3h and z4h pass the smoke and refusal rules, z3h passes the one-stream speed rule, and no pack was recommended.'
 models:
 - qwen3.8-flash-next
+- swift-1.5-flash-next
 runtimes:
 - splash-1.6.1
 machine: rig
