@@ -369,7 +369,7 @@ pages:
       - {model: "NemoChonk-Nano, effort high (`nch`)", weights: nemo, engine: oMLX 0.8.8, effort: "`high`"}
       - {model: "Flash-Next Swift 1.5, the driver and control (`t8k`)", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
   nemochonk-vs-drivers-2026-12.html:
-    effort: "the efforts differ, so each table and chart names them. Quality and thinking: NemoChonk `high`, Flash-Next Swift 1.5 `xhigh`, Qwen4 `high`. Speed: NemoChonk `max`, Flash-Next Swift 1.5 `xhigh`, Qwen4 `xhigh`."
+    effort: "the efforts differ, so each table and chart names them. Quality and thinking: NemoChonk `high`, Flash-Next Swift 1.5 `xhigh`, Qwen4 `high`. Speed: NemoChonk `max`, Flash-Next Swift 1.5 `xhigh`, Qwen4 `high` in Q8 and Q6 and `xhigh` in Q4."
     sampling: "NemoChonk: temperature 1.0, top_p 1.0, min_p 0.005. Flash-Next and Qwen4: temperature 1.0, top_p 0.95, top_k 20."
     tools: "Terminal-Bench 2.1 with terminus-2; harbor 0.8.0 for Qwen4."
     note: "The oMLX environment has mlx 0.32.5, mlx-lm 0.32.3.dev8 and mlx-vlm 0.8.1."
@@ -380,8 +380,9 @@ pages:
       - {model: "Flash-Next Swift 1.5, Terminal-Bench", weights: swift, engine: Splash 1.4.0, effort: "`xhigh`"}
       - {model: "Qwen4 base (slot 1), quality and memory", weights: q4-q8, engine: Splash 1.8.2, effort: "`high`"}
       - {model: "Qwen4 Kvark (slot 2), quality and memory", weights: q4-kvark, lora: Kvark LoRA merged into the weights, engine: Splash 1.8.2, effort: "`high`"}
-      - {model: "Qwen4 base, speed at 128K and 256K", weights: q4-q4, engine: Splash 1.7.7, effort: "`xhigh`"}
-      - {model: "Qwen4 base, decode at 32K", weights: q4-q8, quant: "GGUF `UD-Q8_K_XL`, against `UD-Q4_K_M` @ `85a5118`", engine: Splash 1.7.8, effort: "`high`"}
+      - {model: "Qwen4 base Q8, speed at 32K and 128K", weights: q4-q8, engine: Splash 1.7.8, effort: "`high`"}
+      - {model: "Qwen4 base Q6, speed at 32K and 128K", weights: q4-q6, engine: Splash 1.7.8, effort: "`high`"}
+      - {model: "Qwen4 base Q4, speed at 32K to 256K and long context", weights: q4-q4, engine: Splash 1.7.7, effort: "`xhigh`"}
 
 # Pages with no model comparison, and older dashboards that predate the rule. Do not add a new report here to skip the rule.
 without_stack:
