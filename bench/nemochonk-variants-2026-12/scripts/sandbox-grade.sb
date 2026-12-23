@@ -1,0 +1,9 @@
+; Profile of one graded answer (HumanEval, LiveCodeBench): everything is denied, except to read the interpreter and
+; the one file with the answer. No network, no writes, no other program.
+(version 1)
+(deny default)
+(import "bsd.sb")
+(allow process-fork)
+(allow process-exec (subpath (param "PREFIX")) (subpath (param "VENV")))
+(allow file-read-metadata)
+(allow file-read* (subpath (param "PREFIX")) (subpath (param "VENV")) (literal (param "SCRIPT")))
