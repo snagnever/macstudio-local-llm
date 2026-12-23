@@ -9,7 +9,7 @@ Veredito: **incomplete**
 | Velocidade | falha | `{"t_turno_ratio": {"131072": 1.278, "262144": 1.416}}` |
 | Tool calls | passa | `{"sessions": 20, "right": 20, "thinking_only": 0, "out_total": 7848}` |
 | Contexto longo | passa | `{"right": {"131072": 8, "262144": 8}}` |
-| Qualidade | sem dados | `{"rows": 0, "want": 264}` |
+| Qualidade | passa | `{"right": {"gpqa": 45, "livecodebench": 47, "humaneval": 143}, "total": 235, "control_total": 236, "loss": {"gpqa": -2, "livecodebench": 1, "humaneval": 2}}` |
 | Idioma | passa | `{"leaks": 0, "answers": 30, "rows": 30}` |
 | Claude Code | sem dados | `{"missing": "cc-ncx-a.json"}` |
 
