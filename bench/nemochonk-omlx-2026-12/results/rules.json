@@ -1,0 +1,43 @@
+{
+ "arm": "ncx",
+ "control": "t8k",
+ "verdict": "incomplete",
+ "t_turno_ratio": {},
+ "rules": {
+  "load": {
+   "pass": null,
+   "missing": "smoke-ncx.json is empty or not JSON"
+  },
+  "memory": {
+   "pass": null,
+   "missing": "logs/ncx-*-mem.jsonl"
+  },
+  "speed": {
+   "pass": null,
+   "bands": {},
+   "t_turno_ratio": {}
+  },
+  "tool_calls": {
+   "pass": null,
+   "sessions": 0
+  },
+  "long_context": {
+   "pass": null,
+   "band": 131072,
+   "rows": 0
+  },
+  "quality": {
+   "pass": null,
+   "rows": 0,
+   "want": 264
+  },
+  "language": {
+   "pass": null,
+   "rows": 0
+  },
+  "claude_code": {
+   "pass": null,
+   "missing": "cc-ncx-a.json"
+  }
+ }
+}

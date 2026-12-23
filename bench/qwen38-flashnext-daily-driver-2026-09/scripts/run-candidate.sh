@@ -633,11 +633,11 @@ print(f"{int(ok)} {found_factor} {found_ctx}")
       export OMLX_MODEL_ROOT="$MODEL_ROOT" QWEN38_CTX_SIZE="$CTX"
       export QWEN38_OMLX_BIN="$OMLX_072/bin/omlx" QWEN38_OMLX_EXPECTED_VERSION=0.7.2 ;;
   ncx|nch|ncn)
-      # nemochonk-omlx-2026-12: mlx-community NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp 764746f on oMLX 0.8.8.
+      # nemochonk-omlx-2026-12: mlx-community NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp a4c320e on oMLX 0.8.8.
       # ncx/nch = arms NX/NH (Lightning MTP on; the effort comes from FLASHNEXT_EFFORT), ncn = arm NN (MTP off).
       LAUNCHER="$HARNESS/run-omlx.sh"; PORT=8000; RUNTIME=omlx; REV=v0.8.8
       case "$CAND" in ncx) ARM=NX ;; nch) ARM=NH ;; ncn) ARM=NN ;; esac
-      MODEL_DIR="$(pack_dir mlx-community-NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp-764746f)"; MODEL_REV="${MODEL_DIR##*-}"
+      MODEL_DIR="$(pack_dir mlx-community-NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp-a4c320e)"; MODEL_REV="${MODEL_DIR##*-}"
       TOKENIZER="$MODEL_DIR"; METRICS=""; SERVER_NAME=omlx
       PROBE_PY="$OMLX_088/bin/python"
       export OMLX_MODEL_ROOT="$MODEL_ROOT" QWEN38_CTX_SIZE="$CTX"
