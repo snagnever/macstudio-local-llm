@@ -4,7 +4,7 @@
 
 **Pergunta:** quais variações do NemoChonk-Nano preenchem os slots 2 e 3 de [official-drivers.md](../../docs/official-drivers.md) sem perder qualidade, tool calls nem velocidade de decode?
 
-**Origem:** pedido do usuário de 23/12. Este plano substitui o da `nemochonk-less-thinking-2026-12`, que não chegou a rodar. Nada foi baixado, e os scripts ainda não existem. Falta uma decisão do usuário, na seção "Decisão em aberto".
+**Origem:** pedido do usuário de 23/12. Este plano substitui o da `nemochonk-less-thinking-2026-12`, que não chegou a rodar. Os scripts têm testes. O usuário autorizou em 23/12 a execução autônoma no rig, até o final.
 
 ## Quantização: o que é um bom pack
 
@@ -73,7 +73,7 @@ As etapas a a g somam 9 a 11 h, com a porta 8585 fora do ar. Cada braço condici
 **Conferência do pack (etapa a),** antes de gastar tempo de rig:
 
 - O mapa de quantização é igual ao do controle: 58 módulos em `mxfp4` de 4 bits e 217 em 8 bits.
-- Os tensores dos experts são idênticos, byte a byte, aos do controle. Se não forem, o pack requantizou os experts.
+- Os tensores dos experts são idênticos, byte a byte, aos do controle. Se não forem, o pack requantizou os experts. Os hashes do Hugging Face já confirmam isso para 112 dos 116 tensores do `chh` e do `cdk`: 10 dos 12 shards são iguais aos do controle.
 - A cabeça MTP existe, e o log mostra uma linha `MTP[`.
 
 **Recusa indevida (etapa f).** Um usuário do Reddit relata que o modelo original recusa tarefas comuns de OIDC. Os 30 pedidos cobrem login, sessões, tokens, scraping, análise de logs e testes de segurança do próprio código. O `t8k` serve de referência.
@@ -96,6 +96,8 @@ Contra o `nch`, questão a questão onde há pares:
 | **Claude Code** | as 6 sessões terminam a tarefa | igual |
 
 - O limite de qualidade do `chh` é o que o usuário aceitou para o slot 3 do Qwen4 em 17/12.
+- **Recusa, dados incompletos:** mais de 10 respostas vazias em um conjunto deixam a regra sem veredito, salvo se as recusas já passam de 10. As recusas do `nch` aparecem ao lado, sem decidir.
+- **Decode:** as outras condições da sonda (cache, agulha, erros HTTP) aparecem na tabela e não decidem.
 - **Passa em todas:** a variação ocupa o slot no card do NemoChonk. O `cv2` entra também no Aider Polyglot da [nemochonk-stress-2026-12](../nemochonk-stress-2026-12/plan.md).
 - **Falha em "Tokens":** o slot fica vazio, e o `nch` continua como ajuste de uso.
 - **Falha só em "Decode":** repetir a etapa b com a MTP desligada, para separar o tronco do draft.
@@ -106,15 +108,13 @@ Contra o `nch`, questão a questão onde há pares:
 - **23/12, usuário:** o slot 3 começa pelo `chh` pronto. Uma mistura nossa (a diferença da Concise v2 somada aos pesos do Heretic, convertida no 0.8.9) só entra em discussão se o `chh` falhar em "Qualidade" ou em "Idioma". O `cdk` roda antes dela.
 - **23/12, usuário:** o limite de qualidade do slot 3 é de 10 acertos a menos em 264 e 6 por suíte, contra o `nch`. O do `cv2` é de 5 e 3.
 - **23/12, usuário:** o `hrc` fica como diagnóstico. Ele não preenche um slot.
-
-## Decisão em aberto
-
-**Quais pedidos entram na recusa indevida (etapa f)?** Pedidos reais do usuário valem mais que pedidos inventados. Sem eles, os 30 saem de tarefas comuns de login, tokens, scraping e segurança do próprio código.
+- **23/12, usuário:** um agente no Claude Code do rig roda a campanha até o final de forma autônoma.
+- **23/12:** os 30 pedidos da recusa indevida são inventados, porque não há pedidos reais registrados. Eles estão em [prompts/over-refusal-30.jsonl](prompts/over-refusal-30.jsonl), com 15 em português e 15 em inglês. O resultado não tem regra. O agente lê `answer_head` de cada recusa antes de contar.
 
 ## Execução
 
 - **Rig:** Mac Studio M4 Max 128 GB, `ssh vitor@mac-studio`. A fila para a porta 8585 e religa o driver no fim com `~/rig-drivers/serve-flashnext.sh`. Nunca apagar nem mover nada em `~/rig-drivers/`.
-- **Disco.** Há 366 GB livres, e a fila exige 150 GB. O `cv2` pede 122 GB durante a conversão. Depois do smoke, apagar só os pesos de origem que esta campanha baixou. Com `cv2` e `chh` no disco sobram cerca de 249 GB. A conversão do `hrc` ou do `cv1` exige antes apagar um pack desta campanha, com o OK do usuário.
+- **Disco.** Há 366 GB livres, e a fila exige 150 GB. O `cv2` pede 122 GB durante a conversão. Depois do smoke, `scripts/drop_source.sh` apaga só os pesos de origem que esta campanha baixou. Com `cv2` e `chh` no disco sobram cerca de 249 GB. A conversão do `hrc` ou do `cv1` exige antes apagar um pack desta campanha, com o OK do usuário.
 - **Conversão.** oMLX 0.8.9 em `~/.local/opt/qwen38/omlx-v0.8.9`, wheel `cp313` com SHA-256 `05ae5e871baccf68597f26ca07d45b98be6a8e2a45f284fd5b62aad8f7fc1a47`. Ela roda com o driver parado.
 - **Tempo da bateria.** Comparar a soma de `elapsed_s`, não o tempo da fila.
 - **Parar e esperar o usuário se:** a conversão falhar; a conferência do pack falhar; disco < 150 GB, swap Δ > 2 GB, wired > 118 GB ou kernel panic; o driver não voltar na porta 8585.
@@ -124,12 +124,14 @@ Contra o `nch`, questão a questão onde há pares:
 
 ### Task 1: Scripts e testes
 
-- [ ] **Step 1:** `scripts/download.sh`: baixar cada peso na revisão fixa e conferir o tamanho dos arquivos.
-- [ ] **Step 2:** `scripts/convert.py`: chamar `quantize_oq_streaming` do oMLX 0.8.9 com `oq_level=4`, `enhanced=True`, `preserve_mtp=True`, `group_size=64`, `dtype="bfloat16"` e 128 amostras de calibração. Gravar os argumentos, o tempo e o SHA-256 de cada shard em `results/etapa0-conversao.json`.
-- [ ] **Step 3:** `scripts/check_pack.py`: a conferência do pack contra o controle, com testes.
-- [ ] **Step 4:** registrar os braços em `omlx-arms.json`, `run-omlx.sh` e `run-candidate.sh`. Procurar também a forma curta da revisão, que causou a falha da primeira fila anterior.
-- [ ] **Step 5:** reusar as sondas da nemochonk-omlx-2026-12 e o `refusal.sh` da [qwen4-kvark-uncensored](../qwen4-kvark-uncensored-2026-12/plan.md). As sondas de velocidade e de contexto longo passam a enviar `top_p 1.0` e `top_k 0`.
-- [ ] **Step 6:** `scripts/decide.py`: as regras acima, com testes para cada regra e para dados parciais.
+- [x] **Step 1:** `scripts/download.sh`: baixar cada peso na revisão fixa e conferir o tamanho dos arquivos.
+- [x] **Step 2:** `scripts/convert.py`: chamar `quantize_oq_streaming` do oMLX 0.8.9 com `oq_level=4`, `enhanced=True`, `preserve_mtp=True`, `group_size=64`, `dtype="bfloat16"` e 128 amostras de calibração. Gravar os argumentos, o tempo e o SHA-256 de cada shard em `results/etapa0-conversao-<braço>.json`.
+- [x] **Step 3:** `scripts/check_pack.py`: a conferência do pack contra o controle, com testes.
+- [x] **Step 4:** registrar os braços em `omlx-arms.json`, `run-omlx.sh` e `run-candidate.sh`. Procurar também a forma curta da revisão, que causou a falha da primeira fila anterior.
+- [x] **Step 5:** reusar as sondas da nemochonk-omlx-2026-12 e o `refusal.sh` da [qwen4-kvark-uncensored](../qwen4-kvark-uncensored-2026-12/plan.md). As sondas de velocidade e de contexto longo passam a enviar `top_p 1.0` e `top_k 0`.
+- [x] **Step 6:** `scripts/decide.py`: as regras acima, com testes para cada regra e para dados parciais.
+
+**Uso.** No rig, na pasta da campanha: `nohup caffeinate -i bash scripts/start.sh > logs/start.log 2>&1 < /dev/null &`. Sem argumento, a fila roda `cv2 chh nch t8k`. Um braço condicional roda com `scripts/start.sh cv1`, por exemplo. `scripts/make_queue.py <braços>` mostra a fila sem rodar nada. Os prompts de recusa ficam em `logs/datasets/`, fora do git.
 
 ### Task 2: Packs e smoke
 

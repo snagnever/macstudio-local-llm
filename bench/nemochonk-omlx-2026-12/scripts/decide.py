@@ -69,7 +69,7 @@ def rule(ok: Optional[bool], **detail) -> dict:
     return {"pass": ok, **detail}
 
 
-def load_rule(camp: Path, arm: str) -> dict:
+def load_rule(camp: Path, arm: str, want: tuple = LOAD_ITEMS, may_be_none: tuple = LOAD_MAY_BE_UNVERIFIED) -> dict:
     path = camp / "results" / f"smoke-{arm}.json"
     if not path.is_file():
         return rule(None, missing=str(path.name))
@@ -77,9 +77,9 @@ def load_rule(camp: Path, arm: str) -> dict:
         items = json.loads(path.read_text(encoding="utf-8")).get("items") or {}
     except ValueError:  # the queue empties the file before the smoke; a smoke that did not finish leaves it empty
         return rule(None, missing=f"{path.name} is empty or not JSON")
-    absent = [k for k in LOAD_ITEMS if k not in items or (items[k] is None and k not in LOAD_MAY_BE_UNVERIFIED)]
-    failed = [k for k in LOAD_ITEMS if items.get(k) is False]
-    unverified = [k for k in LOAD_MAY_BE_UNVERIFIED if k in items and items[k] is None]
+    absent = [k for k in want if k not in items or (items[k] is None and k not in may_be_none)]
+    failed = [k for k in want if items.get(k) is False]
+    unverified = [k for k in may_be_none if k in items and items[k] is None]
     if failed:
         return rule(False, failed=failed, unverified=unverified)
     if absent:

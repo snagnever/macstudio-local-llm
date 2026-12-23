@@ -33,6 +33,12 @@ INSTRUCTION = ("\n\nAnswer from the ledger records in the log above. "
 SAMPLING = {"temperature": 1.0, "top_p": 0.95, "top_k": 20}
 
 
+def sampling(top_p: float | None, top_k: int | None, min_p: float | None) -> dict:
+    """SAMPLING with the values of the command line; None keeps the default (min_p: not sent)."""
+    given = {"top_p": top_p, "top_k": top_k, "min_p": min_p}
+    return dict(SAMPLING, **{k: v for k, v in given.items() if v is not None})
+
+
 def estimate_tokens(text: str, chars_per_token: float = CHARS_PER_TOKEN) -> int:
     return math.ceil(len(text) / chars_per_token)
 
@@ -134,6 +140,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--max-tokens", type=int, default=4096)
     ap.add_argument("--reasoning-effort", default="xhigh")
     ap.add_argument("--timeout", type=int, default=7200)
+    ap.add_argument("--top-p", type=float)
+    ap.add_argument("--top-k", type=int)
+    ap.add_argument("--min-p", type=float)
     args = ap.parse_args(argv)
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
@@ -144,7 +153,8 @@ def main(argv: list[str] | None = None) -> int:
     with args.output.open("a", encoding="utf-8") as out:
         for q in questions:
             payload = {"model": args.model, "max_tokens": args.max_tokens, "reasoning_effort": args.reasoning_effort,
-                       "messages": [{"role": "user", "content": prefix + q["question"] + INSTRUCTION}], **SAMPLING}
+                       "messages": [{"role": "user", "content": prefix + q["question"] + INSTRUCTION}],
+                       **sampling(args.top_p, args.top_k, args.min_p)}
             started = time.perf_counter()
             body, error = {}, None
             for _ in range(3):  # the 3.6 chars/token estimate can overshoot: shrink 10% on a context refusal

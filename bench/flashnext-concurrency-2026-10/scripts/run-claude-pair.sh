@@ -8,7 +8,7 @@
 #                           [--proxy BASEPORT] [--max-turns N] [--out DIR] [--dry-run]
 #        run-claude-pair.sh --interactive-env      (prints the exports for a manual interactive session)
 # Env: BASE_URL and MODEL_ID (from run-candidate.sh --exec), CLAUDE_BIN, CLAUDE_PAIR_WORK, CLAUDE_PAIR_TIMEOUT,
-# CLAUDE_PAIR_RAW_DIR.
+# CLAUDE_PAIR_RAW_DIR, CLAUDE_PAIR_EFFORT (default xhigh).
 # bash 3.2 (the rig's).
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -42,7 +42,7 @@ RAW_DIR="${CLAUDE_PAIR_RAW_DIR:-}"  # with --proxy: keep every response's raw SS
 ENV_LINES=(
   "ANTHROPIC_BASE_URL=$ANTHROPIC_URL" "ANTHROPIC_AUTH_TOKEN=local"
   "ANTHROPIC_MODEL=$MODEL_ID" "ANTHROPIC_DEFAULT_HAIKU_MODEL=$MODEL_ID" "ANTHROPIC_SMALL_FAST_MODEL=$MODEL_ID"
-  "CLAUDE_CODE_EFFORT_LEVEL=xhigh" "DISABLE_TELEMETRY=1" "DISABLE_AUTOUPDATER=1"
+  "CLAUDE_CODE_EFFORT_LEVEL=${CLAUDE_PAIR_EFFORT:-xhigh}" "DISABLE_TELEMETRY=1" "DISABLE_AUTOUPDATER=1"
 )
 if [[ -n "$IENV" ]]; then
   for l in "${ENV_LINES[@]}"; do echo "export $l"; done

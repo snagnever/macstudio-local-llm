@@ -5,12 +5,12 @@ Writes results/smoke-<arm>.json: {"arm", "items": {name: true|false|null}, "deta
 could not be verified. decide.py load reads the file. Exit 0 when no item is false, 1 otherwise.
 
 Items: health, model_type, context, reasoning_levels, needle, cached_field, cache_hit, tool_call, mtp_log,
-effort_max, sampling_forced. The detail records the wall time of every request, the usage, the name of the thinking
+effort_max (effort_applied when --effort is not xhigh), sampling_forced. The detail records the wall time of every request, the usage, the name of the thinking
 field and the tool-call label ("ok", "no_tool_call", "invalid_json", "request_failed" or "truncated").
 Runs on the rig's Python 3.9, stdlib only.
 
 usage: smoke_checks.py --base-url URL/v1 --model ID --arm ncx --want-ctx 262144 --pack-dir DIR --out F
-                       [--log FILE ...] [--mtp on|off] [--timeout 3600]
+                       [--log FILE ...] [--mtp on|off] [--effort xhigh|high] [--timeout 3600]
 """
 from __future__ import annotations
 
@@ -62,12 +62,13 @@ def tool_label(reply: dict) -> str:
     return judge_tool_call(reply["message"])
 
 
-def effort_item(efforts: set) -> Optional[bool]:
-    """True when the log names max. None when it names no effort, or only xhigh (the value the probes request, which
-    the server maps to max). False when it names another effort and not max."""
-    if "max" in efforts:
+def effort_item(efforts: set, want: str = "max") -> Optional[bool]:
+    """True when the log names the wanted effort. None when it names no effort, or only one that proves nothing: xhigh
+    for max (the value the probes request, which the server maps to max), low for high (the sampling check of this
+    script sends low). False when it names another effort and not the wanted one."""
+    if want in efforts:
         return True
-    if not efforts - {"xhigh"}:
+    if not efforts - {"xhigh" if want == "max" else "low"}:
         return None
     return False
 
@@ -127,10 +128,11 @@ def main(argv: Optional[list] = None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--log", type=Path, action="append", default=[])
     ap.add_argument("--mtp", choices=("on", "off"), default="on")
+    ap.add_argument("--effort", choices=("xhigh", "high"), default="xhigh")
     ap.add_argument("--timeout", type=int, default=3600)
     a = ap.parse_args(argv)
     items, detail = {}, {"wall_start": time.time(), "model": a.model}
-    base = {"model": a.model, "reasoning_effort": "xhigh", "max_tokens": MAX_TOKENS}
+    base = {"model": a.model, "reasoning_effort": a.effort, "max_tokens": MAX_TOKENS}
 
     # 1. health, without an API key
     try:
@@ -195,7 +197,10 @@ def main(argv: Optional[list] = None) -> int:
     has_mtp = "MTP[" in log_text
     items["mtp_log"] = (has_mtp if a.mtp == "on" else not has_mtp) if log_text else None
     efforts = sorted({m.lower() for m in EFFORT_LOG.findall(log_text)} & {"low", "high", "max", "xhigh", "medium"})
-    items["effort_max"] = effort_item(set(efforts))
+    if a.effort == "xhigh":
+        items["effort_max"] = effort_item(set(efforts))
+    else:
+        items["effort_applied"] = effort_item(set(efforts), a.effort)
     detail["log"] = {"files": [str(p) for p in a.log], "bytes": len(log_text), "mtp_line": has_mtp, "efforts": efforts}
 
     detail["wall_end"] = time.time()

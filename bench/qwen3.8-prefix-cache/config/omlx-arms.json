@@ -64,6 +64,26 @@
     "nemochonk-nano-oq4e": {
       "repository": "mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp",
       "revision": "a4c320e9bbdc8185075ba58cf82cf51c6d71ca73"
+    },
+    "nemochonk-concise-v2-oq4e": {
+      "repository": "local/Mistral-5-Nano-Concise-oQ4e-mtp",
+      "revision": "aa7707ba93ccb277053cc4f3e35b54b7eca3039a"
+    },
+    "nemochonk-concise-v1-oq4e": {
+      "repository": "local/Mistral-5-Nano-Concise-oQ4e-mtp",
+      "revision": "e243730ec4307c1c5a2035fd74043c63f9a8d1e5"
+    },
+    "nemochonk-concise-heretic-oq4e": {
+      "repository": "CreeJee/Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp",
+      "revision": "ed163185ee2e9d6cdab29807bcfe4cc40ad22fb3"
+    },
+    "nemochonk-concise-derisked-oq4e": {
+      "repository": "CreeJee/Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp",
+      "revision": "a865ed3ef61d400b6837f3bde211d1d5c842be7d"
+    },
+    "nemochonk-heretic-oq4e": {
+      "repository": "local/NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp",
+      "revision": "10de1c683c072e9aa50965cd629faad8e1e76a1c"
     }
   },
   "arms": {
@@ -286,6 +306,90 @@
     },
     "NN": {
       "model_key": "nemochonk-nano-oq4e",
+      "cache_enabled": true,
+      "model_settings": {
+        "mtp_enabled": false,
+        "skip_vision_encoder": true,
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "min_p": 0.005,
+        "force_sampling": true
+      }
+    },
+    "CV2": {
+      "model_key": "nemochonk-concise-v2-oq4e",
+      "cache_enabled": true,
+      "model_settings": {
+        "mtp_enabled": true,
+        "skip_vision_encoder": true,
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "min_p": 0.005,
+        "force_sampling": true
+      }
+    },
+    "CV1": {
+      "model_key": "nemochonk-concise-v1-oq4e",
+      "cache_enabled": true,
+      "model_settings": {
+        "mtp_enabled": true,
+        "skip_vision_encoder": true,
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "min_p": 0.005,
+        "force_sampling": true
+      }
+    },
+    "CHH": {
+      "model_key": "nemochonk-concise-heretic-oq4e",
+      "cache_enabled": true,
+      "model_settings": {
+        "mtp_enabled": true,
+        "skip_vision_encoder": true,
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "min_p": 0.005,
+        "force_sampling": true
+      }
+    },
+    "CDK": {
+      "model_key": "nemochonk-concise-derisked-oq4e",
+      "cache_enabled": true,
+      "model_settings": {
+        "mtp_enabled": true,
+        "skip_vision_encoder": true,
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "min_p": 0.005,
+        "force_sampling": true
+      }
+    },
+    "HRC": {
+      "model_key": "nemochonk-heretic-oq4e",
+      "cache_enabled": true,
+      "model_settings": {
+        "mtp_enabled": true,
+        "skip_vision_encoder": true,
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "min_p": 0.005,
+        "force_sampling": true
+      }
+    },
+    "CV2N": {
+      "model_key": "nemochonk-concise-v2-oq4e",
+      "cache_enabled": true,
+      "model_settings": {
+        "mtp_enabled": false,
+        "skip_vision_encoder": true,
+        "temperature": 1.0,
+        "top_p": 1.0,
+        "min_p": 0.005,
+        "force_sampling": true
+      }
+    },
+    "CHHN": {
+      "model_key": "nemochonk-concise-heretic-oq4e",
       "cache_enabled": true,
       "model_settings": {
         "mtp_enabled": false,
