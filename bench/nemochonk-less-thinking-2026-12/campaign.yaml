@@ -1,0 +1,29 @@
+id: nemochonk-less-thinking-2026-12
+title: NemoChonk-Nano with less thinking (Mistral-5-Nano-Concise v2) on oMLX 0.8.8
+status: proposed
+track: model-eval
+created: '2026-12-23'
+started: null
+finished: null
+question: Does Mistral-5-Nano-Concise v2 use at most 0.80 of the thinking tokens of NemoChonk-Nano at effort high, without losing quality, tool calls or decode speed on the rig?
+verdict: ''
+models: [nemochonk-nano-95b-a7b, mistral-5-nano-concise]
+runtimes: [omlx-0.8.8]
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: bench/nemochonk-less-thinking-2026-12
+  references:
+  - https://huggingface.co/detectivevoke/Mistral-5-Nano-Concise
+  - https://huggingface.co/CreeJee/Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp
+  - https://github.com/jundot/omlx/pull/6837
+depends_on: [nemochonk-omlx-2026-12]
+superseded_by: null
+parts: []
+notes: 'Requested by the user on 2026-12-23, to run later. The plan is written; the scripts are not (plan.md, task 1), and nothing was downloaded. No clean oMLX pack of the Concise tune was found, so the plan converts it on the rig with the oQ4e recipe of the control. The control battery (nch, 236 of 264, 671601 thinking tokens) comes from nemochonk-omlx-2026-12 and does not run again.'
