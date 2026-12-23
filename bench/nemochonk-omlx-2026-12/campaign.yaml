@@ -29,7 +29,7 @@ links:
   - nemochonk-omlx-2026-12.html
   - nemochonk-vs-drivers-2026-12.html
   demos: []
-  prs: []
+  prs: [119]
   branch: bench/nemochonk-omlx-2026-12
   references:
   - https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview

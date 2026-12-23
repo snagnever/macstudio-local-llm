@@ -117,6 +117,11 @@
           "href": "nemochonk-vs-drivers-2026-12.html"
         },
         {
+          "kind": "pr",
+          "label": "#119",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/119"
+        },
+        {
           "kind": "branch",
           "label": "bench/nemochonk-omlx-2026-12",
           "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/nemochonk-omlx-2026-12"
