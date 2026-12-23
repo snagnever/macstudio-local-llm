@@ -55,7 +55,7 @@ def test_the_grader_gives_the_same_verdicts_to_honest_code(tmp_path):
 def test_the_graded_code_reads_no_home_and_no_other_temporary_file(tmp_path):
     other = tmp_path / "other.txt"
     other.write_text("x")
-    for r in grade(tmp_path, f"open({str(Path.home() / '.ssh' / 'known_hosts')!r}).read()", f"open({str(other)!r}).read()",
+    for r in grade(tmp_path, f"open({str(SECRET)!r}).read()", f"open({str(other)!r}).read()",
                    f"import os; os.listdir({str(Path.home())!r})"):
         assert r[0] == 1 and "Operation not permitted" in r[2]
 
