@@ -22,6 +22,64 @@
   ],
   "campaigns": [
     {
+      "id": "nemochonk-less-thinking-2026-12",
+      "title": "NemoChonk-Nano with less thinking (Mistral-5-Nano-Concise v2) on oMLX 0.8.8",
+      "status": "proposed",
+      "track": "model-eval",
+      "created": "2026-12-23",
+      "started": null,
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "Does Mistral-5-Nano-Concise v2 use at most 0.80 of the thinking tokens of NemoChonk-Nano at effort high, without losing quality, tool calls or decode speed on the rig?",
+      "verdict": "",
+      "models": [
+        "nemochonk-nano-95b-a7b",
+        "mistral-5-nano-concise"
+      ],
+      "runtimes": [
+        "omlx-0.8.8"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "nemochonk-omlx-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "Requested by the user on 2026-12-23, to run later. The plan is written; the scripts are not (plan.md, task 1), and nothing was downloaded. No clean oMLX pack of the Concise tune was found, so the plan converts it on the rig with the oQ4e recipe of the control. The control battery (nch, 236 of 264, 671601 thinking tokens) comes from nemochonk-omlx-2026-12 and does not run again.",
+      "source": "bench/nemochonk-less-thinking-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-less-thinking-2026-12/plan.md"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/nemochonk-less-thinking-2026-12",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/nemochonk-less-thinking-2026-12"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/detectivevoke/Mistral-5-Nano-Concise"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/CreeJee/Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/jundot/omlx/pull/6837"
+        }
+      ]
+    },
+    {
       "id": "nemochonk-omlx-2026-12",
       "title": "NemoChonk-Nano 95B-A7B on oMLX 0.8.8",
       "status": "done",
@@ -150,6 +208,64 @@
           "kind": "reference",
           "label": "github.com",
           "href": "https://github.com/jundot/omlx/pull/6617"
+        }
+      ]
+    },
+    {
+      "id": "qwen4-q8-speed-2026-12",
+      "title": "Speed of the official Qwen4 Q8 slot on Splash 1.8.2 and 1.9.1",
+      "status": "proposed",
+      "track": "model-eval",
+      "created": "2026-12-23",
+      "started": null,
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "How fast is Qwen4-35B-A3B UD-Q8_K_XL at effort high at 32K, 128K and 256K on Splash 1.8.2, and does Splash 1.9.1 cut its cold TTFT without losing decode speed?",
+      "verdict": "",
+      "models": [
+        "qwen4-35b-a3b"
+      ],
+      "runtimes": [
+        "splash-1.8.2",
+        "splash-1.9.1"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "qwen4-vs-flashnext-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "Requested by the user on 2026-12-23. The plan is written; the scripts are not (plan.md, task 1), and Splash 1.9.1 is not installed. The earlier Q8 speed run (qwen4-vs-flashnext-2026-12) used Splash 1.7.8 and stopped at 128K.",
+      "source": "bench/qwen4-q8-speed-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-q8-speed-2026-12/plan.md"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/qwen4-q8-speed-2026-12",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/qwen4-q8-speed-2026-12"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/incoai/splash/releases/tag/1.9.0"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/incoai/splash/releases/tag/1.9.1"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/incoai/splash/issues/1371"
         }
       ]
     },
