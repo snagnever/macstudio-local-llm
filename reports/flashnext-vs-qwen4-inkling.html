@@ -92,6 +92,9 @@ dt{color:var(--ink-2)}dd{margin:0;font-weight:650;text-align:right;white-space:n
 <h1>Keep <span class="nb">Qwen3.8-Flash-Next</span> as the daily coding model</h1>
 <p class="lead">I tested two smaller models against it on a Mac Studio M4 Max with 128 GB. My Flash-Next runs the Swift 1.5 fine-tune, not the base model. <b>Both are faster at something and use less than half the memory. Each one fails 2 of the 7 rules</b> that I set before the test.</p>
 </header>
+<!-- effort:start (tools/reports/stack.py) -->
+<p class="model-effort"><b>Thinking effort:</b> all three models ran at <code>xhigh</code>. The provider defaults are <code>high</code> for Qwen4 and <code>max</code> for Swift-Inkling. The Qwen4 re-test ran at <code>high</code>. <a href="#model-stack">Full stack</a></p>
+<!-- effort:end -->
 <aside class="caveat" role="note" style="margin:0 0 24px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--bad);border-radius:10px">
 <h3 style="margin-bottom:6px">Parameter caveat (2026-12-09)</h3>
 <ul style="font-size:15px">
@@ -164,6 +167,40 @@ dt{color:var(--ink-2)}dd{margin:0;font-weight:650;text-align:right;white-space:n
 <p>Read the generated code in every case. Qwen4 wrote a backup script that deletes the newest archive, and its own tests passed.</p>
 </section>
 
+<!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:48px auto 0;padding:24px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:22px;line-height:1.25;margin:0 0 12px}
+#model-stack table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.45;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:8px 8px;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:anywhere;white-space:normal;background:none;position:static;font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600;font-size:13px}
+.model-effort a{color:inherit;text-decoration:underline}
+#model-stack tbody th{font-weight:650;min-width:8em}
+#model-stack p{font-size:14px;line-height:1.5;margin:12px 0 0;max-width:75ch}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack tr{padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}#model-stack tbody th,#model-stack td{border:0;padding:2px 0}
+#model-stack td::before{content:attr(data-l) ": ";font-weight:600}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Model</th><th scope="col">Weights and revision</th><th scope="col">Quantization</th><th scope="col">LoRA or adapter</th><th scope="col">Draft or MTP</th><th scope="col">Engine and version</th><th scope="col">Thinking effort</th></tr></thead>
+<tbody>
+<tr><th scope="row">Flash-Next Swift 1.5</th><td data-l="Weights and revision"><code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code></td><td data-l="Quantization">GGUF <code>IQ4_XS</code>, n-gram table <code>IQ4_NL</code></td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></td><td data-l="Engine and version">Splash 1.7.7</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Qwen4-35B-A3B</th><td data-l="Weights and revision"><code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>85a5118</code></td><td data-l="Quantization">GGUF <code>UD-Q4_K_M</code></td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code></td><td data-l="Engine and version">Splash 1.7.7</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Swift-Inkling-2-Mini</th><td data-l="Weights and revision"><code>ukisai/Swift-Inkling-2-Mini-GGUF</code> @ <code>9200a6d</code></td><td data-l="Quantization">GGUF <code>Q4_K_M</code></td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>incoai/Inkling-2-Mini-DFlash2</code> @ <code>4f9088e</code></td><td data-l="Engine and version">Splash 1.7.7</td><td data-l="Thinking effort"><code>xhigh</code></td></tr>
+<tr><th scope="row">Qwen4 Q6 and Q8 (re-test)</th><td data-l="Weights and revision"><code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>3260a77</code></td><td data-l="Quantization">GGUF <code>UD-Q6_K_XL</code> and <code>UD-Q8_K_XL</code></td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">DFlash2, <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code></td><td data-l="Engine and version">Splash 1.7.8</td><td data-l="Thinking effort"><code>high</code>; Q8 also at <code>xhigh</code></td></tr>
+</tbody>
+</table>
+<p><b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0. The tool-call probe runs with frequency_penalty 0 and 1.</p>
+<p><b>Agents and tools:</b> Claude Code 2.1.337, OpenCode 2.4.5, Pi 1.8.0, dsh 0.2.2-rc.5.</p>
+<p><b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB</p>
+</section>
+<!-- stack:end -->
 <footer><p>Mac Studio M4 Max, 40 GPU cores, 128 GB. Temperature 1.0, effort <code>xhigh</code>. Measured from 6 to 8 December 2026. Differences of 1 or 2 sessions do not separate the models. Terminal-Bench was not run.</p>
 <p><a href="stack-updates-2026-12.html">See the whole campaign</a> · <a href="qwen38-flashnext-splash-versions.html">Splash versions compared</a> · <a href="https://github.com/snagnever/macstudio-local-llm/tree/main/bench/stack-updates-2026-12">Raw results and scripts</a></p></footer>
 </main>

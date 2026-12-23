@@ -161,6 +161,9 @@ details[open] > summary h2.sec::after{content:" ▾"}
     </div>
     <button class="theme" id="themeBtn" type="button">theme: auto</button>
   </header>
+<!-- effort:start (tools/reports/stack.py) -->
+<p class="model-effort"><b>Thinking effort:</b> it is the variable of this page. Each chart and table names <code>xhigh</code>, <code>medium</code> or <code>low</code>. <a href="#model-stack">Full stack</a></p>
+<!-- effort:end -->
 
 <section class="hero" id="tldr"><p class="hero-lead">Qwen3.8-Flash-Next takes its thinking effort from one line of the prompt. Put that line <b>first</b> (the official template) and changing the effort
 in a 128K session costs <b>167 s</b>, because the whole prefix cache is lost. Put it <b>last</b> and the switch costs <b>0.8–5.8 s</b>, the model still obeys it, and accuracy holds.
@@ -321,7 +324,39 @@ write-ups: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/b
 <li>None of the five options in <a href="#options">Ways to keep both</a> was tested. They are listed as hypotheses with their expected cost.</li>
 <li>LiveCodeBench answers graded by the old runner were regraded with the official import prelude; no passing answer turned into a failure.</li>
 </ul></section>
-  <footer id="foot">Data, scripts and per-question results: <a href="https://github.com/snagnever/macstudio-local-llm/tree/main/bench/flashnext-next-steps-2026-10">github.com/snagnever/macstudio-local-llm</a>. Generated <code>2026-10-17T16:31:37Z</code>.</footer>
+  <!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:48px auto 0;padding:24px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:22px;line-height:1.25;margin:0 0 12px}
+#model-stack table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.45;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:8px 8px;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:anywhere;white-space:normal;background:none;position:static;font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600;font-size:13px}
+.model-effort a{color:inherit;text-decoration:underline}
+#model-stack tbody th{font-weight:650;min-width:8em}
+#model-stack p{font-size:14px;line-height:1.5;margin:12px 0 0;max-width:75ch}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack tr{padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}#model-stack tbody th,#model-stack td{border:0;padding:2px 0}
+#model-stack td::before{content:attr(data-l) ": ";font-weight:600}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Model</th><th scope="col">Weights and revision</th><th scope="col">Quantization</th><th scope="col">LoRA or adapter</th><th scope="col">Draft or MTP</th><th scope="col">Engine and version</th><th scope="col">Thinking effort</th></tr></thead>
+<tbody>
+<tr><th scope="row">Flash-Next Swift 1.5</th><td data-l="Weights and revision"><code>Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw</code> @ <code>13839b7</code></td><td data-l="Quantization">MLX 4.7 bpw</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">MTP head of the pack</td><td data-l="Engine and version">mlx-serve 26.10.1</td><td data-l="Thinking effort"><code>xhigh</code>, <code>medium</code> and <code>low</code></td></tr>
+<tr><th scope="row">iQ-MLX (Flash-Next base)</th><td data-l="Weights and revision"><code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw</code> @ <code>dafff5c</code></td><td data-l="Quantization">iQ-MLX 4.7 bpw</td><td data-l="LoRA or adapter">none</td><td data-l="Draft or MTP">MTP head of the pack</td><td data-l="Engine and version">mlx-serve 26.10.1</td><td data-l="Thinking effort"><code>xhigh</code>, <code>medium</code> and <code>low</code></td></tr>
+</tbody>
+</table>
+<p><b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends.</p>
+<p><b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB</p>
+<p><b>Note:</b> Each pack ran with two chat templates: the official one and the effort-tail template.</p>
+</section>
+<!-- stack:end -->
+<footer id="foot">Data, scripts and per-question results: <a href="https://github.com/snagnever/macstudio-local-llm/tree/main/bench/flashnext-next-steps-2026-10">github.com/snagnever/macstudio-local-llm</a>. Generated <code>2026-10-17T16:31:37Z</code>.</footer>
 </div>
 <script>
 const root=document.documentElement;
