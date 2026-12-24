@@ -18,7 +18,7 @@ the rig (`/usr/bin/python3` 3.9) and on the MacBook.
 | This Mac | `python3 .claude/skills/rig-disk-cleanup/scripts/disk_scan.py --json /tmp/rdc-scan.json` | `python3 .claude/skills/rig-disk-cleanup/scripts/disk_delete.py --scan /tmp/rdc-scan.json A1 A3` |
 | The rig, from the MacBook | `bash .claude/skills/rig-disk-cleanup/scripts/remote.sh vitor@mac-studio scan` | `bash .claude/skills/rig-disk-cleanup/scripts/remote.sh vitor@mac-studio delete A1 A3` |
 
-`remote.sh` copies the scripts and `keep.txt` to `~/.cache/rig-disk-cleanup` on the host (mode 700) on each call and
+`remote.sh` copies the scripts, `keep.txt` and the drivers manifest to `~/.cache/rig-disk-cleanup` on the host (mode 700) on each call and
 keeps the scan JSON there, so `delete` always reads that host's latest scan. Extra `scan` arguments pass through.
 
 The dry run prints each code with the bytes it would free and a projected free space. Sizes are rounded to 0.1 GB.
@@ -42,8 +42,21 @@ On the MacBook, pass `--repo` with the path of the checkout or worktree you work
 - **A** — nothing outside old campaign results names it, and it can be downloaded or rebuilt.
 - **M** — a doc names it (a rollback or an option), it was built on this machine, it changed in the last 14 days,
   it is a runtime, it is Docker Desktop data, or it is an engine KV cache in a checkout where a campaign runs. Delete an M code only when the user names that code.
-- **N** — keep: in `keep.txt`, used by a running process or open file, named by a launcher in `tools/scripts`, named
+- **N** — keep: in `keep.txt`, an official driver (see below), used by a running process or open file, named by a launcher in `tools/scripts` or `~/rig-drivers`, named
   by a running campaign's folder, or a download still writing. `disk_delete.py` refuses N codes.
+
+## Official drivers: never delete
+
+User decision of 2026-12-23. These items are not part of a disk cleanup, in any category and by any method:
+
+- `~/rig-drivers/`: the weights, drafts, adapters and launchers of the official drivers.
+- `~/.cache/huggingface/hub/models--<org>--<repo>` of each repository in
+  [`tools/scripts/rig-drivers/manifest.tsv`](../../../tools/scripts/rig-drivers/manifest.tsv). These folders hold the
+  links that the launchers load.
+
+The scripts read the manifest of the checkout and the copy in `~/rig-drivers/`, so a new driver needs no line in
+`keep.txt`. The rule covers the whole repository folder, with the quants that no driver uses. Background:
+[`docs/official-drivers.md`](../../../docs/official-drivers.md).
 
 ## Engine KV caches
 
