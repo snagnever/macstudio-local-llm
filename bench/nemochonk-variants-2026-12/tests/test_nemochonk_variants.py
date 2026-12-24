@@ -678,9 +678,26 @@ def test_a_claude_session_that_failed_decides_before_the_last_one_runs(tmp_path)
     ("cv2", {"leaks": 3}, "rejected"), ("chh", {"wrong": {"gpqa": 9}}, "run-cdk"), ("chh", {"leaks": 3}, "run-cdk"),
     ("chh", {"think": 90}, "rejected"), ("cdk", {"refused": 11}, "run-hrc"), ("cv1", {"wrong": {"gpqa": 8}}, "rejected"),
     ("chh", {"decode": (50.0, 50.0)}, "rerun-mtp-off"), ("cv2", {"pack": False}, "stopped"),
-    ("chh", {"wired": 119.0}, "stopped"), ("hrc", {}, "diagnostic"), ("hrc", {"think": 100}, "diagnostic")])
+    ("chh", {"wired": 119.0}, "stopped"), ("hrc", {}, "passes-no-slot"), ("hrc", {"wrong": {"gpqa": 8}}, "fails-no-slot"),
+    ("hrc", {"refused": 11}, "fails-no-slot"), ("hrc", {"decode": (50.0, 50.0)}, "fails-no-slot"),
+    ("hrc", {"pack": False}, "stopped"), ("hrc", {"rows": 263}, "incomplete")])
 def test_the_verdict_names_the_next_step_of_the_plan(tmp_path, arm, kw, verdict):
     assert decide(tmp_path, arm=arm, **kw)[1]["verdict"] == verdict
+
+
+@pytest.mark.parametrize("think", [50, 90, 100, 130])
+def test_the_tokens_rule_does_not_apply_to_the_heretic_arm(tmp_path, think):
+    """plan.md, 2026-12-24: hrc keeps the thinking of the base. The ratio is shown and decides nothing."""
+    rc, out = decide(tmp_path, arm="hrc", think=think)
+    tokens = out["rules"]["tokens"]
+    assert (rc, out["verdict"], tokens["pass"], tokens["applies"]) == (0, "passes-no-slot", True, False)
+    assert tokens["ratio"] > 0 and len(tokens["ci95"]) == 2
+    text = (tmp_path / "camp" / "results" / "tables-hrc.md").read_text()
+    assert "| Tokens | não se aplica |" in text and "| Qualidade | passa |" in text
+
+
+def test_a_failing_heretic_arm_exits_1(tmp_path):
+    assert decide(tmp_path, arm="hrc", wrong={"gpqa": 8})[0] == 1
 
 
 def test_the_gates_of_the_queue_read_one_rule(tmp_path):
