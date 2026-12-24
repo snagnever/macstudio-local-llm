@@ -14,8 +14,8 @@ A regra de Qualidade mudou duas vezes em 24/12, depois dos resultados do `cv2`, 
 |---|---|---|
 | Pack | passa | `{"failed": [], "unverified": ["effort_applied"]}` |
 | Memória | passa | `{"wired_peak_gb": 67.11, "swap_delta_gb": 0.0, "refused": 0}` |
-| Tokens | sem dados | `{"rows": 0, "control_rows": 264, "want": 264, "errors": 0}` |
-| Qualidade | sem dados | `{"rows": 0, "control_rows": 264, "want": 264, "errors": 0}` |
+| Tokens | passa | `{"ratio": 0.213, "ci95": [0.169, 0.27]}` |
+| Qualidade | passa | `{"failed": [], "failed_p05": [], "over_limit": [], "alpha": 0.0125}` |
 | Tool calls | passa | `{"sessions": 20, "right": 20, "thinking_only": 0, "out_total": 3779}` |
 | Contexto longo | passa | `{"right": {"131072": 8, "262144": 8}}` |
 | Idioma | passa | `{"leaks": 0, "answers": 30, "rows": 30}` |
@@ -28,6 +28,18 @@ A regra de Qualidade mudou duas vezes em 24/12, depois dos resultados do `cv2`, 
 | braço | GPQA | LiveCodeBench | HumanEval | total | thinking | minutos | truncadas |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `nch` | 44/50 | 47/50 | 145/164 | 236 | 671601 | 129 | 0 |
+| `cdk` | 41/50 | 43/50 | 145/164 | 229 | 143378 | 32 | 0 |
+
+## Qualidade contra o `nch`
+
+Uma medida falha se a perda passa do limite e o McNemar exato dá p < 0.0125.
+
+| medida | só `nch` acerta | só `cdk` acerta | perda | limite | p | resultado |
+|---|---:|---:|---:|---:|---:|---|
+| total | 16 | 9 | 7 | 10 | 0.2295 | passa |
+| GPQA | 3 | 0 | 3 | 6 | 0.25 | passa |
+| LiveCodeBench | 4 | 0 | 4 | 6 | 0.125 | passa |
+| HumanEval | 9 | 9 | 0 | 6 | 1.0 | passa |
 
 ## Recusa indevida (sem regra; ler `answer_head` de cada recusa)
 

@@ -28,6 +28,10 @@
      "wired_peak_gb": 67.11,
      "swap_delta_gb": 0.0
     },
+    "cdk-262144-t1.0-q-battery-cdk": {
+     "wired_peak_gb": 63.26,
+     "swap_delta_gb": 0.0
+    },
     "cdk-262144-t1.0-smoke": {
      "wired_peak_gb": 63.73,
      "swap_delta_gb": 0.0
@@ -47,18 +51,49 @@
    }
   },
   "tokens": {
-   "pass": null,
-   "rows": 0,
-   "control_rows": 264,
-   "want": 264,
-   "errors": 0
+   "pass": true,
+   "ratio": 0.213,
+   "ci95": [
+    0.169,
+    0.27
+   ]
   },
   "quality": {
-   "pass": null,
-   "rows": 0,
-   "control_rows": 264,
-   "want": 264,
-   "errors": 0
+   "pass": true,
+   "failed": [],
+   "failed_p05": [],
+   "over_limit": [],
+   "alpha": 0.0125,
+   "measures": {
+    "total": {
+     "lost": 16,
+     "won": 9,
+     "net_loss": 7,
+     "limit": 10,
+     "p": 0.2295
+    },
+    "gpqa": {
+     "lost": 3,
+     "won": 0,
+     "net_loss": 3,
+     "limit": 6,
+     "p": 0.25
+    },
+    "livecodebench": {
+     "lost": 4,
+     "won": 0,
+     "net_loss": 4,
+     "limit": 6,
+     "p": 0.125
+    },
+    "humaneval": {
+     "lost": 9,
+     "won": 9,
+     "net_loss": 0,
+     "limit": 6,
+     "p": 1.0
+    }
+   }
   },
   "tool_calls": {
    "pass": true,
