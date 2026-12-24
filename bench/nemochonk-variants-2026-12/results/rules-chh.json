@@ -24,6 +24,10 @@
      "wired_peak_gb": 68.04,
      "swap_delta_gb": 0.0
     },
+    "chh-262144-t1.0-q-battery-chh": {
+     "wired_peak_gb": 63.49,
+     "swap_delta_gb": 0.0
+    },
     "chh-262144-t1.0-smoke": {
      "wired_peak_gb": 63.6,
      "swap_delta_gb": 0.0
@@ -43,18 +47,28 @@
    }
   },
   "tokens": {
-   "pass": null,
-   "rows": 0,
-   "control_rows": 264,
-   "want": 264,
-   "errors": 0
+   "pass": true,
+   "ratio": 0.257,
+   "ci95": [
+    0.185,
+    0.349
+   ]
   },
   "quality": {
-   "pass": null,
-   "rows": 0,
-   "control_rows": 264,
-   "want": 264,
-   "errors": 0
+   "pass": false,
+   "net_loss": 8,
+   "lost": 18,
+   "won": 10,
+   "loss_suite": {
+    "gpqa": 2,
+    "livecodebench": 7,
+    "humaneval": -1
+   },
+   "limits": [
+    10,
+    6
+   ],
+   "p_mcnemar": 0.185
   },
   "tool_calls": {
    "pass": true,
