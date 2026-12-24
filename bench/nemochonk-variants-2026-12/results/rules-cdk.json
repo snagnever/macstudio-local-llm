@@ -2,6 +2,10 @@
  "arm": "cdk",
  "control": "nch",
  "verdict": "incomplete",
+ "verdict_before": {
+  "limits_only": "incomplete",
+  "p05": "incomplete"
+ },
  "rules": {
   "load": {
    "pass": true,
@@ -12,7 +16,7 @@
   },
   "memory": {
    "pass": true,
-   "wired_peak_gb": 65.68,
+   "wired_peak_gb": 67.11,
    "swap_delta_gb": 0.0,
    "refused": 0,
    "starts": {
@@ -20,12 +24,24 @@
      "wired_peak_gb": 65.68,
      "swap_delta_gb": 0.0
     },
+    "cdk-262144-t1.0-lc-q": {
+     "wired_peak_gb": 67.11,
+     "swap_delta_gb": 0.0
+    },
     "cdk-262144-t1.0-smoke": {
      "wired_peak_gb": 63.73,
      "swap_delta_gb": 0.0
     },
+    "cdk-262144-t1.0-toolcall": {
+     "wired_peak_gb": 60.71,
+     "swap_delta_gb": 0.0
+    },
     "cdk-32768-t1.0-b": {
      "wired_peak_gb": 64.08,
+     "swap_delta_gb": 0.0
+    },
+    "cdk-65536-t1.0-ptbr": {
+     "wired_peak_gb": 60.35,
      "swap_delta_gb": 0.0
     }
    }
@@ -45,17 +61,24 @@
    "errors": 0
   },
   "tool_calls": {
-   "pass": null,
-   "sessions": 0
+   "pass": true,
+   "sessions": 20,
+   "right": 20,
+   "thinking_only": 0,
+   "out_total": 3779
   },
   "long_context": {
-   "pass": null,
-   "band": 131072,
-   "rows": 0
+   "pass": true,
+   "right": {
+    "131072": 8,
+    "262144": 8
+   }
   },
   "language": {
-   "pass": null,
-   "rows": 0
+   "pass": true,
+   "leaks": 0,
+   "answers": 30,
+   "rows": 30
   },
   "decode": {
    "pass": true,
