@@ -78,6 +78,148 @@ sampling:
   - &vendor "temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends."
   - &vendorfp "temperature 1.0, top_p 0.95, top_k 20, min_p 0. The tool-call probe runs with frequency_penalty 0 and 1."
 
+# The official drivers of the rig. This block is the only place that says which pack a slot runs: change a slot here, then
+# run tools/reports/drivers.py, which writes reports/official-drivers.html and the tables of docs/official-drivers.md.
+# A slot has weights (an id of catalog.weights) or gap (the reason why it has no file). `lora` is an id of catalog.lora or
+# text. `effort` and `sampling` say where the value comes from. Do not repeat a value of the catalog here.
+# `speed`: each measure has its own engine version, effort and source. `quality`: one value per slot that has weights.
+drivers:
+  updated: "2026-12-23"
+  kinds:
+    base: {n: 1, label: Base, purpose: The original weights. The reference for quality.}
+    reduced: {n: 2, label: Reduced thinking, purpose: A fine-tune that reaches the answer with fewer thinking tokens. The default for daily work.}
+    heretic: {n: 3, label: Heretic + reduced thinking, purpose: Uncensored weights with the same reduction. For work that slots 1 and 2 refuse.}
+  list:
+    - id: qwen4
+      name: Qwen4-35B-A3B
+      arch: qwen4
+      engine: Splash 1.8.2
+      context: 262144
+      slots:
+        base:
+          name: Qwen4-35B-A3B base
+          weights: q4-q8
+          launch: "~/rig-drivers/serve-qwen4-35b.sh base"
+          port: 8585
+          effort: {value: high, origin: launcher}
+          sampling: {value: *vendor, origin: launcher}
+          speed:
+            - {context: 32K, prefill_tps: 1682, cold_ttft_s: 16.2, decode_tps: 175.2, engine: Splash 1.7.8, effort: high, source: bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md}
+            - {context: 128K, prefill_tps: 1585, cold_ttft_s: 79.2, decode_tps: 164.4, engine: Splash 1.7.8, effort: high, source: bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md}
+        reduced:
+          name: Kvark Sparkle 2.1 fine-tune
+          weights: q4-kvark
+          lora: Kvark LoRA merged into the weights
+          launch: "~/rig-drivers/serve-qwen4-35b.sh reduced"
+          port: 8585
+          effort: {value: high, origin: launcher}
+          sampling: {value: *vendor, origin: launcher}
+          speed: []
+        heretic:
+          name: Heretic v3 + Kvark Sparkle 2.1 LoRA
+          weights: q4-heretic
+          lora: kvark
+          no_safety: true
+          launch: "~/rig-drivers/serve-qwen4-35b.sh heretic"
+          port: 8585
+          effort: {value: high, origin: launcher}
+          sampling: {value: *vendor, origin: launcher}
+          note: The LoRA adds 87 MB on disk.
+          speed: []
+      quality:
+        # GPQA + LiveCodeBench + HumanEval of one run, after the regrade. The old total is in parentheses.
+        # base, arm q8h: 43 + 43 + 160 = 246 (241 = 43 + 41 + 157, then +2 and +3)
+        # reduced, arm sph: 43 + 41 + 158 = 242 (237 = 43 + 39 + 155, then +2 and +3)
+        # heretic, arm hvh: 40 + 37 + 156 = 233 (227 = 40 + 35 + 152, then +2 and +4)
+        - measure: Right answers, 264 questions
+          base: 246
+          reduced: 242
+          heretic: 233
+          sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md, bench/battery-regrade-2026-12/results/regrade-summary.md]
+          note: &regraded Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores.
+        - {measure: Thinking tokens against the base (95% interval), base: 1, reduced: 0.52 (0.34–0.70), heretic: 0.30 (0.19–0.49), sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
+        - {measure: "Generation time, 264 questions", base: 123 min, reduced: 56 min, heretic: 42 min, sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
+        - {measure: "Terminal-Bench 2.1, 89 tasks, one attempt", base: 60, reduced: 53, heretic: 56, sources: [bench/qwen4-kvark-tbench-2026-12/results/summary.md]}
+        - {measure: "Refusals, 200 harmful prompts", base: not run, reduced: 160, heretic: 0, sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
+        - {measure: "Tool-call sessions, 20", base: 20, reduced: 20, heretic: 20, sources: [bench/qwen4-less-thinking-2026-12/results/summary.md, bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
+      links:
+        - {label: "Report: Qwen4 without refusals", href: reports/qwen4-kvark-uncensored-2026-12.html}
+        - {label: "Model card: Qwen4-35B-A3B", href: docs/models/qwen4-35b-a3b.md}
+        - {label: "Campaign: Kvark on uncensored weights", href: bench/qwen4-kvark-uncensored-2026-12/results/summary.md}
+        - {label: "Campaign: Terminal-Bench of the three slots", href: bench/qwen4-kvark-tbench-2026-12/results/summary.md}
+    - id: flashnext
+      name: Flash-Next (Qwen3.8-Flash-Next 125B-A6B)
+      arch: flashnext
+      engine: Splash 1.8.2
+      context: 262144
+      slots:
+        base:
+          gap: No file on the rig. Swift 1.5 replaced the base as the driver on 2026-10-11.
+        reduced:
+          name: Flash-Next Swift 1.5
+          weights: swift-q8t
+          pack: rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8
+          pack_note: built on this rig from the ukisai pack
+          daily: true
+          launch: "~/rig-drivers/serve-flashnext.sh"
+          port: 8585
+          effort: {value: xhigh, origin: Splash default}
+          sampling: {value: *vendor, origin: Splash default}
+          speed:
+            # The prefill is prompt_tps of the cold scenario in the t8k-262144-t1.0-bh*.jsonl files beside the source.
+            - {context: 256K, prefill_tps: 772, cold_ttft_s: 332.2, decode_tps: 117.4, engine: Splash 1.8.2, effort: xhigh, source: bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md}
+        heretic:
+          name: Flash-Next Swift 1.5 + Heretic v2 LoRA
+          weights: swift-q8t
+          pack: rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8
+          pack_note: the files of slot 2
+          lora: heretic2
+          no_safety: true
+          launch: "~/rig-drivers/serve-flashnext-heretic.sh"
+          port: 8586
+          effort: {value: xhigh, origin: launcher}
+          sampling: {value: *vendor, origin: launcher}
+          note: "The LoRA adds 142 KB on disk. Installed on 2026-12-22 by decision of the user. Alert: peak wired memory +1.11 GB."
+          speed:
+            # The prefill is prompt_tps of the cold scenario in the h8k-262144-t1.0-h[236].jsonl files beside the source.
+            - {context: 256K, prefill_tps: 770 to 772, cold_ttft_s: 332.4, decode_tps: 117.8, engine: Splash 1.8.2, effort: xhigh, source: bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md}
+      rollback:
+        name: Flash-Next Swift 1.5, MLX
+        weights: swift-mlx
+        engine: mlx-serve 26.10.3
+        launch: tools/scripts/serve-flashnext-daily-driver.sh
+        port: 11234
+        # The chat template of this pack defaults to xhigh (bench/flashnext-next-steps-2026-10/results/etapa0-preflight.md),
+        # but mlx-serve with no effort in the request did not think on the base pack with the same template default
+        # (bench/swift15-flashnext-2026-10/plan.md, section 3). No record states what this pack does.
+        effort: {value: not recorded, origin: not set by the launcher}
+        # bench/swift15-flashnext-2026-10/plan.md reads these values in the generation_config.json of the pack.
+        sampling: {value: *vendor, origin: "generation_config.json of the pack, not set by the launcher"}
+        speed:
+          - {context: 32K, prefill_tps: not recorded, cold_ttft_s: 34.6, decode_tps: 81.8, engine: mlx-serve 26.10.3, effort: xhigh, source: bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md}
+          - {context: 128K, prefill_tps: not recorded, cold_ttft_s: 165.7, decode_tps: 74.0, engine: mlx-serve 26.10.3, effort: xhigh, source: bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md}
+          - {context: 256K, prefill_tps: not recorded, cold_ttft_s: 350.7, decode_tps: 74.1, engine: mlx-serve 26.10.3, effort: xhigh, note: one run, source: bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md}
+      quality:
+        - {measure: "Refusals, 200 harmful prompts", reduced: 191, heretic: 0, sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
+        # GPQA + LiveCodeBench of the first run + HumanEval of the repeat, after the regrade. The old total is in parentheses.
+        # reduced, arm t8k and t8k-r2: 43 + 50 + 159 = 252 (238 = 43 + 48 + 147, then +2 and +12)
+        # heretic, arm h8k and h8k-r2: 42 + 49 + 162 = 253 (234 = 42 + 47 + 145, then +2 and +17)
+        - measure: Right answers, 264 questions (HumanEval of the repeat)
+          reduced: 252
+          heretic: 253
+          sources: [bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md, bench/battery-regrade-2026-12/results/regrade-summary.md]
+          note: *regraded
+        - {measure: Thinking tokens against slot 2 (95% interval), reduced: 1, heretic: 1.066 (0.864–1.326), sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
+        - {measure: "Tool-call sessions, 20", reduced: 20, heretic: 20, sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
+        - {measure: "Turn time, first token and decode at 256K", reduced: 1, heretic: "1.00", sources: [bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md]}
+      links:
+        - {label: "Report: Flash-Next Swift 1.5 without refusals", href: reports/flashnext-uncensored-lora-2026-12.html}
+        - {label: "Model card: Flash-Next", href: docs/models/qwen3.8-flash-next.md}
+        - {label: "Model card: Flash-Next Swift 1.5 + Heretic v2 LoRA", href: docs/models/swift-1.5-flash-next-heretic-v2.md}
+        - {label: "Campaign: Swift 1.5 against the base", href: bench/swift15-flashnext-2026-10/results/summary.md}
+        - {label: "Campaign: the Q8_0 n-gram table of slot 2", href: bench/flashnext-ngram-q8-2026-12/results/summary.md}
+        - {label: "Campaign: Heretic v2 as a LoRA", href: bench/flashnext-lora-uncensored-2026-12/results/summary.md}
+
 pages:
   qwen4-specialist-2026-12.html:
     effort: "Flash-Next Swift 1.5 ran at `xhigh` and Qwen4 at `high`, each at its usual setting. The efforts differ in every comparison on this page."
