@@ -17,6 +17,7 @@ ROOT = HERE.parents[1]
 DATA = HERE / "stacks.yaml"
 MANIFEST = ROOT / "tools/scripts/rig-drivers/manifest.tsv"
 MEASURE = ("context", "prefill_tps", "cold_ttft_s", "decode_tps", "engine", "effort", "source")
+NO_RECORD = "not recorded"
 
 
 def packs(driver: dict) -> list[tuple[str, dict]]:
@@ -26,7 +27,7 @@ def packs(driver: dict) -> list[tuple[str, dict]]:
 
 
 def draft_id(slot: dict, catalog: dict) -> str:
-    return slot.get("draft") or catalog["weights"].get(slot["weights"], {}).get("draft", "not recorded")
+    return slot.get("draft") or catalog["weights"].get(slot["weights"], {}).get("draft", NO_RECORD)
 
 
 def slot_problems(where: str, slot: dict, catalog: dict, root: Path) -> list[str]:
@@ -88,3 +89,74 @@ def cited_revisions(data: dict) -> set[str]:
 def manifest_revisions(path: Path) -> set[str]:
     lines = path.read_text(encoding="utf-8").splitlines()
     return {line.split("\t")[2] for line in lines if line.strip() and not line.startswith("#")}
+
+
+def num(value) -> str:
+    """The digits of the record: 117.0 is written as 117, and text stays as it is."""
+    return f"{value:g}" if isinstance(value, float) else str(value)
+
+
+def unit(value, name: str) -> str:
+    return num(value) if value == NO_RECORD else f"{num(value)} {name}"
+
+
+def sourced(field: dict) -> str:
+    """A value with its origin. Only a value that a record states gets the code style."""
+    value = field["value"] if field["value"] == NO_RECORD else f"`{field['value']}`"
+    return f"{value} ({field['origin']})"
+
+
+def slot_label(kind: str, data: dict) -> str:
+    if kind == "rollback":
+        return "Rollback (no slot)"
+    k = data["drivers"]["kinds"][kind]
+    return f"{k['n']}. {k['label']}"
+
+
+def slot_row(kind: str, slot: dict, driver: dict, data: dict) -> dict:
+    catalog, label = data["catalog"], slot_label(kind, data)
+    if not slot.get("weights"):
+        empty = dict.fromkeys(("quant", "engine", "disk", "memory"), "—")
+        return {"slot": label, "model": slot["gap"], **empty, "tags": [], "detail": slot.get("note", "")}
+    pack, engine = catalog["weights"][slot["weights"]], slot.get("engine", driver["engine"])
+    model = f"{slot['name']} · `{slot.get('pack', pack['repo'])}` @ `{pack['rev']}`"
+    model += f" ({slot['pack_note']})" if slot.get("pack_note") else ""
+    lora = slot.get("lora")
+    model += f" + LoRA {catalog['lora'][lora]}" if lora in catalog["lora"] else ""
+    # The memory changes with the engine version, so the value of another version is not the value of this slot.
+    memory = pack["memory"].get(engine) if isinstance(pack["memory"], dict) else None
+    sampling = f"sampling {slot['sampling']['value'].rstrip('.')} ({slot['sampling']['origin']})"
+    detail = [f"launch `{slot['launch']}`", f"port {slot['port']}", f"effort {sourced(slot['effort'])}", sampling,
+              f"context {driver['context']}", f"draft {catalog['draft'].get(draft_id(slot, catalog), draft_id(slot, catalog))}"]
+    detail += [lora] if lora and lora not in catalog["lora"] else []
+    tags = [text for key, text in (("daily", "daily driver"), ("no_safety", "no safety")) if slot.get(key)]
+    return {"slot": label, "model": model, "quant": pack["quant"], "engine": engine, "disk": unit(pack["disk"], "GB"),
+            "memory": f"{num(memory)} GB ({engine})" if memory else NO_RECORD, "tags": tags,
+            "detail": "; ".join(detail) + "." + (f" {slot['note']}" if slot.get("note") else "")}
+
+
+def slot_rows(driver: dict, data: dict) -> list[dict]:
+    """One row per slot, in the order of `kinds`, then the rollback driver."""
+    rows = [slot_row(kind, driver["slots"][kind], driver, data) for kind in data["drivers"]["kinds"]]
+    return rows + ([slot_row("rollback", driver["rollback"], driver, data)] if driver.get("rollback") else [])
+
+
+def speed_rows(driver: dict, data: dict) -> list[dict]:
+    """One row per measure. A pack with no measure gets a row that says so."""
+    rows = []
+    for kind, slot in packs(driver):
+        label = slot_label(kind, data)
+        for m in slot.get("speed") or []:
+            engine = f"{m['engine']}, effort `{m['effort']}`" + (f", {m['note']}" if m.get("note") else "")
+            rows.append({"slot": label, "context": m["context"], "prefill": unit(m["prefill_tps"], "tok/s"),
+                         "ttft": unit(m["cold_ttft_s"], "s"), "decode": unit(m["decode_tps"], "tok/s"), "engine": engine, "source": m["source"]})
+        if not slot.get("speed"):
+            rows.append({"slot": label, "context": "—", **dict.fromkeys(("prefill", "ttft", "decode"), NO_RECORD), "engine": "—", "source": "—"})
+    return rows
+
+
+def quality_table(driver: dict, data: dict) -> tuple[list[str], list[list[str]]]:
+    """Header and rows: one column per slot that has weights."""
+    kinds = [k for k in data["drivers"]["kinds"] if driver["slots"][k].get("weights")]
+    head = ["Measure", *(slot_label(k, data) for k in kinds), "Source"]
+    return head, [[q["measure"], *(num(q[k]) for k in kinds), ", ".join(q["sources"])] for q in driver["quality"]]

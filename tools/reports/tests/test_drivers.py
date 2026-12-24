@@ -85,3 +85,59 @@ def test_the_links_of_the_block_exist():
     data = yaml.safe_load(drivers.DATA.read_text(encoding="utf-8"))
     hrefs = [link["href"] for driver in data["drivers"]["list"] for link in driver["links"]]
     assert hrefs and [h for h in hrefs if not (drivers.ROOT / h).is_file()] == []
+
+
+def test_a_slot_row_takes_its_pack_from_the_catalog():
+    rows = drivers.slot_rows(DRIVERS["list"][0], DATA)
+    assert [r["slot"] for r in rows] == ["1. Base", "2. Reduced thinking", "3. Heretic + reduced thinking", "Rollback (no slot)"]
+    gap, daily, heretic, rollback = rows
+    assert gap["model"] == "No file on the rig." and gap["quant"] == gap["engine"] == gap["disk"] == gap["memory"] == "—"
+    assert daily["model"] == "Big Swift 1.5 · `o/r` @ `0142554`" and daily["tags"] == ["daily driver"]
+    assert daily["quant"] == "GGUF `Q8`" and daily["disk"] == "62.3 GB" and daily["memory"] == "41.8 GB (Splash 1.0)"
+    assert heretic["model"] == "Big heretic · `o/x` @ `a31d288` + LoRA `o/l` @ `f2e9a2d`, applied at runtime"
+    assert heretic["tags"] == ["no safety"]
+    assert "launch `~/serve.sh <slot>`" in daily["detail"] and "effort `xhigh` (Splash default)" in daily["detail"]
+
+
+def test_memory_of_another_engine_version_is_not_recorded():
+    heretic, rollback = drivers.slot_rows(DRIVERS["list"][0], DATA)[2:]
+    assert heretic["memory"] == "not recorded" and rollback["memory"] == "not recorded"
+
+
+def test_a_slot_without_a_speed_measure_shows_not_recorded():
+    rows = drivers.speed_rows(DRIVERS["list"][0], DATA)
+    assert rows[0] == {"slot": "2. Reduced thinking", "context": "256K", "prefill": "772 tok/s", "ttft": "332.2 s",
+                       "decode": "117.4 tok/s", "engine": "Splash 1.0, effort `xhigh`", "source": "bench/a.md"}
+    assert rows[1]["slot"] == "3. Heretic + reduced thinking" and rows[1]["prefill"] == rows[1]["decode"] == "not recorded"
+    assert all(r["slot"] != "1. Base" for r in rows)
+
+
+def test_the_quality_table_has_one_column_per_slot_with_weights():
+    head, rows = drivers.quality_table(DRIVERS["list"][0], DATA)
+    assert head == ["Measure", "2. Reduced thinking", "3. Heretic + reduced thinking", "Source"]
+    assert rows[0][:3] == ["Right answers, 264 questions", "252", "253"] and rows[1][2] == "0"
+
+
+def test_num_keeps_the_digits_of_the_record():
+    assert [drivers.num(v) for v in (772, 332.2, 117.0, "not recorded")] == ["772", "332.2", "117", "not recorded"]
+
+
+def test_the_detail_of_a_slot_keeps_the_merged_lora_the_note_and_an_unrecorded_effort():
+    slot = {**SLOT, "lora": "L merged into the weights", "note": "Extra.", "effort": {"value": "not recorded", "origin": "not set by the launcher"}}
+    driver = {**DRIVERS["list"][0], "slots": {"base": {"gap": "None.", "note": "The original."}, "reduced": slot, "heretic": {"gap": "None."}}, "rollback": None}
+    gap, row, _ = drivers.slot_rows(driver, DATA)
+    assert gap["detail"] == "The original."
+    assert "effort not recorded (not set by the launcher)" in row["detail"] and "L merged into the weights" in row["detail"]
+    assert row["detail"].endswith("Extra.") and "+ LoRA" not in row["model"]
+
+
+def test_a_pack_with_another_name_shows_that_name_and_its_note():
+    driver = {**DRIVERS["list"][0], "slots": {**DRIVERS["list"][0]["slots"], "reduced": {**SLOT, "pack": "local/p", "pack_note": "built here"}}}
+    assert drivers.slot_rows(driver, DATA)[1]["model"] == "Big Swift 1.5 · `local/p` @ `0142554` (built here)"
+
+
+def test_a_speed_measure_without_a_value_has_no_unit_and_keeps_its_note():
+    slot = {**SLOT, "speed": [{**MEASURE, "prefill_tps": "not recorded", "note": "one run"}]}
+    row = drivers.speed_rows({**DRIVERS["list"][0], "rollback": slot}, DATA)[-1]
+    assert row["slot"] == "Rollback (no slot)" and row["prefill"] == "not recorded"
+    assert row["engine"] == "Splash 1.0, effort `xhigh`, one run"
