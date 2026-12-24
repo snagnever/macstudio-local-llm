@@ -1,6 +1,6 @@
 # Official drivers of the rig: three slots per driver
 
-> Last updated: 2026-12-22 (Flash-Next slot 3 installed). Decision of the user on 2026-12-21.
+> Last updated: 2026-12-23 (Flash-Next rollback pack moved to `~/rig-drivers/`). Decision of the user on 2026-12-21.
 
 Each main driver of this rig has **three slots**. A slot is one set of weights with one launch command.
 
@@ -87,6 +87,18 @@ Slot 3 of Flash-Next (arm `h8k` of
 
 The daily driver of the rig does not change with this document. It is slot 2 of Flash-Next, Swift 1.5.
 
+### Rollback driver of Flash-Next (no slot)
+
+The user decided on 2026-12-23 to keep this pack with the same protection as the slots:
+
+| Launch | Weights | Revision | Size on disk | In memory after load |
+|---|---|---|---|---|
+| `tools/scripts/serve-flashnext-daily-driver.sh`, port 11234, mlx-serve 26.10.3 | `Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw` | `13839b7` | 106.7 GB | 77.4 GB |
+
+On the same day the user deleted the second rollback pack, the Flash-Next base in MLX
+(`ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw` at `dafff5c`). It can be downloaded again while the repository
+keeps it.
+
 ## Where the files are on the rig
 
 The weights of every slot are in `~/rig-drivers/` on the Mac Studio, outside the Hugging Face cache:
@@ -101,6 +113,7 @@ The weights of every slot are in `~/rig-drivers/` on the Mac Studio, outside the
   qwen4-35b/lora/kvark-sparkle-2.1/         the adapter of slot 3
   qwen4-35b/draft/dflash2/                  the draft of the three slots
   flashnext/weights/swift-1.5-ngramQ8-IQ4_XS/   slot 2, also used by slot 3
+  flashnext/weights/Dankpaws-Swift1.5-*/        the rollback driver, MLX 4.7 bpw (114 files)
   flashnext/lora/heretic-v2/                    the adapter of slot 3, with flashnext/lora/SHA256SUMS
   flashnext/draft/dflash2/
 ```
@@ -115,6 +128,10 @@ reads the adapter from `~/rig-drivers/`, not from the cache.
 Splash loads a model by its Hub ID and revision, so the Hugging Face cache keeps one symbolic link per file. The
 campaign scripts that use the cache path continue to work. If the cache is cleaned or deleted, only the links are
 lost: `~/rig-drivers/link-cache.sh` writes them again, and each launcher runs it at start.
+
+The MLX pack was in `~/.cache/local-llms/qwen3.8-prefix-cache/`. That folder now holds one link per file, so the older
+campaign scripts still find it. The `-efftail` folder beside it (another chat template) shares the same data by hard
+link and takes no space of its own.
 
 ## Protection: these files are not part of a disk cleanup
 
