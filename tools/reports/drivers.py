@@ -2,20 +2,30 @@
 # requires-python = ">=3.11"
 # dependencies = ["pyyaml"]
 # ///
-"""Check the data of the official drivers: the `drivers` block of tools/reports/stacks.yaml.
+"""Write the tables of docs/official-drivers.md from the `drivers` block of tools/reports/stacks.yaml.
+
+usage: uv run tools/reports/drivers.py            write the tables between the `drivers:` markers of the document
+       uv run tools/reports/drivers.py --check    exit 1 if the document is stale
 
 A slot names a pack of `catalog.weights`, so its repository, revision, quantization, size and memory are written once.
 A value that no record states is written as "not recorded", never guessed.
 """
 from __future__ import annotations
 
+import argparse
 import re
+import sys
 from pathlib import Path
+
+import yaml
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DATA = HERE / "stacks.yaml"
 MANIFEST = ROOT / "tools/scripts/rig-drivers/manifest.tsv"
+DOC = ROOT / "docs/official-drivers.md"
+SLOT_HEAD = ["Slot", "Model and version", "Quantization", "Engine", "Disk", "Memory"]
+SPEED_HEAD = ["Slot", "Context", "Cold prefill", "Cold first token", "Decode", "Engine and effort", "Source"]
 MEASURE = ("context", "prefill_tps", "cold_ttft_s", "decode_tps", "engine", "effort", "source")
 NO_RECORD = "not recorded"
 
@@ -160,3 +170,71 @@ def quality_table(driver: dict, data: dict) -> tuple[list[str], list[list[str]]]
     kinds = [k for k in data["drivers"]["kinds"] if driver["slots"][k].get("weights")]
     head = ["Measure", *(slot_label(k, data) for k in kinds), "Source"]
     return head, [[q["measure"], *(num(q[k]) for k in kinds), ", ".join(q["sources"])] for q in driver["quality"]]
+
+
+def md_table(head: list[str], rows: list[list[str]]) -> str:
+    lines = [head, *rows]
+    text = ["| " + " | ".join(cell.replace("|", "\\|") for cell in line) + " |" for line in lines]
+    return "\n".join([text[0], "|" + "---|" * len(head), *text[1:]])
+
+
+def md_sources(text: str) -> str:
+    """Links relative to docs/, where the document is."""
+    return ", ".join(s if s == "—" else f"[`{s}`](../{s})" for s in text.split(", "))
+
+
+def notes(driver: dict) -> list[tuple[str, str]]:
+    return [(q["measure"], q["note"]) for q in driver["quality"] if q.get("note")]
+
+
+def doc_blocks(data: dict) -> dict[str, str]:
+    """The Markdown of each marker of the document."""
+    kinds = data["drivers"]["kinds"]
+    out = {"kinds": md_table(["Slot", "Purpose"], [[slot_label(k, data), v["purpose"]] for k, v in kinds.items()])}
+    for driver in data["drivers"]["list"]:
+        rows = slot_rows(driver, data)
+        table = md_table(SLOT_HEAD, [[r["slot"], r["model"] + (f" ({', '.join(r['tags'])})" if r["tags"] else ""), r["quant"], r["engine"],
+                                      r["disk"], r["memory"]] for r in rows])
+        names = [f"Slot {r['slot'].split('.')[0]}" if r["slot"][0].isdigit() else "Rollback" for r in rows]
+        out[f"slots-{driver['id']}"] = table + "\n\n" + "\n".join(f"- {n}: {r['detail']}" for n, r in zip(names, rows) if r["detail"])
+        out[f"speed-{driver['id']}"] = md_table(SPEED_HEAD, [[*list(r.values())[:-1], md_sources(r["source"])] for r in speed_rows(driver, data)])
+        head, quality = quality_table(driver, data)
+        out[f"quality-{driver['id']}"] = md_table(head, [[*row[:-1], md_sources(row[-1])] for row in quality])
+        out[f"quality-{driver['id']}"] += "".join(f"\n\n{measure}: {note}" for measure, note in notes(driver))
+    return out
+
+
+def write_doc(doc: str, blocks: dict[str, str]) -> str:
+    """The document with new text between the markers. A missing marker stops the script before it writes a file."""
+    for name, text in blocks.items():
+        start, end = f"<!-- drivers:{name}:start (tools/reports/drivers.py) -->\n", f"<!-- drivers:{name}:end -->"
+        at = doc.find(start)
+        stop = doc.find(end, at)
+        if at == -1 or stop == -1:
+            raise SystemExit(f"error: {DOC.name} has no marker {(start if at == -1 else end).strip()}")
+        doc = doc[:at] + start + text + "\n" + doc[stop:]
+    return doc
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true")
+    check = ap.parse_args(argv).check
+    data = yaml.safe_load(DATA.read_text(encoding="utf-8"))
+    errors = problems(data, ROOT)
+    if errors:
+        print("\n".join(f"error: {e}" for e in errors), file=sys.stderr)
+        return 1
+    old = DOC.read_text(encoding="utf-8")
+    new = write_doc(old, doc_blocks(data))
+    if new != old and check:
+        print("error: docs/official-drivers.md is stale; run: uv run tools/reports/drivers.py", file=sys.stderr)
+        return 1
+    if new != old:
+        DOC.write_text(new, encoding="utf-8")
+    print(f"docs/official-drivers.md: {'updated' if new != old else 'current'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

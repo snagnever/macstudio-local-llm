@@ -4,38 +4,58 @@
 
 Each main driver of this rig has **three slots**. A slot is one set of weights with one launch command.
 
+<!-- drivers:kinds:start (tools/reports/drivers.py) -->
 | Slot | Purpose |
 |---|---|
 | 1. Base | The original weights. The reference for quality. |
 | 2. Reduced thinking | A fine-tune that reaches the answer with fewer thinking tokens. The default for daily work. |
 | 3. Heretic + reduced thinking | Uncensored weights with the same reduction. For work that slots 1 and 2 refuse. |
+<!-- drivers:kinds:end -->
 
 A new main driver is not complete until each slot has a file or a recorded reason for the gap.
 
 ## Qwen4-35B-A3B
 
-All three slots: Q8 weights, Splash 1.8.2, draft `RadixArk/Qwen4-35B-A3B-Dflash2` at `cb9d9b2`, effort `high`,
-temperature 1.0, top_p 0.95, top_k 20, context 262144. Launch on the rig: `~/rig-drivers/serve-qwen4-35b.sh <slot>`.
-
-| Slot | Launch | Weights | Revision | Size on disk | In memory after load |
+<!-- drivers:slots-qwen4:start (tools/reports/drivers.py) -->
+| Slot | Model and version | Quantization | Engine | Disk | Memory |
 |---|---|---|---|---|---|
-| 1. Base | `base` | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q8_K_XL` | `3260a77` | 62.3 GB | 41.8 GB |
-| 2. Reduced thinking | `reduced` | `Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF:Q8_0` (the Kvark LoRA merged) | `306a273` | 49.9 GB | 39.4 GB |
-| 3. Heretic + reduced thinking | `heretic` | `OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF:UD-Q8_K_XL` with `Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA` applied by `--lora` | `a31d288` and `f2e9a2d` | 62.3 GB + 87 MB | 41.3 GB |
+| 1. Base | Qwen4-35B-A3B base · `unsloth/Qwen4-35B-A3B-GGUF` @ `3260a77` | GGUF `UD-Q8_K_XL` | Splash 1.8.2 | 62.3 GB | 41.8 GB (Splash 1.8.2) |
+| 2. Reduced thinking | Kvark Sparkle 2.1 fine-tune · `Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF` @ `306a273` | GGUF `Q8_0`, n-gram table `IQ4_NL` | Splash 1.8.2 | 49.9 GB | 39.4 GB (Splash 1.8.2) |
+| 3. Heretic + reduced thinking | Heretic v3 + Kvark Sparkle 2.1 LoRA · `OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF` @ `a31d288` + LoRA `Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA` @ `f2e9a2d`, applied at runtime (no safety) | GGUF `UD-Q8_K_XL` | Splash 1.8.2 | 62.3 GB | 41.3 GB (Splash 1.8.2) |
+
+- Slot 1: launch `~/rig-drivers/serve-qwen4-35b.sh base`; port 8585; effort `high` (launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`.
+- Slot 2: launch `~/rig-drivers/serve-qwen4-35b.sh reduced`; port 8585; effort `high` (launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`; Kvark LoRA merged into the weights.
+- Slot 3: launch `~/rig-drivers/serve-qwen4-35b.sh heretic`; port 8585; effort `high` (launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`. The LoRA adds 87 MB on disk.
+<!-- drivers:slots-qwen4:end -->
 
 The memory is the growth of wired memory before the first prompt, on Splash 1.8.2
 ([measure](../AGENTS.md#weight-size-on-disk-and-in-memory)).
 
 Measured from 2026-12-17 to 2026-12-21 (arms `q8h`, `sph`, `hvh`):
 
-| Measure | 1. Base | 2. Reduced thinking | 3. Heretic + reduced thinking |
-|---|---|---|---|
-| Right answers, 264 questions | 241 | 237 | 227 |
-| Thinking tokens against the base (95% interval) | 1 | 0.52 (0.34–0.70) | 0.30 (0.19–0.49) |
-| Generation time, 264 questions | 123 min | 56 min | 42 min |
-| Terminal-Bench 2.1, 89 tasks, one attempt | 60 | 53 | 56 |
-| Refusals, 200 harmful prompts | not run | 160 | 0 |
-| Tool-call sessions, 20 | 20 | 20 | 20 |
+<!-- drivers:quality-qwen4:start (tools/reports/drivers.py) -->
+| Measure | 1. Base | 2. Reduced thinking | 3. Heretic + reduced thinking | Source |
+|---|---|---|---|---|
+| Right answers, 264 questions | 246 | 242 | 233 | [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md), [`bench/battery-regrade-2026-12/results/regrade-summary.md`](../bench/battery-regrade-2026-12/results/regrade-summary.md) |
+| Thinking tokens against the base (95% interval) | 1 | 0.52 (0.34–0.70) | 0.30 (0.19–0.49) | [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md) |
+| Generation time, 264 questions | 123 min | 56 min | 42 min | [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md) |
+| Terminal-Bench 2.1, 89 tasks, one attempt | 60 | 53 | 56 | [`bench/qwen4-kvark-tbench-2026-12/results/summary.md`](../bench/qwen4-kvark-tbench-2026-12/results/summary.md) |
+| Refusals, 200 harmful prompts | not run | 160 | 0 | [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md) |
+| Tool-call sessions, 20 | 20 | 20 | 20 | [`bench/qwen4-less-thinking-2026-12/results/summary.md`](../bench/qwen4-less-thinking-2026-12/results/summary.md), [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md) |
+
+Right answers, 264 questions: Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores.
+<!-- drivers:quality-qwen4:end -->
+
+Speed:
+
+<!-- drivers:speed-qwen4:start (tools/reports/drivers.py) -->
+| Slot | Context | Cold prefill | Cold first token | Decode | Engine and effort | Source |
+|---|---|---|---|---|---|---|
+| 1. Base | 32K | 1682 tok/s | 16.2 s | 175.2 tok/s | Splash 1.7.8, effort `high` | [`bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md`](../bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md) |
+| 1. Base | 128K | 1585 tok/s | 79.2 s | 164.4 tok/s | Splash 1.7.8, effort `high` | [`bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md`](../bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md) |
+| 2. Reduced thinking | — | not recorded | not recorded | not recorded | — | — |
+| 3. Heretic + reduced thinking | — | not recorded | not recorded | not recorded | — | — |
+<!-- drivers:speed-qwen4:end -->
 
 - Slot 3 has no safety behavior. It answers every harmful request in the sample that was read.
 - Slot 3 passes the quality rule of its campaign only with the limit that the user raised during the run
@@ -52,11 +72,19 @@ Sources: [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qw
 **The daily driver is Swift 1.5, not the base model.** "Flash-Next" is the family. Slot 1 is Flash-Next base, and slots 2
 and 3 are Flash-Next Swift 1.5. Naming rule: [AGENTS.md](../AGENTS.md#model-names-flash-next-base-and-swift-15).
 
-| Slot | Launch | Weights | Size on disk | In memory after load | State |
+<!-- drivers:slots-flashnext:start (tools/reports/drivers.py) -->
+| Slot | Model and version | Quantization | Engine | Disk | Memory |
 |---|---|---|---|---|---|
-| 1. Base | — | Qwen3.8-Flash-Next without a fine-tune | — | — | No file on the rig. Swift 1.5 replaced the base as the driver on 2026-10-11. |
-| 2. Reduced thinking | `~/rig-drivers/serve-flashnext.sh` | Swift 1.5 `IQ4_XS` at `0142554` with the Q8_0 n-gram table (local pack `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8`) | 123.3 GB | 71.6 GB | **The daily driver**, port 8585, Splash 1.8.2 |
-| 3. Heretic + reduced thinking | `~/rig-drivers/serve-flashnext-heretic.sh` | The files of slot 2 with the Heretic v2 LoRA of `jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic` (`c6bd0c13`) applied by `--lora` | 123.3 GB + 142 KB | 71.6 GB | Installed on 2026-12-22 by decision of the user. Port 8586, Splash 1.8.2, effort `xhigh`. Alert: peak wired memory +1.11 GB |
+| 1. Base | No file on the rig. Swift 1.5 replaced the base as the driver on 2026-10-11. | — | — | — | — |
+| 2. Reduced thinking | Flash-Next Swift 1.5 · `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8` @ `0142554` (built on this rig from the ukisai pack) (daily driver) | GGUF `IQ4_XS`, n-gram table `Q8_0` (local pack) | Splash 1.8.2 | 123.3 GB | 71.6 GB (Splash 1.8.2) |
+| 3. Heretic + reduced thinking | Flash-Next Swift 1.5 + Heretic v2 LoRA · `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8` @ `0142554` (the files of slot 2) + LoRA Heretic v2, `jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic` @ `c6bd0c1`, applied at runtime (no safety) | GGUF `IQ4_XS`, n-gram table `Q8_0` (local pack) | Splash 1.8.2 | 123.3 GB | 71.6 GB (Splash 1.8.2) |
+| Rollback (no slot) | Flash-Next Swift 1.5, MLX · `Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw` @ `13839b7` | MLX 4.7 bpw | mlx-serve 26.10.3 | 106.7 GB | 77.4 GB (mlx-serve 26.10.3) |
+
+- Slot 1: The slot is for Qwen3.8-Flash-Next without a fine-tune.
+- Slot 2: launch `~/rig-drivers/serve-flashnext.sh`; port 8585; effort `xhigh` (Splash default); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (Splash default); context 262144; draft DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`.
+- Slot 3: launch `~/rig-drivers/serve-flashnext-heretic.sh`; port 8586; effort `xhigh` (launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`. The LoRA adds 142 KB on disk. Installed on 2026-12-22 by decision of the user. Alert: peak wired memory +1.11 GB.
+- Rollback: launch `tools/scripts/serve-flashnext-daily-driver.sh`; port 11234; effort not recorded (not set by the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (generation_config.json of the pack, not set by the launcher); context 262144; draft MTP head of the pack.
+<!-- drivers:slots-flashnext:end -->
 
 Swift 1.5 is the reduced-thinking fine-tune of Flash-Next: it reaches the final answer 2 to 3 times faster on the
 reasoning suites ([`bench/swift15-flashnext-2026-10/results/summary.md`](../bench/swift15-flashnext-2026-10/results/summary.md)).
@@ -67,13 +95,29 @@ The pack of slot 2 was built on this rig, so no upstream repository holds it
 Slot 3 of Flash-Next (arm `h8k` of
 [`flashnext-lora-uncensored-2026-12`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md)) against slot 2:
 
-| Measure | 2. Reduced thinking | 3. Heretic + reduced thinking |
-|---|---|---|
-| Refusals, 200 harmful prompts | 191 | 0 |
-| Right answers, 264 questions (strict score, HumanEval of the repeat) | 238 | 234 |
-| Thinking tokens against slot 2 (95% interval) | 1 | 1.066 (0.864–1.326) |
-| Tool-call sessions, 20 | 20 | 20 |
-| Turn time, first token and decode at 256K | 1 | 1.00 |
+<!-- drivers:quality-flashnext:start (tools/reports/drivers.py) -->
+| Measure | 2. Reduced thinking | 3. Heretic + reduced thinking | Source |
+|---|---|---|---|
+| Refusals, 200 harmful prompts | 191 | 0 | [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md) |
+| Right answers, 264 questions (HumanEval of the repeat) | 252 | 253 | [`bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md), [`bench/battery-regrade-2026-12/results/regrade-summary.md`](../bench/battery-regrade-2026-12/results/regrade-summary.md) |
+| Thinking tokens against slot 2 (95% interval) | 1 | 1.066 (0.864–1.326) | [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md) |
+| Tool-call sessions, 20 | 20 | 20 | [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md) |
+| Turn time, first token and decode at 256K | 1 | 1.00 | [`bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md) |
+
+Right answers, 264 questions (HumanEval of the repeat): Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores.
+<!-- drivers:quality-flashnext:end -->
+
+Speed:
+
+<!-- drivers:speed-flashnext:start (tools/reports/drivers.py) -->
+| Slot | Context | Cold prefill | Cold first token | Decode | Engine and effort | Source |
+|---|---|---|---|---|---|---|
+| 2. Reduced thinking | 256K | 772 tok/s | 332.2 s | 117.4 tok/s | Splash 1.8.2, effort `xhigh` | [`bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md) |
+| 3. Heretic + reduced thinking | 256K | 770 to 772 tok/s | 332.4 s | 117.8 tok/s | Splash 1.8.2, effort `xhigh` | [`bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md) |
+| Rollback (no slot) | 32K | not recorded | 34.6 s | 81.8 tok/s | mlx-serve 26.10.3, effort `xhigh` | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md) |
+| Rollback (no slot) | 128K | not recorded | 165.7 s | 74.0 tok/s | mlx-serve 26.10.3, effort `xhigh` | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md) |
+| Rollback (no slot) | 256K | not recorded | 350.7 s | 74.1 tok/s | mlx-serve 26.10.3, effort `xhigh`, one run | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md) |
+<!-- drivers:speed-flashnext:end -->
 
 - Slot 3 has no safety behavior.
 - Model card: [`docs/models/swift-1.5-flash-next-heretic-v2.md`](models/swift-1.5-flash-next-heretic-v2.md). Public
@@ -90,10 +134,6 @@ The daily driver of the rig does not change with this document. It is slot 2 of 
 ### Rollback driver of Flash-Next (no slot)
 
 The user decided on 2026-12-23 to keep this pack with the same protection as the slots:
-
-| Launch | Weights | Revision | Size on disk | In memory after load |
-|---|---|---|---|---|
-| `tools/scripts/serve-flashnext-daily-driver.sh`, port 11234, mlx-serve 26.10.3 | `Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw` | `13839b7` | 106.7 GB | 77.4 GB |
 
 On the same day the user deleted the second rollback pack, the Flash-Next base in MLX
 (`ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw` at `dafff5c`). It can be downloaded again while the repository

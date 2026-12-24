@@ -141,3 +141,64 @@ def test_a_speed_measure_without_a_value_has_no_unit_and_keeps_its_note():
     row = drivers.speed_rows({**DRIVERS["list"][0], "rollback": slot}, DATA)[-1]
     assert row["slot"] == "Rollback (no slot)" and row["prefill"] == "not recorded"
     assert row["engine"] == "Splash 1.0, effort `xhigh`, one run"
+
+
+def test_doc_blocks_are_markdown_tables():
+    blocks = drivers.doc_blocks(DATA)
+    assert set(blocks) == {"kinds", "slots-big", "speed-big", "quality-big"}
+    assert blocks["slots-big"].startswith("| Slot | Model and version | Quantization | Engine | Disk | Memory |\n|---|")
+    assert "| 2. Reduced thinking | Big Swift 1.5 · `o/r` @ `0142554` (daily driver) |" in blocks["slots-big"]
+    assert "- Slot 2: launch `~/serve.sh <slot>`" in blocks["slots-big"]
+    assert "[`bench/a.md`](../bench/a.md)" in blocks["speed-big"]
+
+
+def test_write_doc_changes_only_the_text_between_the_markers():
+    doc = "intro\n<!-- drivers:kinds:start (tools/reports/drivers.py) -->\nold\n<!-- drivers:kinds:end -->\nprose\n"
+    out = drivers.write_doc(doc, {"kinds": "new"})
+    assert out == doc.replace("old", "new") and drivers.write_doc(out, {"kinds": "new"}) == out
+
+
+def test_write_doc_fails_when_a_marker_is_missing():
+    with pytest.raises(SystemExit, match="drivers:kinds:start"):
+        drivers.write_doc("no markers", {"kinds": "new"})
+
+
+def test_the_document_of_the_repository_is_current():
+    data = yaml.safe_load(drivers.DATA.read_text(encoding="utf-8"))
+    doc = drivers.DOC.read_text(encoding="utf-8")
+    assert drivers.write_doc(doc, drivers.doc_blocks(data)) == doc
+
+
+def test_write_doc_fails_when_the_end_marker_is_missing():
+    with pytest.raises(SystemExit, match="drivers:kinds:end"):
+        drivers.write_doc("<!-- drivers:kinds:start (tools/reports/drivers.py) -->\nold\n", {"kinds": "new"})
+
+
+@pytest.mark.parametrize("doc, code, word", [("prose without markers\n", None, "drivers:"), ("OLD", 1, "stale"), ("CURRENT", 0, "")])
+def test_check_reports_a_stale_document_and_writes_nothing(root, monkeypatch, capsys, doc, code, word):
+    blocks = drivers.doc_blocks(DATA)
+    empty = "".join(f"<!-- drivers:{n}:start (tools/reports/drivers.py) -->\n<!-- drivers:{n}:end -->\n" for n in blocks)
+    text = {"OLD": empty, "CURRENT": drivers.write_doc(empty, blocks)}.get(doc, doc)
+    (root / "doc.md").write_text(text)
+    (root / "stacks.yaml").write_text(yaml.safe_dump(DATA, sort_keys=False))
+    for name, value in (("ROOT", root), ("DOC", root / "doc.md"), ("DATA", root / "stacks.yaml")):
+        monkeypatch.setattr(drivers, name, value)
+    if code is None:
+        with pytest.raises(SystemExit, match=word):
+            drivers.main([])
+    else:
+        assert drivers.main(["--check"]) == code and word in capsys.readouterr().err
+    assert (root / "doc.md").read_text() == text
+
+
+def test_main_writes_the_document_once_and_refuses_a_block_with_problems(root, monkeypatch, capsys):
+    empty = "".join(f"<!-- drivers:{n}:start (tools/reports/drivers.py) -->\n<!-- drivers:{n}:end -->\n" for n in drivers.doc_blocks(DATA))
+    (root / "doc.md").write_text(empty)
+    (root / "stacks.yaml").write_text(yaml.safe_dump(DATA, sort_keys=False))
+    for name, value in (("ROOT", root), ("DOC", root / "doc.md"), ("DATA", root / "stacks.yaml")):
+        monkeypatch.setattr(drivers, name, value)
+    assert drivers.main([]) == 0 and drivers.main(["--check"]) == 0
+    written = (root / "doc.md").read_text()
+    (root / "bench/a.md").unlink()
+    assert drivers.main([]) == 1 and "error: big reduced: bench/a.md does not exist" in capsys.readouterr().err
+    assert (root / "doc.md").read_text() == written

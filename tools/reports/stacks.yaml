@@ -155,6 +155,7 @@ drivers:
       slots:
         base:
           gap: No file on the rig. Swift 1.5 replaced the base as the driver on 2026-10-11.
+          note: The slot is for Qwen3.8-Flash-Next without a fine-tune.
         reduced:
           name: Flash-Next Swift 1.5
           weights: swift-q8t
@@ -197,7 +198,7 @@ drivers:
         sampling: {value: *vendor, origin: "generation_config.json of the pack, not set by the launcher"}
         speed:
           - {context: 32K, prefill_tps: not recorded, cold_ttft_s: 34.6, decode_tps: 81.8, engine: mlx-serve 26.10.3, effort: xhigh, source: bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md}
-          - {context: 128K, prefill_tps: not recorded, cold_ttft_s: 165.7, decode_tps: 74.0, engine: mlx-serve 26.10.3, effort: xhigh, source: bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md}
+          - {context: 128K, prefill_tps: not recorded, cold_ttft_s: 165.7, decode_tps: "74.0", engine: mlx-serve 26.10.3, effort: xhigh, source: bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md}
           - {context: 256K, prefill_tps: not recorded, cold_ttft_s: 350.7, decode_tps: 74.1, engine: mlx-serve 26.10.3, effort: xhigh, note: one run, source: bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md}
       quality:
         - {measure: "Refusals, 200 harmful prompts", reduced: 191, heretic: 0, sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
