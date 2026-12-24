@@ -7,7 +7,8 @@ Checks again before each deletion, and refuses the code when one fails:
   * the scan is from this host and younger than --max-age-h;
   * the code is A or M (never N), the path still exists, and it is under ~/.cache, ~/.local/share, ~/.local/opt,
     ~/.lmstudio or ~/.ollama (Docker Desktop data is never deleted here);
-  * the path is not in the keep file and no running process or open file uses it now.
+  * the path is not in the keep file, not an official driver (rig-drivers/manifest.tsv), and no running process
+    or open file uses it now.
 A Hugging Face model in the shared layout also loses the hub/blobs files that only it uses, with their .refs and
 .lock files. Prints the free space before and after.
 """
@@ -23,6 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rdc  # noqa: E402
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DRIVERS_MANIFEST = os.path.join(SKILL_DIR, "../../../tools/scripts/rig-drivers/manifest.tsv")
 
 
 def check(c: dict, home: str, keep: list, cmds: list, opened: set) -> str:
@@ -73,6 +75,7 @@ def main(argv=None) -> int:
     ap.add_argument("--do", action="store_true", help="delete; without it, only print the plan")
     ap.add_argument("--max-age-h", type=float, default=6)
     ap.add_argument("--keep", default=os.path.join(SKILL_DIR, "keep.txt"))
+    ap.add_argument("--drivers-manifest", default=DRIVERS_MANIFEST, help="manifest.tsv of the official drivers")
     ap.add_argument("--home", default=os.path.expanduser("~"), help="real home; the scan must match it")
     ap.add_argument("--no-proc", action="store_true", help="skip ps and lsof (tests)")
     a = ap.parse_args(argv)
@@ -93,7 +96,7 @@ def main(argv=None) -> int:
     if unknown:
         print("refused: unknown codes " + " ".join(unknown))
         return 2
-    keep = rdc.load_keep(a.keep)
+    keep = rdc.driver_keep(home, a.drivers_manifest) + rdc.load_keep(a.keep)
     cmds, opened, _ = rdc.running(a.no_proc)
     free0, _ = rdc.disk_free(home)
     print("free before: " + rdc.gb(free0))

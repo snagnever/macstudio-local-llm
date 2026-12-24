@@ -133,6 +133,25 @@ def load_keep(path: str, this_host: str = None) -> list:
     return out
 
 
+def driver_keep(home: str, manifest: str = "") -> list:
+    """Keep entries of the official drivers: ~/rig-drivers and the cache folder of each repository in the manifest.
+    Reads the checkout's manifest and the copy installed in ~/rig-drivers. The cache folders hold the links that the
+    launchers load; a repository can also hold other quants, and those are kept with it."""
+    out = [("rig-drivers", "official drivers: ~/rig-drivers (docs/official-drivers.md)")]
+    repos = set()
+    for path in (manifest, os.path.join(home, "rig-drivers/manifest.tsv")):
+        if not path or not os.path.isfile(path):
+            continue
+        for line in open(path, encoding="utf-8"):
+            cols = line.rstrip("\n").split("\t")
+            if not line.startswith("#") and len(cols) >= 2 and "/" in cols[1]:
+                repos.add(cols[1].strip())
+    for repo in sorted(repos):
+        out.append((".cache/huggingface/hub/models--" + repo.replace("/", "--"),
+                    "official driver repository: rig-drivers/manifest.tsv"))
+    return out
+
+
 def keep_reason(path: str, home: str, keep: list):
     rel = os.path.relpath(path, home)
     for glob, reason in keep:

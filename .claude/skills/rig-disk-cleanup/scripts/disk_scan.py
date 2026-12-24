@@ -10,7 +10,8 @@ Candidates: Hugging Face models (both cache layouts), orphan blobs, stalled .inc
 hf-keep entries, Strata, LM Studio and Ollama models, runtimes under ~/.local/opt, the Docker Desktop data, and tool
 caches (~/.cache/*, ~/Library/Caches/*, Xcode DerivedData).
 Rules, first match wins:
-  N  in the keep file; used by a running process or an open file; named by a launcher in <repo>/tools/scripts;
+  N  in the keep file; an official driver (~/rig-drivers and the repositories of its manifest.tsv);
+     used by a running process or an open file; named by a launcher in <repo>/tools/scripts or ~/rig-drivers;
      named by a running campaign's folder; a download still writing (.incomplete changed in the last 10 min).
   M  named in <repo>/docs/models (a documented rollback or option); built on this machine (rig-local--);
      changed in the last --recent-days; a runtime; Docker Desktop (delete it from Docker Desktop).
@@ -31,6 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rdc  # noqa: E402
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DRIVERS_MANIFEST = os.path.join(SKILL_DIR, "../../../tools/scripts/rig-drivers/manifest.tsv")
 
 
 def candidates(home: str, min_bytes: int) -> list:
@@ -112,13 +114,14 @@ def candidates(home: str, min_bytes: int) -> list:
     return out
 
 
-def references(cands: list, repo: str, camps: list) -> None:
+def references(cands: list, repo: str, camps: list, home: str) -> None:
     """Add c['refs'] = {area: [files]} for areas launcher, active, docs, other."""
     areas = []
     if repo:
         areas += [("launcher", [os.path.join(repo, "tools/scripts")]), ("docs", [os.path.join(repo, "docs/models")]),
                   ("other", [repo])]
     areas.insert(0, ("active", camps))
+    areas.insert(0, ("launcher", [os.path.join(home, "rig-drivers")]))
     for c in cands:
         c["refs"] = {}
     seen = set()
@@ -210,6 +213,7 @@ def main(argv=None) -> int:
     ap.add_argument("--repo", default=os.environ.get("RIG_REPO",
                                                      os.path.expanduser("~/LocalProjects/macstudio-local-llm")))
     ap.add_argument("--keep", default=os.path.join(SKILL_DIR, "keep.txt"))
+    ap.add_argument("--drivers-manifest", default=DRIVERS_MANIFEST, help="manifest.tsv of the official drivers")
     ap.add_argument("--json", default=None)
     ap.add_argument("--min-gb", type=float, default=0.1)
     ap.add_argument("--recent-days", type=int, default=14)
@@ -219,8 +223,9 @@ def main(argv=None) -> int:
     repo = os.path.abspath(a.repo) if a.repo and os.path.isdir(a.repo) else ""
     cmds, opened, camps = rdc.running(a.no_proc)
     cands = candidates(home, int(a.min_gb * 2**30))
-    references(cands, repo, camps)
-    classify(cands, home, rdc.load_keep(a.keep), cmds, opened, a.recent_days)
+    references(cands, repo, camps, home)
+    keep = rdc.driver_keep(home, a.drivers_manifest) + rdc.load_keep(a.keep)
+    classify(cands, home, keep, cmds, opened, a.recent_days)
     free, total = rdc.disk_free(home)
     print(render(cands, home, free, total, camps))
     if a.json:
