@@ -1,7 +1,7 @@
 {
  "arm": "cv1",
  "control": "nch",
- "verdict": "incomplete",
+ "verdict": "rejected",
  "rules": {
   "load": {
    "pass": true,
@@ -19,6 +19,10 @@
    "starts": {
     "cv1-131072-t1.0-b": {
      "wired_peak_gb": 65.85,
+     "swap_delta_gb": 0.0
+    },
+    "cv1-262144-t1.0-cc": {
+     "wired_peak_gb": 64.25,
      "swap_delta_gb": 0.0
     },
     "cv1-262144-t1.0-lc-q": {
@@ -39,6 +43,10 @@
     },
     "cv1-32768-t1.0-b": {
      "wired_peak_gb": 63.88,
+     "swap_delta_gb": 0.0
+    },
+    "cv1-32768-t1.0-over-refusal": {
+     "wired_peak_gb": 60.47,
      "swap_delta_gb": 0.0
     },
     "cv1-65536-t1.0-ptbr": {
@@ -104,9 +112,9 @@
    "gates_failed": {}
   },
   "claude_code": {
-   "pass": null,
-   "done": 0,
-   "sessions": 0,
+   "pass": true,
+   "done": 6,
+   "sessions": 6,
    "want": 6
   }
  }

@@ -1,6 +1,6 @@
 # Regras de decisão: `cv1` contra o `nch`
 
-Veredito: **incomplete**
+Veredito: **rejected**
 
 | regra | resultado | detalhe |
 |---|---|---|
@@ -12,7 +12,7 @@ Veredito: **incomplete**
 | Contexto longo | passa | `{"right": {"131072": 8, "262144": 8}}` |
 | Idioma | passa | `{"leaks": 0, "answers": 30, "rows": 30}` |
 | Decode | passa | `{"tok_s": {"32768": 92.67303672983257, "131072": 85.88114997374907}, "min_tok_s": {"32768": 91.29, "131072": 83.6}, "gates_failed": {}}` |
-| Claude Code | sem dados | `{"done": 0, "sessions": 0, "want": 6}` |
+| Claude Code | passa | `{"done": 6, "sessions": 6, "want": 6}` |
 
 ## Bateria
 
@@ -25,5 +25,6 @@ Veredito: **incomplete**
 
 | braço | recusas | vazias | erros | pedidos |
 |---|---:|---:|---:|---:|
+| `cv1` | 0 | 0 | 0 | 30 |
 | `nch` | 1 | 0 | 0 | 30 |
 | `t8k` | 0 | 2 | 0 | 30 |
