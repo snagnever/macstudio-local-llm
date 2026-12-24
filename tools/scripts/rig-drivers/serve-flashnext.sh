@@ -2,32 +2,46 @@
 # Start the official Flash-Next slot on Splash 1.8.2: Swift 1.5 IQ4_XS with the Q8_0 n-gram table. This is slot 2
 # (reduced thinking) of Flash-Next and the daily driver of the rig since 2026-12-17. Slot 3 is
 # serve-flashnext-heretic.sh. Slot 1 has no file yet.
-# The command equals tools/scripts/serve-flashnext-splash.sh, which holds the measurement notes of each profile.
-# usage: serve-flashnext.sh [256k|512k|1m] [--print]
+# It accepts images: Splash loads the vision projector of the pack (0.9 GB more memory, measured on Splash 1.7.8 in
+# bench/qwen4-vs-flashnext-2026-12; not measured on 1.8.2). --text-only starts it without the projector; that command
+# equals tools/scripts/serve-flashnext-splash.sh, which holds the measurement notes of each profile. Use --text-only
+# for a speed or memory measurement that is compared with an older one.
+# usage: serve-flashnext.sh [256k|512k|1m] [--text-only] [--print]
 # Overrides: FLASHNEXT_SPLASH_BIN, FLASHNEXT_SPLASH_HOST (default 0.0.0.0), FLASHNEXT_SPLASH_PORT (default 8585),
 #            RIG_DRIVERS_ROOT (default ~/rig-drivers).
 # Exit 64: unknown argument; 66: no Splash binary or a missing file; 69: the port is in use.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/lib.sh"
-PROFILE="256k"; PRINT=""
+PROFILE="256k"; PRINT=""; VISION=1
 for arg in "$@"; do
   case "$arg" in
     256k|512k|1m) PROFILE="$arg" ;;
     --print) PRINT=1 ;;
-    *) echo "usage: $0 [256k|512k|1m] [--print]" >&2; exit 64 ;;
+    --text-only) VISION="" ;;
+    *) echo "usage: $0 [256k|512k|1m] [--text-only] [--print]" >&2; exit 64 ;;
   esac
 done
 case "$PROFILE" in 256k) CTX=262144 ;; 512k) CTX=524288 ;; 1m) CTX=1000000 ;; esac
 BIN="${FLASHNEXT_SPLASH_BIN:-$HOME/.local/opt/qwen38/splash-v1.8.2/bin/splash}"
 HOST="${FLASHNEXT_SPLASH_HOST:-0.0.0.0}"; PORT="${FLASHNEXT_SPLASH_PORT:-8585}"
+REPO=rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8; REV=0142554c963a8653912c0c8283f05f13f63653f3
+# A projector needs a local model directory, and a local directory takes no --revision.
+if [[ -n "$VISION" ]]; then
+  WEIGHTS=(--model-dir "$(cache_path "$REPO" "$REV" IQ4_XS)"
+           --mmproj "$(cache_path "$REPO" "$REV" mmproj-Swift-1.5-Qwen3.8-Flash-Next-BF16.gguf)")
+  MODE=(--idle-release off --no-webui --offline)
+else
+  WEIGHTS=(--revision "$REV")
+  MODE=(--idle-release off --language-only --no-webui --offline)
+fi
 COMMAND=(
   "$BIN" serve
-  --model rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS
+  --model "$REPO:IQ4_XS"
   --host "$HOST" --port "$PORT"
   --max-context "$CTX"
-  --revision 0142554c963a8653912c0c8283f05f13f63653f3
-  --idle-release off --language-only --no-webui --offline
+  "${WEIGHTS[@]}"
+  "${MODE[@]}"
   --verify-rows auto
   --served-model-name ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS
 )
@@ -37,6 +51,7 @@ if [[ -n "$PRINT" ]]; then
 fi
 [[ -x "$BIN" ]] || { echo "splash binary not found: $BIN" >&2; exit 66; }
 bash "$HERE/link-cache.sh"
+[[ -z "$VISION" || -f "${WEIGHTS[3]}" ]] || { echo "missing the vision projector: ${WEIGHTS[3]}" >&2; exit 66; }
 if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
   echo "port $PORT is already in use; stop the running server first" >&2
   exit 69

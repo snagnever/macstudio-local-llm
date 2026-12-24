@@ -111,7 +111,7 @@ def test_install_fails_when_a_file_is_in_neither_place(rig):
 ])
 def test_qwen4_launcher_prints_the_measured_command(rig, slot, model, lora):
     tmp, hub, env = rig
-    out = run("serve-qwen4-35b.sh", env, slot, "--print").stdout
+    out = run("serve-qwen4-35b.sh", env, slot, "--text-only", "--print").stdout
     assert f"--model {model} " in out
     assert "--reasoning-effort high" in out and "--offline" in out and "--max-context 262144" in out
     assert "--draft-revision cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7" in out
@@ -126,7 +126,7 @@ def test_qwen4_launcher_refuses_an_unknown_slot(rig):
 
 def test_flashnext_launcher_prints_the_daily_driver_command(rig):
     tmp, hub, env = rig
-    out = run("serve-flashnext.sh", env, "--print").stdout
+    out = run("serve-flashnext.sh", env, "--text-only", "--print").stdout
     assert "--model rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS " in out
     assert "--revision 0142554c963a8653912c0c8283f05f13f63653f3" in out
     assert "--served-model-name ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS" in out

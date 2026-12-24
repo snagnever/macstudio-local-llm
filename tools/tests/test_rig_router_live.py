@@ -1,0 +1,302 @@
+"""The real config.yaml on the real LiteLLM, with stand-ins for Splash, LM Studio and ChatGPT on this machine.
+
+It needs a venv made from requirements.lock (README.md, "Update"), and is skipped without one:
+  ROUTER_TEST_VENV=/path/to/venv python3 -m pytest tools/tests/test_rig_router_live.py
+The router runs in its sandbox with every remote address blocked, so no request leaves this machine.
+"""
+import base64
+import json
+import os
+import socket
+import subprocess
+import threading
+import time
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+SRC = Path(__file__).resolve().parents[1] / "scripts" / "rig-router"
+VENV = os.environ.get("ROUTER_TEST_VENV")
+pytestmark = pytest.mark.skipif(not VENV, reason="ROUTER_TEST_VENV is not set")
+FLASH = "rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS"
+QWEN4 = "Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF:Q8_0"
+HERETIC = "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF:UD-Q8_K_XL"
+KEY = "sk-test-only-key"
+
+
+class Stub(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self):
+        super().__init__(("127.0.0.1", 0), Handler)
+        self.loaded, self.delay, self.seen, self.status = set(), 0, [], 200
+        threading.Thread(target=self.serve_forever, daemon=True).start()
+
+    @property
+    def port(self):
+        return self.server_address[1]
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def answer(self, status, body, kind="application/json"):
+        data = body.encode() if isinstance(body, str) else json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_POST(self):
+        s = self.server
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        s.seen.append((self.path, body, dict(self.headers)))
+        if s.status != 200:
+            return self.answer(s.status, {"error": {"message": "stub", "code": "frontend_overloaded"}})
+        if body["model"] not in s.loaded:   # the answer of Splash 1.8.2
+            return self.answer(404, {"error": {"message": f"model {body['model']} not found", "code": "model_not_found"}})
+        time.sleep(s.delay)
+        if self.path.endswith("/responses"):
+            return self.answer(200, sse_responses(body["model"]), "text/event-stream")
+        if self.path.endswith("/embeddings"):
+            return self.answer(200, {"object": "list", "model": body["model"], "usage": {"prompt_tokens": 1, "total_tokens": 1},
+                                     "data": [{"object": "embedding", "index": 0, "embedding": [0.5]}]})
+        if body.get("stream"):
+            chunk = {"id": "c", "object": "chat.completion.chunk", "created": 1, "model": body["model"]}
+            parts = [{**chunk, "choices": [{"index": 0, "delta": {"role": "assistant", "content": "ok"}, "finish_reason": None}]},
+                     {**chunk, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]}]
+            return self.answer(200, "".join(f"data: {json.dumps(p)}\n\n" for p in parts) + "data: [DONE]\n\n", "text/event-stream")
+        self.answer(200, {"id": "c", "object": "chat.completion", "created": 1, "model": body["model"],
+                          "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "ok"}}],
+                          "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}})
+
+
+def sse_responses(model):
+    item = {"type": "message", "id": "m", "role": "assistant", "status": "completed",
+            "content": [{"type": "output_text", "text": "cloud", "annotations": []}]}
+    base = {"id": "resp_1", "object": "response", "created_at": 1, "model": model, "output": [], "status": "in_progress",
+            "parallel_tool_calls": True, "tool_choice": "auto", "tools": [], "error": None, "incomplete_details": None,
+            "instructions": None, "metadata": {}, "temperature": 1.0, "top_p": 1.0}
+    done = {**base, "status": "completed", "output": [item],
+            "usage": {"input_tokens": 1, "output_tokens": 1, "total_tokens": 2}}
+    events = [{"type": "response.created", "response": base, "sequence_number": 0},
+              {"type": "response.output_text.delta", "item_id": "m", "output_index": 0, "content_index": 0, "delta": "cloud",
+               "sequence_number": 1},
+              {"type": "response.output_item.done", "output_index": 0, "item": item, "sequence_number": 2},
+              {"type": "response.completed", "response": done, "sequence_number": 3}]
+    return "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events)
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def fake_login():
+    part = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip("=")
+    exp = int(time.time()) + 86400
+    token = ".".join([part({"alg": "none"}), part({"exp": exp}), "x"])
+    return {"access_token": token, "refresh_token": "none", "id_token": token, "expires_at": exp, "account_id": "test"}
+
+
+class Router:
+    def __init__(self, port, splash, studio, cloud, state, log):
+        self.port, self.splash, self.studio, self.cloud, self.state, self.log = port, splash, studio, cloud, state, log
+
+    def call(self, path, body=None, key=KEY):
+        req = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}",
+                                     data=None if body is None else json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
+        try:
+            with urllib.request.urlopen(req, timeout=40) as r:
+                return r.status, r.read().decode(), dict(r.headers)
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode(), dict(e.headers)
+
+    def chat(self, model, **extra):
+        status, text, headers = self.call("/v1/chat/completions",
+                                          {"model": model, "messages": [{"role": "user", "content": "private words"}], **extra})
+        return status, (json.loads(text)["model"] if status == 200 else text), headers
+
+
+@pytest.fixture(scope="session")
+def live(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("router").resolve()
+    splash, studio, cloud = Stub(), Stub(), Stub()
+    root, state, port = tmp / "root", tmp / "state", free_port()
+    (root / "current").mkdir(parents=True)
+    (state / "chatgpt").mkdir(parents=True)
+    (root / "current" / "venv").symlink_to(Path(VENV).resolve())
+    (root / "current" / "sandbox.sb").write_text((SRC / "sandbox.sb").read_text())
+    config = (SRC / "config.yaml").read_text()
+    for old, new in ((":8585/", splash.port), (":8586/", free_port()), (":1234/", studio.port)):
+        assert old in config
+        config = config.replace(old, f":{new}/")
+    (root / "current" / "config.yaml").write_text(config)
+    (state / "client.key").write_text(KEY)
+    (state / "chatgpt" / "auth.json").write_text(json.dumps(fake_login()))
+    studio.loaded = {"text-embedding-nomic-embed-text-v1.5"}
+    cloud.loaded = {"gpt-6.1-terra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-luna"}
+    log = tmp / "router.log"
+    env = {**os.environ, "ROUTER_ROOT": str(root), "ROUTER_STATE": str(state), "ROUTER_PORT": str(port),
+           "ROUTER_HTTPS": "localhost:443", "ROUTER_TEST_CHATGPT_API_BASE": f"http://127.0.0.1:{cloud.port}"}
+    with log.open("w") as out:
+        proc = subprocess.Popen(["/bin/bash", str(SRC / "run-router.sh")], env=env, stdout=out, stderr=out)
+    r = Router(port, splash, studio, cloud, state, log)
+    try:
+        for _ in range(180):
+            if proc.poll() is not None:
+                pytest.fail("the router stopped:\n" + log.read_text()[-3000:])
+            try:
+                if r.call("/health/liveliness")[0] == 200:
+                    break
+            except OSError:
+                pass
+            time.sleep(0.5)
+        else:
+            pytest.fail("the router did not start:\n" + log.read_text()[-3000:])
+        yield r
+    finally:
+        proc.terminate()
+        proc.wait(20)
+
+
+@pytest.fixture
+def router(live):
+    for stub in (live.splash, live.studio, live.cloud):
+        stub.delay, stub.status, stub.seen[:] = 0, 200, []
+    live.splash.loaded = {FLASH}
+    return live
+
+
+@pytest.mark.parametrize("name", ["any", "any-fast", "light", "local", "vision-local", "qwen-flash-next"])
+def test_flash_next_answers_when_it_is_loaded(router, name):
+    assert router.chat(name)[:2] == (200, FLASH)
+    assert router.cloud.seen == []
+
+
+@pytest.mark.parametrize("name", ["any", "any-fast", "light", "local", "vision-local", "qwen4"])
+def test_qwen4_answers_when_only_it_is_loaded(router, name):
+    router.splash.loaded = {QWEN4}
+    assert router.chat(name)[:2] == (200, QWEN4)
+    assert router.cloud.seen == []
+
+
+@pytest.mark.parametrize("name,cloud", [("any", "gpt-6.1-terra"), ("any-fast", "gpt-6.1-terra"), ("light", "gpt-6-luna"),
+                                        ("vision", "gpt-6.1-terra"), ("terra", "gpt-6.1-terra"), ("sol", "gpt-6.2-sol"),
+                                        ("astra", "gpt-6.2-astra"), ("luna", "gpt-6-luna")])
+def test_cloud_answers_when_no_local_model_is_loaded(router, name, cloud):
+    router.splash.loaded = set()
+    status, model, headers = router.chat(name)
+    assert (status, model) == (200, cloud), model
+
+
+@pytest.mark.parametrize("name", ["local", "vision-local", "uncensored", "qwen-flash-next", "qwen4", "qwen4-heretic",
+                                  "qwen-flash-next-heretic"])
+@pytest.mark.parametrize("status", [200, 503])
+def test_local_names_never_reach_the_cloud(router, name, status):
+    router.splash.loaded, router.splash.status = set(), status
+    assert router.chat(name)[0] >= 400
+    assert router.cloud.seen == []
+
+
+def test_uncensored_uses_the_variant_that_runs(router):
+    router.splash.loaded = {HERETIC}        # nothing listens on the port of the Flash-Next variant
+    assert router.chat("uncensored")[:2] == (200, HERETIC)
+
+
+def test_the_fifth_request_of_any_fast_goes_to_the_cloud(router):
+    router.splash.delay = 3
+    with ThreadPoolExecutor(6) as pool:
+        models = list(pool.map(lambda _: router.chat("any-fast")[1], range(6)))
+    assert sorted(models) == ["gpt-6.1-terra"] * 2 + [FLASH] * 4
+
+
+def test_any_waits_for_the_local_model(router):
+    router.splash.delay = 2
+    with ThreadPoolExecutor(6) as pool:
+        assert {router.chat("any")[1] for _ in range(1)} | set(pool.map(lambda _: router.chat("any")[1], range(6))) == {FLASH}
+
+
+def test_a_full_splash_queue_goes_to_the_cloud(router):
+    router.splash.status = 503
+    assert router.chat("any")[:2] == (200, "gpt-6.1-terra")
+
+
+def test_a_model_that_just_started_answers_the_next_request(router):
+    router.splash.loaded = set()
+    for _ in range(4):
+        assert router.chat("any")[1] == "gpt-6.1-terra"
+    router.splash.loaded = {FLASH}
+    assert router.chat("any")[1] == FLASH
+
+
+def test_parameters_and_images_reach_the_local_model(router):
+    image = {"type": "image_url", "image_url": {"url": "data:image/png;base64,iVBORw0KGgo="}}
+    tool = {"type": "function", "function": {"name": "f", "parameters": {"type": "object", "properties": {}}}}
+    status, _, _ = router.call("/v1/chat/completions", {
+        "model": "vision-local", "messages": [{"role": "user", "content": [{"type": "text", "text": "x"}, image]}],
+        "reasoning_effort": "high", "top_k": 20, "temperature": 0.5, "tools": [tool]})
+    assert status == 200
+    body = router.splash.seen[-1][1]
+    assert body["messages"][0]["content"][1] == image
+    assert (body["reasoning_effort"], body["top_k"], body["temperature"], body["tools"]) == ("high", 20, 0.5, [tool])
+
+
+def test_streaming_names_the_model_that_answers(router):
+    for loaded, model in (({FLASH}, FLASH), (set(), "gpt-6.1-terra")):
+        router.splash.loaded = loaded
+        status, text, _ = router.call("/v1/chat/completions",
+                                      {"model": "any", "stream": True, "messages": [{"role": "user", "content": "x"}]})
+        chunks = [json.loads(line[6:]) for line in text.splitlines() if line.startswith("data: {")]
+        assert status == 200 and {c["model"] for c in chunks} == {model}
+
+
+def test_embeddings(router):
+    assert router.call("/v1/embeddings", {"model": "embed", "input": "x"})[0] == 200
+
+
+def test_a_request_without_the_key_is_refused(router):
+    assert router.call("/v1/models", key="sk-wrong")[0] in (400, 401, 403)
+    assert router.call("/v1/chat/completions", {"model": "any", "messages": []}, key="")[0] in (400, 401, 403)
+    assert router.splash.seen == []
+
+
+@pytest.mark.parametrize("wrap", [lambda u: {"api_base": u}, lambda u: {"base_url": u}, lambda u: {"extra_body": {"api_base": u}},
+                                  lambda u: {"metadata": {"api_base": u}}, lambda u: {"fallbacks": [{"model": "terra", "api_base": u}]}])
+def test_a_caller_cannot_send_the_chatgpt_login_to_a_server_of_its_choice(router, wrap):
+    # LiteLLM refuses the request. The status is 500 and not 400, because the database library is not installed.
+    status, _, _ = router.chat("terra", **wrap(f"http://127.0.0.1:{router.splash.port}"))
+    assert status >= 400
+    assert router.splash.seen == [] and router.cloud.seen == []
+
+
+def test_the_sandbox_hides_the_home_directory_and_blocks_the_network(live):
+    code = ("import os,socket,sys\n"
+            "def blocked(f):\n"
+            "    try: f()\n"
+            "    except PermissionError: return True\n"
+            "    return False\n"
+            "home, state = sys.argv[1:]\n"
+            "print(blocked(lambda: open(home).read()), blocked(lambda: socket.create_connection(('1.1.1.1', 80), 5)),"
+            " blocked(lambda: open('/private/tmp/router-sandbox-test', 'w')), blocked(lambda: open(state + '/x', 'w')))")
+    python = Path(VENV).resolve() / "bin" / "python"
+    out = subprocess.run(["/usr/bin/sandbox-exec", "-D", f"STATE={live.state}", "-D", f"PYTHON={python.resolve().parents[1]}",
+                          "-D", "HTTPS=*:443", "-f", str(SRC / "sandbox.sb"), str(python), "-I", "-c", code,
+                          str(SRC / "config.yaml"), str(live.state)], capture_output=True, text=True)
+    assert out.stdout.split() == ["True", "True", "True", "False"], out.stderr
+
+
+def test_the_log_has_no_prompt_and_no_secret(router):
+    router.chat("any")
+    text = router.log.read_text()
+    login = json.loads((router.state / "chatgpt" / "auth.json").read_text())
+    for secret in ("private words", KEY, login["access_token"]):
+        assert secret not in text
