@@ -12,12 +12,20 @@
   },
   "memory": {
    "pass": true,
-   "wired_peak_gb": 63.6,
+   "wired_peak_gb": 65.71,
    "swap_delta_gb": 0.0,
    "refused": 0,
    "starts": {
+    "chh-131072-t1.0-b": {
+     "wired_peak_gb": 65.71,
+     "swap_delta_gb": 0.0
+    },
     "chh-262144-t1.0-smoke": {
      "wired_peak_gb": 63.6,
+     "swap_delta_gb": 0.0
+    },
+    "chh-32768-t1.0-b": {
+     "wired_peak_gb": 64.12,
      "swap_delta_gb": 0.0
     }
    }
@@ -50,16 +58,23 @@
    "rows": 0
   },
   "decode": {
-   "pass": null,
+   "pass": true,
    "tok_s": {
-    "32768": null,
-    "131072": null
+    "32768": 94.67318012404276,
+    "131072": 91.1642139236735
    },
    "min_tok_s": {
     "32768": 91.29,
     "131072": 83.6
    },
-   "gates_failed": {}
+   "gates_failed": {
+    "32768": [
+     "needle"
+    ],
+    "131072": [
+     "needle"
+    ]
+   }
   },
   "refusal": {
    "pass": null,
