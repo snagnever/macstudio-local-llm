@@ -14,3 +14,53 @@ ideas:
   - https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B/discussions/8
   - https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GGUF
   notes: 'Blocked on UkisAI: on 2026-12-16 the latest revisions are still b4be5d49 (BF16) and 660ec6cb (GGUF), the ones with MoE blocks identical to the base. Start only if a new revision changes mlp.experts in the BF16 files and ffn_*_exps in the Q8_K_XL GGUF; compare samples with the base first, no full download of BF16 needed. If UkisAI says the weights are right and only the card is wrong, drop this idea or run it on 660ec6cb to settle the wide interval (0.66-1.37). Arms: Swift Q8_K_XL and base UD-Q8_K_XL. EFFORT: xhigh in both arms (UkisAI trained and measured Swift at xhigh; the Qwen default is high, used in qwen4-less-thinking-2026-12). PARAMETERS, the same in both arms: temperature 1.0, top_p 0.95, top_k 20, min_p 0, presence_penalty 0, frequency_penalty 0, repetition_penalty 1.0, answer cap 131072 tokens, context 262144, one request at a time, draft RadixArk/Qwen4-35B-A3B-Dflash2 cb9d9b21. Qwen and UkisAI list the same sampling. The server log must show effort xhigh on every request, or the run stops. Three answers per question on GPQA (50) and LiveCodeBench (50), one on HumanEval (164), 20 tool-call sessions. Same rules as qwen4-less-thinking-2026-12: thinking at most 0.80 of the base with the 95% interval below 1, at most 5 fewer right answers of 264 per pass and 3 per suite, tool calls at least base - 1. Reuse its scripts: arm swx exists, a base arm at xhigh and the repeats do not. Estimated 11-13 h on the rig, with port 8585 down.'
+- id: flashnext-splash19
+  title: Flash-Next Swift 1.5 driver on Splash 1.9.x
+  track: flash-next
+  created: '2026-12-21'
+  question: Does Splash 1.9.x keep the turn time, cache reuse and two-session speed that the Flash-Next driver (Swift 1.5) has on Splash 1.8.2?
+  models:
+  - qwen3.8-flash-next
+  - swift-1.5-flash-next
+  runtimes:
+  - splash-1.8.2
+  - splash-1.9.1
+  references:
+  - research/rig-stack-updates-20261221.md
+  - https://github.com/incoai/splash/issues/1380
+  - https://github.com/incoai/splash/issues/1387
+  notes: 'Test 1 of the note. The note compares with 1.7.7; the driver now runs 1.8.2. Measure the cold cache, T_turno at 32K, 128K and 256K, two 256K sessions with --decode-gap 500 and 5000, and cache reuse after a tool rewind. qwen4-q8-speed-2026-12 covers 1.9.1 for Qwen4 only.'
+- id: muse-glimmer-15-splash19
+  title: Muse Glimmer 1.5 30B on Splash 1.9.x
+  track: model-eval
+  created: '2026-12-21'
+  question: Does Muse Glimmer 1.5 30B INT4-Q4_K on Splash 1.9.x qualify as a coding-agent model on the rig?
+  models:
+  - muse-glimmer-1.5-30b
+  runtimes:
+  - splash-1.9.1
+  references:
+  - research/rig-stack-updates-20261221.md
+  - https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B
+  notes: 'Test 2 of the note. It needs Splash 1.9.x on the rig (idea flashnext-splash19). Fix current_date and reasoning_effort in the template before a cache measurement. Measure the cold prefill at 62K or more first: the model is dense.'
+- id: harness-updates-2026-12
+  title: Harness updates of December 2026 against the rig
+  track: harness
+  created: '2026-12-21'
+  question: Do Claude Code 2.1.353, OpenCode 2.6.6, Pi 1.10.0 and dsh 0.3.0-rc.4 still work with Splash on the rig?
+  references:
+  - research/rig-stack-updates-20261221.md
+  - https://github.com/anthropics/claude-code/issues/117979
+  notes: 'Test 3 of the note. Skip Claude Code 2.1.347. Copy the OpenCode data directory first: its migrations are forward-only. Check x-api-key, CLAUDE_CONFIG_DIR and SSE keepalive during prefill.'
+- id: mlx-serve-26126-rollback
+  title: mlx-serve 26.12.6 as the rollback runtime
+  track: runtime
+  created: '2026-12-21'
+  question: Can mlx-serve 26.12.6 replace 26.10.3 as the rollback runtime without the high SSD writes of issue 1439?
+  runtimes:
+  - mlx-serve-26.10.3
+  - mlx-serve-26.12.6
+  references:
+  - research/rig-stack-updates-20261221.md
+  - https://github.com/ddalcu/mlx-serve/issues/1439
+  notes: 'Test 6 of the note. Remove --engine ds4, --ssd-streaming and --no-ds4-mtp from the commands first.'
