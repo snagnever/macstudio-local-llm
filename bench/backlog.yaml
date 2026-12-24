@@ -136,3 +136,20 @@ ideas:
   - https://github.com/harbor-framework/terminal-bench/releases
   - https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview
   notes: 'Priority 6, only for finalists. 63 tasks: harbor run -d terminal-bench/terminal-bench-cpu@4.1.0. The agent limit is 8 h per task, so the worst case passes 500 h; set a lower limit and record it. The NemoChonk card gives 32.8 for NemoChonk-Nano, 24.2 for Flash-Next base and 21.2 for Qwen4. In 7 runs of 2.1 on the rig, 31 of 89 tasks always pass and 16 never pass. Scores of 2.1 and 4.1 do not compare.'
+- id: official-slots-speed
+  title: Prefill and decode speed of every official slot, one protocol
+  track: model-eval
+  created: '2026-12-24'
+  question: What are the cold prefill and the decode speed of each official slot at 32K, 128K and 256K, on the engine of the slot?
+  models:
+  - qwen4-35b-a3b
+  - qwen3.8-flash-next
+  - swift-1.5-flash-next
+  runtimes:
+  - splash-1.8.2
+  - mlx-serve-26.10.3
+  references:
+  - docs/official-drivers.md
+  - reports/official-drivers.html
+  - bench/qwen4-q8-speed-2026-12/
+  notes: 'Fills the "not recorded" cells of the speed tables in reports/official-drivers.html. Packs: slot 2 of Qwen4 (Kvark-Sparkle-2.1 Q8_0), slot 3 of Qwen4 (Heretic v3 UD-Q8_K_XL with the Kvark LoRA), slots 2 and 3 of Flash-Next (Swift 1.5 IQ4_XS with the Q8_0 n-gram table, without and with the Heretic v2 LoRA) on Splash 1.8.2, and the rollback (Swift 1.5 MLX 4.7 bpw) on mlx-serve 26.10.3. bench/qwen4-q8-speed-2026-12 already covers slot 1 of Qwen4 at the same three contexts: do not repeat it, and use its protocol. Slot 1 of Flash-Next has no file on the rig.'

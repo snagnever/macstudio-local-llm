@@ -4667,6 +4667,41 @@
           "href": "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview"
         }
       ]
+    },
+    {
+      "id": "official-slots-speed",
+      "title": "Prefill and decode speed of every official slot, one protocol",
+      "status": "idea",
+      "track": "model-eval",
+      "created": "2026-12-24",
+      "question": "What are the cold prefill and the decode speed of each official slot at 32K, 128K and 256K, on the engine of the slot?",
+      "models": [
+        "qwen4-35b-a3b",
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.8.2",
+        "mlx-serve-26.10.3"
+      ],
+      "notes": "Fills the \"not recorded\" cells of the speed tables in reports/official-drivers.html. Packs: slot 2 of Qwen4 (Kvark-Sparkle-2.1 Q8_0), slot 3 of Qwen4 (Heretic v3 UD-Q8_K_XL with the Kvark LoRA), slots 2 and 3 of Flash-Next (Swift 1.5 IQ4_XS with the Q8_0 n-gram table, without and with the Heretic v2 LoRA) on Splash 1.8.2, and the rollback (Swift 1.5 MLX 4.7 bpw) on mlx-serve 26.10.3. bench/qwen4-q8-speed-2026-12 already covers slot 1 of Qwen4 at the same three contexts: do not repeat it, and use its protocol. Slot 1 of Flash-Next has no file on the rig.",
+      "links": [
+        {
+          "kind": "doc",
+          "label": "docs/official-drivers.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/official-drivers.md"
+        },
+        {
+          "kind": "doc",
+          "label": "reports/official-drivers.html",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/reports/official-drivers.html"
+        },
+        {
+          "kind": "doc",
+          "label": "bench/qwen4-q8-speed-2026-12/",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-q8-speed-2026-12/"
+        }
+      ]
     }
   ]
 }
