@@ -222,6 +222,10 @@ drivers:
         - {label: "Campaign: Heretic v2 as a LoRA", href: bench/flashnext-lora-uncensored-2026-12/results/summary.md}
 
 pages:
+  # The rows and the effort line of this page come from the `drivers` block (stack.driver_page).
+  official-drivers.html:
+    rows: drivers
+    sampling: *vendor
   qwen4-specialist-2026-12.html:
     effort: "Flash-Next Swift 1.5 ran at `xhigh` and Qwen4 at `high`, each at its usual setting. The efforts differ in every comparison on this page."
     sampling: *vendor

@@ -262,12 +262,51 @@ def problems(data: dict, reports: Path) -> list[str]:
     return out
 
 
+def driver_effort(slot: dict) -> str:
+    """The effort of a slot, with its origin when the launcher does not set it."""
+    value, origin = slot["effort"]["value"], slot["effort"]["origin"]
+    return (value if value == "not recorded" else f"`{value}`") + ("" if origin == "launcher" else f", {origin}")
+
+
+def driver_page(drivers: dict) -> dict:
+    """The effort line and the rows of a page that shows every slot of the `drivers` block."""
+    rows, sentences = [], []
+    for driver in drivers["list"]:
+        slots = [(f"slot {k['n']}", f" ({k['label']})", driver["slots"][kind]) for kind, k in drivers["kinds"].items()]
+        slots += [("rollback driver", " (no slot)", driver["rollback"])] if driver.get("rollback") else []
+        slots = [s for s in slots if s[2].get("weights")]
+        efforts: dict[str, list[str]] = {}
+        for short, label, slot in slots:
+            engine, effort = slot.get("engine", driver["engine"]), driver_effort(slot)
+            efforts.setdefault(effort, []).append(short)
+            base = {"weights": slot["weights"], **({"lora": slot["lora"]} if slot.get("lora") else {})}
+            rows.append({"model": f"{driver['name']}, {short}{label}", **base, "engine": engine, "effort": effort})
+            others: dict[tuple, list[str]] = {}  # measures of another engine version than the one the slot runs
+            for m in slot.get("speed") or []:
+                if m["engine"] != engine:
+                    others.setdefault((m["engine"], m["effort"]), []).append(m["context"])
+            rows += [{"model": f"{driver['name']}, {short}, speed at {' and '.join(contexts)}", **base, "engine": e, "effort": f"`{level}`"}
+                     for (e, level), contexts in others.items()]
+        named = [effort + (f" ({', '.join(names)})" if len(efforts) > 1 else "") for effort, names in efforts.items()]
+        sentences.append(f"{driver['name']} runs at {'; '.join(named)}.")
+    return {"effort": " ".join(sentences), "rows": rows}
+
+
+def load(path: Path = DATA) -> dict:
+    """The data file. A page with `rows: drivers` gets its effort and rows from the `drivers` block."""
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    for name, page in data["pages"].items():
+        if page.get("rows") == "drivers":
+            data["pages"][name] = {**driver_page(data["drivers"]), **{k: v for k, v in page.items() if k != "rows"}}
+    return data
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--reports", type=Path, default=ROOT / "reports")
     a = ap.parse_args(argv)
-    data = yaml.safe_load(DATA.read_text(encoding="utf-8"))
+    data = load()
     errors = problems(data, a.reports)
     if errors:
         print("\n".join(f"error: {e}" for e in errors), file=sys.stderr)

@@ -2,32 +2,116 @@
 # requires-python = ">=3.11"
 # dependencies = ["pyyaml"]
 # ///
-"""Write the tables of docs/official-drivers.md from the `drivers` block of tools/reports/stacks.yaml.
+"""Write reports/official-drivers.html and the tables of docs/official-drivers.md from the `drivers` block of stacks.yaml.
 
-usage: uv run tools/reports/drivers.py            write the tables between the `drivers:` markers of the document
-       uv run tools/reports/drivers.py --check    exit 1 if the document is stale
+usage: uv run tools/reports/drivers.py            write the page, and the tables between the `drivers:` markers
+       uv run tools/reports/drivers.py --check    exit 1 if the page or the document is stale
 
+Data: tools/reports/stacks.yaml. stack.py writes the "Full stack" section of the page from the same block.
 A slot names a pack of `catalog.weights`, so its repository, revision, quantization, size and memory are written once.
 A value that no record states is written as "not recorded", never guessed.
 """
 from __future__ import annotations
 
 import argparse
+import html
 import re
 import sys
 from pathlib import Path
 
-import yaml
+import stack
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DATA = HERE / "stacks.yaml"
 MANIFEST = ROOT / "tools/scripts/rig-drivers/manifest.tsv"
 DOC = ROOT / "docs/official-drivers.md"
+PAGE = "official-drivers.html"
+GITHUB = "https://github.com/snagnever/macstudio-local-llm/blob/main/"
 SLOT_HEAD = ["Slot", "Model and version", "Quantization", "Engine", "Disk", "Memory"]
 SPEED_HEAD = ["Slot", "Context", "Cold prefill", "Cold first token", "Decode", "Engine and effort", "Source"]
 MEASURE = ("context", "prefill_tps", "cold_ttft_s", "decode_tps", "engine", "effort", "source")
 NO_RECORD = "not recorded"
+SPEED_NOTE = """<p class="s-note">Each number has its context and the engine version that ran. The campaigns did not use one protocol, so compare two rows only when they cite the same source. "not recorded" means that no campaign measured the slot, or that the cited source does not state the value.</p>
+"""
+QUALITY_NOTE = """<p class="s-note">Each table compares the slots of one driver. The two drivers do not have the same measures and did not run at the same thinking effort. "not run" is a test that the slot did not take.</p>
+"""
+# The tokens and the base classes of reports/qwen4-rig-card.html.
+CSS = """:root{
+  color-scheme: light;
+  --plane:#f9f9f7; --surface:#fcfcfb; --surface-2:#f3f2ee;
+  --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --baseline:#c3c2b7; --border:rgba(11,11,11,0.10);
+  --accent:#2a78d6; --accent-soft:rgba(42,120,214,0.16);
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#7c5cd6;
+  --good:#0aac23; --warn:#fbb315; --crit:#dc3c3d;
+  --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
+    --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --baseline:#383835; --border:rgba(255,255,255,0.10);
+    --accent:#3987e5; --accent-soft:rgba(57,135,229,0.22);
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#9277e6;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
+  --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --baseline:#383835; --border:rgba(255,255,255,0.10);
+  --accent:#3987e5; --accent-soft:rgba(57,135,229,0.22);
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#9277e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--plane); color:var(--ink); font-family:var(--sans); line-height:1.5; -webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+code{font-family:var(--mono); font-size:0.88em; background:var(--surface-2); padding:1px 5px; border-radius:4px}
+.wrap{max-width:1080px; margin:0 auto; padding:32px 16px 64px}
+header.top{display:flex; gap:20px; align-items:flex-start; justify-content:space-between}
+header.top>div{min-width:0}
+h1{font-size:2rem; line-height:1.15; letter-spacing:-0.025em; margin:0; text-wrap:balance; max-width:22ch}
+.sub{color:var(--ink-2); max-width:62ch; margin:10px 0 0; font-size:1.02rem}
+.eyebrow{font-family:var(--mono); font-size:0.72rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); margin:0 0 8px}
+.chips{display:flex; flex-wrap:wrap; gap:6px 8px; margin-top:16px}
+.chip{font-family:var(--mono); font-size:0.74rem; background:var(--surface); border:1px solid var(--border); border-radius:999px; padding:3px 10px; color:var(--ink)}
+.chip .lab{color:var(--muted)}
+button.theme{flex:none; font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); background:var(--surface); border:1px solid var(--border); border-radius:7px; padding:7px 12px; cursor:pointer}
+button.theme:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:4px}
+
+section.block{margin-top:44px; scroll-margin-top:12px}
+h2.sec{font-size:1.25rem; margin:0 0 6px; letter-spacing:-0.015em; text-wrap:balance}
+.block h3{font-size:1rem; margin:20px 0 6px; letter-spacing:-0.01em}
+.s-note{color:var(--ink-2); font-size:0.95rem; margin:0 0 14px; max-width:78ch}
+.foot-note{color:var(--muted); font-size:0.8rem; margin:10px 0 0; max-width:86ch}
+.tbl-scroll{overflow-x:auto; border:1px solid var(--border); border-radius:10px; background:var(--surface)}
+table{border-collapse:collapse; width:100%; font-size:0.85rem}
+th,td{padding:8px 11px; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+th{font-size:0.72rem; letter-spacing:0.03em; color:var(--muted); font-weight:500; border-bottom:1px solid var(--border); background:var(--surface)}
+td{font-family:var(--mono); font-size:0.82rem}
+td:first-child,th:first-child{text-align:left; font-family:var(--sans)}
+tbody tr+tr td{border-top:1px solid var(--border)}
+table.txt td,table.txt th{text-align:left}
+table.txt td{font-family:var(--sans); white-space:normal; vertical-align:top; line-height:1.4; font-size:0.86rem}
+footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
+table:has(th:nth-child(4)){min-width:860px}
+td code,.detail code{overflow-wrap:anywhere}
+td .chip{display:inline-block; margin:4px 4px 0 0; font-size:0.7rem}
+.detail,.links{margin:14px 0 0; padding-left:18px; color:var(--ink-2); font-size:0.88rem; display:grid; gap:8px}
+.detail li,.links li{min-width:0; overflow-wrap:anywhere}
+.detail b{color:var(--ink)}
+.block h3{margin-top:24px}
+"""
+THEME = """<script>
+(function(){
+  var root=document.documentElement,btn=document.getElementById('themeBtn'),modes=['auto','light','dark'],i=0;
+  btn.addEventListener('click',function(){i=(i+1)%3;if(i)root.setAttribute('data-theme',modes[i]);else root.removeAttribute('data-theme');btn.textContent='theme: '+modes[i]});
+})();
+</script>"""
 
 
 def packs(driver: dict) -> list[tuple[str, dict]]:
@@ -216,23 +300,108 @@ def write_doc(doc: str, blocks: dict[str, str]) -> str:
     return doc
 
 
+def link(path: str, label: str) -> str:
+    """A page of reports/ is on the site. Any other file of the repository is on GitHub."""
+    href = path.removeprefix("reports/") if path.startswith("reports/") else GITHUB + path
+    return f'<a href="{html.escape(href)}">{stack.code(label)}</a>'
+
+
+def html_table(head: list[str], rows: list[list[str]]) -> str:
+    """The cells of `rows` are HTML."""
+    body = "\n".join("<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>" for row in rows)
+    return ('<div class="tbl-scroll"><table class="txt">\n<thead><tr>' + "".join(f'<th scope="col">{stack.code(h)}</th>' for h in head)
+            + f"</tr></thead>\n<tbody>\n{body}\n</tbody>\n</table></div>")
+
+
+def html_sources(text: str) -> str:
+    return ", ".join(s if s == "—" else link(s, f"`{s}`") for s in text.split(", "))
+
+
+def block(name: str, title: str, body: str) -> str:
+    return f'<section class="block" id="{name}">\n<h2 class="sec">{stack.code(title)}</h2>\n{body}\n</section>'
+
+
+def html_driver(driver: dict, data: dict) -> str:
+    rows = slot_rows(driver, data)
+    cells = [[stack.code(r["slot"]), stack.code(r["model"]) + "".join(f' <span class="chip">{t}</span>' for t in r["tags"]),
+              *(stack.code(r[k]) for k in ("quant", "engine", "disk", "memory"))] for r in rows]
+    detail = "\n".join(f"<li><b>{stack.code(r['slot'])}:</b> {stack.code(r['detail'])}</li>" for r in rows if r["detail"])
+    return block(driver["id"], driver["name"], html_table(SLOT_HEAD, cells) + f'\n<ul class="detail">\n{detail}\n</ul>')
+
+
+def html_page(data: dict) -> str:
+    """The page without the two blocks of stack.py."""
+    info, machine = data["drivers"], data["catalog"]["machine"]
+    speed, quality, links = [], [], []
+    for driver in info["list"]:
+        name = f"<h3>{stack.code(driver['name'])}</h3>\n"
+        rows = [[stack.code(v) for v in list(r.values())[:-1]] + [html_sources(r["source"])] for r in speed_rows(driver, data)]
+        speed.append(name + html_table(SPEED_HEAD, rows))
+        head, measures = quality_table(driver, data)
+        text = "".join(f'\n<p class="foot-note">{stack.code(measure)}: {stack.code(note)}</p>' for measure, note in notes(driver))
+        quality.append(name + html_table(head, [[stack.code(v) for v in row[:-1]] + [html_sources(row[-1])] for row in measures]) + text)
+        links.append(name + '<ul class="links">\n' + "\n".join(f"<li>{link(x['href'], x['label'])}</li>" for x in driver["links"]) + "\n</ul>")
+    kinds = html_table(["Slot", "Purpose"], [[stack.code(slot_label(k, data)), stack.code(v["purpose"])] for k, v in info["kinds"].items()])
+    about = "Which weights run in each slot of the official drivers, with revision, quantization, engine, size, speed and quality scores."
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Official drivers: the models this Mac Studio serves</title>
+<meta name="description" content="{about}">
+<meta property="og:title" content="Official drivers: the models this Mac Studio serves">
+<meta property="og:description" content="{about}">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/{PAGE}">
+<!-- Generated by tools/reports/drivers.py from the drivers block of tools/reports/stacks.yaml. Do not edit by hand. -->
+<style>
+{CSS}</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div>
+    <p class="eyebrow">{stack.code(machine)} · updated {info["updated"]}</p>
+    <h1>Official drivers of the rig</h1>
+    <p class="sub">A driver is a main model of this machine. Each driver has three slots, and a slot is one set of weights with one launch command. The machine serves one model at a time.</p>
+  </div>
+  <button class="theme" id="themeBtn" type="button">theme: auto</button>
+</header>
+<main>
+{block("slots", "The three slots", kinds)}
+{chr(10).join(html_driver(d, data) for d in info["list"])}
+{block("speed", "Speed", SPEED_NOTE + chr(10).join(speed))}
+{block("quality", "Quality", QUALITY_NOTE + chr(10).join(quality))}
+{block("links", "Reports and model cards", chr(10).join(links))}
+</main>
+<footer>Results from this rig, not vendor numbers. Updated {info["updated"]}.</footer>
+</div>
+{THEME}
+</body>
+</html>
+"""
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
     check = ap.parse_args(argv).check
-    data = yaml.safe_load(DATA.read_text(encoding="utf-8"))
+    data = stack.load(DATA)
     errors = problems(data, ROOT)
     if errors:
         print("\n".join(f"error: {e}" for e in errors), file=sys.stderr)
         return 1
-    old = DOC.read_text(encoding="utf-8")
-    new = write_doc(old, doc_blocks(data))
-    if new != old and check:
-        print("error: docs/official-drivers.md is stale; run: uv run tools/reports/drivers.py", file=sys.stderr)
+    page = ROOT / "reports" / PAGE
+    files = [("docs/official-drivers.md", DOC, write_doc(DOC.read_text(encoding="utf-8"), doc_blocks(data))),
+             (f"reports/{PAGE}", page, stack.render(html_page(data), data["pages"][PAGE], data["catalog"]))]
+    stale = [(name, path, new) for name, path, new in files if not path.exists() or path.read_text(encoding="utf-8") != new]
+    if check and stale:
+        print("\n".join(f"error: {name} is stale; run: uv run tools/reports/drivers.py" for name, _, _ in stale), file=sys.stderr)
         return 1
-    if new != old:
-        DOC.write_text(new, encoding="utf-8")
-    print(f"docs/official-drivers.md: {'updated' if new != old else 'current'}")
+    for _, path, new in stale:
+        path.write_text(new, encoding="utf-8")
+    print(f"{len(files)} files, {len(stale)} updated")
     return 0
 
 

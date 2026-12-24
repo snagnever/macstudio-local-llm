@@ -174,31 +174,67 @@ def test_write_doc_fails_when_the_end_marker_is_missing():
         drivers.write_doc("<!-- drivers:kinds:start (tools/reports/drivers.py) -->\nold\n", {"kinds": "new"})
 
 
-@pytest.mark.parametrize("doc, code, word", [("prose without markers\n", None, "drivers:"), ("OLD", 1, "stale"), ("CURRENT", 0, "")])
-def test_check_reports_a_stale_document_and_writes_nothing(root, monkeypatch, capsys, doc, code, word):
-    blocks = drivers.doc_blocks(DATA)
-    empty = "".join(f"<!-- drivers:{n}:start (tools/reports/drivers.py) -->\n<!-- drivers:{n}:end -->\n" for n in blocks)
-    text = {"OLD": empty, "CURRENT": drivers.write_doc(empty, blocks)}.get(doc, doc)
-    (root / "doc.md").write_text(text)
-    (root / "stacks.yaml").write_text(yaml.safe_dump(DATA, sort_keys=False))
-    for name, value in (("ROOT", root), ("DOC", root / "doc.md"), ("DATA", root / "stacks.yaml")):
-        monkeypatch.setattr(drivers, name, value)
-    if code is None:
-        with pytest.raises(SystemExit, match=word):
-            drivers.main([])
-    else:
-        assert drivers.main(["--check"]) == code and word in capsys.readouterr().err
-    assert (root / "doc.md").read_text() == text
+PAGES = {"pages": {"official-drivers.html": {"rows": "drivers", "sampling": "temperature 1.0"}}, "without_stack": {}}
 
 
-def test_main_writes_the_document_once_and_refuses_a_block_with_problems(root, monkeypatch, capsys):
-    empty = "".join(f"<!-- drivers:{n}:start (tools/reports/drivers.py) -->\n<!-- drivers:{n}:end -->\n" for n in drivers.doc_blocks(DATA))
-    (root / "doc.md").write_text(empty)
-    (root / "stacks.yaml").write_text(yaml.safe_dump(DATA, sort_keys=False))
+@pytest.fixture
+def repo(root, monkeypatch):
+    """A repository with an empty document and no page yet."""
+    (root / "reports").mkdir()
+    (root / "doc.md").write_text("".join(f"<!-- drivers:{n}:start (tools/reports/drivers.py) -->\n<!-- drivers:{n}:end -->\n" for n in drivers.doc_blocks(DATA)))
+    (root / "stacks.yaml").write_text(yaml.safe_dump({**DATA, **PAGES}, sort_keys=False))
     for name, value in (("ROOT", root), ("DOC", root / "doc.md"), ("DATA", root / "stacks.yaml")):
         monkeypatch.setattr(drivers, name, value)
-    assert drivers.main([]) == 0 and drivers.main(["--check"]) == 0
-    written = (root / "doc.md").read_text()
-    (root / "bench/a.md").unlink()
+    return root
+
+
+def test_check_names_each_stale_file_and_writes_nothing(repo, capsys):
+    before = (repo / "doc.md").read_text()
+    assert drivers.main(["--check"]) == 1
+    err = capsys.readouterr().err
+    assert "error: docs/official-drivers.md is stale" in err and "error: reports/official-drivers.html is stale" in err
+    assert (repo / "doc.md").read_text() == before and not (repo / "reports/official-drivers.html").exists()
+
+
+def test_main_writes_both_files_and_a_second_run_changes_nothing(repo):
+    files = [repo / "doc.md", repo / "reports/official-drivers.html"]
+    assert drivers.main([]) == 0
+    first = [f.read_text() for f in files]
+    assert drivers.main(["--check"]) == 0 and drivers.main([]) == 0 and [f.read_text() for f in files] == first
+    assert 'id="model-stack"' in first[1] and "Big &amp; Co, slot 2 (Reduced thinking)" in first[1]
+
+
+def test_a_missing_marker_or_a_problem_stops_before_any_write(repo, capsys):
+    (repo / "bench/a.md").unlink()
     assert drivers.main([]) == 1 and "error: big reduced: bench/a.md does not exist" in capsys.readouterr().err
-    assert (root / "doc.md").read_text() == written
+    (repo / "bench/a.md").write_text("x")
+    (repo / "doc.md").write_text("prose without markers\n")
+    with pytest.raises(SystemExit, match="drivers:kinds:start"):
+        drivers.main([])
+    assert (repo / "doc.md").read_text() == "prose without markers\n" and not (repo / "reports/official-drivers.html").exists()
+
+
+stack = drivers.stack
+
+
+def test_the_page_has_the_sections_in_order_and_escapes_its_text():
+    out = drivers.html_page(DATA)
+    order = [out.index(x) for x in ("<header", "Official drivers of the rig", "</header>", 'id="slots"', 'id="big"', 'id="speed"', 'id="quality"', 'id="links"', "<footer")]
+    assert order == sorted(order)
+    assert "Big &amp; Co" in out and "<code>~/serve.sh &lt;slot&gt;</code>" in out
+    assert ">daily driver<" in out and ">no safety<" in out and "No file on the rig." in out
+    assert "not recorded" in out and "41.8 GB (Splash 1.0)" in out and "2026-12-23" in out
+
+
+def test_the_page_of_the_repository_is_current():
+    data = stack.load()
+    page = (drivers.ROOT / "reports" / drivers.PAGE).read_text(encoding="utf-8")
+    assert stack.strip(page) == drivers.html_page(data)
+
+
+def test_a_link_leaves_the_site_only_for_a_file_outside_reports():
+    data = copy.deepcopy(DATA)
+    data["drivers"]["list"][0]["links"] = [{"label": "R", "href": "reports/r.html"}, {"label": "Card", "href": "docs/models/big.md"}]
+    out = drivers.html_page(data)
+    assert '<a href="r.html">R</a>' in out
+    assert '<a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/big.md">Card</a>' in out
