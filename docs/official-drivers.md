@@ -190,8 +190,10 @@ planned for Flash-Next slot 3 was removed).
 ## How to change a slot
 
 1. Measure the candidate in a campaign under `bench/`, against the current file of the slot.
-2. The user decides. Record the decision in this document and in the model card.
-3. Add the files to `tools/scripts/rig-drivers/manifest.tsv` and the launch command to the launcher.
+2. The user decides. Record the decision in the `drivers` block of `tools/reports/stacks.yaml`, in the prose of this
+   document and in the model card. Run `uv run tools/reports/drivers.py`.
+3. Add the files to `tools/scripts/rig-drivers/manifest.tsv` and the launch command to the launcher. The test of
+   `tools/reports/tests/test_drivers.py` fails until the revisions of `manifest.tsv` and of the block agree.
 4. Run `tools/scripts/rig-drivers/install.sh` on the rig. It moves the new files and writes the links.
 5. Remove the replaced files only when the user asks for it.
 
