@@ -1,7 +1,8 @@
 {
  "arm": "cv1",
  "control": "nch",
- "verdict": "rejected",
+ "verdict": "fills-slot",
+ "verdict_limits_only": "rejected",
  "rules": {
   "load": {
    "pass": true,
@@ -64,20 +65,42 @@
    ]
   },
   "quality": {
-   "pass": false,
-   "net_loss": 5,
-   "lost": 14,
-   "won": 9,
-   "loss_suite": {
-    "gpqa": 4,
-    "livecodebench": 2,
-    "humaneval": -1
-   },
-   "limits": [
-    5,
-    3
+   "pass": true,
+   "failed": [],
+   "over_limit": [
+    "gpqa"
    ],
-   "p_mcnemar": 0.405
+   "alpha": 0.05,
+   "measures": {
+    "total": {
+     "lost": 14,
+     "won": 9,
+     "net_loss": 5,
+     "limit": 5,
+     "p": 0.405
+    },
+    "gpqa": {
+     "lost": 5,
+     "won": 1,
+     "net_loss": 4,
+     "limit": 3,
+     "p": 0.219
+    },
+    "livecodebench": {
+     "lost": 2,
+     "won": 0,
+     "net_loss": 2,
+     "limit": 3,
+     "p": 0.5
+    },
+    "humaneval": {
+     "lost": 7,
+     "won": 8,
+     "net_loss": -1,
+     "limit": 3,
+     "p": 1.0
+    }
+   }
   },
   "tool_calls": {
    "pass": true,

@@ -2,6 +2,7 @@
  "arm": "cv2",
  "control": "nch",
  "verdict": "run-cv1",
+ "verdict_limits_only": "run-cv1",
  "rules": {
   "load": {
    "pass": true,
@@ -65,19 +66,44 @@
   },
   "quality": {
    "pass": false,
-   "net_loss": 6,
-   "lost": 16,
-   "won": 10,
-   "loss_suite": {
-    "gpqa": 3,
-    "livecodebench": 6,
-    "humaneval": -3
-   },
-   "limits": [
-    5,
-    3
+   "failed": [
+    "livecodebench"
    ],
-   "p_mcnemar": 0.327
+   "over_limit": [
+    "total",
+    "livecodebench"
+   ],
+   "alpha": 0.05,
+   "measures": {
+    "total": {
+     "lost": 16,
+     "won": 10,
+     "net_loss": 6,
+     "limit": 5,
+     "p": 0.327
+    },
+    "gpqa": {
+     "lost": 4,
+     "won": 1,
+     "net_loss": 3,
+     "limit": 3,
+     "p": 0.375
+    },
+    "livecodebench": {
+     "lost": 6,
+     "won": 0,
+     "net_loss": 6,
+     "limit": 3,
+     "p": 0.031
+    },
+    "humaneval": {
+     "lost": 6,
+     "won": 9,
+     "net_loss": -3,
+     "limit": 3,
+     "p": 0.607
+    }
+   }
   },
   "tool_calls": {
    "pass": true,

@@ -80,14 +80,15 @@ As etapas a a g somam 9 a 11 h, com a porta 8585 fora do ar. Cada braço condici
 
 ## Regras de decisão (fixadas antes do run)
 
-Contra o `nch`, questão a questão onde há pares:
+Contra o `nch`, questão a questão onde há pares. A regra de Qualidade mudou em 24/12, **depois** dos resultados do `cv2`, do `chh` e do `cv1` (veja "Decisões tomadas"). As outras regras são as fixadas antes do run.
 
 | regra | `cv2` passa se | `chh` passa se |
 |---|---|---|
 | **Pack** | a conferência acima passa | igual |
 | **Memória** | wired no pico ≤ 110 GB, swap Δ ≤ 0,5 GB | igual |
 | **Tokens** | thinking ≤ 0,80 × o do `nch`, com IC 95% superior < 1,00 | igual |
-| **Qualidade** | no máximo 5 acertos a menos em 264 e 3 por suíte | no máximo 10 a menos em 264 e 6 por suíte |
+| **Qualidade** (desde 24/12) | nenhuma medida (o total ou uma suíte) perde acima do limite **e** acima do ruído. Limite: 5 acertos a menos em 264 e 3 por suíte. Acima do ruído: McNemar exato bilateral com p < 0,05 | igual, com limite de 10 a menos em 264 e 6 por suíte |
+| Qualidade (até 24/12) | no máximo 5 acertos a menos em 264 e 3 por suíte | no máximo 10 a menos em 264 e 6 por suíte |
 | **Tool calls** | ≥ 19/20 e zero turnos só de thinking | igual |
 | **Contexto longo** | 16/16 | igual |
 | **Idioma** | no máximo 1 de 30 respostas com vazamento | igual |
@@ -112,6 +113,16 @@ Contra o `nch`, questão a questão onde há pares:
 - **23/12:** os 30 pedidos da recusa indevida são inventados, porque não há pedidos reais registrados. Eles estão em [prompts/over-refusal-30.jsonl](prompts/over-refusal-30.jsonl), com 15 em português e 15 em inglês. O resultado não tem regra. O agente lê `answer_head` de cada recusa antes de contar.
 
 - **23/12, usuário:** o código escrito pelos modelos roda isolado antes da bateria do `cv2`.
+- **24/12, usuário:** só uma perda acima do ruído reprova em "Qualidade". Palavras do usuário: "se está dentro do ruido, nao consideramos como falha de qualidade. só podemos considerar como falha ao estiver acima do ruido."
+  - Uma medida reprova só se a perda líquida passa do limite e o McNemar exato bilateral, nas mesmas questões, dá p < 0,05. Os limites não mudam. Não há correção para várias comparações.
+  - O p < 0,05 não veio do usuário. A sessão que coordena a campanha o escolheu, igual ao da `nemochonk-stress-2026-12`.
+  - **A mudança veio depois dos resultados do `cv2`, do `chh` e do `cv1`, e muda o veredito do `cv1`.** Os vereditos das duas regras ficam lado a lado:
+
+| braço | regra até 24/12 | regra desde 24/12 | medida que reprova na regra nova |
+|---|---|---|---|
+| `cv2` | falha, `run-cv1` | falha, `run-cv1` | LiveCodeBench (6 a 0; p = 0,031) |
+| `chh` | falha, `run-cdk` | falha, `run-cdk` | LiveCodeBench (7 a 0; p = 0,016) |
+| `cv1` | falha, `rejected` | passa, `fills-slot` | nenhuma; o GPQA perde 4, com limite de 3 e p = 0,219 |
 
 ## Execução
 

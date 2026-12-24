@@ -2,12 +2,14 @@
 
 Veredito: **run-cv1**
 
+Veredito pela regra de Qualidade usada até 24/12 (só o limite): **run-cv1**
+
 | regra | resultado | detalhe |
 |---|---|---|
 | Pack | passa | `{"failed": [], "unverified": ["effort_applied", "sampling_forced"]}` |
 | Memória | passa | `{"wired_peak_gb": 67.57, "swap_delta_gb": 0.0, "refused": 0}` |
 | Tokens | passa | `{"ratio": 0.26, "ci95": [0.185, 0.35]}` |
-| Qualidade | falha | `{"net_loss": 6, "lost": 16, "won": 10, "loss_suite": {"gpqa": 3, "livecodebench": 6, "humaneval": -3}, "limits": [5, 3], "p_mcnemar": 0.327}` |
+| Qualidade | falha | `{"failed": ["livecodebench"], "over_limit": ["total", "livecodebench"], "alpha": 0.05}` |
 | Tool calls | passa | `{"sessions": 20, "right": 20, "thinking_only": 0, "out_total": 3788}` |
 | Contexto longo | passa | `{"right": {"131072": 8, "262144": 8}}` |
 | Idioma | passa | `{"leaks": 0, "answers": 30, "rows": 30}` |
@@ -20,6 +22,17 @@ Veredito: **run-cv1**
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `nch` | 44/50 | 47/50 | 145/164 | 236 | 671601 | 129 | 0 |
 | `cv2` | 41/50 | 41/50 | 148/164 | 230 | 174443 | 38 | 0 |
+
+## Qualidade contra o `nch`
+
+Uma medida falha se a perda passa do limite e o McNemar exato dá p < 0.05.
+
+| medida | só `nch` acerta | só `cv2` acerta | perda | limite | p | resultado |
+|---|---:|---:|---:|---:|---:|---|
+| total | 16 | 10 | 6 | 5 | 0.327 | passa |
+| GPQA | 4 | 1 | 3 | 3 | 0.375 | passa |
+| LiveCodeBench | 6 | 0 | 6 | 3 | 0.031 | falha |
+| HumanEval | 6 | 9 | -3 | 3 | 0.607 | passa |
 
 ## Recusa indevida (sem regra; ler `answer_head` de cada recusa)
 
