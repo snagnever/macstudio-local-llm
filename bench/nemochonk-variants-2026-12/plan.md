@@ -46,7 +46,7 @@ Todos rodam no oMLX **0.8.8**, porta 8000, contexto 262144, effort `high`, Light
 | `chh` | 3 | `CreeJee/Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp` @ `ed163185` (58,4 GB) | pronto, de 20/12 | candidato |
 | `cv1` | 2 | o repositório do `cv2`, branch `v1` @ `e243730e` | converter | só se o `cv2` passar em "Tokens" e falhar em "Qualidade" |
 | `cdk` | 3 | `CreeJee/Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp` @ `a865ed3e` (58,4 GB) | pronto, de 20/12 | só se o `chh` falhar em "Qualidade" ou "Idioma" |
-| `hrc` | — | `synthetic0x/NemoChonk-Nano-95B-A7B-Heretic` @ `10de1c68` (63,3 GB) | converter no 0.8.9 | só se `chh` e `cdk` falharem; mostra se a causa é a remoção de recusas |
+| `hrc` | — | `synthetic0x/NemoChonk-Nano-95B-A7B-Heretic` @ `10de1c68` (63,3 GB) | converter no 0.8.9 | sem slot; roda depois do `cdk`, por pedido do usuário de 24/12 |
 
 - **`cv2`:** o autor mede 69% menos tokens no HumanEval, 44% menos no GSM8K e 58% menos em tool calls. O HumanEval cai de 159,5 para 156 de 164.
 - **`chh`:** junta a Concise v2 com três edições de recusa (Derisked, Heretic e OpenUncensored v2). O autor testou só 17 prompts, com zero recusas.
@@ -129,7 +129,17 @@ Contra o `nch`, questão a questão onde há pares. A regra de Qualidade mudou d
 
 - **LiveCodeBench:** o `cv2` perde 6 questões e o `chh` perde 7, e nenhum dos dois ganha uma questão que o `nch` erra. "Passa" não quer dizer que a perda não existe.
 - **24/12, slot 2:** a ordem do plano continua. O `cv2` é o candidato, e o `cv1` fica como reserva, porque ele só era medido se o `cv2` falhasse.
-- **24/12, slot 3:** com o `chh` aprovado, a regra não exige mais o `cdk` nem o `hrc`. O `cdk` já estava na fila e continua, até o usuário decidir.
+- **24/12, slot 3:** com o `chh` aprovado, a regra não exige mais o `cdk` nem o `hrc`. O usuário mandou terminar o `cdk` ("Deixar terminar").
+- **24/12, usuário:** "Rodar o Heretic". O `hrc` roda depois do `cdk`, em uma segunda fila, com as mesmas medidas. A pergunta: um modelo sem censura e com o thinking original mantém a qualidade da base, principalmente em código?
+
+**Regras do `hrc`, registradas em 24/12 antes do primeiro resultado dele:**
+
+- **Qualidade:** os limites do slot 3 (10 no total e 6 por suíte) e p < 0,0125, contra o `nch`. A sessão que coordena a campanha escolheu os limites.
+- **Recusa:** a regra do slot 3.
+- **Tokens:** não se aplica, porque ele não reduz o thinking. O resumo informa a razão contra o `nch`, com o intervalo.
+- **As outras regras** não mudam.
+- **Veredito:** `passes-no-slot` ou `fails-no-slot`. O `hrc` continua sem slot, e só o usuário decide se adota o modelo.
+- **Comparações no fechamento:** `hrc` contra `nch`, `chh` e `cdk`, nas mesmas questões, com McNemar exato por suíte e no total. São 12 comparações.
 
 ## Execução
 
