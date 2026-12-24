@@ -10,6 +10,7 @@ SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, SCRIPTS)
 import disk_delete  # noqa: E402
 import disk_scan  # noqa: E402
+import rdc  # noqa: E402
 
 OLD = time.time() - 90 * 86400
 SHA = "%064x"
@@ -168,7 +169,6 @@ def test_path_outside_allowed_roots_is_refused(rig, tmp_path):
 
 
 def test_host_prefix_limits_a_keep_line(tmp_path):
-    import rdc
     keep = tmp_path / "keep.txt"
     keep.write_text("macstudio:.cache/a\trig only\n.cache/b\tall hosts\n")
     assert [g for g, _ in rdc.load_keep(str(keep), "macstudio")] == [".cache/a", ".cache/b"]
@@ -347,3 +347,45 @@ def test_home_cache_is_kept_while_its_engine_runs(tmp_path, monkeypatch):
     scan = engine_scan(tmp_path, monkeypatch, cmds=["42 /opt/x/mlx-serve --port 11234"])
     (c,) = scan["caches"]
     assert c["category"] == "N"
+
+
+def test_official_driver_repos_are_kept(tmp_path):
+    """Repositories of the drivers manifest are N, and an old scan cannot delete them either."""
+    home, repo = str(tmp_path / "home"), str(tmp_path / "repo")
+    normal_model(home, "org", "Driver-GGUF")
+    normal_model(home, "org", "Driver-GGUF-other")
+    write(os.path.join(home, ".local/opt/qwen38/splash-v9/bin/splash"))
+    os.makedirs(repo)
+    drivers = os.path.join(home, "rig-drivers")
+    os.makedirs(drivers)
+    with open(os.path.join(drivers, "serve.sh"), "w") as fh:
+        fh.write("exec ~/.local/opt/qwen38/splash-v9/bin/splash\n")
+    out = str(tmp_path / "scan.json")
+    base = ["--home", home, "--no-proc", "--keep", ""]
+    scan_args = base + ["--repo", repo, "--json", out, "--min-gb", "0"]
+
+    def category(name):
+        found = {os.path.basename(c["path"]): c for c in json.load(open(out))["candidates"]}
+        return found[name]
+
+    disk_scan.main(scan_args + ["--drivers-manifest", ""])
+    old = category("models--org--Driver-GGUF")
+    assert old["category"] != "N"
+    assert category("splash-v9")["category"] == "N"  # a launcher in ~/rig-drivers names it
+
+    manifest = str(tmp_path / "manifest.tsv")
+    with open(manifest, "w") as fh:
+        fh.write("# comment\nw/a.gguf\torg/Driver-GGUF\trev\ta.gguf\n")
+    # The scan above is older than the manifest line: delete refuses the code.
+    assert disk_delete.main(["--scan", out, "--drivers-manifest", manifest, "--do"] + base + [old["code"]]) == 1
+    assert os.path.isdir(os.path.join(home, ".cache/huggingface/hub/models--org--Driver-GGUF"))
+
+    disk_scan.main(scan_args + ["--drivers-manifest", manifest])
+    assert category("models--org--Driver-GGUF")["category"] == "N"
+    assert category("models--org--Driver-GGUF-other")["category"] != "N"
+
+    # The installed copy in ~/rig-drivers counts without the checkout's manifest.
+    os.rename(manifest, os.path.join(drivers, "manifest.tsv"))
+    disk_scan.main(scan_args + ["--drivers-manifest", ""])
+    assert category("models--org--Driver-GGUF")["category"] == "N"
+    assert rdc.keep_reason(os.path.join(drivers, "qwen4-35b"), home, rdc.driver_keep(home, ""))

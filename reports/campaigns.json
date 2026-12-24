@@ -22,6 +22,74 @@
   ],
   "campaigns": [
     {
+      "id": "battery-regrade-2026-12",
+      "title": "December quality battery regraded with the fixed graders",
+      "status": "done",
+      "track": "cross-model",
+      "created": "2026-12-23",
+      "started": "2026-12-23",
+      "finished": "2026-12-23",
+      "days": 1,
+      "compute_hours": 0.03,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "How much do the December HumanEval and LiveCodeBench scores change with the fixed graders of bench2.py, and does any campaign verdict change?",
+      "verdict": "Every arm scores higher or the same and no answer flips to fail. One verdict changes: the Quant rule of qwen4-vs-flashnext-2026-12 fails, because Q8 leads Q6 by 3 LiveCodeBench questions instead of 1. The gap is within the noise.",
+      "models": [
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b",
+        "nemochonk-nano-95b-a7b"
+      ],
+      "runtimes": [],
+      "machine": "client",
+      "metrics": [
+        {
+          "name": "answers flipped fail to pass",
+          "value": 172,
+          "unit": "answers",
+          "context": "HumanEval, 20 runs; 0 flipped pass to fail"
+        },
+        {
+          "name": "answers flipped fail to pass",
+          "value": 32,
+          "unit": "answers",
+          "context": "LiveCodeBench, 18 runs; 0 flipped pass to fail"
+        },
+        {
+          "name": "HumanEval",
+          "value": 162,
+          "unit": "of 164",
+          "context": "t8k, the Flash-Next driver (Swift 1.5); 145 before"
+        },
+        {
+          "name": "LiveCodeBench",
+          "value": 50,
+          "unit": "of 50",
+          "context": "t8k, the Flash-Next driver (Swift 1.5); 48 before"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "lcb-regrade-2026-10"
+      ],
+      "superseded_by": null,
+      "notes": "No model ran. The reports and summaries of the regraded campaigns keep the old scores.",
+      "source": "bench/battery-regrade-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/battery-regrade-2026-12/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/regrade-summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/battery-regrade-2026-12/results/regrade-summary.md"
+        }
+      ]
+    },
+    {
       "id": "nemochonk-less-thinking-2026-12",
       "title": "NemoChonk-Nano with less thinking (Mistral-5-Nano-Concise v2) on oMLX 0.8.8",
       "status": "proposed",
@@ -4441,6 +4509,162 @@
           "kind": "reference",
           "label": "github.com",
           "href": "https://github.com/ddalcu/mlx-serve/issues/1439"
+        }
+      ]
+    },
+    {
+      "id": "lcb-hard-100",
+      "title": "LiveCodeBench v6, 100 hard problems, in place of the mixed 50",
+      "status": "idea",
+      "track": "cross-model",
+      "created": "2026-12-23",
+      "question": "Do 100 hard LiveCodeBench v6 problems separate the Flash-Next driver (Swift 1.5), Qwen4-35B-A3B and NemoChonk-Nano, now that the driver scores 50 of 50 on the mixed sample?",
+      "models": [
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b"
+      ],
+      "runtimes": [],
+      "notes": "Priority 1. Release v6 has 350 hard problems. The 12 hard ones of the current sample had 63% right over 18 runs, before the grader fix. bench2.py needs a difficulty filter first. Before the run, check the problems that every arm fails against the statement, because the dataset has invalid tests. The problems end in April 2025, so use the score to compare arms, not as an absolute level. DECISION RULE: paired per question, 95% interval, at least 100 questions. HumanEval stays only as a regression check.",
+      "links": [
+        {
+          "kind": "doc",
+          "label": "bench/battery-regrade-2026-12/results/regrade-summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/battery-regrade-2026-12/results/regrade-summary.md"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/datasets/livecodebench/code_generation_lite"
+        }
+      ]
+    },
+    {
+      "id": "deepswe-pilot",
+      "title": "DeepSWE v1.1 as the main coding-agent test",
+      "status": "idea",
+      "track": "cross-model",
+      "created": "2026-12-23",
+      "question": "Does a fixed subset of 30 to 40 DeepSWE v1.1 tasks run on the rig and separate the Flash-Next driver (Swift 1.5) from Qwen4-35B-A3B?",
+      "models": [
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b"
+      ],
+      "runtimes": [],
+      "notes": "Priority 2. 113 tasks, 3 h limit and 8 GB of RAM each, graded by tests with no LLM judge. The Qwen4 card gives 61.8 for Qwen4, 58.7 for Flash-Next base and 42.2 for Qwen3.8-27B. It needs Pier newer than 0.3.0. Run 3 tasks first: check that the Docker images work on the Mac and measure the time per task. Estimate, with no pilot: 20-30 h per arm. Keep the same --sample-seed in every arm.",
+      "links": [
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/datacurve-ai/deep-swe"
+        },
+        {
+          "kind": "reference",
+          "label": "deepswe.datacurve.ai",
+          "href": "https://deepswe.datacurve.ai/blog/deepswe-v1-1"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/Qwen/Qwen4-35B-A3B"
+        }
+      ]
+    },
+    {
+      "id": "tau-text-ptbr",
+      "title": "tau-bench 2.0 text tasks in Portuguese",
+      "status": "idea",
+      "track": "model-eval",
+      "created": "2026-12-23",
+      "question": "Do the 150 Portuguese text tasks of tau-bench 2.0 separate models that all score 20 of 20 on the tool-call probe, and do they show the language leak of Qwen4?",
+      "models": [
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b"
+      ],
+      "runtimes": [],
+      "notes": "Priority 3. text-v1 has 50 tasks in each of airline, retail and telecom, per language. It needs a second model to simulate the user: choose it before the run, keep it fixed in every arm, and record its cost if it is a paid API. The rig does not hold two large models at once. Check which Portuguese variant the pack uses.",
+      "links": [
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/sierra-research/tau2-bench"
+        }
+      ]
+    },
+    {
+      "id": "longctx-mrcr-oolong",
+      "title": "MRCR 8-needle and OOLONG-real for long context",
+      "status": "idea",
+      "track": "cross-model",
+      "created": "2026-12-23",
+      "question": "Do MRCR with 8 needles and OOLONG-real separate arms that all score 8 of 8 on the current long-context probe at 128K and 256K?",
+      "models": [
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b"
+      ],
+      "runtimes": [],
+      "notes": "Priority 4. Both datasets are open (MIT). Choose samples that fit 262144 tokens with the answer. A cold 256K prefill takes about 5.5 min on the driver, so group the questions that share a context to reuse the cache.",
+      "links": [
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/datasets/openai/mrcr"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/datasets/oolongbench/oolong-real"
+        }
+      ]
+    },
+    {
+      "id": "hle-diamond-text",
+      "title": "HLE-Diamond text sample in place of GPQA",
+      "status": "idea",
+      "track": "model-eval",
+      "created": "2026-12-23",
+      "question": "Does a text-only sample of HLE-Diamond separate models that all score 40 to 46 of 50 on GPQA?",
+      "models": [
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b"
+      ],
+      "runtimes": [],
+      "notes": "Priority 5. The NemoChonk card gives 24.6 for NemoChonk-Nano, 16.3 for Flash-Next base and 11.1 for Qwen4. The user must accept the access terms on Hugging Face. An LLM must match the answers: choose it and keep it fixed. With scores this low, use at least 200 questions.",
+      "links": [
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/datasets/cais/hle-diamond"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview"
+        }
+      ]
+    },
+    {
+      "id": "terminal-bench-41-cpu",
+      "title": "Terminal-Bench 4.1, CPU-only tasks, for finalists",
+      "status": "idea",
+      "track": "cross-model",
+      "created": "2026-12-23",
+      "question": "Does Terminal-Bench 4.1 separate two finalists that tie on Terminal-Bench 2.1, in a run time the rig can afford?",
+      "models": [
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b"
+      ],
+      "runtimes": [],
+      "notes": "Priority 6, only for finalists. 63 tasks: harbor run -d terminal-bench/terminal-bench-cpu@4.1.0. The agent limit is 8 h per task, so the worst case passes 500 h; set a lower limit and record it. The NemoChonk card gives 32.8 for NemoChonk-Nano, 24.2 for Flash-Next base and 21.2 for Qwen4. In 7 runs of 2.1 on the rig, 31 of 89 tasks always pass and 16 never pass. Scores of 2.1 and 4.1 do not compare.",
+      "links": [
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/harbor-framework/terminal-bench/releases"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview"
         }
       ]
     }

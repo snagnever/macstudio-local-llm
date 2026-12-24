@@ -1,0 +1,32 @@
+id: battery-regrade-2026-12
+title: December quality battery regraded with the fixed graders
+status: done
+track: cross-model
+created: '2026-12-23'
+started: '2026-12-23'
+finished: '2026-12-23'
+compute_hours: 0.03
+question: How much do the December HumanEval and LiveCodeBench scores change with the fixed graders of bench2.py, and does any campaign verdict change?
+verdict: 'Every arm scores higher or the same and no answer flips to fail. One verdict changes: the Quant rule of qwen4-vs-flashnext-2026-12 fails, because Q8 leads Q6 by 3 LiveCodeBench questions instead of 1. The gap is within the noise.'
+models: [qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b, nemochonk-nano-95b-a7b]
+runtimes: []
+machine: client
+metrics:
+- {name: answers flipped fail to pass, value: 172, unit: answers, context: "HumanEval, 20 runs; 0 flipped pass to fail"}
+- {name: answers flipped fail to pass, value: 32, unit: answers, context: "LiveCodeBench, 18 runs; 0 flipped pass to fail"}
+- {name: HumanEval, value: 162, unit: of 164, context: "t8k, the Flash-Next driver (Swift 1.5); 145 before"}
+- {name: LiveCodeBench, value: 50, unit: of 50, context: "t8k, the Flash-Next driver (Swift 1.5); 48 before"}
+links:
+  plans:
+  - plan.md
+  summary: results/regrade-summary.md
+  reports: []
+  demos: []
+  prs: []
+  branch: null
+  references: []
+depends_on:
+- lcb-regrade-2026-10
+superseded_by: null
+parts: []
+notes: 'No model ran. The reports and summaries of the regraded campaigns keep the old scores.'
