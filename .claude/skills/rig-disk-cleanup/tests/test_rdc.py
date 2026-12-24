@@ -201,3 +201,149 @@ def test_dry_run_counts_only_exclusive_blobs(rig, capsys):
     out = capsys.readouterr().out
     assert "would delete" in out and "(1.0 GB" not in out
     assert "would free about 0.0 GB" in out  # one 1 MiB blob is exclusive; the shared one stays
+
+
+# Engine KV caches: one folder per run in the checkouts, and the default folders in the home.
+
+def run_dir(repo, run, engine="omlx", cache="cache", old=True):
+    d = os.path.join(repo, "bench/camp/logs", engine, run)
+    write(os.path.join(d, cache, "0", "block.safetensors"), old=old)
+    write(os.path.join(d, "logs/server.log"), 10)
+    write(os.path.join(d, "stats.json"), 10)
+    return d
+
+
+def engine_scan(tmp_path, monkeypatch, cmds=(), opened=(), camps=(), keep_text=""):
+    import rdc
+    home, repo = str(tmp_path / "home"), str(tmp_path / "home/LocalProjects/repo")
+    os.makedirs(repo, exist_ok=True)
+    keep, out = str(tmp_path / "keep.txt"), str(tmp_path / "scan.json")
+    open(keep, "w").write(keep_text)
+    monkeypatch.setattr(rdc, "running", lambda no_proc=False: (list(cmds), set(opened), list(camps)))
+    disk_scan.main(["--home", home, "--repo", repo, "--keep", keep, "--json", out, "--min-gb", "0"])
+    scan = json.load(open(out))
+    return dict(home=home, keep=keep, out=out, scan=scan,
+                caches=[c for c in scan["candidates"] if c["kind"] == "engine-cache"])
+
+
+def test_finished_run_caches_are_one_a_candidate(tmp_path, monkeypatch):
+    repo = str(tmp_path / "home/LocalProjects/repo")
+    a, b = run_dir(repo, "r1"), run_dir(repo, "r2")
+    (c,) = engine_scan(tmp_path, monkeypatch)["caches"]
+    assert c["category"] == "A"
+    assert c["path"] == os.path.join(repo, "bench/camp/logs/omlx")
+    assert c["paths"] == [os.path.join(a, "cache"), os.path.join(b, "cache")]
+    assert c["size"] >= 2 << 20
+
+
+def test_mtplx_session_cache_is_listed(tmp_path, monkeypatch):
+    d = run_dir(str(tmp_path / "home/LocalProjects/repo"), "r1", engine="mtplx", cache="ssd-session-cache")
+    (c,) = engine_scan(tmp_path, monkeypatch)["caches"]
+    assert c["paths"] == [os.path.join(d, "ssd-session-cache")]
+
+
+@pytest.mark.parametrize("how", ["open file", "command line", "written now"])
+def test_live_run_is_kept_apart_from_finished_runs(tmp_path, monkeypatch, how):
+    repo = str(tmp_path / "home/LocalProjects/repo")
+    done, live = run_dir(repo, "r1"), run_dir(repo, "r2", old=how != "written now")
+    real = os.path.realpath(live)
+    scan = engine_scan(tmp_path, monkeypatch,
+                       opened=[real + "/logs/server.log"] if how == "open file" else [],
+                       cmds=["42 omlx serve --base-path " + live] if how == "command line" else [])
+    by = {c["category"]: c["paths"] for c in scan["caches"]}
+    assert by == {"A": [os.path.join(done, "cache")], "N": [os.path.join(live, "cache")]}
+
+
+def test_caches_in_a_checkout_with_a_running_campaign_are_m(tmp_path, monkeypatch):
+    repo = str(tmp_path / "home/LocalProjects/repo")
+    run_dir(repo, "r1")
+    (c,) = engine_scan(tmp_path, monkeypatch, camps=[os.path.join(repo, "bench/other")])["caches"]
+    assert c["category"] == "M" and "pause" in c["reason"]
+
+
+def test_caches_of_every_worktree_are_listed(tmp_path, monkeypatch):
+    import subprocess
+    repo, tree = str(tmp_path / "home/LocalProjects/repo"), str(tmp_path / "home/LocalProjects/tree")
+    os.makedirs(repo)
+    git = ["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com"]
+    subprocess.run(git + ["init", "-q"], check=True)
+    subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", "x"], check=True)
+    subprocess.run(git + ["worktree", "add", "-q", "--detach", tree], check=True)
+    run_dir(repo, "r1")
+    run_dir(tree, "r2")
+    paths = {os.path.realpath(c["path"]) for c in engine_scan(tmp_path, monkeypatch)["caches"]}
+    assert paths == {os.path.realpath(os.path.join(x, "bench/camp/logs/omlx")) for x in (repo, tree)}
+
+
+def test_keep_line_protects_one_run(tmp_path, monkeypatch):
+    repo = str(tmp_path / "home/LocalProjects/repo")
+    run_dir(repo, "r1")
+    kept = run_dir(repo, "r2")
+    scan = engine_scan(tmp_path, monkeypatch,
+                       keep_text="LocalProjects/repo/bench/camp/logs/omlx/r2\tuser said keep\n")
+    assert [c["paths"] for c in scan["caches"] if c["category"] == "N"] == [[os.path.join(kept, "cache")]]
+
+
+def test_delete_removes_only_the_cache_folder(tmp_path, monkeypatch):
+    d = run_dir(str(tmp_path / "home/LocalProjects/repo"), "r1")
+    scan = engine_scan(tmp_path, monkeypatch)
+    code = scan["caches"][0]["code"]
+    assert run_delete(scan, code) == 0 and os.path.isdir(os.path.join(d, "cache"))
+    assert run_delete(scan, code, do=True) == 0
+    assert sorted(os.listdir(d)) == ["logs", "stats.json"]
+
+
+def test_delete_refuses_a_run_that_became_live(tmp_path, monkeypatch):
+    import rdc
+    d = run_dir(str(tmp_path / "home/LocalProjects/repo"), "r1")
+    scan = engine_scan(tmp_path, monkeypatch)
+    monkeypatch.setattr(rdc, "running", lambda no_proc=False: (["42 omlx serve --base-path " + d], set(), []))
+    assert run_delete(scan, scan["caches"][0]["code"], do=True) == 1
+    assert os.path.isdir(os.path.join(d, "cache"))
+
+
+@pytest.mark.parametrize("victim", ["bench/camp/logs/omlx/r1/logs", "bench/camp/results/cache", "bench/camp/logs/omlx/r1"])
+def test_delete_refuses_other_paths_of_a_checkout(tmp_path, monkeypatch, victim):
+    repo = str(tmp_path / "home/LocalProjects/repo")
+    run_dir(repo, "r1")
+    path = os.path.join(repo, victim)
+    os.makedirs(path, exist_ok=True)
+    scan = engine_scan(tmp_path, monkeypatch)
+    scan["caches"][0]["paths"] = [path]
+    json.dump(scan["scan"], open(scan["out"], "w"))
+    assert run_delete(scan, scan["caches"][0]["code"], do=True) == 1
+    assert os.path.isdir(path)
+
+
+def test_symlinked_cache_is_not_listed_and_not_deleted(tmp_path, monkeypatch):
+    repo = str(tmp_path / "home/LocalProjects/repo")
+    d = run_dir(repo, "r1")
+    target = str(tmp_path / "elsewhere")
+    write(os.path.join(target, "x"))
+    os.makedirs(os.path.join(repo, "bench/camp/logs/omlx/r2"))
+    linked = os.path.join(repo, "bench/camp/logs/omlx/r2/cache")
+    os.symlink(target, linked)
+    scan = engine_scan(tmp_path, monkeypatch)
+    assert scan["caches"][0]["paths"] == [os.path.join(d, "cache")]
+    scan["caches"][0]["paths"] = [linked]
+    json.dump(scan["scan"], open(scan["out"], "w"))
+    assert run_delete(scan, scan["caches"][0]["code"], do=True) == 1
+    assert os.path.exists(linked)
+
+
+@pytest.mark.parametrize("rel", [".mlx-serve/kv-cache", ".omlx/cache", ".ds4/engine-updates-kv"])
+def test_home_cache_is_emptied_and_the_folder_stays(tmp_path, monkeypatch, rel):
+    path = str(tmp_path / "home" / rel)
+    write(os.path.join(path, "a/block.safetensors"))
+    scan = engine_scan(tmp_path, monkeypatch)
+    (c,) = scan["caches"]
+    assert (c["category"], c["path"]) == ("A", path)
+    assert run_delete(scan, c["code"], do=True) == 0
+    assert os.listdir(path) == []
+
+
+def test_home_cache_is_kept_while_its_engine_runs(tmp_path, monkeypatch):
+    write(str(tmp_path / "home/.mlx-serve/kv-cache/a"))
+    scan = engine_scan(tmp_path, monkeypatch, cmds=["42 /opt/x/mlx-serve --port 11234"])
+    (c,) = scan["caches"]
+    assert c["category"] == "N"

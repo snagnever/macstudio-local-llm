@@ -23,6 +23,18 @@ DELETE_ROOTS = [".cache", ".local/share", ".local/opt", ".lmstudio", ".ollama", 
                 "Library/Developer/Xcode/DerivedData"]
 
 
+# KV cache that oMLX (cache) and MTPLX (ssd-session-cache) write for one run of a campaign. The launchers create a new
+# run folder on each boot, so the cache of a finished run is never read again. The logs beside it are kept.
+RUN_CACHE = re.compile(r"/bench/[^/]+/logs/(omlx|mtplx)/[^/]+/(cache|ssd-session-cache)$")
+# Default disk caches of the engines, relative to the home -> pattern of the engine's process.
+HOME_CACHES = {
+    ".mlx-serve/kv-cache": re.compile(r"(^|[ /])mlx-serve( |$)"),
+    ".omlx/cache": re.compile(r"(^|[ /])omlx( |$)"),
+    ".ds4/engine-updates-kv": re.compile(r"(^|[ /])ds4[-\w]*( |$)"),
+}
+LIVE_S = 600  # a run whose cache changed in the last 10 min counts as live
+
+
 def gb(n: int) -> str:
     return "%.1f GB" % (n / 2**30)
 
@@ -191,6 +203,52 @@ def in_use(path: str, cmds: list, opened: set) -> str:
         if f == real or f.startswith(pre):
             return "open file: " + f[:80]
     return ""
+
+
+def home_cache(path: str, home: str):
+    """Process pattern of the engine when the path is one of HOME_CACHES, else None."""
+    for rel, engine in HOME_CACHES.items():
+        if os.path.realpath(path) == os.path.join(os.path.realpath(home), rel):
+            return engine
+    return None
+
+
+def is_engine_cache(path: str, home: str) -> bool:
+    """True for a real folder that is a run cache of a checkout under the home, or one of HOME_CACHES."""
+    real = os.path.realpath(path)
+    if os.path.islink(path) or not real.startswith(os.path.realpath(home) + "/"):
+        return False
+    return bool(RUN_CACHE.search(real)) or home_cache(path, home) is not None
+
+
+def cache_hold(path: str, home: str, keep: list, cmds: list, opened: set) -> str:
+    """Why an engine cache must stay (keep file, live run, engine running), or an empty string."""
+    why = keep_reason(path, home, keep)
+    if why:
+        return "keep list: " + why
+    engine = home_cache(path, home)
+    if engine:
+        for c in cmds:
+            if engine.search(c.strip().partition(" ")[2]):
+                return "engine running: " + c.strip()[:80]
+    # The server holds its log open, not the cache files, so look at the whole run folder.
+    use = in_use(path if engine else os.path.dirname(path), cmds, opened)
+    if use:
+        return use
+    return "written in the last 10 min" if now() - tree(path)[1] < LIVE_S else ""
+
+
+def checkouts(repo: str) -> list:
+    """The repo and all its git worktrees, each once."""
+    out = subprocess.run(["git", "-C", repo, "worktree", "list", "--porcelain"], capture_output=True, text=True).stdout
+    roots = [repo] + [l[len("worktree "):] for l in out.splitlines() if l.startswith("worktree ")]
+    seen, uniq = set(), []
+    for r in roots:
+        real = os.path.realpath(r)
+        if real not in seen and os.path.isdir(real):
+            seen.add(real)
+            uniq.append(r)
+    return uniq
 
 
 def text_files(roots: list):

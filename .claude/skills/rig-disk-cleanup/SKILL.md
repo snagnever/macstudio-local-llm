@@ -1,6 +1,6 @@
 ---
 name: rig-disk-cleanup
-description: Use when the Mac Studio rig or the MacBook is low on disk, before a campaign that downloads weights, when a download or a queue's disk guard (DISK_MIN_GB) fails, or when the user asks what can be deleted, for cleanup candidates, or to free space. Covers Hugging Face caches, prefix-cache entries, runtimes under ~/.local/opt, Docker and tool caches.
+description: Use when the Mac Studio rig or the MacBook is low on disk, before a campaign that downloads weights, when a download or a queue's disk guard (DISK_MIN_GB) fails, or when the user asks what can be deleted, for cleanup candidates, or to free space. Covers Hugging Face caches, prefix-cache entries, engine KV caches (oMLX, MTPLX, mlx-serve, ds4), runtimes under ~/.local/opt, Docker and tool caches.
 ---
 
 # Rig disk cleanup
@@ -41,9 +41,25 @@ On the MacBook, pass `--repo` with the path of the checkout or worktree you work
 
 - **A** — nothing outside old campaign results names it, and it can be downloaded or rebuilt.
 - **M** — a doc names it (a rollback or an option), it was built on this machine, it changed in the last 14 days,
-  it is a runtime, or it is Docker Desktop data. Delete an M code only when the user names that code.
+  it is a runtime, it is Docker Desktop data, or it is an engine KV cache in a checkout where a campaign runs. Delete an M code only when the user names that code.
 - **N** — keep: in `keep.txt`, used by a running process or open file, named by a launcher in `tools/scripts`, named
   by a running campaign's folder, or a download still writing. `disk_delete.py` refuses N codes.
+
+## Engine KV caches
+
+The scan lists the KV caches that the engines write to disk, one code for each campaign folder and engine:
+
+| Engine | Folder | Deleted |
+|---|---|---|
+| oMLX | `<checkout>/bench/*/logs/omlx/<run>/cache` | the `cache` folder; the run's logs, settings and stats stay |
+| MTPLX | `<checkout>/bench/*/logs/mtplx/<run>/ssd-session-cache` | the same |
+| mlx-serve, oMLX, ds4 | `~/.mlx-serve/kv-cache`, `~/.omlx/cache`, `~/.ds4/engine-updates-kv` | the contents; the folder stays |
+
+It reads the `--repo` checkout and all its git worktrees. A live run is N: its server has a file open, a command line
+names it, or its cache changed in the last 10 min. The finished runs of a running campaign are M. Delete them in a pause
+of the queue (`idle-gate` in its `start.log`), not during a speed test. If a campaign sets `QWEN38_OMLX_RUN_ID` or
+`QWEN38_MTPLX_RUN_ID` to reuse a cache between boots, add that run folder to `keep.txt` first.
+The Splash caches in `getconf DARWIN_USER_CACHE_DIR` are not listed: no launcher here uses `--persistent-cache`.
 
 ## Traps the scripts handle (do not redo them by hand)
 
@@ -59,8 +75,10 @@ On the MacBook, pass `--repo` with the path of the checkout or worktree you work
 
 - Deleting with `rm -rf` from the scan table instead of `disk_delete.py`: it skips the checks and the blob handling.
 - Reusing an old scan: delete refuses a scan older than 6 h or from another host. Scan again.
-- An A item that the next (not yet running) campaign needs, such as an eval dataset: the scan reads only running
-  campaigns. When the user names the next campaign, grep its `plan.md` for each A item before the delete.
+- An A item that a campaign needs, such as an eval dataset: the scan misses it when the campaign's scripts do not name
+  the dataset (LiveCodeBench in `battery.sh`), and it does not read campaigns that are not running yet. Check the
+  pending lines of the running `queue.txt` too. When the user names the next campaign, grep its `plan.md` for each A
+  item before the delete.
 - Deleting while a campaign downloads: an `.incomplete` file that changed in the last 10 min makes the model N.
 - Docker Desktop data: never delete `~/Library/Containers/com.docker.docker` by hand; use Docker Desktop.
 - When A and M are too small for the need, look outside the scan roots with `du -xhd1 ~ | sort -h` and report;

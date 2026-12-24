@@ -7,14 +7,17 @@ Run it on the machine whose disk you want to clean. From the MacBook, for the ri
   scp -rq .claude/skills/rig-disk-cleanup mac-studio:/tmp/rdc && ssh mac-studio python3 /tmp/rdc/scripts/disk_scan.py --json /tmp/rdc/scan.json
 
 Candidates: Hugging Face models (both cache layouts), orphan blobs, stalled .incomplete downloads, prefix-cache and
-hf-keep entries, Strata, LM Studio and Ollama models, runtimes under ~/.local/opt, the Docker Desktop data, and tool
-caches (~/.cache/*, ~/Library/Caches/*, Xcode DerivedData).
+hf-keep entries, Strata, LM Studio and Ollama models, runtimes under ~/.local/opt, the Docker Desktop data, tool
+caches (~/.cache/*, ~/Library/Caches/*, Xcode DerivedData), and engine KV caches: the run folders of oMLX and MTPLX in
+the repo and all its worktrees, and the default folders of mlx-serve, oMLX and ds4 in the home.
 Rules, first match wins:
   N  in the keep file; an official driver (~/rig-drivers and the repositories of its manifest.tsv);
      used by a running process or an open file; named by a launcher in <repo>/tools/scripts or ~/rig-drivers;
      named by a running campaign's folder; a download still writing (.incomplete changed in the last 10 min).
   M  named in <repo>/docs/models (a documented rollback or option); built on this machine (rig-local--);
      changed in the last --recent-days; a runtime; Docker Desktop (delete it from Docker Desktop).
+  Engine KV caches have their own rule: N for a live run or a running engine, M in a checkout where a campaign runs
+     (delete in a pause of its queue), A for the rest.
   A  everything else: no reference outside old campaign results, and it can be downloaded again.
 A folder whose files share their sha256 names with another model is flagged as a likely APFS clone (`cp -c`):
 deleting it frees little. Codes are numbered by size inside each category; the JSON keeps code -> paths for
@@ -23,6 +26,7 @@ disk_delete.py.
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import os
 import sys
@@ -114,6 +118,35 @@ def candidates(home: str, min_bytes: int) -> list:
     return out
 
 
+def engine_caches(home: str, repo: str, camps: list, keep: list, cmds: list, opened: set, min_bytes: int) -> list:
+    """KV caches of the engines, already classified. One candidate for each engine folder of a campaign and category."""
+    groups = {}  # (folder, category, reason) -> cache folders
+    for root in (rdc.checkouts(repo) if repo else []):
+        busy = any(os.path.realpath(c).startswith(os.path.realpath(root) + "/bench/") for c in camps)
+        for engine, sub in (("omlx", "cache"), ("mtplx", "ssd-session-cache")):
+            for p in sorted(glob.glob(os.path.join(glob.escape(root), "bench/*/logs", engine, "*", sub))):
+                if not rdc.is_engine_cache(p, home) or not os.path.isdir(p):
+                    continue
+                why = rdc.cache_hold(p, home, keep, cmds, opened)
+                cat = "N" if why else "M" if busy else "A"
+                why = why or ("a campaign runs in this checkout: delete in a pause of its queue" if busy
+                              else "KV cache of finished runs: a new boot writes a new folder")
+                groups.setdefault((os.path.dirname(os.path.dirname(p)), cat, why), []).append(p)
+    for rel in rdc.HOME_CACHES:
+        p = os.path.join(home, rel)
+        if os.path.isdir(p) and rdc.is_engine_cache(p, home):
+            why = rdc.cache_hold(p, home, keep, cmds, opened)
+            groups[(p, "N" if why else "A", why or "KV cache: the engine writes it again")] = [p]
+    out = []
+    for (folder, cat, why), paths in groups.items():
+        trees = [rdc.tree(p) for p in paths]
+        size = sum(t[0] for t in trees)
+        if size and size >= min_bytes:
+            out.append(dict(kind="engine-cache", path=folder, paths=paths, size=size, mtime=max(t[1] for t in trees),
+                            tokens=[], note="", refs={}, category=cat, reason=why))
+    return out
+
+
 def references(cands: list, repo: str, camps: list, home: str) -> None:
     """Add c['refs'] = {area: [files]} for areas launcher, active, docs, other."""
     areas = []
@@ -143,6 +176,8 @@ def references(cands: list, repo: str, camps: list, home: str) -> None:
 def classify(cands: list, home: str, keep: list, cmds: list, opened: set, recent_days: int) -> None:
     t = rdc.now()
     for c in cands:
+        if c["kind"] == "engine-cache":  # classified by engine_caches
+            continue
         why = rdc.keep_reason(c["path"], home, keep)
         cat = "N" if why else ""
         if not cat:
@@ -200,6 +235,8 @@ def render(cands: list, home: str, free: int, total: int, camps: list) -> str:
             item = c["path"].replace(home, "~")
             if c["kind"] == "orphan-blobs":
                 item += " (%d files)" % len(c["paths"])
+            elif c["kind"] == "engine-cache" and c["paths"] != [c["path"]]:
+                item += " (cache of %d runs)" % len(c["paths"])
             lines.append("| %s | %s | `%s` | %s | %s |" % (c["code"], rdc.gb(c["size"]), item,
                                                          time.strftime("%Y-%m-%d", time.localtime(c["mtime"]))
                                                          if c["mtime"] else "-", c["reason"].replace("|", "/")))
@@ -225,6 +262,7 @@ def main(argv=None) -> int:
     cands = candidates(home, int(a.min_gb * 2**30))
     references(cands, repo, camps, home)
     keep = rdc.driver_keep(home, a.drivers_manifest) + rdc.load_keep(a.keep)
+    cands += engine_caches(home, repo, camps, keep, cmds, opened, int(a.min_gb * 2**30))
     classify(cands, home, keep, cmds, opened, a.recent_days)
     free, total = rdc.disk_free(home)
     print(render(cands, home, free, total, camps))
