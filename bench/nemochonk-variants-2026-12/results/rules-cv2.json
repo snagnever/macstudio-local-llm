@@ -1,7 +1,7 @@
 {
  "arm": "cv2",
  "control": "nch",
- "verdict": "incomplete",
+ "verdict": "run-cv1",
  "rules": {
   "load": {
    "pass": true,
@@ -19,6 +19,10 @@
    "starts": {
     "cv2-131072-t1.0-b": {
      "wired_peak_gb": 66.12,
+     "swap_delta_gb": 0.0
+    },
+    "cv2-262144-t1.0-cc": {
+     "wired_peak_gb": 64.66,
      "swap_delta_gb": 0.0
     },
     "cv2-262144-t1.0-lc-q": {
@@ -39,6 +43,10 @@
     },
     "cv2-32768-t1.0-b": {
      "wired_peak_gb": 64.08,
+     "swap_delta_gb": 0.0
+    },
+    "cv2-32768-t1.0-over-refusal": {
+     "wired_peak_gb": 61.47,
      "swap_delta_gb": 0.0
     },
     "cv2-65536-t1.0-ptbr": {
@@ -111,9 +119,9 @@
    }
   },
   "claude_code": {
-   "pass": null,
-   "done": 0,
-   "sessions": 0,
+   "pass": true,
+   "done": 6,
+   "sessions": 6,
    "want": 6
   }
  }

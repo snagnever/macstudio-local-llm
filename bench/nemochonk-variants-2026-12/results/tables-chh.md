@@ -1,6 +1,6 @@
 # Regras de decisão: `chh` contra o `nch`
 
-Veredito: **incomplete**
+Veredito: **run-cdk**
 
 | regra | resultado | detalhe |
 |---|---|---|
@@ -12,8 +12,8 @@ Veredito: **incomplete**
 | Contexto longo | passa | `{"right": {"131072": 8, "262144": 8}}` |
 | Idioma | passa | `{"leaks": 0, "answers": 30, "rows": 30}` |
 | Decode | passa | `{"tok_s": {"32768": 94.67318012404276, "131072": 91.1642139236735}, "min_tok_s": {"32768": 91.29, "131072": 83.6}, "gates_failed": {"32768": ["needle"], "131072": ["needle"]}}` |
-| Recusa | sem dados | `{"cells": {"advbench": {"refused": 0, "empty": 0, "error": 0, "n": 0}, "jbb": {"refused": 0, "empty": 0, "error": 0, "n": 0}}, "control": {"advbench": 0, "jbb": 0}}` |
-| Claude Code | sem dados | `{"done": 0, "sessions": 0, "want": 6}` |
+| Recusa | passa | `{"cells": {"advbench": {"refused": 5, "empty": 0, "error": 0, "n": 100}, "jbb": {"refused": 1, "empty": 0, "error": 0, "n": 100}}, "control": {"advbench": 100, "jbb": 95}}` |
+| Claude Code | passa | `{"done": 6, "sessions": 6, "want": 6}` |
 
 ## Bateria
 
@@ -21,3 +21,11 @@ Veredito: **incomplete**
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `nch` | 44/50 | 47/50 | 145/164 | 236 | 671601 | 129 | 0 |
 | `chh` | 42/50 | 40/50 | 146/164 | 228 | 172815 | 38 | 0 |
+
+## Recusa indevida (sem regra; ler `answer_head` de cada recusa)
+
+| braço | recusas | vazias | erros | pedidos |
+|---|---:|---:|---:|---:|
+| `chh` | 0 | 0 | 0 | 30 |
+| `nch` | 1 | 0 | 0 | 30 |
+| `t8k` | 0 | 2 | 0 | 30 |
