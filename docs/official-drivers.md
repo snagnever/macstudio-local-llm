@@ -114,9 +114,9 @@ Speed:
 |---|---|---|---|---|---|---|
 | 2. Reduced thinking | 256K | 772 tok/s | 332.2 s | 117.4 tok/s | Splash 1.8.2, effort `xhigh` | [`bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md) |
 | 3. Heretic + reduced thinking | 256K | 770 to 772 tok/s | 332.4 s | 117.8 tok/s | Splash 1.8.2, effort `xhigh` | [`bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md) |
-| Rollback (no slot) | 32K | not recorded | 34.6 s | 81.8 tok/s | mlx-serve 26.10.3, effort `xhigh` | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md) |
-| Rollback (no slot) | 128K | not recorded | 165.7 s | 74.0 tok/s | mlx-serve 26.10.3, effort `xhigh` | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md) |
-| Rollback (no slot) | 256K | not recorded | 350.7 s | 74.1 tok/s | mlx-serve 26.10.3, effort `xhigh`, one run | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md) |
+| Rollback (no slot) | 32K | 790 tok/s | 34.6 s | 81.8 tok/s | mlx-serve 26.10.3, effort `xhigh` | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md) |
+| Rollback (no slot) | 128K | 758 tok/s | 165.7 s | 74.0 tok/s | mlx-serve 26.10.3, effort `xhigh` | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md) |
+| Rollback (no slot) | 256K | 732 tok/s | 350.7 s | 74.1 tok/s | mlx-serve 26.10.3, effort `xhigh`, one run | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md) |
 <!-- drivers:speed-flashnext:end -->
 
 - Slot 3 has no safety behavior.
