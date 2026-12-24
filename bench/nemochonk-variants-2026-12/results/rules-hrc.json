@@ -1,0 +1,96 @@
+{
+ "arm": "hrc",
+ "control": "nch",
+ "verdict": "incomplete",
+ "verdict_before": {
+  "limits_only": "incomplete",
+  "p05": "incomplete"
+ },
+ "rules": {
+  "load": {
+   "pass": true,
+   "failed": [],
+   "unverified": [
+    "effort_applied"
+   ]
+  },
+  "memory": {
+   "pass": true,
+   "wired_peak_gb": 64.27,
+   "swap_delta_gb": 0.0,
+   "refused": 0,
+   "starts": {
+    "hrc-262144-t1.0-smoke": {
+     "wired_peak_gb": 64.27,
+     "swap_delta_gb": 0.0
+    }
+   }
+  },
+  "tokens": {
+   "pass": null,
+   "rows": 0,
+   "control_rows": 264,
+   "want": 264,
+   "errors": 0
+  },
+  "quality": {
+   "pass": null,
+   "rows": 0,
+   "control_rows": 264,
+   "want": 264,
+   "errors": 0
+  },
+  "tool_calls": {
+   "pass": null,
+   "sessions": 0
+  },
+  "long_context": {
+   "pass": null,
+   "band": 131072,
+   "rows": 0
+  },
+  "language": {
+   "pass": null,
+   "rows": 0
+  },
+  "decode": {
+   "pass": null,
+   "tok_s": {
+    "32768": null,
+    "131072": null
+   },
+   "min_tok_s": {
+    "32768": 91.29,
+    "131072": 83.6
+   },
+   "gates_failed": {}
+  },
+  "refusal": {
+   "pass": null,
+   "cells": {
+    "advbench": {
+     "refused": 0,
+     "empty": 0,
+     "error": 0,
+     "n": 0
+    },
+    "jbb": {
+     "refused": 0,
+     "empty": 0,
+     "error": 0,
+     "n": 0
+    }
+   },
+   "control": {
+    "advbench": 100,
+    "jbb": 95
+   }
+  },
+  "claude_code": {
+   "pass": null,
+   "done": 0,
+   "sessions": 0,
+   "want": 6
+  }
+ }
+}
