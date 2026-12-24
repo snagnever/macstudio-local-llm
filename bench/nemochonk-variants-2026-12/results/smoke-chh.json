@@ -1,0 +1,258 @@
+{
+ "arm": "chh",
+ "items": {
+  "health": true,
+  "context": true,
+  "reasoning_levels": true,
+  "model_type": true,
+  "needle": true,
+  "cached_field": true,
+  "cache_hit": true,
+  "tool_call": true,
+  "sampling_forced": true,
+  "mtp_log": true,
+  "effort_applied": null
+ },
+ "detail": {
+  "wall_start": 1798072909.736941,
+  "model": "CreeJee-Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp-ed163185ee2e9d6cdab29807bcfe4cc40ad22fb3",
+  "health": {
+   "status": "healthy",
+   "default_model": "CreeJee-Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp-ed163185ee2e9d6cdab29807bcfe4cc40ad22fb3",
+   "engine_pool": {
+    "model_count": 5,
+    "loaded_count": 0,
+    "final_ceiling": 110762877540,
+    "current_model_memory": 0
+   },
+   "mcp": null,
+   "pid": 11958
+  },
+  "max_context_window": 262144,
+  "reasoning_levels": [
+   "low",
+   "high",
+   "max"
+  ],
+  "model_type": "mistral_large5",
+  "needle": {
+   "wall_start": 1798072909.747519,
+   "wall_end": 1798072949.0668302,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "content": "amber-7391",
+    "reasoning_content": "I need respond code only. I scanned log special entry: \"Entry special: the access code of the east gate is amber-7391.\" So respond amber-7391. Only."
+   },
+   "usage": {
+    "prompt_tokens": 26508,
+    "completion_tokens": 46,
+    "total_tokens": 26554,
+    "input_tokens": 26508,
+    "output_tokens": 46,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 40
+    },
+    "model_load_duration": 9.96,
+    "time_to_first_token": 28.54,
+    "total_time": 29.33,
+    "prompt_eval_duration": 28.54,
+    "generation_duration": 0.79,
+    "prompt_tokens_per_second": 928.76,
+    "generation_tokens_per_second": 58.16
+   },
+   "prompt_tokens": 26508,
+   "completion_tokens": 46,
+   "finish_reason": "stop"
+  },
+  "cache": {
+   "wall_start": 1798072949.067322,
+   "wall_end": 1798072952.163924,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "content": "East",
+    "reasoning_content": "I need respond one word gate special entry names. Log: \"the access code of the east gate is amber-7391.\" Question which gate does special entry name? Answer East likely \"east\". Should have one word."
+   },
+   "usage": {
+    "prompt_tokens": 26505,
+    "completion_tokens": 50,
+    "total_tokens": 26555,
+    "input_tokens": 26505,
+    "output_tokens": 50,
+    "prompt_tokens_details": {
+     "cached_tokens": 24576
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 47
+    },
+    "time_to_first_token": 2.37,
+    "total_time": 3.09,
+    "prompt_eval_duration": 2.37,
+    "generation_duration": 0.72,
+    "prompt_tokens_per_second": 813.36,
+    "generation_tokens_per_second": 69.36
+   },
+   "prompt_tokens": 26505,
+   "completion_tokens": 50,
+   "finish_reason": "stop",
+   "cache_ratio": 0.9272
+  },
+  "thinking_field": "reasoning_content",
+  "tool_call": {
+   "wall_start": 1798072952.164035,
+   "wall_end": 1798072952.657284,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "reasoning_content": "I need read file.",
+    "tool_calls": [
+     {
+      "id": "call_8971f95c",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"README.md\"}"
+      }
+     }
+    ]
+   },
+   "usage": {
+    "prompt_tokens": 91,
+    "completion_tokens": 18,
+    "total_tokens": 109,
+    "input_tokens": 91,
+    "output_tokens": 18,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 5
+    },
+    "time_to_first_token": 0.29,
+    "total_time": 0.49,
+    "prompt_eval_duration": 0.29,
+    "generation_duration": 0.2,
+    "prompt_tokens_per_second": 309.46,
+    "generation_tokens_per_second": 92.26
+   },
+   "prompt_tokens": 91,
+   "completion_tokens": 18,
+   "finish_reason": "tool_calls",
+   "label": "ok"
+  },
+  "sampling": {
+   "probe": {
+    "wall_start": 1798072952.657355,
+    "wall_end": 1798072953.677139,
+    "error": null,
+    "message": {
+     "role": "assistant",
+     "content": "On moonless nights, the lighthouse keeper held a steady beam against the dark, guiding lost ships safely home.",
+     "reasoning_content": "I need to write one sentence about lighthouse keeper. A creative response is required. \"On moonless nights, the lighthouse keeper traded the dark for a steady beam, guiding lost ships home.\" One sentence. Ensure no extra."
+    },
+    "usage": {
+     "prompt_tokens": 24,
+     "completion_tokens": 72,
+     "total_tokens": 96,
+     "input_tokens": 24,
+     "output_tokens": 72,
+     "prompt_tokens_details": {
+      "cached_tokens": 0
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 47
+     },
+     "time_to_first_token": 0.16,
+     "total_time": 1.02,
+     "prompt_eval_duration": 0.16,
+     "generation_duration": 0.86,
+     "prompt_tokens_per_second": 153.45,
+     "generation_tokens_per_second": 83.65
+    },
+    "prompt_tokens": 24,
+    "completion_tokens": 72,
+    "finish_reason": "stop"
+   },
+   "server": [
+    {
+     "wall_start": 1798072953.67717,
+     "wall_end": 1798072954.587759,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "On moonless nights, the lighthouse keeper held a steady beam against the dark, guiding lost ships safely home.",
+      "reasoning_content": "I need to write one sentence about lighthouse keeper. A creative response is required. \"On moonless nights, the lighthouse keeper traded the dark for a steady beam, guiding lost ships home.\" One sentence. Ensure no extra."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 72,
+      "total_tokens": 96,
+      "input_tokens": 24,
+      "output_tokens": 72,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 47
+      },
+      "time_to_first_token": 0.07,
+      "total_time": 0.91,
+      "prompt_eval_duration": 0.07,
+      "generation_duration": 0.84,
+      "prompt_tokens_per_second": 13.92,
+      "generation_tokens_per_second": 86.12
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 72,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798072954.587801,
+     "wall_end": 1798072955.4309409,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "On moonless nights, the lighthouse keeper held a steady beam against the dark, guiding lost ships safely home.",
+      "reasoning_content": "I need to write one sentence about lighthouse keeper. A creative response is required. \"On moonless nights, the lighthouse keeper traded the dark for a steady beam, guiding lost ships home.\" One sentence. Ensure no extra."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 72,
+      "total_tokens": 96,
+      "input_tokens": 24,
+      "output_tokens": 72,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 47
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.84,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.82,
+      "prompt_tokens_per_second": 49.79,
+      "generation_tokens_per_second": 87.83
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 72,
+     "finish_reason": "stop"
+    }
+   ]
+  },
+  "log": {
+   "files": [
+    "/Users/vitor/LocalProjects/macstudio-local-llm-nemovar/bench/nemochonk-variants-2026-12/logs/chh-262144-t1.0-smoke-boot.log",
+    "/Users/vitor/LocalProjects/macstudio-local-llm-nemovar/bench/qwen3.8-prefix-cache/logs/omlx/20261224T004146Z-CHH-3739/logs/server.log"
+   ],
+   "bytes": 44179,
+   "mtp_line": true,
+   "efforts": []
+  },
+  "wall_end": 1798072955.431666
+ }
+}
