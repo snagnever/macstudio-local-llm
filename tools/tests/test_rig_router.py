@@ -92,9 +92,41 @@ def test_the_file_comparison_finds_a_change_an_addition_and_a_moved_file():
             z.writestr(name, text)
     sha = lambda t: hashlib.sha256(t.encode()).hexdigest()
     source = {"litellm/a.py": sha("same"), "litellm/b.py": sha("original"), "litellm/cli/main.py": sha("cli")}
-    same, problems = audit.compare(zipfile.ZipFile(buffer), "", source)
+    same, problems = audit.compare(zipfile.ZipFile(buffer), "", source, "litellm-1.dist-info")
     assert same == 2
     assert problems == ["litellm/b.py differs from the source", "evil.pth is not in the source"]
+
+
+@pytest.mark.filterwarnings("ignore:Duplicate name")
+@pytest.mark.parametrize("names", [["litellm/a.py", "litellm/a.py"], ["litellm/a.py", "litellm/A.py"], ["./litellm/a.py"],
+                                   ["x/../litellm/a.py"], ["/litellm/a.py"], ["litellm\\a.py"], ["evil-1.dist-info/a.py"],
+                                   ["litellm-1.dist-info/a.pth"]])
+def test_the_file_comparison_reports_a_name_that_could_hide_a_file(names):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as z:
+        for name in names:
+            z.writestr(name, "same")
+    source = {n: hashlib.sha256(b"same").hexdigest() for n in ("litellm/a.py", "litellm/A.py")}
+    assert audit.compare(zipfile.ZipFile(buffer), "", source, "litellm-1.dist-info")[1]
+
+
+def test_an_entry_point_outside_litellm_is_reported():
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as z:
+        z.writestr("litellm-1.dist-info/entry_points.txt", "[console_scripts]\nlite=litellm_cli.main:cli\nx = os:abort\n")
+    assert audit.compare(zipfile.ZipFile(buffer), "", {}, "litellm-1.dist-info")[1] == [
+        "litellm-1.dist-info/entry_points.txt starts os:abort"]
+
+
+@pytest.mark.parametrize("name,count", [("LiteLLM[proxy]", 1), ("litellm_enterprise", 1), ("", 1), ("other", 1),
+                                        ("litellm-proxy", 0)])
+def test_an_advisory_is_not_skipped_because_of_its_package_name(monkeypatch, name, count):
+    entry = {"ghsa_id": "G", "severity": "high", "summary": "s", "html_url": "u",
+             "vulnerabilities": [{"package": {"name": name}, "vulnerable_version_range": "< 2"}]}
+    rest = {**entry, "vulnerabilities": []}
+    monkeypatch.setattr(audit, "get", lambda url: (__import__("json").dumps([entry] + [rest] * 60).encode(), {}))
+    lock = {"litellm": ("1.0", set()), "litellm-enterprise": ("1.0", set())}
+    assert len(audit.check_advisories(lock)[1]) == count
 
 
 def test_a_check_that_cannot_run_is_not_a_pass(monkeypatch, capsys):

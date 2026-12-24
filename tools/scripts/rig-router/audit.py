@@ -22,6 +22,7 @@ import re
 import sys
 import tarfile
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 import zipfile
@@ -36,6 +37,8 @@ WHEEL = re.compile(r"-(cp3\d+-abi3-macosx_\d+_\d+_arm64|cp314-cp314-macosx_\d+_\
 BUILT = {"litellm_cli/__init__.py": None, "litellm_cli/main.py": "litellm/cli/main.py"}
 COMPILED = {"litellm/rust_bridge/_rust.abi3.so"}
 MIN_AGE_DAYS = 7
+# advisories of these packages do not concern the router: they are not in the lock
+OTHER_PACKAGES = {"litellm-proxy", "litellm-js", "litellm-helm"}
 # advisories whose version range is wrong, read by hand: id -> reason
 REVIEWED = {"GHSA-mpqq-3cc5-fgh2": "fixed in 1.84.4, 1.85.3 and 1.86.3; the range `>= 1.86.0` has no upper limit"}
 
@@ -52,12 +55,17 @@ def get(url, data=None):
             time.sleep(wait)
 
 
+def normal(name):
+    """The name of a package as PyPI compares it: litellm_proxy, LiteLLM-Proxy[x] and litellm-proxy are one package."""
+    return re.sub(r"[-_.]+", "-", re.sub(r"\[.*?\]", "", name.strip())).lower()
+
+
 def locked(text):
     out = {}
     for block in re.split(r"\n(?=[A-Za-z0-9])", text):
         m = re.match(r"([A-Za-z0-9._-]+)(?:\[.*?\])?==(\S+)", block)
         if m:
-            out[m[1].lower()] = (m[2], set(re.findall(r"sha256:([0-9a-f]{64})", block)))
+            out[normal(m[1])] = (m[2], set(re.findall(r"sha256:([0-9a-f]{64})", block)))
     return out
 
 
@@ -92,8 +100,13 @@ def check_advisories(lock):
         for adv in json.loads(body):
             count += 1
             for v in adv["vulnerabilities"]:
-                name = ((v.get("package") or {}).get("name") or "").lower()
-                if name not in lock or adv["ghsa_id"] in REVIEWED:
+                raw = (v.get("package") or {}).get("name") or ""
+                name = normal(raw)
+                if adv["ghsa_id"] in REVIEWED or name in OTHER_PACKAGES:
+                    continue
+                if name not in lock:     # every advisory here is about LiteLLM: do not skip a name in silence
+                    problems.append(f"{adv['severity']} {adv['ghsa_id']} names the package {raw!r}, read it by hand: "
+                                    f"{adv['summary']} {adv['html_url']}")
                     continue
                 hit = in_range(lock[name][0], v.get("vulnerable_version_range") or "")
                 if hit is not False:
@@ -137,15 +150,33 @@ def check_files(lock):
     return f"{len(lock)} packages checked on PyPI", problems, urls
 
 
-def compare(wheel, prefix, source):
-    """The files of a wheel that differ from the source. `source` maps a path to its SHA-256."""
-    problems, same = [], 0
+def compare(wheel, prefix, source, metadata=""):
+    """The files of a wheel that differ from the source. `source` maps a path to its SHA-256. `metadata` is the
+    .dist-info directory of the wheel; its files come from the build."""
+    problems, same, seen = [], 0, set()
     for info in wheel.infolist():
         path = info.filename
-        if info.is_dir() or re.match(r"[^/]+\.dist-info/", path):
+        parts = path.rstrip("/").split("/")
+        # A name that an installer reads in another way than this script could hide a file.
+        if "\\" in path or "\0" in info.orig_filename or any(p in ("", ".", "..") for p in parts):
+            problems.append(f"{path!r} is not a plain path")
+            continue
+        key = unicodedata.normalize("NFC", path.rstrip("/")).casefold()      # the disk of a Mac ignores the case
+        if key in seen:
+            problems.append(f"{path} is in the wheel two times")
+            continue
+        seen.add(key)
+        if info.is_dir():
+            continue
+        if metadata and parts[0] == metadata:
+            if "/".join(parts[1:]) == "entry_points.txt":
+                targets = re.findall(r"^[^\[#=]+=\s*(\S+)", wheel.read(info).decode(), re.M)
+                problems += [f"{path} starts {t}" for t in targets if not re.match(r"litellm(_cli)?[.:]", t)]
+            elif parts[1] not in ("METADATA", "WHEEL", "RECORD", "licenses") and not re.fullmatch(r"sboms/[^/]+\.json", "/".join(parts[1:])):
+                problems.append(f"{path} is an unknown metadata file")
             continue
         origin = BUILT.get(path, path) if not prefix else path
-        data = wheel.read(path)
+        data = wheel.read(info)
         if origin is None:
             if data.strip():
                 problems.append(f"{path} is not empty")
@@ -181,7 +212,8 @@ def check_source(lock, urls):
         if hashlib.sha256(data[name]).hexdigest() not in lock[name][1]:
             problems.append(f"{name}: the downloaded file does not match the lock")
             continue
-        same, found = compare(zipfile.ZipFile(io.BytesIO(data[name])), prefix, source)
+        metadata = f"{name.replace('-', '_')}-{lock[name][0]}.dist-info"
+        same, found = compare(zipfile.ZipFile(io.BytesIO(data[name])), prefix, source, metadata)
         total += same
         problems += [f"{name}: {p}" for p in found]
     return f"{total} files equal to the source of v{tag}", problems
