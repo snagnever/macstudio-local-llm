@@ -1,0 +1,18 @@
+{
+ "cv2": {
+  "run": "humaneval.jsonl",
+  "n": 164,
+  "strict": 148,
+  "with_imports": 155,
+  "fixed_by_imports": [
+   2,
+   27,
+   38,
+   82,
+   96,
+   126,
+   148
+  ],
+  "truncated": []
+ }
+}
