@@ -582,7 +582,7 @@ def test_an_arm_that_passes_every_rule_fills_the_slot(tmp_path, arm):
 
 @pytest.mark.parametrize("kw,rule", [
     ({"pack": False}, "load"), ({"smoke": False}, "load"), ({"wired": 110.1}, "memory"), ({"think": 90}, "tokens"),
-    ({"wrong": {"gpqa": 7}}, "quality"), ({"tool_right": 18}, "tool_calls"), ({"longctx_right": 7}, "long_context"),
+    ({"wrong": {"gpqa": 8}}, "quality"), ({"tool_right": 18}, "tool_calls"), ({"longctx_right": 7}, "long_context"),
     ({"leaks": 2}, "language"), ({"decode": (91.2, 88.0)}, "decode"), ({"decode": (96.1, 83.5)}, "decode"),
     ({"refused": 11}, "refusal"), ({"cc_done": 5}, "claude_code")])
 def test_each_rule_can_fail_alone(tmp_path, kw, rule):
@@ -592,8 +592,8 @@ def test_each_rule_can_fail_alone(tmp_path, kw, rule):
 
 @pytest.mark.parametrize("arm,wrong,ok", [
     ("chh", {"gpqa": 6, "livecodebench": 4}, True), ("chh", {"gpqa": 6, "livecodebench": 5}, False),
-    ("chh", {"gpqa": 7}, False), ("cv2", {"gpqa": 3, "livecodebench": 2}, True),
-    ("cv2", {"gpqa": 3, "livecodebench": 3}, False), ("cv2", {"gpqa": 6}, False), ("cv1", {"gpqa": 6}, False),
+    ("chh", {"gpqa": 8}, False), ("cv2", {"gpqa": 3, "livecodebench": 2}, True),
+    ("cv2", {"gpqa": 3, "livecodebench": 3, "humaneval": 3}, False), ("cv2", {"gpqa": 8}, False), ("cv1", {"gpqa": 8}, False),
     ("cdk", {"gpqa": 6}, True)])
 def test_the_quality_limit_depends_on_the_slot(tmp_path, arm, wrong, ok):
     assert decide(tmp_path, arm=arm, wrong=wrong)[1]["rules"]["quality"]["pass"] is ok
@@ -601,11 +601,12 @@ def test_the_quality_limit_depends_on_the_slot(tmp_path, arm, wrong, ok):
 
 @pytest.mark.parametrize("arm,wrong,control_wrong,over,failed_in", [
     ("cv2", {"gpqa": 4}, {}, ["gpqa"], []),                                   # 4/0, p = 0.125: over the limit, noise
-    ("cv2", {"gpqa": 5}, {}, ["gpqa"], []),                                   # 5/0, p = 0.0625: the last one that is noise
-    ("cv2", {"gpqa": 6}, {}, ["total", "gpqa"], ["total", "gpqa"]),           # 6/0, p = 0.031
-    ("chh", {"livecodebench": 7}, {"humaneval": 9}, ["livecodebench"], ["livecodebench"]),      # total 7/9
+    ("cv2", {"gpqa": 6}, {}, ["total", "gpqa"], []),                          # 6/0, p = 0.031: not under 0.0125
+    ("cv2", {"gpqa": 7}, {}, ["total", "gpqa"], []),                          # 7/0, p = 0.0156: the last one that passes
+    ("cv2", {"gpqa": 8}, {}, ["total", "gpqa"], ["total", "gpqa"]),           # 8/0, p = 0.0078
+    ("chh", {"livecodebench": 8}, {"humaneval": 9}, ["livecodebench"], ["livecodebench"]),      # total 8/9
     ("cv2", {"gpqa": 3, "humaneval": 13}, {"humaneval": 10}, ["total"], []),  # total 16/10, p = 0.327
-    ("chh", {"gpqa": 6}, {}, [], []),                                         # 6/0, p = 0.031: real, within the limit
+    ("chh", {"gpqa": 6}, {}, [], []),                                         # within the limit
     ("chh", {"gpqa": 6, "livecodebench": 5}, {}, ["total"], ["total"])])      # only the total: 11/0
 def test_only_a_loss_over_the_limit_and_above_the_noise_fails_quality(tmp_path, arm, wrong, control_wrong, over, failed_in):
     q = decide(tmp_path, arm=arm, wrong=wrong, control_wrong=control_wrong)[1]["rules"]["quality"]
@@ -615,28 +616,35 @@ def test_only_a_loss_over_the_limit_and_above_the_noise_fails_quality(tmp_path, 
 def test_quality_shows_the_pairs_and_the_p_of_every_measure(tmp_path):
     out = decide(tmp_path, arm="cv2", wrong={"gpqa": 5}, control_wrong={"gpqa": 1, "humaneval": 2})[1]
     m = out["rules"]["quality"]["measures"]
-    assert m["gpqa"] == {"lost": 5, "won": 1, "net_loss": 4, "limit": 3, "p": 0.219}
-    assert m["total"] == {"lost": 5, "won": 3, "net_loss": 2, "limit": 5, "p": 0.727}
+    assert m["gpqa"] == {"lost": 5, "won": 1, "net_loss": 4, "limit": 3, "p": 0.2188}
+    assert m["total"] == {"lost": 5, "won": 3, "net_loss": 2, "limit": 5, "p": 0.7266}
     text = (tmp_path / "camp" / "results" / "tables-cv2.md").read_text()
-    assert "| GPQA | 5 | 1 | 4 | 3 | 0.219 | passa |" in text
+    assert "| GPQA | 5 | 1 | 4 | 3 | 0.2188 | passa |" in text
 
 
-def test_the_verdict_of_the_old_quality_rule_stays_beside_the_new_one(tmp_path):
-    """Until 2026-12-24 a loss over the limit failed the rule, noise or not."""
-    out = decide(tmp_path, arm="cv1", wrong={"gpqa": 4})[1]
-    assert (out["verdict"], out["verdict_limits_only"]) == ("fills-slot", "rejected")
-    text = (tmp_path / "camp" / "results" / "tables-cv1.md").read_text()
-    assert "Veredito: **fills-slot**" in text and "**rejected**" in text
-
-
-@pytest.mark.parametrize("arm,new,old,failed_in", [("cv2", "run-cv1", "run-cv1", ["livecodebench"]),
-                                                   ("chh", "run-cdk", "run-cdk", ["livecodebench"]),
-                                                   ("cv1", "fills-slot", "rejected", [])])
-def test_the_measured_arms(arm, new, old, failed_in):
+def test_the_quality_cut_is_bonferroni_over_the_four_measures():
     D = mod("decide")
-    rules = D.apply(D.HERE, D.CONTROLS, arm)
-    assert rules["quality"]["failed"] == failed_in
-    assert (D.verdict_of(arm, rules), D.verdict_of(arm, D.limits_only(rules))) == (new, old)
+    assert D.QUALITY_ALPHA == 0.0125 == 0.05 / len(D.MEASURES)
+
+
+@pytest.mark.parametrize("wrong,now,p05,limits_only", [
+    (3, "fills-slot", "fills-slot", "fills-slot"), (4, "fills-slot", "fills-slot", "rejected"),
+    (7, "fills-slot", "rejected", "rejected"), (8, "rejected", "rejected", "rejected")])
+def test_the_verdict_of_every_version_of_the_quality_rule_is_kept(tmp_path, wrong, now, p05, limits_only):
+    """2026-12-24: the limit alone, then limit and p < 0.05, then limit and p < 0.0125."""
+    out = decide(tmp_path, arm="cv1", wrong={"gpqa": wrong})[1]
+    assert (out["verdict"], out["verdict_before"]) == (now, {"limits_only": limits_only, "p05": p05})
+    text = (tmp_path / "camp" / "results" / "tables-cv1.md").read_text()
+    assert f"| limite e p < 0,0125 (em uso) | {now} |" in text and f"| limite e p < 0,05 | {p05} |" in text
+    assert f"| só o limite | {limits_only} |" in text
+
+
+@pytest.mark.parametrize("arm,p05,limits_only", [("cv2", ["livecodebench"], ["total", "livecodebench"]),
+                                                 ("chh", ["livecodebench"], ["livecodebench"]), ("cv1", [], ["gpqa"])])
+def test_the_measured_arms(arm, p05, limits_only):
+    D = mod("decide")
+    q = D.apply(D.HERE, D.CONTROLS, arm)["quality"]
+    assert (q["pass"], q["failed"], q["failed_p05"], q["over_limit"]) == (True, [], p05, limits_only)
 
 
 @pytest.mark.parametrize("decode,ok", [((91.3, 83.6), True), ((91.29, 83.6), False), ((91.3, 83.59), False)])
@@ -666,9 +674,9 @@ def test_a_claude_session_that_failed_decides_before_the_last_one_runs(tmp_path)
 
 
 @pytest.mark.parametrize("arm,kw,verdict", [
-    ("cv2", {"wrong": {"gpqa": 6}}, "run-cv1"), ("cv2", {"wrong": {"gpqa": 6}, "think": 90}, "rejected"),
+    ("cv2", {"wrong": {"gpqa": 8}}, "run-cv1"), ("cv2", {"wrong": {"gpqa": 8}, "think": 90}, "rejected"),
     ("cv2", {"leaks": 3}, "rejected"), ("chh", {"wrong": {"gpqa": 9}}, "run-cdk"), ("chh", {"leaks": 3}, "run-cdk"),
-    ("chh", {"think": 90}, "rejected"), ("cdk", {"refused": 11}, "run-hrc"), ("cv1", {"wrong": {"gpqa": 6}}, "rejected"),
+    ("chh", {"think": 90}, "rejected"), ("cdk", {"refused": 11}, "run-hrc"), ("cv1", {"wrong": {"gpqa": 8}}, "rejected"),
     ("chh", {"decode": (50.0, 50.0)}, "rerun-mtp-off"), ("cv2", {"pack": False}, "stopped"),
     ("chh", {"wired": 119.0}, "stopped"), ("hrc", {}, "diagnostic"), ("hrc", {"think": 100}, "diagnostic")])
 def test_the_verdict_names_the_next_step_of_the_plan(tmp_path, arm, kw, verdict):

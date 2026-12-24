@@ -80,14 +80,14 @@ As etapas a a g somam 9 a 11 h, com a porta 8585 fora do ar. Cada braço condici
 
 ## Regras de decisão (fixadas antes do run)
 
-Contra o `nch`, questão a questão onde há pares. A regra de Qualidade mudou em 24/12, **depois** dos resultados do `cv2`, do `chh` e do `cv1` (veja "Decisões tomadas"). As outras regras são as fixadas antes do run.
+Contra o `nch`, questão a questão onde há pares. A regra de Qualidade mudou duas vezes em 24/12, **depois** dos resultados do `cv2`, do `chh` e do `cv1` (veja "Decisões tomadas"). As outras regras são as fixadas antes do run.
 
 | regra | `cv2` passa se | `chh` passa se |
 |---|---|---|
 | **Pack** | a conferência acima passa | igual |
 | **Memória** | wired no pico ≤ 110 GB, swap Δ ≤ 0,5 GB | igual |
 | **Tokens** | thinking ≤ 0,80 × o do `nch`, com IC 95% superior < 1,00 | igual |
-| **Qualidade** (desde 24/12) | nenhuma medida (o total ou uma suíte) perde acima do limite **e** acima do ruído. Limite: 5 acertos a menos em 264 e 3 por suíte. Acima do ruído: McNemar exato bilateral com p < 0,05 | igual, com limite de 10 a menos em 264 e 6 por suíte |
+| **Qualidade** (desde 24/12) | nenhuma medida (o total ou uma suíte) perde acima do limite **e** acima do ruído. Limite: 5 acertos a menos em 264 e 3 por suíte. Acima do ruído: McNemar exato bilateral com p < 0,0125 | igual, com limite de 10 a menos em 264 e 6 por suíte |
 | Qualidade (até 24/12) | no máximo 5 acertos a menos em 264 e 3 por suíte | no máximo 10 a menos em 264 e 6 por suíte |
 | **Tool calls** | ≥ 19/20 e zero turnos só de thinking | igual |
 | **Contexto longo** | 16/16 | igual |
@@ -114,15 +114,22 @@ Contra o `nch`, questão a questão onde há pares. A regra de Qualidade mudou e
 
 - **23/12, usuário:** o código escrito pelos modelos roda isolado antes da bateria do `cv2`.
 - **24/12, usuário:** só uma perda acima do ruído reprova em "Qualidade". Palavras do usuário: "se está dentro do ruido, nao consideramos como falha de qualidade. só podemos considerar como falha ao estiver acima do ruido."
-  - Uma medida reprova só se a perda líquida passa do limite e o McNemar exato bilateral, nas mesmas questões, dá p < 0,05. Os limites não mudam. Não há correção para várias comparações.
-  - O p < 0,05 não veio do usuário. A sessão que coordena a campanha o escolheu, igual ao da `nemochonk-stress-2026-12`.
-  - **A mudança veio depois dos resultados do `cv2`, do `chh` e do `cv1`, e muda o veredito do `cv1`.** Os vereditos das duas regras ficam lado a lado:
+  - Uma medida (o total ou uma suíte) reprova só se a perda líquida passa do limite e o McNemar exato bilateral, nas mesmas questões, dá um p abaixo do corte. Os limites não mudam.
+  - Primeiro corte: p < 0,05. A sessão que coordena a campanha escolheu o valor, igual ao da `nemochonk-stress-2026-12`.
+- **24/12, usuário, mais tarde:** "vamos ser um pouco mais permissivos". O corte passa a p < 0,0125.
+  - A sessão que coordena a campanha escolheu o valor: Bonferroni por modelo, 0,05 dividido pelas 4 medidas.
+  - Com esse corte, uma suíte em que o modelo só perde questões reprova a partir de 8 a 0 (p = 0,0078). Um resultado de 7 a 0 (p = 0,0156) passa.
+- **As duas mudanças vieram depois dos resultados do `cv2`, do `chh` e do `cv1`, e mudam o veredito dos três.** O veredito de cada versão da regra:
 
-| braço | regra até 24/12 | regra desde 24/12 | medida que reprova na regra nova |
-|---|---|---|---|
-| `cv2` | falha, `run-cv1` | falha, `run-cv1` | LiveCodeBench (6 a 0; p = 0,031) |
-| `chh` | falha, `run-cdk` | falha, `run-cdk` | LiveCodeBench (7 a 0; p = 0,016) |
-| `cv1` | falha, `rejected` | passa, `fills-slot` | nenhuma; o GPQA perde 4, com limite de 3 e p = 0,219 |
+| braço | só o limite (regra fixada antes do run) | limite e p < 0,05 | limite e p < 0,0125 (em uso) | menor p |
+|---|---|---|---|---|
+| `cv2` | falha, `run-cv1` | falha, `run-cv1` | passa, `fills-slot` | 0,0312, LiveCodeBench |
+| `chh` | falha, `run-cdk` | falha, `run-cdk` | passa, `fills-slot` | 0,0156, LiveCodeBench |
+| `cv1` | falha, `rejected` | passa, `fills-slot` | passa, `fills-slot` | 0,2188, GPQA |
+
+- **LiveCodeBench:** o `cv2` perde 6 questões e o `chh` perde 7, e nenhum dos dois ganha uma questão que o `nch` erra. "Passa" não quer dizer que a perda não existe.
+- **24/12, slot 2:** a ordem do plano continua. O `cv2` é o candidato, e o `cv1` fica como reserva, porque ele só era medido se o `cv2` falhasse.
+- **24/12, slot 3:** com o `chh` aprovado, a regra não exige mais o `cdk` nem o `hrc`. O `cdk` já estava na fila e continua, até o usuário decidir.
 
 ## Execução
 

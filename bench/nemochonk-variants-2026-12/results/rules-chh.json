@@ -1,8 +1,11 @@
 {
  "arm": "chh",
  "control": "nch",
- "verdict": "run-cdk",
- "verdict_limits_only": "run-cdk",
+ "verdict": "fills-slot",
+ "verdict_before": {
+  "limits_only": "run-cdk",
+  "p05": "run-cdk"
+ },
  "rules": {
   "load": {
    "pass": true,
@@ -68,21 +71,22 @@
    ]
   },
   "quality": {
-   "pass": false,
-   "failed": [
+   "pass": true,
+   "failed": [],
+   "failed_p05": [
     "livecodebench"
    ],
    "over_limit": [
     "livecodebench"
    ],
-   "alpha": 0.05,
+   "alpha": 0.0125,
    "measures": {
     "total": {
      "lost": 18,
      "won": 10,
      "net_loss": 8,
      "limit": 10,
-     "p": 0.185
+     "p": 0.1849
     },
     "gpqa": {
      "lost": 3,
@@ -96,7 +100,7 @@
      "won": 0,
      "net_loss": 7,
      "limit": 6,
-     "p": 0.016
+     "p": 0.0156
     },
     "humaneval": {
      "lost": 8,

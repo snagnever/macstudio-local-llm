@@ -2,14 +2,20 @@
 
 Veredito: **fills-slot**
 
-Veredito pela regra de Qualidade usada até 24/12 (só o limite): **rejected**
+A regra de Qualidade mudou duas vezes em 24/12, depois dos resultados do `cv2`, do `chh` e do `cv1`:
+
+| regra de Qualidade | veredito |
+|---|---|
+| só o limite | rejected |
+| limite e p < 0,05 | fills-slot |
+| limite e p < 0,0125 (em uso) | fills-slot |
 
 | regra | resultado | detalhe |
 |---|---|---|
 | Pack | passa | `{"failed": [], "unverified": ["effort_applied", "sampling_forced"]}` |
 | Memória | passa | `{"wired_peak_gb": 67.54, "swap_delta_gb": 0.0, "refused": 0}` |
 | Tokens | passa | `{"ratio": 0.352, "ci95": [0.247, 0.476]}` |
-| Qualidade | passa | `{"failed": [], "over_limit": ["gpqa"], "alpha": 0.05}` |
+| Qualidade | passa | `{"failed": [], "failed_p05": [], "over_limit": ["gpqa"], "alpha": 0.0125}` |
 | Tool calls | passa | `{"sessions": 20, "right": 20, "thinking_only": 0, "out_total": 4028}` |
 | Contexto longo | passa | `{"right": {"131072": 8, "262144": 8}}` |
 | Idioma | passa | `{"leaks": 0, "answers": 30, "rows": 30}` |
@@ -25,12 +31,12 @@ Veredito pela regra de Qualidade usada até 24/12 (só o limite): **rejected**
 
 ## Qualidade contra o `nch`
 
-Uma medida falha se a perda passa do limite e o McNemar exato dá p < 0.05.
+Uma medida falha se a perda passa do limite e o McNemar exato dá p < 0.0125.
 
 | medida | só `nch` acerta | só `cv1` acerta | perda | limite | p | resultado |
 |---|---:|---:|---:|---:|---:|---|
-| total | 14 | 9 | 5 | 5 | 0.405 | passa |
-| GPQA | 5 | 1 | 4 | 3 | 0.219 | passa |
+| total | 14 | 9 | 5 | 5 | 0.4049 | passa |
+| GPQA | 5 | 1 | 4 | 3 | 0.2188 | passa |
 | LiveCodeBench | 2 | 0 | 2 | 3 | 0.5 | passa |
 | HumanEval | 7 | 8 | -1 | 3 | 1.0 | passa |
 

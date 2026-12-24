@@ -2,7 +2,10 @@
  "arm": "cv1",
  "control": "nch",
  "verdict": "fills-slot",
- "verdict_limits_only": "rejected",
+ "verdict_before": {
+  "limits_only": "rejected",
+  "p05": "fills-slot"
+ },
  "rules": {
   "load": {
    "pass": true,
@@ -67,24 +70,25 @@
   "quality": {
    "pass": true,
    "failed": [],
+   "failed_p05": [],
    "over_limit": [
     "gpqa"
    ],
-   "alpha": 0.05,
+   "alpha": 0.0125,
    "measures": {
     "total": {
      "lost": 14,
      "won": 9,
      "net_loss": 5,
      "limit": 5,
-     "p": 0.405
+     "p": 0.4049
     },
     "gpqa": {
      "lost": 5,
      "won": 1,
      "net_loss": 4,
      "limit": 3,
-     "p": 0.219
+     "p": 0.2188
     },
     "livecodebench": {
      "lost": 2,

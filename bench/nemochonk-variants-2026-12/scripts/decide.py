@@ -5,8 +5,9 @@ results/rules-<arm>.json and results/tables-<arm>.md on every call.
 usage: decide.py <load|memory|final> <arm> [--campaign DIR] [--controls DIR]
 Exit 0 = the rule passes, 1 = it fails, 66 = its data is missing or partial. load is the "Pack" rule: check_pack.py and
 the smoke. `final` passes only when every rule passes. The quality rule fails for a loss that is over the limit of the
-slot and above the noise (exact McNemar, p < 0.05), in the total or in one suite. Until 2026-12-24 the limit alone
-decided; `verdict_limits_only` keeps that verdict. The verdict is one of:
+slot and above the noise (exact McNemar, p < 0.0125), in the total or in one suite. The rule changed twice on
+2026-12-24, after results: the limit alone, then limit and p < 0.05, then limit and p < 0.0125. `verdict_before` keeps
+the verdict of the two earlier versions. The verdict is one of:
   fills-slot       every rule passes
   rerun-mtp-off    only the decode rule fails: measure stage b with Lightning MTP off (arms cv2n, chhn)
   run-cv1          cv2 passes tokens and fails quality
@@ -42,8 +43,9 @@ S, rule = D.S, D.rule
 LOAD_ITEMS = tuple("effort_applied" if k == "effort_max" else k for k in D.LOAD_ITEMS)
 MAY_BE_UNVERIFIED = ("effort_applied", "sampling_forced")
 QUALITY_LIMITS = {2: (5, 3), 3: (10, 6)}  # slot: fewer right answers than nch (total of 264, per suite)
-QUALITY_ALPHA = 0.05  # two-sided exact McNemar on the same questions, without a correction for several measures
 MEASURES = {"total": "total", "gpqa": "GPQA", "livecodebench": "LiveCodeBench", "humaneval": "HumanEval"}
+# Two-sided exact McNemar on the same questions. The cut is Bonferroni for the four measures of one arm.
+OLD_ALPHA, QUALITY_ALPHA = 0.05, 0.05 / len(MEASURES)
 THINK_MAX_RATIO = 0.80
 # Warm decode of ncx, the same pack as nch (nemochonk-omlx-2026-12/results/etapa2-velocidade.md).
 NCX_DECODE, DECODE_MIN_RATIO = {32768: 96.1, 131072: 88.0}, 0.95
@@ -68,17 +70,19 @@ def load_rule(camp: Path, arm: str) -> dict:
 def quality_rule(base: dict, cand: dict, arm: str) -> dict:
     """A measure (the total or one suite) fails when its loss is over the limit and McNemar gives p < QUALITY_ALPHA."""
     total, suite = QUALITY_LIMITS[arms.ARMS[arm]["slot"]]
-    measures, over, failed = {}, [], []
+    measures, over, p05, failed = {}, [], [], []
     for m in MEASURES:
         pairs = [(bool(base[k].get("correct")), bool(cand[k].get("correct"))) for k in base if k in cand and m in ("total", k[0])]
         lost, won = sum(b and not c for b, c in pairs), sum(c and not b for b, c in pairs)
         p, limit = S.mcnemar(lost, won), total if m == "total" else suite
-        measures[m] = {"lost": lost, "won": won, "net_loss": lost - won, "limit": limit, "p": round(p, 3)}
+        measures[m] = {"lost": lost, "won": won, "net_loss": lost - won, "limit": limit, "p": round(p, 4)}
         if lost - won > limit:
             over.append(m)
+            if p < OLD_ALPHA:
+                p05.append(m)
             if p < QUALITY_ALPHA:
                 failed.append(m)
-    return rule(not failed, failed=failed, over_limit=over, alpha=QUALITY_ALPHA, measures=measures)
+    return rule(not failed, failed=failed, failed_p05=p05, over_limit=over, alpha=QUALITY_ALPHA, measures=measures)
 
 
 def battery_rules(camp: Path, controls: Path, arm: str) -> tuple:
@@ -161,16 +165,23 @@ def verdict_of(arm: str, rules: dict) -> str:
     return "rerun-mtp-off" if failed == ["decode"] else "rejected"
 
 
-def limits_only(rules: dict) -> dict:
-    """The same rules with the quality rule used until 2026-12-24: a loss over the limit fails, noise or not."""
+def verdict_before(arm: str, rules: dict) -> dict:
+    """The verdict under the two versions of the quality rule that were in use before the current one."""
     q = rules["quality"]
-    return rules if q["pass"] is None else dict(rules, quality=dict(q, **{"pass": not q["over_limit"]}))
+    with_quality = lambda ok: verdict_of(arm, dict(rules, quality=dict(q, **{"pass": ok})))
+    if q["pass"] is None:
+        return {k: verdict_of(arm, rules) for k in ("limits_only", "p05")}
+    return {"limits_only": with_quality(not q["over_limit"]), "p05": with_quality(not q["failed_p05"])}
 
 
 def tables(camp: Path, controls: Path, arm: str, out: dict) -> str:
     word = {True: "passa", False: "falha", None: "sem dados"}
     lines = [f"# Regras de decisão: `{arm}` contra o `nch`", "", f"Veredito: **{out['verdict']}**", "",
-             f"Veredito pela regra de Qualidade usada até 24/12 (só o limite): **{out['verdict_limits_only']}**", "",
+             "A regra de Qualidade mudou duas vezes em 24/12, depois dos resultados do `cv2`, do `chh` e do `cv1`:", "",
+             "| regra de Qualidade | veredito |", "|---|---|",
+             f"| só o limite | {out['verdict_before']['limits_only']} |",
+             f"| limite e p < 0,05 | {out['verdict_before']['p05']} |",
+             f"| limite e p < 0,0125 (em uso) | {out['verdict']} |", "",
              "| regra | resultado | detalhe |", "|---|---|---|"]
     for k, r in out["rules"].items():
         detail = {a: b for a, b in r.items() if a not in ("pass", "starts", "measures")}
@@ -209,7 +220,7 @@ def main(argv: Optional[list] = None) -> int:
     a = ap.parse_args(argv)
     rules = apply(a.campaign, a.controls, a.arm)
     out = {"arm": a.arm, "control": arms.CONTROL, "verdict": verdict_of(a.arm, rules),
-           "verdict_limits_only": verdict_of(a.arm, limits_only(rules)), "rules": rules}
+           "verdict_before": verdict_before(a.arm, rules), "rules": rules}
     results = a.campaign / "results"
     results.mkdir(parents=True, exist_ok=True)
     (results / f"rules-{a.arm}.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
