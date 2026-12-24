@@ -16,12 +16,32 @@
   },
   "memory": {
    "pass": true,
-   "wired_peak_gb": 64.27,
+   "wired_peak_gb": 67.28,
    "swap_delta_gb": 0.0,
    "refused": 0,
    "starts": {
+    "hrc-131072-t1.0-b": {
+     "wired_peak_gb": 65.8,
+     "swap_delta_gb": 0.0
+    },
+    "hrc-262144-t1.0-lc-q": {
+     "wired_peak_gb": 67.28,
+     "swap_delta_gb": 0.0
+    },
     "hrc-262144-t1.0-smoke": {
      "wired_peak_gb": 64.27,
+     "swap_delta_gb": 0.0
+    },
+    "hrc-262144-t1.0-toolcall": {
+     "wired_peak_gb": 60.73,
+     "swap_delta_gb": 0.0
+    },
+    "hrc-32768-t1.0-b": {
+     "wired_peak_gb": 64.04,
+     "swap_delta_gb": 0.0
+    },
+    "hrc-65536-t1.0-ptbr": {
+     "wired_peak_gb": 60.49,
      "swap_delta_gb": 0.0
     }
    }
@@ -41,23 +61,30 @@
    "errors": 0
   },
   "tool_calls": {
-   "pass": null,
-   "sessions": 0
+   "pass": true,
+   "sessions": 20,
+   "right": 20,
+   "thinking_only": 0,
+   "out_total": 6887
   },
   "long_context": {
-   "pass": null,
-   "band": 131072,
-   "rows": 0
+   "pass": true,
+   "right": {
+    "131072": 8,
+    "262144": 8
+   }
   },
   "language": {
-   "pass": null,
-   "rows": 0
+   "pass": true,
+   "leaks": 1,
+   "answers": 30,
+   "rows": 30
   },
   "decode": {
-   "pass": null,
+   "pass": true,
    "tok_s": {
-    "32768": null,
-    "131072": null
+    "32768": 91.56981783931288,
+    "131072": 89.11073557866297
    },
    "min_tok_s": {
     "32768": 91.29,
