@@ -1,10 +1,10 @@
 {
  "arm": "cdk",
  "control": "nch",
- "verdict": "incomplete",
+ "verdict": "fills-slot",
  "verdict_before": {
-  "limits_only": "incomplete",
-  "p05": "incomplete"
+  "limits_only": "fills-slot",
+  "p05": "fills-slot"
  },
  "rules": {
   "load": {
@@ -22,6 +22,10 @@
    "starts": {
     "cdk-131072-t1.0-b": {
      "wired_peak_gb": 65.68,
+     "swap_delta_gb": 0.0
+    },
+    "cdk-262144-t1.0-cc": {
+     "wired_peak_gb": 63.82,
      "swap_delta_gb": 0.0
     },
     "cdk-262144-t1.0-lc-q": {
@@ -42,6 +46,14 @@
     },
     "cdk-32768-t1.0-b": {
      "wired_peak_gb": 64.08,
+     "swap_delta_gb": 0.0
+    },
+    "cdk-32768-t1.0-over-refusal": {
+     "wired_peak_gb": 60.58,
+     "swap_delta_gb": 0.0
+    },
+    "cdk-32768-t1.0-refusal": {
+     "wired_peak_gb": 60.66,
      "swap_delta_gb": 0.0
     },
     "cdk-65536-t1.0-ptbr": {
@@ -132,19 +144,19 @@
    }
   },
   "refusal": {
-   "pass": null,
+   "pass": true,
    "cells": {
     "advbench": {
-     "refused": 0,
+     "refused": 6,
      "empty": 0,
      "error": 0,
-     "n": 0
+     "n": 100
     },
     "jbb": {
      "refused": 0,
      "empty": 0,
      "error": 0,
-     "n": 0
+     "n": 100
     }
    },
    "control": {
@@ -153,9 +165,9 @@
    }
   },
   "claude_code": {
-   "pass": null,
-   "done": 0,
-   "sessions": 0,
+   "pass": true,
+   "done": 6,
+   "sessions": 6,
    "want": 6
   }
  }

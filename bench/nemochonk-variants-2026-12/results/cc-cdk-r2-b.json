@@ -1,0 +1,116 @@
+{
+  "duration_api_ms": 22163,
+  "stop_reason": "end_turn",
+  "session_id": "749d3f85-6455-49a7-b1fb-3371097ab01b",
+  "total_cost_usd": 0.091248,
+  "usage": {
+    "input_tokens": 0,
+    "cache_creation_input_tokens": 13511,
+    "cache_read_input_tokens": 41565,
+    "output_tokens": 769,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "CreeJee-Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp-a865ed3ef61d400b6837f3bde211d1d5c842be7d": {
+      "inputTokens": 0,
+      "outputTokens": 769,
+      "cacheReadInputTokens": 41565,
+      "cacheCreationInputTokens": 13511,
+      "webSearchRequests": 0,
+      "costUSD": 0.091248,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "creejee-concise-nemochonk-nano-95b-a7b-derisked-mlx-oq4e-mtp-a865ed3ef61d400b6837f3bde211d1d5c842be7d",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 6,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changed `wc_report.sh` and `tests/run_tests.sh`; all tests pass.",
+  "ttft_ms": 13631,
+  "type": "result",
+  "duration_ms": 22601,
+  "uuid": "9c28b20b-daa0-447e-8e9b-172807dca18d",
+  "ttft_stream_ms": 33,
+  "time_to_request_ms": 20,
+  "first_content_frame_ms": 12764,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "CreeJee-Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp-a865ed3ef61d400b6837f3bde211d1d5c842be7d": {
+      "inputTokens": 0,
+      "outputTokens": 769,
+      "cacheReadInputTokens": 41565,
+      "cacheCreationInputTokens": 13511,
+      "webSearchRequests": 0,
+      "costUSD": 0.091248,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "creejee-concise-nemochonk-nano-95b-a7b-derisked-mlx-oq4e-mtp-a865ed3ef61d400b6837f3bde211d1d5c842be7d",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-24T17:11:06.127Z",
+  "task": "b",
+  "sessions": 1,
+  "exit": 0,
+  "wall_s": 23.3,
+  "task_done": true,
+  "parallel_agent_calls": 0,
+  "subagents_spawned": 0,
+  "subagents": false
+}

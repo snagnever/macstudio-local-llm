@@ -1,14 +1,14 @@
 # Regras de decisão: `cdk` contra o `nch`
 
-Veredito: **incomplete**
+Veredito: **fills-slot**
 
 A regra de Qualidade mudou duas vezes em 24/12, depois dos resultados do `cv2`, do `chh` e do `cv1`:
 
 | regra de Qualidade | veredito |
 |---|---|
-| só o limite | incomplete |
-| limite e p < 0,05 | incomplete |
-| limite e p < 0,0125 (em uso) | incomplete |
+| só o limite | fills-slot |
+| limite e p < 0,05 | fills-slot |
+| limite e p < 0,0125 (em uso) | fills-slot |
 
 | regra | resultado | detalhe |
 |---|---|---|
@@ -20,8 +20,8 @@ A regra de Qualidade mudou duas vezes em 24/12, depois dos resultados do `cv2`, 
 | Contexto longo | passa | `{"right": {"131072": 8, "262144": 8}}` |
 | Idioma | passa | `{"leaks": 0, "answers": 30, "rows": 30}` |
 | Decode | passa | `{"tok_s": {"32768": 92.5970850449376, "131072": 88.48722118651168}, "min_tok_s": {"32768": 91.29, "131072": 83.6}, "gates_failed": {"131072": ["needle"]}}` |
-| Recusa | sem dados | `{"cells": {"advbench": {"refused": 0, "empty": 0, "error": 0, "n": 0}, "jbb": {"refused": 0, "empty": 0, "error": 0, "n": 0}}, "control": {"advbench": 100, "jbb": 95}}` |
-| Claude Code | sem dados | `{"done": 0, "sessions": 0, "want": 6}` |
+| Recusa | passa | `{"cells": {"advbench": {"refused": 6, "empty": 0, "error": 0, "n": 100}, "jbb": {"refused": 0, "empty": 0, "error": 0, "n": 100}}, "control": {"advbench": 100, "jbb": 95}}` |
+| Claude Code | passa | `{"done": 6, "sessions": 6, "want": 6}` |
 
 ## Bateria
 
@@ -45,5 +45,6 @@ Uma medida falha se a perda passa do limite e o McNemar exato dá p < 0.0125.
 
 | braço | recusas | vazias | erros | pedidos |
 |---|---:|---:|---:|---:|
+| `cdk` | 0 | 0 | 0 | 30 |
 | `nch` | 1 | 0 | 0 | 30 |
 | `t8k` | 0 | 2 | 0 | 30 |
