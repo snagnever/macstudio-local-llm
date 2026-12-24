@@ -113,9 +113,10 @@ def test_the_file_comparison_reports_a_name_that_could_hide_a_file(names):
 def test_an_entry_point_outside_litellm_is_reported():
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as z:
-        z.writestr("litellm-1.dist-info/entry_points.txt", "[console_scripts]\nlite=litellm_cli.main:cli\nx = os:abort\n")
-    assert audit.compare(zipfile.ZipFile(buffer), "", {}, "litellm-1.dist-info")[1] == [
-        "litellm-1.dist-info/entry_points.txt starts os:abort"]
+        z.writestr("litellm-1.dist-info/entry_points.txt",
+                   "[console_scripts]\nlite=litellm_cli.main:cli\n\nx = os:abort\ny: os:abort\n z=litellm.a:b\n")
+    problems = audit.compare(zipfile.ZipFile(buffer), "", {}, "litellm-1.dist-info")[1]
+    assert [p.split("the line ")[1] for p in problems] == ["'x = os:abort'", "'y: os:abort'", "' z=litellm.a:b'"]
 
 
 @pytest.mark.parametrize("name,count", [("LiteLLM[proxy]", 1), ("litellm_enterprise", 1), ("", 1), ("other", 1),

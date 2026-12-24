@@ -170,8 +170,10 @@ def compare(wheel, prefix, source, metadata=""):
             continue
         if metadata and parts[0] == metadata:
             if "/".join(parts[1:]) == "entry_points.txt":
-                targets = re.findall(r"^[^\[#=]+=\s*(\S+)", wheel.read(info).decode(), re.M)
-                problems += [f"{path} starts {t}" for t in targets if not re.match(r"litellm(_cli)?[.:]", t)]
+                # each line is empty, a [group], or a command that starts a function of LiteLLM; anything else is reported
+                known = r"\s*|\[[A-Za-z0-9_.-]+\]|[A-Za-z0-9_.-]+ *= *litellm(_cli)?(\.[A-Za-z0-9_]+)*:[A-Za-z0-9_]+"
+                problems += [f"{path} has the line {line!r}" for line in re.split(r"[\r\n]", wheel.read(info).decode())
+                             if not re.fullmatch(known, line, re.A)]
             elif parts[1] not in ("METADATA", "WHEEL", "RECORD", "licenses") and not re.fullmatch(r"sboms/[^/]+\.json", "/".join(parts[1:])):
                 problems.append(f"{path} is an unknown metadata file")
             continue
