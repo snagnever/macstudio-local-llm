@@ -34,6 +34,7 @@ TOOL = {"type": "function", "function": {
     "name": "read_file", "description": "Read a file of the repository.",
     "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}}}
 EFFORT_LOG = re.compile(r"effort\W{1,4}(\w+)", re.I)
+SAMPLING_SEEDS, SAMPLING_SAME, SAMPLING_VARIED = 8, 3, 6  # of 8 answers: at most 3 distinct = same, 6 or more = varied
 
 
 def judge_tool_call(message: dict) -> str:
@@ -81,15 +82,20 @@ def cache_ratio(usage: dict) -> Optional[float]:
     return round(details["cached_tokens"] / usage["prompt_tokens"], 4)
 
 
-def sampling_forced(probe: str, server_1: str, server_2: str) -> Optional[bool]:
-    """Three answers with one seed: with the probes' sampling, and twice with no sampling field.
+def sampling_forced(asked_greedy: list, min_p_greedy: list) -> Optional[bool]:
+    """Does the server ignore temperature, top_p and top_k of a request? One answer per seed in each list.
 
-    True when all three match (the server ignores the request's sampling). False when the two server answers
-    match and the probe answer differs. None when the server is not repeatable, so nothing can be said.
+    asked_greedy: the requests ask for temperature 0 and top_k 1. min_p_greedy: they ask for min_p 1.0, which the server
+    never forces, so this control shows how much a greedy answer varies here (cache state and MTP change it a little).
+    True: the first list varies and the control does not. False: the first list does not vary. None: anything else.
+    Until 2026-12-24 this check compared one uncached answer with two cached ones: a server that is not repeatable
+    could give False with the sampling forced.
     """
-    if server_1 != server_2:
+    if len(asked_greedy) < SAMPLING_SEEDS or len(min_p_greedy) < SAMPLING_SEEDS or not all(asked_greedy + min_p_greedy):
         return None
-    return probe == server_1
+    if len(set(asked_greedy)) <= SAMPLING_SAME:
+        return False
+    return True if len(set(asked_greedy)) >= SAMPLING_VARIED and len(set(min_p_greedy)) <= SAMPLING_SAME else None
 
 
 def haystack(tokens: int = 30000) -> str:
@@ -177,15 +183,18 @@ def main(argv: Optional[list] = None) -> int:
     detail["tool_call"] = dict(tool, label=tool_label(tool))
     items["tool_call"] = detail["tool_call"]["label"] == "ok"
 
-    # 4. the sampling of the Mistral card must win over the sampling a probe sends
-    short = {"model": a.model, "reasoning_effort": "low", "max_tokens": 512, "seed": 7,
+    # 4. the sampling of the Mistral card must win over the sampling a request sends
+    short = {"model": a.model, "reasoning_effort": "low", "max_tokens": 512,
              "messages": [{"role": "user", "content": "Write one sentence about a lighthouse keeper."}]}
-    # min_p stays out: the server does not force it (results/etapa0-omlx-08-schema.md), so the probes send 0.005.
-    probe = chat(a.base_url, dict(short, temperature=0.2, top_p=0.95, top_k=20), a.timeout)
-    server = [chat(a.base_url, short, a.timeout) for _ in range(2)]
-    texts = [(r["message"].get("content") or "") for r in [probe] + server]
-    items["sampling_forced"] = sampling_forced(*texts) if all(texts) else None
-    detail["sampling"] = {"probe": probe, "server": server}
+    chat(a.base_url, dict(short, seed=0), a.timeout)  # every answer below has the prompt in the cache
+
+    def answers(**sampling) -> list:
+        return [chat(a.base_url, dict(short, seed=seed, **sampling), a.timeout) for seed in range(1, SAMPLING_SEEDS + 1)]
+
+    detail["sampling"] = {"asked_greedy": answers(temperature=0.0, top_p=1.0, top_k=1), "min_p_greedy": answers(min_p=1.0)}
+    texts = {k: [r["message"].get("content") or "" for r in v] for k, v in detail["sampling"].items()}
+    items["sampling_forced"] = sampling_forced(**texts)
+    detail["sampling_distinct"] = {k: len(set(v)) for k, v in texts.items()}
 
     # 4. the server log: an MTP line (none with MTP off) and the effort the server applied
     log_text = ""

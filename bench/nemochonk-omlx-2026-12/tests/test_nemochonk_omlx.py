@@ -382,11 +382,22 @@ def test_smoke_cache_ratio_needs_the_cached_field():
     assert C.cache_ratio({"prompt_tokens": 1000}) is None
 
 
-def test_smoke_sampling_verdict():
+@pytest.mark.parametrize("asked_greedy,min_p_greedy,want", [
+    (8, 1, True), (6, 3, True),    # greedy sampling asked and not applied, while greedy through min_p repeats itself
+    (1, 1, False), (3, 3, False),  # the request's temperature 0 was applied
+    (4, 1, None), (5, 1, None),    # between the two limits
+    (8, 4, None), (8, 8, None)])   # the control varies too: variation proves nothing
+def test_smoke_sampling_verdict(asked_greedy, min_p_greedy, want):
+    """2026-12-24: the old check compared one uncached answer with two cached ones, and the server is not repeatable."""
+    texts = lambda n: [f"t{i % n}" for i in range(8)]
+    assert mod("smoke_checks").sampling_forced(texts(asked_greedy), texts(min_p_greedy)) is want
+
+
+def test_smoke_sampling_needs_every_answer():
     C = mod("smoke_checks")
-    assert C.sampling_forced("x", "x", "x") is True       # probe sampling, server sampling, server sampling again
-    assert C.sampling_forced("y", "x", "x") is False
-    assert C.sampling_forced("y", "x", "z") is None       # the server is not repeatable: not verifiable
+    many = [f"t{i}" for i in range(8)]
+    assert C.sampling_forced(many[:7] + [""], ["x"] * 8) is None
+    assert C.sampling_forced(many, ["x"] * 7) is None
 
 
 def fake_pack(root, model_type="mistral_large5", size=58472961943):
