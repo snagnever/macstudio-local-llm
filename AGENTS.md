@@ -255,6 +255,37 @@ that thinks with fewer tokens, so a comparison that says only "Flash-Next" hides
   Flash-Next driver" there by date: base before 2026-10-11, Swift 1.5 from that day on. An arm that names its pack
   overrides the date.
 
+## Comparisons: noise and arm names
+
+These two rules cover every comparison: a chat answer, a `results/summary.md`, a report and a model card.
+
+**Say what is noise and what can be a real difference.** Give a statistic beside the numbers, and mark each difference
+as "within noise", "likely real" or "not enough data".
+
+- **Right answers on the same questions:** count the questions that only one side gets right, and give the p-value of
+  the exact McNemar test. "47 against 41" says less than "loses 6, wins 0, p = 0.03".
+- **Tokens, time and speed:** give the ratio with its 95% confidence interval, or the spread of the repetitions.
+- **Reference for noise:** when two runs of the same weights exist, show how much they differ from each other.
+- Below p = 0.05, write "likely real", not "proven". With many suites or arms, one low p-value can be chance, so say how
+  many comparisons you made.
+- A high p-value does not prove that two sides are equal. With few questions, write "not enough data".
+- With one run and no pairs, say that the noise is not measured. Do not invent a margin.
+- A decision rule that was fixed before the run does not change. Give its verdict and the statistic side by side.
+
+**Give each arm a clear name.** An arm code such as `nch` or `cv2` means nothing to a reader outside the campaign.
+
+- Write the model, the variant and the setting that separates the arm from the others, with the labels of
+  [Model names](#model-names-flash-next-base-and-swift-15).
+- Put the code in parentheses at the first mention only, so the reader can find the files. Use the clear name in table
+  headers and chart legends.
+
+  | Code | Write |
+  |---|---|
+  | `nch` | NemoChonk base, effort high |
+  | `ncx` | NemoChonk base, effort max |
+  | `cv2` | NemoChonk Concise v2 |
+  | `t8k` | Flash-Next Swift 1.5 (the driver) |
+
 ## Reports: thinking effort and full stack
 
 A reader cannot judge a comparison without the exact stack of each side. This rule covers every report: the pages of
