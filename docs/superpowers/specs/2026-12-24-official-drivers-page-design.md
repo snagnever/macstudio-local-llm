@@ -133,7 +133,7 @@ e o caminho da fonte. Um slot pode ter mais de uma medida.
 | Qwen4 · 3 | — | not recorded | not recorded | not recorded | — | — |
 | Flash-Next · 2 | 256K | 772 tok/s | 332,2 s | 117,4 tok/s | Splash 1.8.2, `xhigh` | `bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`, braço `t8k` |
 | Flash-Next · 3 | 256K | 770 a 772 tok/s | 332,4 s | 117,8 tok/s | Splash 1.8.2, `xhigh` | o mesmo arquivo, braço `h8k` |
-| Flash-Next · rollback | 256K | not recorded | 350,7 s | 74,1 tok/s | mlx-serve 26.10.3 | `bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`, braço `w1z`, 1 repetição |
+| Flash-Next · rollback | 256K | 732 tok/s | 350,7 s | 74,1 tok/s | mlx-serve 26.10.3 | `bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`, braço `w1z`, 1 repetição |
 
 Notas:
 
@@ -143,8 +143,9 @@ Notas:
 - O slot 2 do Flash-Next tem outra medida de decode: 126,3 tok/s em 2026-12-16
   (`bench/flashnext-ngram-q8-2026-12/results/etapa2-velocidade.md`). Escolha minha: a página usa a fila de 2026-12-21,
   porque os slots 2 e 3 rodaram nela juntos.
-- O arquivo do rollback tem também as linhas de 32K e 128K. O construtor lê os três contextos. O arquivo não tem uma
-  coluna de prefill em tok/s, então esse valor é "not recorded".
+- O arquivo do rollback tem também as linhas de 32K e 128K. Ele não tem uma coluna de prefill em tok/s. O prefill vem
+  do campo `prompt_tps` dos registros `w1z-{32768,131072,262144}-t1.0-e1.jsonl`, ao lado dele: 790, 758 e 732 tok/s.
+  A página cita o relatório e os registros (mudança de 2026-12-24, depois da revisão da branch).
 - Os slots 2 e 3 do Qwen4 têm só o `tok_s` da bateria de perguntas, com prompts curtos. Ele não entra na tabela.
 
 ## Qualidade: dados que existem hoje

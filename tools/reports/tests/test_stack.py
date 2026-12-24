@@ -112,9 +112,9 @@ def test_a_page_can_take_its_rows_from_the_drivers_block():
                        "rollback": {**slot, "engine": "mlx-serve 1.0", "lora": "l", "speed": []}}]}
     page = stack.driver_page(block)
     assert page["rows"] == [
-        {"model": "Big, slot 2 (Reduced thinking)", "weights": "w", "engine": "Splash 1.0", "effort": "`xhigh`, Splash default"},
-        {"model": "Big, slot 2, speed at 32K", "weights": "w", "engine": "Splash 0.9", "effort": "`high`"},
-        {"model": "Big, rollback driver (no slot)", "weights": "w", "lora": "l", "engine": "mlx-serve 1.0", "effort": "`xhigh`, Splash default"}]
+        {"model": "Big, slot 2 (Reduced thinking): S", "weights": "w", "engine": "Splash 1.0", "effort": "`xhigh`, Splash default"},
+        {"model": "Big, slot 2: S, speed at 32K", "weights": "w", "engine": "Splash 0.9", "effort": "`high`"},
+        {"model": "Big, rollback driver (no slot): S", "weights": "w", "lora": "l", "engine": "mlx-serve 1.0", "effort": "`xhigh`, Splash default"}]
     assert "`xhigh`" in page["effort"] and "Big" in page["effort"]
 
 
@@ -126,16 +126,37 @@ def test_the_effort_of_a_driver_with_different_slots_names_each_slot():
                       {"name": "Two", "engine": "E 1", "slots": {"base": slot("xhigh", "E default"), "reduced": slot("xhigh", "launcher")},
                        "rollback": slot("not recorded", "not set by the launcher")}]}
     assert stack.driver_page(block)["effort"] == (
-        "Big runs at `high`. Two runs at `xhigh`, E default (slot 1); `xhigh` (slot 2); not recorded, not set by the launcher (rollback driver).")
+        "Big: `high` in every slot. Two: slot 1 (S): `xhigh`, E default; slot 2 (S): `xhigh`; "
+        "rollback driver (S): not recorded, not set by the launcher.")
+
+
+def test_a_speed_test_at_another_effort_than_the_slot_gets_its_own_row():
+    measures = [{"context": c, "engine": "E 1", "effort": "xhigh"} for c in ("32K", "128K", "256K")]
+    slot = {"name": "S", "weights": "w", "effort": {"value": "not recorded", "origin": "not set by the launcher"}, "speed": measures}
+    block = {"kinds": {"base": {"n": 1, "label": "Base"}}, "list": [{"name": "Big", "engine": "E 1", "slots": {"base": slot}}]}
+    assert stack.driver_page(block)["rows"][1] == {"model": "Big, slot 1: S, speed at 32K, 128K and 256K", "weights": "w", "engine": "E 1", "effort": "`xhigh`"}
+
+
+def test_the_sampling_of_a_page_names_the_slots_that_differ():
+    def slot(value, origin):
+        return {"name": "S", "weights": "w", "effort": {"value": "high", "origin": "launcher"}, "sampling": {"value": value, "origin": origin}}
+    block = {"kinds": {"base": {"n": 1, "label": "Base"}, "reduced": {"n": 2, "label": "Reduced"}},
+             "list": [{"name": "Big", "engine": "E 1", "slots": {"base": slot("t 1.0.", "launcher"), "reduced": slot("t 1.0.", "launcher")}},
+                      {"name": "Two", "engine": "E 1", "slots": {"base": slot("t 1.0.", "launcher"), "reduced": {"gap": "none"}},
+                       "rollback": slot("not recorded", "not set by the launcher")}]}
+    assert stack.driver_page(block)["sampling"] == (
+        "Big: t 1.0 in every slot. Two: slot 1 (S): t 1.0; rollback driver (S): not recorded, not set by the launcher.")
+    assert "sampling" not in stack.driver_page({**block, "list": [{"name": "B", "engine": "E", "slots": {"base": {"name": "S", "weights": "w", "effort": {"value": "h", "origin": "launcher"}},
+                                                                                             "reduced": {"gap": "none"}}}]})
 
 
 def test_load_keeps_the_other_keys_of_a_page_and_the_other_pages(tmp_path):
     path = tmp_path / "stacks.yaml"
-    path.write_text("""drivers: {kinds: {base: {n: 1, label: Base}}, list: [{name: Big, engine: E 1, slots: {base: {weights: w, effort: {value: high, origin: launcher}}}}]}
+    path.write_text("""drivers: {kinds: {base: {n: 1, label: Base}}, list: [{name: Big, engine: E 1, slots: {base: {name: S, weights: w, effort: {value: high, origin: launcher}}}}]}
 pages: {a.html: {rows: drivers, sampling: s}, b.html: {effort: e, rows: [{model: M}]}}
 """)
     pages = stack.load(path)["pages"]
-    assert pages["a.html"]["sampling"] == "s" and pages["a.html"]["rows"][0]["model"] == "Big, slot 1 (Base)"
+    assert pages["a.html"]["sampling"] == "s" and pages["a.html"]["rows"][0]["model"] == "Big, slot 1 (Base): S"
     assert pages["b.html"] == {"effort": "e", "rows": [{"model": "M"}]}
 
 

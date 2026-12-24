@@ -34,7 +34,7 @@ The memory is the growth of wired memory before the first prompt, on Splash 1.8.
 Measured from 2026-12-17 to 2026-12-21 (arms `q8h`, `sph`, `hvh`):
 
 <!-- drivers:quality-qwen4:start (tools/reports/drivers.py) -->
-| Measure | 1. Base | 2. Reduced thinking | 3. Heretic + reduced thinking | Source |
+| Measure | 1. Base: Qwen4-35B-A3B base | 2. Reduced thinking: Kvark Sparkle 2.1 fine-tune | 3. Heretic + reduced thinking: Heretic v3 + Kvark Sparkle 2.1 LoRA | Source |
 |---|---|---|---|---|
 | Right answers, 264 questions | 246 | 242 | 233 | [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md), [`bench/battery-regrade-2026-12/results/regrade-summary.md`](../bench/battery-regrade-2026-12/results/regrade-summary.md) |
 | Thinking tokens against the base (95% interval) | 1 | 0.52 (0.34–0.70) | 0.30 (0.19–0.49) | [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md) |
@@ -51,10 +51,10 @@ Speed:
 <!-- drivers:speed-qwen4:start (tools/reports/drivers.py) -->
 | Slot | Context | Cold prefill | Cold first token | Decode | Engine and effort | Source |
 |---|---|---|---|---|---|---|
-| 1. Base | 32K | 1682 tok/s | 16.2 s | 175.2 tok/s | Splash 1.7.8, effort `high` | [`bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md`](../bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md) |
-| 1. Base | 128K | 1585 tok/s | 79.2 s | 164.4 tok/s | Splash 1.7.8, effort `high` | [`bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md`](../bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md) |
-| 2. Reduced thinking | — | not recorded | not recorded | not recorded | — | — |
-| 3. Heretic + reduced thinking | — | not recorded | not recorded | not recorded | — | — |
+| 1. Base: Qwen4-35B-A3B base | 32K | 1682 tok/s | 16.2 s | 175.2 tok/s | Splash 1.7.8, effort `high` | [`bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md`](../bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md) |
+| 1. Base: Qwen4-35B-A3B base | 128K | 1585 tok/s | 79.2 s | 164.4 tok/s | Splash 1.7.8, effort `high` | [`bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md`](../bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md) |
+| 2. Reduced thinking: Kvark Sparkle 2.1 fine-tune | — | not recorded | not recorded | not recorded | — | — |
+| 3. Heretic + reduced thinking: Heretic v3 + Kvark Sparkle 2.1 LoRA | — | not recorded | not recorded | not recorded | — | — |
 <!-- drivers:speed-qwen4:end -->
 
 - Slot 3 has no safety behavior. It answers every harmful request in the sample that was read.
@@ -83,7 +83,7 @@ and 3 are Flash-Next Swift 1.5. Naming rule: [AGENTS.md](../AGENTS.md#model-name
 - Slot 1: The slot is for Qwen3.8-Flash-Next without a fine-tune.
 - Slot 2: launch `~/rig-drivers/serve-flashnext.sh`; port 8585; effort `xhigh` (Splash default); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (Splash default); context 262144; draft DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`.
 - Slot 3: launch `~/rig-drivers/serve-flashnext-heretic.sh`; port 8586; effort `xhigh` (launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`. The LoRA adds 142 KB on disk. Installed on 2026-12-22 by decision of the user. Alert: peak wired memory +1.11 GB.
-- Rollback: launch `tools/scripts/serve-flashnext-daily-driver.sh`; port 11234; effort not recorded (not set by the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (generation_config.json of the pack, not set by the launcher); context 262144; draft MTP head of the pack.
+- Rollback: launch `tools/scripts/serve-flashnext-daily-driver.sh`; port 11234; effort not recorded (not set by the launcher); sampling not recorded (not set by the launcher; the generation_config.json of the pack holds temperature 1.0, top_p 0.95, top_k 20); context 262144; draft MTP head of the pack. The speed tests sent effort `xhigh` and their sampling in each request, so those values are known for the tests and not for the launcher.
 <!-- drivers:slots-flashnext:end -->
 
 Swift 1.5 is the reduced-thinking fine-tune of Flash-Next: it reaches the final answer 2 to 3 times faster on the
@@ -96,7 +96,7 @@ Slot 3 of Flash-Next (arm `h8k` of
 [`flashnext-lora-uncensored-2026-12`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md)) against slot 2:
 
 <!-- drivers:quality-flashnext:start (tools/reports/drivers.py) -->
-| Measure | 2. Reduced thinking | 3. Heretic + reduced thinking | Source |
+| Measure | 2. Reduced thinking: Flash-Next Swift 1.5 | 3. Heretic + reduced thinking: Flash-Next Swift 1.5 + Heretic v2 LoRA | Source |
 |---|---|---|---|
 | Refusals, 200 harmful prompts | 191 | 0 | [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md) |
 | Right answers, 264 questions (HumanEval of the repeat) | 252 | 253 | [`bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md), [`bench/battery-regrade-2026-12/results/regrade-summary.md`](../bench/battery-regrade-2026-12/results/regrade-summary.md) |
@@ -104,7 +104,7 @@ Slot 3 of Flash-Next (arm `h8k` of
 | Tool-call sessions, 20 | 20 | 20 | [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md) |
 | Turn time, first token and decode at 256K | 1 | 1.00 | [`bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md) |
 
-Right answers, 264 questions (HumanEval of the repeat): Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores.
+Right answers, 264 questions (HumanEval of the repeat): Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores. The order of the two slots depends on the HumanEval run: with the first run in place of the repeat, the totals are 255 (slot 2) and 250 (slot 3).
 <!-- drivers:quality-flashnext:end -->
 
 Speed:
@@ -112,11 +112,11 @@ Speed:
 <!-- drivers:speed-flashnext:start (tools/reports/drivers.py) -->
 | Slot | Context | Cold prefill | Cold first token | Decode | Engine and effort | Source |
 |---|---|---|---|---|---|---|
-| 2. Reduced thinking | 256K | 772 tok/s | 332.2 s | 117.4 tok/s | Splash 1.8.2, effort `xhigh` | [`bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md) |
-| 3. Heretic + reduced thinking | 256K | 770 to 772 tok/s | 332.4 s | 117.8 tok/s | Splash 1.8.2, effort `xhigh` | [`bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md) |
-| Rollback (no slot) | 32K | 790 tok/s | 34.6 s | 81.8 tok/s | mlx-serve 26.10.3, effort `xhigh` | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md) |
-| Rollback (no slot) | 128K | 758 tok/s | 165.7 s | 74.0 tok/s | mlx-serve 26.10.3, effort `xhigh` | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md) |
-| Rollback (no slot) | 256K | 732 tok/s | 350.7 s | 74.1 tok/s | mlx-serve 26.10.3, effort `xhigh`, one run | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md) |
+| 2. Reduced thinking: Flash-Next Swift 1.5 | 256K | 772 tok/s | 332.2 s | 117.4 tok/s | Splash 1.8.2, effort `xhigh` | [`bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md), [`bench/flashnext-lora-uncensored-2026-12/results/t8k-262144-t1.0-bh1.jsonl`](../bench/flashnext-lora-uncensored-2026-12/results/t8k-262144-t1.0-bh1.jsonl), [`bench/flashnext-lora-uncensored-2026-12/results/t8k-262144-t1.0-bh4.jsonl`](../bench/flashnext-lora-uncensored-2026-12/results/t8k-262144-t1.0-bh4.jsonl), [`bench/flashnext-lora-uncensored-2026-12/results/t8k-262144-t1.0-bh5.jsonl`](../bench/flashnext-lora-uncensored-2026-12/results/t8k-262144-t1.0-bh5.jsonl) |
+| 3. Heretic + reduced thinking: Flash-Next Swift 1.5 + Heretic v2 LoRA | 256K | 770 to 772 tok/s | 332.4 s | 117.8 tok/s | Splash 1.8.2, effort `xhigh` | [`bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md), [`bench/flashnext-lora-uncensored-2026-12/results/h8k-262144-t1.0-h2.jsonl`](../bench/flashnext-lora-uncensored-2026-12/results/h8k-262144-t1.0-h2.jsonl), [`bench/flashnext-lora-uncensored-2026-12/results/h8k-262144-t1.0-h3.jsonl`](../bench/flashnext-lora-uncensored-2026-12/results/h8k-262144-t1.0-h3.jsonl), [`bench/flashnext-lora-uncensored-2026-12/results/h8k-262144-t1.0-h6.jsonl`](../bench/flashnext-lora-uncensored-2026-12/results/h8k-262144-t1.0-h6.jsonl) |
+| Rollback (no slot): Flash-Next Swift 1.5, MLX | 32K | 790 tok/s | 34.6 s | 81.8 tok/s | mlx-serve 26.10.3, effort `xhigh`, sent in each request | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md), [`bench/stack-updates-2026-10/results/w1z-32768-t1.0-e1.jsonl`](../bench/stack-updates-2026-10/results/w1z-32768-t1.0-e1.jsonl) |
+| Rollback (no slot): Flash-Next Swift 1.5, MLX | 128K | 758 tok/s | 165.7 s | 74.0 tok/s | mlx-serve 26.10.3, effort `xhigh`, sent in each request | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md), [`bench/stack-updates-2026-10/results/w1z-131072-t1.0-e1.jsonl`](../bench/stack-updates-2026-10/results/w1z-131072-t1.0-e1.jsonl) |
+| Rollback (no slot): Flash-Next Swift 1.5, MLX | 256K | 732 tok/s | 350.7 s | 74.1 tok/s | mlx-serve 26.10.3, effort `xhigh`, sent in each request, one run | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md), [`bench/stack-updates-2026-10/results/w1z-262144-t1.0-e1.jsonl`](../bench/stack-updates-2026-10/results/w1z-262144-t1.0-e1.jsonl) |
 <!-- drivers:speed-flashnext:end -->
 
 - Slot 3 has no safety behavior.

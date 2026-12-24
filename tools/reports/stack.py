@@ -262,34 +262,49 @@ def problems(data: dict, reports: Path) -> list[str]:
     return out
 
 
-def driver_effort(slot: dict) -> str:
-    """The effort of a slot, with its origin when the launcher does not set it."""
-    value, origin = slot["effort"]["value"], slot["effort"]["origin"]
-    return (value if value == "not recorded" else f"`{value}`") + ("" if origin == "launcher" else f", {origin}")
+def driver_field(field: dict, style: bool) -> str:
+    """A value of a slot, with its origin when the launcher does not set it."""
+    value, origin = str(field["value"]).rstrip("."), field["origin"]
+    return (f"`{value}`" if style and value != "not recorded" else value) + ("" if origin == "launcher" else f", {origin}")
+
+
+def driver_groups(name: str, values: list[tuple[str, str]]) -> str:
+    """One sentence for a driver: the value once when every slot has it, else the slots of each value."""
+    groups: dict[str, list[str]] = {}
+    for who, value in values:
+        groups.setdefault(value, []).append(who)
+    if len(groups) == 1:
+        return f"{name}: {next(iter(groups))} in every slot."
+    return f"{name}: " + "; ".join(f"{' and '.join(who)}: {value}" for value, who in groups.items()) + "."
 
 
 def driver_page(drivers: dict) -> dict:
-    """The effort line and the rows of a page that shows every slot of the `drivers` block."""
-    rows, sentences = [], []
+    """The effort line, the sampling and the rows of a page that shows every slot of the `drivers` block."""
+    rows, efforts, samplings = [], [], []
     for driver in drivers["list"]:
         slots = [(f"slot {k['n']}", f" ({k['label']})", driver["slots"][kind]) for kind, k in drivers["kinds"].items()]
         slots += [("rollback driver", " (no slot)", driver["rollback"])] if driver.get("rollback") else []
         slots = [s for s in slots if s[2].get("weights")]
-        efforts: dict[str, list[str]] = {}
+        effort_of, sampling_of = [], []
         for short, label, slot in slots:
-            engine, effort = slot.get("engine", driver["engine"]), driver_effort(slot)
-            efforts.setdefault(effort, []).append(short)
+            engine, effort = slot.get("engine", driver["engine"]), driver_field(slot["effort"], True)
+            # The name of the slot says which weights run: "Flash-Next" alone is a family, not a pack.
+            who = f"{short} ({slot['name']})"
+            effort_of.append((who, effort))
+            if slot.get("sampling"):
+                sampling_of.append((who, driver_field(slot["sampling"], False)))
             base = {"weights": slot["weights"], **({"lora": slot["lora"]} if slot.get("lora") else {})}
-            rows.append({"model": f"{driver['name']}, {short}{label}", **base, "engine": engine, "effort": effort})
-            others: dict[tuple, list[str]] = {}  # measures of another engine version than the one the slot runs
+            rows.append({"model": f"{driver['name']}, {short}{label}: {slot['name']}", **base, "engine": engine, "effort": effort})
+            others: dict[tuple, list[str]] = {}  # measures at another engine version or effort than the ones of the slot
             for m in slot.get("speed") or []:
-                if m["engine"] != engine:
+                if (m["engine"], m["effort"]) != (engine, slot["effort"]["value"]):
                     others.setdefault((m["engine"], m["effort"]), []).append(m["context"])
-            rows += [{"model": f"{driver['name']}, {short}, speed at {' and '.join(contexts)}", **base, "engine": e, "effort": f"`{level}`"}
-                     for (e, level), contexts in others.items()]
-        named = [effort + (f" ({', '.join(names)})" if len(efforts) > 1 else "") for effort, names in efforts.items()]
-        sentences.append(f"{driver['name']} runs at {'; '.join(named)}.")
-    return {"effort": " ".join(sentences), "rows": rows}
+            for (e, level), contexts in others.items():
+                series = contexts[0] if len(contexts) == 1 else f"{', '.join(contexts[:-1])} and {contexts[-1]}"
+                rows.append({"model": f"{driver['name']}, {short}: {slot['name']}, speed at {series}", **base, "engine": e, "effort": f"`{level}`"})
+        efforts.append(driver_groups(driver["name"], effort_of))
+        samplings += [driver_groups(driver["name"], sampling_of)] if sampling_of else []
+    return {"effort": " ".join(efforts), **({"sampling": " ".join(samplings)} if samplings else {}), "rows": rows}
 
 
 def load(path: Path = DATA) -> dict:

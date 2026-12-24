@@ -32,7 +32,7 @@ SLOT_HEAD = ["Slot", "Model and version", "Quantization", "Engine", "Disk", "Mem
 SPEED_HEAD = ["Slot", "Context", "Cold prefill", "Cold first token", "Decode", "Engine and effort", "Source"]
 MEASURE = ("context", "prefill_tps", "cold_ttft_s", "decode_tps", "engine", "effort", "source")
 NO_RECORD = "not recorded"
-SPEED_NOTE = """<p class="s-note">Each number has its context and the engine version that ran. The campaigns did not use one protocol, so compare two rows only when they cite the same source. "not recorded" means that no campaign measured the slot, or that the cited source does not state the value.</p>
+SPEED_NOTE = """<p class="s-note">Each number has its context and the engine version that ran. The campaigns did not use one protocol, so compare two rows only when they cite the same source. "not recorded" means that no campaign measured the slot. A report with no prefill column is cited with the request records beside it: the prefill is their <code>prompt_tps</code> in the cold scenario.</p>
 """
 QUALITY_NOTE = """<p class="s-note">Each table compares the slots of one driver. The two drivers do not have the same measures and did not run at the same thinking effort. "not run" is a test that the slot did not take.</p>
 """
@@ -141,8 +141,14 @@ def slot_problems(where: str, slot: dict, catalog: dict, root: Path) -> list[str
             out.append(f"{where}: {key} needs value and origin")
     for m in slot.get("speed") or []:
         out += [f"{where}: speed measure has no {k}" for k in MEASURE if m.get(k) in (None, "")]
-        out += missing(where, [m.get("source")], root)
+        out += missing(where, sources_of(m), root)
     return out
+
+
+def sources_of(measure: dict) -> list[str]:
+    """The sources of a speed measure: one path, or the report and the records that hold a value the report lacks."""
+    source = measure.get("source") or []
+    return [source] if isinstance(source, str) else list(source)
 
 
 def missing(where: str, sources: list, root: Path) -> list[str]:
@@ -207,6 +213,11 @@ def slot_label(kind: str, data: dict) -> str:
     return f"{k['n']}. {k['label']}"
 
 
+def pack_label(kind: str, slot: dict, data: dict) -> str:
+    """The slot with the name of its weights, for a table that has no model column."""
+    return f"{slot_label(kind, data)}: {slot['name']}"
+
+
 def slot_row(kind: str, slot: dict, driver: dict, data: dict) -> dict:
     catalog, label = data["catalog"], slot_label(kind, data)
     if not slot.get("weights"):
@@ -239,11 +250,11 @@ def speed_rows(driver: dict, data: dict) -> list[dict]:
     """One row per measure. A pack with no measure gets a row that says so."""
     rows = []
     for kind, slot in packs(driver):
-        label = slot_label(kind, data)
+        label = pack_label(kind, slot, data)
         for m in slot.get("speed") or []:
             engine = f"{m['engine']}, effort `{m['effort']}`" + (f", {m['note']}" if m.get("note") else "")
             rows.append({"slot": label, "context": m["context"], "prefill": unit(m["prefill_tps"], "tok/s"),
-                         "ttft": unit(m["cold_ttft_s"], "s"), "decode": unit(m["decode_tps"], "tok/s"), "engine": engine, "source": m["source"]})
+                         "ttft": unit(m["cold_ttft_s"], "s"), "decode": unit(m["decode_tps"], "tok/s"), "engine": engine, "source": ", ".join(sources_of(m))})
         if not slot.get("speed"):
             rows.append({"slot": label, "context": "—", **dict.fromkeys(("prefill", "ttft", "decode"), NO_RECORD), "engine": "—", "source": "—"})
     return rows
@@ -252,7 +263,7 @@ def speed_rows(driver: dict, data: dict) -> list[dict]:
 def quality_table(driver: dict, data: dict) -> tuple[list[str], list[list[str]]]:
     """Header and rows: one column per slot that has weights."""
     kinds = [k for k in data["drivers"]["kinds"] if driver["slots"][k].get("weights")]
-    head = ["Measure", *(slot_label(k, data) for k in kinds), "Source"]
+    head = ["Measure", *(pack_label(k, driver["slots"][k], data) for k in kinds), "Source"]
     return head, [[q["measure"], *(num(q[k]) for k in kinds), ", ".join(q["sources"])] for q in driver["quality"]]
 
 

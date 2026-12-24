@@ -106,15 +106,15 @@ def test_memory_of_another_engine_version_is_not_recorded():
 
 def test_a_slot_without_a_speed_measure_shows_not_recorded():
     rows = drivers.speed_rows(DRIVERS["list"][0], DATA)
-    assert rows[0] == {"slot": "2. Reduced thinking", "context": "256K", "prefill": "772 tok/s", "ttft": "332.2 s",
+    assert rows[0] == {"slot": "2. Reduced thinking: Big Swift 1.5", "context": "256K", "prefill": "772 tok/s", "ttft": "332.2 s",
                        "decode": "117.4 tok/s", "engine": "Splash 1.0, effort `xhigh`", "source": "bench/a.md"}
-    assert rows[1]["slot"] == "3. Heretic + reduced thinking" and rows[1]["prefill"] == rows[1]["decode"] == "not recorded"
-    assert all(r["slot"] != "1. Base" for r in rows)
+    assert rows[1]["slot"] == "3. Heretic + reduced thinking: Big heretic" and rows[1]["prefill"] == rows[1]["decode"] == "not recorded"
+    assert all(not r["slot"].startswith("1. Base") for r in rows)
 
 
 def test_the_quality_table_has_one_column_per_slot_with_weights():
     head, rows = drivers.quality_table(DRIVERS["list"][0], DATA)
-    assert head == ["Measure", "2. Reduced thinking", "3. Heretic + reduced thinking", "Source"]
+    assert head == ["Measure", "2. Reduced thinking: Big Swift 1.5", "3. Heretic + reduced thinking: Big heretic", "Source"]
     assert rows[0][:3] == ["Right answers, 264 questions", "252", "253"] and rows[1][2] == "0"
 
 
@@ -139,8 +139,19 @@ def test_a_pack_with_another_name_shows_that_name_and_its_note():
 def test_a_speed_measure_without_a_value_has_no_unit_and_keeps_its_note():
     slot = {**SLOT, "speed": [{**MEASURE, "prefill_tps": "not recorded", "note": "one run"}]}
     row = drivers.speed_rows({**DRIVERS["list"][0], "rollback": slot}, DATA)[-1]
-    assert row["slot"] == "Rollback (no slot)" and row["prefill"] == "not recorded"
+    assert row["slot"] == "Rollback (no slot): Big Swift 1.5" and row["prefill"] == "not recorded"
     assert row["engine"] == "Splash 1.0, effort `xhigh`, one run"
+
+
+def test_a_speed_measure_can_cite_the_report_and_the_records(root):
+    (root / "bench/b.jsonl").write_text("{}")
+    slot = {**SLOT, "speed": [{**MEASURE, "source": ["bench/a.md", "bench/b.jsonl"]}]}
+    driver = {**DRIVERS["list"][0], "rollback": slot}
+    assert drivers.speed_rows(driver, DATA)[-1]["source"] == "bench/a.md, bench/b.jsonl"
+    data = {**DATA, "drivers": {**DRIVERS, "list": [driver]}}
+    assert drivers.problems(data, root) == []
+    (root / "bench/b.jsonl").unlink()
+    assert any("bench/b.jsonl does not exist" in p for p in drivers.problems(data, root))
 
 
 def test_doc_blocks_are_markdown_tables():
