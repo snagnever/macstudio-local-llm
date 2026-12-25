@@ -91,7 +91,7 @@ class Server:
             slots = {"llama": "4", "llama-p1": "1", "llama-p8": "8"}[self.engine]
             return [str(OPT / "llama-b11609/llama-server"), "--embedding", *address, "--model", str(weights / m["gguf"]),
                     "--alias", self.id, "--pooling", m["pooling"], "-c", ctx, "-b", ctx, "-ub", ctx,
-                    "--parallel", slots, "--kv-unified", "--offline", "--no-ui"]
+                    "--parallel", slots, "--kv-unified", "--cache-ram", "0", "--offline", "--no-ui"]
         if self.engine == "mlxserve":
             return [str(OPT / "mlx-serve-v26.10.3/mlx-serve"), "--model", str(weights / "mlx" / m["mlx"]), "--serve", *address]
         if self.engine == "omlx":
@@ -383,7 +383,8 @@ def main():
     parser.add_argument("--logs", default=str(here / "logs"))
     parser.add_argument("--reps", type=int, default=8)
     args = parser.parse_args()
-    Path(args.logs).mkdir(parents=True, exist_ok=True)
+    for folder in (args.logs, args.results):
+        Path(folder).mkdir(parents=True, exist_ok=True)
     before = system_memory()["swap_mb"]
     for arm in args.arms:
         server = Server(arm, args)

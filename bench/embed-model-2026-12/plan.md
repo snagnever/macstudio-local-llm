@@ -81,11 +81,15 @@ usuário não usa o driver durante as medidas. Um candidato roda por vez:
 
 ```bash
 llama-server --embedding --host 127.0.0.1 --port 8589 --model <arquivo.gguf> --alias <nome> \
-  --pooling <mean|last|cls> -c 8192 -b 8192 -ub 8192 --parallel 4 --kv-unified --offline --no-ui
+  --pooling <mean|last|cls> -c 8192 -b 8192 -ub 8192 --parallel 4 --kv-unified --cache-ram 0 --offline --no-ui
 ```
 
 O contexto é 8.192 para todos (2.048 no nomic). Uma janela de 32K gasta memória sem necessidade. O `llama-server` recusa uma
 entrada maior que `-ub`, por isso `-ub` tem o tamanho do contexto.
+
+**Ajuste de 25/12, antes da medida de qualidade:** sem `--cache-ram 0`, o Harrier e o Qwen3 chegaram a 11 GB. O `llama-server`
+guarda até 8 GB de prompts antigos na RAM, o que não serve para embeddings. Com a opção, o Qwen3 fica em 1,2 GB e a velocidade
+não cai. Todos os modelos usam a mesma opção, e a medida de velocidade foi refeita.
 
 1. **Conferência, por candidato.** Dimensão certa, norma 1, nenhum valor NaN. O vetor de um texto sozinho e o do mesmo texto
    em um lote têm cosseno ≥ 0,999. Uma entrada de 8.000 tokens responde (2.000 no nomic).
