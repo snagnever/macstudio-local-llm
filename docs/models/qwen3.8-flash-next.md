@@ -49,11 +49,11 @@ Official slots (numbers of 2026-12-25): Swift 1.5 is slot 1/c (concise) of Flash
 | Weights | Pack `t8`: `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8`, built by [`build-pack.sh`](../../bench/flashnext-ngram-q8-2026-12/scripts/build-pack.sh) in the Hugging Face cache (123 GB with the `Q8_0` table; two of the three shards are APFS clones). Source: [`ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF`](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF) `IQ4_XS`, revision `0142554c963a8653912c0c8283f05f13f63653f3` with the `Q8_0` table of the same repo's `Q5_K_L` pack. DFlash2 draft that Splash selects |
 | Size of the weights | 123.3 GB on disk, of which 54.4 GB is the n-gram table. 71.6 GB in memory after loading (Splash 1.8.2, median of 19 starts). [Other packs](#size-of-the-weights-by-pack) |
 | Endpoint | `http://<rig>:8585/v1` (OpenAI-compatible) and `http://<rig>:8585/v1/messages` (Anthropic) |
-| API model id | `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS`. The server also accepts the previous id, `ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS` (`--served-model-name`); responses carry the new id |
-| Launcher | [`tools/scripts/serve-flashnext-splash.sh`](../../tools/scripts/serve-flashnext-splash.sh) (profiles `256k` default, `512k`, `1m`; `--print` shows the command) |
+| API model id | `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS`. The server also accepts the previous id, `ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS` (`--served-model-name`) and the stable name `flashnext-concise`; responses carry the new id |
+| Launcher | [`serve-flashnext.sh`](../../tools/scripts/rig-drivers/serve-flashnext.sh) (`--context 256k` default, `512k`, `1m`; `--print` shows the command). [`serve-flashnext-splash.sh`](../../tools/scripts/serve-flashnext-splash.sh) starts it without the vision projector, the command of the measurements |
 
 ```bash
-tools/scripts/serve-flashnext-splash.sh          # 262144 tokens, the native window
+~/rig-drivers/serve-flashnext.sh          # slot 1/c, 262144 tokens, the native window
 ```
 
 Rollback to the driver of 2026-12-09 (Splash 1.7.8, `IQ4_NL` table). Stop the running server first. Set both variables:
@@ -108,7 +108,8 @@ for the final response and 262,144 for reasoning (checked 2026-12-09). Rules for
 - Send `frequency_penalty` 0 or omit it. Splash applies it, and at 1 the tool-call probe completes 12/20
   sessions on 1.7.7 (16/20 on 1.6.1) instead of 20/20.
 - Pin the effort per session: switching it rewrites the start of the system prompt and drops the prefix cache.
-- OpenAI clients (opencode): `reasoningEffort` `xhigh`. Splash uses `xhigh` when a Chat request sets none.
+- OpenAI clients (opencode): `reasoningEffort` `xhigh`. The launcher uses `xhigh` when a request sets none. `high` and
+  `max` also run as `xhigh`.
 - Claude Code (Anthropic Messages): a request thinks only when the client sends `thinking`, at
   `output_config.effort`. The measured sessions used:
 
@@ -395,7 +396,7 @@ approved driver: no quality battery ran on it.
   against 238 of 264 on the strict score, 247 against 248 with the prompt imports. The first run failed on the score
   with the imports (244 against 250, limit 5).
 
-  `h8k` is slot 3/uc of Flash-Next, installed on 2026-12-22: `~/rig-drivers/serve-flashnext-heretic.sh`, port 8586
+  `h8k` is slot 3/uc of Flash-Next, installed on 2026-12-22: `~/rig-drivers/serve-flashnext.sh uncensored-concise`, port 8586
   ([`official-drivers.md`](../official-drivers.md)). Its own card:
   [`swift-1.5-flash-next-heretic-v2.md`](swift-1.5-flash-next-heretic-v2.md). Public page:
   [`reports/flashnext-uncensored-lora-2026-12.html`](../../reports/flashnext-uncensored-lora-2026-12.html).

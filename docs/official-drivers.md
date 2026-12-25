@@ -17,7 +17,9 @@ reason why the slot is empty. Write a slot as number and nickname: "slot 1/c".
 
 **The numbers changed on 2026-12-25.** The last column gives the old number. The campaigns in `bench/`, the plans and specs
 in `docs/superpowers/` and the result files from before that day keep the old numbers: "slot 2" there is slot 1/c here.
-The launchers keep their arguments: `base` is slot 0/o, `reduced` is slot 1/c and `heretic` is slot 3/uc.
+The launchers take the slot name: `original`, `concise`, `uncensored` or `uncensored-concise`. The older arguments still work:
+`base` is slot 0/o, `reduced` is slot 1/c and `heretic` is slot 3/uc. Context, effort, ports, API names and variables:
+[`tools/scripts/rig-drivers/README.md`](../tools/scripts/rig-drivers/README.md#options).
 
 A new main driver is not complete until each slot has a file or a recorded reason for the gap.
 
@@ -31,10 +33,10 @@ A new main driver is not complete until each slot has a file or a recorded reaso
 | 2/u. Uncensored | No pack. The slot was created on 2026-12-25, and no campaign measured a candidate for it. | — | — | — | — |
 | 3/uc. Uncensored concise | Heretic v3 + Kvark Sparkle 2.1 LoRA · `OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF` @ `a31d288` + LoRA `Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA` @ `f2e9a2d`, applied at runtime (no safety) | GGUF `UD-Q8_K_XL` | Splash 1.8.2 | 62.3 GB | 41.3 GB (Splash 1.8.2) |
 
-- Slot 0/o: launch `~/rig-drivers/serve-qwen4-35b.sh base`; port 8585; effort `high` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`.
-- Slot 1/c: launch `~/rig-drivers/serve-qwen4-35b.sh reduced`; port 8585; effort `high` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`; Kvark LoRA merged into the weights.
+- Slot 0/o: launch `~/rig-drivers/serve-qwen4-35b.sh original`; port 8585; effort `high` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`.
+- Slot 1/c: launch `~/rig-drivers/serve-qwen4-35b.sh concise`; port 8585; effort `high` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`; Kvark LoRA merged into the weights.
 - Slot 2/u: The Heretic v3 weights of slot 3/uc are on the rig. Without the LoRA they are an unmeasured candidate.
-- Slot 3/uc: launch `~/rig-drivers/serve-qwen4-35b.sh heretic`; port 8587; effort `high` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`. The LoRA adds 87 MB on disk.
+- Slot 3/uc: launch `~/rig-drivers/serve-qwen4-35b.sh uncensored-concise`; port 8587; effort `high` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`. The LoRA adds 87 MB on disk.
 <!-- drivers:slots-qwen4:end -->
 
 The memory is the growth of wired memory before the first prompt, on Splash 1.8.2
@@ -91,10 +93,10 @@ Sources: [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qw
 | Rollback (no slot) | Flash-Next Swift 1.5, MLX · `Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw` @ `13839b7` | MLX 4.7 bpw | mlx-serve 26.10.3 | 106.7 GB | 77.4 GB (mlx-serve 26.10.3) |
 
 - Slot 0/o: The slot is for Qwen3.8-Flash-Next without a fine-tune.
-- Slot 1/c: launch `~/rig-drivers/serve-flashnext.sh`; port 8585; effort `xhigh` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (Splash default); context 262144; draft DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`.
+- Slot 1/c: launch `~/rig-drivers/serve-flashnext.sh concise`; port 8585; effort `xhigh` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`.
 - Slot 2/u: One pack of the base without refusals ran on 2026-09-15, only for speed and refusals: `ARC4NUM/Qwen3.8-Flash-Next-Uncensored-MLX-Serve-4bit` @ `9ebf999` on mlx-serve 26.9.2 (`bench/qwen38-flashnext-daily-driver-2026-09/results/etapa-u.md`). Its turn time was within 1% of the base pack, and it refused 0 of 24 harmful prompts.
-- Slot 3/uc: launch `~/rig-drivers/serve-flashnext-heretic.sh`; port 8586; effort `xhigh` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`. The LoRA adds 142 KB on disk. Installed on 2026-12-22 by decision of the user. Alert: peak wired memory +1.11 GB.
-- Rollback: launch `tools/scripts/serve-flashnext-daily-driver.sh`; port 11234; effort not recorded (not set by the launcher); sampling not recorded (not set by the launcher; the generation_config.json of the pack holds temperature 1.0, top_p 0.95, top_k 20); context 262144; draft MTP head of the pack. The speed tests sent effort `xhigh` and their sampling in each request, so those values are known for the tests and not for the launcher.
+- Slot 3/uc: launch `~/rig-drivers/serve-flashnext.sh uncensored-concise`; port 8586; effort `xhigh` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`. The LoRA adds 142 KB on disk. Installed on 2026-12-22 by decision of the user. Alert: peak wired memory +1.11 GB.
+- Rollback: launch `tools/scripts/serve-flashnext-daily-driver.sh`; port 11234; effort not recorded (not set by the launcher); sampling temperature 1.0, top_p 0.95, top_k 20 (launcher); context 262144; draft MTP head of the pack. The speed tests sent effort `xhigh` in each request. mlx-serve has no option for a default effort.
 <!-- drivers:slots-flashnext:end -->
 
 Swift 1.5 is the reduced-thinking fine-tune of Flash-Next: it reaches the final answer 2 to 3 times faster on the

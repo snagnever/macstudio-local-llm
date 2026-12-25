@@ -79,6 +79,10 @@ def test_splash_command_matches_the_launcher():
     name = out.index("--allowed-host")  # the name of this rig: a reader of the page does not need it
     del out[name:name + 2]
     out[out.index("--host") + 1] = "127.0.0.1"  # the page is public: a reader must not open the port without a key
+    # The launcher declares the effort and the sampling that Splash uses anyway for this model, and a name for its clients.
+    for option in ("--default-reasoning-effort", "--sampling-default", "--served-model-name"):
+        while option in out:
+            del out[out.index(option):out.index(option) + 2]
     shown = guide.SPLASH_COMMAND.replace("\\\n", " ").split()
     assert shown == ["splash"] + out[1:]
     assert guide.SPLASH_COMMAND in guide.render(*load())

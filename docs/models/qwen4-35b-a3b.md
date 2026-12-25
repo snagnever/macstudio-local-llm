@@ -16,7 +16,7 @@
 >
 > **Official slots (numbers of 2026-12-25):** 0/o original `unsloth` UD-Q8_K_XL, 1/c concise Kvark-Sparkle-2.1 Q8_0,
 > 2/u uncensored empty (no candidate measured), 3/uc uncensored concise Heretic v3 UD-Q8_K_XL with the Kvark LoRA. The weights are in `~/rig-drivers/qwen4-35b/` on the rig; launch with
-> `~/rig-drivers/serve-qwen4-35b.sh <base|reduced|heretic>`. Rule and files: [`docs/official-drivers.md`](../official-drivers.md).
+> `~/rig-drivers/serve-qwen4-35b.sh <original|concise|uncensored-concise>`. Rule and files: [`docs/official-drivers.md`](../official-drivers.md).
 >
 > Earlier status (2026-12-09): 🟡 Re-test running. The 2026-12-08 NO-GO came from probes with `frequency_penalty` 1,
 > which no provider recommends, and from a 2048-token cap on each tool-call turn.
@@ -176,7 +176,7 @@ Sources: the Qwen model card and `generation_config.json`, and the Unsloth card 
 - **Output length:** up to 131,072 tokens for the final response and 262,144 for reasoning on agent tasks.
 - **Thinking is preserved** across turns by default (`preserve_thinking`).
 - **Penalties:** presence_penalty 0–2 reduces loops but can mix languages. Unsloth adds `min_p 0.01` and presence_penalty 1.5 only for 1- and 2-bit quants.
-- **Fine-tunes:** Kvark-Sparkle-2.1 recommends temperature 0.6 with explicit `high` effort in coding agents (1.0 elsewhere). LeanQwen-35B-A3B ships temperature 0.6.
+- **Fine-tunes:** Kvark-Sparkle-2.1 recommends temperature 0.6 with explicit `high` effort in coding agents (1.0 elsewhere). The launcher uses 1.0, so a coding agent sends 0.6. LeanQwen-35B-A3B ships temperature 0.6.
 - **The 2026-12 measurements above do not follow these values:** they used effort `xhigh`, a 2048-token cap on the tool-call probe, 32768 in the harnesses, and a `frequency_penalty` 1 profile. The specialist campaign uses the provider values on every arm.
 
 ## Known behavior
