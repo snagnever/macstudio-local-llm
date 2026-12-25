@@ -4,6 +4,7 @@
 #          --print     show each action, and change nothing
 #          --restart   also when the panel runs a model: the restart stops that model
 #        install.sh stop [--restart]        stop the panel and remove it from the login; keeps all files
+#        install.sh new-key                 replace the key. The panel and its model continue; the old key stops working
 # It makes: ~/.local/opt/rig-panel (llama-swap, config.yaml, run-panel.sh), ~/.config/rig-panel (panel.key, auth.yaml) and the
 # service local.rig-panel of the user. It publishes nothing to the network: README.md, "Install".
 # Exit 64: unknown argument; 65: llama-swap refuses config.yaml; 66: a missing file; 67: the download is not the expected file;
@@ -28,8 +29,8 @@ for arg in "$@"; do
   case "$arg" in
     --print) PRINT=1 ;;
     --restart) RESTART=1 ;;
-    stop) ACTION=stop ;;
-    *) echo "usage: $0 [stop] [--print] [--restart]" >&2; exit 64 ;;
+    stop|new-key) ACTION="$arg" ;;
+    *) echo "usage: $0 [stop|new-key] [--print] [--restart]" >&2; exit 64 ;;
   esac
 done
 [[ "$(id -u)" != 0 ]] || { echo "install: run it without sudo: the panel runs as the owner of the weights" >&2; exit 77; }
@@ -44,7 +45,30 @@ stop_service() {
   sys launchctl bootout "$DOMAIN/$LABEL"
   [[ -n "$PRINT" ]] || for _ in $(seq 1 140); do loaded || return 0; sleep 0.5; done
 }
+# The key, made once. auth.yaml has only its hash. The panel needs each of these rights: operator (sign in, unload),
+# upstream (the Load button) and inference (the Playground). llama-swap reads auth.yaml again when it changes.
+write_key() {         # [new]: replace the key that exists
+  if [[ -n "$PRINT" ]]; then echo "+ write $STATE/panel.key (${1:-when it does not exist}) and $STATE/auth.yaml"; return; fi
+  mkdir -p "$STATE"
+  if [[ -n "${1:-}" || ! -s "$STATE/panel.key" ]]; then
+    printf 'sk-%s' "$(openssl rand -hex 32)" > "$STATE/panel.key.new"
+    mv "$STATE/panel.key.new" "$STATE/panel.key"
+  fi
+  cat > "$STATE/auth.yaml.new" <<AUTH_END
+# Written by install.sh from panel.key.
+keys:
+  - name: panel
+    key: sha256:$(shasum -a 256 "$STATE/panel.key" | cut -d' ' -f1)
+    grants: [operator, upstream, inference, {model: "**"}]
+AUTH_END
+  mv "$STATE/auth.yaml.new" "$STATE/auth.yaml"
+}
 
+if [[ "$ACTION" == new-key ]]; then
+  write_key new
+  [[ -n "$PRINT" ]] || echo "new key in $STATE/panel.key. A panel that runs refuses the old one in some seconds."
+  exit 0
+fi
 # A stop of the panel stops the model that it started.
 if [[ -z "$PRINT$RESTART" ]] && loaded; then
   MODELS="$(running_models || true)"
@@ -57,7 +81,7 @@ fi
 if [[ "$ACTION" == stop ]]; then
   stop_service
   run rm -f "$PLIST"
-  echo "stopped. Files kept: $ROOT, $STATE. To close the tailnet address: tailscale serve --https=4002 off"
+  echo "stopped. Files kept: $ROOT, $STATE. To close the tailnet address: tailscale serve --http=4002 off"
   exit 0
 fi
 
@@ -79,21 +103,9 @@ elif [[ ! -x "$ROOT/$PROGRAM" ]]; then
   mkdir -p "$ROOT"
   install -m 0755 "$TMP/llama-swap" "$ROOT/$PROGRAM"
 fi
-# 2. The key, made once. auth.yaml has only its hash. The panel needs each of these rights: operator (sign in, unload),
-#    upstream (the Load button) and inference (the Playground).
-if [[ -n "$PRINT" ]]; then
-  echo "+ write $STATE/panel.key (when it does not exist) and $STATE/auth.yaml"
-else
-  mkdir -p "$STATE"
-  [[ -s "$STATE/panel.key" ]] || { printf 'sk-%s' "$(openssl rand -hex 32)" > "$STATE/panel.key.new"; mv "$STATE/panel.key.new" "$STATE/panel.key"; }
-  cat > "$STATE/auth.yaml.new" <<AUTH_END
-# Written by install.sh from panel.key.
-keys:
-  - name: panel
-    key: sha256:$(shasum -a 256 "$STATE/panel.key" | cut -d' ' -f1)
-    grants: [operator, upstream, inference, {model: "**"}]
-AUTH_END
-  mv "$STATE/auth.yaml.new" "$STATE/auth.yaml"
+# 2. The key, and a check of the configuration.
+write_key
+if [[ -z "$PRINT" ]]; then
   PANEL_STATE="$STATE" "$ROOT/$PROGRAM" -config "$HERE/config.yaml" -validate >&2 || {
     echo "install: llama-swap refuses config.yaml; the installed version did not change" >&2; exit 65; }
 fi

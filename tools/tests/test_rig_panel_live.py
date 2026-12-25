@@ -127,6 +127,20 @@ def test_a_request_without_the_key_is_refused(panel, path):
     assert panel.events() == []
 
 
+def test_new_key_stops_the_old_one_and_not_the_model(panel):
+    panel.load("qwen4-concise")
+    state = panel.home / "state"
+    subprocess.run(["/bin/bash", str(SRC / "install.sh"), "new-key"], check=True,
+                   env={"HOME": str(panel.home), "PATH": os.environ["PATH"], "PANEL_STATE": str(state)})
+    for _ in range(40):
+        if panel("/running")[0] == 401:
+            break
+        time.sleep(0.25)
+    assert panel("/running")[0] == 401
+    status, answer = panel("/running", key=(state / "panel.key").read_text())
+    assert status == 200 and "qwen4-concise" in answer and panel.events() == ["start qwen4-concise"]
+
+
 def test_a_change_of_model_waits_for_the_end_of_the_old_one(panel):
     assert panel.load("flashnext-concise")[0] == 404
     assert panel.running() == ["flashnext-concise"]

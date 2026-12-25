@@ -136,6 +136,23 @@ def test_install_makes_one_private_key_and_keeps_it(install, fake_binary):
 
 
 @pytest.mark.mac
+def test_new_key_replaces_the_key_and_its_hash(install, fake_binary):
+    assert install(**fake_binary).returncode == 0
+    old = (install.state / "panel.key").read_text()
+    assert install("new-key", "--print").returncode == 0 and (install.state / "panel.key").read_text() == old
+    out = install("new-key")
+    new = (install.state / "panel.key").read_text()
+    assert out.returncode == 0 and new != old and new not in out.stdout
+    digest = yaml.safe_load((install.state / "auth.yaml").read_text())["keys"][0]["key"]
+    assert digest == "sha256:" + hashlib.sha256(new.encode()).hexdigest()
+
+
+def test_the_commands_open_and_close_the_same_address():
+    texts = (SRC / "README.md").read_text() + (SRC / "install.sh").read_text()
+    assert set(re.findall(r"--(https?)=4002", texts)) == {"http"} and texts.count("--http=4002 off") == 2
+
+
+@pytest.mark.mac
 def test_the_service_file_is_valid(install, fake_binary):
     assert install(**fake_binary).returncode == 0
     assert subprocess.run(["plutil", "-lint", install.plist], capture_output=True).returncode == 0

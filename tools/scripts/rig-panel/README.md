@@ -74,7 +74,8 @@ On the rig, from a copy of this directory, without `sudo`. The launchers must be
 - It keeps no text of a request or an answer. The log, `~/Library/Logs/rig-panel.log`, has the starts, the stops and the
   refused sign-ins.
 
-To change the key: delete `~/.config/rig-panel/panel.key` and run `bash install.sh`.
+To change the key: `bash install.sh new-key`. The panel and its model continue, and the old key and its open sessions stop
+working in some seconds.
 
 ## Update
 
