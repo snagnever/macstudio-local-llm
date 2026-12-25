@@ -6,7 +6,7 @@
 # usage: serve-flashnext-heretic.sh [--print]
 # The port is 8586, so that a client of the daily driver (8585) never reaches this model by mistake. The rig has
 # memory for one model: the launcher refuses to start while another Splash model runs.
-# Overrides: FLASHNEXT_SPLASH_BIN, FLASHNEXT_HERETIC_HOST (default 127.0.0.1), FLASHNEXT_HERETIC_PORT (default 8586),
+# Overrides: FLASHNEXT_SPLASH_BIN, FLASHNEXT_HERETIC_HOST (default 0.0.0.0), FLASHNEXT_HERETIC_PORT (default 8586),
 #            RIG_DRIVERS_ROOT (default ~/rig-drivers).
 # Exit 64: unknown argument; 66: no Splash binary or a missing file; 69: the port is in use or a Splash model runs.
 set -euo pipefail
@@ -20,7 +20,7 @@ for arg in "$@"; do
   esac
 done
 BIN="${FLASHNEXT_SPLASH_BIN:-$HOME/.local/opt/qwen38/splash-v1.8.2/bin/splash}"
-HOST="${FLASHNEXT_HERETIC_HOST:-127.0.0.1}"; PORT="${FLASHNEXT_HERETIC_PORT:-8586}"
+HOST="${FLASHNEXT_HERETIC_HOST:-0.0.0.0}"; PORT="${FLASHNEXT_HERETIC_PORT:-8586}"
 LORA="$RIG_DRIVERS_ROOT/flashnext/lora/heretic-v2"
 COMMAND=(
   "$BIN" serve
