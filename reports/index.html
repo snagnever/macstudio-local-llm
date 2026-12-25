@@ -140,8 +140,8 @@ footer a{color:var(--accent)}
         <span class="c-title">Flash-Next rig card</span>
         <p class="c-desc">Public model card for readers outside this repo: the stack, its timeline, speed by context,
         weights, memory, parameters, parallel sessions, agent work and negative results. <b>Use Swift 1.5 IQ4_XS on
-        Splash 1.7.8. On 1.7.7: 6.1 s per agent turn at 256K, with 83 GB of wired memory.</b></p>
-        <span class="c-meta"><span>2026-12-09</span><span class="path">qwen38-flashnext-rig-card.html</span></span>
+        Splash 1.8.2 with a Q8_0 n-gram table: 5.9 s per agent turn at 256K, with 81 GB of wired memory.</b></p>
+        <span class="c-meta"><span>2026-12-17</span><span class="path">qwen38-flashnext-rig-card.html</span></span>
       </a>
       <a class="card" style="--c:var(--s1)" href="nemochonk-vs-drivers-2026-12.html">
         <span class="c-title">NemoChonk-Nano against Flash-Next and Qwen4</span>
@@ -201,12 +201,19 @@ footer a{color:var(--accent)}
         alert, after a rule change during the test and one repeat of HumanEval. The daily driver does not change.</p>
         <span class="c-meta"><span>2026-12-22</span><span class="path">flashnext-uncensored-lora-2026-12.html</span></span>
       </a>
+      <a class="card" style="--c:var(--s1)" href="flashnext-ngram-q8-results.html">
+        <span class="c-title">Flash-Next (Swift 1.5) with a Q8_0 n-gram table and Q5 experts: what the tests showed</span>
+        <p class="c-desc">Results and lessons of the campaign on Splash 1.8.2: speed at 128K and 256K, memory over a
+        three-hour quality test, and 264 questions. <b>The Q8_0 table costs no speed and no memory. Q5 experts cost 10% of
+        the decode speed and 28 GB, with no proven quality gain.</b></p>
+        <span class="c-meta"><span>2026-12-17</span><span class="path">flashnext-ngram-q8-results.html</span></span>
+      </a>
       <a class="card" style="--c:var(--s1)" href="flashnext-ngram-table-q8.html">
         <span class="c-title">A Q8_0 n-gram table for Flash-Next</span>
         <p class="c-desc">Technical brief and campaign proposal: the daily driver (Swift 1.5) kept its n-gram (PLE) table in IQ4_NL, and
         third parties measured IQ4_NL against Q8_0. <b>Q8_0 cuts KLD by about a third at the same speed and costs 26 GB
         of SSD, not RAM.</b> Update 2026-12-17: the A/B campaign ran. Q8_0 passed every rule and is the
-        daily driver table, with no quality gain proven (236 against 229 of 264, p = 0.17).</p>
+        daily driver table, with no quality gain proven (236 against 229 of 264, p = 0.17). The results are in the card above.</p>
         <span class="c-meta"><span>2026-12-09</span><span class="path">flashnext-ngram-table-q8.html</span></span>
       </a>
       <a class="card" style="--c:var(--s1)" href="flashnext-vs-qwen4-inkling.html">
