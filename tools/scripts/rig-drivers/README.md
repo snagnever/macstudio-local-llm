@@ -4,28 +4,31 @@ The source of this folder is `tools/scripts/rig-drivers/` in the repository `mac
 `install.sh` there moves the weights here and copies these scripts. The rule and the measurements are in
 `docs/official-drivers.md`.
 
-Each main driver has three slots:
+Each main driver has four slots. The numbers are from 2026-12-25, and the last column gives the older ones:
 
-| Slot | Qwen4-35B-A3B | Flash-Next |
-|---|---|---|
-| 1. Base | `serve-qwen4-35b.sh base` | no file on the rig (Flash-Next base) |
-| 2. Reduced thinking | `serve-qwen4-35b.sh reduced` | `serve-flashnext.sh` (Swift 1.5, the daily driver) |
-| 3. Heretic + reduced thinking | `serve-qwen4-35b.sh heretic` | `serve-flashnext-heretic.sh` (Swift 1.5 with the Heretic v2 adapter, port 8586) |
+| Slot | Qwen4-35B-A3B | Flash-Next | Old number |
+|---|---|---|---|
+| 0/o. Original | `serve-qwen4-35b.sh base` | no file on the rig (Flash-Next base) | 1 |
+| 1/c. Concise | `serve-qwen4-35b.sh reduced` | `serve-flashnext.sh` (Swift 1.5, the daily driver) | 2 |
+| 2/u. Uncensored | empty | empty | none |
+| 3/uc. Uncensored concise | `serve-qwen4-35b.sh heretic` | `serve-flashnext-heretic.sh` (Swift 1.5 with the Heretic v2 adapter, port 8586) | 3 |
 
-The rig serves one model at a time. Stop the running server before you start another slot. Flash-Next slot 3 uses port
-8586, the other slots use 8585. Slot 3 of each driver has no safety behavior.
+NemoChonk-Nano has slots too, but its packs are not in this folder and have no launcher.
+
+The rig serves one model at a time. Stop the running server before you start another slot. Flash-Next slot 3/uc uses
+port 8586, the other slots use 8585. Slot 3/uc of each driver has no safety behavior.
 
 The rollback driver of Flash-Next has no slot: Swift 1.5 in MLX, for mlx-serve on port 11234. Start it with
 `tools/scripts/serve-flashnext-daily-driver.sh` of the repository.
 
 ## Files
 
-- `qwen4-35b/weights/`: the three Q8 packs. `qwen4-35b/lora/`: the Kvark-Sparkle-2.1 adapter of slot 3.
-  `qwen4-35b/draft/`: the DFlash2 draft of the three slots.
+- `qwen4-35b/weights/`: the three Q8 packs. `qwen4-35b/lora/`: the Kvark-Sparkle-2.1 adapter of slot 3/uc.
+  `qwen4-35b/draft/`: the DFlash2 draft of the three packs.
 - `flashnext/weights/`: Swift 1.5 IQ4_XS with the Q8_0 n-gram table. `flashnext/draft/`: its DFlash2 draft.
 - `flashnext/weights/Dankpaws-Swift1.5-*/`: the MLX pack of the rollback driver. mlx-serve reports the folder name as
   the API model id, so do not rename the folder.
-- `flashnext/lora/heretic-v2/`: the Heretic v2 adapter of Flash-Next slot 3, which uses the weights of slot 2.
+- `flashnext/lora/heretic-v2/`: the Heretic v2 adapter of Flash-Next slot 3/uc, which uses the weights of slot 1/c.
   `flashnext/lora/SHA256SUMS`: the checksums of the adapter alone.
 - `manifest.tsv`: each file with its Hugging Face repository and revision.
 - `SHA256SUMS`: the checksum of each file. Check with `shasum -a 256 -c SHA256SUMS`.

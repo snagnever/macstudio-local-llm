@@ -5,11 +5,13 @@
 > 128K and 1.42 × at 256K. Quality ties (235 of 264 against 236). The driver stays. Campaign summary:
 > [`bench/nemochonk-omlx-2026-12/results/summary.md`](../../bench/nemochonk-omlx-2026-12/results/summary.md).
 >
-> **Variants (2026-12-24):** NemoChonk Concise v2 and Concise v1 pass the rules of slot 2 (reduced thinking). No variant
-> passes the rules of slot 3 (uncensored and reduced thinking). The user has not chosen a variant for a slot yet. See
+> **Official slots (decision of the user, 2026-12-25):** 0/o original: the base. 1/c concise: Concise v1. 2/u uncensored:
+> Heretic. 3/uc uncensored concise: empty, and a new pack must be found (idea `nemochonk-uncensored-concise-pack` in
+> [`bench/backlog.yaml`](../../bench/backlog.yaml)). **The packs are not installed in `~/rig-drivers/`, so there is no launch
+> command.** Slots: [`docs/official-drivers.md`](../official-drivers.md). Tests:
 > [Variants with less thinking or without refusals](#variants-with-less-thinking-or-without-refusals-2026-12-24).
 >
-> Last updated: 2026-12-24
+> Last updated: 2026-12-25
 
 ## Variant on this rig
 
@@ -55,8 +57,9 @@ All arms: oQ4e pack, oMLX 0.8.8, effort `high`, context 262144, Lightning MTP on
 
 | Measure | Base (`nch`) | Concise v2 (`cv2`) | Concise v1 (`cv1`) | Concise v2, uncensored (`chh`) | Derisked (`cdk`) | Heretic (`hrc`) |
 |---|---:|---:|---:|---:|---:|---:|
-| Slot | 1 | 2 | 2 | 3 | 3 | none |
-| **Verdict** | control | **passes, near the cut** | **passes, reserve** | **fails quality** | **fails quality** | **passes, no slot** |
+| Slot (numbers of 2026-12-25) | 0/o | not adopted | 1/c | none | none | 2/u |
+| Slot tested in the campaign (old numbers) | 1 | 2 | 2 | 3 | 3 | none |
+| **Verdict** | control | passes, near the cut | **passes** | **fails quality** | **fails quality** | **passes** |
 | Right answers of 264 | 254 | 243 | 247 | 242 | 243 | 256 |
 | GPQA / LiveCodeBench / HumanEval | 44 / 49 / 161 | 41 / 43 / 159 | 40 / 47 / 160 | 42 / 42 / 158 | 41 / 45 / 157 | 44 / 49 / 163 |
 | Total: only base right / only variant right | | 14/3 | 10/3 | 15/3 | 13/2 | 2/4 |
@@ -69,7 +72,8 @@ All arms: oQ4e pack, oMLX 0.8.8, effort `high`, context 262144, Lightning MTP on
 | Size on disk / in memory after load | 58.4 / 55.6 GB | 58.4 / 56.3 GB | 58.4 / 55.9 GB | 58.4 / 56.3 GB | 58.4 / 56.4 GB | 58.4 / 56.6 GB |
 
 - All five variants pass memory, tool calls (20/20), long context (16/16) and Claude Code (6/6).
-- **Concise v2 passes by a very small margin.** One more question lost would fail it. The loss of Concise v1 is within noise.
+- **Concise v2 passes by a very small margin.** One more question lost would fail it, so the user did not adopt it. It stays as a
+  measured alternative. The loss of Concise v1 is within noise.
 - **Concise v2 uncensored and Derisked lose more than noise explains, by the rule:** 12 and 11 net answers, with a limit of
   10. After a correction for all 20 comparisons with the base, neither loss is conclusive alone.
 - **Heretic is within noise of the base** in quality and in thinking tokens. It gets more right answers than Concise v2

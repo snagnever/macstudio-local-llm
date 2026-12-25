@@ -34,7 +34,7 @@
       "tokens_out": 3523847,
       "tokens_in": 26513842,
       "question": "Which NemoChonk-Nano variants fill slot 2 (reduced thinking) and slot 3 (uncensored with reduced thinking) on the rig without losing quality, tool calls or decode speed against the original at effort high?",
-      "verdict": "Slot 2: Concise v2 passes at the edge of the quality rule (243 of 264 against 254, p = 0.0127, cut 0.0125) with 0.26 times the thinking tokens; Concise v1 is the reserve (247, p = 0.092, 0.35 times). Slot 3: no variant passes, because Concise v2 uncensored (242) and Derisked (243) fail quality with the fixed graders. Heretic, uncensored with the thinking of the base, passes without a slot (256). The user decides the slots.",
+      "verdict": "Slot 2: Concise v2 passes at the edge of the quality rule (243 of 264 against 254, p = 0.0127, cut 0.0125) with 0.26 times the thinking tokens; Concise v1 is the reserve (247, p = 0.092, 0.35 times). Slot 3: no variant passes, because Concise v2 uncensored (242) and Derisked (243) fail quality with the fixed graders. Heretic, uncensored with the thinking of the base, passes without a slot (256). Decision of the user on 2026-12-25, with the new slot numbers: 0/o base, 1/c Concise v1, 2/u Heretic, 3/uc empty. The slot numbers before this decision are the old ones (old 2 is 1/c, old 3 is 3/uc).",
       "models": [
         "nemochonk-nano-95b-a7b",
         "mistral-5-nano-concise",
@@ -113,7 +113,7 @@
         "nemochonk-omlx-2026-12"
       ],
       "superseded_by": null,
-      "notes": "Requested by the user on 2026-12-23. It replaces nemochonk-less-thinking-2026-12, which was proposed on the same day and never started; its arms cv2, cv1 and cdk are here. The scripts are written and tested; the user approved an autonomous execution on the rig on 2026-12-23. The user chose on 2026-12-23 to start slot 3 with the ready chh pack, to accept up to 10 fewer right answers of 264 (6 per suite) in slot 3, and to keep hrc as a diagnostic arm. On 2026-12-24 the user changed the quality rule twice, after the results of cv2, chh and cv1, and asked to finish cdk and to run hrc. HumanEval and LiveCodeBench were graded again on 2026-12-24 with the fixed graders of battery-regrade-2026-12; chh and cdk passed with the old grades and fail with the fixed ones. The 30 prompts of the over-refusal test are invented, because no real refused request was recorded. The packs run on oMLX 0.8.8, like the control; oMLX 0.8.9 only converts, because it is the first release with the FP8 rounding of the trunk (jundot/omlx#6837). The control battery (nch, 236 of 264, 671601 thinking tokens) comes from nemochonk-omlx-2026-12 and does not run again; with the fixed graders it gets 254.",
+      "notes": "SLOT NUMBERS: this campaign uses the old numbers (1 original, 2 reduced thinking, 3 uncensored with reduced thinking). Since 2026-12-25 they are 0/o, 1/c and 3/uc, and 2/u (uncensored, thinking not reduced) is new. Concise v2 passes at p 0.0127 against the cut 0.0125 and was not adopted. An earlier yes of the user to Derisked used the old grades and is void. The search for a slot 3/uc pack is the idea nemochonk-uncensored-concise-pack. The packs are not installed in ~/rig-drivers. Requested by the user on 2026-12-23. It replaces nemochonk-less-thinking-2026-12, which was proposed on the same day and never started; its arms cv2, cv1 and cdk are here. The scripts are written and tested; the user approved an autonomous execution on the rig on 2026-12-23. The user chose on 2026-12-23 to start slot 3 with the ready chh pack, to accept up to 10 fewer right answers of 264 (6 per suite) in slot 3, and to keep hrc as a diagnostic arm. On 2026-12-24 the user changed the quality rule twice, after the results of cv2, chh and cv1, and asked to finish cdk and to run hrc. HumanEval and LiveCodeBench were graded again on 2026-12-24 with the fixed graders of battery-regrade-2026-12; chh and cdk passed with the old grades and fail with the fixed ones. The 30 prompts of the over-refusal test are invented, because no real refused request was recorded. The packs run on oMLX 0.8.8, like the control; oMLX 0.8.9 only converts, because it is the first release with the FP8 rounding of the trunk (jundot/omlx#6837). The control battery (nch, 236 of 264, 671601 thinking tokens) comes from nemochonk-omlx-2026-12 and does not run again; with the fixed graders it gets 254.",
       "source": "bench/nemochonk-variants-2026-12/campaign.yaml",
       "links": [
         {
@@ -4828,7 +4828,7 @@
         "splash-1.8.2",
         "mlx-serve-26.10.3"
       ],
-      "notes": "Fills the \"not recorded\" cells of the speed tables in reports/official-drivers.html. Packs: slot 2 of Qwen4 (Kvark-Sparkle-2.1 Q8_0), slot 3 of Qwen4 (Heretic v3 UD-Q8_K_XL with the Kvark LoRA), slots 2 and 3 of Flash-Next (Swift 1.5 IQ4_XS with the Q8_0 n-gram table, without and with the Heretic v2 LoRA) on Splash 1.8.2, and the rollback (Swift 1.5 MLX 4.7 bpw) on mlx-serve 26.10.3. bench/qwen4-q8-speed-2026-12 already covers slot 1 of Qwen4 at the same three contexts: do not repeat it, and use its protocol. Slot 1 of Flash-Next has no file on the rig.",
+      "notes": "Fills the \"not recorded\" cells of the speed tables in reports/official-drivers.html. Slot numbers of 2026-12-25. Packs: slot 1/c of Qwen4 (Kvark-Sparkle-2.1 Q8_0), slot 3/uc of Qwen4 (Heretic v3 UD-Q8_K_XL with the Kvark LoRA), slots 1/c and 3/uc of Flash-Next (Swift 1.5 IQ4_XS with the Q8_0 n-gram table, without and with the Heretic v2 LoRA) on Splash 1.8.2, and the rollback (Swift 1.5 MLX 4.7 bpw) on mlx-serve 26.10.3. bench/qwen4-q8-speed-2026-12 already covers slot 0/o of Qwen4 at the same three contexts: do not repeat it, and use its protocol. Slot 0/o of Flash-Next has no file on the rig.",
       "links": [
         {
           "kind": "doc",
@@ -4844,6 +4844,38 @@
           "kind": "doc",
           "label": "bench/qwen4-q8-speed-2026-12/",
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-q8-speed-2026-12/"
+        }
+      ]
+    },
+    {
+      "id": "nemochonk-uncensored-concise-pack",
+      "title": "Another uncensored pack with reduced thinking for NemoChonk slot 3/uc",
+      "status": "idea",
+      "track": "model-eval",
+      "created": "2026-12-25",
+      "question": "Is there an uncensored NemoChonk-Nano pack with reduced thinking that passes the slot 3/uc rules on the rig, with at most 10 fewer right answers of 264 than the base?",
+      "models": [
+        "nemochonk-nano-95b-a7b"
+      ],
+      "runtimes": [
+        "omlx-0.8.8"
+      ],
+      "notes": "Requested by the user on 2026-12-25. NemoChonk slot 3/uc (uncensored concise, old number 3) is empty. Two packs fail the quality rule with the fixed graders, against 254 of 264 for the base (nch): Concise v2, uncensored (chh) gets 242, p 0.0075, and Derisked (cdk) gets 243, p 0.0074. The limit is 10 fewer right answers in the total and 6 per suite, and a loss fails only with exact McNemar p < 0.0125. Use the fixed graders (local-llm-bench-m4-32gb at 0b9b6fc) and the same rules of nemochonk-variants-2026-12, fixed before the run. Possible routes: a new upstream pack, or the Heretic weights (hrc, 256 of 264, thinking 1.10 of the base) with a reduced-thinking adapter, only if such an adapter exists. No search was done yet.",
+      "links": [
+        {
+          "kind": "doc",
+          "label": "bench/nemochonk-variants-2026-12/results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/results/summary.md"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/official-drivers.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/official-drivers.md"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/models/nemochonk-nano-95b-a7b.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/nemochonk-nano-95b-a7b.md"
         }
       ]
     }

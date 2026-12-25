@@ -262,6 +262,11 @@ def problems(data: dict, reports: Path) -> list[str]:
     return out
 
 
+def slot_number(kind: dict) -> str:
+    """The number and the nickname of a slot, as in "3/uc"."""
+    return f"{kind['n']}/{kind['nick']}"
+
+
 def driver_field(field: dict, style: bool) -> str:
     """A value of a slot, with its origin when the launcher does not set it."""
     value, origin = str(field["value"]).rstrip("."), field["origin"]
@@ -282,7 +287,7 @@ def driver_page(drivers: dict) -> dict:
     """The effort line, the sampling and the rows of a page that shows every slot of the `drivers` block."""
     rows, efforts, samplings = [], [], []
     for driver in drivers["list"]:
-        slots = [(f"slot {k['n']}", f" ({k['label']})", driver["slots"][kind]) for kind, k in drivers["kinds"].items()]
+        slots = [(f"slot {slot_number(k)}", f" ({k['label']})", driver["slots"][kind]) for kind, k in drivers["kinds"].items()]
         slots += [("rollback driver", " (no slot)", driver["rollback"])] if driver.get("rollback") else []
         slots = [s for s in slots if s[2].get("weights")]
         effort_of, sampling_of = [], []

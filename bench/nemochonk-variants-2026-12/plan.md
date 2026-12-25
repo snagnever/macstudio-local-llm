@@ -156,6 +156,24 @@ O `bench2.py` da bateria tinha dois defeitos, corrigidos no `main` em 23/12 (`be
 
 Nenhuma suíte sozinha reprova um braço. O slot 3 fica sem candidato pela regra. As tabelas por suíte estão no [summary.md](results/summary.md).
 
+**Decisão dos slots, 25/12 (usuário):**
+
+Pergunta: "Registro o Concise v1 no slot 2, o slot 3 vazio e o Heretic como opção sem censura fora dos slots?" Resposta: "sim. e marque que temos que buscar outro pack para o slot 3. vamos reodenar os slots e trazer um apelido: slot 0 (original, o): peso original / slot 1 (concise, c): menos thinking / slot 2 (uncensored, u): heretic/uncensored / slot 3 (uncensored concise, uc): heretic e concise".
+
+**A numeração dos slots mudou nesse dia, em todos os drivers.** O resto deste plano, os scripts e os resultados usam o número antigo.
+
+| Número antigo (este plano) | Número novo | Nome | NemoChonk |
+|---|---|---|---|
+| 1 | 0/o | original | base (`nch`) |
+| 2 | 1/c | concise | Concise v1 (`cv1`) |
+| não existia | 2/u | uncensored | Heretic (`hrc`) |
+| 3 | 3/uc | uncensored concise | **vazio** |
+
+- **Slot 1/c:** o `cv2` não foi adotado. Ele passa com p 0,0127, e o corte é 0,0125. Ele fica como alternativa medida.
+- **Slot 2/u:** a pergunta deixava o `hrc` fora dos slots, e a numeração nova dá a ele o slot 2/u. As ressalvas continuam: thinking de 1,10 da base (0,86–1,41), 8 e 1 recusas mais 3 respostas vazias, e 1 de 30 no teste de idioma (2 com a palavra em árabe, que o detector não procura).
+- **Slot 3/uc:** o `chh` e o `cdk` falham em "Qualidade" com o corretor corrigido. O "Sim" anterior do usuário ao `cdk` usava as notas antigas e não vale. A busca de outro pack é a ideia `nemochonk-uncensored-concise-pack` do [backlog](../backlog.yaml).
+- **Os packs não estão instalados em `~/rig-drivers/`.** Não há comando de início nem proteção contra limpeza de disco. O driver da porta 8585 não muda.
+
 ## Execução
 
 - **Isolamento.** `scripts/run_sandboxed.py` executa cada resposta do HumanEval e do LiveCodeBench com `sandbox-exec`: sem rede, sem leitura da pasta pessoal e sem escrita. `scripts/sandbox-session.sh` faz o mesmo com as sessões do Claude Code, que só alcançam a porta do modelo e as pastas da sessão. `scripts/sandbox-check.sh` para a etapa com código 70 se o isolamento falhar. As 214 respostas já medidas do `nch` recebem as mesmas notas dentro do isolamento (145 de 164 e 47 de 50).

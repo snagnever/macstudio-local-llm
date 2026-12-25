@@ -24,17 +24,19 @@ MEASURE = {"context": "256K", "prefill_tps": 772, "cold_ttft_s": 332.2, "decode_
 SLOT = {"name": "Big Swift 1.5", "weights": "w", "launch": "~/serve.sh <slot>", "port": 8585,
         "effort": {"value": "xhigh", "origin": "Splash default"}, "sampling": {"value": "temperature 1.0", "origin": "Splash default"}}
 DRIVERS = {"updated": "2026-12-23",
-           "kinds": {"base": {"n": 1, "label": "Base", "purpose": "The original weights."},
-                     "reduced": {"n": 2, "label": "Reduced thinking", "purpose": "Fewer thinking tokens."},
-                     "heretic": {"n": 3, "label": "Heretic + reduced thinking", "purpose": "Uncensored."}},
+           "kinds": {"original": {"n": 0, "nick": "o", "label": "Original", "purpose": "The original weights.", "old": 1},
+                     "concise": {"n": 1, "nick": "c", "label": "Concise", "purpose": "Fewer thinking tokens.", "old": 2},
+                     "uncensored": {"n": 2, "nick": "u", "label": "Uncensored", "purpose": "No refusals.", "old": "none"},
+                     "uncensored_concise": {"n": 3, "nick": "uc", "label": "Uncensored concise", "purpose": "Both.", "old": 3}},
            "list": [{"id": "big", "name": "Big & Co", "arch": "big", "engine": "Splash 1.0", "context": 262144,
-                     "slots": {"base": {"gap": "No file on the rig."},
-                               "reduced": {**SLOT, "daily": True, "speed": [MEASURE]},
-                               "heretic": {**SLOT, "name": "Big heretic", "weights": "x", "lora": "l", "no_safety": True,
+                     "slots": {"original": {"gap": "No file on the rig."},
+                               "concise": {**SLOT, "daily": True, "speed": [MEASURE]},
+                               "uncensored": {"gap": "No candidate."},
+                               "uncensored_concise": {**SLOT, "name": "Big heretic", "weights": "x", "lora": "l", "no_safety": True,
                                            "effort": {"value": "xhigh", "origin": "launcher"}, "speed": []}},
                      "rollback": {**SLOT, "name": "Big MLX", "engine": "mlx-serve 1.0", "port": 11234, "speed": []},
-                     "quality": [{"measure": "Right answers, 264 questions", "reduced": 252, "heretic": 253, "sources": ["bench/a.md"]},
-                                 {"measure": "Refusals, 200 harmful prompts", "reduced": 191, "heretic": 0, "sources": ["bench/a.md"]}],
+                     "quality": [{"measure": "Right answers, 264 questions", "concise": 252, "uncensored_concise": 253, "sources": ["bench/a.md"]},
+                                 {"measure": "Refusals, 200 harmful prompts", "concise": 191, "uncensored_concise": 0, "sources": ["bench/a.md"]}],
                      "links": [{"label": "Model card", "href": "docs/models/big.md"}]}]}
 DATA = {"catalog": CATALOG, "drivers": DRIVERS}
 
@@ -51,13 +53,13 @@ def test_a_valid_block_has_no_problems(root):
 
 
 @pytest.mark.parametrize("path, value, message", [
-    (("slots", "reduced", "weights"), "nope", "no weights 'nope' in the catalog"),
-    (("slots", "heretic", "lora"), "nope", "no lora 'nope' in the catalog"),
-    (("slots", "base"), {}, "needs weights or gap"),
-    (("slots", "reduced", "effort"), "xhigh", "effort needs value and origin"),
-    (("slots", "reduced", "speed"), [{**MEASURE, "source": "bench/gone.md"}], "bench/gone.md does not exist"),
-    (("slots", "reduced", "speed"), [{k: v for k, v in MEASURE.items() if k != "engine"}], "speed measure has no engine"),
-    (("quality",), [{"measure": "M", "reduced": 1, "sources": ["bench/a.md"]}], "has no value for heretic"),
+    (("slots", "concise", "weights"), "nope", "no weights 'nope' in the catalog"),
+    (("slots", "uncensored_concise", "lora"), "nope", "no lora 'nope' in the catalog"),
+    (("slots", "original"), {}, "needs weights or gap"),
+    (("slots", "concise", "effort"), "xhigh", "effort needs value and origin"),
+    (("slots", "concise", "speed"), [{**MEASURE, "source": "bench/gone.md"}], "bench/gone.md does not exist"),
+    (("slots", "concise", "speed"), [{k: v for k, v in MEASURE.items() if k != "engine"}], "speed measure has no engine"),
+    (("quality",), [{"measure": "M", "concise": 1, "sources": ["bench/a.md"]}], "has no value for uncensored_concise"),
     (("arch",), "nope", "no model 'nope' in the catalog")])
 def test_problems(root, path, value, message):
     data = copy.deepcopy(DATA)
@@ -76,6 +78,42 @@ def test_every_revision_of_a_slot_is_in_the_manifest_and_the_reverse():
     assert [m for m in manifest if not any(m.startswith(c) for c in cited)] == []
 
 
+def test_the_kinds_table_maps_the_old_numbers():
+    table = drivers.doc_blocks(DATA)["kinds"].splitlines()
+    assert table[0] == "| Slot | Content | Number before 2026-12-25 |"
+    assert table[2] == "| 0/o. Original | The original weights. | 1 |" and table[4] == "| 2/u. Uncensored | No refusals. | none |"
+    assert "Number before 2026-12-25" in drivers.html_page(DATA)
+
+
+def not_installed(**change):
+    slot = {k: v for k, v in SLOT.items() if k not in ("launch", "port")}
+    driver = {**DRIVERS["list"][0], "rollback": None, "quality": []}
+    slots = {**driver["slots"], "uncensored": {**slot, "weights": "x", "not_installed": "The pack is in the model folder of a campaign.", **change}}
+    return {**DATA, "drivers": {**DRIVERS, "list": [{**driver, "slots": slots}]}}
+
+
+def test_a_slot_that_is_not_installed_says_so_in_place_of_the_launch_command(root):
+    data = not_installed()
+    assert drivers.problems(data, root) == []
+    row = drivers.slot_rows(data["drivers"]["list"][0], data)[2]
+    assert row["detail"].startswith("no launch command: The pack is in the model folder of a campaign; effort") and "port" not in row["detail"]
+    assert row["tags"] == ["not installed"]
+
+
+def test_a_slot_that_is_not_installed_has_no_launch_command_and_no_file_in_the_manifest(root):
+    assert any("not_installed and launch" in p for p in drivers.problems(not_installed(launch="serve.sh"), root))
+    data = not_installed()
+    data["drivers"]["list"][0]["slots"] = {**data["drivers"]["list"][0]["slots"], "uncensored_concise": {"gap": "None."}}
+    assert "a31d288" not in drivers.cited_revisions(data) and "0142554" in drivers.cited_revisions(data)
+
+
+def test_every_driver_has_the_four_slots_in_order():
+    data = yaml.safe_load(drivers.DATA.read_text(encoding="utf-8"))
+    kinds = data["drivers"]["kinds"]
+    assert [(k["n"], k["nick"]) for k in kinds.values()] == [(0, "o"), (1, "c"), (2, "u"), (3, "uc")]
+    assert all(list(d["slots"]) == list(kinds) for d in data["drivers"]["list"])
+
+
 def test_the_block_of_the_repository_is_valid():
     data = yaml.safe_load(drivers.DATA.read_text(encoding="utf-8"))
     assert drivers.problems(data, drivers.ROOT) == []
@@ -89,8 +127,8 @@ def test_the_links_of_the_block_exist():
 
 def test_a_slot_row_takes_its_pack_from_the_catalog():
     rows = drivers.slot_rows(DRIVERS["list"][0], DATA)
-    assert [r["slot"] for r in rows] == ["1. Base", "2. Reduced thinking", "3. Heretic + reduced thinking", "Rollback (no slot)"]
-    gap, daily, heretic, rollback = rows
+    assert [r["slot"] for r in rows] == ["0/o. Original", "1/c. Concise", "2/u. Uncensored", "3/uc. Uncensored concise", "Rollback (no slot)"]
+    gap, daily, _, heretic, rollback = rows
     assert gap["model"] == "No file on the rig." and gap["quant"] == gap["engine"] == gap["disk"] == gap["memory"] == "—"
     assert daily["model"] == "Big Swift 1.5 · `o/r` @ `0142554`" and daily["tags"] == ["daily driver"]
     assert daily["quant"] == "GGUF `Q8`" and daily["disk"] == "62.3 GB" and daily["memory"] == "41.8 GB (Splash 1.0)"
@@ -100,21 +138,21 @@ def test_a_slot_row_takes_its_pack_from_the_catalog():
 
 
 def test_memory_of_another_engine_version_is_not_recorded():
-    heretic, rollback = drivers.slot_rows(DRIVERS["list"][0], DATA)[2:]
+    heretic, rollback = drivers.slot_rows(DRIVERS["list"][0], DATA)[3:]
     assert heretic["memory"] == "not recorded" and rollback["memory"] == "not recorded"
 
 
 def test_a_slot_without_a_speed_measure_shows_not_recorded():
     rows = drivers.speed_rows(DRIVERS["list"][0], DATA)
-    assert rows[0] == {"slot": "2. Reduced thinking: Big Swift 1.5", "context": "256K", "prefill": "772 tok/s", "ttft": "332.2 s",
+    assert rows[0] == {"slot": "1/c. Concise: Big Swift 1.5", "context": "256K", "prefill": "772 tok/s", "ttft": "332.2 s",
                        "decode": "117.4 tok/s", "engine": "Splash 1.0, effort `xhigh`", "source": "bench/a.md"}
-    assert rows[1]["slot"] == "3. Heretic + reduced thinking: Big heretic" and rows[1]["prefill"] == rows[1]["decode"] == "not recorded"
-    assert all(not r["slot"].startswith("1. Base") for r in rows)
+    assert rows[1]["slot"] == "3/uc. Uncensored concise: Big heretic" and rows[1]["prefill"] == rows[1]["decode"] == "not recorded"
+    assert all(not r["slot"].startswith(("0/o", "2/u")) for r in rows)
 
 
 def test_the_quality_table_has_one_column_per_slot_with_weights():
     head, rows = drivers.quality_table(DRIVERS["list"][0], DATA)
-    assert head == ["Measure", "2. Reduced thinking: Big Swift 1.5", "3. Heretic + reduced thinking: Big heretic", "Source"]
+    assert head == ["Measure", "1/c. Concise: Big Swift 1.5", "3/uc. Uncensored concise: Big heretic", "Source"]
     assert rows[0][:3] == ["Right answers, 264 questions", "252", "253"] and rows[1][2] == "0"
 
 
@@ -124,15 +162,15 @@ def test_num_keeps_the_digits_of_the_record():
 
 def test_the_detail_of_a_slot_keeps_the_merged_lora_the_note_and_an_unrecorded_effort():
     slot = {**SLOT, "lora": "L merged into the weights", "note": "Extra.", "effort": {"value": "not recorded", "origin": "not set by the launcher"}}
-    driver = {**DRIVERS["list"][0], "slots": {"base": {"gap": "None.", "note": "The original."}, "reduced": slot, "heretic": {"gap": "None."}}, "rollback": None}
-    gap, row, _ = drivers.slot_rows(driver, DATA)
+    driver = {**DRIVERS["list"][0], "slots": {"original": {"gap": "None.", "note": "The original."}, "concise": slot, "uncensored": {"gap": "None."}, "uncensored_concise": {"gap": "None."}}, "rollback": None}
+    gap, row, *_ = drivers.slot_rows(driver, DATA)
     assert gap["detail"] == "The original."
     assert "effort not recorded (not set by the launcher)" in row["detail"] and "L merged into the weights" in row["detail"]
     assert row["detail"].endswith("Extra.") and "+ LoRA" not in row["model"]
 
 
 def test_a_pack_with_another_name_shows_that_name_and_its_note():
-    driver = {**DRIVERS["list"][0], "slots": {**DRIVERS["list"][0]["slots"], "reduced": {**SLOT, "pack": "local/p", "pack_note": "built here"}}}
+    driver = {**DRIVERS["list"][0], "slots": {**DRIVERS["list"][0]["slots"], "concise": {**SLOT, "pack": "local/p", "pack_note": "built here"}}}
     assert drivers.slot_rows(driver, DATA)[1]["model"] == "Big Swift 1.5 · `local/p` @ `0142554` (built here)"
 
 
@@ -158,8 +196,8 @@ def test_doc_blocks_are_markdown_tables():
     blocks = drivers.doc_blocks(DATA)
     assert set(blocks) == {"kinds", "slots-big", "speed-big", "quality-big"}
     assert blocks["slots-big"].startswith("| Slot | Model and version | Quantization | Engine | Disk | Memory |\n|---|")
-    assert "| 2. Reduced thinking | Big Swift 1.5 · `o/r` @ `0142554` (daily driver) |" in blocks["slots-big"]
-    assert "- Slot 2: launch `~/serve.sh <slot>`" in blocks["slots-big"]
+    assert "| 1/c. Concise | Big Swift 1.5 · `o/r` @ `0142554` (daily driver) |" in blocks["slots-big"]
+    assert "- Slot 1/c: launch `~/serve.sh <slot>`" in blocks["slots-big"]
     assert "[`bench/a.md`](../bench/a.md)" in blocks["speed-big"]
 
 
@@ -212,12 +250,12 @@ def test_main_writes_both_files_and_a_second_run_changes_nothing(repo):
     assert drivers.main([]) == 0
     first = [f.read_text() for f in files]
     assert drivers.main(["--check"]) == 0 and drivers.main([]) == 0 and [f.read_text() for f in files] == first
-    assert 'id="model-stack"' in first[1] and "Big &amp; Co, slot 2 (Reduced thinking)" in first[1]
+    assert 'id="model-stack"' in first[1] and "Big &amp; Co, slot 1/c (Concise)" in first[1]
 
 
 def test_a_missing_marker_or_a_problem_stops_before_any_write(repo, capsys):
     (repo / "bench/a.md").unlink()
-    assert drivers.main([]) == 1 and "error: big reduced: bench/a.md does not exist" in capsys.readouterr().err
+    assert drivers.main([]) == 1 and "error: big concise: bench/a.md does not exist" in capsys.readouterr().err
     (repo / "bench/a.md").write_text("x")
     (repo / "doc.md").write_text("prose without markers\n")
     with pytest.raises(SystemExit, match="drivers:kinds:start"):

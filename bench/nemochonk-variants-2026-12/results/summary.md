@@ -1,5 +1,20 @@
 # NemoChonk-Nano variants on oMLX 0.8.8: summary (2026-12-23/24)
 
+> **Decision of the user (2026-12-25), after this summary.** On the same day the slots got new numbers and nicknames. The rest of
+> this summary, the plan and the scripts use the old numbers.
+>
+> | Old number (this summary) | New number | Content | NemoChonk |
+> |---|---|---|---|
+> | 1 | 0/o, original | the original weights | base (`nch`) |
+> | 2 | 1/c, concise | reduced thinking | Concise v1 (`cv1`) |
+> | did not exist | 2/u, uncensored | uncensored, thinking not reduced | Heretic (`hrc`) |
+> | 3 | 3/uc, uncensored concise | uncensored with reduced thinking | **empty** |
+>
+> - Concise v2 is not adopted, because it passes at p = 0.0127 with the cut at 0.0125. It stays as a measured alternative.
+> - "No slot" for Heretic below is the state before slot 2/u existed. Its limits stay: see "Language" and "Refusals and thinking text".
+> - Slot 3/uc needs a new pack: idea `nemochonk-uncensored-concise-pack` in [`bench/backlog.yaml`](../../backlog.yaml).
+> - The packs are not installed in `~/rig-drivers/`. Current state: [`docs/official-drivers.md`](../../../docs/official-drivers.md).
+
 ## Conclusion
 
 - **Slot 2 (reduced thinking): two variants pass.** NemoChonk Concise v2 (`cv2`) is the candidate by the order of the plan. It passes the quality rule by a very small margin: p = 0.0127 in the total, and the cut is 0.0125. NemoChonk Concise v1 (`cv1`), the reserve, passes with more margin (p = 0.0923) and uses 1.36 × the thinking tokens of Concise v2.
