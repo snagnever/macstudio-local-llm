@@ -75,6 +75,23 @@ pre-commit install
 The `secret-scan` GitHub Actions workflow repeats the scan on every push and
 pull request. Both read the allowlist in `.gitleaks.toml`.
 
+## Running the tests
+
+```bash
+python3 tools/ci/run_tests.py                        # every suite, as the `tests` workflow does
+python3 tools/ci/run_tests.py bench/harness-matrix/tests   # one suite
+```
+
+The script needs `uv` and the submodules. It finds every tracked `tests/` directory, so a new campaign needs no
+registration.
+
+A test that needs the weights or the engines of the rig has the marker `rig`. The script and the CI leave it out. On
+the rig, run these tests with:
+
+```bash
+uv run --no-project --python 3.12 --with pytest pytest bench/engine-updates-2026-10/tests -m rig
+```
+
 ## Running a benchmark
 
 **Knowledge + tool-calling (the M4 Max fork):**
