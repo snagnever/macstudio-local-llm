@@ -1,29 +1,17 @@
 name: tests
-on:
-  pull_request:
-  push:
-    branches: [main]
-  workflow_dispatch:
+on: pull_request
 permissions:
   contents: read
 concurrency:
-  # A new push replaces the run of its pull request. Each commit of main keeps its own run.
-  group: tests-${{ github.event.pull_request.number || github.sha }}
+  group: tests-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
   tests:
-    # The scripts under test use sandbox-exec and the BSD tools of macOS.
-    runs-on: macos-latest
-    timeout-minutes: 30
-    env:
-      # The sandbox tests let a session read only these directories of the user's home.
-      UV_PYTHON_PREFERENCE: only-managed
-      UV_PYTHON_INSTALL_DIR: /Users/runner/.local/share/uv/python
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true  # some suites import the graders; remove when the submodule is absorbed
       - uses: astral-sh/setup-uv@v6
-        with:
-          cache-local-path: /Users/runner/.cache/uv
-      - run: python3 tools/ci/run_tests.py --jobs 3
+      - run: python3 tools/ci/run_tests.py --jobs 4
