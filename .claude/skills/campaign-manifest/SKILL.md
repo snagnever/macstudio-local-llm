@@ -130,7 +130,7 @@ uv run tools/campaigns/runtime.py --write  # set compute_hours and the token cou
 uv run --with pyyaml --with pytest pytest tools/campaigns/tests -q
 ```
 
-The CI check (`.github/workflows/campaigns.yml`) runs the last two commands. When it fails,
+The CI check (`.github/workflows/tests.yml`) runs `build.py --check` and the tests. When it fails,
 read the printed `error:` lines. If the outputs are stale, run the first command and
 commit `reports/campaigns.json` and `reports/campaigns.html`.
 

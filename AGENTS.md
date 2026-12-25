@@ -31,6 +31,8 @@ destination asks for (for example, the published reports and the `reports/index.
   phase, or a cross-model study like `terminal-bench/` or `degeneration/`), not
   one script. Add `campaign.yaml` in the first commit of the directory. An idea
   without a directory goes in `bench/backlog.yaml`.
+- **A script that more than one campaign uses** → `tools/`. The shared scripts that
+  are in a campaign directory today, such as `run-candidate.sh`, stay there.
 - **Every result record carries its time and its tokens.** Each record a driver
   script writes to `bench/<campaign>/results/` (one JSON file, or one JSONL
   line) has `wall_start` and `wall_end` in epoch seconds. A record that cannot
@@ -106,7 +108,7 @@ Keep it current in the same change as the work, at each of these steps:
   finished on or after 2026-12-15 has no `compute_hours`.
 - Run `uv run tools/campaigns/build.py`.
 - Commit `reports/campaigns.json` and `reports/campaigns.html`.
-- The CI check `.github/workflows/campaigns.yml` fails when they are stale.
+- The CI check `.github/workflows/tests.yml` fails when they are stale.
 
 The `campaign-manifest` skill has the fields and the step-by-step recipes.
 
@@ -222,7 +224,7 @@ each gap.
 The data of the slots is in the `drivers` block of `tools/reports/stacks.yaml`: change a slot there.
 `uv run tools/reports/drivers.py` writes `reports/official-drivers.html` and the tables of `docs/official-drivers.md`
 from it. Do not edit the text between the `drivers:` markers of that document by hand. The CI check
-`.github/workflows/reports.yml` fails when the page or a table is stale.
+`.github/workflows/tests.yml` fails when the page or a table is stale.
 
 The weights of the slots are in `~/rig-drivers/` on the rig, with launchers beside them. The source of the
 launchers is `tools/scripts/rig-drivers/`; `install.sh` there moves the files of `manifest.tsv` out of the
@@ -334,7 +336,7 @@ A reader cannot judge a comparison without the exact stack of each side. This ru
 - Write "not recorded" for a value that no record states. Never infer a version from the date.
 - For the pages of `reports/`, put the data in `tools/reports/stacks.yaml` and run `uv run tools/reports/stack.py`. It
   writes the section and the effort line, also after a renderer rebuilt the page. The CI check
-  `.github/workflows/reports.yml` fails when a page is stale or has no entry.
+  `.github/workflows/tests.yml` fails when a page is stale or has no entry.
 - A new model needs an entry in `catalog.models` with the numbers of its model card. A new pack needs an entry in
   `catalog.weights` with `tune`, `arch`, `repo`, `rev`, `quant`, `disk` and `memory`. The CI check fails without `tune`,
   `arch`, `disk` or `memory`. If you calculate a

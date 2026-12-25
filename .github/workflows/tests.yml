@@ -1,9 +1,12 @@
 name: tests
-on: pull_request
+on:
+  pull_request:
+  push:
+    branches: [main]
 permissions:
   contents: read
 concurrency:
-  group: tests-${{ github.event.pull_request.number }}
+  group: tests-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 jobs:
   tests:
@@ -14,4 +17,11 @@ jobs:
         with:
           submodules: true  # some suites import the graders; remove when the submodule is absorbed
       - uses: astral-sh/setup-uv@v6
+      # The generated pages must match their sources. These checks take seconds, so they run first.
+      - run: uv run tools/campaigns/build.py --check
+      - run: uv run tools/reports/stack.py --check
+        if: ${{ !cancelled() }}
+      - run: uv run tools/reports/drivers.py --check
+        if: ${{ !cancelled() }}
       - run: python3 tools/ci/run_tests.py --jobs 4
+        if: ${{ !cancelled() }}
