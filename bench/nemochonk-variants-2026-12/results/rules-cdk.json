@@ -1,11 +1,12 @@
 {
  "arm": "cdk",
  "control": "nch",
- "verdict": "fills-slot",
+ "verdict": "run-hrc",
  "verdict_before": {
-  "limits_only": "fills-slot",
-  "p05": "fills-slot"
+  "limits_only": "run-hrc",
+  "p05": "run-hrc"
  },
+ "verdict_old_grader": "fills-slot",
  "rules": {
   "load": {
    "pass": true,
@@ -71,18 +72,24 @@
    ]
   },
   "quality": {
-   "pass": true,
-   "failed": [],
-   "failed_p05": [],
-   "over_limit": [],
+   "pass": false,
+   "failed": [
+    "total"
+   ],
+   "failed_p05": [
+    "total"
+   ],
+   "over_limit": [
+    "total"
+   ],
    "alpha": 0.0125,
    "measures": {
     "total": {
-     "lost": 16,
-     "won": 9,
-     "net_loss": 7,
+     "lost": 13,
+     "won": 2,
+     "net_loss": 11,
      "limit": 10,
-     "p": 0.2295
+     "p": 0.0074
     },
     "gpqa": {
      "lost": 3,
@@ -99,11 +106,49 @@
      "p": 0.125
     },
     "humaneval": {
-     "lost": 9,
-     "won": 9,
-     "net_loss": 0,
+     "lost": 6,
+     "won": 2,
+     "net_loss": 4,
      "limit": 6,
-     "p": 1.0
+     "p": 0.2891
+    }
+   },
+   "grader": "0b9b6fc41e0b79c66dc70ab740d60cc745aa99ab",
+   "old_grader": {
+    "pass": true,
+    "failed": [],
+    "failed_p05": [],
+    "over_limit": [],
+    "alpha": 0.0125,
+    "measures": {
+     "total": {
+      "lost": 16,
+      "won": 9,
+      "net_loss": 7,
+      "limit": 10,
+      "p": 0.2295
+     },
+     "gpqa": {
+      "lost": 3,
+      "won": 0,
+      "net_loss": 3,
+      "limit": 6,
+      "p": 0.25
+     },
+     "livecodebench": {
+      "lost": 4,
+      "won": 0,
+      "net_loss": 4,
+      "limit": 6,
+      "p": 0.125
+     },
+     "humaneval": {
+      "lost": 9,
+      "won": 9,
+      "net_loss": 0,
+      "limit": 6,
+      "p": 1.0
+     }
     }
    }
   },

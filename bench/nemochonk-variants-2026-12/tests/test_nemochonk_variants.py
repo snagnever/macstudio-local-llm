@@ -639,12 +639,91 @@ def test_the_verdict_of_every_version_of_the_quality_rule_is_kept(tmp_path, wron
     assert f"| só o limite | {limits_only} |" in text
 
 
-@pytest.mark.parametrize("arm,p05,limits_only", [("cv2", ["livecodebench"], ["total", "livecodebench"]),
-                                                 ("chh", ["livecodebench"], ["livecodebench"]), ("cv1", [], ["gpqa"])])
-def test_the_measured_arms(arm, p05, limits_only):
+def fixed_grades(camp, arm, rows=214, **right):
+    """results/regrade-fixed/<arm>.json: every code answer right but the first ones, for each suite in `right`."""
+    out = [{"suite": s, "dataset_idx": i, "old": False, "new": i >= right.get(s, 0), "ran": True}
+           for s in ("livecodebench", "humaneval") for i in range(SUITE_N[s])][:rows]
+    path = camp / "results" / "regrade-fixed" / f"{arm}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"arm": arm, "grader_commit": "0b9b6fc", "rows": out}))
+
+
+def redecide(tmp_path, arm):
+    camp = tmp_path / "camp"
+    rc = mod("decide").main(["final", arm, "--campaign", str(camp), "--controls", str(tmp_path / "controls")])
+    return rc, json.loads((camp / "results" / f"rules-{arm}.json").read_text())
+
+
+@pytest.mark.parametrize("old_wrong,fixed_wrong,old_verdict,verdict", [(0, 8, "fills-slot", "rejected"),
+                                                                        (8, 0, "rejected", "fills-slot")])
+def test_quality_uses_the_fixed_grades_and_keeps_the_old_ones(tmp_path, old_wrong, fixed_wrong, old_verdict, verdict):
+    assert decide(tmp_path, arm="cv1", wrong={"humaneval": old_wrong})[1]["verdict"] == old_verdict
+    fixed_grades(tmp_path / "camp", "nch"), fixed_grades(tmp_path / "camp", "cv1", humaneval=fixed_wrong)
+    out = redecide(tmp_path, "cv1")[1]
+    q = out["rules"]["quality"]
+    assert (out["verdict"], out["verdict_old_grader"], q["grader"]) == (verdict, old_verdict, "0b9b6fc")
+    assert (q["measures"]["humaneval"]["lost"], q["old_grader"]["measures"]["humaneval"]["lost"]) == (fixed_wrong, old_wrong)
+    text = (tmp_path / "camp" / "results" / "tables-cv1.md").read_text()
+    assert f"| corretor antigo | {old_verdict} |" in text and f"| corretor corrigido (em uso) | {verdict} |" in text
+
+
+def test_the_fixed_grades_never_touch_the_choice_questions(tmp_path):
+    decide(tmp_path, arm="cv1", wrong={"gpqa": 2})
+    fixed_grades(tmp_path / "camp", "nch"), fixed_grades(tmp_path / "camp", "cv1")
+    assert redecide(tmp_path, "cv1")[1]["rules"]["quality"]["measures"]["gpqa"]["lost"] == 2
+
+
+@pytest.mark.parametrize("arms_done,rows", [(("nch",), 214), (("cv1",), 214), (("nch", "cv1"), 213)])
+def test_partial_fixed_grades_have_no_verdict(tmp_path, arms_done, rows):
+    """One grader for the two arms: a corrected arm is never compared with an uncorrected one."""
+    decide(tmp_path, arm="cv1")
+    for a in arms_done:
+        fixed_grades(tmp_path / "camp", a, rows=rows)
+    rc, out = redecide(tmp_path, "cv1")
+    assert (rc, out["verdict"], out["rules"]["quality"]["pass"]) == (66, "incomplete", None)
+
+
+class FakeBench2:
+    SANDBOX_ENABLED, run_isolated = False, None
+
+    @staticmethod
+    def grade(suite, question, text, finish):
+        return finish != "length" and text == question["want"], question["want"], "x"
+
+
+def test_the_regrade_runs_humaneval_and_only_the_two_fixed_problems():
+    R = mod("regrade_fixed")
+    row = lambda i, text, **kw: dict({"dataset_idx": i, "correct": False, "raw_response": text, "finish_reason": "stop"}, **kw)
+    rows = [("humaneval", row(0, "a")), ("humaneval", row(1, "z")), ("humaneval", row(0, "a", finish_reason="length")),
+            ("livecodebench", row(5, "b", lcb_question_id="3442")), ("livecodebench", row(6, "b", lcb_question_id="1", correct=True))]
+    got = R.regrade(FakeBench2, {0: {"want": "a"}, 1: {"want": "b"}}, {"3442": {"want": "b"}}, rows, 2)
+    assert [(x["old"], x["new"], x["ran"]) for x in got] == [
+        (False, True, True), (False, False, True), (False, False, True), (False, True, True), (True, True, False)]
+
+
+def test_the_regrade_never_runs_an_answer_without_a_sandbox(monkeypatch):
+    R = mod("regrade_fixed")
+    with pytest.raises(SystemExit) as e:
+        R.choose_sandbox(FakeBench2, own=False)
+    assert e.value.code == 70
+    fake = type("B", (FakeBench2,), {})
+    assert R.choose_sandbox(fake, own=True) == "bench2.run_isolated" and fake.SANDBOX_ENABLED is True
+    monkeypatch.setattr(sys, "executable", "/x/sandbox-grade.sh")
+    assert R.choose_sandbox(fake, own=False) == "sandbox-grade.sb" and fake.run_isolated is R.run_in_sandbox_grade
+
+
+@pytest.mark.parametrize("arm,failed_in,p05,limits_only,old_p05,old_limits", [
+    ("cv2", [], ["total", "livecodebench"], ["total", "livecodebench"], ["livecodebench"], ["total", "livecodebench"]),
+    ("cv1", [], [], ["total", "gpqa"], [], ["gpqa"]),
+    ("chh", ["total"], ["total", "livecodebench"], ["total", "livecodebench"], ["livecodebench"], ["livecodebench"]),
+    ("cdk", ["total"], ["total"], ["total"], [], []), ("hrc", [], [], [], [], [])])
+def test_the_measured_arms(arm, failed_in, p05, limits_only, old_p05, old_limits):
+    """The fixed graders of 2026-12-23 decide. The old grades failed no arm."""
     D = mod("decide")
     q = D.apply(D.HERE, D.CONTROLS, arm)["quality"]
-    assert (q["pass"], q["failed"], q["failed_p05"], q["over_limit"]) == (True, [], p05, limits_only)
+    assert (q["pass"], q["failed"], q["failed_p05"], q["over_limit"]) == (not failed_in, failed_in, p05, limits_only)
+    old = q["old_grader"]
+    assert (old["pass"], old["failed"], old["failed_p05"], old["over_limit"]) == (True, [], old_p05, old_limits)
 
 
 @pytest.mark.parametrize("decode,ok", [((91.3, 83.6), True), ((91.29, 83.6), False), ((91.3, 83.59), False)])

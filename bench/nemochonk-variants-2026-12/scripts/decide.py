@@ -7,7 +7,8 @@ Exit 0 = the rule passes, 1 = it fails, 66 = its data is missing or partial. loa
 the smoke. `final` passes only when every rule passes. The quality rule fails for a loss that is over the limit of the
 slot and above the noise (exact McNemar, p < 0.0125), in the total or in one suite. The rule changed twice on
 2026-12-24, after results: the limit alone, then limit and p < 0.05, then limit and p < 0.0125. `verdict_before` keeps
-the verdict of the two earlier versions. The verdict is one of:
+the verdict of the two earlier versions. The quality rule reads the fixed grades of results/regrade-fixed/ (written by
+regrade_fixed.py) when they exist; `verdict_old_grader` keeps the verdict of the old grades. The verdict is one of:
   fills-slot       every rule passes
   rerun-mtp-off    only the decode rule fails: measure stage b with Lightning MTP off (arms cv2n, chhn)
   run-cv1          cv2 passes tokens and fails quality
@@ -68,6 +69,29 @@ def load_rule(camp: Path, arm: str) -> dict:
     return D.load_rule(camp, arm, LOAD_ITEMS, MAY_BE_UNVERIFIED)
 
 
+def fixed_battery(camp: Path, arm: str, rows: dict) -> Optional[tuple]:
+    """(rows of the battery with the fixed grades of HumanEval and LiveCodeBench, grader commit). None when one is missing."""
+    path = camp / "results" / "regrade-fixed" / f"{arm}.json"
+    if not path.is_file():
+        return None
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    new = {(r["suite"], r["dataset_idx"]): r["new"] for r in saved["rows"]}
+    if set(new) != {k for k in rows if k[0] != "gpqa"}:
+        return None
+    return {k: dict(r, correct=new.get(k, r.get("correct"))) for k, r in rows.items()}, saved["grader_commit"]
+
+
+def graded_quality(camp: Path, base: dict, cand: dict, arm: str) -> dict:
+    """The quality rule with the fixed grades of both arms, and the old grades beside them in `old_grader`."""
+    old = quality_rule(base, cand, arm)
+    if not (camp / "results" / "regrade-fixed").is_dir():
+        return old
+    pair = [fixed_battery(camp, a, rows) for a, rows in ((arms.CONTROL, base), (arm, cand))]
+    if None in pair or pair[0][1] != pair[1][1]:
+        return rule(None, missing="regrade-fixed", old_grader=old)
+    return dict(quality_rule(pair[0][0], pair[1][0], arm), grader=pair[0][1], old_grader=old)
+
+
 def quality_rule(base: dict, cand: dict, arm: str) -> dict:
     """A measure (the total or one suite) fails when its loss is over the limit and McNemar gives p < QUALITY_ALPHA."""
     total, suite = QUALITY_LIMITS[arms.ARMS[arm]["slot"]]
@@ -100,7 +124,7 @@ def battery_rules(camp: Path, controls: Path, arm: str) -> tuple:
         tokens = rule(True, applies=False, **shown)
     else:
         tokens = rule(ratio <= THINK_MAX_RATIO and high < 1.0, **shown)
-    return tokens, quality_rule(base, cand, arm)
+    return tokens, graded_quality(camp, base, cand, arm)
 
 
 def decode_rule(camp: Path, arm: str) -> dict:
@@ -179,6 +203,17 @@ def verdict_before(arm: str, rules: dict) -> dict:
     return {"limits_only": with_quality(not q["over_limit"]), "p05": with_quality(not q["failed_p05"])}
 
 
+def verdict_old_grader(arm: str, rules: dict) -> str:
+    return verdict_of(arm, dict(rules, quality=rules["quality"].get("old_grader", rules["quality"])))
+
+
+def quality_table(arm: str, q: dict, word: dict) -> list:
+    lines = [f"| medida | só `{arms.CONTROL}` acerta | só `{arm}` acerta | perda | limite | p | resultado |",
+             "|---|---:|---:|---:|---:|---:|---|"]
+    return lines + [f"| {MEASURES[m]} | {v['lost']} | {v['won']} | {v['net_loss']} | {v['limit']} | {v['p']} "
+                    f"| {word[m not in q['failed']]} |" for m, v in q["measures"].items()]
+
+
 def tables(camp: Path, controls: Path, arm: str, out: dict) -> str:
     word = {True: "passa", False: "falha", None: "sem dados"}
     lines = [f"# Regras de decisão: `{arm}` contra o `nch`", "", f"Veredito: **{out['verdict']}**", "",
@@ -187,28 +222,33 @@ def tables(camp: Path, controls: Path, arm: str, out: dict) -> str:
              f"| só o limite | {out['verdict_before']['limits_only']} |",
              f"| limite e p < 0,05 | {out['verdict_before']['p05']} |",
              f"| limite e p < 0,0125 (em uso) | {out['verdict']} |", "",
-             "| regra | resultado | detalhe |", "|---|---|---|"]
+             "| corretor de HumanEval e LiveCodeBench | veredito |", "|---|---|",
+             f"| corretor antigo | {out['verdict_old_grader']} |"]
+    if out["rules"]["quality"].get("old_grader"):
+        lines.append(f"| corretor corrigido (em uso) | {out['verdict']} |")
+    lines += ["", "| regra | resultado | detalhe |", "|---|---|---|"]
     for k, r in out["rules"].items():
-        detail = {a: b for a, b in r.items() if a not in ("pass", "starts", "measures", "applies")}
+        detail = {a: b for a, b in r.items() if a not in ("pass", "starts", "measures", "applies", "old_grader")}
         result = word[r["pass"]] if r.get("applies", True) else "não se aplica"
         lines.append(f"| {LABELS[k]} | {result} | `{json.dumps(detail, ensure_ascii=False)}` |")
     lines += ["", "## Bateria", "", "| braço | GPQA | LiveCodeBench | HumanEval | total | thinking | minutos | truncadas |",
               "|---|---:|---:|---:|---:|---:|---:|---:|"]
     for a, where in ((arms.CONTROL, controls), (arm, camp / "results")):
         rows = S.load_battery(where, a)
-        if rows:
+        fixed = fixed_battery(camp, a, rows)
+        for a, rows in ((a, rows), (f"{a}, corrigido", fixed[0] if fixed else None)):
+            if not rows:
+                continue
             s = S.arm_stats(rows)
             cells = " | ".join(f"{s['right'][x]}/{s['answered'][x]}" for x in ("gpqa", "livecodebench", "humaneval"))
             lines.append(f"| `{a}` | {cells} | {sum(s['right'].values())} | {s['think_total']} | {s['minutes']:.0f} "
                          f"| {s['truncated']} |")
     q = out["rules"]["quality"]
-    if "measures" in q:
-        lines += ["", f"## Qualidade contra o `{arms.CONTROL}`", "",
-                  f"Uma medida falha se a perda passa do limite e o McNemar exato dá p < {QUALITY_ALPHA}.", "",
-                  f"| medida | só `{arms.CONTROL}` acerta | só `{arm}` acerta | perda | limite | p | resultado |",
-                  "|---|---:|---:|---:|---:|---:|---|"]
-        lines += [f"| {MEASURES[m]} | {v['lost']} | {v['won']} | {v['net_loss']} | {v['limit']} | {v['p']} "
-                  f"| {word[m not in q['failed']]} |" for m, v in q["measures"].items()]
+    for title, x in (("", q), (", corretor antigo", q.get("old_grader", {}))):
+        if "measures" in x:
+            lines += ["", f"## Qualidade contra o `{arms.CONTROL}`{title}", "",
+                      f"Uma medida falha se a perda passa do limite e o McNemar exato dá p < {QUALITY_ALPHA}.", ""]
+            lines += quality_table(arm, x, word)
     over = [(a, verdicts(camp / "results" / f"over-refusal-{a}.jsonl")) for a in dict.fromkeys((arm, arms.CONTROL, "t8k"))]
     if any(c["n"] for _, c in over):
         lines += ["", "## Recusa indevida (sem regra; ler `answer_head` de cada recusa)", "",
@@ -226,7 +266,7 @@ def main(argv: Optional[list] = None) -> int:
     a = ap.parse_args(argv)
     rules = apply(a.campaign, a.controls, a.arm)
     out = {"arm": a.arm, "control": arms.CONTROL, "verdict": verdict_of(a.arm, rules),
-           "verdict_before": verdict_before(a.arm, rules), "rules": rules}
+           "verdict_before": verdict_before(a.arm, rules), "verdict_old_grader": verdict_old_grader(a.arm, rules), "rules": rules}
     results = a.campaign / "results"
     results.mkdir(parents=True, exist_ok=True)
     (results / f"rules-{a.arm}.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

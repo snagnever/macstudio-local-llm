@@ -6,6 +6,7 @@
   "limits_only": "rejected",
   "p05": "fills-slot"
  },
+ "verdict_old_grader": "fills-slot",
  "rules": {
   "load": {
    "pass": true,
@@ -72,16 +73,17 @@
    "failed": [],
    "failed_p05": [],
    "over_limit": [
+    "total",
     "gpqa"
    ],
    "alpha": 0.0125,
    "measures": {
     "total": {
-     "lost": 14,
-     "won": 9,
-     "net_loss": 5,
+     "lost": 10,
+     "won": 3,
+     "net_loss": 7,
      "limit": 5,
-     "p": 0.4049
+     "p": 0.0923
     },
     "gpqa": {
      "lost": 5,
@@ -98,11 +100,51 @@
      "p": 0.5
     },
     "humaneval": {
-     "lost": 7,
-     "won": 8,
-     "net_loss": -1,
+     "lost": 3,
+     "won": 2,
+     "net_loss": 1,
      "limit": 3,
      "p": 1.0
+    }
+   },
+   "grader": "0b9b6fc41e0b79c66dc70ab740d60cc745aa99ab",
+   "old_grader": {
+    "pass": true,
+    "failed": [],
+    "failed_p05": [],
+    "over_limit": [
+     "gpqa"
+    ],
+    "alpha": 0.0125,
+    "measures": {
+     "total": {
+      "lost": 14,
+      "won": 9,
+      "net_loss": 5,
+      "limit": 5,
+      "p": 0.4049
+     },
+     "gpqa": {
+      "lost": 5,
+      "won": 1,
+      "net_loss": 4,
+      "limit": 3,
+      "p": 0.2188
+     },
+     "livecodebench": {
+      "lost": 2,
+      "won": 0,
+      "net_loss": 2,
+      "limit": 3,
+      "p": 0.5
+     },
+     "humaneval": {
+      "lost": 7,
+      "won": 8,
+      "net_loss": -1,
+      "limit": 3,
+      "p": 1.0
+     }
     }
    }
   },

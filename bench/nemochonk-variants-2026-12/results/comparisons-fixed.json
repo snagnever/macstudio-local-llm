@@ -1,0 +1,772 @@
+[
+ {
+  "first": "nch",
+  "second": "hrc",
+  "fixed": {
+   "gpqa": {
+    "n": 50,
+    "first": 44,
+    "second": 44,
+    "only_first": 2,
+    "only_second": 2,
+    "p": 1.0
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 49,
+    "second": 49,
+    "only_first": 0,
+    "only_second": 0,
+    "p": 1.0
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 161,
+    "second": 163,
+    "only_first": 0,
+    "only_second": 2,
+    "p": 0.5
+   },
+   "total": {
+    "n": 264,
+    "first": 254,
+    "second": 256,
+    "only_first": 2,
+    "only_second": 4,
+    "p": 0.6875
+   }
+  },
+  "old": {
+   "gpqa": {
+    "n": 50,
+    "first": 44,
+    "second": 44,
+    "only_first": 2,
+    "only_second": 2,
+    "p": 1.0
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 47,
+    "second": 48,
+    "only_first": 0,
+    "only_second": 1,
+    "p": 1.0
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 145,
+    "second": 146,
+    "only_first": 3,
+    "only_second": 4,
+    "p": 1.0
+   },
+   "total": {
+    "n": 264,
+    "first": 236,
+    "second": 238,
+    "only_first": 5,
+    "only_second": 7,
+    "p": 0.7744
+   }
+  },
+  "think_ratio_ci95": [
+   1.095,
+   0.855,
+   1.408
+  ]
+ },
+ {
+  "first": "chh",
+  "second": "hrc",
+  "fixed": {
+   "gpqa": {
+    "n": 50,
+    "first": 42,
+    "second": 44,
+    "only_first": 1,
+    "only_second": 3,
+    "p": 0.625
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 42,
+    "second": 49,
+    "only_first": 0,
+    "only_second": 7,
+    "p": 0.0156
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 158,
+    "second": 163,
+    "only_first": 0,
+    "only_second": 5,
+    "p": 0.0625
+   },
+   "total": {
+    "n": 264,
+    "first": 242,
+    "second": 256,
+    "only_first": 1,
+    "only_second": 15,
+    "p": 0.0005
+   }
+  },
+  "old": {
+   "gpqa": {
+    "n": 50,
+    "first": 42,
+    "second": 44,
+    "only_first": 1,
+    "only_second": 3,
+    "p": 0.625
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 40,
+    "second": 48,
+    "only_first": 0,
+    "only_second": 8,
+    "p": 0.0078
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 146,
+    "second": 146,
+    "only_first": 8,
+    "only_second": 8,
+    "p": 1.0
+   },
+   "total": {
+    "n": 264,
+    "first": 228,
+    "second": 238,
+    "only_first": 9,
+    "only_second": 19,
+    "p": 0.0872
+   }
+  },
+  "think_ratio_ci95": [
+   4.254,
+   2.956,
+   6.116
+  ]
+ },
+ {
+  "first": "cdk",
+  "second": "hrc",
+  "fixed": {
+   "gpqa": {
+    "n": 50,
+    "first": 41,
+    "second": 44,
+    "only_first": 1,
+    "only_second": 4,
+    "p": 0.375
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 45,
+    "second": 49,
+    "only_first": 0,
+    "only_second": 4,
+    "p": 0.125
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 157,
+    "second": 163,
+    "only_first": 0,
+    "only_second": 6,
+    "p": 0.0312
+   },
+   "total": {
+    "n": 264,
+    "first": 243,
+    "second": 256,
+    "only_first": 1,
+    "only_second": 14,
+    "p": 0.001
+   }
+  },
+  "old": {
+   "gpqa": {
+    "n": 50,
+    "first": 41,
+    "second": 44,
+    "only_first": 1,
+    "only_second": 4,
+    "p": 0.375
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 43,
+    "second": 48,
+    "only_first": 0,
+    "only_second": 5,
+    "p": 0.0625
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 145,
+    "second": 146,
+    "only_first": 7,
+    "only_second": 8,
+    "p": 1.0
+   },
+   "total": {
+    "n": 264,
+    "first": 229,
+    "second": 238,
+    "only_first": 8,
+    "only_second": 17,
+    "p": 0.1078
+   }
+  },
+  "think_ratio_ci95": [
+   5.128,
+   3.653,
+   6.975
+  ]
+ },
+ {
+  "first": "chh",
+  "second": "cdk",
+  "fixed": {
+   "gpqa": {
+    "n": 50,
+    "first": 42,
+    "second": 41,
+    "only_first": 3,
+    "only_second": 2,
+    "p": 1.0
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 42,
+    "second": 45,
+    "only_first": 2,
+    "only_second": 5,
+    "p": 0.4531
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 158,
+    "second": 157,
+    "only_first": 5,
+    "only_second": 4,
+    "p": 1.0
+   },
+   "total": {
+    "n": 264,
+    "first": 242,
+    "second": 243,
+    "only_first": 10,
+    "only_second": 11,
+    "p": 1.0
+   }
+  },
+  "old": {
+   "gpqa": {
+    "n": 50,
+    "first": 42,
+    "second": 41,
+    "only_first": 3,
+    "only_second": 2,
+    "p": 1.0
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 40,
+    "second": 43,
+    "only_first": 2,
+    "only_second": 5,
+    "p": 0.4531
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 146,
+    "second": 145,
+    "only_first": 8,
+    "only_second": 7,
+    "p": 1.0
+   },
+   "total": {
+    "n": 264,
+    "first": 228,
+    "second": 229,
+    "only_first": 13,
+    "only_second": 14,
+    "p": 1.0
+   }
+  },
+  "think_ratio_ci95": [
+   0.83,
+   0.687,
+   1.038
+  ]
+ },
+ {
+  "first": "cv2",
+  "second": "cv1",
+  "fixed": {
+   "gpqa": {
+    "n": 50,
+    "first": 41,
+    "second": 40,
+    "only_first": 1,
+    "only_second": 0,
+    "p": 1.0
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 43,
+    "second": 47,
+    "only_first": 1,
+    "only_second": 5,
+    "p": 0.2188
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 159,
+    "second": 160,
+    "only_first": 2,
+    "only_second": 3,
+    "p": 1.0
+   },
+   "total": {
+    "n": 264,
+    "first": 243,
+    "second": 247,
+    "only_first": 4,
+    "only_second": 8,
+    "p": 0.3877
+   }
+  },
+  "old": {
+   "gpqa": {
+    "n": 50,
+    "first": 41,
+    "second": 40,
+    "only_first": 1,
+    "only_second": 0,
+    "p": 1.0
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 41,
+    "second": 45,
+    "only_first": 1,
+    "only_second": 5,
+    "p": 0.2188
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 148,
+    "second": 146,
+    "only_first": 10,
+    "only_second": 8,
+    "p": 0.8145
+   },
+   "total": {
+    "n": 264,
+    "first": 230,
+    "second": 231,
+    "only_first": 12,
+    "only_second": 13,
+    "p": 1.0
+   }
+  },
+  "think_ratio_ci95": [
+   1.355,
+   1.188,
+   1.525
+  ]
+ },
+ {
+  "first": "cv2",
+  "second": "chh",
+  "fixed": {
+   "gpqa": {
+    "n": 50,
+    "first": 41,
+    "second": 42,
+    "only_first": 1,
+    "only_second": 2,
+    "p": 1.0
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 43,
+    "second": 42,
+    "only_first": 6,
+    "only_second": 5,
+    "p": 1.0
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 159,
+    "second": 158,
+    "only_first": 4,
+    "only_second": 3,
+    "p": 1.0
+   },
+   "total": {
+    "n": 264,
+    "first": 243,
+    "second": 242,
+    "only_first": 11,
+    "only_second": 10,
+    "p": 1.0
+   }
+  },
+  "old": {
+   "gpqa": {
+    "n": 50,
+    "first": 41,
+    "second": 42,
+    "only_first": 1,
+    "only_second": 2,
+    "p": 1.0
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 41,
+    "second": 40,
+    "only_first": 6,
+    "only_second": 5,
+    "p": 1.0
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 148,
+    "second": 146,
+    "only_first": 9,
+    "only_second": 7,
+    "p": 0.8036
+   },
+   "total": {
+    "n": 264,
+    "first": 230,
+    "second": 228,
+    "only_first": 16,
+    "only_second": 14,
+    "p": 0.8555
+   }
+  },
+  "think_ratio_ci95": [
+   0.991,
+   0.754,
+   1.264
+  ]
+ },
+ {
+  "first": "nch",
+  "second": "cv2",
+  "fixed": {
+   "gpqa": {
+    "n": 50,
+    "first": 44,
+    "second": 41,
+    "only_first": 4,
+    "only_second": 1,
+    "p": 0.375
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 49,
+    "second": 43,
+    "only_first": 6,
+    "only_second": 0,
+    "p": 0.0312
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 161,
+    "second": 159,
+    "only_first": 4,
+    "only_second": 2,
+    "p": 0.6875
+   },
+   "total": {
+    "n": 264,
+    "first": 254,
+    "second": 243,
+    "only_first": 14,
+    "only_second": 3,
+    "p": 0.0127
+   }
+  },
+  "old": {
+   "gpqa": {
+    "n": 50,
+    "first": 44,
+    "second": 41,
+    "only_first": 4,
+    "only_second": 1,
+    "p": 0.375
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 47,
+    "second": 41,
+    "only_first": 6,
+    "only_second": 0,
+    "p": 0.0312
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 145,
+    "second": 148,
+    "only_first": 6,
+    "only_second": 9,
+    "p": 0.6072
+   },
+   "total": {
+    "n": 264,
+    "first": 236,
+    "second": 230,
+    "only_first": 16,
+    "only_second": 10,
+    "p": 0.3269
+   }
+  },
+  "think_ratio_ci95": [
+   0.26,
+   0.185,
+   0.35
+  ]
+ },
+ {
+  "first": "nch",
+  "second": "cv1",
+  "fixed": {
+   "gpqa": {
+    "n": 50,
+    "first": 44,
+    "second": 40,
+    "only_first": 5,
+    "only_second": 1,
+    "p": 0.2188
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 49,
+    "second": 47,
+    "only_first": 2,
+    "only_second": 0,
+    "p": 0.5
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 161,
+    "second": 160,
+    "only_first": 3,
+    "only_second": 2,
+    "p": 1.0
+   },
+   "total": {
+    "n": 264,
+    "first": 254,
+    "second": 247,
+    "only_first": 10,
+    "only_second": 3,
+    "p": 0.0923
+   }
+  },
+  "old": {
+   "gpqa": {
+    "n": 50,
+    "first": 44,
+    "second": 40,
+    "only_first": 5,
+    "only_second": 1,
+    "p": 0.2188
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 47,
+    "second": 45,
+    "only_first": 2,
+    "only_second": 0,
+    "p": 0.5
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 145,
+    "second": 146,
+    "only_first": 7,
+    "only_second": 8,
+    "p": 1.0
+   },
+   "total": {
+    "n": 264,
+    "first": 236,
+    "second": 231,
+    "only_first": 14,
+    "only_second": 9,
+    "p": 0.4049
+   }
+  },
+  "think_ratio_ci95": [
+   0.352,
+   0.247,
+   0.476
+  ]
+ },
+ {
+  "first": "nch",
+  "second": "chh",
+  "fixed": {
+   "gpqa": {
+    "n": 50,
+    "first": 44,
+    "second": 42,
+    "only_first": 3,
+    "only_second": 1,
+    "p": 0.625
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 49,
+    "second": 42,
+    "only_first": 7,
+    "only_second": 0,
+    "p": 0.0156
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 161,
+    "second": 158,
+    "only_first": 5,
+    "only_second": 2,
+    "p": 0.4531
+   },
+   "total": {
+    "n": 264,
+    "first": 254,
+    "second": 242,
+    "only_first": 15,
+    "only_second": 3,
+    "p": 0.0075
+   }
+  },
+  "old": {
+   "gpqa": {
+    "n": 50,
+    "first": 44,
+    "second": 42,
+    "only_first": 3,
+    "only_second": 1,
+    "p": 0.625
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 47,
+    "second": 40,
+    "only_first": 7,
+    "only_second": 0,
+    "p": 0.0156
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 145,
+    "second": 146,
+    "only_first": 8,
+    "only_second": 9,
+    "p": 1.0
+   },
+   "total": {
+    "n": 264,
+    "first": 236,
+    "second": 228,
+    "only_first": 18,
+    "only_second": 10,
+    "p": 0.1849
+   }
+  },
+  "think_ratio_ci95": [
+   0.257,
+   0.185,
+   0.349
+  ]
+ },
+ {
+  "first": "nch",
+  "second": "cdk",
+  "fixed": {
+   "gpqa": {
+    "n": 50,
+    "first": 44,
+    "second": 41,
+    "only_first": 3,
+    "only_second": 0,
+    "p": 0.25
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 49,
+    "second": 45,
+    "only_first": 4,
+    "only_second": 0,
+    "p": 0.125
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 161,
+    "second": 157,
+    "only_first": 6,
+    "only_second": 2,
+    "p": 0.2891
+   },
+   "total": {
+    "n": 264,
+    "first": 254,
+    "second": 243,
+    "only_first": 13,
+    "only_second": 2,
+    "p": 0.0074
+   }
+  },
+  "old": {
+   "gpqa": {
+    "n": 50,
+    "first": 44,
+    "second": 41,
+    "only_first": 3,
+    "only_second": 0,
+    "p": 0.25
+   },
+   "livecodebench": {
+    "n": 50,
+    "first": 47,
+    "second": 43,
+    "only_first": 4,
+    "only_second": 0,
+    "p": 0.125
+   },
+   "humaneval": {
+    "n": 164,
+    "first": 145,
+    "second": 145,
+    "only_first": 9,
+    "only_second": 9,
+    "p": 1.0
+   },
+   "total": {
+    "n": 264,
+    "first": 236,
+    "second": 229,
+    "only_first": 16,
+    "only_second": 9,
+    "p": 0.2295
+   }
+  },
+  "think_ratio_ci95": [
+   0.213,
+   0.169,
+   0.27
+  ]
+ }
+]
