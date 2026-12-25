@@ -7,7 +7,7 @@
 # equals tools/scripts/serve-flashnext-splash.sh, which holds the measurement notes of each profile. Use --text-only
 # for a speed or memory measurement that is compared with an older one.
 # usage: serve-flashnext.sh [256k|512k|1m] [--text-only] [--print]
-# Overrides: FLASHNEXT_SPLASH_BIN, FLASHNEXT_SPLASH_HOST (default 0.0.0.0), FLASHNEXT_SPLASH_PORT (default 8585),
+# Overrides: FLASHNEXT_SPLASH_BIN, FLASHNEXT_SPLASH_HOST (default 127.0.0.1), FLASHNEXT_SPLASH_PORT (default 8585),
 #            RIG_DRIVERS_ROOT (default ~/rig-drivers).
 # Exit 64: unknown argument; 66: no Splash binary or a missing file; 69: the port is in use.
 set -euo pipefail
@@ -24,7 +24,7 @@ for arg in "$@"; do
 done
 case "$PROFILE" in 256k) CTX=262144 ;; 512k) CTX=524288 ;; 1m) CTX=1000000 ;; esac
 BIN="${FLASHNEXT_SPLASH_BIN:-$HOME/.local/opt/qwen38/splash-v1.8.2/bin/splash}"
-HOST="${FLASHNEXT_SPLASH_HOST:-0.0.0.0}"; PORT="${FLASHNEXT_SPLASH_PORT:-8585}"
+HOST="${FLASHNEXT_SPLASH_HOST:-127.0.0.1}"; PORT="${FLASHNEXT_SPLASH_PORT:-8585}"
 REPO=rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8; REV=0142554c963a8653912c0c8283f05f13f63653f3
 # A projector needs a local model directory, and a local directory takes no --revision.
 if [[ -n "$VISION" ]]; then
@@ -38,7 +38,7 @@ fi
 COMMAND=(
   "$BIN" serve
   --model "$REPO:IQ4_XS"
-  --host "$HOST" --port "$PORT"
+  --host "$HOST" --allowed-host mac-studio --port "$PORT"
   --max-context "$CTX"
   "${WEIGHTS[@]}"
   "${MODE[@]}"

@@ -24,12 +24,12 @@ separados.
    - `vendor/web-search-mcp`, depois de conferir a configuração das duas máquinas.
    - `generated_images/`, quatro PNGs não versionados na raiz.
    - Seis campanhas com o status `unknown`, 4 links quebrados em `docs/models/deepseek-v4-flash/` e a licença (MIT).
-5. **Portas do rig.** Os scripts `serve-*` escutam em `0.0.0.0`, e o roteador os acessa sem chave. Isso vem da leitura
-   dos scripts, sem teste no rig.
-   - Verificar, só com leitura, quais portas respondem pela rede local.
-   - Mudar o padrão para `127.0.0.1` e publicar a porta com `tailscale serve`. Todo aparelho do Tailscale mantém o
-     acesso; a rede local perde.
-   - Medir a latência antes e depois. Combinar com o dono o horário para reinstalar e reiniciar os servidores.
+5. **Portas do rig.** Decisão do dono em 2026-12-25: acesso só pela tailnet. Em 2026-12-25, a porta 8585 respondia na
+   rede local sem chave.
+   - Feito no repo: os scripts `serve-*` escutam em `127.0.0.1`, e um teste impede a volta de `0.0.0.0`.
+   - Falta no rig, em um horário combinado com o dono: copiar os scripts novos, publicar as portas com
+     `tailscale serve` e reiniciar o driver. Medir a latência antes e depois.
+   - Falta também: LM Studio (porta 1234) só em `127.0.0.1`, e parar um servidor de arquivos esquecido na porta 8899.
 6. **Controle dos pesos do rig.** Pedido do dono em 2026-12-25. O objetivo é saber, para cada peso, se ele foi testado,
    se está no disco e se pode ser apagado.
    - **Primeiro, o padrão.** Definir onde um peso pode ficar no rig e como um registro o identifica: repositório,

@@ -76,6 +76,8 @@ def test_splash_command_matches_the_launcher():
     out = subprocess.run(["bash", str(REPO / "tools" / "scripts" / "serve-flashnext-splash.sh"), "1m", "--print"],
                          env=env, capture_output=True, text=True, check=True).stdout.split()
     assert out[1] == "serve"
+    name = out.index("--allowed-host")  # the name of this rig: a reader of the page does not need it
+    del out[name:name + 2]
     shown = guide.SPLASH_COMMAND.replace("\\\n", " ").split()
     assert shown == ["splash"] + out[1:]
     assert guide.SPLASH_COMMAND in guide.render(*load())

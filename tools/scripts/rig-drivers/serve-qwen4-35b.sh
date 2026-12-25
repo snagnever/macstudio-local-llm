@@ -13,7 +13,7 @@
 #                    0 refusals in 200 harmful prompts. It has no safety behavior.
 # Slot 2/u (uncensored, thinking not reduced) is empty.
 # One model at a time on this rig: stop the running server first.
-# Overrides: QWEN4_SPLASH_BIN, QWEN4_SPLASH_HOST (default 0.0.0.0), QWEN4_SPLASH_PORT (default 8585),
+# Overrides: QWEN4_SPLASH_BIN, QWEN4_SPLASH_HOST (default 127.0.0.1), QWEN4_SPLASH_PORT (default 8585),
 #            QWEN4_SPLASH_CTX (default 262144), RIG_DRIVERS_ROOT (default ~/rig-drivers).
 # Exit 64: unknown slot; 66: no Splash binary or a missing file; 69: the port is in use.
 set -euo pipefail
@@ -37,7 +37,7 @@ case "$SLOT" in
   *) echo "usage: $0 <base|reduced|heretic> [--text-only] [--print]" >&2; exit 64 ;;
 esac
 BIN="${QWEN4_SPLASH_BIN:-$HOME/.local/opt/qwen38/splash-v1.8.2/bin/splash}"
-HOST="${QWEN4_SPLASH_HOST:-0.0.0.0}"; PORT="${QWEN4_SPLASH_PORT:-8585}"; CTX="${QWEN4_SPLASH_CTX:-262144}"
+HOST="${QWEN4_SPLASH_HOST:-127.0.0.1}"; PORT="${QWEN4_SPLASH_PORT:-8585}"; CTX="${QWEN4_SPLASH_CTX:-262144}"
 DRAFT=RadixArk/Qwen4-35B-A3B-Dflash2; DRAFT_REV=cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7
 # A projector needs local directories for the model and the draft, and a local directory takes no revision.
 if [[ -n "$VISION" ]]; then
@@ -53,7 +53,7 @@ fi
 COMMAND=(
   "$BIN" serve
   --model "$MODEL"
-  --host "$HOST" --port "$PORT"
+  --host "$HOST" --allowed-host mac-studio --port "$PORT"
   --max-context "$CTX"
   "${WEIGHTS[@]}"
   "${MODE[@]}"

@@ -19,7 +19,7 @@ def _print(*args, extra=None):
 def test_default_is_t8k_at_256k():
     # bench/flashnext-ngram-q8-2026-12: t8k = Swift 1.5 GGUF IQ4_XS with a Q8_0 n-gram table, KV int8.
     out = _print()
-    assert f"serve --model {SWIFT} --host 0.0.0.0 --port 8585 --max-context 262144 --revision {SWIFT_REV} " in out
+    assert f"serve --model {SWIFT} --host 127.0.0.1 --allowed-host mac-studio --port 8585 --max-context 262144 --revision {SWIFT_REV} " in out
     # The id of the previous pack stays valid for clients configured before 2026-12-17.
     assert out.rstrip().endswith("--idle-release off --language-only --no-webui --offline --verify-rows auto "
                                  f"--served-model-name {UKISAI}")
@@ -38,7 +38,7 @@ def test_launcher_defaults_to_182():
 def test_rollback_is_178_with_the_ukisai_pack():
     # The exact command of the driver from 2026-12-09 to 2026-12-17.
     out = _print(extra={"FLASHNEXT_SPLASH_BIN": "/opt/splash-v1.7.8/bin/splash", "FLASHNEXT_SPLASH_MODEL": UKISAI})
-    assert out.strip() == (f"/opt/splash-v1.7.8/bin/splash serve --model {UKISAI} --host 0.0.0.0 --port 8585 "
+    assert out.strip() == (f"/opt/splash-v1.7.8/bin/splash serve --model {UKISAI} --host 127.0.0.1 --allowed-host mac-studio --port 8585 "
                            f"--max-context 262144 --revision {SWIFT_REV} --idle-release off --language-only "
                            "--no-webui --offline --verify-rows auto")
 
