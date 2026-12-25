@@ -1,6 +1,8 @@
 import os, re, subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[3]
 C = ROOT / "bench/qwen38-27b-next-steps-2026-10"
 
@@ -22,6 +24,7 @@ def test_dry_run_lists_phases_in_order_and_restarts_driver():
     assert "stop daily driver" in "\n".join(out.splitlines()[:3])
 
 
+@pytest.mark.mac
 def test_every_arm_runs_both_efforts_and_both_bands():
     out = _dry()
     assert re.search(r"FLASHNEXT_EFFORT=xhigh bash \S*run-arm\.sh k27 32768 --repeat 3 --tag p1x", out)
@@ -29,6 +32,7 @@ def test_every_arm_runs_both_efforts_and_both_bands():
     assert re.search(r"FLASHNEXT_EFFORT=xhigh bash \S*run-arm\.sh s27r 131072 --repeat 3 --tag p0x", out)
 
 
+@pytest.mark.mac
 def test_band_order_alternates():
     out = _dry("--only", "P8")
     lines = [l for l in out.splitlines() if "run-arm.sh" in l and "p8x" in l]
@@ -258,6 +262,7 @@ def test_smoke_not_rerun_when_result_exists(tmp_path):
 
 # --- 2026-10-13 cut: fastest stacks only ---
 
+@pytest.mark.mac
 def test_cut_keeps_later_phases_runnable_and_drops_o27q8_and_p0_medium():
     out = _dry("--skip-battery")  # the battery (PQ) is revised in Task 7
     arms = {l.split("run-arm.sh ")[1].split()[0] for l in out.splitlines() if "run-arm.sh " in l}

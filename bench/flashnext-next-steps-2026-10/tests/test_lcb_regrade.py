@@ -31,6 +31,7 @@ def test_original_grader_fails_on_missing_typing_import():
     assert not ok and reason.startswith("fail_test0:rc=1")
 
 
+@pytest.mark.mac
 @pytest.mark.skipif(not hasattr(lcb_regrade.bench2, "LCB_PRELUDE"), reason="submodule grader predates 2403125")
 def test_bench2_at_2403125_matches_regrade():
     # The submodule fix (2403125) adds the same prelude and file runner, so both graders agree.

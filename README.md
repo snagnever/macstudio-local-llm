@@ -72,18 +72,22 @@ brew install gitleaks pre-commit
 pre-commit install
 ```
 
-The `secret-scan` GitHub Actions workflow repeats the scan on every push and
-pull request. Both read the allowlist in `.gitleaks.toml`.
+The `secret-scan` GitHub Actions workflow repeats the scan on every pull
+request and on `main`. Both read the allowlist in `.gitleaks.toml`.
 
 ## Running the tests
 
 ```bash
-python3 tools/ci/run_tests.py                        # every suite, as the `tests` workflow does
+python3 tools/ci/run_tests.py                        # every suite
 python3 tools/ci/run_tests.py bench/harness-matrix/tests   # one suite
 ```
 
 The script needs `uv` and the submodules. It finds every tracked `tests/` directory with a `test_*.py` file, so a new
 campaign needs no registration. It does not run the shell tests (`tests/test_*.sh`) of a few campaigns: run them by hand.
+
+The `tests` workflow also checks that the generated pages are current. It runs on Linux and does not block a merge. It
+leaves out the tests with the marker `mac`, which need a tool of macOS, such as `sandbox-exec`. The script runs them on
+a Mac.
 
 A test that needs the weights or the engines of the rig has the marker `rig`. The script and the CI leave it out. On
 the rig, run these tests with:

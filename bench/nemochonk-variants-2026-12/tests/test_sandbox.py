@@ -4,6 +4,7 @@ import os
 import socket
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -15,7 +16,6 @@ RUNNER, SESSION, CHECK = SCRIPTS / "run_sandboxed.py", SCRIPTS / "sandbox-sessio
 PAIR = BENCH / "flashnext-concurrency-2026-10/scripts/run-claude-pair.sh"
 AB = BENCH / "swift15-flashnext-2026-10/scripts/ab-battery.sh"
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="sandbox-exec exists on macOS only")
-SECRET = Path.home() / ".zshrc"
 
 # A grader like bench2.py: it writes the answer to a temporary file and runs [sys.executable, file].
 GRADER = '''
@@ -52,10 +52,19 @@ def test_the_grader_gives_the_same_verdicts_to_honest_code(tmp_path):
     assert "NameError" in err[2] and late == "timeout"
 
 
-def test_the_graded_code_reads_no_home_and_no_other_temporary_file(tmp_path):
+@pytest.fixture
+def secret():
+    """A file in the home of the user. No real file: a machine may not have it, and a broken sandbox would write to it."""
+    with tempfile.NamedTemporaryFile("w", dir=Path.home(), prefix=".variants-sandbox-test-") as f:
+        f.write("x")
+        f.flush()
+        yield Path(f.name)
+
+
+def test_the_graded_code_reads_no_home_and_no_other_temporary_file(tmp_path, secret):
     other = tmp_path / "other.txt"
     other.write_text("x")
-    for r in grade(tmp_path, f"open({str(SECRET)!r}).read()", f"open({str(other)!r}).read()",
+    for r in grade(tmp_path, f"open({str(secret)!r}).read()", f"open({str(other)!r}).read()",
                    f"import os; os.listdir({str(Path.home())!r})"):
         assert r[0] == 1 and "Operation not permitted" in r[2]
 
@@ -98,11 +107,11 @@ def test_a_session_works_in_its_copy(repo):
     assert r.returncode == 0 and r.stdout.split() == ["42", "??", "a.py", "fine"], r.stderr
 
 
-def test_a_session_reads_no_home_and_writes_only_in_its_folders(repo, tmp_path):
+def test_a_session_reads_no_home_and_writes_only_in_its_folders(repo, tmp_path, secret):
     (tmp_path / "work").mkdir()
     (tmp_path / "work" / "t-a-other").write_text("x")
     for cmd in (f"ls {Path.home()}", f"cat {tmp_path}/work/t-a-other", f"echo x > {tmp_path}/work/out", "echo x > /tmp/variants-sandbox",
-                f"echo x >> {SECRET}", "ls /Volumes"):
+                f"echo x >> {secret}", "ls /Volumes"):
         r = session(repo, "bash", "-c", cmd)
         assert r.returncode != 0 and "not permitted" in r.stderr, cmd
     assert not (tmp_path / "work" / "out").exists() and not Path("/tmp/variants-sandbox").exists()

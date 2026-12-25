@@ -172,6 +172,7 @@ def stand_in_source(tmp_path):
     return src
 
 
+@pytest.mark.mac
 def test_the_parts_of_the_panel_are_installed_only_with_the_expected_content(tmp_path):
     src, uv = stand_in_source(tmp_path), tmp_path / "uv"
     uv.write_text("#!/bin/bash\n")
@@ -217,6 +218,7 @@ def test_only_the_expected_uv_is_executed(tmp_path, known):
         assert not (tmp_path / "ran").exists() and not (tmp_path / "var").exists()
 
 
+@pytest.mark.mac
 def test_rollback_swaps_the_two_versions(tmp_path):
     for v in ("releases/1", "releases/2"):
         (tmp_path / v).mkdir(parents=True)

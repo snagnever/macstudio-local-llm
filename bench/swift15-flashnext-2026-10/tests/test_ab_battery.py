@@ -2,10 +2,13 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
 HERE = Path(__file__).resolve().parents[1]
 BATTERY = HERE / "scripts" / "ab-battery.sh"
 
 
+@pytest.mark.mac
 def test_failed_runner_does_not_copy_a_stale_run(tmp_path):
     # bench2 morre antes de gravar: o arquivo mais novo em benchmarks/runs é de outro perfil ou braço,
     # e não pode ir para results/ab/<perfil>/<braço>/.
@@ -27,6 +30,7 @@ def test_failed_runner_does_not_copy_a_stale_run(tmp_path):
     assert "nenhum run novo" in res.stderr
 
 
+@pytest.mark.mac
 def test_new_run_is_copied(tmp_path):
     bench = tmp_path / "bench"
     runs = bench / "benchmarks" / "runs"
@@ -46,6 +50,7 @@ def test_new_run_is_copied(tmp_path):
     assert (out_root / "ab" / "t1" / "n2" / "humaneval.jsonl").read_text() == '{"fresh": true}\n'
 
 
+@pytest.mark.mac
 def test_toolcall_suite_runs_uv_outside_the_path(tmp_path):
     # A fila do rig roda sob nohup com PATH=/usr/bin:/bin, sem o uv do Homebrew: jdhodges e veerman não rodavam.
     bench = tmp_path / "bench"
