@@ -266,8 +266,10 @@ planned for Flash-Next slot 3/uc was removed).
 - Each weight file has the user immutable flag (`chflags uchg`). `rm` fails on it. Clear the flag with
   `chflags nouchg <file>` only when the user asks to remove that file by name.
 - A campaign that needs disk space removes its own downloads, not these files.
-- Other Qwen4 files in the cache (UD-Q6_K_XL, UD-Q4_K_M, ThinkingCap, Swift-Qwen4, the multilingual LoRA) are not
-  official and have no protection.
+- A file in the cache that is not in `manifest.tsv` is not official and has no protection, such as the multilingual LoRA of
+  Qwen4.
+- **Cleanup of 2026-12-25:** five packs that no slot uses left the rig. Flash-Next: Heretic v2 `z4` and `z8`, and ukisai
+  `Q5_K_L`. Qwen4: `UD-Q6_K_XL` and `UD-Q4_K_M`. Their results stay in the model cards.
 
 ## How to change a slot
 
