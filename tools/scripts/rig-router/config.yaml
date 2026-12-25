@@ -55,6 +55,16 @@ model_list:
       api_base: http://127.0.0.1:8587/v1
       api_key: none
       timeout: 3600
+  - model_name: qwen4-original
+    litellm_params:
+      model: openai/qwen4-original
+      api_base: http://127.0.0.1:8585/v1
+      api_key: none
+      timeout: 3600
+    model_info: *vision
+  - {model_name: nemochonk, litellm_params: {model: openai/nemochonk-concise, api_base: "http://127.0.0.1:8000/v1", api_key: none, timeout: 3600}}
+  - {model_name: nemochonk-original, litellm_params: {model: openai/nemochonk-original, api_base: "http://127.0.0.1:8000/v1", api_key: none, timeout: 3600}}
+  - {model_name: nemochonk-heretic, litellm_params: {model: openai/nemochonk-uncensored, api_base: "http://127.0.0.1:8588/v1", api_key: none, timeout: 3600}}
   - {model_name: terra, litellm_params: {model: chatgpt/gpt-6.1-terra}}
   - {model_name: sol, litellm_params: {model: chatgpt/gpt-6.2-sol}}
   - {model_name: astra, litellm_params: {model: chatgpt/gpt-6.2-astra}}

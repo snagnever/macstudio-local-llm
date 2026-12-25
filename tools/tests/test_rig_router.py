@@ -57,6 +57,25 @@ def test_local_ids_are_the_ids_the_launchers_serve():
         assert MODELS[name]["api_base"] == f"http://127.0.0.1:{port}/v1", name
 
 
+@pytest.mark.parametrize("name,launcher,slot", [
+    ("qwen4-original", "serve-qwen4-35b.sh", "original"), ("nemochonk", "serve-nemochonk.sh", "concise"),
+    ("nemochonk-original", "serve-nemochonk.sh", "original"), ("nemochonk-heretic", "serve-nemochonk.sh", "uncensored")])
+def test_the_other_slots_have_the_api_name_and_the_port_of_their_launcher(name, launcher, slot):
+    command = bash(DRIVERS / launcher, slot, "--print").stdout
+    served = MODELS[name]["model"].removeprefix("openai/")
+    assert re.search(rf'--served-model-name {served}\s|"model_alias": "{served}"', command)
+    assert MODELS[name]["api_base"] == f"http://127.0.0.1:{re.search(r'--port (\d+)', command)[1]}/v1"
+
+
+def test_the_panel_names_routes_that_exist():
+    panel = yaml.safe_load((SCRIPTS / "rig-panel" / "config.yaml").read_text())["models"]
+    for slot, model in panel.items():
+        names = model["description"].split("Router: ")[1].rstrip(".").split(", ")
+        for name in names:
+            routes = [MODELS[n] for n in [name, *FALLBACKS.get(name, [])]]
+            assert model["proxy"] + "/v1" in {r.get("api_base") for r in routes}, (slot, name)
+
+
 def test_no_secret_in_the_configuration():
     assert {p.get("api_key", "none") for p in MODELS.values()} == {"none"}
     assert "master_key" not in (SRC / "config.yaml").read_text()

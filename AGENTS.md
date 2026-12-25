@@ -270,6 +270,10 @@ path of each.
 
 If a cache entry is lost, run `~/rig-drivers/link-cache.sh` on the rig. It writes the missing links again.
 
+The model panel, `http://mac-studio:4002/ui/`, starts and stops the slots with these launchers
+([tools/scripts/rig-panel/README.md](tools/scripts/rig-panel/README.md)). A new slot or port needs a change in its
+`config.yaml` too. Before a campaign, unload the model there and lock the panel.
+
 ## Model names: Flash-Next base and Swift 1.5
 
 "Flash-Next" names a model family, and the rig has used two sets of its weights. Swift 1.5 is a fine-tune of the base

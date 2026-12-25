@@ -16,7 +16,8 @@ Every app uses one address, the [router](../tools/scripts/rig-router/README.md):
 | Embeddings | `embed` |
 
 The [router table](../tools/scripts/rig-router/README.md) has the other names and the order of the models behind each
-one. The router starts no model. To change the model that runs, use the launch commands in
+one. The router starts no model. To see or change the model that runs, open the
+[model panel](../tools/scripts/rig-panel/README.md), `http://mac-studio:4002/ui/`, or use the launch commands in
 [official-drivers.md](official-drivers.md).
 
 A benchmark does not use the router. It calls the port of the model, such as `http://mac-studio:8585/v1`.

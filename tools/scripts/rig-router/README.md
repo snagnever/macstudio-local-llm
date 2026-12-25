@@ -2,7 +2,8 @@
 
 One address for every app that uses a model: `http://mac-studio:4000/v1`. The router is
 [LiteLLM](https://github.com/BerriAI/litellm) 1.114.2. It reads the model name of a request and sends the request to
-Splash or LM Studio on the rig, or to ChatGPT through the subscription. It starts and stops no model.
+Splash, oMLX or LM Studio on the rig, or to ChatGPT through the subscription. It starts and stops no model: the
+[model panel](../rig-panel/README.md) does.
 
 | Name | Order |
 | --- | --- |
@@ -13,7 +14,8 @@ Splash or LM Studio on the rig, or to ChatGPT through the subscription. It start
 | `uncensored` | the uncensored variant that runs (Flash-Next on 8586, Qwen4 on 8587), then an error; never the cloud |
 | `vision` | Terra |
 | `embed` | nomic in LM Studio, then an error |
-| `qwen-flash-next`, `qwen4`, `qwen-flash-next-heretic`, `qwen4-heretic` | only that local model |
+| `qwen-flash-next`, `qwen4`, `qwen4-original`, `nemochonk`, `nemochonk-original` | only that local model. `qwen4` and `nemochonk` are the `concise` slots |
+| `qwen-flash-next-heretic`, `qwen4-heretic`, `nemochonk-heretic` | only that local model, with no safety behavior |
 | `terra`, `sol`, `astra`, `luna` | only that ChatGPT model |
 
 `qwen4-max4` is internal: the second model of `any-fast`, with the same limit. The 4 of `any-fast` counts only the
@@ -197,5 +199,5 @@ ChatGPT: about 1,600 input tokens. Three simple answers were correct. The router
 To change the model, stop the server and wait until its process ends. The port closes first, and Splash refuses to start
 ("Splash is already serving") while the old process exists.
 
-Not tested yet: a restart of the Mac, the renewal of the ChatGPT login, the
+Not tested yet: the names `qwen4-original` and `nemochonk*`, a restart of the Mac, the renewal of the ChatGPT login, the
 content of the log on the rig, large images and PDF files.

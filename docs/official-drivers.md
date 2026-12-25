@@ -158,7 +158,8 @@ The user chose the slots and approved the installation on 2026-12-25. The three 
 since that day. Each pack booted from this folder on that day. The daily driver of the rig does not change.
 
 oMLX 0.8.8 serves the packs on `127.0.0.1`, text only: port 8000, and 8588 for slot 2/u. The launcher refuses to start
-while another model server runs. The model router (`tools/scripts/rig-router`) has no route to these ports.
+while another model server runs. The model router (`tools/scripts/rig-router`) has the names `nemochonk`,
+`nemochonk-original` and `nemochonk-heretic` for these ports.
 
 <!-- drivers:slots-nemochonk:start (tools/reports/drivers.py) -->
 | Slot | Model and version | Quantization | Engine | Disk | Memory |
