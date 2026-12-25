@@ -1,6 +1,6 @@
 # Qwen3.6-27B (dense)
 
-> **Status: 🟢 DAILY DRIVER** — Planning role winner.
+> **Status: 🔵 MEASURED, not in use.** Planning role winner of the LM Studio models.
 > Knowledge king: **85.8 % knowledge avg, top of rig**. Slow (~20 t/s gen, 67 s prefill @ 8.5k) — but you wait once for a plan.
 > Last updated: 2026-07-05
 
@@ -18,23 +18,23 @@
 | Reasoning | **Thinking mode by default** — emits `<think>\n...\n</think>` before the final response; disableable via config | HF card |
 | Tool calling | ✓ (vLLM: `--enable-auto-tool-choice --tool-call-parser qwen3_coder`) | HF card |
 | Vendor sampling | thinking: `temperature=1.0, top_p=0.95, top_k=20`; precise coding: `temperature=0.6, top_p=0.95, top_k=20`; non-thinking: `temperature=0.7, top_p=0.80, top_k=20` | HF card |
-| Vendor claims | SWE-bench Verified 77.2, AIME 2026 94.1, GPQA Diamond 87.8 *(vendor — not reproduced locally)*; T-Bench 2.0 59.3 ("Opus 4.5 parity") *(vendor — local result 31.5 %, see Quality benchmarks)* | HF card + [local-llm-reference.md](../local-llm-reference.md) |
+| Vendor claims | SWE-bench Verified 77.2, AIME 2026 94.1, GPQA Diamond 87.8 *(vendor — not reproduced locally)*; T-Bench 2.0 59.3 ("Opus 4.5 parity") *(vendor — local result 31.5 %, see Quality benchmarks)* | HF card + [lm-studio-reference.md](../lm-studio-reference.md) |
 
 ## Variants on this rig
 
 | API id | Source repo | Format | Quant | Disk | Runtime | Status | Notes |
 |---|---|---|---|---|---|---|---|
-| `qwen3.6-27b` | [mlx-community/Qwen3.6-27B-6bit](https://huggingface.co/mlx-community/Qwen3.6-27B-6bit) | MLX safetensors | 6-bit | 22.80 GB | LM Studio MLX | 🟢 **DAILY DRIVER** | Planning / hard-reasoning slot; sole benched variant |
+| `qwen3.6-27b` | [mlx-community/Qwen3.6-27B-6bit](https://huggingface.co/mlx-community/Qwen3.6-27B-6bit) | MLX safetensors | 6-bit | 22.80 GB | LM Studio MLX | 🔵 **MEASURED** | Planning / hard-reasoning slot; sole benched variant |
 | `qwen3.6-27b-mtp` | [unsloth/Qwen3.6-27B-MTP-GGUF](https://huggingface.co/unsloth/Qwen3.6-27B-MTP-GGUF) | GGUF | UD-Q6_K_XL | 26.02 GB | LM Studio llama.cpp | ⚗️ **speed study only** | Not a quality candidate — benched only to isolate Draft MTP speculative decoding (see [Draft MTP tuning](#draft-mtp-speculative-decoding--speed-tuning-2026-07-10)). MLX 6-bit stays the pick |
 
 **In memory after loading:** not recorded. Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory).
 
 **Pinned HF revisions** (verified 2026-07-06 via HF API: no upstream commits since download → local snapshot = current `main`): 6-bit: [`9bf9761`](https://huggingface.co/mlx-community/Qwen3.6-27B-6bit/tree/9bf976157e09080fbc11ccd971d4e9c57554889d) (downloaded 2026-05-16).
 
-> Out-of-scope community re-quants on disk (alignment-stripped — not daily-driver candidates): `qwen3.6-27b-paro` (z-lab, 18.80 GB), `qwen3.6-27b-ud-mlx` (unsloth 4-bit, 26.21 GB), `qwen3.6-27b-jang_4m-crack` (dealignai 4-bit, 17.55 GB). See [local-llm-reference.md](../local-llm-reference.md).
+> Out-of-scope community re-quants on disk (alignment-stripped — not daily-driver candidates): `qwen3.6-27b-paro` (z-lab, 18.80 GB), `qwen3.6-27b-ud-mlx` (unsloth 4-bit, 26.21 GB), `qwen3.6-27b-jang_4m-crack` (dealignai 4-bit, 17.55 GB). See [lm-studio-reference.md](../lm-studio-reference.md).
 
 ## Architecture & spec notes
-- **Dense — all 27B parameters active every token.** That's the whole trade: highest raw reasoning quality on the rig, paid for in ~20 t/s decode and a 67 s prefill at 8.5k context ("the dense tax"). KV is also expensive relative to the rig's hybrid/sliding-window MoEs (`coder-next`, `gemma-4-26b-a4b`) — see the [two-resident context math](../local-llm-reference.md#two-resident-pair-context-math).
+- **Dense — all 27B parameters active every token.** That's the whole trade: highest raw reasoning quality on the rig, paid for in ~20 t/s decode and a 67 s prefill at 8.5k context ("the dense tax"). KV is also expensive relative to the rig's hybrid/sliding-window MoEs (`coder-next`, `gemma-4-26b-a4b`) — see the [two-resident context math](../lm-studio-reference.md#two-resident-pair-context-math).
 - **Thinking model.** `<think>` reasoning by default; this drives both its quality lead *and* its two operational failure modes: thinking spirals at token caps (GPQA @ 32k) and multi-hour bench wall-clocks (~55 min per 65k spiral at ~20 t/s).
 - MLX conversion by mlx-community via **mlx-vlm 0.4.4** (vision-capable conversion path), 6-bit from BF16.
 - 6-bit preserves syntax precision — no quant-related code-format issues observed across HumanEval/LCB/T-Bench.
@@ -51,7 +51,7 @@
 | Memory | 22.80 GB alone — tons of headroom on the 128 GB rig |
 
 Context: 6× slower decode than `coder-next` (67 t/s effective) and 4× slower than `gemma-4-26b-a4b@6bit` (80.8 t/s). The prefill collapse is why it loses the agent slot despite near-parity T-Bench quality.
-Source: [local-llm-reference.md throughput matrix](../local-llm-reference.md), [testing-plan.md](../testing-plan.md), [M4 notes](../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md).
+Source: [lm-studio-reference.md throughput matrix](../lm-studio-reference.md), [testing-plan.md](../testing-plan.md), [M4 notes](../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md).
 
 ### Draft MTP (speculative decoding) — speed tuning (2026-07-10)
 
@@ -125,7 +125,7 @@ Plans: [2026-05-22-livecodebench-phase-1.md](../../bench/lcb-phase1/plan.md) · 
 
 ## Client configuration
 - Model id: `qwen3.6-27b` (verbatim from LM Studio `GET /v1/models`; the `mlx-community/...` path 404s). Port 1234, `/v1` OpenAI-compatible.
-- Context at load: **65,536** for agentic use, **131,072** for long-doc Q&A, 32,768 for short chat (per [local-llm-reference.md](../local-llm-reference.md)).
+- Context at load: **65,536** for agentic use, **131,072** for long-doc Q&A, 32,768 for short chat (per [lm-studio-reference.md](../lm-studio-reference.md)).
 - OpenCode: registered in `~/.config/opencode/opencode.json` as `lmstudio/qwen3.6-27b` ("Qwen 3.6 27B (dense, reasoning)", `tools: true`).
 - Sampling: vendor recommends `temp=1.0/top_p=0.95/top_k=20` (thinking) or `temp=0.6` for precise coding; local benches ran temp 0 / seed 42 for reproducibility.
 - Tool calling works natively through LM Studio's parser (jdhodges 95 %) — no template surgery needed.

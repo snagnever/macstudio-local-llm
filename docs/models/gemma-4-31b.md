@@ -29,7 +29,7 @@
 
 **Pinned HF revisions** (verified 2026-07-06 via HF API: no upstream commits since download → local snapshot = current `main`): MLX 8-bit: [`244e29d`](https://huggingface.co/lmstudio-community/gemma-4-31B-it-MLX-8bit/tree/244e29d3b19e7b50e3ddddc33fcc882f24a19399) (downloaded 2026-05-17) · QAT GGUF: [`5f1655e`](https://huggingface.co/lmstudio-community/gemma-4-31B-it-QAT-GGUF/tree/5f1655eb80159b7db3f6feb9ce1a9440ab076261) (downloaded 2026-07-01).
 
-> Out-of-scope sibling on disk: `gemma-4-31b-jang_4m-crack` (dealignai 8-bit, 22.69 GB) — alignment-stripped community re-quant, not a daily-driver candidate ([reference](../local-llm-reference.md)).
+> Out-of-scope sibling on disk: `gemma-4-31b-jang_4m-crack` (dealignai 8-bit, 22.69 GB) — alignment-stripped community re-quant, not a daily-driver candidate ([reference](../lm-studio-reference.md)).
 
 ## Architecture & spec notes
 - **Dense, not MoE** — every one of the 30.7B parameters is active per token. That is the whole story of this model on this rig: the MoE sibling `gemma-4-26b-a4b` (26B total / 4B active) decodes 6× faster at equal-or-better quality.
@@ -101,7 +101,7 @@ The demoted MLX build gets a second life as a **baseline**: `google/gemma-4-31b-
 
 ## Loading & memory
 - 33.80 GB alone (MLX 8-bit) — tons of headroom on the 128 GB rig; well under the `weights + KV < 80 GB` rule.
-- Two-model pairing verified in the memory table: `gemma-4-31b` + `qwen3.6-27b` = 56.6 GB — comfortable dense+dense pair ([reference](../local-llm-reference.md)).
+- Two-model pairing verified in the memory table: `gemma-4-31b` + `qwen3.6-27b` = 56.6 GB — comfortable dense+dense pair ([reference](../lm-studio-reference.md)).
 - Phase 2 operational rule: single Gemma resident at a time, context 65,536 on load.
 - The QAT GGUF (18.9 GB) will be the cheapest 31B-class load on the rig when benched.
 

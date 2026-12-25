@@ -34,7 +34,7 @@ Not measured — no embedding benchmarks in the local suite; footprint (84 MB) i
 Not measured — the rig's benchmark suite (HumanEval/LCB/MMLU/…) targets generative models. Vendor MTEB numbers above are *vendor* claims.
 
 ## Feasibility & verdict
-Trivially feasible at 84 MB; loads alongside anything. The only open item is provenance: the model is no longer listed in the current LM Studio store, so the exact GGUF conversion repo should be verified before reinstalling on a new machine ([local-llm-reference.md](../local-llm-reference.md) lineup note).
+Trivially feasible at 84 MB; loads alongside anything. The only open item is provenance: the model is no longer listed in the current LM Studio store, so the exact GGUF conversion repo should be verified before reinstalling on a new machine ([lm-studio-reference.md](../lm-studio-reference.md) lineup note).
 
 ## Known issues & fixes
 
@@ -55,5 +55,5 @@ Trivially feasible at 84 MB; loads alongside anything. The only open item is pro
 - Vendor: https://huggingface.co/nomic-ai/nomic-embed-text-v1.5
 
 ## History
-- **≤2026-05** — installed as the RAG embeddings model (84 MB GGUF Q4_K_M); recorded in the [lineup](../local-llm-reference.md).
+- **≤2026-05** — installed as the RAG embeddings model (84 MB GGUF Q4_K_M); recorded in the [lineup](../lm-studio-reference.md).
 - **2026-07-05** — model card created; noted missing from current LM Studio store.

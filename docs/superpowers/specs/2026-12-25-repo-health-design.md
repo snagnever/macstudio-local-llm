@@ -10,11 +10,9 @@ separados.
 
 1. **CI.** Feito nos PRs 133 e 135. O workflow `tests` roda as suítes e as checagens das páginas em Linux e não bloqueia
    merges. Só o `gitleaks` é obrigatório na `main`.
-2. **Uma só resposta para "qual modelo eu uso?".** `docs/official-drivers.md` é a única fonte.
-   - `docs/local-llm-reference.md` ainda indica modelos do LM Studio. Eles passam a "medido, fora de uso". Ficam no
-     arquivo um link para os drivers e as instruções de cliente que ainda valem.
-   - Em `docs/models/README.md`, só um modelo dos drivers oficiais leva a marca "DAILY DRIVER".
-   - `docs/testing-plan.md` recebe um aviso de documento histórico. Ele não muda de lugar.
+2. **Uma só resposta para "qual modelo eu uso?".** Feito. `docs/official-drivers.md` é a única fonte, e
+   `docs/local-llm-reference.md` explica só como conectar um aplicativo. O guia antigo do LM Studio está em
+   `docs/lm-studio-reference.md`, porque os cards citam os números dele.
 3. **Remover os submódulos.**
    - Incorporar `tools/local-llm-bench-m4-32gb` com `git subtree add --squash`, no mesmo caminho, com o `LICENSE` dele.
    - Tirar `tools/local-llm-bench`, sem uso novo desde julho. O fork tem um commit próprio (`d3bfbf5`): copiar o

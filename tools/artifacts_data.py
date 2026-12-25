@@ -42,7 +42,7 @@ RIG_DECODE_DIR = os.path.join(ROOT, "bench", "qwen38-flash-next", "results")
 RIG_DECODE_RUNTIME = "mlx-serve"
 RIG_DECODE_MODEL = "MLX-Serve-mixed-4-8bit"
 RIG_DECODE_MAX_CONTEXT = 131072
-# The machine itself, as docs/local-llm-reference.md records it.
+# The machine itself, as docs/lm-studio-reference.md records it.
 RIG_MACHINE = "Mac Studio M4 Max, 128 GB unified memory"
 # The local model's size, as bench/qwen38-flash-next/references.md records it:
 # a mixture of experts, so the number that matters per token is the active one.

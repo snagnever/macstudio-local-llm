@@ -8,7 +8,7 @@
 
 | Field | Value | Source |
 |---|---|---|
-| Vendor | NVIDIA — `nvidia/nemotron-3-nano-omni` (exact HF repo id not recorded in repo docs; not re-fetched for a removed model) | [local-llm-reference.md](../local-llm-reference.md) |
+| Vendor | NVIDIA — `nvidia/nemotron-3-nano-omni` (exact HF repo id not recorded in repo docs; not re-fetched for a removed model) | [lm-studio-reference.md](../lm-studio-reference.md) |
 | Official specs | Not captured — the model was removed before any per-model documentation effort | — |
 
 ## Variants on this rig
@@ -29,7 +29,7 @@ Not measured — removed before any benchmark phase reached it.
 Not measured.
 
 ## Feasibility & verdict
-Removed 2026-05-18 without a feasibility run. The [local-llm-reference.md](../local-llm-reference.md) removal note instructs: drop it from any client config that still references it.
+Removed 2026-05-18 without a feasibility run. The [lm-studio-reference.md](../lm-studio-reference.md) removal note instructs: drop it from any client config that still references it.
 
 ## Known issues & fixes
 None recorded.
@@ -45,4 +45,4 @@ None — remove any stale references from client configs (per the removal note).
 
 ## History
 - **≤2026-05-17** — on disk as GGUF Q4_K_M, 26 GB; never benchmarked.
-- **2026-05-18** — ⚫ removed from disk in the inventory pass ([local-llm-reference.md](../local-llm-reference.md) watchlist/removal note).
+- **2026-05-18** — ⚫ removed from disk in the inventory pass ([lm-studio-reference.md](../lm-studio-reference.md) watchlist/removal note).
