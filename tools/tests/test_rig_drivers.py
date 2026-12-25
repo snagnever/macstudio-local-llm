@@ -1,4 +1,5 @@
 """install.sh and link-cache.sh of tools/scripts/rig-drivers, on a fake Hugging Face cache."""
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -15,6 +16,8 @@ def rows():
 
 
 def snapshot(hub: Path, repo: str, rev: str, file: str) -> Path:
+    if repo.startswith("local-llms/"):  # a pack outside the Hugging Face cache: <tmp>/hf/hub is the hub
+        return hub.parents[1] / ".cache" / f"{repo}-{rev}" / file
     return hub / ("models--" + repo.replace("/", "--")) / "snapshots" / rev / file
 
 
@@ -25,14 +28,15 @@ def rig(tmp_path):
     for i, (dest, repo, rev, file) in enumerate(rows()):
         snap = snapshot(hub, repo, rev, file)
         snap.parent.mkdir(parents=True, exist_ok=True)
-        if repo.startswith("rig-local/"):
+        if repo.startswith(("rig-local/", "local-llms/")):
             snap.write_text(dest)
         else:
             blob = snap.parents[len(Path(file).parts) + 1] / "blobs" / f"blob{i}"
             blob.parent.mkdir(exist_ok=True)
             blob.write_text(dest)
             snap.symlink_to(os.path.relpath(blob, snap.parent))
-    env = {**os.environ, "HF_HOME": str(tmp_path / "hf"), "RIG_DRIVERS_ROOT": str(tmp_path / "rd")}
+    # HOME too: the packs of NemoChonk have their links under ~/.cache/local-llms.
+    env = {**os.environ, "HOME": str(tmp_path), "HF_HOME": str(tmp_path / "hf"), "RIG_DRIVERS_ROOT": str(tmp_path / "rd")}
     yield tmp_path, hub, env
     subprocess.run(["chflags", "-R", "nouchg", str(tmp_path)], check=False)
 
@@ -62,7 +66,7 @@ def test_install_moves_each_file_and_the_cache_still_resolves(rig):
         target = tmp / "rd" / dest
         assert target.is_file() and not target.is_symlink()
         assert snapshot(hub, repo, rev, file).read_text() == dest
-    for launcher in ("serve-qwen4-35b.sh", "serve-flashnext.sh", "serve-flashnext-heretic.sh"):
+    for launcher in ("serve-qwen4-35b.sh", "serve-flashnext.sh", "serve-flashnext-heretic.sh", "serve-nemochonk.sh"):
         assert (tmp / "rd" / launcher).stat().st_mode & 0o111
 
 
@@ -98,6 +102,7 @@ def test_link_cache_rebuilds_a_deleted_cache(rig):
     tmp, hub, env = rig
     run("install.sh", env)
     subprocess.run(["rm", "-rf", str(hub)], check=True)
+    subprocess.run(["rm", "-rf", str(tmp / ".cache")], check=True)
     out = run("link-cache.sh", env)
     assert out.returncode == 0, out.stderr
     for dest, repo, rev, file in rows():
@@ -158,3 +163,116 @@ def test_flashnext_heretic_launcher_refuses_a_missing_adapter(rig):
     tmp, hub, env = rig
     out = run("serve-flashnext-heretic.sh", {**env, "FLASHNEXT_SPLASH_BIN": "/usr/bin/true"})
     assert out.returncode == 66 and "adapter_config.json" in out.stderr
+
+
+NEMO = {
+    "original": "mlx-community-NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp-a4c320e9bbdc8185075ba58cf82cf51c6d71ca73",
+    "concise": "local-Mistral-5-Nano-Concise-oQ4e-mtp-e243730ec4307c1c5a2035fd74043c63f9a8d1e5",
+    "uncensored": "local-NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp-10de1c683c072e9aa50965cd629faad8e1e76a1c",
+}
+
+
+def nemo_rows(slot):
+    return [r for r in rows() if r[0].startswith(f"nemochonk/weights/{slot}/{NEMO[slot]}/")]
+
+
+@pytest.mark.parametrize("slot", NEMO)
+def test_nemochonk_pack_is_complete_and_its_shards_refuse_rm(rig, slot):
+    tmp, hub, env = rig
+    names = {r[3] for r in nemo_rows(slot)}
+    assert {f"model-{i:05d}-of-00012.safetensors" for i in range(1, 13)} <= names
+    assert {"config.json", "model.safetensors.index.json", "chat_template.jinja", "tokenizer.json"} <= names
+    run("install.sh", env)
+    shard = tmp / "rd" / "nemochonk" / "weights" / slot / NEMO[slot] / "model-00001-of-00012.safetensors"
+    assert subprocess.run(["rm", "-f", str(shard)], capture_output=True).returncode != 0
+    old = tmp / ".cache" / "local-llms" / "qwen3.8-prefix-cache" / NEMO[slot] / shard.name
+    assert old.is_symlink() and old.resolve() == shard.resolve()
+
+
+@pytest.mark.parametrize("slot", NEMO)
+def test_nemochonk_launcher_prints_the_measured_command_and_writes_nothing(rig, slot):
+    tmp, hub, env = rig
+    out = run("serve-nemochonk.sh", env, slot, "--print")
+    assert out.returncode == 0, out.stderr
+    settings, model_settings, command = out.stdout.splitlines()
+    # The state files of the campaign (bench/qwen3.8-prefix-cache/scripts/omlx_config.py), with one pack per slot.
+    assert json.loads(settings) == {
+        "version": "1.0", "server": {"port": 8000}, "cache": {"enabled": True},
+        "model": {"model_dirs": [str(tmp / "rd" / "nemochonk" / "weights" / slot)]},
+        "auth": {"api_key": None, "skip_api_key_verification": True}}
+    assert json.loads(model_settings) == {"version": 4, "models": {NEMO[slot]: {
+        "mtp_enabled": True, "skip_vision_encoder": True, "temperature": 1.0, "top_p": 1.0, "min_p": 0.005,
+        "force_sampling": True, "max_context_window": 262144}}}
+    assert "omlx-v0.8.8/bin/omlx serve --host 127.0.0.1 --port 8000 --headless --no-hf-cache " in command
+    assert "--max-concurrent-requests 1 --memory-guard balanced --paged-ssd-cache-max-size 100GB --base-path " in command
+    assert not (tmp / ".cache" / "local-llms" / "nemochonk-omlx").exists()
+
+
+def test_nemochonk_launcher_matches_the_settings_of_the_campaign_arms(rig):
+    tmp, hub, env = rig
+    arms = json.loads((SRC.parents[2] / "bench/qwen3.8-prefix-cache/config/omlx-arms.json").read_text())["arms"]
+    for slot, arm in (("original", "NH"), ("concise", "CV1"), ("uncensored", "HRC")):
+        printed = json.loads(run("serve-nemochonk.sh", env, slot, "--print").stdout.splitlines()[1])
+        assert printed["models"][NEMO[slot]] == {**arms[arm]["model_settings"], "max_context_window": 262144}
+
+
+@pytest.mark.parametrize("args", [(), ("heretic",), ("original", "--text-only")])
+def test_nemochonk_launcher_refuses_an_unknown_argument(rig, args):
+    tmp, hub, env = rig
+    assert run("serve-nemochonk.sh", env, *args).returncode == 64
+
+
+@pytest.fixture
+def boot(rig):
+    """An installed rig with a fake oMLX, lsof and pgrep. The fakes read the state from the environment."""
+    tmp, hub, env = rig
+    assert run("install.sh", env).returncode == 0
+    fakes = tmp / "bin"
+    fakes.mkdir()
+    for name, body in {
+        "lsof": '[ -n "$FAKE_PORT_USED" ]',
+        "pgrep": '[ -n "$FAKE_SERVER" ] && echo "$FAKE_SERVER" | grep -Eq "$2"',
+        "omlx": 'if [ "$1" = --version ]; then echo "${FAKE_VERSION:-0.8.8}"; else echo "started $*"; env | grep ^OMLX_ | sort; fi',
+    }.items():
+        (fakes / name).write_text(f"#!/bin/sh\n{body}\n")
+        (fakes / name).chmod(0o755)
+    return tmp, {**env, "PATH": f"{fakes}:{env['PATH']}", "NEMOCHONK_OMLX_BIN": str(fakes / "omlx")}
+
+
+def test_nemochonk_launcher_starts_the_pack_and_drops_the_omlx_settings_of_the_caller(boot):
+    tmp, env = boot
+    out = run("serve-nemochonk.sh", {**env, "OMLX_API_KEY": "x", "OMLX_HOST": "0.0.0.0"}, "concise")
+    assert out.returncode == 0, out.stderr
+    state = tmp / ".cache" / "local-llms" / "nemochonk-omlx"
+    assert f"--base-path {state}" in out.stdout and "OMLX_API_KEY" not in out.stdout and "OMLX_HOST" not in out.stdout
+    assert list(json.loads((state / "model_settings.json").read_text())["models"]) == [NEMO["concise"]]
+    assert json.loads((state / "settings.json").read_text())["model"]["model_dirs"] == [
+        str(tmp / "rd" / "nemochonk" / "weights" / "concise")]
+
+
+@pytest.mark.parametrize("server", [
+    "/opt/splash-v1.8.2/engine/splash serve-native /models 262144 auto",
+    "/opt/omlx-v0.8.8/bin/python /opt/omlx-v0.8.8/bin/omlx serve --port 8001",
+    "omlx-server",
+    "/opt/mlx-serve/bin/mlx-serve --model /m --serve",
+    "/opt/llama/llama-server -m x.gguf",
+])
+def test_nemochonk_launcher_refuses_to_start_beside_another_model_server(boot, server):
+    tmp, env = boot
+    out = run("serve-nemochonk.sh", {**env, "FAKE_SERVER": server}, "original")
+    assert out.returncode == 69 and "another model server" in out.stderr and "started" not in out.stdout
+    assert not (tmp / ".cache" / "local-llms" / "nemochonk-omlx").exists()
+
+
+def test_nemochonk_launcher_refuses_a_port_in_use_another_version_and_a_missing_pack(boot):
+    tmp, env = boot
+    used = run("serve-nemochonk.sh", {**env, "FAKE_PORT_USED": "1"}, "original")
+    assert used.returncode == 69 and "port 8000" in used.stderr
+    assert run("serve-nemochonk.sh", {**env, "FAKE_VERSION": "0.8.9"}, "original").returncode == 65
+    assert run("serve-nemochonk.sh", {**env, "RIG_DRIVERS_ROOT": str(tmp / "none")}, "original").returncode == 66
+
+
+@pytest.mark.parametrize("port", ["1234", "4000", "8585", "8586", "11234", "80x"])
+def test_nemochonk_launcher_refuses_the_ports_of_the_other_servers(rig, port):
+    tmp, hub, env = rig
+    assert run("serve-nemochonk.sh", {**env, "NEMOCHONK_PORT": port}, "original", "--print").returncode == 64

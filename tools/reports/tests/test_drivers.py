@@ -73,7 +73,7 @@ def test_problems(root, path, value, message):
 def test_every_revision_of_a_slot_is_in_the_manifest_and_the_reverse():
     data = yaml.safe_load(drivers.DATA.read_text(encoding="utf-8"))
     cited, manifest = drivers.cited_revisions(data), drivers.manifest_revisions(drivers.MANIFEST)
-    assert len(manifest) == 9
+    assert len(manifest) == 12
     assert [c for c in cited if not any(m.startswith(c) for m in manifest)] == []
     assert [m for m in manifest if not any(m.startswith(c) for c in cited)] == []
 

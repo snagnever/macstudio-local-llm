@@ -152,21 +152,24 @@ keeps it.
 
 ## NemoChonk-Nano-95B-A7B
 
-**These packs are not installed.** They are not in `~/rig-drivers/`, so there is no launch command, no entry in
-`manifest.tsv` and no protection against a disk cleanup. The user chose the slots on 2026-12-25. The daily driver of the rig
-does not change.
+**The installation is prepared, and not done.** The user chose the slots and approved the installation on 2026-12-25. The
+launcher `serve-nemochonk.sh` and the entries of `manifest.tsv` are in the repository. The packs are still in
+`~/.cache/local-llms/qwen3.8-prefix-cache/`, with no immutable flag. The launch commands below work only after
+`tools/scripts/rig-drivers/install.sh` runs on the rig. The daily driver of the rig does not change.
+
+oMLX 0.8.8 serves the packs on `127.0.0.1:8000`, text only. The launcher refuses to start while another model server runs.
 
 <!-- drivers:slots-nemochonk:start (tools/reports/drivers.py) -->
 | Slot | Model and version | Quantization | Engine | Disk | Memory |
 |---|---|---|---|---|---|
-| 0/o. Original | NemoChonk-Nano base · `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` @ `a4c320e` (not installed) | MLX oQ4e: MXFP4 experts, 8-bit trunk | oMLX 0.8.8 | 58.4 GB | 55.6 GB (oMLX 0.8.8) |
-| 1/c. Concise | NemoChonk Concise v1 fine-tune · `detectivevoke/Mistral-5-Nano-Concise` @ `e243730` (converted on this rig with oMLX 0.8.9) (not installed) | MLX oQ4e: MXFP4 experts, 8-bit trunk (local pack) | oMLX 0.8.8 | 58.4 GB | 55.9 GB (oMLX 0.8.8) |
-| 2/u. Uncensored | NemoChonk Heretic · `synthetic0x/NemoChonk-Nano-95B-A7B-Heretic` @ `10de1c6` (converted on this rig with oMLX 0.8.9) (not installed, no safety) | MLX oQ4e: MXFP4 experts, 8-bit trunk (local pack) | oMLX 0.8.8 | 58.4 GB | 56.6 GB (oMLX 0.8.8) |
+| 0/o. Original | NemoChonk-Nano base · `mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp` @ `a4c320e` | MLX oQ4e: MXFP4 experts, 8-bit trunk | oMLX 0.8.8 | 58.4 GB | 55.6 GB (oMLX 0.8.8) |
+| 1/c. Concise | NemoChonk Concise v1 fine-tune · `detectivevoke/Mistral-5-Nano-Concise` @ `e243730` (converted on this rig with oMLX 0.8.9) | MLX oQ4e: MXFP4 experts, 8-bit trunk (local pack) | oMLX 0.8.8 | 58.4 GB | 55.9 GB (oMLX 0.8.8) |
+| 2/u. Uncensored | NemoChonk Heretic · `synthetic0x/NemoChonk-Nano-95B-A7B-Heretic` @ `10de1c6` (converted on this rig with oMLX 0.8.9) (no safety) | MLX oQ4e: MXFP4 experts, 8-bit trunk (local pack) | oMLX 0.8.8 | 58.4 GB | 56.6 GB (oMLX 0.8.8) |
 | 3/uc. Uncensored concise | No pack. The two candidates fail the quality rule with the fixed graders: Concise v2, uncensored (242 of 264) and Derisked (243), against 254 for the base. | — | — | — | — |
 
-- Slot 0/o: no launch command: the packs of this driver are not in `~/rig-drivers/`. They are in the model folder of the campaign on the rig, `~/.cache/local-llms/qwen3.8-prefix-cache/`; effort `high` (campaign setting); sampling temperature 1.0, top_p 1.0, top_k 0, min_p 0.005 (oMLX model settings of the campaign); context 262144; draft Lightning MTP, the head of the pack.
-- Slot 1/c: no launch command: the packs of this driver are not in `~/rig-drivers/`. They are in the model folder of the campaign on the rig, `~/.cache/local-llms/qwen3.8-prefix-cache/`; effort `high` (campaign setting); sampling temperature 1.0, top_p 1.0, top_k 0, min_p 0.005 (oMLX model settings of the campaign); context 262144; draft Lightning MTP, the head of the pack. Concise v2 (`detectivevoke/Mistral-5-Nano-Concise` @ `aa7707b`) is the measured alternative, not adopted. It gets 243 of 264 with 0.26 of the thinking tokens, and passes the quality rule at the edge: p 0.0127, cut 0.0125.
-- Slot 2/u: no launch command: the packs of this driver are not in `~/rig-drivers/`. They are in the model folder of the campaign on the rig, `~/.cache/local-llms/qwen3.8-prefix-cache/`; effort `high` (campaign setting); sampling temperature 1.0, top_p 1.0, top_k 0, min_p 0.005 (oMLX model settings of the campaign); context 262144; draft Lightning MTP, the head of the pack. In the Portuguese test, 1 of 30 answers has a foreign script that the detector counts, and the limit is 1. A second answer has an Arabic word that the detector does not search. With it, the count is 2 and the model fails that rule.
+- Slot 0/o: launch `~/rig-drivers/serve-nemochonk.sh original`; port 8000; effort `high` (default of the chat template); sampling temperature 1.0, top_p 1.0, top_k 0, min_p 0.005 (launcher); context 262144; draft Lightning MTP, the head of the pack.
+- Slot 1/c: launch `~/rig-drivers/serve-nemochonk.sh concise`; port 8000; effort `high` (default of the chat template); sampling temperature 1.0, top_p 1.0, top_k 0, min_p 0.005 (launcher); context 262144; draft Lightning MTP, the head of the pack. Concise v2 (`detectivevoke/Mistral-5-Nano-Concise` @ `aa7707b`) is the measured alternative, not adopted. It gets 243 of 264 with 0.26 of the thinking tokens, and passes the quality rule at the edge: p 0.0127, cut 0.0125.
+- Slot 2/u: launch `~/rig-drivers/serve-nemochonk.sh uncensored`; port 8000; effort `high` (default of the chat template); sampling temperature 1.0, top_p 1.0, top_k 0, min_p 0.005 (launcher); context 262144; draft Lightning MTP, the head of the pack. In the Portuguese test, 1 of 30 answers has a foreign script that the detector counts, and the limit is 1. A second answer has an Arabic word that the detector does not search. With it, the count is 2 and the model fails that rule.
 - Slot 3/uc: The limit is 10 fewer right answers. The losses are 12 (p 0.0075) and 11 (p 0.0074). A new pack must be found: idea `nemochonk-uncensored-concise-pack` in `bench/backlog.yaml`.
 <!-- drivers:slots-nemochonk:end -->
 

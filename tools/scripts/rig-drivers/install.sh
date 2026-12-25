@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Move the files of the official drivers out of the Hugging Face cache into the drivers root (default
-# ~/rig-drivers), and leave a symbolic link in the cache for each file. The move stays on one volume, so it copies
+# Move the files of the official drivers out of the Hugging Face cache (or out of ~/.cache/local-llms, for the packs
+# of NemoChonk) into the drivers root (default ~/rig-drivers), and leave a symbolic link at the old path of each file. The move stays on one volume, so it copies
 # no data and a running server keeps its open files. Then copy the launchers and the README, and set the user
 # immutable flag (chflags uchg) on each weight file, so rm fails until `chflags nouchg` clears the flag.
 # Idempotent: a file that is already in the drivers root is not moved again.
@@ -32,9 +32,9 @@ while IFS=$'\t' read -r dest repo rev file; do
   case "$dest" in *.gguf|*.safetensors|*/ngram_table.bin) run chflags uchg "$target" ;; esac
 done < <(rows "$HERE/manifest.tsv")
 for f in README.md DO-NOT-DELETE.md manifest.tsv lib.sh link-cache.sh serve-qwen4-35b.sh serve-flashnext.sh \
-  serve-flashnext-heretic.sh; do
+  serve-flashnext-heretic.sh serve-nemochonk.sh; do
   run install -m 0644 "$HERE/$f" "$ROOT/$f"
 done
 run chmod 0755 "$ROOT/link-cache.sh" "$ROOT/serve-qwen4-35b.sh" "$ROOT/serve-flashnext.sh" \
-  "$ROOT/serve-flashnext-heretic.sh"
+  "$ROOT/serve-flashnext-heretic.sh" "$ROOT/serve-nemochonk.sh"
 [[ -n "$PRINT" ]] || bash "$ROOT/link-cache.sh"

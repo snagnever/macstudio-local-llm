@@ -238,7 +238,7 @@ drivers:
         - {label: "Campaign: Swift 1.5 against the base", href: bench/swift15-flashnext-2026-10/results/summary.md}
         - {label: "Campaign: the Q8_0 n-gram table of slot 1/c", href: bench/flashnext-ngram-q8-2026-12/results/summary.md}
         - {label: "Campaign: Heretic v2 as a LoRA", href: bench/flashnext-lora-uncensored-2026-12/results/summary.md}
-    # The user chose these slots on 2026-12-25. The packs are not in ~/rig-drivers/ and have no launcher.
+    # The user chose these slots on 2026-12-25 and approved the installation. install.sh has not moved the packs yet.
     - id: nemochonk
       name: NemoChonk-Nano-95B-A7B
       arch: nemochonk
@@ -248,9 +248,10 @@ drivers:
         original:
           name: NemoChonk-Nano base
           weights: nemo
-          not_installed: &away "the packs of this driver are not in `~/rig-drivers/`. They are in the model folder of the campaign on the rig, `~/.cache/local-llms/qwen3.8-prefix-cache/`"
-          effort: {value: high, origin: campaign setting}
-          sampling: {value: &nemo "temperature 1.0, top_p 1.0, top_k 0, min_p 0.005", origin: oMLX model settings of the campaign}
+          launch: "~/rig-drivers/serve-nemochonk.sh original"
+          port: 8000
+          effort: {value: high, origin: default of the chat template}
+          sampling: {value: &nemo "temperature 1.0, top_p 1.0, top_k 0, min_p 0.005", origin: launcher}
           speed:
             # No speed test ran at effort high. The decode is the warm decode: identical, append and tool_turn scenarios.
             - {context: 32K, prefill_tps: 965, cold_ttft_s: 28.2, decode_tps: 96.1, engine: oMLX 0.8.8, effort: max, note: warm decode, source: [bench/nemochonk-omlx-2026-12/results/summary.md, bench/nemochonk-omlx-2026-12/results/ncx-32768-t1.0-b.jsonl]}
@@ -260,9 +261,10 @@ drivers:
           name: NemoChonk Concise v1 fine-tune
           weights: nemo-c1
           pack_note: converted on this rig with oMLX 0.8.9
-          not_installed: *away
-          effort: {value: high, origin: campaign setting}
-          sampling: {value: *nemo, origin: oMLX model settings of the campaign}
+          launch: "~/rig-drivers/serve-nemochonk.sh concise"
+          port: 8000
+          effort: {value: high, origin: default of the chat template}
+          sampling: {value: *nemo, origin: launcher}
           note: "Concise v2 (`detectivevoke/Mistral-5-Nano-Concise` @ `aa7707b`) is the measured alternative, not adopted. It gets 243 of 264 with 0.26 of the thinking tokens, and passes the quality rule at the edge: p 0.0127, cut 0.0125."
           speed:
             - {context: 32K, prefill_tps: 961, cold_ttft_s: 28.4, decode_tps: 92.7, engine: oMLX 0.8.8, effort: high, note: warm decode, source: [bench/nemochonk-variants-2026-12/results/summary.md, bench/nemochonk-variants-2026-12/results/cv1-32768-t1.0-b.jsonl]}
@@ -272,9 +274,10 @@ drivers:
           weights: nemo-heretic
           pack_note: converted on this rig with oMLX 0.8.9
           no_safety: true
-          not_installed: *away
-          effort: {value: high, origin: campaign setting}
-          sampling: {value: *nemo, origin: oMLX model settings of the campaign}
+          launch: "~/rig-drivers/serve-nemochonk.sh uncensored"
+          port: 8000
+          effort: {value: high, origin: default of the chat template}
+          sampling: {value: *nemo, origin: launcher}
           note: "In the Portuguese test, 1 of 30 answers has a foreign script that the detector counts, and the limit is 1. A second answer has an Arabic word that the detector does not search. With it, the count is 2 and the model fails that rule."
           speed:
             - {context: 32K, prefill_tps: 966, cold_ttft_s: 28.2, decode_tps: 91.6, engine: oMLX 0.8.8, effort: high, note: warm decode, source: [bench/nemochonk-variants-2026-12/results/summary.md, bench/nemochonk-variants-2026-12/results/hrc-32768-t1.0-b.jsonl]}
