@@ -1,7 +1,9 @@
 """install.sh and link-cache.sh of tools/scripts/rig-drivers, on a fake Hugging Face cache."""
 import json
 import os
+import shutil
 import subprocess
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -9,10 +11,17 @@ import pytest
 SRC = Path(__file__).resolve().parents[1] / "scripts" / "rig-drivers"
 
 
-def rows():
-    for line in (SRC / "manifest.tsv").read_text().splitlines():
+def rows(src=SRC):
+    for line in (src / "manifest.tsv").read_text().splitlines():
         if line.strip() and not line.startswith("#"):
             yield line.split("\t")
+
+
+def small_rows():
+    """The manifest with three files for each large pack: its config, its first shard and its n-gram table."""
+    table = list(rows())
+    files = Counter(r[1] for r in table)
+    return [r for r in table if files[r[1]] <= 5 or r[3].startswith(("config.json", "model-00001", "ngram_table.bin"))]
 
 
 def snapshot(hub: Path, repo: str, rev: str, file: str) -> Path:
@@ -22,10 +31,18 @@ def snapshot(hub: Path, repo: str, rev: str, file: str) -> Path:
 
 
 @pytest.fixture
-def rig(tmp_path):
-    """A cache in the two shapes of the rig: blob + snapshot link, and plain files for the local pack."""
+def rig(tmp_path, request):
+    """A cache in the two shapes of the rig: blob + snapshot link, and plain files for the local pack.
+
+    The scripts run from a copy of their folder with a small manifest, because an install of every file takes 14 s.
+    A test with the parameter "full" uses the real manifest.
+    """
+    src = tmp_path / "src"
+    shutil.copytree(SRC, src)
+    if getattr(request, "param", "small") == "small":
+        (src / "manifest.tsv").write_text("".join("\t".join(r) + "\n" for r in small_rows()))
     hub = tmp_path / "hf" / "hub"
-    for i, (dest, repo, rev, file) in enumerate(rows()):
+    for i, (dest, repo, rev, file) in enumerate(rows(src)):
         snap = snapshot(hub, repo, rev, file)
         snap.parent.mkdir(parents=True, exist_ok=True)
         if repo.startswith(("rig-local/", "local-llms/")):
@@ -36,13 +53,14 @@ def rig(tmp_path):
             blob.write_text(dest)
             snap.symlink_to(os.path.relpath(blob, snap.parent))
     # HOME too: the packs of NemoChonk have their links under ~/.cache/local-llms.
-    env = {**os.environ, "HOME": str(tmp_path), "HF_HOME": str(tmp_path / "hf"), "RIG_DRIVERS_ROOT": str(tmp_path / "rd")}
+    env = {**os.environ, "HOME": str(tmp_path), "HF_HOME": str(tmp_path / "hf"), "RIG_DRIVERS_ROOT": str(tmp_path / "rd"),
+           "TEST_SRC": str(src)}
     yield tmp_path, hub, env
     subprocess.run(["chflags", "-R", "nouchg", str(tmp_path)], check=False)
 
 
 def run(script, env, *args):
-    return subprocess.run(["bash", str(SRC / script), *args], env=env, capture_output=True, text=True)
+    return subprocess.run(["bash", str(Path(env["TEST_SRC"]) / script), *args], env=env, capture_output=True, text=True)
 
 
 def test_manifest_rows_have_four_fields_and_unique_destinations():
@@ -58,6 +76,7 @@ def test_print_changes_nothing(rig):
     assert not (tmp / "rd").exists()
 
 
+@pytest.mark.parametrize("rig", ["full"], indirect=True)
 def test_install_moves_each_file_and_the_cache_still_resolves(rig):
     tmp, hub, env = rig
     out = run("install.sh", env)
@@ -105,7 +124,7 @@ def test_link_cache_rebuilds_a_deleted_cache(rig):
     subprocess.run(["rm", "-rf", str(tmp / ".cache")], check=True)
     out = run("link-cache.sh", env)
     assert out.returncode == 0, out.stderr
-    for dest, repo, rev, file in rows():
+    for dest, repo, rev, file in rows(tmp / "src"):
         assert snapshot(hub, repo, rev, file).read_text() == dest
     assert run("link-cache.sh", env).stdout == ""
 
@@ -117,7 +136,7 @@ def test_link_cache_fails_when_a_driver_file_is_missing(rig):
 
 def test_install_fails_when_a_file_is_in_neither_place(rig):
     tmp, hub, env = rig
-    dest, repo, rev, file = next(rows())
+    dest, repo, rev, file = next(rows(tmp / "src"))
     snapshot(hub, repo, rev, file).unlink()
     assert run("install.sh", env).returncode == 66
 

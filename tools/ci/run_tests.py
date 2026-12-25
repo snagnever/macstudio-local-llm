@@ -103,7 +103,7 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Run every test suite of the repository.")
     parser.add_argument("suites", nargs="*", metavar="SUITE", help="run only these tests/ directories")
     parser.add_argument("--jobs", type=int, default=3, help="suites at the same time (default: 3)")
-    parser.add_argument("--timeout", type=float, default=600, help="seconds for each suite (default: 600)")
+    parser.add_argument("--timeout", type=float, default=300, help="seconds for each suite (default: 300)")
     parser.add_argument("--list", action="store_true", help="print the suites and run nothing")
     args = parser.parse_args(argv)
     suites = args.suites or discover(REPO)
