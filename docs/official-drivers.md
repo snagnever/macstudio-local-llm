@@ -153,7 +153,7 @@ keeps it.
 ## NemoChonk-Nano-95B-A7B
 
 The user chose the slots and approved the installation on 2026-12-25. The three packs are in `~/rig-drivers/nemochonk/`
-since that day. **The boot from this folder is not verified.** The daily driver of the rig does not change.
+since that day. Each pack booted from this folder on that day. The daily driver of the rig does not change.
 
 oMLX 0.8.8 serves the packs on `127.0.0.1:8000`, text only. The launcher refuses to start while another model server runs.
 The model router (`tools/scripts/rig-router`) has no route to this port.
@@ -323,9 +323,12 @@ planned for Flash-Next slot 3/uc was removed).
   recorded. The 36 shards have the immutable flag, and the 65 old paths resolve. The older weights, drafts and adapters
   kept their size, date, inode and flags. The daily driver kept its process and answered on port 8585.
 - 2026-12-25: `SHA256SUMS` has 198 sums, with the 65 new files.
-- Not verified: the boot of a NemoChonk pack from `~/rig-drivers/`. The memory does not hold it beside the daily driver, and
-  the user did not approve a stop. Only `serve-nemochonk.sh <slot> --print` ran on the rig. The settings are those of the
-  campaign, which read the packs from the old folder.
+- 2026-12-25: `serve-nemochonk.sh` booted `original`, `concise` and `uncensored` from `~/rig-drivers/` on port 8000, one at a
+  time, with the daily driver stopped by approval of the user. Each server offered one model and answered one arithmetic
+  question correctly. The first answer took 13 s, model load included. Wired memory was 60.0 to 60.3 GB with the model
+  loaded, against 3.7 GB before. With the daily driver running, the launcher refused to start (exit 69). The daily driver
+  started again from `serve-flashnext.sh` and answered on port 8585.
+- Not verified: the campaign tests on the NemoChonk packs in the new folder. The files have the same SHA-256 as before.
 - Not verified: a boot after a real loss of the cache. Splash keeps its own links to the cache paths
   (`~/Library/Application Support/Splash/models/.resolved`), so a boot with an empty `HF_HOME` did not read the
   cache and proved nothing. `link-cache.sh` writes the same paths again; only the test on a fake cache covers it.

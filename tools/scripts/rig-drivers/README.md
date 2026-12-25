@@ -15,7 +15,7 @@ Each driver has four slots. The numbers are from 2026-12-25, and the last column
 
 NemoChonk-Nano runs on oMLX 0.8.8, not on Splash. Its server answers on `127.0.0.1:8000` only, and it reads text only.
 Do not leave it running idle (jundot/omlx issue 6895). Its state folder is `~/.cache/local-llms/nemochonk-omlx/`:
-settings, logs and a prompt cache of at most 100 GB. The boot from this folder is not tested.
+settings, logs and a prompt cache of at most 100 GB. Each pack booted from this folder on 2026-12-25.
 
 The rig serves one model at a time. Stop the running server before you start another slot. Flash-Next slot 3/uc uses
 port 8586 and NemoChonk-Nano uses 8000. The other slots use 8585. Slots 2/u and 3/uc of each driver have no safety
