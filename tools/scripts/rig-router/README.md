@@ -33,13 +33,20 @@ On the rig, from a copy of this directory. Each `sudo` command needs the passwor
 2. `bash install.sh --print` shows each action and changes nothing.
 3. `sudo bash install.sh`
 4. Sign in to ChatGPT. The command shows an address and a code to open in a browser:
-   `sudo -u _llmrouter /opt/llm-router/current/run-router.sh login`
-5. Publish to the tailnet. Only `/v1` is published, so the administration routes stay on the rig:
-   `tailscale serve --bg --http=4000 --set-path=/v1 http://127.0.0.1:4000/v1`
+   `cd / && sudo -u _llmrouter /opt/llm-router/current/run-router.sh login`
+5. Publish to the tailnet (the command is in `/Applications/Tailscale.app/Contents/MacOS/Tailscale`):
+
+   ```bash
+   for p in chat/completions embeddings models; do tailscale serve --bg --http=4000 --set-path=/v1/$p http://127.0.0.1:4000/v1/$p; done
+   ```
+
+   Do not publish all of `/v1`. LiteLLM also has administration routes there, such as `/v1/model/info` and
+   `/v1/mcp/server`, and the client key opens them. An app that needs another path, such as `/v1/responses`, needs one
+   more command. Use the name `mac-studio`: the IP address gives 404.
 6. `sudo cat /var/llm-router/client.key` shows the key for the apps. Put it in the key store of each app, not in a
    repository.
 
-Then run `tools/scripts/rig-drivers/install.sh`, so the launchers on the rig start with images.
+Then run `tools/scripts/rig-drivers/install.sh` of a version that has this directory, so the launchers on the rig start with images.
 
 ## Protection
 
@@ -49,7 +56,7 @@ Then run `tools/scripts/rig-drivers/install.sh`, so the launchers on the rig sta
 | Code that a package runs during the installation | ready packages only (`--only-binary`) |
 | A program of the owner that replaces `uv` before the installation | root runs its own copy of `uv`, with a known hash |
 | A compromised package | own account without login, outside the group `staff`; code owned by root; a sandbox that hides `/Users` and lets the network reach only this Mac and port 443 |
-| Another device on the network | the router listens on `127.0.0.1`; Tailscale publishes `/v1`; a key is necessary |
+| Another device on the network | the router listens on `127.0.0.1`; Tailscale publishes three paths of `/v1`, no administration route; a key is necessary |
 | A client that sends the ChatGPT login to its own server | LiteLLM refuses `api_base` in a request; a test covers five forms of it |
 | Private text in the log | the log has the route and the status, not the messages |
 
@@ -59,7 +66,8 @@ What stays open:
 - `_rust.abi3.so` (60 MB) is compiled. It cannot be compared with its source.
 - A compromised router can read the prompts, the client key and the ChatGPT login, and can send them out on port 443.
   If that happens: `sudo bash install.sh stop`, then end the session in the ChatGPT security settings.
-- The key is the LiteLLM administrator key, because separate keys need a database.
+- The key is the LiteLLM administrator key, because separate keys need a database. A program on the rig that has the key
+  can use the administration routes on `127.0.0.1:4000`.
 - Splash (8585, 8586) and LM Studio (1234) listen on every interface with no key, as before the router.
 
 ## Update
@@ -87,13 +95,22 @@ There is no automatic update. A new version waits 7 days, except for a security 
 - On the rig: `/opt/llm-router/releases/<version>-<hash>/`, `/var/llm-router/` and
   `/Library/LaunchDaemons/local.llm-router.plist`. The log is `/var/llm-router/logs/router.log`.
 
-## Not tested yet
+## Tested on the rig (2026-12-25)
 
-The tests ran on a MacBook, with stand-ins for Splash, LM Studio and ChatGPT. These points need the rig:
+LiteLLM 1.114.2, Splash 1.8.2, Flash-Next with images, the real ChatGPT login:
 
-- the account, the service and the `tailscale serve` address;
-- ChatGPT with the real login. LiteLLM puts the prompt of the Codex CLI ("You are Codex...") before the system prompt of
-  the app in each request for ChatGPT. The router keeps this default (decision of 2026-12-23).
-  `CHATGPT_DEFAULT_INSTRUCTIONS` in `run-router.sh` can replace it later;
-- images on Splash 1.8.2 with both models, and the pair of Qwen4 `reduced` with the projector of the base model;
-- the memory with the projector loaded.
+- every name of the table above answered with the expected model, except `qwen4` and the `heretic` names, whose server was
+  off: they gave an error and did not use the cloud;
+- images, tool calls and streaming;
+- 5 requests to `any-fast` at the same time: 4 on Flash-Next, 1 on Terra;
+- with Flash-Next stopped, `any` went to Terra and `light` to Luna; `local`, `vision-local` and `qwen-flash-next` gave an
+  error;
+- Qwen4 `reduced` with the projector of the base model, called directly on port 8585;
+- wired memory with the projector: 45 GB for Qwen4 `reduced`, 77 GB for Flash-Next. The swap did not grow.
+
+LiteLLM puts the prompt of the Codex CLI ("You are Codex...") before the system prompt of the app in each request for
+ChatGPT: about 1,600 input tokens. Three simple answers were correct. The router keeps this default (decision of
+2026-12-23). `CHATGPT_DEFAULT_INSTRUCTIONS` in `run-router.sh` can replace it later.
+
+Not tested yet: `any` with Qwen4 in place of Flash-Next, a restart of the Mac, the renewal of the ChatGPT login, the
+content of the log on the rig, large images and PDF files.

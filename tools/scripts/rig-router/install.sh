@@ -65,7 +65,7 @@ free_id() {     # the first number of 450-499 (the macOS range for service accou
 if [[ "$ACTION" == stop ]]; then
   stop_service
   run rm -f "$PLIST"
-  echo "stopped. Files kept: $ROOT, $STATE. The tailnet address: tailscale serve --http=4000 --set-path=/v1 off"
+  echo "stopped. Files kept: $ROOT, $STATE. The tailnet address: tailscale serve reset (it removes every address of this Mac)"
   exit 0
 fi
 if [[ "$ACTION" == rollback ]]; then
