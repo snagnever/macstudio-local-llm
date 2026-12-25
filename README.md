@@ -85,6 +85,9 @@ python3 tools/ci/run_tests.py bench/harness-matrix/tests   # one suite
 The script needs `uv` and the submodules. It finds every tracked `tests/` directory with a `test_*.py` file, so a new
 campaign needs no registration. It does not run the shell tests (`tests/test_*.sh`) of a few campaigns: run them by hand.
 
+The `tests` workflow runs on Linux and does not block a merge. It leaves out the tests with the marker `mac`, which need
+a tool of macOS, such as `sandbox-exec`. The script runs them on a Mac.
+
 A test that needs the weights or the engines of the rig has the marker `rig`. The script and the CI leave it out. On
 the rig, run these tests with:
 

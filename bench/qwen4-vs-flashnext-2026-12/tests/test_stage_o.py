@@ -55,6 +55,7 @@ def test_wrapper_rewrites_the_serve_arguments(tmp_path):
         assert kept in out
 
 
+@pytest.mark.mac
 def test_wrapper_passes_other_subcommands_through():
     r = run_script("splash-vision.sh", "--version", extra_env={"QF_SPLASH_REAL_BIN": "/bin/echo"})
     assert r.returncode == 0 and r.stdout.strip() == "--version"

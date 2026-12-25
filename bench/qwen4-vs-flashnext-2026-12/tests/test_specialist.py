@@ -37,6 +37,7 @@ def test_task_prompts_quote_the_note():
         assert prompt in note, name
 
 
+@pytest.mark.mac
 def test_specialist_print(tmp_path):
     env = {"BASE_URL": "http://rig.local:8585/v1", "MODEL_ID": "qwen4-test"}
     out = run_script("specialist.py", "--pack", "q8", "--task", "rubik", "--rep", "2", "--logs", str(tmp_path),
@@ -54,6 +55,7 @@ def test_specialist_print(tmp_path):
     assert info["file"] == "index.html"
 
 
+@pytest.mark.mac
 def test_specialist_print_svgbench(tmp_path):
     env = {"BASE_URL": "http://rig.local:8585", "MODEL_ID": "m"}
     out = run_script("specialist.py", "--pack", "k2", "--svgbench", "cow-plowing", "--rep", "1",

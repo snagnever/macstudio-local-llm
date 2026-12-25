@@ -7,6 +7,8 @@ sys.path.insert(0, str(HERE / "scripts"))
 
 import lcb_regrade  # noqa: E402
 
+import pytest
+
 ANNOTATED = """```python
 class Solution:
     def total(self, nums: List[int]) -> int:
@@ -22,6 +24,7 @@ FUNCTIONAL_Q = {
 }
 
 
+@pytest.mark.mac
 def test_fixed_bench2_agrees_with_regrade():
     # Since submodule 2403125, bench2 itself runs the prelude from a file; before it failed with fail_test0:rc=1.
     assert lcb_regrade.bench2.grade_livecodebench(FUNCTIONAL_Q, ANNOTATED) == lcb_regrade.regrade(FUNCTIONAL_Q, ANNOTATED)

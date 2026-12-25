@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 SRC = Path(__file__).resolve().parents[1] / "scripts" / "rig-drivers"
+pytestmark = pytest.mark.mac  # chflags and the stat of macOS
 
 
 def rows(src=SRC):

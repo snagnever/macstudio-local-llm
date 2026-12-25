@@ -211,6 +211,7 @@ def studio_wait(rig, extra=None):
     return run_script("run-longtail-split.sh", "--wait", JOB, "3", extra_env=env)
 
 
+@pytest.mark.mac
 def test_studio_wait_no_heartbeat_aborts(rig):
     (rig["rdv"] / "ready").write_text("")
     r = studio_wait(rig)
@@ -233,6 +234,7 @@ def test_studio_wait_trip_aborts(rig):
     assert r.returncode == 3 and "guard: LOW MEMORY" in (rig["rdv"] / "abort").read_text()
 
 
+@pytest.mark.mac
 def test_studio_wait_stale_heartbeat_aborts(rig):
     (rig["rdv"] / "ready").write_text("")
     hb = rig["rdv"] / "hb"
@@ -243,6 +245,7 @@ def test_studio_wait_stale_heartbeat_aborts(rig):
     assert r.returncode == 3 and "older than" in (rig["rdv"] / "abort").read_text()
 
 
+@pytest.mark.mac
 def test_studio_and_macbook_together(rig):
     """Both sides at once: the Studio waits, the MacBook runs the fake harbor, copies, and reports done."""
     studio_ready(rig)
