@@ -48,7 +48,8 @@ On the rig, from a copy of this directory. Each `sudo` command needs the passwor
 
    Do not publish all of `/v1`. LiteLLM also has administration routes there, such as `/v1/model/info` and
    `/v1/mcp/server`, and the client key opens them. An app that needs another path, such as `/v1/responses`, needs one
-   more command. Use the name `mac-studio`: the IP address gives 404.
+   more command. Use the name `mac-studio`: the IP address gives 404. If the name does not resolve on a Mac with
+   AdGuard, read [docs/tailnet-dns.md](../../../docs/tailnet-dns.md).
 6. `sudo cat /var/llm-router/client.key` shows the key for the apps. Put it in the key store of each app, not in a
    repository.
 
