@@ -124,7 +124,7 @@ MISSING = {
 # ukisai pack, the one this page measured, and the binary named splash. The 256k and 512k profiles
 # change only --max-context (262144, 524288).
 SPLASH_COMMAND = r"""splash serve --model ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS \
-  --host 0.0.0.0 --port 8585 --max-context 1000000 \
+  --host 127.0.0.1 --port 8585 --max-context 1000000 \
   --revision 0142554c963a8653912c0c8283f05f13f63653f3 \
   --idle-release off --language-only --no-webui --offline \
   --verify-rows auto"""

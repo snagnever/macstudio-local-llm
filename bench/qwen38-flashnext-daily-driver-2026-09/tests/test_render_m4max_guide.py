@@ -78,6 +78,7 @@ def test_splash_command_matches_the_launcher():
     assert out[1] == "serve"
     name = out.index("--allowed-host")  # the name of this rig: a reader of the page does not need it
     del out[name:name + 2]
+    out[out.index("--host") + 1] = "127.0.0.1"  # the page is public: a reader must not open the port without a key
     shown = guide.SPLASH_COMMAND.replace("\\\n", " ").split()
     assert shown == ["splash"] + out[1:]
     assert guide.SPLASH_COMMAND in guide.render(*load())
