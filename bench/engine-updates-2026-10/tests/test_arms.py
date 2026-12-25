@@ -2,6 +2,8 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
 HERE = Path(__file__).resolve().parents[1]
 REPO = HERE.parents[1]
 DRIVER = REPO / "bench" / "qwen38-flashnext-daily-driver-2026-09" / "scripts" / "run-candidate.sh"
@@ -26,6 +28,7 @@ def show(cand, ctx="32768", *args):
     return out.stdout
 
 
+@pytest.mark.rig
 def test_m1_is_mtplx_2122_flashnext_pack():
     out = show("m1")
     assert "mtplx-v2.12.2/bin/mtplx" in out
@@ -34,6 +37,7 @@ def test_m1_is_mtplx_2122_flashnext_pack():
     assert "MTPLX_MEMORY_LIMIT_BYTES" not in out
 
 
+@pytest.mark.rig
 def test_m1b_sets_memory_limit():
     out = show("m1b")
     assert FXPACK in out
@@ -83,6 +87,7 @@ def test_n2_yarn_matches_c1_profile():
     assert "--runtime-revision v26.10.1-yarn2.0-kv8 " in out
 
 
+@pytest.mark.rig
 def test_m27_uses_new_pack_and_mtplx_2122():
     out = show("m27")
     assert "mtplx-v2.12.2/bin/mtplx" in out
@@ -95,6 +100,7 @@ def test_o27_is_omlx_070_oq8e():
     assert "oq8e" in out
 
 
+@pytest.mark.rig
 def test_s27_is_dspark_0203_dflash2():
     out = show("s27")
     assert "mlx-dspark-v0.20.3" in out
@@ -102,6 +108,7 @@ def test_s27_is_dspark_0203_dflash2():
     assert "dflash" in out
 
 
+@pytest.mark.rig
 def test_old_candidates_unchanged():
     assert "mlx-serve-v26.9.2/mlx-serve" in show("c1")
     assert "mtplx-v2.11.2/bin/mtplx" in show("c4")
@@ -117,6 +124,7 @@ def test_other_arms_select_by_dir_basename():
     assert f"model_select: {IQ}\n" in show("n2")
 
 
+@pytest.mark.rig
 def test_inherited_mtplx_limit_does_not_leak_into_default_arms():
     # Um MTPLX_MEMORY_LIMIT_BYTES esquecido no shell não pode rodar m1/m27 com outro limite e rótulo v2.12.2.
     for cand in ("m1", "m27"):
@@ -129,6 +137,7 @@ def test_inherited_mtplx_limit_does_not_leak_into_default_arms():
 
 
 # Etapa F: um knob por braço.
+@pytest.mark.rig
 def test_m1t_disables_session_pin_ttl():
     out = show("m1t")
     assert FXPACK in out
@@ -137,6 +146,7 @@ def test_m1t_disables_session_pin_ttl():
     assert "--session-header" not in out
 
 
+@pytest.mark.rig
 def test_m1h_probe_sends_mtplx_session_header():
     out = show("m1h")
     assert "--session-header x-mtplx-session-id" in out
@@ -144,6 +154,7 @@ def test_m1h_probe_sends_mtplx_session_header():
     assert "MTPLX_SESSION_BANK_ACTIVE_PIN_TTL_S" not in out
 
 
+@pytest.mark.rig
 def test_m1th_combines_both_knobs():
     out = show("m1th")
     assert "MTPLX_SESSION_BANK_ACTIVE_PIN_TTL_S=0" in out
@@ -151,6 +162,7 @@ def test_m1th_combines_both_knobs():
     assert "--runtime-revision v2.12.2-pin0-sesshdr " in out
 
 
+@pytest.mark.rig
 def test_m27f_takes_knob_from_env():
     out = subprocess.run(["bash", str(DRIVER), "m27f", "131072", "--print"], capture_output=True, text=True,
                          env=_env({"ENGINE_M27F": "sesshdr"}), check=True).stdout
@@ -171,6 +183,7 @@ def test_r27b_clamps_draft_block_to_5():
     assert "--runtime-revision v26.10.1-blk5 " in out
 
 
+@pytest.mark.rig
 def test_s27g_disables_memory_guard():
     out = show("s27g")
     assert MC27 in out and DFLASH2 in out
@@ -178,6 +191,7 @@ def test_s27g_disables_memory_guard():
     assert "--runtime-revision v0.20.3-noguard " in out
 
 
+@pytest.mark.rig
 def test_inherited_fix_knobs_do_not_leak_into_original_arms():
     leak = {"MTPLX_SESSION_BANK_ACTIVE_PIN_TTL_S": "0", "QWEN38_MLX_DRAFT_BLOCK_SIZE": "5",
             "QWEN38_MLX_DSPARK_NO_MEMORY_GUARD": "1"}
@@ -188,6 +202,7 @@ def test_inherited_fix_knobs_do_not_leak_into_original_arms():
             assert marker not in out, (cand, marker)
 
 
+@pytest.mark.rig
 def test_m1p_primes_with_64_tokens_only():
     out = show("m1p")
     assert "--prime-max-tokens 64" in out
@@ -195,6 +210,7 @@ def test_m1p_primes_with_64_tokens_only():
     assert "--runtime-revision v2.12.2-prime64 " in out
 
 
+@pytest.mark.rig
 def test_m1hp_combines_header_and_prime64():
     out = show("m1hp")
     assert "--prime-max-tokens 64" in out
@@ -202,22 +218,26 @@ def test_m1hp_combines_header_and_prime64():
     assert "--runtime-revision v2.12.2-sesshdr-prime64 " in out
 
 
+@pytest.mark.rig
 def test_non_mtplx_arms_keep_default_prime():
     for cand in ("n2", "r27", "o1", "s27"):
         assert "--prime-max-tokens" not in show(cand)
 
 
+@pytest.mark.rig
 def test_mtplx_runtime_arms_prime_with_64_tokens():
     # O MTPLX trata um prime de 1 token como tarefa de background (sem sessão): os braços padrão usam 64.
     for cand in ("m1", "m1b", "m27", "c4"):
         assert "--prime-max-tokens 64" in show(cand), cand
 
 
+@pytest.mark.rig
 def test_etapa_f_diagnostic_arms_keep_one_token_prime():
     for cand in ("m1t", "m1h"):
         assert "--prime-max-tokens" not in show(cand), cand
 
 
+@pytest.mark.rig
 def test_s27r_snapshots_recurrent_state_every_1024_tokens():
     out = show("s27r")
     assert MC27 in out and DFLASH2 in out
@@ -226,6 +246,7 @@ def test_s27r_snapshots_recurrent_state_every_1024_tokens():
     assert "--runtime-revision v0.20.3-rungs1024 " in out
 
 
+@pytest.mark.rig
 def test_s27_ignores_inherited_rungs():
     out = subprocess.run(["bash", str(DRIVER), "s27", "32768", "--print"], capture_output=True, text=True,
                          env=_env({"QWEN38_MLX_DSPARK_RUNGS": "1024"}), check=True).stdout
@@ -233,6 +254,7 @@ def test_s27_ignores_inherited_rungs():
 
 
 # Etapa G: config padrão do vendor, memory limit max, KV q8 e YaRN do ds4.
+@pytest.mark.rig
 def test_m1v_runs_vendor_default_command():
     out = show("m1v", "131072")
     # O diretório do SSD cache fica fixado por run (cold isolado); o modo do SSD cache fica com o default.
@@ -245,6 +267,7 @@ def test_m1v_runs_vendor_default_command():
     assert "--prime-max-tokens 64" in out
 
 
+@pytest.mark.rig
 def test_m1x_sets_memory_limit_max():
     out = show("m1x", "131072")
     assert "--memory-limit max" in out
@@ -252,6 +275,7 @@ def test_m1x_sets_memory_limit_max():
     assert "--runtime-revision v2.12.2-memmax " in out
 
 
+@pytest.mark.rig
 def test_m1q_sets_paged_kv_q8():
     out = show("m1q", "131072")
     assert "--paged-kv-quantization q8" in out
@@ -266,6 +290,7 @@ def test_d1_yarn_sets_ds4_factor():
     assert "-yarn2.0 " in out
 
 
+@pytest.mark.rig
 def test_g_knobs_do_not_leak():
     leak = {"QWEN38_MTPLX_VENDOR_DEFAULT": "1", "QWEN38_MTPLX_MEMORY_LIMIT": "max",
             "QWEN38_MTPLX_KV_QUANT": "q8", "DS4_QWEN4_YARN_FACTOR": "2.0"}
@@ -296,6 +321,7 @@ def test_no_exec_hook_keeps_probe():
     assert "\nprobe:" in show("o1") and "exec:" not in show("o1")
 
 
+@pytest.mark.rig
 def test_m1xq_combines_memory_max_and_kv_q8():
     # A conta do memory plan só chega aos 262K do vendor com os dois knobs juntos.
     out = show("m1xq", "262144")
@@ -305,6 +331,7 @@ def test_m1xq_combines_memory_max_and_kv_q8():
     assert "--prime-max-tokens 64" in out
 
 
+@pytest.mark.rig
 def test_m1s_arms_sparse_qsa_prefill_only():
     # No M4 (sem NAX) o auto do MTPLX deixa o prefill esparso do indexer QSA desligado; o m1s liga só isso.
     out = show("m1s", "131072")
@@ -314,6 +341,7 @@ def test_m1s_arms_sparse_qsa_prefill_only():
     assert "--runtime-revision v2.12.2-qsaprefill " in out
 
 
+@pytest.mark.rig
 def test_inherited_qsa_prefill_does_not_leak():
     for cand in ("m1", "m1x", "c4"):
         out = subprocess.run(["bash", str(DRIVER), cand, "131072", "--print"], capture_output=True, text=True,

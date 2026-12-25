@@ -4,6 +4,8 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
 HERE = Path(__file__).resolve().parents[1]
 REPO = HERE.parents[1]
 DRIVER = REPO / "bench" / "qwen38-flashnext-daily-driver-2026-09" / "scripts" / "run-candidate.sh"
@@ -79,6 +81,7 @@ def _port_busy(port):
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
+@pytest.mark.rig
 def test_early_exit_on_busy_port_spares_foreign_server(tmp_path):
     # Porta ocupada por outro servidor: o run-candidate sai sem subir o próprio, e o trap de saída
     # não pode derrubar o servidor alheio (em 2026-10-10 ele matou o mlx-serve do driver diário).

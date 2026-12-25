@@ -1,4 +1,5 @@
 import subprocess
+from pathlib import Path
 
 import pytest
 from conftest import HERE, SCRIPTS, clean_env, show_arm
@@ -46,5 +47,7 @@ def test_xargs_and_revx_reach_k2c_and_rc(arm, ctx):
 @pytest.mark.parametrize("arm,ctx", [("k2c2LL", "262144"), ("k2c2a", "131072"), ("rc2", "131072"),
                                      ("rc2s", "131072")])
 def test_old_k2c_commands_stay_the_same(arm, ctx):
+    # <REPO> and <HOME> stand for this checkout and this user's home.
     want = (FIXTURES / f"print-{arm}-{ctx}-150.txt").read_text()
+    want = want.replace("<REPO>", str(HERE.parents[1])).replace("<HOME>", str(Path.home()))
     assert show_arm(arm, ctx, args=("--tag", "f1")) == want
