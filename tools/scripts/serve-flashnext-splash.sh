@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Start Qwen3.8-Flash-Next on Splash 1.8.2 (Inco AI): Swift 1.5 GGUF IQ4_XS (ukisai 0142554) with a Q8_0 n-gram table,
+# The older name of `rig-drivers/serve-flashnext.sh concise --text-only`, with the measurement notes of that driver.
+# Qwen3.8-Flash-Next on Splash 1.8.2 (Inco AI): Swift 1.5 GGUF IQ4_XS (ukisai 0142554) with a Q8_0 n-gram table,
 # the DFlash2 draft Splash selects, --verify-rows auto, KV int8 (the Splash default). Splash is the daily driver since
 # 2026-11-12. The older rollback driver is serve-flashnext-daily-driver.sh (mlx-serve, port 11234).
 # Release 1.8.2 and the Q8_0 table since 2026-12-17 (bench/flashnext-ngram-q8-2026-12, arm t8k): at 256K on 1.8.2,
@@ -37,52 +38,7 @@
 #   --max-concurrent-requests 8 did not shorten the pair with subagents (584.9 s vs 575.4 s with the default 4).
 # Sampling: Splash defaults equal the model card (temperature 1.0, top_p 0.95, top_k 20, min_p 0) and the
 #   default effort is xhigh. Clients must send frequency_penalty 0 (or omit it) and pin the effort per session.
-# Overrides: FLASHNEXT_SPLASH_BIN, FLASHNEXT_SPLASH_MODEL (at the same revision), FLASHNEXT_SPLASH_PORT (default 8585), FLASHNEXT_SPLASH_HOST (default 0.0.0.0).
-#            Add --print to show the command without starting.
+# Overrides: the ones of serve-flashnext.sh. A caller that sets the binary here chooses its version: no version check.
 set -euo pipefail
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/rig-drivers/lib.sh"
-
-PROFILE="256k"
-PRINT=""
-for arg in "$@"; do
-  case "$arg" in
-    256k|512k|1m) PROFILE="$arg" ;;
-    --print) PRINT=1 ;;
-    *) echo "usage: $0 [256k|512k|1m] [--print]" >&2; exit 64 ;;
-  esac
-done
-
-BIN="${FLASHNEXT_SPLASH_BIN:-$HOME/.local/opt/qwen38/splash-v1.8.2/bin/splash}"
-UKISAI=ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS
-MODEL="${FLASHNEXT_SPLASH_MODEL:-rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS}"
-HOST="${FLASHNEXT_SPLASH_HOST:-0.0.0.0}"
-PORT="${FLASHNEXT_SPLASH_PORT:-8585}"
-case "$PROFILE" in
-  256k) CTX=262144 ;;
-  512k) CTX=524288 ;;
-  1m) CTX=1000000 ;;
-esac
-
-COMMAND=(
-  "$BIN" serve
-  --model "$MODEL"
-  --host "$HOST" --allowed-host mac-studio --port "$PORT"
-  --max-context "$CTX"
-  --revision 0142554c963a8653912c0c8283f05f13f63653f3
-  --idle-release off --language-only --no-webui --offline
-  --verify-rows auto
-)
-# Clients configured before 2026-12-17 send the ukisai id: serve it as a second name.
-[[ "$MODEL" == "$UKISAI" ]] || COMMAND+=(--served-model-name "$UKISAI")
-
-if [[ -n "$PRINT" ]]; then
-  echo "${COMMAND[*]}"
-  exit 0
-fi
-
-[[ -x "$BIN" ]] || { echo "splash binary not found: $BIN" >&2; exit 66; }
-# The weights are in ~/rig-drivers (docs/official-drivers.md). The cache holds links to them: write any missing link.
-[[ ! -x "$HOME/rig-drivers/link-cache.sh" ]] || bash "$HOME/rig-drivers/link-cache.sh"
-refuse_second_model "$PORT"
-echo "Flash-Next on Splash ($PROFILE) on http://$HOST:$PORT/v1" >&2
-exec "${COMMAND[@]}"
+[[ -z "${FLASHNEXT_BIN:-${FLASHNEXT_SPLASH_BIN:-}}" ]] || export FLASHNEXT_VERSION="${FLASHNEXT_VERSION:-any}"
+exec bash "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/rig-drivers/serve-flashnext.sh" concise --text-only "$@"

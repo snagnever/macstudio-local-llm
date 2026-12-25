@@ -22,10 +22,10 @@
 | License | Mistral 5 Ecosystem Open Weight License (`license: other` on Hugging Face). Read the license before any use outside this rig |
 | Pack | [`mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`](https://huggingface.co/mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp), revision `a4c320e9bbdc8185075ba58cf82cf51c6d71ca73` (requantized on 2026-12-22, [jundot/omlx#6837](https://github.com/jundot/omlx/pull/6837)) |
 | Size of the weights | 58.4 GB on disk. 55.6 GB in memory after loading (oMLX 0.8.8, text only, median of 3 starts). Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory). |
-| Runtime | oMLX 0.8.8 in `~/.local/opt/qwen38/omlx-v0.8.8`, port 8000, one request at a time |
+| Runtime | oMLX 0.8.8 in `~/.local/opt/qwen38/omlx-v0.8.8`, port 8000 (8588 for slot 2/u), one request at a time |
 | Server flags | `--headless --no-hf-cache --max-concurrent-requests 1 --memory-guard balanced --paged-ssd-cache-max-size 100GB` |
-| Model settings | `mtp_enabled: true`, `skip_vision_encoder: true`, `max_context_window: 262144`, `temperature 1.0`, `top_p 1.0`, `min_p 0.005`, `force_sampling: true` |
-| Effort | `high` for use. `xhigh` (oMLX maps it to `max`) gives the same score with 2.5 × the thinking tokens |
+| Model settings | `mtp_enabled: true`, `skip_vision_encoder: true`, `max_context_window: 262144`, `temperature 1.0`, `top_p 1.0`, `min_p 0.005`. The campaigns also used `force_sampling: true`, which ignores the sampling of a request. The launcher does not since 2026-12-25 |
+| Effort | `high` for use, the default of the model card (`low`, `high`, `max`). `xhigh` (oMLX maps it to `max`) gives the same score with 2.5 × the thinking tokens |
 | Bench arms | `ncx` (effort `max`), `nch` (effort `high`) |
 
 ## Measured (2026-12-22/23, oMLX 0.8.8, context 262144)

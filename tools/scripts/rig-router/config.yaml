@@ -10,7 +10,7 @@ x-flashnext: &flashnext        # tools/scripts/rig-drivers/serve-flashnext.sh
   api_key: none
   timeout: 3600                # a cold 1M prompt takes about 25 min
 
-x-qwen4: &qwen4                # tools/scripts/rig-drivers/serve-qwen4-35b.sh reduced
+x-qwen4: &qwen4                # tools/scripts/rig-drivers/serve-qwen4-35b.sh concise
   model: openai/Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF:Q8_0
   api_base: http://127.0.0.1:8585/v1
   api_key: none

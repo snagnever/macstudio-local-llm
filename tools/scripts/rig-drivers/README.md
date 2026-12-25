@@ -8,10 +8,13 @@ Each driver has four slots. The numbers are from 2026-12-25, and the last column
 
 | Slot | Qwen4-35B-A3B | Flash-Next | NemoChonk-Nano-95B-A7B | Old number |
 |---|---|---|---|---|
-| 0/o. Original | `serve-qwen4-35b.sh base` | no file on the rig (Flash-Next base) | `serve-nemochonk.sh original` | 1 |
-| 1/c. Concise | `serve-qwen4-35b.sh reduced` | `serve-flashnext.sh` (Swift 1.5, the daily driver) | `serve-nemochonk.sh concise` (Concise v1) | 2 |
+| 0/o. Original | `serve-qwen4-35b.sh original` | no file on the rig (Flash-Next base) | `serve-nemochonk.sh original` | 1 |
+| 1/c. Concise | `serve-qwen4-35b.sh concise` | `serve-flashnext.sh concise`, the default (Swift 1.5, the daily driver) | `serve-nemochonk.sh concise` (Concise v1) | 2 |
 | 2/u. Uncensored | empty | empty | `serve-nemochonk.sh uncensored` (Heretic) | none |
-| 3/uc. Uncensored concise | `serve-qwen4-35b.sh heretic` | `serve-flashnext-heretic.sh` (Swift 1.5 with the Heretic v2 adapter, port 8586) | empty | 3 |
+| 3/uc. Uncensored concise | `serve-qwen4-35b.sh uncensored-concise` | `serve-flashnext.sh uncensored-concise` (Swift 1.5 with the Heretic v2 adapter) | empty | 3 |
+
+The older names still work: `base` is `original`, `reduced` is `concise`, and `heretic` is `uncensored-concise`.
+`serve-flashnext-heretic.sh` starts `serve-flashnext.sh uncensored-concise`. An empty slot exits with 64 and says why.
 
 NemoChonk-Nano runs on oMLX 0.8.8, not on Splash. Its server answers on `127.0.0.1` only, and it reads text only.
 Do not leave it running idle (jundot/omlx issue 6895). Its state folder is `~/.cache/local-llms/nemochonk-omlx/`:
@@ -36,6 +39,44 @@ Slots 0/o and 1/c of Qwen4 and slot 1/c of Flash-Next start with their vision pr
 
 The rollback driver of Flash-Next has no slot: Swift 1.5 in MLX, for mlx-serve on port 11234. Start it with
 `tools/scripts/serve-flashnext-daily-driver.sh` of the repository.
+
+## Options
+
+Every launcher follows one rule: the launcher sets the recommended value, and a request can change it.
+
+| Option | Meaning |
+|---|---|
+| `--context 256k`, `512k` or `1m` | the context; `256k` is the default |
+| `--text-only` | Splash only: no vision projector |
+| `--print` | show the command, ready to copy, and start nothing |
+
+| | Flash-Next | Qwen4-35B-A3B | NemoChonk-Nano |
+|---|---|---|---|
+| Native window | 262144 | 1048576 | 1048576 |
+| Above 256k | YaRN is on, and it changes short answers too | no YaRN | no YaRN |
+| `512k` and `1m` | measured on slot 1/c only, with Splash 1.4.0 and 1.7.7 | memory not measured | memory not measured |
+| Sampling | temperature 1.0, top_p 0.95, top_k 20, min_p 0 | the same | temperature 1.0, top_p 1.0, min_p 0.005 |
+| API names | `flashnext-concise`, `flashnext-uncensored-concise` | `qwen4-original`, `qwen4-concise`, `qwen4-uncensored-concise` | `nemochonk-original`, `nemochonk-concise`, `nemochonk-uncensored` |
+
+The launcher prints a warning for YaRN and for a context that is not measured.
+
+- **API names:** each slot has one stable name. The older model IDs still work in a request. The answers of Splash name the
+  loaded model ID. The model list of oMLX shows the stable name in place of the folder name.
+- **Kvark (Qwen4 `concise`) in a coding agent:** its card recommends temperature 0.6 with effort `high`. The client sends
+  the temperature.
+- **Qwen4 with thinking off:** its card recommends temperature 0.7, top_p 0.80 and presence_penalty 1.5. The client sends
+  them.
+- **NemoChonk-Nano:** the campaigns used `force_sampling`, which ignores the sampling of a request. The launcher does not.
+  A benchmark that repeats a campaign must send the values of the table, or no value.
+
+| Variable | Drivers `FLASHNEXT`, `QWEN4`, `NEMOCHONK`, `FLASHNEXT_ROLLBACK` |
+|---|---|
+| `<DRIVER>_BIN` | the binary of the engine |
+| `<DRIVER>_HOST`, `<DRIVER>_PORT` | the address. NemoChonk-Nano takes only `127.0.0.1` or `localhost` |
+| `<DRIVER>_CONTEXT` | the default of `--context` |
+| `<DRIVER>_VERSION` | the version of the engine that the launcher accepts, or `any`. Another version exits with 65 |
+
+The older variables still work: `FLASHNEXT_SPLASH_*`, `FLASHNEXT_HERETIC_*`, `QWEN4_SPLASH_*` and `NEMOCHONK_OMLX_BIN`.
 
 ## Effort
 
@@ -71,8 +112,8 @@ Qwen4. Keep one effort for the whole session: a change writes another system pro
   the API model id, so do not rename the folder.
 - `flashnext/lora/heretic-v2/`: the Heretic v2 adapter of Flash-Next slot 3/uc, which uses the weights of slot 1/c.
   `flashnext/lora/SHA256SUMS`: the checksums of the adapter alone.
-- `nemochonk/weights/<slot>/`: one pack per slot, with its revision in the folder name. oMLX reports the folder name as
-  the API model id, so do not rename the folder. The packs of slots 1/c and 2/u were converted on this rig, and no
+- `nemochonk/weights/<slot>/`: one pack per slot, with its revision in the folder name. The folder name is
+  a model ID of oMLX, so do not rename the folder. The packs of slots 1/c and 2/u were converted on this rig, and no
   repository holds them.
 - `manifest.tsv`: each file with its Hugging Face repository and revision. For NemoChonk-Nano, it has the old folder of the
   pack, and a comment with the source repository.
@@ -88,8 +129,8 @@ links. The launchers run it at start.
 ## After `install.sh` moves a file
 
 Splash keeps a record of each pack that it prepared. A move changes the files of that record. Boot each moved slot
-once. If `serve-qwen4-35b.sh heretic` fails with "the installed model changed during preparation", start the same
-command once without `--lora` (`serve-qwen4-35b.sh heretic --print` shows it), stop it, then start the slot again.
+once. If `serve-qwen4-35b.sh uncensored-concise` fails with "the installed model changed during preparation", start the same
+command once without `--lora` (`serve-qwen4-35b.sh uncensored-concise --print` shows it), stop it, then start the slot again.
 
 ## Do not delete
 

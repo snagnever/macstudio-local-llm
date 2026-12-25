@@ -1,6 +1,7 @@
 """install.sh and link-cache.sh of tools/scripts/rig-drivers, on a fake Hugging Face cache."""
 import json
 import os
+import shlex
 import shutil
 import subprocess
 from collections import Counter
@@ -38,8 +39,10 @@ def rig(tmp_path, request):
     The scripts run from a copy of their folder with a small manifest, because an install of every file takes 14 s.
     A test with the parameter "full" uses the real manifest.
     """
-    src = tmp_path / "src"
+    src = tmp_path / "rig-drivers"
     shutil.copytree(SRC, src)
+    for older in ("serve-flashnext-splash.sh", "serve-flashnext-daily-driver.sh"):
+        shutil.copy(SRC.parent / older, tmp_path)
     if getattr(request, "param", "small") == "small":
         (src / "manifest.tsv").write_text("".join("\t".join(r) + "\n" for r in small_rows()))
     hub = tmp_path / "hf" / "hub"
@@ -125,7 +128,7 @@ def test_link_cache_rebuilds_a_deleted_cache(rig):
     subprocess.run(["rm", "-rf", str(tmp / ".cache")], check=True)
     out = run("link-cache.sh", env)
     assert out.returncode == 0, out.stderr
-    for dest, repo, rev, file in rows(tmp / "src"):
+    for dest, repo, rev, file in rows(tmp / "rig-drivers"):
         assert snapshot(hub, repo, rev, file).read_text() == dest
     assert run("link-cache.sh", env).stdout == ""
 
@@ -137,7 +140,7 @@ def test_link_cache_fails_when_a_driver_file_is_missing(rig):
 
 def test_install_fails_when_a_file_is_in_neither_place(rig):
     tmp, hub, env = rig
-    dest, repo, rev, file = next(rows(tmp / "src"))
+    dest, repo, rev, file = next(rows(tmp / "rig-drivers"))
     snapshot(hub, repo, rev, file).unlink()
     assert run("install.sh", env).returncode == 66
 
@@ -236,8 +239,8 @@ def test_nemochonk_launcher_prints_the_measured_command_and_writes_nothing(rig, 
         "model": {"model_dirs": [str(tmp / "rd" / "nemochonk" / "weights" / slot)]},
         "auth": {"api_key": None, "skip_api_key_verification": True}}
     assert json.loads(model_settings) == {"version": 4, "models": {NEMO[slot]: {
-        "mtp_enabled": True, "skip_vision_encoder": True, "temperature": 1.0, "top_p": 1.0, "min_p": 0.005,
-        "force_sampling": True, "max_context_window": 262144}}}
+        "model_alias": f"nemochonk-{slot}", "mtp_enabled": True, "skip_vision_encoder": True, "temperature": 1.0,
+        "top_p": 1.0, "top_k": 0, "min_p": 0.005, "max_context_window": 262144}}}
     assert "omlx-v0.8.8/bin/omlx serve --host 127.0.0.1 --port " in command
     assert f"--port {PORTS['serve-nemochonk.sh', slot]} --headless --no-hf-cache " in command
     assert "--max-concurrent-requests 1 --memory-guard balanced --paged-ssd-cache-max-size 100GB --base-path " in command
@@ -249,10 +252,13 @@ def test_nemochonk_launcher_matches_the_settings_of_the_campaign_arms(rig):
     arms = json.loads((SRC.parents[2] / "bench/qwen3.8-prefix-cache/config/omlx-arms.json").read_text())["arms"]
     for slot, arm in (("original", "NH"), ("concise", "CV1"), ("uncensored", "HRC")):
         printed = json.loads(run("serve-nemochonk.sh", env, slot, "--print").stdout.splitlines()[1])
-        assert printed["models"][NEMO[slot]] == {**arms[arm]["model_settings"], "max_context_window": 262144}
+        measured = dict(arms[arm]["model_settings"])
+        assert measured.pop("force_sampling") is True  # the campaign ignored the sampling of a request; the launcher does not
+        assert printed["models"][NEMO[slot]] == {**measured, "top_k": 0, "model_alias": f"nemochonk-{slot}",
+                                                 "max_context_window": 262144}
 
 
-@pytest.mark.parametrize("args", [(), ("heretic",), ("original", "--text-only")])
+@pytest.mark.parametrize("args", [(), ("q6",), ("original", "--text-only"), ("original", "concise")])
 def test_nemochonk_launcher_refuses_an_unknown_argument(rig, args):
     tmp, hub, env = rig
     assert run("serve-nemochonk.sh", env, *args).returncode == 64
@@ -279,7 +285,7 @@ def boot(rig):
     (tmp / "mlx-pack" / "config.json").write_text("{}")
     return tmp, {**env, "PATH": f"{fakes}:{env['PATH']}", "NEMOCHONK_OMLX_BIN": str(fakes / "omlx"),
                  "FLASHNEXT_SPLASH_BIN": str(fakes / "splash"), "QWEN4_SPLASH_BIN": str(fakes / "splash"),
-                 "FLASHNEXT_BIN": str(fakes / "mlx-serve"), "FLASHNEXT_MODEL": str(tmp / "mlx-pack")}
+                 "FLASHNEXT_ROLLBACK_BIN": str(fakes / "mlx-serve"), "FLASHNEXT_MODEL": str(tmp / "mlx-pack")}
 
 
 def test_nemochonk_launcher_starts_the_pack_and_drops_the_omlx_settings_of_the_caller(boot):
@@ -298,9 +304,7 @@ LAUNCHERS = [("serve-flashnext.sh",), ("serve-flashnext-heretic.sh",), ("serve-q
 
 
 def start(env, script, *args):
-    """Start a launcher. The two older launchers are outside the copied folder, so they run from the repository."""
-    path = SRC / script if script.startswith("../") else Path(env["TEST_SRC"]) / script
-    return subprocess.run(["bash", str(path), *args], env=env, capture_output=True, text=True)
+    return run(script, env, *args)
 
 
 @pytest.mark.parametrize("command", LAUNCHERS)
@@ -412,3 +416,144 @@ def test_the_heretic_slot_of_qwen4_is_always_text_only(rig):
     tmp, hub, env = rig
     out = run("serve-qwen4-35b.sh", env, "heretic", "--print").stdout
     assert "--language-only" in out and "--mmproj" not in out
+
+
+# --- the standard of the launchers: slots, context, sampling, names, variables, version
+
+SAMPLING = {"temperature=1.0", "top_p=0.95", "top_k=20", "min_p=0", "presence_penalty=0", "frequency_penalty=0",
+            "repetition_penalty=1.0"}
+SPLASH_SLOTS = [("serve-flashnext.sh", "concise"), ("serve-flashnext.sh", "uncensored-concise"),
+                ("serve-qwen4-35b.sh", "original"), ("serve-qwen4-35b.sh", "concise"),
+                ("serve-qwen4-35b.sh", "uncensored-concise")]
+NAMES = {"serve-flashnext.sh": "flashnext", "serve-qwen4-35b.sh": "qwen4"}
+
+
+def words(env, script, *args):
+    out = run(script, env, *args, "--print")
+    assert out.returncode == 0, out.stderr
+    return shlex.split(out.stdout.splitlines()[-1])
+
+
+def values(command, option):
+    return [command[i + 1] for i, w in enumerate(command) if w == option]
+
+
+@pytest.mark.parametrize("script,slot", SPLASH_SLOTS)
+def test_each_splash_slot_declares_sampling_effort_and_a_stable_name(rig, script, slot):
+    tmp, hub, env = rig
+    command = words(env, script, slot)
+    assert set(values(command, "--sampling-default")) == SAMPLING
+    assert values(command, "--default-reasoning-effort") == ["xhigh" if "flashnext" in script else "high"]
+    assert values(command, "--served-model-name")[0] == f"{NAMES[script]}-{slot}"
+
+
+@pytest.mark.parametrize("script,old,new", [
+    ("serve-qwen4-35b.sh", "base", "original"), ("serve-qwen4-35b.sh", "reduced", "concise"),
+    ("serve-qwen4-35b.sh", "heretic", "uncensored-concise"), ("serve-flashnext.sh", "reduced", "concise"),
+    ("serve-flashnext.sh", "heretic", "uncensored-concise"), ("serve-nemochonk.sh", "base", "original")])
+def test_the_old_slot_names_still_work(rig, script, old, new):
+    tmp, hub, env = rig
+    assert words(env, script, old) == words(env, script, new)
+
+
+def test_concise_is_the_default_slot_of_flashnext_and_its_old_launcher_calls_it(rig):
+    tmp, hub, env = rig
+    assert words(env, "serve-flashnext.sh") == words(env, "serve-flashnext.sh", "concise")
+    assert words(env, "serve-flashnext-heretic.sh") == words(env, "serve-flashnext.sh", "uncensored-concise")
+    assert run("serve-flashnext-heretic.sh", env, "concise", "--print").returncode == 64
+
+
+@pytest.mark.parametrize("script,slot,label", [
+    ("serve-flashnext.sh", "original", "0/o"), ("serve-flashnext.sh", "uncensored", "2/u"),
+    ("serve-qwen4-35b.sh", "uncensored", "2/u"), ("serve-nemochonk.sh", "uncensored-concise", "3/uc")])
+def test_an_empty_slot_says_that_it_is_empty(rig, script, slot, label):
+    tmp, hub, env = rig
+    out = run(script, env, slot, "--print")
+    assert out.returncode == 64 and out.stdout == ""
+    assert f"slot {label} ({slot})" in out.stderr and "is empty" in out.stderr
+
+
+@pytest.mark.parametrize("script,slot", [*SPLASH_SLOTS, ("serve-nemochonk.sh", "concise")])
+def test_the_context_is_256k_and_a_larger_one_is_an_option(rig, script, slot):
+    tmp, hub, env = rig
+    def context(*args, **extra):
+        out = run(script, {**env, **extra}, slot, *args, "--print")
+        assert out.returncode == 0, out.stderr
+        if "nemochonk" in script:
+            return next(iter(json.loads(out.stdout.splitlines()[1])["models"].values()))["max_context_window"], out.stderr
+        return int(values(shlex.split(out.stdout), "--max-context")[0]), out.stderr
+    assert context() == (262144, "")
+    assert context("--context", "256k") == (262144, "")
+    for name, tokens in (("512k", 524288), ("1m", 1000000)):
+        got, warning = context("--context", name)
+        assert got == tokens
+        assert ("YaRN" in warning) == ("flashnext" in script)
+        assert ("not measured" in warning) == ((script, slot) != ("serve-flashnext.sh", "concise"))
+    driver = {"serve-flashnext.sh": "FLASHNEXT", "serve-qwen4-35b.sh": "QWEN4", "serve-nemochonk.sh": "NEMOCHONK"}[script]
+    assert context(**{f"{driver}_CONTEXT": "512k"})[0] == 524288
+    assert context("--context", "256k", **{f"{driver}_CONTEXT": "512k"})[0] == 262144
+    for bad in (["--context", "2m"], ["--context"], ["--context", "0"], ["--context", "1048577"]):
+        assert run(script, env, slot, *bad, "--print").returncode == 64
+
+
+def test_the_older_context_forms_still_work(rig):
+    tmp, hub, env = rig
+    assert values(words(env, "serve-flashnext.sh", "512k"), "--max-context") == ["524288"]
+    assert values(words({**env, "QWEN4_SPLASH_CTX": "131072"}, "serve-qwen4-35b.sh", "base"), "--max-context") == ["131072"]
+
+
+@pytest.mark.parametrize("script,args,new,old", [
+    ("serve-flashnext.sh", (), "FLASHNEXT", "FLASHNEXT_SPLASH"),
+    ("serve-flashnext.sh", ("uncensored-concise",), "FLASHNEXT", "FLASHNEXT_HERETIC"),
+    ("serve-qwen4-35b.sh", ("concise",), "QWEN4", "QWEN4_SPLASH")])
+def test_the_variables_have_one_name_per_driver_and_the_older_names_work(rig, script, args, new, old):
+    tmp, hub, env = rig
+    old_env = {**env, f"{old}_HOST": "10.0.0.1", f"{old}_PORT": "9001"}
+    command = words(old_env, script, *args)
+    assert values(command, "--host") == ["10.0.0.1"] and values(command, "--port") == ["9001"]
+    command = words({**old_env, f"{new}_HOST": "10.0.0.2", f"{new}_PORT": "9002", f"{new}_BIN": "/opt/s"}, script, *args)
+    assert values(command, "--host") == ["10.0.0.2"] and values(command, "--port") == ["9002"] and command[0] == "/opt/s"
+
+
+def test_nemochonk_answers_only_on_this_machine(rig):
+    tmp, hub, env = rig
+    assert values(words({**env, "NEMOCHONK_HOST": "localhost"}, "serve-nemochonk.sh", "original"), "--host") == ["localhost"]
+    out = run("serve-nemochonk.sh", {**env, "NEMOCHONK_HOST": "0.0.0.0"}, "original", "--print")
+    assert out.returncode == 64 and "API key" in out.stderr
+
+
+@pytest.mark.parametrize("command", LAUNCHERS)
+def test_each_launcher_refuses_another_engine_version(boot, command):
+    tmp, env = boot
+    out = start({**env, "FAKE_VERSION": "9.9.9"}, *command)
+    if command[0] == "../serve-flashnext-splash.sh":  # a campaign that sets the binary there chooses the version
+        assert out.returncode == 0, out.stderr
+        return
+    assert out.returncode == 65 and "9.9.9" in out.stderr and "started" not in out.stdout
+    driver = {"serve-qwen4-35b.sh": "QWEN4", "serve-nemochonk.sh": "NEMOCHONK",
+              "../serve-flashnext-daily-driver.sh": "FLASHNEXT_ROLLBACK"}.get(command[0], "FLASHNEXT")
+    assert start({**env, "FAKE_VERSION": "9.9.9", f"{driver}_VERSION": "9.9.9"}, *command).returncode == 0
+
+
+@pytest.mark.parametrize("command", LAUNCHERS)
+def test_the_printed_command_can_be_copied(rig, command):
+    tmp, hub, env = rig
+    root = str(tmp / "my drivers")
+    env = {**env, "RIG_DRIVERS_ROOT": root, "FLASHNEXT_BIN": "/opt/my engine/bin", "QWEN4_BIN": "/opt/my engine/bin",
+           "NEMOCHONK_BIN": "/opt/my engine/bin"}
+    out = start(env, *command, "--print")
+    assert "/opt/my engine/bin" in shlex.split(out.stdout.splitlines()[-1]), out.stderr
+
+
+def test_the_rollback_declares_its_sampling_and_takes_the_context_option(rig):
+    tmp, hub, env = rig
+    def command(*args):
+        out = start(env, "../serve-flashnext-daily-driver.sh", *args, "--print")
+        return out.returncode, shlex.split(out.stdout), out.stderr
+    code, daily, warning = command()
+    assert code == 0 and warning == ""
+    assert (values(daily, "--temp"), values(daily, "--top-p"), values(daily, "--top-k")) == (["1.0"], ["0.95"], ["20"])
+    assert command("--context", "256k")[1] == daily
+    assert command("--context", "512k")[1] == command("512k")[1] and "YaRN" in command("--context", "512k")[2]
+    code, _, error = command("--context", "1m")
+    assert code == 64 and "1m" in error

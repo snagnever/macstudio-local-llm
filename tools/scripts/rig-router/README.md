@@ -6,11 +6,11 @@ Splash or LM Studio on the rig, or to ChatGPT through the subscription. It start
 
 | Name | Order |
 | --- | --- |
-| `any` | Flash-Next, Qwen4 `reduced`, GPT-6.1 Terra |
+| `any` | Flash-Next, Qwen4 `concise`, GPT-6.1 Terra |
 | `any-fast` | the same; when 4 of its requests are running, the next one goes to Terra |
-| `light` | Flash-Next, Qwen4 `reduced`, GPT-6 Luna |
-| `local`, `vision-local` | Flash-Next, Qwen4 `reduced`, then an error; never the cloud |
-| `uncensored` | the `heretic` variant that runs, then an error; never the cloud |
+| `light` | Flash-Next, Qwen4 `concise`, GPT-6 Luna |
+| `local`, `vision-local` | Flash-Next, Qwen4 `concise`, then an error; never the cloud |
+| `uncensored` | the uncensored variant that runs (Flash-Next on 8586, Qwen4 on 8587), then an error; never the cloud |
 | `vision` | Terra |
 | `embed` | nomic in LM Studio, then an error |
 | `qwen-flash-next`, `qwen4`, `qwen-flash-next-heretic`, `qwen4-heretic` | only that local model |
@@ -184,11 +184,11 @@ LiteLLM 1.114.2, Splash 1.8.2, Flash-Next with images, the real ChatGPT login:
 - 5 requests to `any-fast` at the same time: 4 on Flash-Next, 1 on Terra;
 - with Flash-Next stopped, `any` went to Terra and `light` to Luna; `local`, `vision-local` and `qwen-flash-next` gave an
   error;
-- with Qwen4 `reduced` in place of Flash-Next: `any`, `local`, `light` and `qwen4` answered with Qwen4, `any` made a tool
+- with Qwen4 `concise` in place of Flash-Next: `any`, `local`, `light` and `qwen4` answered with Qwen4, `any` made a tool
   call, `any` and `vision-local` named the color of two images, and the Anthropic format worked. `qwen-flash-next` gave
   an error. Of 6 requests to `any-fast` at the same time, 4 went to Qwen4 and 2 to Terra;
 - Pi and Hermes: a file read with a tool, an image, and Terra;
-- wired memory with the projector: 45 GB for Qwen4 `reduced`, 77 GB for Flash-Next. The swap did not grow.
+- wired memory with the projector: 45 GB for Qwen4 `concise`, 77 GB for Flash-Next. The swap did not grow.
 
 LiteLLM puts the prompt of the Codex CLI ("You are Codex...") before the system prompt of the app in each request for
 ChatGPT: about 1,600 input tokens. Three simple answers were correct. The router keeps this default (decision of

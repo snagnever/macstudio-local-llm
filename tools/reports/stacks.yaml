@@ -104,7 +104,7 @@ drivers:
         original:
           name: Qwen4-35B-A3B base
           weights: q4-q8
-          launch: "~/rig-drivers/serve-qwen4-35b.sh base"
+          launch: "~/rig-drivers/serve-qwen4-35b.sh original"
           port: 8585
           effort: {value: high, origin: default of the launcher}
           sampling: {value: *vendor, origin: launcher}
@@ -115,7 +115,7 @@ drivers:
           name: Kvark Sparkle 2.1 fine-tune
           weights: q4-kvark
           lora: Kvark LoRA merged into the weights
-          launch: "~/rig-drivers/serve-qwen4-35b.sh reduced"
+          launch: "~/rig-drivers/serve-qwen4-35b.sh concise"
           port: 8585
           effort: {value: high, origin: default of the launcher}
           sampling: {value: *vendor, origin: launcher}
@@ -128,7 +128,7 @@ drivers:
           weights: q4-heretic
           lora: kvark
           no_safety: true
-          launch: "~/rig-drivers/serve-qwen4-35b.sh heretic"
+          launch: "~/rig-drivers/serve-qwen4-35b.sh uncensored-concise"
           port: 8587
           effort: {value: high, origin: default of the launcher}
           sampling: {value: *vendor, origin: launcher}
@@ -170,10 +170,10 @@ drivers:
           pack: rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8
           pack_note: built on this rig from the ukisai pack
           daily: true
-          launch: "~/rig-drivers/serve-flashnext.sh"
+          launch: "~/rig-drivers/serve-flashnext.sh concise"
           port: 8585
           effort: {value: xhigh, origin: default of the launcher}
-          sampling: {value: *vendor, origin: Splash default}
+          sampling: {value: *vendor, origin: launcher}
           speed:
             # The prefill is prompt_tps of the cold scenario in the t8k-262144-t1.0-bh*.jsonl files beside the source.
             - {context: 256K, prefill_tps: 772, cold_ttft_s: 332.2, decode_tps: 117.4, engine: Splash 1.8.2, effort: xhigh, source: [bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md, bench/flashnext-lora-uncensored-2026-12/results/t8k-262144-t1.0-bh1.jsonl, bench/flashnext-lora-uncensored-2026-12/results/t8k-262144-t1.0-bh4.jsonl, bench/flashnext-lora-uncensored-2026-12/results/t8k-262144-t1.0-bh5.jsonl]}
@@ -188,7 +188,7 @@ drivers:
           pack_note: the files of slot 1/c
           lora: heretic2
           no_safety: true
-          launch: "~/rig-drivers/serve-flashnext-heretic.sh"
+          launch: "~/rig-drivers/serve-flashnext.sh uncensored-concise"
           port: 8586
           effort: {value: xhigh, origin: default of the launcher}
           sampling: {value: *vendor, origin: launcher}
@@ -206,10 +206,8 @@ drivers:
         # but mlx-serve with no effort in the request did not think on the base pack with the same template default
         # (bench/swift15-flashnext-2026-10/plan.md, section 3). No record states what this pack does.
         effort: {value: not recorded, origin: not set by the launcher}
-        # bench/swift15-flashnext-2026-10/plan.md reads temperature, top_p and top_k in the generation_config.json of the
-        # pack. No record says that mlx-serve applies that file when a request has no sampling.
-        sampling: {value: not recorded, origin: "not set by the launcher; the generation_config.json of the pack holds temperature 1.0, top_p 0.95, top_k 20"}
-        note: The speed tests sent effort `xhigh` and their sampling in each request, so those values are known for the tests and not for the launcher.
+        sampling: {value: "temperature 1.0, top_p 0.95, top_k 20", origin: launcher}
+        note: The speed tests sent effort `xhigh` in each request. mlx-serve has no option for a default effort.
         # The cited report has no prefill column. The prefill is the median `prompt_tps` of the `cold` scenario in the
         # records beside it, w1z-{32768,131072,262144}-t1.0-e1.jsonl: 790.0 (3 runs), 758.1 (3 runs) and 731.8 (1 run).
         # The same records hold reasoning_effort xhigh, sent in each request.
