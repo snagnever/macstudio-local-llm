@@ -16,7 +16,7 @@ def _print(*args, extra=None):
 
 def test_daily_default_is_swift15_pack():
     # Promovido pela campanha bench/swift15-flashnext-2026-10 (G1, G2 e G3 passam).
-    assert SWIFT in _print()
+    assert "/rig-drivers/flashnext/weights/" + SWIFT + " " in _print()
 
 
 def test_model_override_still_wins():

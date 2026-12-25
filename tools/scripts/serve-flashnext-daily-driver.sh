@@ -3,7 +3,8 @@
 # Since 2026-11-12 the daily driver is serve-flashnext-splash.sh (Splash, port 8585; release 1.8.2 since 2026-12-17,
 # bench/flashnext-ngram-q8-2026-12); this script was the daily driver from 2026-10-11 to 2026-11-12.
 # Promoted by bench/swift15-flashnext-2026-10 (2026-10-11): same quality as the iQ-MLX-4.7bpw pack, 2-3x less
-# thinking time. Rollback: FLASHNEXT_MODEL=<cache>/ddalcu-Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw-dafff5c...
+# thinking time. The iQ-MLX pack was deleted from the rig on 2026-12-23. The weights are in ~/rig-drivers
+# (docs/official-drivers.md); to use another pack, set FLASHNEXT_MODEL=<folder>.
 # Runtime 26.10.3 since 2026-10-24 (bench/stack-updates-2026-10, Task 1): T_turno 1.00/1.02/0.93 x 26.10.1 at
 # 32K/128K/256K, tool calls 20/20. It applies frequency_penalty (#912): clients that send 1 get degenerate
 # final answers, so send 0. Rollback: FLASHNEXT_BIN=$HOME/.local/opt/qwen38/mlx-serve-v26.10.1/mlx-serve
@@ -35,7 +36,7 @@ for arg in "$@"; do
 done
 
 BIN="${FLASHNEXT_BIN:-$HOME/.local/opt/qwen38/mlx-serve-v26.10.3/mlx-serve}"
-MODEL="${FLASHNEXT_MODEL:-$HOME/.cache/local-llms/qwen3.8-prefix-cache/Dankpaws-Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw-13839b7191e0973ff9fea58232267c395b76c6c0}"
+MODEL="${FLASHNEXT_MODEL:-${RIG_DRIVERS_ROOT:-$HOME/rig-drivers}/flashnext/weights/Dankpaws-Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw-13839b7191e0973ff9fea58232267c395b76c6c0}"
 HOST="${FLASHNEXT_HOST:-0.0.0.0}"
 PORT="${FLASHNEXT_PORT:-11234}"
 MAX_CONCURRENT="${FLASHNEXT_MAX_CONCURRENT:-}"

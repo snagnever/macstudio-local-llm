@@ -81,6 +81,19 @@ def test_weight_files_refuse_rm(rig):
     assert weight.is_file()
 
 
+def test_mlx_rollback_pack_is_complete_and_its_ngram_table_refuses_rm(rig):
+    """The pack of serve-flashnext-daily-driver.sh: every shard, and a table that is a .bin file."""
+    tmp, hub, env = rig
+    pack = [r for r in rows() if r[1] == "Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw"]
+    names = {r[3] for r in pack}
+    assert {"config.json", "ngram_table.bin", "model.safetensors.index.json", "chat_template.jinja"} <= names
+    assert len([n for n in names if n.startswith("model-0")]) == 100
+    run("install.sh", env)
+    table = next(tmp / "rd" / r[0] for r in pack if r[3] == "ngram_table.bin")
+    assert subprocess.run(["rm", "-f", str(table)], capture_output=True).returncode != 0
+    assert table.is_file()
+
+
 def test_link_cache_rebuilds_a_deleted_cache(rig):
     tmp, hub, env = rig
     run("install.sh", env)

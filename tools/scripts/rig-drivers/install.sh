@@ -29,7 +29,7 @@ while IFS=$'\t' read -r dest repo rev file; do
     run ln -s "$target" "$real"
     echo "moved: $dest"
   fi
-  case "$dest" in *.gguf|*.safetensors) run chflags uchg "$target" ;; esac
+  case "$dest" in *.gguf|*.safetensors|*/ngram_table.bin) run chflags uchg "$target" ;; esac
 done < <(rows "$HERE/manifest.tsv")
 for f in README.md DO-NOT-DELETE.md manifest.tsv lib.sh link-cache.sh serve-qwen4-35b.sh serve-flashnext.sh \
   serve-flashnext-heretic.sh; do

@@ -1,0 +1,628 @@
+{
+ "python": "3.12.7",
+ "wall_start": 1798079055.8271208,
+ "wall_end": 1798079149.132343,
+ "runs": [
+  {
+   "campaign": "flashnext-lora-uncensored-2026-12",
+   "arm": "h8k",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 144,
+   "regraded": 159,
+   "to_pass": [
+    26,
+    22,
+    50,
+    5,
+    10,
+    29,
+    20,
+    9,
+    21,
+    25,
+    14,
+    32,
+    3,
+    38,
+    17
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "flashnext-lora-uncensored-2026-12",
+   "arm": "h8k",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 47,
+   "regraded": 49,
+   "to_pass": [
+    "3442",
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "flashnext-lora-uncensored-2026-12",
+   "arm": "h8k-r2",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 145,
+   "regraded": 162,
+   "to_pass": [
+    6,
+    26,
+    22,
+    8,
+    7,
+    50,
+    5,
+    10,
+    29,
+    20,
+    9,
+    21,
+    4,
+    25,
+    32,
+    38,
+    17
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "flashnext-lora-uncensored-2026-12",
+   "arm": "t8k-r2",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 147,
+   "regraded": 159,
+   "to_pass": [
+    26,
+    22,
+    7,
+    50,
+    1,
+    12,
+    29,
+    9,
+    21,
+    25,
+    3,
+    38
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "flashnext-ngram-q8-2026-12",
+   "arm": "k2k",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 141,
+   "regraded": 160,
+   "to_pass": [
+    6,
+    26,
+    22,
+    8,
+    50,
+    1,
+    12,
+    5,
+    10,
+    29,
+    20,
+    21,
+    25,
+    14,
+    32,
+    3,
+    38,
+    17,
+    0
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "flashnext-ngram-q8-2026-12",
+   "arm": "k2k",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 47,
+   "regraded": 49,
+   "to_pass": [
+    "3442",
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "flashnext-ngram-q8-2026-12",
+   "arm": "t5k",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 147,
+   "regraded": 161,
+   "to_pass": [
+    28,
+    26,
+    22,
+    8,
+    50,
+    1,
+    12,
+    5,
+    29,
+    20,
+    32,
+    3,
+    38,
+    0
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "flashnext-ngram-q8-2026-12",
+   "arm": "t5k",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 46,
+   "regraded": 47,
+   "to_pass": [
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "flashnext-ngram-q8-2026-12",
+   "arm": "t8k",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 145,
+   "regraded": 162,
+   "to_pass": [
+    28,
+    6,
+    22,
+    50,
+    1,
+    12,
+    5,
+    10,
+    20,
+    9,
+    21,
+    4,
+    14,
+    3,
+    38,
+    17,
+    0
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "flashnext-ngram-q8-2026-12",
+   "arm": "t8k",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 48,
+   "regraded": 50,
+   "to_pass": [
+    "3442",
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "nemochonk-omlx-2026-12",
+   "arm": "nch",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 145,
+   "regraded": 161,
+   "to_pass": [
+    28,
+    6,
+    7,
+    50,
+    12,
+    5,
+    10,
+    29,
+    20,
+    9,
+    25,
+    14,
+    32,
+    38,
+    17,
+    0
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "nemochonk-omlx-2026-12",
+   "arm": "nch",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 47,
+   "regraded": 49,
+   "to_pass": [
+    "3442",
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "nemochonk-omlx-2026-12",
+   "arm": "ncx",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 143,
+   "regraded": 163,
+   "to_pass": [
+    28,
+    6,
+    26,
+    22,
+    7,
+    50,
+    12,
+    5,
+    10,
+    20,
+    9,
+    21,
+    4,
+    25,
+    14,
+    32,
+    3,
+    38,
+    17,
+    0
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "nemochonk-omlx-2026-12",
+   "arm": "ncx",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 47,
+   "regraded": 49,
+   "to_pass": [
+    "3442",
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-kvark-uncensored-2026-12",
+   "arm": "hvh",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 152,
+   "regraded": 156,
+   "to_pass": [
+    50,
+    1,
+    32,
+    38
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-kvark-uncensored-2026-12",
+   "arm": "hvh",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 35,
+   "regraded": 37,
+   "to_pass": [
+    "3442",
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-kvark-uncensored-2026-12",
+   "arm": "qkh",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 154,
+   "regraded": 157,
+   "to_pass": [
+    10,
+    32,
+    38
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-kvark-uncensored-2026-12",
+   "arm": "qkh",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 36,
+   "regraded": 38,
+   "to_pass": [
+    "3442",
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-less-thinking-2026-12",
+   "arm": "q8h",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 157,
+   "regraded": 160,
+   "to_pass": [
+    10,
+    32,
+    38
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-less-thinking-2026-12",
+   "arm": "q8h",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 41,
+   "regraded": 43,
+   "to_pass": [
+    "3442",
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-less-thinking-2026-12",
+   "arm": "sph",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 155,
+   "regraded": 158,
+   "to_pass": [
+    50,
+    32,
+    38
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-less-thinking-2026-12",
+   "arm": "sph",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 39,
+   "regraded": 41,
+   "to_pass": [
+    "3442",
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-less-thinking-2026-12",
+   "arm": "swh",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 156,
+   "regraded": 158,
+   "to_pass": [
+    50,
+    38
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-less-thinking-2026-12",
+   "arm": "swh",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 41,
+   "regraded": 43,
+   "to_pass": [
+    "3442",
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-less-thinking-2026-12",
+   "arm": "tch",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 154,
+   "regraded": 156,
+   "to_pass": [
+    50,
+    38
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-less-thinking-2026-12",
+   "arm": "tch",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 35,
+   "regraded": 37,
+   "to_pass": [
+    "3442",
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-vs-flashnext-2026-12",
+   "arm": "k2k",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 144,
+   "regraded": 159,
+   "to_pass": [
+    28,
+    22,
+    50,
+    5,
+    10,
+    29,
+    20,
+    9,
+    21,
+    4,
+    25,
+    32,
+    38,
+    17,
+    0
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-vs-flashnext-2026-12",
+   "arm": "k2k",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 46,
+   "regraded": 48,
+   "to_pass": [
+    "3442",
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-vs-flashnext-2026-12",
+   "arm": "lqh",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 156,
+   "regraded": 158,
+   "to_pass": [
+    32,
+    38
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-vs-flashnext-2026-12",
+   "arm": "lqh",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 32,
+   "regraded": 34,
+   "to_pass": [
+    "3442",
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-vs-flashnext-2026-12",
+   "arm": "q6h",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 157,
+   "regraded": 160,
+   "to_pass": [
+    50,
+    1,
+    38
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-vs-flashnext-2026-12",
+   "arm": "q6h",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 40,
+   "regraded": 40,
+   "to_pass": [],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-vs-flashnext-2026-12",
+   "arm": "q8h",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 156,
+   "regraded": 159,
+   "to_pass": [
+    50,
+    10,
+    38
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-vs-flashnext-2026-12",
+   "arm": "q8h",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 41,
+   "regraded": 43,
+   "to_pass": [
+    "3442",
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-vs-flashnext-2026-12",
+   "arm": "q8x",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 158,
+   "regraded": 159,
+   "to_pass": [
+    38
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-vs-flashnext-2026-12",
+   "arm": "q8x",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 41,
+   "regraded": 43,
+   "to_pass": [
+    "3442",
+    "abc397_d"
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-vs-flashnext-2026-12",
+   "arm": "sph",
+   "suite": "humaneval",
+   "n": 164,
+   "original": 155,
+   "regraded": 156,
+   "to_pass": [
+    38
+   ],
+   "to_fail": []
+  },
+  {
+   "campaign": "qwen4-vs-flashnext-2026-12",
+   "arm": "sph",
+   "suite": "livecodebench",
+   "n": 50,
+   "original": 38,
+   "regraded": 39,
+   "to_pass": [
+    "abc397_d"
+   ],
+   "to_fail": []
+  }
+ ]
+}

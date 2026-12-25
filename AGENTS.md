@@ -208,6 +208,11 @@ Each main driver of the rig has three slots: **base**, **reduced thinking**, and
 and is the place to record a change of slot. A new main driver needs the three slots, or a recorded reason for
 each gap.
 
+The data of the slots is in the `drivers` block of `tools/reports/stacks.yaml`: change a slot there.
+`uv run tools/reports/drivers.py` writes `reports/official-drivers.html` and the tables of `docs/official-drivers.md`
+from it. Do not edit the text between the `drivers:` markers of that document by hand. The CI check
+`.github/workflows/reports.yml` fails when the page or a table is stale.
+
 The weights of the slots are in `~/rig-drivers/` on the rig, with launchers beside them. The source of the
 launchers is `tools/scripts/rig-drivers/`; `install.sh` there moves the files of `manifest.tsv` out of the
 Hugging Face cache and leaves a symbolic link in the cache for each.

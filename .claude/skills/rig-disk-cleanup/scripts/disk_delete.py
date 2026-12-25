@@ -6,8 +6,10 @@ usage: disk_delete.py --scan scan.json CODE [CODE ...] [--do] [--max-age-h 6] [-
 Checks again before each deletion, and refuses the code when one fails:
   * the scan is from this host and younger than --max-age-h;
   * the code is A or M (never N), the path still exists, and it is under ~/.cache, ~/.local/share, ~/.local/opt,
-    ~/.lmstudio or ~/.ollama (Docker Desktop data is never deleted here);
-  * the path is not in the keep file and no running process or open file uses it now.
+    ~/.lmstudio or ~/.ollama (Docker Desktop data is never deleted here); an engine cache must instead be a run's
+    cache folder (bench/<campaign>/logs/{omlx,mtplx}/<run>/) or a default engine cache in the home, and not live;
+  * the path is not in the keep file, not an official driver (rig-drivers/manifest.tsv), and no running process
+    or open file uses it now.
 A Hugging Face model in the shared layout also loses the hub/blobs files that only it uses, with their .refs and
 .lock files. Prints the free space before and after.
 """
@@ -23,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rdc  # noqa: E402
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DRIVERS_MANIFEST = os.path.join(SKILL_DIR, "../../../tools/scripts/rig-drivers/manifest.tsv")
 
 
 def check(c: dict, home: str, keep: list, cmds: list, opened: set) -> str:
@@ -32,6 +35,14 @@ def check(c: dict, home: str, keep: list, cmds: list, opened: set) -> str:
         return "category N (keep)"
     if c["kind"] == "docker":
         return "Docker Desktop data: use Docker Desktop (Troubleshoot > Clean / Purge data)"
+    if c["kind"] == "engine-cache":
+        for p in c["paths"]:
+            if not rdc.is_engine_cache(p, home):
+                return "not an engine cache folder: " + p
+            why = rdc.cache_hold(p, home, keep, cmds, opened) if os.path.isdir(p) else ""
+            if why:
+                return "%s (%s)" % (why, p)
+        return "" if any(os.path.isdir(p) for p in c["paths"]) else "already gone"
     roots = [os.path.join(os.path.realpath(home), r) + "/" for r in rdc.DELETE_ROOTS]
     for p in [c["path"]] + c["paths"]:
         if not any(os.path.realpath(p).startswith(r) for r in roots):
@@ -59,6 +70,10 @@ def plan(c: dict, home: str) -> list:
     if c["kind"] == "orphan-blobs":
         paths = [p for p in c["paths"] if os.path.lexists(p)]
         return paths + [p + ext for p in paths for ext in (".refs", ".lock") if os.path.lexists(p + ext)]
+    if c["kind"] == "engine-cache":
+        paths = [p for p in c["paths"] if os.path.isdir(p)]
+        # The engine expects its default folder: empty it instead of removing it.
+        return [os.path.join(p, x) for p in paths for x in sorted(os.listdir(p))] if c["path"] in paths else paths
     paths = [c["path"]]
     if c["kind"] == "hf-model":
         for b in sorted(rdc.exclusive_shared_blobs([c["path"]], home)):
@@ -73,6 +88,7 @@ def main(argv=None) -> int:
     ap.add_argument("--do", action="store_true", help="delete; without it, only print the plan")
     ap.add_argument("--max-age-h", type=float, default=6)
     ap.add_argument("--keep", default=os.path.join(SKILL_DIR, "keep.txt"))
+    ap.add_argument("--drivers-manifest", default=DRIVERS_MANIFEST, help="manifest.tsv of the official drivers")
     ap.add_argument("--home", default=os.path.expanduser("~"), help="real home; the scan must match it")
     ap.add_argument("--no-proc", action="store_true", help="skip ps and lsof (tests)")
     a = ap.parse_args(argv)
@@ -93,7 +109,7 @@ def main(argv=None) -> int:
     if unknown:
         print("refused: unknown codes " + " ".join(unknown))
         return 2
-    keep = rdc.load_keep(a.keep)
+    keep = rdc.driver_keep(home, a.drivers_manifest) + rdc.load_keep(a.keep)
     cmds, opened, _ = rdc.running(a.no_proc)
     free0, _ = rdc.disk_free(home)
     print("free before: " + rdc.gb(free0))

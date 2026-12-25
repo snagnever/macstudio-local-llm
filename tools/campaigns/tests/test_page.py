@@ -73,7 +73,7 @@ def test_page_has_light_and_dark_tokens(page):
 def test_site_index_links_the_dashboard():
     html = (REPO / "reports" / "index.html").read_text(encoding="utf-8")
     nav = re.search(r'<nav class="jump".*?</nav>', html, re.S).group(0)
-    assert re.findall(r'<a href="(#[^"]+)"', nav)[0] == "#campaigns"
+    assert re.findall(r'<a href="(#[^"]+)"', nav)[:2] == ["#drivers", "#campaigns"]
     section = re.search(r'<section class="block" id="campaigns">.*?</section>', html, re.S)
     assert section and 'href="campaigns.html"' in section.group(0)
     assert html.index('id="campaigns"') < html.index('id="flashnext"')
