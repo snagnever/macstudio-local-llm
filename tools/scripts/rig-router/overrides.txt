@@ -1,0 +1,3 @@
+# Packages that the lock leaves out. litellm-proxy is an optional compiled server (53 MB) that the router does not
+# start, and a compiled file cannot be compared with its source.
+litellm-proxy ; sys_platform == "never"

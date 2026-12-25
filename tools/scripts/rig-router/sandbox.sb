@@ -1,0 +1,13 @@
+; macOS sandbox of the router. The service has its own account; this profile adds two limits to that account:
+; no file under /Users is readable, and the network reaches only this machine and HTTPS servers.
+; Parameters: STATE = the state directory (the only writable one). HTTPS = the remote address filter: "*:443", or
+; "localhost:443" in the tests, which keeps every connection on this machine.
+(version 1)
+(allow default)
+(deny file-write*)
+(allow file-write* (subpath (param "STATE")) (literal "/dev/null") (literal "/dev/dtracehelper") (literal "/dev/tty"))
+(deny file-read-data (subpath "/Users") (subpath "/Volumes"))
+(allow file-read-data (subpath (param "PYTHON")))
+(deny network-outbound)
+(allow network-outbound (remote ip "localhost:*") (remote ip (param "HTTPS")) (literal "/private/var/run/mDNSResponder"))
+(deny process-exec (literal "/usr/bin/security") (literal "/usr/bin/osascript") (literal "/usr/bin/ssh") (literal "/usr/bin/sudo"))

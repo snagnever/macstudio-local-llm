@@ -1,0 +1,2 @@
+# Input of requirements.lock. Change the version only after audit.py passes for it.
+litellm[proxy]==1.114.2

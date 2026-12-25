@@ -18,6 +18,9 @@ NemoChonk-Nano has slots too, but its packs are not in this folder and have no l
 The rig serves one model at a time. Stop the running server before you start another slot. Flash-Next slot 3/uc uses
 port 8586, the other slots use 8585. Slot 3/uc of each driver has no safety behavior.
 
+Slots 0/o and 1/c start with their vision projector and read images. `--text-only` starts them without it. Slot 3/uc
+reads text only.
+
 The rollback driver of Flash-Next has no slot: Swift 1.5 in MLX, for mlx-serve on port 11234. Start it with
 `tools/scripts/serve-flashnext-daily-driver.sh` of the repository.
 
