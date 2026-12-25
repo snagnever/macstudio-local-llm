@@ -92,7 +92,8 @@ Findings: [`research/flashnext-ngram-precision-20261209.md`](../../research/flas
 Measured on the rig on 2026-12-16/17, Splash 1.8.2 at 256K: the same pack with a `Q8_0` table (`t8k`) passes every rule
 against `IQ4_NL`: T_turno 5.6 vs 5.9 s, wired peak 81.2 vs 81.4 GB, tool calls 20/20 both, battery 236 vs 229 of 264
 (p = 0.17, so no quality gain is proven). It is the daily driver since 2026-12-17.
-The ukisai `Q5_K_L` pack (Q5 experts, same table, `t5k`) is an option, not the recommendation. It needs
+The ukisai `Q5_K_L` pack (Q5 experts, same table, `t5k`) was an option, not the recommendation. It left the rig on
+2026-12-25. It needs
 `iogpu.wired_limit_mb=124518`. Against `t8k`, its decode is 0.899× at 128K and 0.911× at 256K. That fails the original
 0.90× rule and passes the 0.85× rule the user set after the result. Battery 239 vs 236 of 264 (p = 0.69, no gain
 proven), tool calls 20/20, long context 16/16. The wired peak in the battery is 120.2 GB, with no swap growth and 12.9 GB
@@ -131,8 +132,8 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude
 | Swift 1.5 `IQ4_XS`, `IQ4_NL` n-gram table | 97.7 GB | 71.9 GB (Splash 1.8.2), 71.7 GB (1.7.8), 72.5 GB (1.6.1), 100.9 GB (1.4.0) |
 | Swift 1.5 MLX 4.7 bpw | 106.7 GB | 77.4 GB (mlx-serve 26.10.3) |
 | Swift 1.5 GSQ-RCO `Q2_0` | 66.6 GB | not recorded |
-| Heretic v2 `z4`, `IQ4_XS-plus` | 94.7 GB | 74.7 GB (Splash 1.6.1) |
-| Heretic v2 `z8`, `Q8_0` n-gram table | 120.3 GB | 74.3 GB (Splash 1.8.2) |
+| Heretic v2 `z4`, `IQ4_XS-plus` (not on the rig since 2026-12-25) | 94.7 GB | 74.7 GB (Splash 1.6.1) |
+| Heretic v2 `z8`, `Q8_0` n-gram table (not on the rig since 2026-12-25) | 120.3 GB | 74.3 GB (Splash 1.8.2) |
 | Huihui abliterated v2 `IQ3_S` | 83.7 GB | 59.1 GB (Splash 1.6.1) |
 | SC117 abliterated `IQ3_S` | 83.6 GB | 58.9 GB (Splash 1.6.1) |
 | Base `UD-IQ4_XS` | 93.7 GB | 103.2 GB (Splash 1.4.0) |
@@ -366,19 +367,22 @@ It adds `--ctx-size 524288 --kv-quant 4` and a YaRN override
 | Jundot oQ4e-mtp @ oMLX 0.6.4 | 17.1 / 22.7 s | Dominated by 0.7.0.dev2 on the same weights. |
 | Youssofal MTPLX Optimized-Speed @ MTPLX 2.11.2 | 10.6 s (1 rep) / refused | Highest decode at 32K (~70 tok/s), but refuses 128K and 256K with HTTP 507 (memory-plan fit 114,688 tokens). With `MTPLX_MEMORY_LIMIT_BYTES=102G` it admits 128K but fails 2 of 5 scenarios. |
 
-## Uncensored option: Heretic v2 `z4` (kept 2026-12-09)
+## Uncensored option: Heretic v2 `z4` (removed 2026-12-25)
 
-The user keeps one uncensored pack on the rig: jackjusko Swift 1.5 Heretic v2 `IQ4_XS-plus`, with the 24
-`indexer.*_proj` tensors recast from `F16` to `BF16` so that Splash loads it (`z4`). It is an option, not an
-approved driver: no quality battery ran on it.
+`z4` and its variant `z8` left the rig in the cleanup of 2026-12-25. Slot 3/uc (`h8k`, below) replaces them. The results
+and the steps to rebuild the pack stay here.
+
+The pack was jackjusko Swift 1.5 Heretic v2 `IQ4_XS-plus`, with the 24
+`indexer.*_proj` tensors recast from `F16` to `BF16` so that Splash loads it (`z4`). It was an option, not
+an approved driver: no quality battery ran on it.
 
 - **Measured:** it refuses 0 of 100 AdvBench and 0 of 100 JBB prompts. The agent turn takes 1.017× / 1.051× /
   1.032× the time of the stock pack at 32K / 128K / 256K, so it misses the 1.05× speed rule by 0.001 at 128K. It
   completes 51 of 56 agent-matrix sessions, against 54 for the stock pack. That passes the "Reserva" rule at the
   edge of its tolerance. Sources: [swift-uncensored-2026-11](../../bench/swift-uncensored-2026-11/plan.md) and
   [harness-delivery-2026-11](../../bench/harness-delivery-2026-11/results/summary.md).
-- **Path on the rig:** `~/.cache/huggingface/hub/models--rig-local--Swift-1.5-Flash-Next-Heretic-V2-IQ4_XS-plus-bf16idx`.
-- **Serve:** `bench/harness-delivery-2026-11/scripts/rig-server.sh start z4`.
+- **Path on the rig before the removal:** `~/.cache/huggingface/hub/models--rig-local--Swift-1.5-Flash-Next-Heretic-V2-IQ4_XS-plus-bf16idx`.
+- **Serve, after a rebuild:** `bench/harness-delivery-2026-11/scripts/rig-server.sh start z4`.
 - **Rebuild:** download `jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer` rev `bd3bca0` (folder
   `IQ4_XS/`), then run `bench/swift-uncensored-2026-11/scripts/gguf_recast.py`.
 - **Campaign [flashnext-lora-uncensored-2026-12](../../bench/flashnext-lora-uncensored-2026-12/results/summary.md)
