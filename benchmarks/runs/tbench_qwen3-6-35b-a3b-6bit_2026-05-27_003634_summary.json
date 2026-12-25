@@ -1,0 +1,14 @@
+{
+  "run_name": "tbench_qwen3-6-35b-a3b-6bit_2026-05-27_003634",
+  "benchmark": "tbench",
+  "model": "qwen3.6-35b-a3b@6bit",
+  "score": 0.2809,
+  "score_pct": "28.1%",
+  "correct": 25,
+  "total": 89,
+  "elapsed_s": 56171.6,
+  "elapsed_min": 936.2,
+  "harbor_output_dir": "/Users/vitor/LocalProjects/local-llms/.bench-logs/tbench-runs/qwen-35b-a3b-6bit",
+  "timestamp_start": "2026-05-27T00:36:34.275848",
+  "timestamp_end": "2026-05-27T16:12:45.897309"
+}
