@@ -276,3 +276,50 @@ def test_nemochonk_launcher_refuses_a_port_in_use_another_version_and_a_missing_
 def test_nemochonk_launcher_refuses_the_ports_of_the_other_servers(rig, port):
     tmp, hub, env = rig
     assert run("serve-nemochonk.sh", {**env, "NEMOCHONK_PORT": port}, "original", "--print").returncode == 64
+
+
+def test_install_stops_before_any_change_when_an_installed_script_differs(rig):
+    """Another session edited two launchers in ~/rig-drivers on 2026-12-24, and only there."""
+    tmp, hub, env = rig
+    run("install.sh", env)
+    script = tmp / "rd" / "serve-flashnext.sh"
+    script.write_text(script.read_text() + "# edited on the rig\n")
+    notes = tmp / "rd" / "lib.sh"
+    notes.unlink()  # a missing script is not a difference: install.sh writes it
+    out = run("install.sh", env)
+    assert out.returncode == 73
+    assert "serve-flashnext.sh" in out.stderr and "-# edited on the rig" in out.stderr and "--replace-scripts" in out.stderr
+    assert script.read_text().endswith("# edited on the rig\n") and not notes.exists()
+    printed = run("install.sh", env, "--print")
+    assert printed.returncode == 0 and "-# edited on the rig" in printed.stderr
+    assert run("install.sh", env, "--replace-scripts").returncode == 0
+    assert script.read_bytes() == (SRC / script.name).read_bytes() and notes.exists()
+
+
+def test_install_refuses_an_unknown_argument(rig):
+    tmp, hub, env = rig
+    assert run("install.sh", env, "--force").returncode == 64
+    assert not (tmp / "rd").exists()
+
+
+@pytest.mark.parametrize("script,args,projector", [
+    ("serve-qwen4-35b.sh", ("base",), "mmproj-F16.gguf"),
+    ("serve-qwen4-35b.sh", ("reduced",), "mmproj-F16.gguf"),
+    ("serve-flashnext.sh", (), "mmproj-Swift-1.5-Qwen3.8-Flash-Next-BF16.gguf"),
+])
+def test_launchers_read_images_unless_text_only(rig, script, args, projector):
+    tmp, hub, env = rig
+    run("install.sh", env)
+    images = run(script, env, *args, "--print").stdout.split()
+    path = Path(images[images.index("--mmproj") + 1])
+    assert path.name == projector and path.is_file()
+    assert Path(images[images.index("--model-dir") + 1]).is_dir()
+    assert "--language-only" not in images and "--revision" not in images
+    text = run(script, env, *args, "--text-only", "--print").stdout.split()
+    assert "--language-only" in text and "--mmproj" not in text
+
+
+def test_the_heretic_slot_of_qwen4_is_always_text_only(rig):
+    tmp, hub, env = rig
+    out = run("serve-qwen4-35b.sh", env, "heretic", "--print").stdout
+    assert "--language-only" in out and "--mmproj" not in out

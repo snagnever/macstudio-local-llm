@@ -276,6 +276,8 @@ planned for Flash-Next slot 3/uc was removed).
 3. Add the files to `tools/scripts/rig-drivers/manifest.tsv` and the launch command to the launcher. The test of
    `tools/reports/tests/test_drivers.py` fails until the revisions of `manifest.tsv` and of the block agree.
 4. Run `tools/scripts/rig-drivers/install.sh` on the rig. It moves the new files and writes the links.
+   It stops when an installed script differs from the repository (exit 73) and shows the difference. Copy a change that
+   exists only on the rig into the repository first, then use `--replace-scripts`.
 5. Remove the replaced files only when the user asks for it.
 
 ## What the tests of 2026-12-17 to 2026-12-21 showed
