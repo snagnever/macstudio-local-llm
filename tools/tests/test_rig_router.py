@@ -154,6 +154,24 @@ def test_install_needs_root_and_known_arguments():
     assert bash(SRC / "install.sh", "--force").returncode == 64
 
 
+@pytest.mark.parametrize("known", [False, True])
+def test_only_the_expected_uv_is_executed(tmp_path, known):
+    uv = tmp_path / "uv"
+    uv.write_text(f'#!/bin/bash\necho "$0" >> {tmp_path}/ran\n')
+    uv.chmod(0o755)
+    env = {"ROUTER_ROOT": f"{tmp_path}/opt", "ROUTER_STATE": f"{tmp_path}/var", "ROUTER_PLIST": f"{tmp_path}/s.plist",
+           "ROUTER_INSTALL_TEST": "1", "UV": str(uv)}
+    if known:
+        env["ROUTER_TEST_UV_SHA256"] = hashlib.sha256(uv.read_bytes()).hexdigest()
+    out = bash(SRC / "install.sh", **env)
+    assert out.returncode == (0 if known else 67), out.stderr
+    assert not (tmp_path / "opt/uv").exists()
+    if known:      # root runs its own copy, never the file that the owner of the Mac can replace
+        assert set((tmp_path / "ran").read_text().split()) == {f"{tmp_path}/opt/uv"}
+    else:
+        assert not (tmp_path / "ran").exists() and not (tmp_path / "var").exists()
+
+
 def test_rollback_swaps_the_two_versions(tmp_path):
     for v in ("releases/1", "releases/2"):
         (tmp_path / v).mkdir(parents=True)

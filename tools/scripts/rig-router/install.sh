@@ -6,8 +6,8 @@
 # It makes: the account _llmrouter (no login, no password, own group), /opt/llm-router (code and configuration, owned
 # by root, so the router cannot change its own code), /var/llm-router (client key, ChatGPT login, logs; only the
 # account reads it) and the service local.llm-router. It publishes nothing to the network: README.md, "Publish".
-# Exit 64: unknown argument; 65: no free account number; 66: a missing file; 69: the router did not start;
-#      77: not root.
+# Exit 64: unknown argument; 65: no free account number; 66: a missing file; 67: uv is not the expected file;
+#      69: the router did not start; 77: not root.
 # ROUTER_INSTALL_TEST=1 (tests): no root, the account and service commands are printed and not executed.
 set -euo pipefail
 PATH=/usr/bin:/bin:/usr/sbin:/sbin
@@ -17,7 +17,11 @@ ROOT="${ROUTER_ROOT:-/opt/llm-router}"; STATE="${ROUTER_STATE:-/var/llm-router}"
 LABEL=local.llm-router; ACCOUNT=_llmrouter
 PLIST="${ROUTER_PLIST:-/Library/LaunchDaemons/$LABEL.plist}"
 UV="${UV:-/opt/homebrew/bin/uv}"; PYTHON=3.14.7      # the version the tests used; an old uv does not know it
+# uv 0.14.0 of Homebrew (arm64_tahoe), equal to the file in the bottle 6e79e45a... that formulae.brew.sh lists. The
+# owner of the Mac can replace the file in /opt/homebrew, so root runs only a copy of its own with this SHA-256.
+UV_SHA256=4e36aa53bf5b840d47371384ad6b5e3e407ef9e96c985ed2a40efd893da8e099
 TEST="${ROUTER_INSTALL_TEST:-}"
+[[ -z "$TEST" ]] || UV_SHA256="${ROUTER_TEST_UV_SHA256:-$UV_SHA256}"
 ACTION=install; PRINT=""
 for arg in "$@"; do
   case "$arg" in
@@ -82,6 +86,19 @@ VERSION="$(sed -nE 's/^litellm==([^ ]+).*/\1/p' "$HERE/requirements.lock")"
 CONTENT="$(cat "$HERE/requirements.lock" "$HERE/config.yaml" "$HERE/sandbox.sb" "$HERE/run-router.sh" | shasum -a 256 | cut -c1-8)"
 RELEASE="releases/$VERSION-$CONTENT"; DIR="$ROOT/$RELEASE"
 
+# 0. A copy of uv that only root can change, checked before it runs.
+if [[ ! -d "$DIR" ]]; then
+  run mkdir -p "$ROOT"
+  run rm -f "$ROOT/uv"
+  run install -m 0755 "$UV" "$ROOT/uv"
+  if [[ -n "$PRINT" ]]; then echo "+ check that the SHA-256 of $ROOT/uv is $UV_SHA256"
+  elif [[ "$(shasum -a 256 "$ROOT/uv" | cut -d' ' -f1)" != "$UV_SHA256" ]]; then
+    rm -f "$ROOT/uv"
+    echo "install: $UV is not the uv that this script expects (UV_SHA256); nothing was installed" >&2; exit 67
+  fi
+  UV="$ROOT/uv"
+fi
+
 # 1. The account. It is in no other group: `staff` can open /Users/<name> on this Mac.
 if [[ -n "$PRINT$TEST" ]] || ! dscl . -read "/Users/$ACCOUNT" >/dev/null 2>&1; then
   ID="$(free_id)"
@@ -112,7 +129,7 @@ else
   for f in config.yaml sandbox.sb requirements.lock; do run install -m 0644 "$HERE/$f" "$TMP/$f"; done
   run install -m 0755 "$HERE/run-router.sh" "$TMP/run-router.sh"
   run mv "$TMP" "$DIR"
-  run rm -rf "$ROOT/cache"
+  run rm -rf "$ROOT/cache" "$ROOT/uv"
 fi
 sys chown -R root:wheel "$ROOT"
 run chmod -R go-w "$ROOT"

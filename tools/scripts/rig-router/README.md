@@ -28,7 +28,8 @@ A benchmark does not use the router: it calls port 8585.
 
 On the rig, from a copy of this directory. Each `sudo` command needs the password of the owner.
 
-1. `brew upgrade uv`: version 0.11.14 does not know Python 3.14.7.
+1. `brew upgrade uv`. `install.sh` runs only uv 0.14.0 of Homebrew, from a copy that root owns, after a check of its
+   SHA-256. For another version, check the new file against its bottle and change `UV_SHA256`.
 2. `bash install.sh --print` shows each action and changes nothing.
 3. `sudo bash install.sh`
 4. Sign in to ChatGPT. The command shows an address and a code to open in a browser:
@@ -46,6 +47,7 @@ Then run `tools/scripts/rig-drivers/install.sh`, so the launchers on the rig sta
 | --- | --- |
 | A malicious release | exact versions and hashes; `audit.py` compares each file with the source on GitHub |
 | Code that a package runs during the installation | ready packages only (`--only-binary`) |
+| A program of the owner that replaces `uv` before the installation | root runs its own copy of `uv`, with a known hash |
 | A compromised package | own account without login, outside the group `staff`; code owned by root; a sandbox that hides `/Users` and lets the network reach only this Mac and port 443 |
 | Another device on the network | the router listens on `127.0.0.1`; Tailscale publishes `/v1`; a key is necessary |
 | A client that sends the ChatGPT login to its own server | LiteLLM refuses `api_base` in a request; a test covers five forms of it |
@@ -53,6 +55,7 @@ Then run `tools/scripts/rig-drivers/install.sh`, so the launchers on the rig sta
 
 What stays open:
 
+- `sudo bash install.sh` trusts this directory. A program that runs as the owner can change it before that command.
 - `_rust.abi3.so` (60 MB) is compiled. It cannot be compared with its source.
 - A compromised router can read the prompts, the client key and the ChatGPT login, and can send them out on port 443.
   If that happens: `sudo bash install.sh stop`, then end the session in the ChatGPT security settings.
