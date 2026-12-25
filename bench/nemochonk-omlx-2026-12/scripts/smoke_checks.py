@@ -5,12 +5,12 @@ Writes results/smoke-<arm>.json: {"arm", "items": {name: true|false|null}, "deta
 could not be verified. decide.py load reads the file. Exit 0 when no item is false, 1 otherwise.
 
 Items: health, model_type, context, reasoning_levels, needle, cached_field, cache_hit, tool_call, mtp_log,
-effort_max, sampling_forced. The detail records the wall time of every request, the usage, the name of the thinking
+effort_max (effort_applied when --effort is not xhigh), sampling_forced. The detail records the wall time of every request, the usage, the name of the thinking
 field and the tool-call label ("ok", "no_tool_call", "invalid_json", "request_failed" or "truncated").
 Runs on the rig's Python 3.9, stdlib only.
 
 usage: smoke_checks.py --base-url URL/v1 --model ID --arm ncx --want-ctx 262144 --pack-dir DIR --out F
-                       [--log FILE ...] [--mtp on|off] [--timeout 3600]
+                       [--log FILE ...] [--mtp on|off] [--effort xhigh|high] [--timeout 3600]
 """
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ TOOL = {"type": "function", "function": {
     "name": "read_file", "description": "Read a file of the repository.",
     "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}}}
 EFFORT_LOG = re.compile(r"effort\W{1,4}(\w+)", re.I)
+SAMPLING_SEEDS, SAMPLING_SAME, SAMPLING_VARIED = 8, 3, 6  # of 8 answers: at most 3 distinct = same, 6 or more = varied
 
 
 def judge_tool_call(message: dict) -> str:
@@ -62,12 +63,13 @@ def tool_label(reply: dict) -> str:
     return judge_tool_call(reply["message"])
 
 
-def effort_item(efforts: set) -> Optional[bool]:
-    """True when the log names max. None when it names no effort, or only xhigh (the value the probes request, which
-    the server maps to max). False when it names another effort and not max."""
-    if "max" in efforts:
+def effort_item(efforts: set, want: str = "max") -> Optional[bool]:
+    """True when the log names the wanted effort. None when it names no effort, or only one that proves nothing: xhigh
+    for max (the value the probes request, which the server maps to max), low for high (the sampling check of this
+    script sends low). False when it names another effort and not the wanted one."""
+    if want in efforts:
         return True
-    if not efforts - {"xhigh"}:
+    if not efforts - {"xhigh" if want == "max" else "low"}:
         return None
     return False
 
@@ -80,15 +82,20 @@ def cache_ratio(usage: dict) -> Optional[float]:
     return round(details["cached_tokens"] / usage["prompt_tokens"], 4)
 
 
-def sampling_forced(probe: str, server_1: str, server_2: str) -> Optional[bool]:
-    """Three answers with one seed: with the probes' sampling, and twice with no sampling field.
+def sampling_forced(asked_greedy: list, min_p_greedy: list) -> Optional[bool]:
+    """Does the server ignore temperature, top_p and top_k of a request? One answer per seed in each list.
 
-    True when all three match (the server ignores the request's sampling). False when the two server answers
-    match and the probe answer differs. None when the server is not repeatable, so nothing can be said.
+    asked_greedy: the requests ask for temperature 0 and top_k 1. min_p_greedy: they ask for min_p 1.0, which the server
+    never forces, so this control shows how much a greedy answer varies here (cache state and MTP change it a little).
+    True: the first list varies and the control does not. False: the first list does not vary. None: anything else.
+    Until 2026-12-24 this check compared one uncached answer with two cached ones: a server that is not repeatable
+    could give False with the sampling forced.
     """
-    if server_1 != server_2:
+    if len(asked_greedy) < SAMPLING_SEEDS or len(min_p_greedy) < SAMPLING_SEEDS or not all(asked_greedy + min_p_greedy):
         return None
-    return probe == server_1
+    if len(set(asked_greedy)) <= SAMPLING_SAME:
+        return False
+    return True if len(set(asked_greedy)) >= SAMPLING_VARIED and len(set(min_p_greedy)) <= SAMPLING_SAME else None
 
 
 def haystack(tokens: int = 30000) -> str:
@@ -127,10 +134,11 @@ def main(argv: Optional[list] = None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--log", type=Path, action="append", default=[])
     ap.add_argument("--mtp", choices=("on", "off"), default="on")
+    ap.add_argument("--effort", choices=("xhigh", "high"), default="xhigh")
     ap.add_argument("--timeout", type=int, default=3600)
     a = ap.parse_args(argv)
     items, detail = {}, {"wall_start": time.time(), "model": a.model}
-    base = {"model": a.model, "reasoning_effort": "xhigh", "max_tokens": MAX_TOKENS}
+    base = {"model": a.model, "reasoning_effort": a.effort, "max_tokens": MAX_TOKENS}
 
     # 1. health, without an API key
     try:
@@ -175,15 +183,18 @@ def main(argv: Optional[list] = None) -> int:
     detail["tool_call"] = dict(tool, label=tool_label(tool))
     items["tool_call"] = detail["tool_call"]["label"] == "ok"
 
-    # 4. the sampling of the Mistral card must win over the sampling a probe sends
-    short = {"model": a.model, "reasoning_effort": "low", "max_tokens": 512, "seed": 7,
+    # 4. the sampling of the Mistral card must win over the sampling a request sends
+    short = {"model": a.model, "reasoning_effort": "low", "max_tokens": 512,
              "messages": [{"role": "user", "content": "Write one sentence about a lighthouse keeper."}]}
-    # min_p stays out: the server does not force it (results/etapa0-omlx-08-schema.md), so the probes send 0.005.
-    probe = chat(a.base_url, dict(short, temperature=0.2, top_p=0.95, top_k=20), a.timeout)
-    server = [chat(a.base_url, short, a.timeout) for _ in range(2)]
-    texts = [(r["message"].get("content") or "") for r in [probe] + server]
-    items["sampling_forced"] = sampling_forced(*texts) if all(texts) else None
-    detail["sampling"] = {"probe": probe, "server": server}
+    chat(a.base_url, dict(short, seed=0), a.timeout)  # every answer below has the prompt in the cache
+
+    def answers(**sampling) -> list:
+        return [chat(a.base_url, dict(short, seed=seed, **sampling), a.timeout) for seed in range(1, SAMPLING_SEEDS + 1)]
+
+    detail["sampling"] = {"asked_greedy": answers(temperature=0.0, top_p=1.0, top_k=1), "min_p_greedy": answers(min_p=1.0)}
+    texts = {k: [r["message"].get("content") or "" for r in v] for k, v in detail["sampling"].items()}
+    items["sampling_forced"] = sampling_forced(**texts)
+    detail["sampling_distinct"] = {k: len(set(v)) for k, v in texts.items()}
 
     # 4. the server log: an MTP line (none with MTP off) and the effort the server applied
     log_text = ""
@@ -195,7 +206,10 @@ def main(argv: Optional[list] = None) -> int:
     has_mtp = "MTP[" in log_text
     items["mtp_log"] = (has_mtp if a.mtp == "on" else not has_mtp) if log_text else None
     efforts = sorted({m.lower() for m in EFFORT_LOG.findall(log_text)} & {"low", "high", "max", "xhigh", "medium"})
-    items["effort_max"] = effort_item(set(efforts))
+    if a.effort == "xhigh":
+        items["effort_max"] = effort_item(set(efforts))
+    else:
+        items["effort_applied"] = effort_item(set(efforts), a.effort)
     detail["log"] = {"files": [str(p) for p in a.log], "bytes": len(log_text), "mtp_line": has_mtp, "efforts": efforts}
 
     detail["wall_end"] = time.time()

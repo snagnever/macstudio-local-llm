@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Start one of the three official Qwen4-35B-A3B slots on Splash 1.8.2. The command is the one measured in
+# Start one of the official Qwen4-35B-A3B slots on Splash 1.8.2. The command is the one measured in
 # bench/qwen4-kvark-uncensored-2026-12 and bench/qwen4-kvark-tbench-2026-12 (arms q8h, sph, hvh): Q8 weights, the
 # pinned DFlash2 draft, effort high, the sampling Qwen recommends, context 262144.
 # base and reduced accept images: Splash loads the vision projector of the base pack. The reduced pack has no projector
 # of its own; its vision part is the one of the base model, and this pair is not tested yet. heretic is text only.
 # --text-only starts without the projector: the exact command of the campaigns above, for a comparable measurement.
+# The right answers use the fixed graders of bench/battery-regrade-2026-12.
 # usage: serve-qwen4-35b.sh <base|reduced|heretic> [--text-only] [--print]
-#   base     slot 1: unsloth UD-Q8_K_XL, no adapter                          241/264, Terminal-Bench 60/89
-#   reduced  slot 2: Kvark-Sparkle-2.1 Q8_0 (the Kvark LoRA merged)           237/264, 53/89, thinking 0.52 of base
-#   heretic  slot 3: Heretic v3 UD-Q8_K_XL + the Kvark LoRA at runtime        227/264, 56/89, thinking 0.30 of base,
+#   base     slot 0/o:  unsloth UD-Q8_K_XL, no adapter                          246/264, Terminal-Bench 60/89
+#   reduced  slot 1/c:  Kvark-Sparkle-2.1 Q8_0 (the Kvark LoRA merged)           242/264, 53/89, thinking 0.52 of base
+#   heretic  slot 3/uc: Heretic v3 UD-Q8_K_XL + the Kvark LoRA at runtime        233/264, 56/89, thinking 0.30 of base,
 #                    0 refusals in 200 harmful prompts. It has no safety behavior.
+# Slot 2/u (uncensored, thinking not reduced) is empty.
 # One model at a time on this rig: stop the running server first.
 # Overrides: QWEN4_SPLASH_BIN, QWEN4_SPLASH_HOST (default 0.0.0.0), QWEN4_SPLASH_PORT (default 8585),
 #            QWEN4_SPLASH_CTX (default 262144), RIG_DRIVERS_ROOT (default ~/rig-drivers).

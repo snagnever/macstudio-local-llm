@@ -1,0 +1,35 @@
+; Profile of one Claude Code session and of the check of its work. The later rule wins, but a rule for one operation
+; (file-read-data) wins over a rule for its group (file-read*), so the allow rules name the same operations.
+; Reads: the system and /opt/homebrew, never the home, other volumes or other temporary files. Writes: the folders of
+; the session only. Network: the port of the model server only ("none" = no network).
+(version 1)
+(allow default)
+(deny network*)
+(if (not (equal? (param "PORT") "none"))
+  (allow network-outbound (remote ip (string-append "localhost:" (param "PORT")))))
+(deny file-read-data (subpath "/Users") (subpath "/Volumes") (subpath "/private/tmp") (subpath "/private/var/folders"))
+(deny file-write*)
+(allow file-read-data (literal (param "CMD")) (subpath (param "BIN")))
+(allow file-read-data file-write* (subpath (param "REPO")) (subpath (string-append (param "REPO") ".config"))
+  (subpath (string-append (param "REPO") ".home")) (subpath (string-append (param "REPO") ".tmp")))
+; The four folders themselves cannot be deleted, renamed or replaced by a link: the next command opens them by name.
+(deny file-write-unlink file-write-create (literal (param "REPO")) (literal (string-append (param "REPO") ".config"))
+  (literal (string-append (param "REPO") ".home")) (literal (string-append (param "REPO") ".tmp")))
+(allow file-write* (literal "/dev/null") (literal "/dev/zero") (literal "/dev/tty") (literal "/dev/dtracehelper")
+  (regex #"^/dev/fd/") (regex #"^/dev/ttys"))
+; The ways to have another process do the work outside the sandbox, and the keychain.
+(deny appleevent-send)
+(deny job-creation)
+(deny lsopen)
+(deny user-preference-write)
+(deny process-info*)
+(allow process-info* (target same-sandbox))
+(deny sysctl-read (sysctl-name-prefix "kern.procargs"))
+(deny signal)
+(allow signal (target same-sandbox))
+(deny mach-lookup (global-name "com.apple.SecurityServer") (global-name "com.apple.securityd.xpc")
+  (global-name "com.apple.cfprefsd.agent") (global-name "com.apple.cfprefsd.daemon")
+  (global-name "com.apple.pasteboard.1") (global-name "com.apple.coreservices.launchservicesd"))
+(deny process-exec (literal "/usr/bin/osascript") (literal "/usr/bin/open") (literal "/bin/launchctl")
+  (literal "/usr/bin/security") (literal "/usr/bin/ssh") (literal "/usr/bin/crontab") (literal "/usr/bin/at")
+  (literal "/usr/bin/sudo") (literal "/usr/bin/screen"))

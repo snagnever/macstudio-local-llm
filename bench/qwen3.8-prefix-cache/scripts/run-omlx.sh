@@ -10,9 +10,9 @@ OMLX_BIN="${QWEN38_OMLX_BIN:-omlx}"
 EXPECTED_OMLX_VERSION="${QWEN38_OMLX_EXPECTED_VERSION:-$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["omlx_version"])' "$CONFIG")}"
 
 case "$ARM" in
-  I|J|K|L|M|N|O|T|T8R|T4R|TSW|U|W|X|FN|FR|FM|FG|NX|NH|NN) ;;
+  I|J|K|L|M|N|O|T|T8R|T4R|TSW|U|W|X|FN|FR|FM|FG|NX|NH|NN|CV2|CV1|CHH|CDK|HRC|CV2N|CHHN) ;;
   *)
-    echo "usage: $0 {I|J|K|L|M|N|O|T|T8R|T4R|TSW|U|W|X|FN|FR|FM|FG|NX|NH|NN} [--print]" >&2
+    echo "usage: $0 {I|J|K|L|M|N|O|T|T8R|T4R|TSW|U|W|X|FN|FR|FM|FG|NX|NH|NN|CV2|CV1|CHH|CDK|HRC|CV2N|CHHN} [--print]" >&2
     exit 64
     ;;
 esac
@@ -48,10 +48,10 @@ case "$ARM" in
     ;;
 esac
 
-# NX/NH/NN (nemochonk-omlx-2026-12, oMLX 0.8+): the context is a per-model setting, and the global default is 32768.
+# NX/NH/NN (nemochonk-omlx-2026-12) and CV2 to CHHN (nemochonk-variants-2026-12), oMLX 0.8+: the context is a per-model setting, and the global default is 32768.
 OMLX_08=""
 case "$ARM" in
-  NX|NH|NN)
+  NX|NH|NN|CV2|CV1|CHH|CDK|HRC|CV2N|CHHN)
     OMLX_08=1
     if [[ ! "${QWEN38_CTX_SIZE:-}" =~ ^[1-9][0-9]*$ ]]; then
       echo "QWEN38_CTX_SIZE (a positive integer) is required for arm $ARM" >&2
@@ -83,7 +83,7 @@ case "$ARM" in
   N) CONFIG_COMMAND+=(--draft-08b-path "$OMLX_DRAFT_08B_PATH") ;;
   O) CONFIG_COMMAND+=(--ane-profile "$OMLX_ANE_PROFILE") ;;
   X) CONFIG_COMMAND+=(--dflash2-path "$DFLASH2_PATH") ;;
-  NX|NH|NN) CONFIG_COMMAND+=(--skip-auth --max-context-window "$QWEN38_CTX_SIZE") ;;
+  NX|NH|NN|CV2|CV1|CHH|CDK|HRC|CV2N|CHHN) CONFIG_COMMAND+=(--skip-auth --max-context-window "$QWEN38_CTX_SIZE") ;;
 esac
 
 if [[ "$MODE" == "--print" ]]; then

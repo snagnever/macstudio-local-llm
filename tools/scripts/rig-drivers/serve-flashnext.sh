@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Start the official Flash-Next slot on Splash 1.8.2: Swift 1.5 IQ4_XS with the Q8_0 n-gram table. This is slot 2
-# (reduced thinking) of Flash-Next and the daily driver of the rig since 2026-12-17. Slot 3 is
-# serve-flashnext-heretic.sh. Slot 1 has no file yet.
+# Start the official Flash-Next slot on Splash 1.8.2: Swift 1.5 IQ4_XS with the Q8_0 n-gram table. This is slot 1/c
+# (concise) of Flash-Next and the daily driver of the rig since 2026-12-17. Slot 3/uc (uncensored concise) is
+# serve-flashnext-heretic.sh. Slots 0/o (original) and 2/u (uncensored) have no file.
 # It accepts images: Splash loads the vision projector of the pack (0.9 GB more memory, measured on Splash 1.7.8 in
 # bench/qwen4-vs-flashnext-2026-12; not measured on 1.8.2). --text-only starts it without the projector; that command
 # equals tools/scripts/serve-flashnext-splash.sh, which holds the measurement notes of each profile. Use --text-only
@@ -56,5 +56,5 @@ if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
   echo "port $PORT is already in use; stop the running server first" >&2
   exit 69
 fi
-echo "Flash-Next slot 2 (Swift 1.5, $PROFILE) on http://$HOST:$PORT/v1" >&2
+echo "Flash-Next slot 1/c (Swift 1.5, $PROFILE) on http://$HOST:$PORT/v1" >&2
 exec "${COMMAND[@]}"

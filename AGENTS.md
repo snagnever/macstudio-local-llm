@@ -201,11 +201,22 @@ runtimes bind `0.0.0.0`, so their OpenAI (`/v1/chat/completions`) and Anthropic
 tailnet. Always confirm the live `model-id` with `curl http://mac-studio:<port>/v1/models`
 before pointing a harness at it; the port and quant change as arms come and go.
 
-## Official drivers: three slots, protected files
+## Official drivers: four slots, protected files
 
-Each main driver of the rig has three slots: **base**, **reduced thinking**, and **Heretic + reduced thinking**.
+Each main driver of the rig has four slots. Write a slot as number and nickname, for example "slot 1/c":
+
+| Slot | Name | Content |
+|---|---|---|
+| 0/o | original | The original weights |
+| 1/c | concise | Reduced thinking. The default for daily work |
+| 2/u | uncensored | Uncensored weights, thinking not reduced |
+| 3/uc | uncensored concise | Uncensored weights with reduced thinking |
+
+The numbers are from 2026-12-25. Before that day there were three slots: 1 was the original, 2 was reduced thinking and 3 was
+uncensored with reduced thinking. Older campaigns, plans and specs keep the old numbers. Do not rewrite them.
+
 [docs/official-drivers.md](docs/official-drivers.md) lists the weights, revision and launch command of each slot,
-and is the place to record a change of slot. A new main driver needs the three slots, or a recorded reason for
+and is the place to record a change of slot. A new main driver needs the four slots, or a recorded reason for
 each gap.
 
 The data of the slots is in the `drivers` block of `tools/reports/stacks.yaml`: change a slot there.
@@ -215,7 +226,8 @@ from it. Do not edit the text between the `drivers:` markers of that document by
 
 The weights of the slots are in `~/rig-drivers/` on the rig, with launchers beside them. The source of the
 launchers is `tools/scripts/rig-drivers/`; `install.sh` there moves the files of `manifest.tsv` out of the
-Hugging Face cache and leaves a symbolic link in the cache for each.
+Hugging Face cache, or out of `~/.cache/local-llms` for the NemoChonk packs, and leaves a symbolic link at the old
+path of each.
 
 **These files are not part of any cleanup.** When you free disk space on the rig, clean a cache or finish a campaign:
 
@@ -259,6 +271,37 @@ that thinks with fewer tokens, so a comparison that says only "Flash-Next" hides
 - **Older documents** (`research/`, `docs/superpowers/` and the records in `bench/`) are not rewritten. Read "the
   Flash-Next driver" there by date: base before 2026-10-11, Swift 1.5 from that day on. An arm that names its pack
   overrides the date.
+
+## Comparisons: noise and arm names
+
+These two rules cover every comparison: a chat answer, a `results/summary.md`, a report and a model card.
+
+**Say what is noise and what can be a real difference.** Give a statistic beside the numbers, and mark each difference
+as "within noise", "likely real" or "not enough data".
+
+- **Right answers on the same questions:** count the questions that only one side gets right, and give the p-value of
+  the exact McNemar test. "47 against 41" says less than "loses 6, wins 0, p = 0.03".
+- **Tokens, time and speed:** give the ratio with its 95% confidence interval, or the spread of the repetitions.
+- **Reference for noise:** when two runs of the same weights exist, show how much they differ from each other.
+- Below p = 0.05, write "likely real", not "proven". With many suites or arms, one low p-value can be chance, so say how
+  many comparisons you made.
+- A high p-value does not prove that two sides are equal. With few questions, write "not enough data".
+- With one run and no pairs, say that the noise is not measured. Do not invent a margin.
+- A decision rule that was fixed before the run does not change. Give its verdict and the statistic side by side.
+
+**Give each arm a clear name.** An arm code such as `nch` or `cv2` means nothing to a reader outside the campaign.
+
+- Write the model, the variant and the setting that separates the arm from the others, with the labels of
+  [Model names](#model-names-flash-next-base-and-swift-15).
+- Put the code in parentheses at the first mention only, so the reader can find the files. Use the clear name in table
+  headers and chart legends.
+
+  | Code | Write |
+  |---|---|
+  | `nch` | NemoChonk base, effort high |
+  | `ncx` | NemoChonk base, effort max |
+  | `cv2` | NemoChonk Concise v2 |
+  | `t8k` | Flash-Next Swift 1.5 (the driver) |
 
 ## Reports: thinking effort and full stack
 

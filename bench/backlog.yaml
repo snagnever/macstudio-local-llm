@@ -152,4 +152,18 @@ ideas:
   - docs/official-drivers.md
   - reports/official-drivers.html
   - bench/qwen4-q8-speed-2026-12/
-  notes: 'Fills the "not recorded" cells of the speed tables in reports/official-drivers.html. Packs: slot 2 of Qwen4 (Kvark-Sparkle-2.1 Q8_0), slot 3 of Qwen4 (Heretic v3 UD-Q8_K_XL with the Kvark LoRA), slots 2 and 3 of Flash-Next (Swift 1.5 IQ4_XS with the Q8_0 n-gram table, without and with the Heretic v2 LoRA) on Splash 1.8.2, and the rollback (Swift 1.5 MLX 4.7 bpw) on mlx-serve 26.10.3. bench/qwen4-q8-speed-2026-12 already covers slot 1 of Qwen4 at the same three contexts: do not repeat it, and use its protocol. Slot 1 of Flash-Next has no file on the rig.'
+  notes: 'Fills the "not recorded" cells of the speed tables in reports/official-drivers.html. Slot numbers of 2026-12-25. Packs: slot 1/c of Qwen4 (Kvark-Sparkle-2.1 Q8_0), slot 3/uc of Qwen4 (Heretic v3 UD-Q8_K_XL with the Kvark LoRA), slots 1/c and 3/uc of Flash-Next (Swift 1.5 IQ4_XS with the Q8_0 n-gram table, without and with the Heretic v2 LoRA) on Splash 1.8.2, and the rollback (Swift 1.5 MLX 4.7 bpw) on mlx-serve 26.10.3. bench/qwen4-q8-speed-2026-12 already covers slot 0/o of Qwen4 at the same three contexts: do not repeat it, and use its protocol. Slot 0/o of Flash-Next has no file on the rig.'
+- id: nemochonk-uncensored-concise-pack
+  title: Another uncensored pack with reduced thinking for NemoChonk slot 3/uc
+  track: model-eval
+  created: '2026-12-25'
+  question: Is there an uncensored NemoChonk-Nano pack with reduced thinking that passes the slot 3/uc rules on the rig, with at most 10 fewer right answers of 264 than the base?
+  models:
+  - nemochonk-nano-95b-a7b
+  runtimes:
+  - omlx-0.8.8
+  references:
+  - bench/nemochonk-variants-2026-12/results/summary.md
+  - docs/official-drivers.md
+  - docs/models/nemochonk-nano-95b-a7b.md
+  notes: 'Requested by the user on 2026-12-25. NemoChonk slot 3/uc (uncensored concise, old number 3) is empty. Two packs fail the quality rule with the fixed graders, against 254 of 264 for the base (nch): Concise v2, uncensored (chh) gets 242, p 0.0075, and Derisked (cdk) gets 243, p 0.0074. The limit is 10 fewer right answers in the total and 6 per suite, and a loss fails only with exact McNemar p < 0.0125. Use the fixed graders (local-llm-bench-m4-32gb at 0b9b6fc) and the same rules of nemochonk-variants-2026-12, fixed before the run. Possible routes: a new upstream pack, or the Heretic weights (hrc, 256 of 264, thinking 1.10 of the base) with a reduced-thinking adapter, only if such an adapter exists. No search was done yet.'

@@ -29,12 +29,14 @@ DOC = ROOT / "docs/official-drivers.md"
 PAGE = "official-drivers.html"
 GITHUB = "https://github.com/snagnever/macstudio-local-llm/blob/main/"
 SLOT_HEAD = ["Slot", "Model and version", "Quantization", "Engine", "Disk", "Memory"]
+KIND_HEAD = ["Slot", "Content", "Number before 2026-12-25"]
 SPEED_HEAD = ["Slot", "Context", "Cold prefill", "Cold first token", "Decode", "Engine and effort", "Source"]
 MEASURE = ("context", "prefill_tps", "cold_ttft_s", "decode_tps", "engine", "effort", "source")
 NO_RECORD = "not recorded"
 SPEED_NOTE = """<p class="s-note">Each number has its context and the engine version that ran. The campaigns did not use one protocol, so compare two rows only when they cite the same source. "not recorded" means that no campaign measured the slot. A report with no prefill column is cited with the request records beside it: the prefill is their <code>prompt_tps</code> in the cold scenario.</p>
 """
-QUALITY_NOTE = """<p class="s-note">Each table compares the slots of one driver. The two drivers do not have the same measures and did not run at the same thinking effort. "not run" is a test that the slot did not take.</p>
+OLD_NOTE = """\n<p class="foot-note">The numbers and the nicknames are from 2026-12-25. A campaign or a report from before that day uses the old numbers.</p>"""
+QUALITY_NOTE = """<p class="s-note">Each table compares the slots of one driver. The drivers do not have the same measures and did not run at the same thinking effort. "not run" is a test that the slot did not take.</p>
 """
 # The tokens and the base classes of reports/qwen4-rig-card.html.
 CSS = """:root{
@@ -134,7 +136,10 @@ def slot_problems(where: str, slot: dict, catalog: dict, root: Path) -> list[str
     for kind, name in (("lora", slot.get("lora")), ("draft", draft_id(slot, catalog))):
         if name and name not in catalog[kind] and " " not in name:
             out.append(f"{where}: no {kind} {name!r} in the catalog")
-    out += [f"{where}: has no {k}" for k in ("name", "launch", "port") if not slot.get(k)]
+    # `not_installed` says where the pack is. It takes the place of the launch command.
+    away = slot.get("not_installed")
+    out += [f"{where}: has no {k}" for k in (("name",) if away else ("name", "launch", "port")) if not slot.get(k)]
+    out += [f"{where}: has not_installed and {k}" for k in ("launch", "port") if away and slot.get(k)]
     for key in ("effort", "sampling"):
         value = slot.get(key)
         if not (isinstance(value, dict) and value.get("value") and value.get("origin")):
@@ -176,10 +181,12 @@ def problems(data: dict, root: Path) -> list[str]:
 
 
 def cited_revisions(data: dict) -> set[str]:
-    """The revisions of the weights, LoRA and draft of every slot and rollback driver."""
+    """The revisions of the weights, LoRA and draft of every slot and rollback driver that is in ~/rig-drivers/."""
     catalog, out = data["catalog"], set()
     for driver in data["drivers"]["list"]:
         for _, slot in packs(driver):
+            if slot.get("not_installed"):
+                continue
             out.add(catalog["weights"][slot["weights"]]["rev"])
             texts = (catalog["lora"].get(slot.get("lora"), ""), catalog["draft"].get(draft_id(slot, catalog), ""))
             out.update(rev for text in texts for rev in re.findall(r"@ `([0-9a-f]{7,40})`", text))
@@ -210,7 +217,7 @@ def slot_label(kind: str, data: dict) -> str:
     if kind == "rollback":
         return "Rollback (no slot)"
     k = data["drivers"]["kinds"][kind]
-    return f"{k['n']}. {k['label']}"
+    return f"{stack.slot_number(k)}. {k['label']}"
 
 
 def pack_label(kind: str, slot: dict, data: dict) -> str:
@@ -231,10 +238,11 @@ def slot_row(kind: str, slot: dict, driver: dict, data: dict) -> dict:
     # The memory changes with the engine version, so the value of another version is not the value of this slot.
     memory = pack["memory"].get(engine) if isinstance(pack["memory"], dict) else None
     sampling = f"sampling {slot['sampling']['value'].rstrip('.')} ({slot['sampling']['origin']})"
-    detail = [f"launch `{slot['launch']}`", f"port {slot['port']}", f"effort {sourced(slot['effort'])}", sampling,
+    start = [f"no launch command: {slot['not_installed'].rstrip('.')}"] if slot.get("not_installed") else [f"launch `{slot['launch']}`", f"port {slot['port']}"]
+    detail = [*start, f"effort {sourced(slot['effort'])}", sampling,
               f"context {driver['context']}", f"draft {catalog['draft'].get(draft_id(slot, catalog), draft_id(slot, catalog))}"]
     detail += [lora] if lora and lora not in catalog["lora"] else []
-    tags = [text for key, text in (("daily", "daily driver"), ("no_safety", "no safety")) if slot.get(key)]
+    tags = [text for key, text in (("daily", "daily driver"), ("not_installed", "not installed"), ("no_safety", "no safety")) if slot.get(key)]
     return {"slot": label, "model": model, "quant": pack["quant"], "engine": engine, "disk": unit(pack["disk"], "GB"),
             "memory": f"{num(memory)} GB ({engine})" if memory else NO_RECORD, "tags": tags,
             "detail": "; ".join(detail) + "." + (f" {slot['note']}" if slot.get("note") else "")}
@@ -282,10 +290,14 @@ def notes(driver: dict) -> list[tuple[str, str]]:
     return [(q["measure"], q["note"]) for q in driver["quality"] if q.get("note")]
 
 
+def kind_rows(data: dict) -> list[list[str]]:
+    """The slots with the number that each one had before the user added slot 2/u on 2026-12-25."""
+    return [[slot_label(k, data), v["purpose"], str(v["old"])] for k, v in data["drivers"]["kinds"].items()]
+
+
 def doc_blocks(data: dict) -> dict[str, str]:
     """The Markdown of each marker of the document."""
-    kinds = data["drivers"]["kinds"]
-    out = {"kinds": md_table(["Slot", "Purpose"], [[slot_label(k, data), v["purpose"]] for k, v in kinds.items()])}
+    out = {"kinds": md_table(KIND_HEAD, kind_rows(data))}
     for driver in data["drivers"]["list"]:
         rows = slot_rows(driver, data)
         table = md_table(SLOT_HEAD, [[r["slot"], r["model"] + (f" ({', '.join(r['tags'])})" if r["tags"] else ""), r["quant"], r["engine"],
@@ -352,7 +364,7 @@ def html_page(data: dict) -> str:
         text = "".join(f'\n<p class="foot-note">{stack.code(measure)}: {stack.code(note)}</p>' for measure, note in notes(driver))
         quality.append(name + html_table(head, [[stack.code(v) for v in row[:-1]] + [html_sources(row[-1])] for row in measures]) + text)
         links.append(name + '<ul class="links">\n' + "\n".join(f"<li>{link(x['href'], x['label'])}</li>" for x in driver["links"]) + "\n</ul>")
-    kinds = html_table(["Slot", "Purpose"], [[stack.code(slot_label(k, data)), stack.code(v["purpose"])] for k, v in info["kinds"].items()])
+    kinds = html_table(KIND_HEAD, [[stack.code(cell) for cell in row] for row in kind_rows(data)]) + OLD_NOTE
     about = "Which weights run in each slot of the official drivers, with revision, quantization, engine, size, speed and quality scores."
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -375,12 +387,12 @@ def html_page(data: dict) -> str:
   <div>
     <p class="eyebrow">{stack.code(machine)} · updated {info["updated"]}</p>
     <h1>Official drivers of the rig</h1>
-    <p class="sub">A driver is a main model of this machine. Each driver has three slots, and a slot is one set of weights with one launch command. The machine serves one model at a time.</p>
+    <p class="sub">A driver is a main model of this machine. Each driver has four slots, numbered 0 to 3. A slot is one set of weights, or a recorded reason why it is empty. The machine serves one model at a time.</p>
   </div>
   <button class="theme" id="themeBtn" type="button">theme: auto</button>
 </header>
 <main>
-{block("slots", "The three slots", kinds)}
+{block("slots", "The four slots", kinds)}
 {chr(10).join(html_driver(d, data) for d in info["list"])}
 {block("speed", "Speed", SPEED_NOTE + chr(10).join(speed))}
 {block("quality", "Quality", QUALITY_NOTE + chr(10).join(quality))}

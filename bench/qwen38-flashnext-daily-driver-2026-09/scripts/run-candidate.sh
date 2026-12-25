@@ -32,9 +32,11 @@
 #     FLASHNEXT_SPLASH_XARGS and QF_SPLASH_TAG=1.8.2 are required); z8k = pack z8 (z4 with the Q8_0 table), never a LoRA
 #   nemochonk-omlx-2026-12: ncx/nch/ncn = NemoChonk-Nano 95B-A7B oQ4e-mtp on oMLX 0.8.8 (ncn: Lightning MTP off);
 #     run through that campaign's scripts/run-arm.sh, which sets the effort and the probe timeout
+#   nemochonk-variants-2026-12: cv2/cv1/chh/cdk/hrc = NemoChonk variants on oMLX 0.8.8, cv2n/chhn = Lightning MTP off;
+#     run through that campaign's scripts/run-arm.sh
 set -euo pipefail
 
-CAND="${1:?uso: $0 <c1|c2|c3|c4|u1|u2|n1|n2|n2p|n2o|n2o2|n2q4|w1|m1|m1b|m1t|m1h|m1th|m1p|m1hp|m1v|m1x|m1q|m1xq|m1s|o1|d1|r27|r27b|m27|m27f|o27|s27|s27g|s27r|n2x|n2xd|w1x|w1q4|w1xq4|w1c8|w1xc8|w1p8|w1xp8|o1rm|s1m|w1t|n2t|o1x|o1r|x1|g0|g1|g1m|o27q8|o27q4|o27sw|r27d|r27m|w27d|w27m|k27|l27|l27n|w1c1|w1c1a|w1c1x2|w1c2|w1c2a|w1c2m8|w1c4|w1c4a|w1c2L|w1c2m4|w1c2q8|w1c2m4q8|w1c2ap3|w1c2ap5|w1c3a|w1zc1|w1zc2a|k2c1|k2c1a|k2c1x2|k2c2|k2c2a|k2c3a|k2c4|k2c4a|k2c2L|k2c2LL|k2c2Ls|k2c2ad1|k2c2ad0|k2c2v|rc1|rc2|rc2s|rc2d|rm1|rm2|rm2s|w1z|n2z|t6z|k1|k1a|k2|k2a|k2ab|k2as|k2m|k3|k3a|k3ab|k3ma|k3r|k3f|k2f|k2g|k3g|k2h|z0h|z1h|z2h|z3h|z4h|k2j|q4j|i2sj|k2k|q4k|q8k|q6k|spk|lqk|tck|swk|t8k|t5k|l8k|h8k|z8k|s6|w1zq4|n2zq4|r1zy|r1|r1z|ncx|nch|ncn> <ctx> [--scenarios a,b] [--repeat N] [--temperature T] [--tag X] [--yarn F] [--generation-mode M] [--exec CMD] [--print]}"
+CAND="${1:?uso: $0 <c1|c2|c3|c4|u1|u2|n1|n2|n2p|n2o|n2o2|n2q4|w1|m1|m1b|m1t|m1h|m1th|m1p|m1hp|m1v|m1x|m1q|m1xq|m1s|o1|d1|r27|r27b|m27|m27f|o27|s27|s27g|s27r|n2x|n2xd|w1x|w1q4|w1xq4|w1c8|w1xc8|w1p8|w1xp8|o1rm|s1m|w1t|n2t|o1x|o1r|x1|g0|g1|g1m|o27q8|o27q4|o27sw|r27d|r27m|w27d|w27m|k27|l27|l27n|w1c1|w1c1a|w1c1x2|w1c2|w1c2a|w1c2m8|w1c4|w1c4a|w1c2L|w1c2m4|w1c2q8|w1c2m4q8|w1c2ap3|w1c2ap5|w1c3a|w1zc1|w1zc2a|k2c1|k2c1a|k2c1x2|k2c2|k2c2a|k2c3a|k2c4|k2c4a|k2c2L|k2c2LL|k2c2Ls|k2c2ad1|k2c2ad0|k2c2v|rc1|rc2|rc2s|rc2d|rm1|rm2|rm2s|w1z|n2z|t6z|k1|k1a|k2|k2a|k2ab|k2as|k2m|k3|k3a|k3ab|k3ma|k3r|k3f|k2f|k2g|k3g|k2h|z0h|z1h|z2h|z3h|z4h|k2j|q4j|i2sj|k2k|q4k|q8k|q6k|spk|lqk|tck|swk|t8k|t5k|l8k|h8k|z8k|s6|w1zq4|n2zq4|r1zy|r1|r1z|ncx|nch|ncn|cv2|cv1|chh|cdk|hrc|cv2n|chhn> <ctx> [--scenarios a,b] [--repeat N] [--temperature T] [--tag X] [--yarn F] [--generation-mode M] [--exec CMD] [--print]}"
 CTX="${2:?ctx obrigatorio}"; shift 2
 SCENARIOS=""; REPEAT=1; TEMP=1.0; TAG=""; YARN=""; GENMODE=""; PRINT=""; EXEC_CMD=""
 # A bateria troca o probe só quando o chamador passa --exec. Um FLASHNEXT_EXEC herdado do shell é ignorado.
@@ -657,6 +659,23 @@ print(f"{int(ok)} {found_factor} {found_ctx}")
       PROBE_PY="$OMLX_088/bin/python"
       export OMLX_MODEL_ROOT="$MODEL_ROOT" QWEN38_CTX_SIZE="$CTX"
       export QWEN38_OMLX_BIN="$OMLX_088/bin/omlx" QWEN38_OMLX_EXPECTED_VERSION=0.8.8 ;;
+  cv2|cv1|chh|cdk|hrc|cv2n|chhn)
+      # nemochonk-variants-2026-12: NemoChonk variants on oMLX 0.8.8. The "local" packs come from that campaign's
+      # scripts/convert.py. The launcher arm is the same name in capitals; cv2n/chhn = Lightning MTP off.
+      LAUNCHER="$HARNESS/run-omlx.sh"; PORT=8000; RUNTIME=omlx; REV=v0.8.8
+      ARM="$(echo "$CAND" | tr '[:lower:]' '[:upper:]')"
+      case "$CAND" in
+        cv2|cv2n) MODEL_DIR="local-Mistral-5-Nano-Concise-oQ4e-mtp-aa7707ba93ccb277053cc4f3e35b54b7eca3039a" ;;
+        cv1) MODEL_DIR="local-Mistral-5-Nano-Concise-oQ4e-mtp-e243730ec4307c1c5a2035fd74043c63f9a8d1e5" ;;
+        chh|chhn) MODEL_DIR="CreeJee-Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp-ed163185ee2e9d6cdab29807bcfe4cc40ad22fb3" ;;
+        cdk) MODEL_DIR="CreeJee-Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp-a865ed3ef61d400b6837f3bde211d1d5c842be7d" ;;
+        hrc) MODEL_DIR="local-NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp-10de1c683c072e9aa50965cd629faad8e1e76a1c" ;;
+      esac
+      MODEL_DIR="$(pack_dir "$MODEL_DIR")"; MODEL_REV="${MODEL_DIR##*-}"
+      TOKENIZER="$MODEL_DIR"; METRICS=""; SERVER_NAME=omlx
+      PROBE_PY="$OMLX_088/bin/python"
+      export OMLX_MODEL_ROOT="$MODEL_ROOT" QWEN38_CTX_SIZE="$CTX"
+      export QWEN38_OMLX_BIN="$OMLX_088/bin/omlx" QWEN38_OMLX_EXPECTED_VERSION=0.8.8 ;;
   g0|g1|g1m)
       # flashnext-next-steps-2026-10, test #8: ggml-org GGUF IQ4_NL + MTP head Q8_0. g0 = llama.cpp b11569 without
       # speculative decoding; g1 = --spec-type draft-mtp; g1m = mlx-serve 26.10.2 (embedded llama.cpp), same files.
@@ -825,7 +844,7 @@ if [[ -n "$PRINT" ]]; then
   [[ -n "${FLASHNEXT_READY_CHECK:-}" ]] && echo "ready-check: $FLASHNEXT_READY_CHECK"
   # --exec troca o probe por outro comando contra o servidor (ex.: bateria de qualidade).
   [[ -n "$EXEC_CMD" ]] && { echo "exec: $EXEC_CMD"; echo "effort: $EFFORT"; echo "saida: $OUT"; exit 0; }
-  echo "probe: $PROBE_PY cache_probe.py --base-url $BASE/v1 --runtime $RUNTIME --runtime-revision $REV --context $CTX --repeat $REPEAT --temperature $TEMP ${SCENARIOS:+--scenarios $SCENARIOS} ${TOKENIZER:+--tokenizer-path $TOKENIZER} ${METRICS:+--metrics-url $METRICS} ${SCENARIO_REPEATS:+--scenario-repeats $SCENARIO_REPEATS} ${PROBE_SESSION_HEADER:+--session-header $PROBE_SESSION_HEADER} ${PROBE_PRIME_MAX_TOKENS:+--prime-max-tokens $PROBE_PRIME_MAX_TOKENS} ${QWEN38_PROBE_MAX_TOKENS:+--max-tokens $QWEN38_PROBE_MAX_TOKENS}"
+  echo "probe: $PROBE_PY cache_probe.py --base-url $BASE/v1 --runtime $RUNTIME --runtime-revision $REV --context $CTX --repeat $REPEAT --temperature $TEMP ${SCENARIOS:+--scenarios $SCENARIOS} ${TOKENIZER:+--tokenizer-path $TOKENIZER} ${METRICS:+--metrics-url $METRICS} ${SCENARIO_REPEATS:+--scenario-repeats $SCENARIO_REPEATS} ${PROBE_SESSION_HEADER:+--session-header $PROBE_SESSION_HEADER} ${PROBE_PRIME_MAX_TOKENS:+--prime-max-tokens $PROBE_PRIME_MAX_TOKENS} ${QWEN38_PROBE_MAX_TOKENS:+--max-tokens $QWEN38_PROBE_MAX_TOKENS}${QWEN38_PROBE_TOP_P:+ --top-p $QWEN38_PROBE_TOP_P}${QWEN38_PROBE_TOP_K:+ --top-k $QWEN38_PROBE_TOP_K}"
   echo "effort: $EFFORT"
   echo "saida: $OUT"; exit 0
 fi
@@ -950,7 +969,7 @@ else
   --runtime "$RUNTIME" --runtime-revision "$REV" --model-revision "$MODEL_REV" \
   --arm "$CAND" --session-id "${TS}-${NAME}" \
   --context "$CTX" --content-class audit_retrieval --repeat "$REPEAT" \
-  --temperature "$TEMP" --top-p 0.95 --top-k 20 --reasoning-effort "$EFFORT" \
+  --temperature "$TEMP" --top-p "${QWEN38_PROBE_TOP_P:-0.95}" --top-k "${QWEN38_PROBE_TOP_K:-20}" --reasoning-effort "$EFFORT" \
   ${SCENARIOS:+--scenarios "$SCENARIOS"} \
   ${TOKENIZER:+--tokenizer-path "$TOKENIZER"} \
   ${METRICS:+--metrics-url "$METRICS"} \

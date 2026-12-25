@@ -8,7 +8,8 @@
 #                           [--proxy BASEPORT] [--max-turns N] [--out DIR] [--dry-run]
 #        run-claude-pair.sh --interactive-env      (prints the exports for a manual interactive session)
 # Env: BASE_URL and MODEL_ID (from run-candidate.sh --exec), CLAUDE_BIN, CLAUDE_PAIR_WORK, CLAUDE_PAIR_TIMEOUT,
-# CLAUDE_PAIR_RAW_DIR.
+# CLAUDE_PAIR_RAW_DIR, CLAUDE_PAIR_EFFORT (default xhigh), CLAUDE_PAIR_SANDBOX (tasks a and b only: a script
+# "[--no-network] <repo copy> <command> [args]" that runs the session, and the check of its work, isolated).
 # bash 3.2 (the rig's).
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -42,7 +43,7 @@ RAW_DIR="${CLAUDE_PAIR_RAW_DIR:-}"  # with --proxy: keep every response's raw SS
 ENV_LINES=(
   "ANTHROPIC_BASE_URL=$ANTHROPIC_URL" "ANTHROPIC_AUTH_TOKEN=local"
   "ANTHROPIC_MODEL=$MODEL_ID" "ANTHROPIC_DEFAULT_HAIKU_MODEL=$MODEL_ID" "ANTHROPIC_SMALL_FAST_MODEL=$MODEL_ID"
-  "CLAUDE_CODE_EFFORT_LEVEL=xhigh" "DISABLE_TELEMETRY=1" "DISABLE_AUTOUPDATER=1"
+  "CLAUDE_CODE_EFFORT_LEVEL=${CLAUDE_PAIR_EFFORT:-xhigh}" "DISABLE_TELEMETRY=1" "DISABLE_AUTOUPDATER=1"
 )
 if [[ -n "$IENV" ]]; then
   for l in "${ENV_LINES[@]}"; do echo "export $l"; done
@@ -55,6 +56,12 @@ fi
 [[ -z "$PROXY" || "$PROXY" =~ ^[0-9]+$ ]] || { echo "run-claude-pair: --proxy BASEPORT (integer)" >&2; exit 64; }
 [[ -z "$MAX_TURNS" || "$MAX_TURNS" =~ ^[0-9]+$ ]] || { echo "run-claude-pair: --max-turns N (integer)" >&2; exit 64; }
 if [[ "$SESSIONS" == 2 ]]; then RUN_TASKS=(${PAIR//,/ }); else RUN_TASKS=("$TASK"); fi
+SANDBOX="${CLAUDE_PAIR_SANDBOX:-}"
+if [[ -n "$SANDBOX" ]]; then
+  for t in "${RUN_TASKS[@]}"; do
+    [[ "$t" == a || "$t" == b ]] || { echo "run-claude-pair: the sandbox has no check of task $t" >&2; exit 64; }
+  done
+fi
 # Small tasks (a, b) fit in 40 turns; the realistic ones (c, d) get 60.
 if [[ -z "$MAX_TURNS" ]]; then
   MAX_TURNS=40
@@ -126,6 +133,7 @@ wait_port() {  # $1 = port. Returns 0 once something listens on 127.0.0.1:$1 (up
 }
 
 mkdir -p "$OUT" "$WORK"
+OUT="$(cd "$OUT" && pwd)"; WORK="$(cd "$WORK" && pwd)"
 T0=$(python3 -c 'import time; print(time.time())')  # one clock for every session (and proxy) of this run
 PIDS=()
 i=0
@@ -150,7 +158,7 @@ for t in "${RUN_TASKS[@]}"; do
     fi
     t0=$(python3 -c 'import time; print(time.time())')
     rc=0
-    "$CLAUDE_BIN" -p "$(cat $(prompt_files "$t"))" "${CLAUDE_ARGS[@]}" > "$repo.out.json" 2> "$repo.err.log" &
+    ${SANDBOX:+bash "$SANDBOX" "$repo"} "$CLAUDE_BIN" -p "$(cat $(prompt_files "$t"))" "${CLAUDE_ARGS[@]}" > "$repo.out.json" 2> "$repo.err.log" &
     cpid=$!
     # Watchdog by polling: a backgrounded sleep would keep this subshell's stdout open after a kill.
     waited=0
@@ -159,9 +167,14 @@ for t in "${RUN_TASKS[@]}"; do
       sleep 1; waited=$((waited + 1))
     done
     wait "$cpid" || rc=$?
+    cd "$HERE"  # python3 imports from the current folder: never run it where the session wrote files
     t1=$(python3 -c 'import time; print(time.time())')
     if [[ -n "$ppid" ]]; then kill "$ppid" 2>/dev/null || true; wait "$ppid" 2>/dev/null || true; fi
-    done_flag="$(task_done "$t" "$repo")"
+    if [[ -n "$SANDBOX" ]]; then  # the check runs the code of the session too
+      done_flag="$(bash "$SANDBOX" --no-network "$repo" bash -c "$(declare -f task_done); task_done \"\$1\" \"\$2\"" _ "$t" "$repo")" || done_flag=false
+    else
+      done_flag="$(task_done "$t" "$repo")"
+    fi
     python3 - "$repo.out.json" "$OUT/cc-$TAG-$t.json" "$t" "$SESSIONS" "$rc" "$t0" "$t1" "$done_flag" "${SUBAGENTS:-0}" <<'PY'
 import json, sys
 src, dst, task, sessions, rc, t0, t1, done, subagents = sys.argv[1:]

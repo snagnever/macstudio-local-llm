@@ -1,0 +1,32 @@
+{
+ "arm": "chh",
+ "pack": "CreeJee-Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp-ed163185ee2e9d6cdab29807bcfe4cc40ad22fb3",
+ "control": "mlx-community-NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp-a4c320e9bbdc8185075ba58cf82cf51c6d71ca73",
+ "items": {
+  "model_type": true,
+  "quantization_map": true,
+  "tensor_names": true,
+  "experts_identical": true,
+  "mtp_head": true
+ },
+ "detail": {
+  "model_type": "mistral_large5",
+  "modes": {
+   "affine-8-64": 217,
+   "mxfp4-4-32": 58
+  },
+  "modes_control": {
+   "affine-8-64": 217,
+   "mxfp4-4-32": 58
+  },
+  "same_map": true,
+  "missing": [],
+  "extra": [],
+  "experts_compared": 116,
+  "experts_different": [],
+  "experts_different_n": 0,
+  "chat_template_is_the_control": true
+ },
+ "wall_start": 1798072557.885119,
+ "wall_end": 1798072664.302005
+}

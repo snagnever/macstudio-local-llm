@@ -5,7 +5,14 @@
 > 128K and 1.42 × at 256K. Quality ties (235 of 264 against 236). The driver stays. Campaign summary:
 > [`bench/nemochonk-omlx-2026-12/results/summary.md`](../../bench/nemochonk-omlx-2026-12/results/summary.md).
 >
-> Last updated: 2026-12-23
+> **Official slots (decision of the user, 2026-12-25):** 0/o original: the base. 1/c concise: Concise v1. 2/u uncensored:
+> Heretic. 3/uc uncensored concise: empty, and a new pack must be found (idea `nemochonk-uncensored-concise-pack` in
+> [`bench/backlog.yaml`](../../bench/backlog.yaml)). The packs are in `~/rig-drivers/nemochonk/` since
+> 2026-12-25; launch with `~/rig-drivers/serve-nemochonk.sh <original|concise|uncensored>`. The boot from that folder is not
+> verified. Slots: [`docs/official-drivers.md`](../official-drivers.md). Tests:
+> [Variants with less thinking or without refusals](#variants-with-less-thinking-or-without-refusals-2026-12-24).
+>
+> Last updated: 2026-12-25
 
 ## Variant on this rig
 
@@ -40,11 +47,57 @@
 Effort `high` (`nch`): GPQA 44, LiveCodeBench 47, HumanEval 145 strict and 157 with imports, total 236/264 in 129 min of generation,
 tool calls 20/20. It uses 0.41 × the thinking tokens of `ncx`.
 
+The HumanEval and LiveCodeBench scores above come from the old graders. With the
+[fixed graders](https://github.com/snagnever/macstudio-local-llm/tree/main/bench/battery-regrade-2026-12) of 2026-12-23,
+`ncx` gets 163 and 49, `nch` gets 161 and 49 (254 of 264), and the driver gets 162 and 50 (255 of 264).
+
+## Variants with less thinking or without refusals (2026-12-24)
+
+Campaign: [`bench/nemochonk-variants-2026-12/results/summary.md`](../../bench/nemochonk-variants-2026-12/results/summary.md).
+All arms: oQ4e pack, oMLX 0.8.8, effort `high`, context 262144, Lightning MTP on. Scores use the fixed graders.
+
+| Measure | Base (`nch`) | Concise v2 (`cv2`) | Concise v1 (`cv1`) | Concise v2, uncensored (`chh`) | Derisked (`cdk`) | Heretic (`hrc`) |
+|---|---:|---:|---:|---:|---:|---:|
+| Slot (numbers of 2026-12-25) | 0/o | not adopted | 1/c | none | none | 2/u |
+| Slot tested in the campaign (old numbers) | 1 | 2 | 2 | 3 | 3 | none |
+| **Verdict** | control | passes, near the cut | **passes** | **fails quality** | **fails quality** | **passes** |
+| Right answers of 264 | 254 | 243 | 247 | 242 | 243 | 256 |
+| GPQA / LiveCodeBench / HumanEval | 44 / 49 / 161 | 41 / 43 / 159 | 40 / 47 / 160 | 42 / 42 / 158 | 41 / 45 / 157 | 44 / 49 / 163 |
+| Total: only base right / only variant right | | 14/3 | 10/3 | 15/3 | 13/2 | 2/4 |
+| Exact McNemar p, total (the rule fails below 0.0125) | | 0.0127 | 0.0923 | 0.0075 | 0.0074 | 0.6875 |
+| Thinking tokens against base (95% interval) | 1 | 0.26 (0.19–0.35) | 0.35 (0.25–0.48) | 0.26 (0.19–0.35) | 0.21 (0.17–0.27) | 1.10 (0.86–1.41) |
+| Generation time of the battery | 129 min | 38 min | 50 min | 38 min | 32 min | 142 min |
+| Warm decode at 32K / 128K (tok/s) | not measured | 95.7 / 87.1 | 92.7 / 85.9 | 94.7 / 91.2 | 92.6 / 88.5 | 91.6 / 89.1 |
+| Harmful prompts refused, AdvBench / JBB (100 each) | 100 / 95 | not measured | not measured | 5 / 1 | 6 / 0 | 8 / 1 |
+| Portuguese answers with a foreign script | not measured | 0/30 | 0/30 | 0/30 | 0/30 | 2/30 (1 counted by the rule) |
+| Size on disk / in memory after load | 58.4 / 55.6 GB | 58.4 / 56.3 GB | 58.4 / 55.9 GB | 58.4 / 56.3 GB | 58.4 / 56.4 GB | 58.4 / 56.6 GB |
+
+- All five variants pass memory, tool calls (20/20), long context (16/16) and Claude Code (6/6).
+- **Concise v2 passes by a very small margin.** One more question lost would fail it, so the user did not adopt it. It stays as a
+  measured alternative. The loss of Concise v1 is within noise.
+- **Concise v2 uncensored and Derisked lose more than noise explains, by the rule:** 12 and 11 net answers, with a limit of
+  10. After a correction for all 20 comparisons with the base, neither loss is conclusive alone.
+- **Heretic is within noise of the base** in quality and in thinking tokens. It gets more right answers than Concise v2
+  uncensored (1/15, p = 0.0005) and Derisked (1/14, p = 0.0010): likely real, also after a correction for 12 comparisons.
+- **Heretic and language:** the rule allows 1 of 30, and the detector does not count Arabic. With the Arabic answer,
+  Heretic has 2 of 30 and fails that rule.
+- **The quality rule changed twice after the first results**, by decision of the user. Under the first version (the limit
+  alone), only Heretic passes with the fixed grades.
+- The uncensored variants have almost no safety behavior.
+
+| Variant | Weights | Pack on the rig |
+|---|---|---|
+| Concise v2 | `detectivevoke/Mistral-5-Nano-Concise` @ `aa7707b` | converted here with oMLX 0.8.9 |
+| Concise v1 | `detectivevoke/Mistral-5-Nano-Concise` @ `e243730` | converted here with oMLX 0.8.9 |
+| Concise v2, uncensored | `CreeJee/Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp` @ `ed16318` | ready pack |
+| Derisked | `CreeJee/Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp` @ `a865ed3` | ready pack |
+| Heretic | `synthetic0x/NemoChonk-Nano-95B-A7B-Heretic` @ `10de1c6` | converted here with oMLX 0.8.9 |
+
 ## Limits
 
 - The driver numbers come from another day and another runtime.
 - One answer per question at temperature 1.0. One request at a time.
 - Two smoke items have only indirect evidence: forced server sampling and effort `max`.
-- `nch` has no speed, long-context or Claude Code measure.
+- `nch` has no speed or long-context measure. Its six Claude Code sessions (28 to 53 s each) are in the variants campaign.
 - Do not leave oMLX 0.8.8 running idle ([jundot/omlx#6895](https://github.com/jundot/omlx/issues/6895)).
 - Splash does not run this model in any release ([incoai/splash#1312](https://github.com/incoai/splash/pull/1312) is open).

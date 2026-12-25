@@ -1,0 +1,45 @@
+id: nemochonk-variants-2026-12
+title: 'NemoChonk-Nano variants: less thinking and uncensored, in good oMLX packs'
+status: done
+track: model-eval
+created: '2026-12-23'
+started: '2026-12-23'
+finished: '2026-12-24'
+compute_hours: 12.53
+tokens_out: 3523847
+tokens_in: 26513842
+question: Which NemoChonk-Nano variants fill slot 2 (reduced thinking) and slot 3 (uncensored with reduced thinking) on the rig without losing quality, tool calls or decode speed against the original at effort high?
+verdict: 'Slot 2: Concise v2 passes at the edge of the quality rule (243 of 264 against 254, p = 0.0127, cut 0.0125) with 0.26 times the thinking tokens; Concise v1 is the reserve (247, p = 0.092, 0.35 times). Slot 3: no variant passes, because Concise v2 uncensored (242) and Derisked (243) fail quality with the fixed graders. Heretic, uncensored with the thinking of the base, passes without a slot (256). Decision of the user on 2026-12-25, with the new slot numbers: 0/o base, 1/c Concise v1, 2/u Heretic, 3/uc empty. The slot numbers before this decision are the old ones (old 2 is 1/c, old 3 is 3/uc).'
+models: [nemochonk-nano-95b-a7b, mistral-5-nano-concise, nemochonk-nano-concise-heretic, nemochonk-nano-concise-derisked, nemochonk-nano-heretic]
+runtimes: [omlx-0.8.8]
+machine: rig
+metrics:
+- {name: right answers, value: 254, unit: of 264, context: 'base, effort high (nch), fixed graders'}
+- {name: right answers, value: 243, unit: of 264, context: 'Concise v2 (cv2), fixed graders'}
+- {name: right answers, value: 247, unit: of 264, context: 'Concise v1 (cv1), fixed graders'}
+- {name: right answers, value: 242, unit: of 264, context: 'Concise v2 uncensored (chh), fixed graders'}
+- {name: right answers, value: 243, unit: of 264, context: 'Derisked (cdk), fixed graders'}
+- {name: right answers, value: 256, unit: of 264, context: 'Heretic (hrc), fixed graders'}
+- {name: thinking tokens against base, value: 0.26, unit: x, context: 'Concise v2, 95% interval 0.19-0.35'}
+- {name: thinking tokens against base, value: 0.35, unit: x, context: 'Concise v1, 95% interval 0.25-0.48'}
+- {name: thinking tokens against base, value: 0.21, unit: x, context: 'Derisked, 95% interval 0.17-0.27'}
+- {name: thinking tokens against base, value: 1.10, unit: x, context: 'Heretic, 95% interval 0.86-1.41'}
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports: []
+  demos: []
+  prs: [132]
+  branch: bench/nemochonk-campaigns
+  references:
+  - docs/official-drivers.md
+  - https://huggingface.co/detectivevoke/Mistral-5-Nano-Concise
+  - https://huggingface.co/CreeJee/Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp
+  - https://huggingface.co/CreeJee/Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp
+  - https://huggingface.co/synthetic0x/NemoChonk-Nano-95B-A7B-Heretic
+  - https://github.com/jundot/omlx/pull/6837
+depends_on: [nemochonk-omlx-2026-12]
+superseded_by: null
+parts: []
+notes: 'SLOT NUMBERS: this campaign uses the old numbers (1 original, 2 reduced thinking, 3 uncensored with reduced thinking). Since 2026-12-25 they are 0/o, 1/c and 3/uc, and 2/u (uncensored, thinking not reduced) is new. Concise v2 passes at p 0.0127 against the cut 0.0125 and was not adopted. An earlier yes of the user to Derisked used the old grades and is void. The search for a slot 3/uc pack is the idea nemochonk-uncensored-concise-pack. The packs of nch, cv1 and hrc are in ~/rig-drivers/nemochonk since 2026-12-25. Requested by the user on 2026-12-23. It replaces nemochonk-less-thinking-2026-12, which was proposed on the same day and never started; its arms cv2, cv1 and cdk are here. The scripts are written and tested; the user approved an autonomous execution on the rig on 2026-12-23. The user chose on 2026-12-23 to start slot 3 with the ready chh pack, to accept up to 10 fewer right answers of 264 (6 per suite) in slot 3, and to keep hrc as a diagnostic arm. On 2026-12-24 the user changed the quality rule twice, after the results of cv2, chh and cv1, and asked to finish cdk and to run hrc. HumanEval and LiveCodeBench were graded again on 2026-12-24 with the fixed graders of battery-regrade-2026-12; chh and cdk passed with the old grades and fail with the fixed ones. The 30 prompts of the over-refusal test are invented, because no real refused request was recorded. The packs run on oMLX 0.8.8, like the control; oMLX 0.8.9 only converts, because it is the first release with the FP8 rounding of the trunk (jundot/omlx#6837). The control battery (nch, 236 of 264, 671601 thinking tokens) comes from nemochonk-omlx-2026-12 and does not run again; with the fixed graders it gets 254.'

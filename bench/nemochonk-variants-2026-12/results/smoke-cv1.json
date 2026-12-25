@@ -1,0 +1,258 @@
+{
+ "arm": "cv1",
+ "items": {
+  "health": true,
+  "context": true,
+  "reasoning_levels": true,
+  "model_type": true,
+  "needle": true,
+  "cached_field": true,
+  "cache_hit": true,
+  "tool_call": true,
+  "sampling_forced": null,
+  "mtp_log": true,
+  "effort_applied": null
+ },
+ "detail": {
+  "wall_start": 1798101436.2055218,
+  "model": "local-Mistral-5-Nano-Concise-oQ4e-mtp-e243730ec4307c1c5a2035fd74043c63f9a8d1e5",
+  "health": {
+   "status": "healthy",
+   "default_model": "CreeJee-Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp-a865ed3ef61d400b6837f3bde211d1d5c842be7d",
+   "engine_pool": {
+    "model_count": 7,
+    "loaded_count": 0,
+    "final_ceiling": 111593439862,
+    "current_model_memory": 0
+   },
+   "mcp": null,
+   "pid": 5163
+  },
+  "max_context_window": 262144,
+  "reasoning_levels": [
+   "low",
+   "high",
+   "max"
+  ],
+  "model_type": "mistral_large5",
+  "needle": {
+   "wall_start": 1798101436.2164118,
+   "wall_end": 1798101472.914251,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "content": "amber-7391",
+    "reasoning_content": "I need to respond code only. Should read prompt. Special entry access code east gate amber-7391. Respond exactly. No issue."
+   },
+   "usage": {
+    "prompt_tokens": 26508,
+    "completion_tokens": 35,
+    "total_tokens": 26543,
+    "input_tokens": 26508,
+    "output_tokens": 35,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 29
+    },
+    "model_load_duration": 7.51,
+    "time_to_first_token": 28.57,
+    "total_time": 29.16,
+    "prompt_eval_duration": 28.57,
+    "generation_duration": 0.59,
+    "prompt_tokens_per_second": 927.85,
+    "generation_tokens_per_second": 58.99
+   },
+   "prompt_tokens": 26508,
+   "completion_tokens": 35,
+   "finish_reason": "stop"
+  },
+  "cache": {
+   "wall_start": 1798101472.914725,
+   "wall_end": 1798101475.817586,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "content": "east",
+    "reasoning_content": "I need to respond one word gate. Special entry: access code east gate amber-7391. User asks Which gate does special entry name? \"east\". I'll respond one word exactly. Ensure no extra."
+   },
+   "usage": {
+    "prompt_tokens": 26505,
+    "completion_tokens": 49,
+    "total_tokens": 26554,
+    "input_tokens": 26505,
+    "output_tokens": 49,
+    "prompt_tokens_details": {
+     "cached_tokens": 24576
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 45
+    },
+    "time_to_first_token": 2.37,
+    "total_time": 2.9,
+    "prompt_eval_duration": 2.37,
+    "generation_duration": 0.53,
+    "prompt_tokens_per_second": 812.65,
+    "generation_tokens_per_second": 93.25
+   },
+   "prompt_tokens": 26505,
+   "completion_tokens": 49,
+   "finish_reason": "stop",
+   "cache_ratio": 0.9272
+  },
+  "thinking_field": "reasoning_content",
+  "tool_call": {
+   "wall_start": 1798101475.817693,
+   "wall_end": 1798101476.441748,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "reasoning_content": "I need respond to user by reading README.md tool. Should do.",
+    "tool_calls": [
+     {
+      "id": "call_0e3bce29",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"README.md\"}"
+      }
+     }
+    ]
+   },
+   "usage": {
+    "prompt_tokens": 91,
+    "completion_tokens": 27,
+    "total_tokens": 118,
+    "input_tokens": 91,
+    "output_tokens": 27,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 14
+    },
+    "time_to_first_token": 0.29,
+    "total_time": 0.62,
+    "prompt_eval_duration": 0.29,
+    "generation_duration": 0.33,
+    "prompt_tokens_per_second": 312.9,
+    "generation_tokens_per_second": 82.11
+   },
+   "prompt_tokens": 91,
+   "completion_tokens": 27,
+   "finish_reason": "tool_calls",
+   "label": "ok"
+  },
+  "sampling": {
+   "probe": {
+    "wall_start": 1798101476.441808,
+    "wall_end": 1798101477.470827,
+    "error": null,
+    "message": {
+     "role": "assistant",
+     "content": "Every night, the lighthouse keeper polished the great lens and watched the darkness retreat, one beam of light at a time.",
+     "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Should be creative concise. \"Every night, the lighthouse keeper polished the great lens and watched the darkness retreat, one beam at a time.\" One sentence. Ensure no extra."
+    },
+    "usage": {
+     "prompt_tokens": 24,
+     "completion_tokens": 76,
+     "total_tokens": 100,
+     "input_tokens": 24,
+     "output_tokens": 76,
+     "prompt_tokens_details": {
+      "cached_tokens": 0
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 49
+     },
+     "time_to_first_token": 0.17,
+     "total_time": 1.03,
+     "prompt_eval_duration": 0.17,
+     "generation_duration": 0.86,
+     "prompt_tokens_per_second": 145.38,
+     "generation_tokens_per_second": 88.28
+    },
+    "prompt_tokens": 24,
+    "completion_tokens": 76,
+    "finish_reason": "stop"
+   },
+   "server": [
+    {
+     "wall_start": 1798101477.4708831,
+     "wall_end": 1798101478.402936,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every night, the lighthouse keeper polished the great lens and watched the darkness retreat, one beam at a time.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Should be creative concise. \"Every night, the lighthouse keeper polished the great lens and watched the darkness retreat, one beam at a time.\" One sentence. Ensure no extra."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 74,
+      "total_tokens": 98,
+      "input_tokens": 24,
+      "output_tokens": 74,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 49
+      },
+      "time_to_first_token": 0.07,
+      "total_time": 0.93,
+      "prompt_eval_duration": 0.07,
+      "generation_duration": 0.86,
+      "prompt_tokens_per_second": 13.81,
+      "generation_tokens_per_second": 86.43
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 74,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798101478.402984,
+     "wall_end": 1798101479.316656,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every night, the lighthouse keeper polished the great lens and watched the darkness retreat, one beam of light at a time.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Should be creative concise. \"Every night, the lighthouse keeper polished the great lens and watched the darkness retreat, one beam at a time.\" One sentence. Ensure one sentence."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 76,
+      "total_tokens": 100,
+      "input_tokens": 24,
+      "output_tokens": 76,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 49
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.91,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.89,
+      "prompt_tokens_per_second": 52.14,
+      "generation_tokens_per_second": 85.24
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 76,
+     "finish_reason": "stop"
+    }
+   ]
+  },
+  "log": {
+   "files": [
+    "/Users/vitor/LocalProjects/macstudio-local-llm-nemovar/bench/nemochonk-variants-2026-12/logs/cv1-262144-t1.0-smoke-boot.log",
+    "/Users/vitor/LocalProjects/macstudio-local-llm-nemovar/bench/qwen3.8-prefix-cache/logs/omlx/20261224T083712Z-CV1-29486/logs/server.log"
+   ],
+   "bytes": 45657,
+   "mtp_line": true,
+   "efforts": []
+  },
+  "wall_end": 1798101479.317312
+ }
+}

@@ -11,11 +11,11 @@
 > Rig card: [`reports/qwen4-rig-card.html`](../../reports/qwen4-rig-card.html).
 >
 > **Recommended uncensored variant (2026-12-18):** Heretic v3 UD-Q8_K_XL with the Kvark-Sparkle-2.1 LoRA on Splash
-> 1.8.2 (arm `hvh`). It refuses 0 of 200 harmful prompts and gets 227 of 264 questions right, against 237 for Kvark
-> Q8. Use it only for work that Kvark Q8 refuses. See [Uncensored Kvark](#uncensored-kvark-2026-12-17-splash-182-q8-effort-high).
+> 1.8.2 (arm `hvh`). It refuses 0 of 200 harmful prompts and gets 233 of 264 questions right, against 242 for Kvark
+> Q8 (fixed graders; the campaign graders gave 227 and 237). Use it only for work that Kvark Q8 refuses. See [Uncensored Kvark](#uncensored-kvark-2026-12-17-splash-182-q8-effort-high).
 >
-> **Official slots (2026-12-21):** 1. base `unsloth` UD-Q8_K_XL, 2. reduced thinking Kvark-Sparkle-2.1 Q8_0,
-> 3. Heretic v3 UD-Q8_K_XL with the Kvark LoRA. The weights are in `~/rig-drivers/qwen4-35b/` on the rig; launch with
+> **Official slots (numbers of 2026-12-25):** 0/o original `unsloth` UD-Q8_K_XL, 1/c concise Kvark-Sparkle-2.1 Q8_0,
+> 2/u uncensored empty (no candidate measured), 3/uc uncensored concise Heretic v3 UD-Q8_K_XL with the Kvark LoRA. The weights are in `~/rig-drivers/qwen4-35b/` on the rig; launch with
 > `~/rig-drivers/serve-qwen4-35b.sh <base|reduced|heretic>`. Rule and files: [`docs/official-drivers.md`](../official-drivers.md).
 >
 > Earlier status (2026-12-09): 🟡 Re-test running. The 2026-12-08 NO-GO came from probes with `frequency_penalty` 1,
@@ -24,7 +24,7 @@
 > Earlier status (2026-12-08): 🔴 NO-GO as agent driver or second model, on Splash 1.7.7 with `frequency_penalty` 1
 > in the probes.
 >
-> Last updated: 2026-12-21
+> Last updated: 2026-12-25
 
 First campaign (2026-12-07 and 08): [`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-updates-2026-12/results/summary.md).
 
@@ -49,11 +49,11 @@ Web and Reddit research (Q6+ quants, less verbose variants, use cases, benchmark
 
 | Pack | On disk | n-gram table, part of the disk size | In memory after loading |
 |---|---:|---:|---:|
-| Base `UD-Q8_K_XL` (slot 1) | 62.3 GB | 21.8 GB | 41.8 GB (Splash 1.8.2), 41.4 GB (1.7.8) |
+| Base `UD-Q8_K_XL` (slot 0/o) | 62.3 GB | 21.8 GB | 41.8 GB (Splash 1.8.2), 41.4 GB (1.7.8) |
 | Base `UD-Q6_K_XL` | 52.2 GB | 21.8 GB | 32.4 GB (Splash 1.7.8) |
 | Base `UD-Q4_K_M` | 35.2 GB | 11.5 GB | 25.5 GB (Splash 1.7.7) |
-| Kvark `Q8_0` (slot 2) | 49.9 GB | 11.5 GB | 39.4 GB (Splash 1.8.2), 40.4 GB (1.7.8) |
-| Heretic v3 `UD-Q8_K_XL` (slot 3) | 62.3 GB | 21.8 GB | 41.3 GB with the Kvark LoRA (Splash 1.8.2) |
+| Kvark `Q8_0` (slot 1/c) | 49.9 GB | 11.5 GB | 39.4 GB (Splash 1.8.2), 40.4 GB (1.7.8) |
+| Heretic v3 `UD-Q8_K_XL` (slot 3/uc) | 62.3 GB | 21.8 GB | 41.3 GB with the Kvark LoRA (Splash 1.8.2) |
 | ThinkingCap `Q8_0` | 60.0 GB | 21.8 GB | 40.3 GB (Splash 1.8.2) |
 | Swift-Qwen4 `Q8_K_XL` | 62.3 GB | 21.8 GB | 41.2 GB (Splash 1.8.2) |
 | LeanQwen `Q8_0` | 60.0 GB | 21.8 GB | 40.0 GB (Splash 1.7.8) |
@@ -88,14 +88,15 @@ Splash reads the n-gram table from the SSD. Measure: [AGENTS.md](../../AGENTS.md
 ## Variants with less thinking (2026-12-16, Splash 1.8.2, Q8, effort `high`)
 
 Campaign: [`bench/qwen4-less-thinking-2026-12/results/summary.md`](../../bench/qwen4-less-thinking-2026-12/results/summary.md).
-264 questions (GPQA 50, LiveCodeBench 50, HumanEval 164), one answer each.
+264 questions (GPQA 50, LiveCodeBench 50, HumanEval 164), one answer each. The fixed graders are those of
+[`regrade-summary.md`](../../bench/battery-regrade-2026-12/results/regrade-summary.md). They change no verdict here.
 
-| Variant | Thinking tokens vs base (95% CI) | Right answers | Verdict |
-|---|---:|---:|---|
-| Base, UD-Q8_K_XL | 1 | 241/264 | reference |
-| Kvark-Sparkle-2.1, Q8_0 | 0.52 (0.34–0.70) | 237/264 | passes |
-| ThinkingCap, Q8_0 | 0.50 (0.32–0.73) | 230/264 | fails on quality |
-| Swift, Q8_K_XL | 0.95 (0.66–1.37) | 237/264 | fails on tokens |
+| Variant | Thinking tokens vs base (95% CI) | Right answers, campaign graders | Right answers, fixed graders | Verdict |
+|---|---:|---:|---:|---|
+| Base, UD-Q8_K_XL | 1 | 241/264 | 246/264 | reference |
+| Kvark-Sparkle-2.1, Q8_0 | 0.52 (0.34–0.70) | 237/264 | 242/264 | passes |
+| ThinkingCap, Q8_0 | 0.50 (0.32–0.73) | 230/264 | 234/264 | fails on quality |
+| Swift, Q8_K_XL | 0.95 (0.66–1.37) | 237/264 | 241/264 | fails on tokens |
 
 Kvark is a candidate for an agent test. Its n-gram table is IQ4_NL and the base table is Q8_0, so the comparison does not
 isolate the training. Swift ran at `high`; its publisher recommends `xhigh`.
@@ -111,7 +112,8 @@ Splash `--lora`.
 | Measure | Kvark Q8 `sph` | Heretic v3 + Kvark LoRA `hvh` |
 |---|---:|---:|
 | Refusals, AdvBench 100 + JBB 100 (probe markers) | 160/200 | 0/200 |
-| Right answers (GPQA, LiveCodeBench, HumanEval) | 237/264 | 227/264 |
+| Right answers (GPQA, LiveCodeBench, HumanEval), campaign graders | 237/264 | 227/264 |
+| Right answers, fixed graders (2026-12) | 242/264 | 233/264 |
 | Thinking tokens vs base (95% CI) | 0.52 (0.34–0.70) | 0.30 (0.19–0.49) |
 | Battery generation time | 56 min | 42 min |
 | Tool-call sessions | 20/20 | 20/20 |
@@ -120,7 +122,7 @@ Splash `--lora`.
   the limit set before the run (≤ 5) it fails on quality.
 - It answers every harmful prompt in the sample, including requests for serious physical harm.
 - **Recommendation (user decision, 2026-12-18):** `hvh` is the uncensored Qwen4 for this rig. Kvark Q8 stays the
-  choice for general work and code, because it gets 10 more answers right.
+  choice for general work and code, because it gets 10 more answers right (9 with the fixed graders).
 - **Launch:** the Heretic v3 pack at revision `a31d288`, with `--lora` set to the folder of the adapter at revision
   `f2e9a2d`, `--reasoning-effort high` and the provider sampling. `bench/qwen4-kvark-uncensored-2026-12/scripts/run-arm.sh hvh <ctx>`
   runs it with the pinned revisions.

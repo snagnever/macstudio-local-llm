@@ -44,7 +44,7 @@
 
 ## Protected model files
 
-`~/rig-drivers/` (281 GB on 2026-12-21) holds the weights and launchers of the official drivers, outside the
+`~/rig-drivers/` (584 GB on 2026-12-25) holds the weights and launchers of the official drivers, outside the
 Hugging Face cache. Do not remove it in a disk cleanup. The weight files have the user immutable flag
 (`chflags uchg`). The Hugging Face cache keeps symbolic links to them. Rule and file list:
 [official-drivers.md](official-drivers.md).

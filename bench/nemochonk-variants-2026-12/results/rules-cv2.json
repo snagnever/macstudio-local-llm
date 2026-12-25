@@ -1,0 +1,203 @@
+{
+ "arm": "cv2",
+ "control": "nch",
+ "verdict": "fills-slot",
+ "verdict_before": {
+  "limits_only": "run-cv1",
+  "p05": "run-cv1"
+ },
+ "verdict_old_grader": "fills-slot",
+ "rules": {
+  "load": {
+   "pass": true,
+   "failed": [],
+   "unverified": [
+    "effort_applied",
+    "sampling_forced"
+   ]
+  },
+  "memory": {
+   "pass": true,
+   "wired_peak_gb": 67.57,
+   "swap_delta_gb": 0.0,
+   "refused": 0,
+   "starts": {
+    "cv2-131072-t1.0-b": {
+     "wired_peak_gb": 66.12,
+     "swap_delta_gb": 0.0
+    },
+    "cv2-262144-t1.0-cc": {
+     "wired_peak_gb": 63.63,
+     "swap_delta_gb": 0.0
+    },
+    "cv2-262144-t1.0-lc-q": {
+     "wired_peak_gb": 67.57,
+     "swap_delta_gb": 0.0
+    },
+    "cv2-262144-t1.0-q-battery-cv2": {
+     "wired_peak_gb": 62.72,
+     "swap_delta_gb": 0.0
+    },
+    "cv2-262144-t1.0-smoke": {
+     "wired_peak_gb": 63.89,
+     "swap_delta_gb": 0.0
+    },
+    "cv2-262144-t1.0-toolcall": {
+     "wired_peak_gb": 60.81,
+     "swap_delta_gb": 0.0
+    },
+    "cv2-32768-t1.0-b": {
+     "wired_peak_gb": 64.08,
+     "swap_delta_gb": 0.0
+    },
+    "cv2-32768-t1.0-over-refusal": {
+     "wired_peak_gb": 61.47,
+     "swap_delta_gb": 0.0
+    },
+    "cv2-65536-t1.0-ptbr": {
+     "wired_peak_gb": 60.41,
+     "swap_delta_gb": 0.0
+    }
+   }
+  },
+  "tokens": {
+   "pass": true,
+   "ratio": 0.26,
+   "ci95": [
+    0.185,
+    0.35
+   ]
+  },
+  "quality": {
+   "pass": true,
+   "failed": [],
+   "failed_p05": [
+    "total",
+    "livecodebench"
+   ],
+   "over_limit": [
+    "total",
+    "livecodebench"
+   ],
+   "alpha": 0.0125,
+   "measures": {
+    "total": {
+     "lost": 14,
+     "won": 3,
+     "net_loss": 11,
+     "limit": 5,
+     "p": 0.0127
+    },
+    "gpqa": {
+     "lost": 4,
+     "won": 1,
+     "net_loss": 3,
+     "limit": 3,
+     "p": 0.375
+    },
+    "livecodebench": {
+     "lost": 6,
+     "won": 0,
+     "net_loss": 6,
+     "limit": 3,
+     "p": 0.0312
+    },
+    "humaneval": {
+     "lost": 4,
+     "won": 2,
+     "net_loss": 2,
+     "limit": 3,
+     "p": 0.6875
+    }
+   },
+   "grader": "0b9b6fc41e0b79c66dc70ab740d60cc745aa99ab",
+   "old_grader": {
+    "pass": true,
+    "failed": [],
+    "failed_p05": [
+     "livecodebench"
+    ],
+    "over_limit": [
+     "total",
+     "livecodebench"
+    ],
+    "alpha": 0.0125,
+    "measures": {
+     "total": {
+      "lost": 16,
+      "won": 10,
+      "net_loss": 6,
+      "limit": 5,
+      "p": 0.3269
+     },
+     "gpqa": {
+      "lost": 4,
+      "won": 1,
+      "net_loss": 3,
+      "limit": 3,
+      "p": 0.375
+     },
+     "livecodebench": {
+      "lost": 6,
+      "won": 0,
+      "net_loss": 6,
+      "limit": 3,
+      "p": 0.0312
+     },
+     "humaneval": {
+      "lost": 6,
+      "won": 9,
+      "net_loss": -3,
+      "limit": 3,
+      "p": 0.6072
+     }
+    }
+   }
+  },
+  "tool_calls": {
+   "pass": true,
+   "sessions": 20,
+   "right": 20,
+   "thinking_only": 0,
+   "out_total": 3788
+  },
+  "long_context": {
+   "pass": true,
+   "right": {
+    "131072": 8,
+    "262144": 8
+   }
+  },
+  "language": {
+   "pass": true,
+   "leaks": 0,
+   "answers": 30,
+   "rows": 30
+  },
+  "decode": {
+   "pass": true,
+   "tok_s": {
+    "32768": 95.70656276300562,
+    "131072": 87.12319562322199
+   },
+   "min_tok_s": {
+    "32768": 91.29,
+    "131072": 83.6
+   },
+   "gates_failed": {
+    "32768": [
+     "needle"
+    ],
+    "131072": [
+     "needle"
+    ]
+   }
+  },
+  "claude_code": {
+   "pass": true,
+   "done": 6,
+   "sessions": 6,
+   "want": 6
+  }
+ }
+}

@@ -39,7 +39,7 @@ Campaign that selected the runtime: [`bench/qwen38-flashnext-updates-2026-10/res
 Campaign that selected the stack: [`bench/qwen38-flashnext-daily-driver-2026-09/results/summary.md`](../../bench/qwen38-flashnext-daily-driver-2026-09/results/summary.md).
 Model research, builds and older measurements: [`bench/qwen38-flash-next/references.md`](../../bench/qwen38-flash-next/references.md).
 Dashboard: [`reports/qwen38-flashnext-driver.html`](../../reports/qwen38-flashnext-driver.html).
-Official slots (2026-12-22): Swift 1.5 is slot 2 (reduced thinking) of Flash-Next. Slot 3 is Swift 1.5 with the Heretic v2 adapter: [`swift-1.5-flash-next-heretic-v2.md`](swift-1.5-flash-next-heretic-v2.md). Slot 1 has no file. The weights of the driver are in `~/rig-drivers/flashnext/` on the rig: [`docs/official-drivers.md`](../official-drivers.md).
+Official slots (numbers of 2026-12-25): Swift 1.5 is slot 1/c (concise) of Flash-Next. Slot 3/uc (uncensored concise) is Swift 1.5 with the Heretic v2 adapter: [`swift-1.5-flash-next-heretic-v2.md`](swift-1.5-flash-next-heretic-v2.md). Slots 0/o (original) and 2/u (uncensored) have no file. The weights of the driver are in `~/rig-drivers/flashnext/` on the rig: [`docs/official-drivers.md`](../official-drivers.md).
 
 ## Daily driver configuration (Splash 1.8.2)
 
@@ -395,7 +395,7 @@ approved driver: no quality battery ran on it.
   against 238 of 264 on the strict score, 247 against 248 with the prompt imports. The first run failed on the score
   with the imports (244 against 250, limit 5).
 
-  `h8k` is slot 3 of Flash-Next since 2026-12-22: `~/rig-drivers/serve-flashnext-heretic.sh`, port 8586
+  `h8k` is slot 3/uc of Flash-Next, installed on 2026-12-22: `~/rig-drivers/serve-flashnext-heretic.sh`, port 8586
   ([`official-drivers.md`](../official-drivers.md)). Its own card:
   [`swift-1.5-flash-next-heretic-v2.md`](swift-1.5-flash-next-heretic-v2.md). Public page:
   [`reports/flashnext-uncensored-lora-2026-12.html`](../../reports/flashnext-uncensored-lora-2026-12.html).

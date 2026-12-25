@@ -1,0 +1,437 @@
+[
+ {
+  "repo": "detectivevoke/Mistral-5-Nano-Concise",
+  "requested_revision": "aa7707ba93ccb277053cc4f3e35b54b7eca3039a",
+  "revision": "aa7707ba93ccb277053cc4f3e35b54b7eca3039a",
+  "local_dir": "/Users/vitor/.cache/local-llms/nemochonk-sources/detectivevoke-Mistral-5-Nano-Concise-aa7707ba93ccb277053cc4f3e35b54b7eca3039a",
+  "bytes": 63165845503,
+  "files": [
+   {
+    "path": "LICENSE.md",
+    "size": 3010,
+    "lfs_sha256": null
+   },
+   {
+    "path": "README.md",
+    "size": 9412,
+    "lfs_sha256": null
+   },
+   {
+    "path": "consolidated-00001-of-00004.safetensors",
+    "size": 19835439010,
+    "lfs_sha256": "16cd87c6fa171293b618f28d351b76242b860b25686649415d004f41203caf58"
+   },
+   {
+    "path": "consolidated-00002-of-00004.safetensors",
+    "size": 19978549010,
+    "lfs_sha256": "d3000f92df7696b98672dfc2b74d54a2a5f96018b45726c76cf965920d7518c2"
+   },
+   {
+    "path": "consolidated-00003-of-00004.safetensors",
+    "size": 19998712228,
+    "lfs_sha256": "eeadd536367b91986b959db63aba9ae4b96ef26c5c32bc6b54f4f6f66dbe8e02"
+   },
+   {
+    "path": "consolidated-00004-of-00004.safetensors",
+    "size": 3314684550,
+    "lfs_sha256": "1e610fdabdd4848ef49268240f3255bf703e8c47ab0fcdbacb1f9fbeb0718343"
+   },
+   {
+    "path": "consolidated.safetensors.index.json",
+    "size": 4916328,
+    "lfs_sha256": null
+   },
+   {
+    "path": "params.json",
+    "size": 3539,
+    "lfs_sha256": null
+   },
+   {
+    "path": "tekken.json",
+    "size": 33528416,
+    "lfs_sha256": "27aeaa4a09f008272de4fb4636d39e11822ac0fe6b6c7431344a191d8f1bb70c"
+   }
+  ],
+  "hardlinked": [],
+  "validation": "all selected files present; sizes match pinned Hub metadata",
+  "completed_at": "2026-12-23T19:38:10Z"
+ },
+ {
+  "repo": "CreeJee/Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp",
+  "requested_revision": "ed163185ee2e9d6cdab29807bcfe4cc40ad22fb3",
+  "revision": "ed163185ee2e9d6cdab29807bcfe4cc40ad22fb3",
+  "local_dir": "/Users/vitor/.cache/local-llms/qwen3.8-prefix-cache/CreeJee-Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp-ed163185ee2e9d6cdab29807bcfe4cc40ad22fb3",
+  "bytes": 58472972999,
+  "files": [
+   {
+    "path": "LICENSE.md",
+    "size": 3010,
+    "lfs_sha256": null
+   },
+   {
+    "path": "NOTICE.md",
+    "size": 1728,
+    "lfs_sha256": null
+   },
+   {
+    "path": "README.md",
+    "size": 11715,
+    "lfs_sha256": null
+   },
+   {
+    "path": "chat_template.jinja",
+    "size": 3789,
+    "lfs_sha256": null
+   },
+   {
+    "path": "config.json",
+    "size": 76934,
+    "lfs_sha256": null
+   },
+   {
+    "path": "model-00001-of-00012.safetensors",
+    "size": 5016363833,
+    "lfs_sha256": "e1fdd5edcf7f50447fa4022c1ced0f7b30a7336c5f19593836bc5146033dd1e4"
+   },
+   {
+    "path": "model-00002-of-00012.safetensors",
+    "size": 5504112138,
+    "lfs_sha256": "dabfa380638377a5cc139f1101bfaa2a080a5f4fcf20f3821800dbd2f80dbef4"
+   },
+   {
+    "path": "model-00003-of-00012.safetensors",
+    "size": 5133829730,
+    "lfs_sha256": "c998444f441e26b6f590cace769af698d6c90bd8d3564ba9d3c48f9fa85ca604"
+   },
+   {
+    "path": "model-00004-of-00012.safetensors",
+    "size": 5133829734,
+    "lfs_sha256": "0a0365c3e5fd623ab3494f38bf24a51e5255bd253dd93483340ca6395c2a4fef"
+   },
+   {
+    "path": "model-00005-of-00012.safetensors",
+    "size": 5133829740,
+    "lfs_sha256": "5717f798ed6080f66307d355b86186086f365c80d87390cbe3ce205396fc120a"
+   },
+   {
+    "path": "model-00006-of-00012.safetensors",
+    "size": 5133829732,
+    "lfs_sha256": "ef60641aeb527fdf7f250b46314d4488658dd193b2123bdc67c020afc998f6be"
+   },
+   {
+    "path": "model-00007-of-00012.safetensors",
+    "size": 5133829736,
+    "lfs_sha256": "2b0612582992f50e85cbbd095fdac8caf83da52d41af5c164d11c1f77c765e63"
+   },
+   {
+    "path": "model-00008-of-00012.safetensors",
+    "size": 5133829734,
+    "lfs_sha256": "f7ca94289eebf572ae789991869d8a35bbbca08c6a4311c49910ad0d48c23807"
+   },
+   {
+    "path": "model-00009-of-00012.safetensors",
+    "size": 5133829734,
+    "lfs_sha256": "8df86516fc4310c46a71133a62b8c1566c3e99f4d01255183629db76e9c3ffb3"
+   },
+   {
+    "path": "model-00010-of-00012.safetensors",
+    "size": 5133829734,
+    "lfs_sha256": "918ab63dfcee08bb2fa729f4eb169dabe6fb32da5d30fa29ab3e7382dacdff26"
+   },
+   {
+    "path": "model-00011-of-00012.safetensors",
+    "size": 5133829732,
+    "lfs_sha256": "64952ba926d670547b65e5ca7df11a92d020ba1cd5f4921e6591bb57d5c96bfd"
+   },
+   {
+    "path": "model-00012-of-00012.safetensors",
+    "size": 1711276586,
+    "lfs_sha256": "c048c4a76f7e381ba61d392aa39b5d484664c52f33bfa16b08c9744abca598c2"
+   },
+   {
+    "path": "model.safetensors.index.json",
+    "size": 172682,
+    "lfs_sha256": null
+   },
+   {
+    "path": "oq_imatrix_report.json",
+    "size": 15501,
+    "lfs_sha256": null
+   },
+   {
+    "path": "preprocessor_config.json",
+    "size": 442,
+    "lfs_sha256": null
+   },
+   {
+    "path": "processor_config.json",
+    "size": 190,
+    "lfs_sha256": null
+   },
+   {
+    "path": "special_tokens_map.json",
+    "size": 96,
+    "lfs_sha256": null
+   },
+   {
+    "path": "tokenizer.json",
+    "size": 36285807,
+    "lfs_sha256": "c6663b64469743192f708dfd2e20b3b352027a553043fb8735574b81fe8a36b0"
+   },
+   {
+    "path": "tokenizer_config.json",
+    "size": 180942,
+    "lfs_sha256": null
+   }
+  ],
+  "hardlinked": [],
+  "validation": "all selected files present; sizes match pinned Hub metadata",
+  "completed_at": "2026-12-23T19:47:45Z"
+ },
+ {
+  "repo": "detectivevoke/Mistral-5-Nano-Concise",
+  "requested_revision": "e243730ec4307c1c5a2035fd74043c63f9a8d1e5",
+  "revision": "e243730ec4307c1c5a2035fd74043c63f9a8d1e5",
+  "local_dir": "/Users/vitor/.cache/local-llms/nemochonk-sources/detectivevoke-Mistral-5-Nano-Concise-e243730ec4307c1c5a2035fd74043c63f9a8d1e5",
+  "bytes": 63165840814,
+  "files": [
+   {
+    "path": "LICENSE.md",
+    "size": 3010,
+    "lfs_sha256": null
+   },
+   {
+    "path": "README.md",
+    "size": 4723,
+    "lfs_sha256": null
+   },
+   {
+    "path": "consolidated-00001-of-00004.safetensors",
+    "size": 19835439010,
+    "lfs_sha256": "5e4f14319b0af9fba376cb5ed19c30b3044c1b7825d72b4bea1b11e243d01584"
+   },
+   {
+    "path": "consolidated-00002-of-00004.safetensors",
+    "size": 19978549010,
+    "lfs_sha256": "9bffd331a5b38f9a60e8ccee034f1bd99d42fb516a7f43906edeb7fb678a1144"
+   },
+   {
+    "path": "consolidated-00003-of-00004.safetensors",
+    "size": 19998712228,
+    "lfs_sha256": "79e76b34a22074fd49c88394dd9db546e64cb43f0ffd6958f8673f294670f9ef"
+   },
+   {
+    "path": "consolidated-00004-of-00004.safetensors",
+    "size": 3314684550,
+    "lfs_sha256": "1e610fdabdd4848ef49268240f3255bf703e8c47ab0fcdbacb1f9fbeb0718343"
+   },
+   {
+    "path": "consolidated.safetensors.index.json",
+    "size": 4916328,
+    "lfs_sha256": null
+   },
+   {
+    "path": "params.json",
+    "size": 3539,
+    "lfs_sha256": null
+   },
+   {
+    "path": "tekken.json",
+    "size": 33528416,
+    "lfs_sha256": "27aeaa4a09f008272de4fb4636d39e11822ac0fe6b6c7431344a191d8f1bb70c"
+   }
+  ],
+  "hardlinked": [],
+  "validation": "all selected files present; sizes match pinned Hub metadata",
+  "completed_at": "2026-12-24T07:55:44Z"
+ },
+ {
+  "repo": "CreeJee/Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp",
+  "requested_revision": "a865ed3ef61d400b6837f3bde211d1d5c842be7d",
+  "revision": "a865ed3ef61d400b6837f3bde211d1d5c842be7d",
+  "local_dir": "/Users/vitor/.cache/local-llms/qwen3.8-prefix-cache/CreeJee-Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp-a865ed3ef61d400b6837f3bde211d1d5c842be7d",
+  "bytes": 58472970869,
+  "files": [
+   {
+    "path": "LICENSE.md",
+    "size": 3010,
+    "lfs_sha256": null
+   },
+   {
+    "path": "NOTICE.md",
+    "size": 1410,
+    "lfs_sha256": null
+   },
+   {
+    "path": "README.md",
+    "size": 9903,
+    "lfs_sha256": null
+   },
+   {
+    "path": "chat_template.jinja",
+    "size": 3789,
+    "lfs_sha256": null
+   },
+   {
+    "path": "config.json",
+    "size": 76934,
+    "lfs_sha256": null
+   },
+   {
+    "path": "model-00001-of-00012.safetensors",
+    "size": 5016363833,
+    "lfs_sha256": "008c8e42bf9e6e581a6ce3e1c790ea5ac17cdd7609acef18c73e76b5b83989c3"
+   },
+   {
+    "path": "model-00002-of-00012.safetensors",
+    "size": 5504112138,
+    "lfs_sha256": "dabfa380638377a5cc139f1101bfaa2a080a5f4fcf20f3821800dbd2f80dbef4"
+   },
+   {
+    "path": "model-00003-of-00012.safetensors",
+    "size": 5133829730,
+    "lfs_sha256": "c998444f441e26b6f590cace769af698d6c90bd8d3564ba9d3c48f9fa85ca604"
+   },
+   {
+    "path": "model-00004-of-00012.safetensors",
+    "size": 5133829734,
+    "lfs_sha256": "0a0365c3e5fd623ab3494f38bf24a51e5255bd253dd93483340ca6395c2a4fef"
+   },
+   {
+    "path": "model-00005-of-00012.safetensors",
+    "size": 5133829740,
+    "lfs_sha256": "5717f798ed6080f66307d355b86186086f365c80d87390cbe3ce205396fc120a"
+   },
+   {
+    "path": "model-00006-of-00012.safetensors",
+    "size": 5133829732,
+    "lfs_sha256": "ef60641aeb527fdf7f250b46314d4488658dd193b2123bdc67c020afc998f6be"
+   },
+   {
+    "path": "model-00007-of-00012.safetensors",
+    "size": 5133829736,
+    "lfs_sha256": "2b0612582992f50e85cbbd095fdac8caf83da52d41af5c164d11c1f77c765e63"
+   },
+   {
+    "path": "model-00008-of-00012.safetensors",
+    "size": 5133829734,
+    "lfs_sha256": "f7ca94289eebf572ae789991869d8a35bbbca08c6a4311c49910ad0d48c23807"
+   },
+   {
+    "path": "model-00009-of-00012.safetensors",
+    "size": 5133829734,
+    "lfs_sha256": "8df86516fc4310c46a71133a62b8c1566c3e99f4d01255183629db76e9c3ffb3"
+   },
+   {
+    "path": "model-00010-of-00012.safetensors",
+    "size": 5133829734,
+    "lfs_sha256": "918ab63dfcee08bb2fa729f4eb169dabe6fb32da5d30fa29ab3e7382dacdff26"
+   },
+   {
+    "path": "model-00011-of-00012.safetensors",
+    "size": 5133829732,
+    "lfs_sha256": "64952ba926d670547b65e5ca7df11a92d020ba1cd5f4921e6591bb57d5c96bfd"
+   },
+   {
+    "path": "model-00012-of-00012.safetensors",
+    "size": 1711276586,
+    "lfs_sha256": "c048c4a76f7e381ba61d392aa39b5d484664c52f33bfa16b08c9744abca598c2"
+   },
+   {
+    "path": "model.safetensors.index.json",
+    "size": 172682,
+    "lfs_sha256": null
+   },
+   {
+    "path": "oq_imatrix_report.json",
+    "size": 15501,
+    "lfs_sha256": null
+   },
+   {
+    "path": "preprocessor_config.json",
+    "size": 442,
+    "lfs_sha256": null
+   },
+   {
+    "path": "processor_config.json",
+    "size": 190,
+    "lfs_sha256": null
+   },
+   {
+    "path": "special_tokens_map.json",
+    "size": 96,
+    "lfs_sha256": null
+   },
+   {
+    "path": "tokenizer.json",
+    "size": 36285807,
+    "lfs_sha256": "c6663b64469743192f708dfd2e20b3b352027a553043fb8735574b81fe8a36b0"
+   },
+   {
+    "path": "tokenizer_config.json",
+    "size": 180942,
+    "lfs_sha256": null
+   }
+  ],
+  "hardlinked": [],
+  "validation": "all selected files present; sizes match pinned Hub metadata",
+  "completed_at": "2026-12-24T08:05:14Z"
+ },
+ {
+  "repo": "synthetic0x/NemoChonk-Nano-95B-A7B-Heretic",
+  "requested_revision": "10de1c683c072e9aa50965cd629faad8e1e76a1c",
+  "revision": "10de1c683c072e9aa50965cd629faad8e1e76a1c",
+  "local_dir": "/Users/vitor/.cache/local-llms/nemochonk-sources/synthetic0x-NemoChonk-Nano-95B-A7B-Heretic-10de1c683c072e9aa50965cd629faad8e1e76a1c",
+  "bytes": 63329296095,
+  "files": [
+   {
+    "path": "LICENSE.md",
+    "size": 3010,
+    "lfs_sha256": null
+   },
+   {
+    "path": "README.md",
+    "size": 8694,
+    "lfs_sha256": null
+   },
+   {
+    "path": "consolidated-00001-of-00004.safetensors",
+    "size": 19998636866,
+    "lfs_sha256": "5d62983294bc06844613c569e342acedc6ed39a733c95d2c2ff89fa8feffa326"
+   },
+   {
+    "path": "consolidated-00002-of-00004.safetensors",
+    "size": 19978548994,
+    "lfs_sha256": "e2bf1639f77b0cec463e1aa43210b80d6737b3af53974546f6f300fee5c21f74"
+   },
+   {
+    "path": "consolidated-00003-of-00004.safetensors",
+    "size": 19998712212,
+    "lfs_sha256": "0884eb96a2f943fcbbadb287286660d130e36cd865fc4d88fc4c5751d6a6fb2a"
+   },
+   {
+    "path": "consolidated-00004-of-00004.safetensors",
+    "size": 3314684526,
+    "lfs_sha256": "259048d286b6ba23b26c9664336be73976a7d9f296ac975420152c9a26b5bf54"
+   },
+   {
+    "path": "consolidated.safetensors.index.json",
+    "size": 5169469,
+    "lfs_sha256": null
+   },
+   {
+    "path": "params.json",
+    "size": 3908,
+    "lfs_sha256": null
+   },
+   {
+    "path": "tekken.json",
+    "size": 33528416,
+    "lfs_sha256": "27aeaa4a09f008272de4fb4636d39e11822ac0fe6b6c7431344a191d8f1bb70c"
+   }
+  ],
+  "hardlinked": [],
+  "validation": "all selected files present; sizes match pinned Hub metadata",
+  "completed_at": "2026-12-24T17:38:29Z"
+ }
+]

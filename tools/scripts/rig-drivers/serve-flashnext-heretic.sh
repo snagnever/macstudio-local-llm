@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Start slot 3 (Heretic + reduced thinking) of Flash-Next on Splash 1.8.2: the files of slot 2 (Swift 1.5 IQ4_XS with
+# Start slot 3/uc (uncensored concise) of Flash-Next on Splash 1.8.2: the files of slot 1/c (Swift 1.5 IQ4_XS with
 # the Q8_0 n-gram table) plus the Heretic v2 adapter of jeffpeng3 at runtime. The command is the one measured in
 # bench/flashnext-lora-uncensored-2026-12 (arm h8k): effort xhigh, the sampling of the provider, context 262144.
-# 0 refusals in 200 harmful prompts. It has no safety behavior. Alert: peak wired memory 1.11 GB above slot 2.
+# 0 refusals in 200 harmful prompts. It has no safety behavior. Alert: peak wired memory 1.11 GB above slot 1/c.
 # usage: serve-flashnext-heretic.sh [--print]
 # The port is 8586, so that a client of the daily driver (8585) never reaches this model by mistake. The rig has
 # memory for one model: the launcher refuses to start while another Splash model runs.
@@ -53,5 +53,5 @@ if pgrep -f 'engine/splash serve-native' >/dev/null; then
   echo "another Splash model is running (the daily driver uses port 8585); stop it first" >&2
   exit 69
 fi
-echo "Flash-Next slot 3 (Swift 1.5 + Heretic v2 adapter) on http://$HOST:$PORT/v1" >&2
+echo "Flash-Next slot 3/uc (Swift 1.5 + Heretic v2 adapter) on http://$HOST:$PORT/v1" >&2
 exec "${COMMAND[@]}"

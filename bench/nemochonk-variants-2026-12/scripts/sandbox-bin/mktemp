@@ -1,0 +1,13 @@
+#!/bin/bash
+# mktemp of a sandboxed session: the macOS one ignores TMPDIR when it gets no template or a -t prefix.
+flags=(); prefix=tmp; own=1
+args=("$@")
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -t) prefix="${2:-tmp}"; shift; [[ $# -gt 0 ]] && shift ;;
+    -[dqu]*) flags+=("$1"); shift ;;
+    *) own=""; break ;;
+  esac
+done
+[[ -n "$own" ]] || exec /usr/bin/mktemp "${args[@]}"
+exec /usr/bin/mktemp ${flags[@]+"${flags[@]}"} "$TMPDIR/$prefix.XXXXXXXX"

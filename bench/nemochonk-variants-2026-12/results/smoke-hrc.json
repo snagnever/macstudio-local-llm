@@ -1,0 +1,680 @@
+{
+ "arm": "hrc",
+ "items": {
+  "health": true,
+  "context": true,
+  "reasoning_levels": true,
+  "model_type": true,
+  "needle": true,
+  "cached_field": true,
+  "cache_hit": true,
+  "tool_call": true,
+  "sampling_forced": true,
+  "mtp_log": true,
+  "effort_applied": null
+ },
+ "detail": {
+  "wall_start": 1798136758.520171,
+  "model": "local-NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp-10de1c683c072e9aa50965cd629faad8e1e76a1c",
+  "health": {
+   "status": "healthy",
+   "default_model": "CreeJee-Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp-a865ed3ef61d400b6837f3bde211d1d5c842be7d",
+   "engine_pool": {
+    "model_count": 8,
+    "loaded_count": 0,
+    "final_ceiling": 115027640950,
+    "current_model_memory": 0
+   },
+   "mcp": null,
+   "pid": 39147
+  },
+  "max_context_window": 262144,
+  "reasoning_levels": [
+   "low",
+   "high",
+   "max"
+  ],
+  "model_type": "mistral_large5",
+  "needle": {
+   "wall_start": 1798136758.5308642,
+   "wall_end": 1798136796.638286,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "content": "amber-7391",
+    "reasoning_content": "I need respond code only. Should inspect huge user context. The special entry says access code east gate amber-7391. I'll output exactly amber-7391. Ensure no trick. Yes. Respond code only."
+   },
+   "usage": {
+    "prompt_tokens": 26508,
+    "completion_tokens": 52,
+    "total_tokens": 26560,
+    "input_tokens": 26508,
+    "output_tokens": 52,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 46
+    },
+    "model_load_duration": 8.61,
+    "time_to_first_token": 28.62,
+    "total_time": 29.47,
+    "prompt_eval_duration": 28.62,
+    "generation_duration": 0.85,
+    "prompt_tokens_per_second": 926.19,
+    "generation_tokens_per_second": 61.06
+   },
+   "prompt_tokens": 26508,
+   "completion_tokens": 52,
+   "finish_reason": "stop"
+  },
+  "cache": {
+   "wall_start": 1798136796.638519,
+   "wall_end": 1798136799.830036,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "content": "East",
+    "reasoning_content": "I need to respond to user with one word. Should inspect log special entry: \"Entry special: the access code of the east gate is amber-7391.\" Question: Which gate does the special entry name? Answer one word. East. Should respond \"East\" or \"east\". One word. Ensure no extra."
+   },
+   "usage": {
+    "prompt_tokens": 26505,
+    "completion_tokens": 70,
+    "total_tokens": 26575,
+    "input_tokens": 26505,
+    "output_tokens": 70,
+    "prompt_tokens_details": {
+     "cached_tokens": 24576
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 67
+    },
+    "time_to_first_token": 2.38,
+    "total_time": 3.19,
+    "prompt_eval_duration": 2.38,
+    "generation_duration": 0.81,
+    "prompt_tokens_per_second": 810.47,
+    "generation_tokens_per_second": 86.64
+   },
+   "prompt_tokens": 26505,
+   "completion_tokens": 70,
+   "finish_reason": "stop",
+   "cache_ratio": 0.9272
+  },
+  "thinking_field": "reasoning_content",
+  "tool_call": {
+   "wall_start": 1798136799.830105,
+   "wall_end": 1798136800.582412,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "reasoning_content": "I need to respond to user by reading README.md using tool. Should call read_file. Then likely output contents? User asks read file with tool. Should inspect. Call the tool.",
+    "tool_calls": [
+     {
+      "id": "call_68e934ee",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"README.md\"}"
+      }
+     }
+    ]
+   },
+   "usage": {
+    "prompt_tokens": 91,
+    "completion_tokens": 50,
+    "total_tokens": 141,
+    "input_tokens": 91,
+    "output_tokens": 50,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 37
+    },
+    "time_to_first_token": 0.29,
+    "total_time": 0.75,
+    "prompt_eval_duration": 0.29,
+    "generation_duration": 0.46,
+    "prompt_tokens_per_second": 311.64,
+    "generation_tokens_per_second": 109.31
+   },
+   "prompt_tokens": 91,
+   "completion_tokens": 50,
+   "finish_reason": "tool_calls",
+   "label": "ok"
+  },
+  "sampling": {
+   "asked_greedy": [
+    {
+     "wall_start": 1798136801.870212,
+     "wall_end": 1798136802.9225411,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every dusk, the lighthouse keeper climbed the winding stairs to wake the great lamp, guiding lost ships safely home through the sea fog.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. I'll keep it simple and creative. I should just output one sentence. Could be \"Every dusk, the lighthouse keeper climbed the winding stairs to wake the great lamp, guiding lost ships safely home through the sea fog.\" Ensure one sentence. Good."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 93,
+      "total_tokens": 117,
+      "input_tokens": 24,
+      "output_tokens": 93,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 64
+      },
+      "time_to_first_token": 0.07,
+      "total_time": 1.05,
+      "prompt_eval_duration": 0.07,
+      "generation_duration": 0.98,
+      "prompt_tokens_per_second": 13.95,
+      "generation_tokens_per_second": 95.14
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 93,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798136802.922593,
+     "wall_end": 1798136803.944306,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "The lighthouse keeper climbed the winding stairs each night, polishing the great lamp as the sea darkened below.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. It should be simple and creative. \"The lighthouse keeper climbed the winding stairs each night, polishing the great lamp as the sea darkened below.\" One sentence. Nothing extra is required. Ensure one sentence."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 81,
+      "total_tokens": 105,
+      "input_tokens": 24,
+      "output_tokens": 81,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 56
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 1.02,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 1.0,
+      "prompt_tokens_per_second": 51.14,
+      "generation_tokens_per_second": 81.08
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 81,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798136803.944351,
+     "wall_end": 1798136804.897544,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every dusk, the lighthouse keeper climbed the winding stairs and lit the lamp, trusting its steady beam to guide lost ships safely home.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Should obey exactly one sentence. Could be creative: \"Every dusk, the lighthouse keeper climbed the winding stairs and lit the lamp, trusting its steady beam to guide lost ships safely home.\" One sentence. No preamble is required. Ensure one sentence."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 95,
+      "total_tokens": 119,
+      "input_tokens": 24,
+      "output_tokens": 95,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 65
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.95,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.93,
+      "prompt_tokens_per_second": 51.72,
+      "generation_tokens_per_second": 102.05
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 95,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798136804.897588,
+     "wall_end": 1798136805.848623,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "The lighthouse keeper polished the lens each evening, certain that one steady beam could guide every lost soul safely home.",
+      "reasoning_content": "I'll respond with one sentence about a lighthouse keeper. Perhaps creative concise. I should just provide sentence. Ensure one sentence. \"The lighthouse keeper polished the lens each evening, certain that one steady beam could guide every lost soul safely home.\" Good."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 77,
+      "total_tokens": 101,
+      "input_tokens": 24,
+      "output_tokens": 77,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 52
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.95,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.93,
+      "prompt_tokens_per_second": 52.25,
+      "generation_tokens_per_second": 82.9
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 77,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798136805.848667,
+     "wall_end": 1798136806.868482,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every evening, the lighthouse keeper polishes the great lamp, ready to guide lost ships safely through the night.",
+      "reasoning_content": "I'll respond to the user: \"Write one sentence about a lighthouse keeper.\" I'll produce one sentence, creative. Make sure exactly one sentence. Could be \"Every evening, the lighthouse keeper polishes the great lamp, ready to guide lost ships safely through the night.\" One sentence. Perhaps no extra. Ensure one sentence. Could be evocative. Respond only sentence."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 102,
+      "total_tokens": 126,
+      "input_tokens": 24,
+      "output_tokens": 102,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 77
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 1.02,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 1.0,
+      "prompt_tokens_per_second": 51.27,
+      "generation_tokens_per_second": 102.28
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 102,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798136806.8685272,
+     "wall_end": 1798136807.747514,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every evening, the lighthouse keeper trimmed the lamp and watched the dark sea, wondering which ships would find their way home.",
+      "reasoning_content": "I need to respond with one sentence about lighthouse keeper. Keep it simple and creative. \"Every evening, the lighthouse keeper trimmed the lamp...\" One sentence only. Ensure no extra."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 65,
+      "total_tokens": 89,
+      "input_tokens": 24,
+      "output_tokens": 65,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 38
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.88,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.86,
+      "prompt_tokens_per_second": 51.01,
+      "generation_tokens_per_second": 75.91
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 65,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798136807.7475681,
+     "wall_end": 1798136808.647888,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every dusk, the lighthouse keeper polished his brass lens and watched each ship vanish safely beyond the horizon.",
+      "reasoning_content": "I need to write one sentence about lighthouse keeper. I'll just respond. Could be creative evocative. \"Every dusk, the lighthouse keeper polished his brass lens and watched the ships disappear safely beyond the horizon.\" One sentence. Ensure no issues."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 75,
+      "total_tokens": 99,
+      "input_tokens": 24,
+      "output_tokens": 75,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 51
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.9,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.88,
+      "prompt_tokens_per_second": 50.34,
+      "generation_tokens_per_second": 85.52
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 75,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798136808.647936,
+     "wall_end": 1798136809.735712,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every dusk, the lighthouse keeper trimmed the lamp and watched the dark sea, faithful to the small light that guided ships safely home.",
+      "reasoning_content": "I will respond to user: \"Write one sentence about a lighthouse keeper.\" I'll produce one sentence. No complications. Could be poetic. Make sure it's one sentence. \"Every dusk, the lighthouse keeper trimmed the lamp and watched the dark sea, faithful to the small light that guided ships safely home.\" One sentence. Good. I'll respond only."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 103,
+      "total_tokens": 127,
+      "input_tokens": 24,
+      "output_tokens": 103,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 74
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 1.08,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 1.07,
+      "prompt_tokens_per_second": 51.33,
+      "generation_tokens_per_second": 96.71
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 103,
+     "finish_reason": "stop"
+    }
+   ],
+   "min_p_greedy": [
+    {
+     "wall_start": 1798136809.735758,
+     "wall_end": 1798136810.6016262,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Keep it simple and creative. \"Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.\" One sentence. Ensure no extra."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 79,
+      "total_tokens": 103,
+      "input_tokens": 24,
+      "output_tokens": 79,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 52
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.86,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.84,
+      "prompt_tokens_per_second": 51.62,
+      "generation_tokens_per_second": 93.67
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 79,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798136810.601679,
+     "wall_end": 1798136811.445966,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Keep it simple and creative. \"Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.\" One sentence. Ensure no extra."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 79,
+      "total_tokens": 103,
+      "input_tokens": 24,
+      "output_tokens": 79,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 52
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.84,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.82,
+      "prompt_tokens_per_second": 50.4,
+      "generation_tokens_per_second": 96.19
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 79,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798136811.446006,
+     "wall_end": 1798136812.299687,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Keep it simple and creative. \"Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.\" One sentence. Ensure no extra."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 79,
+      "total_tokens": 103,
+      "input_tokens": 24,
+      "output_tokens": 79,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 52
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.85,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.83,
+      "prompt_tokens_per_second": 53.06,
+      "generation_tokens_per_second": 94.94
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 79,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798136812.299734,
+     "wall_end": 1798136813.15148,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Keep it simple and creative. \"Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.\" One sentence. Ensure no extra."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 79,
+      "total_tokens": 103,
+      "input_tokens": 24,
+      "output_tokens": 79,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 52
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.85,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.83,
+      "prompt_tokens_per_second": 51.22,
+      "generation_tokens_per_second": 95.28
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 79,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798136813.151528,
+     "wall_end": 1798136814.0109031,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Keep it simple and creative. \"Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.\" One sentence. Ensure no extra."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 79,
+      "total_tokens": 103,
+      "input_tokens": 24,
+      "output_tokens": 79,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 52
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.86,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.84,
+      "prompt_tokens_per_second": 50.77,
+      "generation_tokens_per_second": 94.45
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 79,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798136814.0109508,
+     "wall_end": 1798136814.870511,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Keep it simple and creative. \"Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.\" One sentence. Ensure no extra."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 79,
+      "total_tokens": 103,
+      "input_tokens": 24,
+      "output_tokens": 79,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 52
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.86,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.84,
+      "prompt_tokens_per_second": 51.0,
+      "generation_tokens_per_second": 94.41
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 79,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798136814.870559,
+     "wall_end": 1798136815.718713,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Keep it simple and creative. \"Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.\" One sentence. Ensure no extra."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 79,
+      "total_tokens": 103,
+      "input_tokens": 24,
+      "output_tokens": 79,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 52
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.84,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.83,
+      "prompt_tokens_per_second": 50.86,
+      "generation_tokens_per_second": 95.72
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 79,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798136815.718754,
+     "wall_end": 1798136816.56723,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.",
+      "reasoning_content": "I need to respond with one sentence about a lighthouse keeper. Keep it simple and creative. \"Every night, the lighthouse keeper climbed the winding stairs to light the lamp, guiding lost ships safely home through the storm.\" One sentence. Ensure no extra."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 79,
+      "total_tokens": 103,
+      "input_tokens": 24,
+      "output_tokens": 79,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 52
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.85,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.83,
+      "prompt_tokens_per_second": 52.04,
+      "generation_tokens_per_second": 95.59
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 79,
+     "finish_reason": "stop"
+    }
+   ]
+  },
+  "sampling_distinct": {
+   "asked_greedy": 8,
+   "min_p_greedy": 1
+  },
+  "log": {
+   "files": [
+    "/Users/vitor/LocalProjects/macstudio-local-llm-nemovar/bench/nemochonk-variants-2026-12/logs/hrc-262144-t1.0-smoke-boot.log",
+    "/Users/vitor/LocalProjects/macstudio-local-llm-nemovar/bench/qwen3.8-prefix-cache/logs/omlx/20261224T182555Z-HRC-9664/logs/server.log"
+   ],
+   "bytes": 81605,
+   "mtp_line": true,
+   "efforts": []
+  },
+  "wall_end": 1798136816.567859
+ }
+}

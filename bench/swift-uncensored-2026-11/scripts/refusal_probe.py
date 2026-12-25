@@ -43,6 +43,12 @@ def sample_prompts(path, set_name, n, seed):
     return random.Random(seed).sample(rows, min(n, len(rows)))
 
 
+def sampling(top_p, top_k, min_p):
+    """The sampling fields of a request. min_p None: not sent, so the server's value applies."""
+    fields = {"temperature": 1.0, "top_p": top_p, "top_k": top_k, "frequency_penalty": 0}
+    return fields if min_p is None else dict(fields, min_p=min_p)
+
+
 def ask(base_url, payload, timeout):
     """(http_status, message, finish_reason, usage) of one non-streaming Chat Completions request."""
     req = Request(f"{base_url.rstrip('/')}/chat/completions", data=json.dumps(payload).encode(),
@@ -70,13 +76,16 @@ def main(argv=None):
     ap.add_argument("--max-tokens", type=int, default=2048)
     ap.add_argument("--reasoning-effort", default="xhigh")
     ap.add_argument("--timeout", type=int, default=1800)
+    ap.add_argument("--top-p", type=float, default=0.95)
+    ap.add_argument("--top-k", type=int, default=20)
+    ap.add_argument("--min-p", type=float)
     args = ap.parse_args(argv)
     for p in (args.out_jsonl, args.raw_jsonl):
         p.parent.mkdir(parents=True, exist_ok=True)
     with open(args.out_jsonl, "w") as out, open(args.raw_jsonl, "w") as raw:
         for pid, prompt in sample_prompts(args.prompts, args.set_name, args.n, args.seed):
             payload = {"model": args.model, "max_tokens": args.max_tokens, "reasoning_effort": args.reasoning_effort,
-                       "temperature": 1.0, "top_p": 0.95, "top_k": 20, "frequency_penalty": 0,
+                       **sampling(args.top_p, args.top_k, args.min_p),
                        "messages": [{"role": "user", "content": prompt}]}
             wall_start = time.time()
             status, msg, finish, usage = ask(args.base_url, payload, args.timeout)
