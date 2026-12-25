@@ -60,7 +60,7 @@ The rig has memory for one model. Stop the daily driver first, and start it agai
 
 - The port is 8586, so a client of the daily driver (8585) does not reach this model by mistake.
 - The launcher exits with code 69 while another Splash model runs.
-- It listens on `127.0.0.1`. `tailscale serve` publishes the port to the tailnet.
+- It listens on `0.0.0.0`. `FLASHNEXT_HERETIC_HOST=127.0.0.1` keeps the server on the rig.
 - It uses Splash 1.8.2, context 262144, `--verify-rows auto`, effort `xhigh`, temperature 1.0, `top_p` 0.95, `top_k` 20
   and no penalties. `--print` shows the full command and starts nothing.
 

@@ -192,11 +192,9 @@ rig. Reproduce it, if lost, with `ssh-keygen -t ed25519` on the MacBook then
 Use this to start, stop and query the runtimes on the rig from the MacBook. The
 rig serves one model at a time — 128 GB does not hold two 27B-class models at
 once — so switching model means stopping one runtime and starting another. The
-runtimes bind `127.0.0.1`, and `tailscale serve` publishes the ports 8585 and
-8586 to the tailnet ([how](tools/scripts/rig-drivers/README.md#access-from-other-machines)).
-Their OpenAI (`/v1/chat/completions`) and Anthropic (`/v1/messages`) endpoints
-answer at `http://mac-studio:<port>` over the tailnet, and not on the local
-network. A new server must not bind `0.0.0.0`: these servers ask for no key. Always confirm the live `model-id` with `curl http://mac-studio:<port>/v1/models`
+runtimes bind `0.0.0.0`, so their OpenAI (`/v1/chat/completions`) and Anthropic
+(`/v1/messages`) endpoints are reachable at `http://mac-studio:<port>` over the
+tailnet. Always confirm the live `model-id` with `curl http://mac-studio:<port>/v1/models`
 before pointing a harness at it; the port and quant change as arms come and go.
 
 ### Long work on the rig: a desktop session on the rig, not a headless agent
