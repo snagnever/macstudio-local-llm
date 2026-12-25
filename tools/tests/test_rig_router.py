@@ -2,10 +2,13 @@
 the router itself."""
 import hashlib
 import importlib.util
+import gzip
 import io
 import os
 import re
+import shutil
 import subprocess
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -154,6 +157,48 @@ def test_install_needs_root_and_known_arguments():
     assert bash(SRC / "install.sh", "--force").returncode == 64
 
 
+def stand_in_source(tmp_path):
+    """A copy of rig-router whose artifacts.tsv names small local files."""
+    src, files = tmp_path / "src", tmp_path / "files"
+    shutil.copytree(SRC, src)
+    files.mkdir()
+    for name, member in (("ui-layer", "var/lib/litellm/ui/index.html"), ("postgres", "pg-17/bin/postgres"),
+                         ("client-layer", "app/.venv/lib/python3.13/site-packages/prisma/client.py")):
+        with tarfile.open(files / name, "w:gz") as tar:
+            tar.addfile(tarfile.TarInfo(member))
+    (files / "query-engine").write_bytes(gzip.compress(b"engine"))
+    (src / "artifacts.tsv").write_text("".join(
+        f"{f.name}\t1\t{hashlib.sha256(f.read_bytes()).hexdigest()}\tfile://{f}\n" for f in sorted(files.iterdir())))
+    return src
+
+
+def test_the_parts_of_the_panel_are_installed_only_with_the_expected_content(tmp_path):
+    src, uv = stand_in_source(tmp_path), tmp_path / "uv"
+    uv.write_text("#!/bin/bash\n")
+    uv.chmod(0o755)
+    env = {"ROUTER_ROOT": f"{tmp_path}/opt", "ROUTER_STATE": f"{tmp_path}/var", "ROUTER_PLIST": f"{tmp_path}/s.plist",
+           "ROUTER_INSTALL_TEST": "1", "UV": str(uv), "ROUTER_TEST_UV_SHA256": hashlib.sha256(uv.read_bytes()).hexdigest()}
+    (tmp_path / "files/query-engine").write_bytes(gzip.compress(b"another"))
+    out = bash(src / "install.sh", **env)
+    assert out.returncode == 67 and "query-engine is not the file" in out.stderr
+    assert not (tmp_path / "opt/current").exists() and not (tmp_path / "var").exists()
+    shutil.rmtree(src)
+    shutil.rmtree(tmp_path / "files")
+    assert bash(stand_in_source(tmp_path) / "install.sh", **env).returncode == 0
+    current = tmp_path / "opt/current"
+    for part in ("ui/index.html", "postgres/bin/postgres", "venv/lib/python3.13/site-packages/prisma/client.py"):
+        assert (current / part).is_file(), part
+    assert (current / "query-engine").read_bytes() == b"engine" and not (current / "download").exists()
+    assert (tmp_path / "s.plist").exists() and "run-db.sh" in (tmp_path / "s-db.plist").read_text()
+
+
+def test_the_pins_belong_to_the_version_of_the_lock():
+    pins = audit.artifacts((SRC / "artifacts.tsv").read_text())
+    version = audit.locked((SRC / "requirements.lock").read_text())["litellm"][0]
+    assert {pins[n]["version"] for n in ("image", "ui-layer", "client-layer")} == {version}
+    assert all(re.fullmatch("[0-9a-f]{64}", p["sha256"]) and p["url"].startswith("https://") for p in pins.values())
+
+
 @pytest.mark.parametrize("known", [False, True])
 def test_only_the_expected_uv_is_executed(tmp_path, known):
     uv = tmp_path / "uv"
@@ -163,7 +208,7 @@ def test_only_the_expected_uv_is_executed(tmp_path, known):
            "ROUTER_INSTALL_TEST": "1", "UV": str(uv)}
     if known:
         env["ROUTER_TEST_UV_SHA256"] = hashlib.sha256(uv.read_bytes()).hexdigest()
-    out = bash(SRC / "install.sh", **env)
+    out = bash(stand_in_source(tmp_path) / "install.sh", **env)
     assert out.returncode == (0 if known else 67), out.stderr
     assert not (tmp_path / "opt/uv").exists()
     if known:      # root runs its own copy, never the file that the owner of the Mac can replace
@@ -175,12 +220,20 @@ def test_only_the_expected_uv_is_executed(tmp_path, known):
 def test_rollback_swaps_the_two_versions(tmp_path):
     for v in ("releases/1", "releases/2"):
         (tmp_path / v).mkdir(parents=True)
+    (tmp_path / "releases/2/run-db.sh").touch()      # version 1 is from before the panel, so it has no database
     (tmp_path / "current").symlink_to("releases/2")
-    env = {"ROUTER_ROOT": str(tmp_path), "ROUTER_INSTALL_TEST": "1"}
+    env = {"ROUTER_ROOT": str(tmp_path), "ROUTER_INSTALL_TEST": "1", "ROUTER_PLIST": f"{tmp_path}/s.plist"}
+    (tmp_path / "s-db.plist").touch()
     assert bash(SRC / "install.sh", "rollback", **env).returncode == 66
     (tmp_path / "previous").symlink_to("releases/1")
-    assert bash(SRC / "install.sh", "rollback", **env).returncode == 0
+    refused = bash(SRC / "install.sh", "rollback", **env)      # version 1 has no panel: its client key is the administrator
+    assert refused.returncode == 66 and "tailscale serve --https=4001 off" in refused.stderr
+    assert os.readlink(tmp_path / "current") == "releases/2" and "launchctl" not in refused.stdout
+    assert bash(SRC / "install.sh", "rollback", "--port-4001-closed", **env).returncode == 0
     assert (os.readlink(tmp_path / "current"), os.readlink(tmp_path / "previous")) == ("releases/1", "releases/2")
+    assert not (tmp_path / "s-db.plist").exists()
+    assert bash(SRC / "install.sh", "rollback", **env).returncode == 0
+    assert (tmp_path / "s-db.plist").exists()
 
 
 def test_an_update_does_not_touch_the_state_directory(tmp_path):

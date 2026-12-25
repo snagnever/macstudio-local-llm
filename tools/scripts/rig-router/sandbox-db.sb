@@ -1,0 +1,15 @@
+; macOS sandbox of the database (run-db.sh). It writes only in the state directory, reads no user file, no key and no
+; ChatGPT login, runs no other program, and opens no connection. Parameters: STATE = the state directory; PG = the directory
+; of PostgreSQL; PROGRAMS = /bin for initdb, which needs a shell, and /var/empty for the server.
+(version 1)
+(allow default)
+(deny file-write*)
+(allow file-write* (subpath (param "STATE")) (literal "/dev/null") (literal "/dev/dtracehelper") (literal "/dev/tty"))
+(deny file-read-data (subpath "/Users") (subpath "/Volumes"))
+(deny file-read* file-write* (subpath (string-append (param "STATE") "/chatgpt")) (literal (string-append (param "STATE") "/ui.password"))
+  (literal (string-append (param "STATE") "/client.key")) (literal (string-append (param "STATE") "/master.key"))
+  (literal (string-append (param "STATE") "/salt.key")))
+(deny process-exec*)
+(allow process-exec* (subpath (param "PG")) (subpath (param "PROGRAMS")))
+(deny network-outbound)
+(deny network-bind (local ip))

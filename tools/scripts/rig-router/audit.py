@@ -10,7 +10,9 @@ Checks:
   2. OSV vulnerabilities and withdrawn (yanked) files for every package of the lock.
   3. each file of the LiteLLM wheels against the source of the same release on GitHub. The malicious release 1.107.0
      had a valid signature, so a signature alone proves nothing.
-  4. the age of each file: at least 7 days, except the LiteLLM packages, which a security fix may need sooner.
+  4. the files of artifacts.tsv against their publisher, and PostgreSQL against its newest minor version. The signature
+     of the LiteLLM image needs cosign (README.md, "Update").
+  5. the age of each file: at least 7 days, except the LiteLLM packages, which a security fix may need sooner.
 Exit 0: all checks pass; 1: a problem; 2: a check could not run (network, or an answer in an unknown format).
 """
 import concurrent.futures
@@ -29,10 +31,11 @@ import zipfile
 from pathlib import Path
 
 LOCK = Path(__file__).resolve().with_name("requirements.lock")
+ARTIFACTS = LOCK.with_name("artifacts.tsv")
 REPO = "BerriAI/litellm"
 # package -> directory of its source in the repository
 OURS = {"litellm": "", "litellm-enterprise": "litellm/enterprise/", "litellm-proxy-extras": "litellm/proxy-extras/"}
-WHEEL = re.compile(r"-(cp3\d+-abi3-macosx_\d+_\d+_arm64|cp314-cp314-macosx_\d+_\d+_arm64|py3-none-any)\.whl$")
+WHEEL = re.compile(r"-(cp3\d+-abi3-macosx_\d+_\d+_arm64|cp313-cp313-macosx_\d+_\d+_arm64|py3-none-any)\.whl$")
 # files that the build makes, so the repository does not have them at the same path
 BUILT = {"litellm_cli/__init__.py": None, "litellm_cli/main.py": "litellm/cli/main.py"}
 COMPILED = {"litellm/rust_bridge/_rust.abi3.so"}
@@ -43,8 +46,8 @@ OTHER_PACKAGES = {"litellm-proxy", "litellm-js", "litellm-helm"}
 REVIEWED = {"GHSA-mpqq-3cc5-fgh2": "fixed in 1.84.4, 1.85.3 and 1.86.3; the range `>= 1.86.0` has no upper limit"}
 
 
-def get(url, data=None):
-    req = urllib.request.Request(url, data=data, headers={"User-Agent": "release-audit", "Accept": "application/json"})
+def get(url, data=None, headers=None):
+    req = urllib.request.Request(url, data=data, headers={"User-Agent": "release-audit", "Accept": "application/json", **(headers or {})})
     for wait in (15, 45, None):
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
@@ -221,11 +224,54 @@ def check_source(lock, urls):
     return f"{total} files equal to the source of v{tag}", problems
 
 
+def artifacts(text):
+    rows = [line.split("\t") for line in text.splitlines() if line and not line.startswith("#")]
+    return {name: {"version": version, "sha256": sha, "url": url} for name, version, sha, url in rows}
+
+
+def check_postgres(pins):
+    mine = pins["postgres"]["version"].split(".")
+    page = json.loads(get("https://www.postgresql.org/versions.json")[0])
+    major = next(v for v in page if v["major"] == mine[0])
+    problems = [] if int(mine[1]) >= int(major["latestMinor"]) else [
+        f"PostgreSQL {mine[0]}.{major['latestMinor']} replaces {mine[0]}.{mine[1]}: read https://www.postgresql.org/support/security/"]
+    if not major["supported"]:
+        problems.append(f"PostgreSQL {mine[0]} gets no more fixes")
+    return f"PostgreSQL {mine[0]}.{mine[1]} compared with the newest version", problems
+
+
+def check_artifacts(lock, pins):
+    problems = []
+    for name in ("image", "ui-layer", "client-layer"):
+        if pins[name]["version"] != lock["litellm"][0]:
+            problems.append(f"{name} is of version {pins[name]['version']}, the lock has {lock['litellm'][0]}")
+    token = json.loads(get("https://ghcr.io/token?scope=repository:berriai/litellm:pull")[0])["token"]
+    kinds = "application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json"
+    manifest = lambda ref: get(pins["image"]["url"] + ref, headers={"Authorization": f"Bearer {token}", "Accept": kinds})[0]
+    index = manifest("v" + pins["image"]["version"])
+    if hashlib.sha256(index).hexdigest() != pins["image"]["sha256"]:
+        problems.append("the tag of the image points to another image now")
+    index = manifest("sha256:" + pins["image"]["sha256"])
+    arm = next(m["digest"] for m in json.loads(index)["manifests"] if m["platform"]["architecture"] == "arm64")
+    layers = {layer["digest"] for layer in json.loads(manifest(arm))["layers"]}
+    problems += [f"{n} is not in the image" for n in ("ui-layer", "client-layer") if "sha256:" + pins[n]["sha256"] not in layers]
+    published = get(pins["query-engine"]["url"] + ".sha256")[0].decode().split()[0]
+    if published != pins["query-engine"]["sha256"]:
+        problems.append("query-engine differs from the published SHA-256")
+    pg = pins["postgres"]
+    release = json.loads(get(f"https://api.github.com/repos/theseus-rs/postgresql-binaries/releases/tags/{pg['version']}")[0])
+    asset = next(a for a in release["assets"] if a["browser_download_url"] == pg["url"])
+    if asset["digest"] != "sha256:" + pg["sha256"]:
+        problems.append("postgres differs from the file of the release")
+    return f"{len(pins)} pins of artifacts.tsv checked", problems
+
+
 def main(argv):
     if argv not in ([], ["--advisories"]):
         print(__doc__, file=sys.stderr)
         return 64
     lock = locked(LOCK.read_text())
+    pins = artifacts(ARTIFACTS.read_text())
     worst, urls = 0, {}
 
     def files():
@@ -233,9 +279,9 @@ def main(argv):
         urls.update(found)
         return summary, problems
 
-    checks = [lambda: check_advisories(lock), lambda: check_osv(lock)]
+    checks = [lambda: check_advisories(lock), lambda: check_osv({**lock, "prisma": ("0.11.0", set())}), lambda: check_postgres(pins)]
     if not argv:
-        checks += [files, lambda: check_source(lock, urls)]
+        checks += [files, lambda: check_source(lock, urls), lambda: check_artifacts(lock, pins)]
     for check in checks:
         try:
             summary, problems = check()
