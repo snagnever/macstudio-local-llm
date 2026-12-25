@@ -68,7 +68,11 @@ dele. As outras começam depois.
 6. Depois do merge, tornar `tests` e `secret-scan` obrigatórios na `main`. Hoje a `main` não tem proteção.
    **É uma configuração do GitHub: o dono aprova antes.**
 
-**Pronto quando:** o workflow passa na `main`, e um PR de teste que reverte a correção do item 1 falha.
+**Mudança em 2026-12-25, pelo dono:** os itens 5 e 6 não valem mais. O GitHub muitas vezes não tinha uma máquina macOS
+livre, e o check travava os merges. O workflow roda em Linux, deixa de fora os testes com o marcador `mac` e não é
+obrigatório. Só o `gitleaks` é obrigatório na `main`.
+
+**Pronto quando:** o workflow passa em um PR, e um PR de teste que reverte a correção do item 1 falha.
 
 **Plano:** [2026-12-25-ci-test-suites.md](../plans/2026-12-25-ci-test-suites.md).
 

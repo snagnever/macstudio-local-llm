@@ -78,7 +78,7 @@ pull request. Both read the allowlist in `.gitleaks.toml`.
 ## Running the tests
 
 ```bash
-python3 tools/ci/run_tests.py                        # every suite, as the `tests` workflow does
+python3 tools/ci/run_tests.py                        # every suite
 python3 tools/ci/run_tests.py bench/harness-matrix/tests   # one suite
 ```
 
