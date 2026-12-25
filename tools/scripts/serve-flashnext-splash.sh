@@ -37,7 +37,7 @@
 #   --max-concurrent-requests 8 did not shorten the pair with subagents (584.9 s vs 575.4 s with the default 4).
 # Sampling: Splash defaults equal the model card (temperature 1.0, top_p 0.95, top_k 20, min_p 0) and the
 #   default effort is xhigh. Clients must send frequency_penalty 0 (or omit it) and pin the effort per session.
-# Overrides: FLASHNEXT_SPLASH_BIN, FLASHNEXT_SPLASH_MODEL (at the same revision), FLASHNEXT_SPLASH_PORT (default 8585), FLASHNEXT_SPLASH_HOST (default 0.0.0.0).
+# Overrides: FLASHNEXT_SPLASH_BIN, FLASHNEXT_SPLASH_MODEL (at the same revision), FLASHNEXT_SPLASH_PORT (default 8585), FLASHNEXT_SPLASH_HOST (default 127.0.0.1).
 #            Add --print to show the command without starting.
 set -euo pipefail
 
@@ -54,7 +54,7 @@ done
 BIN="${FLASHNEXT_SPLASH_BIN:-$HOME/.local/opt/qwen38/splash-v1.8.2/bin/splash}"
 UKISAI=ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS
 MODEL="${FLASHNEXT_SPLASH_MODEL:-rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS}"
-HOST="${FLASHNEXT_SPLASH_HOST:-0.0.0.0}"
+HOST="${FLASHNEXT_SPLASH_HOST:-127.0.0.1}"
 PORT="${FLASHNEXT_SPLASH_PORT:-8585}"
 case "$PROFILE" in
   256k) CTX=262144 ;;
@@ -65,7 +65,7 @@ esac
 COMMAND=(
   "$BIN" serve
   --model "$MODEL"
-  --host "$HOST" --port "$PORT"
+  --host "$HOST" --allowed-host mac-studio --port "$PORT"
   --max-context "$CTX"
   --revision 0142554c963a8653912c0c8283f05f13f63653f3
   --idle-release off --language-only --no-webui --offline

@@ -20,7 +20,7 @@
 #                    With the daily 16GB cache a second 256K prompt gets PrefillDoesNotFit.
 # Concurrency: mlx-serve 26.10.1 batches decode at its default --max-concurrent 1, so two Claude Code sessions
 #   already share the driver; each runs at about half the solo decode speed (bench/flashnext-concurrency-2026-10).
-# Overrides: FLASHNEXT_PORT (default 11234), FLASHNEXT_HOST (default 0.0.0.0), FLASHNEXT_BIN, FLASHNEXT_MODEL,
+# Overrides: FLASHNEXT_PORT (default 11234), FLASHNEXT_HOST (default 127.0.0.1), FLASHNEXT_BIN, FLASHNEXT_MODEL,
 #            FLASHNEXT_MAX_CONCURRENT (opt-in --max-concurrent; no measured effect on 26.10.1; 512k forces 1).
 #            Add --print to show the command without starting.
 set -euo pipefail
@@ -37,7 +37,7 @@ done
 
 BIN="${FLASHNEXT_BIN:-$HOME/.local/opt/qwen38/mlx-serve-v26.10.3/mlx-serve}"
 MODEL="${FLASHNEXT_MODEL:-${RIG_DRIVERS_ROOT:-$HOME/rig-drivers}/flashnext/weights/Dankpaws-Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw-13839b7191e0973ff9fea58232267c395b76c6c0}"
-HOST="${FLASHNEXT_HOST:-0.0.0.0}"
+HOST="${FLASHNEXT_HOST:-127.0.0.1}"
 PORT="${FLASHNEXT_PORT:-11234}"
 MAX_CONCURRENT="${FLASHNEXT_MAX_CONCURRENT:-}"
 PREFIX_CACHE_MEM=16GB

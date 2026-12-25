@@ -27,6 +27,23 @@ Slots 0/o and 1/c of Qwen4 and slot 1/c of Flash-Next start with their vision pr
 The rollback driver of Flash-Next has no slot: Swift 1.5 in MLX, for mlx-serve on port 11234. Start it with
 `tools/scripts/serve-flashnext-daily-driver.sh` of the repository.
 
+## Access from other machines
+
+Every server listens on `127.0.0.1`. None of them asks for a key, so the local network must not reach them. Run this
+once on the rig to publish the ports to the tailnet. Tailscale keeps the setting after a restart:
+
+```bash
+tailscale serve --bg --tcp 8585 tcp://127.0.0.1:8585
+tailscale serve --bg --tcp 8586 tcp://127.0.0.1:8586
+```
+
+The addresses are `http://mac-studio:8585/v1` and `http://mac-studio:8586/v1`. The launchers pass
+`--allowed-host mac-studio`, because Splash answers 403 to a name that it does not know. Apps use the router on port
+4000, which asks for a key. `tailscale serve --tcp=8585 off` removes one port.
+
+The ports 8000 (oMLX) and 11234 (mlx-serve) have no tailnet address. From another machine, use
+`ssh -L 8000:127.0.0.1:8000 vitor@mac-studio`.
+
 ## Files
 
 - `qwen4-35b/weights/`: the three Q8 packs. `qwen4-35b/lora/`: the Kvark-Sparkle-2.1 adapter of slot 3/uc.
