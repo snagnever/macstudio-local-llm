@@ -156,8 +156,9 @@ There is no automatic update. A new version waits 7 days, except for a security 
 - **PostgreSQL:** `audit.py` reports a newer minor version. Check the file with
   `gh attestation verify <file> --repo theseus-rs/postgresql-binaries`. Stay on version 17: another major version cannot
   read the files in `/var/llm-router/db`.
-- **Go back:** `sudo bash install.sh rollback`. The code and the configuration go back together. The version without
-  the panel uses the client key as the administrator key: before that, run `tailscale serve --https=4001 off`.
+- **Go back:** `sudo bash install.sh rollback`. The code and the configuration go back together. The version without the
+  panel uses the client key as the administrator key. For that version, first run `tailscale serve --https=4001 off`, then
+  `sudo bash install.sh rollback --port-4001-closed`.
 
 ## Files
 

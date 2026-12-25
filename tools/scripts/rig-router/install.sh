@@ -2,12 +2,13 @@
 # Install or update the model router on the rig (README.md). Run it on the rig, from a copy of this directory.
 # usage: sudo bash install.sh [--print]     install this version and start it; --print shows each action, changes nothing
 #        sudo bash install.sh rollback      go back to the version before this one
+#             --port-4001-closed            needed when that version is from before the web panel
 #        sudo bash install.sh stop          stop the service and remove it from the start of the Mac; keeps all files
 # It makes: the account _llmrouter (no login, no password, own group), /opt/llm-router (code and configuration, owned
 # by root, so the router cannot change its own code), /var/llm-router (keys, ChatGPT login, database, logs; only the
 # account reads it) and the services local.llm-router and local.llm-router-db. It publishes nothing to the network:
 # README.md, "Install".
-# Exit 64: unknown argument; 65: no free account number; 66: a missing file; 67: a file is not the expected one;
+# Exit 64: unknown argument; 65: no free account number; 66: a missing file or confirmation; 67: a file is not the expected one;
 #      69: the router did not start; 77: not root.
 # ROUTER_INSTALL_TEST=1 (tests): no root, the account and service commands are printed and not executed.
 set -euo pipefail
@@ -23,12 +24,13 @@ UV="${UV:-/opt/homebrew/bin/uv}"; PYTHON=3.13.15     # the minor version of the 
 UV_SHA256=4e36aa53bf5b840d47371384ad6b5e3e407ef9e96c985ed2a40efd893da8e099
 TEST="${ROUTER_INSTALL_TEST:-}"; PROTOCOL="=https"
 [[ -z "$TEST" ]] || { UV_SHA256="${ROUTER_TEST_UV_SHA256:-$UV_SHA256}"; PROTOCOL="=https,file"; }
-ACTION=install; PRINT=""
+ACTION=install; PRINT=""; CLOSED=""
 for arg in "$@"; do
   case "$arg" in
     --print) PRINT=1 ;;
+    --port-4001-closed) CLOSED=1 ;;
     rollback|stop) ACTION="$arg" ;;
-    *) echo "usage: sudo bash $0 [rollback|stop] [--print]" >&2; exit 64 ;;
+    *) echo "usage: sudo bash $0 [rollback [--port-4001-closed]|stop] [--print]" >&2; exit 64 ;;
   esac
 done
 [[ -n "$PRINT$TEST" || "$(id -u)" == 0 ]] || { echo "install: run it with sudo" >&2; exit 77; }
@@ -71,8 +73,6 @@ start_service() {
     sys launchctl bootstrap system "$DB_PLIST"
   else
     run rm -f "$DB_PLIST"
-    echo "WARNING: in this version the client key is the administrator key. Close the port of the panel now, without sudo:"
-    echo "  tailscale serve --https=4001 off"
   fi
   write_plist "$PLIST" "$LABEL" run-router.sh
   sys launchctl bootstrap system "$PLIST"
@@ -102,6 +102,12 @@ fi
 if [[ "$ACTION" == rollback ]]; then
   [[ -L "$ROOT/previous" ]] || { echo "install: there is no previous version" >&2; exit 66; }
   OLD="$(readlink "$ROOT/previous")"; NEW="$(readlink "$ROOT/current")"
+  if [[ ! -f "$ROOT/$OLD/run-db.sh" && -z "$CLOSED" ]]; then
+    echo "install: in $OLD the client key is the administrator key, so the port of the panel must be closed first." >&2
+    echo "Run this without sudo: tailscale serve --https=4001 off" >&2
+    echo "Then: sudo bash $0 rollback --port-4001-closed" >&2
+    exit 66
+  fi
   stop_service
   run ln -sfhn "$OLD" "$ROOT/current"; run ln -sfhn "$NEW" "$ROOT/previous"
   start_service

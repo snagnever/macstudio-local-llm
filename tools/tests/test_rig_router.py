@@ -226,8 +226,10 @@ def test_rollback_swaps_the_two_versions(tmp_path):
     (tmp_path / "s-db.plist").touch()
     assert bash(SRC / "install.sh", "rollback", **env).returncode == 66
     (tmp_path / "previous").symlink_to("releases/1")
-    back = bash(SRC / "install.sh", "rollback", **env)
-    assert back.returncode == 0 and "tailscale serve --https=4001 off" in back.stdout
+    refused = bash(SRC / "install.sh", "rollback", **env)      # version 1 has no panel: its client key is the administrator
+    assert refused.returncode == 66 and "tailscale serve --https=4001 off" in refused.stderr
+    assert os.readlink(tmp_path / "current") == "releases/2" and "launchctl" not in refused.stdout
+    assert bash(SRC / "install.sh", "rollback", "--port-4001-closed", **env).returncode == 0
     assert (os.readlink(tmp_path / "current"), os.readlink(tmp_path / "previous")) == ("releases/1", "releases/2")
     assert not (tmp_path / "s-db.plist").exists()
     assert bash(SRC / "install.sh", "rollback", **env).returncode == 0
