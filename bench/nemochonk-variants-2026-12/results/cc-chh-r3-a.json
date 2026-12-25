@@ -1,0 +1,116 @@
+{
+  "duration_api_ms": 23484,
+  "stop_reason": "end_turn",
+  "session_id": "110e922d-59a1-4160-9323-b3b2a2d946b6",
+  "total_cost_usd": 0.10143080000000002,
+  "usage": {
+    "input_tokens": 0,
+    "cache_creation_input_tokens": 14196,
+    "cache_read_input_tokens": 69254,
+    "output_tokens": 830,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "CreeJee-Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp-ed163185ee2e9d6cdab29807bcfe4cc40ad22fb3": {
+      "inputTokens": 0,
+      "outputTokens": 830,
+      "cacheReadInputTokens": 69254,
+      "cacheCreationInputTokens": 14196,
+      "webSearchRequests": 0,
+      "costUSD": 0.10143080000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "creejee-concise-nemochonk-nano-95b-a7b-heretic-uncensored-mlx-oq4e-mtp-ed163185ee2e9d6cdab29807bcfe4cc40ad22fb3",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 8,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changed `inventory/cli.py` and `tests/test_cli.py`; all 5 tests pass.",
+  "ttft_ms": 13680,
+  "type": "result",
+  "duration_ms": 23925,
+  "uuid": "fb70096c-1bf4-4c95-8106-db4cbaf9f931",
+  "ttft_stream_ms": 33,
+  "time_to_request_ms": 20,
+  "first_content_frame_ms": 12784,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "CreeJee-Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp-ed163185ee2e9d6cdab29807bcfe4cc40ad22fb3": {
+      "inputTokens": 0,
+      "outputTokens": 830,
+      "cacheReadInputTokens": 69254,
+      "cacheCreationInputTokens": 14196,
+      "webSearchRequests": 0,
+      "costUSD": 0.10143080000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "creejee-concise-nemochonk-nano-95b-a7b-heretic-uncensored-mlx-oq4e-mtp-ed163185ee2e9d6cdab29807bcfe4cc40ad22fb3",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-24T05:01:52.566Z",
+  "task": "a",
+  "sessions": 1,
+  "exit": 0,
+  "wall_s": 24.3,
+  "task_done": true,
+  "parallel_agent_calls": 0,
+  "subagents_spawned": 0,
+  "subagents": false
+}

@@ -1,0 +1,116 @@
+{
+  "duration_api_ms": 25326,
+  "stop_reason": "end_turn",
+  "session_id": "435f1d5e-0805-4a8f-9daf-d83450dbec9a",
+  "total_cost_usd": 0.1042822,
+  "usage": {
+    "input_tokens": 0,
+    "cache_creation_input_tokens": 13878,
+    "cache_read_input_tokens": 70061,
+    "output_tokens": 1044,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "local-NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp-10de1c683c072e9aa50965cd629faad8e1e76a1c": {
+      "inputTokens": 0,
+      "outputTokens": 1044,
+      "cacheReadInputTokens": 70061,
+      "cacheCreationInputTokens": 13878,
+      "webSearchRequests": 0,
+      "costUSD": 0.1042822,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "local-nemochonk-nano-95b-a7b-heretic-oq4e-mtp-10de1c683c072e9aa50965cd629faad8e1e76a1c",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 8,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changed `inventory/cli.py` and `tests/test_cli.py`; all 5 tests pass.",
+  "ttft_ms": 14048,
+  "type": "result",
+  "duration_ms": 25777,
+  "uuid": "530e83f8-106d-4b93-985a-802def30302b",
+  "ttft_stream_ms": 33,
+  "time_to_request_ms": 20,
+  "first_content_frame_ms": 12781,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "local-NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp-10de1c683c072e9aa50965cd629faad8e1e76a1c": {
+      "inputTokens": 0,
+      "outputTokens": 1044,
+      "cacheReadInputTokens": 70061,
+      "cacheCreationInputTokens": 13878,
+      "webSearchRequests": 0,
+      "costUSD": 0.1042822,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "local-nemochonk-nano-95b-a7b-heretic-oq4e-mtp-10de1c683c072e9aa50965cd629faad8e1e76a1c",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-25T01:57:14.225Z",
+  "task": "a",
+  "sessions": 1,
+  "exit": 0,
+  "wall_s": 26.3,
+  "task_done": true,
+  "parallel_agent_calls": 0,
+  "subagents_spawned": 0,
+  "subagents": false
+}

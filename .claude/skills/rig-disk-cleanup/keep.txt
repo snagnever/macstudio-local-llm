@@ -3,8 +3,10 @@
 # Name the item in the reason, never a scan code (codes change with each scan).
 # A `host:` prefix limits the line to one Mac (short hostname): macstudio is the rig.
 macstudio:.cache/huggingface/hub/models--rig-local--Swift-1.5-Flash-Next-Heretic-V2-IQ4_XS-plus-bf16idx	user decision 2026-12-09: keep z4 (Heretic v2 uncensored, built on the rig; docs/models/qwen3.8-flash-next.md)
-macstudio:.cache/local-llms/qwen3.8-prefix-cache/Dankpaws-*	user decision 2026-12-09: keep the MLX prefix-cache entries (Dankpaws, ddalcu)
-macstudio:.cache/local-llms/qwen3.8-prefix-cache/ddalcu-*	user decision 2026-12-09: keep the MLX prefix-cache entries (Dankpaws, ddalcu)
+macstudio:.cache/local-llms/qwen3.8-prefix-cache/Dankpaws-*	user decision 2026-12-23: keep the rollback pack Swift 1.5 MLX 4.7bpw (links to ~/rig-drivers, and the -efftail copy by hard link)
+macstudio:.cache/local-llms/qwen3.8-prefix-cache/mlx-community-NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp-a4c320e9*	user decision 2026-12-25: keep NemoChonk-Nano slot 0/o, the base (links to ~/rig-drivers/nemochonk; docs/official-drivers.md)
+macstudio:.cache/local-llms/qwen3.8-prefix-cache/local-Mistral-5-Nano-Concise-oQ4e-mtp-e243730e*	user decision 2026-12-25: keep NemoChonk-Nano slot 1/c, Concise v1 (links to ~/rig-drivers/nemochonk; docs/official-drivers.md)
+macstudio:.cache/local-llms/qwen3.8-prefix-cache/local-NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp-10de1c68*	user decision 2026-12-25: keep NemoChonk-Nano slot 2/u, Heretic (links to ~/rig-drivers/nemochonk; docs/official-drivers.md)
 macstudio:.cache/hf-keep	backup copy of the k2 driver weights (APFS clone)
 macstudio:.cache/huggingface/hub/models--incoai--Qwen3.8-Flash-Next-DFlash2	DFlash2 draft that Splash loads for the k2 driver (--offline: no download)
 macstudio:Library/Containers/com.docker.docker	user decision 2026-12-09: keep Docker Desktop data

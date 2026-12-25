@@ -1,0 +1,116 @@
+{
+  "duration_api_ms": 25704,
+  "stop_reason": "end_turn",
+  "session_id": "4a304cb0-8945-488f-ae33-f503e5bb540b",
+  "total_cost_usd": 0.10041140000000001,
+  "usage": {
+    "input_tokens": 0,
+    "cache_creation_input_tokens": 14496,
+    "cache_read_input_tokens": 40957,
+    "output_tokens": 987,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "",
+    "iterations": [],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "local-Mistral-5-Nano-Concise-oQ4e-mtp-e243730ec4307c1c5a2035fd74043c63f9a8d1e5": {
+      "inputTokens": 0,
+      "outputTokens": 987,
+      "cacheReadInputTokens": 40957,
+      "cacheCreationInputTokens": 14496,
+      "webSearchRequests": 0,
+      "costUSD": 0.10041140000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "local-mistral-5-nano-concise-oq4e-mtp-e243730ec4307c1c5a2035fd74043c63f9a8d1e5",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 6,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changed `wc_report.sh` and `tests/run_tests.sh`; all tests pass.",
+  "ttft_ms": 14517,
+  "type": "result",
+  "duration_ms": 26136,
+  "uuid": "eef88f31-7c92-46a9-af8d-97ef9f622383",
+  "ttft_stream_ms": 32,
+  "time_to_request_ms": 19,
+  "first_content_frame_ms": 13596,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "local-Mistral-5-Nano-Concise-oQ4e-mtp-e243730ec4307c1c5a2035fd74043c63f9a8d1e5": {
+      "inputTokens": 0,
+      "outputTokens": 987,
+      "cacheReadInputTokens": 40957,
+      "cacheCreationInputTokens": 14496,
+      "webSearchRequests": 0,
+      "costUSD": 0.10041140000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "local-mistral-5-nano-concise-oq4e-mtp-e243730ec4307c1c5a2035fd74043c63f9a8d1e5",
+      "provider": "firstParty",
+      "costBasis": "unknown"
+    }
+  },
+  "written_at": "2026-12-24T12:35:59.904Z",
+  "task": "b",
+  "sessions": 1,
+  "exit": 0,
+  "wall_s": 26.3,
+  "task_done": true,
+  "parallel_agent_calls": 0,
+  "subagents_spawned": 0,
+  "subagents": false
+}

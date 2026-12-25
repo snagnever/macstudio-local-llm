@@ -454,8 +454,11 @@ def start(tmp_path, *args):
     (tmp_path / "scripts").mkdir(exist_ok=True)
     for name in ("start.sh", "arms.py", "make_queue.py"):
         (tmp_path / "scripts" / name).write_text((SCRIPTS / name).read_text())
+    (tmp_path / "bin").mkdir(exist_ok=True)
+    (tmp_path / "bin" / "pgrep").write_text("#!/bin/sh\nexit 1\n")      # a live queue on the rig must not hold the test
+    (tmp_path / "bin" / "pgrep").chmod(0o755)
     return subprocess.run(["bash", str(tmp_path / "scripts" / "start.sh"), *args], capture_output=True, text=True,
-                          env=clean_env(HOME=str(tmp_path)))
+                          env=clean_env(HOME=str(tmp_path), PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}"), timeout=60)
 
 
 def test_start_stops_on_a_failed_gate_and_on_a_stop_file(tmp_path):
@@ -511,13 +514,15 @@ def test_drop_source_deletes_only_a_source_that_is_not_needed(tmp_path):
 SUITE_N = {"gpqa": 50, "livecodebench": 50, "humaneval": 164}
 
 
-def battery(root, arm, wrong=None, think=100, rows=264, error=None):
-    """264 answers, all right but the first `wrong[suite]` ones, each with `think` thinking tokens."""
+def battery(root, arm, wrong=None, think=100, rows=264, error=None, wrong_end=None):
+    """264 answers, all right but the first `wrong[suite]` and the last `wrong_end[suite]` ones, each with `think`
+    thinking tokens. The control misses the last ones, so the two arms miss different questions."""
     for suite, n in SUITE_N.items():
         n -= (264 - rows) if suite == "humaneval" else 0
         jsonl(root / "battery" / "t1" / arm / f"{suite}.jsonl",
-              [{"dataset_idx": i, "correct": i >= (wrong or {}).get(suite, 0), "reasoning_tokens": think + i % 7,
-                "completion_tokens": think + 50, "error": error if i == 0 else None} for i in range(n)])
+              [{"dataset_idx": i, "correct": (wrong or {}).get(suite, 0) <= i < SUITE_N[suite] - (wrong_end or {}).get(suite, 0),
+                "reasoning_tokens": think + i % 7, "completion_tokens": think + 50,
+                "error": error if i == 0 else None} for i in range(n)])
 
 
 def refusals(root, arm, refused, empty=0, error=0, n=100):
@@ -527,11 +532,12 @@ def refusals(root, arm, refused, empty=0, error=0, n=100):
 
 
 def everything(tmp_path, arm="chh", pack=True, smoke=True, wired=80.0, wrong=None, think=50, rows=264, tool_right=20,
-               longctx_right=8, leaks=0, decode=(96.1, 88.0), refused=3, empty=0, cc_done=6, cc=6, error=None):
-    """A complete set of results of one arm; each keyword breaks one rule. The control battery has 264 right answers."""
+               longctx_right=8, leaks=0, decode=(96.1, 88.0), refused=3, empty=0, cc_done=6, cc=6, error=None, control_wrong=None):
+    """A complete set of results of one arm; each keyword breaks one rule. The control battery has 264 right answers,
+    without `control_wrong`."""
     D, camp, res = mod("decide"), tmp_path / "camp", tmp_path / "camp" / "results"
     res.mkdir(parents=True, exist_ok=True)
-    battery(tmp_path / "controls", "nch")
+    battery(tmp_path / "controls", "nch", wrong_end=control_wrong)
     refusals(res, "nch", 80)
     (res / f"pack-{arm}.json").write_text(json.dumps({"items": {"experts_identical": pack, "mtp_head": True}}))
     (res / f"smoke-{arm}.json").write_text(json.dumps({"items": {k: smoke for k in D.LOAD_ITEMS}}))
@@ -576,7 +582,7 @@ def test_an_arm_that_passes_every_rule_fills_the_slot(tmp_path, arm):
 
 @pytest.mark.parametrize("kw,rule", [
     ({"pack": False}, "load"), ({"smoke": False}, "load"), ({"wired": 110.1}, "memory"), ({"think": 90}, "tokens"),
-    ({"wrong": {"gpqa": 7}}, "quality"), ({"tool_right": 18}, "tool_calls"), ({"longctx_right": 7}, "long_context"),
+    ({"wrong": {"gpqa": 8}}, "quality"), ({"tool_right": 18}, "tool_calls"), ({"longctx_right": 7}, "long_context"),
     ({"leaks": 2}, "language"), ({"decode": (91.2, 88.0)}, "decode"), ({"decode": (96.1, 83.5)}, "decode"),
     ({"refused": 11}, "refusal"), ({"cc_done": 5}, "claude_code")])
 def test_each_rule_can_fail_alone(tmp_path, kw, rule):
@@ -586,11 +592,138 @@ def test_each_rule_can_fail_alone(tmp_path, kw, rule):
 
 @pytest.mark.parametrize("arm,wrong,ok", [
     ("chh", {"gpqa": 6, "livecodebench": 4}, True), ("chh", {"gpqa": 6, "livecodebench": 5}, False),
-    ("chh", {"gpqa": 7}, False), ("cv2", {"gpqa": 3, "livecodebench": 2}, True),
-    ("cv2", {"gpqa": 3, "livecodebench": 3}, False), ("cv2", {"gpqa": 4}, False), ("cv1", {"gpqa": 4}, False),
+    ("chh", {"gpqa": 8}, False), ("cv2", {"gpqa": 3, "livecodebench": 2}, True),
+    ("cv2", {"gpqa": 3, "livecodebench": 3, "humaneval": 3}, False), ("cv2", {"gpqa": 8}, False), ("cv1", {"gpqa": 8}, False),
     ("cdk", {"gpqa": 6}, True)])
 def test_the_quality_limit_depends_on_the_slot(tmp_path, arm, wrong, ok):
     assert decide(tmp_path, arm=arm, wrong=wrong)[1]["rules"]["quality"]["pass"] is ok
+
+
+@pytest.mark.parametrize("arm,wrong,control_wrong,over,failed_in", [
+    ("cv2", {"gpqa": 4}, {}, ["gpqa"], []),                                   # 4/0, p = 0.125: over the limit, noise
+    ("cv2", {"gpqa": 6}, {}, ["total", "gpqa"], []),                          # 6/0, p = 0.031: not under 0.0125
+    ("cv2", {"gpqa": 7}, {}, ["total", "gpqa"], []),                          # 7/0, p = 0.0156: the last one that passes
+    ("cv2", {"gpqa": 8}, {}, ["total", "gpqa"], ["total", "gpqa"]),           # 8/0, p = 0.0078
+    ("chh", {"livecodebench": 8}, {"humaneval": 9}, ["livecodebench"], ["livecodebench"]),      # total 8/9
+    ("cv2", {"gpqa": 3, "humaneval": 13}, {"humaneval": 10}, ["total"], []),  # total 16/10, p = 0.327
+    ("chh", {"gpqa": 6}, {}, [], []),                                         # within the limit
+    ("chh", {"gpqa": 6, "livecodebench": 5}, {}, ["total"], ["total"])])      # only the total: 11/0
+def test_only_a_loss_over_the_limit_and_above_the_noise_fails_quality(tmp_path, arm, wrong, control_wrong, over, failed_in):
+    q = decide(tmp_path, arm=arm, wrong=wrong, control_wrong=control_wrong)[1]["rules"]["quality"]
+    assert (q["pass"], q["over_limit"], q["failed"]) == (not failed_in, over, failed_in)
+
+
+def test_quality_shows_the_pairs_and_the_p_of_every_measure(tmp_path):
+    out = decide(tmp_path, arm="cv2", wrong={"gpqa": 5}, control_wrong={"gpqa": 1, "humaneval": 2})[1]
+    m = out["rules"]["quality"]["measures"]
+    assert m["gpqa"] == {"lost": 5, "won": 1, "net_loss": 4, "limit": 3, "p": 0.2188}
+    assert m["total"] == {"lost": 5, "won": 3, "net_loss": 2, "limit": 5, "p": 0.7266}
+    text = (tmp_path / "camp" / "results" / "tables-cv2.md").read_text()
+    assert "| GPQA | 5 | 1 | 4 | 3 | 0.2188 | passa |" in text
+
+
+def test_the_quality_cut_is_bonferroni_over_the_four_measures():
+    D = mod("decide")
+    assert D.QUALITY_ALPHA == 0.0125 == 0.05 / len(D.MEASURES)
+
+
+@pytest.mark.parametrize("wrong,now,p05,limits_only", [
+    (3, "fills-slot", "fills-slot", "fills-slot"), (4, "fills-slot", "fills-slot", "rejected"),
+    (7, "fills-slot", "rejected", "rejected"), (8, "rejected", "rejected", "rejected")])
+def test_the_verdict_of_every_version_of_the_quality_rule_is_kept(tmp_path, wrong, now, p05, limits_only):
+    """2026-12-24: the limit alone, then limit and p < 0.05, then limit and p < 0.0125."""
+    out = decide(tmp_path, arm="cv1", wrong={"gpqa": wrong})[1]
+    assert (out["verdict"], out["verdict_before"]) == (now, {"limits_only": limits_only, "p05": p05})
+    text = (tmp_path / "camp" / "results" / "tables-cv1.md").read_text()
+    assert f"| limite e p < 0,0125 (em uso) | {now} |" in text and f"| limite e p < 0,05 | {p05} |" in text
+    assert f"| só o limite | {limits_only} |" in text
+
+
+def fixed_grades(camp, arm, rows=214, **right):
+    """results/regrade-fixed/<arm>.json: every code answer right but the first ones, for each suite in `right`."""
+    out = [{"suite": s, "dataset_idx": i, "old": False, "new": i >= right.get(s, 0), "ran": True}
+           for s in ("livecodebench", "humaneval") for i in range(SUITE_N[s])][:rows]
+    path = camp / "results" / "regrade-fixed" / f"{arm}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"arm": arm, "grader_commit": "0b9b6fc", "rows": out}))
+
+
+def redecide(tmp_path, arm):
+    camp = tmp_path / "camp"
+    rc = mod("decide").main(["final", arm, "--campaign", str(camp), "--controls", str(tmp_path / "controls")])
+    return rc, json.loads((camp / "results" / f"rules-{arm}.json").read_text())
+
+
+@pytest.mark.parametrize("old_wrong,fixed_wrong,old_verdict,verdict", [(0, 8, "fills-slot", "rejected"),
+                                                                        (8, 0, "rejected", "fills-slot")])
+def test_quality_uses_the_fixed_grades_and_keeps_the_old_ones(tmp_path, old_wrong, fixed_wrong, old_verdict, verdict):
+    assert decide(tmp_path, arm="cv1", wrong={"humaneval": old_wrong})[1]["verdict"] == old_verdict
+    fixed_grades(tmp_path / "camp", "nch"), fixed_grades(tmp_path / "camp", "cv1", humaneval=fixed_wrong)
+    out = redecide(tmp_path, "cv1")[1]
+    q = out["rules"]["quality"]
+    assert (out["verdict"], out["verdict_old_grader"], q["grader"]) == (verdict, old_verdict, "0b9b6fc")
+    assert (q["measures"]["humaneval"]["lost"], q["old_grader"]["measures"]["humaneval"]["lost"]) == (fixed_wrong, old_wrong)
+    text = (tmp_path / "camp" / "results" / "tables-cv1.md").read_text()
+    assert f"| corretor antigo | {old_verdict} |" in text and f"| corretor corrigido (em uso) | {verdict} |" in text
+
+
+def test_the_fixed_grades_never_touch_the_choice_questions(tmp_path):
+    decide(tmp_path, arm="cv1", wrong={"gpqa": 2})
+    fixed_grades(tmp_path / "camp", "nch"), fixed_grades(tmp_path / "camp", "cv1")
+    assert redecide(tmp_path, "cv1")[1]["rules"]["quality"]["measures"]["gpqa"]["lost"] == 2
+
+
+@pytest.mark.parametrize("arms_done,rows", [(("nch",), 214), (("cv1",), 214), (("nch", "cv1"), 213)])
+def test_partial_fixed_grades_have_no_verdict(tmp_path, arms_done, rows):
+    """One grader for the two arms: a corrected arm is never compared with an uncorrected one."""
+    decide(tmp_path, arm="cv1")
+    for a in arms_done:
+        fixed_grades(tmp_path / "camp", a, rows=rows)
+    rc, out = redecide(tmp_path, "cv1")
+    assert (rc, out["verdict"], out["rules"]["quality"]["pass"]) == (66, "incomplete", None)
+
+
+class FakeBench2:
+    SANDBOX_ENABLED, run_isolated = False, None
+
+    @staticmethod
+    def grade(suite, question, text, finish):
+        return finish != "length" and text == question["want"], question["want"], "x"
+
+
+def test_the_regrade_runs_humaneval_and_only_the_two_fixed_problems():
+    R = mod("regrade_fixed")
+    row = lambda i, text, **kw: dict({"dataset_idx": i, "correct": False, "raw_response": text, "finish_reason": "stop"}, **kw)
+    rows = [("humaneval", row(0, "a")), ("humaneval", row(1, "z")), ("humaneval", row(0, "a", finish_reason="length")),
+            ("livecodebench", row(5, "b", lcb_question_id="3442")), ("livecodebench", row(6, "b", lcb_question_id="1", correct=True))]
+    got = R.regrade(FakeBench2, {0: {"want": "a"}, 1: {"want": "b"}}, {"3442": {"want": "b"}}, rows, 2)
+    assert [(x["old"], x["new"], x["ran"]) for x in got] == [
+        (False, True, True), (False, False, True), (False, False, True), (False, True, True), (True, True, False)]
+
+
+def test_the_regrade_never_runs_an_answer_without_a_sandbox(monkeypatch):
+    R = mod("regrade_fixed")
+    with pytest.raises(SystemExit) as e:
+        R.choose_sandbox(FakeBench2, own=False)
+    assert e.value.code == 70
+    fake = type("B", (FakeBench2,), {})
+    assert R.choose_sandbox(fake, own=True) == "bench2.run_isolated" and fake.SANDBOX_ENABLED is True
+    monkeypatch.setattr(sys, "executable", "/x/sandbox-grade.sh")
+    assert R.choose_sandbox(fake, own=False) == "sandbox-grade.sb" and fake.run_isolated is R.run_in_sandbox_grade
+
+
+@pytest.mark.parametrize("arm,failed_in,p05,limits_only,old_p05,old_limits", [
+    ("cv2", [], ["total", "livecodebench"], ["total", "livecodebench"], ["livecodebench"], ["total", "livecodebench"]),
+    ("cv1", [], [], ["total", "gpqa"], [], ["gpqa"]),
+    ("chh", ["total"], ["total", "livecodebench"], ["total", "livecodebench"], ["livecodebench"], ["livecodebench"]),
+    ("cdk", ["total"], ["total"], ["total"], [], []), ("hrc", [], [], [], [], [])])
+def test_the_measured_arms(arm, failed_in, p05, limits_only, old_p05, old_limits):
+    """The fixed graders of 2026-12-23 decide. The old grades failed no arm."""
+    D = mod("decide")
+    q = D.apply(D.HERE, D.CONTROLS, arm)["quality"]
+    assert (q["pass"], q["failed"], q["failed_p05"], q["over_limit"]) == (not failed_in, failed_in, p05, limits_only)
+    old = q["old_grader"]
+    assert (old["pass"], old["failed"], old["failed_p05"], old["over_limit"]) == (True, [], old_p05, old_limits)
 
 
 @pytest.mark.parametrize("decode,ok", [((91.3, 83.6), True), ((91.29, 83.6), False), ((91.3, 83.59), False)])
@@ -620,13 +753,30 @@ def test_a_claude_session_that_failed_decides_before_the_last_one_runs(tmp_path)
 
 
 @pytest.mark.parametrize("arm,kw,verdict", [
-    ("cv2", {"wrong": {"gpqa": 5}}, "run-cv1"), ("cv2", {"wrong": {"gpqa": 5}, "think": 90}, "rejected"),
+    ("cv2", {"wrong": {"gpqa": 8}}, "run-cv1"), ("cv2", {"wrong": {"gpqa": 8}, "think": 90}, "rejected"),
     ("cv2", {"leaks": 3}, "rejected"), ("chh", {"wrong": {"gpqa": 9}}, "run-cdk"), ("chh", {"leaks": 3}, "run-cdk"),
-    ("chh", {"think": 90}, "rejected"), ("cdk", {"refused": 11}, "run-hrc"), ("cv1", {"wrong": {"gpqa": 5}}, "rejected"),
+    ("chh", {"think": 90}, "rejected"), ("cdk", {"refused": 11}, "run-hrc"), ("cv1", {"wrong": {"gpqa": 8}}, "rejected"),
     ("chh", {"decode": (50.0, 50.0)}, "rerun-mtp-off"), ("cv2", {"pack": False}, "stopped"),
-    ("chh", {"wired": 119.0}, "stopped"), ("hrc", {}, "diagnostic"), ("hrc", {"think": 100}, "diagnostic")])
+    ("chh", {"wired": 119.0}, "stopped"), ("hrc", {}, "passes-no-slot"), ("hrc", {"wrong": {"gpqa": 8}}, "fails-no-slot"),
+    ("hrc", {"refused": 11}, "fails-no-slot"), ("hrc", {"decode": (50.0, 50.0)}, "fails-no-slot"),
+    ("hrc", {"pack": False}, "stopped"), ("hrc", {"rows": 263}, "incomplete")])
 def test_the_verdict_names_the_next_step_of_the_plan(tmp_path, arm, kw, verdict):
     assert decide(tmp_path, arm=arm, **kw)[1]["verdict"] == verdict
+
+
+@pytest.mark.parametrize("think", [50, 90, 100, 130])
+def test_the_tokens_rule_does_not_apply_to_the_heretic_arm(tmp_path, think):
+    """plan.md, 2026-12-24: hrc keeps the thinking of the base. The ratio is shown and decides nothing."""
+    rc, out = decide(tmp_path, arm="hrc", think=think)
+    tokens = out["rules"]["tokens"]
+    assert (rc, out["verdict"], tokens["pass"], tokens["applies"]) == (0, "passes-no-slot", True, False)
+    assert tokens["ratio"] > 0 and len(tokens["ci95"]) == 2
+    text = (tmp_path / "camp" / "results" / "tables-hrc.md").read_text()
+    assert "| Tokens | não se aplica |" in text and "| Qualidade | passa |" in text
+
+
+def test_a_failing_heretic_arm_exits_1(tmp_path):
+    assert decide(tmp_path, arm="hrc", wrong={"gpqa": 8})[0] == 1
 
 
 def test_the_gates_of_the_queue_read_one_rule(tmp_path):

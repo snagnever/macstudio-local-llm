@@ -262,12 +262,71 @@ def problems(data: dict, reports: Path) -> list[str]:
     return out
 
 
+def slot_number(kind: dict) -> str:
+    """The number and the nickname of a slot, as in "3/uc"."""
+    return f"{kind['n']}/{kind['nick']}"
+
+
+def driver_field(field: dict, style: bool) -> str:
+    """A value of a slot, with its origin when the launcher does not set it."""
+    value, origin = str(field["value"]).rstrip("."), field["origin"]
+    return (f"`{value}`" if style and value != "not recorded" else value) + ("" if origin == "launcher" else f", {origin}")
+
+
+def driver_groups(name: str, values: list[tuple[str, str]]) -> str:
+    """One sentence for a driver: the value once when every slot has it, else the slots of each value."""
+    groups: dict[str, list[str]] = {}
+    for who, value in values:
+        groups.setdefault(value, []).append(who)
+    if len(groups) == 1:
+        return f"{name}: {next(iter(groups))} in every slot."
+    return f"{name}: " + "; ".join(f"{' and '.join(who)}: {value}" for value, who in groups.items()) + "."
+
+
+def driver_page(drivers: dict) -> dict:
+    """The effort line, the sampling and the rows of a page that shows every slot of the `drivers` block."""
+    rows, efforts, samplings = [], [], []
+    for driver in drivers["list"]:
+        slots = [(f"slot {slot_number(k)}", f" ({k['label']})", driver["slots"][kind]) for kind, k in drivers["kinds"].items()]
+        slots += [("rollback driver", " (no slot)", driver["rollback"])] if driver.get("rollback") else []
+        slots = [s for s in slots if s[2].get("weights")]
+        effort_of, sampling_of = [], []
+        for short, label, slot in slots:
+            engine, effort = slot.get("engine", driver["engine"]), driver_field(slot["effort"], True)
+            # The name of the slot says which weights run: "Flash-Next" alone is a family, not a pack.
+            who = f"{short} ({slot['name']})"
+            effort_of.append((who, effort))
+            if slot.get("sampling"):
+                sampling_of.append((who, driver_field(slot["sampling"], False)))
+            base = {"weights": slot["weights"], **({"lora": slot["lora"]} if slot.get("lora") else {})}
+            rows.append({"model": f"{driver['name']}, {short}{label}: {slot['name']}", **base, "engine": engine, "effort": effort})
+            others: dict[tuple, list[str]] = {}  # measures at another engine version or effort than the ones of the slot
+            for m in slot.get("speed") or []:
+                if (m["engine"], m["effort"]) != (engine, slot["effort"]["value"]):
+                    others.setdefault((m["engine"], m["effort"]), []).append(m["context"])
+            for (e, level), contexts in others.items():
+                series = contexts[0] if len(contexts) == 1 else f"{', '.join(contexts[:-1])} and {contexts[-1]}"
+                rows.append({"model": f"{driver['name']}, {short}: {slot['name']}, speed at {series}", **base, "engine": e, "effort": f"`{level}`"})
+        efforts.append(driver_groups(driver["name"], effort_of))
+        samplings += [driver_groups(driver["name"], sampling_of)] if sampling_of else []
+    return {"effort": " ".join(efforts), **({"sampling": " ".join(samplings)} if samplings else {}), "rows": rows}
+
+
+def load(path: Path = DATA) -> dict:
+    """The data file. A page with `rows: drivers` gets its effort and rows from the `drivers` block."""
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    for name, page in data["pages"].items():
+        if page.get("rows") == "drivers":
+            data["pages"][name] = {**driver_page(data["drivers"]), **{k: v for k, v in page.items() if k != "rows"}}
+    return data
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--reports", type=Path, default=ROOT / "reports")
     a = ap.parse_args(argv)
-    data = yaml.safe_load(DATA.read_text(encoding="utf-8"))
+    data = load()
     errors = problems(data, a.reports)
     if errors:
         print("\n".join(f"error: {e}" for e in errors), file=sys.stderr)

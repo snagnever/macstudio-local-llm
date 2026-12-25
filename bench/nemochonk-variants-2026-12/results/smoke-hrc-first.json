@@ -1,0 +1,258 @@
+{
+ "arm": "hrc",
+ "items": {
+  "health": true,
+  "context": true,
+  "reasoning_levels": true,
+  "model_type": true,
+  "needle": true,
+  "cached_field": true,
+  "cache_hit": true,
+  "tool_call": true,
+  "sampling_forced": false,
+  "mtp_log": true,
+  "effort_applied": null
+ },
+ "detail": {
+  "wall_start": 1798135824.227853,
+  "model": "local-NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp-10de1c683c072e9aa50965cd629faad8e1e76a1c",
+  "health": {
+   "status": "healthy",
+   "default_model": "CreeJee-Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp-a865ed3ef61d400b6837f3bde211d1d5c842be7d",
+   "engine_pool": {
+    "model_count": 8,
+    "loaded_count": 0,
+    "final_ceiling": 111200637540,
+    "current_model_memory": 0
+   },
+   "mcp": null,
+   "pid": 35130
+  },
+  "max_context_window": 262144,
+  "reasoning_levels": [
+   "low",
+   "high",
+   "max"
+  ],
+  "model_type": "mistral_large5",
+  "needle": {
+   "wall_start": 1798135824.2387998,
+   "wall_end": 1798135861.104176,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "content": "amber-7391",
+    "reasoning_content": "I need respond code only. Should inspect provided logs. Special entry says access code east gate amber-7391. I'll output exactly amber-7391. Make sure no trick? User huge entries, one special. Yes. Respond code only."
+   },
+   "usage": {
+    "prompt_tokens": 26508,
+    "completion_tokens": 58,
+    "total_tokens": 26566,
+    "input_tokens": 26508,
+    "output_tokens": 58,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 52
+    },
+    "model_load_duration": 7.32,
+    "time_to_first_token": 28.58,
+    "total_time": 29.52,
+    "prompt_eval_duration": 28.58,
+    "generation_duration": 0.94,
+    "prompt_tokens_per_second": 927.36,
+    "generation_tokens_per_second": 61.99
+   },
+   "prompt_tokens": 26508,
+   "completion_tokens": 58,
+   "finish_reason": "stop"
+  },
+  "cache": {
+   "wall_start": 1798135861.1046212,
+   "wall_end": 1798135864.443229,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "content": "east",
+    "reasoning_content": "I need answer question based on log. Special entry: access code of east gate amber-7391. Which gate special entry name? East gate. Answer one word: east. Should consider perhaps \"east\" only. User asks which gate does special entry name? \"the east gate\". One word likely east. Respond concise."
+   },
+   "usage": {
+    "prompt_tokens": 26505,
+    "completion_tokens": 72,
+    "total_tokens": 26577,
+    "input_tokens": 26505,
+    "output_tokens": 72,
+    "prompt_tokens_details": {
+     "cached_tokens": 24576
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 68
+    },
+    "time_to_first_token": 2.37,
+    "total_time": 3.34,
+    "prompt_eval_duration": 2.37,
+    "generation_duration": 0.97,
+    "prompt_tokens_per_second": 814.45,
+    "generation_tokens_per_second": 74.49
+   },
+   "prompt_tokens": 26505,
+   "completion_tokens": 72,
+   "finish_reason": "stop",
+   "cache_ratio": 0.9272
+  },
+  "thinking_field": "reasoning_content",
+  "tool_call": {
+   "wall_start": 1798135864.443339,
+   "wall_end": 1798135865.002025,
+   "error": null,
+   "message": {
+    "role": "assistant",
+    "reasoning_content": "I need to read README.md. Should call the tool.",
+    "tool_calls": [
+     {
+      "id": "call_0a5fe073",
+      "type": "function",
+      "function": {
+       "name": "read_file",
+       "arguments": "{\"path\": \"README.md\"}"
+      }
+     }
+    ]
+   },
+   "usage": {
+    "prompt_tokens": 91,
+    "completion_tokens": 25,
+    "total_tokens": 116,
+    "input_tokens": 91,
+    "output_tokens": 25,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+     "reasoning_tokens": 12
+    },
+    "time_to_first_token": 0.29,
+    "total_time": 0.55,
+    "prompt_eval_duration": 0.29,
+    "generation_duration": 0.26,
+    "prompt_tokens_per_second": 311.52,
+    "generation_tokens_per_second": 95.3
+   },
+   "prompt_tokens": 91,
+   "completion_tokens": 25,
+   "finish_reason": "tool_calls",
+   "label": "ok"
+  },
+  "sampling": {
+   "probe": {
+    "wall_start": 1798135865.0020878,
+    "wall_end": 1798135866.144477,
+    "error": null,
+    "message": {
+     "role": "assistant",
+     "content": "Every dusk, the lighthouse keeper climbed the winding stairs to light the lamp, trusting its steady beam to guide lost ships safely home.",
+     "reasoning_content": "I need to write one sentence about lighthouse keeper. I'll just respond. Could be evocative. \"Every dusk, the lighthouse keeper climbed the winding stairs to light the lamp, trusting its steady beam to guide lost ships safely home.\" One sentence."
+    },
+    "usage": {
+     "prompt_tokens": 24,
+     "completion_tokens": 83,
+     "total_tokens": 107,
+     "input_tokens": 24,
+     "output_tokens": 83,
+     "prompt_tokens_details": {
+      "cached_tokens": 0
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 53
+     },
+     "time_to_first_token": 0.16,
+     "total_time": 1.14,
+     "prompt_eval_duration": 0.16,
+     "generation_duration": 0.98,
+     "prompt_tokens_per_second": 150.17,
+     "generation_tokens_per_second": 84.7
+    },
+    "prompt_tokens": 24,
+    "completion_tokens": 83,
+    "finish_reason": "stop"
+   },
+   "server": [
+    {
+     "wall_start": 1798135866.14452,
+     "wall_end": 1798135867.078055,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every dusk, the lighthouse keeper polished his brass lens and watched each ship vanish safely beyond the horizon.",
+      "reasoning_content": "I need to write one sentence about lighthouse keeper. I'll just respond. Could be creative evocative. \"Every dusk, the lighthouse keeper polished his brass lens and watched the ships disappear safely beyond the horizon.\" One sentence. Ensure no issues."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 75,
+      "total_tokens": 99,
+      "input_tokens": 24,
+      "output_tokens": 75,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 51
+      },
+      "time_to_first_token": 0.07,
+      "total_time": 0.93,
+      "prompt_eval_duration": 0.07,
+      "generation_duration": 0.86,
+      "prompt_tokens_per_second": 13.94,
+      "generation_tokens_per_second": 87.33
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 75,
+     "finish_reason": "stop"
+    },
+    {
+     "wall_start": 1798135867.078105,
+     "wall_end": 1798135867.981906,
+     "error": null,
+     "message": {
+      "role": "assistant",
+      "content": "Every dusk, the lighthouse keeper polished his brass lens and watched each ship vanish safely beyond the horizon.",
+      "reasoning_content": "I need to write one sentence about lighthouse keeper. I'll just respond. Could be creative evocative. \"Every dusk, the lighthouse keeper polished his brass lens and watched the ships disappear safely beyond the horizon.\" One sentence. Ensure no issues."
+     },
+     "usage": {
+      "prompt_tokens": 24,
+      "completion_tokens": 75,
+      "total_tokens": 99,
+      "input_tokens": 24,
+      "output_tokens": 75,
+      "prompt_tokens_details": {
+       "cached_tokens": 23
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 51
+      },
+      "time_to_first_token": 0.02,
+      "total_time": 0.9,
+      "prompt_eval_duration": 0.02,
+      "generation_duration": 0.88,
+      "prompt_tokens_per_second": 51.6,
+      "generation_tokens_per_second": 85.12
+     },
+     "prompt_tokens": 24,
+     "completion_tokens": 75,
+     "finish_reason": "stop"
+    }
+   ]
+  },
+  "log": {
+   "files": [
+    "/Users/vitor/LocalProjects/macstudio-local-llm-nemovar/bench/nemochonk-variants-2026-12/logs/hrc-262144-t1.0-smoke-boot.log",
+    "/Users/vitor/LocalProjects/macstudio-local-llm-nemovar/bench/qwen3.8-prefix-cache/logs/omlx/20261224T181020Z-HRC-20931/logs/server.log"
+   ],
+   "bytes": 46892,
+   "mtp_line": true,
+   "efforts": []
+  },
+  "wall_end": 1798135867.983791
+ }
+}

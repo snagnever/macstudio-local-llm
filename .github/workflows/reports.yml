@@ -1,10 +1,10 @@
 name: reports
 on:
   pull_request:
-    paths: ['reports/**', 'tools/reports/**', '.github/workflows/reports.yml']
+    paths: ['reports/**', 'tools/reports/**', 'docs/official-drivers.md', 'tools/scripts/rig-drivers/manifest.tsv', '.github/workflows/reports.yml']
   push:
     branches: [main]
-    paths: ['reports/**', 'tools/reports/**', '.github/workflows/reports.yml']
+    paths: ['reports/**', 'tools/reports/**', 'docs/official-drivers.md', 'tools/scripts/rig-drivers/manifest.tsv', '.github/workflows/reports.yml']
 permissions:
   contents: read
 jobs:
@@ -15,3 +15,4 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv run --with pyyaml --with pytest pytest tools/reports/tests -q
       - run: uv run tools/reports/stack.py --check
+      - run: uv run tools/reports/drivers.py --check

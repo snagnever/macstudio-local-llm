@@ -2,7 +2,6 @@ import importlib.util
 from pathlib import Path
 
 import pytest
-import yaml
 
 HERE = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("report_stack", HERE / "stack.py")
@@ -105,8 +104,64 @@ def test_problems(tmp_path, change, message):
     assert any(message in p for p in stack.problems(data, tmp_path))
 
 
+def test_a_page_can_take_its_rows_from_the_drivers_block():
+    slot = {"name": "S", "weights": "w", "effort": {"value": "xhigh", "origin": "Splash default"},
+            "speed": [{"context": "32K", "engine": "Splash 0.9", "effort": "high"}]}
+    block = {"kinds": {"original": {"n": 0, "nick": "o", "label": "Original"}, "concise": {"n": 1, "nick": "c", "label": "Concise"}},
+             "list": [{"id": "big", "name": "Big", "engine": "Splash 1.0", "slots": {"original": {"gap": "none"}, "concise": slot},
+                       "rollback": {**slot, "engine": "mlx-serve 1.0", "lora": "l", "speed": []}}]}
+    page = stack.driver_page(block)
+    assert page["rows"] == [
+        {"model": "Big, slot 1/c (Concise): S", "weights": "w", "engine": "Splash 1.0", "effort": "`xhigh`, Splash default"},
+        {"model": "Big, slot 1/c: S, speed at 32K", "weights": "w", "engine": "Splash 0.9", "effort": "`high`"},
+        {"model": "Big, rollback driver (no slot): S", "weights": "w", "lora": "l", "engine": "mlx-serve 1.0", "effort": "`xhigh`, Splash default"}]
+    assert "`xhigh`" in page["effort"] and "Big" in page["effort"]
+
+
+def test_the_effort_of_a_driver_with_different_slots_names_each_slot():
+    def slot(value, origin):
+        return {"name": "S", "weights": "w", "effort": {"value": value, "origin": origin}}
+    block = {"kinds": {"original": {"n": 0, "nick": "o", "label": "Original"}, "concise": {"n": 1, "nick": "c", "label": "Concise"}},
+             "list": [{"name": "Big", "engine": "E 1", "slots": {"original": slot("high", "launcher"), "concise": slot("high", "launcher")}},
+                      {"name": "Two", "engine": "E 1", "slots": {"original": slot("xhigh", "E default"), "concise": slot("xhigh", "launcher")},
+                       "rollback": slot("not recorded", "not set by the launcher")}]}
+    assert stack.driver_page(block)["effort"] == (
+        "Big: `high` in every slot. Two: slot 0/o (S): `xhigh`, E default; slot 1/c (S): `xhigh`; "
+        "rollback driver (S): not recorded, not set by the launcher.")
+
+
+def test_a_speed_test_at_another_effort_than_the_slot_gets_its_own_row():
+    measures = [{"context": c, "engine": "E 1", "effort": "xhigh"} for c in ("32K", "128K", "256K")]
+    slot = {"name": "S", "weights": "w", "effort": {"value": "not recorded", "origin": "not set by the launcher"}, "speed": measures}
+    block = {"kinds": {"original": {"n": 0, "nick": "o", "label": "Original"}}, "list": [{"name": "Big", "engine": "E 1", "slots": {"original": slot}}]}
+    assert stack.driver_page(block)["rows"][1] == {"model": "Big, slot 0/o: S, speed at 32K, 128K and 256K", "weights": "w", "engine": "E 1", "effort": "`xhigh`"}
+
+
+def test_the_sampling_of_a_page_names_the_slots_that_differ():
+    def slot(value, origin):
+        return {"name": "S", "weights": "w", "effort": {"value": "high", "origin": "launcher"}, "sampling": {"value": value, "origin": origin}}
+    block = {"kinds": {"original": {"n": 0, "nick": "o", "label": "Original"}, "concise": {"n": 1, "nick": "c", "label": "Concise"}},
+             "list": [{"name": "Big", "engine": "E 1", "slots": {"original": slot("t 1.0.", "launcher"), "concise": slot("t 1.0.", "launcher")}},
+                      {"name": "Two", "engine": "E 1", "slots": {"original": slot("t 1.0.", "launcher"), "concise": {"gap": "none"}},
+                       "rollback": slot("not recorded", "not set by the launcher")}]}
+    assert stack.driver_page(block)["sampling"] == (
+        "Big: t 1.0 in every slot. Two: slot 0/o (S): t 1.0; rollback driver (S): not recorded, not set by the launcher.")
+    assert "sampling" not in stack.driver_page({**block, "list": [{"name": "B", "engine": "E", "slots": {"original": {"name": "S", "weights": "w", "effort": {"value": "h", "origin": "launcher"}},
+                                                                                             "concise": {"gap": "none"}}}]})
+
+
+def test_load_keeps_the_other_keys_of_a_page_and_the_other_pages(tmp_path):
+    path = tmp_path / "stacks.yaml"
+    path.write_text("""drivers: {kinds: {original: {n: 0, nick: o, label: Original}}, list: [{name: Big, engine: E 1, slots: {original: {name: S, weights: w, effort: {value: high, origin: launcher}}}}]}
+pages: {a.html: {rows: drivers, sampling: s}, b.html: {effort: e, rows: [{model: M}]}}
+""")
+    pages = stack.load(path)["pages"]
+    assert pages["a.html"]["sampling"] == "s" and pages["a.html"]["rows"][0]["model"] == "Big, slot 0/o (Original): S"
+    assert pages["b.html"] == {"effort": "e", "rows": [{"model": "M"}]}
+
+
 def test_every_report_of_the_repository_is_current():
-    data = yaml.safe_load(stack.DATA.read_text(encoding="utf-8"))
+    data = stack.load()
     reports = stack.ROOT / "reports"
     assert stack.problems(data, reports) == []
     for name, page in data["pages"].items():

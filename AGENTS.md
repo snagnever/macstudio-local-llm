@@ -201,16 +201,33 @@ runtimes bind `0.0.0.0`, so their OpenAI (`/v1/chat/completions`) and Anthropic
 tailnet. Always confirm the live `model-id` with `curl http://mac-studio:<port>/v1/models`
 before pointing a harness at it; the port and quant change as arms come and go.
 
-## Official drivers: three slots, protected files
+## Official drivers: four slots, protected files
 
-Each main driver of the rig has three slots: **base**, **reduced thinking**, and **Heretic + reduced thinking**.
+Each main driver of the rig has four slots. Write a slot as number and nickname, for example "slot 1/c":
+
+| Slot | Name | Content |
+|---|---|---|
+| 0/o | original | The original weights |
+| 1/c | concise | Reduced thinking. The default for daily work |
+| 2/u | uncensored | Uncensored weights, thinking not reduced |
+| 3/uc | uncensored concise | Uncensored weights with reduced thinking |
+
+The numbers are from 2026-12-25. Before that day there were three slots: 1 was the original, 2 was reduced thinking and 3 was
+uncensored with reduced thinking. Older campaigns, plans and specs keep the old numbers. Do not rewrite them.
+
 [docs/official-drivers.md](docs/official-drivers.md) lists the weights, revision and launch command of each slot,
-and is the place to record a change of slot. A new main driver needs the three slots, or a recorded reason for
+and is the place to record a change of slot. A new main driver needs the four slots, or a recorded reason for
 each gap.
+
+The data of the slots is in the `drivers` block of `tools/reports/stacks.yaml`: change a slot there.
+`uv run tools/reports/drivers.py` writes `reports/official-drivers.html` and the tables of `docs/official-drivers.md`
+from it. Do not edit the text between the `drivers:` markers of that document by hand. The CI check
+`.github/workflows/reports.yml` fails when the page or a table is stale.
 
 The weights of the slots are in `~/rig-drivers/` on the rig, with launchers beside them. The source of the
 launchers is `tools/scripts/rig-drivers/`; `install.sh` there moves the files of `manifest.tsv` out of the
-Hugging Face cache and leaves a symbolic link in the cache for each.
+Hugging Face cache, or out of `~/.cache/local-llms` for the NemoChonk packs, and leaves a symbolic link at the old
+path of each.
 
 **These files are not part of any cleanup.** When you free disk space on the rig, clean a cache or finish a campaign:
 

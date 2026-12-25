@@ -1,0 +1,79 @@
+# Model router of the rig: LiteLLM on 127.0.0.1:4000, published to the tailnet by `tailscale serve` (README.md).
+# One name per use. A name tries its first model, then the models of its `fallbacks` line, in order. A model that is
+# not loaded answers at once (connection refused, or 404 model_not_found from Splash), and the next one is tried.
+# There is no secret in this file: run-router.sh reads the client key and the ChatGPT login from the state directory.
+# A name whose fallbacks have no cloud model never sends a prompt off the rig.
+
+x-flashnext: &flashnext        # tools/scripts/rig-drivers/serve-flashnext.sh
+  model: openai/rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS
+  api_base: http://127.0.0.1:8585/v1
+  api_key: none
+  timeout: 3600                # a cold 1M prompt takes about 25 min
+
+x-qwen4: &qwen4                # tools/scripts/rig-drivers/serve-qwen4-35b.sh reduced
+  model: openai/Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF:Q8_0
+  api_base: http://127.0.0.1:8585/v1
+  api_key: none
+  timeout: 3600
+
+x-vision: &vision
+  supports_vision: true
+
+model_list:
+  # Names per use.
+  - {model_name: any, litellm_params: *flashnext, model_info: *vision}
+  - model_name: any-fast       # request 5 and later go to Terra; requests of the other names do not count
+    litellm_params: {<<: *flashnext, max_parallel_requests: 4}
+    model_info: *vision
+  - model_name: qwen4-max4     # second model of any-fast, with the same limit
+    litellm_params: {<<: *qwen4, max_parallel_requests: 4}
+    model_info: *vision
+  - {model_name: light, litellm_params: *flashnext, model_info: *vision}
+  - {model_name: local, litellm_params: *flashnext, model_info: *vision}
+  - {model_name: vision-local, litellm_params: *flashnext, model_info: *vision}
+  - {model_name: vision, litellm_params: {model: chatgpt/gpt-6.1-terra}}
+  - model_name: uncensored
+    litellm_params: &flashnext-heretic
+      model: openai/rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS
+      api_base: http://127.0.0.1:8586/v1
+      api_key: none
+      timeout: 3600
+  - model_name: embed
+    litellm_params:
+      model: openai/text-embedding-nomic-embed-text-v1.5
+      api_base: http://127.0.0.1:1234/v1
+      api_key: none
+      timeout: 120
+
+  # Names of one model, with no replacement.
+  - {model_name: qwen-flash-next, litellm_params: *flashnext, model_info: *vision}
+  - {model_name: qwen4, litellm_params: *qwen4, model_info: *vision}
+  - {model_name: qwen-flash-next-heretic, litellm_params: *flashnext-heretic}
+  - model_name: qwen4-heretic
+    litellm_params:
+      model: openai/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF:UD-Q8_K_XL
+      api_base: http://127.0.0.1:8585/v1
+      api_key: none
+      timeout: 3600
+  - {model_name: terra, litellm_params: {model: chatgpt/gpt-6.1-terra}}
+  - {model_name: sol, litellm_params: {model: chatgpt/gpt-6.2-sol}}
+  - {model_name: astra, litellm_params: {model: chatgpt/gpt-6.2-astra}}
+  - {model_name: luna, litellm_params: {model: chatgpt/gpt-6-luna}}
+
+router_settings:
+  num_retries: 0               # the next model is a better second try than the same one
+  disable_cooldowns: true      # a model that just started must answer the next request
+  fallbacks:
+    - any: [qwen4, terra]
+    - any-fast: [qwen4-max4, terra]
+    - light: [qwen4, luna]
+    - local: [qwen4]
+    - vision-local: [qwen4]
+    - uncensored: [qwen4-heretic]
+
+litellm_settings:
+  turn_off_message_logging: true
+  request_timeout: 3600
+
+general_settings:
+  return_raw_model_name: true  # the `model` field of the answer names the model that answered

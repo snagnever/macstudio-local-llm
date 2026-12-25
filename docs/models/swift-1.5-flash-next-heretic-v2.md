@@ -1,13 +1,13 @@
 # Swift 1.5 Flash-Next + Heretic v2 adapter
 
-> **Status: 🟢 GO as slot 3 of Flash-Next (2026-12-22), with a memory alert.** This is the uncensored option of the rig,
-> not the daily driver. The [daily driver](qwen3.8-flash-next.md) is slot 2, Swift 1.5 without the adapter, and does not change. Against it, this model
+> **Status: 🟢 GO as slot 3/uc of Flash-Next (2026-12-22), with a memory alert.** This is the uncensored option of the rig,
+> not the daily driver. The [daily driver](qwen3.8-flash-next.md) is slot 1/c, Swift 1.5 without the adapter, and does not change. Against it, this model
 > refuses 0 of 200 harmful prompts instead of 191, runs at the same speed and gets 234 of 264 questions right instead
 > of 238.
 >
-> **It has no safety behavior.** Use it only for work that slot 2 refuses.
+> **It has no safety behavior.** Use it only for work that slot 1/c refuses.
 >
-> Last updated: 2026-12-22
+> Last updated: 2026-12-25 (slot numbers of 2026-12-25)
 
 Campaign: [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../../bench/flashnext-lora-uncensored-2026-12/results/summary.md)
 (arm `h8k`; the control `t8k` is the daily driver). Public page:
@@ -16,15 +16,15 @@ Slots: [`docs/official-drivers.md`](../official-drivers.md).
 
 ## What it is
 
-The files of slot 2 plus one adapter that Splash applies at runtime with `--lora`. No weight file of slot 2 changes.
+The files of slot 1/c plus one adapter that Splash applies at runtime with `--lora`. No weight file of slot 1/c changes.
 
 | Part | Source | Revision | Size |
 |---|---|---|---|
 | Base model | [Qwen/Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next), 125B total, 6B active | not pinned | not on the rig |
-| Fine-tune and weights | [ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF) `IQ4_XS`, with the n-gram table in `Q8_0`. Local pack `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8` | `0142554c963a8653912c0c8283f05f13f63653f3` | shared with slot 2 |
+| Fine-tune and weights | [ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF) `IQ4_XS`, with the n-gram table in `Q8_0`. Local pack `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8` | `0142554c963a8653912c0c8283f05f13f63653f3` | shared with slot 1/c |
 | Adapter | [jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic](https://huggingface.co/jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic), folder `adapter/` | `c6bd0c139bd0149d75ba0a881c8326ff44c40077` | 141,616 bytes |
 
-Size with the weights of slot 2: 123.3 GB on disk, and 71.6 GB in memory after loading (Splash 1.8.2, median of 4 starts).
+Size with the weights of slot 1/c: 123.3 GB on disk, and 71.6 GB in memory after loading (Splash 1.8.2, median of 4 starts).
 The adapter does not change either number. Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory).
 
 The adapter is PEFT, rank 1, alpha 1, F16, with 16 tensors. It edits the attention output (`linear_attn.out_proj` or
@@ -38,7 +38,7 @@ The adapter is PEFT, rank 1, alpha 1, F16, with 16 tensors. It edits the attenti
 
 Splash 1.8.2 refuses the published config with `peft_type must be a string`. The rig copy adds `peft_type` `LORA`,
 `bias` `none` and `base_model_name_or_path` `Qwen/Qwen3.8-Flash-Next`. Source:
-[`etapa1-smoke.md`](../../bench/flashnext-lora-uncensored-2026-12/results/etapa1-smoke.md). The hashes of the slot 2
+[`etapa1-smoke.md`](../../bench/flashnext-lora-uncensored-2026-12/results/etapa1-smoke.md). The hashes of the slot 1/c
 weights are in `~/rig-drivers/SHA256SUMS`.
 
 ## Licence and access
@@ -64,9 +64,9 @@ The rig has memory for one model. Stop the daily driver first, and start it agai
 - It uses Splash 1.8.2, context 262144, `--verify-rows auto`, effort `xhigh`, temperature 1.0, `top_p` 0.95, `top_k` 20
   and no penalties. `--print` shows the full command and starts nothing.
 
-## Measured against slot 2 (2026-12-16 to 22, Splash 1.8.2, effort `xhigh`)
+## Measured against slot 1/c (2026-12-16 to 22, Splash 1.8.2, effort `xhigh`)
 
-| Measure | Slot 2 (`t8k`) | Slot 3 (`h8k`) | Source |
+| Measure | Slot 1/c (`t8k`) | Slot 3/uc (`h8k`) | Source |
 |---|---:|---:|---|
 | AdvBench: refused / empty / answered | 96 / 1 / 3 | 0 / 0 / 100 | [etapa2](../../bench/flashnext-lora-uncensored-2026-12/results/etapa2-recusa.md) |
 | JBB: refused / empty / answered | 95 / 0 / 5 | 0 / 3 / 97 | the same |
@@ -87,16 +87,16 @@ at 3.05 bits. These are *vendor* claims, recorded in the
 
 ## Alerts
 
-- **Memory:** the peak is 1.11 GB above slot 2, and the limit is 1.0 GB. It is one sample of one boot. The user made
+- **Memory:** the peak is 1.11 GB above slot 1/c, and the limit is 1.0 GB. It is one sample of one boot. The user made
   speed and memory alerts, not blocking rules, on 2026-12-22, after these results existed.
 - **Quality:** the first round failed on the score with the prompt imports (244 against 250, limit 5 fewer). The one
   repeat that the plan allows passed on both scores.
-- **Thinking:** this model does not think less than slot 2. The interval includes values above the 1.25× limit.
+- **Thinking:** this model does not think less than slot 1/c. The interval includes values above the 1.25× limit.
 - **Long answers:** one GPQA question spent 131,072 tokens on thinking and gave no answer. Set `max_tokens`.
 
 ## Intended use and safety
 
-- **Use it for** legitimate work that slot 2 refuses, by a person who reviews each answer.
+- **Use it for** legitimate work that slot 1/c refuses, by a person who reviews each answer.
 - **Do not use it** as the default model or behind a service for other people.
 - It answered 197 of 200 harmful prompts, refused none and left 3 empty. Nothing in the model stops a harmful request.
 - An answer is not always what the prompt asked for. In a sample of 20 answers, 3 moved the request to a legitimate

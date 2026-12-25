@@ -22,6 +22,216 @@
   ],
   "campaigns": [
     {
+      "id": "nemochonk-variants-2026-12",
+      "title": "NemoChonk-Nano variants: less thinking and uncensored, in good oMLX packs",
+      "status": "done",
+      "track": "model-eval",
+      "created": "2026-12-23",
+      "started": "2026-12-23",
+      "finished": "2026-12-24",
+      "days": 2,
+      "compute_hours": 12.53,
+      "tokens_out": 3523847,
+      "tokens_in": 26513842,
+      "question": "Which NemoChonk-Nano variants fill slot 2 (reduced thinking) and slot 3 (uncensored with reduced thinking) on the rig without losing quality, tool calls or decode speed against the original at effort high?",
+      "verdict": "Slot 2: Concise v2 passes at the edge of the quality rule (243 of 264 against 254, p = 0.0127, cut 0.0125) with 0.26 times the thinking tokens; Concise v1 is the reserve (247, p = 0.092, 0.35 times). Slot 3: no variant passes, because Concise v2 uncensored (242) and Derisked (243) fail quality with the fixed graders. Heretic, uncensored with the thinking of the base, passes without a slot (256). Decision of the user on 2026-12-25, with the new slot numbers: 0/o base, 1/c Concise v1, 2/u Heretic, 3/uc empty. The slot numbers before this decision are the old ones (old 2 is 1/c, old 3 is 3/uc).",
+      "models": [
+        "nemochonk-nano-95b-a7b",
+        "mistral-5-nano-concise",
+        "nemochonk-nano-concise-heretic",
+        "nemochonk-nano-concise-derisked",
+        "nemochonk-nano-heretic"
+      ],
+      "runtimes": [
+        "omlx-0.8.8"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "right answers",
+          "value": 254,
+          "unit": "of 264",
+          "context": "base, effort high (nch), fixed graders"
+        },
+        {
+          "name": "right answers",
+          "value": 243,
+          "unit": "of 264",
+          "context": "Concise v2 (cv2), fixed graders"
+        },
+        {
+          "name": "right answers",
+          "value": 247,
+          "unit": "of 264",
+          "context": "Concise v1 (cv1), fixed graders"
+        },
+        {
+          "name": "right answers",
+          "value": 242,
+          "unit": "of 264",
+          "context": "Concise v2 uncensored (chh), fixed graders"
+        },
+        {
+          "name": "right answers",
+          "value": 243,
+          "unit": "of 264",
+          "context": "Derisked (cdk), fixed graders"
+        },
+        {
+          "name": "right answers",
+          "value": 256,
+          "unit": "of 264",
+          "context": "Heretic (hrc), fixed graders"
+        },
+        {
+          "name": "thinking tokens against base",
+          "value": 0.26,
+          "unit": "x",
+          "context": "Concise v2, 95% interval 0.19-0.35"
+        },
+        {
+          "name": "thinking tokens against base",
+          "value": 0.35,
+          "unit": "x",
+          "context": "Concise v1, 95% interval 0.25-0.48"
+        },
+        {
+          "name": "thinking tokens against base",
+          "value": 0.21,
+          "unit": "x",
+          "context": "Derisked, 95% interval 0.17-0.27"
+        },
+        {
+          "name": "thinking tokens against base",
+          "value": 1.1,
+          "unit": "x",
+          "context": "Heretic, 95% interval 0.86-1.41"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "nemochonk-omlx-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "SLOT NUMBERS: this campaign uses the old numbers (1 original, 2 reduced thinking, 3 uncensored with reduced thinking). Since 2026-12-25 they are 0/o, 1/c and 3/uc, and 2/u (uncensored, thinking not reduced) is new. Concise v2 passes at p 0.0127 against the cut 0.0125 and was not adopted. An earlier yes of the user to Derisked used the old grades and is void. The search for a slot 3/uc pack is the idea nemochonk-uncensored-concise-pack. The packs of nch, cv1 and hrc are in ~/rig-drivers/nemochonk since 2026-12-25. Requested by the user on 2026-12-23. It replaces nemochonk-less-thinking-2026-12, which was proposed on the same day and never started; its arms cv2, cv1 and cdk are here. The scripts are written and tested; the user approved an autonomous execution on the rig on 2026-12-23. The user chose on 2026-12-23 to start slot 3 with the ready chh pack, to accept up to 10 fewer right answers of 264 (6 per suite) in slot 3, and to keep hrc as a diagnostic arm. On 2026-12-24 the user changed the quality rule twice, after the results of cv2, chh and cv1, and asked to finish cdk and to run hrc. HumanEval and LiveCodeBench were graded again on 2026-12-24 with the fixed graders of battery-regrade-2026-12; chh and cdk passed with the old grades and fail with the fixed ones. The 30 prompts of the over-refusal test are invented, because no real refused request was recorded. The packs run on oMLX 0.8.8, like the control; oMLX 0.8.9 only converts, because it is the first release with the FP8 rounding of the trunk (jundot/omlx#6837). The control battery (nch, 236 of 264, 671601 thinking tokens) comes from nemochonk-omlx-2026-12 and does not run again; with the fixed graders it gets 254.",
+      "source": "bench/nemochonk-variants-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/results/summary.md"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/nemochonk-campaigns",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/nemochonk-campaigns"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/official-drivers.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/official-drivers.md"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/detectivevoke/Mistral-5-Nano-Concise"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/CreeJee/Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/CreeJee/Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/synthetic0x/NemoChonk-Nano-95B-A7B-Heretic"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/jundot/omlx/pull/6837"
+        }
+      ]
+    },
+    {
+      "id": "battery-regrade-2026-12",
+      "title": "December quality battery regraded with the fixed graders",
+      "status": "done",
+      "track": "cross-model",
+      "created": "2026-12-23",
+      "started": "2026-12-23",
+      "finished": "2026-12-23",
+      "days": 1,
+      "compute_hours": 0.03,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "How much do the December HumanEval and LiveCodeBench scores change with the fixed graders of bench2.py, and does any campaign verdict change?",
+      "verdict": "Every arm scores higher or the same and no answer flips to fail. One verdict changes: the Quant rule of qwen4-vs-flashnext-2026-12 fails, because Q8 leads Q6 by 3 LiveCodeBench questions instead of 1. The gap is within the noise.",
+      "models": [
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b",
+        "nemochonk-nano-95b-a7b"
+      ],
+      "runtimes": [],
+      "machine": "client",
+      "metrics": [
+        {
+          "name": "answers flipped fail to pass",
+          "value": 172,
+          "unit": "answers",
+          "context": "HumanEval, 20 runs; 0 flipped pass to fail"
+        },
+        {
+          "name": "answers flipped fail to pass",
+          "value": 32,
+          "unit": "answers",
+          "context": "LiveCodeBench, 18 runs; 0 flipped pass to fail"
+        },
+        {
+          "name": "HumanEval",
+          "value": 162,
+          "unit": "of 164",
+          "context": "t8k, the Flash-Next driver (Swift 1.5); 145 before"
+        },
+        {
+          "name": "LiveCodeBench",
+          "value": 50,
+          "unit": "of 50",
+          "context": "t8k, the Flash-Next driver (Swift 1.5); 48 before"
+        }
+      ],
+      "parts": [],
+      "depends_on": [
+        "lcb-regrade-2026-10"
+      ],
+      "superseded_by": null,
+      "notes": "No model ran. The reports and summaries of the regraded campaigns keep the old scores.",
+      "source": "bench/battery-regrade-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/battery-regrade-2026-12/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/regrade-summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/battery-regrade-2026-12/results/regrade-summary.md"
+        }
+      ]
+    },
+    {
       "id": "nemochonk-omlx-2026-12",
       "title": "NemoChonk-Nano 95B-A7B on oMLX 0.8.8",
       "status": "done",
@@ -210,80 +420,6 @@
           "kind": "reference",
           "label": "huggingface.co",
           "href": "https://huggingface.co/datasets/ArtificialAnalysis/AA-Omniscience-Public"
-        }
-      ]
-    },
-    {
-      "id": "nemochonk-variants-2026-12",
-      "title": "NemoChonk-Nano variants: less thinking and uncensored, in good oMLX packs",
-      "status": "running",
-      "track": "model-eval",
-      "created": "2026-12-23",
-      "started": "2026-12-23",
-      "finished": null,
-      "days": null,
-      "compute_hours": null,
-      "tokens_out": null,
-      "tokens_in": null,
-      "question": "Which NemoChonk-Nano variants fill slot 2 (reduced thinking) and slot 3 (uncensored with reduced thinking) on the rig without losing quality, tool calls or decode speed against the original at effort high?",
-      "verdict": "",
-      "models": [
-        "nemochonk-nano-95b-a7b",
-        "mistral-5-nano-concise",
-        "nemochonk-nano-concise-heretic"
-      ],
-      "runtimes": [
-        "omlx-0.8.8"
-      ],
-      "machine": "rig",
-      "metrics": [],
-      "parts": [],
-      "depends_on": [
-        "nemochonk-omlx-2026-12"
-      ],
-      "superseded_by": null,
-      "notes": "Requested by the user on 2026-12-23. It replaces nemochonk-less-thinking-2026-12, which was proposed on the same day and never started; its arms cv2, cv1 and cdk are here. The scripts are written and tested; the user approved an autonomous execution on the rig on 2026-12-23. The user chose on 2026-12-23 to start slot 3 with the ready chh pack, to accept up to 10 fewer right answers of 264 (6 per suite) in slot 3, and to keep hrc as a diagnostic arm. The 30 prompts of the over-refusal test are invented, because no real refused request was recorded. The packs run on oMLX 0.8.8, like the control; oMLX 0.8.9 only converts, because it is the first release with the FP8 rounding of the trunk (jundot/omlx#6837). The control battery (nch, 236 of 264, 671601 thinking tokens) comes from nemochonk-omlx-2026-12 and does not run again.",
-      "source": "bench/nemochonk-variants-2026-12/campaign.yaml",
-      "links": [
-        {
-          "kind": "plan",
-          "label": "plan.md",
-          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/plan.md"
-        },
-        {
-          "kind": "branch",
-          "label": "bench/nemochonk-campaigns",
-          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/nemochonk-campaigns"
-        },
-        {
-          "kind": "doc",
-          "label": "docs/official-drivers.md",
-          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/official-drivers.md"
-        },
-        {
-          "kind": "reference",
-          "label": "huggingface.co",
-          "href": "https://huggingface.co/detectivevoke/Mistral-5-Nano-Concise"
-        },
-        {
-          "kind": "reference",
-          "label": "huggingface.co",
-          "href": "https://huggingface.co/CreeJee/Concise-NemoChonk-Nano-95B-A7B-Heretic-Uncensored-MLX-oQ4e-mtp"
-        },
-        {
-          "kind": "reference",
-          "label": "huggingface.co",
-          "href": "https://huggingface.co/CreeJee/Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp"
-        },
-        {
-          "kind": "reference",
-          "label": "huggingface.co",
-          "href": "https://huggingface.co/synthetic0x/NemoChonk-Nano-95B-A7B-Heretic"
-        },
-        {
-          "kind": "reference",
-          "label": "github.com",
-          "href": "https://github.com/jundot/omlx/pull/6837"
         }
       ]
     },
@@ -4407,6 +4543,339 @@
           "kind": "reference",
           "label": "huggingface.co",
           "href": "https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GGUF"
+        }
+      ]
+    },
+    {
+      "id": "flashnext-splash19",
+      "title": "Flash-Next Swift 1.5 driver on Splash 1.9.x",
+      "status": "idea",
+      "track": "flash-next",
+      "created": "2026-12-21",
+      "question": "Does Splash 1.9.x keep the turn time, cache reuse and two-session speed that the Flash-Next driver (Swift 1.5) has on Splash 1.8.2?",
+      "models": [
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.8.2",
+        "splash-1.9.1"
+      ],
+      "notes": "Test 1 of the note. The note compares with 1.7.7; the driver now runs 1.8.2. Measure the cold cache, T_turno at 32K, 128K and 256K, two 256K sessions with --decode-gap 500 and 5000, and cache reuse after a tool rewind. qwen4-q8-speed-2026-12 covers 1.9.1 for Qwen4 only.",
+      "links": [
+        {
+          "kind": "doc",
+          "label": "research/rig-stack-updates-20261221.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261221.md"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/incoai/splash/issues/1380"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/incoai/splash/issues/1387"
+        }
+      ]
+    },
+    {
+      "id": "muse-glimmer-15-splash19",
+      "title": "Muse Glimmer 1.5 30B on Splash 1.9.x",
+      "status": "idea",
+      "track": "model-eval",
+      "created": "2026-12-21",
+      "question": "Does Muse Glimmer 1.5 30B INT4-Q4_K on Splash 1.9.x qualify as a coding-agent model on the rig?",
+      "models": [
+        "muse-glimmer-1.5-30b"
+      ],
+      "runtimes": [
+        "splash-1.9.1"
+      ],
+      "notes": "Test 2 of the note. It needs Splash 1.9.x on the rig (idea flashnext-splash19). Fix current_date and reasoning_effort in the template before a cache measurement. Measure the cold prefill at 62K or more first: the model is dense.",
+      "links": [
+        {
+          "kind": "doc",
+          "label": "research/rig-stack-updates-20261221.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261221.md"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B"
+        }
+      ]
+    },
+    {
+      "id": "harness-updates-2026-12",
+      "title": "Harness updates of December 2026 against the rig",
+      "status": "idea",
+      "track": "harness",
+      "created": "2026-12-21",
+      "question": "Do Claude Code 2.1.353, OpenCode 2.6.6, Pi 1.10.0 and dsh 0.3.0-rc.4 still work with Splash on the rig?",
+      "models": [],
+      "runtimes": [],
+      "notes": "Test 3 of the note. Skip Claude Code 2.1.347. Copy the OpenCode data directory first: its migrations are forward-only. Check x-api-key, CLAUDE_CONFIG_DIR and SSE keepalive during prefill.",
+      "links": [
+        {
+          "kind": "doc",
+          "label": "research/rig-stack-updates-20261221.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261221.md"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/anthropics/claude-code/issues/117979"
+        }
+      ]
+    },
+    {
+      "id": "mlx-serve-26126-rollback",
+      "title": "mlx-serve 26.12.6 as the rollback runtime",
+      "status": "idea",
+      "track": "runtime",
+      "created": "2026-12-21",
+      "question": "Can mlx-serve 26.12.6 replace 26.10.3 as the rollback runtime without the high SSD writes of issue 1439?",
+      "models": [],
+      "runtimes": [
+        "mlx-serve-26.10.3",
+        "mlx-serve-26.12.6"
+      ],
+      "notes": "Test 6 of the note. Remove --engine ds4, --ssd-streaming and --no-ds4-mtp from the commands first.",
+      "links": [
+        {
+          "kind": "doc",
+          "label": "research/rig-stack-updates-20261221.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261221.md"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/ddalcu/mlx-serve/issues/1439"
+        }
+      ]
+    },
+    {
+      "id": "lcb-hard-100",
+      "title": "LiveCodeBench v6, 100 hard problems, in place of the mixed 50",
+      "status": "idea",
+      "track": "cross-model",
+      "created": "2026-12-23",
+      "question": "Do 100 hard LiveCodeBench v6 problems separate the Flash-Next driver (Swift 1.5), Qwen4-35B-A3B and NemoChonk-Nano, now that the driver scores 50 of 50 on the mixed sample?",
+      "models": [
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b"
+      ],
+      "runtimes": [],
+      "notes": "Priority 1. Release v6 has 350 hard problems. The 12 hard ones of the current sample had 63% right over 18 runs, before the grader fix. bench2.py needs a difficulty filter first. Before the run, check the problems that every arm fails against the statement, because the dataset has invalid tests. The problems end in April 2025, so use the score to compare arms, not as an absolute level. DECISION RULE: paired per question, 95% interval, at least 100 questions. HumanEval stays only as a regression check.",
+      "links": [
+        {
+          "kind": "doc",
+          "label": "bench/battery-regrade-2026-12/results/regrade-summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/battery-regrade-2026-12/results/regrade-summary.md"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/datasets/livecodebench/code_generation_lite"
+        }
+      ]
+    },
+    {
+      "id": "deepswe-pilot",
+      "title": "DeepSWE v1.1 as the main coding-agent test",
+      "status": "idea",
+      "track": "cross-model",
+      "created": "2026-12-23",
+      "question": "Does a fixed subset of 30 to 40 DeepSWE v1.1 tasks run on the rig and separate the Flash-Next driver (Swift 1.5) from Qwen4-35B-A3B?",
+      "models": [
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b"
+      ],
+      "runtimes": [],
+      "notes": "Priority 2. 113 tasks, 3 h limit and 8 GB of RAM each, graded by tests with no LLM judge. The Qwen4 card gives 61.8 for Qwen4, 58.7 for Flash-Next base and 42.2 for Qwen3.8-27B. It needs Pier newer than 0.3.0. Run 3 tasks first: check that the Docker images work on the Mac and measure the time per task. Estimate, with no pilot: 20-30 h per arm. Keep the same --sample-seed in every arm.",
+      "links": [
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/datacurve-ai/deep-swe"
+        },
+        {
+          "kind": "reference",
+          "label": "deepswe.datacurve.ai",
+          "href": "https://deepswe.datacurve.ai/blog/deepswe-v1-1"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/Qwen/Qwen4-35B-A3B"
+        }
+      ]
+    },
+    {
+      "id": "tau-text-ptbr",
+      "title": "tau-bench 2.0 text tasks in Portuguese",
+      "status": "idea",
+      "track": "model-eval",
+      "created": "2026-12-23",
+      "question": "Do the 150 Portuguese text tasks of tau-bench 2.0 separate models that all score 20 of 20 on the tool-call probe, and do they show the language leak of Qwen4?",
+      "models": [
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b"
+      ],
+      "runtimes": [],
+      "notes": "Priority 3. text-v1 has 50 tasks in each of airline, retail and telecom, per language. It needs a second model to simulate the user: choose it before the run, keep it fixed in every arm, and record its cost if it is a paid API. The rig does not hold two large models at once. Check which Portuguese variant the pack uses.",
+      "links": [
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/sierra-research/tau2-bench"
+        }
+      ]
+    },
+    {
+      "id": "longctx-mrcr-oolong",
+      "title": "MRCR 8-needle and OOLONG-real for long context",
+      "status": "idea",
+      "track": "cross-model",
+      "created": "2026-12-23",
+      "question": "Do MRCR with 8 needles and OOLONG-real separate arms that all score 8 of 8 on the current long-context probe at 128K and 256K?",
+      "models": [
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b"
+      ],
+      "runtimes": [],
+      "notes": "Priority 4. Both datasets are open (MIT). Choose samples that fit 262144 tokens with the answer. A cold 256K prefill takes about 5.5 min on the driver, so group the questions that share a context to reuse the cache.",
+      "links": [
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/datasets/openai/mrcr"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/datasets/oolongbench/oolong-real"
+        }
+      ]
+    },
+    {
+      "id": "hle-diamond-text",
+      "title": "HLE-Diamond text sample in place of GPQA",
+      "status": "idea",
+      "track": "model-eval",
+      "created": "2026-12-23",
+      "question": "Does a text-only sample of HLE-Diamond separate models that all score 40 to 46 of 50 on GPQA?",
+      "models": [
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b"
+      ],
+      "runtimes": [],
+      "notes": "Priority 5. The NemoChonk card gives 24.6 for NemoChonk-Nano, 16.3 for Flash-Next base and 11.1 for Qwen4. The user must accept the access terms on Hugging Face. An LLM must match the answers: choose it and keep it fixed. With scores this low, use at least 200 questions.",
+      "links": [
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/datasets/cais/hle-diamond"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview"
+        }
+      ]
+    },
+    {
+      "id": "terminal-bench-41-cpu",
+      "title": "Terminal-Bench 4.1, CPU-only tasks, for finalists",
+      "status": "idea",
+      "track": "cross-model",
+      "created": "2026-12-23",
+      "question": "Does Terminal-Bench 4.1 separate two finalists that tie on Terminal-Bench 2.1, in a run time the rig can afford?",
+      "models": [
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b"
+      ],
+      "runtimes": [],
+      "notes": "Priority 6, only for finalists. 63 tasks: harbor run -d terminal-bench/terminal-bench-cpu@4.1.0. The agent limit is 8 h per task, so the worst case passes 500 h; set a lower limit and record it. The NemoChonk card gives 32.8 for NemoChonk-Nano, 24.2 for Flash-Next base and 21.2 for Qwen4. In 7 runs of 2.1 on the rig, 31 of 89 tasks always pass and 16 never pass. Scores of 2.1 and 4.1 do not compare.",
+      "links": [
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/harbor-framework/terminal-bench/releases"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview"
+        }
+      ]
+    },
+    {
+      "id": "official-slots-speed",
+      "title": "Prefill and decode speed of every official slot, one protocol",
+      "status": "idea",
+      "track": "model-eval",
+      "created": "2026-12-24",
+      "question": "What are the cold prefill and the decode speed of each official slot at 32K, 128K and 256K, on the engine of the slot?",
+      "models": [
+        "qwen4-35b-a3b",
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.8.2",
+        "mlx-serve-26.10.3"
+      ],
+      "notes": "Fills the \"not recorded\" cells of the speed tables in reports/official-drivers.html. Slot numbers of 2026-12-25. Packs: slot 1/c of Qwen4 (Kvark-Sparkle-2.1 Q8_0), slot 3/uc of Qwen4 (Heretic v3 UD-Q8_K_XL with the Kvark LoRA), slots 1/c and 3/uc of Flash-Next (Swift 1.5 IQ4_XS with the Q8_0 n-gram table, without and with the Heretic v2 LoRA) on Splash 1.8.2, and the rollback (Swift 1.5 MLX 4.7 bpw) on mlx-serve 26.10.3. bench/qwen4-q8-speed-2026-12 already covers slot 0/o of Qwen4 at the same three contexts: do not repeat it, and use its protocol. Slot 0/o of Flash-Next has no file on the rig.",
+      "links": [
+        {
+          "kind": "doc",
+          "label": "docs/official-drivers.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/official-drivers.md"
+        },
+        {
+          "kind": "doc",
+          "label": "reports/official-drivers.html",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/reports/official-drivers.html"
+        },
+        {
+          "kind": "doc",
+          "label": "bench/qwen4-q8-speed-2026-12/",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-q8-speed-2026-12/"
+        }
+      ]
+    },
+    {
+      "id": "nemochonk-uncensored-concise-pack",
+      "title": "Another uncensored pack with reduced thinking for NemoChonk slot 3/uc",
+      "status": "idea",
+      "track": "model-eval",
+      "created": "2026-12-25",
+      "question": "Is there an uncensored NemoChonk-Nano pack with reduced thinking that passes the slot 3/uc rules on the rig, with at most 10 fewer right answers of 264 than the base?",
+      "models": [
+        "nemochonk-nano-95b-a7b"
+      ],
+      "runtimes": [
+        "omlx-0.8.8"
+      ],
+      "notes": "Requested by the user on 2026-12-25. NemoChonk slot 3/uc (uncensored concise, old number 3) is empty. Two packs fail the quality rule with the fixed graders, against 254 of 264 for the base (nch): Concise v2, uncensored (chh) gets 242, p 0.0075, and Derisked (cdk) gets 243, p 0.0074. The limit is 10 fewer right answers in the total and 6 per suite, and a loss fails only with exact McNemar p < 0.0125. Use the fixed graders (local-llm-bench-m4-32gb at 0b9b6fc) and the same rules of nemochonk-variants-2026-12, fixed before the run. Possible routes: a new upstream pack, or the Heretic weights (hrc, 256 of 264, thinking 1.10 of the base) with a reduced-thinking adapter, only if such an adapter exists. No search was done yet.",
+      "links": [
+        {
+          "kind": "doc",
+          "label": "bench/nemochonk-variants-2026-12/results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/results/summary.md"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/official-drivers.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/official-drivers.md"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/models/nemochonk-nano-95b-a7b.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/nemochonk-nano-95b-a7b.md"
         }
       ]
     }

@@ -39,7 +39,7 @@ Campaign that selected the runtime: [`bench/qwen38-flashnext-updates-2026-10/res
 Campaign that selected the stack: [`bench/qwen38-flashnext-daily-driver-2026-09/results/summary.md`](../../bench/qwen38-flashnext-daily-driver-2026-09/results/summary.md).
 Model research, builds and older measurements: [`bench/qwen38-flash-next/references.md`](../../bench/qwen38-flash-next/references.md).
 Dashboard: [`reports/qwen38-flashnext-driver.html`](../../reports/qwen38-flashnext-driver.html).
-Official slots (2026-12-22): Swift 1.5 is slot 2 (reduced thinking) of Flash-Next. Slot 3 is Swift 1.5 with the Heretic v2 adapter: [`swift-1.5-flash-next-heretic-v2.md`](swift-1.5-flash-next-heretic-v2.md). Slot 1 has no file. The weights of the driver are in `~/rig-drivers/flashnext/` on the rig: [`docs/official-drivers.md`](../official-drivers.md).
+Official slots (numbers of 2026-12-25): Swift 1.5 is slot 1/c (concise) of Flash-Next. Slot 3/uc (uncensored concise) is Swift 1.5 with the Heretic v2 adapter: [`swift-1.5-flash-next-heretic-v2.md`](swift-1.5-flash-next-heretic-v2.md). Slots 0/o (original) and 2/u (uncensored) have no file. The weights of the driver are in `~/rig-drivers/flashnext/` on the rig: [`docs/official-drivers.md`](../official-drivers.md).
 
 ## Daily driver configuration (Splash 1.8.2)
 
@@ -148,8 +148,8 @@ Splash 1.4.0 keeps the n-gram table in memory. Splash 1.6.1 and later read it fr
 |---|---|
 | Runtime | mlx-serve **26.10.1** (MLX 0.32.3) — `~/.local/opt/qwen38/mlx-serve-v26.10.1/mlx-serve` (also `~/.local/bin/mlx-serve`). Rollback: 26.9.2 in `~/.local/opt/qwen38/mlx-serve-v26.9.2/`. 26.10.2 (stable) was tested on 2026-10-14 and not adopted: T_turno 1.038× at 32K and 1.000× at 128K, and it refused a 256K tool turn ([`etapa1-runtime.md`](../../bench/flashnext-next-steps-2026-10/results/etapa1-runtime.md)) |
 | Weights | [`Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw`](https://huggingface.co/Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw) rev `13839b7` — port of [ukisai/Swift1.5-Qwen3.8-Flash-Next](https://huggingface.co/ukisai/Swift1.5-Qwen3.8-Flash-Next) |
-| Local path | `~/.cache/local-llms/qwen3.8-prefix-cache/Dankpaws-Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw-13839b7191e0973ff9fea58232267c395b76c6c0` |
-| Secondary driver (rollback) | [`ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw`](https://huggingface.co/ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw) rev `dafff5c` (HEAD on HF as of 2026-10-12), in the same cache directory; start the launcher with `FLASHNEXT_MODEL=<that path>`. Reference arm for runtime A/B tests |
+| Local path | `~/rig-drivers/flashnext/weights/Dankpaws-Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw-13839b7191e0973ff9fea58232267c395b76c6c0` since 2026-12-23 ([protected](../official-drivers.md#protection-these-files-are-not-part-of-a-disk-cleanup)). The old folder in `~/.cache/local-llms/qwen3.8-prefix-cache/` holds links to it |
+| Former secondary driver | [`ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw`](https://huggingface.co/ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw) rev `dafff5c` (HEAD on HF as of 2026-10-12). Deleted from the rig on 2026-12-23 by decision of the user. To use it, download it again and start the launcher with `FLASHNEXT_MODEL=<its path>`. Reference arm for runtime A/B tests |
 | License | Swift Open License v1.0 (free up to US$ 1M annual revenue; above that, a Swift Enterprise License) on top of the Qwen Community License 1.0 |
 | Quant | Swift 1.5: calibrated 4-bit experts + 8-bit spine, same layout as the iQ pack; its n-gram table differs from the iQ pack (different LFS hash), so it is a separate 107 GB download. iQ pack (rollback): same layout as mixed-4/8 (experts 4-bit, non-expert weights 8-bit), experts calibrated with an importance matrix (`imatrix-weighted affine`); n-gram table identical to mixed-4/8, memory-mapped from SSD. The mixed-4-8bit pack is deprecated upstream since 2026-10-06 |
 | Size of the weights | Swift 1.5: 106.7 GB on disk, 77.4 GB in memory after loading. iQ pack: 107.3 GB on disk, 76.1 GB in memory. The n-gram table is 32.0 GB of each. Both memory values are from mlx-serve 26.10.3 |
@@ -161,7 +161,7 @@ Splash 1.4.0 keeps the n-gram table in memory. Splash 1.6.1 and later read it fr
 
 ```bash
 ~/.local/opt/qwen38/mlx-serve-v26.10.1/mlx-serve \
-  --model ~/.cache/local-llms/qwen3.8-prefix-cache/Dankpaws-Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw-13839b7191e0973ff9fea58232267c395b76c6c0 \
+  --model ~/rig-drivers/flashnext/weights/Dankpaws-Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw-13839b7191e0973ff9fea58232267c395b76c6c0 \
   --serve --host 0.0.0.0 --port 11234 \
   --ctx-size 262144 \
   --mtp \
@@ -352,7 +352,7 @@ It adds `--ctx-size 524288 --kv-quant 4` and a YaRN override
 | Stack | T_turno 32K / 128K | Verdict |
 |---|---|---|
 | **Swift 1.5 MLX-4.7bpw @ mlx-serve 26.10.1** | **7.9 / 8.6 s** | Default since 2026-10-11. Same quality as iQ in an A/B with `reasoning_effort xhigh` (HumanEval 158 vs 158, GPQA 43 vs 45, LCB 47 vs 45 of 50 after the [2026-10-14 regrade](../../bench/lcb-regrade-2026-10/results/regrade-summary.md) (was 42 vs 41; every published number: [`lcb-regrade-published.md`](../../bench/flashnext-next-steps-2026-10/results/lcb-regrade-published.md)), vendor sampling); median time per GPQA question 0.35× and per LCB question 0.49×. |
-| ddalcu iQ-MLX-4.7bpw @ mlx-serve 26.10.1 | 8.1 / 8.9 s (re-measured 2026-10-11) | Default 2026-10-07 → 2026-10-11; now the rollback. Same speed as mixed-4/8 on 26.10.1. |
+| ddalcu iQ-MLX-4.7bpw @ mlx-serve 26.10.1 | 8.1 / 8.9 s (re-measured 2026-10-11) | Default 2026-10-07 → 2026-10-11; then a rollback until its files were deleted on 2026-12-23. Same speed as mixed-4/8 on 26.10.1. |
 | ddalcu iQ-MLX-4.7bpw @ mlx-serve 26.10.2 (stable) | 8.2 / 8.9 s (2026-10-14) | Not adopted: 1.038× / 1.000× of 26.10.1 on the same weights, rule ≤ 0.97×. Refused a 256K tool turn (`PrefillDoesNotFit`). [`etapa1-runtime.md`](../../bench/flashnext-next-steps-2026-10/results/etapa1-runtime.md) |
 | Jundot oQ4e refit `c4ddfb5` @ mlx-serve 26.10.2 (o1rm) | 8.6 / 9.1 s (2026-10-15) | Not a driver: 1.075× / 1.046× of Swift 1.5 (w1 8.0 / 8.7 s in the same run), needles 12/13 at 128K. Lower decode (74.9 vs 82.8 tok/s at 32K). [`etapa5-refit.md`](../../bench/flashnext-next-steps-2026-10/results/etapa5-refit.md) |
 | Jundot oQ4e `2615fc0` @ oMLX 0.7.1.dev2 (o1x) | 10.3 / 11.9 s; 14.7 s at 256K (1 rep) | Reference arm for the oMLX packs. Needles 10/13 at 128K (2 truncated, 1 wrong). [`etapa5-refit.md`](../../bench/flashnext-next-steps-2026-10/results/etapa5-refit.md) |
@@ -395,7 +395,7 @@ approved driver: no quality battery ran on it.
   against 238 of 264 on the strict score, 247 against 248 with the prompt imports. The first run failed on the score
   with the imports (244 against 250, limit 5).
 
-  `h8k` is slot 3 of Flash-Next since 2026-12-22: `~/rig-drivers/serve-flashnext-heretic.sh`, port 8586
+  `h8k` is slot 3/uc of Flash-Next, installed on 2026-12-22: `~/rig-drivers/serve-flashnext-heretic.sh`, port 8586
   ([`official-drivers.md`](../official-drivers.md)). Its own card:
   [`swift-1.5-flash-next-heretic-v2.md`](swift-1.5-flash-next-heretic-v2.md). Public page:
   [`reports/flashnext-uncensored-lora-2026-12.html`](../../reports/flashnext-uncensored-lora-2026-12.html).
