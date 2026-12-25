@@ -7,8 +7,9 @@
 >
 > **Official slots (decision of the user, 2026-12-25):** 0/o original: the base. 1/c concise: Concise v1. 2/u uncensored:
 > Heretic. 3/uc uncensored concise: empty, and a new pack must be found (idea `nemochonk-uncensored-concise-pack` in
-> [`bench/backlog.yaml`](../../bench/backlog.yaml)). **The packs are not installed in `~/rig-drivers/`, so there is no launch
-> command.** Slots: [`docs/official-drivers.md`](../official-drivers.md). Tests:
+> [`bench/backlog.yaml`](../../bench/backlog.yaml)). The packs are in `~/rig-drivers/nemochonk/` since
+> 2026-12-25; launch with `~/rig-drivers/serve-nemochonk.sh <original|concise|uncensored>`. The boot from that folder is not
+> verified. Slots: [`docs/official-drivers.md`](../official-drivers.md). Tests:
 > [Variants with less thinking or without refusals](#variants-with-less-thinking-or-without-refusals-2026-12-24).
 >
 > Last updated: 2026-12-25

@@ -224,10 +224,10 @@ The data of the slots is in the `drivers` block of `tools/reports/stacks.yaml`: 
 from it. Do not edit the text between the `drivers:` markers of that document by hand. The CI check
 `.github/workflows/reports.yml` fails when the page or a table is stale.
 
-The weights of the installed slots are in `~/rig-drivers/` on the rig, with launchers beside them. The document says which
-slots are not installed. The source of the
+The weights of the slots are in `~/rig-drivers/` on the rig, with launchers beside them. The source of the
 launchers is `tools/scripts/rig-drivers/`; `install.sh` there moves the files of `manifest.tsv` out of the
-Hugging Face cache and leaves a symbolic link in the cache for each.
+Hugging Face cache, or out of `~/.cache/local-llms` for the NemoChonk packs, and leaves a symbolic link at the old
+path of each.
 
 **These files are not part of any cleanup.** When you free disk space on the rig, clean a cache or finish a campaign:
 

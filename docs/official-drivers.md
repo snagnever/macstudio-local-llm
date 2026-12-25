@@ -152,12 +152,11 @@ keeps it.
 
 ## NemoChonk-Nano-95B-A7B
 
-**The installation is prepared, and not done.** The user chose the slots and approved the installation on 2026-12-25. The
-launcher `serve-nemochonk.sh` and the entries of `manifest.tsv` are in the repository. The packs are still in
-`~/.cache/local-llms/qwen3.8-prefix-cache/`, with no immutable flag. The launch commands below work only after
-`tools/scripts/rig-drivers/install.sh` runs on the rig. The daily driver of the rig does not change.
+The user chose the slots and approved the installation on 2026-12-25. The three packs are in `~/rig-drivers/nemochonk/`
+since that day. **The boot from this folder is not verified.** The daily driver of the rig does not change.
 
 oMLX 0.8.8 serves the packs on `127.0.0.1:8000`, text only. The launcher refuses to start while another model server runs.
+The model router (`tools/scripts/rig-router`) has no route to this port.
 
 <!-- drivers:slots-nemochonk:start (tools/reports/drivers.py) -->
 | Slot | Model and version | Quantization | Engine | Disk | Memory |
@@ -218,7 +217,7 @@ The weights of every installed slot are in `~/rig-drivers/` on the Mac Studio, o
 ```
 ~/rig-drivers/
   README.md  DO-NOT-DELETE.md  manifest.tsv  SHA256SUMS
-  serve-qwen4-35b.sh  serve-flashnext.sh  serve-flashnext-heretic.sh  link-cache.sh  lib.sh
+  serve-qwen4-35b.sh  serve-flashnext.sh  serve-flashnext-heretic.sh  serve-nemochonk.sh  link-cache.sh  lib.sh
   qwen4-35b/weights/base-UD-Q8_K_XL/        slot 0/o (and its vision projector)
   qwen4-35b/weights/kvark-Q8_0/             slot 1/c
   qwen4-35b/weights/heretic-v3-UD-Q8_K_XL/  slot 3/uc
@@ -228,6 +227,9 @@ The weights of every installed slot are in `~/rig-drivers/` on the Mac Studio, o
   flashnext/weights/Dankpaws-Swift1.5-*/        the rollback driver, MLX 4.7 bpw (114 files)
   flashnext/lora/heretic-v2/                    the adapter of slot 3/uc, with flashnext/lora/SHA256SUMS
   flashnext/draft/dflash2/
+  nemochonk/weights/original/mlx-community-NemoChonk-*/   slot 0/o (23 files)
+  nemochonk/weights/concise/local-Mistral-5-Nano-*/       slot 1/c (21 files), converted on this rig
+  nemochonk/weights/uncensored/local-NemoChonk-*/         slot 2/u (21 files), converted on this rig
 ```
 
 The source of the scripts is [`tools/scripts/rig-drivers/`](../tools/scripts/rig-drivers/). `install.sh` moves each
@@ -245,14 +247,20 @@ The MLX pack was in `~/.cache/local-llms/qwen3.8-prefix-cache/`. That folder now
 campaign scripts still find it. The `-efftail` folder beside it (another chat template) shares the same data by hard
 link and takes no space of its own.
 
+The NemoChonk packs were in the same folder, and they also have one link per file there. Their entries in `manifest.tsv`
+start with `local-llms/`, because no Hugging Face cache entry holds them. A comment there names the source repository.
+Each slot has a parent folder, so that oMLX offers only the model of that slot. The launcher keeps its settings, its logs
+and a prompt cache of at most 100 GB in `~/.cache/local-llms/nemochonk-omlx/`.
+
 ## Protection: these files are not part of a disk cleanup
 
 Weights in the Hugging Face cache were lost on this rig before (reported by the user). Some files cannot be downloaded again in
-the same form: the pack of Flash-Next slot 1/c is local, and an upstream repository can remove a file (the LoRA first
+the same form: the packs of Flash-Next slot 1/c and of NemoChonk slots 1/c and 2/u are local, and an upstream repository can remove a file (the LoRA first
 planned for Flash-Next slot 3/uc was removed).
 
 - **Do not delete, move or rewrite anything in `~/rig-drivers/`** in a disk cleanup, a cache cleanup or a campaign.
 - **Do not delete the links to it** in `~/.cache/huggingface/hub/`: the repositories named in `manifest.tsv`.
+  The links of the MLX packs are in `~/.cache/local-llms/qwen3.8-prefix-cache/`.
 - Each weight file has the user immutable flag (`chflags uchg`). `rm` fails on it. Clear the flag with
   `chflags nouchg <file>` only when the user asks to remove that file by name.
 - A campaign that needs disk space removes its own downloads, not these files.
@@ -308,6 +316,14 @@ planned for Flash-Next slot 3/uc was removed).
   The model that Splash prepared links the adapter in `~/rig-drivers/flashnext/lora/heretic-v2/`. With the daily
   driver running, the launcher refused to start (exit 69). The daily driver answered on port 8585 after the test.
 - 2026-12-22: `SHA256SUMS` has 19 sums with the two files of the Flash-Next adapter. `shasum -a 256 -c` passed for all 19.
+- 2026-12-25: `install.sh` moved the 65 files of the three NemoChonk packs (about 58.5 GB each). The SHA-256 of each file is
+  the same before and after the move. The 24 shards converted on this rig also match the sums that the conversion
+  recorded. The 36 shards have the immutable flag, and the 65 old paths resolve. The older weights, drafts and adapters
+  kept their size, date, inode and flags. The daily driver kept its process and answered on port 8585.
+- 2026-12-25: `SHA256SUMS` has 198 sums, with the 65 new files.
+- Not verified: the boot of a NemoChonk pack from `~/rig-drivers/`. The memory does not hold it beside the daily driver, and
+  the user did not approve a stop. Only `serve-nemochonk.sh <slot> --print` ran on the rig. The settings are those of the
+  campaign, which read the packs from the old folder.
 - Not verified: a boot after a real loss of the cache. Splash keeps its own links to the cache paths
   (`~/Library/Application Support/Splash/models/.resolved`), so a boot with an empty `HF_HOME` did not read the
   cache and proved nothing. `link-cache.sh` writes the same paths again; only the test on a fake cache covers it.

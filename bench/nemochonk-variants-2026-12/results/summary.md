@@ -13,7 +13,7 @@
 > - Concise v2 is not adopted, because it passes at p = 0.0127 with the cut at 0.0125. It stays as a measured alternative.
 > - "No slot" for Heretic below is the state before slot 2/u existed. Its limits stay: see "Language" and "Refusals and thinking text".
 > - Slot 3/uc needs a new pack: idea `nemochonk-uncensored-concise-pack` in [`bench/backlog.yaml`](../../backlog.yaml).
-> - The packs are not installed in `~/rig-drivers/`. Current state: [`docs/official-drivers.md`](../../../docs/official-drivers.md).
+> - The packs of the base, Concise v1 and Heretic are in `~/rig-drivers/nemochonk/` since 2026-12-25. The old folders hold links. Current state: [`docs/official-drivers.md`](../../../docs/official-drivers.md).
 
 ## Conclusion
 

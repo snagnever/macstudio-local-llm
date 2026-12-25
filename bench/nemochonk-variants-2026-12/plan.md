@@ -172,7 +172,7 @@ Pergunta: "Registro o Concise v1 no slot 2, o slot 3 vazio e o Heretic como opç
 - **Slot 1/c:** o `cv2` não foi adotado. Ele passa com p 0,0127, e o corte é 0,0125. Ele fica como alternativa medida.
 - **Slot 2/u:** a pergunta deixava o `hrc` fora dos slots, e a numeração nova dá a ele o slot 2/u. As ressalvas continuam: thinking de 1,10 da base (0,86–1,41), 8 e 1 recusas mais 3 respostas vazias, e 1 de 30 no teste de idioma (2 com a palavra em árabe, que o detector não procura).
 - **Slot 3/uc:** o `chh` e o `cdk` falham em "Qualidade" com o corretor corrigido. O "Sim" anterior do usuário ao `cdk` usava as notas antigas e não vale. A busca de outro pack é a ideia `nemochonk-uncensored-concise-pack` do [backlog](../backlog.yaml).
-- **Os packs não estão instalados em `~/rig-drivers/`.** Não há comando de início nem proteção contra limpeza de disco. O driver da porta 8585 não muda.
+- **Os packs do `nch`, do `cv1` e do `hrc` estão em `~/rig-drivers/nemochonk/` desde 25/12**, com aprovação do usuário. As pastas antigas têm links, e os scripts desta campanha continuam a ler os packs por elas. O início é `~/rig-drivers/serve-nemochonk.sh`. O boot a partir da pasta nova não foi verificado. O driver da porta 8585 não muda.
 
 ## Execução
 

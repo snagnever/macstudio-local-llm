@@ -238,7 +238,7 @@ drivers:
         - {label: "Campaign: Swift 1.5 against the base", href: bench/swift15-flashnext-2026-10/results/summary.md}
         - {label: "Campaign: the Q8_0 n-gram table of slot 1/c", href: bench/flashnext-ngram-q8-2026-12/results/summary.md}
         - {label: "Campaign: Heretic v2 as a LoRA", href: bench/flashnext-lora-uncensored-2026-12/results/summary.md}
-    # The user chose these slots on 2026-12-25 and approved the installation. install.sh has not moved the packs yet.
+    # The user chose these slots on 2026-12-25 and approved the installation. The packs moved to ~/rig-drivers/ on that day.
     - id: nemochonk
       name: NemoChonk-Nano-95B-A7B
       arch: nemochonk
