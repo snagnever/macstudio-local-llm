@@ -1,6 +1,6 @@
 # gitleaks configuration for macstudio-local-llm
 #
-# Keep the full default ruleset; add a narrow allowlist for six benchmark
+# Keep the full default ruleset; add a narrow allowlist for seven benchmark
 # false positives that the generic-api-key heuristic flags:
 #
 #   1. SHA-256 content fingerprints in telemetry (fixture_token_hash,
@@ -17,6 +17,8 @@
 #      long-context results.
 #   6. The JSON field name `turn_<n>_finish_reason` of the battery rows, flagged
 #      when the answer text before it ends in a word like "API.".
+#   7. The NemoChonk pack names of bench/nemochonk-variants-2026-12, stored as
+#      `model_key` in bench/qwen3.8-prefix-cache/config/omlx-arms.json.
 #
 # The allowlist is pattern-scoped, not path-scoped, so a real secret dropped
 # into any file is still caught. The pre-commit hook (.pre-commit-config.yaml)
@@ -26,7 +28,7 @@
 useDefault = true
 
 [allowlist]
-description = "Benchmark telemetry hashes, a config field-name literal, a model id, finish_reason values and field names, and synthetic needle keys, not secrets"
+description = "Benchmark telemetry hashes, a config field-name literal, model ids, finish_reason values and field names, and synthetic needle keys, not secrets"
 regexes = [
   '''^[0-9a-f]{64}$''',
   '''ane_prefill_sequence_length''',
@@ -34,4 +36,5 @@ regexes = [
   '''^finish_reason=(stop|length|tool_calls|content_filter)$''',
   '''^(XENON-7592-FALCON|ARGON-1844-EMBER|NEON-6301-ORBIT)$''',
   '''^turn_[0-9]+_finish_reason$''',
+  '''^nemochonk-concise-(v1|v2|derisked|heretic)-oq4e$''',
 ]
