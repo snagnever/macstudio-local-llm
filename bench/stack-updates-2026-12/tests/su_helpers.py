@@ -38,10 +38,10 @@ def rig_server(*args, extra_env=None):
 def print_sections(path=FIXTURES / "print-before.txt"):
     """The print-before.txt fixture as {header: text}; each section starts with a '### ' line.
 
-    The fixture was recorded in the main clone of the rig; its repository path becomes this checkout's.
+    <REPO> and <HOME> stand for this checkout and this user's home.
     """
     out, name = {}, None
-    text = path.read_text().replace("/Users/vitor/LocalProjects/macstudio-local-llm/", f"{BENCH.parent}/")
+    text = path.read_text().replace("<REPO>", str(BENCH.parent)).replace("<HOME>", str(Path.home()))
     for line in text.splitlines(keepends=True):
         if line.startswith("### "):
             name = line[4:].strip()

@@ -2,6 +2,8 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
 HERE = Path(__file__).resolve().parents[1]
 REPO = HERE.parents[1]
 DRIVER = REPO / "bench" / "qwen38-flashnext-daily-driver-2026-09" / "scripts" / "run-candidate.sh"
@@ -11,6 +13,9 @@ DFLASH2 = "incoai--Qwen3.8-27B-DFlash2-dedf8df68adfb1afeaf7b7480c0a0243108177b4"
 M27NEW = "Youssofal-Qwen3.8-27B-MTPLX-Optimized-Speed-1d5087d2062c02b279180a53e4016cf9cd7a3d7e"
 FXPACK = "Youssofal-Qwen3.8-Flash-Next-MTPLX-Optimized-Speed-6bc2f6e8426ccb4af73c81bc56ba7718afc92cc6"
 OQ4E = "Jundot-Qwen3.8-Flash-Next-oQ4e-mtp-2615fc0e976e65c2f3b55daca3a948f1cdc5b9f8"
+
+# The s27 arms run `mlx-dspark doctor`, so they need the engine.
+S27 = pytest.param("s27", marks=pytest.mark.rig)
 
 
 def _env(extra=None):
@@ -95,6 +100,7 @@ def test_o27_is_omlx_070_oq8e():
     assert "oq8e" in out
 
 
+@pytest.mark.rig
 def test_s27_is_dspark_0203_dflash2():
     out = show("s27")
     assert "mlx-dspark-v0.20.3" in out
@@ -171,6 +177,7 @@ def test_r27b_clamps_draft_block_to_5():
     assert "--runtime-revision v26.10.1-blk5 " in out
 
 
+@pytest.mark.rig
 def test_s27g_disables_memory_guard():
     out = show("s27g")
     assert MC27 in out and DFLASH2 in out
@@ -178,14 +185,14 @@ def test_s27g_disables_memory_guard():
     assert "--runtime-revision v0.20.3-noguard " in out
 
 
-def test_inherited_fix_knobs_do_not_leak_into_original_arms():
+@pytest.mark.parametrize("cand", ["m1", "m27", "r27", S27])
+def test_inherited_fix_knobs_do_not_leak_into_original_arms(cand):
     leak = {"MTPLX_SESSION_BANK_ACTIVE_PIN_TTL_S": "0", "QWEN38_MLX_DRAFT_BLOCK_SIZE": "5",
             "QWEN38_MLX_DSPARK_NO_MEMORY_GUARD": "1"}
-    for cand in ("m1", "m27", "r27", "s27"):
-        out = subprocess.run(["bash", str(DRIVER), cand, "32768", "--print"], capture_output=True, text=True,
-                             env=_env(leak), check=True).stdout
-        for marker in ("PIN_TTL", "--draft-block-size", "--no-memory-guard", "--session-header"):
-            assert marker not in out, (cand, marker)
+    out = subprocess.run(["bash", str(DRIVER), cand, "32768", "--print"], capture_output=True, text=True,
+                         env=_env(leak), check=True).stdout
+    for marker in ("PIN_TTL", "--draft-block-size", "--no-memory-guard", "--session-header"):
+        assert marker not in out, marker
 
 
 def test_m1p_primes_with_64_tokens_only():
@@ -202,9 +209,9 @@ def test_m1hp_combines_header_and_prime64():
     assert "--runtime-revision v2.12.2-sesshdr-prime64 " in out
 
 
-def test_non_mtplx_arms_keep_default_prime():
-    for cand in ("n2", "r27", "o1", "s27"):
-        assert "--prime-max-tokens" not in show(cand)
+@pytest.mark.parametrize("cand", ["n2", "r27", "o1", S27])
+def test_non_mtplx_arms_keep_default_prime(cand):
+    assert "--prime-max-tokens" not in show(cand)
 
 
 def test_mtplx_runtime_arms_prime_with_64_tokens():
@@ -218,6 +225,7 @@ def test_etapa_f_diagnostic_arms_keep_one_token_prime():
         assert "--prime-max-tokens" not in show(cand), cand
 
 
+@pytest.mark.rig
 def test_s27r_snapshots_recurrent_state_every_1024_tokens():
     out = show("s27r")
     assert MC27 in out and DFLASH2 in out
@@ -226,6 +234,7 @@ def test_s27r_snapshots_recurrent_state_every_1024_tokens():
     assert "--runtime-revision v0.20.3-rungs1024 " in out
 
 
+@pytest.mark.rig
 def test_s27_ignores_inherited_rungs():
     out = subprocess.run(["bash", str(DRIVER), "s27", "32768", "--print"], capture_output=True, text=True,
                          env=_env({"QWEN38_MLX_DSPARK_RUNGS": "1024"}), check=True).stdout

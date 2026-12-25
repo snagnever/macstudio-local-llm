@@ -23,6 +23,7 @@ def _env(extra):
     return env
 
 
+@pytest.mark.rig
 def test_busy_port_refuses_before_starting_anything():
     # Com a porta ocupada, o launcher sairia com 69 e o curl acharia o servidor alheio: o harbor rodaria
     # contra o modelo errado e o trap derrubaria esse servidor no fim.
@@ -49,6 +50,7 @@ def test_missing_weights_refuse(tmp_path):
     assert res.returncode == 66 and "pesos ausentes" in res.stderr
 
 
+@pytest.mark.rig
 def test_free_port_and_weights_pass_preflight():
     if _busy(PORT):
         pytest.skip(f"porta {PORT} em uso")

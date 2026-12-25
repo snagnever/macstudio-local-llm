@@ -8,7 +8,9 @@ QUEUE = HERE / "scripts" / "run-queue.sh"
 
 
 def run(*args, **env):
-    return subprocess.run(["bash", str(QUEUE), *args], capture_output=True, text=True, env=_env() | env)
+    # No minimum of free disk by default: the result must not depend on the machine.
+    env = _env() | {"QUEUE_MIN_FREE_GB": "0"} | env
+    return subprocess.run(["bash", str(QUEUE), *args], capture_output=True, text=True, env=env)
 
 
 def arms_of(out, tool):

@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from conftest import FIXTURES, HERE, run_arm, show_arm
 
@@ -6,8 +8,8 @@ REPO = str(HERE.parents[1])
 
 
 def fixture(name):
-    """A recorded --print output; <REPO> stands for the checkout, which differs between the MacBook and the rig."""
-    return (FIXTURES / name).read_text().replace("<REPO>", REPO)
+    """A recorded --print output; <REPO> and <HOME> stand for this checkout and this user's home."""
+    return (FIXTURES / name).read_text().replace("<REPO>", REPO).replace("<HOME>", str(Path.home()))
 PACKS = {
     "z0": ("ukisai/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-GGUF:IQ3_S", "99bb8f7f95c7aa7b24a36a7786a4f657b30f5d3d"),
     "z1": ("jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer:IQ4_XS", "bd3bca068a544d459cf42902bf21a0fac00ec853"),
