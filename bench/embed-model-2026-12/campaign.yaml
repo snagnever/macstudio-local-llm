@@ -1,11 +1,12 @@
 id: embed-model-2026-12
 title: A fast embedding model for the embed route of the rig
-status: proposed
+status: running
 track: model-eval
 created: '2026-12-25'
+started: '2026-12-25'
 question: Which embedding model, on which engine, replaces nomic-embed-text-v1.5 on the embed route with good retrieval in Portuguese, English and code, without slowing the daily driver (Flash-Next Swift 1.5)?
 models: [embeddinggemma-2, harrier-oss-v1-0.6b, qwen3-embedding-0.6b, granite-embedding-311m-multilingual-r2, nomic-embed-text-v1.5]
-runtimes: [llama.cpp-b11609, mlx-serve-26.10.3, omlx-0.8.9]
+runtimes: [llama.cpp-b11609, mlx-serve-26.10.3, omlx-0.8.9, lm-studio-0.4.24]
 machine: rig
 links:
   plans:

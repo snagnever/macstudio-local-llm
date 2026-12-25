@@ -7,7 +7,8 @@ inglês e código, sem deixar o driver diário mais lento?
 
 **Primeiro candidato:** EmbeddingGemma 2 (só texto, Q8_0, 310 MB) no `llama-server` b11609, porta 8589.
 
-**Nada deste plano rodou.** Ele precisa do sim do usuário para baixar os pesos, iniciar servidores e mudar o rig.
+**Autorização do usuário, em 25/12:** o teste, com os downloads e o tempo no rig. O LM Studio pode voltar se tiver desempenho
+tão bom quanto o das outras opções, então ele entra no teste. As mudanças de serviço no rig continuam a exigir um sim à parte.
 
 ## Estado em 2026-12-25
 
@@ -29,6 +30,7 @@ Verificado no rig em 25/12, só com leitura: código, `--help` e textos do biná
 | llama.cpp b11609 | sim, com `--embedding` | GGUF: nomic, ModernBERT, Qwen3, EmbeddingGemma 2 | roda os cinco modelos deste plano |
 | oMLX 0.8.8 e 0.8.9 | sim | MLX: BERT, XLM-R, ModernBERT, Qwen3, EmbeddingGemma 2 | não tem o nomic; exige chave fora de `127.0.0.1` |
 | mlx-serve 26.10.3 | sim | MLX: BERT, Gemma 3, Qwen3, EmbeddingGemma 2 ([documentação](https://github.com/ddalcu/mlx-serve/blob/main/docs/models.md), da versão atual) | recusa embedding em GGUF; não lista ModernBERT |
+| LM Studio 0.4.24 | sim, na porta 1234 | GGUF (llama.cpp 2.37.0) e MLX (1.11.0) | a trava já o ignora e a rota já existe; não escolhe o pooling |
 | Splash 1.8.2 | **não** | — | o servidor não tem essa rota |
 
 O teste começa no llama.cpp por três motivos: roda todos os candidatos, aceita o arquivo do nomic que já está no rig, e a opção
@@ -98,13 +100,14 @@ entrada maior que `-ub`, por isso `-ub` tem o tamanho do contexto.
 
    A nota de português é a média de Quati e NanoBEIR-pt.
 3. **Velocidade, driver parado.** 200 perguntas de até 32 tokens, uma por vez: p50 e p95. Lotes de 32 textos de cerca de 250
-   tokens por 60 s: tokens/s.
+   tokens por 20 s: tokens/s.
 4. **Memória.** `footprint` do processo depois do load e o pico depois dos lotes. Registrar também a memória wired e o swap.
 5. **Efeito no driver**, só com os dois melhores que passaram nas etapas 1 a 4. Se um deles falhar aqui, entra o próximo. Um
-   prompt novo de 8K tokens e 512 tokens de resposta na porta 8585, 5 repetições por condição, em ordem alternada: (A) sem
+   prompt novo de 8K tokens e 512 tokens de resposta na porta 8585, 8 repetições por condição, em ordem alternada: (A) sem
    embedding, (B) embedding carregado e parado, (C) 2 perguntas por segundo, (D) indexação em lote sem pausa. Medir tokens/s,
    primeiro token e a latência das perguntas em C.
-6. **Outro engine**, só com o vencedor. Repetir 1 a 5 no mlx-serve 26.10.3, ou no oMLX 0.8.9 se o vencedor for o Granite.
+6. **Outros engines**, só com o vencedor. Repetir 1 a 5 no LM Studio, com o mesmo GGUF, e no mlx-serve 26.10.3 (oMLX 0.8.9 se o
+   vencedor for o Granite). O LM Studio não informa os tokens, então a comparação entre engines usa textos por segundo.
 
 Um script em `scripts/`, só com a biblioteca padrão e o `numpy` do ambiente do oMLX, faz as medidas. O MacBook converte os
 dados para JSONL. Cada registro em `results/` tem `wall_start`, `wall_end` e `prompt_tokens`. Os textos ficam fora do git.
@@ -129,7 +132,10 @@ cumprir **todos**:
   inclui 0, vence o de maior velocidade em lote.
 - **Indexação (D):** não elimina ninguém. Se a perda de decode passar de 30%, a regra de uso será indexar só com o driver
   parado.
-- **Engine:** fica o llama.cpp, a menos que o outro passe em tudo e tenha pelo menos 1,5 vez a velocidade em lote.
+- **Engine:** fica o llama.cpp, com duas exceções. O mlx-serve ou o oMLX vence se passar em tudo e tiver pelo menos 1,5 vez a
+  velocidade em lote. O **LM Studio** vence se empatar com o melhor engine, porque ele já tem a rota e a exceção na trava.
+- **Empate do LM Studio:** passa em tudo, tem pelo menos 90% da velocidade em lote, o p95 é no máximo 10% ou 2 ms pior, e a média
+  de nDCG@10 fica a menos de 0,01. A memória dele conta todos os processos do aplicativo.
 - **Ninguém passa:** o nomic volta no `llama-server`, com o arquivo que já está no rig.
 
 O resumo dá o intervalo de cada diferença e o número de comparações, como pede o [AGENTS.md](../../AGENTS.md).
@@ -186,7 +192,6 @@ Um pull request separado, depois do resultado:
 
 ## Decisões do usuário
 
-1. O LM Studio pode voltar? Se sim, `embed` volta hoje sem trabalho, mas com o nomic, fraco em português.
-2. Autoriza o teste: até 3,5 GB de download e até 3 horas no rig sem usar o driver?
-3. Que uso a rota terá (notas em português, documentos, código)? Sem resposta, os três grupos têm o mesmo peso.
-4. Quer o nomic no `llama-server` até o teste acabar? Não exige download nem indexar de novo, mas exige os passos 2 a 6 acima.
+1. Qual engine e modelo entram em serviço, depois do resultado.
+2. Que uso a rota terá (notas em português, documentos, código)? Sem resposta, os três grupos têm o mesmo peso.
+3. Quer o nomic no `llama-server` até o teste acabar? Não exige download nem indexar de novo, mas exige os passos 2 a 6 acima.

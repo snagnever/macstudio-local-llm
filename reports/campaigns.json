@@ -24,10 +24,10 @@
     {
       "id": "embed-model-2026-12",
       "title": "A fast embedding model for the embed route of the rig",
-      "status": "proposed",
+      "status": "running",
       "track": "model-eval",
       "created": "2026-12-25",
-      "started": null,
+      "started": "2026-12-25",
       "finished": null,
       "days": null,
       "compute_hours": null,
@@ -45,7 +45,8 @@
       "runtimes": [
         "llama.cpp-b11609",
         "mlx-serve-26.10.3",
-        "omlx-0.8.9"
+        "omlx-0.8.9",
+        "lm-studio-0.4.24"
       ],
       "machine": "rig",
       "metrics": [],
