@@ -106,7 +106,7 @@ drivers:
           weights: q4-q8
           launch: "~/rig-drivers/serve-qwen4-35b.sh base"
           port: 8585
-          effort: {value: high, origin: launcher}
+          effort: {value: high, origin: default of the launcher}
           sampling: {value: *vendor, origin: launcher}
           speed:
             - {context: 32K, prefill_tps: 1682, cold_ttft_s: 16.2, decode_tps: 175.2, engine: Splash 1.7.8, effort: high, source: bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md}
@@ -117,7 +117,7 @@ drivers:
           lora: Kvark LoRA merged into the weights
           launch: "~/rig-drivers/serve-qwen4-35b.sh reduced"
           port: 8585
-          effort: {value: high, origin: launcher}
+          effort: {value: high, origin: default of the launcher}
           sampling: {value: *vendor, origin: launcher}
           speed: []
         uncensored:
@@ -129,8 +129,8 @@ drivers:
           lora: kvark
           no_safety: true
           launch: "~/rig-drivers/serve-qwen4-35b.sh heretic"
-          port: 8585
-          effort: {value: high, origin: launcher}
+          port: 8587
+          effort: {value: high, origin: default of the launcher}
           sampling: {value: *vendor, origin: launcher}
           note: The LoRA adds 87 MB on disk.
           speed: []
@@ -172,7 +172,7 @@ drivers:
           daily: true
           launch: "~/rig-drivers/serve-flashnext.sh"
           port: 8585
-          effort: {value: xhigh, origin: Splash default}
+          effort: {value: xhigh, origin: default of the launcher}
           sampling: {value: *vendor, origin: Splash default}
           speed:
             # The prefill is prompt_tps of the cold scenario in the t8k-262144-t1.0-bh*.jsonl files beside the source.
@@ -190,7 +190,7 @@ drivers:
           no_safety: true
           launch: "~/rig-drivers/serve-flashnext-heretic.sh"
           port: 8586
-          effort: {value: xhigh, origin: launcher}
+          effort: {value: xhigh, origin: default of the launcher}
           sampling: {value: *vendor, origin: launcher}
           note: "The LoRA adds 142 KB on disk. Installed on 2026-12-22 by decision of the user. Alert: peak wired memory +1.11 GB."
           speed:
@@ -275,7 +275,7 @@ drivers:
           pack_note: converted on this rig with oMLX 0.8.9
           no_safety: true
           launch: "~/rig-drivers/serve-nemochonk.sh uncensored"
-          port: 8000
+          port: 8588
           effort: {value: high, origin: default of the chat template}
           sampling: {value: *nemo, origin: launcher}
           note: "In the Portuguese test, 1 of 30 answers has a foreign script that the detector counts, and the limit is 1. A second answer has an Arabic word that the detector does not search. With it, the count is 2 and the model fails that rule."

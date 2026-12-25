@@ -52,7 +52,7 @@ model_list:
   - model_name: qwen4-heretic
     litellm_params:
       model: openai/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF:UD-Q8_K_XL
-      api_base: http://127.0.0.1:8585/v1
+      api_base: http://127.0.0.1:8587/v1
       api_key: none
       timeout: 3600
   - {model_name: terra, litellm_params: {model: chatgpt/gpt-6.1-terra}}

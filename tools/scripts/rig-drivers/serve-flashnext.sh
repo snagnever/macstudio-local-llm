@@ -6,10 +6,11 @@
 # bench/qwen4-vs-flashnext-2026-12; not measured on 1.8.2). --text-only starts it without the projector; that command
 # equals tools/scripts/serve-flashnext-splash.sh, which holds the measurement notes of each profile. Use --text-only
 # for a speed or memory measurement that is compared with an older one.
+# Effort: xhigh for a Chat or Responses request that sets none. The request can change it (README.md, "Effort").
 # usage: serve-flashnext.sh [256k|512k|1m] [--text-only] [--print]
 # Overrides: FLASHNEXT_SPLASH_BIN, FLASHNEXT_SPLASH_HOST (default 0.0.0.0), FLASHNEXT_SPLASH_PORT (default 8585),
 #            RIG_DRIVERS_ROOT (default ~/rig-drivers).
-# Exit 64: unknown argument; 66: no Splash binary or a missing file; 69: the port is in use.
+# Exit 64: unknown argument; 66: no Splash binary or a missing file; 69: the port is in use or another model server runs.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/lib.sh"
@@ -43,6 +44,7 @@ COMMAND=(
   "${WEIGHTS[@]}"
   "${MODE[@]}"
   --verify-rows auto
+  --default-reasoning-effort xhigh
   --served-model-name ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS
 )
 if [[ -n "$PRINT" ]]; then
@@ -52,9 +54,6 @@ fi
 [[ -x "$BIN" ]] || { echo "splash binary not found: $BIN" >&2; exit 66; }
 bash "$HERE/link-cache.sh"
 [[ -z "$VISION" || -f "${WEIGHTS[3]}" ]] || { echo "missing the vision projector: ${WEIGHTS[3]}" >&2; exit 66; }
-if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
-  echo "port $PORT is already in use; stop the running server first" >&2
-  exit 69
-fi
+refuse_second_model "$PORT"
 echo "Flash-Next slot 1/c (Swift 1.5, $PROFILE) on http://$HOST:$PORT/v1" >&2
 exec "${COMMAND[@]}"

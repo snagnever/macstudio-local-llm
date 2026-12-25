@@ -13,19 +13,54 @@ Each driver has four slots. The numbers are from 2026-12-25, and the last column
 | 2/u. Uncensored | empty | empty | `serve-nemochonk.sh uncensored` (Heretic) | none |
 | 3/uc. Uncensored concise | `serve-qwen4-35b.sh heretic` | `serve-flashnext-heretic.sh` (Swift 1.5 with the Heretic v2 adapter, port 8586) | empty | 3 |
 
-NemoChonk-Nano runs on oMLX 0.8.8, not on Splash. Its server answers on `127.0.0.1:8000` only, and it reads text only.
+NemoChonk-Nano runs on oMLX 0.8.8, not on Splash. Its server answers on `127.0.0.1` only, and it reads text only.
 Do not leave it running idle (jundot/omlx issue 6895). Its state folder is `~/.cache/local-llms/nemochonk-omlx/`:
 settings, logs and a prompt cache of at most 100 GB. Each pack booted from this folder on 2026-12-25.
 
-The rig serves one model at a time. Stop the running server before you start another slot. Flash-Next slot 3/uc uses
-port 8586 and NemoChonk-Nano uses 8000. The other slots use 8585. Slots 2/u and 3/uc of each driver have no safety
-behavior.
+The rig serves one model at a time. Each launcher, and the rollback driver, refuses to start while another model server
+runs (exit 69). LM Studio does not count.
+
+| Port | Slots |
+|---|---|
+| 8585 | Flash-Next 1/c; Qwen4 0/o and 1/c |
+| 8000 | NemoChonk-Nano 0/o and 1/c |
+| 8586 | Flash-Next 3/uc, no safety behavior |
+| 8587 | Qwen4 3/uc, no safety behavior |
+| 8588 | NemoChonk-Nano 2/u, no safety behavior |
+| 11234 | the rollback driver of Flash-Next |
+
+Each uncensored slot has its own port, so that a client of another slot never reaches it by mistake.
 
 Slots 0/o and 1/c of Qwen4 and slot 1/c of Flash-Next start with their vision projector and read images.
 `--text-only` starts them without it. Slot 3/uc reads text only.
 
 The rollback driver of Flash-Next has no slot: Swift 1.5 in MLX, for mlx-serve on port 11234. Start it with
 `tools/scripts/serve-flashnext-daily-driver.sh` of the repository.
+
+## Effort
+
+The launcher sets the recommended effort, and a request can change it.
+
+| Driver | Default | Efforts of the model | What another value does |
+|---|---|---|---|
+| Flash-Next (Swift 1.5) | `xhigh` | `low`, `medium`, `xhigh` | `high` and `max` run as `xhigh` |
+| Qwen4-35B-A3B | `high` | `off`, `low`, `high`, `xhigh` | `medium` runs as `high`, and `max` as `xhigh` |
+| NemoChonk-Nano | `high` | `low`, `high`, `max` | `off` runs as `low`, and `xhigh` as `max` |
+
+Checked on the rig on 2026-12-25 for Flash-Next: the prompt of `high` is the prompt of `xhigh`. The values of Qwen4 come
+from the code of Splash 1.8.2, and the ones of NemoChonk-Nano from its chat template and the notes of its model card.
+
+**The Messages API of Splash (Claude Code) does not use the default of the launcher.** Direct and through the router, the
+same request gives another effort:
+
+| Request | Direct to Splash | Through the router |
+|---|---|---|
+| no `thinking` | does not think | the default of the launcher |
+| `thinking`, no effort | `high` | adaptive: `high`; with `budget_tokens`: an effort from the budget (2048 gives `medium`) |
+| adaptive `thinking` and `output_config.effort` | that effort | that effort |
+
+So set the effort in Claude Code: `CLAUDE_CODE_EFFORT_LEVEL=xhigh` for Flash-Next and `CLAUDE_CODE_EFFORT_LEVEL=high` for
+Qwen4. Keep one effort for the whole session: a change writes another system prompt, and the prefix cache is lost.
 
 ## Files
 

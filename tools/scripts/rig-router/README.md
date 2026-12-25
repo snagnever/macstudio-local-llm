@@ -26,7 +26,8 @@ requests to `any-fast`. `any` waits in the queue of Splash.
 `ANTHROPIC_BASE_URL=http://mac-studio:4000` (without `/v1`), put the client key in `ANTHROPIC_AUTH_TOKEN`, and set each
 model variable to a name of the table, for example `local`. A `claude-*` name gives 400. `/v1/messages/count_tokens`
 gives 404 with a local model, because Splash does not have it. LiteLLM sends a `/v1/messages` request to `/v1/responses`
-of Splash.
+of Splash. A request without `thinking` then thinks at the default effort of the launcher. Set `CLAUDE_CODE_EFFORT_LEVEL`
+in Claude Code ([efforts of each driver](../rig-drivers/README.md#effort)).
 
 A benchmark does not use the router: it calls port 8585.
 
@@ -127,7 +128,7 @@ What stays open:
   the router, and can make a route to another address: treat the password as the ChatGPT login.
 - The panel pages, the Prisma client and PostgreSQL are ready files. The LiteLLM image and PostgreSQL have a signature
   of their build; the query engine of Prisma has only a published SHA-256.
-- Splash (8585, 8586) and LM Studio (1234) listen on every interface with no key, as before the router.
+- Splash (8585, 8586, 8587) and LM Studio (1234) listen on every interface with no key, as before the router.
 
 ## Update
 

@@ -40,6 +40,7 @@
 # Overrides: FLASHNEXT_SPLASH_BIN, FLASHNEXT_SPLASH_MODEL (at the same revision), FLASHNEXT_SPLASH_PORT (default 8585), FLASHNEXT_SPLASH_HOST (default 0.0.0.0).
 #            Add --print to show the command without starting.
 set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/rig-drivers/lib.sh"
 
 PROFILE="256k"
 PRINT=""
@@ -82,9 +83,6 @@ fi
 [[ -x "$BIN" ]] || { echo "splash binary not found: $BIN" >&2; exit 66; }
 # The weights are in ~/rig-drivers (docs/official-drivers.md). The cache holds links to them: write any missing link.
 [[ ! -x "$HOME/rig-drivers/link-cache.sh" ]] || bash "$HOME/rig-drivers/link-cache.sh"
-if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
-  echo "port $PORT is already in use; stop the running server first" >&2
-  exit 69
-fi
+refuse_second_model "$PORT"
 echo "Flash-Next on Splash ($PROFILE) on http://$HOST:$PORT/v1" >&2
 exec "${COMMAND[@]}"

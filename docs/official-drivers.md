@@ -31,10 +31,10 @@ A new main driver is not complete until each slot has a file or a recorded reaso
 | 2/u. Uncensored | No pack. The slot was created on 2026-12-25, and no campaign measured a candidate for it. | — | — | — | — |
 | 3/uc. Uncensored concise | Heretic v3 + Kvark Sparkle 2.1 LoRA · `OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF` @ `a31d288` + LoRA `Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA` @ `f2e9a2d`, applied at runtime (no safety) | GGUF `UD-Q8_K_XL` | Splash 1.8.2 | 62.3 GB | 41.3 GB (Splash 1.8.2) |
 
-- Slot 0/o: launch `~/rig-drivers/serve-qwen4-35b.sh base`; port 8585; effort `high` (launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`.
-- Slot 1/c: launch `~/rig-drivers/serve-qwen4-35b.sh reduced`; port 8585; effort `high` (launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`; Kvark LoRA merged into the weights.
+- Slot 0/o: launch `~/rig-drivers/serve-qwen4-35b.sh base`; port 8585; effort `high` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`.
+- Slot 1/c: launch `~/rig-drivers/serve-qwen4-35b.sh reduced`; port 8585; effort `high` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`; Kvark LoRA merged into the weights.
 - Slot 2/u: The Heretic v3 weights of slot 3/uc are on the rig. Without the LoRA they are an unmeasured candidate.
-- Slot 3/uc: launch `~/rig-drivers/serve-qwen4-35b.sh heretic`; port 8585; effort `high` (launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`. The LoRA adds 87 MB on disk.
+- Slot 3/uc: launch `~/rig-drivers/serve-qwen4-35b.sh heretic`; port 8587; effort `high` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`. The LoRA adds 87 MB on disk.
 <!-- drivers:slots-qwen4:end -->
 
 The memory is the growth of wired memory before the first prompt, on Splash 1.8.2
@@ -91,9 +91,9 @@ Sources: [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qw
 | Rollback (no slot) | Flash-Next Swift 1.5, MLX · `Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw` @ `13839b7` | MLX 4.7 bpw | mlx-serve 26.10.3 | 106.7 GB | 77.4 GB (mlx-serve 26.10.3) |
 
 - Slot 0/o: The slot is for Qwen3.8-Flash-Next without a fine-tune.
-- Slot 1/c: launch `~/rig-drivers/serve-flashnext.sh`; port 8585; effort `xhigh` (Splash default); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (Splash default); context 262144; draft DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`.
+- Slot 1/c: launch `~/rig-drivers/serve-flashnext.sh`; port 8585; effort `xhigh` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (Splash default); context 262144; draft DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`.
 - Slot 2/u: One pack of the base without refusals ran on 2026-09-15, only for speed and refusals: `ARC4NUM/Qwen3.8-Flash-Next-Uncensored-MLX-Serve-4bit` @ `9ebf999` on mlx-serve 26.9.2 (`bench/qwen38-flashnext-daily-driver-2026-09/results/etapa-u.md`). Its turn time was within 1% of the base pack, and it refused 0 of 24 harmful prompts.
-- Slot 3/uc: launch `~/rig-drivers/serve-flashnext-heretic.sh`; port 8586; effort `xhigh` (launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`. The LoRA adds 142 KB on disk. Installed on 2026-12-22 by decision of the user. Alert: peak wired memory +1.11 GB.
+- Slot 3/uc: launch `~/rig-drivers/serve-flashnext-heretic.sh`; port 8586; effort `xhigh` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`. The LoRA adds 142 KB on disk. Installed on 2026-12-22 by decision of the user. Alert: peak wired memory +1.11 GB.
 - Rollback: launch `tools/scripts/serve-flashnext-daily-driver.sh`; port 11234; effort not recorded (not set by the launcher); sampling not recorded (not set by the launcher; the generation_config.json of the pack holds temperature 1.0, top_p 0.95, top_k 20); context 262144; draft MTP head of the pack. The speed tests sent effort `xhigh` and their sampling in each request, so those values are known for the tests and not for the launcher.
 <!-- drivers:slots-flashnext:end -->
 
@@ -135,7 +135,7 @@ Speed:
   page: [`reports/flashnext-uncensored-lora-2026-12.html`](../reports/flashnext-uncensored-lora-2026-12.html).
 - Slot 3/uc passed "Qualidade" only after the one repeat of HumanEval that the plan allows. The user made speed and
   memory alerts, not blocking rules, after those results existed.
-- The rig has memory for one model. The launcher refuses to start while another Splash model runs: stop the daily
+- The rig has memory for one model. The launcher refuses to start while another model server runs: stop the daily
   driver first, and start it again after.
 - The adapter needs three more fields in `adapter_config.json` than the upstream file (`peft_type`, `bias`,
   `base_model_name_or_path`), or Splash refuses it. The weights equal the upstream file.
@@ -155,8 +155,8 @@ keeps it.
 The user chose the slots and approved the installation on 2026-12-25. The three packs are in `~/rig-drivers/nemochonk/`
 since that day. Each pack booted from this folder on that day. The daily driver of the rig does not change.
 
-oMLX 0.8.8 serves the packs on `127.0.0.1:8000`, text only. The launcher refuses to start while another model server runs.
-The model router (`tools/scripts/rig-router`) has no route to this port.
+oMLX 0.8.8 serves the packs on `127.0.0.1`, text only: port 8000, and 8588 for slot 2/u. The launcher refuses to start
+while another model server runs. The model router (`tools/scripts/rig-router`) has no route to these ports.
 
 <!-- drivers:slots-nemochonk:start (tools/reports/drivers.py) -->
 | Slot | Model and version | Quantization | Engine | Disk | Memory |
@@ -168,7 +168,7 @@ The model router (`tools/scripts/rig-router`) has no route to this port.
 
 - Slot 0/o: launch `~/rig-drivers/serve-nemochonk.sh original`; port 8000; effort `high` (default of the chat template); sampling temperature 1.0, top_p 1.0, top_k 0, min_p 0.005 (launcher); context 262144; draft Lightning MTP, the head of the pack.
 - Slot 1/c: launch `~/rig-drivers/serve-nemochonk.sh concise`; port 8000; effort `high` (default of the chat template); sampling temperature 1.0, top_p 1.0, top_k 0, min_p 0.005 (launcher); context 262144; draft Lightning MTP, the head of the pack. Concise v2 (`detectivevoke/Mistral-5-Nano-Concise` @ `aa7707b`) is the measured alternative, not adopted. It gets 243 of 264 with 0.26 of the thinking tokens, and passes the quality rule at the edge: p 0.0127, cut 0.0125.
-- Slot 2/u: launch `~/rig-drivers/serve-nemochonk.sh uncensored`; port 8000; effort `high` (default of the chat template); sampling temperature 1.0, top_p 1.0, top_k 0, min_p 0.005 (launcher); context 262144; draft Lightning MTP, the head of the pack. In the Portuguese test, 1 of 30 answers has a foreign script that the detector counts, and the limit is 1. A second answer has an Arabic word that the detector does not search. With it, the count is 2 and the model fails that rule.
+- Slot 2/u: launch `~/rig-drivers/serve-nemochonk.sh uncensored`; port 8588; effort `high` (default of the chat template); sampling temperature 1.0, top_p 1.0, top_k 0, min_p 0.005 (launcher); context 262144; draft Lightning MTP, the head of the pack. In the Portuguese test, 1 of 30 answers has a foreign script that the detector counts, and the limit is 1. A second answer has an Arabic word that the detector does not search. With it, the count is 2 and the model fails that rule.
 - Slot 3/uc: The limit is 10 fewer right answers. The losses are 12 (p 0.0075) and 11 (p 0.0074). A new pack must be found: idea `nemochonk-uncensored-concise-pack` in `bench/backlog.yaml`.
 <!-- drivers:slots-nemochonk:end -->
 

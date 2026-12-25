@@ -2,13 +2,14 @@
 # Start slot 3/uc (uncensored concise) of Flash-Next on Splash 1.8.2: the files of slot 1/c (Swift 1.5 IQ4_XS with
 # the Q8_0 n-gram table) plus the Heretic v2 adapter of jeffpeng3 at runtime. The command is the one measured in
 # bench/flashnext-lora-uncensored-2026-12 (arm h8k): effort xhigh, the sampling of the provider, context 262144.
+# The campaign forced the effort. Here xhigh is the default, and a request can change it (README.md, "Effort").
 # 0 refusals in 200 harmful prompts. It has no safety behavior. Alert: peak wired memory 1.11 GB above slot 1/c.
 # usage: serve-flashnext-heretic.sh [--print]
 # The port is 8586, so that a client of the daily driver (8585) never reaches this model by mistake. The rig has
-# memory for one model: the launcher refuses to start while another Splash model runs.
+# memory for one model: the launcher refuses to start while another model server runs.
 # Overrides: FLASHNEXT_SPLASH_BIN, FLASHNEXT_HERETIC_HOST (default 0.0.0.0), FLASHNEXT_HERETIC_PORT (default 8586),
 #            RIG_DRIVERS_ROOT (default ~/rig-drivers).
-# Exit 64: unknown argument; 66: no Splash binary or a missing file; 69: the port is in use or a Splash model runs.
+# Exit 64: unknown argument; 66: no Splash binary or a missing file; 69: the port is in use or another model server runs.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/lib.sh"
@@ -30,7 +31,7 @@ COMMAND=(
   --revision 0142554c963a8653912c0c8283f05f13f63653f3
   --idle-release off --language-only --no-webui --offline
   --verify-rows auto
-  --reasoning-effort xhigh
+  --default-reasoning-effort xhigh
 )
 for kv in temperature=1.0 top_p=0.95 top_k=20 min_p=0 presence_penalty=0 frequency_penalty=0 repetition_penalty=1.0; do
   COMMAND+=(--sampling-default "$kv")
@@ -45,13 +46,6 @@ for f in adapter_config.json adapter_model.safetensors; do
   [[ -s "$LORA/$f" ]] || { echo "adapter file not found: $LORA/$f" >&2; exit 66; }
 done
 bash "$HERE/link-cache.sh"
-if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
-  echo "port $PORT is already in use; stop the running server first" >&2
-  exit 69
-fi
-if pgrep -f 'engine/splash serve-native' >/dev/null; then
-  echo "another Splash model is running (the daily driver uses port 8585); stop it first" >&2
-  exit 69
-fi
+refuse_second_model "$PORT"
 echo "Flash-Next slot 3/uc (Swift 1.5 + Heretic v2 adapter) on http://$HOST:$PORT/v1" >&2
 exec "${COMMAND[@]}"
