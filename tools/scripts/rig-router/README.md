@@ -55,6 +55,22 @@ On the rig, from a copy of this directory. Each `sudo` command needs the passwor
 
 Then run `tools/scripts/rig-drivers/install.sh` of a version that has this directory, so the launchers on the rig start with images.
 
+## Apps
+
+Each app reads the key from a file of mode 600, `~/.config/llm-router/client.key`. No configuration holds the key.
+
+| App | File | Provider | Key |
+| --- | --- | --- | --- |
+| OpenCode | `~/.config/opencode/opencode.jsonc` | `router` | `"apiKey": "{file:~/.config/llm-router/client.key}"` |
+| Pi | `~/.pi/agent/models.json` | `router` | `"apiKey": "!cat ~/.config/llm-router/client.key"` |
+| Hermes | `~/.hermes/config.yaml` | `rig-router` | `key_cmd: cat ~/.config/llm-router/client.key` |
+
+- Pi: `"api": "openai-completions"` and `"compat": {"supportsDeveloperRole": false, "supportsStore": false}`. Start it
+  with `pi --model router/any`.
+- Hermes runs on the rig, so its `base_url` is `http://127.0.0.1:4000/v1`, with `api_mode: chat_completions`. Do not name
+  the provider `router`: Hermes has a provider of another company with that name. Start it with
+  `hermes chat --provider rig-router -m any`, or with the alias `rig-any` or `rig-local`.
+
 ## Protection
 
 | Risk | Limit |
@@ -106,19 +122,25 @@ There is no automatic update. A new version waits 7 days, except for a security 
 
 LiteLLM 1.114.2, Splash 1.8.2, Flash-Next with images, the real ChatGPT login:
 
-- every name of the table above answered with the expected model, except `qwen4` and the `heretic` names, whose server was
-  off: they gave an error and did not use the cloud;
+- every name of the table above answered with the expected model, except the `heretic` names, whose server was off: they gave
+  an error and did not use the cloud;
 - images, tool calls and streaming, in both API formats;
 - Claude Code with the model `local`: it read a file with its tool and answered;
 - 5 requests to `any-fast` at the same time: 4 on Flash-Next, 1 on Terra;
 - with Flash-Next stopped, `any` went to Terra and `light` to Luna; `local`, `vision-local` and `qwen-flash-next` gave an
   error;
-- Qwen4 `reduced` with the projector of the base model, called directly on port 8585;
+- with Qwen4 `reduced` in place of Flash-Next: `any`, `local`, `light` and `qwen4` answered with Qwen4, `any` made a tool
+  call, `any` and `vision-local` named the color of two images, and the Anthropic format worked. `qwen-flash-next` gave
+  an error. Of 6 requests to `any-fast` at the same time, 4 went to Qwen4 and 2 to Terra;
+- Pi and Hermes: a file read with a tool, an image, and Terra;
 - wired memory with the projector: 45 GB for Qwen4 `reduced`, 77 GB for Flash-Next. The swap did not grow.
 
 LiteLLM puts the prompt of the Codex CLI ("You are Codex...") before the system prompt of the app in each request for
 ChatGPT: about 1,600 input tokens. Three simple answers were correct. The router keeps this default (decision of
 2026-12-23). `CHATGPT_DEFAULT_INSTRUCTIONS` in `run-router.sh` can replace it later.
 
-Not tested yet: `any` with Qwen4 in place of Flash-Next, a restart of the Mac, the renewal of the ChatGPT login, the
+To change the model, stop the server and wait until its process ends. The port closes first, and Splash refuses to start
+("Splash is already serving") while the old process exists.
+
+Not tested yet: a restart of the Mac, the renewal of the ChatGPT login, the
 content of the log on the rig, large images and PDF files.
