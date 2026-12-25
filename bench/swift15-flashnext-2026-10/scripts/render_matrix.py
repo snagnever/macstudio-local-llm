@@ -60,7 +60,7 @@ CELLS = [
      "arms": "n2 · n2z", "spec": "MTP + n-gram lookup", "max": "512K (YaRN 2.0 + 4-bit KV)"},
     {"id": "sm", "model": "swift", "engine": "mlx-serve", "name": "Swift 1.5 · mlx-serve", "color": "--s2", "marker": "square",
      "model_name": "Swift 1.5 (fine-tune by Dankpaws)", "weights": "Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw",
-     "rev": "13839b7", "quant": "MLX 4.7 bpw", "disk": "99 GB", "runtime": "mlx-serve 26.10.1 (A/B) · 26.10.3 (the daily driver)",
+     "rev": "13839b7", "quant": "MLX 4.7 bpw", "disk": "107 GB", "runtime": "mlx-serve 26.10.1 (A/B) · 26.10.3 (the daily driver)",
      "arms": "w1 · w1z", "spec": "MTP + n-gram lookup", "max": "512K (YaRN 2.0 + 4-bit KV)"},
     {"id": "bs", "model": "base", "engine": "splash", "name": "base · Splash", "color": "--s3", "marker": "diamond",
      "model_name": "Qwen3.8-Flash-Next (base)", "weights": "unsloth/Qwen3.8-Flash-Next-GGUF",

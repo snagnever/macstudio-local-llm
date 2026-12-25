@@ -51,12 +51,14 @@ def test_swift_engine_pair_counts(payload):
     assert q["ss"]["humaneval"]["with_imports_r2"] == 159
 
 
-def test_base_on_splash_quality_is_not_measured(payload, html):
+def test_base_on_splash_quality_comes_from_the_k1a_battery(payload, html):
     q = payload["quality"]["splash262"]
-    assert q["bs"] is None
+    assert q["bs"]["gpqa"]["passed"] == 42 and q["bs"]["livecodebench"]["passed"] == 47
+    assert q["bs"]["jdhodges"]["passed"] == 34
     assert q["ss"]["gpqa"]["passed"] == 41
     cov = payload["coverage"]
-    assert cov["bs"]["battery"]["measured"] is False
+    assert cov["bs"]["battery"]["measured"] is True
+    assert cov["bs"]["tbench"]["measured"] is False
     assert cov["ss"]["battery"]["measured"] is True
     assert "not measured" in visible_text(html)
 
@@ -109,7 +111,8 @@ def test_longctx_counts_only_question_records(payload):
     assert rows[(262144, 262144)] == {"arm": "w1z", "server": 262144, "band": 262144, "n": 8, "correct": 8}
     ss = {(r["server"], r["band"]): r for r in payload["longctx"]["ss"]}
     assert ss[(1000000, 131072)]["correct"] == 7 and ss[(1000000, 1000000)]["correct"] == 8
-    assert payload["longctx"]["bs"] is None
+    bs = {(r["server"], r["band"]): r["correct"] for r in payload["longctx"]["bs"]}
+    assert bs == {(262144, 131072): 8, (262144, 262144): 8}
 
 
 def test_toolcall_sessions_from_verdicts_and_turns_from_tool_turns(payload):
@@ -117,7 +120,7 @@ def test_toolcall_sessions_from_verdicts_and_turns_from_tool_turns(payload):
     assert tc["sm"]["fp0"] == {"sessions": 20, "sessions_ok": 20, "turns": 80, "turns_ok": 80}
     assert tc["sm"]["fp1"]["sessions_ok"] == 14
     assert tc["ss"]["fp1"] == {"sessions": 20, "sessions_ok": 13, "turns": 64, "turns_ok": 58}
-    assert tc["bs"] is None
+    assert tc["bs"]["fp1"] == {"sessions": 20, "sessions_ok": 14, "turns": 74, "turns_ok": 72}
 
 
 def test_page_sections_and_cell_names(html):
