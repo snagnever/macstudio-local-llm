@@ -76,4 +76,8 @@ litellm_settings:
   request_timeout: 3600
 
 general_settings:
+  maximum_spend_logs_retention_period: 30d     # the request log of the panel
+  # The panel can change each setting that is not in this file. These stay as they are here:
+  store_model_in_db: false                     # the models come only from this file
+  store_prompts_in_spend_logs: false           # no message text in the request log
   return_raw_model_name: true  # the `model` field of the answer names the model that answered

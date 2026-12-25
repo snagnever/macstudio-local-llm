@@ -1,5 +1,6 @@
 ; macOS sandbox of the router. The service has its own account; this profile adds two limits to that account:
 ; no file under /Users is readable, and the network reaches only this machine and HTTPS servers.
+; The database is a socket in the state directory (run-db.sh).
 ; Parameters: STATE = the state directory (the only writable one). HTTPS = the remote address filter: "*:443", or
 ; "localhost:443" in the tests, which keeps every connection on this machine.
 (version 1)
@@ -8,6 +9,8 @@
 (allow file-write* (subpath (param "STATE")) (literal "/dev/null") (literal "/dev/dtracehelper") (literal "/dev/tty"))
 (deny file-read-data (subpath "/Users") (subpath "/Volumes"))
 (allow file-read-data (subpath (param "PYTHON")))
+(deny file-read* file-write* (subpath (string-append (param "STATE") "/db")))     ; only through the socket
 (deny network-outbound)
-(allow network-outbound (remote ip "localhost:*") (remote ip (param "HTTPS")) (literal "/private/var/run/mDNSResponder"))
+(allow network-outbound (remote ip "localhost:*") (remote ip (param "HTTPS")) (literal "/private/var/run/mDNSResponder")
+  (subpath (string-append (param "STATE") "/run")))
 (deny process-exec (literal "/usr/bin/security") (literal "/usr/bin/osascript") (literal "/usr/bin/ssh") (literal "/usr/bin/sudo"))

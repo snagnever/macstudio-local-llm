@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 CUTOFF="$(date -u -v-7d +%Y-%m-%dT00:00:00Z)"; NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-uv pip compile requirements.in --override overrides.txt --no-config --python-version 3.14 \
+uv pip compile requirements.in --override overrides.txt --no-config --python-version 3.13 \
   --python-platform aarch64-apple-darwin --only-binary :all: --generate-hashes --no-header \
   --default-index https://pypi.org/simple --exclude-newer "$CUTOFF" \
   --exclude-newer-package "litellm=$NOW" --exclude-newer-package "litellm-enterprise=$NOW" \

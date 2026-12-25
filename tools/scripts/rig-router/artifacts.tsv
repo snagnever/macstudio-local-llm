@@ -1,0 +1,8 @@
+# Files that PyPI does not have, for the web panel. install.sh downloads each one and checks its SHA-256; audit.py checks
+# the pins at their source. The two layers are parts of the official LiteLLM image: the pages of the panel, and the Python
+# client that Prisma generated for the tables. Columns, with a tab between them: name, version, sha256, address.
+image	1.114.2	bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3	https://ghcr.io/v2/berriai/litellm/manifests/
+ui-layer	1.114.2	9b95cb301c1f4e6a77d10148ce2815703469de40e5cf03ec6bb38966f05fe525	https://ghcr.io/v2/berriai/litellm/blobs/
+client-layer	1.114.2	1095ac1c855c94a1824d4022e27f466a0cc9796938ab5c10bab20f4da7039b11	https://ghcr.io/v2/berriai/litellm/blobs/
+query-engine	ac9d7041ed77bcc8a8dbd2ab6616b39013829574	2cea0197721b969333edb0d72b0d7db2414ed1cce1cdc6cf4b056c9326536a0f	https://binaries.prisma.sh/all_commits/ac9d7041ed77bcc8a8dbd2ab6616b39013829574/darwin-arm64/query-engine.gz
+postgres	17.12.0	2f752033b208f9a6a12ef64a9ee23bf19149cff160841980db1e221bf7d24809	https://github.com/theseus-rs/postgresql-binaries/releases/download/17.12.0/postgresql-17.12.0-aarch64-apple-darwin.tar.gz
