@@ -1,59 +1,60 @@
 # Reach the rig by name: Tailscale and AdGuard on one Mac
 
 Each app uses the rig as `mac-studio` (for example `http://mac-studio:4000/v1`, the
-[model router](../tools/scripts/rig-router/README.md)). Tailscale MagicDNS resolves that name. On a Mac with AdGuard, one
-setting decides if MagicDNS works.
+[model router](../tools/scripts/rig-router/README.md)). Tailscale MagicDNS resolves that name. AdGuard for Mac with DNS
+protection hides MagicDNS, because it sends every name to its own provider. Two advanced settings of AdGuard correct this
+and keep the encryption, the provider and the filters.
 
-## The setting
+## The settings
 
-AdGuard, **Settings → DNS → Providers → System default DNS**. Keep **DNS protection** on.
+1. AdGuard → Settings → DNS: **DNS protection** on, and the provider that you want (for example AdGuard DNS).
+2. Open **Advanced Settings**: with the settings window in front, menu bar → AdGuard → Advanced → Advanced Settings. The
+   gear of the AdGuard icon in the menu bar has the same menu.
+3. Change two rows, then click **Apply**:
 
-With any other provider, AdGuard becomes the only resolver of the Mac and never asks MagicDNS, so `mac-studio` does not
-exist. AdGuard says that this is a design limit and that System DNS is the necessary choice
-([AdguardForMac#1820](https://github.com/AdguardTeam/AdguardForMac/issues/1820)). The DNS filters of AdGuard still work.
+   | Property | Value |
+   | --- | --- |
+   | `dns.proxy.fallback.domains` | keep the list, add `ts.net` and `*.ts.net` |
+   | `dns.proxy.fallback.ips` | `100.100.100.100` (the MagicDNS address, the same on every tailnet) |
 
-This choice removes one layer of protection and keeps the other:
+4. Turn the AdGuard protection off and on.
 
-- **Kept:** the filters of AdGuard → DNS → Filters. They run on the Mac, so they work with every server. Keep at least
-  "AdGuard DNS filter" on.
-- **Lost:** the blocking and the encryption of the provider that AdGuard used. The Mac now sends plain DNS queries to the
-  servers of **System Settings → Wi-Fi → Details → DNS**.
-
-To get blocking on the server too, write the public AdGuard servers there: `94.140.14.14` and `94.140.15.15`. Do not use
-`94.140.14.49` and `94.140.14.59` without an account: they belong to the private AdGuard DNS service and filter only for an
-IP address that is [linked in its dashboard](https://adguard-dns.io/kb/private-dns/connect-devices/other-options/linked-ip/).
-
-Leave Tailscale as it is: MagicDNS on, and "Use Tailscale DNS settings" on.
-
-Tested on 2026-12-25 with AdGuard 2.20.6 and Tailscale 1.104.5: the names of the tailnet and of the Internet resolve. The
-filter on the Mac blocks `doubleclick.net` (`0.0.0.0`). Asked directly, the two public servers block it and the two
-private servers do not.
+AdGuard then asks Tailscale for the names in the list, and its provider for all other names. AdGuard names this setting as
+its solution for DNS per domain ([AdguardForMac#1653](https://github.com/AdguardTeam/AdguardForMac/issues/1653)). Leave
+Tailscale as it is: MagicDNS on, and "Use Tailscale DNS settings" on.
 
 ## Check
 
 ```bash
-dig +short "$(/Applications/Tailscale.app/Contents/MacOS/Tailscale status --json | python3 -c 'import json,sys; print(next(p["DNSName"] for p in json.load(sys.stdin)["Peer"].values() if p["DNSName"].startswith("mac-studio.")))')" @100.100.100.100
 curl -s -m 6 -o /dev/null -w '%{http_code}\n' http://mac-studio:4000/v1/models
 ```
 
-The first command prints the `100.x.y.z` address of the rig. The second prints `401`: the router answers and asks for the
-key. `000` means that the name does not resolve or that the router is off.
+`401` is correct: the router answers and asks for the key. `000` means that the name does not resolve or that the router is
+off. macOS keeps an old "does not exist" answer for up to 5 minutes, so wait and try again, or clear it:
 
-## Without MagicDNS
+```bash
+sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder
+```
 
-If the setting cannot change, write the name on that Mac. It works for the rig only, and the line must change if the rig
-joins the tailnet again with another address:
+Tested on 2026-12-25 with AdGuard 2.20.6 and Tailscale 1.104.5, provider AdGuard DNS over HTTPS: tailnet names and Internet
+names resolve, `doubleclick.net` gives `0.0.0.0`, and the Mac has a connection to AdGuard DNS on port 443. Not tested: a
+restart of the Mac, and an update of AdGuard.
+
+## If the settings are lost
+
+Write the name on that Mac. It works for the rig only, and the line must change if the rig joins the tailnet again with
+another address:
 
 ```bash
 echo "$(/Applications/Tailscale.app/Contents/MacOS/Tailscale ip -4 mac-studio) mac-studio" | sudo tee -a /etc/hosts
 ```
 
-Remove it when MagicDNS works again: `sudo sed -i '' '/mac-studio/d' /etc/hosts`.
+Remove it later with `sudo sed -i '' '/mac-studio/d' /etc/hosts`.
 
-## What did not work
+## What not to use
 
-AdGuard 2.20.6, 2026-12-25: `ts.net` in `network.extension.exclude.domains` (Advanced Settings). Reports for 2.20 say the
-same, and also for the Tailscale addresses in `network.extension.route.exclude`. The DNS allowlist does not help: it only
-permits a name that a filter blocks.
-
-Names that end in `.local` do not use MagicDNS. macOS finds them on the local network.
+- **Provider "System default".** The names work, but the encryption and the blocking of the provider are lost. Only the
+  filters on the Mac stay. AdGuard gives this answer in
+  [AdguardForMac#1820](https://github.com/AdguardTeam/AdguardForMac/issues/1820).
+- **`network.extension.exclude.domains` with `ts.net`.** It had no effect here, and in two reports.
+- **The DNS allowlist.** It only permits a name that a filter blocks.
