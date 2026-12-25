@@ -22,6 +22,62 @@
   ],
   "campaigns": [
     {
+      "id": "embed-model-2026-12",
+      "title": "A fast embedding model for the embed route of the rig",
+      "status": "proposed",
+      "track": "model-eval",
+      "created": "2026-12-25",
+      "started": null,
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "Which embedding model, on which engine, replaces nomic-embed-text-v1.5 on the embed route with good retrieval in Portuguese, English and code, without slowing the daily driver (Flash-Next Swift 1.5)?",
+      "verdict": null,
+      "models": [
+        "embeddinggemma-2",
+        "harrier-oss-v1-0.6b",
+        "qwen3-embedding-0.6b",
+        "granite-embedding-311m-multilingual-r2",
+        "nomic-embed-text-v1.5"
+      ],
+      "runtimes": [
+        "llama.cpp-b11609",
+        "mlx-serve-26.10.3",
+        "omlx-0.8.9"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "",
+      "source": "bench/embed-model-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/embed-model-2026-12/plan.md"
+        },
+        {
+          "kind": "doc",
+          "label": "tools/scripts/rig-router/config.yaml",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/tools/scripts/rig-router/config.yaml"
+        },
+        {
+          "kind": "doc",
+          "label": "tools/scripts/rig-drivers/lib.sh",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/tools/scripts/rig-drivers/lib.sh"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/models/nomic-embed-text-v1.5.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/nomic-embed-text-v1.5.md"
+        }
+      ]
+    },
+    {
       "id": "nemochonk-variants-2026-12",
       "title": "NemoChonk-Nano variants: less thinking and uncensored, in good oMLX packs",
       "status": "done",
