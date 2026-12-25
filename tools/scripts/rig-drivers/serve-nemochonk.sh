@@ -9,22 +9,23 @@
 #               9 refusals in 200 harmful prompts. IT HAS NO SAFETY BEHAVIOR.
 # Slot 3/uc (uncensored concise) is empty.
 # --print shows settings.json, model_settings.json and the command, and changes nothing.
-# Effort: high, the default of the chat template. A request can change it. The server forces temperature, top_p and
+# Effort: high, the default of the chat template and of the model card. A request can change it to low or max. The server forces temperature, top_p and
 # top_k. A min_p in a request replaces the one of the server.
 # The server answers on 127.0.0.1 only, because oMLX needs an API key for any other address.
-# The default port is 8000, the port of the campaigns. Port 8585 is refused: the model router (tools/scripts/rig-router)
+# The default port is 8000, the port of the campaigns, and 8588 for uncensored, so that no client of the other slots
+# reaches it by mistake. Port 8585 is refused: the model router (tools/scripts/rig-router)
 # sends the requests of Flash-Next and Qwen4 there. The ports of the other servers are refused too.
 # The rig has memory for one model: the launcher refuses to start while another model server runs.
 # Do not leave it running idle (jundot/omlx issue 6895).
 # The state folder is ~/.cache/local-llms/nemochonk-omlx: the settings, the logs and the prompt cache (at most 100 GB).
-# Overrides: NEMOCHONK_OMLX_BIN, NEMOCHONK_PORT (default 8000), RIG_DRIVERS_ROOT (default ~/rig-drivers).
+# Overrides: NEMOCHONK_OMLX_BIN, NEMOCHONK_PORT (default: see above), RIG_DRIVERS_ROOT (default ~/rig-drivers).
 # Exit 64: unknown argument or refused port; 65: another oMLX version; 66: no oMLX binary or a missing file;
 #      69: the port is in use or another model server runs.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/lib.sh"
 usage() { echo "usage: $0 <original|concise|uncensored> [--print]" >&2; exit 64; }
-SLOT="${1:-}"; PRINT=""
+SLOT="${1:-}"; PRINT=""; DEFAULT_PORT=8000
 for arg in "${@:2}"; do
   case "$arg" in
     --print) PRINT=1 ;;
@@ -36,14 +37,14 @@ case "$SLOT" in
               LABEL=0/o ;;
   concise)    PACK=local-Mistral-5-Nano-Concise-oQ4e-mtp-e243730ec4307c1c5a2035fd74043c63f9a8d1e5; LABEL=1/c ;;
   uncensored) PACK=local-NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp-10de1c683c072e9aa50965cd629faad8e1e76a1c
-              LABEL="2/u, no safety behavior" ;;
+              LABEL="2/u, no safety behavior"; DEFAULT_PORT=8588 ;;
   *) usage ;;
 esac
 VERSION=0.8.8
 BIN="${NEMOCHONK_OMLX_BIN:-$HOME/.local/opt/qwen38/omlx-v$VERSION/bin/omlx}"
-PORT="${NEMOCHONK_PORT:-8000}"
+PORT="${NEMOCHONK_PORT:-$DEFAULT_PORT}"
 case "$PORT" in
-  1234|4000|8585|8586|11234) echo "port $PORT belongs to another server of the rig" >&2; exit 64 ;;
+  1234|4000|8585|8586|8587|11234) echo "port $PORT belongs to another server of the rig" >&2; exit 64 ;;
   ''|*[!0-9]*) echo "NEMOCHONK_PORT is not a number: $PORT" >&2; exit 64 ;;
 esac
 MODEL_DIR="$RIG_DRIVERS_ROOT/nemochonk/weights/$SLOT"  # one pack only: oMLX offers every model of this folder
@@ -63,14 +64,7 @@ if [[ -n "$PRINT" ]]; then
 fi
 [[ -x "$BIN" ]] || { echo "oMLX binary not found: $BIN" >&2; exit 66; }
 [[ -f "$MODEL_DIR/$PACK/config.json" ]] || { echo "pack not found: $MODEL_DIR/$PACK" >&2; exit 66; }
-if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
-  echo "port $PORT is already in use; stop the running server first" >&2
-  exit 69
-fi
-if pgrep -f 'splash serve|omlx serve|omlx-server|mlx-serve|llama-server|mtplx' >/dev/null; then
-  echo "another model server is running (the daily driver uses port 8585); stop it first" >&2
-  exit 69
-fi
+refuse_second_model "$PORT"
 # No oMLX setting of the caller may reach the server.
 for v in $(compgen -e); do case "$v" in OMLX_*) unset "$v" ;; esac; done
 GOT="$("$BIN" --version)"

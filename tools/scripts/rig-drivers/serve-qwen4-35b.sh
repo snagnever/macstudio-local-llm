@@ -6,20 +6,22 @@
 # of its own; its vision part is the one of the base model, and this pair is not tested yet. heretic is text only.
 # --text-only starts without the projector: the exact command of the campaigns above, for a comparable measurement.
 # The right answers use the fixed graders of bench/battery-regrade-2026-12.
+# The campaigns forced the effort. Here high is the default, and a request can change it (README.md, "Effort").
 # usage: serve-qwen4-35b.sh <base|reduced|heretic> [--text-only] [--print]
 #   base     slot 0/o:  unsloth UD-Q8_K_XL, no adapter                          246/264, Terminal-Bench 60/89
 #   reduced  slot 1/c:  Kvark-Sparkle-2.1 Q8_0 (the Kvark LoRA merged)           242/264, 53/89, thinking 0.52 of base
 #   heretic  slot 3/uc: Heretic v3 UD-Q8_K_XL + the Kvark LoRA at runtime        233/264, 56/89, thinking 0.30 of base,
 #                    0 refusals in 200 harmful prompts. It has no safety behavior.
 # Slot 2/u (uncensored, thinking not reduced) is empty.
-# One model at a time on this rig: stop the running server first.
-# Overrides: QWEN4_SPLASH_BIN, QWEN4_SPLASH_HOST (default 0.0.0.0), QWEN4_SPLASH_PORT (default 8585),
+# Port: 8585 for base and reduced, 8587 for heretic, so that a client of the other slots never reaches it by mistake.
+# One model at a time on this rig: the launcher refuses to start while another model server runs.
+# Overrides: QWEN4_SPLASH_BIN, QWEN4_SPLASH_HOST (default 0.0.0.0), QWEN4_SPLASH_PORT (default: see above),
 #            QWEN4_SPLASH_CTX (default 262144), RIG_DRIVERS_ROOT (default ~/rig-drivers).
-# Exit 64: unknown slot; 66: no Splash binary or a missing file; 69: the port is in use.
+# Exit 64: unknown slot; 66: no Splash binary or a missing file; 69: the port is in use or another model server runs.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/lib.sh"
-SLOT="${1:-}"; PRINT=""; VISION=1; LORA=""; SUBDIR=""
+SLOT="${1:-}"; PRINT=""; VISION=1; DEFAULT_PORT=8585; LORA=""; SUBDIR=""
 for arg in "${@:2}"; do
   case "$arg" in
     --print) PRINT=1 ;;
@@ -33,11 +35,11 @@ case "$SLOT" in
   reduced) MODEL=Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF:Q8_0; REV=306a27333500b073e61e6a057afaf05f07017118 ;;
   heretic) MODEL=OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF:UD-Q8_K_XL
            REV=a31d2884817f3a887bf3df014d9ac4106a287b18
-           LORA="$RIG_DRIVERS_ROOT/qwen4-35b/lora/kvark-sparkle-2.1"; VISION="" ;;
+           LORA="$RIG_DRIVERS_ROOT/qwen4-35b/lora/kvark-sparkle-2.1"; VISION=""; DEFAULT_PORT=8587 ;;
   *) echo "usage: $0 <base|reduced|heretic> [--text-only] [--print]" >&2; exit 64 ;;
 esac
 BIN="${QWEN4_SPLASH_BIN:-$HOME/.local/opt/qwen38/splash-v1.8.2/bin/splash}"
-HOST="${QWEN4_SPLASH_HOST:-0.0.0.0}"; PORT="${QWEN4_SPLASH_PORT:-8585}"; CTX="${QWEN4_SPLASH_CTX:-262144}"
+HOST="${QWEN4_SPLASH_HOST:-0.0.0.0}"; PORT="${QWEN4_SPLASH_PORT:-$DEFAULT_PORT}"; CTX="${QWEN4_SPLASH_CTX:-262144}"
 DRAFT=RadixArk/Qwen4-35B-A3B-Dflash2; DRAFT_REV=cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7
 # A projector needs local directories for the model and the draft, and a local directory takes no revision.
 if [[ -n "$VISION" ]]; then
@@ -59,7 +61,7 @@ COMMAND=(
   "${MODE[@]}"
   --verify-rows auto
   "${DRAFT_ARGS[@]}"
-  --reasoning-effort high
+  --default-reasoning-effort high
 )
 for kv in temperature=1.0 top_p=0.95 top_k=20 min_p=0 presence_penalty=0 frequency_penalty=0 repetition_penalty=1.0; do
   COMMAND+=(--sampling-default "$kv")
@@ -72,9 +74,6 @@ fi
 [[ -x "$BIN" ]] || { echo "splash binary not found: $BIN" >&2; exit 66; }
 bash "$HERE/link-cache.sh"
 [[ -z "$VISION" || -f "${WEIGHTS[3]}" ]] || { echo "missing the vision projector: ${WEIGHTS[3]}" >&2; exit 66; }
-if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
-  echo "port $PORT is already in use; stop the running server first" >&2
-  exit 69
-fi
+refuse_second_model "$PORT"
 echo "Qwen4-35B-A3B slot $SLOT on http://$HOST:$PORT/v1" >&2
 exec "${COMMAND[@]}"

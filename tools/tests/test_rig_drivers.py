@@ -151,7 +151,7 @@ def test_qwen4_launcher_prints_the_measured_command(rig, slot, model, lora):
     tmp, hub, env = rig
     out = run("serve-qwen4-35b.sh", env, slot, "--text-only", "--print").stdout
     assert f"--model {model} " in out
-    assert "--reasoning-effort high" in out and "--offline" in out and "--max-context 262144" in out
+    assert "--default-reasoning-effort high" in out and " --reasoning-effort" not in out and "--offline" in out and "--max-context 262144" in out
     assert "--draft-revision cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7" in out
     assert ("--lora " + str(tmp / "rd" / "qwen4-35b" / "lora" / "kvark-sparkle-2.1") in out) == lora
     assert ("--lora" in out) == lora
@@ -168,6 +168,7 @@ def test_flashnext_launcher_prints_the_daily_driver_command(rig):
     assert "--model rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS " in out
     assert "--revision 0142554c963a8653912c0c8283f05f13f63653f3" in out
     assert "--served-model-name ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS" in out
+    assert "--default-reasoning-effort xhigh" in out
 
 
 def test_flashnext_heretic_launcher_adds_the_adapter_and_leaves_the_daily_port(rig):
@@ -175,7 +176,7 @@ def test_flashnext_heretic_launcher_adds_the_adapter_and_leaves_the_daily_port(r
     out = run("serve-flashnext-heretic.sh", env, "--print").stdout
     assert "--model rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS " in out
     assert "--revision 0142554c963a8653912c0c8283f05f13f63653f3" in out
-    assert "--reasoning-effort xhigh" in out and "--port 8586 " in out
+    assert "--default-reasoning-effort xhigh" in out and " --reasoning-effort" not in out and "--port 8586 " in out
     assert "--lora " + str(tmp / "rd" / "flashnext" / "lora" / "heretic-v2") in out
 
 
@@ -183,6 +184,20 @@ def test_flashnext_heretic_launcher_refuses_a_missing_adapter(rig):
     tmp, hub, env = rig
     out = run("serve-flashnext-heretic.sh", {**env, "FLASHNEXT_SPLASH_BIN": "/usr/bin/true"})
     assert out.returncode == 66 and "adapter_config.json" in out.stderr
+
+
+# No client of a common slot can reach an uncensored slot by mistake, and no two uncensored slots share a port.
+PORTS = {("serve-flashnext.sh",): 8585, ("serve-flashnext-heretic.sh",): 8586,
+         ("serve-qwen4-35b.sh", "base"): 8585, ("serve-qwen4-35b.sh", "reduced"): 8585,
+         ("serve-qwen4-35b.sh", "heretic"): 8587,
+         ("serve-nemochonk.sh", "original"): 8000, ("serve-nemochonk.sh", "concise"): 8000,
+         ("serve-nemochonk.sh", "uncensored"): 8588}
+
+
+@pytest.mark.parametrize("command", PORTS)
+def test_each_uncensored_slot_has_its_own_port(rig, command):
+    tmp, hub, env = rig
+    assert f"--port {PORTS[command]} " in run(command[0], env, *command[1:], "--print").stdout
 
 
 NEMO = {
@@ -217,13 +232,14 @@ def test_nemochonk_launcher_prints_the_measured_command_and_writes_nothing(rig, 
     settings, model_settings, command = out.stdout.splitlines()
     # The state files of the campaign (bench/qwen3.8-prefix-cache/scripts/omlx_config.py), with one pack per slot.
     assert json.loads(settings) == {
-        "version": "1.0", "server": {"port": 8000}, "cache": {"enabled": True},
+        "version": "1.0", "server": {"port": PORTS["serve-nemochonk.sh", slot]}, "cache": {"enabled": True},
         "model": {"model_dirs": [str(tmp / "rd" / "nemochonk" / "weights" / slot)]},
         "auth": {"api_key": None, "skip_api_key_verification": True}}
     assert json.loads(model_settings) == {"version": 4, "models": {NEMO[slot]: {
         "mtp_enabled": True, "skip_vision_encoder": True, "temperature": 1.0, "top_p": 1.0, "min_p": 0.005,
         "force_sampling": True, "max_context_window": 262144}}}
-    assert "omlx-v0.8.8/bin/omlx serve --host 127.0.0.1 --port 8000 --headless --no-hf-cache " in command
+    assert "omlx-v0.8.8/bin/omlx serve --host 127.0.0.1 --port " in command
+    assert f"--port {PORTS['serve-nemochonk.sh', slot]} --headless --no-hf-cache " in command
     assert "--max-concurrent-requests 1 --memory-guard balanced --paged-ssd-cache-max-size 100GB --base-path " in command
     assert not (tmp / ".cache" / "local-llms" / "nemochonk-omlx").exists()
 
@@ -251,12 +267,19 @@ def boot(rig):
     fakes.mkdir()
     for name, body in {
         "lsof": '[ -n "$FAKE_PORT_USED" ]',
-        "pgrep": '[ -n "$FAKE_SERVER" ] && echo "$FAKE_SERVER" | grep -Eq "$2"',
+        "pgrep": '[ -n "$FAKE_SERVER" ] && echo "123 $FAKE_SERVER" | grep -E "$2"',
+        "sleep": 'echo "$1" >> "$HOME/slept"; [ -z "$FAKE_SERVER_STOPS" ] || : > "$HOME/stopped"',
+        "splash": 'if [ "$1" = --version ]; then echo "Splash ${FAKE_VERSION:-1.8.2}"; else echo "started $*"; fi',
+        "mlx-serve": 'if [ "$1" = --version ]; then echo "mlx-serve ${FAKE_VERSION:-26.10.3}"; else echo "started $*"; fi',
         "omlx": 'if [ "$1" = --version ]; then echo "${FAKE_VERSION:-0.8.8}"; else echo "started $*"; env | grep ^OMLX_ | sort; fi',
     }.items():
         (fakes / name).write_text(f"#!/bin/sh\n{body}\n")
         (fakes / name).chmod(0o755)
-    return tmp, {**env, "PATH": f"{fakes}:{env['PATH']}", "NEMOCHONK_OMLX_BIN": str(fakes / "omlx")}
+    (tmp / "mlx-pack").mkdir()
+    (tmp / "mlx-pack" / "config.json").write_text("{}")
+    return tmp, {**env, "PATH": f"{fakes}:{env['PATH']}", "NEMOCHONK_OMLX_BIN": str(fakes / "omlx"),
+                 "FLASHNEXT_SPLASH_BIN": str(fakes / "splash"), "QWEN4_SPLASH_BIN": str(fakes / "splash"),
+                 "FLASHNEXT_BIN": str(fakes / "mlx-serve"), "FLASHNEXT_MODEL": str(tmp / "mlx-pack")}
 
 
 def test_nemochonk_launcher_starts_the_pack_and_drops_the_omlx_settings_of_the_caller(boot):
@@ -270,18 +293,64 @@ def test_nemochonk_launcher_starts_the_pack_and_drops_the_omlx_settings_of_the_c
         str(tmp / "rd" / "nemochonk" / "weights" / "concise")]
 
 
+LAUNCHERS = [("serve-flashnext.sh",), ("serve-flashnext-heretic.sh",), ("serve-qwen4-35b.sh", "reduced"),
+             ("serve-nemochonk.sh", "original"), ("../serve-flashnext-splash.sh",), ("../serve-flashnext-daily-driver.sh",)]
+
+
+def start(env, script, *args):
+    """Start a launcher. The two older launchers are outside the copied folder, so they run from the repository."""
+    path = SRC / script if script.startswith("../") else Path(env["TEST_SRC"]) / script
+    return subprocess.run(["bash", str(path), *args], env=env, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("command", LAUNCHERS)
+def test_each_launcher_starts_on_an_idle_rig(boot, command):
+    tmp, env = boot
+    out = start(env, *command)
+    assert out.returncode == 0 and "started" in out.stdout, out.stderr
+
+
+@pytest.mark.parametrize("command", LAUNCHERS)
+def test_each_launcher_refuses_a_second_model(boot, command):
+    tmp, env = boot
+    out = start({**env, "FAKE_SERVER": "/opt/splash-v1.8.2/engine/splash serve-native /models 262144 auto"}, *command)
+    assert out.returncode == 69 and "another model server" in out.stderr and "started" not in out.stdout
+    used = start({**env, "FAKE_PORT_USED": "1"}, *command)
+    assert used.returncode == 69 and "already in use" in used.stderr and "started" not in used.stdout
+
+
 @pytest.mark.parametrize("server", [
-    "/opt/splash-v1.8.2/engine/splash serve-native /models 262144 auto",
+    "/opt/splash-v1.8.2/python/bin/python3 -m server.server /models",
     "/opt/omlx-v0.8.8/bin/python /opt/omlx-v0.8.8/bin/omlx serve --port 8001",
     "omlx-server",
     "/opt/mlx-serve/bin/mlx-serve --model /m --serve",
     "/opt/llama/llama-server -m x.gguf",
+    "/opt/mtplx/bin/python /opt/mtplx/bin/mtplx serve",
 ])
-def test_nemochonk_launcher_refuses_to_start_beside_another_model_server(boot, server):
+def test_the_guard_knows_each_model_server(boot, server):
     tmp, env = boot
-    out = run("serve-nemochonk.sh", {**env, "FAKE_SERVER": server}, "original")
-    assert out.returncode == 69 and "another model server" in out.stderr and "started" not in out.stdout
-    assert not (tmp / ".cache" / "local-llms" / "nemochonk-omlx").exists()
+    out = start({**env, "FAKE_SERVER": server}, "serve-flashnext.sh")
+    assert out.returncode == 69 and server in out.stderr
+
+
+@pytest.mark.parametrize("process", [
+    "/Applications/LM Studio.app/Contents/MacOS/LM Studio",
+    "/Users/v/.lmstudio/extensions/backends/llama.cpp-mac-arm64/llama-server --port 1234",  # the embeddings
+    "tail -F /Users/v/bench/logs/mlx-serve.log",
+])
+def test_the_guard_ignores_lm_studio_and_a_log_reader(boot, process):
+    tmp, env = boot
+    out = start({**env, "FAKE_SERVER": process}, "serve-flashnext.sh")
+    assert out.returncode == 0 and "started" in out.stdout, out.stderr
+
+
+def test_the_guard_waits_for_a_server_that_is_stopping(boot):
+    """The campaign queues wait for the port to close, and the engine of Splash exits some seconds later."""
+    tmp, env = boot
+    (tmp / "bin" / "pgrep").write_text('#!/bin/sh\n[ ! -e "$HOME/stopped" ] && echo "123 $FAKE_SERVER"\n')
+    out = start({**env, "FAKE_SERVER": "/opt/engine/splash serve-native", "FAKE_SERVER_STOPS": "1"}, "serve-flashnext.sh")
+    assert out.returncode == 0 and "started" in out.stdout, out.stderr
+    assert (tmp / "slept").read_text().split() == ["1"]
 
 
 def test_nemochonk_launcher_refuses_a_port_in_use_another_version_and_a_missing_pack(boot):
@@ -292,7 +361,7 @@ def test_nemochonk_launcher_refuses_a_port_in_use_another_version_and_a_missing_
     assert run("serve-nemochonk.sh", {**env, "RIG_DRIVERS_ROOT": str(tmp / "none")}, "original").returncode == 66
 
 
-@pytest.mark.parametrize("port", ["1234", "4000", "8585", "8586", "11234", "80x"])
+@pytest.mark.parametrize("port", ["1234", "4000", "8585", "8586", "8587", "11234", "80x"])
 def test_nemochonk_launcher_refuses_the_ports_of_the_other_servers(rig, port):
     tmp, hub, env = rig
     assert run("serve-nemochonk.sh", {**env, "NEMOCHONK_PORT": port}, "original", "--print").returncode == 64

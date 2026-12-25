@@ -24,6 +24,7 @@
 #            FLASHNEXT_MAX_CONCURRENT (opt-in --max-concurrent; no measured effect on 26.10.1; 512k forces 1).
 #            Add --print to show the command without starting.
 set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/rig-drivers/lib.sh"
 
 PROFILE="daily"
 PRINT=""
@@ -80,10 +81,7 @@ fi
 
 [[ -x "$BIN" ]] || { echo "mlx-serve binary not found: $BIN" >&2; exit 66; }
 [[ -f "$MODEL/config.json" ]] || { echo "model not found: $MODEL" >&2; exit 66; }
-if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
-  echo "port $PORT is already in use; stop the running server first" >&2
-  exit 69
-fi
+refuse_second_model "$PORT"
 if [[ "$PROFILE" == "512k" ]]; then
   echo "512k profile: memory runs at the edge (min free ~0.01-0.05 GB measured). Close heavy apps." >&2
 fi

@@ -165,7 +165,7 @@ def live():
     for name in ("sandbox.sb", "sandbox-db.sb", "migrate.py"):
         shutil.copy(SRC / name, root / "current")
     config = (SRC / "config.yaml").read_text()
-    for old, new in ((":8585/", splash.port), (":8586/", free_port()), (":1234/", studio.port)):
+    for old, new in ((":8585/", splash.port), (":8587/", splash.port), (":8586/", free_port()), (":1234/", studio.port)):
         assert old in config
         config = config.replace(old, f":{new}/")
     (root / "current" / "config.yaml").write_text(config)
