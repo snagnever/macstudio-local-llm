@@ -7,7 +7,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: tests-${{ github.ref }}
+  # A new push replaces the run of its pull request. Each commit of main keeps its own run.
+  group: tests-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 jobs:
   tests:

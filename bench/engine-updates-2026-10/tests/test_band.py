@@ -2,8 +2,6 @@ import os
 import subprocess
 from pathlib import Path
 
-import pytest
-
 HERE = Path(__file__).resolve().parents[1]
 RUN_ARM = HERE / "scripts" / "run-arm.sh"
 BAND = HERE / "scripts" / "run-band.sh"
@@ -48,7 +46,6 @@ def test_band_rejects_other_ctx():
     assert r.returncode == 64
 
 
-@pytest.mark.rig
 def test_run_arm_names_by_tag():
     out = subprocess.run(["bash", str(RUN_ARM), "m1", "32768", "--tag", "fn", "--print"],
                          capture_output=True, text=True, env=_env(), check=True).stdout

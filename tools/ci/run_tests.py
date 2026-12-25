@@ -12,6 +12,7 @@ import re
 import signal
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
@@ -24,6 +25,10 @@ PYTEST = ["uv", "run", "--no-project", "--python", "3.12", "--with", "pytest", "
 SUITE_FILE = re.compile(r"(?P<suite>(?:.+/)?tests)/test_[^/]+\.py")
 SAMPLE_REPOS = ("/fixtures/", "/claude-tasks/")  # tasks for the agents: their tests fail on purpose
 NO_TESTS_RAN = 5  # pytest exit code
+INTERRUPTED = 130  # the shell's exit code for Ctrl-C
+_live: set[subprocess.Popen] = set()
+_live_lock = threading.Lock()
+_stopping = threading.Event()
 
 
 @dataclass
@@ -45,20 +50,53 @@ def is_success(code: int, output: str) -> bool:
     return code == 0 or (code == NO_TESTS_RAN and " deselected" in output)
 
 
+def _kill(process: subprocess.Popen) -> None:
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
+def stop_all() -> None:
+    """Stop the running suites. A suite that starts at the same time sees _stopping and stops itself."""
+    _stopping.set()
+    with _live_lock:
+        for process in _live:
+            _kill(process)
+
+
 def run_suite(repo: Path, suite: str, timeout: float, base: list[str] = PYTEST) -> Result:
     start = time.monotonic()
-    # A new session, because uv starts child processes: the timeout must stop all of them.
+    # A new session, because uv starts child processes: the timeout must stop all of them. Ctrl-C does not reach a
+    # new session, so main() calls stop_all().
     process = subprocess.Popen([*base, suite], cwd=repo, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
+    with _live_lock:
+        _live.add(process)
+    if _stopping.is_set():
+        _kill(process)
     try:
         output, _ = process.communicate(timeout=timeout)
         ok = is_success(process.returncode, output)
     except subprocess.TimeoutExpired:
-        os.killpg(process.pid, signal.SIGKILL)
+        _kill(process)
         output, _ = process.communicate()
         output += f"\n{suite} timed out after {timeout:g} s"
         ok = False
+    finally:
+        with _live_lock:
+            _live.discard(process)
     return Result(suite, ok, time.monotonic() - start, output)
+
+
+def print_line(result: Result) -> None:
+    lines = result.output.strip().splitlines()
+    print(f"{'ok  ' if result.ok else 'FAIL'} {result.seconds:4.0f}s {result.suite} | {lines[-1] if lines else ''}",
+          flush=True)
+    if result.ok:  # a failure prints its whole output at the end
+        for line in lines:
+            if line.startswith("SKIPPED"):
+                print(f"           {line}", flush=True)
 
 
 def main(argv: list[str]) -> int:
@@ -74,13 +112,18 @@ def main(argv: list[str]) -> int:
         return 0
     failed = []
     with ThreadPoolExecutor(args.jobs) as pool:
-        for future in as_completed([pool.submit(run_suite, REPO, suite, args.timeout) for suite in suites]):
-            result = future.result()
-            lines = result.output.strip().splitlines()
-            print(f"{'ok  ' if result.ok else 'FAIL'} {result.seconds:4.0f}s {result.suite} | {lines[-1] if lines else ''}",
-                  flush=True)
-            if not result.ok:
-                failed.append(result)
+        futures = [pool.submit(run_suite, REPO, suite, args.timeout) for suite in suites]
+        try:
+            for future in as_completed(futures):
+                result = future.result()
+                print_line(result)
+                if not result.ok:
+                    failed.append(result)
+        except KeyboardInterrupt:
+            pool.shutdown(wait=False, cancel_futures=True)
+            stop_all()
+            print("interrupted", flush=True)
+            return INTERRUPTED
     for result in failed:
         print(f"\n===== {result.suite}\n{result.output}", flush=True)
     print(f"\n{len(suites) - len(failed)} of {len(suites)} suites passed")

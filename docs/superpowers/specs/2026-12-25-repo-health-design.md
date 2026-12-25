@@ -47,7 +47,8 @@ dele. As outras começam depois.
 | Falhas | Suíte | Causa |
 |---|---|---|
 | 1 | `qwen38-27b-next-steps-2026-10` | Regressão real: `test_effort_rejects_high` |
-| 27 | `engine-updates-2026-10` | Exige pesos ou programas do rig |
+| 21 | `engine-updates-2026-10` | Exige só que as pastas de dois packs existam; uma pasta vazia basta |
+| 6 | `engine-updates-2026-10` | Exige um programa do rig (`mlx-dspark`) |
 | 1 | `engine-updates-2026-10` | Python 3.14: `test_strict_grade_fails_without_typing_import` passa no 3.12 |
 | 3 | `swift15-flashnext-2026-10` | Exige pesos do rig |
 | 4 | `splash161-2026-11` | O arquivo esperado contém `/Users/vitor/LocalProjects/...` |

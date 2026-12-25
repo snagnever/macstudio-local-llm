@@ -1,6 +1,11 @@
+import os
+import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import run_tests
@@ -66,3 +71,34 @@ def test_main_runs_every_suite_and_reports_the_failure(monkeypatch, capsys):
 def test_main_refuses_a_suite_that_does_not_exist(capsys):
     assert run_tests.main(["bench/typo/tests"]) == 1
     assert "bench/typo/tests" in capsys.readouterr().out
+
+
+def test_main_shows_the_skipped_tests_of_a_passing_suite(monkeypatch, capsys):
+    output = "s\nSKIPPED [1] a/tests/test_page.py:10: node is not installed\n3 passed, 1 skipped in 0.1s"
+    monkeypatch.setattr(run_tests, "run_suite", lambda repo, suite, timeout: run_tests.Result(suite, True, 0.1, output))
+    assert run_tests.main(["a/tests"]) == 0
+    assert "node is not installed" in capsys.readouterr().out
+
+
+def test_ctrl_c_stops_the_running_suite_and_the_queue(tmp_path):
+    # Each fake suite writes its pid to a file and sleeps.
+    child = "import os, sys, time; open(sys.argv[1], 'w').write(str(os.getpid())); time.sleep(30)"
+    code = (f"import sys; sys.path.insert(0, {str(Path(run_tests.__file__).parent)!r}); import run_tests\n"
+            "real = run_tests.run_suite\n"
+            f"run_tests.run_suite = lambda repo, suite, timeout: real(repo, suite, timeout, [sys.executable, '-c', {child!r}])\n"
+            "sys.exit(run_tests.main(['--jobs', '1', *sys.argv[1:]]))")
+    first, second = tmp_path / "first", tmp_path / "second"
+    runner = subprocess.Popen([sys.executable, "-c", code, str(first), str(second)], start_new_session=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        deadline = time.monotonic() + 10
+        while not (first.exists() and first.read_text()) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        runner.send_signal(signal.SIGINT)
+        output, _ = runner.communicate(timeout=5)
+    finally:
+        runner.kill()
+    assert runner.returncode == 130, output
+    assert not second.exists()
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(first.read_text()), 0)

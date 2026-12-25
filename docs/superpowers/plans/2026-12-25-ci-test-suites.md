@@ -26,7 +26,8 @@
 2. **Suíte que falha no meio da fila.** As outras rodam até o fim, a saída da que falhou aparece e o código de saída é 1. Teste na Task 3.
 3. **Suíte travada.** O limite de tempo encerra a suíte e conta como falha, com o nome dela. Teste na Task 3.
 4. **Suíte só com testes `rig`.** O pytest sai com 5, e isso conta como sucesso. Uma suíte que não coleta teste nenhum também sai com 5, e isso conta como falha. Teste na Task 3.
-5. **Saída gravada em outra máquina.** Os arquivos esperados funcionam com qualquer pasta de usuário e qualquer local do clone. Teste na Task 2.
+5. **Ctrl-C.** O script encerra as suítes em andamento, não começa outras e sai com 130. Teste na Task 3.
+6. **Saída gravada em outra máquina.** Os arquivos esperados funcionam com qualquer pasta de usuário e qualquer local do clone. Teste na Task 2.
 
 ## Arquivos
 
@@ -128,14 +129,13 @@ markers =
 addopts = -m "not rig"
 ```
 
-- [ ] **Step 6: Marcar 30 testes com `@pytest.mark.rig`**
+- [ ] **Step 6: Marcar 9 testes com `@pytest.mark.rig`**
 
-- `engine-updates-2026-10/tests/test_arms.py` (26; importar `pytest`): `test_etapa_f_diagnostic_arms_keep_one_token_prime`, `test_g_knobs_do_not_leak`, `test_inherited_fix_knobs_do_not_leak_into_original_arms`, `test_inherited_mtplx_limit_does_not_leak_into_default_arms`, `test_inherited_qsa_prefill_does_not_leak`, `test_m1_is_mtplx_2122_flashnext_pack`, `test_m1b_sets_memory_limit`, `test_m1h_probe_sends_mtplx_session_header`, `test_m1hp_combines_header_and_prime64`, `test_m1p_primes_with_64_tokens_only`, `test_m1q_sets_paged_kv_q8`, `test_m1s_arms_sparse_qsa_prefill_only`, `test_m1t_disables_session_pin_ttl`, `test_m1th_combines_both_knobs`, `test_m1v_runs_vendor_default_command`, `test_m1x_sets_memory_limit_max`, `test_m1xq_combines_memory_max_and_kv_q8`, `test_m27_uses_new_pack_and_mtplx_2122`, `test_m27f_takes_knob_from_env`, `test_mtplx_runtime_arms_prime_with_64_tokens`, `test_non_mtplx_arms_keep_default_prime`, `test_old_candidates_unchanged`, `test_s27_ignores_inherited_rungs`, `test_s27_is_dspark_0203_dflash2`, `test_s27g_disables_memory_guard`, `test_s27r_snapshots_recurrent_state_every_1024_tokens`
-- `engine-updates-2026-10/tests/test_band.py` (1): `test_run_arm_names_by_tag`
+- `engine-updates-2026-10/tests/test_arms.py` (6, os braços `s27`, que chamam `mlx-dspark doctor`): `test_s27_is_dspark_0203_dflash2`, `test_s27g_disables_memory_guard`, `test_s27r_snapshots_recurrent_state_every_1024_tokens`, `test_s27_ignores_inherited_rungs` e o caso `s27` de `test_inherited_fix_knobs_do_not_leak_into_original_arms` e de `test_non_mtplx_arms_keep_default_prime`, que passam a ser parametrizados
 - `swift15-flashnext-2026-10/tests/test_arm_w1.py` (1): `test_early_exit_on_busy_port_spares_foreign_server`
 - `swift15-flashnext-2026-10/tests/test_tbench_script.py` (2): `test_busy_port_refuses_before_starting_anything`, `test_free_port_and_weights_pass_preflight`
 
-Os outros 18 testes de `test_arms.py` continuam no CI. Eles passam sem o rig.
+Outros 21 testes de `engine-updates` só exigem que as pastas de dois packs MTPLX existam. O `conftest.py` da suíte cria uma pasta de usuário temporária com as duas pastas vazias. Eles rodam no CI.
 
 - [ ] **Step 7: Rodar as seis suítes, uma por processo**
 
@@ -145,7 +145,7 @@ printf 'bench/%s/tests\n' splash161-2026-11 swift-uncensored-2026-11 stack-updat
   uv run --no-project --python 3.12 --with pytest --with pyyaml --with numpy --with jinja2 pytest -q
 ```
 
-Expected: 25, 62, 51, 63, 41 (27 deselected) e 78 (3 deselected) passed. A suíte `engine-updates` exige o submódulo carregado: `git submodule update --init`.
+Expected: 25, 62, 51, 63, 68 (6 deselected) e 78 (3 deselected) passed. A suíte `engine-updates` exige o submódulo carregado: `git submodule update --init`.
 
 - [ ] **Step 8: Commit**
 
@@ -266,7 +266,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 jobs:
   tests:
@@ -300,7 +300,7 @@ git push -u origin ci/test-suites
 gh pr create --base main --title "ci: run every test suite on each pull request"
 ```
 
-O corpo do PR lista a regressão corrigida, os 30 testes `rig` e as causas que cada mudança remove.
+O corpo do PR lista a regressão corrigida, os 9 testes `rig` e as causas que cada mudança remove.
 
 - [ ] **Step 4: Conferir o check `tests` no PR**
 
