@@ -63,7 +63,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer(404, {"error": {"message": f"model {body['model']} not found", "code": "model_not_found"}})
         time.sleep(s.delay)
         if self.path.endswith("/responses"):
-            return self.answer(200, sse_responses(body["model"]), "text/event-stream")
+            text, events = responses(body["model"])
+            if body.get("stream"):
+                return self.answer(200, text, "text/event-stream")
+            return self.answer(200, events[-1]["response"])     # Splash without `stream`; ChatGPT always streams
         if self.path.endswith("/embeddings"):
             return self.answer(200, {"object": "list", "model": body["model"], "usage": {"prompt_tokens": 1, "total_tokens": 1},
                                      "data": [{"object": "embedding", "index": 0, "embedding": [0.5]}]})
@@ -77,20 +80,22 @@ class Handler(BaseHTTPRequestHandler):
                           "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}})
 
 
-def sse_responses(model):
+def responses(model):
+    """The stream of the Responses API and its events. LiteLLM uses this API for ChatGPT, and for /v1/messages on Splash."""
+    answer = "cloud" if model.startswith("gpt-") else "ok"
     item = {"type": "message", "id": "m", "role": "assistant", "status": "completed",
-            "content": [{"type": "output_text", "text": "cloud", "annotations": []}]}
+            "content": [{"type": "output_text", "text": answer, "annotations": []}]}
     base = {"id": "resp_1", "object": "response", "created_at": 1, "model": model, "output": [], "status": "in_progress",
             "parallel_tool_calls": True, "tool_choice": "auto", "tools": [], "error": None, "incomplete_details": None,
             "instructions": None, "metadata": {}, "temperature": 1.0, "top_p": 1.0}
     done = {**base, "status": "completed", "output": [item],
             "usage": {"input_tokens": 1, "output_tokens": 1, "total_tokens": 2}}
     events = [{"type": "response.created", "response": base, "sequence_number": 0},
-              {"type": "response.output_text.delta", "item_id": "m", "output_index": 0, "content_index": 0, "delta": "cloud",
+              {"type": "response.output_text.delta", "item_id": "m", "output_index": 0, "content_index": 0, "delta": answer,
                "sequence_number": 1},
               {"type": "response.output_item.done", "output_index": 0, "item": item, "sequence_number": 2},
               {"type": "response.completed", "response": done, "sequence_number": 3}]
-    return "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events)
+    return "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events), events
 
 
 def free_port():
@@ -110,10 +115,11 @@ class Router:
     def __init__(self, port, splash, studio, cloud, state, log):
         self.port, self.splash, self.studio, self.cloud, self.state, self.log = port, splash, studio, cloud, state, log
 
-    def call(self, path, body=None, key=KEY):
+    def call(self, path, body=None, key=KEY, header="Authorization"):
         req = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}",
                                      data=None if body is None else json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
+                                     headers={"Content-Type": "application/json",
+                                              header: f"Bearer {key}" if header == "Authorization" else key})
         try:
             with urllib.request.urlopen(req, timeout=40) as r:
                 return r.status, r.read().decode(), dict(r.headers)
@@ -124,6 +130,12 @@ class Router:
         status, text, headers = self.call("/v1/chat/completions",
                                           {"model": model, "messages": [{"role": "user", "content": "private words"}], **extra})
         return status, (json.loads(text)["model"] if status == 200 else text), headers
+
+    def message(self, model, key=KEY, header="x-api-key", **extra):
+        """A request in the format of the Anthropic API."""
+        status, text, _ = self.call("/v1/messages", {"model": model, "max_tokens": 50, "messages": [
+            {"role": "user", "content": "private words"}], **extra}, key, header)
+        return status, (json.loads(text) if status == 200 and not extra.get("stream") else text)
 
 
 @pytest.fixture(scope="session")
@@ -278,6 +290,55 @@ def test_a_caller_cannot_send_the_chatgpt_login_to_a_server_of_its_choice(router
     assert router.splash.seen == [] and router.cloud.seen == []
 
 
+# --- /v1/messages, the Anthropic API
+
+
+@pytest.mark.parametrize("header", ["x-api-key", "Authorization"])
+def test_messages_answers_with_the_local_model(router, header):
+    status, answer = router.message("any", header=header)
+    assert status == 200, answer
+    assert (answer["model"], answer["content"][0]["text"]) == (FLASH, "ok")
+    assert router.cloud.seen == []
+
+
+def test_messages_goes_to_the_cloud_when_no_local_model_is_loaded(router):
+    router.splash.loaded = set()
+    status, answer = router.message("any")
+    assert status == 200, answer
+    assert (answer["model"], answer["content"][0]["text"]) == ("gpt-6.1-terra", "cloud")
+
+
+@pytest.mark.parametrize("name", ["local", "vision-local", "uncensored", "qwen-flash-next", "qwen4"])
+@pytest.mark.parametrize("status", [200, 503])
+def test_messages_with_a_local_name_never_reaches_the_cloud(router, name, status):
+    router.splash.loaded, router.splash.status = set(), status
+    assert router.message(name)[0] >= 400
+    assert router.cloud.seen == []
+
+
+def test_messages_streams(router):
+    status, text = router.message("any", stream=True)
+    events = [line[7:] for line in text.splitlines() if line.startswith("event: ")]
+    assert status == 200 and (events[0], events[-1]) == ("message_start", "message_stop"), text
+    assert FLASH in text and router.cloud.seen == []
+
+
+def test_messages_without_the_key_is_refused(router):
+    for key in ("", "sk-wrong"):
+        assert router.message("any", key=key)[0] in (400, 401, 403)
+    assert router.splash.seen == [] and router.cloud.seen == []
+
+
+@pytest.mark.parametrize("wrap", [lambda u: {"api_base": u}, lambda u: {"base_url": u}, lambda u: {"extra_body": {"api_base": u}},
+                                  lambda u: {"metadata": {"api_base": u}}, lambda u: {"litellm_metadata": {"api_base": u}},
+                                  lambda u: {"fallbacks": [{"model": "terra", "api_base": u}]}])
+@pytest.mark.parametrize("name", ["terra", "any"])
+def test_messages_cannot_send_the_login_to_a_server_of_the_caller(router, wrap, name):
+    router.splash.loaded = set()      # `any` would go to the cloud
+    assert router.message(name, **wrap(f"http://127.0.0.1:{router.studio.port}"))[0] >= 400
+    assert router.studio.seen == [] and router.cloud.seen == []
+
+
 def test_the_sandbox_hides_the_home_directory_and_blocks_the_network(live):
     code = ("import os,socket,sys\n"
             "def blocked(f):\n"
@@ -296,6 +357,7 @@ def test_the_sandbox_hides_the_home_directory_and_blocks_the_network(live):
 
 def test_the_log_has_no_prompt_and_no_secret(router):
     router.chat("any")
+    router.message("any")
     text = router.log.read_text()
     login = json.loads((router.state / "chatgpt" / "auth.json").read_text())
     for secret in ("private words", KEY, login["access_token"]):
