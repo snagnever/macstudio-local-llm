@@ -22,6 +22,12 @@ requests to `any-fast`. `any` waits in the queue of Splash.
 **Which model answered:** the `model` field of the answer has the real ID. The header
 `x-litellm-attempted-fallbacks` is `0` when the first model answered.
 
+**API formats:** OpenAI (`/v1/chat/completions`, `/v1/embeddings`) and Anthropic (`/v1/messages`). For Claude Code, set
+`ANTHROPIC_BASE_URL=http://mac-studio:4000` (without `/v1`), put the client key in `ANTHROPIC_AUTH_TOKEN`, and set each
+model variable to a name of the table, for example `local`. A `claude-*` name gives 400. `/v1/messages/count_tokens`
+gives 404 with a local model, because Splash does not have it. LiteLLM sends a `/v1/messages` request to `/v1/responses`
+of Splash.
+
 A benchmark does not use the router: it calls port 8585.
 
 ## Install
@@ -37,7 +43,7 @@ On the rig, from a copy of this directory. Each `sudo` command needs the passwor
 5. Publish to the tailnet (the command is in `/Applications/Tailscale.app/Contents/MacOS/Tailscale`):
 
    ```bash
-   for p in chat/completions embeddings models; do tailscale serve --bg --http=4000 --set-path=/v1/$p http://127.0.0.1:4000/v1/$p; done
+   for p in chat/completions messages embeddings models; do tailscale serve --bg --http=4000 --set-path=/v1/$p http://127.0.0.1:4000/v1/$p; done
    ```
 
    Do not publish all of `/v1`. LiteLLM also has administration routes there, such as `/v1/model/info` and
@@ -56,7 +62,7 @@ Then run `tools/scripts/rig-drivers/install.sh` of a version that has this direc
 | Code that a package runs during the installation | ready packages only (`--only-binary`) |
 | A program of the owner that replaces `uv` before the installation | root runs its own copy of `uv`, with a known hash |
 | A compromised package | own account without login, outside the group `staff`; code owned by root; a sandbox that hides `/Users` and lets the network reach only this Mac and port 443 |
-| Another device on the network | the router listens on `127.0.0.1`; Tailscale publishes three paths of `/v1`, no administration route; a key is necessary |
+| Another device on the network | the router listens on `127.0.0.1`; Tailscale publishes four paths of `/v1`, no administration route; a key is necessary |
 | A client that sends the ChatGPT login to its own server | LiteLLM refuses `api_base` in a request; a test covers five forms of it |
 | Private text in the log | the log has the route and the status, not the messages |
 
@@ -101,7 +107,8 @@ LiteLLM 1.114.2, Splash 1.8.2, Flash-Next with images, the real ChatGPT login:
 
 - every name of the table above answered with the expected model, except `qwen4` and the `heretic` names, whose server was
   off: they gave an error and did not use the cloud;
-- images, tool calls and streaming;
+- images, tool calls and streaming, in both API formats;
+- Claude Code with the model `local`: it read a file with its tool and answered;
 - 5 requests to `any-fast` at the same time: 4 on Flash-Next, 1 on Terra;
 - with Flash-Next stopped, `any` went to Terra and `light` to Luna; `local`, `vision-local` and `qwen-flash-next` gave an
   error;
