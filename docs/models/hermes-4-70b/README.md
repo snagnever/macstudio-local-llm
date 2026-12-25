@@ -66,7 +66,7 @@ None — blocked at prompt render. No speed probe, no soak. Dense 70B MLX at 6-b
 | Same error, on the very first line (latent — hasn't fired here) | **#2 — `bos_token` concat:** both branches open with `bos_token + '<|start_header_id|>…'`; if the render context leaves `bos_token` undefined → same error | Default it: `{%- if not bos_token is defined %}{% set bos_token = '<|begin_of_text|>' %}{% endif %}` (matches this build's `special_tokens_map.json`; no-op when LM Studio supplies it, so no double-BOS — verified exactly one `<|begin_of_text|>` in output) |
 | Template edit appears to have no effect | LM Studio **caches** the parsed template (`~/.lmstudio/.internal/model-index-cache.json`) and serves this as a virtual model (`nousresearch/hermes-4-70b` → `Hermes-4-70B-MLX-6bit`) | **Eject + reload** the model or restart the server; a plain "regenerate" keeps the stale cache. Only `chat_template.jinja` matters for MLX — the copy in `tokenizer_config.json` can be left alone |
 
-Also in the [reference troubleshooting section](../../local-llm-reference.md).
+Also in the [reference troubleshooting section](../../lm-studio-reference.md).
 
 ## Loading & memory
 - 57.3 GB weights — fits the ~80 GB weights+KV pairing rule only barely; treat as effectively sole-large-model.

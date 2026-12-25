@@ -24,7 +24,7 @@ loops on *structural markers* with **empty bodies** — a completely different s
 ## Why this model in particular gives it away
 
 In our lineup `gemma-4-26b-a4b` is the **"raw decode + tool-calling, no reasoning"** slot
-(see [`local-llm-reference.md`](../../local-llm-reference.md) — fast-coder row). It was **never trained
+(see [`lm-studio-reference.md`](../../lm-studio-reference.md) — fast-coder row). It was **never trained
 to emit a `thought`/reasoning channel.** So when you see it produce a `thought` channel header and
 nothing inside it, the model isn't reasoning badly — it's being *wrapped* in a harmony/gpt-oss-style
 channel template it has no learned behavior for. It parrots the header it was handed, has nothing to

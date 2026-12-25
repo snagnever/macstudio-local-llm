@@ -1,6 +1,6 @@
 # Qwen3.6-35B-A3B
 
-> **Status: 🟢 DAILY DRIVER — fast generalist / MoE middle ground** (`@6bit` fully benched).
+> **Status: 🔵 MEASURED, not in use. Fast generalist / MoE middle ground of the LM Studio models** (`@6bit` fully benched).
 > `@8bit` variant: ⏸ quant A/B pending (Phase 2 #9).
 > The rig's "goldilocks middle": thinking-mode reasoning at MoE speed — between `qwen/qwen3-coder-next` (agentic) and `qwen3.6-27b` (knowledge), dominating neither slot.
 > Last updated: 2026-07-05
@@ -25,7 +25,7 @@
 
 | API id | Source repo | Format | Quant | Disk | Runtime | Status | Notes |
 |---|---|---|---|---|---|---|---|
-| `qwen3.6-35b-a3b@6bit` | [mlx-community/Qwen3.6-35B-A3B-6bit](https://huggingface.co/mlx-community/Qwen3.6-35B-A3B-6bit) | MLX safetensors | 6-bit (mlx-vlm 0.4.4 conversion) | 29.09 GB | LM Studio MLX | 🟢 **DAILY DRIVER** | Full Phase 1 suite + LCB backfill + T-Bench 2.0 benched |
+| `qwen3.6-35b-a3b@6bit` | [mlx-community/Qwen3.6-35B-A3B-6bit](https://huggingface.co/mlx-community/Qwen3.6-35B-A3B-6bit) | MLX safetensors | 6-bit (mlx-vlm 0.4.4 conversion) | 29.09 GB | LM Studio MLX | 🔵 **MEASURED** | Full Phase 1 suite + LCB backfill + T-Bench 2.0 benched |
 | `qwen3.6-35b-a3b@8bit` | [mlx-community/Qwen3.6-35B-A3B-8bit](https://huggingface.co/mlx-community/Qwen3.6-35B-A3B-8bit) | MLX safetensors | 8-bit (mlx-vlm 0.4.4 conversion) | 37.75 GB | LM Studio MLX | ⏸ **Pending quant A/B (Phase 2 #9)** | Same weights, heavier quant — does it close the knowledge gap to `qwen3.6-27b`? All benches TBD |
 | `qwen3.6-35b-a3b-mtp` | [unsloth/Qwen3.6-35B-A3B-MTP-GGUF](https://huggingface.co/unsloth/Qwen3.6-35B-A3B-MTP-GGUF) | GGUF | UD-Q6_K_XL | 32.61 GB | LM Studio llama.cpp | ⚗️ **speed study only** | Not a quality candidate — benched only to isolate Draft MTP speculative decoding (see [Draft MTP tuning](#draft-mtp-speculative-decoding--speed-tuning-2026-07-10)). MLX `@6bit` stays the pick |
 
@@ -54,7 +54,7 @@
 | Wall-clock, full Phase 1 suite | ~14.7 h (~6.5 h of it GPQA thinking spirals) — vs 37.6 h for 27b dense, 1.9 h for coder-next |
 
 Context: ~4.5× faster than `qwen3.6-27b` dense (20 t/s), faster than `coder-next` (68–70 t/s), slower than `gemma-4-26b-a4b@4bit` (100–106 t/s).
-Source: [local-llm-reference.md § Performance Expectations](../local-llm-reference.md), [testing-plan.md § Effective throughput](../testing-plan.md), [M4 notes](../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md).
+Source: [lm-studio-reference.md § Performance Expectations](../lm-studio-reference.md), [testing-plan.md § Effective throughput](../testing-plan.md), [M4 notes](../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md).
 
 ### Draft MTP (speculative decoding) — speed tuning (2026-07-10)
 
@@ -127,7 +127,7 @@ Plans: [2026-05-22-livecodebench-phase-1.md](../../bench/lcb-phase1/plan.md) · 
 
 ## Client configuration
 - Model ids: `qwen3.6-35b-a3b@6bit` / `qwen3.6-35b-a3b@8bit` (LM Studio `/v1` endpoint, port 1234 — use the strings `GET /v1/models` returns verbatim).
-- OpenCode: registered as `qwen3.6-35b-a3b` with `"tools": true` ([reference config](../local-llm-reference.md#client-configurations)).
+- OpenCode: registered as `qwen3.6-35b-a3b` with `"tools": true` ([reference config](../lm-studio-reference.md#client-configurations)).
 - Sampling: vendor recommends `temperature=1.0, top_p=0.95, top_k=20, presence_penalty=1.5` for thinking tasks; local benches ran `temp=0, seed=42` for reproducibility.
 - Tool calling works natively through LM Studio's parser (jdhodges 97.5 %) and through the Harbor/terminus-2 chain (T-Bench thinking-format guard passed) — no template surgery needed.
 

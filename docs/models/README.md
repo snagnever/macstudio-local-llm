@@ -2,20 +2,28 @@
 
 Per-model deep dives for every model with local experience on this rig (Mac Studio M4 Max, 128 GB unified — see [machine-configuration.md](../machine-configuration.md)). Each card combines **official source documentation** (fetched from HuggingFace / upstream, with source links) and **local experience** (measured benchmarks, throughput, feasibility verdicts, bugs found + patches, client configs, memory math).
 
-**Relationship to other docs:** these cards are the per-model deep dive. [local-llm-reference.md](../local-llm-reference.md) remains the daily cheat-sheet (what to load for which task). [M4_MAX_128GB_NOTES.md](../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md) is the append-only benchmark log the cards cite as ground truth.
+**Relationship to other docs:** these cards are the per-model deep dive. [official-drivers.md](../official-drivers.md) is the only source for the models that the rig uses, and [local-llm-reference.md](../local-llm-reference.md) tells how to connect to them. [M4_MAX_128GB_NOTES.md](../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md) is the append-only benchmark log the cards cite as ground truth.
 
 ## Verdict at a glance
 
-### Active lineup (daily drivers + roles)
+### In use
+
+The drivers have more slots than this table. Read [official-drivers.md](../official-drivers.md).
+
 | Model | Status | Role | HumanEval | LCB v6 | T-Bench | eff t/s | Disk | In memory after load | Runtime |
 |---|---|---|---|---|---|---|---|---|---|
-| [qwen3-coder-next](qwen3-coder-next.md) | 🟢 DAILY DRIVER | **Agent** (T-Bench #1) | 89% | 84% | **32.6%** | 55.8 | 64.76 GB (6-bit) | not recorded | MLX |
 | [qwen3.8-flash-next](qwen3.8-flash-next.md) | 🟢 DAILY DRIVER | **Responsiveness default** — Swift 1.5 GGUF `IQ4_XS` (ukisai) with a `Q8_0` n-gram table on Splash 1.8.2 (Splash driver since 2026-11-12, this pair since 2026-12-17), port 8585: T_turno 5.6 s @256K; on 1.7.8, a pair of Claude Code sessions 22% faster than in sequence; on 1.7.7, T_turno 5.9 s @32K / 6.1 s @128K / 6.1 s @256K, two 256K sessions without memory wait, 4-hour agent load stable on 1.6.1. Rollback: Splash 1.7.8 with the ukisai pack, or Swift 1.5 MLX on mlx-serve 26.10.1, port 11234. Terminal-Bench 2.1 not measured on this stack. | — | — | — | — | 123.3 GB | 71.6 GB | Splash 1.8.2 |
-| [qwen3.6-27b](qwen3.6-27b.md) | 🟢 DAILY DRIVER | **Planning / knowledge** (85.8% avg, top of rig) | 93% | 88% | 31.5% | 16.2 | 22.80 GB | not recorded | MLX |
-| [gemma-4-26b-a4b](gemma-4-26b-a4b/README.md) | 🟢 DAILY DRIVER | **Code** (@6bit LCB 88%, ties 27b; @4bit fastest on rig) | 97–98% | **88%** @6bit / 76% @4bit | 21.3 / 20.2% | 66.6 / **80.7** | 21.81 / 15.64 GB | not recorded | MLX |
-| [qwen3.6-35b-a3b](qwen3.6-35b-a3b.md) | 🟢 DAILY DRIVER | Fast generalist (@8bit quant A/B pending) | 87% | 82% | 28.1% | 71.4 | 29.09 GB (6-bit) | not recorded | MLX |
-| [gemma-4-e4b](gemma-4-e4b.md) | 🟡 NICHE | Tiny / FIM / quick tool-calls (⚠ MATH 14%) | 91% | 74% | 4.5% | 62.9 | 8.97 GB | not recorded | MLX |
 | [nomic-embed-text-v1.5](nomic-embed-text-v1.5.md) | 🟢 ACTIVE | Embeddings for RAG (un-benched by design) | — | — | — | — | 84 MB | not recorded | GGUF |
+
+### Measured on LM Studio, not in use
+
+| Model | Status | Role | HumanEval | LCB v6 | T-Bench | eff t/s | Disk | In memory after load | Runtime |
+|---|---|---|---|---|---|---|---|---|---|
+| [qwen3-coder-next](qwen3-coder-next.md) | 🔵 MEASURED, not in use | **Agent** (T-Bench #1) | 89% | 84% | **32.6%** | 55.8 | 64.76 GB (6-bit) | not recorded | MLX |
+| [qwen3.6-27b](qwen3.6-27b.md) | 🔵 MEASURED, not in use | **Planning / knowledge** (85.8% avg, top of rig) | 93% | 88% | 31.5% | 16.2 | 22.80 GB | not recorded | MLX |
+| [gemma-4-26b-a4b](gemma-4-26b-a4b/README.md) | 🔵 MEASURED, not in use | **Code** (@6bit LCB 88%, ties 27b; @4bit fastest on rig) | 97–98% | **88%** @6bit / 76% @4bit | 21.3 / 20.2% | 66.6 / **80.7** | 21.81 / 15.64 GB | not recorded | MLX |
+| [qwen3.6-35b-a3b](qwen3.6-35b-a3b.md) | 🔵 MEASURED, not in use | Fast generalist (@8bit quant A/B pending) | 87% | 82% | 28.1% | 71.4 | 29.09 GB (6-bit) | not recorded | MLX |
+| [gemma-4-e4b](gemma-4-e4b.md) | 🔵 MEASURED, not in use | Tiny / FIM / quick tool-calls (⚠ MATH 14%) | 91% | 74% | 4.5% | 62.9 | 8.97 GB | not recorded | MLX |
 
 ### Tested, parked
 | Model | Status | Why | Headline | Disk | In memory after load | Runtime |
@@ -59,7 +67,7 @@ Model-specific patches live in each card's Known issues section. These span mode
 
 ## Conventions
 - **Size:** every card states the weight size on disk and in memory after loading. The rule and the measure are in [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory). "Resident" marks an older record with another measure.
-- **Badges:** 🟢 DAILY DRIVER / GO / ACTIVE · 🟡 GO (marginal) / DEMOTED / NICHE / CONSTRAINED · 🔴 NO-GO / BLOCKED · ⚫ REMOVED · ⚪ PLANNED
+- **Badges:** 🟢 DAILY DRIVER (only a model of [official-drivers.md](../official-drivers.md)) / GO / ACTIVE · 🔵 MEASURED, not in use · 🟡 GO (marginal) / DEMOTED / NICHE / CONSTRAINED · 🔴 NO-GO / BLOCKED · ⚫ REMOVED · ⚪ PLANNED
 - **Bench config** unless noted: temp=0, seed=42, ctx 32,768; n=100 (HumanEval/MMLU/MATH/DROP/GPQA), n=50 (LCB v6; regraded 2026-10-14 with the official import prelude, see [regrade](../../bench/lcb-regrade-2026-10/results/regrade-summary.md) — earlier LCB numbers were 6–28 pp low), n=40 (jdhodges), n=12 (Veerman). "eff t/s" = effective throughput in the ops-agent scenario harness.
 - **Provenance:** every local number traces to a repo file; every official spec traces to a fetched URL; vendor claims are labeled *vendor*. Variants name their exact source repo (author/name on HF) — conversion-level quirks attach to the source repo, not the vendor.
 - **Pinned HF revisions:** each card's Variants section records the HF commit sha of the local snapshot (short sha linked to the full commit tree) plus the download date. Method: LM Studio stores no revision metadata, so pinning is established by cross-referencing local weight-file mtimes against the HF API's `sha`/`lastModified` — when no upstream commit postdates the download, local snapshot = that sha (verified 2026-07-06 for all 18 on-disk source repos). If a converter later force-pushes, re-verify before trusting the pin.

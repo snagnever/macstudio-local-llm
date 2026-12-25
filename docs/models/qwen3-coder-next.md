@@ -1,6 +1,6 @@
 # Qwen3-Coder-Next (80B-A3B)
 
-> **Status: 🟢 DAILY DRIVER — Agent role winner.**
+> **Status: 🔵 MEASURED, not in use. Agent role winner of the LM Studio models.**
 > Terminal-Bench 2.0 **32.6 %** — #1 on rig, measured 2026-05-29 (vendor claims 36.2 %). Default model for OpenCode / Cline / OpenClaw / Claude Code agentic loops.
 > Last updated: 2026-07-05
 
@@ -11,13 +11,13 @@
 | Vendor / base model | [Qwen/Qwen3-Coder-Next](https://huggingface.co/Qwen/Qwen3-Coder-Next) | HF card (fetched 2026-07-05) |
 | Parameters | 80B total MoE / 3B active (79B non-embedding, hidden dim 2048) | HF card |
 | Architecture | `qwen3_next` — 48 layers, hybrid: 12 × (3 × (Gated DeltaNet → MoE) → 1 × (Gated Attention → MoE)); 512 experts / 10 active + 1 shared, expert dim 512 | HF card |
-| Attention | Hybrid: Gated Attention (16 Q-heads, 2 KV-heads) + Gated DeltaNet (32 V-heads, 16 QK-heads); `full_attention_interval: 4` → only 12 of 48 layers keep a growing KV cache | HF card + [reference doc](../local-llm-reference.md#two-resident-pair-context-math) |
-| Native context | 262,144 tokens; 1M with YaRN per [reference doc](../local-llm-reference.md) *(YaRN extension not stated on fetched card)* | HF card / local docs |
+| Attention | Hybrid: Gated Attention (16 Q-heads, 2 KV-heads) + Gated DeltaNet (32 V-heads, 16 QK-heads); `full_attention_interval: 4` → only 12 of 48 layers keep a growing KV cache | HF card + [reference doc](../lm-studio-reference.md#two-resident-pair-context-math) |
+| Native context | 262,144 tokens; 1M with YaRN per [reference doc](../lm-studio-reference.md) *(YaRN extension not stated on fetched card)* | HF card / local docs |
 | License | Apache 2.0 | HF card |
 | Reasoning | **Non-thinking only** — does not generate `<think></think>` blocks; single-pass by design (harness logs `think=0` on every response) | HF card + [M4 notes](../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md) |
 | Tool calling | ✓ — trained for Claude Code / Qwen Code / Cline (card also lists Coder, Kilo, Trae scaffolds) | HF card |
 | Vendor sampling | `temperature=1.0, top_p=0.95, top_k=40` | HF card |
-| Vendor claims | SWE-bench Verified 70.6 %, SWE-bench Pro 44.3 %, Terminal-Bench 2.0 36.2 % *(vendor — T-Bench reproduced locally at 32.6 %, see below)*; SWE-rebench Pass@5 64.6 % *(vendor, as cited in [reference doc pros/cons](../local-llm-reference.md#detailed-proscons) — not on the fetched card)* | HF card + local docs |
+| Vendor claims | SWE-bench Verified 70.6 %, SWE-bench Pro 44.3 %, Terminal-Bench 2.0 36.2 % *(vendor — T-Bench reproduced locally at 32.6 %, see below)*; SWE-rebench Pass@5 64.6 % *(vendor, as cited in [reference doc pros/cons](../lm-studio-reference.md#detailed-proscons) — not on the fetched card)* | HF card + local docs |
 
 ## Variants on this rig
 
@@ -31,7 +31,7 @@
 **Pinned HF revisions** (verified 2026-07-06 via HF API: no upstream commits since download → local snapshot = current `main`): 6-bit: [`6b4712e`](https://huggingface.co/lmstudio-community/Qwen3-Coder-Next-MLX-6bit/tree/6b4712e5519c7a7c5612992c5fca1608f42a14c2) (downloaded 2026-05-16) · 4-bit: [`03cba26`](https://huggingface.co/lmstudio-community/Qwen3-Coder-Next-MLX-4bit/tree/03cba26036330b7553d252c1f3fb899f16cc5ea5) (downloaded 2026-04-28).
 
 ## Architecture & spec notes
-- Hybrid linear-attention design is why its long context is cheap: with `full_attention_interval: 4`, only **12 of 48** layers grow a KV cache (the other 36 are Gated DeltaNet with constant recurrent state), at just **2 KV heads × head_dim 256**. KV at 128k is only ~3.3 GB — far cheaper than any dense model on the rig. Details: [reference doc § Two-Resident Pair context math](../local-llm-reference.md#two-resident-pair-context-math).
+- Hybrid linear-attention design is why its long context is cheap: with `full_attention_interval: 4`, only **12 of 48** layers grow a KV cache (the other 36 are Gated DeltaNet with constant recurrent state), at just **2 KV heads × head_dim 256**. KV at 128k is only ~3.3 GB — far cheaper than any dense model on the rig. Details: [reference doc § Two-Resident Pair context math](../lm-studio-reference.md#two-resident-pair-context-math).
 - 512-expert MoE with 10 active + 1 shared expert; 3B active params is why an 80B model decodes at ~68–70 t/s on this rig.
 - **Zero thinking tokens by design** — the single-pass architecture is a deliberate trade: it caps GPQA-style reasoning (37 %) but makes agentic loops fast and token-cheap (full Phase 1 suite in 1.9 h vs 27b's 37.6 h).
 - MLX 6-bit conversion by the LM Studio team using `mlx_lm` (version not stated on card), safetensors BF16/U32, 64.7 GB per card / 64.76 GB on disk.
@@ -47,7 +47,7 @@
 | Memory | 64.76 GB weights; wired peaked 88 GB with KV during Phase 1, swap flat at 66–68 MB |
 | Wall-clock, full Phase 1 suite | **1.9 h** (19× faster than `qwen3.6-27b` dense) |
 
-Sources: [reference doc § Performance Expectations](../local-llm-reference.md#performance-expectations-verified-on-this-rig), [testing-plan.md](../testing-plan.md) throughput matrix, [M4 notes](../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md).
+Sources: [reference doc § Performance Expectations](../lm-studio-reference.md#performance-expectations-verified-on-this-rig), [testing-plan.md](../testing-plan.md) throughput matrix, [M4 notes](../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md).
 4-bit variant throughput: ⏳ TBD (Phase 2 #8) — quality delta vs 6-bit is estimated (~3–4 pp), not measured.
 
 ## Quality benchmarks (measured)
@@ -71,7 +71,7 @@ Raw data: `tools/local-llm-bench-m4-32gb/benchmarks/runs/*_qwen_qwen3-coder-next
 
 ## Feasibility & verdict
 
-- **Agent role winner — 🟢 DAILY DRIVER.** Confirmed twice: Phase 2 could not displace it (Gemma `@4bit` codes well but its knowledge floor is too low for general agentic use), and Terminal-Bench 2.0 (2026-05-29) put it **#1 on the rig at 32.6 %**.
+- **Agent role winner of the LM Studio models.** Confirmed twice: Phase 2 could not displace it (Gemma `@4bit` codes well but its knowledge floor is too low for general agentic use), and Terminal-Bench 2.0 (2026-05-29) put it **#1 on the rig at 32.6 %**.
 - `qwen3.6-27b` dense is only 1.1 pp behind on T-Bench (31.5 %) but 6× slower decode (~20 vs ~68 t/s) — in high-turn-count agentic loops the speed advantage compounds, so coder-next wins the speed-adjusted trade-off.
 - **Not the quality king:** switch to `qwen3.6-27b` for single hard questions (knowledge avg 85.8 vs 73.8), and `gemma-4-31b` holds the one-shot LCB lead (90 % vs 84 %, regraded; `27b` and `26b@6bit` 88 %). Those leads do **not** transfer to agentic shell.
 - **Vendor honesty check:** 32.6 % measured vs 36.2 % claimed is a 3.6 pp gap, consistent with MLX 6-bit quant cost — the vendor's agentic-default branding is honest.
@@ -83,7 +83,7 @@ Plans: [2026-05-22-livecodebench-phase-1.md](../../bench/lcb-phase1/plan.md) · 
 
 | Symptom | Cause | Fix / status |
 |---|---|---|
-| Malformed tool calls in OpenCode/Cline/OpenClaw at long context | Degrades past ~32k ctx | Drop context to ≤ 32k and retry; verify `"tools": true` in client config. See [Troubleshooting](../local-llm-reference.md#troubleshooting) |
+| Malformed tool calls in OpenCode/Cline/OpenClaw at long context | Degrades past ~32k ctx | Drop context to ≤ 32k and retry; verify `"tools": true` in client config. See [Troubleshooting](../lm-studio-reference.md#troubleshooting) |
 | KV cache grows fast in long agent loops | Unbounded context reservation was the root cause of past queue stalls | **Always cap context length at load time** (65,536 for agent loops) |
 | GPQA / grad-level reasoning floor (37 %) | Zero thinking tokens by design — single-pass | Not a bug; route hard reasoning to `qwen3.6-27b` |
 | Queue stalls when paired with a second large model | 6-bit + 27b = 87.6 GB breaks the ~80 GB rule | JIT swap, or pair the **4-bit** variant instead |
@@ -102,7 +102,7 @@ Plans: [2026-05-22-livecodebench-phase-1.md](../../bench/lcb-phase1/plan.md) · 
 | `coder-next@6bit` + `qwen3.6-35b-a3b@6bit` | 93.8 GB | ❌ Risky — near the practical ceiling |
 
 - **Big repo in the window?** Its hybrid layers make long context the cheap one: push coder-next to 131,072 (~3.3 GB KV) and keep the paired model at 32–64k.
-- Why pair at 4-bit: dropping the coder to 4-bit costs an estimated ~3–4 pp agentic quality and buys ~14 GB shared KV headroom. Full math: [reference doc § Loading Strategy](../local-llm-reference.md#loading-strategy).
+- Why pair at 4-bit: dropping the coder to 4-bit costs an estimated ~3–4 pp agentic quality and buys ~14 GB shared KV headroom. Full math: [reference doc § Loading Strategy](../lm-studio-reference.md#loading-strategy).
 
 ## Client configuration
 
@@ -140,7 +140,7 @@ aider --openai-api-base http://<lm-studio-host>:1234/v1 \
       --model openai/qwen/qwen3-coder-next
 ```
 
-**Cline / Roo Code:** API Provider → LM Studio → Base URL `http://<lm-studio-host>:1234`, select `qwen/qwen3-coder-next`. Full snippets (incl. Claude Code and Continue.dev): [reference doc § Client Configurations](../local-llm-reference.md#client-configurations).
+**Cline / Roo Code:** API Provider → LM Studio → Base URL `http://<lm-studio-host>:1234`, select `qwen/qwen3-coder-next`. Full snippets (incl. Claude Code and Continue.dev): [reference doc § Client Configurations](../lm-studio-reference.md#client-configurations).
 
 ## External links
 - Vendor: https://huggingface.co/Qwen/Qwen3-Coder-Next

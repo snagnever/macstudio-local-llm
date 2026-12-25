@@ -1,6 +1,6 @@
 # Gemma-4-26B-A4B (it)
 
-> **Status: 🟢 DAILY DRIVER — Code role winner.**
+> **Status: 🔵 MEASURED, not in use. Code role winner of the LM Studio models.**
 > `@6bit` scores **88 %** on LiveCodeBench, tied with `qwen3.6-27b` and 2 pp under `gemma-4-31b` (90 %) after the [LCB regrade 2026-10-14](../../../bench/lcb-regrade-2026-10/results/regrade-summary.md); `@4bit` is the fastest model on the rig (**100+ gen t/s**). Both quants resident-friendly; `@6bit` is the ⭐ recommended pairing partner for `coder-next@4bit`.
 > Last updated: 2026-07-05
 
@@ -9,7 +9,7 @@
 | Field | Value | Source |
 |---|---|---|
 | Vendor / base model | [google/gemma-4-26b-a4b-it](https://huggingface.co/google/gemma-4-26b-a4b-it) | HF card (fetched 2026-07-05) |
-| Parameters | 25.2B total MoE / 3.8B active (marketed as 26B-A4B; local lineup uses 26B/4B) | HF card + [reference lineup](../../local-llm-reference.md#the-model-lineup) |
+| Parameters | 25.2B total MoE / 3.8B active (marketed as 26B-A4B; local lineup uses 26B/4B) | HF card + [reference lineup](../../lm-studio-reference.md#the-model-lineup) |
 | Architecture | 30 layers; 128 experts, 8 active + 1 shared; hybrid attention — 1024-token sliding window + global-attention layers; unified K/V + Proportional RoPE | HF card |
 | Native context | 256K tokens | HF card |
 | License | Apache 2.0 (per HF card fetch 2026-07-05) | HF card |
@@ -23,19 +23,19 @@
 
 | API id | Source repo | Format | Quant | Disk | Runtime | Status | Notes |
 |---|---|---|---|---|---|---|---|
-| `gemma-4-26b-a4b-it-mlx@4bit` | [lmstudio-community/gemma-4-26B-A4B-it-MLX-4bit](https://huggingface.co/lmstudio-community/gemma-4-26B-A4B-it-MLX-4bit) | MLX | 4-bit (LM Studio team, `mlx_vlm` conversion) | 15.64 GB | LM Studio MLX | 🟢 **DAILY DRIVER** | Fastest model on rig (100–106 gen t/s); coding/tool-calling ties @6bit, hard-bench tax (LCB −14 pp) |
-| `gemma-4-26b-a4b-it-mlx@6bit` | [lmstudio-community/gemma-4-26B-A4B-it-MLX-6bit](https://huggingface.co/lmstudio-community/gemma-4-26B-A4B-it-MLX-6bit) | MLX | 6-bit (LM Studio team, `mlx_vlm` conversion) | 21.81 GB | LM Studio MLX | 🟢 **DAILY DRIVER** | Family flagship; LCB 88 % (regraded; ties 27b); Code-role winner in the [recommended stack](../../local-llm-reference.md#recommended-stack--planning--code--agent) |
+| `gemma-4-26b-a4b-it-mlx@4bit` | [lmstudio-community/gemma-4-26B-A4B-it-MLX-4bit](https://huggingface.co/lmstudio-community/gemma-4-26B-A4B-it-MLX-4bit) | MLX | 4-bit (LM Studio team, `mlx_vlm` conversion) | 15.64 GB | LM Studio MLX | 🔵 **MEASURED** | Fastest model on rig (100–106 gen t/s); coding/tool-calling ties @6bit, hard-bench tax (LCB −14 pp) |
+| `gemma-4-26b-a4b-it-mlx@6bit` | [lmstudio-community/gemma-4-26B-A4B-it-MLX-6bit](https://huggingface.co/lmstudio-community/gemma-4-26B-A4B-it-MLX-6bit) | MLX | 6-bit (LM Studio team, `mlx_vlm` conversion) | 21.81 GB | LM Studio MLX | 🔵 **MEASURED** | Family flagship; LCB 88 % (regraded; ties 27b); Code-role winner in the [recommended stack](../../lm-studio-reference.md#recommended-stack--planning--code--agent) |
 
 **In memory after loading:** not recorded. Measure: [AGENTS.md](../../../AGENTS.md#weight-size-on-disk-and-in-memory).
 
 **Pinned HF revisions** (verified 2026-07-06 via HF API: no upstream commits since download → local snapshot = current `main`): @4bit: [`3af5252`](https://huggingface.co/lmstudio-community/gemma-4-26B-A4B-it-MLX-4bit/tree/3af5252ed1e675e6bba9be8cc3087bc00920799c) (downloaded 2026-05-17) · @6bit: [`fd6c729`](https://huggingface.co/lmstudio-community/gemma-4-26B-A4B-it-MLX-6bit/tree/fd6c729deddbd6211b37be13f2a42ef2603b3b56) (downloaded 2026-05-17).
 
-Both quants advertise `vision: true` and `trainedForToolUse: true` in LM Studio model metadata ([reference lineup](../../local-llm-reference.md#the-model-lineup)). Model ids above are exactly what `GET /v1/models` returns — use verbatim; `lmstudio-community/...` paths will 404.
+Both quants advertise `vision: true` and `trainedForToolUse: true` in LM Studio model metadata ([reference lineup](../../lm-studio-reference.md#the-model-lineup)). Model ids above are exactly what `GET /v1/models` returns — use verbatim; `lmstudio-community/...` paths will 404.
 
 ## Architecture & spec notes
 
 - **MoE 26B total / 4B active** — near-dense-27B quality at MoE decode cost; 100+ t/s at 4-bit is why it beats every dense model on throughput.
-- **Sliding-window attention (window 1024) on 25 of 30 layers** — those layers' KV is capped regardless of context. Only **5 `full_attention` layers** grow, at 8 KV heads × head_dim 256. KV grows unusually slowly → this is the rig's best *pairing* model (see [Loading & memory](#loading--memory) and the [two-resident pair context math](../../local-llm-reference.md#two-resident-pair-context-math)).
+- **Sliding-window attention (window 1024) on 25 of 30 layers** — those layers' KV is capped regardless of context. Only **5 `full_attention` layers** grow, at 8 KV heads × head_dim 256. KV grows unusually slowly → this is the rig's best *pairing* model (see [Loading & memory](#loading--memory) and the [two-resident pair context math](../../lm-studio-reference.md#two-resident-pair-context-math)).
 - **No-reasoning model.** It never emits thinking tokens; instead it writes long, exhaustive code (often re-deriving full helpers), which is what drives its LCB truncations — a different failure profile from Qwen thinking-spirals ([M4 notes §11](../../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md)). Never wrap it in a reasoning/harmony template — see [Known issues](#known-issues--fixes).
 - MLX conversions by the LM Studio team via `mlx_vlm` (community model program; vision-capable conversion path), per both HF conversion cards (fetched 2026-07-05).
 
@@ -51,7 +51,7 @@ Phase 2 throughput sweep, ops-agent scenario headline ([M4 notes Phase 2 table](
 | T-Bench per-task mean | 10.8 min | 9.7 min |
 
 Context: `@4bit` is the **fastest model benched on this rig** — beats every Phase 1 model and even the 4B-dense `gemma-4-e4b` (70.9 gen t/s), because MLX optimises MoE A4B routing well. `@6bit` is ~4× faster than `qwen3.6-27b` dense (20 t/s).
-Source: [M4_MAX_128GB_NOTES.md § Phase 2 results](../../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md), [reference performance table](../../local-llm-reference.md#performance-expectations-verified-on-this-rig).
+Source: [M4_MAX_128GB_NOTES.md § Phase 2 results](../../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md), [reference performance table](../../lm-studio-reference.md#performance-expectations-verified-on-this-rig).
 
 ## Quality benchmarks (measured)
 
@@ -83,7 +83,7 @@ Raw data: `tools/local-llm-bench-m4-32gb/benchmarks/runs/` incl. canonical `live
 
 ## Role & verdict
 
-- **Code role winner** in the [recommended stack](../../local-llm-reference.md#recommended-stack--planning--code--agent): `@6bit` for single-shot algorithm problems, isolated edits, code-generation peak — quality *and* speed (88 %, 80.8 t/s; `31b` scores 90 % at 13.7 t/s).
+- **Code role winner** in the [recommended stack](../../lm-studio-reference.md#recommended-stack--planning--code--agent): `@6bit` for single-shot algorithm problems, isolated edits, code-generation peak — quality *and* speed (88 %, 80.8 t/s; `31b` scores 90 % at 13.7 t/s).
 - **Fast-coder slot:** `@4bit` when raw decode + tool-calling matter and the last 12 pp of LCB doesn't.
 - **Fast generalist peer** to `qwen3.6-35b-a3b@6bit` for non-vision work; strict winner if vision is needed.
 - **Not** the agentic default (T-Bench ~11 pp behind `coder-next`) and **not** the knowledge generalist (no Gemma comes within 7 pp of `qwen3.6-27b`'s knowledge avg).
@@ -93,14 +93,14 @@ Raw data: `tools/local-llm-bench-m4-32gb/benchmarks/runs/` incl. canonical `live
 
 | Symptom | Cause | Fix / status |
 |---|---|---|
-| Emits raw `<|channel>thought <channel|>` markers in an empty loop, never answers (seen on `@6bit` in Hermes) | Client wraps this **no-reasoning** model in a harmony/channel reasoning template it was never trained for → empty `thought` loop; markers leak because the tokenizer splits `<|channel|>` into plain text. **Not the quant.** | Disable the reasoning format for this model (plain/none) — fixes most cases. Verify the build: `tok.encode("<|channel|>")` must be **one** id, not 4–5 (else the conversion lacks the special tokens — re-pull or patch tokenizer config); update `mlx-lm` as third tier. Localize: clean via `mlx_lm.generate` CLI but broken in client → client wrapper. Full writeup: [gemma-4-channel-token-leak-writeup.md](channel-token-leak-writeup.md); summary in [reference troubleshooting](../../local-llm-reference.md#troubleshooting) |
+| Emits raw `<|channel>thought <channel|>` markers in an empty loop, never answers (seen on `@6bit` in Hermes) | Client wraps this **no-reasoning** model in a harmony/channel reasoning template it was never trained for → empty `thought` loop; markers leak because the tokenizer splits `<|channel|>` into plain text. **Not the quant.** | Disable the reasoning format for this model (plain/none) — fixes most cases. Verify the build: `tok.encode("<|channel|>")` must be **one** id, not 4–5 (else the conversion lacks the special tokens — re-pull or patch tokenizer config); update `mlx-lm` as third tier. Localize: clean via `mlx_lm.generate` CLI but broken in client → client wrapper. Full writeup: [gemma-4-channel-token-leak-writeup.md](channel-token-leak-writeup.md); summary in [reference troubleshooting](../../lm-studio-reference.md#troubleshooting) |
 | LCB/hard-problem truncation at 32k cap | Writes long, exhaustive code (no thinking channel to spiral, but re-derives full helpers) | Raise `--max-tokens` to 65,536 for LCB-class tasks; expect modest recovery (~+2 pp) — most 32k truncations are real model limits (Step B) |
 
 ## Loading & memory
 
-- Alone: `@4bit` 15.64 GB / `@6bit` 21.81 GB — tons of headroom either way ([memory math](../../local-llm-reference.md#loading-strategy)).
+- Alone: `@4bit` 15.64 GB / `@6bit` 21.81 GB — tons of headroom either way ([memory math](../../lm-studio-reference.md#loading-strategy)).
 - **KV-cheap by design:** only 5 of 30 layers grow KV (sliding window caps the other 25) → ~2.9 GB at 65k fp16, ~5.6 GB at 131k.
-- **⭐ Recommended two-resident config: `coder-next@4bit` (~44 GB) + `gemma-4-26b-a4b@6bit` (21.8 GB) ≈ 66 GB weights.** Both at 65,536 ctx → ~70.5 GB total, ~10 GB slack under the 80 GB rule. Push the coder to 131k if needed (~74 GB); don't set 262k on both (~83 GB, over the line). Full table: [two-resident pair context math](../../local-llm-reference.md#two-resident-pair-context-math).
+- **⭐ Recommended two-resident config: `coder-next@4bit` (~44 GB) + `gemma-4-26b-a4b@6bit` (21.8 GB) ≈ 66 GB weights.** Both at 65,536 ctx → ~70.5 GB total, ~10 GB slack under the 80 GB rule. Push the coder to 131k if needed (~74 GB); don't set 262k on both (~83 GB, over the line). Full table: [two-resident pair context math](../../lm-studio-reference.md#two-resident-pair-context-math).
 - Avoid `coder-next@6bit` (64.76 GB) + `@4bit` = 80.4 GB — at the rule *before* KV; the historical queue-stall combo.
 - Also viable: `@6bit` + `qwen3.6-27b` ≈ 44.6 GB (code + planning day, no agent loops).
 
@@ -110,7 +110,7 @@ Raw data: `tools/local-llm-bench-m4-32gb/benchmarks/runs/` incl. canonical `live
 - Sampling: vendor recommends `temperature=1.0, top_p=0.95, top_k=64` (HF card); local benches ran `temp 0 / seed 42` for reproducibility.
 - Tool calling works natively (jdhodges 97.5 %, Veerman 83.3 % on both quants) — no template surgery.
 - **Never enable a reasoning/harmony format for this model** in Hermes or similar clients (see Known issues).
-- OpenCode entry included in the [reference client configs](../../local-llm-reference.md#client-configurations).
+- OpenCode entry included in the [reference client configs](../../lm-studio-reference.md#client-configurations).
 
 ## External links
 
@@ -124,5 +124,5 @@ Raw data: `tools/local-llm-bench-m4-32gb/benchmarks/runs/` incl. canonical `live
 - **2026-05-20 → 05-22** — Phase 2 full sweep ([plan](../../../bench/gemma-4-phase2/plan.md)): `@6bit` named Gemma flagship, `@4bit` named rig speed king; results in [M4 notes](../../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md).
 - **2026-05-24** — Step B LCB truncation reruns at 65k: `@4bit` 64 → 66 %, `@6bit` 78 → **80 %** (then the rig ceiling; regraded 2026-10-14 to 76 / 88 %); most 32k truncations confirmed as real model limits.
 - **2026-05-24 → 05-29** — Terminal-Bench 2.0 Phase A+B ([plan](../../../bench/terminal-bench/plan.md)): `@6bit` 21.3 %, `@4bit` 20.2 % — LCB lead does not transfer to agentic shell; `coder-next` keeps the Agent slot.
-- **2026-05-29** — Code-role winner in the post-T-Bench [recommended stack](../../local-llm-reference.md#recommended-stack--planning--code--agent); `coder-next@4bit` + `@6bit` named ⭐ two-resident pair.
+- **2026-05-29** — Code-role winner in the post-T-Bench [recommended stack](../../lm-studio-reference.md#recommended-stack--planning--code--agent); `coder-next@4bit` + `@6bit` named ⭐ two-resident pair.
 - *(undated)* — channel-token-leak incident on `@6bit` in Hermes diagnosed as client template mismatch, not quant ([writeup](channel-token-leak-writeup.md)).

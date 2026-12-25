@@ -1,5 +1,9 @@
 # Testing plan — local LLMs on Mac Studio M4 Max 128 GB
 
+> **Historical document.** It covers the LM Studio campaigns of 2026. The current campaigns are in
+> [`bench/`](../bench) and in the [campaign tracker](https://snagnever.github.io/macstudio-local-llm/campaigns.html).
+> The models in use are in [official-drivers.md](official-drivers.md).
+
 The master plan for benchmarking and comparing the local models running on this
 rig. Coordinates the two benchmarking tools, the qualitative coding artifacts,
 and the dashboards.
@@ -74,7 +78,7 @@ abliterated re-quants (`qwen3.6-27b-paro`, `qwen3.6-27b-ud-mlx`,
 `qwen3.6-27b-jang_4m-crack`, `gemma-4-31b-jang_4m-crack`) are on disk but
 **out of scope** here — different workload class.
 
-Keep [`docs/local-llm-reference.md`](local-llm-reference.md) in sync with
+Keep [`docs/lm-studio-reference.md`](lm-studio-reference.md) in sync with
 this table. The reference doc was reconciled with this inventory on
 2026-05-29; flag any new drift here when it appears.
 
@@ -110,7 +114,7 @@ Run a phase to completion before starting the next.
 
 ### Phase 4 — watchlist (not on disk; test on arrival)
 
-From [`docs/local-llm-reference.md`](local-llm-reference.md):
+From [`docs/lm-studio-reference.md`](lm-studio-reference.md):
 
 - `mlx-community/Qwen2.5-Coder-7B-Instruct-4bit` — FIM autocomplete (speed_probe only; full suite not appropriate for the workload).
 - `mlx-community/Qwen2.5-VL-72B-Instruct-4bit` — only if current MLX models' built-in vision proves insufficient (probe first).
@@ -544,7 +548,7 @@ After each phase, update:
 3. `tools/local-llm-bench-m4-32gb/results/charts/` — regenerate via `scripts/m4max_charts.py`.
 4. `tools/local-llm-bench/results/<model-label>/` — effective-tok/s scenario JSONs (auto-written).
 5. `reports/benchmark-charts.html` + `reports/quality-benchmarks-charts.html` — refresh per `reports/README.md`.
-6. `docs/local-llm-reference.md` — slot/role updates if a model displaces another in the daily-driver lineup.
+6. `docs/lm-studio-reference.md` — slot/role updates if a model displaces another in the daily-driver lineup.
 7. This plan — bump model IDs / Phase tables as facts change, and the status in the campaign's `campaign.yaml`.
 
 ## What's explicitly NOT in scope

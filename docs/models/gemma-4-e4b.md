@@ -47,7 +47,7 @@
 
 **Key surprising finding:** E4B is **not** dramatically faster than the 26B MoE at 4-bit — 70.9 vs 100.3 ops-agent gen t/s. MLX optimises MoE A3B/A4B expert routing well, so the small-dense model has **no inference edge** on this rig. Its value is coexistence (footprint), not speed.
 
-Source: [M4_MAX_128GB_NOTES.md § Phase 2 results](../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md), throughput table in [local-llm-reference.md](../local-llm-reference.md).
+Source: [M4_MAX_128GB_NOTES.md § Phase 2 results](../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md), throughput table in [lm-studio-reference.md](../lm-studio-reference.md).
 
 ## Quality benchmarks (measured)
 
@@ -74,7 +74,7 @@ Raw data: `tools/local-llm-bench-m4-32gb/benchmarks/runs/` (label `gemma-4-e4b-m
 
 ## Feasibility & verdict
 
-- **2026-05-20 → 05-22 — Phase 2 full suite: 🟡 NICHE.** The plan's question ("Is `gemma-4-e4b` viable for the FIM / quick-call slot?") answers **yes — and only that**. It fills the previously open FIM / quick-call slot in [local-llm-reference.md](../local-llm-reference.md); it is explicitly **not a daily-driver fallback**.
+- **2026-05-20 → 05-22 — Phase 2 full suite: 🟡 NICHE.** The plan's question ("Is `gemma-4-e4b` viable for the FIM / quick-call slot?") answers **yes — and only that**. It fills the previously open FIM / quick-call slot in [lm-studio-reference.md](../lm-studio-reference.md); it is explicitly **not a daily-driver fallback**.
 - **What it's for:** inline autocomplete (interim FIM until Qwen 2.5 Coder 7B is added), one-shot tool calls, call-and-format work, and being the only fast Gemma that fits beside `coder-next@6bit` (64.76 GB + 8.97 GB = 73.7 GB, under the 80 GB rule).
 - **What it's not for:** math (14 %), reasoning, knowledge lookups (MMLU 65 %, GPQA 34 %), multi-step agentic loops (T-Bench 4.5 %), or anything where Veerman-style holdout tool robustness matters (66.7 %).
 - **Speed caveat:** don't pick it "because small = fast" — `gemma-4-26b-a4b@4bit` decodes ~40 % faster (100 vs 70 gen t/s) with vastly better quality. Pick E4B only when the 8.97 GB footprint is the point.

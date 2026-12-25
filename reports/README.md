@@ -274,7 +274,7 @@ Refresh procedure:
 
 | Section (anchor) | Cards | Source |
 |---|---|---|
-| **Overview** (`sec-overview`) | System card (hard-coded markup), **Models benchmarked** (hard-coded `<table id="modelsTable">`, editorial), **Benchmark scoreboard** (`#scoreboardMain`, generated), **Quality-vs-speed scatter** (`chartScatter`) | machine-configuration.md / local-llm-reference.md / `RESULTS` |
+| **Overview** (`sec-overview`) | System card (hard-coded markup), **Models benchmarked** (hard-coded `<table id="modelsTable">`, editorial), **Benchmark scoreboard** (`#scoreboardMain`, generated), **Quality-vs-speed scatter** (`chartScatter`) | machine-configuration.md / lm-studio-reference.md / `RESULTS` |
 | **Coding** (`sec-coding`) | `chartLCB` (local), `chartRefHumanEval`, `chartRefLCB` | §1 + §4 |
 | **Knowledge & reasoning** (`sec-knowledge`) | `chartAccuracy`, `chartRefMMLU/MATH/DROP/GPQA`, **Model radar** (`chartRadar`) | §1 + §4 |
 | **Tool use & agents** (`sec-tools`) | `chartTBench` (local), `chartToolScore`, `chartToolTps` | §1b + §1 |
@@ -448,7 +448,7 @@ model and provider: what actually happened during day-to-day opencode use.
 
 ## Source-of-truth files outside this directory
 
-- `../docs/local-llm-reference.md` — model lineup, params, quant, disk size, context window, vision/tool support. The "Models benchmarked" table in `benchmark-charts.html` and the "Local models in this comparison" table in `quality-benchmarks-charts.html` both mirror this. The Best for / Expected usage columns are editorial and do **not** live in any source-of-truth file — they're maintained inline in the HTML.
+- `../docs/lm-studio-reference.md` — model lineup, params, quant, disk size, context window, vision/tool support. The "Models benchmarked" table in `benchmark-charts.html` and the "Local models in this comparison" table in `quality-benchmarks-charts.html` both mirror this. The Best for / Expected usage columns are editorial and do **not** live in any source-of-truth file — they're maintained inline in the HTML.
 - `../docs/machine-configuration.md` — chip, RAM, OS. The "System" card mirrors this.
 - `../research/quality-benchmarks-2026-05.md` — citations and provenance for every published score plotted on `quality-benchmarks-charts.html`. When refreshing frontier numbers, update there first, then mirror into the inline `RESULTS` records.
 - `../tools/local-llm-bench-m4-32gb/results/reference_scores.md` — older third-party comparison notes (Claude 3.x / GPT-4o era). Useful for context but the inline `RESULTS` records in the HTML are fresher.

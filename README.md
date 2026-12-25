@@ -18,8 +18,9 @@ per-campaign **runs** they produce, the **dashboards** that visualise them, the
 │
 ├── docs/                         Reference & hardware docs (stable, not per-run)
 │   ├── machine-configuration.md  Chip, RAM, OS
-│   ├── local-llm-reference.md    Which model to reach for, per task
-│   ├── testing-plan.md           Master plan: phases, status, per-model verdicts
+│   ├── official-drivers.md       The models that the rig uses
+│   ├── local-llm-reference.md    How to connect an app to them
+│   ├── testing-plan.md           Historical plan of the LM Studio campaigns
 │   ├── models/                   One card per model (flat file, or folder when
 │   │                             it has writeups: README.md = card + writeups)
 │   └── mlx-lm/                   Runtime writeups not tied to one model
@@ -120,17 +121,10 @@ A campaign's driver scripts wrap these runners — e.g.
 
 ## Picking a model
 
-[`docs/local-llm-reference.md`](docs/local-llm-reference.md) is the quick lookup
-— which model to use for coding, tool-calling, reasoning, vision, etc. Per-model
-detail lives in [`docs/models/`](docs/models/); the headline scores are
-summarised in
-`tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md`.
-
-## Master plan
-
-[`docs/testing-plan.md`](docs/testing-plan.md) is the orchestration document:
-model phases, current status across all benches, per-model run order, and what's
-next. Update it as facts change.
+[`docs/official-drivers.md`](docs/official-drivers.md) is the only source for the models that the rig uses.
+[`docs/local-llm-reference.md`](docs/local-llm-reference.md) tells how to connect an app to them. Each model that was
+measured has a card in [`docs/models/`](docs/models/). The results are in `bench/<campaign>/results/`, and the
+[campaign tracker](https://snagnever.github.io/macstudio-local-llm/campaigns.html) lists every campaign.
 
 ## Updating submodules
 
