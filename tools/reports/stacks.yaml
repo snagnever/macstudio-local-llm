@@ -38,6 +38,7 @@ catalog:
   weights:
     swift: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF, rev: "0142554", quant: "GGUF `IQ4_XS`, n-gram table `IQ4_NL`", draft: fn-dflash, disk: 97.7, ngram: 28.8, memory: {Splash 1.4.0: 100.9, Splash 1.6.1: 72.5, Splash 1.7.7: 71.5, Splash 1.7.8: 71.7, Splash 1.8.2: 71.9}}
     swift-q8t: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF, rev: "0142554", quant: "GGUF `IQ4_XS`, n-gram table `Q8_0` (local pack)", draft: fn-dflash, disk: 123.3, ngram: 54.4, memory: {Splash 1.8.2: 71.6}}
+    swift-q5: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF, rev: "0142554", quant: "GGUF `Q5_K_L`, n-gram table `Q8_0`", draft: fn-dflash, disk: 151.1, ngram: 54.4, memory: {Splash 1.8.2: 99.6}}
     swift-mlx: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw, rev: "13839b7", quant: "MLX 4.7 bpw", draft: mtp, disk: 106.7, ngram: 32.0, memory: {mlx-serve 26.10.3: 77.4}}
     swift-q2: {tune: "Swift 1.5 fine-tune", arch: flashnext, repo: ukisai/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-GGUF, rev: "99bb8f7", quant: "GGUF GSQ-RCO `Q2_0`", draft: fn-dflash, disk: 66.6, memory: not recorded}
     z4: {tune: "Swift 1.5 fine-tune, uncensored", arch: flashnext, repo: jackjusko/Swift-1.5-Flash-Next-Heretic-ReverseEngineer, rev: "bd3bca0", quant: "GGUF `IQ4_XS-plus`, 24 indexer tensors recast to BF16", draft: fn-dflash, disk: 94.7, ngram: 28.8, memory: {Splash 1.6.1: 74.7}}
@@ -373,6 +374,13 @@ pages:
       - {model: "Base, October", weights: base-iq, engine: mlx-serve 26.10.1, effort: "`xhigh`"}
       - {model: "Swift 1.5, October", weights: swift-mlx, engine: mlx-serve 26.10.1, effort: "`xhigh`"}
       - {model: "Base, September refusals", weights: base-mixed, engine: mlx-serve 26.9.2, effort: "`xhigh`"}
+  flashnext-ngram-q8-results.html:
+    effort: "all three setups ran at `xhigh`."
+    sampling: *vendorfp
+    rows:
+      - {model: "Swift 1.5, the old driver pack", weights: swift, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: "Swift 1.5 with the Q8 table, the driver since 2026-12-17", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: "Swift 1.5 with Q5 experts", weights: swift-q5, engine: Splash 1.8.2, effort: "`xhigh`"}
   flashnext-ngram-table-q8.html:
     effort: "it does not apply to the KLD and token-match numbers, which measure next-token probabilities. The planned rig arms run at `xhigh`."
     pad: true
@@ -544,7 +552,9 @@ pages:
     sampling: *vendorfp
     tools: "Claude Code 2.1.292 until November, 2.1.337 in December. Terminal-Bench 2.1 with terminus-2."
     rows:
-      - {model: "Flash-Next Swift 1.5, the recommended stack", weights: swift, engine: "Splash 1.7.8; earlier numbers on 1.4.0, 1.5.0, 1.6.0, 1.6.1 and 1.7.7", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, the recommended stack", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, the recommended stack until 2026-12-17", weights: swift, engine: "Splash 1.7.8 and 1.8.2; earlier numbers on 1.4.0, 1.5.0, 1.6.0, 1.6.1 and 1.7.7", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5 with Q5 experts", weights: swift-q5, engine: Splash 1.8.2, effort: "`xhigh`"}
       - {model: "Flash-Next Swift 1.5, the rollback", weights: swift-mlx, engine: mlx-serve 26.10.1 and 26.10.3, effort: "`xhigh`; `medium` and `low` in the effort section"}
       - {model: "Flash-Next base, iQ-MLX", weights: base-iq, engine: mlx-serve 26.10.1, effort: "`xhigh`; `medium` and `low` in the effort section"}
       - {model: "Flash-Next base, mixed 4/8", weights: base-mixed, engine: mlx-serve 26.9.2, effort: "`xhigh`"}
