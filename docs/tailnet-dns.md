@@ -12,13 +12,22 @@ With any other provider, AdGuard becomes the only resolver of the Mac and never 
 exist. AdGuard says that this is a design limit and that System DNS is the necessary choice
 ([AdguardForMac#1820](https://github.com/AdguardTeam/AdguardForMac/issues/1820)). The DNS filters of AdGuard still work.
 
-The provider in AdGuard then has no effect. The Mac uses the DNS servers of **System Settings → Wi-Fi → Details → DNS**.
-To keep AdGuard DNS as the server, write its addresses there. These queries are not encrypted.
+This choice removes one layer of protection and keeps the other:
+
+- **Kept:** the filters of AdGuard → DNS → Filters. They run on the Mac, so they work with every server. Keep at least
+  "AdGuard DNS filter" on.
+- **Lost:** the blocking and the encryption of the provider that AdGuard used. The Mac now sends plain DNS queries to the
+  servers of **System Settings → Wi-Fi → Details → DNS**.
+
+To get blocking on the server too, write the public AdGuard servers there: `94.140.14.14` and `94.140.15.15`. Do not use
+`94.140.14.49` and `94.140.14.59` without an account: they belong to the private AdGuard DNS service and filter only for an
+IP address that is [linked in its dashboard](https://adguard-dns.io/kb/private-dns/connect-devices/other-options/linked-ip/).
 
 Leave Tailscale as it is: MagicDNS on, and "Use Tailscale DNS settings" on.
 
-Tested on 2026-12-25 with AdGuard 2.20.6 and Tailscale 1.104.5: the names of the tailnet and of the Internet resolve, and
-the DNS filter still blocks an ad domain (`doubleclick.net` gives `0.0.0.0`).
+Tested on 2026-12-25 with AdGuard 2.20.6 and Tailscale 1.104.5: the names of the tailnet and of the Internet resolve. The
+filter on the Mac blocks `doubleclick.net` (`0.0.0.0`). Asked directly, the two public servers block it and the two
+private servers do not.
 
 ## Check
 
