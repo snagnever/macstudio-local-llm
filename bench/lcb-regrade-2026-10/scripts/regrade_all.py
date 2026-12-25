@@ -39,7 +39,7 @@ def load_questions_by_id(ids: set[str], version: str) -> dict[str, dict]:
     out = {}
     for fname in bench2.LCB_VERSION_FILES[version]:
         path = hf_hub_download(repo_id="livecodebench/code_generation_lite", filename=fname,
-                               repo_type="dataset")
+                               repo_type="dataset", revision=bench2.LCB_REVISION)
         with open(path) as fh:
             for line in fh:
                 if not line.strip():

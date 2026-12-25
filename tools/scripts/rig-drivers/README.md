@@ -15,11 +15,16 @@ Each main driver has three slots:
 The rig serves one model at a time. Stop the running server before you start another slot. Flash-Next slot 3 uses port
 8586, the other slots use 8585. Slot 3 of each driver has no safety behavior.
 
+The rollback driver of Flash-Next has no slot: Swift 1.5 in MLX, for mlx-serve on port 11234. Start it with
+`tools/scripts/serve-flashnext-daily-driver.sh` of the repository.
+
 ## Files
 
 - `qwen4-35b/weights/`: the three Q8 packs. `qwen4-35b/lora/`: the Kvark-Sparkle-2.1 adapter of slot 3.
   `qwen4-35b/draft/`: the DFlash2 draft of the three slots.
 - `flashnext/weights/`: Swift 1.5 IQ4_XS with the Q8_0 n-gram table. `flashnext/draft/`: its DFlash2 draft.
+- `flashnext/weights/Dankpaws-Swift1.5-*/`: the MLX pack of the rollback driver. mlx-serve reports the folder name as
+  the API model id, so do not rename the folder.
 - `flashnext/lora/heretic-v2/`: the Heretic v2 adapter of Flash-Next slot 3, which uses the weights of slot 2.
   `flashnext/lora/SHA256SUMS`: the checksums of the adapter alone.
 - `manifest.tsv`: each file with its Hugging Face repository and revision.
