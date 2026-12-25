@@ -28,8 +28,9 @@ separados.
    `serve-*` continuam em `0.0.0.0`. Eles passam a aceitar o endereço `http://mac-studio:8585`, que dava erro 403.
 6. **Controle dos pesos do rig.** Pedido do dono em 2026-12-25. O objetivo é saber, para cada peso, se ele foi testado,
    se está no disco e se pode ser apagado.
-   - **Primeiro, o padrão.** Definir onde um peso pode ficar no rig e como um registro o identifica: repositório,
-     revisão, quantização, tamanho, campanha e estado (driver, em teste, pode apagar, apagado).
+   - **Primeiro, o padrão.** Feito em 2026-12-25: a seção "Weights on the rig" do `AGENTS.md` e
+     `tools/scripts/rig-weights.tsv`. O registro diz onde cada peso fica, com repositório, revisão, quantização, tamanho,
+     campanha e estado. Um peso apagado sai do registro: não há o estado "apagado".
    - **Depois, o programa.** Ele compara o disco com o registro e lista três casos: peso no disco sem registro, peso
      registrado que não está no disco e peso que pode ser apagado. Ele não apaga nada.
    - Partir do que já existe: `tools/scripts/rig-drivers/manifest.tsv` (só os drivers), os `campaign.yaml` e a skill
