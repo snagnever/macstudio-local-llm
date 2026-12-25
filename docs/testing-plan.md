@@ -35,7 +35,7 @@ them.
 | **Knowledge accuracy** (MMLU, MATH, HumanEval, DROP, GPQA) | Baseline "is this model actually smart?" | [`tools/local-llm-bench-m4-32gb/scripts/bench2.py`](../tools/local-llm-bench-m4-32gb/scripts/bench2.py) |
 | **Frontier-comparable coding** (LiveCodeBench v5/v6) | Contamination-resistant pass@1; comparable across providers | `bench2.py livecodebench --lcb-version release_v6` |
 | **Tool calling** (jdhodges-40, Veerman-12) | The signal that actually predicts day-to-day usefulness in OpenCode / Cline / Aider | [`tools/local-llm-bench-m4-32gb/scripts/tool_call_bench.py`](../tools/local-llm-bench-m4-32gb/scripts/tool_call_bench.py) |
-| **Effective throughput** (ops-agent, doc-summary, prefill-test, creative-writing) | Tokens/sec including prefill — what we actually wait for in agentic loops | [`tools/local-llm-bench/bench.py`](../tools/local-llm-bench/bench.py) |
+| **Effective throughput** (ops-agent, doc-summary, prefill-test, creative-writing) | Tokens/sec including prefill — what we actually wait for in agentic loops | [`tools/local-llm-bench/bench.py`](https://github.com/snagnever/local-llm-bench/blob/d3bfbf5eb2a1ded79cee7f30a05e11ee3bf19f6e/bench.py) |
 | **Terminal-Bench 2.0** (agentic shell) | Multi-turn agent loop in a Linux container; only end-to-end shell-agent signal on this rig | Harbor 0.8 → LiteLLM → LM Studio (`bench/terminal-bench/logs/run-tbench-*.sh` drivers; adapter [`tools/local-llm-bench-m4-32gb/scripts/harbor_to_summary.py`](../tools/local-llm-bench-m4-32gb/scripts/harbor_to_summary.py)) |
 | **Qualitative coding output** | Subjective code quality, stack choice, completeness — complements pass-rate | [`bench/coding-task/`](../bench/coding-task) (one subdir per model) |
 | **Dashboards** | At-a-glance comparison + frontier overlay | [`reports/benchmark-charts.html`](../reports/benchmark-charts.html), [`reports/quality-benchmarks-charts.html`](../reports/quality-benchmarks-charts.html) |
@@ -162,7 +162,7 @@ Campaign status lives in the [campaign tracker](../reports/campaigns.html) and i
 Full write-up: [`tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md`](../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md).
 Phase 2 plan: [`bench/gemma-4-phase2/plan.md`](../bench/gemma-4-phase2/plan.md).
 Raw data: [`tools/local-llm-bench-m4-32gb/benchmarks/runs/`](../tools/local-llm-bench-m4-32gb/benchmarks/runs),
-[`tools/local-llm-bench/results/`](../tools/local-llm-bench/results).
+[`tools/local-llm-bench/results/`](https://github.com/snagnever/local-llm-bench/tree/d3bfbf5eb2a1ded79cee7f30a05e11ee3bf19f6e/results).
 
 ### Accuracy + coding + tool-calling
 
@@ -484,7 +484,7 @@ require pulling a GGUF first.
 
 Separate measurement track from the per-model speed_probe (which only
 confirms "loads and responds"). The scenario harness at
-[`tools/local-llm-bench/`](../tools/local-llm-bench) measures **effective
+[`tools/local-llm-bench/`](https://github.com/snagnever/local-llm-bench/tree/d3bfbf5eb2a1ded79cee7f30a05e11ee3bf19f6e) measures **effective
 throughput** — output tokens divided by total wall-clock including prefill —
 across four realistic workloads (ops-agent, doc-summary, prefill-test,
 creative-writing). This is what we actually wait for in agentic loops,
@@ -498,9 +498,9 @@ definition.
 
 | Plan ref | Model | Result folder | Backend label |
 |---|---|---|---|
-| Phase 1 #1 | `qwen/qwen3-coder-next` (6-bit) | [`tools/local-llm-bench/results/qwen3-coder-next-6bit/`](../tools/local-llm-bench/results/qwen3-coder-next-6bit) | `lmstudio` |
-| Phase 1 #2 | `qwen3.6-27b` (6-bit dense) | [`tools/local-llm-bench/results/qwen3.6-27b-dense-mlx-6bit/`](../tools/local-llm-bench/results/qwen3.6-27b-dense-mlx-6bit) | `lmstudio` |
-| Phase 1 #3 | `qwen3.6-35b-a3b@6bit` | [`tools/local-llm-bench/results/qwen3.6-35b-a3b/`](../tools/local-llm-bench/results/qwen3.6-35b-a3b) | `lmstudio-mlx` |
+| Phase 1 #1 | `qwen/qwen3-coder-next` (6-bit) | [`tools/local-llm-bench/results/qwen3-coder-next-6bit/`](https://github.com/snagnever/local-llm-bench/tree/d3bfbf5eb2a1ded79cee7f30a05e11ee3bf19f6e/results/qwen3-coder-next-6bit) | `lmstudio` |
+| Phase 1 #2 | `qwen3.6-27b` (6-bit dense) | [`tools/local-llm-bench/results/qwen3.6-27b-dense-mlx-6bit/`](https://github.com/snagnever/local-llm-bench/tree/d3bfbf5eb2a1ded79cee7f30a05e11ee3bf19f6e/results/qwen3.6-27b-dense-mlx-6bit) | `lmstudio` |
+| Phase 1 #3 | `qwen3.6-35b-a3b@6bit` | [`tools/local-llm-bench/results/qwen3.6-35b-a3b/`](https://github.com/snagnever/local-llm-bench/tree/d3bfbf5eb2a1ded79cee7f30a05e11ee3bf19f6e/results/qwen3.6-35b-a3b) | `lmstudio-mlx` |
 
 ### Still to run
 

@@ -21,7 +21,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 # Python 3.12: from 3.14 on, annotations are not evaluated (PEP 649), and a grader test depends on that.
 PYTEST = ["uv", "run", "--no-project", "--python", "3.12", "--with", "pytest", "--with", "pyyaml", "--with", "numpy",
-          "--with", "jinja2", "pytest", "-q", "-rs", "-p", "no:cacheprovider", "--ignore-glob=*_live.py"]
+          "--with", "jinja2", "--with", "openai", "pytest", "-q", "-rs", "-p", "no:cacheprovider",
+          "--ignore-glob=*_live.py"]
 if sys.platform != "darwin":
     PYTEST += ["-m", "not rig and not mac"]
 SUITE_FILE = re.compile(r"(?P<suite>(?:.+/)?tests)/test_[^/]+\.py")

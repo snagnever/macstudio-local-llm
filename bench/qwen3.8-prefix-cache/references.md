@@ -94,12 +94,12 @@ Relatos comunitários orientam hipóteses. Eles não substituem medições no ri
 | L1 | [`docs/testing-plan.md`](../../docs/testing-plan.md) | Protocolo geral e benchmarks locais |
 | L2 | [`docs/models/qwen3.6-27b.md`](../../docs/models/qwen3.6-27b.md) | Baseline local da arquitetura híbrida |
 | L3 | [`docs/local-llm-reference.md`](../../docs/local-llm-reference.md) | Inventário e limites de memória |
-| L4 | [`tools/local-llm-bench/scenarios/prefill-test.json`](../../tools/local-llm-bench/scenarios/prefill-test.json) | Prompts existentes de prefill |
+| L4 | [`tools/local-llm-bench/scenarios/prefill-test.json`](https://github.com/snagnever/local-llm-bench/blob/d3bfbf5eb2a1ded79cee7f30a05e11ee3bf19f6e/scenarios/prefill-test.json) | Prompts existentes de prefill |
 | L5 | [`tools/local-llm-bench-m4-32gb/scripts/long_context_test.py`](../../tools/local-llm-bench-m4-32gb/scripts/long_context_test.py) | Fixture de contexto longo |
 | L6 | [`tools/local-llm-bench-m4-32gb/scripts/speed_probe.py`](../../tools/local-llm-bench-m4-32gb/scripts/speed_probe.py) | Telemetria com `macmon` |
 | L7 | [`bench/terminal-bench/plan.md`](../terminal-bench/plan.md) | Protocolo do Terminal-Bench |
 | L8 | [`bench/terminal-bench/scripts/run-tbench-minimax-REMOTE.sh`](../terminal-bench/scripts/run-tbench-minimax-REMOTE.sh) | Driver remoto pelo MacBook Pro |
-| L9 | [`tools/local-llm-bench/results/qwen3.6-27b-dense-mlx-6bit/prefill-test/m4-max-128gb-40gpu_lmstudio.md`](../../tools/local-llm-bench/results/qwen3.6-27b-dense-mlx-6bit/prefill-test/m4-max-128gb-40gpu_lmstudio.md) | Baseline de prefill no rig |
+| L9 | [`tools/local-llm-bench/results/qwen3.6-27b-dense-mlx-6bit/prefill-test/m4-max-128gb-40gpu_lmstudio.md`](https://github.com/snagnever/local-llm-bench/blob/d3bfbf5eb2a1ded79cee7f30a05e11ee3bf19f6e/results/qwen3.6-27b-dense-mlx-6bit/prefill-test/m4-max-128gb-40gpu_lmstudio.md) | Baseline de prefill no rig |
 
 ## Fatos que orientam a campanha
 

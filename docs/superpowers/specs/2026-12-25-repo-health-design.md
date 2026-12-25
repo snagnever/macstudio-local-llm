@@ -13,13 +13,9 @@ separados.
 2. **Uma só resposta para "qual modelo eu uso?".** Feito. `docs/official-drivers.md` é a única fonte, e
    `docs/local-llm-reference.md` explica só como conectar um aplicativo. O guia antigo do LM Studio está em
    `docs/lm-studio-reference.md`, porque os cards citam os números dele.
-3. **Remover os submódulos.**
-   - Incorporar `tools/local-llm-bench-m4-32gb` com `git subtree add --squash`, no mesmo caminho, com o `LICENSE` dele.
-   - Tirar `tools/local-llm-bench`, sem uso novo desde julho. O fork tem um commit próprio (`d3bfbf5`): copiar o
-     resultado do `agents-a1-xl` para `bench/agents-a1-xl/results/`. O `README.md` traz o comando que clona o fork.
-   - Corrigir no mesmo PR os trechos do `AGENTS.md` e do `README.md` que falam dos submódulos.
-   - **Risco:** o `.venv` do avaliador fica dentro do submódulo no rig. Antes do `git pull`, movê-lo para fora e rodar
-     `git submodule deinit`. Não fazer durante uma campanha.
+3. **Remover os submódulos.** Feito no repo. `tools/local-llm-bench-m4-32gb` é um diretório normal, e
+   `tools/local-llm-bench` saiu. O `README.md` traz o comando que clona o fork antigo.
+   - Falta atualizar o checkout do rig e o do MacBook, com o roteiro que está no PR. Não fazer durante uma campanha.
    - Não apagar os forks: os commits antigos deste repo apontam para eles.
 4. **Limpeza.** O dono aprova a lista exata antes de cada exclusão.
    - Ramos remotos e worktrees que já entraram na `main`. Conferir antes os arquivos ignorados e os worktrees em uso.
@@ -34,6 +30,14 @@ separados.
    - Mudar o padrão para `127.0.0.1` e publicar a porta com `tailscale serve`. Todo aparelho do Tailscale mantém o
      acesso; a rede local perde.
    - Medir a latência antes e depois. Combinar com o dono o horário para reinstalar e reiniciar os servidores.
+6. **Controle dos pesos do rig.** Pedido do dono em 2026-12-25. O objetivo é saber, para cada peso, se ele foi testado,
+   se está no disco e se pode ser apagado.
+   - **Primeiro, o padrão.** Definir onde um peso pode ficar no rig e como um registro o identifica: repositório,
+     revisão, quantização, tamanho, campanha e estado (driver, em teste, pode apagar, apagado).
+   - **Depois, o programa.** Ele compara o disco com o registro e lista três casos: peso no disco sem registro, peso
+     registrado que não está no disco e peso que pode ser apagado. Ele não apaga nada.
+   - Partir do que já existe: `tools/scripts/rig-drivers/manifest.tsv` (só os drivers), os `campaign.yaml` e a skill
+     `rig-disk-cleanup`, que lê o disco e apaga só os códigos que o dono escolhe.
 
 ## O que saiu da proposta
 

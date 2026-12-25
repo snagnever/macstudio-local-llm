@@ -14,8 +14,6 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: true  # some suites import the graders; remove when the submodule is absorbed
       - uses: astral-sh/setup-uv@v6
       # The generated pages must match their sources. These checks take seconds, so they run first.
       - run: uv run tools/campaigns/build.py --check

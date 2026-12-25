@@ -337,7 +337,7 @@ place — they're ready to fire when the runtime is fixed.
 
 - Runtime: `/Users/vitor/LocalProjects/local-llms/venvs/mlx-v4-flash/` + [`docs/deepseek-v4-flash-setup.md`](../../docs/models/deepseek-v4-flash/setup.md)
 - Bench harnesses: [`tools/local-llm-bench-m4-32gb/scripts/bench2.py`](../../tools/local-llm-bench-m4-32gb/scripts/bench2.py), [`tool_call_bench.py`](../../tools/local-llm-bench-m4-32gb/scripts/tool_call_bench.py), [`speed_probe.py`](../../tools/local-llm-bench-m4-32gb/scripts/speed_probe.py)
-- Throughput: [`tools/local-llm-bench/bench.py`](../../tools/local-llm-bench/bench.py)
+- Throughput: [`tools/local-llm-bench/bench.py`](https://github.com/snagnever/local-llm-bench/blob/d3bfbf5eb2a1ded79cee7f30a05e11ee3bf19f6e/bench.py)
 - T-Bench drivers: `bench/terminal-bench/logs/run-tbench-*.sh` (template: `coder-next`) + [`harbor_to_summary.py`](../../tools/local-llm-bench-m4-32gb/scripts/harbor_to_summary.py)
 - Outputs: `tools/local-llm-bench-m4-32gb/benchmarks/runs/`, `tools/local-llm-bench/results/deepseek-v4-flash-dq-2bit/`, `bench/terminal-bench/logs/tbench-runs/deepseek-v4-flash`
 - Scoreboards: [`M4_MAX_128GB_NOTES.md`](../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md), [`testing-plan.md`](../../docs/testing-plan.md), [`benchmark-charts.html`](../../reports/benchmark-charts.html), [`quality-benchmarks-charts.html`](../../reports/quality-benchmarks-charts.html)

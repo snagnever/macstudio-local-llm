@@ -38,9 +38,8 @@ per-campaign **runs** they produce, the **dashboards** that visualise them, the
 │   ├── mlx-lm/                   Runtime patches + notes
 │   └── <model>/                  Chat-template overrides, install scripts
 │
-├── tools/                        Benchmarking tools (git submodules)
+├── tools/                        Benchmark runner and shared scripts
 │   ├── local-llm-bench-m4-32gb/  Knowledge + tool-calling (MMLU, HE, MATH, …)
-│   ├── local-llm-bench/          Scenario / real-workflow (ops-agent, tok/s)
 │   ├── campaigns/                Campaign dashboard generator
 │   └── scripts/                  Shared helpers (toggle-thinking.py)
 │
@@ -49,17 +48,14 @@ per-campaign **runs** they produce, the **dashboards** that visualise them, the
 └── vendor/                       Unrelated third-party infra kept locally
 ```
 
-The **canonical per-model scoreboard lives inside the submodules'** own
-`results/` trees (committed with the tool that produced them). `bench/` is this
-rig's orchestration and scratch layer — see [AGENTS.md](AGENTS.md) for the
-boundary and the tracked-vs-ignored split.
+The results of each campaign are in `bench/<campaign>/results/`. See [AGENTS.md](AGENTS.md) for the rules on what is
+tracked and what is ignored.
 
 ## First-time clone
 
 ```bash
 git clone https://github.com/snagnever/macstudio-local-llm.git
 cd macstudio-local-llm
-git submodule update --init --recursive
 ```
 
 ## Secret scanning
@@ -83,7 +79,7 @@ python3 tools/ci/run_tests.py                        # every suite
 python3 tools/ci/run_tests.py bench/harness-matrix/tests   # one suite
 ```
 
-The script needs `uv` and the submodules. It finds every tracked `tests/` directory with a `test_*.py` file, so a new
+The script needs `uv`. It finds every tracked `tests/` directory with a `test_*.py` file, so a new
 campaign needs no registration. It does not run the shell tests (`tests/test_*.sh`) of a few campaigns: run them by hand.
 
 The `tests` workflow also checks that the generated pages are current. It runs on Linux and does not block a merge. It
@@ -107,14 +103,15 @@ cd tools/local-llm-bench-m4-32gb
 LMSTUDIO_URL=http://<host>:1234/v1 python3 scripts/bench2.py mmlu --examples 100
 ```
 
-**Scenario / throughput (upstream-style runner):**
+**Scenario / throughput (old runner):** no campaign has used it since July 2026. To repeat an old test, clone the fork
+at the commit that the campaigns used:
 
 ```bash
-cd tools/local-llm-bench
-python3 bench.py   # see its README for scenario flags
+git clone https://github.com/snagnever/local-llm-bench.git tools/local-llm-bench
+git -C tools/local-llm-bench checkout d3bfbf5eb2a1ded79cee7f30a05e11ee3bf19f6e
 ```
 
-A campaign's driver scripts wrap these runners — e.g.
+A campaign's driver scripts wrap the runner — e.g.
 `bench/deepseek-v4-flash/scripts/run-deepseek-v4-flash-math.sh`. Each campaign's
 `plan.md` is its runbook. After a run, refresh the dashboards from `reports/`
 (see `reports/README.md`).
@@ -126,16 +123,9 @@ A campaign's driver scripts wrap these runners — e.g.
 measured has a card in [`docs/models/`](docs/models/). The results are in `bench/<campaign>/results/`, and the
 [campaign tracker](https://snagnever.github.io/macstudio-local-llm/campaigns.html) lists every campaign.
 
-## Updating submodules
+## The grader
 
-```bash
-# Pull the latest commits of both submodules' tracked branches:
-git submodule update --remote
-git add tools/local-llm-bench tools/local-llm-bench-m4-32gb
-git commit -m "Bump benchmarking submodules"
-```
-
-The `tools/local-llm-bench` submodule tracks the
-`results/m4-max-128gb-40gpu` branch (where this rig's results live), not
-`main`. The `tools/local-llm-bench-m4-32gb` submodule tracks `main` on the
-`snagnever/` fork.
+`tools/local-llm-bench-m4-32gb/` is a copy of the fork
+[snagnever/local-llm-bench-m4-32gb](https://github.com/snagnever/local-llm-bench-m4-32gb) at the commit `0b9b6fc4`. The
+original is by vicnaum, with the MIT license. Change it here, in a normal pull request. The fork stays on GitHub because
+old commits of this repository point to it.

@@ -62,6 +62,14 @@ bench/**/logs/**
 #   git clone https://github.com/antirez/ds4 vendor/ds4 && (cd vendor/ds4 && make)
 vendor/ds4/
 
+# The old throughput runner: a clone of a fork, only for the scripts of old campaigns (see README.md).
+/tools/local-llm-bench/
+
+# The grader writes each run here. Copy the answers to bench/<campaign>/results/ and commit them there. The runs that
+# came with the grader stay tracked.
+/tools/local-llm-bench-m4-32gb/benchmarks/runs/
+/tools/local-llm-bench-m4-32gb/.bench-logs/
+
 # Metal GPU capture bundles — enormous (~90 GB; dominated by resident weights),
 # regenerable via bench/deepseek-v4-flash/scripts/metal_capture_probe.py. Never commit.
 *.gputrace/

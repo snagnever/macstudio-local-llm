@@ -15,9 +15,9 @@ destination asks for (for example, the published reports and the `reports/index.
 | Directory | Holds | Not |
 |-----------|-------|-----|
 | `docs/` | Stable reference: hardware, model cards, the master plan, runtime writeups | Per-run scratch, benchmark output |
-| `bench/` | Benchmark **campaigns**: runbook + `campaign.yaml` manifest + driver scripts + distilled results + raw logs; `bench/backlog.yaml` lists ideas without a directory | The tools themselves (those are submodules) |
+| `bench/` | Benchmark **campaigns**: runbook + `campaign.yaml` manifest + driver scripts + distilled results + raw logs; `bench/backlog.yaml` lists ideas without a directory | The tools themselves (those are in `tools/`) |
 | `fixes/` | Patches, chat-template overrides, install scripts we apply to make a model/runtime work | General-purpose code |
-| `tools/` | The benchmark runners (git submodules) + shared helper scripts | Rig-specific orchestration |
+| `tools/` | The benchmark runner `local-llm-bench-m4-32gb/` + shared helper scripts | Rig-specific orchestration |
 | `reports/` | Self-contained Chart.js dashboards (served via GitHub Pages) | Source data |
 | `research/` | Cross-model deep-dive analysis notes | Single-campaign runbooks |
 | `vendor/` | Unrelated third-party infra kept locally | Anything we author |
@@ -114,17 +114,12 @@ The `campaign-manifest` skill has the fields and the step-by-step recipes.
 
 ## The results boundary (important)
 
-Benchmark results live in two places on purpose:
+The results of a campaign live in `bench/<campaign>/results/`, and nowhere else. The driver scripts of the campaign
+are in the same directory. A `bench/<campaign>/scripts/` driver typically invokes the runner in
+`tools/local-llm-bench-m4-32gb/`.
 
-- **Canonical per-model scores → the submodule `results/` trees.**
-  `tools/local-llm-bench/results/` (per-model score dirs, tracked on the
-  `results/m4-max-128gb-40gpu` branch) and
-  `tools/local-llm-bench-m4-32gb/results/` (aggregate reports like
-  `M4_MAX_128GB_NOTES.md`) are the authoritative scoreboard, committed alongside
-  the tool that produced them. A `bench/<campaign>/scripts/` driver typically
-  *invokes* one of these runners.
-- **This rig's orchestration + scratch → `bench/`.** Driver scripts, ad-hoc
-  result JSONLs, and logs that were never promoted into a submodule.
+The `results/` and `benchmarks/runs/` directories of that runner are the record of the campaigns until July 2026. The
+model cards cite them, so do not move or change them, and do not add new results there.
 
 ## Benchmark outputs policy
 
@@ -138,15 +133,14 @@ reproduce them. Therefore:
 - **Track the per-question answers of every graded run**, not only its summary.
   For `bench2.py` this is the `benchmarks/runs/<bench>_<model>_<stamp>.jsonl`
   file (one row per question, with `raw_response`), typically 0.1–1 MB. Commit
-  it under `bench/<campaign>/results/` next to the `_summary.json`, or in the
-  submodule `benchmarks/runs/`. A grader bug can only be fixed after the fact
+  it under `bench/<campaign>/results/` next to the `_summary.json`: git ignores
+  new files in the `benchmarks/runs/` of the runner. A grader bug can only be fixed after the fact
   if the answers exist: four published LiveCodeBench scores could not be
   regraded in [`bench/lcb-regrade-2026-10/`](bench/lcb-regrade-2026-10/plan.md)
   because only their summaries were committed. A file over ~1 MB still goes in;
   note its size in the commit message.
 - **Ignore** raw outputs — transcripts, `*.log`, run dirs, `*.gputrace` — under
   `bench/<campaign>/logs/`. The `bench/**/logs/` gitignore rule covers this.
-- **Promote** canonical per-model scores into the submodule `results/` trees.
 
 The failure mode this guards against is committing the bulky raw layer: git
 never forgets, and a few full-transcript JSONLs would permanently bloat every
