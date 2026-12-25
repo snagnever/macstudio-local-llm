@@ -1,4 +1,4 @@
-# Etapa 1: smoke do NemoChonk Concise v2 e da versão uncensored a 262144
+# Etapa 1: smoke das cinco variações do NemoChonk a 262144
 
 Braços: NemoChonk Concise v2 (`cv2`); NemoChonk Concise v2, uncensored (`chh`). Controle: NemoChonk base, effort high
 (`nch`).
@@ -44,3 +44,30 @@ Uma amostra por medida: dados insuficientes para comparar os dois braços. Elas 
   não conclui nada. O NemoChonk base com effort max teve o mesmo resultado na campanha
   anterior. Na versão uncensored, as três respostas são iguais.
 - **`effort_applied`.** O `server.log` no nível padrão não cita o effort das requisições.
+
+## Os outros três braços (24/12)
+
+Braços: NemoChonk Concise v1 (`cv1`), Derisked (`cdk`) e Heretic (`hrc`). A regra "Pack" passa nos três, com os 5 itens da
+conferência do pack.
+
+| item | Concise v1 | Derisked | Heretic |
+|---|---|---|---|
+| origem do pack | convertido aqui em 255 s | pronto | convertido aqui em 251 s |
+| `sampling_forced` | não conferido | passa (teste antigo) | passa (teste novo) |
+| `effort_applied` | não conferido | não conferido | não conferido |
+
+**O primeiro smoke do Heretic falhou em `sampling_forced`, e a fila parou.** O teste antigo comparava três respostas com o
+mesmo `seed`. O servidor não repete a saída, e a primeira resposta não tinha cache. As configurações do servidor eram
+iguais às dos outros braços.
+
+O teste novo pede sampling determinístico (`temperature 0`, `top_k 1`) com 8 valores de `seed`. Se o servidor impõe o
+sampling dele, as respostas variam. O controle pede `min_p 1.0`, que o servidor não impõe, e as respostas devem ser iguais.
+Os limites entraram no commit `ea1093bc9`, antes da primeira execução do teste.
+
+| pedido | respostas diferentes em 8 | limite |
+|---|---:|---|
+| sampling determinístico | 8 | 6 ou mais |
+| controle, `min_p 1.0` | 1 | 3 ou menos |
+
+O primeiro resultado está em [`smoke-hrc-first.json`](smoke-hrc-first.json). Só o smoke e a regra "Pack" do Heretic foram
+repetidos. Os outros braços mantêm o resultado do teste antigo.
