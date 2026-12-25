@@ -477,6 +477,15 @@ pages:
     rows:
       - {model: iQ-MLX (Flash-Next base), weights: base-iq, engine: mlx-serve 26.10.1, effort: "`xhigh`"}
       - {model: Flash-Next Swift 1.5, weights: swift-mlx, engine: mlx-serve 26.10.1, effort: "`xhigh`"}
+  qwen38-flashnext-base-vs-swift.html:
+    effort: "every cell ran at `xhigh`. Section 4 also compares `medium` and `low`."
+    sampling: *vendor
+    tools: "Claude Code 2.1.292. Terminal-Bench 2.1 with terminus-2."
+    rows:
+      - {model: "Flash-Next base, MLX", weights: base-iq, engine: mlx-serve 26.10.1 (quality) and 26.10.3 (speed), effort: "`xhigh`, `medium` and `low`"}
+      - {model: "Flash-Next Swift 1.5, MLX", weights: swift-mlx, engine: mlx-serve 26.10.1 (quality) and 26.10.3 (speed), effort: "`xhigh`, `medium` and `low`"}
+      - {model: "Flash-Next base, GGUF", weights: base-ud, engine: Splash 1.4.0, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, GGUF", weights: swift, engine: "Splash 1.4.0; 1.5.0 for Claude Code", effort: "`xhigh`"}
   qwen38-flashnext-effort-tail.html:
     effort: "it is the variable of this page. Each chart and table names `xhigh`, `medium` or `low`."
     sampling: *vendor
