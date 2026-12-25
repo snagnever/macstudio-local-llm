@@ -23,3 +23,20 @@ def test_grade_file_looks_up_by_question_id_and_keeps_truncation():
     verdicts = regrade_all.grade_file(rows, {"q1": FUNCTIONAL_Q}, regrade_all.lcb_regrade.regrade)
     assert [(v["regraded"], v["reason"]) for v in verdicts] == [
         (True, "pass"), (False, "truncated"), (False, "missing_question")]
+
+
+def test_load_questions_downloads_the_pinned_commit_of_the_dataset(monkeypatch, tmp_path):
+    import re
+    import types
+    shard = tmp_path / "test.jsonl"
+    shard.write_text(json.dumps({"question_id": "q1", "public_test_cases": "[]", "private_test_cases": ""}) + "\n")
+    revisions = []
+
+    def fake_download(**kwargs):
+        revisions.append(kwargs.get("revision"))
+        return str(shard)
+
+    monkeypatch.setitem(sys.modules, "huggingface_hub", types.SimpleNamespace(hf_hub_download=fake_download))
+
+    assert list(regrade_all.load_questions_by_id({"q1"}, "release_v1")) == ["q1"]
+    assert len(revisions) == 1 and re.fullmatch(r"[0-9a-f]{40}", str(revisions[0])), revisions
