@@ -127,6 +127,11 @@
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/results/summary.md"
         },
         {
+          "kind": "pr",
+          "label": "#132",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/132"
+        },
+        {
           "kind": "branch",
           "label": "bench/nemochonk-campaigns",
           "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/nemochonk-campaigns"
@@ -400,6 +405,11 @@
           "kind": "plan",
           "label": "plan.md",
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-stress-2026-12/plan.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#132",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/132"
         },
         {
           "kind": "branch",

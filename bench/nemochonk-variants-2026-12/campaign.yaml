@@ -30,7 +30,7 @@ links:
   summary: results/summary.md
   reports: []
   demos: []
-  prs: []
+  prs: [132]
   branch: bench/nemochonk-campaigns
   references:
   - docs/official-drivers.md

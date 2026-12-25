@@ -17,7 +17,7 @@ links:
   summary: null
   reports: []
   demos: []
-  prs: []
+  prs: [132]
   branch: bench/nemochonk-campaigns
   references:
   - bench/nemochonk-omlx-2026-12/results/summary.md
