@@ -240,6 +240,18 @@ def test_local_names_never_reach_the_cloud(router, name, status):
     assert router.cloud.seen == []
 
 
+@pytest.mark.parametrize("name,loaded,slot", [
+    ("local", {FLASH}, "flashnext-concise@local"), ("qwen-flash-next", {FLASH}, "flashnext-concise"),
+    ("local", {QWEN4}, "qwen4-concise"), ("any-fast", {QWEN4}, "qwen4-concise@any-fast"),
+    ("uncensored", {HERETIC}, "qwen4-uncensored-concise"), ("any", set(), "gpt-6.1-terra")])
+@pytest.mark.parametrize("stream", [False, True])
+def test_a_header_names_the_slot_that_answered(router, name, loaded, slot, stream):
+    router.splash.loaded = loaded
+    status, _, headers = router.call("/v1/chat/completions", {"model": name, "stream": stream, "messages": [
+        {"role": "user", "content": "hi"}]})
+    assert (status, headers["x-litellm-model-id"]) == (200, slot)
+
+
 def test_uncensored_uses_the_variant_that_runs(router):
     router.splash.loaded = {HERETIC}        # nothing listens on the port of the Flash-Next variant
     assert router.chat("uncensored")[:2] == (200, HERETIC)

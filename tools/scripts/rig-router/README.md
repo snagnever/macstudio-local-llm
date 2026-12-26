@@ -22,7 +22,9 @@ Splash, oMLX or llama-server on the rig, or to ChatGPT through the subscription.
 `qwen4-max4` is internal: the second model of `any-fast`, with the same limit. The 4 of `any-fast` counts only the
 requests to `any-fast`. `any` waits in the queue of Splash.
 
-**Which model answered:** the `model` field of the answer has the real ID. The header
+**Which model answered:** the header `x-litellm-model-id` has the slot, with the name of the model panel, for example
+`flashnext-uncensored-concise`. A name per use adds itself: `flashnext-concise@local`. The `model` field of the answer has
+the ID of the base weights, so it is the same text for `flashnext-concise` and `flashnext-uncensored-concise`. The header
 `x-litellm-attempted-fallbacks` is `0` when the first model answered.
 
 **API formats:** OpenAI (`/v1/chat/completions`, `/v1/embeddings`) and Anthropic (`/v1/messages`). For Claude Code, set
@@ -94,13 +96,21 @@ Each app reads the key from a file of mode 600, `~/.config/llm-router/client.key
 | --- | --- | --- | --- |
 | OpenCode | `~/.config/opencode/opencode.jsonc` | `router` | `"apiKey": "{file:~/.config/llm-router/client.key}"` |
 | Pi | `~/.pi/agent/models.json` | `router` | `"apiKey": "!cat ~/.config/llm-router/client.key"` |
-| Hermes | `~/.hermes/config.yaml` | `rig-router` | `key_cmd: cat ~/.config/llm-router/client.key` |
+| Hermes | `~/.hermes/config.yaml` | `rig-router`, `rig-router-exact` | `key_cmd: cat ~/.config/llm-router/client.key` |
 
 - Pi: `"api": "openai-completions"` and `"compat": {"supportsDeveloperRole": false, "supportsStore": false}`. Start it
   with `pi --model router/any`.
 - Hermes runs on the rig, so its `base_url` is `http://127.0.0.1:4000/v1`, with `api_mode: chat_completions`. Do not name
   the provider `router`: Hermes has a provider of another company with that name. Start it with
   `hermes chat --provider rig-router -m any`, or with the alias `rig-any` or `rig-local`.
+- Hermes has two groups in its model list: `rig-router` has the names per use, and `rig-router-exact` has the names of one
+  model. Hermes joins two providers with the same address, key and `api_mode`, so the second one has
+  `extra_headers: {X-Hermes-Group: exact}`. The router ignores that header. Both lists are fixed (`discover_models: false`):
+  a new name in `config.yaml` needs a line there too.
+- Hermes reads the slot from `x-litellm-model-id`. The field `served_model` of its `runtime_footer` shows it below each
+  answer, for example `local → flashnext-concise@local`.
+- The warning "could not reach this custom endpoint's model listing" is a [defect of Hermes](https://github.com/NousResearch/hermes-agent/issues/154004)
+  with `key_cmd`. The model works.
 
 ## Protection
 
