@@ -14,7 +14,7 @@ per-campaign **runs** they produce, the **dashboards** that visualise them, the
 ```
 .
 ├── AGENTS.md                     Organization contract — where everything goes
-├── CLAUDE.md                     Pointer to AGENTS.md for Claude Code sessions
+├── CLAUDE.md                     Symlink to AGENTS.md, so Claude Code loads it in every session
 │
 ├── docs/                         Reference & hardware docs (stable, not per-run)
 │   ├── machine-configuration.md  Chip, RAM, OS
@@ -77,10 +77,12 @@ request and on `main`. Both read the allowlist in `.gitleaks.toml`.
 ```bash
 python3 tools/ci/run_tests.py                        # every suite
 python3 tools/ci/run_tests.py bench/harness-matrix/tests   # one suite
+python3 tools/ci/run_tests.py --changed origin/main        # the suites that your commits can reach
 ```
 
 The script needs `uv`. It finds every tracked `tests/` directory with a `test_*.py` file, so a new
-campaign needs no registration. It does not run the shell tests (`tests/test_*.sh`) of a few campaigns: run them by hand.
+campaign needs no registration. On a pull request, the CI runs it with `--changed`; on `main`, it runs every suite. The
+script does not run the shell tests (`tests/test_*.sh`) of a few campaigns: run them by hand.
 
 The `tests` workflow also checks that the generated pages are current. It runs on Linux and does not block a merge. It
 leaves out the tests with the marker `mac`, which need a tool of macOS, such as `sandbox-exec`. The script runs them on

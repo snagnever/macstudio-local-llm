@@ -31,6 +31,70 @@ def test_discover_takes_new_suites_and_skips_sample_repos(tmp_path):
     assert run_tests.discover(repo) == ["bench/new-2027-01/tests", "tools/x/tests"]
 
 
+@pytest.fixture
+def campaigns(tmp_path):
+    """A closed and a running campaign, a page test, and the suites of tools/."""
+    return git_repo(tmp_path, {
+        "bench/closed/campaign.yaml": "id: closed\nstatus: done\n", "bench/closed/tests/test_a.py": "",
+        "bench/running/campaign.yaml": "id: running\nstatus: running\n", "bench/running/tests/test_a.py": "",
+        "bench/no-manifest/tests/test_a.py": "",
+        "bench/page/campaign.yaml": "id: page\nstatus: done\n",
+        "bench/page/tests/test_a.py": 'PAGE = REPO / "reports/page.html"\n',
+        "bench/all-pages/campaign.yaml": "id: all-pages\nstatus: done\n",
+        "bench/all-pages/tests/test_a.py": 'PAGES = REPO / "reports"\n',
+        "bench/user/campaign.yaml": "id: user\nstatus: done\n",
+        "bench/user/tests/test_a.py": 'RUN = REPO / "bench/closed/scripts/run.sh"\n',
+        "tools/x/tests/test_b.py": ""})
+
+
+ALL = ["bench/all-pages/tests", "bench/closed/tests", "bench/no-manifest/tests", "bench/page/tests",
+       "bench/running/tests", "bench/user/tests", "tools/x/tests"]
+
+
+@pytest.mark.parametrize("changed,campaign_suites", [
+    ("README.md", []),
+    ("bench/closed/results/x.json", ["closed"]),
+    ("bench/closed/scripts/run.sh", ["closed", "user"]),              # user runs this script
+    ("tools/scripts/serve.sh", ["no-manifest", "running"]),           # a closed campaign is frozen
+    ("reports/page.html", ["all-pages", "page"]),
+    ("reports/other.html", ["all-pages"]),
+    ("reports/campaigns.json", []),                                   # every status change writes it
+])
+def test_select_runs_the_tools_and_the_campaigns_that_the_change_reaches(campaigns, changed, campaign_suites):
+    assert run_tests.discover(campaigns) == ALL
+    assert run_tests.select(campaigns, ALL, [changed]) == [f"bench/{c}/tests" for c in campaign_suites] + ["tools/x/tests"]
+
+
+@pytest.mark.parametrize("changed", ["tools/ci/run_tests.py", "tools/ci/self_contained.py", "pytest.ini",
+                                     ".github/workflows/tests.yml"])
+def test_select_runs_everything_when_the_runner_changes(campaigns, changed):
+    assert run_tests.select(campaigns, ALL, [changed]) == ALL
+
+
+def test_changed_files_include_both_names_of_a_rename(tmp_path):
+    repo = git_repo(tmp_path, {"a.txt": "one\ntwo\nthree\n", "b.txt": "b"})
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com"]
+    subprocess.run([*git, "commit", "-qm", "1"], cwd=repo, check=True)
+    (repo / "a.txt").rename(repo / "c.txt")
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run([*git, "commit", "-qm", "2"], cwd=repo, check=True)
+    assert run_tests.changed_files(repo, "HEAD^1") == ["a.txt", "c.txt"]
+
+
+def test_an_unknown_base_stops_the_run(capsys):
+    with pytest.raises(subprocess.CalledProcessError):
+        run_tests.main(["--changed", "no-such-commit", "--list"])
+
+
+def test_the_slow_suites_start_first():
+    slow = run_tests.SLOW_FIRST[0]
+    assert run_tests.slow_first(["a/tests", slow, "z/tests"]) == [slow, "a/tests", "z/tests"]
+
+
+def test_every_slow_suite_exists():
+    assert set(run_tests.SLOW_FIRST) <= set(run_tests.discover(run_tests.REPO))
+
+
 def test_exit_code_5_is_ok_only_when_tests_were_deselected():
     assert run_tests.is_success(0, "3 passed in 0.1s")
     assert run_tests.is_success(5, "2 deselected in 0.01s")

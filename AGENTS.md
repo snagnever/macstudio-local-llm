@@ -31,8 +31,8 @@ destination asks for (for example, the published reports and the `reports/index.
   phase, or a cross-model study like `terminal-bench/` or `degeneration/`), not
   one script. Add `campaign.yaml` in the first commit of the directory. An idea
   without a directory goes in `bench/backlog.yaml`.
-- **A script that more than one campaign uses** → `tools/`. The shared scripts that
-  are in a campaign directory today, such as `run-candidate.sh`, stay there.
+- **A script that more than one campaign uses** → `tools/`. See
+  [Campaigns are self-contained](#campaigns-are-self-contained).
 - **Every result record carries its time and its tokens.** Each record a driver
   script writes to `bench/<campaign>/results/` (one JSON file, or one JSONL
   line) has `wall_start` and `wall_end` in epoch seconds. A record that cannot
@@ -87,6 +87,23 @@ TTFT, prefill, context size, cache hit, cost — from day-to-day use.
 `tools/opencode_metrics.py` + `tools/build_opencode_metrics.sh`). It is
 uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
 `reports/README.md` for the metric definitions and caveats.
+
+## Campaigns are self-contained
+
+- **A campaign runs only its own scripts and the shared tools in `tools/`.** It never runs, sources or imports a script
+  of another campaign. It may read the `results/` of another campaign.
+- **Promote on the second use.** When a second campaign needs a script, move the mechanism to `tools/` with its tests,
+  in the same PR. The arms and the settings stay in each campaign. Do not copy the script.
+- **Record the version.** A campaign records the commit of the shared tools that it ran. To reproduce a closed campaign,
+  check out that commit.
+- **Closed campaigns are frozen.** Do not migrate them. The scripts that they already share, such as `run-candidate.sh`,
+  stay where they are and get no new arms.
+
+`tools/ci/self_contained.py` checks the first rule in the CI. The uses that are older than the rule are in
+`tools/ci/campaign_exceptions.txt`. That list only shrinks: do not add a line for a new campaign.
+
+On a pull request, the CI runs the suites of `tools/` and the suites of the campaigns that the change can reach. A change
+in `tools/` reaches every campaign that is not closed. On `main`, the CI runs every suite.
 
 ## Campaign lifecycle
 

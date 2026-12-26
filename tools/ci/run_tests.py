@@ -4,7 +4,9 @@
 A suite is a tracked tests/ directory with a test_*.py file. The suites cannot share a process: their conftest.py
 and helper modules have the same names.
 
-usage: run_tests.py [--jobs N] [--timeout SECONDS] [--list] [SUITE ...]
+With --changed BASE, it runs only the suites that the changes since the commit BASE can reach. See select().
+
+usage: run_tests.py [--jobs N] [--timeout SECONDS] [--list] [--changed BASE | SUITE ...]
 """
 import argparse
 import os
@@ -18,6 +20,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
+import self_contained
+
 REPO = Path(__file__).resolve().parents[2]
 # Python 3.12: from 3.14 on, annotations are not evaluated (PEP 649), and a grader test depends on that.
 PYTEST = ["uv", "run", "--no-project", "--python", "3.12", "--with", "pytest", "--with", "pyyaml", "--with", "numpy",
@@ -27,6 +31,13 @@ if sys.platform != "darwin":
     PYTEST += ["-m", "not rig and not mac"]
 SUITE_FILE = re.compile(r"(?P<suite>(?:.+/)?tests)/test_[^/]+\.py")
 SAMPLE_REPOS = ("/fixtures/", "/claude-tasks/")  # tasks for the agents: their tests fail on purpose
+# The suites of 15 s or more on the CI, the slowest first. A slow suite that starts last runs alone at the end.
+SLOW_FIRST = [f"bench/{c}/tests" for c in (
+    "nemochonk-variants-2026-12", "qwen4-vs-flashnext-2026-12", "qwen4-kvark-uncensored-2026-12", "splash16-2026-11",
+    "flashnext-concurrency-2026-10", "harness-delivery-2026-11")]
+RUNNER = ("tools/ci/", ".github/workflows/tests.yml", "pytest.ini")  # a change here runs every suite
+CLOSED = {"done", "abandoned", "superseded"}
+CAMPAIGN_INDEX = {"reports/campaigns.html", "reports/campaigns.json"}  # every change of a manifest writes them
 NO_TESTS_RAN = 5  # pytest exit code
 INTERRUPTED = 130  # the shell's exit code for Ctrl-C
 _live: set[subprocess.Popen] = set()
@@ -46,6 +57,50 @@ def discover(repo: Path) -> list[str]:
     files = subprocess.run(["git", "ls-files", "-z"], cwd=repo, check=True, capture_output=True, text=True).stdout
     matches = (SUITE_FILE.fullmatch(f) for f in files.split("\0") if not any(s in f for s in SAMPLE_REPOS))
     return sorted({m["suite"] for m in matches if m})
+
+
+def changed_files(repo: Path, base: str) -> list[str]:
+    """The files that HEAD changed since it left base. A rename gives both names."""
+    out = subprocess.run(["git", "diff", "--name-only", "--no-renames", "-z", f"{base}...HEAD"], cwd=repo, check=True,
+                         capture_output=True, text=True).stdout
+    return [f for f in out.split("\0") if f]
+
+
+def is_closed(repo: Path, campaign: str) -> bool:
+    manifest = repo / "bench" / campaign / "campaign.yaml"
+    status = re.search(r"^status:\s*['\"]?(\w+)", manifest.read_text(), re.M) if manifest.exists() else None
+    return bool(status) and status[1] in CLOSED
+
+
+def is_named(path: str, changed: str) -> bool:
+    """A reference to a file, to a directory above it, or to a pattern such as reports/x-*.html."""
+    if changed in CAMPAIGN_INDEX:
+        return path == changed
+    path, star, _ = path.partition("*")
+    return changed.startswith(path) if star else changed == path or changed.startswith(path + "/")
+
+
+def select(repo: Path, suites: list[str], changed: list[str]) -> list[str]:
+    """The suites that a change can reach.
+
+    The suites outside bench/ always run, because they take seconds. The suite of a campaign runs when the change is
+    in the campaign, when its code names a changed file, or when tools/ changes and the campaign is not closed.
+    This misses a path that is built at run time, so the CI runs every suite on main.
+    """
+    if any(f.startswith(RUNNER) for f in changed):
+        return suites
+    references = self_contained.references(repo)
+
+    def reached(campaign: str) -> bool:
+        return (any(f.startswith(f"bench/{campaign}/") for f in changed)
+                or any(is_named(path, f) for path in references.get(campaign, ()) for f in changed)
+                or (any(f.startswith("tools/") for f in changed) and not is_closed(repo, campaign)))
+
+    return [s for s in suites if not s.startswith("bench/") or reached(s.split("/")[1])]
+
+
+def slow_first(suites: list[str]) -> list[str]:
+    return [s for s in SLOW_FIRST if s in suites] + [s for s in suites if s not in SLOW_FIRST]
 
 
 def is_success(code: int, output: str) -> bool:
@@ -108,8 +163,17 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--jobs", type=int, default=3, help="suites at the same time (default: 3)")
     parser.add_argument("--timeout", type=float, default=300, help="seconds for each suite (default: 300)")
     parser.add_argument("--list", action="store_true", help="print the suites and run nothing")
+    parser.add_argument("--changed", metavar="BASE", help="run only the suites that the changes since BASE can reach")
     args = parser.parse_args(argv)
+    if args.changed and args.suites:
+        parser.error("--changed selects the suites: do not name them too")
     suites = args.suites or discover(REPO)
+    if args.changed:
+        every = len(suites)
+        suites = select(REPO, suites, changed_files(REPO, args.changed))
+        print(f"{len(suites)} of {every} suites for the changes since {args.changed}", file=sys.stderr, flush=True)
+    if not args.suites:
+        suites = slow_first(suites)
     if args.list:
         print("\n".join(suites))
         return 0
