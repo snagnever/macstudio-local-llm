@@ -78,8 +78,8 @@ def decode_rule(camp: Path) -> dict:
             return rule(None, missing=f"decode requests at {ctx}")
         flat = lambda d: [p for v in d.values() for p in v]
         bands[str(ctx)] = {"old_tps": round(tps(flat(old)), 1), "new_tps": round(tps(flat(new)), 1),
-                           "ratio": round(ratio(old, new), 3), "ci95": bootstrap(old, new)}
-    b = bands[str(DECIDES)]
+                           "ratio": round(ratio(old, new), 6), "ci95": bootstrap(old, new)}
+    b = bands[str(DECIDES)]  # six decimals: three turned 1.02996 into 1.03 and passed the rule
     return rule(b["ratio"] >= GAIN_MIN and b["ci95"][0] > 1.0, bands=bands)
 
 

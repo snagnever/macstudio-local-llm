@@ -24,17 +24,17 @@
     {
       "id": "nemochonk-omlx089-2026-12",
       "title": "oMLX 0.8.9 against 0.8.8 on NemoChonk-Nano",
-      "status": "running",
+      "status": "done",
       "track": "runtime",
       "created": "2026-12-26",
       "started": "2026-12-26",
-      "finished": null,
-      "days": null,
-      "compute_hours": null,
-      "tokens_out": null,
-      "tokens_in": null,
+      "finished": "2026-12-26",
+      "days": 1,
+      "compute_hours": 0.84,
+      "tokens_out": 145426,
+      "tokens_in": 14084155,
       "question": "Should NemoChonk-Nano move from oMLX 0.8.8 to 0.8.9 on the rig, with at least 3% more decode at 128K and no loss in memory, prefill, tool calls or long context?",
-      "verdict": "",
+      "verdict": "Keep oMLX 0.8.8. On 0.8.9 the decode at 128K is 1.02996x (95% CI 1.017 to 1.043), just under the 1.03 limit. Load, memory (67.3 GB wired peak), prefill (0.995x cold TTFT), tool calls (20/20) and long context (16/16) pass, so 0.8.9 is a safe change if its thinking fixes are needed.",
       "models": [
         "nemochonk-nano-95b-a7b"
       ],
@@ -43,19 +43,49 @@
         "omlx-0.8.9"
       ],
       "machine": "rig",
-      "metrics": [],
+      "metrics": [
+        {
+          "name": "decode",
+          "value": 81.7,
+          "unit": "tok/s",
+          "context": "128K warm, oMLX 0.8.9; 0.8.8 79.2 tok/s, ratio 1.02996"
+        },
+        {
+          "name": "decode",
+          "value": 84.0,
+          "unit": "tok/s",
+          "context": "32K warm, oMLX 0.8.9; 0.8.8 82.6 tok/s, ratio 1.017"
+        },
+        {
+          "name": "cold TTFT",
+          "value": 138.1,
+          "unit": "s",
+          "context": "128K, oMLX 0.8.9; 0.8.8 138.8 s"
+        },
+        {
+          "name": "peak wired memory",
+          "value": 67.3,
+          "unit": "GB",
+          "context": "oMLX 0.8.9, all probes"
+        }
+      ],
       "parts": [],
       "depends_on": [
         "nemochonk-omlx-2026-12"
       ],
       "superseded_by": null,
-      "notes": "Requested by the user on 2026-12-26. The user approved the run on 2026-12-26. Docker stayed up during the queue, for both arms. Run it before nemochonk-stress-2026-12, which pins oMLX 0.8.8.",
+      "notes": "Requested by the user on 2026-12-26. The user approved the run on 2026-12-26. Docker stayed up during the queue, for both arms. Run it before nemochonk-stress-2026-12, which pins oMLX 0.8.8. The queue ended with adopt, because decide.py rounded the ratio 1.02996 to 1.03 before the comparison. The script was fixed after the run and the plan limit did not change.",
       "source": "bench/nemochonk-omlx089-2026-12/campaign.yaml",
       "links": [
         {
           "kind": "plan",
           "label": "plan.md",
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx089-2026-12/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx089-2026-12/results/summary.md"
         },
         {
           "kind": "branch",

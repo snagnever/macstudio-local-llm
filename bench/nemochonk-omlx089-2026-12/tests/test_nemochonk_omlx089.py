@@ -174,3 +174,10 @@ def test_a_noisy_gain_does_not_pass(tmp_path):
         jsonl(p, [dict(r, decode_s=r["decode_s"] / f) if "decode_s" in r else r for r in rows])
     got = R.decode_rule(camp)
     assert got["pass"] is False and got["bands"]["131072"]["ci95"][0] < 1.0
+
+
+def test_a_gain_just_under_the_limit_is_not_rounded_up(tmp_path):
+    """The rule compares the full value: 1.02996 rounds to 1.03 and still fails."""
+    R, camp = campaign(tmp_path, gain=1.0299)
+    got = R.decode_rule(camp)
+    assert got["pass"] is False and 1.0295 < got["bands"]["131072"]["ratio"] < 1.03

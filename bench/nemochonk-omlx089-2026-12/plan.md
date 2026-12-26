@@ -75,9 +75,9 @@ mkdir -p logs && nohup caffeinate -i bash scripts/start.sh > logs/start.log 2>&1
 
 - [x] **Step 1:** escrever os scripts, as regras e os testes.
 - [x] **Step 2:** com o OK do usuário, mudar o status para `running` e iniciar a fila.
-- [ ] **Step 3:** ler `results/rules.json` e `results/tables.md`, e as sessões de tool call que falharem.
-- [ ] **Step 4:** escrever `results/summary.md`, fechar o `campaign.yaml` e commitar os resultados.
-- [ ] **Step 5:** se o veredito for `adopt` e o usuário aceitar, trocar a versão em `tools/scripts/rig-drivers/serve-nemochonk.sh` e no card do modelo, e fixar a 0.8.9 na `nemochonk-stress-2026-12`.
+- [x] **Step 3:** ler `results/rules.json` e `results/tables.md`, e as sessões de tool call que falharem.
+- [x] **Step 4:** escrever `results/summary.md`, fechar o `campaign.yaml` e commitar os resultados.
+- [ ] **Step 5** (não se aplica: o veredito é `keep`)**:** se o veredito for `adopt` e o usuário aceitar, trocar a versão em `tools/scripts/rig-drivers/serve-nemochonk.sh` e no card do modelo, e fixar a 0.8.9 na `nemochonk-stress-2026-12`.
 
 ## Arquivos
 
