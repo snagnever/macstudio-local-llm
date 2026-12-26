@@ -26,7 +26,7 @@ links:
   summary: results/q38-campaign-log.md
   reports: []
   demos: []
-  prs: []
+  prs: [165]
   branch: bench/qwen3.8-27b
   references:
   - docs/models/qwen3.8-27b.md

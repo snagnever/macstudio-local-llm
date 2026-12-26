@@ -4040,6 +4040,11 @@
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen3.8-27b/results/q38-campaign-log.md"
         },
         {
+          "kind": "pr",
+          "label": "#165",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/165"
+        },
+        {
           "kind": "branch",
           "label": "bench/qwen3.8-27b",
           "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/qwen3.8-27b"
