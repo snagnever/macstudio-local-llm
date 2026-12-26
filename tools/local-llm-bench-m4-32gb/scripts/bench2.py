@@ -1023,7 +1023,10 @@ if __name__ == '__main__':
     parser.add_argument("--repetition-penalty", type=float, default=None)
     parser.add_argument("--no-sandbox", action="store_true",
                         help="Run the graded programs without sandbox-exec (no isolation from the network and the home directory)")
+    parser.add_argument("--out-dir", type=Path, default=OUTPUT_DIR,
+                        help="Folder of the results, for example bench/<campaign>/results (default: benchmarks/runs of this runner)")
     args = parser.parse_args()
+    OUTPUT_DIR = args.out_dir
     SANDBOX_ENABLED = not args.no_sandbox
     REASONING_EFFORT = args.reasoning_effort
     TEMPERATURE = args.temperature

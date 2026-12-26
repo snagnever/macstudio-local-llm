@@ -405,6 +405,7 @@ as "within noise", "likely real" or "not enough data".
 - **Right answers on the same questions:** count the questions that only one side gets right, and give the p-value of
   the exact McNemar test. "47 against 41" says less than "loses 6, wins 0, p = 0.03".
 - **Tokens, time and speed:** give the ratio with its 95% confidence interval, or the spread of the repetitions.
+- **Use `tools/bench/stats.py`** for these numbers. Do not write another McNemar test or bootstrap.
 - **Reference for noise:** when two runs of the same weights exist, show how much they differ from each other.
 - Below p = 0.05, write "likely real", not "proven". With many suites or arms, one low p-value can be chance, so say how
   many comparisons you made.

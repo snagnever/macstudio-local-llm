@@ -10,6 +10,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`rig_state.py`](rig_state.py) | `check`: does a model run? `idle`: is the GPU cool and the memory free? `guard`: must the campaign stop? |
 | [`probe/cache_probe.py`](probe/cache_probe.py) | turn time, prefix cache and decode speed, at a context size |
 | [`probe/tool_loop.py`](probe/tool_loop.py) | one session of tool calls, with a verdict |
+| [`stats.py`](stats.py) | compare two arms: McNemar test, ratio with its 95% interval, turn time (`T_turno`) |
 | [`install_engine.sh`](install_engine.sh) | install one version of Splash, mlx-serve, llama.cpp or oMLX beside the others |
 | `probe/fixtures.py`, `probe/metrics.py`, `probe/sse_client.py` | parts of the probe; do not run them |
 
@@ -37,7 +38,9 @@ The text at the start of each file has its options and its exit codes.
    python3 tools/bench/run_queue.py --campaign bench/<campaign> bench/<campaign>/scripts/queue.txt
    ```
 
-7. **Give the rig back.** Unlock the panel and load the driver there. A driver that a script starts does not show in the panel.
+7. **Compare** with `stats.py answers` (questions) or `stats.py boots` (speed). `decide.py` of the campaign imports its functions and
+   has the rules of `plan.md`.
+8. **Give the rig back.** Unlock the panel and load the driver there. A driver that a script starts does not show in the panel.
 
 ### Example of an arm script
 
