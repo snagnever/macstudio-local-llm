@@ -296,6 +296,8 @@ A row of `rig-weights.tsv` has one of three states:
 - **When the campaign closes:** move each of its packs to `manifest.tsv` (a new slot), `keep` or `can-delete`.
 - **After a deletion:** remove the row. The git history has the date.
 - `can-delete` is not permission. Only the user approves a deletion.
+- **To compare the disk with the records,** run `python3 tools/scripts/rig_weights_check.py` on the rig. It lists the
+  weights with no record, the recorded weights that are not on disk and the `can-delete` weights. It deletes nothing.
 - **A tested pack with no row and no line in `manifest.tsv` is not on the rig.** Its repository, revision and size stay in
   `catalog.weights` of `tools/reports/stacks.yaml` or in its model card, so it can be downloaded again.
 
