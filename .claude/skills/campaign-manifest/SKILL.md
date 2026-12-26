@@ -8,6 +8,8 @@ description: Use when creating a bench/ campaign directory, changing a campaign'
 Every `bench/<campaign>/` directory has a `campaign.yaml` manifest. The manifest holds
 the status of the campaign. `tools/campaigns/build.py` validates all manifests and
 `bench/backlog.yaml`, then writes `reports/campaigns.json` and `reports/campaigns.html`.
+Git does not track these two files: do not commit them. The publish workflow builds them for the site. To search all
+campaigns, run `uv run tools/campaigns/build.py` and then read `reports/campaigns.json`.
 The validation rules live in `tools/campaigns/schema.py`.
 
 All paths below are relative to the repository root.
@@ -138,7 +140,7 @@ fails, the command restores the files. Edit the YAML by hand only for the fields
 2. If the idea sits in `bench/backlog.yaml`, add `--from-idea <idea-id>`. The command copies its fields and removes the item.
 3. Write the plan. `new` sets `waiting_for: [scripts]`; give `--waiting-for` and `--next-step` when something else is missing.
 4. Take shared scripts from `tools/`, never from another campaign (AGENTS.md, "Campaigns are self-contained").
-5. Commit the manifest, `plan.md`, the backlog and the two outputs together.
+5. Commit the manifest, `plan.md` and the backlog together.
 
 ### Change the status
 
@@ -147,7 +149,7 @@ fails, the command restores the files. Edit the YAML by hand only for the fields
    - For `approved`, give `--waiting-for` with no value when nothing is missing.
    - To change only what the campaign waits for, repeat its present status with the new values.
    - `running`, `superseded` and `close` empty the two fields.
-2. Commit the manifest and the two outputs in the same PR as the work.
+2. Commit the manifest in the same PR as the work.
 
 When a later campaign resolves this one, set `superseded_by: <later id>` on this manifest.
 Set `status: superseded` only if this campaign never reached its own verdict. If it reached a
@@ -167,7 +169,7 @@ Close a campaign when its last run ends (AGENTS.md, "Campaign lifecycle"). `camp
 2. Add `metrics`: one entry per headline number, with `unit` and `context`.
 3. Fill `links`: `plans`, `summary` (usually `results/summary.md`), `reports` and `prs`.
 4. Write the open items and the cancelled stages in `notes`.
-5. Run the generator and commit the outputs.
+5. Run the generator and correct what it reports.
 
 For a dropped campaign, use `close <id> --abandoned` and write the reason in `--verdict`.
 
@@ -175,7 +177,7 @@ For a dropped campaign, use `close <id> --abandoned` and write the reason in `--
 
 1. Run `campaign.py idea <id> --title ... --track ... --topics ... --question ...`. Optional: `--models`, `--runtimes`, `--references`,
    `--notes`. The id is different from every campaign id.
-2. Commit the backlog and the two outputs.
+2. Commit the backlog.
 
 Backlog items have no `status`: they are always `idea`.
 
@@ -184,14 +186,16 @@ Backlog items have no `status`: they are always `idea`.
 ```bash
 uv run tools/campaigns/campaign.py --help  # idea, new, status, close, stale; `<command> --help` lists the flags
 uv run tools/campaigns/build.py          # validate, then write reports/campaigns.{json,html}
-uv run tools/campaigns/build.py --check  # validate and compare with disk; writes nothing
+uv run tools/campaigns/build.py --check  # validate and render the page; writes nothing
 uv run tools/campaigns/runtime.py --write  # set compute_hours and the token counts from bench/*/results/
 uv run --with pyyaml --with pytest pytest tools/campaigns/tests -q
 ```
 
 The CI check (`.github/workflows/tests.yml`) runs `build.py --check` and the tests. When it fails,
-read the printed `error:` lines. If the outputs are stale, run the first command and
-commit `reports/campaigns.json` and `reports/campaigns.html`.
+read the printed `error:` lines.
+
+A branch that still has the two outputs gets a modify/delete conflict in a merge. Remove them:
+`git rm reports/campaigns.json reports/campaigns.html`.
 
 ## Filled example
 

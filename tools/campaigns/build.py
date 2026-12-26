@@ -2,7 +2,11 @@
 # requires-python = ">=3.11"
 # dependencies = ["pyyaml>=6"]
 # ///
-"""Validate campaign manifests and generate reports/campaigns.json and campaigns.html."""
+"""Validate the campaign manifests and generate reports/campaigns.json and reports/campaigns.html.
+
+Git does not track the two files. The publish workflow builds them for the site. To read them in a checkout, run this
+script first: a copy from an earlier run can be out of date.
+"""
 
 from __future__ import annotations
 
@@ -20,7 +24,7 @@ from load import load_all  # noqa: E402
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true",
-                        help="validate and compare outputs with disk; write nothing")
+                        help="validate the manifests and render the page; write nothing")
     parser.add_argument("--repo-root", type=Path, default=HERE.parents[1])
     args = parser.parse_args(argv)
     root: Path = args.repo_root
@@ -39,17 +43,13 @@ def main(argv: list[str] | None = None) -> int:
     }
 
     if args.check:
-        stale = [p for p, text in outputs.items()
-                 if not p.is_file() or p.read_text(encoding="utf-8") != text]
-        for path in stale:
-            print(f"error: {path.name} is missing or out of date; "
-                  "run: uv run tools/campaigns/build.py", file=sys.stderr)
-        return 2 if stale else 0
+        return 0
 
     for path, text in outputs.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
-    print(f"{len(campaigns)} campaigns, {len(backlog)} ideas")
+    names = " and ".join(p.relative_to(root).as_posix() for p in outputs)
+    print(f"{len(campaigns)} campaigns, {len(backlog)} ideas: wrote {names}")
     return 0
 
 

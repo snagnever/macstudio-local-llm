@@ -7,6 +7,10 @@
 
 # Site build output (assembled by .github/workflows/publish-pages.yml)
 /site/
+# The campaign tracker (written by `uv run tools/campaigns/build.py`). Keep these lines here, not in reports/.gitignore:
+# the publish workflow copies reports/ to the site, and git would skip the files there.
+/reports/campaigns.json
+/reports/campaigns.html
 # Vite build output under vendored demo source (source is tracked, dist is not)
 bench/*/demos/**/dist/
 
