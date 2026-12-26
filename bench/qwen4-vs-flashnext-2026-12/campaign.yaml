@@ -1,13 +1,15 @@
 id: qwen4-vs-flashnext-2026-12
 title: Qwen4-35B-A3B at Q6 and Q8 as a specialist next to Flash-Next
-status: running
+status: done
 track: cross-model
 created: '2026-12-09'
 started: '2026-12-09'
+finished: '2026-12-16'
 compute_hours: 32.47
 tokens_out: 6927898
 tokens_in: 51181050
 question: With the provider parameters, does Qwen4-35B-A3B at Q6 or Q8 serve as a specialist next to the Flash-Next daily driver?
+verdict: 'Flash-Next (Swift 1.5) stays the driver. Qwen4 Q6 is not a specialist in any category, because it fails the language rule: 1 of 30 Portuguese answers with a foreign script, against 0 of 30. It wins 3D, long context and vision, loses animation, and ties on Terminal-Bench 2.1 (58 against 57 of 89).'
 models: [qwen4-35b-a3b, qwen3.8-flash-next, swift-1.5-flash-next]
 runtimes: [splash-1.7.8, splash-1.8.1, splash-1.8.2]
 machine: both
@@ -31,4 +33,4 @@ links:
   references:
   - research/qwen4-35b-community-20261209.md
 depends_on: [stack-updates-2026-12]
-notes: 'Partial results of 2026-12-16: stages A to O are done. Open: the 60-task Longtail-SWE comparison (stage P), the decision on the language LoRA (0.011 against a 0.010 limit) and the blind votes on the 9 pairs of the 3D rerun with vision.'
+notes: 'Stages A to O are complete. Stage P (60 Longtail-SWE tasks) is cancelled: the memory guard stopped the Flash-Next smoke on 2026-12-16, and the UD-Q6_K_XL pack left the rig on 2026-12-25. Two items closed without a decision of the user: the language LoRA (0.011 against a 0.010 limit) and the blind votes on the 9 pairs of the 3D rerun with vision. battery-regrade-2026-12 later changed the Quant rule: with the fixed graders Q8 leads Q6 by 3 LiveCodeBench questions, so the rule selects Q8. The gap is within the noise.'

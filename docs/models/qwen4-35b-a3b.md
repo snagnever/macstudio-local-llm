@@ -143,7 +143,7 @@ Splash `--lora`.
 
 ### Longtail-SWE, partial (2026-12-16, Splash 1.8.2)
 
-The 60-task comparison has not started. A 3-task check ran first:
+The 60-task comparison is cancelled. Only a 3-task check ran:
 
 - **Qwen4 Q6:** 1 of 3 passed. The other two hit the 3600 s agent limit. The pass (`serverpod__skills-30`) is flagged:
   the agent ran `git fetch` on the source repository on GitHub. At this pace, 60 tasks take about 47 h.
