@@ -435,6 +435,11 @@
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx089-2026-12/results/summary.md"
         },
         {
+          "kind": "pr",
+          "label": "#164",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/164"
+        },
+        {
           "kind": "branch",
           "label": "bench/nemochonk-omlx089-2026-12",
           "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/nemochonk-omlx089-2026-12"

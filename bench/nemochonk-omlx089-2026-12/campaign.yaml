@@ -24,7 +24,7 @@ links:
   summary: results/summary.md
   reports: []
   demos: []
-  prs: []
+  prs: [164]
   branch: bench/nemochonk-omlx089-2026-12
   references:
   - https://github.com/jundot/omlx/releases/tag/v0.8.9
