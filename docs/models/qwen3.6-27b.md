@@ -1,8 +1,8 @@
 # Qwen3.6-27B (dense)
 
 > **Status: 🔵 MEASURED, not in use.** Planning role winner of the LM Studio models.
-> Knowledge king: **85.8 % knowledge avg, top of rig**. Slow (~20 t/s gen, 67 s prefill @ 8.5k) — but you wait once for a plan.
-> Last updated: 2026-07-05
+> Knowledge king: **85.8 % knowledge avg, top of rig**. Slow (~20 t/s gen, ~240 tok/s prefill: 40 s for 9,551 tokens) — but you wait once for a plan.
+> Last updated: 2026-12-26
 
 ## At a glance (official)
 
@@ -34,7 +34,7 @@
 > Out-of-scope community re-quants on disk (alignment-stripped — not daily-driver candidates): `qwen3.6-27b-paro` (z-lab, 18.80 GB), `qwen3.6-27b-ud-mlx` (unsloth 4-bit, 26.21 GB), `qwen3.6-27b-jang_4m-crack` (dealignai 4-bit, 17.55 GB). See [lm-studio-reference.md](../lm-studio-reference.md).
 
 ## Architecture & spec notes
-- **Dense — all 27B parameters active every token.** That's the whole trade: highest raw reasoning quality on the rig, paid for in ~20 t/s decode and a 67 s prefill at 8.5k context ("the dense tax"). KV is also expensive relative to the rig's hybrid/sliding-window MoEs (`coder-next`, `gemma-4-26b-a4b`) — see the [two-resident context math](../lm-studio-reference.md#two-resident-pair-context-math).
+- **Dense — all 27B parameters active every token.** That's the whole trade: highest raw reasoning quality on the rig, paid for in ~20 t/s decode and a ~240 tok/s prefill ("the dense tax"). KV is also expensive relative to the rig's hybrid/sliding-window MoEs (`coder-next`, `gemma-4-26b-a4b`) — see the [two-resident context math](../lm-studio-reference.md#two-resident-pair-context-math).
 - **Thinking model.** `<think>` reasoning by default; this drives both its quality lead *and* its two operational failure modes: thinking spirals at token caps (GPQA @ 32k) and multi-hour bench wall-clocks (~55 min per 65k spiral at ~20 t/s).
 - MLX conversion by mlx-community via **mlx-vlm 0.4.4** (vision-capable conversion path), 6-bit from BF16.
 - 6-bit preserves syntax precision — no quant-related code-format issues observed across HumanEval/LCB/T-Bench.
@@ -45,12 +45,22 @@
 |---|---|
 | Sustained generation | **~20 t/s** (20.0–20.7 gen across scenarios) |
 | Effective throughput (ops-agent) | **16.2 t/s** |
-| Prefill at 8.5k ctx | **67 s** — effective collapses to **1.9 t/s**; prefill is the killer |
+| Prefill (2026-08-15) | **~240 tok/s** up to 10k tokens (39.9 s for 9,551); 201 tok/s at 61,497 tokens (306 s). The May value, 67 s at 8.5k, is out of date: see the note below |
 | Tool-call runs | 14.5 t/s (jdhodges) / 18.4 t/s (veerman) |
 | Bench wall-clock cost | Full Phase 1 suite 37.6 h; LCB v6 alone 16.2 h (~20 min/question avg); T-Bench 18.9 h |
 | Memory | 22.80 GB alone — tons of headroom on the 128 GB rig |
 
-Context: 6× slower decode than `coder-next` (67 t/s effective) and 4× slower than `gemma-4-26b-a4b@6bit` (80.8 t/s). The prefill collapse is why it loses the agent slot despite near-parity T-Bench quality.
+Context: 6× slower decode than `coder-next` (67 t/s effective) and 4× slower than `gemma-4-26b-a4b@6bit` (80.8 t/s). Speed is why it loses the agent slot despite near-parity T-Bench quality.
+
+**Prefill, May against August.** The runs of May 2026 gave 67 s at 8.5k (about 127 tok/s). The
+[August control run](../../bench/qwen3.8-27b/results/q38-campaign-log.md) measured the same weights on LM Studio at about
+240 tok/s, 1.9× faster. The August log attributes the gain to a newer
+LM Studio runtime. That cause is not proven: the two runs also used different scripts, and the raw file of the May run was not
+found in the repository. The prefill of `coder-next` (13.6 s at 8.5k) is also from May and was not measured again, so the present gap
+between the two models is not known.
+
+Raw data: [`q36-control-prefill-probe.json`](../../bench/qwen3.8-27b/results/q36-control-prefill-probe.json),
+[`q36-control-ctxspeed.json`](../../bench/qwen3.8-27b/results/q36-control-ctxspeed.json).
 Source: [lm-studio-reference.md throughput matrix](../lm-studio-reference.md), [testing-plan.md](../testing-plan.md), [M4 notes](../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md).
 
 ### Draft MTP (speculative decoding) — speed tuning (2026-07-10)
@@ -100,7 +110,7 @@ Raw data: `tools/local-llm-bench-m4-32gb/benchmarks/runs/*_qwen3.6-27b_20260517_
 
 ## Feasibility & verdict
 
-- **Role: Planning** — design, hard reasoning, code review, careful single-file edits, knowledge-heavy Q&A. The rationale: slow, but *you wait once for a plan*, unlike an agent loop where the 67 s prefill compounds every turn.
+- **Role: Planning** — design, hard reasoning, code review, careful single-file edits, knowledge-heavy Q&A. The rationale: slow, but *you wait once for a plan*, unlike an agent loop, which pays the prefill (~240 tok/s) again in every turn.
 - **Phase 1 (2026-05-17→19): quality king by a wide margin.** Best or tied on every accuracy bench; knowledge avg 85.8 %.
 - **LCB backfill (2026-05-24):** only Phase 1 model to clear 60 % on LCB v6 (after the 2026-10-14 regrade all three Phase 1 models clear 80 %) — displaced the "coder-next is good enough" assumption when correctness > speed.
 - **Phase 2 (Gemma family):** **retained the knowledge generalist slot** — no Gemma beats it on knowledge (best Gemma trails by MMLU −10, MATH −5, DROP −11, GPQA −17 pp raw). But the **LCB-specific recommendation diverged**: `gemma-4-26b-a4b@6bit` was the single-shot code ceiling at 80 % (+18 pp). The 2026-10-14 regrade removes that gap: 27b and `@6bit` tie at 88 %, `gemma-4-31b` scores 90 %.
@@ -115,7 +125,7 @@ Plans: [2026-05-22-livecodebench-phase-1.md](../../bench/lcb-phase1/plan.md) · 
 | GPQA thinking spirals truncate at 32,768 cap (15/100 graded FAIL) | Single-letter answer format forces the full reasoning chain before the answer token | Run GPQA (and any thinking bench) with `--max-tokens 65536`; rerun of the 15 questions queued (~7–10 h). Raw 70 % is a floor; ceiling ~78–85 % |
 | Bench requests wedge / cascade-timeout on spirals | `bench2.py` hardcoded 1800 s urlopen timeout too short — a 65k spiral takes ~55 min at ~20 t/s | Set `BENCH_TIMEOUT=3600` for any ≤ 25 t/s thinking model at the raised cap (fix landed in `bench2.py`) |
 | Long `bench2.py` runs silently die at ~2–3 h under `Bash run_in_background` | Harness limitation, reproduced 3× | Detached driver pattern (`nohup` → PPID=1), e.g. `bench/lcb-phase1/scripts/run-27b-lcb-remaining.sh` |
-| Agentic loops feel glacial despite decent T-Bench score | 67 s prefill @ 8.5k → 1.9 t/s effective, re-paid every turn | Not a bug — role mismatch. Use `coder-next` for loops; keep 27b for one-shot planning |
+| Agentic loops feel glacial despite decent T-Bench score | Prefill of ~240 tok/s (40 s at 9.5k), paid again in every turn: LM Studio had no prefix cache for MLX in 2026-08 | Not a bug — role mismatch. Use `coder-next` for loops; keep 27b for one-shot planning |
 
 ## Loading & memory
 - 22.80 GB alone — tons of headroom; loads via LM Studio JIT in ~8–10 s.
@@ -141,3 +151,4 @@ Plans: [2026-05-22-livecodebench-phase-1.md](../../bench/lcb-phase1/plan.md) · 
 - **2026-05-29** — Terminal-Bench 2.0 leg B5: **31.5 %** ⌛0.5x cap, #2 on rig ([plan](../../bench/terminal-bench/plan.md)); agent slot stays with coder-next on speed.
 - **2026-07-05** — Model card written; still the Planning daily driver post-Phase-5 arrivals (MiniMax-M2.5 GGUF is sole-model only and doesn't contest the slot).
 - **2026-07-10** — Draft MTP speculative-decoding study on the unsloth GGUF variant: MTP is a per-workload toggle (structured +15–28 %, creative −8 %), draft depth 2 optimal; matches the MoE 35B profile ([bench/qwen3.6-mtp/plan.md](../../bench/qwen3.6-mtp/plan.md)). MLX 6-bit remains the daily driver.
+- **2026-08-15** — Control run of the [Qwen3.8-27B campaign](../../bench/qwen3.8-27b/plan.md): prefill ~240 tok/s and decode 20.4 tok/s, equal to Qwen3.8-27B. It replaces the May prefill value.
