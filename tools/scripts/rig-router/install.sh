@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Install or update the model router on the rig (README.md). Run it on the rig, from a copy of this directory.
 # usage: sudo bash install.sh [--print]     install this version and start it; --print shows each action, changes nothing
+#             --full                        install every package again; without it, a fast update copies the packages of
+#                                           the active version when they are the right ones
 #        sudo bash install.sh rollback      go back to the version before this one
 #             --port-4001-closed            needed when that version is from before the web panel
 #        sudo bash install.sh stop          stop the service and remove it from the start of the Mac; keeps all files
@@ -22,15 +24,19 @@ UV="${UV:-/opt/homebrew/bin/uv}"; PYTHON=3.13.15     # the minor version of the 
 # uv 0.14.0 of Homebrew (arm64_tahoe), equal to the file in the bottle 6e79e45a... that formulae.brew.sh lists. The
 # owner of the Mac can replace the file in /opt/homebrew, so root runs only a copy of its own with this SHA-256.
 UV_SHA256=4e36aa53bf5b840d47371384ad6b5e3e407ef9e96c985ed2a40efd893da8e099
-TEST="${ROUTER_INSTALL_TEST:-}"; PROTOCOL="=https"
-[[ -z "$TEST" ]] || { UV_SHA256="${ROUTER_TEST_UV_SHA256:-$UV_SHA256}"; PROTOCOL="=https,file"; }
-ACTION=install; PRINT=""; CLOSED=""
+# The number of the build steps. Increase it when build_packages changes: a fast update then does not reuse the packages
+# that the old steps made.
+BUILD=1
+TEST="${ROUTER_INSTALL_TEST:-}"; PROTOCOL="=https"; OWNER=0
+[[ -z "$TEST" ]] || { UV_SHA256="${ROUTER_TEST_UV_SHA256:-$UV_SHA256}"; PROTOCOL="=https,file"; OWNER="$(id -u)"; }
+ACTION=install; PRINT=""; CLOSED=""; FULL=""
 for arg in "$@"; do
   case "$arg" in
     --print) PRINT=1 ;;
     --port-4001-closed) CLOSED=1 ;;
+    --full) FULL=1 ;;
     rollback|stop) ACTION="$arg" ;;
-    *) echo "usage: sudo bash $0 [rollback [--port-4001-closed]|stop] [--print]" >&2; exit 64 ;;
+    *) echo "usage: sudo bash $0 [--full|rollback [--port-4001-closed]|stop] [--print]" >&2; exit 64 ;;
   esac
 done
 [[ -n "$PRINT$TEST" || "$(id -u)" == 0 ]] || { echo "install: run it with sudo" >&2; exit 77; }
@@ -119,13 +125,45 @@ FILES=(requirements.lock artifacts.tsv config.yaml sandbox.sb sandbox-db.sb migr
 for f in "${FILES[@]}"; do
   [[ -f "$HERE/$f" ]] || { echo "install: missing $HERE/$f" >&2; exit 66; }
 done
-[[ -x "$UV" ]] || { echo "install: uv not found at $UV; set UV=<path>" >&2; exit 66; }
 VERSION="$(sed -nE 's/^litellm==([^ ]+).*/\1/p' "$HERE/requirements.lock")"
 CONTENT="$(cd "$HERE" && cat install.sh "${FILES[@]}" | shasum -a 256 | cut -c1-8)"
 RELEASE="releases/$VERSION-$CONTENT"; DIR="$ROOT/$RELEASE"
 
-# 0. A copy of uv that only root can change, checked before it runs.
-if [[ ! -d "$DIR" ]]; then
+# Which way: keep the release, copy the packages of the active one (a fast update), or install every package.
+PARTS=(venv ui postgres query-engine)     # what build_packages makes; the rest of a release is FILES and `build`
+only_root() {   # <releases/name>: a directory of $ROOT/releases that no other account can change, with all that is in it
+  local bad=(! -user "$OWNER" -o -acl -o ! -type l "(" -perm -020 -o -perm -002 ")") found
+  [[ "$1" =~ ^releases/[^/]+$ && "$1" != releases/.. && -d "$ROOT/$1" && ! -L "$ROOT/$1" && ! -L "$ROOT/releases" && ! -L "$ROOT" ]] || return 1
+  found="$(find "$ROOT" "$ROOT/releases" -maxdepth 0 "(" "${bad[@]}" ")" -print 2>&1)" && [[ -z "$found" ]] || return 1
+  found="$(find "$ROOT/$1" "(" "${bad[@]}" ")" -print -quit 2>&1)" && [[ -z "$found" ]]
+}
+full_reason() {   # why the packages of the active release cannot be used; prints nothing when they can
+  local part
+  if [[ -n "$FULL" ]]; then echo "the option --full"; return; fi
+  if [[ ! -L "$ROOT/current" ]]; then echo "there is no active release"; return; fi
+  if ! only_root "$ACTIVE"; then echo "$ACTIVE is missing, is not in $ROOT/releases, or another account can change it"; return; fi
+  if [[ ! -f "$ROOT/$ACTIVE/build" ]]; then echo "$ACTIVE has no build file: an older install.sh made it"; return; fi
+  for part in "${PARTS[@]}" venv/bin/python; do
+    if [[ ! -e "$ROOT/$ACTIVE/$part" ]]; then echo "$ACTIVE has no $part"; return; fi
+  done
+  if ! grep -qx "python $PYTHON" "$ROOT/$ACTIVE/build"; then echo "the Python version changed"; return; fi
+  if ! grep -qx "build $BUILD" "$ROOT/$ACTIVE/build"; then echo "the build number changed"; return; fi
+  for part in requirements.lock artifacts.tsv; do
+    if ! cmp -s "$HERE/$part" "$ROOT/$ACTIVE/$part"; then echo "$part changed"; return; fi
+  done
+}
+ACTIVE="$(readlink "$ROOT/current" || true)"
+WAY=full; REASON=""
+if [[ -z "$FULL" ]] && only_root "$RELEASE"; then WAY=keep
+else
+  REASON="$(full_reason)"
+  if [[ -n "$REASON" ]]; then echo "full installation: $REASON"
+  else WAY=fast; echo "fast update: copy the packages of $ACTIVE (same lock, artifacts.tsv, Python and build number)"; fi
+fi
+
+# 0. A copy of uv that only root can change, checked before it runs. Only a full installation needs it.
+if [[ "$WAY" == full ]]; then
+  [[ -x "$UV" ]] || { echo "install: uv not found at $UV; set UV=<path>" >&2; exit 66; }
   run mkdir -p "$ROOT"
   run rm -f "$ROOT/uv"
   run install -m 0755 "$UV" "$ROOT/uv"
@@ -169,12 +207,7 @@ fi
 
 # 2. Code and configuration, in a directory of their own per version. uv checks each file against its hash, and
 #    takes only ready packages: no package code is executed during the installation.
-run mkdir -p "$ROOT/releases" "$ROOT/python"
-if [[ -d "$DIR" ]]; then
-  echo "kept: $DIR"
-else
-  TMP="$DIR.partial"
-  run rm -rf "$TMP"; run mkdir -p "$TMP"
+build_packages() {      # make PARTS in $TMP. After a change here, increase BUILD.
   run env UV_CACHE_DIR="$ROOT/cache" UV_PYTHON_INSTALL_DIR="$ROOT/python" "$UV" python install --no-config --no-bin "$PYTHON"
   run env UV_CACHE_DIR="$ROOT/cache" UV_PYTHON_INSTALL_DIR="$ROOT/python" "$UV" venv --quiet --no-config \
     --managed-python --python "$PYTHON" --relocatable "$TMP/venv"
@@ -193,13 +226,33 @@ else
   # Compile now, because the service cannot write here. -S: the interpreter reads no file of the packages at its start.
   if [[ -n "$PRINT" ]]; then echo "+ compile $SITE"
   else "$TMP/venv/bin/python" -I -S -m compileall -q -j 0 "$SITE" >/dev/null || true; fi
+}
+copy_packages() {       # copy PARTS of the active release to $TMP
+  # -c: an APFS clone, which uses no more space. On a volume without clones, cp makes a normal copy.
+  # -p: the compiled files name the time of their source, so the copy must keep the times.
+  for f in "${PARTS[@]}"; do run cp -c -R -p "$ROOT/$ACTIVE/$f" "$TMP/$f"; done
+}
+run mkdir -p "$ROOT/releases" "$ROOT/python"
+if [[ "$WAY" == keep ]]; then
+  echo "kept: $DIR"
+else
+  TMP="$DIR.partial"
+  run rm -rf "$TMP"; run mkdir -p "$TMP"
+  if [[ "$WAY" == fast ]]; then copy_packages; else build_packages; fi
   for f in config.yaml sandbox.sb sandbox-db.sb requirements.lock artifacts.tsv migrate.py; do run install -m 0644 "$HERE/$f" "$TMP/$f"; done
   for f in run-router.sh run-db.sh; do run install -m 0755 "$HERE/$f" "$TMP/$f"; done
+  if [[ -n "$PRINT" ]]; then echo "+ write python $PYTHON and build $BUILD to $TMP/build"
+  else printf '%s\n' "python $PYTHON" "build $BUILD" > "$TMP/build"; fi
+  # --full, or a release that another account can change: the new one replaces a release of the same name.
+  [[ ! -e "$DIR" && ! -L "$DIR" ]] || { run rm -rf "$DIR.old"; run mv "$DIR" "$DIR.old"; }
   run mv "$TMP" "$DIR"
-  run rm -rf "$ROOT/cache" "$ROOT/uv"
+  run rm -rf "$DIR.old" "$ROOT/cache" "$ROOT/uv"
 fi
-sys chown -R root:wheel "$ROOT"
-run chmod -R go-w "$ROOT"
+# Not the other releases: one that another account changed must not look like one of root in the next update.
+sys chown root:wheel "$ROOT" "$ROOT/releases"
+sys chown -R root:wheel "$ROOT/python" "$DIR"
+run chmod go-w "$ROOT" "$ROOT/releases"
+run chmod -R go-w "$ROOT/python" "$DIR"
 
 # 3. The state directory, once. Later the service account controls it, and root must not follow what is in it.
 #    The key is made here and shown nowhere.
