@@ -18,6 +18,7 @@ per-campaign **runs** they produce, the **dashboards** that visualise them, the
 │
 ├── docs/                         Reference & hardware docs (stable, not per-run)
 │   ├── machine-configuration.md  Chip, RAM, OS
+│   ├── rig-operations.md         The panels, services and ports of the rig
 │   ├── official-drivers.md       The models that the rig uses
 │   ├── local-llm-reference.md    How to connect an app to them
 │   ├── testing-plan.md           Historical plan of the LM Studio campaigns
@@ -38,10 +39,13 @@ per-campaign **runs** they produce, the **dashboards** that visualise them, the
 │   ├── mlx-lm/                   Runtime patches + notes
 │   └── <model>/                  Chat-template overrides, install scripts
 │
-├── tools/                        Benchmark runner and shared scripts
+├── tools/                        Benchmark runner and shared scripts (README.md: the list)
 │   ├── local-llm-bench-m4-32gb/  Knowledge + tool-calling (MMLU, HE, MATH, …)
-│   ├── campaigns/                Campaign dashboard generator
-│   └── scripts/                  Shared helpers (toggle-thinking.py)
+│   ├── campaigns/                Campaign manifests and tracker
+│   ├── ci/                       Test runner and checks of the CI
+│   ├── reports/                  Full stack and driver tables of the reports
+│   ├── publish/                  Steps of the publish workflow
+│   └── scripts/                  The rig: launchers, model panel, router
 │
 ├── reports/                      Self-contained Chart.js dashboards (GitHub Pages)
 ├── research/                     Deep-dive notes (cross-model analysis)
@@ -58,11 +62,23 @@ git clone https://github.com/snagnever/macstudio-local-llm.git
 cd macstudio-local-llm
 ```
 
+## Use and operate the rig
+
+| You want to | Open |
+|---|---|
+| See or change the model that runs | the model panel, <http://mac-studio:4002/ui/> ([README](tools/scripts/rig-panel/README.md)) |
+| See the requests and the keys of the apps | the router panel ([README](tools/scripts/rig-router/README.md#web-panel)) |
+| Connect an app | [docs/local-llm-reference.md](docs/local-llm-reference.md) |
+| Know the services and ports, or what to do after a restart or a merge | [docs/rig-operations.md](docs/rig-operations.md) |
+| Find a helper script | [tools/README.md](tools/README.md) |
+
+The pages open only on a device of the tailnet.
+
 ## Secret scanning
 
 This repository is public. A `pre-commit` hook runs `gitleaks` on the staged
 changes and blocks a commit that contains a secret. Install the hook once
-after cloning:
+in each clone, on each machine. One installation covers all the worktrees of a clone:
 
 ```bash
 brew install gitleaks pre-commit
@@ -70,7 +86,14 @@ pre-commit install
 ```
 
 The `secret-scan` GitHub Actions workflow repeats the scan on every pull
-request and on `main`. Both read the allowlist in `.gitleaks.toml`.
+request and on `main`, and a pull request cannot merge without it. Both read
+the rules and the allowlist in `.gitleaks.toml`.
+
+The scan does not find every secret. It cannot tell the password of the router
+panel (24 hex characters) from a hash, and it accepts 64 hex characters without
+the prefix `sk-`. Never write the content of a key file in a document, a log or a
+commit: write its path. If a key reaches GitHub, replace the key first. To
+remove the commit is not enough.
 
 ## Running the tests
 

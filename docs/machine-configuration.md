@@ -1,46 +1,17 @@
-# 🖥️ Machine Configuration Report
+# Machine configuration of the rig
 
-## Operating System
+Read on the rig on 2026-12-26. The versions change with each update: `sw_vers` and `df -h /` give the current values.
+
 | Property | Value |
 |---|---|
-| **OS** | macOS 26.3 (Sequoia) |
-| **Kernel** | Darwin 25.3.0 (RELEASE_ARM64_T6041) |
-| **Shell** | /bin/zsh |
+| Machine | Mac Studio (`Mac16,9`), Apple M4 Max |
+| CPU | 16 cores |
+| Unified memory | 128 GB |
+| Disk | 1.8 TiB, 1.0 TiB free |
+| System | macOS 26.7.5 (build 25G450), Darwin 25.6.0 |
+| Shell | `/bin/zsh`. A shell opened by `ssh mac-studio '<command>'` does not have `/opt/homebrew/bin` in its `PATH`: write the full path |
 
-## Hardware
-| Property | Value |
-|---|---|
-| **Architecture** | ARM64 (Apple Silicon) |
-| **CPU Cores** | 16 logical cores |
-| **Total Memory** | ~128 GB |
-| **Free Memory** | ~77 GB available |
-| **Disk (Root)** | 1.8 TB total, ~1.6 TB free |
-| **Uptime** | 5 hours 38 minutes |
-| **Load Average** | 1.89 / 2.17 / 2.30 |
-
-## User
-| Property | Value |
-|---|---|
-| **UID/GID** | 501 / 20 (staff) |
-| **Groups** | admin, staff, developer, etc. |
-
-## Installed Software
-| Tool | Version |
-|---|---|
-| **Node.js** | v25.5.0 |
-| **Python** | 3.9.6 |
-| **Git** | 2.50.1 (Apple Git-155) |
-| **Homebrew** | Installed (/usr/local/bin) |
-
-## Notable Applications
-- Cursor (AI Code Editor)
-- Claude (Anthropic app)
-- ChatGPT
-- LM Studio (Local LLM runner)
-- Google Chrome
-- Google Workspace (Docs, Sheets, Slides, Drive)
-- Apple Native Apps (GarageBand, Keynote, Numbers, Pages, iMovie, Safari)
-- BetterDisplay (Display management)
+What runs on this machine, with its ports and logs: [rig-operations.md](rig-operations.md).
 
 ## Protected model files
 
@@ -48,9 +19,3 @@
 Hugging Face cache. Do not remove it in a disk cleanup. The weight files have the user immutable flag
 (`chflags uchg`). The Hugging Face cache keeps symbolic links to them. Rule and file list:
 [official-drivers.md](official-drivers.md).
-
-## Key Takeaways
-- Apple Silicon Mac Studio (T6041 chip) with 16 cores and 128 GB RAM
-- Running the latest macOS 26.3 with ARM64 architecture
-- Configured for AI/development work (Cursor, Claude, LM Studio, Node.js, Python, Git)
-- Admin privileges enabled

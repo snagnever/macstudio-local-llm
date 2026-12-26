@@ -12,7 +12,7 @@ A web page that shows the model that runs on the rig, and starts, stops and chan
 
 **The apps do not use this address.** They stay on the router, `http://mac-studio:4000/v1`, which calls the ports of the
 model servers itself. The router uses the model that the panel started. Its names for each slot are in the description of
-the model in the panel.
+the model in the panel. All the services and ports: [docs/rig-operations.md](../../../docs/rig-operations.md).
 
 ## Use
 
@@ -117,4 +117,5 @@ fixes a model answer that could run a script in the session of the panel
   | Change to Flash-Next (concise), stop of Qwen4 included | 20 s | 75.9 GB |
 
   Each time is one measurement. The Mac had run Flash-Next just before, so a load after a restart can take longer.
+- After a restart of the Mac (2026-12-26): the panel started at login, and no model ran.
 - Not tested with real models: NemoChonk, the uncensored slots, Unload, and a change while an app waits for an answer.

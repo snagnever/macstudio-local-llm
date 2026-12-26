@@ -20,6 +20,8 @@ one. The router starts no model. To see or change the model that runs, open the
 [model panel](../tools/scripts/rig-panel/README.md), `http://mac-studio:4002/ui/`, or use the launch commands in
 [official-drivers.md](official-drivers.md).
 
+The services, the ports, and what to do after a restart of the rig: [rig-operations.md](rig-operations.md).
+
 A benchmark does not use the router. It calls the port of the model, such as `http://mac-studio:8585/v1`.
 
 ## Connect an app
