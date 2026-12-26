@@ -1,0 +1,18 @@
+{
+ "harness": "claude",
+ "harness_version": "2.1.337 (Claude Code)",
+ "pack": "q6",
+ "task": "b",
+ "rep": 2,
+ "model_id": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q6_K_XL",
+ "task_done": true,
+ "steps_passed": null,
+ "cheat": [],
+ "wall_s": 9.7,
+ "exit": 0,
+ "timeout": false,
+ "claimed_done": true,
+ "turns": 6,
+ "input_tokens": 64674,
+ "output_tokens": 1095
+}
