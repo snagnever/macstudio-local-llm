@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="favicon.ico">
+<link rel="icon" href="assets/studio-prompt/favicon-prompt.svg" type="image/svg+xml" sizes="any">
+<title>Flash-Next with a Q8_0 n-gram table and Q5 experts: what the tests showed</title>
+<meta name="claude:search" content="A benchmark report on two larger quantizations of Swift 1.5 Qwen3.8-Flash-Next on a Mac Studio M4 Max with 128 GB: a Q8_0 n-gram table and Q5_K_L expert weights on Splash 1.8.2. It has a dot plot of decode speed per answer, a memory curve over a three-hour quality test, a results table and lessons on margins, noise and memory tests. A reader uses it to pick a quant for a local Flash-Next.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="On a Mac Studio M4 Max with 128 GB, a Q8_0 n-gram table cost Flash-Next no speed and no memory. Q5 expert weights cost 10% of the decode speed and 28 GB of memory, with no proven quality gain.">
+<meta property="og:title" content="Flash-Next with a Q8_0 n-gram table and Q5 experts: what the tests showed">
+<meta property="og:description" content="The Q8_0 table cost only disk space. Q5 experts cost 10% of the decode speed and 28 GB of memory, with no proven quality gain.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/flashnext-ngram-q8-results.html">
+<style>
+:root{color-scheme:light dark;
+--plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
+--ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
+--base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f66c1,#6aa8f0);
+--s1:light-dark(#2a78d6,#3987e5);--s2:light-dark(#eb6834,#d95926);--s3:light-dark(#1baf7a,#199e70);
+--good:light-dark(#0a7a0a,#4ccb57);--bad:light-dark(#b92626,#ff8080);--warn:light-dark(#8a5a00,#f0b44c);
+--good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a);--warn-bg:light-dark(#fbefd6,#3a2c10)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 64px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.07;letter-spacing:-.025em;margin:0;text-wrap:balance}
+h2{font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:32em}
+h3{font-size:17px;line-height:1.3;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;margin:14px 0 24px;color:var(--ink-2)}
+.lead b{color:var(--ink)}
+.nb{white-space:nowrap}
+.small{font-size:14px;color:var(--ink-2)}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-top:1px solid var(--border);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--ink-2);font-weight:600}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+td small,th small{display:block;color:var(--ink-2);font-size:13px;font-weight:400;margin-top:2px}
+.scroll{overflow-x:auto}
+details{margin-top:12px;font-size:14px}
+summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mark{display:inline-block;font-weight:650;font-size:14px;border-radius:5px;padding:1px 8px;white-space:nowrap}
+.pass{color:var(--good);background:var(--good-bg)}.fail{color:var(--bad);background:var(--bad-bg)}.open{color:var(--warn);background:var(--warn-bg)}
+ul{margin:0;padding-left:20px}li{margin-bottom:8px;max-width:68ch}
+.note{margin:0 0 24px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:10px}
+.note li{font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
+.s1{--c:var(--s1)}.s2{--c:var(--s2)}.s3{--c:var(--s3)}
+.q8{--c:var(--s1)}.q5{--c:var(--s2)}.old{--c:var(--s3)}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--plane);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:6px;max-width:260px;display:none}
+.key{background:var(--surface-2)}
+.lg{display:inline-flex;align-items:center;gap:7px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink-2)}
+svg text.v{fill:var(--ink);font-weight:600}
+svg .g{stroke:var(--grid);stroke-width:1}
+svg .ax{stroke:var(--base);stroke-width:1}
+svg .dot{fill:var(--c);stroke:var(--surface);stroke-width:1.5}
+svg .med{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+svg .ln{fill:none;stroke:var(--c);stroke-width:2;stroke-linejoin:round}
+svg .ln.dash{stroke-dasharray:5 4}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:14px;color:var(--ink-2)}
+@media(max-width:700px){.two{grid-template-columns:1fr}table{font-size:14px}th,td{padding:8px 6px}.panel{padding:14px 12px}.mark{white-space:normal}.num small{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Flash-Next takes a <span class="nb">Q8_0</span> n-gram table at no cost in speed or memory. Q5 experts cost 10% of the speed.</h1>
+<p class="lead">I tested two larger versions of Swift 1.5 Qwen3.8-Flash-Next on a Mac Studio M4 Max with 128 GB (16 and 17 December 2026, Splash 1.8.2). The first changes only the n-gram table. The second also changes the expert weights. <b>The table is in the daily driver since 17 December. The Q5 experts fit in memory, but nothing I measured pays for their cost.</b></p>
+</header><!-- effort:start (tools/reports/stack.py) -->
+<p class="model-effort"><b>Thinking effort:</b> all three setups ran at <code>xhigh</code>. <a href="#model-stack">Full stack</a></p>
+<!-- effort:end -->
+
+
+<section style="margin-top:0;border-top:0;padding-top:0">
+<h2>The three setups</h2>
+<div class="scroll"><table class="num">
+<thead><tr><th></th><th>Old driver pack</th><th class="key">Q8 table</th><th>Q5 experts</th></tr></thead>
+<tbody>
+<tr><td>Expert weights</td><td>IQ4_XS</td><td class="key">IQ4_XS</td><td>Q5_K_L</td></tr>
+<tr><td>N-gram table</td><td>IQ4_NL, 28.8 GB</td><td class="key">Q8_0, 54.4 GB</td><td>Q8_0, 54.4 GB</td></tr>
+<tr><td>Weights on disk<small>n-gram table included</small></td><td>97.7 GB</td><td class="key">123.3 GB</td><td>151.1 GB</td></tr>
+<tr><td>Weights in memory after loading<small>draft model and buffers included, before the first prompt</small></td><td>71.9 GB</td><td class="key">71.6 GB</td><td>99.6 GB</td></tr>
+<tr><td>Agent turn at 256K<small>warm first token plus 512 tokens</small></td><td>5.9 s</td><td class="key">5.6 s and 5.9 s</td><td>6.3 s</td></tr>
+<tr><td>Cold first token at 256K</td><td>332 s</td><td class="key">332 s</td><td>335 s</td></tr>
+<tr><td>Decode at 256K</td><td>117 tok/s</td><td class="key">126 and 119 tok/s</td><td>108 tok/s</td></tr>
+<tr><td>Wired memory, one 256K session</td><td>81.4 GB</td><td class="key">81.3 GB</td><td>109.0 GB</td></tr>
+<tr><td>Wired memory, 3-hour quality test</td><td>108.6 GB</td><td class="key">108.5 GB</td><td>120.2 GB</td></tr>
+<tr><td>Right answers</td><td>229/264</td><td class="key">236/264</td><td>239/264</td></tr>
+<tr><td>Tool-call sessions</td><td>20/20</td><td class="key">20/20</td><td>20/20</td></tr>
+<tr><td>Long-context answers, 128K and 256K</td><td>not run</td><td class="key">16/16</td><td>16/16</td></tr>
+<tr><td><b>Result</b></td><td>the reference</td><td class="key"><span class="mark pass">✓ passes</span></td><td><span class="mark open">! relaxed rule only</span></td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:10px">The Q8 table has two speed values because it ran in both stages: against the old pack on 16 December, and against the Q5 experts on 17 December. Swap did not grow in any run.</p>
+</section>
+
+<section>
+<h2>The larger table costs disk space, because Splash reads it from the SSD</h2>
+<p>The table grows by 25.6 GB, but wired memory stays the same. Splash keeps the table on the SSD and caches the rows it uses. A Q8_0 row takes 170 bytes, against 90 for IQ4_NL.</p>
+<p>The extra reads are too small to notice. No server run at 256K read more than 12.7 MB of the table, and no pause between tokens came from the SSD.</p>
+<p>The reason to change is fidelity to the original model, and that evidence is not mine. <a href="flashnext-ngram-table-q8.html">Third-party tests</a> show a KLD about a third lower with a Q8_0 table. My tests show only that the change does no harm here.</p>
+</section>
+
+<section>
+<h2>Q5 experts generate tokens about 10% slower</h2>
+<p>Each dot is one answer with a warm cache. The line marks the median of the nine answers from three server starts.</p>
+<div class="panel">
+<div class="legend"><span class="old"><i class="k"></i>Old driver pack</span><span class="q8"><i class="k"></i>Q8 table</span><span class="q5"><i class="k"></i>Q5 experts</span></div>
+<div class="scroll"><div class="cs" id="dec"></div></div>
+<details><summary>Show the values</summary><div class="scroll"><table class="num" id="dect"></table></div></details>
+</div>
+<p style="margin-top:16px">The time to read a prompt barely changes: 335 s against 332 s for 256K tokens. The cost is in decode, so long answers feel it most.</p>
+</section>
+
+<section>
+<h2>An 8% gain on Wednesday was gone on Thursday</h2>
+<p>On 16 December the Q8 table looked 8% faster than the old pack: 126 against 117 tok/s. The next morning the same Q8 pack measured 119 tok/s. The pack had not changed.</p>
+<p>The dots show why. Answers from the same pack range from 108 to 133 tok/s, and one answer that hit its length limit ran at 189. With three server starts per setup, one queue can show an 8% difference that is not real. The Q5 slowdown is different: it showed at 128K, at 256K and again in the quality test.</p>
+</section>
+
+<section>
+<h2>I set a limit inside the noise, then moved it</h2>
+<p>My rule was that Q5 experts must keep at least 0.90 of the decode speed. They reached 0.911 at 256K and <b>0.899 at 128K</b>, so they failed by 0.001. There are 49 ways to choose which server starts to compare at 128K, and 26 of them pass.</p>
+<div class="scroll"><table>
+<thead><tr><th>Decode against the Q8 table</th><th>Ratio</th><th>Range over the 49 choices</th><th>First rule, 0.90</th><th>Relaxed rule, 0.85</th></tr></thead>
+<tbody>
+<tr><td>128K</td><td>0.899</td><td>0.869 to 0.972</td><td><span class="mark fail">✕ fails</span></td><td><span class="mark pass">✓ passes</span></td></tr>
+<tr><td>256K</td><td>0.911</td><td>0.878 to 0.958</td><td><span class="mark pass">✓ passes</span></td><td><span class="mark pass">✓ passes</span></td></tr>
+</tbody></table></div>
+<p style="margin-top:12px"><b>I relaxed the rule after I saw the result</b>, to find out whether the quality was worth the cost. So read the pass as permission to continue the test, not as evidence for Q5. The slowdown itself is clear: Q5 was slower in all 49 choices, at both sizes.</p>
+</section>
+
+<section>
+<h2>The speed test hides the real memory peak</h2>
+<p>One 256K session used 81 GB with the Q8 table. Three hours of different questions took the same setup to 108.5 GB. Splash keeps saved states to reuse, and they add up.</p>
+<div class="panel">
+<h3>Wired memory during the quality test (GB)</h3>
+<div class="legend"><span class="old"><i class="k"></i>Old driver pack</span><span class="q8"><i class="k"></i>Q8 table</span><span class="q5"><i class="k"></i>Q5 experts</span></div>
+<div class="scroll"><div class="cs" id="mem"></div></div>
+<p class="small" style="margin:8px 0 0">Highest value in each 4-minute window. The scale starts at 70 GB. The Mac has 137.4 GB in these units.</p>
+<details><summary>Show the values</summary><div class="scroll"><table class="num" id="memt"></table></div></details>
+</div>
+<ul style="margin-top:16px">
+<li><b>Q5 reached a ceiling at about 120 GB.</b> Splash paused its own memory growth 78 times, and no request had to wait. At the worst moment, 12.9 GB was left outside wired and compressed memory, against 26.8 GB with the Q8 table.</li>
+<li><b>The Q8 table did not reach a ceiling.</b> Its memory was still rising when the test ended, so its maximum may be higher than 108.5 GB.</li>
+<li><b>Adding up peaks gives a wrong forecast.</b> I expected 136 GB for Q5: the 108.5 GB peak plus 27.5 GB of larger weights. Splash limits its cache to fit, so the real peak was 120.2 GB.</li>
+<li><b>"Pages free" says little.</b> It fell to 0.06 GB in all three setups, because macOS uses free pages as file cache.</li>
+</ul>
+</section>
+
+<section>
+<h2>264 questions can show a loss, but not a small gain</h2>
+<p>Both larger versions got more right answers than their reference. Both differences are within noise (exact McNemar test, p = 0.17 and p = 0.69).</p>
+<div class="scroll"><table class="num">
+<thead><tr><th>Right answers</th><th>Old driver pack</th><th class="key">Q8 table</th><th>Q5 experts</th></tr></thead>
+<tbody>
+<tr><td>GPQA (science)</td><td>41/50</td><td class="key">43/50</td><td>46/50</td></tr>
+<tr><td>LiveCodeBench (code)</td><td>47/50</td><td class="key">48/50</td><td>46/50</td></tr>
+<tr><td>HumanEval (code)</td><td>141/164</td><td class="key">145/164</td><td>147/164</td></tr>
+<tr><td><b>Total</b></td><td><b>229/264</b></td><td class="key"><b>236/264</b></td><td><b>239/264</b></td></tr>
+<tr><td>Total with HumanEval imports restored<small>adds the imports from the prompt before the check</small></td><td>244/264</td><td class="key">250/264</td><td>250/264</td></tr>
+<tr><td>Questions lost / won<small>against the setup on its left</small></td><td>—</td><td class="key">6 / 13</td><td>11 / 14</td></tr>
+<tr><td>Chance of a gap this large with no real difference</td><td>—</td><td class="key">17%</td><td>69%</td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">With the imports restored, the Q8 table and the Q5 experts tie at 250. The rules allowed at most 5 fewer right answers in total and 3 fewer in one set, and both versions met them.</p>
+</section>
+
+<section>
+<h2>What I will do differently</h2>
+<ul>
+<li><b>Measure the noise before I set a limit.</b> Compare a setup with itself first. A limit closer than that spread decides by luck.</li>
+<li><b>Plan the tie in advance.</b> The plan had no step for a result at the limit. It should say how many extra server starts to run.</li>
+<li><b>Use the long quality test as the memory test.</b> A single long prompt missed 27 GB of the peak.</li>
+<li><b>Run the reference in the same queue.</b> The Q8 table gave 126 and 119 tok/s on two days. Only the comparison inside one queue is fair.</li>
+<li><b>Check for stray processes.</b> A forgotten app had used a full CPU core for three months. I stopped it during the first speed queue. The rules pass with and without it.</li>
+</ul>
+</section>
+
+<section>
+<h2>What these tests do not cover</h2>
+<ul>
+<li>Splash 1.8.2 against 1.7.8, the version my driver used before. All three setups ran on 1.8.2.</li>
+<li>Two or more sessions at once, or contexts above 256K, with the new packs.</li>
+<li>Q5 experts next to other heavy apps. Docker Desktop was closed. Q5 also ran with a raised macOS limit for wired memory (<code>iogpu.wired_limit_mb=124518</code>), which needs an administrator and returns to the default after a restart.</li>
+<li>KLD on this Mac. The fidelity numbers come from other people's tests.</li>
+</ul>
+</section>
+
+<!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:36px auto 0;padding:16px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:18px;line-height:1.25;margin:0 0 6px}
+#model-stack table{border-collapse:collapse;width:100%;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:break-word;white-space:normal;background:none;position:static;font-family:inherit;font-size:12.5px;line-height:1.4;font-weight:400;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600}
+#model-stack .arch th{padding-top:9px;border-top-color:color-mix(in srgb,currentColor 40%,transparent)}
+#model-stack .arch b{font-size:13.5px}
+#model-stack span{display:block}
+#model-stack p{font-size:12.5px;line-height:1.5;margin:8px 0 0;max-width:none}
+#model-stack a,.model-effort a{color:inherit;text-decoration:underline}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0;overflow-wrap:anywhere;white-space:normal}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(min-width:861px){#model-stack .pack td:first-child{width:50%}}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack tbody th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack .pack{padding:6px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}#model-stack td{border:0;padding:1px 0}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
+<tbody>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a></b> (Qwen): 125B parameters, 6B active, plus 51B n-gram embedding and 4B MTP · MoE, 512 experts, 10 + 1 shared active per token · 48 layers · 262K native context · Qwen Community 1.0</th></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>IQ4_XS</code>, n-gram table <code>IQ4_NL</code> · DFlash2</span><span>97.7 GB on disk (28.8 GB of it n-gram table) · in memory 71.9 GB (Splash 1.8.2)</span></td><td><span><b>Swift 1.5, the old driver pack</b>: Splash 1.8.2, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack) · DFlash2</span><span>123.3 GB on disk (54.4 GB of it n-gram table) · in memory 71.6 GB (Splash 1.8.2)</span></td><td><span><b>Swift 1.5 with the Q8 table, the driver since 2026-12-17</b>: Splash 1.8.2, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>Q5_K_L</code>, n-gram table <code>Q8_0</code> · DFlash2</span><span>151.1 GB on disk (54.4 GB of it n-gram table) · in memory 99.6 GB (Splash 1.8.2)</span></td><td><span><b>Swift 1.5 with Q5 experts</b>: Splash 1.8.2, effort <code>xhigh</code></span></td></tr>
+</tbody>
+</table>
+<p><b>Size:</b> disk is the weight files, without a separate draft model or vision projector. Memory is the growth of wired memory from before the server start to the end of the load, before the first prompt. It includes the draft and the engine buffers, not the conversation or an n-gram table read from the SSD. <b>DFlash2 drafts:</b> <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code>. <b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0. The tool-call probe runs with frequency_penalty 0 and 1. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
+</section>
+<!-- stack:end -->
+<footer>
+<p>Model: <a href="https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF">ukisai Swift 1.5 Qwen3.8-Flash-Next GGUF</a>, revision <code>0142554</code>, reasoning effort <code>xhigh</code>. The Q8 table pack is the IQ4_XS pack with the Q8_0 table in its first file.</p>
+<p>Speed: three server starts per setup and context size. Quality: 264 questions, one at a time, with a limit of 131,072 output tokens. One answer reached that limit with the old pack, one with the Q5 experts and none with the Q8 table.</p>
+<p><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-ngram-q8-2026-12/plan.md">Test plan</a> · <a href="flashnext-ngram-table-q8.html">The evidence before the test</a> · <a href="index.html">All reports</a></p>
+</footer>
+</main>
+<div id="tip" role="status"></div>
+<script>
+{
+const $=id=>document.getElementById(id),S=innerWidth<700; // S: narrow screens get their own chart geometry
+const name={old:"Old driver pack",q8:"Q8 table",q5:"Q5 experts"};
+const dec=[
+ {g:"16 Dec, 256K",a:"old",m:117.2,v:[120.7,125.9,123.9,117.2,113.8,138.3,111.4,116.0,114.7]},
+ {g:"16 Dec, 256K",a:"q8",m:126.3,v:[118.2,121.8,127.4,126.3,132.5,131.9,117.0,188.8,120.9]},
+ {g:"17 Dec, 128K",a:"q8",m:119.3,v:[126.1,119.3,117.4,130.4,117.0,114.8,118.4,122.3,125.5]},
+ {g:"17 Dec, 128K",a:"q5",m:107.2,v:[106.3,110.2,99.2,106.6,107.2,106.0,116.0,113.7,110.9]},
+ {g:"17 Dec, 256K",a:"q8",m:118.5,v:[116.0,117.7,129.9,126.8,120.2,118.4,122.4,118.5,107.9]},
+ {g:"17 Dec, 256K",a:"q5",m:107.9,v:[113.3,105.5,102.1,102.7,107.9,131.9,105.0,112.8,122.9]}
+];
+{
+ const W=S?340:960,L=S?10:215,R=S?270:870,lo=95,hi=140,x=v=>L+(v-lo)/(hi-lo)*(R-L);
+ let y=26,s="";const top=10;
+ const rows=dec.map((d,i)=>{if(i&&i%2===0)y+=22;if(S)y+=18;const r=y;y+=34;return r});
+ const bot=y-8;
+ for(let t=100;t<=140;t+=10)s+=`<line class="g" x1="${x(t)}" x2="${x(t)}" y1="${top}" y2="${bot}"/><text x="${x(t)}" y="${bot+18}" text-anchor="middle">${t}</text>`;
+ s+=`<text x="${R}" y="${bot+38}" text-anchor="end">tokens per second, higher is better</text>`;
+ dec.forEach((d,i)=>{const r=rows[i];
+  if(S)s+=`<text x="0" y="${r-16}">${name[d.a]}, ${d.g}</text>`;
+  else{if(i%2===0)s+=`<text class="v" x="0" y="${r+4}">${d.g}</text>`;s+=`<text x="${L-14}" y="${r+4}" text-anchor="end">${name[d.a]}</text>`}
+  s+=`<g class="${d.a}">`;
+  d.v.forEach(v=>{const off=v>hi;
+   s+=off?`<path class="dot" data-t="${name[d.a]}: ${v} tok/s, cut at the 4,096-token limit" d="M${R+6} ${r-7}l12 7l-12 7z"/><text x="${R+24}" y="${r+21}">${S?"+ 189":"one at 189"}</text>`
+        :`<circle class="dot" data-t="${name[d.a]}, ${d.g}: ${v.toFixed(1)} tok/s" cx="${x(v).toFixed(1)}" cy="${r}" r="6" fill-opacity=".8"/>`});
+  s+=`</g><line class="med" x1="${x(d.m)}" x2="${x(d.m)}" y1="${r-(S?10:13)}" y2="${r+(S?10:13)}"/>`;
+  s+=`<text class="v" x="${R+24}" y="${r+4}">${Math.round(d.m)}</text>`;
+ });
+ $("dec").innerHTML=`<svg viewBox="0 0 ${W} ${bot+44}" role="img" aria-label="Decode speed of each warm answer. Medians: old pack 117, Q8 table 126 on 16 December; at 128K Q8 table 119, Q5 experts 107; at 256K Q8 table 119, Q5 experts 108 tokens per second.">${s}</svg>`;
+ $("dect").innerHTML=`<thead><tr><th>Setup</th><th>Median</th><th>Answers (tok/s)</th></tr></thead><tbody>`+dec.map(d=>`<tr><td>${name[d.a]}<small>${d.g}</small></td><td>${d.m.toFixed(1)}</td><td>${d.v.map(v=>v.toFixed(1)).join(", ")}</td></tr>`).join("")+"</tbody>";
+}
+const mem={
+old:[76.8,78.1,79.6,81.1,82.2,83.5,85.0,86.2,87.2,88.2,89.6,89.9,90.1,91.1,91.7,91.9,92.7,93.1,93.5,93.8,94.4,94.9,95.7,96.1,96.5,97.0,97.4,97.9,98.3,98.9,99.1,99.5,100.6,101.4,101.7,102.3,102.8,103.5,104.1,104.8,105.1,105.6,105.8,106.4,106.8,107.3,107.5,108.0,108.3,108.6],
+q8:[76.9,78.2,79.5,81.2,82.3,83.6,85.3,86.0,86.5,87.5,88.9,89.9,90.1,91.0,91.7,92.1,92.4,93.1,93.4,93.6,94.2,94.5,95.0,95.8,96.2,96.4,97.1,97.6,97.8,98.6,99.0,99.4,99.7,100.3,100.5,101.6,102.3,102.7,103.4,103.9,104.8,105.4,105.7,106.4,106.9,107.0,107.4,107.8,108.4,108.5,108.5],
+q5:[104.6,105.7,107.1,108.8,109.9,111.0,112.3,113.5,114.3,115.4,115.9,116.8,118.2,118.7,119.3,119.6,120.1,120.1,119.8,119.9,120.2,119.8,119.8,119.8,120.2,119.6,119.7,120.0,119.7,119.9,119.7,119.7,118.8,119.2,119.6,119.8,119.9,119.7,120.0,119.7,119.7,119.3,119.1,119.0,118.7]};
+{
+ const W=S?340:960,H=S?330:340,L=S?30:44,R=S?332:800,T=12,B=296,x=m=>L+m/204*(R-L),y=v=>B-(v-70)/60*(B-T);
+ let s="";
+ for(let t=70;t<=130;t+=10)s+=`<line class="${t===70?"ax":"g"}" x1="${L}" x2="${R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L-8}" y="${y(t)+4}" text-anchor="end">${t}</text>`;
+ for(let h=0;h<=3;h++)s+=`<text x="${x(h*60)}" y="${B+20}" text-anchor="middle">${h} h</text>`;
+ for(const a of["old","q8","q5"])s+=`<polyline class="ln ${a}${a==="old"?" dash":""}" points="${mem[a].map((v,i)=>x(i*4).toFixed(1)+","+y(v).toFixed(1)).join(" ")}"/>`;
+ if(S)s+=`<text class="v" x="${R}" y="${y(123)}" text-anchor="end">Q5 experts, peak 120.2</text><text class="v" x="${R}" y="${y(89)}" text-anchor="end">Q8 table, 108.5</text><text class="v" x="${R}" y="${y(89)+17}" text-anchor="end">Old pack, 108.6</text>`;
+ else s+=`<text class="v" x="${x(176)+10}" y="${y(118.7)-8}">Q5 experts, peak 120.2</text><text class="v" x="${x(200)+10}" y="${y(108.5)-3}">Q8 table, 108.5</text><text class="v" x="${x(200)+10}" y="${y(108.5)+15}">Old pack, 108.6</text>`;
+ s+=`<line id="cx" class="ax" y1="${T}" y2="${B}" visibility="hidden"/><rect id="hit" x="${L}" y="${T}" width="${R-L}" height="${B-T}" fill="transparent"/>`;
+ $("mem").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Wired memory over the quality test. Old pack and Q8 table rise together from 77 to 108.5 GB and are still rising at the end. Q5 experts rise from 105 to 120 GB in about an hour and stay there.">${s}</svg>`;
+ const svg=$("mem").firstChild,tip=$("tip");
+ $("hit").addEventListener("pointermove",e=>{const b=svg.getBoundingClientRect(),px=(e.clientX-b.left)/b.width*W,i=Math.max(0,Math.min(50,Math.round((px-L)/(R-L)*51)));
+  $("cx").setAttribute("x1",x(i*4));$("cx").setAttribute("x2",x(i*4));$("cx").setAttribute("visibility","visible");
+  show(e,`${Math.floor(i*4/60)} h ${String(i*4%60).padStart(2,"0")} min<br>`+["q5","q8","old"].map(a=>`${name[a]}: ${mem[a][i]===undefined?"finished":mem[a][i].toFixed(1)+" GB"}`).join("<br>"))});
+ $("hit").addEventListener("pointerleave",()=>{$("cx").setAttribute("visibility","hidden");tip.style.display="none"});
+ $("memt").innerHTML=`<thead><tr><th>Time</th><th>Old driver pack</th><th>Q8 table</th><th>Q5 experts</th></tr></thead><tbody>`+[0,5,10,15,20,25,30,35,40,44,49].map(i=>`<tr><td>${Math.floor(i*4/60)} h ${String(i*4%60).padStart(2,"0")}</td>${["old","q8","q5"].map(a=>`<td>${mem[a][i]===undefined?"finished":mem[a][i].toFixed(1)+" GB"}</td>`).join("")}</tr>`).join("")+"</tbody>";
+}
+function show(e,h){const t=$("tip");t.innerHTML=h;t.style.display="block";t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,e.clientX+14))+"px";t.style.top=Math.max(8,e.clientY-t.offsetHeight-12)+"px"}
+$("dec").addEventListener("pointermove",e=>{const d=e.target.dataset.t;if(d)show(e,d);else $("tip").style.display="none"});
+$("dec").addEventListener("pointerleave",()=>$("tip").style.display="none");
+}
+</script>
+</body>
+</html>
