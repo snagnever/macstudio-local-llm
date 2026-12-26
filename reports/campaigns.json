@@ -22,6 +22,226 @@
   ],
   "campaigns": [
     {
+      "id": "benchmark-standard-2026-12",
+      "title": "Choose the standard benchmarks of the repository (tool-eval-bench, LiveCodeBench hard, SWE-sweep)",
+      "status": "proposed",
+      "track": "cross-model",
+      "created": "2026-12-26",
+      "started": null,
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "Which of tool-eval-bench, 100 hard LiveCodeBench v6 problems and SWE-sweep separate the Flash-Next driver (Swift 1.5) from Qwen4-35B-A3B, repeat with low noise and fit in one night, so that they can replace the saturated 264-question battery?",
+      "verdict": "",
+      "models": [
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b"
+      ],
+      "runtimes": [
+        "splash-1.8.2"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "battery-regrade-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "Requested by the user on 2026-12-26. It replaces the backlog idea lcb-hard-100. The plan is written; the scripts are not, and nothing was installed or run. The license file of SWE-sweep allows only the review of the paper, so its stage waits for a public license or for a decision of the user.",
+      "source": "bench/benchmark-standard-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/benchmark-standard-2026-12/plan.md"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/campaigns-20261226",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/campaigns-20261226"
+        },
+        {
+          "kind": "doc",
+          "label": "research/rig-stack-updates-20261226.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261226.md"
+        },
+        {
+          "kind": "doc",
+          "label": "bench/battery-regrade-2026-12/results/regrade-summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/battery-regrade-2026-12/results/regrade-summary.md"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/SeraphimSerapis/tool-eval-bench"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/datasets/livecodebench/code_generation_lite"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/facebookresearch/swe-sweep"
+        },
+        {
+          "kind": "reference",
+          "label": "arxiv.org",
+          "href": "https://arxiv.org/abs/2611.35250"
+        }
+      ]
+    },
+    {
+      "id": "deepseek-1214-sushi-2026-12",
+      "title": "DeepSeek-V4.1-Flash-1214 on Sushi with experts streamed from the SSD",
+      "status": "proposed",
+      "track": "model-eval",
+      "created": "2026-12-26",
+      "started": null,
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "Does DeepSeek-V4.1-Flash-1214 on Sushi run on the rig at a speed that is useful on demand, without swap or loops, and does it solve more hard problems than the Flash-Next driver (Swift 1.5)?",
+      "verdict": "",
+      "models": [
+        "deepseek-v4.1-flash-1214"
+      ],
+      "runtimes": [
+        "sushi-1.11.1"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "deepseek-v4-flash"
+      ],
+      "superseded_by": null,
+      "notes": "Requested by the user on 2026-12-26. The plan is written; the scripts are not, and nothing was downloaded or installed. Stage 5 (quality) needs the hard LiveCodeBench list of benchmark-standard-2026-12. No published speed is from an M4 Max.",
+      "source": "bench/deepseek-1214-sushi-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/deepseek-1214-sushi-2026-12/plan.md"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/campaigns-20261226",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/campaigns-20261226"
+        },
+        {
+          "kind": "doc",
+          "label": "research/rig-stack-updates-20261226.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261226.md"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/beamivalice/sushi"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-1.75bpw"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-2.7bpw"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/beamivalice/sushi/issues/1145"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/beamivalice/sushi/issues/1388"
+        }
+      ]
+    },
+    {
+      "id": "splash192-quick-2026-12",
+      "title": "Quick test of Splash 1.9.2 with the Flash-Next driver (Swift 1.5)",
+      "status": "proposed",
+      "track": "flash-next",
+      "created": "2026-12-26",
+      "started": null,
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "Does Splash 1.9.2 keep the turn time, the decode speed, the memory and the two-session behavior that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table) has on Splash 1.8.2?",
+      "verdict": "",
+      "models": [
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.8.2",
+        "splash-1.9.2"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "flashnext-ngram-q8-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "Requested by the user on 2026-12-26. It replaces the backlog idea flashnext-splash19. The plan is written; the scripts are not, and Splash 1.9.2 is not installed. A pass does not change the driver: a quality check and the approval of the user come first.",
+      "source": "bench/splash192-quick-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash192-quick-2026-12/plan.md"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/campaigns-20261226",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/campaigns-20261226"
+        },
+        {
+          "kind": "doc",
+          "label": "research/rig-stack-updates-20261226.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261226.md"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/incoai/splash/releases/tag/1.9.2"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/release-notes/1.9.2.md",
+          "href": "https://github.com/incoai/splash/blob/1.9.2/docs/release-notes/1.9.2.md"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/incoai/splash/issues/1380"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/incoai/splash/issues/1387"
+        }
+      ]
+    },
+    {
       "id": "embed-model-2026-12",
       "title": "A fast embedding model for the embed route of the rig",
       "status": "running",
@@ -492,7 +712,7 @@
     },
     {
       "id": "qwen4-q8-speed-2026-12",
-      "title": "Speed of the official Qwen4 Q8 slot on Splash 1.8.2 and 1.9.1",
+      "title": "Speed of the official Qwen4 Q8 slot on Splash 1.8.2 and 1.9.2",
       "status": "proposed",
       "track": "model-eval",
       "created": "2026-12-23",
@@ -502,14 +722,14 @@
       "compute_hours": null,
       "tokens_out": null,
       "tokens_in": null,
-      "question": "How fast is Qwen4-35B-A3B UD-Q8_K_XL at effort high at 32K, 128K and 256K on Splash 1.8.2, and does Splash 1.9.1 cut its cold TTFT without losing decode speed?",
+      "question": "How fast is Qwen4-35B-A3B UD-Q8_K_XL at effort high at 32K, 128K and 256K on Splash 1.8.2, and does Splash 1.9.2 cut its cold TTFT without losing decode speed?",
       "verdict": "",
       "models": [
         "qwen4-35b-a3b"
       ],
       "runtimes": [
         "splash-1.8.2",
-        "splash-1.9.1"
+        "splash-1.9.2"
       ],
       "machine": "rig",
       "metrics": [],
@@ -518,7 +738,7 @@
         "qwen4-vs-flashnext-2026-12"
       ],
       "superseded_by": null,
-      "notes": "Requested by the user on 2026-12-23. The plan is written; the scripts are not (plan.md, task 1), and Splash 1.9.1 is not installed. The earlier Q8 speed run (qwen4-vs-flashnext-2026-12) used Splash 1.7.8 and stopped at 128K.",
+      "notes": "Requested by the user on 2026-12-23. The plan is written; the scripts are not (plan.md, task 1), and Splash 1.9.2 is not installed. The candidate changed from 1.9.1 to 1.9.2 on 2026-12-26, before any run. The earlier Q8 speed run (qwen4-vs-flashnext-2026-12) used Splash 1.7.8 and stopped at 128K.",
       "source": "bench/qwen4-q8-speed-2026-12/campaign.yaml",
       "links": [
         {
@@ -540,6 +760,11 @@
           "kind": "reference",
           "label": "github.com",
           "href": "https://github.com/incoai/splash/releases/tag/1.9.1"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/incoai/splash/releases/tag/1.9.2"
         },
         {
           "kind": "reference",
@@ -4659,40 +4884,6 @@
       ]
     },
     {
-      "id": "flashnext-splash19",
-      "title": "Flash-Next Swift 1.5 driver on Splash 1.9.x",
-      "status": "idea",
-      "track": "flash-next",
-      "created": "2026-12-21",
-      "question": "Does Splash 1.9.x keep the turn time, cache reuse and two-session speed that the Flash-Next driver (Swift 1.5) has on Splash 1.8.2?",
-      "models": [
-        "qwen3.8-flash-next",
-        "swift-1.5-flash-next"
-      ],
-      "runtimes": [
-        "splash-1.8.2",
-        "splash-1.9.1"
-      ],
-      "notes": "Test 1 of the note. The note compares with 1.7.7; the driver now runs 1.8.2. Measure the cold cache, T_turno at 32K, 128K and 256K, two 256K sessions with --decode-gap 500 and 5000, and cache reuse after a tool rewind. qwen4-q8-speed-2026-12 covers 1.9.1 for Qwen4 only.",
-      "links": [
-        {
-          "kind": "doc",
-          "label": "research/rig-stack-updates-20261221.md",
-          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261221.md"
-        },
-        {
-          "kind": "reference",
-          "label": "github.com",
-          "href": "https://github.com/incoai/splash/issues/1380"
-        },
-        {
-          "kind": "reference",
-          "label": "github.com",
-          "href": "https://github.com/incoai/splash/issues/1387"
-        }
-      ]
-    },
-    {
       "id": "muse-glimmer-15-splash19",
       "title": "Muse Glimmer 1.5 30B on Splash 1.9.x",
       "status": "idea",
@@ -4703,14 +4894,19 @@
         "muse-glimmer-1.5-30b"
       ],
       "runtimes": [
-        "splash-1.9.1"
+        "splash-1.9.2"
       ],
-      "notes": "Test 2 of the note. It needs Splash 1.9.x on the rig (idea flashnext-splash19). Fix current_date and reasoning_effort in the template before a cache measurement. Measure the cold prefill at 62K or more first: the model is dense.",
+      "notes": "Test 2 of the note. It needs Splash 1.9.2 on the rig (campaign splash192-quick-2026-12). Fix current_date and reasoning_effort in the template before a cache measurement. Measure the cold prefill at 62K or more first: the model is dense.",
       "links": [
         {
           "kind": "doc",
           "label": "research/rig-stack-updates-20261221.md",
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261221.md"
+        },
+        {
+          "kind": "doc",
+          "label": "research/rig-stack-updates-20261226.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261226.md"
         },
         {
           "kind": "reference",
@@ -4765,32 +4961,6 @@
           "kind": "reference",
           "label": "github.com",
           "href": "https://github.com/ddalcu/mlx-serve/issues/1439"
-        }
-      ]
-    },
-    {
-      "id": "lcb-hard-100",
-      "title": "LiveCodeBench v6, 100 hard problems, in place of the mixed 50",
-      "status": "idea",
-      "track": "cross-model",
-      "created": "2026-12-23",
-      "question": "Do 100 hard LiveCodeBench v6 problems separate the Flash-Next driver (Swift 1.5), Qwen4-35B-A3B and NemoChonk-Nano, now that the driver scores 50 of 50 on the mixed sample?",
-      "models": [
-        "swift-1.5-flash-next",
-        "qwen4-35b-a3b"
-      ],
-      "runtimes": [],
-      "notes": "Priority 1. Release v6 has 350 hard problems. The 12 hard ones of the current sample had 63% right over 18 runs, before the grader fix. bench2.py needs a difficulty filter first. Before the run, check the problems that every arm fails against the statement, because the dataset has invalid tests. The problems end in April 2025, so use the score to compare arms, not as an absolute level. DECISION RULE: paired per question, 95% interval, at least 100 questions. HumanEval stays only as a regression check.",
-      "links": [
-        {
-          "kind": "doc",
-          "label": "bench/battery-regrade-2026-12/results/regrade-summary.md",
-          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/battery-regrade-2026-12/results/regrade-summary.md"
-        },
-        {
-          "kind": "reference",
-          "label": "huggingface.co",
-          "href": "https://huggingface.co/datasets/livecodebench/code_generation_lite"
         }
       ]
     },

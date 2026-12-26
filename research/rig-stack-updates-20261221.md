@@ -85,7 +85,7 @@ Critério: pesos abertos, publicados de 04/12 a 21/12, que cabem em ~95 GB e tê
 **Fora da lista:**
 
 - Sem pesos: GLM-5.5, GLM-5.4, Qwen4-27B, Qwen4-4B e MiniMax M4 (os repos devolvem HTTP 401).
-- Grandes demais: DeepSeek-V4.1-Flash-1214 (763B, 510 GB), Ling-3.2-flash (560B) e NemoChonk-Flash (422B).
+- Grandes demais: DeepSeek-V4.1-Flash-1214 (763B, 510 GB), Ling-3.2-flash (560B) e NemoChonk-Flash (422B). **Correção de 26/12:** o DeepSeek 1214 cabe com experts lidos do SSD ([nota de 26/12](rig-stack-updates-20261226.md)).
 - Sem uso direto: Inkling-2-Mini-Base (sem chat template) e Olmo-Research-Preview-72B (acesso fechado).
 - Derivados do Qwen4 só com número do próprio autor: `ManniX-ITA/Qwen4-27B-A3B-Coder` (um prune de comunidade, não o Qwen4-27B da Alibaba), ThinkingCap e os distills.
 

@@ -1,0 +1,33 @@
+id: deepseek-1214-sushi-2026-12
+title: DeepSeek-V4.1-Flash-1214 on Sushi with experts streamed from the SSD
+status: proposed
+track: model-eval
+created: '2026-12-26'
+started: null
+finished: null
+question: Does DeepSeek-V4.1-Flash-1214 on Sushi run on the rig at a speed that is useful on demand, without swap or loops, and does it solve more hard problems than the Flash-Next driver (Swift 1.5)?
+verdict: ''
+models: [deepseek-v4.1-flash-1214]
+runtimes: [sushi-1.11.1]
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: bench/campaigns-20261226
+  references:
+  - research/rig-stack-updates-20261226.md
+  - https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214
+  - https://github.com/beamivalice/sushi
+  - https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-1.75bpw
+  - https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-2.7bpw
+  - https://github.com/beamivalice/sushi/issues/1145
+  - https://github.com/beamivalice/sushi/issues/1388
+depends_on: [deepseek-v4-flash]
+superseded_by: null
+parts: []
+notes: 'Requested by the user on 2026-12-26. The plan is written; the scripts are not, and nothing was downloaded or installed. Stage 5 (quality) needs the hard LiveCodeBench list of benchmark-standard-2026-12. No published speed is from an M4 Max.'
