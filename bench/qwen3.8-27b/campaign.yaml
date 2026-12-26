@@ -1,0 +1,37 @@
+id: qwen3.8-27b
+title: 'Qwen3.8-27B against Qwen3.6-27B: speed, cheap quality tests and Terminal-Bench 2.0'
+status: done
+track: dense-27b
+created: '2026-08-15'
+started: '2026-08-15'
+finished: '2026-08-18'
+compute_hours: 22.18
+tokens_out: 408960
+tokens_in: 9178262
+question: Does Qwen3.8-27B (Base, MLX 6-bit) replace Qwen3.6-27B (Base, MLX 6-bit) in the Planning and agent role, and does the vendor's agentic claim hold on the rig?
+verdict: 'NO-GO: Qwen3.8-27B does not replace Qwen3.6-27B. Speed is equal on LM Studio, the three cheap tests are lower, and Terminal-Bench 2.0 gives 19 of 89 (21.3%) against 28 of 89 (31.5%), McNemar p = 0.035.'
+models: [qwen3.8-27b, qwen3.6-27b]
+runtimes: [lm-studio, mlx-vlm-0.6.13]
+machine: rig
+metrics:
+- {name: Terminal-Bench 2.0, value: 21.3, unit: '%', context: "19/89, 6-bit + MTP on mlx-vlm 0.6.13, temp 1.0, terminus-2, agent-timeout multiplier 0.5; Qwen3.6-27B 31.5% on LM Studio"}
+- {name: HumanEval, value: 84, unit: '%', context: "n=100, 6-bit, LM Studio, temp 0; 8-bit 85%; Qwen3.6-27B 93%"}
+- {name: Tool calls jdhodges, value: 87.5, unit: '%', context: "35/40, 6-bit, temp 0; 8-bit 90%; Qwen3.6-27B 95%"}
+- {name: Tool calls Veerman, value: 66.7, unit: '%', context: "8/12, 6-bit, temp 0; 8-bit 75%; Qwen3.6-27B 83.3%"}
+- {name: Decode, value: 20.5, unit: tok/s, context: "6-bit, LM Studio, MTP off; Qwen3.6-27B 20.4"}
+- {name: Decode with MTP, value: 43, unit: tok/s, context: "code, temp 1.0, mlx-vlm 0.6.13; 29.8 on prose, about 21 with MTP off"}
+links:
+  plans:
+  - plan.md
+  summary: results/q38-campaign-log.md
+  reports: []
+  demos: []
+  prs: []
+  branch: bench/qwen3.8-27b
+  references:
+  - docs/models/qwen3.8-27b.md
+depends_on:
+- terminal-bench
+superseded_by: null
+parts: []
+notes: 'Manifest written 2026-12-26 from the files of the branch, which stayed out of main from August. compute_hours and the tokens are those of the Terminal-Bench run only, copied by hand from results/q38-tbench-mtp.json, because runtime.py cannot read that format. Limits of the Terminal-Bench comparison: (1) the two sides differ in the engine, the sampling and MTP, not only in the model; (2) the raw logs on the rig have 73 agent timeouts in 89 tasks, against 58 for Qwen3.6-27B, so the statement in the log that the model was not short of time is not proven; (3) headless-terminal and filter-js-from-html have no reward and count as failures, and without headless-terminal the pairs are 3 against 11 (p = 0.057); (4) both runs name the dataset terminal-bench/terminal-bench-2, but the digest of the May run is not recorded; (5) the test is version 2.0, so do not compare it with the 2.1 results of December 2026 or with the vendor claim of 73.0 on 2.1. The HumanEval, jdhodges and Veerman answers are not on the rig, so the grader fix of battery-regrade-2026-12 cannot be applied to the 84%. Tasks 5 (LiveCodeBench) and 7 (vision) did not run. Later campaigns measured faster stacks: engine-updates-2026-10 and qwen38-27b-next-steps-2026-10.'

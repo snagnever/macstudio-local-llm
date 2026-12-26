@@ -1,3 +1,5 @@
+> Current status: see [campaign.yaml](campaign.yaml).
+
 # 2026-08-15 — Qwen3.8-27B evaluation
 
 Qwen3.8-27B landed 2026-08-14 (Apache 2.0, dense 27.8B, same hybrid Gated DeltaNet
