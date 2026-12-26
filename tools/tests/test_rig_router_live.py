@@ -209,13 +209,13 @@ def router(live):
     return live
 
 
-@pytest.mark.parametrize("name", ["any", "any-fast", "light", "local", "vision-local", "qwen-flash-next"])
+@pytest.mark.parametrize("name", ["any", "any-fast", "light", "local", "vision-local", "qwen3.8-flash-next-concise"])
 def test_flash_next_answers_when_it_is_loaded(router, name):
     assert router.chat(name)[:2] == (200, FLASH)
     assert router.cloud.seen == []
 
 
-@pytest.mark.parametrize("name", ["any", "any-fast", "light", "local", "vision-local", "qwen4"])
+@pytest.mark.parametrize("name", ["any", "any-fast", "light", "local", "vision-local", "qwen4-35b-a3b-concise"])
 def test_qwen4_answers_when_only_it_is_loaded(router, name):
     router.splash.loaded = {QWEN4}
     assert router.chat(name)[:2] == (200, QWEN4)
@@ -231,8 +231,8 @@ def test_cloud_answers_when_no_local_model_is_loaded(router, name, cloud):
     assert (status, model) == (200, cloud), model
 
 
-@pytest.mark.parametrize("name", ["local", "vision-local", "uncensored", "qwen-flash-next", "qwen4", "qwen4-heretic",
-                                  "qwen-flash-next-heretic"])
+@pytest.mark.parametrize("name", ["local", "vision-local", "uncensored", "qwen3.8-flash-next-concise", "qwen4-35b-a3b-concise",
+                                  "qwen4-35b-a3b-uncensored-concise", "qwen3.8-flash-next-uncensored-concise"])
 @pytest.mark.parametrize("status", [200, 503])
 def test_local_names_never_reach_the_cloud(router, name, status):
     router.splash.loaded, router.splash.status = set(), status
@@ -241,15 +241,30 @@ def test_local_names_never_reach_the_cloud(router, name, status):
 
 
 @pytest.mark.parametrize("name,loaded,slot", [
-    ("local", {FLASH}, "flashnext-concise@local"), ("qwen-flash-next", {FLASH}, "flashnext-concise"),
-    ("local", {QWEN4}, "qwen4-concise"), ("any-fast", {QWEN4}, "qwen4-concise@any-fast"),
-    ("uncensored", {HERETIC}, "qwen4-uncensored-concise"), ("any", set(), "gpt-6.1-terra")])
+    ("local", {FLASH}, "qwen3.8-flash-next-concise@local"), ("qwen3.8-flash-next-concise", {FLASH}, "qwen3.8-flash-next-concise"),
+    ("local", {QWEN4}, "qwen4-35b-a3b-concise"), ("any-fast", {QWEN4}, "qwen4-35b-a3b-concise@any-fast"),
+    ("uncensored", {HERETIC}, "qwen4-35b-a3b-uncensored-concise"), ("any", set(), "gpt-6.1-terra")])
 @pytest.mark.parametrize("stream", [False, True])
-def test_a_header_names_the_slot_that_answered(router, name, loaded, slot, stream):
+def test_a_header_names_the_model_that_answered(router, name, loaded, slot, stream):
     router.splash.loaded = loaded
     status, _, headers = router.call("/v1/chat/completions", {"model": name, "stream": stream, "messages": [
         {"role": "user", "content": "hi"}]})
     assert (status, headers["x-litellm-model-id"]) == (200, slot)
+
+
+@pytest.mark.parametrize("old,new,model", [("qwen-flash-next", "qwen3.8-flash-next-concise", FLASH),
+                                           ("qwen4", "qwen4-35b-a3b-concise", QWEN4),
+                                           ("qwen4-heretic", "qwen4-35b-a3b-uncensored-concise", HERETIC)])
+def test_an_old_name_still_answers_and_never_reaches_the_cloud(router, old, new, model):
+    router.splash.loaded = {model}
+    status, answered, headers = router.chat(old)
+    assert (status, answered, headers["x-litellm-model-id"]) == (200, model, new)
+    assert router.message(old)[0] == 200
+    names = {m["id"] for m in json.loads(router.call("/v1/models")[1])["data"]}
+    assert new in names and old not in names
+    router.splash.loaded = set()
+    assert router.chat(old)[0] >= 400
+    assert router.cloud.seen == []
 
 
 def test_uncensored_uses_the_variant_that_runs(router):
@@ -341,7 +356,7 @@ def test_messages_goes_to_the_cloud_when_no_local_model_is_loaded(router):
     assert (answer["model"], answer["content"][0]["text"]) == ("gpt-6.1-terra", "cloud")
 
 
-@pytest.mark.parametrize("name", ["local", "vision-local", "uncensored", "qwen-flash-next", "qwen4"])
+@pytest.mark.parametrize("name", ["local", "vision-local", "uncensored", "qwen3.8-flash-next-concise", "qwen4-35b-a3b-concise"])
 @pytest.mark.parametrize("status", [200, 503])
 def test_messages_with_a_local_name_never_reaches_the_cloud(router, name, status):
     router.splash.loaded, router.splash.status = set(), status

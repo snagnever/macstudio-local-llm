@@ -50,16 +50,18 @@ def test_local_ids_are_the_ids_the_launchers_serve():
     flash = bash(DRIVERS / "serve-flashnext.sh", "--print").stdout
     heretic_flash = bash(DRIVERS / "serve-flashnext-heretic.sh", "--print").stdout
     slots = {s: bash(DRIVERS / "serve-qwen4-35b.sh", s, "--print").stdout for s in ("reduced", "heretic")}
-    for name, command in (("any", flash), ("qwen-flash-next", flash), ("uncensored", heretic_flash),
-                          ("qwen4", slots["reduced"]), ("qwen4-heretic", slots["heretic"])):
+    for name, command in (("any", flash), ("qwen3.8-flash-next-concise", flash), ("uncensored", heretic_flash),
+                          ("qwen4-35b-a3b-concise", slots["reduced"]), ("qwen4-35b-a3b-uncensored-concise", slots["heretic"])):
         port = re.search(r"--port (\d+)", command)[1]
         assert f"--model {MODELS[name]['model'].removeprefix('openai/')} " in command, name
         assert MODELS[name]["api_base"] == f"http://127.0.0.1:{port}/v1", name
 
 
 @pytest.mark.parametrize("name,launcher,slot", [
-    ("qwen4-original", "serve-qwen4-35b.sh", "original"), ("nemochonk", "serve-nemochonk.sh", "concise"),
-    ("nemochonk-original", "serve-nemochonk.sh", "original"), ("nemochonk-heretic", "serve-nemochonk.sh", "uncensored")])
+    ("qwen4-35b-a3b-original", "serve-qwen4-35b.sh", "original"),
+    ("nemochonk-nano-95b-a7b-concise", "serve-nemochonk.sh", "concise"),
+    ("nemochonk-nano-95b-a7b-original", "serve-nemochonk.sh", "original"),
+    ("nemochonk-nano-95b-a7b-uncensored", "serve-nemochonk.sh", "uncensored")])
 def test_the_other_slots_have_the_api_name_and_the_port_of_their_launcher(name, launcher, slot):
     command = bash(DRIVERS / launcher, slot, "--print").stdout
     served = MODELS[name]["model"].removeprefix("openai/")
@@ -83,17 +85,33 @@ def test_the_panel_names_routes_that_exist():
             assert model["proxy"] + "/v1" in {r.get("api_base") for r in routes}, (slot, name)
 
 
-def test_each_route_has_an_id_that_names_its_slot():
+def test_each_route_has_an_id_that_names_its_model():
     """An app reads the id in the header x-litellm-model-id. LiteLLM needs a different id for each route."""
     ids = [m["model_info"]["id"] for m in CONFIG["model_list"]]
     assert len(ids) == len(set(ids))
-    panel = yaml.safe_load((SCRIPTS / "rig-panel" / "config.yaml").read_text())["models"]
     for m in CONFIG["model_list"]:
-        slot, model, base = m["model_info"]["id"].split("@")[0], m["litellm_params"]["model"], m["litellm_params"].get("api_base")
-        if slot in panel:
-            assert base == panel[slot]["proxy"] + "/v1", slot
-        else:
-            assert model.split("/", 1)[1] == slot
+        name, params = m["model_info"]["id"].split("@")[0], m["litellm_params"]
+        if name in MODELS:
+            assert (MODELS[name]["model"], MODELS[name]["api_base"]) == (params["model"], params["api_base"]), name
+        else:       # ChatGPT and the embedding model have a short route name
+            assert params["model"].split("/", 1)[1] == name
+
+
+def test_the_name_of_a_local_model_has_its_version_its_size_and_its_slot():
+    panel = yaml.safe_load((SCRIPTS / "rig-panel" / "config.yaml").read_text())["models"]
+    prefix = {"flashnext": "qwen3.8-flash-next", "qwen4": "qwen4-35b-a3b", "nemochonk": "nemochonk-nano-95b-a7b"}
+    for key, model in panel.items():
+        driver, slot = key.split("-", 1)
+        assert f"{prefix[driver]}-{slot}" in MODELS
+        assert f"{prefix[driver]}-{slot}" in model["description"]
+
+
+def test_the_old_names_still_work_and_no_list_shows_them():
+    aliases = CONFIG["router_settings"]["model_group_alias"]
+    assert set(aliases) == {"qwen-flash-next", "qwen-flash-next-heretic", "qwen4", "qwen4-heretic", "qwen4-original",
+                            "nemochonk", "nemochonk-heretic", "nemochonk-original"}
+    for old, alias in aliases.items():
+        assert alias["hidden"] is True and alias["model"] in MODELS and old not in MODELS
 
 
 def test_no_secret_in_the_configuration():
