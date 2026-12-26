@@ -16,7 +16,7 @@ metrics:
 - {name: Terminal-Bench 2.0, value: 24.7, unit: '%', context: "22/89, terminus-2, thinking on, 0.5x agent timeout; qwen3.6-27b 31.5%"}
 - {name: LiveCodeBench v6, value: 62, unit: '%', context: "n=50, exact tie with qwen3.6-27b at the original grading"}
 - {name: MMLU, value: 87, unit: '%', context: "thinking on, temp 0, seed 42, ctx 65k; qwen3.6-27b 88%"}
-- {name: decode speed, value: 36, unit: tok/s, context: "about 2x qwen3.6-27b at about 20 tok/s"}
+- {name: decode, value: 36, unit: tok/s, context: "about 2x qwen3.6-27b at about 20 tok/s"}
 links:
   plans:
   - plan.md

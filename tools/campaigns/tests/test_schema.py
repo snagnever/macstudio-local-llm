@@ -164,6 +164,47 @@ def test_metric_needs_name_value_unit(make_campaign):
     assert len(errs) >= 1 and "metrics" in errs[0].path
 
 
+def metric_issues(make_campaign, **metric):
+    metric = {"name": "T_turn", "value": 6.1, "unit": "s", **metric}
+    return [(i.level, i.message) for i in check(make_campaign, status="unknown", metrics=[metric])]
+
+
+def test_a_metric_of_the_list_has_no_issue(make_campaign):
+    assert metric_issues(make_campaign, context="128K") == []
+    assert metric_issues(make_campaign, name="HumanEval", value=162, unit="of 164") == []
+
+
+def test_a_metric_name_outside_the_list_is_a_warning(make_campaign):
+    [(level, message)] = metric_issues(make_campaign, name="T_turno")
+    assert level == "warning" and "'T_turno'" in message and "one_off: true" in message
+
+
+def test_a_one_off_metric_gives_no_warning(make_campaign):
+    assert metric_issues(make_campaign, name="loop rate", unit="%", one_off=True) == []
+
+
+def test_a_metric_of_the_list_is_not_a_one_off(make_campaign):
+    [(level, message)] = metric_issues(make_campaign, one_off=True)
+    assert level == "warning" and "remove one_off" in message
+
+
+def test_one_off_is_true_or_absent(make_campaign):
+    for bad in ("yes", 1, False):
+        found = metric_issues(make_campaign, name="loop rate", one_off=bad)
+        assert ("error", "'one_off' must be true, or absent") in found, bad
+
+
+def test_a_unit_outside_the_list_is_a_warning(make_campaign):
+    [(level, message)] = metric_issues(make_campaign, unit="ms")
+    assert level == "warning" and "'ms'" in message and "use s" in message
+
+
+def test_an_unknown_metric_key_is_a_warning(make_campaign):
+    # {context: 32K, two reps} without quotes: YAML reads "two reps" as a key, and the page loses the text.
+    [(level, message)] = metric_issues(make_campaign, **{"context": "32K", "two reps": None})
+    assert level == "warning" and "'two reps'" in message and "quotes" in message
+
+
 def test_part_plan_must_exist(make_campaign):
     errs = errors(check(make_campaign, status="unknown",
                         parts=[{"plan": "plan-x.md", "title": "X", "status": "done"}]))

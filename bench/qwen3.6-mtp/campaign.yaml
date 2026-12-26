@@ -13,9 +13,9 @@ models: [qwen3.6-27b, qwen3.6-35b-a3b]
 runtimes: [lm-studio, llama.cpp]
 machine: rig
 metrics:
-- {name: doc-summary generation, value: 22, unit: '%', context: "MTP on vs off, 35B-A3B GGUF, draft max 2, parallel 4, ctx 65k, no-think; +28% on the 27B"}
-- {name: ops-agent generation, value: 13, unit: '%', context: "MTP on vs off, 35B-A3B GGUF, draft max 2; +15% on the 27B"}
-- {name: creative-writing generation, value: -9, unit: '%', context: "MTP on vs off, 35B-A3B GGUF, draft max 2; -8% on the 27B"}
+- {name: decode change, value: 22, unit: '%', context: "doc-summary scenario, MTP on vs off, 35B-A3B GGUF, draft max 2, parallel 4, ctx 65k, no-think; +28% on the 27B"}
+- {name: decode change, value: 13, unit: '%', context: "ops-agent scenario, MTP on vs off, 35B-A3B GGUF, draft max 2; +15% on the 27B"}
+- {name: decode change, value: -9, unit: '%', context: "creative-writing scenario, MTP on vs off, 35B-A3B GGUF, draft max 2; -8% on the 27B"}
 links:
   plans:
   - plan.md

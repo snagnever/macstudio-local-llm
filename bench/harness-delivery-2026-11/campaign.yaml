@@ -19,10 +19,10 @@ runtimes:
 - splash-1.6.1
 machine: rig
 metrics:
-- {name: sessions done, value: 105, unit: sessions, context: of 112, harnesses claude/dsh/opencode/pi on weights k2 and z4}
-- {name: tasks done, value: 54, unit: tasks, context: k2 weight, of 56}
-- {name: tasks done, value: 51, unit: tasks, context: z4 weight, of 56}
-- {name: wall-time ratio z4 to k2, value: 0.928, unit: ratio, context: limit 1.25}
+- {name: sessions done, value: 105, unit: sessions, context: "of 112, harnesses claude/dsh/opencode/pi on weights k2 and z4", one_off: true}
+- {name: tasks done, value: 54, unit: tasks, context: "k2 weight, of 56", one_off: true}
+- {name: tasks done, value: 51, unit: tasks, context: "z4 weight, of 56", one_off: true}
+- {name: wall-time ratio, value: 0.928, unit: ratio, context: "z4 to k2, limit 1.25", one_off: true}
 links:
   plans:
   - plan-report.md

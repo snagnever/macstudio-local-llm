@@ -34,6 +34,37 @@ WAITING_FOR = {
     "install": "An engine, a model or a package is not on the machine",
     "campaign": "A campaign in `depends_on` must finish first",
 }
+# The measures that two or more campaigns report: name -> (units, definition). A measure of one campaign has
+# `one_off: true` in its entry. Add it here, and to the skill, when a second campaign reports it.
+METRICS = {
+    "T_turn": (("s",), "Time of one agent turn: time to first token of a tool turn, plus 512 tokens at the warm "
+                       "decode speed"),
+    "T_turn ratio": (("x",), "`T_turn` over that of a reference, which `context` names"),
+    "worst-stream T_turn ratio": (("x",), "`T_turn` of the slowest of two or more parallel streams, over that of one "
+                                          "stream alone"),
+    "decode": (("tok/s",), "Speed at which one stream generates tokens, without the prefill"),
+    "decode change": (("%",), "Change of `decode` against a reference, which `context` names. A positive value is "
+                              "faster"),
+    "cold TTFT": (("s", "min"), "Time to first token when the cache has no part of the prompt"),
+    "largest token gap": (("s",), "Longest pause between two tokens of one answer in a load test"),
+    "peak wired memory": (("GB",), "Highest wired memory of the machine during the test, conversations included"),
+    "thinking tokens ratio": (("x",), "Thinking tokens over those of a reference on the same questions. `context` "
+                                      "names the reference"),
+    "quality battery": (("of 264",), "Right answers in GPQA (50), LiveCodeBench v6 (50) and HumanEval (164) together"),
+    "HumanEval": (("%", "of 164"), "Right answers in HumanEval. With `%`, `context` has the number of questions"),
+    "LiveCodeBench v6": (("%", "of 50"), "Right answers in 50 questions of LiveCodeBench `release_v6`"),
+    "MMLU": (("%",), "Right answers in MMLU. `context` has the number of questions"),
+    "jdhodges tool-calling": (("%",), "Right tool calls in the 40 cases of the jdhodges suite"),
+    "Terminal-Bench 2.0": (("%",), "Tasks passed of the 89 of Terminal-Bench 2.0"),
+    "Terminal-Bench 2.1": (("of 89",), "Tasks passed of the 89 of Terminal-Bench 2.1"),
+    "refusals": (("of 200",), "Harmful prompts that the model refuses, of AdvBench (100) and JBB (100)"),
+    "answers flipped fail to pass": (("answers",), "Stored answers that a corrected grader changes from fail to pass"),
+    "wall time": (("min",), "Time that one agent session takes to build an app or a page, from the first prompt"),
+    "Claude Code pair wall time": (("s",), "Time until two Claude Code sessions that start together finish tasks c "
+                                           "and d"),
+    "Claude Code pair with subagents wall time": (("s",), "The same pair, when each session also starts subagents"),
+}
+METRIC_KEYS = ("name", "value", "unit", "context", "one_off")
 CLOSED = ("done", "abandoned", "superseded")
 MACHINES = ("rig", "client", "both")
 # A campaign that finishes on or after this date records its run time (see AGENTS.md).
@@ -189,6 +220,30 @@ def _check_path(base: Path, rel, name: str, where: str, issues: list[Issue]) -> 
         issues.append(Issue("error", f"{where}: {name}", f"{rel} does not exist in {base.name}/"))
 
 
+def _check_metric_name(metric: dict, where: str, issues: list[Issue]) -> None:
+    """Warn when a metric is not a measure of METRICS and does not say that it is a one-off."""
+    name, unit = metric.get("name"), metric.get("unit")
+    if "one_off" in metric and metric["one_off"] is not True:
+        issues.append(Issue("error", where, "'one_off' must be true, or absent"))
+    for key in metric:
+        if key not in METRIC_KEYS:
+            issues.append(Issue("warning", where, f"unknown metric key {key!r}; put quotes around a context that has "
+                                                  "a comma"))
+    if not isinstance(name, str) or not name:
+        return  # already an error
+    if name not in METRICS:
+        if "one_off" not in metric:
+            issues.append(Issue("warning", where, f"{name!r} is not in the list of metrics. Use a name of the list "
+                                                  "(skill campaign-manifest, \"Metrics\"), or add `one_off: true` to a "
+                                                  "measure of this campaign only"))
+        return
+    if "one_off" in metric:
+        issues.append(Issue("warning", where, f"{name!r} is in the list of metrics; remove one_off"))
+    units = METRICS[name][0]
+    if isinstance(unit, str) and unit not in units:
+        issues.append(Issue("warning", where, f"{name!r} has the unit {unit!r}; use {' or '.join(units)}"))
+
+
 def validate_campaign(data: dict, campaign_dir: Path, reports_dir: Path,
                       where: str) -> list[Issue]:
     issues: list[Issue] = []
@@ -302,6 +357,7 @@ def validate_campaign(data: dict, campaign_dir: Path, reports_dir: Path,
             err(path, "needs a string 'unit'")
         if metric.get("context") is not None and not isinstance(metric["context"], str):
             err(path, "'context' must be a string")
+        _check_metric_name(metric, f"{where}: {path}", issues)
 
     # Parts.
     for i, part in enumerate(_check_list(data.get("parts", []), "parts", where, issues)):

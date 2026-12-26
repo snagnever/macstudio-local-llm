@@ -18,7 +18,7 @@ metrics:
 - {name: answers flipped fail to pass, value: 172, unit: answers, context: "HumanEval, 20 runs; 0 flipped pass to fail"}
 - {name: answers flipped fail to pass, value: 32, unit: answers, context: "LiveCodeBench, 18 runs; 0 flipped pass to fail"}
 - {name: HumanEval, value: 162, unit: of 164, context: "t8k, the Flash-Next driver (Swift 1.5); 145 before"}
-- {name: LiveCodeBench, value: 50, unit: of 50, context: "t8k, the Flash-Next driver (Swift 1.5); 48 before"}
+- {name: LiveCodeBench v6, value: 50, unit: of 50, context: "t8k, the Flash-Next driver (Swift 1.5); 48 before"}
 links:
   plans:
   - plan.md

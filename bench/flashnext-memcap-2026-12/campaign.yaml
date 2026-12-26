@@ -20,11 +20,11 @@ runtimes:
 - splash-1.7.7
 machine: rig
 metrics:
-- name: T_turno
+- name: T_turn
   value: 6.2
   unit: s
   context: 256K, no cap (k2j)
-- name: T_turno
+- name: T_turn
   value: 7.2
   unit: s
   context: 256K, --max-memory 64G

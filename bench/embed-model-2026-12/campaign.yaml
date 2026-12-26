@@ -20,22 +20,27 @@ metrics:
   value: 0.610
   unit: score
   context: EmbeddingGemma 2 Q8_0, llama-server
+  one_off: true
 - name: mean nDCG@10
   value: 0.444
   unit: score
   context: nomic v1.5 Q4_K_M, llama-server (reference)
+  one_off: true
 - name: p95 of one question
   value: 9.9
   unit: ms
   context: EmbeddingGemma 2, llama-server, driver idle
+  one_off: true
 - name: driver decode loss
   value: 48
   unit: '%'
   context: batch without a pause, llama-server
+  one_off: true
 - name: driver decode loss
   value: 0
   unit: '%'
   context: batch without a pause, Neural Engine, within noise
+  one_off: true
 links:
   plans:
   - plan.md

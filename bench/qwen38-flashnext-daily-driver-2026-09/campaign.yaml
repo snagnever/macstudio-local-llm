@@ -21,19 +21,19 @@ runtimes:
 - mtplx-2.11.2
 machine: rig
 metrics:
-- name: T_turno
+- name: T_turn
   value: 11.03
   unit: s
   context: mlx-serve 26.9.2, 32K, median of 3 reps
-- name: T_turno
+- name: T_turn
   value: 12.35
   unit: s
   context: mlx-serve 26.9.2, 128K, median of 3 reps
-- name: T_turno
+- name: T_turn
   value: 13.48
   unit: s
   context: oMLX 0.7.0.dev2, 32K, runner-up
-- name: T_turno
+- name: T_turn
   value: 15.03
   unit: s
   context: oMLX 0.7.0.dev2, 128K, runner-up

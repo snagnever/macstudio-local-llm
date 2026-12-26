@@ -16,7 +16,7 @@ machine: rig
 metrics:
 - {name: HumanEval, value: 97, unit: '%', context: "gemma-4-26b-a4b @6bit, n=100"}
 - {name: LiveCodeBench v6, value: 80, unit: '%', context: "gemma-4-26b-a4b @6bit, n=50, after the Step B 65k rerun; 88% after the 2026-10-14 regrade"}
-- {name: ops-agent generation, value: 100.3, unit: tok/s, context: "gemma-4-26b-a4b @4bit, fastest on the rig"}
+- {name: decode, value: 100.3, unit: tok/s, context: "ops-agent scenario, gemma-4-26b-a4b @4bit, fastest on the rig"}
 - {name: MMLU, value: 78, unit: '%', context: "gemma-4-26b-a4b @6bit, n=100; qwen3.6-27b scores 88%"}
 links:
   plans:

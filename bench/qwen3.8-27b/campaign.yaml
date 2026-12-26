@@ -17,10 +17,10 @@ machine: rig
 metrics:
 - {name: Terminal-Bench 2.0, value: 21.3, unit: '%', context: "19/89, 6-bit + MTP on mlx-vlm 0.6.13, temp 1.0, terminus-2, agent-timeout multiplier 0.5; Qwen3.6-27B 31.5% on LM Studio"}
 - {name: HumanEval, value: 84, unit: '%', context: "n=100, 6-bit, LM Studio, temp 0; 8-bit 85%; Qwen3.6-27B 93%"}
-- {name: Tool calls jdhodges, value: 87.5, unit: '%', context: "35/40, 6-bit, temp 0; 8-bit 90%; Qwen3.6-27B 95%"}
-- {name: Tool calls Veerman, value: 66.7, unit: '%', context: "8/12, 6-bit, temp 0; 8-bit 75%; Qwen3.6-27B 83.3%"}
-- {name: Decode, value: 20.5, unit: tok/s, context: "6-bit, LM Studio, MTP off; Qwen3.6-27B 20.4"}
-- {name: Decode with MTP, value: 43, unit: tok/s, context: "code, temp 1.0, mlx-vlm 0.6.13; 29.8 on prose, about 21 with MTP off"}
+- {name: jdhodges tool-calling, value: 87.5, unit: '%', context: "35/40, 6-bit, temp 0; 8-bit 90%; Qwen3.6-27B 95%"}
+- {name: Tool calls Veerman, value: 66.7, unit: '%', context: "8/12, 6-bit, temp 0; 8-bit 75%; Qwen3.6-27B 83.3%", one_off: true}
+- {name: decode, value: 20.5, unit: tok/s, context: "6-bit, LM Studio, MTP off; Qwen3.6-27B 20.4"}
+- {name: decode, value: 43, unit: tok/s, context: "MTP on, code, temp 1.0, mlx-vlm 0.6.13; 29.8 on prose, about 21 with MTP off"}
 links:
   plans:
   - plan.md

@@ -20,7 +20,7 @@ metrics:
 - {name: decode, value: 61.2, unit: tok/s, context: "32K, s6 (Strata); k6h (Splash 1.6.1) 105.4 tok/s"}
 - {name: decode, value: 60.9, unit: tok/s, context: "128K, s6 (Strata); k6h (Splash 1.6.1) 108.2 tok/s"}
 - {name: cold TTFT, value: 194.1, unit: s, context: "128K, s6 (Strata); k6h (Splash 1.6.1) 162.2 s"}
-- {name: tool_turn TTFT, value: 2.17, unit: s, context: "128K, s6 (Strata); rule requires < 2 s"}
+- {name: tool_turn TTFT, value: 2.17, unit: s, context: "128K, s6 (Strata); rule requires < 2 s", one_off: true}
 links:
   plans:
   - plan.md

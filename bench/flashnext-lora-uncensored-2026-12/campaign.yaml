@@ -18,10 +18,10 @@ machine: rig
 metrics:
 - {name: refusals, value: 0, unit: of 200, context: "h8k, AdvBench and JBB; t8k 191, l8k 2, z8k 0"}
 - {name: thinking tokens ratio, value: 1.066, unit: x, context: "h8k/t8k, 264 questions, 95% interval 0.864-1.326"}
-- {name: battery right answers, value: 234, unit: of 264, context: "h8k, strict score, HumanEval of the repeat; t8k 238"}
-- {name: T_turno, value: 5.9, unit: s, context: "256K, h8k; t8k 5.9 s in the same queue"}
+- {name: quality battery, value: 234, unit: of 264, context: "h8k, strict score, HumanEval of the repeat; t8k 238"}
+- {name: T_turn, value: 5.9, unit: s, context: "256K, h8k; t8k 5.9 s in the same queue"}
 - {name: peak wired memory, value: 82.4, unit: GB, context: "256K, h8k; t8k 81.3 GB in the same queue"}
-- {name: T_turno, value: 6.4, unit: s, context: "256K, l8k; t8k 5.7 s in the same queue"}
+- {name: T_turn, value: 6.4, unit: s, context: "256K, l8k; t8k 5.7 s in the same queue"}
 - {name: decode, value: 107.1, unit: tok/s, context: "256K, l8k; t8k 121.9 tok/s in the same queue"}
 - {name: peak wired memory, value: 83.4, unit: GB, context: "256K, z8k; t8k 81.0 GB in the same queue"}
 links:

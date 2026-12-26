@@ -18,7 +18,7 @@ models: [qwen3.8-flash-next, swift-1.5-flash-next]
 runtimes: [splash-1.8.2]
 machine: rig
 metrics:
-- {name: T_turno, value: 5.6, unit: s, context: "256K, t8k (Q8_0 table); k2k (IQ4_NL table) 5.9 s"}
+- {name: T_turn, value: 5.6, unit: s, context: "256K, t8k (Q8_0 table); k2k (IQ4_NL table) 5.9 s"}
 - {name: decode, value: 126.3, unit: tok/s, context: "256K, t8k; k2k 117.2 tok/s"}
 - {name: peak wired memory, value: 81.2, unit: GB, context: "256K, t8k; k2k 81.4 GB"}
 - {name: quality battery, value: 236, unit: of 264, context: "t8k; k2k 229"}
