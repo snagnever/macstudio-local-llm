@@ -1,0 +1,345 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pyyaml>=6"]
+# ///
+"""Add, change and close campaigns, and rebuild the campaign tracker.
+
+Every command that writes also runs the build. When the build reports an error, the command
+restores each file that it changed. The text of `verdict`, `metrics` and `notes` stays manual.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import re
+import shutil
+import subprocess
+import sys
+from datetime import date, datetime
+from pathlib import Path
+
+import yaml
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import build  # noqa: E402
+from load import load_all  # noqa: E402
+from runtime import last_result, measured  # noqa: E402
+from schema import CAMPAIGN_KEYS, MACHINES, STATUSES, TRACKS, _iso  # noqa: E402
+
+CAMPAIGN_ID = re.compile(r"[a-z0-9][a-z0-9.-]*")
+OUTPUTS = ("reports/campaigns.json", "reports/campaigns.html")
+STATUS_CHOICES = tuple(s for s in STATUSES if s != "idea")
+PLAN = """\
+> Current status: see [campaign.yaml](campaign.yaml).
+
+# {title}
+
+**Question:** {question}
+"""
+
+
+class CommandError(Exception):
+    """A problem that the user can correct. No file is changed."""
+
+
+# --- YAML text ---
+
+def dump(data) -> str:
+    return yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=float("inf"))
+
+
+def _block(text: str, key: str) -> tuple[int, int] | None:
+    """Return the start and the end of a top-level field, with its continuation lines."""
+    match = re.search(rf"^{key}:.*\n(?:\n*(?:[ ]|-(?=\s)).*\n)*", text, re.M)
+    return match.span() if match else None
+
+
+def set_field(text: str, key: str, value) -> str:
+    """Set one top-level field in the text of a manifest. The other lines stay as they are."""
+    if not text.endswith("\n"):
+        text += "\n"
+    span = _block(text, key)
+    if span is None:
+        at = 0
+        for previous in CAMPAIGN_KEYS[:CAMPAIGN_KEYS.index(key)]:
+            block = _block(text, previous)
+            at = max(at, block[1]) if block else at
+        span = (at, at)
+    out = text[:span[0]] + dump({key: value}) + text[span[1]:]
+    if yaml.safe_load(out) != {**yaml.safe_load(text), key: value}:
+        raise CommandError(f"cannot set {key} without a change to other fields; edit the file by hand")
+    return out
+
+
+# --- Files ---
+
+def apply(root: Path, changes: dict[Path, str]) -> None:
+    """Write the files and rebuild the tracker. Restore everything when the build fails."""
+    paths = [*changes, *(root / name for name in OUTPUTS)]
+    before = {p: p.read_bytes() if p.is_file() else None for p in paths}
+    new_dirs = [p.parent for p in changes if not p.parent.exists()]
+    done = False
+    try:
+        for path, text in changes.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        done = build.main(["--repo-root", str(root)]) == 0
+    finally:
+        if not done:
+            for path, content in before.items():
+                if content is not None:
+                    path.write_bytes(content)
+                else:
+                    path.unlink(missing_ok=True)
+            for folder in new_dirs:
+                shutil.rmtree(folder, ignore_errors=True)
+    if not done:
+        raise CommandError("the build failed, so no file changed")
+
+
+def read_manifest(root: Path, cid: str) -> tuple[Path, str, dict]:
+    path = root / "bench" / cid / "campaign.yaml"
+    if not CAMPAIGN_ID.fullmatch(cid) or not path.is_file():
+        raise CommandError(f"bench/{cid}/campaign.yaml does not exist")
+    text = path.read_text(encoding="utf-8")
+    return path, text, _iso(yaml.safe_load(text))
+
+
+def read_backlog(root: Path) -> tuple[Path, str, list[dict]]:
+    path = root / "bench" / "backlog.yaml"
+    text = path.read_text(encoding="utf-8") if path.is_file() else "ideas: []\n"
+    return path, text, _iso(yaml.safe_load(text))["ideas"] or []
+
+
+def without_idea(text: str, idea_id: str) -> str:
+    """Remove one item from the text of the backlog."""
+    before = yaml.safe_load(text)["ideas"]
+    after = [i for i in before if i["id"] != idea_id]
+    out = "ideas: []\n"
+    if after:
+        items = re.split(r"^(?=- )", text, flags=re.M)
+        out = "".join(items[:1] + [i for i in items[1:]
+                                   if yaml.safe_load(i)[0]["id"] != idea_id])
+    if yaml.safe_load(out)["ideas"] != after:
+        raise CommandError(f"cannot remove {idea_id} from bench/backlog.yaml; edit the file by hand")
+    return out
+
+
+def testing_weights(root: Path, cid: str) -> list[str]:
+    path = root / "tools" / "scripts" / "rig-weights.tsv"
+    if not path.is_file():
+        return []
+    lines = [line for line in path.read_text(encoding="utf-8").splitlines()
+             if line.strip() and not line.startswith("#")]
+    return [row["path"] for row in csv.DictReader(lines, delimiter="\t", quoting=csv.QUOTE_NONE)
+            if row["state"] == "testing" and row["campaign"] == cid]
+
+
+# --- Dates ---
+
+def _result_date(campaign_dir: Path) -> date | None:
+    end = last_result(campaign_dir)
+    return datetime.fromtimestamp(end).date() if end is not None else None
+
+
+def _commit_date(campaign_dir: Path) -> date | None:
+    """The day of the last commit that added a file to results/."""
+    try:
+        out = subprocess.run(["git", "log", "-1", "--diff-filter=A", "--format=%cI", "--", "results"],
+                             cwd=campaign_dir, capture_output=True, text=True).stdout.strip()
+    except OSError:
+        return None
+    return datetime.fromisoformat(out).astimezone().date() if out else None
+
+
+def last_activity(campaign_dir: Path, started: date) -> tuple[date, str]:
+    """Return the day of the last sign of work and its source."""
+    known = [(day, source) for day, source in ((_result_date(campaign_dir), "last timestamp in results/"),
+                                               (_commit_date(campaign_dir), "last commit of a new result file"))
+             if day is not None and day >= started]
+    return max(known, default=(started, "started, no result"))
+
+
+# --- Commands ---
+
+def cmd_idea(args, root: Path, today: date) -> None:
+    path, text, ideas = read_backlog(root)
+    item = {"id": args.id, "title": args.title, "track": args.track, "created": today.isoformat(),
+            "question": args.question}
+    for key in ("models", "runtimes", "references", "notes"):
+        if getattr(args, key):
+            item[key] = getattr(args, key)
+    text = text if text.endswith("\n") else text + "\n"
+    apply(root, {path: (text if ideas else "ideas:\n") + dump([item])})
+
+
+def cmd_new(args, root: Path, today: date) -> None:
+    if not CAMPAIGN_ID.fullmatch(args.id):
+        raise CommandError(f"{args.id!r} is not valid: use a-z, 0-9, '-' and '.'")
+    folder = root / "bench" / args.id
+    if folder.exists():
+        raise CommandError(f"bench/{args.id}/ exists")
+
+    backlog_path, backlog_text, ideas = read_backlog(root)
+    idea = next((i for i in ideas if i["id"] == (args.from_idea or args.id)), None)
+    if args.from_idea and idea is None:
+        raise CommandError(f"{args.from_idea!r} is not in bench/backlog.yaml")
+
+    def field(key: str, empty=None):
+        return getattr(args, key) or (idea or {}).get(key) or empty
+
+    missing = [f"--{key}" for key in ("title", "track", "question") if not field(key)]
+    if missing:
+        raise CommandError(f"missing {', '.join(missing)}")
+    data = {
+        "id": args.id, "title": field("title"), "status": "proposed", "track": field("track"),
+        "created": today.isoformat(), "started": None, "finished": None,
+        "question": field("question"), "verdict": "", "models": field("models", []),
+        "runtimes": field("runtimes", []),
+        **({"machine": args.machine} if args.machine else {}),
+        "metrics": [],
+        "links": {"plans": ["plan.md"], "summary": None, "reports": [], "demos": [], "prs": [],
+                  "branch": None, "references": field("references", [])},
+        "depends_on": [], "superseded_by": None, "parts": [], "notes": field("notes", ""),
+    }
+    changes = {folder / "plan.md": PLAN.format(title=data["title"], question=data["question"]),
+               folder / "campaign.yaml": dump(data)}
+    if idea:
+        changes[backlog_path] = without_idea(backlog_text, idea["id"])
+    apply(root, changes)
+
+
+def cmd_status(args, root: Path, today: date) -> None:
+    path, text, data = read_manifest(root, args.id)
+    if args.status in ("done", "abandoned"):
+        flag = " --abandoned" if args.status == "abandoned" else ""
+        raise CommandError(f"use: campaign.py close {args.id}{flag} --verdict '...'")
+    if args.superseded_by and args.status != "superseded":
+        raise CommandError("--superseded-by is only for the status superseded")
+    text = set_field(text, "status", args.status)
+    if args.status in ("running", "blocked"):
+        if not data.get("started"):
+            text = set_field(text, "started", today.isoformat())
+        if data.get("finished"):
+            text = set_field(text, "finished", None)
+    if args.superseded_by:
+        text = set_field(text, "superseded_by", args.superseded_by)
+    apply(root, {path: text})
+
+
+def cmd_close(args, root: Path, today: date) -> None:
+    path, text, data = read_manifest(root, args.id)
+    verdict = args.verdict or data.get("verdict")
+    if not verdict:
+        raise CommandError("the manifest has no verdict; give it with --verdict")
+    finished = args.finished or data.get("finished")
+    if not finished and not args.abandoned:
+        # Neither date is the end of the last run for certain, so the user of the command decides.
+        raise CommandError("give the date of the last run with --finished. "
+                           f"Last timestamp in results/: {_result_date(path.parent) or 'none'}. "
+                           f"Last commit of a new result file: {_commit_date(path.parent) or 'none'}")
+
+    text = set_field(text, "status", "abandoned" if args.abandoned else "done")
+    if finished:
+        text = set_field(text, "finished", finished)
+    text = measured(set_field(text, "verdict", verdict), path.parent)
+    apply(root, {path: text})
+
+    links = data.get("links") or {}
+    empty = [name for name, value in (("metrics", data.get("metrics")),
+                                      ("links.summary", links.get("summary")),
+                                      ("links.reports", links.get("reports")),
+                                      ("links.prs", links.get("prs"))) if not value]
+    if empty:
+        print(f"empty in the manifest: {', '.join(empty)}")
+    for weight in testing_weights(root, args.id):
+        print(f"weight still in `testing`: {weight} "
+              "(set keep or can-delete in tools/scripts/rig-weights.tsv)")
+
+
+def cmd_stale(args, root: Path, today: date) -> None:
+    campaigns, _, _ = load_all(root)
+    found = 0
+    for data in campaigns:
+        if data.get("status") != "running" or not data.get("started"):
+            continue
+        day, source = last_activity(root / "bench" / data["id"], date.fromisoformat(data["started"]))
+        age = (today - day).days
+        if age > args.days:
+            found += 1
+            print(f"{data['id']}: {age} days ({source}: {day})")
+    if found:
+        print("Results that are not in this checkout do not count. Look at the rig and at the branch "
+              "of the campaign before you close it.")
+    else:
+        print(f"no campaign in `running` is without a new result for more than {args.days} days")
+
+
+def _iso_date(value: str) -> str:
+    return date.fromisoformat(value).isoformat()
+
+
+def parser() -> argparse.ArgumentParser:
+    top = argparse.ArgumentParser(description=__doc__,
+                                  formatter_class=argparse.RawDescriptionHelpFormatter)
+    top.add_argument("--repo-root", type=Path, default=HERE.parents[1])
+    commands = top.add_subparsers(dest="command", required=True)
+
+    def command(name: str, run, text: str) -> argparse.ArgumentParser:
+        sub = commands.add_parser(name, help=text, description=text)
+        sub.set_defaults(run=run)
+        return sub
+
+    def describe(sub: argparse.ArgumentParser, required: bool) -> None:
+        sub.add_argument("--title", required=required)
+        sub.add_argument("--track", required=required, choices=TRACKS)
+        sub.add_argument("--question", required=required)
+        sub.add_argument("--models", nargs="+")
+        sub.add_argument("--runtimes", nargs="+")
+        sub.add_argument("--references", nargs="+")
+        sub.add_argument("--notes")
+
+    idea = command("idea", cmd_idea, "Add an idea to bench/backlog.yaml.")
+    idea.add_argument("id")
+    describe(idea, required=True)
+
+    new = command("new", cmd_new, "Create bench/<id>/ with plan.md and campaign.yaml.")
+    new.add_argument("id")
+    new.add_argument("--from-idea", metavar="IDEA",
+                     help="copy the fields of this idea and remove it from the backlog; "
+                          "an idea with the same id as the campaign is used without this flag")
+    describe(new, required=False)
+    new.add_argument("--machine", choices=MACHINES)
+
+    status = command("status", cmd_status, "Change the status of a campaign that is not closed.")
+    status.add_argument("id")
+    status.add_argument("status", choices=STATUS_CHOICES)
+    status.add_argument("--superseded-by", metavar="ID")
+
+    close = command("close", cmd_close, "Close a campaign and measure its run time and tokens.")
+    close.add_argument("id")
+    close.add_argument("--verdict", help="default: the verdict in the manifest")
+    close.add_argument("--finished", type=_iso_date, metavar="YYYY-MM-DD",
+                       help="the date of the last run; default: the date in the manifest")
+    close.add_argument("--abandoned", action="store_true", help="set abandoned instead of done")
+
+    stale = command("stale", cmd_stale, "List the campaigns in `running` with no new result.")
+    stale.add_argument("--days", type=int, default=3)
+    return top
+
+
+def main(argv: list[str] | None = None, today: date | None = None) -> int:
+    args = parser().parse_args(argv)
+    try:
+        args.run(args, args.repo_root, today or date.today())
+    except CommandError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
