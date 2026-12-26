@@ -149,6 +149,12 @@ a driver slot. It takes 1.57 GB of memory and runs all the time, beside the mode
   pack, and a comment with the source repository.
 - `SHA256SUMS`: the checksum of each file. Check with `shasum -a 256 -c SHA256SUMS`.
 
+## The shared functions: `lib.sh`
+
+The launchers, `install.sh` and `link-cache.sh` read `lib.sh`. It has the options of the launchers, the check of the engine
+version, the sampling of Qwen and the guard `refuse_second_model <port>`. The guard ends a launcher with exit 69 when another
+model server runs, on any port. The embedding service and LM Studio do not count.
+
 ## The Hugging Face cache
 
 Splash loads a model by its Hub ID and revision, so the cache holds a symbolic link to each file here.

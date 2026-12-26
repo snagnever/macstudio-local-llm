@@ -1,16 +1,66 @@
-# local-llm-bench-m4
+# Benchmark runner
 
-Benchmarks and findings for running small local LLMs on a **MacBook Air M4 32 GB** (fanless, 120 GB/s unified memory). Covers knowledge benchmarks, tool calling, inference engines (LM Studio vs MLX), REAP-pruned models, KV-cache quantization, and long-context behavior.
+The scripts that run and grade the knowledge, code and tool-calling tests of this repository, against any server with an
+OpenAI-compatible API. The rig is a Mac Studio M4 Max with 128 GB. The models in use are in
+[docs/official-drivers.md](../../docs/official-drivers.md).
 
-**Goal:** Find the best open-weight model that fits on this hardware — scored on both quality *and* speed.
+The directory started as a separate project for a MacBook Air M4 with 32 GB (April 2026). The sections from
+[Key Findings](#key-findings) to the end are the record of that project. Their winners are not the models of today.
 
-**Current status (2026-04-14):** Multiple benchmarking passes complete across two workload classes:
-- **Knowledge (MMLU, HumanEval, MATH, DROP, GPQA):** 3 LM Studio finalists at 100q each → see `results/FINAL_100Q_RESULTS.md`. Plus a 4th run on `deadbydawn101/gemma-4-21b-REAP-Tool-Calling-mlx-4bit` via `mlx_vlm` → `results/runs/mlx_*.jsonl`.
-- **Tool calling (jdhodges 40 + Veerman 12):** 11 runs covering 10 models + 1 engine A/B (Gemma REAP GGUF vs MLX) → see `results/tool_calling_results.md`.
+## Run a test against the rig
 
-**Winner for daily use:** **Gemma 4 21B REAP** (0xSero REAP weights, GGUF Q4_K_M via LM Studio) — 96.2 % combined on tool calling and the fastest wall-clock in the set (8.3 min / 2.98 s mean latency). The same weights also run ~1.67× faster on the MLX engine for long-generation knowledge workloads.
+```bash
+cd tools/local-llm-bench-m4-32gb
 
----
+# Knowledge and code. The server address comes from LMSTUDIO_URL, for every engine.
+LMSTUDIO_URL=http://mac-studio:8585/v1 uv run --no-project --with datasets --with requests \
+  python scripts/bench2.py livecodebench --examples 50 \
+  --model <model id of /v1/models> --reasoning-effort xhigh --temperature 1.0 --top-p 0.95 --top-k 20
+
+# Tool calling. The server address comes from --base-url.
+uv run --no-project --with openai --with pyyaml \
+  python scripts/tool_call_bench.py --suite jdhodges --base-url http://mac-studio:8585/v1 --no-cooldown \
+  --model <model id> --reasoning-effort xhigh --temperature 1.0 --top-p 0.95 --top-k 20
+```
+
+Read [Share the rig](../../AGENTS.md#share-the-rig) before you send a request to a model there. Always send the effort and
+the sampling that the maker recommends: without the flags, `bench2.py` uses temperature 0 and the effort of the server.
+
+| Option | `bench2.py` | `tool_call_bench.py` |
+|---|---|---|
+| Server | `LMSTUDIO_URL` in the environment | `--base-url` |
+| Model | `--model` | `--model` (required) |
+| Part of the test | `--examples N`, `--only 4,13` (question numbers) | `--suite jdhodges` or `veerman`, `--only <case ids>` |
+| Effort | `--reasoning-effort none, low, medium, high, xhigh` | the same |
+| Sampling | `--temperature`, `--top-p`, `--top-k`, `--min-p`, `--presence-penalty`, `--repetition-penalty` | the same |
+| Token limit of an answer | `--max-tokens` (default 32768) | `TOOLBENCH_MAX_TOKENS` in the environment (default 4096) |
+| Time limit of a request | `BENCH_TIMEOUT` in the environment, in seconds (default 1800) | 600 s |
+| Other | `--lcb-version`, `--no-sandbox` | `--force` (run finished cases again), `--no-cooldown`, `--run-prefix` |
+
+**Output.** Each run writes `<test>_<model>_<time>.jsonl`, one line per question with the full answer, and
+`<test>_<model>_<time>_summary.json`, both in `benchmarks/runs/`. Git ignores new files there. Copy both to
+`bench/<campaign>/results/` and commit them ([policy](../../AGENTS.md#benchmark-outputs-policy)).
+
+**Terminal-Bench.** `scripts/harbor_to_summary.py <job folder> --model-label <name> --lm-studio-id <id>` turns a Harbor job
+into the same two files. The options of Harbor are in [scripts/HARBOR_CLI.md](scripts/HARBOR_CLI.md).
+
+## Paths in the older notes
+
+The notes in `results/` are a record and do not change, so some of their paths are old:
+
+| Path in the notes | Today |
+|---|---|
+| `results/runs/` as the output of `bench2.py` and `tool_call_bench.py` | `benchmarks/runs/`. `results/runs/` has the runs of the MacBook Air |
+| `docs/benchmark-plans/2026-05-20-gemma-4-phase-2.md` | [bench/gemma-4-phase2/plan.md](../../bench/gemma-4-phase2/plan.md) |
+| `docs/benchmark-plans/2026-05-22-livecodebench-phase-1.md` | [bench/lcb-phase1/plan.md](../../bench/lcb-phase1/plan.md) |
+| `docs/benchmark-plans/2026-05-24-terminal-bench-phase-a-plus-b.md` | [bench/terminal-bench/plan.md](../../bench/terminal-bench/plan.md) |
+| `docs/benchmark-plans/2026-05-29-deepseek-v4-flash-*.md`, `2026-05-30-deepseek-v4-flash-*.md` | [bench/deepseek-v4-flash/](../../bench/deepseek-v4-flash) |
+| `docs/benchmark-plans/2026-07-03-minimax-m2.5-feasibility.md` | [bench/minimax-m2.5/plan.md](../../bench/minimax-m2.5/plan.md) |
+| `docs/benchmark-plans/2026-07-04-agents-a1-xl.md` | [bench/agents-a1-xl/plan.md](../../bench/agents-a1-xl/plan.md) |
+| `docs/benchmark-plans/2026-07-05-phase-5-new-arrivals.md` | [bench/phase-5-new-arrivals/plan.md](../../bench/phase-5-new-arrivals/plan.md) |
+| `docs/deepseek-v4-flash-<topic>.md` | [docs/models/deepseek-v4-flash/](../../docs/models/deepseek-v4-flash) |
+| `patches/` | [fixes/mlx-lm/](../../fixes/mlx-lm) |
+| `TESTING_PLAN.md`, `local-llm-reference.md` | [docs/testing-plan.md](../../docs/testing-plan.md), [docs/local-llm-reference.md](../../docs/local-llm-reference.md) |
 
 ## Directory Map
 
@@ -34,10 +84,19 @@ local-llm-bench-m4/
 │   ├── context_speed_bench.py       ← Context size × speed benchmark
 │   ├── long_context_test.py         ← Needle-in-haystack long-context probe
 │   ├── mlx_probe.py / probe.py      ← Quick probes for new models
+│   ├── probe_compare.py             ← Quick comparison of two endpoints on cached questions
+│   ├── engine_benchmark.py          ← The same few questions on different engines
+│   ├── run_speed_probe.sh           ← speed_probe.py on a list of models
+│   ├── harbor_to_summary.py         ← Terminal-Bench job of Harbor → summary and JSONL (options: HARBOR_CLI.md)
+│   ├── m4max_charts.py              ← Charts from the summaries in benchmarks/runs/
+│   ├── build_combined_timing.py     ← One timing file from old and new runs (MacBook Air data)
+│   ├── reddit_search.py             ← Reddit search for the April 2026 research
 │   ├── turboquant_test.py           ← KV-cache quantization (TurboQuant)
 │   └── bench.py                     ← DEPRECATED (see results/AUDIT_REPORT.md)
 │
-├── results/                         ← benchmark results, data and analysis
+├── benchmarks/runs/                 ← output of bench2.py and tool_call_bench.py; new files are ignored by git
+│
+├── results/                         ← record of the runs until July 2026; do not change it
 │   ├── FINAL_100Q_RESULTS.md        ← knowledge-bench canonical results (3 LM Studio models × 5 benches)
 │   ├── tool_calling_results.md      ← tool-calling canonical results (11 runs)
 │   ├── AUDIT_REPORT.md              ← bug history (all fixed now)
@@ -47,7 +106,7 @@ local-llm-bench-m4/
 │   ├── benchmark_analysis_executed.ipynb
 │   ├── pyproject.toml / uv.lock     ← notebook deps (reproduce with `cd results && uv sync`)
 │   ├── charts/                      ← 16 PNG visualizations produced by the notebook
-│   ├── runs/                        ← per-question JSONL logs (raw data)
+│   ├── runs/                        ← per-question JSONL logs of the MacBook Air runs
 │   ├── extracted/                   ← aggregated summaries (JSON / CSV)
 │   ├── probes/                      ← small / ad-hoc probe results
 │   ├── speed_probe/                 ← early 10q speed tests
@@ -65,7 +124,7 @@ local-llm-bench-m4/
 │   ├── WORKLOG_NIGHT.md             ← detailed inference-engine investigation timeline
 │   └── NIGHT_FINDINGS.md            ← executive summary of night investigation
 │
-└── remote-setup/                    ← package for running the same harness on a Windows PC
+└── remote-setup/                    ← package of April 2026, with older copies of bench2.py and lms.py, for running the same harness on a Windows PC
     ├── README.md
     ├── requirements.txt
     └── scripts/
@@ -73,11 +132,11 @@ local-llm-bench-m4/
 
 ---
 
-## Quick Start
+## Quick Start with LM Studio
 
 ### Requirements
 
-- macOS with Apple Silicon (tested on M4 Air 32 GB)
+- macOS with Apple Silicon
 - Python 3.11+
 - [LM Studio](https://lmstudio.ai/) for the GGUF/llama.cpp path, **or** `mlx-vlm` / `mlx-lm` for the MLX path
 - `uv` or `pip` for installing Python dependencies
@@ -138,7 +197,7 @@ The LiveCodeBench loader downloads one pinned commit of the dataset (`LCB_REVISI
 cat results/extracted/master_summary.json
 
 # Detailed per-question JSONL from a specific run
-ls results/runs/
+ls benchmarks/runs/
 
 # Open the analysis notebook
 jupyter notebook results/benchmark_analysis_executed.ipynb
@@ -147,6 +206,8 @@ jupyter notebook results/benchmark_analysis_executed.ipynb
 ---
 
 ## Key Findings
+
+Measured on the MacBook Air M4 with 32 GB, in April 2026.
 
 ### Knowledge benchmarks (100q each, MacBook Air M4 32GB, LM Studio GGUF)
 

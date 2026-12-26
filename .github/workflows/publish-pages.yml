@@ -40,6 +40,8 @@ jobs:
       # Git does not track reports/campaigns.json and reports/campaigns.html. This step writes them into reports/,
       # and "Assemble the site" copies them. An invalid manifest stops the run here, before the long steps.
       - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.14.0"  # without a version, the action asks the GitHub API for the latest one, and a timeout there fails the run
       - name: Build the campaign tracker
         run: uv run tools/campaigns/build.py
 

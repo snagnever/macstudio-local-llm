@@ -99,6 +99,9 @@ uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
   check out that commit.
 - **Closed campaigns are frozen.** Do not migrate them. The scripts that they already share, such as `run-candidate.sh`,
   stay where they are and get no new arms.
+- **When only closed campaigns use a script,** the promotion makes a new version in `tools/` and leaves the old file as it is.
+  This is the one permitted copy. Fix a bug in `tools/` only, and compare new results with old ones with care: the two
+  versions can differ.
 
 `tools/ci/self_contained.py` checks the first rule in the CI. The uses that are older than the rule are in
 `tools/ci/campaign_exceptions.txt`. That list only shrinks: do not add a line for a new campaign.
