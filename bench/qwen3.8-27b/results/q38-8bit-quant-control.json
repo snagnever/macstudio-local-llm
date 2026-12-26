@@ -1,0 +1,12 @@
+{
+  "task": "Task 4b — 8-bit quant control (isolate quantization vs model)",
+  "date": "2026-08-17",
+  "model": "qwen3.8-27b-mlx@8bit (29.53 GB)",
+  "conditions": "identical to the 6-bit gate and 3.6 baseline: LM Studio MLX, parallel 1, thinking ON, temp 0, seed 42",
+  "comparison": {
+    "jdhodges":  {"6bit": 0.875, "8bit": 0.90, "3p6": 0.95, "quant_delta": "+2.5pp", "note": "quant-sensitive; 8bit recovers, still < 3.6"},
+    "veerman":   {"6bit": 0.667, "8bit": 0.75, "3p6": 0.833, "quant_delta": "+8.3pp", "note": "quant-sensitive; 8bit recovers most, still < 3.6; no_tool_called persists (p12) -> model behavior, not quant"},
+    "humaneval": {"6bit": 0.84,  "8bit": 0.85, "3p6": 0.93, "quant_delta": "+1pp (noise)", "note": "quant-INsensitive; 6bit~8bit, both ~8pp under 3.6 -> pure model. 8bit had 0 truncations vs 6bit's 1"}
+  },
+  "verdict": "Quant damage is real but SELECTIVE and PARTIAL. The naive 6-bit MLX conversion of this new arch (days old) hurt tool-calling format-adherence (jdhodges/Veerman recover +2.5/+8.3pp at 8-bit) but did NOT touch coding (HumanEval 84->85, noise). CRUCIALLY, even at near-lossless 8-bit, 3.8 clears NONE of the three 3.6 baselines (90<95, 75<83, 85<93). So the expectation gap is ~half quant (tool-calling only) + half model: 3.8 was partly wronged by the 6-bit, but corrected to 8-bit it is still genuinely weaker than the 3.6 on pure text. Residual = the multimodal/agentic-specialist tradeoff + thinking-mode behavior (no_tool_called persists quant-free). NO-GO stands, now robust to quant."
+}

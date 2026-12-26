@@ -6,11 +6,13 @@
 > That is 0.69× the previous best 27B stack at 128K (`xhigh`), and still **1.85×** the Flash-Next daily driver of
 > that time (Swift 1.5 on mlx-serve, 8.6 s at 128K). The daily driver is now Flash-Next Swift 1.5 with a `Q8_0` n-gram table on Splash 1.8.2 (since
 > 2026-12-17) at 5.8 s at 128K ([etapa 5](../../bench/flashnext-ngram-q8-2026-12/results/etapa5-q5-velocidade.md)), so the gap is **2.7×** (`medium`). The NO-GO as agentic driver stands (`P5_GO=0`). Use the 27B in place of Flash-Next when you need
-> image input or ~27–39 GB more free RAM. Quality is **not measured** on this stack.
-> Last updated: 2026-10-14
+> image input or ~27–39 GB more free RAM. Quality is **not measured** on this stack. Quality tests from 2026-08 exist
+> for other stacks: see [Quality, August 2026](#quality-august-2026-other-stacks).
+> Last updated: 2026-12-26
 
 Campaign that selected this stack: [`bench/qwen38-27b-next-steps-2026-10/results/summary.md`](../../bench/qwen38-27b-next-steps-2026-10/results/summary.md) (2026-10-13/14, pt-BR).
 Earlier 27B campaign (2026-10-08, oMLX / MTPLX / mlx-dspark / mlx-serve 26.10.1): [`bench/engine-updates-2026-10/results/27b-summary.md`](../../bench/engine-updates-2026-10/results/27b-summary.md), fixes in [`etapa-f-fixes.md`](../../bench/engine-updates-2026-10/results/etapa-f-fixes.md).
+First campaign (2026-08-15/18, LM Studio and mlx-vlm, against Qwen3.6-27B): [`bench/qwen3.8-27b/results/q38-campaign-log.md`](../../bench/qwen3.8-27b/results/q38-campaign-log.md).
 Research behind the campaign: [`research/qwen38-27b-next-steps-20261013.md`](../../research/qwen38-27b-next-steps-20261013.md), [`research/swift15-27b-mlx-serve-20261013.md`](../../research/swift15-27b-mlx-serve-20261013.md).
 Dashboard: [`reports/qwen38-27b-stacks.html`](../../reports/qwen38-27b-stacks.html) (public: <https://snagnever.github.io/macstudio-local-llm/qwen38-27b-stacks.html>).
 Agentic driver this model is compared against: Flash-Next Swift 1.5, [`qwen3.8-flash-next.md`](qwen3.8-flash-next.md).
@@ -115,6 +117,33 @@ verdict is ≤ 1.25 on both bands.
   encoder makes it the choice for image tasks (vision speed and quality are not measured here).
 - **Quality on this stack is unmeasured.** Run the quality battery (~11 h) before using it for real work.
 
+## Quality, August 2026 (other stacks)
+
+Base weights, `lmstudio-community/Qwen3.8-27B-MLX-6bit` unless the column says 8-bit, thinking on. The effort level is
+not recorded. The 6-bit pack is 22.80 GB on disk and 21.24 GiB "resident" on LM Studio; the 8-bit pack is 29.53 GB on
+disk, memory not recorded. None of these numbers describes the Splash stack above. Source:
+[`q38-campaign-log.md`](../../bench/qwen3.8-27b/results/q38-campaign-log.md).
+
+| Test | Qwen3.8-27B 6-bit | Qwen3.8-27B 8-bit | Qwen3.6-27B 6-bit | 6-bit against Qwen3.6-27B |
+|---|---:|---:|---:|---|
+| Terminal-Bench **2.0** | 19/89 (21.3%) | — | 28/89 (31.5%) | Wins 3, loses 12; McNemar p = 0.035: likely real |
+| HumanEval | 84/100 | 85/100 | 93/100 | Fisher p = 0.07: not enough data |
+| Tool calls, jdhodges | 35/40 | 36/40 | 38/40 | Fisher p = 0.43: not enough data |
+| Tool calls, Veerman | 8/12 | 9/12 | 10/12 | Fisher p = 0.64: not enough data |
+
+The three small tests ran on LM Studio at temp 0, seed 42. Read the Terminal-Bench number with these limits:
+
+- **Version and agent.** It is `terminal-bench-2` (2.0) with terminus-2 2.0.0 on harbor 0.8.0 and half of the agent time
+  limit. Do not compare it with the Terminal-Bench 2.1 results of December 2026, or with the vendor's 73.0 on 2.1.
+- **Two stacks.** Qwen3.8-27B ran on mlx-vlm 0.6.13 with the MTP draft, at temp 1.0, top_p 0.95 and top_k 20. Qwen3.6-27B
+  ran on LM Studio with the defaults of terminus-2. The difference is not from the model alone.
+- **Time limit.** The agent time ran out in 73 of 89 tasks, against 58 for Qwen3.6-27B. A faster stack can change the score.
+- **Missing rewards.** Two tasks of Qwen3.8-27B have no reward and count as failures. Qwen3.6-27B passed one of them,
+  `headless-terminal`. Without it the result is 3 against 11, p = 0.057.
+
+The answers of the three small tests were not kept. The 84 of HumanEval used the grader from before the fix of
+[`battery-regrade-2026-12`](../../bench/battery-regrade-2026-12/plan.md), and it cannot be graded again.
+
 ## Stacks compared (why this one)
 
 | Stack | T_turno 32K / 128K (`xhigh`) | Verdict |
@@ -133,4 +162,5 @@ verdict is ≤ 1.25 on both bands.
 - oMLX 0.7.1.dev1 with the refit oQ8e pin `6c76ddfb82af` (fixes the o27 row of `27b-summary.md`) and oQ4e.
 - Splash with the Swift 1.5 Splash pack [`SiliconSpecies/Swift-1.5-Qwen3.8-27B-Splash`](https://huggingface.co/SiliconSpecies/Swift-1.5-Qwen3.8-27B-Splash) @ `44c96f13` (4-bit + DFlash2).
 - Swift 1.5 27B on mlx-serve with DFlash2 (w27d): only if a runtime fixes drafter decode at 128K.
-- 256K, vision, and agentic quality (OpenCode / Terminal-Bench) are not measured.
+- 256K, vision, and OpenCode quality are not measured. Terminal-Bench 2.0 was measured in 2026-08 on mlx-vlm (21.3%, see
+  [above](#quality-august-2026-other-stacks)). Terminal-Bench 2.1, and any Terminal-Bench on Splash, are not measured.
