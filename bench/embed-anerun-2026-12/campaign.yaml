@@ -2,8 +2,15 @@ id: embed-anerun-2026-12
 title: Modelos e Engines para usar as Neural Engine ao invés de GPU
 status: proposed
 track: runtime
+topics:
+- side-model
+- engine
 created: '2026-12-26'
 question: 'Which small models and engines do useful work on the Neural Engine of the rig with no measurable loss on the daily driver? First test: does ANERun 0.3.7 serve EmbeddingGemma 2 with the quality and speed of the test server of embed-model-2026-12?'
+waiting_for:
+- user
+- install
+next_step: Approve the ANERun binary (1.4 MB), the model package (1.00 GB) and 1 hour of rig time with the embedding service stopped.
 models:
 - embeddinggemma-2
 - whisper-large-v3-turbo

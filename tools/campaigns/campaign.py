@@ -27,7 +27,7 @@ sys.path.insert(0, str(HERE))
 import build  # noqa: E402
 from load import load_all  # noqa: E402
 from runtime import last_result, measured  # noqa: E402
-from schema import CAMPAIGN_KEYS, MACHINES, STATUSES, TRACKS, _iso  # noqa: E402
+from schema import CAMPAIGN_KEYS, MACHINES, STATUSES, TOPICS, TRACKS, WAITING_FOR, _iso  # noqa: E402
 
 CAMPAIGN_ID = re.compile(r"[a-z0-9][a-z0-9.-]*")
 OUTPUTS = ("reports/campaigns.json", "reports/campaigns.html")
@@ -72,6 +72,14 @@ def set_field(text: str, key: str, value) -> str:
     if yaml.safe_load(out) != {**yaml.safe_load(text), key: value}:
         raise CommandError(f"cannot set {key} without a change to other fields; edit the file by hand")
     return out
+
+
+def clear_waiting(text: str) -> str:
+    """Empty what the campaign waited for. A field that the manifest does not have is not added."""
+    for key, empty in (("waiting_for", []), ("next_step", None)):
+        if _block(text, key):
+            text = set_field(text, key, empty)
+    return text
 
 
 # --- Files ---
@@ -167,7 +175,7 @@ def last_activity(campaign_dir: Path, started: date) -> tuple[date, str]:
 
 def cmd_idea(args, root: Path, today: date) -> None:
     path, text, ideas = read_backlog(root)
-    item = {"id": args.id, "title": args.title, "track": args.track, "created": today.isoformat(),
+    item = {"id": args.id, "title": args.title, "track": args.track, "topics": args.topics, "created": today.isoformat(),
             "question": args.question}
     for key in ("models", "runtimes", "references", "notes"):
         if getattr(args, key):
@@ -191,13 +199,16 @@ def cmd_new(args, root: Path, today: date) -> None:
     def field(key: str, empty=None):
         return getattr(args, key) or (idea or {}).get(key) or empty
 
-    missing = [f"--{key}" for key in ("title", "track", "question") if not field(key)]
+    missing = [f"--{key}" for key in ("title", "track", "topics", "question") if not field(key)]
     if missing:
         raise CommandError(f"missing {', '.join(missing)}")
     data = {
         "id": args.id, "title": field("title"), "status": "proposed", "track": field("track"),
-        "created": today.isoformat(), "started": None, "finished": None,
-        "question": field("question"), "verdict": "", "models": field("models", []),
+        "topics": field("topics"), "created": today.isoformat(), "started": None, "finished": None,
+        "question": field("question"), "verdict": "",
+        "waiting_for": args.waiting_for or ["scripts"],
+        "next_step": args.next_step or "Write the plan and the scripts",
+        "models": field("models", []),
         "runtimes": field("runtimes", []),
         **({"machine": args.machine} if args.machine else {}),
         "metrics": [],
@@ -227,7 +238,14 @@ def cmd_status(args, root: Path, today: date) -> None:
             text = set_field(text, "finished", None)
     if args.superseded_by:
         text = set_field(text, "superseded_by", args.superseded_by)
+    if args.status in ("running", "superseded"):
+        text = clear_waiting(text)
+    for key in ("waiting_for", "next_step"):
+        if getattr(args, key) is not None:
+            text = set_field(text, key, getattr(args, key))
     apply(root, {path: text})
+    if args.status == "approved" and "user" in (yaml.safe_load(text).get("waiting_for") or []):
+        print("the campaign still waits for the user; if that is not true, change --waiting-for and --next-step")
 
 
 def cmd_close(args, root: Path, today: date) -> None:
@@ -245,7 +263,7 @@ def cmd_close(args, root: Path, today: date) -> None:
     text = set_field(text, "status", "abandoned" if args.abandoned else "done")
     if finished:
         text = set_field(text, "finished", finished)
-    text = measured(set_field(text, "verdict", verdict), path.parent)
+    text = measured(clear_waiting(set_field(text, "verdict", verdict)), path.parent)
     apply(root, {path: text})
 
     links = data.get("links") or {}
@@ -296,11 +314,19 @@ def parser() -> argparse.ArgumentParser:
     def describe(sub: argparse.ArgumentParser, required: bool) -> None:
         sub.add_argument("--title", required=required)
         sub.add_argument("--track", required=required, choices=TRACKS)
+        sub.add_argument("--topics", required=required, nargs="+", choices=tuple(TOPICS), metavar="TOPIC",
+                         help="1 to 3 of: " + "; ".join(f"{k} ({v})" for k, v in TOPICS.items()))
         sub.add_argument("--question", required=required)
         sub.add_argument("--models", nargs="+")
         sub.add_argument("--runtimes", nargs="+")
         sub.add_argument("--references", nargs="+")
         sub.add_argument("--notes")
+
+    def waiting(sub: argparse.ArgumentParser, default: str) -> None:
+        sub.add_argument("--waiting-for", nargs="*", choices=tuple(WAITING_FOR), metavar="VALUE",
+                         help="what must happen before the campaign can run: "
+                              + "; ".join(f"{k} ({v})" for k, v in WAITING_FOR.items()) + f". {default}")
+        sub.add_argument("--next-step", help="the next step, in one sentence")
 
     idea = command("idea", cmd_idea, "Add an idea to bench/backlog.yaml.")
     idea.add_argument("id")
@@ -313,11 +339,13 @@ def parser() -> argparse.ArgumentParser:
                           "an idea with the same id as the campaign is used without this flag")
     describe(new, required=False)
     new.add_argument("--machine", choices=MACHINES)
+    waiting(new, "Default: scripts")
 
     status = command("status", cmd_status, "Change the status of a campaign that is not closed.")
     status.add_argument("id")
     status.add_argument("status", choices=STATUS_CHOICES)
     status.add_argument("--superseded-by", metavar="ID")
+    waiting(status, "The status blocked needs it. Give no value when nothing is missing")
 
     close = command("close", cmd_close, "Close a campaign and measure its run time and tokens.")
     close.add_argument("id")

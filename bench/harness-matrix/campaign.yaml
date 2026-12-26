@@ -2,6 +2,8 @@ id: harness-matrix
 title: Harness x model matrix, artifacts per (harness, model) combination
 status: standing
 track: harness
+topics:
+- agents
 created: '2026-09-05'
 started: '2026-09-05'
 finished: null

@@ -2,6 +2,10 @@ id: splash161-2026-11
 title: Splash 1.6.1 vs 1.5.0
 status: done
 track: flash-next
+topics:
+- engine
+- concurrency
+- memory
 created: '2026-11-11'
 started: '2026-11-11'
 finished: '2026-11-12'
@@ -14,10 +18,10 @@ models: [qwen3.8-flash-next, swift-1.5-flash-next]
 runtimes: [splash-1.5.0, splash-1.6.0, splash-1.6.1]
 machine: rig
 metrics:
-- {name: worst-stream ratio vs 1.5.0, value: 1.035, unit: x, context: "2 x 256K (k2c2LL), Splash 1.6.1 PLE auto; 1.65 on 1.6.0"}
-- {name: max claim_wait, value: 0, unit: s, context: "k2c2LL, Splash 1.6.1 PLE auto; 30.1 s on 1.6.0"}
-- {name: largest gap under --max-memory 64G, value: 4.5, unit: s, context: "Splash 1.6.1; 60.8 s on 1.5.0"}
-- {name: wired peak, value: 82.2, unit: GB, context: "256K, one stream, Splash 1.6.1; 111.0 GB on 1.5.0"}
+- {name: worst-stream ratio vs 1.5.0, value: 1.035, unit: x, context: "2 x 256K (k2c2LL), Splash 1.6.1 PLE auto; 1.65 on 1.6.0", one_off: true}
+- {name: max claim_wait, value: 0, unit: s, context: "k2c2LL, Splash 1.6.1 PLE auto; 30.1 s on 1.6.0", one_off: true}
+- {name: largest token gap, value: 4.5, unit: s, context: "--max-memory 64G, Splash 1.6.1; 60.8 s on 1.5.0"}
+- {name: peak wired memory, value: 82.2, unit: GB, context: "256K, one stream, Splash 1.6.1; 111.0 GB on 1.5.0"}
 links:
   plans:
   - plan.md

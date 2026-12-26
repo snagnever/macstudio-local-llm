@@ -2,6 +2,10 @@ id: flashnext-next-steps-2026-10
 title: 'Flash-Next next steps 2026-10: runtimes, long context, agent battery and effort'
 status: done
 track: flash-next
+topics:
+- engine
+- long-context
+- agents
 created: '2026-10-13'
 started: '2026-10-13'
 finished: '2026-10-17'
@@ -20,18 +24,18 @@ runtimes:
 - llama.cpp
 machine: rig
 metrics:
-- name: T_turno
+- name: T_turn
   value: 13.3
   unit: s
   context: Swift 1.5, 512K, needles 13/13
-- name: T_turno
+- name: T_turn
   value: 11.1
   unit: s
   context: Swift 1.5, 256K, needles 11/13
-- name: T_turno ratio mlx-serve 26.10.2 / 26.10.1
+- name: T_turn ratio
   value: 1.038
   unit: x
-  context: n2, 32K
+  context: mlx-serve 26.10.2 / 26.10.1, n2, 32K
 - name: decode
   value: 52.1
   unit: tok/s

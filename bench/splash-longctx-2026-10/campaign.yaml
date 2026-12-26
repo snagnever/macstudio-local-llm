@@ -2,6 +2,9 @@ id: splash-longctx-2026-10
 title: Splash up to 1M context - speed, quality and reports
 status: done
 track: flash-next
+topics:
+- long-context
+- engine
 created: '2026-10-24'
 started: '2026-10-24'
 finished: '2026-11-01'
@@ -14,9 +17,9 @@ models: [qwen3.8-flash-next, swift-1.5-flash-next, gsq-rco-coder]
 runtimes: [splash-1.4.0, splash-1.5.0, mlx-serve-26.10.3]
 machine: rig
 metrics:
-- {name: T_turno, value: 6.7, unit: s, context: "512K, k2a, Splash 1.4.0"}
-- {name: T_turno, value: 9.3, unit: s, context: "1M, k2a, Splash 1.4.0 (9.3-9.4 s, 2 reps)"}
-- {name: Terminal-Bench 2.1, value: 57, unit: 'of 89 tasks', context: "k2a, Splash 1.4.0 (w1z on mlx-serve 26.10.3: 58/89)"}
+- {name: T_turn, value: 6.7, unit: s, context: "512K, k2a, Splash 1.4.0"}
+- {name: T_turn, value: 9.3, unit: s, context: "1M, k2a, Splash 1.4.0 (9.3-9.4 s, 2 reps)"}
+- {name: Terminal-Bench 2.1, value: 57, unit: of 89, context: "k2a, Splash 1.4.0 (w1z on mlx-serve 26.10.3: 58/89)"}
 - {name: cold TTFT, value: 25.5, unit: min, context: "1M, k2a"}
 links:
   plans:

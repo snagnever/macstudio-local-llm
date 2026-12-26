@@ -2,6 +2,9 @@ id: qwen3.6-ud-mlx
 title: 'Qwen3.6-35B-A3B UD-MLX-4bit: daily-driver candidate benchmark'
 status: abandoned
 track: model-eval
+topics:
+- quantization
+- quality
 created: '2026-07-10'
 started: '2026-07-10'
 finished: null
@@ -11,7 +14,7 @@ models: [qwen3.6-35b-a3b]
 runtimes: [lm-studio, mlx-lm]
 machine: rig
 metrics:
-- {name: jdhodges tool calls, value: 97.5, unit: '%', context: "UD-MLX-4bit, thinking on, n=40; 6-bit 97.5%"}
+- {name: jdhodges tool-calling, value: 97.5, unit: '%', context: "UD-MLX-4bit, thinking on, n=40; 6-bit 97.5%"}
 - {name: HumanEval, value: 82, unit: '%', context: "UD-MLX-4bit, thinking on, n=100; 6-bit 87%"}
 - {name: MMLU, value: 78, unit: '%', context: "UD-MLX-4bit, thinking on, n=100; 6-bit 83%"}
 links:

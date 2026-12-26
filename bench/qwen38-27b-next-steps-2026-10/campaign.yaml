@@ -2,6 +2,9 @@ id: qwen38-27b-next-steps-2026-10
 title: Dense Qwen3.8-27B, next steps 2026-10
 status: done
 track: dense-27b
+topics:
+- engine
+- speed
 created: '2026-10-13'
 started: '2026-10-13'
 finished: '2026-10-14'

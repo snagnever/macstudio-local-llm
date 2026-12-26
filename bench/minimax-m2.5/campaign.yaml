@@ -2,6 +2,9 @@ id: minimax-m2.5
 title: MiniMax-M2.5 feasibility, GGUF retry and Terminal-Bench
 status: done
 track: model-eval
+topics:
+- new-model
+- quantization
 created: '2026-07-03'
 started: '2026-07-03'
 finished: '2026-07-09'
@@ -16,7 +19,7 @@ metrics:
 - {name: HumanEval, value: 94, unit: '%', context: "94/100, Q3_K_S GGUF, max-tokens 32768"}
 - {name: LiveCodeBench v6, value: 72, unit: '%', context: "36/50, Q3_K_S GGUF after the ctx 60k recovery, original score; 78% after the 2026-10-14 regrade"}
 - {name: Terminal-Bench 2.0, value: 25.8, unit: '%', context: "23/89, both Q3_K_S and UD-IQ2_M, terminus-2, agent-timeout multiplier 0.5, remote Docker host"}
-- {name: sustained decode, value: 36.8, unit: tok/s, context: "Q3_K_S GGUF, 8k soak, peak 121.9 of 128 GB"}
+- {name: decode, value: 36.8, unit: tok/s, context: "sustained, Q3_K_S GGUF, 8k soak, peak 121.9 of 128 GB"}
 links:
   plans:
   - plan-iq2m-envfail-retry.md

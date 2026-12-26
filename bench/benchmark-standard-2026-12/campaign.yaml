@@ -2,11 +2,17 @@ id: benchmark-standard-2026-12
 title: Choose the standard benchmarks of the repository (tool-eval-bench, LiveCodeBench hard, SWE-sweep)
 status: proposed
 track: cross-model
+topics:
+- test-method
 created: '2026-12-26'
 started: null
 finished: null
 question: Which of tool-eval-bench, 100 hard LiveCodeBench v6 problems and SWE-sweep separate the Flash-Next driver (Swift 1.5) from Qwen4-35B-A3B, repeat with low noise and fit in one night, so that they can replace the saturated 264-question battery?
 verdict: ''
+waiting_for:
+- scripts
+- install
+next_step: Add --lcb-difficulty hard to bench2.py and record the list of 100 problems. The SWE-sweep stage waits for a public license or for a decision of the user.
 models: [qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b]
 runtimes: [splash-1.8.2]
 machine: rig

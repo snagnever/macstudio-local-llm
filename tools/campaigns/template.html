@@ -16,6 +16,7 @@
   --border:rgba(11,11,11,0.10); --baseline:#c3c2b7;
   --accent:#2a78d6; --accent-fill:#1f66bd; --on-accent:#ffffff; --warn:#b06a00; --warn-bg:#fbf1dd;
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4;
+  --s6:#d23f4a; --s7:#7a5fd0; --s8:#5f7f9c; --s9:#7f9a12; --topic-l:0.55; --topic-c:0.15;
   --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -27,6 +28,7 @@
     --border:rgba(255,255,255,0.10); --baseline:#383835;
     --accent:#3987e5; --accent-fill:#3987e5; --on-accent:#0b0b0b; --warn:#e0a63a; --warn-bg:#2a2312;
     --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
+    --s6:#e0616b; --s7:#9a85e6; --s8:#8aa5bf; --s9:#a3b944; --topic-l:0.74; --topic-c:0.13;
   }
 }
 :root[data-theme="dark"]{
@@ -36,6 +38,7 @@
   --border:rgba(255,255,255,0.10); --baseline:#383835;
   --accent:#3987e5; --accent-fill:#3987e5; --on-accent:#0b0b0b; --warn:#e0a63a; --warn-bg:#2a2312;
   --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
+  --s6:#e0616b; --s7:#9a85e6; --s8:#8aa5bf; --s9:#a3b944; --topic-l:0.74; --topic-c:0.13;
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -48,21 +51,28 @@ h1{font-size:1.7rem; font-weight:700; letter-spacing:-0.02em; margin:0; text-wra
 .sub{color:var(--ink-2); max-width:70ch; margin:4px 0 0; font-size:0.9rem}
 .eyebrow{font-family:var(--mono); font-size:0.72rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); margin:0 0 6px}
 .tools{display:flex; flex:none; gap:10px; align-items:center}
-button, input, select{font:inherit}
-button.theme, a.back, input.filter, select.filter{font-family:var(--mono); font-size:0.78rem; color:var(--ink); background:var(--surface);
+button, input{font:inherit}
+button.theme, a.back, input.filter, button.toggle{font-family:var(--mono); font-size:0.78rem; color:var(--ink); background:var(--surface);
   border:1px solid var(--border); border-radius:7px; padding:7px 12px}
 button.theme, a.back{cursor:pointer; color:var(--ink-2); text-decoration:none}
-button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, [tabindex]:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 
 /* status colors, shared by the badges, the Kanban cards and the timeline bars */
 [data-status]{--c:var(--muted)}
 [data-status="done"]{--c:var(--s3)}
 [data-status="running"]{--c:var(--s1)}
 [data-status="blocked"]{--c:var(--s2)}
-[data-status="proposed"], [data-status="approved"]{--c:var(--s4)}
+[data-status="proposed"]{--c:var(--s4)}
+[data-status="approved"]{--c:var(--s9)}
 [data-status="standing"]{--c:var(--s5)}
 [data-status="unknown"]{--c:var(--baseline)}
-[data-status="abandoned"], [data-status="superseded"], [data-status="idea"]{--c:var(--muted)}
+[data-status="abandoned"]{--c:var(--s6)}
+[data-status="superseded"]{--c:var(--s7)}
+[data-status="idea"]{--c:var(--s8)}
+/* topic colors: one lightness and one strength for all, the hue comes from the script */
+[data-topic]{--c:oklch(var(--topic-l) var(--topic-c) var(--h))}
+/* a tinted label, for a status or a topic. The text mixes the color with the ink to stay readable. */
+.st, .tag, button.opt-btn.hued{color:color-mix(in oklab, var(--c) 55%, var(--ink)); background:color-mix(in srgb, var(--c) 13%, transparent)}
 
 /* totals of the campaigns on screen; they follow the filters. The line on the tab row opens the strip. */
 button.kpi-line{margin-left:auto; display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:0.72rem;
@@ -86,7 +96,33 @@ button.kpi-line[aria-expanded="true"]::after{content:"▴"}
 .bar{position:sticky; top:0; z-index:5; background:var(--plane); margin-top:8px; padding-top:10px}
 .controls{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
 input.filter{flex:1 1 180px; min-width:0; max-width:260px}
-select.filter{flex:1 1 120px; min-width:0; max-width:200px}
+.toggles{display:flex; flex-wrap:wrap; gap:6px}
+button.toggle{cursor:pointer; color:var(--ink-2); text-transform:capitalize}
+button.toggle[aria-expanded="true"]{color:var(--ink); background:var(--surface-2); border-color:var(--baseline)}
+button.toggle b{color:var(--accent-fill); margin-left:6px}
+button.toggle::after{content:" ▾"; color:var(--muted)}
+button.toggle[aria-expanded="true"]::after{content:" ▴"}
+.active{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+/* one row per open filter: the name, then its options. A click selects an option; more than one can be on. */
+.facets{display:grid; gap:8px; margin-top:12px; padding:12px 14px; background:var(--surface); border:1px solid var(--border);
+  border-radius:12px}
+.facet{display:grid; grid-template-columns:72px 1fr; gap:4px 10px; align-items:baseline; scroll-margin-top:calc(var(--bar-h, 0px) + 12px)}
+.facet h3{margin:0; font-family:var(--mono); font-size:0.66rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); font-weight:500}
+.opts{display:flex; flex-wrap:wrap; gap:6px}
+button.opt-btn{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); background:none; border:1px solid var(--border);
+  border-radius:7px; padding:3px 9px; cursor:pointer}
+button.opt-btn:hover:not(:disabled){border-color:var(--baseline); color:var(--ink)}
+button.opt-btn span{color:var(--muted); margin-left:6px}
+button.opt-btn[aria-pressed="true"], .active button.opt-btn{color:var(--accent-fill); border-color:var(--accent);
+  background:color-mix(in srgb, var(--accent) 14%, transparent)}
+button.opt-btn[aria-pressed="true"] span{color:inherit}
+button.opt-btn.hued{border-color:transparent}
+button.opt-btn.hued span{color:inherit; opacity:0.75}
+button.opt-btn.hued:hover:not(:disabled){border-color:var(--c); color:color-mix(in oklab, var(--c) 55%, var(--ink))}
+button.opt-btn.hued[aria-pressed="true"], .active button.opt-btn.hued{color:var(--ink); border-color:var(--c); font-weight:700;
+  background:color-mix(in srgb, var(--c) 30%, transparent)}
+button.opt-btn:disabled{opacity:0.45; cursor:default}
+button.more-btn{font-family:var(--mono); font-size:0.74rem; color:var(--accent-fill); background:none; border:0; padding:4px 6px; cursor:pointer}
 label.chk{display:flex; gap:6px; align-items:center; font-family:var(--mono); font-size:0.74rem; color:var(--ink-2)}
 .tabrow{display:flex; flex-wrap:wrap; gap:0 14px; align-items:center; margin-top:8px; border-bottom:1px solid var(--border)}
 .tabs{display:flex; gap:4px}
@@ -99,8 +135,13 @@ button.seg[aria-pressed="true"]{color:var(--ink); background:var(--surface-2); b
 .tabs button[aria-selected="true"]{color:var(--ink); border-bottom-color:var(--accent)}
 .panel{margin-top:14px}
 
-.st{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:0.72rem; color:var(--ink-2); white-space:nowrap}
-.st::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--c)}
+.st{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:0.72rem; white-space:nowrap; border-radius:6px; padding:1px 8px}
+.st::before, button.opt-btn[data-status]::before{content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--c)}
+button.opt-btn[data-status]::before{margin-right:6px}
+.tags{display:flex; flex-wrap:wrap; gap:4px; margin-top:5px}
+.tag{font-family:var(--mono); font-size:0.68rem; border:0; border-radius:5px; padding:1px 7px; white-space:nowrap}
+button.tag{cursor:pointer}
+button.tag:hover{background:color-mix(in srgb, var(--c) 26%, transparent)}
 .mono{font-family:var(--mono)}
 .muted{color:var(--muted)}
 
@@ -126,6 +167,17 @@ table.ct tr:last-child td{border-bottom:0}
 .c-sub .period + .effort::before, .c-sub .effort + .effort::before{content:" · "}
 .verdict{color:var(--ink-2)}
 .verdict .vtext{display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden}
+/* the next step of a campaign that is not closed: in the table it takes the place of the verdict */
+.next{color:var(--ink-2)}
+.next b{color:var(--ink); font-weight:600}
+.next .waits{display:block; margin-top:3px; font-family:var(--mono); font-size:0.74rem; color:var(--ink-2)}
+.detail-grid .next{font-size:0.86rem}
+.detail-grid .next b{display:none}   /* the heading of the field says it */
+.waiting{margin-top:14px; padding:10px 14px; background:var(--warn-bg); border:1px solid var(--border); border-radius:12px}
+.waiting h2{margin:0 0 6px; font-size:0.88rem; color:color-mix(in oklab, var(--warn) 60%, var(--ink))}
+.waiting ul{list-style:none; margin:0; padding:0; display:grid; gap:6px; font-size:0.84rem}
+.waiting li{display:grid; grid-template-columns:minmax(0, 38%) 1fr; gap:2px 16px; color:var(--ink-2)}
+.waiting button.linkish{font-family:var(--sans); font-size:inherit; text-align:left; color:color-mix(in oklab, var(--accent-fill) 80%, var(--ink))}
 .links{display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-family:var(--mono); font-size:0.74rem}
 /* artifact links (report, demo, summary) have an accent tint; reference links are gray text */
 a.art{display:inline-flex; align-items:center; gap:4px; text-decoration:none; white-space:nowrap; font-weight:500;
@@ -187,7 +239,9 @@ svg.tl{display:block; width:100%; min-width:760px; height:auto; font-family:var(
   header{flex-wrap:wrap}
   header > div:first-child{flex:1 1 100%}
   .bar{position:static}
+  .facet{grid-template-columns:1fr}
   .kpis{grid-template-columns:1fr 1fr}
+  .waiting li{grid-template-columns:1fr}
   button.kpi-line{width:100%; justify-content:space-between; text-align:left; font-size:0.66rem}
   button.kpi-line .opt{display:none}
   .col{max-height:70vh}
@@ -226,11 +280,9 @@ footer a{color:var(--accent)}
 
   <div class="bar" id="bar">
   <div class="controls" role="search">
-    <input class="filter" id="q" type="search" placeholder="search: title, id, model, runtime" aria-label="Search campaigns">
-    <select class="filter" id="f-status" aria-label="Filter by status"></select>
-    <select class="filter" id="f-track" aria-label="Filter by track"></select>
-    <select class="filter" id="f-model" aria-label="Filter by model"></select>
-    <select class="filter" id="f-runtime" aria-label="Filter by runtime"></select>
+    <input class="filter" id="q" type="search" placeholder="search all text" aria-label="Search campaigns">
+    <div class="toggles" id="toggles" role="group" aria-label="Filters"></div>
+    <div class="active" id="active" role="group" aria-label="Selected filters"></div>
   </div>
 
   <div class="tabrow">
@@ -239,13 +291,17 @@ footer a{color:var(--accent)}
       <button type="button" role="tab" data-tab="kanban" aria-selected="false">Kanban</button>
       <button type="button" role="tab" data-tab="timeline" aria-selected="false">Timeline</button>
     </div>
-    <label class="chk" id="closedWrap" hidden><input type="checkbox" id="f-closed"> Closed out column</label>
+    <label class="chk" id="closedWrap" hidden><input type="checkbox" id="f-closed"> Closed out column <span id="closedCount"></span></label>
     <button class="kpi-line" id="kpiToggle" type="button" aria-expanded="false" aria-controls="kpis"
       title="Show or hide the totals"></button>
   </div>
   </div>
 
+  <section class="facets" id="filters" aria-label="Filters" hidden></section>
+
   <section class="kpis" id="kpis" aria-label="Totals of the campaigns on screen" hidden></section>
+
+  <section class="waiting" id="waiting" aria-label="Campaigns that wait for you" hidden></section>
 
   <div class="panel" id="view-table" role="tabpanel"></div>
   <div class="panel" id="view-kanban" role="tabpanel" hidden></div>
@@ -263,13 +319,27 @@ const data = JSON.parse(document.getElementById("campaigns-data").textContent);
 const TABS = ["table","kanban","timeline"];
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const RANGES = ["3m","all"];
-const state = {tab:"table", q:"", status:"", track:"", model:"", runtime:"", closed:false, range:"3m", totals:false};
+// Each filter and the field of a campaign that it reads.
+const FACET_FIELDS = {status:"status", track:"track", topic:"topics", model:"models", runtime:"runtimes"};
+const FACETS = Object.keys(FACET_FIELDS);
+const noFilters = () => ({q:"", status:[], track:[], topic:[], model:[], runtime:[]});
+const state = Object.assign({tab:"table", closed:false, range:"3m", totals:false}, noFilters());
 
-function uniq(key){
-  const all = data.campaigns.concat(data.backlog).flatMap(x => x[key] || []);
-  return Array.from(new Set(all)).sort((a,b) => a.localeCompare(b));
+function facetValues(item, key){
+  return [].concat(item[FACET_FIELDS[key]] || []);
 }
-const MODELS = uniq("models"), RUNTIMES = uniq("runtimes");
+// The options of each filter. Models and runtimes have no fixed order: the most used come first.
+const OPTIONS = (function(){
+  const items = data.campaigns.concat(data.backlog), out = {};
+  for(const key of FACETS){
+    const uses = {};
+    for(const v of items.flatMap(i => facetValues(i, key))) uses[v] = (uses[v] || 0) + 1;
+    const fixed = {status:data.statuses, track:data.tracks, topic:data.topics}[key];
+    out[key] = fixed ? fixed.filter(v => uses[v])
+      : Object.keys(uses).sort((a, b) => uses[b] - uses[a] || a.localeCompare(b));
+  }
+  return out;
+})();
 
 function el(tag, attrs){
   const n = document.createElement(tag);
@@ -303,10 +373,9 @@ function readHash(){
   const p = new URLSearchParams(location.hash.replace(/^#/, ""));
   const pick = (k, allowed) => { const v = p.get(k); return v !== null && allowed.indexOf(v) >= 0 ? v : ""; };
   state.tab = pick("tab", TABS) || "table";
-  state.status = pick("status", data.statuses);
-  state.track = pick("track", data.tracks);
-  state.model = pick("model", MODELS);
-  state.runtime = pick("runtime", RUNTIMES);
+  for(const k of FACETS){
+    state[k] = (p.get(k) || "").split(",").filter((v, i, all) => OPTIONS[k].includes(v) && all.indexOf(v) === i);
+  }
   state.q = p.get("q") || "";
   state.closed = p.get("closed") === "1";
   state.totals = p.get("totals") === "1";
@@ -315,7 +384,8 @@ function readHash(){
 function writeHash(){
   const p = new URLSearchParams();
   p.set("tab", state.tab);
-  for(const k of ["status","track","model","runtime","q"]) if(state[k]) p.set(k, state[k]);
+  for(const k of FACETS) if(state[k].length) p.set(k, state[k].join(","));
+  if(state.q) p.set("q", state.q);
   if(state.closed) p.set("closed", "1");
   if(state.totals) p.set("totals", "1");
   if(state.range !== "3m") p.set("range", state.range);
@@ -325,39 +395,143 @@ function writeHash(){
 
 /* ---- controls ---- */
 const $ = id => document.getElementById(id);
-function fillSelect(sel, label, values){
-  sel.replaceChildren(el("option", {value:"", text:label}));
-  for(const v of values) sel.append(el("option", {value:v, text:v === "unknown" ? "unknown (to review)" : v}));
-}
 function syncControls(){
   $("q").value = state.q;
-  $("f-status").value = state.status;
-  $("f-track").value = state.track;
-  $("f-model").value = state.model;
-  $("f-runtime").value = state.runtime;
   $("f-closed").checked = state.closed;
 }
 
 /* ---- filtering ---- */
-function matches(item){
-  if(state.status && item.status !== state.status) return false;
-  if(state.track && item.track !== state.track) return false;
-  if(state.model && (item.models || []).indexOf(state.model) < 0) return false;
-  if(state.runtime && (item.runtimes || []).indexOf(state.runtime) < 0) return false;
-  const q = state.q.trim().toLowerCase();
-  if(q){
-    const hay = [item.title, item.id].concat(item.models || [], item.runtimes || []).join(" ").toLowerCase();
-    if(hay.indexOf(q) < 0) return false;
+// Text for the search: no capitals, no accents, and a hyphen or an underscore is a space.
+function plain(text){
+  return String(text).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[-_\s]+/g, " ").trim();
+}
+// An item matches when each filter with a selection has one of its values. `skip` leaves one filter out.
+function matches(item, skip){
+  for(const key of Object.keys(FACET_FIELDS)){
+    if(key !== skip && state[key].length && !facetValues(item, key).some(v => state[key].includes(v))) return false;
   }
-  return true;
+  const q = state.q.trim().toLowerCase();
+  // A link to one campaign uses "id:", because the text of other campaigns can name the same id.
+  if(q.startsWith("id:")) return item.id.toLowerCase() === q.slice(3).trim();
+  // Each word can be anywhere, in any order. Words with a hyphen between them stay together.
+  const words = q.split(/\s+/).map(plain).filter(Boolean);
+  if(!words.length) return true;
+  const hay = [item.title, item.id, item.question, item.verdict, item.next_step, item.notes]
+    .concat(item.topics || [], item.models || [], item.runtimes || []).filter(Boolean).map(plain).join("\n");
+  return words.every(w => hay.includes(w));
+}
+
+/* ---- filter lists ---- */
+const LONG_LIST = 10;
+const listOpen = new Set();   // the long lists that show every option
+// The open filters. Each one opens and closes on its own; the browser remembers them.
+let openFacets = window.matchMedia("(max-width:700px)").matches ? [] : ["status", "topic"];
+try{
+  const saved = localStorage.getItem("campaign-open-filters");
+  if(saved !== null) openFacets = saved.split(",").filter(k => FACETS.includes(k));
+}catch(e){}
+function withToggled(list, value){
+  return list.includes(value) ? list.filter(v => v !== value) : list.concat(value);
+}
+
+// The hues are evenly spaced. The step of 4 keeps apart the topics that often share a campaign, such as speed and engine.
+// The step and the number of topics must have no common divisor, or two topics get the same hue.
+function topicHue(i, count){
+  return Math.round(i * 4 % count * 360 / count);
+}
+// The attributes that give an option of a filter its color. Only statuses and topics have one.
+function hue(key, value){
+  if(key === "status") return {"data-status":value};
+  if(key === "topic") return {"data-topic":value, style:"--h:" + topicHue(data.topics.indexOf(value), data.topics.length)};
+  return null;
+}
+function optionButton(key, value, attrs, kids){
+  const color = hue(key, value);
+  return el("button", Object.assign({class:"opt-btn" + (color ? " hued" : ""), type:"button",
+    onclick:() => toggleOption(key, value)}, color, attrs), optionLabel(value), kids);
+}
+// The topics of a campaign. In the table a click filters by the topic; a Kanban card is a button, so its tags are text.
+function topicTags(topics, clickable){
+  if(!topics.length) return null;
+  return el("span", {class:"tags"}, topics.map(t => el(clickable ? "button" : "span", Object.assign({class:"tag", text:t}, hue("topic", t),
+    clickable ? {type:"button", title:"Filter by " + t, onclick:e => { e.stopPropagation(); toggleOption("topic", t); },
+      onkeydown:e => e.stopPropagation()} : null))));
+}
+
+const optionLabel = v => v === "unknown" ? "unknown (to review)" : v;
+// How many items each option of a filter gives, with the other filters and the search applied.
+function optionCounts(items, key){
+  const counts = {};
+  for(const item of items){
+    if(matches(item, key)) for(const v of facetValues(item, key)) counts[v] = (counts[v] || 0) + 1;
+  }
+  return counts;
+}
+// A closed list has the first `limit` options that give a result, and every selected one.
+function visibleOptions(all, selected, counts, limit, open){
+  if(open) return all;
+  const useful = all.filter(v => counts[v] || selected.includes(v));
+  return useful.filter((v, i) => i < limit || selected.includes(v));
+}
+function toggleOption(key, value){
+  CT.setState({[key]: withToggled(state[key], value)});
+}
+function facetRow(key, items){
+  const counts = optionCounts(items, key), all = OPTIONS[key];
+  const open = listOpen.has(key);
+  // Status, track and topic are short lists: they always show every option, in the same place.
+  const long = key === "model" || key === "runtime";
+  const shown = visibleOptions(all, state[key], counts, LONG_LIST, open || !long);
+  const hidden = all.length - shown.length;
+  return el("div", {class:"facet", "data-facet":key, role:"group", "aria-label":"Filter by " + key}, el("h3", {text:key}),
+    el("div", {class:"opts"}, shown.map(v => {
+      const on = state[key].includes(v), count = counts[v] || 0;
+      return optionButton(key, v, {"data-opt":key + ":" + v, "aria-pressed":String(on), disabled:!on && !count},
+        el("span", {text:count}));
+    }), open || hidden ? el("button", {class:"more-btn", type:"button", "data-opt":key + ":", "aria-expanded":String(open),
+      text:open ? "show fewer" : "+" + hidden + " more",
+      onclick:() => { if(!listOpen.delete(key)) listOpen.add(key); renderFilters(); }}) : null));
+}
+function renderFilters(){
+  // The options are drawn again on each change, so the keyboard focus goes back to the same option.
+  const focused = document.activeElement && document.activeElement.dataset.opt;
+  const items = data.campaigns.concat(data.backlog);
+  const rows = FACETS.filter(key => openFacets.includes(key));
+  $("filters").hidden = !rows.length;
+  $("filters").replaceChildren(...rows.map(key => facetRow(key, items)));
+  for(const button of $("toggles").children){
+    const key = button.dataset.toggle, n = state[key].length;
+    button.setAttribute("aria-expanded", String(openFacets.includes(key)));
+    button.replaceChildren(key, n ? el("b", {text:n}) : "");
+  }
+  const chosen = FACETS.flatMap(key => state[key].map(v => optionButton(key, v,
+    {"aria-label":"Remove the filter " + key + " " + v, title:key}, " ×")));
+  if(chosen.length || state.q) chosen.push(el("button", {class:"more-btn", type:"button", text:"clear all",
+    onclick:() => CT.setState(noFilters())}));
+  $("active").replaceChildren(...chosen);
+  if(focused){
+    const again = Array.from($("filters").querySelectorAll("[data-opt]")).find(b => b.dataset.opt === focused);
+    if(again) again.focus({preventScroll:true});
+  }
+}
+const facetBox = key => $("filters").querySelector('[data-facet="' + key + '"]');
+function toggleFacet(key){
+  // The bar stays on screen but the lists scroll away: then the button goes back to its list.
+  const box = facetBox(key);
+  if(!box || box.getBoundingClientRect().bottom >= $("bar").getBoundingClientRect().bottom){
+    openFacets = withToggled(openFacets, key);
+    try{ localStorage.setItem("campaign-open-filters", openFacets.join(",")); }catch(e){}
+    renderFilters();
+  }
+  if(facetBox(key)) facetBox(key).scrollIntoView({block:"nearest"});
 }
 
 const CT = window.CT = {
   data: data,
   state: state,
   views: {},
-  filtered: () => data.campaigns.filter(matches),
-  filteredBacklog: () => data.backlog.filter(matches),
+  filtered: () => data.campaigns.filter(c => matches(c)),
+  filteredBacklog: () => data.backlog.filter(b => matches(b)),
   el: el,
   monthLabel: monthLabel,
   statusBadge: status => el("span", {class:"st", "data-status":status, text:status}),
@@ -372,7 +546,10 @@ const CT = window.CT = {
     for(const t of TABS) $("view-" + t).hidden = t !== state.tab;
     $("closedWrap").hidden = state.tab !== "kanban";
     const campaigns = CT.filtered(), backlog = CT.filteredBacklog();
+    renderFilters();
     renderKpis(campaigns);
+    renderWaiting(campaigns);
+    $("closedCount").textContent = "(" + campaigns.filter(c => CLOSED_COLUMN.statuses.includes(c.status)).length + ")";
     const root = $("view-" + state.tab);
     root.replaceChildren();
     CT.views[state.tab](root, campaigns, backlog);
@@ -441,6 +618,28 @@ function renderKpis(campaigns){
 
 /* ---- Table view ---- */
 const expanded = new Set();
+// Show one campaign or idea in the table, with its details open. `filters` replaces the filters that are on.
+function openItem(id, filters){
+  expanded.add(id);
+  CT.setState(Object.assign(filters || {}, {tab:"table", q:"id:" + id}));
+}
+
+/* ---- next steps ---- */
+// The next step of a campaign that is not closed, and what it waits for.
+function nextStep(c){
+  if(!c.next_step) return null;
+  return el("div", {class:"next"}, el("span", {}, el("b", {text:"Next: "}), c.next_step),
+    c.waiting_for.length ? el("span", {class:"waits", text:"waits for " + c.waiting_for.join(", ")}) : null);
+}
+// The campaigns that need an approval, a choice or an input of the user. The list follows the filters.
+function renderWaiting(campaigns){
+  const items = campaigns.filter(c => c.waiting_for.includes("user"));
+  $("waiting").hidden = !items.length || state.q.startsWith("id:");
+  $("waiting").replaceChildren(el("h2", {}, "Waiting for you ", el("span", {text:items.length})),
+    el("ul", {}, items.map(c => el("li", {},
+      el("button", {class:"linkish", type:"button", text:c.title, onclick:() => openItem(c.id)}),
+      el("span", {text:c.next_step})))));
+}
 
 const LINK_ICONS = {plan:"ti-file-text", summary:"ti-list-check", report:"ti-chart-bar", demo:"ti-player-play",
   pr:"ti-git-pull-request", branch:"ti-git-branch", doc:"ti-file-description", reference:"ti-external-link"};
@@ -513,14 +712,13 @@ function field(label, content, wide){
   return el("div", {class:wide ? "wide" : null}, el("h4", {text:label}), content);
 }
 function campaignButton(id){
-  return el("button", {class:"linkish", type:"button", text:id, onclick:e => {
-    e.stopPropagation(); CT.setState({tab:"table", q:id, status:"", track:"", model:"", runtime:""});
-  }});
+  return el("button", {class:"linkish", type:"button", text:id, onclick:e => { e.stopPropagation(); openItem(id, noFilters()); }});
 }
 function detailCell(c){
   const grid = el("div", {class:"detail-grid"});
   if(c.question) grid.append(field("Question", el("p", {text:c.question}), true));
   if(c.verdict) grid.append(field("Verdict", el("p", {text:c.verdict}), true));
+  if(c.next_step) grid.append(field("Next step", nextStep(c), true));
   if(c.links.length) grid.append(field("Links", linkList(c.links), true));
   if(c.metrics.length){
     grid.append(field("Metrics", el("div", {class:"metrics"}, c.metrics.map(m =>
@@ -529,6 +727,7 @@ function detailCell(c){
         el("span", {text:m.name}),
         m.context ? el("em", {text:m.context}) : null))), true));
   }
+  if(c.topics.length) grid.append(field("Topics", topicTags(c.topics, true)));
   if(c.models.length) grid.append(field("Models", el("p", {text:c.models.join(", ")})));
   if(c.runtimes.length) grid.append(field("Runtimes", el("p", {text:c.runtimes.join(", ")})));
   if(c.machine) grid.append(field("Machine", el("p", {text:c.machine})));
@@ -554,7 +753,7 @@ function toggle(id){
 }
 
 // Backlog ideas have no run data; give them the fields detailCell reads.
-const IDEA_DEFAULTS = {verdict:"", started:null, finished:null, days:null, compute_hours:null, tokens_out:null, tokens_in:null, machine:null, metrics:[], parts:[],
+const IDEA_DEFAULTS = {verdict:"", started:null, finished:null, days:null, compute_hours:null, tokens_out:null, tokens_in:null, machine:null, waiting_for:[], next_step:null, metrics:[], parts:[],
   depends_on:[], superseded_by:null, models:[], runtimes:[], links:[], source:"bench/backlog.yaml"};
 const rowDate = c => c.finished || c.started || c.created || "";
 
@@ -575,8 +774,9 @@ CT.views.table = function(root, campaigns, backlog){
       el("td", {}, CT.statusBadge(c.status)),
       el("td", {}, el("span", {class:"c-name", text:c.title}),
         el("span", {class:"c-sub"}, el("span", {class:"period", text:periodLabel(start, c.finished)}),
-          effortParts(c.days, c.compute_hours).map(t => el("span", {class:"effort", text:t})))),
-      el("td", {class:"verdict"}, c.verdict ? el("span", {class:"vtext", title:c.verdict, text:c.verdict}) : null),
+          effortParts(c.days, c.compute_hours).map(t => el("span", {class:"effort", text:t}))),
+        topicTags(c.topics, true)),
+      el("td", {class:"verdict"}, c.verdict ? el("span", {class:"vtext", title:c.verdict, text:c.verdict}) : nextStep(c)),
       el("td", {}, linkCell(c.links))));
     if(open) body.append(el("tr", {class:"detail"}, detailCell(c)));
   }
@@ -586,38 +786,42 @@ CT.views.table = function(root, campaigns, backlog){
 
 /* ---- Kanban view ---- */
 const KANBAN_COLUMNS = [
+  {title:"Backlog", statuses:["idea"]},
   {title:"Planned", statuses:["proposed","approved"]},
   {title:"Running", statuses:["running","blocked"]},
+  {title:"Standing", statuses:["standing"]},
   {title:"Done", statuses:["done"]}
 ];
 const CLOSED_COLUMN = {title:"Closed out", statuses:["abandoned","superseded"]};
+const REVIEW_COLUMN = {title:"To review", statuses:["unknown"]};
+// `closed` is the checkbox. The closed out column also shows when the status filter has one of its statuses.
+function kanbanColumns(closed, selected, present){
+  return KANBAN_COLUMNS.concat(present.includes("unknown") ? [REVIEW_COLUMN] : [],
+    closed || CLOSED_COLUMN.statuses.some(s => selected.includes(s)) ? [CLOSED_COLUMN] : []);
+}
 
-function kanbanCard(item, clickable){
-  const line = item.verdict || item.question || "";
+function kanbanCard(item){
+  const line = item.verdict || item.next_step || item.question || "";
   const kids = [
     el("span", {class:"k-title", text:item.title}),
     line ? el("span", {class:"k-line", title:line, text:line}) : null,
     el("span", {class:"k-meta"}, el("span", {text:item.status}),
-      el("span", {text:monthLabel(item.finished || item.started || item.created)}))
+      el("span", {text:monthLabel(item.finished || item.started || item.created)})),
+    topicTags(item.topics, false)
   ];
-  const attrs = {"data-status":item.status, "data-id":item.id, class:"card"};
-  if(!clickable) return el("div", attrs, kids);
-  attrs.type = "button";
-  attrs.onclick = () => CT.setState({tab:"table", q:item.id});
-  return el("button", attrs, kids);
+  return el("button", {"data-status":item.status, "data-id":item.id, class:"card", type:"button",
+    onclick:() => openItem(item.id)}, kids);
 }
 
 CT.views.kanban = function(root, campaigns, backlog){
-  const columns = [{title:"Backlog", items:backlog, clickable:false}];
-  const defs = KANBAN_COLUMNS.concat(state.closed ? [CLOSED_COLUMN] : []);
-  for(const d of defs){
-    columns.push({title:d.title, items:campaigns.filter(c => d.statuses.indexOf(c.status) >= 0), clickable:true});
-  }
+  const items = campaigns.concat(backlog);
+  const columns = kanbanColumns(state.closed, state.status, items.map(i => i.status))
+    .map(d => ({title:d.title, items:items.filter(i => d.statuses.includes(i.status))}));
   root.append(el("div", {class:"board"}, columns.map(col =>
     el("section", {class:"col" + (col.items.length ? "" : " is-empty")},
       el("h3", {}, col.title, el("span", {text:String(col.items.length)})),
       el("div", {class:"col-body"},
-        col.items.length ? col.items.map(i => kanbanCard(i, col.clickable)) : el("p", {class:"empty", text:"Nothing here."}))))));
+        col.items.length ? col.items.map(kanbanCard) : el("p", {class:"empty", text:"Nothing here."}))))));
 };
 
 /* ---- Timeline view ---- */
@@ -712,7 +916,7 @@ CT.views.timeline = function(root, campaigns){
       const period = r.end === r.start ? monthLabel(r.start) : monthLabel(r.start) + " → " + (c.finished ? monthLabel(r.end) : "today");
       const bar = svg("rect", {class:"tl-bar", "data-status":c.status, x:x1, y:y + 4, width:width, height:ROW - 10, rx:3});
       bar.append(svg("title", {}, c.title + " — " + c.status + " — " + period));
-      bar.addEventListener("click", () => CT.setState({tab:"table", q:c.id}));
+      bar.addEventListener("click", () => openItem(c.id));
       row.append(bar);
       root_svg.append(row);
       y += ROW;
@@ -722,20 +926,13 @@ CT.views.timeline = function(root, campaigns){
 };
 
 /* ---- wiring ---- */
-fillSelect($("f-status"), "All statuses", data.statuses);
-fillSelect($("f-track"), "All tracks", data.tracks);
-fillSelect($("f-model"), "All models", MODELS);
-fillSelect($("f-runtime"), "All runtimes", RUNTIMES);
-
 function bind(id, key, ev, read){
   $(id).addEventListener(ev, () => { state[key] = read($(id)); CT.render(); });
 }
 bind("q", "q", "input", n => n.value);
-bind("f-status", "status", "change", n => n.value);
-bind("f-track", "track", "change", n => n.value);
-bind("f-model", "model", "change", n => n.value);
-bind("f-runtime", "runtime", "change", n => n.value);
 bind("f-closed", "closed", "change", n => n.checked);
+$("toggles").append(...FACETS.map(key => el("button", {class:"toggle", type:"button", "data-toggle":key, "aria-controls":"filters",
+  onclick:() => toggleFacet(key)})));
 $("kpiToggle").addEventListener("click", () => CT.setState({totals:!state.totals}));
 document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
   state.tab = b.dataset.tab; CT.render();

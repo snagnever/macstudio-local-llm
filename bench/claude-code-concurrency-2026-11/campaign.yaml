@@ -2,6 +2,9 @@ id: claude-code-concurrency-2026-11
 title: Claude Code concurrency on Splash 1.5.0 and mlx-serve 26.10.3
 status: done
 track: flash-next
+topics:
+- concurrency
+- agents
 created: '2026-10-30'
 started: '2026-10-30'
 finished: '2026-10-30'
@@ -14,10 +17,10 @@ models: [qwen3.8-flash-next, swift-1.5-flash-next]
 runtimes: [splash-1.5.0, mlx-serve-26.10.3]
 machine: rig
 metrics:
-- {name: pair wall, value: 390.8, unit: s, context: "realistic tasks c+d, Splash 1.5.0; 416.0 s for the two solo runs summed"}
-- {name: pair wall, value: 479.3, unit: s, context: "realistic tasks c+d, mlx-serve 26.10.3; 465.2 s for the two solo runs summed"}
-- {name: pair with subagents wall, value: 860.9, unit: s, context: "tasks c+d, Splash 1.5.0"}
-- {name: pair with subagents wall, value: 1125.0, unit: s, context: "tasks c+d, mlx-serve 26.10.3"}
+- {name: Claude Code pair wall time, value: 390.8, unit: s, context: "realistic tasks c+d, Splash 1.5.0; 416.0 s for the two solo runs summed"}
+- {name: Claude Code pair wall time, value: 479.3, unit: s, context: "realistic tasks c+d, mlx-serve 26.10.3; 465.2 s for the two solo runs summed"}
+- {name: Claude Code pair with subagents wall time, value: 860.9, unit: s, context: "tasks c+d, Splash 1.5.0"}
+- {name: Claude Code pair with subagents wall time, value: 1125.0, unit: s, context: "tasks c+d, mlx-serve 26.10.3"}
 links:
   plans:
   - plan.md
