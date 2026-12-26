@@ -173,6 +173,64 @@
       ]
     },
     {
+      "id": "embed-anerun-2026-12",
+      "title": "ANERun as the server of the embedding model on the Neural Engine",
+      "status": "proposed",
+      "track": "runtime",
+      "created": "2026-12-26",
+      "started": null,
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "Does ANERun 0.3.7 serve EmbeddingGemma 2 on the Neural Engine with the quality and speed of the test server of embed-model-2026-12, and with no measurable loss on the daily driver?",
+      "verdict": null,
+      "models": [
+        "embeddinggemma-2"
+      ],
+      "runtimes": [
+        "anerun-0.3.7",
+        "llama.cpp-b11609"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "embed-model-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "Source review of v0.3.7 done on 2026-12-26; nothing was downloaded or measured on the rig. Needs the approval of the user for the binary (1.4 MB), the model package (1.00 GB) and 1 hour of rig time, with the embedding service stopped.",
+      "source": "bench/embed-anerun-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/embed-anerun-2026-12/plan.md"
+        },
+        {
+          "kind": "doc",
+          "label": "bench/embed-model-2026-12/results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/embed-model-2026-12/results/summary.md"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/models/embeddinggemma-2.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/embeddinggemma-2.md"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/junmo-kim/ANERun"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/junmo-k/embeddinggemma-2-ane"
+        }
+      ]
+    },
+    {
       "id": "embed-model-2026-12",
       "title": "A fast embedding model for the embed route of the rig",
       "status": "done",
@@ -5210,33 +5268,6 @@
           "kind": "doc",
           "label": "docs/models/nemochonk-nano-95b-a7b.md",
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/nemochonk-nano-95b-a7b.md"
-        }
-      ]
-    },
-    {
-      "id": "embed-anerun",
-      "title": "ANERun as the server of the embedding model on the Neural Engine",
-      "status": "idea",
-      "track": "runtime",
-      "created": "2026-12-26",
-      "question": "Does ANERun serve EmbeddingGemma 2 on the Neural Engine at least as fast as the test server of embed-model-2026-12, with no measurable loss on the daily driver?",
-      "models": [
-        "embeddinggemma-2"
-      ],
-      "runtimes": [
-        "anerun-0.3.7"
-      ],
-      "notes": "The user asked on 2026-12-26 for engines of the Neural Engine for embeddings and tiny text models. ANERun is one Swift binary (1.4 MB archive, MIT) with /v1/embeddings, for macOS 15 or later, and it serves the package that embed-model-2026-12 tested. One author, first commit in November 2026. Use the data, script and limits of that campaign. Needs the approval of the user for the binary, the download and the rig time.",
-      "links": [
-        {
-          "kind": "doc",
-          "label": "bench/embed-model-2026-12/results/summary.md",
-          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/embed-model-2026-12/results/summary.md"
-        },
-        {
-          "kind": "reference",
-          "label": "github.com",
-          "href": "https://github.com/junmo-kim/ANERun"
         }
       ]
     },
