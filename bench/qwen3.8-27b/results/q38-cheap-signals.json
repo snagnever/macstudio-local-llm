@@ -1,0 +1,19 @@
+{
+  "task": "Task 4 — cheap quality signals (the gate before Tasks 5+6)",
+  "date": "2026-08-17",
+  "model": "qwen3.8-27b-mlx@6bit",
+  "conditions": "LM Studio MLX, parallel 1, thinking ON (3.8 default, terse), matched to the 3.6 baseline exactly (thinking-ON, temp 0, seed 42). No template surgery — 3.6's tool-calling was scored thinking-ON with the native LM Studio parser.",
+  "baseline_3p6": {"jdhodges": 0.95, "veerman": 0.833, "humaneval": 0.93},
+  "phase_a_temp0_seed42": {
+    "jdhodges": {"score": 0.875, "n": "35/40"},
+    "veerman":  {"score": 0.667, "n": "8/12", "fails": "2x no_tool_called (implicit_weather, redundant_weather)"},
+    "humaneval":{"score": 0.84,  "n": "84/100", "note": "1 of 15 FAILs was a truncation — Q85 sort_array thinking-spiraled to 16383 tokens (822s); trunc-adjusted ~86%"}
+  },
+  "phase_b_vendor_temp1_top_p0p95": {
+    "note": "vendor thinking sampling (temp 1.0, top_p 0.95; top_k 20 omitted — harness sends temp/top_p/seed only), 3 seeds",
+    "jdhodges": {"seeds": [0.92, 0.92, 0.92], "mean": 0.92},
+    "veerman":  {"seeds": [0.667, 0.75, 0.833], "mean": 0.75, "spread": "high variance 67-83%"}
+  },
+  "verdict": "NO-GO, robust to sampling. 3.8 is below the 3.6-27B incumbent on all three cheap signals under identical conditions. Vendor temp 1.0 narrows jdhodges (87.5->92%) but does not clear 95%; Veerman improves on average (67->75%) but stays under 83.3% with high seed variance; HumanEval 84% (saturated bench, 1 thinking-spiral truncation) is 9pp under 93%. The vendor's agentic-improvement pitch (T-Bench 2.1 73 vs 63) does NOT survive local measurement on these tool-calling/coding proxies — same 'vendor numbers run hot on this rig' pattern as 3.6 (claimed T-Bench 59.3, measured 31.5%). Per the gate rule, do NOT spend the ~35h of Tasks 5 (LCB) + 6 (T-Bench). The only untested axes where 3.8 might still win are knowledge (MMLU/MATH/GPQA/DROP, not run) and vision (new capability, Task 7) — neither justifies displacing the 3.6 for its current Planning/agent role.",
+  "also_observed": "3.8 thinking is terse on easy prompts (Task 1) but still spirals catastrophically on some hard ones (1 HumanEval question hit the 16k cap at 14 min) — it did not fix the 3.6 spiral failure mode."
+}
