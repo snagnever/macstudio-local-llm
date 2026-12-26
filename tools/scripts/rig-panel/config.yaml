@@ -18,14 +18,14 @@ auth:
 models:
   flashnext-concise:
     name: Flash-Next Swift 1.5 (concise)
-    description: "Slot 1/c, the daily driver. Text and images. Router: any, light, local, vision-local, qwen-flash-next."
+    description: "Slot 1/c, the daily driver. Text and images. Router: any, light, local, vision-local, qwen3.8-flash-next-concise."
     cmd: /bin/bash ${env.HOME}/rig-drivers/serve-flashnext.sh concise
     proxy: http://127.0.0.1:8585
     checkEndpoint: /v1/models/flashnext-concise
     disablePassthroughAuth: true
   flashnext-uncensored-concise:
     name: Flash-Next Swift 1.5 Heretic v2 (uncensored, concise)
-    description: "Slot 3/uc. NO SAFETY BEHAVIOR. Text only. Router: uncensored, qwen-flash-next-heretic."
+    description: "Slot 3/uc. NO SAFETY BEHAVIOR. Text only. Router: uncensored, qwen3.8-flash-next-uncensored-concise."
     cmd: /bin/bash ${env.HOME}/rig-drivers/serve-flashnext.sh uncensored-concise
     proxy: http://127.0.0.1:8586
     checkEndpoint: /v1/models/flashnext-uncensored-concise
@@ -33,21 +33,21 @@ models:
 
   qwen4-original:
     name: Qwen4-35B-A3B base (original)
-    description: "Slot 0/o. Text and images. Router: qwen4-original."
+    description: "Slot 0/o. Text and images. Router: qwen4-35b-a3b-original."
     cmd: /bin/bash ${env.HOME}/rig-drivers/serve-qwen4-35b.sh original
     proxy: http://127.0.0.1:8585
     checkEndpoint: /v1/models/qwen4-original
     disablePassthroughAuth: true
   qwen4-concise:
     name: Qwen4-35B-A3B Kvark Sparkle 2.1 (concise)
-    description: "Slot 1/c. Text and images. Router: any, light, local, vision-local, qwen4."
+    description: "Slot 1/c. Text and images. Router: any, light, local, vision-local, qwen4-35b-a3b-concise."
     cmd: /bin/bash ${env.HOME}/rig-drivers/serve-qwen4-35b.sh concise
     proxy: http://127.0.0.1:8585
     checkEndpoint: /v1/models/qwen4-concise
     disablePassthroughAuth: true
   qwen4-uncensored-concise:
     name: Qwen4-35B-A3B Heretic v3 with Kvark (uncensored, concise)
-    description: "Slot 3/uc. NO SAFETY BEHAVIOR. Text only. Router: uncensored, qwen4-heretic."
+    description: "Slot 3/uc. NO SAFETY BEHAVIOR. Text only. Router: uncensored, qwen4-35b-a3b-uncensored-concise."
     cmd: /bin/bash ${env.HOME}/rig-drivers/serve-qwen4-35b.sh uncensored-concise
     proxy: http://127.0.0.1:8587
     checkEndpoint: /v1/models/qwen4-uncensored-concise
@@ -56,21 +56,21 @@ models:
   # oMLX answers before the pack is in memory: the first request loads it.
   nemochonk-original:
     name: NemoChonk-Nano-95B-A7B base (original)
-    description: "Slot 0/o. Text only. Do not leave it idle. Router: nemochonk-original."
+    description: "Slot 0/o. Text only. Do not leave it idle. Router: nemochonk-nano-95b-a7b-original."
     cmd: /bin/bash ${env.HOME}/rig-drivers/serve-nemochonk.sh original
     proxy: http://127.0.0.1:8000
     checkEndpoint: /v1/models/nemochonk-original
     disablePassthroughAuth: true
   nemochonk-concise:
     name: NemoChonk-Nano-95B-A7B Concise v1 (concise)
-    description: "Slot 1/c. Text only. Do not leave it idle. Router: nemochonk."
+    description: "Slot 1/c. Text only. Do not leave it idle. Router: nemochonk-nano-95b-a7b-concise."
     cmd: /bin/bash ${env.HOME}/rig-drivers/serve-nemochonk.sh concise
     proxy: http://127.0.0.1:8000
     checkEndpoint: /v1/models/nemochonk-concise
     disablePassthroughAuth: true
   nemochonk-uncensored:
     name: NemoChonk-Nano-95B-A7B Heretic (uncensored)
-    description: "Slot 2/u. NO SAFETY BEHAVIOR. Text only. Do not leave it idle. Router: nemochonk-heretic."
+    description: "Slot 2/u. NO SAFETY BEHAVIOR. Text only. Do not leave it idle. Router: nemochonk-nano-95b-a7b-uncensored."
     cmd: /bin/bash ${env.HOME}/rig-drivers/serve-nemochonk.sh uncensored
     proxy: http://127.0.0.1:8588
     checkEndpoint: /v1/models/nemochonk-uncensored

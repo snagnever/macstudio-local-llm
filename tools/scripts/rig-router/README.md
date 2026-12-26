@@ -15,16 +15,20 @@ Splash, oMLX or llama-server on the rig, or to ChatGPT through the subscription.
 | `uncensored` | the uncensored variant that runs (Flash-Next on 8586, Qwen4 on 8587), then an error; never the cloud |
 | `vision` | Terra |
 | `embed` | EmbeddingGemma 2 on 8589, then an error. The app writes a [prefix](../../../docs/models/embeddinggemma-2.md#use) before each text |
-| `qwen-flash-next`, `qwen4`, `qwen4-original`, `nemochonk`, `nemochonk-original` | only that local model. `qwen4` and `nemochonk` are the `concise` slots |
-| `qwen-flash-next-heretic`, `qwen4-heretic`, `nemochonk-heretic` | only that local model, with no safety behavior |
+| `qwen3.8-flash-next-concise`, `qwen4-35b-a3b-original`, `qwen4-35b-a3b-concise`, `nemochonk-nano-95b-a7b-original`, `nemochonk-nano-95b-a7b-concise` | only that local model |
+| `qwen3.8-flash-next-uncensored-concise`, `qwen4-35b-a3b-uncensored-concise`, `nemochonk-nano-95b-a7b-uncensored` | only that local model, with no safety behavior |
 | `terra`, `sol`, `astra`, `luna` | only that ChatGPT model |
+
+A name of one local model has the model and its version, the size (total and active parameters) and the
+[slot](../../../docs/official-drivers.md). Flash-Next has no size in its name. The names before 2026-12-26 still work, but no
+list shows them: `qwen-flash-next`, `qwen4`, `nemochonk`, `qwen4-original`, `nemochonk-original` and the three `-heretic` names.
 
 `qwen4-max4` is internal: the second model of `any-fast`, with the same limit. The 4 of `any-fast` counts only the
 requests to `any-fast`. `any` waits in the queue of Splash.
 
-**Which model answered:** the header `x-litellm-model-id` has the slot, with the name of the model panel, for example
-`flashnext-uncensored-concise`. A name per use adds itself: `flashnext-concise@local`. The `model` field of the answer has
-the ID of the base weights, so it is the same text for `flashnext-concise` and `flashnext-uncensored-concise`. The header
+**Which model answered:** the header `x-litellm-model-id` has its name, for example `qwen3.8-flash-next-uncensored-concise`.
+A name per use adds itself: `qwen3.8-flash-next-concise@local`. The `model` field of the answer has the ID of the base
+weights, so it is the same text for the concise and the uncensored Flash-Next. The header
 `x-litellm-attempted-fallbacks` is `0` when the first model answered.
 
 **API formats:** OpenAI (`/v1/chat/completions`, `/v1/embeddings`) and Anthropic (`/v1/messages`). For Claude Code, set
@@ -104,11 +108,11 @@ Each app reads the key from a file of mode 600, `~/.config/llm-router/client.key
   the provider `router`: Hermes has a provider of another company with that name. Start it with
   `hermes chat --provider rig-router -m any`, or with the alias `rig-any` or `rig-local`.
 - Hermes has two groups in its model list: `rig-router` has the names per use, and `rig-router-exact` has the names of one
-  model. Hermes joins two providers with the same address, key and `api_mode`, so the second one has
+  local model. Hermes joins two providers with the same address, key and `api_mode`, so the second one has
   `extra_headers: {X-Hermes-Group: exact}`. The router ignores that header. Both lists are fixed (`discover_models: false`):
   a new name in `config.yaml` needs a line there too.
-- Hermes reads the slot from `x-litellm-model-id`. The field `served_model` of its `runtime_footer` shows it below each
-  answer, for example `local → flashnext-concise@local`.
+- Hermes reads the model from `x-litellm-model-id`. The field `served_model` of its `runtime_footer` shows it below each
+  answer, for example `local → qwen3.8-flash-next-concise@local`.
 - The warning "could not reach this custom endpoint's model listing" is a [defect of Hermes](https://github.com/NousResearch/hermes-agent/issues/154004)
   with `key_cmd`. The model works.
 
@@ -203,6 +207,8 @@ There is no automatic update. A new version waits 7 days, except for a security 
   in `/var/llm-router/logs/`.
 
 ## Tested on the rig (2026-12-25)
+
+This section has the names of that day.
 
 LiteLLM 1.114.2, Splash 1.8.2, Flash-Next with images, the real ChatGPT login:
 
