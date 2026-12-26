@@ -36,8 +36,8 @@ page (`tools/scripts/rig-panel/` in the repository).
 
 Each uncensored slot has its own port, so that a client of another slot never reaches it by mistake.
 
-Slots 0/o and 1/c of Qwen4 and slot 1/c of Flash-Next start with their vision projector and read images.
-`--text-only` starts them without it. Slot 3/uc reads text only.
+Every slot of Qwen4 and Flash-Next starts with a vision projector and reads images, slot 3/uc since 2026-12-26.
+`--text-only` starts it without the projector. No slot reads audio or video: Splash answers 400.
 
 The rollback driver of Flash-Next has no slot: Swift 1.5 in MLX, for mlx-serve on port 11234. Start it with
 `tools/scripts/serve-flashnext-daily-driver.sh` of the repository.

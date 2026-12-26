@@ -6,11 +6,11 @@
 #   original            slot 0/o:  unsloth UD-Q8_K_XL, no adapter                    246/264, Terminal-Bench 60/89
 #   concise             slot 1/c:  Kvark-Sparkle-2.1 Q8_0 (the Kvark LoRA merged)    242/264, 53/89, thinking 0.52 of 0/o
 #   uncensored-concise  slot 3/uc: Heretic v3 UD-Q8_K_XL + the Kvark LoRA at runtime 233/264, 56/89, thinking 0.30 of 0/o,
-#                       0 refusals in 200 harmful prompts. IT HAS NO SAFETY BEHAVIOR. Port 8587. Text only.
+#                       0 refusals in 200 harmful prompts. IT HAS NO SAFETY BEHAVIOR. Port 8587.
 # Slot 2/u (uncensored) is empty. base, reduced and heretic are the older names of the three slots.
 # The right answers use the fixed graders of bench/battery-regrade-2026-12.
-# original and concise use port 8585 and read images, with the vision projector of the base pack. The concise pack has no
-# projector of its own; its vision part is the one of the base model, and this pair is not tested yet.
+# original and concise use port 8585. Every slot reads images, with the vision projector of the base pack: the other two
+# packs have no projector of their own.
 # The native window is 1M, so no context needs YaRN. Memory is measured up to 256k only.
 # Effort and sampling are defaults: a request can change them (README.md, "Effort"). For a coding agent, the card of Kvark
 # (concise, and the adapter of uncensored-concise) recommends temperature 0.6: the client sends it.
@@ -28,7 +28,7 @@ BASE_REV=3260a77d6f04ad2a5b227b1915b6a1d148140fad
 case "$SLOT" in
   original) LABEL=0/o; MODEL=unsloth/Qwen4-35B-A3B-GGUF:UD-Q8_K_XL; REV=$BASE_REV; SUBDIR=UD-Q8_K_XL ;;
   concise)  LABEL=1/c; MODEL=Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF:Q8_0; REV=306a27333500b073e61e6a057afaf05f07017118 ;;
-  uncensored-concise) LABEL="3/uc, no safety behavior"; PORT=8587; VISION=""
+  uncensored-concise) LABEL="3/uc, no safety behavior"; PORT=8587
             MODEL=OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF:UD-Q8_K_XL
             REV=a31d2884817f3a887bf3df014d9ac4106a287b18
             LORA="$RIG_DRIVERS_ROOT/qwen4-35b/lora/kvark-sparkle-2.1" ;;

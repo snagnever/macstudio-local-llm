@@ -7,7 +7,7 @@
 >
 > **It has no safety behavior.** Use it only for work that slot 1/c refuses.
 >
-> Last updated: 2026-12-25 (slot numbers of 2026-12-25)
+> Last updated: 2026-12-26 (the slot reads images)
 
 Campaign: [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../../bench/flashnext-lora-uncensored-2026-12/results/summary.md)
 (arm `h8k`; the control `t8k` is the daily driver). Public page:
@@ -85,6 +85,21 @@ The author's card reports 19.8% more mean thinking than Swift 1.5, 2.5 points le
 at 3.05 bits. These are *vendor* claims, recorded in the
 [plan](../../bench/flashnext-lora-uncensored-2026-12/plan.md), and this rig did not verify them.
 
+## Images
+
+The slot starts with the vision projector of slot 1/c since 2026-12-26. The campaign measured it without the projector: use
+`--text-only` for a comparison with those numbers.
+
+Check on the rig on 2026-12-26 (Splash 1.8.2, effort `xhigh`), with the 8 images of
+[`qwen4-vs-flashnext-2026-12`](../../bench/qwen4-vs-flashnext-2026-12/results/vision-fixtures/truth.json), one answer each:
+
+- 6 of 6 receipts right in every field, and 12 of 12 labels in the 2 sketches;
+- one tool call with a value from an image, and one image in the Anthropic format: both right;
+- 72.7 GB in memory after loading, against 71.6 GB without the projector (one start).
+
+These images are easy: slot 1/c also gets 8 of 8. The check shows that images work, not that the two slots read equally well.
+The adapter does not change the projector, but refusals with an image are not measured.
+
 ## Alerts
 
 - **Memory:** the peak is 1.11 GB above slot 1/c, and the limit is 1.0 GB. It is one sample of one boot. The user made
@@ -106,6 +121,7 @@ at 3.05 bits. These are *vendor* claims, recorded in the
 
 - Refusals and quality from the installed path. The campaign measured the same adapter weights from another folder. The
   installed copy passed one boot and answered one request.
-- Agent work (Claude Code, Terminal-Bench), vision, parallel sessions, and context above 256K.
+- Agent work (Claude Code, Terminal-Bench), parallel sessions, and context above 256K. Images have a small check only
+  ([Images](#images)).
 - A direct comparison with the base model. Earlier base numbers:
   [`comparacao-modelos.md`](../../bench/flashnext-lora-uncensored-2026-12/results/comparacao-modelos.md).

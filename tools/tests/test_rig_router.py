@@ -538,7 +538,8 @@ def test_the_router_listens_on_this_machine_only():
 
 
 @pytest.mark.parametrize("script,args", [("serve-flashnext.sh", []), ("serve-qwen4-35b.sh", ["base"]),
-                                         ("serve-qwen4-35b.sh", ["reduced"])])
+                                         ("serve-qwen4-35b.sh", ["reduced"]), ("serve-qwen4-35b.sh", ["heretic"]),
+                                         ("serve-flashnext-heretic.sh", [])])
 def test_launchers_start_with_images(script, args):
     out = bash(DRIVERS / script, *args, "--print").stdout
     assert "--mmproj " in out and "--model-dir " in out
@@ -547,9 +548,12 @@ def test_launchers_start_with_images(script, args):
     assert "--language-only" in text and "--revision " in text and "--mmproj" not in text
 
 
-def test_the_uncensored_variants_stay_text_only():
-    for script, args in (("serve-flashnext-heretic.sh", []), ("serve-qwen4-35b.sh", ["heretic"])):
-        assert "--language-only" in bash(DRIVERS / script, *args, "--print").stdout
+def test_the_names_of_the_splash_slots_say_that_they_read_images():
+    """An app reads supports_vision to know if it can send an image."""
+    splash = {m["model_name"]: m["model_info"].get("supports_vision") for m in CONFIG["model_list"]
+              if re.search(r":858[5-7]/", m["litellm_params"].get("api_base", ""))}
+    assert {"uncensored", "qwen3.8-flash-next-uncensored-concise", "qwen4-35b-a3b-uncensored-concise"} <= set(splash)
+    assert all(splash.values()), splash
 
 
 def test_launchers_refuse_an_unknown_argument():

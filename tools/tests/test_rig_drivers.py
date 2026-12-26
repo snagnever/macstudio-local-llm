@@ -178,7 +178,7 @@ def test_flashnext_launcher_prints_the_daily_driver_command(rig):
 
 def test_flashnext_heretic_launcher_adds_the_adapter_and_leaves_the_daily_port(rig):
     tmp, hub, env = rig
-    out = run("serve-flashnext-heretic.sh", env, "--print").stdout
+    out = run("serve-flashnext-heretic.sh", env, "--text-only", "--print").stdout
     assert "--model rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS " in out
     assert "--revision 0142554c963a8653912c0c8283f05f13f63653f3" in out
     assert "--default-reasoning-effort xhigh" in out and " --reasoning-effort" not in out and "--port 8586 " in out
@@ -405,7 +405,9 @@ def test_install_refuses_an_unknown_argument(rig):
 @pytest.mark.parametrize("script,args,projector", [
     ("serve-qwen4-35b.sh", ("base",), "mmproj-F16.gguf"),
     ("serve-qwen4-35b.sh", ("reduced",), "mmproj-F16.gguf"),
+    ("serve-qwen4-35b.sh", ("heretic",), "mmproj-F16.gguf"),
     ("serve-flashnext.sh", (), "mmproj-Swift-1.5-Qwen3.8-Flash-Next-BF16.gguf"),
+    ("serve-flashnext-heretic.sh", (), "mmproj-Swift-1.5-Qwen3.8-Flash-Next-BF16.gguf"),
 ])
 def test_launchers_read_images_unless_text_only(rig, script, args, projector):
     tmp, hub, env = rig
@@ -419,10 +421,11 @@ def test_launchers_read_images_unless_text_only(rig, script, args, projector):
     assert "--language-only" in text and "--mmproj" not in text
 
 
-def test_the_heretic_slot_of_qwen4_is_always_text_only(rig):
+@pytest.mark.parametrize("script,args", [("serve-qwen4-35b.sh", ("heretic",)), ("serve-flashnext-heretic.sh", ())])
+def test_the_uncensored_slots_keep_the_adapter_with_images_and_without(rig, script, args):
     tmp, hub, env = rig
-    out = run("serve-qwen4-35b.sh", env, "heretic", "--print").stdout
-    assert "--language-only" in out and "--mmproj" not in out
+    for more in ((), ("--text-only",)):
+        assert "--lora " in run(script, env, *args, *more, "--print").stdout
 
 
 # --- the standard of the launchers: slots, context, sampling, names, variables, version
