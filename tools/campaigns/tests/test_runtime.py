@@ -101,3 +101,16 @@ def test_set_field_puts_tokens_after_compute_hours():
     out = set_field(set_field(text, "tokens_out", 27), "tokens_in", 111)
     assert out == "id: c1\nfinished: '2026-12-03'\ncompute_hours: 6.25\ntokens_out: 27\ntokens_in: 111\nquestion: Q\n"
     assert set_field(out, "tokens_out", 30).count("tokens_out: 30\n") == 1
+
+
+def test_last_result_is_the_end_of_the_latest_record(tmp_path):
+    from runtime import last_result
+
+    assert last_result(tmp_path) is None
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results" / "a.jsonl").write_text("\n".join(json.dumps(r) for r in [
+        {"wall_start": 1000.0, "wall_end": 1060.0},
+        {"timestamp": "1970-01-01T01:00:00"},              # a timestamp with no duration counts here
+        {"score": 1},
+    ]))
+    assert last_result(tmp_path) == 3600.0

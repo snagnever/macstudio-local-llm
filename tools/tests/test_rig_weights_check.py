@@ -220,3 +220,10 @@ def test_it_refuses_a_machine_that_is_not_the_rig(rig, tmp_path, capsys):
     args[1] = str(tmp_path / "macbook")
     assert rwc.main(args) == 2
     assert "run this program on the rig" in capsys.readouterr().err
+
+
+def test_a_core_ml_package_is_a_weight(rig):
+    rig.file(f"{LOCAL}/coreml/Text.mlpackage/Data/com.apple.CoreML/weights/weight.bin")
+    assert len(rig.no_record()) == 1
+    rig.row(f"{LOCAL}/coreml")
+    assert rig.no_record() == {} and rig.missing() == {}

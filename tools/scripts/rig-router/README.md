@@ -2,8 +2,9 @@
 
 One address for every app that uses a model: `http://mac-studio:4000/v1`. The router is
 [LiteLLM](https://github.com/BerriAI/litellm) 1.114.2. It reads the model name of a request and sends the request to
-Splash, oMLX or LM Studio on the rig, or to ChatGPT through the subscription. It starts and stops no model: the
-[model panel](../rig-panel/README.md) does.
+Splash, oMLX or llama-server on the rig, or to ChatGPT through the subscription. It starts and stops no model: the
+[model panel](../rig-panel/README.md) does. The model of `embed` runs all the time
+([embedding service](../rig-drivers/README.md#embedding-service)).
 
 | Name | Order |
 | --- | --- |
@@ -13,7 +14,7 @@ Splash, oMLX or LM Studio on the rig, or to ChatGPT through the subscription. It
 | `local`, `vision-local` | Flash-Next, Qwen4 `concise`, then an error; never the cloud |
 | `uncensored` | the uncensored variant that runs (Flash-Next on 8586, Qwen4 on 8587), then an error; never the cloud |
 | `vision` | Terra |
-| `embed` | nomic in LM Studio, then an error |
+| `embed` | EmbeddingGemma 2 on 8589, then an error. The app writes a [prefix](../../../docs/models/embeddinggemma-2.md#use) before each text |
 | `qwen-flash-next`, `qwen4`, `qwen4-original`, `nemochonk`, `nemochonk-original` | only that local model. `qwen4` and `nemochonk` are the `concise` slots |
 | `qwen-flash-next-heretic`, `qwen4-heretic`, `nemochonk-heretic` | only that local model, with no safety behavior |
 | `terra`, `sol`, `astra`, `luna` | only that ChatGPT model |
@@ -38,8 +39,10 @@ A benchmark does not use the router: it calls port 8585.
 On the rig, from a copy of this directory. Each `sudo` command needs the password of the owner.
 
 1. `brew upgrade uv`. `install.sh` runs only uv 0.14.0 of Homebrew, from a copy that root owns, after a check of its
-   SHA-256. For another version, check the new file against its bottle and change `UV_SHA256`.
-2. `bash install.sh --print` shows each action and changes nothing.
+   SHA-256. For another version, check the new file against its bottle and change `UV_SHA256`. A fast update
+   ([Update](#update)) does not use uv.
+2. `bash install.sh --print` shows each action and changes nothing. It also shows if the installation is a full one or a
+   fast update, and why.
 3. `sudo bash install.sh`
 4. Sign in to ChatGPT. The command shows an address and a code to open in a browser:
    `cd / && sudo -u _llmrouter /opt/llm-router/current/run-router.sh login`
@@ -130,12 +133,25 @@ What stays open:
   the router, and can make a route to another address: treat the password as the ChatGPT login.
 - The panel pages, the Prisma client and PostgreSQL are ready files. The LiteLLM image and PostgreSQL have a signature
   of their build; the query engine of Prisma has only a published SHA-256.
-- Splash (8585, 8586, 8587) and LM Studio (1234) listen on every interface with no key, as before the router.
+- Splash (8585, 8586, 8587) and LM Studio (1234) listen on every interface with no key, as before the router. The
+  embedding server (8589) listens on `127.0.0.1` only.
 
 ## Update
 
 There is no automatic update. A new version waits 7 days, except for a security fix.
 
+- **Configuration or scripts:** copy the directory to the rig and run `sudo bash install.sh` again. When the packages are
+  the same, this is a **fast update**: it copies the packages of the active version and writes the new files. It downloads
+  and compiles nothing. The copy is an APFS clone, so it uses almost no space.
+- **Full installation:** the script installs every package again when one of these is different from the active version:
+  `requirements.lock`, `artifacts.tsv`, the Python version, or `BUILD` in `install.sh`. It does the same when the active
+  version has no `build` file (an older `install.sh` made it), is not complete, or can be changed by an account other than
+  root. `sudo bash install.sh --full` always does it.
+- **Exit 67, "another account can change":** the script changed nothing. It refuses to install or to go back when an
+  account other than root can change `/opt/llm-router`, its `releases` or its `python`, and it refuses to go back to such a
+  version. First find out who changed it. For a version, install again with `--full`. For `python`, remove that directory,
+  then install again. For the other two, correct the owner and the mode (`root:wheel`, `755`, no ACL).
+- **After a change of `build_packages` in `install.sh`:** increase `BUILD`. A test fails if you forget it.
 - **Every week:** `python3 -I audit.py --advisories`. Exit 1 means that a known vulnerability affects the installed
   versions; exit 2 means that the check could not run.
 - **New version:** change `requirements.in`, then run `./update-lock.sh` and `python3 -I audit.py`. For a new LiteLLM
@@ -171,7 +187,8 @@ There is no automatic update. A new version waits 7 days, except for a security 
 - `install.sh`: installation, rollback, stop. `audit.py`: the checks of a release. `update-lock.sh`: a new lock.
 - `requirements.in`, `overrides.txt`, `requirements.lock`: 145 packages for Python 3.13. `litellm-proxy`, an optional compiled server, is
   left out.
-- On the rig: `/opt/llm-router/releases/<version>-<hash>/`, `/var/llm-router/` and
+- On the rig: `/opt/llm-router/releases/<version>-<hash>/` (its `build` file has the Python version and the build number),
+  `/var/llm-router/` and
   `/Library/LaunchDaemons/local.llm-router.plist` and `local.llm-router-db.plist`. The logs are `router.log` and `db.log`
   in `/var/llm-router/logs/`.
 

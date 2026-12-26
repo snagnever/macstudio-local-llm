@@ -163,6 +163,16 @@ def campaign_seconds(campaign_dir: Path) -> dict:
             "total_s": round(interval_s + loose, 1)}
 
 
+def last_result(campaign_dir: Path) -> float | None:
+    """Return the latest time, in epoch seconds, that the result files record."""
+    ends = []
+    for path in _result_files(campaign_dir):
+        for rec in _records(path):
+            span = record_span(rec)
+            ends.append(span[1] if isinstance(span, tuple) else _epoch(rec.get("timestamp")))
+    return max((end for end in ends if end is not None), default=None)
+
+
 # A new measured field goes after the last of these keys that the manifest has.
 ANCHORS = ("tokens_out", "compute_hours", "finished", "started", "created")
 
@@ -181,6 +191,17 @@ def set_field(text: str, key: str, value) -> str:
 
 def set_compute_hours(text: str, hours: float) -> str:
     return set_field(text, "compute_hours", hours)
+
+
+def measured(text: str, campaign_dir: Path) -> str:
+    """Set the run time and the tokens in the text of a manifest, when results/ has the data."""
+    seconds, tokens = campaign_seconds(campaign_dir), campaign_tokens(campaign_dir)
+    if seconds["records"]:
+        text = set_field(text, "compute_hours", round(seconds["total_s"] / 3600, 2))
+    for key in ("tokens_out", "tokens_in"):
+        if tokens[key]:
+            text = set_field(text, key, tokens[key])
+    return text
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -204,12 +225,7 @@ def main(argv: list[str] | None = None) -> int:
               f"{tokens['tokens_out']:12d}")
         if args.write:
             text = manifest.read_text(encoding="utf-8")
-            if out["records"]:
-                text = set_field(text, "compute_hours", hours)
-            for key in ("tokens_out", "tokens_in"):
-                if tokens[key]:
-                    text = set_field(text, key, tokens[key])
-            manifest.write_text(text, encoding="utf-8")
+            manifest.write_text(measured(text, manifest.parent), encoding="utf-8")
     return 0
 
 

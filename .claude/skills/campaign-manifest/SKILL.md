@@ -80,22 +80,22 @@ Required by status:
 
 ## Recipes
 
+Use `tools/campaigns/campaign.py` for the steps below. Each command that writes also runs the generator. When the build
+fails, the command restores the files. Edit the YAML by hand only for the fields that the commands do not set.
+
 ### Open a campaign
 
-1. Create `bench/<campaign>/`. The directory name is the `id`.
-2. Create `plan.md`. Put this line first: `> Current status: see [campaign.yaml](campaign.yaml).`
-3. Create `campaign.yaml` with `status: proposed`, `track`, `created`, `title` and `question`.
-4. Run the generator (see Commands).
-5. Commit the manifest, `plan.md` and the two outputs together.
-
-If the idea sits in `bench/backlog.yaml`, delete its item in the same commit.
+1. Run `campaign.py new <id> --title ... --track ... --question ...`. It creates `bench/<id>/` with `campaign.yaml`
+   (`status: proposed`) and a `plan.md` that starts with the pointer line to the manifest.
+2. If the idea sits in `bench/backlog.yaml`, add `--from-idea <idea-id>`. The command copies its fields and removes the item.
+3. Write the plan.
+4. Take shared scripts from `tools/`, never from another campaign (AGENTS.md, "Campaigns are self-contained").
+5. Commit the manifest, `plan.md`, the backlog and the two outputs together.
 
 ### Change the status
 
-1. Edit `status` in `campaign.yaml`. Add the fields the new status requires.
-2. Set `started` when the status becomes `running`.
-3. Run the generator.
-4. Commit the manifest and the two outputs in the same PR as the work.
+1. Run `campaign.py status <id> <status>`. It sets `started` for `running` and `blocked` when the field is empty.
+2. Commit the manifest and the two outputs in the same PR as the work.
 
 When a later campaign resolves this one, set `superseded_by: <later id>` on this manifest.
 Set `status: superseded` only if this campaign never reached its own verdict. If it reached a
@@ -104,26 +104,33 @@ Add the pointer line to its `plan.md` if it has none.
 
 ### Close a campaign
 
-1. Set `status: done` and `finished`.
-2. Write `verdict` in one or two sentences. State the decision and the numbers behind it.
-3. Add `metrics`: one entry per headline number, with `unit` and `context`.
-4. Fill `links`: `plans`, `summary` (usually `results/summary.md`), `reports` and `prs`.
-5. Run `uv run tools/campaigns/runtime.py --write` to set `compute_hours`, `tokens_out` and `tokens_in` from the result files.
-6. Run the generator and commit the outputs.
+Close a campaign when its last run ends (AGENTS.md, "Campaign lifecycle"). `campaign.py stale` lists the campaigns in
+`running` with no new result.
 
-For a dropped campaign, use `abandoned` and write the reason in `verdict`.
+1. Run `campaign.py close <id> --finished YYYY-MM-DD --verdict '...'`. It sets `compute_hours`, `tokens_out` and `tokens_in`
+   from the result files, and lists the empty fields and the weights still in `testing`.
+   - `verdict` has one or two sentences: the decision and the numbers behind it.
+   - `finished` is the day of the last run. Without it, the command prints the last timestamp and the last commit of
+     `results/`. Neither is always right, so check the summary.
+2. Add `metrics`: one entry per headline number, with `unit` and `context`.
+3. Fill `links`: `plans`, `summary` (usually `results/summary.md`), `reports` and `prs`.
+4. Write the open items and the cancelled stages in `notes`.
+5. Run the generator and commit the outputs.
+
+For a dropped campaign, use `close <id> --abandoned` and write the reason in `--verdict`.
 
 ### Add an idea
 
-1. Append an item to `bench/backlog.yaml` under `ideas:`.
-2. Fill `id`, `title`, `track`, `created` and `question`. Optional: `models`, `runtimes`, `references`, `notes`.
-3. Leave out `status`. Backlog items are always `idea`.
-4. Keep the id different from every campaign id.
-5. Run the generator and commit.
+1. Run `campaign.py idea <id> --title ... --track ... --question ...`. Optional: `--models`, `--runtimes`, `--references`,
+   `--notes`. The id is different from every campaign id.
+2. Commit the backlog and the two outputs.
+
+Backlog items have no `status`: they are always `idea`.
 
 ## Commands
 
 ```bash
+uv run tools/campaigns/campaign.py --help  # idea, new, status, close, stale; `<command> --help` lists the flags
 uv run tools/campaigns/build.py          # validate, then write reports/campaigns.{json,html}
 uv run tools/campaigns/build.py --check  # validate and compare with disk; writes nothing
 uv run tools/campaigns/runtime.py --write  # set compute_hours and the token counts from bench/*/results/

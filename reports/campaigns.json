@@ -22,6 +22,324 @@
   ],
   "campaigns": [
     {
+      "id": "benchmark-standard-2026-12",
+      "title": "Choose the standard benchmarks of the repository (tool-eval-bench, LiveCodeBench hard, SWE-sweep)",
+      "status": "proposed",
+      "track": "cross-model",
+      "created": "2026-12-26",
+      "started": null,
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "Which of tool-eval-bench, 100 hard LiveCodeBench v6 problems and SWE-sweep separate the Flash-Next driver (Swift 1.5) from Qwen4-35B-A3B, repeat with low noise and fit in one night, so that they can replace the saturated 264-question battery?",
+      "verdict": "",
+      "models": [
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next",
+        "qwen4-35b-a3b"
+      ],
+      "runtimes": [
+        "splash-1.8.2"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "battery-regrade-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "Requested by the user on 2026-12-26. It replaces the backlog idea lcb-hard-100. The plan is written; the scripts are not, and nothing was installed or run. The license file of SWE-sweep allows only the review of the paper, so its stage waits for a public license or for a decision of the user.",
+      "source": "bench/benchmark-standard-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/benchmark-standard-2026-12/plan.md"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/campaigns-20261226",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/campaigns-20261226"
+        },
+        {
+          "kind": "doc",
+          "label": "research/rig-stack-updates-20261226.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261226.md"
+        },
+        {
+          "kind": "doc",
+          "label": "bench/battery-regrade-2026-12/results/regrade-summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/battery-regrade-2026-12/results/regrade-summary.md"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/SeraphimSerapis/tool-eval-bench"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/datasets/livecodebench/code_generation_lite"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/facebookresearch/swe-sweep"
+        },
+        {
+          "kind": "reference",
+          "label": "arxiv.org",
+          "href": "https://arxiv.org/abs/2611.35250"
+        }
+      ]
+    },
+    {
+      "id": "deepseek-1214-sushi-2026-12",
+      "title": "DeepSeek-V4.1-Flash-1214 on Sushi with experts streamed from the SSD",
+      "status": "proposed",
+      "track": "model-eval",
+      "created": "2026-12-26",
+      "started": null,
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "Does DeepSeek-V4.1-Flash-1214 on Sushi run on the rig at a speed that is useful on demand, without swap or loops, and does it solve more hard problems than the Flash-Next driver (Swift 1.5)?",
+      "verdict": "",
+      "models": [
+        "deepseek-v4.1-flash-1214"
+      ],
+      "runtimes": [
+        "sushi-1.11.1"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "deepseek-v4-flash"
+      ],
+      "superseded_by": null,
+      "notes": "Requested by the user on 2026-12-26. The plan is written; the scripts are not, and nothing was downloaded or installed. Stage 5 (quality) needs the hard LiveCodeBench list of benchmark-standard-2026-12. No published speed is from an M4 Max.",
+      "source": "bench/deepseek-1214-sushi-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/deepseek-1214-sushi-2026-12/plan.md"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/campaigns-20261226",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/campaigns-20261226"
+        },
+        {
+          "kind": "doc",
+          "label": "research/rig-stack-updates-20261226.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261226.md"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/beamivalice/sushi"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-1.75bpw"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-2.7bpw"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/beamivalice/sushi/issues/1145"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/beamivalice/sushi/issues/1388"
+        }
+      ]
+    },
+    {
+      "id": "embed-anerun-2026-12",
+      "title": "ANERun as the server of the embedding model on the Neural Engine",
+      "status": "proposed",
+      "track": "runtime",
+      "created": "2026-12-26",
+      "started": null,
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "Does ANERun 0.3.7 serve EmbeddingGemma 2 on the Neural Engine with the quality and speed of the test server of embed-model-2026-12, and with no measurable loss on the daily driver?",
+      "verdict": null,
+      "models": [
+        "embeddinggemma-2"
+      ],
+      "runtimes": [
+        "anerun-0.3.7",
+        "llama.cpp-b11609"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "embed-model-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "Source review of v0.3.7 done on 2026-12-26; nothing was downloaded or measured on the rig. Needs the approval of the user for the binary (1.4 MB), the model package (1.00 GB) and 1 hour of rig time, with the embedding service stopped.",
+      "source": "bench/embed-anerun-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/embed-anerun-2026-12/plan.md"
+        },
+        {
+          "kind": "doc",
+          "label": "bench/embed-model-2026-12/results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/embed-model-2026-12/results/summary.md"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/models/embeddinggemma-2.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/embeddinggemma-2.md"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/junmo-kim/ANERun"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/junmo-k/embeddinggemma-2-ane"
+        }
+      ]
+    },
+    {
+      "id": "embed-model-2026-12",
+      "title": "A fast embedding model for the embed route of the rig",
+      "status": "done",
+      "track": "model-eval",
+      "created": "2026-12-25",
+      "started": "2026-12-25",
+      "finished": "2026-12-26",
+      "days": 2,
+      "compute_hours": 2.21,
+      "tokens_out": 98304,
+      "tokens_in": 72670874,
+      "question": "Which embedding model, on which engine, replaces nomic-embed-text-v1.5 on the embed route with good retrieval in Portuguese, English and code, without slowing the daily driver (Flash-Next Swift 1.5)?",
+      "verdict": "EmbeddingGemma 2 (GGUF Q8_0) on llama-server b11609 replaces nomic v1.5: mean nDCG@10 0.610 against 0.444, 9.9 ms p95, and 3.5% less decode speed on the driver at 2 questions per second. LM Studio has 0.72 times the batch speed, and mlx-serve needs more than 2 GB. The Neural Engine indexes beside the driver with no measurable loss, at 0.77 times the batch speed.",
+      "models": [
+        "embeddinggemma-2",
+        "harrier-oss-v1-0.6b",
+        "qwen3-embedding-0.6b",
+        "granite-embedding-311m-multilingual-r2",
+        "nomic-embed-text-v1.5"
+      ],
+      "runtimes": [
+        "llama.cpp-b11609",
+        "mlx-serve-26.10.3",
+        "mlx-serve-26.12.6",
+        "lm-studio-0.4.24",
+        "coreml"
+      ],
+      "machine": "rig",
+      "metrics": [
+        {
+          "name": "mean nDCG@10",
+          "value": 0.61,
+          "unit": "score",
+          "context": "EmbeddingGemma 2 Q8_0, llama-server"
+        },
+        {
+          "name": "mean nDCG@10",
+          "value": 0.444,
+          "unit": "score",
+          "context": "nomic v1.5 Q4_K_M, llama-server (reference)"
+        },
+        {
+          "name": "p95 of one question",
+          "value": 9.9,
+          "unit": "ms",
+          "context": "EmbeddingGemma 2, llama-server, driver idle"
+        },
+        {
+          "name": "driver decode loss",
+          "value": 48,
+          "unit": "%",
+          "context": "batch without a pause, llama-server"
+        },
+        {
+          "name": "driver decode loss",
+          "value": 0,
+          "unit": "%",
+          "context": "batch without a pause, Neural Engine, within noise"
+        }
+      ],
+      "parts": [],
+      "depends_on": [],
+      "superseded_by": null,
+      "notes": "The service was not installed on the rig when the campaign closed. The oMLX arm of the plan did not run, because it was only for Granite.",
+      "source": "bench/embed-model-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/embed-model-2026-12/plan.md"
+        },
+        {
+          "kind": "summary",
+          "label": "results/summary.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/embed-model-2026-12/results/summary.md"
+        },
+        {
+          "kind": "pr",
+          "label": "#144",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/144"
+        },
+        {
+          "kind": "pr",
+          "label": "#155",
+          "href": "https://github.com/snagnever/macstudio-local-llm/pull/155"
+        },
+        {
+          "kind": "doc",
+          "label": "tools/scripts/rig-router/config.yaml",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/tools/scripts/rig-router/config.yaml"
+        },
+        {
+          "kind": "doc",
+          "label": "tools/scripts/rig-drivers/lib.sh",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/tools/scripts/rig-drivers/lib.sh"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/models/embeddinggemma-2.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/embeddinggemma-2.md"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/models/nomic-embed-text-v1.5.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/nomic-embed-text-v1.5.md"
+        }
+      ]
+    },
+    {
       "id": "nemochonk-omlx089-2026-12",
       "title": "oMLX 0.8.9 against 0.8.8 on NemoChonk-Nano",
       "status": "done",
@@ -106,6 +424,75 @@
           "kind": "doc",
           "label": "bench/nemochonk-omlx-2026-12/results/summary.md",
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/results/summary.md"
+        }
+      ]
+    },
+    {
+      "id": "splash192-quick-2026-12",
+      "title": "Quick test of Splash 1.9.2 with the Flash-Next driver (Swift 1.5)",
+      "status": "proposed",
+      "track": "flash-next",
+      "created": "2026-12-26",
+      "started": null,
+      "finished": null,
+      "days": null,
+      "compute_hours": null,
+      "tokens_out": null,
+      "tokens_in": null,
+      "question": "Does Splash 1.9.2 keep the turn time, the decode speed, the memory and the two-session behavior that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table) has on Splash 1.8.2?",
+      "verdict": "",
+      "models": [
+        "qwen3.8-flash-next",
+        "swift-1.5-flash-next"
+      ],
+      "runtimes": [
+        "splash-1.8.2",
+        "splash-1.9.2"
+      ],
+      "machine": "rig",
+      "metrics": [],
+      "parts": [],
+      "depends_on": [
+        "flashnext-ngram-q8-2026-12"
+      ],
+      "superseded_by": null,
+      "notes": "Requested by the user on 2026-12-26. It replaces the backlog idea flashnext-splash19. The plan is written; the scripts are not, and Splash 1.9.2 is not installed. A pass does not change the driver: a quality check and the approval of the user come first.",
+      "source": "bench/splash192-quick-2026-12/campaign.yaml",
+      "links": [
+        {
+          "kind": "plan",
+          "label": "plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash192-quick-2026-12/plan.md"
+        },
+        {
+          "kind": "branch",
+          "label": "bench/campaigns-20261226",
+          "href": "https://github.com/snagnever/macstudio-local-llm/tree/bench/campaigns-20261226"
+        },
+        {
+          "kind": "doc",
+          "label": "research/rig-stack-updates-20261226.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261226.md"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/incoai/splash/releases/tag/1.9.2"
+        },
+        {
+          "kind": "doc",
+          "label": "docs/release-notes/1.9.2.md",
+          "href": "https://github.com/incoai/splash/blob/1.9.2/docs/release-notes/1.9.2.md"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/incoai/splash/issues/1380"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/incoai/splash/issues/1387"
         }
       ]
     },
@@ -523,7 +910,7 @@
     },
     {
       "id": "qwen4-q8-speed-2026-12",
-      "title": "Speed of the official Qwen4 Q8 slot on Splash 1.8.2 and 1.9.1",
+      "title": "Speed of the official Qwen4 Q8 slot on Splash 1.8.2 and 1.9.2",
       "status": "proposed",
       "track": "model-eval",
       "created": "2026-12-23",
@@ -533,14 +920,14 @@
       "compute_hours": null,
       "tokens_out": null,
       "tokens_in": null,
-      "question": "How fast is Qwen4-35B-A3B UD-Q8_K_XL at effort high at 32K, 128K and 256K on Splash 1.8.2, and does Splash 1.9.1 cut its cold TTFT without losing decode speed?",
+      "question": "How fast is Qwen4-35B-A3B UD-Q8_K_XL at effort high at 32K, 128K and 256K on Splash 1.8.2, and does Splash 1.9.2 cut its cold TTFT without losing decode speed?",
       "verdict": "",
       "models": [
         "qwen4-35b-a3b"
       ],
       "runtimes": [
         "splash-1.8.2",
-        "splash-1.9.1"
+        "splash-1.9.2"
       ],
       "machine": "rig",
       "metrics": [],
@@ -549,7 +936,7 @@
         "qwen4-vs-flashnext-2026-12"
       ],
       "superseded_by": null,
-      "notes": "Requested by the user on 2026-12-23. The plan is written; the scripts are not (plan.md, task 1), and Splash 1.9.1 is not installed. The earlier Q8 speed run (qwen4-vs-flashnext-2026-12) used Splash 1.7.8 and stopped at 128K.",
+      "notes": "Requested by the user on 2026-12-23. The plan is written; the scripts are not (plan.md, task 1), and Splash 1.9.2 is not installed. The candidate changed from 1.9.1 to 1.9.2 on 2026-12-26, before any run. The earlier Q8 speed run (qwen4-vs-flashnext-2026-12) used Splash 1.7.8 and stopped at 128K.",
       "source": "bench/qwen4-q8-speed-2026-12/campaign.yaml",
       "links": [
         {
@@ -571,6 +958,11 @@
           "kind": "reference",
           "label": "github.com",
           "href": "https://github.com/incoai/splash/releases/tag/1.9.1"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/incoai/splash/releases/tag/1.9.2"
         },
         {
           "kind": "reference",
@@ -1163,17 +1555,17 @@
     {
       "id": "qwen4-vs-flashnext-2026-12",
       "title": "Qwen4-35B-A3B at Q6 and Q8 as a specialist next to Flash-Next",
-      "status": "running",
+      "status": "done",
       "track": "cross-model",
       "created": "2026-12-09",
       "started": "2026-12-09",
-      "finished": null,
-      "days": null,
+      "finished": "2026-12-16",
+      "days": 8,
       "compute_hours": 32.47,
       "tokens_out": 6927898,
       "tokens_in": 51181050,
       "question": "With the provider parameters, does Qwen4-35B-A3B at Q6 or Q8 serve as a specialist next to the Flash-Next daily driver?",
-      "verdict": null,
+      "verdict": "Flash-Next (Swift 1.5) stays the driver. Qwen4 Q6 is not a specialist in any category, because it fails the language rule: 1 of 30 Portuguese answers with a foreign script, against 0 of 30. It wins 3D, long context and vision, loses animation, and ties on Terminal-Bench 2.1 (58 against 57 of 89).",
       "models": [
         "qwen4-35b-a3b",
         "qwen3.8-flash-next",
@@ -1222,7 +1614,7 @@
         "stack-updates-2026-12"
       ],
       "superseded_by": null,
-      "notes": "Partial results of 2026-12-16: stages A to O are done. Open: the 60-task Longtail-SWE comparison (stage P), the decision on the language LoRA (0.011 against a 0.010 limit) and the blind votes on the 9 pairs of the 3D rerun with vision.",
+      "notes": "Stages A to O are complete. Stage P (60 Longtail-SWE tasks) is cancelled: the memory guard stopped the Flash-Next smoke on 2026-12-16, and the UD-Q6_K_XL pack left the rig on 2026-12-25. Two items closed without a decision of the user: the language LoRA (0.011 against a 0.010 limit) and the blind votes on the 9 pairs of the 3D rerun with vision. battery-regrade-2026-12 later changed the Quant rule: with the fixed graders Q8 leads Q6 by 3 LiveCodeBench questions, so the rule selects Q8. The gap is within the noise.",
       "source": "bench/qwen4-vs-flashnext-2026-12/campaign.yaml",
       "links": [
         {
@@ -4690,40 +5082,6 @@
       ]
     },
     {
-      "id": "flashnext-splash19",
-      "title": "Flash-Next Swift 1.5 driver on Splash 1.9.x",
-      "status": "idea",
-      "track": "flash-next",
-      "created": "2026-12-21",
-      "question": "Does Splash 1.9.x keep the turn time, cache reuse and two-session speed that the Flash-Next driver (Swift 1.5) has on Splash 1.8.2?",
-      "models": [
-        "qwen3.8-flash-next",
-        "swift-1.5-flash-next"
-      ],
-      "runtimes": [
-        "splash-1.8.2",
-        "splash-1.9.1"
-      ],
-      "notes": "Test 1 of the note. The note compares with 1.7.7; the driver now runs 1.8.2. Measure the cold cache, T_turno at 32K, 128K and 256K, two 256K sessions with --decode-gap 500 and 5000, and cache reuse after a tool rewind. qwen4-q8-speed-2026-12 covers 1.9.1 for Qwen4 only.",
-      "links": [
-        {
-          "kind": "doc",
-          "label": "research/rig-stack-updates-20261221.md",
-          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261221.md"
-        },
-        {
-          "kind": "reference",
-          "label": "github.com",
-          "href": "https://github.com/incoai/splash/issues/1380"
-        },
-        {
-          "kind": "reference",
-          "label": "github.com",
-          "href": "https://github.com/incoai/splash/issues/1387"
-        }
-      ]
-    },
-    {
       "id": "muse-glimmer-15-splash19",
       "title": "Muse Glimmer 1.5 30B on Splash 1.9.x",
       "status": "idea",
@@ -4734,14 +5092,19 @@
         "muse-glimmer-1.5-30b"
       ],
       "runtimes": [
-        "splash-1.9.1"
+        "splash-1.9.2"
       ],
-      "notes": "Test 2 of the note. It needs Splash 1.9.x on the rig (idea flashnext-splash19). Fix current_date and reasoning_effort in the template before a cache measurement. Measure the cold prefill at 62K or more first: the model is dense.",
+      "notes": "Test 2 of the note. It needs Splash 1.9.2 on the rig (campaign splash192-quick-2026-12). Fix current_date and reasoning_effort in the template before a cache measurement. Measure the cold prefill at 62K or more first: the model is dense.",
       "links": [
         {
           "kind": "doc",
           "label": "research/rig-stack-updates-20261221.md",
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261221.md"
+        },
+        {
+          "kind": "doc",
+          "label": "research/rig-stack-updates-20261226.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/research/rig-stack-updates-20261226.md"
         },
         {
           "kind": "reference",
@@ -4796,32 +5159,6 @@
           "kind": "reference",
           "label": "github.com",
           "href": "https://github.com/ddalcu/mlx-serve/issues/1439"
-        }
-      ]
-    },
-    {
-      "id": "lcb-hard-100",
-      "title": "LiveCodeBench v6, 100 hard problems, in place of the mixed 50",
-      "status": "idea",
-      "track": "cross-model",
-      "created": "2026-12-23",
-      "question": "Do 100 hard LiveCodeBench v6 problems separate the Flash-Next driver (Swift 1.5), Qwen4-35B-A3B and NemoChonk-Nano, now that the driver scores 50 of 50 on the mixed sample?",
-      "models": [
-        "swift-1.5-flash-next",
-        "qwen4-35b-a3b"
-      ],
-      "runtimes": [],
-      "notes": "Priority 1. Release v6 has 350 hard problems. The 12 hard ones of the current sample had 63% right over 18 runs, before the grader fix. bench2.py needs a difficulty filter first. Before the run, check the problems that every arm fails against the statement, because the dataset has invalid tests. The problems end in April 2025, so use the score to compare arms, not as an absolute level. DECISION RULE: paired per question, 95% interval, at least 100 questions. HumanEval stays only as a regression check.",
-      "links": [
-        {
-          "kind": "doc",
-          "label": "bench/battery-regrade-2026-12/results/regrade-summary.md",
-          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/battery-regrade-2026-12/results/regrade-summary.md"
-        },
-        {
-          "kind": "reference",
-          "label": "huggingface.co",
-          "href": "https://huggingface.co/datasets/livecodebench/code_generation_lite"
         }
       ]
     },
@@ -5019,6 +5356,38 @@
           "kind": "doc",
           "label": "docs/models/nemochonk-nano-95b-a7b.md",
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/nemochonk-nano-95b-a7b.md"
+        }
+      ]
+    },
+    {
+      "id": "gemma4-e2b-neural-engine",
+      "title": "Gemma 4 E2B on the Neural Engine, beside the daily driver",
+      "status": "idea",
+      "track": "runtime",
+      "created": "2026-12-26",
+      "question": "Does a tiny text model on the Neural Engine answer at a useful speed while the daily driver generates, with a decode loss of at most 5% on the driver?",
+      "models": [
+        "gemma-4-e2b"
+      ],
+      "runtimes": [
+        "litert-lm"
+      ],
+      "notes": "Requested by the user on 2026-12-26. LiteRT-LM needs macOS 27 and nightly packages, and the rig has 26.6.2, so the system update is a decision of its own: each driver needs a new test after it. The model card gives 54.8 tokens/s on the Neural Engine of an M4 Pro, against 160.2 on the GPU of an M4 Max. No measure beside a busy GPU was found. On macOS 26, ANEMLL runs Gemma 3 270M and 1B, but its only known HTTP server is a third-party project without a push since January 2026.",
+      "links": [
+        {
+          "kind": "reference",
+          "label": "developers.google.com",
+          "href": "https://developers.google.com/edge/litert/next/litert_lm_npu"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/Anemll/Anemll"
         }
       ]
     }

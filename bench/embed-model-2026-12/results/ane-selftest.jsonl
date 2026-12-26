@@ -1,0 +1,13 @@
+{"function": "embed_64", "texts": 3, "min_cosine": 0.999995, "ok": true, "wall_start": 1798251641.6152802, "wall_end": 1798251643.34909}
+{"function": "embed_128", "texts": 3, "min_cosine": 0.999995, "ok": true, "wall_start": 1798251643.3491452, "wall_end": 1798251645.027352}
+{"function": "embed_256", "texts": 3, "min_cosine": 0.999973, "ok": true, "wall_start": 1798251645.027383, "wall_end": 1798251646.683315}
+{"function": "embed_512", "texts": 3, "min_cosine": 0.99998, "ok": true, "wall_start": 1798251646.683348, "wall_end": 1798251648.3579772}
+{"function": "embed_768", "texts": 3, "min_cosine": 0.999977, "ok": true, "wall_start": 1798251648.358016, "wall_end": 1798251650.046714}
+{"function": "embed_1024", "texts": 3, "min_cosine": 0.999972, "ok": true, "wall_start": 1798251650.046755, "wall_end": 1798251651.7691991}
+{"function": "embed_1280", "texts": 3, "min_cosine": 0.999973, "ok": true, "wall_start": 1798251651.769249, "wall_end": 1798251653.517359}
+{"function": "winp1536_b512", "texts": 3, "min_cosine": 0.999974, "ok": true, "wall_start": 1798251653.5174038, "wall_end": 1798251655.290598}
+{"function": "winp2048_b512", "texts": 4, "min_cosine": 0.999972, "ok": true, "wall_start": 1798251655.290644, "wall_end": 1798251657.130399}
+{"function": "winl3072_b512", "texts": 1, "min_cosine": 0.999994, "ok": true, "wall_start": 1798251657.130455, "wall_end": 1798251659.133106}
+{"function": "winl4096_b512", "texts": 1, "min_cosine": 0.999995, "ok": true, "wall_start": 1798251659.133169, "wall_end": 1798251661.2657988}
+{"function": "winl6144_b512", "texts": 1, "min_cosine": 0.999996, "ok": true, "wall_start": 1798251661.265863, "wall_end": 1798251663.7782001}
+{"function": "winl8192_b512", "texts": 1, "min_cosine": 0.999996, "ok": true, "wall_start": 1798251663.7782688, "wall_end": 1798251666.662545}

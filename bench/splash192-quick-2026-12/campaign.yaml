@@ -1,0 +1,31 @@
+id: splash192-quick-2026-12
+title: Quick test of Splash 1.9.2 with the Flash-Next driver (Swift 1.5)
+status: proposed
+track: flash-next
+created: '2026-12-26'
+started: null
+finished: null
+question: Does Splash 1.9.2 keep the turn time, the decode speed, the memory and the two-session behavior that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table) has on Splash 1.8.2?
+verdict: ''
+models: [qwen3.8-flash-next, swift-1.5-flash-next]
+runtimes: [splash-1.8.2, splash-1.9.2]
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: bench/campaigns-20261226
+  references:
+  - research/rig-stack-updates-20261226.md
+  - https://github.com/incoai/splash/releases/tag/1.9.2
+  - https://github.com/incoai/splash/blob/1.9.2/docs/release-notes/1.9.2.md
+  - https://github.com/incoai/splash/issues/1380
+  - https://github.com/incoai/splash/issues/1387
+depends_on: [flashnext-ngram-q8-2026-12]
+superseded_by: null
+parts: []
+notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea flashnext-splash19. The plan is written; the scripts are not, and Splash 1.9.2 is not installed. A pass does not change the driver: a quality check and the approval of the user come first.'

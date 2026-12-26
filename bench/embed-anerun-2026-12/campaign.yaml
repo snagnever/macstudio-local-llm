@@ -1,0 +1,23 @@
+id: embed-anerun-2026-12
+title: ANERun as the server of the embedding model on the Neural Engine
+status: proposed
+track: runtime
+created: '2026-12-26'
+question: Does ANERun 0.3.7 serve EmbeddingGemma 2 on the Neural Engine with the quality and speed of the test server of embed-model-2026-12, and with no measurable loss on the daily driver?
+models:
+- embeddinggemma-2
+runtimes:
+- anerun-0.3.7
+- llama.cpp-b11609
+machine: rig
+links:
+  plans:
+  - plan.md
+  references:
+  - bench/embed-model-2026-12/results/summary.md
+  - docs/models/embeddinggemma-2.md
+  - https://github.com/junmo-kim/ANERun
+  - https://huggingface.co/junmo-k/embeddinggemma-2-ane
+depends_on:
+- embed-model-2026-12
+notes: 'Source review of v0.3.7 done on 2026-12-26; nothing was downloaded or measured on the rig. Needs the approval of the user for the binary (1.4 MB), the model package (1.00 GB) and 1 hour of rig time, with the embedding service stopped.'

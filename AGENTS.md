@@ -31,8 +31,8 @@ destination asks for (for example, the published reports and the `reports/index.
   phase, or a cross-model study like `terminal-bench/` or `degeneration/`), not
   one script. Add `campaign.yaml` in the first commit of the directory. An idea
   without a directory goes in `bench/backlog.yaml`.
-- **A script that more than one campaign uses** → `tools/`. The shared scripts that
-  are in a campaign directory today, such as `run-candidate.sh`, stay there.
+- **A script that more than one campaign uses** → `tools/`. See
+  [Campaigns are self-contained](#campaigns-are-self-contained).
 - **Every result record carries its time and its tokens.** Each record a driver
   script writes to `bench/<campaign>/results/` (one JSON file, or one JSONL
   line) has `wall_start` and `wall_end` in epoch seconds. A record that cannot
@@ -88,6 +88,23 @@ TTFT, prefill, context size, cache hit, cost — from day-to-day use.
 uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
 `reports/README.md` for the metric definitions and caveats.
 
+## Campaigns are self-contained
+
+- **A campaign runs only its own scripts and the shared tools in `tools/`.** It never runs, sources or imports a script
+  of another campaign. It may read the `results/` of another campaign.
+- **Promote on the second use.** When a second campaign needs a script, move the mechanism to `tools/` with its tests,
+  in the same PR. The arms and the settings stay in each campaign. Do not copy the script.
+- **Record the version.** A campaign records the commit of the shared tools that it ran. To reproduce a closed campaign,
+  check out that commit.
+- **Closed campaigns are frozen.** Do not migrate them. The scripts that they already share, such as `run-candidate.sh`,
+  stay where they are and get no new arms.
+
+`tools/ci/self_contained.py` checks the first rule in the CI. The uses that are older than the rule are in
+`tools/ci/campaign_exceptions.txt`. That list only shrinks: do not add a line for a new campaign.
+
+On a pull request, the CI runs the suites of `tools/` and the suites of the campaigns that the change can reach. A change
+in `tools/` reaches every campaign that is not closed. On `main`, the CI runs every suite.
+
 ## Campaign lifecycle
 
 The status of a campaign lives in its `bench/<campaign>/campaign.yaml`.
@@ -102,11 +119,19 @@ Keep it current in the same change as the work, at each of these steps:
 | Finish or drop a campaign | Set `done` or `abandoned`, with `verdict`, `metrics`, `links`, `compute_hours` and the token counts. Set the state of its [weights on the rig](#weights-on-the-rig-folders-and-record) |
 
 - Update the manifest in the same PR that changes the status.
-- When you close a campaign, fill `verdict`, `metrics` and `links`.
-- Then run `uv run tools/campaigns/runtime.py --write`. It sets `compute_hours`,
-  `tokens_out` and `tokens_in` from the fields in `results/`. The build warns when a campaign that
-  finished on or after 2026-12-15 has no `compute_hours`.
-- Run `uv run tools/campaigns/build.py`.
+- **Close a campaign when its last run ends.** Set `done` or `abandoned` in the PR that commits the last results.
+  `running` means that a run is in progress or that an approved run is still to start.
+- A pending decision or vote of the user does not keep a campaign in `running`. Close it and list the open item in `notes`.
+- A stage that will not run does not keep it in `running` either. Write the cancelled stage and the reason in `notes`. If the
+  stage is still worth a test, add it to `bench/backlog.yaml`.
+- `finished` is the date of the last run, not the date of the PR that closes the campaign.
+- Use `uv run tools/campaigns/campaign.py` for these steps: `idea`, `new`, `status`, `close` and `stale`. Each command that
+  writes also validates the manifests and rebuilds the tracker.
+- When you close a campaign, `close` sets the status, the dates, `compute_hours`, `tokens_out` and `tokens_in`. Fill
+  `metrics`, `links` and `notes` by hand. The build warns when a campaign that finished on or after 2026-12-15 has no
+  `compute_hours`.
+- `stale` lists the campaigns in `running` with no new result for more than 3 days. Close them, or say in `notes` why they wait.
+- After an edit by hand, run `uv run tools/campaigns/build.py`.
 - Commit `reports/campaigns.json` and `reports/campaigns.html`.
 - The CI check `.github/workflows/tests.yml` fails when they are stale.
 

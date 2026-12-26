@@ -10,14 +10,15 @@
 #   --print      print the server command and the run order, then exit 0 (no files needed)
 # A run whose output already has 30 lines is skipped, so a new start resumes.
 # Env: LORA_LLAMA_BIN (default ~/.local/opt/qwen38/llama-b11609), LORA_PORT (8585), LORA_CTX (65536),
-#      LORA_BOOT_S (900), LORA_SHA_WANT (tests only), HF_HOME (default ~/.cache/huggingface).
+#      LORA_BOOT_S (900), LORA_WAIT_S (5, between two health checks and before the kill),
+#      LORA_SHA_WANT (tests only), HF_HOME (default ~/.cache/huggingface).
 # Exit: 64 usage, 66 a missing binary, weight or adapter (or an adapter with another SHA-256), 69 the server did not come up or the scale did not hold.
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=profiles.sh
 source "$HERE/scripts/profiles.sh"
 BIN="${LORA_LLAMA_BIN:-$HOME/.local/opt/qwen38/llama-b11609}"
-PORT="${LORA_PORT:-8585}"; CTX="${LORA_CTX:-65536}"; BOOT_S="${LORA_BOOT_S:-900}"
+PORT="${LORA_PORT:-8585}"; CTX="${LORA_CTX:-65536}"; BOOT_S="${LORA_BOOT_S:-900}"; WAIT_S="${LORA_WAIT_S:-5}"
 HUB="${HF_HOME:-$HOME/.cache/huggingface}/hub"
 LORA_REV=b34eb577a3a488f593a992c8f7a2f82cbf940a67
 LORA_SHA=b126f7b39ce909caab34ba9ab9eb5eb5d69d360bbd56f5367326f49e48979554
@@ -76,14 +77,14 @@ ts() { date '+%Y-%m-%d %H:%M:%S'; }
 echo "$(ts) run-lora: ${CMD[*]}"
 "${CMD[@]}" > "$LOG" 2>&1 < /dev/null &
 SPID=$!
-stop_server() { kill -INT "$SPID" 2>/dev/null; sleep 5; kill -9 "$SPID" 2>/dev/null; wait "$SPID" 2>/dev/null; }
+stop_server() { kill -INT "$SPID" 2>/dev/null; sleep "$WAIT_S"; kill -9 "$SPID" 2>/dev/null; wait "$SPID" 2>/dev/null; }
 trap stop_server EXIT
 
 t=0
 until curl -sf "$BASE/health" > /dev/null; do
   if ! kill -0 "$SPID" 2>/dev/null; then echo "run-lora: llama-server exited; tail of $LOG:" >&2; tail -20 "$LOG" >&2; exit 69; fi
   if [[ "$t" -ge "$BOOT_S" ]]; then echo "run-lora: no /health after $BOOT_S s" >&2; exit 69; fi
-  sleep 5; t=$((t + 5))
+  sleep "$WAIT_S"; t=$((t + WAIT_S))
 done
 echo "$(ts) run-lora: ready after ${t}s"
 

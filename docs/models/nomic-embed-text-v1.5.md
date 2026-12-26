@@ -1,7 +1,8 @@
 # Nomic Embed Text v1.5
 
-> **Status: 🟢 ACTIVE** (embeddings for RAG — un-benched by design; the quality-benchmark suite targets generative models).
-> Last updated: 2026-07-05
+> **Status: ⚪ REPLACED** on 2026-12-25 by [EmbeddingGemma 2](embeddinggemma-2.md) behind the router name `embed`. An index that this
+> model made does not work with the new one. LM Studio still has the model on port 1234.
+> Last updated: 2026-12-25
 
 ## At a glance (official)
 
@@ -19,7 +20,7 @@
 
 | API id | Source repo | Format | Quant | Disk | Runtime | Status | Notes |
 |---|---|---|---|---|---|---|---|
-| `text-embedding-nomic-embed-text-v1.5` | GGUF conversion (exact conversion repo not recorded; not in current LM Studio store — verify repo before re-downloading) | GGUF | Q4_K_M | 84 MB | LM Studio | 🟢 ACTIVE | Embeddings endpoint for RAG |
+| `text-embedding-nomic-embed-text-v1.5` | GGUF conversion (exact conversion repo not recorded; not in current LM Studio store — verify repo before re-downloading) | GGUF | Q4_K_M | 84 MB | LM Studio | ⚪ REPLACED | Embeddings for RAG until 2026-12-25 |
 
 **In memory after loading:** not recorded. Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory).
 
@@ -28,10 +29,11 @@
 - **Task prefixes are required** for correct behavior: `search_document:` (indexing), `search_query:` (queries), plus `clustering:` / `classification:` — omitting them degrades retrieval quality (HF card).
 
 ## Local performance (measured)
-Not measured — no embedding benchmarks in the local suite; footprint (84 MB) is negligible.
+Measured in [embed-model-2026-12](../../bench/embed-model-2026-12/results/summary.md) on llama-server b11609: 34,061 tokens/s in batch,
+5.1 ms p95 for one question.
 
 ## Quality benchmarks (measured)
-Not measured — the rig's benchmark suite (HumanEval/LCB/MMLU/…) targets generative models. Vendor MTEB numbers above are *vendor* claims.
+nDCG@10 in the same campaign: 0.435 in Portuguese, 0.656 in English, 0.242 for code. The MTEB numbers above are *vendor* claims.
 
 ## Feasibility & verdict
 Trivially feasible at 84 MB; loads alongside anything. The only open item is provenance: the model is no longer listed in the current LM Studio store, so the exact GGUF conversion repo should be verified before reinstalling on a new machine ([lm-studio-reference.md](../lm-studio-reference.md) lineup note).
@@ -55,5 +57,6 @@ Trivially feasible at 84 MB; loads alongside anything. The only open item is pro
 - Vendor: https://huggingface.co/nomic-ai/nomic-embed-text-v1.5
 
 ## History
+- **2026-12-25** — replaced by EmbeddingGemma 2.
 - **≤2026-05** — installed as the RAG embeddings model (84 MB GGUF Q4_K_M); recorded in the [lineup](../lm-studio-reference.md).
 - **2026-07-05** — model card created; noted missing from current LM Studio store.

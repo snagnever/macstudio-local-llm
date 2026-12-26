@@ -1,0 +1,4 @@
+{"arm": "gemma2@ane", "process": "worker only", "largest_function_tokens": 512, "footprint_peak_mb": 501, "neural_peak_mb": 1113}
+{"arm": "gemma2@ane", "process": "worker only", "largest_function_tokens": 1280, "footprint_peak_mb": 501, "neural_peak_mb": 2152}
+{"arm": "gemma2@ane", "process": "worker only", "largest_function_tokens": 2048, "footprint_peak_mb": 502, "neural_peak_mb": 2500}
+{"arm": "gemma2@ane", "process": "worker only", "largest_function_tokens": 8192, "footprint_peak_mb": 711, "neural_peak_mb": 3273}
