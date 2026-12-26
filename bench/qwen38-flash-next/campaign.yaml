@@ -1,6 +1,6 @@
 id: qwen38-flash-next
 title: 'Qwen3.8-Flash-Next on the M4 Max: dedicated campaign'
-status: unknown
+status: superseded
 track: flash-next
 created: '2026-08-31'
 started: '2026-08-31'
@@ -28,6 +28,6 @@ links:
   branch: null
   references: []
 depends_on: []
-superseded_by: null
+superseded_by: qwen38-flashnext-daily-driver-2026-09
 parts: []
-notes: 'Status inferred 2026-12-09: plan.md status line says open and its Verdict section says pending; no summary exists. The build question was answered in the plan (mlx-serve 26.8.11) and later campaigns took over the driver choice (qwen38-flashnext-daily-driver-2026-09, flashnext-next-steps-2026-10), but docs/models/qwen3.8-flash-next.md still records the Terminal-Bench gate of this plan as on hold. Not enough evidence to call it done, blocked or abandoned.'
+notes: 'Status set 2026-12-26 from the records. This campaign never reached its own verdict: the Verdict section of plan.md says pending. qwen38-flashnext-daily-driver-2026-09 answered the build question (ddalcu mixed-4/8 on mlx-serve 26.9.2). The quality question stays open: no result was found that compares the dense Qwen3.8-27B with Flash-Next on Terminal-Bench. splash-longctx-2026-10 measured Swift 1.5 (57 and 58 of 89), and docs/models/qwen3.8-27b.md says that the 27B was not measured.'

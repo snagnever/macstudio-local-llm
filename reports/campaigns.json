@@ -3366,7 +3366,7 @@
     {
       "id": "qwen3.8-harness-eval",
       "title": "Qwen3.8 x harness: manual coding and agent test plan",
-      "status": "unknown",
+      "status": "superseded",
       "track": "harness",
       "created": "2026-09-04",
       "started": "2026-09-05",
@@ -3388,8 +3388,8 @@
       "metrics": [],
       "parts": [],
       "depends_on": [],
-      "superseded_by": null,
-      "notes": "Status inferred 2026-12-09: plan.md says \"aberto\" (manual runs by the user). results/notes.md records only the Phase 0 endpoint smoke and the effort-per-harness probe (2026-09-05); results/scorecard-template.csv is still a template and no task scorecard exists. Later campaigns (bench/harness-matrix, bench/harness-delivery-2026-11) reuse its tasks, fixtures and launchers, but none says this plan was finished or dropped.",
+      "superseded_by": "harness-delivery-2026-11",
+      "notes": "Status set 2026-12-26 from the records. This campaign never reached its own verdict: results/notes.md has only the Phase 0 smoke and the effort probe (2026-09-05), and no scorecard was filled. harness-delivery-2026-11 answered the harness question with an automatic check. It ran tasks T1, T5 and T7 of this plan, and four more, in Claude Code, OpenCode, dsh and Pi on two Flash-Next weights. Not answered there: the dense 27B against Flash-Next, the medium effort against xhigh, Qwen Code, and tasks T2, T3, T4 and T6.",
       "source": "bench/qwen3.8-harness-eval/campaign.yaml",
       "links": [
         {
@@ -3402,7 +3402,7 @@
     {
       "id": "qwen38-flash-next",
       "title": "Qwen3.8-Flash-Next on the M4 Max: dedicated campaign",
-      "status": "unknown",
+      "status": "superseded",
       "track": "flash-next",
       "created": "2026-08-31",
       "started": "2026-08-31",
@@ -3424,8 +3424,8 @@
       "metrics": [],
       "parts": [],
       "depends_on": [],
-      "superseded_by": null,
-      "notes": "Status inferred 2026-12-09: plan.md status line says open and its Verdict section says pending; no summary exists. The build question was answered in the plan (mlx-serve 26.8.11) and later campaigns took over the driver choice (qwen38-flashnext-daily-driver-2026-09, flashnext-next-steps-2026-10), but docs/models/qwen3.8-flash-next.md still records the Terminal-Bench gate of this plan as on hold. Not enough evidence to call it done, blocked or abandoned.",
+      "superseded_by": "qwen38-flashnext-daily-driver-2026-09",
+      "notes": "Status set 2026-12-26 from the records. This campaign never reached its own verdict: the Verdict section of plan.md says pending. qwen38-flashnext-daily-driver-2026-09 answered the build question (ddalcu mixed-4/8 on mlx-serve 26.9.2). The quality question stays open: no result was found that compares the dense Qwen3.8-27B with Flash-Next on Terminal-Bench. splash-longctx-2026-10 measured Swift 1.5 (57 and 58 of 89), and docs/models/qwen3.8-27b.md says that the 27B was not measured.",
       "source": "bench/qwen38-flash-next/campaign.yaml",
       "links": [
         {

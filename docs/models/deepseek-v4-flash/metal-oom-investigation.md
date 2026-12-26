@@ -111,7 +111,7 @@ Monkeypatching the block / attention forward to bypass sub-modules and measuring
 | **bypass attention** | **−3** | **~0% (leak gone)** |
 | attention: core-local only (skip compressor+indexer) | 34.5 | 17% |
 
-→ The leak is **in the attention sub-module**, and **~83% of it is the compressor + indexer** (`SparseCompressedAttention.__call__` at [`deepseek_v4.py:805`](../../../venvs/mlx-v4-flash/lib/python3.12/site-packages/mlx_lm/models/deepseek_v4.py) → `Compressor.__call__` / `Indexer.__call__` + their two `PoolingCache`s), ~17% the core q/kv/SDPA path. MoE and hyper-connections do not leak.
+→ The leak is **in the attention sub-module**, and **~83% of it is the compressor + indexer** (`SparseCompressedAttention.__call__` at `mlx_lm/models/deepseek_v4.py:805` in the local venv `venvs/mlx-v4-flash` → `Compressor.__call__` / `Indexer.__call__` + their two `PoolingCache`s), ~17% the core q/kv/SDPA path. MoE and hyper-connections do not leak.
 
 **Ruled out by direct test** (so the fix surface stays narrow):
 - *Generic MLX runtime:* 20,000 evals of a trivial fresh graph leak **zero** bytes → model-specific.
@@ -415,7 +415,7 @@ The same pattern (manual server restart before any heavy session, restart-on-sym
 - Master testing plan (Phase 3 #10 status): [`docs/testing-plan.md`](../../testing-plan.md#step-e--phase-3-fit-test-for-deepseek-v4-flash-dq--blocked-2026-05-29)
 - Phase 3 #10 outcome section: [`tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md`](../../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md)
 - Carried patches: [`fixes/mlx-lm/`](../../../fixes/mlx-lm)
-- Bench / server logs: [`bench/deepseek-v4-flash/logs/*deepseek-v4*`](../../../bench/deepseek-v4-flash/logs/)
+- Bench / server logs: `bench/deepseek-v4-flash/logs/*deepseek-v4*` (on the rig only: git ignores `logs/`)
 - Restart-loop driver: [`bench/deepseek-v4-flash/scripts/run-deepseek-v4-flash-toolcall-jdhodges-restart-loop.sh`](../../../bench/deepseek-v4-flash/scripts/run-deepseek-v4-flash-toolcall-jdhodges-restart-loop.sh)
 
 ### Upstream
