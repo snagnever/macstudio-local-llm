@@ -1,17 +1,49 @@
 id: embed-model-2026-12
 title: A fast embedding model for the embed route of the rig
-status: running
+status: done
 track: model-eval
 created: '2026-12-25'
 started: '2026-12-25'
+finished: '2026-12-26'
+compute_hours: 2.21
+tokens_out: 98304
+tokens_in: 72670874
 question: Which embedding model, on which engine, replaces nomic-embed-text-v1.5 on the embed route with good retrieval in Portuguese, English and code, without slowing the daily driver (Flash-Next Swift 1.5)?
 models: [embeddinggemma-2, harrier-oss-v1-0.6b, qwen3-embedding-0.6b, granite-embedding-311m-multilingual-r2, nomic-embed-text-v1.5]
-runtimes: [llama.cpp-b11609, mlx-serve-26.10.3, omlx-0.8.9, lm-studio-0.4.24]
+runtimes: [llama.cpp-b11609, mlx-serve-26.10.3, mlx-serve-26.12.6, lm-studio-0.4.24, coreml]
 machine: rig
+verdict: 'EmbeddingGemma 2 (GGUF Q8_0) on llama-server b11609 replaces nomic v1.5: mean nDCG@10 0.610 against 0.444, 9.9 ms p95, and 3.5% less decode speed on the driver at 2 questions per second. LM Studio has 0.72 times the batch speed, and mlx-serve needs more than 2 GB. The Neural Engine indexes beside the driver with no measurable loss, at 0.77 times the batch speed.'
+metrics:
+- name: mean nDCG@10
+  value: 0.610
+  unit: score
+  context: EmbeddingGemma 2 Q8_0, llama-server
+- name: mean nDCG@10
+  value: 0.444
+  unit: score
+  context: nomic v1.5 Q4_K_M, llama-server (reference)
+- name: p95 of one question
+  value: 9.9
+  unit: ms
+  context: EmbeddingGemma 2, llama-server, driver idle
+- name: driver decode loss
+  value: 48
+  unit: '%'
+  context: batch without a pause, llama-server
+- name: driver decode loss
+  value: 0
+  unit: '%'
+  context: batch without a pause, Neural Engine, within noise
 links:
   plans:
   - plan.md
+  summary: results/summary.md
+  prs:
+  - 144
+  - 155
   references:
   - tools/scripts/rig-router/config.yaml
   - tools/scripts/rig-drivers/lib.sh
+  - docs/models/embeddinggemma-2.md
   - docs/models/nomic-embed-text-v1.5.md
+notes: The service was not installed on the rig when the campaign closed. The oMLX arm of the plan did not run, because it was only for Granite.
