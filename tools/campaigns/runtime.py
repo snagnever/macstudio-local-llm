@@ -92,8 +92,22 @@ def _count(value) -> int:
     return int(value) if _number(value) is not None and value > 0 else 0
 
 
+def _model_usage_tokens(rec: dict) -> tuple[int, int]:
+    """Return the tokens in modelUsage, the counts per model of a Claude Code session."""
+    models = rec.get("modelUsage") if isinstance(rec.get("modelUsage"), dict) else {}
+    counts = [m for m in models.values() if isinstance(m, dict)]
+    tokens_in = sum(_count(m.get(k)) for m in counts
+                    for k in ("inputTokens", "cacheReadInputTokens", "cacheCreationInputTokens"))
+    return tokens_in, sum(_count(m.get("outputTokens")) for m in counts)
+
+
 def record_tokens(rec: dict) -> tuple[int, int]:
     """Return (input tokens, output tokens) of one record; 0 for a count it does not have."""
+    # The usage field of a Claude Code session can leave out some of its model calls. In 516 recorded sessions,
+    # the output in modelUsage is always equal to the sum of the request log.
+    session = _model_usage_tokens(rec)
+    if any(session):
+        return session
     usage = rec.get("usage") if isinstance(rec.get("usage"), dict) else {}
     tokens_in = _count(rec.get("prompt_tokens")) or _count(rec.get("input_tokens"))
     if not tokens_in:
