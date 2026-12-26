@@ -1,4 +1,5 @@
 """Tests of rig_weights_check.py on a temporary home. No test reads the rig."""
+import json
 import os
 import sys
 from pathlib import Path
@@ -169,6 +170,22 @@ def test_folders_where_a_weight_must_not_be(rig):
     rig.file(".lmstudio/models/org/m/d.gguf")
     rig.link(f"{LOCAL}/lm/d.gguf", rig.home / ".lmstudio/models/org/m/d.gguf")
     assert rig.no_record() == {"Downloads/a.gguf": 1, "LocalProjects/repo/b.gguf": 1}
+
+
+def test_files_that_a_tool_downloads_for_itself(rig):
+    rig.file("LocalProjects/agent/state/.cache/uv/archive-v0/x/numpy/tests/data/a.npz")
+    rig.file("LocalProjects/agent/state/home/.cache/whisper/tiny.pt")
+    assert rig.no_record() == {}
+
+
+def test_an_omlx_kv_cache_is_not_a_weight(rig):
+    def safetensors(rel, metadata):
+        header = json.dumps({"__metadata__": metadata}).encode()
+        rig.file(rel).write_bytes(len(header).to_bytes(8, "little") + header)
+
+    safetensors(f"{LOCAL}/omlx/cache/1/entry.safetensors", {"omlx_cache_format_version": "5"})
+    safetensors(f"{LOCAL}/omlx/pack/model.safetensors", {"format": "mlx"})
+    assert rig.no_record() == {f"{LOCAL}/omlx/pack": 1}
 
 
 def test_what_the_scan_cannot_follow_is_reported(rig, tmp_path, capsys):

@@ -11,7 +11,8 @@ and record". The report lists: weights on disk with no record, recorded weights 
 can-delete, and the other recorded weights. can-delete is not permission: only the user approves a deletion.
 
 A row covers its path and everything below it, so another quant in a recorded folder shows only as a different size.
-Not scanned: the folders of applications (LM Studio, Chrome, Ollama) and the engine KV caches of the campaigns.
+Not listed: the models of applications (LM Studio, Chrome, Ollama, the Whisper cache of a project) and the engine KV
+caches.
 Exit 0: records and disk agree. 1: a weight has no record, or a recorded weight is not on disk. 2: the check could not
 run. 3: they agree in the folders that were read, but the check could not read all of them.
 Python 3.9, stdlib only: the rig runs it with /usr/bin/python3.
@@ -37,6 +38,8 @@ STORES = [DRIVERS, ".cache/huggingface/hub", ".cache/hf-keep", ".cache/local-llm
 FORBIDDEN = ["Downloads", "LocalProjects"]
 APPLICATIONS = [".lmstudio"]
 SKIP = {".git", "node_modules", "__pycache__", ".venv", "venv", "site-packages"}
+# Files that a tool downloads for itself inside a project folder: the packages of uv and the models of Whisper.
+TOOL_CACHE = re.compile(r"/\.cache/(uv|whisper)$")
 WEIGHT = re.compile(r"\.(gguf|safetensors|npz|imatrix|pt|pth)$|^(ngram_table|pytorch_model.*)\.bin$|^imatrix.*\.dat$")
 SINGLE = re.compile(r"\.(gguf|npz|imatrix|dat)$")  # one weight for each file; the other formats are one pack per folder
 SHARD = re.compile(r"-\d{5}-of-(\d{5})")
@@ -116,7 +119,8 @@ def scan(home: str, extra: list) -> tuple:
             continue
         for d, dirs, files in os.walk(top, onerror=failed):
             if rel in FORBIDDEN:
-                dirs[:] = [x for x in dirs if x not in SKIP and not rdc.RUN_CACHE.search(os.path.join(d, x))]
+                dirs[:] = [x for x in dirs if x not in SKIP and not rdc.RUN_CACHE.search(os.path.join(d, x))
+                           and not TOOL_CACHE.search(os.path.join(d, x))]
             else:
                 for x in dirs:
                     p = os.path.join(d, x)
@@ -137,6 +141,16 @@ def is_weight(names: set, size: int) -> bool:
     if any(WEIGHT.search(b) for b in named):
         return True
     return size >= UNNAMED_MIN and (not named or any(b.endswith(".incomplete") for b in named))
+
+
+def is_kv_cache(path: str) -> bool:
+    """True for a KV cache entry of oMLX. It is a .safetensors file, and only its header tells it from a weight."""
+    try:
+        with open(path, "rb") as fh:
+            size = int.from_bytes(fh.read(8), "little")  # the format starts with the size of its JSON header
+            return b'"omlx_cache_format_version"' in fh.read(min(size, 1 << 20))
+    except OSError:
+        return False
 
 
 def unit(names: set) -> str:
@@ -175,6 +189,8 @@ def check(home: str, rows: list, manifest: list, keep: list) -> dict:
         # The rows that cover this file: its own path or a folder above it.
         covering = {p for p in row_paths if any(under(n, p) for n in own)}
         if not is_weight(own, size) and not covering & own:
+            continue
+        if any(n.endswith(".safetensors") for n in own) and is_kv_cache(real):
             continue
         if in_drivers or ids[real] in driver_ids:
             has_driver_link |= covering
