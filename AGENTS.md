@@ -108,11 +108,13 @@ Keep it current in the same change as the work, at each of these steps:
 - A stage that will not run does not keep it in `running` either. Write the cancelled stage and the reason in `notes`. If the
   stage is still worth a test, add it to `bench/backlog.yaml`.
 - `finished` is the date of the last run, not the date of the PR that closes the campaign.
-- When you close a campaign, fill `verdict`, `metrics` and `links`.
-- Then run `uv run tools/campaigns/runtime.py --write`. It sets `compute_hours`,
-  `tokens_out` and `tokens_in` from the fields in `results/`. The build warns when a campaign that
-  finished on or after 2026-12-15 has no `compute_hours`.
-- Run `uv run tools/campaigns/build.py`.
+- Use `uv run tools/campaigns/campaign.py` for these steps: `idea`, `new`, `status`, `close` and `stale`. Each command that
+  writes also validates the manifests and rebuilds the tracker.
+- When you close a campaign, `close` sets the status, the dates, `compute_hours`, `tokens_out` and `tokens_in`. Fill
+  `metrics`, `links` and `notes` by hand. The build warns when a campaign that finished on or after 2026-12-15 has no
+  `compute_hours`.
+- `stale` lists the campaigns in `running` with no new result for more than 3 days. Close them, or say in `notes` why they wait.
+- After an edit by hand, run `uv run tools/campaigns/build.py`.
 - Commit `reports/campaigns.json` and `reports/campaigns.html`.
 - The CI check `.github/workflows/tests.yml` fails when they are stale.
 
