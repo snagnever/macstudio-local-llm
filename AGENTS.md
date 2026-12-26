@@ -102,6 +102,12 @@ Keep it current in the same change as the work, at each of these steps:
 | Finish or drop a campaign | Set `done` or `abandoned`, with `verdict`, `metrics`, `links`, `compute_hours` and the token counts. Set the state of its [weights on the rig](#weights-on-the-rig-folders-and-record) |
 
 - Update the manifest in the same PR that changes the status.
+- **Close a campaign when its last run ends.** Set `done` or `abandoned` in the PR that commits the last results.
+  `running` means that a run is in progress or that an approved run is still to start.
+- A pending decision or vote of the user does not keep a campaign in `running`. Close it and list the open item in `notes`.
+- A stage that will not run does not keep it in `running` either. Write the cancelled stage and the reason in `notes`. If the
+  stage is still worth a test, add it to `bench/backlog.yaml`.
+- `finished` is the date of the last run, not the date of the PR that closes the campaign.
 - When you close a campaign, fill `verdict`, `metrics` and `links`.
 - Then run `uv run tools/campaigns/runtime.py --write`. It sets `compute_hours`,
   `tokens_out` and `tokens_in` from the fields in `results/`. The build warns when a campaign that
