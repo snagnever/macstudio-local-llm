@@ -1,0 +1,161 @@
+> Current status: see [campaign.yaml](campaign.yaml).
+
+# DeepSeek-V4.1-Flash-1214 no Sushi — runbook (2026-12-26)
+
+**Perguntas:**
+
+1. O DeepSeek-V4.1-Flash-1214 roda no rig com velocidade útil para uso sob demanda, sem swap e sem loops?
+2. Ele resolve mais problemas difíceis que o driver Flash-Next Swift 1.5?
+
+**Origem:** pedido do usuário de 26/12. O papel em teste é "modelo sob demanda", por exemplo uma revisão de código durante a noite. Ele não é candidato a driver.
+
+## O que já se sabe
+
+- **Modelo.** 763B parâmetros: 552B de pesos principais e 196B de tabelas Engram. São 16B ativos por token, contexto de 1M e licença MIT ([card](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214)).
+- **Como cabe em 128 GB.** O Sushi mantém parte dos experts na memória e lê o resto do SSD. As tabelas Engram ficam sempre no SSD.
+- **Histórico no rig.** Na [deepseek-v4-flash](../deepseek-v4-flash/), só o ds4 serviu bem, e o pack de 2 bits não virou driver. A [degeneration](../degeneration/) ligou os loops à quantização de 2 bits.
+- **Nenhuma medida publicada é de M4 Max.** O M5 tem aceleradores neurais que o M4 não tem, então o prefill do rig deve ficar abaixo dos números de M5.
+
+| máquina | pack | contexto | prefill | decode | fonte |
+|---|---|---|---:|---:|---|
+| M5 Max 128 GB | 1.75bpw | 128K | 1.837 a 2.035 tok/s | 42 a 57 tok/s com sampling; ~82 greedy | [#1145](https://github.com/beamivalice/sushi/issues/1145) |
+| M5 Max 128 GB | 2.7bpw, viés de cache 0,35 | 128K | 1.207 tok/s | 40 tok/s com sampling; 52 greedy | [#1145](https://github.com/beamivalice/sushi/issues/1145) |
+| M5 Max 128 GB | 2.7bpw, exato | 128K | 1.096 tok/s | 30 tok/s greedy | [#1201](https://github.com/beamivalice/sushi/issues/1201) |
+| M1 Ultra 64 GB | variante 1017 | 7K | 425 tok/s | 9,7 tok/s exato; 22,7 com viés médio | [#1065](https://github.com/beamivalice/sushi/issues/1065) |
+
+Outras fontes: [#1092](https://github.com/beamivalice/sushi/issues/1092) (perfil do 2.7bpw), [#1391](https://github.com/beamivalice/sushi/issues/1391) (2.7bpw uncensored), [guia para Mac Studio M5 Max](https://techvoyage.dev/article/deepseek-v4-1-flash-on-mac-studio-m5-max) e [post no r/LocalLLM](https://www.reddit.com/r/LocalLLM/comments/1yl4fne/you_can_now_run_deepseekv41flash1214_locally/).
+
+## Opções de pesos
+
+Tamanhos e revisões lidos na API do Hugging Face em 26/12. "KLD" é a distância para o modelo original; menor é melhor. "Top-1" é a fração de tokens iguais aos do original.
+
+### Packs para o Sushi
+
+| ordem | pack | revisão | pesos | total em disco | qualidade publicada | observação |
+|---|---|---|---:|---:|---|---|
+| **1** | [beamster 1.75bpw v2](https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-1.75bpw) | `46af6eb` | 129,1 GB | 332,1 GB | KLD 0,1311; top-1 89,8% (código 97,2%, raciocínio 85,7%) | primeira escolha: menos leitura do SSD |
+| **2** | [beamster 2.7bpw v2](https://huggingface.co/beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-2.7bpw) | `18a9075` | 196,6 GB | 399,6 GB | KLD 0,0414; top-1 94,6% (código 98,3%, raciocínio 93,2%) | etapa 4: mais qualidade, mais leitura do SSD |
+| 3 | [Xylolabs 1.75bpw](https://huggingface.co/Xylolabs/DeepSeek-V4.1-Flash-1214-Sushi-STQ-1.75bpw) | `17ba5ad` | 128,6 GB | 331,7 GB | KLD 0,2068; top-1 83,3%, com outros textos | sem Engram no pacote; a KLD não se compara com a do beamster |
+| 4 | [Xylolabs 2.7bpw](https://huggingface.co/Xylolabs/DeepSeek-V4.1-Flash-1214-Sushi-STQ-2.7bpw) | `fc13bb7` | 196,6 GB | 399,7 GB | card não lido | sem Engram no pacote |
+| 5 | [MoonShardsX 3.0bpw v2](https://huggingface.co/MoonShardsX/DeepSeek-V4.1-Flash-1214-Sushi-STQ-3.0bpw-v2) | `9a46b13` | 216,9 GB | 420,0 GB | AIME 59 de 60; LiveCodeBench v6 28 de 33 | feito para 256 GB; licença CC-BY-NC-4.0 |
+
+O [STRML 2.7bpw](https://huggingface.co/STRML/DeepSeek-V4.1-Flash-1214-Sushi-STQ-2.7bpw) (`1927cac`, 15/12) é mais antigo que o v2 do beamster e fica fora.
+
+### Packs sem recusa para o Sushi
+
+Só entram se o usuário pedir, depois do veredito do pack equivalente.
+
+| pack | revisão | total | observação |
+|---|---|---:|---|
+| [Veedy 2.7bpw Uncensored v2](https://huggingface.co/Veedy/DeepSeek-V4.1-Flash-1214-Sushi-STQ-2.7bpw-Uncensored) | `3a1d3b2` | 399,6 GB | experts iguais aos do beamster 2.7bpw; o card pede Sushi ≥ 1.11.2 |
+| [khaytbaev 1.75bpw](https://huggingface.co/khaytbaev/DeepSeek-V4.1-Flash-1214-Uncensored-Sushi-STQ-1.75bpw) | `24c9316` | 332,1 GB | exige aceitar os termos no Hugging Face |
+| [khaytbaev 2.7bpw](https://huggingface.co/khaytbaev/DeepSeek-V4.1-Flash-1214-Uncensored-Sushi-STQ-2.7bpw) | `0fdc157` | 399,6 GB | exige aceitar os termos no Hugging Face |
+| [peter21581 1.75bpw Abliterated](https://huggingface.co/peter21581/DeepSeek-V4.1-Flash-1214-Abliterated-Sushi-STQ-1.75bpw) | `4e16d13` | 332,1 GB | card não lido |
+
+### Outros engines, se o Sushi falhar
+
+| pack | revisão | tamanho | engine |
+|---|---|---:|---|
+| `ds41f-tq2` do [ds4](https://github.com/antirez/ds4) | não lida | ~366 GB | ds4 com `--ssd-streaming`; é o que o README indica para 128 GB |
+| [ISTA-DASLab GSQ-RCO](https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF) `IQ1_S` | `02631ea` | 103,8 GB + 110,6 GB de Engram | llama.cpp com `--ple`; LiveCodeBench v6 88,95 contra 90,67 do original |
+| [unsloth](https://huggingface.co/unsloth/DeepSeek-V4.1-Flash-1214-GGUF) `UD-IQ1_S` | `d84dcde` | 233,0 GB | llama.cpp |
+
+O `IQ1_S` da ISTA é o único que pode ficar inteiro na memória: 103,8 GB, com limite de wired de 124.518 MiB. A folga para o KV cache é pequena, e nenhuma fonte mostra esse pack num Mac de 128 GB.
+
+Os packs Basalt ([florian862-art](https://huggingface.co/florian862-art/DeepSeek-V4.1-Flash-1214-STQ-Basalt), [aesoteric](https://huggingface.co/aesoteric/DeepSeek-V4.1-Flash-1214-Uncensored-STQ-2.7bpw-Basalt)) não rodam no Sushi. O primeiro mira PC com NVIDIA.
+
+### Engram compartilhado
+
+Os dois arquivos Engram (203,1 GB) são iguais nos packs 1 e 2 e no modelo original, pelo SHA-256 (`d2f2b00b…`, `56f2a0e3…`). O segundo pack usa um clone APFS (`cp -c`) dos arquivos do primeiro e ocupa só mais 196,6 GB.
+
+## Versão do Sushi
+
+| versão | data | uso |
+|---|---|---|
+| **1.11.1** | 19/12 | **a versão desta campanha** |
+| 1.11.2 | 21/12 | não usar: um relato mostra o `serve` falhando em todo load com `FileExists` ([#1388](https://github.com/beamivalice/sushi/issues/1388)) |
+| 2.0.0-preview2 | 25/12 | pré-release: novo draft do 2.7bpw e nova política de cache de experts |
+
+- O #1388 foi fechado sem correção citada no relato. No início da campanha, procurar uma versão estável mais nova.
+- A 1.11.1 escolhe um bloco de prefill de 8192, que é 15 a 24% mais lento no M5 Max ([#1345](https://github.com/beamivalice/sushi/issues/1345)). Usar `--prefill-chunk-max 4096`.
+- Não usar `--loop`: ele corta o decode em 40 a 45% sem ganho de acerto ([#1145](https://github.com/beamivalice/sushi/issues/1145)).
+
+## Braços
+
+| braço | pack | memória para o modelo | viés do cache de experts |
+|---|---|---:|---|
+| 1.75 exato (`d175`) | 1 | 96 GiB | desligado |
+| 1.75 com mais memória (`d175m`) | 1 | 108 GiB | desligado |
+| 1.75 com viés (`d175b`) | 1 | a melhor das duas acima | 0,35, com perda de precisão |
+| 2.7 (`d270`) | 2 | a mesma do `d175b` | o escolhido na etapa 2 |
+
+Todos usam effort `high`, temperature 1.0, top_p 1.0, uma requisição por vez, `--no-vision`, `--prefill-chunk-max 4096` e DSpark ligado. O viés troca experts raros por experts que já estão na memória, então ele muda as respostas.
+
+**Referência:** o driver `t8k` (Flash-Next Swift 1.5 `IQ4_XS`, tabela n-gram `Q8_0`, Splash 1.8.2, `xhigh`) faz `T_turno` de 5,8 s, 119 tok/s e cold TTFT de 158 s a 128K. `T_turno` é a mediana do TTFT do `tool_turn` mais 512 tokens divididos pela mediana do decode quente.
+
+## Etapas
+
+| etapa | conteúdo | tempo |
+|---|---|---:|
+| 0 | disco, instalação, download do pack 1, hashes | depende da rede (332 GB) |
+| 1 | smoke do `d175`: load, 4K, uma tool call, memória | 20 min |
+| 2 | velocidade a 32K e 128K: `d175`, `d175m`, `d175b`, 2 boots cada | até 3 h |
+| 3 | estabilidade do melhor braço: 20 sessões de tool call, 10 respostas longas para achar loops | medir na etapa 1 |
+| 4 | pack 2: download, smoke e velocidade do `d270` | até 1h30, fora o download |
+| 5 | qualidade: os 100 problemas `lcb-hard` da [benchmark-standard-2026-12](../benchmark-standard-2026-12/plan.md) | medir com 10 problemas |
+
+A etapa 4 roda só se a etapa 2 passar. A etapa 5 roda no melhor braço que passar na etapa 3.
+
+## Regras de decisão (fixadas antes do run)
+
+Os limites de velocidade são uma escolha para uso sob demanda. Eles não vêm de medida.
+
+| regra | passa se |
+|---|---|
+| **Carga** | o modelo sobe e responde a 4K com a resposta certa |
+| **Memória** | swap Δ ≤ 0,5 GB e wired ≤ 118 GB em todo boot |
+| **Prefill** | cold TTFT ≤ 600 s a 128K |
+| **Decode** | decode quente ≥ 20 tok/s a 128K, com sampling |
+| **Turno** | `T_turno` ≤ 30 s a 128K |
+| **Loops** | zero loop em 10 respostas longas |
+| **Tool calls** | ≥ 19 de 20 sessões certas |
+| **Qualidade** | mais acertos que o `t8k` nos mesmos 100 problemas, com intervalo pareado de 95% acima de zero |
+
+- **Tudo passa:** propor ao usuário o DeepSeek como modelo sob demanda, com o custo em disco e o tempo por tarefa.
+- **"Qualidade" não separa:** o DeepSeek não ganha papel no rig, porque é mais lento que o driver.
+- **"Carga" ou "Memória" falha no pack 1:** parar. Propor ao usuário o ds4 ou o `IQ1_S` da ISTA.
+- **"Prefill" ou "Decode" falha em todos os braços:** parar antes da etapa 4, porque o pack 2 lê mais do SSD.
+- **`d175b` só vence se** o decode for ≥ 1,15 × o do melhor braço exato. Senão, fica o exato.
+
+## Execução
+
+Estado do rig em 26/12: macOS 26.6.2 (o Sushi pede 26.2), 1,0 TB livre, `iogpu.wired_limit_mb` em 124518, `sushi` não instalado.
+
+- **Disco:** o pack 1 ocupa 332,1 GB e o pack 2 mais 196,6 GB. Parar se o disco livre ficar abaixo de 300 GB.
+- **Instalação:** baixar `sushi-bin-macos-arm64.tar.gz` da [v1.11.1](https://github.com/beamivalice/sushi/releases/tag/v1.11.1) para `~/.local/opt/qwen38/sushi-v1.11.1/` e conferir o SHA-256 (`59a9bc77…f285`, 121,9 MB).
+- **Download com revisão fixa** (o `sushi pull` não documenta uma opção de revisão):
+
+  ```bash
+  uvx --from huggingface_hub hf download beamster/DeepSeek-V4.1-Flash-1214-Sushi-STQ-1.75bpw --revision 46af6eb13ef4033b1b698fcd4b743772dbb64562 --local-dir ~/.cache/local-llms/deepseek-1214-sushi-2026-12/stq-1.75bpw
+  ```
+
+- **Registro do peso:** antes do download, incluir a linha `testing` em `tools/scripts/rig-weights.tsv`, no PR que inicia a campanha.
+- **Servidor:** `127.0.0.1:12345`, sem acesso pela rede.
+- **Limite de wired:** o valor atual serve para o orçamento de 108 GiB (o Sushi pede ≥ 120000). Ele volta ao padrão no reboot, e só o usuário o define.
+- **Driver:** nenhum outro modelo cabe junto. Travar e descarregar o modelo no [painel do rig](http://mac-studio:4002/ui/) antes de cada fila. Nunca alterar `~/rig-drivers/`.
+- **KV cache:** o Sushi grava até 20 GB em `~/.sushi/kv-cache`. Medir e registrar.
+- **Registro:** cada linha tem `wall_start`, `wall_end`, `prompt_tokens`, `completion_tokens`, leitura do SSD e taxa de acerto do cache de experts.
+- **Parar e esperar o usuário se:** o swap crescer mais de 2 GB, o wired passar de 118 GB, houver kernel panic ou o rig não voltar ao estado inicial.
+
+Guia de flags: [usage.md do Sushi](https://github.com/beamivalice/sushi/blob/main/docs/usage.md).
+
+## Tasks
+
+- [ ] **1. Versão.** Procurar uma versão estável do Sushi com a correção do #1388. Se existir, trocar a versão neste plano antes do run.
+- [ ] **2. Scripts.** Incluir `sushi` no `install-runtime.sh`. Criar `scripts/serve-arm.sh`, `scripts/chain.sh` e `scripts/decide.py`, com testes para cada regra.
+- [ ] **3. Sonda.** Conferir que a `cache_probe` lê o TTFT, os tokens e o acerto do cache nas respostas do Sushi.
+- [ ] **4. Pré-voo.** Registrar o peso, instalar, baixar o pack 1 e conferir os hashes. Gravar `results/etapa0-preflight.md`.
+- [ ] **5. Filas.** Etapas 1 a 3. Escrever o tempo previsto da etapa 5 neste plano.
+- [ ] **6. Pack 2.** Etapa 4, se a regra permitir: baixar sem os arquivos `engram-*` e clonar os do pack 1.
+- [ ] **7. Qualidade.** Etapa 5, depois da lista de 100 problemas pronta.
+- [ ] **8. Resumo.** `results/summary.md`, estado dos pesos no TSV, `campaign.yaml` e `build.py`. Apagar pesos só com aprovação do usuário.
