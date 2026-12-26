@@ -1,0 +1,65 @@
+# Tools and helper scripts
+
+Every shared script of the repository. The text at the start of each file has its options. Run the commands from the root of
+the repository. The scripts of one campaign are in `bench/<campaign>/scripts/`.
+
+## Checks before a pull request
+
+| Command | Use |
+|---|---|
+| `python3 tools/ci/run_tests.py --changed origin/main` | run the test suites that your commits can reach; without `--changed`, every suite |
+| `python3 tools/ci/self_contained.py` | fail when a campaign uses a script of another campaign |
+| `uv run tools/campaigns/build.py --check` | validate the campaign manifests |
+| `uv run tools/reports/stack.py --check` | fail when the "Full stack" section of a report is stale |
+| `uv run tools/reports/drivers.py --check` | fail when the page or the tables of the official drivers are stale |
+
+The CI runs the same five commands. The secret scan is in the [main README](../README.md#secret-scanning).
+
+## Campaigns: `tools/campaigns/`
+
+| Script | Use |
+|---|---|
+| `campaign.py` | add an idea, open, change and close a campaign, list the stale ones. Start here |
+| `build.py` | validate the manifests, and write the tracker page |
+| `runtime.py` | measure the run time and the tokens that a campaign recorded |
+| `backfill.py` | write a draft manifest for an old campaign directory that has none |
+| `index.py`, `load.py`, `schema.py` | parts of `build.py`; do not run them |
+
+## Reports: `tools/reports/` and `tools/publish/`
+
+| Script | Use |
+|---|---|
+| `reports/stack.py` | write the "Full stack" section and the effort line of each report, from `stacks.yaml` |
+| `reports/drivers.py` | write the page and the tables of the official drivers, from `stacks.yaml` |
+| `reports/memory_after_load.py` | the memory that a model takes after the load, from the samples of the campaigns |
+| `artifacts_data.py` | write the data of `reports/artifacts.html` from the results of three campaigns |
+| `opencode_metrics.py`, `build_opencode_metrics.sh` | write `reports/opencode-metrics.html` from the OpenCode database of this Mac |
+| `publish/add-default-favicon.py`, `publish/fix-layout-arms.sh` | steps of the publish workflow; do not run them by hand |
+
+## The rig: `tools/scripts/`
+
+[docs/rig-operations.md](../docs/rig-operations.md) tells how to operate the rig, and which installer to run after a merge.
+
+| Path | Use |
+|---|---|
+| [`rig-drivers/`](scripts/rig-drivers/README.md) | the launchers of the official models and of the embedding service |
+| [`rig-panel/`](scripts/rig-panel/README.md) | the web page that starts, stops and changes the model |
+| [`rig-router/`](scripts/rig-router/README.md) | the one address of the apps, with its own panel |
+| `rig_weights_check.py` | compare the weights on the rig with their records; it deletes nothing |
+| `rig-weights.tsv` | the record of each weight outside the drivers |
+
+## Benchmark runner
+
+[`local-llm-bench-m4-32gb/`](local-llm-bench-m4-32gb/README.md) runs and grades the knowledge, code and tool-calling tests.
+
+## Older scripts
+
+Do not use them for new work. Closed campaigns and rollbacks need them.
+
+| Script | Why it stays |
+|---|---|
+| `scripts/serve-flashnext-splash.sh` | the older name of `rig-drivers/serve-flashnext.sh concise --text-only`; closed campaigns call it |
+| `scripts/serve-flashnext-daily-driver.sh` | the rollback driver of Flash-Next (mlx-serve, port 11234) |
+| `scripts/toggle-thinking.py` | changes the template of one Qwen3.6-27B pack in LM Studio, which the rig does not use now |
+
+`tools/tests/test_tools_readme.py` fails when a script is not in this page.

@@ -32,7 +32,8 @@ destination asks for (for example, the published reports and the `reports/index.
   one script. Add `campaign.yaml` in the first commit of the directory. An idea
   without a directory goes in `bench/backlog.yaml`.
 - **A script that more than one campaign uses** → `tools/`. See
-  [Campaigns are self-contained](#campaigns-are-self-contained).
+  [Campaigns are self-contained](#campaigns-are-self-contained). Look in [tools/README.md](tools/README.md) first: the script
+  can exist. Add a new one to that page.
 - **Every result record carries its time and its tokens.** Each record a driver
   script writes to `bench/<campaign>/results/` (one JSON file, or one JSONL
   line) has `wall_start` and `wall_end` in epoch seconds. A record that cannot
@@ -221,13 +222,33 @@ rig. Reproduce it, if lost, with `ssh-keygen -t ed25519` on the MacBook then
 `ssh-copy-id vitor@mac-studio`. Confirm with `ssh -o BatchMode=yes vitor@mac-studio hostname`
 (prints `macstudio`).
 
-Use this to start, stop and query the runtimes on the rig from the MacBook. The
+Use this to start, stop and query the runtimes on the rig from the MacBook.
+[docs/rig-operations.md](docs/rig-operations.md) lists the services, the ports and the panels. The
 rig serves one model at a time — 128 GB does not hold two 27B-class models at
 once — so switching model means stopping one runtime and starting another. The
 runtimes bind `0.0.0.0`, so their OpenAI (`/v1/chat/completions`) and Anthropic
 (`/v1/messages`) endpoints are reachable at `http://mac-studio:<port>` over the
 tailnet. Always confirm the live `model-id` with `curl http://mac-studio:<port>/v1/models`
 before pointing a harness at it; the port and quant change as arms come and go.
+
+### Share the rig
+
+The rig has one GPU and one large model at a time, and several sessions use it. These rules hold for a campaign, a test
+and a change of model.
+
+- **Look before you use it.** The command is in [See what runs](docs/rig-operations.md#see-what-runs). Look at the other sessions of
+  the Claude app too.
+- **While a measurement runs, do not change what runs on the rig:** load or stop no model, run no build, and send no
+  request to its model. This holds for a quality run too, because its records have times. To read a file is fine.
+- **Do not stop a model or a process that you did not start.** Ask the user. The model that runs can be the daily driver or a
+  part of a measurement.
+- **If you need the rig, ask the session that has it for a time.** It finishes its current measurement, pauses its queue and says
+  that the rig is free. It starts nothing until you give the rig back.
+- **Give the rig back as you found it:** the same slot on the same port and no other model. Say the new process number, because a
+  campaign that compares runs must record the change.
+- **Before a campaign:** unload the model in the model panel and lock it. If the campaign measures speed, stop the embedding
+  service with `~/rig-drivers/embed-service.sh stop`. **After it:** start the service, unlock the panel, and load
+  `flashnext-concise` there.
 
 ### Long work on the rig: a desktop session on the rig, not a headless agent
 
@@ -304,7 +325,7 @@ If a cache entry is lost, run `~/rig-drivers/link-cache.sh` on the rig. It write
 
 The model panel, `http://mac-studio:4002/ui/`, starts and stops the slots with these launchers
 ([tools/scripts/rig-panel/README.md](tools/scripts/rig-panel/README.md)). A new slot or port needs a change in its
-`config.yaml` too. Before a campaign, unload the model there and lock the panel.
+`config.yaml` too. Before a campaign, follow [Share the rig](#share-the-rig).
 
 ## Weights on the rig: folders and record
 
@@ -477,6 +498,12 @@ also has both sizes in its comparison table, not only in the full stack.
   and `docs/models/` for that version string.
 - Don't add a new top-level directory without a reason that none of the above
   cover.
+- **Before a pull request,** run the checks of [tools/README.md](tools/README.md#checks-before-a-pull-request). A failed `tests` check
+  does not block a merge on GitHub, so read it before you merge.
+- **The repository is public.** Write no key, no password, no e-mail address and no tailnet name. Write `<tailnet>` and the path of
+  the key file.
+- **A merge does not change the rig.** If it changes `tools/scripts/rig-*/`, say in the pull request which installer to run
+  ([After a merge](docs/rig-operations.md#after-a-merge)).
 - Write code and git messages in English, even when the conversation or the
   document being changed is in another language:
   - Code: identifiers, comments, docstrings, test names, and log and error
