@@ -212,6 +212,232 @@ def test_the_parts_of_the_panel_are_installed_only_with_the_expected_content(tmp
     assert (tmp_path / "s.plist").exists() and "run-db.sh" in (tmp_path / "s-db.plist").read_text()
 
 
+class Installed:
+    """A full installation of stand-in files in a temporary directory. `calls` lists each start of uv and of the Python of
+    a release, so it shows if an update installed or compiled a package."""
+
+    def __init__(self, tmp):
+        self.tmp, self.opt, self.src = tmp, tmp / "opt", stand_in_source(tmp)
+        python, uv = f'#!/bin/bash\necho "python $*" >> {tmp}/calls\n', tmp / "uv"
+        (tmp / "python").write_text(python)
+        uv.write_text(f"""#!/bin/bash
+echo "uv $*" >> {tmp}/calls
+[[ "$1" != venv ]] || {{ mkdir -p "${{@: -1}}/bin" && install -m 0755 {tmp}/python "${{@: -1}}/bin/python"; }}
+""")
+        uv.chmod(0o755)
+        self.env = {"ROUTER_ROOT": str(self.opt), "ROUTER_STATE": f"{tmp}/var", "ROUTER_PLIST": f"{tmp}/s.plist",
+                    "ROUTER_INSTALL_TEST": "1", "UV": str(uv), "ROUTER_TEST_UV_SHA256": hashlib.sha256(uv.read_bytes()).hexdigest()}
+        self.first = self.install()
+        self.old = self.active()
+
+    def install(self, *args, **env):
+        out = bash(self.src / "install.sh", *args, **{**self.env, **env})
+        assert out.returncode == 0, out.stderr
+        return out.stdout
+
+    def active(self):
+        return os.readlink(self.opt / "current")
+
+    def calls(self):
+        return (self.tmp / "calls").read_text().splitlines()
+
+    def change(self, name, old="", new="# changed\n"):
+        """Replace `old` in a file of the source, or add a line at its end."""
+        text = (self.src / name).read_text()
+        assert old in text
+        (self.src / name).write_text(text.replace(old, new, 1) if old else text + new)
+
+
+@pytest.fixture
+def installed(tmp_path):
+    return Installed(tmp_path)
+
+
+def tree(path):
+    return {str(f.relative_to(path)): (f.lstat().st_mode, f.lstat().st_mtime_ns, os.readlink(f) if f.is_symlink() else
+                                       f.read_bytes() if f.is_file() else None) for f in path.rglob("*")}
+
+
+@pytest.mark.mac
+def test_a_new_configuration_reuses_the_installed_packages(installed):
+    assert "full installation: there is no active release" in installed.first
+    before, calls = tree(installed.opt / installed.old), installed.calls()
+    shutil.rmtree(installed.tmp / "files")      # a download fails
+    (installed.tmp / "uv").unlink()
+    installed.change("config.yaml")
+    installed.change("run-router.sh")
+    assert f"fast update: copy the packages of {installed.old}" in installed.install()
+    assert installed.calls() == calls
+    assert installed.active() != installed.old and os.readlink(installed.opt / "previous") == installed.old
+    after = tree(installed.opt / "current/")
+    assert {k for k in before if before[k][2] != after[k][2]} == {"config.yaml", "run-router.sh"} and before.keys() == after.keys()
+    # The compiled files name the time of their source: with another time, Python compiles them again at each start.
+    packages = [k for k in before if k.startswith(("venv", "ui", "postgres", "query-engine"))]
+    assert packages and all(before[k] == after[k] for k in packages)
+    assert tree(installed.opt / installed.old) == before
+    assert not list((installed.opt / "releases").glob("*.partial"))
+
+
+@pytest.mark.mac
+def test_a_second_fast_update_starts_from_the_first(installed):
+    installed.change("config.yaml")
+    installed.install()
+    second = installed.active()
+    installed.change("config.yaml")
+    assert f"fast update: copy the packages of {second}" in installed.install()
+
+
+@pytest.mark.mac
+@pytest.mark.parametrize("name,old,new,reason", [
+    ("requirements.lock", "", "# changed\n", "requirements.lock changed"),
+    ("artifacts.tsv", "", "# changed\n", "artifacts.tsv changed"),
+    ("install.sh", "PYTHON=3.13.15", "PYTHON=3.13.16", "the Python version changed"),
+    ("install.sh", "\nBUILD=", "\nBUILD=9", "the build number changed")])
+def test_other_packages_need_a_full_installation(installed, name, old, new, reason):
+    calls = len(installed.calls())
+    installed.change(name, old, new)
+    assert f"full installation: {reason}" in installed.install()
+    assert any(c.startswith("uv pip sync") for c in installed.calls()[calls:]) and installed.active() != installed.old
+
+
+@pytest.mark.mac
+@pytest.mark.parametrize("missing,reason", [("build", "has no build file"), ("ui", "has no ui"),
+                                            ("venv/bin/python", "has no venv/bin/python")])
+def test_an_incomplete_release_is_not_reused(installed, missing, reason):
+    """The releases from before the fast update have no build file."""
+    path = installed.opt / installed.old / missing
+    shutil.rmtree(path) if path.is_dir() else path.unlink()
+    installed.change("config.yaml")
+    assert f"{installed.old} {reason}" in installed.install()
+    assert (installed.opt / "current" / missing).exists()
+
+
+@pytest.mark.mac
+@pytest.mark.parametrize("same", [True, False])
+def test_the_full_option_installs_the_packages_again(installed, same):
+    (installed.opt / installed.old / "ui/damaged").touch()
+    calls = len(installed.calls())
+    if not same:
+        installed.change("config.yaml")
+    assert "full installation: the option --full" in installed.install("--full")
+    assert any(c.startswith("uv pip sync") for c in installed.calls()[calls:])
+    assert (installed.active() == installed.old) is same and not (installed.opt / "current/ui/damaged").exists()
+    assert (installed.opt / "previous").is_symlink() is not same
+    assert {f.name for f in (installed.opt / "releases").iterdir()} == {Path(r).name for r in (installed.old, installed.active())}
+
+
+def outside(opt, release):
+    shutil.copytree(release, opt / "copy", symlinks=True)
+    (opt / "current").unlink()
+    (opt / "current").symlink_to("releases/../copy")
+
+
+def link(opt, release):
+    release.rename(opt / "copy")
+    release.symlink_to(opt / "copy")
+
+
+@pytest.mark.mac
+@pytest.mark.parametrize("damage", [
+    outside, link,
+    lambda opt, release: (release / "query-engine").chmod(0o775),
+    lambda opt, release: (release / "venv/bin").chmod(0o757),
+    lambda opt, release: subprocess.run(["/bin/chmod", "+a", "everyone allow write", release / "query-engine"], check=True),
+], ids=["outside", "link", "group", "others", "acl"])
+def test_a_release_that_another_account_can_change_is_not_reused(installed, damage):
+    damage(installed.opt, installed.opt / installed.old)
+    calls = len(installed.calls())
+    installed.change("config.yaml")
+    assert "another account can change" in installed.install()
+    assert any(c.startswith("uv pip sync") for c in installed.calls()[calls:])
+
+
+@pytest.mark.mac
+def test_only_a_release_of_root_is_reused(installed):
+    """Without ROUTER_INSTALL_TEST the owner must be root, and here it is the account of the test."""
+    installed.change("config.yaml")
+    out = bash(installed.src / "install.sh", "--print", **{**installed.env, "ROUTER_INSTALL_TEST": ""})
+    assert out.returncode == 67 and "another account can change" in out.stderr
+
+
+@pytest.mark.mac
+def test_an_update_does_not_give_an_old_release_to_root(installed):
+    """A release that another account changed must not look like one of root after an update."""
+    (installed.opt / installed.old / "query-engine").chmod(0o775)
+    installed.change("config.yaml")
+    out = installed.install()
+    assert (installed.opt / installed.old / "query-engine").stat().st_mode & 0o777 == 0o775
+    assert not re.search(rf"chown -R \S+ .*({installed.opt}|{installed.opt}/releases|{installed.old})( |$)", out, re.M)
+    assert re.search(rf"chown -R root:wheel .*{installed.active()}( |$)", out, re.M)
+
+
+@pytest.mark.mac
+def test_print_shows_the_fast_update_and_changes_nothing(installed):
+    installed.change("config.yaml")
+    before = tree(installed.opt)
+    out = installed.install("--print")
+    assert "fast update: copy the packages of" in out and "+ cp -c -R -p" in out
+    assert "+ download" not in out and "pip sync" not in out
+    assert "full installation: the option --full" in installed.install("--print", "--full")
+    assert tree(installed.opt) == before
+
+
+@pytest.mark.mac
+def test_the_same_version_is_kept(installed):
+    calls = installed.calls()
+    assert f"kept: {installed.opt}/{installed.old}" in installed.install()
+    assert installed.calls() == calls and installed.active() == installed.old
+
+
+@pytest.mark.mac
+def test_rollback_after_a_fast_update(installed):
+    old = (installed.src / "config.yaml").read_text()
+    installed.change("config.yaml")
+    installed.install()
+    new = installed.active()
+    installed.install("rollback")
+    assert (installed.active(), os.readlink(installed.opt / "previous")) == (installed.old, new)
+    assert (installed.opt / "current/config.yaml").read_text() == old
+
+
+@pytest.mark.mac
+def test_rollback_refuses_a_release_that_another_account_can_change(installed):
+    installed.change("config.yaml")
+    installed.install()
+    new = installed.active()
+    (installed.opt / installed.old / "query-engine").chmod(0o775)
+    out = bash(installed.src / "install.sh", "rollback", **installed.env)
+    assert out.returncode == 67 and "another account can change" in out.stderr
+    assert installed.active() == new and "launchctl" not in out.stdout      # the service continues
+
+
+@pytest.mark.mac
+@pytest.mark.parametrize("args", [[], ["--full"], ["--print"], ["rollback"]], ids=" ".join)
+@pytest.mark.parametrize("shared", [".", "releases", "python/bin"])
+def test_a_shared_directory_that_another_account_can_change_stops_the_script(installed, shared, args):
+    """Another account could replace a release, or the Python that every release uses, after the check of its files."""
+    installed.change("config.yaml")
+    installed.install()
+    installed.change("config.yaml")
+    (installed.opt / "python/bin").mkdir()
+    (installed.opt / shared).chmod(0o775)
+    before, calls = tree(installed.opt), installed.calls()
+    out = bash(installed.src / "install.sh", *args, **installed.env)
+    assert out.returncode == 67 and "another account can change" in out.stderr and "launchctl" not in out.stdout
+    assert tree(installed.opt) == before and installed.calls() == calls
+
+
+BUILDS = {1: "886a597feb6a802b55f453c8b9b28d511808cf481b554873042577f07c528f1b"}      # build number: SHA-256 of build_packages() in install.sh
+
+
+def test_a_change_of_the_build_steps_has_a_new_build_number():
+    """Without a new number, an update keeps packages that the old steps made."""
+    text = (SRC / "install.sh").read_text()
+    number = int(re.search(r"^BUILD=(\d+)", text, re.M)[1])
+    steps = hashlib.sha256(re.search(r"^build_packages\(\) \{.*?^\}$", text, re.M | re.S)[0].encode()).hexdigest()
+    assert BUILDS.get(number) == steps, f"increase BUILD in install.sh, then write the new number with {steps} in BUILDS"
+
+
 def test_the_pins_belong_to_the_version_of_the_lock():
     pins = audit.artifacts((SRC / "artifacts.tsv").read_text())
     version = audit.locked((SRC / "requirements.lock").read_text())["litellm"][0]
