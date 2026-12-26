@@ -2,6 +2,10 @@ id: deepseek-v4-flash
 title: DeepSeek-V4-Flash on the rig - MLX, GGUF quants and the ds4 engine
 status: done
 track: model-eval
+topics:
+- new-model
+- engine
+- quantization
 created: '2026-05-29'
 started: '2026-05-29'
 finished: '2026-08-16'
@@ -13,7 +17,7 @@ models: [deepseek-v4-flash]
 runtimes: [mlx-lm, llama.cpp, ds4]
 machine: rig
 metrics:
-- {name: decode speed, value: 33.6, unit: tok/s, context: "0731 checkpoint on ds4, non-thinking, 2048-token generation; llama.cpp 2.24.0 baseline 10.3 tok/s"}
+- {name: decode, value: 33.6, unit: tok/s, context: "0731 checkpoint on ds4, non-thinking, 2048-token generation; llama.cpp 2.24.0 baseline 10.3 tok/s"}
 - {name: jdhodges tool-calling, value: 97.5, unit: '%', context: "39/40, 0731 on ds4, thinking off, temp 0"}
 - {name: HumanEval, value: 90, unit: '%', context: "90/100, 0731 on ds4, thinking off; baseline UD-Q2_K_XL 95%"}
 - {name: LiveCodeBench v6, value: 78, unit: '%', context: "n=50, 0731 on ds4, thinking high, 0 HTTP-500; llama.cpp baseline had 12 of 50"}

@@ -2,6 +2,9 @@ id: nemochonk-omlx089-2026-12
 title: oMLX 0.8.9 against 0.8.8 on NemoChonk-Nano
 status: done
 track: runtime
+topics:
+- engine
+- speed
 created: '2026-12-26'
 started: '2026-12-26'
 finished: '2026-12-26'

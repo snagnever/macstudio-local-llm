@@ -14,6 +14,7 @@ id: c1
 title: "T: one"
 status: running
 track: runtime
+topics: [speed]
 created: '2026-12-01'
 started: '2026-12-02'
 question: Does it work?
@@ -29,6 +30,7 @@ ideas:
 - id: idea-a
   title: Idea A
   track: runtime
+  topics: [speed]
   created: '2026-12-01'
   question: 'A: yes?'
   models:
@@ -39,6 +41,7 @@ ideas:
 - id: idea-b
   title: Idea B
   track: harness
+  topics: [speed]
   created: '2026-12-01'
   question: B?
 """
@@ -99,6 +102,9 @@ def commit(root: Path, monkeypatch, when: str) -> None:
         subprocess.run([*git, *args], check=True)
 
 
+WAITS = "waiting_for: [user]\nnext_step: Approve it\n"
+
+
 # --- set_field ---
 
 def test_set_field_replaces_a_value_and_keeps_the_other_lines():
@@ -125,25 +131,25 @@ def test_set_field_keeps_special_characters(value):
 # --- idea ---
 
 def test_idea_adds_an_item_to_the_backlog_and_updates_the_board(repo):
-    assert run(repo, "idea", "idea-c", "--title", "Idea C", "--track", "runtime",
+    assert run(repo, "idea", "idea-c", "--title", "Idea C", "--track", "runtime", "--topics", "speed",
                "--question", "C: why?", "--models", "m1", "m2", "--notes", "N") == 0
     text = (repo / "bench" / "backlog.yaml").read_text()
     assert text.startswith(BACKLOG)
     item = yaml.safe_load(text)["ideas"][-1]
-    assert item == {"id": "idea-c", "title": "Idea C", "track": "runtime", "created": "2026-12-26",
+    assert item == {"id": "idea-c", "title": "Idea C", "track": "runtime", "topics": ["speed"], "created": "2026-12-26",
                     "question": "C: why?", "models": ["m1", "m2"], "notes": "N"}
     assert board(repo)["idea-c"] == "idea"
 
 
 def test_idea_starts_an_empty_backlog(repo):
     (repo / "bench" / "backlog.yaml").write_text("ideas: []\n")
-    assert run(repo, "idea", "idea-c", "--title", "C", "--track", "runtime", "--question", "C?") == 0
+    assert run(repo, "idea", "idea-c", "--title", "C", "--track", "runtime", "--topics", "speed", "--question", "C?") == 0
     assert ideas(repo) == ["idea-c"]
 
 
 def test_idea_with_the_id_of_a_campaign_changes_nothing(repo, capsys):
     before = snapshot(repo)
-    assert run(repo, "idea", "c1", "--title", "C", "--track", "runtime", "--question", "C?") == 1
+    assert run(repo, "idea", "c1", "--title", "C", "--track", "runtime", "--topics", "speed", "--question", "C?") == 1
     assert snapshot(repo) == before
     assert "duplicate id" in capsys.readouterr().err
 
@@ -151,15 +157,23 @@ def test_idea_with_the_id_of_a_campaign_changes_nothing(repo, capsys):
 # --- new ---
 
 def test_new_creates_the_directory_the_plan_and_the_manifest(repo):
-    assert run(repo, "new", "c2-2026-12", "--title", "Two", "--track", "harness",
+    assert run(repo, "new", "c2-2026-12", "--title", "Two", "--track", "harness", "--topics", "speed",
                "--question", "Q?", "--models", "m1", "--machine", "rig") == 0
     data = manifest(repo, "c2-2026-12")
     assert (data["id"], data["status"], data["created"]) == ("c2-2026-12", "proposed", "2026-12-26")
     assert data["links"]["plans"] == ["plan.md"]
     assert data["machine"] == "rig"
+    assert (data["waiting_for"], data["next_step"]) == (["scripts"], "Write the plan and the scripts")
     plan = (repo / "bench" / "c2-2026-12" / "plan.md").read_text()
     assert plan.startswith("> Current status: see [campaign.yaml](campaign.yaml).\n")
     assert board(repo)["c2-2026-12"] == "proposed"
+
+
+def test_new_takes_what_the_campaign_waits_for(repo):
+    assert run(repo, "new", "c2", "--title", "T", "--track", "runtime", "--topics", "speed", "--question", "Q?",
+               "--waiting-for", "user", "install", "--next-step", "Approve the download") == 0
+    assert manifest(repo, "c2")["waiting_for"] == ["user", "install"]
+    assert manifest(repo, "c2")["next_step"] == "Approve the download"
 
 
 def test_new_from_an_idea_copies_its_fields_and_removes_only_that_idea(repo):
@@ -192,25 +206,25 @@ def test_new_without_a_required_field_changes_nothing(repo, capsys):
     assert run(repo, "new", "c2", "--title", "Two") == 1
     assert snapshot(repo) == before
     assert not (repo / "bench" / "c2").exists()
-    assert "--track, --question" in capsys.readouterr().err
+    assert "--track, --topics, --question" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("cid", ["../x", "a/b", "Upper", ""])
 def test_new_refuses_an_id_that_is_not_a_directory_name(repo, cid):
     before = snapshot(repo)
-    assert run(repo, "new", cid, "--title", "T", "--track", "runtime", "--question", "Q?") == 1
+    assert run(repo, "new", cid, "--title", "T", "--track", "runtime", "--topics", "speed", "--question", "Q?") == 1
     assert snapshot(repo) == before
 
 
 def test_new_refuses_a_directory_that_exists(repo):
     before = snapshot(repo)
-    assert run(repo, "new", "c1", "--title", "T", "--track", "runtime", "--question", "Q?") == 1
+    assert run(repo, "new", "c1", "--title", "T", "--track", "runtime", "--topics", "speed", "--question", "Q?") == 1
     assert snapshot(repo) == before
 
 
 def test_new_removes_the_new_directory_when_the_build_fails(repo):
     (repo / "bench" / "broken").mkdir()     # no manifest: the build reports an error
-    assert run(repo, "new", "c2", "--title", "T", "--track", "runtime", "--question", "Q?") == 1
+    assert run(repo, "new", "c2", "--title", "T", "--track", "runtime", "--topics", "speed", "--question", "Q?") == 1
     assert not (repo / "bench" / "c2").exists()
 
 
@@ -218,14 +232,47 @@ def test_new_removes_the_new_directory_when_the_build_fails(repo):
 
 def test_status_running_sets_started_when_it_is_empty(repo):
     path = repo / "bench" / "c1" / "campaign.yaml"
-    path.write_text(MANIFEST.replace("running", "approved").replace("'2026-12-02'", "null"))
+    path.write_text(MANIFEST.replace("running", "approved").replace("'2026-12-02'", "null") + WAITS)
     assert run(repo, "status", "c1", "running") == 0
     assert (manifest(repo)["status"], manifest(repo)["started"]) == ("running", "2026-12-26")
     assert board(repo)["c1"] == "running"
 
 
+def test_status_running_clears_what_the_campaign_waited_for(repo):
+    path = repo / "bench" / "c1" / "campaign.yaml"
+    path.write_text(MANIFEST.replace("running", "approved") + WAITS)
+    assert run(repo, "status", "c1", "running") == 0
+    assert (manifest(repo)["waiting_for"], manifest(repo)["next_step"]) == ([], None)
+
+
+def test_status_running_adds_no_empty_field(repo):
+    assert run(repo, "status", "c1", "running") == 0
+    assert "waiting_for" not in manifest(repo) and "next_step" not in manifest(repo)
+
+
+def test_status_blocked_needs_what_the_campaign_waits_for(repo, capsys):
+    before = snapshot(repo)
+    assert run(repo, "status", "c1", "blocked") == 1
+    assert snapshot(repo) == before
+    assert "next_step" in capsys.readouterr().err
+
+
+def test_status_approved_can_wait_for_nothing(repo):
+    path = repo / "bench" / "c1" / "campaign.yaml"
+    path.write_text(MANIFEST.replace("running", "proposed") + WAITS)
+    assert run(repo, "status", "c1", "approved", "--waiting-for", "--next-step", "Run the queue") == 0
+    assert (manifest(repo)["waiting_for"], manifest(repo)["next_step"]) == ([], "Run the queue")
+
+
+def test_status_approved_says_when_the_campaign_still_waits_for_the_user(repo, capsys):
+    path = repo / "bench" / "c1" / "campaign.yaml"
+    path.write_text(MANIFEST.replace("running", "proposed") + WAITS)
+    assert run(repo, "status", "c1", "approved") == 0
+    assert "still waits for the user" in capsys.readouterr().out
+
+
 def test_status_keeps_a_started_date(repo):
-    assert run(repo, "status", "c1", "blocked") == 0
+    assert run(repo, "status", "c1", "blocked", "--waiting-for", "install", "--next-step", "N") == 0
     assert (manifest(repo)["status"], manifest(repo)["started"]) == ("blocked", "2026-12-02")
 
 
@@ -246,7 +293,7 @@ def test_status_sends_done_and_abandoned_to_close(repo, capsys, status):
 
 
 def test_status_superseded_records_the_later_campaign(repo):
-    assert run(repo, "new", "c2", "--title", "T", "--track", "runtime", "--question", "Q?") == 0
+    assert run(repo, "new", "c2", "--title", "T", "--track", "runtime", "--topics", "speed", "--question", "Q?") == 0
     assert run(repo, "status", "c1", "superseded", "--superseded-by", "c2") == 0
     assert manifest(repo)["superseded_by"] == "c2"
 
@@ -271,8 +318,16 @@ def test_close_sets_the_status_the_verdict_and_the_measures(repo):
     assert (data["status"], data["verdict"]) == ("done", "Yes: it works")
     assert data["finished"] == "2026-12-11"
     assert (data["compute_hours"], data["tokens_out"]) == (1.0, 7)
+    assert "waiting_for" not in data
     assert "# keep this comment" in (repo / "bench" / "c1" / "campaign.yaml").read_text()
     assert board(repo)["c1"] == "done"
+
+
+def test_close_clears_what_the_campaign_waited_for(repo):
+    path = repo / "bench" / "c1" / "campaign.yaml"
+    path.write_text(MANIFEST.replace("running", "blocked") + WAITS)
+    assert run(repo, "close", "c1", "--abandoned", "--verdict", "No time") == 0
+    assert (manifest(repo)["waiting_for"], manifest(repo)["next_step"]) == ([], None)
 
 
 def test_close_without_a_verdict_changes_nothing(repo, capsys):
@@ -342,7 +397,7 @@ def test_stale_leaves_out_a_campaign_with_a_recent_result(repo, capsys):
 
 def test_stale_leaves_out_a_campaign_that_is_not_running(repo, capsys):
     path = repo / "bench" / "c1" / "campaign.yaml"
-    path.write_text(MANIFEST.replace("status: running", "status: blocked"))
+    path.write_text(MANIFEST.replace("status: running", "status: blocked") + WAITS)
     assert run(repo, "stale") == 0
     assert "c1" not in capsys.readouterr().out
 

@@ -2,6 +2,8 @@ id: flashnext-concurrency-2026-10
 title: 'Flash-Next concurrency: two or more agents on one driver'
 status: done
 track: flash-next
+topics:
+- concurrency
 created: '2026-10-17'
 started: '2026-10-17'
 finished: '2026-10-18'
@@ -17,19 +19,19 @@ runtimes:
 - mlx-serve-26.10.1
 machine: rig
 metrics:
-- name: worst-stream T_turno ratio
+- name: worst-stream T_turn ratio
   value: 1.76
   unit: x
   context: N=2, 32K, against one stream alone
-- name: worst-stream T_turno ratio
+- name: worst-stream T_turn ratio
   value: 1.94
   unit: x
   context: N=2, 128K, against one stream alone
-- name: worst-stream T_turno ratio
+- name: worst-stream T_turn ratio
   value: 2.37
   unit: x
   context: N=3, 32K, against one stream alone
-- name: worst-stream T_turno ratio
+- name: worst-stream T_turn ratio
   value: 3.85
   unit: x
   context: N=4, 128K, against one stream alone

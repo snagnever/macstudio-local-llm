@@ -2,6 +2,8 @@ ideas:
 - id: qwen4-swift-fixed-weights
   title: Swift-Qwen4-35B-A3B again, with corrected weights
   track: model-eval
+  topics:
+  - less-thinking
   created: '2026-12-16'
   question: When UkisAI publishes weights with the trained MoE blocks, does Swift-Qwen4-35B-A3B at effort xhigh use fewer thinking tokens than the base at xhigh without losing quality?
   models:
@@ -17,6 +19,9 @@ ideas:
 - id: muse-glimmer-15-splash19
   title: Muse Glimmer 1.5 30B on Splash 1.9.x
   track: model-eval
+  topics:
+  - new-model
+  - agents
   created: '2026-12-21'
   question: Does Muse Glimmer 1.5 30B INT4-Q4_K on Splash 1.9.x qualify as a coding-agent model on the rig?
   models:
@@ -31,6 +36,8 @@ ideas:
 - id: harness-updates-2026-12
   title: Harness updates of December 2026 against the rig
   track: harness
+  topics:
+  - agents
   created: '2026-12-21'
   question: Do Claude Code 2.1.353, OpenCode 2.6.6, Pi 1.10.0 and dsh 0.3.0-rc.4 still work with Splash on the rig?
   references:
@@ -40,6 +47,8 @@ ideas:
 - id: mlx-serve-26126-rollback
   title: mlx-serve 26.12.6 as the rollback runtime
   track: runtime
+  topics:
+  - engine
   created: '2026-12-21'
   question: Can mlx-serve 26.12.6 replace 26.10.3 as the rollback runtime without the high SSD writes of issue 1439?
   runtimes:
@@ -52,6 +61,9 @@ ideas:
 - id: deepswe-pilot
   title: DeepSWE v1.1 as the main coding-agent test
   track: cross-model
+  topics:
+  - test-method
+  - agents
   created: '2026-12-23'
   question: Does a fixed subset of 30 to 40 DeepSWE v1.1 tasks run on the rig and separate the Flash-Next driver (Swift 1.5) from Qwen4-35B-A3B?
   models:
@@ -65,6 +77,9 @@ ideas:
 - id: tau-text-ptbr
   title: tau-bench 2.0 text tasks in Portuguese
   track: model-eval
+  topics:
+  - test-method
+  - agents
   created: '2026-12-23'
   question: Do the 150 Portuguese text tasks of tau-bench 2.0 separate models that all score 20 of 20 on the tool-call probe, and do they show the language leak of Qwen4?
   models:
@@ -76,6 +91,9 @@ ideas:
 - id: longctx-mrcr-oolong
   title: MRCR 8-needle and OOLONG-real for long context
   track: cross-model
+  topics:
+  - test-method
+  - long-context
   created: '2026-12-23'
   question: Do MRCR with 8 needles and OOLONG-real separate arms that all score 8 of 8 on the current long-context probe at 128K and 256K?
   models:
@@ -88,6 +106,9 @@ ideas:
 - id: hle-diamond-text
   title: HLE-Diamond text sample in place of GPQA
   track: model-eval
+  topics:
+  - test-method
+  - quality
   created: '2026-12-23'
   question: Does a text-only sample of HLE-Diamond separate models that all score 40 to 46 of 50 on GPQA?
   models:
@@ -100,6 +121,9 @@ ideas:
 - id: terminal-bench-41-cpu
   title: Terminal-Bench 4.1, CPU-only tasks, for finalists
   track: cross-model
+  topics:
+  - test-method
+  - agents
   created: '2026-12-23'
   question: Does Terminal-Bench 4.1 separate two finalists that tie on Terminal-Bench 2.1, in a run time the rig can afford?
   models:
@@ -112,6 +136,8 @@ ideas:
 - id: official-slots-speed
   title: Prefill and decode speed of every official slot, one protocol
   track: model-eval
+  topics:
+  - speed
   created: '2026-12-24'
   question: What are the cold prefill and the decode speed of each official slot at 32K, 128K and 256K, on the engine of the slot?
   models:
@@ -129,6 +155,9 @@ ideas:
 - id: nemochonk-uncensored-concise-pack
   title: Another uncensored pack with reduced thinking for NemoChonk slot 3/uc
   track: model-eval
+  topics:
+  - uncensored
+  - less-thinking
   created: '2026-12-25'
   question: Is there an uncensored NemoChonk-Nano pack with reduced thinking that passes the slot 3/uc rules on the rig, with at most 10 fewer right answers of 264 than the base?
   models:
@@ -143,6 +172,8 @@ ideas:
 - id: gemma4-e2b-neural-engine
   title: Gemma 4 E2B on the Neural Engine, beside the daily driver
   track: runtime
+  topics:
+  - side-model
   created: '2026-12-26'
   question: Does a tiny text model on the Neural Engine answer at a useful speed while the daily driver generates, with a decode loss of at most 5% on the driver?
   models:

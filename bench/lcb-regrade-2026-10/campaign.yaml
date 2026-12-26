@@ -2,6 +2,9 @@ id: lcb-regrade-2026-10
 title: LiveCodeBench regrade with the fixed runner
 status: done
 track: cross-model
+topics:
+- test-method
+- quality
 created: '2026-10-14'
 started: '2026-10-14'
 finished: '2026-10-14'
@@ -23,9 +26,9 @@ runtimes: []
 machine: rig
 metrics:
 - {name: answers flipped fail to pass, value: 96, unit: answers, context: "0 flipped pass to fail; 60 NameError, 36 Errno 7"}
-- {name: LiveCodeBench score, value: 88, unit: '%', context: "qwen3.6-27b, regraded from 62%, 50 questions"}
-- {name: LiveCodeBench score, value: 84, unit: '%', context: "qwen3-coder-next, regraded from 56%, 50 questions"}
-- {name: LiveCodeBench score, value: 82, unit: '%', context: "qwen3.6-35b-a3b at 6bit, regraded from 54%, 50 questions"}
+- {name: LiveCodeBench v6, value: 88, unit: '%', context: "qwen3.6-27b, regraded from 62%, 50 questions"}
+- {name: LiveCodeBench v6, value: 84, unit: '%', context: "qwen3-coder-next, regraded from 56%, 50 questions"}
+- {name: LiveCodeBench v6, value: 82, unit: '%', context: "qwen3.6-35b-a3b at 6bit, regraded from 54%, 50 questions"}
 links:
   plans:
   - plan.md

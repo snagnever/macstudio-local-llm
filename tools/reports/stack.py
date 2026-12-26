@@ -232,11 +232,12 @@ def render(doc: str, page: dict, catalog: dict) -> str:
 
 def problems(data: dict, reports: Path) -> list[str]:
     """Pages of reports/ that are neither listed nor excused, and entries with no page or missing fields."""
-    pages, excused = data["pages"], data["without_stack"]
+    pages, excused, absent_ok = data["pages"], data["without_stack"], data.get("not_tracked") or {}
+    lists = [set(pages), set(excused), set(absent_ok)]
     names = {p.name for p in reports.glob("*.html")}
-    out = [f"{n}: add it to pages in {DATA.name}, or to without_stack with a reason" for n in sorted(names - set(pages) - set(excused))]
+    out = [f"{n}: add it to pages in {DATA.name}, or to without_stack with a reason" for n in sorted(names.difference(*lists))]
     out += [f"{n}: listed in {DATA.name}, not in reports/" for n in sorted((set(pages) | set(excused)) - names)]
-    out += [f"{n}: in pages and in without_stack" for n in sorted(set(pages) & set(excused))]
+    out += [f"{n}: in more than one list" for n in sorted(set().union(*lists)) if sum(n in x for x in lists) > 1]
     out += [f"weights {k}: put quotes around rev" for k, w in data["catalog"]["weights"].items() if not isinstance(w.get("rev", ""), str)]
     models = data["catalog"].get("models", {})
     for key, w in data["catalog"]["weights"].items():

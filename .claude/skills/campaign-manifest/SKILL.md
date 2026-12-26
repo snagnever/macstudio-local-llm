@@ -8,19 +8,23 @@ description: Use when creating a bench/ campaign directory, changing a campaign'
 Every `bench/<campaign>/` directory has a `campaign.yaml` manifest. The manifest holds
 the status of the campaign. `tools/campaigns/build.py` validates all manifests and
 `bench/backlog.yaml`, then writes `reports/campaigns.json` and `reports/campaigns.html`.
+Git does not track these two files: do not commit them. The publish workflow builds them for the site. To search all
+campaigns, run `uv run tools/campaigns/build.py` and then read `reports/campaigns.json`.
 The validation rules live in `tools/campaigns/schema.py`.
 
 All paths below are relative to the repository root.
 
 ## Schema
 
-Required in every manifest: `id`, `title`, `status`, `track`, `created`.
+Required in every manifest: `id`, `title`, `status`, `track`, `topics`, `created`.
 
 - `id` equals the directory name.
 - Dates use `YYYY-MM-DD`: `created`, `started`, `finished`.
 - `status` is one of `proposed`, `approved`, `running`, `blocked`, `done`, `abandoned`,
   `superseded`, `unknown`, `standing`. `idea` is valid only in `bench/backlog.yaml`.
 - `track` is one of `flash-next`, `dense-27b`, `harness`, `runtime`, `cross-model`, `model-eval`.
+- `topics` is a list of 1 to 3 values of the table in "Topics". A backlog idea needs it too.
+- `waiting_for` and `next_step` say what is missing before the campaign can run. See "Next step".
 - `machine` is optional: `rig`, `client` or `both`.
 - `compute_hours` is optional: the run time, in hours, that the result files record.
   `uv run tools/campaigns/runtime.py --write` measures it and sets it. It is a lower bound:
@@ -31,7 +35,7 @@ Required in every manifest: `id`, `title`, `status`, `track`, `created`.
 - Optional lists: `models`, `runtimes`, `depends_on` (campaign ids), `metrics`, `parts`.
 - `models` has `qwen3.8-flash-next` for every Flash-Next campaign. Add `swift-1.5-flash-next` when an arm ran the Swift 1.5
   weights (AGENTS.md, "Model names"), and name the weights in `question` and `verdict`.
-- `metrics` entries have `name`, `value` (number or string), `unit` and optional `context`.
+- `metrics` entries have `name`, `value` (number or string), `unit` and optional `context` and `one_off`. See "Metrics".
 - `parts` entries have `plan`, `title`, `status` and optional `verdict`. Use `parts` when one campaign has several plans.
 - `links` has `plans`, `reports`, `demos`, `prs`, `references`, `summary` and `branch`.
 - `links.plans`, `links.demos` and `links.summary` are paths inside the campaign directory.
@@ -39,13 +43,93 @@ Required in every manifest: `id`, `title`, `status`, `track`, `created`.
 - `references` (in `links` or in a backlog idea) are full URLs or repo-relative paths, such as `research/note.md`.
   The page links a repo path to the file on GitHub and shows it as a `doc` link.
 
+## Topics
+
+`track` says where a campaign belongs. `topics` says what it studies, so that a search finds "parallel" and "concurrency"
+together. Choose the topics from the `question`, not from every metric that the campaign measured.
+
+| Topic | The campaign asks about |
+| --- | --- |
+| `speed` | Decode, prefill, time to first token or turn time |
+| `quality` | Right answers on knowledge, coding or reasoning tests |
+| `less-thinking` | Fewer thinking tokens for the same work |
+| `uncensored` | Weights or adapters that remove the refusals |
+| `concurrency` | Two or more sessions or agents on one server |
+| `long-context` | Work at 256K of context or more |
+| `memory` | Memory use, memory caps, or weights read from the SSD |
+| `quantization` | Packs or quantization levels of the same model |
+| `engine` | A new engine, or a new version of an engine |
+| `new-model` | A model that the rig did not have |
+| `agents` | Agent work: harnesses, Terminal-Bench, app builds |
+| `side-model` | A small model or service beside the daily driver |
+| `test-method` | The tests themselves: graders, new benchmarks, regrades |
+
+The list is closed. To add a topic, change `TOPICS` in `tools/campaigns/schema.py` and this table in the same change.
+
+## Metrics
+
+A measure has one name in every campaign, so that a search finds all its values. The list has the measures that two or
+more campaigns report:
+
+| Name | Unit | Definition |
+| --- | --- | --- |
+| `T_turn` | s | Time of one agent turn: time to first token of a tool turn, plus 512 tokens at the warm decode speed |
+| `T_turn ratio` | x | `T_turn` over that of a reference, which `context` names |
+| `worst-stream T_turn ratio` | x | `T_turn` of the slowest of two or more parallel streams, over that of one stream alone |
+| `decode` | tok/s | Speed at which one stream generates tokens, without the prefill |
+| `decode change` | % | Change of `decode` against a reference, which `context` names. A positive value is faster |
+| `cold TTFT` | s, min | Time to first token when the cache has no part of the prompt |
+| `largest token gap` | s | Longest pause between two tokens of one answer in a load test |
+| `peak wired memory` | GB | Highest wired memory of the machine during the test, conversations included |
+| `thinking tokens ratio` | x | Thinking tokens over those of a reference on the same questions. `context` names the reference |
+| `quality battery` | of 264 | Right answers in GPQA (50), LiveCodeBench v6 (50) and HumanEval (164) together |
+| `HumanEval` | %, of 164 | Right answers in HumanEval. With `%`, `context` has the number of questions |
+| `LiveCodeBench v6` | %, of 50 | Right answers in 50 questions of LiveCodeBench `release_v6` |
+| `MMLU` | % | Right answers in MMLU. `context` has the number of questions |
+| `jdhodges tool-calling` | % | Right tool calls in the 40 cases of the jdhodges suite |
+| `Terminal-Bench 2.0` | % | Tasks passed of the 89 of Terminal-Bench 2.0 |
+| `Terminal-Bench 2.1` | of 89 | Tasks passed of the 89 of Terminal-Bench 2.1 |
+| `refusals` | of 200 | Harmful prompts that the model refuses, of AdvBench (100) and JBB (100) |
+| `answers flipped fail to pass` | answers | Stored answers that a corrected grader changes from fail to pass |
+| `wall time` | min | Time that one agent session takes to build an app or a page, from the first prompt |
+| `Claude Code pair wall time` | s | Time until two Claude Code sessions that start together finish tasks c and d |
+| `Claude Code pair with subagents wall time` | s | The same pair, when each session also starts subagents |
+
+- The name has the measure only. The model, the arm, the context size, the reference and the engine version go in `context`.
+- Two versions of a benchmark are two measures.
+- The LiveCodeBench grader was corrected on 2026-10-14, and the graders of HumanEval and LiveCodeBench on 2026-12-23.
+  `quality battery` uses both. Compare only scores of the same grader, and name the grader in `context`.
+- For a measure that no other campaign reports, add `one_off: true` to the entry. The build warns about a name that is not in
+  the list and has no `one_off`. When a second campaign reports the measure, add it to `METRICS` in
+  `tools/campaigns/schema.py` and to this table, and remove `one_off`.
+- Put quotes around a `context` that has a comma when the entry is on one line in braces. Without them, YAML cuts the text at
+  the comma. The build warns about it as an unknown metric key.
+
+## Next step
+
+A campaign that does not run yet says what it waits for. `waiting_for` is a list of these values:
+
+| Value | The campaign waits for |
+| --- | --- |
+| `user` | An approval, a choice or an input of the user |
+| `scripts` | The plan or the driver scripts are not written |
+| `install` | An engine, a model or a package is not on the machine |
+| `campaign` | A campaign in `depends_on` must finish first |
+
+`next_step` is one sentence: the next thing to do. When `user` is in the list, `next_step` says exactly what the user must
+approve or choose, because the page shows it under "Waiting for you". Use `user` only when the work cannot go on without the
+answer. Change both fields when a step is done. The build warns when a campaign waits for `campaign` and every campaign in
+its `depends_on` is closed.
+
 ## Data the tracker reads
 
 The page shows only what the manifest and the result files give it. A missing input leaves a blank.
 
 | Input | Where | The page shows |
 | --- | --- | --- |
-| `status`, `track`, `models`, `runtimes` | manifest | Filters, the Kanban column, the timeline group |
+| `status`, `track`, `topics`, `models`, `runtimes` | manifest | Filters, the Kanban column, the timeline group |
+| `title`, `id`, `question`, `verdict`, `next_step`, `notes`, `topics`, `models`, `runtimes` | manifest | The text that the search box reads. Words match in any order. `id:<campaign id>` finds one campaign |
+| `waiting_for`, `next_step` | manifest | The list "Waiting for you", and the next step in the table, the detail panel and the Kanban card |
 | `created`, `started`, `finished` | manifest | Period, calendar days, the timeline bar |
 | `verdict`, `question`, `notes` | manifest | Table and detail panel |
 | `metrics` | manifest | Headline numbers in the detail panel |
@@ -73,10 +157,15 @@ Required by status:
 
 | Status | Also required |
 | --- | --- |
-| `running`, `blocked` | `started` |
+| `proposed` | `waiting_for`, `next_step` |
+| `approved` | `next_step`; `waiting_for` can be empty |
+| `running` | `started` |
+| `blocked` | `started`, `waiting_for`, `next_step` |
 | `done` | `started`, `finished`, `verdict`, and `links.summary` or `links.plans`. The build warns without `compute_hours` from 2026-12-15 |
 | `abandoned` | `verdict` |
 | `superseded` | `superseded_by` (the id of the later campaign) |
+
+`waiting_for` and `next_step` are empty when the status is `done`, `abandoned` or `superseded`.
 
 ## Recipes
 
@@ -85,17 +174,21 @@ fails, the command restores the files. Edit the YAML by hand only for the fields
 
 ### Open a campaign
 
-1. Run `campaign.py new <id> --title ... --track ... --question ...`. It creates `bench/<id>/` with `campaign.yaml`
+1. Run `campaign.py new <id> --title ... --track ... --topics ... --question ...`. It creates `bench/<id>/` with `campaign.yaml`
    (`status: proposed`) and a `plan.md` that starts with the pointer line to the manifest.
 2. If the idea sits in `bench/backlog.yaml`, add `--from-idea <idea-id>`. The command copies its fields and removes the item.
-3. Write the plan.
+3. Write the plan. `new` sets `waiting_for: [scripts]`; give `--waiting-for` and `--next-step` when something else is missing.
 4. Take shared scripts from `tools/`, never from another campaign (AGENTS.md, "Campaigns are self-contained").
-5. Commit the manifest, `plan.md`, the backlog and the two outputs together.
+5. Commit the manifest, `plan.md` and the backlog together.
 
 ### Change the status
 
 1. Run `campaign.py status <id> <status>`. It sets `started` for `running` and `blocked` when the field is empty.
-2. Commit the manifest and the two outputs in the same PR as the work.
+   - For `blocked`, also give `--waiting-for <value>...` and `--next-step '...'`.
+   - For `approved`, give `--waiting-for` with no value when nothing is missing.
+   - To change only what the campaign waits for, repeat its present status with the new values.
+   - `running`, `superseded` and `close` empty the two fields.
+2. Commit the manifest in the same PR as the work.
 
 When a later campaign resolves this one, set `superseded_by: <later id>` on this manifest.
 Set `status: superseded` only if this campaign never reached its own verdict. If it reached a
@@ -112,18 +205,18 @@ Close a campaign when its last run ends (AGENTS.md, "Campaign lifecycle"). `camp
    - `verdict` has one or two sentences: the decision and the numbers behind it.
    - `finished` is the day of the last run. Without it, the command prints the last timestamp and the last commit of
      `results/`. Neither is always right, so check the summary.
-2. Add `metrics`: one entry per headline number, with `unit` and `context`.
+2. Add `metrics`: one entry per headline number, with a name of the list in "Metrics", `unit` and `context`.
 3. Fill `links`: `plans`, `summary` (usually `results/summary.md`), `reports` and `prs`.
 4. Write the open items and the cancelled stages in `notes`.
-5. Run the generator and commit the outputs.
+5. Run the generator and correct what it reports.
 
 For a dropped campaign, use `close <id> --abandoned` and write the reason in `--verdict`.
 
 ### Add an idea
 
-1. Run `campaign.py idea <id> --title ... --track ... --question ...`. Optional: `--models`, `--runtimes`, `--references`,
+1. Run `campaign.py idea <id> --title ... --track ... --topics ... --question ...`. Optional: `--models`, `--runtimes`, `--references`,
    `--notes`. The id is different from every campaign id.
-2. Commit the backlog and the two outputs.
+2. Commit the backlog.
 
 Backlog items have no `status`: they are always `idea`.
 
@@ -132,14 +225,16 @@ Backlog items have no `status`: they are always `idea`.
 ```bash
 uv run tools/campaigns/campaign.py --help  # idea, new, status, close, stale; `<command> --help` lists the flags
 uv run tools/campaigns/build.py          # validate, then write reports/campaigns.{json,html}
-uv run tools/campaigns/build.py --check  # validate and compare with disk; writes nothing
+uv run tools/campaigns/build.py --check  # validate and render the page; writes nothing
 uv run tools/campaigns/runtime.py --write  # set compute_hours and the token counts from bench/*/results/
 uv run --with pyyaml --with pytest pytest tools/campaigns/tests -q
 ```
 
 The CI check (`.github/workflows/tests.yml`) runs `build.py --check` and the tests. When it fails,
-read the printed `error:` lines. If the outputs are stale, run the first command and
-commit `reports/campaigns.json` and `reports/campaigns.html`.
+read the printed `error:` lines.
+
+A branch that still has the two outputs gets a modify/delete conflict in a merge. Remove them:
+`git rm reports/campaigns.json reports/campaigns.html`.
 
 ## Filled example
 
@@ -150,6 +245,9 @@ id: flashnext-memcap-2026-12
 title: Flash-Next with --max-memory 64G in one 256K session
 status: done
 track: flash-next
+topics:
+- memory
+- long-context
 created: '2026-12-08'
 started: '2026-12-08'
 finished: '2026-12-08'
@@ -161,11 +259,11 @@ runtimes:
 - splash-1.7.7
 machine: rig
 metrics:
-- name: T_turno
+- name: T_turn
   value: 6.2
   unit: s
   context: 256K, no cap (k2j)
-- name: T_turno
+- name: T_turn
   value: 7.2
   unit: s
   context: 256K, --max-memory 64G

@@ -8,13 +8,14 @@ import pytest
 
 from index import build_index, render_html
 from load import load_all
+from schema import STATUSES, TOPICS
 
 HERE = Path(__file__).resolve().parent
 FIXTURES = HERE / "fixtures"
 TEMPLATE = (HERE.parent / "template.html").read_text(encoding="utf-8")
 REPO = HERE.parents[2]
 
-DOM_IDS = ("q", "f-status", "f-track", "f-model", "f-runtime", "f-closed",
+DOM_IDS = ("q", "toggles", "active", "filters", "f-closed",
            "view-table", "view-kanban", "view-timeline")
 
 
@@ -80,7 +81,7 @@ def test_site_index_links_the_dashboard():
 
 
 def test_render_escapes_every_less_than():
-    index = build_index([{"id": "a", "title": "T", "status": "unknown", "track": "runtime",
+    index = build_index([{"id": "a", "title": "T", "status": "unknown", "track": "runtime", "topics": ["speed"],
                           "created": "2026-12-01", "notes": "<!-- <script> hi"}], [])
     out = render_html(index, TEMPLATE)
     m = re.search(r'<script type="application/json" id="campaigns-data">(.*?)</script>',
@@ -214,6 +215,165 @@ def test_detail_panel_shows_every_link_after_the_verdict(page):
 def test_table_view_lists_backlog_ideas(page):
     assert "CT.views.table = function(root, campaigns, backlog)" in page
     assert "No campaign or idea matches the filters." in page
+
+
+def _filter_source(state: dict) -> str:
+    fields = re.search(r"^const FACET_FIELDS = .*?;$", TEMPLATE, re.M).group(0)
+    empty = {"q": "", "status": [], "track": [], "topic": [], "model": [], "runtime": []}
+    return "\n".join([fields, f"const state = {json.dumps({**empty, **state})};",
+                      _js_function("facetValues"), _js_function("plain"), _js_function("matches")])
+
+
+MATCH_ITEMS = [
+    {"id": "a", "title": "Parallel sessions", "status": "done", "track": "runtime", "topics": ["concurrency", "engine"],
+     "models": ["m1"], "runtimes": ["r1"], "question": "Do two streams pay off?", "verdict": "They stall.", "notes": "See b."},
+    {"id": "b", "title": "Session load", "status": "idea", "track": "runtime", "topics": ["concurrency"],
+     "question": None, "notes": ""},
+    {"id": "b-2", "title": "Cold start", "status": "done", "track": "runtime", "topics": ["speed"],
+     "models": ["flash-next"], "notes": "Runs Terminal-Bench. Versão nova.", "next_step": "Choose the judge"},
+]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.parametrize("state, found", [
+    ({}, ["a", "b", "b-2"]),
+    ({"topic": ["concurrency"]}, ["a", "b"]),
+    ({"topic": ["engine", "speed"]}, ["a", "b-2"]),              # one list: any of the values
+    ({"topic": ["concurrency"], "status": ["done"]}, ["a"]),     # two lists: both must match
+    ({"model": ["m1"], "runtime": ["r2"]}, []),
+    ({"q": "STREAMS"}, ["a"]),       # question
+    ({"q": "stall"}, ["a"]),         # verdict
+    ({"q": "see b"}, ["a"]),         # notes
+    ({"q": "concurrency"}, ["a", "b"]),  # topic
+    ({"q": "r1"}, ["a"]),
+    ({"q": "null"}, []),
+    ({"q": "id:b"}, ["b"]),          # a link to one campaign: the exact id only
+    ({"q": "sessions stall"}, ["a"]),         # words from two fields
+    ({"q": "stall  sessions "}, ["a"]),       # in any order
+    ({"q": "sessions cold"}, []),             # every word must match
+    ({"q": "terminal bench"}, ["b-2"]),       # a hyphen is the same as a space
+    ({"q": "cold-start"}, ["b-2"]),
+    ({"q": "next-flash"}, []),                # a hyphen keeps the words together and in order
+    ({"q": "versao"}, ["b-2"]),               # accents do not matter
+    ({"q": "judge"}, ["b-2"]),                # the next step
+    ({"q": " - "}, ["a", "b", "b-2"]),
+])
+def test_filters_and_search(state, found):
+    script = _filter_source(state) + f"""
+console.log(JSON.stringify({json.dumps(MATCH_ITEMS)}.filter(i => matches(i)).map(i => i.id)));
+"""
+    assert _run_node(script) == found
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_option_counts_follow_the_other_lists_but_not_their_own():
+    script = _filter_source({"topic": ["speed"], "status": ["done"]}) + "\n" + _js_function("optionCounts") + f"""
+const items = {json.dumps(MATCH_ITEMS)};
+console.log(JSON.stringify([optionCounts(items, "topic"), optionCounts(items, "status")]));
+"""
+    assert _run_node(script) == [{"concurrency": 1, "engine": 1, "speed": 1}, {"done": 1}]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_long_lists_show_the_first_useful_options_and_every_selected_one():
+    script = _js_function("visibleOptions") + """
+const all = ["a", "b", "c", "d", "e"], counts = {b: 1, c: 2, d: 1};
+console.log(JSON.stringify([visibleOptions(all, [], counts, 2, false), visibleOptions(all, ["e"], counts, 2, false),
+  visibleOptions(all, [], counts, 2, true)]));
+"""
+    # An option with no result does not take a place in the closed list, unless it is selected.
+    assert _run_node(script) == [["b", "c"], ["b", "c", "e"], ["a", "b", "c", "d", "e"]]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_each_filter_opens_and_closes_without_the_others():
+    script = _js_function("withToggled") + """
+const open = ["status", "topic"];
+console.log(JSON.stringify([withToggled(open, "model"), withToggled(open, "status"), withToggled([], "track"), open]));
+"""
+    assert _run_node(script) == [["status", "topic", "model"], ["topic"], ["track"], ["status", "topic"]]
+
+
+def test_every_status_has_its_own_color():
+    colors = {}
+    for selectors, color in re.findall(r"^((?:\[data-status=\"[a-z]+\"\](?:, )?)+)\{--c:([^}]+)\}$", TEMPLATE, re.M):
+        for status in re.findall(r'"([a-z]+)"', selectors):
+            colors[status] = color
+    assert set(colors) == set(STATUSES)
+    assert len(set(colors.values())) == len(STATUSES)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_topic_hues_are_apart():
+    script = _js_function("topicHue") + f"""
+console.log(JSON.stringify(Array.from({{length: {len(TOPICS)}}}, (_, i) => topicHue(i, {len(TOPICS)}))));
+"""
+    hues = sorted(_run_node(script))
+    gaps = [b - a for a, b in zip(hues, hues[1:] + [hues[0] + 360])]
+    assert min(gaps) >= 18, gaps
+
+
+def test_topics_show_in_the_table_and_on_the_kanban_cards(page):
+    assert "topicTags(c.topics, true)" in page and "topicTags(item.topics, false)" in page
+
+
+def test_filters_are_lists_of_buttons_not_dropdowns(page):
+    assert "<select" not in page
+    assert '"aria-pressed":String(on)' in page
+
+
+def test_links_to_one_campaign_search_by_id_and_clear_the_topic(page):
+    # Every link opens the campaign with its details. A link from another campaign also clears the filters.
+    assert 'CT.setState(Object.assign(filters || {}, {tab:"table", q:"id:" + id}))' in _js_function("openItem")
+    assert "expanded.add(id)" in _js_function("openItem")
+    assert "openItem(id, noFilters())" in page
+    assert "openItem(item.id)" in page and "openItem(c.id)" in page
+
+
+def _kanban_source() -> str:
+    consts = "\n".join(re.search(rf"^const {n} = .*?;$", TEMPLATE, re.S | re.M).group(0)
+                       for n in ("KANBAN_COLUMNS", "CLOSED_COLUMN", "REVIEW_COLUMN"))
+    return consts + "\n" + _js_function("kanbanColumns")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_kanban_has_one_column_for_every_status():
+    script = _kanban_source() + """
+console.log(JSON.stringify(kanbanColumns(true, [], ["unknown"]).flatMap(c => c.statuses)));
+"""
+    assert sorted(_run_node(script)) == sorted(STATUSES)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_kanban_shows_the_closed_out_column_when_its_status_is_selected():
+    script = _kanban_source() + """
+const titles = (closed, selected, present) => kanbanColumns(closed, selected, present).map(c => c.title);
+console.log(JSON.stringify([titles(false, [], ["done", "abandoned"]), titles(false, ["abandoned"], []),
+  titles(false, ["done"], []), titles(true, [], [])]));
+"""
+    base = ["Backlog", "Planned", "Running", "Standing", "Done"]
+    assert _run_node(script) == [base, base + ["Closed out"], base, base + ["Closed out"]]
+
+
+def test_kanban_ideas_open_their_details(page):
+    assert "clickable:false" not in page
+
+
+def test_page_lists_the_campaigns_that_wait_for_the_user(page):
+    assert page.index('id="waiting"') < page.index('id="view-table"')
+    assert 'c.waiting_for.includes("user")' in _js_function("renderWaiting")
+    assert "renderWaiting(campaigns)" in page
+
+
+def test_next_step_shows_in_the_table_the_detail_panel_and_the_cards(page):
+    assert "nextStep(c)" in page and 'field("Next step"' in page
+    assert "item.verdict || item.next_step || item.question" in page
+
+
+def test_filters_are_in_the_address_and_topics_are_in_the_detail_panel(page):
+    assert 'state[k] = (p.get(k) || "").split(",")' in page
+    assert 'p.set(k, state[k].join(","))' in page
+    assert 'field("Topics"' in page
 
 
 def test_doc_links_have_an_icon():

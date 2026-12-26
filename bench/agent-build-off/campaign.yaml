@@ -2,6 +2,8 @@ id: agent-build-off
 title: 'Agent build-off: five stacks, one brief, one 3D game'
 status: done
 track: harness
+topics:
+- agents
 created: '2026-09-07'
 started: '2026-09-07'
 finished: '2026-09-08'
@@ -19,7 +21,7 @@ metrics:
 - {name: wall time, value: 67, unit: min, context: codex-astra}
 - {name: wall time, value: 90, unit: min, context: opencode-qwen38}
 - {name: wall time, value: 144, unit: min, context: claude-qwen38 (snapshot at extraction)}
-- {name: wall time, value: 682.33, unit: min, context: opencode-qwen38-superpowers (raw clock, includes a 9h13m sleep)}
+- {name: wall time, value: 682.33, unit: min, context: "opencode-qwen38-superpowers (raw clock, includes a 9h13m sleep)"}
 links:
   plans:
   - plan.md

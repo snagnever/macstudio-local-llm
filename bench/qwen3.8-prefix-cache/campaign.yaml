@@ -2,6 +2,10 @@ id: qwen3.8-prefix-cache
 title: 'Qwen3.8-27B: prefix cache, speculative prefill and runtimes on the M4 Max'
 status: done
 track: dense-27b
+topics:
+- engine
+- speed
+- quantization
 created: '2026-08-21'
 started: '2026-08-21'
 finished: '2026-08-28'
@@ -18,10 +22,10 @@ runtimes:
 - mtplx
 machine: rig
 metrics:
-- {name: decode at 262K, value: 15.4, unit: tok/s, context: oMLX arm L}
-- {name: decode at 262K, value: 14.2, unit: tok/s, context: mlx-dspark arm S}
-- {name: decode at 262K, value: 6.1, unit: tok/s, context: MTPLX arm V}
-- {name: cold TTFT change with SpecPrefill, value: -55, unit: '%', context: "arms M/N, but warm cache hit 0%"}
+- {name: decode, value: 15.4, unit: tok/s, context: "262K, oMLX arm L"}
+- {name: decode, value: 14.2, unit: tok/s, context: "262K, mlx-dspark arm S"}
+- {name: decode, value: 6.1, unit: tok/s, context: "262K, MTPLX arm V"}
+- {name: cold TTFT change, value: -55, unit: '%', context: "with SpecPrefill, arms M/N, but warm cache hit 0%", one_off: true}
 links:
   plans:
   - plan-runtime-refresh.md

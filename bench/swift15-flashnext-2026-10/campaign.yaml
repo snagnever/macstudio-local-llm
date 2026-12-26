@@ -2,6 +2,9 @@ id: swift15-flashnext-2026-10
 title: Swift 1.5 against iQ-MLX-4.7bpw on Flash-Next with explicit reasoning
 status: done
 track: flash-next
+topics:
+- less-thinking
+- quality
 created: '2026-10-10'
 started: '2026-10-10'
 finished: '2026-10-11'
@@ -17,11 +20,11 @@ runtimes:
 - mlx-serve-26.10.1
 machine: rig
 metrics:
-- name: T_turno
+- name: T_turn
   value: 7.9
   unit: s
   context: Swift 1.5, 32K, 3 reps
-- name: T_turno
+- name: T_turn
   value: 8.6
   unit: s
   context: Swift 1.5, 128K, 3 reps

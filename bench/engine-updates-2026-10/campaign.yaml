@@ -2,6 +2,9 @@ id: engine-updates-2026-10
 title: Updated engines for Flash-Next and Qwen3.8-27B against mlx-serve 26.10.1
 status: done
 track: runtime
+topics:
+- engine
+- speed
 created: '2026-10-07'
 started: '2026-10-07'
 finished: '2026-10-27'
@@ -13,10 +16,10 @@ models: [qwen3.8-flash-next, qwen3.8-27b]
 runtimes: [mlx-serve-26.10.1, omlx-0.7.0, mtplx-2.12.2, mlx-dspark-0.20.3, ds4]
 machine: rig
 metrics:
-- {name: T_turno, value: 8.2, unit: s, context: "32K, n2 (Flash-Next, mlx-serve 26.10.1)"}
-- {name: T_turno, value: 8.8, unit: s, context: "128K, n2 (Flash-Next, mlx-serve 26.10.1)"}
-- {name: T_turno, value: 18.0, unit: s, context: "32K, o27 (Qwen3.8-27B, oMLX 0.7.0)"}
-- {name: T_turno, value: 29.8, unit: s, context: "128K, o27 (Qwen3.8-27B, oMLX 0.7.0)"}
+- {name: T_turn, value: 8.2, unit: s, context: "32K, n2 (Flash-Next, mlx-serve 26.10.1)"}
+- {name: T_turn, value: 8.8, unit: s, context: "128K, n2 (Flash-Next, mlx-serve 26.10.1)"}
+- {name: T_turn, value: 18.0, unit: s, context: "32K, o27 (Qwen3.8-27B, oMLX 0.7.0)"}
+- {name: T_turn, value: 29.8, unit: s, context: "128K, o27 (Qwen3.8-27B, oMLX 0.7.0)"}
 links:
   plans:
   - plan.md

@@ -2,6 +2,8 @@ id: minicpm5-2b-support-2026-09
 title: MiniCPM5-2B as a parallel support model for Flash-Next
 status: done
 track: model-eval
+topics:
+- side-model
 created: '2026-09-15'
 started: '2026-09-15'
 finished: '2026-09-17'
@@ -18,22 +20,26 @@ runtimes:
 - optiq
 machine: rig
 metrics:
-- name: driver T_turno loss
+- name: driver T_turn loss
   value: 42.8
   unit: '%'
   context: s1 (MiniCPM5-2B), 32K, continuous load
-- name: driver T_turno loss
+  one_off: true
+- name: driver T_turn loss
   value: 31.1
   unit: '%'
   context: s1, 128K, continuous load
-- name: driver T_turno loss
+  one_off: true
+- name: driver T_turn loss
   value: 49.7
   unit: '%'
   context: s1, 256K, continuous load
-- name: driver T_turno loss
+  one_off: true
+- name: driver T_turn loss
   value: 12.4
   unit: '%'
   context: s1, 32K, one short turn each second
+  one_off: true
 links:
   plans:
   - plan-tuning.md

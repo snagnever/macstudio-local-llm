@@ -2,6 +2,9 @@ id: degeneration
 title: DeepSeek-V4-Flash 2-bit degeneration - sampling and quantization studies
 status: done
 track: model-eval
+topics:
+- quantization
+- quality
 created: '2026-05-31'
 started: '2026-05-31'
 finished: '2026-05-31'
@@ -11,9 +14,9 @@ models: [deepseek-v4-flash, qwen3.6-35b-a3b]
 runtimes: [mlx-lm]
 machine: rig
 metrics:
-- {name: loop rate, value: 40-50, unit: '%', context: "trigger prompt, DeepSeek-V4-Flash 2-bit DQ, plain temp 0.6, 8 seeds per cell"}
-- {name: loop rate with XTC, value: 87, unit: '%', context: "same trigger prompt, 8 real seeds per cell"}
-- {name: loops on Qwen controls, value: 0, unit: 'of 48', context: "Qwen3.6-35B-A3B 6-bit and 8-bit, same prompts, harness and runtime"}
+- {name: loop rate, value: 40-50, unit: '%', context: "trigger prompt, DeepSeek-V4-Flash 2-bit DQ, plain temp 0.6, 8 seeds per cell", one_off: true}
+- {name: loop rate, value: 87, unit: '%', context: "with XTC, same trigger prompt, 8 real seeds per cell", one_off: true}
+- {name: loops on Qwen controls, value: 0, unit: 'of 48', context: "Qwen3.6-35B-A3B 6-bit and 8-bit, same prompts, harness and runtime", one_off: true}
 links:
   plans:
   - plan-degeneration-sampling.md
