@@ -1,5 +1,5 @@
 id: benchmark-standard-2026-12
-title: Choose the standard benchmarks of the repository (tool-eval-bench, LiveCodeBench hard, SWE-sweep)
+title: Choose the standard benchmarks of the repository (tool-eval-bench, LiveCodeBench hard, DeepSWE pilot)
 status: proposed
 track: cross-model
 topics:
@@ -7,12 +7,12 @@ topics:
 created: '2026-12-26'
 started: null
 finished: null
-question: Which of tool-eval-bench, 100 hard LiveCodeBench v6 problems and SWE-sweep separate the Flash-Next driver (Swift 1.5) from Qwen4-35B-A3B, repeat with low noise and fit in one night, so that they can replace the saturated 264-question battery?
+question: Which of tool-eval-bench and 100 hard LiveCodeBench v6 problems separate the Flash-Next driver (Swift 1.5) from Qwen4-35B-A3B, repeat with low noise and fit in one night, so that they can replace the saturated 264-question battery? Do 3 DeepSWE v1.1 tasks run on the rig, and how long does each one take?
 verdict: ''
 waiting_for:
 - scripts
 - install
-next_step: Add --lcb-difficulty hard to bench2.py and record the list of 100 problems. The SWE-sweep stage waits for a public license or for a decision of the user.
+next_step: Add --lcb-difficulty hard to bench2.py and record the list of 100 problems. The DeepSWE pilot needs Pier, newer than 0.3.0.
 models: [qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b]
 runtimes: [splash-1.8.2]
 machine: rig
@@ -30,9 +30,10 @@ links:
   - bench/battery-regrade-2026-12/results/regrade-summary.md
   - https://github.com/SeraphimSerapis/tool-eval-bench
   - https://huggingface.co/datasets/livecodebench/code_generation_lite
+  - https://github.com/datacurve-ai/deep-swe
+  - https://deepswe.datacurve.ai/blog/deepswe-v1-1
   - https://github.com/facebookresearch/swe-sweep
-  - https://arxiv.org/abs/2611.35250
 depends_on: [battery-regrade-2026-12]
 superseded_by: null
 parts: []
-notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea lcb-hard-100. The plan is written; the scripts are not, and nothing was installed or run. The license file of SWE-sweep allows only the review of the paper, so its stage waits for a public license or for a decision of the user.'
+notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea lcb-hard-100. The plan is written; the scripts are not, and nothing was installed or run. Changed on 2026-12-26 with the approval of the user, before any run: the SWE-sweep stage is out, because its license allows only the review of the paper and its best published score is 12.9%, too low to separate two local models. The pilot of the backlog idea deepswe-pilot (3 tasks) replaces it. A full DeepSWE run is a separate idea, to add if the pilot works.'

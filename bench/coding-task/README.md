@@ -1,5 +1,7 @@
 # Coding task — qualitative app-build benchmark
 
+> Current status: see [campaign.yaml](campaign.yaml). Superseded on 2026-12-26 by [harness-matrix](../harness-matrix/plan.md): put new artifacts there.
+
 Each subdirectory is a small "task manager" app produced by a different local model
 when given roughly the same product brief. Use these to compare each model's
 **actual coding output** (architecture choices, code clarity, completeness, bugs)
@@ -32,4 +34,4 @@ The Next.js app's `node_modules/` and `.next/` are intentionally **not** checked
 - **Robustness**: empty input, duplicate tasks, refresh persistence.
 - **Accessibility / UX polish**: keyboard handling, focus, semantics.
 
-Add new subdirectories here when running the same brief against more models.
+This directory is closed. The artifacts of new models go to [harness-matrix](../harness-matrix/plan.md).

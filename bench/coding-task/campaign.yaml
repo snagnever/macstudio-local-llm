@@ -1,6 +1,6 @@
 id: coding-task
 title: Coding task, qualitative app-build benchmark
-status: standing
+status: superseded
 track: cross-model
 topics:
 - agents
@@ -24,6 +24,6 @@ links:
   branch: null
   references: []
 depends_on: []
-superseded_by: null
+superseded_by: harness-matrix
 parts: []
-notes: ''
+notes: 'Superseded on 2026-12-26 by a decision of the user. Two models built the app in July 2026, no run came after, and no verdict was written. The two apps stay here as a record. A new artifact of a harness and a model goes to harness-matrix.'

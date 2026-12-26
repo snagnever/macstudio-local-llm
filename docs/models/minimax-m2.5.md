@@ -38,7 +38,7 @@ Every candidate must answer a question we'd act on; ranked by the value of that 
 
 | Rank | Quant | Size | Question it answers | Verdict |
 |---|---|---|---|---|
-| 1 | **UD-Q3_K_XL** | 101.3 GB | How much quality is static Q3_K_S costing? (Unsloth: UD quants "perform much better") | **Test** — downloading on rig 2026-07-06. ⚠ Fits at ctx 32k (~124 GB peak) but NOT at 60k — run at 32k |
+| 1 | **UD-Q3_K_XL** | 101.3 GB | How much quality is static Q3_K_S costing? (Unsloth: UD quants "perform much better") | **Dropped on 2026-12-26**, no result. ⚠ Fits at ctx 32k (~124 GB peak) but NOT at 60k — run at 32k |
 | 2 | **UD-IQ2_M** | 78.2 GB | Only option under the 80 GB pairing line: co-resident models, ~50 GB free (possibly enough for **local Docker T-Bench**), ~20% faster decode. Is 2-bit quality acceptable? | ✅ **TESTED 2026-07-07 — GO, preferred quant.** Cleared the gate: jdhodges 92.5%, Veerman 83.3%, HE 94%, **LCB 76%** (>Q3_K_S's 68%/72% before the 2026-10-14 regrade; Q3_K_S is now 74%/78%, IQ2_M not regradable), ~43 t/s, 78.2 GB. No 2-bit collapse (unlike DeepSeek). See [Quality benchmarks](#quality-benchmarks-measured) |
 | 3 | UD-Q2_K_XL | 85.9 GB | Is 2-bit viable if IQ2_M *narrowly* fails? (slightly better 2-bit, but over the pairing line → sole-model, so no ops upside) | Hold as fallback; download only if triggered |
 | 4 | UD-IQ3_XXS | 93.3 GB | Comfortable 60k-ctx ops at ≈Q3_K_S quality (~5 GB more headroom → ~119 GB peak at 60k vs 124) | Hold — only if long-ctx becomes a real workload. Caveat: i-quants decode slower on Metal |
@@ -46,7 +46,7 @@ Every candidate must answer a question we'd act on; ranked by the value of that 
 | 6 | Q3_K_M | 109.3 GB | Nothing — 109 + ~23 GB > 128 GB, doesn't fit at ctx 32k | Skip |
 | 7 | TQ1_0 / IQ1_S / IQ1_M | 56–68 GB | Nothing — 1-bit is below the code/agentic floor (2-bit already collapsed on DeepSeek) | Skip |
 
-Sequencing: T-Bench (Q3_K_S) ✅ done; **#2 UD-IQ2_M ✅ done (GO)**. Protocol per candidate: jdhodges gate (≥85%) → HumanEval → LCB subset, kill on first failure. #1 asks "does quality go up enough to matter"; #2 asked "does quality stay acceptable given the operational wins" → **yes**. **Next: #1 UD-Q3_K_XL** quality-ceiling test, then re-run T-Bench on IQ2_M (co-resident / local-Docker experiment now that it's under the 80 GB line).
+Sequencing: T-Bench (Q3_K_S) ✅ done; **#2 UD-IQ2_M ✅ done (GO)**. Protocol per candidate: jdhodges gate (≥85%) → HumanEval → LCB subset, kill on first failure. #1 asks "does quality go up enough to matter"; #2 asked "does quality stay acceptable given the operational wins" → **yes**. The #1 UD-Q3_K_XL quality-ceiling test was dropped on 2026-12-26. Still open: re-run T-Bench on IQ2_M (co-resident / local-Docker experiment now that it's under the 80 GB line).
 
 ## Architecture & spec notes
 - 256-expert MoE, 8 active per token, 62 layers, **no MLA** — so no exposure to the mlx-lm MLA cache-leak class of bugs that hit DeepSeek-V4-Flash; its MLX failure is a different (driver-level) mechanism.
@@ -116,7 +116,7 @@ Failure profile: **57 `AgentTimeoutError`**, 2 `RuntimeError`, 7 graded-zero. Th
 - **Re-test triggers (MLX):** Apple macOS/GPU-driver update, or an MLX/LM Studio release changing the Metal allocation pattern. Until then do not re-test MLX.
 - **2026-07-06 — LCB v6 68%→72% (ctx-recovery; 74%→78% after the 2026-10-14 regrade); Terminal-Bench NO-GO (memory).** LCB done (34/50 raw at 32k; reran the 5 truncations at 60k → +2 → 36/50 = 72%). Terminal-Bench can't run locally (98.69 GB model + Docker > 128 GB); the fix is a **remote Docker host** hitting the rig's LM Studio over the LAN (setup validated — see [M4 notes § Terminal-Bench path forward](../../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md)).
 - **2026-07-07 — UD-IQ2_M: ✅ GO, preferred quant.** Hard 2-bit gate cleared (jdhodges 92.5%); **beats Q3_K_S on the code axis** (LCB 76% vs 68% @32k / 72% @60k — unverified after the 2026-10-14 regrade, Veerman 83.3% vs 75%, HE 94% tie), −2.5 pp jdhodges, at 78.2 GB (−20) and ~43 t/s (+17%). No 2-bit collapse. Also corrected the context-cliff model: it's **memory-bound** (moves 64k→128k on the lighter quant), but ~60k stays the operational ceiling (real gen above it swap-thrashes).
-- **Remaining work:** **#1 UD-Q3_K_XL** quality-ceiling test (rerun cheap signals + T-Bench — does it lift the 25.8% floor?); **re-run Terminal-Bench on IQ2_M** now that co-residency / local-Docker is viable under 80 GB; MMLU knowledge tail (still not run, either quant); optional KV-quant experiment (held — GUI-config only); Docker-host migration off the MBP; then charts + potential `lm-studio-reference.md` lineup slot. Terminal-Bench (Q3_K_S) ✅ **done (25.8%)**.
+- **Remaining work:** (the #1 UD-Q3_K_XL quality-ceiling test was dropped on 2026-12-26) **re-run Terminal-Bench on IQ2_M** now that co-residency / local-Docker is viable under 80 GB; MMLU knowledge tail (still not run, either quant); optional KV-quant experiment (held — GUI-config only); Docker-host migration off the MBP; then charts + potential `lm-studio-reference.md` lineup slot. Terminal-Bench (Q3_K_S) ✅ **done (25.8%)**.
 
 Plans: [2026-07-03-minimax-m2.5-feasibility.md](../../bench/minimax-m2.5/plan.md) · [2026-07-05-phase-5-new-arrivals.md](../../bench/phase-5-new-arrivals/plan.md)
 

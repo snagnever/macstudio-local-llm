@@ -47,6 +47,6 @@ parts:
   verdict: The clean-Docker resume recovered all 16 trials and corrected the score from 21.3% to 25.8% (23/89), tying Q3_K_S.
 - plan: plan-q3kxl-tbench.md
   title: UD-Q3_K_XL speed probe and remote Terminal-Bench
-  status: unknown
-  verdict: A launcher script exists (run-tbench-minimax-q3kxl-REMOTE.sh) but no result was found; the model card still lists UD-Q3_K_XL as the next test.
-notes: 'Status inferred 2026-12-09: plan.md has no status line; its Outcome records the MLX NO-GO, merged PRs #7, #22, #23 and #24 and docs/models/minimax-m2.5.md record the GGUF results and the 25.8% Terminal-Bench scores. The UD-Q3_K_XL quality-ceiling test and the MMLU tail are still open in docs/models/minimax-m2.5.md, so the campaign is marked done for its feasibility and cheap-signal question only. iq2m-tbench-budget-diagnostic.md is a diagnostic write-up, not a runbook.'
+  status: abandoned
+  verdict: A launcher script exists (run-tbench-minimax-q3kxl-REMOTE.sh) but no result was found; the UD-Q3_K_XL test did not run. Dropped on 2026-12-26 by a decision of the user.
+notes: 'Status inferred 2026-12-09: plan.md has no status line; its Outcome records the MLX NO-GO, merged PRs #7, #22, #23 and #24 and docs/models/minimax-m2.5.md record the GGUF results and the 25.8% Terminal-Bench scores. The UD-Q3_K_XL quality-ceiling test was dropped on 2026-12-26, and the MMLU tail is still open in docs/models/minimax-m2.5.md, so the campaign is marked done for its feasibility and cheap-signal question only. iq2m-tbench-budget-diagnostic.md is a diagnostic write-up, not a runbook.'

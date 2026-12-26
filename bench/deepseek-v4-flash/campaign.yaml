@@ -51,8 +51,8 @@ parts:
   verdict: MMLU 44%, GPQA 24%, HumanEval 48%, DROP 71%, MATH 47% and LCB 6% landed with 0 OOMs, but throughput and Terminal-Bench were never run and the MLX path was declared dead.
 - plan: plan-udq2kxl.md
   title: UD-Q2_K_XL quant A/B against the IQ2_XS-XL baseline
-  status: unknown
-  verdict: Tasks 1-5 ran (gate PROCEED; LCB 56% raw, 73.7% cache-adjusted); the Terminal-Bench runbook exists but has no result, and Tasks 7-8 (follow-up and synthesis verdict) are not done per PR #27.
+  status: abandoned
+  verdict: Tasks 1-5 ran (gate PROCEED; LCB 56% raw, 73.7% cache-adjusted); the Terminal-Bench runbook exists but has no result, and Tasks 7-8 (follow-up and synthesis verdict) are not done per PR #27. Dropped on 2026-12-26 by a decision of the user.
 - plan: plan-0731-ds4.md
   title: 0731 checkpoint on the ds4 engine
   status: done

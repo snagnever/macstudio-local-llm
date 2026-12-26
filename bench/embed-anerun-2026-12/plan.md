@@ -37,9 +37,11 @@ Requisitos lidos em 26/12 nos repositórios e na documentação dos projetos.
 | # | Frente | Situação | O que falta |
 |---|---|---|---|
 | 1 | Embedding com o ANERun | Plano e limites prontos, abaixo | Sim do usuário e fila do rig livre |
-| 2 | Transcrição, com WhisperKit ou FluidAudio | Candidata | O usuário confirmar o uso; plano com limites |
-| 3 | Decisões curtas, como escolher o modelo que recebe um pedido | Candidata | Tarefa definida; teste de qualidade; plano com limites |
-| 4 | Texto com o Gemma 4 E2B | Espera o macOS 27. É a ideia `gemma4-e2b-neural-engine` do [backlog](../backlog.yaml) | Decisão do usuário sobre o macOS 27 |
+| 2 | Transcrição, com WhisperKit ou FluidAudio | Ideia `speech-neural-engine` do [backlog](../backlog.yaml) | O usuário confirmar o uso; plano com limites |
+| 3 | Decisões curtas, como escolher o modelo que recebe um pedido | Ideia `short-decisions-neural-engine` do backlog | Tarefa definida; teste de qualidade; plano com limites |
+| 4 | Texto com o Gemma 4 E2B | Espera o macOS 27. É a ideia `gemma4-e2b-neural-engine` do backlog | Decisão do usuário sobre o macOS 27 |
+
+**Só a frente 1 roda nesta campanha.** A campanha fecha com o veredito do ANERun. As frentes 2 a 4 são ideias do backlog, por decisão do usuário em 26/12.
 
 A aprovação de uma frente não vale para as outras. Cada frente nova recebe os seus limites antes da primeira medida.
 
@@ -202,6 +204,6 @@ Tudo fica em `~/.cache/local-llms/embed-anerun-2026-12/`, com `--data-dir`. Com 
 ### Antes de começar
 
 1. O usuário diz sim no chat aos downloads, à execução do binário e a 1 hora de rig.
-2. A fila de `nemochonk-omlx089-2026-12` terminou.
-3. O serviço de embedding ainda não foi instalado, ou está desligado com `embed-service.sh stop`. A sessão que o instala
-   confirma. Se ele já existir, o teste o religa no fim.
+2. A fila de `nemochonk-omlx089-2026-12` terminou. Feito em 26/12.
+3. O serviço de embedding está desligado com `embed-service.sh stop`. Ele está instalado e no ar na porta 8589 (lido em 26/12), então o
+   teste o para antes e o religa no fim.

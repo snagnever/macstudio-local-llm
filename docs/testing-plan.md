@@ -37,7 +37,7 @@ them.
 | **Tool calling** (jdhodges-40, Veerman-12) | The signal that actually predicts day-to-day usefulness in OpenCode / Cline / Aider | [`tools/local-llm-bench-m4-32gb/scripts/tool_call_bench.py`](../tools/local-llm-bench-m4-32gb/scripts/tool_call_bench.py) |
 | **Effective throughput** (ops-agent, doc-summary, prefill-test, creative-writing) | Tokens/sec including prefill — what we actually wait for in agentic loops | [`tools/local-llm-bench/bench.py`](https://github.com/snagnever/local-llm-bench/blob/d3bfbf5eb2a1ded79cee7f30a05e11ee3bf19f6e/bench.py) |
 | **Terminal-Bench 2.0** (agentic shell) | Multi-turn agent loop in a Linux container; only end-to-end shell-agent signal on this rig | Harbor 0.8 → LiteLLM → LM Studio (`bench/terminal-bench/logs/run-tbench-*.sh` drivers; adapter [`tools/local-llm-bench-m4-32gb/scripts/harbor_to_summary.py`](../tools/local-llm-bench-m4-32gb/scripts/harbor_to_summary.py)) |
-| **Qualitative coding output** | Subjective code quality, stack choice, completeness — complements pass-rate | [`bench/coding-task/`](../bench/coding-task) (one subdir per model) |
+| **Qualitative coding output** | Subjective code quality, stack choice, completeness — complements pass-rate | [`bench/coding-task/`](../bench/coding-task) (two models, closed on 2026-12-26); new artifacts in [`bench/harness-matrix/`](../bench/harness-matrix) |
 | **Dashboards** | At-a-glance comparison + frontier overlay | [`reports/benchmark-charts.html`](../reports/benchmark-charts.html), [`reports/quality-benchmarks-charts.html`](../reports/quality-benchmarks-charts.html) |
 
 These signals don't substitute for each other. Knowledge rank does **not**
@@ -243,8 +243,8 @@ side-by-side code-quality comparison. See [`bench/coding-task/README.md`](../ben
 - `qwen3-coder-next-80b-a3b/` — Next.js 16 + Tailwind + SQLite
 - `qwen3.6-27b-mlx-6bit/` — Static HTML/JS, localStorage
 
-To add a third: same brief, run it, drop the source in a new
-`bench/coding-task/<model-id>/` and update its README.
+That directory is closed since 2026-12-26. The artifacts of a new model go to
+[`bench/harness-matrix/`](../bench/harness-matrix/plan.md).
 
 ### Phase 1 outcomes
 
