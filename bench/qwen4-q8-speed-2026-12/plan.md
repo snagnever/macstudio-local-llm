@@ -1,5 +1,7 @@
 > Current status: see [campaign.yaml](campaign.yaml).
 
+> **Substituída em 26/12, antes de qualquer run.** As perguntas, os braços e as regras estão na parte B da [splash192-quick-2026-12](../splash192-quick-2026-12/plan.md).
+
 # Velocidade do Qwen4 Q8 no Splash 1.8.2 e 1.9.2 — runbook da campanha (2026-12-23)
 
 **Perguntas:**

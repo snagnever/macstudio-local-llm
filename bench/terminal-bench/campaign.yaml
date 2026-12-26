@@ -39,6 +39,6 @@ parts:
   verdict: All 7 local models measured by 2026-05-29; qwen3-coder-next leads at 32.6%.
 - plan: plan-ds4-udq2kxl-remote.md
   title: DeepSeek-V4-Flash UD-Q2_K_XL on a remote Docker host
-  status: unknown
-  verdict: A runbook and launcher exist (2026-07-14) but no result was found; the UD-Q2_K_XL campaign log ends at Task 5.
+  status: abandoned
+  verdict: A runbook and launcher exist (2026-07-14) but no result was found; the UD-Q2_K_XL campaign log ends at Task 5. Dropped on 2026-12-26 by a decision of the user.
 notes: 'Status inferred 2026-12-09: plan.md has no status line; docs/testing-plan.md "Step G - Terminal-Bench 2.0 backfill" is marked DONE 2026-05-29 with the final standings. The remote runbook was added later for the deepseek-v4-flash UD-Q2_K_XL campaign (PR #27 lists only the runbook and scripts for it, and no result file exists).'

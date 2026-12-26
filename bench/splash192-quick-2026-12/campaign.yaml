@@ -1,5 +1,5 @@
 id: splash192-quick-2026-12
-title: Quick test of Splash 1.9.2 with the Flash-Next driver (Swift 1.5)
+title: Splash 1.9.2 with the Flash-Next driver (Swift 1.5) and Qwen4, and the speed of the official slots
 status: proposed
 track: flash-next
 topics:
@@ -9,13 +9,13 @@ topics:
 created: '2026-12-26'
 started: null
 finished: null
-question: Does Splash 1.9.2 keep the turn time, the decode speed, the memory and the two-session behavior that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table) has on Splash 1.8.2?
+question: Does Splash 1.9.2 keep the turn time, the decode speed, the memory and the two-session behavior that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table) has on Splash 1.8.2? Does it cut the cold TTFT of Qwen4-35B-A3B UD-Q8_K_XL without losing decode speed? How fast are the official slots that have no speed record?
 verdict: ''
 waiting_for:
 - scripts
 - install
-next_step: Write the scripts, then install Splash 1.9.2 on the rig.
-models: [qwen3.8-flash-next, swift-1.5-flash-next]
+next_step: Move the shared scripts to tools/, write the campaign scripts, then install Splash 1.9.2 on the rig.
+models: [qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b, kvark-sparkle-2.1-35b-a3b, qwen4-35b-a3b-heretic-v3]
 runtimes: [splash-1.8.2, splash-1.9.2]
 machine: rig
 metrics: []
@@ -31,9 +31,10 @@ links:
   - research/rig-stack-updates-20261226.md
   - https://github.com/incoai/splash/releases/tag/1.9.2
   - https://github.com/incoai/splash/blob/1.9.2/docs/release-notes/1.9.2.md
+  - https://github.com/incoai/splash/issues/1371
   - https://github.com/incoai/splash/issues/1380
   - https://github.com/incoai/splash/issues/1387
-depends_on: [flashnext-ngram-q8-2026-12]
+depends_on: [flashnext-ngram-q8-2026-12, qwen4-vs-flashnext-2026-12]
 superseded_by: null
 parts: []
-notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea flashnext-splash19. The plan is written; the scripts are not, and Splash 1.9.2 is not installed. A pass does not change the driver: a quality check and the approval of the user come first.'
+notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea flashnext-splash19. On 2026-12-26 the user approved a wider scope, before any run: part B comes from qwen4-q8-speed-2026-12 and part C from the backlog idea official-slots-speed. The rules of parts A and B did not change. Parts B and C still need the yes of the user for the rig time. The plan is written; the scripts are not, and Splash 1.9.2 is not installed. A pass does not change the driver: a quality check and the approval of the user come first.'
