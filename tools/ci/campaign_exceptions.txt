@@ -63,6 +63,15 @@ nemochonk-omlx-2026-12 bench/qwen4-vs-flashnext-2026-12/scripts/queue.sh
 nemochonk-omlx-2026-12 bench/qwen4-vs-flashnext-2026-12/scripts/script_mix.py
 nemochonk-omlx-2026-12 bench/splash-longctx-2026-10/scripts/longctx_probe.py
 nemochonk-omlx-2026-12 bench/stack-updates-2026-10/scripts/toolcall-probe.sh
+nemochonk-omlx089-2026-12 bench/nemochonk-omlx-2026-12/scripts/decide.py
+nemochonk-omlx089-2026-12 bench/nemochonk-omlx-2026-12/scripts/guard.sh
+nemochonk-omlx089-2026-12 bench/nemochonk-omlx-2026-12/scripts/pin_context.py
+nemochonk-omlx089-2026-12 bench/nemochonk-omlx-2026-12/scripts/smoke_checks.py
+nemochonk-omlx089-2026-12 bench/qwen3.8-prefix-cache/scripts
+nemochonk-omlx089-2026-12 bench/qwen38-flashnext-daily-driver-2026-09/scripts/run-candidate.sh
+nemochonk-omlx089-2026-12 bench/qwen4-vs-flashnext-2026-12/scripts/queue.sh
+nemochonk-omlx089-2026-12 bench/splash-longctx-2026-10/scripts/longctx_probe.py
+nemochonk-omlx089-2026-12 bench/stack-updates-2026-10/scripts/toolcall-probe.sh
 nemochonk-variants-2026-12 bench/flashnext-concurrency-2026-10/scripts/run-claude-pair.sh
 nemochonk-variants-2026-12 bench/flashnext-next-steps-2026-10/scripts/fetch_pack.py
 nemochonk-variants-2026-12 bench/flashnext-next-steps-2026-10/scripts/idle-gate.sh
