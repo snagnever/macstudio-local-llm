@@ -9,3 +9,4 @@ macstudio:.cache/local-llms/qwen3.8-prefix-cache/local-NemoChonk-Nano-95B-A7B-He
 macstudio:.cache/hf-keep	backup copy of the k2 driver weights (APFS clone)
 macstudio:.cache/huggingface/hub/models--incoai--Qwen3.8-Flash-Next-DFlash2	DFlash2 draft that Splash loads for the k2 driver (--offline: no download)
 macstudio:Library/Containers/com.docker.docker	user decision 2026-12-09: keep Docker Desktop data
+macstudio:.local/opt/rig-panel	model panel in use, installed at the request of the user on 2026-12-25 (tools/scripts/rig-panel)

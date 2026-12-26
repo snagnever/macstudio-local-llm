@@ -270,6 +270,10 @@ path of each.
 
 If a cache entry is lost, run `~/rig-drivers/link-cache.sh` on the rig. It writes the missing links again.
 
+The model panel, `http://mac-studio:4002/ui/`, starts and stops the slots with these launchers
+([tools/scripts/rig-panel/README.md](tools/scripts/rig-panel/README.md)). A new slot or port needs a change in its
+`config.yaml` too. Before a campaign, unload the model there and lock the panel.
+
 ## Weights on the rig: folders and record
 
 Every weight file on the rig has one record. A weight is a model pack, a draft, a LoRA or an imatrix.

@@ -1,0 +1,77 @@
+# Model panel of the rig: llama-swap on 127.0.0.1:4002, published to the tailnet by `tailscale serve` (README.md).
+# Each model is one slot of docs/official-drivers.md, started by its launcher in ~/rig-drivers. The key of a model is the
+# API name of its slot. Only one runs at a time: that is the default of llama-swap, and each launcher refuses a second one.
+# The apps do not come here. They use the router on port 4000, which calls the ports below itself. So llama-swap sees no
+# request of an app: a ttl would stop a model that is in use.
+# checkEndpoint: the address of the slot, not /ready. A Splash that was started outside the panel can hold the same port.
+# disablePassthroughAuth: the model server does not get the key of the panel.
+healthCheckTimeout: 900        # the first start after an update of Splash takes some minutes
+unloadTimeout: 45              # Splash needs up to 30 s: it ends its requests, then its engine
+globalTTL: 0
+captureBuffer: 0               # keep no text of a request or an answer
+logToStdout: proxy
+helpagent: {disable: true}
+auth:
+  - use: authFile
+    settings: {path: "${env.PANEL_STATE}/auth.yaml"}     # install.sh writes it: the hash of the key, not the key
+
+models:
+  flashnext-concise:
+    name: Flash-Next Swift 1.5 (concise)
+    description: "Slot 1/c, the daily driver. Text and images. Router: any, light, local, vision-local, qwen-flash-next."
+    cmd: /bin/bash ${env.HOME}/rig-drivers/serve-flashnext.sh concise
+    proxy: http://127.0.0.1:8585
+    checkEndpoint: /v1/models/flashnext-concise
+    disablePassthroughAuth: true
+  flashnext-uncensored-concise:
+    name: Flash-Next Swift 1.5 Heretic v2 (uncensored, concise)
+    description: "Slot 3/uc. NO SAFETY BEHAVIOR. Text only. Router: uncensored, qwen-flash-next-heretic."
+    cmd: /bin/bash ${env.HOME}/rig-drivers/serve-flashnext.sh uncensored-concise
+    proxy: http://127.0.0.1:8586
+    checkEndpoint: /v1/models/flashnext-uncensored-concise
+    disablePassthroughAuth: true
+
+  qwen4-original:
+    name: Qwen4-35B-A3B base (original)
+    description: "Slot 0/o. Text and images. Router: qwen4-original."
+    cmd: /bin/bash ${env.HOME}/rig-drivers/serve-qwen4-35b.sh original
+    proxy: http://127.0.0.1:8585
+    checkEndpoint: /v1/models/qwen4-original
+    disablePassthroughAuth: true
+  qwen4-concise:
+    name: Qwen4-35B-A3B Kvark Sparkle 2.1 (concise)
+    description: "Slot 1/c. Text and images. Router: any, light, local, vision-local, qwen4."
+    cmd: /bin/bash ${env.HOME}/rig-drivers/serve-qwen4-35b.sh concise
+    proxy: http://127.0.0.1:8585
+    checkEndpoint: /v1/models/qwen4-concise
+    disablePassthroughAuth: true
+  qwen4-uncensored-concise:
+    name: Qwen4-35B-A3B Heretic v3 with Kvark (uncensored, concise)
+    description: "Slot 3/uc. NO SAFETY BEHAVIOR. Text only. Router: uncensored, qwen4-heretic."
+    cmd: /bin/bash ${env.HOME}/rig-drivers/serve-qwen4-35b.sh uncensored-concise
+    proxy: http://127.0.0.1:8587
+    checkEndpoint: /v1/models/qwen4-uncensored-concise
+    disablePassthroughAuth: true
+
+  # oMLX answers before the pack is in memory: the first request loads it.
+  nemochonk-original:
+    name: NemoChonk-Nano-95B-A7B base (original)
+    description: "Slot 0/o. Text only. Do not leave it idle. Router: nemochonk-original."
+    cmd: /bin/bash ${env.HOME}/rig-drivers/serve-nemochonk.sh original
+    proxy: http://127.0.0.1:8000
+    checkEndpoint: /v1/models/nemochonk-original
+    disablePassthroughAuth: true
+  nemochonk-concise:
+    name: NemoChonk-Nano-95B-A7B Concise v1 (concise)
+    description: "Slot 1/c. Text only. Do not leave it idle. Router: nemochonk."
+    cmd: /bin/bash ${env.HOME}/rig-drivers/serve-nemochonk.sh concise
+    proxy: http://127.0.0.1:8000
+    checkEndpoint: /v1/models/nemochonk-concise
+    disablePassthroughAuth: true
+  nemochonk-uncensored:
+    name: NemoChonk-Nano-95B-A7B Heretic (uncensored)
+    description: "Slot 2/u. NO SAFETY BEHAVIOR. Text only. Do not leave it idle. Router: nemochonk-heretic."
+    cmd: /bin/bash ${env.HOME}/rig-drivers/serve-nemochonk.sh uncensored
+    proxy: http://127.0.0.1:8588
+    checkEndpoint: /v1/models/nemochonk-uncensored
+    disablePassthroughAuth: true
