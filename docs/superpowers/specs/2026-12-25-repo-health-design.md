@@ -23,7 +23,8 @@ separados.
    - Commits sem merge: `docs/agents-rig-sessions` e `report/flashnext-base-vs-swift-2026-11`.
    - `vendor/web-search-mcp`, depois de conferir a configuração das duas máquinas.
    - `generated_images/`, quatro PNGs não versionados na raiz.
-   - Seis campanhas com o status `unknown`, 4 links quebrados em `docs/models/deepseek-v4-flash/` e a licença (MIT).
+   - Feito: as seis campanhas com o status `unknown`, 4 links quebrados em `docs/models/deepseek-v4-flash/` e a licença
+     (MIT). Duas campanhas passaram a `superseded` e quatro a `abandoned`; as quatro por inatividade, sem decisão registrada.
 5. **Portas do rig.** Encerrado em 2026-12-25. O dono aceita que a rede local use o modelo sem chave, então os scripts
    `serve-*` continuam em `0.0.0.0`. Eles passam a aceitar o endereço `http://mac-studio:8585`, que dava erro 403.
 6. **Controle dos pesos do rig.** Pedido do dono em 2026-12-25. O objetivo é saber, para cada peso, se ele foi testado,

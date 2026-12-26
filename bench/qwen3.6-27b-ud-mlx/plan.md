@@ -1,3 +1,5 @@
+> Current status: see [campaign.yaml](campaign.yaml).
+
 # Qwen3.6-27B — UD-MLX-6bit vs the dense-27B daily driver (2026-07-10)
 
 ## Correction (2026-07-10)

@@ -1,6 +1,6 @@
 id: qwen3.8-harness-eval
 title: 'Qwen3.8 x harness: manual coding and agent test plan'
-status: unknown
+status: superseded
 track: harness
 created: '2026-09-04'
 started: '2026-09-05'
@@ -24,6 +24,6 @@ links:
   branch: null
   references: []
 depends_on: []
-superseded_by: null
+superseded_by: harness-delivery-2026-11
 parts: []
-notes: 'Status inferred 2026-12-09: plan.md says "aberto" (manual runs by the user). results/notes.md records only the Phase 0 endpoint smoke and the effort-per-harness probe (2026-09-05); results/scorecard-template.csv is still a template and no task scorecard exists. Later campaigns (bench/harness-matrix, bench/harness-delivery-2026-11) reuse its tasks, fixtures and launchers, but none says this plan was finished or dropped.'
+notes: 'Status set 2026-12-26 from the records. This campaign never reached its own verdict: results/notes.md has only the Phase 0 smoke and the effort probe (2026-09-05), and no scorecard was filled. harness-delivery-2026-11 answered the harness question with an automatic check. It ran tasks T1, T5 and T7 of this plan, and four more, in Claude Code, OpenCode, dsh and Pi on two Flash-Next weights. Not answered there: the dense 27B against Flash-Next, the medium effort against xhigh, Qwen Code, and tasks T2, T3, T4 and T6.'

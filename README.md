@@ -129,3 +129,19 @@ measured has a card in [`docs/models/`](docs/models/). The results are in `bench
 [snagnever/local-llm-bench-m4-32gb](https://github.com/snagnever/local-llm-bench-m4-32gb) at the commit `0b9b6fc4`. The
 original is by vicnaum, with the MIT license. Change it here, in a normal pull request. The fork stays on GitHub because
 old commits of this repository point to it.
+
+## License
+
+The [MIT license](LICENSE) covers the work of the author of this repository. It does not cover third-party material,
+which keeps its own license and copyright:
+
+| Path | Origin and license |
+|---|---|
+| `tools/local-llm-bench-m4-32gb/` | Copy of a fork of the project by vicnaum, [MIT](tools/local-llm-bench-m4-32gb/LICENSE). The posts and pages of other people in its `notes/` belong to their authors |
+| `vendor/web-search-mcp/` | [web-search-mcp](https://github.com/mrkrsl/web-search-mcp) by Mark Russell, MIT in its `package.json` |
+| `fixes/` | The patches to `mlx-lm` and the chat templates of the models keep the license of the original project or model. `swift15-effort-tail.jinja` comes from the Swift 1.5 weights (Swift Open License v1.0 and Qwen Community License 1.0) |
+| `bench/agent-build-off/demos/` | The 3D models and the sounds are CC0. See [the attribution](bench/agent-build-off/demos/codex-astra/public/assets/ATTRIBUTION.md) and [the README of `claude-opus5`](bench/agent-build-off/demos/claude-opus5/README.md) |
+| `bench/layout-skill-bench/demos/*/.agents/skills/` | Third-party agent skills. The source is in the `skills-lock.json` of each demo |
+
+The same rule holds for any other file that names another author or license, and for the benchmark questions that the
+result files quote.

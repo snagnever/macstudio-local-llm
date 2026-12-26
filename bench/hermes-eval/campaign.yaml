@@ -1,12 +1,12 @@
 id: hermes-eval
 title: 'Hermes Agent on the Mac Studio: install handoff and per-provider smoke'
-status: unknown
+status: abandoned
 track: harness
 created: '2026-09-05'
 started: null
 finished: null
 question: Does Hermes Agent close a tool-call loop on the rig with each of three providers (local LM Studio, ChatGPT via OAuth, Claude via API key), and with how much configuration work?
-verdict: null
+verdict: 'Abandoned with no result. No record shows that the installation or a provider test ran.'
 models: []
 runtimes:
 - lm-studio
@@ -24,4 +24,4 @@ links:
 depends_on: []
 superseded_by: null
 parts: []
-notes: 'Status inferred 2026-12-09: plan.md says "aberto" (handoff to an agent on the Mac Studio), but bench/hermes-eval has only plan.md, no results/ directory and no notes.md, bench/harness-matrix/results has no hermes entry, git log shows a single commit (2026-09-06), and no PR mentions it. Later research/rig-stack-updates-20261022.md and -20261103.md only track Hermes releases. Nothing shows the smoke ran or was dropped.'
+notes: 'The directory has only plan.md, and bench/harness-matrix/results has no hermes entry. Status set 2026-12-26: inferred from inactivity, not from a recorded decision to stop. finished stays empty because no record gives the date.'

@@ -1,16 +1,19 @@
 id: qwen3.6-ud-mlx
 title: 'Qwen3.6-35B-A3B UD-MLX-4bit: daily-driver candidate benchmark'
-status: unknown
+status: abandoned
 track: model-eval
 created: '2026-07-10'
 started: '2026-07-10'
 finished: null
 question: Does Unsloth's dynamic 4-bit MLX build of qwen3.6-35b-a3b hold the quality of the 6-bit daily driver while being smaller and faster?
-verdict: null
+verdict: 'Abandoned with no final result. The 4-bit pack matched the 6-bit pack on jdhodges tool calls and scored 5 points lower on HumanEval and MMLU; the noise was not measured. LiveCodeBench and Terminal-Bench have no result.'
 models: [qwen3.6-35b-a3b]
 runtimes: [lm-studio, mlx-lm]
 machine: rig
-metrics: []
+metrics:
+- {name: jdhodges tool calls, value: 97.5, unit: '%', context: "UD-MLX-4bit, thinking on, n=40; 6-bit 97.5%"}
+- {name: HumanEval, value: 82, unit: '%', context: "UD-MLX-4bit, thinking on, n=100; 6-bit 87%"}
+- {name: MMLU, value: 78, unit: '%', context: "UD-MLX-4bit, thinking on, n=100; 6-bit 83%"}
 links:
   plans:
   - plan.md
@@ -23,4 +26,4 @@ links:
 depends_on: []
 superseded_by: null
 parts: []
-notes: 'Status inferred 2026-12-09: plan.md has no status line. Results stop on 2026-07-10 after Phase 2a (agentic signals match the 6-bit, knowledge signals 5 points lower) and Phase 3 Terminal-Bench is marked "running 2026-07-10" with no result; the last commit and merged PR #26 call these runbooks WIP, and no later doc mentions a verdict. Whether the run finished, was stopped or is still open is left for the user.'
+notes: 'plan.md marks Terminal-Bench as running on 2026-07-10, and no later record has its result. Status set 2026-12-26: inferred from inactivity, not from a recorded decision to stop. finished stays empty because no record gives the date.'
