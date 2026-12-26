@@ -77,7 +77,7 @@ def test_a_server_that_does_not_start(rig, port):
 
 
 def test_a_server_that_ends_during_the_run_is_a_failure(rig, port):
-    r = rig.run(*args(rig, port, f'pkill -f "server.py {port} ok"; sleep 1'))
+    r = rig.run(*args(rig, port, 'curl -s "$SERVER_URL/end"; sleep 1'))
     assert r.returncode == 69 and "ENDED DURING THE RUN" in r.stdout
 
 
