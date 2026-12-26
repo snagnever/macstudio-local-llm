@@ -1,6 +1,77 @@
 > Current status: see [campaign.yaml](campaign.yaml).
 
-# ANERun como servidor de embedding no Neural Engine: plano (2026-12-26)
+# Modelos e Engines para usar as Neural Engine ao invés de GPU: plano (2026-12-26)
+
+**Pergunta:** quais modelos pequenos e quais engines fazem trabalho útil no Neural Engine do rig, sem perda mensurável no driver diário?
+
+**Por que:** o driver usa a GPU. O `llama-server` na GPU tira 48% do decode do driver durante a indexação em lote. O mesmo modelo no
+Neural Engine não tirou nada mensurável. **A vantagem é deixar a GPU livre para o driver, não a velocidade.**
+
+**Situação:** só o embedding foi medido por nós, com um servidor de teste próprio, em [embed-model-2026-12](../embed-model-2026-12/results/summary.md).
+Nada mais foi baixado, instalado ou medido. O rig tem o macOS 26.6.2.
+
+## Usos e engines
+
+Requisitos lidos em 26/12 nos repositórios e na documentação dos projetos.
+
+| Uso | Engine | Modelos | Servidor HTTP | macOS mínimo | Roda no rig hoje? |
+|---|---|---|---|---:|---|
+| Embedding | [ANERun](https://github.com/junmo-kim/ANERun) v0.3.7 | EmbeddingGemma 2 e outros três | Sim, `/v1/embeddings` | 15 | Sim |
+| Embedding | [LiteRT-LM](https://developers.google.com/edge/litert/next/litert_lm_npu) 0.21.0 | EmbeddingGemma 2 | Sim, `/v1/embeddings` | 27 | Não |
+| Transcrição | [WhisperKit](https://github.com/argmaxinc/argmax-oss-swift) 1.2.0 | Whisper, de tiny a large-v3-turbo | Sim, `/v1/audio/transcriptions`, compilado do código | 14 | Sim |
+| Transcrição, síntese de voz, identificação de quem fala, detecção de fala | [FluidAudio](https://github.com/FluidInference/FluidAudio) 0.18.8 | Parakeet, Kokoro, Silero e outros | Não. É uma biblioteca Swift; o [Banter](https://github.com/arvindvenkataramani/banter) tem dois servidores sobre ela | 14 | Sim |
+| Decisão: escolher uma opção, sim ou não, nota | [embeddinggemma-typed-decisions-coreml](https://github.com/mikolaj92/embeddinggemma-typed-decisions-coreml) | EmbeddingGemma 2 ajustado | Sim, servidor próprio | 15 | Sim |
+| Decisão | [ANERun](https://github.com/junmo-kim/ANERun) v0.3.7 | GLiDE, Valen-4B, Elephant-1 e outros | Sim, `/v1/decisions` | 27 | Não |
+| Texto | [ANEMLL](https://github.com/Anemll/Anemll) 0.3.5 beta | Gemma 3 270M e 1B, Llama 3.2 1B | Só um projeto de terceiro, sem push desde janeiro | 15 | Sim, sem servidor mantido |
+| Texto, imagem e áudio | [LiteRT-LM](https://developers.google.com/edge/litert/next/litert_lm_npu) 0.21.0 | Gemma 4 E2B; só o decoder de texto e o drafter usam o Neural Engine | Sim | 27 | Não |
+
+- **"Roda no rig" vem do requisito de macOS**, não de um teste.
+- **Velocidade de texto:** o model card do Gemma 4 E2B dá 54,8 tokens/s no Neural Engine de um M4 Pro e 160,2 na GPU de um M4 Max. Os chips são diferentes.
+- **Uma fila só:** segundo o autor do ANERun, o Neural Engine executa uma chamada por vez. Uma indexação em lote pode atrasar uma
+  transcrição simultânea. Dois serviços juntos precisam de uma medida própria.
+- **Uso da CPU:** em um M1 com outro modelo, duas threads de CPU ao lado reduziram o embedding no Neural Engine de 236 para 79 textos/s
+  ([dev.to](https://dev.to/aakashpawar1999/running-an-embedding-model-on-apples-neural-engine-from-rust-3obd)).
+
+## Frentes
+
+| # | Frente | Situação | O que falta |
+|---|---|---|---|
+| 1 | Embedding com o ANERun | Plano e limites prontos, abaixo | Sim do usuário e fila do rig livre |
+| 2 | Transcrição, com WhisperKit ou FluidAudio | Candidata | O usuário confirmar o uso; plano com limites |
+| 3 | Decisões curtas, como escolher o modelo que recebe um pedido | Candidata | Tarefa definida; teste de qualidade; plano com limites |
+| 4 | Texto com o Gemma 4 E2B | Espera o macOS 27. É a ideia `gemma4-e2b-neural-engine` do [backlog](../backlog.yaml) | Decisão do usuário sobre o macOS 27 |
+
+A aprovação de uma frente não vale para as outras. Cada frente nova recebe os seus limites antes da primeira medida.
+
+## Busca na web e alternativas de embedding
+
+Busca feita em 26/12 com o sharp-search e o `gh`. **A recomendação não muda enquanto o rig usa o macOS 26.**
+
+**Uso do ANERun por terceiros:** pouco. O binário v0.3.7 tem 13 downloads no GitHub. O nome antigo do projeto é ANEEmbed. Não achei relato de
+falha nem medida no M4 Max. Um [vídeo no TikTok](https://www.tiktok.com/@install.worthy/video/7709289138461216013) diz que um chatbot local ao lado do
+ANEEmbed manteve 36 palavras/s, em vez de cair para 17. Só li o resumo do buscador, que não traz máquina nem método.
+
+**Versão do macOS:** o autor mediu o M4 e o M5 Ultra no macOS 27 e o M5 Max no 26.7
+([PERFORMANCE.md](https://github.com/junmo-kim/ANERun/blob/v0.3.7/docs/PERFORMANCE.md)). O nosso servidor de teste já rodou o mesmo pacote no M4 Max com o macOS 26.
+
+| Servidor | Modelo | Situação em 26/12 | Serve para o rig? |
+|---|---|---|---|
+| [LiteRT-LM](https://developers.google.com/edge/litert/next/litert_lm_npu), do Google | EmbeddingGemma 2 inteiro no Neural Engine, em `/v1/embeddings` | 7.276 estrelas, versão 0.21.0 de 17/12, código alterado em 26/12. O arquivo do modelo é de 10/12 e exige pacotes nightly | **Não hoje: exige o macOS 27** |
+| [haiku-rag-macos](https://github.com/tolgaerdonmez/haiku-rag-macos) | jina-embeddings-v5-omni-nano | macOS 15, 0 estrelas, sem commit desde 04/11 | Não: outro modelo, o que obriga a refazer os índices |
+| [embed-ane](https://github.com/Maolon/embed-ane) | WeMM-Embedding-2B | 1 estrela, sem commit desde 07/10 | Não: 1,5 s por texto no M1 Pro e limite de 507 tokens |
+| [Embedding-ANE](https://github.com/PUT-Request/Embedding-ANE) | EmbeddingGemma 300M | 0 estrelas, último commit em 23/12 | Não: modelo anterior e licença restritiva |
+| [anemll-embeddings](https://github.com/Anemll/anemll-embeddings) | EmbeddingGemma 2 | 8 estrelas, sem commit desde 09/10 | Não: exige o macOS 27 e só tem um servidor de demonstração |
+
+**Se o rig passar para o macOS 27, o LiteRT-LM entra na comparação antes de qualquer decisão pelo ANERun.** Pontos a conferir nesse caso:
+
+- Não achei medida do EmbeddingGemma 2 dele no Neural Engine de um Mac.
+- O transformer do arquivo para CPU e GPU usa int4. Se o arquivo do Neural Engine também usar, os índices podem não ser compatíveis com os do `llama-server`.
+- O `serve` compila de novo a cada início, cerca de 21 s com o Gemma 4 E2B ([issue 5217](https://github.com/google-ai-edge/LiteRT-LM/issues/5217)).
+- O endereço padrão é `0.0.0.0`, aberto para a rede local.
+
+A atualização do macOS é uma decisão à parte, porque cada driver precisa de um teste novo depois dela.
+
+## Frente 1: ANERun como servidor de embedding
 
 **Pergunta:** o ANERun v0.3.7 serve o EmbeddingGemma 2 no Neural Engine com a qualidade e a velocidade do servidor de teste da
 campanha [embed-model-2026-12](../embed-model-2026-12/results/summary.md), sem perda mensurável no driver diário?
@@ -10,7 +81,7 @@ mensurável. Faltava um servidor que não fosse nosso, e o ANERun é esse servid
 
 **Nada foi baixado, instalado ou medido.** O teste exige o sim do usuário no chat. Os números do ANERun nesta página são do autor.
 
-## O que o código diz
+### O que o código diz
 
 Lido na tag [v0.3.7](https://github.com/junmo-kim/ANERun/tree/v0.3.7), commit `ce9f2adb`, em 26/12.
 
@@ -41,35 +112,7 @@ os vetores dos dois têm cosseno mínimo de 0,99982 em 50 textos.
 **Geração de texto:** o ANERun não gera texto. Os outros modelos dele escolhem entre respostas prontas e exigem o macOS 27. Ele não
 serve para a ideia `gemma4-e2b-neural-engine`.
 
-## Busca na web e alternativas
-
-Busca feita em 26/12 com o sharp-search e o `gh`. **A recomendação não muda enquanto o rig usa o macOS 26.**
-
-**Uso do ANERun por terceiros:** pouco. O binário v0.3.7 tem 13 downloads no GitHub. O nome antigo do projeto é ANEEmbed. Não achei relato de
-falha nem medida no M4 Max. Um [vídeo no TikTok](https://www.tiktok.com/@install.worthy/video/7709289138461216013) diz que um chatbot local ao lado do
-ANEEmbed manteve 36 palavras/s, em vez de cair para 17. Só li o resumo do buscador, que não traz máquina nem método.
-
-**Versão do macOS:** o autor mediu o M4 e o M5 Ultra no macOS 27 e o M5 Max no 26.7
-([PERFORMANCE.md](https://github.com/junmo-kim/ANERun/blob/v0.3.7/docs/PERFORMANCE.md)). O nosso servidor de teste já rodou o mesmo pacote no M4 Max com o macOS 26.
-
-| Servidor | Modelo | Situação em 26/12 | Serve para o rig? |
-|---|---|---|---|
-| [LiteRT-LM](https://developers.google.com/edge/litert/next/litert_lm_npu), do Google | EmbeddingGemma 2 inteiro no Neural Engine, em `/v1/embeddings` | 7.276 estrelas, versão 0.21.0 de 17/12, código alterado em 26/12. O arquivo do modelo é de 10/12 e exige pacotes nightly | **Não hoje: exige o macOS 27** |
-| [haiku-rag-macos](https://github.com/tolgaerdonmez/haiku-rag-macos) | jina-embeddings-v5-omni-nano | macOS 15, 0 estrelas, sem commit desde 04/11 | Não: outro modelo, o que obriga a refazer os índices |
-| [embed-ane](https://github.com/Maolon/embed-ane) | WeMM-Embedding-2B | 1 estrela, sem commit desde 07/10 | Não: 1,5 s por texto no M1 Pro e limite de 507 tokens |
-| [Embedding-ANE](https://github.com/PUT-Request/Embedding-ANE) | EmbeddingGemma 300M | 0 estrelas, último commit em 23/12 | Não: modelo anterior e licença restritiva |
-| [anemll-embeddings](https://github.com/Anemll/anemll-embeddings) | EmbeddingGemma 2 | 8 estrelas, sem commit desde 09/10 | Não: exige o macOS 27 e só tem um servidor de demonstração |
-
-**Se o rig passar para o macOS 27, o LiteRT-LM entra na comparação antes de qualquer decisão pelo ANERun.** Pontos a conferir nesse caso:
-
-- Não achei medida do EmbeddingGemma 2 dele no Neural Engine de um Mac.
-- O transformer do arquivo para CPU e GPU usa int4. Se o arquivo do Neural Engine também usar, os índices podem não ser compatíveis com os do `llama-server`.
-- O `serve` compila de novo a cada início, cerca de 21 s com o Gemma 4 E2B ([issue 5217](https://github.com/google-ai-edge/LiteRT-LM/issues/5217)).
-- O endereço padrão é `0.0.0.0`, aberto para a rede local.
-
-A atualização do macOS é uma decisão à parte, porque cada driver precisa de um teste novo depois dela.
-
-## Comparação com o serviço atual
+### Comparação com o serviço atual
 
 | | EmbeddingGemma 2 Q8_0, `llama-server` b11609 | O mesmo modelo no Neural Engine, servidor de teste nosso |
 |---|---:|---:|
@@ -86,19 +129,20 @@ A atualização do macOS é uma decisão à parte, porque cada driver precisa de
 - **Indexar com o driver parado:** `llama-server`, 1,3 vez mais rápido.
 - **Indexar com o driver em uso:** Neural Engine. É o único caso que justifica o ANERun.
 
-## Configuração do teste
+### Configuração do teste
 
 - **Braços:** `gemma2@anerun`, com `--max-tokens 2048`, é o candidato a serviço. `gemma2@anerun-8k`, com `--max-tokens 8192`, serve só para
   a conferência e a qualidade, para ler os mesmos textos que os outros braços leram.
 - **Todo pedido leva `truncate: false`.** Um texto longo dá erro em vez de um vetor cortado.
 - **Porta 8589, em `127.0.0.1`**, a mesma dos outros braços. O serviço de embedding fica desligado durante o teste.
-- **Scripts:** os de `embed-model-2026-12`, com `--results` e `--logs` desta campanha. Os dados já estão no rig. A mudança, feita e
-  gravada em commit antes do primeiro load, é pequena:
+- **Scripts:** `embed_bench.py` e `cosine.py` nasceram em `embed-model-2026-12`. Como uma segunda campanha vai usá-los, eles passam para
+  `tools/`, com testes, no mesmo pull request ([regra](../../AGENTS.md#campaigns-are-self-contained)). Os braços ficam nesta campanha. Os dados
+  já estão no rig. A mudança, feita e gravada em commit antes do primeiro load, inclui:
   - `embed_bench.py`: os dois braços, `truncate: false` e a leitura da memória do Neural Engine;
   - `embed_bench.py`: um passo `mixed`, com 2 perguntas por segundo durante um lote no mesmo servidor, por 30 s;
   - `cosine.py`: a opção da pasta de resultados.
 
-## Etapas
+### Etapas
 
 | # | Etapa | Driver | Tempo |
 |---|---|---|---:|
@@ -111,7 +155,7 @@ A atualização do macOS é uma decisão à parte, porque cada driver precisa de
 Os tempos das etapas 2 a 5 vêm dos registros da campanha anterior. O da etapa 1 é uma estimativa: lá, as nove maiores funções levaram
 11 minutos. **Reservar o rig por 1 hora.** O driver precisa estar ligado e sem outro uso na etapa 5.
 
-## Limites
+### Limites
 
 Escritos em 26/12, antes de qualquer medida. Eles não mudam depois.
 
@@ -135,7 +179,7 @@ funções de imagem e testa todas. Por isso, este plano limita o uso normal a 2 
 
 Os limites do driver comparam a mediana das razões de 8 repetições, como na campanha anterior.
 
-## Decisão
+### Decisão
 
 - **Passa em tudo:** proponho o ANERun como segundo serviço, só para indexar com o driver em uso, com nome e porta próprios. O
   `llama-server` continua em `embed`. O usuário decide, em outro pull request.
@@ -145,7 +189,7 @@ Os limites do driver comparam a mediana das razões de 8 repetições, como na c
 **Parar na hora:** self-test com falha, swap 1 GB maior, erro ou queda do driver, SHA-256 diferente, ou 90 minutos de rig. Parar encerra só o
 servidor que o teste iniciou, pelo número do processo.
 
-## Downloads
+### Downloads
 
 | Arquivo | Origem | Tamanho |
 |---|---|---:|
@@ -155,7 +199,7 @@ servidor que o teste iniciou, pelo número do processo.
 Tudo fica em `~/.cache/local-llms/embed-anerun-2026-12/`, com `--data-dir`. Com a cópia compilada, são cerca de 1,7 GB (estimativa). O rig tem
 1,0 TB livre. Baixar só os 309 MB que faltam é possível, mas exige montar o pacote à mão, e o ANERun copia tudo de qualquer modo.
 
-## Antes de começar
+### Antes de começar
 
 1. O usuário diz sim no chat aos downloads, à execução do binário e a 1 hora de rig.
 2. A fila de `nemochonk-omlx089-2026-12` terminou.
