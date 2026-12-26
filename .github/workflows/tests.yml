@@ -17,6 +17,8 @@ jobs:
         with:
           fetch-depth: 2  # HEAD^1 of a pull request is its base branch
       - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.14.0"  # without a version, the action asks the GitHub API for the latest one, and a timeout there fails the run
       # These checks take seconds, so they run first. The first one validates the campaign manifests and renders the
       # tracker, which git does not track. The next two compare the generated pages with their sources.
       - run: uv run tools/campaigns/build.py --check

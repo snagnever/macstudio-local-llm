@@ -27,10 +27,11 @@ Both open only on a device of the tailnet. An app uses neither: its address is t
 This command lists the models and the services of the owner, and the scripts of a campaign. It changes nothing:
 
 ```bash
-ssh vitor@mac-studio "lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(1234|4002|8000|858[5-9]|11234) '; pgrep -fl 'bench/|scripts/(run-|chain-|queue)'"
+ssh vitor@mac-studio "lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(1234|4002|8000|8080|8484|858[5-9]|11234) '; pgrep -fl 'bench/|scripts/(run-|chain-|queue)'"
 ```
 
-- No line with a port from 8585 to 8588, 8000 or 11234: no model runs.
+- No line with a port from 8585 to 8588, 8000, 8080, 8484 or 11234: no model runs. Campaigns use 8080 for llama.cpp and Strata, and
+  8484 for mlx-dspark.
 - The router belongs to another account, so it is not in the list. `curl -s http://127.0.0.1:4000/health/liveliness`, on the
   rig, answers "I'm alive!".
 - A campaign with another script name does not show. Look at the sessions of the Claude app and at the
