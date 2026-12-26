@@ -880,7 +880,11 @@ if __name__ == "__main__":
     p.add_argument("--min-p", type=float, default=None)
     p.add_argument("--presence-penalty", type=float, default=None)
     p.add_argument("--repetition-penalty", type=float, default=None)
+    p.add_argument("--out-dir", type=Path, default=RUNS_DIR,
+                   help="Folder of the results, for example bench/<campaign>/results (default: benchmarks/runs of this runner). "
+                        "The cases that are finished in this folder are skipped")
     args = p.parse_args()
+    RUNS_DIR = args.out_dir
     REASONING_EFFORT = args.reasoning_effort
     TEMPERATURE, TOP_P = args.temperature, args.top_p
     SAMPLING_EXTRA = {k: v for k, v in {"top_k": args.top_k, "min_p": args.min_p,

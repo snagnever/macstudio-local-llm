@@ -35,11 +35,14 @@ the sampling that the maker recommends: without the flags, `bench2.py` uses temp
 | Sampling | `--temperature`, `--top-p`, `--top-k`, `--min-p`, `--presence-penalty`, `--repetition-penalty` | the same |
 | Token limit of an answer | `--max-tokens` (default 32768) | `TOOLBENCH_MAX_TOKENS` in the environment (default 4096) |
 | Time limit of a request | `BENCH_TIMEOUT` in the environment, in seconds (default 1800) | 600 s |
+| Folder of the results | `--out-dir` | `--out-dir` |
 | Other | `--lcb-version`, `--no-sandbox` | `--force` (run finished cases again), `--no-cooldown`, `--run-prefix` |
 
 **Output.** Each run writes `<test>_<model>_<time>.jsonl`, one line per question with the full answer, and
-`<test>_<model>_<time>_summary.json`, both in `benchmarks/runs/`. Git ignores new files there. Copy both to
-`bench/<campaign>/results/` and commit them ([policy](../../AGENTS.md#benchmark-outputs-policy)).
+`<test>_<model>_<time>_summary.json`, both in the folder of `--out-dir`. Give the absolute path of
+`bench/<campaign>/results/` and commit both files ([policy](../../AGENTS.md#benchmark-outputs-policy)). Without the option they go
+to `benchmarks/runs/` here, where git ignores new files. `tool_call_bench.py` skips the cases that the same model, by its API name,
+finished in that folder, also at another effort: give each arm its own `--out-dir` or `--run-prefix`, or use `--force`.
 
 **Terminal-Bench.** `scripts/harbor_to_summary.py <job folder> --model-label <name> --lm-studio-id <id>` turns a Harbor job
 into the same two files. The options of Harbor are in [scripts/HARBOR_CLI.md](scripts/HARBOR_CLI.md).
@@ -94,7 +97,7 @@ local-llm-bench-m4/
 │   ├── turboquant_test.py           ← KV-cache quantization (TurboQuant)
 │   └── bench.py                     ← DEPRECATED (see results/AUDIT_REPORT.md)
 │
-├── benchmarks/runs/                 ← output of bench2.py and tool_call_bench.py; new files are ignored by git
+├── benchmarks/runs/                 ← default output of bench2.py and tool_call_bench.py; git ignores new files
 │
 ├── results/                         ← record of the runs until July 2026; do not change it
 │   ├── FINAL_100Q_RESULTS.md        ← knowledge-bench canonical results (3 LM Studio models × 5 benches)
