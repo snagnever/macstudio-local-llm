@@ -2,6 +2,8 @@ id: phase-5-new-arrivals
 title: 'Phase 5: new-arrivals benchmark plan (June-July 2026 wave)'
 status: abandoned
 track: cross-model
+topics:
+- new-model
 created: '2026-07-05'
 started: '2026-07-05'
 finished: null

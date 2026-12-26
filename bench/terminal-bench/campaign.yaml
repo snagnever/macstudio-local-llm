@@ -2,6 +2,8 @@ id: terminal-bench
 title: Terminal-Bench 2.0 backfill (Phase A tie-breaker and Phase B expansion)
 status: done
 track: cross-model
+topics:
+- agents
 created: '2026-05-24'
 started: '2026-05-24'
 finished: '2026-05-29'

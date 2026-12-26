@@ -2,6 +2,9 @@ id: strata-smoke-2026-11
 title: Strata 0.2.13 vs Splash 1.6.1 smoke on the M4 Max
 status: done
 track: runtime
+topics:
+- engine
+- speed
 created: '2026-11-14'
 started: '2026-11-14'
 finished: '2026-11-16'

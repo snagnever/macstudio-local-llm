@@ -2,6 +2,10 @@ id: qwen4-kvark-tbench-2026-12
 title: Terminal-Bench 2.1 of Qwen4-35B-A3B Q8 base, Kvark and uncensored Kvark
 status: done
 track: model-eval
+topics:
+- agents
+- less-thinking
+- uncensored
 created: '2026-12-18'
 started: '2026-12-18'
 finished: '2026-12-21'

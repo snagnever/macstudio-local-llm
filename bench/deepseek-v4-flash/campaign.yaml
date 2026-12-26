@@ -2,6 +2,10 @@ id: deepseek-v4-flash
 title: DeepSeek-V4-Flash on the rig - MLX, GGUF quants and the ds4 engine
 status: done
 track: model-eval
+topics:
+- new-model
+- engine
+- quantization
 created: '2026-05-29'
 started: '2026-05-29'
 finished: '2026-08-16'

@@ -2,11 +2,18 @@ id: nemochonk-stress-2026-12
 title: NemoChonk-Nano against Flash-Next Swift 1.5 on hard tests
 status: proposed
 track: model-eval
+topics:
+- quality
+- new-model
 created: '2026-12-23'
 started: null
 finished: null
 question: In which work, if any, does NemoChonk-Nano at effort high give better results than the Flash-Next driver (Swift 1.5, effort xhigh) on tests that are not saturated?
 verdict: ''
+waiting_for:
+- user
+- scripts
+next_step: Choose the repositories for the 12 tasks of test 2 and the judge of test 3.
 models: [nemochonk-nano-95b-a7b, qwen3.8-flash-next, swift-1.5-flash-next]
 runtimes: [omlx-0.8.8, splash-1.8.2]
 machine: rig

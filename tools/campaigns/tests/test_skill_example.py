@@ -3,7 +3,7 @@ from pathlib import Path
 
 import yaml
 
-from schema import normalize, validate_campaign
+from schema import TOPICS, WAITING_FOR, normalize, validate_campaign
 
 REPO = Path(__file__).resolve().parents[3]
 SKILL = REPO / ".claude" / "skills" / "campaign-manifest" / "SKILL.md"
@@ -19,3 +19,13 @@ def test_filled_example_validates_cleanly():
     issues = validate_campaign(normalize(raw), cdir, REPO / "reports",
                                f"bench/{raw['id']}/campaign.yaml")
     assert issues == []
+
+
+def test_skill_lists_every_topic_with_its_definition():
+    rows = dict(re.findall(r"^\| `([a-z-]+)` \| (.+?) \|$", SKILL.read_text(encoding="utf-8"), re.M))
+    assert {topic: rows.get(topic) for topic in TOPICS} == TOPICS
+
+
+def test_skill_lists_every_waiting_value_with_its_definition():
+    rows = dict(re.findall(r"^\| `([a-z-]+)` \| (.+?) \|$", SKILL.read_text(encoding="utf-8"), re.M))
+    assert {value: rows.get(value) for value in WAITING_FOR} == WAITING_FOR

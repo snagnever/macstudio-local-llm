@@ -2,6 +2,8 @@ id: qwen3.6-mtp
 title: 'Qwen3.6 MTP builds: Draft MTP speculative-decoding speed study'
 status: done
 track: runtime
+topics:
+- speed
 created: '2026-07-09'
 started: '2026-07-09'
 finished: '2026-07-10'

@@ -2,6 +2,8 @@ id: harness-delivery-2026-11
 title: Delivery per harness, 2026-11
 status: done
 track: harness
+topics:
+- agents
 created: '2026-11-13'
 started: '2026-11-13'
 finished: '2026-11-14'

@@ -2,11 +2,19 @@ id: splash192-quick-2026-12
 title: Quick test of Splash 1.9.2 with the Flash-Next driver (Swift 1.5)
 status: proposed
 track: flash-next
+topics:
+- engine
+- speed
+- concurrency
 created: '2026-12-26'
 started: null
 finished: null
 question: Does Splash 1.9.2 keep the turn time, the decode speed, the memory and the two-session behavior that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table) has on Splash 1.8.2?
 verdict: ''
+waiting_for:
+- scripts
+- install
+next_step: Write the scripts, then install Splash 1.9.2 on the rig.
 models: [qwen3.8-flash-next, swift-1.5-flash-next]
 runtimes: [splash-1.8.2, splash-1.9.2]
 machine: rig

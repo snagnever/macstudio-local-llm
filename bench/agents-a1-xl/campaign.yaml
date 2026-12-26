@@ -2,6 +2,8 @@ id: agents-a1-xl
 title: Agents-A1-XL (MLX 6-bit) cheap-signal and coding/knowledge benchmark
 status: done
 track: model-eval
+topics:
+- new-model
 created: '2026-07-04'
 started: '2026-07-04'
 finished: '2026-07-05'

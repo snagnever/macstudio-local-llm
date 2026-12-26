@@ -2,6 +2,9 @@ id: minimax-m2.5
 title: MiniMax-M2.5 feasibility, GGUF retry and Terminal-Bench
 status: done
 track: model-eval
+topics:
+- new-model
+- quantization
 created: '2026-07-03'
 started: '2026-07-03'
 finished: '2026-07-09'

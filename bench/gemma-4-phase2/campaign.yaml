@@ -2,6 +2,9 @@ id: gemma-4-phase2
 title: Phase 2 Gemma 4 full-suite benchmark run
 status: done
 track: model-eval
+topics:
+- new-model
+- quality
 created: '2026-05-20'
 started: '2026-05-20'
 finished: '2026-05-22'

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from schema import Issue, normalize, validate_backlog_item, validate_campaign, _iso
+from schema import CLOSED, Issue, normalize, validate_backlog_item, validate_campaign, _iso
 
 BACKLOG_WHERE = "bench/backlog.yaml"
 
@@ -49,12 +49,16 @@ def cross_check(campaigns: list[dict], backlog: list[dict]) -> list[Issue]:
             seen[cid] = where
 
     campaign_ids = {c.get("id") for c in campaigns}
+    closed = {c.get("id") for c in campaigns if c.get("status") in CLOSED}
     for c in campaigns:
         where = f"bench/{c.get('id')}/campaign.yaml"
         for dep in c.get("depends_on") or []:
             if dep not in campaign_ids:
                 issues.append(Issue("error", f"{where}: depends_on",
                                     f"{dep!r} is not a campaign id"))
+        if "campaign" in (c.get("waiting_for") or []) and closed.issuperset(c.get("depends_on") or []):
+            issues.append(Issue("warning", f"{where}: waiting_for",
+                                "every campaign in depends_on is closed; remove 'campaign' and update next_step"))
         target = c.get("superseded_by")
         if target is not None and target not in campaign_ids:
             issues.append(Issue("error", f"{where}: superseded_by",

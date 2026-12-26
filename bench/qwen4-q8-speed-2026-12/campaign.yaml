@@ -2,11 +2,19 @@ id: qwen4-q8-speed-2026-12
 title: Speed of the official Qwen4 Q8 slot on Splash 1.8.2 and 1.9.2
 status: proposed
 track: model-eval
+topics:
+- speed
+- engine
 created: '2026-12-23'
 started: null
 finished: null
 question: How fast is Qwen4-35B-A3B UD-Q8_K_XL at effort high at 32K, 128K and 256K on Splash 1.8.2, and does Splash 1.9.2 cut its cold TTFT without losing decode speed?
 verdict: ''
+waiting_for:
+- user
+- scripts
+- install
+next_step: 'Approve the campaign: the driver on port 8585 is off for about 2 hours.'
 models: [qwen4-35b-a3b]
 runtimes: [splash-1.8.2, splash-1.9.2]
 machine: rig

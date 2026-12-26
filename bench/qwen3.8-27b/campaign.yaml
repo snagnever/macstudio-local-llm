@@ -2,6 +2,7 @@ id: qwen3.8-27b
 title: 'Qwen3.8-27B against Qwen3.6-27B: speed, cheap quality tests and Terminal-Bench 2.0'
 status: done
 track: dense-27b
+topics: [new-model, quality, agents]
 created: '2026-08-15'
 started: '2026-08-15'
 finished: '2026-08-18'

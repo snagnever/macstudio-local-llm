@@ -2,6 +2,8 @@ id: minicpm5-2b-support-2026-09
 title: MiniCPM5-2B as a parallel support model for Flash-Next
 status: done
 track: model-eval
+topics:
+- side-model
 created: '2026-09-15'
 started: '2026-09-15'
 finished: '2026-09-17'

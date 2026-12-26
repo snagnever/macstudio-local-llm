@@ -2,6 +2,8 @@ id: flashnext-concurrency-2026-10
 title: 'Flash-Next concurrency: two or more agents on one driver'
 status: done
 track: flash-next
+topics:
+- concurrency
 created: '2026-10-17'
 started: '2026-10-17'
 finished: '2026-10-18'

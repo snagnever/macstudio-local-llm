@@ -2,6 +2,10 @@ id: qwen38-flashnext-updates-2026-10
 title: 'Flash-Next driver update: mlx-serve 26.10.1 and iQ-MLX-4.7bpw'
 status: done
 track: flash-next
+topics:
+- engine
+- quantization
+- speed
 created: '2026-10-06'
 started: '2026-10-06'
 finished: '2026-10-07'

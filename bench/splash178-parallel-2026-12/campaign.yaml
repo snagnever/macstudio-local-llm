@@ -2,6 +2,9 @@ id: splash178-parallel-2026-12
 title: Parallel sessions on Splash 1.7.8
 status: done
 track: flash-next
+topics:
+- concurrency
+- engine
 created: '2026-12-08'
 started: '2026-12-08'
 finished: '2026-12-09'

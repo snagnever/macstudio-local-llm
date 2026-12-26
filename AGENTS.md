@@ -125,6 +125,9 @@ Keep it current in the same change as the work, at each of these steps:
 - A stage that will not run does not keep it in `running` either. Write the cancelled stage and the reason in `notes`. If the
   stage is still worth a test, add it to `bench/backlog.yaml`.
 - `finished` is the date of the last run, not the date of the PR that closes the campaign.
+- Give each campaign and idea 1 to 3 `topics` (what it studies). The closed list is in the `campaign-manifest` skill.
+- A campaign in `proposed`, `approved` or `blocked` says what it waits for in `waiting_for` and `next_step`. Use the value `user`
+  when it needs an approval or a choice of the user: the tracker lists it under "Waiting for you".
 - Use `uv run tools/campaigns/campaign.py` for these steps: `idea`, `new`, `status`, `close` and `stale`. Each command that
   writes also validates the manifests and rebuilds the tracker.
 - When you close a campaign, `close` sets the status, the dates, `compute_hours`, `tokens_out` and `tokens_in`. Fill

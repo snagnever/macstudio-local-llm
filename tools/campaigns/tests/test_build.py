@@ -10,7 +10,7 @@ def make_repo(root: Path) -> None:
     d = root / "bench" / "c1"
     d.mkdir(parents=True)
     (d / "campaign.yaml").write_text(yaml.safe_dump({
-        "id": "c1", "title": "T", "status": "unknown", "track": "runtime",
+        "id": "c1", "title": "T", "status": "unknown", "track": "runtime", "topics": ["speed"],
         "created": "2026-12-01"}))
     (root / "reports").mkdir()
 

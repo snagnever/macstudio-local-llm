@@ -2,6 +2,9 @@ id: engine-updates-2026-10
 title: Updated engines for Flash-Next and Qwen3.8-27B against mlx-serve 26.10.1
 status: done
 track: runtime
+topics:
+- engine
+- speed
 created: '2026-10-07'
 started: '2026-10-07'
 finished: '2026-10-27'

@@ -10,19 +10,45 @@ from pathlib import Path
 STATUSES = ("idea", "proposed", "approved", "running", "blocked", "done",
             "abandoned", "superseded", "unknown", "standing")
 TRACKS = ("flash-next", "dense-27b", "harness", "runtime", "cross-model", "model-eval")
+# What a campaign asks about. The track says where the campaign belongs; a topic says what it studies.
+TOPICS = {
+    "speed": "Decode, prefill, time to first token or turn time",
+    "quality": "Right answers on knowledge, coding or reasoning tests",
+    "less-thinking": "Fewer thinking tokens for the same work",
+    "uncensored": "Weights or adapters that remove the refusals",
+    "concurrency": "Two or more sessions or agents on one server",
+    "long-context": "Work at 256K of context or more",
+    "memory": "Memory use, memory caps, or weights read from the SSD",
+    "quantization": "Packs or quantization levels of the same model",
+    "engine": "A new engine, or a new version of an engine",
+    "new-model": "A model that the rig did not have",
+    "agents": "Agent work: harnesses, Terminal-Bench, app builds",
+    "side-model": "A small model or service beside the daily driver",
+    "test-method": "The tests themselves: graders, new benchmarks, regrades",
+}
+MAX_TOPICS = 3
+# What must happen before a campaign can run.
+WAITING_FOR = {
+    "user": "An approval, a choice or an input of the user",
+    "scripts": "The plan or the driver scripts are not written",
+    "install": "An engine, a model or a package is not on the machine",
+    "campaign": "A campaign in `depends_on` must finish first",
+}
+CLOSED = ("done", "abandoned", "superseded")
 MACHINES = ("rig", "client", "both")
 # A campaign that finishes on or after this date records its run time (see AGENTS.md).
 COMPUTE_HOURS_SINCE = date(2026, 12, 15)
 
-TEXT_FIELDS = ("title", "question", "verdict", "notes")
+TEXT_FIELDS = ("title", "question", "verdict", "next_step", "notes")
 DATE_FIELDS = ("created", "started", "finished")
 LIST_LINKS = ("plans", "reports", "demos", "prs", "references")
 
-CAMPAIGN_KEYS = ("id", "title", "status", "track", "created", "started", "finished",
-                 "compute_hours", "tokens_out", "tokens_in", "question", "verdict", "models", "runtimes", "machine", "metrics",
+CAMPAIGN_KEYS = ("id", "title", "status", "track", "topics", "created", "started", "finished",
+                 "compute_hours", "tokens_out", "tokens_in", "question", "verdict", "waiting_for", "next_step",
+                 "models", "runtimes", "machine", "metrics",
                  "links", "depends_on", "superseded_by", "parts", "notes")
 LINK_KEYS = ("plans", "summary", "reports", "demos", "prs", "branch", "references")
-BACKLOG_KEYS = ("id", "title", "status", "track", "created", "question", "models",
+BACKLOG_KEYS = ("id", "title", "status", "track", "topics", "created", "question", "models",
                 "runtimes", "references", "notes")
 
 
@@ -51,10 +77,10 @@ def _iso(value):
 def normalize(raw: dict) -> dict:
     """Return a copy of raw with dates as ISO strings and defaults filled in."""
     data = _iso(copy.deepcopy(raw))
-    for key in ("models", "runtimes", "metrics", "depends_on", "parts"):
+    for key in ("topics", "waiting_for", "models", "runtimes", "metrics", "depends_on", "parts"):
         if data.get(key) is None:
             data[key] = []
-    for key in ("started", "finished", "question", "verdict", "superseded_by", "machine",
+    for key in ("started", "finished", "question", "verdict", "next_step", "superseded_by", "machine",
                 "compute_hours", "tokens_out", "tokens_in"):
         data.setdefault(key, None)
     if data.get("notes") is None:
@@ -114,6 +140,41 @@ def _check_strings(data: dict, key: str, where: str, issues: list[Issue]) -> Non
                                 f"entry {item!r} must be a non-empty string"))
 
 
+def _check_topics(data: dict, where: str, issues: list[Issue]) -> None:
+    """Require one to MAX_TOPICS different values of TOPICS."""
+    topics = data.get("topics")
+    if (not isinstance(topics, list) or not 1 <= len(topics) <= MAX_TOPICS
+            or any(not isinstance(t, str) or t not in TOPICS for t in topics)
+            or len(set(topics)) != len(topics)):
+        issues.append(Issue("error", f"{where}: topics",
+                            f"{topics!r} must be a list of 1 to {MAX_TOPICS} different values of "
+                            f"{', '.join(TOPICS)}"))
+
+
+def _check_waiting(data: dict, where: str, issues: list[Issue]) -> None:
+    """A campaign that does not run yet says what it waits for and what the next step is."""
+    status, waits, step = data.get("status"), data.get("waiting_for"), data.get("next_step")
+
+    def err(field: str, message: str) -> None:
+        issues.append(Issue("error", f"{where}: {field}", message))
+
+    if (not isinstance(waits, list) or any(not isinstance(w, str) or w not in WAITING_FOR for w in waits)
+            or len(set(waits)) != len(waits)):
+        err("waiting_for", f"{waits!r} must be a list of different values of {', '.join(WAITING_FOR)}")
+    elif status in CLOSED and waits:
+        err("waiting_for", f"must be empty when status is {status}")
+    elif status in ("proposed", "blocked") and not waits:
+        err("waiting_for", f"is required when status is {status}: one or more of {', '.join(WAITING_FOR)}")
+    elif "campaign" in waits and not data.get("depends_on"):
+        err("waiting_for", "'campaign' needs the id of that campaign in depends_on")
+
+    if status in CLOSED and step:
+        err("next_step", f"must be empty when status is {status}")
+    elif (status in ("proposed", "approved", "blocked") or waits) and status not in CLOSED and (
+            step is None or (isinstance(step, str) and not step.strip())):
+        err("next_step", "write the next step of this campaign in one sentence")
+
+
 def _check_unknown(data: dict, allowed: tuple, name: str, where: str,
                    issues: list[Issue]) -> None:
     for key in data:
@@ -154,6 +215,8 @@ def validate_campaign(data: dict, campaign_dir: Path, reports_dir: Path,
     track = data.get("track")
     if track is not None and track not in TRACKS:
         err("track", f"{track!r} is not one of {', '.join(TRACKS)}")
+    _check_topics(data, where, issues)
+    _check_waiting(data, where, issues)
     machine = data.get("machine")
     if machine is not None and machine not in MACHINES:
         err("machine", f"{machine!r} is not one of {', '.join(MACHINES)}")
@@ -272,6 +335,7 @@ def validate_backlog_item(data: dict, where: str) -> list[Issue]:
         _check_text(data, key, where, issues)
     if data.get("track") is not None and data["track"] not in TRACKS:
         err("track", f"{data['track']!r} is not one of {', '.join(TRACKS)}")
+    _check_topics(data, where, issues)
     if data.get("status", "idea") != "idea":
         err("status", f"backlog items must have status 'idea', got {data['status']!r}")
     for key in ("models", "runtimes", "references"):

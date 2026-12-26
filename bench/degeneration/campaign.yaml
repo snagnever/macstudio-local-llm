@@ -2,6 +2,9 @@ id: degeneration
 title: DeepSeek-V4-Flash 2-bit degeneration - sampling and quantization studies
 status: done
 track: model-eval
+topics:
+- quantization
+- quality
 created: '2026-05-31'
 started: '2026-05-31'
 finished: '2026-05-31'

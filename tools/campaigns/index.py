@@ -7,7 +7,7 @@ import json
 from datetime import date
 from urllib.parse import urlparse
 
-from schema import STATUSES, TRACKS
+from schema import STATUSES, TOPICS, TRACKS
 
 SCHEMA_VERSION = 1
 REPO_URL = "https://github.com/snagnever/macstudio-local-llm"
@@ -66,6 +66,7 @@ def _campaign_entry(c: dict) -> dict:
         "title": c.get("title"),
         "status": c.get("status"),
         "track": c.get("track"),
+        "topics": list(c.get("topics") or []),
         "created": c.get("created"),
         "started": c.get("started"),
         "finished": c.get("finished"),
@@ -75,6 +76,8 @@ def _campaign_entry(c: dict) -> dict:
         "tokens_in": c.get("tokens_in"),
         "question": c.get("question"),
         "verdict": c.get("verdict"),
+        "waiting_for": list(c.get("waiting_for") or []),
+        "next_step": c.get("next_step"),
         "models": list(c.get("models") or []),
         "runtimes": list(c.get("runtimes") or []),
         "machine": c.get("machine"),
@@ -94,6 +97,7 @@ def _backlog_entry(b: dict) -> dict:
         "title": b.get("title"),
         "status": "idea",
         "track": b.get("track"),
+        "topics": list(b.get("topics") or []),
         "created": b.get("created"),
         "question": b.get("question"),
         "models": list(b.get("models") or []),
@@ -112,6 +116,7 @@ def build_index(campaigns: list[dict], backlog: list[dict]) -> dict:
         "schema_version": SCHEMA_VERSION,
         "statuses": list(STATUSES),
         "tracks": list(TRACKS),
+        "topics": list(TOPICS),
         "campaigns": entries,
         "backlog": [_backlog_entry(b) for b in backlog],
     }

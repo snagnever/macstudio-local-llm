@@ -2,6 +2,8 @@ id: hermes-eval
 title: 'Hermes Agent on the Mac Studio: install handoff and per-provider smoke'
 status: abandoned
 track: harness
+topics:
+- agents
 created: '2026-09-05'
 started: null
 finished: null

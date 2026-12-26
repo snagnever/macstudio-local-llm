@@ -2,6 +2,8 @@ id: swift-uncensored-2026-11
 title: Swift 1.5 uncensored GGUF packs on Splash 1.6.1
 status: abandoned
 track: flash-next
+topics:
+- uncensored
 created: '2026-11-13'
 started: '2026-11-13'
 finished: null
