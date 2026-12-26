@@ -1,0 +1,16 @@
+# Queue of nemochonk-omlx089-2026-12 (plan.md): <phase> <id> <command>, run by queue.sh of qwen4-vs-flashnext-2026-12
+# through scripts/start.sh. A failed gate creates logs/STOP. The smoke file is emptied first: an old one must not pass.
+a smoke-n89 : > results/smoke-n89.json; bash scripts/smoke.sh n89
+a load-n89 python3 scripts/decide.py load || { touch logs/STOP; exit 1; }
+# The A/B, in the order 0.8.8, 0.8.9, 0.8.9, 0.8.8, with the same idle time before each block.
+b decode-nch-1 bash scripts/decode-block.sh nch 1
+b gate-2 bash "$REPO/bench/flashnext-next-steps-2026-10/scripts/idle-gate.sh" --minutes 3
+b decode-n89-2 bash scripts/decode-block.sh n89 2
+b gate-3 bash "$REPO/bench/flashnext-next-steps-2026-10/scripts/idle-gate.sh" --minutes 3
+b decode-n89-3 bash scripts/decode-block.sh n89 3
+b gate-4 bash "$REPO/bench/flashnext-next-steps-2026-10/scripts/idle-gate.sh" --minutes 3
+b decode-nch-4 bash scripts/decode-block.sh nch 4
+b memory python3 scripts/decide.py memory || { touch logs/STOP; exit 1; }
+c toolcall-n89 bash scripts/toolcall.sh n89
+c longctx-n89 bash scripts/longctx.sh n89
+c final python3 scripts/decide.py final

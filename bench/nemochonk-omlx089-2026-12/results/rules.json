@@ -1,0 +1,71 @@
+{
+ "arm": "n89",
+ "control": "nch",
+ "verdict": "keep",
+ "rules": {
+  "load": {
+   "pass": true,
+   "failed": [],
+   "unverified": [
+    "effort_applied"
+   ]
+  },
+  "memory": {
+   "pass": true,
+   "wired_peak_gb": 67.28,
+   "swap_delta_gb": 0.0,
+   "refused": 0,
+   "blocks_peak_gb": {
+    "nch": 66.72,
+    "n89": 65.45
+   }
+  },
+  "decode": {
+   "pass": false,
+   "bands": {
+    "32768": {
+     "old_tps": 82.6,
+     "new_tps": 84.0,
+     "ratio": 1.016623,
+     "ci95": [
+      1.002,
+      1.032
+     ]
+    },
+    "131072": {
+     "old_tps": 79.2,
+     "new_tps": 81.7,
+     "ratio": 1.02996,
+     "ci95": [
+      1.017,
+      1.043
+     ]
+    }
+   }
+  },
+  "prefill": {
+   "pass": true,
+   "cold_ttft_s": {
+    "nch": 138.8,
+    "n89": 138.1
+   },
+   "ratio": 0.995,
+   "hit": 0.999,
+   "errors": 0
+  },
+  "tool_calls": {
+   "pass": true,
+   "sessions": 20,
+   "right": 20,
+   "thinking_only": 0,
+   "out_total": 5899
+  },
+  "long_context": {
+   "pass": true,
+   "right": {
+    "131072": 8,
+    "262144": 8
+   }
+  }
+ }
+}

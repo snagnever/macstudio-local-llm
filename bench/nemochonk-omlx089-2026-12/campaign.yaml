@@ -1,0 +1,39 @@
+id: nemochonk-omlx089-2026-12
+title: oMLX 0.8.9 against 0.8.8 on NemoChonk-Nano
+status: done
+track: runtime
+topics:
+- engine
+- speed
+created: '2026-12-26'
+started: '2026-12-26'
+finished: '2026-12-26'
+compute_hours: 0.84
+tokens_out: 145426
+tokens_in: 14084155
+question: Should NemoChonk-Nano move from oMLX 0.8.8 to 0.8.9 on the rig, with at least 3% more decode at 128K and no loss in memory, prefill, tool calls or long context?
+verdict: 'Keep oMLX 0.8.8. On 0.8.9 the decode at 128K is 1.02996x (95% CI 1.017 to 1.043), just under the 1.03 limit. Load, memory (67.3 GB wired peak), prefill (0.995x cold TTFT), tool calls (20/20) and long context (16/16) pass, so 0.8.9 is a safe change if its thinking fixes are needed.'
+models: [nemochonk-nano-95b-a7b]
+runtimes: [omlx-0.8.8, omlx-0.8.9]
+machine: rig
+metrics:
+- {name: decode, value: 81.7, unit: tok/s, context: "128K warm, oMLX 0.8.9; 0.8.8 79.2 tok/s, ratio 1.02996"}
+- {name: decode, value: 84.0, unit: tok/s, context: "32K warm, oMLX 0.8.9; 0.8.8 82.6 tok/s, ratio 1.017"}
+- {name: cold TTFT, value: 138.1, unit: s, context: "128K, oMLX 0.8.9; 0.8.8 138.8 s"}
+- {name: peak wired memory, value: 67.3, unit: GB, context: "oMLX 0.8.9, all probes"}
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports: []
+  demos: []
+  prs: [164]
+  branch: bench/nemochonk-omlx089-2026-12
+  references:
+  - https://github.com/jundot/omlx/releases/tag/v0.8.9
+  - https://github.com/jundot/omlx/pull/6834
+  - bench/nemochonk-omlx-2026-12/results/summary.md
+depends_on: [nemochonk-omlx-2026-12]
+superseded_by: null
+parts: []
+notes: 'Requested by the user on 2026-12-26. The user approved the run on 2026-12-26. Docker stayed up during the queue, for both arms. Run it before nemochonk-stress-2026-12, which pins oMLX 0.8.8. The queue ended with adopt, because decide.py rounded the ratio 1.02996 to 1.03 before the comparison. The script was fixed after the run and the plan limit did not change.'
