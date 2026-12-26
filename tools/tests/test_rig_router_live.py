@@ -1,4 +1,4 @@
-"""The real config.yaml on the real LiteLLM, with stand-ins for Splash, LM Studio and ChatGPT on this machine.
+"""The real config.yaml on the real LiteLLM, with stand-ins for Splash, the embedding server and ChatGPT on this machine.
 
 It needs a release that install.sh made in a test directory (README.md, "Update"), and is skipped without one:
   ROUTER_TEST_RELEASE=<directory>/current python3 -m pytest tools/tests/test_rig_router_live.py
@@ -117,8 +117,8 @@ def fake_login():
 
 
 class Router:
-    def __init__(self, port, splash, studio, cloud, state, log):
-        self.port, self.splash, self.studio, self.cloud, self.state, self.log = port, splash, studio, cloud, state, log
+    def __init__(self, port, splash, embed, cloud, state, log):
+        self.port, self.splash, self.embed, self.cloud, self.state, self.log = port, splash, embed, cloud, state, log
 
     def call(self, path, body=None, key=KEY, header="Authorization"):
         req = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}",
@@ -156,7 +156,7 @@ class Router:
 def live():
     # Not the directory of pytest: the address of a socket has a limit of 103 characters.
     tmp = Path(tempfile.mkdtemp(prefix="rig-router-", dir="/private/tmp"))
-    splash, studio, cloud = Stub(), Stub(), Stub()
+    splash, embed, cloud = Stub(), Stub(), Stub()
     root, state, port = tmp / "root", tmp / "state", free_port()
     (root / "current").mkdir(parents=True)
     (state / "chatgpt").mkdir(parents=True)
@@ -165,13 +165,13 @@ def live():
     for name in ("sandbox.sb", "sandbox-db.sb", "migrate.py"):
         shutil.copy(SRC / name, root / "current")
     config = (SRC / "config.yaml").read_text()
-    for old, new in ((":8585/", splash.port), (":8587/", splash.port), (":8586/", free_port()), (":1234/", studio.port)):
+    for old, new in ((":8585/", splash.port), (":8587/", splash.port), (":8586/", free_port()), (":8589/", embed.port)):
         assert old in config
         config = config.replace(old, f":{new}/")
     (root / "current" / "config.yaml").write_text(config)
     (state / "client.key").write_text(KEY)
     (state / "chatgpt" / "auth.json").write_text(json.dumps(fake_login()))
-    studio.loaded = {"text-embedding-nomic-embed-text-v1.5"}
+    embed.loaded = {"embeddinggemma-2"}
     cloud.loaded = {"gpt-6.1-terra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-luna"}
     log = tmp / "router.log"
     env = {**os.environ, "ROUTER_ROOT": str(root), "ROUTER_STATE": str(state), "ROUTER_PORT": str(port),
@@ -180,7 +180,7 @@ def live():
         db = subprocess.Popen(["/bin/bash", str(SRC / "run-db.sh")], env=env, stdout=out, stderr=out)
     with log.open("w") as out:
         proc = subprocess.Popen(["/bin/bash", str(SRC / "run-router.sh")], env=env, stdout=out, stderr=out)
-    r = Router(port, splash, studio, cloud, state, log)
+    r = Router(port, splash, embed, cloud, state, log)
     try:
         for _ in range(180):
             if proc.poll() is not None:
@@ -203,7 +203,7 @@ def live():
 
 @pytest.fixture
 def router(live):
-    for stub in (live.splash, live.studio, live.cloud):
+    for stub in (live.splash, live.embed, live.cloud):
         stub.delay, stub.status, stub.seen[:] = 0, 200, []
     live.splash.loaded = {FLASH}
     return live
@@ -356,8 +356,8 @@ def test_messages_without_the_key_is_refused(router):
 @pytest.mark.parametrize("name", ["terra", "any"])
 def test_messages_cannot_send_the_login_to_a_server_of_the_caller(router, wrap, name):
     router.splash.loaded = set()      # `any` would go to the cloud
-    assert router.message(name, **wrap(f"http://127.0.0.1:{router.studio.port}"))[0] >= 400
-    assert router.studio.seen == [] and router.cloud.seen == []
+    assert router.message(name, **wrap(f"http://127.0.0.1:{router.embed.port}"))[0] >= 400
+    assert router.embed.seen == [] and router.cloud.seen == []
 
 
 def test_the_sandbox_hides_the_home_directory_and_blocks_the_network(live):

@@ -21,7 +21,7 @@ Do not leave it running idle (jundot/omlx issue 6895). Its state folder is `~/.c
 settings, logs and a prompt cache of at most 100 GB. Each pack booted from this folder on 2026-12-25.
 
 The rig serves one model at a time. Each launcher, and the rollback driver, refuses to start while another model server
-runs (exit 69). LM Studio does not count. The model panel, `http://mac-studio:4002/ui/`, runs these launchers from a web
+runs (exit 69). The [embedding service](#embedding-service) and LM Studio do not count. The model panel, `http://mac-studio:4002/ui/`, runs these launchers from a web
 page (`tools/scripts/rig-panel/` in the repository).
 
 | Port | Slots |
@@ -31,6 +31,7 @@ page (`tools/scripts/rig-panel/` in the repository).
 | 8586 | Flash-Next 3/uc, no safety behavior |
 | 8587 | Qwen4 3/uc, no safety behavior |
 | 8588 | NemoChonk-Nano 2/u, no safety behavior |
+| 8589 | the embedding service, on `127.0.0.1` only |
 | 11234 | the rollback driver of Flash-Next |
 
 Each uncensored slot has its own port, so that a client of another slot never reaches it by mistake.
@@ -104,7 +105,35 @@ same request gives another effort:
 So set the effort in Claude Code: `CLAUDE_CODE_EFFORT_LEVEL=xhigh` for Flash-Next and `CLAUDE_CODE_EFFORT_LEVEL=high` for
 Qwen4. Keep one effort for the whole session: a change writes another system prompt, and the prefix cache is lost.
 
+## Embedding service
+
+`serve-embed.sh` starts EmbeddingGemma 2 on llama-server b11609: the model behind the name `embed` of the router. It is not
+a driver slot. It takes 1.57 GB of memory and runs all the time, beside the model of the rig. How an app uses it:
+`docs/models/embeddinggemma-2.md`.
+
+| Command, without `sudo` | Action |
+|---|---|
+| `~/rig-drivers/embed-service.sh` | start it now and at each login; run it again after an update |
+| `~/rig-drivers/embed-service.sh stop` | stop it and remove it from the login |
+| `~/rig-drivers/serve-embed.sh --print` | show the command, and start nothing |
+
+- The log, `~/Library/Logs/rig-embed.log`, has warnings and errors only, and no text of a request.
+- **Before a benchmark, stop the service.** A client that indexes in batch takes 48% of the decode speed of Flash-Next.
+- `EMBED_BIN`, `EMBED_PORT` and `EMBED_VERSION` change the binary, the port and the accepted build of `serve-embed.sh`. The
+  router and `embed-service.sh` expect port 8589.
+- To go back to nomic in LM Studio, run `embed-service.sh stop` and `sudo bash install.sh rollback` of the router. An index
+  made with one model does not work with the other.
+
+**First installation**, on the rig, from a checkout with this version:
+
+1. `bash tools/scripts/rig-drivers/install.sh --replace-scripts` moves the weights here from the folder of the campaign.
+2. `~/rig-drivers/embed-service.sh`
+3. `sudo bash tools/scripts/rig-router/install.sh`. The router stops for some seconds.
+4. Build again each index that used `embed`.
+
 ## Files
+
+- `embed/weights/`: the GGUF of the embedding service.
 
 - `qwen4-35b/weights/`: the three Q8 packs. `qwen4-35b/lora/`: the Kvark-Sparkle-2.1 adapter of slot 3/uc.
   `qwen4-35b/draft/`: the DFlash2 draft of the three packs.

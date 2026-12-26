@@ -13,7 +13,7 @@ The drivers have more slots than this table. Read [official-drivers.md](../offic
 | Model | Status | Role | HumanEval | LCB v6 | T-Bench | eff t/s | Disk | In memory after load | Runtime |
 |---|---|---|---|---|---|---|---|---|---|
 | [qwen3.8-flash-next](qwen3.8-flash-next.md) | 🟢 DAILY DRIVER | **Responsiveness default** — Swift 1.5 GGUF `IQ4_XS` (ukisai) with a `Q8_0` n-gram table on Splash 1.8.2 (Splash driver since 2026-11-12, this pair since 2026-12-17), port 8585: T_turno 5.6 s @256K; on 1.7.8, a pair of Claude Code sessions 22% faster than in sequence; on 1.7.7, T_turno 5.9 s @32K / 6.1 s @128K / 6.1 s @256K, two 256K sessions without memory wait, 4-hour agent load stable on 1.6.1. Rollback: Splash 1.7.8 with the ukisai pack, or Swift 1.5 MLX on mlx-serve 26.10.1, port 11234. Terminal-Bench 2.1 not measured on this stack. | — | — | — | — | 123.3 GB | 71.6 GB | Splash 1.8.2 |
-| [nomic-embed-text-v1.5](nomic-embed-text-v1.5.md) | 🟢 ACTIVE | Embeddings for RAG (un-benched by design) | — | — | — | — | 84 MB | not recorded | GGUF |
+| [embeddinggemma-2](embeddinggemma-2.md) | 🟢 ACTIVE | Embeddings, router name `embed`: 0.610 nDCG@10 against 0.444 of [nomic-embed-text-v1.5](nomic-embed-text-v1.5.md), which it replaced on 2026-12-25 | — | — | — | — | 0.31 GB | 1.57 GB | llama-server b11609 |
 
 ### Measured on LM Studio, not in use
 

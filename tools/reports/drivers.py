@@ -194,8 +194,9 @@ def cited_revisions(data: dict) -> set[str]:
 
 
 def manifest_revisions(path: Path) -> set[str]:
+    """The revisions of the slots. The rows of embed/ are the embedding service, which has no slot."""
     lines = path.read_text(encoding="utf-8").splitlines()
-    return {line.split("\t")[2] for line in lines if line.strip() and not line.startswith("#")}
+    return {line.split("\t")[2] for line in lines if line.strip() and not line.startswith(("#", "embed/"))}
 
 
 def num(value) -> str:

@@ -80,7 +80,7 @@ Verified against `lms ls` / `GET /v1/models` on 2026-05-18. All MLX models below
 | [`gemma-4-31b-it-mlx`](models/gemma-4-31b.md) | 31B dense | MLX safetensors | 8-bit | 33.80 GB | ✓ | ✓ | Dense Gemma 4 above 26B-A4B; new slot to evaluate | [lmstudio-community/gemma-4-31B-it-MLX-8bit](https://huggingface.co/lmstudio-community/gemma-4-31B-it-MLX-8bit) |
 | [`gemma-4-e4b-it-mlx`](models/gemma-4-e4b.md) | 4B dense | MLX safetensors | 8-bit | 8.97 GB | ✓ | ✓ | Tiny fast / quick tool calls | [lmstudio-community/gemma-4-E4B-it-MLX-8bit](https://huggingface.co/lmstudio-community/gemma-4-E4B-it-MLX-8bit) |
 | [`deepseek-v4-flash-dq`](models/deepseek-v4-flash/README.md) | DeepSeek V4 Flash | MLX safetensors | 2-bit DQ | 96.53 GB | — | — | Frontier reasoning (⚠ tight fit) | [mlx-community/DeepSeek-V4-Flash-2bit-DQ](https://huggingface.co/mlx-community/DeepSeek-V4-Flash-2bit-DQ) |
-| [`text-embedding-nomic-embed-text-v1.5`](models/nomic-embed-text-v1.5.md) | — | GGUF | Q4_K_M | 84 MB | — | — | Embeddings for RAG | — (not in current LM Studio store; verify repo) |
+| [`text-embedding-nomic-embed-text-v1.5`](models/nomic-embed-text-v1.5.md) | — | GGUF | Q4_K_M | 84 MB | — | — | Embeddings for RAG until 2026-12-25; the router now uses [EmbeddingGemma 2](models/embeddinggemma-2.md) | — (not in current LM Studio store; verify repo) |
 
 > **Removed from disk since the previous inventory pass** (2026-05-18): `nvidia/nemotron-3-nano-omni` (GGUF Q4_K_M, 26 GB) and `deepseek-v4-flash` 4-bit (151 GB, never loaded — exceeded 128 GB unified mem). Their `lms`/HF entries are gone; drop them from any client config that still references them. The DQ variant of DeepSeek V4 Flash (96.53 GB) remains.
 

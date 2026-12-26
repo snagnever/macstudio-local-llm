@@ -44,7 +44,7 @@ case "$HOST" in
   *) echo "NEMOCHONK_HOST=$HOST: oMLX needs an API key for an address other than 127.0.0.1" >&2; exit 64 ;;
 esac
 case "$PORT" in
-  1234|4000|8585|8586|8587|11234) echo "port $PORT belongs to another server of the rig" >&2; exit 64 ;;
+  1234|4000|8585|8586|8587|8589|11234) echo "port $PORT belongs to another server of the rig" >&2; exit 64 ;;
   ''|*[!0-9]*) echo "NEMOCHONK_PORT is not a number: $PORT" >&2; exit 64 ;;
 esac
 set_context "$CONTEXT" 262144

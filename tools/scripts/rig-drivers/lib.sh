@@ -13,9 +13,11 @@ cache_path() {
 }
 # The command lines of the model servers of this rig, for pgrep -f. A log reader (tail -F mlx-serve.log) does not match.
 MODEL_SERVERS='splash serve|-m server\.server|omlx serve|(^|/| )(omlx-server|mlx-serve|llama-server|mtplx)( |$)'
+# The API name of the embedding service (serve-embed.sh). The guard below finds that server by this name.
+EMBED_NAME=embeddinggemma-2
 # refuse_second_model <port>: exit 69 when the port is in use or another model server runs. The rig has memory for one
-# large model. LM Studio does not count, with its own engines in ~/.lmstudio: it serves the small embedding model of the
-# router on port 1234. The function waits up to 15 s, because an engine exits some seconds after its port closes.
+# large model. Two servers do not count: the embedding service, which is small and runs all the time, and LM Studio, with
+# its own engines in ~/.lmstudio. The function waits up to 15 s, because an engine exits some seconds after its port closes.
 refuse_second_model() {
   if lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; then
     echo "port $1 is already in use; stop the running server first" >&2
@@ -23,7 +25,7 @@ refuse_second_model() {
   fi
   local other try
   for try in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
-    other="$(pgrep -fl "$MODEL_SERVERS" | grep -vE '/\.lmstudio/|/LM Studio' || true)"
+    other="$(pgrep -fl "$MODEL_SERVERS" | grep -vE "/\.lmstudio/|/LM Studio|llama-server .*--alias $EMBED_NAME( |\$)" || true)"
     [[ -n "$other" ]] || return 0
     [[ "$try" == 16 ]] || sleep 1
   done

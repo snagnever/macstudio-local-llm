@@ -1,0 +1,1 @@
+{"arms": ["gemma2@llama", "gemma2@ane"], "texts": 50, "median": 0.999906, "minimum": 0.999823, "tokens_of_each_arm": [8216, 8216], "prompt_tokens": 16432, "completion_tokens": 0, "wall_start": 1798250125.027532, "wall_end": 1798250135.119019}

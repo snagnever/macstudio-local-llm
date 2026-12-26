@@ -23,6 +23,9 @@ The launchers take the slot name: `original`, `concise`, `uncensored` or `uncens
 
 A new main driver is not complete until each slot has a file or a recorded reason for the gap.
 
+The embedding model of the router (`embed`) is not a driver and has no slot. It runs beside the drivers, and its weights are
+in the same protected folder: [embeddinggemma-2](models/embeddinggemma-2.md).
+
 ## Qwen4-35B-A3B
 
 <!-- drivers:slots-qwen4:start (tools/reports/drivers.py) -->

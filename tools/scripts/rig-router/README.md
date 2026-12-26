@@ -2,8 +2,9 @@
 
 One address for every app that uses a model: `http://mac-studio:4000/v1`. The router is
 [LiteLLM](https://github.com/BerriAI/litellm) 1.114.2. It reads the model name of a request and sends the request to
-Splash, oMLX or LM Studio on the rig, or to ChatGPT through the subscription. It starts and stops no model: the
-[model panel](../rig-panel/README.md) does.
+Splash, oMLX or llama-server on the rig, or to ChatGPT through the subscription. It starts and stops no model: the
+[model panel](../rig-panel/README.md) does. The model of `embed` runs all the time
+([embedding service](../rig-drivers/README.md#embedding-service)).
 
 | Name | Order |
 | --- | --- |
@@ -13,7 +14,7 @@ Splash, oMLX or LM Studio on the rig, or to ChatGPT through the subscription. It
 | `local`, `vision-local` | Flash-Next, Qwen4 `concise`, then an error; never the cloud |
 | `uncensored` | the uncensored variant that runs (Flash-Next on 8586, Qwen4 on 8587), then an error; never the cloud |
 | `vision` | Terra |
-| `embed` | nomic in LM Studio, then an error |
+| `embed` | EmbeddingGemma 2 on 8589, then an error. The app writes a [prefix](../../../docs/models/embeddinggemma-2.md#use) before each text |
 | `qwen-flash-next`, `qwen4`, `qwen4-original`, `nemochonk`, `nemochonk-original` | only that local model. `qwen4` and `nemochonk` are the `concise` slots |
 | `qwen-flash-next-heretic`, `qwen4-heretic`, `nemochonk-heretic` | only that local model, with no safety behavior |
 | `terra`, `sol`, `astra`, `luna` | only that ChatGPT model |
@@ -130,7 +131,8 @@ What stays open:
   the router, and can make a route to another address: treat the password as the ChatGPT login.
 - The panel pages, the Prisma client and PostgreSQL are ready files. The LiteLLM image and PostgreSQL have a signature
   of their build; the query engine of Prisma has only a published SHA-256.
-- Splash (8585, 8586, 8587) and LM Studio (1234) listen on every interface with no key, as before the router.
+- Splash (8585, 8586, 8587) and LM Studio (1234) listen on every interface with no key, as before the router. The
+  embedding server (8589) listens on `127.0.0.1` only.
 
 ## Update
 

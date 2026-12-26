@@ -210,3 +210,7 @@ nemochonk/weights/uncensored/local-NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp-10de1
 nemochonk/weights/uncensored/local-NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp-10de1c683c072e9aa50965cd629faad8e1e76a1c/special_tokens_map.json	local-llms/qwen3.8-prefix-cache/local-NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp	10de1c683c072e9aa50965cd629faad8e1e76a1c	special_tokens_map.json
 nemochonk/weights/uncensored/local-NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp-10de1c683c072e9aa50965cd629faad8e1e76a1c/tokenizer.json	local-llms/qwen3.8-prefix-cache/local-NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp	10de1c683c072e9aa50965cd629faad8e1e76a1c	tokenizer.json
 nemochonk/weights/uncensored/local-NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp-10de1c683c072e9aa50965cd629faad8e1e76a1c/tokenizer_config.json	local-llms/qwen3.8-prefix-cache/local-NemoChonk-Nano-95B-A7B-Heretic-oQ4e-mtp	10de1c683c072e9aa50965cd629faad8e1e76a1c	tokenizer_config.json
+# The embedding service (serve-embed.sh). Source: ggml-org/embeddinggemma-2-GGUF at
+# 6ea3e3a309d12a4779cfda98b8c19800d2d5da71, not changed. The next line has the folder of the campaign
+# bench/embed-model-2026-12, ~/.cache/local-llms/embed-model-2026-12, in the form of the NemoChonk packs.
+embed/weights/embeddinggemma-2-Q8_0.gguf	local-llms/embed-model	2026-12	embeddinggemma-2-Q8_0.gguf
