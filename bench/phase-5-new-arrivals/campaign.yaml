@@ -1,16 +1,19 @@
 id: phase-5-new-arrivals
 title: 'Phase 5: new-arrivals benchmark plan (June-July 2026 wave)'
-status: unknown
+status: abandoned
 track: cross-model
 created: '2026-07-05'
 started: '2026-07-05'
 finished: null
 question: Which of the six large models that landed in June-July 2026 load on the current stack and earn a slot, with runtime loadability checked before any bench hours are spent?
-verdict: null
+verdict: 'Abandoned with no final result for the wave. MiniMax-M2.5 GGUF reached GO and Kimi-Dev-72B reached NO-GO on speed; Gemma 4 31B QAT, Mellum2 12B and Hermes 4 70B have no result.'
 models: [agents-a1-xl-mlx, minimax-m2.5, kimi-dev-72b, deepseek-v4-flash, gemma-4-31b, mellum2-12b, hermes-4-70b]
 runtimes: [lm-studio, llama.cpp]
 machine: rig
-metrics: []
+metrics:
+- {name: sustained decode, value: 36.8, unit: tok/s, context: "MiniMax-M2.5 GGUF Q3_K_S, 5038-token soak"}
+- {name: HumanEval, value: 94, unit: '%', context: "MiniMax-M2.5 GGUF Q3_K_S, n=100"}
+- {name: decode, value: 7, unit: tok/s, context: "Kimi-Dev-72B UD-Q6_K_XL, about 7 in three probes"}
 links:
   plans:
   - plan.md
@@ -23,4 +26,4 @@ links:
 depends_on: []
 superseded_by: null
 parts: []
-notes: 'Status inferred 2026-12-09: plan.md has no status line and its Outcome section covers only minimax-m2.5 GGUF (GO), kimi-dev-72b (NO-GO at the speed step) and a bonus deepseek-v4-flash GGUF (GO). agents-a1-xl was benched in its own campaign. docs/models/README.md still lists mellum2-12b and the gemma-4-31b QAT GGUF engine A/B as PLANNED and hermes-4-70b as BLOCKED. No evidence that the campaign was closed or dropped, so the status is left for the user.'
+notes: 'agents-a1-xl was measured in its own campaign. docs/models/ still lists Mellum2 12B and Gemma 4 31B QAT as planned and Hermes 4 70B as blocked. Status set 2026-12-26: inferred from inactivity, not from a recorded decision to stop. finished stays empty because no record gives the date.'

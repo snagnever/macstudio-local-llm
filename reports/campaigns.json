@@ -3333,7 +3333,7 @@
     {
       "id": "hermes-eval",
       "title": "Hermes Agent on the Mac Studio: install handoff and per-provider smoke",
-      "status": "unknown",
+      "status": "abandoned",
       "track": "harness",
       "created": "2026-09-05",
       "started": null,
@@ -3343,7 +3343,7 @@
       "tokens_out": null,
       "tokens_in": null,
       "question": "Does Hermes Agent close a tool-call loop on the rig with each of three providers (local LM Studio, ChatGPT via OAuth, Claude via API key), and with how much configuration work?",
-      "verdict": null,
+      "verdict": "Abandoned with no result. No record shows that the installation or a provider test ran.",
       "models": [],
       "runtimes": [
         "lm-studio"
@@ -3353,7 +3353,7 @@
       "parts": [],
       "depends_on": [],
       "superseded_by": null,
-      "notes": "Status inferred 2026-12-09: plan.md says \"aberto\" (handoff to an agent on the Mac Studio), but bench/hermes-eval has only plan.md, no results/ directory and no notes.md, bench/harness-matrix/results has no hermes entry, git log shows a single commit (2026-09-06), and no PR mentions it. Later research/rig-stack-updates-20261022.md and -20261103.md only track Hermes releases. Nothing shows the smoke ran or was dropped.",
+      "notes": "The directory has only plan.md, and bench/harness-matrix/results has no hermes entry. Status set 2026-12-26: inferred from inactivity, not from a recorded decision to stop. finished stays empty because no record gives the date.",
       "source": "bench/hermes-eval/campaign.yaml",
       "links": [
         {
@@ -3747,7 +3747,7 @@
     {
       "id": "qwen3.6-27b-ud-mlx",
       "title": "Qwen3.6-27B UD-MLX-6bit vs the dense-27B daily driver",
-      "status": "unknown",
+      "status": "abandoned",
       "track": "dense-27b",
       "created": "2026-07-10",
       "started": "2026-07-10",
@@ -3757,7 +3757,7 @@
       "tokens_out": null,
       "tokens_in": null,
       "question": "Does Unsloth's dynamic UD-MLX-6bit build of Qwen3.6-27B buy enough quality for its 34% extra memory over the mlx-community 6-bit daily driver?",
-      "verdict": null,
+      "verdict": "Abandoned with no final result. The speed probe ran, all four scenario tests ended with no visible output, and the quality tests stopped at 28 of 40 tool-call cases.",
       "models": [
         "qwen3.6-27b"
       ],
@@ -3766,11 +3766,18 @@
         "mlx-lm"
       ],
       "machine": "rig",
-      "metrics": [],
+      "metrics": [
+        {
+          "name": "decode",
+          "value": 15.8,
+          "unit": "tok/s",
+          "context": "UD-MLX-6bit, single stream, thinking on; not comparable with the 6-bit anchor, which ran with thinking off"
+        }
+      ],
       "parts": [],
       "depends_on": [],
       "superseded_by": null,
-      "notes": "Status inferred 2026-12-09: plan.md has no status line. Its Results stop on 2026-07-10 after the speed probe (about 15.8 tok/s) and a failed scenario sweep (all 4 scenarios produced 0 output tokens, reasoning only); Phase 2 was stopped mid-jdhodges (28/40) and its restart is marked pending, Phase 3 is gated, and the Verdict section reads \"pending\". PR #26 merged these runbooks as WIP and no later doc records an outcome.",
+      "notes": "The Verdict section of plan.md says pending, and the restart of Phase 2 has no record. Status set 2026-12-26: inferred from inactivity, not from a recorded decision to stop. finished stays empty because no record gives the date.",
       "source": "bench/qwen3.6-27b-ud-mlx/campaign.yaml",
       "links": [
         {
@@ -3849,7 +3856,7 @@
     {
       "id": "qwen3.6-ud-mlx",
       "title": "Qwen3.6-35B-A3B UD-MLX-4bit: daily-driver candidate benchmark",
-      "status": "unknown",
+      "status": "abandoned",
       "track": "model-eval",
       "created": "2026-07-10",
       "started": "2026-07-10",
@@ -3859,7 +3866,7 @@
       "tokens_out": null,
       "tokens_in": null,
       "question": "Does Unsloth's dynamic 4-bit MLX build of qwen3.6-35b-a3b hold the quality of the 6-bit daily driver while being smaller and faster?",
-      "verdict": null,
+      "verdict": "Abandoned with no final result. The 4-bit pack matched the 6-bit pack on jdhodges tool calls and scored 5 points lower on HumanEval and MMLU; the noise was not measured. LiveCodeBench and Terminal-Bench have no result.",
       "models": [
         "qwen3.6-35b-a3b"
       ],
@@ -3868,11 +3875,30 @@
         "mlx-lm"
       ],
       "machine": "rig",
-      "metrics": [],
+      "metrics": [
+        {
+          "name": "jdhodges tool calls",
+          "value": 97.5,
+          "unit": "%",
+          "context": "UD-MLX-4bit, thinking on, n=40; 6-bit 97.5%"
+        },
+        {
+          "name": "HumanEval",
+          "value": 82,
+          "unit": "%",
+          "context": "UD-MLX-4bit, thinking on, n=100; 6-bit 87%"
+        },
+        {
+          "name": "MMLU",
+          "value": 78,
+          "unit": "%",
+          "context": "UD-MLX-4bit, thinking on, n=100; 6-bit 83%"
+        }
+      ],
       "parts": [],
       "depends_on": [],
       "superseded_by": null,
-      "notes": "Status inferred 2026-12-09: plan.md has no status line. Results stop on 2026-07-10 after Phase 2a (agentic signals match the 6-bit, knowledge signals 5 points lower) and Phase 3 Terminal-Bench is marked \"running 2026-07-10\" with no result; the last commit and merged PR #26 call these runbooks WIP, and no later doc mentions a verdict. Whether the run finished, was stopped or is still open is left for the user.",
+      "notes": "plan.md marks Terminal-Bench as running on 2026-07-10, and no later record has its result. Status set 2026-12-26: inferred from inactivity, not from a recorded decision to stop. finished stays empty because no record gives the date.",
       "source": "bench/qwen3.6-ud-mlx/campaign.yaml",
       "links": [
         {
@@ -4141,7 +4167,7 @@
     {
       "id": "phase-5-new-arrivals",
       "title": "Phase 5: new-arrivals benchmark plan (June-July 2026 wave)",
-      "status": "unknown",
+      "status": "abandoned",
       "track": "cross-model",
       "created": "2026-07-05",
       "started": "2026-07-05",
@@ -4151,7 +4177,7 @@
       "tokens_out": null,
       "tokens_in": null,
       "question": "Which of the six large models that landed in June-July 2026 load on the current stack and earn a slot, with runtime loadability checked before any bench hours are spent?",
-      "verdict": null,
+      "verdict": "Abandoned with no final result for the wave. MiniMax-M2.5 GGUF reached GO and Kimi-Dev-72B reached NO-GO on speed; Gemma 4 31B QAT, Mellum2 12B and Hermes 4 70B have no result.",
       "models": [
         "agents-a1-xl-mlx",
         "minimax-m2.5",
@@ -4166,11 +4192,30 @@
         "llama.cpp"
       ],
       "machine": "rig",
-      "metrics": [],
+      "metrics": [
+        {
+          "name": "sustained decode",
+          "value": 36.8,
+          "unit": "tok/s",
+          "context": "MiniMax-M2.5 GGUF Q3_K_S, 5038-token soak"
+        },
+        {
+          "name": "HumanEval",
+          "value": 94,
+          "unit": "%",
+          "context": "MiniMax-M2.5 GGUF Q3_K_S, n=100"
+        },
+        {
+          "name": "decode",
+          "value": 7,
+          "unit": "tok/s",
+          "context": "Kimi-Dev-72B UD-Q6_K_XL, about 7 in three probes"
+        }
+      ],
       "parts": [],
       "depends_on": [],
       "superseded_by": null,
-      "notes": "Status inferred 2026-12-09: plan.md has no status line and its Outcome section covers only minimax-m2.5 GGUF (GO), kimi-dev-72b (NO-GO at the speed step) and a bonus deepseek-v4-flash GGUF (GO). agents-a1-xl was benched in its own campaign. docs/models/README.md still lists mellum2-12b and the gemma-4-31b QAT GGUF engine A/B as PLANNED and hermes-4-70b as BLOCKED. No evidence that the campaign was closed or dropped, so the status is left for the user.",
+      "notes": "agents-a1-xl was measured in its own campaign. docs/models/ still lists Mellum2 12B and Gemma 4 31B QAT as planned and Hermes 4 70B as blocked. Status set 2026-12-26: inferred from inactivity, not from a recorded decision to stop. finished stays empty because no record gives the date.",
       "source": "bench/phase-5-new-arrivals/campaign.yaml",
       "links": [
         {
