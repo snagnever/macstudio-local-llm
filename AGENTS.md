@@ -99,7 +99,7 @@ Keep it current in the same change as the work, at each of these steps:
 | Propose a campaign or a test (in a chat answer you commit, a research note, a "suggested tests" list, or a `plan.md` of another campaign) | Add an item to `bench/backlog.yaml` |
 | Create `bench/<campaign>/` | Add `campaign.yaml` with `status: proposed`; delete its backlog item, if any |
 | Start, block or approve a campaign | Change `status` in `campaign.yaml` |
-| Finish or drop a campaign | Set `done` or `abandoned`, with `verdict`, `metrics`, `links`, `compute_hours` and the token counts |
+| Finish or drop a campaign | Set `done` or `abandoned`, with `verdict`, `metrics`, `links`, `compute_hours` and the token counts. Set the state of its [weights on the rig](#weights-on-the-rig-folders-and-record) |
 
 - Update the manifest in the same PR that changes the status.
 - When you close a campaign, fill `verdict`, `metrics` and `links`.
@@ -269,6 +269,35 @@ path of each.
 - Remove one of these files only when the user asks for that file by name.
 
 If a cache entry is lost, run `~/rig-drivers/link-cache.sh` on the rig. It writes the missing links again.
+
+## Weights on the rig: folders and record
+
+Every weight file on the rig has one record. A weight is a model pack, a draft, a LoRA or an imatrix.
+
+| The weight is | Folder | Record |
+|---|---|---|
+| A file of an official driver | `~/rig-drivers/` | [`manifest.tsv`](tools/scripts/rig-drivers/manifest.tsv) |
+| A download from Hugging Face | `~/.cache/huggingface/hub/` | [`rig-weights.tsv`](tools/scripts/rig-weights.tsv) |
+| A safety copy of a download (an APFS clone) | `~/.cache/hf-keep/` | `rig-weights.tsv` |
+| A pack that was converted on the rig, or a file outside the hub layout | `~/.cache/local-llms/<campaign or model>/` | `rig-weights.tsv` |
+
+Do not put weights in a checkout, in `~/Downloads` or in the folder of LM Studio. Links to `~/rig-drivers/`, hard links
+included, need no row. The models that an application installs for itself (LM Studio, Chrome) need no row either.
+
+A row of `rig-weights.tsv` has one of three states:
+
+| State | Meaning | Next step |
+|---|---|---|
+| `testing` | A campaign that is not closed uses it | Change the state when the campaign closes |
+| `keep` | No campaign uses it, and `reason` says why it stays | Read the reason again in a disk cleanup |
+| `can-delete` | Nothing uses it | Ask the user, then delete it with the `rig-disk-cleanup` skill |
+
+- **Before a download:** add the row with `testing` and the campaign, in the pull request that starts the campaign.
+- **When the campaign closes:** move each of its packs to `manifest.tsv` (a new slot), `keep` or `can-delete`.
+- **After a deletion:** remove the row. The git history has the date.
+- `can-delete` is not permission. Only the user approves a deletion.
+- **A tested pack with no row and no line in `manifest.tsv` is not on the rig.** Its repository, revision and size stay in
+  `catalog.weights` of `tools/reports/stacks.yaml` or in its model card, so it can be downloaded again.
 
 ## Model names: Flash-Next base and Swift 1.5
 
