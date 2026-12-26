@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <title>Mac Studio Local LLM — Benchmark campaigns</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Status of every benchmark campaign: table, kanban and timeline, with filters.">
+<meta name="description" content="Status of every benchmark campaign: table, kanban, timeline and next steps, with filters.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
@@ -52,6 +52,7 @@ h1{font-size:1.7rem; font-weight:700; letter-spacing:-0.02em; margin:0; text-wra
 .eyebrow{font-family:var(--mono); font-size:0.72rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); margin:0 0 6px}
 .tools{display:flex; flex:none; gap:10px; align-items:center}
 button, input{font:inherit}
+button, a, label.check, .card{transition:color .15s, background-color .15s, border-color .15s}
 button.theme, a.back, input.filter, button.toggle{font-family:var(--mono); font-size:0.78rem; color:var(--ink); background:var(--surface);
   border:1px solid var(--border); border-radius:7px; padding:7px 12px}
 button.theme, a.back{cursor:pointer; color:var(--ink-2); text-decoration:none}
@@ -72,15 +73,16 @@ button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-vis
 /* topic colors: one lightness and one strength for all, the hue comes from the script */
 [data-topic]{--c:oklch(var(--topic-l) var(--topic-c) var(--h))}
 /* a tinted label, for a status or a topic. The text mixes the color with the ink to stay readable. */
-.st, .tag, button.opt-btn.hued{color:color-mix(in oklab, var(--c) 55%, var(--ink)); background:color-mix(in srgb, var(--c) 13%, transparent)}
+.st, .tag{color:color-mix(in oklab, var(--c) 55%, var(--ink)); background:color-mix(in srgb, var(--c) 13%, transparent)}
 
-/* totals of the campaigns on screen; they follow the filters. The line on the tab row opens the strip. */
-button.kpi-line{margin-left:auto; display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:0.72rem;
-  color:var(--ink-2); background:none; border:0; border-radius:6px; padding:6px 4px; cursor:pointer; text-align:right}
+/* totals of the campaigns on screen; they follow the filters. The line under the search opens the strip. */
+button.kpi-line{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:0.72rem;
+  color:var(--ink-2); background:none; border:0; border-radius:6px; padding:4px 0; cursor:pointer; text-align:left}
 button.kpi-line:hover{color:var(--ink)}
 button.kpi-line::after{content:"▾"; color:var(--muted)}
 button.kpi-line[aria-expanded="true"]::after{content:"▴"}
-.kpis{display:grid; grid-template-columns:repeat(auto-fit, minmax(132px, 1fr)); gap:10px; margin-top:14px}
+@keyframes appear{from{opacity:0; transform:translateY(-6px)}}
+.kpis{animation:appear .2s ease; display:grid; grid-template-columns:repeat(auto-fit, minmax(132px, 1fr)); gap:10px; margin-top:14px}
 .kpi{background:var(--surface);
   border:1px solid var(--border); border-radius:10px; padding:9px 12px; min-width:0}
 .kpi .k-label{display:block; font-family:var(--mono); font-size:0.64rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted)}
@@ -92,52 +94,76 @@ button.kpi-line[aria-expanded="true"]::after{content:"▴"}
   font-family:var(--mono); font-size:0.68rem; color:var(--ink-2)}
 .trk i{display:block; height:6px; min-width:2px; border-radius:0 4px 4px 0; background:var(--accent)}
 
-/* the filters and the tabs stay on screen; --bar-h is the height of this bar, set by the script */
-.bar{position:sticky; top:0; z-index:5; background:var(--plane); margin-top:8px; padding-top:10px}
-.controls{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
-input.filter{flex:1 1 180px; min-width:0; max-width:260px}
-.toggles{display:flex; flex-wrap:wrap; gap:6px}
+/* The search with the filters and the row of tabs stay on screen.
+   The script sets --filter-h, the height of the bar, and --bar-h, the height of the bar and the tabs. */
+.bar{position:sticky; top:0; z-index:6; background:var(--plane); margin-top:8px; padding:10px 0 4px}
+.controls{display:flex; flex-wrap:wrap; gap:8px; align-items:flex-start}
+input.filter{flex:0 1 240px; min-width:0}
+.toggles{display:flex; flex:1 1 440px; flex-wrap:wrap; gap:6px}
 button.toggle{cursor:pointer; color:var(--ink-2); text-transform:capitalize}
 button.toggle[aria-expanded="true"]{color:var(--ink); background:var(--surface-2); border-color:var(--baseline)}
-button.toggle b{color:var(--accent-fill); margin-left:6px}
+button.toggle b{color:var(--accent-fill); margin-left:6px; text-transform:none}
 button.toggle::after{content:" ▾"; color:var(--muted)}
 button.toggle[aria-expanded="true"]::after{content:" ▴"}
+button.toggle[data-toggle="sort"]{margin-left:auto}
+/* less space: the search and the sort on the first line, the filters together on the next one */
+@media (max-width:1200px){
+  .toggles{display:contents}
+  /* margins in place of a row gap: the line break would add a second gap */
+  .controls{gap:0 6px; margin-bottom:-8px}
+  .controls input.filter, button.toggle{margin-bottom:8px}
+  .controls input.filter{flex:1 1 0}
+  .controls::after{content:""; order:1; flex-basis:100%}
+  button.toggle{order:2}
+  button.toggle[data-toggle="sort"]{order:0; margin-left:2px}
+}
+/* the data of the filters: the totals of what they leave on screen, and the selected values */
+.results{display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; padding-top:6px; min-height:30px}
 .active{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
-/* one row per open filter: the name, then its options. A click selects an option; more than one can be on. */
-.facets{display:grid; gap:8px; margin-top:12px; padding:12px 14px; background:var(--surface); border:1px solid var(--border);
-  border-radius:12px}
-.facet{display:grid; grid-template-columns:72px 1fr; gap:4px 10px; align-items:baseline; scroll-margin-top:calc(var(--bar-h, 0px) + 12px)}
-.facet h3{margin:0; font-family:var(--mono); font-size:0.66rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); font-weight:500}
-.opts{display:flex; flex-wrap:wrap; gap:6px}
-button.opt-btn{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); background:none; border:1px solid var(--border);
-  border-radius:7px; padding:3px 9px; cursor:pointer}
-button.opt-btn:hover:not(:disabled){border-color:var(--baseline); color:var(--ink)}
-button.opt-btn span{color:var(--muted); margin-left:6px}
-button.opt-btn[aria-pressed="true"], .active button.opt-btn{color:var(--accent-fill); border-color:var(--accent);
-  background:color-mix(in srgb, var(--accent) 14%, transparent)}
-button.opt-btn[aria-pressed="true"] span{color:inherit}
-button.opt-btn.hued{border-color:transparent}
-button.opt-btn.hued span{color:inherit; opacity:0.75}
-button.opt-btn.hued:hover:not(:disabled){border-color:var(--c); color:color-mix(in oklab, var(--c) 55%, var(--ink))}
-button.opt-btn.hued[aria-pressed="true"], .active button.opt-btn.hued{color:var(--ink); border-color:var(--c); font-weight:700;
-  background:color-mix(in srgb, var(--c) 30%, transparent)}
-button.opt-btn:disabled{opacity:0.45; cursor:default}
+.active:empty{display:none}
+/* the floating panel of one filter: under its button on a wide screen, at the bottom of a narrow one */
+.pop{position:absolute; z-index:20; display:flex; flex-direction:column; gap:8px; width:340px; max-width:100%; max-height:var(--pop-max, 420px);
+  padding:12px; background:var(--surface); border:1px solid var(--baseline); border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,0.18)}
+.pop h3{margin:0; font-family:var(--mono); font-size:0.66rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); font-weight:500}
+.pop-head{display:flex; justify-content:space-between; align-items:center; min-height:26px}
+.pop input.filter{flex:none; width:100%}
+.pop-list{overflow-y:auto; overscroll-behavior:contain; min-height:0}
+.pop-foot{display:none}
+label.check{display:flex; gap:9px; align-items:center; padding:5px 6px; border-radius:6px; font-family:var(--mono); font-size:0.78rem;
+  color:var(--ink-2); cursor:pointer}
+label.check:hover{background:var(--surface-2)}
+label.check input{flex:none; width:15px; height:15px; margin:0; accent-color:var(--accent-fill)}
+label.check .name{flex:1 1 0; min-width:0; overflow-wrap:anywhere}
+label.check .st, label.check .tag{font-size:inherit; padding:1px 8px}
+/* the direction of the sort, under its fields */
+.dirs{display:flex; gap:6px; margin-top:8px; padding-top:10px; border-top:1px solid var(--border)}
+.dirs button.seg{flex:1}
+label.check .n{color:var(--muted)}
+label.check .cap::first-letter{text-transform:uppercase}
+label.check .cap{display:block}
+label.check:has(:checked){color:var(--ink); font-weight:700}
+label.check:has(:disabled){opacity:0.5; cursor:default}
+.pop-back{display:none}
+button.chip{font-family:var(--mono); font-size:0.74rem; color:var(--accent-fill); border:1px solid var(--accent); border-radius:7px;
+  padding:3px 9px; cursor:pointer; background:color-mix(in srgb, var(--accent) 14%, transparent)}
+button.chip:hover{background:color-mix(in srgb, var(--accent) 26%, transparent)}
+button.chip.hued{color:var(--ink); border-color:var(--c); font-weight:700; background:color-mix(in srgb, var(--c) 30%, transparent)}
+button.chip.hued:hover{background:color-mix(in srgb, var(--c) 42%, transparent)}
 button.more-btn{font-family:var(--mono); font-size:0.74rem; color:var(--accent-fill); background:none; border:0; padding:4px 6px; cursor:pointer}
 label.chk{display:flex; gap:6px; align-items:center; font-family:var(--mono); font-size:0.74rem; color:var(--ink-2)}
-.tabrow{display:flex; flex-wrap:wrap; gap:0 14px; align-items:center; margin-top:8px; border-bottom:1px solid var(--border)}
+.tabrow{position:sticky; top:var(--filter-h, 0px); z-index:5; background:var(--plane); display:flex; flex-wrap:wrap; gap:0 14px; align-items:center; padding-top:8px; border-bottom:1px solid var(--border)}
 .tabs{display:flex; gap:4px}
 button.seg{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); background:var(--surface); border:1px solid var(--border);
   border-radius:7px; padding:4px 10px; cursor:pointer}
 button.seg[aria-pressed="true"]{color:var(--ink); background:var(--surface-2); border-color:var(--baseline)}
-.viewbar{display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; margin:0 0 10px; font-family:var(--mono); font-size:0.72rem; color:var(--muted)}
 .tabs button{font-family:var(--mono); font-size:0.78rem; color:var(--ink-2); background:none; border:0; border-bottom:2px solid transparent;
   padding:8px 14px; cursor:pointer; margin-bottom:-1px}
 .tabs button[aria-selected="true"]{color:var(--ink); border-bottom-color:var(--accent)}
 .panel{margin-top:14px}
 
 .st{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:0.72rem; white-space:nowrap; border-radius:6px; padding:1px 8px}
-.st::before, button.opt-btn[data-status]::before{content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--c)}
-button.opt-btn[data-status]::before{margin-right:6px}
+.st::before, button.chip[data-status]::before{content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--c)}
+button.chip[data-status]::before{margin-right:6px}
 .tags{display:flex; flex-wrap:wrap; gap:4px; margin-top:5px}
 .tag{font-family:var(--mono); font-size:0.68rem; border:0; border-radius:5px; padding:1px 7px; white-space:nowrap}
 button.tag{cursor:pointer}
@@ -147,10 +173,13 @@ button.tag:hover{background:color-mix(in srgb, var(--c) 26%, transparent)}
 
 /* overflow:clip keeps the round corners and, unlike auto, lets the head stick to the page */
 .tablewrap{overflow:clip; border:1px solid var(--border); border-radius:12px; background:var(--surface)}
-table.ct{width:100%; border-collapse:collapse; font-size:0.88rem}
+/* separate borders move with their row in an animation; collapsed borders belong to the table and stay */
+table.ct{width:100%; border-collapse:separate; border-spacing:0; font-size:0.88rem}
 table.ct th{text-align:left; font-family:var(--mono); font-size:0.68rem; letter-spacing:0.08em; text-transform:uppercase;
   color:var(--muted); font-weight:500; padding:10px 14px; white-space:nowrap;
   position:sticky; top:var(--bar-h, 0px); z-index:2; background:var(--surface); box-shadow:inset 0 -1px 0 var(--border)}
+table.ct th button{font:inherit; letter-spacing:inherit; text-transform:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+table.ct th button:hover, table.ct th[aria-sort] button{color:var(--ink)}
 /* the status takes the width of its text; the verdict takes what the title and the links leave */
 table.ct th:nth-child(1){width:1%}
 table.ct th:nth-child(2){width:38%}
@@ -174,7 +203,30 @@ table.ct tr:last-child td{border-bottom:0}
 .detail-grid .next{font-size:0.86rem}
 .detail-grid .next b{display:none}   /* the heading of the field says it */
 .waiting{margin-top:14px; padding:10px 14px; background:var(--warn-bg); border:1px solid var(--border); border-radius:12px}
-.waiting h2{margin:0 0 6px; font-size:0.88rem; color:color-mix(in oklab, var(--warn) 60%, var(--ink))}
+.waiting{animation:appear .2s ease}
+.waiting-head{display:flex; flex-wrap:wrap; gap:2px 14px; align-items:baseline; margin:0 0 6px}
+.waiting h2{margin:0 auto 0 0; font-size:0.88rem; color:color-mix(in oklab, var(--warn) 60%, var(--ink))}
+.waiting-head button{font-family:var(--mono); font-size:0.74rem; color:color-mix(in oklab, var(--warn) 60%, var(--ink)); background:none; border:0;
+  padding:4px 0; cursor:pointer}
+.waiting-head button:hover{text-decoration:underline}
+/* the button that brings the box back, at the end of the row of tabs */
+button.waiting-toggle{margin-left:auto; font-family:var(--mono); font-size:0.74rem; color:color-mix(in oklab, var(--warn) 60%, var(--ink));
+  background:var(--warn-bg); border:1px solid var(--border); border-radius:7px; padding:3px 10px; cursor:pointer}
+button.waiting-toggle:hover{border-color:var(--warn)}
+button.waiting-toggle::after{content:" ▾"}
+/* the tab of next steps: one box for each group, one line for each item */
+.next-group{margin:0 0 14px; border:1px solid var(--border); border-radius:12px; background:var(--surface); overflow:clip}
+.next-group.is-user{background:var(--warn-bg)}
+.next-group h2{display:flex; gap:8px; margin:0; padding:10px 14px; font-size:0.88rem; border-bottom:1px solid var(--border)}
+.next-group h2 span{color:var(--ink-2); font-weight:400}
+.next-group ul{list-style:none; margin:0; padding:0}
+.next-group li{display:grid; grid-template-columns:104px minmax(0, 1fr) auto; gap:2px 14px; align-items:start; padding:10px 14px; font-size:0.86rem}
+.next-group li + li{border-top:1px solid var(--border)}
+.next-group button.linkish{font-family:var(--sans); font-size:0.88rem; font-weight:600; text-align:left; color:var(--ink)}
+.next-group button.linkish:hover{text-decoration:underline}
+.next-group p{margin:2px 0 0; color:var(--ink-2)}
+.next-group .when{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); white-space:nowrap}
+.next-group .waits{display:block; margin-top:3px; font-family:var(--mono); font-size:0.74rem; color:var(--ink-2)}
 .waiting ul{list-style:none; margin:0; padding:0; display:grid; gap:6px; font-size:0.84rem}
 .waiting li{display:grid; grid-template-columns:minmax(0, 38%) 1fr; gap:2px 16px; color:var(--ink-2)}
 .waiting button.linkish{font-family:var(--sans); font-size:inherit; text-align:left; color:color-mix(in oklab, var(--accent-fill) 80%, var(--ink))}
@@ -238,11 +290,25 @@ svg.tl{display:block; width:100%; min-width:760px; height:auto; font-family:var(
 @media (max-width:700px){
   header{flex-wrap:wrap}
   header > div:first-child{flex:1 1 100%}
-  .bar{position:static}
-  .facet{grid-template-columns:1fr}
+  .bar, .tabrow{position:static}
+  .pop{position:fixed; left:0 !important; right:0; top:auto !important; bottom:0; width:auto; max-height:75vh; border-width:1px 0 0;
+    border-radius:16px 16px 0 0; padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+  .pop-foot{display:block}
+  .pop-foot button{width:100%; font-weight:700; font-size:0.86rem; color:var(--on-accent); background:var(--accent-fill); border:0;
+    border-radius:9px; padding:11px; cursor:pointer}
+  .pop-back:not([hidden]){display:block; position:fixed; inset:0; z-index:19; background:rgba(0,0,0,0.4)}
+  .pop label.check{font-size:0.88rem; padding:10px 6px}
+  .dirs button.seg{padding:9px; font-size:0.84rem}
+  .pop input.filter{font-size:16px}   /* a smaller text makes iOS zoom the page */
   .kpis{grid-template-columns:1fr 1fr}
   .waiting li{grid-template-columns:1fr}
-  button.kpi-line{width:100%; justify-content:space-between; text-align:left; font-size:0.66rem}
+  .tabs button{padding:8px 9px}
+  /* the line goes under the tabs; the checkbox and the button are on the row below it */
+  .tabrow{border-bottom:0; gap:10px}
+  .tabs{flex:1 1 100%; border-bottom:1px solid var(--border)}
+  .next-group li{grid-template-columns:1fr auto}
+  .next-group .what{grid-column:1/-1; grid-row:2}
+  button.kpi-line{width:100%; justify-content:space-between; font-size:0.66rem}
   button.kpi-line .opt{display:none}
   .col{max-height:70vh}
   table.ct thead{display:none}
@@ -255,6 +321,10 @@ svg.tl{display:block; width:100%; min-width:760px; height:auto; font-family:var(
   table.ct tr.row td.verdict:empty{display:none}
   table.ct tr.row:hover{background:var(--surface-2)}
   table.ct tr:last-child{border-bottom:0}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important; animation:none !important}
 }
 
 .placeholder{color:var(--muted); font-size:0.9rem; padding:28px; text-align:center; border:1px dashed var(--border); border-radius:12px}
@@ -279,33 +349,38 @@ footer a{color:var(--accent)}
   </header>
 
   <div class="bar" id="bar">
-  <div class="controls" role="search">
-    <input class="filter" id="q" type="search" placeholder="search all text" aria-label="Search campaigns">
-    <div class="toggles" id="toggles" role="group" aria-label="Filters"></div>
-    <div class="active" id="active" role="group" aria-label="Selected filters"></div>
+    <div class="controls" role="search">
+      <input class="filter" id="q" type="search" placeholder="search all text" aria-label="Search campaigns">
+      <div class="toggles" id="toggles" role="group" aria-label="Filters"></div>
+    </div>
+    <div class="pop-back" id="popBack" hidden></div>
+    <div class="pop" id="pop" role="dialog" hidden></div>
+    <div class="results">
+      <button class="kpi-line" id="kpiToggle" type="button" aria-expanded="false" aria-controls="kpis"
+        title="Show or hide the totals"></button>
+      <div class="active" id="active" role="group" aria-label="Selected filters"></div>
+    </div>
   </div>
 
-  <div class="tabrow">
+  <section class="kpis" id="kpis" aria-label="Totals of the campaigns on screen" hidden></section>
+
+  <div class="tabrow" id="tabrow">
     <div class="tabs" role="tablist" aria-label="Views">
       <button type="button" role="tab" data-tab="table" aria-selected="true">Table</button>
       <button type="button" role="tab" data-tab="kanban" aria-selected="false">Kanban</button>
       <button type="button" role="tab" data-tab="timeline" aria-selected="false">Timeline</button>
+      <button type="button" role="tab" data-tab="next" aria-selected="false">Next steps</button>
     </div>
     <label class="chk" id="closedWrap" hidden><input type="checkbox" id="f-closed"> Closed out column <span id="closedCount"></span></label>
-    <button class="kpi-line" id="kpiToggle" type="button" aria-expanded="false" aria-controls="kpis"
-      title="Show or hide the totals"></button>
+    <button class="waiting-toggle" id="waitingToggle" type="button" aria-expanded="false" aria-controls="waiting" hidden></button>
   </div>
-  </div>
-
-  <section class="facets" id="filters" aria-label="Filters" hidden></section>
-
-  <section class="kpis" id="kpis" aria-label="Totals of the campaigns on screen" hidden></section>
 
   <section class="waiting" id="waiting" aria-label="Campaigns that wait for you" hidden></section>
 
   <div class="panel" id="view-table" role="tabpanel"></div>
   <div class="panel" id="view-kanban" role="tabpanel" hidden></div>
   <div class="panel" id="view-timeline" role="tabpanel" hidden></div>
+  <div class="panel" id="view-next" role="tabpanel" hidden></div>
 
   <footer>Source: <code>bench/*/campaign.yaml</code> and <code>bench/backlog.yaml</code>, built by
   <code>tools/campaigns/build.py</code>. Do not edit this page by hand; edit the manifests and rebuild.</footer>
@@ -316,14 +391,29 @@ footer a{color:var(--accent)}
 (function(){
 "use strict";
 const data = JSON.parse(document.getElementById("campaigns-data").textContent);
-const TABS = ["table","kanban","timeline"];
+const TABS = ["table","kanban","timeline","next"];
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-const RANGES = ["3m","all"];
 // Each filter and the field of a campaign that it reads.
-const FACET_FIELDS = {status:"status", track:"track", topic:"topics", model:"models", runtime:"runtimes"};
+const FACET_FIELDS = {status:"status", topic:"topics", track:"track", model:"models", runtime:"runtimes"};
 const FACETS = Object.keys(FACET_FIELDS);
-const noFilters = () => ({q:"", status:[], track:[], topic:[], model:[], runtime:[]});
-const state = Object.assign({tab:"table", closed:false, range:"3m", totals:false}, noFilters());
+// The panels of the bar: one for each filter, one for the period and one for the order of the table and the Kanban cards.
+const PANELS = FACETS.concat("period", "sort");
+// The months are calendar months: how many months back the period starts and ends.
+const PERIODS = {"this-month":["this month", 0, 0], "last-month":["last month", 1, 1], "3m":["last 3 months", 2, 0],
+  "6m":["last 6 months", 5, 0], "12m":["last 12 months", 11, 0]};
+const LIVE = ["running","blocked","standing"];
+const rowDate = c => c.finished || c.started || c.created || "";
+// The name, the first direction and the value of each order.
+const SORTS = {
+  date:["Date", "desc", c => rowDate(c)],
+  title:["Title", "asc", c => c.title],
+  status:["Status", "asc", (c, statuses) => statuses.indexOf(c.status)],
+  hours:["Run time", "desc", c => c.compute_hours],
+  tokens:["Tokens", "desc", c => c.tokens_out]
+};
+const DEFAULT_SORT = "date-desc";
+const noFilters = () => ({q:"", status:[], track:[], topic:[], model:[], runtime:[], period:""});
+const state = Object.assign({tab:"table", closed:false, sort:DEFAULT_SORT, totals:false}, noFilters());
 
 function facetValues(item, key){
   return [].concat(item[FACET_FIELDS[key]] || []);
@@ -368,35 +458,54 @@ function periodLabel(start, finished){
   return (a.slice(-4) === b.slice(-4) ? a.slice(0, -5) : a) + " → " + b;
 }
 
-/* ---- state <-> hash ---- */
-function readHash(){
-  const p = new URLSearchParams(location.hash.replace(/^#/, ""));
+/* ---- state <-> address and browser storage ---- */
+const STORE = "campaign-view";
+function readParams(p){
   const pick = (k, allowed) => { const v = p.get(k); return v !== null && allowed.indexOf(v) >= 0 ? v : ""; };
   state.tab = pick("tab", TABS) || "table";
   for(const k of FACETS){
     state[k] = (p.get(k) || "").split(",").filter((v, i, all) => OPTIONS[k].includes(v) && all.indexOf(v) === i);
   }
+  state.period = pick("period", Object.keys(PERIODS));
+  state.sort = pick("sort", Object.keys(SORTS).flatMap(k => [k + "-asc", k + "-desc"])) || DEFAULT_SORT;
   state.q = p.get("q") || "";
   state.closed = p.get("closed") === "1";
   state.totals = p.get("totals") === "1";
-  state.range = pick("range", RANGES) || "3m";
 }
-function writeHash(){
+function stateParams(){
   const p = new URLSearchParams();
   p.set("tab", state.tab);
   for(const k of FACETS) if(state[k].length) p.set(k, state[k].join(","));
+  if(state.period) p.set("period", state.period);
+  if(state.sort !== DEFAULT_SORT) p.set("sort", state.sort);
   if(state.q) p.set("q", state.q);
   if(state.closed) p.set("closed", "1");
   if(state.totals) p.set("totals", "1");
-  if(state.range !== "3m") p.set("range", state.range);
-  const h = "#" + p.toString();
+  return p;
+}
+function writeHash(){
+  const h = "#" + stateParams().toString();
   try{ history.replaceState(null, "", h); }catch(e){ location.hash = h; }
+}
+// The search text is not saved: on the next visit it would hide campaigns with no clear reason.
+function saveFilters(){
+  const p = stateParams();
+  p.delete("q");
+  try{ localStorage.setItem(STORE, p.toString()); }catch(e){}
+}
+// What the page opens with. An address with filters wins; an address with only a tab keeps the saved filters.
+function startParams(address, saved){
+  const p = new URLSearchParams(address);
+  if(Array.from(p.keys()).some(k => k !== "tab")) return p;
+  const s = new URLSearchParams(saved);
+  if(p.has("tab")) s.set("tab", p.get("tab"));
+  return s;
 }
 
 /* ---- controls ---- */
 const $ = id => document.getElementById(id);
 function syncControls(){
-  $("q").value = state.q;
+  if($("q").value !== state.q) $("q").value = state.q;
   $("f-closed").checked = state.closed;
 }
 
@@ -405,8 +514,27 @@ function syncControls(){
 function plain(text){
   return String(text).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[-_\s]+/g, " ").trim();
 }
+// The first and the last day of a period, or null for any time.
+function periodRange(period, today){
+  if(!PERIODS[period]) return null;
+  const [, back, end] = PERIODS[period], [year, month] = today.split("-").map(Number);
+  const iso = (monthsBack, day) => new Date(Date.UTC(year, month - 1 - monthsBack, day)).toISOString().slice(0, 10);
+  return [iso(back, 1), iso(end - 1, 0)];
+}
+// The days on which an item was active. A live campaign with no end date is active until today.
+function activeSpan(item, today){
+  const start = item.started || item.created;
+  const end = item.finished || (LIVE.includes(item.status) ? today : start);
+  return {start:start, end:end < start ? start : end};
+}
 // An item matches when each filter with a selection has one of its values. `skip` leaves one filter out.
-function matches(item, skip){
+// `period` replaces the period that is on.
+function matches(item, skip, period){
+  const today = todayIso(), range = periodRange(period === undefined ? state.period : period, today);
+  if(range){
+    const span = activeSpan(item, today);
+    if(span.start > range[1] || span.end < range[0]) return false;
+  }
   for(const key of Object.keys(FACET_FIELDS)){
     if(key !== skip && state[key].length && !facetValues(item, key).some(v => state[key].includes(v))) return false;
   }
@@ -421,15 +549,35 @@ function matches(item, skip){
   return words.every(w => hay.includes(w));
 }
 
-/* ---- filter lists ---- */
-const LONG_LIST = 10;
-const listOpen = new Set();   // the long lists that show every option
-// The open filters. Each one opens and closes on its own; the browser remembers them.
-let openFacets = window.matchMedia("(max-width:700px)").matches ? [] : ["status", "topic"];
-try{
-  const saved = localStorage.getItem("campaign-open-filters");
-  if(saved !== null) openFacets = saved.split(",").filter(k => FACETS.includes(k));
-}catch(e){}
+/* ---- motion ---- */
+const LESS_MOTION = window.matchMedia("(prefers-reduced-motion:reduce)");
+const MOVE = {duration:220, easing:"cubic-bezier(.2,.7,.3,1)"};
+// Runs draw() and moves each [data-id] of the box from its old place to its new one. A new item fades in.
+function glide(box, draw){
+  if(LESS_MOTION.matches || !box.animate){ draw(); return; }
+  const places = () => new Map(Array.from(box.querySelectorAll("[data-id]"), n => [n.dataset.id, [n, n.getBoundingClientRect()]]));
+  const before = places();
+  draw();
+  if(!before.size) return;
+  const onScreen = r => r.bottom > 0 && r.top < window.innerHeight;
+  const near = d => Math.max(-240, Math.min(240, d));   // an item from far away does not cross the whole page
+  for(const [id, [node, now]] of places()){
+    const was = before.has(id) ? before.get(id)[1] : null;
+    if(!was){ if(onScreen(now)) node.animate([{opacity:0}, {opacity:1}], MOVE); continue; }
+    const dx = near(was.left - now.left), dy = near(was.top - now.top);
+    if((dx || dy) && (onScreen(was) || onScreen(now))){
+      node.animate([{transform:"translate(" + dx + "px," + dy + "px)"}, {transform:"none"}], MOVE);
+    }
+  }
+}
+
+/* ---- filter panels ---- */
+const LONG_LISTS = ["model", "runtime"];   // these have a search, and the options with the most results come first
+const NARROW = window.matchMedia("(max-width:700px)");
+let popKey = null;    // the panel that is open
+let popOrder = [];    // its options; the order stays the same while the panel is open
+let popText = "";     // the search in the panel
+let popMoves = [];    // the animations that close the panel
 function withToggled(list, value){
   return list.includes(value) ? list.filter(v => v !== value) : list.concat(value);
 }
@@ -445,10 +593,11 @@ function hue(key, value){
   if(key === "topic") return {"data-topic":value, style:"--h:" + topicHue(data.topics.indexOf(value), data.topics.length)};
   return null;
 }
-function optionButton(key, value, attrs, kids){
+// A selected value next to the totals. A click removes it.
+function chip(key, value, label, remove){
   const color = hue(key, value);
-  return el("button", Object.assign({class:"opt-btn" + (color ? " hued" : ""), type:"button",
-    onclick:() => toggleOption(key, value)}, color, attrs), optionLabel(value), kids);
+  return el("button", Object.assign({class:"chip" + (color ? " hued" : ""), type:"button", "data-id":key + ":" + value, title:key,
+    "aria-label":"Remove the filter " + key + " " + label, onclick:remove}, color), label, " ×");
 }
 // The topics of a campaign. In the table a click filters by the topic; a Kanban card is a button, so its tags are text.
 function topicTags(topics, clickable){
@@ -467,63 +616,147 @@ function optionCounts(items, key){
   }
   return counts;
 }
-// A closed list has the first `limit` options that give a result, and every selected one.
-function visibleOptions(all, selected, counts, limit, open){
-  if(open) return all;
-  const useful = all.filter(v => counts[v] || selected.includes(v));
-  return useful.filter((v, i) => i < limit || selected.includes(v));
+// The options that give a result come first, the largest count at the top. Then the others, in their order.
+function dropdownOrder(all, selected, counts){
+  const useful = v => Boolean(counts[v]) || selected.includes(v);
+  return all.filter(useful).sort((a, b) => (counts[b] || 0) - (counts[a] || 0)).concat(all.filter(v => !useful(v)));
+}
+// The options that have every word of the text, in any order.
+function optionsFound(all, text){
+  const words = plain(text).split(" ").filter(Boolean);
+  return all.filter(v => words.every(w => plain(v).includes(w)));
 }
 function toggleOption(key, value){
   CT.setState({[key]: withToggled(state[key], value)});
 }
-function facetRow(key, items){
-  const counts = optionCounts(items, key), all = OPTIONS[key];
-  const open = listOpen.has(key);
-  // Status, track and topic are short lists: they always show every option, in the same place.
-  const long = key === "model" || key === "runtime";
-  const shown = visibleOptions(all, state[key], counts, LONG_LIST, open || !long);
-  const hidden = all.length - shown.length;
-  return el("div", {class:"facet", "data-facet":key, role:"group", "aria-label":"Filter by " + key}, el("h3", {text:key}),
-    el("div", {class:"opts"}, shown.map(v => {
-      const on = state[key].includes(v), count = counts[v] || 0;
-      return optionButton(key, v, {"data-opt":key + ":" + v, "aria-pressed":String(on), disabled:!on && !count},
-        el("span", {text:count}));
-    }), open || hidden ? el("button", {class:"more-btn", type:"button", "data-opt":key + ":", "aria-expanded":String(open),
-      text:open ? "show fewer" : "+" + hidden + " more",
-      onclick:() => { if(!listOpen.delete(key)) listOpen.add(key); renderFilters(); }}) : null));
+const allItems = () => data.campaigns.concat(data.backlog);
+// One option of a filter. More than one can be on.
+function checkRow(key, value, count){
+  const on = state[key].includes(value), color = hue(key, value);
+  const box = el("input", {type:"checkbox", "data-opt":key + ":" + value, disabled:!on && !count, onchange:() => toggleOption(key, value)});
+  box.checked = on;
+  const label = color ? el("span", Object.assign({class:key === "status" ? "st" : "tag", text:optionLabel(value)}, color)) : optionLabel(value);
+  return el("label", {class:"check"}, box, el("span", {class:"name"}, label), el("span", {class:"n", text:count}));
+}
+// One option of the period or of the sort. Only one can be on.
+function radioRow(key, value, label, on, count, patch){
+  const box = el("input", {type:"radio", name:"pop-" + key, "data-opt":key + ":" + value, disabled:!on && count === 0,
+    onchange:() => CT.setState(patch)});
+  box.checked = on;
+  return el("label", {class:"check"}, box, el("span", {class:"name cap", text:label}), el("span", {class:"n", text:count}));
+}
+function periodRows(items){
+  return [""].concat(Object.keys(PERIODS)).map(p => radioRow("period", p, p ? PERIODS[p][0] : "any time", state.period === p,
+    items.filter(i => matches(i, "", p)).length, {period:p}));
+}
+function sortRows(){
+  const [current, dir] = state.sort.split("-");
+  const direction = (value, label) => el("button", {class:"seg", type:"button", "data-opt":"dir:" + value,
+    "aria-pressed":String(dir === value), text:label, onclick:() => CT.setState({sort:current + "-" + value})});
+  return Object.keys(SORTS).map(k => radioRow("sort", k, SORTS[k][0], current === k, null, {sort:k + "-" + SORTS[k][1]}))
+    .concat(el("div", {class:"dirs", role:"group", "aria-label":"Direction"}, direction("asc", "↑ ascending"), direction("desc", "↓ descending")));
+}
+// Draws the options of a box again. The keyboard focus and the scroll position stay where they were.
+function redraw(box, kids){
+  const active = document.activeElement;
+  const focused = active && box.contains(active) ? active.dataset.opt : null, top = box.scrollTop;
+  box.replaceChildren(...[].concat(kids));
+  box.scrollTop = top;
+  const again = focused && Array.from(box.querySelectorAll("[data-opt]")).find(b => b.dataset.opt === focused);
+  if(again) again.focus({preventScroll:true});
+}
+// What a button of the bar shows next to its name.
+function toggleValue(key){
+  if(key === "period") return state.period ? PERIODS[state.period][0] : "";
+  if(key === "sort"){
+    const [k, dir] = state.sort.split("-");
+    return SORTS[k][0] + (dir === "asc" ? " ↑" : " ↓");
+  }
+  return state[key].length || "";
 }
 function renderFilters(){
-  // The options are drawn again on each change, so the keyboard focus goes back to the same option.
-  const focused = document.activeElement && document.activeElement.dataset.opt;
-  const items = data.campaigns.concat(data.backlog);
-  const rows = FACETS.filter(key => openFacets.includes(key));
-  $("filters").hidden = !rows.length;
-  $("filters").replaceChildren(...rows.map(key => facetRow(key, items)));
   for(const button of $("toggles").children){
-    const key = button.dataset.toggle, n = state[key].length;
-    button.setAttribute("aria-expanded", String(openFacets.includes(key)));
-    button.replaceChildren(key, n ? el("b", {text:n}) : "");
+    const key = button.dataset.toggle, value = toggleValue(key);
+    button.setAttribute("aria-expanded", String(popKey === key));
+    button.replaceChildren(key, value ? el("b", {text:value}) : "");
   }
-  const chosen = FACETS.flatMap(key => state[key].map(v => optionButton(key, v,
-    {"aria-label":"Remove the filter " + key + " " + v, title:key}, " ×")));
+  toggleOf("sort").hidden = state.tab === "timeline";   // the timeline has its own order
+  const chosen = FACETS.flatMap(key => state[key].map(v => chip(key, v, optionLabel(v), () => toggleOption(key, v))));
+  if(state.period) chosen.push(chip("period", state.period, PERIODS[state.period][0], () => CT.setState({period:""})));
   if(chosen.length || state.q) chosen.push(el("button", {class:"more-btn", type:"button", text:"clear all",
     onclick:() => CT.setState(noFilters())}));
-  $("active").replaceChildren(...chosen);
-  if(focused){
-    const again = Array.from($("filters").querySelectorAll("[data-opt]")).find(b => b.dataset.opt === focused);
-    if(again) again.focus({preventScroll:true});
-  }
+  glide($("active"), () => $("active").replaceChildren(...chosen));
+  if(popKey) renderPop(allItems());
 }
-const facetBox = key => $("filters").querySelector('[data-facet="' + key + '"]');
-function toggleFacet(key){
-  // The bar stays on screen but the lists scroll away: then the button goes back to its list.
-  const box = facetBox(key);
-  if(!box || box.getBoundingClientRect().bottom >= $("bar").getBoundingClientRect().bottom){
-    openFacets = withToggled(openFacets, key);
-    try{ localStorage.setItem("campaign-open-filters", openFacets.join(",")); }catch(e){}
-    renderFilters();
+const toggleOf = key => $("toggles").querySelector('[data-toggle="' + key + '"]');
+
+/* the floating panel of one button */
+function filterRows(key, items){
+  const counts = optionCounts(items, key), found = optionsFound(popOrder, popText);
+  return found.length ? found.map(v => checkRow(key, v, counts[v] || 0)) : el("p", {class:"muted", text:"No option has this text."});
+}
+function renderPop(items){
+  const key = popKey, pop = $("pop");
+  pop.querySelector(".pop-clear").hidden = key === "sort" ? state.sort === DEFAULT_SORT : !state[key].length;
+  redraw(pop.querySelector(".pop-list"), key === "period" ? periodRows(items) : key === "sort" ? sortRows() : filterRows(key, items));
+  const found = (state.tab === "timeline" ? data.campaigns : items).filter(i => matches(i));
+  const n = state.tab === "next" ? nextGroups(found).reduce((sum, g) => sum + g.items.length, 0) : found.length;
+  pop.querySelector(".pop-foot button").textContent = "Show " + n + (n === 1 ? " result" : " results");
+}
+// Under the button on a wide screen, from the bottom on a narrow one.
+function popHiddenFrame(){
+  return NARROW.matches ? {transform:"translateY(100%)"} : {opacity:0, transform:"translateY(-8px) scale(.98)"};
+}
+function openPop(key){
+  const items = allItems(), pop = $("pop"), long = LONG_LISTS.includes(key);
+  for(const move of popMoves.splice(0)) move.cancel();
+  popKey = key;
+  popText = "";
+  popOrder = long ? dropdownOrder(OPTIONS[key], state[key], optionCounts(items, key)) : OPTIONS[key] || [];
+  const search = long ? el("input", {class:"filter", type:"search", placeholder:"search " + key + "s",
+    "aria-label":"Search the options of " + key, oninput:e => { popText = e.target.value; renderPop(allItems()); }}) : null;
+  pop.setAttribute("aria-label", key === "sort" ? "Sort the campaigns" : "Filter by " + key);
+  pop.replaceChildren(...[
+    el("div", {class:"pop-head"}, el("h3", {text:key}),
+      el("button", {class:"more-btn pop-clear", type:"button", text:key === "sort" ? "reset" : "clear",
+        onclick:() => CT.setState({[key]:key === "sort" ? DEFAULT_SORT : noFilters()[key]})})),
+    search, el("div", {class:"pop-list"}),
+    el("div", {class:"pop-foot"}, el("button", {type:"button", onclick:() => closePop(true)}))].filter(Boolean));
+  pop.hidden = $("popBack").hidden = pop.inert = false;
+  renderFilters();
+  placePop();
+  if(!LESS_MOTION.matches && pop.animate){
+    pop.animate([popHiddenFrame(), {opacity:1, transform:"none"}], MOVE);
+    $("popBack").animate([{opacity:0}, {opacity:1}], MOVE);
   }
-  if(facetBox(key)) facetBox(key).scrollIntoView({block:"nearest"});
+  // On a narrow screen the focus on the search would open the keyboard over the list.
+  const first = !NARROW.matches && search || pop.querySelector(".pop-list :checked") || pop.querySelector(".pop-list [data-opt]:not(:disabled)");
+  if(first) first.focus({preventScroll:true});
+}
+function closePop(focusButton){
+  if(!popKey) return;
+  const button = toggleOf(popKey), pop = $("pop"), back = $("popBack");
+  popKey = null;
+  renderFilters();
+  const remove = () => {
+    for(const move of popMoves.splice(0)) move.cancel();
+    pop.hidden = back.hidden = true;
+    pop.replaceChildren();
+  };
+  if(focusButton && !button.hidden) button.focus({preventScroll:true});
+  if(LESS_MOTION.matches || !pop.animate){ remove(); return; }
+  pop.inert = true;
+  const out = {duration:140, easing:"ease-in", fill:"forwards"};
+  popMoves = [pop.animate([{opacity:1, transform:"none"}, popHiddenFrame()], out), back.animate([{opacity:1}, {opacity:0}], out)];
+  popMoves[0].onfinish = remove;
+}
+// Under its button, inside the bar, and not longer than the space to the bottom of the window.
+function placePop(){
+  if(!popKey) return;
+  const pop = $("pop"), button = toggleOf(popKey).getBoundingClientRect(), box = $("bar").getBoundingClientRect();
+  pop.style.left = Math.max(0, Math.min(button.left - box.left, box.width - pop.offsetWidth)) + "px";
+  pop.style.top = button.bottom - box.top + 6 + "px";
+  pop.style.setProperty("--pop-max", Math.max(220, Math.min(460, window.innerHeight - button.bottom - 20)) + "px");
 }
 
 const CT = window.CT = {
@@ -538,21 +771,30 @@ const CT = window.CT = {
   setState: function(patch){
     Object.assign(state, patch);
     syncControls();
+    saveFilters();
     CT.render();
   },
   render: function(){
+    const root = $("view-" + state.tab), changed = root.hidden, active = document.activeElement;
+    const focused = root.contains(active) ? active.dataset.id || active.dataset.opt : null;
+    if(changed) root.replaceChildren();   // an old drawing of this tab
     writeHash();
-    document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === state.tab)));
-    for(const t of TABS) $("view-" + t).hidden = t !== state.tab;
-    $("closedWrap").hidden = state.tab !== "kanban";
-    const campaigns = CT.filtered(), backlog = CT.filteredBacklog();
-    renderFilters();
-    renderKpis(campaigns);
-    renderWaiting(campaigns);
-    $("closedCount").textContent = "(" + campaigns.filter(c => CLOSED_COLUMN.statuses.includes(c.status)).length + ")";
-    const root = $("view-" + state.tab);
-    root.replaceChildren();
-    CT.views[state.tab](root, campaigns, backlog);
+    glide(root, () => {
+      document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === state.tab)));
+      for(const t of TABS) $("view-" + t).hidden = t !== state.tab;
+      $("closedWrap").hidden = state.tab !== "kanban";
+      const campaigns = CT.filtered(), backlog = CT.filteredBacklog();
+      renderFilters();
+      renderKpis(campaigns);
+      renderWaiting(campaigns);
+      $("closedCount").textContent = "(" + campaigns.filter(c => CLOSED_COLUMN.statuses.includes(c.status)).length + ")";
+      root.replaceChildren();
+      CT.views[state.tab](root, campaigns, backlog);
+    });
+    if(changed && !LESS_MOTION.matches && root.animate) root.animate([{opacity:0, transform:"translateY(6px)"}, {opacity:1, transform:"none"}], MOVE);
+    // The rows and the cards are drawn again, so the keyboard focus goes back to the same one.
+    const again = focused && Array.from(root.querySelectorAll("[data-id], [data-opt]")).find(n => (n.dataset.id || n.dataset.opt) === focused);
+    if(again) again.focus({preventScroll:true});
   }
 };
 
@@ -631,11 +873,28 @@ function nextStep(c){
   return el("div", {class:"next"}, el("span", {}, el("b", {text:"Next: "}), c.next_step),
     c.waiting_for.length ? el("span", {class:"waits", text:"waits for " + c.waiting_for.join(", ")}) : null);
 }
-// The campaigns that need an approval, a choice or an input of the user. The list follows the filters.
+// The box of the campaigns that need an approval, a choice or an input of the user. The list follows the filters.
+// The user can hide it; the browser remembers the choice. The address does not have it, because a link is for other people too.
+let waitingShown = true;
+try{ waitingShown = localStorage.getItem("campaign-waiting") !== "hidden"; }catch(e){}
+function showWaiting(show){
+  waitingShown = show;
+  try{ localStorage.setItem("campaign-waiting", show ? "shown" : "hidden"); }catch(e){}
+  CT.render();
+  const next = show ? $("waiting").querySelector(".hide") : $("waitingToggle");
+  if(next) next.focus({preventScroll:true});
+}
 function renderWaiting(campaigns){
   const items = campaigns.filter(c => c.waiting_for.includes("user"));
-  $("waiting").hidden = !items.length || state.q.startsWith("id:");
-  $("waiting").replaceChildren(el("h2", {}, "Waiting for you ", el("span", {text:items.length})),
+  const any = items.length > 0 && state.tab !== "next" && !state.q.startsWith("id:");
+  $("waiting").hidden = !any || !waitingShown;
+  $("waitingToggle").hidden = !any || waitingShown;
+  $("waitingToggle").textContent = "Waiting for you " + items.length;
+  $("waiting").replaceChildren(
+    el("div", {class:"waiting-head"}, el("h2", {}, "Waiting for you ", el("span", {text:items.length})),
+      el("button", {type:"button", text:"all next steps", onclick:() => CT.setState({tab:"next"})}),
+      el("button", {class:"hide", type:"button", text:"hide", "aria-label":"Hide the list of campaigns that wait for you",
+        onclick:() => showWaiting(false)})),
     el("ul", {}, items.map(c => el("li", {},
       el("button", {class:"linkish", type:"button", text:c.title, onclick:() => openItem(c.id)}),
       el("span", {text:c.next_step})))));
@@ -755,12 +1014,30 @@ function toggle(id){
 // Backlog ideas have no run data; give them the fields detailCell reads.
 const IDEA_DEFAULTS = {verdict:"", started:null, finished:null, days:null, compute_hours:null, tokens_out:null, tokens_in:null, machine:null, waiting_for:[], next_step:null, metrics:[], parts:[],
   depends_on:[], superseded_by:null, models:[], runtimes:[], links:[], source:"bench/backlog.yaml"};
-const rowDate = c => c.finished || c.started || c.created || "";
+// The items in the order of `sort`, such as "date-desc". Items with no value come last; equal items show the newest first.
+function sortItems(items, sort, statuses){
+  const [key, dir] = sort.split("-"), sign = dir === "asc" ? 1 : -1;
+  const value = c => SORTS[key][2](c, statuses), missing = v => v == null || v === "";
+  const compare = (x, y) => typeof x === "string" ? x.localeCompare(y) : x - y;
+  return items.slice().sort((a, b) => {
+    const x = value(a), y = value(b), newest = rowDate(b).localeCompare(rowDate(a));
+    if(missing(x) || missing(y)) return missing(x) - missing(y) || newest;
+    return sign * compare(x, y) || newest;
+  });
+}
+// A click on a column head sorts by it; the next click changes the direction.
+function headCell([label, key]){
+  if(!key) return el("th", {text:label});
+  const [current, dir] = state.sort.split("-"), on = current === key;
+  return el("th", {"aria-sort":on ? (dir === "asc" ? "ascending" : "descending") : null},
+    el("button", {type:"button", "data-opt":"head:" + key, title:"Sort by " + key,
+      onclick:() => CT.setState({sort:key + "-" + (on ? (dir === "asc" ? "desc" : "asc") : SORTS[key][1])})},
+      label, on ? (dir === "asc" ? " ↑" : " ↓") : ""));
+}
 
 CT.views.table = function(root, campaigns, backlog){
   const ideas = backlog.map(b => Object.assign({}, IDEA_DEFAULTS, b));
-  // Stable sort: newest first, like the campaigns in the index.
-  const rows = campaigns.concat(ideas).sort((a, b) => rowDate(b).localeCompare(rowDate(a)));
+  const rows = sortItems(campaigns.concat(ideas), state.sort, data.statuses);
   const body = el("tbody");
   if(!rows.length){
     body.append(el("tr", {class:"none"}, el("td", {colspan:4, text:"No campaign or idea matches the filters."})));
@@ -778,9 +1055,9 @@ CT.views.table = function(root, campaigns, backlog){
         topicTags(c.topics, true)),
       el("td", {class:"verdict"}, c.verdict ? el("span", {class:"vtext", title:c.verdict, text:c.verdict}) : nextStep(c)),
       el("td", {}, linkCell(c.links))));
-    if(open) body.append(el("tr", {class:"detail"}, detailCell(c)));
+    if(open) body.append(el("tr", {class:"detail", "data-id":"detail:" + c.id}, detailCell(c)));
   }
-  const head = el("thead", {}, el("tr", {}, ["Status","Campaign","Verdict","Links"].map(t => el("th", {text:t}))));
+  const head = el("thead", {}, el("tr", {}, [["Status", "status"], ["Campaign", "title"], ["Verdict"], ["Links"]].map(headCell)));
   root.append(el("div", {class:"tablewrap"}, el("table", {class:"ct"}, head, body)));
 };
 
@@ -814,7 +1091,7 @@ function kanbanCard(item){
 }
 
 CT.views.kanban = function(root, campaigns, backlog){
-  const items = campaigns.concat(backlog);
+  const items = sortItems(campaigns.concat(backlog), state.sort, data.statuses);
   const columns = kanbanColumns(state.closed, state.status, items.map(i => i.status))
     .map(d => ({title:d.title, items:items.filter(i => d.statuses.includes(i.status))}));
   root.append(el("div", {class:"board"}, columns.map(col =>
@@ -822,6 +1099,36 @@ CT.views.kanban = function(root, campaigns, backlog){
       el("h3", {}, col.title, el("span", {text:String(col.items.length)})),
       el("div", {class:"col-body"},
         col.items.length ? col.items.map(kanbanCard) : el("p", {class:"empty", text:"Nothing here."}))))));
+};
+
+/* ---- Next steps view ---- */
+// The groups of the open items, the ones that need an action first. An item goes to the first group that takes it.
+const NEXT_GROUPS = [
+  {title:"Waiting for you", takes:c => (c.waiting_for || []).includes("user")},
+  {title:"Running", takes:c => c.status === "running"},
+  {title:"Ready to start", takes:c => c.status === "approved" && !c.waiting_for.length},
+  {title:"Waiting for scripts, an install or another campaign", takes:c => ["proposed", "approved", "blocked"].includes(c.status)},
+  {title:"To review", takes:c => c.status === "unknown"},
+  {title:"Ideas", takes:c => c.status === "idea"}
+];
+function nextGroups(items){
+  const groupOf = item => NEXT_GROUPS.find(g => g.takes(item));
+  return NEXT_GROUPS.map(g => ({title:g.title, items:items.filter(i => groupOf(i) === g)})).filter(g => g.items.length);
+}
+function nextItem(c){
+  const all = c.waiting_for || [], waits = all.filter(w => w !== "user"), since = c.started || c.created;
+  return el("li", {"data-id":c.id}, el("span", {}, CT.statusBadge(c.status)),
+    el("div", {class:"what"}, el("button", {class:"linkish", type:"button", text:c.title, onclick:() => openItem(c.id)}),
+      el("p", {text:c.next_step || c.question || ""}),
+      waits.length ? el("span", {class:"waits", text:(waits.length < all.length ? "also waits for " : "waits for ") + waits.join(", ")}) : null,
+      topicTags(c.topics, true)),
+    el("span", {class:"when", title:(c.started ? "Started " : "Created ") + since, text:monthLabel(since)}));
+}
+CT.views.next = function(root, campaigns, backlog){
+  const groups = nextGroups(sortItems(campaigns.concat(backlog), state.sort, data.statuses));
+  if(!groups.length) root.append(el("div", {class:"placeholder", text:"No open campaign or idea matches the filters."}));
+  root.append(...groups.map(g => el("section", {class:"next-group" + (g.title === NEXT_GROUPS[0].title ? " is-user" : "")},
+    el("h2", {}, g.title, el("span", {text:g.items.length})), el("ul", {}, g.items.map(nextItem)))));
 };
 
 /* ---- Timeline view ---- */
@@ -841,37 +1148,16 @@ function todayIso(){
   const z = n => String(n).padStart(2, "0");
   return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate());
 }
-// First day of the month that opens a window of `months` months ending in the month of `today`.
-function windowStart(today, months){
-  const p = today.split("-").map(Number);
-  return new Date(Date.UTC(p[0], p[1] - months, 1)).toISOString().slice(0, 10);
-}
-const LIVE = ["running","blocked","standing"];
-
 CT.views.timeline = function(root, campaigns){
   if(!campaigns.length){
     root.append(el("div", {class:"placeholder", text:"No campaign matches the filters."}));
     return;
   }
   const today = todayIso();
-  const every = campaigns.map(c => {
-    const start = c.started || c.created;
-    const end = c.finished || (LIVE.indexOf(c.status) >= 0 ? today : start);
-    return {c:c, start:start, end:end < start ? start : end};
-  });
-  // The default window is the last 3 months; "All" starts at the first campaign.
-  const from = state.range === "all" ? null : windowStart(today, 3);
-  const rows = from ? every.filter(r => r.end >= from) : every;
-  const rangeButton = (range, label) => el("button", {class:"seg", type:"button", "data-range":range,
-    "aria-pressed":String(state.range === range), text:label, onclick:() => CT.setState({range:range})});
-  root.append(el("div", {class:"viewbar"}, rangeButton("3m", "Last 3 months"), rangeButton("all", "All"),
-    el("span", {text:rows.length + " of " + every.length + " campaigns in this period"})));
-  if(!rows.length){
-    root.append(el("div", {class:"placeholder", text:"No campaign in the last 3 months."}));
-    return;
-  }
-  const minIso = from || rows.map(r => r.start).sort()[0];
-  const maxIso = rows.map(r => r.end).concat([today]).sort().pop();
+  const rows = campaigns.map(c => Object.assign({c:c}, activeSpan(c, today)));
+  // The axis shows the months of the period filter, or every month from the first campaign.
+  const range = periodRange(state.period, today);
+  const [minIso, maxIso] = range || [rows.map(r => r.start).sort()[0], rows.map(r => r.end).concat([today]).sort().pop()];
   const first = minIso.split("-").map(Number), last = maxIso.split("-").map(Number);
   const axisStart = Date.UTC(first[0], first[1] - 1, 1) / 86400000;
   const axisEnd = Date.UTC(last[0], last[1], 1) / 86400000;   // first day after the last month
@@ -898,7 +1184,7 @@ CT.views.timeline = function(root, campaigns){
     }
   }
   const tx = x(dayNumber(today));
-  root_svg.append(svg("line", {class:"tl-today", x1:tx, x2:tx, y1:HEAD - 6, y2:height - 6}));
+  if(today <= maxIso) root_svg.append(svg("line", {class:"tl-today", x1:tx, x2:tx, y1:HEAD - 6, y2:height - 6}));
 
   let y = HEAD;
   for(const g of groups){
@@ -911,7 +1197,7 @@ CT.views.timeline = function(root, campaigns){
       const name = c.title.length > 50 ? c.title.slice(0, 49) + "…" : c.title;
       const row = svg("g", {});
       row.append(svg("text", {x:LABEL - 8, y:y + 15, "text-anchor":"end"}, name));
-      const x1 = Math.max(x(dayNumber(r.start)), LABEL), x2 = x(dayNumber(r.end) + 1);
+      const x1 = Math.max(x(dayNumber(r.start)), LABEL), x2 = Math.min(x(dayNumber(r.end) + 1), W - PAD);
       const width = Math.max(x2 - x1, 8);
       const period = r.end === r.start ? monthLabel(r.start) : monthLabel(r.start) + " → " + (c.finished ? monthLabel(r.end) : "today");
       const bar = svg("rect", {class:"tl-bar", "data-status":c.status, x:x1, y:y + 4, width:width, height:ROW - 10, rx:3});
@@ -927,17 +1213,24 @@ CT.views.timeline = function(root, campaigns){
 
 /* ---- wiring ---- */
 function bind(id, key, ev, read){
-  $(id).addEventListener(ev, () => { state[key] = read($(id)); CT.render(); });
+  $(id).addEventListener(ev, () => CT.setState({[key]: read($(id))}));
 }
 bind("q", "q", "input", n => n.value);
 bind("f-closed", "closed", "change", n => n.checked);
-$("toggles").append(...FACETS.map(key => el("button", {class:"toggle", type:"button", "data-toggle":key, "aria-controls":"filters",
-  onclick:() => toggleFacet(key)})));
+$("toggles").append(...PANELS.map(key => el("button", {class:"toggle", type:"button", "data-toggle":key,
+  "aria-haspopup":"dialog", "aria-controls":"pop", onclick:() => popKey === key ? closePop(true) : openPop(key)})));
+// A click or the keyboard focus outside the panel closes it. A change of the filters keeps it open.
+const outsidePop = node => popKey && !$("pop").contains(node) && !toggleOf(popKey).contains(node);
+// The backdrop closes it on the click, not before: on a touch screen the click would reach the row under the backdrop.
+document.addEventListener("pointerdown", e => { if(outsidePop(e.target) && e.target !== $("popBack")) closePop(false); });
+$("popBack").addEventListener("click", () => closePop(true));
+document.addEventListener("focusin", e => { if(outsidePop(e.target)) closePop(false); });
+document.addEventListener("keydown", e => { if(e.key === "Escape" && popKey){ e.preventDefault(); closePop(true); } });
+window.addEventListener("resize", placePop);
+$("waitingToggle").addEventListener("click", () => showWaiting(true));
 $("kpiToggle").addEventListener("click", () => CT.setState({totals:!state.totals}));
-document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => {
-  state.tab = b.dataset.tab; CT.render();
-}));
-window.addEventListener("hashchange", () => { readHash(); syncControls(); CT.render(); });
+document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => CT.setState({tab:b.dataset.tab})));
+window.addEventListener("hashchange", () => { readParams(new URLSearchParams(location.hash.slice(1))); syncControls(); CT.render(); });
 
 const btn = $("themeBtn");
 function applyLabel(){ btn.textContent = "theme: " + (document.documentElement.getAttribute("data-theme") || "auto"); }
@@ -951,12 +1244,21 @@ btn.addEventListener("click", () => {
 try{ const s = localStorage.getItem("theme"); if(s) document.documentElement.setAttribute("data-theme", s); }catch(e){}
 applyLabel();
 
-// The table head sticks under the bar, so it needs the height of the bar.
-const bar = $("bar");
-function measureBar(){ document.documentElement.style.setProperty("--bar-h", bar.offsetHeight + "px"); }
-if(window.ResizeObserver) new ResizeObserver(measureBar).observe(bar);
+// The tabs stick under the bar and the table head sticks under the tabs, so they need the heights.
+function measureBar(){
+  // Rounded down: a height rounded up leaves a line of less than 1 px where the rows of the table show.
+  const height = id => $(id).getBoundingClientRect().height;
+  const root = document.documentElement.style, h = Math.floor(height("bar"));
+  root.setProperty("--filter-h", h + "px");
+  root.setProperty("--bar-h", Math.floor(h + height("tabrow")) + "px");
+}
+const sizes = new ResizeObserver(measureBar);
+sizes.observe($("bar"));
+sizes.observe($("tabrow"));
 
-readHash();
+let saved = "";
+try{ saved = localStorage.getItem(STORE) || ""; }catch(e){}
+readParams(startParams(location.hash.slice(1), saved));
 syncControls();
 CT.render();
 measureBar();
