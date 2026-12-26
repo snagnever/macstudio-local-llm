@@ -31,10 +31,11 @@ separados.
    - **Primeiro, o padrão.** Feito em 2026-12-25: a seção "Weights on the rig" do `AGENTS.md` e
      `tools/scripts/rig-weights.tsv`. O registro diz onde cada peso fica, com repositório, revisão, quantização, tamanho,
      campanha e estado. Um peso apagado sai do registro: não há o estado "apagado".
-   - **Depois, o programa.** Ele compara o disco com o registro e lista três casos: peso no disco sem registro, peso
-     registrado que não está no disco e peso que pode ser apagado. Ele não apaga nada.
-   - Partir do que já existe: `tools/scripts/rig-drivers/manifest.tsv` (só os drivers), os `campaign.yaml` e a skill
-     `rig-disk-cleanup`, que lê o disco e apaga só os códigos que o dono escolhe.
+   - **Depois, o programa.** Feito em 2026-12-26: `tools/scripts/rig_weights_check.py`. Ele compara o disco com o
+     registro e lista três casos: peso no disco sem registro, peso registrado que não está no disco e peso que pode ser
+     apagado. Ele não apaga nada. Quem apaga é a skill `rig-disk-cleanup`, só com os códigos que o dono escolhe.
+   - A primeira execução no rig, em 2026-12-25, achou 5 pesos sem registro: um modelo de embeddings e quatro LoRAs de
+     campanha. Eles agora têm registro. A pasta `~/Downloads` não foi lida, por falta de permissão do macOS.
 
 ## O que saiu da proposta
 

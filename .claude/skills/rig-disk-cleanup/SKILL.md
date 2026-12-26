@@ -35,6 +35,7 @@ On the MacBook, pass `--repo` with the path of the checkout or worktree you work
 4. Run it with `--do`. Report the free space before and after, and every SKIP line with its reason.
 5. For each weight that you deleted, remove its row from `tools/scripts/rig-weights.tsv`. That file says why each weight
    outside the drivers is on the rig, so read it before you recommend a code.
+   Then run `python3 tools/scripts/rig_weights_check.py` on the rig: it lists a row whose weight is gone.
 6. When the user says "keep X", add a line to `keep.txt` (`[host:]<glob relative to ~><TAB><reason>`; `macstudio:`
    limits it to the rig) and record the decision in the docs that describe X. Name the item in the reason, never a
    scan code: codes change with each scan.
