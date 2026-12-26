@@ -89,7 +89,8 @@ fails, the command restores the files. Edit the YAML by hand only for the fields
    (`status: proposed`) and a `plan.md` that starts with the pointer line to the manifest.
 2. If the idea sits in `bench/backlog.yaml`, add `--from-idea <idea-id>`. The command copies its fields and removes the item.
 3. Write the plan.
-4. Commit the manifest, `plan.md`, the backlog and the two outputs together.
+4. Take shared scripts from `tools/`, never from another campaign (AGENTS.md, "Campaigns are self-contained").
+5. Commit the manifest, `plan.md`, the backlog and the two outputs together.
 
 ### Change the status
 
