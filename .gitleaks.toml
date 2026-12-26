@@ -27,6 +27,15 @@
 [extend]
 useDefault = true
 
+# The keys of the model panel and of the router: "sk-" and 64 hex characters (tools/scripts/rig-panel/install.sh,
+# tools/scripts/rig-router/). The default rules find such a key only beside a word like "api_key", so they miss the
+# content of a key file.
+[[rules]]
+id = "rig-service-key"
+description = "Key of the model panel or the router of the rig"
+regex = '''\bsk-[0-9a-f]{64}\b'''
+keywords = ["sk-"]
+
 [allowlist]
 description = "Benchmark telemetry hashes, a config field-name literal, model ids, finish_reason values and field names, and synthetic needle keys, not secrets"
 regexes = [
