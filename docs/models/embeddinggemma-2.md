@@ -51,8 +51,8 @@ The launcher and the service are `serve-embed.sh` and `embed-service.sh` in
 The gain over nomic is likely real in the three groups. The summary has the intervals.
 
 **Neural Engine:** a Core ML package of the same model indexes beside the driver with no measurable loss of decode speed.
-It needs a server that this repository would maintain, so the user chose llama-server only (2026-12-25). The same campaign
-has the test server and the numbers.
+The user chose llama-server only (2026-12-25), when the only known server was the test server of that campaign.
+[ANERun](https://github.com/junmo-kim/ANERun) serves the same package on `/v1/embeddings`, and it was not tested here.
 
 ## History
 

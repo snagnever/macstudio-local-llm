@@ -140,3 +140,30 @@ ideas:
   - docs/official-drivers.md
   - docs/models/nemochonk-nano-95b-a7b.md
   notes: 'Requested by the user on 2026-12-25. NemoChonk slot 3/uc (uncensored concise, old number 3) is empty. Two packs fail the quality rule with the fixed graders, against 254 of 264 for the base (nch): Concise v2, uncensored (chh) gets 242, p 0.0075, and Derisked (cdk) gets 243, p 0.0074. The limit is 10 fewer right answers in the total and 6 per suite, and a loss fails only with exact McNemar p < 0.0125. Use the fixed graders (local-llm-bench-m4-32gb at 0b9b6fc) and the same rules of nemochonk-variants-2026-12, fixed before the run. Possible routes: a new upstream pack, or the Heretic weights (hrc, 256 of 264, thinking 1.10 of the base) with a reduced-thinking adapter, only if such an adapter exists. No search was done yet.'
+- id: embed-anerun
+  title: ANERun as the server of the embedding model on the Neural Engine
+  track: runtime
+  created: '2026-12-26'
+  question: Does ANERun serve EmbeddingGemma 2 on the Neural Engine at least as fast as the test server of embed-model-2026-12, with no measurable loss on the daily driver?
+  models:
+  - embeddinggemma-2
+  runtimes:
+  - anerun-0.3.7
+  references:
+  - bench/embed-model-2026-12/results/summary.md
+  - https://github.com/junmo-kim/ANERun
+  notes: 'The user asked on 2026-12-26 for engines of the Neural Engine for embeddings and tiny text models. ANERun is one Swift binary (1.4 MB archive, MIT) with /v1/embeddings, for macOS 15 or later, and it serves the package that embed-model-2026-12 tested. One author, first commit in November 2026. Use the data, script and limits of that campaign. Needs the approval of the user for the binary, the download and the rig time.'
+- id: gemma4-e2b-neural-engine
+  title: Gemma 4 E2B on the Neural Engine, beside the daily driver
+  track: runtime
+  created: '2026-12-26'
+  question: Does a tiny text model on the Neural Engine answer at a useful speed while the daily driver generates, with a decode loss of at most 5% on the driver?
+  models:
+  - gemma-4-e2b
+  runtimes:
+  - litert-lm
+  references:
+  - https://developers.google.com/edge/litert/next/litert_lm_npu
+  - https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm
+  - https://github.com/Anemll/Anemll
+  notes: 'Requested by the user on 2026-12-26. LiteRT-LM needs macOS 27 and nightly packages, and the rig has 26.6.2, so the system update is a decision of its own: each driver needs a new test after it. The model card gives 54.8 tokens/s on the Neural Engine of an M4 Pro, against 160.2 on the GPU of an M4 Max. No measure beside a busy GPU was found. On macOS 26, ANEMLL runs Gemma 3 270M and 1B, but its only known HTTP server is a third-party project without a push since January 2026.'

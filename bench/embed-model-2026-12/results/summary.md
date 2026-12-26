@@ -129,7 +129,10 @@ The arm `gemma2@ane` runs a Core ML package (fp16) with a test server of this ca
   tokens) there.
 - **The first load compiles each function.** The nine largest took 11 minutes, in three processes at a time. With the result in the
   cache, the server starts in 7 seconds. The model card says that a macOS update or another worker binary starts the compilation again.
-- Both verdicts need a server that this repository would maintain, so the user decides.
+- Both verdicts need a server for the Neural Engine, so the user decides. **Correction of 2026-12-26:** this summary said that the
+  repository would have to maintain that server. [ANERun](https://github.com/junmo-kim/ANERun), by the author of the package, already
+  serves the same package on `/v1/embeddings` with macOS 15 or later. It was not tested here (`embed-anerun` in
+  [backlog.yaml](../../backlog.yaml)).
 
 ## Size of the weights
 
