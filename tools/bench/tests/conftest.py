@@ -1,0 +1,96 @@
+"""A rig of fake commands (vm_stat, sysctl, lsof, pgrep, macmon) and a fake model server.
+
+The tests do not see the servers of the computer that runs them, so they pass on the rig, on the MacBook and on Linux.
+"""
+import json
+import os
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOLS))
+sys.path.insert(0, str(TOOLS / "probe"))
+
+VM_STAT = """Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                               100000.
+Pages wired down:                         {wired}.
+Pages occupied by compressor:             0.
+Anonymous pages:                          {anonymous}.
+"""
+SERVER = '''
+import json, os, subprocess, sys, time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+port, mode = int(sys.argv[1]), sys.argv[2]
+if mode == "dies":
+    print("no memory"); sys.exit(3)
+if mode == "child":  # an engine under its launcher, as Splash has
+    sys.exit(subprocess.call([sys.executable, __file__, str(port), "ok"]))
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args): pass
+    def do_GET(self):
+        if self.path == "/end":  # a crash
+            os._exit(3)
+        ids = {"/v1/models": {"data": [{"id": i} for i in (["one", "two"] if mode == "two" else ["one"])]},
+               "/status": {"schema_version": 9, "metrics": {}}}
+        body = json.dumps(ids.get(self.path, {})).encode()
+        self.send_response(200); self.end_headers(); self.wfile.write(body)
+time.sleep(0.3)
+HTTPServer(("127.0.0.1", port), Handler).serve_forever()
+'''
+
+
+class Rig:
+    def __init__(self, tmp: Path):
+        self.tmp, self.bin, self.campaign = tmp, tmp / "bin", tmp / "campaign"
+        self.bin.mkdir()
+        self.campaign.mkdir()
+        self.command("lsof", f'for a in "$@"; do case "$a" in -iTCP:*) grep -qx "${{a#-iTCP:}}" "{tmp}/ports"; exit;; esac; done')
+        self.command("pgrep", f'cat "{tmp}/processes"; [ -s "{tmp}/processes" ]')
+        self.command("vm_stat", f'cat "{tmp}/vm"')
+        self.command("sysctl", f'case "$2" in hw.memsize) echo 137438953472;; *) cat "{tmp}/swap";; esac')
+        self.command("macmon", f'cat "{tmp}/macmon"')
+        (tmp / "server.py").write_text(SERVER)
+        self.set()
+
+    def command(self, name: str, body: str) -> None:
+        (self.bin / name).write_text(f"#!/bin/sh\n{body}\n")
+        (self.bin / name).chmod(0o755)
+
+    def set(self, ports=(), processes="", wired_gb=4.0, anonymous_gb=10.0, swap_mb=0.0, gpu=40.0) -> None:
+        (self.tmp / "ports").write_text("".join(f"{p}\n" for p in ports))
+        (self.tmp / "processes").write_text(processes)
+        pages = {k: int(v * 1e9 / 16384) for k, v in (("wired", wired_gb), ("anonymous", anonymous_gb))}
+        (self.tmp / "vm").write_text(VM_STAT.format(**pages))
+        (self.tmp / "swap").write_text(f"total = 2048.00M  used = {swap_mb:.2f}M  free = 10.00M  (encrypted)\n")
+        (self.tmp / "macmon").write_text(json.dumps({"temp": {"gpu_temp_avg": gpu}}))
+
+    def env(self) -> dict:
+        return {**os.environ, "PATH": f"{self.bin}:{os.environ['PATH']}", "MACMON_BIN": str(self.bin / "macmon")}
+
+    def popen(self, script: str, *args) -> subprocess.Popen:
+        return subprocess.Popen([sys.executable, str(TOOLS / script), *map(str, args)], env=self.env(), text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    def run(self, script: str, *args) -> subprocess.CompletedProcess:
+        process = self.popen(script, *args)
+        out, err = process.communicate(timeout=60)
+        return subprocess.CompletedProcess(process.args, process.returncode, out, err)
+
+    def server(self, port: int, mode: str = "ok") -> list:
+        return [sys.executable, self.tmp / "server.py", port, mode]
+
+
+@pytest.fixture
+def rig(tmp_path):
+    return Rig(tmp_path)
+
+
+@pytest.fixture
+def port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]

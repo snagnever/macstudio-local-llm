@@ -14,7 +14,7 @@ verdict: ''
 waiting_for:
 - scripts
 - install
-next_step: Move the shared scripts to tools/, write the campaign scripts, then install Splash 1.9.2 on the rig.
+next_step: Write the arms, the queues, the two-session probe and decide.py on top of tools/bench/, then install Splash 1.9.2 on the rig.
 models: [qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b, kvark-sparkle-2.1-35b-a3b, qwen4-35b-a3b-heretic-v3]
 runtimes: [splash-1.8.2, splash-1.9.2]
 machine: rig
@@ -37,4 +37,4 @@ links:
 depends_on: [flashnext-ngram-q8-2026-12, qwen4-vs-flashnext-2026-12]
 superseded_by: null
 parts: []
-notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea flashnext-splash19. On 2026-12-26 the user approved a wider scope, before any run: part B comes from qwen4-q8-speed-2026-12 and part C from the backlog idea official-slots-speed. The rules of parts A and B did not change. Parts B and C still need the yes of the user for the rig time. The plan is written; the scripts are not, and Splash 1.9.2 is not installed. A pass does not change the driver: a quality check and the approval of the user come first.'
+notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea flashnext-splash19. On 2026-12-26 the user approved a wider scope, before any run: part B comes from qwen4-q8-speed-2026-12 and part C from the backlog idea official-slots-speed. The rules of parts A and B did not change. Parts B and C still need the yes of the user for the rig time. The plan is written and the shared scripts are in tools/bench/; the scripts of the campaign are not written, and Splash 1.9.2 is not installed. A pass does not change the driver: a quality check and the approval of the user come first.'

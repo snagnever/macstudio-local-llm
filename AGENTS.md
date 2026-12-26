@@ -93,9 +93,11 @@ uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
 
 - **A campaign runs only its own scripts and the shared tools in `tools/`.** It never runs, sources or imports a script
   of another campaign. It may read the `results/` of another campaign.
+- **A new campaign on the rig uses [tools/bench/](tools/bench/README.md)** for the server, the queue, the memory samples and
+  the speed probe. Its README tells how to write the arms.
 - **Promote on the second use.** When a second campaign needs a script, move the mechanism to `tools/` with its tests,
   in the same PR. The arms and the settings stay in each campaign. Do not copy the script.
-- **Record the version.** A campaign records the commit of the shared tools that it ran. To reproduce a closed campaign,
+- **Record the version.** A campaign records the commit of the shared tools that it ran; `tools/bench/with_server.py` does it. To reproduce a closed campaign,
   check out that commit.
 - **Closed campaigns are frozen.** Do not migrate them. The scripts that they already share, such as `run-candidate.sh`,
   stay where they are and get no new arms.

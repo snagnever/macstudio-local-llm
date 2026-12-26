@@ -1,0 +1,76 @@
+import json
+import socket
+
+import pytest
+
+import rig_state
+
+
+def test_check_passes_on_an_idle_rig(rig):
+    assert rig.run("rig_state.py", "check").returncode == 0
+
+
+@pytest.mark.parametrize("port", rig_state.MODEL_PORTS)
+def test_check_refuses_every_port_of_a_model(rig, port):
+    rig.set(ports=[port])
+    r = rig.run("rig_state.py", "check")
+    assert r.returncode == 69 and str(port) in r.stderr
+
+
+def test_check_refuses_a_port_that_is_not_in_the_list(rig):
+    rig.set(ports=[9999])
+    assert rig.run("rig_state.py", "check", "--port", 9999).returncode == 69
+
+
+def test_check_refuses_a_server_with_no_port_yet(rig):
+    rig.command("sleep", ":")  # refuse_second_model waits 15 s for an engine that is ending
+    rig.set(processes="77 /opt/splash/bin/splash serve model\n")
+    r = rig.run("rig_state.py", "check")
+    assert r.returncode == 69 and "77 /opt/splash" in r.stderr
+
+
+def test_the_embedding_service_does_not_count(rig):
+    rig.set(processes="78 llama-server --embedding --port 8589 --alias embeddinggemma-2\n")
+    assert rig.run("rig_state.py", "check").returncode == 0
+
+
+@pytest.mark.mac
+def test_check_sees_a_real_listener():
+    with socket.create_server(("127.0.0.1", 0)) as s:
+        port = s.getsockname()[1]
+        assert rig_state.busy_ports((port,)) == [port]
+    assert rig_state.busy_ports((port,)) == []
+
+
+@pytest.mark.mac
+def test_memory_reads_the_real_commands():
+    now = rig_state.memory()
+    assert 0 < now["wired_gb"] < 1000 and now["free_gb"] > 0
+
+
+def test_idle(rig):
+    ready = rig.run("rig_state.py", "idle", "--minutes", 0)
+    assert ready.returncode == 0 and "gpu=40.0C free=123.4GB" in ready.stdout, ready.stderr
+    for state in ({"gpu": 60.0}, {"anonymous_gb": 90.0}):
+        rig.set(**state)
+        assert rig.run("rig_state.py", "idle", "--minutes", 0, "--timeout-min", 0).returncode == 75
+    rig.set(ports=[8586])
+    assert rig.run("rig_state.py", "idle", "--minutes", 0).returncode == 69
+
+
+def test_guard_stops_on_each_limit(rig, tmp_path):
+    state = tmp_path / "logs"
+    ok = ["rig_state.py", "guard", "--state", state, "--disk-min", 0]
+    rig.set(swap_mb=1000)
+    assert rig.run(*ok).returncode == 0  # this swap is the reference
+    rig.set(swap_mb=2800)
+    assert rig.run(*ok).returncode == 0
+    rig.set(swap_mb=3200)
+    assert rig.run(*ok).returncode == 75
+    rig.set(swap_mb=1000, wired_gb=119)
+    assert rig.run(*ok).returncode == 75
+    rig.set(swap_mb=1000)
+    assert rig.run(*ok[:-1], 10**9).returncode == 75
+    (state / "a-mem.jsonl").write_text("cut li\n" + json.dumps({"wired_gb": 119.5}) + "\n")
+    peak = rig.run(*ok)
+    assert peak.returncode == 75 and "wired memory above 118 GB" in peak.stderr

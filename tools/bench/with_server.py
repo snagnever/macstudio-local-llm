@@ -1,0 +1,344 @@
+#!/usr/bin/env python3
+"""Start one model server, run one command against it, and stop it. Python 3.9 (the rig's) and no dependency.
+
+usage: with_server.py --campaign DIR --name NAME --port N --run COMMAND [options] -- SERVER COMMAND...
+
+  --campaign DIR        the folder of the campaign. Results go to DIR/results/, logs to DIR/logs/
+  --name NAME           names the files of this run: letters, digits, dot, underscore and hyphen
+  --port N              the port of the server command
+  --run COMMAND         a shell command, run in DIR when the server is ready. Its exit code is the exit code of this script
+  --ready-check COMMAND a shell command that must pass before --run, for example a check of the context (exit 70)
+  --model-id ID         the served model to use, when the server has more than one
+  --expect-version V    refuse to start when "<first word of the server command> --version" gives another version
+  --status-path PATH    save this page of the server every 5 s in logs/NAME-status.jsonl, for example /status
+  --min-free-gb N       free memory to wait for before the start (default 82, up to 2 min)
+  --ready-timeout S     time for the server to load (default 900: the first start of a new Splash prepares its cache)
+  --print               show the plan as JSON and start nothing
+
+--run and --ready-check get BASE_URL (http://127.0.0.1:N/v1), SERVER_URL, MODEL_ID, NAME, OUT (results/NAME.jsonl), RESULTS
+and LOGS in the environment. A command that writes its records to OUT gets the memory peak and the swap growth in each one.
+
+Files: results/runs.jsonl    one line per run: commands, commit of the tools, times, memory, exit codes
+       logs/NAME-server.log  output of the server
+       logs/NAME-mem.jsonl   a memory sample every 5 s, the first one before the server starts
+An older OUT of the same name moves to logs/ and is not mixed with the new one.
+
+Exit codes of this script: 64 usage, 65 wrong engine version, 69 another model server runs or this one did not start,
+70 ready check failed, 75 not enough free memory, 130 or 143 stopped by a signal.
+The server ends on every exit. This script never stops a process that it did not start.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+import rig_state
+
+REPO = Path(__file__).resolve().parents[2]
+SAMPLE_S = 5.0
+MEMORY_WAIT_S = 120.0
+
+
+class Stop(Exception):
+    """End the run with this exit code."""
+
+    def __init__(self, code: int, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+def log(text: str) -> None:
+    print(f">>> {time.strftime('%F %T')} {text}", flush=True)
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True).stdout.strip()
+
+
+def process_tree(root: int) -> dict[int, int]:
+    """{pid: resident kB} of a process and its descendants, and of every process in its group."""
+    children: dict[int, list[int]] = {}
+    size, group = {}, {}
+    for line in subprocess.run(["ps", "-axo", "pid=,ppid=,pgid=,rss=,stat="], capture_output=True, text=True).stdout.splitlines():
+        pid, ppid, pgid, rss, stat = line.split(None, 4)
+        if stat.startswith("Z"):  # ended, and its parent did not read the exit code yet
+            continue
+        children.setdefault(int(ppid), []).append(int(pid))
+        size[int(pid)], group[int(pid)] = int(rss), int(pgid)
+    found, todo = set(), [root] + [p for p, g in group.items() if g == root]
+    while todo:
+        pid = todo.pop()
+        if pid not in found:
+            found.add(pid)
+            todo += children.get(pid, [])
+    return {p: size[p] for p in found if p in size}
+
+
+def stop_tree(process: subprocess.Popen, timeout_s: float) -> None:
+    """End a process that we started, with its descendants. The engine of Splash ends some seconds after its launcher."""
+    tree = set(process_tree(process.pid))
+    for sig, wait_s in ((signal.SIGTERM, timeout_s), (signal.SIGKILL, 10)):
+        for pid in tree:
+            try:
+                os.kill(pid, sig)
+            except ProcessLookupError:
+                pass
+        end = time.monotonic() + wait_s
+        while time.monotonic() < end:
+            process.poll()
+            alive = set(subprocess.run(["ps", "-axo", "pid=,stat="], capture_output=True, text=True).stdout.splitlines())
+            tree &= {int(line.split()[0]) for line in alive if not line.split()[1].startswith("Z")}
+            if not tree:
+                return
+            time.sleep(0.2)
+        if sig == signal.SIGTERM:
+            log(f"the server did not end in {timeout_s:g} s: SIGKILL to {sorted(tree)}")
+    log(f"STILL RUNNING: {sorted(tree)}")
+
+
+class Sampler(threading.Thread):
+    """Memory samples, and the status page of the server, until stop()."""
+
+    def __init__(self, args: argparse.Namespace, logs: Path):
+        super().__init__(daemon=True)
+        self.args, self.server = args, None
+        self.memory_file = logs / f"{args.name}-mem.jsonl"
+        self.status_file = logs / f"{args.name}-status.jsonl"
+        self.samples: list[dict] = []
+        self.done = threading.Event()
+        self.memory_file.write_text("")
+        if args.status_path:
+            self.status_file.write_text("")
+        self.sample()  # before the server starts: memory_after_load.py and the swap growth count from here
+
+    def sample(self) -> None:
+        sample = {"t": int(time.time()), **rig_state.memory(), "server": self.args.name, "server_rss_gb": 0.0}
+        if self.server:
+            sample["server_rss_gb"] = round(sum(process_tree(self.server.pid).values()) * 1024 / 1e9, 2)
+        self.samples.append(sample)
+        with self.memory_file.open("a") as f:
+            f.write(json.dumps(sample) + "\n")
+
+    def status(self) -> None:
+        try:
+            page = json.loads(get(f"http://127.0.0.1:{self.args.port}{self.args.status_path}"))
+        except (OSError, ValueError):
+            return
+        with self.status_file.open("a") as f:
+            f.write(json.dumps({"t": time.time(), "status": page}) + "\n")
+
+    def run(self) -> None:
+        while not self.done.wait(SAMPLE_S):
+            try:
+                self.sample()
+                if self.args.status_path:
+                    self.status()
+            except Exception as error:  # a lost sample must not end the measurement
+                log(f"sample failed: {error}")
+
+    def stop(self) -> dict:
+        self.done.set()
+        if self.is_alive():
+            self.join(timeout=30)
+        return {
+            "ram_peak_gb": max(s["wired_gb"] for s in self.samples),
+            "swap_delta_gb": round(self.samples[-1]["swap_used_gb"] - self.samples[0]["swap_used_gb"], 2),
+            "mem_free_min_gb": min(s["free_gb"] for s in self.samples),
+            "mem_samples": len(self.samples),
+        }
+
+
+def get(url: str) -> str:
+    with urllib.request.urlopen(url, timeout=3) as response:
+        return response.read().decode()
+
+
+def check_version(command: list[str], want: str) -> None:
+    done = subprocess.run([command[0], "--version"], capture_output=True, text=True)
+    got = (done.stdout + done.stderr).strip()
+    if want not in [word.lstrip("v") for word in got.split()]:
+        raise Stop(65, f"version {want} expected, {command[0]} says: {got[:200]}")
+
+
+def wait_for_memory(need_gb: float) -> None:
+    end = time.monotonic() + MEMORY_WAIT_S
+    while (free := rig_state.memory()["free_gb"]) < need_gb:
+        if time.monotonic() >= end:
+            raise Stop(75, f"{free:.1f} GB of memory free, {need_gb:g} GB needed. Something else holds the memory")
+        time.sleep(2)
+
+
+def wait_until_ready(server: subprocess.Popen, port: int, timeout_s: float, log_file: Path) -> list[str]:
+    """The model ids that the server lists."""
+    end = time.monotonic() + timeout_s
+    while time.monotonic() < end:
+        if server.poll() is not None:
+            raise Stop(69, f"the server ended with exit {server.returncode} before it was ready; see {log_file}")
+        try:
+            return [m["id"] for m in json.loads(get(f"http://127.0.0.1:{port}/v1/models"))["data"]]
+        except (OSError, ValueError, KeyError, TypeError):
+            time.sleep(1)
+    raise Stop(69, f"the server was not ready after {timeout_s:g} s; see {log_file}")
+
+
+def select_model(ids: list[str], want: str | None) -> str:
+    if want:
+        if want not in ids:
+            raise Stop(69, f"the server does not have the model {want}. It has {ids}")
+        return want
+    if len(ids) != 1:
+        raise Stop(69, f"the server has {len(ids)} models, so --model-id is necessary: {ids}")
+    return ids[0]
+
+
+def shell(command: str, campaign: Path, env: dict[str, str]) -> int:
+    child = subprocess.Popen(["bash", "-c", command], cwd=campaign, env=env, stdin=subprocess.DEVNULL,
+                             start_new_session=True)
+    try:
+        return child.wait()
+    finally:
+        if child.returncode is None:  # a signal ended the wait
+            stop_tree(child, 10)
+
+
+def attach(out: Path, memory: dict) -> None:
+    """Put the memory of the run in each record of OUT. A line that is not a JSON object stays as it is."""
+    if not out.exists():
+        return
+    lines = []
+    for line in out.read_text(encoding="utf-8").splitlines():
+        try:
+            record = json.loads(line)
+        except ValueError:
+            record = None
+        lines.append(json.dumps({**record, **memory}, ensure_ascii=False) if isinstance(record, dict) else line)
+    part = out.with_suffix(".part")
+    part.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
+    part.replace(out)
+
+
+def run(args: argparse.Namespace) -> int:
+    results, logs = args.campaign / "results", args.campaign / "logs"
+    out, server_log = results / f"{args.name}.jsonl", logs / f"{args.name}-server.log"
+    if args.expect_version:
+        check_version(args.server, args.expect_version)
+    reason = rig_state.running_server(args.port)
+    if reason:
+        raise Stop(69, f"another model server runs, and this script does not stop it. {reason}")
+    wait_for_memory(args.min_free_gb)
+    results.mkdir(parents=True, exist_ok=True)
+    logs.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        old = logs / f"{args.name}.before-{time.strftime('%Y%m%dT%H%M%S')}.jsonl"
+        out.replace(old)
+        log(f"{out.name} existed: moved to {old}")
+
+    record = {
+        "record_type": "run", "name": args.name, "server_command": args.server, "run_command": args.run,
+        "tools_commit": git("rev-parse", "HEAD"), "tools_changed": bool(git("status", "--porcelain", "--", "tools")),
+        "wall_start": time.time(),
+    }
+    server, code = None, 1
+    sampler = Sampler(args, logs)
+    try:
+        log(f"{args.name}: starting the server, log in {server_log}")
+        with server_log.open("w") as f:
+            server = subprocess.Popen(args.server, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                      start_new_session=True)
+        sampler.server = server
+        sampler.start()
+        model = select_model(wait_until_ready(server, args.port, args.ready_timeout, server_log), args.model_id)
+        record.update(model_id=model, load_s=round(time.time() - record["wall_start"], 1))
+        log(f"{args.name}: ready after {record['load_s']} s, model {model}")
+        url = f"http://127.0.0.1:{args.port}"
+        env = {**os.environ, "SERVER_URL": url, "BASE_URL": f"{url}/v1", "MODEL_ID": model, "NAME": args.name,
+               "OUT": str(out), "RESULTS": str(results), "LOGS": str(logs)}
+        if args.ready_check and shell(args.ready_check, args.campaign, env) != 0:
+            raise Stop(70, "the ready check failed")
+        code = shell(args.run, args.campaign, env)
+        if server.poll() is not None:
+            log(f"{args.name}: THE SERVER ENDED DURING THE RUN, exit {server.returncode}; see {server_log}")
+            code = code or 69
+    except Stop as stop:
+        code = stop.code
+        raise
+    except KeyboardInterrupt:
+        code = 130
+        raise
+    except SystemExit as stop:
+        code = stop.code
+        raise
+    finally:
+        for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):  # a second signal must not leave the server behind
+            signal.signal(number, signal.SIG_IGN)
+        memory = sampler.stop()
+        if server:
+            stop_tree(server, args.stop_timeout)
+        attach(out, memory)
+        record.update(memory, wall_end=time.time(), exit_code=code)
+        with (results / "runs.jsonl").open("a") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        log(f"{args.name}: exit {code}, wired peak {memory['ram_peak_gb']} GB, swap {memory['swap_delta_gb']:+} GB")
+    return code
+
+
+def parse(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+                                     usage="with_server.py --campaign DIR --name NAME --port N --run COMMAND [options] "
+                                           "-- SERVER COMMAND...")
+    parser.error = lambda message: (_ for _ in ()).throw(Stop(64, message))
+    parser.add_argument("--campaign", type=Path, required=True)
+    parser.add_argument("--name", required=True)
+    parser.add_argument("--port", type=int, required=True)
+    parser.add_argument("--run", required=True)
+    parser.add_argument("--ready-check")
+    parser.add_argument("--model-id")
+    parser.add_argument("--expect-version")
+    parser.add_argument("--status-path")
+    parser.add_argument("--min-free-gb", type=float, default=82)
+    parser.add_argument("--ready-timeout", type=float, default=900)
+    parser.add_argument("--stop-timeout", type=float, default=60, help=argparse.SUPPRESS)
+    parser.add_argument("--print", action="store_true")
+    split = argv.index("--") if "--" in argv else len(argv)
+    args = parser.parse_args(argv[:split])
+    args.server = argv[split + 1:]
+    args.campaign = args.campaign.resolve()
+    if not args.server:
+        parser.error("the server command goes after --")
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", args.name) or args.name == "runs":
+        parser.error(f"not a valid name: {args.name}")
+    if not args.campaign.is_dir():
+        parser.error(f"no such folder: {args.campaign}")
+    return args
+
+
+def main(argv: list[str]) -> int:
+    def end(number, _frame):
+        raise SystemExit(128 + number)
+
+    for number in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(number, end)
+    try:
+        args = parse(argv)
+        if args.print:
+            print(json.dumps({k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items() if k != "print"}, indent=2))
+            return 0
+        return run(args)
+    except Stop as stop:
+        print(f"with_server: {stop}", file=sys.stderr)
+        return stop.code
+    except KeyboardInterrupt:
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

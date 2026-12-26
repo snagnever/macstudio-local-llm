@@ -1,0 +1,93 @@
+"""Read the measurements that a model server reports in its usage block or in its metrics page."""
+from typing import Any, Optional
+
+
+SERVER_MEASUREMENT_FIELDS = (
+    "specprefill_draft_model",
+    "specprefill_draft_revision",
+    "specprefill_selected_tokens",
+    "specprefill_scored_tokens",
+    "specprefill_draft_ms",
+    "specprefill_target_ms",
+    "static_prefix_cached_tokens",
+    "static_prefix_boundary_tokens",
+    "ane_prefill_tuned",
+    "ane_compiled_mlp_layers",
+    "ane_compiled_gdn_layers",
+    "ane_executed_operations",
+    "prompt_work_mode",
+    "speculation_mode",
+    "drafter_id",
+    "drafter_revision",
+    "draft_cap_policy",
+    "draft_cap_resolved",
+    "drafted_tokens",
+    "accepted_tokens",
+    "accept_length",
+    "verification_steps",
+    "machine_roofline_tps",
+    "decode_roofline_ratio",
+)
+
+
+def _metric_field(metrics: dict[str, float], field: str) -> Any:
+    for name, value in metrics.items():
+        metric_name = name.split("{")[0]
+        if metric_name.endswith(field) or metric_name.endswith(f"{field}_total"):
+            return value
+    return None
+
+
+def _metric_delta_field(
+    before: dict[str, float], after: dict[str, float], field: str
+) -> Any:
+    before_value = _metric_field(before, field)
+    after_value = _metric_field(after, field)
+    if before_value is None or after_value is None:
+        return None
+    delta = after_value - before_value
+    return delta if delta >= 0 else None
+
+
+def normalize_server_measurements(
+    usage: dict[str, Any],
+    metrics_before: dict[str, float],
+    metrics_after: Optional[dict[str, float]] = None,
+) -> dict[str, Any]:
+    """Keep only server-reported values; missing telemetry remains unavailable."""
+    if metrics_after is None:
+        metrics_after = metrics_before
+        metrics_before = {}
+    result = {field: None for field in SERVER_MEASUREMENT_FIELDS}
+    blocks = [usage]
+    for name in ("x_mlx_dspark", "x_omlx", "server_metrics"):
+        block = usage.get(name)
+        if isinstance(block, dict):
+            blocks.insert(0, block)
+    for field in SERVER_MEASUREMENT_FIELDS:
+        for block in blocks:
+            if field in block and block[field] is not None:
+                result[field] = block[field]
+                break
+        if result[field] is None:
+            if field == "ane_executed_operations":
+                result[field] = _metric_delta_field(
+                    metrics_before, metrics_after, field
+                )
+            else:
+                result[field] = _metric_field(metrics_after, field)
+    mode = result["prompt_work_mode"]
+    if mode not in {"full", "cached", "sparse"}:
+        result["prompt_work_mode"] = None
+    return result
+
+
+def parse_prometheus(text: str) -> dict[str, float]:
+    result: dict[str, float] = {}
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        name, value = line.rsplit(None, 1)
+        result[name] = float(value)
+    return result

@@ -58,7 +58,7 @@ Os dois servem `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS` (Swi
 | 5 | 20 sessões de tool call no `s192` | sem estimativa |
 
 - **Sonda das etapas 1 a 3:** `cache_probe` com `cold`, `identical`, `append` e `tool_turn`. O primeiro boot de cada braço roda também `middle_mutation`.
-- **Intervalos:** 2 min entre boots e um `idle-gate.sh` de 10 min antes da etapa 2.
+- **Intervalos:** 2 min entre boots e um `rig_state.py idle` de 10 min antes da etapa 2.
 - **Etapa 4:** a segunda sessão manda um turno quente enquanto a primeira gera tokens. Registrar o TTFT da segunda e o maior intervalo sem token da primeira.
 - **Registro:** cada linha de resultado tem `wall_start`, `wall_end`, `prompt_tokens` e `completion_tokens`.
 
@@ -157,15 +157,16 @@ O limite do teste é o da parte A.
 
 - **Rig:** Mac Studio M4 Max 128 GB, macOS 26.6.2.
 - **Antes da fila:** travar e descarregar o modelo no [painel do rig](http://mac-studio:4002/ui/). Conferir que nenhuma outra campanha usa o rig.
-- **Instalação:** com o script de instalação movido para `tools/` na task 1. Ele grava em `~/.local/opt/qwen38/splash-v1.9.2/` e confere o SHA-256 (`1fd96f5e…b419c`, 127,4 MB). A 1.8.2 não muda.
+- **Instalação:** com `bash tools/bench/install_engine.sh splash 1.9.2`. Ele grava em `~/.local/opt/qwen38/splash-v1.9.2/` e confere o SHA-256 (`1fd96f5e…b419c`, 127,4 MB). A 1.8.2 não muda.
 - **Nunca alterar `~/rig-drivers/`.**
 - **Antes da etapa 6:** pedir ao usuário o sim para o tempo de rig das partes B e C. A porta 8585 fica sem o driver Flash-Next.
 - **Parar e esperar o usuário se:** o smoke falhar, o swap crescer mais de 2 GB, o wired passar de 118 GB ou o driver não voltar.
 
 ## Tasks
 
-- [ ] **1. Scripts.** Mover para `tools/`, com testes, o que esta campanha usa de outras: `cache_probe.py`, `idle-gate.sh`, `install-runtime.sh` e o amostrador de `/status` ([regra](../../AGENTS.md#campaigns-are-self-contained)). O `run-candidate.sh` não recebe braços novos. Criar `scripts/run-arm.sh` (braços das três partes), `scripts/chain.sh` e `scripts/decide.py`, com testes para cada regra e para dados parciais.
-- [ ] **2. Leitores do `/status`.** Conferir que o amostrador e os resumos aceitam a v9 e somam `cache_n` a `prompt_n`.
+- [x] **1a. Scripts compartilhados.** Estão em [tools/bench/](../../tools/bench/README.md), com testes: servidor com amostras de memória e de `/status` (`with_server.py`), fila (`run_queue.py`), espera e guarda (`rig_state.py`), sondas (`probe/`) e instalação (`install_engine.sh`). Nenhum rodou ainda com um modelo real: o smoke da etapa 1 é o primeiro uso.
+- [ ] **1b. Scripts da campanha.** Criar `scripts/run-arm.sh` (braços das três partes), as filas `scripts/queue-*.txt`, a sonda das duas sessões da etapa 4 e `scripts/decide.py`, com testes para cada regra e para dados parciais. O `run-candidate.sh` não recebe braços novos.
+- [ ] **2. Leitores do `/status`.** O amostrador grava a página sem mudar nada, e a sonda lê `usage`, não `timings`. No smoke da 1.9.2, conferir que `prompt_tokens` do `identical` fica perto do contexto e que `cached_tokens` não é zero. Se o `decide.py` ler `timings`, somar `cache_n` a `prompt_n`.
 - [ ] **3. Pré-voo.** Instalar a 1.9.2. Com `--print`, conferir que os comandos dos braços só diferem no binário. Gravar `results/etapa0-preflight.md`.
 - [ ] **4. Fila da parte A.** Etapas 1 a 5, com commit dos resultados.
 - [ ] **5. Fila da parte B.** Etapas 6 e 7, depois do sim do usuário.

@@ -152,7 +152,7 @@ Guia de flags: [usage.md do Sushi](https://github.com/beamivalice/sushi/blob/mai
 ## Tasks
 
 - [ ] **1. Versão.** Procurar uma versão estável do Sushi com a correção do #1388. Se existir, trocar a versão neste plano antes do run.
-- [ ] **2. Scripts.** Incluir `sushi` no `install-runtime.sh`. Criar `scripts/serve-arm.sh`, `scripts/chain.sh` e `scripts/decide.py`, com testes para cada regra.
+- [ ] **2. Scripts.** Incluir `sushi` no `tools/bench/install_engine.sh`. Usar [tools/bench/](../../tools/bench/README.md) para o servidor, a fila e a sonda. Criar `scripts/serve-arm.sh`, `scripts/chain.sh` e `scripts/decide.py`, com testes para cada regra.
 - [ ] **3. Sonda.** Conferir que a `cache_probe` lê o TTFT, os tokens e o acerto do cache nas respostas do Sushi.
 - [ ] **4. Pré-voo.** Registrar o peso, instalar, baixar o pack 1 e conferir os hashes. Gravar `results/etapa0-preflight.md`.
 - [ ] **5. Filas.** Etapas 1 a 3. Escrever o tempo previsto da etapa 5 neste plano.

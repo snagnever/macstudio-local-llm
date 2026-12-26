@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Read the state of the rig, and stop a campaign that must not go on. Python 3.9 (the rig's) and no dependency.
+
+usage: rig_state.py check [--port N]
+       rig_state.py idle [--minutes 10] [--gpu-max 50] [--free-min 82] [--timeout-min 30] [--dry-run]
+       rig_state.py guard --state DIR [--disk-min 150] [--swap-max 2] [--wired-max 118]
+
+check  exit 69 when a model server runs, on any port. It names the process. The embedding service and LM Studio do not count:
+       the rule is refuse_second_model of tools/scripts/rig-drivers/lib.sh, the same as in the launchers of the rig, plus the
+       ports of the engines that only campaigns use.
+idle   check, wait the minutes, then wait until the GPU is cool and the memory is free. Exit 75 when that takes too long.
+guard  exit 75 when the disk is almost full, when swap grew since the first guard of this state folder, or when wired
+       memory is or was above the limit. The peak comes from the *-mem.jsonl samples of with_server.py in the folder.
+
+Free memory is the total minus the wired, anonymous and compressed pages: macOS can reuse the file pages of an older run.
+GB is 1e9 bytes.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+LIB = Path(__file__).resolve().parents[1] / "scripts/rig-drivers/lib.sh"
+# mlx-serve, oMLX and MTPLX, llama.cpp and Strata, mlx-dspark, and the slots of the official drivers.
+MODEL_PORTS = (11234, 8000, 8080, 8484, 8585, 8586, 8587, 8588)
+EXIT_SERVER, EXIT_NOT_READY = 69, 75
+
+
+def output(*command: str) -> str:
+    return subprocess.run(command, check=True, capture_output=True, text=True).stdout
+
+
+def busy_ports(ports: tuple[int, ...] = MODEL_PORTS) -> list[int]:
+    """The ports with a listener. An lsof that finds nothing has exit 1, so its absence must not look like that."""
+    lsof = shutil.which("lsof") or shutil.which("lsof", path="/usr/sbin:/usr/bin")
+    if not lsof:
+        raise RuntimeError("lsof is not installed, so a running server cannot be seen")
+    return [p for p in ports
+            if subprocess.run([lsof, "-nP", f"-iTCP:{p}", "-sTCP:LISTEN"], capture_output=True).returncode == 0]
+
+
+def running_server(port: int = 8585) -> str | None:
+    """Why a new model server must not start now, or None."""
+    ports = busy_ports(tuple(sorted({port, *MODEL_PORTS})))
+    if ports:
+        return "in use: port " + ", ".join(map(str, ports))
+    guard = subprocess.run(["bash", "-c", 'source "$1" && refuse_second_model "$2"', "bash", str(LIB), str(port)],
+                           capture_output=True, text=True)
+    return None if guard.returncode == 0 else guard.stderr.strip() or f"refuse_second_model: exit {guard.returncode}"
+
+
+def memory() -> dict[str, float]:
+    vm = output("vm_stat")
+    page = int(re.search(r"page size of (\d+)", vm).group(1))
+
+    def gb(label: str) -> float:
+        return int(re.search(rf"{label}:\s+(\d+)\.", vm).group(1)) * page / 1e9
+
+    wired, compressor = gb("Pages wired down"), gb("Pages occupied by compressor")
+    held = wired + compressor + gb("Anonymous pages")
+    swap = re.search(r"used = ([\d.]+)M", output("sysctl", "-n", "vm.swapusage"))
+    return {
+        "free_gb": round(int(output("sysctl", "-n", "hw.memsize")) / 1e9 - held, 2),
+        "wired_gb": round(wired, 2),
+        "compressor_gb": round(compressor, 2),
+        "swap_used_gb": round(float(swap.group(1)) * 1048576 / 1e9, 2),
+    }
+
+
+def gpu_temperature() -> float:
+    macmon = os.environ.get("MACMON_BIN") or shutil.which("macmon") or "/opt/homebrew/bin/macmon"
+    return float(json.loads(output(macmon, "pipe", "--samples", "1"))["temp"]["gpu_temp_avg"])
+
+
+def check(port: int) -> int:
+    reason = running_server(port)
+    if reason:
+        print(f"rig_state: a model server runs. {reason}\n"
+              "Do not stop a server that you did not start. For a model of the panel: unload it there and lock the panel.",
+              file=sys.stderr)
+        return EXIT_SERVER
+    return 0
+
+
+def idle(minutes: float, gpu_max: float, free_min: float, timeout_min: float, poll_s: float = 5) -> int:
+    print(f"idle: {minutes:g} min from {time.strftime('%T')}", flush=True)
+    time.sleep(minutes * 60)
+    end = time.monotonic() + timeout_min * 60
+    while True:
+        gpu, free = gpu_temperature(), memory()["free_gb"]
+        state = f"gpu={gpu:.1f}C free={free:.1f}GB"
+        if gpu < gpu_max and free >= free_min:
+            print(f"idle: ready {time.strftime('%T')} {state}")
+            return 0
+        if time.monotonic() >= end:
+            print(f"idle: not ready after {timeout_min:g} min ({state}, want gpu < {gpu_max:g}C and free >= {free_min:g}GB)",
+                  file=sys.stderr)
+            return EXIT_NOT_READY
+        time.sleep(poll_s)
+
+
+def wired_peak(folder: Path) -> float:
+    peak = 0.0
+    for path in folder.glob("*-mem.jsonl"):
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                peak = max(peak, float(json.loads(line)["wired_gb"]))
+            except (ValueError, KeyError, TypeError):
+                continue
+    return peak
+
+
+def guard(state: Path, disk_min: float, swap_max: float, wired_max: float) -> int:
+    now, disk = memory(), shutil.disk_usage(Path.home()).free / 1e9
+    start_file = state / "guard-swap-start"
+    if not start_file.exists():
+        state.mkdir(parents=True, exist_ok=True)
+        start_file.write_text(f"{now['swap_used_gb']}\n")
+    grown = now["swap_used_gb"] - float(start_file.read_text())
+    wired = max(now["wired_gb"], wired_peak(state))
+    print(f"guard: disk free {disk:.0f} GB, swap {grown:+.2f} GB since the start, wired {wired:.1f} GB (now or peak)")
+    problems = []
+    if disk < disk_min:
+        problems.append(f"less than {disk_min:g} GB of disk free")
+    if grown > swap_max:
+        problems.append(f"swap grew more than {swap_max:g} GB")
+    if wired > wired_max:
+        problems.append(f"wired memory above {wired_max:g} GB")
+    for problem in problems:
+        print(f"guard: STOP, {problem}", file=sys.stderr)
+    return EXIT_NOT_READY if problems else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    p = commands.add_parser("check")
+    p.add_argument("--port", type=int, default=8585)
+    p = commands.add_parser("idle")
+    p.add_argument("--minutes", type=float, default=10)
+    p.add_argument("--gpu-max", type=float, default=50)
+    p.add_argument("--free-min", type=float, default=82)
+    p.add_argument("--timeout-min", type=float, default=30)
+    p.add_argument("--dry-run", action="store_true")
+    p = commands.add_parser("guard")
+    p.add_argument("--state", type=Path, required=True)
+    p.add_argument("--disk-min", type=float, default=150)
+    p.add_argument("--swap-max", type=float, default=2)
+    p.add_argument("--wired-max", type=float, default=118)
+    a = parser.parse_args(argv)
+    if a.command == "check":
+        return check(a.port)
+    if a.command == "guard":
+        return guard(a.state, a.disk_min, a.swap_max, a.wired_max)
+    if a.dry_run:
+        print(f"no model server may run; idle {a.minutes:g} min; then wait for gpu < {a.gpu_max:g}C and "
+              f"free >= {a.free_min:g}GB, {a.timeout_min:g} min at most")
+        return 0
+    return check(8585) or idle(a.minutes, a.gpu_max, a.free_min, a.timeout_min)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
