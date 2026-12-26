@@ -150,6 +150,37 @@ O resumo dá o intervalo de cada diferença e o número de comparações, como p
 - **Parar tudo:** o swap cresce mais de 1 GB, o driver dá erro ou cai, ou o tempo total no rig passa de 3 horas.
 - Parar encerra só o servidor de embedding que o teste iniciou, pelo número do processo.
 
+## Segundo teste: EmbeddingGemma 2 no Neural Engine
+
+**Autorização do usuário, em 25/12:** "rode um teste da neural engine", com 1,00 GB de download e o driver reservado para as
+medidas. **Pergunta:** o Neural Engine indexa ao lado do driver sem deixá-lo mais lento? No `llama-server`, a indexação em lote
+tira 48% do decode do driver.
+
+**Pacote:** [junmo-k/embeddinggemma-2-ane](https://huggingface.co/junmo-k/embeddinggemma-2-ane), revisão `97558c0a567b`, Core ML
+em fp16, só a parte de texto (0,69 GB). Cada tamanho de entrada é uma função do pacote, de 64 a 8.192 tokens. O braço
+`gemma2@ane` usa um servidor de teste nosso, em `scripts/`, na porta 8589. Ele carrega ao iniciar as funções de até 512 tokens, que
+bastam para a medida de velocidade, e carrega as maiores quando um texto precisa delas.
+
+**Regra, escrita em 25/12 antes de qualquer medida. Ela não muda depois.**
+
+| # | Item | Limite |
+|---|---|---|
+| 1 | Load | o self-test do pacote passa em cada função usada, com cosseno ≥ 0,999. Se falhar, o teste para. O modelo não é consertado |
+| 2 | Qualidade contra o `gemma2@llama` | o limite inferior do intervalo de 95% da diferença da média de nDCG@10 fica acima de −0,02 |
+| 3 | Velocidade, driver parado | p95 de uma pergunta ≤ 50 ms e lote ≥ 5.000 tokens/s |
+| 4 | Memória | ≤ 2 GB, com a soma do footprint e da parte `(neural)`. O resumo dá as duas partes, no pico e depois de parado |
+| 5 | Driver, mediana de 8 repetições | embedding parado: perda de decode ≤ 3%. Com 2 perguntas por segundo: perda de decode ≤ 5%, primeiro token ≤ 10% mais lento e p95 de uma pergunta ≤ 200 ms |
+| 6 | Driver com lote sem pausa | perda de decode ≤ 5% e primeiro token ≤ 10% mais lento |
+
+- **"Indexar ao lado do driver":** passam os itens 1, 2, 4 e 6, e o lote ao lado do driver faz ≥ 5.000 tokens/s.
+- **"Trocar o `llama-server`":** passam todos os itens, e o lote com o driver parado tem pelo menos 1,5 vez a velocidade do
+  `llama-server`, medida no mesmo período.
+- Os dois vereditos exigem um servidor mantido por nós. Por isso, a decisão é do usuário.
+- O item 4 vale para a etapa `speed`, como nos outros braços. A memória com todas as funções carregadas entra no resumo como
+  informação.
+- **Parar:** o self-test falha, o swap cresce mais de 1 GB, o driver dá erro, ou as medidas passam de 90 minutos no rig, sem contar
+  a compilação do modelo.
+
 ## Downloads e disco
 
 | Etapa | Tamanho |
