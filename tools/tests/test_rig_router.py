@@ -83,6 +83,19 @@ def test_the_panel_names_routes_that_exist():
             assert model["proxy"] + "/v1" in {r.get("api_base") for r in routes}, (slot, name)
 
 
+def test_each_route_has_an_id_that_names_its_slot():
+    """An app reads the id in the header x-litellm-model-id. LiteLLM needs a different id for each route."""
+    ids = [m["model_info"]["id"] for m in CONFIG["model_list"]]
+    assert len(ids) == len(set(ids))
+    panel = yaml.safe_load((SCRIPTS / "rig-panel" / "config.yaml").read_text())["models"]
+    for m in CONFIG["model_list"]:
+        slot, model, base = m["model_info"]["id"].split("@")[0], m["litellm_params"]["model"], m["litellm_params"].get("api_base")
+        if slot in panel:
+            assert base == panel[slot]["proxy"] + "/v1", slot
+        else:
+            assert model.split("/", 1)[1] == slot
+
+
 def test_no_secret_in_the_configuration():
     assert {p.get("api_key", "none") for p in MODELS.values()} == {"none"}
     assert "master_key" not in (SRC / "config.yaml").read_text()
