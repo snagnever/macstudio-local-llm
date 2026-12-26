@@ -101,7 +101,7 @@ def fake_rig(tmp_path, ignore_scale=False):
     a.mkdir(parents=True); (a / "qwen4-35b-a3b-multilingual-fix.gguf").write_text("a")
     sha_a = "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"  # sha256 of "a"
     env = {"LORA_LLAMA_BIN": str(binp), "HF_HOME": str(tmp_path / "hf"), "LORA_PORT": str(free_port()),
-           "LORA_BOOT_S": "30", "LORA_SHA_WANT": sha_a, "FAKE_LOG": str(tmp_path / "chats.jsonl")}
+           "LORA_BOOT_S": "30", "LORA_WAIT_S": "1", "LORA_SHA_WANT": sha_a, "FAKE_LOG": str(tmp_path / "chats.jsonl")}
     if ignore_scale:
         env["FAKE_IGNORE_SCALE"] = "1"
     return env
