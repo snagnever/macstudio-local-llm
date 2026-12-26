@@ -4,6 +4,10 @@
 passes every limit, and costs the driver 3.5% of decode speed at 2 questions per second. Batch indexing takes 48% of the decode
 speed, so the rule says: index only while the driver is idle. Nothing is in service yet.
 
+**Second test, by its own fixed rule: the Neural Engine can index beside the driver.** Batch indexing there costs the driver no
+measurable decode speed. It does not replace `llama-server`, because its batch speed is 0.77 times as high. See
+[Neural Engine](#neural-engine-embeddinggemma-2-only).
+
 Thinking effort does not apply to embedding models. The driver, Flash-Next Swift 1.5, ran in the background and answered as
 `flashnext-concise` at temperature 0. The requests sent no effort; the server lists `xhigh` as its default. All numbers are from the Mac Studio (M4 Max, 128 GB). The rules are in
 [plan.md](../plan.md).
@@ -90,6 +94,42 @@ does not report, so compare texts/s.
 - The quality step is a longer speed test (52,447 texts, sorted by length): mlx-serve 26.12.6 299 s, mlx-serve 26.10.3 302 s,
   llama-server 390 s, LM Studio 652 s.
 
+## Neural Engine, EmbeddingGemma 2 only
+
+The arm `gemma2@ane` runs a Core ML package (fp16) with a test server of this campaign: `scripts/ane_server.py` and
+`scripts/ane_worker.swift`, 315 lines. The rule is in the [plan](../plan.md) and was committed before the first load.
+
+| # | Item | Limit | Neural Engine | llama-server | |
+|---|---|---|---:|---:|---|
+| 1 | Self-test, cosine | ≥ 0.999 | 0.99997, lowest of 13 functions | | passes |
+| 2 | Mean nDCG@10 against llama-server | lower end above −0.02 | 0.606: −0.003 (−0.011 to +0.004) | 0.610 | passes |
+| 3 | p95 of one question, driver idle | ≤ 50 ms | 4.3 and 4.0 ms | 9.4 and 9.5 ms | passes |
+| 3 | Batch, driver idle | ≥ 5,000 tokens/s | 17,208 and 17,209 | 22,316 and 22,312 | passes |
+| 4 | Peak memory | ≤ 2 GB | 1,950 MB: 837 footprint + 1,113 Neural Engine | see [Size](#size-of-the-weights) | passes, **by a small margin** |
+| 5 | Driver decode, embedding idle | loss ≤ 3% | none: ×1.001 (0.951–1.026) | ×0.990 | passes, within noise |
+| 5 | Driver decode, 2 questions/s | loss ≤ 5% | 0.9%: ×0.991 (0.961–1.029) | ×0.965 | passes, within noise |
+| 5 | Driver first token, 2 questions/s | ≤ 10% slower | no change | 0.5% slower | passes |
+| 5 | p95 of one question, driver generating | ≤ 200 ms | 13 ms | 77 ms | passes |
+| 6 | Driver decode, batch without a pause | loss ≤ 5% | **none: ×1.005 (0.969–1.013)** | ×0.522 | passes, within noise |
+| 6 | Driver first token, batch without a pause | ≤ 10% slower | 0.1% slower | 14% slower | passes |
+
+- **"Index beside the driver" passes.** The batch beside the driver does 17,250 tokens/s (68.8 texts/s), the same as with the driver
+  idle. llama-server falls from 89 to 44.5 texts/s there.
+- **"Replace llama-server" fails.** It needs 1.5 times the batch speed of llama-server, and the Neural Engine has 0.77 times.
+- **The memory limit holds only with the functions of up to 512 tokens.** The package has one function per input size. The worker alone
+  peaks at 1.6 GB with the functions of up to 512 tokens, 2.7 GB up to 1,280, 3.0 GB up to 2,048 and 4.0 GB with all 13. The Python part
+  of the server comes on top. A service within 2 GB must split longer texts. The quality step loaded the larger functions when a text
+  needed them, so that both arms read the same text.
+- Memory uses the MB of the macOS `footprint` tool, where 2 GB is 2,048 MB. The 1,950 MB add the peak of each part, and the peaks may not
+  coincide. After 90 seconds without a request, 446 MB of footprint and 14 MB of the Neural Engine remain.
+- **The vectors of the two engines are nearly equal:** on 50 texts, the median cosine is 0.99991 and the minimum 0.99982. So an index
+  of one engine should serve the questions of the other. No search with mixed engines was run.
+- **The work runs on the Neural Engine.** `MLComputePlan` puts every operation of the 4 functions checked (64, 256, 512 and 2,048
+  tokens) there.
+- **The first load compiles each function.** The nine largest took 11 minutes, in three processes at a time. With the result in the
+  cache, the server starts in 7 seconds. The model card says that a macOS update or another worker binary starts the compilation again.
+- Both verdicts need a server that this repository would maintain, so the user decides.
+
 ## Size of the weights
 
 "In memory" is the growth of wired memory during the load, median of 3 loads. "Footprint" is what macOS assigns to the process. On
@@ -101,6 +141,7 @@ llama-server the footprint leaves out most of the memory of the GPU, so read bot
 | EmbeddingGemma 2, Q8_0 | LM Studio 0.4.24 | 0.31 GB | 1.71 GB | 0.87 GB, all processes |
 | EmbeddingGemma 2, bf16 with image and audio | mlx-serve 26.10.3 | 1.49 GB | 1.09 GB | 1.35 GB |
 | EmbeddingGemma 2, bf16 with image and audio | mlx-serve 26.12.6, `--no-vision` | 1.49 GB | 0.75 GB | 0.81 GB |
+| EmbeddingGemma 2, fp16 Core ML | test server, Neural Engine | 0.69 GB | not measured the same way; 1.11 GB of Neural Engine memory at the peak | 0.54 GB |
 | Harrier v1 0.6B, Q8_0 | llama-server b11609 | 0.64 GB | 2.35 GB | 1.15 GB |
 | Qwen3-Embedding 0.6B, Q8_0 | llama-server b11609 | 0.64 GB | 2.35 GB | 1.15 GB |
 | Granite 311M r2, Q8_0 | llama-server b11609 | 0.35 GB | 0.79 GB | 0.27 GB |
@@ -125,6 +166,11 @@ explain most of the gap. The cause was not investigated.
 
 - Quality: 12 differences from nomic decide the limits, 1 decides the winner, and 2 compare the engines.
   With this many, one interval near a limit can be chance: Qwen3-Embedding in English and Granite in English are the two close cases.
+- **CosQA has noise of its own.** Its 20,604 documents hold 6,267 different texts, and the right answer of 426 of the 500 questions has
+  identical copies that do not count as right. Every other engine gives a different score than llama-server on 283 to 295 of the
+  500 questions. The order of the copies is the probable cause; it was not tested alone. Do not read a difference of 0.01 as real.
+- Neural Engine: one comparison of quality decides. Portuguese is +0.002 (−0.002 to +0.007), English +0.000 (−0.001 to +0.001), code
+  −0.012 (−0.034 to +0.010).
 - Batch speed: two runs of the same setup differ by 0.2%. Other setups ran once, so their noise is not measured.
 - p95 of one question: two runs of LM Studio gave 12.8 and 10.3 ms. Do not read a difference of 2 ms as real.
 - Driver: 8 pairs per condition, 4 limits per arm. An idle server cannot speed the driver up, so ratios up to 1.02 show the noise.
@@ -145,11 +191,12 @@ explain most of the gap. The cause was not investigated.
   0.475 against 0.478. The cause was not investigated.
 - A first trial of the speed step ran without `--cache-ram 0` and does not count: Harrier and Qwen3-Embedding reached 11 GB
   ([plan](../plan.md)).
-- Script changes during the run: a count of requests from other clients to the driver (0 in all 160 records), the `loaded` step, the
+- Script changes during the run: a count of requests from other clients to the driver (0 in all 192 records), the `loaded` step, the
   `--batch` option, and the arms for `--parallel`, the buffer reserve and mlx-serve 26.12.6.
 - Not measured: Qwen3-Embedding beside the driver, oMLX (it was only for Granite), quality of mlx-serve 26.12.6 without the embedding
-  options, clients in parallel, dimensions below 768, and the Neural Engine (`embed-neural-engine` in
-  [backlog.yaml](../../backlog.yaml)).
+  options, clients in parallel, and dimensions below 768.
+- Not measured on the Neural Engine: questions during a batch on the same server, a search with mixed engines, power, and the package of
+  FluidInference. The test took about 25 minutes of rig time and 0.69 GB of download, and swap stayed at 247 MB.
 
 ## Full stack
 
@@ -157,6 +204,7 @@ explain most of the gap. The cause was not investigated.
 |---|---|---|---|---|---|---|---|---|
 | EmbeddingGemma 2, text part | Google, Apache 2.0 | 270M | 24 | 768 | 8,192 | Base, `ggml-org/embeddinggemma-2-GGUF` @ `6ea3e3a309d1` | GGUF Q8_0 | llama-server b11609 (`fcac19079`); LM Studio 0.4.24+1, llama.cpp engine 2.90.0 |
 | EmbeddingGemma 2, with image and audio | Google, Apache 2.0 | 740M, 270M for text | 24 for text | 768 | 8,192 | Base, `mlx-community/embeddinggemma-2-bf16` @ `1a4ffddb7905` | bf16 | mlx-serve 26.10.3 and 26.12.6 |
+| EmbeddingGemma 2, text part | Google, Apache 2.0 | 270M | 24 | 768 | 8,192 | Base, `junmo-k/embeddinggemma-2-ane` @ `97558c0a567b` | fp16, token table bf16 | Core ML of macOS 26.6.2 on the Neural Engine, `scripts/ane_server.py` |
 | Harrier v1 0.6B | Microsoft, MIT | 596M | 28 | 1,024 | 32,768 | Base, `mradermacher/harrier-oss-v1-0.6b-GGUF` @ `d79decec1ab9` | GGUF Q8_0 | llama-server b11609 |
 | Qwen3-Embedding 0.6B | Qwen, Apache 2.0 | 596M | 28 | 1,024 | 32,768 | Base, `Qwen/Qwen3-Embedding-0.6B-GGUF` @ `370f27d7550e` | GGUF Q8_0 | llama-server b11609 |
 | Granite Embedding 311M multilingual r2 | IBM, Apache 2.0 | 312M | 22 | 768 | 32,768 | Base, `mykor/granite-embedding-311m-multilingual-r2-GGUF` @ `4413a1d4c63e` | GGUF Q8_0 | llama-server b11609 |
@@ -168,5 +216,6 @@ explain most of the gap. The cause was not investigated.
 - Context in the test: 8,192 tokens, and 2,048 for nomic. Pooling and prefixes are in the [plan](../plan.md).
 - llama-server: `--embedding --pooling <mean|last|cls> -c 8192 -b 8192 -ub 8192 --parallel 4 --kv-unified --cache-ram 0`.
 - Machine: Mac Studio, M4 Max, 128 GB, macOS 26.6.2. Client: Python with numpy on the same machine, over HTTP on localhost.
-- Records: [check](check.jsonl), [quality](quality.jsonl), [speed](speed.jsonl), [loaded](loaded.jsonl) and [driver](driver.jsonl).
+- Records: [check](check.jsonl), [quality](quality.jsonl), [speed](speed.jsonl), [loaded](loaded.jsonl), [driver](driver.jsonl),
+  [ane-selftest](ane-selftest.jsonl), [ane-memory](ane-memory.jsonl) and [cosine](cosine.jsonl).
   `scripts/summarize.py` writes the tables from them.

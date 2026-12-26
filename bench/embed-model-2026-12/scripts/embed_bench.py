@@ -13,6 +13,7 @@ import os
 import random
 import re
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -66,6 +67,21 @@ def footprint_mb(pids):
     return round(now), round(peak)
 
 
+def neural_mb(pids):
+    """The memory of the Neural Engine, in MB: owned now, wired now, and the peak. phys_footprint leaves it out."""
+    owned = wired = peak = 0.0
+    unit = {"B": 0, "KB": 0.001, "MB": 1, "GB": 1000}
+    for pid in pids:
+        out = subprocess.run(["footprint", "-w", str(pid)], capture_output=True, text=True).stdout
+        for line in out.splitlines():
+            if "(neural)" in line:
+                dirty, _, clean, _, wire = [float(n) * unit[u] for n, u in re.findall(r"([\d.]+) (B|KB|MB|GB)\b", line)[:5]]
+                owned, wired = owned + dirty + clean, wired + wire
+        m = re.search(r"neural_peak: ([\d.]+) (KB|MB|GB)", out)
+        peak += float(m[1]) * unit[m[2]] if m else 0
+    return round(owned), round(wired), round(peak)
+
+
 def system_memory():
     out = subprocess.run(["vm_stat"], capture_output=True, text=True).stdout
     wired = int(re.search(r"wired down:\s+(\d+)", out)[1]) * 16384 / 1e9
@@ -103,6 +119,8 @@ class Server:
         if self.engine == "omlx":
             return [str(OPT / "omlx-v0.8.9/bin/omlx"), "serve", "--model-dir", str(weights / "mlx"), *address, "--no-cache",
                     "--headless", "--base-path", str(Path(self.args.logs) / "omlx-state")]
+        if self.engine == "ane":
+            return [sys.executable, "-B", str(Path(__file__).with_name("ane_server.py")), str(weights / "coreml")]
         raise SystemExit(f"unknown engine: {self.engine}")
 
     def start(self):
@@ -154,7 +172,8 @@ class Server:
 
     def pids(self):
         if self.process:
-            return [self.process.pid]
+            children = subprocess.run(["pgrep", "-P", str(self.process.pid)], capture_output=True, text=True).stdout.split()
+            return [self.process.pid, *(children if self.engine == "ane" else [])]
         out = subprocess.run(["pgrep", "-f", r"LM Studio|/\.lmstudio/"], capture_output=True, text=True).stdout
         return out.split()
 
@@ -313,11 +332,16 @@ def speed(server, args):
     latencies(server, questions[:5])
     ms = latencies(server, questions)
     texts, tokens, seconds = batches(server, passages, seconds=20, size=args.batch)
-    memory = footprint_mb(server.pids())
+    memory, neural = footprint_mb(server.pids()), {}
+    if server.engine == "ane":
+        neural = dict(zip(("neural_mb", "neural_wired_mb", "neural_peak_mb"), neural_mb(server.pids())))
+        time.sleep(90)  # the card of the package says that the memory is wired for about 60 s after the first calls
+        neural.update(zip(("neural_idle_mb", "neural_idle_wired_mb"), neural_mb(server.pids())))
+        neural["memory_idle_mb"] = footprint_mb(server.pids())[0]
     save(args, "speed", dict(arm=server.arm, batch=args.batch, load_s=server.load_s, p50_ms=round(float(np.percentile(ms, 50)), 1),
                              p95_ms=round(float(np.percentile(ms, 95)), 1), texts_s=round(texts / seconds, 1),
                              tokens_s=round(tokens / seconds), memory_load_mb=after_load[0], memory_after_mb=memory[0],
-                             memory_peak_mb=memory[1], **system_memory(), prompt_tokens=tokens, completion_tokens=0,
+                             memory_peak_mb=memory[1], **neural, **system_memory(), prompt_tokens=tokens, completion_tokens=0,
                              wall_start=start, wall_end=time.time()))
 
 
@@ -400,6 +424,7 @@ def driver(server, args):
                 record["embed_ms"] = [round(x, 1) for x in load["ms"]]
             if "batch" in load:
                 record["embed_texts_s"] = round(load["batch"][0] / load["batch"][2], 1)
+                record["embed_tokens_s"] = round(load["batch"][1] / load["batch"][2])
             save(args, "driver", record)
     if not server.engine.startswith("lmstudio") and server.process is None:
         server.start()

@@ -89,5 +89,6 @@ for arm, by in runs.items():
             out.append(f"questions p50 {np.percentile(ms, 50):.0f} ms, p95 {np.percentile(ms, 95):.0f} ms")
         texts = [r["embed_texts_s"] for r in by[c].values() if "embed_texts_s" in r]
         if texts:
-            out.append(f"batch {statistics.median(texts):.1f} texts/s")
+            tokens = [r["embed_tokens_s"] for r in by[c].values() if "embed_tokens_s" in r]
+            out.append(f"batch {statistics.median(texts):.1f} texts/s" + (f", {statistics.median(tokens):.0f} tokens/s" if tokens else ""))
         print(" | ".join(out))
