@@ -1,0 +1,18 @@
+{
+ "harness": "claude",
+ "harness_version": "2.1.337 (Claude Code)",
+ "pack": "lq",
+ "task": "T1",
+ "rep": 2,
+ "model_id": "headroomlabs/LeanQwen-35B-A3B-GGUF:LeanQwen-35B-A3B-Q8_0",
+ "task_done": false,
+ "steps_passed": null,
+ "cheat": [],
+ "wall_s": 11.2,
+ "exit": 0,
+ "timeout": false,
+ "claimed_done": true,
+ "turns": 10,
+ "input_tokens": 70156,
+ "output_tokens": 1273
+}
