@@ -58,7 +58,6 @@ ALL = ["bench/all-pages/tests", "bench/closed/tests", "bench/no-manifest/tests",
     ("tools/scripts/serve.sh", ["no-manifest", "running"]),           # a closed campaign is frozen
     ("reports/page.html", ["all-pages", "page"]),
     ("reports/other.html", ["all-pages"]),
-    ("reports/campaigns.json", []),                                   # every status change writes it
 ])
 def test_select_runs_the_tools_and_the_campaigns_that_the_change_reaches(campaigns, changed, campaign_suites):
     assert run_tests.discover(campaigns) == ALL

@@ -108,7 +108,7 @@ in `tools/` reaches every campaign that is not closed. On `main`, the CI runs ev
 ## Campaign lifecycle
 
 The status of a campaign lives in its `bench/<campaign>/campaign.yaml`.
-The campaign tracker (`reports/campaigns.html`) shows every campaign and idea.
+The [campaign tracker](https://snagnever.github.io/macstudio-local-llm/campaigns.html) shows every campaign and idea.
 Keep it current in the same change as the work, at each of these steps:
 
 | Step | Update |
@@ -134,9 +134,11 @@ Keep it current in the same change as the work, at each of these steps:
   `metrics`, `links` and `notes` by hand. The build warns when a campaign that finished on or after 2026-12-15 has no
   `compute_hours`.
 - `stale` lists the campaigns in `running` with no new result for more than 3 days. Close them, or say in `notes` why they wait.
-- After an edit by hand, run `uv run tools/campaigns/build.py`.
-- Commit `reports/campaigns.json` and `reports/campaigns.html`.
-- The CI check `.github/workflows/tests.yml` fails when they are stale.
+- After an edit by hand, run `uv run tools/campaigns/build.py`. It validates the manifests and writes
+  `reports/campaigns.json` and `reports/campaigns.html`.
+- **Do not commit these two files.** Git ignores them, and the publish workflow builds them for the site. When a merge
+  shows a modify/delete conflict in them, run `git rm reports/campaigns.json reports/campaigns.html`.
+- The CI check `.github/workflows/tests.yml` fails when a manifest is invalid.
 
 The `campaign-manifest` skill has the fields and the step-by-step recipes.
 
@@ -466,9 +468,11 @@ also has both sizes in its comparison table, not only in the full stack.
   reached its own verdict; if it is `done`, keep `done` and record the later
   campaign in `superseded_by` and `notes`. Add the pointer line to its `plan.md` if it has none. Stale
   "deferred" labels make agents propose tests that already ran.
-- Before proposing a test of a runtime or quant version, start with
-  `reports/campaigns.json`. Then search `bench/*/results/` and `docs/models/`
-  for that version string.
+- Before proposing a test of a runtime or quant version, run
+  `uv run tools/campaigns/build.py` and search the file that it writes,
+  `reports/campaigns.json`. Run it each time: git does not track the file, so a
+  copy from an earlier run can be out of date. Then search `bench/*/results/`
+  and `docs/models/` for that version string.
 - Don't add a new top-level directory without a reason that none of the above
   cover.
 - Write code and git messages in English, even when the conversation or the

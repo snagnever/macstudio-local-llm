@@ -157,7 +157,7 @@ Terminal-Bench run **only if** a model clears the cheap-signal gate.
 
 ## Phase 1–2 results (snapshot 2026-05-29)
 
-Campaign status lives in the [campaign tracker](../reports/campaigns.html) and in each `bench/<campaign>/campaign.yaml`. This section is a frozen snapshot of the Phase 1–2 measurements.
+Campaign status lives in the [campaign tracker](https://snagnever.github.io/macstudio-local-llm/campaigns.html) and in each `bench/<campaign>/campaign.yaml`. This section is a frozen snapshot of the Phase 1–2 measurements.
 
 Full write-up: [`tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md`](../tools/local-llm-bench-m4-32gb/results/M4_MAX_128GB_NOTES.md).
 Phase 2 plan: [`bench/gemma-4-phase2/plan.md`](../bench/gemma-4-phase2/plan.md).

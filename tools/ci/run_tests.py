@@ -37,7 +37,6 @@ SLOW_FIRST = [f"bench/{c}/tests" for c in (
     "flashnext-concurrency-2026-10", "harness-delivery-2026-11")]
 RUNNER = ("tools/ci/", ".github/workflows/tests.yml", "pytest.ini")  # a change here runs every suite
 CLOSED = {"done", "abandoned", "superseded"}
-CAMPAIGN_INDEX = {"reports/campaigns.html", "reports/campaigns.json"}  # every change of a manifest writes them
 NO_TESTS_RAN = 5  # pytest exit code
 INTERRUPTED = 130  # the shell's exit code for Ctrl-C
 _live: set[subprocess.Popen] = set()
@@ -74,8 +73,6 @@ def is_closed(repo: Path, campaign: str) -> bool:
 
 def is_named(path: str, changed: str) -> bool:
     """A reference to a file, to a directory above it, or to a pattern such as reports/x-*.html."""
-    if changed in CAMPAIGN_INDEX:
-        return path == changed
     path, star, _ = path.partition("*")
     return changed.startswith(path) if star else changed == path or changed.startswith(path + "/")
 

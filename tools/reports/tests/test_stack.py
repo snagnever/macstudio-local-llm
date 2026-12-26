@@ -104,6 +104,21 @@ def test_problems(tmp_path, change, message):
     assert any(message in p for p in stack.problems(data, tmp_path))
 
 
+@pytest.mark.parametrize("built", [True, False])
+def test_a_page_that_git_does_not_track_can_be_absent(tmp_path, built):
+    (tmp_path / "a.html").write_text(DOC)
+    if built:
+        (tmp_path / "tracker.html").write_text("x")
+    data = {"catalog": CATALOG, "pages": {"a.html": PAGE}, "without_stack": {}, "not_tracked": {"tracker.html": "x"}}
+    assert not [p for p in stack.problems(data, tmp_path) if "tracker.html" in p]
+
+
+def test_a_page_that_git_does_not_track_is_listed_once(tmp_path):
+    (tmp_path / "a.html").write_text(DOC)
+    data = {"catalog": CATALOG, "pages": {"a.html": PAGE}, "without_stack": {}, "not_tracked": {"a.html": "x"}}
+    assert "a.html: in more than one list" in stack.problems(data, tmp_path)
+
+
 def test_a_page_can_take_its_rows_from_the_drivers_block():
     slot = {"name": "S", "weights": "w", "effort": {"value": "xhigh", "origin": "Splash default"},
             "speed": [{"context": "32K", "engine": "Splash 0.9", "effort": "high"}]}

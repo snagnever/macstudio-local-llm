@@ -1,6 +1,7 @@
 import datetime as dt
 from pathlib import Path
 
+import pytest
 import yaml
 
 import build
@@ -23,25 +24,30 @@ def outputs(root):
     return [(root / "reports" / n).read_bytes() for n in ("campaigns.json", "campaigns.html")]
 
 
-def test_build_writes_outputs_and_check_passes(tmp_path, capsys):
+def test_build_writes_outputs(tmp_path, capsys):
     make_repo(tmp_path)
     assert run(tmp_path) == 0
-    assert "1 campaign" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "1 campaign" in out
+    assert "reports/campaigns.json" in out  # an agent reads this file next
     assert b"campaigns-data" in outputs(tmp_path)[1]
+
+
+def test_check_passes_without_outputs_and_writes_nothing(tmp_path):
+    make_repo(tmp_path)
     assert run(tmp_path, "--check") == 0
+    assert list((tmp_path / "reports").iterdir()) == []
 
 
-def test_check_detects_stale_output(tmp_path):
+def test_check_renders_the_page(tmp_path, monkeypatch):
     make_repo(tmp_path)
-    assert run(tmp_path) == 0
-    manifest = tmp_path / "bench" / "c1" / "campaign.yaml"
-    manifest.write_text(manifest.read_text().replace("title: T", "title: Changed"))
-    assert run(tmp_path, "--check") == 2
 
+    def broken(index, template):
+        raise ValueError("cannot render")
 
-def test_check_fails_when_output_missing(tmp_path):
-    make_repo(tmp_path)
-    assert run(tmp_path, "--check") == 2
+    monkeypatch.setattr(build, "render_html", broken)
+    with pytest.raises(ValueError, match="cannot render"):
+        run(tmp_path, "--check")
 
 
 def test_check_fails_on_errors(tmp_path, capsys):
@@ -65,4 +71,3 @@ def test_output_is_identical_on_different_days(tmp_path, monkeypatch):
     monkeypatch.setattr(dt, "date", Later)
     assert run(tmp_path) == 0
     assert outputs(tmp_path) == first
-    assert run(tmp_path, "--check") == 0
