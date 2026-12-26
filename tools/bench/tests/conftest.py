@@ -22,7 +22,7 @@ Pages occupied by compressor:             0.
 Anonymous pages:                          {anonymous}.
 """
 SERVER = '''
-import json, subprocess, sys, time
+import json, os, subprocess, sys, time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 port, mode = int(sys.argv[1]), sys.argv[2]
 if mode == "dies":
@@ -32,6 +32,8 @@ if mode == "child":  # an engine under its launcher, as Splash has
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args): pass
     def do_GET(self):
+        if self.path == "/end":  # a crash
+            os._exit(3)
         ids = {"/v1/models": {"data": [{"id": i} for i in (["one", "two"] if mode == "two" else ["one"])]},
                "/status": {"schema_version": 9, "metrics": {}}}
         body = json.dumps(ids.get(self.path, {})).encode()
