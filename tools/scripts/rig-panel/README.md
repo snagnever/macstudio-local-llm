@@ -106,3 +106,15 @@ fixes a model answer that could run a script in the session of the panel
 - From the MacBook, the page opens and an address without the key gives 401. The local network cannot connect.
 - With Flash-Next started from a shell: Load of Qwen4 failed with the message above, the panel showed no model, and
   Flash-Next continued.
+- Real change of model, with the same request that the Load button sends. Each model answered a short question on port 8585.
+  At no time did two engines run together (one sample per second).
+
+  | Step | Time | Wired memory of the Mac |
+  | --- | ---: | ---: |
+  | Flash-Next from a shell, before the test | | 104.5 GB |
+  | Stop that server (SIGTERM) | 1 s | 3.4 GB |
+  | Load Qwen4 (concise) | 11 s | 44.7 GB |
+  | Change to Flash-Next (concise), stop of Qwen4 included | 20 s | 75.9 GB |
+
+  Each time is one measurement. The Mac had run Flash-Next just before, so a load after a restart can take longer.
+- Not tested with real models: NemoChonk, the uncensored slots, Unload, and a change while an app waits for an answer.
