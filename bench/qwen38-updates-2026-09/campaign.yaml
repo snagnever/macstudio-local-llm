@@ -2,6 +2,9 @@ id: qwen38-updates-2026-09
 title: 'Qwen September 2026 updates: mlx-serve 26.9.2, MTPLX 2.11.2 and 1M context'
 status: done
 track: runtime
+topics:
+- engine
+- long-context
 created: '2026-09-12'
 started: '2026-09-12'
 finished: '2026-09-13'

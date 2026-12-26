@@ -2,6 +2,9 @@ id: battery-regrade-2026-12
 title: December quality battery regraded with the fixed graders
 status: done
 track: cross-model
+topics:
+- test-method
+- quality
 created: '2026-12-23'
 started: '2026-12-23'
 finished: '2026-12-23'

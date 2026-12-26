@@ -2,6 +2,9 @@ id: flashnext-memcap-2026-12
 title: Flash-Next with --max-memory 64G in one 256K session
 status: done
 track: flash-next
+topics:
+- memory
+- long-context
 created: '2026-12-08'
 started: '2026-12-08'
 finished: '2026-12-08'

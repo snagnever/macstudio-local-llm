@@ -2,6 +2,10 @@ id: qwen38-flash-next
 title: 'Qwen3.8-Flash-Next on the M4 Max: dedicated campaign'
 status: superseded
 track: flash-next
+topics:
+- new-model
+- quantization
+- agents
 created: '2026-08-31'
 started: '2026-08-31'
 finished: null

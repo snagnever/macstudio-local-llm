@@ -2,6 +2,10 @@ id: stack-updates-2026-10
 title: Rig stack updates of 2026-10-22
 status: done
 track: runtime
+topics:
+- engine
+- new-model
+- quantization
 created: '2026-10-22'
 started: '2026-10-22'
 finished: '2026-11-01'

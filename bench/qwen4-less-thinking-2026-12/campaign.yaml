@@ -2,6 +2,8 @@ id: qwen4-less-thinking-2026-12
 title: Qwen4-35B-A3B with fewer thinking tokens on Splash 1.8.2
 status: done
 track: model-eval
+topics:
+- less-thinking
 created: '2026-12-16'
 started: '2026-12-16'
 finished: '2026-12-16'

@@ -2,6 +2,9 @@ id: qwen3.6-27b-ud-mlx
 title: 'Qwen3.6-27B UD-MLX-6bit vs the dense-27B daily driver'
 status: abandoned
 track: dense-27b
+topics:
+- quantization
+- quality
 created: '2026-07-10'
 started: '2026-07-10'
 finished: null

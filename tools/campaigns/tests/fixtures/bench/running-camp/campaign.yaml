@@ -2,6 +2,7 @@ id: running-camp
 title: Running campaign
 status: running
 track: runtime
+topics: [speed]
 created: 2026-11-20
 started: 2026-11-25
 question: Does the new runtime hold 256K?

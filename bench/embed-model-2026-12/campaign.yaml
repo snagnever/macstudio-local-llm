@@ -2,6 +2,8 @@ id: embed-model-2026-12
 title: A fast embedding model for the embed route of the rig
 status: done
 track: model-eval
+topics:
+- side-model
 created: '2026-12-25'
 started: '2026-12-25'
 finished: '2026-12-26'

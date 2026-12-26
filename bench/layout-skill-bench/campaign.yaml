@@ -2,6 +2,8 @@ id: layout-skill-bench
 title: 'Layout skill bench: three design skills, one brief, one model'
 status: done
 track: harness
+topics:
+- agents
 created: '2026-09-07'
 started: '2026-09-07'
 finished: '2026-09-08'

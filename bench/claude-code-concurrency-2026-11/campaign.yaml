@@ -2,6 +2,9 @@ id: claude-code-concurrency-2026-11
 title: Claude Code concurrency on Splash 1.5.0 and mlx-serve 26.10.3
 status: done
 track: flash-next
+topics:
+- concurrency
+- agents
 created: '2026-10-30'
 started: '2026-10-30'
 finished: '2026-10-30'

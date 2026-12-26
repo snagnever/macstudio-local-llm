@@ -2,6 +2,10 @@ id: splash16-2026-11
 title: Splash 1.6.0 vs 1.5.0
 status: done
 track: flash-next
+topics:
+- engine
+- concurrency
+- memory
 created: '2026-11-06'
 started: '2026-11-06'
 finished: '2026-11-08'

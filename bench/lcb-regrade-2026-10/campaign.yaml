@@ -2,6 +2,9 @@ id: lcb-regrade-2026-10
 title: LiveCodeBench regrade with the fixed runner
 status: done
 track: cross-model
+topics:
+- test-method
+- quality
 created: '2026-10-14'
 started: '2026-10-14'
 finished: '2026-10-14'

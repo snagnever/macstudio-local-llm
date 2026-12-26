@@ -2,6 +2,8 @@ id: qwen3.5-122b-a10b
 title: 'Qwen3.5-122B-A10B (MTP GGUF): Planning-slot challenger'
 status: done
 track: model-eval
+topics:
+- new-model
 created: '2026-07-10'
 started: '2026-07-10'
 finished: '2026-07-12'

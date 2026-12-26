@@ -2,6 +2,8 @@ id: qwen3.8-harness-eval
 title: 'Qwen3.8 x harness: manual coding and agent test plan'
 status: superseded
 track: harness
+topics:
+- agents
 created: '2026-09-04'
 started: '2026-09-05'
 finished: null

@@ -6,7 +6,7 @@ from load import campaign_dirs, load_all
 
 
 def write_manifest(root: Path, cid: str, **extra) -> None:
-    data = {"id": cid, "title": "T", "status": "unknown", "track": "runtime",
+    data = {"id": cid, "title": "T", "status": "unknown", "track": "runtime", "topics": ["speed"],
             "created": "2026-12-01", **extra}
     d = root / "bench" / cid
     d.mkdir(parents=True, exist_ok=True)
@@ -64,7 +64,7 @@ def test_missing_backlog_means_empty(tmp_path):
 def test_duplicate_id_between_campaign_and_backlog(tmp_path):
     write_manifest(tmp_path, "a")
     (tmp_path / "bench" / "backlog.yaml").write_text(yaml.safe_dump({"ideas": [
-        {"id": "a", "title": "T", "track": "runtime", "created": "2026-12-01",
+        {"id": "a", "title": "T", "track": "runtime", "topics": ["speed"], "created": "2026-12-01",
          "question": "Q?"}]}))
     _, backlog, issues = load_all(tmp_path)
     assert backlog[0]["status"] == "idea"
@@ -89,3 +89,13 @@ def test_near_duplicate_model_names_warn(tmp_path):
     _, _, issues = load_all(tmp_path)
     assert errors(issues) == []
     assert [i.level for i in issues] == ["warning"]
+
+
+def test_waiting_for_a_campaign_that_is_closed_warns(tmp_path):
+    waits = {"status": "proposed", "waiting_for": ["campaign"], "next_step": "N"}
+    write_manifest(tmp_path, "open")
+    write_manifest(tmp_path, "closed", status="abandoned", verdict="V")
+    write_manifest(tmp_path, "a", depends_on=["closed"], **waits)
+    write_manifest(tmp_path, "b", depends_on=["closed", "open"], **waits)
+    _, _, issues = load_all(tmp_path)
+    assert [(i.level, i.path) for i in issues] == [("warning", "bench/a/campaign.yaml: waiting_for")]

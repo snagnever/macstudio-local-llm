@@ -2,6 +2,9 @@ id: splash-longctx-2026-10
 title: Splash up to 1M context - speed, quality and reports
 status: done
 track: flash-next
+topics:
+- long-context
+- engine
 created: '2026-10-24'
 started: '2026-10-24'
 finished: '2026-11-01'

@@ -2,6 +2,10 @@ id: qwen38-flashnext-daily-driver-2026-09
 title: 'Qwen3.8-Flash-Next daily driver: quants and runtimes'
 status: done
 track: flash-next
+topics:
+- quantization
+- engine
+- speed
 created: '2026-09-13'
 started: '2026-09-13'
 finished: '2026-09-13'

@@ -2,6 +2,9 @@ id: stack-updates-2026-12
 title: Rig stack updates of 2026-12
 status: done
 track: runtime
+topics:
+- engine
+- new-model
 created: '2026-12-06'
 started: '2026-12-06'
 finished: '2026-12-08'

@@ -1,16 +1,16 @@
 from index import build_index, dump_json, render_html
 from schema import normalize
 
-CAMPAIGN_KEYS = {"id", "title", "status", "track", "created", "started", "finished",
+CAMPAIGN_KEYS = {"id", "title", "status", "track", "topics", "created", "started", "finished",
                  "question", "verdict", "models", "runtimes", "machine", "metrics", "parts",
                  "depends_on", "superseded_by", "notes", "source", "links", "days", "compute_hours",
-                 "tokens_out", "tokens_in"}
+                 "tokens_out", "tokens_in", "waiting_for", "next_step"}
 REPO = "https://github.com/snagnever/macstudio-local-llm"
 BLOB = f"{REPO}/blob/main/bench/c1/"
 
 
 def camp(cid="c1", **extra):
-    return normalize({"id": cid, "title": "T", "status": "unknown", "track": "runtime",
+    return normalize({"id": cid, "title": "T", "status": "unknown", "track": "runtime", "topics": ["speed"],
                       "created": "2026-12-01", **extra})
 
 
@@ -23,7 +23,14 @@ def test_minimal_unknown_campaign_gets_all_defaults():
         assert c[key] == []
     assert c["started"] is None and c["notes"] == ""
     assert c["source"] == "bench/c1/campaign.yaml"
-    assert "idea" in idx["statuses"] and "runtime" in idx["tracks"]
+    assert "idea" in idx["statuses"] and "runtime" in idx["tracks"] and "speed" in idx["topics"]
+    assert c["topics"] == ["speed"]
+    assert c["waiting_for"] == [] and c["next_step"] is None
+
+
+def test_waiting_for_and_next_step_reach_the_page():
+    c = build_index([camp(waiting_for=["user"], next_step="Choose the judge")], [])["campaigns"][0]
+    assert (c["waiting_for"], c["next_step"]) == (["user"], "Choose the judge")
 
 
 def test_links_are_resolved():
@@ -45,11 +52,11 @@ def test_links_are_resolved():
 
 
 def test_backlog_items_get_reference_links():
-    item = {"id": "i1", "title": "T", "track": "runtime", "created": "2026-12-01",
+    item = {"id": "i1", "title": "T", "track": "runtime", "topics": ["speed"], "created": "2026-12-01",
             "question": "Q?", "status": "idea", "references": ["https://a.org/x"]}
     entry = build_index([], [item])["backlog"][0]
     assert entry["status"] == "idea"
-    assert entry["models"] == [] and entry["notes"] == ""
+    assert entry["models"] == [] and entry["notes"] == "" and entry["topics"] == ["speed"]
     assert entry["links"] == [{"kind": "reference", "label": "a.org", "href": "https://a.org/x"}]
 
 
@@ -76,7 +83,7 @@ def test_dump_json_format():
 
 
 def test_repo_path_references_link_to_github():
-    item = {"id": "i1", "title": "T", "track": "runtime", "created": "2026-12-01",
+    item = {"id": "i1", "title": "T", "track": "runtime", "topics": ["speed"], "created": "2026-12-01",
             "question": "Q?", "status": "idea",
             "references": ["research/note-20261214.md", "/docs/x.md", "https://a.org/x"]}
     links = build_index([], [item])["backlog"][0]["links"]

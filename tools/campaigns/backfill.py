@@ -153,6 +153,7 @@ def draft_manifest(campaign_dir: Path, repo_root: Path) -> dict:
         "title": title,
         "status": status,
         "track": guess_track(cid),
+        "topics": [],
         "created": created,
         "started": started,
         "finished": finished,

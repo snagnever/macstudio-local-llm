@@ -2,6 +2,10 @@ id: qwen3.8-prefix-cache
 title: 'Qwen3.8-27B: prefix cache, speculative prefill and runtimes on the M4 Max'
 status: done
 track: dense-27b
+topics:
+- engine
+- speed
+- quantization
 created: '2026-08-21'
 started: '2026-08-21'
 finished: '2026-08-28'

@@ -2,6 +2,8 @@ id: splash-concurrency-2026-10
 title: Flash-Next session concurrency on Splash 1.5.0
 status: done
 track: flash-next
+topics:
+- concurrency
 created: '2026-10-29'
 started: '2026-10-29'
 finished: '2026-10-29'

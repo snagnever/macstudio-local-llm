@@ -2,6 +2,9 @@ id: qwen4-kvark-uncensored-2026-12
 title: Uncensored Kvark-Sparkle-2.1 for Qwen4-35B-A3B on Splash 1.8.2
 status: done
 track: model-eval
+topics:
+- uncensored
+- less-thinking
 created: '2026-12-17'
 started: '2026-12-17'
 finished: '2026-12-17'

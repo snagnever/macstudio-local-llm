@@ -2,6 +2,10 @@ id: flashnext-weights-2026-11
 title: 'Flash-Next weights: Unsloth V3.1, ThinkingCap, GSQ-RCO and Swift'
 status: done
 track: flash-next
+topics:
+- quantization
+- quality
+- less-thinking
 created: '2026-11-07'
 started: '2026-11-08'
 finished: '2026-11-10'
