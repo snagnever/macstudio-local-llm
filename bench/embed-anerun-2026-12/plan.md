@@ -41,6 +41,34 @@ os vetores dos dois têm cosseno mínimo de 0,99982 em 50 textos.
 **Geração de texto:** o ANERun não gera texto. Os outros modelos dele escolhem entre respostas prontas e exigem o macOS 27. Ele não
 serve para a ideia `gemma4-e2b-neural-engine`.
 
+## Busca na web e alternativas
+
+Busca feita em 26/12 com o sharp-search e o `gh`. **A recomendação não muda enquanto o rig usa o macOS 26.**
+
+**Uso do ANERun por terceiros:** pouco. O binário v0.3.7 tem 13 downloads no GitHub. O nome antigo do projeto é ANEEmbed. Não achei relato de
+falha nem medida no M4 Max. Um [vídeo no TikTok](https://www.tiktok.com/@install.worthy/video/7709289138461216013) diz que um chatbot local ao lado do
+ANEEmbed manteve 36 palavras/s, em vez de cair para 17. Só li o resumo do buscador, que não traz máquina nem método.
+
+**Versão do macOS:** o autor mediu o M4 e o M5 Ultra no macOS 27 e o M5 Max no 26.7
+([PERFORMANCE.md](https://github.com/junmo-kim/ANERun/blob/v0.3.7/docs/PERFORMANCE.md)). O nosso servidor de teste já rodou o mesmo pacote no M4 Max com o macOS 26.
+
+| Servidor | Modelo | Situação em 26/12 | Serve para o rig? |
+|---|---|---|---|
+| [LiteRT-LM](https://developers.google.com/edge/litert/next/litert_lm_npu), do Google | EmbeddingGemma 2 inteiro no Neural Engine, em `/v1/embeddings` | 7.276 estrelas, versão 0.21.0 de 17/12, código alterado em 26/12. O arquivo do modelo é de 10/12 e exige pacotes nightly | **Não hoje: exige o macOS 27** |
+| [haiku-rag-macos](https://github.com/tolgaerdonmez/haiku-rag-macos) | jina-embeddings-v5-omni-nano | macOS 15, 0 estrelas, sem commit desde 04/11 | Não: outro modelo, o que obriga a refazer os índices |
+| [embed-ane](https://github.com/Maolon/embed-ane) | WeMM-Embedding-2B | 1 estrela, sem commit desde 07/10 | Não: 1,5 s por texto no M1 Pro e limite de 507 tokens |
+| [Embedding-ANE](https://github.com/PUT-Request/Embedding-ANE) | EmbeddingGemma 300M | 0 estrelas, último commit em 23/12 | Não: modelo anterior e licença restritiva |
+| [anemll-embeddings](https://github.com/Anemll/anemll-embeddings) | EmbeddingGemma 2 | 8 estrelas, sem commit desde 09/10 | Não: exige o macOS 27 e só tem um servidor de demonstração |
+
+**Se o rig passar para o macOS 27, o LiteRT-LM entra na comparação antes de qualquer decisão pelo ANERun.** Pontos a conferir nesse caso:
+
+- Não achei medida do EmbeddingGemma 2 dele no Neural Engine de um Mac.
+- O transformer do arquivo para CPU e GPU usa int4. Se o arquivo do Neural Engine também usar, os índices podem não ser compatíveis com os do `llama-server`.
+- O `serve` compila de novo a cada início, cerca de 21 s com o Gemma 4 E2B ([issue 5217](https://github.com/google-ai-edge/LiteRT-LM/issues/5217)).
+- O endereço padrão é `0.0.0.0`, aberto para a rede local.
+
+A atualização do macOS é uma decisão à parte, porque cada driver precisa de um teste novo depois dela.
+
 ## Comparação com o serviço atual
 
 | | EmbeddingGemma 2 Q8_0, `llama-server` b11609 | O mesmo modelo no Neural Engine, servidor de teste nosso |
