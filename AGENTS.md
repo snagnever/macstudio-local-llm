@@ -126,6 +126,8 @@ Keep it current in the same change as the work, at each of these steps:
   stage is still worth a test, add it to `bench/backlog.yaml`.
 - `finished` is the date of the last run, not the date of the PR that closes the campaign.
 - Give each campaign and idea 1 to 3 `topics` (what it studies). The closed list is in the `campaign-manifest` skill.
+- Name each entry of `metrics` with the closed list in the `campaign-manifest` skill. A measure of one campaign only has
+  `one_off: true`. The build warns about any other name.
 - A campaign in `proposed`, `approved` or `blocked` says what it waits for in `waiting_for` and `next_step`. Use the value `user`
   when it needs an approval or a choice of the user: the tracker lists it under "Waiting for you".
 - Use `uv run tools/campaigns/campaign.py` for these steps: `idea`, `new`, `status`, `close` and `stale`. Each command that

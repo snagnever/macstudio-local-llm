@@ -35,7 +35,7 @@ Required in every manifest: `id`, `title`, `status`, `track`, `topics`, `created
 - Optional lists: `models`, `runtimes`, `depends_on` (campaign ids), `metrics`, `parts`.
 - `models` has `qwen3.8-flash-next` for every Flash-Next campaign. Add `swift-1.5-flash-next` when an arm ran the Swift 1.5
   weights (AGENTS.md, "Model names"), and name the weights in `question` and `verdict`.
-- `metrics` entries have `name`, `value` (number or string), `unit` and optional `context`.
+- `metrics` entries have `name`, `value` (number or string), `unit` and optional `context` and `one_off`. See "Metrics".
 - `parts` entries have `plan`, `title`, `status` and optional `verdict`. Use `parts` when one campaign has several plans.
 - `links` has `plans`, `reports`, `demos`, `prs`, `references`, `summary` and `branch`.
 - `links.plans`, `links.demos` and `links.summary` are paths inside the campaign directory.
@@ -65,6 +65,45 @@ together. Choose the topics from the `question`, not from every metric that the 
 | `test-method` | The tests themselves: graders, new benchmarks, regrades |
 
 The list is closed. To add a topic, change `TOPICS` in `tools/campaigns/schema.py` and this table in the same change.
+
+## Metrics
+
+A measure has one name in every campaign, so that a search finds all its values. The list has the measures that two or
+more campaigns report:
+
+| Name | Unit | Definition |
+| --- | --- | --- |
+| `T_turn` | s | Time of one agent turn: time to first token of a tool turn, plus 512 tokens at the warm decode speed |
+| `T_turn ratio` | x | `T_turn` over that of a reference, which `context` names |
+| `worst-stream T_turn ratio` | x | `T_turn` of the slowest of two or more parallel streams, over that of one stream alone |
+| `decode` | tok/s | Speed at which one stream generates tokens, without the prefill |
+| `decode change` | % | Change of `decode` against a reference, which `context` names. A positive value is faster |
+| `cold TTFT` | s, min | Time to first token when the cache has no part of the prompt |
+| `largest token gap` | s | Longest pause between two tokens of one answer in a load test |
+| `peak wired memory` | GB | Highest wired memory of the machine during the test, conversations included |
+| `thinking tokens ratio` | x | Thinking tokens over those of a reference on the same questions. `context` names the reference |
+| `quality battery` | of 264 | Right answers in GPQA (50), LiveCodeBench v6 (50) and HumanEval (164) together |
+| `HumanEval` | %, of 164 | Right answers in HumanEval. With `%`, `context` has the number of questions |
+| `LiveCodeBench v6` | %, of 50 | Right answers in 50 questions of LiveCodeBench `release_v6` |
+| `MMLU` | % | Right answers in MMLU. `context` has the number of questions |
+| `jdhodges tool-calling` | % | Right tool calls in the 40 cases of the jdhodges suite |
+| `Terminal-Bench 2.0` | % | Tasks passed of the 89 of Terminal-Bench 2.0 |
+| `Terminal-Bench 2.1` | of 89 | Tasks passed of the 89 of Terminal-Bench 2.1 |
+| `refusals` | of 200 | Harmful prompts that the model refuses, of AdvBench (100) and JBB (100) |
+| `answers flipped fail to pass` | answers | Stored answers that a corrected grader changes from fail to pass |
+| `wall time` | min | Time that one agent session takes to build an app or a page, from the first prompt |
+| `Claude Code pair wall time` | s | Time until two Claude Code sessions that start together finish tasks c and d |
+| `Claude Code pair with subagents wall time` | s | The same pair, when each session also starts subagents |
+
+- The name has the measure only. The model, the arm, the context size, the reference and the engine version go in `context`.
+- Two versions of a benchmark are two measures.
+- The LiveCodeBench grader was corrected on 2026-10-14, and the graders of HumanEval and LiveCodeBench on 2026-12-23.
+  `quality battery` uses both. Compare only scores of the same grader, and name the grader in `context`.
+- For a measure that no other campaign reports, add `one_off: true` to the entry. The build warns about a name that is not in
+  the list and has no `one_off`. When a second campaign reports the measure, add it to `METRICS` in
+  `tools/campaigns/schema.py` and to this table, and remove `one_off`.
+- Put quotes around a `context` that has a comma when the entry is on one line in braces. Without them, YAML cuts the text at
+  the comma. The build warns about it as an unknown metric key.
 
 ## Next step
 
@@ -166,7 +205,7 @@ Close a campaign when its last run ends (AGENTS.md, "Campaign lifecycle"). `camp
    - `verdict` has one or two sentences: the decision and the numbers behind it.
    - `finished` is the day of the last run. Without it, the command prints the last timestamp and the last commit of
      `results/`. Neither is always right, so check the summary.
-2. Add `metrics`: one entry per headline number, with `unit` and `context`.
+2. Add `metrics`: one entry per headline number, with a name of the list in "Metrics", `unit` and `context`.
 3. Fill `links`: `plans`, `summary` (usually `results/summary.md`), `reports` and `prs`.
 4. Write the open items and the cancelled stages in `notes`.
 5. Run the generator and correct what it reports.
@@ -220,11 +259,11 @@ runtimes:
 - splash-1.7.7
 machine: rig
 metrics:
-- name: T_turno
+- name: T_turn
   value: 6.2
   unit: s
   context: 256K, no cap (k2j)
-- name: T_turno
+- name: T_turn
   value: 7.2
   unit: s
   context: 256K, --max-memory 64G

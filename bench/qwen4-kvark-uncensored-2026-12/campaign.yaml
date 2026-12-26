@@ -25,22 +25,23 @@ metrics:
   value: 160
   unit: of 200
   context: sph (Kvark Q8), probe markers; 190 with the refusals the probe missed
-- name: right answers
+- name: quality battery
   value: 227
   unit: of 264
   context: hvh, GPQA 50 + LiveCodeBench 50 + HumanEval 164
-- name: right answers
+- name: quality battery
   value: 237
   unit: of 264
   context: sph (Kvark Q8), 2026-12-16
-- name: thinking ratio
+- name: thinking tokens ratio
   value: 0.30
-  unit: x base
+  unit: x
   context: hvh against q8h, 95% CI 0.19-0.49
 - name: generation time
   value: 42
   unit: min
   context: hvh battery; sph 56, q8h 123
+  one_off: true
 links:
   plans:
   - plan.md

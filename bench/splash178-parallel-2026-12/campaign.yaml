@@ -17,10 +17,10 @@ models: [qwen3.8-flash-next, swift-1.5-flash-next]
 runtimes: [splash-1.7.8, splash-1.7.7, splash-1.5.0, mlx-serve-26.10.3]
 machine: rig
 metrics:
-- {name: Claude Code pair wall, value: 258.3, unit: s, context: "2 sessions, Splash 1.7.8; 331.9 s for the two tasks in sequence"}
-- {name: Claude Code pair with subagents wall, value: 575.4, unit: s, context: "2 sessions + subagents, Splash 1.7.8"}
-- {name: worst-stream ratio, value: 2.51, unit: x, context: "3 streams, 128K, Splash 1.7.8"}
-- {name: worst-stream ratio, value: 2.81, unit: x, context: "4 streams, 128K, Splash 1.7.8"}
+- {name: Claude Code pair wall time, value: 258.3, unit: s, context: "2 sessions, Splash 1.7.8; 331.9 s for the two tasks in sequence"}
+- {name: Claude Code pair with subagents wall time, value: 575.4, unit: s, context: "2 sessions + subagents, Splash 1.7.8"}
+- {name: worst-stream T_turn ratio, value: 2.51, unit: x, context: "3 streams, 128K, Splash 1.7.8"}
+- {name: worst-stream T_turn ratio, value: 2.81, unit: x, context: "4 streams, 128K, Splash 1.7.8"}
 links:
   plans:
   - plan.md

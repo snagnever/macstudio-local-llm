@@ -21,22 +21,25 @@ runtimes:
 - splash-1.5.0
 machine: rig
 metrics:
-- name: quality, Swift 1.5 IQ4_XS (k2f)
+- name: right answers in two passes
   value: 595
   unit: questions
-  context: two passes, of 672
-- name: quality, Unsloth V3.1 UD-IQ4_XS (k6f)
+  context: Swift 1.5 IQ4_XS (k2f), two passes, of 672
+  one_off: true
+- name: right answers in two passes
   value: 598
   unit: questions
-  context: two passes, of 672
-- name: decode, Unsloth V3.1 against the base
+  context: Unsloth V3.1 UD-IQ4_XS (k6f), two passes, of 672
+  one_off: true
+- name: decode change
   value: 11
   unit: '%'
-  context: faster
-- name: median tokens, UD-IQ1_M (k3f) / k2f
+  context: Unsloth V3.1 against the base, faster
+- name: median tokens ratio
   value: 7.75
   unit: x
-  context: gpqa
+  context: UD-IQ1_M (k3f) / k2f, gpqa
+  one_off: true
 links:
   plans:
   - plan.md

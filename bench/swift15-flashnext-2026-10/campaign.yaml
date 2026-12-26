@@ -20,11 +20,11 @@ runtimes:
 - mlx-serve-26.10.1
 machine: rig
 metrics:
-- name: T_turno
+- name: T_turn
   value: 7.9
   unit: s
   context: Swift 1.5, 32K, 3 reps
-- name: T_turno
+- name: T_turn
   value: 8.6
   unit: s
   context: Swift 1.5, 128K, 3 reps

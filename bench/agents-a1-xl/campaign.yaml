@@ -17,7 +17,7 @@ metrics:
 - {name: MMLU, value: 82, unit: '%', context: "n=100, 82/100, max-tokens 65536"}
 - {name: LiveCodeBench v6, value: 64, unit: '%', context: "n=50, 32/50, original score; 82% after the 2026-10-14 regrade"}
 - {name: jdhodges tool-calling, value: 92.5, unit: '%', context: "37/40, temp 0, seed 42"}
-- {name: ops-agent effective throughput, value: 35.9, unit: tok/s, context: "gen 82.1 tok/s; 3 of 4 throughput scenarios failed on the thinking tax"}
+- {name: ops-agent effective throughput, value: 35.9, unit: tok/s, context: "gen 82.1 tok/s; 3 of 4 throughput scenarios failed on the thinking tax", one_off: true}
 links:
   plans:
   - plan.md

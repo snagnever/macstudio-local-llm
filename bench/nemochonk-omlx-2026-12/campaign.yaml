@@ -18,8 +18,8 @@ models: [nemochonk-nano-95b-a7b, qwen3.8-flash-next, swift-1.5-flash-next]
 runtimes: [omlx-0.8.8]
 machine: rig
 metrics:
-- {name: T_turno, value: 7.41, unit: s, context: "128K, ncx; t8k 5.8 s"}
-- {name: T_turno, value: 8.35, unit: s, context: "256K, ncx; t8k 5.9 s"}
+- {name: T_turn, value: 7.41, unit: s, context: "128K, ncx; t8k 5.8 s"}
+- {name: T_turn, value: 8.35, unit: s, context: "256K, ncx; t8k 5.9 s"}
 - {name: decode, value: 80.6, unit: tok/s, context: "256K warm, ncx; t8k 126.3 tok/s"}
 - {name: cold TTFT, value: 294.4, unit: s, context: "256K, ncx; t8k 332.2 s"}
 - {name: peak wired memory, value: 71.4, unit: GB, context: "256K, ncx; t8k 81.2 GB"}

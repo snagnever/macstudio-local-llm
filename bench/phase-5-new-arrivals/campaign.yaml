@@ -13,7 +13,7 @@ models: [agents-a1-xl-mlx, minimax-m2.5, kimi-dev-72b, deepseek-v4-flash, gemma-
 runtimes: [lm-studio, llama.cpp]
 machine: rig
 metrics:
-- {name: sustained decode, value: 36.8, unit: tok/s, context: "MiniMax-M2.5 GGUF Q3_K_S, 5038-token soak"}
+- {name: decode, value: 36.8, unit: tok/s, context: "sustained, MiniMax-M2.5 GGUF Q3_K_S, 5038-token soak"}
 - {name: HumanEval, value: 94, unit: '%', context: "MiniMax-M2.5 GGUF Q3_K_S, n=100"}
 - {name: decode, value: 7, unit: tok/s, context: "Kimi-Dev-72B UD-Q6_K_XL, about 7 in three probes"}
 links:
