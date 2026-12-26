@@ -114,3 +114,20 @@ def test_last_result_is_the_end_of_the_latest_record(tmp_path):
         {"score": 1},
     ]))
     assert last_result(tmp_path) == 3600.0
+
+
+def test_record_tokens_prefers_model_usage_in_a_claude_code_session():
+    # usage can leave out some model calls of the session; modelUsage has all of them.
+    from runtime import record_tokens
+    rec = {"usage": {"input_tokens": 10, "cache_read_input_tokens": 80, "output_tokens": 20},
+           "modelUsage": {"big": {"inputTokens": 15, "cacheReadInputTokens": 200, "cacheCreationInputTokens": 5,
+                                  "outputTokens": 50},
+                          "small": {"inputTokens": 7, "outputTokens": 3}}}
+    assert record_tokens(rec) == (227, 53)
+
+
+def test_record_tokens_reads_usage_when_model_usage_has_no_counts():
+    from runtime import record_tokens
+    usage = {"input_tokens": 10, "output_tokens": 20}
+    for model_usage in ({}, None, {"m": None}, {"m": {"inputTokens": 0, "outputTokens": 0}}):
+        assert record_tokens({"usage": usage, "modelUsage": model_usage}) == (10, 20)

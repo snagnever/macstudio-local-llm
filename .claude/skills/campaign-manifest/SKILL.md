@@ -151,6 +151,7 @@ Token fields that `runtime.py` reads:
 
 - Output: `completion_tokens`, `output_tokens`, or `usage.output_tokens`.
 - Input: `prompt_tokens`, `input_tokens`, or the three input counts of `usage`, cached input included.
+- `modelUsage` of a Claude Code session comes before all of these: `usage` can leave out some of the model calls.
 - `req-<name>.jsonl` is skipped when `cc-<name>.json` exists beside it: both hold the same session.
 
 Required by status:
