@@ -85,8 +85,9 @@ Required by status:
 1. Create `bench/<campaign>/`. The directory name is the `id`.
 2. Create `plan.md`. Put this line first: `> Current status: see [campaign.yaml](campaign.yaml).`
 3. Create `campaign.yaml` with `status: proposed`, `track`, `created`, `title` and `question`.
-4. Run the generator (see Commands).
-5. Commit the manifest, `plan.md` and the two outputs together.
+4. Take shared scripts from `tools/`, never from another campaign (AGENTS.md, "Campaigns are self-contained").
+5. Run the generator (see Commands).
+6. Commit the manifest, `plan.md` and the two outputs together.
 
 If the idea sits in `bench/backlog.yaml`, delete its item in the same commit.
 
