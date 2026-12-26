@@ -1,9 +1,9 @@
 id: nemochonk-omlx089-2026-12
 title: oMLX 0.8.9 against 0.8.8 on NemoChonk-Nano
-status: proposed
+status: running
 track: runtime
 created: '2026-12-26'
-started: null
+started: '2026-12-26'
 finished: null
 question: Should NemoChonk-Nano move from oMLX 0.8.8 to 0.8.9 on the rig, with at least 3% more decode at 128K and no loss in memory, prefill, tool calls or long context?
 verdict: ''
@@ -26,4 +26,4 @@ links:
 depends_on: [nemochonk-omlx-2026-12]
 superseded_by: null
 parts: []
-notes: 'Requested by the user on 2026-12-26. The scripts are written and tested without a model; nothing ran on the rig. Run it before nemochonk-stress-2026-12, which pins oMLX 0.8.8.'
+notes: 'Requested by the user on 2026-12-26. The user approved the run on 2026-12-26. Docker stayed up during the queue, for both arms. Run it before nemochonk-stress-2026-12, which pins oMLX 0.8.8.'
