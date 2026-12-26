@@ -342,9 +342,8 @@ def link(opt, release):
     outside, link,
     lambda opt, release: (release / "query-engine").chmod(0o775),
     lambda opt, release: (release / "venv/bin").chmod(0o757),
-    lambda opt, release: (opt / "releases").chmod(0o775),
     lambda opt, release: subprocess.run(["/bin/chmod", "+a", "everyone allow write", release / "query-engine"], check=True),
-], ids=["outside", "link", "group", "others", "parent", "acl"])
+], ids=["outside", "link", "group", "others", "acl"])
 def test_a_release_that_another_account_can_change_is_not_reused(installed, damage):
     damage(installed.opt, installed.opt / installed.old)
     calls = len(installed.calls())
@@ -356,9 +355,9 @@ def test_a_release_that_another_account_can_change_is_not_reused(installed, dama
 @pytest.mark.mac
 def test_only_a_release_of_root_is_reused(installed):
     """Without ROUTER_INSTALL_TEST the owner must be root, and here it is the account of the test."""
-    (installed.opt / "python").rmdir()      # it has another owner too, and that stops the installation
     installed.change("config.yaml")
-    assert "another account can change" in installed.install("--print", ROUTER_INSTALL_TEST="")
+    out = bash(installed.src / "install.sh", "--print", **{**installed.env, "ROUTER_INSTALL_TEST": ""})
+    assert out.returncode == 67 and "another account can change" in out.stderr
 
 
 @pytest.mark.mac
@@ -413,16 +412,18 @@ def test_rollback_refuses_a_release_that_another_account_can_change(installed):
 
 
 @pytest.mark.mac
-@pytest.mark.parametrize("args", [[], ["--full"], ["--print"]])
-def test_a_python_that_another_account_can_change_stops_the_installation(installed, args):
-    """Every release uses it, and root starts it in a full installation."""
-    python = installed.opt / "python/bin"
-    python.mkdir()
-    python.chmod(0o775)
+@pytest.mark.parametrize("args", [[], ["--full"], ["--print"], ["rollback"]], ids=" ".join)
+@pytest.mark.parametrize("shared", [".", "releases", "python/bin"])
+def test_a_shared_directory_that_another_account_can_change_stops_the_script(installed, shared, args):
+    """Another account could replace a release, or the Python that every release uses, after the check of its files."""
     installed.change("config.yaml")
+    installed.install()
+    installed.change("config.yaml")
+    (installed.opt / "python/bin").mkdir()
+    (installed.opt / shared).chmod(0o775)
     before, calls = tree(installed.opt), installed.calls()
     out = bash(installed.src / "install.sh", *args, **installed.env)
-    assert out.returncode == 67 and f"{installed.opt}/python" in out.stderr
+    assert out.returncode == 67 and "another account can change" in out.stderr and "launchctl" not in out.stdout
     assert tree(installed.opt) == before and installed.calls() == calls
 
 

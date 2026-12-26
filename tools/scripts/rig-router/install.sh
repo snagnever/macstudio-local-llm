@@ -100,18 +100,22 @@ free_id() {     # the first number of 450-499 (the macOS range for service accou
   echo "install: no free account number" >&2; exit 65
 }
 
-only_root() {     # <directory>: no other account can change it or what is in it (owner, mode and ACL of each file)
-  local found
-  [[ -d "$1" && ! -L "$1" ]] || return 1
-  found="$(find "$1" "(" ! -user "$OWNER" -o -acl -o ! -type l "(" -perm -020 -o -perm -002 ")" ")" -print -quit 2>&1)" && [[ -z "$found" ]]
+only_root() {     # <directory> [find option]: no other account can change it or what is in it (owner, mode and ACL of each file)
+  local dir="$1" found; shift
+  [[ -d "$dir" && ! -L "$dir" ]] || return 1
+  found="$(find "$dir" "$@" "(" ! -user "$OWNER" -o -acl -o ! -type l "(" -perm -020 -o -perm -002 ")" ")" -print -quit 2>&1)" && [[ -z "$found" ]]
 }
-trusted() {       # <releases/name>: a release in $ROOT/releases that no other account can change or replace
+trusted() {       # <releases/name>: a release in $ROOT/releases that no other account can change
+  [[ "$1" =~ ^releases/[^/]+$ && "$1" != releases/.. ]] && only_root "$ROOT/$1"
+}
+check_shared() {  # stop when another account can replace a release, or change the Python that every release uses
+  # The script does not repair or remove them: root starts that Python to compile, and the router that runs needs it.
   local dir
-  [[ "$1" =~ ^releases/[^/]+$ && "$1" != releases/.. ]] || return 1
-  for dir in "$ROOT" "$ROOT/releases"; do
-    [[ ! -L "$dir" && -n "$(find "$dir" -maxdepth 0 -user "$OWNER" ! -acl ! -perm -020 ! -perm -002 2>/dev/null)" ]] || return 1
+  for dir in "$ROOT" "$ROOT/releases" "$ROOT/python"; do
+    [[ -e "$dir" || -L "$dir" ]] || continue
+    if [[ "$dir" == "$ROOT/python" ]]; then only_root "$dir"; else only_root "$dir" -maxdepth 0; fi || {
+      echo "install: another account can change $dir; nothing was changed. README.md, \"Update\", has the next step" >&2; exit 67; }
   done
-  only_root "$ROOT/$1"
 }
 
 if [[ "$ACTION" == stop ]]; then
@@ -129,6 +133,7 @@ if [[ "$ACTION" == rollback ]]; then
     echo "Then: sudo bash $0 rollback --port-4001-closed" >&2
     exit 66
   fi
+  check_shared
   trusted "$OLD" || { echo "install: another account can change $OLD; nothing was changed. Install the version again, with --full" >&2; exit 67; }
   stop_service
   run ln -sfhn "$OLD" "$ROOT/current"; run ln -sfhn "$NEW" "$ROOT/previous"
@@ -162,11 +167,7 @@ full_reason() {   # why the packages of the active release cannot be used; print
     if ! cmp -s "$HERE/$part" "$ROOT/$ACTIVE/$part"; then echo "$part changed"; return; fi
   done
 }
-# Every release uses the Python in $ROOT/python, and root starts it to compile. The script does not remove it: the router
-# that runs needs it.
-if [[ -e "$ROOT/python" || -L "$ROOT/python" ]] && ! only_root "$ROOT/python"; then
-  echo "install: another account can change $ROOT/python; nothing was installed. Remove it, then install again" >&2; exit 67
-fi
+check_shared
 ACTIVE="$(readlink "$ROOT/current" || true)"
 WAY=full; REASON=""
 if [[ -z "$FULL" ]] && trusted "$RELEASE"; then WAY=keep

@@ -145,8 +145,10 @@ There is no automatic update. A new version waits 7 days, except for a security 
   `requirements.lock`, `artifacts.tsv`, the Python version, or `BUILD` in `install.sh`. It does the same when the active
   version has no `build` file (an older `install.sh` made it), is not complete, or can be changed by an account other than
   root. `sudo bash install.sh --full` always does it.
-- **Exit 67, "another account can change":** the script changed nothing. It refuses a version (for `rollback`) or a
-  `/opt/llm-router/python` that an account other than root can change. Find out who changed it before you continue.
+- **Exit 67, "another account can change":** the script changed nothing. It refuses to install or to go back when an
+  account other than root can change `/opt/llm-router`, its `releases` or its `python`, and it refuses to go back to such a
+  version. First find out who changed it. For a version, install again with `--full`. For `python`, remove that directory,
+  then install again. For the other two, correct the owner and the mode (`root:wheel`, `755`, no ACL).
 - **After a change of `build_packages` in `install.sh`:** increase `BUILD`. A test fails if you forget it.
 - **Every week:** `python3 -I audit.py --advisories`. Exit 1 means that a known vulnerability affects the installed
   versions; exit 2 means that the check could not run.
