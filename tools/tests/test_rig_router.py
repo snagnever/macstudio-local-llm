@@ -356,6 +356,7 @@ def test_a_release_that_another_account_can_change_is_not_reused(installed, dama
 @pytest.mark.mac
 def test_only_a_release_of_root_is_reused(installed):
     """Without ROUTER_INSTALL_TEST the owner must be root, and here it is the account of the test."""
+    (installed.opt / "python").rmdir()      # it has another owner too, and that stops the installation
     installed.change("config.yaml")
     assert "another account can change" in installed.install("--print", ROUTER_INSTALL_TEST="")
 
@@ -398,6 +399,31 @@ def test_rollback_after_a_fast_update(installed):
     installed.install("rollback")
     assert (installed.active(), os.readlink(installed.opt / "previous")) == (installed.old, new)
     assert (installed.opt / "current/config.yaml").read_text() == old
+
+
+@pytest.mark.mac
+def test_rollback_refuses_a_release_that_another_account_can_change(installed):
+    installed.change("config.yaml")
+    installed.install()
+    new = installed.active()
+    (installed.opt / installed.old / "query-engine").chmod(0o775)
+    out = bash(installed.src / "install.sh", "rollback", **installed.env)
+    assert out.returncode == 67 and "another account can change" in out.stderr
+    assert installed.active() == new and "launchctl" not in out.stdout      # the service continues
+
+
+@pytest.mark.mac
+@pytest.mark.parametrize("args", [[], ["--full"], ["--print"]])
+def test_a_python_that_another_account_can_change_stops_the_installation(installed, args):
+    """Every release uses it, and root starts it in a full installation."""
+    python = installed.opt / "python/bin"
+    python.mkdir()
+    python.chmod(0o775)
+    installed.change("config.yaml")
+    before, calls = tree(installed.opt), installed.calls()
+    out = bash(installed.src / "install.sh", *args, **installed.env)
+    assert out.returncode == 67 and f"{installed.opt}/python" in out.stderr
+    assert tree(installed.opt) == before and installed.calls() == calls
 
 
 BUILDS = {1: "886a597feb6a802b55f453c8b9b28d511808cf481b554873042577f07c528f1b"}      # build number: SHA-256 of build_packages() in install.sh

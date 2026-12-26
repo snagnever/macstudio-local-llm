@@ -10,7 +10,8 @@
 # by root, so the router cannot change its own code), /var/llm-router (keys, ChatGPT login, database, logs; only the
 # account reads it) and the services local.llm-router and local.llm-router-db. It publishes nothing to the network:
 # README.md, "Install".
-# Exit 64: unknown argument; 65: no free account number; 66: a missing file or confirmation; 67: a file is not the expected one;
+# Exit 64: unknown argument; 65: no free account number; 66: a missing file or confirmation; 67: a file is not the expected one,
+#      or an account other than root can change it;
 #      69: the router did not start; 77: not root.
 # ROUTER_INSTALL_TEST=1 (tests): no root, the account and service commands are printed and not executed.
 set -euo pipefail
@@ -99,6 +100,20 @@ free_id() {     # the first number of 450-499 (the macOS range for service accou
   echo "install: no free account number" >&2; exit 65
 }
 
+only_root() {     # <directory>: no other account can change it or what is in it (owner, mode and ACL of each file)
+  local found
+  [[ -d "$1" && ! -L "$1" ]] || return 1
+  found="$(find "$1" "(" ! -user "$OWNER" -o -acl -o ! -type l "(" -perm -020 -o -perm -002 ")" ")" -print -quit 2>&1)" && [[ -z "$found" ]]
+}
+trusted() {       # <releases/name>: a release in $ROOT/releases that no other account can change or replace
+  local dir
+  [[ "$1" =~ ^releases/[^/]+$ && "$1" != releases/.. ]] || return 1
+  for dir in "$ROOT" "$ROOT/releases"; do
+    [[ ! -L "$dir" && -n "$(find "$dir" -maxdepth 0 -user "$OWNER" ! -acl ! -perm -020 ! -perm -002 2>/dev/null)" ]] || return 1
+  done
+  only_root "$ROOT/$1"
+}
+
 if [[ "$ACTION" == stop ]]; then
   stop_service
   run rm -f "$PLIST" "$DB_PLIST"
@@ -114,6 +129,7 @@ if [[ "$ACTION" == rollback ]]; then
     echo "Then: sudo bash $0 rollback --port-4001-closed" >&2
     exit 66
   fi
+  trusted "$OLD" || { echo "install: another account can change $OLD; nothing was changed. Install the version again, with --full" >&2; exit 67; }
   stop_service
   run ln -sfhn "$OLD" "$ROOT/current"; run ln -sfhn "$NEW" "$ROOT/previous"
   start_service
@@ -131,17 +147,11 @@ RELEASE="releases/$VERSION-$CONTENT"; DIR="$ROOT/$RELEASE"
 
 # Which way: keep the release, copy the packages of the active one (a fast update), or install every package.
 PARTS=(venv ui postgres query-engine)     # what build_packages makes; the rest of a release is FILES and `build`
-only_root() {   # <releases/name>: a directory of $ROOT/releases that no other account can change, with all that is in it
-  local bad=(! -user "$OWNER" -o -acl -o ! -type l "(" -perm -020 -o -perm -002 ")") found
-  [[ "$1" =~ ^releases/[^/]+$ && "$1" != releases/.. && -d "$ROOT/$1" && ! -L "$ROOT/$1" && ! -L "$ROOT/releases" && ! -L "$ROOT" ]] || return 1
-  found="$(find "$ROOT" "$ROOT/releases" -maxdepth 0 "(" "${bad[@]}" ")" -print 2>&1)" && [[ -z "$found" ]] || return 1
-  found="$(find "$ROOT/$1" "(" "${bad[@]}" ")" -print -quit 2>&1)" && [[ -z "$found" ]]
-}
 full_reason() {   # why the packages of the active release cannot be used; prints nothing when they can
   local part
   if [[ -n "$FULL" ]]; then echo "the option --full"; return; fi
   if [[ ! -L "$ROOT/current" ]]; then echo "there is no active release"; return; fi
-  if ! only_root "$ACTIVE"; then echo "$ACTIVE is missing, is not in $ROOT/releases, or another account can change it"; return; fi
+  if ! trusted "$ACTIVE"; then echo "$ACTIVE is missing, is not in $ROOT/releases, or another account can change it"; return; fi
   if [[ ! -f "$ROOT/$ACTIVE/build" ]]; then echo "$ACTIVE has no build file: an older install.sh made it"; return; fi
   for part in "${PARTS[@]}" venv/bin/python; do
     if [[ ! -e "$ROOT/$ACTIVE/$part" ]]; then echo "$ACTIVE has no $part"; return; fi
@@ -152,9 +162,14 @@ full_reason() {   # why the packages of the active release cannot be used; print
     if ! cmp -s "$HERE/$part" "$ROOT/$ACTIVE/$part"; then echo "$part changed"; return; fi
   done
 }
+# Every release uses the Python in $ROOT/python, and root starts it to compile. The script does not remove it: the router
+# that runs needs it.
+if [[ -e "$ROOT/python" || -L "$ROOT/python" ]] && ! only_root "$ROOT/python"; then
+  echo "install: another account can change $ROOT/python; nothing was installed. Remove it, then install again" >&2; exit 67
+fi
 ACTIVE="$(readlink "$ROOT/current" || true)"
 WAY=full; REASON=""
-if [[ -z "$FULL" ]] && only_root "$RELEASE"; then WAY=keep
+if [[ -z "$FULL" ]] && trusted "$RELEASE"; then WAY=keep
 else
   REASON="$(full_reason)"
   if [[ -n "$REASON" ]]; then echo "full installation: $REASON"
