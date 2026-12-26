@@ -174,7 +174,7 @@
     },
     {
       "id": "embed-anerun-2026-12",
-      "title": "ANERun as the server of the embedding model on the Neural Engine",
+      "title": "Modelos e Engines para usar as Neural Engine ao invés de GPU",
       "status": "proposed",
       "track": "runtime",
       "created": "2026-12-26",
@@ -184,14 +184,18 @@
       "compute_hours": null,
       "tokens_out": null,
       "tokens_in": null,
-      "question": "Does ANERun 0.3.7 serve EmbeddingGemma 2 on the Neural Engine with the quality and speed of the test server of embed-model-2026-12, and with no measurable loss on the daily driver?",
+      "question": "Which small models and engines do useful work on the Neural Engine of the rig with no measurable loss on the daily driver? First test: does ANERun 0.3.7 serve EmbeddingGemma 2 with the quality and speed of the test server of embed-model-2026-12?",
       "verdict": null,
       "models": [
-        "embeddinggemma-2"
+        "embeddinggemma-2",
+        "whisper-large-v3-turbo",
+        "parakeet-tdt-0.6b-v3"
       ],
       "runtimes": [
         "anerun-0.3.7",
-        "llama.cpp-b11609"
+        "llama.cpp-b11609",
+        "whisperkit-1.2.0",
+        "fluidaudio-0.18.8"
       ],
       "machine": "rig",
       "metrics": [],
@@ -200,7 +204,7 @@
         "embed-model-2026-12"
       ],
       "superseded_by": null,
-      "notes": "Source review of v0.3.7 done on 2026-12-26; nothing was downloaded or measured on the rig. Needs the approval of the user for the binary (1.4 MB), the model package (1.00 GB) and 1 hour of rig time, with the embedding service stopped.",
+      "notes": "The user widened the scope on 2026-12-26 from ANERun alone to all models and engines for the Neural Engine; the id keeps the old name. Nothing was downloaded or measured on the rig. Line 1, embedding with ANERun, has a plan and limits, and needs the approval of the user for the binary (1.4 MB), the model package (1.00 GB) and 1 hour of rig time, with the embedding service stopped. Speech and short decisions are candidates with no limits yet. Text with Gemma 4 E2B needs macOS 27 and stays in the backlog as gemma4-e2b-neural-engine.",
       "source": "bench/embed-anerun-2026-12/campaign.yaml",
       "links": [
         {
@@ -227,6 +231,31 @@
           "kind": "reference",
           "label": "huggingface.co",
           "href": "https://huggingface.co/junmo-k/embeddinggemma-2-ane"
+        },
+        {
+          "kind": "reference",
+          "label": "developers.google.com",
+          "href": "https://developers.google.com/edge/litert/next/litert_lm_npu"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/argmaxinc/argmax-oss-swift"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/FluidInference/FluidAudio"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/mikolaj92/embeddinggemma-typed-decisions-coreml"
+        },
+        {
+          "kind": "reference",
+          "label": "github.com",
+          "href": "https://github.com/Anemll/Anemll"
         }
       ]
     },
