@@ -1,0 +1,29 @@
+id: nemochonk-omlx089-2026-12
+title: oMLX 0.8.9 against 0.8.8 on NemoChonk-Nano
+status: proposed
+track: runtime
+created: '2026-12-26'
+started: null
+finished: null
+question: Should NemoChonk-Nano move from oMLX 0.8.8 to 0.8.9 on the rig, with at least 3% more decode at 128K and no loss in memory, prefill, tool calls or long context?
+verdict: ''
+models: [nemochonk-nano-95b-a7b]
+runtimes: [omlx-0.8.8, omlx-0.8.9]
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: bench/nemochonk-omlx089-2026-12
+  references:
+  - https://github.com/jundot/omlx/releases/tag/v0.8.9
+  - https://github.com/jundot/omlx/pull/6834
+  - bench/nemochonk-omlx-2026-12/results/summary.md
+depends_on: [nemochonk-omlx-2026-12]
+superseded_by: null
+parts: []
+notes: 'Requested by the user on 2026-12-26. The scripts are written and tested without a model; nothing ran on the rig. Run it before nemochonk-stress-2026-12, which pins oMLX 0.8.8.'

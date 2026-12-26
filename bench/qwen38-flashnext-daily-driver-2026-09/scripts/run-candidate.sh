@@ -32,11 +32,12 @@
 #     FLASHNEXT_SPLASH_XARGS and QF_SPLASH_TAG=1.8.2 are required); z8k = pack z8 (z4 with the Q8_0 table), never a LoRA
 #   nemochonk-omlx-2026-12: ncx/nch/ncn = NemoChonk-Nano 95B-A7B oQ4e-mtp on oMLX 0.8.8 (ncn: Lightning MTP off);
 #     run through that campaign's scripts/run-arm.sh, which sets the effort and the probe timeout
+#   nemochonk-omlx089-2026-12: n89 = nch on oMLX 0.8.9; run through that campaign's scripts/run-arm.sh
 #   nemochonk-variants-2026-12: cv2/cv1/chh/cdk/hrc = NemoChonk variants on oMLX 0.8.8, cv2n/chhn = Lightning MTP off;
 #     run through that campaign's scripts/run-arm.sh
 set -euo pipefail
 
-CAND="${1:?uso: $0 <c1|c2|c3|c4|u1|u2|n1|n2|n2p|n2o|n2o2|n2q4|w1|m1|m1b|m1t|m1h|m1th|m1p|m1hp|m1v|m1x|m1q|m1xq|m1s|o1|d1|r27|r27b|m27|m27f|o27|s27|s27g|s27r|n2x|n2xd|w1x|w1q4|w1xq4|w1c8|w1xc8|w1p8|w1xp8|o1rm|s1m|w1t|n2t|o1x|o1r|x1|g0|g1|g1m|o27q8|o27q4|o27sw|r27d|r27m|w27d|w27m|k27|l27|l27n|w1c1|w1c1a|w1c1x2|w1c2|w1c2a|w1c2m8|w1c4|w1c4a|w1c2L|w1c2m4|w1c2q8|w1c2m4q8|w1c2ap3|w1c2ap5|w1c3a|w1zc1|w1zc2a|k2c1|k2c1a|k2c1x2|k2c2|k2c2a|k2c3a|k2c4|k2c4a|k2c2L|k2c2LL|k2c2Ls|k2c2ad1|k2c2ad0|k2c2v|rc1|rc2|rc2s|rc2d|rm1|rm2|rm2s|w1z|n2z|t6z|k1|k1a|k2|k2a|k2ab|k2as|k2m|k3|k3a|k3ab|k3ma|k3r|k3f|k2f|k2g|k3g|k2h|z0h|z1h|z2h|z3h|z4h|k2j|q4j|i2sj|k2k|q4k|q8k|q6k|spk|lqk|tck|swk|t8k|t5k|l8k|h8k|z8k|s6|w1zq4|n2zq4|r1zy|r1|r1z|ncx|nch|ncn|cv2|cv1|chh|cdk|hrc|cv2n|chhn> <ctx> [--scenarios a,b] [--repeat N] [--temperature T] [--tag X] [--yarn F] [--generation-mode M] [--exec CMD] [--print]}"
+CAND="${1:?uso: $0 <c1|c2|c3|c4|u1|u2|n1|n2|n2p|n2o|n2o2|n2q4|w1|m1|m1b|m1t|m1h|m1th|m1p|m1hp|m1v|m1x|m1q|m1xq|m1s|o1|d1|r27|r27b|m27|m27f|o27|s27|s27g|s27r|n2x|n2xd|w1x|w1q4|w1xq4|w1c8|w1xc8|w1p8|w1xp8|o1rm|s1m|w1t|n2t|o1x|o1r|x1|g0|g1|g1m|o27q8|o27q4|o27sw|r27d|r27m|w27d|w27m|k27|l27|l27n|w1c1|w1c1a|w1c1x2|w1c2|w1c2a|w1c2m8|w1c4|w1c4a|w1c2L|w1c2m4|w1c2q8|w1c2m4q8|w1c2ap3|w1c2ap5|w1c3a|w1zc1|w1zc2a|k2c1|k2c1a|k2c1x2|k2c2|k2c2a|k2c3a|k2c4|k2c4a|k2c2L|k2c2LL|k2c2Ls|k2c2ad1|k2c2ad0|k2c2v|rc1|rc2|rc2s|rc2d|rm1|rm2|rm2s|w1z|n2z|t6z|k1|k1a|k2|k2a|k2ab|k2as|k2m|k3|k3a|k3ab|k3ma|k3r|k3f|k2f|k2g|k3g|k2h|z0h|z1h|z2h|z3h|z4h|k2j|q4j|i2sj|k2k|q4k|q8k|q6k|spk|lqk|tck|swk|t8k|t5k|l8k|h8k|z8k|s6|w1zq4|n2zq4|r1zy|r1|r1z|ncx|nch|ncn|n89|cv2|cv1|chh|cdk|hrc|cv2n|chhn> <ctx> [--scenarios a,b] [--repeat N] [--temperature T] [--tag X] [--yarn F] [--generation-mode M] [--exec CMD] [--print]}"
 CTX="${2:?ctx obrigatorio}"; shift 2
 SCENARIOS=""; REPEAT=1; TEMP=1.0; TAG=""; YARN=""; GENMODE=""; PRINT=""; EXEC_CMD=""
 # A bateria troca o probe só quando o chamador passa --exec. Um FLASHNEXT_EXEC herdado do shell é ignorado.
@@ -96,6 +97,7 @@ LLAMA_B11609="$OPT/llama-b11609/llama-server"
 MLXSERVE_26103="$OPT/mlx-serve-v26.10.3/mlx-serve"
 OMLX_072="$OPT/omlx-v0.7.2"
 OMLX_088="$OPT/omlx-v0.8.8"
+OMLX_089="$OPT/omlx-v0.8.9"
 SPLASH_140="$OPT/splash-v1.4.0/bin/splash"
 SPLASH_MAIN="$OPT/splash-main-3135ab4/bin/splash"
 SPLASH_141="$OPT/splash-v1.4.1/bin/splash"
@@ -649,16 +651,17 @@ print(f"{int(ok)} {found_factor} {found_ctx}")
       PROBE_PY="$OMLX_072/bin/python"
       export OMLX_MODEL_ROOT="$MODEL_ROOT" QWEN38_CTX_SIZE="$CTX"
       export QWEN38_OMLX_BIN="$OMLX_072/bin/omlx" QWEN38_OMLX_EXPECTED_VERSION=0.7.2 ;;
-  ncx|nch|ncn)
+  ncx|nch|ncn|n89)
       # nemochonk-omlx-2026-12: mlx-community NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp a4c320e on oMLX 0.8.8.
       # ncx/nch = arms NX/NH (Lightning MTP on; the effort comes from FLASHNEXT_EFFORT), ncn = arm NN (MTP off).
-      LAUNCHER="$HARNESS/run-omlx.sh"; PORT=8000; RUNTIME=omlx; REV=v0.8.8
-      case "$CAND" in ncx) ARM=NX ;; nch) ARM=NH ;; ncn) ARM=NN ;; esac
+      # n89 (nemochonk-omlx089-2026-12) = nch on oMLX 0.8.9: same pack, same launcher arm, same settings.
+      LAUNCHER="$HARNESS/run-omlx.sh"; PORT=8000; RUNTIME=omlx; REV=v0.8.8; OMLX_DIR="$OMLX_088"
+      case "$CAND" in ncx) ARM=NX ;; nch) ARM=NH ;; ncn) ARM=NN ;; n89) ARM=NH; REV=v0.8.9; OMLX_DIR="$OMLX_089" ;; esac
       MODEL_DIR="$(pack_dir mlx-community-NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp-a4c320e)"; MODEL_REV="${MODEL_DIR##*-}"
       TOKENIZER="$MODEL_DIR"; METRICS=""; SERVER_NAME=omlx
-      PROBE_PY="$OMLX_088/bin/python"
+      PROBE_PY="$OMLX_DIR/bin/python"
       export OMLX_MODEL_ROOT="$MODEL_ROOT" QWEN38_CTX_SIZE="$CTX"
-      export QWEN38_OMLX_BIN="$OMLX_088/bin/omlx" QWEN38_OMLX_EXPECTED_VERSION=0.8.8 ;;
+      export QWEN38_OMLX_BIN="$OMLX_DIR/bin/omlx" QWEN38_OMLX_EXPECTED_VERSION="${REV#v}" ;;
   cv2|cv1|chh|cdk|hrc|cv2n|chhn)
       # nemochonk-variants-2026-12: NemoChonk variants on oMLX 0.8.8. The "local" packs come from that campaign's
       # scripts/convert.py. The launcher arm is the same name in capitals; cv2n/chhn = Lightning MTP off.
