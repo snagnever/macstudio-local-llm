@@ -1,13 +1,15 @@
 """Measure embedding servers beside the daily driver. It starts and stops only its own embedding server.
 
 usage: embed_bench.py <command> <arm>... [--data DIR] [--weights DIR] [--results DIR] [--logs DIR]
-commands: check, quality, speed (latency, batch speed and memory), driver (the effect on the driver of port 8585)
+commands: check, quality, speed (latency, batch speed and memory), loaded (wired memory of the load), driver (the effect
+on the driver of port 8585)
 An arm is <model>@<engine>, for example gemma2@llama. The tables below hold the models and the engines.
 Python 3.9 or later, with numpy. Each record goes to results/<command>.jsonl.
 """
 import argparse
 import http.client
 import json
+import os
 import random
 import re
 import subprocess
@@ -78,7 +80,7 @@ class Server:
         self.arm, self.args = arm, args
         self.name, self.engine = arm.split("@")
         self.model = MODELS[self.name]
-        self.port = 1234 if self.engine == "lmstudio" else PORT
+        self.port = 1234 if self.engine.startswith("lmstudio") else PORT
         self.id = self.name if self.engine != "omlx" else self.model["mlx"]
         self.process = None
         self.load_s = None
@@ -92,7 +94,11 @@ class Server:
             return [str(OPT / "llama-b11609/llama-server"), "--embedding", *address, "--model", str(weights / m["gguf"]),
                     "--alias", self.id, "--pooling", m["pooling"], "-c", ctx, "-b", ctx, "-ub", ctx,
                     "--parallel", slots, "--kv-unified", "--cache-ram", "0", "--offline", "--no-ui"]
-        if self.engine == "mlxserve":
+        if self.engine.startswith("mlxserve2612"):  # -embed: no image tower, no draft, kernels compiled before the first request
+            flags = ["--no-vision", "--no-pld", "--warmup-full", "--embedding-max-length", str(m["ctx"])]
+            return [str(weights / "engines/mlx-serve-v26.12.6/mlx-serve"), "--model", str(weights / "mlx" / m["mlx"]), "--serve",
+                    *address, *(flags if self.engine.endswith("-embed") else [])]
+        if self.engine.startswith("mlxserve"):
             return [str(OPT / "mlx-serve-v26.10.3/mlx-serve"), "--model", str(weights / "mlx" / m["mlx"]), "--serve", *address]
         if self.engine == "omlx":
             return [str(OPT / "omlx-v0.8.9/bin/omlx"), "serve", "--model-dir", str(weights / "mlx"), *address, "--no-cache",
@@ -101,15 +107,19 @@ class Server:
 
     def start(self):
         begin = time.time()
-        if self.engine == "lmstudio":
-            subprocess.run([str(LMS), "load", self.model["lms"] if "lms" in self.model else self.lms_key(), "-y",
-                            "--identifier", self.id, "-c", str(self.model["ctx"]), "--gpu", "max"], check=True)
+        if self.engine.startswith("lmstudio"):
+            slots = self.engine.partition("-p")[2]  # lmstudio-p4 loads with 4 parallel requests; lmstudio keeps the default
+            subprocess.run([str(LMS), "load", self.lms_key(), "-y", "--identifier", self.id, "-c", str(self.model["ctx"]),
+                            "--gpu", "max", *(["--parallel", slots] if slots else [])], check=True)
         else:
             busy = subprocess.run(["lsof", "-nP", f"-iTCP:{PORT}", "-sTCP:LISTEN"], capture_output=True).stdout
             if busy:
                 raise SystemExit(f"port {PORT} is in use")
             log = open(Path(self.args.logs) / f"{self.arm}.log", "ab")
-            self.process = subprocess.Popen(self.command(), stdout=log, stderr=log)
+            env = dict(os.environ)
+            if self.engine.startswith("mlxserve-c"):  # mlxserve-c512: at most 512 MB of free buffers kept by MLX
+                env["MLX_SERVE_CACHE_LIMIT"] = str(int(self.engine.partition("-c")[2]) * 2 ** 20)
+            self.process = subprocess.Popen(self.command(), stdout=log, stderr=log, env=env)
         for _ in range(600):
             if self.process and self.process.poll() is not None:
                 raise SystemExit(f"{self.arm}: the server ended with {self.process.returncode}; read the log")
@@ -131,7 +141,7 @@ class Server:
         raise SystemExit(f"{self.model['gguf']} is not in LM Studio")
 
     def stop(self):
-        if self.engine == "lmstudio":
+        if self.engine.startswith("lmstudio"):
             subprocess.run([str(LMS), "unload", self.id], check=False)
         elif self.process:
             self.process.terminate()
@@ -285,13 +295,13 @@ def latencies(server, questions, seconds=None, rate=None, stop=None):
     return out
 
 
-def batches(server, passages, seconds=None, stop=None):
-    """Send batches of 32 passages without a pause. Return the texts, the reported tokens and the seconds."""
+def batches(server, passages, seconds=None, stop=None, size=32):
+    """Send batches of passages without a pause. Return the texts, the reported tokens and the seconds."""
     conn, done, tokens, begin = server.connect(), 0, 0, time.perf_counter()
     while (seconds is None or time.perf_counter() - begin < seconds) and not (stop is not None and stop.is_set()):
         k = done % len(passages)
-        tokens += server.embed([server.model["doc"] + p for p in passages[k:k + 32]], conn)[1]
-        done += 32
+        tokens += server.embed([server.model["doc"] + p for p in passages[k:k + size]], conn)[1]
+        done += size
     conn.close()
     return done, tokens, time.perf_counter() - begin
 
@@ -302,13 +312,26 @@ def speed(server, args):
     after_load = footprint_mb(server.pids())
     latencies(server, questions[:5])
     ms = latencies(server, questions)
-    texts, tokens, seconds = batches(server, passages, seconds=20)
+    texts, tokens, seconds = batches(server, passages, seconds=20, size=args.batch)
     memory = footprint_mb(server.pids())
-    save(args, "speed", dict(arm=server.arm, load_s=server.load_s, p50_ms=round(float(np.percentile(ms, 50)), 1),
+    save(args, "speed", dict(arm=server.arm, batch=args.batch, load_s=server.load_s, p50_ms=round(float(np.percentile(ms, 50)), 1),
                              p95_ms=round(float(np.percentile(ms, 95)), 1), texts_s=round(texts / seconds, 1),
                              tokens_s=round(tokens / seconds), memory_load_mb=after_load[0], memory_after_mb=memory[0],
                              memory_peak_mb=memory[1], **system_memory(), prompt_tokens=tokens, completion_tokens=0,
                              wall_start=start, wall_end=time.time()))
+
+
+def loaded(server, args):
+    """The growth of wired memory from before the load to after it. main() starts the server, so stop it first."""
+    server.stop()
+    time.sleep(3)
+    start, before = time.time(), system_memory()["wired_gb"]
+    server.start()
+    time.sleep(1)
+    after = system_memory()["wired_gb"]
+    save(args, "loaded", dict(arm=server.arm, wired_before_gb=before, wired_after_gb=after, wired_growth_gb=round(after - before, 2),
+                              footprint_mb=footprint_mb(server.pids())[0], prompt_tokens=0, completion_tokens=0,
+                              wall_start=start, wall_end=time.time()))
 
 
 def ask_driver(nonce, filler):
@@ -333,6 +356,15 @@ def ask_driver(nonce, filler):
                 prompt_tokens=last["usage"]["prompt_tokens"], completion_tokens=last["usage"]["completion_tokens"])
 
 
+def driver_requests():
+    """The requests that the driver has received since it started. A step of more than 1 shows a request of someone else."""
+    conn = http.client.HTTPConnection(*DRIVER, timeout=30)
+    conn.request("GET", "/metrics")
+    count = re.search(r"^splash_requests_submitted_total (\d+)", conn.getresponse().read().decode(), re.M)
+    conn.close()
+    return int(count[1])
+
+
 def driver(server, args):
     """A: no embedding server. B: loaded and idle. C: 2 questions per second. D: batches without a pause."""
     questions, passages = speed_texts(args)
@@ -343,7 +375,7 @@ def driver(server, args):
             if condition == "A":
                 server.stop()
                 time.sleep(2)
-            elif server.engine == "lmstudio" or server.process is None:
+            elif server.engine.startswith("lmstudio") or server.process is None:
                 server.stop()
                 server.start()
             stop, load, thread = threading.Event(), {}, None
@@ -356,25 +388,26 @@ def driver(server, args):
                 thread = threading.Thread(target=work)
                 thread.start()
                 time.sleep(1)
-            start = time.time()
+            start, requests = time.time(), driver_requests()
             record = ask_driver(time.time_ns(), filler)
-            end = time.time()
+            end, others = time.time(), driver_requests() - requests - 1
             if thread:
                 stop.set()
                 thread.join()
-            record.update(arm=server.arm, rep=rep, condition=condition, wall_start=start, wall_end=end, **system_memory())
+            record.update(arm=server.arm, rep=rep, condition=condition, other_requests=others, wall_start=start,
+                          wall_end=end, **system_memory())
             if "ms" in load:
                 record["embed_ms"] = [round(x, 1) for x in load["ms"]]
             if "batch" in load:
                 record["embed_texts_s"] = round(load["batch"][0] / load["batch"][2], 1)
             save(args, "driver", record)
-    if server.engine != "lmstudio" and server.process is None:
+    if not server.engine.startswith("lmstudio") and server.process is None:
         server.start()
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["check", "quality", "speed", "driver"])
+    parser.add_argument("command", choices=["check", "quality", "speed", "loaded", "driver"])
     parser.add_argument("arms", nargs="+")
     here = Path(__file__).resolve().parents[1]
     parser.add_argument("--data", default=str(here / "logs/data"))
@@ -382,6 +415,7 @@ def main():
     parser.add_argument("--results", default=str(here / "results"))
     parser.add_argument("--logs", default=str(here / "logs"))
     parser.add_argument("--reps", type=int, default=8)
+    parser.add_argument("--batch", type=int, default=32, help="texts per request in the speed step")
     args = parser.parse_args()
     for folder in (args.logs, args.results):
         Path(folder).mkdir(parents=True, exist_ok=True)

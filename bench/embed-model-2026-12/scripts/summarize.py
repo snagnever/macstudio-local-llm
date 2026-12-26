@@ -64,7 +64,14 @@ for a, b in itertools.combinations(sorted(scores, key=lambda a: -sum(group_score
     print(f"{a} - {b}:", "{:+.3f} ({:+.3f} to {:+.3f})".format(*difference(a, b, list(PARTS))))
 print("\nSpeed and memory")
 for r in load("speed"):
-    print({k: r[k] for k in ("arm", "p50_ms", "p95_ms", "texts_s", "tokens_s", "memory_load_mb", "memory_peak_mb", "load_s")})
+    print({k: r.get(k) for k in ("arm", "batch", "p50_ms", "p95_ms", "texts_s", "tokens_s", "memory_load_mb", "memory_peak_mb",
+                                 "load_s")})  # a record with no batch size used 32 texts
+print("\nGrowth of wired memory at load, GB (median)")
+growth = {}
+for r in load("loaded"):
+    growth.setdefault(r["arm"], []).append(r["wired_growth_gb"])
+for arm, values in growth.items():
+    print(f"{arm}: {statistics.median(values):.2f} (n={len(values)}, {min(values):.2f} to {max(values):.2f})")
 runs = {}
 for r in load("driver"):
     runs.setdefault(r["arm"], {}).setdefault(r["condition"], {})[r["rep"]] = r
