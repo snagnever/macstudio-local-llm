@@ -21,7 +21,8 @@ Do not leave it running idle (jundot/omlx issue 6895). Its state folder is `~/.c
 settings, logs and a prompt cache of at most 100 GB. Each pack booted from this folder on 2026-12-25.
 
 The rig serves one model at a time. Each launcher, and the rollback driver, refuses to start while another model server
-runs (exit 69). LM Studio does not count.
+runs (exit 69). LM Studio does not count. The model panel, `http://mac-studio:4002/ui/`, runs these launchers from a web
+page (`tools/scripts/rig-panel/` in the repository).
 
 | Port | Slots |
 |---|---|

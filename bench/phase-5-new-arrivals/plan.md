@@ -1,3 +1,5 @@
+> Current status: see [campaign.yaml](campaign.yaml).
+
 # 2026-07-05 — Phase 5: new-arrivals benchmark plan (Jun–Jul wave)
 
 ## Context

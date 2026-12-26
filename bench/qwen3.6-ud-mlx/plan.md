@@ -1,3 +1,5 @@
+> Current status: see [campaign.yaml](campaign.yaml).
+
 # 2026-07-10 — qwen3.6-35b-a3b UD-MLX-4bit: daily-driver candidate benchmark plan
 
 ## Context

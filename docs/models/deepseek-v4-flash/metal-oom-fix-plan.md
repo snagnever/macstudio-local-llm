@@ -424,7 +424,7 @@ Same as Step 4.4.
 > buffers, so the old combine-the-chunking-fixes plan is moot.
 
 **Hypothesis (H7):** something in `Compressor.__call__` / `Indexer.__call__`
-([`deepseek_v4.py:485` / `:537`](../../../venvs/mlx-v4-flash/lib/python3.12/site-packages/mlx_lm/models/deepseek_v4.py))
+(`mlx_lm/models/deepseek_v4.py:485` / `:537` in the local venv `venvs/mlx-v4-flash`)
 or the `PoolingCache` update path allocates a buffer each decode step that stays
 **referenced** (not freed, not in the freeable cache) — accumulating in the Metal
 `ResidencySet` until `num_resources_ > resource_limit_` (499000) at ~11,300 steps.
@@ -592,7 +592,7 @@ held by the cache.
 · R2b eval-`pooled`-only 41 · R2c synchronize+gc 205 (no effect).
 
 **Root cause (final):** `PoolingCache.update_and_fetch` does
-`self.pooled = mx.concatenate([self.pooled, px], axis=1)` ([cache.py:995](../../../venvs/mlx-v4-flash/lib/python3.12/site-packages/mlx_lm/models/cache.py)).
+`self.pooled = mx.concatenate([self.pooled, px], axis=1)` (`mlx_lm/models/cache.py:995` in the local venv `venvs/mlx-v4-flash`).
 This builds an **un-detached lazy graph**: `pooled_N` retains `pooled_{N-1}` (and its live
 Metal buffer) as a concat input, recursively, across every decode step. `mx.eval(y)` (the
 generation loop's normal eval) materializes the *value* but does not detach the chain, so
