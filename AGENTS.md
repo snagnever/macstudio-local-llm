@@ -222,8 +222,9 @@ rig. Reproduce it, if lost, with `ssh-keygen -t ed25519` on the MacBook then
 (prints `macstudio`).
 
 Use this to start, stop and query the runtimes on the rig from the MacBook. The
-rig serves one model at a time — 128 GB does not hold two 27B-class models at
-once — so switching model means stopping one runtime and starting another. The
+rig serves one model at a time, so switching model means stopping one runtime and
+starting another. The exception is two Qwen4 slots with a memory limit
+([rig-panel](tools/scripts/rig-panel/README.md#two-models-at-the-same-time)). The
 runtimes bind `0.0.0.0`, so their OpenAI (`/v1/chat/completions`) and Anthropic
 (`/v1/messages`) endpoints are reachable at `http://mac-studio:<port>` over the
 tailnet. Always confirm the live `model-id` with `curl http://mac-studio:<port>/v1/models`

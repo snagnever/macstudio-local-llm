@@ -151,6 +151,24 @@ def test_a_change_of_model_waits_for_the_end_of_the_old_one(panel):
                               "end qwen4-concise", "start nemochonk-uncensored"]
 
 
+def test_two_shared_slots_run_together_and_a_full_slot_stops_both(panel):
+    assert panel.load("qwen4-concise-shared")[0] == 404
+    assert panel.load("qwen4-uncensored-concise-shared")[0] == 404
+    assert sorted(panel.running()) == ["qwen4-concise-shared", "qwen4-uncensored-concise-shared"]
+    for name in ("qwen4-concise", "qwen4-uncensored-concise"):
+        status, answer = panel("/v1/chat/completions", method="POST", body={"model": f"{name}-shared", "messages": []})
+        assert (status, json.loads(answer)["model"]) == (200, name)
+    assert panel.load("qwen4-original-shared")[0] == 404     # the port of concise: only that one stops
+    assert sorted(panel.running()) == ["qwen4-original-shared", "qwen4-uncensored-concise-shared"]
+    assert panel.load("flashnext-concise")[0] == 404
+    assert panel.running() == ["flashnext-concise"]
+    events = panel.events()
+    assert events[:5] == ["start qwen4-concise", "start qwen4-uncensored-concise", "end qwen4-concise",
+                          "start qwen4-original", events[4]]
+    assert sorted(events[4:6]) == ["end qwen4-original", "end qwen4-uncensored-concise"]
+    assert events[6:] == ["start flashnext-concise"]
+
+
 def test_unload_stops_the_model(panel):
     panel.load("flashnext-concise")
     assert panel("/api/models/unload/flashnext-concise", method="POST")[0] == 200

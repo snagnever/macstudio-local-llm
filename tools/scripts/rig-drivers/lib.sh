@@ -15,9 +15,39 @@ cache_path() {
 MODEL_SERVERS='splash serve|-m server\.server|omlx serve|(^|/| )(omlx-server|mlx-serve|llama-server|mtplx)( |$)'
 # The API name of the embedding service (serve-embed.sh). The guard below finds that server by this name.
 EMBED_NAME=embeddinggemma-2
-# refuse_second_model <port>: exit 69 when the port is in use or another model server runs. The rig has memory for one
-# large model. Two servers do not count: the embedding service, which is small and runs all the time, and LM Studio, with
-# its own engines in ~/.lmstudio. The function waits up to 15 s, because an engine exits some seconds after its port closes.
+# Two shared servers can run together, because each has a fixed memory limit. A launcher with --shared writes its process
+# id and start time to SHARED_STATE before it becomes the server. The start time tells a new process with the same id apart.
+SHARED_STATE="$HOME/.cache/rig-drivers"
+SHARED_MEMORY=48G  # GiB. The capacities of tools/scripts/rig-panel/config.yaml use the same number.
+started_at() { LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null | sed 's/ *$//'; }
+record_shared_server() {
+  mkdir -p "$SHARED_STATE"
+  echo "$$ $(started_at $$)" > "$SHARED_STATE/shared-$1"
+}
+# shared_server <pid>: print the id of the shared server that this process is, or is a child of. Fail when there is none.
+shared_server() {
+  local pid="$1" file
+  while [[ "$pid" =~ ^[0-9]+$ && "$pid" -gt 1 ]]; do
+    for file in "$SHARED_STATE"/shared-*; do
+      if [[ -f "$file" && "$(cat "$file")" == "$pid $(started_at "$pid")" ]]; then echo "$pid"; return 0; fi
+    done
+    pid="$(ps -o ppid= -p "$pid" 2>/dev/null | tr -d ' ')"
+  done
+  return 1
+}
+# one_shared_server <lines of pgrep -fl>: true when all the processes belong to the same shared server.
+one_shared_server() {
+  local line server first=""
+  while read -r line; do
+    server="$(shared_server "${line%% *}")" || return 1
+    [[ -z "$first" || "$server" == "$first" ]] || return 1
+    first="$server"
+  done <<< "$1"
+}
+# refuse_second_model <port> [shared]: exit 69 when the port is in use or another model server runs. The rig has memory for
+# one large model. With "shared", one other shared server is accepted. Two servers do not count: the embedding service,
+# which is small and runs all the time, and LM Studio, with its own engines in ~/.lmstudio. The function waits up to 15 s,
+# because an engine exits some seconds after its port closes.
 refuse_second_model() {
   if lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; then
     echo "port $1 is already in use; stop the running server first" >&2
@@ -27,14 +57,15 @@ refuse_second_model() {
   for try in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
     other="$(pgrep -fl "$MODEL_SERVERS" | grep -vE "/\.lmstudio/|/LM Studio|llama-server .*--alias $EMBED_NAME( |\$)" || true)"
     [[ -n "$other" ]] || return 0
+    if [[ "${2:-}" == shared ]] && one_shared_server "$other"; then return 0; fi
     [[ "$try" == 16 ]] || sleep 1
   done
   echo "another model server is running; stop it first (process id and command):" >&2
   echo "$other" >&2
   exit 69
 }
-# parse_launcher_args "$@": read [slot] [--context <size>] [--text-only] [--print] into SLOT, CONTEXT, VISION and PRINT.
-# The caller sets USAGE and the defaults. base, reduced and heretic are the slot names before 2026-12-25.
+# parse_launcher_args "$@": read [slot] [--context <size>] [--text-only] [--shared] [--print] into SLOT, CONTEXT, VISION,
+# SHARED and PRINT. The caller sets USAGE and the defaults, and CAN_SHARE when it accepts --shared. base, reduced and heretic are the slot names before 2026-12-25.
 usage() { echo "usage: $USAGE" >&2; exit 64; }
 parse_launcher_args() {
   local slot
@@ -48,6 +79,7 @@ parse_launcher_args() {
       --context) [[ $# -gt 1 ]] || usage; CONTEXT="$2"; shift ;;
       256k|512k|1m) CONTEXT="$1" ;;  # the older form
       --text-only) VISION="" ;;
+      --shared) [[ -n "${CAN_SHARE:-}" ]] || usage; SHARED=shared ;;
       --print) PRINT=1 ;;
       *) usage ;;
     esac

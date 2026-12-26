@@ -1,6 +1,7 @@
 # Model panel of the rig: llama-swap on 127.0.0.1:4002, published to the tailnet by `tailscale serve` (README.md).
 # Each model is one slot of docs/official-drivers.md, started by its launcher in ~/rig-drivers. The key of a model is the
-# API name of its slot. Only one runs at a time: that is the default of llama-swap, and each launcher refuses a second one.
+# API name of its slot. The capacities below say which ones can run together. llama-swap adds these numbers
+# and measures nothing, so a model that leaves room for another one needs a real limit in its engine (--shared).
 # The apps do not come here. They use the router on port 4000, which calls the ports below itself. So llama-swap sees no
 # request of an app: a ttl would stop a model that is in use.
 # checkEndpoint: the address of the slot, not /ready. A Splash that was started outside the panel can hold the same port.
@@ -15,6 +16,16 @@ auth:
   - use: authFile
     settings: {path: "${env.PANEL_STATE}/auth.yaml"}     # install.sh writes it: the hash of the key, not the key
 
+# ram: GiB for the text models. 96 GiB is 103 GB. With the system and the embedding service (3.7 GB), the Mac stays below
+# 110 GB of wired memory, the limit of the campaigns. A model with 96 runs alone.
+# port8585: the slots on this port cannot run together.
+routing:
+  router:
+    use: capacity
+    settings:
+      capacity:
+        pools: {ram: 96, port8585: 1}
+
 models:
   flashnext-concise:
     name: Flash-Next Swift 1.5 (concise)
@@ -23,6 +34,7 @@ models:
     proxy: http://127.0.0.1:8585
     checkEndpoint: /v1/models/flashnext-concise
     disablePassthroughAuth: true
+    capacities: {ram: 96, port8585: 1}
   flashnext-uncensored-concise:
     name: Flash-Next Swift 1.5 Heretic v2 (uncensored, concise)
     description: "Slot 3/uc. NO SAFETY BEHAVIOR. Text only. Router: uncensored, qwen-flash-next-heretic."
@@ -30,6 +42,7 @@ models:
     proxy: http://127.0.0.1:8586
     checkEndpoint: /v1/models/flashnext-uncensored-concise
     disablePassthroughAuth: true
+    capacities: {ram: 96}
 
   qwen4-original:
     name: Qwen4-35B-A3B base (original)
@@ -38,6 +51,7 @@ models:
     proxy: http://127.0.0.1:8585
     checkEndpoint: /v1/models/qwen4-original
     disablePassthroughAuth: true
+    capacities: {ram: 96, port8585: 1}
   qwen4-concise:
     name: Qwen4-35B-A3B Kvark Sparkle 2.1 (concise)
     description: "Slot 1/c. Text and images. Router: any, light, local, vision-local, qwen4."
@@ -45,6 +59,7 @@ models:
     proxy: http://127.0.0.1:8585
     checkEndpoint: /v1/models/qwen4-concise
     disablePassthroughAuth: true
+    capacities: {ram: 96, port8585: 1}
   qwen4-uncensored-concise:
     name: Qwen4-35B-A3B Heretic v3 with Kvark (uncensored, concise)
     description: "Slot 3/uc. NO SAFETY BEHAVIOR. Text only. Router: uncensored, qwen4-heretic."
@@ -52,6 +67,36 @@ models:
     proxy: http://127.0.0.1:8587
     checkEndpoint: /v1/models/qwen4-uncensored-concise
     disablePassthroughAuth: true
+    capacities: {ram: 96}
+
+  # The shared entries: the same slots with a limit of 48 GiB, so two of them fit. useModelName is the name of the slot.
+  qwen4-original-shared:
+    name: Qwen4-35B-A3B base (original), shared memory
+    description: "Slot 0/o with 48 GiB. Runs beside the shared uncensored slot. Router: qwen4-original."
+    cmd: /bin/bash ${env.HOME}/rig-drivers/serve-qwen4-35b.sh original --shared
+    proxy: http://127.0.0.1:8585
+    checkEndpoint: /v1/models/qwen4-original
+    useModelName: qwen4-original
+    disablePassthroughAuth: true
+    capacities: {ram: 48, port8585: 1}
+  qwen4-concise-shared:
+    name: Qwen4-35B-A3B Kvark Sparkle 2.1 (concise), shared memory
+    description: "Slot 1/c with 48 GiB. Runs beside the shared uncensored slot. Router: any, light, local, vision-local, qwen4."
+    cmd: /bin/bash ${env.HOME}/rig-drivers/serve-qwen4-35b.sh concise --shared
+    proxy: http://127.0.0.1:8585
+    checkEndpoint: /v1/models/qwen4-concise
+    useModelName: qwen4-concise
+    disablePassthroughAuth: true
+    capacities: {ram: 48, port8585: 1}
+  qwen4-uncensored-concise-shared:
+    name: Qwen4-35B-A3B Heretic v3 with Kvark (uncensored, concise), shared memory
+    description: "Slot 3/uc with 48 GiB. NO SAFETY BEHAVIOR. Text only. Runs beside a shared original or concise. Router: uncensored, qwen4-heretic."
+    cmd: /bin/bash ${env.HOME}/rig-drivers/serve-qwen4-35b.sh uncensored-concise --shared
+    proxy: http://127.0.0.1:8587
+    checkEndpoint: /v1/models/qwen4-uncensored-concise
+    useModelName: qwen4-uncensored-concise
+    disablePassthroughAuth: true
+    capacities: {ram: 48}
 
   # oMLX answers before the pack is in memory: the first request loads it.
   nemochonk-original:
@@ -61,6 +106,7 @@ models:
     proxy: http://127.0.0.1:8000
     checkEndpoint: /v1/models/nemochonk-original
     disablePassthroughAuth: true
+    capacities: {ram: 96}
   nemochonk-concise:
     name: NemoChonk-Nano-95B-A7B Concise v1 (concise)
     description: "Slot 1/c. Text only. Do not leave it idle. Router: nemochonk."
@@ -68,6 +114,7 @@ models:
     proxy: http://127.0.0.1:8000
     checkEndpoint: /v1/models/nemochonk-concise
     disablePassthroughAuth: true
+    capacities: {ram: 96}
   nemochonk-uncensored:
     name: NemoChonk-Nano-95B-A7B Heretic (uncensored)
     description: "Slot 2/u. NO SAFETY BEHAVIOR. Text only. Do not leave it idle. Router: nemochonk-heretic."
@@ -75,3 +122,4 @@ models:
     proxy: http://127.0.0.1:8588
     checkEndpoint: /v1/models/nemochonk-uncensored
     disablePassthroughAuth: true
+    capacities: {ram: 96}

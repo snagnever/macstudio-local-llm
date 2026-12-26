@@ -17,6 +17,8 @@ SLOTS = {f"{driver}-{slot}" for driver, slots in {
     "flashnext": ("concise", "uncensored-concise"),
     "qwen4": ("original", "concise", "uncensored-concise"),
     "nemochonk": ("original", "concise", "uncensored")}.items() for slot in slots}
+SHARED = {f"qwen4-{slot}-shared" for slot in ("original", "concise", "uncensored-concise")}
+POOLS = CONFIG["routing"]["router"]["settings"]["capacity"]["pools"]
 
 
 def launcher(name):
@@ -35,23 +37,44 @@ def printed(name, tmp_path):
 
 
 def test_the_panel_has_each_slot_with_a_file_and_no_other():
-    assert set(MODELS) == SLOTS
+    assert set(MODELS) == SLOTS | SHARED
 
 
-@pytest.mark.parametrize("name", sorted(SLOTS))
+def together(*names):
+    """What the capacity router of llama-swap calculates."""
+    return all(sum(MODELS[n]["capacities"].get(pool, 0) for n in names) <= limit for pool, limit in POOLS.items())
+
+
+def test_only_two_shared_slots_on_different_ports_run_together():
+    assert CONFIG["routing"]["router"]["use"] == "capacity"
+    pairs = {(a, b) for a in MODELS for b in MODELS if a < b and together(a, b)}
+    assert pairs == {("qwen4-original-shared", "qwen4-uncensored-concise-shared"),
+                     ("qwen4-concise-shared", "qwen4-uncensored-concise-shared")}
+    assert not together(*SHARED)
+
+
+@pytest.mark.parametrize("name", sorted(SLOTS | SHARED))
+def test_a_model_that_leaves_room_has_that_limit_in_its_engine(name, tmp_path):
+    limit = re.search(r"--max-memory (\d+)G\s", printed(name, tmp_path))
+    assert MODELS[name]["capacities"]["ram"] == (int(limit[1]) if limit else POOLS["ram"])
+
+
+@pytest.mark.parametrize("name", sorted(SLOTS | SHARED))
 def test_the_name_and_the_port_are_the_ones_of_the_launcher(name, tmp_path):
     command = printed(name, tmp_path)
     port = re.search(r"--port (\d+)", command)[1]
     assert MODELS[name]["proxy"] == f"http://127.0.0.1:{port}"
-    assert re.search(rf'--served-model-name {name}\s|"model_alias": "{name}"', command)
+    slot = name.removesuffix("-shared")
+    assert re.search(rf'--served-model-name {slot}\s|"model_alias": "{slot}"', command)
+    assert MODELS[name].get("useModelName", name) == slot
 
 
-@pytest.mark.parametrize("name", sorted(SLOTS))
+@pytest.mark.parametrize("name", sorted(SLOTS | SHARED))
 def test_ready_means_that_this_model_answers_and_not_another_one_on_its_port(name):
-    assert MODELS[name]["checkEndpoint"] == f"/v1/models/{name}"
+    assert MODELS[name]["checkEndpoint"] == f"/v1/models/{name.removesuffix('-shared')}"
 
 
-@pytest.mark.parametrize("name", sorted(n for n in SLOTS if "uncensored" in n))
+@pytest.mark.parametrize("name", sorted(n for n in SLOTS | SHARED if "uncensored" in n))
 def test_an_uncensored_slot_says_that_it_has_no_safety(name):
     assert "no safety" in MODELS[name]["description"].lower()
 

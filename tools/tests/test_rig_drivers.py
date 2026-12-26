@@ -4,7 +4,9 @@ import os
 import plistlib
 import shlex
 import shutil
+import signal
 import subprocess
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -362,6 +364,79 @@ def test_the_guard_waits_for_a_server_that_is_stopping(boot):
     out = start({**env, "FAKE_SERVER": "/opt/engine/splash serve-native", "FAKE_SERVER_STOPS": "1"}, "serve-flashnext.sh")
     assert out.returncode == 0 and "started" in out.stdout, out.stderr
     assert (tmp / "slept").read_text().split() == ["1"]
+
+
+@pytest.fixture
+def servers(boot):
+    """Launchers that start a real process with a child, as Splash does. pgrep lists the ones that run; ps is the real one."""
+    tmp, env = boot
+    (tmp / "bin" / "splash").write_text(
+        '#!/bin/sh\n[ "$1" != --version ] || { echo "Splash 1.8.2"; exit; }\n'
+        '/bin/sleep 60 & echo "$! /opt/engine/splash serve-native" >> "$HOME/pids"\n'
+        'echo "$$ python3 -m server.server" >> "$HOME/pids"; wait\n')
+    (tmp / "bin" / "pgrep").write_text(
+        '#!/bin/sh\n[ ! -e "$HOME/pids" ] || while read -r pid cmd; do kill -0 $pid 2>/dev/null && echo "$pid $cmd"; done < "$HOME/pids"; :\n')
+    (tmp / "pids").touch()
+    started = []
+
+    def background(*args):
+        count = len((tmp / "pids").read_text().splitlines())
+        started.append(subprocess.Popen(["bash", str(Path(env["TEST_SRC"]) / args[0]), *args[1:]], env=env,
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        for _ in range(100):
+            if len((tmp / "pids").read_text().splitlines()) == count + 2:
+                return started[-1]
+            time.sleep(0.1)
+        raise AssertionError(f"{args} did not start")
+    yield tmp, env, background
+    for line in (tmp / "pids").read_text().splitlines():
+        try:
+            os.kill(int(line.split()[0]), signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    for process in started:
+        process.wait()
+
+
+QWEN = "serve-qwen4-35b.sh"
+
+
+def test_one_shared_slot_runs_beside_another_one_and_no_more(servers):
+    tmp, env, background = servers
+    background(QWEN, "concise", "--shared")
+    background(QWEN, "uncensored-concise", "--shared")
+    third = start({**env, "QWEN4_PORT": "9000"}, QWEN, "original", "--shared")
+    assert third.returncode == 69 and "another model server" in third.stderr
+
+
+@pytest.mark.parametrize("second", [(QWEN, "uncensored-concise"), ("serve-flashnext.sh",), ("serve-nemochonk.sh", "original")])
+def test_a_full_slot_does_not_start_beside_a_shared_one(servers, second):
+    tmp, env, background = servers
+    background(QWEN, "concise", "--shared")
+    assert start(env, *second).returncode == 69
+
+
+def test_a_shared_slot_does_not_start_beside_a_full_one(servers):
+    tmp, env, background = servers
+    background(QWEN, "concise")
+    assert start(env, QWEN, "uncensored-concise", "--shared").returncode == 69
+
+
+def test_a_record_of_an_older_process_with_the_same_id_does_not_count(servers):
+    tmp, env, background = servers
+    server = background(QWEN, "concise")
+    record = tmp / ".cache" / "rig-drivers" / "shared-8585"
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(f"{server.pid} Mon Jan  1 00:00:00 2024\n")
+    assert start(env, QWEN, "uncensored-concise", "--shared").returncode == 69
+
+
+def test_shared_adds_the_limit_and_only_qwen4_accepts_it(rig):
+    tmp, hub, env = rig
+    full, shared = (run(QWEN, env, "concise", *extra, "--print").stdout for extra in ((), ("--shared",)))
+    assert "--max-memory" not in full and shared.strip() == full.strip() + " --max-memory 48G"
+    for script, slot in (("serve-flashnext.sh", "concise"), ("serve-nemochonk.sh", "original")):
+        assert run(script, env, slot, "--shared", "--print").returncode == 64
 
 
 def test_nemochonk_launcher_refuses_a_port_in_use_another_version_and_a_missing_pack(boot):

@@ -22,12 +22,34 @@ Open the page on a device of the tailnet and sign in with the key. This command,
 ssh vitor@mac-studio 'cat ~/.config/rig-panel/panel.key' | pbcopy
 ```
 
-- **Load** starts a model. When another model of the panel runs, the panel stops it first and waits for its end.
+- **Load** starts a model. When there is no room beside the models that run, the panel stops one or more of them first and
+  waits for their end.
 - **Unload** stops the model.
 - **Lock** refuses each load until Unlock, for example during a benchmark. A restart of the panel removes the lock.
 - **Playground** sends a test message to a model. It loads that model first, so it can stop the one that runs.
 - **Open model server** (the arrow beside each model) loads the model too, and then shows an empty or "not found" page. No
   slot has a page of its own.
+
+## Two models at the same time
+
+The panel uses the `capacity` router of llama-swap. Each model declares its memory in `config.yaml`, and the panel keeps
+together what fits in 96 GiB. llama-swap adds these numbers and measures nothing.
+
+| Entry | Declared memory | Runs beside |
+| --- | ---: | --- |
+| Each slot | 96 GiB | no other text model |
+| Qwen4 original or concise, "shared memory" | 48 GiB | Qwen4 uncensored concise, "shared memory" |
+
+- **A shared entry is the same slot with `--max-memory 48G` in Splash.** Without that limit the Splash cache takes the free
+  memory: Qwen4 Q8 reached 108.6 GB of wired memory in `bench/qwen4-kvark-tbench-2026-12`. The limit leaves less room for the
+  prompt cache. Its effect on the speed is not measured. For one model only, use the normal entry.
+- **Original and concise cannot run together:** they use the same port, 8585.
+- **NemoChonk beside Qwen4 is not allowed.** NemoChonk reached 71.4 GB of wired memory at 256K, and with the 48 GiB (51.5 GB)
+  of Qwen4 the sum is about 123 GB. The campaigns accept 110 GB. **Flash-Next** alone reached 108.5 GB.
+- Both models use the same GPU, so each one is slower while the two answer.
+
+To allow another pair, give both launchers a `--shared` limit, measure the memory of the pair, and then change `capacities`.
+`tools/tests/test_rig_panel.py` fails when a declared number is not the limit of the engine.
 
 ## Limits
 
@@ -117,4 +139,4 @@ fixes a model answer that could run a script in the session of the panel
   | Change to Flash-Next (concise), stop of Qwen4 included | 20 s | 75.9 GB |
 
   Each time is one measurement. The Mac had run Flash-Next just before, so a load after a restart can take longer.
-- Not tested with real models: NemoChonk, the uncensored slots, Unload, and a change while an app waits for an answer.
+- Not tested with real models: two shared slots together (only with small servers in their place), NemoChonk, the uncensored slots, Unload, and a change while an app waits for an answer.

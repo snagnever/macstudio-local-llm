@@ -21,7 +21,8 @@ Do not leave it running idle (jundot/omlx issue 6895). Its state folder is `~/.c
 settings, logs and a prompt cache of at most 100 GB. Each pack booted from this folder on 2026-12-25.
 
 The rig serves one model at a time. Each launcher, and the rollback driver, refuses to start while another model server
-runs (exit 69). The [embedding service](#embedding-service) and LM Studio do not count. The model panel, `http://mac-studio:4002/ui/`, runs these launchers from a web
+runs (exit 69). The exception is `serve-qwen4-35b.sh --shared`, which limits Splash to 48 GiB: a shared slot 3/uc and a
+shared slot 0/o or 1/c can run together. The [embedding service](#embedding-service) and LM Studio do not count. The model panel, `http://mac-studio:4002/ui/`, runs these launchers from a web
 page (`tools/scripts/rig-panel/` in the repository).
 
 | Port | Slots |
@@ -50,6 +51,7 @@ Every launcher follows one rule: the launcher sets the recommended value, and a 
 |---|---|
 | `--context 256k`, `512k` or `1m` | the context; `256k` is the default |
 | `--text-only` | Splash only: no vision projector |
+| `--shared` | Qwen4 only: a memory limit of 48 GiB, so that a second shared slot can run |
 | `--print` | show the command, ready to copy, and start nothing |
 
 | | Flash-Next | Qwen4-35B-A3B | NemoChonk-Nano |

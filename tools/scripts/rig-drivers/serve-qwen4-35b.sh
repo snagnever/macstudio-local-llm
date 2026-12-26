@@ -2,7 +2,7 @@
 # Start one of the official Qwen4-35B-A3B slots on Splash 1.8.2: Q8 weights, the pinned DFlash2 draft, effort high, the
 # sampling Qwen recommends. The commands are the ones measured in bench/qwen4-kvark-uncensored-2026-12 and
 # bench/qwen4-kvark-tbench-2026-12 (arms q8h, sph, hvh) with --text-only. The campaigns forced the effort.
-# usage: serve-qwen4-35b.sh <original|concise|uncensored-concise> [--context 256k|512k|1m] [--text-only] [--print]
+# usage: serve-qwen4-35b.sh <original|concise|uncensored-concise> [--context 256k|512k|1m] [--text-only] [--shared] [--print]
 #   original            slot 0/o:  unsloth UD-Q8_K_XL, no adapter                    246/264, Terminal-Bench 60/89
 #   concise             slot 1/c:  Kvark-Sparkle-2.1 Q8_0 (the Kvark LoRA merged)    242/264, 53/89, thinking 0.52 of 0/o
 #   uncensored-concise  slot 3/uc: Heretic v3 UD-Q8_K_XL + the Kvark LoRA at runtime 233/264, 56/89, thinking 0.30 of 0/o,
@@ -11,6 +11,9 @@
 # The right answers use the fixed graders of bench/battery-regrade-2026-12.
 # original and concise use port 8585 and read images, with the vision projector of the base pack. The concise pack has no
 # projector of its own; its vision part is the one of the base model, and this pair is not tested yet.
+# --shared limits Splash to 48 GiB, and then uncensored-concise can run beside original or concise. Without it, Splash uses
+# the free memory of the Mac for its cache (108.6 GB wired in a campaign), and no other model fits. The quality and the
+# speed of the campaigns are without this limit.
 # The native window is 1M, so no context needs YaRN. Memory is measured up to 256k only.
 # Effort and sampling are defaults: a request can change them (README.md, "Effort"). For a coding agent, the card of Kvark
 # (concise, and the adapter of uncensored-concise) recommends temperature 0.6: the client sends it.
@@ -21,8 +24,8 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/lib.sh"
-USAGE="$0 <original|concise|uncensored-concise> [--context 256k|512k|1m] [--text-only] [--print]"
-SLOT=""; CONTEXT="${QWEN4_CONTEXT:-${QWEN4_SPLASH_CTX:-256k}}"; VISION=1; PRINT=""; LORA=""; SUBDIR=""; PORT=8585
+USAGE="$0 <original|concise|uncensored-concise> [--context 256k|512k|1m] [--text-only] [--shared] [--print]"
+CAN_SHARE=1; SHARED=""; SLOT=""; CONTEXT="${QWEN4_CONTEXT:-${QWEN4_SPLASH_CTX:-256k}}"; VISION=1; PRINT=""; LORA=""; SUBDIR=""; PORT=8585
 parse_launcher_args "$@"
 BASE_REV=3260a77d6f04ad2a5b227b1915b6a1d148140fad
 case "$SLOT" in
@@ -61,11 +64,13 @@ COMMAND=(
   --served-model-name "qwen4-$SLOT"
 )
 [[ -z "$LORA" ]] || COMMAND+=(--lora "$LORA")
+[[ -z "$SHARED" ]] || COMMAND+=(--max-memory "$SHARED_MEMORY")
 if [[ -n "$PRINT" ]]; then print_command "${COMMAND[@]}"; exit 0; fi
 [[ -x "$BIN" ]] || { echo "splash binary not found: $BIN" >&2; exit 66; }
 require_version "$BIN" "${QWEN4_VERSION:-1.8.2}"
 bash "$HERE/link-cache.sh"
 [[ -z "$VISION" || -f "$MMPROJ" ]] || { echo "missing the vision projector: $MMPROJ" >&2; exit 66; }
-refuse_second_model "$PORT"
-echo "Qwen4-35B-A3B slot $LABEL, context $CTX, on http://$HOST:$PORT/v1" >&2
+refuse_second_model "$PORT" "$SHARED"
+[[ -z "$SHARED" ]] || record_shared_server "$PORT"
+echo "Qwen4-35B-A3B slot $LABEL${SHARED:+, shared ($SHARED_MEMORY)}, context $CTX, on http://$HOST:$PORT/v1" >&2
 exec "${COMMAND[@]}"
