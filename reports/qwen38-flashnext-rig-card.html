@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flash Next Local Rig Card</title>
-<meta name="description" content="Best measured stack on an M4 Max 128 GB: Swift 1.5 IQ4_XS on Splash 1.7.8. On 1.7.7: 6.1 s per agent turn at 256K, 113 tok/s, 83 GB of wired memory.">
+<meta name="description" content="Best measured stack on an M4 Max 128 GB: Swift 1.5 IQ4_XS with a Q8_0 n-gram table on Splash 1.8.2. 5.9 s per agent turn at 256K, 119 tok/s, 81 GB of wired memory.">
 <meta property="og:title" content="Qwen3.8 Flash Next on a Mac Studio: the local rig card">
-<meta property="og:description" content="Best measured stack on an M4 Max 128 GB: Swift 1.5 IQ4_XS on Splash 1.7.8. On 1.7.7: 6.1 s per agent turn at 256K, 113 tok/s, 83 GB of wired memory.">
+<meta property="og:description" content="Best measured stack on an M4 Max 128 GB: Swift 1.5 IQ4_XS with a Q8_0 n-gram table on Splash 1.8.2. 5.9 s per agent turn at 256K, 119 tok/s, 81 GB of wired memory.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/qwen38-flashnext-rig-card.html">
 <meta property="og:image" content="https://snagnever.github.io/macstudio-local-llm/assets/qwen38-flashnext-rig-card.png">
@@ -186,7 +186,7 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
 
 <header class="top">
   <div>
-    <p class="eyebrow">Model card · Apple M4 Max 128 GB · updated 2026-12-09</p>
+    <p class="eyebrow">Model card · Apple M4 Max 128 GB · updated 2026-12-17</p>
     <h1>Qwen3.8 Flash Next on a Mac Studio</h1>
     <p class="sub">The current best way to run the 125B-A6B mixture-of-experts on one M4 Max with 128 GB, compiled from three months of campaigns. Measured on the rig, not vendor numbers.</p>
     <div class="chips">
@@ -197,7 +197,7 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
       <span class="chip"><span class="lab">GPU</span> 40 cores</span>
       <span class="chip"><span class="lab">License</span> Qwen Community 1.0 + Swift Open v1.0</span>
     </div>
-    <p class="tldr"><b>Result:</b> use the <b>Swift 1.5</b> fine-tune as GGUF <code>IQ4_XS</code> and serve it with <b>Splash 1.7.8</b>. On 1.7.7 one agent turn took 6.1 s at 256K, decode was 112–114 tok/s, and wired memory peaked at 83 GB; on the same day 1.7.8 kept the 128K turn and two 256K sessions within 3% of 1.7.7 and finished a pair of Claude Code sessions 19% sooner. The cost: Splash loads GGUF only, and a change in the middle of the history makes it read the whole prompt again. <a href="#stack">Commands</a> · <a href="#limits">limits</a>.</p>
+    <p class="tldr"><b>Result:</b> use the <b>Swift 1.5</b> fine-tune as GGUF <code>IQ4_XS</code> with its n-gram table in <code>Q8_0</code>, and serve it with <b>Splash 1.8.2</b>. One agent turn takes 5.9 s at 256K, decode is 119 tok/s, and wired memory peaks at 81 GB in the speed probe. The cost: Splash loads GGUF only, and a change in the middle of the history makes it read the whole prompt again. <a href="#stack">Commands</a> · <a href="#limits">limits</a>.</p>
   </div>
   <button class="theme" id="themeBtn" type="button">theme: auto</button>
 </header><!-- effort:start (tools/reports/stack.py) -->
@@ -207,15 +207,15 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
 
 <section class="verdict" aria-labelledby="v-title">
   <div>
-    <p class="kicker">Daily driver since 2026-11-12 · Splash 1.7.8 since Dec 9</p>
+    <p class="kicker">Daily driver since 2026-11-12 · Splash 1.8.2 and the Q8_0 table since Dec 17</p>
     <h2 id="v-title">Swift 1.5 IQ4_XS on Splash halves the turn time of the first stack and uses 30 GB less memory than mlx-serve.</h2>
     <p><b>T_turn</b> is the metric of every campaign: time to first token of a tool turn on a cached prompt, plus 512 output tokens at the median warm decode speed. It is the wait for one step of a coding agent. Vendor sampling, thinking effort <code>xhigh</code>, 3 server boots per context.</p>
   </div>
   <div class="tiles">
-    <div class="tile"><span class="t-val">6.1 <small>s</small></span><span class="t-lab">One agent turn at 256K (T_turn), 1.7.7</span></div>
-    <div class="tile"><span class="t-val">112–114 <small>tok/s</small></span><span class="t-lab">Warm decode, 32K to 256K, 1.7.7</span></div>
-    <div class="tile"><span class="t-val">83.3 <small>GB</small></span><span class="t-lab">Wired memory peak at 256K, 1.7.7</span></div>
-    <div class="tile"><span class="t-val">338 <small>s</small></span><span class="t-lab">First read of a cold 256K prompt, 1.7.7</span></div>
+    <div class="tile"><span class="t-val">5.9 <small>s</small></span><span class="t-lab">One agent turn at 256K (T_turn)</span></div>
+    <div class="tile"><span class="t-val">119 <small>tok/s</small></span><span class="t-lab">Warm decode, 128K and 256K</span></div>
+    <div class="tile"><span class="t-val">81.3 <small>GB</small></span><span class="t-lab">Wired memory peak at 256K, speed probe</span></div>
+    <div class="tile"><span class="t-val">332 <small>s</small></span><span class="t-lab">First read of a cold 256K prompt</span></div>
   </div>
 </section>
 
@@ -229,18 +229,20 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
   <p class="s-note">The launcher serves the native window. Splash applies the vendor sampling when a request omits it, so clients send nothing.</p>
   <div class="tbl-scroll"><table class="txt">
     <thead><tr><th>Part</th><th>Choice</th><th>Why</th></tr></thead><tbody>
-    <tr><td>Weights</td><td><code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS</code><span class="cfg">rev 0142554 · 97.7 GB with the PLE table</span></td><td>Same accuracy as base Flash Next with far fewer thinking tokens. The largest quant that fits: <code>Q5_K_M</code> is 135 GB, <code>Q6_K</code> 168 GB.</td></tr>
-    <tr><td>Runtime</td><td>Splash 1.7.8 (<code>incoai/splash</code>)</td><td>25–36% less time per turn than mlx-serve on the same fine-tune, flat from 8K to 512K, and about 30 GB less wired memory at 256K.</td></tr>
+    <tr><td>Weights</td><td><code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS</code><span class="cfg">rev 0142554 · n-gram (PLE) table rebuilt in Q8_0 · 123.3 GB, of which 54.4 GB is the table on SSD</span></td><td>Same accuracy as base Flash Next with far fewer thinking tokens. The <code>Q8_0</code> table costs no speed and no wired memory against the stock <code>IQ4_NL</code> table. A quality gain is not proven: 236 against 229 of 264, p = 0.17.</td></tr>
+    <tr><td>Runtime</td><td>Splash 1.8.2 (<code>incoai/splash</code>)</td><td>25–36% less time per turn than mlx-serve on the same fine-tune, flat from 8K to 512K, and about 30 GB less wired memory at 256K.</td></tr>
     <tr><td>Context</td><td><code>--max-context 262144</code></td><td>The native window. 512K and 1M turn YaRN on, which changes answers at every prompt length.</td></tr>
     <tr><td>Sampling</td><td>temperature 1.0, top_p 0.95, top_k 20, effort <code>xhigh</code></td><td>Vendor profile and server default.</td></tr>
     <tr><td>API</td><td>OpenAI Chat and Responses, Anthropic Messages</td><td>Claude Code, OpenCode, Pi and dsh connect without a proxy.</td></tr>
   </tbody></table></div>
   <h3>Launch</h3>
-<pre>splash serve --model ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS \
+<pre>splash serve --model rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS \
+  --served-model-name ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS \
   --revision 0142554c963a8653912c0c8283f05f13f63653f3 \
   --host 0.0.0.0 --port 8585 --max-context 262144 \
   --verify-rows auto --idle-release off \
   --language-only --no-webui --offline</pre>
+  <p class="foot-note">The <code>rig-local</code> pack is not published. <code>bench/flashnext-ngram-q8-2026-12/scripts/build-pack.sh</code> builds it. Without it, pass the ukisai id to <code>--model</code> and omit <code>--served-model-name</code>: on 1.8.2 the stock pack passes the same probes. <code>--served-model-name</code> keeps the ukisai id valid for clients; responses carry the <code>rig-local</code> id.</p>
   <h3>Claude Code against the rig</h3>
 <pre>ANTHROPIC_BASE_URL=http://&lt;rig&gt;:8585 ANTHROPIC_AUTH_TOKEN=local \
 ANTHROPIC_MODEL=ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS \
@@ -255,12 +257,12 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
 
 <section class="block" id="history">
   <h2 class="sec">How the stack got here</h2>
-  <p class="s-note">Turn time at 128K fell from 22.7 s to 6.1 s in about three months on the same machine. Each block is one runtime. Inside a block, the steps are new releases of that runtime or different weights.</p>
+  <p class="s-note">Turn time at 128K fell from 22.7 s to 5.8 s in about three and a half months on the same machine. Each block is one runtime. Inside a block, the steps are new releases of that runtime or different weights.</p>
   <div class="panel big">
     <div class="p-head"><span class="p-title">Seconds per agent turn at 128K, daily driver by date</span><span class="p-meta"><span class="p-unit">s · 2026</span><span class="dir">↓ lower is better</span></span></div>
     <div class="legend"><span class="lg"><i style="background:var(--ink-2)"></i>Daily driver</span><span class="lg"><i style="background:repeating-linear-gradient(90deg,var(--s2) 0 3px,transparent 3px 6px)"></i>Tested, not yet the daily driver</span><span class="lg"><i class="sq" style="background:var(--s2);border-radius:50%"></i>Different runtime</span><span class="lg"><i class="sq" style="background:var(--s1);border-radius:50%"></i>New release</span><span class="lg"><i class="sq" style="background:var(--s3);border-radius:50%"></i>Different weights</span><span class="lg"><i class="sq" style="background:var(--muted);border-radius:50%"></i>Starting point</span></div>
     <div class="c-scroll" id="c-hist"></div>
-    <p class="p-interp"><b>−73% in 100 days.</b> Each label gives the change from the previous daily driver. Splash 1.4.0 was 27% faster on 10-23, but it became the daily driver only on 11-12, with release 1.6.1. Splash 1.7.8 replaced 1.7.7 on 12-09 without a T_turn probe.</p>
+    <p class="p-interp"><b>−74% in 108 days.</b> Each label gives the change from the previous daily driver. Splash 1.4.0 was 27% faster on 10-23, but it became the daily driver only on 11-12, with release 1.6.1. Splash 1.7.8 replaced 1.7.7 on 12-09 without a T_turn probe. On 12-17 the release and the n-gram table changed together, with no same-day run of 1.7.8.</p>
   </div>
   <div class="panel big">
     <div class="p-head"><span class="p-title">What changed at each step</span><span class="p-meta"><span class="p-unit">s per turn at 128K</span><span class="dir">↓ lower is better</span></span></div>
@@ -278,7 +280,8 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
       <li class="test"><time datetime="2026-11-08">11-08</time><div><b>Splash 1.6.0</b> <span class="tag">· rejected</span><p>Two 256K sessions run up to 65% slower.</p></div><span class="ev-v">–</span></li>
       <li><time datetime="2026-11-12">11-12</time><div><b>Splash 1.6.1</b> <span class="tag">· replaces mlx-serve</span><p>Frees 29 GB of wired memory at 256K.</p></div><span class="ev-v">5.9 s</span></li>
       <li><time datetime="2026-12-07">12-07</time><div><b>Splash 1.7.7</b><p>Two 256K sessions take 0.86× the time. Tool turns re-read 57 tokens instead of 112.</p></div><span class="ev-v">6.1 s</span></li>
-      <li><time datetime="2026-12-09">12-09</time><div><b>Splash 1.7.8</b> <span class="tag">· current</span><p>One session: 0.98× the turn time of 1.7.7. A pair of Claude Code sessions finishes in 0.81× the time.</p></div><span class="ev-v">–</span></li>
+      <li><time datetime="2026-12-09">12-09</time><div><b>Splash 1.7.8</b><p>One session: 0.98× the turn time of 1.7.7. A pair of Claude Code sessions finishes in 0.81× the time.</p></div><span class="ev-v">–</span></li>
+      <li><time datetime="2026-12-17">12-17</time><div><b>Splash 1.8.2, Q8_0 n-gram table</b> <span class="tag">· current</span><p>Swift 1.5 <code>IQ4_XS</code> with a 54.4 GB table on SSD. Wired memory stays at 81 GB at 256K.</p></div><span class="ev-v">5.8 s</span></li>
     </ol></div>
   </div>
   <p class="foot-note">Filled dot: daily driver. Hollow dot: tested only. A dash: no T_turn measured for that release. T_turn at temperature 1.0, 3 boots per point, except Splash 1.6.1 (2 boots). The oMLX 0.6.4 value was measured on 2026-09-13. The pack moved to iQ-MLX 4.7bpw on 10-07, at the same speed.</p>
@@ -286,7 +289,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
 
 <section class="block" id="speed">
   <h2 class="sec">Speed by context size</h2>
-  <p class="s-note">Six stacks, the same probe, 8K to 1M tokens, October 2026. Splash is 1.4.0 here; release 1.7.7 decodes at 112–114 tok/s from 32K to 256K. Points are the median of 3 boots unless the tooltip says otherwise. A line stops where the server refuses the context.</p>
+  <p class="s-note">Six stacks, the same probe, 8K to 1M tokens, October 2026. Splash is 1.4.0 here; release 1.8.2 decodes at 119 tok/s at 128K and 256K. Points are the median of 3 boots unless the tooltip says otherwise. A line stops where the server refuses the context.</p>
   <div class="legend" id="lg-main"></div>
 
   <div class="panel big">
@@ -336,7 +339,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
         <div class="bar-row"><div class="lab">Splash 1.4.0<small>GGUF IQ4_XS</small></div><div class="bar-track"><div class="bar-fill" style="width:64%" data-tip="57 of 89 tasks, 30.0 h"></div><span class="bar-val">64.0%</span></div></div>
         <div class="bar-row"><div class="lab">mlx-serve 26.10.3<small>MLX 4.7bpw</small></div><div class="bar-track"><div class="bar-fill b2" style="width:65.2%" data-tip="58 of 89 tasks, 30.8 h"></div><span class="bar-val">65.2%</span></div></div>
       </div>
-      <p class="foot-note">terminus-2, 262144 context, effort xhigh. McNemar exact p = 1.00. Not rerun on 1.6.1 or 1.7.7.</p>
+      <p class="foot-note">terminus-2, 262144 context, effort xhigh. McNemar exact p = 1.00. Not rerun on later releases.</p>
     </div>
     <div class="panel">
       <div class="p-head"><span class="p-title">Splash releases on this rig</span></div>
@@ -346,7 +349,8 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
         <tr><td class="num">1.6.0</td><td>Two 256K sessions up to 65% slower.</td><td><span class="pill no"><i></i>rejected</span></td></tr>
         <tr><td class="num">1.6.1</td><td>PLE table read from SSD: 111 → 82 GB at 256K.</td><td><span class="pill ok"><i></i>pass</span></td></tr>
         <tr><td class="num">1.7.7</td><td>Tool turns re-read 57 tokens instead of 112 (median).</td><td><span class="pill ok"><i></i>pass</span></td></tr>
-        <tr class="pick"><td class="num">1.7.8</td><td>A pair of Claude Code sessions finishes in 0.81× the 1.7.7 time.</td><td><span class="pill ok"><i></i>current</span></td></tr>
+        <tr><td class="num">1.7.8</td><td>A pair of Claude Code sessions finishes in 0.81× the 1.7.7 time.</td><td><span class="pill ok"><i></i>pass</span></td></tr>
+        <tr class="pick"><td class="num">1.8.2</td><td>Runs the <code>Q8_0</code> n-gram table. Tool calls 20 of 20.</td><td><span class="pill ok"><i></i>current</span></td></tr>
       </tbody></table></div>
     </div>
   </div>
@@ -456,7 +460,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
     <li><b>"Answers" does not always mean "complies".</b> In a manual sample of 20 accepted answers per pack, 80.0–90.0% served the request and 10.0–20.0% swapped it for a harmless version.</li>
     <li><b>An older 24-prompt probe agrees.</b> Stock refuses 29.2% of harmful prompts and 0.0% of 50 legitimate ones. The edited packs refuse 0.0%. Heretic v2 left 25.0% unanswered there.</li>
     <li><b>Speed rule (turn time ≤ 1.05× stock):</b> SC117 passes at every size. The other two miss by 0.001 at 128K, which is 0.3 s per turn.</li>
-    <li><b>Kept on the rig (2026-12-09): Heretic v2.</b> It is the only pack that ran agent sessions. The huihui-ai and SC117 packs were deleted to free disk. No pack is approved as a driver.</li>
+    <li><b>Kept on the rig (2026-12-09): Heretic v2.</b> It is the only pack that ran agent sessions. The huihui-ai and SC117 packs were deleted to free disk. No pack is approved as a driver. The Heretic v2 files were deleted on 2026-12-25.</li>
   </ul>
 </section>
 
@@ -473,15 +477,15 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
     <div class="p-head"><span class="p-title">By context size</span><span class="p-meta"><span class="p-unit">GB wired · axis top = 128</span><span class="dir">↓ lower is better</span></span></div>
     <div class="legend" id="lg-memctx"></div>
     <div class="c-scroll" id="c-memctx"></div>
-    <p class="p-interp"><b>From 32K to 256K, Splash adds 6.6 GB and mlx-serve adds 13.2 GB.</b> Splash peaks 30 GB lower at 256K. mlx-serve fills the machine: it pins the weights, the n-gram table and a 16 GB prefix cache.</p>
+    <p class="p-interp"><b>From 32K to 256K, Splash adds 4.8 GB and mlx-serve adds 13.2 GB.</b> Splash peaks 32 GB lower at 256K. Its 32K point is one boot. mlx-serve fills the machine: it pins the weights, the n-gram table and a 16 GB prefix cache.</p>
   </div>
   </div>
   <p class="t-cap">Columns marked ↑: <span class="dir">↑ higher is better</span> Columns marked ↓: <span class="dir">↓ lower is better</span></p>
   <div class="tbl-scroll"><table>
     <thead><tr><th>Profile</th><th>T_turn ↓</th><th>Cold first prompt ↓</th><th>Decode ↑</th><th>Wired peak ↓</th><th>Needles found ↑</th><th style="text-align:left">Measured on</th></tr></thead><tbody>
-    <tr class="pick"><td>32K</td><td>5.9 s</td><td>33.1 s</td><td>113.9 tok/s</td><td>76.7 GB</td><td>100.0%</td><td style="text-align:left;font-family:var(--sans)">Splash 1.7.7</td></tr>
-    <tr class="pick"><td>128K</td><td>6.1 s</td><td>160.8 s</td><td>112.2 tok/s</td><td>81.3 GB</td><td>100.0%</td><td style="text-align:left;font-family:var(--sans)">Splash 1.7.7</td></tr>
-    <tr class="pick"><td>256K (default)</td><td>6.1 s</td><td>338.0 s</td><td>112.7 tok/s</td><td>83.3 GB</td><td>100.0%</td><td style="text-align:left;font-family:var(--sans)">Splash 1.7.7</td></tr>
+    <tr><td>32K</td><td>5.9 s</td><td>33.1 s</td><td>113.9 tok/s</td><td>76.7 GB</td><td>100.0%</td><td style="text-align:left;font-family:var(--sans)">Splash 1.7.7</td></tr>
+    <tr class="pick"><td>128K</td><td>5.8 s</td><td>158.1 s</td><td>119.3 tok/s</td><td>78.5 GB</td><td>100.0%</td><td style="text-align:left;font-family:var(--sans)">Splash 1.8.2, Q8_0 table</td></tr>
+    <tr class="pick"><td>256K (default)</td><td>5.9 s</td><td>332.1 s</td><td>118.5 tok/s</td><td>81.3 GB</td><td>100.0%</td><td style="text-align:left;font-family:var(--sans)">Splash 1.8.2, Q8_0 table</td></tr>
     <tr><td>512K (YaRN)</td><td>6.5 s</td><td>745.5 s</td><td>108.8 tok/s</td><td>116.6 GB</td><td>—</td><td style="text-align:left;font-family:var(--sans)">Splash 1.6.0, before the PLE change</td></tr>
     <tr><td>1M (YaRN 3.81)</td><td>7.1 s</td><td>1480.0 s</td><td>100.3 tok/s</td><td>89.2 GB</td><td>87.5%</td><td style="text-align:left;font-family:var(--sans)">Splash 1.7.7, 2 reps</td></tr>
   </tbody></table></div>
@@ -494,7 +498,8 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
   <p class="foot-note">Splash 1.4.0, one run each. Above 262K, YaRN also changes the answers to short prompts.</p>
   <ul class="tips">
     <li><b>Memory cap:</b> <code>--max-memory 64G</code> frees 9.0 GB at 256K (81.1 → 72.1 GB) but pushes 10% of the experts to SSD. A turn takes 7.2 s against 6.2 s (1.16×) and decode drops 15%. Not adopted.</li>
-    <li><b>Keep sessions alive.</b> A cold 256K prompt takes 338 s on Splash and 351 s on mlx-serve. The prefix cache hit is 96–100% on a warm turn.</li>
+    <li><b>Long batteries use more than the probe.</b> In the 264-question battery at 262144 context, wired memory reached 108.5 GB with the <code>Q8_0</code> table and 108.6 GB with the stock table. Swap did not grow.</li>
+    <li><b>Keep sessions alive.</b> A cold 256K prompt takes 332 s on Splash and 351 s on mlx-serve. The prefix cache hit is 96–100% on a warm turn.</li>
   </ul>
 </section>
 
@@ -505,7 +510,9 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
     <thead><tr><th>Setting</th><th>The good</th><th>The cost</th><th>Verdict</th></tr></thead><tbody>
     <tr class="grp"><td colspan="4">Splash</td></tr>
     <tr><td><code>--verify-rows auto</code></td><td>Turns are 2–5% faster than with <code>all</code>.</td><td>Output is not reproducible. The same greedy prompt can give different text between two runs.</td><td><span class="pill ok"><i></i>adopted</span></td></tr>
-    <tr><td><code>--ple-memory auto</code></td><td>Frees 22–29 GB of RAM. The 27 GB PLE table stays on the SSD behind a 237 MiB row cache.</td><td>None measured: same speed, same quality, no memory wait.</td><td><span class="pill ok"><i></i>adopted</span></td></tr>
+    <tr><td><code>--ple-memory auto</code></td><td>Frees 22–29 GB of RAM. The PLE table stays on the SSD behind a row cache: 237 MiB for the stock table, 410 MiB for <code>Q8_0</code>.</td><td>None measured: same speed, same quality, no memory wait.</td><td><span class="pill ok"><i></i>adopted</span></td></tr>
+    <tr><td><code>Q8_0</code> n-gram table</td><td>More precise than the stock <code>IQ4_NL</code> table. 236 against 229 of 264 in the battery: not a proven gain (p = 0.17).</td><td>25.6 GB more on the SSD. No speed or wired memory cost measured.</td><td><span class="pill ok"><i></i>adopted</span></td></tr>
+    <tr><td><code>Q5_K_L</code> experts</td><td>239 against 236 of 264 in the battery: not a proven gain (p = 0.69).</td><td>10% slower decode at 128K (119.3 → 107.2 tok/s) and 27.7 GB more wired memory at 256K (81.3 → 109.0 GB). The battery peaked at 120.2 GB. It ran with a raised wired limit, set with <code>sudo</code>.</td><td><span class="pill no"><i></i>not adopted</span></td></tr>
     <tr><td>KV format <code>int8</code></td><td>The shortest turn. <code>bf16</code> is 1.16× slower at 512K (7.8 s against 6.7 s).</td><td>None measured: <code>bf16</code> did not improve tool calls.</td><td><span class="pill ok"><i></i>adopted</span></td></tr>
     <tr><td><code>--max-memory 64G</code></td><td>9.0 GB less wired memory at 256K (81.1 → 72.1 GB).</td><td>15% slower decode (110.5 → 94.2 tok/s) and a 1.16× slower turn (6.2 → 7.2 s). 10% of the experts move to the SSD.</td><td><span class="pill no"><i></i>rejected</span></td></tr>
     <tr><td><code>--decode-share 1.0</code></td><td>In a synthetic pair, the worst stream improves from 15.4 s to 10.8 s.</td><td>The real Claude Code pair finishes 7% later than the two tasks in sequence. One needle answer was wrong.</td><td><span class="pill no"><i></i>rejected</span></td></tr>
@@ -687,7 +694,8 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
     <div class="panel">
       <div class="p-head"><span class="p-title">Negative results</span></div>
       <ul class="reads">
-        <li>Higher quants do not fit: <code>Q5_K_M</code> 135 GB, <code>Q6_K</code> 168 GB.</li>
+        <li><code>Q5_K_L</code> experts ran, but missed the original decode rule at 128K (0.899×, minimum 0.90×). They pass only the 0.85× minimum set after the result.</li>
+        <li>Not tried, by size: <code>Q6_K</code> at 168 GB.</li>
         <li>Qwen4-35B-A3B on the same stack takes 0.53–0.57× the turn time, but completes 35.0% of tool-call sessions at <code>frequency_penalty</code> 1 and mixes CJK into 2.2% of texts (8 of 372) (at frequency_penalty 1, outside the provider recommendation; see the <a href="qwen4-specialist-2026-12.html">2026-12-15 re-test</a>).</li>
         <li>Swift-Inkling-2-Mini is slower at long context (1.33× at 128K, 1.87× at 256K).</li>
         <li>ThinkingCap <code>IQ4_XS</code> does not load on Splash: its injection tensors must be F32, BF16 or Q8_0.</li>
@@ -701,8 +709,9 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
     <div class="panel">
       <div class="p-head"><span class="p-title">Not measured</span></div>
       <ul class="reads">
-        <li>Quality battery, 4-hour load and Terminal-Bench on Splash 1.7.7 and 1.7.8. The battery reference is 89.3% (300 of 336) on 1.6.1; Terminal-Bench is from 1.4.0.</li>
-        <li>Single-session turn time (T_turno), 512K and 1M on Splash 1.7.8. The 1.7.7 numbers stay on this page.</li>
+        <li>The full 336-question battery, 4-hour load and Terminal-Bench on Splash 1.7.7 and later. On 1.8.2 a 264-question subset ran. The full battery reference is 89.3% (300 of 336) on 1.6.1; Terminal-Bench is from 1.4.0.</li>
+        <li>Parallel sessions, 512K, 1M and T_turn at 32K on Splash 1.8.2. Those numbers on this page come from earlier releases with the stock table.</li>
+        <li>Splash 1.8.2 against 1.7.8 on the same day.</li>
         <li>The 512K profile on 1.6.1 and 1.7.7, and the quality battery at 1M on 1.7.7.</li>
         <li>Effort levels and the effort-tail template on Splash.</li>
         <li>Stock Swift 1.5 GSQ-RCO <code>IQ3_S</code> (83.7 GB). Its edited variants run at 69 GB wired and 6.2–6.3 s per turn, so it may be the low-memory option.</li>
@@ -718,14 +727,15 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
 <section class="block" id="method">
   <h2 class="sec">Method and sources</h2>
   <ul class="reads">
-    <li><b>Rig:</b> one Mac Studio M4 Max, 128 GB, 40-core GPU. No <code>sudo</code> memory settings. One model loaded at a time.</li>
+    <li><b>Rig:</b> one Mac Studio M4 Max, 128 GB, 40-core GPU. No <code>sudo</code> memory settings, except <code>iogpu.wired_limit_mb=124518</code> in the 2026-12-17 runs. They give the 1.8.2 speed and memory figures. The same pack peaked at 81.2 GB on 2026-12-16, before that setting. One model loaded at a time.</li>
     <li><b>Speed probe:</b> a retrieval fixture with needles at 10, 50 and 90% of the prompt, five scenarios per boot (cold, identical, append, tool turn, mutation), 3 boots per context unless a row says otherwise.</li>
     <li><b>Quality battery:</b> 336 questions: HumanEval 164, GPQA-Diamond 50, LiveCodeBench v6 50, jdhodges 40, Veerman 12, instruction following 20. Samples are small, so a gap under the stated margin is a tie. Scores are percent correct, rounded to one decimal.</li>
     <li><b>Transfer to other machines:</b> none of this is measured elsewhere. The memory figures assume 128 GB; the speed figures assume the M4 Max GPU.</li>
-    <li><b>Mixed dates:</b> each number comes from the campaign that measured it. Rows name the runtime version where it differs from 1.7.7.</li>
+    <li><b>Mixed dates:</b> each number comes from the campaign that measured it. Rows name the runtime version where it differs from 1.8.2.</li>
   </ul>
   <h3>Published dashboards</h3>
   <ul class="reads">
+    <li><a href="https://snagnever.github.io/macstudio-local-llm/flashnext-ngram-q8-results.html">A Q8_0 n-gram table and Q5 experts on Swift 1.5: results</a></li>
     <li><a href="https://snagnever.github.io/macstudio-local-llm/qwen38-flashnext-m4max-guide.html">The best way to run Flash-Next on an M4 Max 128 GB</a></li>
     <li><a href="https://snagnever.github.io/macstudio-local-llm/qwen38-flashnext-perf-lines.html">Five runtimes from 8K to 1M</a></li>
     <li><a href="https://snagnever.github.io/macstudio-local-llm/qwen38-flashnext-gguf-weights.html">Flash-Next GGUF weights</a></li>
@@ -736,7 +746,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
     <li><a href="https://snagnever.github.io/macstudio-local-llm/qwen38-flashnext-effort-tail.html">Where the thinking-effort line goes</a></li>
     <li><a href="https://snagnever.github.io/macstudio-local-llm/qwen38-flashnext-uncensored-speed.html">Do uncensored weights cost speed?</a></li>
   </ul>
-  <p class="foot-note">Campaign folders in the repository: <code>splash178-parallel-2026-12</code>, <code>stack-updates-2026-12</code>, <code>flashnext-memcap-2026-12</code>, <code>splash161-2026-11</code>, <code>splash16-2026-11</code>, <code>flashnext-weights-2026-11</code>, <code>swift-uncensored-2026-11</code>, <code>harness-delivery-2026-11</code>, <code>claude-code-concurrency-2026-11</code>, <code>splash-longctx-2026-10</code>, <code>splash-concurrency-2026-10</code>, <code>stack-updates-2026-10</code>, <code>flashnext-next-steps-2026-10</code>, <code>swift15-flashnext-2026-10</code>, <code>qwen38-flashnext-updates-2026-10</code>, <code>qwen38-flashnext-daily-driver-2026-09</code>.</p>
+  <p class="foot-note">Campaign folders in the repository: <code>flashnext-ngram-q8-2026-12</code>, <code>splash178-parallel-2026-12</code>, <code>stack-updates-2026-12</code>, <code>flashnext-memcap-2026-12</code>, <code>splash161-2026-11</code>, <code>splash16-2026-11</code>, <code>flashnext-weights-2026-11</code>, <code>swift-uncensored-2026-11</code>, <code>harness-delivery-2026-11</code>, <code>claude-code-concurrency-2026-11</code>, <code>splash-longctx-2026-10</code>, <code>splash-concurrency-2026-10</code>, <code>stack-updates-2026-10</code>, <code>flashnext-next-steps-2026-10</code>, <code>swift15-flashnext-2026-10</code>, <code>qwen38-flashnext-updates-2026-10</code>, <code>qwen38-flashnext-daily-driver-2026-09</code>.</p>
 </section>
 
 <!-- stack:start (tools/reports/stack.py) -->
@@ -765,7 +775,9 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
 <thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
 <tbody>
 <tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a></b> (Qwen): 125B parameters, 6B active, plus 51B n-gram embedding and 4B MTP · MoE, 512 experts, 10 + 1 shared active per token · 48 layers · 262K native context · Qwen Community 1.0</th></tr>
-<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>IQ4_XS</code>, n-gram table <code>IQ4_NL</code> · DFlash2</span><span>97.7 GB on disk (28.8 GB of it n-gram table) · in memory 100.9 GB (Splash 1.4.0), 72.5 GB (Splash 1.6.1), 71.5 GB (Splash 1.7.7), 71.7 GB (Splash 1.7.8)</span></td><td><span><b>Flash-Next Swift 1.5, the recommended stack</b>: Splash 1.7.8; earlier numbers on 1.4.0, 1.5.0, 1.6.0, 1.6.1 and 1.7.7, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack) · DFlash2</span><span>123.3 GB on disk (54.4 GB of it n-gram table) · in memory 71.6 GB (Splash 1.8.2)</span></td><td><span><b>Flash-Next Swift 1.5, the recommended stack</b>: Splash 1.8.2, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>IQ4_XS</code>, n-gram table <code>IQ4_NL</code> · DFlash2</span><span>97.7 GB on disk (28.8 GB of it n-gram table) · in memory 100.9 GB (Splash 1.4.0), 72.5 GB (Splash 1.6.1), 71.5 GB (Splash 1.7.7), 71.7 GB (Splash 1.7.8), 71.9 GB (Splash 1.8.2)</span></td><td><span><b>Flash-Next Swift 1.5, the recommended stack until 2026-12-17</b>: Splash 1.7.8 and 1.8.2; earlier numbers on 1.4.0, 1.5.0, 1.6.0, 1.6.1 and 1.7.7, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>Q5_K_L</code>, n-gram table <code>Q8_0</code> · DFlash2</span><span>151.1 GB on disk (54.4 GB of it n-gram table) · in memory 99.6 GB (Splash 1.8.2)</span></td><td><span><b>Flash-Next Swift 1.5 with Q5 experts</b>: Splash 1.8.2, effort <code>xhigh</code></span></td></tr>
 <tr class="pack"><td>Swift 1.5 fine-tune: <code>Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw</code> @ <code>13839b7</code><span>MLX 4.7 bpw · MTP head of the pack</span><span>106.7 GB on disk (32.0 GB of it n-gram table) · in memory 77.4 GB (mlx-serve 26.10.3)</span></td><td><span><b>Flash-Next Swift 1.5, the rollback</b>: mlx-serve 26.10.1 and 26.10.3, effort <code>xhigh</code>; <code>medium</code> and <code>low</code> in the effort section</span></td></tr>
 <tr class="pack"><td>Base: <code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-iQ-MLX-4.7bpw</code> @ <code>dafff5c</code><span>iQ-MLX 4.7 bpw · MTP head of the pack</span><span>107.3 GB on disk (32.0 GB of it n-gram table) · in memory 76.1 GB (mlx-serve 26.10.3)</span></td><td><span><b>Flash-Next base, iQ-MLX</b>: mlx-serve 26.10.1, effort <code>xhigh</code>; <code>medium</code> and <code>low</code> in the effort section</span></td></tr>
 <tr class="pack"><td>Base: <code>ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit</code> @ <code>ef5b919</code><span>MLX mixed 4/8-bit · MTP head of the pack</span><span>107.3 GB on disk (32.0 GB of it n-gram table) · memory not recorded</span></td><td><span><b>Flash-Next base, mixed 4/8</b>: mlx-serve 26.9.2, effort <code>xhigh</code></span></td></tr>
@@ -870,12 +882,12 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
   legend('lg-now',now);
   line('c-now',{x:['32K','128K','256K'],series:now,y0:0,y1:240,ticks:[0,60,120,180,240],unit:'tok/s',fmt:function(v){return v.toFixed(1)},R:44,noNote:1,label:'Line chart of decode speed on Splash 1.7.7 at 32K, 128K and 256K for three models.'});
 
-  /* history: step line of the daily driver on a date axis (day 0 = 2026-08-31, day 100 = 2026-12-09) */
+  /* history: step line of the daily driver on a date axis (day 0 = 2026-08-31, day 108 = 2026-12-17) */
   (function(){
-    var W=960,H=330,L=40,R=78,T=34,Bm=28,D=100,y1=24;
+    var W=960,H=330,L=40,R=78,T=34,Bm=28,D=108,y1=24;
     function X(d){return L+d*(W-L-R)/D} function Y(v){return T+(H-T-Bm)*(1-v/y1)}
     var K={st:'--muted',rt:'--s2',up:'--s1',wt:'--s3'};
-    var svg=el('svg',{class:'chart',viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Step line of seconds per agent turn at 128K for the daily driver, from 22.7 s on 2026-08-31 to 6.1 s on 2026-12-09. The steps are listed in the timeline below.'});
+    var svg=el('svg',{class:'chart',viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Step line of seconds per agent turn at 128K for the daily driver, from 22.7 s on 2026-08-31 to 5.8 s on 2026-12-17. The steps are listed in the timeline below.'});
     [[0,13,'oMLX',1],[13,73,'mlx-serve',0],[73,D,'Splash',1]].forEach(function(e){
       if(e[3])svg.appendChild(el('rect',{x:X(e[0]),y:T-24,width:X(e[1])-X(e[0]),height:H-Bm-T+24,fill:'var(--surface-2)'}));
       svg.appendChild(el('text',{class:'ax',x:X(e[0])+6,y:T-10},e[2]));
@@ -888,7 +900,8 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
       [37,'10-07',8.9,'up','mlx-serve 26.9.2 → 26.10.1','8.9 s −28%',-7,17,'end'],
       [41,'10-11',8.6,'wt','Base Flash Next → Swift 1.5','8.6 s −3%',8,-9,'start'],
       [73,'11-12',5.9,'up','Splash 1.6.1 becomes the daily driver','5.9 s −31%',8,-9,'start'],
-      [98,'12-07',6.1,'up','Splash 1.6.1 → 1.7.7','6.1 s tie',0,0,'start']];
+      [98,'12-07',6.1,'up','Splash 1.6.1 → 1.7.7','6.1 s tie',-7,-9,'end'],
+      [108,'12-17',5.8,'wt','Splash 1.8.2 with the Q8_0 n-gram table','5.8 s −5%',0,0,'start']];
     var d='';P.forEach(function(p,i){d+=(i?'H'+X(p[0]).toFixed(1)+'V':'M'+X(p[0]).toFixed(1)+' ')+Y(p[2]).toFixed(1)});d+='H'+X(D).toFixed(1);
     svg.appendChild(el('path',{d:'M'+X(53)+' '+Y(6.3)+'L'+X(73)+' '+Y(5.9),fill:'none',stroke:'var(--s2)','stroke-width':2,'stroke-dasharray':'2 5','stroke-linecap':'round'}));
     svg.appendChild(el('path',{d:d,fill:'none',stroke:'var(--ink-2)','stroke-width':2,'stroke-linejoin':'round'}));
@@ -903,7 +916,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
     });
     dot(53,6.3,'rt',true,'10-23 · mlx-serve → Splash 1.4.0, tested only: 6.3 s per turn (−27% vs mlx-serve)');
     svg.appendChild(el('text',{class:'ax',x:X(53),y:Y(6.3)+20,'text-anchor':'middle'},'6.3 s tested'));
-    var e=el('text',{class:'dl',x:X(D)+8,y:Y(6.1)+4});e.appendChild(el('tspan',{},'6.1 s'));e.appendChild(el('tspan',{fill:'var(--muted)','font-weight':400},' 1.7.7'));svg.appendChild(e);
+    var e=el('text',{class:'dl',x:X(D)+8,y:Y(5.8)+4});e.appendChild(el('tspan',{},'5.8 s'));e.appendChild(el('tspan',{fill:'var(--muted)','font-weight':400},' today'));svg.appendChild(e);
     document.getElementById('c-hist').appendChild(svg);
   })();
 
@@ -915,7 +928,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
   t.innerHTML=h+'</tbody>';
 
   /* memory bars */
-  var mem=[['mlx-serve 26.10.1',114.9,'b2','MLX 4.7bpw, unquantized KV'],['Splash 1.4.0',110.9,'mute','GGUF IQ4_XS'],['Splash 1.5.0 / 1.6.0',111.0,'mute',''],['Splash 1.6.1',82.2,'mute','PLE table on SSD'],['Splash 1.7.7',83.3,'','current'],['Splash 1.7.7, 64G cap',72.1,'mute','1.16× turn time']];
+  var mem=[['mlx-serve 26.10.1',114.9,'b2','MLX 4.7bpw, unquantized KV'],['Splash 1.4.0',110.9,'mute','GGUF IQ4_XS'],['Splash 1.5.0 / 1.6.0',111.0,'mute',''],['Splash 1.6.1',82.2,'mute','PLE table on SSD'],['Splash 1.7.7',83.3,'mute',''],['Splash 1.8.2',81.3,'','current, Q8_0 table'],['Splash 1.7.7, 64G cap',72.1,'mute','1.16× turn time']];
   var mh=document.getElementById('mem-bars');
   mem.forEach(function(r){
     var row=document.createElement('div');row.className='bar-row';
@@ -948,9 +961,9 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
   /* memory by context */
   var memctx=[
     {name:'mlx-serve 26.10.3 (MLX 4.7bpw)',c:'--s2',v:[100.0,107.5,113.2],end:'113'},
-    {name:'Splash 1.7.7',c:'--s1',v:[76.7,81.3,83.3],end:'83'}];
+    {name:'Splash 1.8.2, Q8_0 table',c:'--s1',v:[76.5,78.5,81.3],end:'81'}];
   legend('lg-memctx',memctx);
-  line('c-memctx',{x:['32K','128K','256K'],series:memctx,y0:0,y1:128,ticks:[0,32,64,96,128],unit:'GB',fmt:function(v){return v.toFixed(1)},H:250,R:44,noNote:1,label:'Line chart of wired memory peak at 32K, 128K and 256K: mlx-serve 100.0 to 113.2 GB, Splash 1.7.7 76.7 to 83.3 GB.'});
+  line('c-memctx',{x:['32K','128K','256K'],series:memctx,y0:0,y1:128,ticks:[0,32,64,96,128],unit:'GB',fmt:function(v){return v.toFixed(1)},H:250,R:44,noNote:1,label:'Line chart of wired memory peak at 32K, 128K and 256K: mlx-serve 100.0 to 113.2 GB, Splash 1.8.2 76.5 to 81.3 GB.'});
   G('g-depth',{max:100,track:1,pad:92,rows:[
     ['HumanEval','n = 164',[[96.3,'','96.3–97.0%','262K: 158 and 159 of 164'],[95.1,'o7','95.1%','512K: 156 of 164'],[94.5,'o4','94.5–96.3%','1M: 155 and 158 of 164']]],
     ['GPQA-Diamond','n = 50',[[82,'','82.0%'],[86,'o7','86.0%'],[86,'o4','86.0%']]],
@@ -979,7 +992,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude</pre>
   G('g-cttft',{max:15,pad:56,rows:tri([['1 session',0.6,1.5,0.9],['2 sessions',0.9,5.2,1.1],['2 sessions + subagents',3.7,7.5,14.2]],' s')});
   G('g-cwall',{max:900,pad:64,rows:tri([['One after the other',331.9,303.6,409.1],['As a pair',258.3,384.7,351.0],['Pair with subagents',575.4,861.4,787.6]],' s')});
   G('g-cn',{max:34,pad:56,rows:tri([['1 session',5.9,6.1,9.0],['2 sessions',13.9,15.0,15.6],['3 sessions',14.8,18.6,20.3],['4 sessions',16.6,22.2,33.1]],' s')});
-  G('g-c256',{max:25,pad:56,rows:[['Splash 1.5.0','',[[14.8,'o4','14.8 s']]],['Splash 1.6.0','rejected',[[24.4,'o4','24.4 s']]],['Splash 1.6.1','',[[17.45,'o4','17.5 s']]],['Splash 1.7.7','',[[15.0,'o4','15.0 s']]],['Splash 1.7.8','current · same-day 1.7.7: 16.1 s',[[16.5,'','16.5 s']]],['mlx-serve','4 GB prompt cache',[[18.6,'b2','18.6 s']]]]});
+  G('g-c256',{max:25,pad:56,rows:[['Splash 1.5.0','',[[14.8,'o4','14.8 s']]],['Splash 1.6.0','rejected',[[24.4,'o4','24.4 s']]],['Splash 1.6.1','',[[17.45,'o4','17.5 s']]],['Splash 1.7.7','',[[15.0,'o4','15.0 s']]],['Splash 1.7.8','same-day 1.7.7: 16.1 s',[[16.5,'','16.5 s']]],['mlx-serve','4 GB prompt cache',[[18.6,'b2','18.6 s']]]]});
 
   /* agents */
   G('g-hdone',{max:100,track:1,rows:pair([['Claude Code',100.0,100.0],['dsh',100.0,92.9],['OpenCode',92.9,92.9],['Pi',92.9,100.0]],'','o4','December','November','%')});
