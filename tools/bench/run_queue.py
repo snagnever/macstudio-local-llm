@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Run the lines of a queue file one at a time, and go on where it stopped. Python 3.9 (the rig's) and no dependency.
+
+usage: run_queue.py --campaign DIR QUEUE_FILE [--dry-run]
+       [--idle-min 10] [--gap-s 120] [--disk-min 150] [--swap-max 2] [--wired-max 118] [--at-end COMMAND]
+
+A line of the file is "<phase> <id> <command>", and # starts a comment line. The command runs with bash in DIR and must stop
+its own server: with_server.py does. Its output goes to logs/lines/<phase>-<id>.log and its exit code to
+logs/done/<phase>-<id>. A line with that file does not run again: delete the file to repeat the line. A failed line does not
+stop the queue.
+
+Before each line: no model server may run, and the guard of rig_state.py must pass. Before each phase: also the idle gate,
+--idle-min minutes and a cool GPU. If one of them fails, the queue stops, and the line stays pending.
+touch logs/STOP ends the queue after the current line. Remove the file and start the queue again to continue.
+--at-end runs a command when the queue ends for any reason, and leaves it running, for example the start of a service that
+you stopped before the queue. Its output goes to logs/at-end.log.
+
+The queue does not stop a model that someone else started. Unload it in the model panel before you start the queue.
+The last line is "QUEUE: done" (exit 0, or 1 when a line failed) or "QUEUE: stopped" (exit 75).
+Exit 64 usage, 65 bad queue file.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import rig_state
+from with_server import log, stop_tree
+
+LINE_STOP_S = 120  # with_server.py needs up to 70 s to end its server
+
+
+class BadQueue(Exception):
+    pass
+
+
+def read_queue(path: Path) -> list[tuple[str, str, str]]:
+    lines, seen = [], set()
+    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        parts = raw.split(None, 2)
+        if len(parts) != 3 or not all(re.fullmatch(r"[A-Za-z0-9._-]+", p) for p in parts[:2]):
+            raise BadQueue(f"line {number} of {path} is not <phase> <id> <command>")
+        name = f"{parts[0]}-{parts[1]}"
+        if name in seen:
+            raise BadQueue(f"line {number} of {path}: {name} is there twice")
+        seen.add(name)
+        lines.append((parts[0], name, parts[2]))
+    return lines
+
+
+def may_start(args: argparse.Namespace, logs: Path, new_phase: bool) -> bool:
+    if rig_state.check(8585) != 0:
+        return False
+    if new_phase and args.idle_min > 0 and rig_state.idle(args.idle_min, 50, 82, 30) != 0:
+        return False
+    return rig_state.guard(logs, args.disk_min, args.swap_max, args.wired_max) == 0
+
+
+def run_line(command: str, campaign: Path, output: Path) -> int:
+    with output.open("w") as f:
+        child = subprocess.Popen(["bash", "-c", command], cwd=campaign, stdin=subprocess.DEVNULL, stdout=f,
+                                 stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            return child.wait()
+        finally:
+            if child.returncode is None:  # a signal ended the wait
+                stop_tree(child, LINE_STOP_S)
+
+
+def run_lines(args: argparse.Namespace, lines: list[tuple[str, str, str]], logs: Path) -> bool:
+    """True when every line has its exit code."""
+    last_phase, ran = None, False
+    for phase, name, command in lines:
+        mark = logs / "done" / name
+        if mark.exists():
+            continue
+        if ran:
+            time.sleep(args.gap_s)
+        if (logs / "STOP").exists():
+            log("STOP file found")
+            return False
+        if not may_start(args, logs, phase != last_phase):
+            return False
+        last_phase, ran = phase, True
+        log(f"start {name}")
+        start = time.monotonic()
+        code = run_line(command, args.campaign, logs / "lines" / f"{name}.log")
+        mark.write_text(f"{code}\n")
+        log(f"end {name} exit={code} time={time.monotonic() - start:.0f}s")
+    return True
+
+
+def at_end(command: str, args: argparse.Namespace, logs: Path) -> None:
+    log(f"at the end: {command}")
+    with (logs / "at-end.log").open("w") as f:
+        child = subprocess.Popen(["bash", "-c", command], cwd=args.campaign, stdin=subprocess.DEVNULL, stdout=f,
+                                 stderr=subprocess.STDOUT, start_new_session=True)
+    try:
+        code = child.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        log(f"it runs as process {child.pid}")
+        return
+    log(f"it ended with exit {code}")
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("queue_file", type=Path)
+    parser.add_argument("--campaign", type=Path, required=True)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--idle-min", type=float, default=10)
+    parser.add_argument("--gap-s", type=float, default=120)
+    parser.add_argument("--disk-min", type=float, default=150)
+    parser.add_argument("--swap-max", type=float, default=2)
+    parser.add_argument("--wired-max", type=float, default=118)
+    parser.add_argument("--at-end")
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as stop:
+        return 64 if stop.code else 0
+    args.campaign = args.campaign.resolve()
+    logs = args.campaign / "logs"
+    try:
+        lines = read_queue(args.queue_file)
+    except (BadQueue, OSError) as error:
+        print(f"run_queue: {error}", file=sys.stderr)
+        return 65
+    if args.dry_run:
+        for _, name, command in lines:
+            print("finished" if (logs / "done" / name).exists() else "pending ", name, command)
+        return 0
+    if not args.campaign.is_dir():
+        print(f"run_queue: no such folder: {args.campaign}", file=sys.stderr)
+        return 64
+    for folder in ("done", "lines"):
+        (logs / folder).mkdir(parents=True, exist_ok=True)
+
+    def end(number, _frame):
+        raise SystemExit(128 + number)
+
+    for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+        signal.signal(number, end)
+    finished = False
+    try:
+        finished = run_lines(args, lines, logs)
+    except SystemExit as stop:
+        log(f"signal {stop.code - 128}")
+    except Exception as error:  # the command of --at-end must run after any failure
+        log(f"error: {error!r}")
+    finally:
+        if args.at_end:
+            at_end(args.at_end, args, logs)
+    failed = [name for _, name, _ in lines
+              if (logs / "done" / name).exists() and (logs / "done" / name).read_text().strip() != "0"]
+    if failed:
+        log(f"{len(failed)} of {len(lines)} lines failed: {' '.join(failed)}")
+    print(f"QUEUE: {'done' if finished else 'stopped'}", flush=True)
+    return (1 if failed else 0) if finished else rig_state.EXIT_NOT_READY
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

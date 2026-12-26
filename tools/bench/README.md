@@ -1,0 +1,116 @@
+# Tools of a campaign on the rig
+
+They start one model server, measure it, stop it, and go on to the next arm. They know no model and no arm: each campaign writes
+its own. They run with the `python3` of macOS on the rig and need no package, except the probe with `--tokenizer-path`.
+
+| Script | Use |
+|---|---|
+| [`with_server.py`](with_server.py) | start one server, run one command against it, stop it. Records the memory, the times and the exit code |
+| [`run_queue.py`](run_queue.py) | run the lines of a queue file one at a time, and go on where it stopped |
+| [`rig_state.py`](rig_state.py) | `check`: does a model run? `idle`: is the GPU cool and the memory free? `guard`: must the campaign stop? |
+| [`probe/cache_probe.py`](probe/cache_probe.py) | turn time, prefix cache and decode speed, at a context size |
+| [`probe/tool_loop.py`](probe/tool_loop.py) | one session of tool calls, with a verdict |
+| [`install_engine.sh`](install_engine.sh) | install one version of Splash, mlx-serve, llama.cpp or oMLX beside the others |
+| `probe/fixtures.py`, `probe/metrics.py`, `probe/sse_client.py` | parts of the probe; do not run them |
+
+The text at the start of each file has its options and its exit codes.
+
+## Write a campaign
+
+1. **Manifest and plan.** `uv run tools/campaigns/campaign.py new` (the `campaign-manifest` skill). Write the rules of the
+   decision in `plan.md` before the first run.
+2. **Arms.** One script of the campaign has the arms: the engine, the weights and the flags of each one. An example is below.
+3. **Queue.** A text file with one line per run. The order of the arms is in this file, for example `a b b a a b`.
+
+   ```text
+   # <phase> <id> <command>
+   e1 s182-1 bash scripts/run-arm.sh s182 131072 1
+   e1 s192-1 bash scripts/run-arm.sh s192 131072 1
+   ```
+
+4. **Test it without the rig.** `run-arm.sh ... --print` shows the server command and starts nothing. `run_queue.py --dry-run`
+   lists the lines. Compare the commands of two arms: only what you test may differ.
+5. **Get the rig.** Follow [Share the rig](../../AGENTS.md#share-the-rig): unload the model in the panel and lock the panel.
+6. **Run** in the worktree of the campaign on the rig:
+
+   ```bash
+   python3 tools/bench/run_queue.py --campaign bench/<campaign> bench/<campaign>/scripts/queue.txt
+   ```
+
+7. **Give the rig back.** Unlock the panel and load the driver there. A driver that a script starts does not show in the panel.
+
+### Example of an arm script
+
+`bench/<campaign>/scripts/run-arm.sh`, for two versions of Splash:
+
+```bash
+#!/usr/bin/env bash
+# usage: run-arm.sh <s182|s192> <context> <boot> [options of with_server.py, for example --print]
+set -euo pipefail
+CAMPAIGN="$(cd "$(dirname "$0")/.." && pwd)"
+export TOOLS="$CAMPAIGN/../../tools/bench" ARM="$1" CTX="$2"; BOOT="$3"; shift 3
+case "$ARM" in
+  s182) export VERSION=1.8.2 ;;
+  s192) export VERSION=1.9.2 ;;
+  *) echo "unknown arm: $ARM" >&2; exit 64 ;;
+esac
+export REVISION=0142554c963a8653912c0c8283f05f13f63653f3
+SPLASH="$HOME/.local/opt/qwen38/splash-v$VERSION/bin/splash"
+# In single quotes: with_server.py sets BASE_URL, MODEL_ID, NAME and OUT when the server is ready.
+PROBE='python3 "$TOOLS/probe/cache_probe.py" --base-url "$BASE_URL" --model "$MODEL_ID" --output "$OUT" --session-id "$NAME" \
+  --arm "$ARM" --context "$CTX" --runtime splash --runtime-revision "$VERSION" --model-revision "$REVISION" \
+  --temperature 1.0 --reasoning-effort xhigh --scenarios cold,identical,append,tool_turn --cache-enabled --mtp-enabled'
+exec python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$ARM-$CTX-b$BOOT" --port 8585 \
+  --expect-version "$VERSION" --status-path /status --run "$PROBE" "$@" -- \
+  "$SPLASH" serve --model ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS --revision "$REVISION" --port 8585 \
+  --max-context 262144 --idle-release off --language-only --no-webui --offline --served-model-name flashnext
+```
+
+## Rules that the tools keep
+
+- **They stop only what they started.** If another model runs, `with_server.py` and the queue end and change nothing. Ask the
+  person or the session that has the rig.
+- **One command, one server.** A server that crashes, a signal or a failed probe also ends the server and records the run.
+- **A new start continues.** The queue skips each line that has an exit code in `logs/done/`. Delete that file to repeat a line.
+- **Results are not mixed.** A second run with the same name moves the older `results/<name>.jsonl` to `logs/`.
+
+## What a run records
+
+- `results/runs.jsonl`: one line per run, with the commands, the commit of the tools, the times, the memory and the exit code.
+  `tools_changed` is true when `tools/` had changes that were not committed. **Never put a key in a command:** this file is public.
+- `results/<name>.jsonl`: the records of your command, with the peak of wired memory (`ram_peak_gb`) and the swap growth of the
+  run in each one. Each record needs the times and the tokens of [AGENTS.md](../../AGENTS.md#where-does-a-new-file-go). The two
+  probes write them.
+- `logs/<name>-mem.jsonl`: a memory sample every 5 s. `tools/reports/memory_after_load.py` reads it for the "Memory" of a pack.
+- `logs/<name>-status.jsonl`: the page of `--status-path`, not changed, so a new version of the page loses no field.
+
+`compute_hours` of a campaign that uses these tools includes the load of the model, because `runs.jsonl` has the whole run.
+
+## Code from other places
+
+- `install_engine.sh` checks a download against the SHA-256 that GitHub publishes, so a changed release is not seen. Write the
+  hash in the plan of the campaign, and give it in `INSTALL_EXPECTED_SHA256` for each later installation. For oMLX, which is source code, it needs the commit that you reviewed.
+- `cache_probe.py --tokenizer-path` does not run the Python code of a model folder. `--trust-remote-code` permits it.
+
+## Limits
+
+- **Not tested with a real model yet.** The tests use a small server and fake memory commands. Do a short run at 32K before a
+  long queue, and compare the memory peak with `macmon`.
+- **Splash 1.9:** its `timings.prompt_n` does not count the cached tokens; the total is `prompt_n + cache_n`. The probe does not
+  read `timings`: it reads `usage.prompt_tokens` and the cached tokens of `usage`. Check the first record of a new version: the
+  `prompt_tokens` of `identical` must be near the context size.
+- A server that needs another ready check than `/v1/models`, such as NemoChonk on oMLX, which loads the weights with the first
+  request, needs a `--ready-check` that sends one short request.
+- An engine can keep a prefix cache on disk between two starts, as mlx-serve does in `~/.mlx-serve/kv-cache`. Then `cold` is not
+  cold. The arm script must give each run an empty cache folder, or a flag that turns the cache on disk off.
+- When a launcher of `~/rig-drivers/` is the server command, leave out `--expect-version`: the launcher checks its engine. If a
+  server lists more than one model name, give `--model-id`.
+- `install_engine.sh` has no recipe for Sushi, MTPLX or mlx-dspark. Add one with the first campaign that needs it.
+
+## Older campaigns
+
+The closed campaigns keep their own versions: `run-candidate.sh`, `idle-gate.sh`, `queue.sh`, `install-runtime.sh`,
+`mem-sampler.sh` and the probe of `qwen3.8-prefix-cache`. Do not use those in a new campaign, and do not change them. The probe
+here sends the same requests as the older one. It also records `completion_tokens`, and `--min-p` and `PROBE_TIMEOUT_S` replace the
+variables `QWEN38_PROBE_MIN_P` and `QWEN38_PROBE_TIMEOUT_S`. The wired memory is the same
+measure as before. `free_gb` is not: it was the unused pages only, and it is now all the memory that a new process can get.

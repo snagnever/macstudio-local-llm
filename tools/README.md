@@ -48,6 +48,11 @@ The CI runs the same five commands. The secret scan is in the [main README](../R
 | `rig_weights_check.py` | compare the weights on the rig with their records; it deletes nothing |
 | `rig-weights.tsv` | the record of each weight outside the drivers |
 
+## Campaigns on the rig: `bench/`
+
+[`bench/`](bench/README.md) starts a model server, measures it, stops it, and runs a queue of such runs. Its README tells how to
+write a campaign. Do not write a new wrapper, queue, memory sampler or speed probe.
+
 ## Benchmark runner
 
 [`local-llm-bench-m4-32gb/`](local-llm-bench-m4-32gb/README.md) runs and grades the knowledge, code and tool-calling tests.
