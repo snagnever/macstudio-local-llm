@@ -15,8 +15,8 @@ FIXTURES = HERE / "fixtures"
 TEMPLATE = (HERE.parent / "template.html").read_text(encoding="utf-8")
 REPO = HERE.parents[2]
 
-DOM_IDS = ("q", "toggles", "active", "filters", "f-closed",
-           "view-table", "view-kanban", "view-timeline")
+DOM_IDS = ("q", "toggles", "active", "pop", "f-closed",
+           "view-table", "view-kanban", "view-timeline", "view-next", "waiting", "waitingToggle")
 
 
 @pytest.fixture(scope="module")
@@ -44,7 +44,7 @@ def test_page_embeds_parsable_json(page):
 def test_page_has_controls_tabs_and_panels(page):
     for dom_id in DOM_IDS:
         assert f'id="{dom_id}"' in page, dom_id
-    for tab in ("table", "kanban", "timeline"):
+    for tab in ("table", "kanban", "timeline", "next"):
         assert f'data-tab="{tab}"' in page, tab
 
 
@@ -217,10 +217,21 @@ def test_table_view_lists_backlog_ideas(page):
     assert "No campaign or idea matches the filters." in page
 
 
+def _js_const(name: str) -> str:
+    m = re.search(rf"^const {name} = .*?;(?: *//.*)?$", TEMPLATE, re.S | re.M)
+    assert m, f"const {name} not found in template"
+    return m.group(0)
+
+
+def _period_source() -> str:
+    return "\n".join([_js_const("PERIODS"), _js_const("LIVE"), _js_function("periodRange"), _js_function("activeSpan")])
+
+
 def _filter_source(state: dict) -> str:
     fields = re.search(r"^const FACET_FIELDS = .*?;$", TEMPLATE, re.M).group(0)
-    empty = {"q": "", "status": [], "track": [], "topic": [], "model": [], "runtime": []}
-    return "\n".join([fields, f"const state = {json.dumps({**empty, **state})};",
+    empty = {"q": "", "status": [], "track": [], "topic": [], "model": [], "runtime": [], "period": ""}
+    return "\n".join([fields, _period_source(), 'const todayIso = () => "2026-12-26";',
+                      f"const state = {json.dumps({**empty, **state})};",
                       _js_function("facetValues"), _js_function("plain"), _js_function("matches")])
 
 
@@ -275,23 +286,36 @@ console.log(JSON.stringify([optionCounts(items, "topic"), optionCounts(items, "s
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-def test_long_lists_show_the_first_useful_options_and_every_selected_one():
-    script = _js_function("visibleOptions") + """
-const all = ["a", "b", "c", "d", "e"], counts = {b: 1, c: 2, d: 1};
-console.log(JSON.stringify([visibleOptions(all, [], counts, 2, false), visibleOptions(all, ["e"], counts, 2, false),
-  visibleOptions(all, [], counts, 2, true)]));
+def test_dropdown_puts_the_options_with_results_first():
+    script = _js_function("dropdownOrder") + """
+const all = ["a", "b", "c", "d", "e"], counts = {b: 1, d: 3};
+console.log(JSON.stringify([dropdownOrder(all, [], counts), dropdownOrder(all, ["e"], counts)]));
 """
-    # An option with no result does not take a place in the closed list, unless it is selected.
-    assert _run_node(script) == [["b", "c"], ["b", "c", "e"], ["a", "b", "c", "d", "e"]]
+    # The largest count is first. A selected option stays with them when the other filters leave it with no result.
+    assert _run_node(script) == [["d", "b", "a", "c", "e"], ["d", "b", "e", "a", "c"]]
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-def test_each_filter_opens_and_closes_without_the_others():
-    script = _js_function("withToggled") + """
-const open = ["status", "topic"];
-console.log(JSON.stringify([withToggled(open, "model"), withToggled(open, "status"), withToggled([], "track"), open]));
+@pytest.mark.parametrize("text, found", [
+    ("", ["splash-1.8.2", "splash-1.9.2", "llama.cpp-b11609"]),
+    ("splash 1.9", ["splash-1.9.2"]),
+    ("1.8 SPLASH", ["splash-1.8.2"]),
+    ("vllm", []),
+])
+def test_dropdown_search_finds_options(text, found):
+    script = _js_function("plain") + "\n" + _js_function("optionsFound") + f"""
+console.log(JSON.stringify(optionsFound(["splash-1.8.2", "splash-1.9.2", "llama.cpp-b11609"], {json.dumps(text)})));
 """
-    assert _run_node(script) == [["status", "topic", "model"], ["topic"], ["track"], ["status", "topic"]]
+    assert _run_node(script) == found
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_a_click_on_an_option_changes_only_that_option():
+    script = _js_function("withToggled") + """
+const on = ["done", "idea"];
+console.log(JSON.stringify([withToggled(on, "running"), withToggled(on, "done"), withToggled([], "idea"), on]));
+"""
+    assert _run_node(script) == [["done", "idea", "running"], ["idea"], ["idea"], ["done", "idea"]]
 
 
 def test_every_status_has_its_own_color():
@@ -317,9 +341,142 @@ def test_topics_show_in_the_table_and_on_the_kanban_cards(page):
     assert "topicTags(c.topics, true)" in page and "topicTags(item.topics, false)" in page
 
 
-def test_filters_are_lists_of_buttons_not_dropdowns(page):
-    assert "<select" not in page
-    assert '"aria-pressed":String(on)' in page
+def test_every_filter_is_a_dropdown_in_the_bar(page):
+    # The same panel for all: checkboxes for the values, and one choice for the period and the order.
+    assert "<select" not in page and 'type:"checkbox"' in _js_function("checkRow")
+    assert 'type:"radio"' in _js_function("radioRow")
+    assert 'const PANELS = FACETS.concat("period", "sort");' in page
+    assert 'id="lists"' not in page
+
+
+def test_the_filter_data_sits_with_the_filters_above_the_tabs(page):
+    order = [page.index(f'id="{i}"') for i in ("q", "toggles", "pop", "kpiToggle", "active", "kpis")]
+    assert order == sorted(order)
+    assert order[-1] < page.index('role="tablist"') < page.index('id="view-table"')
+
+
+def test_the_filters_share_one_row_under_the_search_when_the_bar_is_short_of_space():
+    medium = TEMPLATE[TEMPLATE.index("@media (max-width:1200px)"):TEMPLATE.index("@media (max-width:700px)")]
+    assert ".toggles{display:contents}" in medium
+    # The search and the sort are first, then a line break, then the filters.
+    assert re.search(r"\.controls::after\{[^}]*order:1; flex-basis:100%", medium)
+    assert "button.toggle{order:2}" in medium and 'button.toggle[data-toggle="sort"]{order:0' in medium
+
+
+def test_narrow_screens_open_the_panel_at_the_bottom():
+    narrow = TEMPLATE[TEMPLATE.index("@media (max-width:700px)"):]
+    assert re.search(r"\.pop\{position:fixed;[^}]*bottom:0", narrow)
+    assert "position:absolute" in _css_rule(".pop")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.parametrize("period, expected", [
+    ("this-month", ["2026-12-01", "2026-12-31"]),
+    ("last-month", ["2026-11-01", "2026-11-30"]),
+    ("3m", ["2026-10-01", "2026-12-31"]),
+    ("6m", ["2026-07-01", "2026-12-31"]),
+    ("12m", ["2026-01-01", "2026-12-31"]),
+])
+def test_periods_are_calendar_months(period, expected):
+    script = _period_source() + f"""
+console.log(JSON.stringify(periodRange({json.dumps(period)}, "2026-12-26")));
+"""
+    assert _run_node(script) == expected
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_periods_cross_the_year():
+    script = _period_source() + """
+console.log(JSON.stringify([periodRange("last-month", "2027-01-31"), periodRange("3m", "2027-02-28"), periodRange("", "2027-01-31")]));
+"""
+    assert _run_node(script) == [["2026-12-01", "2026-12-31"], ["2026-12-01", "2027-02-28"], None]
+
+
+PERIOD_ITEMS = [
+    {"id": "nov-dec", "title": "x", "status": "done", "started": "2026-11-20", "finished": "2026-12-02"},
+    {"id": "nov", "title": "x", "status": "done", "started": "2026-11-03", "finished": "2026-11-04"},
+    {"id": "running", "title": "x", "status": "running", "started": "2026-10-30", "finished": None},
+    {"id": "abandoned", "title": "x", "status": "abandoned", "started": "2026-10-30", "finished": None},
+    {"id": "idea", "title": "x", "status": "idea", "created": "2026-12-20"},
+]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.parametrize("period, found", [
+    ("", ["nov-dec", "nov", "running", "abandoned", "idea"]),
+    ("this-month", ["nov-dec", "running", "idea"]),     # active on one day of the period is enough
+    ("last-month", ["nov-dec", "nov", "running"]),      # a live campaign is active until today
+    ("3m", ["nov-dec", "nov", "running", "abandoned", "idea"]),
+])
+def test_period_keeps_the_campaigns_that_were_active_in_it(period, found):
+    script = _filter_source({"period": period}) + f"""
+console.log(JSON.stringify({json.dumps(PERIOD_ITEMS)}.filter(i => matches(i)).map(i => i.id)));
+"""
+    assert _run_node(script) == found
+
+
+SORT_ITEMS = [
+    {"id": "a", "title": "beta", "status": "done", "finished": "2026-12-02", "compute_hours": 2, "tokens_out": None},
+    {"id": "b", "title": "Alpha", "status": "idea", "created": "2026-12-20"},
+    {"id": "c", "title": "gamma", "status": "running", "started": "2026-10-30", "compute_hours": 10, "tokens_out": 5},
+    {"id": "d", "title": "delta", "status": "done", "finished": "2026-11-02", "compute_hours": 0, "tokens_out": 9},
+]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.parametrize("sort, order", [
+    ("date-desc", "badc"),
+    ("date-asc", "cdab"),
+    ("title-asc", "badc"),
+    ("title-desc", "cdab"),
+    ("status-asc", "bcad"),     # the order of the statuses, then the newest first
+    ("status-desc", "adcb"),
+    ("hours-desc", "cadb"),     # an item with no value is last in both directions
+    ("hours-asc", "dacb"),
+    ("tokens-desc", "dcba"),
+    ("tokens-asc", "cdba"),
+])
+def test_sort_orders(sort, order):
+    script = "\n".join([_js_const("rowDate"), _js_const("SORTS"), _js_function("sortItems")]) + f"""
+const items = {json.dumps(SORT_ITEMS)};
+console.log(JSON.stringify([sortItems(items, {json.dumps(sort)}, ["idea", "running", "done"]).map(i => i.id).join(""),
+  items.map(i => i.id).join("")]));
+"""
+    assert _run_node(script) == [order, "abcd"]     # the input list does not change
+
+
+def test_table_and_kanban_use_the_sort(page):
+    assert page.count("sortItems(") == 4    # the function, the table, the Kanban board and the next steps
+    assert '"aria-sort"' in page
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.parametrize("address, saved, used", [
+    ("", "", ""),
+    ("", "status=done&sort=title-asc", "status=done&sort=title-asc"),
+    ("tab=kanban", "tab=table&status=done", "tab=kanban&status=done"),   # a link to a tab keeps the saved filters
+    ("tab=table&topic=speed", "status=done", "tab=table&topic=speed"),   # a link with filters wins
+    ("q=splash", "status=done", "q=splash"),
+    ("tab=table", "", "tab=table"),
+])
+def test_saved_filters_apply_unless_the_link_has_its_own(address, saved, used):
+    script = _js_function("startParams") + f"""
+console.log(JSON.stringify(startParams({json.dumps(address)}, {json.dumps(saved)}).toString()));
+"""
+    assert _run_node(script) == used
+
+
+def test_the_search_text_is_not_saved_and_a_link_does_not_replace_the_saved_filters(page):
+    assert 'p.delete("q")' in _js_function("saveFilters")
+    # Only a change of the user saves. The first render does not.
+    assert "saveFilters()" in page[page.index("setState: function"):page.index("render: function")]
+    assert "saveFilters()" not in page[page.index("render: function"):page.index("/* ---- KPI strip")]
+
+
+def test_motion_is_off_for_users_who_ask_for_less(page):
+    assert "@media (prefers-reduced-motion:reduce)" in page
+    assert 'matchMedia("(prefers-reduced-motion:reduce)")' in page
+    assert "LESS_MOTION.matches" in _js_function("glide") and "LESS_MOTION.matches" in _js_function("closePop")
 
 
 def test_links_to_one_campaign_search_by_id_and_clear_the_topic(page):
@@ -365,6 +522,56 @@ def test_page_lists_the_campaigns_that_wait_for_the_user(page):
     assert "renderWaiting(campaigns)" in page
 
 
+def test_the_waiting_box_hides_and_the_browser_remembers_it(page):
+    show = _js_function("showWaiting")
+    assert 'localStorage.setItem("campaign-waiting"' in show
+    # The box and the button that brings it back are never on screen together. The tab of next steps has the full list.
+    render = _js_function("renderWaiting")
+    assert '$("waiting").hidden = !any || !waitingShown' in render
+    assert '$("waitingToggle").hidden = !any || waitingShown' in render
+    assert 'state.tab !== "next"' in render
+    # A link must not hide the box for another person, so the choice is not in the address.
+    assert "waiting" not in _js_function("stateParams")
+
+
+NEXT_ITEMS = [
+    {"id": "user", "status": "proposed", "waiting_for": ["user", "install"]},
+    {"id": "scripts", "status": "proposed", "waiting_for": ["scripts"]},
+    {"id": "blocked", "status": "blocked", "waiting_for": ["campaign"]},
+    {"id": "blocked-user", "status": "blocked", "waiting_for": ["user"]},
+    {"id": "ready", "status": "approved", "waiting_for": []},
+    {"id": "approved-install", "status": "approved", "waiting_for": ["install"]},
+    {"id": "running", "status": "running", "waiting_for": []},
+    {"id": "review", "status": "unknown", "waiting_for": []},
+    {"id": "idea", "status": "idea"},
+    *({"id": s, "status": s, "waiting_for": []} for s in ("done", "abandoned", "superseded", "standing")),
+]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_next_steps_put_each_open_item_in_one_group():
+    script = _js_const("NEXT_GROUPS") + "\n" + _js_function("nextGroups") + f"""
+console.log(JSON.stringify(nextGroups({json.dumps(NEXT_ITEMS)}).map(g => [g.title, g.items.map(i => i.id)])));
+"""
+    # Closed and standing campaigns have no next step. The groups that need an action come first.
+    assert _run_node(script) == [
+        ["Waiting for you", ["user", "blocked-user"]],
+        ["Running", ["running"]],
+        ["Ready to start", ["ready"]],
+        ["Waiting for scripts, an install or another campaign", ["scripts", "blocked", "approved-install"]],
+        ["To review", ["review"]],
+        ["Ideas", ["idea"]],
+    ]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_next_steps_leave_out_empty_groups():
+    script = _js_const("NEXT_GROUPS") + "\n" + _js_function("nextGroups") + """
+console.log(JSON.stringify(nextGroups([{id: "a", status: "idea"}, {id: "b", status: "done", waiting_for: []}]).map(g => g.title)));
+"""
+    assert _run_node(script) == ["Ideas"]
+
+
 def test_next_step_shows_in_the_table_the_detail_panel_and_the_cards(page):
     assert "nextStep(c)" in page and 'field("Next step"' in page
     assert "item.verdict || item.next_step || item.question" in page
@@ -396,20 +603,13 @@ console.log(JSON.stringify([periodLabel("2026-11-03", "2026-11-20"), periodLabel
     assert _run_node(script) == ["Nov 2026", "Nov → Dec 2026", "Dec 2026", "Dec 2026 → Jan 2027"]
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-def test_window_start_is_the_first_day_two_months_back():
-    script = _js_function("windowStart") + """
-console.log(JSON.stringify([windowStart("2026-12-14", 3), windowStart("2027-01-31", 3)]));
-"""
-    assert _run_node(script) == ["2026-10-01", "2026-11-01"]
-
-
 def test_table_verdict_is_cut_at_four_lines():
     assert "-webkit-line-clamp:4" in _css_rule(".verdict .vtext")
 
 
 def test_filters_and_table_head_stay_on_screen():
     assert "position:sticky" in _css_rule(".bar")
+    assert "position:sticky" in _css_rule(".tabrow")
     assert "position:sticky" in _css_rule("table.ct th")
     # A scroll container on the table would stop the head from sticking to the page.
     assert "overflow-x:auto" not in _css_rule(".tablewrap")
@@ -432,9 +632,10 @@ def test_kanban_columns_scroll_inside_and_empty_ones_are_narrow():
     assert "flex:0 0" in _css_rule(".col.is-empty")
 
 
-def test_timeline_opens_on_the_last_three_months(page):
-    assert 'range:"3m"' in page
-    assert "Last 3 months" in page and "windowStart(today, 3)" in page
+def test_timeline_follows_the_period_filter(page):
+    timeline = page[page.index("CT.views.timeline ="):]
+    assert "periodRange(state.period, today)" in timeline
+    assert "data-range" not in page and "windowStart" not in page
 
 
 def test_detail_panel_shows_the_full_verdict(page):
@@ -443,7 +644,7 @@ def test_detail_panel_shows_the_full_verdict(page):
 
 
 def test_period_sits_under_the_title_not_in_its_own_column(page):
-    assert '["Status","Campaign","Verdict","Links"]' in page
+    assert '[["Status", "status"], ["Campaign", "title"], ["Verdict"], ["Links"]]' in page
     assert 'el("span", {class:"period", text:periodLabel(start, c.finished)})' in page
     # On narrow screens the period goes to the top right corner of the card.
     narrow = TEMPLATE[TEMPLATE.index("@media (max-width:700px)"):]
@@ -525,7 +726,7 @@ console.log(JSON.stringify([kpiSummary(t, 44), kpiSummary({campaigns: 6, done: 6
 
 
 def test_kpi_strip_is_closed_until_the_summary_line_opens_it(page):
-    # The summary line sits on the tab row, inside the bar that stays on screen.
+    # The summary line sits under the search, inside the bar that stays on screen.
     assert page.index('id="bar"') < page.index('id="kpiToggle"') < page.index('id="kpis"')
     assert re.search(r'<section class="kpis" id="kpis"[^>]* hidden>', page)
     assert '$("kpis").hidden = !state.totals' in page
