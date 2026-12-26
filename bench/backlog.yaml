@@ -167,3 +167,17 @@ ideas:
   - docs/official-drivers.md
   - docs/models/nemochonk-nano-95b-a7b.md
   notes: 'Requested by the user on 2026-12-25. NemoChonk slot 3/uc (uncensored concise, old number 3) is empty. Two packs fail the quality rule with the fixed graders, against 254 of 264 for the base (nch): Concise v2, uncensored (chh) gets 242, p 0.0075, and Derisked (cdk) gets 243, p 0.0074. The limit is 10 fewer right answers in the total and 6 per suite, and a loss fails only with exact McNemar p < 0.0125. Use the fixed graders (local-llm-bench-m4-32gb at 0b9b6fc) and the same rules of nemochonk-variants-2026-12, fixed before the run. Possible routes: a new upstream pack, or the Heretic weights (hrc, 256 of 264, thinking 1.10 of the base) with a reduced-thinking adapter, only if such an adapter exists. No search was done yet.'
+- id: embed-neural-engine
+  title: The embedding model on the Neural Engine, beside the daily driver
+  track: model-eval
+  created: '2026-12-25'
+  question: Does EmbeddingGemma 2 on the Neural Engine (Core ML) index a corpus beside the daily driver with a decode loss of at most 5%, at the retrieval quality of the GGUF on llama-server?
+  models:
+  - embeddinggemma-2
+  runtimes:
+  - coreml
+  references:
+  - bench/embed-model-2026-12/plan.md
+  - https://huggingface.co/junmo-k/embeddinggemma-2-ane
+  - https://huggingface.co/FluidInference/embeddinggemma-2-coreml
+  notes: 'Requested by the user on 2026-12-25. Reason: on the GPU (llama-server b11609, Q8_0), batch indexing takes 48% of the decode speed of the driver (median of 8 repetitions, bench/embed-model-2026-12). The Neural Engine does not use the GPU, but the two share the memory bandwidth, so measure the loss. Candidates: junmo-k at 97558c0a567b (1.00 GB, text up to 8,192 tokens, 11.9 ms for 256 tokens on an M4 Mac mini with macOS 27.0.1) and FluidInference at 3f978ddf92ca (1.48 GB, text up to 512 tokens, 644 short texts/s on an M5 Pro). These are numbers of the model cards. Open points: neither package has an HTTP server with /v1/embeddings, and the ANERun server that junmo-k names returned 404 on 2026-12-25, so the test needs a small server of our own. The rig has macOS 26.6.2: check first that the package loads. Needs the approval of the user for the download and the rig time. Use the data, the script and the limits of embed-model-2026-12.'

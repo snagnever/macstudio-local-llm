@@ -4945,6 +4945,38 @@
           "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/nemochonk-nano-95b-a7b.md"
         }
       ]
+    },
+    {
+      "id": "embed-neural-engine",
+      "title": "The embedding model on the Neural Engine, beside the daily driver",
+      "status": "idea",
+      "track": "model-eval",
+      "created": "2026-12-25",
+      "question": "Does EmbeddingGemma 2 on the Neural Engine (Core ML) index a corpus beside the daily driver with a decode loss of at most 5%, at the retrieval quality of the GGUF on llama-server?",
+      "models": [
+        "embeddinggemma-2"
+      ],
+      "runtimes": [
+        "coreml"
+      ],
+      "notes": "Requested by the user on 2026-12-25. Reason: on the GPU (llama-server b11609, Q8_0), batch indexing takes 48% of the decode speed of the driver (median of 8 repetitions, bench/embed-model-2026-12). The Neural Engine does not use the GPU, but the two share the memory bandwidth, so measure the loss. Candidates: junmo-k at 97558c0a567b (1.00 GB, text up to 8,192 tokens, 11.9 ms for 256 tokens on an M4 Mac mini with macOS 27.0.1) and FluidInference at 3f978ddf92ca (1.48 GB, text up to 512 tokens, 644 short texts/s on an M5 Pro). These are numbers of the model cards. Open points: neither package has an HTTP server with /v1/embeddings, and the ANERun server that junmo-k names returned 404 on 2026-12-25, so the test needs a small server of our own. The rig has macOS 26.6.2: check first that the package loads. Needs the approval of the user for the download and the rig time. Use the data, the script and the limits of embed-model-2026-12.",
+      "links": [
+        {
+          "kind": "doc",
+          "label": "bench/embed-model-2026-12/plan.md",
+          "href": "https://github.com/snagnever/macstudio-local-llm/blob/main/bench/embed-model-2026-12/plan.md"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/junmo-k/embeddinggemma-2-ane"
+        },
+        {
+          "kind": "reference",
+          "label": "huggingface.co",
+          "href": "https://huggingface.co/FluidInference/embeddinggemma-2-coreml"
+        }
+      ]
     }
   ]
 }
