@@ -35,7 +35,7 @@ separados.
      registro e lista três casos: peso no disco sem registro, peso registrado que não está no disco e peso que pode ser
      apagado. Ele não apaga nada. Quem apaga é a skill `rig-disk-cleanup`, só com os códigos que o dono escolhe.
    - A primeira execução no rig, em 2026-12-25, achou 5 pesos sem registro: um modelo de embeddings e quatro LoRAs de
-     campanha. Falta decidir o registro deles. A pasta `~/Downloads` não foi lida, por falta de permissão do macOS.
+     campanha. Eles agora têm registro. A pasta `~/Downloads` não foi lida, por falta de permissão do macOS.
 
 ## O que saiu da proposta
 
