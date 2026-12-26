@@ -40,7 +40,7 @@ APPLICATIONS = [".lmstudio"]
 SKIP = {".git", "node_modules", "__pycache__", ".venv", "venv", "site-packages"}
 # Files that a tool downloads for itself inside a project folder: the packages of uv and the models of Whisper.
 TOOL_CACHE = re.compile(r"/\.cache/(uv|whisper)$")
-WEIGHT = re.compile(r"\.(gguf|safetensors|npz|imatrix|pt|pth)$|^(ngram_table|pytorch_model.*)\.bin$|^imatrix.*\.dat$")
+WEIGHT = re.compile(r"\.(gguf|safetensors|npz|imatrix|pt|pth)$|^(ngram_table|pytorch_model.*|weight)\.bin$|^imatrix.*\.dat$")
 SINGLE = re.compile(r"\.(gguf|npz|imatrix|dat)$")  # one weight for each file; the other formats are one pack per folder
 SHARD = re.compile(r"-\d{5}-of-(\d{5})")
 # A blob that no snapshot names, or a partial download, has no file name to judge by. This size separates weights from

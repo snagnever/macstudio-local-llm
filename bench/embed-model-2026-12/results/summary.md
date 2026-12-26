@@ -2,7 +2,8 @@
 
 **Decision by the fixed rule: EmbeddingGemma 2 (270M, text only, GGUF Q8_0) on `llama-server` b11609.** It has the best mean score,
 passes every limit, and costs the driver 3.5% of decode speed at 2 questions per second. Batch indexing takes 48% of the decode
-speed, so the rule says: index only while the driver is idle. Nothing is in service yet.
+speed, so the rule says: index only while the driver is idle. The user chose this model and engine for the service
+([launcher](../../../tools/scripts/rig-drivers/README.md#embedding-service)).
 
 **Second test, by its own fixed rule: the Neural Engine can index beside the driver.** Batch indexing there costs the driver no
 measurable decode speed. It does not replace `llama-server`, because its batch speed is 0.77 times as high. See

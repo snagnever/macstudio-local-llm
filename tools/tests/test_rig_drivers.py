@@ -1,6 +1,7 @@
 """install.sh and link-cache.sh of tools/scripts/rig-drivers, on a fake Hugging Face cache."""
 import json
 import os
+import plistlib
 import shlex
 import shutil
 import subprocess
@@ -89,7 +90,8 @@ def test_install_moves_each_file_and_the_cache_still_resolves(rig):
         target = tmp / "rd" / dest
         assert target.is_file() and not target.is_symlink()
         assert snapshot(hub, repo, rev, file).read_text() == dest
-    for launcher in ("serve-qwen4-35b.sh", "serve-flashnext.sh", "serve-flashnext-heretic.sh", "serve-nemochonk.sh"):
+    for launcher in ("serve-qwen4-35b.sh", "serve-flashnext.sh", "serve-flashnext-heretic.sh", "serve-nemochonk.sh",
+                     "serve-embed.sh", "embed-service.sh"):
         assert (tmp / "rd" / launcher).stat().st_mode & 0o111
 
 
@@ -277,6 +279,8 @@ def boot(rig):
         "sleep": 'echo "$1" >> "$HOME/slept"; [ -z "$FAKE_SERVER_STOPS" ] || : > "$HOME/stopped"',
         "splash": 'if [ "$1" = --version ]; then echo "Splash ${FAKE_VERSION:-1.8.2}"; else echo "started $*"; fi',
         "mlx-serve": 'if [ "$1" = --version ]; then echo "mlx-serve ${FAKE_VERSION:-26.10.3}"; else echo "started $*"; fi',
+        "llama-server": 'if [ "$1" = --version ]; then echo "version: 0.6.0 (build ${FAKE_VERSION:-11609}, commit x)"; '
+                        'else echo "started $*"; fi',
         "omlx": 'if [ "$1" = --version ]; then echo "${FAKE_VERSION:-0.8.8}"; else echo "started $*"; env | grep ^OMLX_ | sort; fi',
     }.items():
         (fakes / name).write_text(f"#!/bin/sh\n{body}\n")
@@ -329,6 +333,7 @@ def test_each_launcher_refuses_a_second_model(boot, command):
     "omlx-server",
     "/opt/mlx-serve/bin/mlx-serve --model /m --serve",
     "/opt/llama/llama-server -m x.gguf",
+    "/opt/llama/llama-server -m x.gguf --alias embeddinggemma-20b",
     "/opt/mtplx/bin/python /opt/mtplx/bin/mtplx serve",
 ])
 def test_the_guard_knows_each_model_server(boot, server):
@@ -339,10 +344,12 @@ def test_the_guard_knows_each_model_server(boot, server):
 
 @pytest.mark.parametrize("process", [
     "/Applications/LM Studio.app/Contents/MacOS/LM Studio",
-    "/Users/v/.lmstudio/extensions/backends/llama.cpp-mac-arm64/llama-server --port 1234",  # the embeddings
+    "/Users/v/.lmstudio/extensions/backends/llama.cpp-mac-arm64/llama-server --port 1234",
+    "/opt/llama-b11609/llama-server --embedding --port 8589 --alias embeddinggemma-2 --pooling mean",
+    "/opt/llama-b11609/llama-server --alias embeddinggemma-2",
     "tail -F /Users/v/bench/logs/mlx-serve.log",
 ])
-def test_the_guard_ignores_lm_studio_and_a_log_reader(boot, process):
+def test_the_guard_ignores_lm_studio_the_embedding_service_and_a_log_reader(boot, process):
     tmp, env = boot
     out = start({**env, "FAKE_SERVER": process}, "serve-flashnext.sh")
     assert out.returncode == 0 and "started" in out.stdout, out.stderr
@@ -365,7 +372,7 @@ def test_nemochonk_launcher_refuses_a_port_in_use_another_version_and_a_missing_
     assert run("serve-nemochonk.sh", {**env, "RIG_DRIVERS_ROOT": str(tmp / "none")}, "original").returncode == 66
 
 
-@pytest.mark.parametrize("port", ["1234", "4000", "8585", "8586", "8587", "11234", "80x"])
+@pytest.mark.parametrize("port", ["1234", "4000", "8585", "8586", "8587", "8589", "11234", "80x"])
 def test_nemochonk_launcher_refuses_the_ports_of_the_other_servers(rig, port):
     tmp, hub, env = rig
     assert run("serve-nemochonk.sh", {**env, "NEMOCHONK_PORT": port}, "original", "--print").returncode == 64
@@ -557,3 +564,63 @@ def test_the_rollback_declares_its_sampling_and_takes_the_context_option(rig):
     assert command("--context", "512k")[1] == command("512k")[1] and "YaRN" in command("--context", "512k")[2]
     code, _, error = command("--context", "1m")
     assert code == 64 and "1m" in error
+
+
+# --- the embedding service: serve-embed.sh and embed-service.sh
+
+
+def embed(boot, *args, **extra):
+    tmp, env = boot
+    return run("serve-embed.sh", {**env, "EMBED_BIN": str(tmp / "bin" / "llama-server"), **extra}, *args)
+
+
+def test_the_embedding_server_starts_beside_a_model_and_only_on_this_machine(boot):
+    out = embed(boot, FAKE_SERVER="/opt/splash-v1.8.2/bin/splash serve --port 8585")
+    assert out.returncode == 0, out.stderr
+    command = out.stdout.split()
+    assert command[0] == "started" and values(command, "--host") == ["127.0.0.1"] and values(command, "--port") == ["8589"]
+    assert values(command, "--model") == [str(boot[0] / "rd/embed/weights/embeddinggemma-2-Q8_0.gguf")]
+
+
+def test_the_guard_ignores_the_command_that_the_embedding_launcher_starts(boot):
+    """The real words of the command, so that a change of its name or its options cannot stop the drivers."""
+    command = embed(boot, "--print").stdout.strip()
+    out = start({**boot[1], "FAKE_SERVER": command}, "serve-flashnext.sh")
+    assert out.returncode == 0 and "started" in out.stdout, out.stderr
+
+
+@pytest.mark.parametrize("args,extra,code", [
+    (("concise",), {}, 64), ((), {"FAKE_VERSION": "11569"}, 65), ((), {"EMBED_BIN": "/none"}, 66),
+    ((), {"RIG_DRIVERS_ROOT": "/none"}, 66), ((), {"FAKE_PORT_USED": "1"}, 69)])
+def test_the_embedding_launcher_says_why_it_does_not_start(boot, args, extra, code):
+    out = embed(boot, *args, **extra)
+    assert out.returncode == code and "started" not in out.stdout and out.stderr
+
+
+def service(boot, *args, folder="rd"):
+    tmp, env = boot
+    return subprocess.run(["bash", str(tmp / folder / "embed-service.sh"), *args], capture_output=True, text=True,
+                          env={**env, "EMBED_SERVICE_TEST": "1", "EMBED_PLIST": str(tmp / "agents" / "embed.plist")})
+
+
+def test_the_embedding_service_starts_the_installed_launcher_at_login(boot):
+    tmp, env = boot
+    out = service(boot)
+    assert out.returncode == 0 and "+ launchctl bootstrap" in out.stdout, out.stderr
+    plist = plistlib.loads((tmp / "agents" / "embed.plist").read_bytes())
+    root = os.path.realpath(tmp / "rd")
+    assert plist["ProgramArguments"] == ["/bin/bash", f"{root}/serve-embed.sh"] and plist["RunAtLoad"] and plist["KeepAlive"]
+    assert plist["EnvironmentVariables"] == {"RIG_DRIVERS_ROOT": root}
+    assert service(boot, "stop").returncode == 0 and not (tmp / "agents" / "embed.plist").exists()
+
+
+def test_the_embedding_service_print_changes_nothing(boot):
+    out = service(boot, "--print")
+    assert out.returncode == 0 and "+ write " in out.stdout and not (boot[0] / "agents").exists()
+    assert service(boot, "restart").returncode == 64
+
+
+def test_the_embedding_service_runs_only_from_the_installed_folder(boot):
+    """Another copy can have a newer launcher than the lib.sh of the drivers, and then no driver starts beside it."""
+    out = service(boot, folder="rig-drivers")
+    assert out.returncode == 66 and "install.sh" in out.stderr and not (boot[0] / "agents").exists()

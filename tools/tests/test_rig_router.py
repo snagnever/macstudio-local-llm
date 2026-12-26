@@ -67,6 +67,13 @@ def test_the_other_slots_have_the_api_name_and_the_port_of_their_launcher(name, 
     assert MODELS[name]["api_base"] == f"http://127.0.0.1:{re.search(r'--port (\d+)', command)[1]}/v1"
 
 
+def test_embed_is_the_embedding_service_and_never_the_cloud():
+    command = bash(DRIVERS / "serve-embed.sh", "--print").stdout
+    assert MODELS["embed"]["model"] == "openai/" + re.search(r"--alias (\S+)", command)[1]
+    assert MODELS["embed"]["api_base"] == f"http://127.0.0.1:{re.search(r'--port (\d+)', command)[1]}/v1"
+    assert "embed" not in FALLBACKS     # another model writes vectors that do not fit the index of the app
+
+
 def test_the_panel_names_routes_that_exist():
     panel = yaml.safe_load((SCRIPTS / "rig-panel" / "config.yaml").read_text())["models"]
     for slot, model in panel.items():
