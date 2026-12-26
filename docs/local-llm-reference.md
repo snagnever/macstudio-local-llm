@@ -13,7 +13,7 @@ Every app uses one address, the [router](../tools/scripts/rig-router/README.md):
 | Daily work: chat, code, agents | `any`: the local model that runs, or ChatGPT when none runs |
 | The text must not leave the rig | `local`, or `vision-local` for images |
 | Work that the normal weights refuse | `uncensored`: the uncensored model must run on the rig |
-| Embeddings | `embed` |
+| Embeddings | `embed`: the app writes a [prefix](models/embeddinggemma-2.md#use) before each text |
 
 The [router table](../tools/scripts/rig-router/README.md) has the other names and the order of the models behind each
 one. The router starts no model. To see or change the model that runs, open the

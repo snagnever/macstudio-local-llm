@@ -38,10 +38,10 @@ model_list:
       api_base: http://127.0.0.1:8586/v1
       api_key: none
       timeout: 3600
-  - model_name: embed
+  - model_name: embed          # tools/scripts/rig-drivers/serve-embed.sh
     litellm_params:
-      model: openai/text-embedding-nomic-embed-text-v1.5
-      api_base: http://127.0.0.1:1234/v1
+      model: openai/embeddinggemma-2
+      api_base: http://127.0.0.1:8589/v1
       api_key: none
       timeout: 120
 

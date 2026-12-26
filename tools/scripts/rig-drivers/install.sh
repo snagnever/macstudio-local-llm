@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Move the files of the official drivers out of the Hugging Face cache (or out of ~/.cache/local-llms, for the packs
-# of NemoChonk) into the drivers root (default ~/rig-drivers), and leave a symbolic link at the old path of each file.
+# of NemoChonk and the embedding model) into the drivers root (default ~/rig-drivers), and leave a symbolic link at the old path of each file.
 # The move stays on one volume, so it copies no data and a running server keeps its open files. Then copy the launchers
 # and the README, and set the user immutable flag (chflags uchg) on each weight file, so rm fails until
 # `chflags nouchg` clears the flag.
@@ -22,7 +22,8 @@ for arg in "$@"; do
     *) echo "usage: $0 [--print] [--replace-scripts]" >&2; exit 64 ;;
   esac
 done
-SCRIPTS=(lib.sh link-cache.sh serve-qwen4-35b.sh serve-flashnext.sh serve-flashnext-heretic.sh serve-nemochonk.sh)
+SCRIPTS=(lib.sh link-cache.sh serve-qwen4-35b.sh serve-flashnext.sh serve-flashnext-heretic.sh serve-nemochonk.sh
+         serve-embed.sh embed-service.sh)
 run() { if [[ -n "$PRINT" ]]; then echo "+ $*"; else "$@"; fi; }
 ROOT="$RIG_DRIVERS_ROOT"
 DIFFERENT=""
