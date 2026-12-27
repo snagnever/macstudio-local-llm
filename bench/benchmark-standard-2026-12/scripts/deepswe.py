@@ -26,6 +26,7 @@ from pathlib import Path
 TASKS = ("expr-try-catch-errors", "geo-shapeindex-serialization", "arktype-json-schema-refs-dependencies")
 COMMIT = "0b9fabbb63b9104d678fe965e1632f2dd9eaa2ea"
 PIER, AGENT = "0.3.1", "3.1.0"
+CONFIG = Path(__file__).resolve().with_name("mini-swe-agent.yaml")
 SAFE = "acl Safe_ports port 80 443"
 
 
@@ -38,6 +39,7 @@ def pier_options(arm: str, deepswe: Path, jobs: Path, port: int) -> list[str]:
     # litellm: the default class for openai/ uses the Responses API. The sampling is the default of the server.
     return options + ["--agent", "mini-swe-agent", "--model", "openai/flashnext-concise", "--agent-kwarg", f"version={AGENT}",
                       "--agent-kwarg", "model_class=litellm", "--agent-kwarg", "reasoning_effort=xhigh",
+                      "--agent-kwarg", f"config_file={CONFIG}",
                       "--agent-env", f"OPENAI_BASE_URL=http://host.docker.internal:{port}/v1", "--agent-env", "OPENAI_API_KEY=local"]
 
 

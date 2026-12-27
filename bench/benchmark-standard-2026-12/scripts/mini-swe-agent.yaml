@@ -1,0 +1,3 @@
+# Added to the mini.yaml of mini-swe-agent. The agent does not know the context of a local model, and stops without it.
+model:
+  context_window: 262144

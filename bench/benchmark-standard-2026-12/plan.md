@@ -13,7 +13,7 @@
 - **Sementes diferentes.** O tool-eval-bench manda a semente ao servidor. Com `--seed 42` nas duas rodadas, a segunda pode ser uma cópia da primeira, e a regra "Repetição" passaria sem medir nada. A rodada 1 usa 42 e a rodada 2 usa 43.
 - **Sem piloto do `lcb-hard`.** As 15 respostas do driver já gravadas dão a estimativa de tempo ([Previsão](#previsão-do-lcb-hard)).
 - **Ordem do `lcb-hard`.** A rodada 1 do driver vem primeiro. Se ela ficar fora dos limites, o usuário decide se as outras duas valem o tempo.
-- **DeepSWE.** O proxy do Pier só abre as portas 80 e 443. O `scripts/deepswe.py` abre também a porta do Splash.
+- **DeepSWE.** O proxy do Pier só abre as portas 80 e 443. O `scripts/deepswe.py` abre também a porta do Splash, e o `scripts/mini-swe-agent.yaml` informa o contexto de 256K, que o agente exige. O caminho até o modelo passou em 27/12 com uma tarefa mínima e um servidor falso, no Docker do MacBook. As 3 tarefas reais não rodaram.
 
 ## Por que trocar
 
@@ -91,7 +91,7 @@ A campanha [splash192-quality-2026-12](../splash192-quality-2026-12/plan.md) par
 | Acertos | 13 de 15 (87%) | até 90% |
 | Tempo | 373 s por problema, ou 10,3 h para 100 | até 8 h |
 
-Três dos 15 problemas levaram mais de 20 minutos cada. Com 15 respostas, a incerteza é grande: o intervalo de 95% do tempo vai de cerca de 3 h a 17 h. Nas 12 questões difíceis da bateria mista, o driver acertou todas nas duas versões do Splash, com as notas corrigidas. O Qwen4 levou de 227 s a 275 s por questão nessas 12.
+Três dos 15 problemas levaram mais de 20 minutos cada. Com 15 respostas, a incerteza é grande: o intervalo de 95% do tempo vai de cerca de 3 h a 18 h. Nas 12 questões difíceis da bateria mista, o driver acertou todas nas duas versões do Splash, com as notas corrigidas. O Qwen4 levou de 227 s a 275 s por questão nessas 12.
 
 ## Regras de decisão (fixadas antes do run)
 

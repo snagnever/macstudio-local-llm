@@ -211,6 +211,7 @@ def test_the_deepswe_arms():
     model = " ".join(deepswe.pier_options("flashnext", Path("/d"), Path("/j"), 8591))
     oracle = " ".join(deepswe.pier_options("oracle", Path("/d"), Path("/j"), 8591))
     assert "http://host.docker.internal:8591/v1" in model and "reasoning_effort=xhigh" in model and "--n-concurrent 1" in model
+    assert f"config_file={deepswe.CONFIG}" in model and "context_window: 262144" in deepswe.CONFIG.read_text()
     assert "--agent oracle" in oracle and "--model" not in oracle
     assert all(task in model and task in oracle for task in deepswe.TASKS)
     assert script("run-deepswe.sh", "oracle", "--print").returncode == 64 == script("run-deepswe.sh").returncode
