@@ -218,8 +218,12 @@ class State:
         activity = activity_of("check")
 
         def change(document: dict) -> None:
-            if self.mine(document) or not alive(document):
-                document.update(title=title_of(self.campaign), runner=dict(runner), activity=dict(activity), current=None)
+            if not self.mine(document) and alive(document):
+                return
+            document.update(title=title_of(self.campaign), runner=dict(runner), activity=dict(activity), current=None)
+            for step in document["steps"]:
+                if step["status"] == "running":  # its runner was killed
+                    step.update(status="interrupted", stage=None, stage_since=None)
             if prepare:
                 prepare(document)
 
