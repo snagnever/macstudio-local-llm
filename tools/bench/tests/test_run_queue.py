@@ -124,6 +124,11 @@ def test_a_signal_ends_the_line_and_runs_the_end_command(rig, queue):
     assert (step["status"], step["exit_code"]) == ("interrupted", None) and step["ended"]
 
 
+def test_a_signal_during_the_start_of_a_line_ends_the_line(rig, queue):
+    assert rig.signal_in_start(1, *queue.args(["p1 a sleep 300"])) == (75, False)
+    assert queue.done() == {} and queue.index()["activity"]["reason"] == "signal"
+
+
 def test_a_second_signal_does_not_end_the_queue_before_its_line(rig, queue):
     line = f'cd "{rig.tmp}"; trap "touch stopping; sleep 2; touch stopped; exit" TERM; touch started; while :; do sleep 0.1; done'
     # The end command must not inherit an ignored SIGTERM: it can start a service.

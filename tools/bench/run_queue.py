@@ -37,7 +37,7 @@ from typing import Callable, Optional
 import rig_state
 import state
 from state import State
-from with_server import exit_on_signal, log, stop_tree
+from with_server import exit_on_signal, hold_signals, log, stop_tree
 
 LINE_STOP_S = 120  # with_server.py needs up to 70 s to end its server
 TITLE = re.compile(r"#:\s*(\S+)(?:\s+(\S+))?\s*\|\s*(\S.*?)\s*")
@@ -125,12 +125,14 @@ def why_not_start(args: argparse.Namespace, logs: Path, new_phase: bool, index: 
 
 def run_line(command: str, campaign: Path, output: Path, env: dict[str, str]) -> int:
     with output.open("w") as f:
-        child = subprocess.Popen(["bash", "-c", command], cwd=campaign, env=env, stdin=subprocess.DEVNULL, stdout=f,
-                                 stderr=subprocess.STDOUT, start_new_session=True)
+        child = None
         try:
+            with hold_signals():
+                child = subprocess.Popen(["bash", "-c", command], cwd=campaign, env=env, stdin=subprocess.DEVNULL, stdout=f,
+                                         stderr=subprocess.STDOUT, start_new_session=True)
             return child.wait()
         finally:
-            if child.returncode is None:  # a signal ended the wait
+            if child and child.returncode is None:  # a signal ended the wait
                 stop_tree(child, LINE_STOP_S)
 
 

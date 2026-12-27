@@ -104,6 +104,12 @@ def test_a_signal_just_after_the_command_keeps_the_record(rig, port, line):
     assert not is_up(port)
 
 
+@pytest.mark.parametrize("number, name", [(1, "server"), (2, "command")])
+def test_a_signal_during_the_start_of_a_process_ends_it(rig, port, number, name):
+    assert rig.signal_in_start(number, *args(rig, port, "sleep 300")) == (143, False), name
+    assert not is_up(port) and rows(rig.campaign / "results/runs.jsonl")[0]["exit_code"] == 143
+
+
 def test_a_second_signal_does_not_leave_the_command_behind(rig, port):
     command = f'cd "{rig.tmp}"; trap "touch stopping; sleep 2; touch stopped; exit" TERM; touch started; while :; do sleep 0.1; done'
     process = rig.popen(*args(rig, port, command))

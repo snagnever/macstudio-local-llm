@@ -44,7 +44,9 @@ import sys
 import threading
 import time
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Iterator
 
 import rig_state
 import state
@@ -54,6 +56,7 @@ REPO = Path(__file__).resolve().parents[2]
 SAMPLE_S = 5.0
 MEMORY_WAIT_S = 120.0
 STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+_hold = {"on": False, "signal": None}  # see hold_signals()
 
 
 class Stop(Exception):
@@ -77,11 +80,28 @@ def ignore_signals() -> None:
 def exit_on_signal() -> None:
     """The first stop signal raises SystemExit(128 + number). The next ones do nothing, so they cannot interrupt the cleanup."""
     def end(number, _frame):
+        if _hold["on"]:
+            _hold["signal"] = _hold["signal"] or number
+            return
         ignore_signals()
         raise SystemExit(128 + number)
 
     for number in STOP_SIGNALS:
         signal.signal(number, end)
+
+
+@contextmanager
+def hold_signals() -> Iterator[None]:
+    """A stop signal in this block raises at its end. Else a signal during Popen() leaves a process that nobody knows. The
+    mask of the system is no alternative: the new process inherits it."""
+    _hold.update(on=True, signal=None)
+    try:
+        yield
+    finally:
+        _hold["on"] = False
+        if _hold["signal"]:
+            ignore_signals()
+            raise SystemExit(128 + _hold["signal"])
 
 
 def git(*args: str) -> str:
@@ -266,12 +286,14 @@ def select_model(ids: list[str], want: str | None) -> str:
 
 
 def shell(command: str, campaign: Path, env: dict[str, str]) -> int:
-    child = subprocess.Popen(["bash", "-c", command], cwd=campaign, env=env, stdin=subprocess.DEVNULL,
-                             start_new_session=True)
+    child = None
     try:
+        with hold_signals():
+            child = subprocess.Popen(["bash", "-c", command], cwd=campaign, env=env, stdin=subprocess.DEVNULL,
+                                     start_new_session=True)
         return child.wait()
     finally:
-        if child.returncode is None:  # a signal ended the wait
+        if child and child.returncode is None:  # a signal ended the wait
             stop_tree(child, 10)
 
 
@@ -351,7 +373,7 @@ def measure(args: argparse.Namespace, index: State, step: str) -> int:
         try:
             index.step(step, stage="load")
             log(f"{args.name}: starting the server, log in {server_log}")
-            with server_log.open("w") as f:
+            with server_log.open("w") as f, hold_signals():
                 server = subprocess.Popen(args.server, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                           start_new_session=True)
             sampler.server = server

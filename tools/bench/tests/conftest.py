@@ -4,6 +4,7 @@ The tests do not see the servers of the computer that runs them, so they pass on
 """
 import json
 import os
+import signal
 import socket
 import subprocess
 import sys
@@ -41,6 +42,26 @@ class Handler(BaseHTTPRequestHandler):
 time.sleep(0.3)
 HTTPServer(("127.0.0.1", port), Handler).serve_forever()
 '''
+
+SIGNAL_IN_START = """
+import importlib, os, signal, subprocess, sys
+folder, module, number, pid_file = sys.argv[1:5]
+sys.path.insert(0, folder)
+left, Popen = int(number), subprocess.Popen
+
+def start_then_signal(*args, **options):
+    global left
+    process = Popen(*args, **options)
+    left -= bool(options.get("start_new_session"))
+    if left == 0:
+        left = -1
+        open(pid_file, "w").write(str(process.pid))
+        os.kill(os.getpid(), signal.SIGTERM)
+    return process
+
+subprocess.Popen = start_then_signal
+sys.exit(importlib.import_module(module).main(sys.argv[5:]))
+"""
 
 
 class Rig:
@@ -92,6 +113,18 @@ class Rig:
         process = self.popen(script, *args)
         out, err = process.communicate(timeout=60)
         return subprocess.CompletedProcess(process.args, process.returncode, out, err)
+
+    def signal_in_start(self, number: int, script: str, *args) -> tuple:
+        """(exit code, True when the process still runs) after a SIGTERM that arrives while the script starts its n-th process."""
+        pid_file = self.tmp / "pid"
+        done = subprocess.run([sys.executable, "-c", SIGNAL_IN_START, str(TOOLS), script[:-3], str(number), str(pid_file),
+                               *map(str, args)], env=self.env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        pid = int(pid_file.read_text())
+        try:
+            os.killpg(pid, signal.SIGKILL)  # it has its own group. A failed test must not leave it
+        except (ProcessLookupError, PermissionError):  # macOS: no permission for a group of ended processes
+            return done.returncode, False
+        return done.returncode, True
 
     def server(self, port: int, mode: str = "ok") -> list:
         return [sys.executable, self.tmp / "server.py", port, mode]
