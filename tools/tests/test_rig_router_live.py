@@ -332,9 +332,8 @@ def test_embeddings(router):
 def test_the_model_list_has_the_configured_context_of_each_chat_model(router):
     """Also of a model that is not loaded. The context in config.yaml wins over the one that Splash reports."""
     listed = {m["id"]: m.get("max_input_tokens") for m in json.loads(router.call("/v1/models")[1])["data"]}
-    cloud = {"vision", "terra", "sol", "astra", "luna"}
-    assert {n: c for n, c in listed.items() if n not in cloud | {"embed"}} == dict.fromkeys(set(listed) - cloud - {"embed"}, 262144)
-    assert all(listed[n] for n in cloud)
+    cloud = {"vision": 500000, "terra": 500000, "sol": 500000, "astra": 272000, "luna": 272000}
+    assert {n: c for n, c in listed.items() if n != "embed"} == {**dict.fromkeys(set(listed) - {"embed"}, 262144), **cloud}
 
 
 def test_a_request_without_the_key_is_refused(router):

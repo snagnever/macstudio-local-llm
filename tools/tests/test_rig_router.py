@@ -575,6 +575,12 @@ def test_the_context_of_a_local_model_is_the_default_of_its_launcher(name, launc
     assert INFO[name]["max_input_tokens"] == int(context[1] or context[2])
 
 
+def test_a_chatgpt_model_has_the_context_of_the_subscription():
+    """LiteLLM knows only the limit of the paid API, which is higher than the subscription accepts."""
+    assert {n: i["max_input_tokens"] for n, i in INFO.items() if is_cloud(n)} == {
+        "vision": 500000, "terra": 500000, "sol": 500000, "astra": 272000, "luna": 272000}
+
+
 def test_a_name_per_use_has_the_smallest_context_of_its_local_models():
     """An app fills the context before it knows which model answers."""
     for name, info in INFO.items():
