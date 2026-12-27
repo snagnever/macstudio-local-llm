@@ -109,8 +109,8 @@ O HumanEval fica como regressão em qualquer resultado.
 
 ## Tasks
 
-- [ ] **1. Filtro.** Criar `--lcb-difficulty hard` no `tools/local-llm-bench-m4-32gb/scripts/bench2.py`. Sem a flag, a amostra atual não pode mudar. Escrever o teste antes. Contar de novo os problemas difíceis da v6.
-- [ ] **2. Amostra.** Gravar a lista dos 100 ids e a licença do dataset.
+- [x] **1. Filtro.** Feito em 27/12 pela [splash192-quality-2026-12](../splash192-quality-2026-12/plan.md): a v6 tem 350 problemas difíceis. Criar `--lcb-difficulty hard` no `tools/local-llm-bench-m4-32gb/scripts/bench2.py`. Sem a flag, a amostra atual não pode mudar. Escrever o teste antes. Contar de novo os problemas difíceis da v6.
+- [ ] **2. Amostra.** A lista está em [`lcb-hard-100.json`](../../tools/local-llm-bench-m4-32gb/benchmarks/lcb-hard-100.json). Falta conferir a licença. A mesma campanha roda os 100 problemas no driver, no Splash 1.8.2 e no 1.9.2. Gravar a lista dos 100 ids e a licença do dataset.
 - [ ] **3. tool-eval-bench.** Fixar a versão. Conferir como ele envia effort e sampling ao Splash. Exportar os resultados em JSONL com os campos de tempo e de tokens.
 - [ ] **4. Regras.** `scripts/decide.py` com as cinco regras e testes.
 - [ ] **5. Filas 1 e 2.** Rodar os pilotos, escrever o tempo previsto neste plano e só então rodar as filas completas.

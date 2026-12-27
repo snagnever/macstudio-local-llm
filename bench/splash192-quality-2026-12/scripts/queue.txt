@@ -1,0 +1,7 @@
+# The two versions alternate, and the first one changes in each block: a b, b a, a b.
+lcba s182 bash scripts/run-arm.sh 1.8.2 lcb-a
+lcba s192 bash scripts/run-arm.sh 1.9.2 lcb-a
+lcbb s192 bash scripts/run-arm.sh 1.9.2 lcb-b
+lcbb s182 bash scripts/run-arm.sh 1.8.2 lcb-b
+gpqa s182 bash scripts/run-arm.sh 1.8.2 gpqa
+gpqa s192 bash scripts/run-arm.sh 1.9.2 gpqa

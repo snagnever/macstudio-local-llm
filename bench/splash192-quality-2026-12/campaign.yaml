@@ -1,0 +1,33 @@
+id: splash192-quality-2026-12
+title: Quality of Splash 1.9.2 with the Flash-Next driver (Swift 1.5)
+status: running
+track: flash-next
+topics:
+- engine
+- quality
+created: '2026-12-27'
+started: '2026-12-27'
+finished: null
+question: Does Splash 1.9.2 keep the right answers that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table, slot 1/c) gives on Splash 1.8.2, in 100 hard LiveCodeBench v6 problems and 50 GPQA questions?
+verdict: ''
+waiting_for: []
+next_step: null
+models: [qwen3.8-flash-next, swift-1.5-flash-next]
+runtimes: [splash-1.8.2, splash-1.9.2]
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: bench/splash192-quality-2026-12
+  references:
+  - bench/splash192-quick-2026-12/results/summary.md
+  - bench/benchmark-standard-2026-12/plan.md
+depends_on: [splash192-quick-2026-12]
+superseded_by: null
+parts: []
+notes: 'Requested by the user on 2026-12-27. It replaces the backlog idea splash192-quality. It uses the hard LiveCodeBench set of benchmark-standard-2026-12 and leaves out tool-eval-bench, which is not installed or reviewed yet. If the rules fail, the user decides about the return to Splash 1.8.2.'

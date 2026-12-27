@@ -36,7 +36,7 @@ the sampling that the maker recommends: without the flags, `bench2.py` uses temp
 | Token limit of an answer | `--max-tokens` (default 32768) | `TOOLBENCH_MAX_TOKENS` in the environment (default 4096) |
 | Time limit of a request | `BENCH_TIMEOUT` in the environment, in seconds (default 1800) | 600 s |
 | Folder of the results | `--out-dir` | `--out-dir` |
-| Other | `--lcb-version`, `--no-sandbox` | `--force` (run finished cases again), `--no-cooldown`, `--run-prefix` |
+| Other | `--lcb-version`, `--lcb-difficulty`, `--no-sandbox` | `--force` (run finished cases again), `--no-cooldown`, `--run-prefix` |
 
 **Output.** Each run writes `<test>_<model>_<time>.jsonl`, one line per question with the full answer, and
 `<test>_<model>_<time>_summary.json`, both in the folder of `--out-dir`. Give the absolute path of

@@ -1,0 +1,2 @@
+# Three questions on Splash 1.9.2. Read the answers before the long queue.
+smoke s192 bash scripts/run-arm.sh 1.9.2 smoke
