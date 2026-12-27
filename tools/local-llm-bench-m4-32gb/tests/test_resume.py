@@ -20,6 +20,7 @@ class Model(ThreadingHTTPServer):
     def __init__(self):
         super().__init__(("127.0.0.1", 0), Handler)
         self.asked, self.slow, self.end = [], set(), threading.Event()
+        self.text = "\\boxed{4}"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -32,7 +33,7 @@ class Handler(BaseHTTPRequestHandler):
         if text in self.server.slow:
             self.server.end.wait(60)
             return
-        body = json.dumps({"model": "m", "choices": [{"finish_reason": "stop", "message": {"content": "\\boxed{4}"}}],
+        body = json.dumps({"model": "m", "choices": [{"finish_reason": "stop", "message": {"content": self.server.text}}],
                            "usage": {"prompt_tokens": 1, "completion_tokens": 1}}).encode()
         self.send_response(200)
         self.end_headers()
@@ -84,7 +85,7 @@ def bench(tmp_path):
             return file
 
         def rows(self):
-            return [json.loads(line) for line in self.log().read_text().splitlines()]
+            return [json.loads(line) for line in self.log().open()]
 
         def summary(self):
             (file,) = self.out.glob("*_summary.json")
@@ -119,6 +120,22 @@ def test_a_line_that_was_cut_is_asked_again(bench):
     bench.interrupt("q3", "--resume")
     with bench.log().open("a") as f:
         f.write('{"question_num": 3, "corr')
+    bench.run("--resume")
+    assert bench.asked() == ["q3"] and [r["question_num"] for r in bench.rows()] == [1, 2, 3]
+
+
+def test_an_answer_with_a_unicode_line_separator_stays_one_answer(bench):
+    """json.dumps writes U+2028, U+0085 and others as they are, and str.splitlines() breaks a line there."""
+    bench.server.text = "a\u2028b\u0085c \\boxed{4}"
+    bench.interrupt("q3", "--resume")
+    bench.run("--resume")
+    assert bench.asked() == ["q3"] and bench.summary()["correct"] == 3 and not list(bench.out.glob("*.retried"))
+
+
+def test_a_line_that_is_not_an_answer_is_put_aside(bench):
+    bench.interrupt("q3", "--resume")
+    with bench.log().open("a") as f:
+        f.write("3\n{}\n")
     bench.run("--resume")
     assert bench.asked() == ["q3"] and [r["question_num"] for r in bench.rows()] == [1, 2, 3]
 

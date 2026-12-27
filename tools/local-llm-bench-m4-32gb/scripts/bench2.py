@@ -827,13 +827,16 @@ def lost(row):
 def earlier_run(log_file, questions, max_tokens):
     """The answers of an interrupted run. The other lines move to <log>.retried, and their questions are asked again."""
     rows, again = [], []
-    for line in log_file.read_text().splitlines():
+    # Split at the line feed only: an answer can have U+2028, where splitlines() cuts too.
+    for line in filter(str.strip, log_file.read_text().split('\n')):
         try:
             row = json.loads(line)
         except ValueError:      # the process ended while it wrote this line
+            row = None
+        if isinstance(row, dict) and 'question_num' in row:
+            rows.append((row, line))
+        else:
             again.append(line)
-            continue
-        rows.append((row, line))
     check_same_run([row for row, _ in rows], questions, max_tokens)
     again += [line for row, line in rows if lost(row)]
     rows = [(row, line) for row, line in rows if not lost(row)]
