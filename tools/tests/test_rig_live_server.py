@@ -84,7 +84,7 @@ def test_health_and_the_page(port):
     assert response.status == 200 and response.headers["Content-Type"].startswith("text/html") and "<!doctype html>" in body
 
 
-@pytest.mark.parametrize("path", ["/x", "/../server.py", "/%2e%2e/server.py", "/server.py", "/index.html", "/api"])
+@pytest.mark.parametrize("path", ["/x", "/../server.py", "/%2e%2e/server.py", "/server.py", "/index.html", "/api", "/temml.LICENSE", "/x/format.js"])
 def test_another_path_is_not_found(port, path):
     assert ask(port, path)[0].status == 404
 
@@ -108,7 +108,15 @@ def test_the_headers_keep_the_page_closed(port):
         assert not [h for h in headers if h.lower().startswith("access-control")]
         assert "Python" not in (headers["Server"] or "")
     policy = ask(port, "/")[0].headers["Content-Security-Policy"]
-    assert "default-src 'none'" in policy and "connect-src 'self'" in policy and re.search(r"script-src 'sha256-[\w+/=]+'", policy)
+    assert "default-src 'none'" in policy and "connect-src 'self'" in policy and re.search(r"script-src 'self' 'sha256-[\w+/=]+';", policy)
+
+
+def test_the_scripts_of_the_page(port):
+    for name in ("format.js", "temml.min.js"):
+        response, body = ask(port, f"/{name}")
+        assert response.status == 200 and response.headers["Content-Type"] == "text/javascript; charset=utf-8"
+        assert body == (LIVE / name).read_text(encoding="utf-8")
+    assert re.search(r"script-src 'self' 'sha256-", ask(port, "/")[0].headers["Content-Security-Policy"])
 
 
 def test_a_new_sample_reaches_the_browser(port, campaign):
@@ -190,6 +198,18 @@ def test_steps_and_replay(port, campaign):
     assert response.status == 200 and data["local"] is True and len(data["step"]["requests"]) == 13
     for query in ("", "?campaign=alpha", "?campaign=alpha&step=x", "?campaign=..&step=b1"):
         assert ask(port, f"/api/replay{query}")[0].status == 404
+
+
+def test_one_question(port, campaign):
+    folder = campaign.dir / "logs/b1-answers"
+    folder.mkdir()
+    (folder / "gpqa.jsonl").write_text(json.dumps({"question_num": 2, "raw_response": "<b>B</b>", "expected_answer": "C"}) + "\n")
+    campaign.step(run="b1")
+    response, body = ask(port, "/api/question?campaign=alpha&step=b1&question=2")
+    assert response.status == 200 and response.getheader("Content-Type") == "application/json"
+    assert (json.loads(body)["answer"], json.loads(body)["expected"]) == ("<b>B</b>", "C")
+    for query in ("", "?campaign=alpha&step=b1", "?campaign=alpha&step=b1&question=x", "?campaign=alpha&step=b1&question=3"):
+        assert ask(port, f"/api/question{query}")[0].status == 404
 
 
 def test_a_number_that_json_does_not_have_is_left_out(port, campaign):

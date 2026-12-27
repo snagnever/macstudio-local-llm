@@ -3,10 +3,13 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "23 7 * * *"  # every night, in UTC
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: tests-${{ github.event.pull_request.number || github.sha }}
+  group: tests-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 jobs:
   tests:
@@ -28,6 +31,27 @@ jobs:
         if: ${{ !cancelled() }}
       - run: python3 tools/ci/self_contained.py
         if: ${{ !cancelled() }}
-      # A pull request runs the suites that its change can reach. main runs every suite.
-      - run: python3 tools/ci/run_tests.py --jobs 4 ${{ github.event_name == 'pull_request' && '--changed HEAD^1' || '' }}
+      # A pull request and a push to main run the suites that the change can reach. The selection misses a path that
+      # is built at run time, so the run of every night and a run by hand run every suite.
+      - name: Find the base of the change
+        id: base
+        if: ${{ !cancelled() }}
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}  # the commit that main had before the push
+        run: |
+          base=""
+          if [ "$EVENT" = pull_request ]; then
+            base="HEAD^1"
+          elif [ "$EVENT" = push ]; then
+            # A push of more than one commit: the clone does not have the commit before, so get the whole history.
+            git merge-base --is-ancestor "$BEFORE" HEAD 2>/dev/null || git fetch --quiet --unshallow || true
+            if git merge-base --is-ancestor "$BEFORE" HEAD 2>/dev/null; then
+              base="$BEFORE"
+            else
+              echo "main does not come from $BEFORE: every suite runs"
+            fi
+          fi
+          echo "changed=${base:+--changed $base}" >> "$GITHUB_OUTPUT"
+      - run: python3 tools/ci/run_tests.py --jobs 4 ${{ steps.base.outputs.changed }}
         if: ${{ !cancelled() }}

@@ -8,9 +8,11 @@ usage: server.py [--host ADDRESS] [--port N] [--hosts FILE]
 --hosts  more names that a browser can use for this Mac, one on each line (default ~/.config/rig-live/hosts)
 
 GET /                                     the page
+GET /format.js, /temml.min.js             its other scripts
 GET /api/events[?campaign=ID]             server-sent events: a snapshot, then an update for each change or alive
 GET /api/steps                            the steps that have data
 GET /api/replay?campaign=ID&step=ID       one step in the format of a snapshot
+GET /api/question?campaign=ID&step=ID&question=N   the texts of one question of a quality test and of its answer
 GET /health                               ok
 
 It only reads. It sends no request to the model server, and with no browser it reads no file. The formats are in README.md.
@@ -41,6 +43,7 @@ import reader
 
 HERE = Path(__file__).resolve().parent
 NAMES = {"mac-studio", "macstudio.local", "localhost"}
+SCRIPTS = {"/format.js", "/temml.min.js"}
 POLL_S = 1.0
 WAKE_S = 5.0   # how often a quiet connection looks if its browser is gone
 ALIVE_S = 15.0
@@ -180,9 +183,11 @@ class Handler(BaseHTTPRequestHandler):
         if not allowed(self.headers.get("Host"), self.server.hosts):
             return self.answer(403, "unknown host name. README.md of rig-live says how to add one\n")
         url = urlsplit(self.path)
+        if url.path in SCRIPTS:
+            return self.script(url.path[1:])
         query = {name: values[0] for name, values in parse_qs(url.query).items()}
         route = {"/": self.page, "/health": self.health, "/api/events": self.events, "/api/steps": self.steps,
-                 "/api/replay": self.replay}.get(url.path)
+                 "/api/replay": self.replay, "/api/question": self.question}.get(url.path)
         if not route:
             return self.answer(404, "not found\n")
         route(query)
@@ -200,11 +205,21 @@ class Handler(BaseHTTPRequestHandler):
                           for code in re.findall(r"<script>(.*?)</script>", text, re.S))
         self.answer(200, text, "text/html; charset=utf-8", **{
             "Referrer-Policy": "no-referrer",
-            "Content-Security-Policy": f"default-src 'none'; script-src {hashes}; style-src 'unsafe-inline'; img-src data:; "
+            "Content-Security-Policy": f"default-src 'none'; script-src 'self' {hashes}; style-src 'unsafe-inline'; img-src data:; "
                                        "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"})
+
+    def script(self, name: str) -> None:
+        self.answer(200, (HERE / name).read_text(encoding="utf-8"), "text/javascript; charset=utf-8")
 
     def steps(self, query: dict) -> None:
         self.answer(200, json.dumps(reader.steps()), "application/json")
+
+    def question(self, query: dict) -> None:
+        number = query.get("question", "")
+        data = reader.question(query.get("campaign"), query.get("step"), int(number)) if re.fullmatch(r"[0-9]{1,6}", number) else None
+        if data is None:
+            return self.answer(404, "no such question\n")
+        self.answer(200, json.dumps(data), "application/json")
 
     def replay(self, query: dict) -> None:
         if not self.server.replaying.acquire(timeout=10):

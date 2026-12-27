@@ -433,3 +433,89 @@ def test_parts_that_do_not_add_up_to_their_measure_are_a_problem(root, change, m
     assert drivers.problems(data, root) == []
     change(data["drivers"]["list"][0]["quality"][0])
     assert any(message in p for p in drivers.problems(data, root))
+
+
+def with_run():
+    """The block with a base that is not installed, and one earlier run that compares it with the concise slot."""
+    data = copy.deepcopy(DATA)
+    driver = data["drivers"]["list"][0]
+    driver["slots"]["original"] = {"name": "Big base", "weights": "w", "engine": "Splash 0.9", "not_installed": "the pack is not on the rig.",
+                                   "effort": SLOT["effort"], "sampling": SLOT["sampling"], "speed": []}
+    driver["runs"] = {"old": {"title": "May: the base against Swift", "note": "One pass on Splash 0.9.", "names": {"concise": "Big Swift, old pack"}}}
+    driver["quality"].append({"measure": "Right answers, old graders", "run": "old", "of": 264, "original": 233, "concise": 232, "sources": ["bench/a.md"]})
+    return data, driver
+
+
+def test_an_earlier_run_has_its_own_title_note_and_columns(root):
+    data, driver = with_run()
+    assert drivers.problems(data, root) == []
+    assert drivers.run_ids(driver) == [None, "old"] and drivers.run_kinds(driver, data) == ["concise", "uncensored_concise"]
+    assert drivers.run_kinds(driver, data, "old") == ["original", "concise"]
+    page = drivers.html_quality(driver, data, {"bench/a.md": 1})
+    main, old = page.split('<h4 class="run">May: the base against Swift</h4>')
+    assert "Slot o did not take these tests." in main and "Right answers, old graders" not in main
+    assert '<p class="s-note">One pass on Splash 0.9.</p>' in old and "<small>Big Swift, old pack</small>" in old
+    assert old.count('<th scope="col" class="num">') == 2 and '<td class="num">233</td><td class="num">232</td>' in old
+    head, rows = drivers.quality_table(driver, data, "old")
+    assert head == ["Measure", "0/o. Original: Big base", "1/c. Concise: Big Swift, old pack", "Source"] and rows[0][1:3] == ["233", "232"]
+    text = drivers.doc_blocks(data)["quality-big"]
+    assert "**May: the base against Swift.** One pass on Splash 0.9.\n\n| Measure | 0/o. Original: Big base |" in text
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda d: d["quality"][-1].update(run="gone"), "no run 'gone' with a title in the runs of the driver"),
+    (lambda d: d["runs"]["old"].update(packs={"concise": "nope"}, engine="E", effort="high"), "run 'old': no weights 'nope' in the catalog"),
+    (lambda d: d["runs"]["old"].update(packs={"concise": "x"}), "run 'old': packs need engine"),
+    (lambda d: d["quality"][-1].pop("concise"), None),
+    (lambda d: d["quality"].append({"measure": "Time", "run": "old", "original": "3 min", "sources": ["bench/a.md"]}), "'Time': has no value for concise"),
+    (lambda d: d["quality"][-1].update(uncensored="1"), "has a value for uncensored, a slot with no weights"),
+    (lambda d: d["quality"][0].pop("uncensored_concise"), "has no value for uncensored_concise")])
+def test_the_rows_of_a_run_have_the_same_slots(root, change, message):
+    data, driver = with_run()
+    change(driver)
+    found = drivers.problems(data, root)
+    assert any(message in p for p in found) if message else found == []
+
+
+def with_compare():
+    """The block with one area that puts the concise slot and the uncensored concise slot of the driver side by side."""
+    data = copy.deepcopy(DATA)
+    data["drivers"]["compare"] = {
+        "title": "Side by side", "note": "Two slots, one run each.", "context": "256K",
+        "picks": {"a": {"driver": "big", "slot": "concise", "name": "Big", "tested": "Splash 0.9"},
+                  "b": {"driver": "big", "slot": "uncensored_concise", "name": "Heretic"}},
+        "quality": [{"measure": "Right answers, 264 questions", "of": 264, "a": 252, "b": 240, "sources": ["bench/a.md"], "note": "Loses 14, wins 2.",
+                     "parts": [{"name": "GPQA", "of": 100, "a": 90, "b": 80}, {"name": "HumanEval", "of": 164, "a": 162, "b": 160}]},
+                    {"measure": "Thinking tokens, thousands", "a": "963 k", "b": "513 k", "sources": ["bench/a.md"]}]}
+    return data
+
+
+def test_the_area_side_by_side_compares_slots_with_quality_speed_and_size(root):
+    data = with_compare()
+    assert drivers.problems(data, root) == []
+    out = drivers.html_compare(data)
+    assert '<section class="block" id="compare">' in out and '<span class="slot k1"><i></i>Big <b>c</b></span>' in out
+    assert "quality tests on Splash 0.9" in out and "Two slots, one run each." in out
+    # quality: the count against its total, each benchmark in its group, and a bar per value with a unit
+    assert [w in out for w in ('<div class="bgroup">GPQA<small>of 100</small></div>', 'width:95.45%', 'width:53.27%')] == [True] * 3
+    # speed: the measure of the slot at the context of the area, with its engine version and effort
+    assert "Decode at 256K, tok/s (higher is faster)" in out and "Big c: Splash 1.0, effort xhigh" in out
+    assert '<td class="num">117.4 tok/s<small>Splash 1.0, effort xhigh</small></td><td class="num"><span class="na">not recorded</span></td>' in out
+    assert '<td class="txt">Memory after load</td>' in out and "Memory after load and size on disk, GB" in out
+    assert '<p class="foot-note">Right answers, 264 questions: Loses 14, wins 2.</p>' in out
+    page = drivers.html_page(data)
+    assert '<a href="#compare">Side by side</a>' in page and page.index('id="compare"') < page.index('id="big"')
+    assert '<a href="#compare">' not in drivers.html_page(DATA)
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda c: c["picks"]["b"].update(slot="original"), "compare pick 'b': no slot with weights for driver 'big', slot 'original'"),
+    (lambda c: c["picks"]["a"].pop("name"), "compare pick 'a': has no name"),
+    (lambda c: c["quality"][1].pop("b"), "compare quality 'Thinking tokens, thousands': has no value for b"),
+    (lambda c: c["quality"][0]["parts"][0].update(a=91), "the parts of a do not add up to 252"),
+    (lambda c: c["quality"][0].update(sources=["bench/gone.md"]), "bench/gone.md does not exist"),
+    (lambda c: c.pop("context"), "compare: has no context")])
+def test_the_area_side_by_side_needs_slots_with_weights_and_a_value_for_each_side(root, change, message):
+    data = with_compare()
+    change(data["drivers"]["compare"])
+    assert any(message in p for p in drivers.problems(data, root))

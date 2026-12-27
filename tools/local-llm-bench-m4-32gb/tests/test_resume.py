@@ -154,6 +154,41 @@ def test_an_answer_lost_with_the_server_is_asked_again_but_not_a_timeout(bench):
     assert "Connection reset" in kept.read_text()
 
 
+def test_the_run_index_has_the_progress(bench, tmp_path, monkeypatch):
+    """The live page reads the answers of a step while the test runs (tools/bench/state.py)."""
+    index = tmp_path / "logs/state.json"
+    monkeypatch.setenv("BENCH_STATE", str(index))
+    monkeypatch.setenv("BENCH_STEP", "gpqa")
+    bench.interrupt("q3", "--resume")
+    (step,) = json.loads(index.read_text())["steps"]
+    assert step["files"]["answers"] == str(bench.log().relative_to(tmp_path))
+    assert (step["parts_total"], step["parts"]["answers"]["done"]) == (3, 2)
+    bench.run("--resume")
+    (step,) = json.loads(index.read_text())["steps"]
+    assert step["parts"]["answers"]["done"] == 3
+
+
+def test_the_questions_are_saved_before_the_first_answer(bench):
+    """The live page shows their texts. The file is not *.jsonl, because a campaign joins those files."""
+    bench.interrupt("q1", "--resume")
+    (file,) = bench.out.glob("*_questions.json")
+    assert file.name == bench.log().stem + "_questions.json"
+    assert json.loads(file.read_text())[0] == {"question": 1, "name": None, "detail": None, "text": "q1"}
+    bench.run("--resume")
+    assert len(json.loads(file.read_text())) == 3 and len(list(bench.out.glob("*_questions.json"))) == 1
+
+
+@pytest.mark.parametrize("fields, name, detail", [
+    ({"title": "Two Sum", "platform": "leetcode", "difficulty": "hard"}, "Two Sum", "leetcode, hard"),
+    ({"entry_point": "sort_it"}, "sort_it", None), ({"subject": "law"}, None, "law"), ({"type": "Algebra", "level": "Level 5"}, None, "Algebra, Level 5")])
+def test_the_name_of_a_question(tmp_path, monkeypatch, fields, name, detail):
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    import bench2
+    question = {"question_num": 4, "messages": [{"role": "system", "content": "s"}, {"role": "user", "content": "solve"}], **fields}
+    bench2.write_questions(tmp_path / "q.json", [question])
+    assert json.loads((tmp_path / "q.json").read_text()) == [{"question": 4, "name": name, "detail": detail, "text": "solve"}]
+
+
 def test_a_finished_run_is_not_repeated(bench):
     bench.run("--resume")
     before = bench.log().read_text()

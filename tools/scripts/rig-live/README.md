@@ -14,13 +14,25 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **Replay:** a finished step of the route is a link when its data is on the rig. The replay runs at 10, 30 or 120 times the real speed.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
   samples stop, the movement stops, and the page says for how long.
+- **Questions:** a quality test has a list of its questions: the one that the model answers now, the next one, and each answer with
+  its result, tokens and time. For a coding problem the list has the name and the level of the problem. Open a question to read it,
+  the answer and the grade. The answer that the model writes now has no text yet, and the test does not save the thinking.
+- **The light beside "Live":** a green ring leaves it while the campaign runs and new data comes. It is gray and does not move when the
+  connection is lost or the samples stop. It does not move when the system of the reader asks for less motion, nor on the Mac Studio.
+- **State of a question:** a green check is a right answer, a red cross is a wrong one, and a light that blinks is the question that the
+  model answers now. The other states have a word at the right of the row. The light does not blink when the system of the reader
+  asks for less motion, nor on the Mac Studio. "Wrong" above the list shows only the wrong answers and the answers that failed.
+- **Format of a question:** the page draws the formulas, the markdown and the colors of Python code, and marks the option that the
+  model chose and the right one. "Raw text" shows the text that the test has: look at it when a formula looks wrong. A formula that
+  the page cannot draw stays as text.
 - **Small requests:** the page draws a request when its prompt has 2,000 tokens or its answer has 200. It only counts the others.
 
 It shows only the campaigns that write the [run index](../../bench/README.md#the-run-index), `logs/state.json`. Splash gives the
 progress of each request. For another engine, the page shows the steps, the memory and the results, and says that there is no live
 progress.
 
-It does not show the text of a prompt or of an answer, a file path, or a campaign without a run index.
+It shows the texts of a quality test, whose questions are public. It does not show the texts of other prompts and answers, a file
+path, or a campaign without a run index.
 
 ## Install
 
@@ -31,6 +43,17 @@ On the rig, from a checkout, without `sudo`:
 
 It copies the program to `~/.local/opt/rig-live/` and starts the service `local.rig-live` of the user. The service starts at login. Run
 the installer again to update. `install.sh stop` stops the service and removes it from the login; it keeps the files.
+
+An update prepares the new files beside the installed ones, and only then stops the page. What the installer does after a failure:
+
+| Failure | Result | Exit code |
+|---|---|---|
+| Before the stop of the page | the page continues, and its files do not change | 1, or 66 for a missing file |
+| After the stop, or the installer is interrupted | the earlier files and the earlier service are back | 1 |
+| The new version does not answer in 30 s | the same | 69 |
+| After the stop, with no earlier version | the new files and the service are removed | 1 or 69 |
+
+The last line of the output says if the earlier page runs again. A page that `install.sh stop` stopped before stays stopped.
 
 - **Log:** `~/Library/Logs/rig-live.log`. It has the start, the end and the errors, and no line for each request.
 - **Names:** the page answers to an IP address, `mac-studio`, `macstudio.local`, `localhost` and the names in
@@ -56,20 +79,32 @@ speed.
 | `server.py` | the web service: the page, the live data and the replay |
 | `reader.py` | reads the run index and the files of a step, and makes the data of the page |
 | `index.html` | the page. No build, and nothing from another server |
+| `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
+| `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
+| `temml.LICENSE` | the MIT license of Temml |
 | `run-live.sh` | starts the service; `launchd` runs it |
 | `install.sh` | installs, updates and stops the service |
 
 `reader.py` also needs `tools/bench/state.py`. The installer copies it.
+
+## Security of the texts
+
+A question or an answer can have any text, so the page never puts it in as HTML. `format.js` makes each node itself and gives it the
+text as text. Temml makes its nodes in the same way, and it refuses links, pictures and styles. The page runs only its own scripts (`Content-Security-Policy`).
+
+To update Temml, copy `dist/temml.min.js` and `LICENSE` from the npm package, and write the version and the SHA-256 in the table above. A test compares it.
 
 ## Format of the data
 
 | Address | Answer |
 |---|---|
 | `/` | the page |
+| `/format.js`, `/temml.min.js` | its other scripts |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
 | `/api/steps` | the campaigns, and their steps that have data |
 | `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step |
+| `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error}`: the texts of one question of a quality test. The page asks for them when a person opens the question |
 
 Every time is in epoch seconds.
 
@@ -79,10 +114,11 @@ campaigns = [{id, title, live, updated}]                  the newest first
 campaign  = {id, title, live, phases, steps, current}
 situation = {key, title, detail, since, until}
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
-             speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+             questions: [{question, name, detail}], speed: [[t, read, write]], memory: [[t, gb]], records, requests}
 request   = {id, lane, prompt, cached, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
+          | {kind: "question", t, session, test, question, of, prompt, cached, output, time_s, write_tps, correct, cut, failed}
 update    = {now, campaigns?, campaign?, situation?, step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]]}}
 ```
 
@@ -90,7 +126,13 @@ update    = {now, campaigns?, campaign?, situation?, step?: {changed fields, add
 - `engine` is false when the engine gives no progress of its requests.
 - `at` is the position in `step.requests` of a new or changed request.
 - A new step, or a new file of engine samples, sends a full `snapshot`.
-- The service leaves out the rows from before the start of the step: the files can still have the rows of an earlier try.
+- The service leaves out the rows from before the start of the step: the files can still have the rows of an earlier try. The
+  answers of a quality test are the exception, because a test that was interrupted goes on with the answers that it has.
+- The answers of a quality test come from the file `answers` of the index, which `bench2.py` names. Without it, they come from
+  the newest file of `logs/<run>-answers/` ([example](../../bench/README.md#a-quality-test-that-can-be-interrupted)). In a
+  record, `cut` says that the answer reached the token limit, and `correct` is null when no grade exists.
+- `questions` comes from `<name of the answers file>_questions.json`, which `bench2.py` writes beside the answers. Without it, the
+  list has the numbers and the results, but no names and no question texts.
 
 The addresses of the page are `#campaign=<id>` and `#replay=<id>/<step>`.
 

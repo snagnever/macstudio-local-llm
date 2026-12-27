@@ -381,8 +381,13 @@ mesmo teste, em separado, decide o `--sensors`. Os dois precisam do rig livre e 
 - O endereço é `http://mac-studio:4003/` na tailnet e `http://<nome ou IP do Mac>:4003/` na rede local.
 - O serviço aceita só cabeçalhos `Host` conhecidos: `mac-studio`, `macstudio.local`, `localhost`, o nome da tailnet (lido de um
   arquivo local, nunca do repositório) e um endereço IP. Isso impede que um site externo leia a página pelo navegador.
-- A resposta tem só os campos deste documento. Ela não tem texto de prompt ou resposta, comandos, caminhos absolutos nem linhas de log.
+- A resposta tem só os campos deste documento. Ela não tem comandos, caminhos absolutos nem linhas de log.
+  Os textos de prompt e de resposta também ficam fora, com uma exceção pedida pelo usuário em 2026-12-27: as perguntas de um
+  teste de qualidade e as respostas a elas. As perguntas são de datasets públicos. O texto vem só quando a pessoa abre a pergunta.
 - Sem CORS e sem conteúdo externo na página.
+- Os textos das perguntas e das respostas entram na página como nós de texto, nunca como HTML. Desde 2026-12-27, a pedido do usuário,
+  `format.js` desenha fórmulas, markdown e cores de código. As fórmulas usam a biblioteca Temml, que fica no repositório; o navegador só
+  a pede quando há uma fórmula. O serviço continua sem dependências e a página continua sem build.
 - O `install.sh` informa se o firewall do macOS bloqueia a porta. Ele não muda o firewall.
 
 ## Testes da parte 2
