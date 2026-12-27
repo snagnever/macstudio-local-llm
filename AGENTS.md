@@ -241,8 +241,11 @@ before pointing a harness at it; the port and quant change as arms come and go.
 The rig has one GPU and one large model at a time, and several sessions use it. These rules hold for a campaign, a test
 and a change of model.
 
-- **Look before you use it.** The command is in [See what runs](docs/rig-operations.md#see-what-runs). Look at the other sessions of
-  the Claude app too.
+- **Look before you use it.** Run `tools/scripts/rig.py status`; the longer check is in
+  [See what runs](docs/rig-operations.md#see-what-runs). Look at the other sessions of the Claude app too.
+- **Change the model with [`rig.py`](docs/rig-operations.md#the-rig-command)** (`list`, `load <slot>`, `unload`) or with the model panel,
+  not with a launcher in a shell: the panel does not show a model that a shell started. An agent uses `--yes` only after the
+  user approved the stop of the model that runs.
 - **While a measurement runs, do not change what runs on the rig:** load or stop no model, run no build, and send no
   request to its model. This holds for a quality run too, because its records have times. To read a file is fine.
 - **Do not stop a model or a process that you did not start.** Ask the user. The model that runs can be the daily driver or a
