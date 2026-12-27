@@ -20,6 +20,7 @@ from urllib.request import Request, urlopen
 from cache_probe import (
     SAMPLING_CONTROLS,
     _quant_label,
+    announce,
     cache_hit_ratio,
     cached_tokens_from_usage,
 )
@@ -421,9 +422,12 @@ def main() -> int:
     consecutive = 0
     seen_tools: set[str] = set()
     run_failed = False
+    finished = 0
+    announce(args.session_id, plan=[*(f"turn {n}" for n in range(1, args.turns + 1)), "final"], current=None, done=0)
 
     with args.output.open("a", encoding="utf-8") as output:
         for turn in range(1, args.turns + 1):
+            announce(args.session_id, current=f"turn {turn}", done=finished)
             before = _metrics_snapshot(args.metrics_url, args.runtime)
             started = time.perf_counter()
             wall_start = time.time()
@@ -571,6 +575,7 @@ def main() -> int:
                 "error": error,
             }
             _write_record(output, record)
+            finished += 1
             if not correct:
                 # Diagnostic dump of the failed turn (logs/, never results/): shows whether the
                 # model answered in text, stopped at max_tokens inside its reasoning, or sent a
@@ -584,6 +589,8 @@ def main() -> int:
                 run_failed = True
                 break
 
+        if not run_failed:
+            announce(args.session_id, current="final", done=finished)
         final_text = ""
         final_usage: dict[str, Any] = {}
         final_start = time.time()
@@ -692,6 +699,7 @@ def main() -> int:
             "error": final_error,
         }
         _write_record(output, verdict)
+    announce(args.session_id, current=None, done=finished if run_failed else finished + 1)
 
     return 0 if verdict_passed else 2
 

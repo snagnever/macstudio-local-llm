@@ -8,6 +8,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`with_server.py`](with_server.py) | start one server, run one command against it, stop it. Records the memory, the times and the exit code |
 | [`run_queue.py`](run_queue.py) | run the lines of a queue file one at a time, and go on where it stopped |
 | [`rig_state.py`](rig_state.py) | `check`: does a model run? `idle`: is the GPU cool and the memory free? `guard`: must the campaign stop? |
+| [`state.py`](state.py) | the run index, `logs/state.json`: what runs now and where each file is. Commands: `part` and `file` |
 | [`probe/cache_probe.py`](probe/cache_probe.py) | turn time, prefix cache and decode speed, at a context size |
 | [`probe/tool_loop.py`](probe/tool_loop.py) | one session of tool calls, with a verdict |
 | [`probe/vision_probe.py`](probe/vision_probe.py) | does the server read images? Receipts, sketches, a tool call and the Anthropic format, graded |
@@ -22,17 +23,22 @@ The text at the start of each file has its options and its exit codes.
 1. **Manifest and plan.** `uv run tools/campaigns/campaign.py new` (the `campaign-manifest` skill). Write the rules of the
    decision in `plan.md` before the first run.
 2. **Arms.** One script of the campaign has the arms: the engine, the weights and the flags of each one. An example is below.
+   A command with several parts gives their number with `--parts`, for example 20 for 20 sessions.
 3. **Queue.** A text file with one line per run. The order of the arms is in this file, for example `a b b a a b`.
 
    ```text
+   #: e1 | Splash 1.8.2 against 1.9.2, 128K
    # <phase> <id> <command>
    e1 s182-1 bash scripts/run-arm.sh s182 131072 1
    e1 s192-1 bash scripts/run-arm.sh s192 131072 1
    ```
 
+   `#: <phase> | <title>` gives the phase a title in the [run index](#the-run-index), and `#: <phase> <id> | <title>` a step.
+
 4. **Test it without the rig.** `run-arm.sh ... --print` shows the server command and starts nothing. `run_queue.py --dry-run`
    lists the lines. Compare the commands of two arms: only what you test may differ.
-5. **Get the rig.** Follow [Share the rig](../../AGENTS.md#share-the-rig): unload the model in the panel and lock the panel.
+5. **Get the rig.** Follow [Share the rig](../../AGENTS.md#share-the-rig): `rig hold <campaign>` stops the model
+   of the panel, locks the panel and keeps the rig reserved between your queues.
 6. **Run** in the worktree of the campaign on the rig:
 
    ```bash
@@ -41,7 +47,8 @@ The text at the start of each file has its options and its exit codes.
 
 7. **Compare** with `stats.py answers` (questions) or `stats.py boots` (speed). `decide.py` of the campaign imports its functions and
    has the rules of `plan.md`.
-8. **Give the rig back.** Unlock the panel and load the driver there. A driver that a script starts does not show in the panel.
+8. **Give the rig back.** `rig release <campaign>`, then `rig load flashnext-concise`. A driver that a script
+   starts does not show in the panel.
 
 ### Example of an arm script
 
@@ -88,7 +95,30 @@ exec python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$ARM-$CTX-b$
 - `logs/<name>-mem.jsonl`: a memory sample every 5 s. `tools/reports/memory_after_load.py` reads it for the "Memory" of a pack.
 - `logs/<name>-status.jsonl`: the page of `--status-path`, not changed, so a new version of the page loses no field.
 
+- `logs/<name>-sensors.jsonl`: the GPU temperature, power and use every 5 s, only with `--sensors`. It runs `macmon` during the
+  measurement, and nobody measured the cost of that yet. Do not use it in a comparison of speed.
+- `logs/state.json`: the run index, below.
+
 `compute_hours` of a campaign that uses these tools includes the load of the model, because `runs.jsonl` has the whole run.
+
+### The run index
+
+`logs/state.json` says what the campaign does now: the activity of the queue, the phases, and for each step its status, its stage,
+its parts and the paths of its files. It points to the measurements and does not copy them. `run_queue.py`, `with_server.py` and the
+two probes write it, so a campaign needs no code for it. `rig.py status` reads it.
+
+- **Find it in any worktree:** `~/.local/state/rig-campaigns/<campaign>.json` on the rig has the path of the last one that ran.
+- **A script of the campaign** can add its own parts and files. Outside a campaign these commands do nothing:
+
+  ```bash
+  python3 "$TOOLS/state.py" part --key s1 --plan cold,append --current cold --done 0
+  python3 "$TOOLS/state.py" file --key requests "$RESULTS/$NAME-requests.jsonl"
+  ```
+
+- **It never stops a measurement.** A failure prints one line, and the next write has the lost change too.
+- **One server for each line of the queue.** A second `with_server.py` in the same line replaces the files of the first one in the
+  index. The files themselves stay.
+- **Do not read results from it.** The records of a run are `results/` and `runs.jsonl`.
 
 ## Code from other places
 

@@ -1,4 +1,5 @@
 import json
+import os
 import shlex
 import signal
 import subprocess
@@ -61,13 +62,16 @@ def test_a_signal_stops_the_server_and_keeps_the_record(rig, port):
     process.communicate(timeout=30)
     assert process.returncode == 143 and not is_up(port)
     assert rows(rig.campaign / "results/runs.jsonl")[0]["exit_code"] == 143
+    now = rig.index()
+    assert (now["steps"][0]["status"], now["steps"][0]["stage"]) == ("interrupted", None)
+    assert (now["activity"]["kind"], now["activity"]["reason"]) == ("stopped", "signal")
 
 
 def test_another_model_is_refused_and_not_stopped(rig, port):
     rig.set(ports=[8586])
     r = rig.run(*args(rig, port, "true"))
     assert r.returncode == 69 and "8586" in r.stderr
-    assert not (rig.campaign / "results").exists()
+    assert not list(rig.campaign.iterdir())  # and no index
 
 
 def test_a_server_that_does_not_start(rig, port):
@@ -120,6 +124,7 @@ def test_version(rig, tmp_path):
 def test_usage_and_print(rig, port):
     assert rig.run("with_server.py", "--name", "a").returncode == 64
     assert rig.run(*args(rig, port, "true")[:-5]).returncode == 64  # no server command
+    assert rig.run(*args(rig, port, "true", "--parts", 0)).returncode == 64
     plan = json.loads(rig.run(*args(rig, port, "true", "--print")).stdout)
     assert plan["port"] == port and plan["server"][-1] == "ok"
     assert not list(rig.campaign.iterdir())
@@ -147,3 +152,176 @@ def test_the_arm_script_of_the_readme(tmp_path):
     words = shlex.split(plan["run"].replace("\\\n", ""))
     known = cache_probe.build_parser().parse_args([w.replace("$CTX", "1") for w in words[2:]])
     assert known.model == "$MODEL_ID" and known.reasoning_effort == "xhigh"
+
+
+def test_a_run_without_a_queue_is_its_own_runner(rig, port):
+    r = rig.run(*args(rig, port, 'cp "$BENCH_STATE" during.json; echo "$BENCH_STEP" > step',
+                      "--parts", 5, "--status-path", "/status", "--ready-check", 'cp "$BENCH_STATE" check.json'))
+    assert r.returncode == 0, r.stdout + r.stderr
+    during, after = json.loads((rig.campaign / "during.json").read_text()), rig.index()
+    (step,) = during["steps"]
+    assert (step["id"], step["phase"], step["status"], step["stage"]) == ("a", None, "running", "measure")
+    assert (step["run"], step["model_id"], step["parts_total"]) == ("a", "one", 5)
+    assert step["files"] == {"records": "results/a.jsonl", "memory": "logs/a-mem.jsonl", "server_log": "logs/a-server.log",
+                             "engine_status": "logs/a-status.jsonl"}
+    assert during["runner"]["kind"] == "server" and during["runner"]["file"] is None
+    assert during["activity"]["kind"] == "step" and during["current"] == "a"
+    assert json.loads((rig.campaign / "check.json").read_text())["steps"][0]["stage"] == "ready_check"
+    assert (rig.campaign / "step").read_text() == "a\n"
+    (done,) = after["steps"]
+    assert (done["status"], done["exit_code"], done["stage"]) == ("ok", 0, None) and after["activity"]["kind"] == "done"
+
+
+def test_each_stage_is_written(rig, port, monkeypatch):
+    stages = []
+    monkeypatch.setenv("BENCH_REGISTRY", str(rig.tmp / "registry"))
+    for name in ("BENCH_STATE", "BENCH_STEP"):
+        monkeypatch.delenv(name, raising=False)
+    for key, value in rig.env().items():
+        monkeypatch.setenv(key, value)
+    write = with_server.State.step
+    monkeypatch.setattr(with_server.State, "step", lambda self, step, **f: (stages.append(f.get("stage")), write(self, step, **f)))
+    monkeypatch.setattr(with_server.signal, "signal", lambda *a: None)
+    words = list(map(str, args(rig, port, "true")))[1:]
+    assert with_server.main(words) == 0
+    assert stages == ["wait_memory", "load", "measure", "stop_server"]
+
+
+def test_a_failed_run_without_a_queue(rig, port):
+    rig.run(*args(rig, port, "exit 7"))
+    now = rig.index()
+    assert (now["steps"][0]["status"], now["steps"][0]["exit_code"], now["activity"]["kind"]) == ("failed", 7, "done")
+
+
+def test_too_little_memory_ends_the_step(rig, port, monkeypatch):
+    for key, value in rig.env().items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setattr(with_server, "MEMORY_WAIT_S", 0)
+    monkeypatch.setattr(with_server.signal, "signal", lambda *a: None)
+    rig.set(anonymous_gb=90)
+    assert with_server.main(list(map(str, args(rig, port, "true")))[1:]) == 75
+    assert (rig.index()["steps"][0]["status"], rig.index()["steps"][0]["exit_code"]) == ("failed", 75)
+
+
+def test_the_index_of_another_campaign_is_ignored(rig, port, monkeypatch):
+    other = rig.tmp / "other/logs/state.json"
+    env = {**rig.env(), "BENCH_STATE": str(other), "BENCH_STEP": "x"}
+    monkeypatch.setattr(rig, "env", lambda: env)
+    assert rig.run(*args(rig, port, 'echo "$BENCH_STATE" > path')).returncode == 0
+    assert not other.exists() and rig.index()["steps"][0]["id"] == "a"
+    assert (rig.campaign / "path").read_text().strip() == str((rig.campaign / "logs/state.json").resolve())
+
+
+def test_a_broken_index_does_not_change_the_run(rig, port):
+    (rig.campaign / "logs/state.json").mkdir(parents=True)
+    r = rig.run(*args(rig, port, WRITE))
+    assert r.returncode == 0 and not is_up(port)
+    assert rows(rig.campaign / "results/runs.jsonl")[0]["exit_code"] == 0
+    assert r.stderr.count("the run index is not written") == 1
+
+
+def test_beside_a_live_queue_it_adds_only_its_step(rig, port, monkeypatch):
+    monkeypatch.setenv("BENCH_REGISTRY", str(rig.tmp / "registry"))
+    queue = with_server.State(rig.campaign)
+    queue.start_runner("queue", "q.txt")
+    queue.activity("gap")
+    assert rig.run(*args(rig, port, "true")).returncode == 0
+    now = rig.index()
+    assert (now["runner"]["kind"], now["activity"]["kind"]) == ("queue", "gap") and now["runner"]["ended"] is None
+    assert (now["steps"][0]["id"], now["steps"][0]["status"]) == ("a", "ok")
+
+
+def test_sensors(rig, port):
+    rig.command("macmon", f"""echo $$ "$@" > "{rig.tmp}/macmon-call"
+echo '{{"temp": {{"gpu_temp_avg": 41.5}}, "gpu_power": 12.25, "gpu_usage": [900, 0.5]}}'; echo 'not json'
+exec sleep 30""")
+    assert rig.run(*args(rig, port, "sleep 1", "--sensors")).returncode == 0
+    (row,) = rows(rig.campaign / "logs/a-sensors.jsonl")
+    assert (row["gpu_temp_c"], row["gpu_power_w"], row["gpu_use"]) == (41.5, 12.25, 0.5) and row["t"] > 1e9
+    assert rig.index()["steps"][0]["files"]["sensors"] == "logs/a-sensors.jsonl"
+    pid, *call = (rig.tmp / "macmon-call").read_text().split()
+    assert call == ["pipe", "--interval", "5000"]
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(pid), 0)
+
+
+@pytest.mark.parametrize("macmon", ["exit 1", None])
+def test_no_sensors_do_not_change_the_run(rig, port, macmon):
+    if macmon:
+        rig.command("macmon", macmon)
+    else:
+        (rig.bin / "macmon").unlink()
+    r = rig.run(*args(rig, port, "sleep 0.5", "--sensors"))
+    assert r.returncode == 0 and "sensors" in r.stdout
+
+
+def test_sensors_that_stop_while_they_start_leave_no_process(rig, monkeypatch):
+    rig.command("macmon", "exec sleep 30")
+    monkeypatch.setenv("MACMON_BIN", str(rig.bin / "macmon"))
+    sensors = with_server.Sensors(rig.tmp / "s.jsonl")
+    sensors.stop()
+    sensors.start()
+    sensors.join(20)
+    assert not sensors.is_alive() and sensors.process.poll() is not None
+
+
+def test_sensors_that_cannot_stop_raise_nothing(rig, monkeypatch, capsys):
+    def fail(*_):
+        raise OSError("no ps")
+    sensors = with_server.Sensors(rig.tmp / "s.jsonl")
+    sensors.process = object()
+    monkeypatch.setattr(with_server, "stop_tree", fail)
+    sensors.stop()
+    assert "no ps" in capsys.readouterr().out
+
+
+def test_a_broken_index_and_a_broken_stderr_do_not_change_the_run(rig, port):
+    (rig.campaign / "logs/state.json").mkdir(parents=True)
+    assert rig.run_with_no_stderr(*args(rig, port, WRITE)) == 0
+    assert not is_up(port) and rows(rig.campaign / "results/runs.jsonl")[0]["exit_code"] == 0
+
+
+def in_this_process(rig, monkeypatch):
+    for key, value in rig.env().items():
+        monkeypatch.setenv(key, value)
+    for name in ("BENCH_STATE", "BENCH_STEP"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(with_server.signal, "signal", lambda *a: None)
+
+
+def test_the_server_ends_when_a_step_before_its_stop_fails(rig, port, monkeypatch):
+    def fail(self):
+        raise RuntimeError("the sampler")
+    in_this_process(rig, monkeypatch)
+    monkeypatch.setattr(with_server.Sampler, "stop", fail)
+    with pytest.raises(RuntimeError):
+        with_server.main(list(map(str, args(rig, port, "true")))[1:])
+    assert not is_up(port)
+
+
+@pytest.mark.parametrize("method", ["start_runner", "begin_step"])
+def test_a_signal_during_the_first_write_ends_the_index(rig, port, monkeypatch, method):
+    in_this_process(rig, monkeypatch)
+    write = getattr(with_server.State, method)
+
+    def write_then_signal(self, *a, **k):
+        write(self, *a, **k)
+        raise SystemExit(143)
+    monkeypatch.setattr(with_server.State, method, write_then_signal)
+    with pytest.raises(SystemExit):
+        with_server.main(list(map(str, args(rig, port, "true")))[1:])
+    now = rig.index()
+    assert (now["activity"]["kind"], now["activity"]["reason"]) == ("stopped", "signal") and now["runner"]["ended"]
+    assert now["steps"][0]["status"] == "interrupted"
+
+
+def test_a_second_run_in_one_step_does_not_keep_the_model_of_the_first(rig, port, monkeypatch):
+    in_this_process(rig, monkeypatch)
+    index = with_server.State(rig.campaign)
+    index.step("p1-a", model_id="older", run="older")
+    seen = []
+    monkeypatch.setattr(with_server, "wait_for_memory", lambda need: seen.append(rig.index()["steps"][0]))
+    monkeypatch.setenv("BENCH_STATE", str(index.path))
+    monkeypatch.setenv("BENCH_STEP", "p1-a")
+    assert with_server.main(list(map(str, args(rig, port, "true")))[1:]) == 0
+    assert (seen[0]["run"], seen[0]["model_id"]) == ("a", None) and rig.index()["steps"][0]["model_id"] == "one"
