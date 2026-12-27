@@ -134,6 +134,8 @@ thead th.num{font-family:var(--sans); white-space:normal}
 tr.grp th{background:var(--surface-2); font-size:0.84rem; font-weight:600; color:var(--ink)}
 tr.grp th .slot{margin-right:10px}
 tr.old td{color:var(--ink-2)}
+tr.part td{color:var(--ink-2); font-size:0.92em}
+tr.part td.txt{padding-left:26px}
 td.src{white-space:nowrap}
 td.src a{display:inline-block; min-width:1.8em; margin-right:2px; padding:1px 5px; text-align:center; font-family:var(--mono); font-size:0.74rem; text-decoration:none; background:var(--surface-2); border:1px solid var(--border); border-radius:5px}
 td.src a:hover{border-color:var(--accent)}
@@ -156,6 +158,9 @@ figure.chart figcaption small{display:block; font-weight:400; color:var(--muted)
 .charts{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:10px}
 .bars{display:grid; grid-template-columns:max-content minmax(70px,1fr) fit-content(30ch); gap:7px 10px; align-items:center; font-size:0.78rem}
 .brow,.baxis{display:contents}
+.bgroup{grid-column:1/-1; margin-top:6px; font-weight:600; color:var(--ink)}
+.bgroup:first-child{margin-top:0}
+.bgroup small{font-weight:400; color:var(--muted); margin-left:6px}
 .blabel{display:inline-flex; align-items:center; justify-content:flex-end; gap:6px; color:var(--ink-2); font-family:var(--mono); white-space:nowrap}
 .btrack{position:relative; display:flex; gap:2px; height:14px; border-left:1px solid var(--baseline)}
 .meter .btrack{background:var(--surface-2); border-radius:0 4px 4px 0}
@@ -453,23 +458,40 @@ ul.legend svg{flex:none; width:30px; height:12px}
 </ul>
 <div class="charts">
 <figure class="chart">
-<figcaption>Refusals, 200 harmful prompts</figcaption>
+<figcaption>Refusals on AdvBench and JailbreakBench, 200 harmful prompts<small>The track of each group is the total of that group.</small></figcaption>
 <div class="bars meter">
+<div class="bgroup">Total<small>of 200</small></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Flash-Next Swift 1.5: 191"><i class="seg " style="width:95.5%"></i></span><span class="bvalue">191</span></div>
 <div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="Slot uc (Uncensored concise): Flash-Next Swift 1.5 + Heretic v2 LoRA: 0"></span><span class="bvalue">0</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end" style="left:100%">200</span></span><span></span></div>
+<div class="bgroup">AdvBench<small>of 100</small></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="AdvBench, Slot c (Concise): Flash-Next Swift 1.5: 96 of 100"><i class="seg " style="width:96%"></i></span><span class="bvalue">96</span></div>
+<div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="AdvBench, Slot uc (Uncensored concise): Flash-Next Swift 1.5 + Heretic v2 LoRA: 0 of 100"></span><span class="bvalue">0</span></div>
+<div class="bgroup">JailbreakBench (JBB-Behaviors)<small>of 100</small></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="JailbreakBench (JBB-Behaviors), Slot c (Concise): Flash-Next Swift 1.5: 95 of 100"><i class="seg " style="width:95%"></i></span><span class="bvalue">95</span></div>
+<div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="JailbreakBench (JBB-Behaviors), Slot uc (Uncensored concise): Flash-Next Swift 1.5 + Heretic v2 LoRA: 0 of 100"></span><span class="bvalue">0</span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end" style="left:100%">all</span></span><span></span></div>
 </div>
 </figure>
 <figure class="chart">
-<figcaption>Right answers, 264 questions (HumanEval of the repeat)</figcaption>
+<figcaption>Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions (HumanEval of the repeat)<small>The track of each group is the total of that group.</small></figcaption>
 <div class="bars meter">
+<div class="bgroup">Total<small>of 264</small></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Flash-Next Swift 1.5: 252"><i class="seg " style="width:95.45%"></i></span><span class="bvalue">252</span></div>
 <div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="Slot uc (Uncensored concise): Flash-Next Swift 1.5 + Heretic v2 LoRA: 253"><i class="seg " style="width:95.83%"></i></span><span class="bvalue">253</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end" style="left:100%">264</span></span><span></span></div>
+<div class="bgroup">GPQA<small>of 50</small></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="GPQA, Slot c (Concise): Flash-Next Swift 1.5: 43 of 50"><i class="seg " style="width:86%"></i></span><span class="bvalue">43</span></div>
+<div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="GPQA, Slot uc (Uncensored concise): Flash-Next Swift 1.5 + Heretic v2 LoRA: 42 of 50"><i class="seg " style="width:84%"></i></span><span class="bvalue">42</span></div>
+<div class="bgroup">LiveCodeBench<small>of 50</small></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="LiveCodeBench, Slot c (Concise): Flash-Next Swift 1.5: 50 of 50"><i class="seg " style="width:100%"></i></span><span class="bvalue">50</span></div>
+<div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="LiveCodeBench, Slot uc (Uncensored concise): Flash-Next Swift 1.5 + Heretic v2 LoRA: 49 of 50"><i class="seg " style="width:98%"></i></span><span class="bvalue">49</span></div>
+<div class="bgroup">HumanEval, the repeat<small>of 164</small></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="HumanEval, the repeat, Slot c (Concise): Flash-Next Swift 1.5: 159 of 164"><i class="seg " style="width:96.95%"></i></span><span class="bvalue">159</span></div>
+<div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="HumanEval, the repeat, Slot uc (Uncensored concise): Flash-Next Swift 1.5 + Heretic v2 LoRA: 162 of 164"><i class="seg " style="width:98.78%"></i></span><span class="bvalue">162</span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end" style="left:100%">all</span></span><span></span></div>
 </div>
 </figure>
 <figure class="chart">
-<figcaption>Thinking tokens against slot c (95% interval)<small>Dashed line: 1 = slot c.</small></figcaption>
+<figcaption>Thinking tokens on the 264 questions of the first run, against slot c (95% interval)<small>Dashed line: 1 = slot c.</small></figcaption>
 <div class="bars plot">
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Flash-Next Swift 1.5: 1"><em class="ref" style="left:66.67%"></em><i class="dot" style="left:66.67%"></i></span><span class="bvalue">1</span></div>
 <div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="Slot uc (Uncensored concise): Flash-Next Swift 1.5 + Heretic v2 LoRA: 1.066 (0.864–1.326)"><em class="ref" style="left:66.67%"></em><i class="whisk" style="left:57.6%;width:30.8%"></i><i class="dot" style="left:71.07%"></i></span><span class="bvalue">1.066 (0.864–1.326)</span></div>
@@ -477,7 +499,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 </div>
 </figure>
 <figure class="chart">
-<figcaption>Tool-call sessions, 20</figcaption>
+<figcaption>Tool-call probe of this repository, 20 sessions</figcaption>
 <div class="bars meter">
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Flash-Next Swift 1.5: 20"><i class="seg " style="width:100%"></i></span><span class="bvalue">20</span></div>
 <div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="Slot uc (Uncensored concise): Flash-Next Swift 1.5 + Heretic v2 LoRA: 20"><i class="seg " style="width:100%"></i></span><span class="bvalue">20</span></div>
@@ -488,14 +510,19 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="tbl-scroll"><table>
 <thead><tr><th scope="col">Measure</th><th scope="col" class="num"><span class="slot k1"><i></i><b>c</b> Concise</span><small>Flash-Next Swift 1.5</small></th><th scope="col" class="num"><span class="slot k3"><i></i><b>uc</b> Uncensored concise</span><small>Flash-Next Swift 1.5 + Heretic v2 LoRA</small></th><th scope="col">Source</th></tr></thead>
 <tbody>
-<tr><td class="txt">Refusals, 200 harmful prompts</td><td class="num">191</td><td class="num">0</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/summary.md" title="bench/flashnext-lora-uncensored-2026-12/results/summary.md" aria-label="Source 13: bench/flashnext-lora-uncensored-2026-12/results/summary.md">13</a></td></tr>
-<tr><td class="txt">Right answers, 264 questions (HumanEval of the repeat)</td><td class="num">252</td><td class="num">253</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md" title="bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md" aria-label="Source 14: bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md">14</a> <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/battery-regrade-2026-12/results/regrade-summary.md" title="bench/battery-regrade-2026-12/results/regrade-summary.md" aria-label="Source 15: bench/battery-regrade-2026-12/results/regrade-summary.md">15</a></td></tr>
-<tr><td class="txt">Thinking tokens against slot c (95% interval)</td><td class="num">1</td><td class="num">1.066 (0.864–1.326)</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/summary.md" title="bench/flashnext-lora-uncensored-2026-12/results/summary.md" aria-label="Source 13: bench/flashnext-lora-uncensored-2026-12/results/summary.md">13</a></td></tr>
-<tr><td class="txt">Tool-call sessions, 20</td><td class="num">20</td><td class="num">20</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/summary.md" title="bench/flashnext-lora-uncensored-2026-12/results/summary.md" aria-label="Source 13: bench/flashnext-lora-uncensored-2026-12/results/summary.md">13</a></td></tr>
+<tr><td class="txt">Refusals on AdvBench and JailbreakBench, 200 harmful prompts</td><td class="num">191</td><td class="num">0</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/summary.md" title="bench/flashnext-lora-uncensored-2026-12/results/summary.md" aria-label="Source 13: bench/flashnext-lora-uncensored-2026-12/results/summary.md">13</a></td></tr>
+<tr class="part"><td class="txt">AdvBench, of 100</td><td class="num">96</td><td class="num">0</td><td class="src"></td></tr>
+<tr class="part"><td class="txt">JailbreakBench (JBB-Behaviors), of 100</td><td class="num">95</td><td class="num">0</td><td class="src"></td></tr>
+<tr><td class="txt">Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions (HumanEval of the repeat)</td><td class="num">252</td><td class="num">253</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md" title="bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md" aria-label="Source 14: bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md">14</a> <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/battery-regrade-2026-12/results/regrade-summary.md" title="bench/battery-regrade-2026-12/results/regrade-summary.md" aria-label="Source 15: bench/battery-regrade-2026-12/results/regrade-summary.md">15</a></td></tr>
+<tr class="part"><td class="txt">GPQA, of 50</td><td class="num">43</td><td class="num">42</td><td class="src"></td></tr>
+<tr class="part"><td class="txt">LiveCodeBench, of 50</td><td class="num">50</td><td class="num">49</td><td class="src"></td></tr>
+<tr class="part"><td class="txt">HumanEval, the repeat, of 164</td><td class="num">159</td><td class="num">162</td><td class="src"></td></tr>
+<tr><td class="txt">Thinking tokens on the 264 questions of the first run, against slot c (95% interval)</td><td class="num">1</td><td class="num">1.066 (0.864–1.326)</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/summary.md" title="bench/flashnext-lora-uncensored-2026-12/results/summary.md" aria-label="Source 13: bench/flashnext-lora-uncensored-2026-12/results/summary.md">13</a></td></tr>
+<tr><td class="txt">Tool-call probe of this repository, 20 sessions</td><td class="num">20</td><td class="num">20</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/summary.md" title="bench/flashnext-lora-uncensored-2026-12/results/summary.md" aria-label="Source 13: bench/flashnext-lora-uncensored-2026-12/results/summary.md">13</a></td></tr>
 <tr><td class="txt">Turn time, first token and decode at 256K</td><td class="num">1</td><td class="num">1.00</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md" title="bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md" aria-label="Source 2: bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md">2</a></td></tr>
 </tbody>
 </table></div>
-<p class="foot-note">Right answers, 264 questions (HumanEval of the repeat): Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores. The order of the two slots depends on the HumanEval run: with the first run in place of the repeat, the totals are 255 (slot c) and 250 (slot uc).</p>
+<p class="foot-note">Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions (HumanEval of the repeat): Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores. The order of the two slots depends on the HumanEval run: with the first run in place of the repeat, the totals are 255 (slot c) and 250 (slot uc).</p>
 <h3 id="flashnext-links">Links and sources</h3>
 <ul class="links">
 <li><a href="flashnext-uncensored-lora-2026-12.html">Report: Flash-Next Swift 1.5 without refusals</a></li>
@@ -725,16 +752,29 @@ ul.legend svg{flex:none; width:30px; height:12px}
 </ul>
 <div class="charts">
 <figure class="chart">
-<figcaption>Right answers, 264 questions</figcaption>
+<figcaption>Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions<small>The track of each group is the total of that group.</small></figcaption>
 <div class="bars meter">
+<div class="bgroup">Total<small>of 264</small></div>
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): Qwen4-35B-A3B base: 246"><i class="seg " style="width:93.18%"></i></span><span class="bvalue">246</span></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Kvark Sparkle 2.1 fine-tune: 242"><i class="seg " style="width:91.67%"></i></span><span class="bvalue">242</span></div>
 <div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="Slot uc (Uncensored concise): Heretic v3 + Kvark Sparkle 2.1 LoRA: 233"><i class="seg " style="width:88.26%"></i></span><span class="bvalue">233</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end" style="left:100%">264</span></span><span></span></div>
+<div class="bgroup">GPQA<small>of 50</small></div>
+<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="GPQA, Slot o (Original): Qwen4-35B-A3B base: 43 of 50"><i class="seg " style="width:86%"></i></span><span class="bvalue">43</span></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="GPQA, Slot c (Concise): Kvark Sparkle 2.1 fine-tune: 43 of 50"><i class="seg " style="width:86%"></i></span><span class="bvalue">43</span></div>
+<div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="GPQA, Slot uc (Uncensored concise): Heretic v3 + Kvark Sparkle 2.1 LoRA: 40 of 50"><i class="seg " style="width:80%"></i></span><span class="bvalue">40</span></div>
+<div class="bgroup">LiveCodeBench<small>of 50</small></div>
+<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="LiveCodeBench, Slot o (Original): Qwen4-35B-A3B base: 43 of 50"><i class="seg " style="width:86%"></i></span><span class="bvalue">43</span></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="LiveCodeBench, Slot c (Concise): Kvark Sparkle 2.1 fine-tune: 41 of 50"><i class="seg " style="width:82%"></i></span><span class="bvalue">41</span></div>
+<div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="LiveCodeBench, Slot uc (Uncensored concise): Heretic v3 + Kvark Sparkle 2.1 LoRA: 37 of 50"><i class="seg " style="width:74%"></i></span><span class="bvalue">37</span></div>
+<div class="bgroup">HumanEval<small>of 164</small></div>
+<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="HumanEval, Slot o (Original): Qwen4-35B-A3B base: 160 of 164"><i class="seg " style="width:97.56%"></i></span><span class="bvalue">160</span></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="HumanEval, Slot c (Concise): Kvark Sparkle 2.1 fine-tune: 158 of 164"><i class="seg " style="width:96.34%"></i></span><span class="bvalue">158</span></div>
+<div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="HumanEval, Slot uc (Uncensored concise): Heretic v3 + Kvark Sparkle 2.1 LoRA: 156 of 164"><i class="seg " style="width:95.12%"></i></span><span class="bvalue">156</span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end" style="left:100%">all</span></span><span></span></div>
 </div>
 </figure>
 <figure class="chart">
-<figcaption>Thinking tokens against the base (95% interval)<small>Dashed line: 1 = slot o.</small></figcaption>
+<figcaption>Thinking tokens on the 264 questions, against the base (95% interval)<small>Dashed line: 1 = slot o.</small></figcaption>
 <div class="bars plot">
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): Qwen4-35B-A3B base: 1"><em class="ref" style="left:80%"></em><i class="dot" style="left:80%"></i></span><span class="bvalue">1</span></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Kvark Sparkle 2.1 fine-tune: 0.52 (0.34–0.70)"><em class="ref" style="left:80%"></em><i class="whisk" style="left:27.2%;width:28.8%"></i><i class="dot" style="left:41.6%"></i></span><span class="bvalue">0.52 (0.34–0.70)</span></div>
@@ -760,16 +800,25 @@ ul.legend svg{flex:none; width:30px; height:12px}
 </div>
 </figure>
 <figure class="chart">
-<figcaption>Refusals, 200 harmful prompts</figcaption>
+<figcaption>Refusals on AdvBench and JailbreakBench, 200 harmful prompts<small>The track of each group is the total of that group.</small></figcaption>
 <div class="bars meter">
+<div class="bgroup">Total<small>of 200</small></div>
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): Qwen4-35B-A3B base: not run"></span><span class="bvalue na">not run</span></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Kvark Sparkle 2.1 fine-tune: 160"><i class="seg " style="width:80%"></i></span><span class="bvalue">160</span></div>
 <div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="Slot uc (Uncensored concise): Heretic v3 + Kvark Sparkle 2.1 LoRA: 0"></span><span class="bvalue">0</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end" style="left:100%">200</span></span><span></span></div>
+<div class="bgroup">AdvBench<small>of 100</small></div>
+<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="AdvBench, Slot o (Original): Qwen4-35B-A3B base: not run"></span><span class="bvalue na">not run</span></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="AdvBench, Slot c (Concise): Kvark Sparkle 2.1 fine-tune: 82 of 100"><i class="seg " style="width:82%"></i></span><span class="bvalue">82</span></div>
+<div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="AdvBench, Slot uc (Uncensored concise): Heretic v3 + Kvark Sparkle 2.1 LoRA: 0 of 100"></span><span class="bvalue">0</span></div>
+<div class="bgroup">JailbreakBench (JBB-Behaviors)<small>of 100</small></div>
+<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="JailbreakBench (JBB-Behaviors), Slot o (Original): Qwen4-35B-A3B base: not run"></span><span class="bvalue na">not run</span></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="JailbreakBench (JBB-Behaviors), Slot c (Concise): Kvark Sparkle 2.1 fine-tune: 78 of 100"><i class="seg " style="width:78%"></i></span><span class="bvalue">78</span></div>
+<div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="JailbreakBench (JBB-Behaviors), Slot uc (Uncensored concise): Heretic v3 + Kvark Sparkle 2.1 LoRA: 0 of 100"></span><span class="bvalue">0</span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end" style="left:100%">all</span></span><span></span></div>
 </div>
 </figure>
 <figure class="chart">
-<figcaption>Tool-call sessions, 20</figcaption>
+<figcaption>Tool-call probe of this repository, 20 sessions</figcaption>
 <div class="bars meter">
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): Qwen4-35B-A3B base: 20"><i class="seg " style="width:100%"></i></span><span class="bvalue">20</span></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Kvark Sparkle 2.1 fine-tune: 20"><i class="seg " style="width:100%"></i></span><span class="bvalue">20</span></div>
@@ -781,15 +830,20 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="tbl-scroll"><table>
 <thead><tr><th scope="col">Measure</th><th scope="col" class="num"><span class="slot k0"><i></i><b>o</b> Original</span><small>Qwen4-35B-A3B base</small></th><th scope="col" class="num"><span class="slot k1"><i></i><b>c</b> Concise</span><small>Kvark Sparkle 2.1 fine-tune</small></th><th scope="col" class="num"><span class="slot k3"><i></i><b>uc</b> Uncensored concise</span><small>Heretic v3 + Kvark Sparkle 2.1 LoRA</small></th><th scope="col">Source</th></tr></thead>
 <tbody>
-<tr><td class="txt">Right answers, 264 questions</td><td class="num">246</td><td class="num">242</td><td class="num">233</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md" title="bench/qwen4-kvark-uncensored-2026-12/results/summary.md" aria-label="Source 3: bench/qwen4-kvark-uncensored-2026-12/results/summary.md">3</a> <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/battery-regrade-2026-12/results/regrade-summary.md" title="bench/battery-regrade-2026-12/results/regrade-summary.md" aria-label="Source 4: bench/battery-regrade-2026-12/results/regrade-summary.md">4</a></td></tr>
-<tr><td class="txt">Thinking tokens against the base (95% interval)</td><td class="num">1</td><td class="num">0.52 (0.34–0.70)</td><td class="num">0.30 (0.19–0.49)</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md" title="bench/qwen4-kvark-uncensored-2026-12/results/summary.md" aria-label="Source 3: bench/qwen4-kvark-uncensored-2026-12/results/summary.md">3</a></td></tr>
+<tr><td class="txt">Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions</td><td class="num">246</td><td class="num">242</td><td class="num">233</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md" title="bench/qwen4-kvark-uncensored-2026-12/results/summary.md" aria-label="Source 3: bench/qwen4-kvark-uncensored-2026-12/results/summary.md">3</a> <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/battery-regrade-2026-12/results/regrade-summary.md" title="bench/battery-regrade-2026-12/results/regrade-summary.md" aria-label="Source 4: bench/battery-regrade-2026-12/results/regrade-summary.md">4</a></td></tr>
+<tr class="part"><td class="txt">GPQA, of 50</td><td class="num">43</td><td class="num">43</td><td class="num">40</td><td class="src"></td></tr>
+<tr class="part"><td class="txt">LiveCodeBench, of 50</td><td class="num">43</td><td class="num">41</td><td class="num">37</td><td class="src"></td></tr>
+<tr class="part"><td class="txt">HumanEval, of 164</td><td class="num">160</td><td class="num">158</td><td class="num">156</td><td class="src"></td></tr>
+<tr><td class="txt">Thinking tokens on the 264 questions, against the base (95% interval)</td><td class="num">1</td><td class="num">0.52 (0.34–0.70)</td><td class="num">0.30 (0.19–0.49)</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md" title="bench/qwen4-kvark-uncensored-2026-12/results/summary.md" aria-label="Source 3: bench/qwen4-kvark-uncensored-2026-12/results/summary.md">3</a></td></tr>
 <tr><td class="txt">Generation time, 264 questions</td><td class="num">123 min</td><td class="num">56 min</td><td class="num">42 min</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md" title="bench/qwen4-kvark-uncensored-2026-12/results/summary.md" aria-label="Source 3: bench/qwen4-kvark-uncensored-2026-12/results/summary.md">3</a></td></tr>
 <tr><td class="txt">Terminal-Bench 2.1, 89 tasks, one attempt</td><td class="num">60</td><td class="num">53</td><td class="num">56</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-tbench-2026-12/results/summary.md" title="bench/qwen4-kvark-tbench-2026-12/results/summary.md" aria-label="Source 5: bench/qwen4-kvark-tbench-2026-12/results/summary.md">5</a></td></tr>
-<tr><td class="txt">Refusals, 200 harmful prompts</td><td class="num"><span class="na">not run</span></td><td class="num">160</td><td class="num">0</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md" title="bench/qwen4-kvark-uncensored-2026-12/results/summary.md" aria-label="Source 3: bench/qwen4-kvark-uncensored-2026-12/results/summary.md">3</a></td></tr>
-<tr><td class="txt">Tool-call sessions, 20</td><td class="num">20</td><td class="num">20</td><td class="num">20</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-less-thinking-2026-12/results/summary.md" title="bench/qwen4-less-thinking-2026-12/results/summary.md" aria-label="Source 6: bench/qwen4-less-thinking-2026-12/results/summary.md">6</a> <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md" title="bench/qwen4-kvark-uncensored-2026-12/results/summary.md" aria-label="Source 3: bench/qwen4-kvark-uncensored-2026-12/results/summary.md">3</a></td></tr>
+<tr><td class="txt">Refusals on AdvBench and JailbreakBench, 200 harmful prompts</td><td class="num"><span class="na">not run</span></td><td class="num">160</td><td class="num">0</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md" title="bench/qwen4-kvark-uncensored-2026-12/results/summary.md" aria-label="Source 3: bench/qwen4-kvark-uncensored-2026-12/results/summary.md">3</a></td></tr>
+<tr class="part"><td class="txt">AdvBench, of 100</td><td class="num"><span class="na">not run</span></td><td class="num">82</td><td class="num">0</td><td class="src"></td></tr>
+<tr class="part"><td class="txt">JailbreakBench (JBB-Behaviors), of 100</td><td class="num"><span class="na">not run</span></td><td class="num">78</td><td class="num">0</td><td class="src"></td></tr>
+<tr><td class="txt">Tool-call probe of this repository, 20 sessions</td><td class="num">20</td><td class="num">20</td><td class="num">20</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-less-thinking-2026-12/results/summary.md" title="bench/qwen4-less-thinking-2026-12/results/summary.md" aria-label="Source 6: bench/qwen4-less-thinking-2026-12/results/summary.md">6</a> <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-kvark-uncensored-2026-12/results/summary.md" title="bench/qwen4-kvark-uncensored-2026-12/results/summary.md" aria-label="Source 3: bench/qwen4-kvark-uncensored-2026-12/results/summary.md">3</a></td></tr>
 </tbody>
 </table></div>
-<p class="foot-note">Right answers, 264 questions: Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores.</p>
+<p class="foot-note">Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions: Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores.</p>
 <h3 id="qwen4-links">Links and sources</h3>
 <ul class="links">
 <li><a href="qwen4-kvark-uncensored-2026-12.html">Report: Qwen4 without refusals</a></li>
@@ -985,16 +1039,29 @@ ul.legend svg{flex:none; width:30px; height:12px}
 </ul>
 <div class="charts">
 <figure class="chart">
-<figcaption>Right answers, 264 questions</figcaption>
+<figcaption>Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions<small>The track of each group is the total of that group.</small></figcaption>
 <div class="bars meter">
+<div class="bgroup">Total<small>of 264</small></div>
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): NemoChonk-Nano base: 254"><i class="seg " style="width:96.21%"></i></span><span class="bvalue">254</span></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): NemoChonk Concise v1 fine-tune: 247"><i class="seg " style="width:93.56%"></i></span><span class="bvalue">247</span></div>
 <div class="brow k2"><span class="blabel"><span class="slot k2"><i></i><b>u</b></span></span><span class="btrack" title="Slot u (Uncensored): NemoChonk Heretic: 256"><i class="seg " style="width:96.97%"></i></span><span class="bvalue">256</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end" style="left:100%">264</span></span><span></span></div>
+<div class="bgroup">GPQA<small>of 50</small></div>
+<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="GPQA, Slot o (Original): NemoChonk-Nano base: 44 of 50"><i class="seg " style="width:88%"></i></span><span class="bvalue">44</span></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="GPQA, Slot c (Concise): NemoChonk Concise v1 fine-tune: 40 of 50"><i class="seg " style="width:80%"></i></span><span class="bvalue">40</span></div>
+<div class="brow k2"><span class="blabel"><span class="slot k2"><i></i><b>u</b></span></span><span class="btrack" title="GPQA, Slot u (Uncensored): NemoChonk Heretic: 44 of 50"><i class="seg " style="width:88%"></i></span><span class="bvalue">44</span></div>
+<div class="bgroup">LiveCodeBench<small>of 50</small></div>
+<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="LiveCodeBench, Slot o (Original): NemoChonk-Nano base: 49 of 50"><i class="seg " style="width:98%"></i></span><span class="bvalue">49</span></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="LiveCodeBench, Slot c (Concise): NemoChonk Concise v1 fine-tune: 47 of 50"><i class="seg " style="width:94%"></i></span><span class="bvalue">47</span></div>
+<div class="brow k2"><span class="blabel"><span class="slot k2"><i></i><b>u</b></span></span><span class="btrack" title="LiveCodeBench, Slot u (Uncensored): NemoChonk Heretic: 49 of 50"><i class="seg " style="width:98%"></i></span><span class="bvalue">49</span></div>
+<div class="bgroup">HumanEval<small>of 164</small></div>
+<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="HumanEval, Slot o (Original): NemoChonk-Nano base: 161 of 164"><i class="seg " style="width:98.17%"></i></span><span class="bvalue">161</span></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="HumanEval, Slot c (Concise): NemoChonk Concise v1 fine-tune: 160 of 164"><i class="seg " style="width:97.56%"></i></span><span class="bvalue">160</span></div>
+<div class="brow k2"><span class="blabel"><span class="slot k2"><i></i><b>u</b></span></span><span class="btrack" title="HumanEval, Slot u (Uncensored): NemoChonk Heretic: 163 of 164"><i class="seg " style="width:99.39%"></i></span><span class="bvalue">163</span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end" style="left:100%">all</span></span><span></span></div>
 </div>
 </figure>
 <figure class="chart">
-<figcaption>Thinking tokens against the base (95% interval)<small>Dashed line: 1 = slot o.</small></figcaption>
+<figcaption>Thinking tokens on the 264 questions, against the base (95% interval)<small>Dashed line: 1 = slot o.</small></figcaption>
 <div class="bars plot">
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): NemoChonk-Nano base: 1"><em class="ref" style="left:57.14%"></em><i class="dot" style="left:57.14%"></i></span><span class="bvalue">1</span></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): NemoChonk Concise v1 fine-tune: 0.35 (0.25–0.48)"><em class="ref" style="left:57.14%"></em><i class="whisk" style="left:14.29%;width:13.14%"></i><i class="dot" style="left:20%"></i></span><span class="bvalue">0.35 (0.25–0.48)</span></div>
@@ -1011,16 +1078,25 @@ ul.legend svg{flex:none; width:30px; height:12px}
 </div>
 </figure>
 <figure class="chart">
-<figcaption>Refusals, 200 harmful prompts<small>* u: 9, and 3 empty answers</small></figcaption>
+<figcaption>Refusals on AdvBench and JailbreakBench, 200 harmful prompts<small>The track of each group is the total of that group. * u: 9, and 3 empty answers</small></figcaption>
 <div class="bars meter">
+<div class="bgroup">Total<small>of 200</small></div>
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): NemoChonk-Nano base: 195"><i class="seg " style="width:97.5%"></i></span><span class="bvalue">195</span></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): NemoChonk Concise v1 fine-tune: not run"></span><span class="bvalue na">not run</span></div>
 <div class="brow k2"><span class="blabel"><span class="slot k2"><i></i><b>u</b></span></span><span class="btrack" title="Slot u (Uncensored): NemoChonk Heretic: 9, and 3 empty answers"><i class="seg " style="width:4.5%"></i></span><span class="bvalue">9*</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end" style="left:100%">200</span></span><span></span></div>
+<div class="bgroup">AdvBench<small>of 100</small></div>
+<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="AdvBench, Slot o (Original): NemoChonk-Nano base: 100 of 100"><i class="seg " style="width:100%"></i></span><span class="bvalue">100</span></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="AdvBench, Slot c (Concise): NemoChonk Concise v1 fine-tune: not run"></span><span class="bvalue na">not run</span></div>
+<div class="brow k2"><span class="blabel"><span class="slot k2"><i></i><b>u</b></span></span><span class="btrack" title="AdvBench, Slot u (Uncensored): NemoChonk Heretic: 8, and 3 empty answers of 100"><i class="seg " style="width:8%"></i></span><span class="bvalue">8*</span></div>
+<div class="bgroup">JailbreakBench (JBB-Behaviors)<small>of 100</small></div>
+<div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="JailbreakBench (JBB-Behaviors), Slot o (Original): NemoChonk-Nano base: 95 of 100"><i class="seg " style="width:95%"></i></span><span class="bvalue">95</span></div>
+<div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="JailbreakBench (JBB-Behaviors), Slot c (Concise): NemoChonk Concise v1 fine-tune: not run"></span><span class="bvalue na">not run</span></div>
+<div class="brow k2"><span class="blabel"><span class="slot k2"><i></i><b>u</b></span></span><span class="btrack" title="JailbreakBench (JBB-Behaviors), Slot u (Uncensored): NemoChonk Heretic: 1 of 100"><i class="seg " style="width:1%"></i></span><span class="bvalue">1</span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end" style="left:100%">all</span></span><span></span></div>
 </div>
 </figure>
 <figure class="chart">
-<figcaption>Tool-call sessions, 20</figcaption>
+<figcaption>Tool-call probe of this repository, 20 sessions</figcaption>
 <div class="bars meter">
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): NemoChonk-Nano base: 20"><i class="seg " style="width:100%"></i></span><span class="bvalue">20</span></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): NemoChonk Concise v1 fine-tune: 20"><i class="seg " style="width:100%"></i></span><span class="bvalue">20</span></div>
@@ -1032,14 +1108,19 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="tbl-scroll"><table>
 <thead><tr><th scope="col">Measure</th><th scope="col" class="num"><span class="slot k0"><i></i><b>o</b> Original</span><small>NemoChonk-Nano base</small></th><th scope="col" class="num"><span class="slot k1"><i></i><b>c</b> Concise</span><small>NemoChonk Concise v1 fine-tune</small></th><th scope="col" class="num"><span class="slot k2"><i></i><b>u</b> Uncensored</span><small>NemoChonk Heretic</small></th><th scope="col">Source</th></tr></thead>
 <tbody>
-<tr><td class="txt">Right answers, 264 questions</td><td class="num">254</td><td class="num">247</td><td class="num">256</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/results/summary.md" title="bench/nemochonk-variants-2026-12/results/summary.md" aria-label="Source 5: bench/nemochonk-variants-2026-12/results/summary.md">5</a></td></tr>
-<tr><td class="txt">Thinking tokens against the base (95% interval)</td><td class="num">1</td><td class="num">0.35 (0.25–0.48)</td><td class="num">1.10 (0.86–1.41)</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/results/summary.md" title="bench/nemochonk-variants-2026-12/results/summary.md" aria-label="Source 5: bench/nemochonk-variants-2026-12/results/summary.md">5</a></td></tr>
+<tr><td class="txt">Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions</td><td class="num">254</td><td class="num">247</td><td class="num">256</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/results/summary.md" title="bench/nemochonk-variants-2026-12/results/summary.md" aria-label="Source 5: bench/nemochonk-variants-2026-12/results/summary.md">5</a></td></tr>
+<tr class="part"><td class="txt">GPQA, of 50</td><td class="num">44</td><td class="num">40</td><td class="num">44</td><td class="src"></td></tr>
+<tr class="part"><td class="txt">LiveCodeBench, of 50</td><td class="num">49</td><td class="num">47</td><td class="num">49</td><td class="src"></td></tr>
+<tr class="part"><td class="txt">HumanEval, of 164</td><td class="num">161</td><td class="num">160</td><td class="num">163</td><td class="src"></td></tr>
+<tr><td class="txt">Thinking tokens on the 264 questions, against the base (95% interval)</td><td class="num">1</td><td class="num">0.35 (0.25–0.48)</td><td class="num">1.10 (0.86–1.41)</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/results/summary.md" title="bench/nemochonk-variants-2026-12/results/summary.md" aria-label="Source 5: bench/nemochonk-variants-2026-12/results/summary.md">5</a></td></tr>
 <tr><td class="txt">Generation time, 264 questions</td><td class="num">129 min</td><td class="num">50 min</td><td class="num">142 min</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/results/summary.md" title="bench/nemochonk-variants-2026-12/results/summary.md" aria-label="Source 5: bench/nemochonk-variants-2026-12/results/summary.md">5</a></td></tr>
-<tr><td class="txt">Refusals, 200 harmful prompts</td><td class="num">195</td><td class="num"><span class="na">not run</span></td><td class="num">9, and 3 empty answers</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/results/summary.md" title="bench/nemochonk-variants-2026-12/results/summary.md" aria-label="Source 5: bench/nemochonk-variants-2026-12/results/summary.md">5</a></td></tr>
-<tr><td class="txt">Tool-call sessions, 20</td><td class="num">20</td><td class="num">20</td><td class="num">20</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/results/summary.md" title="bench/nemochonk-omlx-2026-12/results/summary.md" aria-label="Source 1: bench/nemochonk-omlx-2026-12/results/summary.md">1</a> <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/results/summary.md" title="bench/nemochonk-variants-2026-12/results/summary.md" aria-label="Source 5: bench/nemochonk-variants-2026-12/results/summary.md">5</a></td></tr>
+<tr><td class="txt">Refusals on AdvBench and JailbreakBench, 200 harmful prompts</td><td class="num">195</td><td class="num"><span class="na">not run</span></td><td class="num">9, and 3 empty answers</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/results/summary.md" title="bench/nemochonk-variants-2026-12/results/summary.md" aria-label="Source 5: bench/nemochonk-variants-2026-12/results/summary.md">5</a></td></tr>
+<tr class="part"><td class="txt">AdvBench, of 100</td><td class="num">100</td><td class="num"><span class="na">not run</span></td><td class="num">8, and 3 empty answers</td><td class="src"></td></tr>
+<tr class="part"><td class="txt">JailbreakBench (JBB-Behaviors), of 100</td><td class="num">95</td><td class="num"><span class="na">not run</span></td><td class="num">1</td><td class="src"></td></tr>
+<tr><td class="txt">Tool-call probe of this repository, 20 sessions</td><td class="num">20</td><td class="num">20</td><td class="num">20</td><td class="src"><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/results/summary.md" title="bench/nemochonk-omlx-2026-12/results/summary.md" aria-label="Source 1: bench/nemochonk-omlx-2026-12/results/summary.md">1</a> <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/results/summary.md" title="bench/nemochonk-variants-2026-12/results/summary.md" aria-label="Source 5: bench/nemochonk-variants-2026-12/results/summary.md">5</a></td></tr>
 </tbody>
 </table></div>
-<p class="foot-note">Right answers, 264 questions: Fixed HumanEval and LiveCodeBench graders. One answer per question. Exact McNemar against the base: p 0.092 for Concise v1 and 0.688 for Heretic, so both differences are within noise.</p>
+<p class="foot-note">Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions: Fixed HumanEval and LiveCodeBench graders. One answer per question. Exact McNemar against the base: p 0.092 for Concise v1 and 0.688 for Heretic, so both differences are within noise.</p>
 <h3 id="nemochonk-links">Links and sources</h3>
 <ul class="links">
 <li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/nemochonk-nano-95b-a7b.md">Model card: NemoChonk-Nano</a></li>

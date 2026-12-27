@@ -394,3 +394,42 @@ def test_the_page_names_a_slot_by_its_letter_only():
     assert not [name for name in ("0/o", "1/c", "2/u", "3/uc") if name in page]
     assert drivers.page_label("concise", SLOT, DATA) == "Slot c (Concise): Big Swift 1.5" and drivers.page_label("rollback", SLOT, DATA) == "Rollback (no slot): Big Swift 1.5"
     assert "| 1/c. Concise |" in drivers.doc_blocks(data)["slots-big"]  # the document keeps the number and the letter
+
+
+PARTS = {"measure": "Right answers on A and B, 264 questions", "of": 264, "concise": 252, "uncensored_concise": "253, and 1 empty answer",
+         "parts": [{"name": "A", "of": 100, "concise": 90, "uncensored_concise": "91, and 1 empty answer"},
+                   {"name": "B", "of": 164, "concise": 162, "uncensored_concise": 162}], "sources": ["bench/a.md"]}
+
+
+def test_a_measure_with_parts_names_each_benchmark_in_its_chart_and_in_its_table():
+    out = drivers.quality_chart(PARTS, DRIVERS["list"][0], DATA)
+    assert [g in out for g in ('<div class="bgroup">Total<small>of 264</small></div>', '<div class="bgroup">A<small>of 100</small></div>',
+                               '<div class="bgroup">B<small>of 164</small></div>')] == [True] * 3
+    # each bar is a part of the total of its own group: 252 of 264, 90 of 100, 162 of 164
+    assert [w in out for w in ('width:95.45%', 'width:90%', 'width:98.78%')] == [True] * 3
+    assert '<span class="bvalue">91*</span>' in out and "The track of each group is the total of that group." in out
+    data = copy.deepcopy(DATA)
+    data["drivers"]["list"][0]["quality"] = [PARTS]
+    page = drivers.html_quality(data["drivers"]["list"][0], data, {"bench/a.md": 1})
+    assert '<tr class="part"><td class="txt">A, of 100</td><td class="num">90</td><td class="num">91, and 1 empty answer</td>' in page
+
+
+def test_a_slot_with_no_count_has_the_words_of_the_measure_in_each_part():
+    row = {**PARTS, "concise": "not run", "parts": [{k: v for k, v in p.items() if k != "concise"} for p in PARTS["parts"]]}
+    out = drivers.quality_chart(row, DRIVERS["list"][0], DATA)
+    assert out.count('<span class="bvalue na">not run</span>') == 3 and out.count('class="seg ') == 3
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda q: q["parts"][0].update(of=90), "the totals of the parts do not add up to of"),
+    (lambda q: q["parts"][1].update(concise=160), "the parts of concise do not add up to 252"),
+    (lambda q: q["parts"][1].pop("uncensored_concise"), "the parts of uncensored_concise do not add up to 253, and 1 empty answer"),
+    (lambda q: q["parts"][0].pop("name"), "a part has no name"),
+    (lambda q: q.update(concise="not run"), "the parts have a count for concise, and the measure has none"),
+    (lambda q: q.pop("of"), "parts need of")])
+def test_parts_that_do_not_add_up_to_their_measure_are_a_problem(root, change, message):
+    data = copy.deepcopy(DATA)
+    data["drivers"]["list"][0]["quality"] = [copy.deepcopy(PARTS)]
+    assert drivers.problems(data, root) == []
+    change(data["drivers"]["list"][0]["quality"][0])
+    assert any(message in p for p in drivers.problems(data, root))
