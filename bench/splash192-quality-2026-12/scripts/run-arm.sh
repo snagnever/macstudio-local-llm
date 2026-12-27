@@ -30,9 +30,10 @@ export BENCH_PYTHON="${BENCH_PYTHON:-$HOME/LocalProjects/local-llms/tools/local-
 # An answer of 131072 tokens takes about 20 minutes. Offline: the datasets are on the disk, and a run must not change them.
 export BENCH_TIMEOUT=3600 HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
 # In single quotes: with_server.py sets BASE_URL, MODEL_ID, NAME, OUT and LOGS when the server is ready. bench2.py chooses the
-# name of its file, so it writes to an empty folder, and the answers go to OUT also when it stops before the end.
-RUN='D="$(mktemp -d "$LOGS/$NAME-XXXXXX")"; rc=0; LMSTUDIO_URL="$BASE_URL" "$BENCH_PYTHON" "$RUNNER" $SUITE --model "$MODEL_ID"'
-RUN+=' --out-dir "$D" --max-tokens 131072 --reasoning-effort xhigh --temperature 1.0 --top-p 0.95 --top-k 20 --min-p 0'
+# name of its file, so it writes to a folder of its own, and the answers go to OUT also when it stops before the end. The folder
+# has a fixed name: with --resume, an interrupted suite asks only the questions that have no answer there. Delete it to repeat a suite.
+RUN='D="$LOGS/$NAME-answers"; mkdir -p "$D"; rc=0; LMSTUDIO_URL="$BASE_URL" "$BENCH_PYTHON" "$RUNNER" $SUITE --model "$MODEL_ID"'
+RUN+=' --out-dir "$D" --resume --max-tokens 131072 --reasoning-effort xhigh --temperature 1.0 --top-p 0.95 --top-k 20 --min-p 0'
 RUN+=' --presence-penalty 0 --repetition-penalty 1.0 || rc=$?; cat "$D"/*.jsonl > "$OUT" || rc=1; exit $rc'
 exec python3 "$REPO/tools/bench/with_server.py" --campaign "$CAMPAIGN" --name "s${VERSION//./}-$PART" --port "$PORT" \
   --model-id flashnext-concise --expect-version "$VERSION" --status-path /status --run "$RUN" "$@" -- "${SERVER[@]}"

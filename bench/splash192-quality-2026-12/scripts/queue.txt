@@ -1,4 +1,10 @@
 # Splash 1.9.2 only. The base is the recorded battery of the driver. HumanEval is first: it is short and shows a broken setup.
+#: humaneval | HumanEval, 164 questions
+#: humaneval s192 | Splash 1.9.2, Flash-Next Swift 1.5 (slot 1/c)
+#: gpqa | GPQA Diamond, 50 questions
+#: gpqa s192 | Splash 1.9.2, Flash-Next Swift 1.5 (slot 1/c)
+#: lcb | LiveCodeBench v6, 50 questions
+#: lcb s192 | Splash 1.9.2, Flash-Next Swift 1.5 (slot 1/c)
 humaneval s192 bash scripts/run-arm.sh humaneval
 gpqa s192 bash scripts/run-arm.sh gpqa
 lcb s192 bash scripts/run-arm.sh livecodebench

@@ -61,7 +61,18 @@ WRITE = "import pathlib,sys\na=sys.argv\npathlib.Path(a[a.index('--out-dir')+1],
 def test_the_answers_go_to_out_and_a_failed_runner_fails_the_line(tmp_path):
     assert run_the_command(tmp_path, WRITE) == (0, "{}\n")
     assert run_the_command(tmp_path, WRITE + "sys.exit(3)\n") == (3, "{}\n")
+
+
+def test_a_runner_with_no_answer_fails_the_line(tmp_path):
     assert run_the_command(tmp_path, "") == (1, "")
+
+
+def test_an_interrupted_suite_goes_on_in_the_same_folder(tmp_path):
+    folder = tmp_path / "s192-gpqa-answers"
+    folder.mkdir()
+    (folder / "earlier.jsonl").write_text('{"first": 1}\n')
+    code, out = run_the_command(tmp_path, "import sys\nsys.exit('--resume' not in sys.argv)\n")
+    assert (code, out) == (0, '{"first": 1}\n')
 
 
 def test_the_base_has_the_scores_of_the_fixed_graders():

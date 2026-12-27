@@ -14,6 +14,16 @@ O primeiro desenho rodava as duas versões em 100 problemas difíceis do LiveCod
 - Os 100 problemas difíceis saem, porque o driver só tem resultado gravado em 5 deles.
 - As regras abaixo são de antes de qualquer resposta da 1.9.2 nesta bateria. O smoke da 1.9.2 (3 problemas difíceis) não conta na decisão.
 
+## Interrupção do GPQA em 27/12
+
+O GPQA rodou em duas partes. O usuário pediu a pausa para instalar a página ao vivo das campanhas e usá-la já nesta campanha.
+
+- **Parte 1:** das 14:07 às 14:45, questões 1 a 21, com as ferramentas do commit `13cb0fe7`. A fila parou logo após a gravação da 21ª resposta.
+- **Parte 2:** questões 22 a 50, com as ferramentas de `main` (`2ef57afd`, merge `9c96777c`). O `bench2.py --resume` pergunta só o que falta.
+- **Igual nas duas partes:** o comando do servidor, as questões, o sampling, o effort e o teto de tokens. O `bench2.py` recusa a retomada se um deles muda, menos o comando do servidor, que foi comparado à mão.
+- As 21 respostas são válidas, sem erro e sem corte, e contam na decisão. As regras não mudam.
+- `runs.jsonl` tem um registro por parte. O da parte 1 tem exit 143. O pico de memória gravado nas linhas do GPQA é o da parte 2.
+
 ## Os dois lados
 
 | lado | Splash | respostas |
@@ -64,6 +74,7 @@ O teste cobre o slot 1/c. O Qwen4 e o slot 3/uc na 1.9.2 continuam sem nota de q
 
 - **Python do runner:** `~/LocalProjects/local-llms/tools/local-llm-bench-m4-32gb/.venv`. O run é offline.
 - **Antes:** driver descarregado e painel travado. O embedding fica ligado: a campanha não mede velocidade.
+- **Reserva do rig:** `rig hold splash192-quality-2026-12` antes da parte 2 e `rig release splash192-quality-2026-12` no fim.
 - **Fila:** `python3 tools/bench/run_queue.py --campaign bench/splash192-quality-2026-12 --idle-min 2 bench/splash192-quality-2026-12/scripts/queue.txt`.
 - **Depois:** destravar o painel, carregar `flashnext-concise` e fazer um pedido curto.
 - **Parar e avisar o usuário se:** a mesma linha falhar duas vezes, o swap crescer mais de 2 GB, o disco livre cair abaixo de 150 GB ou o driver não voltar.
