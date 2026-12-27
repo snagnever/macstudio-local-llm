@@ -27,7 +27,7 @@ checkout `~/LocalProjects/local-llms` there.
 
 - `load` and `unload` ask before they stop a running model. `--yes` answers that question.
 - They refuse to act, also with `--yes`, while a campaign runs or while a model server runs that the panel did not start.
-- To call it `rig` from any folder, run this once in the checkout: `ln -s "$PWD/tools/scripts/rig.py" ~/.local/bin/rig`
+- To call it `rig` from any folder, run this once in the main checkout, not in a worktree: `ln -s "$PWD/tools/scripts/rig.py" ~/.local/bin/rig`
 
 ## Services and ports
 
