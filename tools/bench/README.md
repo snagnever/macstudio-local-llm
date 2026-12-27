@@ -88,7 +88,8 @@ RUN='D="$LOGS/$NAME-answers"; mkdir -p "$D"; LMSTUDIO_URL="$BASE_URL" "$BENCH_PY
   --model "$MODEL_ID" --out-dir "$D" --resume --reasoning-effort xhigh --max-tokens 131072; rc=$?; cat "$D"/*.jsonl > "$OUT"; exit $rc'
 ```
 
-To repeat a finished test, delete that folder. `runs.jsonl` has one record for each start, and an interrupted one has exit code 143.
+The run index then has the number of answers and their file, and the [live page](../scripts/rig-live/README.md) shows the right
+answers during the test. To repeat a finished test, delete that folder. `runs.jsonl` has one record for each start, and an interrupted one has exit code 143.
 
 ## Rules that the tools keep
 

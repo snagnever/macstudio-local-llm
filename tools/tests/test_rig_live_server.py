@@ -192,6 +192,18 @@ def test_steps_and_replay(port, campaign):
         assert ask(port, f"/api/replay{query}")[0].status == 404
 
 
+def test_one_question(port, campaign):
+    folder = campaign.dir / "logs/b1-answers"
+    folder.mkdir()
+    (folder / "gpqa.jsonl").write_text(json.dumps({"question_num": 2, "raw_response": "<b>B</b>", "expected_answer": "C"}) + "\n")
+    campaign.step(run="b1")
+    response, body = ask(port, "/api/question?campaign=alpha&step=b1&question=2")
+    assert response.status == 200 and response.getheader("Content-Type") == "application/json"
+    assert (json.loads(body)["answer"], json.loads(body)["expected"]) == ("<b>B</b>", "C")
+    for query in ("", "?campaign=alpha&step=b1", "?campaign=alpha&step=b1&question=x", "?campaign=alpha&step=b1&question=3"):
+        assert ask(port, f"/api/question{query}")[0].status == 404
+
+
 def test_a_number_that_json_does_not_have_is_left_out(port, campaign):
     row = json.loads(json.dumps(SAMPLES[0]))
     row["status"]["metrics"]["prefill_wall_ms"] = float("nan")

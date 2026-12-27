@@ -30,7 +30,6 @@ from __future__ import annotations
 import argparse
 import os
 import re
-import signal
 import subprocess
 import sys
 import time
@@ -41,7 +40,7 @@ from typing import Callable, Optional
 import rig_state
 import state
 from state import State
-from with_server import log, stop_tree
+from with_server import exit_on_signal, hold_signals, log, stop_tree
 
 LINE_STOP_S = 120  # with_server.py needs up to 70 s to end its server
 POLL_S = 1  # how often a line and a pause look at logs/PAUSE
@@ -155,9 +154,11 @@ def why_not_start(args: argparse.Namespace, logs: Path, new_phase: bool, index: 
 def run_line(command: str, campaign: Path, logs: Path, output: Path, env: dict[str, str]) -> Optional[int]:
     """The exit code of the line, or None when a pause interrupted it."""
     with output.open("w") as f:
-        child = subprocess.Popen(["bash", "-c", command], cwd=campaign, env=env, stdin=subprocess.DEVNULL, stdout=f,
-                                 stderr=subprocess.STDOUT, start_new_session=True)
+        child = None
         try:
+            with hold_signals():
+                child = subprocess.Popen(["bash", "-c", command], cwd=campaign, env=env, stdin=subprocess.DEVNULL, stdout=f,
+                                         stderr=subprocess.STDOUT, start_new_session=True)
             while True:
                 try:
                     return child.wait(timeout=POLL_S)
@@ -165,8 +166,9 @@ def run_line(command: str, campaign: Path, logs: Path, output: Path, env: dict[s
                     if pause_wanted(logs) == "now":
                         return None
         finally:
-            if child.returncode is None:  # a pause or a signal ended the wait
-                stop_tree(child, LINE_STOP_S)
+            if child and child.returncode is None:  # a pause or a signal ended the wait
+                with hold_signals():  # a signal during the stop of a pause must not leave the line
+                    stop_tree(child, LINE_STOP_S)
 
 
 def run_lines(args: argparse.Namespace, queue: Queue, logs: Path, index: State) -> Optional[str]:
@@ -257,11 +259,7 @@ def main(argv: list[str]) -> int:
     for folder in ("done", "lines"):
         (logs / folder).mkdir(parents=True, exist_ok=True)
 
-    def end(number, _frame):
-        raise SystemExit(128 + number)
-
-    for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
-        signal.signal(number, end)
+    exit_on_signal()
     file = state.inside(args.campaign, args.queue_file) or args.queue_file.name
     index, reason = State(args.campaign), "error"
     try:
@@ -275,7 +273,7 @@ def main(argv: list[str]) -> int:
     finally:
         try:
             index.end_runner("stopped" if reason else "done", reason)
-        finally:  # a second signal must not skip the command
+        finally:  # a signal here must not skip the command
             if args.at_end:
                 at_end(args.at_end, args, logs)
     failed = [name for _, name, _ in queue.lines

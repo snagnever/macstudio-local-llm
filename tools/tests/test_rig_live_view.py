@@ -182,6 +182,104 @@ def test_the_snapshot_of_the_real_step(campaign):
     assert step["memory"][-1][1] == 90.5 and data["situation"]["key"] == "measure"
 
 
+def answers(campaign, *numbers, name="b1", at=100.0):
+    """The file that bench2.py writes during a quality test."""
+    path = campaign.dir / f"logs/{name}-answers/gpqa.jsonl"
+    path.parent.mkdir(exist_ok=True)
+    with path.open("a") as f:
+        f.writelines(json.dumps({"benchmark": "gpqa", "question_num": n, "question_of": 50, "wall_end": at + n, "prompt_tokens": 200,
+                                 "completion_tokens": 900, "correct": n != 2, "raw_response": "SECRET"}) + "\n" for n in numbers)
+    return str(path.relative_to(campaign.dir))
+
+
+def test_the_answers_of_a_test_come_while_it_runs(campaign):
+    campaign.step(files={**FILES, "answers": answers(campaign, 1, 2)}, started=time.time())  # the answers are from before a pause
+    view = reader.View()
+    assert [(r["question"], r["correct"]) for r in view.snapshot()["step"]["records"]] == [(1, True), (2, False)]
+    answers(campaign, 3)
+    kind, change = view.poll()
+    assert kind == "update" and [r["question"] for r in change["step"]["add"]["records"]] == [3]
+    campaign.add("records", {"question_num": 1, "question_of": 50, "wall_end": time.time()})  # the copy at the end of the step
+    assert view.poll() is None and "SECRET" not in json.dumps(view.snapshot())
+
+
+def test_the_answers_are_found_without_the_index(campaign):
+    """An older bench2.py does not name its file in the index. The folder is the one of tools/bench/README.md."""
+    campaign.step(run="s192-gpqa", started=time.time())
+    view = reader.View()
+    assert view.snapshot()["step"]["records"] == []
+    answers(campaign, 1, 2, name="s192-gpqa")
+    kind, data = view.poll()
+    assert kind == "snapshot" and [r["question"] for r in data["step"]["records"]] == [1, 2]
+    answers(campaign, 3, name="s192-gpqa")
+    kind, change = view.poll()
+    assert kind == "update" and [r["question"] for r in change["step"]["add"]["records"]] == [3]
+
+
+@pytest.mark.parametrize("run", ["../../outside", "link", None, 7])
+def test_answers_outside_the_campaign_are_not_read(campaign, run):
+    outside = campaign.dir.parent / "outside-answers"
+    outside.mkdir()
+    (outside / "gpqa.jsonl").write_text('{"question_num": 1}\n')
+    (campaign.dir / "logs/link-answers").symlink_to(outside)
+    campaign.step(run=run)
+    assert reader.View().snapshot()["step"]["records"] == []
+
+
+def questions(campaign, count=4, name="b1", **fields):
+    path = campaign.dir / f"logs/{name}-answers/gpqa_questions.json"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps([{"question": n, "name": None, "detail": "hard", "text": f"What  is\n{n}? " + "x" * 200, **fields}
+                                for n in range(1, count + 1)]))
+
+
+def test_the_questions_of_a_test(campaign):
+    campaign.step(run="b1", started=time.time())
+    view = reader.View()
+    answers(campaign, 1)
+    assert view.poll()[1]["step"]["questions"] == []
+    questions(campaign)  # also when the file comes later
+    kind, data = view.poll()
+    found = data["step"]["questions"]
+    assert kind == "snapshot" and len(found) == 4 and set(found[0]) == {"question", "name", "detail"}
+    assert found[0]["name"].startswith("What is 1? xxx") and len(found[0]["name"]) == 120 and found[0]["name"].endswith("…") and found[0]["detail"] == "hard"
+    answers(campaign, 2)
+    assert "questions" not in view.poll()[1]["step"]["fields"]  # they go one time
+
+
+@pytest.mark.parametrize("text", ["", "{}", "[1, {}]", '[{"question": "x"}]'])
+def test_a_broken_list_of_questions_is_ignored(campaign, text):
+    campaign.step(run="b1")
+    answers(campaign, 1)
+    (campaign.dir / "logs/b1-answers/gpqa_questions.json").write_text(text)
+    step = reader.View().snapshot()["step"]
+    assert step["questions"] == [] and len(step["records"]) == 1
+
+
+def test_one_question_with_its_answer(campaign):
+    campaign.step(run="b1")
+    answers(campaign, 1)
+    questions(campaign, name="b1")
+    found = reader.question("alpha", "b1", 1)
+    assert found["text"].startswith("What  is\n1?") and found["answer"] == "SECRET" and found["question"] == 1
+    assert set(found) == {"question", "text", "answer", "expected", "extracted", "reason", "error"}
+    assert reader.question("alpha", "b1", 3)["answer"] is None
+    assert reader.question("alpha", "b1", 9) is reader.question("alpha", "x", 1) is reader.question("beta", "b1", 1) is None
+
+
+def test_an_answer_without_the_list_of_questions(campaign):
+    campaign.step(run="b1")
+    answers(campaign, 1)
+    found = reader.question("alpha", "b1", 1)
+    assert (found["text"], found["answer"]) == (None, "SECRET")
+
+
+def test_a_step_with_only_answers_has_a_replay(campaign):
+    campaign.step(files={"answers": answers(campaign, 1)})
+    campaign.state.end_step("b1", 0)
+    assert [s["id"] for s in reader.steps()[0]["steps"]] == ["b1"]
+
+
 def test_nothing_new_gives_no_update(campaign):
     campaign.step().real()
     view = reader.View()

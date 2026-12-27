@@ -3,6 +3,7 @@ import os
 import shlex
 import signal
 import subprocess
+import sys
 import time
 import urllib.request
 
@@ -65,6 +66,74 @@ def test_a_signal_stops_the_server_and_keeps_the_record(rig, port):
     now = rig.index()
     assert (now["steps"][0]["status"], now["steps"][0]["stage"]) == ("interrupted", None)
     assert (now["activity"]["kind"], now["activity"]["reason"]) == ("stopped", "signal")
+
+
+SIGNAL_AT_LINE = """
+import os, signal, sys
+sys.path.insert(0, sys.argv.pop(1))
+import with_server
+left, shell = int(sys.argv.pop(1)), with_server.shell
+
+def trace(frame, event, arg):
+    global left
+    if event == "line":
+        left -= 1
+        if left == 0:
+            sys.settrace(None)
+            os.kill(os.getpid(), signal.SIGTERM)
+    return trace
+
+def shell_then_trace(*args):
+    code = shell(*args)
+    sys._getframe(1).f_trace = trace
+    sys.settrace(lambda *args: None)
+    return code
+
+with_server.shell = shell_then_trace
+sys.exit(with_server.main(sys.argv[1:]))
+"""
+
+
+@pytest.mark.parametrize("line", range(1, 7))
+def test_a_signal_just_after_the_command_keeps_the_record(rig, port, line):
+    """The signal arrives at the n-th line that measure() runs after the command, also at the first lines of the cleanup."""
+    r = subprocess.run([sys.executable, "-c", SIGNAL_AT_LINE, str(with_server.REPO / "tools/bench"), str(line),
+                        *map(str, args(rig, port, "exit 7")[1:])], env=rig.env(), capture_output=True, text=True, timeout=60)
+    (run,) = rows(rig.campaign / "results/runs.jsonl")
+    assert run["exit_code"] == r.returncode and r.returncode in (7, 143), r.stderr
+    assert not is_up(port)
+
+
+@pytest.mark.parametrize("number, name", [(1, "server"), (2, "command")])
+def test_a_signal_during_the_start_of_a_process_ends_it(rig, port, number, name):
+    assert rig.signal_in_start(number, *args(rig, port, "sleep 300")) == (143, False), name
+    assert not is_up(port) and rows(rig.campaign / "results/runs.jsonl")[0]["exit_code"] == 143
+
+
+def test_a_second_signal_does_not_leave_the_command_behind(rig, port):
+    command = f'cd "{rig.tmp}"; trap "touch stopping; sleep 2; touch stopped; exit" TERM; touch started; while :; do sleep 0.1; done'
+    process = rig.popen(*args(rig, port, command))
+    for name in ("started", "stopping"):
+        for _ in range(400):
+            if (rig.tmp / name).exists():
+                break
+            time.sleep(0.05)
+        process.send_signal(signal.SIGTERM)
+    process.wait(timeout=30)  # not communicate(): the command has the same stdout, so that would wait for it
+    assert (rig.tmp / "stopped").exists() and process.returncode == 143 and not is_up(port)
+    assert rows(rig.campaign / "results/runs.jsonl")[0]["exit_code"] == 143
+
+
+def test_a_parent_gets_its_signal_before_its_children(monkeypatch):
+    """with_server.py must not see the end of its command or its server before its own signal."""
+    # pid, parent, group: 100 is the root, 64 and 32 are below it, 16 lost its parent and is in the group of the root
+    tables = ["32 64 32 1 S\n64 100 64 1 S\n16 1 100 1 S\n100 1 100 1 S\n", ""]
+    monkeypatch.setattr(with_server.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, tables.pop(0), ""))
+    sent = []
+    monkeypatch.setattr(with_server.os, "kill", lambda pid, sig: sent.append(pid))
+    with_server.stop_tree(type("Process", (), {"pid": 100, "poll": lambda self: None})(), 1)
+    assert sorted(sent) == [16, 32, 64, 100]
+    assert sent.index(100) < sent.index(64) < sent.index(32)
 
 
 def test_another_model_is_refused_and_not_stopped(rig, port):
