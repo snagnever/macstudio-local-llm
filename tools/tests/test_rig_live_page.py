@@ -215,6 +215,20 @@ def test_a_new_connection_does_not_type_the_text_again(page):
     assert not found["errors"] and found["thinking"].startswith("one two") and found["asked"] == 1
 
 
+def test_a_new_connection_keeps_the_text_that_the_page_has(page):
+    found = page("a_new_connection_keeps_the_text")
+    assert not found["errors"] and found["length"] == 20005 and found["end"] == "word after" and found["left"]
+
+
+def test_a_coding_question_has_its_format_from_the_first_look(page):
+    found = page("a_coding_question")
+    assert not found["errors"] and found["out"][0] == found["out"][1] and "### Question" not in found["out"][0] and "<h4>Example 1:</h4>" in found["out"][0]
+
+
+def test_a_pause_before_the_question_loads_gets_the_question(page):
+    assert page("a_pause_before_the_question_loads")["question"] == "<p>Is 4 odd?</p>"
+
+
 def test_an_answer_that_did_not_come(page):
     found = page("an_answer_that_did_not_come")
     assert (found["state"], found["title"]) == ("The answer did not come", "Question 4 got no answer") and not found["errors"]

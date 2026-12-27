@@ -553,6 +553,12 @@ def test_a_browser_that_comes_late_gets_only_the_end_of_a_long_text(campaign):
     assert live["chars"] == [130000, 0] and len(live["thinking"]) == reader.TEXT_KEEP and live["thinking"].endswith("009999 words ")
 
 
+def test_the_characters_are_counted_as_the_browser_counts_them(campaign):
+    campaign.step(files=TEXTS, started=time.time() - 60)
+    write(campaign, 1, ("start", None), ("think", "a\U0001f600"), ("answer", "\ud800"))
+    assert reader.View().snapshot()["step"]["live"]["chars"] == [3, 1]
+
+
 def test_a_step_that_ended_and_a_replay_have_no_live_text(campaign):
     campaign.step(files=TEXTS, started=time.time() - 60)
     write(campaign, 1, ("start", None), ("think", "one"))

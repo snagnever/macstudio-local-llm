@@ -73,6 +73,7 @@ def main() -> int:
     commit = subprocess.run(["git", "-C", str(TOOLS), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     ways = list(itertools.permutations(["whole", "live", "page"]))
     out = CAMPAIGN / "results" / f"{args.engine}.jsonl"
+    out.parent.mkdir(exist_ok=True)
     try:
         bench2.api_call([{"role": "user", "content": "What is 2+2?"}], max_tokens=200, model=args.model)
         for block in range(args.blocks):

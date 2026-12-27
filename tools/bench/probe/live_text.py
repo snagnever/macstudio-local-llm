@@ -73,11 +73,24 @@ class Writer:
             self.file.close()
 
 
-def follow(chunks: Iterable[dict[str, Any]], writer: Writer, until: float) -> Iterator[dict[str, Any]]:
+def in_time(response: Any, until: float) -> Iterator[bytes]:
+    """The lines of the response until this time. A line with no text, which keeps the connection open, counts too."""
+    connection = getattr(getattr(getattr(response, "fp", None), "raw", None), "_sock", None)
+    while True:
+        left = until - time.monotonic()
+        if left <= 0:
+            raise TimeoutError("timed out")
+        if connection and not response.isclosed():
+            connection.settimeout(left)
+        line = response.readline()
+        if not line:
+            return
+        yield line
+
+
+def follow(chunks: Iterable[dict[str, Any]], writer: Writer) -> Iterator[dict[str, Any]]:
     """The same chunks. Their text goes to the writer."""
     for chunk in chunks:
-        if time.monotonic() > until:
-            raise TimeoutError("timed out")
         if chunk.get("error"):
             error = chunk["error"]
             raise Broken(f"the server ended the stream: {error.get('code') or error.get('type') if isinstance(error, dict) else error}")
@@ -98,10 +111,12 @@ def ask(url: str, body: dict[str, Any], question: object, path: Path, timeout_s:
     writer.row("start", None)
     try:
         with urlopen(Request(url, data=data, headers={"Content-Type": "application/json"}), timeout=timeout_s) as response:
-            fields = stream_delta_fields(follow(iter_sse_json(response), writer, until))
+            fields = stream_delta_fields(follow(iter_sse_json(in_time(response, until)), writer))
             omlx = (response.headers.get("Server") or "").startswith("uvicorn")
         if fields["finish_reason"] is None:
             raise Broken("the stream ended before the answer")
+        if not fields["usage"]:  # the connection ended: without the numbers of the tokens, the record is wrong
+            raise Broken("the stream ended before the number of tokens")
         complete = True
     finally:
         writer.end(complete)

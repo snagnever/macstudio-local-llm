@@ -110,6 +110,28 @@ const SCENARIOS = {
     sources[0].send('snapshot', speaking({thinking: 'one two three', chars: [13, 0]})); await run(.25);
     return shown({...said(), asked: asked.filter(a => a.url.startsWith('/api/question')).length});
   },
+  async a_new_connection_keeps_the_text() {
+    sources[0].send('snapshot', speaking({thinking: LONG, chars: [20000, 0]})); await run(.5); answerAsked(); await run(1);
+    sources[0].send('snapshot', speaking({thinking: `${LONG.slice(5)}after`, chars: [20005, 0]})); await run(3);
+    $('talk-hold').onclick(); await run(.5);
+    return shown({length: said().thinking.length, end: said().thinking.slice(-10), left: $('talk-left').hidden});
+  },
+  async a_coding_question() {
+    const text = '### Question:\nAdd two numbers.\n\nExample 1:\n\nInput: 1 2', out = [];
+    for (const records of [true, false]) {
+      const test = speaking();
+      if (!records) test.step.records = [];
+      sources[0].send('snapshot', test); await run(.5); answerAsked(text); await run(.5);
+      out.push(said().question); await visit('');
+      sources[0] = sources.at(-1);
+    }
+    return shown({out});
+  },
+  async a_pause_before_the_question_loads() {
+    sources[0].send('snapshot', speaking()); await run(.5);
+    $('talk-hold').onclick(); await run(.5); answerAsked(); await run(.5);
+    return shown(said());
+  },
   async an_answer_that_did_not_come() {
     sources[0].send('snapshot', speaking({thinking: 'one', chars: [3, 0], ended: false})); await run(.5); answerAsked(); await run(1);
     return shown(said());

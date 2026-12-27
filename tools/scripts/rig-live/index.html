@@ -82,8 +82,8 @@ canvas{display:block; width:100%}
 #talk .texts{padding:0; max-width:none}
 #talk-question{overflow-y:auto}
 #talk-question .options li{margin-left:0; padding:4px 0; grid-template-columns:2ch minmax(0,1fr)}
-#talk-thinking{flex:1 1 0; min-height:4.6em; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink-2); font-size:.9rem; line-height:1.55;
-  -webkit-mask-image:linear-gradient(transparent,#000 2.4em); mask-image:linear-gradient(transparent,#000 2.4em)}
+#talk-thinking{flex:1 1 0; min-height:4.6em; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink-2); font-size:.9rem; line-height:1.55}
+#talk-thinking.full{-webkit-mask-image:linear-gradient(transparent,#000 2.4em); mask-image:linear-gradient(transparent,#000 2.4em)}
 #talk-reply{flex:0 1 auto; min-height:0; display:flex; flex-direction:column; margin-top:14px; max-height:78%}
 #talk-answer{overflow:hidden; min-height:0}
 #talk-left{color:var(--ink-2); font-size:.86rem; margin:0 0 8px}
@@ -729,7 +729,7 @@ function draw(force) {
 function drawTalk(seconds) {
   const {campaign, step, situation, live = step?.live} = store.data ?? {};
   const goes = live && !clock.replay && campaign?.current === step.id && ['measure', 'no_engine', 'no_data'].includes(situation?.key);
-  talk.draw(goes ? live : null, [campaign?.id, step?.id], CODE.includes(rows.test), seconds, performance.now() / 1000);
+  talk.draw(goes ? live : null, [campaign?.id, step?.id], CODE.includes(step?.records.at(-1)?.test), seconds, performance.now() / 1000);
 }
 let before = performance.now();
 function frame(now) {

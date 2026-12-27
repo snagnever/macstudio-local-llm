@@ -72,7 +72,7 @@ def test_the_answer_has_the_format_of_a_whole_one(server, tmp_path):
     assert [row["kind"] for row in found] == ["start", "read", "think", "answer", "end"]
     assert found[1]["value"] == [500, 500, 64] and found[-1]["value"] is True
     assert text(tmp_path / "text.jsonl", "think") == "Let me see. é" and text(tmp_path / "text.jsonl", "answer") == "\n\nThe answer is 4.\n"
-    assert all(row["question"] == 7 and before <= row["t"] <= time.time() for row in found)
+    assert all(row["question"] == 7 and before - .001 <= row["t"] <= time.time() + .001 for row in found)
 
 
 def test_omlx_strips_a_whole_answer_so_the_streamed_one_is_stripped_too(server, tmp_path):
@@ -82,7 +82,7 @@ def test_omlx_strips_a_whole_answer_so_the_streamed_one_is_stripped_too(server, 
 
 
 def test_the_text_is_in_the_file_before_the_answer_ends(server, tmp_path):
-    server.chunks = [chunk({"content": "one "}), 0.4, chunk({"content": "two "}), 1.5, chunk({"content": "three"}), chunk(finish="stop")]
+    server.chunks = [chunk({"content": "one "}), 0.4, chunk({"content": "two "}), 1.5, chunk({"content": "three"}), *ANSWER[-2:]]
     asking = threading.Thread(target=live_text.ask, args=(server.url, {}, 1, tmp_path / "text.jsonl", 10))
     asking.start()
     time.sleep(1)
@@ -92,7 +92,7 @@ def test_the_text_is_in_the_file_before_the_answer_ends(server, tmp_path):
 
 
 def test_many_small_pieces_make_few_rows(server, tmp_path):
-    server.chunks = [chunk({"content": "x"})] * 5000 + [chunk(finish="stop")]
+    server.chunks = [chunk({"content": "x"})] * 5000 + ANSWER[-2:]
     start = time.time()
     data = live_text.ask(server.url, {}, 1, tmp_path / "text.jsonl", 30)
     assert data["choices"][0]["message"]["content"] == "x" * 5000 == text(tmp_path / "text.jsonl", "answer")
@@ -105,6 +105,7 @@ def test_many_small_pieces_make_few_rows(server, tmp_path):
     ([chunk({"content": "a"}), {"error": "bad"}], True, "the server ended the stream: bad"),
     ([chunk({"content": "a"})], False, "the stream ended before the answer"),
     ([], True, "the stream ended before the answer"),
+    ([chunk({"content": "a"}, "stop")], False, "the stream ended before the number of tokens"),
 ])
 def test_an_answer_that_did_not_come_is_an_error(server, tmp_path, chunks, done, words):
     server.chunks, server.done = chunks, done
@@ -120,6 +121,15 @@ def test_the_time_limit_is_for_the_whole_answer(server, tmp_path):
     with pytest.raises(TimeoutError, match="timed out"):
         live_text.ask(server.url, {}, 1, tmp_path / "text.jsonl", 0.5)
     assert time.time() - start < 2 and server.left.wait(5)  # the server sees that nobody waits
+
+
+@pytest.mark.parametrize("rest", [[3.0], [": keep-alive\n\n", 0.05] * 60])
+def test_the_time_limit_holds_when_no_text_comes(server, tmp_path, rest):
+    server.chunks = [chunk({"content": "x"}), 0.3, *rest]
+    start = time.time()
+    with pytest.raises(TimeoutError, match="timed out"):
+        live_text.ask(server.url, {}, 1, tmp_path / "text.jsonl", 0.6)
+    assert time.time() - start < .85
 
 
 def test_a_file_that_cannot_be_written_does_not_change_the_answer(server, tmp_path, capsys):

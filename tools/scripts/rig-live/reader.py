@@ -310,7 +310,7 @@ class Talk:
         elif kind in ("think", "answer") and isinstance(value, str) and value:
             name, at = ("thinking", 0) if kind == "think" else ("answer", 1)
             chars = list(self.live["chars"])
-            chars[at] += len(value)
+            chars[at] += len(value.encode("utf-16-le", "surrogatepass")) // 2  # as JavaScript counts them
             self.live[name] = (self.live[name] + value)[-TEXT_KEEP:]
             self.new[name] = self.new.get(name, "") + value
             self.set("chars", chars)

@@ -31,6 +31,8 @@ const talk = (() => {
       if (response.ok) o.asked = (await response.json()).text;
     } catch { /* below */ }
     o.asked ??= '';
+    o.code ||= /^### Question:|^(def |import |from [\w.]+ import )/m.test(o.asked);  // no record says yet which test it is
+    if (held?.source === o) Object.assign(held, {asked: o.asked, code: o.code});
   }
 
   /* The time passes for the text: how much of it is on the screen. */
@@ -87,7 +89,10 @@ const talk = (() => {
       o.base = !from ? 0 : line && line < shown - WINDOW / 2 ? line : from;
       box.replaceChildren(document.createTextNode(live.thinking.slice(o.base, shown)));
     } else if (o.shown !== shown) box.childNodes[0].appendData(live.thinking.slice(o.shown, shown));
-    if (o.shown !== shown && o !== held) box.scrollTop = box.scrollHeight;
+    if (o.shown !== shown && o !== held) {
+      box.classList.toggle('full', box.scrollHeight > box.clientHeight);  // the first line is dim only when text went out above it
+      box.scrollTop = box.scrollHeight;
+    }
     o.shown = shown;
     if (window.CSS?.highlights) paintThinking(o, box.childNodes[0], o.base, shown, now);
     const answer = cut(live.answer, seen.answer), reply = $('talk-answer');
@@ -122,7 +127,7 @@ const talk = (() => {
   }
 
   function hold(on) {  // the copy does not grow while a person reads it
-    held = on && one ? {...one, live: {...one.live}, seen: all(one.live)} : null;
+    held = on && one ? {...one, source: one, live: {...one.live}, seen: all(one.live)} : null;
     drawn = null;
     text($('talk-hold'), held ? 'Follow again' : 'Pause to read');
     $('talk-hold').setAttribute('aria-pressed', !!held);
@@ -132,8 +137,12 @@ const talk = (() => {
   function draw(live, key, code, seconds, now) {
     if (!live) one = null;
     else if (one && one.live !== live && one.live.question === live.question && one.live.started === live.started) {  // a new connection
+      PARTS.forEach((part, i) => {  // the snapshot has only the end of a long text, and the page can have the start
+        const more = live.chars[i] - one.live.chars[i];
+        if (more >= 0 && more <= live[part].length) live[part] = one.live[part] + live[part].slice(live[part].length - more);
+        one.seen[part] = Math.min(one.seen[part], live[part].length);
+      });
       Object.assign(one, {live, base: null, answer: null, size: {}});
-      for (const part of PARTS) one.seen[part] = Math.min(one.seen[part], live[part].length);
     } else if (one?.live !== live) ask(one = begin(live, key, code));
     if (one) move(one, seconds);
     const o = held ?? one;
