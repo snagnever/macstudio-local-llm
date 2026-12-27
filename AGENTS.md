@@ -252,6 +252,8 @@ and a change of model.
 - **Change the model with [`rig`](docs/rig-operations.md#the-rig-command)** (`list`, `load <slot>`, `unload`) or with the model panel,
   not with a launcher in a shell: the panel does not show a model that a shell started. An agent uses `--yes` only after the
   user approved the stop of the model that runs.
+- **To follow a campaign, open the [live page](tools/scripts/rig-live/README.md),** `http://mac-studio:4003/`, on another device and never on the
+  Mac Studio itself: a browser uses the GPU that the campaign measures.
 - **While a measurement runs, do not change what runs on the rig:** load or stop no model, run no build, and send no
   request to its model. This holds for a quality run too, because its records have times. To read a file is fine.
 - **Do not stop a model or a process that you did not start.** Ask the user. The model that runs can be the daily driver or a

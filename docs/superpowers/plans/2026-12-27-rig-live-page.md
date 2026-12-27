@@ -60,26 +60,8 @@ repositório, de `tools/bench/`.
 
 ## Formato dos dados
 
-Os nomes abaixo valem para todas as tasks. Todo horário é epoch em segundos.
-
-```text
-snapshot = {now, local, campaigns, campaign, situation, step}
-campaigns = [{id, title, live, updated}]                  # a mais recente primeiro
-campaign  = {id, title, live, phases: [{id, title}], steps: [{id, phase, title, status, stage, started, ended,
-             parts_done, parts_total}], current}
-situation = {key, title, detail, since, until}
-step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, requests, more_requests, short_requests,
-             speed: [[t, read_tps, write_tps]], memory: [[t, gb]], records, other_records}
-request   = {id, lane, prompt, start, end, points: [[t, done, cached, generated]], phases: [[t, "wait"|"read"|"write"]]}
-record    = {kind: "probe", t, scenario, session, prompt, cached, ttft_ms, output, write_tps}
-          | {kind: "tool", t, session, turn, tool, correct}
-update    = {now, campaigns?, campaign?, situation?, step?: {campos simples que mudaram,
-             add: {speed, memory, records}, requests: [os que mudaram, só com os pontos novos]}}
-```
-
-- `local` é verdadeiro quando o pedido vem do próprio Mac.
-- `engine` é falso quando o motor não tem página de estado.
-- Uma troca de passo, de `started` ou de arquivo de `engine_status` envia um `snapshot` inteiro, e não um `update`.
+O formato mudou durante a implementação. O texto válido está em
+[tools/scripts/rig-live/README.md](../../../tools/scripts/rig-live/README.md#format-of-the-data).
 
 ## Preparação
 

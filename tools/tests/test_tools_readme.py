@@ -6,8 +6,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 # These directories have a README of their own.
-OWN_README = ("tools/bench/", "tools/local-llm-bench-m4-32gb/", "tools/scripts/rig-drivers/", "tools/scripts/rig-panel/",
-              "tools/scripts/rig-router/")
+OWN_README = ("tools/bench/", "tools/local-llm-bench-m4-32gb/", "tools/scripts/rig-drivers/", "tools/scripts/rig-live/",
+              "tools/scripts/rig-panel/", "tools/scripts/rig-router/")
 
 
 def tool_scripts():
