@@ -68,6 +68,32 @@ a.station:hover{color:var(--ink); text-decoration:underline}
 .lane header span{color:var(--ink-2); font-size:.9rem; font-variant-numeric:tabular-nums}
 canvas{display:block; width:100%}
 #short{font-size:.86rem; margin-top:14px}
+.key .ring{background:none; box-shadow:inset 0 0 0 1.5px var(--write)}
+
+#talk{margin-top:14px; display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); grid-template-rows:auto 25rem; gap:10px 32px}
+#talk>header{grid-column:1/-1; display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; min-height:34px}
+#talk:not([hidden])+#work{margin-top:28px}
+#talk-state{font-weight:650}
+#talk-count{color:var(--ink-2); font-size:.9rem; font-variant-numeric:tabular-nums}
+#talk-hold{font:inherit; font-size:.86rem; margin-left:auto; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; padding:4px 11px; min-height:34px; cursor:pointer}
+#talk-hold[aria-pressed=true]{background:var(--ink); border-color:var(--ink); color:var(--plane)}
+#talk h3{font-size:.84rem; font-weight:500; color:var(--ink-2); margin:0 0 6px}
+.asked,.said{display:flex; flex-direction:column; min-height:0}
+#talk .texts{padding:0; max-width:none}
+#talk-question{overflow-y:auto}
+#talk-question .options li{margin-left:0; padding:4px 0; grid-template-columns:2ch minmax(0,1fr)}
+#talk-thinking{flex:1 1 0; min-height:4.6em; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink-2); font-size:.9rem; line-height:1.55;
+  -webkit-mask-image:linear-gradient(transparent,#000 2.4em); mask-image:linear-gradient(transparent,#000 2.4em)}
+#talk-reply{flex:0 1 auto; min-height:0; display:flex; flex-direction:column; margin-top:14px; max-height:78%}
+#talk-answer{overflow:hidden; min-height:0}
+#talk-left{color:var(--ink-2); font-size:.86rem; margin:0 0 8px}
+#talk.held{grid-template-rows:auto auto}
+#talk.held #talk-thinking,#talk.held #talk-answer{overflow-y:auto; max-height:70vh; flex:0 1 auto; -webkit-mask-image:none; mask-image:none}
+#talk.held #talk-reply{max-height:none}
+::highlight(read){background-color:color-mix(in srgb,var(--read) 24%,transparent)}
+::highlight(heat-1){color:var(--write)}
+::highlight(heat-2){color:color-mix(in srgb,var(--write) 70%,var(--ink-2))}
+::highlight(heat-3){color:color-mix(in srgb,var(--write) 35%,var(--ink-2))}
 
 .charts{display:grid; grid-template-columns:repeat(3,1fr); gap:28px}
 .chart h2{display:flex; justify-content:space-between; gap:10px; align-items:baseline}
@@ -174,6 +200,12 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   .question .detail,.question .cost{grid-column:3; text-align:left}
   .question .detail:empty,.question .cost:empty{display:none}
   .texts{padding-left:0}
+  #talk,#talk.held{grid-template-columns:minmax(0,1fr); grid-template-rows:none}
+  #talk-count{order:1; flex-basis:100%}
+  #talk-question{max-height:11rem}
+  .said{height:21rem}
+  #talk.held .said{height:auto}
+  #talk.held #talk-question{max-height:none}
   .texts .options li{margin-left:0; grid-template-columns:2ch minmax(0,1fr)}
   .options li span:last-child{grid-column:2}
 }
@@ -192,14 +224,24 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
     <div class="route" id="route"></div>
     <section id="engine" aria-label="Requests in the engine" hidden>
       <h2>In the engine now</h2>
-      <ul class="key">
+      <div id="talk" hidden>
+        <header><b id="talk-state"></b><span id="talk-count"></span><button id="talk-hold" aria-pressed="false">Pause to read</button></header>
+        <div class="asked"><h3 id="talk-name"></h3><div class="texts" id="talk-question"></div></div>
+        <div class="said">
+          <p id="talk-left" hidden></p>
+          <div id="talk-thinking" hidden></div>
+          <div id="talk-reply" hidden><h3>Answer</h3><div class="texts" id="talk-answer"></div></div>
+        </div>
+      </div>
+      <div id="work"><ul class="key">
         <li><i class="k-read"></i>1,024 prompt tokens, read</li>
         <li><i class="k-cache"></i>1,024 prompt tokens, from the cache</li>
         <li><i class="k-empty"></i>not read yet</li>
+        <li id="thought" hidden><i class="dot ring"></i><span id="ring"></span></li>
         <li><i class="dot k-write"></i><span id="dot">1 token of the answer</span></li>
       </ul>
       <div id="lanes"></div>
-      <p class="sub" id="short"></p>
+      <p class="sub" id="short"></p></div>
     </section>
     <section class="charts" id="charts" aria-label="Speed and memory of this step" hidden></section>
     <section id="test" hidden>
@@ -226,6 +268,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   <a id="back" href="#">Back to live</a>
 </div></div>
 <script src="/format.js"></script>
+<script src="/talk.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -255,6 +298,8 @@ const store = {
       Object.assign(this.data.step, step.fields);
       for (const [name, rows] of Object.entries(step.add)) this.data.step[name].push(...rows);
       for (const [at, request] of step.requests) this.data.step.requests[at] = request;
+      const live = this.data.step.live;  // more text goes at the end of the text, and the other values are new
+      for (const [name, value] of Object.entries(step.text ?? {})) live[name] = typeof value === 'string' ? live[name] + value : value;
     }
     this.revision++;
   },
@@ -313,6 +358,8 @@ function testAt(t) {
 }
 
 /* The words at the top. */
+const asking = ({question, at}) => ({read: `Reading question ${question}`, think: `Thinking about question ${question}`, write: `Writing the answer to question ${question}`,
+  done: `Question ${question} has its answer`, failed: `Question ${question} got no answer`})[at];
 const COUNT = ['No', 'one', 'two', 'three', 'four'];
 function words(t, lanes) {
   const {situation, step} = store.data, now = clock.replay ? t : clock.now();
@@ -327,7 +374,9 @@ function words(t, lanes) {
     detail = '';
     const ended = Math.max(...step.requests.filter(r => r.end != null && r.end <= t).map(r => r.end));
     since = doing.length || n.wait || ended === -Infinity ? null : ended;
-  } else if (clock.replay) [title, detail, since] = ['Replay of the step', 'This engine reports no live progress.', null];
+    if (talk.now) [title, since] = [asking(talk.now), null];
+  } else if (talk.now && situation.key !== 'no_data') [title, detail, since] = [asking(talk.now), '', null];
+  else if (clock.replay) [title, detail, since] = ['Replay of the step', 'This engine reports no live progress.', null];
   const parts = [];
   const current = clock.replay || (step && store.data.campaign?.current === step.id);
   if (step && current && (clock.replay || situation?.key !== 'dead')) {
@@ -390,6 +439,14 @@ function laneNode(i) {
   }
   return laneNodes[i];
 }
+/* The live text says when the answer of a request starts. The tokens before that time are the thinking. */
+const thoughts = new Map();
+function thinkingOf(r, t) {
+  const live = store.data.step.live, key = `${store.data.step.id}/${r.id}`;
+  if (live && (live.thinking || live.answer_at != null) && r.start >= live.started - 1) thoughts.set(key, live.answer_at ?? Infinity);
+  const until = thoughts.get(key);
+  return until == null ? 0 : until === Infinity ? Infinity : at(r, Math.min(t, until))[2];
+}
 function drawLane(L, r, t, most) {
   const w = L.c.clientWidth, dpr = devicePixelRatio || 1, wide = w > 700, cols = wide ? 64 : 32, gap = wide ? 3 : 2;
   const cw = (w - gap * (cols - 1)) / cols, ch = Math.min(cw, 14), cells = Math.ceil(most.prompt / 1024);
@@ -410,24 +467,29 @@ function drawLane(L, r, t, most) {
       g.globalAlpha = .35 + .35 * Math.sin(performance.now() / 160); g.strokeStyle = css.read; g.lineWidth = 2; g.strokeRect(x - 1, y - 1, cw + 2, ch + 2); g.globalAlpha = 1;
     }
   }
-  g.fillStyle = css.write;
+  const thinks = r ? thinkingOf(r, t) : 0;
+  g.fillStyle = g.strokeStyle = css.write; g.lineWidth = 1;
   for (let i = 0, k = Math.floor(generated / most.dot); i < k; i++) {
     const fresh = phase === 'write' && !still() && k - i < 14;
-    g.beginPath(); g.arc((i % dc) * dp + 2, gridH + 10 + Math.floor(i / dc) * dp + 2, fresh ? 2.6 : 1.7, 0, 7); g.fill();
+    g.beginPath(); g.arc((i % dc) * dp + 2, gridH + 10 + Math.floor(i / dc) * dp + 2, fresh ? 2.6 : 1.7, 0, 7);
+    if ((i + 1) * most.dot <= thinks) g.stroke(); else g.fill();
   }
   L.node.classList.toggle('done', !r || phase === 'done');
-  text(L.b, r ? {read: 'Reading the prompt', write: 'Writing the answer', wait: 'Waiting for its turn', done: 'Finished'}[phase] : 'Free');
+  text(L.b, r ? {read: 'Reading the prompt', write: thinks && thinks >= generated ? 'Thinking' : 'Writing the answer', wait: 'Waiting for its turn', done: 'Finished'}[phase] : 'Free');
   text(L.s, !r ? 'No request here yet' : `Request ${r.id}: ${fmt(done)} of ${fmt(r.prompt)} prompt tokens`
     + (cached >= 1024 && done >= 1024 ? `, ${fmt(Math.min(cached, done))} from the cache` : '') + (generated >= 1 ? `; ${fmt(Math.floor(generated))} written` : ''));
 }
 function drawLanes(t, lanes) {
   const {requests, engine, short_requests, more_requests} = store.data.step;
-  $('engine').hidden = !engine && !requests.length;
-  if ($('engine').hidden) return;
+  $('work').hidden = !engine && !requests.length;
+  $('engine').hidden = $('work').hidden && $('talk').hidden;
+  if ($('work').hidden) return;
   const count = Math.max(0, ...requests.map(r => r.lane + 1));
   const most = {prompt: Math.max(1024, ...requests.map(r => r.prompt)), answer: 200 * Math.ceil(Math.max(200, ...requests.map(r => r.points.at(-1)[2])) / 200)};
   most.dot = [1, 10, 100].find(n => most.answer <= 5000 * n) ?? 1000;
-  text($('dot'), `${fmt(most.dot)} token${most.dot > 1 ? 's' : ''} of the answer`);
+  const tokens = `${fmt(most.dot)} token${most.dot > 1 ? 's' : ''}`;
+  $('thought').hidden = !thoughts.size;
+  text($('ring'), `${tokens} of the thinking`); text($('dot'), `${tokens} of the answer`);
   for (let i = 0; i < Math.max(count, laneNodes.length); i++) {
     laneNode(i).node.hidden = i >= count;
     if (i < count) drawLane(laneNodes[i], lanes[i], t, most);
@@ -544,11 +606,17 @@ async function openQuestion(row) {
   row.data = data;
   showTexts(row);
 }
+const trimmed = (text, code) => code ? text?.trimEnd().replace(/^### Question:\s*/, '').replace(/### Answer: \(use the provided format with backticks\)$/, '') : text;
+function questionNodes(text, code) {  // the question of the live text
+  const choice = code ? null : format.options(text);
+  return [...format.blocks(choice ? choice.stem : trimmed(text, code), code),
+    ...(choice ? [el('ul', {class: 'options'}, ...choice.options.map(([name, words]) => el('li', {}, el('b', {}, name), el('div', {}, ...format.inline(words)))))] : [])];
+}
 /* The texts of an open question, in their format or as the test has them. */
 function showTexts(row) {
   const {data, raw} = row, answered = row.result, code = CODE.includes(answered?.test ?? rows.test);
   const texts = value => raw ? [el('pre', {class: 'raw'}, value)] : format.blocks(value, code);
-  const question = raw || !code ? data.text : data.text?.trimEnd().replace(/^### Question:\s*/, '').replace(/### Answer: \(use the provided format with backticks\)$/, '');
+  const question = raw ? data.text : trimmed(data.text, code);
   const choice = !raw && !code && data.text ? format.options(data.text) : null, letter = value => value?.trim().toUpperCase() ?? null;
   const chosen = letter(data.extracted), expected = letter(data.expected), has = one => choice?.options.some(([name]) => name === one);
   const marked = answered && has(expected);  // the options show the grade
@@ -658,11 +726,16 @@ function draw(force) {
   }
   drawn = {t, revision, count, seen, second, width: innerWidth};
 }
+function drawTalk(seconds) {
+  const {campaign, step, situation, live = step?.live} = store.data ?? {};
+  const goes = live && !clock.replay && campaign?.current === step.id && ['measure', 'no_engine', 'no_data'].includes(situation?.key);
+  talk.draw(goes ? live : null, [campaign?.id, step?.id], CODE.includes(rows.test), seconds, performance.now() / 1000);
+}
 let before = performance.now();
 function frame(now) {
   const seconds = Math.min(1, (now - before) / 1000);
   before = now;
-  try { clock.tick(seconds); draw(); } finally { schedule(); }  // an error in one picture does not end the drawing
+  try { clock.tick(seconds); drawTalk(seconds); draw(); } finally { schedule(); }  // an error in one picture does not end the drawing
 }
 function schedule() {  // without motion, one look in a second is enough
   if (still() && !(clock.replay && clock.playing)) setTimeout(() => requestAnimationFrame(frame), 1000);
@@ -700,7 +773,7 @@ let visit = 0, source = null, retry = 0, heard = 0, wanted = null;
 function go() {
   visit++;
   source?.close(); clearTimeout(retry); source = null;
-  store.data = null; drawn = {};
+  store.data = null; drawn = {}; thoughts.clear(); talk.reset();
   const [, kind, rest] = location.hash.match(/^#(replay|campaign)=(.+)$/) ?? [], [campaign, step] = (rest ?? '').split('/').map(decodeURIComponent);
   clock.replay = kind === 'replay';
   document.body.classList.toggle('replay', clock.replay);
@@ -766,6 +839,7 @@ addEventListener('resize', () => draw(true));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); draw(true); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) listen(); });
 setInterval(listen, 5000);
+$('talk-hold').onclick = talk.toggle;
 setSpeed(30); colors(); go(); schedule();
 </script>
 </body>

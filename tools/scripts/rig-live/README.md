@@ -16,7 +16,12 @@ opened there shows a warning and does not animate, but the browser still draws i
   samples stop, the movement stops, and the page says for how long.
 - **Questions:** a quality test has a list of its questions: the one that the model answers now, the next one, and each answer with
   its result, tokens and time. For a coding problem the list has the name and the level of the problem. Open a question to read it,
-  the answer and the grade. The answer that the model writes now has no text yet, and the test does not save the thinking.
+  the answer and the grade. The test does not save the thinking.
+- **Live text:** when the campaign asks for it (`with_server.py --live-text`), the page shows the question of now, the thinking and
+  the answer while the model writes them, about 2 s late. The part of the question that the model has read gets a blue mark, and new
+  thinking is orange and turns gray. "Pause to read" stops the text and opens all of it, and "Follow again" goes back to now. A page that opens in
+  the middle of a question gets the last 20,000 characters. With Splash, an open dot is a token of the thinking and a full dot is
+  a token of the answer. The replay has no live text.
 - **State of a question:** a green check is a right answer, a red cross is a wrong one, and a light that blinks is the question that the
   model answers now. The other states have a word at the right of the row. The light does not blink when the system of the reader
   asks for less motion, nor on the Mac Studio. "Wrong" above the list shows only the wrong answers and the answers that failed.
@@ -27,10 +32,11 @@ opened there shows a warning and does not animate, but the browser still draws i
 
 It shows only the campaigns that write the [run index](../../bench/README.md#the-run-index), `logs/state.json`. Splash gives the
 progress of each request. For another engine, the page shows the steps, the memory and the results, and says that there is no live
-progress.
+progress. The live text works with oMLX too.
 
-It shows the texts of a quality test, whose questions are public. It does not show the texts of other prompts and answers, a file
-path, or a campaign without a run index.
+It shows the texts of a quality test, whose questions are public, and with the live text also the thinking of the model. Every person
+who can open the page can read them. It does not show the texts of other prompts and answers, a file path, or a campaign without a
+run index.
 
 ## Install
 
@@ -78,6 +84,7 @@ speed.
 | `reader.py` | reads the run index and the files of a step, and makes the data of the page |
 | `index.html` | the page. No build, and nothing from another server |
 | `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
+| `talk.js` | shows the live text: the question, the thinking and the answer while they come |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |
 | `run-live.sh` | starts the service; `launchd` runs it |
@@ -87,7 +94,7 @@ speed.
 
 ## Security of the texts
 
-A question or an answer can have any text, so the page never puts it in as HTML. `format.js` makes each node itself and gives it the
+A question or an answer can have any text, so the page never puts it in as HTML. `format.js` and `talk.js` make each node themselves and give it the
 text as text. Temml makes its nodes in the same way, and it refuses links, pictures and styles. The page runs only its own scripts (`Content-Security-Policy`).
 
 To update Temml, copy `dist/temml.min.js` and `LICENSE` from the npm package, and write the version and the SHA-256 in the table above. A test compares it.
@@ -97,7 +104,7 @@ To update Temml, copy `dist/temml.min.js` and `LICENSE` from the npm package, an
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/talk.js`, `/temml.min.js` | its other scripts |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
 | `/api/steps` | the campaigns, and their steps that have data |
@@ -112,17 +119,21 @@ campaigns = [{id, title, live, updated}]                  the newest first
 campaign  = {id, title, live, phases, steps, current}
 situation = {key, title, detail, since, until}
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
-             questions: [{question, name, detail}], speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+             questions: [{question, name, detail}], live, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended}
 request   = {id, lane, prompt, cached, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
           | {kind: "question", t, session, test, question, of, prompt, cached, output, time_s, write_tps, correct, cut, failed}
-update    = {now, campaigns?, campaign?, situation?, step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]]}}
+update    = {now, campaigns?, campaign?, situation?, step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]], text?}}
 ```
 
 - `local` is true when the browser runs on the same Mac as the service.
 - `engine` is false when the engine gives no progress of its requests.
 - `at` is the position in `step.requests` of a new or changed request.
+- `live` is the text of the question of now. `text` has what is new in it: more characters for `thinking` and `answer`, and a new
+  value for the other fields. `chars` counts all the characters, also those that the snapshot left out. `answer_at` is the time of the first text of the answer.
+  `ended` is false when the answer did not come. The file is `text` of the run index ([format](../../bench/probe/live_text.py)).
 - A new step, or a new file of engine samples, sends a full `snapshot`.
 - The service leaves out the rows from before the start of the step: the files can still have the rows of an earlier try. The
   answers of a quality test are the exception, because a test that was interrupted goes on with the answers that it has.

@@ -2,7 +2,7 @@
 """Turn the files of a campaign into the data of the live page. Python 3.9 (the rig's) and no dependency.
 
 It reads files only, and it sends no request to the engine. The run index (tools/bench/state.py) says which files. A result has no
-text of a prompt or an answer, no command, no log line and no absolute path.
+command, no log line and no absolute path. It has the text of a prompt or an answer only for a quality test: question() and Talk.
 
 Every time is in epoch seconds. README.md has the format of the data.
 """
@@ -27,6 +27,7 @@ except ImportError:
 LANES = 4
 LANE_MIN, LANE_ANSWER = 2000, 200  # tokens of the prompt, or of the answer. A smaller request is only counted
 NO_DATA_S = 15
+TEXT_KEEP = 20000  # characters of the live text that a browser gets when it comes late
 MIN_TOKENS = 32  # fewer tokens in an interval give no speed
 PHASES = {"queued": "wait", "prefill": "read", "decode": "write"}
 
@@ -290,6 +291,43 @@ class Engine:
                 self.end(key, self.last["t"], max(self.last["t"], t), True)
 
 
+class Talk:
+    """The text of the answer that the model writes now, from the rows of tools/bench/probe/live_text.py."""
+
+    def __init__(self) -> None:
+        self.live: Optional[dict] = None
+        self.new: dict = {}  # for the next update: more text for thinking and answer, and a new value for the others
+        self.fresh = False   # another question: the next update has all of it
+
+    def add(self, row: dict) -> None:
+        kind, value, t = row.get("kind"), row.get("value"), number(row.get("t"))
+        if kind == "start" and number(row.get("question")) is not None:
+            self.live = {"question": row["question"], "started": t, "read": None, "thinking": "", "answer": "", "chars": [0, 0],
+                         "answer_at": None, "ended": None}
+            self.new, self.fresh = {}, True
+        elif not self.live or row.get("question") != self.live["question"]:
+            return
+        elif kind in ("think", "answer") and isinstance(value, str) and value:
+            name, at = ("thinking", 0) if kind == "think" else ("answer", 1)
+            chars = list(self.live["chars"])
+            chars[at] += len(value)
+            self.live[name] = (self.live[name] + value)[-TEXT_KEEP:]
+            self.new[name] = self.new.get(name, "") + value
+            self.set("chars", chars)
+            if kind == "answer" and self.live["answer_at"] is None:
+                self.set("answer_at", t)
+        elif kind == "read" and isinstance(value, list) and len(value) == 3 and all(number(v) is not None for v in value):
+            self.set("read", value)
+        elif kind == "end":
+            self.set("ended", value is True)
+
+    def set(self, name: str, value: object) -> None:
+        self.live[name] = self.new[name] = value
+
+    def sent(self) -> None:
+        self.new, self.fresh = {}, False
+
+
 # The campaigns
 
 class Registry:
@@ -428,7 +466,7 @@ def model_of(name: object) -> Optional[str]:
 def files_of(campaign: Path, step: dict) -> dict[str, Path]:
     """The files of a step that the page reads. A quality test writes each answer to `answers` at once, and `records` gets a
     copy of them at the end. When the index has no `answers`, they are in the folder that tools/bench/README.md gives."""
-    paths = {key: inside(campaign, field(step, "files", key)) for key in ("engine_status", "memory", "records", "answers")}
+    paths = {key: inside(campaign, field(step, "files", key)) for key in ("engine_status", "memory", "records", "answers", "text")}
     folder = None if paths["answers"] else inside(campaign, f"logs/{step.get('run')}-answers")
     if folder:
         try:
@@ -470,6 +508,7 @@ class Step:
         self.tails = {name: Tail(path, sample_of if name == "engine_status" else dict) for name, path in paths.items()}
         self.engine, self.memory, self.records = Engine(), [], []
         self.other, self.finished = 0, False
+        self.talk = Talk()
         self.own_memory = False  # the memory comes from the file of the system, and not from the engine
         self.last_sample: Optional[float] = None
         self.last_answer: Optional[float] = None
@@ -514,6 +553,12 @@ class Step:
             self.memory += self.engine.memory[seen:]
         for record in records:
             self.engine.record(record)
+        again, texts = self.tails["text"].read() if "text" in self.tails else (False, [])
+        if again:
+            return False
+        for row in texts:
+            if number(row.get("t")) is not None and self.new(row["t"]):
+                self.talk.add(row)
         if step.get("ended") and not self.finished:
             self.finished = True
             self.engine.finish(step["ended"])
@@ -526,7 +571,7 @@ class Step:
                 "started": step.get("started"), "ended": step.get("ended"), "estimate_s": estimate(document, step),
                 "interval_s": self.engine.interval_s, "engine": self.engine.live, "more_requests": self.engine.more_requests,
                 "short_requests": self.engine.short_requests, "other_records": self.other,
-                "questions": self.questions}
+                "questions": self.questions, "live": None if step.get("ended") else self.talk.live}
 
     def lists(self) -> dict:
         return {"speed": self.engine.speed, "memory": self.memory, "records": self.records}
@@ -585,14 +630,19 @@ class View:
         change: dict = {k: v for k, v in simple.items() if v != self.simple.get(k)}
         whole = self.step is not was or before != self.shown or not self.simple
         if self.step and not whole:
-            part = {"fields": {k: v for k, v in fields.items() if v != self.fields.get(k)},
+            talk = self.step.talk
+            same = fields["live"] is not None and self.fields["live"] is not None and not talk.fresh
+            part = {"fields": {k: v for k, v in fields.items() if v != self.fields.get(k) and not (k == "live" and same)},
                     "add": {k: rows[self.sent[k]:] for k, rows in self.step.lists().items() if len(rows) > self.sent[k]},
                     "requests": [[at, self.step.engine.requests[at]] for at in sorted(self.step.engine.changed)]}
+            if same and talk.new:
+                part["text"] = dict(talk.new)
             if any(part.values()):
                 change["step"] = part
         self.simple, self.fields = simple, fields
         if self.step:
             self.step.engine.changed.clear()
+            self.step.talk.sent()
             self.sent = {k: len(rows) for k, rows in self.step.lists().items()}
         if whole:
             return "snapshot", self.snapshot()

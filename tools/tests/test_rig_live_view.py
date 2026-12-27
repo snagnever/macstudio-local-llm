@@ -45,7 +45,17 @@ def applied(data, kind, change):
             data["step"][name] += rows
         for at, request in step["requests"]:
             data["step"]["requests"][at:at + 1] = [request]
+        for name, value in step.get("text", {}).items():
+            data["step"]["live"][name] = data["step"]["live"][name] + value if isinstance(value, str) else value
     return data
+
+
+TEXTS = {**FILES, "text": "logs/r-text.jsonl"}
+
+
+def write(campaign, question, *rows):
+    with (campaign.dir / TEXTS["text"]).open("a") as f:
+        f.writelines(json.dumps({"t": time.time(), "question": question, "kind": kind, "value": value}) + "\n" for kind, value in rows)
 
 
 # The situation
@@ -480,13 +490,14 @@ def test_a_file_outside_the_campaign_is_not_read(campaign, tmp_path):
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 def test_the_page_applies_the_updates_as_the_reference_does(campaign, tmp_path):
-    campaign.step()
+    campaign.step(files=TEXTS)
     view = reader.View()
     data = json.loads(json.dumps(view.snapshot()))
     events = [["snapshot", data]]
     for i in range(0, len(SAMPLES), 20):
         campaign.add("engine_status", *SAMPLES[i:i + 20])
         campaign.add("records", RECORDS[i // 30])
+        write(campaign, i // 60, *([("start", None)] if i % 60 == 0 else []), ("think", f"thinking {i}"), ("read", [i, i, 0]), ("answer", "é"))
         kind, change = json.loads(json.dumps(view.poll()))
         events.append([kind, change])
         data = applied(data, kind, change)
@@ -498,3 +509,72 @@ for (const [kind, data] of JSON.parse(require('fs').readFileSync(process.argv[2]
 console.log(JSON.stringify(store.data));""")
     done = subprocess.run(["node", str(tmp_path / "run.js"), str(tmp_path / "events.json")], capture_output=True, text=True, check=True)
     assert json.loads(done.stdout) == data
+    now = json.loads(json.dumps(reader.View().snapshot()))["step"]["live"]
+    assert data["step"]["live"] == now and now["thinking"].count("thinking") > 1
+
+
+# The live text of an answer
+
+def test_the_text_comes_while_the_model_writes(campaign):
+    campaign.step(files=TEXTS, started=time.time() - 60)
+    view = reader.View()
+    assert view.snapshot()["step"]["live"] is None
+    write(campaign, 1, ("start", None))
+    kind, change = view.poll()
+    live = change["step"]["fields"]["live"]
+    assert kind == "update" and live["question"] == 1 and time.time() - live["started"] < 5
+    assert {k: v for k, v in live.items() if k not in ("question", "started")} == {
+        "read": None, "thinking": "", "answer": "", "chars": [0, 0], "answer_at": None, "ended": None}
+    write(campaign, 1, ("read", [100, 200, 64]), ("think", "Let me "), ("think", "see."))
+    assert view.poll()[1]["step"] == {"fields": {}, "add": {}, "requests": [],
+                                      "text": {"read": [100, 200, 64], "thinking": "Let me see.", "chars": [11, 0]}}
+    write(campaign, 1, ("answer", "B"), ("end", True))
+    text = view.poll()[1]["step"]["text"]
+    assert text["answer"] == "B" and text["chars"] == [11, 1] and text["ended"] is True and time.time() - text["answer_at"] < 5
+    assert view.poll() is None
+    live = view.snapshot()["step"]["live"]
+    assert live["thinking"] == "Let me see." and live["answer"] == "B" and live["ended"] is True
+
+
+def test_the_next_question_replaces_the_text(campaign):
+    campaign.step(files=TEXTS, started=time.time() - 60)
+    write(campaign, 1, ("start", None), ("think", "one"))
+    view = reader.View()
+    write(campaign, 1, ("answer", "A"), ("end", True))
+    write(campaign, 2, ("start", None), ("think", "two"))
+    change = view.poll()[1]["step"]
+    assert change["fields"]["live"]["question"] == 2 and change["fields"]["live"]["thinking"] == "two" and "text" not in change
+
+
+def test_a_browser_that_comes_late_gets_only_the_end_of_a_long_text(campaign):
+    campaign.step(files=TEXTS, started=time.time() - 60)
+    write(campaign, 1, ("start", None), *[("think", f"{i:06d} words ") for i in range(10000)])
+    live = reader.View().snapshot()["step"]["live"]
+    assert live["chars"] == [130000, 0] and len(live["thinking"]) == reader.TEXT_KEEP and live["thinking"].endswith("009999 words ")
+
+
+def test_a_step_that_ended_and_a_replay_have_no_live_text(campaign):
+    campaign.step(files=TEXTS, started=time.time() - 60)
+    write(campaign, 1, ("start", None), ("think", "one"))
+    view = reader.View()
+    campaign.state.end_step("b1", 0)
+    view.poll()
+    assert view.snapshot()["step"]["live"] is None
+    assert reader.replay("alpha", "b1")["step"]["live"] is None
+
+
+def test_the_text_of_an_earlier_try_is_not_shown(campaign):
+    write(campaign, 1, ("start", None), ("think", "old"))
+    campaign.step(files=TEXTS, started=time.time() + 60)
+    assert reader.View().snapshot()["step"]["live"] is None
+
+
+@pytest.mark.parametrize("row", [{"kind": "think", "value": 5}, {"kind": "read", "value": "x"}, {"kind": "read", "value": [1, None, "a"]},
+                                 {"kind": "start"}, {"kind": "other", "value": "x"}, {"question": 9, "kind": "think", "value": "of another"}])
+def test_a_row_that_is_not_right_changes_nothing(campaign, row):
+    campaign.step(files=TEXTS, started=time.time() - 60)
+    write(campaign, 1, ("start", None), ("think", "one"))
+    with (campaign.dir / TEXTS["text"]).open("a") as f:
+        f.write(json.dumps({"t": time.time(), "question": None, **row}) + "\n")
+    live = reader.View().snapshot()["step"]["live"]
+    assert live["question"] == 1 and live["thinking"] == "one" and live["read"] is None

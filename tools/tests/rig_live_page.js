@@ -3,15 +3,15 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const {Node, html, pen} = require('./rig_live_dom.js');
+const {Node, Text, html, pen} = require('./rig_live_dom.js');
 const [page, dataFile, scenario] = process.argv.slice(2);
-const code = fs.readFileSync(path.join(path.dirname(page), 'format.js'), 'utf8') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = ['format.js', 'talk.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
 const ids = {}, $ = id => ids[id] ??= new Node();
 const document = {body: new Node(), documentElement: new Node(), hidden: false, getElementById: $, createElement: tag => new Node(tag),
-  createElementNS: (_, tag) => new Node(tag), head: new Node('head'), addEventListener() {},
+  createElementNS: (_, tag) => new Node(tag), createTextNode: data => new Text(data), head: new Node('head'), addEventListener() {},
   querySelectorAll: () => [10, 30, 120].map(x => Object.assign(new Node(), {dataset: {x: String(x)}}))};
 
 let now = 0, frames = [], timers = [];
@@ -32,7 +32,7 @@ const env = {window: {}, document, location, EventSource, fetch, performance: {n
   setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: () => ({matches: false, addEventListener() {}}),
   getComputedStyle: () => ({getPropertyValue: () => ''}), devicePixelRatio: 1, innerWidth: 1000, scrollTo() {},
   addEventListener: (kind, f) => { listeners[kind] = f; }};
-const {clock, store} = new Function(...Object.keys(env), `${code}\nreturn {clock, store};`)(...Object.values(env));
+const {clock, store, draw} = new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw};`)(...Object.values(env));
 const settle = () => new Promise(done => setImmediate(done));
 async function run(seconds, step = 250) {  // time passes, with a frame each `step` ms
   for (const end = now + seconds * 1000; now < end;) {
@@ -58,7 +58,79 @@ const opened = row => row.children.at(-1).children.map(html).join('');
 const button = row => row.children.at(-1).children[0].children.at(-1);
 const listed = (root = $('questions')) => root.children.map(row => row.children[0].children.map(part => part.textContent));
 
+/* A test whose campaign writes the live text of question 4. */
+const LONG = 'word '.repeat(4000);
+function speaking(fields = {}) {
+  const test = quality();
+  test.step.live = {question: 4, started: wall, read: null, thinking: '', answer: '', chars: [0, 0], answer_at: null, ended: null, ...fields};
+  return test;
+}
+const more = text => sources.at(-1).send('update', {step: {fields: {}, add: {}, requests: [], text}});
+const answerAsked = (text = 'Is 4 odd?') => asked.filter(a => a.url.startsWith('/api/question')).at(-1).answer({question: 4, text, answer: null});
+const said = () => ({hidden: $('talk').hidden, state: $('talk-state').textContent, count: $('talk-count').textContent, question: $('talk-question').children.map(html).join(''),
+  thinking: $('talk-thinking').textContent, answer: $('talk-answer').children.map(html).join(''), reply: $('talk-reply').hidden, title: $('say').textContent, work: $('work').hidden, engine: $('engine').hidden});
+
 const SCENARIOS = {
+  async the_live_text() {
+    sources[0].send('snapshot', speaking()); await run(.5); answerAsked(); await run(.5);
+    const read = said(), urls = asked.map(a => a.url).filter(url => url.includes('question'));
+    more({read: [20, 20, 0], thinking: 'Let me see <b>it</b>.', chars: [21, 0]}); await run(1.2);
+    const half = said(); await run(1.5);
+    const think = said();
+    more({answer: '**No**', answer_at: wall + 3, chars: [21, 6]}); await run(2);
+    const write = said();
+    more({ended: true}); await run(1);
+    const done = said();
+    const next = speaking({question: 5, started: wall + 9}).step.live;
+    sources[0].send('update', {step: {fields: {live: next}, add: {}, requests: []}}); await run(.5);
+    return shown({read, urls, half, think, write, done, next: said(), name: $('talk-name').textContent});
+  },
+  async an_engine_with_no_progress_and_live_text() {
+    const test = speaking({thinking: LONG, chars: [20000, 0]});
+    Object.assign(test.step, {engine: false, requests: [], speed: []});
+    test.situation = {key: 'no_engine', title: 'Measuring', detail: 'This engine reports no live progress.', since: wall - 9, until: null};
+    sources[0].send('snapshot', test); await run(1); answerAsked(); await run(1);
+    return shown(said());
+  },
+  async pause_to_read() {
+    sources[0].send('snapshot', speaking({thinking: LONG, chars: [30000, 0]})); await run(1); answerAsked(); await run(1);
+    const moving = said().thinking.length;
+    $('talk-hold').onclick(); await run(1);
+    const held = said().thinking.length, words = [$('talk-hold').textContent, $('talk-hold')['aria-pressed'], $('talk-left').textContent, $('talk-left').hidden];
+    more({thinking: ' new', chars: [30004, 0]});
+    await run(2);
+    const still_held = said().thinking.length;
+    sources[0].send('update', {step: {fields: {live: speaking({question: 5, started: wall + 9, thinking: 'five', chars: [4, 0]}).step.live}, add: {}, requests: []}}); await run(2);
+    const other = $('talk-name').textContent;
+    $('talk-hold').onclick(); answerAsked(); await run(3);
+    return shown({moving, held, words, still_held, other, after: said().thinking, name: $('talk-name').textContent, button: $('talk-hold').textContent, left: $('talk-left').hidden});
+  },
+  async a_new_connection_does_not_type_again() {
+    sources[0].send('snapshot', speaking({thinking: 'one two', chars: [7, 0]})); await run(.5); answerAsked(); await run(3);
+    sources[0].send('snapshot', speaking({thinking: 'one two three', chars: [13, 0]})); await run(.25);
+    return shown({...said(), asked: asked.filter(a => a.url.startsWith('/api/question')).length});
+  },
+  async an_answer_that_did_not_come() {
+    sources[0].send('snapshot', speaking({thinking: 'one', chars: [3, 0], ended: false})); await run(.5); answerAsked(); await run(1);
+    return shown(said());
+  },
+  async no_live_text_out_of_the_measurement() {
+    const test = speaking({thinking: 'one', chars: [3, 0]});
+    test.situation = {key: 'paused', title: 'Paused: a person uses the rig', detail: '', since: wall - 9, until: null};
+    sources[0].send('snapshot', test); await run(1);
+    return shown(said());
+  },
+  async the_dots_of_the_thinking() {
+    const test = speaking({thinking: LONG, answer: 'x', chars: [20000, 1]}), last = Math.max(...test.step.speed.map(p => p[0]));
+    const request = {...copy(test.step.requests.at(-1)), id: 999, prompt: 200, start: last - 40, end: null, phases: [[last - 40, 'write']],
+      points: [[last - 40, 0, 0], [last - 39, 200, 0], [last - 20, 200, 60], [last, 200, 100]]};
+    test.step.requests = [{...request, lane: 0}];
+    Object.assign(test.step.live, {started: last - 41, answer_at: last - 20});
+    let open = 0, full = 0;
+    pen.stroke = () => { open++; }; pen.fill = () => { full++; };
+    sources[0].send('snapshot', {...test, now: last + 60}); await run(1); answerAsked(); draw(true); open = full = 0; draw(true);
+    return shown({open, full, ring: $('ring').textContent, legend: $('thought').hidden, lane: $('lanes').children[0].children[0].children[0].textContent, at: clock.t - last});
+  },
   async a_test() {
     const test = quality();
     sources[0].send('snapshot', test); await run(3);

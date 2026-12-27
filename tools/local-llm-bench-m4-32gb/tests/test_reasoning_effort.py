@@ -48,6 +48,32 @@ def test_payload_unchanged_by_default(monkeypatch):
     assert r["reasoning_chars"] == 0
 
 
+def test_the_live_text_changes_only_the_way_of_the_answer(monkeypatch, tmp_path):
+    whole = {"choices": [{"message": {"content": "ok", "reasoning_content": "abc"}, "finish_reason": "stop"}],
+             "usage": {"completion_tokens": 10, "prompt_tokens": 5, "completion_tokens_details": {"reasoning_tokens": 7}}}
+    seen = []
+    monkeypatch.setattr(bench2, "urlopen", _fake_urlopen(whole, seen))
+    before = bench2.api_call([{"role": "user", "content": "x"}], model="m", question=3)
+    assert "stream" not in seen[0]
+    pieces = [{"choices": [{"delta": {"reasoning_content": "abc"}, "finish_reason": None}]},
+              {"choices": [{"delta": {"content": "ok"}, "finish_reason": "stop"}]}, {"choices": [], "usage": whole["usage"]}]
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "bench/probe"))
+    import live_text
+    def stream(req, timeout=None):
+        seen.append(json.loads(req.data))
+        response = _Resp("".join(f"data: {json.dumps(p)}\n\n" for p in pieces).encode())
+        response.headers = {}
+        return response
+    monkeypatch.setattr(live_text, "urlopen", stream)
+    monkeypatch.setattr(bench2, "LIVE_TEXT", str(tmp_path / "text.jsonl"))
+    after = bench2.api_call([{"role": "user", "content": "x"}], model="m", question=3)
+    assert {k: v for k, v in after.items() if k not in ("elapsed", "tok_s")} == {k: v for k, v in before.items() if k not in ("elapsed", "tok_s")}
+    assert seen[1]["stream"] is True and {k: seen[1][k] for k in seen[0]} == seen[0]
+    assert '"abc"' in (tmp_path / "text.jsonl").read_text()
+    bench2.api_call([{"role": "user", "content": "warm"}], model="m")
+    assert "stream" not in seen[2]  # the warmup is no question
+
+
 def test_payload_carries_vendor_sampling(monkeypatch):
     seen = []
     vendor = {"top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0, "repetition_penalty": 1.0}

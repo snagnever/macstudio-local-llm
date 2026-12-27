@@ -15,6 +15,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`stats.py`](stats.py) | compare two arms: McNemar test, ratio with its 95% interval, turn time (`T_turno`) |
 | [`install_engine.sh`](install_engine.sh) | install one version of Splash, mlx-serve, llama.cpp or oMLX beside the others |
 | `probe/fixtures.py`, `probe/metrics.py`, `probe/sse_client.py` | parts of the probe; do not run them |
+| `probe/live_text.py` | ask for a streamed answer and write its text to a file while it comes ([use](#the-live-text-of-the-answers)) |
 
 The text at the start of each file has its options and its exit codes.
 
@@ -91,6 +92,17 @@ RUN='D="$LOGS/$NAME-answers"; mkdir -p "$D"; LMSTUDIO_URL="$BASE_URL" "$BENCH_PY
 The run index then has the number of answers and their file, and the [live page](../scripts/rig-live/README.md) shows the right
 answers during the test. To repeat a finished test, delete that folder. `runs.jsonl` has one record for each start, and an interrupted one has exit code 143.
 
+### The live text of the answers
+
+With `with_server.py --live-text`, the live page also shows the text of each answer while the model writes it. `bench2.py` then asks
+for a streamed answer and writes its text to `logs/<name>-text.jsonl` ([format](probe/live_text.py)). The answer, its grade and its record are the
+same as without it, and the record has `live_text: true`. A file that cannot be written does not stop the test.
+
+- **It is off by default.** Do not use it in a campaign that measures speed. [live-text-cost-2026-12](../../bench/live-text-cost-2026-12/plan.md)
+  measures what it costs.
+- The file has the thinking, which `bench2.py` does not save. It stays in `logs/`, so git does not track it.
+- Another script of a campaign can use it: the path is in `LIVE_TEXT`, and `live_text.ask()` sends one request.
+
 ## Rules that the tools keep
 
 - **They stop only what they started.** If another model runs, `with_server.py` and the queue end and change nothing. Ask the
@@ -115,6 +127,7 @@ answers during the test. To repeat a finished test, delete that folder. `runs.js
 
 - `logs/<name>-sensors.jsonl`: the GPU temperature, power and use every 5 s, only with `--sensors`. It runs `macmon` during the
   measurement, and nobody measured the cost of that yet. Do not use it in a comparison of speed.
+- `logs/<name>-text.jsonl`: the text of the answers, only with `--live-text`.
 - `logs/state.json`: the run index, below.
 
 `compute_hours` of a campaign that uses these tools includes the load of the model, because `runs.jsonl` has the whole run.

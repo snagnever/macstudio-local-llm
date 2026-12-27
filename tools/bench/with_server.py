@@ -14,6 +14,8 @@ usage: with_server.py --campaign DIR --name NAME --port N --run COMMAND [options
   --parts N             how many parts the command has, for example 20 sessions. The run index shows it (state.py)
   --sensors             save the GPU temperature, power and use every 5 s in logs/NAME-sensors.jsonl. Off by default: it runs
                         macmon during the measurement, and nobody measured its cost yet
+  --live-text           the live page shows the text of each answer while the model writes it: bench2.py then asks for streamed
+                        answers and writes their text to logs/NAME-text.jsonl. Off by default: README.md says what it costs
   --min-free-gb N       free memory to wait for before the start (default 82, up to 2 min)
   --ready-timeout S     time for the server to load (default 900: the first start of a new Splash prepares its cache)
   --print               show the plan as JSON and start nothing
@@ -24,6 +26,7 @@ and LOGS in the environment, and BENCH_STATE and BENCH_STEP for state.py. A comm
 Files: results/runs.jsonl    one line per run: commands, commit of the tools, times, memory, exit codes
        logs/NAME-server.log  output of the server
        logs/NAME-mem.jsonl   a memory sample every 5 s, the first one before the server starts
+       logs/NAME-text.jsonl  the text of the answers, only with --live-text (probe/live_text.py)
        logs/state.json       the run index: the stage of this run and the files above. In a queue this run fills the step of
                              the queue; without a queue it makes a step of its own. A failure of the index changes nothing
 An older OUT of the same name moves to logs/ and is not mixed with the new one.
@@ -354,6 +357,8 @@ def measure(args: argparse.Namespace, index: State, step: str) -> int:
         files["engine_status"] = f"logs/{args.name}-status.jsonl"
     if args.sensors:
         files["sensors"] = f"logs/{args.name}-sensors.jsonl"
+    if args.live_text:
+        files["text"] = f"logs/{args.name}-text.jsonl"
     index.step(step, stage="wait_memory", run=args.name, model_id=None, parts_total=args.parts, files=files)
     wait_for_memory(args.min_free_gb)
     results.mkdir(parents=True, exist_ok=True)
@@ -366,7 +371,7 @@ def measure(args: argparse.Namespace, index: State, step: str) -> int:
     record = {
         "record_type": "run", "name": args.name, "server_command": args.server, "run_command": args.run,
         "tools_commit": git("rev-parse", "HEAD"), "tools_changed": bool(git("status", "--porcelain", "--", "tools")),
-        "wall_start": time.time(),
+        "live_text": args.live_text, "wall_start": time.time(),
     }
     server, code = None, 1
     sampler = Sampler(args, logs, index)
@@ -388,6 +393,9 @@ def measure(args: argparse.Namespace, index: State, step: str) -> int:
             url = f"http://127.0.0.1:{args.port}"
             env = {**os.environ, "SERVER_URL": url, "BASE_URL": f"{url}/v1", "MODEL_ID": model, "NAME": args.name,
                    "OUT": str(out), "RESULTS": str(results), "LOGS": str(logs), "BENCH_STATE": str(index.path), "BENCH_STEP": step}
+            env.pop("LIVE_TEXT", None)
+            if args.live_text:
+                env["LIVE_TEXT"] = str(args.campaign / files["text"])
             if args.ready_check:
                 index.step(step, stage="ready_check", model_id=model)
             if args.ready_check and shell(args.ready_check, args.campaign, env) != 0:
@@ -434,6 +442,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--status-path")
     parser.add_argument("--parts", type=int)
     parser.add_argument("--sensors", action="store_true")
+    parser.add_argument("--live-text", action="store_true")
     parser.add_argument("--min-free-gb", type=float, default=82)
     parser.add_argument("--ready-timeout", type=float, default=900)
     parser.add_argument("--stop-timeout", type=float, default=60, help=argparse.SUPPRESS)
