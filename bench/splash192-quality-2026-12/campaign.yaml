@@ -8,12 +8,12 @@ topics:
 created: '2026-12-27'
 started: '2026-12-27'
 finished: null
-question: Does Splash 1.9.2 keep the right answers that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table, slot 1/c) gives on Splash 1.8.2, in 100 hard LiveCodeBench v6 problems and 50 GPQA questions?
+question: Does Splash 1.9.2 keep the right answers that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table, slot 1/c) gives on Splash 1.8.2, in the 264 questions of its recorded battery (HumanEval, GPQA, LiveCodeBench v6)?
 verdict: ''
 waiting_for: []
 next_step: null
 models: [qwen3.8-flash-next, swift-1.5-flash-next]
-runtimes: [splash-1.8.2, splash-1.9.2]
+runtimes: [splash-1.9.2]
 machine: rig
 metrics: []
 links:
@@ -26,8 +26,9 @@ links:
   branch: bench/splash192-quality-2026-12
   references:
   - bench/splash192-quick-2026-12/results/summary.md
-  - bench/benchmark-standard-2026-12/plan.md
-depends_on: [splash192-quick-2026-12]
+  - bench/flashnext-ngram-q8-2026-12/results/summary.md
+  - bench/battery-regrade-2026-12/results/regrade-summary.md
+depends_on: [splash192-quick-2026-12, flashnext-ngram-q8-2026-12, battery-regrade-2026-12]
 superseded_by: null
 parts: []
-notes: 'Requested by the user on 2026-12-27. It replaces the backlog idea splash192-quality. It uses the hard LiveCodeBench set of benchmark-standard-2026-12 and leaves out tool-eval-bench, which is not installed or reviewed yet. If the rules fail, the user decides about the return to Splash 1.8.2.'
+notes: 'Requested by the user on 2026-12-27. It replaces the backlog idea splash192-quality. Changed on 2026-12-27 by the user: the base is the recorded battery of the driver on Splash 1.8.2, and only 1.9.2 runs. The first design ran both versions on 100 hard LiveCodeBench problems; it stopped after 15 answers of 1.8.2, which do not count. If the rules fail, the user decides about the return to Splash 1.8.2.'

@@ -1,26 +1,20 @@
 #!/usr/bin/env bash
-# Start the Flash-Next driver (Swift 1.5, slot 1/c) on one version of Splash, run one part of the battery, and stop it.
-# usage: run-arm.sh <1.8.2|1.9.2> <part> [options of with_server.py, for example --print]
-#   part  smoke    3 of the hard problems of LiveCodeBench. decide.py does not count it
-#         lcb-a    hard problems 1 to 50 of the standard set of 100
-#         lcb-b    hard problems 51 to 100
-#         gpqa     50 questions of GPQA Diamond, the sample of the earlier batteries
-# The server command is the one of the official launcher in this repository, with --text-only. Only the binary changes. The
+# Start the Flash-Next driver (Swift 1.5, slot 1/c) on Splash 1.9.2, run one suite of the quality battery, and stop it.
+# usage: run-arm.sh <humaneval|gpqa|livecodebench> [options of with_server.py, for example --print]
+#   The questions, the sampling, the effort and the token limit are those of the recorded battery of the driver on Splash
+#   1.8.2: bench/flashnext-ngram-q8-2026-12/results/battery/t1/t8k. Splash 1.8.2 does not run again.
+# The server command is the one of the official launcher in this repository, with --text-only. The
 # port is 8591 on 127.0.0.1: the router of the rig sends the requests of the apps to 8585.
 set -euo pipefail
-usage() { sed -n '3,7p' "$0" >&2; exit 64; }
-[[ $# -ge 2 ]] || usage
+usage() { sed -n '3,5p' "$0" >&2; exit 64; }
+[[ $# -ge 1 ]] || usage
 CAMPAIGN="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO="$(cd "$CAMPAIGN/../.." && pwd)"
-VERSION="$1" PART="$2"; shift 2
+VERSION=1.9.2 PART="$1"; shift
 PORT=8591
-case "$VERSION" in 1.8.2|1.9.2) ;; *) usage ;; esac
-LCB="livecodebench --examples 100 --lcb-difficulty hard --only"
 case "$PART" in
-  smoke) SUITE="$LCB 1,2,3" ;;
-  lcb-a) SUITE="$LCB $(seq -s, 1 50 | sed 's/,$//')" ;;
-  lcb-b) SUITE="$LCB $(seq -s, 51 100 | sed 's/,$//')" ;;
-  gpqa)  SUITE="gpqa --examples 50" ;;
+  humaneval) SUITE="humaneval --examples 164" ;;
+  gpqa|livecodebench) SUITE="$PART --examples 50" ;;
   *) usage ;;
 esac
 
