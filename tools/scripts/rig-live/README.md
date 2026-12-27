@@ -14,7 +14,7 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **Replay:** a finished step of the route is a link when its data is on the rig. The replay runs at 10, 30 or 120 times the real speed.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
   samples stop, the movement stops, and the page says for how long.
-- **Small requests:** the page counts them and does not draw them.
+- **Small requests:** the page draws a request when its prompt has 2,000 tokens or its answer has 200. It only counts the others.
 
 It shows only the campaigns that write the [run index](../../bench/README.md#the-run-index), `logs/state.json`. Splash gives the
 progress of each request. For another engine, the page shows the steps, the memory and the results, and says that there is no live
