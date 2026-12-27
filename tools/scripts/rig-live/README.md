@@ -32,6 +32,17 @@ On the rig, from a checkout, without `sudo`:
 It copies the program to `~/.local/opt/rig-live/` and starts the service `local.rig-live` of the user. The service starts at login. Run
 the installer again to update. `install.sh stop` stops the service and removes it from the login; it keeps the files.
 
+An update prepares the new files beside the installed ones, and only then stops the page. What the installer does after a failure:
+
+| Failure | Result | Exit code |
+|---|---|---|
+| Before the stop of the page | the page continues, and its files do not change | 1, or 66 for a missing file |
+| After the stop, or the installer is interrupted | the earlier files and the earlier service are back | 1 |
+| The new version does not answer in 30 s | the same | 69 |
+| After the stop, with no earlier version | the new files and the service are removed | 1 or 69 |
+
+The last line of the output says if the earlier page runs again. A page that `install.sh stop` stopped before stays stopped.
+
 - **Log:** `~/Library/Logs/rig-live.log`. It has the start, the end and the errors, and no line for each request.
 - **Names:** the page answers to an IP address, `mac-studio`, `macstudio.local`, `localhost` and the names in
   `~/.config/rig-live/hosts`, one on each line. Another name gets "unknown host name". This stops a web page of another site that points
