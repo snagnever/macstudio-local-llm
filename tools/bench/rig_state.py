@@ -74,9 +74,12 @@ def memory() -> dict[str, float]:
     }
 
 
+def macmon() -> str:
+    return os.environ.get("MACMON_BIN") or shutil.which("macmon") or "/opt/homebrew/bin/macmon"
+
+
 def gpu_temperature() -> float:
-    macmon = os.environ.get("MACMON_BIN") or shutil.which("macmon") or "/opt/homebrew/bin/macmon"
-    return float(json.loads(output(macmon, "pipe", "--samples", "1"))["temp"]["gpu_temp_avg"])
+    return float(json.loads(output(macmon(), "pipe", "--samples", "1"))["temp"]["gpu_temp_avg"])
 
 
 def check(port: int) -> int:
@@ -117,7 +120,8 @@ def wired_peak(folder: Path) -> float:
     return peak
 
 
-def guard(state: Path, disk_min: float, swap_max: float, wired_max: float) -> int:
+def guard_reasons(state: Path, disk_min: float, swap_max: float, wired_max: float) -> list[str]:
+    """Why the campaign must stop: "disk", "swap" and "wired", or nothing."""
     now, disk = memory(), shutil.disk_usage(Path.home()).free / 1e9
     start_file = state / "guard-swap-start"
     if not start_file.exists():
@@ -126,16 +130,20 @@ def guard(state: Path, disk_min: float, swap_max: float, wired_max: float) -> in
     grown = now["swap_used_gb"] - float(start_file.read_text())
     wired = max(now["wired_gb"], wired_peak(state))
     print(f"guard: disk free {disk:.0f} GB, swap {grown:+.2f} GB since the start, wired {wired:.1f} GB (now or peak)")
-    problems = []
+    problems = {}
     if disk < disk_min:
-        problems.append(f"less than {disk_min:g} GB of disk free")
+        problems["disk"] = f"less than {disk_min:g} GB of disk free"
     if grown > swap_max:
-        problems.append(f"swap grew more than {swap_max:g} GB")
+        problems["swap"] = f"swap grew more than {swap_max:g} GB"
     if wired > wired_max:
-        problems.append(f"wired memory above {wired_max:g} GB")
-    for problem in problems:
+        problems["wired"] = f"wired memory above {wired_max:g} GB"
+    for problem in problems.values():
         print(f"guard: STOP, {problem}", file=sys.stderr)
-    return EXIT_NOT_READY if problems else 0
+    return list(problems)
+
+
+def guard(state: Path, disk_min: float, swap_max: float, wired_max: float) -> int:
+    return EXIT_NOT_READY if guard_reasons(state, disk_min, swap_max, wired_max) else 0
 
 
 def main(argv: list[str] | None = None) -> int:
