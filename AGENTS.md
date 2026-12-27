@@ -259,6 +259,8 @@ and a change of model.
   user approved the stop of the model that runs.
 - **To follow a campaign, open the [live page](tools/scripts/rig-live/README.md),** `http://mac-studio:4003/`, on another device and never on the
   Mac Studio itself: a browser uses the GPU that the campaign measures.
+- **To show the live page to a person outside of the tailnet,** use [`share.py`](tools/scripts/rig-live/README.md#share-the-page). Only the user
+  decides who gets a link and when the page is open to the internet. A link has a key and the tailnet name: never write one in the repository.
 - **While a measurement runs, do not change what runs on the rig:** load or stop no model, run no build, and send no
   request to its model. This holds for a quality run too, because its records have times. To read a file is fine.
 - **Do not stop a model or a process that you did not start.** Ask the user. The model that runs can be the daily driver or a
