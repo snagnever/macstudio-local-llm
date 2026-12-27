@@ -1,6 +1,7 @@
 # Official drivers of the rig: four slots per driver
 
-> Last updated: 2026-12-25 (slots renumbered from 0 to 3, slot 2/u added, NemoChonk-Nano added). Decisions of the user on
+> Last updated: 2026-12-27 (speed of slots 1/c and 3/uc of Qwen4 and Flash-Next). Slots renumbered from 0 to 3, slot 2/u
+> and NemoChonk-Nano added on 2026-12-25. Decisions of the user on
 > 2026-12-21 and 2026-12-25.
 
 Each main driver of this rig has **four slots**. A slot is one set of weights with one launch command, or a recorded
@@ -67,8 +68,12 @@ Speed:
 |---|---|---|---|---|---|---|
 | 0/o. Original: Qwen4-35B-A3B base | 32K | 1682 tok/s | 16.2 s | 175.2 tok/s | Splash 1.7.8, effort `high` | [`bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md`](../bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md) |
 | 0/o. Original: Qwen4-35B-A3B base | 128K | 1585 tok/s | 79.2 s | 164.4 tok/s | Splash 1.7.8, effort `high` | [`bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md`](../bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md) |
-| 1/c. Concise: Kvark Sparkle 2.1 fine-tune | — | not recorded | not recorded | not recorded | — | — |
-| 3/uc. Uncensored concise: Heretic v3 + Kvark Sparkle 2.1 LoRA | — | not recorded | not recorded | not recorded | — | — |
+| 1/c. Concise: Kvark Sparkle 2.1 fine-tune | 32K | 1787 tok/s | 15.3 s | 188.5 tok/s | Splash 1.8.2, effort `high`, warm decode, median of 3 starts | [`bench/splash192-quick-2026-12/results/part-c.md`](../bench/splash192-quick-2026-12/results/part-c.md) |
+| 1/c. Concise: Kvark Sparkle 2.1 fine-tune | 128K | 1679 tok/s | 74.8 s | 184.0 tok/s | Splash 1.8.2, effort `high`, warm decode, median of 3 starts | [`bench/splash192-quick-2026-12/results/part-c.md`](../bench/splash192-quick-2026-12/results/part-c.md) |
+| 1/c. Concise: Kvark Sparkle 2.1 fine-tune | 256K | 1606 tok/s | 159.8 s | 182.9 tok/s | Splash 1.8.2, effort `high`, warm decode, median of 3 starts | [`bench/splash192-quick-2026-12/results/part-c.md`](../bench/splash192-quick-2026-12/results/part-c.md) |
+| 3/uc. Uncensored concise: Heretic v3 + Kvark Sparkle 2.1 LoRA | 32K | 1737 tok/s | 15.7 s | 156.0 tok/s | Splash 1.8.2, effort `high`, warm decode, median of 3 starts | [`bench/splash192-quick-2026-12/results/part-c.md`](../bench/splash192-quick-2026-12/results/part-c.md) |
+| 3/uc. Uncensored concise: Heretic v3 + Kvark Sparkle 2.1 LoRA | 128K | 1635 tok/s | 76.8 s | 163.2 tok/s | Splash 1.8.2, effort `high`, warm decode, median of 3 starts | [`bench/splash192-quick-2026-12/results/part-c.md`](../bench/splash192-quick-2026-12/results/part-c.md) |
+| 3/uc. Uncensored concise: Heretic v3 + Kvark Sparkle 2.1 LoRA | 256K | 1565 tok/s | 164.0 s | 157.1 tok/s | Splash 1.8.2, effort `high`, warm decode, median of 3 starts | [`bench/splash192-quick-2026-12/results/part-c.md`](../bench/splash192-quick-2026-12/results/part-c.md) |
 <!-- drivers:speed-qwen4:end -->
 
 - Slot 3/uc has no safety behavior. It answers every harmful request in the sample that was read.
@@ -128,13 +133,23 @@ Speed:
 <!-- drivers:speed-flashnext:start (tools/reports/drivers.py) -->
 | Slot | Context | Cold prefill | Cold first token | Decode | Engine and effort | Source |
 |---|---|---|---|---|---|---|
+| 1/c. Concise: Flash-Next Swift 1.5 | 32K | 975 tok/s | 28.0 s | 124.0 tok/s | Splash 1.9.2, effort `xhigh`, warm decode, median of 3 starts; the slot runs Splash 1.8.2 | [`bench/splash192-quick-2026-12/results/part-c.md`](../bench/splash192-quick-2026-12/results/part-c.md) |
+| 1/c. Concise: Flash-Next Swift 1.5 | 128K | 794 tok/s | 158.1 s | 119.7 tok/s | Splash 1.8.2, effort `xhigh`, warm decode, median of 3 starts | [`bench/splash192-quick-2026-12/results/part-c.md`](../bench/splash192-quick-2026-12/results/part-c.md) |
+| 1/c. Concise: Flash-Next Swift 1.5 | 128K | 945 tok/s | 132.9 s | 121.2 tok/s | Splash 1.9.2, effort `xhigh`, warm decode, median of 3 starts; the slot runs Splash 1.8.2 | [`bench/splash192-quick-2026-12/results/part-c.md`](../bench/splash192-quick-2026-12/results/part-c.md) |
 | 1/c. Concise: Flash-Next Swift 1.5 | 256K | 772 tok/s | 332.2 s | 117.4 tok/s | Splash 1.8.2, effort `xhigh` | [`bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md), [`bench/flashnext-lora-uncensored-2026-12/results/t8k-262144-t1.0-bh1.jsonl`](../bench/flashnext-lora-uncensored-2026-12/results/t8k-262144-t1.0-bh1.jsonl), [`bench/flashnext-lora-uncensored-2026-12/results/t8k-262144-t1.0-bh4.jsonl`](../bench/flashnext-lora-uncensored-2026-12/results/t8k-262144-t1.0-bh4.jsonl), [`bench/flashnext-lora-uncensored-2026-12/results/t8k-262144-t1.0-bh5.jsonl`](../bench/flashnext-lora-uncensored-2026-12/results/t8k-262144-t1.0-bh5.jsonl) |
+| 1/c. Concise: Flash-Next Swift 1.5 | 256K | 927 tok/s | 276.9 s | 123.6 tok/s | Splash 1.9.2, effort `xhigh`, warm decode, one start; the slot runs Splash 1.8.2 | [`bench/splash192-quick-2026-12/results/part-c.md`](../bench/splash192-quick-2026-12/results/part-c.md) |
+| 3/uc. Uncensored concise: Flash-Next Swift 1.5 + Heretic v2 LoRA | 32K | 975 tok/s | 28.0 s | 124.1 tok/s | Splash 1.9.2, effort `xhigh`, warm decode, median of 3 starts; the slot runs Splash 1.8.2 | [`bench/splash192-quick-2026-12/results/part-c.md`](../bench/splash192-quick-2026-12/results/part-c.md) |
+| 3/uc. Uncensored concise: Flash-Next Swift 1.5 + Heretic v2 LoRA | 128K | 945 tok/s | 132.9 s | 127.4 tok/s | Splash 1.9.2, effort `xhigh`, warm decode, median of 3 starts; the slot runs Splash 1.8.2 | [`bench/splash192-quick-2026-12/results/part-c.md`](../bench/splash192-quick-2026-12/results/part-c.md) |
 | 3/uc. Uncensored concise: Flash-Next Swift 1.5 + Heretic v2 LoRA | 256K | 770 to 772 tok/s | 332.4 s | 117.8 tok/s | Splash 1.8.2, effort `xhigh` | [`bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md), [`bench/flashnext-lora-uncensored-2026-12/results/h8k-262144-t1.0-h2.jsonl`](../bench/flashnext-lora-uncensored-2026-12/results/h8k-262144-t1.0-h2.jsonl), [`bench/flashnext-lora-uncensored-2026-12/results/h8k-262144-t1.0-h3.jsonl`](../bench/flashnext-lora-uncensored-2026-12/results/h8k-262144-t1.0-h3.jsonl), [`bench/flashnext-lora-uncensored-2026-12/results/h8k-262144-t1.0-h6.jsonl`](../bench/flashnext-lora-uncensored-2026-12/results/h8k-262144-t1.0-h6.jsonl) |
 | Rollback (no slot): Flash-Next Swift 1.5, MLX | 32K | 790 tok/s | 34.6 s | 81.8 tok/s | mlx-serve 26.10.3, effort `xhigh`, sent in each request | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md), [`bench/stack-updates-2026-10/results/w1z-32768-t1.0-e1.jsonl`](../bench/stack-updates-2026-10/results/w1z-32768-t1.0-e1.jsonl) |
 | Rollback (no slot): Flash-Next Swift 1.5, MLX | 128K | 758 tok/s | 165.7 s | 74.0 tok/s | mlx-serve 26.10.3, effort `xhigh`, sent in each request | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md), [`bench/stack-updates-2026-10/results/w1z-131072-t1.0-e1.jsonl`](../bench/stack-updates-2026-10/results/w1z-131072-t1.0-e1.jsonl) |
 | Rollback (no slot): Flash-Next Swift 1.5, MLX | 256K | 732 tok/s | 350.7 s | 74.1 tok/s | mlx-serve 26.10.3, effort `xhigh`, sent in each request, one run | [`bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md`](../bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md), [`bench/stack-updates-2026-10/results/w1z-262144-t1.0-e1.jsonl`](../bench/stack-updates-2026-10/results/w1z-262144-t1.0-e1.jsonl) |
 <!-- drivers:speed-flashnext:end -->
 
+- **The slots run Splash 1.8.2.** The rows of Splash 1.9.2 come from
+  [`splash192-quick-2026-12`](../bench/splash192-quick-2026-12/results/summary.md), which 1.9.2 passed. A quality check, a
+  test with an image and the approval of the user come before a change of version. If the quality check fails, these rows
+  are not valid for the slots.
 - Slot 3/uc has no safety behavior.
 - Model card: [`docs/models/swift-1.5-flash-next-heretic-v2.md`](models/swift-1.5-flash-next-heretic-v2.md). Public
   page: [`reports/flashnext-uncensored-lora-2026-12.html`](../reports/flashnext-uncensored-lora-2026-12.html).

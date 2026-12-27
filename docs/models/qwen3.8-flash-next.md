@@ -128,7 +128,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude
 
 | Pack | On disk | In memory after loading |
 |---|---:|---:|
-| Swift 1.5 `IQ4_XS`, `Q8_0` n-gram table (the driver) | 123.3 GB | 71.6 GB (Splash 1.8.2) |
+| Swift 1.5 `IQ4_XS`, `Q8_0` n-gram table (the driver) | 123.3 GB | 71.6 GB (Splash 1.8.2), 71.1 GB (1.9.2, not the version of the driver) |
 | Swift 1.5 `IQ4_XS`, `IQ4_NL` n-gram table | 97.7 GB | 71.9 GB (Splash 1.8.2), 71.7 GB (1.7.8), 72.5 GB (1.6.1), 100.9 GB (1.4.0) |
 | Swift 1.5 MLX 4.7 bpw | 106.7 GB | 77.4 GB (mlx-serve 26.10.3) |
 | Swift 1.5 GSQ-RCO `Q2_0` | 66.6 GB | not recorded |
@@ -212,7 +212,8 @@ Cap `max_tokens` above 4096 for hard prompts: with `xhigh` the reasoning can pas
 
 ### Concurrent sessions (measured 2026-10-17 to 2026-10-30; Splash 1.7.8 on 2026-12-09)
 
-Not measured on Splash 1.8.2 or with the `Q8_0` table. The newest numbers are from 1.7.8 with the `IQ4_NL` table.
+With the `Q8_0` table, one test ran on 2026-12-27: two sessions at 128K on Splash 1.8.2 and 1.9.2
+([results](../../bench/splash192-quick-2026-12/results/summary.md)). The numbers below are from 1.7.8 with the `IQ4_NL` table.
 
 One Claude Code session works on both servers. In October (Claude Code 2.1.292), a second session cost little on
 Splash 1.5.0 and halved the generation speed on mlx-serve 26.10.3, where the pair no longer finished sooner than

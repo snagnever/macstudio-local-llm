@@ -126,10 +126,10 @@ O usuário tirou a parte B em 26/12, antes de qualquer run. Ela comparava o slot
 
 ## Tasks
 
-- [x] **1a. Scripts compartilhados.** Estão em [tools/bench/](../../tools/bench/README.md), com testes: servidor com amostras de memória e de `/status` (`with_server.py`), fila (`run_queue.py`), espera e guarda (`rig_state.py`), sondas (`probe/`) e instalação (`install_engine.sh`). Nenhum rodou ainda com um modelo real: o smoke da etapa 1 é o primeiro uso.
+- [x] **1a. Scripts compartilhados.** Estão em [tools/bench/](../../tools/bench/README.md), com testes: servidor com amostras de memória e de `/status` (`with_server.py`), fila (`run_queue.py`), espera e guarda (`rig_state.py`), sondas (`probe/`) e instalação (`install_engine.sh`). O smoke da etapa 1 foi o primeiro uso com um modelo real.
 - [x] **1b. Scripts da campanha.** `scripts/run-arm.sh` (o comando vem do launcher oficial de cada slot), `scripts/two_sessions.py`, `scripts/decide.py` e as filas `scripts/queue-*.txt`, com testes em `tests/`.
-- [ ] **2. Pré-voo.** Instalar a 1.9.2. Com `run-arm.sh ... --print`, conferir que os comandos dos dois braços só diferem no binário. Gravar `results/etapa0-preflight.md`.
-- [ ] **3. Smoke.** `queue-smoke.txt` e `decide.py smoke`. Ele confere também o sentido de `prompt_tokens` e `cached_tokens` na 1.9.2.
-- [ ] **4. Fila da parte A.** `queue-a.txt`, etapas 2 a 5, e `decide.py part-a`, com commit dos resultados.
-- [ ] **5. Filas da parte C.** Etapa 8: `queue-c-flashnext.txt`, depois `queue-c-qwen4.txt`, e `decide.py part-c`.
-- [ ] **6. Resumo.** Escrever `results/summary.md`, com um veredito por parte e a stack completa. Atualizar `tools/reports/stacks.yaml` e `docs/official-drivers.md` (com `drivers.py`). Fechar o `campaign.yaml` e rodar `build.py`. Atualizar a ideia `muse-glimmer-15-splash19`, que espera a 1.9.2 no rig.
+- [x] **2. Pré-voo.** Instalar a 1.9.2. Com `run-arm.sh ... --print`, conferir que os comandos dos dois braços só diferem no binário. Gravar `results/etapa0-preflight.md`.
+- [x] **3. Smoke.** `queue-smoke.txt` e `decide.py smoke`. Ele confere também o sentido de `prompt_tokens` e `cached_tokens` na 1.9.2.
+- [x] **4. Fila da parte A.** `queue-a.txt`, etapas 2 a 5, e `decide.py part-a`, com commit dos resultados.
+- [x] **5. Filas da parte C.** Etapa 8: `queue-c-flashnext.txt`, depois `queue-c-qwen4.txt`, e `decide.py part-c`.
+- [x] **6. Resumo.** Escrever `results/summary.md`, com um veredito por parte e a stack completa. Atualizar `tools/reports/stacks.yaml` e `docs/official-drivers.md` (com `drivers.py`). Fechar o `campaign.yaml` e rodar `build.py`. Atualizar a ideia `muse-glimmer-15-splash19`, que espera a 1.9.2 no rig.

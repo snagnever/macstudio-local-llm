@@ -97,11 +97,11 @@ exec python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$ARM-$CTX-b$
 
 ## Limits
 
-- **Not tested with a real model yet.** The tests use a small server and fake memory commands. Do a short run at 32K before a
-  long queue, and compare the memory peak with `macmon`.
+- **Tested with real models on Splash 1.8.2 and 1.9.2 only** (40 starts in `bench/splash192-quick-2026-12/`). `macmon` agreed
+  with the memory in use, 90.2 GB against 90.0 GB. With another engine, do a short run at 32K before a long queue.
 - **Splash 1.9:** its `timings.prompt_n` does not count the cached tokens; the total is `prompt_n + cache_n`. The probe does not
-  read `timings`: it reads `usage.prompt_tokens` and the cached tokens of `usage`. Check the first record of a new version: the
-  `prompt_tokens` of `identical` must be near the context size.
+  read `timings`: it reads `usage.prompt_tokens` and the cached tokens of `usage`. On 1.9.2 the fields
+  of `usage` are correct. Check the first record of a new version: the `prompt_tokens` of `identical` must be near the context size.
 - A server that needs another ready check than `/v1/models`, such as NemoChonk on oMLX, which loads the weights with the first
   request, needs a `--ready-check` that sends one short request.
 - An engine can keep a prefix cache on disk between two starts, as mlx-serve does in `~/.mlx-serve/kv-cache`. Then `cold` is not
