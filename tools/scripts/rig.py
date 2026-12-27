@@ -26,12 +26,14 @@ import re
 import shlex
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
 import rig_state  # noqa: E402
+import state  # noqa: E402
 
 PANEL = "http://127.0.0.1:4002"
 KEY_FILE = Path.home() / ".config/rig-panel/panel.key"
@@ -73,6 +75,33 @@ def panel_json(path: str) -> dict:
 
 def running() -> list[dict]:
     return panel_json("/running")["running"]
+
+
+def index_lines() -> list[str]:
+    """What each campaign does, from its run index (tools/bench/state.py). load and unload do not use it: they look at the
+    processes, because a campaign with older tools has no index."""
+    lines, now = [], time.time()
+    try:
+        documents = state.read_all()
+    except Exception as error:
+        return [f"not readable: {error}"]
+    for document in documents:
+        try:
+            activity = document["activity"]
+            if activity["kind"] in state.FINISHED:
+                continue
+            what, since = activity["kind"], activity["since"]
+            if not state.alive(document):
+                when = time.strftime("%Y-%m-%d %H:%M", time.localtime(document["updated"]))
+                lines.append(f"{document['campaign']}: ended without closing, last change {when}")
+                continue
+            if what == "step":
+                step = next(s for s in document["steps"] if s["id"] == document["current"])
+                what, since = f"{step['id']}, {step['stage'] or 'running'}", step["stage_since"] or step["started"]
+            lines.append(f"{document['campaign']}: {what}, {int((now - since) // 60)} min")
+        except Exception:       # one index of another version must not hide the others
+            continue
+    return lines
 
 
 def port_of(model: dict) -> int:
@@ -139,6 +168,8 @@ def status() -> None:
         print(f"campaign    {line}")
     memory = rig_state.memory()
     print(f"memory      wired {memory['wired_gb']:.1f} GB, free {memory['free_gb']:.1f} GB, swap {memory['swap_used_gb']:.1f} GB")
+    for line in index_lines():
+        print(f"index       {line}")
     for name, url in (("embeddings", EMBED), ("router", ROUTER)):
         print(f"{name:<11} {'answers' if answers(url) else 'does not answer'}")
 

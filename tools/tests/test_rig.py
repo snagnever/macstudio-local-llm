@@ -3,6 +3,7 @@ import http.server
 import importlib.util
 import json
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -69,6 +70,7 @@ def rig(tmp_path, monkeypatch):
     (tmp_path / "panel.key").write_text(KEY)
     monkeypatch.setattr(module, "KEY_FILE", tmp_path / "panel.key")
     monkeypatch.setattr(module, "PANEL", f"http://127.0.0.1:{panel.server_port}")
+    monkeypatch.setenv("BENCH_REGISTRY", str(tmp_path / "registry"))
     monkeypatch.setattr(module, "answers", lambda url: True)
     monkeypatch.setattr(module, "campaigns", lambda: [])
     monkeypatch.setattr(module.rig_state, "memory", lambda: {"wired_gb": 75.9, "free_gb": 50.0, "swap_used_gb": 0.0})
@@ -170,6 +172,42 @@ def test_status_works_when_the_panel_does_not_answer(rig, monkeypatch, capsys):
     assert rig.main(["status"]) == 0
     out = capsys.readouterr().out
     assert "does not answer" in out and "8585" in out
+
+
+def index(name, kind, since, **more):
+    step = {"id": "a128-1", "status": "running", "stage": None, "stage_since": None, "started": since, **more}
+    return {"campaign": name, "updated": since, "runner": {"pid": 1}, "current": "a128-1" if kind == "step" else None,
+            "activity": {"kind": kind, "since": since}, "steps": [step]}
+
+
+def test_status_shows_what_each_campaign_does(rig, monkeypatch, capsys):
+    now = time.time()
+    dead = index("dead", "step", now - 9000)
+    monkeypatch.setattr(rig.state, "alive", lambda document: document is not dead)
+    monkeypatch.setattr(rig.state, "read_all", lambda: [
+        index("one", "step", now - 9000, stage="measure", stage_since=now - 12.5 * 60), index("two", "cooldown", now - 200),
+        index("three", "step", now - 60), dead, index("over", "done", now), index("halted", "stopped", now), {"campaign": "x"}])
+    assert rig.main(["status"]) == 0
+    lines = [line for line in capsys.readouterr().out.splitlines() if line.startswith("index")]
+    when = time.strftime("%Y-%m-%d %H:%M", time.localtime(now - 9000))
+    assert lines == ["index       one: a128-1, measure, 12 min", "index       two: cooldown, 3 min",
+                     "index       three: a128-1, running, 1 min", f"index       dead: ended without closing, last change {when}"]
+
+
+def test_an_index_that_cannot_be_read_does_not_stop_status(rig, monkeypatch, capsys):
+    def fail():
+        raise OSError("no permission")
+    monkeypatch.setattr(rig.state, "read_all", fail)
+    assert rig.main(["status"]) == 0
+    out = capsys.readouterr().out
+    assert "no permission" in out and "embeddings" in out
+
+
+def test_the_index_does_not_stop_a_load(rig, monkeypatch):
+    """A dead queue must not lock the rig: only the processes decide."""
+    monkeypatch.setattr(rig.state, "alive", lambda document: True)
+    monkeypatch.setattr(rig.state, "read_all", lambda: [index("one", "step", time.time())])
+    assert rig.main(["load", "qwen4-concise"]) == 0
 
 
 def test_load_fails_when_the_panel_does_not_answer(rig, monkeypatch, capsys):
