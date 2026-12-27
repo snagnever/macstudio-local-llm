@@ -264,7 +264,7 @@ def problems(data: dict, reports: Path) -> list[str]:
 
 
 def slot_number(kind: dict) -> str:
-    """The number and the nickname of a slot, as in "3/uc"."""
+    """The number and the letter of a slot, as in "3/uc": the name that docs/official-drivers.md uses."""
     return f"{kind['n']}/{kind['nick']}"
 
 
@@ -288,7 +288,8 @@ def driver_page(drivers: dict) -> dict:
     """The effort line, the sampling and the rows of a page that shows every slot of the `drivers` block."""
     rows, efforts, samplings = [], [], []
     for driver in drivers["list"]:
-        slots = [(f"slot {slot_number(k)}", f" ({k['label']})", driver["slots"][kind]) for kind, k in drivers["kinds"].items()]
+        # A page names a slot by its letter only. The number and the letter together are the form of the documents.
+        slots = [(f"slot {k['nick']}", f" ({k['label']})", driver["slots"][kind]) for kind, k in drivers["kinds"].items()]
         slots += [("rollback driver", " (no slot)", driver["rollback"])] if driver.get("rollback") else []
         slots = [s for s in slots if s[2].get("weights")]
         effort_of, sampling_of = [], []

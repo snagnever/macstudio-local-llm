@@ -45,6 +45,7 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 |---|---|
 | `reports/stack.py` | write the "Full stack" section and the effort line of each report, from `stacks.yaml` |
 | `reports/drivers.py` | write the page and the tables of the official drivers, from `stacks.yaml` |
+| `reports/charts.py` | the bar, interval and line charts of a report, as HTML and SVG with no script; `drivers.py` imports it |
 | `reports/memory_after_load.py` | the memory that a model takes after the load, from the samples of the campaigns |
 | `artifacts_data.py` | write the data of `reports/artifacts.html` from the results of three campaigns |
 | `opencode_metrics.py`, `build_opencode_metrics.sh` | write `reports/opencode-metrics.html` from the OpenCode database of this Mac |
