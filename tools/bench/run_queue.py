@@ -12,13 +12,14 @@ stop the queue. The command gets BENCH_STATE and BENCH_STEP, so its tools can ad
 "#: <phase> | <title>" gives a phase its title, and "#: <phase> <id> | <title>" a step. logs/state.json has them, with the
 state of each step and what the queue does now. An older version of this script reads these lines as comments.
 
-Before each line: no model server may run, and the guard of rig_state.py must pass. Before each phase: also the idle gate,
---idle-min minutes and a cool GPU. If one of them fails, the queue stops, and the line stays pending.
+Before each line: no other campaign may hold the rig (`rig hold`), no model server may run, and the guard of rig_state.py must
+pass. A rig that nobody holds is accepted. Before each phase: also the idle gate, --idle-min minutes and a cool GPU. If one
+of them fails, the queue stops, and the line stays pending.
 touch logs/STOP ends the queue after the current line. Remove the file and start the queue again to continue.
 --at-end runs a command when the queue ends for any reason, and leaves it running, for example the start of a service that
 you stopped before the queue. Its output goes to logs/at-end.log.
 
-The queue does not stop a model that someone else started. Unload it in the model panel before you start the queue.
+The queue does not stop a model that someone else started. Run `rig hold <campaign>` before you start the queue.
 The last line is "QUEUE: done" (exit 0, or 1 when a line failed) or "QUEUE: stopped" (exit 75).
 Exit 64 usage, 65 bad queue file.
 """
@@ -114,6 +115,11 @@ def add_queue(queue: Queue, file: str, logs: Path) -> Callable[[dict], None]:
 def why_not_start(args: argparse.Namespace, logs: Path, new_phase: bool, index: State) -> Optional[str]:
     """The reason to stop the queue, a value of activity.reason in the run index, or None."""
     index.activity("check")
+    hold = rig_state.held()
+    if hold and hold["campaign"] != args.campaign.name:
+        print(f"run_queue: another campaign holds the rig: {hold['campaign']}, since {hold['since']}. "
+              f"This one is {args.campaign.name}", file=sys.stderr)
+        return "held"
     if rig_state.check(8585) != 0:
         return "server_running"
     if new_phase and args.idle_min > 0:

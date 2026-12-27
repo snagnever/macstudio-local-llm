@@ -28,8 +28,10 @@ import time
 from pathlib import Path
 
 LIB = Path(__file__).resolve().parents[1] / "scripts/rig-drivers/lib.sh"
-# mlx-serve, oMLX and MTPLX, llama.cpp and Strata, mlx-dspark, and the slots of the official drivers.
-MODEL_PORTS = (11234, 8000, 8080, 8484, 8585, 8586, 8587, 8588)
+# mlx-serve, oMLX and MTPLX, llama.cpp and Strata, mlx-dspark, the slots of the official drivers, and 8591: a campaign uses
+# it for Splash, because the router sends the requests of the apps to 8585.
+MODEL_PORTS = (11234, 8000, 8080, 8484, 8585, 8586, 8587, 8588, 8591)
+HOLD_FILE = Path(os.environ.get("BENCH_HOLD_FILE") or Path.home() / ".local/state/rig-hold.json")
 EXIT_SERVER, EXIT_NOT_READY = 69, 75
 
 
@@ -54,6 +56,19 @@ def running_server(port: int = 8585) -> str | None:
     guard = subprocess.run(["bash", "-c", 'source "$1" && refuse_second_model "$2"', "bash", str(LIB), str(port)],
                            capture_output=True, text=True)
     return None if guard.returncode == 0 else guard.stderr.strip() or f"refuse_second_model: exit {guard.returncode}"
+
+
+def held(file: Path = HOLD_FILE) -> dict[str, str] | None:
+    """The campaign that holds the rig (`rig hold`, tools/scripts/rig.py), or None. A file that cannot be read still holds it."""
+    try:
+        text = file.read_text()
+    except FileNotFoundError:
+        return None
+    try:
+        hold = json.loads(text)
+        return {"campaign": str(hold["campaign"]), "since": str(hold["since"])}
+    except (ValueError, KeyError, TypeError):
+        return {"campaign": f"unknown, {file} is not readable", "since": "unknown"}
 
 
 def memory() -> dict[str, float]:
@@ -86,7 +101,8 @@ def check(port: int) -> int:
     reason = running_server(port)
     if reason:
         print(f"rig_state: a model server runs. {reason}\n"
-              "Do not stop a server that you did not start. For a model of the panel: unload it there and lock the panel.",
+              "Do not stop a server that you did not start. For a model of the panel: rig hold <campaign> stops it and "
+              "locks the panel.",
               file=sys.stderr)
         return EXIT_SERVER
     return 0

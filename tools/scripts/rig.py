@@ -44,7 +44,7 @@ import state  # noqa: E402
 
 PANEL = "http://127.0.0.1:4002"
 KEY_FILE = Path.home() / ".config/rig-panel/panel.key"
-HOLD_FILE = Path.home() / ".local/state/rig-hold.json"
+HOLD_FILE = rig_state.HOLD_FILE     # run_queue.py reads it too
 EMBED, ROUTER = "http://127.0.0.1:8589/v1/models", "http://127.0.0.1:4000/health/liveliness"
 # The command lines of a campaign, for pgrep -f: the same pattern as in docs/rig-operations.md, "See what runs".
 CAMPAIGN = r"bench/|scripts/(run-|chain-|queue)|run_queue|with_server"
@@ -151,16 +151,7 @@ def running_manifests(repo: Path = Path(__file__).resolve().parents[2]) -> list[
 
 
 def held() -> dict | None:
-    """The hold, or None. A file that cannot be read still holds the rig."""
-    try:
-        text = HOLD_FILE.read_text()
-    except FileNotFoundError:
-        return None
-    try:
-        hold = json.loads(text)
-        return {"campaign": str(hold["campaign"]), "since": str(hold["since"])}
-    except (ValueError, KeyError, TypeError):
-        return {"campaign": f"unknown, {HOLD_FILE} is not readable", "since": "unknown"}
+    return rig_state.held(HOLD_FILE)
 
 
 def answers(url: str) -> bool:

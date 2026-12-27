@@ -89,6 +89,31 @@ def test_a_line_stays_pending_when_another_model_runs(rig, queue):
     assert r.returncode == 75 and queue.done() == {} and "8588" in r.stderr
 
 
+def test_the_queue_stops_when_another_campaign_holds_the_rig(rig, queue):
+    rig.hold("other-2026-12")
+    r = queue.run(["p1 a true"])
+    assert last(r) == "QUEUE: stopped" and r.returncode == 75 and queue.done() == {}
+    assert "other-2026-12, since 2026-12-27 10:00" in r.stderr and queue.index()["activity"]["reason"] == "held"
+
+
+def test_a_hold_that_comes_later_stops_the_next_line(rig, queue):
+    later = shlex.quote(json.dumps({"campaign": "other-2026-12", "since": "now"}))
+    r = queue.run([f"p1 a echo {later} > ../hold.json", "p1 b true"])
+    assert r.returncode == 75 and queue.done() == {"p1-a": "0"}
+
+
+def test_the_campaign_that_holds_the_rig_runs_its_queue(rig, queue):
+    rig.hold(rig.campaign.name)
+    r = queue.run(["p1 a true"])
+    assert last(r) == "QUEUE: done" and queue.done() == {"p1-a": "0"}, r.stderr
+
+
+def test_a_hold_that_cannot_be_read_stops_the_queue(rig, queue):
+    (rig.tmp / "hold.json").write_text("")
+    r = queue.run(["p1 a true"])
+    assert r.returncode == 75 and queue.done() == {} and "not readable" in r.stderr
+
+
 def test_the_guard_stops_the_queue(rig, queue):
     rig.set(wired_gb=119)
     assert queue.run(["p1 a true"]).returncode == 75 and queue.done() == {}

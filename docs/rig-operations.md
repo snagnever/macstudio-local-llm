@@ -34,6 +34,8 @@ for all.
   the panel did not start.
 - `hold` refuses while another campaign holds the rig or runs. `release` needs the name of the campaign that holds it, and refuses
   while a campaign runs.
+- The queue of another campaign (`tools/bench/run_queue.py`) stops before its next line while a campaign holds the rig. Use the
+  name of the folder `bench/<campaign>/` as the name of the hold.
 - The hold is the file `~/.local/state/rig-hold.json` on the rig. It stays after a restart of the Mac or of the panel, but the
   lock of the panel does not: run `hold` again with the same name.
 - The command is a link. To make it, run this once on each machine, in the main checkout and not in a worktree:
@@ -52,23 +54,24 @@ for all.
 
 ## See what runs
 
-`rig status` gives a summary. Three of its lines tell about a campaign, and each one can miss it alone:
+`rig status` gives a summary. Four of its lines tell about a campaign, and each one can miss it alone:
 
 | Line | It shows | It does not show |
 |---|---|---|
 | `hold` | the campaign that reserved the rig, also between two queues | a campaign that did not run `hold` |
 | `campaign`, with a process | a script of a campaign that runs now | a campaign between two queues |
 | `campaign`, with a manifest | a campaign in `running`, in the worktree on the rig that is on its own branch | a manifest that is out of date, or a branch without a worktree on the rig |
+| `index` | the step and the stage of a campaign, from its [run index](../tools/bench/README.md#the-run-index), and a queue that ended without closing | a campaign with tools from before 2026-12-27, or a queue that stopped or finished |
 
 This command lists the models and the services of the owner, and the scripts of a
 campaign, also when the checkout on the rig is old. Both change nothing:
 
 ```bash
-ssh vitor@mac-studio "lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(1234|4002|8000|8080|8484|858[5-9]|11234) '; pgrep -fl 'bench/|scripts/(run-|chain-|queue)|run_queue|with_server'"
+ssh vitor@mac-studio "lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(1234|4002|8000|8080|8484|858[5-9]|8591|11234) '; pgrep -fl 'bench/|scripts/(run-|chain-|queue)|run_queue|with_server'"
 ```
 
-- No line with a port from 8585 to 8588, 8000, 8080, 8484 or 11234: no model runs. Campaigns use 8080 for llama.cpp and Strata, and
-  8484 for mlx-dspark.
+- No line with a port from 8585 to 8588, 8591, 8000, 8080, 8484 or 11234: no model runs. Campaigns use 8591 for Splash, 8080 for
+  llama.cpp and Strata, and 8484 for mlx-dspark.
 - The router belongs to another account, so it is not in the list. `curl -s http://127.0.0.1:4000/health/liveliness`, on the
   rig, answers "I'm alive!".
 - A campaign with another script name, or between two queues, does not show. Look at the sessions of the Claude app and at the
