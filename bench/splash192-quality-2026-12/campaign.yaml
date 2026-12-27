@@ -50,7 +50,8 @@ links:
   reports:
   - splash192-drivers-2026-12.html
   demos: []
-  prs: []
+  prs:
+  - 201
   branch: bench/splash192-quality-2026-12
   references:
   - bench/splash192-quick-2026-12/results/summary.md
