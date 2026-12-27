@@ -5,6 +5,7 @@ usage: decide.py smoke    check the first start of Splash 1.9.2. Exit 1 when the
        decide.py part-a   the rules of part A. Writes results/part-a.md and results/part-a.json, and picks the Splash version
                           of the Flash-Next slots in part C
        decide.py part-c   the speed of each slot. Writes results/part-c.md
+       decide.py switch   stage 9: may the launchers of each driver go to 1.9.2? Writes results/switch.md and switch.json
 Add --results DIR for another folder. A rule is PASS, FAIL, INCONCLUSIVE (the starts of one arm differ by more than 5%) or
 NO DATA. Splash 1.9.2 passes only when every rule is PASS.
 """
@@ -106,8 +107,8 @@ def rule_sessions(results: Path) -> tuple[str, str, int | None]:
     return FAIL, text, None
 
 
-def rule_tools(results: Path) -> tuple[str, str]:
-    path = results / f"fn1c-{NEW}-tools-{K256}-b1.jsonl"
+def rule_tools(results: Path, arm: str = "fn1c") -> tuple[str, str]:
+    path = results / f"{arm}-{NEW}-tools-{K256}-b1.jsonl"
     rows = stats.read([path]) if path.exists() else []
     verdicts = [r for r in rows if r.get("record_type") == "verdict"]
     if len(verdicts) != 20:
@@ -151,6 +152,43 @@ def part_a(results: Path) -> dict:
     return {"verdict": verdict, "flashnext_version": "1.9.2" if verdict == PASS else "1.8.2", "decode_gap": gap,
             "rules": {name: {"result": word, "detail": text} for name, (word, text) in rules.items()},
             "check_256k": check_256k(old_long, new_long)}
+
+
+def rule_images(results: Path, arm: str) -> tuple[str, str]:
+    path = results / f"{arm}-{NEW}-vision-{K256}-b1.jsonl"
+    rows = stats.read([path]) if path.exists() else []
+    if len(rows) != 10:
+        return NO_DATA, f"{len(rows)} of 10 requests"
+    right, errors = sum(r["correct"] for r in rows), [r["error"] for r in rows if r["error"]]
+    wrong = [f"{r['kind']} {r['id']}: {r['error'] or ', '.join(r['wrong'])}" for r in rows if not r["correct"]]
+    return (PASS if right >= 9 and not errors else FAIL), "; ".join([f"{right} of 10 right", *wrong])
+
+
+def rule_loss(old: list[list[dict]], new: list[list[dict]], field: str, lower_is_better: bool) -> tuple[str, str]:
+    """A loss of at most 10%. The starts of Qwen4 differ by up to 13% in part C, so a limit of 5% cannot be tested here."""
+    sides = [[stats.turn(boot)[field] for boot in side] for side in (old, new)]
+    if min(map(len, sides)) < 3 or None in sides[0] + sides[1]:
+        return NO_DATA, f"{len(sides[0])} and {len(sides[1])} starts, 3 each are necessary"
+    ratio = statistics.median(sides[1]) / statistics.median(sides[0])
+    _, low, high = stats.ratio_runs(*sides)
+    text = (f"{statistics.median(sides[0]):.4g} -> {statistics.median(sides[1]):.4g}, {ratio:.3f} "
+            f"(95% {low:.3f} to {high:.3f}, {stats.word(interval=(ratio, low, high))})")
+    return (PASS if (ratio <= 1.10 if lower_is_better else ratio >= 0.90) else FAIL), text
+
+
+def switch(results: Path) -> dict:
+    old, new = boots(results, "qw1c", OLD, K128), boots(results, "qw1c", NEW, K128)
+    rules = {"flashnext": {"Images, slot 1/c": rule_images(results, "fn1c"), "Images, slot 3/uc": rule_images(results, "fn3uc")},
+             "qwen4": {"Images, slot 0/o": rule_images(results, "qw0o"), "Images, slot 1/c": rule_images(results, "qw1c"),
+                       "Images, slot 3/uc": rule_images(results, "qw3uc"), "Validity, slot 1/c": rule_valid([new]),
+                       "Memory, slot 1/c": rule_memory(old, new),
+                       "Turn at 128K, slot 1/c, at most 1.10": rule_loss(old, new, "t_turno_s", True),
+                       "Decode at 128K, slot 1/c, at least 0.90": rule_loss(old, new, "warm_decode_tps", False),
+                       "Prefill at 128K, slot 1/c, at most 1.10": rule_loss(old, new, "cold_ttft_s", True),
+                       "Tool calls, slot 1/c": rule_tools(results, "qw1c")}}
+    return {driver: {"version": "1.9.2" if all(word == PASS for word, _ in found.values()) else "1.8.2",
+                     "rules": {name: {"result": word, "detail": text} for name, (word, text) in found.items()}}
+            for driver, found in rules.items()}
 
 
 def smoke(results: Path) -> list[str]:
@@ -202,7 +240,7 @@ def part_c(results: Path) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=("smoke", "part-a", "part-c"))
+    parser.add_argument("step", choices=("smoke", "part-a", "part-c", "switch"))
     parser.add_argument("--results", type=Path, default=HERE.parent / "results")
     args = parser.parse_args(argv)
     if args.step == "smoke":
@@ -211,6 +249,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if problems else 0
     if args.step == "part-c":
         text = "The value is the median of the starts, with the lowest and the highest.\n\n" + part_c(args.results)
+    elif args.step == "switch":
+        result = switch(args.results)
+        (args.results / "switch.json").write_text(json.dumps(result, indent=2) + "\n")
+        text = "\n".join(f"{driver}: Splash {found['version']}\n\n| Rule | Result | Detail |\n|---|---|---|\n"
+                         + "".join(f"| {name} | {r['result']} | {r['detail']} |\n" for name, r in found["rules"].items())
+                         for driver, found in result.items())
     else:
         result = part_a(args.results)
         (args.results / "part-a.json").write_text(json.dumps(result, indent=2) + "\n")

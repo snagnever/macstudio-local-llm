@@ -10,6 +10,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`rig_state.py`](rig_state.py) | `check`: does a model run? `idle`: is the GPU cool and the memory free? `guard`: must the campaign stop? |
 | [`probe/cache_probe.py`](probe/cache_probe.py) | turn time, prefix cache and decode speed, at a context size |
 | [`probe/tool_loop.py`](probe/tool_loop.py) | one session of tool calls, with a verdict |
+| [`probe/vision_probe.py`](probe/vision_probe.py) | does the server read images? Receipts, sketches, a tool call and the Anthropic format, graded |
 | [`stats.py`](stats.py) | compare two arms: McNemar test, ratio with its 95% interval, turn time (`T_turno`) |
 | [`install_engine.sh`](install_engine.sh) | install one version of Splash, mlx-serve, llama.cpp or oMLX beside the others |
 | `probe/fixtures.py`, `probe/metrics.py`, `probe/sse_client.py` | parts of the probe; do not run them |

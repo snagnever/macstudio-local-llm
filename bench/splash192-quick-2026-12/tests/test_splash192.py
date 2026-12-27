@@ -65,9 +65,17 @@ def test_usage(args):
     assert arm(*args).returncode == 64
 
 
+@pytest.mark.parametrize("name", ["fn1c", "fn3uc", "qw0o", "qw1c", "qw3uc"])
+def test_the_image_check_starts_the_server_of_the_slot(name):
+    p = plan(name, "1.9.2", "vision", K256, 1)
+    server = p["server"]
+    assert "--mmproj" in server and "--language-only" not in server and "--revision" not in server
+    assert server[server.index("--port") + 1] == "8591" and "vision_probe.py" in p["run"]
+
+
 def test_every_queue_line_names_a_run_once():
     names = []
-    for queue in ("smoke", "a", "c-flashnext", "c-qwen4"):
+    for queue in ("smoke", "a", "c-flashnext", "c-qwen4", "switch"):
         for line in (SCRIPTS / f"queue-{queue}.txt").read_text().splitlines():
             if line.startswith("#"):
                 continue
@@ -75,7 +83,7 @@ def test_every_queue_line_names_a_run_once():
             done = subprocess.run(["bash", "-c", f"{command} --print"], cwd=CAMPAIGN, capture_output=True, text=True)
             assert done.returncode == 0, f"{line}: {done.stderr}"
             names.append(json.loads(done.stdout)["name"])
-    assert len(names) == len(set(names)) == 1 + 12 + 9 + 18
+    assert len(names) == len(set(names)) == 1 + 12 + 9 + 18 + 10
 
 
 # --- decide.py ---
@@ -216,6 +224,43 @@ def test_smoke(tmp_path):
     assert decide.smoke(tmp_path) == [] and decide.boots(tmp_path, "fn1c", "s192", 32768) == []
     boot(tmp_path, "s192", 0, 32768, cached_tokens=0, prompt_tokens=30)
     assert len(decide.smoke(tmp_path)) == 2
+
+
+def images(folder, name, right=10, error=None):
+    rows = [{"kind": "receipt", "id": f"r{n}", "correct": n < right, "wrong": [] if n < right else ["total"],
+             "error": error if n >= right else None} for n in range(10)]
+    write(folder / f"{name}-s192-vision-{K256}-b1.jsonl", rows)
+
+
+def ready_to_switch(folder):
+    for name in ("fn1c", "fn3uc", "qw0o", "qw1c", "qw3uc"):
+        images(folder, name)
+    for n in (1, 2, 3):
+        boot(folder, "s182", n, K128, name="qw1c")
+        boot(folder, "s192", n, K128, name="qw1c", scale=1.0 + n / 50)
+    write(folder / f"qw1c-s192-tools-{K256}-b1.jsonl", [{"record_type": "verdict", "correct": n > 0} for n in range(20)])
+
+
+def test_the_switch_needs_every_rule_of_the_driver(tmp_path):
+    ready_to_switch(tmp_path)
+    versions = {k: v["version"] for k, v in decide.switch(tmp_path).items()}
+    assert versions == {"flashnext": "1.9.2", "qwen4": "1.9.2"}
+    images(tmp_path, "fn3uc", right=9, error="HTTP 500")  # an error blocks, also with 9 right answers
+    images(tmp_path, "qw0o", right=9)
+    assert {k: v["version"] for k, v in decide.switch(tmp_path).items()} == {"flashnext": "1.8.2", "qwen4": "1.9.2"}
+
+
+@pytest.mark.parametrize("change", ["slow", "images", "no tools"])
+def test_a_failed_rule_keeps_qwen4_on_the_old_version(tmp_path, change):
+    ready_to_switch(tmp_path)
+    if change == "slow":
+        for n in (1, 2, 3):
+            boot(tmp_path, "s192", n, K128, name="qw1c", scale=1.2)
+    elif change == "images":
+        images(tmp_path, "qw3uc", right=8)
+    else:
+        (tmp_path / f"qw1c-s192-tools-{K256}-b1.jsonl").unlink()
+    assert {k: v["version"] for k, v in decide.switch(tmp_path).items()} == {"flashnext": "1.9.2", "qwen4": "1.8.2"}
 
 
 def test_the_files_of_each_step(results):

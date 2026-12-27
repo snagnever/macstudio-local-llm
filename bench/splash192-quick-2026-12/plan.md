@@ -110,12 +110,30 @@ O usuário tirou a parte B em 26/12, antes de qualquer run. Ela comparava o slot
 - **Fora da parte C:** o rollback (Swift 1.5 MLX no mlx-serve 26.10.3) já tem medida a 32K, 128K e 256K. Os slots Flash-Next 0/o, Flash-Next 2/u e Qwen4 2/u estão vazios.
 - **Tempo:** cerca de 2 h para os 18 boots do Qwen4. O Flash-Next a 128K leva cerca de 20 min. O Flash-Next a 32K não tem estimativa.
 
+## Etapa 9: troca do runtime dos drivers para a 1.9.2
+
+**Decisão do usuário em 27/12, depois das partes A e C:** atualizar o runtime dos drivers principais. A troca vale para os cinco slots que rodam no Splash (Flash-Next 1/c e 3/uc; Qwen4 0/o, 1/c e 3/uc). O NemoChonk roda no oMLX e não muda. A checagem de qualidade fica no [backlog](../backlog.yaml) (`splash192-quality`) e não bloqueia a troca.
+
+O Qwen4 nunca rodou na 1.9.2, e nenhuma medida da 1.9.2 usou imagens. Por isso, este teste curto vem antes da instalação. As regras são de antes do run (`decide.py switch`):
+
+| driver | passa se |
+|---|---|
+| **Flash-Next** | nos slots 1/c e 3/uc, zero erro e ≥ 9 de 10 pedidos com imagem certos |
+| **Qwen4** | o mesmo nos slots 0/o, 1/c e 3/uc; e no slot 1/c, 3 boots a 128K contra os da parte C (1.8.2): `T_turno` ≤ 1,10 ×, decode quente ≥ 0,90 ×, cold TTFT ≤ 1,10 ×, "Validade" e "Memória" da parte A, e ≥ 19 de 20 sessões de tool call |
+
+- **Limite de 10%:** o decode do Qwen4 varia até 13% entre boots na parte C. Três boots não testam um limite de 5%.
+- **Os boots das duas versões não são intercalados:** os da 1.8.2 são da madrugada do mesmo dia.
+- **Imagens:** as 8 da campanha [qwen4-vs-flashnext-2026-12](../qwen4-vs-flashnext-2026-12/plan.md), mais uma tool call e um pedido no formato da Anthropic. Elas são fáceis: mostram que as imagens funcionam, não a qualidade da leitura.
+- **Qwen4 3/uc:** um boot a 128K, só conferência.
+- **Se um driver falha:** ele fica na 1.8.2, e o outro troca.
+- **Se passa:** mudar a versão nos launchers de `tools/scripts/rig-drivers/`, rodar `install.sh --replace-scripts` e carregar o `flashnext-concise` no painel. Os pesos não mudam. A 1.8.2 continua instalada para o rollback.
+
 ## Execução
 
 - **Rig:** Mac Studio M4 Max 128 GB, macOS 26.6.2.
 - **Antes da fila:** travar e descarregar o modelo no [painel do rig](http://mac-studio:4002/ui/). Conferir que nenhuma outra campanha usa o rig.
 - **Instalação:** com `bash tools/bench/install_engine.sh splash 1.9.2`. Ele grava em `~/.local/opt/qwen38/splash-v1.9.2/` e confere o SHA-256 (`1fd96f5e…b419c`, 127,4 MB). A 1.8.2 não muda.
-- **Nunca alterar `~/rig-drivers/`.**
+- **Nunca alterar `~/rig-drivers/` nas partes A e C.** A etapa 9 troca só os launchers, com o `install.sh`.
 - **Porta 8591, em `127.0.0.1`.** O router do rig manda os pedidos dos aplicativos para a 8585. Na porta própria, nenhum pedido do Hermes ou de outro cliente entra na medida.
 - **Só texto** (`--text-only` dos launchers), para comparar com as medidas antigas.
 - **Autorização:** o usuário aprovou em 26/12 as partes A e C sem pausa entre elas, a instalação da 1.9.2, o descarregamento do driver e a parada do serviço de embedding. O rig fica sem os dois durante a campanha.
@@ -133,3 +151,4 @@ O usuário tirou a parte B em 26/12, antes de qualquer run. Ela comparava o slot
 - [x] **4. Fila da parte A.** `queue-a.txt`, etapas 2 a 5, e `decide.py part-a`, com commit dos resultados.
 - [x] **5. Filas da parte C.** Etapa 8: `queue-c-flashnext.txt`, depois `queue-c-qwen4.txt`, e `decide.py part-c`.
 - [x] **6. Resumo.** Escrever `results/summary.md`, com um veredito por parte e a stack completa. Atualizar `tools/reports/stacks.yaml` e `docs/official-drivers.md` (com `drivers.py`). Fechar o `campaign.yaml` e rodar `build.py`. Atualizar a ideia `muse-glimmer-15-splash19`, que espera a 1.9.2 no rig.
+- [ ] **7. Troca do runtime (etapa 9).** `queue-switch.txt`, `decide.py switch`, launchers, instalação e driver de volta no painel.
