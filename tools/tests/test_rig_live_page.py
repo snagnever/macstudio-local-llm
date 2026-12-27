@@ -85,3 +85,42 @@ def test_a_dot_is_more_tokens_when_an_answer_is_long(page):
 def test_a_step_that_ended_has_no_open_request(page):
     found = page("ended_step")
     assert found["lane"] == "Finished" and found["moved"] == 0 and not found["errors"]
+
+
+def test_a_quality_test_shows_its_progress(page):
+    found = page("a_test")
+    assert found["score"] == "3 of 6 questions answered: 1 right, 1 wrong, 1 not graded." and not found["errors"]
+    assert "3 of 6 questions answered, 1 right." in found["sub"] and found["bar"] == "50%" and found["measured"] is True
+    assert found["list"] == [["4", "Answering now", "Problem 4", "leetcode, hard", ""], ["5", "Next", "Problem 5", "leetcode, hard", ""],
+                             ["3", "Not graded", "Problem 3", "leetcode, hard", "900 tokens, 8 s"],
+                             ["2", "Wrong, cut at the limit", "Problem 2", "leetcode, hard", "900 tokens, 8 s"],
+                             ["1", "Right", "Problem 1", "leetcode, hard", "900 tokens, 8 s"]]
+    assert found["more"] == "1 more question waits" and [row[:2] for row in found["waiting"]] == [["6", "Waiting"]]
+    assert [row[:2] for row in found["after"]] == [["5", "Answering now"], ["6", "Next"], ["4", "Right"], ["3", "Not graded"],
+                                                   ["2", "Wrong, cut at the limit"], ["1", "Right"]]
+    assert found["same"]  # an open question stays open
+
+
+def test_an_open_question_shows_its_texts(page):
+    found = page("an_open_question")
+    assert found["urls"] == [f"/api/question?campaign=alpha&step=b1&question={n}" for n in (3, 4)] and not found["errors"]
+    old, now = found["before"]
+    assert old == ["Grade: pass.", "Question", "Is <b>3</b> odd?", "Answer", "Yes"]
+    assert now == ["Question", "Is 4 odd?", "The model is writing the answer. Its text comes when it ends."]
+    assert found["after"] == ["Expected: No. Found in the answer: Yes.", "Question", "Is 4 odd?", "Answer", "Yes"] and found["asked"] == 3
+
+
+def test_a_test_without_the_list_of_questions(page):
+    found = page("an_older_test")
+    assert found["list"][0] == ["4", "Answering now", "", "", ""] and found["waiting"] == 1 and not found["errors"]
+
+
+def test_an_ended_test_answers_nothing_now(page):
+    found = page("an_ended_test")
+    assert [row[1] for row in found["list"]] == ["Not graded", "Wrong, cut at the limit", "Right"]
+    assert found["more"] == "3 questions have no answer"
+
+
+def test_a_text_that_did_not_load_can_be_asked_again(page):
+    found = page("a_text_that_failed")
+    assert found["failed"].startswith("The text did not load.") and found["asked"] == 2 and not found["errors"]

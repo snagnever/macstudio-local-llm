@@ -132,6 +132,11 @@ def record_of(row: dict) -> Optional[dict]:
         correct = row.get("correct")
         return {"kind": "tool", "turn": row["turn"], "tool": name_of(row.get("tool_name"), r"[\w.:-]{1,40}"),
                 "correct": correct if isinstance(correct, bool) else None, **common}
+    if number(row.get("question_num")) is not None:  # a quality test, without its texts
+        correct = row.get("correct")
+        return {"kind": "question", "test": name_of(row.get("benchmark"), r"[\w.-]{1,40}"), "question": row["question_num"],
+                "of": number(row.get("question_of")), "time_s": number(row.get("elapsed_s")), "write_tps": number(row.get("tok_s")),
+                "correct": correct if isinstance(correct, bool) else None, "cut": row.get("finish_reason") == "length", **common}
     return None
 
 
@@ -420,13 +425,49 @@ def model_of(name: object) -> Optional[str]:
     return name.rstrip("/").rsplit("/", 1)[-1] if isinstance(name, str) and name.startswith(("/", "~", ".")) else name
 
 
+def files_of(campaign: Path, step: dict) -> dict[str, Path]:
+    """The files of a step that the page reads. A quality test writes each answer to `answers` at once, and `records` gets a
+    copy of them at the end. When the index has no `answers`, they are in the folder that tools/bench/README.md gives."""
+    paths = {key: inside(campaign, field(step, "files", key)) for key in ("engine_status", "memory", "records", "answers")}
+    folder = None if paths["answers"] else inside(campaign, f"logs/{step.get('run')}-answers")
+    if folder:
+        try:
+            paths["answers"] = max(folder.glob("*.jsonl"), key=lambda path: path.stat().st_mtime, default=None)
+        except OSError:
+            pass
+    if paths["answers"]:  # bench2.py writes the texts of the questions beside the answers
+        texts = paths["answers"].with_name(f"{paths['answers'].stem}_questions.json")
+        paths["questions"] = texts if texts.is_file() else None
+    return {key: path for key, path in paths.items() if path}
+
+
+def questions_of(path: Optional[Path]) -> list[dict]:
+    """The rows of a list of questions, or nothing when the file is not a list of them."""
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8")) if path else []
+    except (OSError, ValueError):
+        return []
+    good = isinstance(rows, list) and all(isinstance(row, dict) and number(row.get("question")) is not None for row in rows)
+    return rows if good else []
+
+
+def short(row: dict) -> dict:
+    """A question in the list of the page: its name, or the start of its text."""
+    name, detail = (" ".join(str(value or "").split()) for value in (row.get("name") or row.get("text"), row.get("detail")))
+    name, detail = (value if len(value) <= 120 else value[:119] + "…" for value in (name, detail))
+    return {"question": row["question"], "name": name, "detail": detail}
+
+
 class Step:
     """The files of one step, read from their start."""
 
     def __init__(self, campaign: Path, step: dict):
-        self.key = self.key_of(step)
-        paths = {name: inside(campaign, field(step, "files", name)) for name in ("engine_status", "memory", "records")}
-        self.tails = {name: Tail(path, keep) for (name, path), keep in zip(paths.items(), (sample_of, dict, dict)) if path}
+        self.key, paths = self.key_of(campaign, step), files_of(campaign, step)
+        self.answers = "answers" in paths
+        self.questions = [short(row) for row in questions_of(paths.pop("questions", None))]
+        if self.answers:
+            paths["records"] = paths.pop("answers")
+        self.tails = {name: Tail(path, sample_of if name == "engine_status" else dict) for name, path in paths.items()}
         self.engine, self.memory, self.records = Engine(), [], []
         self.other, self.finished = 0, False
         self.own_memory = False  # the memory comes from the file of the system, and not from the engine
@@ -440,13 +481,13 @@ class Step:
         return number(t) is None or t >= self.since
 
     @staticmethod
-    def key_of(step: dict) -> tuple:
-        return (step["id"], step.get("started"), *(str(field(step, "files", k)) for k in ("engine_status", "memory", "records")))
+    def key_of(campaign: Path, step: dict) -> tuple:
+        return step["id"], step.get("started"), files_of(campaign, step)
 
     def read(self, step: dict) -> bool:
         """Read what is new. False: a file started again, and the caller must make a new Step."""
         again, rows = self.tails["records"].read() if "records" in self.tails else (False, [])
-        found = [record_of(row) for row in rows if self.new(row.get("wall_end"))]
+        found = [record_of(row) for row in rows if self.answers or self.new(row.get("wall_end"))]  # a test goes on after a pause
         records = [r for r in found if r]
         if again:  # with_server.py writes the records again at the end of the run
             if records[:len(self.records)] != self.records:
@@ -484,7 +525,8 @@ class Step:
         return {"id": step["id"], "title": step.get("title") or step["id"], "model_id": model_of(step.get("model_id")),
                 "started": step.get("started"), "ended": step.get("ended"), "estimate_s": estimate(document, step),
                 "interval_s": self.engine.interval_s, "engine": self.engine.live, "more_requests": self.engine.more_requests,
-                "short_requests": self.engine.short_requests, "other_records": self.other}
+                "short_requests": self.engine.short_requests, "other_records": self.other,
+                "questions": self.questions}
 
     def lists(self) -> dict:
         return {"speed": self.engine.speed, "memory": self.memory, "records": self.records}
@@ -528,7 +570,7 @@ class View:
         step = self.current(document) if document else None
         if not step:
             self.step = None
-        elif before != self.shown or not self.step or self.step.key != Step.key_of(step) or not self.step.read(step):
+        elif before != self.shown or not self.step or self.step.key != Step.key_of(folder, step) or not self.step.read(step):
             self.step = opened(folder, step)
         now = time.time()
         simple = {"campaigns": [entry(d, live[d.get("campaign")]) for _, d in found],
@@ -579,10 +621,28 @@ def steps() -> list[dict]:
         phases = {p.get("id"): p.get("title") or p.get("id") for p in document["phases"]}
         with_data = [{"id": s["id"], "title": s.get("title") or s["id"], "phase": phases.get(s.get("phase"), s.get("phase")),
                       "status": s.get("status"), "started": s.get("started"), "ended": s.get("ended")}
-                     for s in document["steps"] if any((inside(folder, field(s, "files", k)) or Path("/nothing")).is_file()
-                                                       for k in ("engine_status", "memory", "records"))]
+                     for s in document["steps"] if any(path.is_file() for path in files_of(folder, s).values())]
         found.append({"id": document.get("campaign"), "title": document.get("title"), "steps": with_data})
     return found
+
+
+def question(campaign: Optional[str], step_id: Optional[str], wanted: int) -> Optional[dict]:
+    """The texts of one question of a quality test and of its answer, or None when the step does not have it."""
+    for folder, document in Registry().load():
+        step = next((s for s in document["steps"] if s["id"] == step_id), None)
+        if document.get("campaign") != campaign or step is None:
+            continue
+        paths = files_of(folder, step)
+        asked = next((row for row in questions_of(paths.get("questions")) if row["question"] == wanted), None)
+        rows = Tail(paths["answers"]).read()[1] if "answers" in paths else []
+        row = next((row for row in reversed(rows) if row.get("question_num") == wanted), None)
+        if asked is None and row is None:
+            return None
+        texts = {"text": (asked or {}).get("text"), **{name: (row or {}).get(key) for name, key in (
+            ("answer", "raw_response"), ("expected", "expected_answer"), ("extracted", "extracted_answer"),
+            ("reason", "grade_reason"), ("error", "error"))}}
+        return {"question": wanted, **{name: None if value is None else str(value) for name, value in texts.items()}}
+    return None
 
 
 def replay(campaign: Optional[str], step_id: Optional[str]) -> Optional[dict]:

@@ -232,6 +232,19 @@ def test_the_record_of_a_probe():
                       "cached": 32, "ttft_ms": 456434.99079253525, "output": 190, "write_tps": 78.27725764265232, "failed": False}
 
 
+QUESTION = {"benchmark": "gpqa", "question_num": 7, "question_of": 50, "wall_end": 90.5, "prompt_tokens": 246, "completion_tokens": 2504,
+            "elapsed_s": 21.24, "tok_s": 117.9, "correct": True, "finish_reason": "stop", "error": None,
+            "raw_response": "SECRET", "extracted_answer": "SECRET", "expected_answer": "SECRET"}
+
+
+@pytest.mark.parametrize("row, changed", [({}, {}), ({"correct": None}, {"correct": None}), ({"finish_reason": "length"}, {"cut": True}),
+                                          ({"error": "timed out", "correct": False}, {"failed": True, "correct": False})])
+def test_the_record_of_a_question(row, changed):
+    assert reader.record_of({**QUESTION, **row}) == {
+        "kind": "question", "t": 90.5, "test": "gpqa", "question": 7, "of": 50, "session": None, "prompt": 246, "cached": None,
+        "output": 2504, "time_s": 21.24, "write_tps": 117.9, "correct": True, "cut": False, "failed": False, **changed}
+
+
 def test_the_record_of_a_tool_loop():
     row = {"turn": 3, "tool_name": "read_file", "correct": True, "session_id": "s1", "wall_end": 9.0, "prompt_tokens": 10,
            "cached_tokens": 4, "completion_tokens": 2, "content_head": "secret"}

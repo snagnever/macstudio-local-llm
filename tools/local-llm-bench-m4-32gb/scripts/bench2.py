@@ -483,6 +483,7 @@ def load_livecodebench_questions(n, version="release_v6"):
             'question_num': i + 1,
             'dataset_idx': idx,
             'question_id': row.get('question_id', f'lcb_{idx}'),
+            'title': row.get('question_title'),
             'platform': row.get('platform', '?'),
             'difficulty': row.get('difficulty', '?'),
             'contest_date': row.get('contest_date', '?'),
@@ -848,6 +849,34 @@ def earlier_run(log_file, questions, max_tokens):
         part.replace(log_file)
     return [row for row, _ in rows]
 
+
+def write_questions(path, questions):
+    """The texts of the questions, for the live page of the campaigns. The answers are in the .jsonl file beside it."""
+    def words(q, *keys):
+        return ', '.join(str(q[key]) for key in keys if q.get(key)) or None
+    rows = [{'question': q['question_num'], 'name': q.get('title') or q.get('entry_point'),
+             'detail': words(q, 'platform', 'difficulty', 'subject', 'type', 'level'),
+             'text': q['messages'][-1]['content']} for q in questions]
+    part = path.with_name(path.name + '.part')
+    part.write_text(json.dumps(rows, ensure_ascii=False, indent=1))
+    part.replace(path)
+
+
+def announce(log_file, total, done):
+    """Tell the run index of the campaign where the answers are and how many there are. Outside a campaign it does nothing."""
+    try:
+        if not os.environ.get('BENCH_STATE'):
+            return
+        sys.path.append(str(SCRIPT_DIR.resolve().parents[1] / 'bench'))
+        import state as run_index
+        index, step = run_index.from_env()
+        path = run_index.inside(index.campaign, log_file)
+        index.step(step, parts_total=total, files={'answers': path} if path else {})
+        index.part(step, 'answers', done=done)
+    except Exception as error:      # a test must not end because of its index
+        print(f"bench2: the run index is not written: {error!r}", file=sys.stderr)
+
+
 # ---- Main runner ----
 
 def run_benchmark(benchmark, questions, model_id, only_questions=None, max_tokens=MAX_TOKENS, resume=False):
@@ -902,9 +931,11 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
     print(f"{'='*110}")
     sys.stdout.flush()
 
+    write_questions(OUTPUT_DIR / f"{run_name}_questions.json", questions)
     start_time = time.time()
 
     with open(log_file, 'a' if earlier else 'w') as logf:
+        announce(log_file, n, total_count)
         for qi, q in enumerate(questions):
             qnum = q['question_num']
             if qnum in answered:
@@ -990,6 +1021,7 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
             # Write to log file
             logf.write(json.dumps(entry, ensure_ascii=False) + '\n')
             logf.flush()
+            announce(log_file, n, total_count)
 
             # Console output
             status = "OK" if is_correct else ("FAIL" if is_correct is False else "???")
