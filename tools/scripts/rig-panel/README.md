@@ -29,6 +29,8 @@ ssh vitor@mac-studio 'cat ~/.config/rig-panel/panel.key' | pbcopy
 - **Open model server** (the arrow beside each model) loads the model too, and then shows an empty or "not found" page. No
   slot has a page of its own.
 
+From a terminal, [`rig.py`](../../../docs/rig-operations.md#the-rig-command) sends the same requests to this panel.
+
 ## Limits
 
 - **A change of model cuts the work of the apps.** The panel sees no request of the router, so it does not wait for them.

@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""See and change the model of the rig from a terminal. Python 3.9 (the rig's) and no dependency.
+
+usage: rig.py status                the model that runs, who started it, campaigns, memory and services
+       rig.py list                  the slots of the model panel; * marks the one that runs
+       rig.py load <slot> [--yes]   start a slot. The panel stops its running model first
+       rig.py unload [--yes]        stop the model of the panel
+
+It is a client of the model panel (rig-panel/), so the page and this command always show the same model, and the slots come
+from the config.yaml of the panel. On a machine without the key of the panel, the command runs on the rig over SSH.
+
+load and unload refuse to act while a campaign runs, or while a model server runs that the panel did not start. --yes does
+not change that: it only answers the question before the running model stops.
+
+RIG_HOST  default vitor@mac-studio
+RIG_REPO  the checkout on the rig, absolute or from its home folder (default LocalProjects/local-llms)
+Exit 64: unknown slot or argument; 69: the panel does not answer, another server runs, or the load failed;
+     75: a campaign runs, or nobody said yes; 255: no SSH connection.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
+import rig_state  # noqa: E402
+
+PANEL = "http://127.0.0.1:4002"
+KEY_FILE = Path.home() / ".config/rig-panel/panel.key"
+EMBED, ROUTER = "http://127.0.0.1:8589/v1/models", "http://127.0.0.1:4000/health/liveliness"
+# The command lines of a campaign, for pgrep -f: the same pattern as in docs/rig-operations.md, "See what runs".
+CAMPAIGN = r"bench/|scripts/(run-|chain-|queue)|run_queue|with_server"
+LOAD_TIMEOUT_S = 960            # above healthCheckTimeout of the panel
+EXIT_USAGE, EXIT_UNAVAILABLE, EXIT_NOT_NOW = 64, 69, 75
+
+
+class Stop(Exception):
+    def __init__(self, code: int, text: str):
+        super().__init__(text)
+        self.code = code
+
+
+def panel(path: str, method: str = "GET", timeout: float = 10) -> tuple[int, str]:
+    # Splash answers 403 to a host name that it does not know, and the panel sends it the name of this request.
+    request = urllib.request.Request(PANEL + path, method=method, headers={
+        "Authorization": f"Bearer {KEY_FILE.read_text().strip()}", "Host": "mac-studio:4002"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as answer:
+            status, body = answer.status, answer.read().decode(errors="replace")
+    except urllib.error.HTTPError as error:
+        status, body = error.code, error.read().decode(errors="replace")
+    except OSError as error:
+        raise Stop(EXIT_UNAVAILABLE, f"the model panel does not answer on {PANEL}: {error}") from None
+    if status == 401:
+        raise Stop(EXIT_UNAVAILABLE, f"the model panel refuses the key in {KEY_FILE} (401)")
+    return status, body
+
+
+def panel_json(path: str) -> dict:
+    status, body = panel(path)
+    if status != 200:
+        raise Stop(EXIT_UNAVAILABLE, f"the model panel gives {status} for {path}")
+    return json.loads(body)
+
+
+def running() -> list[dict]:
+    return panel_json("/running")["running"]
+
+
+def port_of(model: dict) -> int:
+    return int(model["proxy"].rsplit(":", 1)[1])
+
+
+def outside_ports(models: list[dict]) -> list[int]:
+    """The model ports in use that do not belong to a model of the panel."""
+    return sorted(set(rig_state.busy_ports()) - {port_of(m) for m in models})
+
+
+def campaigns() -> list[str]:
+    found = subprocess.run(["pgrep", "-fl", CAMPAIGN], capture_output=True, text=True)
+    if found.returncode > 1:
+        raise Stop(EXIT_UNAVAILABLE, f"pgrep failed: {found.stderr.strip()}")
+    return found.stdout.splitlines()
+
+
+def answers(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(url, timeout=3) as answer:
+            return answer.status == 200
+    except OSError:
+        return False
+
+
+def refuse_when_in_use(models: list[dict]) -> None:
+    work = campaigns()
+    if work:
+        raise Stop(EXIT_NOT_NOW, "a campaign runs, so the model stays as it is:\n  " + "\n  ".join(work))
+    ports = outside_ports(models)
+    if ports:
+        raise Stop(EXIT_UNAVAILABLE, "a model server that the panel did not start uses port "
+                   + ", ".join(map(str, ports)) + ". Ask who started it, and stop it in its shell")
+
+
+def confirm(models: list[dict], yes: bool) -> None:
+    names = ", ".join(m["model"] for m in models)
+    if yes:
+        return
+    if not sys.stdin.isatty():
+        raise Stop(EXIT_NOT_NOW, f"{names} runs, and this stops it. Use --yes to confirm")
+    try:
+        reply = input(f"{names} runs. This stops it and cuts the requests of the apps. Continue? [y/N] ")
+    except EOFError:
+        reply = ""
+    if reply.strip().lower() not in ("y", "yes"):
+        raise Stop(EXIT_NOT_NOW, "nothing was changed")
+
+
+def status() -> None:
+    models = []
+    try:
+        models = running()
+        for m in models:
+            print(f"model       {m['model']} ({m['state']}, port {port_of(m)}), started by the panel")
+        if not models:
+            print("model       the panel runs no model")
+    except Stop as error:
+        print(f"model       {error}")
+    for port in outside_ports(models):
+        print(f"model       port {port} is in use by a server that the panel did not report")
+    for line in campaigns() or ["none"]:
+        print(f"campaign    {line}")
+    memory = rig_state.memory()
+    print(f"memory      wired {memory['wired_gb']:.1f} GB, free {memory['free_gb']:.1f} GB, swap {memory['swap_used_gb']:.1f} GB")
+    for name, url in (("embeddings", EMBED), ("router", ROUTER)):
+        print(f"{name:<11} {'answers' if answers(url) else 'does not answer'}")
+
+
+def show_slots() -> None:
+    models = panel_json("/v1/models")["data"]
+    active = {m["model"] for m in running()}
+    width = max((len(m["id"]) for m in models), default=0)
+    for m in models:
+        print(f"{'*' if m['id'] in active else ' '} {m['id']:<{width}}  {m.get('description', '')}")
+
+
+def load(slot: str, yes: bool) -> None:
+    names = [m["id"] for m in panel_json("/v1/models")["data"]]
+    if slot not in names:
+        raise Stop(EXIT_USAGE, f"unknown slot: {slot}. The slots are: {', '.join(names)}")
+    models = running()
+    if any(m["model"] == slot and m["state"] == "ready" for m in models):
+        print(f"{slot} runs already")
+        return
+    refuse_when_in_use(models)
+    others = [m for m in models if m["model"] != slot]
+    if others:
+        confirm(others, yes)
+    print(f"loading {slot}...", flush=True)
+    # The request of the Load button. Its status says little: Splash has no page there, so a good load gives 404.
+    code, body = panel(f"/upstream/{slot}/", timeout=LOAD_TIMEOUT_S)
+    now = running()
+    if not any(m["model"] == slot and m["state"] == "ready" for m in now):
+        state = ", ".join(f"{m['model']} ({m['state']})" for m in now) or "no model"
+        raise Stop(EXIT_UNAVAILABLE, f"{slot} did not start ({code}): {body.strip()[:500]}\n"
+                   f"The panel runs {state} now. The output of the server is in the panel")
+    print(f"{slot} is ready on port {port_of(next(m for m in now if m['model'] == slot))}")
+
+
+def unload(yes: bool) -> None:
+    models = running()
+    refuse_when_in_use(models)
+    if not models:
+        print("the panel runs no model")
+        return
+    confirm(models, yes)
+    for m in models:
+        code, body = panel(f"/api/models/unload/{m['model']}", method="POST", timeout=120)
+        if code != 200:
+            raise Stop(EXIT_UNAVAILABLE, f"{m['model']} did not stop ({code}): {body.strip()[:500]}")
+        print(f"{m['model']} is stopped")
+
+
+def on_the_rig(arguments: list[str]) -> int:
+    script = os.environ.get("RIG_REPO", "LocalProjects/local-llms") + "/tools/scripts/rig.py"
+    terminal = ["-t"] if sys.stdin.isatty() else []     # for the question of load and unload
+    return subprocess.call(["ssh", *terminal, os.environ.get("RIG_HOST", "vitor@mac-studio"),
+                            shlex.join(["python3", script, *arguments])])
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message: str):
+        self.print_usage(sys.stderr)
+        self.exit(EXIT_USAGE, f"rig: {message}\n")
+
+
+def main(argv: list[str] | None = None) -> int:
+    arguments = sys.argv[1:] if argv is None else argv
+    parser = Parser(prog="rig", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True, parser_class=Parser)
+    commands.add_parser("status")
+    commands.add_parser("list")
+    for name in ("load", "unload"):
+        command = commands.add_parser(name)
+        if name == "load":
+            command.add_argument("slot")
+        command.add_argument("--yes", action="store_true", help="stop the running model without a question")
+    args = parser.parse_args(arguments)
+    if not KEY_FILE.exists():
+        return on_the_rig(arguments)
+    try:
+        if args.command == "status":
+            status()
+        elif args.command == "list":
+            show_slots()
+        elif args.command == "load":
+            load(args.slot, args.yes)
+        else:
+            unload(args.yes)
+    except Stop as error:
+        print(f"rig: {error}", file=sys.stderr)
+        return error.code
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
