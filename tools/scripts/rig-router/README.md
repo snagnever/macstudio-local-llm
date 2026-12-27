@@ -40,8 +40,9 @@ in Claude Code ([efforts of each driver](../rig-drivers/README.md#effort)).
 
 **Context of a model:** `/v1/models` has it in `max_input_tokens`, also for a model that is not loaded. It is the value of
 `config.yaml`, and it wins over the context that Splash reports. After `--context 512k` in a launcher, the list still has
-262144. LiteLLM has no field for the image support or for the life of the prompt cache in this list. The part of a prompt that
-came from the cache is in each answer: `usage.prompt_tokens_details.cached_tokens`.
+262144. A ChatGPT model has the context of the subscription, which is lower than the one of the paid API. LiteLLM has no field for
+the image support or for the life of the prompt cache in this list. The part of a prompt that came from the cache is in each
+answer: `usage.prompt_tokens_details.cached_tokens`.
 
 A benchmark does not use the router: it calls port 8585.
 

@@ -24,6 +24,14 @@ x-splash: &splash
   max_input_tokens: 262144
 x-nemochonk: &nemochonk
   max_input_tokens: 262144
+# The ChatGPT models: context_window in the model catalog of the subscription (~/.codex/models_cache.json, 2026-12-26). The
+# catalog permits up to 872000. Without these lines, LiteLLM gives 922000, the limit of the paid API.
+x-chatgpt-500k: &chatgpt500k
+  supports_vision: true
+  max_input_tokens: 500000
+x-chatgpt-272k: &chatgpt272k
+  supports_vision: true
+  max_input_tokens: 272000
 
 # id: the header x-litellm-model-id has it, and tells an app which model answered. It is the name of the route of that
 # model, and it is unique, so a name per use adds itself: qwen3.8-flash-next-concise@local. The `model` field of the answer
@@ -40,7 +48,7 @@ model_list:
   - {model_name: light, litellm_params: *flashnext, model_info: {<<: *splash, id: qwen3.8-flash-next-concise@light}}
   - {model_name: local, litellm_params: *flashnext, model_info: {<<: *splash, id: qwen3.8-flash-next-concise@local}}
   - {model_name: vision-local, litellm_params: *flashnext, model_info: {<<: *splash, id: qwen3.8-flash-next-concise@vision-local}}
-  - {model_name: vision, litellm_params: {model: chatgpt/gpt-6.1-terra}, model_info: {supports_vision: true, max_input_tokens: 922000, id: gpt-6.1-terra@vision}}
+  - {model_name: vision, litellm_params: {model: chatgpt/gpt-6.1-terra}, model_info: {<<: *chatgpt500k, id: gpt-6.1-terra@vision}}
   - model_name: uncensored
     litellm_params: &flashnext-heretic
       model: openai/rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS
@@ -77,10 +85,10 @@ model_list:
   - {model_name: nemochonk-nano-95b-a7b-concise, litellm_params: {model: openai/nemochonk-concise, api_base: "http://127.0.0.1:8000/v1", api_key: none, timeout: 3600}, model_info: {<<: *nemochonk, id: nemochonk-nano-95b-a7b-concise}}
   - {model_name: nemochonk-nano-95b-a7b-original, litellm_params: {model: openai/nemochonk-original, api_base: "http://127.0.0.1:8000/v1", api_key: none, timeout: 3600}, model_info: {<<: *nemochonk, id: nemochonk-nano-95b-a7b-original}}
   - {model_name: nemochonk-nano-95b-a7b-uncensored, litellm_params: {model: openai/nemochonk-uncensored, api_base: "http://127.0.0.1:8588/v1", api_key: none, timeout: 3600}, model_info: {<<: *nemochonk, id: nemochonk-nano-95b-a7b-uncensored}}
-  - {model_name: terra, litellm_params: {model: chatgpt/gpt-6.1-terra}, model_info: {id: gpt-6.1-terra}}
-  - {model_name: sol, litellm_params: {model: chatgpt/gpt-6.2-sol}, model_info: {id: gpt-6.2-sol}}
-  - {model_name: astra, litellm_params: {model: chatgpt/gpt-6.2-astra}, model_info: {id: gpt-6.2-astra}}
-  - {model_name: luna, litellm_params: {model: chatgpt/gpt-6-luna}, model_info: {id: gpt-6-luna}}
+  - {model_name: terra, litellm_params: {model: chatgpt/gpt-6.1-terra}, model_info: {<<: *chatgpt500k, id: gpt-6.1-terra}}
+  - {model_name: sol, litellm_params: {model: chatgpt/gpt-6.2-sol}, model_info: {<<: *chatgpt500k, id: gpt-6.2-sol}}
+  - {model_name: astra, litellm_params: {model: chatgpt/gpt-6.2-astra}, model_info: {<<: *chatgpt272k, id: gpt-6.2-astra}}
+  - {model_name: luna, litellm_params: {model: chatgpt/gpt-6-luna}, model_info: {<<: *chatgpt272k, id: gpt-6-luna}}
 
 router_settings:
   num_retries: 0               # the next model is a better second try than the same one
