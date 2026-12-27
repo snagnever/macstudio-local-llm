@@ -95,6 +95,8 @@ uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
   of another campaign. It may read the `results/` of another campaign.
 - **A new campaign on the rig uses [tools/bench/](tools/bench/README.md)** for the server, the queue, the memory samples and
   the speed probe. Its README tells how to write the arms.
+- **Give each phase of the queue a title** (`#: <phase> | <title>`), and keep the output paths of `with_server.py`. The run index,
+  `logs/state.json`, then shows what the campaign does and where its data is, with no code of the campaign.
 - **Promote on the second use.** When a second campaign needs a script, move the mechanism to `tools/` with its tests,
   in the same PR. The arms and the settings stay in each campaign. Do not copy the script.
 - **Record the version.** A campaign records the commit of the shared tools that it ran; `tools/bench/with_server.py` does it. To reproduce a closed campaign,
