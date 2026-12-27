@@ -143,7 +143,7 @@ Regras:
 
 | Campo | Valores |
 | --- | --- |
-| `activity.kind` | `check` (guard e servidor em uso), `cooldown` (espera do `idle`), `gap` (pausa entre passos), `step`, `stopped`, `done` |
+| `activity.kind` | `check` (guard e servidor em uso), `cooldown` (espera do `idle`), `gap` (pausa entre passos), `paused` (`rig pause`: uma pessoa usa o rig), `step`, `stopped`, `done` |
 | `activity.reason`, só em `stopped` | `held`, `server_running`, `idle_timeout`, `disk`, `swap`, `wired`, `stop_file`, `signal`, `error` |
 | `step.status` | `pending`, `running`, `ok` (código 0), `failed` (outro código), `interrupted` (um sinal encerrou a fila; o passo roda de novo) |
 | `step.stage`, escrito pelo `with_server.py` | `wait_memory`, `load`, `ready_check`, `measure`, `stop_server`, `null` no fim |

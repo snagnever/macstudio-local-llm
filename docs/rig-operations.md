@@ -28,8 +28,10 @@ for all.
 | `rig unload` | stop the model of the panel |
 | `rig hold <campaign>` | reserve the rig for a campaign: stop the model of the panel and lock the panel |
 | `rig release <campaign>` | end the reservation and unlock the panel. It loads no model |
+| `rig pause [--now]` | lend the rig of the running campaign to a person ([below](#use-the-rig-during-a-campaign)) |
+| `rig resume` | give the rig back to that campaign |
 
-- `load`, `unload` and `hold` ask before they stop a running model. `--yes` answers that question.
+- `load`, `unload`, `hold` and `resume` ask before they stop a running model. `--yes` answers that question.
 - `load` and `unload` refuse to act, also with `--yes`, while a campaign holds the rig or runs, or while a model server runs that
   the panel did not start.
 - `hold` refuses while another campaign holds the rig or runs. `release` needs the name of the campaign that holds it, and refuses
@@ -42,6 +44,21 @@ for all.
   `ln -s "$PWD/tools/scripts/rig.py" ~/.local/bin/rig`
 - On the rig, a shell that is not a login shell does not have `~/.local/bin` in its `PATH`. Write `~/.local/bin/rig` there.
 - A worktree from before 2026-12-27 can have a `rig.py` that does not know the hold. Use the link and not that copy.
+
+## Use the rig during a campaign
+
+1. `rig pause` asks the queue to wait after its current line, and it returns when the queue waits. This can take as long as the
+   line, for example more than an hour for a quality test. `rig pause --now` interrupts the line in some seconds.
+2. Load a model with `rig load <slot>` or in the model panel, and use it. No other campaign can start in this time.
+3. `rig resume` stops your model, locks the panel, and the queue goes on. The GPU cools down first, as before a phase.
+
+- **An interrupted line runs again from its start.** A quality test with `bench2.py --resume` keeps its answers and loses only the
+  question in progress ([how to write the arm](../tools/bench/README.md#a-quality-test-that-can-be-interrupted)).
+- **To cancel,** run `rig resume` before the queue waits. Ctrl-C ends only the command, not the request.
+- **After a restart of the Mac** the queue does not run any more. `rig resume` then shows the command that starts it again.
+- **The embedding service** can be off during a campaign. If you start it, stop it before `rig resume`.
+- **A queue from before 2026-12-28 cannot pause,** and the command says so. The file `logs/STOP` of the campaign stops it after its
+  line. Remove the file and start the queue again to continue.
 
 ## Services and ports
 

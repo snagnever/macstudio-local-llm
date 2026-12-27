@@ -16,6 +16,7 @@ Usage:
   python3 bench2.py math --examples 100 --only 4,13,15,26   # rerun specific questions
   python3 bench2.py gpqa --examples 100 --model google/gemma-4-26b-a4b
   python3 bench2.py livecodebench --examples 50 --lcb-version release_v6
+  python3 bench2.py gpqa --examples 50 --out-dir DIR --resume   # go on after an interruption
 
 Benchmarks: mmlu, math, humaneval, gpqa, drop, livecodebench
 """
@@ -798,9 +799,55 @@ def grade(benchmark, question, response_text, finish_reason):
 
     return None, None, 'ungraded'
 
+# ---- Resume ----
+
+class OtherSettings(Exception):
+    pass
+
+
+def check_same_run(rows, questions, max_tokens):
+    """The answers of one file must have one set of settings and one set of questions."""
+    asked = {q['question_num']: q for q in questions}
+    now = {'max_tokens_sent': max_tokens, 'temperature': TEMPERATURE, 'reasoning_effort': REASONING_EFFORT,
+           'sampling': SAMPLING, 'question_of': len(questions)}
+    for row in rows:
+        q = asked.get(row['question_num'], {})
+        want = {**now, 'dataset_idx': q.get('dataset_idx'), 'lcb_version': q.get('lcb_version')}
+        for key, value in want.items():
+            if row.get(key) != value:
+                raise OtherSettings(f"question {row['question_num']} has other settings: {key} is {row.get(key)!r} there "
+                                    f"and {value!r} now")
+
+
+def lost(row):
+    """The answer did not come, for example because the server ended. A timeout is a result of the model."""
+    return bool(row.get('error')) and 'timed out' not in row['error']
+
+
+def earlier_run(log_file, questions, max_tokens):
+    """The answers of an interrupted run. The other lines move to <log>.retried, and their questions are asked again."""
+    rows, again = [], []
+    for line in log_file.read_text().splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:      # the process ended while it wrote this line
+            again.append(line)
+            continue
+        rows.append((row, line))
+    check_same_run([row for row, _ in rows], questions, max_tokens)
+    again += [line for row, line in rows if lost(row)]
+    rows = [(row, line) for row, line in rows if not lost(row)]
+    if again:
+        with open(f"{log_file}.retried", 'a') as f:
+            f.writelines(line + '\n' for line in again)
+        part = Path(f"{log_file}.part")
+        part.write_text(''.join(line + '\n' for _, line in rows))
+        part.replace(log_file)
+    return [row for row, _ in rows]
+
 # ---- Main runner ----
 
-def run_benchmark(benchmark, questions, model_id, only_questions=None, max_tokens=MAX_TOKENS):
+def run_benchmark(benchmark, questions, model_id, only_questions=None, max_tokens=MAX_TOKENS, resume=False):
     """Run benchmark questions and log everything."""
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -822,8 +869,21 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
         print(f"Running {len(questions)} specific questions: {sorted(only_set)}")
 
     n = len(questions)
-    correct_count = 0
-    total_count = 0
+    earlier, resumed_at = [], None
+    logs = sorted(OUTPUT_DIR.glob(f"{benchmark}_{safe_model}_[0-9]*.jsonl")) if resume else []
+    if logs:
+        log_file, run_name = logs[-1], logs[-1].stem
+        summary_file = OUTPUT_DIR / f"{run_name}_summary.json"
+        earlier = earlier_run(log_file, questions, max_tokens)
+        if summary_file.exists() and len(earlier) == n:
+            print(f"{run_name} is finished: {summary_file}. To repeat it, use another --out-dir or no --resume")
+            summary = json.loads(summary_file.read_text())
+            return summary['score'], summary
+        resumed_at = datetime.now().isoformat()
+        print(f"Resume: {len(earlier)} of {n} questions have an answer in {log_file}")
+    answered = {row['question_num'] for row in earlier}
+    correct_count = sum(row['correct'] is True for row in earlier)
+    total_count = len(earlier)
 
     print(f"\n{'='*110}")
     print(f"BENCHMARK: {benchmark.upper()} | Model: {model_id} | Questions: {n}")
@@ -841,9 +901,11 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
 
     start_time = time.time()
 
-    with open(log_file, 'w') as logf:
+    with open(log_file, 'a' if earlier else 'w') as logf:
         for qi, q in enumerate(questions):
             qnum = q['question_num']
+            if qnum in answered:
+                continue
 
             # Get system state before question
             state = get_system_state()
@@ -919,6 +981,7 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
                 # Raw response (full — for audit and re-grading)
                 'raw_response': r['content'] if r['content'] else '',
                 'error': r['error'],
+                'resumed_at': resumed_at,   # the start of the process that asked, when it is not the first one of this run
             }
 
             # Write to log file
@@ -952,7 +1015,7 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
                   f"score: {score_so_far:.0f}%")
             sys.stdout.flush()
 
-    elapsed_total = time.time() - start_time
+    elapsed_total = time.time() - start_time + sum(row['elapsed_s'] for row in earlier)
     score = correct_count / total_count if total_count > 0 else 0
     truncated = sum(1 for q in open(log_file) if '"finish_reason": "length"' in q)
     final_state = get_system_state()
@@ -986,6 +1049,7 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
         'timestamp_end': datetime.now().isoformat(),
         'log_file': str(log_file),
         'only_questions': only_questions,
+        'resumed_at': sorted({at for at in [resumed_at, *(row.get('resumed_at') for row in earlier)] if at}),
         'questions_run': [q['question_num'] for q in questions],
     }
     with open(summary_file, 'w') as f:
@@ -1025,6 +1089,9 @@ if __name__ == '__main__':
                         help="Run the graded programs without sandbox-exec (no isolation from the network and the home directory)")
     parser.add_argument("--out-dir", type=Path, default=OUTPUT_DIR,
                         help="Folder of the results, for example bench/<campaign>/results (default: benchmarks/runs of this runner)")
+    parser.add_argument("--resume", action="store_true",
+                        help="Go on with the newest run of this benchmark and model in --out-dir: ask only the questions that "
+                             "have no answer there. Exit 64 when it has other settings or questions")
     args = parser.parse_args()
     OUTPUT_DIR = args.out_dir
     SANDBOX_ENABLED = not args.no_sandbox
@@ -1089,7 +1156,11 @@ if __name__ == '__main__':
         print(f"  WARNING: Warmup response doesn't contain '4': '{wr['content'][:50]}'")
 
     # Run
-    score, summary = run_benchmark(
-        args.benchmark, questions, model_id,
-        only_questions=only, max_tokens=args.max_tokens
-    )
+    try:
+        score, summary = run_benchmark(
+            args.benchmark, questions, model_id,
+            only_questions=only, max_tokens=args.max_tokens, resume=args.resume
+        )
+    except OtherSettings as error:
+        print(f"bench2: {error}. Use another --out-dir", file=sys.stderr)
+        sys.exit(64)

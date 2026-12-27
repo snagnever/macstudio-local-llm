@@ -256,8 +256,10 @@ and a change of model.
   request to its model. This holds for a quality run too, because its records have times. To read a file is fine.
 - **Do not stop a model or a process that you did not start.** Ask the user. The model that runs can be the daily driver or a
   part of a measurement.
-- **If you need the rig, ask the session that has it for a time.** It finishes its current measurement, pauses its queue and says
-  that the rig is free. It starts nothing until you give the rig back.
+- **When the user wants the rig during a campaign, run `rig pause`.** The queue waits after its current line, keeps the hold and
+  unlocks the panel. Tell the user how long the line can take. `--now` interrupts the line, which runs again later: ask first.
+  Run `rig resume` only when the user says that they finished ([how it works](docs/rig-operations.md#use-the-rig-during-a-campaign)).
+  Do not pause a campaign for your own work: ask its session or the user.
 - **Give the rig back as you found it:** the same slot on the same port and no other model. Say the new process number, because a
   campaign that compares runs must record the change.
 - **Before a campaign:** `rig hold <campaign>`. It stops the model of the panel, locks the panel and reserves
