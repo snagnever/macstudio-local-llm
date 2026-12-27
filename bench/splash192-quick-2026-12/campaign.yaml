@@ -1,19 +1,18 @@
 id: splash192-quick-2026-12
 title: Splash 1.9.2 with the Flash-Next driver (Swift 1.5), and the speed of the official slots
-status: approved
+status: running
 track: flash-next
 topics:
 - engine
 - speed
 - concurrency
 created: '2026-12-26'
-started: null
+started: '2026-12-26'
 finished: null
 question: Does Splash 1.9.2 keep the turn time, the decode speed, the memory and the two-session behavior that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table) has on Splash 1.8.2? How fast are the official slots that have no speed record?
 verdict: ''
-waiting_for:
-- install
-next_step: The Claude session on the rig installs Splash 1.9.2 and runs the smoke queue, part A and part C.
+waiting_for: []
+next_step: null
 models: [qwen3.8-flash-next, swift-1.5-flash-next, kvark-sparkle-2.1-35b-a3b, qwen4-35b-a3b-heretic-v3]
 runtimes: [splash-1.8.2, splash-1.9.2]
 machine: rig
