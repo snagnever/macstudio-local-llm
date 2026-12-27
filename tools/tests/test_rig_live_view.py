@@ -3,6 +3,7 @@ import copy
 import json
 import re
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -236,6 +237,7 @@ def test_a_request_that_is_open_at_the_end_of_the_step_gets_its_end(campaign):
     campaign.state.end_step("b1", 0)
     last = reader.View().snapshot()["step"]["requests"][-1]
     assert last["end"] and (last["cached"], last["points"][-1][2]) == (256640, 1163)
+    assert reader.View().snapshot()["step"]["short_requests"] == 79
 
 
 def test_the_memory_of_the_engine_replaces_a_missing_file(campaign):
@@ -326,3 +328,25 @@ def test_a_file_outside_the_campaign_is_not_read(campaign, tmp_path):
     (tmp_path / "outside.jsonl").write_text(json.dumps(SAMPLES[0]) + "\n")
     campaign.step(files={"engine_status": "../outside.jsonl"})
     assert reader.View().snapshot()["step"]["speed"] == []
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_the_page_applies_the_updates_as_the_reference_does(campaign, tmp_path):
+    campaign.step()
+    view = reader.View()
+    data = json.loads(json.dumps(view.snapshot()))
+    events = [["snapshot", data]]
+    for i in range(0, len(SAMPLES), 20):
+        campaign.add("engine_status", *SAMPLES[i:i + 20])
+        campaign.add("records", RECORDS[i // 30])
+        kind, change = json.loads(json.dumps(view.poll()))
+        events.append([kind, change])
+        data = applied(data, kind, change)
+    page = (TOOLS / "scripts/rig-live/index.html").read_text()
+    store = re.search(r"^const store = \{.*?^\};$", page, re.S | re.M).group()
+    (tmp_path / "events.json").write_text(json.dumps(events))
+    (tmp_path / "run.js").write_text(store + """
+for (const [kind, data] of JSON.parse(require('fs').readFileSync(process.argv[2]))) kind === 'snapshot' ? store.put(data) : store.apply(data);
+console.log(JSON.stringify(store.data));""")
+    done = subprocess.run(["node", str(tmp_path / "run.js"), str(tmp_path / "events.json")], capture_output=True, text=True, check=True)
+    assert json.loads(done.stdout) == data

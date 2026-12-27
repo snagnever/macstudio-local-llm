@@ -274,6 +274,7 @@ class Engine:
     def finish(self, t: float) -> None:
         """The step ended, and no later sample says how the open requests ended."""
         if self.last:
+            self.finished += len(self.open)  # no counter has them
             for key in list(self.open):
                 self.end(key, self.last["t"], max(self.last["t"], t), True)
 
