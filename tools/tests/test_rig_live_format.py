@@ -131,8 +131,9 @@ def test_a_strange_text_does_not_stop_the_page(text):
 def test_the_library_is_the_recorded_file():
     recorded = re.search(r"`temml.min.js` \| .*?SHA-256 `([0-9a-f]{64})`", (LIVE / "README.md").read_text())
     assert recorded and hashlib.sha256((LIVE / "temml.min.js").read_bytes()).hexdigest() == recorded[1]
-    code = (f"{(LIVE / 'temml.min.js').read_text()}\nconst show = tex => temml.renderToString(tex, {{throwOnError: true, trust: false}});"
+    code = ("const temml = new Function(`${require('fs').readFileSync(process.argv[1], 'utf8')}\\nreturn temml;`)();"
+            "const show = tex => temml.renderToString(tex, {throwOnError: true, trust: false});"
             "console.log(show('\\\\frac{1}{2}')); for (const tex of ['\\\\href{javascript:alert(1)}{x}', '\\\\includegraphics{http://x.example/a.png}'])"
             "try { console.log('BAD', show(tex)); } catch { console.log('refused'); }")
-    done = subprocess.run(["node", "-e", code], capture_output=True, text=True, timeout=30)
+    done = subprocess.run(["node", "-e", code, str(LIVE / "temml.min.js")], capture_output=True, text=True, timeout=30)
     assert "<mfrac>" in done.stdout and done.stdout.count("refused") == 2 and "BAD" not in done.stdout, done.stdout + done.stderr
