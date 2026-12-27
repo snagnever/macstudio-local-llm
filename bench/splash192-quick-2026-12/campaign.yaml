@@ -103,7 +103,8 @@ links:
   reports:
   - splash192-drivers-2026-12.html
   demos: []
-  prs: []
+  prs:
+  - 184
   branch: bench/splash192-quick-2026-12
   references:
   - research/rig-stack-updates-20261226.md
