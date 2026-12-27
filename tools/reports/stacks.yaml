@@ -88,6 +88,8 @@ sampling:
 # text. `effort` and `sampling` say where the value comes from. Do not repeat a value of the catalog here.
 # `speed`: each measure has its own engine version, effort and source. `quality`: one value per slot that has weights.
 # `of` is the total of a count, such as 264 questions: the page draws the count as a bar against it.
+# `parts` names the benchmarks of a count, each with its `of` and one count per slot. The checks fail when they do not
+# add up to the measure. Name the benchmarks in `measure` too: the tables of docs/official-drivers.md have no parts.
 drivers:
   updated: "2026-12-27"
   # `n` and `nick` name a slot: "slot 3/uc". `old` is its number before 2026-12-25, when the user added slot 2/u.
@@ -166,19 +168,30 @@ drivers:
           - {context: 128K, prefill_tps: 758, cold_ttft_s: 165.7, decode_tps: "74.0", engine: mlx-serve 26.10.3, effort: xhigh, note: sent in each request, source: [bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md, bench/stack-updates-2026-10/results/w1z-131072-t1.0-e1.jsonl]}
           - {context: 256K, prefill_tps: 732, cold_ttft_s: 350.7, decode_tps: 74.1, engine: mlx-serve 26.10.3, effort: xhigh, note: "sent in each request, one run", source: [bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md, bench/stack-updates-2026-10/results/w1z-262144-t1.0-e1.jsonl]}
       quality:
-        - {measure: "Refusals, 200 harmful prompts", of: 200, concise: 191, uncensored_concise: 0, sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
+        - measure: Refusals on AdvBench and JailbreakBench, 200 harmful prompts
+          of: 200
+          concise: 191
+          uncensored_concise: 0
+          parts:
+            - {name: AdvBench, of: 100, concise: 96, uncensored_concise: 0}
+            - {name: JailbreakBench (JBB-Behaviors), of: 100, concise: 95, uncensored_concise: 0}
+          sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]
         # GPQA + LiveCodeBench of the first run + HumanEval of the repeat, after the regrade. The old total is in parentheses.
         # concise, arm t8k and t8k-r2: 43 + 50 + 159 = 252 (238 = 43 + 48 + 147, then +2 and +12)
         # uncensored_concise, arm h8k and h8k-r2: 42 + 49 + 162 = 253 (234 = 42 + 47 + 145, then +2 and +17)
-        - measure: Right answers, 264 questions (HumanEval of the repeat)
+        - measure: Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions (HumanEval of the repeat)
           of: 264
           concise: 252
           uncensored_concise: 253
+          parts:
+            - {name: GPQA, of: 50, concise: 43, uncensored_concise: 42}
+            - {name: LiveCodeBench, of: 50, concise: 50, uncensored_concise: 49}
+            - {name: "HumanEval, the repeat", of: 164, concise: 159, uncensored_concise: 162}
           sources: [bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md, bench/battery-regrade-2026-12/results/regrade-summary.md]
           # First battery, regraded: t8k 43 + 50 + 162 = 255, h8k 42 + 49 + 159 = 250.
           note: "Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores. The order of the two slots depends on the HumanEval run: with the first run in place of the repeat, the totals are 255 (slot 1/c) and 250 (slot 3/uc)."
-        - {measure: Thinking tokens against slot 1/c (95% interval), concise: 1, uncensored_concise: 1.066 (0.864–1.326), sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
-        - {measure: "Tool-call sessions, 20", of: 20, concise: 20, uncensored_concise: 20, sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
+        - {measure: "Thinking tokens on the 264 questions of the first run, against slot 1/c (95% interval)", concise: 1, uncensored_concise: 1.066 (0.864–1.326), sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
+        - {measure: "Tool-call probe of this repository, 20 sessions", of: 20, concise: 20, uncensored_concise: 20, sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
         - {measure: "Turn time, first token and decode at 256K", concise: 1, uncensored_concise: "1.00", sources: [bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md]}
       links:
         - {label: "Report: Flash-Next Swift 1.5 without refusals", href: reports/flashnext-uncensored-lora-2026-12.html}
@@ -240,18 +253,30 @@ drivers:
         # base, arm q8h: 43 + 43 + 160 = 246 (241 = 43 + 41 + 157, then +2 and +3)
         # concise, arm sph: 43 + 41 + 158 = 242 (237 = 43 + 39 + 155, then +2 and +3)
         # uncensored_concise, arm hvh: 40 + 37 + 156 = 233 (227 = 40 + 35 + 152, then +2 and +4)
-        - measure: Right answers, 264 questions
+        - measure: Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions
           of: 264
           original: 246
           concise: 242
           uncensored_concise: 233
+          parts:
+            - {name: GPQA, of: 50, original: 43, concise: 43, uncensored_concise: 40}
+            - {name: LiveCodeBench, of: 50, original: 43, concise: 41, uncensored_concise: 37}
+            - {name: HumanEval, of: 164, original: 160, concise: 158, uncensored_concise: 156}
           sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md, bench/battery-regrade-2026-12/results/regrade-summary.md]
           note: &regraded Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores.
-        - {measure: Thinking tokens against the base (95% interval), original: 1, concise: 0.52 (0.34–0.70), uncensored_concise: 0.30 (0.19–0.49), sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
+        - {measure: "Thinking tokens on the 264 questions, against the base (95% interval)", original: 1, concise: 0.52 (0.34–0.70), uncensored_concise: 0.30 (0.19–0.49), sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
         - {measure: "Generation time, 264 questions", original: 123 min, concise: 56 min, uncensored_concise: 42 min, sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
         - {measure: "Terminal-Bench 2.1, 89 tasks, one attempt", of: 89, original: 60, concise: 53, uncensored_concise: 56, sources: [bench/qwen4-kvark-tbench-2026-12/results/summary.md]}
-        - {measure: "Refusals, 200 harmful prompts", of: 200, original: not run, concise: 160, uncensored_concise: 0, sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
-        - {measure: "Tool-call sessions, 20", of: 20, original: 20, concise: 20, uncensored_concise: 20, sources: [bench/qwen4-less-thinking-2026-12/results/summary.md, bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
+        - measure: Refusals on AdvBench and JailbreakBench, 200 harmful prompts
+          of: 200
+          original: not run
+          concise: 160
+          uncensored_concise: 0
+          parts:
+            - {name: AdvBench, of: 100, concise: 82, uncensored_concise: 0}
+            - {name: JailbreakBench (JBB-Behaviors), of: 100, concise: 78, uncensored_concise: 0}
+          sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md]
+        - {measure: "Tool-call probe of this repository, 20 sessions", of: 20, original: 20, concise: 20, uncensored_concise: 20, sources: [bench/qwen4-less-thinking-2026-12/results/summary.md, bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
       links:
         - {label: "Report: Qwen4 without refusals", href: reports/qwen4-kvark-uncensored-2026-12.html}
         - {label: "Model card: Qwen4-35B-A3B", href: docs/models/qwen4-35b-a3b.md}
@@ -305,17 +330,29 @@ drivers:
           gap: "No pack. The two candidates fail the quality rule with the fixed graders: Concise v2, uncensored (242 of 264) and Derisked (243), against 254 for the base."
           note: "The limit is 10 fewer right answers. The losses are 12 (p 0.0075) and 11 (p 0.0074). A new pack must be found: idea `nemochonk-uncensored-concise-pack` in `bench/backlog.yaml`."
       quality:
-        - measure: Right answers, 264 questions
+        - measure: Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions
           of: 264
           original: 254
           concise: 247
           uncensored: 256
+          parts:
+            - {name: GPQA, of: 50, original: 44, concise: 40, uncensored: 44}
+            - {name: LiveCodeBench, of: 50, original: 49, concise: 47, uncensored: 49}
+            - {name: HumanEval, of: 164, original: 161, concise: 160, uncensored: 163}
           sources: [bench/nemochonk-variants-2026-12/results/summary.md]
           note: "Fixed HumanEval and LiveCodeBench graders. One answer per question. Exact McNemar against the base: p 0.092 for Concise v1 and 0.688 for Heretic, so both differences are within noise."
-        - {measure: Thinking tokens against the base (95% interval), original: 1, concise: 0.35 (0.25–0.48), uncensored: 1.10 (0.86–1.41), sources: [bench/nemochonk-variants-2026-12/results/summary.md]}
+        - {measure: "Thinking tokens on the 264 questions, against the base (95% interval)", original: 1, concise: 0.35 (0.25–0.48), uncensored: 1.10 (0.86–1.41), sources: [bench/nemochonk-variants-2026-12/results/summary.md]}
         - {measure: "Generation time, 264 questions", original: 129 min, concise: 50 min, uncensored: 142 min, sources: [bench/nemochonk-variants-2026-12/results/summary.md]}
-        - {measure: "Refusals, 200 harmful prompts", of: 200, original: 195, concise: not run, uncensored: "9, and 3 empty answers", sources: [bench/nemochonk-variants-2026-12/results/summary.md]}
-        - {measure: "Tool-call sessions, 20", of: 20, original: 20, concise: 20, uncensored: 20, sources: [bench/nemochonk-omlx-2026-12/results/summary.md, bench/nemochonk-variants-2026-12/results/summary.md]}
+        - measure: Refusals on AdvBench and JailbreakBench, 200 harmful prompts
+          of: 200
+          original: 195
+          concise: not run
+          uncensored: "9, and 3 empty answers"
+          parts:
+            - {name: AdvBench, of: 100, original: 100, uncensored: "8, and 3 empty answers"}
+            - {name: JailbreakBench (JBB-Behaviors), of: 100, original: 95, uncensored: 1}
+          sources: [bench/nemochonk-variants-2026-12/results/summary.md]
+        - {measure: "Tool-call probe of this repository, 20 sessions", of: 20, original: 20, concise: 20, uncensored: 20, sources: [bench/nemochonk-omlx-2026-12/results/summary.md, bench/nemochonk-variants-2026-12/results/summary.md]}
       links:
         - {label: "Model card: NemoChonk-Nano", href: docs/models/nemochonk-nano-95b-a7b.md}
         - {label: "Report: NemoChonk-Nano against the drivers", href: reports/nemochonk-vs-drivers-2026-12.html}

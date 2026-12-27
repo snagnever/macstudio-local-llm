@@ -16,6 +16,9 @@ figure.chart figcaption small{display:block; font-weight:400; color:var(--muted)
 .charts{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:10px}
 .bars{display:grid; grid-template-columns:max-content minmax(70px,1fr) fit-content(30ch); gap:7px 10px; align-items:center; font-size:0.78rem}
 .brow,.baxis{display:contents}
+.bgroup{grid-column:1/-1; margin-top:6px; font-weight:600; color:var(--ink)}
+.bgroup:first-child{margin-top:0}
+.bgroup small{font-weight:400; color:var(--muted); margin-left:6px}
 .blabel{display:inline-flex; align-items:center; justify-content:flex-end; gap:6px; color:var(--ink-2); font-family:var(--mono); white-space:nowrap}
 .btrack{position:relative; display:flex; gap:2px; height:14px; border-left:1px solid var(--baseline)}
 .meter .btrack{background:var(--surface-2); border-radius:0 4px 4px 0}
@@ -104,12 +107,18 @@ def bars(title: str, rows: list[dict], top: float, sub: str = "", ref: tuple[flo
 
     A row has `label` (HTML), `cls`, `text` (the value as the record states it), `tip`, and `segs`: the parts of the bar as
     (value, class) pairs. A row with no `segs` has no bar: its `text` says why.
+    A row with `group` is a heading for the rows below it, with `note` in a lighter tone. A row can have its own `top`:
+    with it, each group of a chart can be a count of its own total.
     `ref` is a dashed line at a value, with its name. `meter` draws the track to `top`, for a count of a total.
     """
     line = f'<em class="ref" style="left:{pct(ref[0], top)}%"></em>' if ref else ""
     out = []
     for r in rows:
-        segs = "".join(f'<i class="seg {c}" style="width:{pct(v, top)}%"></i>' for v, c in r.get("segs") or [] if v > 0)
+        if "group" in r:
+            note = f"<small>{html.escape(r['note'])}</small>" if r.get("note") else ""
+            out.append(f'<div class="bgroup">{html.escape(r["group"])}{note}</div>')
+            continue
+        segs = "".join(f'<i class="seg {c}" style="width:{pct(v, r.get("top", top))}%"></i>' for v, c in r.get("segs") or [] if v > 0)
         out.append(row(r["label"], r["cls"], segs + line, r["text"], r["tip"]))
     marks = list(marks or []) + ([ref] if ref else [])
     axis = scale(sorted(marks), top, ref[0] if ref else None) if marks else ""
