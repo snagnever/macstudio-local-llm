@@ -74,7 +74,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <main>
 <header>
 <h1>Splash 1.9.2 reads long prompts 16% sooner, and the drivers now run on it</h1>
-<p class="lead">I tested Splash 1.9.2 against 1.8.2 with the two model families that run on it: Flash-Next Swift 1.5 (the daily driver) and Qwen4-35B-A3B. <b>Both start a long session sooner, and no speed, memory, tool-call or image check failed. The five Splash slots run 1.9.2 since 27 December. Answer quality on 1.9.2 is not measured.</b></p>
+<p class="lead">I tested Splash 1.9.2 against 1.8.2 with the two model families that run on it: Flash-Next Swift 1.5 (the daily driver) and Qwen4-35B-A3B. <b>Both start a long session sooner, and no speed, memory, tool-call or image check failed. The five Splash slots run 1.9.2 since 27 December. A later test of 264 questions found no loss of answer quality on Flash-Next beyond noise: 252 right against 255.</b></p>
 </header><!-- effort:start (tools/reports/stack.py) -->
 <p class="model-effort"><b>Thinking effort:</b> Flash-Next ran at <code>xhigh</code> and Qwen4 at <code>high</code>, the default of each launcher. <a href="#model-stack">Full stack</a></p>
 <!-- effort:end -->
@@ -180,9 +180,23 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 </section>
 
 <section>
+<h2>The Flash-Next driver shows no quality loss beyond noise</h2>
+<p>Flash-Next Swift 1.5 (slot 1/c, effort <code>xhigh</code>) answered on Splash 1.9.2 the 264 questions that it had answered on 1.8.2 on 17 December. The limits were fixed before the run: at most 5 fewer right answers in total and 3 fewer in one test. <b>The result passes, and GPQA is exactly at its limit.</b></p>
+<div class="scroll"><table class="num">
+<thead><tr><th>Test</th><th>Splash 1.8.2</th><th>Splash 1.9.2</th><th>Lost</th><th>Won</th><th>p (McNemar)</th><th>Reading</th></tr></thead>
+<tbody>
+<tr><td>GPQA Diamond, 50 questions</td><td>43</td><td>40</td><td>5</td><td>2</td><td>0.45</td><td>within noise</td></tr>
+<tr><td>LiveCodeBench v6, 50 questions</td><td>50</td><td>49</td><td>1</td><td>0</td><td>1.00</td><td>not enough data</td></tr>
+<tr><td>HumanEval, 164 questions</td><td>162</td><td>163</td><td>1</td><td>2</td><td>1.00</td><td>not enough data</td></tr>
+<tr><td><b>Total, 264 questions</b></td><td><b>255</b></td><td><b>252</b></td><td>7</td><td>4</td><td>0.55</td><td>within noise</td></tr>
+</tbody></table></div>
+<p>The answers have 0.90 times the output tokens (95% interval 0.70 to 1.13, within noise), and no answer reached the token limit. This does not prove that the two versions are equal. LiveCodeBench and HumanEval are almost at their maximum, so they show a break and not a small loss. Each version has one run, 10 days apart. Two runs of the driver on 1.8.2 gave 162 and 159 on HumanEval.</p>
+</section>
+
+<section>
 <h2>What these tests do not cover</h2>
 <ul>
-<li><b>Answer quality on Splash 1.9.2.</b> The release notes say that answers can differ from the previous version. No quality battery ran. The quality scores of the drivers come from Splash 1.8.2.</li>
+<li><b>Answer quality of Qwen4 and of Flash-Next 3/uc on Splash 1.9.2.</b> The release notes say that answers can differ from the previous version. The quality scores of these slots come from Splash 1.8.2.</li>
 <li><b>Qwen4 at 32K and 256K on Splash 1.9.2,</b> and the speed of Qwen4 0/o on that version.</li>
 <li><b>More than two sessions,</b> two sessions above 128K, 512K, 1M and a long agent load.</li>
 <li><b>Noise at 256K on Flash-Next and between starts with two sessions.</b> Each version has one start there.</li>

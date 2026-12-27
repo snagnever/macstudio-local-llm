@@ -86,7 +86,8 @@ at 3.05 bits. These are *vendor* claims, recorded in the
 [plan](../../bench/flashnext-lora-uncensored-2026-12/plan.md), and this rig did not verify them.
 
 **On Splash 1.9.2 (2026-12-27),** with 3 starts at each context: 124.1 tok/s and 5.3 s per T_turno at 32K, and 127.4 tok/s
-and 5.3 s at 128K. Every difference from slot 1/c is within noise. Refusals, quality and 256K are not measured on 1.9.2.
+and 5.3 s at 128K. Every difference from slot 1/c is within noise. Refusals, quality and 256K of this
+slot are not measured on 1.9.2. The quality check of that release covers slot 1/c only.
 Source: [`splash192-quick-2026-12`](../../bench/splash192-quick-2026-12/results/summary.md).
 
 ## Images

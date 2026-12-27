@@ -8,7 +8,7 @@
 - **Parte C: medida completa.** Os quatro slots têm agora velocidade nas faixas do plano, com 3 boots por faixa, sem erro e sem swap.
 - **Etapa 9: PASSA nos dois drivers.** Os 50 pedidos com imagem estão certos, e o Qwen4 1/c fica mais rápido na 1.9.2.
 - **Os cinco slots do Splash rodam a 1.9.2 desde 27/12**, por decisão do usuário. A 1.8.2 continua instalada para o rollback.
-- **A qualidade das respostas não foi medida na 1.9.2** (ideia `splash192-quality` do backlog). Se ela falhar, os slots voltam para a 1.8.2, e os números da 1.9.2 não valem para eles.
+- **Esta campanha não mediu a qualidade das respostas.** A [splash192-quality-2026-12](../../splash192-quality-2026-12/results/summary.md) mediu depois o Flash-Next 1/c na 1.9.2: PASS, 252 contra 255 de 264, dentro do ruído. Os outros slots continuam sem essa medida.
 
 ## Parte A: Flash-Next Swift 1.5 no Splash 1.8.2 e no 1.9.2
 
@@ -128,7 +128,7 @@ Um pedido curto à porta 8585 e um à 8589 responderam em 2026-12-27 às 03:31. 
 - **Qwen4 a 32K e 256K na 1.9.2**, e a velocidade do slot Qwen4 0/o na 1.8.2 e na 1.9.2 (ideia `qwen4-original-splash19` do backlog).
 - **Mais de duas sessões**, e duas sessões acima de 128K.
 
-Próximo teste, se o usuário aprovar: ideia `splash192-quality` do backlog.
+Próximo teste: campanha [splash192-quality-2026-12](../../splash192-quality-2026-12/plan.md).
 
 Detalhes: [pré-voo](etapa0-preflight.md), [smoke](etapa1-smoke.md), [parte A](part-a.md), [parte C](part-c.md).
 

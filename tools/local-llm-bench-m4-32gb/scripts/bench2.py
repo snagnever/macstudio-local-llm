@@ -443,10 +443,11 @@ LCB_VERSION_FILES = {
     "release_v6": ["test.jsonl", "test2.jsonl", "test3.jsonl", "test4.jsonl", "test5.jsonl", "test6.jsonl"],
 }
 
-def load_livecodebench_questions(n, version="release_v6"):
+def load_livecodebench_questions(n, version="release_v6", difficulty=None):
     """Load LiveCodeBench code-generation problems. `version` is one of
     release_v1..release_v6 (rolling time windows). v6 covers problems through
     ~April 2025 — the contamination-resistant choice for current models.
+    `difficulty` (easy, medium or hard) samples from the problems of that level only.
 
     Loads JSONL shards directly from the HF Hub (the dataset uses a script-based
     loader that the modern `datasets` library no longer accepts)."""
@@ -465,8 +466,9 @@ def load_livecodebench_questions(n, version="release_v6"):
                 line = line.strip()
                 if line:
                     rows.append(json.loads(line))
+    pool = [i for i, row in enumerate(rows) if difficulty in (None, row.get('difficulty'))]
     random.seed(SEED)
-    indices = random.sample(range(len(rows)), min(n, len(rows)))
+    indices = random.sample(pool, min(n, len(pool)))
     questions = []
     for i, idx in enumerate(indices):
         row = rows[idx]
@@ -957,7 +959,9 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
             state = get_system_state()
 
             # Send to API
+            wall_start = time.time()
             r = api_call(q['messages'], max_tokens=max_tokens, model=model_id, question=qnum)
+            wall_end = time.time()
             total_count += 1
 
             # Get system state after question
@@ -978,6 +982,8 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
                 'question_of': n,
                 'dataset_idx': q.get('dataset_idx'),
                 'timestamp': datetime.now().isoformat(),
+                'wall_start': wall_start,
+                'wall_end': wall_end,
                 # Question metadata
                 'level': q.get('level'),
                 'type': q.get('type'),
@@ -1125,6 +1131,9 @@ if __name__ == '__main__':
     parser.add_argument("--lcb-version", type=str, default="release_v6",
                         choices=["release_v1","release_v2","release_v3","release_v4","release_v5","release_v6"],
                         help="LiveCodeBench release window (default release_v6 — through ~Apr 2025)")
+    parser.add_argument("--lcb-difficulty", choices=["easy", "medium", "hard"], default=None,
+                        help="Sample LiveCodeBench problems of this level only. The standard set is --examples 100 "
+                             "--lcb-difficulty hard; its ids are in benchmarks/lcb-hard-100.json")
     parser.add_argument("--reasoning-effort", choices=["none", "low", "medium", "high", "xhigh"], default=None,
                         help="Send reasoning_effort in every request (default: omit, server default applies)")
     parser.add_argument("--temperature", type=float, default=TEMPERATURE)
@@ -1158,7 +1167,7 @@ if __name__ == '__main__':
     print(f"Loading {args.benchmark} dataset...")
     loader = LOADERS[args.benchmark]
     if args.benchmark == 'livecodebench':
-        questions = loader(args.examples, version=args.lcb_version)
+        questions = loader(args.examples, version=args.lcb_version, difficulty=args.lcb_difficulty)
         print(f"Loaded {len(questions)} questions (LiveCodeBench {args.lcb_version})")
     else:
         questions = loader(args.examples)

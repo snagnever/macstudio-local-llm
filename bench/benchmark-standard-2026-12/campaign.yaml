@@ -12,7 +12,7 @@ verdict: ''
 waiting_for:
 - scripts
 - install
-next_step: Add --lcb-difficulty hard to bench2.py and record the list of 100 problems. The DeepSWE pilot needs Pier, newer than 0.3.0.
+next_step: Write the arm script and decide.py. The filter --lcb-difficulty hard and the list of 100 problems exist. No arm has a full run of them. The DeepSWE pilot needs Pier, newer than 0.3.0.
 models: [qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b]
 runtimes: [splash-1.8.2]
 machine: rig

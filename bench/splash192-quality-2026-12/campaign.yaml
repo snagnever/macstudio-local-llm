@@ -1,0 +1,63 @@
+id: splash192-quality-2026-12
+title: Quality of Splash 1.9.2 with the Flash-Next driver (Swift 1.5)
+status: done
+track: flash-next
+topics:
+- engine
+- quality
+created: '2026-12-27'
+started: '2026-12-27'
+finished: '2026-12-27'
+compute_hours: 5.04
+tokens_out: 1045507
+tokens_in: 83858
+question: Does Splash 1.9.2 keep the right answers that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table, slot 1/c) gives on Splash 1.8.2, in the 264 questions of its recorded battery (HumanEval, GPQA, LiveCodeBench v6)?
+verdict: 'PASS: Splash 1.9.2 keeps the quality of the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table, slot 1/c, effort xhigh). It gives 252 right answers of 264 against 255 in the recorded battery on 1.8.2 (loses 7, wins 4, McNemar p = 0.55, within noise). GPQA has 40 against 43 of 50, exactly the limit of 3 fewer. No answer is cut, and the output tokens are 0.90x (95% 0.70 to 1.13). The slots stay on 1.9.2. The other slots have no quality measure on 1.9.2.'
+waiting_for: []
+next_step: null
+models: [qwen3.8-flash-next, swift-1.5-flash-next]
+runtimes: [splash-1.9.2]
+machine: rig
+metrics:
+- name: quality battery
+  value: 252
+  unit: of 264
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), xhigh, Splash 1.9.2, graders of 2026-12-23'
+- name: quality battery
+  value: 255
+  unit: of 264
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), xhigh, Splash 1.8.2, recorded on 2026-12-17, graders of 2026-12-23'
+- name: HumanEval
+  value: 163
+  unit: of 164
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), xhigh, Splash 1.9.2; 162 on 1.8.2'
+- name: LiveCodeBench v6
+  value: 49
+  unit: of 50
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), xhigh, Splash 1.9.2; 50 on 1.8.2'
+- name: thinking tokens ratio
+  value: 0.89
+  unit: x
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), xhigh, Splash 1.9.2 over 1.8.2, 95% 0.69 to 1.13'
+- name: peak wired memory
+  value: 87.6
+  unit: GB
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), xhigh, Splash 1.9.2, battery, text only'
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports:
+  - splash192-drivers-2026-12.html
+  demos: []
+  prs:
+  - 201
+  branch: bench/splash192-quality-2026-12
+  references:
+  - bench/splash192-quick-2026-12/results/summary.md
+  - bench/flashnext-ngram-q8-2026-12/results/summary.md
+  - bench/battery-regrade-2026-12/results/regrade-summary.md
+depends_on: [splash192-quick-2026-12, flashnext-ngram-q8-2026-12, battery-regrade-2026-12]
+superseded_by: null
+parts: []
+notes: 'Requested by the user on 2026-12-27. It replaces the backlog idea splash192-quality. Changed on 2026-12-27 by the user: the base is the recorded battery of the driver on Splash 1.8.2, and only 1.9.2 runs. The first design ran both versions on 100 hard LiveCodeBench problems; it stopped after 15 answers of 1.8.2, which do not count. The user paused GPQA after answer 21 to install the live page, and bench2.py --resume asked the other 29 questions with the same settings. HumanEval and LiveCodeBench are almost at their maximum, so they show a break and not a small loss. Each version has one run, so the noise of the battery is not measured here.'

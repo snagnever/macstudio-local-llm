@@ -1,0 +1,151 @@
+{
+ "verdict": "PASS",
+ "rules": {
+  "Right answers": "PASS",
+  "Cut answers": "PASS",
+  "Output tokens": "PASS"
+ },
+ "total": {
+  "questions": 264,
+  "left_out": 0,
+  "right_base": 255,
+  "right_cand": 252,
+  "lost": 7,
+  "won": 4,
+  "p": 0.548828125,
+  "answers": "within noise",
+  "reasoning_tokens": {
+   "base": 963216,
+   "cand": 860369,
+   "ratio": [
+    0.8932254032325044,
+    0.6906111709772543,
+    1.1282381472208967
+   ],
+   "word": "within noise"
+  },
+  "completion_tokens": {
+   "base": 997613,
+   "cand": 898516,
+   "ratio": [
+    0.9006658894781844,
+    0.7034050488172863,
+    1.1261218180164856
+   ],
+   "word": "within noise"
+  }
+ },
+ "suites": {
+  "humaneval": {
+   "questions": 164,
+   "left_out": 0,
+   "right_base": 162,
+   "right_cand": 163,
+   "lost": 1,
+   "won": 2,
+   "p": 1.0,
+   "answers": "not enough data",
+   "reasoning_tokens": {
+    "base": 119385,
+    "cand": 97855,
+    "ratio": [
+     0.8196590861498513,
+     0.5049920118215446,
+     1.4408269152817186
+    ],
+    "word": "within noise"
+   },
+   "completion_tokens": {
+    "base": 140251,
+    "cand": 120456,
+    "ratio": [
+     0.8588601863801327,
+     0.554990957611045,
+     1.3602007803347056
+    ],
+    "word": "within noise"
+   }
+  },
+  "gpqa": {
+   "questions": 50,
+   "left_out": 0,
+   "right_base": 43,
+   "right_cand": 40,
+   "lost": 5,
+   "won": 2,
+   "p": 0.453125,
+   "answers": "within noise",
+   "reasoning_tokens": {
+    "base": 536458,
+    "cand": 478992,
+    "ratio": [
+     0.8928788460606422,
+     0.558677948998027,
+     1.3132600156739442
+    ],
+    "word": "within noise"
+   },
+   "completion_tokens": {
+    "base": 536658,
+    "cand": 479192,
+    "ratio": [
+     0.8929187676322723,
+     0.5588375132647213,
+     1.3131126369942767
+    ],
+    "word": "within noise"
+   }
+  },
+  "livecodebench": {
+   "questions": 50,
+   "left_out": 0,
+   "right_base": 50,
+   "right_cand": 49,
+   "lost": 1,
+   "won": 0,
+   "p": 1.0,
+   "answers": "not enough data",
+   "reasoning_tokens": {
+    "base": 307373,
+    "cand": 283522,
+    "ratio": [
+     0.9224037244650636,
+     0.7682931734985318,
+     1.0535440451759395
+    ],
+    "word": "within noise"
+   },
+   "completion_tokens": {
+    "base": 320704,
+    "cand": 298868,
+    "ratio": [
+     0.9319122929554979,
+     0.7801042013801399,
+     1.0571992851431056
+    ],
+    "word": "within noise"
+   }
+  }
+ },
+ "cut": [
+  0,
+  0
+ ],
+ "differing": {
+  "lost": [
+   "gpqa 114",
+   "gpqa 129",
+   "gpqa 143",
+   "gpqa 71",
+   "gpqa 97",
+   "humaneval 145",
+   "livecodebench abc301_b"
+  ],
+  "won": [
+   "gpqa 107",
+   "gpqa 40",
+   "humaneval 102",
+   "humaneval 32"
+  ]
+ }
+}

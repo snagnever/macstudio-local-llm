@@ -12,7 +12,9 @@ This card covers two sets of weights. Each section and table row belongs to one 
 > built on the rig) on **Splash 1.9.2** with PLE `auto`, port 8585. Against 1.8.2 at 128K, 3 starts each, T_turno is 5.5 s
 > against 5.8 s (0.945×, likely real), the cold first token 133 s against 158 s (0.840×, likely real) and the decode is
 > within noise: [`bench/splash192-quick-2026-12/results/summary.md`](../../bench/splash192-quick-2026-12/results/summary.md).
-> **The quality battery, 512K, 1M and a long agent load are not measured on 1.9.2.**
+> The quality battery passes on 1.9.2: 252 against 255 of 264 on 1.8.2, with the same graders (loses 7, wins 4, p = 0.55,
+> within noise): [`bench/splash192-quality-2026-12/results/summary.md`](../../bench/splash192-quality-2026-12/results/summary.md).
+> **512K, 1M and a long agent load are not measured on 1.9.2.**
 > The previous release was 1.8.2 (2026-12-17 to 2026-12-27). On 1.8.2 at 256K the driver takes 5.6 s per T_turno against
 > 5.9 s with the `IQ4_NL` table, and the quality battery is 236 against 229 of 264 (p = 0.17, no gain proven):
 > [`bench/flashnext-ngram-q8-2026-12/results/summary.md`](../../bench/flashnext-ngram-q8-2026-12/results/summary.md).
@@ -326,6 +328,11 @@ Text only, one session. Source: [`part-c.md`](../../bench/splash192-quick-2026-1
 
 The wired peak of these tests is 77.9 GB, with no swap growth. Tool calls: 20/20. Images: 10 of 10 right with the vision
 projector, which the official slot loads. With it, the memory after loading is 73.0 GB (one start).
+
+Quality, one run, text only: battery 252 of 264 (GPQA 40/50, LiveCodeBench 49/50, HumanEval 163/164). The same battery on
+1.8.2 has 255 with the same graders (43/50, 50/50, 162/164). Every difference is within noise or has not enough data, and
+GPQA is at the limit of 3 fewer that the rules accept. The battery peaks at 87.6 GB wired
+([summary](../../bench/splash192-quality-2026-12/results/summary.md)).
 
 ### On Splash 1.8.2 (2026-12-16/17)
 
