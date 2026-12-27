@@ -154,6 +154,20 @@ def test_an_answer_lost_with_the_server_is_asked_again_but_not_a_timeout(bench):
     assert "Connection reset" in kept.read_text()
 
 
+def test_the_run_index_has_the_progress(bench, tmp_path, monkeypatch):
+    """The live page reads the answers of a step while the test runs (tools/bench/state.py)."""
+    index = tmp_path / "logs/state.json"
+    monkeypatch.setenv("BENCH_STATE", str(index))
+    monkeypatch.setenv("BENCH_STEP", "gpqa")
+    bench.interrupt("q3", "--resume")
+    (step,) = json.loads(index.read_text())["steps"]
+    assert step["files"]["answers"] == str(bench.log().relative_to(tmp_path))
+    assert (step["parts_total"], step["parts"]["answers"]["done"]) == (3, 2)
+    bench.run("--resume")
+    (step,) = json.loads(index.read_text())["steps"]
+    assert step["parts"]["answers"]["done"] == 3
+
+
 def test_a_finished_run_is_not_repeated(bench):
     bench.run("--resume")
     before = bench.log().read_text()

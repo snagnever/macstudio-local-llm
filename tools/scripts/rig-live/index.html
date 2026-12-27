@@ -128,6 +128,7 @@ td.bad{color:var(--fail); font-weight:600}
     <section class="charts" id="charts" aria-label="Speed and memory of this step" hidden></section>
     <section id="measured" hidden>
       <h2>Measured in this step</h2>
+      <p class="sub" id="score" hidden></p>
       <div class="scroll" id="tables"></div>
       <p class="none" id="none"></p>
     </section>
@@ -217,6 +218,15 @@ const onLanes = t => {
   return lanes;
 };
 
+/* A quality test: the answers until this time. */
+function testAt(t) {
+  const rows = (store.data?.step?.records ?? []).filter(r => r.kind === 'question' && (!clock.replay || r.t == null || r.t <= t));
+  if (!rows.length) return null;
+  const count = value => rows.filter(r => r.correct === value).length, of = rows.at(-1).of;
+  return {done: rows.length, of, right: count(true), wrong: count(false), open: count(null),
+    text: `${fmt(rows.length)}${of ? ` of ${fmt(of)}` : ''} question${(of ?? rows.length) === 1 ? '' : 's'} answered`};
+}
+
 /* The words at the top. */
 const COUNT = ['No', 'one', 'two', 'three', 'four'];
 function words(t, lanes) {
@@ -240,6 +250,8 @@ function words(t, lanes) {
     parts.push(`${step.title}${step.model_id ? `, ${step.model_id}` : ''}. ${upper(span(passed))} in`
       + (step.estimate_s == null || clock.replay ? '.' : left > 30 ? `, about ${span(left)} left if it runs like the steps before it.` : left > -60 ? ', close to its end.' : ', longer than the steps before it.'));
   }
+  const test = current && testAt(t);
+  if (test) parts.push(`${test.text}, ${fmt(test.right)} right.`);
   if (situation?.until && !clock.replay && situation.until > now) parts.push(`At least ${span(situation.until - now)} more.`);
   else if (since != null) parts.push(situation && ['stopped', 'dead', 'done'].includes(situation.key) && !clock.replay ? `Since ${day(since)}.` : `${upper(span(now - since))} in this state.`);
   if (detail) parts.push(detail);
@@ -251,6 +263,7 @@ const withData = new Set();
 const LABEL = {failed: 'failed', interrupted: 'stopped', pending: ''};
 function drawRoute(t) {
   const {campaign, step} = store.data;
+  const test = testAt(t);
   const groups = new Map((campaign?.phases ?? []).map(p => [p.id, {title: p.title, steps: []}]));
   for (const s of campaign?.steps ?? []) {
     if (!groups.has(s.phase)) groups.set(s.phase, {title: s.phase ?? 'Steps with no phase', steps: []});
@@ -263,7 +276,7 @@ function drawRoute(t) {
       const link = !on && s.ended != null && withData.has(`${campaign.id}/${s.id}`);
       const took = s.started != null && s.ended != null ? span(s.ended - s.started) : '';
       const label = on ? (clock.replay ? 'replay' : 'now') : LABEL[s.status] ?? took;
-      const full = on ? (clock.replay ? (t - clock.start) / (clock.end - clock.start) : s.parts_total ? s.parts_done / s.parts_total : 0) : 0;
+      const full = on ? (clock.replay ? (t - clock.start) / (clock.end - clock.start) : test?.of && s.id === step?.id ? test.done / test.of : s.parts_total ? s.parts_done / s.parts_total : 0) : 0;
       const fill = on ? el('i') : null;
       if (fill) fill.style.width = `${100 * Math.min(1, Math.max(0, full))}%`;
       now ||= on;
@@ -395,6 +408,8 @@ function drawChart(c, t) {
 const NAMES = {cold: 'New prompt', identical: 'Same prompt again', append: 'Prompt plus a turn', middle_mutation: 'Change in the middle', tool_turn: 'Prompt plus a tool result'};
 const share = r => r.cached == null || !r.prompt ? '' : r.cached < 1024 ? 'none' : `${(100 * r.cached / r.prompt).toFixed(1)}%`;
 const TABLES = {
+  question: [['Question', r => fmt(r.question)], ['Result', r => (r.failed ? 'failed' : r.correct == null ? 'not graded' : r.correct ? 'right' : 'wrong') + (r.cut ? ', cut at the limit' : '')],
+    ['Answer tokens', r => fmt(r.output)], ['Time', r => r.time_s == null ? '' : span(r.time_s)], ['Writing speed', r => r.write_tps == null ? '' : `${fmt(r.write_tps)} tokens/s`]],
   probe: [['Test', r => NAMES[r.scenario] ?? r.scenario], ['Session', r => r.session], ['Prompt tokens', r => fmt(r.prompt)], ['From the cache', share],
     ['First token', r => r.failed ? 'failed' : secs(r.ttft_ms)], ['Answer tokens', r => fmt(r.output)], ['Writing speed', r => r.write_tps == null ? '' : `${fmt(r.write_tps)} tokens/s`]],
   tool: [['Session', r => r.session], ['Tool', r => r.tool ?? 'none'], ['Turn', r => fmt(r.turn)], ['Prompt tokens', r => fmt(r.prompt)], ['From the cache', share],
@@ -406,8 +421,11 @@ function drawTables(t) {
     el('table', {}, el('thead', {}, el('tr', {}, ...columns.map(c => el('th', {}, c[0])))),
       el('tbody', {}, ...shown.filter(r => r.kind === kind).map(r => el('tr', {}, ...columns.map(c => {
         const value = c[1](r) ?? '';
-        return el('td', {class: value === 'failed' || value === 'wrong' ? 'bad' : null}, value);
+        return el('td', {class: /^(failed|wrong)/.test(value) ? 'bad' : null}, value);
       })))))));
+  const test = testAt(t);
+  $('score').hidden = !test;
+  if (test) text($('score'), `${test.text}: ${fmt(test.right)} right, ${fmt(test.wrong)} wrong${test.open ? `, ${fmt(test.open)} not graded` : ''}.`);
   const other = other_records ? `${fmt(other_records)} record${other_records > 1 ? 's' : ''} of another kind.` : '';
   text($('none'), shown.length ? other : other || 'No measurement has finished yet.');
   $('none').hidden = !$('none').textContent;

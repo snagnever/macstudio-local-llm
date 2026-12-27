@@ -85,3 +85,11 @@ def test_a_dot_is_more_tokens_when_an_answer_is_long(page):
 def test_a_step_that_ended_has_no_open_request(page):
     found = page("ended_step")
     assert found["lane"] == "Finished" and found["moved"] == 0 and not found["errors"]
+
+
+def test_a_quality_test_shows_its_progress(page):
+    found = page("a_test")
+    assert found["score"] == "3 of 50 questions answered: 1 right, 1 wrong, 1 not graded." and not found["errors"]
+    assert "3 of 50 questions answered, 1 right." in found["sub"] and found["bar"] == "6%"
+    assert found["head"] == ["Question", "Result", "Answer tokens", "Time", "Writing speed"]
+    assert [row[:2] for row in found["rows"]] == [["3", "not graded"], ["2", "wrong, cut at the limit"], ["1", "right"]]

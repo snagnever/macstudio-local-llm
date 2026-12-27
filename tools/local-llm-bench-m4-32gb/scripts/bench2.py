@@ -848,6 +848,22 @@ def earlier_run(log_file, questions, max_tokens):
         part.replace(log_file)
     return [row for row, _ in rows]
 
+
+def announce(log_file, total, done):
+    """Tell the run index of the campaign where the answers are and how many there are. Outside a campaign it does nothing."""
+    try:
+        if not os.environ.get('BENCH_STATE'):
+            return
+        sys.path.append(str(SCRIPT_DIR.resolve().parents[1] / 'bench'))
+        import state as run_index
+        index, step = run_index.from_env()
+        path = run_index.inside(index.campaign, log_file)
+        index.step(step, parts_total=total, files={'answers': path} if path else {})
+        index.part(step, 'answers', done=done)
+    except Exception as error:      # a test must not end because of its index
+        print(f"bench2: the run index is not written: {error!r}", file=sys.stderr)
+
+
 # ---- Main runner ----
 
 def run_benchmark(benchmark, questions, model_id, only_questions=None, max_tokens=MAX_TOKENS, resume=False):
@@ -905,6 +921,7 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
     start_time = time.time()
 
     with open(log_file, 'a' if earlier else 'w') as logf:
+        announce(log_file, n, total_count)
         for qi, q in enumerate(questions):
             qnum = q['question_num']
             if qnum in answered:
@@ -990,6 +1007,7 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
             # Write to log file
             logf.write(json.dumps(entry, ensure_ascii=False) + '\n')
             logf.flush()
+            announce(log_file, n, total_count)
 
             # Console output
             status = "OK" if is_correct else ("FAIL" if is_correct is False else "???")

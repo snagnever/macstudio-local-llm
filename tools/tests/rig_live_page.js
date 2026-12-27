@@ -57,6 +57,15 @@ const shown = more => ({say: $('say').textContent, sub: $('sub').textContent, mo
   lost: document.body.names.has('lost'), sources: sources.length, errors, ...more});
 
 const SCENARIOS = {
+  async a_test() {
+    const test = copy(live), row = {kind: 'question', test: 'gpqa', of: 50, prompt: 200, output: 900, time_s: 8, write_tps: 118, cached: null};
+    test.step.records = [[1, true], [2, false], [3, null]].map(([question, correct]) => ({...row, question, correct, t: wall - 90 + question, cut: question === 2, failed: false}));
+    test.campaign.steps[0].parts_total = null;
+    sources[0].send('snapshot', test); await run(3);
+    const table = $('tables').children[0], texts = node => node.children.map(cell => cell.children[0]);
+    return shown({head: texts(table.children[0].children[0]), rows: table.children[1].children.map(texts),
+      score: $('score').textContent, bar: $('route').children[0].children[1].children[0].children[0].children[1].style.width});
+  },
   async ended_step() {  // the step ended with a request still open, and its end is after the last sample
     const last = Math.max(...live.step.speed.map(p => p[0])), ended = copy(live), request = ended.step.requests.at(-1);
     ended.step.ended = last + 4; request.end = request.points.at(-1)[0] = last + 2;

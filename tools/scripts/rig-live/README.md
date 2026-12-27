@@ -83,6 +83,7 @@ step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine
 request   = {id, lane, prompt, cached, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
+          | {kind: "question", t, session, test, question, of, prompt, cached, output, time_s, write_tps, correct, cut, failed}
 update    = {now, campaigns?, campaign?, situation?, step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]]}}
 ```
 
@@ -90,7 +91,11 @@ update    = {now, campaigns?, campaign?, situation?, step?: {changed fields, add
 - `engine` is false when the engine gives no progress of its requests.
 - `at` is the position in `step.requests` of a new or changed request.
 - A new step, or a new file of engine samples, sends a full `snapshot`.
-- The service leaves out the rows from before the start of the step: the files can still have the rows of an earlier try.
+- The service leaves out the rows from before the start of the step: the files can still have the rows of an earlier try. The
+  answers of a quality test are the exception, because a test that was interrupted goes on with the answers that it has.
+- The answers of a quality test come from the file `answers` of the index, which `bench2.py` names. Without it, they come from
+  the newest file of `logs/<run>-answers/` ([example](../../bench/README.md#a-quality-test-that-can-be-interrupted)). In a
+  record, `cut` says that the answer reached the token limit, and `correct` is null when no grade exists.
 
 The addresses of the page are `#campaign=<id>` and `#replay=<id>/<step>`.
 
