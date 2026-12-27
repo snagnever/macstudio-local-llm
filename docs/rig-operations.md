@@ -57,7 +57,7 @@ ssh vitor@mac-studio "lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(1234|4002|8000|80
 ## After a restart of the Mac
 
 1. Log in on the Mac. The panel and the embedding service start then. The router does not need the login.
-2. Open the model panel and load the model, normally `flashnext-concise`.
+2. Load the model, normally `flashnext-concise`: in the model panel, or with `tools/scripts/rig.py load flashnext-concise`.
 
 Until step 2, `any` and `light` go to ChatGPT, and `local` gives an error.
 
