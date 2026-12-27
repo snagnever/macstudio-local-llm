@@ -38,6 +38,11 @@ gives 404 with a local model, because Splash does not have it. LiteLLM sends a `
 of Splash. A request without `thinking` then thinks at the default effort of the launcher. Set `CLAUDE_CODE_EFFORT_LEVEL`
 in Claude Code ([efforts of each driver](../rig-drivers/README.md#effort)).
 
+**Context of a model:** `/v1/models` has it in `max_input_tokens`, also for a model that is not loaded. It is the value of
+`config.yaml`, and it wins over the context that Splash reports. After `--context 512k` in a launcher, the list still has
+262144. LiteLLM has no field for the image support or for the life of the prompt cache in this list. The part of a prompt that
+came from the cache is in each answer: `usage.prompt_tokens_details.cached_tokens`.
+
 A benchmark does not use the router: it calls port 8585.
 
 ## Install
@@ -109,8 +114,17 @@ Each app reads the key from a file of mode 600, `~/.config/llm-router/client.key
   `hermes chat --provider rig-router -m any`, or with the alias `rig-any` or `rig-local`.
 - Hermes has two groups in its model list: `rig-router` has the names per use, and `rig-router-exact` has the names of one
   local model. Hermes joins two providers with the same address, key and `api_mode`, so the second one has
-  `extra_headers: {X-Hermes-Group: exact}`. The router ignores that header. Both lists are fixed (`discover_models: false`):
-  a new name in `config.yaml` needs a line there too.
+  `extra_headers: {X-Hermes-Group: exact}`. The router ignores that header. Both lists are fixed (`discover_models: false`).
+- **After a change of a name, a context or `supports_vision` in `config.yaml`,** compare the lists of Hermes. The second command
+  prints the lists to copy:
+
+  ```bash
+  ssh vitor@mac-studio 'cat ~/.hermes/config.yaml' | uv run tools/scripts/rig-router/hermes_models.py --check -
+  ```
+
+  ```bash
+  uv run tools/scripts/rig-router/hermes_models.py
+  ```
 - Hermes reads the model from `x-litellm-model-id`. The field `served_model` of its `runtime_footer` shows it below each
   answer, for example `local → qwen3.8-flash-next-concise@local`.
 - The warning "could not reach this custom endpoint's model listing" is a [defect of Hermes](https://github.com/NousResearch/hermes-agent/issues/154004)
@@ -198,6 +212,7 @@ There is no automatic update. A new version waits 7 days, except for a security 
 - `config.yaml`: names, models and order. `run-router.sh`: start and sign-in. `sandbox.sb`: the sandbox.
 - `run-db.sh`, `sandbox-db.sb`: the database. `migrate.py`: its tables and the client key, at each start of the router.
 - `artifacts.tsv`: the files that PyPI does not have.
+- `hermes_models.py`: the model lists of Hermes, from `config.yaml`. It runs on any machine and is not installed.
 - `install.sh`: installation, rollback, stop. `audit.py`: the checks of a release. `update-lock.sh`: a new lock.
 - `requirements.in`, `overrides.txt`, `requirements.lock`: 145 packages for Python 3.13. `litellm-proxy`, an optional compiled server, is
   left out.

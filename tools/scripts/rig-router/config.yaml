@@ -16,32 +16,38 @@ x-qwen4: &qwen4                # tools/scripts/rig-drivers/serve-qwen4-35b.sh co
   api_key: none
   timeout: 3600
 
-x-vision: &vision
+# What an app must know about a model. LiteLLM gives max_input_tokens in /v1/models, also of a model that is not loaded.
+# This value wins over the context that the model server reports, so change it with the default context of the launcher.
+# Hermes takes both values from its own config.yaml: hermes_models.py writes them from this file.
+x-splash: &splash
   supports_vision: true
+  max_input_tokens: 262144
+x-nemochonk: &nemochonk
+  max_input_tokens: 262144
 
 # id: the header x-litellm-model-id has it, and tells an app which model answered. It is the name of the route of that
 # model, and it is unique, so a name per use adds itself: qwen3.8-flash-next-concise@local. The `model` field of the answer
 # cannot tell two slots with the same base weights apart: the concise and the uncensored Flash-Next give the same text there.
 model_list:
   # Names per use.
-  - {model_name: any, litellm_params: *flashnext, model_info: {<<: *vision, id: qwen3.8-flash-next-concise@any}}
+  - {model_name: any, litellm_params: *flashnext, model_info: {<<: *splash, id: qwen3.8-flash-next-concise@any}}
   - model_name: any-fast       # request 5 and later go to Terra; requests of the other names do not count
     litellm_params: {<<: *flashnext, max_parallel_requests: 4}
-    model_info: {<<: *vision, id: qwen3.8-flash-next-concise@any-fast}
+    model_info: {<<: *splash, id: qwen3.8-flash-next-concise@any-fast}
   - model_name: qwen4-max4     # second model of any-fast, with the same limit
     litellm_params: {<<: *qwen4, max_parallel_requests: 4}
-    model_info: {<<: *vision, id: qwen4-35b-a3b-concise@any-fast}
-  - {model_name: light, litellm_params: *flashnext, model_info: {<<: *vision, id: qwen3.8-flash-next-concise@light}}
-  - {model_name: local, litellm_params: *flashnext, model_info: {<<: *vision, id: qwen3.8-flash-next-concise@local}}
-  - {model_name: vision-local, litellm_params: *flashnext, model_info: {<<: *vision, id: qwen3.8-flash-next-concise@vision-local}}
-  - {model_name: vision, litellm_params: {model: chatgpt/gpt-6.1-terra}, model_info: {id: gpt-6.1-terra@vision}}
+    model_info: {<<: *splash, id: qwen4-35b-a3b-concise@any-fast}
+  - {model_name: light, litellm_params: *flashnext, model_info: {<<: *splash, id: qwen3.8-flash-next-concise@light}}
+  - {model_name: local, litellm_params: *flashnext, model_info: {<<: *splash, id: qwen3.8-flash-next-concise@local}}
+  - {model_name: vision-local, litellm_params: *flashnext, model_info: {<<: *splash, id: qwen3.8-flash-next-concise@vision-local}}
+  - {model_name: vision, litellm_params: {model: chatgpt/gpt-6.1-terra}, model_info: {supports_vision: true, max_input_tokens: 922000, id: gpt-6.1-terra@vision}}
   - model_name: uncensored
     litellm_params: &flashnext-heretic
       model: openai/rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS
       api_base: http://127.0.0.1:8586/v1
       api_key: none
       timeout: 3600
-    model_info: {<<: *vision, id: qwen3.8-flash-next-uncensored-concise@uncensored}
+    model_info: {<<: *splash, id: qwen3.8-flash-next-uncensored-concise@uncensored}
   - model_name: embed          # tools/scripts/rig-drivers/serve-embed.sh
     litellm_params:
       model: openai/embeddinggemma-2
@@ -51,26 +57,26 @@ model_list:
     model_info: {id: embeddinggemma-2}
 
   # Names of one model, with no replacement: <model and version>-<size>-<slot>. The slots are in docs/official-drivers.md.
-  - {model_name: qwen3.8-flash-next-concise, litellm_params: *flashnext, model_info: {<<: *vision, id: qwen3.8-flash-next-concise}}
-  - {model_name: qwen4-35b-a3b-concise, litellm_params: *qwen4, model_info: {<<: *vision, id: qwen4-35b-a3b-concise}}
-  - {model_name: qwen3.8-flash-next-uncensored-concise, litellm_params: *flashnext-heretic, model_info: {<<: *vision, id: qwen3.8-flash-next-uncensored-concise}}
+  - {model_name: qwen3.8-flash-next-concise, litellm_params: *flashnext, model_info: {<<: *splash, id: qwen3.8-flash-next-concise}}
+  - {model_name: qwen4-35b-a3b-concise, litellm_params: *qwen4, model_info: {<<: *splash, id: qwen4-35b-a3b-concise}}
+  - {model_name: qwen3.8-flash-next-uncensored-concise, litellm_params: *flashnext-heretic, model_info: {<<: *splash, id: qwen3.8-flash-next-uncensored-concise}}
   - model_name: qwen4-35b-a3b-uncensored-concise
     litellm_params:
       model: openai/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF:UD-Q8_K_XL
       api_base: http://127.0.0.1:8587/v1
       api_key: none
       timeout: 3600
-    model_info: {<<: *vision, id: qwen4-35b-a3b-uncensored-concise}
+    model_info: {<<: *splash, id: qwen4-35b-a3b-uncensored-concise}
   - model_name: qwen4-35b-a3b-original
     litellm_params:
       model: openai/qwen4-original
       api_base: http://127.0.0.1:8585/v1
       api_key: none
       timeout: 3600
-    model_info: {<<: *vision, id: qwen4-35b-a3b-original}
-  - {model_name: nemochonk-nano-95b-a7b-concise, litellm_params: {model: openai/nemochonk-concise, api_base: "http://127.0.0.1:8000/v1", api_key: none, timeout: 3600}, model_info: {id: nemochonk-nano-95b-a7b-concise}}
-  - {model_name: nemochonk-nano-95b-a7b-original, litellm_params: {model: openai/nemochonk-original, api_base: "http://127.0.0.1:8000/v1", api_key: none, timeout: 3600}, model_info: {id: nemochonk-nano-95b-a7b-original}}
-  - {model_name: nemochonk-nano-95b-a7b-uncensored, litellm_params: {model: openai/nemochonk-uncensored, api_base: "http://127.0.0.1:8588/v1", api_key: none, timeout: 3600}, model_info: {id: nemochonk-nano-95b-a7b-uncensored}}
+    model_info: {<<: *splash, id: qwen4-35b-a3b-original}
+  - {model_name: nemochonk-nano-95b-a7b-concise, litellm_params: {model: openai/nemochonk-concise, api_base: "http://127.0.0.1:8000/v1", api_key: none, timeout: 3600}, model_info: {<<: *nemochonk, id: nemochonk-nano-95b-a7b-concise}}
+  - {model_name: nemochonk-nano-95b-a7b-original, litellm_params: {model: openai/nemochonk-original, api_base: "http://127.0.0.1:8000/v1", api_key: none, timeout: 3600}, model_info: {<<: *nemochonk, id: nemochonk-nano-95b-a7b-original}}
+  - {model_name: nemochonk-nano-95b-a7b-uncensored, litellm_params: {model: openai/nemochonk-uncensored, api_base: "http://127.0.0.1:8588/v1", api_key: none, timeout: 3600}, model_info: {<<: *nemochonk, id: nemochonk-nano-95b-a7b-uncensored}}
   - {model_name: terra, litellm_params: {model: chatgpt/gpt-6.1-terra}, model_info: {id: gpt-6.1-terra}}
   - {model_name: sol, litellm_params: {model: chatgpt/gpt-6.2-sol}, model_info: {id: gpt-6.2-sol}}
   - {model_name: astra, litellm_params: {model: chatgpt/gpt-6.2-astra}, model_info: {id: gpt-6.2-astra}}
