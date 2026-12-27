@@ -241,9 +241,13 @@ before pointing a harness at it; the port and quant change as arms come and go.
 The rig has one GPU and one large model at a time, and several sessions use it. These rules hold for a campaign, a test
 and a change of model.
 
-- **Look before you use it.** Run `tools/scripts/rig.py status`; the longer check is in
-  [See what runs](docs/rig-operations.md#see-what-runs). Look at the other sessions of the Claude app too.
-- **Change the model with [`rig.py`](docs/rig-operations.md#the-rig-command)** (`list`, `load <slot>`, `unload`) or with the model panel,
+- **Use the command `rig`, not the copy of a worktree.** It is `~/.local/bin/rig` on both machines, and it works in any
+  folder. An old worktree has an old `tools/scripts/rig.py`, or none.
+- **Look before you use it.** Run `rig status`; the longer check is in
+  [See what runs](docs/rig-operations.md#see-what-runs). Look at the other sessions of the Claude app too. **"No campaign
+  process now" does not mean that the rig is free:** between two queues a campaign has no process. Read the `hold` line and the
+  manifests in `running` of the same output, and say "no campaign" only when all of them and the sessions agree.
+- **Change the model with [`rig`](docs/rig-operations.md#the-rig-command)** (`list`, `load <slot>`, `unload`) or with the model panel,
   not with a launcher in a shell: the panel does not show a model that a shell started. An agent uses `--yes` only after the
   user approved the stop of the model that runs.
 - **While a measurement runs, do not change what runs on the rig:** load or stop no model, run no build, and send no
@@ -254,9 +258,11 @@ and a change of model.
   that the rig is free. It starts nothing until you give the rig back.
 - **Give the rig back as you found it:** the same slot on the same port and no other model. Say the new process number, because a
   campaign that compares runs must record the change.
-- **Before a campaign:** unload the model in the model panel and lock it. If the campaign measures speed, stop the embedding
-  service with `~/rig-drivers/embed-service.sh stop`. **After it:** start the service, unlock the panel, and load
-  `flashnext-concise` there.
+- **Before a campaign:** `rig hold <campaign>`. It stops the model of the panel, locks the panel and reserves
+  the rig, also between two queues. If the campaign measures speed, stop the embedding service with
+  `~/rig-drivers/embed-service.sh stop`. **After its last queue, with any result:** start the service, run
+  `rig release <campaign>`, and load `flashnext-concise`. Do not release the hold of another campaign: ask the
+  user.
 
 ### Long work on the rig: a desktop session on the rig, not a headless agent
 

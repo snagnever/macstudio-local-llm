@@ -32,7 +32,8 @@ The text at the start of each file has its options and its exit codes.
 
 4. **Test it without the rig.** `run-arm.sh ... --print` shows the server command and starts nothing. `run_queue.py --dry-run`
    lists the lines. Compare the commands of two arms: only what you test may differ.
-5. **Get the rig.** Follow [Share the rig](../../AGENTS.md#share-the-rig): unload the model in the panel and lock the panel.
+5. **Get the rig.** Follow [Share the rig](../../AGENTS.md#share-the-rig): `rig hold <campaign>` stops the model
+   of the panel, locks the panel and keeps the rig reserved between your queues.
 6. **Run** in the worktree of the campaign on the rig:
 
    ```bash
@@ -41,7 +42,8 @@ The text at the start of each file has its options and its exit codes.
 
 7. **Compare** with `stats.py answers` (questions) or `stats.py boots` (speed). `decide.py` of the campaign imports its functions and
    has the rules of `plan.md`.
-8. **Give the rig back.** Unlock the panel and load the driver there. A driver that a script starts does not show in the panel.
+8. **Give the rig back.** `rig release <campaign>`, then `rig load flashnext-concise`. A driver that a script
+   starts does not show in the panel.
 
 ### Example of an arm script
 

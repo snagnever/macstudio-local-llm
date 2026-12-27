@@ -15,19 +15,31 @@ Both open only on a device of the tailnet. An app uses neither: its address is t
 
 ## The rig command
 
-`tools/scripts/rig.py` does the work of the model panel from a terminal. On the MacBook it runs on the rig over SSH, from the
-checkout `~/LocalProjects/local-llms` there.
+`rig` does the work of the model panel from a terminal, in any folder and any worktree. The state is on the rig, and one copy of the
+script answers: `tools/scripts/rig.py` of the main checkout on the rig, `~/LocalProjects/local-llms`. The MacBook calls it over
+SSH, and the copies in the other worktrees of the rig pass the command to it. So an update of that checkout updates the command
+for all.
 
 | Command | Use |
 |---|---|
-| `tools/scripts/rig.py status` | the model that runs and who started it, the campaigns, the memory, the embedding service and the router |
-| `tools/scripts/rig.py list` | the slots; `*` marks the one that runs |
-| `tools/scripts/rig.py load <slot>` | start a slot, for example `flashnext-concise`. The panel stops its running model first |
-| `tools/scripts/rig.py unload` | stop the model of the panel |
+| `rig status` | the model that runs and who started it, the hold, the campaigns, the memory, the embedding service and the router |
+| `rig list` | the slots; `*` marks the one that runs |
+| `rig load <slot>` | start a slot, for example `flashnext-concise`. The panel stops its running model first |
+| `rig unload` | stop the model of the panel |
+| `rig hold <campaign>` | reserve the rig for a campaign: stop the model of the panel and lock the panel |
+| `rig release <campaign>` | end the reservation and unlock the panel. It loads no model |
 
-- `load` and `unload` ask before they stop a running model. `--yes` answers that question.
-- They refuse to act, also with `--yes`, while a campaign runs or while a model server runs that the panel did not start.
-- To call it `rig` from any folder, run this once in the checkout: `ln -s "$PWD/tools/scripts/rig.py" ~/.local/bin/rig`
+- `load`, `unload` and `hold` ask before they stop a running model. `--yes` answers that question.
+- `load` and `unload` refuse to act, also with `--yes`, while a campaign holds the rig or runs, or while a model server runs that
+  the panel did not start.
+- `hold` refuses while another campaign holds the rig or runs. `release` needs the name of the campaign that holds it, and refuses
+  while a campaign runs.
+- The hold is the file `~/.local/state/rig-hold.json` on the rig. It stays after a restart of the Mac or of the panel, but the
+  lock of the panel does not: run `hold` again with the same name.
+- The command is a link. To make it, run this once on each machine, in the main checkout:
+  `ln -s "$PWD/tools/scripts/rig.py" ~/.local/bin/rig`
+- On the rig, a shell that is not a login shell does not have `~/.local/bin` in its `PATH`. Write `~/.local/bin/rig` there.
+- A worktree from before 2026-12-27 can have a `rig.py` that does not know the hold. Use the link and not that copy.
 
 ## Services and ports
 
@@ -40,7 +52,15 @@ checkout `~/LocalProjects/local-llms` there.
 
 ## See what runs
 
-`tools/scripts/rig.py status` gives a summary. This command lists the models and the services of the owner, and the scripts of a
+`rig status` gives a summary. Three of its lines tell about a campaign, and each one can miss it alone:
+
+| Line | It shows | It does not show |
+|---|---|---|
+| `hold` | the campaign that reserved the rig, also between two queues | a campaign that did not run `hold` |
+| `campaign`, with a process | a script of a campaign that runs now | a campaign between two queues |
+| `campaign`, with a manifest | a campaign in `running`, in the worktree on the rig that is on its own branch | a manifest that is out of date, or a branch without a worktree on the rig |
+
+This command lists the models and the services of the owner, and the scripts of a
 campaign, also when the checkout on the rig is old. Both change nothing:
 
 ```bash
@@ -51,13 +71,13 @@ ssh vitor@mac-studio "lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(1234|4002|8000|80
   8484 for mlx-dspark.
 - The router belongs to another account, so it is not in the list. `curl -s http://127.0.0.1:4000/health/liveliness`, on the
   rig, answers "I'm alive!".
-- A campaign with another script name does not show. Look at the sessions of the Claude app and at the
+- A campaign with another script name, or between two queues, does not show. Look at the sessions of the Claude app and at the
   [campaign tracker](https://snagnever.github.io/macstudio-local-llm/campaigns.html) too.
 
 ## After a restart of the Mac
 
 1. Log in on the Mac. The panel and the embedding service start then. The router does not need the login.
-2. Load the model, normally `flashnext-concise`: in the model panel, or with `tools/scripts/rig.py load flashnext-concise`.
+2. Load the model, normally `flashnext-concise`: in the model panel, or with `rig load flashnext-concise`.
 
 Until step 2, `any` and `light` go to ChatGPT, and `local` gives an error.
 

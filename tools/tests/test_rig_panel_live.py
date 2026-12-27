@@ -209,6 +209,8 @@ def test_the_rig_command_loads_changes_and_unloads_a_model(panel, monkeypatch, c
     spec.loader.exec_module(rig)
     (panel.home / "panel.key").write_text(KEY)
     monkeypatch.setattr(rig, "KEY_FILE", panel.home / "panel.key")
+    monkeypatch.setenv("RIG_REPO", str(SRC.parents[2]))
+    monkeypatch.setattr(rig, "HOLD_FILE", panel.home / "hold.json")
     monkeypatch.setattr(rig, "PANEL", f"http://127.0.0.1:{panel.port}")
     monkeypatch.setattr(rig, "campaigns", lambda: [])
     monkeypatch.setattr(rig.rig_state, "busy_ports", lambda: [])
@@ -227,3 +229,24 @@ def test_the_rig_command_loads_changes_and_unloads_a_model(panel, monkeypatch, c
     assert panel("/api/models/pause", method="POST")[0] == 200
     assert rig.main(["load", "qwen4-concise"]) == 69
     assert "paused" in capsys.readouterr().err and panel.running() == []
+    assert panel("/api/models/resume", method="POST")[0] == 200
+
+
+def test_the_rig_command_holds_and_releases_the_real_panel(panel, monkeypatch, capsys):
+    spec = importlib.util.spec_from_file_location("rig", SRC.parent / "rig.py")
+    rig = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rig)
+    (panel.home / "panel.key").write_text(KEY)
+    monkeypatch.setattr(rig, "KEY_FILE", panel.home / "panel.key")
+    monkeypatch.setenv("RIG_REPO", str(SRC.parents[2]))
+    monkeypatch.setattr(rig, "HOLD_FILE", panel.home / "hold.json")
+    monkeypatch.setattr(rig, "PANEL", f"http://127.0.0.1:{panel.port}")
+    monkeypatch.setattr(rig, "campaigns", lambda: [])
+    monkeypatch.setattr(rig.rig_state, "busy_ports", lambda: [])
+    panel.load("flashnext-concise")
+    assert rig.main(["hold", "splash-2026-12", "--yes"]) == 0
+    assert panel.running() == []
+    assert panel.load("qwen4-concise")[0] >= 500 and panel.running() == []      # the Load button of the page
+    assert rig.main(["release", "splash-2026-12"]) == 0
+    assert rig.main(["load", "qwen4-concise"]) == 0
+    assert panel.running() == ["qwen4-concise"]
