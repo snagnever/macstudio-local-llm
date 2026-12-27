@@ -5,20 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rig live</title>
 <!-- The live page of the campaigns (README.md). No build and nothing from another server. server.py puts the hash of the script
-     in the Content-Security-Policy. Text of the data goes in with textContent only. -->
+     in the Content-Security-Policy. Text of the data goes in as text and never as HTML; format.js makes the nodes of the questions. -->
 <style>
 :root{
   color-scheme:light;
   --plane:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#6f6d67;
   --line:rgba(11,11,11,.12); --empty:#e6e5df; --station:#c3c2b7;
-  --read:#257de0; --write:#f47230; --cache:#00b894; --fail:#dc3c3d;
+  --read:#257de0; --write:#f47230; --cache:#00b894; --fail:#dc3c3d; --right:#15803d;
+  --key:#7c3aad; --string:#0f766e; --number:#b45309;
 }
 @media (prefers-color-scheme:dark){
   :root{
     color-scheme:dark;
     --plane:#0d0d0d; --surface:#1a1a19; --ink:#fff; --ink-2:#c3c2b7; --muted:#9a978e;
     --line:rgba(255,255,255,.13); --empty:#2b2b29; --station:#55544f;
-    --read:#338ced; --write:#e76624; --cache:#00a888; --fail:#ec5a5b;
+    --read:#338ced; --write:#e76624; --cache:#00a888; --fail:#ec5a5b; --right:#4ac776;
+    --key:#c69af0; --string:#6cc7b9; --number:#e5a663;
   }
 }
 *{box-sizing:border-box}
@@ -84,22 +86,69 @@ td.bad{color:var(--fail); font-weight:600}
 .none{color:var(--muted); padding:12px 0; margin:0}
 
 .question{border-bottom:1px solid var(--line)}
-#questions{margin-top:10px}
-.question summary{display:grid; grid-template-columns:3ch 11.5em minmax(0,1fr) auto auto; gap:2px 16px; align-items:baseline; padding:9px 0; cursor:pointer; list-style:none; font-size:.9rem; font-variant-numeric:tabular-nums}
+#questions{margin-top:4px}
+.filter{display:flex; gap:6px; margin-top:12px}
+.filter button,.tools button{font:inherit; font-size:.84rem; color:var(--ink-2); background:none; border:1px solid var(--line); border-radius:6px; padding:3px 11px; min-height:32px; cursor:pointer; font-variant-numeric:tabular-nums}
+.filter button[aria-pressed=true],.tools button[aria-pressed=true]{background:var(--ink); border-color:var(--ink); color:var(--plane)}
+.question summary{display:grid; grid-template-columns:3ch 18px minmax(0,1fr) auto auto; gap:2px 14px; align-items:center; padding:9px 0; cursor:pointer; list-style:none; font-size:.9rem; font-variant-numeric:tabular-nums}
 .question summary::-webkit-details-marker{display:none}
-.question summary:hover .name,.question[open] .name{text-decoration:underline; text-underline-offset:3px}
+.question summary:hover .name{text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1px}
+.question[open] .name{font-weight:650}
 .question .name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.question[open] .name{white-space:normal}
 .question .num,.question .detail,.question .cost{color:var(--ink-2)}
-.question.wait .state{color:var(--muted)}
-.question.now .state{font-weight:650}
-.question.now .state::before{content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--write); margin-right:7px; vertical-align:1px}
-.question.bad .state{color:var(--fail); font-weight:600}
-.texts{padding:4px 0 22px calc(3ch + 16px); max-width:88ch}
-.texts h3{font-size:.84rem; font-weight:500; color:var(--ink-2); margin:14px 0 4px}
-.texts pre{margin:0; font:inherit; font-size:.95rem; white-space:pre-wrap; overflow-wrap:anywhere}
-.texts.code pre{font:.84rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
-.texts p{margin:14px 0 0; color:var(--ink-2); font-size:.9rem; overflow-wrap:anywhere}
+.question .cost{text-align:right}
+.question.wait .cost{color:var(--muted)}
+.question.now .cost{color:var(--ink); font-weight:650}
+.question.failed .cost{color:var(--fail)}
+.state{position:relative; display:grid; place-items:center; height:18px; color:var(--muted)}
+.state svg{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.question.right .state{color:var(--right)}
+.question.wrong .state,.question.failed .state{color:var(--fail)}
+.question.wait .state svg{stroke-width:1.25}
+.led{width:10px; height:10px; border-radius:50%; background:var(--write); box-shadow:0 0 0 3px color-mix(in srgb,var(--write) 28%,transparent); animation:led 1.1s ease-in-out infinite}
+@keyframes led{50%{opacity:.15}}
+body.local .led{animation:none}
+.unseen{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+
+.texts{position:relative; padding:6px 0 24px calc(3ch + 46px); max-width:92ch; font-size:.95rem; overflow-wrap:anywhere}
+.texts h3{font-size:.84rem; font-weight:500; color:var(--ink-2); margin:18px 0 4px}
+.texts .tools+h3{margin-top:0}
+.texts h4{font-size:.95rem; font-weight:650; margin:16px 0 4px}
+.texts p,.texts li{margin:0 0 6px; white-space:pre-wrap}
+.texts p,.options li div{overflow:auto hidden; padding-block:3px}  /* a formula can be wider than a phone */
+.texts ul,.texts ol{margin:0 0 10px; padding-left:1.5em}
+.texts li{margin:0 0 3px}
+.texts .deep{margin-left:1.5em}
+.texts .facts{color:var(--ink-2); font-size:.9rem; margin:0 0 10px}
+.texts .tools+.facts{margin-right:100px}
+.texts hr{border:0; border-top:1px solid var(--line); margin:14px 0}
+.texts pre,.texts code{font:.84rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+.texts code{background:var(--empty); border-radius:4px; padding:1px 4px}
+.texts pre{margin:0 0 10px; white-space:pre-wrap}
+.texts pre.code{background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:10px 12px; white-space:pre; overflow-x:auto; overflow-wrap:normal}
+.texts table{width:auto}
+.texts td,.texts th{text-align:left; white-space:normal; padding:5px 16px 5px 0}
+.key-word{color:var(--key)} .string{color:var(--string)} .number{color:var(--number)} .comment{color:var(--muted); font-style:italic}
+.tools{position:absolute; top:0; right:0}
+.texts .options{list-style:none; margin:14px 0 0; padding:0; }
+.texts .options li{display:grid; grid-template-columns:2ch minmax(0,1fr) auto; gap:2px 10px; padding:6px 10px; margin:0 0 2px -10px; border-radius:6px; white-space:normal}
+.options li div{white-space:pre-wrap}
+.options b{font-weight:500; color:var(--ink-2); padding-top:3px}
+.options li span:last-child:not(:empty){font-size:.84rem; font-weight:600; align-self:center}
+.options .right{background:color-mix(in srgb,var(--right) 13%,transparent)}
+.options .right>span{color:color-mix(in srgb,var(--right) 72%,var(--ink))}
+.options .wrong{background:color-mix(in srgb,var(--fail) 12%,transparent)}
+.options .wrong>span{color:color-mix(in srgb,var(--fail) 72%,var(--ink))}
+
+/* What the formulas of Temml need (temml.min.js), from its Temml-Local.css. */
+math{font-family:"STIX Two Math","Cambria Math","Noto Sans Math",math; font-size:1.06em; line-height:normal; text-indent:0; font-variant-numeric:normal}
+.block{display:block; overflow-x:auto; margin:6px 0}
+mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
+.tml-right{text-align:right} .tml-left{text-align:left}
+@supports (-webkit-backdrop-filter:blur(1px)) and (not (-moz-appearance:none)){
+  .wbk-acc{transform:translate(0,.431em)} .wbk-sml{transform:translate(.07em,0)} .wbk-sml-acc{transform:translate(.07em,.431em)}
+  .wbk-med{transform:translate(.14em,0)} .wbk-med-acc{transform:translate(.14em,.431em)} .wbk-lrg{transform:translate(.21em,0)} .wbk-lrg-acc{transform:translate(.21em,.431em)}
+}
 #rest>summary{padding:12px 0; cursor:pointer; color:var(--ink-2); font-size:.9rem}
 
 .bar{position:fixed; inset:auto 0 0 0; background:var(--surface); border-top:1px solid var(--line)}
@@ -109,7 +158,7 @@ td.bad{color:var(--fail); font-weight:600}
 .bar input{flex:1 1 200px; accent-color:var(--ink); min-width:120px}
 .bar output{min-width:104px; font-variant-numeric:tabular-nums}
 :focus-visible{outline:2px solid var(--read); outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
 @media (max-width:760px){
   .wrap{padding:14px 16px 60px}
   body.replay .wrap{padding-bottom:190px}
@@ -119,11 +168,14 @@ td.bad{color:var(--fail); font-weight:600}
   .route{flex-direction:column; gap:16px; order:1; margin-top:40px}
   #data>.charts,#data>.charts~section{order:2}
   h1{margin-top:26px}
-  .question summary{grid-template-columns:3ch minmax(0,1fr) auto}
-  .question .name{grid-column:2/-1; grid-row:2; white-space:normal}
-  .question .detail{grid-column:2/-1; grid-row:3}
-  .question .detail:empty{display:none}
+  .question summary{grid-template-columns:3ch 18px minmax(0,1fr); gap:2px 10px; align-items:start}
+  .question .state{margin-top:2px}
+  .question .name{white-space:normal}
+  .question .detail,.question .cost{grid-column:3; text-align:left}
+  .question .detail:empty,.question .cost:empty{display:none}
   .texts{padding-left:0}
+  .texts .options li{margin-left:0; grid-template-columns:2ch minmax(0,1fr)}
+  .options li span:last-child{grid-column:2}
 }
 </style>
 </head>
@@ -153,7 +205,9 @@ td.bad{color:var(--fail); font-weight:600}
     <section id="test" hidden>
       <h2>Questions of this test</h2>
       <p class="sub" id="score"></p>
+      <div class="filter" role="group" aria-label="Questions to show"><button id="all"></button><button id="wrong"></button></div>
       <div id="questions"></div>
+      <p class="none" id="nowrong" hidden>No wrong answers so far.</p>
       <details id="rest" hidden><summary id="more"></summary><div id="waiting"></div></details>
     </section>
     <section id="measured" hidden>
@@ -171,6 +225,7 @@ td.bad{color:var(--fail); font-weight:600}
   <span role="group" aria-label="Replay speed"><button data-x="10">10×</button> <button data-x="30">30×</button> <button data-x="120">120×</button></span>
   <a id="back" href="#">Back to live</a>
 </div></div>
+<script src="/format.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -459,11 +514,19 @@ function drawTables(t) {
 
 /* The questions of a quality test. A row stays the same node, so an open question stays open when an answer comes. */
 const CODE = ['humaneval', 'livecodebench'];
-const rows = {key: null, nodes: new Map()};
+const rows = {key: null, nodes: new Map(), wrong: false};
+const ICON = {right: 'M3 8.6l3.3 3.3L13 4.6', wrong: 'M4 4l8 8M12 4l-8 8', open: 'M4 8h8', failed: 'M8 3v6M8 12.6v.01', wait: 'M8 3.5a4.5 4.5 0 1 0 .01 0z'};
+function icon(state) {
+  if (state === 'now') return el('i', {class: 'led'});
+  const [svg, path] = ['svg', 'path'].map(tag => document.createElementNS('http://www.w3.org/2000/svg', tag));
+  svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true'); path.setAttribute('d', ICON[state]);
+  svg.append(path);
+  return svg;
+}
 function questionRow(number) {
   const parts = ['num', 'state', 'name', 'detail', 'cost'].map(name => el('span', {class: name}));
   const body = el('div', {class: 'texts'}), node = el('details', {}, el('summary', {}, ...parts), body);
-  const row = {number, node, parts, body, result: null, seen: undefined};
+  const row = {number, node, parts, body, result: null, seen: undefined, state: null, name: '', data: null, raw: false};
   node.ontoggle = () => openQuestion(row);
   return row;
 }
@@ -478,14 +541,37 @@ async function openQuestion(row) {
   } catch { /* below */ }
   if (rows.key !== key || row.seen !== answered) return;  // another step, or the answer came in the meantime
   if (!data) return failed();
-  const end = (name, value) => value ? `${name}: ${value}.` : '';
-  const facts = [end('Error', data.error), end('Expected', data.expected), end('Found in the answer', data.expected && data.extracted), end('Grade', data.reason)];
-  row.body.setAttribute('class', `texts${answered && CODE.includes(answered.test) || CODE.includes(rows.test) ? ' code' : ''}`);
+  row.data = data;
+  showTexts(row);
+}
+/* The texts of an open question, in their format or as the test has them. */
+function showTexts(row) {
+  const {data, raw} = row, answered = row.result, code = CODE.includes(answered?.test ?? rows.test);
+  const texts = value => raw ? [el('pre', {class: 'raw'}, value)] : format.blocks(value, code);
+  const question = raw || !code ? data.text : data.text?.trimEnd().replace(/^### Question:\s*/, '').replace(/### Answer: \(use the provided format with backticks\)$/, '');
+  const choice = !raw && !code && data.text ? format.options(data.text) : null, letter = value => value?.trim().toUpperCase() ?? null;
+  const chosen = letter(data.extracted), expected = letter(data.expected), has = one => choice?.options.some(([name]) => name === one);
+  const marked = answered && has(expected);  // the options show the grade
+  const fact = (name, value) => value ? `${name}: ${value}.` : null, long = data.reason?.includes('\n');
+  const facts = [fact('Error', data.error), ...(marked ? [has(chosen) ? null : 'No option was found in the answer.']
+    : [fact('Expected', data.expected), data.expected ? fact('Found in the answer', data.extracted) : null]),
+    marked && /^(correct|wrong)\b/.test(data.reason ?? '') ? null : long ? 'Grade:' : fact('Grade', data.reason)].filter(Boolean);
+  const alone = marked && has(chosen) && data.answer?.replace(/[^\p{L}\p{N}]/gu, '').toUpperCase() === chosen;  // the answer is only the letter
+  const button = el('button', {'aria-pressed': raw}, 'Raw text');
+  button.onclick = () => { row.raw = !row.raw; showTexts(row); row.body.children[0].children[0].focus?.(); };
+  const option = ([name, words]) => {
+    const right = marked && name === expected, mine = marked && name === chosen;
+    return el('li', {class: right ? 'right' : mine ? 'wrong' : ''}, el('b', {}, name), el('div', {}, ...format.inline(words)),
+      el('span', {}, mine ? `The model's answer, ${right ? 'right' : 'wrong'}` : right ? 'The right answer' : ''));
+  };
   row.body.replaceChildren(...[
-    answered && facts.some(Boolean) ? el('p', {}, facts.filter(Boolean).join(' ')) : null,
-    el('h3', {}, 'Question'), data.text ? el('pre', {}, data.text) : el('p', {}, 'This test did not save the texts of its questions.'),
-    ...(!answered ? row.now ? [el('p', {}, 'The model is writing the answer. Its text comes when it ends.')] : []
-      : [el('h3', {}, 'Answer'), data.answer ? el('pre', {}, data.answer) : el('p', {}, 'The answer has no text.')]),
+    data.text || data.answer ? el('div', {class: 'tools'}, button) : null,
+    answered && facts.length ? el('p', {class: 'facts'}, facts.join(' ')) : null,
+    answered && long ? el('pre', {class: 'code'}, data.reason) : null,
+    el('h3', {}, 'Question'), ...(data.text ? texts(choice ? choice.stem : question) : [el('p', {class: 'facts'}, 'This test did not save the texts of its questions.')]),
+    choice ? el('ul', {class: 'options'}, ...choice.options.map(option)) : null,
+    ...(!answered ? row.now ? [el('p', {class: 'facts'}, 'The model is writing the answer. Its text comes when it ends.')] : []
+      : alone ? [] : [el('h3', {}, 'Answer'), ...(data.answer ? texts(data.answer) : [el('p', {class: 'facts'}, 'The answer has no text.')])]),
   ].filter(Boolean));
 }
 function place(root, nodes) {  // to move a node takes the focus away
@@ -510,11 +596,17 @@ function drawQuestions(t) {
   const node = number => {
     if (!rows.nodes.has(number)) rows.nodes.set(number, questionRow(number));
     const row = rows.nodes.get(number), r = done.get(number) ?? null, now = writes && number === first[0], q = known.get(number);
-    const state = r ? (r.failed ? 'Failed' : r.correct == null ? 'Not graded' : r.correct ? 'Right' : 'Wrong') + (r.cut ? ', cut at the limit' : '')
-      : now ? 'Answering now' : first.includes(number) ? 'Next' : goes ? 'Waiting' : 'No answer';
-    const cost = r ? [r.output == null ? '' : `${fmt(r.output)} tokens`, r.time_s == null ? '' : span(r.time_s)].filter(Boolean).join(', ') : '';
-    [String(number), state, q?.name ?? '', q?.detail ?? '', cost].forEach((value, i) => text(row.parts[i], value));
-    row.node.setAttribute('class', `question${now ? ' now' : r ? r.failed || r.correct === false ? ' bad' : '' : ' wait'}`);
+    const state = r ? r.failed ? 'failed' : r.correct == null ? 'open' : r.correct ? 'right' : 'wrong' : now ? 'now' : 'wait';
+    const said = {failed: 'Failed', open: 'Not graded', right: 'Right', wrong: 'Wrong', now: 'Answering now'}[state] ?? (first.includes(number) ? 'Next' : goes ? 'Waiting' : 'No answer');
+    const iconSays = state === 'right' || state === 'wrong', cost = [iconSays ? '' : said, r?.cut ? 'cut at the limit' : '', r?.output == null ? '' : `${fmt(r.output)} tokens`, r?.time_s == null ? '' : span(r.time_s)];
+    if (row.state !== said) {
+      row.state = said;
+      row.parts[1].setAttribute('title', said);
+      row.parts[1].replaceChildren(...[icon(state), iconSays ? el('span', {class: 'unseen'}, said) : null].filter(Boolean));
+    }
+    if (row.name !== (q?.name ?? '')) { row.name = q?.name ?? ''; row.parts[2].replaceChildren(...format.name(row.name)); }
+    text(row.parts[0], String(number)); text(row.parts[3], q?.detail ?? ''); text(row.parts[4], upper(cost.filter(Boolean).join(', ')));
+    row.node.setAttribute('class', `question ${state}`);
     if (row.result !== r || row.now !== now) {
       if (row.now !== now && !r) row.seen = undefined;  // the words about the answer change
       Object.assign(row, {result: r, now});
@@ -523,12 +615,19 @@ function drawQuestions(t) {
     return row.node;
   };
   const rest = left.slice(first.length);
-  place($('questions'), [...first, ...[...done.keys()].reverse()].map(node));
-  place($('waiting'), rest.map(node));
-  $('rest').hidden = !rest.length;
+  const wrong = [...done.values()].filter(r => r.failed || r.correct === false).map(r => r.question);
+  text($('all'), `All ${fmt(numbers.length)}`); text($('wrong'), `Wrong ${fmt(wrong.length)}`);
+  $('all').setAttribute('aria-pressed', !rows.wrong); $('wrong').setAttribute('aria-pressed', rows.wrong);
+  const list = [...first, ...[...done.keys()].reverse()].map(node), waiting = rest.map(node);
+  place($('questions'), rows.wrong ? [...wrong].reverse().map(number => rows.nodes.get(number).node) : list);
+  place($('waiting'), waiting);
+  $('nowrong').hidden = !rows.wrong || wrong.length > 0;
+  $('rest').hidden = rows.wrong || !rest.length;
   const one = rest.length === 1;
   text($('more'), `${fmt(rest.length)} ${goes ? 'more ' : ''}question${one ? '' : 's'} ${goes ? one ? 'waits' : 'wait' : one ? 'has no answer' : 'have no answer'}`);
 }
+
+for (const [id, only] of [['all', false], ['wrong', true]]) $(id).onclick = () => { rows.wrong = only; draw(true); };
 
 /* One picture. The slow parts are drawn only when something in them changed. */
 let drawn = {};
@@ -642,6 +741,7 @@ function more() {  // what a new campaign or a new step changes around the data
   const {campaign, campaigns, local, step} = store.data;
   if (!clock.replay) text($('mode'), campaign?.live ? 'Live' : campaign ? 'Not running' : '');
   $('note').hidden = !local;
+  document.body.classList.toggle('local', !!local);
   if (local) text($('note'), 'This browser runs on the rig, so the page does not animate: the animation would use the GPU that a campaign measures.');
   const pick = $('pick'), key = JSON.stringify([campaigns, campaign?.id]);
   pick.hidden = !campaigns.some(c => c.id !== campaign?.id);
