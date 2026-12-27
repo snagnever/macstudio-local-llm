@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 # The older name of `rig-drivers/serve-flashnext.sh concise --text-only`, with the measurement notes of that driver.
-# Qwen3.8-Flash-Next on Splash 1.8.2 (Inco AI): Swift 1.5 GGUF IQ4_XS (ukisai 0142554) with a Q8_0 n-gram table,
+# Qwen3.8-Flash-Next on Splash 1.9.2 (Inco AI): Swift 1.5 GGUF IQ4_XS (ukisai 0142554) with a Q8_0 n-gram table,
 # the DFlash2 draft Splash selects, --verify-rows auto, KV int8 (the Splash default). Splash is the daily driver since
 # 2026-11-12. The older rollback driver is serve-flashnext-daily-driver.sh (mlx-serve, port 11234).
+# Release 1.9.2 since 2026-12-27 (bench/splash192-quick-2026-12): against 1.8.2 at 128K, T_turno 5.5 s vs 5.8 s, cold first
+#   token 133 s vs 158 s, decode within noise, wired peak 77.9 GB vs 78.5 GB, two sessions no slower, tool calls 20/20.
+#   Not measured on 1.9.2: the quality battery, the 512k and 1m profiles, a long agent load.
+# Rollback to 1.8.2: FLASHNEXT_BIN=$HOME/.local/opt/qwen38/splash-v1.8.2/bin/splash tools/scripts/serve-flashnext-splash.sh
 # Release 1.8.2 and the Q8_0 table since 2026-12-17 (bench/flashnext-ngram-q8-2026-12, arm t8k): at 256K on 1.8.2,
 #   against the IQ4_NL table of the ukisai pack, T_turno 5.6 s vs 5.9 s, wired peak 81.2 GB vs 81.4 GB, battery
 #   236 vs 229 of 264 (p = 0.17, no gain proven), tool calls 20/20 on both.
 #   Not measured on this pair: the 512k and 1m profiles, parallel sessions, a long agent load.
 #   The pack is local: bench/flashnext-ngram-q8-2026-12/scripts/build-pack.sh writes it to the Hugging Face cache.
 #   The server also accepts the id of the previous pack, ukisai/...:IQ4_XS, so a client that sends it keeps working.
-# Rollback to the driver of 2026-12-09 (Splash 1.7.8, IQ4_NL table); set both variables:
+# Older rollback, the driver of 2026-12-09 (Splash 1.7.8, IQ4_NL table); set both variables:
 #   FLASHNEXT_SPLASH_BIN=$HOME/.local/opt/qwen38/splash-v1.7.8/bin/splash \
 #   FLASHNEXT_SPLASH_MODEL=ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS tools/scripts/serve-flashnext-splash.sh
 # Release 1.7.8 from 2026-12-09 (bench/splash178-parallel-2026-12): against 1.7.7 on the same day, worst turn at

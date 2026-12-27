@@ -1,32 +1,111 @@
 id: splash192-quick-2026-12
-title: Splash 1.9.2 with the Flash-Next driver (Swift 1.5) and Qwen4, and the speed of the official slots
-status: proposed
+title: Splash 1.9.2 with the Flash-Next driver (Swift 1.5), and the speed of the official slots
+status: done
 track: flash-next
 topics:
 - engine
 - speed
 - concurrency
 created: '2026-12-26'
-started: null
-finished: null
-question: Does Splash 1.9.2 keep the turn time, the decode speed, the memory and the two-session behavior that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table) has on Splash 1.8.2? Does it cut the cold TTFT of Qwen4-35B-A3B UD-Q8_K_XL without losing decode speed? How fast are the official slots that have no speed record?
-verdict: ''
-waiting_for:
-- scripts
-- install
-next_step: Write the arms, the queues, the two-session probe and decide.py on top of tools/bench/, then install Splash 1.9.2 on the rig.
-models: [qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b, kvark-sparkle-2.1-35b-a3b, qwen4-35b-a3b-heretic-v3]
+started: '2026-12-26'
+finished: '2026-12-27'
+compute_hours: 2.21
+tokens_out: 206067
+tokens_in: 26485710
+question: Does Splash 1.9.2 keep the turn time, the decode speed, the memory and the two-session behavior that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table) has on Splash 1.8.2? How fast are the official slots that have no speed record?
+verdict: Splash 1.9.2 passes every rule with both drivers, and the five Splash slots of Flash-Next and Qwen4 run it since 2026-12-27. At 128K against 1.8.2, Flash-Next (Swift 1.5) takes 5.47 s per turn instead of 5.79 s and Qwen4 1/c (Kvark) 2.94 s instead of 3.51 s, and the cold time to the first token falls 16% and 15%. All 50 image requests are right. The quality battery has not run on 1.9.2. Slots 1/c and 3/uc of both models now have a speed record.
+waiting_for: []
+next_step: null
+models: [qwen3.8-flash-next, swift-1.5-flash-next, kvark-sparkle-2.1-35b-a3b, qwen4-35b-a3b-heretic-v3]
 runtimes: [splash-1.8.2, splash-1.9.2]
 machine: rig
-metrics: []
+metrics:
+- name: T_turn
+  value: 5.79
+  unit: s
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), 128K, Splash 1.8.2'
+- name: T_turn
+  value: 5.47
+  unit: s
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), 128K, Splash 1.9.2'
+- name: T_turn ratio
+  value: 0.945
+  unit: x
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), 128K, 1.9.2 over 1.8.2, 95% 0.897 to 0.986'
+- name: decode
+  value: 119.7
+  unit: tok/s
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), 128K, Splash 1.8.2'
+- name: decode
+  value: 121.2
+  unit: tok/s
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), 128K, Splash 1.9.2, within noise'
+- name: cold TTFT
+  value: 158.1
+  unit: s
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), 128K, Splash 1.8.2'
+- name: cold TTFT
+  value: 132.9
+  unit: s
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), 128K, Splash 1.9.2'
+- name: peak wired memory
+  value: 78.5
+  unit: GB
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), speed tests up to 256K, Splash 1.8.2'
+- name: peak wired memory
+  value: 77.9
+  unit: GB
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), speed tests up to 256K, Splash 1.9.2'
+- name: largest token gap
+  value: 0.92
+  unit: s
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), two sessions at 128K, Splash 1.8.2'
+- name: largest token gap
+  value: 0.68
+  unit: s
+  context: 'Flash-Next 1/c (Swift 1.5 IQ4_XS), two sessions at 128K, Splash 1.9.2, --decode-gap 500'
+- name: decode
+  value: 127.4
+  unit: tok/s
+  context: 'Flash-Next 3/uc (Swift 1.5 with the Heretic v2 LoRA), 128K, Splash 1.9.2'
+- name: decode
+  value: 184.0
+  unit: tok/s
+  context: 'Qwen4 1/c (Kvark Sparkle 2.1 Q8_0), 128K, Splash 1.8.2'
+- name: cold TTFT
+  value: 74.8
+  unit: s
+  context: 'Qwen4 1/c (Kvark Sparkle 2.1 Q8_0), 128K, Splash 1.8.2'
+- name: decode
+  value: 163.2
+  unit: tok/s
+  context: 'Qwen4 3/uc (Heretic v3 UD-Q8_K_XL with the Kvark LoRA), 128K, Splash 1.8.2'
+- name: cold TTFT
+  value: 76.8
+  unit: s
+  context: 'Qwen4 3/uc (Heretic v3 UD-Q8_K_XL with the Kvark LoRA), 128K, Splash 1.8.2'
+- name: decode
+  value: 218.9
+  unit: tok/s
+  context: 'Qwen4 1/c (Kvark Sparkle 2.1 Q8_0), 128K, Splash 1.9.2'
+- name: cold TTFT
+  value: 63.3
+  unit: s
+  context: 'Qwen4 1/c (Kvark Sparkle 2.1 Q8_0), 128K, Splash 1.9.2'
+- name: T_turn ratio
+  value: 0.837
+  unit: x
+  context: 'Qwen4 1/c (Kvark Sparkle 2.1 Q8_0), 128K, 1.9.2 over 1.8.2, 95% 0.783 to 0.917'
 links:
   plans:
   - plan.md
-  summary: null
-  reports: []
+  summary: results/summary.md
+  reports:
+  - splash192-drivers-2026-12.html
   demos: []
-  prs: []
-  branch: bench/campaigns-20261226
+  prs:
+  - 184
+  branch: bench/splash192-quick-2026-12
   references:
   - research/rig-stack-updates-20261226.md
   - https://github.com/incoai/splash/releases/tag/1.9.2
@@ -37,4 +116,4 @@ links:
 depends_on: [flashnext-ngram-q8-2026-12, qwen4-vs-flashnext-2026-12]
 superseded_by: null
 parts: []
-notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea flashnext-splash19. On 2026-12-26 the user approved a wider scope, before any run: part B comes from qwen4-q8-speed-2026-12 and part C from the backlog idea official-slots-speed. The rules of parts A and B did not change. Parts B and C still need the yes of the user for the rig time. The plan is written and the shared scripts are in tools/bench/; the scripts of the campaign are not written, and Splash 1.9.2 is not installed. A pass does not change the driver: a quality check and the approval of the user come first.'
+notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea flashnext-splash19, and part C comes from the backlog idea official-slots-speed. On 2026-12-26, before any run, the user approved parts A and C and removed part B (Qwen4 slot 0/o on both versions), which is now the backlog idea qwen4-original-splash19. The rules of part A did not change. Splash 1.9.2 was the latest release on that day. On 2026-12-27, after parts A and C, the user decided to move the main drivers to 1.9.2. Stage 9 checked images on the five slots and the speed and tool calls of Qwen4 1/c before the change. The quality check stays in the backlog (splash192-quality): if it fails, the slots go back to 1.8.2, which stays installed. No queue line failed or was repeated. An external build used the CPU in one start of each version at 128K.'

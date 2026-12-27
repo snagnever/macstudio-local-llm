@@ -1,0 +1,11 @@
+# Stage 9: may the launchers go to Splash 1.9.2? The image check of the five slots, and speed and tool calls for Qwen4.
+sw fn1c-vision bash scripts/run-arm.sh fn1c 1.9.2 vision 262144 1
+sw fn3uc-vision bash scripts/run-arm.sh fn3uc 1.9.2 vision 262144 1
+sw qw1c-128-1 bash scripts/run-arm.sh qw1c 1.9.2 speed 131072 1
+sw qw1c-128-2 bash scripts/run-arm.sh qw1c 1.9.2 speed 131072 2
+sw qw1c-128-3 bash scripts/run-arm.sh qw1c 1.9.2 speed 131072 3
+sw qw1c-tools bash scripts/run-arm.sh qw1c 1.9.2 tools 262144 1
+sw qw1c-vision bash scripts/run-arm.sh qw1c 1.9.2 vision 262144 1
+sw qw3uc-128-1 bash scripts/run-arm.sh qw3uc 1.9.2 speed 131072 1
+sw qw3uc-vision bash scripts/run-arm.sh qw3uc 1.9.2 vision 262144 1
+sw qw0o-vision bash scripts/run-arm.sh qw0o 1.9.2 vision 262144 1

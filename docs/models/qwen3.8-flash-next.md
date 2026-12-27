@@ -7,15 +7,18 @@ This card covers two sets of weights. Each section and table row belongs to one 
 | **Flash-Next base** | `Qwen/Qwen3.8-Flash-Next` with no fine-tune | Daily driver until 2026-10-11: ddalcu mixed-4/8, then iQ-MLX-4.7bpw from 2026-10-07. No official slot file today | "Previous pair", the iQ rows, and the packs named mixed-4/8, iQ, oQ4e, mix6, ggml-org or MTPLX |
 | **Flash-Next Swift 1.5** | The UkisAI fine-tune of the base, with fewer thinking tokens | **Daily driver since 2026-10-11**: MLX-4.7bpw, then GGUF `IQ4_XS` on Splash from 2026-11-12 | The two driver configurations, "Concurrent sessions" and every row named Swift 1.5, `w1`, `k2` or `t8k` |
 
-> **Status: 🟢 DAILY DRIVER — Splash since 2026-11-12, release 1.8.2 with a `Q8_0` n-gram table since 2026-12-17.** The
+> **Status: 🟢 DAILY DRIVER — Splash since 2026-11-12, a `Q8_0` n-gram table since 2026-12-17, release 1.9.2 since 2026-12-27.** The
 > daily driver is the ukisai **Swift 1.5 GGUF `IQ4_XS`** (revision `0142554`) with its n-gram table in `Q8_0` (pack `t8`,
-> built on the rig) on **Splash 1.8.2** with PLE `auto`, port 8585. On 1.8.2 at 256K it takes 5.6 s per T_turno against
+> built on the rig) on **Splash 1.9.2** with PLE `auto`, port 8585. Against 1.8.2 at 128K, 3 starts each, T_turno is 5.5 s
+> against 5.8 s (0.945×, likely real), the cold first token 133 s against 158 s (0.840×, likely real) and the decode is
+> within noise: [`bench/splash192-quick-2026-12/results/summary.md`](../../bench/splash192-quick-2026-12/results/summary.md).
+> **The quality battery, 512K, 1M and a long agent load are not measured on 1.9.2.**
+> The previous release was 1.8.2 (2026-12-17 to 2026-12-27). On 1.8.2 at 256K the driver takes 5.6 s per T_turno against
 > 5.9 s with the `IQ4_NL` table, and the quality battery is 236 against 229 of 264 (p = 0.17, no gain proven):
 > [`bench/flashnext-ngram-q8-2026-12/results/summary.md`](../../bench/flashnext-ngram-q8-2026-12/results/summary.md).
 > Check of the running driver against 1.7.8:
 > [`driver-swap.md`](../../bench/flashnext-ngram-q8-2026-12/results/driver-swap.md).
-> Parallel sessions, 512K, 1M and a long agent load are not measured on 1.8.2.
-> The previous release was 1.7.8 (2026-12-09 to 2026-12-17). Against 1.7.7 on the same day,
+> The release before it was 1.7.8 (2026-12-09 to 2026-12-17). Against 1.7.7 on the same day,
 > 1.7.8 takes 0.98× the worst synthetic turn at 128K (5.9 s), 1.03× the worst stream of two 256K sessions
 > (16.5 s), 0.81× the wall of a pair of Claude Code sessions and 1.09× the wall of a pair with subagents, with
 > zero HTTP errors. Summary:
@@ -31,7 +34,7 @@ This card covers two sets of weights. Each section and table row belongs to one 
 > **Rollback driver:** Swift 1.5 MLX-4.7bpw on mlx-serve 26.10.1, port 11234
 > (`tools/scripts/serve-flashnext-daily-driver.sh`), the daily driver from 2026-10-11 to 2026-11-12. The
 > configuration below the Splash section documents it.
-> Last updated: 2026-12-17 (launcher moved to Splash 1.8.2 and the `Q8_0` n-gram table)
+> Last updated: 2026-12-27 (launcher moved to Splash 1.9.2)
 
 Campaign that kept the drivers and tested 26.10.2, 512K, the agent battery, oMLX packs, GGUF and `--ple-gpu`: [`bench/flashnext-next-steps-2026-10/results/summary.md`](../../bench/flashnext-next-steps-2026-10/results/summary.md) (2026-10-16).
 Campaign that selected these weights: [`bench/swift15-flashnext-2026-10/results/summary.md`](../../bench/swift15-flashnext-2026-10/results/summary.md) (2026-10-11: iQ-MLX-4.7bpw → Swift 1.5 MLX-4.7bpw, same runtime and flags).
@@ -41,13 +44,13 @@ Model research, builds and older measurements: [`bench/qwen38-flash-next/referen
 Dashboard: [`reports/qwen38-flashnext-driver.html`](../../reports/qwen38-flashnext-driver.html).
 Official slots (numbers of 2026-12-25): Swift 1.5 is slot 1/c (concise) of Flash-Next. Slot 3/uc (uncensored concise) is Swift 1.5 with the Heretic v2 adapter: [`swift-1.5-flash-next-heretic-v2.md`](swift-1.5-flash-next-heretic-v2.md). Slots 0/o (original) and 2/u (uncensored) have no file. The weights of the driver are in `~/rig-drivers/flashnext/` on the rig: [`docs/official-drivers.md`](../official-drivers.md).
 
-## Daily driver configuration (Splash 1.8.2)
+## Daily driver configuration (Splash 1.9.2)
 
 | Item | Value |
 |---|---|
-| Runtime | Splash **1.8.2** — `~/.local/opt/qwen38/splash-v1.8.2/bin/splash`. Rollback: 1.7.8 with the previous pack, see below |
+| Runtime | Splash **1.9.2** — `~/.local/opt/qwen38/splash-v1.9.2/bin/splash`. Rollback: 1.8.2 with the same pack, see below |
 | Weights | Pack `t8`: `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8`, built by [`build-pack.sh`](../../bench/flashnext-ngram-q8-2026-12/scripts/build-pack.sh) in the Hugging Face cache (123 GB with the `Q8_0` table; two of the three shards are APFS clones). Source: [`ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF`](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF) `IQ4_XS`, revision `0142554c963a8653912c0c8283f05f13f63653f3` with the `Q8_0` table of the same repo's `Q5_K_L` pack. DFlash2 draft that Splash selects |
-| Size of the weights | 123.3 GB on disk, of which 54.4 GB is the n-gram table. 71.6 GB in memory after loading (Splash 1.8.2, median of 19 starts). [Other packs](#size-of-the-weights-by-pack) |
+| Size of the weights | 123.3 GB on disk, of which 54.4 GB is the n-gram table. 71.1 GB in memory after loading (Splash 1.9.2, without the vision projector). [Other packs](#size-of-the-weights-by-pack) |
 | Endpoint | `http://<rig>:8585/v1` (OpenAI-compatible) and `http://<rig>:8585/v1/messages` (Anthropic) |
 | API model id | `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS`. The server also accepts the previous id, `ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS` (`--served-model-name`) and the stable name `flashnext-concise`; responses carry the new id |
 | Launcher | [`serve-flashnext.sh`](../../tools/scripts/rig-drivers/serve-flashnext.sh) (`--context 256k` default, `512k`, `1m`; `--print` shows the command). [`serve-flashnext-splash.sh`](../../tools/scripts/serve-flashnext-splash.sh) starts it without the vision projector, the command of the measurements |
@@ -56,7 +59,13 @@ Official slots (numbers of 2026-12-25): Swift 1.5 is slot 1/c (concise) of Flash
 ~/rig-drivers/serve-flashnext.sh          # slot 1/c, 262144 tokens, the native window
 ```
 
-Rollback to the driver of 2026-12-09 (Splash 1.7.8, `IQ4_NL` table). Stop the running server first. Set both variables:
+Rollback to Splash 1.8.2, with the same weights. Stop the running server first:
+
+```bash
+FLASHNEXT_BIN=$HOME/.local/opt/qwen38/splash-v1.8.2/bin/splash FLASHNEXT_VERSION=1.8.2 ~/rig-drivers/serve-flashnext.sh
+```
+
+Older rollback, to the driver of 2026-12-09 (Splash 1.7.8, `IQ4_NL` table). Stop the running server first. Set both variables:
 the 1.7.8 release was never tested with the new pack.
 
 ```bash
@@ -87,7 +96,7 @@ than the machine holds. With `IQ4_XS`, the tool-call probe passes 20/20 sessions
 **N-gram table precision.** The ukisai `IQ4_XS` pack stores the n-gram (PLE) table in `IQ4_NL` (4.5 bits per weight,
 27466 MiB); `IQ4_XS` names the rest of the pack. The table is the base model's table, byte for byte. Third-party
 measurements against the full BF16 model say a `Q8_0` table cuts the KLD by 5.6% with a Q4 body and 10% with a Q5 body,
-at the same speed; on the rig it costs ~26 GB of SSD and no extra RAM. Splash 1.8.2 has no flag to load a separate table.
+at the same speed; on the rig it costs ~26 GB of SSD and no extra RAM. Splash 1.8.2 and 1.9.2 have no flag to load a separate table.
 Findings: [`research/flashnext-ngram-precision-20261209.md`](../../research/flashnext-ngram-precision-20261209.md).
 Measured on the rig on 2026-12-16/17, Splash 1.8.2 at 256K: the same pack with a `Q8_0` table (`t8k`) passes every rule
 against `IQ4_NL`: T_turno 5.6 vs 5.9 s, wired peak 81.2 vs 81.4 GB, tool calls 20/20 both, battery 236 vs 229 of 264
@@ -128,7 +137,7 @@ CLAUDE_CODE_EFFORT_LEVEL=xhigh claude
 
 | Pack | On disk | In memory after loading |
 |---|---:|---:|
-| Swift 1.5 `IQ4_XS`, `Q8_0` n-gram table (the driver) | 123.3 GB | 71.6 GB (Splash 1.8.2) |
+| Swift 1.5 `IQ4_XS`, `Q8_0` n-gram table (the driver) | 123.3 GB | 71.1 GB (Splash 1.9.2), 71.6 GB (1.8.2) |
 | Swift 1.5 `IQ4_XS`, `IQ4_NL` n-gram table | 97.7 GB | 71.9 GB (Splash 1.8.2), 71.7 GB (1.7.8), 72.5 GB (1.6.1), 100.9 GB (1.4.0) |
 | Swift 1.5 MLX 4.7 bpw | 106.7 GB | 77.4 GB (mlx-serve 26.10.3) |
 | Swift 1.5 GSQ-RCO `Q2_0` | 66.6 GB | not recorded |
@@ -212,7 +221,10 @@ Cap `max_tokens` above 4096 for hard prompts: with `xhigh` the reasoning can pas
 
 ### Concurrent sessions (measured 2026-10-17 to 2026-10-30; Splash 1.7.8 on 2026-12-09)
 
-Not measured on Splash 1.8.2 or with the `Q8_0` table. The newest numbers are from 1.7.8 with the `IQ4_NL` table.
+With the `Q8_0` table, one test ran on 2026-12-27: two sessions at 128K on Splash 1.8.2 and 1.9.2, one start each
+([results](../../bench/splash192-quick-2026-12/results/summary.md)). On 1.9.2 with the default `--decode-gap` of 500 ms, the
+second session waits 2.07 s for its first token (1.8.2: 2.05 s) and the first session pauses at most 0.68 s (1.8.2: 0.92 s).
+With 5000 ms the wait is 1.28 s and the pause 1.32 s. The driver keeps the default. The numbers below are from 1.7.8 with the `IQ4_NL` table.
 
 One Claude Code session works on both servers. In October (Claude Code 2.1.292), a second session cost little on
 Splash 1.5.0 and halved the generation speed on mlx-serve 26.10.3, where the pair no longer finished sooner than
@@ -301,7 +313,21 @@ lower, from a single request. Splash 1.6.0 had made two 256K sessions 65% slower
 for memory; 1.6.1 removes that wait ([`etapa3-concorrencia.md`](../../bench/splash161-2026-11/results/etapa3-concorrencia.md)).
 Three and four sessions were not measured on 1.6.1.
 
-## Measured performance of the daily driver, Swift 1.5 (2026-12-16/17, Splash 1.8.2, `Q8_0` table, effort `xhigh`, temp 1.0)
+## Measured performance of the daily driver, Swift 1.5 (2026-12-27, Splash 1.9.2, `Q8_0` table, effort `xhigh`, temp 1.0)
+
+Text only, one session. Source: [`part-c.md`](../../bench/splash192-quick-2026-12/results/part-c.md) and
+[`summary.md`](../../bench/splash192-quick-2026-12/results/summary.md).
+
+| Context | Starts | T_turno | Cold TTFT | Prefill | Warm decode |
+|---|---:|---:|---:|---:|---:|
+| 32K | 3 | **5.3 s** | 28.0 s | 975 tok/s | 124.0 tok/s |
+| 128K | 3 | **5.5 s** | 132.9 s | 945 tok/s | 121.2 tok/s |
+| 256K | 1 | **5.4 s** | 276.9 s | 927 tok/s | 123.6 tok/s |
+
+The wired peak of these tests is 77.9 GB, with no swap growth. Tool calls: 20/20. Images: 10 of 10 right with the vision
+projector, which the official slot loads. With it, the memory after loading is 73.0 GB (one start).
+
+### On Splash 1.8.2 (2026-12-16/17)
 
 Arm `t8k`, 3 boots per row. The two 256K rows are two queues on different days; the spread between them is run noise.
 

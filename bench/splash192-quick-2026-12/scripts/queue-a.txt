@@ -1,0 +1,17 @@
+# Part A, the Flash-Next driver (Swift 1.5): Splash 1.8.2 against 1.9.2. Then run decide.py part-a.
+# Step 2: 128K, in the order a b b a a b.
+a128 s182-1 bash scripts/run-arm.sh fn1c 1.8.2 speedall 131072 1
+a128 s192-1 bash scripts/run-arm.sh fn1c 1.9.2 speedall 131072 1
+a128 s192-2 bash scripts/run-arm.sh fn1c 1.9.2 speed 131072 2
+a128 s182-2 bash scripts/run-arm.sh fn1c 1.8.2 speed 131072 2
+a128 s182-3 bash scripts/run-arm.sh fn1c 1.8.2 speed 131072 3
+a128 s192-3 bash scripts/run-arm.sh fn1c 1.9.2 speed 131072 3
+# Step 3: 256K, one start each.
+a256 s182-1 bash scripts/run-arm.sh fn1c 1.8.2 speed 262144 1
+a256 s192-1 bash scripts/run-arm.sh fn1c 1.9.2 speed 262144 1
+# Step 4: two sessions at 128K.
+asess s182 bash scripts/run-arm.sh fn1c 1.8.2 sessions 131072 1
+asess s192-500 DECODE_GAP=500 bash scripts/run-arm.sh fn1c 1.9.2 sessions 131072 1
+asess s192-5000 DECODE_GAP=5000 bash scripts/run-arm.sh fn1c 1.9.2 sessions 131072 1
+# Step 5: 20 sessions of tool calls.
+atool s192 bash scripts/run-arm.sh fn1c 1.9.2 tools 262144 1

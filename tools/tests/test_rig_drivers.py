@@ -277,7 +277,7 @@ def boot(rig):
         "lsof": '[ -n "$FAKE_PORT_USED" ]',
         "pgrep": '[ -n "$FAKE_SERVER" ] && echo "123 $FAKE_SERVER" | grep -E "$2"',
         "sleep": 'echo "$1" >> "$HOME/slept"; [ -z "$FAKE_SERVER_STOPS" ] || : > "$HOME/stopped"',
-        "splash": 'if [ "$1" = --version ]; then echo "Splash ${FAKE_VERSION:-1.8.2}"; else echo "started $*"; fi',
+        "splash": 'if [ "$1" = --version ]; then echo "Splash ${FAKE_VERSION:-1.9.2}"; else echo "started $*"; fi',
         "mlx-serve": 'if [ "$1" = --version ]; then echo "mlx-serve ${FAKE_VERSION:-26.10.3}"; else echo "started $*"; fi',
         "llama-server": 'if [ "$1" = --version ]; then echo "version: 0.6.0 (build ${FAKE_VERSION:-11609}, commit x)"; '
                         'else echo "started $*"; fi',
@@ -321,14 +321,14 @@ def test_each_launcher_starts_on_an_idle_rig(boot, command):
 @pytest.mark.parametrize("command", LAUNCHERS)
 def test_each_launcher_refuses_a_second_model(boot, command):
     tmp, env = boot
-    out = start({**env, "FAKE_SERVER": "/opt/splash-v1.8.2/engine/splash serve-native /models 262144 auto"}, *command)
+    out = start({**env, "FAKE_SERVER": "/opt/splash-v1.9.2/engine/splash serve-native /models 262144 auto"}, *command)
     assert out.returncode == 69 and "another model server" in out.stderr and "started" not in out.stdout
     used = start({**env, "FAKE_PORT_USED": "1"}, *command)
     assert used.returncode == 69 and "already in use" in used.stderr and "started" not in used.stdout
 
 
 @pytest.mark.parametrize("server", [
-    "/opt/splash-v1.8.2/python/bin/python3 -m server.server /models",
+    "/opt/splash-v1.9.2/python/bin/python3 -m server.server /models",
     "/opt/omlx-v0.8.8/bin/python /opt/omlx-v0.8.8/bin/omlx serve --port 8001",
     "omlx-server",
     "/opt/mlx-serve/bin/mlx-serve --model /m --serve",
@@ -578,7 +578,7 @@ def embed(boot, *args, **extra):
 
 
 def test_the_embedding_server_starts_beside_a_model_and_only_on_this_machine(boot):
-    out = embed(boot, FAKE_SERVER="/opt/splash-v1.8.2/bin/splash serve --port 8585")
+    out = embed(boot, FAKE_SERVER="/opt/splash-v1.9.2/bin/splash serve --port 8585")
     assert out.returncode == 0, out.stderr
     command = out.stdout.split()
     assert command[0] == "started" and values(command, "--host") == ["127.0.0.1"] and values(command, "--port") == ["8589"]
