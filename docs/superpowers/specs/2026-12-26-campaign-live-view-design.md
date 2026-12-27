@@ -152,7 +152,7 @@ Regras:
 
 ### Quem conduz: `runner`
 
-- `kind: queue`: o `run_queue.py`. Só ele escreve `runner` e `activity`.
+- `kind: queue`: o `run_queue.py`. Só ele escreve `runner` e `activity`. `can_pause: true` diz que a fila atende ao `rig pause`.
 - `kind: server`: um `with_server.py` iniciado sem a fila, ou seja, sem `BENCH_STEP`. Ele assume o `runner` e a `activity`, com
   `file: null`, quando o `runner` anterior terminou ou morreu. Se uma fila viva existe, ele só cria o próprio passo.
 - Um sinal que atinge só o `with_server.py` de uma fila dá um passo `failed`, e a fila continua. `stopped` com `signal` só existe

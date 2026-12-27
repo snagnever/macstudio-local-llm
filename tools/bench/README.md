@@ -124,6 +124,7 @@ To repeat a finished test, delete that folder. `runs.jsonl` has one record for e
 its parts and the paths of its files. It points to the measurements and does not copy them. `run_queue.py`, `with_server.py` and the
 two probes write it, so a campaign needs no code for it. `rig status` reads it.
 
+- **`paused` is an activity,** not an end: a person uses the rig, and the queue goes on after `rig resume`.
 - **Find it in any worktree:** `~/.local/state/rig-campaigns/<campaign>.json` on the rig has the path of the last one that ran.
 - **A script of the campaign** can add its own parts and files. Outside a campaign these commands do nothing:
 
