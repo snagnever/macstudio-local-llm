@@ -112,8 +112,9 @@ uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
 `tools/ci/self_contained.py` checks the first rule in the CI. The uses that are older than the rule are in
 `tools/ci/campaign_exceptions.txt`. That list only shrinks: do not add a line for a new campaign.
 
-On a pull request, the CI runs the suites of `tools/` and the suites of the campaigns that the change can reach. A change
-in `tools/` reaches every campaign that is not closed. On `main`, the CI runs every suite.
+On a pull request and on a push to `main`, the CI runs the suites of `tools/` and the suites of the campaigns that the
+change can reach. A change in `tools/` reaches every campaign that is not closed. Every night, the CI runs every suite.
+To run every suite by hand, start the `tests` workflow on GitHub (`gh workflow run tests`).
 
 ## Campaign lifecycle
 

@@ -82,7 +82,7 @@ def select(repo: Path, suites: list[str], changed: list[str]) -> list[str]:
 
     The suites outside bench/ always run, because they take seconds. The suite of a campaign runs when the change is
     in the campaign, when its code names a changed file, or when tools/ changes and the campaign is not closed.
-    This misses a path that is built at run time, so the CI runs every suite on main.
+    This misses a path that is built at run time, so the CI runs every suite every night.
     """
     if any(f.startswith(RUNNER) for f in changed):
         return suites
