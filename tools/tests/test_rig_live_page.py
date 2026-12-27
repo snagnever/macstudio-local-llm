@@ -75,3 +75,13 @@ def test_a_dead_queue_does_not_count_the_time_of_its_step(page):
 
 def test_a_replay_keeps_its_speed_with_slow_frames(page):
     assert page("slow_frames")["speed"] == 30
+
+
+def test_a_dot_is_more_tokens_when_an_answer_is_long(page):
+    found = page("long_answer")
+    assert found["key"] == "10 tokens of the answer" and 2300 <= found["dots"] <= 5000 * 4 and not found["errors"]
+
+
+def test_a_step_that_ended_has_no_open_request(page):
+    found = page("ended_step")
+    assert found["lane"] == "Finished" and found["moved"] == 0 and not found["errors"]

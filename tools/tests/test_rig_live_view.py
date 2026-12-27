@@ -117,13 +117,22 @@ def test_old_samples_say_that_there_is_no_data(campaign, stage, age, key):
 
 def test_each_reason_of_a_stop_says_what_to_do(campaign):
     details = set()
-    for reason in ("server_running", "idle_timeout", "disk", "swap", "wired", "stop_file", "signal", "error"):
+    for reason in ("server_running", "idle_timeout", "disk", "swap", "wired", "stop_file", "signal", "error", "held"):
         campaign.state.end_runner("stopped", reason)
         now = situation(campaign, live=False)
         assert now["key"] == "stopped" and len(now["detail"]) > 20
         details.add(now["detail"])
         campaign.state.start_runner("queue", "q")
-    assert len(details) == 8
+    assert len(details) == 9 and reader.situation({"activity": {"kind": "stopped", "reason": "new"}}, False, 0, None)["detail"] not in details
+
+
+def test_a_rig_lent_to_a_person(campaign):
+    campaign.step()
+    campaign.state.end_step("b1", None)
+    campaign.state.activity("paused")
+    now = situation(campaign)
+    assert (now["key"], now["title"]) == ("paused", "Paused: a person uses the rig")
+    assert "rig resume" in now["detail"] and abs(now["since"] - time.time()) < 5
 
 
 def test_an_unknown_reason_has_a_text(campaign):

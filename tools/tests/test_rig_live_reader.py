@@ -107,6 +107,21 @@ def test_a_small_request_has_no_lane(prompt, lanes, short):
     assert (len(e.requests), e.short_requests) == (lanes, short)
 
 
+@pytest.mark.parametrize("answer, lanes, short", [(199, 0, 1), (200, 1, 0)])
+def test_a_small_prompt_with_a_long_answer_has_a_lane(answer, lanes, short):
+    e = engine(status(), status([(1, "decode", 246, 246, answer)]), status(completed=1))
+    assert (len(e.requests), e.short_requests) == (lanes, short)
+
+
+def test_a_lane_that_comes_late_has_the_real_start():
+    e = reader.Engine()
+    for t, generated in ((100, 40), (105, 190), (110, 900)):
+        page = status([(1, "decode", 246, 246, generated)])
+        page["active_requests"][0]["age_ms"] = (t - 98) * 1000
+        e.add(reader.sample_of({"t": t, "status": page}))
+    assert (e.requests[0]["start"], e.requests[0]["points"]) == (98, [[98, 0, 0], [110, 246, 900]])
+
+
 def test_the_reused_tokens_go_to_the_requests_that_left_the_wait():
     e = engine(status([(1, "queued", 9000, 0, 0), (2, "queued", 9000, 0, 0)]),
                status([(1, "prefill", 9000, 3000, 0), (2, "prefill", 9000, 4000, 0)], reused=5000),

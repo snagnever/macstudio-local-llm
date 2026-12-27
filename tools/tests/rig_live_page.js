@@ -7,7 +7,8 @@ const code = fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
-const pen = new Proxy({}, {get: () => () => {}, set: () => true});
+let pen_arc = () => {};
+const pen = new Proxy({}, {get: (_, name) => name === 'arc' ? () => pen_arc() : () => {}, set: () => true});
 class Node {
   constructor() { this.dataset = {}; this.style = {}; this.children = []; this.textContent = ''; this.hidden = false; this.clientWidth = 800; this.names = new Set();
     this.classList = {add: n => this.names.add(n), remove: n => this.names.delete(n), contains: n => this.names.has(n),
@@ -56,6 +57,23 @@ const shown = more => ({say: $('say').textContent, sub: $('sub').textContent, mo
   lost: document.body.names.has('lost'), sources: sources.length, errors, ...more});
 
 const SCENARIOS = {
+  async ended_step() {  // the step ended with a request still open, and its end is after the last sample
+    const last = Math.max(...live.step.speed.map(p => p[0])), ended = copy(live), request = ended.step.requests.at(-1);
+    ended.step.ended = last + 4; request.end = request.points.at(-1)[0] = last + 2;
+    sources[0].send('snapshot', ended); await run(30);
+    const at = clock.t; await run(5);
+    return shown({lane: $('lanes').children[request.lane].children[0].children[0].textContent, moved: clock.t - at});
+  },
+  async long_answer() {  // the last request of the replay writes 23,000 tokens
+    const long = copy(replay), request = long.step.requests.at(-1);
+    request.points.at(-1)[2] = 23000;
+    let dots = 0;
+    pen_arc = () => { dots++; };
+    await visit('#replay=alpha/b1');
+    asked.find(a => a.url.startsWith('/api/replay')).answer(long); await run(1);
+    clock.t = clock.end; clock.playing = false; dots = 0; await run(0.25);
+    return shown({dots, key: $('dot').textContent});
+  },
   async live() { sources[0].send('snapshot', live); await run(3); return shown(); },
   async leave_a_replay_that_loads() {
     await visit('#replay=alpha/b1'); await visit('');

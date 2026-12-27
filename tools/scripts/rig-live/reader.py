@@ -25,7 +25,7 @@ except ImportError:
     import state
 
 LANES = 4
-LANE_MIN = 2000  # tokens of the prompt. A smaller request is only counted
+LANE_MIN, LANE_ANSWER = 2000, 200  # tokens of the prompt, or of the answer. A smaller request is only counted
 NO_DATA_S = 15
 MIN_TOKENS = 32  # fewer tokens in an interval give no speed
 PHASES = {"queued": "wait", "prefill": "read", "decode": "write"}
@@ -197,7 +197,7 @@ class Engine:
         cached = self.share(before, now, requests)
         self.more_requests = 0
         for r in requests:
-            if r["prompt"] < LANE_MIN:
+            if r["prompt"] < LANE_MIN and r["generated"] < LANE_ANSWER and r["id"] not in self.open:
                 continue
             if r["id"] not in self.open and not self.begin(r, before, now["t"]):
                 self.more_requests += 1
@@ -232,7 +232,8 @@ class Engine:
         lane = next((i for i in range(LANES) if i not in busy), None)
         if lane is None:
             return False
-        earliest = max([x["end"] for x in self.requests if x["lane"] == lane] + ([before["t"]] if before else []), default=0)
+        new = before and r["id"] not in {x["id"] for x in before["requests"] or []}  # a small prompt gets its lane later
+        earliest = max([x["end"] for x in self.requests if x["lane"] == lane] + ([before["t"]] if new else []), default=0)
         start = t - r["age"] / 1000 if r["age"] is not None else (before["t"] + t) / 2 if before else t
         start = min(t, max(start, earliest))
         self.open[r["id"]] = len(self.requests)
@@ -332,6 +333,7 @@ class Registry:
 
 
 REASONS = {
+    "held": "Another campaign holds the rig. See which one with rig status, and start the queue again after its end.",
     "server_running": "Another model server is running. Unload it, then start the queue again.",
     "idle_timeout": "The rig did not become idle in time. See what uses the GPU, then start the queue again.",
     "disk": "The disk has too little free space. Free some space, then start the queue again.",
@@ -367,6 +369,8 @@ def situation(document: dict, live: bool, now: float, last_sample: Optional[floa
     if not live:
         return answer("dead", f"The {runner} ended without closing",
                       "Its process is gone. Start it again to go on: it skips the steps that ended.", document.get("updated"))
+    if kind == "paused":
+        return answer("paused", "Paused: a person uses the rig", "The queue goes on after the command rig resume.")
     if kind in ("cooldown", "gap"):
         waits = until is None or until <= now
         return answer(kind, "Cooling down before the next step",

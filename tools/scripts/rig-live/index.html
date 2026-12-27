@@ -120,7 +120,7 @@ td.bad{color:var(--fail); font-weight:600}
         <li><i class="k-read"></i>1,024 prompt tokens, read</li>
         <li><i class="k-cache"></i>1,024 prompt tokens, from the cache</li>
         <li><i class="k-empty"></i>not read yet</li>
-        <li><i class="dot k-write"></i>1 token of the answer</li>
+        <li><i class="dot k-write"></i><span id="dot">1 token of the answer</span></li>
       </ul>
       <div id="lanes"></div>
       <p class="sub" id="short"></p>
@@ -174,7 +174,7 @@ const store = {
     this.revision++;
   },
 };
-const lastSample = step => Math.max(step.speed.at(-1)?.[0] ?? -Infinity, step.memory.at(-1)?.[0] ?? -Infinity);
+const lastSample = step => Math.max(step.speed.at(-1)?.[0] ?? -Infinity, step.memory.at(-1)?.[0] ?? -Infinity, step.ended ?? -Infinity);
 const still = () => reducedQuery.matches || !!store.data?.local;
 
 /* clock: the time that the screen shows. The clock of this computer only measures the time between two moments. */
@@ -228,7 +228,7 @@ function words(t, lanes) {
     const doing = [];
     if (n.read) doing.push(n.read > 1 ? `reading ${COUNT[n.read]} prompts` : 'reading one prompt');
     if (n.write) doing.push(n.write > 1 ? `writing ${COUNT[n.write]} answers` : 'writing one answer');
-    title = upper(doing.join(', ')) || (n.wait ? 'A request waits for its turn' : 'No request in the engine');
+    title = upper(doing.join(', ')) || (n.wait ? 'A request waits for its turn' : 'No large request in the engine');
     detail = '';
     const ended = Math.max(...step.requests.filter(r => r.end != null && r.end <= t).map(r => r.end));
     since = doing.length || n.wait || ended === -Infinity ? null : ended;
@@ -268,7 +268,7 @@ function drawRoute(t) {
       if (fill) fill.style.width = `${100 * Math.min(1, Math.max(0, full))}%`;
       now ||= on;
       const parts = on && !clock.replay && s.parts_done ? `, ${s.parts_done}${s.parts_total ? ` of ${s.parts_total}` : ''} parts done` : '';
-      const name = `${s.title}: ${{ok: 'finished', running: 'running', pending: 'not started', failed: 'failed', interrupted: 'stopped by a signal'}[s.status] ?? s.status}${took && ` in ${took}`}${parts}`;
+      const name = `${s.title}: ${{ok: 'finished', running: 'running', pending: 'not started', failed: 'failed', interrupted: 'stopped before its end'}[s.status] ?? s.status}${took && ` in ${took}`}${parts}`;
       return el(link ? 'a' : 'div', {class: `station ${s.status}${on ? ' on' : ''}`, title: name, 'aria-label': name, role: link ? null : 'img',
         href: link ? `#replay=${encodeURIComponent(campaign.id)}/${encodeURIComponent(s.id)}` : null},
         el('span', {}, s.status === 'failed' && !on ? '×' : '', fill), label || '\u00a0');
@@ -277,7 +277,7 @@ function drawRoute(t) {
   }));
 }
 
-/* The lanes. One square is 1,024 tokens of the prompt, one dot is a token of the answer. */
+/* The lanes. One square is 1,024 tokens of the prompt. One dot is 1 token of the answer, or 10 or 100 when an answer is long. */
 const css = {};
 function colors() {
   const style = getComputedStyle(document.documentElement);
@@ -295,7 +295,7 @@ function laneNode(i) {
 function drawLane(L, r, t, most) {
   const w = L.c.clientWidth, dpr = devicePixelRatio || 1, wide = w > 700, cols = wide ? 64 : 32, gap = wide ? 3 : 2;
   const cw = (w - gap * (cols - 1)) / cols, ch = Math.min(cw, 14), cells = Math.ceil(most.prompt / 1024);
-  const gridH = Math.ceil(cells / cols) * (ch + gap), dp = 5, dc = Math.floor(w / dp), h = gridH + 10 + Math.ceil(most.answer / dc) * dp;
+  const gridH = Math.ceil(cells / cols) * (ch + gap), dp = 5, dc = Math.floor(w / dp), h = gridH + 10 + Math.ceil(most.answer / most.dot / dc) * dp;
   if (L.c.width !== Math.round(w * dpr) || L.c.height !== Math.round(h * dpr)) {
     L.c.width = Math.round(w * dpr); L.c.height = Math.round(h * dpr); L.c.style.height = `${h}px`;
   }
@@ -313,7 +313,7 @@ function drawLane(L, r, t, most) {
     }
   }
   g.fillStyle = css.write;
-  for (let i = 0, k = Math.floor(generated); i < k; i++) {
+  for (let i = 0, k = Math.floor(generated / most.dot); i < k; i++) {
     const fresh = phase === 'write' && !still() && k - i < 14;
     g.beginPath(); g.arc((i % dc) * dp + 2, gridH + 10 + Math.floor(i / dc) * dp + 2, fresh ? 2.6 : 1.7, 0, 7); g.fill();
   }
@@ -328,12 +328,14 @@ function drawLanes(t, lanes) {
   if ($('engine').hidden) return;
   const count = Math.max(0, ...requests.map(r => r.lane + 1));
   const most = {prompt: Math.max(1024, ...requests.map(r => r.prompt)), answer: 200 * Math.ceil(Math.max(200, ...requests.map(r => r.points.at(-1)[2])) / 200)};
+  most.dot = [1, 10, 100].find(n => most.answer <= 5000 * n) ?? 1000;
+  text($('dot'), `${fmt(most.dot)} token${most.dot > 1 ? 's' : ''} of the answer`);
   for (let i = 0; i < Math.max(count, laneNodes.length); i++) {
     laneNode(i).node.hidden = i >= count;
     if (i < count) drawLane(laneNodes[i], lanes[i], t, most);
   }
   const notes = [];
-  if (!count) notes.push('No large request yet.');
+  if (!count) notes.push('No request to draw yet.');
   if (more_requests) notes.push(`${more_requests} more large request${more_requests > 1 ? 's' : ''} in the engine: the page draws four.`);
   if (short_requests) notes.push(`${fmt(short_requests)} short request${short_requests > 1 ? 's' : ''} also finished in this step. They are too small to draw.`);
   text($('short'), notes.join(' '));
