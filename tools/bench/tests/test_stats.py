@@ -45,6 +45,20 @@ def test_a_failed_request_has_no_speed():
     assert stats.turn([])["t_turno_s"] is None
 
 
+def test_difference_of_scores():
+    def scores(only_base, only_cand, size=100):
+        same = size - only_base - only_cand
+        return [1] * only_base + [0] * only_cand + [1] * same, [0] * only_base + [1] * only_cand + [1] * same
+
+    diff, low, high = stats.difference_paired(*scores(21, 9))  # the smallest one that 30 differing questions of 100 can show
+    assert diff == pytest.approx(-0.12) and low < diff < high < 0
+    diff, low, high = stats.difference_paired(*scores(19, 11))
+    assert low < diff < 0 < high
+    assert stats.difference_paired([1, 0.5], [1, 0.5]) == (0, 0, 0)
+    with pytest.raises(ValueError):
+        stats.difference_paired([1], [1, 2])
+
+
 def test_ratio_of_runs():
     ratio, low, high = stats.ratio_runs([100, 101, 99], [110, 111, 109])
     assert ratio == pytest.approx(1.1, abs=0.001) and 1.05 < low < ratio < high < 1.15

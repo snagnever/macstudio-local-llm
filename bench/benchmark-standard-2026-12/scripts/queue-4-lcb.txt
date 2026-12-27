@@ -1,0 +1,7 @@
+# Only when the first round of the driver is inside the limits, or when the user wants it.
+#: lcb-qwen4 | LiveCodeBench hard, 100 problems, the other arm
+#: lcb-qwen4 qwen4 | Qwen4-35B-A3B base Q8 (slot 0/o)
+#: lcb-r2 | LiveCodeBench hard, 100 problems, round 2
+#: lcb-r2 flashnext | Flash-Next Swift 1.5 (slot 1/c)
+lcb-qwen4 qwen4 bash scripts/run-arm.sh qwen4 lcb 1
+lcb-r2 flashnext bash scripts/run-arm.sh flashnext lcb 2

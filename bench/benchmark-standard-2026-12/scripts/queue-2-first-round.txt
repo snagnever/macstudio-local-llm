@@ -1,0 +1,10 @@
+# The first full round. After it, run decide.py --first-round on results/flashnext-lcb-hard-r1.jsonl: when it is outside of the
+# limits, LiveCodeBench hard cannot become a standard, and the user decides if its other two runs are worth their time.
+#: teb-r1 | tool-eval-bench, 112 scenarios, round 1
+#: teb-r1 flashnext | Flash-Next Swift 1.5 (slot 1/c)
+#: teb-r1 qwen4 | Qwen4-35B-A3B base Q8 (slot 0/o)
+#: lcb-r1 | LiveCodeBench hard, 100 problems, round 1
+#: lcb-r1 flashnext | Flash-Next Swift 1.5 (slot 1/c)
+teb-r1 flashnext bash scripts/run-arm.sh flashnext tool-eval 1
+teb-r1 qwen4 bash scripts/run-arm.sh qwen4 tool-eval 1
+lcb-r1 flashnext bash scripts/run-arm.sh flashnext lcb 1

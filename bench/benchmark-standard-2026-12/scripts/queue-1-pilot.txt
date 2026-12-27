@@ -1,0 +1,6 @@
+# Short runs that show if the benchmark works with both servers, and measure its time. Write the time in plan.md before queue 2.
+#: teb-short | tool-eval-bench, 15 scenarios
+#: teb-short flashnext | Flash-Next Swift 1.5 (slot 1/c)
+#: teb-short qwen4 | Qwen4-35B-A3B base Q8 (slot 0/o)
+teb-short flashnext bash scripts/run-arm.sh flashnext tool-eval-short 1
+teb-short qwen4 bash scripts/run-arm.sh qwen4 tool-eval-short 1

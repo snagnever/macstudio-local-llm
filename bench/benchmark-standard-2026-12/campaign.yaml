@@ -10,11 +10,11 @@ finished: null
 question: Which of tool-eval-bench and 100 hard LiveCodeBench v6 problems separate the Flash-Next driver (Swift 1.5) from Qwen4-35B-A3B, repeat with low noise and fit in one night, so that they can replace the saturated 264-question battery? Do 3 DeepSWE v1.1 tasks run on the rig, and how long does each one take?
 verdict: ''
 waiting_for:
-- scripts
+- user
 - install
-next_step: Write the arm script and decide.py. The filter --lcb-difficulty hard and the list of 100 problems exist. No arm has a full run of them. The DeepSWE pilot needs Pier, newer than 0.3.0.
+next_step: Approve the rig time. The first queue is short (15 scenarios on each model). The second one takes a night or more, because LiveCodeBench hard needs about 10 hours on the driver.
 models: [qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b]
-runtimes: [splash-1.8.2]
+runtimes: [splash-1.9.2]
 machine: rig
 metrics: []
 links:
@@ -24,7 +24,7 @@ links:
   reports: []
   demos: []
   prs: []
-  branch: bench/campaigns-20261226
+  branch: bench/benchmark-standard-2026-12
   references:
   - research/rig-stack-updates-20261226.md
   - bench/battery-regrade-2026-12/results/regrade-summary.md
@@ -36,4 +36,4 @@ links:
 depends_on: [battery-regrade-2026-12]
 superseded_by: null
 parts: []
-notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea lcb-hard-100. The plan is written; the scripts are not, and nothing was installed or run. Changed on 2026-12-26 with the approval of the user, before any run: the SWE-sweep stage is out, because its license allows only the review of the paper and its best published score is 12.9%, too low to separate two local models. The pilot of the backlog idea deepswe-pilot (3 tasks) replaces it. A full DeepSWE run is a separate idea, to add if the pilot works.'
+notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea lcb-hard-100. The plan, the scripts and their tests are ready since 2026-12-27; nothing was installed or run on the rig. Changed on 2026-12-26 with the approval of the user, before any run: the SWE-sweep stage is out, because its license allows only the review of the paper and its best published score is 12.9%, too low to separate two local models. The pilot of the backlog idea deepswe-pilot (3 tasks) replaces it. A full DeepSWE run is a separate idea, to add if the pilot works. Changed on 2026-12-27, before any run: both arms run Splash 1.9.2, the two rounds of tool-eval-bench have different seeds, and LiveCodeBench hard has no pilot. 15 recorded answers of the driver on that list (Splash 1.8.2) give 13 right and 373 s per problem, so it can fail the ceiling of 90% and the cost of 8 hours. The driver runs it first, and the user decides about the other two runs when it is outside of the limits.'

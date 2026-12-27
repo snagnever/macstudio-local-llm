@@ -59,6 +59,15 @@ def ratio_paired(base: list[float], cand: list[float], draws: int = 5000, seed: 
     return sum(cand) / sum(base), ratios[int(0.025 * len(ratios))], ratios[int(0.975 * len(ratios)) - 1]
 
 
+def difference_paired(base: list[float], cand: list[float], draws: int = 5000, seed: int = 42) -> tuple[float, float, float]:
+    """Mean of cand - base over the same questions, and its 95% interval. For scores, where a total can be zero."""
+    if len(base) != len(cand) or not base:
+        raise ValueError("the two lists must have the same questions")
+    rng, size, diffs = random.Random(seed), len(base), [c - b for b, c in zip(base, cand)]
+    means = sorted(sum(diffs[rng.randrange(size)] for _ in range(size)) / size for _ in range(draws))
+    return sum(diffs) / size, means[int(0.025 * draws)], means[int(0.975 * draws) - 1]
+
+
 def ratio_runs(base: list[float], cand: list[float]) -> tuple[float, float, float]:
     """Ratio of the geometric means cand / base of independent runs, and its 95% interval."""
     if min(len(base), len(cand)) < 2:
