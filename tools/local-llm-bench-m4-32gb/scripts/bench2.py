@@ -45,6 +45,9 @@ REASONING_EFFORT = None
 # Extra sampling keys sent as-is (top_p, top_k, min_p, presence_penalty, repetition_penalty).
 # Empty keeps the payload as before. Set by the sampling flags; --temperature sets TEMPERATURE.
 SAMPLING = {}
+# A file for the text of each answer while the model writes it. with_server.py --live-text sets it. Without it, the
+# runner asks for whole answers, as before.
+LIVE_TEXT = os.environ.get("LIVE_TEXT")
 
 
 def sampling_from_args(**kw):
@@ -71,7 +74,13 @@ OUTPUT_DIR = SCRIPT_DIR.parent / "benchmarks" / "runs"
 
 # ---- API ----
 
-def api_call(messages, max_tokens=MAX_TOKENS, model="local"):
+def ask_live(body, question):
+    """The same request as a stream, whose text goes to LIVE_TEXT."""
+    sys.path.append(str(SCRIPT_DIR.resolve().parents[1] / 'bench/probe'))
+    import live_text
+    return live_text.ask(f"{BASE_URL}/chat/completions", body, question, Path(LIVE_TEXT), TIMEOUT)
+
+def api_call(messages, max_tokens=MAX_TOKENS, model="local", question=None):
     body = {
         "model": model,
         "messages": messages,
@@ -86,8 +95,11 @@ def api_call(messages, max_tokens=MAX_TOKENS, model="local"):
                   headers={"Content-Type": "application/json"})
     start = time.time()
     try:
-        with urlopen(req, timeout=TIMEOUT) as resp:
-            data = json.loads(resp.read())
+        if LIVE_TEXT and question is not None:
+            data = ask_live(body, question)
+        else:
+            with urlopen(req, timeout=TIMEOUT) as resp:
+                data = json.loads(resp.read())
         elapsed = time.time() - start
         choice = data["choices"][0]
         usage = data.get("usage", {})
@@ -948,7 +960,7 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
 
             # Send to API
             wall_start = time.time()
-            r = api_call(q['messages'], max_tokens=max_tokens, model=model_id)
+            r = api_call(q['messages'], max_tokens=max_tokens, model=model_id, question=qnum)
             wall_end = time.time()
             total_count += 1
 
@@ -997,6 +1009,7 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
                 'visible_tokens': r['visible_tokens'],
                 'total_tokens': r['prompt_tokens'] + r['comp_tokens'],
                 'finish_reason': r['finish_reason'],
+                'live_text': bool(LIVE_TEXT),   # the answer came as a stream, and its text went to a file
                 # Timing
                 'elapsed_s': round(r['elapsed'], 2),
                 'tok_s': round(r['tok_s'], 1),

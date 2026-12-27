@@ -48,7 +48,7 @@ if [[ "$ACTION" == stop ]]; then
   exit 0
 fi
 
-SOURCES=("$HERE/server.py" "$HERE/reader.py" "$HERE/index.html" "$HERE/format.js" "$HERE/temml.min.js" "$HERE/temml.LICENSE" "$HERE/run-live.sh" "$HERE/../../bench/state.py")
+SOURCES=("$HERE/server.py" "$HERE/reader.py" "$HERE/index.html" "$HERE/format.js" "$HERE/talk.js" "$HERE/temml.min.js" "$HERE/temml.LICENSE" "$HERE/run-live.sh" "$HERE/../../bench/state.py")
 for f in "${SOURCES[@]}"; do
   [[ -f "$f" ]] || { echo "install: missing $f" >&2; exit 66; }
 done

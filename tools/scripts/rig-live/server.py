@@ -8,7 +8,7 @@ usage: server.py [--host ADDRESS] [--port N] [--hosts FILE]
 --hosts  more names that a browser can use for this Mac, one on each line (default ~/.config/rig-live/hosts)
 
 GET /                                     the page
-GET /format.js, /temml.min.js             its other scripts
+GET /format.js, /talk.js, /temml.min.js   its other scripts
 GET /api/events[?campaign=ID]             server-sent events: a snapshot, then an update for each change or alive
 GET /api/steps                            the steps that have data
 GET /api/replay?campaign=ID&step=ID       one step in the format of a snapshot
@@ -43,7 +43,7 @@ import reader
 
 HERE = Path(__file__).resolve().parent
 NAMES = {"mac-studio", "macstudio.local", "localhost"}
-SCRIPTS = {"/format.js", "/temml.min.js"}
+SCRIPTS = {"/format.js", "/talk.js", "/temml.min.js"}
 POLL_S = 1.0
 WAKE_S = 5.0   # how often a quiet connection looks if its browser is gone
 ALIVE_S = 15.0
