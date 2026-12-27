@@ -13,6 +13,22 @@ The rules for agents, such as who may use the rig, are in [AGENTS.md](../AGENTS.
 Both open only on a device of the tailnet. An app uses neither: its address is the router, `http://mac-studio:4000/v1`
 ([how to connect an app](local-llm-reference.md)).
 
+## The rig command
+
+`tools/scripts/rig.py` does the work of the model panel from a terminal. On the MacBook it runs on the rig over SSH, from the
+checkout `~/LocalProjects/local-llms` there.
+
+| Command | Use |
+|---|---|
+| `tools/scripts/rig.py status` | the model that runs and who started it, the campaigns, the memory, the embedding service and the router |
+| `tools/scripts/rig.py list` | the slots; `*` marks the one that runs |
+| `tools/scripts/rig.py load <slot>` | start a slot, for example `flashnext-concise`. The panel stops its running model first |
+| `tools/scripts/rig.py unload` | stop the model of the panel |
+
+- `load` and `unload` ask before they stop a running model. `--yes` answers that question.
+- They refuse to act, also with `--yes`, while a campaign runs or while a model server runs that the panel did not start.
+- To call it `rig` from any folder, run this once in the checkout: `ln -s "$PWD/tools/scripts/rig.py" ~/.local/bin/rig`
+
 ## Services and ports
 
 | Port | Service | Starts | Log | Start or stop |
@@ -24,7 +40,8 @@ Both open only on a device of the tailnet. An app uses neither: its address is t
 
 ## See what runs
 
-This command lists the models and the services of the owner, and the scripts of a campaign. It changes nothing:
+`tools/scripts/rig.py status` gives a summary. This command lists the models and the services of the owner, and the scripts of a
+campaign, also when the checkout on the rig is old. Both change nothing:
 
 ```bash
 ssh vitor@mac-studio "lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(1234|4002|8000|8080|8484|858[5-9]|11234) '; pgrep -fl 'bench/|scripts/(run-|chain-|queue)|run_queue|with_server'"

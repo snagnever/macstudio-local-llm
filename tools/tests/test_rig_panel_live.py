@@ -3,6 +3,7 @@
 PANEL_TEST_BIN=<path of llama-swap> uvx --with pytest --with pyyaml pytest tools/tests/test_rig_panel_live.py
 """
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -97,7 +98,7 @@ def panel(tmp_path):
     # What the Load button sends. Splash has no page there (--no-webui): the answer is 404 after the model is ready.
     call.load = lambda name: call(f"/upstream/{name}/", Host="mac-studio:4002")
     call.running = lambda: [m["model"] for m in json.loads(call("/running")[1])["running"]]
-    call.process, call.home, call.ports, call.log = process, home, ports, log
+    call.process, call.home, call.ports, call.log, call.port = process, home, ports, log, port
     for _ in range(100):
         try:
             if call("/health", key=None)[0] == 200:
@@ -200,3 +201,29 @@ def test_the_end_of_the_panel_ends_the_model(panel):
     panel.process.terminate()
     panel.process.wait(20)
     assert panel.events() == ["start qwen4-concise", "end qwen4-concise"]
+
+
+def test_the_rig_command_loads_changes_and_unloads_a_model(panel, monkeypatch, capsys):
+    spec = importlib.util.spec_from_file_location("rig", SRC.parent / "rig.py")
+    rig = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rig)
+    (panel.home / "panel.key").write_text(KEY)
+    monkeypatch.setattr(rig, "KEY_FILE", panel.home / "panel.key")
+    monkeypatch.setattr(rig, "PANEL", f"http://127.0.0.1:{panel.port}")
+    monkeypatch.setattr(rig, "campaigns", lambda: [])
+    monkeypatch.setattr(rig.rig_state, "busy_ports", lambda: [])
+    assert rig.main(["load", "flashnext-concise"]) == 0
+    assert rig.main(["load", "qwen4-concise", "--yes"]) == 0
+    assert panel.running() == ["qwen4-concise"]
+    assert rig.main(["list"]) == 0
+    assert "* qwen4-concise" in capsys.readouterr().out
+    assert rig.main(["unload", "--yes"]) == 0
+    assert panel.running() == []
+    (panel.home / "refuse").touch()
+    assert rig.main(["load", "qwen4-concise"]) == 69
+    assert "no model" in capsys.readouterr().err
+    # The lock of the panel: rig.py must report it, and not a loaded model.
+    (panel.home / "refuse").unlink()
+    assert panel("/api/models/pause", method="POST")[0] == 200
+    assert rig.main(["load", "qwen4-concise"]) == 69
+    assert "paused" in capsys.readouterr().err and panel.running() == []
