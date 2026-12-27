@@ -1,18 +1,18 @@
 id: live-text-cost-2026-12
 title: Cost of the live text of the answers on the speed
-status: proposed
+status: blocked
 track: runtime
 topics:
 - speed
 - test-method
 created: '2026-12-27'
-started: null
+started: '2026-12-27'
 finished: null
 question: Does bench2.py lose speed when it asks for a streamed answer and writes its text to a file for the live page, on Splash 1.9.2 with Flash-Next Swift 1.5 and on oMLX 0.8.8 with NemoChonk Concise?
 verdict: ''
 waiting_for:
 - user
-next_step: 'Approve the change of model for the oMLX part: stop flashnext-concise, load nemochonk-concise, and load flashnext-concise again at the end.'
+next_step: 'Approve the change of model for the oMLX part: stop flashnext-concise, load nemochonk-concise, run ab.py, and load flashnext-concise again.'
 models:
 - qwen3.8-flash-next
 - swift-1.5-flash-next
@@ -25,7 +25,7 @@ metrics: []
 links:
   plans:
   - plan.md
-  summary: null
+  summary: results/summary.md
   reports: []
   demos: []
   prs: []
@@ -34,4 +34,4 @@ links:
 depends_on: []
 superseded_by: null
 parts: []
-notes: ''
+notes: 'The Splash part ran on 2026-12-27: live text over whole answers 0.997 (95% 0.970 to 1.022) in the time for each token, so the rule (below 1.02) keeps it off by default. The oMLX part did not run.'

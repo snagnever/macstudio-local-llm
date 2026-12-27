@@ -273,7 +273,7 @@ O usuário pediu em 2026-12-27 a pergunta e a resposta em tempo real, com anima�
 - "Pause to read" para o texto e abre tudo o que chegou. "Follow again" volta ao momento atual.
 - O replay não tem texto ao vivo. Com menos movimento pedido pelo sistema, ou no próprio Mac Studio, o texto aparece sem animação.
 - Alternativas rejeitadas: um proxy entre o cliente e o motor, porque entra no caminho da medição; e o texto só no fim, porque não é ao vivo.
-- A opção fica desligada até o resultado de `bench/live-text-cost-2026-12`.
+- A opção fica desligada por padrão. No Splash 1.9.2, `bench/live-text-cost-2026-12` não achou perda de velocidade, mas não exclui 2%. O oMLX não foi medido.
 
 ### Estados
 
