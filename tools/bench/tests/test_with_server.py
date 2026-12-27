@@ -314,6 +314,17 @@ exec sleep 30""")
         os.kill(int(pid), 0)
 
 
+def test_the_live_text_is_off_until_the_campaign_asks_for_it(rig, port, monkeypatch):
+    monkeypatch.setenv("LIVE_TEXT", "/of/another/run")
+    show = 'echo "{\\"file\\": \\"$LIVE_TEXT\\"}" >> "$OUT"'
+    path = rig.campaign / "logs/a-text.jsonl"
+    for extra, wanted in ((), ""), (("--live-text",), str(path)):
+        assert rig.run(*args(rig, port, show, *extra)).returncode == 0
+        assert rows(rig.campaign / "results/a.jsonl")[0]["file"] == wanted
+        assert rows(rig.campaign / "results/runs.jsonl")[-1]["live_text"] is bool(extra)
+        assert rig.index()["steps"][-1]["files"].get("text") == ("logs/a-text.jsonl" if extra else None)
+
+
 @pytest.mark.parametrize("macmon", ["exit 1", None])
 def test_no_sensors_do_not_change_the_run(rig, port, macmon):
     if macmon:

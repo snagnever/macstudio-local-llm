@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 SRC = Path(__file__).resolve().parents[1] / "scripts/rig-live"
-FILES = {"server.py", "reader.py", "state.py", "index.html", "format.js", "temml.min.js", "temml.LICENSE", "run-live.sh"}
+FILES = {"server.py", "reader.py", "state.py", "index.html", "format.js", "talk.js", "temml.min.js", "temml.LICENSE", "run-live.sh"}
 # `loaded` is the service in launchd. A test makes the other files: `refuse-new` refuses each version that is not the earlier one,
 # `refuse-all` refuses every version, `no-bootout` keeps the service, `bootout-error` stops it and reports an error, `slow-bootstrap`
 # starts the service and returns 1 s later, and `on-bootout` is a script that runs after the stop.

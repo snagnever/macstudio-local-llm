@@ -261,6 +261,21 @@ O mockup mostra a tela com dados reais: a Task 2 da `stack-updates-2026-12`, no 
 A cor segue o significado em toda a página: azul é leitura, laranja é escrita, verde-água é cache. As três são os três primeiros
 slots da paleta de referência da skill `dataviz`, validados para uso em conjunto nos modos claro e escuro.
 
+### Texto ao vivo
+
+O usuário pediu em 2026-12-27 a pergunta e a resposta em tempo real, com animação própria. A campanha liga com `with_server.py --live-text`.
+
+- `bench2.py` pede a resposta em partes (`stream: true`) e grava o texto novo em `logs/<nome>-text.jsonl` a cada 0,25 s. Vale para
+  Splash e oMLX. Sem a opção, nada muda. A resposta, a nota e o registro são os mesmos com ela e sem ela.
+- O serviço envia só o texto novo, a cada segundo. Quem abre a página no meio de uma pergunta recebe os últimos 20.000 caracteres.
+- A pergunta ganha uma marca azul conforme o modelo a lê. O pensamento novo entra em laranja e esfria até cinza, em uma janela de altura fixa.
+  A resposta fica separada, no formato da lista de perguntas. No Splash, ponto vazado é pensamento e ponto cheio é resposta.
+- "Pause to read" para o texto e abre tudo o que chegou. "Follow again" volta ao momento atual.
+- O replay não tem texto ao vivo. Com menos movimento pedido pelo sistema, ou no próprio Mac Studio, o texto aparece sem animação.
+- Alternativas rejeitadas: um proxy entre o cliente e o motor, porque entra no caminho da medição; e o texto só no fim, porque não é ao vivo.
+- A opção fica desligada por padrão. `bench/live-text-cost-2026-12` não achou perda de velocidade no Splash 1.9.2 nem no
+  oMLX 0.8.8, com ruído perto de 2%. Pela regra do teste, ela pode ser o padrão no oMLX. Ela continua uma escolha de cada campanha.
+
 ### Estados
 
 | Situação | O que aparece |
@@ -384,6 +399,7 @@ mesmo teste, em separado, decide o `--sensors`. Os dois precisam do rig livre e 
 - A resposta tem só os campos deste documento. Ela não tem comandos, caminhos absolutos nem linhas de log.
   Os textos de prompt e de resposta também ficam fora, com uma exceção pedida pelo usuário em 2026-12-27: as perguntas de um
   teste de qualidade e as respostas a elas. As perguntas são de datasets públicos. O texto vem só quando a pessoa abre a pergunta.
+  A segunda exceção é de 2026-12-27, também a pedido do usuário: o texto ao vivo (abaixo).
 - Sem CORS e sem conteúdo externo na página.
 - Os textos das perguntas e das respostas entram na página como nós de texto, nunca como HTML. Desde 2026-12-27, a pedido do usuário,
   `format.js` desenha fórmulas, markdown e cores de código. As fórmulas usam a biblioteca Temml, que fica no repositório; o navegador só

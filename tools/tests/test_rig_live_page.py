@@ -186,3 +186,67 @@ def test_an_ended_test_answers_nothing_now(page):
 def test_a_text_that_did_not_load_can_be_asked_again(page):
     found = page("a_text_that_failed")
     assert found["failed"].startswith("The text did not load.") and found["asked"] == 2 and not found["errors"]
+
+
+# The live text
+
+def test_the_live_text_reads_thinks_and_answers(page):
+    found = page("the_live_text")
+    assert not found["errors"] and len(found["urls"]) == 1 and found["urls"][0].endswith("&question=4")
+    read, half, think, write, done, after = (found[k] for k in ("read", "half", "think", "write", "done", "next"))
+    assert (read["state"], read["title"], read["question"], read["reply"]) == ("Reading the question", "Reading question 4", "<p>Is 4 odd?</p>", True)
+    whole = "Let me see <b>it</b>."
+    assert half["thinking"] != whole and whole.startswith(half["thinking"])  # the text enters slowly
+    assert (think["state"], think["thinking"], think["title"]) == ("Thinking", whole, "Thinking about question 4")
+    assert think["count"] == "21 characters of thinking"
+    assert (write["state"], write["answer"], write["reply"]) == ("Writing the answer", "<p><strong>No</strong></p>", False)
+    assert done["state"] == "Finished" and done["count"] == "21 characters of thinking, 6 of the answer"
+    assert (after["state"], after["thinking"], after["reply"], found["name"]) == ("Reading the question", "", True, "Question 5")
+
+
+def test_the_live_text_of_an_engine_with_no_progress(page):
+    found = page("an_engine_with_no_progress_and_live_text")
+    assert not found["errors"] and not found["engine"] and found["work"] and found["title"] == "Thinking about question 4"
+    assert "no live progress" not in found["sub"]
+
+
+def test_pause_to_read_opens_all_the_text_and_stops_it(page):
+    found = page("pause_to_read")
+    assert not found["errors"] and found["moving"] <= 12000 and found["held"] == found["still_held"] == 20000
+    assert found["words"] == ["Follow again", True, "The page opened later than this question: the first 10,000 characters of the thinking are not here.", False]
+    assert (found["other"], found["name"], found["after"], found["button"], found["left"]) == ("Question 4", "Question 5", "five", "Pause to read", True)
+
+
+def test_a_new_connection_does_not_type_the_text_again(page):
+    found = page("a_new_connection_does_not_type_again")
+    assert not found["errors"] and found["thinking"].startswith("one two") and found["asked"] == 1
+
+
+def test_a_new_connection_keeps_the_text_that_the_page_has(page):
+    found = page("a_new_connection_keeps_the_text")
+    assert not found["errors"] and found["length"] == 20005 and found["end"] == "word after" and found["left"]
+
+
+def test_a_coding_question_has_its_format_from_the_first_look(page):
+    found = page("a_coding_question")
+    assert not found["errors"] and found["out"][0] == found["out"][1] and "### Question" not in found["out"][0] and "<h4>Example 1:</h4>" in found["out"][0]
+
+
+def test_a_pause_before_the_question_loads_gets_the_question(page):
+    assert page("a_pause_before_the_question_loads")["question"] == "<p>Is 4 odd?</p>"
+
+
+def test_an_answer_that_did_not_come(page):
+    found = page("an_answer_that_did_not_come")
+    assert (found["state"], found["title"]) == ("The answer did not come", "Question 4 got no answer") and not found["errors"]
+
+
+def test_the_live_text_shows_only_during_the_measurement(page):
+    found = page("no_live_text_out_of_the_measurement")
+    assert found["hidden"] and found["title"].startswith("Paused") and not found["errors"]
+
+
+def test_the_dots_of_the_thinking_are_open(page):
+    found = page("the_dots_of_the_thinking")
+    assert not found["errors"] and (found["open"], found["full"]) == (60, 40)
+    assert found["ring"] == "1 token of the thinking" and not found["legend"] and found["lane"] == "Writing the answer"
