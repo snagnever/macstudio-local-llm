@@ -38,6 +38,15 @@ KEEP = object()  # "do not change this field". None is a value
 FINISHED = ("stopped", "done")
 
 
+def say(text: str) -> None:
+    """One line on stderr. A full disk breaks the index and the log together, so this raises nothing. It does not use
+    sys.stderr: a write that failed there stays in its buffer, and python3 then ends with exit 120."""
+    try:
+        os.write(2, f"state: {text}\n".encode())
+    except OSError:
+        pass
+
+
 def process_start(pid: int) -> Optional[str]:
     """The start time of a process, the same text for every reader: ps writes it in the language and the zone of the caller."""
     done = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True, text=True,
@@ -126,9 +135,6 @@ class State:
         self.mutex = threading.Lock()  # the sampler of with_server.py is a thread
         self.failed = False
 
-    def say(self, text: str) -> None:
-        print(f"state: {text}", file=sys.stderr, flush=True)
-
     def apply(self, change: Callable[[dict], None]) -> bool:
         """Write this change, after the ones that could not be written before. False when they still wait."""
         self.pending.append(change)
@@ -151,9 +157,9 @@ class State:
             self.failed = False
             return True
         except Exception as error:
-            if not self.failed:
-                self.say(f"the run index is not written, and the campaign goes on: {error!r}")
-            self.failed = True
+            first, self.failed = not self.failed, True
+            if first:
+                say(f"the run index is not written, and the campaign goes on: {error!r}")
             return False
 
     @contextmanager
@@ -188,7 +194,7 @@ class State:
         if document is not None:
             aside = self.path.with_name(f"state.json.bad-{time.time():.3f}")
             os.replace(self.path, aside)
-            self.say(f"state.json is not an index: moved to {aside.name}")
+            say(f"state.json is not an index: moved to {aside.name}")
         return {"schema": SCHEMA, "campaign": self.campaign.name, "title": title_of(self.campaign), "updated": None,
                 "runner": None, "activity": None, "current": None, "phases": [], "steps": []}
 
@@ -200,7 +206,7 @@ class State:
             json.dumps(new)
             return new
         except Exception as error:
-            self.say(f"a change of the run index is lost: {error!r}")
+            say(f"a change of the run index is lost: {error!r}")
             return document
 
     def mine(self, document: dict) -> bool:
@@ -212,7 +218,7 @@ class State:
         try:
             self.me = (os.getpid(), process_start(os.getpid()))
         except Exception as error:
-            self.say(f"the start time of this process is not known: {error!r}")
+            say(f"the start time of this process is not known: {error!r}")
             self.me = (os.getpid(), None)
         runner = {"kind": kind, "file": file, "pid": self.me[0], "pid_started": self.me[1], "started": time.time(), "ended": None}
         activity = activity_of("check")
@@ -234,7 +240,7 @@ class State:
             write_json(registry() / f"{self.campaign.name}.json", {
                 "schema": SCHEMA, "campaign": self.campaign.name, "state": str(self.path), "updated": time.time()})
         except Exception as error:
-            self.say(f"the registry does not have this campaign: {error!r}")
+            say(f"the registry does not have this campaign: {error!r}")
 
     def end_runner(self, kind: str, reason: Optional[str] = None) -> None:
         now, activity = time.time(), activity_of(kind, reason=reason)
@@ -318,7 +324,7 @@ def announce(key: str, plan=KEEP, current=KEEP, done=KEEP) -> None:
         if here:
             here[0].part(here[1], key, plan, current, done)
     except Exception as error:
-        print(f"state: the part is not announced: {error!r}", file=sys.stderr)
+        say(f"the part is not announced: {error!r}")
 
 
 def inside(campaign: Path, path: Path) -> Optional[str]:

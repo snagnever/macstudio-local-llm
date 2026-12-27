@@ -275,3 +275,36 @@ def test_no_stage_is_left_when_the_command_goes_on_after_its_server(rig, queue, 
     queue.run(["p1 a " + server_line(rig, port, "true") + '; cp "$BENCH_STATE" after.json'])
     (step,) = json.loads((rig.campaign / "after.json").read_text())["steps"]
     assert (step["status"], step["stage"], step["run"]) == ("running", None, "run-a")
+
+
+def test_a_broken_index_and_a_broken_stderr_do_not_change_the_queue(rig, queue):
+    (queue.logs / "state.json").mkdir(parents=True)
+    assert rig.run_with_no_stderr(*queue.args(["p1 a true", "p1 b true"], "--at-end", "touch ended")) == 0
+    assert queue.done() == {"p1-a": "0", "p1-b": "0"} and (rig.campaign / "ended").exists()
+
+
+def signal_after(monkeypatch, rig, method):
+    """main() in this process, with a signal that arrives at the end of this write of the index."""
+    for key, value in rig.env().items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setattr(run_queue.signal, "signal", lambda *a: None)
+    write = getattr(run_queue.State, method)
+
+    def write_then_signal(self, *a, **k):
+        write(self, *a, **k)
+        raise SystemExit(143)
+    monkeypatch.setattr(run_queue.State, method, write_then_signal)
+
+
+def test_a_signal_during_the_start_of_a_step_interrupts_the_step(rig, queue, monkeypatch):
+    signal_after(monkeypatch, rig, "begin_step")
+    assert run_queue.main(list(map(str, queue.args(["p1 a true"])))[1:]) == 75
+    assert queue.done() == {} and queue.index()["steps"][0]["status"] == "interrupted"
+    assert queue.index()["activity"]["reason"] == "signal"
+
+
+def test_a_second_signal_does_not_skip_the_end_command(rig, queue, monkeypatch):
+    signal_after(monkeypatch, rig, "end_runner")
+    with pytest.raises(SystemExit):
+        run_queue.main(list(map(str, queue.args(["p1 a true"], "--at-end", "touch ended")))[1:])
+    assert (rig.campaign / "ended").exists()

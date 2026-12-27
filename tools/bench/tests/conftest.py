@@ -78,6 +78,16 @@ class Rig:
         return subprocess.Popen([sys.executable, str(TOOLS / script), *map(str, args)], env=self.env(), text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
+    def run_with_no_stderr(self, script: str, *args) -> int:
+        """The exit code of a run whose stderr cannot be written, as on a full disk."""
+        read, write = os.pipe()
+        os.close(read)
+        try:
+            return subprocess.run([sys.executable, str(TOOLS / script), *map(str, args)], env=self.env(), timeout=60,
+                                  stdout=subprocess.DEVNULL, stderr=write).returncode
+        finally:
+            os.close(write)
+
     def run(self, script: str, *args) -> subprocess.CompletedProcess:
         process = self.popen(script, *args)
         out, err = process.communicate(timeout=60)

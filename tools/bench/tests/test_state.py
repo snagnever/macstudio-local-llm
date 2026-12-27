@@ -96,14 +96,14 @@ def test_a_lock_that_is_held_delays_the_change_and_loses_nothing(campaign, monke
     assert s.flush() and read(campaign)["current"] == "a"
 
 
-def test_a_folder_that_refuses_writes_raises_nothing_and_says_it_once(campaign, monkeypatch, capsys):
+def test_a_folder_that_refuses_writes_raises_nothing_and_says_it_once(campaign, monkeypatch, capfd):
     def refuse(*_):
         raise OSError("read-only")
     monkeypatch.setattr(state.os, "replace", refuse)
     s = state.State(campaign)
     s.start_runner("queue", "q.txt")
     assert s.apply(lambda d: None) is False and s.flush() is False
-    assert capsys.readouterr().err.count("the run index is not written") == 1
+    assert capfd.readouterr().err.count("the run index is not written") == 1
 
 
 def test_a_change_that_fails_does_not_block_the_next_ones(campaign):
@@ -218,3 +218,15 @@ def test_the_command(campaign):
     assert run("file", "--key", "x", "/etc/hosts") == 64  # outside the campaign
     assert run("part") == 64
     assert run("part", "--key", "s1", env=plain) == 0  # no campaign: nothing to do
+
+
+def test_nothing_is_raised_when_stderr_cannot_be_written_too(campaign):
+    code = """import os, sys, state, pathlib
+read, write = os.pipe(); os.close(read); os.dup2(write, 2)
+s = state.State(pathlib.Path(sys.argv[1])); s.start_runner('queue', 'q'); s.step('a'); s.end_runner('done')
+state.announce('k', done=1)
+print('alive')"""
+    (campaign / "logs/state.json").mkdir(parents=True)
+    env = {**os.environ, "BENCH_STATE": str(campaign / "logs/state.json"), "BENCH_STEP": "a"}
+    r = subprocess.run([sys.executable, "-c", code, str(campaign)], cwd=TOOLS, env=env, stdout=subprocess.PIPE, text=True)
+    assert (r.returncode, r.stdout) == (0, "alive\n")

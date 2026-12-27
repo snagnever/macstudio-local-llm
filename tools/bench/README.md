@@ -113,6 +113,8 @@ two probes write it, so a campaign needs no code for it. `rig.py status` reads i
   ```
 
 - **It never stops a measurement.** A failure prints one line, and the next write has the lost change too.
+- **One server for each line of the queue.** A second `with_server.py` in the same line replaces the files of the first one in the
+  index. The files themselves stay.
 - **Do not read results from it.** The records of a run are `results/` and `runs.jsonl`.
 
 ## Code from other places

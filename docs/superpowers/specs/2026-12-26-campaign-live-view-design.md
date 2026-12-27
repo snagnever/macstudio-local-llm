@@ -161,7 +161,7 @@ Regras:
 ### Campanha morta
 
 O leitor considera a campanha morta quando `activity.kind` não é `stopped` nem `done` e o processo `pid` não existe, ou existe com
-outro horário de início (`ps -o lstart=`). O segundo teste evita confundir um pid reutilizado.
+outro horário de início (`ps -o lstart=`, lido com `LC_ALL=C` e `TZ=UTC`). O segundo teste evita confundir um pid reutilizado.
 
 ## Fases
 

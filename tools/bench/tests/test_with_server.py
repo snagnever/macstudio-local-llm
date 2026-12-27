@@ -273,3 +273,55 @@ def test_sensors_that_cannot_stop_raise_nothing(rig, monkeypatch, capsys):
     monkeypatch.setattr(with_server, "stop_tree", fail)
     sensors.stop()
     assert "no ps" in capsys.readouterr().out
+
+
+def test_a_broken_index_and_a_broken_stderr_do_not_change_the_run(rig, port):
+    (rig.campaign / "logs/state.json").mkdir(parents=True)
+    assert rig.run_with_no_stderr(*args(rig, port, WRITE)) == 0
+    assert not is_up(port) and rows(rig.campaign / "results/runs.jsonl")[0]["exit_code"] == 0
+
+
+def in_this_process(rig, monkeypatch):
+    for key, value in rig.env().items():
+        monkeypatch.setenv(key, value)
+    for name in ("BENCH_STATE", "BENCH_STEP"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(with_server.signal, "signal", lambda *a: None)
+
+
+def test_the_server_ends_when_a_step_before_its_stop_fails(rig, port, monkeypatch):
+    def fail(self):
+        raise RuntimeError("the sampler")
+    in_this_process(rig, monkeypatch)
+    monkeypatch.setattr(with_server.Sampler, "stop", fail)
+    with pytest.raises(RuntimeError):
+        with_server.main(list(map(str, args(rig, port, "true")))[1:])
+    assert not is_up(port)
+
+
+@pytest.mark.parametrize("method", ["start_runner", "begin_step"])
+def test_a_signal_during_the_first_write_ends_the_index(rig, port, monkeypatch, method):
+    in_this_process(rig, monkeypatch)
+    write = getattr(with_server.State, method)
+
+    def write_then_signal(self, *a, **k):
+        write(self, *a, **k)
+        raise SystemExit(143)
+    monkeypatch.setattr(with_server.State, method, write_then_signal)
+    with pytest.raises(SystemExit):
+        with_server.main(list(map(str, args(rig, port, "true")))[1:])
+    now = rig.index()
+    assert (now["activity"]["kind"], now["activity"]["reason"]) == ("stopped", "signal") and now["runner"]["ended"]
+    assert now["steps"][0]["status"] == "interrupted"
+
+
+def test_a_second_run_in_one_step_does_not_keep_the_model_of_the_first(rig, port, monkeypatch):
+    in_this_process(rig, monkeypatch)
+    index = with_server.State(rig.campaign)
+    index.step("p1-a", model_id="older", run="older")
+    seen = []
+    monkeypatch.setattr(with_server, "wait_for_memory", lambda need: seen.append(rig.index()["steps"][0]))
+    monkeypatch.setenv("BENCH_STATE", str(index.path))
+    monkeypatch.setenv("BENCH_STEP", "p1-a")
+    assert with_server.main(list(map(str, args(rig, port, "true")))[1:]) == 0
+    assert (seen[0]["run"], seen[0]["model_id"]) == ("a", None) and rig.index()["steps"][0]["model_id"] == "one"

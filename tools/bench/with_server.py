@@ -287,10 +287,10 @@ def run(args: argparse.Namespace) -> int:
             return measure(args, *queue)
         finally:
             queue[0].step(queue[1], stage=None)
-    index.start_runner("server", None)
-    index.begin_step(step)
     code, reason = 1, "error"
     try:
+        index.start_runner("server", None)
+        index.begin_step(step)
         code, reason = measure(args, index, step), None
         return code
     except Stop as stop:
@@ -312,7 +312,7 @@ def measure(args: argparse.Namespace, index: State, step: str) -> int:
         files["engine_status"] = f"logs/{args.name}-status.jsonl"
     if args.sensors:
         files["sensors"] = f"logs/{args.name}-sensors.jsonl"
-    index.step(step, stage="wait_memory", run=args.name, parts_total=args.parts, files=files)
+    index.step(step, stage="wait_memory", run=args.name, model_id=None, parts_total=args.parts, files=files)
     wait_for_memory(args.min_free_gb)
     results.mkdir(parents=True, exist_ok=True)
     logs.mkdir(parents=True, exist_ok=True)
@@ -366,12 +366,14 @@ def measure(args: argparse.Namespace, index: State, step: str) -> int:
     finally:
         for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):  # a second signal must not leave the server behind
             signal.signal(number, signal.SIG_IGN)
-        index.step(step, stage="stop_server")
-        memory = sampler.stop()
-        if sensors:
-            sensors.stop()
-        if server:
-            stop_tree(server, args.stop_timeout)
+        try:
+            index.step(step, stage="stop_server")
+            memory = sampler.stop()
+            if sensors:
+                sensors.stop()
+        finally:  # whatever fails above, the model server must not stay
+            if server:
+                stop_tree(server, args.stop_timeout)
         attach(out, memory)
         record.update(memory, wall_end=time.time(), exit_code=code)
         with (results / "runs.jsonl").open("a") as f:

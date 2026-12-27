@@ -154,8 +154,8 @@ def run_lines(args: argparse.Namespace, queue: Queue, logs: Path, index: State) 
         last_phase, ran = phase, True
         log(f"start {name}")
         start, code = time.monotonic(), None
-        index.begin_step(name, phase, queue.step_titles.get(name), {"line_log": f"logs/lines/{name}.log"})
         try:
+            index.begin_step(name, phase, queue.step_titles.get(name), {"line_log": f"logs/lines/{name}.log"})
             code = run_line(command, args.campaign, logs / "lines" / f"{name}.log",
                             {**os.environ, "BENCH_STATE": str(index.path), "BENCH_STEP": name})
             mark.write_text(f"{code}\n")
@@ -226,9 +226,11 @@ def main(argv: list[str]) -> int:
     except Exception as error:  # the command of --at-end must run after any failure
         log(f"error: {error!r}")
     finally:
-        index.end_runner("stopped" if reason else "done", reason)
-        if args.at_end:
-            at_end(args.at_end, args, logs)
+        try:
+            index.end_runner("stopped" if reason else "done", reason)
+        finally:  # a second signal must not skip the command
+            if args.at_end:
+                at_end(args.at_end, args, logs)
     failed = [name for _, name, _ in queue.lines
               if (logs / "done" / name).exists() and (logs / "done" / name).read_text().strip() != "0"]
     if failed:
