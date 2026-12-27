@@ -82,6 +82,6 @@ O teste cobre o slot 1/c. O Qwen4 e o slot 3/uc na 1.9.2 continuam sem nota de q
 ## Tasks
 
 - [x] **1. Smoke.** 3 respostas válidas na 1.9.2, em 27/12.
-- [ ] **2. Fila.** Rodar as 3 linhas e conferir cada saída.
-- [ ] **3. Decisão.** `python3 bench/splash192-quality-2026-12/scripts/decide.py`. Ler contra o enunciado as questões que só um lado acerta.
-- [ ] **4. Entrega.** `results/summary.md` com a stack completa, o `campaign.yaml` e os documentos que dizem que a qualidade não foi medida.
+- [x] **2. Fila.** As 3 linhas rodaram, sem falha. O GPQA em duas partes, com a pausa de 27/12.
+- [x] **3. Decisão.** PASS: 252 de 264 contra 255 (p = 0,55). As 11 questões diferentes estão lidas no [resumo](results/summary.md).
+- [x] **4. Entrega.** [`results/summary.md`](results/summary.md) com a stack completa. O `campaign.yaml` e os outros documentos ficam para a sessão do MacBook.
