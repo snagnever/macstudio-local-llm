@@ -29,15 +29,20 @@ def campaign(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def port(campaign, tmp_path, monkeypatch):
+def httpd(campaign, tmp_path, monkeypatch):
     monkeypatch.setattr(server, "POLL_S", 0.05)
     monkeypatch.setattr(server, "WAKE_S", 0.2)
     (tmp_path / "hosts").write_text("# names\nrig.example-net.ts.net\n")
-    httpd = server.make_server("127.0.0.1", 0, tmp_path / "hosts")
+    httpd = server.Server(("127.0.0.1", 0), tmp_path / "hosts")
     threading.Thread(target=httpd.serve_forever, args=(0.05,), daemon=True).start()
-    yield httpd.server_address[1]
+    yield httpd
     httpd.shutdown()
     httpd.server_close()
+
+
+@pytest.fixture
+def port(httpd):
+    return httpd.server_address[1]
 
 
 def ask(port, path="/health", method="GET", host="localhost:4003"):
@@ -153,11 +158,11 @@ def test_without_a_browser_no_file_is_read(port, monkeypatch):
     assert len(reads) == count
 
 
-def test_a_browser_that_does_not_read_is_closed(port, campaign, monkeypatch):
+def test_a_browser_that_does_not_read_is_closed(httpd, port, monkeypatch):
     monkeypatch.setattr(server, "QUEUE", 3)
     slow = Events(port)
     slow.next()
-    client = next(iter(server.hub.feeds.values())).clients[0]
+    client = next(iter(httpd.hub.feeds.values())).clients[0]
     for _ in range(4):
         client.put("x" * 10)
     assert client.closed

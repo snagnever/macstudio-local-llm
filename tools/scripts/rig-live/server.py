@@ -99,6 +99,17 @@ class Hub:
         self.busy = threading.Event()  # a browser is here
         self.error = ""
         self.ended = False
+        self.thread = threading.Thread(target=self.run, name="reader", daemon=True)
+        self.thread.start()
+
+    def end(self) -> None:
+        self.ended = True
+        self.busy.set()
+        self.thread.join(timeout=5)
+        with self.lock:
+            for feed in self.feeds.values():
+                for client in feed.clients:
+                    client.closed = True
 
     def join(self, campaign: Optional[str], local: bool) -> Optional[Client]:
         with self.lock:
@@ -124,6 +135,8 @@ class Hub:
     def run(self) -> None:
         while not self.ended:
             self.busy.wait()
+            if self.ended:
+                return
             time.sleep(POLL_S)
             with self.lock:
                 for feed in self.feeds.values():
@@ -139,9 +152,6 @@ class Hub:
                         texts = {local: event(*change, local) for local in {c.local for c in feed.clients}}
                         for client in feed.clients:
                             client.put(texts[client.local])
-
-
-hub = Hub()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -211,7 +221,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def events(self, query: dict) -> None:
         campaign = query.get("campaign")
-        client = hub.join(campaign, self.is_local())
+        client = self.server.hub.join(campaign, self.is_local())
         if not client:
             return self.answer(503, f"{BROWSERS} pages are open\n", **{"Retry-After": "30"})
         try:
@@ -229,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(text.encode())
                 quiet = time.monotonic()
         finally:
-            hub.leave(campaign, client)
+            self.server.hub.leave(campaign, client)
 
     def gone(self) -> bool:
         ready, _, _ = select.select([self.connection], [], [], 0)
@@ -239,18 +249,19 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
+    def __init__(self, address: tuple, hosts: Path):
+        super().__init__(address, Handler)
+        self.hosts, self.replaying, self.hub = hosts, threading.Lock(), Hub()
+
+    def server_close(self) -> None:
+        super().server_close()
+        if hasattr(self, "hub"):  # not when the port is in use
+            self.hub.end()
+
     def handle_error(self, request, client_address) -> None:
         error = sys.exc_info()[1]
         if not isinstance(error, (ConnectionError, socket.timeout, TimeoutError)):  # a browser that left is not an error
             log(f"a request failed: {error!r}")
-
-
-def make_server(host: str, port: int, hosts: Path) -> Server:
-    server = Server((host, port), Handler)
-    server.hosts, server.replaying = hosts, threading.Lock()
-    if not any(t.name == "rig-live reader" for t in threading.enumerate()):
-        threading.Thread(target=hub.run, name="rig-live reader", daemon=True).start()
-    return server
 
 
 def main(argv: list[str]) -> int:
@@ -263,7 +274,7 @@ def main(argv: list[str]) -> int:
     except SystemExit as stop:
         return 64 if stop.code else 0
     try:
-        server = make_server(args.host, args.port, args.hosts)
+        server = Server((args.host, args.port), args.hosts)
     except OSError as error:
         if error.errno != errno.EADDRINUSE:
             raise
