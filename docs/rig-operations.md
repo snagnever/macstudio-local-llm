@@ -3,14 +3,16 @@
 What runs on the Mac Studio (`mac-studio` on the tailnet), where to see it, and what to do after a restart or a merge.
 The rules for agents, such as who may use the rig, are in [AGENTS.md](../AGENTS.md#share-the-rig).
 
-## The two panels
+## The web pages
 
 | Page | Address | Use it to | Sign in with |
 |---|---|---|---|
 | [Model panel](../tools/scripts/rig-panel/README.md) (llama-swap) | <http://mac-studio:4002/ui/> | see, load, change or unload the model of the rig | the key in `~/.config/rig-panel/panel.key` on the rig |
 | [Router panel](../tools/scripts/rig-router/README.md#web-panel) (LiteLLM) | `https://mac-studio.<tailnet>.ts.net:4001/ui/` | see the requests and the use of each key, make a key for an app | `admin` and the password in `/var/llm-router/ui.password` (needs `sudo`) |
+| [Live page of the campaigns](../tools/scripts/rig-live/README.md) | <http://mac-studio:4003/> | see the campaign that runs: its steps, requests, speeds and memory; replay a finished step | nothing |
 
-Both open only on a device of the tailnet. An app uses neither: its address is the router, `http://mac-studio:4000/v1`
+The two panels open only on a device of the tailnet. The live page opens on the local network too, and it only reads. Do not open it on
+the Mac Studio during a measurement: a browser uses the GPU. An app uses none of them: its address is the router, `http://mac-studio:4000/v1`
 ([how to connect an app](local-llm-reference.md)).
 
 ## The rig command
@@ -66,6 +68,7 @@ for all.
 |---|---|---|---|---|
 | 4000, 4001 | router and its database | with the Mac | `/var/llm-router/logs/` (needs `sudo`) | `sudo bash install.sh`, `sudo bash install.sh stop` in `tools/scripts/rig-router/` |
 | 4002 | model panel | at login | `~/Library/Logs/rig-panel.log` | `bash install.sh`, `bash install.sh stop` in `tools/scripts/rig-panel/` |
+| 4003 | [live page](../tools/scripts/rig-live/README.md) | at login | `~/Library/Logs/rig-live.log` | `bash install.sh`, `bash install.sh stop` in `tools/scripts/rig-live/` |
 | 8589 | [embedding service](../tools/scripts/rig-drivers/README.md#embedding-service) | at login | `~/Library/Logs/rig-embed.log` | `~/rig-drivers/embed-service.sh`, `~/rig-drivers/embed-service.sh stop` |
 | 8585 to 8588, 8000 | the model that runs ([port of each slot](../tools/scripts/rig-drivers/README.md)) | **never by itself** | the model panel | the model panel, or a launcher of `~/rig-drivers/` |
 
@@ -96,7 +99,7 @@ ssh vitor@mac-studio "lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(1234|4002|8000|80
 
 ## After a restart of the Mac
 
-1. Log in on the Mac. The panel and the embedding service start then. The router does not need the login.
+1. Log in on the Mac. The panel, the live page and the embedding service start then. The router does not need the login.
 2. Load the model, normally `flashnext-concise`: in the model panel, or with `rig load flashnext-concise`.
 
 Until step 2, `any` and `light` go to ChatGPT, and `local` gives an error.
@@ -110,6 +113,7 @@ in that checkout, only the installer of what changed. `--print` shows the action
 |---|---|---|
 | `tools/scripts/rig-drivers/` | `bash tools/scripts/rig-drivers/install.sh --replace-scripts`. For the embedding service, then `~/rig-drivers/embed-service.sh` | nothing; the embedding service for some seconds |
 | `tools/scripts/rig-panel/` | unload the model in the panel, then `bash tools/scripts/rig-panel/install.sh` | the model that the panel started |
+| `tools/scripts/rig-live/` or `tools/bench/state.py` | `bash tools/scripts/rig-live/install.sh` | the live page, for some seconds |
 | `tools/scripts/rig-router/` | `sudo bash tools/scripts/rig-router/install.sh`, by the owner | the router, for some seconds |
 
 ## When something fails

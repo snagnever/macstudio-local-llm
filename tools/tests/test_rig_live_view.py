@@ -1,0 +1,402 @@
+"""What the live page gets: the campaign, the situation, and the changes since the last look."""
+import copy
+import json
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(TOOLS / "scripts/rig-live"), str(TOOLS / "bench"), str(Path(__file__).parent)]
+import reader  # noqa: E402
+from rig_live_campaign import FILES, Campaign, lines  # noqa: E402
+
+SAMPLES, RECORDS = lines("status.jsonl"), lines("records.jsonl")
+
+
+@pytest.fixture(autouse=True)
+def registry(tmp_path, monkeypatch):
+    monkeypatch.setenv("BENCH_REGISTRY", str(tmp_path / "registry"))
+
+
+@pytest.fixture
+def campaign(tmp_path):
+    return Campaign(tmp_path)
+
+
+def situation(campaign, live=True, last=None, now=None, engine=True):
+    return reader.situation(campaign.document(), live, now or time.time(), last, engine)
+
+
+def applied(data, kind, change):
+    """The reference for the code of the page: the data after one event."""
+    if kind == "snapshot":
+        return change
+    data = copy.deepcopy(data)
+    data.update({k: v for k, v in change.items() if k != "step"})
+    step = change.get("step")
+    if step:
+        data["step"].update(step["fields"])
+        for name, rows in step["add"].items():
+            data["step"][name] += rows
+        for at, request in step["requests"]:
+            data["step"]["requests"][at:at + 1] = [request]
+    return data
+
+
+# The situation
+
+def test_no_campaign():
+    view = reader.View()
+    data = view.snapshot()
+    assert (data["campaign"], data["step"], data["situation"]["key"]) == (None, None, "none")
+
+
+def test_a_check_before_the_first_step(campaign):
+    assert situation(campaign)["key"] == "checking"
+
+
+@pytest.mark.parametrize("kind", ["cooldown", "gap"])
+def test_a_pause_has_its_end(campaign, kind):
+    campaign.state.activity(kind, time.time() + 60)
+    now = situation(campaign)
+    assert (now["key"], now["title"]) == (kind, "Cooling down before the next step") and now["until"] > time.time()
+
+
+def test_a_cooldown_after_its_end_waits_for_the_gpu(campaign):
+    campaign.state.activity("cooldown", time.time() - 1)
+    now = situation(campaign)
+    assert now["until"] is None and "waiting for the GPU" in now["detail"]
+
+
+@pytest.mark.parametrize("stage, key, title", [
+    ("wait_memory", "wait_memory", "Waiting for free memory"), ("load", "load", "Loading the model"),
+    ("ready_check", "load", "Loading the model"), ("stop_server", "stop_server", "Stopping the model"),
+    ("measure", "measure", "Measuring"), (None, "running", "Running the step")])
+def test_each_stage(campaign, stage, key, title):
+    now = situation(campaign.step(stage=stage, started=time.time()), last=time.time())
+    assert (now["key"], now["title"]) == (key, title) and abs(now["since"] - time.time()) < 5
+
+
+def test_an_engine_with_no_status_page(campaign):
+    now = time.time()
+    assert situation(campaign.step(), last=now + 20, now=now + 20, engine=False)["key"] == "no_engine"
+
+
+def test_before_the_first_sample_nothing_is_said_about_the_engine(campaign):
+    found = situation(campaign.step(), last=time.time(), engine=False)
+    assert (found["key"], found["detail"]) == ("measure", "")
+
+
+def test_an_engine_that_stopped_answering(campaign):
+    now = time.time()
+    campaign.step().real(until=now - 60)
+    campaign.add("memory", {"t": int(now), "wired_gb": 90.5})
+    found = reader.View().snapshot()["situation"]
+    assert (found["key"], found["title"]) == ("no_data", "No new data from the engine") and abs(found["since"] - (now - 60)) < 1
+
+
+@pytest.mark.parametrize("model, shown", [("/Users/someone/models/a.gguf", "a.gguf"), ("~/models/a/", "a"), ("owner/repo", "owner/repo"),
+                                          (None, None)])
+def test_the_model_has_no_path(campaign, model, shown):
+    assert reader.View().snapshot()["step"] is None
+    assert reader.View(campaign.step(model_id=model).dir.name).snapshot()["step"]["model_id"] == shown
+
+
+@pytest.mark.parametrize("stage, age, key", [("measure", 16, "no_data"), ("load", 16, "no_data"), ("measure", 14, "measure"),
+                                             ("stop_server", 60, "stop_server"), ("wait_memory", 60, "wait_memory")])
+def test_old_samples_say_that_there_is_no_data(campaign, stage, age, key):
+    now = time.time()
+    found = situation(campaign.step(stage=stage), last=now - age, now=now)
+    assert found["key"] == key and (key != "no_data" or found["since"] == now - age)
+
+
+def test_each_reason_of_a_stop_says_what_to_do(campaign):
+    details = set()
+    for reason in ("server_running", "idle_timeout", "disk", "swap", "wired", "stop_file", "signal", "error", "held"):
+        campaign.state.end_runner("stopped", reason)
+        now = situation(campaign, live=False)
+        assert now["key"] == "stopped" and len(now["detail"]) > 20
+        details.add(now["detail"])
+        campaign.state.start_runner("queue", "q")
+    assert len(details) == 9 and reader.situation({"activity": {"kind": "stopped", "reason": "new"}}, False, 0, None)["detail"] not in details
+
+
+def test_a_rig_lent_to_a_person(campaign):
+    campaign.step()
+    campaign.state.end_step("b1", None)
+    campaign.state.activity("paused")
+    now = situation(campaign)
+    assert (now["key"], now["title"]) == ("paused", "Paused: a person uses the rig")
+    assert "rig resume" in now["detail"] and abs(now["since"] - time.time()) < 5
+
+
+def test_an_unknown_reason_has_a_text(campaign):
+    campaign.state.end_runner("stopped", "new_reason")
+    assert situation(campaign, live=False)["detail"]
+
+
+def test_a_dead_queue(campaign):
+    campaign.step()
+    now = situation(campaign, live=False)
+    assert (now["key"], now["title"], now["since"]) == ("dead", "The queue ended without closing", campaign.document()["updated"])
+
+
+def test_a_finished_queue_counts_its_failures(campaign):
+    campaign.finished("a1", 10).finished("a2", 10, code=3).state.end_runner("done")
+    now = situation(campaign, live=False)
+    assert now["key"] == "done" and "1 step failed" in now["detail"]
+
+
+# The estimate
+
+@pytest.mark.parametrize("seconds, expected", [((100, 110, 120), 110), ((100, 150), 125), ((100, 151), None), ((), None)])
+def test_the_estimate_is_the_median_of_similar_steps(campaign, seconds, expected):
+    for i, s in enumerate(seconds):
+        campaign.finished(f"a{i}", s)
+    campaign.finished("other-phase", 9, phase="b").finished("failed", 5, code=1).step()
+    document = campaign.document()
+    assert reader.estimate(document, campaign.find(document, "b1")) == expected
+
+
+# The view
+
+def test_the_snapshot_of_the_real_step(campaign):
+    campaign.step(model_id="flashnext-concise", parts_total=10).real()
+    campaign.state.part("b1", "s1", plan=["cold"], done=3)
+    campaign.state.part("b1", "s2", plan=["cold"], done=4)
+    data = reader.View().snapshot()
+    assert set(data) == {"now", "campaigns", "campaign", "situation", "step"}
+    assert data["campaigns"] == [{"id": "alpha", "title": "Splash 1.7.7 against 1.6.1", "live": True,
+                                  "updated": campaign.document()["updated"]}]
+    assert data["campaign"]["current"] == "b1" and data["campaign"]["phases"][1] == {"id": "b", "title": "b"}
+    step = data["campaign"]["steps"][0]
+    assert (step["parts_done"], step["parts_total"], step["status"]) == (7, 10, "running")
+    step = data["step"]
+    assert (step["id"], step["model_id"], step["engine"], step["interval_s"], step["short_requests"]) == ("b1", "flashnext-concise", True, 10, 79)
+    assert (len(step["requests"]), len(step["records"]), len(step["speed"]), len(step["memory"])) == (13, 10, 268, 268)
+    assert step["memory"][-1][1] == 90.5 and data["situation"]["key"] == "measure"
+
+
+def test_nothing_new_gives_no_update(campaign):
+    campaign.step().real()
+    view = reader.View()
+    assert view.poll() is None and view.poll() is None
+
+
+def test_a_new_sample_gives_only_that_sample(campaign):
+    campaign.step()
+    campaign.add("engine_status", *SAMPLES[:100])
+    view = reader.View()
+    campaign.add("engine_status", SAMPLES[100])
+    kind, change = view.poll()
+    assert kind == "update" and "campaign" not in change and len(change["step"]["add"]["speed"]) == 1
+
+
+def test_the_updates_give_the_same_data_as_a_new_snapshot(campaign):
+    campaign.step()
+    view = reader.View()
+    data, records = json.loads(json.dumps(view.snapshot())), list(RECORDS)
+    for i in range(0, len(SAMPLES), 3):
+        campaign.add("engine_status", *SAMPLES[i:i + 3])
+        campaign.add("memory", *({"t": int(s["t"]), "wired_gb": 80} for s in SAMPLES[i:i + 3]))
+        while records and records[0]["wall_end"] <= SAMPLES[i]["t"]:
+            campaign.add("records", records.pop(0))
+        if i == 90:
+            campaign.state.part("b1", "s1", done=1)
+        event = view.poll()
+        if event:
+            data = applied(data, *json.loads(json.dumps(event)))
+    fresh = json.loads(json.dumps(reader.View().snapshot()))
+    for one in (data, fresh):
+        one.pop("now")
+    assert data == fresh and len(data["step"]["records"]) >= 8
+
+
+def test_records_that_were_written_again_are_not_doubled(campaign):
+    campaign.step()
+    campaign.add("records", *RECORDS[:3])
+    view = reader.View()
+    path, part = campaign.dir / FILES["records"], campaign.dir / "results/r.part"
+    part.write_text("".join(json.dumps({**r, "ram_peak_gb": 90}) + "\n" for r in RECORDS[:3]))
+    part.replace(path)
+    assert view.poll() is None
+    part.write_text("".join(json.dumps(r) + "\n" for r in RECORDS[:4]))
+    part.replace(path)
+    kind, change = view.poll()
+    assert kind == "update" and [r["prompt"] for r in change["step"]["add"]["records"]] == [RECORDS[3]["prompt_tokens"]]
+
+
+def test_records_with_another_content_start_again(campaign):
+    campaign.step()
+    campaign.add("records", *RECORDS[:3])
+    view = reader.View()
+    (campaign.dir / FILES["records"]).write_text(json.dumps(RECORDS[5]) + "\n")
+    kind, data = view.poll()
+    assert kind == "snapshot" and [r["prompt"] for r in data["step"]["records"]] == [RECORDS[5]["prompt_tokens"]]
+
+
+def test_the_next_step_is_a_new_snapshot(campaign):
+    campaign.step().real()
+    view = reader.View()
+    campaign.state.end_step("b1", 0)
+    assert view.poll()[0] == "update"  # the step that ended stays on the page
+    campaign.step("b2", files={"line_log": "logs/lines/b2.log"})
+    kind, data = view.poll()
+    assert (kind, data["step"]["id"], data["step"]["speed"]) == ("snapshot", "b2", [])
+
+
+def test_a_repeated_step_has_nothing_of_the_try_before(campaign):
+    campaign.step().real()
+    view = reader.View()
+    for key in ("engine_status", "memory", "records"):
+        (campaign.dir / FILES[key]).write_text("")
+    campaign.step()
+    campaign.add("engine_status", SAMPLES[0])
+    kind, data = view.poll()
+    assert kind == "snapshot" and len(data["step"]["speed"]) == 1 and data["step"]["records"] == []
+
+
+def test_a_repeated_step_that_waits_for_memory_shows_nothing_of_the_try_before(campaign):
+    """with_server.py names the files in `wait_memory`, and moves or empties the old ones after that wait."""
+    now = time.time()
+    campaign.step().real(until=now - 100)
+    campaign.add("records", {"some": "other kind", "wall_end": now - 100})
+    view = reader.View()
+    campaign.step(stage="wait_memory", started=now - 5)
+    kind, data = view.poll()
+    step = data["step"]
+    assert kind == "snapshot" and not any(step[k] for k in ("speed", "memory", "records", "requests", "short_requests", "other_records"))
+    campaign.state.end_step("b1", 75)
+    step = reader.replay("alpha", "b1")["step"]
+    assert not any(step[k] for k in ("speed", "memory", "records", "requests", "short_requests", "other_records"))
+    campaign.step(started=now - 4)
+    for key in ("engine_status", "memory", "records"):
+        (campaign.dir / FILES[key]).write_text("")
+    campaign.add("memory", {"t": int(now - 4), "wired_gb": 12.5})  # the clock of the memory has whole seconds
+    assert reader.View().snapshot()["step"]["memory"] == [[int(now - 4), 12.5]]
+
+
+def test_a_request_that_is_open_at_the_end_of_the_step_gets_its_end(campaign):
+    campaign.step().real(until=time.time() - 20)
+    assert reader.View().snapshot()["step"]["requests"][-1]["end"] is None
+    campaign.state.end_step("b1", 0)
+    last = reader.View().snapshot()["step"]["requests"][-1]
+    assert last["end"] and (last["cached"], last["points"][-1][2]) == (256640, 1163)
+    assert reader.View().snapshot()["step"]["short_requests"] == 79
+
+
+def test_the_memory_of_the_engine_replaces_a_missing_file(campaign):
+    campaign.step(files={"engine_status": FILES["engine_status"]})
+    campaign.add("engine_status", *SAMPLES[:4])
+    assert reader.View().snapshot()["step"]["memory"][0][1] == 71.5
+
+
+def test_the_newest_live_campaign_is_shown(tmp_path):
+    old = Campaign(tmp_path, "old")
+    new = Campaign(tmp_path, "new")
+    assert reader.View().snapshot()["campaign"]["id"] == "new"
+    new.state.end_runner("done")
+    view = reader.View()
+    assert view.snapshot()["campaign"]["id"] == "old"
+    assert reader.View("new").snapshot()["campaign"]["id"] == "new"
+    old.state.end_runner("done")
+    kind, data = view.poll()
+    assert view.snapshot()["campaign"]["id"] == "old"
+
+
+def test_a_campaign_that_was_deleted_leaves_the_page(tmp_path):
+    other, gone = Campaign(tmp_path, "other"), Campaign(tmp_path, "gone")
+    gone.step().real()
+    view, chosen = reader.View(), reader.View("gone")
+    shutil.rmtree(gone.dir)
+    assert view.poll()[1]["campaign"]["id"] == "other"
+    kind, data = chosen.poll()
+    assert (kind, data["campaign"], data["situation"]["key"]) == ("snapshot", None, "none")
+
+
+def test_an_index_that_is_not_readable_for_a_moment_does_not_change_the_page(campaign):
+    campaign.step().real()
+    view, text = reader.View(), campaign.state.path.read_text()
+    campaign.state.path.write_text("{")
+    assert view.poll() is None
+    campaign.state.path.write_text(text)
+    assert view.poll() is None
+
+
+def test_ps_runs_at_most_once_in_five_seconds(campaign, monkeypatch):
+    calls = []
+    real = reader.state.process_start
+    monkeypatch.setattr(reader.state, "process_start", lambda pid: calls.append(pid) or real(pid))
+    view = reader.View()
+    for _ in range(5):
+        view.poll()
+    assert len(calls) == 1
+
+
+# Replay
+
+def test_the_steps_that_have_data(campaign):
+    campaign.step().real()
+    campaign.state.end_step("b1", 0)
+    campaign.finished("empty", 10)
+    found = reader.steps()
+    assert [(c["id"], [s["id"] for s in c["steps"]]) for c in found] == [("alpha", ["b1"])]
+    assert set(found[0]["steps"][0]) == {"id", "title", "phase", "status", "started", "ended"}
+
+
+def test_the_replay_has_the_format_of_a_snapshot(campaign):
+    campaign.step().real()
+    campaign.state.end_step("b1", 0)
+    data = reader.replay("alpha", "b1")
+    assert set(data) == set(reader.View().snapshot()) and len(data["step"]["speed"]) == 268 and data["situation"] is None
+
+
+@pytest.mark.parametrize("name, step", [("alpha", "x"), ("x", "b1"), ("../alpha", "b1"), ("alpha", "../b1"), (None, None)])
+def test_an_unknown_replay(campaign, name, step):
+    campaign.step()
+    assert reader.replay(name, step) is None
+
+
+# What leaves the rig
+
+def test_the_page_gets_no_path_and_no_text(campaign, tmp_path):
+    campaign.step().real()
+    campaign.add("records", {"scenario": "cold", "prompt_tokens": 5, "content_head": "SECRET", "reasoning_tail": "SECRET"},
+                 {"answer": "SECRET"})
+    campaign.edit(lambda d: campaign.find(d, "b1").update(command="SECRET"))
+    text = json.dumps([reader.View().snapshot(), reader.steps(), reader.replay("alpha", "b1")])
+    assert not re.search(r"SECRET|/Users/|\.jsonl|\.log|queue\.txt", text) and str(tmp_path) not in text
+    assert reader.View().snapshot()["step"]["other_records"] == 1
+
+
+def test_a_file_outside_the_campaign_is_not_read(campaign, tmp_path):
+    (tmp_path / "outside.jsonl").write_text(json.dumps(SAMPLES[0]) + "\n")
+    campaign.step(files={"engine_status": "../outside.jsonl"})
+    assert reader.View().snapshot()["step"]["speed"] == []
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_the_page_applies_the_updates_as_the_reference_does(campaign, tmp_path):
+    campaign.step()
+    view = reader.View()
+    data = json.loads(json.dumps(view.snapshot()))
+    events = [["snapshot", data]]
+    for i in range(0, len(SAMPLES), 20):
+        campaign.add("engine_status", *SAMPLES[i:i + 20])
+        campaign.add("records", RECORDS[i // 30])
+        kind, change = json.loads(json.dumps(view.poll()))
+        events.append([kind, change])
+        data = applied(data, kind, change)
+    page = (TOOLS / "scripts/rig-live/index.html").read_text()
+    store = re.search(r"^const store = \{.*?^\};$", page, re.S | re.M).group()
+    (tmp_path / "events.json").write_text(json.dumps(events))
+    (tmp_path / "run.js").write_text(store + """
+for (const [kind, data] of JSON.parse(require('fs').readFileSync(process.argv[2]))) kind === 'snapshot' ? store.put(data) : store.apply(data);
+console.log(JSON.stringify(store.data));""")
+    done = subprocess.run(["node", str(tmp_path / "run.js"), str(tmp_path / "events.json")], capture_output=True, text=True, check=True)
+    assert json.loads(done.stdout) == data

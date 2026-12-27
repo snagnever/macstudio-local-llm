@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rig live</title>
+<!-- The live page of the campaigns (README.md). No build and nothing from another server. server.py puts the hash of the script
+     in the Content-Security-Policy. Text of the data goes in with textContent only. -->
+<style>
+:root{
+  color-scheme:light;
+  --plane:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#6f6d67;
+  --line:rgba(11,11,11,.12); --empty:#e6e5df; --station:#c3c2b7;
+  --read:#257de0; --write:#f47230; --cache:#00b894; --fail:#dc3c3d;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --plane:#0d0d0d; --surface:#1a1a19; --ink:#fff; --ink-2:#c3c2b7; --muted:#9a978e;
+    --line:rgba(255,255,255,.13); --empty:#2b2b29; --station:#55544f;
+    --read:#338ced; --write:#e76624; --cache:#00a888; --fail:#ec5a5b;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--plane); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; -webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1180px; margin:0 auto; padding:20px 20px 80px}
+body.replay .wrap{padding-bottom:130px}
+.top{display:flex; flex-wrap:wrap; gap:6px 20px; justify-content:space-between; align-items:center; font-size:.9rem; color:var(--ink-2)}
+.top b{color:var(--ink); font-weight:600}
+select{font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:5px 8px; max-width:100%; min-height:34px}
+h1{font-size:clamp(2rem,5.4vw,3.6rem); line-height:1.05; letter-spacing:-.035em; font-weight:650; margin:38px 0 10px; text-wrap:balance; min-height:1.05em}
+.sub{margin:0; color:var(--ink-2); max-width:72ch}
+.note{margin:14px 0 0; padding-left:12px; border-left:3px solid var(--station); color:var(--ink-2); max-width:72ch; font-size:.9rem}
+h2{font-size:1rem; font-weight:650; margin:0}
+section{margin-top:40px}
+#data{transition:opacity .4s}
+body.lost #data{opacity:.4}
+
+.route{display:flex; gap:22px 26px; margin-top:30px; flex-wrap:wrap}
+.phase{flex:0 1 auto; min-width:0}
+.phase h3{font-size:.84rem; font-weight:500; color:var(--ink-2); margin:0 0 7px}
+.phase.now h3{color:var(--ink); font-weight:650}
+.stations{display:flex; flex-wrap:wrap; gap:8px 4px}
+.station{width:46px; font-size:.72rem; color:var(--muted); text-align:center; text-decoration:none; white-space:nowrap; font-variant-numeric:tabular-nums}
+.station span{display:block; height:14px; margin-bottom:6px; border-radius:3px; background:var(--empty); position:relative; overflow:hidden; line-height:14px}
+.station.ok span{background:var(--station)}
+.station.failed span{background:var(--fail); color:#fff; font-weight:700}
+.station.interrupted span{background:none; border:1px dashed var(--muted)}
+.station.failed{color:var(--ink)}
+.station.on{width:92px; margin:0 5px; color:var(--ink)}
+.station.on span{outline:2px solid var(--ink); outline-offset:2px; overflow:visible}
+.station i{position:absolute; inset:0 auto 0 0; border-radius:3px; background:var(--ink)}
+a.station:hover{color:var(--ink); text-decoration:underline}
+
+.key{display:flex; flex-wrap:wrap; gap:4px 20px; font-size:.84rem; color:var(--ink-2); margin:6px 0 0; padding:0; list-style:none}
+.key i{display:inline-block; width:11px; height:11px; border-radius:2px; margin-right:7px; vertical-align:-1px}
+.key i.dot{width:7px; height:7px; border-radius:50%; vertical-align:1px}
+.k-read{background:var(--read)} .k-cache{background:var(--cache)} .k-empty{background:var(--empty)} .k-write{background:var(--write)}
+.lane{margin-top:24px; transition:opacity .4s}
+.lane.done{opacity:.42}
+.lane header{display:flex; flex-wrap:wrap; gap:2px 14px; align-items:baseline; margin-bottom:8px; min-height:27px}
+.lane header b{font-weight:650}
+.lane header span{color:var(--ink-2); font-size:.9rem; font-variant-numeric:tabular-nums}
+canvas{display:block; width:100%}
+#short{font-size:.86rem; margin-top:14px}
+
+.charts{display:grid; grid-template-columns:repeat(3,1fr); gap:28px}
+.chart h2{display:flex; justify-content:space-between; gap:10px; align-items:baseline}
+.chart h2 span{font-weight:400; color:var(--ink-2); font-size:.9rem; font-variant-numeric:tabular-nums}
+.chart svg{display:block; width:100%; height:150px; margin-top:8px; overflow:visible}
+.chart text{font-size:11px; fill:var(--muted); font-variant-numeric:tabular-nums}
+.tip{position:fixed; pointer-events:none; background:var(--ink); color:var(--plane); font-size:.8rem; padding:4px 8px; border-radius:4px; z-index:5; white-space:nowrap}
+
+.scroll{overflow-x:auto; margin-top:10px}
+table{border-collapse:collapse; width:100%; font-size:.9rem; font-variant-numeric:tabular-nums}
+th{font-weight:500; color:var(--ink-2); text-align:right; padding:6px 0 6px 18px; border-bottom:1px solid var(--line); white-space:nowrap}
+td{text-align:right; padding:8px 0 8px 18px; border-bottom:1px solid var(--line); white-space:nowrap}
+th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
+th:first-child,td:first-child{padding-left:0}
+td.bad{color:var(--fail); font-weight:600}
+.none{color:var(--muted); padding:12px 0; margin:0}
+
+.bar{position:fixed; inset:auto 0 0 0; background:var(--surface); border-top:1px solid var(--line)}
+.bar>div{max-width:1180px; margin:0 auto; padding:10px 20px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; font-size:.86rem}
+.bar button{font:inherit; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; padding:5px 11px; cursor:pointer; min-height:34px}
+.bar button[aria-pressed=true]{background:var(--ink); color:var(--plane)}
+.bar input{flex:1 1 200px; accent-color:var(--ink); min-width:120px}
+.bar output{min-width:104px; font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--read); outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:760px){
+  .wrap{padding:14px 16px 60px}
+  body.replay .wrap{padding-bottom:190px}
+  .charts{grid-template-columns:1fr}
+  #data{display:flex; flex-direction:column}
+  #data>*{min-width:0}
+  .route{flex-direction:column; gap:16px; order:1; margin-top:40px}
+  #data>.charts,#data>.charts~section{order:2}
+  h1{margin-top:26px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <span><b id="campaign"></b> <span id="mode"></span></span>
+    <select id="pick" aria-label="Campaign" hidden></select>
+  </div>
+  <h1 id="say" aria-live="polite">Connecting</h1>
+  <p class="sub" id="sub"></p>
+  <p class="note" id="note" hidden></p>
+  <div id="data">
+    <div class="route" id="route"></div>
+    <section id="engine" aria-label="Requests in the engine" hidden>
+      <h2>In the engine now</h2>
+      <ul class="key">
+        <li><i class="k-read"></i>1,024 prompt tokens, read</li>
+        <li><i class="k-cache"></i>1,024 prompt tokens, from the cache</li>
+        <li><i class="k-empty"></i>not read yet</li>
+        <li><i class="dot k-write"></i><span id="dot">1 token of the answer</span></li>
+      </ul>
+      <div id="lanes"></div>
+      <p class="sub" id="short"></p>
+    </section>
+    <section class="charts" id="charts" aria-label="Speed and memory of this step" hidden></section>
+    <section id="measured" hidden>
+      <h2>Measured in this step</h2>
+      <div class="scroll" id="tables"></div>
+      <p class="none" id="none"></p>
+    </section>
+  </div>
+</div>
+<div class="tip" id="tip" hidden></div>
+<div class="bar" id="bar" hidden><div>
+  <button id="play">Pause</button>
+  <input id="seek" type="range" step="1" aria-label="Time in the step">
+  <output id="clock"></output>
+  <span role="group" aria-label="Replay speed"><button data-x="10">10×</button> <button data-x="30">30×</button> <button data-x="120">120×</button></span>
+  <a id="back" href="#">Back to live</a>
+</div></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const fmt = n => n == null ? '' : Math.round(n).toLocaleString('en-US');
+const span = s => s < 90 ? `${Math.max(0, Math.round(s))} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min`;
+const clockText = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const secs = ms => ms == null ? '' : ms >= 90000 ? `${(ms / 60000).toFixed(1)} min` : `${(ms / 1000).toFixed(1)} s`;
+const day = t => new Date(t * 1000).toLocaleString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+const upper = s => s && s[0].toUpperCase() + s.slice(1);
+const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
+function el(tag, attributes = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attributes)) if (v != null) node.setAttribute(k, v);
+  node.append(...children.filter(c => c != null));
+  return node;
+}
+const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* store: the data of the service, and the changes that it sends. README.md has the format. */
+const store = {
+  data: null, revision: 0,
+  put(data) { this.data = data; this.revision++; },
+  apply(change) {
+    const {step, ...simple} = change;
+    Object.assign(this.data, simple);
+    if (step) {
+      Object.assign(this.data.step, step.fields);
+      for (const [name, rows] of Object.entries(step.add)) this.data.step[name].push(...rows);
+      for (const [at, request] of step.requests) this.data.step.requests[at] = request;
+    }
+    this.revision++;
+  },
+};
+const lastSample = step => Math.max(step.speed.at(-1)?.[0] ?? -Infinity, step.memory.at(-1)?.[0] ?? -Infinity, step.ended ?? -Infinity);
+const still = () => reducedQuery.matches || !!store.data?.local;
+
+/* clock: the time that the screen shows. The clock of this computer only measures the time between two moments. */
+const clock = {
+  replay: false, t: 0, start: 0, end: 0, speed: 30, playing: true, offset: -Infinity,
+  hear(now) { this.offset = Math.max(this.offset, now - performance.now() / 1000); },  // the event with the shortest way
+  now() { return this.offset + performance.now() / 1000; },
+  tick(seconds) {
+    const step = store.data?.step;
+    if (this.replay) {
+      if (this.playing) this.t = Math.min(this.end, this.t + seconds * this.speed);
+      if (this.t >= this.end && this.playing) setPlaying(false);
+    } else if (step) {
+      const last = lastSample(step), late = still() ? 0 : 1.4 * (step.interval_s ?? 5);
+      this.t = last === -Infinity ? this.now() : Math.min(this.now() - late, last);
+    } else this.t = this.now();
+  },
+};
+
+/* The requests at one time. A point is [time, prompt tokens read, answer tokens]. */
+function at(request, t) {
+  const points = request.points;
+  let i = points.length - 1;
+  while (i > 0 && points[i][0] > t) i--;
+  const a = points[i], b = points[i + 1];
+  if (!b || still()) return a;
+  const f = Math.max(0, (t - a[0]) / (b[0] - a[0] || 1));
+  return a.map((v, k) => v + (b[k] - v) * f);
+}
+function phaseAt(request, t) {
+  if (request.end != null && t >= request.end) return 'done';
+  const [, done, generated] = at(request, t);
+  if (generated > 0 || done >= request.prompt - 20) return 'write';
+  const phase = request.phases.findLast(p => p[0] <= t)?.[1] ?? 'wait';
+  return phase === 'wait' && done > 0 ? 'read' : phase;  // it left the wait between two samples
+}
+const onLanes = t => {
+  const lanes = [];
+  for (const r of store.data.step.requests) if (r.start <= t) lanes[r.lane] = r;
+  return lanes;
+};
+
+/* The words at the top. */
+const COUNT = ['No', 'one', 'two', 'three', 'four'];
+function words(t, lanes) {
+  const {situation, step} = store.data, now = clock.replay ? t : clock.now();
+  let title = situation?.title, detail = situation?.detail, since = situation?.since;
+  if (step && step.engine && (clock.replay || situation.key === 'measure')) {
+    const n = {read: 0, write: 0, wait: 0, done: 0};
+    for (const r of lanes) if (r) n[phaseAt(r, t)]++;
+    const doing = [];
+    if (n.read) doing.push(n.read > 1 ? `reading ${COUNT[n.read]} prompts` : 'reading one prompt');
+    if (n.write) doing.push(n.write > 1 ? `writing ${COUNT[n.write]} answers` : 'writing one answer');
+    title = upper(doing.join(', ')) || (n.wait ? 'A request waits for its turn' : 'No large request in the engine');
+    detail = '';
+    const ended = Math.max(...step.requests.filter(r => r.end != null && r.end <= t).map(r => r.end));
+    since = doing.length || n.wait || ended === -Infinity ? null : ended;
+  } else if (clock.replay) [title, detail, since] = ['Replay of the step', 'This engine reports no live progress.', null];
+  const parts = [];
+  const current = clock.replay || (step && store.data.campaign?.current === step.id);
+  if (step && current && (clock.replay || situation?.key !== 'dead')) {
+    const passed = now - step.started, left = step.estimate_s - passed;
+    parts.push(`${step.title}${step.model_id ? `, ${step.model_id}` : ''}. ${upper(span(passed))} in`
+      + (step.estimate_s == null || clock.replay ? '.' : left > 30 ? `, about ${span(left)} left if it runs like the steps before it.` : left > -60 ? ', close to its end.' : ', longer than the steps before it.'));
+  }
+  if (situation?.until && !clock.replay && situation.until > now) parts.push(`At least ${span(situation.until - now)} more.`);
+  else if (since != null) parts.push(situation && ['stopped', 'dead', 'done'].includes(situation.key) && !clock.replay ? `Since ${day(since)}.` : `${upper(span(now - since))} in this state.`);
+  if (detail) parts.push(detail);
+  return [title, parts.join(' ')];
+}
+
+/* The route: each phase, and each step in it. */
+const withData = new Set();
+const LABEL = {failed: 'failed', interrupted: 'stopped', pending: ''};
+function drawRoute(t) {
+  const {campaign, step} = store.data;
+  const groups = new Map((campaign?.phases ?? []).map(p => [p.id, {title: p.title, steps: []}]));
+  for (const s of campaign?.steps ?? []) {
+    if (!groups.has(s.phase)) groups.set(s.phase, {title: s.phase ?? 'Steps with no phase', steps: []});
+    groups.get(s.phase).steps.push(s);
+  }
+  $('route').replaceChildren(...[...groups.values()].filter(g => g.steps.length).map(g => {
+    let now = false;
+    const stations = g.steps.map(s => {
+      const on = clock.replay ? s.id === step?.id : s.id === campaign.current;
+      const link = !on && s.ended != null && withData.has(`${campaign.id}/${s.id}`);
+      const took = s.started != null && s.ended != null ? span(s.ended - s.started) : '';
+      const label = on ? (clock.replay ? 'replay' : 'now') : LABEL[s.status] ?? took;
+      const full = on ? (clock.replay ? (t - clock.start) / (clock.end - clock.start) : s.parts_total ? s.parts_done / s.parts_total : 0) : 0;
+      const fill = on ? el('i') : null;
+      if (fill) fill.style.width = `${100 * Math.min(1, Math.max(0, full))}%`;
+      now ||= on;
+      const parts = on && !clock.replay && s.parts_done ? `, ${s.parts_done}${s.parts_total ? ` of ${s.parts_total}` : ''} parts done` : '';
+      const name = `${s.title}: ${{ok: 'finished', running: 'running', pending: 'not started', failed: 'failed', interrupted: 'stopped before its end'}[s.status] ?? s.status}${took && ` in ${took}`}${parts}`;
+      return el(link ? 'a' : 'div', {class: `station ${s.status}${on ? ' on' : ''}`, title: name, 'aria-label': name, role: link ? null : 'img',
+        href: link ? `#replay=${encodeURIComponent(campaign.id)}/${encodeURIComponent(s.id)}` : null},
+        el('span', {}, s.status === 'failed' && !on ? '×' : '', fill), label || '\u00a0');
+    });
+    return el('div', {class: `phase${now ? ' now' : ''}`}, el('h3', {}, g.title), el('div', {class: 'stations'}, ...stations));
+  }));
+}
+
+/* The lanes. One square is 1,024 tokens of the prompt. One dot is 1 token of the answer, or 10 or 100 when an answer is long. */
+const css = {};
+function colors() {
+  const style = getComputedStyle(document.documentElement);
+  for (const k of ['read', 'write', 'cache', 'empty']) css[k] = style.getPropertyValue(`--${k}`).trim();
+}
+const laneNodes = [];
+function laneNode(i) {
+  while (laneNodes.length <= i) {
+    const b = el('b'), s = el('span'), c = el('canvas', {'aria-hidden': 'true'}), node = el('div', {class: 'lane'}, el('header', {}, b, s), c);
+    $('lanes').append(node);
+    laneNodes.push({node, b, s, c});
+  }
+  return laneNodes[i];
+}
+function drawLane(L, r, t, most) {
+  const w = L.c.clientWidth, dpr = devicePixelRatio || 1, wide = w > 700, cols = wide ? 64 : 32, gap = wide ? 3 : 2;
+  const cw = (w - gap * (cols - 1)) / cols, ch = Math.min(cw, 14), cells = Math.ceil(most.prompt / 1024);
+  const gridH = Math.ceil(cells / cols) * (ch + gap), dp = 5, dc = Math.floor(w / dp), h = gridH + 10 + Math.ceil(most.answer / most.dot / dc) * dp;
+  if (L.c.width !== Math.round(w * dpr) || L.c.height !== Math.round(h * dpr)) {
+    L.c.width = Math.round(w * dpr); L.c.height = Math.round(h * dpr); L.c.style.height = `${h}px`;
+  }
+  const g = L.c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const [, done, generated] = r ? at(r, t) : [0, 0, 0], phase = r ? phaseAt(r, t) : '', cached = r?.cached ?? 0;
+  for (let i = 0, n = r ? Math.ceil(r.prompt / 1024) : cells; i < n; i++) {
+    const x = (i % cols) * (cw + gap), y = Math.floor(i / cols) * (ch + gap), from = i * 1024;
+    const size = r ? Math.min(1024, r.prompt - from) : 1024, f = Math.min(1, Math.max(0, (done - from) / size));
+    g.globalAlpha = r ? 1 : .55; g.fillStyle = css.empty; g.fillRect(x, y, cw, ch); g.globalAlpha = 1;
+    if (f <= 0) continue;
+    g.fillStyle = from + size / 2 <= cached ? css.cache : css.read; g.fillRect(x, y, cw * f, ch);
+    if (f < 1 && phase === 'read' && !still()) {
+      g.globalAlpha = .35 + .35 * Math.sin(performance.now() / 160); g.strokeStyle = css.read; g.lineWidth = 2; g.strokeRect(x - 1, y - 1, cw + 2, ch + 2); g.globalAlpha = 1;
+    }
+  }
+  g.fillStyle = css.write;
+  for (let i = 0, k = Math.floor(generated / most.dot); i < k; i++) {
+    const fresh = phase === 'write' && !still() && k - i < 14;
+    g.beginPath(); g.arc((i % dc) * dp + 2, gridH + 10 + Math.floor(i / dc) * dp + 2, fresh ? 2.6 : 1.7, 0, 7); g.fill();
+  }
+  L.node.classList.toggle('done', !r || phase === 'done');
+  text(L.b, r ? {read: 'Reading the prompt', write: 'Writing the answer', wait: 'Waiting for its turn', done: 'Finished'}[phase] : 'Free');
+  text(L.s, !r ? 'No request here yet' : `Request ${r.id}: ${fmt(done)} of ${fmt(r.prompt)} prompt tokens`
+    + (cached >= 1024 && done >= 1024 ? `, ${fmt(Math.min(cached, done))} from the cache` : '') + (generated >= 1 ? `; ${fmt(Math.floor(generated))} written` : ''));
+}
+function drawLanes(t, lanes) {
+  const {requests, engine, short_requests, more_requests} = store.data.step;
+  $('engine').hidden = !engine && !requests.length;
+  if ($('engine').hidden) return;
+  const count = Math.max(0, ...requests.map(r => r.lane + 1));
+  const most = {prompt: Math.max(1024, ...requests.map(r => r.prompt)), answer: 200 * Math.ceil(Math.max(200, ...requests.map(r => r.points.at(-1)[2])) / 200)};
+  most.dot = [1, 10, 100].find(n => most.answer <= 5000 * n) ?? 1000;
+  text($('dot'), `${fmt(most.dot)} token${most.dot > 1 ? 's' : ''} of the answer`);
+  for (let i = 0; i < Math.max(count, laneNodes.length); i++) {
+    laneNode(i).node.hidden = i >= count;
+    if (i < count) drawLane(laneNodes[i], lanes[i], t, most);
+  }
+  const notes = [];
+  if (!count) notes.push('No request to draw yet.');
+  if (more_requests) notes.push(`${more_requests} more large request${more_requests > 1 ? 's' : ''} in the engine: the page draws four.`);
+  if (short_requests) notes.push(`${fmt(short_requests)} short request${short_requests > 1 ? 's' : ''} also finished in this step. They are too small to draw.`);
+  text($('short'), notes.join(' '));
+}
+
+/* The charts. A gap in a line is a time with nothing to measure. */
+const nice = v => { const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 5, 10].map(k => k * p).find(k => k >= v); };
+const charts = [
+  {name: 'Reading speed', unit: 'tokens/s', color: '--read', rows: s => s.speed.map(p => [p[0], p[1]])},
+  {name: 'Writing speed', unit: 'tokens/s', color: '--write', rows: s => s.speed.map(p => [p[0], p[2]])},
+  {name: 'Memory in use', unit: 'GB', color: '--ink-2', max: 128, rows: s => s.memory},
+];
+const hideTip = () => { $('tip').hidden = true; };
+for (const c of charts) {
+  c.value = el('span');
+  c.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  c.svg.setAttribute('role', 'img');
+  c.svg.setAttribute('aria-label', `${c.name} in this step`);
+  $('charts').append(el('div', {class: 'chart'}, el('h2', {}, c.name, c.value), c.svg));
+  c.svg.addEventListener('pointermove', e => {
+    const box = c.svg.getBoundingClientRect(), t = c.x?.(e.clientX - box.left), shown = c.points?.filter(p => p[0] <= clock.t);
+    if (!shown?.length || t < clock.start) return hideTip();
+    const p = shown.reduce((a, b) => Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a), tip = $('tip');
+    tip.hidden = false;
+    text(tip, `${clockText(p[0] - c.from)}: ${p[1] == null ? 'nothing to measure' : `${fmt(p[1])} ${c.unit}`}`);
+    tip.style.left = `${Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 12)}px`;
+    tip.style.top = `${e.clientY - 34}px`;
+  });
+  c.svg.addEventListener('pointerleave', hideTip);
+}
+function drawChart(c, t) {
+  const {step} = store.data, points = c.points = c.rows(step), w = c.svg.clientWidth, h = 150, x0 = 38, base = h - 20;
+  const from = c.from = Math.min(step.started ?? Infinity, points[0]?.[0] ?? Infinity), passed = Math.max(60, t - from);
+  const MINUTES = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1440];
+  const length = clock.replay ? clock.end - from : Math.max(step.estimate_s ?? 0, step.estimate_s ? passed : 60 * (MINUTES.find(m => m * 60 >= passed) ?? passed / 60));
+  const max = c.max ?? nice(Math.max(10, ...points.map(p => p[1] ?? 0)));
+  const X = time => x0 + (time - from) / length * (w - x0), Y = v => base - v / max * (base - 8);
+  c.x = px => from + (px - x0) / (w - x0) * length;
+  let body = '';
+  for (const v of [0, max / 2, max]) body += `<line x1="${x0}" x2="${w}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${x0 - 7}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  const every = [1, 2, 5, 10, 15, 30, 60, 120, 240, 480].find(m => length / 60 / m <= 4) ?? 960;
+  for (let m = 0; m * 60 <= length; m += every) body += `<text x="${X(from + m * 60)}" y="${h - 3}" text-anchor="${m ? (X(from + m * 60) > w - 20 ? 'end' : 'middle') : 'start'}">${m} min</text>`;
+  let path = '', pen = false, last = null;
+  for (const [time, v] of points) {
+    if (time > t) break;
+    if (v == null) { pen = false; continue; }
+    path += `${pen ? 'L' : 'M'}${X(time).toFixed(1)} ${Y(v).toFixed(1)}${pen ? '' : 'h.01'}`;
+    pen = true; last = [time, v];
+  }
+  body += `<path d="${path}" fill="none" stroke="var(${c.color})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if (last) body += `<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="4.5" fill="var(${c.color})" stroke="var(--plane)" stroke-width="2"/>`;
+  c.svg.innerHTML = body;  // only numbers
+  text(c.value, last ? `${t - last[0] > 2.5 * (step.interval_s ?? 5) ? 'last ' : ''}${fmt(last[1])} ${c.unit}` : 'no data yet');
+}
+
+/* The table. */
+const NAMES = {cold: 'New prompt', identical: 'Same prompt again', append: 'Prompt plus a turn', middle_mutation: 'Change in the middle', tool_turn: 'Prompt plus a tool result'};
+const share = r => r.cached == null || !r.prompt ? '' : r.cached < 1024 ? 'none' : `${(100 * r.cached / r.prompt).toFixed(1)}%`;
+const TABLES = {
+  probe: [['Test', r => NAMES[r.scenario] ?? r.scenario], ['Session', r => r.session], ['Prompt tokens', r => fmt(r.prompt)], ['From the cache', share],
+    ['First token', r => r.failed ? 'failed' : secs(r.ttft_ms)], ['Answer tokens', r => fmt(r.output)], ['Writing speed', r => r.write_tps == null ? '' : `${fmt(r.write_tps)} tokens/s`]],
+  tool: [['Session', r => r.session], ['Tool', r => r.tool ?? 'none'], ['Turn', r => fmt(r.turn)], ['Prompt tokens', r => fmt(r.prompt)], ['From the cache', share],
+    ['Result', r => r.failed ? 'failed' : r.correct == null ? '' : r.correct ? 'right' : 'wrong']],
+};
+function drawTables(t) {
+  const {records, other_records} = store.data.step, shown = records.filter(r => !clock.replay || r.t == null || r.t <= t).reverse();
+  $('tables').replaceChildren(...Object.entries(TABLES).filter(([kind]) => shown.some(r => r.kind === kind)).map(([kind, columns]) =>
+    el('table', {}, el('thead', {}, el('tr', {}, ...columns.map(c => el('th', {}, c[0])))),
+      el('tbody', {}, ...shown.filter(r => r.kind === kind).map(r => el('tr', {}, ...columns.map(c => {
+        const value = c[1](r) ?? '';
+        return el('td', {class: value === 'failed' || value === 'wrong' ? 'bad' : null}, value);
+      })))))));
+  const other = other_records ? `${fmt(other_records)} record${other_records > 1 ? 's' : ''} of another kind.` : '';
+  text($('none'), shown.length ? other : other || 'No measurement has finished yet.');
+  $('none').hidden = !$('none').textContent;
+}
+
+/* One picture. The slow parts are drawn only when something in them changed. */
+let drawn = {};
+function draw(force) {
+  const {data, revision} = store, t = clock.t;
+  if (!data) return;
+  const step = data.step, lanes = step ? onLanes(t) : [];
+  const second = Math.floor(clock.replay ? t : clock.now()), same = !force && drawn.t === t && drawn.revision === revision;
+  if (same && drawn.second === second) return;
+  const [title, sub] = words(t, lanes);
+  if (!document.body.classList.contains('lost')) { text($('say'), title); text($('sub'), sub); document.title = `${title} | Rig live`; }
+  if (same) { drawn.second = second; return; }
+  const count = step ? step.speed.findLastIndex(p => p[0] <= t) + step.memory.findLastIndex(p => p[0] <= t) : 0;
+  const seen = step ? step.records.filter(r => r.t == null || r.t <= t).length : 0;
+  const slow = force || drawn.revision !== revision || drawn.count !== count || drawn.seen !== seen || innerWidth !== drawn.width;
+  if (step) drawLanes(t, lanes);
+  if (slow) {
+    text($('campaign'), data.campaign?.title ?? '');
+    for (const id of ['charts', 'measured']) $(id).hidden = !step;
+    if (!step) $('engine').hidden = true;
+    drawRoute(t);
+    if (step) { for (const c of charts) drawChart(c, t); drawTables(t); }
+  }
+  if (clock.replay) {
+    $('seek').value = t;
+    text($('clock'), `${clockText(t - clock.start)} of ${clockText(clock.end - clock.start)}`);
+  }
+  drawn = {t, revision, count, seen, second, width: innerWidth};
+}
+let before = performance.now();
+function frame(now) {
+  const seconds = Math.min(1, (now - before) / 1000);
+  before = now;
+  try { clock.tick(seconds); draw(); } finally { schedule(); }  // an error in one picture does not end the drawing
+}
+function schedule() {  // without motion, one look in a second is enough
+  if (still() && !(clock.replay && clock.playing)) setTimeout(() => requestAnimationFrame(frame), 1000);
+  else requestAnimationFrame(frame);
+}
+
+/* Replay. */
+const speeds = [...document.querySelectorAll('[data-x]')];
+function setPlaying(on) { clock.playing = on; text($('play'), on ? 'Pause' : 'Play'); }
+function setSpeed(x) { clock.speed = x; for (const b of speeds) b.setAttribute('aria-pressed', +b.dataset.x === x); }
+$('play').onclick = () => { if (!clock.playing && clock.t >= clock.end) clock.t = clock.start; setPlaying(!clock.playing); };
+$('seek').oninput = e => { clock.t = +e.target.value; draw(true); };
+for (const b of speeds) b.onclick = () => setSpeed(+b.dataset.x);
+async function startReplay(campaign, step, mine) {
+  let response, data;
+  try {
+    response = await fetch(`/api/replay?campaign=${encodeURIComponent(campaign)}&step=${encodeURIComponent(step)}`);
+    if (response.ok) data = await response.json();
+  } catch { /* below */ }
+  if (mine !== visit) return;  // the person went to another place
+  if (!data) return lost(response?.status === 404 ? 'This step has no data' : 'The replay did not load', 'Go back to live, or load the page again.');
+  const s = data.step, times = [...s.speed.map(p => p[0]), ...s.memory.map(p => p[0])];
+  clock.start = Math.min(s.started ?? Infinity, times[0] ?? Infinity);
+  clock.end = Math.max(s.ended ?? -Infinity, ...(times.length ? [lastSample(s)] : []), clock.start + 1);
+  clock.t = clock.start;
+  $('seek').min = clock.start; $('seek').max = clock.end;
+  found(); store.put(data); more();
+  text($('mode'), `Replay of ${day(clock.start)}`);
+  setPlaying(true);
+}
+
+/* The place in the address: nothing, #campaign=ID or #replay=ID/STEP. */
+const SILENCE_MS = 40000;  // the service sends an event at least each 20 s
+let visit = 0, source = null, retry = 0, heard = 0, wanted = null;
+function go() {
+  visit++;
+  source?.close(); clearTimeout(retry); source = null;
+  store.data = null; drawn = {};
+  const [, kind, rest] = location.hash.match(/^#(replay|campaign)=(.+)$/) ?? [], [campaign, step] = (rest ?? '').split('/').map(decodeURIComponent);
+  clock.replay = kind === 'replay';
+  document.body.classList.toggle('replay', clock.replay);
+  $('bar').hidden = !clock.replay;
+  scrollTo(0, 0);
+  if (clock.replay) startReplay(campaign, step, visit); else connect(kind ? campaign : null);
+}
+function lost(title, sub) { document.body.classList.add('lost'); text($('say'), title); text($('sub'), sub); document.title = `${title} | Rig live`; }
+function found() { document.body.classList.remove('lost'); }
+
+/* Live. */
+function connect(campaign) {
+  source?.close(); clearTimeout(retry);
+  wanted = campaign; heard = performance.now();
+  const url = `/api/events${campaign ? `?campaign=${encodeURIComponent(campaign)}` : ''}`, events = source = new EventSource(url);
+  const hear = (e, use) => { const data = JSON.parse(e.data); heard = performance.now(); clock.hear(data.now); use(data); };
+  events.addEventListener('snapshot', e => hear(e, data => { clock.offset = -Infinity; clock.hear(data.now); found(); store.put(data); more(); }));
+  events.addEventListener('update', e => hear(e, data => { store.apply(data); if (data.campaign || data.campaigns) more(); }));
+  events.addEventListener('alive', e => hear(e, () => {}));
+  events.onerror = async () => {
+    if (source !== events) return;
+    reconnecting();
+    if (events.readyState !== EventSource.CLOSED) return;  // the browser tries again
+    let status = 0;
+    const stop = new AbortController();
+    try { status = (await fetch(url, {signal: stop.signal})).status; stop.abort(); } catch { /* no answer */ }
+    if (source !== events) return;
+    if (status === 503) lost('Too many pages are open', 'The rig serves 16 pages at a time. Close one, and this page connects in some seconds.');
+    retry = setTimeout(() => connect(campaign), status === 503 ? 30000 : 3000);
+  };
+}
+const reconnecting = () => lost('Reconnecting', 'The page has no connection with the rig. It shows the last data that it got.');
+function listen() {  // a connection can die with no error, for example when the rig loses power
+  if (clock.replay || source?.readyState !== EventSource.OPEN || performance.now() - heard < SILENCE_MS) return;
+  reconnecting(); connect(wanted);
+}
+function more() {  // what a new campaign or a new step changes around the data
+  const {campaign, campaigns, local, step} = store.data;
+  if (!clock.replay) text($('mode'), campaign?.live ? 'Live' : campaign ? 'Not running' : '');
+  $('note').hidden = !local;
+  if (local) text($('note'), 'This browser runs on the rig, so the page does not animate: the animation would use the GPU that a campaign measures.');
+  const pick = $('pick'), key = JSON.stringify([campaigns, campaign?.id]);
+  pick.hidden = !campaigns.some(c => c.id !== campaign?.id);
+  if (pick.dataset.key !== key && document.activeElement !== pick) {
+    pick.dataset.key = key;
+    pick.replaceChildren(...campaigns.map(c => el('option', {value: c.id}, `${c.live ? 'Live: ' : ''}${c.title}`)));
+    pick.value = campaign?.id ?? '';
+  }
+  const steps = (campaign?.steps ?? []).filter(s => s.ended != null).map(s => s.id).join();
+  if (more.steps !== `${campaign?.id} ${steps}`) {
+    more.steps = `${campaign?.id} ${steps}`;
+    fetch('/api/steps').then(r => r.json()).then(all => {
+      withData.clear();
+      for (const c of all) for (const s of c.steps) withData.add(`${c.id}/${s.id}`);
+      drawn = {};
+    }).catch(() => { more.steps = null; });
+  }
+}
+$('pick').onchange = e => { location.hash = `campaign=${encodeURIComponent(e.target.value)}`; };
+addEventListener('hashchange', go);
+addEventListener('resize', () => draw(true));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); draw(true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) listen(); });
+setInterval(listen, 5000);
+setSpeed(30); colors(); go(); schedule();
+</script>
+</body>
+</html>
