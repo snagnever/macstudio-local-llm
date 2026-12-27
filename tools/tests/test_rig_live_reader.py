@@ -231,3 +231,13 @@ def test_a_tool_name_that_the_model_made_up_is_not_shown():
 @pytest.mark.parametrize("row", [{}, {"text": "secret"}, {"scenario": None, "turn": None}])
 def test_another_record_is_only_counted(row):
     assert reader.record_of(row) is None
+
+
+def test_a_file_that_was_emptied_and_has_the_same_size_starts_again(tmp_path):
+    path = tmp_path / "m.jsonl"
+    path.write_text('{"t": 1, "wired_gb": 11.1}\n')
+    tail = reader.Tail(path)
+    tail.read()
+    path.write_text('{"t": 2, "wired_gb": 22.2}\n')
+    assert tail.read() == (True, [{"t": 2, "wired_gb": 22.2}])
+    assert tail.read() == (False, [])

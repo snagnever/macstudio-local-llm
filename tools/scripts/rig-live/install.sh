@@ -81,7 +81,7 @@ if [[ -n "$PRINT" ]]; then echo "+ write $PLIST"; else
 PLIST_END
 fi
 sys launchctl bootstrap "$DOMAIN" "$PLIST"
-[[ ! -x "$FIREWALL" ]] || echo "firewall of macOS: $("$FIREWALL" --getglobalstate 2>&1 || true) When it is on, allow /usr/bin/python3 there."
+[[ ! -x "$FIREWALL" ]] || echo "firewall of macOS: $("$FIREWALL" --getglobalstate 2>&1 || true) When it is on, README.md says which program to allow."
 [[ -z "$PRINT$TEST" ]] || exit 0
 for _ in $(seq 1 30); do
   if curl -fsS --max-time 2 "$ADDRESS/health" >/dev/null 2>&1; then

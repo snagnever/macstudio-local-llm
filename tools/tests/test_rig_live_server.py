@@ -67,6 +67,8 @@ class Events:
             line = self.response.fp.readline().decode().rstrip("\n")
             if line.startswith("event: "):
                 name = line[7:]
+            elif line.startswith(":"):
+                return "comment", None
             elif line.startswith("data: "):
                 return name, json.loads(line[6:])
 
@@ -234,3 +236,32 @@ def test_a_wrong_argument(campaign):
     process = start("--nothing")
     process.communicate(timeout=20)
     assert process.returncode == 64
+
+
+def test_a_quiet_connection_sends_the_time(port, monkeypatch):
+    monkeypatch.setattr(server, "ALIVE_S", 0.3)
+    events = Events(port)
+    assert events.next()[0] == "snapshot"
+    found = events.next()
+    events.close()
+    assert found[0] == "alive" and abs(found[1]["now"] - time.time()) < 5
+
+
+def test_data_that_json_refuses_does_not_end_the_reader(httpd, monkeypatch):
+    client = httpd.hub.join(None, False)
+    client.events.get(timeout=5)
+    answers = iter([("update", {"now": object()})])
+    monkeypatch.setattr(httpd.hub.feeds[None].view, "poll", lambda: next(answers, ("update", {"now": 1})))
+    assert '"now": 1' in client.events.get(timeout=5)
+    httpd.hub.leave(None, client)
+
+
+def test_one_error_is_logged_once_beside_a_feed_that_works(httpd, monkeypatch):
+    said = []
+    monkeypatch.setattr(server, "log", said.append)
+    good, bad = httpd.hub.join(None, False), httpd.hub.join("alpha", False)
+    monkeypatch.setattr(httpd.hub.feeds["alpha"].view, "poll", lambda: 1 / 0)
+    time.sleep(0.5)
+    httpd.hub.leave(None, good)
+    httpd.hub.leave("alpha", bad)
+    assert len(said) == 1 and "ZeroDivisionError" in said[0]

@@ -8,7 +8,7 @@ usage: server.py [--host ADDRESS] [--port N] [--hosts FILE]
 --hosts  more names that a browser can use for this Mac, one on each line (default ~/.config/rig-live/hosts)
 
 GET /                                     the page
-GET /api/events[?campaign=ID]             server-sent events: a snapshot, then an update for each change
+GET /api/events[?campaign=ID]             server-sent events: a snapshot, then an update for each change or alive
 GET /api/steps                            the steps that have data
 GET /api/replay?campaign=ID&step=ID       one step in the format of a snapshot
 GET /health                               ok
@@ -84,7 +84,7 @@ class Client:
 
 class Feed:
     def __init__(self, campaign: Optional[str]):
-        self.view, self.clients = reader.View(campaign), []
+        self.view, self.clients, self.error = reader.View(campaign), [], ""
 
 
 def event(kind: str, data: dict, local: bool) -> str:
@@ -97,7 +97,6 @@ class Hub:
     def __init__(self) -> None:
         self.lock, self.feeds = threading.Lock(), {}
         self.busy = threading.Event()  # a browser is here
-        self.error = ""
         self.ended = False
         self.thread = threading.Thread(target=self.run, name="reader", daemon=True)
         self.thread.start()
@@ -142,16 +141,15 @@ class Hub:
                 for feed in self.feeds.values():
                     try:
                         change = feed.view.poll()
-                        self.error = ""
+                        texts = {local: event(*change, local) for local in {c.local for c in feed.clients}} if change else {}
+                        feed.error = ""
                     except Exception as error:  # the next look can work
-                        if repr(error) != self.error:
-                            self.error = repr(error)
-                            log(f"the files are not read: {self.error}")
+                        if repr(error) != feed.error:
+                            feed.error = repr(error)
+                            log(f"the files are not read: {feed.error}")
                         continue
-                    if change:
-                        texts = {local: event(*change, local) for local in {c.local for c in feed.clients}}
-                        for client in feed.clients:
-                            client.put(texts[client.local])
+                    for client in feed.clients if change else ():
+                        client.put(texts[client.local])
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -235,7 +233,7 @@ class Handler(BaseHTTPRequestHandler):
                         return
                     if time.monotonic() - quiet < ALIVE_S:
                         continue
-                    text = ": here\n\n"
+                    text = event("alive", {"now": time.time()}, False)  # the page sees a connection that died in silence
                 self.wfile.write(text.encode())
                 quiet = time.monotonic()
         finally:

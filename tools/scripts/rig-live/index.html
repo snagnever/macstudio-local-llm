@@ -235,7 +235,7 @@ function words(t, lanes) {
   } else if (clock.replay) [title, detail, since] = ['Replay of the step', 'This engine reports no live progress.', null];
   const parts = [];
   const current = clock.replay || (step && store.data.campaign?.current === step.id);
-  if (step && current) {
+  if (step && current && (clock.replay || situation?.key !== 'dead')) {
     const passed = now - step.started, left = step.estimate_s - passed;
     parts.push(`${step.title}${step.model_id ? `, ${step.model_id}` : ''}. ${upper(span(passed))} in`
       + (step.estimate_s == null || clock.replay ? '.' : left > 30 ? `, about ${span(left)} left if it runs like the steps before it.` : left > -60 ? ', close to its end.' : ', longer than the steps before it.'));
@@ -441,10 +441,9 @@ function draw(force) {
 }
 let before = performance.now();
 function frame(now) {
-  const seconds = Math.min(.1, (now - before) / 1000);
+  const seconds = Math.min(1, (now - before) / 1000);
   before = now;
-  clock.tick(seconds); draw();
-  schedule();
+  try { clock.tick(seconds); draw(); } finally { schedule(); }  // an error in one picture does not end the drawing
 }
 function schedule() {  // without motion, one look in a second is enough
   if (still() && !(clock.replay && clock.playing)) setTimeout(() => requestAnimationFrame(frame), 1000);
@@ -458,12 +457,15 @@ function setSpeed(x) { clock.speed = x; for (const b of speeds) b.setAttribute('
 $('play').onclick = () => { if (!clock.playing && clock.t >= clock.end) clock.t = clock.start; setPlaying(!clock.playing); };
 $('seek').oninput = e => { clock.t = +e.target.value; draw(true); };
 for (const b of speeds) b.onclick = () => setSpeed(+b.dataset.x);
-async function startReplay(campaign, step) {
-  let response;
-  try { response = await fetch(`/api/replay?campaign=${encodeURIComponent(campaign)}&step=${encodeURIComponent(step)}`); } catch { /* below */ }
-  if (location.hash !== shownHash) return;  // the person went to another place
-  if (!response?.ok) return lost(response?.status === 404 ? 'This step has no data' : 'The replay did not load', 'Go back to live, or load the page again.');
-  const data = await response.json(), s = data.step, times = [...s.speed.map(p => p[0]), ...s.memory.map(p => p[0])];
+async function startReplay(campaign, step, mine) {
+  let response, data;
+  try {
+    response = await fetch(`/api/replay?campaign=${encodeURIComponent(campaign)}&step=${encodeURIComponent(step)}`);
+    if (response.ok) data = await response.json();
+  } catch { /* below */ }
+  if (mine !== visit) return;  // the person went to another place
+  if (!data) return lost(response?.status === 404 ? 'This step has no data' : 'The replay did not load', 'Go back to live, or load the page again.');
+  const s = data.step, times = [...s.speed.map(p => p[0]), ...s.memory.map(p => p[0])];
   clock.start = Math.min(s.started ?? Infinity, times[0] ?? Infinity);
   clock.end = Math.max(s.ended ?? -Infinity, ...(times.length ? [lastSample(s)] : []), clock.start + 1);
   clock.t = clock.start;
@@ -474,9 +476,10 @@ async function startReplay(campaign, step) {
 }
 
 /* The place in the address: nothing, #campaign=ID or #replay=ID/STEP. */
-let shownHash = null, source = null, retry = 0, heard = 0;
+const SILENCE_MS = 40000;  // the service sends an event at least each 20 s
+let visit = 0, source = null, retry = 0, heard = 0, wanted = null;
 function go() {
-  shownHash = location.hash;
+  visit++;
   source?.close(); clearTimeout(retry); source = null;
   store.data = null; drawn = {};
   const [, kind, rest] = location.hash.match(/^#(replay|campaign)=(.+)$/) ?? [], [campaign, step] = (rest ?? '').split('/').map(decodeURIComponent);
@@ -484,20 +487,23 @@ function go() {
   document.body.classList.toggle('replay', clock.replay);
   $('bar').hidden = !clock.replay;
   scrollTo(0, 0);
-  if (clock.replay) startReplay(campaign, step); else connect(kind ? campaign : null);
+  if (clock.replay) startReplay(campaign, step, visit); else connect(kind ? campaign : null);
 }
 function lost(title, sub) { document.body.classList.add('lost'); text($('say'), title); text($('sub'), sub); document.title = `${title} | Rig live`; }
 function found() { document.body.classList.remove('lost'); }
 
 /* Live. */
 function connect(campaign) {
+  source?.close(); clearTimeout(retry);
+  wanted = campaign; heard = performance.now();
   const url = `/api/events${campaign ? `?campaign=${encodeURIComponent(campaign)}` : ''}`, events = source = new EventSource(url);
   const hear = (e, use) => { const data = JSON.parse(e.data); heard = performance.now(); clock.hear(data.now); use(data); };
   events.addEventListener('snapshot', e => hear(e, data => { clock.offset = -Infinity; clock.hear(data.now); found(); store.put(data); more(); }));
-  events.addEventListener('update', e => hear(e, data => { store.apply(data); if (data.campaign) more(); }));
+  events.addEventListener('update', e => hear(e, data => { store.apply(data); if (data.campaign || data.campaigns) more(); }));
+  events.addEventListener('alive', e => hear(e, () => {}));
   events.onerror = async () => {
     if (source !== events) return;
-    lost('Reconnecting', 'The page has no connection with the rig. It shows the last data that it got.');
+    reconnecting();
     if (events.readyState !== EventSource.CLOSED) return;  // the browser tries again
     let status = 0;
     const stop = new AbortController();
@@ -507,13 +513,18 @@ function connect(campaign) {
     retry = setTimeout(() => connect(campaign), status === 503 ? 30000 : 3000);
   };
 }
+const reconnecting = () => lost('Reconnecting', 'The page has no connection with the rig. It shows the last data that it got.');
+function listen() {  // a connection can die with no error, for example when the rig loses power
+  if (clock.replay || source?.readyState !== EventSource.OPEN || performance.now() - heard < SILENCE_MS) return;
+  reconnecting(); connect(wanted);
+}
 function more() {  // what a new campaign or a new step changes around the data
   const {campaign, campaigns, local, step} = store.data;
   if (!clock.replay) text($('mode'), campaign?.live ? 'Live' : campaign ? 'Not running' : '');
   $('note').hidden = !local;
   if (local) text($('note'), 'This browser runs on the rig, so the page does not animate: the animation would use the GPU that a campaign measures.');
   const pick = $('pick'), key = JSON.stringify([campaigns, campaign?.id]);
-  pick.hidden = campaigns.length < 2;
+  pick.hidden = !campaigns.some(c => c.id !== campaign?.id);
   if (pick.dataset.key !== key && document.activeElement !== pick) {
     pick.dataset.key = key;
     pick.replaceChildren(...campaigns.map(c => el('option', {value: c.id}, `${c.live ? 'Live: ' : ''}${c.title}`)));
@@ -533,9 +544,8 @@ $('pick').onchange = e => { location.hash = `campaign=${encodeURIComponent(e.tar
 addEventListener('hashchange', go);
 addEventListener('resize', () => draw(true));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); draw(true); });
-document.addEventListener('visibilitychange', () => {  // after a sleep, the old connection can be dead with no error
-  if (!document.hidden && !clock.replay && source && performance.now() - heard > 60000) go();
-});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) listen(); });
+setInterval(listen, 5000);
 setSpeed(30); colors(); go(); schedule();
 </script>
 </body>

@@ -78,12 +78,33 @@ def test_a_cooldown_after_its_end_waits_for_the_gpu(campaign):
     ("ready_check", "load", "Loading the model"), ("stop_server", "stop_server", "Stopping the model"),
     ("measure", "measure", "Measuring"), (None, "running", "Running the step")])
 def test_each_stage(campaign, stage, key, title):
-    now = situation(campaign.step(stage=stage), last=time.time())
+    now = situation(campaign.step(stage=stage, started=time.time()), last=time.time())
     assert (now["key"], now["title"]) == (key, title) and abs(now["since"] - time.time()) < 5
 
 
 def test_an_engine_with_no_status_page(campaign):
-    assert situation(campaign.step(), last=time.time(), engine=False)["key"] == "no_engine"
+    now = time.time()
+    assert situation(campaign.step(), last=now + 20, now=now + 20, engine=False)["key"] == "no_engine"
+
+
+def test_before_the_first_sample_nothing_is_said_about_the_engine(campaign):
+    found = situation(campaign.step(), last=time.time(), engine=False)
+    assert (found["key"], found["detail"]) == ("measure", "")
+
+
+def test_an_engine_that_stopped_answering(campaign):
+    now = time.time()
+    campaign.step().real(until=now - 60)
+    campaign.add("memory", {"t": int(now), "wired_gb": 90.5})
+    found = reader.View().snapshot()["situation"]
+    assert (found["key"], found["title"]) == ("no_data", "No new data from the engine") and abs(found["since"] - (now - 60)) < 1
+
+
+@pytest.mark.parametrize("model, shown", [("/Users/someone/models/a.gguf", "a.gguf"), ("~/models/a/", "a"), ("owner/repo", "owner/repo"),
+                                          (None, None)])
+def test_the_model_has_no_path(campaign, model, shown):
+    assert reader.View().snapshot()["step"] is None
+    assert reader.View(campaign.step(model_id=model).dir.name).snapshot()["step"]["model_id"] == shown
 
 
 @pytest.mark.parametrize("stage, age, key", [("measure", 16, "no_data"), ("load", 16, "no_data"), ("measure", 14, "measure"),
@@ -229,6 +250,26 @@ def test_a_repeated_step_has_nothing_of_the_try_before(campaign):
     campaign.add("engine_status", SAMPLES[0])
     kind, data = view.poll()
     assert kind == "snapshot" and len(data["step"]["speed"]) == 1 and data["step"]["records"] == []
+
+
+def test_a_repeated_step_that_waits_for_memory_shows_nothing_of_the_try_before(campaign):
+    """with_server.py names the files in `wait_memory`, and moves or empties the old ones after that wait."""
+    now = time.time()
+    campaign.step().real(until=now - 100)
+    campaign.add("records", {"some": "other kind", "wall_end": now - 100})
+    view = reader.View()
+    campaign.step(stage="wait_memory", started=now - 5)
+    kind, data = view.poll()
+    step = data["step"]
+    assert kind == "snapshot" and not any(step[k] for k in ("speed", "memory", "records", "requests", "short_requests", "other_records"))
+    campaign.state.end_step("b1", 75)
+    step = reader.replay("alpha", "b1")["step"]
+    assert not any(step[k] for k in ("speed", "memory", "records", "requests", "short_requests", "other_records"))
+    campaign.step(started=now - 4)
+    for key in ("engine_status", "memory", "records"):
+        (campaign.dir / FILES[key]).write_text("")
+    campaign.add("memory", {"t": int(now - 4), "wired_gb": 12.5})  # the clock of the memory has whole seconds
+    assert reader.View().snapshot()["step"]["memory"] == [[int(now - 4), 12.5]]
 
 
 def test_a_request_that_is_open_at_the_end_of_the_step_gets_its_end(campaign):

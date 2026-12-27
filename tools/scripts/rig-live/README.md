@@ -35,8 +35,9 @@ the installer again to update. `install.sh stop` stops the service and removes i
 - **Log:** `~/Library/Logs/rig-live.log`. It has the start, the end and the errors, and no line for each request.
 - **Names:** the page answers to an IP address, `mac-studio`, `macstudio.local`, `localhost` and the names in
   `~/.config/rig-live/hosts`, one on each line. Another name gets "unknown host name". This stops a web page of another site that points
-  its name at the rig. The installer writes the tailnet name in this file. After a change, run the installer again.
-- **Firewall:** the installer shows the state of the firewall of macOS and does not change it.
+  its name at the rig. The installer writes the tailnet name in this file. A change of the file needs no restart.
+- **Firewall:** the installer shows the state of the firewall of macOS and does not change it. When it is on, allow the program that
+  `ps -o comm= -p $(pgrep -f rig-live/server.py)` shows: `/usr/bin/python3` only starts it.
 
 ## Cost
 
@@ -66,7 +67,7 @@ speed.
 |---|---|
 | `/` | the page |
 | `/health` | `ok` |
-| `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change. With no `campaign`, the one that runs |
+| `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
 | `/api/steps` | the campaigns, and their steps that have data |
 | `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step |
 
@@ -89,7 +90,8 @@ update    = {now, campaigns?, campaign?, situation?, step?: {changed fields, add
 - `engine` is false when the engine gives no progress of its requests.
 - `at` is the position in `step.requests` of a new or changed request.
 - A new step, or a new file of engine samples, sends a full `snapshot`.
+- The service leaves out the rows from before the start of the step: the files can still have the rows of an earlier try.
 
 The addresses of the page are `#campaign=<id>` and `#replay=<id>/<step>`.
 
-The tests are `tools/tests/test_rig_live_*.py`.
+The tests are `tools/tests/test_rig_live_*.py`. `test_rig_live_page.py` runs the code of the page in node.

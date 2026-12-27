@@ -25,6 +25,7 @@ class Campaign:
         (self.dir / "results").mkdir()
         (self.dir / "campaign.yaml").write_text(f"title: {json.dumps(title)}\n")
         self.state = State(self.dir)
+        self.tries = 0
         if start:
             self.state.start_runner("queue", "scripts/queue.txt", self.phases)
 
@@ -34,8 +35,10 @@ class Campaign:
                               {"id": "b", "title": None, "queue": "scripts/queue.txt"}]
 
     def step(self, name="b1", phase="a", stage="measure", files=FILES, **fields):
+        """A new try of a step. It started long ago, so that the samples of the fixture belong to it."""
+        self.tries += 1
         self.state.begin_step(name, phase, None)
-        self.state.step(name, stage=stage, files=files, **fields)
+        self.state.step(name, stage=stage, files=files, **{"started": float(self.tries), **fields})
         return self
 
     def finished(self, name, seconds, phase="a", code=0):

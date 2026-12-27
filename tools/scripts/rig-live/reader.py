@@ -58,7 +58,7 @@ class Tail:
     """The new lines of a JSONL file. `keep` makes each row small before the next one is read: a status page has 20 KB."""
 
     def __init__(self, path: Path, keep: Callable[[dict], object] = lambda row: row):
-        self.path, self.keep, self.inode, self.offset = path, keep, None, 0
+        self.path, self.keep, self.inode, self.offset, self.first = path, keep, None, 0, b""
 
     def read(self) -> tuple[bool, list]:
         """(the file started again, the new rows). A line with no end waits for the next call."""
@@ -66,9 +66,11 @@ class Tail:
         try:
             with self.path.open("rb") as f:
                 info = os.fstat(f.fileno())
-                again = self.inode is not None and (info.st_ino != self.inode or info.st_size < self.offset)
+                # The first bytes find a file that was emptied and then grew to its old size before this look.
+                again = self.inode is not None and (info.st_ino != self.inode or info.st_size < self.offset
+                                                    or f.read(len(self.first)) != self.first)
                 if again:
-                    self.offset = 0
+                    self.offset, self.first = 0, b""
                 self.inode = info.st_ino
                 f.seek(self.offset)
                 for line in f:
@@ -81,6 +83,9 @@ class Tail:
                         continue
                     if isinstance(row, dict):
                         rows.append(self.keep(row))
+                if len(self.first) < 256:
+                    f.seek(0)
+                    self.first = f.read(min(self.offset, 256))
         except OSError:
             return False, []
         return again, rows
@@ -342,8 +347,10 @@ STAGES = {"wait_memory": ("wait_memory", "Waiting for free memory", "The step st
           "measure": ("measure", "Measuring", "")}
 
 
-def situation(document: dict, live: bool, now: float, last_sample: Optional[float], engine: bool = True) -> dict:
-    """What happens now, in words. The page itself says what the requests do, because it draws them some seconds later."""
+def situation(document: dict, live: bool, now: float, last_sample: Optional[float], engine: bool = True,
+              last_answer: Optional[float] = None) -> dict:
+    """What happens now, in words. The page itself says what the requests do, because it draws them some seconds later.
+    `last_answer` is the last time that the engine told its requests: the memory samples go on without the engine."""
     activity = document.get("activity") or {}
     kind, since, until = activity.get("kind"), activity.get("since"), activity.get("until")
     runner = "queue" if field(document, "runner", "kind") != "server" else "run"
@@ -371,10 +378,12 @@ def situation(document: dict, live: bool, now: float, last_sample: Optional[floa
     stage = step.get("stage")
     if stage in ("load", "measure") and last_sample is not None and now - last_sample > NO_DATA_S:
         return answer("no_data", "No new data from the rig", "The samples stopped. The step can still run.", last_sample)
+    if stage == "measure" and last_answer is not None and now - last_answer > NO_DATA_S:
+        return answer("no_data", "No new data from the engine", "The engine does not answer. The memory samples go on.", last_answer)
     if stage not in STAGES:
         return answer("running", "Running the step", "This step has no model server.", step.get("started") or since)
     key, title, detail = STAGES[stage]
-    if key == "measure" and not engine:
+    if key == "measure" and not engine and now - (step.get("stage_since") or 0) > NO_DATA_S:  # the first sample can be late
         key, detail = "no_engine", "This engine reports no live progress."
     return answer(key, title, detail, step.get("stage_since") or since)
 
@@ -402,6 +411,11 @@ def campaign_of(document: dict, live: bool) -> dict:
             "steps": [step(s) for s in document["steps"]]}
 
 
+def model_of(name: object) -> Optional[str]:
+    """Some servers use the path of the model as its name. The page shows no path."""
+    return name.rstrip("/").rsplit("/", 1)[-1] if isinstance(name, str) and name.startswith(("/", "~", ".")) else name
+
+
 class Step:
     """The files of one step, read from their start."""
 
@@ -413,6 +427,13 @@ class Step:
         self.other, self.finished = 0, False
         self.own_memory = False  # the memory comes from the file of the system, and not from the engine
         self.last_sample: Optional[float] = None
+        self.last_answer: Optional[float] = None
+        # with_server.py names the files before it empties them, so they can have the rows of an earlier try. The time of a
+        # memory sample has whole seconds.
+        self.since = (number(step.get("started")) or 0) - 1
+
+    def new(self, t: object) -> bool:
+        return number(t) is None or t >= self.since
 
     @staticmethod
     def key_of(step: dict) -> tuple:
@@ -421,7 +442,7 @@ class Step:
     def read(self, step: dict) -> bool:
         """Read what is new. False: a file started again, and the caller must make a new Step."""
         again, rows = self.tails["records"].read() if "records" in self.tails else (False, [])
-        found = [record_of(row) for row in rows]
+        found = [record_of(row) for row in rows if self.new(row.get("wall_end"))]
         records = [r for r in found if r]
         if again:  # with_server.py writes the records again at the end of the run
             if records[:len(self.records)] != self.records:
@@ -431,7 +452,7 @@ class Step:
         self.records += records
         again, rows = self.tails["memory"].read() if "memory" in self.tails else (False, [])
         points = [[row["t"], row["wired_gb"]] for row in rows
-                  if number(row.get("t")) is not None and number(row.get("wired_gb")) is not None]
+                  if number(row.get("t")) is not None and number(row.get("wired_gb")) is not None and self.new(row["t"])]
         if again or (points and self.memory and not self.own_memory):
             return False
         self.own_memory = self.own_memory or bool(points)
@@ -441,7 +462,9 @@ class Step:
             return False
         seen = len(self.engine.memory)
         for sample in samples:
-            self.engine.add(sample)
+            if self.new(sample["t"]):
+                self.engine.add(sample)
+                self.last_answer = sample["t"] if sample["requests"] is not None and sample["t"] is not None else self.last_answer
         if not self.own_memory:
             self.memory += self.engine.memory[seen:]
         for record in records:
@@ -454,7 +477,7 @@ class Step:
         return True
 
     def fields(self, document: dict, step: dict) -> dict:
-        return {"id": step["id"], "title": step.get("title") or step["id"], "model_id": step.get("model_id"),
+        return {"id": step["id"], "title": step.get("title") or step["id"], "model_id": model_of(step.get("model_id")),
                 "started": step.get("started"), "ended": step.get("ended"), "estimate_s": estimate(document, step),
                 "interval_s": self.engine.interval_s, "engine": self.engine.live, "more_requests": self.engine.more_requests,
                 "short_requests": self.engine.short_requests, "other_records": self.other}
@@ -509,7 +532,7 @@ class View:
         running = self.step and document.get("current") == step["id"]
         simple["situation"] = (
             situation(document, live[self.shown], now, self.step.last_sample if running else None,
-                      not running or self.step.engine.live) if document else
+                      not running or self.step.engine.live, self.step.last_answer if running else None) if document else
             {"key": "none", "title": "No campaign to show", "detail": "A campaign that uses tools/bench shows here when it starts.",
              "since": None, "until": None})
         fields = self.step.fields(document, step) if self.step else None
