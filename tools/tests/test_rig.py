@@ -2,6 +2,7 @@
 import http.server
 import importlib.util
 import json
+import subprocess
 import threading
 import time
 from pathlib import Path
@@ -18,7 +19,7 @@ class Panel(http.server.ThreadingHTTPServer):
 
     def __init__(self):
         super().__init__(("127.0.0.1", 0), Handler)
-        self.model, self.calls, self.refuse = None, [], False
+        self.model, self.calls, self.refuse, self.no_lock = None, [], False, False
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -57,6 +58,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.server.calls.append("unload " + self.path.rsplit("/", 1)[1])
             self.server.model = None
             return self.answer(200, "OK")
+        if self.path in ("/api/models/pause", "/api/models/resume"):
+            action = self.path.rsplit("/", 1)[1]
+            self.server.calls.append(action)
+            if self.server.no_lock:
+                return self.answer(500, "failed to save pause state")
+            if action == "pause":           # the real panel unloads the model too
+                self.server.model = None
+            return self.answer(200, {"paused": action == "pause"})
         return self.answer(404, "")
 
 
@@ -69,10 +78,14 @@ def rig(tmp_path, monkeypatch):
     threading.Thread(target=panel.serve_forever, args=(0.02,), daemon=True).start()
     (tmp_path / "panel.key").write_text(KEY)
     monkeypatch.setattr(module, "KEY_FILE", tmp_path / "panel.key")
+    monkeypatch.setenv("RIG_REPO", str(SCRIPT.parents[2]))      # this copy is the main checkout
     monkeypatch.setattr(module, "PANEL", f"http://127.0.0.1:{panel.server_port}")
     monkeypatch.setenv("BENCH_REGISTRY", str(tmp_path / "registry"))
     monkeypatch.setattr(module, "answers", lambda url: True)
+    monkeypatch.setattr(module, "HOLD_FILE", tmp_path / "state" / "hold.json")
     monkeypatch.setattr(module, "campaigns", lambda: [])
+    module.real_manifests = module.running_manifests
+    monkeypatch.setattr(module, "running_manifests", lambda: [])
     monkeypatch.setattr(module.rig_state, "memory", lambda: {"wired_gb": 75.9, "free_gb": 50.0, "swap_used_gb": 0.0})
     module.outside = []         # the ports of servers that the panel did not start
     monkeypatch.setattr(module.rig_state, "busy_ports",
@@ -238,3 +251,208 @@ def test_on_another_machine_the_command_goes_to_the_rig(rig, tmp_path, monkeypat
     ("python3 LocalProjects/local-llms/tools/scripts/rig.py status", False), ("splash serve --port 8585", False)])
 def test_what_counts_as_a_campaign(rig, line, found):
     assert bool(rig.re.search(rig.CAMPAIGN, line)) is found
+
+
+def test_hold_locks_the_panel_and_status_shows_it_between_two_queues(rig, capsys):
+    assert rig.main(["hold", "splash-2026-12"]) == 0
+    assert rig.fake.calls == ["pause"]
+    capsys.readouterr()
+    assert rig.main(["status"]) == 0
+    out = capsys.readouterr().out
+    assert "splash-2026-12" in out and "no campaign process now" in out
+
+
+def test_status_without_a_hold_says_so(rig, capsys):
+    assert rig.main(["status"]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert "hold        none" in out and "campaign    no campaign process now" in out
+
+
+@pytest.mark.parametrize("command", [["load", "qwen4-concise", "--yes"], ["unload", "--yes"]])
+def test_a_hold_stops_each_change_also_with_yes(rig, capsys, command):
+    rig.main(["hold", "splash-2026-12"])
+    rig.fake.model = "flashnext-concise"
+    assert rig.main(command) == 75
+    assert rig.fake.calls == ["pause"] and "splash-2026-12" in capsys.readouterr().err
+
+
+def test_hold_asks_before_it_stops_the_running_model(rig, monkeypatch):
+    rig.fake.model = "flashnext-concise"
+    monkeypatch.setattr(rig.sys.stdin, "isatty", lambda: False, raising=False)
+    assert rig.main(["hold", "splash-2026-12"]) == 75
+    assert rig.fake.calls == [] and not rig.HOLD_FILE.exists()
+    assert rig.main(["hold", "splash-2026-12", "--yes"]) == 0
+    assert rig.fake.model is None
+
+
+def test_a_second_campaign_does_not_get_the_rig(rig, capsys):
+    rig.main(["hold", "splash-2026-12"])
+    assert rig.main(["hold", "other-2026-12", "--yes"]) == 75
+    assert "splash-2026-12" in capsys.readouterr().err
+    assert rig.fake.calls == ["pause"]
+
+
+def test_the_same_campaign_can_hold_again_and_keeps_the_first_time(rig):
+    """A restart of the panel removes its lock, so a second hold sets it again."""
+    rig.main(["hold", "splash-2026-12"])
+    before = rig.HOLD_FILE.read_text()
+    assert rig.main(["hold", "splash-2026-12"]) == 0
+    assert rig.fake.calls == ["pause", "pause"] and rig.HOLD_FILE.read_text() == before
+
+
+def test_hold_is_refused_while_another_campaign_runs(rig, monkeypatch, capsys):
+    monkeypatch.setattr(rig, "campaigns", lambda: ["1 python3 run_queue.py --campaign bench/other-2026-12 queue.txt"])
+    assert rig.main(["hold", "splash-2026-12", "--yes"]) == 75
+    assert rig.fake.calls == [] and "other-2026-12" in capsys.readouterr().err
+
+
+def test_a_campaign_that_runs_already_can_hold_with_its_own_server(rig, monkeypatch):
+    rig.outside = [8585]
+    monkeypatch.setattr(rig, "campaigns", lambda: ["1 python3 run_queue.py --campaign bench/splash-2026-12 queue.txt"])
+    assert rig.main(["hold", "splash-2026-12"]) == 0
+
+
+def test_a_campaign_name_inside_another_name_does_not_count_as_its_own(rig, monkeypatch):
+    monkeypatch.setattr(rig, "campaigns", lambda: ["1 python3 run_queue.py --campaign bench/splash-2026-12b queue.txt"])
+    assert rig.main(["hold", "splash-2026-12"]) == 75
+
+
+def test_hold_is_refused_while_a_server_from_outside_the_panel_runs(rig, capsys):
+    rig.outside = [8080]
+    assert rig.main(["hold", "splash-2026-12", "--yes"]) == 69
+    assert rig.fake.calls == [] and "8080" in capsys.readouterr().err
+
+
+def test_a_hold_that_cannot_lock_the_panel_leaves_no_hold(rig, capsys):
+    rig.fake.no_lock = True
+    assert rig.main(["hold", "splash-2026-12"]) == 69
+    assert not rig.HOLD_FILE.exists() and "pause state" in capsys.readouterr().err
+
+
+def test_release_unlocks_the_panel_and_a_load_works_again(rig):
+    rig.main(["hold", "splash-2026-12"])
+    assert rig.main(["release", "splash-2026-12"]) == 0
+    assert rig.main(["load", "qwen4-concise"]) == 0
+    assert rig.fake.calls == ["pause", "resume", "load qwen4-concise"]
+
+
+def test_only_the_name_of_the_campaign_that_holds_releases_the_rig(rig, capsys):
+    rig.main(["hold", "splash-2026-12"])
+    assert rig.main(["release", "other-2026-12"]) == 75
+    assert rig.fake.calls == ["pause"] and rig.HOLD_FILE.exists()
+    assert "splash-2026-12" in capsys.readouterr().err
+
+
+def test_release_is_refused_while_a_campaign_runs(rig, monkeypatch):
+    rig.main(["hold", "splash-2026-12"])
+    monkeypatch.setattr(rig, "campaigns", lambda: ["1 python3 run_queue.py"])
+    assert rig.main(["release", "splash-2026-12"]) == 75
+    assert rig.fake.calls == ["pause"] and rig.HOLD_FILE.exists()
+
+
+def test_a_release_that_cannot_unlock_the_panel_keeps_the_hold(rig):
+    rig.main(["hold", "splash-2026-12"])
+    rig.fake.no_lock = True
+    assert rig.main(["release", "splash-2026-12"]) == 69
+    assert rig.HOLD_FILE.exists()
+
+
+def test_release_without_a_hold_changes_nothing(rig, capsys):
+    assert rig.main(["release", "splash-2026-12"]) == 0
+    assert rig.fake.calls == [] and "not held" in capsys.readouterr().out
+
+
+def test_a_hold_file_that_is_not_readable_still_holds_the_rig(rig, capsys):
+    rig.HOLD_FILE.parent.mkdir()
+    rig.HOLD_FILE.write_text("")
+    assert rig.main(["load", "qwen4-concise", "--yes"]) == 75
+    assert rig.fake.calls == [] and str(rig.HOLD_FILE) in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("name", ["", "../x", "two words"])
+def test_hold_refuses_a_name_that_is_not_a_campaign(rig, name):
+    assert rig.main(["hold", name]) == 64
+    assert not rig.HOLD_FILE.exists()
+
+
+def git(folder, *arguments):
+    subprocess.run(["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@t", *arguments], check=True,
+                   capture_output=True)
+
+
+def manifest(folder, name, status, branch):
+    path = folder / "bench" / name / "campaign.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"id: {name}\nstatus: {status}\nlinks:\n  plans:\n  - plan.md\n  branch: {branch}\n")
+
+
+@pytest.fixture
+def worktrees(tmp_path):
+    """A main checkout, and one worktree for each of the campaigns a and b. b was cut from a, so it has a copy of a."""
+    main = tmp_path / "main"
+    main.mkdir()
+    git(main, "init", "-q", "-b", "main")
+    manifest(main, "a", "proposed", "bench/a")
+    git(main, "add", "-A")
+    git(main, "commit", "-q", "-m", "x")
+    for name in ("a", "b"):
+        git(main, "worktree", "add", "-q", "-b", f"bench/{name}", str(tmp_path / name))
+    manifest(tmp_path / "a", "a", "running", "bench/a")
+    manifest(tmp_path / "b", "a", "running", "bench/a")
+    manifest(tmp_path / "b", "b", "running", "'bench/b'")
+    return tmp_path
+
+
+def test_the_manifests_of_each_worktree_count_only_on_their_own_branch(rig, worktrees):
+    found = rig.real_manifests(worktrees / "main")
+    assert [(name, Path(folder).name) for name, folder in found] == [("a", "a"), ("b", "b")]
+
+
+def test_a_closed_campaign_is_not_listed(rig, worktrees):
+    manifest(worktrees / "a", "a", "done", "bench/a")
+    assert [name for name, _ in rig.real_manifests(worktrees / "main")] == ["b"]
+
+
+def test_status_shows_the_running_manifests(rig, monkeypatch, capsys):
+    monkeypatch.setattr(rig, "running_manifests", lambda: [("splash-2026-12", "/x/splash")])
+    assert rig.main(["status"]) == 0
+    out = capsys.readouterr().out
+    assert "splash-2026-12" in out and "/x/splash" in out and "no campaign process now" in out
+
+
+def test_status_says_when_the_manifests_cannot_be_read(rig, monkeypatch, tmp_path, capsys):
+    """The absence of a campaign must not look like an answer of git that failed."""
+    monkeypatch.setattr(rig, "running_manifests", lambda: rig.real_manifests(tmp_path))
+    assert rig.main(["status"]) == 0
+    assert "cannot read the manifests" in capsys.readouterr().out
+
+
+def main_checkout(folder):
+    """A checkout with a rig.py that writes its arguments and ends with 75."""
+    script = folder / "tools" / "scripts" / "rig.py"
+    script.parent.mkdir(parents=True)
+    script.write_text("import pathlib, sys\npathlib.Path(__file__).with_name('called').write_text(' '.join(sys.argv[1:]))\nsys.exit(75)\n")
+    return script.with_name("called")
+
+
+@pytest.mark.parametrize("absolute", [True, False])
+def test_on_the_rig_another_worktree_uses_the_copy_of_the_main_checkout(rig, tmp_path, monkeypatch, absolute):
+    """An old worktree has an old rig.py, which does not know the newer rules."""
+    called = main_checkout(tmp_path / "main")
+    monkeypatch.setattr(rig.Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("RIG_REPO", str(tmp_path / "main") if absolute else "main")
+    assert rig.main(["load", "qwen4-concise", "--yes"]) == 75
+    assert called.read_text() == "load qwen4-concise --yes" and rig.fake.calls == []
+
+
+def test_a_link_to_the_main_checkout_does_not_call_itself(rig, tmp_path, monkeypatch):
+    (tmp_path / "link").symlink_to(SCRIPT.parents[2])
+    monkeypatch.setenv("RIG_REPO", str(tmp_path / "link"))
+    monkeypatch.setattr(rig.subprocess, "call", lambda command: pytest.fail(f"it called {command}"))
+    assert rig.main(["load", "qwen4-concise"]) == 0
+
+
+def test_without_the_main_checkout_the_command_uses_its_own_copy(rig, tmp_path, monkeypatch):
+    monkeypatch.setenv("RIG_REPO", str(tmp_path / "absent"))
+    assert rig.main(["load", "qwen4-concise"]) == 0
+    assert rig.fake.calls == ["load qwen4-concise"]
