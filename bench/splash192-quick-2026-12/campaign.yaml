@@ -9,11 +9,11 @@ topics:
 created: '2026-12-26'
 started: '2026-12-26'
 finished: '2026-12-27'
-compute_hours: 2.01
-tokens_out: 157832
-tokens_in: 24383862
+compute_hours: 2.21
+tokens_out: 206067
+tokens_in: 26485710
 question: Does Splash 1.9.2 keep the turn time, the decode speed, the memory and the two-session behavior that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table) has on Splash 1.8.2? How fast are the official slots that have no speed record?
-verdict: 'Splash 1.9.2 passes every rule with the Flash-Next driver (Swift 1.5): at 128K the turn takes 5.47 s against 5.79 s on 1.8.2, the cold time to the first token falls 16%, and the decode stays within noise. The driver stays on 1.8.2 until a quality check, a test with an image and the approval of the user. Slots 1/c and 3/uc of Qwen4 and Flash-Next now have a speed record at each context of the plan.'
+verdict: Splash 1.9.2 passes every rule with both drivers, and the five Splash slots of Flash-Next and Qwen4 run it since 2026-12-27. At 128K against 1.8.2, Flash-Next (Swift 1.5) takes 5.47 s per turn instead of 5.79 s and Qwen4 1/c (Kvark) 2.94 s instead of 3.51 s, and the cold time to the first token falls 16% and 15%. All 50 image requests are right. The quality battery has not run on 1.9.2. Slots 1/c and 3/uc of both models now have a speed record.
 waiting_for: []
 next_step: null
 models: [qwen3.8-flash-next, swift-1.5-flash-next, kvark-sparkle-2.1-35b-a3b, qwen4-35b-a3b-heretic-v3]
@@ -84,11 +84,24 @@ metrics:
   value: 76.8
   unit: s
   context: 'Qwen4 3/uc (Heretic v3 UD-Q8_K_XL with the Kvark LoRA), 128K, Splash 1.8.2'
+- name: decode
+  value: 218.9
+  unit: tok/s
+  context: 'Qwen4 1/c (Kvark Sparkle 2.1 Q8_0), 128K, Splash 1.9.2'
+- name: cold TTFT
+  value: 63.3
+  unit: s
+  context: 'Qwen4 1/c (Kvark Sparkle 2.1 Q8_0), 128K, Splash 1.9.2'
+- name: T_turn ratio
+  value: 0.837
+  unit: x
+  context: 'Qwen4 1/c (Kvark Sparkle 2.1 Q8_0), 128K, 1.9.2 over 1.8.2, 95% 0.783 to 0.917'
 links:
   plans:
   - plan.md
   summary: results/summary.md
-  reports: []
+  reports:
+  - splash192-drivers-2026-12.html
   demos: []
   prs: []
   branch: bench/splash192-quick-2026-12
@@ -102,4 +115,4 @@ links:
 depends_on: [flashnext-ngram-q8-2026-12, qwen4-vs-flashnext-2026-12]
 superseded_by: null
 parts: []
-notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea flashnext-splash19, and part C comes from the backlog idea official-slots-speed. On 2026-12-26, before any run, the user approved parts A and C and removed part B (Qwen4 slot 0/o on both versions), which is now the backlog idea qwen4-original-splash19. The rules of part A did not change. Splash 1.9.2 was the latest release on that day. A pass does not change the driver: a quality check, a test with an image and the approval of the user come first (backlog idea splash192-quality). The Flash-Next speeds of part C are from Splash 1.9.2: if the quality check fails, they need a new run on 1.8.2. No queue line failed or was repeated. An external build used the CPU in one start of each version at 128K.'
+notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea flashnext-splash19, and part C comes from the backlog idea official-slots-speed. On 2026-12-26, before any run, the user approved parts A and C and removed part B (Qwen4 slot 0/o on both versions), which is now the backlog idea qwen4-original-splash19. The rules of part A did not change. Splash 1.9.2 was the latest release on that day. On 2026-12-27, after parts A and C, the user decided to move the main drivers to 1.9.2. Stage 9 checked images on the five slots and the speed and tool calls of Qwen4 1/c before the change. The quality check stays in the backlog (splash192-quality): if it fails, the slots go back to 1.8.2, which stays installed. No queue line failed or was repeated. An external build used the CPU in one start of each version at 128K.'

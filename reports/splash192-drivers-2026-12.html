@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Splash 1.9.2 on the Flash-Next and Qwen4 drivers: what the tests showed</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Flash-Next Swift 1.5 and Qwen4 on an M4 Max with 128 GB. At 128K, Splash 1.9.2 reads a cold Flash-Next prompt 16% sooner than 1.8.2 and takes 5.5% less time per agent turn. Qwen4 takes 16% less.">
+<meta property="og:title" content="Splash 1.9.2 on the Flash-Next and Qwen4 drivers: what the tests showed">
+<meta property="og:description" content="Flash-Next Swift 1.5 and Qwen4 on an M4 Max with 128 GB. At 128K, Splash 1.9.2 reads a cold Flash-Next prompt 16% sooner than 1.8.2 and takes 5.5% less time per agent turn.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/splash192-drivers-2026-12.html">
+<style>
+:root{color-scheme:light dark;
+--plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
+--ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
+--base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f66c1,#6aa8f0);
+--s1:light-dark(#2a78d6,#3987e5);--s2:light-dark(#eb6834,#d95926);--s3:light-dark(#1baf7a,#199e70);
+--good:light-dark(#0a7a0a,#4ccb57);--bad:light-dark(#b92626,#ff8080);--warn:light-dark(#8a5a00,#f0b44c);
+--good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a);--warn-bg:light-dark(#fbefd6,#3a2c10)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 64px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.07;letter-spacing:-.025em;margin:0;text-wrap:balance}
+h2{font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:32em}
+h3{font-size:17px;line-height:1.3;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;margin:14px 0 24px;color:var(--ink-2)}
+.lead b{color:var(--ink)}
+.nb{white-space:nowrap}
+.small{font-size:14px;color:var(--ink-2)}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-top:1px solid var(--border);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--ink-2);font-weight:600}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+td small,th small{display:block;color:var(--ink-2);font-size:13px;font-weight:400;margin-top:2px}
+.scroll{overflow-x:auto}
+details{margin-top:12px;font-size:14px}
+summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mark{display:inline-block;font-weight:650;font-size:14px;border-radius:5px;padding:1px 8px;white-space:nowrap}
+.pass{color:var(--good);background:var(--good-bg)}.fail{color:var(--bad);background:var(--bad-bg)}.open{color:var(--warn);background:var(--warn-bg)}
+ul{margin:0;padding-left:20px}li{margin-bottom:8px;max-width:68ch}
+.note{margin:0 0 24px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:10px}
+.note li{font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
+.s1{--c:var(--s1)}.s2{--c:var(--s2)}.s3{--c:var(--s3)}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--plane);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:6px;max-width:260px;display:none}
+.key{background:var(--surface-2)}
+.lg{display:inline-flex;align-items:center;gap:7px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink-2)}
+svg text.v{fill:var(--ink);font-weight:600}
+svg .g{stroke:var(--grid);stroke-width:1}
+svg .ax{stroke:var(--base);stroke-width:1}
+svg .dot{fill:var(--c);stroke:var(--surface);stroke-width:1.5}
+svg .med{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+svg .ln{fill:none;stroke:var(--c);stroke-width:2;stroke-linejoin:round}
+svg .ln.dash{stroke-dasharray:5 4}
+.v182{--c:var(--s2)}.v192{--c:var(--s1)}
+svg .bar{fill:var(--c)}svg .h{paint-order:stroke;stroke:var(--surface);stroke-width:5px}
+.panel h3+p{margin-top:-4px}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:14px;color:var(--ink-2)}
+@media(max-width:700px){.two{grid-template-columns:1fr}table{font-size:14px}th,td{padding:8px 6px}.panel{padding:14px 12px}.mark{white-space:normal}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Splash 1.9.2 reads long prompts 16% sooner, and the drivers now run on it</h1>
+<p class="lead">I tested Splash 1.9.2 against 1.8.2 with the two model families that run on it: Flash-Next Swift 1.5 (the daily driver) and Qwen4-35B-A3B. <b>Both start a long session sooner, and no speed, memory, tool-call or image check failed. The five Splash slots run 1.9.2 since 27 December. Answer quality on 1.9.2 is not measured.</b></p>
+</header><!-- effort:start (tools/reports/stack.py) -->
+<p class="model-effort"><b>Thinking effort:</b> Flash-Next ran at <code>xhigh</code> and Qwen4 at <code>high</code>, the default of each launcher. <a href="#model-stack">Full stack</a></p>
+<!-- effort:end -->
+
+
+<section style="margin-top:0;border-top:0;padding-top:0">
+<h2>The Flash-Next driver on both versions</h2>
+<p>Flash-Next Swift 1.5 <code>IQ4_XS</code> with a <code>Q8_0</code> n-gram table, text only, one session. The rules were fixed before the test.</p>
+<div class="scroll"><table class="num">
+<thead><tr><th>At 128K, median of 3 starts</th><th>Splash 1.8.2</th><th class="key">Splash 1.9.2</th><th>Ratio (95% interval)</th><th>Reading</th></tr></thead>
+<tbody>
+<tr><td>Agent turn<small>warm first token plus 512 tokens</small></td><td>5.79 s</td><td class="key">5.47 s</td><td>0.945 (0.897 to 0.986)</td><td><span class="mark pass">likely real</span></td></tr>
+<tr><td>Cold first token</td><td>158.1 s</td><td class="key">132.9 s</td><td>0.840 (0.839 to 0.842)</td><td><span class="mark pass">likely real</span></td></tr>
+<tr><td>Warm decode</td><td>119.7 tok/s</td><td class="key">121.2 tok/s</td><td>1.013 (0.965 to 1.087)</td><td>within noise</td></tr>
+<tr><td>Peak wired memory<small>speed tests up to 256K</small></td><td>78.5 GB</td><td class="key">77.9 GB</td><td>−0.6 GB</td><td>noise not measured</td></tr>
+<tr><td>Tool-call sessions</td><td>20/20<small>earlier campaign</small></td><td class="key">20/20</td><td></td><td>no loss seen</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:10px">At 256K, with one start per version, the turn takes 5.43 s against 5.86 s and the cold first token 277 s against 333 s. One start shows no noise, so these two numbers only confirm the direction. Swap did not grow in any run.</p>
+</section>
+
+<section>
+<h2>The gain is in reading a new prompt</h2>
+<p>An agent pays this time when it opens a long session or when a change early in the history invalidates the cache. At 128K the new version saves 25 seconds. At 256K it saves 56 seconds.</p>
+<div class="panel">
+<h3>Seconds to the first token, cold cache</h3>
+<div class="legend"><span class="v182"><i class="k"></i>Splash 1.8.2</span><span class="v192"><i class="k"></i>Splash 1.9.2</span></div>
+<div id="cold"></div>
+<details><summary>Show the values</summary><div class="scroll"><table class="num" id="coldt"></table></div></details>
+</div>
+</section>
+
+<section>
+<h2>Decode did not change, and the spread between starts shows why three starts matter</h2>
+<p>Each dot is one start of the server at 128K. The line marks the median. One start of 1.9.2 reached 127 tok/s, and the other two reached 121.</p>
+<div class="two">
+<div class="panel"><h3>Agent turn, seconds</h3><p class="small">Lower is better</p><div id="turn"></div></div>
+<div class="panel"><h3>Warm decode, tokens per second</h3><p class="small">Higher is better</p><div id="dec"></div></div>
+</div>
+</section>
+
+<section>
+<h2>Two sessions: the default is enough</h2>
+<p>One session writes a long answer. The other sends a short tool turn. Splash 1.9 has a new flag, <code>--decode-gap</code>, that says how long the reader may hold the writer.</p>
+<div class="two">
+<div class="panel"><h3>The second session waits for its first token</h3><p class="small">Milliseconds, median of 8 rounds</p><div id="wait"></div></div>
+<div class="panel"><h3>The first session stops writing</h3><p class="small">Milliseconds, longest pause</p><div id="pause"></div></div>
+</div>
+<ul style="margin-top:16px">
+<li><b>With the default of 500 ms,</b> the second session waits as long as before, and the first one pauses 0.24 s less.</li>
+<li><b>With 5000 ms,</b> the second session answers 0.8 s sooner, and the first one pauses 0.6 s longer.</li>
+<li>Reports from other users describe a wait of 5 to 6 seconds with the default. It did not show here, with two sessions at 128K.</li>
+</ul>
+</section>
+
+<section>
+<h2>Qwen4 reads sooner and also writes faster</h2>
+<p>Qwen4 1/c is the Kvark Sparkle 2.1 fine-tune in <code>Q8_0</code>. These numbers are at 128K, with 3 starts per version.</p>
+<div class="two">
+<div class="panel"><h3>Agent turn, seconds</h3><p class="small">Lower is better</p><div id="qturn"></div></div>
+<div class="panel"><h3>Warm decode, tokens per second</h3><p class="small">Higher is better</p><div id="qdec"></div></div>
+</div>
+<div class="scroll" style="margin-top:16px"><table class="num">
+<thead><tr><th>Qwen4 1/c at 128K, median of 3 starts</th><th>Splash 1.8.2</th><th class="key">Splash 1.9.2</th><th>Ratio (95% interval)</th><th>Reading</th></tr></thead>
+<tbody>
+<tr><td>Agent turn</td><td>3.51 s</td><td class="key">2.94 s</td><td>0.837 (0.783 to 0.917)</td><td><span class="mark pass">likely real</span></td></tr>
+<tr><td>Cold first token</td><td>74.8 s</td><td class="key">63.3 s</td><td>0.846 (0.845 to 0.846)</td><td><span class="mark pass">likely real</span></td></tr>
+<tr><td>Warm decode</td><td>184.0 tok/s</td><td class="key">218.9 tok/s</td><td>1.190 (1.059 to 1.292)</td><td><span class="mark pass">likely real</span></td></tr>
+<tr><td>Peak wired memory</td><td>44.7 GB</td><td class="key">43.7 GB</td><td>−1.0 GB</td><td>noise not measured</td></tr>
+<tr><td>Tool-call sessions</td><td>20/20<small>earlier campaign</small></td><td class="key">20/20</td><td></td><td>no loss seen</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:10px">The two versions ran some hours apart, not in alternation, so a change of the machine state can be part of the difference.</p>
+</section>
+
+<section>
+<h2>Images work in the five slots</h2>
+<p>The slots of the rig load a vision projector, and the speed tests do not use it. So each slot also answered 10 requests with an image on Splash 1.9.2: six receipts, two sketches, one tool call and one request in the Anthropic format. <b>All 50 answers are right.</b></p>
+<div class="scroll"><table class="num">
+<thead><tr><th>Slot</th><th>Right answers</th><th>Memory after loading, with the projector</th></tr></thead>
+<tbody>
+<tr><td>Flash-Next 1/c, Swift 1.5 (the driver)</td><td>10 of 10</td><td>73.0 GB</td></tr>
+<tr><td>Flash-Next 3/uc, Swift 1.5 with the Heretic v2 LoRA</td><td>10 of 10</td><td>73.0 GB</td></tr>
+<tr><td>Qwen4 0/o, base <code>UD-Q8_K_XL</code></td><td>10 of 10</td><td>41.8 GB</td></tr>
+<tr><td>Qwen4 1/c, Kvark <code>Q8_0</code></td><td>10 of 10</td><td>40.7 GB</td></tr>
+<tr><td>Qwen4 3/uc, Heretic v3 <code>UD-Q8_K_XL</code> with the Kvark LoRA</td><td>10 of 10</td><td>41.6 GB</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:10px">The images are easy. This shows that image input works, not how well each slot reads a hard image. Memory is one start per slot.</p>
+</section>
+
+<section>
+<h2>Speed of the four slots with reduced thinking</h2>
+<p>The rig keeps weights in numbered slots: 1/c thinks less, and 3/uc also has no refusals. Each dot is one start, and the line is the median. The color is the Splash version.</p>
+<div class="panel">
+<h3>Warm decode, tokens per second</h3>
+<div class="legend"><span class="v182"><i class="k"></i>Splash 1.8.2</span><span class="v192"><i class="k"></i>Splash 1.9.2</span></div>
+<div id="slots"></div>
+</div>
+<div class="scroll" style="margin-top:16px"><table class="num" id="slott"></table></div>
+<ul style="margin-top:16px">
+<li><b>The Heretic v2 LoRA costs no measurable speed on Flash-Next.</b> Both slots use the same weights, and every difference is within noise.</li>
+<li><b>On Splash 1.8.2, Qwen4 3/uc decodes 12% to 18% slower than Qwen4 1/c.</b> The difference is likely real at 32K and 128K and within noise at 256K. The two slots differ in weights, quantization and LoRA, so this test does not show the cause.</li>
+<li><b>On Splash 1.9.2 at 128K, Qwen4 1/c decodes at 219 tok/s and Flash-Next 1/c at 121 tok/s.</b> Qwen4 is a smaller model: 35B parameters against 125B.</li>
+</ul>
+</section>
+
+<section>
+<h2>What these tests do not cover</h2>
+<ul>
+<li><b>Answer quality on Splash 1.9.2.</b> The release notes say that answers can differ from the previous version. No quality battery ran. The quality scores of the drivers come from Splash 1.8.2.</li>
+<li><b>Qwen4 at 32K and 256K on Splash 1.9.2,</b> and the speed of Qwen4 0/o on that version.</li>
+<li><b>More than two sessions,</b> two sessions above 128K, 512K, 1M and a long agent load.</li>
+<li><b>Noise at 256K on Flash-Next and between starts with two sessions.</b> Each version has one start there.</li>
+<li><b>A quiet machine in every start.</b> A build of another project used the CPU in one start of each version at 128K. The cold time of those starts did not change.</li>
+</ul>
+</section>
+
+<!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:36px auto 0;padding:16px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:18px;line-height:1.25;margin:0 0 6px}
+#model-stack table{border-collapse:collapse;width:100%;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:break-word;white-space:normal;background:none;position:static;font-family:inherit;font-size:12.5px;line-height:1.4;font-weight:400;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600}
+#model-stack .arch th{padding-top:9px;border-top-color:color-mix(in srgb,currentColor 40%,transparent)}
+#model-stack .arch b{font-size:13.5px}
+#model-stack span{display:block}
+#model-stack p{font-size:12.5px;line-height:1.5;margin:8px 0 0;max-width:none}
+#model-stack a,.model-effort a{color:inherit;text-decoration:underline}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0;overflow-wrap:anywhere;white-space:normal}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(min-width:861px){#model-stack .pack td:first-child{width:50%}}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack tbody th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack .pack{padding:6px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}#model-stack td{border:0;padding:1px 0}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
+<tbody>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a></b> (Qwen): 125B parameters, 6B active, plus 51B n-gram embedding and 4B MTP · MoE, 512 experts, 10 + 1 shared active per token · 48 layers · 262K native context · Qwen Community 1.0</th></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack) · DFlash2</span><span>123.3 GB on disk (54.4 GB of it n-gram table) · in memory 71.6 GB (Splash 1.8.2), 71.1 GB (Splash 1.9.2)</span></td><td><span><b>Flash-Next 1/c, Swift 1.5 (the driver)</b>: Splash 1.8.2 and 1.9.2, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack) · Heretic v2, <code>jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic</code> @ <code>c6bd0c1</code>, applied at runtime · DFlash2</span><span>123.3 GB on disk (54.4 GB of it n-gram table) · in memory 71.6 GB (Splash 1.8.2), 71.1 GB (Splash 1.9.2)</span></td><td><span><b>Flash-Next 3/uc, Swift 1.5 with the Heretic v2 LoRA</b>: Splash 1.9.2, effort <code>xhigh</code></span></td></tr>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">Qwen4-35B-A3B</a></b> (Qwen): 35B parameters, 3B active, plus 20B n-gram embedding and 2B MTP · MoE, 256 experts, 8 + 1 shared active per token · 40 layers · 1M native context · Apache-2.0</th></tr>
+<tr class="pack"><td>Kvark fine-tune: <code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF</code> @ <code>306a273</code><span>GGUF <code>Q8_0</code>, n-gram table <code>IQ4_NL</code> · Kvark LoRA merged into the weights · DFlash2</span><span>49.9 GB on disk (11.5 GB of it n-gram table) · in memory 39.4 GB (Splash 1.8.2), 39.6 GB (Splash 1.9.2)</span></td><td><span><b>Qwen4 1/c, Kvark Sparkle 2.1</b>: Splash 1.8.2 and 1.9.2, effort <code>high</code></span></td></tr>
+<tr class="pack"><td>Base, uncensored: <code>OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF</code> @ <code>a31d288</code><span>GGUF <code>UD-Q8_K_XL</code> · <code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA</code> @ <code>f2e9a2d</code>, applied at runtime · DFlash2</span><span>62.3 GB on disk (21.8 GB of it n-gram table) · in memory 41.3 GB (Splash 1.8.2), 41.1 GB (Splash 1.9.2)</span></td><td><span><b>Qwen4 3/uc, Heretic v3 with the Kvark LoRA</b>: Splash 1.8.2 and 1.9.2, effort <code>high</code></span></td></tr>
+<tr class="pack"><td>Base: <code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>3260a77</code><span>GGUF <code>UD-Q8_K_XL</code> · DFlash2</span><span>62.3 GB on disk (21.8 GB of it n-gram table) · in memory 41.8 GB (Splash 1.9.2)</span></td><td><span><b>Qwen4 0/o, base, image check only</b>: Splash 1.9.2, effort <code>high</code></span></td></tr>
+</tbody>
+</table>
+<p><b>Size:</b> disk is the weight files, without a separate draft model or vision projector. Memory is the growth of wired memory from before the server start to the end of the load, before the first prompt. It includes the draft and the engine buffers, not the conversation or an n-gram table read from the SSD. <b>DFlash2 drafts:</b> <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code>; <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code>. <b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
+</section>
+<!-- stack:end -->
+<footer>
+<p><b>Method.</b> A turn is the median time to the first token of a tool turn plus 512 tokens at the median warm decode speed. The interval is a 95% bootstrap interval of the ratio between the starts. There are six version comparisons with an interval, so "likely real" is not "proven". For Flash-Next at 128K the two versions alternated in one queue.</p>
+<p><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash192-quick-2026-12/results/summary.md">Results</a> · <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash192-quick-2026-12/plan.md">Plan and rules</a> · <a href="official-drivers.html">Official drivers</a> · <a href="qwen38-flashnext-rig-card.html">Flash-Next rig card</a> · <a href="https://github.com/incoai/splash/releases/tag/1.9.2">Splash 1.9.2 release</a> · <a href="index.html">All reports</a></p>
+</footer>
+</main>
+<div id="tip" role="status"></div>
+<script>
+{
+const D={"fn1c s182 128":{"turn":[5.65,5.81,5.79],"dec":[122.45,118.26,119.7],"cold":[158.11,158.24,158.13]},"fn1c s182 256":{"turn":[5.86],"dec":[118.19],"cold":[332.66]},"fn1c s192 32":{"turn":[5.29,5.33,5.36],"dec":[125.12,123.97,123.1],"cold":[28.0,27.99,27.99]},"fn1c s192 128":{"turn":[5.48,5.47,5.28],"dec":[121.07,121.2,126.98],"cold":[132.86,132.86,133.05]},"fn1c s192 256":{"turn":[5.43],"dec":[123.61],"cold":[276.88]},"fn3uc s192 32":{"turn":[5.25,5.33,5.4],"dec":[126.32,124.08,121.95],"cold":[28.0,28.0,28.0]},"fn3uc s192 128":{"turn":[5.32,5.27,5.25],"dec":[125.81,127.37,127.85],"cold":[132.92,132.91,132.9]},"qw1c s182 32":{"turn":[3.25,3.4,3.39],"dec":[198.48,187.78,188.5],"cold":[15.26,15.25,15.26]},"qw1c s182 128":{"turn":[3.35,3.51,3.57],"dec":[195.15,184.04,180.13],"cold":[74.78,74.79,74.82]},"qw1c s182 256":{"turn":[3.64,3.57,3.29],"dec":[179.24,182.89,203.73],"cold":[159.81,159.79,159.81]},"qw1c s192 128":{"turn":[2.87,3.03,2.94],"dec":[225.06,210.14,218.93],"cold":[63.27,63.26,63.26]},"qw3uc s182 32":{"turn":[4.13,3.73,3.97],"dec":[148.89,168.77,156.04],"cold":[15.7,15.71,15.71]},"qw3uc s182 128":{"turn":[3.8,3.95,3.88],"dec":[167.5,159.7,163.24],"cold":[76.83,76.85,76.83]},"qw3uc s182 256":{"turn":[4.06,4.13,3.91],"dec":[157.07,153.48,164.36],"cold":[163.99,163.97,163.99]},"qw3uc s192 128":{"turn":[3.49],"dec":[178.16],"cold":[65.45]},"sessions":{"1.8.2":{"wait":2047,"pause":919},"500":{"wait":2066,"pause":679},"5000":{"wait":1279,"pause":1318}}};
+const $=id=>document.getElementById(id),med=v=>{const s=[...v].sort((a,b)=>a-b),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
+const ver={s182:"Splash 1.8.2",s192:"Splash 1.9.2"},cls={s182:"v182",s192:"v192"};
+// Horizontal bars from zero. rows: {l: label, c: class, v: value}; a row with gap starts a new group.
+function bars(id,rows,max,unit,W=960,L=170){
+ const S=$(id).clientWidth<400;if(S){W=360;L=0}
+ let y=4,s="";const R=W-64,x=v=>L+v/max*(R-L);
+ rows.forEach(r=>{if(r.gap)y+=14;if(S)y+=18;const w=Math.max(4,x(r.v)-L);
+  s+=S?`<text class="h" x="0" y="${y-5}">${r.l}</text>`:`<text x="${L-12}" y="${y+14}" text-anchor="end">${r.l}</text>`;
+  s+=`<path class="bar ${r.c}" data-t="${r.l}: ${r.v}${unit}" d="M${L} ${y}h${w-4}a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h${4-w}z"/><text class="v" x="${L+w+8}" y="${y+15}">${r.v}${unit}</text>`;y+=26});
+ $(id).innerHTML=`<svg viewBox="0 0 ${W} ${y+4}" role="img" aria-label="${rows.map(r=>`${r.l}: ${r.v}${unit}`).join("; ")}">${s}</svg>`}
+// One dot per start, a line at the median. rows: {l, c, v: [values]}
+function dots(id,rows,lo,hi,step,unit,W=960,L=270){
+ const S=$(id).clientWidth<400;if(S){W=360;L=8}
+ const R=W-64,x=v=>L+(v-lo)/(hi-lo)*(R-L);let y=18,s="",g="";
+ rows.forEach(r=>{if(r.gap)y+=16;if(S)y+=18;
+  s+=S?`<text class="h" x="0" y="${y-14}">${r.l}</text>`:`<text x="${L-16}" y="${y+4}" text-anchor="end">${r.l}</text>`;
+  r.v.forEach(v=>s+=`<circle class="dot ${r.c}" data-t="${r.l}, one start: ${v} ${unit}" cx="${x(v).toFixed(1)}" cy="${y}" r="6" fill-opacity=".85"/>`);
+  const m=med(r.v);if(r.v.length>1)s+=`<line class="med" x1="${x(m)}" x2="${x(m)}" y1="${y-11}" y2="${y+11}"/>`;
+  s+=`<text class="v" x="${R+16}" y="${y+4}">${m>=20?m.toFixed(0):m.toFixed(2)}</text>`;y+=30});
+ for(let t=lo;t<=hi+1e-9;t+=step)g+=`<line class="g" x1="${x(t)}" x2="${x(t)}" y1="4" y2="${y-10}"/><text x="${x(t)}" y="${y+8}" text-anchor="middle">${+t.toFixed(1)}</text>`;
+ $(id).innerHTML=`<svg viewBox="0 0 ${W} ${y+14}" role="img" aria-label="${rows.map(r=>`${r.l}: median ${med(r.v)} ${unit}`).join("; ")}">${g}${s}</svg>`}
+function draw(){
+ const cold=[];for(const k of[128,256])["s182","s192"].forEach((v,i)=>cold.push({l:`${k}K, ${ver[v]}`,c:cls[v],v:+med(D[`fn1c ${v} ${k}`].cold).toFixed(1),gap:k===256&&!i}));
+ bars("cold",cold,340," s");
+ $("coldt").innerHTML="<thead><tr><th>Context and version</th><th>Each start</th></tr></thead><tbody>"+[128,256].flatMap(k=>["s182","s192"].map(v=>`<tr><td>${k}K, ${ver[v]}</td><td>${D[`fn1c ${v} ${k}`].cold.map(x=>x.toFixed(1)+" s").join(", ")}</td></tr>`)).join("")+"</tbody>";
+ const two=f=>["s182","s192"].map(v=>({l:ver[v],c:cls[v],v:D[`fn1c ${v} 128`][f]}));
+ const qt=f=>["s182","s192"].map(v=>({l:ver[v],c:cls[v],v:D[`qw1c ${v} 128`][f]}));
+ dots("qturn",qt("turn"),2.8,3.6,.2,"s",460,110);dots("qdec",qt("dec"),170,230,10,"tok/s",460,110);
+ dots("turn",two("turn"),5.0,6.0,.2,"s",460,110);dots("dec",two("dec"),115,130,5,"tok/s",460,110);
+ const s=D.sessions,sr=f=>[{l:"1.8.2",c:"v182",v:s["1.8.2"][f]},{l:"1.9.2, 500 ms",c:"v192",v:s["500"][f]},{l:"1.9.2, 5000 ms",c:"v192",v:s["5000"][f]}];
+ bars("wait",sr("wait"),2100," ms",460,112);bars("pause",sr("pause"),2100," ms",460,112);
+ const names={qw1c:"Qwen4 1/c, Kvark",qw3uc:"Qwen4 3/uc, Heretic v3",fn1c:"Flash-Next 1/c",fn3uc:"Flash-Next 3/uc"},rows=[],tab=[];
+ for(const a in names){let first=true;for(const k of[32,128,256])for(const v of["s182","s192"]){const d=D[`${a} ${v} ${k}`];if(!d)continue;
+  rows.push({l:`${names[a]}, ${k}K, ${ver[v].slice(7)}`,c:cls[v],v:d.dec,gap:first&&rows.length});first=false;
+  tab.push(`<tr><td>${names[a]}<small>${ver[v]}, ${d.dec.length===1?"1 start":d.dec.length+" starts"}</small></td><td>${k}K</td><td>${med(d.cold).toFixed(1)} s</td><td>${med(d.dec).toFixed(1)} tok/s</td><td>${med(d.turn).toFixed(2)} s</td></tr>`)}}
+ dots("slots",rows,110,230,20,"tok/s");
+ $("slott").innerHTML="<thead><tr><th>Slot</th><th>Context</th><th>Cold first token</th><th>Warm decode</th><th>Agent turn</th></tr></thead><tbody>"+tab.join("")+"</tbody>";
+}
+draw();let w=innerWidth;addEventListener("resize",()=>{if(innerWidth!==w){w=innerWidth;draw()}});
+const tip=$("tip");
+document.addEventListener("pointermove",e=>{const d=e.target.dataset&&e.target.dataset.t;if(!d){tip.style.display="none";return}
+ tip.textContent=d;tip.style.display="block";tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,e.clientX+14))+"px";tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-12)+"px"});
+}
+</script>
+</body>
+</html>

@@ -151,4 +151,4 @@ O Qwen4 nunca rodou na 1.9.2, e nenhuma medida da 1.9.2 usou imagens. Por isso, 
 - [x] **4. Fila da parte A.** `queue-a.txt`, etapas 2 a 5, e `decide.py part-a`, com commit dos resultados.
 - [x] **5. Filas da parte C.** Etapa 8: `queue-c-flashnext.txt`, depois `queue-c-qwen4.txt`, e `decide.py part-c`.
 - [x] **6. Resumo.** Escrever `results/summary.md`, com um veredito por parte e a stack completa. Atualizar `tools/reports/stacks.yaml` e `docs/official-drivers.md` (com `drivers.py`). Fechar o `campaign.yaml` e rodar `build.py`. Atualizar a ideia `muse-glimmer-15-splash19`, que espera a 1.9.2 no rig.
-- [ ] **7. Troca do runtime (etapa 9).** `queue-switch.txt`, `decide.py switch`, launchers, instalação e driver de volta no painel.
+- [x] **7. Troca do runtime (etapa 9).** `queue-switch.txt`, `decide.py switch`, launchers, instalação e driver de volta no painel.

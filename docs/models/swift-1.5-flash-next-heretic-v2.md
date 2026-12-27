@@ -7,7 +7,7 @@
 >
 > **It has no safety behavior.** Use it only for work that slot 1/c refuses.
 >
-> Last updated: 2026-12-26 (the slot reads images)
+> Last updated: 2026-12-27 (the slot runs Splash 1.9.2)
 
 Campaign: [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../../bench/flashnext-lora-uncensored-2026-12/results/summary.md)
 (arm `h8k`; the control `t8k` is the daily driver). Public page:
@@ -61,7 +61,7 @@ The rig has memory for one model. Stop the daily driver first, and start it agai
 - The port is 8586, so a client of the daily driver (8585) does not reach this model by mistake.
 - The launcher exits with code 69 while another model server runs.
 - It listens on `0.0.0.0`. `FLASHNEXT_HOST=127.0.0.1` keeps the server on the rig.
-- It uses Splash 1.8.2, context 262144, `--verify-rows auto`, effort `xhigh`, temperature 1.0, `top_p` 0.95, `top_k` 20
+- It uses Splash 1.9.2 since 2026-12-27, context 262144, `--verify-rows auto`, effort `xhigh`, temperature 1.0, `top_p` 0.95, `top_k` 20
   and no penalties. A request can change the effort and the sampling. `--print` shows the full command and starts nothing.
 
 ## Measured against slot 1/c (2026-12-16 to 22, Splash 1.8.2, effort `xhigh`)
@@ -85,6 +85,10 @@ The author's card reports 19.8% more mean thinking than Swift 1.5, 2.5 points le
 at 3.05 bits. These are *vendor* claims, recorded in the
 [plan](../../bench/flashnext-lora-uncensored-2026-12/plan.md), and this rig did not verify them.
 
+**On Splash 1.9.2 (2026-12-27),** with 3 starts at each context: 124.1 tok/s and 5.3 s per T_turno at 32K, and 127.4 tok/s
+and 5.3 s at 128K. Every difference from slot 1/c is within noise. Refusals, quality and 256K are not measured on 1.9.2.
+Source: [`splash192-quick-2026-12`](../../bench/splash192-quick-2026-12/results/summary.md).
+
 ## Images
 
 The slot starts with the vision projector of slot 1/c since 2026-12-26. The campaign measured it without the projector: use
@@ -96,6 +100,9 @@ Check on the rig on 2026-12-26 (Splash 1.8.2, effort `xhigh`), with the 8 images
 - 6 of 6 receipts right in every field, and 12 of 12 labels in the 2 sketches;
 - one tool call with a value from an image, and one image in the Anthropic format: both right;
 - 72.7 GB in memory after loading, against 71.6 GB without the projector (one start).
+
+On Splash 1.9.2 (2026-12-27), the same images, a tool call and the Anthropic format give 10 of 10 right, as in slot 1/c. Memory
+after loading with the projector: 73.0 GB (one start).
 
 These images are easy: slot 1/c also gets 8 of 8. The check shows that images work, not that the two slots read equally well.
 The adapter does not change the projector, but refusals with an image are not measured.

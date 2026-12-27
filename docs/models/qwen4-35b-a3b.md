@@ -16,7 +16,8 @@
 >
 > **Official slots (numbers of 2026-12-25):** 0/o original `unsloth` UD-Q8_K_XL, 1/c concise Kvark-Sparkle-2.1 Q8_0,
 > 2/u uncensored empty (no candidate measured), 3/uc uncensored concise Heretic v3 UD-Q8_K_XL with the Kvark LoRA. The weights are in `~/rig-drivers/qwen4-35b/` on the rig; launch with
-> `~/rig-drivers/serve-qwen4-35b.sh <original|concise|uncensored-concise>`. Rule and files: [`docs/official-drivers.md`](../official-drivers.md).
+> `~/rig-drivers/serve-qwen4-35b.sh <original|concise|uncensored-concise>`. They run Splash 1.9.2 since 2026-12-27:
+> [speed](#speed-of-the-official-slots-2026-12-27-effort-high). The quality battery has not run on that release. Rule and files: [`docs/official-drivers.md`](../official-drivers.md).
 >
 > Earlier status (2026-12-09): 🟡 Re-test running. The 2026-12-08 NO-GO came from probes with `frequency_penalty` 1,
 > which no provider recommends, and from a 2048-token cap on each tool-call turn.
@@ -24,7 +25,7 @@
 > Earlier status (2026-12-08): 🔴 NO-GO as agent driver or second model, on Splash 1.7.7 with `frequency_penalty` 1
 > in the probes.
 >
-> Last updated: 2026-12-25
+> Last updated: 2026-12-27 (the slots run Splash 1.9.2)
 
 First campaign (2026-12-07 and 08): [`bench/stack-updates-2026-12/results/summary.md`](../../bench/stack-updates-2026-12/results/summary.md).
 
@@ -52,11 +53,11 @@ three were not in the Hugging Face cache on that day; no record has the date of 
 
 | Pack | On disk | n-gram table, part of the disk size | In memory after loading |
 |---|---:|---:|---:|
-| Base `UD-Q8_K_XL` (slot 0/o) | 62.3 GB | 21.8 GB | 41.8 GB (Splash 1.8.2), 41.4 GB (1.7.8) |
+| Base `UD-Q8_K_XL` (slot 0/o) | 62.3 GB | 21.8 GB | 41.8 GB (Splash 1.9.2, with the vision projector), 41.8 GB (1.8.2), 41.4 GB (1.7.8) |
 | Base `UD-Q6_K_XL` (removed) | 52.2 GB | 21.8 GB | 32.4 GB (Splash 1.7.8) |
 | Base `UD-Q4_K_M` (removed) | 35.2 GB | 11.5 GB | 25.5 GB (Splash 1.7.7) |
-| Kvark `Q8_0` (slot 1/c) | 49.9 GB | 11.5 GB | 39.4 GB (Splash 1.8.2), 40.4 GB (1.7.8) |
-| Heretic v3 `UD-Q8_K_XL` (slot 3/uc) | 62.3 GB | 21.8 GB | 41.3 GB with the Kvark LoRA (Splash 1.8.2) |
+| Kvark `Q8_0` (slot 1/c) | 49.9 GB | 11.5 GB | 39.6 GB (Splash 1.9.2), 39.4 GB (1.8.2), 40.4 GB (1.7.8) |
+| Heretic v3 `UD-Q8_K_XL` (slot 3/uc) | 62.3 GB | 21.8 GB | With the Kvark LoRA: 41.1 GB (Splash 1.9.2), 41.3 GB (1.8.2) |
 | ThinkingCap `Q8_0` (removed) | 60.0 GB | 21.8 GB | 40.3 GB (Splash 1.8.2) |
 | Swift-Qwen4 `Q8_K_XL` (removed) | 62.3 GB | 21.8 GB | 41.2 GB (Splash 1.8.2) |
 | LeanQwen `Q8_0` (removed) | 60.0 GB | 21.8 GB | 40.0 GB (Splash 1.7.8) |
@@ -147,6 +148,28 @@ Splash `--lora`.
   from an image and the Anthropic format also worked. Memory after loading: 42.3 GB, against 41.3 GB without the projector
   (one start). These images are easy, so the check shows that images work, not that the slot reads as well as the base.
   Refusals with an image are not measured.
+- **Images on Splash 1.9.2 (2026-12-27):** the same images, a tool call and the Anthropic format give 10 of 10 right on each of
+  the slots 0/o, 1/c and 3/uc. Memory after loading with the projector: 41.8, 40.7 and 41.6 GB (one start each).
+
+## Speed of the official slots (2026-12-27, effort `high`)
+
+Text only, one session. The value is the median of the starts. Source:
+[`part-c.md`](../../bench/splash192-quick-2026-12/results/part-c.md).
+
+| Slot | Splash | Context | Starts | T_turno | Cold TTFT | Prefill | Warm decode | Wired peak |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| 1/c, Kvark `Q8_0` | **1.9.2** | 128K | 3 | **2.9 s** | 63.3 s | 1985 tok/s | 218.9 tok/s | 43.7 GB |
+| 1/c, Kvark `Q8_0` | 1.8.2 | 32K | 3 | 3.4 s | 15.3 s | 1787 tok/s | 188.5 tok/s | 43.4 GB |
+| 1/c, Kvark `Q8_0` | 1.8.2 | 128K | 3 | 3.5 s | 74.8 s | 1679 tok/s | 184.0 tok/s | 44.7 GB |
+| 1/c, Kvark `Q8_0` | 1.8.2 | 256K | 3 | 3.6 s | 159.8 s | 1606 tok/s | 182.9 tok/s | 45.9 GB |
+| 3/uc, Heretic v3 `UD-Q8_K_XL` with the Kvark LoRA | **1.9.2** | 128K | 1 | **3.5 s** | 65.5 s | 1919 tok/s | 178.2 tok/s | 45.1 GB |
+| 3/uc, Heretic v3 `UD-Q8_K_XL` with the Kvark LoRA | 1.8.2 | 32K | 3 | 4.0 s | 15.7 s | 1737 tok/s | 156.0 tok/s | 44.9 GB |
+| 3/uc, Heretic v3 `UD-Q8_K_XL` with the Kvark LoRA | 1.8.2 | 128K | 3 | 3.9 s | 76.8 s | 1635 tok/s | 163.2 tok/s | 46.1 GB |
+| 3/uc, Heretic v3 `UD-Q8_K_XL` with the Kvark LoRA | 1.8.2 | 256K | 3 | 4.1 s | 164.0 s | 1565 tok/s | 157.1 tok/s | 47.6 GB |
+
+For slot 1/c at 128K, 1.9.2 against 1.8.2 gives 0.837× the turn time (95% interval 0.783 to 0.917), 1.190× the decode (1.059 to
+1.292) and 0.846× the cold first token (0.845 to 0.846). All three are likely real. The starts of the two versions did not
+alternate. Tool calls on 1.9.2: 20/20.
 
 ### Longtail-SWE, partial (2026-12-16, Splash 1.8.2)
 
@@ -200,4 +223,4 @@ Sources: the Qwen model card and `generation_config.json`, and the Unsloth card 
 - **Cache miss:** 1 of 14 reusable long-context prompts ran the whole prefill again (118,642 tokens, 76 s).
 - **Wrong fix that passes its own tests:** in one OpenCode session, its backup rotation deleted the newest archive.
 
-Not measured: the UD-Q6_K_XL with a Q5_1 n-gram table, the MLX `oQ8e-mtp` build, Splash 1.8.0, speed by context on Splash 1.8.2.
+Not measured: the UD-Q6_K_XL with a Q5_1 n-gram table, the MLX `oQ8e-mtp` build, Splash 1.8.0, and on Splash 1.9.2 the quality battery, 32K, 256K and the speed of slot 0/o.

@@ -109,7 +109,7 @@ footer a{color:var(--accent)}
         <span class="c-title">Official drivers of the rig</span>
         <p class="c-desc">Which weights run in each slot of the official drivers, with revision, quantization, engine,
         size, prefill and decode speed, and quality scores.</p>
-        <span class="c-meta"><span>2026-12-25</span><span class="path">official-drivers.html</span></span>
+        <span class="c-meta"><span>2026-12-27</span><span class="path">official-drivers.html</span></span>
       </a>
     </div>
   </section>
@@ -134,14 +134,21 @@ footer a{color:var(--accent)}
     responsive setup. <b>Two sets of weights appear on these pages: the Flash-Next base model, the driver until 2026-10-11, and
     Swift 1.5, its fine-tune with less thinking, the driver since then.</b> Verdict from 2026-10-07: ddalcu iQ-MLX 4.7 bpw (base) on
     mlx-serve 26.10.1. Daily driver since 2026-10-11: Swift 1.5 on the same runtime. Since December 2026: Swift 1.5 IQ4_XS on Splash 1.7.7, on Splash 1.7.8 from 2026-12-09, and with a Q8_0 n-gram
-    table on Splash 1.8.2 since 2026-12-17 (<code>bench/flashnext-ngram-q8-2026-12</code>).</p>
+    table on Splash 1.8.2 from 2026-12-17 (<code>bench/flashnext-ngram-q8-2026-12</code>). On Splash 1.9.2 since
+    2026-12-27 (<code>bench/splash192-quick-2026-12</code>).</p>
     <div class="cards">
       <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-rig-card.html">
         <span class="c-title">Flash-Next rig card</span>
         <p class="c-desc">Public model card for readers outside this repo: the stack, its timeline, speed by context,
         weights, memory, parameters, parallel sessions, agent work and negative results. <b>Use Swift 1.5 IQ4_XS on
-        Splash 1.8.2 with a Q8_0 n-gram table: 5.9 s per agent turn at 256K, with 81 GB of wired memory.</b></p>
-        <span class="c-meta"><span>2026-12-17</span><span class="path">qwen38-flashnext-rig-card.html</span></span>
+        Splash 1.9.2 with a Q8_0 n-gram table: 5.5 s per agent turn at 128K, with 78 GB of wired memory.</b></p>
+        <span class="c-meta"><span>2026-12-27</span><span class="path">qwen38-flashnext-rig-card.html</span></span>
+      </a>
+      <a class="card" style="--c:var(--s1)" href="splash192-drivers-2026-12.html">
+        <span class="c-title">Splash 1.9.2 on the Flash-Next and Qwen4 drivers</span>
+        <p class="c-desc">Splash 1.9.2 against 1.8.2 with Flash-Next Swift 1.5 and Qwen4. <b>At 128K a cold prompt is ready 16% sooner on
+        Flash-Next and 15% on Qwen4, and image input works in the five slots.</b> Answer quality on 1.9.2 is not measured.</p>
+        <span class="c-meta"><span>2026-12-27</span><span class="path">splash192-drivers-2026-12.html</span></span>
       </a>
       <a class="card" style="--c:var(--s1)" href="nemochonk-vs-drivers-2026-12.html">
         <span class="c-title">NemoChonk-Nano against Flash-Next and Qwen4</span>

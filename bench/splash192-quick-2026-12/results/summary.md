@@ -6,8 +6,9 @@
 
 - **Parte A: PASSA em todas as regras.** O Splash 1.9.2 mantém o decode, a memória e as duas sessões do driver. Ele corta o primeiro token frio a 128K em 16% e o turno em 5,5%.
 - **Parte C: medida completa.** Os quatro slots têm agora velocidade nas faixas do plano, com 3 boots por faixa, sem erro e sem swap.
-- **O driver continua no Splash 1.8.2.** Antes da troca faltam uma checagem de qualidade, um teste com imagem e a aprovação do usuário.
-- **Os números do Flash-Next na parte C são da 1.9.2.** Se ela falhar na checagem de qualidade, eles não valem para os slots e precisam de outro run na 1.8.2.
+- **Etapa 9: PASSA nos dois drivers.** Os 50 pedidos com imagem estão certos, e o Qwen4 1/c fica mais rápido na 1.9.2.
+- **Os cinco slots do Splash rodam a 1.9.2 desde 27/12**, por decisão do usuário. A 1.8.2 continua instalada para o rollback.
+- **A qualidade das respostas não foi medida na 1.9.2** (ideia `splash192-quality` do backlog). Se ela falhar, os slots voltam para a 1.8.2, e os números da 1.9.2 não valem para eles.
 
 ## Parte A: Flash-Next Swift 1.5 no Splash 1.8.2 e no 1.9.2
 
@@ -82,9 +83,27 @@ As linhas do Flash-Next 1/c na 1.8.2, da parte A, estão em [part-c.md](part-c.m
 
 No Qwen4, os dois slots usam pesos, quantização e LoRA diferentes. O teste não separa a causa da diferença. No Flash-Next, os pesos são os mesmos, e a LoRA Heretic v2 não mostra custo de velocidade.
 
+## Etapa 9: os launchers na 1.9.2
+
+As regras são de antes do run. A saída completa está em [switch.md](switch.md), e as notas em [etapa9-notes.md](etapa9-notes.md).
+
+| regra | condição | resultado | leitura |
+|---|---|---|---|
+| Imagens, Flash-Next 1/c e 3/uc | ≥ 9 de 10 em cada slot | 10 e 10 | passa |
+| Imagens, Qwen4 0/o, 1/c e 3/uc | ≥ 9 de 10 em cada slot | 10, 10 e 10 | passa |
+| Qwen4 1/c a 128K, `T_turno` | ≤ 1,10 × | 3,51 → 2,94 s; 0,837 (0,783 a 0,917) | passa, provavelmente real |
+| Qwen4 1/c a 128K, decode quente | ≥ 0,90 × | 184,0 → 218,9 tok/s; 1,190 (1,059 a 1,292) | passa, provavelmente real |
+| Qwen4 1/c a 128K, cold TTFT | ≤ 1,10 × | 74,8 → 63,3 s; 0,846 (0,845 a 0,846) | passa, provavelmente real |
+| Qwen4 1/c, validade e memória | regras da parte A | sem erro; pico de wired 44,71 → 43,72 GB | passa |
+| Qwen4 1/c, tool calls | ≥ 19 de 20 | 20 de 20 | passa |
+
+- Os boots das duas versões do Qwen4 não foram intercalados. Uma diferença entre a madrugada e a manhã pode entrar na razão.
+- O Qwen4 3/uc tem um boot na 1.9.2 a 128K: `T_turno` de 3,49 s, decode de 178,2 tok/s e cold TTFT de 65,5 s.
+- As imagens são fáceis. Elas mostram que a entrada de imagem funciona, não a qualidade da leitura.
+
 ## O que falhou ou se repetiu
 
-Nenhuma linha das filas falhou ou se repetiu: 40 linhas com exit 0, swap Δ 0,0 GB em todas.
+Nenhuma linha das filas falhou ou se repetiu: 40 linhas das partes A e C e 10 da etapa 9, com exit 0, swap Δ 0,0 GB em todas.
 
 - **Carga externa na parte A.** O build e os testes de outro projeto usaram a CPU em um boot de cada versão a 128K: o primeiro da 1.9.2 e o terceiro da 1.8.2. O cold TTFT desses boots não mudou. O efeito no decode não foi medido.
 - **Parte C sem carga externa.** A potência da CPU ficou abaixo de 5 W em todos os 27 boots.
@@ -101,10 +120,12 @@ Nenhuma linha das filas falhou ou se repetiu: 40 linhas com exit 0, swap Δ 0,0 
 
 Um pedido curto à porta 8585 e um à 8589 responderam em 2026-12-27 às 03:31. A 1.9.2 fica instalada em `~/.local/opt/qwen38/splash-v1.9.2/`.
 
+**Depois da troca, em 2026-12-27:** `flashnext-concise` no Splash 1.9.2, porta 8585, processo 88549, carregado pelo painel. Um pedido de texto e um com imagem deram a resposta certa. O serviço de embedding está no processo 86432.
+
 ## O que a campanha não mediu
 
-- **Qualidade, imagem e contexto longo com respostas longas na 1.9.2.** A release avisa que a saída pode mudar.
-- **Qwen4 na 1.9.2** e o slot Qwen4 0/o na 1.8.2 (ideia `qwen4-original-splash19` do backlog).
+- **Qualidade e contexto longo com respostas longas na 1.9.2.** A release avisa que a saída pode mudar.
+- **Qwen4 a 32K e 256K na 1.9.2**, e a velocidade do slot Qwen4 0/o na 1.8.2 e na 1.9.2 (ideia `qwen4-original-splash19` do backlog).
 - **Mais de duas sessões**, e duas sessões acima de 128K.
 
 Próximo teste, se o usuário aprovar: ideia `splash192-quality` do backlog.
