@@ -44,7 +44,9 @@ import sys
 import threading
 import time
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Iterator
 
 import rig_state
 import state
@@ -53,6 +55,8 @@ from state import State
 REPO = Path(__file__).resolve().parents[2]
 SAMPLE_S = 5.0
 MEMORY_WAIT_S = 120.0
+STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+_hold = {"on": False, "signal": None}  # see hold_signals()
 
 
 class Stop(Exception):
@@ -67,32 +71,65 @@ def log(text: str) -> None:
     print(f">>> {time.strftime('%F %T')} {text}", flush=True)
 
 
+def ignore_signals() -> None:
+    """From here on, a stop signal does nothing. It is a function and not SIG_IGN, which the commands that we start inherit."""
+    for number in STOP_SIGNALS:
+        signal.signal(number, lambda *_: None)
+
+
+def exit_on_signal() -> None:
+    """The first stop signal raises SystemExit(128 + number). The next ones do nothing, so they cannot interrupt the cleanup."""
+    def end(number, _frame):
+        if _hold["on"]:
+            _hold["signal"] = _hold["signal"] or number
+            return
+        ignore_signals()
+        raise SystemExit(128 + number)
+
+    for number in STOP_SIGNALS:
+        signal.signal(number, end)
+
+
+@contextmanager
+def hold_signals() -> Iterator[None]:
+    """A stop signal in this block raises at its end. Else a signal during Popen() leaves a process that nobody knows. The
+    mask of the system is no alternative: the new process inherits it."""
+    _hold.update(on=True, signal=None)
+    try:
+        yield
+    finally:
+        _hold["on"] = False
+        if _hold["signal"]:
+            ignore_signals()
+            raise SystemExit(128 + _hold["signal"])
+
+
 def git(*args: str) -> str:
     return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True).stdout.strip()
 
 
 def process_tree(root: int) -> dict[int, int]:
-    """{pid: resident kB} of a process and its descendants, and of every process in its group."""
+    """{pid: resident kB} of a process and its descendants, and of every process in its group. A parent is before its children."""
     children: dict[int, list[int]] = {}
-    size, group = {}, {}
+    size, group, parent = {}, {}, {}
     for line in subprocess.run(["ps", "-axo", "pid=,ppid=,pgid=,rss=,stat="], capture_output=True, text=True).stdout.splitlines():
         pid, ppid, pgid, rss, stat = line.split(None, 4)
         if stat.startswith("Z"):  # ended, and its parent did not read the exit code yet
             continue
         children.setdefault(int(ppid), []).append(int(pid))
-        size[int(pid)], group[int(pid)] = int(rss), int(pgid)
-    found, todo = set(), [root] + [p for p, g in group.items() if g == root]
-    while todo:
-        pid = todo.pop()
-        if pid not in found:
-            found.add(pid)
-            todo += children.get(pid, [])
+        size[int(pid)], group[int(pid)], parent[int(pid)] = int(rss), int(pgid), int(ppid)
+    found = [root] + [p for p, g in group.items() if g == root and p != root and group.get(parent[p]) != root]
+    for pid in found:  # it grows
+        found += [p for p in children.get(pid, []) if p not in found]
     return {p: size[p] for p in found if p in size}
 
 
 def stop_tree(process: subprocess.Popen, timeout_s: float) -> None:
-    """End a process that we started, with its descendants. The engine of Splash ends some seconds after its launcher."""
-    tree = set(process_tree(process.pid))
+    """End a process that we started, with its descendants. The engine of Splash ends some seconds after its launcher.
+
+    A parent gets the signal before its children. Else a with_server.py in the tree can see the end of its command first, and
+    it then records a failed command and not a stop."""
+    tree = list(process_tree(process.pid))
     for sig, wait_s in ((signal.SIGTERM, timeout_s), (signal.SIGKILL, 10)):
         for pid in tree:
             try:
@@ -103,7 +140,8 @@ def stop_tree(process: subprocess.Popen, timeout_s: float) -> None:
         while time.monotonic() < end:
             process.poll()
             alive = set(subprocess.run(["ps", "-axo", "pid=,stat="], capture_output=True, text=True).stdout.splitlines())
-            tree &= {int(line.split()[0]) for line in alive if not line.split()[1].startswith("Z")}
+            running = {int(line.split()[0]) for line in alive if not line.split()[1].startswith("Z")}
+            tree = [pid for pid in tree if pid in running]
             if not tree:
                 return
             time.sleep(0.2)
@@ -248,12 +286,14 @@ def select_model(ids: list[str], want: str | None) -> str:
 
 
 def shell(command: str, campaign: Path, env: dict[str, str]) -> int:
-    child = subprocess.Popen(["bash", "-c", command], cwd=campaign, env=env, stdin=subprocess.DEVNULL,
-                             start_new_session=True)
+    child = None
     try:
+        with hold_signals():
+            child = subprocess.Popen(["bash", "-c", command], cwd=campaign, env=env, stdin=subprocess.DEVNULL,
+                                     start_new_session=True)
         return child.wait()
     finally:
-        if child.returncode is None:  # a signal ended the wait
+        if child and child.returncode is None:  # a signal ended the wait
             stop_tree(child, 10)
 
 
@@ -298,7 +338,7 @@ def run(args: argparse.Namespace) -> int:
     except Stop as stop:
         code, reason = stop.code, None
         raise
-    except (KeyboardInterrupt, SystemExit):
+    except SystemExit:
         code, reason = None, "signal"
         raise
     finally:
@@ -332,42 +372,37 @@ def measure(args: argparse.Namespace, index: State, step: str) -> int:
     sampler = Sampler(args, logs, index)
     sensors = Sensors(logs / f"{args.name}-sensors.jsonl") if args.sensors else None
     try:
-        index.step(step, stage="load")
-        log(f"{args.name}: starting the server, log in {server_log}")
-        with server_log.open("w") as f:
-            server = subprocess.Popen(args.server, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                      start_new_session=True)
-        sampler.server = server
-        sampler.start()
-        if sensors:
-            sensors.start()
-        model = select_model(wait_until_ready(server, args.port, args.ready_timeout, server_log), args.model_id)
-        record.update(model_id=model, load_s=round(time.time() - record["wall_start"], 1))
-        log(f"{args.name}: ready after {record['load_s']} s, model {model}")
-        url = f"http://127.0.0.1:{args.port}"
-        env = {**os.environ, "SERVER_URL": url, "BASE_URL": f"{url}/v1", "MODEL_ID": model, "NAME": args.name,
-               "OUT": str(out), "RESULTS": str(results), "LOGS": str(logs), "BENCH_STATE": str(index.path), "BENCH_STEP": step}
-        if args.ready_check:
-            index.step(step, stage="ready_check", model_id=model)
-        if args.ready_check and shell(args.ready_check, args.campaign, env) != 0:
-            raise Stop(70, "the ready check failed")
-        index.step(step, stage="measure", model_id=model)
-        code = shell(args.run, args.campaign, env)
-        if server.poll() is not None:
-            log(f"{args.name}: THE SERVER ENDED DURING THE RUN, exit {server.returncode}; see {server_log}")
-            code = code or 69
-    except Stop as stop:
-        code = stop.code
-        raise
-    except KeyboardInterrupt:
-        code = 130
-        raise
-    except SystemExit as stop:
+        try:
+            index.step(step, stage="load")
+            log(f"{args.name}: starting the server, log in {server_log}")
+            with server_log.open("w") as f, hold_signals():
+                server = subprocess.Popen(args.server, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                          start_new_session=True)
+            sampler.server = server
+            sampler.start()
+            if sensors:
+                sensors.start()
+            model = select_model(wait_until_ready(server, args.port, args.ready_timeout, server_log), args.model_id)
+            record.update(model_id=model, load_s=round(time.time() - record["wall_start"], 1))
+            log(f"{args.name}: ready after {record['load_s']} s, model {model}")
+            url = f"http://127.0.0.1:{args.port}"
+            env = {**os.environ, "SERVER_URL": url, "BASE_URL": f"{url}/v1", "MODEL_ID": model, "NAME": args.name,
+                   "OUT": str(out), "RESULTS": str(results), "LOGS": str(logs), "BENCH_STATE": str(index.path), "BENCH_STEP": step}
+            if args.ready_check:
+                index.step(step, stage="ready_check", model_id=model)
+            if args.ready_check and shell(args.ready_check, args.campaign, env) != 0:
+                raise Stop(70, "the ready check failed")
+            index.step(step, stage="measure", model_id=model)
+            code = shell(args.run, args.campaign, env)
+            if server.poll() is not None:
+                log(f"{args.name}: THE SERVER ENDED DURING THE RUN, exit {server.returncode}; see {server_log}")
+                code = code or 69
+        finally:  # not in the cleanup below: a signal that arrives before this call ends raises, and must not skip the cleanup
+            ignore_signals()
+    except (Stop, SystemExit) as stop:
         code = stop.code
         raise
     finally:
-        for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):  # a second signal must not leave the server behind
-            signal.signal(number, signal.SIG_IGN)
         try:
             index.step(step, stage="stop_server")
             memory = sampler.stop()
@@ -419,11 +454,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
 
 
 def main(argv: list[str]) -> int:
-    def end(number, _frame):
-        raise SystemExit(128 + number)
-
-    for number in (signal.SIGTERM, signal.SIGHUP):
-        signal.signal(number, end)
+    exit_on_signal()
     try:
         args = parse(argv)
         if args.print:
@@ -433,8 +464,6 @@ def main(argv: list[str]) -> int:
     except Stop as stop:
         print(f"with_server: {stop}", file=sys.stderr)
         return stop.code
-    except KeyboardInterrupt:
-        return 130
 
 
 if __name__ == "__main__":
