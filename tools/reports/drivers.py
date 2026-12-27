@@ -42,6 +42,7 @@ COLOR_NOTE = """<p class="s-note"><b>Names and colors.</b> A slot has a letter: 
 """
 SPEED_CHART_NOTE = """<p class="s-note">One line per slot and engine version. A dashed line ran on another engine version than the slot has now. Each line names its engine version and its thinking effort. Compare two lines only when their rows in the table cite the same source.</p>
 """
+PARTS_NOTE = "The track of each group is the total of that group."
 SIZE_NOTE = "Full color: wired memory after the load, with the engine version. Light: the weight files on disk. Stripes: the part of the disk that is the n-gram table."
 TAGS = (("daily", "daily driver"), ("not_installed", "not installed"), ("no_safety", "no safety"))
 TAG_CLASS = {"daily driver": "daily", "not installed": "away", "no safety": "unsafe"}
@@ -176,6 +177,8 @@ thead th.num{font-family:var(--sans); white-space:normal}
 tr.grp th{background:var(--surface-2); font-size:0.84rem; font-weight:600; color:var(--ink)}
 tr.grp th .slot{margin-right:10px}
 tr.old td{color:var(--ink-2)}
+tr.part td{color:var(--ink-2); font-size:0.92em}
+tr.part td.txt{padding-left:26px}
 td.src{white-space:nowrap}
 td.src a{display:inline-block; min-width:1.8em; margin-right:2px; padding:1px 5px; text-align:center; font-family:var(--mono); font-size:0.74rem; text-decoration:none; background:var(--surface-2); border:1px solid var(--border); border-radius:5px}
 td.src a:hover{border-color:var(--accent)}
@@ -267,6 +270,34 @@ def problems(data: dict, root: Path) -> list[str]:
                 counts = [float(n[0]) for n in (re.match(r"\d+(\.\d+)?", str(row.get(k, ""))) for k in slots) if n]
                 if not isinstance(total, (int, float)) or any(c > total for c in counts):
                     out.append(f"{where}: of must be a number that is not less than a count")
+            out += part_problems(where, row, slots)
+    return out
+
+
+def count_of(value) -> float | None:
+    """The number at the start of a value: 9 for "9, and 3 empty answers". None for a value with no count, such as "not run"."""
+    found = re.match(r"\d+(\.\d+)?", str(value))
+    return float(found[0]) if found else None
+
+
+def part_problems(where: str, row: dict, slots: dict) -> list[str]:
+    """`parts` names the benchmarks of a measure. Their totals and their counts must add up to the totals and counts of the measure."""
+    parts = row.get("parts")
+    if parts is None:
+        return []
+    if not isinstance(row.get("of"), (int, float)):
+        return [f"{where}: parts need of"]
+    out = [f"{where}: a part has no {k}" for p in parts for k in ("name", "of") if not p.get(k)]
+    if out:
+        return out
+    if sum(p["of"] for p in parts) != row["of"]:
+        out.append(f"{where}: the totals of the parts do not add up to of")
+    for k in slots:
+        total, counts = count_of(row.get(k, "")), [count_of(p.get(k, "")) for p in parts]
+        if total is None and any(c is not None for c in counts):
+            out.append(f"{where}: the parts have a count for {k}, and the measure has none")
+        if total is not None and (None in counts or sum(counts) != total):
+            out.append(f"{where}: the parts of {k} do not add up to {num(row[k])}")
     return out
 
 
@@ -664,6 +695,26 @@ def measured(driver: dict, data: dict) -> list[str]:
     return [k for k in data["drivers"]["kinds"] if driver["slots"][k].get("weights")]
 
 
+def part_rows(q: dict, total: dict[str, dict], driver: dict, data: dict) -> list[dict]:
+    """The rows of a measure that has `parts`: the total, then each benchmark below its name.
+
+    Each group is a count of its own total, so each row has its own `top` and the scale of the chart ends in "all".
+    """
+    out = [{"group": "Total", "note": f"of {num(q['of'])}"}] + [{**r, "top": q["of"]} for r in total.values()]
+    for part in q["parts"]:
+        out.append({"group": part["name"], "note": f"of {num(part['of'])}"})
+        for k in total:
+            value = part.get(k, q[k])  # a slot with no count, such as "not run", has the words of the measure in each part
+            text, count = num(value), count_of(value) if k in part else None
+            lead = re.match(r"\d+(\.\d+)?", text)
+            tip = f"{part['name']}, {page_label(k, driver['slots'][k], data)}: {text}" + (f" of {num(part['of'])}" if count is not None else "")
+            text = f"{lead[0]}*" if lead and lead[0] != text else text  # the words are below the title, as for the total
+            out.append({"label": chip(k, data, short=True), "cls": kind_class(k, data), "text": text, "top": part["of"],
+                        "tip": tip,
+                        "segs": [(count, "")] if count is not None else []})
+    return out
+
+
 def quality_chart(q: dict, driver: dict, data: dict) -> str:
     """The chart of one measure, chosen by the form of its values. A measure with no numbers to draw has no chart.
 
@@ -688,8 +739,11 @@ def quality_chart(q: dict, driver: dict, data: dict) -> str:
             if count and count[0] != values[k]:
                 rows[k]["text"] = f"{count[0]}*"
                 more.append(f"{data['drivers']['kinds'][k]['nick']}: {values[k]}")
-        return charts.bars(q["measure"], list(rows.values()), q["of"], sub="* " + "; ".join(more) if more else "",
-                           marks=[(0, "0"), (q["of"], num(q["of"]))], meter=True)
+        sub = "* " + "; ".join(more) if more else ""
+        if q.get("parts"):
+            return charts.bars(q["measure"], part_rows(q, rows, driver, data), q["of"], sub=" ".join(x for x in (PARTS_NOTE, sub) if x),
+                               marks=[(0, "0"), (q["of"], "all")], meter=True)
+        return charts.bars(q["measure"], list(rows.values()), q["of"], sub=sub, marks=[(0, "0"), (q["of"], num(q["of"]))], meter=True)
     units = {k: re.fullmatch(r"(\d+(?:\.\d+)?) ([A-Za-z/%]+)", v) for k, v in values.items()}
     if any(units.values()) and len({u[2] for u in units.values() if u}) == 1 and all(u or values[k] in charts.NA for k, u in units.items()):
         for k, found in units.items():
@@ -708,8 +762,13 @@ def html_quality(driver: dict, data: dict, refs: dict[str, int]) -> str:
     head = ('<th scope="col">Measure</th>'
             + "".join(f'<th scope="col" class="num">{chip(k, data)}<small>{stack.code(driver["slots"][k]["name"])}</small></th>' for k in kinds)
             + '<th scope="col">Source</th>')
-    body = [f'<tr><td class="txt">{stack.code(q["measure"])}</td>' + "".join(f'<td class="num">{muted(num(q[k]))}</td>' for k in kinds)
-            + f'<td class="src">{ref_links(q["sources"], refs)}</td></tr>' for q in driver["quality"]]
+    body = []
+    for q in driver["quality"]:
+        body.append(f'<tr><td class="txt">{stack.code(q["measure"])}</td>' + "".join(f'<td class="num">{muted(num(q[k]))}</td>' for k in kinds)
+                    + f'<td class="src">{ref_links(q["sources"], refs)}</td></tr>')
+        for part in q.get("parts") or []:  # the benchmarks of the measure, below it
+            cells = "".join(f'<td class="num">{muted(num(part.get(k, q[k])))}</td>' for k in kinds)
+            body.append(f'<tr class="part"><td class="txt">{html.escape(part["name"])}, of {num(part["of"])}</td>{cells}<td class="src"></td></tr>')
     text = "".join(f'\n<p class="foot-note">{stack.code(measure)}: {stack.code(note)}</p>' for measure, note in notes(driver))
     return key + ('\n<div class="charts">\n' + "\n".join(figures) + "\n</div>" if figures else "") + "\n" + table(head, body) + text
 

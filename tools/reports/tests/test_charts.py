@@ -59,3 +59,11 @@ def test_a_line_chart_draws_a_line_for_two_points_and_a_mark_for_one():
 def test_each_slot_shape_is_a_different_mark():
     marks = [charts.marker(shape, 10, 10, "k0") for shape in charts.SHAPES]
     assert [m.split(" ")[0] for m in marks] == ["<circle", "<rect", "<path", "<path"] and len(set(marks)) == 4
+
+
+def test_a_group_row_is_a_heading_and_a_row_can_have_its_own_total():
+    rows = [{"group": "GPQA", "note": "of 50"}, {"label": "c", "cls": "k1", "text": "43", "tip": "c: 43", "segs": [(43, "")], "top": 50},
+            {"group": "All"}, {"label": "c", "cls": "k1", "text": "252", "tip": "c: 252", "segs": [(252, "")]}]
+    out = charts.bars("Right answers", rows, 264, meter=True)
+    assert '<div class="bgroup">GPQA<small>of 50</small></div>' in out and '<div class="bgroup">All</div>' in out
+    assert 'width:86%' in out and 'width:95.45%' in out and out.count('class="brow ') == 2

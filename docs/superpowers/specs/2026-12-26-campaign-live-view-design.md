@@ -143,8 +143,8 @@ Regras:
 
 | Campo | Valores |
 | --- | --- |
-| `activity.kind` | `check` (guard e servidor em uso), `cooldown` (espera do `idle`), `gap` (pausa entre passos), `step`, `stopped`, `done` |
-| `activity.reason`, só em `stopped` | `server_running`, `idle_timeout`, `disk`, `swap`, `wired`, `stop_file`, `signal`, `error` |
+| `activity.kind` | `check` (guard e servidor em uso), `cooldown` (espera do `idle`), `gap` (pausa entre passos), `paused` (`rig pause`: uma pessoa usa o rig), `step`, `stopped`, `done` |
+| `activity.reason`, só em `stopped` | `held`, `server_running`, `idle_timeout`, `disk`, `swap`, `wired`, `stop_file`, `signal`, `error` |
 | `step.status` | `pending`, `running`, `ok` (código 0), `failed` (outro código), `interrupted` (um sinal encerrou a fila; o passo roda de novo) |
 | `step.stage`, escrito pelo `with_server.py` | `wait_memory`, `load`, `ready_check`, `measure`, `stop_server`, `null` no fim |
 
@@ -152,7 +152,7 @@ Regras:
 
 ### Quem conduz: `runner`
 
-- `kind: queue`: o `run_queue.py`. Só ele escreve `runner` e `activity`.
+- `kind: queue`: o `run_queue.py`. Só ele escreve `runner` e `activity`. `can_pause: true` diz que a fila atende ao `rig pause`.
 - `kind: server`: um `with_server.py` iniciado sem a fila, ou seja, sem `BENCH_STEP`. Ele assume o `runner` e a `activity`, com
   `file: null`, quando o `runner` anterior terminou ou morreu. Se uma fila viva existe, ele só cria o próprio passo.
 - Um sinal que atinge só o `with_server.py` de uma fila dá um passo `failed`, e a fila continua. `stopped` com `signal` só existe
@@ -254,7 +254,9 @@ O mockup mostra a tela com dados reais: a Task 2 da `stack-updates-2026-12`, no 
 - Um ponto laranja representa um token da resposta.
 - Um prompt novo enche em minutos. Um prompt em cache enche de uma vez. Essa diferença é o que a página deve deixar óbvio.
 - Ao terminar, a pista fica esmaecida até outra requisição ocupar o lugar.
-- Uma requisição com menos de 2.000 tokens de prompt não ganha pista. A página conta essas como "short requests".
+- Uma requisição com menos de 2.000 tokens de prompt e menos de 200 tokens de resposta não ganha pista. A página conta essas como
+  "short requests". Um teste de qualidade tem prompt curto e resposta longa, então ganha pista.
+- Um ponto é 1 token da resposta. Ele é 10 tokens quando uma resposta do passo passa de 5.000, e 100 quando passa de 50.000.
 
 A cor segue o significado em toda a página: azul é leitura, laranja é escrita, verde-água é cache. As três são os três primeiros
 slots da paleta de referência da skill `dataviz`, validados para uso em conjunto nos modos claro e escuro.
@@ -332,7 +334,7 @@ caminho de arquivo.
 
 ### Do `/status` do Splash para a página
 
-O serviço converte cada amostra para um formato sem relação com o motor. Campos lidos do Splash (schema 8):
+O serviço converte cada amostra para um formato sem relação com o motor. Campos lidos do Splash (schemas 8 e 9):
 
 | Dado da página | Origem |
 | --- | --- |

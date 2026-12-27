@@ -394,3 +394,12 @@ def test_a_second_run_in_one_step_does_not_keep_the_model_of_the_first(rig, port
     monkeypatch.setenv("BENCH_STEP", "p1-a")
     assert with_server.main(list(map(str, args(rig, port, "true")))[1:]) == 0
     assert (seen[0]["run"], seen[0]["model_id"]) == ("a", None) and rig.index()["steps"][0]["model_id"] == "one"
+
+
+def test_the_memory_goes_into_a_record_with_a_unicode_line_separator(tmp_path):
+    """bench2.py writes U+2028 as it is, and str.splitlines() would cut the record there."""
+    out = tmp_path / "a.jsonl"
+    out.write_text(json.dumps({"raw_response": "a\u2028b\u0085c"}, ensure_ascii=False) + "\ncut li\n", encoding="utf-8")
+    with_server.attach(out, {"ram_peak_gb": 1.0})
+    first, second = out.read_text(encoding="utf-8").rstrip("\n").split("\n")
+    assert json.loads(first) == {"raw_response": "a\u2028b\u0085c", "ram_peak_gb": 1.0} and second == "cut li"

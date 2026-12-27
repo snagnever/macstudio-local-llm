@@ -34,6 +34,7 @@ the sampling that the maker recommends: without the flags, `bench2.py` uses temp
 | Effort | `--reasoning-effort none, low, medium, high, xhigh` | the same |
 | Sampling | `--temperature`, `--top-p`, `--top-k`, `--min-p`, `--presence-penalty`, `--repetition-penalty` | the same |
 | Token limit of an answer | `--max-tokens` (default 32768) | `TOOLBENCH_MAX_TOKENS` in the environment (default 4096) |
+| Go on after an interruption | `--resume` | always |
 | Time limit of a request | `BENCH_TIMEOUT` in the environment, in seconds (default 1800) | 600 s |
 | Folder of the results | `--out-dir` | `--out-dir` |
 | Other | `--lcb-version`, `--no-sandbox` | `--force` (run finished cases again), `--no-cooldown`, `--run-prefix` |
@@ -43,6 +44,11 @@ the sampling that the maker recommends: without the flags, `bench2.py` uses temp
 `bench/<campaign>/results/` and commit both files ([policy](../../AGENTS.md#benchmark-outputs-policy)). Without the option they go
 to `benchmarks/runs/` here, where git ignores new files. `tool_call_bench.py` skips the cases that the same model, by its API name,
 finished in that folder, also at another effort: give each arm its own `--out-dir` or `--run-prefix`, or use `--force`.
+
+**Resume.** `bench2.py --resume` goes on with the newest run of the same test and model in `--out-dir`. It asks again only the
+questions with no answer, the ones that failed because the server ended included; a timeout is an answer. It ends with exit 64
+when that run has other settings or questions. The replaced lines stay in `<name>.jsonl.retried`, and `resumed_at` in the
+records shows each new start.
 
 **Terminal-Bench.** `scripts/harbor_to_summary.py <job folder> --model-label <name> --lm-studio-id <id>` turns a Harbor job
 into the same two files. The options of Harbor are in [scripts/HARBOR_CLI.md](scripts/HARBOR_CLI.md).

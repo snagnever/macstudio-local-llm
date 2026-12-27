@@ -74,3 +74,9 @@ def test_tool_calling_rows_and_the_command_line(tmp_path, capsys):
     assert "lost: 6" in text and "answers: likely real" in text
     assert stats.main([*args, "--json"]) == 0 and json.loads(capsys.readouterr().out)["p"] == 0.03125
     assert stats.main(["answers", "--base", str(tmp_path / "base"), "--cand", str(tmp_path / "none")]) == 65
+
+
+def test_read_keeps_a_record_with_a_unicode_line_separator(tmp_path):
+    row = {"question_num": 1, "raw_response": "a\u2028b\u0085c"}
+    (tmp_path / "a.jsonl").write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+    assert stats.read([tmp_path / "a.jsonl"]) == [row]

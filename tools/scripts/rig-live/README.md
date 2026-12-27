@@ -1,0 +1,108 @@
+# Live page of the campaigns
+
+A web page that shows the campaign that runs on the rig: <http://mac-studio:4003/>. It shows the route of the steps, the
+requests in the engine, the speeds, the memory and the results of the step. It replays a finished step too.
+
+The page needs no key. It opens on the local network and on the tailnet. It only reads: it starts nothing and stops nothing.
+
+**Do not open the page on the Mac Studio during a measurement.** A browser uses the GPU that the campaign measures. A page that is
+opened there shows a warning and does not animate, but the browser still draws it.
+
+## What it shows
+
+- **Now:** the page opens the campaign that runs. The menu at the top right opens another campaign.
+- **Replay:** a finished step of the route is a link when its data is on the rig. The replay runs at 10, 30 or 120 times the real speed.
+- **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
+  samples stop, the movement stops, and the page says for how long.
+- **Small requests:** the page draws a request when its prompt has 2,000 tokens or its answer has 200. It only counts the others.
+
+It shows only the campaigns that write the [run index](../../bench/README.md#the-run-index), `logs/state.json`. Splash gives the
+progress of each request. For another engine, the page shows the steps, the memory and the results, and says that there is no live
+progress.
+
+It does not show the text of a prompt or of an answer, a file path, or a campaign without a run index.
+
+## Install
+
+On the rig, from a checkout, without `sudo`:
+
+1. `bash tools/scripts/rig-live/install.sh --print` shows each action and changes nothing.
+2. `bash tools/scripts/rig-live/install.sh`
+
+It copies the program to `~/.local/opt/rig-live/` and starts the service `local.rig-live` of the user. The service starts at login. Run
+the installer again to update. `install.sh stop` stops the service and removes it from the login; it keeps the files.
+
+An update prepares the new files beside the installed ones, and only then stops the page. What the installer does after a failure:
+
+| Failure | Result | Exit code |
+|---|---|---|
+| Before the stop of the page | the page continues, and its files do not change | 1, or 66 for a missing file |
+| After the stop, or the installer is interrupted | the earlier files and the earlier service are back | 1 |
+| The new version does not answer in 30 s | the same | 69 |
+| After the stop, with no earlier version | the new files and the service are removed | 1 or 69 |
+
+The last line of the output says if the earlier page runs again. A page that `install.sh stop` stopped before stays stopped.
+
+- **Log:** `~/Library/Logs/rig-live.log`. It has the start, the end and the errors, and no line for each request.
+- **Names:** the page answers to an IP address, `mac-studio`, `macstudio.local`, `localhost` and the names in
+  `~/.config/rig-live/hosts`, one on each line. Another name gets "unknown host name". This stops a web page of another site that points
+  its name at the rig. The installer writes the tailnet name in this file. A change of the file needs no restart.
+- **Firewall:** the installer shows the state of the firewall of macOS and does not change it. When it is on, allow the program that
+  `ps -o comm= -p $(pgrep -f rig-live/server.py)` shows: `/usr/bin/python3` only starts it.
+
+## Cost
+
+The service has a low priority. It reads no file when no page is open, and it serves 16 pages at a time.
+
+On the MacBook, with one page open, samples of 20 KB and one sample each 5 s, the service used 0.08 s of processor time in 60 s (0.13%
+of one core) and 16 MB. The first read of a step of 2 hours (29 MB of samples) took 0.2 s.
+
+The cost on the rig and its effect on a measurement are not measured. Until that test, stop the service for a campaign that measures
+speed.
+
+## Files
+
+| File | Use |
+|---|---|
+| `server.py` | the web service: the page, the live data and the replay |
+| `reader.py` | reads the run index and the files of a step, and makes the data of the page |
+| `index.html` | the page. No build, and nothing from another server |
+| `run-live.sh` | starts the service; `launchd` runs it |
+| `install.sh` | installs, updates and stops the service |
+
+`reader.py` also needs `tools/bench/state.py`. The installer copies it.
+
+## Format of the data
+
+| Address | Answer |
+|---|---|
+| `/` | the page |
+| `/health` | `ok` |
+| `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
+| `/api/steps` | the campaigns, and their steps that have data |
+| `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step |
+
+Every time is in epoch seconds.
+
+```text
+snapshot  = {now, local, campaigns, campaign, situation, step}
+campaigns = [{id, title, live, updated}]                  the newest first
+campaign  = {id, title, live, phases, steps, current}
+situation = {key, title, detail, since, until}
+step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
+             speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+request   = {id, lane, prompt, cached, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
+record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
+          | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
+update    = {now, campaigns?, campaign?, situation?, step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]]}}
+```
+
+- `local` is true when the browser runs on the same Mac as the service.
+- `engine` is false when the engine gives no progress of its requests.
+- `at` is the position in `step.requests` of a new or changed request.
+- A new step, or a new file of engine samples, sends a full `snapshot`.
+- The service leaves out the rows from before the start of the step: the files can still have the rows of an earlier try.
+
+The addresses of the page are `#campaign=<id>` and `#replay=<id>/<step>`.
+
+The tests are `tools/tests/test_rig_live_*.py`. `test_rig_live_page.py` runs the code of the page in node.

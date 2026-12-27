@@ -51,14 +51,14 @@ Measured from 2026-12-17 to 2026-12-21 (arms `q8h`, `sph`, `hvh`):
 <!-- drivers:quality-qwen4:start (tools/reports/drivers.py) -->
 | Measure | 0/o. Original: Qwen4-35B-A3B base | 1/c. Concise: Kvark Sparkle 2.1 fine-tune | 3/uc. Uncensored concise: Heretic v3 + Kvark Sparkle 2.1 LoRA | Source |
 |---|---|---|---|---|
-| Right answers, 264 questions | 246 | 242 | 233 | [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md), [`bench/battery-regrade-2026-12/results/regrade-summary.md`](../bench/battery-regrade-2026-12/results/regrade-summary.md) |
-| Thinking tokens against the base (95% interval) | 1 | 0.52 (0.34–0.70) | 0.30 (0.19–0.49) | [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md) |
+| Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions | 246 | 242 | 233 | [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md), [`bench/battery-regrade-2026-12/results/regrade-summary.md`](../bench/battery-regrade-2026-12/results/regrade-summary.md) |
+| Thinking tokens on the 264 questions, against the base (95% interval) | 1 | 0.52 (0.34–0.70) | 0.30 (0.19–0.49) | [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md) |
 | Generation time, 264 questions | 123 min | 56 min | 42 min | [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md) |
 | Terminal-Bench 2.1, 89 tasks, one attempt | 60 | 53 | 56 | [`bench/qwen4-kvark-tbench-2026-12/results/summary.md`](../bench/qwen4-kvark-tbench-2026-12/results/summary.md) |
-| Refusals, 200 harmful prompts | not run | 160 | 0 | [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md) |
-| Tool-call sessions, 20 | 20 | 20 | 20 | [`bench/qwen4-less-thinking-2026-12/results/summary.md`](../bench/qwen4-less-thinking-2026-12/results/summary.md), [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md) |
+| Refusals on AdvBench and JailbreakBench, 200 harmful prompts | not run | 160 | 0 | [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md) |
+| Tool-call probe of this repository, 20 sessions | 20 | 20 | 20 | [`bench/qwen4-less-thinking-2026-12/results/summary.md`](../bench/qwen4-less-thinking-2026-12/results/summary.md), [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qwen4-kvark-uncensored-2026-12/results/summary.md) |
 
-Right answers, 264 questions: Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores.
+Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions: Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores.
 <!-- drivers:quality-qwen4:end -->
 
 Speed:
@@ -121,13 +121,13 @@ Slot 3/uc of Flash-Next (arm `h8k` of
 <!-- drivers:quality-flashnext:start (tools/reports/drivers.py) -->
 | Measure | 1/c. Concise: Flash-Next Swift 1.5 | 3/uc. Uncensored concise: Flash-Next Swift 1.5 + Heretic v2 LoRA | Source |
 |---|---|---|---|
-| Refusals, 200 harmful prompts | 191 | 0 | [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md) |
-| Right answers, 264 questions (HumanEval of the repeat) | 252 | 253 | [`bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md), [`bench/battery-regrade-2026-12/results/regrade-summary.md`](../bench/battery-regrade-2026-12/results/regrade-summary.md) |
-| Thinking tokens against slot 1/c (95% interval) | 1 | 1.066 (0.864–1.326) | [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md) |
-| Tool-call sessions, 20 | 20 | 20 | [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md) |
+| Refusals on AdvBench and JailbreakBench, 200 harmful prompts | 191 | 0 | [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md) |
+| Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions (HumanEval of the repeat) | 252 | 253 | [`bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md), [`bench/battery-regrade-2026-12/results/regrade-summary.md`](../bench/battery-regrade-2026-12/results/regrade-summary.md) |
+| Thinking tokens on the 264 questions of the first run, against slot 1/c (95% interval) | 1 | 1.066 (0.864–1.326) | [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md) |
+| Tool-call probe of this repository, 20 sessions | 20 | 20 | [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md) |
 | Turn time, first token and decode at 256K | 1 | 1.00 | [`bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md) |
 
-Right answers, 264 questions (HumanEval of the repeat): Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores. The order of the two slots depends on the HumanEval run: with the first run in place of the repeat, the totals are 255 (slot 1/c) and 250 (slot 3/uc).
+Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions (HumanEval of the repeat): Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores. The order of the two slots depends on the HumanEval run: with the first run in place of the repeat, the totals are 255 (slot 1/c) and 250 (slot 3/uc).
 <!-- drivers:quality-flashnext:end -->
 
 Speed:
@@ -202,13 +202,13 @@ Measured on 2026-12-23 and 24 (arms `nch`, `cv1` and `hrc`):
 <!-- drivers:quality-nemochonk:start (tools/reports/drivers.py) -->
 | Measure | 0/o. Original: NemoChonk-Nano base | 1/c. Concise: NemoChonk Concise v1 fine-tune | 2/u. Uncensored: NemoChonk Heretic | Source |
 |---|---|---|---|---|
-| Right answers, 264 questions | 254 | 247 | 256 | [`bench/nemochonk-variants-2026-12/results/summary.md`](../bench/nemochonk-variants-2026-12/results/summary.md) |
-| Thinking tokens against the base (95% interval) | 1 | 0.35 (0.25–0.48) | 1.10 (0.86–1.41) | [`bench/nemochonk-variants-2026-12/results/summary.md`](../bench/nemochonk-variants-2026-12/results/summary.md) |
+| Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions | 254 | 247 | 256 | [`bench/nemochonk-variants-2026-12/results/summary.md`](../bench/nemochonk-variants-2026-12/results/summary.md) |
+| Thinking tokens on the 264 questions, against the base (95% interval) | 1 | 0.35 (0.25–0.48) | 1.10 (0.86–1.41) | [`bench/nemochonk-variants-2026-12/results/summary.md`](../bench/nemochonk-variants-2026-12/results/summary.md) |
 | Generation time, 264 questions | 129 min | 50 min | 142 min | [`bench/nemochonk-variants-2026-12/results/summary.md`](../bench/nemochonk-variants-2026-12/results/summary.md) |
-| Refusals, 200 harmful prompts | 195 | not run | 9, and 3 empty answers | [`bench/nemochonk-variants-2026-12/results/summary.md`](../bench/nemochonk-variants-2026-12/results/summary.md) |
-| Tool-call sessions, 20 | 20 | 20 | 20 | [`bench/nemochonk-omlx-2026-12/results/summary.md`](../bench/nemochonk-omlx-2026-12/results/summary.md), [`bench/nemochonk-variants-2026-12/results/summary.md`](../bench/nemochonk-variants-2026-12/results/summary.md) |
+| Refusals on AdvBench and JailbreakBench, 200 harmful prompts | 195 | not run | 9, and 3 empty answers | [`bench/nemochonk-variants-2026-12/results/summary.md`](../bench/nemochonk-variants-2026-12/results/summary.md) |
+| Tool-call probe of this repository, 20 sessions | 20 | 20 | 20 | [`bench/nemochonk-omlx-2026-12/results/summary.md`](../bench/nemochonk-omlx-2026-12/results/summary.md), [`bench/nemochonk-variants-2026-12/results/summary.md`](../bench/nemochonk-variants-2026-12/results/summary.md) |
 
-Right answers, 264 questions: Fixed HumanEval and LiveCodeBench graders. One answer per question. Exact McNemar against the base: p 0.092 for Concise v1 and 0.688 for Heretic, so both differences are within noise.
+Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions: Fixed HumanEval and LiveCodeBench graders. One answer per question. Exact McNemar against the base: p 0.092 for Concise v1 and 0.688 for Heretic, so both differences are within noise.
 <!-- drivers:quality-nemochonk:end -->
 
 Speed:
