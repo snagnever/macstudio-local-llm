@@ -17,6 +17,12 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **Questions:** a quality test has a list of its questions: the one that the model answers now, the next one, and each answer with
   its result, tokens and time. For a coding problem the list has the name and the level of the problem. Open a question to read it,
   the answer and the grade. The answer that the model writes now has no text yet, and the test does not save the thinking.
+- **State of a question:** a green check is a right answer, a red cross is a wrong one, and a light that blinks is the question that the
+  model answers now. The other states have a word at the right of the row. The light does not blink when the system of the reader
+  asks for less motion, nor on the Mac Studio. "Wrong" above the list shows only the wrong answers and the answers that failed.
+- **Format of a question:** the page draws the formulas, the markdown and the colors of Python code, and marks the option that the
+  model chose and the right one. "Raw text" shows the text that the test has: look at it when a formula looks wrong. A formula that
+  the page cannot draw stays as text.
 - **Small requests:** the page draws a request when its prompt has 2,000 tokens or its answer has 200. It only counts the others.
 
 It shows only the campaigns that write the [run index](../../bench/README.md#the-run-index), `logs/state.json`. Splash gives the
@@ -71,16 +77,27 @@ speed.
 | `server.py` | the web service: the page, the live data and the replay |
 | `reader.py` | reads the run index and the files of a step, and makes the data of the page |
 | `index.html` | the page. No build, and nothing from another server |
+| `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
+| `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
+| `temml.LICENSE` | the MIT license of Temml |
 | `run-live.sh` | starts the service; `launchd` runs it |
 | `install.sh` | installs, updates and stops the service |
 
 `reader.py` also needs `tools/bench/state.py`. The installer copies it.
+
+## Security of the texts
+
+A question or an answer can have any text, so the page never puts it in as HTML. `format.js` makes each node itself and gives it the
+text as text. Temml makes its nodes in the same way, and it refuses links, pictures and styles. The page runs only its own scripts (`Content-Security-Policy`).
+
+To update Temml, copy `dist/temml.min.js` and `LICENSE` from the npm package, and write the version and the SHA-256 in the table above. A test compares it.
 
 ## Format of the data
 
 | Address | Answer |
 |---|---|
 | `/` | the page |
+| `/format.js`, `/temml.min.js` | its other scripts |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
 | `/api/steps` | the campaigns, and their steps that have data |

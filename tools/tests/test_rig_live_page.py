@@ -91,33 +91,88 @@ def test_a_quality_test_shows_its_progress(page):
     found = page("a_test")
     assert found["score"] == "3 of 6 questions answered: 1 right, 1 wrong, 1 not graded." and not found["errors"]
     assert "3 of 6 questions answered, 1 right." in found["sub"] and found["bar"] == "50%" and found["measured"] is True
-    assert found["list"] == [["4", "Answering now", "Problem 4", "leetcode, hard", ""], ["5", "Next", "Problem 5", "leetcode, hard", ""],
-                             ["3", "Not graded", "Problem 3", "leetcode, hard", "900 tokens, 8 s"],
-                             ["2", "Wrong, cut at the limit", "Problem 2", "leetcode, hard", "900 tokens, 8 s"],
+    assert found["list"] == [["4", "", "Problem 4", "leetcode, hard", "Answering now"], ["5", "", "Problem 5", "leetcode, hard", "Next"],
+                             ["3", "", "Problem 3", "leetcode, hard", "Not graded, 900 tokens, 8 s"],
+                             ["2", "Wrong", "Problem 2", "leetcode, hard", "Cut at the limit, 900 tokens, 8 s"],
                              ["1", "Right", "Problem 1", "leetcode, hard", "900 tokens, 8 s"]]
-    assert found["more"] == "1 more question waits" and [row[:2] for row in found["waiting"]] == [["6", "Waiting"]]
-    assert [row[:2] for row in found["after"]] == [["5", "Answering now"], ["6", "Next"], ["4", "Right"], ["3", "Not graded"],
-                                                   ["2", "Wrong, cut at the limit"], ["1", "Right"]]
+    assert found["more"] == "1 more question waits" and [[row[0], row[4]] for row in found["waiting"]] == [["6", "Waiting"]]
+    assert [[row[0], row[1]] for row in found["after"]] == [["5", ""], ["6", ""], ["4", "Right"], ["3", ""], ["2", "Wrong"], ["1", "Right"]]
     assert found["same"]  # an open question stays open
+
+
+def test_the_icon_of_each_state(page):
+    icons = page("a_test")["icons"]
+    assert [name for name, _ in icons] == [f"question {name}" for name in ("now", "wait", "right", "open", "wrong", "right")]
+    led, wait, right, none, wrong, _ = [icon for _, icon in icons]
+    assert '<i class="led">' in led and "<svg" not in led and 'title="Answering now"' in led
+    assert all("<svg" in icon for icon in (wait, right, none, wrong)) and len({wait, right, none, wrong}) == 4
+    assert 'title="Right"' in right and '<span class="unseen">Right</span>' in right and '<span class="unseen">Wrong</span>' in wrong
 
 
 def test_an_open_question_shows_its_texts(page):
     found = page("an_open_question")
     assert found["urls"] == [f"/api/question?campaign=alpha&step=b1&question={n}" for n in (3, 4)] and not found["errors"]
     old, now = found["before"]
-    assert old == ["Grade: pass.", "Question", "Is <b>3</b> odd?", "Answer", "Yes"]
-    assert now == ["Question", "Is 4 odd?", "The model is writing the answer. Its text comes when it ends."]
-    assert found["after"] == ["Expected: No. Found in the answer: Yes.", "Question", "Is 4 odd?", "Answer", "Yes"] and found["asked"] == 3
+    button = '<div class="tools"><button>Raw text</button></div>'
+    assert old == (f'{button}<p class="facts">Grade:</p><pre class="code">fail_test0:\nline 2</pre><h3>Question</h3><p>Is &lt;b>3&lt;/b> <strong>odd</strong>?</p>'
+                   '<h3>Answer</h3><p>Yes:</p><pre class="code"><span class="key-word">return</span> <span class="number">3</span></pre>')
+    assert now == (f'{button}<h3>Question</h3><p>Is 4 odd?</p>'
+                   '<p class="facts">The model is writing the answer. Its text comes when it ends.</p>')
+    assert found["after"] == (f'{button}<p class="facts">Expected: No. Found in the answer: Yes.</p><h3>Question</h3><p>Is 4 odd?</p>'
+                              '<h3>Answer</h3><p>Yes</p>') and found["asked"] == 3
+
+
+def test_the_raw_text_of_a_question(page):
+    found = page("an_open_question")
+    assert found["pressed"] is True and found["still_raw"] and found["formatted"]
+    assert '<h3>Question</h3><pre class="raw">### Question:\nIs &lt;b>3&lt;/b> **odd**?\n\n### Answer: (use' in found["raw"]
+    assert '<h3>Answer</h3><pre class="raw">Yes:\n```python\nreturn 3\n```</pre>' in found["raw"]
+
+
+def test_the_options_show_the_answer_and_the_right_one(page):
+    found = page("the_options")
+    right, wrong, words, none, open_ = found["out"]
+    row = '<li class="{}"><b>{}</b><div>{}</div><span>{}</span></li>'.format
+    assert not found["errors"]
+    assert row("", "A", "one", "") + row("right", "B", "two", "The model's answer, right") in right
+    for text in (wrong, words):
+        assert row("wrong", "A", "one", "The model's answer, wrong") + row("right", "B", "two", "The right answer") in text
+    for text in (right, wrong):  # the options say it all
+        assert "<h3>Answer" not in text and "Expected" not in text and "Grade" not in text and "just the letter" not in text
+    assert "<h3>Answer</h3><p>I think that\nit is A</p>" in words
+    assert "No option was found in the answer. Grade: truncated." in none and "<h3>Answer</h3><p>none</p>" in none
+    assert row("right", "B", "two", "The right answer") in none
+    assert row("", "A", "one", "") + row("", "B", "two", "") in open_
+
+
+def test_only_the_wrong_answers(page):
+    found = page("only_the_wrong")
+    assert found["first"] == [["4", "5", "3", "2", "1"], ["All 6", True, "Wrong 1", False], False]
+    assert found["wrong"] == [["2"], ["All 6", False, "Wrong 1", True], True, True]
+    assert found["right"] == [["2"], ["All 6", False, "Wrong 1", True]]  # a right answer does not come in
+    assert found["more"] == [["5", "2"], ["All 6", False, "Wrong 2", True]]
+    assert found["back"][0] == ["6", "5", "4", "3", "2", "1"] and found["back"][2] is True and not found["errors"]
+
+
+def test_no_wrong_answer(page):
+    found = page("no_wrong_answer")
+    assert found["list"] == [] and found["none"] is False
+
+
+def test_a_formula_in_the_name_of_a_question(page):
+    found = page("a_formula_in_a_name")
+    assert found["name"] == '<span class="name">mass <span class="formula">$m$</span> and X<sup>0</sup></span>'
+    assert found["same"] and found["scripts"] == 1  # a new look does not make it again
 
 
 def test_a_test_without_the_list_of_questions(page):
     found = page("an_older_test")
-    assert found["list"][0] == ["4", "Answering now", "", "", ""] and found["waiting"] == 1 and not found["errors"]
+    assert found["list"][0] == ["4", "", "", "", "Answering now"] and found["waiting"] == 1 and not found["errors"]
 
 
 def test_an_ended_test_answers_nothing_now(page):
     found = page("an_ended_test")
-    assert [row[1] for row in found["list"]] == ["Not graded", "Wrong, cut at the limit", "Right"]
+    assert [row[0] for row in found["list"]] == ["3", "2", "1"]
     assert found["more"] == "3 questions have no answer"
 
 

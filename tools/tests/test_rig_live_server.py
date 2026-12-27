@@ -84,7 +84,7 @@ def test_health_and_the_page(port):
     assert response.status == 200 and response.headers["Content-Type"].startswith("text/html") and "<!doctype html>" in body
 
 
-@pytest.mark.parametrize("path", ["/x", "/../server.py", "/%2e%2e/server.py", "/server.py", "/index.html", "/api"])
+@pytest.mark.parametrize("path", ["/x", "/../server.py", "/%2e%2e/server.py", "/server.py", "/index.html", "/api", "/temml.LICENSE", "/x/format.js"])
 def test_another_path_is_not_found(port, path):
     assert ask(port, path)[0].status == 404
 
@@ -108,7 +108,15 @@ def test_the_headers_keep_the_page_closed(port):
         assert not [h for h in headers if h.lower().startswith("access-control")]
         assert "Python" not in (headers["Server"] or "")
     policy = ask(port, "/")[0].headers["Content-Security-Policy"]
-    assert "default-src 'none'" in policy and "connect-src 'self'" in policy and re.search(r"script-src 'sha256-[\w+/=]+'", policy)
+    assert "default-src 'none'" in policy and "connect-src 'self'" in policy and re.search(r"script-src 'self' 'sha256-[\w+/=]+';", policy)
+
+
+def test_the_scripts_of_the_page(port):
+    for name in ("format.js", "temml.min.js"):
+        response, body = ask(port, f"/{name}")
+        assert response.status == 200 and response.headers["Content-Type"] == "text/javascript; charset=utf-8"
+        assert body == (LIVE / name).read_text(encoding="utf-8")
+    assert re.search(r"script-src 'self' 'sha256-", ask(port, "/")[0].headers["Content-Security-Policy"])
 
 
 def test_a_new_sample_reaches_the_browser(port, campaign):
