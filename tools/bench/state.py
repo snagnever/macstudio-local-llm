@@ -85,6 +85,14 @@ def read_all() -> list[dict]:
     return found
 
 
+def logs_of(campaign: str) -> Optional[Path]:
+    """The logs/ of the last worktree that ran this campaign, or None."""
+    try:
+        return Path(json.loads((registry() / f"{campaign}.json").read_text())["state"]).parent
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def title_of(campaign: Path) -> str:
     """The title of campaign.yaml, read as text: the rig's python3 has no YAML library."""
     try:
@@ -220,7 +228,8 @@ class State:
         except Exception as error:
             say(f"the start time of this process is not known: {error!r}")
             self.me = (os.getpid(), None)
-        runner = {"kind": kind, "file": file, "pid": self.me[0], "pid_started": self.me[1], "started": time.time(), "ended": None}
+        runner = {"kind": kind, "file": file, "pid": self.me[0], "pid_started": self.me[1], "started": time.time(), "ended": None,
+                  "can_pause": kind == "queue"}   # it reads logs/PAUSE (run_queue.py)
         activity = activity_of("check")
 
         def change(document: dict) -> None:

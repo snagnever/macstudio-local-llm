@@ -83,7 +83,7 @@ def word(p: Optional[float] = None, differing: int = 0, interval: Optional[tuple
 
 
 def read(paths: Iterable[Path]) -> list[dict]:
-    return [json.loads(line) for path in paths for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [json.loads(line) for path in paths for line in Path(path).read_text(encoding="utf-8").split("\n") if line.strip()]
 
 
 def by_question(rows: list[dict]) -> dict[tuple, dict]:

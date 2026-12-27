@@ -375,6 +375,175 @@ def test_hold_refuses_a_name_that_is_not_a_campaign(rig, name):
     assert not rig.HOLD_FILE.exists()
 
 
+class Queue:
+    """The index of a queue that this test process runs, written by the real tools/bench/state.py."""
+
+    def __init__(self, rig, folder, name):
+        self.index = rig.state.State(folder / "bench" / name)
+        self.index.start_runner("queue", "scripts/queue.txt")
+        self.index.begin_step("e1-a")
+        self.pause = self.index.campaign / "logs" / "PAUSE"
+
+    def answer(self, act, asked=lambda pause: pause.exists()):
+        """Do `act` after rig.py asked for the pause, as the queue does at the end of its line."""
+        def work():
+            while not asked(self.pause):
+                time.sleep(0.01)
+            time.sleep(0.1)
+            act()
+        thread = threading.Thread(target=work, daemon=True)
+        thread.start()
+        return thread
+
+    def paused(self):
+        self.index.activity("paused")
+
+
+@pytest.fixture
+def queue(rig, tmp_path, monkeypatch):
+    """splash-2026-12 holds the rig and runs a line of its queue, with its own server."""
+    monkeypatch.setattr(rig, "POLL_S", 0.01)
+    rig.main(["hold", "splash-2026-12"])
+    rig.fake.calls.clear()
+    monkeypatch.setattr(rig, "campaigns", lambda: ["1 python3 run_queue.py --campaign bench/splash-2026-12 queue.txt"])
+    return Queue(rig, tmp_path, "splash-2026-12")
+
+
+def test_pause_waits_for_the_queue_and_then_a_person_can_load(rig, queue, capsys):
+    queue.answer(queue.paused)
+    assert rig.main(["pause"]) == 0
+    assert queue.pause.read_text() == "line\n" and rig.fake.calls == ["resume"]
+    assert "e1-a" in capsys.readouterr().out       # what it waits for
+    assert rig.main(["load", "qwen4-concise"]) == 0 and rig.main(["unload", "--yes"]) == 0
+    assert rig.HOLD_FILE.exists() and rig.main(["hold", "other-2026-12"]) == 75
+
+
+def test_resume_stops_the_model_of_the_person_and_locks_the_panel(rig, queue, monkeypatch):
+    queue.answer(queue.paused)
+    rig.main(["pause"])
+    rig.main(["load", "qwen4-concise"])
+    monkeypatch.setattr(rig.sys.stdin, "isatty", lambda: False, raising=False)
+    assert rig.main(["resume"]) == 75 and queue.pause.exists() and rig.fake.model == "qwen4-concise"
+    assert rig.main(["resume", "--yes"]) == 0
+    assert not queue.pause.exists() and rig.fake.model is None and rig.fake.calls[-1] == "pause"
+    assert json.loads(rig.HOLD_FILE.read_text())["campaign"] == "splash-2026-12"
+
+
+def test_pause_now_asks_for_an_interruption_also_after_a_normal_pause(rig, queue):
+    queue.pause.write_text("line\n")
+    queue.answer(queue.paused, lambda pause: pause.read_text() == "now\n")
+    assert rig.main(["pause", "--now"]) == 0
+
+
+def test_a_normal_pause_does_not_weaken_a_pause_now(rig, queue):
+    queue.pause.write_text("now\n")
+    queue.paused()
+    assert rig.main(["pause"]) == 0 and queue.pause.read_text() == "now\n"
+
+
+def test_no_model_starts_before_the_queue_is_paused(rig, queue, capsys):
+    """The request is there, and the line still measures."""
+    queue.pause.write_text("line\n")
+    assert rig.main(["load", "qwen4-concise", "--yes"]) == 75 and rig.fake.calls == []
+    rig.main(["status"])
+    assert "pause requested" in capsys.readouterr().out
+
+
+def test_an_index_that_is_lost_does_not_look_like_a_pause(rig, queue):
+    queue.pause.write_text("line\n")
+    queue.index.path.write_text("")
+    assert rig.main(["load", "qwen4-concise", "--yes"]) == 75 and rig.fake.calls == []
+
+
+def test_status_shows_the_pause(rig, queue, capsys):
+    queue.pause.write_text("line\n")
+    queue.paused()
+    rig.main(["status"])
+    out = capsys.readouterr().out
+    assert "rig resume" in out and "splash-2026-12: paused" in out
+
+
+def test_pause_holds_the_rig_for_a_campaign_that_did_not(rig, queue):
+    rig.HOLD_FILE.unlink()
+    queue.answer(queue.paused)
+    assert rig.main(["pause"]) == 0
+    assert json.loads(rig.HOLD_FILE.read_text())["campaign"] == "splash-2026-12"
+
+
+def test_resume_before_the_queue_paused_cancels_the_request(rig, queue, capsys):
+    rig.outside = [8591]            # the server of the line
+    queue.pause.write_text("line\n")
+    assert rig.main(["resume"]) == 0
+    assert not queue.pause.exists() and rig.fake.calls == [] and "cancelled" in capsys.readouterr().out
+
+
+def test_a_queue_that_ends_before_the_pause_also_frees_the_rig(rig, queue, monkeypatch):
+    def end():
+        monkeypatch.setattr(rig, "campaigns", lambda: [])
+        queue.index.end_runner("done")
+    queue.answer(end)
+    assert rig.main(["pause"]) == 0 and rig.fake.calls == ["resume"]
+    assert queue.pause.exists()     # the next queue of the campaign waits
+
+
+def test_resume_tells_how_to_start_a_queue_that_is_gone(rig, queue, monkeypatch, capsys):
+    """For example after a restart of the Mac."""
+    queue.pause.write_text("line\n")
+    monkeypatch.setattr(rig, "campaigns", lambda: [])
+    queue.index.end_runner("stopped", "signal")
+    assert rig.main(["resume"]) == 0
+    out = capsys.readouterr().out
+    assert "run_queue.py --campaign bench/splash-2026-12 bench/splash-2026-12/scripts/queue.txt" in out and not queue.pause.exists()
+
+
+def test_resume_is_refused_while_a_server_from_outside_the_panel_runs(rig, queue):
+    queue.pause.write_text("line\n")
+    queue.paused()
+    rig.outside = [8080]
+    assert rig.main(["resume", "--yes"]) == 69 and queue.pause.exists() and rig.fake.calls == []
+
+
+def test_a_load_during_a_pause_is_refused_while_another_queue_runs(rig, queue, tmp_path, capsys):
+    queue.pause.write_text("line\n")
+    queue.paused()
+    Queue(rig, tmp_path, "other-2026-12")
+    assert rig.main(["load", "qwen4-concise"]) == 75 and "other-2026-12" in capsys.readouterr().err
+
+
+def test_with_two_queues_the_name_is_necessary(rig, queue, tmp_path, capsys):
+    other = Queue(rig, tmp_path, "other-2026-12")
+    assert rig.main(["pause"]) == 64 and not queue.pause.exists() and not other.pause.exists()
+    assert "other-2026-12" in capsys.readouterr().err
+    assert rig.main(["pause", "other-2026-12"]) == 75 and not other.pause.exists()      # splash-2026-12 holds the rig
+
+
+def test_a_queue_with_older_tools_cannot_pause(rig, queue, capsys):
+    queue.index.apply(lambda document: document["runner"].pop("can_pause"))
+    assert rig.main(["pause"]) == 75 and not queue.pause.exists()
+    assert "logs/STOP" in capsys.readouterr().err
+
+
+def test_pause_without_a_queue_changes_nothing(rig, capsys):
+    assert rig.main(["pause"]) == 75 and rig.main(["pause", "splash-2026-12"]) == 75
+    assert rig.main(["resume"]) == 0 and "no campaign is paused" in capsys.readouterr().out
+    assert rig.fake.calls == [] and not rig.HOLD_FILE.exists()
+
+
+def test_a_campaign_does_not_take_the_rig_back_with_hold(rig, queue, capsys):
+    queue.pause.write_text("line\n")
+    queue.paused()
+    rig.fake.model = "qwen4-concise"
+    assert rig.main(["hold", "splash-2026-12", "--yes"]) == 75 and rig.fake.model == "qwen4-concise"
+    assert "rig resume" in capsys.readouterr().err
+
+
+def test_release_removes_the_request_of_a_queue_that_is_gone(rig, queue, monkeypatch):
+    queue.pause.write_text("line\n")
+    monkeypatch.setattr(rig, "campaigns", lambda: [])
+    queue.index.end_runner("done")
+    assert rig.main(["release", "splash-2026-12"]) == 0 and not queue.pause.exists()
+
+
 def git(folder, *arguments):
     subprocess.run(["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@t", *arguments], check=True,
                    capture_output=True)

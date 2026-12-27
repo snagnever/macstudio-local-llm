@@ -26,10 +26,12 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Callable
 
 LIB = Path(__file__).resolve().parents[1] / "scripts/rig-drivers/lib.sh"
-# mlx-serve, oMLX and MTPLX, llama.cpp and Strata, mlx-dspark, and the slots of the official drivers.
-MODEL_PORTS = (11234, 8000, 8080, 8484, 8585, 8586, 8587, 8588)
+# mlx-serve, oMLX and MTPLX, llama.cpp and Strata, mlx-dspark, the slots of the official drivers, and 8591: a campaign uses
+# it for Splash, because the router sends the requests of the apps to 8585.
+MODEL_PORTS = (11234, 8000, 8080, 8484, 8585, 8586, 8587, 8588, 8591)
 EXIT_SERVER, EXIT_NOT_READY = 69, 75
 
 
@@ -54,6 +56,24 @@ def running_server(port: int = 8585) -> str | None:
     guard = subprocess.run(["bash", "-c", 'source "$1" && refuse_second_model "$2"', "bash", str(LIB), str(port)],
                            capture_output=True, text=True)
     return None if guard.returncode == 0 else guard.stderr.strip() or f"refuse_second_model: exit {guard.returncode}"
+
+
+def hold_file() -> Path:
+    return Path(os.environ.get("BENCH_HOLD_FILE") or Path.home() / ".local/state/rig-hold.json")
+
+
+def held(file: Path | None = None) -> dict[str, str] | None:
+    """The campaign that holds the rig (`rig hold`, tools/scripts/rig.py), or None. A file that cannot be read still holds it."""
+    file = file or hold_file()
+    try:
+        text = file.read_text()
+    except FileNotFoundError:
+        return None
+    try:
+        hold = json.loads(text)
+        return {"campaign": str(hold["campaign"]), "since": str(hold["since"])}
+    except (ValueError, KeyError, TypeError):
+        return {"campaign": f"unknown, {file} is not readable", "since": "unknown"}
 
 
 def memory() -> dict[str, float]:
@@ -86,15 +106,28 @@ def check(port: int) -> int:
     reason = running_server(port)
     if reason:
         print(f"rig_state: a model server runs. {reason}\n"
-              "Do not stop a server that you did not start. For a model of the panel: unload it there and lock the panel.",
+              "Do not stop a server that you did not start. For a model of the panel: rig hold <campaign> stops it and "
+              "locks the panel.",
               file=sys.stderr)
         return EXIT_SERVER
     return 0
 
 
-def idle(minutes: float, gpu_max: float, free_min: float, timeout_min: float, poll_s: float = 5) -> int:
+def rest(seconds: float, stop: Callable[[], object] = lambda: False) -> bool:
+    """Sleep. True when `stop` ended the sleep before its time."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if stop():
+            return True
+        time.sleep(max(0, min(1, end - time.monotonic())))
+    return False
+
+
+def idle(minutes: float, gpu_max: float, free_min: float, timeout_min: float, poll_s: float = 5,
+         stop: Callable[[], object] = lambda: False) -> int:
     print(f"idle: {minutes:g} min from {time.strftime('%T')}", flush=True)
-    time.sleep(minutes * 60)
+    if rest(minutes * 60, stop):
+        return EXIT_NOT_READY
     end = time.monotonic() + timeout_min * 60
     while True:
         gpu, free = gpu_temperature(), memory()["free_gb"]
@@ -106,7 +139,8 @@ def idle(minutes: float, gpu_max: float, free_min: float, timeout_min: float, po
             print(f"idle: not ready after {timeout_min:g} min ({state}, want gpu < {gpu_max:g}C and free >= {free_min:g}GB)",
                   file=sys.stderr)
             return EXIT_NOT_READY
-        time.sleep(poll_s)
+        if rest(poll_s, stop):
+            return EXIT_NOT_READY
 
 
 def wired_peak(folder: Path) -> float:
