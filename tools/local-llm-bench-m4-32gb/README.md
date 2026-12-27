@@ -34,9 +34,9 @@ the sampling that the maker recommends: without the flags, `bench2.py` uses temp
 | Effort | `--reasoning-effort none, low, medium, high, xhigh` | the same |
 | Sampling | `--temperature`, `--top-p`, `--top-k`, `--min-p`, `--presence-penalty`, `--repetition-penalty` | the same |
 | Token limit of an answer | `--max-tokens` (default 32768) | `TOOLBENCH_MAX_TOKENS` in the environment (default 4096) |
+| Go on after an interruption | `--resume` | always |
 | Time limit of a request | `BENCH_TIMEOUT` in the environment, in seconds (default 1800) | 600 s |
 | Folder of the results | `--out-dir` | `--out-dir` |
-| Go on after an interruption | `--resume` | always |
 | Other | `--lcb-version`, `--no-sandbox` | `--force` (run finished cases again), `--no-cooldown`, `--run-prefix` |
 
 **Output.** Each run writes `<test>_<model>_<time>.jsonl`, one line per question with the full answer, and
