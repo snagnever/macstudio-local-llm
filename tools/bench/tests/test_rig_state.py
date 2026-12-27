@@ -74,3 +74,12 @@ def test_guard_stops_on_each_limit(rig, tmp_path):
     (state / "a-mem.jsonl").write_text("cut li\n" + json.dumps({"wired_gb": 119.5}) + "\n")
     peak = rig.run(*ok)
     assert peak.returncode == 75 and "wired memory above 118 GB" in peak.stderr
+
+
+def test_guard_names_each_reason(rig, tmp_path, monkeypatch):
+    for key, value in rig.env().items():
+        monkeypatch.setenv(key, value)
+    logs = tmp_path / "logs"
+    assert rig_state.guard_reasons(logs, 0, 2, 118) == []
+    rig.set(swap_mb=3000, wired_gb=119)
+    assert rig_state.guard_reasons(logs, 10**9, 2, 118) == ["disk", "swap", "wired"]
