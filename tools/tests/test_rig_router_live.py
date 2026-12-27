@@ -31,6 +31,7 @@ FLASH = "rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS"
 QWEN4 = "Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF:Q8_0"
 HERETIC = "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF:UD-Q8_K_XL"
 KEY = "sk-test-only-key"
+SERVED_CONTEXT = 524288
 
 
 class Stub(ThreadingHTTPServer):
@@ -57,6 +58,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+    def do_GET(self):
+        """The model list of Splash, with a context that no launcher uses by default."""
+        self.answer(200, {"object": "list", "data": [{"id": m, "object": "model", "max_model_len": SERVED_CONTEXT}
+                                                     for m in (FLASH, QWEN4, HERETIC)]})
 
     def do_POST(self):
         s = self.server
@@ -321,6 +327,13 @@ def test_streaming_names_the_model_that_answers(router):
 
 def test_embeddings(router):
     assert router.call("/v1/embeddings", {"model": "embed", "input": "x"})[0] == 200
+
+
+def test_the_model_list_has_the_configured_context_of_each_chat_model(router):
+    """Also of a model that is not loaded. The context in config.yaml wins over the one that Splash reports."""
+    listed = {m["id"]: m.get("max_input_tokens") for m in json.loads(router.call("/v1/models")[1])["data"]}
+    cloud = {"vision": 500000, "terra": 500000, "sol": 500000, "astra": 272000, "luna": 272000}
+    assert {n: c for n, c in listed.items() if n != "embed"} == {**dict.fromkeys(set(listed) - {"embed"}, 262144), **cloud}
 
 
 def test_a_request_without_the_key_is_refused(router):
