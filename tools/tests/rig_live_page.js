@@ -82,7 +82,8 @@ function queue(from = live, fields = {}) {
   return data;
 }
 const recorded = (...ids) => asked.filter(a => a.url === '/api/steps').at(-1).answer([{id: 'alpha', steps: ids.map(id => ({id}))}]);
-const cards = () => withClass($('route'), 'step').map(c => [c.class.split(' ').filter(n => n !== 'step' && n !== 'small').join(' '), c.tag, c.href ?? null, c['aria-label'] ?? c.textContent]);
+const cards = () => withClass($('route'), 'step').map(c => [c.class.slice(5), c.tag, c.href ?? null, c.textContent]);
+const pieces = card => withClass(card, 'bar-of')[0].children.map(i => i.class);
 const list = () => ({hidden: $('recordings').hidden, live: $('live-row').children.map(r => [r.tag, r.href ?? null, r.textContent]), rows: $('recorded').children.map(r => [r.class, r.href ?? null, r.textContent]), all: $('older').hidden, words: $('older').textContent});
 const band = () => ({mode: $('mode').textContent, what: $('what').textContent, back: $('back').hidden ? null : [$('back').textContent, $('back').href], engine: $('when').textContent});
 
@@ -92,7 +93,11 @@ const SCENARIOS = {
     const before = cards(); recorded('s1', 's2', 'g1'); await run(1);
     const node = $('route').children[0]; await run(3);
     sources[0].send('update', {situation: {...live.situation, since: wall}}); await run(1);
-    return shown({before, cards: cards(), list: list(), band: band(), same: $('route').children[0] === node});
+    const same = $('route').children[0] === node, closed = cards(), phase = () => $('route').children[1], bar = pieces(phase());
+    const states = [phase()['aria-expanded']];
+    phase().onclick(); await run(.5); states.push(phase()['aria-expanded']);
+    const open = cards(); phase().onclick(); await run(.5); states.push(phase()['aria-expanded']);
+    return shown({before, cards: closed, list: list(), band: band(), same, bar, open, states, again: cards().length});
   },
   async the_steps_during_a_recording() {
     await visit('#replay=alpha/g1');
@@ -106,6 +111,17 @@ const SCENARIOS = {
     const second = {cards: cards(), band: band()};
     await visit(''); const count = asked.filter(a => a.url.startsWith('/api/state')).length; await run(40);
     return shown({loading, first, second, urls: looks.map(a => a.url), more: asked.filter(a => a.url.startsWith('/api/state')).length - count});
+  },
+  async a_phase_with_the_live_step() {
+    const data = queue();
+    for (const s of data.campaign.steps) s.phase = 'many';
+    sources[0].send('snapshot', data); await run(.5); recorded('s1'); await run(1);
+    const running = cards(), bar = pieces($('route').children[0]);
+    $('route').children[0].onclick(); await run(1);
+    const fills = withClass($('route'), 'fill').map(i => i.style.width);
+    data.campaign.steps = data.campaign.steps.slice(-1).concat({...data.campaign.steps.at(-1), id: 'm2'}); data.campaign.current = null;
+    sources[0].send('snapshot', data); await run(1); recorded(); await run(1);
+    return shown({running, bar, fills, waiting: cards()});
   },
   async the_steps_when_nothing_runs() {
     const data = queue(live, {live: false, current: null});

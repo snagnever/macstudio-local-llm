@@ -14,16 +14,18 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **Now:** the page opens the campaign that runs. The menu at the top right opens another campaign.
 - **The band at the top** stays on the screen. It is green for "Live" and dark for "Recording of <date>". When nothing runs, or the data
   stops, it is plain. "Go to live" shows only when a campaign runs.
-- **The cards of the steps** are in the order of the queue. A phase with more than one step has a small button for each step. A card with
-  a play sign and a full border opens a recording:
+- **The cards of the steps** are in the order of the queue: a name, a bar and a line with the state. Underlined words mean that a click
+  opens something. A phase with more than one step is one card, with a part of the bar for each step and an arrow. A click on it shows
+  its steps below the cards, to choose one.
 
-  | Card | Meaning | A click |
+  | Line of the card | Meaning | A click |
   |---|---|---|
-  | green, "Live" | the step that runs | goes back to live, during a recording |
-  | play sign, "Recording" and the duration | a finished step whose data is on the rig | opens the recording |
-  | dark, "You are watching" | the recording on the page | nothing |
-  | gray, "No recording" | a finished step with no data on the rig | nothing |
-  | dashed, "Not started" | a step that waits | nothing |
+  | green, "Live" and the progress | the step that runs | goes back to live, during a recording |
+  | play sign, "Recording" and the duration | a finished step whose data is on the rig. The bar is red when the step failed | opens the recording |
+  | "7 recordings" and an arrow | a phase with more than one step | shows its steps |
+  | "You are watching" and a line around the bar | the recording on the page | nothing |
+  | "No recording" | a finished step with no data on the rig | nothing |
+  | "Not started" and a dashed bar | a step that waits | nothing |
 
 - **"Live and recordings"**, below the charts, is a list of only what a click can open: the live step, then the recordings with their date,
   the newest first.

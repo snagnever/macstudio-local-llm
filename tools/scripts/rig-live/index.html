@@ -57,32 +57,39 @@ section{margin-top:40px}
 #data{transition:opacity .4s}
 body.lost #data{opacity:.4}
 
-/* The steps. Only what opens something has a full border and the sign of play. */
-.route{display:flex; gap:10px; margin-top:28px; flex-wrap:wrap; align-items:stretch}
-.step{position:relative; overflow:hidden; display:flex; flex-direction:column; gap:1px; min-width:150px; max-width:100%; padding:9px 14px 11px; border:1px solid transparent;
-  border-radius:8px; color:var(--ink-2); font-size:.9rem; text-decoration:none; font-variant-numeric:tabular-nums}
-.step b{font-weight:650; color:var(--ink)}
-.step .says{display:flex; align-items:center; gap:6px; font-size:.84rem}
+/* The steps: a name, a bar and a line with the state. Only what opens something has the sign of play or an arrow, and an underline. */
+.route,.inside .steps{display:flex; flex-wrap:wrap; gap:14px 22px}
+.route{margin-top:26px}
+.step{display:flex; flex-direction:column; min-width:104px; max-width:17rem; padding:0; border:0; background:none; font:inherit; font-size:.84rem; line-height:1.45; text-align:left; text-decoration:none; color:var(--ink-2);
+  font-variant-numeric:tabular-nums}
+.step b{font-weight:500; margin-bottom:auto; overflow-wrap:anywhere}  /* a long name takes two lines, and the bars stay in one row */
+.step .bar-of{display:flex; gap:2px; margin:5px 0 4px}
+.step .bar-of>i{flex:1 1 0; min-width:3px; height:10px; border-radius:3px; background:var(--empty); overflow:hidden}
+.step .bar-of .rec{background:var(--station)}
+.step .bar-of .failed{background:var(--fail)}
+.step .bar-of .next{background:none; border:1px dashed var(--station)}
+.step .bar-of .live{background:color-mix(in srgb,var(--right) 30%,var(--empty))}
+.step .bar-of .watch{background:var(--station); outline:2px solid var(--ink); outline-offset:1px}
+.step .fill{display:block; height:100%; background:var(--right)}
+.step .watch .fill{background:var(--ink)}
+.step .says{display:flex; align-items:center; gap:5px; font-size:.76rem; color:var(--muted)}
 .step svg,.recording svg{flex:none; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round}
+.step svg{width:12px; height:12px}
 .step .play,.recording .play{fill:currentColor}
-.step.blank,.step.ended{background:var(--empty)}
-.step.blank b,.step.ended b,.step.next b{font-weight:500; color:var(--ink-2)}
-.step.next{border:1px dashed var(--station)}
-a.step{background:var(--surface); border-color:var(--muted)}
-a.step.rec .says{color:var(--ink)}
-a.step:hover,a.recording:hover{border-color:var(--ink); background:var(--empty)}
-a.step:hover b,a.recording:hover b,a.step.small:hover .says{text-decoration:underline; text-underline-offset:3px}
+a.step,button.step{cursor:pointer}
+a.step b,button.step b,.step.live b,.step.watch b{color:var(--ink)}
+a.step .says,button.step .says,.step.watch .says{color:var(--ink)}
+a.step .words,button.step .words{text-decoration:underline; text-decoration-color:var(--muted); text-underline-offset:3px}
+a.step:hover .words,button.step:hover .words,a.recording:hover b{text-decoration:underline; text-decoration-color:currentColor; text-decoration-thickness:2px; text-underline-offset:3px}
+a.step:hover .bar-of .rec:not(.failed),button.step:hover .bar-of .rec:not(.failed){background:var(--muted)}
+a.recording:hover{border-color:var(--ink); background:var(--empty)}
+.step.live b,.step.watch b{font-weight:650}
+.step.live .says,a.step.live .says{color:var(--right)}
 a.step.failed .says,.recording.failed .says{color:var(--fail)}
-.step.live,a.step.live:hover{border-color:var(--right); background:color-mix(in srgb,var(--right) 13%,var(--surface))}
-.step.watch{background:var(--ink); border-color:var(--ink); color:var(--plane)}
-.step.watch b{color:var(--plane)}
-.step .fill{position:absolute; left:0; bottom:0; height:3px; background:var(--right)}
-.step.watch .fill{background:var(--read)}
+button.step[aria-expanded=true] .down{transform:rotate(180deg)}
+.inside{flex:1 0 100%; padding:12px 14px 13px; border:1px solid var(--line); border-radius:8px; background:var(--surface)}
+.inside h3{font-size:.84rem; font-weight:500; color:var(--ink-2); margin:0 0 9px}
 .light{flex:none; width:8px; height:8px; border-radius:50%; background:var(--right)}
-.many{border:1px solid var(--line); border-radius:8px; padding:8px 13px 12px; max-width:100%}
-.many h3{font-size:.9rem; font-weight:500; margin:0 0 7px}
-.many div{display:flex; flex-wrap:wrap; gap:6px}
-.step.small{min-width:44px; min-height:34px; padding:4px 10px; border-radius:6px; align-items:center; justify-content:center}
 
 #recordings h3{font-size:.84rem; font-weight:500; color:var(--ink-2); margin:14px 0 6px}
 .recording{display:grid; grid-template-columns:14px minmax(0,1fr) auto; gap:2px 10px; align-items:center; padding:9px 14px; margin-bottom:6px; min-height:44px; border:1px solid var(--line);
@@ -228,8 +235,9 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   #data{display:flex; flex-direction:column}
   #data>*{min-width:0}
   .route{order:1; margin-top:40px}
-  .route>*{flex:1 1 150px}
-  .route>.many{flex-basis:100%}
+  .route,.inside .steps{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 18px}
+  .inside{grid-column:1/-1}
+  .step{min-width:0; max-width:none}
   .recording{grid-template-columns:14px minmax(0,1fr)}
   .recording .when{grid-column:2; text-align:left}
   #data>.charts,#data>.charts~section{order:2}
@@ -441,7 +449,7 @@ function words(t, lanes) {
 /* The steps of the campaign: a card for each one at the top, and lower a list of what a click opens. */
 const withData = new Set();
 const FEW = 6;  // recordings in the list before "Show all"
-const route = {key: null, ready: false, every: false};
+const route = {key: null, ready: false, every: false, open: null, fills: []};  // open: the phase whose steps the page shows
 const linkTo = (campaign, step) => `#replay=${encodeURIComponent(campaign.id)}/${encodeURIComponent(step.id)}`;
 function nameOf(campaign, step) {  // a phase with one step gives its name to the step
   const phase = campaign.phases.find(p => p.id === step.phase)?.title, alone = campaign.steps.filter(s => s.phase === step.phase).length === 1;
@@ -450,24 +458,24 @@ function nameOf(campaign, step) {  // a phase with one step gives its name to th
 function lookOf(campaign, s, shown, test) {
   const took = s.started != null && s.ended != null ? span(s.ended - s.started) : '', bad = {failed: 'failed', interrupted: 'stopped'}[s.status];
   const link = linkTo(campaign, s);
-  if (clock.replay && s.id === shown?.id) return {kind: 'watch', icon: 'play', says: 'You are watching', short: 'Watching', took};
+  if (clock.replay && s.id === shown?.id) return {kind: 'watch', icon: 'play', says: 'You are watching', took};
   if (s.id === campaign.current && campaign.live) {
     const far = test?.of && s.id === shown?.id ? `${fmt(test.done)} of ${fmt(test.of)} questions` : s.parts_total ? `${fmt(s.parts_done)} of ${fmt(s.parts_total)} parts` : s.started != null ? `since ${hour(s.started)}` : '';
-    return {kind: 'live', icon: 'light', says: `Live${far && `, ${far}`}`, short: 'Live', took: far, link: clock.replay ? `#campaign=${encodeURIComponent(campaign.id)}` : null};
+    return {kind: 'live', icon: 'light', says: `Live${far && `, ${far}`}`, took: far, link: clock.replay ? `#campaign=${encodeURIComponent(campaign.id)}` : null};
   }
   if (s.ended != null && withData.has(`${campaign.id}/${s.id}`)) {
     const long = bad ? `${bad} after ${took}` : took;
-    return {kind: `rec${bad ? ' failed' : ''}`, icon: 'play', says: `Recording, ${long}`, short: bad ? upper(bad) : took, took: long, link};
+    return {kind: `rec${bad ? ' failed' : ''}`, icon: 'play', says: `Recording, ${long}`, took: long, link};
   }
-  if (s.status === 'pending') return {kind: 'next', icon: 'wait', says: 'Not started', short: ''};
-  if (!route.ready) return {kind: 'ended', says: took, short: took};  // the page does not know yet which steps have data
-  return {kind: 'blank', says: s.status === 'ok' ? 'No recording' : `${upper(bad ?? 'did not end')}, no recording`, short: bad ? upper(bad) : took || 'No data'};
+  if (s.status === 'pending') return {kind: 'next', icon: 'wait', says: 'Not started'};
+  if (!route.ready) return {kind: 'ended', says: took};  // the page does not know yet which steps have data
+  return {kind: 'blank', says: s.status === 'ok' ? 'No recording' : `${upper(bad ?? 'did not end')}, no recording`};
 }
 const sign = name => name === 'light' ? el('i', {class: 'light'}) : name ? icon(name) : null;
 function drawRoute(t) {
   const {campaign, step} = store.data, test = testAt(t);
   const all = (campaign?.steps ?? []).map(s => ({id: s.id, group: s.phase, ended: s.ended, ...nameOf(campaign, s), ...lookOf(campaign, s, step, test)}));
-  const key = JSON.stringify([campaign?.id, all, route.every]);
+  const key = JSON.stringify([campaign?.id, all, route.every, route.open]);
   if (route.key !== key) {  // the nodes stay when nothing changed, so a click and the focus stay too
     route.key = key;
     drawCards(all);
@@ -475,20 +483,43 @@ function drawRoute(t) {
   }
   const on = all.find(s => s.kind === (clock.replay ? 'watch' : 'live')), now = campaign?.steps.find(s => s.id === on?.id);
   const full = !now ? 0 : clock.replay ? (t - clock.start) / (clock.end - clock.start) : test?.of && now.id === step?.id ? test.done / test.of : now.parts_total ? now.parts_done / now.parts_total : 0;
-  if (route.fill) route.fill.style.width = `${100 * Math.min(1, Math.max(0, full))}%`;
+  for (const fill of route.fills) fill.style.width = `${100 * Math.min(1, Math.max(0, full))}%`;
+}
+/* A phase with more than one step is one card, with a part of the bar for each step. A click on it shows its steps below the cards. */
+function phaseWords(steps) {
+  const at = kind => steps.findIndex(s => s.kind === kind) + 1, count = word => steps.filter(s => s.kind.startsWith(word)).length;
+  const old = count('rec'), failed = steps.filter(s => s.kind === 'rec failed').length, all = `${steps.length} steps`;
+  if (at('watch')) return ['watch', `You are watching step ${at('watch')} of ${steps.length}`];
+  if (at('live')) return ['live', `Live, step ${at('live')} of ${steps.length}`];
+  if (old) return ['rec', `${old} recording${old === 1 ? '' : 's'}${failed ? `, ${failed} failed` : ''}`];
+  return count('next') === steps.length ? ['next', `${all}, not started`] : [count('ended') ? 'ended' : 'blank', count('ended') ? all : `${all}, no recording`];
 }
 function drawCards(all) {
-  route.fill = null;
-  const card = s => {
-    const words = `${s.full}: ${s.says}`, fill = s.kind === (clock.replay ? 'watch' : 'live') ? route.fill = el('i', {class: 'fill'}) : null;
-    const says = el('span', {class: 'says'}, sign(s.icon), s.alone ? s.says : s.short);
-    return el(s.link ? 'a' : 'div', {class: `step ${s.kind}${s.alone ? '' : ' small'}`, href: s.link, title: words, 'aria-label': s.alone ? null : words,
-      role: s.link || s.alone ? null : 'img'}, s.alone ? el('b', {}, s.name) : null, says, fill);
+  route.fills = [];  // the step on the page is in the card of its phase, and also in the steps below the cards
+  const focus = document.activeElement?.dataset?.step, nodes = new Map(), {campaign} = store.data;
+  const piece = s => {
+    const fill = s.kind === (clock.replay ? 'watch' : 'live') ? el('i', {class: 'fill'}) : null;
+    if (fill) route.fills.push(fill);
+    return el('i', {class: s.kind}, fill);
   };
+  const body = (name, steps, icons, words) => [el('b', {}, name), el('span', {class: 'bar-of'}, ...steps.map(piece)), el('span', {class: 'says'}, icons[0], el('span', {class: 'words'}, words), icons[1])];
+  const keep = (id, node) => { node.dataset.step = id; nodes.set(id, node); return node; };
+  const card = s => keep(`step ${s.id}`, el(s.link ? 'a' : 'div', {class: `step ${s.kind}`, href: s.link, title: `${s.full}: ${s.says}`}, ...body(s.name, [s], [sign(s.icon)], s.says)));
   const groups = new Map();
   for (const s of all) groups.set(s.group, [...groups.get(s.group) ?? [], s]);
-  $('route').replaceChildren(...[...groups.values()].map(steps => steps[0].alone ? card(steps[0])
-    : el('div', {class: 'many'}, el('h3', {}, steps[0].phase), el('div', {}, ...steps.map(card)))));
+  let inside = null;
+  const cards = [...groups].map(([group, steps]) => {
+    if (steps[0].alone) return card(steps[0]);
+    const [kind, words] = phaseWords(steps), id = `${campaign.id}/${group}`, name = steps[0].phase, opens = steps.some(s => s.link || s.kind === 'live' || s.kind === 'watch');
+    const open = opens && route.open === id, light = kind === 'live' ? sign('light') : null;
+    const node = keep(`phase ${group}`, el(opens ? 'button' : 'div', {class: `step ${kind}`, 'aria-expanded': opens ? String(open) : null, 'aria-controls': open ? 'inside' : null, title: `${name}: ${words}`},
+      ...body(name, steps, [light, opens ? icon('down') : null], words)));
+    if (opens) node.onclick = () => { route.open = open ? null : id; draw(true); };
+    if (open) inside = () => el('div', {class: 'inside', id: 'inside'}, el('h3', {}, `${name}: choose a step`), el('div', {class: 'steps'}, ...steps.map(card)));
+    return node;
+  });
+  $('route').replaceChildren(...cards, ...(inside ? [inside()] : []));
+  if (focus) nodes.get(focus)?.focus();
 }
 function drawList(all) {
   const row = s => el(s.link ? 'a' : 'div', {class: s.kind.replace('rec', 'recording').replace(/^(live|watch)$/, 'recording $1'), href: s.link},
@@ -680,7 +711,7 @@ function drawTables(t) {
 /* The questions of a quality test. A row stays the same node, so an open question stays open when an answer comes. */
 const CODE = ['humaneval', 'livecodebench'];
 const rows = {key: null, nodes: new Map(), wrong: false};
-const ICON = {play: 'M5 3.5v9l7-4.5z', right: 'M3 8.6l3.3 3.3L13 4.6', wrong: 'M4 4l8 8M12 4l-8 8', open: 'M4 8h8', failed: 'M8 3v6M8 12.6v.01', wait: 'M8 3.5a4.5 4.5 0 1 0 .01 0z'};
+const ICON = {down: 'M4 6l4 4 4-4', play: 'M5 3.5v9l7-4.5z', right: 'M3 8.6l3.3 3.3L13 4.6', wrong: 'M4 4l8 8M12 4l-8 8', open: 'M4 8h8', failed: 'M8 3v6M8 12.6v.01', wait: 'M8 3.5a4.5 4.5 0 1 0 .01 0z'};
 function icon(state) {
   if (state === 'now') return el('i', {class: 'led'});
   const [svg, path] = ['svg', 'path'].map(tag => document.createElementNS('http://www.w3.org/2000/svg', tag));
