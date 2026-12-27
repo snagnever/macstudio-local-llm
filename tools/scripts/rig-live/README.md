@@ -17,6 +17,8 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **Questions:** a quality test has a list of its questions: the one that the model answers now, the next one, and each answer with
   its result, tokens and time. For a coding problem the list has the name and the level of the problem. Open a question to read it,
   the answer and the grade. The answer that the model writes now has no text yet, and the test does not save the thinking.
+- **The light beside "Live":** a green ring leaves it while the campaign runs and new data comes. It is gray and does not move when the
+  connection is lost or the samples stop. It does not move when the system of the reader asks for less motion, nor on the Mac Studio.
 - **State of a question:** a green check is a right answer, a red cross is a wrong one, and a light that blinks is the question that the
   model answers now. The other states have a word at the right of the row. The light does not blink when the system of the reader
   asks for less motion, nor on the Mac Studio. "Wrong" above the list shows only the wrong answers and the answers that failed.
