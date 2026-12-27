@@ -470,6 +470,15 @@ def test_an_unknown_replay(campaign, name, step):
     assert reader.replay(name, step) is None
 
 
+def test_the_state_of_a_campaign_reads_no_step(campaign, monkeypatch):
+    campaign.step().real()
+    monkeypatch.setattr(reader, "opened", lambda *_: pytest.fail("it read a step"))
+    data = reader.campaign_state("alpha")
+    assert set(data) == {"now", "campaigns", "campaign"}
+    assert data["campaign"]["live"] is True and data["campaign"]["current"] == "b1" and data["campaigns"][0]["live"] is True
+    assert reader.campaign_state("x") is None and reader.campaign_state(None) is None
+
+
 # What leaves the rig
 
 def test_the_page_gets_no_path_and_no_text(campaign, tmp_path):
@@ -477,7 +486,7 @@ def test_the_page_gets_no_path_and_no_text(campaign, tmp_path):
     campaign.add("records", {"scenario": "cold", "prompt_tokens": 5, "content_head": "SECRET", "reasoning_tail": "SECRET"},
                  {"answer": "SECRET"})
     campaign.edit(lambda d: campaign.find(d, "b1").update(command="SECRET"))
-    text = json.dumps([reader.View().snapshot(), reader.steps(), reader.replay("alpha", "b1")])
+    text = json.dumps([reader.View().snapshot(), reader.steps(), reader.replay("alpha", "b1"), reader.campaign_state("alpha")])
     assert not re.search(r"SECRET|/Users/|\.jsonl|\.log|queue\.txt", text) and str(tmp_path) not in text
     assert reader.View().snapshot()["step"]["other_records"] == 1
 

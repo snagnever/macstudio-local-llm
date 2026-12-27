@@ -695,6 +695,17 @@ def question(campaign: Optional[str], step_id: Optional[str], wanted: int) -> Op
     return None
 
 
+def campaign_state(campaign: Optional[str]) -> Optional[dict]:
+    """The campaign and its steps now, for a page that shows a recording. It reads no file of a step."""
+    registry = Registry()
+    found = registry.load()
+    document = next((d for _, d in found if d.get("campaign") == campaign), None)
+    if campaign is None or document is None:
+        return None
+    return {"now": time.time(), "campaigns": [entry(d, registry.live(d)) for _, d in found],
+            "campaign": campaign_of(document, registry.live(document))}
+
+
 def replay(campaign: Optional[str], step_id: Optional[str]) -> Optional[dict]:
     """A step in the format of a snapshot, or None when the index does not have it."""
     registry = Registry()

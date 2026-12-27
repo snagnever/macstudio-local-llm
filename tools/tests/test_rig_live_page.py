@@ -71,7 +71,7 @@ def test_the_menu_shows_when_the_chosen_campaign_is_gone(page):
 def test_the_light_beside_live(page):
     found = page("the_pulse")
     assert found["first"]["pulse"] and found["back"]["pulse"]
-    assert not found["old"]["pulse"] and found["ended"]["mode"] == "Not running" and not found["ended"]["pulse"]
+    assert not found["old"]["pulse"] and found["ended"]["mode"] == "Nothing runs now" and not found["ended"]["pulse"]
     assert found["quiet"] and found["again"]
 
 
@@ -250,3 +250,80 @@ def test_the_dots_of_the_thinking_are_open(page):
     found = page("the_dots_of_the_thinking")
     assert not found["errors"] and (found["open"], found["full"]) == (60, 40)
     assert found["ring"] == "1 token of the thinking" and not found["legend"] and found["lane"] == "Writing the answer"
+
+
+# The steps: the cards at the top, the band and the list of the recordings
+
+REC = "#replay=alpha/{}".format
+
+
+def test_the_card_of_each_step_says_what_it_opens(page):
+    found = page("the_steps_of_a_live_queue")
+    assert not found["errors"] and found["same"]  # a new look keeps the nodes, so a click and the focus stay
+    assert [card[:3] for card in found["cards"]] == [["blank", "div", None], ["rec", "button", None], ["rec", "a", REC("g1")],
+                                                     ["live", "div", None], ["next", "div", None]]
+    words = [text for *_, text in found["cards"]]
+    assert words[:3] == ["HumanEvalNo recording", "Speed probe2 recordings, 1 failed", "GPQARecording, 10 min"]
+    assert words[3].startswith("LiveCodeBenchLive, ") and words[4] == "MMLUNot started"
+    assert not any(tag in ("a", "button") for _, tag, _, _ in found["before"])  # no link before the page knows which steps have data
+    assert "o recording" not in str(found["before"])
+    assert found["band"]["mode"] == "Live" and found["band"]["what"] == "LiveCodeBench"
+    assert found["band"]["back"] is None and found["band"]["engine"] == "In the engine now"
+
+
+def test_a_phase_with_more_steps_is_one_card_that_opens(page):
+    found = page("the_steps_of_a_live_queue")
+    assert found["bar"] == ["rec", "rec failed"] and found["states"] == ["false", "true", "false"]
+    assert found["open"][5:] == [["rec", "a", REC("s1"), "Title of s1Recording, 10 min"],
+                                 ["rec failed", "a", REC("s2"), "Title of s2Recording, failed after 10 min"]]
+    assert len(found["cards"]) == found["again"] == 5
+
+
+def test_a_phase_with_the_live_step(page):
+    found = page("a_phase_with_the_live_step")
+    assert not found["errors"] and found["running"] == [["live", "button", None, "Speed probeLive, step 5 of 6"]]
+    assert found["bar"] == ["blank", "rec", "blank", "blank", "live", "next"]
+    assert len(found["fills"]) == 2 and found["fills"][0] == found["fills"][1]  # in the card and in the open steps
+    assert found["waiting"] == [["next", "div", None, "Speed probe2 steps, not started"]]  # nothing to choose
+
+
+def test_the_list_has_the_live_step_and_the_newest_recording_first(page):
+    found = page("the_steps_of_a_live_queue")["list"]
+    assert found["hidden"] is False and found["all"] is True
+    assert [row[0] for row in found["live"]] == ["div"] and "LiveCodeBench" in found["live"][0][2]
+    assert [row[1] for row in found["rows"]] == [REC("g1"), REC("s2"), REC("s1")]
+    assert "failed after 10 min" in found["rows"][1][2]
+
+
+def test_a_recording_does_not_look_live(page):
+    found = page("the_steps_during_a_recording")
+    first, second = found["first"], found["second"]
+    assert not found["errors"] and found["loading"]["mode"] == "Recording" and found["loading"]["back"] == ["Leave the recording", "#"]
+    assert first["band"]["mode"].startswith("Recording of ") and first["band"]["what"] == "GPQA"
+    assert first["band"]["back"] == ["Go to live", "#"] and first["band"]["engine"].startswith("In the engine at ")
+    watch, live = first["cards"][2], first["cards"][3]
+    assert watch[:3] == ["watch", "div", None] and "You are watching" in watch[3]
+    assert live[:3] == ["live", "a", "#campaign=alpha"]  # the step that runs stays marked, and it is the way back
+    assert first["list"]["live"][0][:2] == ["a", "#campaign=alpha"] and first["list"]["rows"][0][0] == "recording watch"
+
+
+def test_a_recording_follows_the_state_of_the_campaign(page):
+    found = page("the_steps_during_a_recording")
+    assert found["urls"] == ["/api/state?campaign=alpha"] and found["more"] == 0
+    assert found["second"]["cards"][3][:3] == ["rec", "a", REC("b1")]
+    assert found["second"]["band"]["back"] == ["Back to the campaign", "#campaign=alpha"]
+
+
+def test_nothing_runs(page):
+    found = page("the_steps_when_nothing_runs")
+    assert not found["errors"] and found["alone"] == {"mode": "Nothing runs now", "what": "", "back": None,
+                                                      "engine": "In the engine at the end of LiveCodeBench"}
+    assert [card[0] for card in found["cards"]] == ["blank", "rec", "rec", "rec", "next"]
+    assert found["cards"][4][3] == "MMLUNot started" and found["list"]["live"] == []
+    assert found["other"]["mode"] == "This campaign does not run now" and found["other"]["back"] == ["Go to live", "#"]
+
+
+def test_a_long_list_of_recordings_is_short_at_first(page):
+    found = page("a_queue_with_many_recordings")
+    assert len(found["few"]["rows"]) == 6 and found["few"]["words"] == "Show all 12 recordings" and found["few"]["all"] is False
+    assert len(found["every"]["rows"]) == 12 and found["every"]["words"] == "Show fewer" and not found["errors"]

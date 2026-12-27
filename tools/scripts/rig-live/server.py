@@ -13,6 +13,7 @@ GET /                                     the page
 GET /format.js, /talk.js, /temml.min.js   its other scripts
 GET /api/events[?campaign=ID]             server-sent events: a snapshot, then an update for each change or alive
 GET /api/steps                            the steps that have data
+GET /api/state?campaign=ID                the campaign and its steps now, for a page that shows a recording
 GET /api/replay?campaign=ID&step=ID       one step in the format of a snapshot
 GET /api/question?campaign=ID&step=ID&question=N   the texts of one question of a quality test and of its answer
 GET /health                               ok
@@ -205,7 +206,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path in SCRIPTS:
             return self.script(url.path[1:])
         route = {"/": self.page, "/health": self.health, "/api/events": self.events, "/api/steps": self.steps,
-                 "/api/replay": self.replay, "/api/question": self.question}.get(url.path)
+                 "/api/state": self.state, "/api/replay": self.replay, "/api/question": self.question}.get(url.path)
         if not route:
             return self.answer(404, "not found\n")
         route(query)
@@ -247,6 +248,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def steps(self, query: dict) -> None:
         self.answer(200, json.dumps(reader.steps()), "application/json")
+
+    def state(self, query: dict) -> None:
+        data = reader.campaign_state(query.get("campaign"))
+        if data is None:
+            return self.answer(404, "no such campaign\n")
+        self.answer(200, json.dumps(data), "application/json")
 
     def question(self, query: dict) -> None:
         number = query.get("question", "")

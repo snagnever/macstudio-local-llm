@@ -32,12 +32,20 @@ a{color:inherit}
 body.replay .wrap{padding-bottom:130px}
 .top{display:flex; flex-wrap:wrap; gap:6px 20px; justify-content:space-between; align-items:center; font-size:.9rem; color:var(--ink-2)}
 .top b{color:var(--ink); font-weight:600}
+/* The band: it stays on the screen and says if the page is live or a recording. Green is live, and the dark one is a recording. */
+.band{position:sticky; top:8px; z-index:4; display:flex; flex-wrap:wrap; gap:2px 12px; align-items:center; min-height:48px; margin-top:14px; padding:6px 8px 6px 14px;
+  border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink-2); font-size:.9rem}
+.band:has(#mode.live){background:color-mix(in srgb,var(--right) 13%,var(--surface)); border-color:color-mix(in srgb,var(--right) 45%,var(--surface)); color:var(--ink)}
+body.replay .band{background:var(--ink); border-color:var(--ink); color:var(--plane)}
+body.lost:not(.replay) .band,.band:has(#mode.quiet){background:var(--surface); border-color:var(--line); color:var(--muted)}
+#mode{font-weight:650}
+#back{margin-left:auto; padding:5px 12px; border:1px solid currentColor; border-radius:6px; text-decoration:none; font-weight:650}
+#back:hover{text-decoration:underline}
 /* The light beside "Live": a ring leaves it while the page has its connection and new data. If not, it is gray and does not move. */
-#mode.live{position:relative; margin-left:8px; padding-left:16px; color:var(--ink)}
+#mode.live{position:relative; padding-left:18px}
 #mode.live::before,#mode.live::after{content:""; position:absolute; left:0; top:50%; width:8px; height:8px; margin-top:-4px; border-radius:50%; background:var(--right)}
 #mode.live::after{animation:pulse 2s ease-out infinite}
 @keyframes pulse{from{transform:scale(1); opacity:.7} 70%,to{transform:scale(2.8); opacity:0}}
-body.lost #mode.live,#mode.quiet.live{color:var(--muted)}
 body.lost #mode.live::before,#mode.quiet.live::before{background:var(--station)}
 body.lost #mode.live::after,#mode.quiet.live::after,body.local #mode.live::after{content:none}
 select{font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:5px 8px; max-width:100%; min-height:34px}
@@ -49,21 +57,48 @@ section{margin-top:40px}
 #data{transition:opacity .4s}
 body.lost #data{opacity:.4}
 
-.route{display:flex; gap:22px 26px; margin-top:30px; flex-wrap:wrap}
-.phase{flex:0 1 auto; min-width:0}
-.phase h3{font-size:.84rem; font-weight:500; color:var(--ink-2); margin:0 0 7px}
-.phase.now h3{color:var(--ink); font-weight:650}
-.stations{display:flex; flex-wrap:wrap; gap:8px 4px}
-.station{width:46px; font-size:.72rem; color:var(--muted); text-align:center; text-decoration:none; white-space:nowrap; font-variant-numeric:tabular-nums}
-.station span{display:block; height:14px; margin-bottom:6px; border-radius:3px; background:var(--empty); position:relative; overflow:hidden; line-height:14px}
-.station.ok span{background:var(--station)}
-.station.failed span{background:var(--fail); color:#fff; font-weight:700}
-.station.interrupted span{background:none; border:1px dashed var(--muted)}
-.station.failed{color:var(--ink)}
-.station.on{width:92px; margin:0 5px; color:var(--ink)}
-.station.on span{outline:2px solid var(--ink); outline-offset:2px; overflow:visible}
-.station i{position:absolute; inset:0 auto 0 0; border-radius:3px; background:var(--ink)}
-a.station:hover{color:var(--ink); text-decoration:underline}
+/* The steps: a name, a bar and a line with the state. Only what opens something has the sign of play or an arrow, and an underline. */
+.route,.inside .steps{display:flex; flex-wrap:wrap; gap:14px 22px}
+.route{margin-top:26px}
+.step{display:flex; flex-direction:column; min-width:104px; max-width:17rem; padding:0; border:0; background:none; font:inherit; font-size:.84rem; line-height:1.45; text-align:left; text-decoration:none; color:var(--ink-2);
+  font-variant-numeric:tabular-nums}
+.step b{font-weight:500; margin-bottom:auto; overflow-wrap:anywhere}  /* a long name takes two lines, and the bars stay in one row */
+.step .bar-of{display:flex; gap:2px; margin:5px 0 4px}
+.step .bar-of>i{flex:1 1 0; min-width:3px; height:10px; border-radius:3px; background:var(--empty); overflow:hidden}
+.step .bar-of .rec{background:var(--station)}
+.step .bar-of .failed{background:var(--fail)}
+.step .bar-of .next{background:none; border:1px dashed var(--station)}
+.step .bar-of .live{background:color-mix(in srgb,var(--right) 30%,var(--empty))}
+.step .bar-of .watch{background:var(--station); outline:2px solid var(--ink); outline-offset:1px}
+.step .fill{display:block; height:100%; background:var(--right)}
+.step .watch .fill{background:var(--ink)}
+.step .says{display:flex; align-items:center; gap:5px; font-size:.76rem; color:var(--muted)}
+.step svg,.recording svg{flex:none; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round}
+.step svg{width:12px; height:12px}
+.step .play,.recording .play{fill:currentColor}
+a.step,button.step{cursor:pointer}
+a.step b,button.step b,.step.live b,.step.watch b{color:var(--ink)}
+a.step .says,button.step .says,.step.watch .says{color:var(--ink)}
+a.step .words,button.step .words{text-decoration:underline; text-decoration-color:var(--muted); text-underline-offset:3px}
+a.step:hover .words,button.step:hover .words,a.recording:hover b{text-decoration:underline; text-decoration-color:currentColor; text-decoration-thickness:2px; text-underline-offset:3px}
+a.step:hover .bar-of .rec:not(.failed),button.step:hover .bar-of .rec:not(.failed){background:var(--muted)}
+a.recording:hover{border-color:var(--ink); background:var(--empty)}
+.step.live b,.step.watch b{font-weight:650}
+.step.live .says,a.step.live .says{color:var(--right)}
+a.step.failed .says,.recording.failed .says{color:var(--fail)}
+button.step[aria-expanded=true] .down{transform:rotate(180deg)}
+.inside{flex:1 0 100%; padding:12px 14px 13px; border:1px solid var(--line); border-radius:8px; background:var(--surface)}
+.inside h3{font-size:.84rem; font-weight:500; color:var(--ink-2); margin:0 0 9px}
+.light{flex:none; width:8px; height:8px; border-radius:50%; background:var(--right)}
+
+#recordings h3{font-size:.84rem; font-weight:500; color:var(--ink-2); margin:14px 0 6px}
+.recording{display:grid; grid-template-columns:14px minmax(0,1fr) auto; gap:2px 10px; align-items:center; padding:9px 14px; margin-bottom:6px; min-height:44px; border:1px solid var(--line);
+  border-radius:8px; color:var(--ink-2); font-size:.9rem; text-decoration:none; font-variant-numeric:tabular-nums}
+.recording b{font-weight:650; color:var(--ink)}
+.recording .when{text-align:right}
+.recording.live{border-color:var(--right); background:color-mix(in srgb,var(--right) 13%,var(--surface))}
+.recording.watch,.recording.watch b{background:var(--ink); color:var(--plane)}
+#older{font:inherit; font-size:.86rem; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; padding:4px 11px; min-height:34px; cursor:pointer}
 
 .key{display:flex; flex-wrap:wrap; gap:4px 20px; font-size:.84rem; color:var(--ink-2); margin:6px 0 0; padding:0; list-style:none}
 .key i{display:inline-block; width:11px; height:11px; border-radius:2px; margin-right:7px; vertical-align:-1px}
@@ -199,7 +234,12 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   .charts{grid-template-columns:1fr}
   #data{display:flex; flex-direction:column}
   #data>*{min-width:0}
-  .route{flex-direction:column; gap:16px; order:1; margin-top:40px}
+  .route{order:1; margin-top:40px}
+  .route,.inside .steps{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 18px}
+  .inside{grid-column:1/-1}
+  .step{min-width:0; max-width:none}
+  .recording{grid-template-columns:14px minmax(0,1fr)}
+  .recording .when{grid-column:2; text-align:left}
   #data>.charts,#data>.charts~section{order:2}
   h1{margin-top:26px}
   .question summary{grid-template-columns:3ch 18px minmax(0,1fr); gap:2px 10px; align-items:start}
@@ -222,16 +262,17 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 <body>
 <div class="wrap">
   <div class="top">
-    <span><b id="campaign"></b> <span id="mode"></span></span>
+    <b id="campaign"></b>
     <select id="pick" aria-label="Campaign" hidden></select>
   </div>
+  <div class="band"><span id="mode"></span><span id="what"></span><a id="back" href="#" hidden></a></div>
   <h1 id="say" aria-live="polite">Connecting</h1>
   <p class="sub" id="sub"></p>
   <p class="note" id="note" hidden></p>
   <div id="data">
     <div class="route" id="route"></div>
     <section id="engine" aria-label="Requests in the engine" hidden>
-      <h2>In the engine now</h2>
+      <h2 id="when">In the engine now</h2>
       <div id="talk" hidden>
         <header><b id="talk-state"></b><span id="talk-count"></span><button id="talk-hold" aria-pressed="false">Pause to read</button></header>
         <div class="asked"><h3 id="talk-name"></h3><div class="texts" id="talk-question"></div></div>
@@ -252,6 +293,11 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
       <p class="sub" id="short"></p></div>
     </section>
     <section class="charts" id="charts" aria-label="Speed and memory of this step" hidden></section>
+    <section id="recordings" hidden>
+      <h2 id="opens"></h2>
+      <div id="live-group"><h3>Live now</h3><div id="live-row"></div></div>
+      <div id="recorded-group"><h3>Recordings, the newest first</h3><div id="recorded"></div><button id="older" hidden></button></div>
+    </section>
     <section id="test" hidden>
       <h2>Questions of this test</h2>
       <p class="sub" id="score"></p>
@@ -273,7 +319,6 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   <input id="seek" type="range" step="1" aria-label="Time in the step">
   <output id="clock"></output>
   <span role="group" aria-label="Replay speed"><button data-x="10">10×</button> <button data-x="30">30×</button> <button data-x="120">120×</button></span>
-  <a id="back" href="#">Back to live</a>
 </div></div>
 <script src="/format.js"></script>
 <script src="/talk.js"></script>
@@ -285,6 +330,7 @@ const span = s => s < 90 ? `${Math.max(0, Math.round(s))} s` : s < 5400 ? `${Mat
 const clockText = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const secs = ms => ms == null ? '' : ms >= 90000 ? `${(ms / 60000).toFixed(1)} min` : `${(ms / 1000).toFixed(1)} s`;
 const day = t => new Date(t * 1000).toLocaleString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+const hour = t => new Date(t * 1000).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
 const upper = s => s && s[0].toUpperCase() + s.slice(1);
 const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
 function el(tag, attributes = {}, ...children) {
@@ -384,7 +430,7 @@ function words(t, lanes) {
     since = doing.length || n.wait || ended === -Infinity ? null : ended;
     if (talk.now) [title, since] = [asking(talk.now), null];
   } else if (talk.now && situation.key !== 'no_data') [title, detail, since] = [asking(talk.now), '', null];
-  else if (clock.replay) [title, detail, since] = ['Replay of the step', 'This engine reports no live progress.', null];
+  else if (clock.replay) [title, detail, since] = ['Recording of the step', 'This engine reports no live progress.', null];
   const parts = [];
   const current = clock.replay || (step && store.data.campaign?.current === step.id);
   if (step && current && (clock.replay || situation?.key !== 'dead')) {
@@ -400,36 +446,116 @@ function words(t, lanes) {
   return [title, parts.join(' ')];
 }
 
-/* The route: each phase, and each step in it. */
+/* The steps of the campaign: a card for each one at the top, and lower a list of what a click opens. */
 const withData = new Set();
-const LABEL = {failed: 'failed', interrupted: 'stopped', pending: ''};
-function drawRoute(t) {
-  const {campaign, step} = store.data;
-  const test = testAt(t);
-  const groups = new Map((campaign?.phases ?? []).map(p => [p.id, {title: p.title, steps: []}]));
-  for (const s of campaign?.steps ?? []) {
-    if (!groups.has(s.phase)) groups.set(s.phase, {title: s.phase ?? 'Steps with no phase', steps: []});
-    groups.get(s.phase).steps.push(s);
+const FEW = 6;  // recordings in the list before "Show all"
+const route = {key: null, ready: false, every: false, open: null, fills: []};  // open: the phase whose steps the page shows
+const linkTo = (campaign, step) => `#replay=${encodeURIComponent(campaign.id)}/${encodeURIComponent(step.id)}`;
+function nameOf(campaign, step) {  // a phase with one step gives its name to the step
+  const phase = campaign.phases.find(p => p.id === step.phase)?.title, alone = campaign.steps.filter(s => s.phase === step.phase).length === 1;
+  return {name: phase && alone ? phase : step.title, phase: phase ?? 'Steps with no phase', alone: !!phase && alone, full: phase && !alone ? `${phase}, ${step.title}` : phase ?? step.title};
+}
+function lookOf(campaign, s, shown, test) {
+  const took = s.started != null && s.ended != null ? span(s.ended - s.started) : '', bad = {failed: 'failed', interrupted: 'stopped'}[s.status];
+  const link = linkTo(campaign, s);
+  if (clock.replay && s.id === shown?.id) return {kind: 'watch', icon: 'play', says: 'You are watching', took};
+  if (s.id === campaign.current && campaign.live) {
+    const far = test?.of && s.id === shown?.id ? `${fmt(test.done)} of ${fmt(test.of)} questions` : s.parts_total ? `${fmt(s.parts_done)} of ${fmt(s.parts_total)} parts` : s.started != null ? `since ${hour(s.started)}` : '';
+    return {kind: 'live', icon: 'light', says: `Live${far && `, ${far}`}`, took: far, link: clock.replay ? `#campaign=${encodeURIComponent(campaign.id)}` : null};
   }
-  $('route').replaceChildren(...[...groups.values()].filter(g => g.steps.length).map(g => {
-    let now = false;
-    const stations = g.steps.map(s => {
-      const on = clock.replay ? s.id === step?.id : s.id === campaign.current;
-      const link = !on && s.ended != null && withData.has(`${campaign.id}/${s.id}`);
-      const took = s.started != null && s.ended != null ? span(s.ended - s.started) : '';
-      const label = on ? (clock.replay ? 'replay' : 'now') : LABEL[s.status] ?? took;
-      const full = on ? (clock.replay ? (t - clock.start) / (clock.end - clock.start) : test?.of && s.id === step?.id ? test.done / test.of : s.parts_total ? s.parts_done / s.parts_total : 0) : 0;
-      const fill = on ? el('i') : null;
-      if (fill) fill.style.width = `${100 * Math.min(1, Math.max(0, full))}%`;
-      now ||= on;
-      const parts = on && !clock.replay && s.parts_done ? `, ${s.parts_done}${s.parts_total ? ` of ${s.parts_total}` : ''} parts done` : '';
-      const name = `${s.title}: ${{ok: 'finished', running: 'running', pending: 'not started', failed: 'failed', interrupted: 'stopped before its end'}[s.status] ?? s.status}${took && ` in ${took}`}${parts}`;
-      return el(link ? 'a' : 'div', {class: `station ${s.status}${on ? ' on' : ''}`, title: name, 'aria-label': name, role: link ? null : 'img',
-        href: link ? `#replay=${encodeURIComponent(campaign.id)}/${encodeURIComponent(s.id)}` : null},
-        el('span', {}, s.status === 'failed' && !on ? '×' : '', fill), label || '\u00a0');
-    });
-    return el('div', {class: `phase${now ? ' now' : ''}`}, el('h3', {}, g.title), el('div', {class: 'stations'}, ...stations));
-  }));
+  if (s.ended != null && withData.has(`${campaign.id}/${s.id}`)) {
+    const long = bad ? `${bad} after ${took}` : took;
+    return {kind: `rec${bad ? ' failed' : ''}`, icon: 'play', says: `Recording, ${long}`, took: long, link};
+  }
+  if (s.status === 'pending') return {kind: 'next', icon: 'wait', says: 'Not started'};
+  if (!route.ready) return {kind: 'ended', says: took};  // the page does not know yet which steps have data
+  return {kind: 'blank', says: s.status === 'ok' ? 'No recording' : `${upper(bad ?? 'did not end')}, no recording`};
+}
+const sign = name => name === 'light' ? el('i', {class: 'light'}) : name ? icon(name) : null;
+function drawRoute(t) {
+  const {campaign, step} = store.data, test = testAt(t);
+  const all = (campaign?.steps ?? []).map(s => ({id: s.id, group: s.phase, ended: s.ended, ...nameOf(campaign, s), ...lookOf(campaign, s, step, test)}));
+  const key = JSON.stringify([campaign?.id, all, route.every, route.open]);
+  if (route.key !== key) {  // the nodes stay when nothing changed, so a click and the focus stay too
+    route.key = key;
+    drawCards(all);
+    drawList(all);
+  }
+  const on = all.find(s => s.kind === (clock.replay ? 'watch' : 'live')), now = campaign?.steps.find(s => s.id === on?.id);
+  const full = !now ? 0 : clock.replay ? (t - clock.start) / (clock.end - clock.start) : test?.of && now.id === step?.id ? test.done / test.of : now.parts_total ? now.parts_done / now.parts_total : 0;
+  for (const fill of route.fills) fill.style.width = `${100 * Math.min(1, Math.max(0, full))}%`;
+}
+/* A phase with more than one step is one card, with a part of the bar for each step. A click on it shows its steps below the cards. */
+function phaseWords(steps) {
+  const at = kind => steps.findIndex(s => s.kind === kind) + 1, count = word => steps.filter(s => s.kind.startsWith(word)).length;
+  const old = count('rec'), failed = steps.filter(s => s.kind === 'rec failed').length, all = `${steps.length} steps`;
+  if (at('watch')) return ['watch', `You are watching step ${at('watch')} of ${steps.length}`];
+  if (at('live')) return ['live', `Live, step ${at('live')} of ${steps.length}`];
+  if (old) return ['rec', `${old} recording${old === 1 ? '' : 's'}${failed ? `, ${failed} failed` : ''}`];
+  return count('next') === steps.length ? ['next', `${all}, not started`] : [count('ended') ? 'ended' : 'blank', count('ended') ? all : `${all}, no recording`];
+}
+function drawCards(all) {
+  route.fills = [];  // the step on the page is in the card of its phase, and also in the steps below the cards
+  const focus = document.activeElement?.dataset?.step, nodes = new Map(), {campaign} = store.data;
+  const piece = s => {
+    const fill = s.kind === (clock.replay ? 'watch' : 'live') ? el('i', {class: 'fill'}) : null;
+    if (fill) route.fills.push(fill);
+    return el('i', {class: s.kind}, fill);
+  };
+  const body = (name, steps, icons, words) => [el('b', {}, name), el('span', {class: 'bar-of'}, ...steps.map(piece)), el('span', {class: 'says'}, icons[0], el('span', {class: 'words'}, words), icons[1])];
+  const keep = (id, node) => { node.dataset.step = id; nodes.set(id, node); return node; };
+  const card = s => keep(`step ${s.id}`, el(s.link ? 'a' : 'div', {class: `step ${s.kind}`, href: s.link, title: `${s.full}: ${s.says}`}, ...body(s.name, [s], [sign(s.icon)], s.says)));
+  const groups = new Map();
+  for (const s of all) groups.set(s.group, [...groups.get(s.group) ?? [], s]);
+  let inside = null;
+  const cards = [...groups].map(([group, steps]) => {
+    if (steps[0].alone) return card(steps[0]);
+    const [kind, words] = phaseWords(steps), id = `${campaign.id}/${group}`, name = steps[0].phase, opens = steps.some(s => s.link || s.kind === 'live' || s.kind === 'watch');
+    const open = opens && route.open === id, light = kind === 'live' ? sign('light') : null;
+    const node = keep(`phase ${group}`, el(opens ? 'button' : 'div', {class: `step ${kind}`, 'aria-expanded': opens ? String(open) : null, 'aria-controls': open ? 'inside' : null, title: `${name}: ${words}`},
+      ...body(name, steps, [light, opens ? icon('down') : null], words)));
+    if (opens) node.onclick = () => { route.open = open ? null : id; draw(true); };
+    if (open) inside = () => el('div', {class: 'inside', id: 'inside'}, el('h3', {}, `${name}: choose a step`), el('div', {class: 'steps'}, ...steps.map(card)));
+    return node;
+  });
+  $('route').replaceChildren(...cards, ...(inside ? [inside()] : []));
+  if (focus) nodes.get(focus)?.focus();
+}
+function drawList(all) {
+  const row = s => el(s.link ? 'a' : 'div', {class: s.kind.replace('rec', 'recording').replace(/^(live|watch)$/, 'recording $1'), href: s.link},
+    sign(s.icon), el('span', {}, el('b', {}, s.name), s.alone ? '' : ` ${s.phase}`),
+    el('span', {class: 'when says'}, s.kind === 'live' ? s.took : [s.kind === 'watch' ? 'You are watching' : day(s.ended), s.took].filter(Boolean).join(', ')));
+  const live = all.filter(s => s.kind === 'live'), old = all.filter(s => /^(rec|watch)/.test(s.kind)).sort((a, b) => b.ended - a.ended);
+  $('live-row').replaceChildren(...live.map(row));
+  $('recorded').replaceChildren(...(route.every ? old : old.slice(0, FEW)).map(row));
+  $('live-group').hidden = !live.length;
+  $('recorded-group').hidden = !old.length;
+  $('recordings').hidden = !live.length && !old.length;
+  text($('opens'), live.length ? 'Live and recordings' : 'Recordings of this campaign');
+  $('older').hidden = old.length <= FEW;
+  text($('older'), route.every ? 'Show fewer' : `Show all ${fmt(old.length)} recordings`);
+}
+$('older').onclick = () => { route.every = !route.every; draw(true); };
+
+/* The band at the top, and the title of the engine: is this now, or a recording? */
+function drawBand() {
+  const {campaign, campaigns = []} = store.data ?? {}, link = $('back');
+  const live = !clock.replay && !!campaign?.live, other = campaigns.some(c => c.live && c.id !== campaign?.id) || (clock.replay && !!campaign?.live);
+  const step = campaign?.steps.find(s => s.id === (clock.replay ? store.data.step?.id : live ? campaign.current : null));
+  text($('mode'), clock.replay ? store.data ? `Recording of ${day(clock.start)}` : 'Recording' : live ? 'Live' : !campaign ? '' : other ? 'This campaign does not run now' : 'Nothing runs now');
+  $('mode').classList.toggle('live', live);
+  text($('what'), step ? nameOf(campaign, step).full : '');
+  const [words, href] = clock.replay ? !store.data ? ['Leave the recording', '#'] : other ? ['Go to live', '#'] : ['Back to the campaign', `#campaign=${encodeURIComponent(campaign.id)}`]
+    : !live && other ? ['Go to live', '#'] : ['', '#'];
+  link.hidden = !words;
+  text(link, words);
+  link.setAttribute('href', href);
+}
+function engineTitle(t) {
+  const {campaign, step} = store.data;
+  if (clock.replay) return `In the engine at ${hour(t)}`;
+  const last = campaign?.current !== step?.id && campaign?.steps.find(s => s.id === step?.id);
+  return last ? `In the engine at the end of ${nameOf(campaign, last).full}` : 'In the engine now';
 }
 
 /* The lanes. One square is 1,024 tokens of the prompt. One dot is 1 token of the answer, or 10 or 100 when an answer is long. */
@@ -585,11 +711,11 @@ function drawTables(t) {
 /* The questions of a quality test. A row stays the same node, so an open question stays open when an answer comes. */
 const CODE = ['humaneval', 'livecodebench'];
 const rows = {key: null, nodes: new Map(), wrong: false};
-const ICON = {right: 'M3 8.6l3.3 3.3L13 4.6', wrong: 'M4 4l8 8M12 4l-8 8', open: 'M4 8h8', failed: 'M8 3v6M8 12.6v.01', wait: 'M8 3.5a4.5 4.5 0 1 0 .01 0z'};
+const ICON = {down: 'M4 6l4 4 4-4', play: 'M5 3.5v9l7-4.5z', right: 'M3 8.6l3.3 3.3L13 4.6', wrong: 'M4 4l8 8M12 4l-8 8', open: 'M4 8h8', failed: 'M8 3v6M8 12.6v.01', wait: 'M8 3.5a4.5 4.5 0 1 0 .01 0z'};
 function icon(state) {
   if (state === 'now') return el('i', {class: 'led'});
   const [svg, path] = ['svg', 'path'].map(tag => document.createElementNS('http://www.w3.org/2000/svg', tag));
-  svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true'); path.setAttribute('d', ICON[state]);
+  svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', state); path.setAttribute('d', ICON[state]);
   svg.append(path);
   return svg;
 }
@@ -716,6 +842,7 @@ function draw(force) {
   const [title, sub] = words(t, lanes);
   $('mode').classList.toggle('quiet', data.situation?.key === 'no_data');
   if (!document.body.classList.contains('lost')) { text($('say'), title); text($('sub'), sub); document.title = `${title} | Rig live`; }
+  text($('when'), engineTitle(t));
   if (same) { drawn.second = second; return; }
   const count = step ? step.speed.findLastIndex(p => p[0] <= t) + step.memory.findLastIndex(p => p[0] <= t) : 0;
   const seen = step ? step.records.filter(r => r.t == null || r.t <= t).length : 0;
@@ -765,14 +892,13 @@ async function startReplay(campaign, step, mine) {
     if (response.ok) data = await response.json();
   } catch { /* below */ }
   if (mine !== visit) return;  // the person went to another place
-  if (!data) return lost(response?.status === 404 ? 'This step has no data' : 'The replay did not load', 'Go back to live, or load the page again.');
+  if (!data) return lost(response?.status === 404 ? 'This step has no data' : 'The recording did not load', 'Leave the recording, or load the page again.');
   const s = data.step, times = [...s.speed.map(p => p[0]), ...s.memory.map(p => p[0])];
   clock.start = Math.min(s.started ?? Infinity, times[0] ?? Infinity);
   clock.end = Math.max(s.ended ?? -Infinity, ...(times.length ? [lastSample(s)] : []), clock.start + 1);
   clock.t = clock.start;
   $('seek').min = clock.start; $('seek').max = clock.end;
   found(); store.put(data); more();
-  mode(`Replay of ${day(clock.start)}`);
   setPlaying(true);
 }
 
@@ -787,10 +913,10 @@ function go() {
   clock.replay = kind === 'replay';
   document.body.classList.toggle('replay', clock.replay);
   $('bar').hidden = !clock.replay;
+  drawBand();
   scrollTo(0, 0);
   if (clock.replay) startReplay(campaign, step, visit); else connect(kind ? campaign : null);
 }
-function mode(words, live) { text($('mode'), words); $('mode').classList.toggle('live', !!live); }
 function lost(title, sub) { document.body.classList.add('lost'); text($('say'), title); text($('sub'), sub); document.title = `${title} | Rig live`; }
 function found() { document.body.classList.remove('lost'); }
 
@@ -822,7 +948,7 @@ function listen() {  // a connection can die with no error, for example when the
 }
 function more() {  // what a new campaign or a new step changes around the data
   const {campaign, campaigns, local, step} = store.data;
-  if (!clock.replay) mode(campaign?.live ? 'Live' : campaign ? 'Not running' : '', campaign?.live);
+  drawBand();
   $('note').hidden = !local;
   document.body.classList.toggle('local', !!local);
   if (local) text($('note'), 'This browser runs on the rig, so the page does not animate: the animation would use the GPU that a campaign measures.');
@@ -839,16 +965,30 @@ function more() {  // what a new campaign or a new step changes around the data
     fetch('/api/steps').then(r => r.json()).then(all => {
       withData.clear();
       for (const c of all) for (const s of c.steps) withData.add(`${c.id}/${s.id}`);
-      drawn = {};
+      route.ready = true; drawn = {};
     }).catch(() => { more.steps = null; });
   }
+}
+/* During a recording there are no events, so the page asks for the state of the campaign: the live step can end or start. */
+const LOOK_MS = 15000;
+async function look() {
+  if (!clock.replay || !store.data || document.hidden) return;
+  const mine = visit;
+  try {
+    const response = await fetch(`/api/state?campaign=${encodeURIComponent(store.data.campaign.id)}`);
+    if (!response.ok) return;
+    const {campaigns, campaign} = await response.json(), {data} = store;
+    if (mine !== visit || !data || JSON.stringify([campaigns, campaign]) === JSON.stringify([data.campaigns, data.campaign])) return;
+    store.apply({campaigns, campaign}); more();
+  } catch { /* the next look tries again */ }
 }
 $('pick').onchange = e => { location.hash = `campaign=${encodeURIComponent(e.target.value)}`; };
 addEventListener('hashchange', go);
 addEventListener('resize', () => draw(true));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); draw(true); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) listen(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { listen(); look(); } });
 setInterval(listen, 5000);
+setInterval(look, LOOK_MS);
 $('talk-hold').onclick = talk.toggle;
 setSpeed(30); colors(); go(); schedule();
 </script>
