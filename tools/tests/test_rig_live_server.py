@@ -200,6 +200,14 @@ def test_steps_and_replay(port, campaign):
         assert ask(port, f"/api/replay{query}")[0].status == 404
 
 
+def test_the_state_of_a_campaign(port, campaign):
+    response, body = ask(port, "/api/state?campaign=alpha")
+    assert response.status == 200 and response.getheader("Content-Type") == "application/json"
+    assert json.loads(body)["campaign"]["id"] == "alpha" and "step" not in json.loads(body)
+    for query in ("", "?campaign=x", "?campaign=.."):
+        assert ask(port, f"/api/state{query}")[0].status == 404
+
+
 def test_one_question(port, campaign):
     folder = campaign.dir / "logs/b1-answers"
     folder.mkdir()

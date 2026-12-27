@@ -1,7 +1,7 @@
 # Live page of the campaigns
 
-A web page that shows the campaign that runs on the rig: <http://mac-studio:4003/>. It shows the route of the steps, the
-requests in the engine, the speeds, the memory and the results of the step. It replays a finished step too.
+A web page that shows the campaign that runs on the rig: <http://mac-studio:4003/>. It shows the steps, the
+requests in the engine, the speeds, the memory and the results of the step. It also plays the recording of a finished step.
 
 The page needs no key on the local network and on the tailnet. People outside of them open it with [a link of their own](#share-the-page).
 It only reads: it starts nothing and stops nothing.
@@ -12,7 +12,23 @@ opened there shows a warning and does not animate, but the browser still draws i
 ## What it shows
 
 - **Now:** the page opens the campaign that runs. The menu at the top right opens another campaign.
-- **Replay:** a finished step of the route is a link when its data is on the rig. The replay runs at 10, 30 or 120 times the real speed.
+- **The band at the top** stays on the screen. It is green for "Live" and dark for "Recording of <date>". When nothing runs, or the data
+  stops, it is plain. "Go to live" shows only when a campaign runs.
+- **The cards of the steps** are in the order of the queue. A phase with more than one step has a small button for each step. A card with
+  a play sign and a full border opens a recording:
+
+  | Card | Meaning | A click |
+  |---|---|---|
+  | green, "Live" | the step that runs | goes back to live, during a recording |
+  | play sign, "Recording" and the duration | a finished step whose data is on the rig | opens the recording |
+  | dark, "You are watching" | the recording on the page | nothing |
+  | gray, "No recording" | a finished step with no data on the rig | nothing |
+  | dashed, "Not started" | a step that waits | nothing |
+
+- **"Live and recordings"**, below the charts, is a list of only what a click can open: the live step, then the recordings with their date,
+  the newest first.
+- **Recording:** it plays at 10, 30 or 120 times the real speed. During a recording, the page asks for the state of the campaign each
+  15 s, so the cards show when the live step ends or another one starts.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
   samples stop, the movement stops, and the page says for how long.
 - **Questions:** a quality test has a list of its questions: the one that the model answers now, the next one, and each answer with
@@ -22,7 +38,7 @@ opened there shows a warning and does not animate, but the browser still draws i
   the answer while the model writes them, about 2 s late. The part of the question that the model has read gets a blue mark, and new
   thinking is orange and turns gray. "Pause to read" stops the text and opens all of it, and "Follow again" goes back to now. A page that opens in
   the middle of a question gets the last 20,000 characters. With Splash, an open dot is a token of the thinking and a full dot is
-  a token of the answer. The replay has no live text.
+  a token of the answer. A recording has no live text.
 - **The light beside "Live":** a green ring leaves it while the campaign runs and new data comes. It is gray and does not move when the
   connection is lost or the samples stop. It does not move when the system of the reader asks for less motion, nor on the Mac Studio.
 - **State of a question:** a green check is a right answer, a red cross is a wrong one, and a light that blinks is the question that the
@@ -140,6 +156,7 @@ To update Temml, copy `dist/temml.min.js` and `LICENSE` from the npm package, an
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
 | `/api/steps` | the campaigns, and their steps that have data |
+| `/api/state?campaign=<id>` | `{now, campaigns, campaign}`: the state of the campaign now, for a page that shows a recording |
 | `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step |
 | `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error}`: the texts of one question of a quality test. The page asks for them when a person opens the question |
 
