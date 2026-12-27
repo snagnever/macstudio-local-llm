@@ -91,8 +91,9 @@ GPQA 37,9 + 44,4 min em duas partes, LiveCodeBench 55,8 min, mais 26,1 min do sm
 - **A página ao vivo** leu os arquivos da campanha durante a parte 2 do GPQA e o LiveCodeBench. Ela não envia requisições
   ao modelo. Um teste de velocidade de outra sessão usou o driver só depois do fim da fila e da devolução do rig.
 - **Nenhuma linha falhou** e nenhuma rodou duas vezes. O disco ficou em 1114 GB livres e o swap não cresceu.
-- **Devolução do rig:** `rig release`, `flashnext-concise` carregado pelo painel na porta 8585 como processo 53965, com
-  um pedido curto de teste respondido.
+- **Devolução do rig:** `rig release` às 16:35, `flashnext-concise` carregado pelo painel na porta 8585 como processo
+  53965, com um pedido curto de teste respondido. Depois disso, e fora desta campanha, outra sessão trocou o modelo com o
+  sim do usuário para um teste de oMLX e recarregou o driver às 17:19: o processo atual é 59623.
 
 Arquivos: `results/decision.md` e `results/decision.json` (as regras aplicadas), `results/s192-humaneval.jsonl`,
 `results/s192-gpqa.jsonl`, `results/s192-livecodebench.jsonl` (uma linha por questão, com a resposta) e
