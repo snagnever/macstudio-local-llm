@@ -1,0 +1,19 @@
+# Part C, the Qwen4 slots with no speed record, on the Splash version of the slots.
+cqw qw1c-32768-1 bash scripts/run-arm.sh qw1c 1.8.2 speed 32768 1
+cqw qw1c-32768-2 bash scripts/run-arm.sh qw1c 1.8.2 speed 32768 2
+cqw qw1c-32768-3 bash scripts/run-arm.sh qw1c 1.8.2 speed 32768 3
+cqw qw1c-131072-1 bash scripts/run-arm.sh qw1c 1.8.2 speed 131072 1
+cqw qw1c-131072-2 bash scripts/run-arm.sh qw1c 1.8.2 speed 131072 2
+cqw qw1c-131072-3 bash scripts/run-arm.sh qw1c 1.8.2 speed 131072 3
+cqw qw1c-262144-1 bash scripts/run-arm.sh qw1c 1.8.2 speed 262144 1
+cqw qw1c-262144-2 bash scripts/run-arm.sh qw1c 1.8.2 speed 262144 2
+cqw qw1c-262144-3 bash scripts/run-arm.sh qw1c 1.8.2 speed 262144 3
+cqw qw3uc-32768-1 bash scripts/run-arm.sh qw3uc 1.8.2 speed 32768 1
+cqw qw3uc-32768-2 bash scripts/run-arm.sh qw3uc 1.8.2 speed 32768 2
+cqw qw3uc-32768-3 bash scripts/run-arm.sh qw3uc 1.8.2 speed 32768 3
+cqw qw3uc-131072-1 bash scripts/run-arm.sh qw3uc 1.8.2 speed 131072 1
+cqw qw3uc-131072-2 bash scripts/run-arm.sh qw3uc 1.8.2 speed 131072 2
+cqw qw3uc-131072-3 bash scripts/run-arm.sh qw3uc 1.8.2 speed 131072 3
+cqw qw3uc-262144-1 bash scripts/run-arm.sh qw3uc 1.8.2 speed 262144 1
+cqw qw3uc-262144-2 bash scripts/run-arm.sh qw3uc 1.8.2 speed 262144 2
+cqw qw3uc-262144-3 bash scripts/run-arm.sh qw3uc 1.8.2 speed 262144 3

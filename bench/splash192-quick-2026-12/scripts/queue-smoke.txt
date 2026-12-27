@@ -1,0 +1,2 @@
+# Step 1: the first start of Splash 1.9.2. Then run decide.py smoke before the next queue.
+smoke fn1c-s192 bash scripts/run-arm.sh fn1c 1.9.2 speed 32768 0

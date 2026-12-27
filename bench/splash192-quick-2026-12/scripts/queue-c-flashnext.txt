@@ -1,0 +1,10 @@
+# Part C, the Flash-Next slots with no speed record. "chosen" is the version that decide.py part-a wrote.
+cfn fn1c-32768-1 bash scripts/run-arm.sh fn1c chosen speed 32768 1
+cfn fn1c-32768-2 bash scripts/run-arm.sh fn1c chosen speed 32768 2
+cfn fn1c-32768-3 bash scripts/run-arm.sh fn1c chosen speed 32768 3
+cfn fn3uc-32768-1 bash scripts/run-arm.sh fn3uc chosen speed 32768 1
+cfn fn3uc-32768-2 bash scripts/run-arm.sh fn3uc chosen speed 32768 2
+cfn fn3uc-32768-3 bash scripts/run-arm.sh fn3uc chosen speed 32768 3
+cfn fn3uc-131072-1 bash scripts/run-arm.sh fn3uc chosen speed 131072 1
+cfn fn3uc-131072-2 bash scripts/run-arm.sh fn3uc chosen speed 131072 2
+cfn fn3uc-131072-3 bash scripts/run-arm.sh fn3uc chosen speed 131072 3

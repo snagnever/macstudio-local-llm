@@ -99,3 +99,20 @@ ideas:
   - bench/embed-anerun-2026-12/plan.md
   - https://github.com/mikolaj92/embeddinggemma-typed-decisions-coreml
   notes: Line 3 of embed-anerun-2026-12, moved here on 2026-12-26. It needs a defined task, a quality test and a plan with limits. The typed-decisions server runs on macOS 15 or newer. The decision models of ANERun need macOS 27.
+- id: qwen4-original-splash19
+  title: Speed of Qwen4 slot 0/o on Splash 1.8.2 and 1.9.x
+  track: runtime
+  topics:
+  - engine
+  - speed
+  created: '2026-12-26'
+  question: How fast is Qwen4-35B-A3B base UD-Q8_K_XL at 32K, 128K and 256K on Splash 1.8.2, and does 1.9.x cut its cold time to the first token without a loss of decode speed?
+  models:
+  - qwen4-35b-a3b
+  runtimes:
+  - splash-1.8.2
+  - splash-1.9.2
+  references:
+  - bench/splash192-quick-2026-12/plan.md
+  - https://github.com/incoai/splash/issues/1371
+  notes: Part B of splash192-quick-2026-12, removed by the user on 2026-12-26 before any run. The slot has speed records only from Splash 1.7.8, at 32K and 128K. The plan of that campaign has the rules in its git history (commit c04a5520), and its scripts have the other two Qwen4 slots, so the arm is one more line in run-arm.sh.
