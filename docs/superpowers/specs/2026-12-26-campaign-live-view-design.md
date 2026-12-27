@@ -332,7 +332,7 @@ caminho de arquivo.
 
 ### Do `/status` do Splash para a página
 
-O serviço converte cada amostra para um formato sem relação com o motor. Campos lidos do Splash (schema 8):
+O serviço converte cada amostra para um formato sem relação com o motor. Campos lidos do Splash (schemas 8 e 9):
 
 | Dado da página | Origem |
 | --- | --- |
