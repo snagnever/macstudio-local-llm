@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Compare the speed of the same answers in three ways: whole, live text, and live text with the live page open.
 
-usage: ab.py --engine NAME --url http://127.0.0.1:PORT/v1 --model ID [--effort xhigh] [--blocks 12] [--tokens 1536]
+usage: ab.py --engine NAME --url http://127.0.0.1:PORT/v1 --model ID [--effort xhigh] [--blocks 24] [--tokens 1536] [--status]
 
 whole      bench2.py asks for a whole answer, as before
 live       bench2.py asks for a stream and writes its text to a file (LIVE_TEXT)
 page       live, and one browser has the live page of this checkout open. This script starts the page on port 4013 and waits for
            a connection: run `watch.sh` on another computer
 
-Each block has the same prompt in the three ways, in an order that changes. The temperature is 0, so the tokens are the same.
+Each block has the same prompt in the three ways, in an order that changes. The temperature is 0.
+--status reads the counters of Splash before and after each request: the decode cycles, their time and the drafted tokens.
 It uses the model server that runs, and starts and stops none. Each record goes to results/<engine>.jsonl.
 """
 import argparse
@@ -20,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 from pathlib import Path
 
 CAMPAIGN = Path(__file__).resolve().parents[1]
@@ -44,14 +46,22 @@ def connected() -> bool:
     return PORT in done.stdout
 
 
+def counters(url: str) -> dict:
+    with urllib.request.urlopen(url.replace("/v1", "/status"), timeout=10) as response:
+        metrics = json.loads(response.read())["metrics"]
+    gaps = metrics["decode_gap_ms"]
+    return {"cycles": gaps["samples"], "cycles_ms": gaps["total"], "drafted": metrics["drafted_tokens"], "decode_ms": metrics["decode_wall_ms"]}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--engine", required=True)
     parser.add_argument("--url", required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--effort", default="xhigh")
-    parser.add_argument("--blocks", type=int, default=12)
+    parser.add_argument("--blocks", type=int, default=24)
     parser.add_argument("--tokens", type=int, default=1536)
+    parser.add_argument("--status", action="store_true")
     args = parser.parse_args()
     os.environ["LMSTUDIO_URL"] = args.url
     os.environ.pop("LIVE_TEXT", None)
@@ -87,6 +97,7 @@ def main() -> int:
                             sys.exit("no browser came: run watch.sh on another computer")
                         time.sleep(.5)
                 bench2.LIVE_TEXT = None if way == "whole" else str(text)
+                before = counters(args.url) if args.status else {}
                 start = time.time()
                 r = bench2.api_call([{"role": "user", "content": PROMPTS[block % len(PROMPTS)]}], max_tokens=args.tokens, model=args.model,
                                     question=block + 1)
@@ -103,6 +114,8 @@ def main() -> int:
                        "reasoning_tokens": r["think_tokens"], "reasoning_chars": r["reasoning_chars"], "finish_reason": r["finish_reason"],
                        "answer_sha": hashlib.sha256(r["content"].encode()).hexdigest()[:12], "error": r["error"], "model": args.model,
                        "reasoning_effort": args.effort, "tools_commit": commit}
+                if args.status:
+                    row.update({name: round(value - before[name], 3) for name, value in counters(args.url).items()})
                 with out.open("a") as f:
                     f.write(json.dumps(row) + "\n")
                 print(f"{block + 1:>2} {way:<5} {r['comp_tokens']:>5} tokens {r['elapsed']:7.2f} s {r['tok_s']:6.1f} tok/s {r['error'] or ''}", flush=True)
