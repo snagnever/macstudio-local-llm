@@ -483,6 +483,7 @@ def load_livecodebench_questions(n, version="release_v6"):
             'question_num': i + 1,
             'dataset_idx': idx,
             'question_id': row.get('question_id', f'lcb_{idx}'),
+            'title': row.get('question_title'),
             'platform': row.get('platform', '?'),
             'difficulty': row.get('difficulty', '?'),
             'contest_date': row.get('contest_date', '?'),
@@ -849,6 +850,18 @@ def earlier_run(log_file, questions, max_tokens):
     return [row for row, _ in rows]
 
 
+def write_questions(path, questions):
+    """The texts of the questions, for the live page of the campaigns. The answers are in the .jsonl file beside it."""
+    def words(q, *keys):
+        return ', '.join(str(q[key]) for key in keys if q.get(key)) or None
+    rows = [{'question': q['question_num'], 'name': q.get('title') or q.get('entry_point'),
+             'detail': words(q, 'platform', 'difficulty', 'subject', 'type', 'level'),
+             'text': q['messages'][-1]['content']} for q in questions]
+    part = path.with_name(path.name + '.part')
+    part.write_text(json.dumps(rows, ensure_ascii=False, indent=1))
+    part.replace(path)
+
+
 def announce(log_file, total, done):
     """Tell the run index of the campaign where the answers are and how many there are. Outside a campaign it does nothing."""
     try:
@@ -918,6 +931,7 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
     print(f"{'='*110}")
     sys.stdout.flush()
 
+    write_questions(OUTPUT_DIR / f"{run_name}_questions.json", questions)
     start_time = time.time()
 
     with open(log_file, 'a' if earlier else 'w') as logf:

@@ -14,13 +14,17 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **Replay:** a finished step of the route is a link when its data is on the rig. The replay runs at 10, 30 or 120 times the real speed.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
   samples stop, the movement stops, and the page says for how long.
+- **Questions:** a quality test has a list of its questions: the one that the model answers now, the next one, and each answer with
+  its result, tokens and time. For a coding problem the list has the name and the level of the problem. Open a question to read it,
+  the answer and the grade. The answer that the model writes now has no text yet, and the test does not save the thinking.
 - **Small requests:** the page draws a request when its prompt has 2,000 tokens or its answer has 200. It only counts the others.
 
 It shows only the campaigns that write the [run index](../../bench/README.md#the-run-index), `logs/state.json`. Splash gives the
 progress of each request. For another engine, the page shows the steps, the memory and the results, and says that there is no live
 progress.
 
-It does not show the text of a prompt or of an answer, a file path, or a campaign without a run index.
+It shows the texts of a quality test, whose questions are public. It does not show the texts of other prompts and answers, a file
+path, or a campaign without a run index.
 
 ## Install
 
@@ -81,6 +85,7 @@ speed.
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
 | `/api/steps` | the campaigns, and their steps that have data |
 | `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step |
+| `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error}`: the texts of one question of a quality test. The page asks for them when a person opens the question |
 
 Every time is in epoch seconds.
 
@@ -90,7 +95,7 @@ campaigns = [{id, title, live, updated}]                  the newest first
 campaign  = {id, title, live, phases, steps, current}
 situation = {key, title, detail, since, until}
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
-             speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+             questions: [{question, name, detail}], speed: [[t, read, write]], memory: [[t, gb]], records, requests}
 request   = {id, lane, prompt, cached, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
@@ -107,6 +112,8 @@ update    = {now, campaigns?, campaign?, situation?, step?: {changed fields, add
 - The answers of a quality test come from the file `answers` of the index, which `bench2.py` names. Without it, they come from
   the newest file of `logs/<run>-answers/` ([example](../../bench/README.md#a-quality-test-that-can-be-interrupted)). In a
   record, `cut` says that the answer reached the token limit, and `correct` is null when no grade exists.
+- `questions` comes from `<name of the answers file>_questions.json`, which `bench2.py` writes beside the answers. Without it, the
+  list has the numbers and the results, but no names and no question texts.
 
 The addresses of the page are `#campaign=<id>` and `#replay=<id>/<step>`.
 

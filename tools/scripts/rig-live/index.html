@@ -83,6 +83,25 @@ th:first-child,td:first-child{padding-left:0}
 td.bad{color:var(--fail); font-weight:600}
 .none{color:var(--muted); padding:12px 0; margin:0}
 
+.question{border-bottom:1px solid var(--line)}
+#questions{margin-top:10px}
+.question summary{display:grid; grid-template-columns:3ch 11.5em minmax(0,1fr) auto auto; gap:2px 16px; align-items:baseline; padding:9px 0; cursor:pointer; list-style:none; font-size:.9rem; font-variant-numeric:tabular-nums}
+.question summary::-webkit-details-marker{display:none}
+.question summary:hover .name,.question[open] .name{text-decoration:underline; text-underline-offset:3px}
+.question .name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.question[open] .name{white-space:normal}
+.question .num,.question .detail,.question .cost{color:var(--ink-2)}
+.question.wait .state{color:var(--muted)}
+.question.now .state{font-weight:650}
+.question.now .state::before{content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--write); margin-right:7px; vertical-align:1px}
+.question.bad .state{color:var(--fail); font-weight:600}
+.texts{padding:4px 0 22px calc(3ch + 16px); max-width:88ch}
+.texts h3{font-size:.84rem; font-weight:500; color:var(--ink-2); margin:14px 0 4px}
+.texts pre{margin:0; font:inherit; font-size:.95rem; white-space:pre-wrap; overflow-wrap:anywhere}
+.texts.code pre{font:.84rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+.texts p{margin:14px 0 0; color:var(--ink-2); font-size:.9rem; overflow-wrap:anywhere}
+#rest>summary{padding:12px 0; cursor:pointer; color:var(--ink-2); font-size:.9rem}
+
 .bar{position:fixed; inset:auto 0 0 0; background:var(--surface); border-top:1px solid var(--line)}
 .bar>div{max-width:1180px; margin:0 auto; padding:10px 20px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; font-size:.86rem}
 .bar button{font:inherit; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; padding:5px 11px; cursor:pointer; min-height:34px}
@@ -100,6 +119,11 @@ td.bad{color:var(--fail); font-weight:600}
   .route{flex-direction:column; gap:16px; order:1; margin-top:40px}
   #data>.charts,#data>.charts~section{order:2}
   h1{margin-top:26px}
+  .question summary{grid-template-columns:3ch minmax(0,1fr) auto}
+  .question .name{grid-column:2/-1; grid-row:2; white-space:normal}
+  .question .detail{grid-column:2/-1; grid-row:3}
+  .question .detail:empty{display:none}
+  .texts{padding-left:0}
 }
 </style>
 </head>
@@ -126,9 +150,14 @@ td.bad{color:var(--fail); font-weight:600}
       <p class="sub" id="short"></p>
     </section>
     <section class="charts" id="charts" aria-label="Speed and memory of this step" hidden></section>
+    <section id="test" hidden>
+      <h2>Questions of this test</h2>
+      <p class="sub" id="score"></p>
+      <div id="questions"></div>
+      <details id="rest" hidden><summary id="more"></summary><div id="waiting"></div></details>
+    </section>
     <section id="measured" hidden>
       <h2>Measured in this step</h2>
-      <p class="sub" id="score" hidden></p>
       <div class="scroll" id="tables"></div>
       <p class="none" id="none"></p>
     </section>
@@ -220,10 +249,11 @@ const onLanes = t => {
 
 /* A quality test: the answers until this time. */
 function testAt(t) {
-  const rows = (store.data?.step?.records ?? []).filter(r => r.kind === 'question' && (!clock.replay || r.t == null || r.t <= t));
-  if (!rows.length) return null;
-  const count = value => rows.filter(r => r.correct === value).length, of = rows.at(-1).of;
-  return {done: rows.length, of, right: count(true), wrong: count(false), open: count(null),
+  const step = store.data?.step, all = (step?.records ?? []).filter(r => r.kind === 'question');
+  if (!all.length && !step?.questions.length) return null;
+  const rows = all.filter(r => !clock.replay || r.t == null || r.t <= t);
+  const count = value => rows.filter(r => r.correct === value).length, of = step.questions.length || all.at(-1).of;
+  return {rows, done: rows.length, of, right: count(true), wrong: count(false), open: count(null),
     text: `${fmt(rows.length)}${of ? ` of ${fmt(of)}` : ''} question${(of ?? rows.length) === 1 ? '' : 's'} answered`};
 }
 
@@ -408,27 +438,96 @@ function drawChart(c, t) {
 const NAMES = {cold: 'New prompt', identical: 'Same prompt again', append: 'Prompt plus a turn', middle_mutation: 'Change in the middle', tool_turn: 'Prompt plus a tool result'};
 const share = r => r.cached == null || !r.prompt ? '' : r.cached < 1024 ? 'none' : `${(100 * r.cached / r.prompt).toFixed(1)}%`;
 const TABLES = {
-  question: [['Question', r => fmt(r.question)], ['Result', r => (r.failed ? 'failed' : r.correct == null ? 'not graded' : r.correct ? 'right' : 'wrong') + (r.cut ? ', cut at the limit' : '')],
-    ['Answer tokens', r => fmt(r.output)], ['Time', r => r.time_s == null ? '' : span(r.time_s)], ['Writing speed', r => r.write_tps == null ? '' : `${fmt(r.write_tps)} tokens/s`]],
   probe: [['Test', r => NAMES[r.scenario] ?? r.scenario], ['Session', r => r.session], ['Prompt tokens', r => fmt(r.prompt)], ['From the cache', share],
     ['First token', r => r.failed ? 'failed' : secs(r.ttft_ms)], ['Answer tokens', r => fmt(r.output)], ['Writing speed', r => r.write_tps == null ? '' : `${fmt(r.write_tps)} tokens/s`]],
   tool: [['Session', r => r.session], ['Tool', r => r.tool ?? 'none'], ['Turn', r => fmt(r.turn)], ['Prompt tokens', r => fmt(r.prompt)], ['From the cache', share],
     ['Result', r => r.failed ? 'failed' : r.correct == null ? '' : r.correct ? 'right' : 'wrong']],
 };
 function drawTables(t) {
-  const {records, other_records} = store.data.step, shown = records.filter(r => !clock.replay || r.t == null || r.t <= t).reverse();
+  const {records, other_records} = store.data.step, shown = records.filter(r => r.kind !== 'question').filter(r => !clock.replay || r.t == null || r.t <= t).reverse();
   $('tables').replaceChildren(...Object.entries(TABLES).filter(([kind]) => shown.some(r => r.kind === kind)).map(([kind, columns]) =>
     el('table', {}, el('thead', {}, el('tr', {}, ...columns.map(c => el('th', {}, c[0])))),
       el('tbody', {}, ...shown.filter(r => r.kind === kind).map(r => el('tr', {}, ...columns.map(c => {
         const value = c[1](r) ?? '';
         return el('td', {class: /^(failed|wrong)/.test(value) ? 'bad' : null}, value);
       })))))));
-  const test = testAt(t);
-  $('score').hidden = !test;
-  if (test) text($('score'), `${test.text}: ${fmt(test.right)} right, ${fmt(test.wrong)} wrong${test.open ? `, ${fmt(test.open)} not graded` : ''}.`);
   const other = other_records ? `${fmt(other_records)} record${other_records > 1 ? 's' : ''} of another kind.` : '';
   text($('none'), shown.length ? other : other || 'No measurement has finished yet.');
   $('none').hidden = !$('none').textContent;
+  $('measured').hidden = !shown.length && !other && !!testAt(t);
+}
+
+/* The questions of a quality test. A row stays the same node, so an open question stays open when an answer comes. */
+const CODE = ['humaneval', 'livecodebench'];
+const rows = {key: null, nodes: new Map()};
+function questionRow(number) {
+  const parts = ['num', 'state', 'name', 'detail', 'cost'].map(name => el('span', {class: name}));
+  const body = el('div', {class: 'texts'}), node = el('details', {}, el('summary', {}, ...parts), body);
+  const row = {number, node, parts, body, result: null, seen: undefined};
+  node.ontoggle = () => openQuestion(row);
+  return row;
+}
+async function openQuestion(row) {
+  if (!row.node.open || row.seen === row.result) return;
+  const answered = row.seen = row.result, key = rows.key, [campaign, step] = key;
+  const failed = () => { row.seen = undefined; row.body.replaceChildren(el('p', {}, 'The text did not load. Close the question and open it again.')); };
+  let data;
+  try {
+    const response = await fetch(`/api/question?campaign=${encodeURIComponent(campaign)}&step=${encodeURIComponent(step)}&question=${row.number}`);
+    if (response.ok) data = await response.json();
+  } catch { /* below */ }
+  if (rows.key !== key || row.seen !== answered) return;  // another step, or the answer came in the meantime
+  if (!data) return failed();
+  const end = (name, value) => value ? `${name}: ${value}.` : '';
+  const facts = [end('Error', data.error), end('Expected', data.expected), end('Found in the answer', data.expected && data.extracted), end('Grade', data.reason)];
+  row.body.setAttribute('class', `texts${answered && CODE.includes(answered.test) || CODE.includes(rows.test) ? ' code' : ''}`);
+  row.body.replaceChildren(...[
+    answered && facts.some(Boolean) ? el('p', {}, facts.filter(Boolean).join(' ')) : null,
+    el('h3', {}, 'Question'), data.text ? el('pre', {}, data.text) : el('p', {}, 'This test did not save the texts of its questions.'),
+    ...(!answered ? row.now ? [el('p', {}, 'The model is writing the answer. Its text comes when it ends.')] : []
+      : [el('h3', {}, 'Answer'), data.answer ? el('pre', {}, data.answer) : el('p', {}, 'The answer has no text.')]),
+  ].filter(Boolean));
+}
+function place(root, nodes) {  // to move a node takes the focus away
+  if (nodes.length === root.children.length && nodes.every((node, i) => node === root.children[i])) return;
+  const active = document.activeElement;
+  root.replaceChildren(...nodes);
+  if (active && document.activeElement !== active && root.contains(active)) active.focus({preventScroll: true});
+}
+function drawQuestions(t) {
+  const test = testAt(t), {campaign, situation, step} = store.data;
+  $('test').hidden = !test;
+  if (!test) return;
+  text($('score'), `${test.text}: ${fmt(test.right)} right, ${fmt(test.wrong)} wrong${test.open ? `, ${fmt(test.open)} not graded` : ''}.`);
+  if (rows.key?.join() !== [campaign.id, step.id, step.started].join()) Object.assign(rows, {key: [campaign.id, step.id, step.started], nodes: new Map()});
+  rows.test = test.rows.at(-1)?.test ?? null;
+  const known = new Map(step.questions.map(q => [q.question, q])), done = new Map(test.rows.map(r => [r.question, r]));
+  const numbers = known.size ? [...known.keys()] : Array.from({length: test.of ?? 0}, (_, i) => i + 1);
+  const left = numbers.filter(n => !done.has(n));
+  const goes = clock.replay ? t < clock.end : step.ended == null && campaign.live && campaign.current === step.id;
+  const writes = goes && (clock.replay || ['measure', 'no_engine'].includes(situation?.key));
+  const first = left.slice(0, goes ? writes ? 2 : 1 : 0);
+  const node = number => {
+    if (!rows.nodes.has(number)) rows.nodes.set(number, questionRow(number));
+    const row = rows.nodes.get(number), r = done.get(number) ?? null, now = writes && number === first[0], q = known.get(number);
+    const state = r ? (r.failed ? 'Failed' : r.correct == null ? 'Not graded' : r.correct ? 'Right' : 'Wrong') + (r.cut ? ', cut at the limit' : '')
+      : now ? 'Answering now' : first.includes(number) ? 'Next' : goes ? 'Waiting' : 'No answer';
+    const cost = r ? [r.output == null ? '' : `${fmt(r.output)} tokens`, r.time_s == null ? '' : span(r.time_s)].filter(Boolean).join(', ') : '';
+    [String(number), state, q?.name ?? '', q?.detail ?? '', cost].forEach((value, i) => text(row.parts[i], value));
+    row.node.setAttribute('class', `question${now ? ' now' : r ? r.failed || r.correct === false ? ' bad' : '' : ' wait'}`);
+    if (row.result !== r || row.now !== now) {
+      if (row.now !== now && !r) row.seen = undefined;  // the words about the answer change
+      Object.assign(row, {result: r, now});
+      openQuestion(row);
+    }
+    return row.node;
+  };
+  const rest = left.slice(first.length);
+  place($('questions'), [...first, ...[...done.keys()].reverse()].map(node));
+  place($('waiting'), rest.map(node));
+  $('rest').hidden = !rest.length;
+  const one = rest.length === 1;
+  text($('more'), `${fmt(rest.length)} ${goes ? 'more ' : ''}question${one ? '' : 's'} ${goes ? one ? 'waits' : 'wait' : one ? 'has no answer' : 'have no answer'}`);
 }
 
 /* One picture. The slow parts are drawn only when something in them changed. */
@@ -451,7 +550,8 @@ function draw(force) {
     for (const id of ['charts', 'measured']) $(id).hidden = !step;
     if (!step) $('engine').hidden = true;
     drawRoute(t);
-    if (step) { for (const c of charts) drawChart(c, t); drawTables(t); }
+    if (step) { for (const c of charts) drawChart(c, t); drawTables(t); drawQuestions(t); }
+    else $('test').hidden = true;
   }
   if (clock.replay) {
     $('seek').value = t;

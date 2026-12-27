@@ -435,7 +435,27 @@ def files_of(campaign: Path, step: dict) -> dict[str, Path]:
             paths["answers"] = max(folder.glob("*.jsonl"), key=lambda path: path.stat().st_mtime, default=None)
         except OSError:
             pass
+    if paths["answers"]:  # bench2.py writes the texts of the questions beside the answers
+        texts = paths["answers"].with_name(f"{paths['answers'].stem}_questions.json")
+        paths["questions"] = texts if texts.is_file() else None
     return {key: path for key, path in paths.items() if path}
+
+
+def questions_of(path: Optional[Path]) -> list[dict]:
+    """The rows of a list of questions, or nothing when the file is not a list of them."""
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8")) if path else []
+    except (OSError, ValueError):
+        return []
+    good = isinstance(rows, list) and all(isinstance(row, dict) and number(row.get("question")) is not None for row in rows)
+    return rows if good else []
+
+
+def short(row: dict) -> dict:
+    """A question in the list of the page: its name, or the start of its text."""
+    name, detail = (" ".join(str(value or "").split()) for value in (row.get("name") or row.get("text"), row.get("detail")))
+    name, detail = (value if len(value) <= 120 else value[:119] + "…" for value in (name, detail))
+    return {"question": row["question"], "name": name, "detail": detail}
 
 
 class Step:
@@ -444,6 +464,7 @@ class Step:
     def __init__(self, campaign: Path, step: dict):
         self.key, paths = self.key_of(campaign, step), files_of(campaign, step)
         self.answers = "answers" in paths
+        self.questions = [short(row) for row in questions_of(paths.pop("questions", None))]
         if self.answers:
             paths["records"] = paths.pop("answers")
         self.tails = {name: Tail(path, sample_of if name == "engine_status" else dict) for name, path in paths.items()}
@@ -504,7 +525,8 @@ class Step:
         return {"id": step["id"], "title": step.get("title") or step["id"], "model_id": model_of(step.get("model_id")),
                 "started": step.get("started"), "ended": step.get("ended"), "estimate_s": estimate(document, step),
                 "interval_s": self.engine.interval_s, "engine": self.engine.live, "more_requests": self.engine.more_requests,
-                "short_requests": self.engine.short_requests, "other_records": self.other}
+                "short_requests": self.engine.short_requests, "other_records": self.other,
+                "questions": self.questions}
 
     def lists(self) -> dict:
         return {"speed": self.engine.speed, "memory": self.memory, "records": self.records}
@@ -602,6 +624,25 @@ def steps() -> list[dict]:
                      for s in document["steps"] if any(path.is_file() for path in files_of(folder, s).values())]
         found.append({"id": document.get("campaign"), "title": document.get("title"), "steps": with_data})
     return found
+
+
+def question(campaign: Optional[str], step_id: Optional[str], wanted: int) -> Optional[dict]:
+    """The texts of one question of a quality test and of its answer, or None when the step does not have it."""
+    for folder, document in Registry().load():
+        step = next((s for s in document["steps"] if s["id"] == step_id), None)
+        if document.get("campaign") != campaign or step is None:
+            continue
+        paths = files_of(folder, step)
+        asked = next((row for row in questions_of(paths.get("questions")) if row["question"] == wanted), None)
+        rows = Tail(paths["answers"]).read()[1] if "answers" in paths else []
+        row = next((row for row in reversed(rows) if row.get("question_num") == wanted), None)
+        if asked is None and row is None:
+            return None
+        texts = {"text": (asked or {}).get("text"), **{name: (row or {}).get(key) for name, key in (
+            ("answer", "raw_response"), ("expected", "expected_answer"), ("extracted", "extracted_answer"),
+            ("reason", "grade_reason"), ("error", "error"))}}
+        return {"question": wanted, **{name: None if value is None else str(value) for name, value in texts.items()}}
+    return None
 
 
 def replay(campaign: Optional[str], step_id: Optional[str]) -> Optional[dict]:

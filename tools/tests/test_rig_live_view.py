@@ -226,6 +226,54 @@ def test_answers_outside_the_campaign_are_not_read(campaign, run):
     assert reader.View().snapshot()["step"]["records"] == []
 
 
+def questions(campaign, count=4, name="b1", **fields):
+    path = campaign.dir / f"logs/{name}-answers/gpqa_questions.json"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps([{"question": n, "name": None, "detail": "hard", "text": f"What  is\n{n}? " + "x" * 200, **fields}
+                                for n in range(1, count + 1)]))
+
+
+def test_the_questions_of_a_test(campaign):
+    campaign.step(run="b1", started=time.time())
+    view = reader.View()
+    answers(campaign, 1)
+    assert view.poll()[1]["step"]["questions"] == []
+    questions(campaign)  # also when the file comes later
+    kind, data = view.poll()
+    found = data["step"]["questions"]
+    assert kind == "snapshot" and len(found) == 4 and set(found[0]) == {"question", "name", "detail"}
+    assert found[0]["name"].startswith("What is 1? xxx") and len(found[0]["name"]) == 120 and found[0]["name"].endswith("…") and found[0]["detail"] == "hard"
+    answers(campaign, 2)
+    assert "questions" not in view.poll()[1]["step"]["fields"]  # they go one time
+
+
+@pytest.mark.parametrize("text", ["", "{}", "[1, {}]", '[{"question": "x"}]'])
+def test_a_broken_list_of_questions_is_ignored(campaign, text):
+    campaign.step(run="b1")
+    answers(campaign, 1)
+    (campaign.dir / "logs/b1-answers/gpqa_questions.json").write_text(text)
+    step = reader.View().snapshot()["step"]
+    assert step["questions"] == [] and len(step["records"]) == 1
+
+
+def test_one_question_with_its_answer(campaign):
+    campaign.step(run="b1")
+    answers(campaign, 1)
+    questions(campaign, name="b1")
+    found = reader.question("alpha", "b1", 1)
+    assert found["text"].startswith("What  is\n1?") and found["answer"] == "SECRET" and found["question"] == 1
+    assert set(found) == {"question", "text", "answer", "expected", "extracted", "reason", "error"}
+    assert reader.question("alpha", "b1", 3)["answer"] is None
+    assert reader.question("alpha", "b1", 9) is reader.question("alpha", "x", 1) is reader.question("beta", "b1", 1) is None
+
+
+def test_an_answer_without_the_list_of_questions(campaign):
+    campaign.step(run="b1")
+    answers(campaign, 1)
+    found = reader.question("alpha", "b1", 1)
+    assert (found["text"], found["answer"]) == (None, "SECRET")
+
+
 def test_a_step_with_only_answers_has_a_replay(campaign):
     campaign.step(files={"answers": answers(campaign, 1)})
     campaign.state.end_step("b1", 0)

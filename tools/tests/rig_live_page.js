@@ -56,15 +56,63 @@ const visit = async hash => { location.hash = hash; listeners.hashchange(); awai
 const shown = more => ({say: $('say').textContent, sub: $('sub').textContent, mode: $('mode').textContent,
   lost: document.body.names.has('lost'), sources: sources.length, errors, ...more});
 
+/* A quality test with 6 questions and 3 answers. */
+function quality() {
+  const test = copy(live), row = {kind: 'question', test: 'livecodebench', of: 6, prompt: 200, output: 900, time_s: 8, write_tps: 118, cached: null};
+  test.step.records = [[1, true], [2, false], [3, null]].map(([question, correct]) => ({...row, question, correct, t: wall - 90 + question, cut: question === 2, failed: false}));
+  test.step.questions = [1, 2, 3, 4, 5, 6].map(question => ({question, name: `Problem ${question}`, detail: 'leetcode, hard'}));
+  test.campaign.steps[0].parts_total = null;
+  return test;
+}
+const listed = (root = $('questions')) => root.children.map(row => row.children[0].children.map(part => part.textContent));
+
 const SCENARIOS = {
   async a_test() {
-    const test = copy(live), row = {kind: 'question', test: 'gpqa', of: 50, prompt: 200, output: 900, time_s: 8, write_tps: 118, cached: null};
-    test.step.records = [[1, true], [2, false], [3, null]].map(([question, correct]) => ({...row, question, correct, t: wall - 90 + question, cut: question === 2, failed: false}));
-    test.campaign.steps[0].parts_total = null;
+    const test = quality();
     sources[0].send('snapshot', test); await run(3);
-    const table = $('tables').children[0], texts = node => node.children.map(cell => cell.children[0]);
-    return shown({head: texts(table.children[0].children[0]), rows: table.children[1].children.map(texts),
-      score: $('score').textContent, bar: $('route').children[0].children[1].children[0].children[0].children[1].style.width});
+    const first = {list: listed(), waiting: listed($('waiting')), more: $('more').textContent, score: $('score').textContent, measured: $('measured').hidden,
+      bar: $('route').children[0].children[1].children[0].children[0].children[1].style.width, sub: $('sub').textContent};
+    const row = $('questions').children[0];
+    sources[0].send('update', {step: {fields: {}, requests: [], add: {speed: [], memory: [], records: [{...test.step.records[0], question: 4, correct: true}]}}});
+    await run(1);
+    return shown({...first, after: listed(), same: $('questions').children.includes(row)});
+  },
+  async an_open_question() {
+    const test = quality();
+    sources[0].send('snapshot', test); await run(1);
+    const now = $('questions').children[0], old = $('questions').children[2], get = () => asked.filter(a => a.url.startsWith('/api/question'));
+    old.open = true; old.ontoggle(); now.open = true; now.ontoggle(); await run(1);
+    const urls = get().map(a => a.url), data = {expected: null, extracted: null, reason: null, error: null};
+    get()[0].answer({...data, question: 3, text: 'Is <b>3</b> odd?', answer: 'Yes', reason: 'pass'});
+    get()[1].answer({...data, question: 4, text: 'Is 4 odd?', answer: null}); await run(1);
+    const texts = node => node.children.at(-1).children.map(part => part.children?.[0] ?? part);
+    const before = [texts(old), texts(now)];
+    sources[0].send('update', {step: {fields: {}, requests: [], add: {speed: [], memory: [], records: [{...test.step.records[0], question: 4, correct: false}]}}});
+    await run(1);
+    get()[2].answer({...data, question: 4, text: 'Is 4 odd?', answer: 'Yes', expected: 'No', extracted: 'Yes'}); await run(1);
+    return shown({urls, before, after: texts(now), asked: get().length});
+  },
+  async a_text_that_failed() {
+    sources[0].send('snapshot', quality()); await run(1);
+    const row = $('questions').children[0], get = () => asked.filter(a => a.url.startsWith('/api/question'));
+    row.open = true; row.ontoggle(); await run(1);
+    get()[0].answer(null); await run(1);
+    const failed = row.children.at(-1).children[0].children[0];
+    row.open = false; row.ontoggle(); row.open = true; row.ontoggle(); await run(1);
+    return shown({failed, asked: get().length});
+  },
+  async an_older_test() {  // no list of questions: only their count is known
+    const test = quality();
+    test.step.questions = [];
+    sources[0].send('snapshot', test); await run(1);
+    return shown({list: listed(), waiting: listed($('waiting')).length});
+  },
+  async an_ended_test() {
+    const test = quality();
+    Object.assign(test.step, {ended: wall - 1});
+    test.campaign.current = null;
+    sources[0].send('snapshot', test); await run(1);
+    return shown({list: listed(), more: $('more').textContent});
   },
   async ended_step() {  // the step ended with a request still open, and its end is after the last sample
     const last = Math.max(...live.step.speed.map(p => p[0])), ended = copy(live), request = ended.step.requests.at(-1);
