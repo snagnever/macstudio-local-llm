@@ -32,6 +32,14 @@ a{color:inherit}
 body.replay .wrap{padding-bottom:130px}
 .top{display:flex; flex-wrap:wrap; gap:6px 20px; justify-content:space-between; align-items:center; font-size:.9rem; color:var(--ink-2)}
 .top b{color:var(--ink); font-weight:600}
+/* The light beside "Live": a ring leaves it while the page has its connection and new data. If not, it is gray and does not move. */
+#mode.live{position:relative; margin-left:8px; padding-left:16px; color:var(--ink)}
+#mode.live::before,#mode.live::after{content:""; position:absolute; left:0; top:50%; width:8px; height:8px; margin-top:-4px; border-radius:50%; background:var(--right)}
+#mode.live::after{animation:pulse 2s ease-out infinite}
+@keyframes pulse{from{transform:scale(1); opacity:.7} 70%,to{transform:scale(2.8); opacity:0}}
+body.lost #mode.live,#mode.quiet.live{color:var(--muted)}
+body.lost #mode.live::before,#mode.quiet.live::before{background:var(--station)}
+body.lost #mode.live::after,#mode.quiet.live::after,body.local #mode.live::after{content:none}
 select{font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:5px 8px; max-width:100%; min-height:34px}
 h1{font-size:clamp(2rem,5.4vw,3.6rem); line-height:1.05; letter-spacing:-.035em; font-weight:650; margin:38px 0 10px; text-wrap:balance; min-height:1.05em}
 .sub{margin:0; color:var(--ink-2); max-width:72ch}
@@ -184,7 +192,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 .bar input{flex:1 1 200px; accent-color:var(--ink); min-width:120px}
 .bar output{min-width:104px; font-variant-numeric:tabular-nums}
 :focus-visible{outline:2px solid var(--read); outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important; animation:none!important}}
 @media (max-width:760px){
   .wrap{padding:14px 16px 60px}
   body.replay .wrap{padding-bottom:190px}
@@ -706,6 +714,7 @@ function draw(force) {
   const second = Math.floor(clock.replay ? t : clock.now()), same = !force && drawn.t === t && drawn.revision === revision;
   if (same && drawn.second === second) return;
   const [title, sub] = words(t, lanes);
+  $('mode').classList.toggle('quiet', data.situation?.key === 'no_data');
   if (!document.body.classList.contains('lost')) { text($('say'), title); text($('sub'), sub); document.title = `${title} | Rig live`; }
   if (same) { drawn.second = second; return; }
   const count = step ? step.speed.findLastIndex(p => p[0] <= t) + step.memory.findLastIndex(p => p[0] <= t) : 0;
@@ -763,7 +772,7 @@ async function startReplay(campaign, step, mine) {
   clock.t = clock.start;
   $('seek').min = clock.start; $('seek').max = clock.end;
   found(); store.put(data); more();
-  text($('mode'), `Replay of ${day(clock.start)}`);
+  mode(`Replay of ${day(clock.start)}`);
   setPlaying(true);
 }
 
@@ -781,6 +790,7 @@ function go() {
   scrollTo(0, 0);
   if (clock.replay) startReplay(campaign, step, visit); else connect(kind ? campaign : null);
 }
+function mode(words, live) { text($('mode'), words); $('mode').classList.toggle('live', !!live); }
 function lost(title, sub) { document.body.classList.add('lost'); text($('say'), title); text($('sub'), sub); document.title = `${title} | Rig live`; }
 function found() { document.body.classList.remove('lost'); }
 
@@ -812,7 +822,7 @@ function listen() {  // a connection can die with no error, for example when the
 }
 function more() {  // what a new campaign or a new step changes around the data
   const {campaign, campaigns, local, step} = store.data;
-  if (!clock.replay) text($('mode'), campaign?.live ? 'Live' : campaign ? 'Not running' : '');
+  if (!clock.replay) mode(campaign?.live ? 'Live' : campaign ? 'Not running' : '', campaign?.live);
   $('note').hidden = !local;
   document.body.classList.toggle('local', !!local);
   if (local) text($('note'), 'This browser runs on the rig, so the page does not animate: the animation would use the GPU that a campaign measures.');

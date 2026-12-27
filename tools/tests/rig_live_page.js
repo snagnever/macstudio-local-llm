@@ -43,7 +43,7 @@ async function run(seconds, step = 250) {  // time passes, with a frame each `st
   }
 }
 const visit = async hash => { location.hash = hash; listeners.hashchange(); await settle(); };
-const shown = more => ({say: $('say').textContent, sub: $('sub').textContent, mode: $('mode').textContent,
+const shown = more => ({say: $('say').textContent, sub: $('sub').textContent, mode: $('mode').textContent, pulse: $('mode').names.has('live'),
   lost: document.body.names.has('lost'), sources: sources.length, errors, ...more});
 
 /* A quality test with 6 questions and 3 answers. */
@@ -298,6 +298,20 @@ const SCENARIOS = {
   async the_campaign_is_gone() {
     sources[0].send('snapshot', {...live, campaign: null, step: null, campaigns: [{...live.campaigns[0], id: 'beta'}]}); await run(1);
     return shown({hidden: $('pick').hidden});
+  },
+  async the_pulse() {  // live, then a replay, then live again, then a campaign that ended
+    sources[0].send('snapshot', live); await run(1);
+    const first = shown();
+    await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);
+    const old = shown();
+    await visit(''); sources.at(-1).send('snapshot', live); await run(1);
+    const back = shown();
+    sources.at(-1).send('update', {campaign: {...live.campaign, live: false}}); await run(1);
+    const ended = shown();
+    sources.at(-1).send('snapshot', {...live, situation: {...live.situation, key: 'no_data'}}); await run(1);
+    const quiet = $('mode').names.has('quiet');
+    sources.at(-1).send('snapshot', live); await run(1);
+    return {first, old, back, ended, quiet, again: !$('mode').names.has('quiet')};
   },
   async dead_queue() {
     sources[0].send('snapshot', {...live, situation: {key: 'dead', title: 'The queue ended without closing', detail: '', since: wall - 9000}});

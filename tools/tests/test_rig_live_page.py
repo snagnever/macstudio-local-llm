@@ -68,6 +68,13 @@ def test_the_menu_shows_when_the_chosen_campaign_is_gone(page):
     assert not page("the_campaign_is_gone")["hidden"]
 
 
+def test_the_light_beside_live(page):
+    found = page("the_pulse")
+    assert found["first"]["pulse"] and found["back"]["pulse"]
+    assert not found["old"]["pulse"] and found["ended"]["mode"] == "Not running" and not found["ended"]["pulse"]
+    assert found["quiet"] and found["again"]
+
+
 def test_a_dead_queue_does_not_count_the_time_of_its_step(page):
     found = page("dead_queue")
     assert found["sub"].startswith("Since ") and " in" not in found["sub"].split("Since ")[0]

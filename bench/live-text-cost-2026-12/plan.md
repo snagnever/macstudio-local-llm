@@ -39,6 +39,9 @@ different texts, because the engine drafts tokens, and the time for each token m
 above. The second run has 24 blocks and the counters of the engine (`--status`): the time of one decode cycle, which the text changes less. The rule
 did not change, and it still uses the time for each token.
 
+For oMLX, `omlx_cycles.py` adds the same two measures from the log of the server. This was decided after the first 9 requests of that run and before
+`compare.py` ran. The rule is the same.
+
 ## Run
 
 ```bash
@@ -46,5 +49,6 @@ bench/live-text-cost-2026-12/scripts/watch.sh                 # on the MacBook, 
 PY=~/LocalProjects/local-llms/tools/local-llm-bench-m4-32gb/.venv/bin/python
 $PY bench/live-text-cost-2026-12/scripts/ab.py --engine splash --url http://127.0.0.1:<port>/v1 --model flashnext-concise --status
 $PY bench/live-text-cost-2026-12/scripts/ab.py --engine omlx --url http://127.0.0.1:<port>/v1 --model nemochonk-concise --effort high
+python3 bench/live-text-cost-2026-12/scripts/omlx_cycles.py ~/.cache/local-llms/nemochonk-omlx/logs/server.log bench/live-text-cost-2026-12/results/omlx.jsonl
 python3 bench/live-text-cost-2026-12/scripts/compare.py bench/live-text-cost-2026-12/results/*.jsonl
 ```

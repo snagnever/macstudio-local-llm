@@ -22,6 +22,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   thinking is orange and turns gray. "Pause to read" stops the text and opens all of it, and "Follow again" goes back to now. A page that opens in
   the middle of a question gets the last 20,000 characters. With Splash, an open dot is a token of the thinking and a full dot is
   a token of the answer. The replay has no live text.
+- **The light beside "Live":** a green ring leaves it while the campaign runs and new data comes. It is gray and does not move when the
+  connection is lost or the samples stop. It does not move when the system of the reader asks for less motion, nor on the Mac Studio.
 - **State of a question:** a green check is a right answer, a red cross is a wrong one, and a light that blinks is the question that the
   model answers now. The other states have a word at the right of the row. The light does not blink when the system of the reader
   asks for less motion, nor on the Mac Studio. "Wrong" above the list shows only the wrong answers and the answers that failed.
