@@ -98,8 +98,21 @@ With `with_server.py --live-text`, the live page also shows the text of each ans
 for a streamed answer and writes its text to `logs/<name>-text.jsonl` ([format](probe/live_text.py)). The answer, its grade and its record are the
 same as without it, and the record has `live_text: true`. A file that cannot be written does not stop the test.
 
-- **It is off by default.** Do not use it in a campaign that measures speed. The test on Splash 1.9.2 and
-  oMLX 0.8.8 [found no loss of speed](../../bench/live-text-cost-2026-12/results/summary.md), but its noise is near 2%. Use it in a quality test.
+```bash
+python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$NAME" --port 8591 --live-text --run "$RUN" -- "${SERVER[@]}"
+```
+
+- **You can use it in a quality test.** It is off by default, so the campaign must ask for it. Give all the arms of a comparison the same setting.
+- **Do not use it in a campaign that measures speed.** A difference of 1% to 2% can confuse the comparison.
+- **Its effect on speed:** [live-text-cost-2026-12](../../bench/live-text-cost-2026-12/results/summary.md) found no loss. The time for each token,
+  over that of whole answers, is within noise on the two engines:
+
+  | Engine | Ratio (95% interval) | Rule of the campaign: upper limit below 1.02 |
+  |---|---|---|
+  | Splash 1.9.2, Flash-Next Swift 1.5, effort `xhigh` | 0.997 (0.970 to 1.022) | does not pass: it cannot be the default |
+  | oMLX 0.8.8, NemoChonk Concise v1, effort `high` | 0.997 (0.983 to 1.012) | passes |
+
+- **Not measured:** answers longer than 1,536 tokens, parallel requests and other engines.
 - The file has the thinking, which `bench2.py` does not save. It stays in `logs/`, so git does not track it.
 - Another script of a campaign can use it: the path is in `LIVE_TEXT`, and `live_text.ask()` sends one request.
 

@@ -37,6 +37,7 @@ the sampling that the maker recommends: without the flags, `bench2.py` uses temp
 | Go on after an interruption | `--resume` | always |
 | Time limit of a request | `BENCH_TIMEOUT` in the environment, in seconds (default 1800) | 600 s |
 | Folder of the results | `--out-dir` | `--out-dir` |
+| Text of the answers while they come | `LIVE_TEXT=<file>` in the environment; `with_server.py --live-text` sets it ([use and limits](../bench/README.md#the-live-text-of-the-answers)) | no |
 | Other | `--lcb-version`, `--no-sandbox` | `--force` (run finished cases again), `--no-cooldown`, `--run-prefix` |
 
 **Output.** Each run writes `<test>_<model>_<time>.jsonl`, one line per question with the full answer, and
