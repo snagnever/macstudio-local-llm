@@ -98,8 +98,8 @@ With `with_server.py --live-text`, the live page also shows the text of each ans
 for a streamed answer and writes its text to `logs/<name>-text.jsonl` ([format](probe/live_text.py)). The answer, its grade and its record are the
 same as without it, and the record has `live_text: true`. A file that cannot be written does not stop the test.
 
-- **It is off by default.** Do not use it in a campaign that measures speed. On Splash 1.9.2 the test
-  [found no loss of speed](../../bench/live-text-cost-2026-12/results/summary.md), but it cannot exclude 2%. The cost on oMLX is not measured.
+- **It is off by default.** Do not use it in a campaign that measures speed. The test on Splash 1.9.2 and
+  oMLX 0.8.8 [found no loss of speed](../../bench/live-text-cost-2026-12/results/summary.md), but its noise is near 2%. Use it in a quality test.
 - The file has the thinking, which `bench2.py` does not save. It stays in `logs/`, so git does not track it.
 - Another script of a campaign can use it: the path is in `LIVE_TEXT`, and `live_text.ask()` sends one request.
 

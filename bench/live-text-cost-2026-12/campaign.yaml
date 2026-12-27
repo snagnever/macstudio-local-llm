@@ -1,18 +1,20 @@
 id: live-text-cost-2026-12
 title: Cost of the live text of the answers on the speed
-status: blocked
+status: done
 track: runtime
 topics:
 - speed
 - test-method
 created: '2026-12-27'
 started: '2026-12-27'
-finished: null
+finished: '2026-12-27'
+compute_hours: 0.56
+tokens_out: 225952
+tokens_in: 9030
 question: Does bench2.py lose speed when it asks for a streamed answer and writes its text to a file for the live page, on Splash 1.9.2 with Flash-Next Swift 1.5 and on oMLX 0.8.8 with NemoChonk Concise?
-verdict: ''
-waiting_for:
-- user
-next_step: 'Approve the change of model for the oMLX part: stop flashnext-concise, load nemochonk-concise, run ab.py, and load flashnext-concise again.'
+verdict: 'No loss of speed was found: the time for each token with the live text is 0.997 of that of whole answers on Splash 1.9.2 (95% 0.970 to 1.022) and on oMLX 0.8.8 (0.983 to 1.012). By the rule (upper limit below 1.02), it can be the default of quality tests on oMLX and stays off by default on Splash.'
+waiting_for: []
+next_step: null
 models:
 - qwen3.8-flash-next
 - swift-1.5-flash-next
@@ -21,7 +23,17 @@ runtimes:
 - splash-1.9.2
 - omlx-0.8.8
 machine: rig
-metrics: []
+metrics:
+- name: live text time per token ratio
+  value: 0.997
+  unit: x
+  context: 'Splash 1.9.2, Flash-Next Swift 1.5, effort xhigh, over whole answers, 95% 0.970 to 1.022'
+  one_off: true
+- name: live text time per token ratio
+  value: 0.997
+  unit: x
+  context: 'oMLX 0.8.8, NemoChonk Concise v1, effort high, over whole answers, 95% 0.983 to 1.012'
+  one_off: true
 links:
   plans:
   - plan.md
@@ -34,4 +46,4 @@ links:
 depends_on: []
 superseded_by: null
 parts: []
-notes: 'The Splash part ran on 2026-12-27: live text over whole answers 0.997 (95% 0.970 to 1.022) in the time for each token, so the rule (below 1.02) keeps it off by default. The oMLX part did not run.'
+notes: 'The two verdicts differ because of the noise: the ratio is the same on the two engines. The option stays a choice of each campaign (with_server.py --live-text). Long answers and parallel requests were not measured.'
