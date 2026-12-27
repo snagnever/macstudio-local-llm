@@ -1,9 +1,14 @@
 import json
+import os
+import shlex
 import signal
+import subprocess
+import sys
 import time
 
 import pytest
 
+import run_queue
 from conftest import TOOLS
 
 
@@ -29,7 +34,7 @@ def queue(rig):
     return Queue()
 
 
-def wait_for(found, seconds=10):
+def wait_for(found, seconds=30):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         try:
@@ -90,7 +95,6 @@ def test_the_guard_stops_the_queue(rig, queue):
 
 
 def test_a_hot_gpu_stops_the_queue(rig, queue, monkeypatch):
-    import run_queue
     calls = []
     monkeypatch.setattr(run_queue.rig_state, "check", lambda port: 0)
     monkeypatch.setattr(run_queue.rig_state, "idle", lambda *a: calls.append(a) or 75)
@@ -109,10 +113,7 @@ def test_a_hot_gpu_stops_the_queue(rig, queue, monkeypatch):
 
 def test_a_signal_ends_the_line_and_runs_the_end_command(rig, queue):
     process = rig.popen(*queue.args([f'p1 long touch "{rig.tmp}/started"; sleep 300; touch late'], "--at-end", "touch ended"))
-    for _ in range(200):
-        if (rig.tmp / "started").exists():
-            break
-        time.sleep(0.05)
+    wait_for((rig.tmp / "started").exists)
     process.send_signal(signal.SIGTERM)
     out, _ = process.communicate(timeout=30)
     assert out.splitlines()[-1] == "QUEUE: stopped" and process.returncode == 75
@@ -126,14 +127,10 @@ def test_a_signal_ends_the_line_and_runs_the_end_command(rig, queue):
 def test_with_server_in_a_queue(rig, queue, port):
     """The two tools together: a signal to the queue also ends the model server of the line."""
     from test_with_server import is_up
-    import shlex, sys
     words = [sys.executable, TOOLS / "with_server.py", "--campaign", rig.campaign, "--name", "a", "--port", port,
              "--run", f"touch {rig.tmp}/started; sleep 300", "--", *rig.server(port, "child")]
     process = rig.popen(*queue.args(["p1 a " + shlex.join(map(str, words))]))
-    for _ in range(200):
-        if (rig.tmp / "started").exists():
-            break
-        time.sleep(0.05)
+    wait_for((rig.tmp / "started").exists)
     assert is_up(port)
     process.send_signal(signal.SIGTERM)
     process.communicate(timeout=60)
@@ -219,7 +216,6 @@ def test_a_queue_that_was_killed_does_not_leave_a_step_that_runs(rig, queue):
     child = wait_for(lambda: queue.index()["current"] and queue.index())
     process.kill()
     process.communicate(timeout=30)
-    import run_queue
     assert child["steps"][0]["status"] == "running" and not run_queue.state.alive(queue.index())
     queue.run(["p2 c true"])
     assert [s["status"] for s in queue.index()["steps"]] == ["interrupted", "pending", "ok"]
@@ -241,7 +237,41 @@ def test_waiting_is_visible(rig, queue):
         seen.setdefault(activity["kind"], activity)
         return activity["kind"] == "done"
 
-    wait_for(ended, 30)
+    wait_for(ended)
     process.communicate(timeout=30)
     assert 2.5 < seen["cooldown"]["until"] - seen["cooldown"]["since"] < 3.5
     assert 1.5 < seen["gap"]["until"] - seen["gap"]["since"] < 2.5
+
+
+def server_line(rig, port, command, *extra):
+    return shlex.join(map(str, [sys.executable, TOOLS / "with_server.py", "--campaign", rig.campaign, "--name", "run-a", "--port",
+                                port, "--run", command, *extra, "--", *rig.server(port, "child")]))
+
+
+def test_with_server_fills_the_step_of_the_queue(rig, queue, port):
+    queue.run(["#: p1 a | First", "p1 a " + server_line(rig, port, 'cp "$BENCH_STATE" during.json', "--parts", 2)])
+    during, now = json.loads((rig.campaign / "during.json").read_text()), queue.index()
+    assert during["runner"]["kind"] == "queue" and (during["steps"][0]["stage"], during["steps"][0]["status"]) == ("measure", "running")
+    (step,) = now["steps"]
+    assert (step["id"], step["title"], step["run"], step["parts_total"], step["status"]) == ("p1-a", "First", "run-a", 2, "ok")
+    assert step["files"]["line_log"] == "logs/lines/p1-a.log" and step["files"]["records"] == "results/run-a.jsonl"
+    assert now["runner"]["kind"] == "queue" and now["activity"]["kind"] == "done"
+
+
+def test_a_signal_to_with_server_only_fails_its_step(rig, queue, port):
+    line = server_line(rig, port, f'touch "{rig.tmp}/started"; sleep 60')
+    process = rig.popen(*queue.args(["p1 a exec " + line, "p1 b true"]))
+    wait_for((rig.tmp / "started").exists)
+    found = subprocess.run(["ps", "-axo", "pid=,ppid=,command="], capture_output=True, text=True).stdout.splitlines()
+    (pid,) = [int(x.split()[0]) for x in found if int(x.split()[1]) == process.pid and "with_server.py" in x]
+    os.kill(pid, signal.SIGTERM)
+    out, _ = process.communicate(timeout=60)
+    assert out.splitlines()[-1] == "QUEUE: done" and process.returncode == 1
+    a, b = queue.index()["steps"]
+    assert (a["status"], a["exit_code"], b["status"]) == ("failed", 143, "ok")
+
+
+def test_no_stage_is_left_when_the_command_goes_on_after_its_server(rig, queue, port):
+    queue.run(["p1 a " + server_line(rig, port, "true") + '; cp "$BENCH_STATE" after.json'])
+    (step,) = json.loads((rig.campaign / "after.json").read_text())["steps"]
+    assert (step["status"], step["stage"], step["run"]) == ("running", None, "run-a")

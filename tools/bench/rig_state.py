@@ -74,9 +74,12 @@ def memory() -> dict[str, float]:
     }
 
 
+def macmon() -> str:
+    return os.environ.get("MACMON_BIN") or shutil.which("macmon") or "/opt/homebrew/bin/macmon"
+
+
 def gpu_temperature() -> float:
-    macmon = os.environ.get("MACMON_BIN") or shutil.which("macmon") or "/opt/homebrew/bin/macmon"
-    return float(json.loads(output(macmon, "pipe", "--samples", "1"))["temp"]["gpu_temp_avg"])
+    return float(json.loads(output(macmon(), "pipe", "--samples", "1"))["temp"]["gpu_temp_avg"])
 
 
 def check(port: int) -> int:

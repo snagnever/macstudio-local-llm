@@ -11,16 +11,21 @@ usage: with_server.py --campaign DIR --name NAME --port N --run COMMAND [options
   --model-id ID         the served model to use, when the server has more than one
   --expect-version V    refuse to start when "<first word of the server command> --version" gives another version
   --status-path PATH    save this page of the server every 5 s in logs/NAME-status.jsonl, for example /status
+  --parts N             how many parts the command has, for example 20 sessions. The run index shows it (state.py)
+  --sensors             save the GPU temperature, power and use every 5 s in logs/NAME-sensors.jsonl. Off by default: it runs
+                        macmon during the measurement, and nobody measured its cost yet
   --min-free-gb N       free memory to wait for before the start (default 82, up to 2 min)
   --ready-timeout S     time for the server to load (default 900: the first start of a new Splash prepares its cache)
   --print               show the plan as JSON and start nothing
 
 --run and --ready-check get BASE_URL (http://127.0.0.1:N/v1), SERVER_URL, MODEL_ID, NAME, OUT (results/NAME.jsonl), RESULTS
-and LOGS in the environment. A command that writes its records to OUT gets the memory peak and the swap growth in each one.
+and LOGS in the environment, and BENCH_STATE and BENCH_STEP for state.py. A command that writes its records to OUT gets the memory peak and the swap growth in each one.
 
 Files: results/runs.jsonl    one line per run: commands, commit of the tools, times, memory, exit codes
        logs/NAME-server.log  output of the server
        logs/NAME-mem.jsonl   a memory sample every 5 s, the first one before the server starts
+       logs/state.json       the run index: the stage of this run and the files above. In a queue this run fills the step of
+                             the queue; without a queue it makes a step of its own. A failure of the index changes nothing
 An older OUT of the same name moves to logs/ and is not mixed with the new one.
 
 Exit codes of this script: 64 usage, 65 wrong engine version, 69 another model server runs or this one did not start,
@@ -42,6 +47,8 @@ import urllib.request
 from pathlib import Path
 
 import rig_state
+import state
+from state import State
 
 REPO = Path(__file__).resolve().parents[2]
 SAMPLE_S = 5.0
@@ -108,9 +115,9 @@ def stop_tree(process: subprocess.Popen, timeout_s: float) -> None:
 class Sampler(threading.Thread):
     """Memory samples, and the status page of the server, until stop()."""
 
-    def __init__(self, args: argparse.Namespace, logs: Path):
+    def __init__(self, args: argparse.Namespace, logs: Path, index: State):
         super().__init__(daemon=True)
-        self.args, self.server = args, None
+        self.args, self.index, self.server = args, index, None
         self.memory_file = logs / f"{args.name}-mem.jsonl"
         self.status_file = logs / f"{args.name}-status.jsonl"
         self.samples: list[dict] = []
@@ -142,6 +149,7 @@ class Sampler(threading.Thread):
                 self.sample()
                 if self.args.status_path:
                     self.status()
+                self.index.flush()  # a change that could not be written before
             except Exception as error:  # a lost sample must not end the measurement
                 log(f"sample failed: {error}")
 
@@ -155,6 +163,45 @@ class Sampler(threading.Thread):
             "mem_free_min_gb": min(s["free_gb"] for s in self.samples),
             "mem_samples": len(self.samples),
         }
+
+
+class Sensors(threading.Thread):
+    """The GPU sensors of macmon until stop(). Without macmon there is no file, and the run goes on."""
+
+    def __init__(self, path: Path):
+        super().__init__(daemon=True)
+        self.path, self.process, self.stopping = path, None, False
+
+    def run(self) -> None:
+        try:
+            self.path.write_text("")
+            self.process = subprocess.Popen([rig_state.macmon(), "pipe", "--interval", str(int(SAMPLE_S * 1000))],
+                                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
+                                            text=True, start_new_session=True)
+            if self.stopping:  # stop() did not see the process
+                stop_tree(self.process, 5)
+            for line in self.process.stdout:
+                try:
+                    now = json.loads(line)
+                    row = {"t": round(time.time(), 1), "gpu_temp_c": now["temp"]["gpu_temp_avg"],
+                           "gpu_power_w": now["gpu_power"], "gpu_use": now["gpu_usage"][1]}
+                except (ValueError, KeyError, TypeError, IndexError):
+                    continue
+                with self.path.open("a") as f:
+                    f.write(json.dumps(row) + "\n")
+            if not self.stopping:
+                log("no more sensors: macmon ended")
+        except Exception as error:  # a lost sensor must not end the measurement
+            log(f"no sensors: {error}")
+
+    def stop(self) -> None:
+        """No exception: the model server must end after this."""
+        self.stopping = True
+        try:
+            if self.process:
+                stop_tree(self.process, 5)
+        except Exception as error:
+            log(f"macmon can still run: {error}")
 
 
 def get(url: str) -> str:
@@ -227,13 +274,45 @@ def attach(out: Path, memory: dict) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
-    results, logs = args.campaign / "results", args.campaign / "logs"
-    out, server_log = results / f"{args.name}.jsonl", logs / f"{args.name}-server.log"
     if args.expect_version:
         check_version(args.server, args.expect_version)
     reason = rig_state.running_server(args.port)
     if reason:
         raise Stop(69, f"another model server runs, and this script does not stop it. {reason}")
+
+    index, step = State(args.campaign), args.name
+    queue = state.from_env()
+    if queue and queue[0].path == index.path:  # the queue writes the start and the end of its step
+        try:
+            return measure(args, *queue)
+        finally:
+            queue[0].step(queue[1], stage=None)
+    index.start_runner("server", None)
+    index.begin_step(step)
+    code, reason = 1, "error"
+    try:
+        code, reason = measure(args, index, step), None
+        return code
+    except Stop as stop:
+        code, reason = stop.code, None
+        raise
+    except (KeyboardInterrupt, SystemExit):
+        code, reason = None, "signal"
+        raise
+    finally:
+        index.end_step(step, code)
+        index.end_runner("stopped" if reason else "done", reason)
+
+
+def measure(args: argparse.Namespace, index: State, step: str) -> int:
+    results, logs = args.campaign / "results", args.campaign / "logs"
+    out, server_log = results / f"{args.name}.jsonl", logs / f"{args.name}-server.log"
+    files = {"records": f"results/{out.name}", "memory": f"logs/{args.name}-mem.jsonl", "server_log": f"logs/{server_log.name}"}
+    if args.status_path:
+        files["engine_status"] = f"logs/{args.name}-status.jsonl"
+    if args.sensors:
+        files["sensors"] = f"logs/{args.name}-sensors.jsonl"
+    index.step(step, stage="wait_memory", run=args.name, parts_total=args.parts, files=files)
     wait_for_memory(args.min_free_gb)
     results.mkdir(parents=True, exist_ok=True)
     logs.mkdir(parents=True, exist_ok=True)
@@ -248,22 +327,29 @@ def run(args: argparse.Namespace) -> int:
         "wall_start": time.time(),
     }
     server, code = None, 1
-    sampler = Sampler(args, logs)
+    sampler = Sampler(args, logs, index)
+    sensors = Sensors(logs / f"{args.name}-sensors.jsonl") if args.sensors else None
     try:
+        index.step(step, stage="load")
         log(f"{args.name}: starting the server, log in {server_log}")
         with server_log.open("w") as f:
             server = subprocess.Popen(args.server, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                       start_new_session=True)
         sampler.server = server
         sampler.start()
+        if sensors:
+            sensors.start()
         model = select_model(wait_until_ready(server, args.port, args.ready_timeout, server_log), args.model_id)
         record.update(model_id=model, load_s=round(time.time() - record["wall_start"], 1))
         log(f"{args.name}: ready after {record['load_s']} s, model {model}")
         url = f"http://127.0.0.1:{args.port}"
         env = {**os.environ, "SERVER_URL": url, "BASE_URL": f"{url}/v1", "MODEL_ID": model, "NAME": args.name,
-               "OUT": str(out), "RESULTS": str(results), "LOGS": str(logs)}
+               "OUT": str(out), "RESULTS": str(results), "LOGS": str(logs), "BENCH_STATE": str(index.path), "BENCH_STEP": step}
+        if args.ready_check:
+            index.step(step, stage="ready_check", model_id=model)
         if args.ready_check and shell(args.ready_check, args.campaign, env) != 0:
             raise Stop(70, "the ready check failed")
+        index.step(step, stage="measure", model_id=model)
         code = shell(args.run, args.campaign, env)
         if server.poll() is not None:
             log(f"{args.name}: THE SERVER ENDED DURING THE RUN, exit {server.returncode}; see {server_log}")
@@ -280,7 +366,10 @@ def run(args: argparse.Namespace) -> int:
     finally:
         for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):  # a second signal must not leave the server behind
             signal.signal(number, signal.SIG_IGN)
+        index.step(step, stage="stop_server")
         memory = sampler.stop()
+        if sensors:
+            sensors.stop()
         if server:
             stop_tree(server, args.stop_timeout)
         attach(out, memory)
@@ -304,6 +393,8 @@ def parse(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--model-id")
     parser.add_argument("--expect-version")
     parser.add_argument("--status-path")
+    parser.add_argument("--parts", type=int)
+    parser.add_argument("--sensors", action="store_true")
     parser.add_argument("--min-free-gb", type=float, default=82)
     parser.add_argument("--ready-timeout", type=float, default=900)
     parser.add_argument("--stop-timeout", type=float, default=60, help=argparse.SUPPRESS)
@@ -316,6 +407,8 @@ def parse(argv: list[str]) -> argparse.Namespace:
         parser.error("the server command goes after --")
     if not re.fullmatch(r"[A-Za-z0-9._-]+", args.name) or args.name == "runs":
         parser.error(f"not a valid name: {args.name}")
+    if args.parts is not None and args.parts < 1:
+        parser.error("--parts is 1 or more")
     if not args.campaign.is_dir():
         parser.error(f"no such folder: {args.campaign}")
     return args
