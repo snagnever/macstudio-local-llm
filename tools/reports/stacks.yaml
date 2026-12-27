@@ -258,9 +258,9 @@ drivers:
             - {name: GPQA, of: 50, concise: 43, uncensored_concise: 42}
             - {name: LiveCodeBench, of: 50, concise: 50, uncensored_concise: 49}
             - {name: "HumanEval, the repeat", of: 164, concise: 159, uncensored_concise: 162}
-          sources: [bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md, bench/battery-regrade-2026-12/results/regrade-summary.md]
+          sources: [bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md, bench/battery-regrade-2026-12/results/regrade-summary.md, bench/splash192-quality-2026-12/results/summary.md]
           # First battery, regraded: t8k 43 + 50 + 162 = 255, h8k 42 + 49 + 159 = 250.
-          note: "Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores. The order of the two slots depends on the HumanEval run: with the first run in place of the repeat, the totals are 255 (slot 1/c) and 250 (slot 3/uc)."
+          note: "Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores. The order of the two slots depends on the HumanEval run: with the first run in place of the repeat, the totals are 255 (slot 1/c) and 250 (slot 3/uc). These counts are from Splash 1.8.2. On Splash 1.9.2, one run of slot 1/c has 252 against the 255 of the first run (loses 7, wins 4, p 0.55, within noise); slot 3/uc did not run."
         - {measure: "Thinking tokens on the 264 questions of the first run, against slot 1/c (95% interval)", concise: 1, uncensored_concise: 1.066 (0.864–1.326), sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
         - {measure: "Tool-call probe of this repository, 20 sessions", of: 20, concise: 20, uncensored_concise: 20, sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
         - {measure: "Turn time, first token and decode at 256K", concise: 1, uncensored_concise: "1.00", sources: [bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md]}
@@ -721,7 +721,7 @@ pages:
     sampling: *vendorfp
     tools: "Claude Code 2.1.292 until November, 2.1.337 in December. Terminal-Bench 2.1 with terminus-2."
     rows:
-      - {model: "Flash-Next Swift 1.5, the recommended stack", weights: swift-q8t, engine: "Splash 1.9.2; 1.8.2 for the quality battery and the Q5 comparison", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, the recommended stack", weights: swift-q8t, engine: "Splash 1.9.2; 1.8.2 for the base of the quality battery and the Q5 comparison", effort: "`xhigh`"}
       - {model: "Flash-Next Swift 1.5, the recommended stack until 2026-12-17", weights: swift, engine: "Splash 1.7.8 and 1.8.2; earlier numbers on 1.4.0, 1.5.0, 1.6.0, 1.6.1 and 1.7.7", effort: "`xhigh`"}
       - {model: "Flash-Next Swift 1.5 with Q5 experts", weights: swift-q5, engine: Splash 1.8.2, effort: "`xhigh`"}
       - {model: "Flash-Next Swift 1.5, the rollback", weights: swift-mlx, engine: mlx-serve 26.10.1 and 26.10.3, effort: "`xhigh`; `medium` and `low` in the effort section"}

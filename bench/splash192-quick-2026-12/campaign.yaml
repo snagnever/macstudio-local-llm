@@ -13,7 +13,7 @@ compute_hours: 2.21
 tokens_out: 206067
 tokens_in: 26485710
 question: Does Splash 1.9.2 keep the turn time, the decode speed, the memory and the two-session behavior that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table) has on Splash 1.8.2? How fast are the official slots that have no speed record?
-verdict: Splash 1.9.2 passes every rule with both drivers, and the five Splash slots of Flash-Next and Qwen4 run it since 2026-12-27. At 128K against 1.8.2, Flash-Next (Swift 1.5) takes 5.47 s per turn instead of 5.79 s and Qwen4 1/c (Kvark) 2.94 s instead of 3.51 s, and the cold time to the first token falls 16% and 15%. All 50 image requests are right. The quality battery has not run on 1.9.2. Slots 1/c and 3/uc of both models now have a speed record.
+verdict: Splash 1.9.2 passes every rule with both drivers, and the five Splash slots of Flash-Next and Qwen4 run it since 2026-12-27. At 128K against 1.8.2, Flash-Next (Swift 1.5) takes 5.47 s per turn instead of 5.79 s and Qwen4 1/c (Kvark) 2.94 s instead of 3.51 s, and the cold time to the first token falls 16% and 15%. All 50 image requests are right. The later campaign splash192-quality-2026-12 passes the quality battery of Flash-Next 1/c on 1.9.2. Slots 1/c and 3/uc of both models now have a speed record.
 waiting_for: []
 next_step: null
 models: [qwen3.8-flash-next, swift-1.5-flash-next, kvark-sparkle-2.1-35b-a3b, qwen4-35b-a3b-heretic-v3]

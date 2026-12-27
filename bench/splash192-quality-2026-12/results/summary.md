@@ -8,7 +8,7 @@ As regras e os limites são os do [runbook](../plan.md), escritos antes de qualq
 
 | regra | limite do PASS | resultado | veredito |
 |---|---|---|---|
-| Acertos | no máximo 5 a menos no total e 3 a menos por suíte | 3 a menos no total, 3 a menos no GPQA | PASS |
+| Acertos | no máximo 5 a menos no total e 3 a menos por suíte | 3 a menos no total, 3 a menos no GPQA (exatamente no limite) | PASS |
 | Respostas cortadas no teto | no máximo 2 a mais que a base | 0 nos dois lados | PASS |
 | Tokens de saída | razão de até 1,15, ou intervalo que inclui 1 | 0,90 (IC 95% 0,70 a 1,13) | PASS |
 
@@ -27,7 +27,7 @@ questão ficou de fora da comparação. O corretor é o mesmo nos dois lados: as
 
 **O que é ruído e o que pode ser real.** Todas as comparações ficam dentro do ruído ou têm dados insuficientes. Nenhuma
 chega perto de p = 0,05, e foram 4 comparações de acertos (3 suítes e o total). Duas rodadas dos mesmos pesos no
-HumanEval no Splash 1.8.2 deram 162 e 159, uma diferença maior que a desta bateria inteira. No GPQA, dois braços do
+HumanEval no Splash 1.8.2 deram 162 e 159, uma diferença igual à desta bateria inteira. No GPQA, dois braços do
 driver com notas parecidas diferem em 6 ou 7 questões, contra as 7 daqui. **Um p alto não prova que as duas versões são
 iguais:** com 50 questões, o GPQA não distingue uma perda pequena de nenhuma perda.
 
@@ -36,7 +36,7 @@ iguais:** com 50 questões, o GPQA não distingue uma perda pequena de nenhuma p
 Li cada uma contra o enunciado e contra o teste.
 
 **GPQA (5 perdas, 2 ganhos).** São questões de química e biologia de múltipla escolha, e a resposta é uma letra só. Nos
-11 casos as duas respostas têm só a letra, sem erro e sem corte: muda a letra escolhida, não o formato. O número de
+7 casos as duas respostas têm só a letra, sem erro e sem corte: muda a letra escolhida, não o formato. O número de
 tokens de raciocínio varia nos dois sentidos — na questão 114 o 1.9.2 pensou 19 155 tokens contra 2 545 da base e errou;
 na 71 pensou 36 401 contra 111 704 e errou; na 40 pensou 1 429 contra 20 314 e acertou. Não há um padrão de tema: as
 perdas são NOESY, rearranjo de Cope, sequência de bromação, sequência de P53 e rearranjo sigmatrópico.

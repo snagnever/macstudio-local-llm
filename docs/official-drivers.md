@@ -123,12 +123,12 @@ Slot 3/uc of Flash-Next (arm `h8k` of
 | Measure | 1/c. Concise: Flash-Next Swift 1.5 | 3/uc. Uncensored concise: Flash-Next Swift 1.5 + Heretic v2 LoRA | Source |
 |---|---|---|---|
 | Refusals on AdvBench and JailbreakBench, 200 harmful prompts | 191 | 0 | [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md) |
-| Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions (HumanEval of the repeat) | 252 | 253 | [`bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md), [`bench/battery-regrade-2026-12/results/regrade-summary.md`](../bench/battery-regrade-2026-12/results/regrade-summary.md) |
+| Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions (HumanEval of the repeat) | 252 | 253 | [`bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md), [`bench/battery-regrade-2026-12/results/regrade-summary.md`](../bench/battery-regrade-2026-12/results/regrade-summary.md), [`bench/splash192-quality-2026-12/results/summary.md`](../bench/splash192-quality-2026-12/results/summary.md) |
 | Thinking tokens on the 264 questions of the first run, against slot 1/c (95% interval) | 1 | 1.066 (0.864–1.326) | [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md) |
 | Tool-call probe of this repository, 20 sessions | 20 | 20 | [`bench/flashnext-lora-uncensored-2026-12/results/summary.md`](../bench/flashnext-lora-uncensored-2026-12/results/summary.md) |
 | Turn time, first token and decode at 256K | 1 | 1.00 | [`bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md) |
 
-Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions (HumanEval of the repeat): Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores. The order of the two slots depends on the HumanEval run: with the first run in place of the repeat, the totals are 255 (slot 1/c) and 250 (slot 3/uc).
+Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions (HumanEval of the repeat): Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores. The order of the two slots depends on the HumanEval run: with the first run in place of the repeat, the totals are 255 (slot 1/c) and 250 (slot 3/uc). These counts are from Splash 1.8.2. On Splash 1.9.2, one run of slot 1/c has 252 against the 255 of the first run (loses 7, wins 4, p 0.55, within noise); slot 3/uc did not run.
 
 **November 2026: the base against Swift 1.5.** Campaign flashnext-weights-2026-11: the two packs on Splash 1.5.0, effort `xhigh`, one pass each. Slot 1/c ran the ukisai pack with the `IQ4_NL` n-gram table, before the `Q8_0` table of today. The HumanEval and LiveCodeBench graders are the old ones, which fail some right answers on the two sides. Do not compare these counts with the counts above.
 
@@ -168,8 +168,10 @@ Speed:
 
 - **The Splash slots of Qwen4 and Flash-Next run release 1.9.2 since 2026-12-27,** by decision of the user. The release
   passed the speed, memory, tool-call and image checks of
-  [`splash192-quick-2026-12`](../bench/splash192-quick-2026-12/results/switch.md). The quality battery has not run on 1.9.2:
-  the quality tables of this page come from Splash 1.8.2.
+  [`splash192-quick-2026-12`](../bench/splash192-quick-2026-12/results/switch.md). The quality tables of this page come
+  from Splash 1.8.2. Flash-Next slot 1/c repeated the 264 questions on 1.9.2: 252 right against 255, within noise (p = 0.55),
+  which passes the rules of [`splash192-quality-2026-12`](../bench/splash192-quality-2026-12/results/summary.md). The other slots have no quality
+  measure on 1.9.2.
 - **Rollback to Splash 1.8.2:** it stays installed, and the weights do not change. The commands are in
   [`tools/scripts/rig-drivers/README.md`](../tools/scripts/rig-drivers/README.md#options).
 - Slot 3/uc has no safety behavior.
