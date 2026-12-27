@@ -61,7 +61,7 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 | [`rig-panel/`](scripts/rig-panel/README.md) | the web page that starts, stops and changes the model |
 | [`rig-live/`](scripts/rig-live/README.md) | the web page that shows the campaign that runs, and replays a finished step |
 | [`rig-router/`](scripts/rig-router/README.md) | the one address of the apps, with its own panel |
-| `rig.py`, the command `rig` | show the state of the rig, list the slots, load or unload a model, and reserve the rig for a campaign, from a terminal ([use](../docs/rig-operations.md#the-rig-command)) |
+| `rig.py`, the command `rig` | show the state of the rig, list the slots, load or unload a model, reserve the rig for a campaign, and pause a campaign, from a terminal ([use](../docs/rig-operations.md#the-rig-command)) |
 | `rig_weights_check.py` | compare the weights on the rig with their records; it deletes nothing |
 | `rig-weights.tsv` | the record of each weight outside the drivers |
 

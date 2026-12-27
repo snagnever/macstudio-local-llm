@@ -52,7 +52,8 @@ The text at the start of each file has its options and its exit codes.
 
 ### Example of an arm script
 
-`bench/<campaign>/scripts/run-arm.sh`, for two versions of Splash:
+`bench/<campaign>/scripts/run-arm.sh`, for two versions of Splash. The port is 8591, because the router sends the requests of the
+apps to 8585:
 
 ```bash
 #!/usr/bin/env bash
@@ -71,16 +72,32 @@ SPLASH="$HOME/.local/opt/qwen38/splash-v$VERSION/bin/splash"
 PROBE='python3 "$TOOLS/probe/cache_probe.py" --base-url "$BASE_URL" --model "$MODEL_ID" --output "$OUT" --session-id "$NAME" \
   --arm "$ARM" --context "$CTX" --runtime splash --runtime-revision "$VERSION" --model-revision "$REVISION" \
   --temperature 1.0 --reasoning-effort xhigh --scenarios cold,identical,append,tool_turn --cache-enabled --mtp-enabled'
-exec python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$ARM-$CTX-b$BOOT" --port 8585 \
+exec python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$ARM-$CTX-b$BOOT" --port 8591 \
   --expect-version "$VERSION" --status-path /status --run "$PROBE" "$@" -- \
-  "$SPLASH" serve --model ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS --revision "$REVISION" --port 8585 \
+  "$SPLASH" serve --model ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS --revision "$REVISION" --port 8591 \
   --max-context 262144 --idle-release off --language-only --no-webui --offline --served-model-name flashnext
 ```
+
+### A quality test that can be interrupted
+
+`rig pause --now` lends the rig to a person at once, and the line of the queue runs again later. Give `bench2.py` a folder with a
+fixed name and `--resume`, and it asks only the questions that have no answer yet:
+
+```bash
+RUN='D="$LOGS/$NAME-answers"; mkdir -p "$D"; LMSTUDIO_URL="$BASE_URL" "$BENCH_PYTHON" "$RUNNER" gpqa --examples 50 \
+  --model "$MODEL_ID" --out-dir "$D" --resume --reasoning-effort xhigh --max-tokens 131072; rc=$?; cat "$D"/*.jsonl > "$OUT"; exit $rc'
+```
+
+To repeat a finished test, delete that folder. `runs.jsonl` has one record for each start, and an interrupted one has exit code 143.
 
 ## Rules that the tools keep
 
 - **They stop only what they started.** If another model runs, `with_server.py` and the queue end and change nothing. Ask the
   person or the session that has the rig.
+- **They respect the hold.** The queue stops before its next line when another campaign holds the rig (`rig hold`). The name of
+  the hold must be the name of the folder of the campaign. A rig that nobody holds is accepted, so run `rig hold` yourself.
+- **The queue can wait for a person.** During `rig pause` it stays alive and starts nothing. A line that the pause interrupts has no
+  exit code, so it runs again.
 - **One command, one server.** A server that crashes, a signal or a failed probe also ends the server and records the run.
 - **A new start continues.** The queue skips each line that has an exit code in `logs/done/`. Delete that file to repeat a line.
 - **Results are not mixed.** A second run with the same name moves the older `results/<name>.jsonl` to `logs/`.
@@ -105,8 +122,9 @@ exec python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$ARM-$CTX-b$
 
 `logs/state.json` says what the campaign does now: the activity of the queue, the phases, and for each step its status, its stage,
 its parts and the paths of its files. It points to the measurements and does not copy them. `run_queue.py`, `with_server.py` and the
-two probes write it, so a campaign needs no code for it. `rig.py status` reads it.
+two probes write it, so a campaign needs no code for it. `rig status` reads it.
 
+- **`paused` is an activity,** not an end: a person uses the rig, and the queue goes on after `rig resume`.
 - **Find it in any worktree:** `~/.local/state/rig-campaigns/<campaign>.json` on the rig has the path of the last one that ran.
 - **A script of the campaign** can add its own parts and files. Outside a campaign these commands do nothing:
 

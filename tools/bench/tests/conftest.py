@@ -69,10 +69,14 @@ class Rig:
         (self.tmp / "macmon").write_text(json.dumps({"temp": {"gpu_temp_avg": gpu}}))
 
     def env(self) -> dict:
-        """The registry is a temporary folder: a test must not write to ~/.local/state."""
+        """The registry and the hold are temporary: a test must not write to ~/.local/state, or see who holds the rig."""
         plain = {k: v for k, v in os.environ.items() if k not in ("BENCH_STATE", "BENCH_STEP")}
         return {**plain, "PATH": f"{self.bin}:{plain['PATH']}", "MACMON_BIN": str(self.bin / "macmon"),
-                "BENCH_REGISTRY": str(self.tmp / "registry")}
+                "BENCH_REGISTRY": str(self.tmp / "registry"), "BENCH_HOLD_FILE": str(self.tmp / "hold.json")}
+
+    def hold(self, campaign: str) -> None:
+        """What `rig hold` writes (tools/scripts/rig.py)."""
+        (self.tmp / "hold.json").write_text(json.dumps({"campaign": campaign, "since": "2026-12-27 10:00"}))
 
     def popen(self, script: str, *args) -> subprocess.Popen:
         return subprocess.Popen([sys.executable, str(TOOLS / script), *map(str, args)], env=self.env(), text=True,

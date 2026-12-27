@@ -2,6 +2,7 @@ import json
 import os
 import shlex
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -89,6 +90,31 @@ def test_a_line_stays_pending_when_another_model_runs(rig, queue):
     assert r.returncode == 75 and queue.done() == {} and "8588" in r.stderr
 
 
+def test_the_queue_stops_when_another_campaign_holds_the_rig(rig, queue):
+    rig.hold("other-2026-12")
+    r = queue.run(["p1 a true"])
+    assert last(r) == "QUEUE: stopped" and r.returncode == 75 and queue.done() == {}
+    assert "other-2026-12, since 2026-12-27 10:00" in r.stderr and queue.index()["activity"]["reason"] == "held"
+
+
+def test_a_hold_that_comes_later_stops_the_next_line(rig, queue):
+    later = shlex.quote(json.dumps({"campaign": "other-2026-12", "since": "now"}))
+    r = queue.run([f"p1 a echo {later} > ../hold.json", "p1 b true"])
+    assert r.returncode == 75 and queue.done() == {"p1-a": "0"}
+
+
+def test_the_campaign_that_holds_the_rig_runs_its_queue(rig, queue):
+    rig.hold(rig.campaign.name)
+    r = queue.run(["p1 a true"])
+    assert last(r) == "QUEUE: done" and queue.done() == {"p1-a": "0"}, r.stderr
+
+
+def test_a_hold_that_cannot_be_read_stops_the_queue(rig, queue):
+    (rig.tmp / "hold.json").write_text("")
+    r = queue.run(["p1 a true"])
+    assert r.returncode == 75 and queue.done() == {} and "not readable" in r.stderr
+
+
 def test_the_guard_stops_the_queue(rig, queue):
     rig.set(wired_gb=119)
     assert queue.run(["p1 a true"]).returncode == 75 and queue.done() == {}
@@ -97,7 +123,8 @@ def test_the_guard_stops_the_queue(rig, queue):
 def test_a_hot_gpu_stops_the_queue(rig, queue, monkeypatch):
     calls = []
     monkeypatch.setattr(run_queue.rig_state, "check", lambda port: 0)
-    monkeypatch.setattr(run_queue.rig_state, "idle", lambda *a: calls.append(a) or 75)
+    monkeypatch.setattr(run_queue.rig_state, "idle", lambda *a, **k: calls.append(a) or 75)
+    monkeypatch.setenv("BENCH_HOLD_FILE", str(rig.tmp / "hold.json"))
     options = type("Args", (), {"idle_min": 10, "disk_min": 0, "swap_max": 2, "wired_max": 118})
     monkeypatch.setenv("BENCH_REGISTRY", str(rig.tmp / "registry"))
     index = run_queue.State(rig.campaign)
@@ -241,6 +268,98 @@ def test_waiting_is_visible(rig, queue):
     process.communicate(timeout=30)
     assert 2.5 < seen["cooldown"]["until"] - seen["cooldown"]["since"] < 3.5
     assert 1.5 < seen["gap"]["until"] - seen["gap"]["since"] < 2.5
+
+
+def paused(queue):
+    return queue.index()["activity"]["kind"] == "paused"
+
+
+def finish(process):
+    out, err = process.communicate(timeout=60)
+    assert out.splitlines()[-1] == "QUEUE: done", out + err
+    return out
+
+
+def test_a_pause_waits_for_the_end_of_the_line(rig, queue):
+    line = f'touch "{rig.tmp}/started"; while [ ! -e "{rig.tmp}/go" ]; do sleep 0.1; done; echo x >> count'
+    process = rig.popen(*queue.args([f"p1 a {line}", "p1 b true"], "--at-end", "touch ended"))
+    wait_for((rig.tmp / "started").exists)
+    (queue.logs / "PAUSE").write_text("line\n")
+    time.sleep(1.5)
+    assert queue.done() == {} and not paused(queue)
+    (rig.tmp / "go").touch()
+    wait_for(lambda: paused(queue))
+    assert queue.done() == {"p1-a": "0"} and not (rig.campaign / "ended").exists()
+    (queue.logs / "PAUSE").unlink()
+    finish(process)
+    assert queue.done() == {"p1-a": "0", "p1-b": "0"} and (rig.campaign / "count").read_text() == "x\n"
+
+
+def test_a_pause_now_interrupts_the_line_and_it_runs_again(rig, queue, port):
+    line = server_line(rig, port, f'echo x >> count; touch "{rig.tmp}/started"; [ -e "{rig.tmp}/go" ] || sleep 60')
+    process = rig.popen(*queue.args([f"p1 a {line}"]))
+    wait_for((rig.tmp / "started").exists)
+    (queue.logs / "PAUSE").write_text("now\n")
+    wait_for(lambda: paused(queue))
+    (step,) = queue.index()["steps"]
+    assert queue.done() == {} and (step["status"], step["exit_code"]) == ("interrupted", None)
+    with pytest.raises(OSError):
+        socket.create_connection(("127.0.0.1", port), 1)    # the model server is gone, so the memory is free
+    (rig.tmp / "go").touch()
+    (queue.logs / "PAUSE").unlink()
+    finish(process)
+    assert queue.done() == {"p1-a": "0"} and (rig.campaign / "count").read_text() == "x\nx\n"
+
+
+def test_a_pause_does_not_wait_for_the_gap_or_the_cooldown(rig, queue):
+    for lines, extra, kind in ((["p1 a true", "p1 b true"], ("--gap-s", 50), "gap"), (["p2 c true"], ("--idle-min", 5), "cooldown")):
+        process = rig.popen(*queue.args(lines, *extra))
+        wait_for(lambda: queue.index()["activity"]["kind"] == kind)
+        (queue.logs / "PAUSE").write_text("line\n")
+        wait_for(lambda: paused(queue), 10)
+        process.terminate()
+        process.communicate(timeout=30)
+        (queue.logs / "PAUSE").unlink()
+
+
+def test_the_rig_can_change_during_a_pause(rig, queue):
+    """The person loads a model, and the swap grows. After the pause the queue counts the swap from there."""
+    process = rig.popen(*queue.args(["p1 a touch ../started; sleep 1", "p1 b true"]))
+    wait_for((rig.tmp / "started").exists)
+    (queue.logs / "PAUSE").write_text("line\n")
+    wait_for(lambda: paused(queue))
+    rig.set(ports=[8585], swap_mb=9000)
+    time.sleep(1.5)
+    assert paused(queue) and process.poll() is None
+    rig.set(swap_mb=9000)
+    (queue.logs / "PAUSE").unlink()
+    finish(process)
+    assert queue.done() == {"p1-a": "0", "p1-b": "0"}
+
+
+def test_the_gpu_cools_down_after_a_pause(rig, queue):
+    process = rig.popen(*queue.args(["p1 a touch ../started; sleep 1", "p1 b true"], "--idle-min", 0.01))
+    wait_for((rig.tmp / "started").exists)
+    (queue.logs / "PAUSE").write_text("line\n")
+    wait_for(lambda: paused(queue))
+    (queue.logs / "PAUSE").unlink()
+    assert finish(process).count("idle: ready") == 2       # the phase, and the pause
+
+
+def test_a_stop_file_ends_a_pause(rig, queue):
+    queue.logs.mkdir()
+    (queue.logs / "PAUSE").write_text("line\n")
+    process = rig.popen(*queue.args(["p1 a true"]))
+    wait_for(lambda: paused(queue))
+    (queue.logs / "STOP").touch()
+    out, _ = process.communicate(timeout=30)
+    assert out.splitlines()[-1] == "QUEUE: stopped" and queue.done() == {}
+    assert queue.index()["activity"]["reason"] == "stop_file"
+
+
+def test_the_index_says_that_this_queue_can_pause(queue):
+    queue.run(["p1 a true"])
+    assert queue.index()["runner"]["can_pause"] is True
 
 
 def server_line(rig, port, command, *extra):

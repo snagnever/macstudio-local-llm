@@ -262,7 +262,9 @@ def attach(out: Path, memory: dict) -> None:
     if not out.exists():
         return
     lines = []
-    for line in out.read_text(encoding="utf-8").splitlines():
+    for line in out.read_text(encoding="utf-8").split("\n"):  # splitlines() also cuts at U+2028
+        if not line:
+            continue
         try:
             record = json.loads(line)
         except ValueError:

@@ -250,3 +250,39 @@ def test_the_rig_command_holds_and_releases_the_real_panel(panel, monkeypatch, c
     assert rig.main(["release", "splash-2026-12"]) == 0
     assert rig.main(["load", "qwen4-concise"]) == 0
     assert panel.running() == ["qwen4-concise"]
+
+
+def test_a_person_borrows_the_rig_from_a_real_queue(panel, monkeypatch, tmp_path):
+    """The real queue, the real command and the real panel: pause now, load, resume, and the line runs again."""
+    spec = importlib.util.spec_from_file_location("rig", SRC.parent / "rig.py")
+    rig = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rig)
+    (panel.home / "panel.key").write_text(KEY)
+    for name, value in (("KEY_FILE", panel.home / "panel.key"), ("HOLD_FILE", panel.home / "hold.json"), ("POLL_S", 0.1),
+                        ("PANEL", f"http://127.0.0.1:{panel.port}"), ("campaigns", lambda: []), ("answers", lambda url: True)):
+        monkeypatch.setattr(rig, name, value)
+    monkeypatch.setattr(rig.rig_state, "busy_ports", lambda: [])
+    monkeypatch.setenv("RIG_REPO", str(SRC.parents[2]))
+    monkeypatch.setenv("BENCH_REGISTRY", str(tmp_path / "registry"))
+    monkeypatch.setenv("BENCH_HOLD_FILE", str(panel.home / "hold.json"))
+    campaign = tmp_path / "bench" / "splash-2026-12"
+    campaign.mkdir(parents=True)
+    (campaign / "queue.txt").write_text("p a echo x >> count; [ -e go ] || sleep 60\n")
+    assert rig.main(["hold", "splash-2026-12"]) == 0
+    queue = subprocess.Popen([sys.executable, str(SRC.parents[1] / "bench/run_queue.py"), "--campaign", str(campaign),
+                              str(campaign / "queue.txt"), "--idle-min", "0", "--gap-s", "0", "--disk-min", "0", "--swap-max", "1000",
+                              "--wired-max", "1000"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        end = time.monotonic() + 30
+        while not (campaign / "count").exists() and time.monotonic() < end:
+            time.sleep(0.1)
+        assert rig.main(["load", "qwen4-concise"]) == 75
+        assert rig.main(["pause", "--now"]) == 0 and rig.main(["load", "qwen4-concise"]) == 0
+        assert panel.running() == ["qwen4-concise"] and queue.poll() is None
+        (campaign / "go").touch()
+        assert rig.main(["resume", "--yes"]) == 0 and panel.running() == []
+        output = queue.communicate(timeout=60)[0]
+    finally:
+        queue.kill()
+    assert queue.returncode == 0 and output.splitlines()[-1] == "QUEUE: done", output
+    assert (campaign / "count").read_text() == "x\nx\n"

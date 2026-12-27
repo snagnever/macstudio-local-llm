@@ -26,6 +26,8 @@ ssh vitor@mac-studio 'cat ~/.config/rig-panel/panel.key' | pbcopy
 - **Unload** stops the model.
 - **Lock** refuses each load until Unlock, for example during a benchmark. A restart of the panel removes the lock.
   For a campaign use [`rig hold`](../../../docs/rig-operations.md#the-rig-command): it locks the panel and says who has the rig.
+  To use the rig during a campaign, run [`rig pause`](../../../docs/rig-operations.md#use-the-rig-during-a-campaign). Do not
+  select Unlock for that: your model changes the measurement that runs, and the queue ends before its next line.
 - **Playground** sends a test message to a model. It loads that model first, so it can stop the one that runs.
 - **Open model server** (the arrow beside each model) loads the model too, and then shows an empty or "not found" page. No
   slot has a page of its own.
