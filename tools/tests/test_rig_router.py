@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import zipfile
 from pathlib import Path
@@ -554,6 +555,92 @@ def test_the_names_of_the_splash_slots_say_that_they_read_images():
               if re.search(r":858[5-7]/", m["litellm_params"].get("api_base", ""))}
     assert {"uncensored", "qwen3.8-flash-next-uncensored-concise", "qwen4-35b-a3b-uncensored-concise"} <= set(splash)
     assert all(splash.values()), splash
+
+
+INFO = {m["model_name"]: m["model_info"] for m in CONFIG["model_list"]}
+
+
+@pytest.mark.parametrize("name,launcher,slot", [
+    ("qwen3.8-flash-next-concise", "serve-flashnext.sh", "concise"),
+    ("qwen3.8-flash-next-uncensored-concise", "serve-flashnext.sh", "uncensored-concise"),
+    ("qwen4-35b-a3b-original", "serve-qwen4-35b.sh", "original"),
+    ("qwen4-35b-a3b-concise", "serve-qwen4-35b.sh", "concise"),
+    ("qwen4-35b-a3b-uncensored-concise", "serve-qwen4-35b.sh", "uncensored-concise"),
+    ("nemochonk-nano-95b-a7b-original", "serve-nemochonk.sh", "original"),
+    ("nemochonk-nano-95b-a7b-concise", "serve-nemochonk.sh", "concise"),
+    ("nemochonk-nano-95b-a7b-uncensored", "serve-nemochonk.sh", "uncensored")])
+def test_the_context_of_a_local_model_is_the_default_of_its_launcher(name, launcher, slot):
+    command = bash(DRIVERS / launcher, slot, "--print").stdout
+    context = re.search(r'--max-context (\d+)|"max_context_window": (\d+)', command)
+    assert INFO[name]["max_input_tokens"] == int(context[1] or context[2])
+
+
+def test_a_name_per_use_has_the_smallest_context_of_its_local_models():
+    """An app fills the context before it knows which model answers."""
+    for name, info in INFO.items():
+        if name == "embed" or is_cloud(name):
+            continue
+        local = [n for n in [name, *FALLBACKS.get(name, [])] if not is_cloud(n)]
+        assert info["max_input_tokens"] == min(INFO[n]["max_input_tokens"] for n in local), name
+
+
+# --- hermes_models.py
+
+
+def hermes(*args, text=None):
+    return subprocess.run([sys.executable, str(SRC / "hermes_models.py"), *args], input=text, capture_output=True, text=True)
+
+
+def test_the_hermes_block_has_the_names_of_the_router_in_two_providers():
+    providers = yaml.safe_load(hermes().stdout)["providers"]
+    use, exact = providers["rig-router"]["models"], providers["rig-router-exact"]["models"]
+    assert set(use) == {"any", "any-fast", "light", "local", "vision-local", "vision", "uncensored"}
+    assert set(exact) == {n for n in MODELS if n.startswith(("qwen3.8-", "qwen4-35b", "nemochonk-"))}
+    assert use["any"] == {"context_length": 262144, "supports_vision": True}
+    assert use["vision"]["supports_vision"] and use["uncensored"]["supports_vision"]
+    assert exact["nemochonk-nano-95b-a7b-concise"] == {"context_length": 262144, "supports_vision": False}
+
+
+def test_the_check_accepts_the_printed_block_and_the_other_settings_of_hermes(tmp_path):
+    config = yaml.safe_load(hermes().stdout)
+    config["providers"]["rig-router"].update(base_url="http://127.0.0.1:4000/v1", key_cmd="cat key")
+    config["providers"]["rig-router"]["models"]["any"]["reasoning_efforts"] = ["low", "medium"]
+    config["providers"]["other"] = {"models": ["x"]}
+    (tmp_path / "config.yaml").write_text(yaml.safe_dump(config))
+    out = hermes("--check", str(tmp_path / "config.yaml"))
+    assert (out.returncode, out.stderr) == (0, ""), out.stdout
+    assert hermes("--check", "-", text=yaml.safe_dump(config)).returncode == 0
+
+
+def test_the_check_names_each_difference_and_prints_no_other_setting():
+    config = yaml.safe_load(hermes().stdout)
+    use, exact = (config["providers"][p]["models"] for p in ("rig-router", "rig-router-exact"))
+    use["uncensored"]["supports_vision"] = False
+    del use["local"], exact["qwen4-35b-a3b-concise"]["context_length"]
+    exact["qwen4"] = {}
+    config["providers"]["rig-router"]["api_key"] = "sk-private"
+    out = hermes("--check", "-", text=yaml.safe_dump(config))
+    assert out.returncode == 1
+    assert out.stdout.splitlines() == [
+        "rig-router: local is missing",
+        "rig-router: uncensored has supports_vision False, and the router has True",
+        "rig-router-exact: qwen4-35b-a3b-concise has no context_length, and the router has 262144",
+        "rig-router-exact: qwen4 is not a name of the router"]
+
+
+def test_the_check_reports_a_missing_provider_and_a_list_of_names():
+    config = yaml.safe_load(hermes().stdout)
+    del config["providers"]["rig-router-exact"]
+    config["providers"]["rig-router"]["models"] = ["any"]
+    out = hermes("--check", "-", text=yaml.safe_dump(config))
+    assert out.returncode == 1
+    assert "rig-router: any has no context_length, and the router has 262144" in out.stdout
+    assert "rig-router-exact: nemochonk-nano-95b-a7b-concise is missing" in out.stdout
+
+
+def test_the_check_of_a_file_that_does_not_exist_is_an_error(tmp_path):
+    assert hermes("--check", str(tmp_path / "none.yaml")).returncode == 66
+    assert hermes("--chek").returncode == 64
 
 
 def test_launchers_refuse_an_unknown_argument():
