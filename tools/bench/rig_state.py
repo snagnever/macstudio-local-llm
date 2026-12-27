@@ -26,10 +26,12 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Callable
 
 LIB = Path(__file__).resolve().parents[1] / "scripts/rig-drivers/lib.sh"
-# mlx-serve, oMLX and MTPLX, llama.cpp and Strata, mlx-dspark, and the slots of the official drivers.
-MODEL_PORTS = (11234, 8000, 8080, 8484, 8585, 8586, 8587, 8588)
+# mlx-serve, oMLX and MTPLX, llama.cpp and Strata, mlx-dspark, the slots of the official drivers, and 8591: a campaign uses
+# it for Splash, because the router sends the requests of the apps to 8585.
+MODEL_PORTS = (11234, 8000, 8080, 8484, 8585, 8586, 8587, 8588, 8591)
 EXIT_SERVER, EXIT_NOT_READY = 69, 75
 
 
@@ -56,6 +58,24 @@ def running_server(port: int = 8585) -> str | None:
     return None if guard.returncode == 0 else guard.stderr.strip() or f"refuse_second_model: exit {guard.returncode}"
 
 
+def hold_file() -> Path:
+    return Path(os.environ.get("BENCH_HOLD_FILE") or Path.home() / ".local/state/rig-hold.json")
+
+
+def held(file: Path | None = None) -> dict[str, str] | None:
+    """The campaign that holds the rig (`rig hold`, tools/scripts/rig.py), or None. A file that cannot be read still holds it."""
+    file = file or hold_file()
+    try:
+        text = file.read_text()
+    except FileNotFoundError:
+        return None
+    try:
+        hold = json.loads(text)
+        return {"campaign": str(hold["campaign"]), "since": str(hold["since"])}
+    except (ValueError, KeyError, TypeError):
+        return {"campaign": f"unknown, {file} is not readable", "since": "unknown"}
+
+
 def memory() -> dict[str, float]:
     vm = output("vm_stat")
     page = int(re.search(r"page size of (\d+)", vm).group(1))
@@ -74,24 +94,40 @@ def memory() -> dict[str, float]:
     }
 
 
+def macmon() -> str:
+    return os.environ.get("MACMON_BIN") or shutil.which("macmon") or "/opt/homebrew/bin/macmon"
+
+
 def gpu_temperature() -> float:
-    macmon = os.environ.get("MACMON_BIN") or shutil.which("macmon") or "/opt/homebrew/bin/macmon"
-    return float(json.loads(output(macmon, "pipe", "--samples", "1"))["temp"]["gpu_temp_avg"])
+    return float(json.loads(output(macmon(), "pipe", "--samples", "1"))["temp"]["gpu_temp_avg"])
 
 
 def check(port: int) -> int:
     reason = running_server(port)
     if reason:
         print(f"rig_state: a model server runs. {reason}\n"
-              "Do not stop a server that you did not start. For a model of the panel: unload it there and lock the panel.",
+              "Do not stop a server that you did not start. For a model of the panel: rig hold <campaign> stops it and "
+              "locks the panel.",
               file=sys.stderr)
         return EXIT_SERVER
     return 0
 
 
-def idle(minutes: float, gpu_max: float, free_min: float, timeout_min: float, poll_s: float = 5) -> int:
+def rest(seconds: float, stop: Callable[[], object] = lambda: False) -> bool:
+    """Sleep. True when `stop` ended the sleep before its time."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if stop():
+            return True
+        time.sleep(max(0, min(1, end - time.monotonic())))
+    return False
+
+
+def idle(minutes: float, gpu_max: float, free_min: float, timeout_min: float, poll_s: float = 5,
+         stop: Callable[[], object] = lambda: False) -> int:
     print(f"idle: {minutes:g} min from {time.strftime('%T')}", flush=True)
-    time.sleep(minutes * 60)
+    if rest(minutes * 60, stop):
+        return EXIT_NOT_READY
     end = time.monotonic() + timeout_min * 60
     while True:
         gpu, free = gpu_temperature(), memory()["free_gb"]
@@ -103,7 +139,8 @@ def idle(minutes: float, gpu_max: float, free_min: float, timeout_min: float, po
             print(f"idle: not ready after {timeout_min:g} min ({state}, want gpu < {gpu_max:g}C and free >= {free_min:g}GB)",
                   file=sys.stderr)
             return EXIT_NOT_READY
-        time.sleep(poll_s)
+        if rest(poll_s, stop):
+            return EXIT_NOT_READY
 
 
 def wired_peak(folder: Path) -> float:
@@ -117,7 +154,8 @@ def wired_peak(folder: Path) -> float:
     return peak
 
 
-def guard(state: Path, disk_min: float, swap_max: float, wired_max: float) -> int:
+def guard_reasons(state: Path, disk_min: float, swap_max: float, wired_max: float) -> list[str]:
+    """Why the campaign must stop: "disk", "swap" and "wired", or nothing."""
     now, disk = memory(), shutil.disk_usage(Path.home()).free / 1e9
     start_file = state / "guard-swap-start"
     if not start_file.exists():
@@ -126,16 +164,20 @@ def guard(state: Path, disk_min: float, swap_max: float, wired_max: float) -> in
     grown = now["swap_used_gb"] - float(start_file.read_text())
     wired = max(now["wired_gb"], wired_peak(state))
     print(f"guard: disk free {disk:.0f} GB, swap {grown:+.2f} GB since the start, wired {wired:.1f} GB (now or peak)")
-    problems = []
+    problems = {}
     if disk < disk_min:
-        problems.append(f"less than {disk_min:g} GB of disk free")
+        problems["disk"] = f"less than {disk_min:g} GB of disk free"
     if grown > swap_max:
-        problems.append(f"swap grew more than {swap_max:g} GB")
+        problems["swap"] = f"swap grew more than {swap_max:g} GB"
     if wired > wired_max:
-        problems.append(f"wired memory above {wired_max:g} GB")
-    for problem in problems:
+        problems["wired"] = f"wired memory above {wired_max:g} GB"
+    for problem in problems.values():
         print(f"guard: STOP, {problem}", file=sys.stderr)
-    return EXIT_NOT_READY if problems else 0
+    return list(problems)
+
+
+def guard(state: Path, disk_min: float, swap_max: float, wired_max: float) -> int:
+    return EXIT_NOT_READY if guard_reasons(state, disk_min, swap_max, wired_max) else 0
 
 
 def main(argv: list[str] | None = None) -> int:

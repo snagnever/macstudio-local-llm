@@ -8,6 +8,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`with_server.py`](with_server.py) | start one server, run one command against it, stop it. Records the memory, the times and the exit code |
 | [`run_queue.py`](run_queue.py) | run the lines of a queue file one at a time, and go on where it stopped |
 | [`rig_state.py`](rig_state.py) | `check`: does a model run? `idle`: is the GPU cool and the memory free? `guard`: must the campaign stop? |
+| [`state.py`](state.py) | the run index, `logs/state.json`: what runs now and where each file is. Commands: `part` and `file` |
 | [`probe/cache_probe.py`](probe/cache_probe.py) | turn time, prefix cache and decode speed, at a context size |
 | [`probe/tool_loop.py`](probe/tool_loop.py) | one session of tool calls, with a verdict |
 | [`probe/vision_probe.py`](probe/vision_probe.py) | does the server read images? Receipts, sketches, a tool call and the Anthropic format, graded |
@@ -22,17 +23,22 @@ The text at the start of each file has its options and its exit codes.
 1. **Manifest and plan.** `uv run tools/campaigns/campaign.py new` (the `campaign-manifest` skill). Write the rules of the
    decision in `plan.md` before the first run.
 2. **Arms.** One script of the campaign has the arms: the engine, the weights and the flags of each one. An example is below.
+   A command with several parts gives their number with `--parts`, for example 20 for 20 sessions.
 3. **Queue.** A text file with one line per run. The order of the arms is in this file, for example `a b b a a b`.
 
    ```text
+   #: e1 | Splash 1.8.2 against 1.9.2, 128K
    # <phase> <id> <command>
    e1 s182-1 bash scripts/run-arm.sh s182 131072 1
    e1 s192-1 bash scripts/run-arm.sh s192 131072 1
    ```
 
+   `#: <phase> | <title>` gives the phase a title in the [run index](#the-run-index), and `#: <phase> <id> | <title>` a step.
+
 4. **Test it without the rig.** `run-arm.sh ... --print` shows the server command and starts nothing. `run_queue.py --dry-run`
    lists the lines. Compare the commands of two arms: only what you test may differ.
-5. **Get the rig.** Follow [Share the rig](../../AGENTS.md#share-the-rig): unload the model in the panel and lock the panel.
+5. **Get the rig.** Follow [Share the rig](../../AGENTS.md#share-the-rig): `rig hold <campaign>` stops the model
+   of the panel, locks the panel and keeps the rig reserved between your queues.
 6. **Run** in the worktree of the campaign on the rig:
 
    ```bash
@@ -41,11 +47,13 @@ The text at the start of each file has its options and its exit codes.
 
 7. **Compare** with `stats.py answers` (questions) or `stats.py boots` (speed). `decide.py` of the campaign imports its functions and
    has the rules of `plan.md`.
-8. **Give the rig back.** Unlock the panel and load the driver there. A driver that a script starts does not show in the panel.
+8. **Give the rig back.** `rig release <campaign>`, then `rig load flashnext-concise`. A driver that a script
+   starts does not show in the panel.
 
 ### Example of an arm script
 
-`bench/<campaign>/scripts/run-arm.sh`, for two versions of Splash:
+`bench/<campaign>/scripts/run-arm.sh`, for two versions of Splash. The port is 8591, because the router sends the requests of the
+apps to 8585:
 
 ```bash
 #!/usr/bin/env bash
@@ -64,16 +72,32 @@ SPLASH="$HOME/.local/opt/qwen38/splash-v$VERSION/bin/splash"
 PROBE='python3 "$TOOLS/probe/cache_probe.py" --base-url "$BASE_URL" --model "$MODEL_ID" --output "$OUT" --session-id "$NAME" \
   --arm "$ARM" --context "$CTX" --runtime splash --runtime-revision "$VERSION" --model-revision "$REVISION" \
   --temperature 1.0 --reasoning-effort xhigh --scenarios cold,identical,append,tool_turn --cache-enabled --mtp-enabled'
-exec python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$ARM-$CTX-b$BOOT" --port 8585 \
+exec python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$ARM-$CTX-b$BOOT" --port 8591 \
   --expect-version "$VERSION" --status-path /status --run "$PROBE" "$@" -- \
-  "$SPLASH" serve --model ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS --revision "$REVISION" --port 8585 \
+  "$SPLASH" serve --model ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS --revision "$REVISION" --port 8591 \
   --max-context 262144 --idle-release off --language-only --no-webui --offline --served-model-name flashnext
 ```
+
+### A quality test that can be interrupted
+
+`rig pause --now` lends the rig to a person at once, and the line of the queue runs again later. Give `bench2.py` a folder with a
+fixed name and `--resume`, and it asks only the questions that have no answer yet:
+
+```bash
+RUN='D="$LOGS/$NAME-answers"; mkdir -p "$D"; LMSTUDIO_URL="$BASE_URL" "$BENCH_PYTHON" "$RUNNER" gpqa --examples 50 \
+  --model "$MODEL_ID" --out-dir "$D" --resume --reasoning-effort xhigh --max-tokens 131072; rc=$?; cat "$D"/*.jsonl > "$OUT"; exit $rc'
+```
+
+To repeat a finished test, delete that folder. `runs.jsonl` has one record for each start, and an interrupted one has exit code 143.
 
 ## Rules that the tools keep
 
 - **They stop only what they started.** If another model runs, `with_server.py` and the queue end and change nothing. Ask the
   person or the session that has the rig.
+- **They respect the hold.** The queue stops before its next line when another campaign holds the rig (`rig hold`). The name of
+  the hold must be the name of the folder of the campaign. A rig that nobody holds is accepted, so run `rig hold` yourself.
+- **The queue can wait for a person.** During `rig pause` it stays alive and starts nothing. A line that the pause interrupts has no
+  exit code, so it runs again.
 - **One command, one server.** A server that crashes, a signal or a failed probe also ends the server and records the run.
 - **A new start continues.** The queue skips each line that has an exit code in `logs/done/`. Delete that file to repeat a line.
 - **Results are not mixed.** A second run with the same name moves the older `results/<name>.jsonl` to `logs/`.
@@ -88,7 +112,31 @@ exec python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$ARM-$CTX-b$
 - `logs/<name>-mem.jsonl`: a memory sample every 5 s. `tools/reports/memory_after_load.py` reads it for the "Memory" of a pack.
 - `logs/<name>-status.jsonl`: the page of `--status-path`, not changed, so a new version of the page loses no field.
 
+- `logs/<name>-sensors.jsonl`: the GPU temperature, power and use every 5 s, only with `--sensors`. It runs `macmon` during the
+  measurement, and nobody measured the cost of that yet. Do not use it in a comparison of speed.
+- `logs/state.json`: the run index, below.
+
 `compute_hours` of a campaign that uses these tools includes the load of the model, because `runs.jsonl` has the whole run.
+
+### The run index
+
+`logs/state.json` says what the campaign does now: the activity of the queue, the phases, and for each step its status, its stage,
+its parts and the paths of its files. It points to the measurements and does not copy them. `run_queue.py`, `with_server.py` and the
+two probes write it, so a campaign needs no code for it. `rig status` reads it.
+
+- **`paused` is an activity,** not an end: a person uses the rig, and the queue goes on after `rig resume`.
+- **Find it in any worktree:** `~/.local/state/rig-campaigns/<campaign>.json` on the rig has the path of the last one that ran.
+- **A script of the campaign** can add its own parts and files. Outside a campaign these commands do nothing:
+
+  ```bash
+  python3 "$TOOLS/state.py" part --key s1 --plan cold,append --current cold --done 0
+  python3 "$TOOLS/state.py" file --key requests "$RESULTS/$NAME-requests.jsonl"
+  ```
+
+- **It never stops a measurement.** A failure prints one line, and the next write has the lost change too.
+- **One server for each line of the queue.** A second `with_server.py` in the same line replaces the files of the first one in the
+  index. The files themselves stay.
+- **Do not read results from it.** The records of a run are `results/` and `runs.jsonl`.
 
 ## Code from other places
 

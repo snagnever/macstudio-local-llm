@@ -1,6 +1,41 @@
+# Short names for the frequent commands of tools/README.md. `task --list` shows them.
+# The mechanism stays in the scripts: a task only calls them. The CI and the rig do not use Task.
 version: "3"
 
 includes:
   qwen38:
     taskfile: ./bench/qwen3.8-prefix-cache/Taskfile.yml
     dir: .
+
+tasks:
+  check:
+    desc: Run the five checks before a pull request
+    silent: true
+    cmds:
+      # The same commands as .github/workflows/tests.yml. A failed check does not stop the next one.
+      - |
+        failed=""
+        uv run tools/campaigns/build.py --check || failed="$failed build.py"
+        uv run tools/reports/stack.py --check || failed="$failed stack.py"
+        uv run tools/reports/drivers.py --check || failed="$failed drivers.py"
+        python3 tools/ci/self_contained.py || failed="$failed self_contained.py"
+        python3 tools/ci/run_tests.py --changed origin/main || failed="$failed run_tests.py"
+        if [ -n "$failed" ]; then echo "failed:$failed" >&2; exit 1; fi
+        echo "all five checks passed"
+
+  test:
+    desc: "Run the test suites, for example: task test -- tools/ci/tests"
+    cmds:
+      - python3 tools/ci/run_tests.py {{.CLI_ARGS}}
+
+  campaign:
+    desc: "Add, change and close campaigns, for example: task campaign -- stale"
+    cmds:
+      - uv run tools/campaigns/campaign.py {{.CLI_ARGS}}
+
+  reports:
+    desc: Write the campaign tracker, the full stacks and the driver tables again
+    cmds:
+      - uv run tools/campaigns/build.py
+      - uv run tools/reports/stack.py
+      - uv run tools/reports/drivers.py

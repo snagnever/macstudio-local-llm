@@ -1,21 +1,34 @@
 #!/usr/bin/env python3
 """See and change the model of the rig from a terminal. Python 3.9 (the rig's) and no dependency.
 
-usage: rig.py status                the model that runs, who started it, campaigns, memory and services
-       rig.py list                  the slots of the model panel; * marks the one that runs
-       rig.py load <slot> [--yes]   start a slot. The panel stops its running model first
-       rig.py unload [--yes]        stop the model of the panel
+usage: rig.py status                  the model that runs, who started it, campaigns, memory and services
+       rig.py list                    the slots of the model panel; * marks the one that runs
+       rig.py load <slot> [--yes]     start a slot. The panel stops its running model first
+       rig.py unload [--yes]          stop the model of the panel
+       rig.py hold <campaign> [--yes] reserve the rig for a campaign: stop the model of the panel and lock the panel
+       rig.py release <campaign>      end the reservation and unlock the panel. It loads no model
+       rig.py pause [<campaign>] [--now]   lend the rig of the campaign that runs to a person: its queue waits after the current
+                                      line, and the panel is unlocked. --now interrupts the line, and it runs again later
+       rig.py resume [<campaign>] [--yes]  give the rig back: stop the model of the panel, lock it, and the queue goes on
 
 It is a client of the model panel (rig-panel/), so the page and this command always show the same model, and the slots come
 from the config.yaml of the panel. On a machine without the key of the panel, the command runs on the rig over SSH.
+On the rig, every copy of this file passes the command to the copy of the main checkout, so an old worktree gets the rules of
+today. To try a changed copy there, set RIG_REPO to its checkout.
 
-load and unload refuse to act while a campaign runs, or while a model server runs that the panel did not start. --yes does
-not change that: it only answers the question before the running model stops.
+load and unload refuse to act while a campaign holds the rig or runs, or while a model server runs that the panel did not
+start. --yes does not change that: it only answers the question before the running model stops.
+
+Between two queues a campaign has no process, so only the hold shows that it uses the rig. Hold the rig before the first
+queue and release it after the last one. A restart of the panel removes its lock: run hold again with the same name.
+
+pause waits until the queue is paused, which can take as long as one line. After an interruption of the command the request
+stays: run pause again to wait, or resume to cancel. The campaign keeps its hold, so no other campaign can start.
 
 RIG_HOST  default vitor@mac-studio
-RIG_REPO  the checkout on the rig, absolute or from its home folder (default LocalProjects/local-llms)
+RIG_REPO  the main checkout on the rig, absolute or from its home folder (default LocalProjects/local-llms)
 Exit 64: unknown slot or argument; 69: the panel does not answer, another server runs, or the load failed;
-     75: a campaign runs, or nobody said yes; 255: no SSH connection.
+     75: a campaign holds the rig or runs, no queue can pause, or nobody said yes; 130: Ctrl-C; 255: no SSH connection.
 """
 from __future__ import annotations
 
@@ -26,19 +39,23 @@ import re
 import shlex
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
 import rig_state  # noqa: E402
+import state  # noqa: E402
 
 PANEL = "http://127.0.0.1:4002"
 KEY_FILE = Path.home() / ".config/rig-panel/panel.key"
+HOLD_FILE = rig_state.hold_file()   # run_queue.py reads it too
 EMBED, ROUTER = "http://127.0.0.1:8589/v1/models", "http://127.0.0.1:4000/health/liveliness"
 # The command lines of a campaign, for pgrep -f: the same pattern as in docs/rig-operations.md, "See what runs".
 CAMPAIGN = r"bench/|scripts/(run-|chain-|queue)|run_queue|with_server"
 LOAD_TIMEOUT_S = 960            # above healthCheckTimeout of the panel
+POLL_S = 2                      # how often pause looks at the run index
 EXIT_USAGE, EXIT_UNAVAILABLE, EXIT_NOT_NOW = 64, 69, 75
 
 
@@ -75,6 +92,33 @@ def running() -> list[dict]:
     return panel_json("/running")["running"]
 
 
+def index_lines() -> list[str]:
+    """What each campaign does, from its run index (tools/bench/state.py). load and unload do not use it: they look at the
+    processes, because a campaign with older tools has no index."""
+    lines, now = [], time.time()
+    try:
+        documents = state.read_all()
+    except Exception as error:
+        return [f"not readable: {error}"]
+    for document in documents:
+        try:
+            activity = document["activity"]
+            if activity["kind"] in state.FINISHED:
+                continue
+            what, since = activity["kind"], activity["since"]
+            if not state.alive(document):
+                when = time.strftime("%Y-%m-%d %H:%M", time.localtime(document["updated"]))
+                lines.append(f"{document['campaign']}: ended without closing, last change {when}")
+                continue
+            if what == "step":
+                step = next(s for s in document["steps"] if s["id"] == document["current"])
+                what, since = f"{step['id']}, {step['stage'] or 'running'}", step["stage_since"] or step["started"]
+            lines.append(f"{document['campaign']}: {what}, {int((now - since) // 60)} min")
+        except Exception:       # one index of another version must not hide the others
+            continue
+    return lines
+
+
 def port_of(model: dict) -> int:
     return int(model["proxy"].rsplit(":", 1)[1])
 
@@ -91,6 +135,62 @@ def campaigns() -> list[str]:
     return found.stdout.splitlines()
 
 
+def running_manifests(repo: Path = Path(__file__).resolve().parents[2]) -> list[tuple[str, str]]:
+    """(campaign, worktree) of each campaign.yaml in `running`, in every worktree of the repository.
+
+    A worktree has old copies of the manifests of other campaigns, so only the worktree on the branch of the campaign counts.
+    """
+    done = subprocess.run(["git", "-C", str(repo), "worktree", "list", "--porcelain"], capture_output=True, text=True)
+    if done.returncode:
+        raise Stop(EXIT_UNAVAILABLE, f"cannot read the manifests: {done.stderr.strip()}")
+    found = []
+    for block in done.stdout.split("\n\n"):
+        folder = re.search(r"^worktree (.+)$", block, re.M)
+        branch = re.search(r"^branch refs/heads/(.+)$", block, re.M)
+        if not folder or not branch:
+            continue
+        for path in sorted(Path(folder[1]).glob("bench/*/campaign.yaml")):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            own = re.search(r"^  branch: *['\"]?([^'\"\s]+)", text, re.M)
+            if re.search(r"^status: *running\b", text, re.M) and own and own[1] == branch[1]:
+                found.append((path.parent.name, folder[1]))
+    return found
+
+
+def held() -> dict | None:
+    return rig_state.held(HOLD_FILE)
+
+
+def mentions(line: str, campaign: str) -> bool:
+    return bool(re.search(rf"(?<![\w.-]){re.escape(campaign)}(?![\w.-])", line))
+
+
+def queues() -> dict[str, dict]:
+    """{campaign: run index} of each queue that runs now, also when it is paused."""
+    return {d["campaign"]: d for d in state.read_all() if (d.get("runner") or {}).get("kind") == "queue" and state.alive(d)}
+
+
+def pause_file(campaign: str) -> Path | None:
+    """The request that run_queue.py reads, or None for a campaign without a run index."""
+    logs = state.logs_of(campaign)
+    return logs / "PAUSE" if logs else None
+
+
+def requested() -> list[str]:
+    return [p.stem for p in sorted(state.registry().glob("*.json")) if (f := pause_file(p.stem)) and f.exists()]
+
+
+def paused(campaign: str) -> bool:
+    """The campaign lends the rig: its queue waits, or is gone and will wait at its next start."""
+    file = pause_file(campaign)
+    if not file or not file.exists():
+        return False
+    live = queues().get(campaign)
+    if live:
+        return live["activity"]["kind"] == "paused"
+    return not any(mentions(line, campaign) for line in campaigns())    # a queue whose index is lost can still measure
+
+
 def answers(url: str) -> bool:
     try:
         with urllib.request.urlopen(url, timeout=3) as answer:
@@ -100,9 +200,23 @@ def answers(url: str) -> bool:
 
 
 def refuse_when_in_use(models: list[dict]) -> None:
+    hold = held()
+    if hold and paused(hold["campaign"]):
+        # The processes do not count here: the queue that waits is one of them.
+        others = [name for name, d in queues().items() if name != hold["campaign"] and d["activity"]["kind"] != "paused"]
+        if others:
+            raise Stop(EXIT_NOT_NOW, "another campaign runs, so the model stays as it is: " + ", ".join(others))
+        return refuse_outside_server(models)
+    if hold:
+        raise Stop(EXIT_NOT_NOW, "a campaign holds the rig, so the model stays as it is: "
+                   f"{hold['campaign']}, since {hold['since']}")
     work = campaigns()
     if work:
         raise Stop(EXIT_NOT_NOW, "a campaign runs, so the model stays as it is:\n  " + "\n  ".join(work))
+    refuse_outside_server(models)
+
+
+def refuse_outside_server(models: list[dict]) -> None:
     ports = outside_ports(models)
     if ports:
         raise Stop(EXIT_UNAVAILABLE, "a model server that the panel did not start uses port "
@@ -135,10 +249,22 @@ def status() -> None:
         print(f"model       {error}")
     for port in outside_ports(models):
         print(f"model       port {port} is in use by a server that the panel did not report")
-    for line in campaigns() or ["none"]:
+    hold = held()
+    print(f"hold        {hold['campaign']}, since {hold['since']}" if hold else "hold        none")
+    for name in requested():
+        print(f"pause       {name}: " + ("paused, a person can use the rig until rig resume" if paused(name)
+                                         else "pause requested, and its line still runs"))
+    for line in campaigns() or ["no campaign process now"]:
         print(f"campaign    {line}")
+    try:
+        for name, folder in running_manifests():
+            print(f"campaign    {name} is `running` in its manifest, in {folder}")
+    except Stop as error:
+        print(f"campaign    {error}")
     memory = rig_state.memory()
     print(f"memory      wired {memory['wired_gb']:.1f} GB, free {memory['free_gb']:.1f} GB, swap {memory['swap_used_gb']:.1f} GB")
+    for line in index_lines():
+        print(f"index       {line}")
     for name, url in (("embeddings", EMBED), ("router", ROUTER)):
         print(f"{name:<11} {'answers' if answers(url) else 'does not answer'}")
 
@@ -188,8 +314,147 @@ def unload(yes: bool) -> None:
         print(f"{m['model']} is stopped")
 
 
+def set_lock(locked: bool) -> None:
+    # pause also stops the model of the panel, and it answers after the model stopped.
+    code, body = panel("/api/models/" + ("pause" if locked else "resume"), method="POST", timeout=120)
+    if code != 200:
+        raise Stop(EXIT_UNAVAILABLE, f"the panel did not {'lock' if locked else 'unlock'} ({code}): {body.strip()[:500]}")
+
+
+def write_hold(campaign: str) -> None:
+    HOLD_FILE.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with HOLD_FILE.open("x") as f:      # "x": of two holds at the same time, one fails
+            json.dump({"campaign": campaign, "since": time.strftime("%Y-%m-%d %H:%M")}, f)
+    except FileExistsError:
+        raise Stop(EXIT_NOT_NOW, "another campaign took the rig at this moment. Run status") from None
+
+
+def take_hold(campaign: str, yes: bool) -> None:
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", campaign):
+        raise Stop(EXIT_USAGE, f"not the name of a campaign: {campaign!r}")
+    hold = held()
+    if hold and hold["campaign"] != campaign:
+        raise Stop(EXIT_NOT_NOW, f"another campaign holds the rig: {hold['campaign']}, since {hold['since']}")
+    if campaign in requested():
+        raise Stop(EXIT_NOT_NOW, f"a person asked for a pause of {campaign}. rig resume {campaign} ends it")
+    models, work = running(), campaigns()
+    # A campaign that runs already can hold the rig too. Its server is then not a server of somebody else.
+    if work:
+        if not any(mentions(line, campaign) for line in work):
+            raise Stop(EXIT_NOT_NOW, "another campaign runs:\n  " + "\n  ".join(work))
+    else:
+        refuse_outside_server(models)
+    if models:
+        confirm(models, yes)
+    if not hold:
+        write_hold(campaign)
+    try:
+        set_lock(True)
+    except Stop:
+        if not hold:
+            HOLD_FILE.unlink()
+        raise
+    print(f"{campaign} holds the rig. The panel is locked and runs no model. At the end: rig release {campaign}")
+
+
+def release(campaign: str) -> None:
+    hold = held()
+    if not hold:
+        print("the rig is not held")
+        return
+    if hold["campaign"] != campaign:
+        raise Stop(EXIT_NOT_NOW, f"another campaign holds the rig: {hold['campaign']}, since {hold['since']}")
+    work = campaigns()
+    if work:
+        raise Stop(EXIT_NOT_NOW, "a campaign still runs:\n  " + "\n  ".join(work))
+    set_lock(False)
+    file = pause_file(campaign)
+    if file:
+        file.unlink(missing_ok=True)
+    HOLD_FILE.unlink()
+    print("the rig is free and the panel is unlocked. No model runs: load one with rig load <slot>")
+
+
+def the_only(names: list[str], command: str) -> str:
+    if len(names) > 1:
+        raise Stop(EXIT_USAGE, f"give the name of the campaign: rig {command} <campaign>. There are {', '.join(names)}")
+    return names[0]
+
+
+def hold_for(campaign: str) -> None:
+    """The campaign keeps the rig during a pause, also when it did not run hold."""
+    hold = held()
+    if hold and hold["campaign"] != campaign:
+        raise Stop(EXIT_NOT_NOW, f"another campaign holds the rig: {hold['campaign']}, since {hold['since']}")
+    if not hold:
+        write_hold(campaign)
+        print(f"{campaign} did not hold the rig. It does now, until rig release {campaign}")
+
+
+def pause(campaign: str | None, now: bool) -> None:
+    live = queues()
+    names = [campaign] if campaign else list(live) or requested()
+    if not names:
+        raise Stop(EXIT_NOT_NOW, "no queue with a run index runs, so there is nothing to pause. A campaign with older tools "
+                   "stops after its line with the file logs/STOP. Run rig status")
+    name = the_only(names, "pause")
+    file = pause_file(name)
+    if not file or not (name in live or file.exists()):
+        raise Stop(EXIT_NOT_NOW, f"no queue of {name} runs, so there is nothing to pause")
+    if name in live and not live[name]["runner"].get("can_pause"):
+        raise Stop(EXIT_NOT_NOW, f"the tools of {name} are older and cannot pause. The file logs/STOP stops the queue after its line")
+    hold_for(name)
+    if now or not file.exists():
+        file.write_text("now\n" if now else "line\n")
+    if not paused(name):
+        doing = next((line for line in index_lines() if line.startswith(f"{name}: ")), name)
+        print(f"{doing}. Waiting for " + ("the interruption of this line" if now else "the end of this line; --now interrupts it"),
+              flush=True)
+        while not paused(name):
+            time.sleep(POLL_S)
+    set_lock(False)
+    print(f"{name} is paused and the panel is unlocked. Load a model with rig load <slot>. At the end: rig resume")
+    if not answers(EMBED):
+        print("The embedding service does not run. If you start it, stop it again before rig resume")
+
+
+def resume(campaign: str | None, yes: bool) -> None:
+    names = [n for n in requested() if campaign in (None, n)]
+    if not names:
+        print(f"{campaign or 'no campaign'} is {'not ' if campaign else ''}paused")
+        return
+    name = the_only(names, "resume")
+    file = pause_file(name)
+    if not paused(name):
+        file.unlink(missing_ok=True)
+        print(f"the request is cancelled: {name} was not paused yet, and its queue goes on")
+        return
+    models = running()
+    refuse_outside_server(models)
+    if models:
+        confirm(models, yes)
+    hold_for(name)
+    set_lock(True)
+    file.unlink(missing_ok=True)
+    if name in queues():
+        print(f"{name} goes on. The panel is locked, and the GPU cools down before the next line")
+        return
+    folder = file.parents[1]
+    index = next((d for d in state.read_all() if d["campaign"] == name), {})
+    queue = (index.get("runner") or {}).get("file") or "<queue file>"
+    if (folder / queue).exists() or "/" in queue:
+        queue = f"bench/{name}/{queue}"
+    print(f"The panel is locked, but the queue of {name} does not run any more. Start it again in {folder.parents[1]}, with the "
+          f"options of its plan:\n  python3 tools/bench/run_queue.py --campaign bench/{name} {queue}")
+
+
+def main_copy() -> str:
+    return os.environ.get("RIG_REPO", "LocalProjects/local-llms") + "/tools/scripts/rig.py"
+
+
 def on_the_rig(arguments: list[str]) -> int:
-    script = os.environ.get("RIG_REPO", "LocalProjects/local-llms") + "/tools/scripts/rig.py"
+    script = main_copy()
     terminal = ["-t"] if sys.stdin.isatty() else []     # for the question of load and unload
     return subprocess.call(["ssh", *terminal, os.environ.get("RIG_HOST", "vitor@mac-studio"),
                             shlex.join(["python3", script, *arguments])])
@@ -207,14 +472,23 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True, parser_class=Parser)
     commands.add_parser("status")
     commands.add_parser("list")
-    for name in ("load", "unload"):
+    commands.add_parser("release").add_argument("campaign")
+    for name in ("load", "unload", "hold"):
         command = commands.add_parser(name)
-        if name == "load":
-            command.add_argument("slot")
+        if name != "unload":
+            command.add_argument("slot" if name == "load" else "campaign")
         command.add_argument("--yes", action="store_true", help="stop the running model without a question")
+    for name, option, text in (("pause", "--now", "interrupt the current line"),
+                               ("resume", "--yes", "stop the running model without a question")):
+        command = commands.add_parser(name)
+        command.add_argument("campaign", nargs="?")
+        command.add_argument(option, action="store_true", help=text)
     args = parser.parse_args(arguments)
     if not KEY_FILE.exists():
         return on_the_rig(arguments)
+    main_file = Path.home() / main_copy()       # an absolute RIG_REPO replaces the home folder
+    if main_file.exists() and main_file.resolve() != Path(__file__).resolve():
+        return subprocess.call([sys.executable, str(main_file), *arguments])
     try:
         if args.command == "status":
             status()
@@ -222,11 +496,23 @@ def main(argv: list[str] | None = None) -> int:
             show_slots()
         elif args.command == "load":
             load(args.slot, args.yes)
+        elif args.command == "hold":
+            take_hold(args.campaign, args.yes)
+        elif args.command == "release":
+            release(args.campaign)
+        elif args.command == "pause":
+            pause(args.campaign, args.now)
+        elif args.command == "resume":
+            resume(args.campaign, args.yes)
         else:
             unload(args.yes)
     except Stop as error:
         print(f"rig: {error}", file=sys.stderr)
         return error.code
+    except KeyboardInterrupt:
+        print(f"rig: interrupted. {'The request to pause stays: rig resume cancels it' if args.command == 'pause' else ''}",
+              file=sys.stderr)
+        return 130
     return 0
 
 

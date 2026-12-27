@@ -3,31 +3,64 @@
 What runs on the Mac Studio (`mac-studio` on the tailnet), where to see it, and what to do after a restart or a merge.
 The rules for agents, such as who may use the rig, are in [AGENTS.md](../AGENTS.md#share-the-rig).
 
-## The two panels
+## The web pages
 
 | Page | Address | Use it to | Sign in with |
 |---|---|---|---|
 | [Model panel](../tools/scripts/rig-panel/README.md) (llama-swap) | <http://mac-studio:4002/ui/> | see, load, change or unload the model of the rig | the key in `~/.config/rig-panel/panel.key` on the rig |
 | [Router panel](../tools/scripts/rig-router/README.md#web-panel) (LiteLLM) | `https://mac-studio.<tailnet>.ts.net:4001/ui/` | see the requests and the use of each key, make a key for an app | `admin` and the password in `/var/llm-router/ui.password` (needs `sudo`) |
+| [Live page of the campaigns](../tools/scripts/rig-live/README.md) | <http://mac-studio:4003/> | see the campaign that runs: its steps, requests, speeds and memory; replay a finished step | nothing |
 
-Both open only on a device of the tailnet. An app uses neither: its address is the router, `http://mac-studio:4000/v1`
+The two panels open only on a device of the tailnet. The live page opens on the local network too, and it only reads. Do not open it on
+the Mac Studio during a measurement: a browser uses the GPU. An app uses none of them: its address is the router, `http://mac-studio:4000/v1`
 ([how to connect an app](local-llm-reference.md)).
 
 ## The rig command
 
-`tools/scripts/rig.py` does the work of the model panel from a terminal. On the MacBook it runs on the rig over SSH, from the
-checkout `~/LocalProjects/local-llms` there.
+`rig` does the work of the model panel from a terminal, in any folder and any worktree. The state is on the rig, and one copy of the
+script answers: `tools/scripts/rig.py` of the main checkout on the rig, `~/LocalProjects/local-llms`. The MacBook calls it over
+SSH, and the copies in the other worktrees of the rig pass the command to it. So an update of that checkout updates the command
+for all.
 
 | Command | Use |
 |---|---|
-| `tools/scripts/rig.py status` | the model that runs and who started it, the campaigns, the memory, the embedding service and the router |
-| `tools/scripts/rig.py list` | the slots; `*` marks the one that runs |
-| `tools/scripts/rig.py load <slot>` | start a slot, for example `flashnext-concise`. The panel stops its running model first |
-| `tools/scripts/rig.py unload` | stop the model of the panel |
+| `rig status` | the model that runs and who started it, the hold, the campaigns, the memory, the embedding service and the router |
+| `rig list` | the slots; `*` marks the one that runs |
+| `rig load <slot>` | start a slot, for example `flashnext-concise`. The panel stops its running model first |
+| `rig unload` | stop the model of the panel |
+| `rig hold <campaign>` | reserve the rig for a campaign: stop the model of the panel and lock the panel |
+| `rig release <campaign>` | end the reservation and unlock the panel. It loads no model |
+| `rig pause [--now]` | lend the rig of the running campaign to a person ([below](#use-the-rig-during-a-campaign)) |
+| `rig resume` | give the rig back to that campaign |
 
-- `load` and `unload` ask before they stop a running model. `--yes` answers that question.
-- They refuse to act, also with `--yes`, while a campaign runs or while a model server runs that the panel did not start.
-- To call it `rig` from any folder, run this once in the checkout: `ln -s "$PWD/tools/scripts/rig.py" ~/.local/bin/rig`
+- `load`, `unload`, `hold` and `resume` ask before they stop a running model. `--yes` answers that question.
+- `load` and `unload` refuse to act, also with `--yes`, while a campaign holds the rig or runs, or while a model server runs that
+  the panel did not start.
+- `hold` refuses while another campaign holds the rig or runs. `release` needs the name of the campaign that holds it, and refuses
+  while a campaign runs.
+- The queue of another campaign (`tools/bench/run_queue.py`) stops before its next line while a campaign holds the rig. Use the
+  name of the folder `bench/<campaign>/` as the name of the hold.
+- The hold is the file `~/.local/state/rig-hold.json` on the rig. It stays after a restart of the Mac or of the panel, but the
+  lock of the panel does not: run `hold` again with the same name.
+- The command is a link. To make it, run this once on each machine, in the main checkout and not in a worktree:
+  `ln -s "$PWD/tools/scripts/rig.py" ~/.local/bin/rig`
+- On the rig, a shell that is not a login shell does not have `~/.local/bin` in its `PATH`. Write `~/.local/bin/rig` there.
+- A worktree from before 2026-12-27 can have a `rig.py` that does not know the hold. Use the link and not that copy.
+
+## Use the rig during a campaign
+
+1. `rig pause` asks the queue to wait after its current line, and it returns when the queue waits. This can take as long as the
+   line, for example more than an hour for a quality test. `rig pause --now` interrupts the line in some seconds.
+2. Load a model with `rig load <slot>` or in the model panel, and use it. No other campaign can start in this time.
+3. `rig resume` stops your model, locks the panel, and the queue goes on. The GPU cools down first, as before a phase.
+
+- **An interrupted line runs again from its start.** A quality test with `bench2.py --resume` keeps its answers and loses only the
+  question in progress ([how to write the arm](../tools/bench/README.md#a-quality-test-that-can-be-interrupted)).
+- **To cancel,** run `rig resume` before the queue waits. Ctrl-C ends only the command, not the request.
+- **After a restart of the Mac** the queue does not run any more. `rig resume` then shows the command that starts it again.
+- **The embedding service** can be off during a campaign. If you start it, stop it before `rig resume`.
+- **A queue from before 2026-12-28 cannot pause,** and the command says so. The file `logs/STOP` of the campaign stops it after its
+  line. Remove the file and start the queue again to continue.
 
 ## Services and ports
 
@@ -35,29 +68,39 @@ checkout `~/LocalProjects/local-llms` there.
 |---|---|---|---|---|
 | 4000, 4001 | router and its database | with the Mac | `/var/llm-router/logs/` (needs `sudo`) | `sudo bash install.sh`, `sudo bash install.sh stop` in `tools/scripts/rig-router/` |
 | 4002 | model panel | at login | `~/Library/Logs/rig-panel.log` | `bash install.sh`, `bash install.sh stop` in `tools/scripts/rig-panel/` |
+| 4003 | [live page](../tools/scripts/rig-live/README.md) | at login | `~/Library/Logs/rig-live.log` | `bash install.sh`, `bash install.sh stop` in `tools/scripts/rig-live/` |
 | 8589 | [embedding service](../tools/scripts/rig-drivers/README.md#embedding-service) | at login | `~/Library/Logs/rig-embed.log` | `~/rig-drivers/embed-service.sh`, `~/rig-drivers/embed-service.sh stop` |
 | 8585 to 8588, 8000 | the model that runs ([port of each slot](../tools/scripts/rig-drivers/README.md)) | **never by itself** | the model panel | the model panel, or a launcher of `~/rig-drivers/` |
 
 ## See what runs
 
-`tools/scripts/rig.py status` gives a summary. This command lists the models and the services of the owner, and the scripts of a
+`rig status` gives a summary. Four of its lines tell about a campaign, and each one can miss it alone:
+
+| Line | It shows | It does not show |
+|---|---|---|
+| `hold` | the campaign that reserved the rig, also between two queues | a campaign that did not run `hold` |
+| `campaign`, with a process | a script of a campaign that runs now | a campaign between two queues |
+| `campaign`, with a manifest | a campaign in `running`, in the worktree on the rig that is on its own branch | a manifest that is out of date, or a branch without a worktree on the rig |
+| `index` | the step and the stage of a campaign, from its [run index](../tools/bench/README.md#the-run-index), and a queue that ended without closing | a campaign with tools from before 2026-12-27, or a queue that stopped or finished |
+
+This command lists the models and the services of the owner, and the scripts of a
 campaign, also when the checkout on the rig is old. Both change nothing:
 
 ```bash
-ssh vitor@mac-studio "lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(1234|4002|8000|8080|8484|858[5-9]|11234) '; pgrep -fl 'bench/|scripts/(run-|chain-|queue)|run_queue|with_server'"
+ssh vitor@mac-studio "lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(1234|4002|8000|8080|8484|858[5-9]|8591|11234) '; pgrep -fl 'bench/|scripts/(run-|chain-|queue)|run_queue|with_server'"
 ```
 
-- No line with a port from 8585 to 8588, 8000, 8080, 8484 or 11234: no model runs. Campaigns use 8080 for llama.cpp and Strata, and
-  8484 for mlx-dspark.
+- No line with a port from 8585 to 8588, 8591, 8000, 8080, 8484 or 11234: no model runs. Campaigns use 8591 for Splash, 8080 for
+  llama.cpp and Strata, and 8484 for mlx-dspark.
 - The router belongs to another account, so it is not in the list. `curl -s http://127.0.0.1:4000/health/liveliness`, on the
   rig, answers "I'm alive!".
-- A campaign with another script name does not show. Look at the sessions of the Claude app and at the
+- A campaign with another script name, or between two queues, does not show. Look at the sessions of the Claude app and at the
   [campaign tracker](https://snagnever.github.io/macstudio-local-llm/campaigns.html) too.
 
 ## After a restart of the Mac
 
-1. Log in on the Mac. The panel and the embedding service start then. The router does not need the login.
-2. Load the model, normally `flashnext-concise`: in the model panel, or with `tools/scripts/rig.py load flashnext-concise`.
+1. Log in on the Mac. The panel, the live page and the embedding service start then. The router does not need the login.
+2. Load the model, normally `flashnext-concise`: in the model panel, or with `rig load flashnext-concise`.
 
 Until step 2, `any` and `light` go to ChatGPT, and `local` gives an error.
 
@@ -70,6 +113,7 @@ in that checkout, only the installer of what changed. `--print` shows the action
 |---|---|---|
 | `tools/scripts/rig-drivers/` | `bash tools/scripts/rig-drivers/install.sh --replace-scripts`. For the embedding service, then `~/rig-drivers/embed-service.sh` | nothing; the embedding service for some seconds |
 | `tools/scripts/rig-panel/` | unload the model in the panel, then `bash tools/scripts/rig-panel/install.sh` | the model that the panel started |
+| `tools/scripts/rig-live/` or `tools/bench/state.py` | `bash tools/scripts/rig-live/install.sh` | the live page, for some seconds |
 | `tools/scripts/rig-router/` | `sudo bash tools/scripts/rig-router/install.sh`, by the owner | the router, for some seconds |
 
 ## When something fails

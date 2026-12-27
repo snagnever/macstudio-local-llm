@@ -67,6 +67,7 @@ cd macstudio-local-llm
 | You want to | Open |
 |---|---|
 | See or change the model that runs | the model panel, <http://mac-studio:4002/ui/> ([README](tools/scripts/rig-panel/README.md)) |
+| Use the rig while a campaign runs, and let the campaign go on later | [`rig pause` and `rig resume`](docs/rig-operations.md#use-the-rig-during-a-campaign) |
 | See the requests and the keys of the apps | the router panel ([README](tools/scripts/rig-router/README.md#web-panel)) |
 | Connect an app | [docs/local-llm-reference.md](docs/local-llm-reference.md) |
 | Know the services and ports, or what to do after a restart or a merge | [docs/rig-operations.md](docs/rig-operations.md) |

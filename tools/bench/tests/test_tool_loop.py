@@ -270,5 +270,34 @@ class ToolLoopTests(unittest.TestCase):
             )
 
 
+def announced(monkeypatch, tmp_path, turns, replies):
+    parts, replies = [], iter(replies)
+    monkeypatch.setattr(tool_loop, "announce", lambda key, **part: parts.append((key, part)))
+    monkeypatch.setattr(tool_loop, "_chat_once", lambda *a, **k: (next(replies), {}, "stop"))
+    monkeypatch.setattr(sys, "argv", [
+        "tool_loop.py", "--base-url", "u", "--model", "m", "--runtime", "r", "--runtime-revision", "v", "--model-revision", "w",
+        "--arm", "a", "--session-id", "s1", "--output", str(tmp_path / "results/o.jsonl"), "--turns", str(turns)])
+    tool_loop.main()
+    return parts
+
+
+def call(name, **arguments):
+    return {"role": "assistant", "content": "", "tool_calls": [
+        {"id": "c1", "type": "function", "function": {"name": name, "arguments": json.dumps(arguments)}}]}
+
+
+def test_each_turn_is_a_part(monkeypatch, tmp_path):
+    parts = announced(monkeypatch, tmp_path, 2, [call("read_fixture", path="audit.txt"), call("search_fixture", query="x"),
+                                                 {"role": "assistant", "content": "the end"}])
+    assert parts == [("s1", {"plan": ["turn 1", "turn 2", "final"], "current": None, "done": 0}),
+                     ("s1", {"current": "turn 1", "done": 0}), ("s1", {"current": "turn 2", "done": 1}),
+                     ("s1", {"current": "final", "done": 2}), ("s1", {"current": None, "done": 3})]
+
+
+def test_a_wrong_turn_ends_the_parts(monkeypatch, tmp_path):
+    parts = announced(monkeypatch, tmp_path, 4, [{"role": "assistant", "content": "no call"}])
+    assert parts[-1] == ("s1", {"current": None, "done": 1})
+
+
 if __name__ == "__main__":
     unittest.main()

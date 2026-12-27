@@ -682,3 +682,59 @@ def test_the_tokenizer_runs_no_code_of_the_model_by_default(monkeypatch, tmp_pat
     cache_probe.LocalTokenizer(tmp_path)
     cache_probe.LocalTokenizer(tmp_path, trust_remote_code=True)
     assert seen == [False, True]
+
+
+def run_and_record_parts(monkeypatch, tmp_path, answers, *options):
+    """main() with a fake model, and the parts that it announces. `answers` gives the result of each request, or raises it."""
+    events, build = [], cache_probe.build_code_fixture
+    monkeypatch.setattr(cache_probe, "announce", lambda key, **part: events.append((key, part)))
+    monkeypatch.setattr(cache_probe, "build_code_fixture", lambda *a: (events.append("fixture"), build(*a))[1])
+    monkeypatch.setattr(cache_probe, "LocalTokenizer", lambda *a: lambda text: list(range(len(text.split()))))
+    monkeypatch.setattr(cache_probe, "stream_chat", answers)
+    monkeypatch.setattr(sys, "argv", [
+        "cache_probe.py", "--base-url", "http://x/v1", "--model", "m", "--runtime", "r", "--runtime-revision", "v",
+        "--model-revision", "w", "--arm", "a", "--session-id", "s1", "--context", "8192", "--content-class", "code",
+        "--repeat", "1", "--output", str(tmp_path / "o.jsonl"), "--tokenizer-path", "/m", *options])
+    code = cache_probe.main()
+    return events, code
+
+
+ANSWER = StreamResult(text='{"rolling_checksum": 32896}', reasoning_text="", finish_reason="stop", ttft_ms=1.0, e2e_ms=2.0,
+                      usage={"prompt_tokens": 100, "completion_tokens": 1}, raw_chunks=1)
+
+
+def test_each_scenario_and_repeat_is_a_part(monkeypatch, tmp_path):
+    events, code = run_and_record_parts(monkeypatch, tmp_path, lambda *a, **k: ANSWER,
+                                        "--scenarios", "cold,append", "--scenario-repeats", "append=2")
+    assert code == 0 and events == [
+        ("s1", {"plan": ["cold", "append", "append"], "current": None, "done": 0}), "fixture",  # the prompts can take minutes
+        ("s1", {"current": "cold", "done": 0}), ("s1", {"current": "append", "done": 1}),
+        ("s1", {"current": "append", "done": 2}), ("s1", {"current": None, "done": 3})]
+
+
+def test_a_lost_server_ends_the_parts(monkeypatch, tmp_path):
+    from urllib.error import URLError
+    answers = iter([ANSWER])
+
+    def stream_chat(*_, **__):
+        try:
+            return next(answers)  # the warmup
+        except StopIteration:
+            raise URLError("refused") from None
+
+    events, code = run_and_record_parts(monkeypatch, tmp_path, stream_chat, "--scenarios", "cold,append")
+    assert code == 3 and events[-1] == ("s1", {"current": None, "done": 1})
+
+
+def test_the_probe_writes_its_parts_in_the_run_index(monkeypatch, tmp_path):
+    import state
+    monkeypatch.setenv("BENCH_STATE", str(tmp_path / "camp/logs/state.json"))
+    monkeypatch.setenv("BENCH_STEP", "p1-a")
+    announce = cache_probe.announce
+    assert announce is state.announce
+    events, _ = run_and_record_parts(monkeypatch, tmp_path, lambda *a, **k: ANSWER, "--scenarios", "cold")
+    for event in events:
+        if event != "fixture":
+            announce(event[0], **event[1])
+    index = json.loads((tmp_path / "camp/logs/state.json").read_text())
+    assert index["steps"][0]["parts"] == {"s1": {"plan": ["cold"], "current": None, "done": 1}}

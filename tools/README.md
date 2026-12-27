@@ -3,6 +3,20 @@
 Every shared script of the repository. The text at the start of each file has its options. Run the commands from the root of
 the repository. The scripts of one campaign are in `bench/<campaign>/scripts/`.
 
+## Short names: `task`
+
+The [`Taskfile.yml`](../Taskfile.yml) gives a short name to the frequent commands. It needs [Task](https://taskfile.dev), works
+from any folder of the checkout, and uses the scripts of that checkout or worktree. `task --list` shows every name.
+
+| Command | Use |
+|---|---|
+| `task check` | run the five checks before a pull request, and name the ones that failed. Commit first: the tests are selected from the commits since `origin/main` |
+| `task test -- <options>` | `tools/ci/run_tests.py`; without options, every suite |
+| `task campaign -- <command>` | `tools/campaigns/campaign.py`, for example `task campaign -- stale` |
+| `task reports` | write the tracker, the "Full stack" sections and the driver tables again |
+
+Add a task only for a command that is used often. The mechanism stays in the script.
+
 ## Checks before a pull request
 
 | Command | Use |
@@ -13,7 +27,7 @@ the repository. The scripts of one campaign are in `bench/<campaign>/scripts/`.
 | `uv run tools/reports/stack.py --check` | fail when the "Full stack" section of a report is stale |
 | `uv run tools/reports/drivers.py --check` | fail when the page or the tables of the official drivers are stale |
 
-The CI runs the same five commands. The secret scan is in the [main README](../README.md#secret-scanning).
+`task check` runs all five. The CI runs the same five commands. The secret scan is in the [main README](../README.md#secret-scanning).
 
 ## Campaigns: `tools/campaigns/`
 
@@ -31,6 +45,7 @@ The CI runs the same five commands. The secret scan is in the [main README](../R
 |---|---|
 | `reports/stack.py` | write the "Full stack" section and the effort line of each report, from `stacks.yaml` |
 | `reports/drivers.py` | write the page and the tables of the official drivers, from `stacks.yaml` |
+| `reports/charts.py` | the bar, interval and line charts of a report, as HTML and SVG with no script; `drivers.py` imports it |
 | `reports/memory_after_load.py` | the memory that a model takes after the load, from the samples of the campaigns |
 | `artifacts_data.py` | write the data of `reports/artifacts.html` from the results of three campaigns |
 | `opencode_metrics.py`, `build_opencode_metrics.sh` | write `reports/opencode-metrics.html` from the OpenCode database of this Mac |
@@ -44,8 +59,9 @@ The CI runs the same five commands. The secret scan is in the [main README](../R
 |---|---|
 | [`rig-drivers/`](scripts/rig-drivers/README.md) | the launchers of the official models and of the embedding service |
 | [`rig-panel/`](scripts/rig-panel/README.md) | the web page that starts, stops and changes the model |
+| [`rig-live/`](scripts/rig-live/README.md) | the web page that shows the campaign that runs, and replays a finished step |
 | [`rig-router/`](scripts/rig-router/README.md) | the one address of the apps, with its own panel |
-| `rig.py` | show the state of the rig, list the slots, and load or unload a model from a terminal ([use](../docs/rig-operations.md#the-rig-command)) |
+| `rig.py`, the command `rig` | show the state of the rig, list the slots, load or unload a model, reserve the rig for a campaign, and pause a campaign, from a terminal ([use](../docs/rig-operations.md#the-rig-command)) |
 | `rig_weights_check.py` | compare the weights on the rig with their records; it deletes nothing |
 | `rig-weights.tsv` | the record of each weight outside the drivers |
 

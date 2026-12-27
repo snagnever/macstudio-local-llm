@@ -69,11 +69,28 @@ class Rig:
         (self.tmp / "macmon").write_text(json.dumps({"temp": {"gpu_temp_avg": gpu}}))
 
     def env(self) -> dict:
-        return {**os.environ, "PATH": f"{self.bin}:{os.environ['PATH']}", "MACMON_BIN": str(self.bin / "macmon")}
+        """The registry and the hold are temporary: a test must not write to ~/.local/state, or see who holds the rig."""
+        plain = {k: v for k, v in os.environ.items() if k not in ("BENCH_STATE", "BENCH_STEP")}
+        return {**plain, "PATH": f"{self.bin}:{plain['PATH']}", "MACMON_BIN": str(self.bin / "macmon"),
+                "BENCH_REGISTRY": str(self.tmp / "registry"), "BENCH_HOLD_FILE": str(self.tmp / "hold.json")}
+
+    def hold(self, campaign: str) -> None:
+        """What `rig hold` writes (tools/scripts/rig.py)."""
+        (self.tmp / "hold.json").write_text(json.dumps({"campaign": campaign, "since": "2026-12-27 10:00"}))
 
     def popen(self, script: str, *args) -> subprocess.Popen:
         return subprocess.Popen([sys.executable, str(TOOLS / script), *map(str, args)], env=self.env(), text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    def run_with_no_stderr(self, script: str, *args) -> int:
+        """The exit code of a run whose stderr cannot be written, as on a full disk."""
+        read, write = os.pipe()
+        os.close(read)
+        try:
+            return subprocess.run([sys.executable, str(TOOLS / script), *map(str, args)], env=self.env(), timeout=60,
+                                  stdout=subprocess.DEVNULL, stderr=write).returncode
+        finally:
+            os.close(write)
 
     def run(self, script: str, *args) -> subprocess.CompletedProcess:
         process = self.popen(script, *args)
@@ -82,6 +99,9 @@ class Rig:
 
     def server(self, port: int, mode: str = "ok") -> list:
         return [sys.executable, self.tmp / "server.py", port, mode]
+
+    def index(self) -> dict:
+        return json.loads((self.campaign / "logs/state.json").read_text())
 
 
 @pytest.fixture

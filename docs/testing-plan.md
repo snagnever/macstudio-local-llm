@@ -316,7 +316,7 @@ python3 scripts/bench2.py gpqa --examples 100 --model "qwen3.6-35b-a3b@6bit" \
 
 - **Cost:** ~7–10 h on 27b dense, ~3–5 h on 35b-a3b MoE (worst-case).
 - **Risk:** residual truncations at 65 536 form the floor of "unanswerable at this scale" — publish explicitly.
-- **Harness gotcha (confirmed in Phase 2):** `bench2.py` writes a *fresh* summary per run; it does **not** merge `--only` reruns. To produce a canonical corrected score, the per-question JSONLs need to be reconciled manually (or by a small post-hoc script).
+- **Harness gotcha (confirmed in Phase 2):** `bench2.py` writes a *fresh* summary per run; it does **not** merge `--only` reruns (`--resume`, since 2026-12-27, goes on with an interrupted run in the same file). To produce a canonical corrected score, the per-question JSONLs need to be reconciled manually (or by a small post-hoc script).
 
 ### Step B — Gemma LCB truncation reruns at `--max-tokens 65536` ✅ **DONE 2026-05-24**
 

@@ -17,6 +17,16 @@ def test_check_refuses_every_port_of_a_model(rig, port):
     assert r.returncode == 69 and str(port) in r.stderr
 
 
+def test_the_port_of_the_campaigns_is_a_model_port():
+    """splash192-quick-2026-12 and later use 8591, so that the router sends them no request of an app."""
+    assert 8591 in rig_state.MODEL_PORTS
+
+
+def test_check_says_how_to_reserve_the_rig(rig):
+    rig.set(ports=[8585])
+    assert "rig hold <campaign>" in rig.run("rig_state.py", "check").stderr
+
+
 def test_check_refuses_a_port_that_is_not_in_the_list(rig):
     rig.set(ports=[9999])
     assert rig.run("rig_state.py", "check", "--port", 9999).returncode == 69
@@ -74,3 +84,12 @@ def test_guard_stops_on_each_limit(rig, tmp_path):
     (state / "a-mem.jsonl").write_text("cut li\n" + json.dumps({"wired_gb": 119.5}) + "\n")
     peak = rig.run(*ok)
     assert peak.returncode == 75 and "wired memory above 118 GB" in peak.stderr
+
+
+def test_guard_names_each_reason(rig, tmp_path, monkeypatch):
+    for key, value in rig.env().items():
+        monkeypatch.setenv(key, value)
+    logs = tmp_path / "logs"
+    assert rig_state.guard_reasons(logs, 0, 2, 118) == []
+    rig.set(swap_mb=3000, wired_gb=119)
+    assert rig_state.guard_reasons(logs, 10**9, 2, 118) == ["disk", "swap", "wired"]

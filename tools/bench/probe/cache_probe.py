@@ -33,6 +33,9 @@ from fixtures import (
 from metrics import normalize_server_measurements, parse_prometheus
 from sse_client import StreamResult, normalize_mlx_dspark_metrics, stream_chat
 
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+from state import announce  # noqa: E402  # the run index of the campaign; without a campaign it does nothing
+
 
 SCENARIOS = (
     "cold",
@@ -1100,6 +1103,11 @@ def main() -> int:
         "reasoning_effort": args.reasoning_effort,
     }
     api_model = args.api_model or args.model
+    scenarios = selected_scenarios(args.scenarios, args.scenario_order)
+    repeat_overrides = scenario_repeat_overrides(args.scenario_repeats)
+    parts = [scenario for scenario in scenarios for _ in range(repeat_overrides.get(scenario, args.repeat))]
+    finished = 0
+    announce(args.session_id, plan=parts, current=None, done=0)  # before the prompts: a long one takes minutes to build
     tokenizer = (
         LocalTokenizer(args.tokenizer_path, args.trust_remote_code)
         if args.tokenizer_path
@@ -1124,8 +1132,6 @@ def main() -> int:
         fixture.text, 64, tokenizer
     )
     warmup_text, _ = build_suffix(512, tokenizer, "Warmup complete.")
-    scenarios = selected_scenarios(args.scenarios, args.scenario_order)
-    repeat_overrides = scenario_repeat_overrides(args.scenario_repeats)
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
     had_request_failure = False
@@ -1176,6 +1182,7 @@ def main() -> int:
                 break
             scenario_repeats = repeat_overrides.get(scenario, args.repeat)
             for repeat in range(1, scenario_repeats + 1):
+                announce(args.session_id, current=scenario, done=finished)
                 record, stop = _run_scenario_repeat(
                     args,
                     api_model,
@@ -1194,6 +1201,7 @@ def main() -> int:
                 output.write(json.dumps(record, sort_keys=True) + "\n")
                 output.flush()
                 print(json.dumps(record, sort_keys=True), flush=True)
+                finished += 1
                 error = record.get("error")
                 if isinstance(error, str) and (
                     error.startswith("http_")
@@ -1203,6 +1211,7 @@ def main() -> int:
                     had_request_failure = True
                 if stop:
                     break
+    announce(args.session_id, current=None, done=finished)
     return 3 if had_request_failure else 0
 
 

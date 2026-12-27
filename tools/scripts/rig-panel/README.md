@@ -25,11 +25,14 @@ ssh vitor@mac-studio 'cat ~/.config/rig-panel/panel.key' | pbcopy
 - **Load** starts a model. When another model of the panel runs, the panel stops it first and waits for its end.
 - **Unload** stops the model.
 - **Lock** refuses each load until Unlock, for example during a benchmark. A restart of the panel removes the lock.
+  For a campaign use [`rig hold`](../../../docs/rig-operations.md#the-rig-command): it locks the panel and says who has the rig.
+  To use the rig during a campaign, run [`rig pause`](../../../docs/rig-operations.md#use-the-rig-during-a-campaign). Do not
+  select Unlock for that: your model changes the measurement that runs, and the queue ends before its next line.
 - **Playground** sends a test message to a model. It loads that model first, so it can stop the one that runs.
 - **Open model server** (the arrow beside each model) loads the model too, and then shows an empty or "not found" page. No
   slot has a page of its own.
 
-From a terminal, [`rig.py`](../../../docs/rig-operations.md#the-rig-command) sends the same requests to this panel.
+From a terminal, [`rig`](../../../docs/rig-operations.md#the-rig-command) sends the same requests to this panel.
 
 ## Limits
 
@@ -42,7 +45,7 @@ From a terminal, [`rig.py`](../../../docs/rig-operations.md#the-rig-command) sen
   shell, then use the panel.
 - **A restart of the panel stops the model that it started.** `install.sh` refuses to restart it then (exit 75).
 - **After a restart of the Mac no model runs** until a person loads one. The panel starts when the owner logs in.
-- **A benchmark** starts its own server. Unload the model first, and lock the panel.
+- **A benchmark** starts its own server. Run `rig hold <campaign>` first: it unloads the model and locks the panel.
 - **NemoChonk-Nano:** the panel shows "ready" before the weights are in memory. The first request loads them. Do not leave
   it idle (jundot/omlx issue 6895).
 
