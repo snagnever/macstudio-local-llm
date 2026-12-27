@@ -82,7 +82,8 @@ def test_the_kinds_table_maps_the_old_numbers():
     table = drivers.doc_blocks(DATA)["kinds"].splitlines()
     assert table[0] == "| Slot | Content | Number before 2026-12-25 |"
     assert table[2] == "| 0/o. Original | The original weights. | 1 |" and table[4] == "| 2/u. Uncensored | No refusals. | none |"
-    assert "Number before 2026-12-25" in drivers.html_page(DATA)
+    page = drivers.html_page(DATA)
+    assert "Since 2026-12-25: o is 0, c is 1, u is 2, uc is 3. Before that day: o was 1, c was 2, uc was 3, and there was no slot u.</p>" in page
 
 
 def not_installed(**change):
@@ -250,7 +251,7 @@ def test_main_writes_both_files_and_a_second_run_changes_nothing(repo):
     assert drivers.main([]) == 0
     first = [f.read_text() for f in files]
     assert drivers.main(["--check"]) == 0 and drivers.main([]) == 0 and [f.read_text() for f in files] == first
-    assert 'id="model-stack"' in first[1] and "Big &amp; Co, slot 1/c (Concise)" in first[1]
+    assert 'id="model-stack"' in first[1] and "Big &amp; Co, slot c (Concise)" in first[1]
 
 
 def test_a_missing_marker_or_a_problem_stops_before_any_write(repo, capsys):
@@ -268,7 +269,8 @@ stack = drivers.stack
 
 def test_the_page_has_the_sections_in_order_and_escapes_its_text():
     out = drivers.html_page(DATA)
-    order = [out.index(x) for x in ("<header", "Official drivers of the rig", "</header>", 'id="slots"', 'id="big"', 'id="speed"', 'id="quality"', 'id="links"', "<footer")]
+    order = [out.index(x) for x in ("<header", "Official drivers of the rig", "</header>", '<nav class="toc"', 'id="slots"', 'id="big"', 'id="big-slots"',
+                                     'id="big-size"', 'id="big-speed"', 'id="big-quality"', 'id="big-links"', "<footer")]
     assert order == sorted(order)
     assert "Big &amp; Co" in out and "<code>~/serve.sh &lt;slot&gt;</code>" in out
     assert ">daily driver<" in out and ">no safety<" in out and "No file on the rig." in out
@@ -287,3 +289,108 @@ def test_a_link_leaves_the_site_only_for_a_file_outside_reports():
     out = drivers.html_page(data)
     assert '<a href="r.html">R</a>' in out
     assert '<a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/big.md">Card</a>' in out
+
+
+def test_the_overview_has_one_cell_per_slot_and_says_why_a_slot_is_empty():
+    out = drivers.html_matrix(DATA)
+    assert out.count('class="cell ') == 5 and out.count('class="cell empty ') == 2
+    assert '<div class="cell empty k0">' in out and "<b>Empty</b>" in out and 'href="#big-slot-o">No file on the rig.</a>' in out
+    assert '<a class="cell-name" href="#big-slot-c">Big Swift 1.5</a><span class="chip daily">daily driver</span>' in out
+    assert "62.3 GB on disk · 41.8 GB in memory" in out and "Splash 1.0 · port 8585 · effort <code>xhigh</code>" in out
+    assert 'class="cell kr m-rollback"' in out and "memory not recorded" in out
+
+
+def test_each_slot_has_its_color_class_and_the_rollback_driver_has_the_neutral_one():
+    assert [drivers.kind_class(k, DATA) for k in (*DRIVERS["kinds"], "rollback")] == ["k0", "k1", "k2", "k3", "kr"]
+    assert drivers.chip("concise", DATA) == '<span class="slot k1"><i></i><b>c</b> Concise</span>'
+    assert drivers.chip("concise", DATA, short=True) == '<span class="slot k1"><i></i><b>c</b></span>'
+
+
+def test_a_fact_that_every_slot_shares_is_written_once():
+    driver = DRIVERS["list"][0]
+    shared = drivers.shared_facts(driver, DATA)
+    assert shared == {"Engine": "Splash 1.0", "Sampling": "temperature 1.0 (Splash default)", "Context": "262144", "Draft": "DFlash2, `o/d` @ `cb9d9b2`"}
+    card = drivers.html_card("concise", driver["slots"]["concise"], driver, DATA, shared)
+    assert "<dt>Thinking effort</dt>" in card and "<dt>Engine</dt>" not in card and "<dt>Launch</dt><dd><code>~/serve.sh &lt;slot&gt;</code></dd>" in card
+    rollback = drivers.html_card("rollback", driver["rollback"], driver, DATA, shared)
+    assert "<dt>Engine</dt><dd>mlx-serve 1.0</dd>" in rollback and '<span class="na">not recorded</span>' in rollback
+    one = {**driver, "slots": {**driver["slots"], "uncensored_concise": {"gap": "None."}}}
+    assert drivers.shared_facts(one, DATA) == {}
+
+
+def test_the_sources_of_a_driver_have_one_number_each():
+    slot = {**SLOT, "speed": [{**MEASURE, "source": ["bench/a.md", "bench/b.jsonl"]}]}
+    driver = {**DRIVERS["list"][0], "rollback": slot}
+    assert drivers.driver_sources(driver) == ["bench/a.md", "bench/b.jsonl"]
+    out = drivers.html_driver(driver, DATA)
+    assert 'aria-label="Source 2: bench/b.jsonl">2</a>' in out and out.count('<ol class="sources">') == 1
+    assert out.count("<code>bench/a.md</code>") == 1
+
+
+def test_the_speed_table_has_one_group_per_pack_and_marks_another_engine_version():
+    slot = {**SLOT, "speed": [MEASURE, {**MEASURE, "engine": "Splash 0.9", "context": "32K"}]}
+    driver = {**DRIVERS["list"][0], "slots": {**DRIVERS["list"][0]["slots"], "concise": slot}}
+    out = drivers.html_speed_table(driver, DATA, {"bench/a.md": 1})
+    assert out.count('<tr class="grp">') == 3 and out.count('<tr class="old">') == 1
+    assert '<td class="num">772 tok/s</td>' in out and out.count('<span class="na">not recorded</span>') == 2
+    series = drivers.speed_series(driver, DATA)
+    assert [(s["cls"], s["old"], s["run"]) for s in series] == [("k1", False, "Splash 1.0, effort xhigh"), ("k1", True, "Splash 0.9, effort xhigh")]
+    assert "an earlier version" in series[1]["name"] and series[0]["shape"] == "square"
+
+
+@pytest.mark.parametrize("row, mark", [
+    ({"measure": "Tokens against the base (95% interval)", "concise": 1, "uncensored_concise": "0.30 (0.19–0.49)"}, 'class="whisk" style="left:15.2%;width:24%"'),
+    ({"measure": "Right answers", "of": 264, "concise": 252, "uncensored_concise": 253}, 'class="seg " style="width:95.45%"'),
+    ({"measure": "Time", "concise": "123 min", "uncensored_concise": "not run"}, 'class="seg " style="width:100%"'),
+    ({"measure": "Turn time", "concise": 1, "uncensored_concise": "1.00"}, None)])
+def test_the_form_of_the_values_chooses_the_chart_of_a_measure(row, mark):
+    out = drivers.quality_chart({**row, "sources": ["bench/a.md"]}, DRIVERS["list"][0], DATA)
+    assert (mark in out and f"<figcaption>{row['measure']}" in out) if mark else out == ""
+
+
+def test_the_words_that_a_record_adds_to_a_count_go_below_the_title():
+    row = {"measure": "Refusals", "of": 200, "concise": "not run", "uncensored_concise": "9, and 3 empty answers", "sources": ["bench/a.md"]}
+    out = drivers.quality_chart(row, DRIVERS["list"][0], DATA)
+    assert "<small>* uc: 9, and 3 empty answers</small>" in out and '<span class="bvalue">9*</span>' in out
+    assert '<span class="bvalue na">not run</span>' in out and out.count('class="seg ') == 1
+
+
+def test_a_total_that_is_less_than_a_count_is_a_problem(root):
+    data = copy.deepcopy(DATA)
+    data["drivers"]["list"][0]["quality"][0]["of"] = 250
+    assert any("of must be a number that is not less than a count" in p for p in drivers.problems(data, root))
+    data["drivers"]["list"][0]["quality"][0]["of"] = 264
+    assert drivers.problems(data, root) == []
+
+
+def test_number_reads_a_value_or_the_middle_of_a_range():
+    assert [drivers.number(v) for v in (772, "74.0", "770 to 772", "not recorded", "9, and 3")] == [772.0, 74.0, 771.0, None, None]
+    assert drivers.context_k("128K") == 128.0 and drivers.context_k("—") is None
+
+
+def test_the_size_chart_has_the_memory_and_the_disk_of_each_pack_against_the_memory_of_the_machine():
+    data = {**DATA, "catalog": {**CATALOG, "machine": "Mac, 128 GB", "weights": {**CATALOG["weights"], "w": {**PACK, "ngram": 21.8}}}}
+    out = drivers.size_chart(DRIVERS["list"][0], data)
+    assert out.count('class="brow ') == 6 and "128 GB of RAM" in out
+    assert 'class="seg " style="width:32.66%"' in out  # 41.8 of 128 GB
+    assert 'class="seg soft" style="width:31.64%"></i><i class="seg soft hatch" style="width:17.03%"' in out  # 40.5 + 21.8 GB
+    assert out.count('<span class="bvalue na">not recorded</span>') == 2
+    assert "128 GB of RAM" not in drivers.size_chart(DRIVERS["list"][0], DATA)
+
+
+def test_the_colors_of_the_slots_are_in_both_themes():
+    css = drivers.CSS
+    assert css.count("--k0:") == 3 and ".k0{--k:var(--k0)} .k1{--k:var(--s1)} .k2{--k:var(--s2)} .k3{--k:var(--s3)}" in css
+
+
+def test_the_page_names_a_slot_by_its_letter_only():
+    assert drivers.letters("Slots 0/o and 1/c refuse. See slot 3/uc.", DATA) == "Slots o and c refuse. See slot uc."
+    assert drivers.letters("bench/x-2026-12/c.md, v1/c, 1/cv2, 4/o", DATA) == "bench/x-2026-12/c.md, v1/c, 1/cv2, 4/o"
+    data = copy.deepcopy(DATA)
+    data["drivers"]["list"][0]["slots"]["concise"]["note"] = "The files of slot 3/uc."
+    data["drivers"]["list"][0]["quality"][0]["measure"] = "Tokens against slot 1/c"
+    page = drivers.html_page(data)
+    assert "The files of slot uc." in page and "Tokens against slot c" in page
+    assert not [name for name in ("0/o", "1/c", "2/u", "3/uc") if name in page]
+    assert drivers.page_label("concise", SLOT, DATA) == "Slot c (Concise): Big Swift 1.5" and drivers.page_label("rollback", SLOT, DATA) == "Rollback (no slot): Big Swift 1.5"
+    assert "| 1/c. Concise |" in drivers.doc_blocks(data)["slots-big"]  # the document keeps the number and the letter

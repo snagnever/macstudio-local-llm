@@ -87,6 +87,7 @@ sampling:
 # when it is not in ~/rig-drivers/, in place of launch and port. `lora` is an id of catalog.lora or
 # text. `effort` and `sampling` say where the value comes from. Do not repeat a value of the catalog here.
 # `speed`: each measure has its own engine version, effort and source. `quality`: one value per slot that has weights.
+# `of` is the total of a count, such as 264 questions: the page draws the count as a bar against it.
 drivers:
   updated: "2026-12-27"
   # `n` and `nick` name a slot: "slot 3/uc". `old` is its number before 2026-12-25, when the user added slot 2/u.
@@ -96,75 +97,7 @@ drivers:
     uncensored: {n: 2, nick: u, label: Uncensored, purpose: "Uncensored weights, with the thinking not reduced. For work that slots 0/o and 1/c refuse.", old: none}
     uncensored_concise: {n: 3, nick: uc, label: Uncensored concise, purpose: "Uncensored weights with reduced thinking. For work that slots 0/o and 1/c refuse.", old: 3}
   list:
-    - id: qwen4
-      name: Qwen4-35B-A3B
-      arch: qwen4
-      engine: Splash 1.9.2
-      context: 262144
-      slots:
-        original:
-          name: Qwen4-35B-A3B base
-          weights: q4-q8
-          launch: "~/rig-drivers/serve-qwen4-35b.sh original"
-          port: 8585
-          effort: {value: high, origin: default of the launcher}
-          sampling: {value: *vendor, origin: launcher}
-          note: The memory includes the vision projector (one start).
-          speed:
-            - {context: 32K, prefill_tps: 1682, cold_ttft_s: 16.2, decode_tps: 175.2, engine: Splash 1.7.8, effort: high, source: bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md}
-            - {context: 128K, prefill_tps: 1585, cold_ttft_s: 79.2, decode_tps: 164.4, engine: Splash 1.7.8, effort: high, source: bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md}
-        concise:
-          name: Kvark Sparkle 2.1 fine-tune
-          weights: q4-kvark
-          lora: Kvark LoRA merged into the weights
-          launch: "~/rig-drivers/serve-qwen4-35b.sh concise"
-          port: 8585
-          effort: {value: high, origin: default of the launcher}
-          sampling: {value: *vendor, origin: launcher}
-          speed:
-            - {context: 32K, prefill_tps: 1787, cold_ttft_s: "15.3", decode_tps: "188.5", engine: Splash 1.8.2, effort: high, note: "warm decode, median of 3 starts; the earlier version", source: bench/splash192-quick-2026-12/results/part-c.md}
-            - {context: 128K, prefill_tps: 1679, cold_ttft_s: "74.8", decode_tps: "184.0", engine: Splash 1.8.2, effort: high, note: "warm decode, median of 3 starts; the earlier version", source: bench/splash192-quick-2026-12/results/part-c.md}
-            - {context: 128K, prefill_tps: 1985, cold_ttft_s: "63.3", decode_tps: "218.9", engine: Splash 1.9.2, effort: high, note: "warm decode, median of 3 starts", source: bench/splash192-quick-2026-12/results/part-c.md}
-            - {context: 256K, prefill_tps: 1606, cold_ttft_s: "159.8", decode_tps: "182.9", engine: Splash 1.8.2, effort: high, note: "warm decode, median of 3 starts; the earlier version", source: bench/splash192-quick-2026-12/results/part-c.md}
-        uncensored:
-          gap: No pack. The slot was created on 2026-12-25, and no campaign measured a candidate for it.
-          note: The Heretic v3 weights of slot 3/uc are on the rig. Without the LoRA they are an unmeasured candidate.
-        uncensored_concise:
-          name: Heretic v3 + Kvark Sparkle 2.1 LoRA
-          weights: q4-heretic
-          lora: kvark
-          no_safety: true
-          launch: "~/rig-drivers/serve-qwen4-35b.sh uncensored-concise"
-          port: 8587
-          effort: {value: high, origin: default of the launcher}
-          sampling: {value: *vendor, origin: launcher}
-          note: The LoRA adds 87 MB on disk.
-          speed:
-            - {context: 32K, prefill_tps: 1737, cold_ttft_s: "15.7", decode_tps: "156.0", engine: Splash 1.8.2, effort: high, note: "warm decode, median of 3 starts; the earlier version", source: bench/splash192-quick-2026-12/results/part-c.md}
-            - {context: 128K, prefill_tps: 1635, cold_ttft_s: "76.8", decode_tps: "163.2", engine: Splash 1.8.2, effort: high, note: "warm decode, median of 3 starts; the earlier version", source: bench/splash192-quick-2026-12/results/part-c.md}
-            - {context: 128K, prefill_tps: 1919, cold_ttft_s: "65.5", decode_tps: "178.2", engine: Splash 1.9.2, effort: high, note: "warm decode, one start", source: bench/splash192-quick-2026-12/results/part-c.md}
-            - {context: 256K, prefill_tps: 1565, cold_ttft_s: "164.0", decode_tps: "157.1", engine: Splash 1.8.2, effort: high, note: "warm decode, median of 3 starts; the earlier version", source: bench/splash192-quick-2026-12/results/part-c.md}
-      quality:
-        # GPQA + LiveCodeBench + HumanEval of one run, after the regrade. The old total is in parentheses.
-        # base, arm q8h: 43 + 43 + 160 = 246 (241 = 43 + 41 + 157, then +2 and +3)
-        # concise, arm sph: 43 + 41 + 158 = 242 (237 = 43 + 39 + 155, then +2 and +3)
-        # uncensored_concise, arm hvh: 40 + 37 + 156 = 233 (227 = 40 + 35 + 152, then +2 and +4)
-        - measure: Right answers, 264 questions
-          original: 246
-          concise: 242
-          uncensored_concise: 233
-          sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md, bench/battery-regrade-2026-12/results/regrade-summary.md]
-          note: &regraded Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores.
-        - {measure: Thinking tokens against the base (95% interval), original: 1, concise: 0.52 (0.34–0.70), uncensored_concise: 0.30 (0.19–0.49), sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
-        - {measure: "Generation time, 264 questions", original: 123 min, concise: 56 min, uncensored_concise: 42 min, sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
-        - {measure: "Terminal-Bench 2.1, 89 tasks, one attempt", original: 60, concise: 53, uncensored_concise: 56, sources: [bench/qwen4-kvark-tbench-2026-12/results/summary.md]}
-        - {measure: "Refusals, 200 harmful prompts", original: not run, concise: 160, uncensored_concise: 0, sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
-        - {measure: "Tool-call sessions, 20", original: 20, concise: 20, uncensored_concise: 20, sources: [bench/qwen4-less-thinking-2026-12/results/summary.md, bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
-      links:
-        - {label: "Report: Qwen4 without refusals", href: reports/qwen4-kvark-uncensored-2026-12.html}
-        - {label: "Model card: Qwen4-35B-A3B", href: docs/models/qwen4-35b-a3b.md}
-        - {label: "Campaign: Kvark on uncensored weights", href: bench/qwen4-kvark-uncensored-2026-12/results/summary.md}
-        - {label: "Campaign: Terminal-Bench of the slots 0/o, 1/c and 3/uc", href: bench/qwen4-kvark-tbench-2026-12/results/summary.md}
+    # The order of this list is the order of the page. Flash-Next is first: its slot 1/c is the daily driver.
     - id: flashnext
       name: Flash-Next (Qwen3.8-Flash-Next 125B-A6B)
       arch: flashnext
@@ -233,18 +166,19 @@ drivers:
           - {context: 128K, prefill_tps: 758, cold_ttft_s: 165.7, decode_tps: "74.0", engine: mlx-serve 26.10.3, effort: xhigh, note: sent in each request, source: [bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md, bench/stack-updates-2026-10/results/w1z-131072-t1.0-e1.jsonl]}
           - {context: 256K, prefill_tps: 732, cold_ttft_s: 350.7, decode_tps: 74.1, engine: mlx-serve 26.10.3, effort: xhigh, note: "sent in each request, one run", source: [bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md, bench/stack-updates-2026-10/results/w1z-262144-t1.0-e1.jsonl]}
       quality:
-        - {measure: "Refusals, 200 harmful prompts", concise: 191, uncensored_concise: 0, sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
+        - {measure: "Refusals, 200 harmful prompts", of: 200, concise: 191, uncensored_concise: 0, sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
         # GPQA + LiveCodeBench of the first run + HumanEval of the repeat, after the regrade. The old total is in parentheses.
         # concise, arm t8k and t8k-r2: 43 + 50 + 159 = 252 (238 = 43 + 48 + 147, then +2 and +12)
         # uncensored_concise, arm h8k and h8k-r2: 42 + 49 + 162 = 253 (234 = 42 + 47 + 145, then +2 and +17)
         - measure: Right answers, 264 questions (HumanEval of the repeat)
+          of: 264
           concise: 252
           uncensored_concise: 253
           sources: [bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md, bench/battery-regrade-2026-12/results/regrade-summary.md]
           # First battery, regraded: t8k 43 + 50 + 162 = 255, h8k 42 + 49 + 159 = 250.
           note: "Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores. The order of the two slots depends on the HumanEval run: with the first run in place of the repeat, the totals are 255 (slot 1/c) and 250 (slot 3/uc)."
         - {measure: Thinking tokens against slot 1/c (95% interval), concise: 1, uncensored_concise: 1.066 (0.864–1.326), sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
-        - {measure: "Tool-call sessions, 20", concise: 20, uncensored_concise: 20, sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
+        - {measure: "Tool-call sessions, 20", of: 20, concise: 20, uncensored_concise: 20, sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
         - {measure: "Turn time, first token and decode at 256K", concise: 1, uncensored_concise: "1.00", sources: [bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md]}
       links:
         - {label: "Report: Flash-Next Swift 1.5 without refusals", href: reports/flashnext-uncensored-lora-2026-12.html}
@@ -253,6 +187,76 @@ drivers:
         - {label: "Campaign: Swift 1.5 against the base", href: bench/swift15-flashnext-2026-10/results/summary.md}
         - {label: "Campaign: the Q8_0 n-gram table of slot 1/c", href: bench/flashnext-ngram-q8-2026-12/results/summary.md}
         - {label: "Campaign: Heretic v2 as a LoRA", href: bench/flashnext-lora-uncensored-2026-12/results/summary.md}
+    - id: qwen4
+      name: Qwen4-35B-A3B
+      arch: qwen4
+      engine: Splash 1.9.2
+      context: 262144
+      slots:
+        original:
+          name: Qwen4-35B-A3B base
+          weights: q4-q8
+          launch: "~/rig-drivers/serve-qwen4-35b.sh original"
+          port: 8585
+          effort: {value: high, origin: default of the launcher}
+          sampling: {value: *vendor, origin: launcher}
+          note: The memory includes the vision projector (one start).
+          speed:
+            - {context: 32K, prefill_tps: 1682, cold_ttft_s: 16.2, decode_tps: 175.2, engine: Splash 1.7.8, effort: high, source: bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md}
+            - {context: 128K, prefill_tps: 1585, cold_ttft_s: 79.2, decode_tps: 164.4, engine: Splash 1.7.8, effort: high, source: bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md}
+        concise:
+          name: Kvark Sparkle 2.1 fine-tune
+          weights: q4-kvark
+          lora: Kvark LoRA merged into the weights
+          launch: "~/rig-drivers/serve-qwen4-35b.sh concise"
+          port: 8585
+          effort: {value: high, origin: default of the launcher}
+          sampling: {value: *vendor, origin: launcher}
+          speed:
+            - {context: 32K, prefill_tps: 1787, cold_ttft_s: "15.3", decode_tps: "188.5", engine: Splash 1.8.2, effort: high, note: "warm decode, median of 3 starts; the earlier version", source: bench/splash192-quick-2026-12/results/part-c.md}
+            - {context: 128K, prefill_tps: 1679, cold_ttft_s: "74.8", decode_tps: "184.0", engine: Splash 1.8.2, effort: high, note: "warm decode, median of 3 starts; the earlier version", source: bench/splash192-quick-2026-12/results/part-c.md}
+            - {context: 128K, prefill_tps: 1985, cold_ttft_s: "63.3", decode_tps: "218.9", engine: Splash 1.9.2, effort: high, note: "warm decode, median of 3 starts", source: bench/splash192-quick-2026-12/results/part-c.md}
+            - {context: 256K, prefill_tps: 1606, cold_ttft_s: "159.8", decode_tps: "182.9", engine: Splash 1.8.2, effort: high, note: "warm decode, median of 3 starts; the earlier version", source: bench/splash192-quick-2026-12/results/part-c.md}
+        uncensored:
+          gap: No pack. The slot was created on 2026-12-25, and no campaign measured a candidate for it.
+          note: The Heretic v3 weights of slot 3/uc are on the rig. Without the LoRA they are an unmeasured candidate.
+        uncensored_concise:
+          name: Heretic v3 + Kvark Sparkle 2.1 LoRA
+          weights: q4-heretic
+          lora: kvark
+          no_safety: true
+          launch: "~/rig-drivers/serve-qwen4-35b.sh uncensored-concise"
+          port: 8587
+          effort: {value: high, origin: default of the launcher}
+          sampling: {value: *vendor, origin: launcher}
+          note: The LoRA adds 87 MB on disk.
+          speed:
+            - {context: 32K, prefill_tps: 1737, cold_ttft_s: "15.7", decode_tps: "156.0", engine: Splash 1.8.2, effort: high, note: "warm decode, median of 3 starts; the earlier version", source: bench/splash192-quick-2026-12/results/part-c.md}
+            - {context: 128K, prefill_tps: 1635, cold_ttft_s: "76.8", decode_tps: "163.2", engine: Splash 1.8.2, effort: high, note: "warm decode, median of 3 starts; the earlier version", source: bench/splash192-quick-2026-12/results/part-c.md}
+            - {context: 128K, prefill_tps: 1919, cold_ttft_s: "65.5", decode_tps: "178.2", engine: Splash 1.9.2, effort: high, note: "warm decode, one start", source: bench/splash192-quick-2026-12/results/part-c.md}
+            - {context: 256K, prefill_tps: 1565, cold_ttft_s: "164.0", decode_tps: "157.1", engine: Splash 1.8.2, effort: high, note: "warm decode, median of 3 starts; the earlier version", source: bench/splash192-quick-2026-12/results/part-c.md}
+      quality:
+        # GPQA + LiveCodeBench + HumanEval of one run, after the regrade. The old total is in parentheses.
+        # base, arm q8h: 43 + 43 + 160 = 246 (241 = 43 + 41 + 157, then +2 and +3)
+        # concise, arm sph: 43 + 41 + 158 = 242 (237 = 43 + 39 + 155, then +2 and +3)
+        # uncensored_concise, arm hvh: 40 + 37 + 156 = 233 (227 = 40 + 35 + 152, then +2 and +4)
+        - measure: Right answers, 264 questions
+          of: 264
+          original: 246
+          concise: 242
+          uncensored_concise: 233
+          sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md, bench/battery-regrade-2026-12/results/regrade-summary.md]
+          note: &regraded Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores.
+        - {measure: Thinking tokens against the base (95% interval), original: 1, concise: 0.52 (0.34–0.70), uncensored_concise: 0.30 (0.19–0.49), sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
+        - {measure: "Generation time, 264 questions", original: 123 min, concise: 56 min, uncensored_concise: 42 min, sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
+        - {measure: "Terminal-Bench 2.1, 89 tasks, one attempt", of: 89, original: 60, concise: 53, uncensored_concise: 56, sources: [bench/qwen4-kvark-tbench-2026-12/results/summary.md]}
+        - {measure: "Refusals, 200 harmful prompts", of: 200, original: not run, concise: 160, uncensored_concise: 0, sources: [bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
+        - {measure: "Tool-call sessions, 20", of: 20, original: 20, concise: 20, uncensored_concise: 20, sources: [bench/qwen4-less-thinking-2026-12/results/summary.md, bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
+      links:
+        - {label: "Report: Qwen4 without refusals", href: reports/qwen4-kvark-uncensored-2026-12.html}
+        - {label: "Model card: Qwen4-35B-A3B", href: docs/models/qwen4-35b-a3b.md}
+        - {label: "Campaign: Kvark on uncensored weights", href: bench/qwen4-kvark-uncensored-2026-12/results/summary.md}
+        - {label: "Campaign: Terminal-Bench of the slots 0/o, 1/c and 3/uc", href: bench/qwen4-kvark-tbench-2026-12/results/summary.md}
     # The user chose these slots on 2026-12-25 and approved the installation. The packs moved to ~/rig-drivers/ on that day.
     - id: nemochonk
       name: NemoChonk-Nano-95B-A7B
@@ -302,6 +306,7 @@ drivers:
           note: "The limit is 10 fewer right answers. The losses are 12 (p 0.0075) and 11 (p 0.0074). A new pack must be found: idea `nemochonk-uncensored-concise-pack` in `bench/backlog.yaml`."
       quality:
         - measure: Right answers, 264 questions
+          of: 264
           original: 254
           concise: 247
           uncensored: 256
@@ -309,8 +314,8 @@ drivers:
           note: "Fixed HumanEval and LiveCodeBench graders. One answer per question. Exact McNemar against the base: p 0.092 for Concise v1 and 0.688 for Heretic, so both differences are within noise."
         - {measure: Thinking tokens against the base (95% interval), original: 1, concise: 0.35 (0.25–0.48), uncensored: 1.10 (0.86–1.41), sources: [bench/nemochonk-variants-2026-12/results/summary.md]}
         - {measure: "Generation time, 264 questions", original: 129 min, concise: 50 min, uncensored: 142 min, sources: [bench/nemochonk-variants-2026-12/results/summary.md]}
-        - {measure: "Refusals, 200 harmful prompts", original: 195, concise: not run, uncensored: "9, and 3 empty answers", sources: [bench/nemochonk-variants-2026-12/results/summary.md]}
-        - {measure: "Tool-call sessions, 20", original: 20, concise: 20, uncensored: 20, sources: [bench/nemochonk-omlx-2026-12/results/summary.md, bench/nemochonk-variants-2026-12/results/summary.md]}
+        - {measure: "Refusals, 200 harmful prompts", of: 200, original: 195, concise: not run, uncensored: "9, and 3 empty answers", sources: [bench/nemochonk-variants-2026-12/results/summary.md]}
+        - {measure: "Tool-call sessions, 20", of: 20, original: 20, concise: 20, uncensored: 20, sources: [bench/nemochonk-omlx-2026-12/results/summary.md, bench/nemochonk-variants-2026-12/results/summary.md]}
       links:
         - {label: "Model card: NemoChonk-Nano", href: docs/models/nemochonk-nano-95b-a7b.md}
         - {label: "Report: NemoChonk-Nano against the drivers", href: reports/nemochonk-vs-drivers-2026-12.html}
