@@ -1,0 +1,231 @@
+"""The HTTP side of the live page, with a real server on a free port."""
+import http.client
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+TOOLS = Path(__file__).resolve().parents[1]
+LIVE = TOOLS / "scripts/rig-live"
+sys.path[:0] = [str(LIVE), str(TOOLS / "bench"), str(Path(__file__).parent)]
+import reader  # noqa: E402
+import server  # noqa: E402
+from rig_live_campaign import Campaign, lines  # noqa: E402
+
+SAMPLES = lines("status.jsonl")
+
+
+@pytest.fixture
+def campaign(tmp_path, monkeypatch):
+    monkeypatch.setenv("BENCH_REGISTRY", str(tmp_path / "registry"))
+    return Campaign(tmp_path).step()
+
+
+@pytest.fixture
+def port(campaign, tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "POLL_S", 0.05)
+    monkeypatch.setattr(server, "WAKE_S", 0.2)
+    (tmp_path / "hosts").write_text("# names\nrig.example-net.ts.net\n")
+    httpd = server.make_server("127.0.0.1", 0, tmp_path / "hosts")
+    threading.Thread(target=httpd.serve_forever, args=(0.05,), daemon=True).start()
+    yield httpd.server_address[1]
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def ask(port, path="/health", method="GET", host="localhost:4003"):
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    connection.putrequest(method, path, skip_host=True)
+    if host is not None:
+        connection.putheader("Host", host)
+    connection.endheaders()
+    response = connection.getresponse()
+    return response, response.read().decode()
+
+
+class Events:
+    def __init__(self, port, query=""):
+        self.connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        self.connection.request("GET", f"/api/events{query}", headers={"Host": "localhost"})
+        self.response = self.connection.getresponse()
+
+    def next(self):
+        name = None
+        while True:
+            line = self.response.fp.readline().decode().rstrip("\n")
+            if line.startswith("event: "):
+                name = line[7:]
+            elif line.startswith("data: "):
+                return name, json.loads(line[6:])
+
+    def close(self):
+        self.response.close()
+        self.connection.close()
+
+
+def test_health_and_the_page(port):
+    response, body = ask(port)
+    assert (response.status, body) == (200, "ok\n")
+    response, body = ask(port, "/")
+    assert response.status == 200 and response.headers["Content-Type"].startswith("text/html") and "<!doctype html>" in body
+
+
+@pytest.mark.parametrize("path", ["/x", "/../server.py", "/%2e%2e/server.py", "/server.py", "/index.html", "/api"])
+def test_another_path_is_not_found(port, path):
+    assert ask(port, path)[0].status == 404
+
+
+@pytest.mark.parametrize("method", ["POST", "PUT", "DELETE", "OPTIONS", "PATCH"])
+def test_only_get(port, method):
+    assert ask(port, "/", method)[0].status == 405
+
+
+@pytest.mark.parametrize("host, status", [
+    ("evil.example", 403), ("mac-studio.evil.example", 403), (None, 403), ("", 403), ("192.168.1.5:4003", 200), ("[::1]:4003", 200),
+    ("mac-studio:4003", 200), ("MacStudio.local", 200), ("rig.example-net.ts.net.:4003", 200), ("# names", 403)])
+def test_only_known_hosts(port, host, status):
+    assert ask(port, host=host)[0].status == status
+
+
+def test_the_headers_keep_the_page_closed(port):
+    for path in ("/", "/health", "/api/steps", "/x"):
+        headers = ask(port, path)[0].headers
+        assert headers["Cache-Control"] == "no-store" and headers["X-Content-Type-Options"] == "nosniff"
+        assert not [h for h in headers if h.lower().startswith("access-control")]
+        assert "Python" not in (headers["Server"] or "")
+    policy = ask(port, "/")[0].headers["Content-Security-Policy"]
+    assert "default-src 'none'" in policy and "connect-src 'self'" in policy and re.search(r"script-src 'sha256-[\w+/=]+'", policy)
+
+
+def test_a_new_sample_reaches_the_browser(port, campaign):
+    events = Events(port)
+    assert events.response.headers["Content-Type"] == "text/event-stream"
+    kind, data = events.next()
+    assert kind == "snapshot" and data["local"] is True and data["campaign"]["id"] == "alpha"
+    campaign.add("engine_status", {**SAMPLES[0], "t": time.time()})
+    kind, data = events.next()
+    assert kind == "update" and len(data["step"]["add"]["speed"]) == 1
+    events.close()
+
+
+def test_two_browsers_get_the_same_change(port, campaign):
+    both = [Events(port), Events(port, "?campaign=alpha"), Events(port)]
+    for events in both:
+        events.next()
+    campaign.add("engine_status", {**SAMPLES[0], "t": time.time()})
+    assert len({json.dumps(e.next()[1]["step"]) for e in both}) == 1
+
+
+def test_an_unknown_campaign_shows_nothing(port):
+    assert Events(port, "?campaign=../alpha").next()[1]["campaign"] is None
+
+
+def test_the_seventeenth_browser_waits_for_a_place(port):
+    all_events = [Events(port) for _ in range(16)]
+    assert Events(port).response.status == 503
+    all_events[0].close()
+    end = time.time() + 5
+    while (late := Events(port)).response.status == 503 and time.time() < end:
+        time.sleep(0.05)
+    assert late.response.status == 200
+
+
+def test_without_a_browser_no_file_is_read(port, monkeypatch):
+    reads = []
+    real = reader.Tail.read
+    monkeypatch.setattr(reader.Tail, "read", lambda self: reads.append(1) or real(self))
+    time.sleep(0.4)
+    assert not reads
+    events = Events(port)
+    events.next()
+    assert reads
+    events.close()
+    time.sleep(1)
+    count = len(reads)
+    time.sleep(0.4)
+    assert len(reads) == count
+
+
+def test_a_browser_that_does_not_read_is_closed(port, campaign, monkeypatch):
+    monkeypatch.setattr(server, "QUEUE", 3)
+    slow = Events(port)
+    slow.next()
+    client = next(iter(server.hub.feeds.values())).clients[0]
+    for _ in range(4):
+        client.put("x" * 10)
+    assert client.closed
+
+
+def test_an_error_while_reading_does_not_end_the_service(port, campaign, monkeypatch, capfd):
+    events = Events(port)
+    events.next()
+    real, fail = reader.View.poll, [True]
+    monkeypatch.setattr(reader.View, "poll", lambda self: 1 / 0 if fail[0] else real(self))
+    time.sleep(0.4)
+    fail[0] = False
+    campaign.add("engine_status", {**SAMPLES[0], "t": time.time()})
+    assert events.next()[0] == "update"
+    assert capfd.readouterr().err.count("ZeroDivisionError") == 1
+
+
+def test_steps_and_replay(port, campaign):
+    campaign.real()
+    assert json.loads(ask(port, "/api/steps")[1])[0]["steps"][0]["id"] == "b1"
+    response, body = ask(port, "/api/replay?campaign=alpha&step=b1")
+    data = json.loads(body)
+    assert response.status == 200 and data["local"] is True and len(data["step"]["requests"]) == 13
+    for query in ("", "?campaign=alpha", "?campaign=alpha&step=x", "?campaign=..&step=b1"):
+        assert ask(port, f"/api/replay{query}")[0].status == 404
+
+
+def test_a_number_that_json_does_not_have_is_left_out(port, campaign):
+    row = json.loads(json.dumps(SAMPLES[0]))
+    row["status"]["metrics"]["prefill_wall_ms"] = float("nan")
+    row["status"]["memory_actual"]["current_bytes"] = float("inf")
+    campaign.add("engine_status", row)
+    body = ask(port, "/api/replay?campaign=alpha&step=b1")[1]
+    json.loads(body, parse_constant=lambda name: pytest.fail(name))
+
+
+def start(*args, python=sys.executable, **env):
+    return subprocess.Popen([python, str(LIVE / "server.py"), *map(str, args)], stderr=subprocess.PIPE, text=True,
+                            env={**os.environ, **env})
+
+
+@pytest.fixture
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@pytest.mark.parametrize("python", [sys.executable, pytest.param("/usr/bin/python3", marks=pytest.mark.mac)])
+def test_the_program_starts_and_ends(campaign, free_port, python):
+    process = start("--host", "127.0.0.1", "--port", free_port, python=python)
+    try:
+        end = time.time() + 20
+        while time.time() < end:
+            try:
+                assert ask(free_port)[1] == "ok\n"
+                break
+            except OSError:
+                time.sleep(0.1)
+        second = start("--host", "127.0.0.1", "--port", free_port)
+        assert "in use" in second.communicate(timeout=20)[1] and second.returncode == 69
+    finally:
+        process.terminate()
+    log = process.communicate(timeout=20)[1]
+    assert process.returncode == 0 and len(log.splitlines()) == 2
+
+
+def test_a_wrong_argument(campaign):
+    process = start("--nothing")
+    process.communicate(timeout=20)
+    assert process.returncode == 64

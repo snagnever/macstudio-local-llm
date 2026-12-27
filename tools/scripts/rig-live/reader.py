@@ -9,6 +9,7 @@ Every time is in epoch seconds. README.md has the format of the data.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import sys
@@ -31,7 +32,8 @@ PHASES = {"queued": "wait", "prefill": "read", "decode": "write"}
 
 
 def number(value: object) -> Optional[float]:
-    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+    """A finite number, or None: JSON for a browser has no NaN."""
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else None
 
 
 def field(data: object, *path: str) -> object:
