@@ -36,7 +36,7 @@ for all.
   while a campaign runs.
 - The hold is the file `~/.local/state/rig-hold.json` on the rig. It stays after a restart of the Mac or of the panel, but the
   lock of the panel does not: run `hold` again with the same name.
-- The command is a link. To make it, run this once on each machine, in the main checkout:
+- The command is a link. To make it, run this once on each machine, in the main checkout and not in a worktree:
   `ln -s "$PWD/tools/scripts/rig.py" ~/.local/bin/rig`
 - On the rig, a shell that is not a login shell does not have `~/.local/bin` in its `PATH`. Write `~/.local/bin/rig` there.
 - A worktree from before 2026-12-27 can have a `rig.py` that does not know the hold. Use the link and not that copy.

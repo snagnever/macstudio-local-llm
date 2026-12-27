@@ -3,6 +3,20 @@
 Every shared script of the repository. The text at the start of each file has its options. Run the commands from the root of
 the repository. The scripts of one campaign are in `bench/<campaign>/scripts/`.
 
+## Short names: `task`
+
+The [`Taskfile.yml`](../Taskfile.yml) gives a short name to the frequent commands. It needs [Task](https://taskfile.dev), works
+from any folder of the checkout, and uses the scripts of that checkout or worktree. `task --list` shows every name.
+
+| Command | Use |
+|---|---|
+| `task check` | run the five checks before a pull request, and name the ones that failed. Commit first: the tests are selected from the commits since `origin/main` |
+| `task test -- <options>` | `tools/ci/run_tests.py`; without options, every suite |
+| `task campaign -- <command>` | `tools/campaigns/campaign.py`, for example `task campaign -- stale` |
+| `task reports` | write the tracker, the "Full stack" sections and the driver tables again |
+
+Add a task only for a command that is used often. The mechanism stays in the script.
+
 ## Checks before a pull request
 
 | Command | Use |
@@ -13,7 +27,7 @@ the repository. The scripts of one campaign are in `bench/<campaign>/scripts/`.
 | `uv run tools/reports/stack.py --check` | fail when the "Full stack" section of a report is stale |
 | `uv run tools/reports/drivers.py --check` | fail when the page or the tables of the official drivers are stale |
 
-The CI runs the same five commands. The secret scan is in the [main README](../README.md#secret-scanning).
+`task check` runs all five. The CI runs the same five commands. The secret scan is in the [main README](../README.md#secret-scanning).
 
 ## Campaigns: `tools/campaigns/`
 
