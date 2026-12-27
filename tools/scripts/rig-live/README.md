@@ -3,7 +3,8 @@
 A web page that shows the campaign that runs on the rig: <http://mac-studio:4003/>. It shows the route of the steps, the
 requests in the engine, the speeds, the memory and the results of the step. It replays a finished step too.
 
-The page needs no key. It opens on the local network and on the tailnet. It only reads: it starts nothing and stops nothing.
+The page needs no key on the local network and on the tailnet. People outside of them open it with [a link of their own](#share-the-page).
+It only reads: it starts nothing and stops nothing.
 
 **Do not open the page on the Mac Studio during a measurement.** A browser uses the GPU that the campaign measures. A page that is
 opened there shows a warning and does not animate, but the browser still draws it.
@@ -68,6 +69,34 @@ The last line of the output says if the earlier page runs again. A page that `in
 - **Firewall:** the installer shows the state of the firewall of macOS and does not change it. When it is on, allow the program that
   `ps -o comm= -p $(pgrep -f rig-live/server.py)` shows: `/usr/bin/python3` only starts it.
 
+## Share the page
+
+A person outside of the tailnet opens the page with a link that has a key. The person needs no Tailscale and no account. Run the
+commands on the rig, from a checkout:
+
+| Command | Use |
+|---|---|
+| `python3 tools/scripts/rig-live/share.py add <name>` | make the link of one person, or show it again |
+| `python3 tools/scripts/rig-live/share.py remove <name>` | cut the access of one person. The open pages of this person end in some seconds |
+| `python3 tools/scripts/rig-live/share.py on` | open the page to the internet with [Tailscale Funnel](https://tailscale.com/kb/1223/funnel). It stays on after a restart |
+| `python3 tools/scripts/rig-live/share.py off` | close it. The links stay for the next time |
+| `python3 tools/scripts/rig-live/share.py status` | say if it is on, and the names that have a link |
+
+- **What a visitor sees:** the same as you, with every campaign, the replays, and the questions, the thinking and the answers of the
+  quality tests.
+- **A link is a key.** A person who gets the link from another person can open the page too. To know who enters, a login is necessary, and
+  this page has none.
+- **The link has the name of the tailnet,** which is private. Do not write a link in the repository.
+- **The door is separate.** The visitors use port 4004, which listens on `127.0.0.1` only, and each request there needs a key. Port 4003
+  does not go to the internet. `on` refuses to start when port 4004 answers without a key.
+- **Places:** the visitors use 8 of the 16 places at most, so you always have a place.
+- **Before a campaign that measures speed,** run `off`. The cost of many open pages is not measured. `on` gives a warning when a
+  campaign holds the rig.
+- `install.sh stop` stops the page and does not turn the Funnel off. Run `off` too.
+
+The first link stores the key in a cookie and takes it out of the address. The keys are in `~/.config/rig-live/keys`, one on each line.
+You can also remove a line by hand. The service reads the file again for each request.
+
 ## Cost
 
 The service has a low priority. It reads no file when no page is open, and it serves 16 pages at a time.
@@ -90,6 +119,7 @@ speed.
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |
 | `run-live.sh` | starts the service; `launchd` runs it |
+| `share.py` | makes and removes the links of the visitors, and turns the Funnel on and off |
 | `install.sh` | installs, updates and stops the service |
 
 `reader.py` also needs `tools/bench/state.py`. The installer copies it.
@@ -113,6 +143,8 @@ To update Temml, copy `dist/temml.min.js` and `LICENSE` from the npm package, an
 | `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step |
 | `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error}`: the texts of one question of a quality test. The page asks for them when a person opens the question |
 
+On port 4004, a request without a good key gets 403. `/?key=<key>` with a good key gives the cookie `rig_live` and goes to `/`.
+
 Every time is in epoch seconds.
 
 ```text
@@ -130,7 +162,8 @@ record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, outpu
 update    = {now, campaigns?, campaign?, situation?, step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]], text?}}
 ```
 
-- `local` is true when the browser runs on the same Mac as the service.
+- `local` is true when the browser runs on the same Mac as the service. It is always false on port 4004: the proxy of the Funnel runs on this
+  Mac, but the browser does not.
 - `engine` is false when the engine gives no progress of its requests.
 - `at` is the position in `step.requests` of a new or changed request.
 - `live` is the text of the question of now. `text` has what is new in it: more characters for `thinking` and `answer`, and a new

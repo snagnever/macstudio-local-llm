@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Serve the live page of the campaigns: http://mac-studio:4003/. Python 3.9 (the rig's) and no dependency.
 
-usage: server.py [--host ADDRESS] [--port N] [--hosts FILE]
+usage: server.py [--host ADDRESS] [--port N] [--hosts FILE] [--visitors-port N] [--keys FILE]
 
 --host   default 0.0.0.0, so the local network and the tailnet can open the page
 --port   default 4003
 --hosts  more names that a browser can use for this Mac, one on each line (default ~/.config/rig-live/hosts)
+--visitors-port  also open the door for visitors, on 127.0.0.1 only. There, each request needs a key. Default: no door
+--keys   the keys of the visitors, "<key> <name>" on each line (default ~/.config/rig-live/keys). share.py writes it
 
 GET /                                     the page
 GET /format.js, /talk.js, /temml.min.js   its other scripts
@@ -24,6 +26,7 @@ import argparse
 import base64
 import errno
 import hashlib
+import hmac
 import ipaddress
 import json
 import queue
@@ -48,6 +51,8 @@ POLL_S = 1.0
 WAKE_S = 5.0   # how often a quiet connection looks if its browser is gone
 ALIVE_S = 15.0
 BROWSERS = 16
+VISITORS = 8     # of the 16, so the owner always has a place
+COOKIE = "rig_live"
 QUEUE = 50     # events that wait for one browser
 
 
@@ -72,11 +77,19 @@ def allowed(host: Optional[str], hosts: Path) -> bool:
         return False
 
 
+def names_of(keys: Path) -> dict[str, str]:
+    """{key: name of the visitor}. A file that is not there or not readable has no key, so the door stays closed."""
+    try:
+        return dict(re.findall(r"^([A-Za-z0-9_-]{20,}) +(\S+) *$", keys.read_text(encoding="utf-8"), re.M))
+    except (OSError, ValueError):
+        return {}
+
+
 class Client:
     """The events that wait for one browser."""
 
-    def __init__(self, local: bool):
-        self.local, self.closed, self.events = local, False, queue.Queue(maxsize=QUEUE)
+    def __init__(self, local: bool, visitor: bool = False):
+        self.local, self.visitor, self.closed, self.events = local, visitor, False, queue.Queue(maxsize=QUEUE)
 
     def put(self, text: str) -> None:
         try:
@@ -113,12 +126,13 @@ class Hub:
                 for client in feed.clients:
                     client.closed = True
 
-    def join(self, campaign: Optional[str], local: bool) -> Optional[Client]:
+    def join(self, campaign: Optional[str], local: bool, visitor: bool = False) -> Optional[Client]:
         with self.lock:
-            if sum(len(feed.clients) for feed in self.feeds.values()) >= BROWSERS:
+            here = [client.visitor for feed in self.feeds.values() for client in feed.clients]
+            if len(here) >= BROWSERS or (visitor and sum(here) >= VISITORS):
                 return None
             feed = self.feeds.get(campaign) or Feed(campaign)
-            client = Client(local)
+            client = Client(local, visitor)
             client.put(event("snapshot", feed.view.snapshot(), local))
             self.feeds[campaign] = feed
             feed.clients.append(client)
@@ -183,18 +197,38 @@ class Handler(BaseHTTPRequestHandler):
         if not allowed(self.headers.get("Host"), self.server.hosts):
             return self.answer(403, "unknown host name. README.md of rig-live says how to add one\n")
         url = urlsplit(self.path)
+        query = {name: values[0] for name, values in parse_qs(url.query).items()}
+        if self.server.keys and url.path == "/" and self.opens(query.get("key")):
+            return self.welcome(query["key"])
+        if not self.may_enter():
+            return self.answer(403, "This page needs a link with a key. Ask the person who runs it for a new one.\n")
         if url.path in SCRIPTS:
             return self.script(url.path[1:])
-        query = {name: values[0] for name, values in parse_qs(url.query).items()}
         route = {"/": self.page, "/health": self.health, "/api/events": self.events, "/api/steps": self.steps,
                  "/api/replay": self.replay, "/api/question": self.question}.get(url.path)
         if not route:
             return self.answer(404, "not found\n")
         route(query)
 
+    def opens(self, key: Optional[str]) -> bool:
+        return any([hmac.compare_digest((key or "").encode(), known.encode()) for known in names_of(self.server.keys)])
+
+    def may_enter(self) -> bool:
+        """The page of the owner has no keys. At the door for visitors, the cookie must have a key that is still in the file."""
+        if not self.server.keys:
+            return True
+        found = re.search(rf"(?:^|;)\s*{COOKIE}=([A-Za-z0-9_-]+)\s*(?:;|$)", self.headers.get("Cookie") or "")
+        return bool(found) and self.opens(found[1])
+
+    def welcome(self, key: str) -> None:
+        """The cookie takes the key, so the key leaves the address and a picture of the browser does not show it."""
+        self.answer(303, "", **{"Location": "/", "Referrer-Policy": "no-referrer", "Set-Cookie":
+                                f"{COOKIE}={key}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax"})
+
     def is_local(self) -> bool:
-        """The browser runs on this Mac: both ends of the connection have the same address."""
-        return self.client_address[0] == self.connection.getsockname()[0]
+        """The browser runs on this Mac: both ends of the connection have the same address. The proxy of the visitors runs on
+        this Mac too, and its browsers do not."""
+        return not self.server.keys and self.client_address[0] == self.connection.getsockname()[0]
 
     def health(self, query: dict) -> None:
         self.answer(200, "ok\n")
@@ -234,13 +268,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def events(self, query: dict) -> None:
         campaign = query.get("campaign")
-        client = self.server.hub.join(campaign, self.is_local())
+        client = self.server.hub.join(campaign, self.is_local(), visitor=bool(self.server.keys))
         if not client:
-            return self.answer(503, f"{BROWSERS} pages are open\n", **{"Retry-After": "30"})
+            return self.answer(503, f"{VISITORS if self.server.keys else BROWSERS} pages are open\n", **{"Retry-After": "30"})
         try:
             self.head(200, "text/event-stream", {})
             quiet = time.monotonic()
-            while not client.closed:
+            while not client.closed and self.may_enter():  # a key that is removed also ends the open pages
                 try:
                     text = client.events.get(timeout=WAKE_S)
                 except queue.Empty:
@@ -259,8 +293,18 @@ class Handler(BaseHTTPRequestHandler):
         return bool(ready) and not self.connection.recv(1, socket.MSG_PEEK)
 
 
-class Server(ThreadingHTTPServer):
+class Web(ThreadingHTTPServer):
     daemon_threads = True
+    keys: Optional[Path] = None
+
+    def handle_error(self, request, client_address) -> None:
+        error = sys.exc_info()[1]
+        if not isinstance(error, (ConnectionError, socket.timeout, TimeoutError)):  # a browser that left is not an error
+            log(f"a request failed: {error!r}")
+
+
+class Server(Web):
+    """The page of the owner, on the local network and the tailnet. It needs no key."""
 
     def __init__(self, address: tuple, hosts: Path):
         super().__init__(address, Handler)
@@ -271,10 +315,22 @@ class Server(ThreadingHTTPServer):
         if hasattr(self, "hub"):  # not when the port is in use
             self.hub.end()
 
-    def handle_error(self, request, client_address) -> None:
-        error = sys.exc_info()[1]
-        if not isinstance(error, (ConnectionError, socket.timeout, TimeoutError)):  # a browser that left is not an error
-            log(f"a request failed: {error!r}")
+
+class Visitors(Web):
+    """The door for people outside of the tailnet: the same page, and each request needs a key."""
+
+    def __init__(self, address: tuple, owner: Server, keys: Path):
+        super().__init__(address, Handler)
+        self.hosts, self.replaying, self.hub, self.keys = owner.hosts, owner.replaying, owner.hub, keys
+
+
+def open_door(port: int, owner: Server, keys: Path) -> None:
+    """The page of the owner is more important, so a door that does not open does not stop it."""
+    try:
+        door = Visitors(("127.0.0.1", port), owner, keys)
+    except OSError as error:
+        return log(f"port {port} does not open ({error.strerror}), so the page has no visitors")
+    threading.Thread(target=door.serve_forever, name="visitors", daemon=True).start()
 
 
 def main(argv: list[str]) -> int:
@@ -282,6 +338,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=4003)
     parser.add_argument("--hosts", type=Path, default=Path.home() / ".config/rig-live/hosts")
+    parser.add_argument("--visitors-port", type=int)
+    parser.add_argument("--keys", type=Path, default=Path.home() / ".config/rig-live/keys")
     try:
         args = parser.parse_args(argv)
     except SystemExit as stop:
@@ -295,6 +353,8 @@ def main(argv: list[str]) -> int:
         return 69
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     log(f"start on {args.host}:{args.port}")
+    if args.visitors_port:
+        open_door(args.visitors_port, server, args.keys)
     try:
         server.serve_forever()
     except (KeyboardInterrupt, SystemExit):

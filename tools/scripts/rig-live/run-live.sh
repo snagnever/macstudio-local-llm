@@ -3,6 +3,7 @@
 # usage: run-live.sh [service]    service: write the output to ~/Library/Logs/rig-live.log
 # LIVE_HOST  default 0.0.0.0
 # LIVE_PORT  default 4003
+# LIVE_VISITORS_PORT  default 4004: the door for visitors, on 127.0.0.1 only. Each request needs a key (share.py)
 # Exit 64: unknown argument; 69: the port is in use.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,4 +18,5 @@ case "${1:-}" in
 esac
 # -B: no __pycache__ beside the program.
 exec env -i HOME="$HOME" LANG=en_US.UTF-8 PATH=/usr/bin:/bin:/usr/sbin:/sbin \
-  /usr/bin/python3 -B -s "$HERE/server.py" --host "${LIVE_HOST:-0.0.0.0}" --port "${LIVE_PORT:-4003}"
+  /usr/bin/python3 -B -s "$HERE/server.py" --host "${LIVE_HOST:-0.0.0.0}" --port "${LIVE_PORT:-4003}" \
+  --visitors-port "${LIVE_VISITORS_PORT:-4004}"

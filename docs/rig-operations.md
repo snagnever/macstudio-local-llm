@@ -15,6 +15,8 @@ The two panels open only on a device of the tailnet. The live page opens on the 
 the Mac Studio during a measurement: a browser uses the GPU. An app uses none of them: its address is the router, `http://mac-studio:4000/v1`
 ([how to connect an app](local-llm-reference.md)).
 
+A person outside of the tailnet can open the live page with a link of their own: [Share the page](../tools/scripts/rig-live/README.md#share-the-page).
+
 ## The rig command
 
 `rig` does the work of the model panel from a terminal, in any folder and any worktree. The state is on the rig, and one copy of the
@@ -69,6 +71,7 @@ for all.
 | 4000, 4001 | router and its database | with the Mac | `/var/llm-router/logs/` (needs `sudo`) | `sudo bash install.sh`, `sudo bash install.sh stop` in `tools/scripts/rig-router/` |
 | 4002 | model panel | at login | `~/Library/Logs/rig-panel.log` | `bash install.sh`, `bash install.sh stop` in `tools/scripts/rig-panel/` |
 | 4003 | [live page](../tools/scripts/rig-live/README.md) | at login | `~/Library/Logs/rig-live.log` | `bash install.sh`, `bash install.sh stop` in `tools/scripts/rig-live/` |
+| 4004, on `127.0.0.1` only | the door of the live page for visitors. Each request needs a key | with the live page | the same | [`share.py on`, `share.py off`](../tools/scripts/rig-live/README.md#share-the-page) open and close it to the internet |
 | 8589 | [embedding service](../tools/scripts/rig-drivers/README.md#embedding-service) | at login | `~/Library/Logs/rig-embed.log` | `~/rig-drivers/embed-service.sh`, `~/rig-drivers/embed-service.sh stop` |
 | 8585 to 8588, 8000 | the model that runs ([port of each slot](../tools/scripts/rig-drivers/README.md)) | **never by itself** | the model panel | the model panel, or a launcher of `~/rig-drivers/` |
 
