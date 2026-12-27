@@ -124,6 +124,18 @@ def test_a_signal_ends_the_line_and_runs_the_end_command(rig, queue):
     assert (step["status"], step["exit_code"]) == ("interrupted", None) and step["ended"]
 
 
+def test_a_second_signal_does_not_end_the_queue_before_its_line(rig, queue):
+    line = f'cd "{rig.tmp}"; trap "touch stopping; sleep 2; touch stopped; exit" TERM; touch started; while :; do sleep 0.1; done'
+    # The end command must not inherit an ignored SIGTERM: it can start a service.
+    process = rig.popen(*queue.args(["p1 a " + line], "--at-end", "touch ended; kill -TERM $$; touch deaf"))
+    for name in ("started", "stopping"):
+        wait_for((rig.tmp / name).exists)
+        process.send_signal(signal.SIGTERM)
+    out, _ = process.communicate(timeout=30)
+    assert (rig.tmp / "stopped").exists() and out.splitlines()[-1] == "QUEUE: stopped" and process.returncode == 75
+    assert (rig.campaign / "ended").exists() and not (rig.campaign / "deaf").exists()
+
+
 def test_with_server_in_a_queue(rig, queue, port):
     """The two tools together: a signal to the queue also ends the model server of the line."""
     from test_with_server import is_up
@@ -287,7 +299,7 @@ def signal_after(monkeypatch, rig, method):
     """main() in this process, with a signal that arrives at the end of this write of the index."""
     for key, value in rig.env().items():
         monkeypatch.setenv(key, value)
-    monkeypatch.setattr(run_queue.signal, "signal", lambda *a: None)
+    monkeypatch.setattr(signal, "signal", lambda *a: None)
     write = getattr(run_queue.State, method)
 
     def write_then_signal(self, *a, **k):
