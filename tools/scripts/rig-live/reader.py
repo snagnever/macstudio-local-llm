@@ -1,0 +1,570 @@
+#!/usr/bin/env python3
+"""Turn the files of a campaign into the data of the live page. Python 3.9 (the rig's) and no dependency.
+
+It reads files only, and it sends no request to the engine. The run index (tools/bench/state.py) says which files. A result has no
+text of a prompt or an answer, no command, no log line and no absolute path.
+
+Every time is in epoch seconds. README.md has the format of the data.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+from statistics import median
+from typing import Callable, Optional
+
+try:
+    import state  # install.sh puts it beside this file
+except ImportError:
+    sys.path.append(str(Path(__file__).resolve().parents[2] / "bench"))
+    import state
+
+LANES = 4
+LANE_MIN = 2000  # tokens of the prompt. A smaller request is only counted
+NO_DATA_S = 15
+MIN_TOKENS = 32  # fewer tokens in an interval give no speed
+PHASES = {"queued": "wait", "prefill": "read", "decode": "write"}
+
+
+def number(value: object) -> Optional[float]:
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def field(data: object, *path: str) -> object:
+    for key in path:
+        data = data.get(key) if isinstance(data, dict) else None
+    return data
+
+
+def inside(campaign: Path, relative: object) -> Optional[Path]:
+    """The file of the campaign, or None when the path leaves the campaign, also through a link."""
+    if not relative or not isinstance(relative, str):
+        return None
+    try:
+        path = (campaign / relative).resolve()
+        path.relative_to(campaign.resolve())
+        return path
+    except (OSError, ValueError, RuntimeError):
+        return None
+
+
+class Tail:
+    """The new lines of a JSONL file. `keep` makes each row small before the next one is read: a status page has 20 KB."""
+
+    def __init__(self, path: Path, keep: Callable[[dict], object] = lambda row: row):
+        self.path, self.keep, self.inode, self.offset = path, keep, None, 0
+
+    def read(self) -> tuple[bool, list]:
+        """(the file started again, the new rows). A line with no end waits for the next call."""
+        rows: list = []
+        try:
+            with self.path.open("rb") as f:
+                info = os.fstat(f.fileno())
+                again = self.inode is not None and (info.st_ino != self.inode or info.st_size < self.offset)
+                if again:
+                    self.offset = 0
+                self.inode = info.st_ino
+                f.seek(self.offset)
+                for line in f:
+                    if not line.endswith(b"\n"):
+                        break
+                    self.offset += len(line)
+                    try:
+                        row = json.loads(line)
+                    except ValueError:
+                        continue
+                    if isinstance(row, dict):
+                        rows.append(self.keep(row))
+        except OSError:
+            return False, []
+        return again, rows
+
+
+def sample_of(row: dict) -> dict:
+    """A status page of Splash (schemas 8 and 9) without the names of the engine. A field that is absent is None."""
+    page, requests = row.get("status"), None
+    if isinstance(field(page, "active_requests"), list):
+        requests = []
+        for r in page["active_requests"]:
+            if not isinstance(r, dict) or not isinstance(r.get("id"), (int, str)) or number(r.get("prompt_tokens")) is None:
+                continue
+            done, generated = number(r.get("prompt_processed")) or 0, number(r.get("generated_tokens")) or 0
+            phase = PHASES.get(str(r.get("phase"))) or ("write" if generated else "read" if done else "wait")
+            requests.append({"id": r["id"], "phase": phase, "prompt": r["prompt_tokens"], "done": done, "generated": generated,
+                             "age": number(r.get("age_ms"))})
+    return {"t": number(row.get("t")), "requests": requests,
+            "read_tokens": number(field(page, "metrics", "prefill_input_tokens")),
+            "read_ms": number(field(page, "metrics", "prefill_wall_ms")),
+            "write_tokens": number(field(page, "metrics", "decode_output_tokens")),
+            "write_ms": number(field(page, "metrics", "decode_wall_ms")),
+            "reused": number(field(page, "cache", "reused_tokens")), "completed": number(field(page, "requests", "completed")),
+            "bytes": number(field(page, "memory_actual", "current_bytes"))}
+
+
+def name_of(value: object, pattern: str = r"[\w .:/+-]{1,80}") -> Optional[str]:
+    """A short name. The name of a tool comes from the model, so another text is not shown."""
+    if value is None:
+        return None
+    return str(value) if re.fullmatch(pattern, str(value)) else "other"
+
+
+def record_of(row: dict) -> Optional[dict]:
+    """The numbers of one record, or None when the page does not know its kind."""
+    common = {"t": number(row.get("wall_end")), "session": name_of(row.get("session_id")), "prompt": number(row.get("prompt_tokens")),
+              "cached": number(row.get("cached_tokens")), "output": number(row.get("completion_tokens")),
+              "failed": bool(row.get("error"))}
+    if row.get("scenario"):
+        ttft = number(row.get("client_ttft_ms"))
+        return {"kind": "probe", "scenario": name_of(row["scenario"]), **common,
+                "ttft_ms": number(row.get("ttft_ms")) if ttft is None else ttft, "write_tps": number(row.get("decode_tps"))}
+    if number(row.get("turn")) is not None:
+        correct = row.get("correct")
+        return {"kind": "tool", "turn": row["turn"], "tool": name_of(row.get("tool_name"), r"[\w.:-]{1,40}"),
+                "correct": correct if isinstance(correct, bool) else None, **common}
+    return None
+
+
+def growth(before: dict, after: dict, key: str) -> Optional[float]:
+    return None if before[key] is None or after[key] is None else after[key] - before[key]
+
+
+class Engine:
+    """What the engine did, from its samples in order: the requests in their lanes, the speeds and the memory."""
+
+    def __init__(self) -> None:
+        self.live = False  # the engine says which requests it has
+        self.requests: list[dict] = []
+        self.speed: list[list] = []
+        self.memory: list[list] = []
+        self.more_requests = 0
+        self.changed: set[int] = set()  # positions in requests, for the next update
+        self.last: Optional[dict] = None
+        self.open: dict = {}  # id of the engine -> position in requests
+        self.windows: dict[int, tuple[float, float]] = {}  # position -> the two samples around the end, until a record comes
+        self.unmatched: list[dict] = []
+        self.finished = self.drawn = 0
+        self.gaps: list[float] = []
+
+    @property
+    def short_requests(self) -> int:
+        return max(0, int(self.finished - self.drawn))
+
+    @property
+    def interval_s(self) -> Optional[float]:
+        return round(median(self.gaps), 1) if self.gaps else None
+
+    def add(self, now: dict) -> None:
+        if now["t"] is None or (self.last and now["t"] <= self.last["t"]):
+            return
+        before = self.last
+        if before and any((growth(before, now, key) or 0) < 0 for key in ("read_tokens", "write_tokens", "completed", "reused")):
+            for key in list(self.open):  # another engine: its counters start at zero
+                self.end(key, before["t"], before["t"], False)
+            before = None
+        if self.last:
+            self.gaps = (self.gaps + [now["t"] - self.last["t"]])[-9:]
+        self.live = now["requests"] is not None
+        completed = growth(before, now, "completed") if before else now["completed"]
+        self.finished += completed or 0
+        self.speed.append([now["t"], self.rate(before, now, "read"), self.rate(before, now, "write")])
+        if now["bytes"] is not None:
+            self.memory.append([now["t"], round(now["bytes"] / 1e9, 1)])
+        self.follow(before, now, completed)
+        self.last = now
+
+    @staticmethod
+    def rate(before: Optional[dict], now: dict, name: str) -> Optional[float]:
+        """Tokens over busy time. The counters also have the requests that lived between two samples."""
+        tokens, ms = (growth(before, now, f"{name}_{unit}") if before else None for unit in ("tokens", "ms"))
+        return None if tokens is None or not ms or ms < 0 or tokens < MIN_TOKENS else round(tokens / (ms / 1000), 1)
+
+    def follow(self, before: Optional[dict], now: dict, completed: Optional[float]) -> None:
+        requests = sorted(now["requests"] or [], key=lambda r: str(r["id"]).zfill(12))
+        here = {r["id"] for r in requests}
+        for key in [k for k in self.open if k not in here]:
+            self.end(key, before["t"] if before else now["t"], now["t"], completed is None or completed > 0)
+        cached = self.share(before, now, requests)
+        self.more_requests = 0
+        for r in requests:
+            if r["prompt"] < LANE_MIN:
+                continue
+            if r["id"] not in self.open and not self.begin(r, before, now["t"]):
+                self.more_requests += 1
+                continue
+            at = self.open[r["id"]]
+            request = self.requests[at]
+            if r["id"] in cached:
+                request["cached"] = cached[r["id"]]
+            _, done, generated = request["points"][-1]
+            request["points"].append([now["t"], max(done, min(r["done"], r["prompt"])), max(generated, r["generated"])])
+            if not request["phases"] or request["phases"][-1][1] != r["phase"]:  # the change is after the sample before
+                since = max(request["start"], before["t"]) if before else request["start"]
+                request["phases"].append([since, r["phase"]])
+            self.changed.add(at)
+
+    def share(self, before: Optional[dict], now: dict, requests: list[dict]) -> dict:
+        """An estimate, because the engine gives only the total: the reused tokens of this interval go to the requests that left
+        the wait in it, by id."""
+        waited = {r["id"]: r["phase"] == "wait" for r in (before["requests"] or [])} if before else {}
+        left = [r for r in requests if r["phase"] != "wait" and waited.get(r["id"], True)]
+        reused = growth(before, now, "reused") if before else now["reused"]
+        if reused is None:
+            return {r["id"]: None for r in left}
+        cached = {}
+        for r in left:
+            cached[r["id"]] = min(reused, r["done"])
+            reused -= cached[r["id"]]
+        return cached
+
+    def begin(self, r: dict, before: Optional[dict], t: float) -> bool:
+        busy = {self.requests[at]["lane"] for at in self.open.values()}
+        lane = next((i for i in range(LANES) if i not in busy), None)
+        if lane is None:
+            return False
+        earliest = max([x["end"] for x in self.requests if x["lane"] == lane] + ([before["t"]] if before else []), default=0)
+        start = t - r["age"] / 1000 if r["age"] is not None else (before["t"] + t) / 2 if before else t
+        start = min(t, max(start, earliest))
+        self.open[r["id"]] = len(self.requests)
+        self.requests.append({"id": r["id"], "lane": lane, "prompt": r["prompt"], "cached": 0, "start": start, "end": None,
+                              "points": [[start, 0, 0]], "phases": []})
+        return True
+
+    def end(self, key: object, after: float, until: float, complete: bool) -> None:
+        at = self.open.pop(key)
+        request = self.requests[at]
+        end = (after + until) / 2
+        _, done, generated = request["points"][-1]
+        request["end"] = end
+        request["points"].append([end, request["prompt"] if complete else done, generated])
+        self.drawn += complete
+        self.changed.add(at)
+        if complete:
+            self.windows[at] = (after, until)
+            self.match()
+
+    def record(self, record: dict) -> None:
+        """A record has the exact end, the exact cache and the length of the answer."""
+        if record["t"] is not None and record["prompt"] is not None:
+            self.unmatched = (self.unmatched + [record])[-50:]
+            self.match()
+
+    def match(self) -> None:
+        for record in list(self.unmatched):
+            for at, (after, until) in list(self.windows.items()):
+                request = self.requests[at]
+                if request["prompt"] != record["prompt"] or not after - 1 <= record["t"] <= until + 1:
+                    continue
+                last = request["points"][-1]
+                following = min((r["start"] for r in self.requests[at + 1:] if r["lane"] == request["lane"]), default=until)
+                request["end"] = last[0] = max(request["points"][-2][0], after, min(until, following, record["t"]))
+                last[2] = max(last[2], record["output"] or 0)
+                if record["cached"] is not None:
+                    request["cached"] = record["cached"]
+                self.changed.add(at)
+                self.unmatched.remove(record)
+                del self.windows[at]
+                break
+
+    def finish(self, t: float) -> None:
+        """The step ended, and no later sample says how the open requests ended."""
+        if self.last:
+            for key in list(self.open):
+                self.end(key, self.last["t"], max(self.last["t"], t), True)
+
+
+# The campaigns
+
+class Registry:
+    """The index of each campaign, read again only when its file changed."""
+
+    def __init__(self) -> None:
+        self.cache: dict[Path, tuple] = {}
+        self.known: dict[tuple, tuple[float, bool]] = {}
+
+    def load(self) -> list[tuple[Path, dict]]:
+        """(folder of the campaign, index), the last written first."""
+        found, cache = [], {}
+        for pointer in sorted(state.registry().glob("*.json")):
+            try:
+                path = Path(self.read(pointer, cache)["state"])
+                document = self.read(path, cache)
+            except (OSError, KeyError, TypeError):
+                continue
+            if state.valid(document):
+                found.append((path.parent.parent, document))
+        self.cache = cache
+        return sorted(found, key=lambda one: -(one[1].get("updated") or 0))
+
+    def read(self, path: Path, cache: dict) -> object:
+        info = path.stat()
+        mark, old = (info.st_ino, info.st_size, info.st_mtime_ns), self.cache.get(path)
+        if not old or old[0] != mark:
+            try:
+                old = (mark, json.loads(path.read_text(encoding="utf-8")))
+            except ValueError:  # the last good content stays while the file exists
+                old = (mark, old[1] if old else None)
+        cache[path] = old
+        return old[1]
+
+    def live(self, document: dict) -> bool:
+        """state.alive() starts `ps`, so its answer holds for 5 s. A process that is gone does not come back."""
+        runner, activity = document.get("runner") or {}, document.get("activity") or {}
+        if runner.get("ended") or activity.get("kind") in state.FINISHED:
+            return False
+        key = (runner.get("pid"), runner.get("pid_started"))
+        until, answer = self.known.get(key, (0.0, True))
+        if answer and time.monotonic() >= until:
+            answer = state.alive(document)
+            self.known[key] = (time.monotonic() + 5, answer)
+        return answer
+
+
+REASONS = {
+    "server_running": "Another model server is running. Unload it, then start the queue again.",
+    "idle_timeout": "The rig did not become idle in time. See what uses the GPU, then start the queue again.",
+    "disk": "The disk has too little free space. Free some space, then start the queue again.",
+    "swap": "The rig uses too much swap. Close what holds the memory, then start the queue again.",
+    "wired": "Something still holds the memory of a model. Unload it, then start the queue again.",
+    "stop_file": "Somebody asked for the stop with a stop file. Remove the file and start the queue again to go on.",
+    "signal": "Somebody ended the queue. Start it again to go on: the step that ran starts from its beginning.",
+    "error": "The queue had an error. Read its output, then start it again.",
+}
+STAGES = {"wait_memory": ("wait_memory", "Waiting for free memory", "The step starts when the model fits."),
+          "load": ("load", "Loading the model", ""), "ready_check": ("load", "Loading the model", "The server gets its first check."),
+          "stop_server": ("stop_server", "Stopping the model", "The samples of this step ended."),
+          "measure": ("measure", "Measuring", "")}
+
+
+def situation(document: dict, live: bool, now: float, last_sample: Optional[float], engine: bool = True) -> dict:
+    """What happens now, in words. The page itself says what the requests do, because it draws them some seconds later."""
+    activity = document.get("activity") or {}
+    kind, since, until = activity.get("kind"), activity.get("since"), activity.get("until")
+    runner = "queue" if field(document, "runner", "kind") != "server" else "run"
+
+    def answer(key: str, title: str, detail: str = "", since: Optional[float] = since, until: Optional[float] = None) -> dict:
+        return {"key": key, "title": title, "detail": detail, "since": since, "until": until}
+
+    if kind == "stopped":
+        return answer("stopped", f"The {runner} stopped", REASONS.get(activity.get("reason"), "Read the output of the queue."))
+    if kind == "done":
+        failed = sum(s.get("status") == "failed" for s in document["steps"])
+        return answer("done", f"The {runner} is done",
+                      f"{failed} step{'s' * (failed != 1)} failed." if failed else "Each step ended with no error.")
+    if not live:
+        return answer("dead", f"The {runner} ended without closing",
+                      "Its process is gone. Start it again to go on: it skips the steps that ended.", document.get("updated"))
+    if kind in ("cooldown", "gap"):
+        waits = until is None or until <= now
+        return answer(kind, "Cooling down before the next step",
+                      "The time is over: waiting for the GPU to be cool and idle." if waits and kind == "cooldown" else "",
+                      until=None if waits else until)
+    if kind != "step":
+        return answer("checking", "Checking the rig before the next step")
+    step = next((s for s in document["steps"] if s["id"] == document.get("current")), {})
+    stage = step.get("stage")
+    if stage in ("load", "measure") and last_sample is not None and now - last_sample > NO_DATA_S:
+        return answer("no_data", "No new data from the rig", "The samples stopped. The step can still run.", last_sample)
+    if stage not in STAGES:
+        return answer("running", "Running the step", "This step has no model server.", step.get("started") or since)
+    key, title, detail = STAGES[stage]
+    if key == "measure" and not engine:
+        key, detail = "no_engine", "This engine reports no live progress."
+    return answer(key, title, detail, step.get("stage_since") or since)
+
+
+def estimate(document: dict, step: dict) -> Optional[float]:
+    """The time that the step needs, in seconds: the median of the steps of its phase. None when they differ too much."""
+    times = [s["ended"] - s["started"] for s in document["steps"]
+             if step.get("phase") and s.get("phase") == step["phase"] and s["id"] != step["id"] and s.get("status") == "ok"
+             and number(s.get("started")) is not None and number(s.get("ended")) is not None]
+    return round(median(times), 1) if times and max(times) <= 1.5 * min(times) else None
+
+
+def entry(document: dict, live: bool) -> dict:
+    return {"id": document.get("campaign"), "title": document.get("title"), "live": live, "updated": document.get("updated")}
+
+
+def campaign_of(document: dict, live: bool) -> dict:
+    def step(s: dict) -> dict:
+        parts = [number(field(p, "done")) or 0 for p in (s.get("parts") or {}).values()]
+        return {**{k: s.get(k) for k in ("id", "phase", "status", "stage", "started", "ended", "parts_total")},
+                "title": s.get("title") or s["id"], "parts_done": sum(parts)}
+
+    return {"id": document.get("campaign"), "title": document.get("title"), "live": live, "current": document.get("current"),
+            "phases": [{"id": p.get("id"), "title": p.get("title") or p.get("id")} for p in document["phases"]],
+            "steps": [step(s) for s in document["steps"]]}
+
+
+class Step:
+    """The files of one step, read from their start."""
+
+    def __init__(self, campaign: Path, step: dict):
+        self.key = self.key_of(step)
+        paths = {name: inside(campaign, field(step, "files", name)) for name in ("engine_status", "memory", "records")}
+        self.tails = {name: Tail(path, keep) for (name, path), keep in zip(paths.items(), (sample_of, dict, dict)) if path}
+        self.engine, self.memory, self.records = Engine(), [], []
+        self.other, self.finished = 0, False
+        self.own_memory = False  # the memory comes from the file of the system, and not from the engine
+        self.last_sample: Optional[float] = None
+
+    @staticmethod
+    def key_of(step: dict) -> tuple:
+        return (step["id"], step.get("started"), *(str(field(step, "files", k)) for k in ("engine_status", "memory", "records")))
+
+    def read(self, step: dict) -> bool:
+        """Read what is new. False: a file started again, and the caller must make a new Step."""
+        again, rows = self.tails["records"].read() if "records" in self.tails else (False, [])
+        found = [record_of(row) for row in rows]
+        records = [r for r in found if r]
+        if again:  # with_server.py writes the records again at the end of the run
+            if records[:len(self.records)] != self.records:
+                return False
+            records, self.other = records[len(self.records):], 0
+        self.other += found.count(None)
+        self.records += records
+        again, rows = self.tails["memory"].read() if "memory" in self.tails else (False, [])
+        points = [[row["t"], row["wired_gb"]] for row in rows
+                  if number(row.get("t")) is not None and number(row.get("wired_gb")) is not None]
+        if again or (points and self.memory and not self.own_memory):
+            return False
+        self.own_memory = self.own_memory or bool(points)
+        self.memory += points
+        again, samples = self.tails["engine_status"].read() if "engine_status" in self.tails else (False, [])
+        if again:
+            return False
+        seen = len(self.engine.memory)
+        for sample in samples:
+            self.engine.add(sample)
+        if not self.own_memory:
+            self.memory += self.engine.memory[seen:]
+        for record in records:
+            self.engine.record(record)
+        if step.get("ended") and not self.finished:
+            self.finished = True
+            self.engine.finish(step["ended"])
+        times = [rows[-1][0] for rows in (self.memory, self.engine.speed) if rows]
+        self.last_sample = max(times) if times else None
+        return True
+
+    def fields(self, document: dict, step: dict) -> dict:
+        return {"id": step["id"], "title": step.get("title") or step["id"], "model_id": step.get("model_id"),
+                "started": step.get("started"), "ended": step.get("ended"), "estimate_s": estimate(document, step),
+                "interval_s": self.engine.interval_s, "engine": self.engine.live, "more_requests": self.engine.more_requests,
+                "short_requests": self.engine.short_requests, "other_records": self.other}
+
+    def lists(self) -> dict:
+        return {"speed": self.engine.speed, "memory": self.memory, "records": self.records}
+
+
+def opened(folder: Path, step: dict) -> Step:
+    """A Step with everything that its files have now."""
+    for _ in range(3):
+        one = Step(folder, step)
+        if one.read(step):
+            break
+    return one
+
+
+class View:
+    """What one browser sees. Without a campaign, it follows the live one. The caller locks: this class has no lock."""
+
+    def __init__(self, campaign: Optional[str] = None):
+        self.wanted, self.shown = campaign, campaign
+        self.registry = Registry()
+        self.step: Optional[Step] = None
+        self.simple: dict = {}  # the parts that go as a whole when they change
+        self.fields: Optional[dict] = None
+        self.sent: dict = {}
+        self.poll()
+
+    def choose(self, found: list[tuple[Path, dict]], live: dict) -> Optional[tuple[Path, dict]]:
+        """The campaign on the page stays there while it is live: two live campaigns must not take turns."""
+        here = [one for one in found if one[1].get("campaign") == self.shown]
+        if self.wanted or (here and live[self.shown]):
+            return here[0] if here else None
+        return next((one for one in found if live[one[1].get("campaign")]), found[0] if found else None)
+
+    def poll(self) -> Optional[tuple[str, dict]]:
+        found = self.registry.load()
+        live = {d.get("campaign"): self.registry.live(d) for _, d in found}
+        chosen = self.choose(found, live)
+        folder, document = chosen or (None, None)
+        before, was = self.shown, self.step
+        self.shown = document.get("campaign") if document else self.wanted
+        step = self.current(document) if document else None
+        if not step:
+            self.step = None
+        elif before != self.shown or not self.step or self.step.key != Step.key_of(step) or not self.step.read(step):
+            self.step = opened(folder, step)
+        now = time.time()
+        simple = {"campaigns": [entry(d, live[d.get("campaign")]) for _, d in found],
+                  "campaign": campaign_of(document, live[self.shown]) if document else None}
+        running = self.step and document.get("current") == step["id"]
+        simple["situation"] = (
+            situation(document, live[self.shown], now, self.step.last_sample if running else None,
+                      not running or self.step.engine.live) if document else
+            {"key": "none", "title": "No campaign to show", "detail": "A campaign that uses tools/bench shows here when it starts.",
+             "since": None, "until": None})
+        fields = self.step.fields(document, step) if self.step else None
+        change: dict = {k: v for k, v in simple.items() if v != self.simple.get(k)}
+        whole = self.step is not was or before != self.shown or not self.simple
+        if self.step and not whole:
+            part = {"fields": {k: v for k, v in fields.items() if v != self.fields.get(k)},
+                    "add": {k: rows[self.sent[k]:] for k, rows in self.step.lists().items() if len(rows) > self.sent[k]},
+                    "requests": [[at, self.step.engine.requests[at]] for at in sorted(self.step.engine.changed)]}
+            if any(part.values()):
+                change["step"] = part
+        self.simple, self.fields = simple, fields
+        if self.step:
+            self.step.engine.changed.clear()
+            self.sent = {k: len(rows) for k, rows in self.step.lists().items()}
+        if whole:
+            return "snapshot", self.snapshot()
+        return ("update", {"now": now, **change}) if change else None
+
+    @staticmethod
+    def current(document: dict) -> Optional[dict]:
+        """The step that runs, or the last one that ended."""
+        for step in document["steps"]:
+            if step["id"] == document.get("current"):
+                return step
+        return max((s for s in document["steps"] if s.get("ended")), key=lambda s: s["ended"], default=None)
+
+    def snapshot(self) -> dict:
+        """The data of the last poll. It reads no file."""
+        step = {**self.fields, **self.step.lists(), "requests": self.step.engine.requests} if self.step else None
+        return {"now": time.time(), **self.simple, "step": step}
+
+
+# Replay
+
+def steps() -> list[dict]:
+    """The campaigns, and their steps that have a file to show."""
+    found = []
+    for folder, document in Registry().load():
+        phases = {p.get("id"): p.get("title") or p.get("id") for p in document["phases"]}
+        with_data = [{"id": s["id"], "title": s.get("title") or s["id"], "phase": phases.get(s.get("phase"), s.get("phase")),
+                      "status": s.get("status"), "started": s.get("started"), "ended": s.get("ended")}
+                     for s in document["steps"] if any((inside(folder, field(s, "files", k)) or Path("/nothing")).is_file()
+                                                       for k in ("engine_status", "memory", "records"))]
+        found.append({"id": document.get("campaign"), "title": document.get("title"), "steps": with_data})
+    return found
+
+
+def replay(campaign: Optional[str], step_id: Optional[str]) -> Optional[dict]:
+    """A step in the format of a snapshot, or None when the index does not have it."""
+    registry = Registry()
+    found = registry.load()
+    for folder, document in found:
+        step = next((s for s in document["steps"] if s["id"] == step_id), None)
+        if document.get("campaign") != campaign or step is None:
+            continue
+        one = opened(folder, step)
+        return {"now": time.time(), "campaigns": [entry(d, registry.live(d)) for _, d in found],
+                "campaign": campaign_of(document, registry.live(document)), "situation": None,
+                "step": {**one.fields(document, step), **one.lists(), "requests": one.engine.requests}}
+    return None
