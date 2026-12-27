@@ -38,7 +38,7 @@ SPEED_NOTE = """<p class="s-note"><b>Speed.</b> Each number has its context and 
 """
 QUALITY_NOTE = """<p class="s-note"><b>Quality.</b> Each table compares the slots of one driver. The drivers do not have the same measures and did not run at the same thinking effort. "not run" is a test that the slot did not take.</p>
 """
-COLOR_NOTE = """<p class="s-note"><b>Names and colors.</b> A slot has a letter: o, c, u or uc. It has the same color in every card, table and chart. In a line chart it also has its own mark shape. The charts compare the slots of one driver, never two drivers.</p>
+COLOR_NOTE = """<p class="s-note"><b>Names and colors.</b> A slot has a letter: o, c, u or uc. It has the same color in every card, table and chart. In a line chart it also has its own mark shape. The charts of a driver compare its own slots. Only the area "Side by side" puts slots of different drivers together.</p>
 """
 SPEED_CHART_NOTE = """<p class="s-note">One line per slot and engine version. A dashed line ran on another engine version than the slot has now. Each line names its engine version and its thinking effort. Compare two lines only when their rows in the table cite the same source.</p>
 """
@@ -115,6 +115,10 @@ h2.sec{font-size:1.4rem; margin:0 0 6px; letter-spacing:-0.02em; text-wrap:balan
 .s-note{color:var(--ink-2); font-size:0.9rem; margin:0 0 12px; max-width:86ch}
 .s-note b{color:var(--ink)}
 .foot-note{color:var(--muted); font-size:0.8rem; margin:10px 0 0; max-width:86ch}
+.foot-note.lead{margin:10px 0}
+ul.legend.sides{flex-direction:column; gap:6px; margin:10px 0 4px}
+td.num small{display:block; font-family:var(--sans); font-size:0.74rem; color:var(--muted); font-weight:400}
+.block h4.run{font-size:0.95rem; margin:26px 0 6px; padding-top:16px; border-top:1px solid var(--border)}
 footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
 
 .k0{--k:var(--k0)} .k1{--k:var(--s1)} .k2{--k:var(--s2)} .k3{--k:var(--s3)} .kr{--k:var(--k0)}
@@ -260,10 +264,22 @@ def problems(data: dict, root: Path) -> list[str]:
             out += slot_problems(f"{name} {kind}", slots.get(kind) or {}, catalog, root)
         if driver.get("rollback"):
             out += slot_problems(f"{name} rollback", driver["rollback"], catalog, root)
+        for run, about in (driver.get("runs") or {}).items():
+            # `packs` names the pack of a slot that ran another pack than it has today, for the "Full stack" section.
+            out += [f"{name} run {run!r}: no weights {pack!r} in the catalog" for pack in (about.get("packs") or {}).values() if pack not in catalog["weights"]]
+            out += [f"{name} run {run!r}: packs need {k}" for k in ("engine", "effort") if about.get("packs") and not about.get(k)]
         for row in driver["quality"]:
             where = f"{name} quality {row.get('measure')!r}"
             out += [f"{where}: has no {k}" for k in ("measure", "sources") if not row.get(k)]
-            out += [f"{where}: has no value for {k}" for k, s in slots.items() if s.get("weights") and row.get(k) in (None, "")]
+            run = row.get("run")
+            if run is not None and not (driver.get("runs") or {}).get(run, {}).get("title"):
+                out.append(f"{where}: no run {run!r} with a title in the runs of the driver")
+            # The rows of one run have the same slots, so each of its tables and charts has every value. The main run has
+            # every slot that is installed. A slot that is not installed took the tests of an earlier run only.
+            needed = set(run_kinds(driver, data, run)) | ({k for k, s in slots.items() if s.get("weights") and not s.get("not_installed")} if run is None else set())
+            out += [f"{where}: has no value for {k}" for k in data["drivers"]["kinds"] if k in needed and row.get(k) in (None, "")]
+            out += [f"{where}: has a value for {k}, a slot with no weights" for k in data["drivers"]["kinds"]
+                    if k in row and not (slots.get(k) or {}).get("weights")]
             out += missing(where, row.get("sources") or [], root)
             total = row.get("of")
             if total is not None:
@@ -271,7 +287,7 @@ def problems(data: dict, root: Path) -> list[str]:
                 if not isinstance(total, (int, float)) or any(c > total for c in counts):
                     out.append(f"{where}: of must be a number that is not less than a count")
             out += part_problems(where, row, slots)
-    return out
+    return out + compare_problems(data, root)
 
 
 def count_of(value) -> float | None:
@@ -402,11 +418,33 @@ def speed_rows(driver: dict, data: dict) -> list[dict]:
     return rows
 
 
-def quality_table(driver: dict, data: dict) -> tuple[list[str], list[list[str]]]:
-    """Header and rows: one column per slot that has weights."""
-    kinds = [k for k in data["drivers"]["kinds"] if driver["slots"][k].get("weights")]
-    head = ["Measure", *(pack_label(k, driver["slots"][k], data) for k in kinds), "Source"]
-    return head, [[q["measure"], *(num(q[k]) for k in kinds), ", ".join(q["sources"])] for q in driver["quality"]]
+def run_rows(driver: dict, run: str | None = None) -> list[dict]:
+    """The measures of one run. A row with no `run` is of the main run: the tests that the slots of today took."""
+    return [q for q in driver["quality"] if q.get("run") == run]
+
+
+def run_kinds(driver: dict, data: dict, run: str | None = None) -> list[str]:
+    """The slots that took the tests of a run, in the order of `kinds`: the columns of its table."""
+    rows = run_rows(driver, run)
+    return [k for k in data["drivers"]["kinds"] if (driver["slots"].get(k) or {}).get("weights") and any(k in q for q in rows)]
+
+
+def run_ids(driver: dict) -> list[str | None]:
+    """The main run first, then the other runs in the order of `runs`."""
+    return [r for r in (None, *(driver.get("runs") or {})) if run_rows(driver, r)]
+
+
+def run_name(kind: str, driver: dict, run: str | None) -> str:
+    """The weights of a slot in a run. An earlier run can have another pack of the slot: `names` of the run says which."""
+    names = ((driver.get("runs") or {}).get(run) or {}).get("names") or {}
+    return names.get(kind, driver["slots"][kind]["name"])
+
+
+def quality_table(driver: dict, data: dict, run: str | None = None) -> tuple[list[str], list[list[str]]]:
+    """Header and rows of one run: one column per slot that took its tests."""
+    kinds = run_kinds(driver, data, run)
+    head = ["Measure", *(f"{slot_label(k, data)}: {run_name(k, driver, run)}" for k in kinds), "Source"]
+    return head, [[q["measure"], *(num(q[k]) for k in kinds), ", ".join(q["sources"])] for q in run_rows(driver, run)]
 
 
 def md_table(head: list[str], rows: list[list[str]]) -> str:
@@ -420,8 +458,8 @@ def md_sources(text: str) -> str:
     return ", ".join(s if s == "—" else f"[`{s}`](../{s})" for s in text.split(", "))
 
 
-def notes(driver: dict) -> list[tuple[str, str]]:
-    return [(q["measure"], q["note"]) for q in driver["quality"] if q.get("note")]
+def notes(driver: dict, run: str | None = None) -> list[tuple[str, str]]:
+    return [(q["measure"], q["note"]) for q in run_rows(driver, run) if q.get("note")]
 
 
 def kind_rows(data: dict) -> list[list[str]]:
@@ -439,9 +477,14 @@ def doc_blocks(data: dict) -> dict[str, str]:
         names = [f"Slot {r['slot'].split('.')[0]}" if r["slot"][0].isdigit() else "Rollback" for r in rows]
         out[f"slots-{driver['id']}"] = table + "\n\n" + "\n".join(f"- {n}: {r['detail']}" for n, r in zip(names, rows) if r["detail"])
         out[f"speed-{driver['id']}"] = md_table(SPEED_HEAD, [[*list(r.values())[:-1], md_sources(r["source"])] for r in speed_rows(driver, data)])
-        head, quality = quality_table(driver, data)
-        out[f"quality-{driver['id']}"] = md_table(head, [[*row[:-1], md_sources(row[-1])] for row in quality])
-        out[f"quality-{driver['id']}"] += "".join(f"\n\n{measure}: {note}" for measure, note in notes(driver))
+        parts = []
+        for run in run_ids(driver):
+            head, quality = quality_table(driver, data, run)
+            about = driver["runs"][run] if run else {}
+            title = f"**{about['title']}.**" + (f" {about['note']}" if about.get("note") else "") + "\n\n" if run else ""
+            parts.append(title + md_table(head, [[*row[:-1], md_sources(row[-1])] for row in quality])
+                         + "".join(f"\n\n{measure}: {note}" for measure, note in notes(driver, run)))
+        out[f"quality-{driver['id']}"] = "\n\n".join(parts)
     return out
 
 
@@ -695,7 +738,7 @@ def measured(driver: dict, data: dict) -> list[str]:
     return [k for k in data["drivers"]["kinds"] if driver["slots"][k].get("weights")]
 
 
-def part_rows(q: dict, total: dict[str, dict], driver: dict, data: dict) -> list[dict]:
+def part_rows(q: dict, total: dict[str, dict], who: dict[str, dict]) -> list[dict]:
     """The rows of a measure that has `parts`: the total, then each benchmark below its name.
 
     Each group is a count of its own total, so each row has its own `top` and the scale of the chart ends in "all".
@@ -707,41 +750,49 @@ def part_rows(q: dict, total: dict[str, dict], driver: dict, data: dict) -> list
             value = part.get(k, q[k])  # a slot with no count, such as "not run", has the words of the measure in each part
             text, count = num(value), count_of(value) if k in part else None
             lead = re.match(r"\d+(\.\d+)?", text)
-            tip = f"{part['name']}, {page_label(k, driver['slots'][k], data)}: {text}" + (f" of {num(part['of'])}" if count is not None else "")
+            tip = f"{part['name']}, {who[k]['name']}: {text}" + (f" of {num(part['of'])}" if count is not None else "")
             text = f"{lead[0]}*" if lead and lead[0] != text else text  # the words are below the title, as for the total
-            out.append({"label": chip(k, data, short=True), "cls": kind_class(k, data), "text": text, "top": part["of"],
-                        "tip": tip,
+            out.append({"label": who[k]["label"], "cls": who[k]["cls"], "text": text, "top": part["of"], "tip": tip,
                         "segs": [(count, "")] if count is not None else []})
     return out
 
 
+def slot_who(driver: dict, data: dict, kinds: list[str]) -> dict[str, dict]:
+    """How a chart names each slot of one driver: the label of its row, its color, its full name and its short name."""
+    return {k: {"label": chip(k, data, short=True), "cls": kind_class(k, data), "name": page_label(k, driver["slots"][k], data),
+                "short": data["drivers"]["kinds"][k]["nick"], "ref": f"slot {data['drivers']['kinds'][k]['nick']}"} for k in kinds}
+
+
 def quality_chart(q: dict, driver: dict, data: dict) -> str:
+    """The chart of one measure of a driver, with one row per slot that has a value."""
+    return measure_chart(q, slot_who(driver, data, [k for k in measured(driver, data) if k in q]))
+
+
+def measure_chart(q: dict, who: dict[str, dict]) -> str:
     """The chart of one measure, chosen by the form of its values. A measure with no numbers to draw has no chart.
 
-    A ratio with an interval is a point with its interval against the line at 1. A count with `of` is a bar against that
-    total. Values with one unit, such as minutes, are bars against the largest one.
+    `who` names each side of the measure (slot_who). A ratio with an interval is a point with its interval against the line
+    at 1. A count with `of` is a bar against that total. Values with one unit, such as minutes, are bars against the largest one.
     """
-    kinds = measured(driver, data)
-    values = {k: num(q[k]) for k in kinds}
-    rows = {k: {"label": chip(k, data, short=True), "cls": kind_class(k, data), "text": values[k],
-                "tip": f"{page_label(k, driver['slots'][k], data)}: {values[k]}"} for k in kinds}
+    values = {k: num(q[k]) for k in who}
+    rows = {k: {"label": w["label"], "cls": w["cls"], "text": values[k], "tip": f"{w['name']}: {values[k]}"} for k, w in who.items()}
     spans = {k: INTERVAL.fullmatch(v) for k, v in values.items()}
     if any(spans.values()):
         for k, found in spans.items():
             rows[k].update({"value": float(found[1]), "low": float(found[2]), "high": float(found[3])} if found else {"value": number(values[k])})
-        base = next((f"slot {data['drivers']['kinds'][k]['nick']}" for k in kinds if values[k] == "1"), "reference")
+        base = next((who[k]["ref"] for k in who if values[k] == "1"), "reference")
         return charts.intervals(q["measure"], list(rows.values()), ref_name=base)
     if q.get("of"):
         more = []  # a bar ends in one number: the words that a record adds to its count go below the title
-        for k in kinds:
+        for k in who:
             count = re.match(r"\d+(\.\d+)?", values[k])
             rows[k]["segs"] = [(float(count[0]), "")] if count else []
             if count and count[0] != values[k]:
                 rows[k]["text"] = f"{count[0]}*"
-                more.append(f"{data['drivers']['kinds'][k]['nick']}: {values[k]}")
+                more.append(f"{who[k]['short']}: {values[k]}")
         sub = "* " + "; ".join(more) if more else ""
         if q.get("parts"):
-            return charts.bars(q["measure"], part_rows(q, rows, driver, data), q["of"], sub=" ".join(x for x in (PARTS_NOTE, sub) if x),
+            return charts.bars(q["measure"], part_rows(q, rows, who), q["of"], sub=" ".join(x for x in (PARTS_NOTE, sub) if x),
                                marks=[(0, "0"), (q["of"], "all")], meter=True)
         return charts.bars(q["measure"], list(rows.values()), q["of"], sub=sub, marks=[(0, "0"), (q["of"], num(q["of"]))], meter=True)
     units = {k: re.fullmatch(r"(\d+(?:\.\d+)?) ([A-Za-z/%]+)", v) for k, v in values.items()}
@@ -753,24 +804,40 @@ def quality_chart(q: dict, driver: dict, data: dict) -> str:
 
 
 def html_quality(driver: dict, data: dict, refs: dict[str, int]) -> str:
-    """The charts of the measures, then the table with every value and its source, then the notes."""
-    kinds = measured(driver, data)
+    """One block per run: the charts of its measures, then the table with every value and its source, then the notes.
+
+    The main run has no title. Another run has its title and its note, and it names the pack of a slot when the pack is not
+    the one of today.
+    """
     if not driver["quality"]:
         return f"<p>{muted(NO_RECORD)}</p>"
-    key = '<ul class="legend">\n' + "\n".join(f"<li>{chip(k, data)}<span>{stack.code(driver['slots'][k]['name'])}</span></li>" for k in kinds) + "\n</ul>"
-    figures = [f for f in (quality_chart(q, driver, data) for q in driver["quality"]) if f]
+    key = '<ul class="legend">\n' + "\n".join(f"<li>{chip(k, data)}<span>{stack.code(driver['slots'][k]['name'])}</span></li>"
+                                             for k in measured(driver, data)) + "\n</ul>"
+    return key + "".join("\n" + html_run(driver, data, refs, run) for run in run_ids(driver))
+
+
+def html_run(driver: dict, data: dict, refs: dict[str, int], run: str | None) -> str:
+    kinds, rows, about = run_kinds(driver, data, run), run_rows(driver, run), (driver.get("runs") or {}).get(run) or {}
+    intro = ""
+    if run:
+        intro = f'<h4 class="run">{stack.code(about["title"])}</h4>\n' + (f'<p class="s-note">{stack.code(about["note"])}</p>\n' if about.get("note") else "")
+    away = [k for k in measured(driver, data) if k not in kinds]
+    if away:  # a slot with weights that has no column here
+        names = " and ".join(f"slot {data['drivers']['kinds'][k]['nick']}" for k in away)
+        intro += f'<p class="foot-note lead">{names[0].upper() + names[1:]} did not take these tests.</p>\n'
+    figures = [f for f in (quality_chart(q, driver, data) for q in rows) if f]
     head = ('<th scope="col">Measure</th>'
-            + "".join(f'<th scope="col" class="num">{chip(k, data)}<small>{stack.code(driver["slots"][k]["name"])}</small></th>' for k in kinds)
+            + "".join(f'<th scope="col" class="num">{chip(k, data)}<small>{stack.code(run_name(k, driver, run))}</small></th>' for k in kinds)
             + '<th scope="col">Source</th>')
     body = []
-    for q in driver["quality"]:
+    for q in rows:
         body.append(f'<tr><td class="txt">{stack.code(q["measure"])}</td>' + "".join(f'<td class="num">{muted(num(q[k]))}</td>' for k in kinds)
                     + f'<td class="src">{ref_links(q["sources"], refs)}</td></tr>')
         for part in q.get("parts") or []:  # the benchmarks of the measure, below it
             cells = "".join(f'<td class="num">{muted(num(part.get(k, q[k])))}</td>' for k in kinds)
             body.append(f'<tr class="part"><td class="txt">{html.escape(part["name"])}, of {num(part["of"])}</td>{cells}<td class="src"></td></tr>')
-    text = "".join(f'\n<p class="foot-note">{stack.code(measure)}: {stack.code(note)}</p>' for measure, note in notes(driver))
-    return key + ('\n<div class="charts">\n' + "\n".join(figures) + "\n</div>" if figures else "") + "\n" + table(head, body) + text
+    text = "".join(f'\n<p class="foot-note">{stack.code(measure)}: {stack.code(note)}</p>' for measure, note in notes(driver, run))
+    return intro + ('<div class="charts">\n' + "\n".join(figures) + "\n</div>\n" if figures else "") + table(head, body) + text
 
 
 def block(name: str, title: str, body: str) -> str:
@@ -794,6 +861,121 @@ def html_driver(driver: dict, data: dict) -> str:
     return block(name, driver["name"], jump + "\n" + "\n".join(f'<h3 id="{name}-{part}">{title}</h3>\n{bodies[part]}' for part, title in PARTS))
 
 
+SPEED_PARTS = (("decode_tps", "Decode", "tok/s", "higher is faster"), ("cold_ttft_s", "Cold first token", "s", "lower is faster"),
+               ("prefill_tps", "Cold prefill", "tok/s", "higher is faster"))
+
+
+def compare_picks(data: dict) -> dict[str, dict]:
+    """The sides of the area that compares slots of different drivers: each one is a slot of a driver, with a short name."""
+    out, drivers_by_id = {}, {d["id"]: d for d in data["drivers"]["list"]}
+    for key, pick in data["drivers"]["compare"]["picks"].items():
+        driver, kind = drivers_by_id[pick["driver"]], pick["slot"]
+        slot, k = driver["slots"][kind], data["drivers"]["kinds"][kind]
+        pack, engine, memory = pack_of(slot, driver, data["catalog"])
+        # The color is the color of the slot, as on the rest of the page. The name of the driver tells two sides apart.
+        label = f'<span class="slot {kind_class(kind, data)}"><i></i>{html.escape(pick["name"])} <b>{k["nick"]}</b></span>'
+        out[key] = {"label": label, "cls": kind_class(kind, data), "short": f"{pick['name']} {k['nick']}", "ref": f"{pick['name']} {k['nick']}",
+                    "name": f"{pick['name']}, slot {k['nick']} ({k['label']}): {slot['name']}", "driver": driver, "slot": slot, "pack": pack,
+                    "engine": engine, "memory": memory, "tested": pick.get("tested")}
+    return out
+
+
+def speed_at(side: dict, context: str) -> dict | None:
+    """The speed measure of a slot at one context: the one of its engine version of today, else the last one."""
+    found = [m for m in side["slot"].get("speed") or [] if m["context"] == context]
+    return next((m for m in found if m["engine"] == side["engine"]), found[-1] if found else None)
+
+
+def compare_sources(data: dict) -> list[str]:
+    block, out = data["drivers"]["compare"], []
+    for q in block["quality"]:
+        out += q["sources"]
+    for side in compare_picks(data).values():
+        out += sources_of(speed_at(side, block["context"]) or {})
+    return list(dict.fromkeys(out))
+
+
+def compare_problems(data: dict, root: Path) -> list[str]:
+    """The area names slots that have weights, and each of its measures has a value for each side."""
+    block = data["drivers"].get("compare")
+    if not block:
+        return []
+    out, drivers_by_id = [], {d["id"]: d for d in data["drivers"]["list"]}
+    out += [f"compare: has no {k}" for k in ("title", "context", "picks", "quality") if not block.get(k)]
+    for key, pick in (block.get("picks") or {}).items():
+        slot = (drivers_by_id.get(pick.get("driver")) or {}).get("slots", {}).get(pick.get("slot")) or {}
+        out += [f"compare pick {key!r}: has no name"] if not pick.get("name") else []
+        out += [f"compare pick {key!r}: no slot with weights for driver {pick.get('driver')!r}, slot {pick.get('slot')!r}"] if not slot.get("weights") else []
+    if out:
+        return out
+    for row in block["quality"]:
+        where = f"compare quality {row.get('measure')!r}"
+        out += [f"{where}: has no {k}" for k in ("measure", "sources") if not row.get(k)]
+        out += [f"{where}: has no value for {k}" for k in block["picks"] if row.get(k) in (None, "")]
+        out += missing(where, row.get("sources") or [], root)
+        out += part_problems(where, row, block["picks"])
+    return out
+
+
+def html_compare(data: dict) -> str:
+    """One area for slots of different drivers: who is compared, quality and thinking, speed, memory, then every number."""
+    area, sides = data["drivers"]["compare"], compare_picks(data)
+    context = area["context"]
+    refs = {path: i for i, path in enumerate(compare_sources(data), 1)}
+    who = '<ul class="legend sides">\n' + "\n".join(
+        f"<li>{s['label']}<span>{stack.code(s['slot']['name'])} · {stack.code(s['engine'])} · effort {stack.code('`' + str(s['slot']['effort']['value']) + '`')}"
+        + (f" · quality tests on {stack.code(s['tested'])}" if s["tested"] else "") + "</span></li>" for s in sides.values()) + "\n</ul>"
+    intro = (f'<p class="s-note">{stack.code(area["note"])}</p>\n' if area.get("note") else "") + who
+    figures = [f for f in (measure_chart(q, sides) for q in area["quality"]) if f]
+    quality = '<div class="charts">\n' + "\n".join(figures) + "\n</div>"
+
+    measures = {k: speed_at(s, context) for k, s in sides.items()}
+    said = "; ".join(f"{sides[k]['short']}: {m['engine']}, effort {m['effort']}" for k, m in measures.items() if m)
+    speed = []
+    for field, title, unit_name, better in SPEED_PARTS:
+        rows, values = [], {k: number(m[field]) if m else None for k, m in measures.items()}
+        for k, s in sides.items():
+            text = f"{num(measures[k][field])} {unit_name}" if values[k] is not None else NO_RECORD
+            rows.append({"label": s["label"], "cls": s["cls"], "text": text, "tip": f"{s['name']}: {text}", "segs": [(values[k], "")] if values[k] is not None else []})
+        speed.append(charts.bars(f"{title} at {context}, {unit_name} ({better})", rows, max([v for v in values.values() if v] or [1]), sub=said))
+    rows, ram = [], ram_gb(data)
+    for s in sides.values():
+        disk, ngram, memory = s["pack"]["disk"], s["pack"].get("ngram") or 0, s["memory"]
+        text = f"{num(memory)} GB ({s['engine']})" if memory else NO_RECORD
+        rows.append({"label": f"{s['label']} memory", "cls": s["cls"], "segs": [(memory, "")] if memory else [], "text": text, "tip": f"{s['name']}. Memory after load: {text}"})
+        part = f", {num(ngram)} GB of it n-gram table" if ngram else ""
+        rows.append({"label": "disk", "cls": s["cls"], "segs": [(disk - ngram, "soft"), (ngram, "soft hatch")], "text": unit(disk, "GB"),
+                     "tip": f"{s['name']}. Disk: {unit(disk, 'GB')}{part}"})
+    top = max([ram or 0] + [sum(v for v, _ in r["segs"]) for r in rows])
+    size = charts.bars("Memory after load and size on disk, GB", rows, top or 1, sub=SIZE_NOTE, ref=(ram, f"{num(ram)} GB of RAM") if ram else None, marks=[(0, "0")])
+
+    head = '<th scope="col">Measure</th>' + "".join(f'<th scope="col" class="num">{s["label"]}<small>{stack.code(s["slot"]["name"])}</small></th>' for s in sides.values()) + '<th scope="col">Source</th>'
+    body = []
+    for q in area["quality"]:
+        body.append(f'<tr><td class="txt">{stack.code(q["measure"])}</td>' + "".join(f'<td class="num">{muted(num(q[k]))}</td>' for k in sides)
+                    + f'<td class="src">{ref_links(q["sources"], refs)}</td></tr>')
+        for part in q.get("parts") or []:
+            cells = "".join(f'<td class="num">{muted(num(part.get(k, q[k])))}</td>' for k in sides)
+            body.append(f'<tr class="part"><td class="txt">{html.escape(part["name"])}, of {num(part["of"])}</td>{cells}<td class="src"></td></tr>')
+    for field, title, unit_name, _ in SPEED_PARTS:
+        cells = "".join(f'<td class="num">{num(m[field])} {unit_name}<small>{html.escape(m["engine"])}, effort {html.escape(str(m["effort"]))}</small></td>' if m
+                        else f'<td class="num">{muted(NO_RECORD)}</td>' for m in measures.values())
+        paths = list(dict.fromkeys(p for m in measures.values() if m for p in sources_of(m)))
+        body.append(f'<tr><td class="txt">{title} at {context}</td>{cells}<td class="src">{ref_links(paths, refs)}</td></tr>')
+    stack_link = '<a href="#model-stack" title="The packs are in the section Full stack">stack</a>'
+    body.append('<tr><td class="txt">Memory after load</td>' + "".join(
+        f'<td class="num">{num(s["memory"])} GB<small>{html.escape(s["engine"])}</small></td>' if s["memory"] else f'<td class="num">{muted(NO_RECORD)}</td>'
+        for s in sides.values()) + f'<td class="src">{stack_link}</td></tr>')
+    body.append('<tr><td class="txt">Size on disk</td>' + "".join(f'<td class="num">{unit(s["pack"]["disk"], "GB")}</td>' for s in sides.values())
+                + f'<td class="src">{stack_link}</td></tr>')
+    text = "".join(f'\n<p class="foot-note">{stack.code(q["measure"])}: {stack.code(q["note"])}</p>' for q in area["quality"] if q.get("note"))
+    sources = '\n<h4>Sources of the numbers</h4>\n<ol class="sources">\n' + "\n".join(f"<li>{link(p, f'`{p}`')}</li>" for p in refs) + "\n</ol>"
+    return block("compare", area["title"], "\n".join([
+        intro, '<h3 id="compare-quality">Quality and thinking</h3>', quality, f'<h3 id="compare-speed">Speed at {context}</h3>',
+        '<div class="charts">\n' + "\n".join(speed) + "\n</div>", '<h3 id="compare-size">Memory and disk</h3>', size,
+        '<h3 id="compare-numbers">Every number</h3>', table(head, body) + text + sources]))
+
+
 def short_name(driver: dict) -> str:
     """"Flash-Next (Qwen3.8-Flash-Next 125B-A6B)" is "Flash-Next" in the menu."""
     return driver["name"].split(" (")[0]
@@ -802,11 +984,14 @@ def short_name(driver: dict) -> str:
 def html_page(data: dict) -> str:
     """The page without the two blocks of stack.py."""
     info, machine = data["drivers"], data["catalog"]["machine"]
-    menu = [("slots", "Overview"), *((d["id"], short_name(d)) for d in info["list"]), ("model-stack", "Full stack")]
+    side = [("compare", "Side by side")] if info.get("compare") else []
+    menu = [("slots", "Overview"), *side, *((d["id"], short_name(d)) for d in info["list"]), ("model-stack", "Full stack")]
     toc = '<nav class="toc" aria-label="Sections">' + "".join(f'<a href="#{name}">{stack.code(title)}</a>' for name, title in menu) + "</nav>"
     overview = html_matrix(data) + number_note(data) + "\n<h3>How to read the page</h3>\n" + COLOR_NOTE + SPEED_NOTE + QUALITY_NOTE.rstrip("\n")
     # The notes, the names of the measures and the labels of the links come from the data file, which adds a number to a slot.
-    body = letters(block("slots", "The four slots of each driver", overview) + "\n" + "\n".join(html_driver(d, data) for d in info["list"]), data)
+    areas = [block("slots", "The four slots of each driver", overview), *([html_compare(data)] if info.get("compare") else []),
+             *(html_driver(d, data) for d in info["list"])]
+    body = letters("\n".join(areas), data)
     about = "Which weights run in each slot of the official drivers, with revision, quantization, engine, size, speed and quality scores."
     return f"""<!DOCTYPE html>
 <html lang="en">

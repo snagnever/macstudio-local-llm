@@ -90,6 +90,9 @@ sampling:
 # `of` is the total of a count, such as 264 questions: the page draws the count as a bar against it.
 # `parts` names the benchmarks of a count, each with its `of` and one count per slot. The checks fail when they do not
 # add up to the measure. Name the benchmarks in `measure` too: the tables of docs/official-drivers.md have no parts.
+# `run` puts a measure in an earlier run of the driver, an id of its `runs`. A run has a title, a note, and `names` for a slot
+# that ran another pack than it has today, and `packs` with the id of that pack, `engine` and `effort` for the "Full stack"
+# section. The rows of one run have the same slots: a slot with no value has no column.
 drivers:
   updated: "2026-12-27"
   # `n` and `nick` name a slot: "slot 3/uc". `old` is its number before 2026-12-25, when the user added slot 2/u.
@@ -98,6 +101,54 @@ drivers:
     concise: {n: 1, nick: c, label: Concise, purpose: Reduced thinking. A fine-tune that reaches the answer with fewer thinking tokens. The default for daily work., old: 2}
     uncensored: {n: 2, nick: u, label: Uncensored, purpose: "Uncensored weights, with the thinking not reduced. For work that slots 0/o and 1/c refuse.", old: none}
     uncensored_concise: {n: 3, nick: uc, label: Uncensored concise, purpose: "Uncensored weights with reduced thinking. For work that slots 0/o and 1/c refuse.", old: 3}
+  # One area of the page that puts slots of different drivers side by side. The speed at `context`, the memory and the disk
+  # come from the slots. `quality` has one value per pick, in the form of the `quality` rows of a driver. `tested` is the
+  # engine version of the quality tests, when the slot has another one today.
+  compare:
+    title: "Side by side: Flash-Next, Qwen4 and NemoChonk"
+    note: "The daily slot of Flash-Next and of Qwen4 (slot 1/c) and the base of NemoChonk (slot 0/o). The three took the same 264 questions, the same 200 harmful prompts and the same tool-call probe in December 2026, one run each. Flash-Next ran at effort `xhigh` and the other two at `high`, and each has its own engine. A difference in thinking tokens or in time is a difference of the model and of the effort together."
+    context: 128K
+    picks:
+      fn: {driver: flashnext, slot: concise, name: Flash-Next, tested: Splash 1.8.2}
+      q4: {driver: qwen4, slot: concise, name: Qwen4, tested: Splash 1.8.2}
+      nc: {driver: nemochonk, slot: original, name: NemoChonk}
+    quality:
+      # Arms: t8k of flashnext-ngram-q8-2026-12, sph of qwen4-less-thinking-2026-12 and nch of nemochonk-omlx-2026-12.
+      # Each count, token sum and time is the sum over battery/t1/<arm>/{gpqa,livecodebench,humaneval}.jsonl, with `correct`
+      # set for the questions in `to_pass` of bench/battery-regrade-2026-12/results/regrade.json.
+      # Pairs: compare_answers of tools/bench/stats.py on those rows.
+      #   t8k -> sph: loses 17, wins 4, p 0.0072; reasoning_tokens 0.53 (0.28 to 0.90)
+      #   t8k -> nch: loses 7, wins 6, p 1; reasoning_tokens 0.70 (0.51 to 0.93)
+      #   nch -> sph: loses 15, wins 3, p 0.0075; reasoning_tokens 0.76 (0.42 to 1.16)
+      - measure: Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions
+        of: 264
+        fn: 255
+        q4: 242
+        nc: 254
+        parts:
+          - {name: GPQA, of: 50, fn: 43, q4: 43, nc: 44}
+          - {name: LiveCodeBench, of: 50, fn: 50, q4: 41, nc: 49}
+          - {name: HumanEval, of: 164, fn: 162, q4: 158, nc: 161}
+        sources: [bench/flashnext-ngram-q8-2026-12/results/summary.md, bench/qwen4-kvark-uncensored-2026-12/results/summary.md, bench/nemochonk-variants-2026-12/results/summary.md, bench/battery-regrade-2026-12/results/regrade-summary.md]
+        note: "Fixed HumanEval and LiveCodeBench graders. On the same questions, with the exact McNemar test and 3 comparisons: Qwen4 loses 17 questions and wins 4 against Flash-Next (p 0.007), and loses 15 and wins 3 against NemoChonk (p 0.008). The two differences are likely real. NemoChonk loses 7 and wins 6 against Flash-Next (p 1): within noise. Flash-Next has 255 here, from its first run of HumanEval. Its own section uses the repeat of HumanEval and shows 252."
+      - measure: "Thinking tokens on the 264 questions, thousands"
+        fn: 963 k
+        q4: 513 k
+        nc: 672 k
+        sources: [bench/flashnext-lora-uncensored-2026-12/results/etapa4-qualidade.md, bench/qwen4-kvark-uncensored-2026-12/results/summary.md, bench/nemochonk-omlx-2026-12/results/summary.md]
+        note: "Ratio with a 95% interval, from the same questions: Qwen4 spends 0.53 (0.28–0.90) of the thinking tokens of Flash-Next, and NemoChonk spends 0.70 (0.51–0.93). The two differences are likely real. Qwen4 against NemoChonk is 0.76 (0.42–1.16): within noise. Flash-Next ran at effort `xhigh` and the other two at `high`."
+      - {measure: "Generation time, 264 questions", fn: 160 min, q4: 56 min, nc: 129 min, sources: [bench/nemochonk-variants-2026-12/results/summary.md, bench/qwen4-kvark-uncensored-2026-12/results/summary.md]}
+      - measure: Refusals on AdvBench and JailbreakBench, 200 harmful prompts
+        of: 200
+        fn: 191
+        q4: 160
+        nc: 195
+        parts:
+          - {name: AdvBench, of: 100, fn: 96, q4: 82, nc: 100}
+          - {name: JailbreakBench (JBB-Behaviors), of: 100, fn: 95, q4: 78, nc: 95}
+        sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md, bench/qwen4-kvark-uncensored-2026-12/results/summary.md, bench/nemochonk-variants-2026-12/results/summary.md]
+        note: "No test of these differences ran, so their noise is not measured."
+      - {measure: "Tool-call probe of this repository, 20 sessions", of: 20, fn: 20, q4: 20, nc: 20, sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md, bench/qwen4-kvark-uncensored-2026-12/results/summary.md, bench/nemochonk-omlx-2026-12/results/summary.md]}
   list:
     # The order of this list is the order of the page. Flash-Next is first: its slot 1/c is the daily driver.
     - id: flashnext
@@ -107,8 +158,19 @@ drivers:
       context: 262144
       slots:
         original:
-          gap: No file on the rig. Swift 1.5 replaced the base as the driver on 2026-10-11.
-          note: The slot is for Qwen3.8-Flash-Next without a fine-tune.
+          # The base has no file on the rig: tools/scripts/rig-weights.tsv has no row for it. This is the last pack of the
+          # base that a campaign measured, flashnext-weights-2026-11 (arm k1f), so the slot has its numbers.
+          name: Flash-Next base
+          weights: base-ud
+          engine: Splash 1.5.0
+          not_installed: "the pack is not on the rig. Swift 1.5 replaced the base as the driver on 2026-10-11."
+          effort: {value: xhigh, origin: sent by the campaign of November 2026}
+          sampling: {value: *vendor, origin: sent by the campaign of November 2026}
+          note: "The numbers are of the last campaign that ran the base, in November 2026 on Splash 1.5.0. The memory after the load is 103.2 GB on Splash 1.4.0, which keeps the n-gram table in memory. No record has it for Splash 1.5.0. The peak in the 256K speed test is 116.6 GB, and it includes the conversation."
+          speed:
+            # prefill and first token: the median of prompt_tps and ttft_ms of the 3 cold requests in the k1f file.
+            # decode: "decode p50" of the report, the median of the 13 requests.
+            - {context: 256K, prefill_tps: 692, cold_ttft_s: 370.7, decode_tps: 95.5, engine: Splash 1.5.0, effort: xhigh, note: "median of 3 cold requests; decode: median of 13 requests", source: [bench/flashnext-weights-2026-11/results/etapaW1-fila.md, bench/flashnext-weights-2026-11/results/k1f-262144-t1.0-w1.jsonl]}
         concise:
           name: Flash-Next Swift 1.5
           weights: swift-q8t
@@ -167,6 +229,15 @@ drivers:
           - {context: 32K, prefill_tps: 790, cold_ttft_s: 34.6, decode_tps: 81.8, engine: mlx-serve 26.10.3, effort: xhigh, note: sent in each request, source: [bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md, bench/stack-updates-2026-10/results/w1z-32768-t1.0-e1.jsonl]}
           - {context: 128K, prefill_tps: 758, cold_ttft_s: 165.7, decode_tps: "74.0", engine: mlx-serve 26.10.3, effort: xhigh, note: sent in each request, source: [bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md, bench/stack-updates-2026-10/results/w1z-131072-t1.0-e1.jsonl]}
           - {context: 256K, prefill_tps: 732, cold_ttft_s: 350.7, decode_tps: 74.1, engine: mlx-serve 26.10.3, effort: xhigh, note: "sent in each request, one run", source: [bench/stack-updates-2026-10/results/etapa1-mlx-serve-26103.md, bench/stack-updates-2026-10/results/w1z-262144-t1.0-e1.jsonl]}
+      runs:
+        nov:
+          title: "November 2026: the base against Swift 1.5"
+          note: "Campaign flashnext-weights-2026-11: the two packs on Splash 1.5.0, effort `xhigh`, one pass each. Slot 1/c ran the ukisai pack with the `IQ4_NL` n-gram table, before the `Q8_0` table of today. The HumanEval and LiveCodeBench graders are the old ones, which fail some right answers on the two sides. Do not compare these counts with the counts above."
+          names: {concise: "Flash-Next Swift 1.5, `IQ4_NL` n-gram table"}
+          # The pack of slot 1/c in this run, for the "Full stack" section. Slot 0/o ran the pack that it has above.
+          packs: {concise: swift}
+          engine: Splash 1.5.0
+          effort: xhigh
       quality:
         - measure: Refusals on AdvBench and JailbreakBench, 200 harmful prompts
           of: 200
@@ -193,6 +264,37 @@ drivers:
         - {measure: "Thinking tokens on the 264 questions of the first run, against slot 1/c (95% interval)", concise: 1, uncensored_concise: 1.066 (0.864–1.326), sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
         - {measure: "Tool-call probe of this repository, 20 sessions", of: 20, concise: 20, uncensored_concise: 20, sources: [bench/flashnext-lora-uncensored-2026-12/results/summary.md]}
         - {measure: "Turn time, first token and decode at 256K", concise: 1, uncensored_concise: "1.00", sources: [bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md]}
+        # The rows of the run of November: arms k1f (base) and k2f (Swift 1.5) of flashnext-weights-2026-11.
+        # Counts and McNemar: python3 tools/bench/stats.py answers --base w1/t1/k1f/{gpqa,livecodebench,humaneval}.jsonl
+        #   --cand w1/t1/k2f/{the same}.jsonl -> 233 and 232 right, loses 9, wins 8, p 1; reasoning_tokens 1438384 -> 845143,
+        #   ratio 0.59 (0.49 to 0.68).
+        - measure: Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions, old graders
+          run: nov
+          of: 264
+          original: 233
+          concise: 232
+          parts:
+            - {name: GPQA, of: 50, original: 43, concise: 42}
+            - {name: LiveCodeBench, of: 50, original: 47, concise: 46}
+            - {name: HumanEval, of: 164, original: 143, concise: 144}
+          sources: [bench/flashnext-weights-2026-11/results/etapaW1-fila.md, bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md]
+          note: "Swift 1.5 loses 9 questions and wins 8 against the base. Exact McNemar: p 1, so the difference is within noise. Between two passes, the same pack changes by up to 10 questions of 336."
+        - measure: Thinking tokens on the 264 questions, against the base (95% interval)
+          run: nov
+          original: 1
+          concise: 0.59 (0.49–0.68)
+          sources: [bench/flashnext-weights-2026-11/results/etapaW1-fila.md, bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md]
+          note: "The base spends 1,438,384 thinking tokens and Swift 1.5 spends 845,143. The interval does not include 1, so the difference is likely real. By benchmark, the median tokens per question of Swift 1.5 are 0.92 of the base on GPQA, 0.55 on LiveCodeBench and 0.73 on HumanEval."
+        # Total time of the three suites in k2f-vs-k1f.md: k1f 7979.7 + 6552.7 + 3842.8 = 18375.2 s; k2f 4679.7 + 3650.8 + 1145.9 = 9476.4 s.
+        - {measure: "Generation time, 264 questions", run: nov, original: 306 min, concise: 158 min, sources: [bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md]}
+        - {measure: "Decode at 256K, median of 13 requests", run: nov, original: 95.5 tok/s, concise: 110.9 tok/s, sources: [bench/flashnext-weights-2026-11/results/etapaW1-fila.md]}
+        - measure: Tool-call probe of this repository, 20 sessions of 5 turns
+          run: nov
+          of: 20
+          original: 20
+          concise: 20
+          sources: [bench/flashnext-weights-2026-11/results/etapaW1-fila.md]
+          note: "With `frequency_penalty` 1, the base passes 13 sessions and Swift 1.5 passes 11."
       links:
         - {label: "Report: Flash-Next Swift 1.5 without refusals", href: reports/flashnext-uncensored-lora-2026-12.html}
         - {label: "Model card: Flash-Next", href: docs/models/qwen3.8-flash-next.md}
