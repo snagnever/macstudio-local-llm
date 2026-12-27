@@ -99,6 +99,8 @@ uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
   `logs/state.json`, then shows what the campaign does and where its data is, with no code of the campaign.
 - **Give a quality test `bench2.py --resume` and a folder with a fixed name.** A person can then take the rig with
   `rig pause --now`, and the test loses one question ([example](tools/bench/README.md#a-quality-test-that-can-be-interrupted)).
+- **A quality test can show its text live, with `with_server.py --live-text`.** The live page then has the question, the thinking and the
+  answer while the model writes them. Do not use it when the campaign measures speed ([use and limits](tools/bench/README.md#the-live-text-of-the-answers)).
 - **Promote on the second use.** When a second campaign needs a script, move the mechanism to `tools/` with its tests,
   in the same PR. The arms and the settings stay in each campaign. Do not copy the script.
 - **Record the version.** A campaign records the commit of the shared tools that it ran; `tools/bench/with_server.py` does it. To reproduce a closed campaign,
@@ -525,6 +527,14 @@ also has both sizes in its comparison table, not only in the full stack.
   and `docs/models/` for that version string.
 - Don't add a new top-level directory without a reason that none of the above
   cover.
+- **At the end of each change to the repository, look for the documents and instructions that it makes old or incomplete.** Update
+  them in the same change, and create the ones that are missing:
+  - The README of the folder and the pages of `docs/` that describe what changed: the use, the recommendation, the numbers and the limits.
+  - The sections of this file. A new option, tool, rule or path that a future session needs must be here, or a link to it must be here.
+  - The skills in `.claude/skills/` that have a step or a list that changed.
+
+  To find them, search the repository for the name of each thing that changed. Say in the final answer what you updated, or that nothing
+  needed an update.
 - **Before a pull request,** run the checks of [tools/README.md](tools/README.md#checks-before-a-pull-request). A failed `tests` check
   does not block a merge on GitHub, so read it before you merge.
 - **The repository is public.** Write no key, no password, no e-mail address and no tailnet name. Write `<tailnet>` and the path of
