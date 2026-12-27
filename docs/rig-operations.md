@@ -28,18 +28,37 @@ for all.
 | `rig unload` | stop the model of the panel |
 | `rig hold <campaign>` | reserve the rig for a campaign: stop the model of the panel and lock the panel |
 | `rig release <campaign>` | end the reservation and unlock the panel. It loads no model |
+| `rig pause [--now]` | lend the rig of the running campaign to a person ([below](#use-the-rig-during-a-campaign)) |
+| `rig resume` | give the rig back to that campaign |
 
-- `load`, `unload` and `hold` ask before they stop a running model. `--yes` answers that question.
+- `load`, `unload`, `hold` and `resume` ask before they stop a running model. `--yes` answers that question.
 - `load` and `unload` refuse to act, also with `--yes`, while a campaign holds the rig or runs, or while a model server runs that
   the panel did not start.
 - `hold` refuses while another campaign holds the rig or runs. `release` needs the name of the campaign that holds it, and refuses
   while a campaign runs.
+- The queue of another campaign (`tools/bench/run_queue.py`) stops before its next line while a campaign holds the rig. Use the
+  name of the folder `bench/<campaign>/` as the name of the hold.
 - The hold is the file `~/.local/state/rig-hold.json` on the rig. It stays after a restart of the Mac or of the panel, but the
   lock of the panel does not: run `hold` again with the same name.
 - The command is a link. To make it, run this once on each machine, in the main checkout and not in a worktree:
   `ln -s "$PWD/tools/scripts/rig.py" ~/.local/bin/rig`
 - On the rig, a shell that is not a login shell does not have `~/.local/bin` in its `PATH`. Write `~/.local/bin/rig` there.
 - A worktree from before 2026-12-27 can have a `rig.py` that does not know the hold. Use the link and not that copy.
+
+## Use the rig during a campaign
+
+1. `rig pause` asks the queue to wait after its current line, and it returns when the queue waits. This can take as long as the
+   line, for example more than an hour for a quality test. `rig pause --now` interrupts the line in some seconds.
+2. Load a model with `rig load <slot>` or in the model panel, and use it. No other campaign can start in this time.
+3. `rig resume` stops your model, locks the panel, and the queue goes on. The GPU cools down first, as before a phase.
+
+- **An interrupted line runs again from its start.** A quality test with `bench2.py --resume` keeps its answers and loses only the
+  question in progress ([how to write the arm](../tools/bench/README.md#a-quality-test-that-can-be-interrupted)).
+- **To cancel,** run `rig resume` before the queue waits. Ctrl-C ends only the command, not the request.
+- **After a restart of the Mac** the queue does not run any more. `rig resume` then shows the command that starts it again.
+- **The embedding service** can be off during a campaign. If you start it, stop it before `rig resume`.
+- **A queue from before 2026-12-28 cannot pause,** and the command says so. The file `logs/STOP` of the campaign stops it after its
+  line. Remove the file and start the queue again to continue.
 
 ## Services and ports
 
@@ -52,23 +71,24 @@ for all.
 
 ## See what runs
 
-`rig status` gives a summary. Three of its lines tell about a campaign, and each one can miss it alone:
+`rig status` gives a summary. Four of its lines tell about a campaign, and each one can miss it alone:
 
 | Line | It shows | It does not show |
 |---|---|---|
 | `hold` | the campaign that reserved the rig, also between two queues | a campaign that did not run `hold` |
 | `campaign`, with a process | a script of a campaign that runs now | a campaign between two queues |
 | `campaign`, with a manifest | a campaign in `running`, in the worktree on the rig that is on its own branch | a manifest that is out of date, or a branch without a worktree on the rig |
+| `index` | the step and the stage of a campaign, from its [run index](../tools/bench/README.md#the-run-index), and a queue that ended without closing | a campaign with tools from before 2026-12-27, or a queue that stopped or finished |
 
 This command lists the models and the services of the owner, and the scripts of a
 campaign, also when the checkout on the rig is old. Both change nothing:
 
 ```bash
-ssh vitor@mac-studio "lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(1234|4002|8000|8080|8484|858[5-9]|11234) '; pgrep -fl 'bench/|scripts/(run-|chain-|queue)|run_queue|with_server'"
+ssh vitor@mac-studio "lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(1234|4002|8000|8080|8484|858[5-9]|8591|11234) '; pgrep -fl 'bench/|scripts/(run-|chain-|queue)|run_queue|with_server'"
 ```
 
-- No line with a port from 8585 to 8588, 8000, 8080, 8484 or 11234: no model runs. Campaigns use 8080 for llama.cpp and Strata, and
-  8484 for mlx-dspark.
+- No line with a port from 8585 to 8588, 8591, 8000, 8080, 8484 or 11234: no model runs. Campaigns use 8591 for Splash, 8080 for
+  llama.cpp and Strata, and 8484 for mlx-dspark.
 - The router belongs to another account, so it is not in the list. `curl -s http://127.0.0.1:4000/health/liveliness`, on the
   rig, answers "I'm alive!".
 - A campaign with another script name, or between two queues, does not show. Look at the sessions of the Claude app and at the

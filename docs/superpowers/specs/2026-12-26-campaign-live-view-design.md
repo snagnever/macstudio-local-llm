@@ -143,8 +143,8 @@ Regras:
 
 | Campo | Valores |
 | --- | --- |
-| `activity.kind` | `check` (guard e servidor em uso), `cooldown` (espera do `idle`), `gap` (pausa entre passos), `step`, `stopped`, `done` |
-| `activity.reason`, só em `stopped` | `server_running`, `idle_timeout`, `disk`, `swap`, `wired`, `stop_file`, `signal`, `error` |
+| `activity.kind` | `check` (guard e servidor em uso), `cooldown` (espera do `idle`), `gap` (pausa entre passos), `paused` (`rig pause`: uma pessoa usa o rig), `step`, `stopped`, `done` |
+| `activity.reason`, só em `stopped` | `held`, `server_running`, `idle_timeout`, `disk`, `swap`, `wired`, `stop_file`, `signal`, `error` |
 | `step.status` | `pending`, `running`, `ok` (código 0), `failed` (outro código), `interrupted` (um sinal encerrou a fila; o passo roda de novo) |
 | `step.stage`, escrito pelo `with_server.py` | `wait_memory`, `load`, `ready_check`, `measure`, `stop_server`, `null` no fim |
 
@@ -152,7 +152,7 @@ Regras:
 
 ### Quem conduz: `runner`
 
-- `kind: queue`: o `run_queue.py`. Só ele escreve `runner` e `activity`.
+- `kind: queue`: o `run_queue.py`. Só ele escreve `runner` e `activity`. `can_pause: true` diz que a fila atende ao `rig pause`.
 - `kind: server`: um `with_server.py` iniciado sem a fila, ou seja, sem `BENCH_STEP`. Ele assume o `runner` e a `activity`, com
   `file: null`, quando o `runner` anterior terminou ou morreu. Se uma fila viva existe, ele só cria o próprio passo.
 - Um sinal que atinge só o `with_server.py` de uma fila dá um passo `failed`, e a fila continua. `stopped` com `signal` só existe

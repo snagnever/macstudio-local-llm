@@ -97,6 +97,8 @@ uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
   the speed probe. Its README tells how to write the arms.
 - **Give each phase of the queue a title** (`#: <phase> | <title>`), and keep the output paths of `with_server.py`. The run index,
   `logs/state.json`, then shows what the campaign does and where its data is, with no code of the campaign.
+- **Give a quality test `bench2.py --resume` and a folder with a fixed name.** A person can then take the rig with
+  `rig pause --now`, and the test loses one question ([example](tools/bench/README.md#a-quality-test-that-can-be-interrupted)).
 - **Promote on the second use.** When a second campaign needs a script, move the mechanism to `tools/` with its tests,
   in the same PR. The arms and the settings stay in each campaign. Do not copy the script.
 - **Record the version.** A campaign records the commit of the shared tools that it ran; `tools/bench/with_server.py` does it. To reproduce a closed campaign,
@@ -256,8 +258,12 @@ and a change of model.
   request to its model. This holds for a quality run too, because its records have times. To read a file is fine.
 - **Do not stop a model or a process that you did not start.** Ask the user. The model that runs can be the daily driver or a
   part of a measurement.
-- **If you need the rig, ask the session that has it for a time.** It finishes its current measurement, pauses its queue and says
-  that the rig is free. It starts nothing until you give the rig back.
+- **When the user wants the rig during a campaign, run `rig pause`.** The queue waits after its current line, keeps the hold and
+  unlocks the panel. Tell the user how long the line can take. `--now` interrupts the line, which runs again later: ask first.
+  Run `rig resume` only when the user says that they finished ([how it works](docs/rig-operations.md#use-the-rig-during-a-campaign)).
+  Do not pause a campaign for your own work: ask its session or the user.
+- **A paused queue of your campaign is not a failure.** `rig status` shows the pause. Leave the queue, the hold and the model of the
+  person as they are, start nothing, and wait: the queue goes on after `rig resume`.
 - **Give the rig back as you found it:** the same slot on the same port and no other model. Say the new process number, because a
   campaign that compares runs must record the change.
 - **Before a campaign:** `rig hold <campaign>`. It stops the model of the panel, locks the panel and reserves
@@ -290,7 +296,8 @@ Start it with `mcp__ccd_session__start_session`:
   that is checked out.
 - **Write a complete brief.** It names the plan (`bench/<campaign>/plan.md`), the order of the work, the limits
   (branch, no push without the user's approval, what stays in `logs/`, the protected files of `~/rig-drivers/`),
-  the stop conditions and what done looks like. The session has none of the context of the session that starts it.
+  the stop conditions, the rule for a paused queue and what done looks like. The session has none of the context of the
+  session that starts it.
 - **One writer per worktree.** While the rig session runs, the MacBook session does not edit that worktree.
 - **Check before you report.** The note of the rig session is a report. Read the results or the diff before you
   tell the user that the work is done.
