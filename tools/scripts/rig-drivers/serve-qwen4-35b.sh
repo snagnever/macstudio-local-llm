@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Start one of the official Qwen4-35B-A3B slots on Splash 1.8.2: Q8 weights, the pinned DFlash2 draft, effort high, the
-# sampling Qwen recommends. The commands are the ones measured in bench/qwen4-kvark-uncensored-2026-12 and
+# Start one of the official Qwen4-35B-A3B slots on Splash 1.9.2: Q8 weights, the pinned DFlash2 draft, effort high, the
+# sampling Qwen recommends. The commands, on Splash 1.8.2, are the ones measured in bench/qwen4-kvark-uncensored-2026-12 and
 # bench/qwen4-kvark-tbench-2026-12 (arms q8h, sph, hvh) with --text-only. The campaigns forced the effort.
 # usage: serve-qwen4-35b.sh <original|concise|uncensored-concise> [--context 256k|512k|1m] [--text-only] [--print]
 #   original            slot 0/o:  unsloth UD-Q8_K_XL, no adapter                    246/264, Terminal-Bench 60/89
@@ -35,7 +35,7 @@ case "$SLOT" in
   uncensored) empty_slot Qwen4-35B-A3B 2/u uncensored "Use uncensored-concise, slot 3/uc." ;;
   *) usage ;;
 esac
-BIN="${QWEN4_BIN:-${QWEN4_SPLASH_BIN:-$HOME/.local/opt/qwen38/splash-v1.8.2/bin/splash}}"
+BIN="${QWEN4_BIN:-${QWEN4_SPLASH_BIN:-$HOME/.local/opt/qwen38/splash-v1.9.2/bin/splash}}"
 HOST="${QWEN4_HOST:-${QWEN4_SPLASH_HOST:-0.0.0.0}}"; PORT="${QWEN4_PORT:-${QWEN4_SPLASH_PORT:-$PORT}}"
 set_context "$CONTEXT" 262144
 DRAFT=RadixArk/Qwen4-35B-A3B-Dflash2; DRAFT_REV=cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7
@@ -63,7 +63,7 @@ COMMAND=(
 [[ -z "$LORA" ]] || COMMAND+=(--lora "$LORA")
 if [[ -n "$PRINT" ]]; then print_command "${COMMAND[@]}"; exit 0; fi
 [[ -x "$BIN" ]] || { echo "splash binary not found: $BIN" >&2; exit 66; }
-require_version "$BIN" "${QWEN4_VERSION:-1.8.2}"
+require_version "$BIN" "${QWEN4_VERSION:-1.9.2}"
 bash "$HERE/link-cache.sh"
 [[ -z "$VISION" || -f "$MMPROJ" ]] || { echo "missing the vision projector: $MMPROJ" >&2; exit 66; }
 refuse_second_model "$PORT"

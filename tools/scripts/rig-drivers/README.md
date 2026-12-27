@@ -78,6 +78,13 @@ The launcher prints a warning for YaRN and for a context that is not measured.
 | `<DRIVER>_CONTEXT` | the default of `--context` |
 | `<DRIVER>_VERSION` | the version of the engine that the launcher accepts, or `any`. Another version exits with 65 |
 
+**Splash version:** the launchers use Splash 1.9.2 since 2026-12-27 (`bench/splash192-quick-2026-12`). Splash 1.8.2 stays
+installed. To go back for one start, stop the server and set the two variables. For Qwen4, use `QWEN4_BIN` and `QWEN4_VERSION`:
+
+```bash
+FLASHNEXT_BIN=$HOME/.local/opt/qwen38/splash-v1.8.2/bin/splash FLASHNEXT_VERSION=1.8.2 ~/rig-drivers/serve-flashnext.sh
+```
+
 The older variables still work: `FLASHNEXT_SPLASH_*`, `FLASHNEXT_HERETIC_*`, `QWEN4_SPLASH_*` and `NEMOCHONK_OMLX_BIN`.
 
 ## Effort

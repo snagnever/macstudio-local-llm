@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start one of the official Flash-Next slots on Splash 1.8.2. Both slots use Swift 1.5 IQ4_XS with the Q8_0 n-gram table.
+# Start one of the official Flash-Next slots on Splash 1.9.2. Both slots use Swift 1.5 IQ4_XS with the Q8_0 n-gram table.
 # usage: serve-flashnext.sh [concise|uncensored-concise] [--context 256k|512k|1m] [--text-only] [--print]
 #   concise             slot 1/c, the default: the daily driver of the rig since 2026-12-17. Port 8585. It reads images.
 #   uncensored-concise  slot 3/uc: slot 1/c plus the Heretic v2 adapter of jeffpeng3 at runtime. Port 8586. It reads images.
@@ -31,7 +31,7 @@ case "${SLOT:=concise}" in
   uncensored) empty_slot Flash-Next 2/u uncensored "Use uncensored-concise, slot 3/uc." ;;
 esac
 HOST="${FLASHNEXT_HOST:-$HOST}"; PORT="${FLASHNEXT_PORT:-$PORT}"
-BIN="${FLASHNEXT_BIN:-${FLASHNEXT_SPLASH_BIN:-$HOME/.local/opt/qwen38/splash-v1.8.2/bin/splash}}"
+BIN="${FLASHNEXT_BIN:-${FLASHNEXT_SPLASH_BIN:-$HOME/.local/opt/qwen38/splash-v1.9.2/bin/splash}}"
 set_context "$CONTEXT" "$MEASURED" yarn
 UKISAI=ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF:IQ4_XS
 MODEL="${FLASHNEXT_SPLASH_MODEL:-rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8:IQ4_XS}"
@@ -64,7 +64,7 @@ if [[ -n "$LORA" ]]; then
     [[ -s "$LORA/$f" ]] || { echo "adapter file not found: $LORA/$f" >&2; exit 66; }
   done
 fi
-require_version "$BIN" "${FLASHNEXT_VERSION:-1.8.2}"
+require_version "$BIN" "${FLASHNEXT_VERSION:-1.9.2}"
 bash "$HERE/link-cache.sh"
 [[ -z "$VISION" || -f "$MMPROJ" ]] || { echo "missing the vision projector: $MMPROJ" >&2; exit 66; }
 refuse_second_model "$PORT"

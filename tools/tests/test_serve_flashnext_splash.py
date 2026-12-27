@@ -32,11 +32,11 @@ def test_default_is_t8k_at_256k():
 
 
 def test_launcher_defaults_to_182():
-    # bench/flashnext-ngram-q8-2026-12 measured t8k on 1.8.2.
+    # bench/flashnext-ngram-q8-2026-12 measured t8k; bench/splash192-quick-2026-12 moved it to 1.9.2.
     # PLE stays auto (the default since 1.6.1), so the launcher passes no --ple-memory flag.
     for profile in ("256k", "512k", "1m"):
         out = _print(profile)
-        assert "splash-v1.8.2/bin/splash serve " in out
+        assert "splash-v1.9.2/bin/splash serve " in out
         assert "--ple-memory" not in out
 
 
