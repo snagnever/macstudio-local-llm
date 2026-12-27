@@ -140,6 +140,13 @@ Splash `--lora`.
   after a timeout. The 2 `RuntimeError` tasks of `sph` are infrastructure failures and count as failed. Summary:
   [bench/qwen4-kvark-tbench-2026-12/results/summary.md](../../bench/qwen4-kvark-tbench-2026-12/results/summary.md).
 - No server changed.
+- **Images (2026-12-26):** slot 3/uc starts with the vision projector of the base pack, because the Heretic pack has none. The
+  campaigns above ran without it: use `--text-only` for a comparison. One answer for each of the 8 images of
+  [`qwen4-vs-flashnext-2026-12`](../../bench/qwen4-vs-flashnext-2026-12/results/vision-fixtures/truth.json), on Splash 1.8.2
+  with effort `high`: 6 of 6 receipts right in every field, and 12 of 12 labels in the 2 sketches. A tool call with a value
+  from an image and the Anthropic format also worked. Memory after loading: 42.3 GB, against 41.3 GB without the projector
+  (one start). These images are easy, so the check shows that images work, not that the slot reads as well as the base.
+  Refusals with an image are not measured.
 
 ### Longtail-SWE, partial (2026-12-16, Splash 1.8.2)
 

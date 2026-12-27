@@ -41,7 +41,7 @@ model_list:
       api_base: http://127.0.0.1:8586/v1
       api_key: none
       timeout: 3600
-    model_info: {id: qwen3.8-flash-next-uncensored-concise@uncensored}
+    model_info: {<<: *vision, id: qwen3.8-flash-next-uncensored-concise@uncensored}
   - model_name: embed          # tools/scripts/rig-drivers/serve-embed.sh
     litellm_params:
       model: openai/embeddinggemma-2
@@ -53,14 +53,14 @@ model_list:
   # Names of one model, with no replacement: <model and version>-<size>-<slot>. The slots are in docs/official-drivers.md.
   - {model_name: qwen3.8-flash-next-concise, litellm_params: *flashnext, model_info: {<<: *vision, id: qwen3.8-flash-next-concise}}
   - {model_name: qwen4-35b-a3b-concise, litellm_params: *qwen4, model_info: {<<: *vision, id: qwen4-35b-a3b-concise}}
-  - {model_name: qwen3.8-flash-next-uncensored-concise, litellm_params: *flashnext-heretic, model_info: {id: qwen3.8-flash-next-uncensored-concise}}
+  - {model_name: qwen3.8-flash-next-uncensored-concise, litellm_params: *flashnext-heretic, model_info: {<<: *vision, id: qwen3.8-flash-next-uncensored-concise}}
   - model_name: qwen4-35b-a3b-uncensored-concise
     litellm_params:
       model: openai/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF:UD-Q8_K_XL
       api_base: http://127.0.0.1:8587/v1
       api_key: none
       timeout: 3600
-    model_info: {id: qwen4-35b-a3b-uncensored-concise}
+    model_info: {<<: *vision, id: qwen4-35b-a3b-uncensored-concise}
   - model_name: qwen4-35b-a3b-original
     litellm_params:
       model: openai/qwen4-original

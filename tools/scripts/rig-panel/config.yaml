@@ -25,7 +25,7 @@ models:
     disablePassthroughAuth: true
   flashnext-uncensored-concise:
     name: Flash-Next Swift 1.5 Heretic v2 (uncensored, concise)
-    description: "Slot 3/uc. NO SAFETY BEHAVIOR. Text only. Router: uncensored, qwen3.8-flash-next-uncensored-concise."
+    description: "Slot 3/uc. NO SAFETY BEHAVIOR. Text and images. Router: uncensored, qwen3.8-flash-next-uncensored-concise."
     cmd: /bin/bash ${env.HOME}/rig-drivers/serve-flashnext.sh uncensored-concise
     proxy: http://127.0.0.1:8586
     checkEndpoint: /v1/models/flashnext-uncensored-concise
@@ -47,7 +47,7 @@ models:
     disablePassthroughAuth: true
   qwen4-uncensored-concise:
     name: Qwen4-35B-A3B Heretic v3 with Kvark (uncensored, concise)
-    description: "Slot 3/uc. NO SAFETY BEHAVIOR. Text only. Router: uncensored, qwen4-35b-a3b-uncensored-concise."
+    description: "Slot 3/uc. NO SAFETY BEHAVIOR. Text and images. Router: uncensored, qwen4-35b-a3b-uncensored-concise."
     cmd: /bin/bash ${env.HOME}/rig-drivers/serve-qwen4-35b.sh uncensored-concise
     proxy: http://127.0.0.1:8587
     checkEndpoint: /v1/models/qwen4-uncensored-concise

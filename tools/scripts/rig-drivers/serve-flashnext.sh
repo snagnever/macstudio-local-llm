@@ -2,11 +2,11 @@
 # Start one of the official Flash-Next slots on Splash 1.8.2. Both slots use Swift 1.5 IQ4_XS with the Q8_0 n-gram table.
 # usage: serve-flashnext.sh [concise|uncensored-concise] [--context 256k|512k|1m] [--text-only] [--print]
 #   concise             slot 1/c, the default: the daily driver of the rig since 2026-12-17. Port 8585. It reads images.
-#   uncensored-concise  slot 3/uc: slot 1/c plus the Heretic v2 adapter of jeffpeng3 at runtime. Port 8586. Text only.
+#   uncensored-concise  slot 3/uc: slot 1/c plus the Heretic v2 adapter of jeffpeng3 at runtime. Port 8586. It reads images.
 #                       0 refusals in 200 harmful prompts. IT HAS NO SAFETY BEHAVIOR. Peak wired memory 1.11 GB higher.
 # Slots 0/o (original) and 2/u (uncensored) are empty. heretic is the older name of uncensored-concise.
-# concise loads the vision projector of the pack (0.9 GB more memory, measured on Splash 1.7.8 in
-# bench/qwen4-vs-flashnext-2026-12; not measured on 1.8.2). Use --text-only for a speed or memory measurement that is
+# Both slots load the vision projector of the pack (0.9 GB more memory, measured on Splash 1.7.8 in
+# bench/qwen4-vs-flashnext-2026-12; 1.1 GB on 1.8.2, one start). Use --text-only for a speed or memory measurement that is
 # compared with an older one. tools/scripts/serve-flashnext-splash.sh holds the measurement notes of each context.
 # uncensored-concise is the arm h8k of bench/flashnext-lora-uncensored-2026-12.
 # Effort xhigh and the sampling are defaults: a request can change them (README.md, "Effort").
@@ -24,7 +24,7 @@ parse_launcher_args "$@"
 case "${SLOT:=concise}" in
   concise) LABEL="1/c (Swift 1.5)"; MEASURED=1000000
            HOST="${FLASHNEXT_SPLASH_HOST:-0.0.0.0}"; PORT="${FLASHNEXT_SPLASH_PORT:-8585}" ;;
-  uncensored-concise) LABEL="3/uc (Swift 1.5 + Heretic v2 adapter, no safety behavior)"; MEASURED=262144; VISION=""
+  uncensored-concise) LABEL="3/uc (Swift 1.5 + Heretic v2 adapter, no safety behavior)"; MEASURED=262144
            HOST="${FLASHNEXT_HERETIC_HOST:-0.0.0.0}"; PORT="${FLASHNEXT_HERETIC_PORT:-8586}"
            LORA="$RIG_DRIVERS_ROOT/flashnext/lora/heretic-v2" ;;
   original) empty_slot Flash-Next 0/o original "Swift 1.5 (concise) replaced the base model on 2026-10-11." ;;
