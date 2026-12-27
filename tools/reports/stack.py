@@ -309,6 +309,12 @@ def driver_page(drivers: dict) -> dict:
             for (e, level), contexts in others.items():
                 series = contexts[0] if len(contexts) == 1 else f"{', '.join(contexts[:-1])} and {contexts[-1]}"
                 rows.append({"model": f"{driver['name']}, {short}: {slot['name']}, speed at {series}", **base, "engine": e, "effort": f"`{level}`"})
+        # An earlier run can have another pack of a slot than the slot has today. That pack is in the stack too.
+        for run in (driver.get("runs") or {}).values():
+            for kind, pack in (run.get("packs") or {}).items():
+                names = run.get("names") or {}
+                rows.append({"model": f"{driver['name']}, slot {drivers['kinds'][kind]['nick']} in an earlier run: {names.get(kind, pack)}",
+                             "weights": pack, "engine": run["engine"], "effort": f"`{run['effort']}`"})
         efforts.append(driver_groups(driver["name"], effort_of))
         samplings += [driver_groups(driver["name"], sampling_of)] if sampling_of else []
     return {"effort": " ".join(efforts), **({"sampling": " ".join(samplings)} if samplings else {}), "rows": rows}

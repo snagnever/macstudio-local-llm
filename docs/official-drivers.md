@@ -90,19 +90,20 @@ Sources: [`bench/qwen4-kvark-uncensored-2026-12/results/summary.md`](../bench/qw
 
 ## Flash-Next (Qwen3.8-Flash-Next 125B-A6B)
 
-**The daily driver is Swift 1.5, not the base model.** "Flash-Next" is the family. Slots 0/o and
-2/u are for Flash-Next base and are empty. Slots 1/c and 3/uc are Flash-Next Swift 1.5. Naming rule: [AGENTS.md](../AGENTS.md#model-names-flash-next-base-and-swift-15).
+**The daily driver is Swift 1.5, not the base model.** "Flash-Next" is the family. Slot 0/o is
+Flash-Next base. Its pack is not on the rig, and its row has the last pack that a campaign measured. Slot 2/u is for Flash-Next
+base without refusals and is empty. Slots 1/c and 3/uc are Flash-Next Swift 1.5. Naming rule: [AGENTS.md](../AGENTS.md#model-names-flash-next-base-and-swift-15).
 
 <!-- drivers:slots-flashnext:start (tools/reports/drivers.py) -->
 | Slot | Model and version | Quantization | Engine | Disk | Memory |
 |---|---|---|---|---|---|
-| 0/o. Original | No file on the rig. Swift 1.5 replaced the base as the driver on 2026-10-11. | — | — | — | — |
+| 0/o. Original | Flash-Next base · `unsloth/Qwen3.8-Flash-Next-GGUF` @ `766911a` (not installed) | GGUF `UD-IQ4_XS` | Splash 1.5.0 | 93.7 GB | not recorded |
 | 1/c. Concise | Flash-Next Swift 1.5 · `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8` @ `0142554` (built on this rig from the ukisai pack) (daily driver) | GGUF `IQ4_XS`, n-gram table `Q8_0` (local pack) | Splash 1.9.2 | 123.3 GB | 71.1 GB (Splash 1.9.2) |
 | 2/u. Uncensored | No pack. The slot was created on 2026-12-25, and no campaign measured the quality of a candidate for it. | — | — | — | — |
 | 3/uc. Uncensored concise | Flash-Next Swift 1.5 + Heretic v2 LoRA · `rig-local/Swift-1.5-Qwen3.8-Flash-Next-GGUF-ngramQ8` @ `0142554` (the files of slot 1/c) + LoRA Heretic v2, `jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic` @ `c6bd0c1`, applied at runtime (no safety) | GGUF `IQ4_XS`, n-gram table `Q8_0` (local pack) | Splash 1.9.2 | 123.3 GB | 71.1 GB (Splash 1.9.2) |
 | Rollback (no slot) | Flash-Next Swift 1.5, MLX · `Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw` @ `13839b7` | MLX 4.7 bpw | mlx-serve 26.10.3 | 106.7 GB | 77.4 GB (mlx-serve 26.10.3) |
 
-- Slot 0/o: The slot is for Qwen3.8-Flash-Next without a fine-tune.
+- Slot 0/o: no launch command: the pack is not on the rig. Swift 1.5 replaced the base as the driver on 2026-10-11; effort `xhigh` (sent by the campaign of November 2026); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (sent by the campaign of November 2026); context 262144; draft DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`. The numbers are of the last campaign that ran the base, in November 2026 on Splash 1.5.0. The memory after the load is 103.2 GB on Splash 1.4.0, which keeps the n-gram table in memory. No record has it for Splash 1.5.0. The peak in the 256K speed test is 116.6 GB, and it includes the conversation.
 - Slot 1/c: launch `~/rig-drivers/serve-flashnext.sh concise`; port 8585; effort `xhigh` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`.
 - Slot 2/u: One pack of the base without refusals ran on 2026-09-15, only for speed and refusals: `ARC4NUM/Qwen3.8-Flash-Next-Uncensored-MLX-Serve-4bit` @ `9ebf999` on mlx-serve 26.9.2 (`bench/qwen38-flashnext-daily-driver-2026-09/results/etapa-u.md`). Its turn time was within 1% of the base pack, and it refused 0 of 24 harmful prompts.
 - Slot 3/uc: launch `~/rig-drivers/serve-flashnext.sh uncensored-concise`; port 8586; effort `xhigh` (default of the launcher); sampling temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher); context 262144; draft DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`. The LoRA adds 142 KB on disk. Installed on 2026-12-22 by decision of the user. Alert: peak wired memory +1.11 GB.
@@ -128,6 +129,22 @@ Slot 3/uc of Flash-Next (arm `h8k` of
 | Turn time, first token and decode at 256K | 1 | 1.00 | [`bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md`](../bench/flashnext-lora-uncensored-2026-12/results/etapa3-velocidade.md) |
 
 Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions (HumanEval of the repeat): Regraded on 2026-12-23 with the fixed HumanEval and LiveCodeBench graders. The campaign reports keep the old scores. The order of the two slots depends on the HumanEval run: with the first run in place of the repeat, the totals are 255 (slot 1/c) and 250 (slot 3/uc).
+
+**November 2026: the base against Swift 1.5.** Campaign flashnext-weights-2026-11: the two packs on Splash 1.5.0, effort `xhigh`, one pass each. Slot 1/c ran the ukisai pack with the `IQ4_NL` n-gram table, before the `Q8_0` table of today. The HumanEval and LiveCodeBench graders are the old ones, which fail some right answers on the two sides. Do not compare these counts with the counts above.
+
+| Measure | 0/o. Original: Flash-Next base | 1/c. Concise: Flash-Next Swift 1.5, `IQ4_NL` n-gram table | Source |
+|---|---|---|---|
+| Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions, old graders | 233 | 232 | [`bench/flashnext-weights-2026-11/results/etapaW1-fila.md`](../bench/flashnext-weights-2026-11/results/etapaW1-fila.md), [`bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md`](../bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md) |
+| Thinking tokens on the 264 questions, against the base (95% interval) | 1 | 0.59 (0.49–0.68) | [`bench/flashnext-weights-2026-11/results/etapaW1-fila.md`](../bench/flashnext-weights-2026-11/results/etapaW1-fila.md), [`bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md`](../bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md) |
+| Generation time, 264 questions | 306 min | 158 min | [`bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md`](../bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md) |
+| Decode at 256K, median of 13 requests | 95.5 tok/s | 110.9 tok/s | [`bench/flashnext-weights-2026-11/results/etapaW1-fila.md`](../bench/flashnext-weights-2026-11/results/etapaW1-fila.md) |
+| Tool-call probe of this repository, 20 sessions of 5 turns | 20 | 20 | [`bench/flashnext-weights-2026-11/results/etapaW1-fila.md`](../bench/flashnext-weights-2026-11/results/etapaW1-fila.md) |
+
+Right answers on GPQA, LiveCodeBench and HumanEval, 264 questions, old graders: Swift 1.5 loses 9 questions and wins 8 against the base. Exact McNemar: p 1, so the difference is within noise. Between two passes, the same pack changes by up to 10 questions of 336.
+
+Thinking tokens on the 264 questions, against the base (95% interval): The base spends 1,438,384 thinking tokens and Swift 1.5 spends 845,143. The interval does not include 1, so the difference is likely real. By benchmark, the median tokens per question of Swift 1.5 are 0.92 of the base on GPQA, 0.55 on LiveCodeBench and 0.73 on HumanEval.
+
+Tool-call probe of this repository, 20 sessions of 5 turns: With `frequency_penalty` 1, the base passes 13 sessions and Swift 1.5 passes 11.
 <!-- drivers:quality-flashnext:end -->
 
 Speed:
@@ -135,6 +152,7 @@ Speed:
 <!-- drivers:speed-flashnext:start (tools/reports/drivers.py) -->
 | Slot | Context | Cold prefill | Cold first token | Decode | Engine and effort | Source |
 |---|---|---|---|---|---|---|
+| 0/o. Original: Flash-Next base | 256K | 692 tok/s | 370.7 s | 95.5 tok/s | Splash 1.5.0, effort `xhigh`, median of 3 cold requests; decode: median of 13 requests | [`bench/flashnext-weights-2026-11/results/etapaW1-fila.md`](../bench/flashnext-weights-2026-11/results/etapaW1-fila.md), [`bench/flashnext-weights-2026-11/results/k1f-262144-t1.0-w1.jsonl`](../bench/flashnext-weights-2026-11/results/k1f-262144-t1.0-w1.jsonl) |
 | 1/c. Concise: Flash-Next Swift 1.5 | 32K | 975 tok/s | 28.0 s | 124.0 tok/s | Splash 1.9.2, effort `xhigh`, warm decode, median of 3 starts | [`bench/splash192-quick-2026-12/results/part-c.md`](../bench/splash192-quick-2026-12/results/part-c.md) |
 | 1/c. Concise: Flash-Next Swift 1.5 | 128K | 794 tok/s | 158.1 s | 119.7 tok/s | Splash 1.8.2, effort `xhigh`, warm decode, median of 3 starts; the earlier version | [`bench/splash192-quick-2026-12/results/part-c.md`](../bench/splash192-quick-2026-12/results/part-c.md) |
 | 1/c. Concise: Flash-Next Swift 1.5 | 128K | 945 tok/s | 132.9 s | 121.2 tok/s | Splash 1.9.2, effort `xhigh`, warm decode, median of 3 starts | [`bench/splash192-quick-2026-12/results/part-c.md`](../bench/splash192-quick-2026-12/results/part-c.md) |

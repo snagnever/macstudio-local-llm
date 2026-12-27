@@ -133,6 +133,14 @@ def test_a_page_can_take_its_rows_from_the_drivers_block():
     assert "`xhigh`" in page["effort"] and "Big" in page["effort"]
 
 
+def test_the_pack_of_an_earlier_run_gets_its_own_row():
+    slot = {"name": "S", "weights": "w", "effort": {"value": "xhigh", "origin": "launcher"}}
+    block = {"kinds": {"concise": {"n": 1, "nick": "c", "label": "Concise"}},
+             "list": [{"name": "Big", "engine": "E 2", "slots": {"concise": slot},
+                       "runs": {"old": {"title": "May", "names": {"concise": "S, old table"}, "packs": {"concise": "x"}, "engine": "E 1", "effort": "high"}}}]}
+    assert stack.driver_page(block)["rows"][1] == {"model": "Big, slot c in an earlier run: S, old table", "weights": "x", "engine": "E 1", "effort": "`high`"}
+
+
 def test_the_effort_of_a_driver_with_different_slots_names_each_slot():
     def slot(value, origin):
         return {"name": "S", "weights": "w", "effort": {"value": value, "origin": origin}}

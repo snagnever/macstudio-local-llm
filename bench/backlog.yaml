@@ -134,3 +134,20 @@ ideas:
   - bench/splash192-quick-2026-12/results/summary.md
   - bench/benchmark-standard-2026-12/plan.md
   notes: The Splash slots run 1.9.2 since 2026-12-27, by decision of the user, after the speed, memory, two-session, tool-call and image checks of splash192-quick-2026-12. The release notes say that answers can change. Use the battery of benchmark-standard-2026-12, because the one of 264 questions is saturated. If it fails, the slots go back to 1.8.2, which stays installed.
+- id: flashnext-base-regrade
+  title: Regrade the November battery of Flash-Next base and Swift 1.5 with the fixed graders
+  track: flash-next
+  topics:
+  - test-method
+  - quality
+  created: '2026-12-27'
+  question: How many right answers do Flash-Next base and Swift 1.5 have on the 264 questions of November 2026 with the fixed HumanEval and LiveCodeBench graders?
+  models:
+  - qwen3.8-flash-next
+  - swift-1.5-flash-next
+  runtimes:
+  - splash-1.5.0
+  references:
+  - bench/flashnext-weights-2026-11/results/etapaW1-fila.md
+  - bench/battery-regrade-2026-12/results/regrade-summary.md
+  notes: 'No model runs: the answers of arms k1f (base) and k2f (Swift 1.5) are in bench/flashnext-weights-2026-11/results/w1/t1/. battery-regrade-2026-12 did not cover the batteries before December. The slot o of reports/official-drivers.html shows these two arms with the old graders; the regrade lets the page compare the base with the slots of today. The LiveCodeBench loader is in the closed campaign lcb-regrade-2026-10, so promote it to tools/ first.'
