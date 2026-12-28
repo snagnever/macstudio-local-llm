@@ -51,6 +51,15 @@ opened there shows a warning and does not animate, but the browser still draws i
   15 s, so the cards show when the live step ends or another one starts.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
   samples stop, the movement stops, and the page says for how long.
+- **What is new comes from below,** fast at first, and stops slowly (0.56 s, the curve of the digits of OpenCode). `motion.js` has the curve and the times:
+  - A square of the prompt turns blue when the model has read all of it: four frames of a film go through it, and the last one is blue. A light goes
+    around the square that it reads now.
+  - The front of an answer is like a comet: each dot grows when it comes, the last 16 columns are thick and have a stronger color, and they get thin toward
+    the older dots. When the model stops, all the dots go to the same size. The number of tokens of a dot does not change this.
+  - The digits of the token numbers roll like a counter, with a new value each half second. The text in the page always has the exact value. The word of the
+    state rolls too, for example from "Reading" to "Writing".
+  - The live text rolls up to a new line. A way that is longer than the box is a jump.
+  - Nothing rolls when the system of the reader asks for less motion, nor on the Mac Studio.
 - **Questions:** a quality test has a list of its questions: the one that the model answers now, the next one, and each answer with
   its result, tokens and time. For a coding problem the list has the name and the level of the problem. Open a question to read it,
   the answer and the grade. The test does not save the thinking.
@@ -178,6 +187,7 @@ speed.
 | `catalog.py` | reads the published list of the campaigns, for the short names and the next campaigns |
 | `index.html` | the page. No build, and nothing from another server |
 | `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
+| `motion.js` | moves what is new: the squares, the digits, the words of the state and the lines of the live text |
 | `talk.js` | shows the live text: the question, the thinking and the answer while they come |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |
@@ -216,7 +226,7 @@ above. A test compares it.
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/talk.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/motion.js`, `/talk.js`, `/temml.min.js` | its other scripts |
 | `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
