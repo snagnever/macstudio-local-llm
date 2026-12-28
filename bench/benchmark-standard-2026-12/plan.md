@@ -68,10 +68,10 @@ O `q8h` é o contraste: ele já fica 7 questões abaixo do driver no LiveCodeBen
 |---|---|---|---:|
 | 0 | versões, licenças, amostra fixa, scripts, testes | — | feito em 27/12 |
 | 1a | tool-eval-bench `--short` (15 cenários) nos dois braços | `queue-1-pilot.txt` | feito em 27/12: 54 s e 34 s |
-| 1b | `--hardmode` (112 cenários), rodada 1 dos dois braços | `queue-2-first-round.txt` | previsto: 7 min e 4 min |
-| 2a | `lcb-hard`: 100 problemas, rodada 1 do driver | `queue-2-first-round.txt` | cerca de 10 h |
-| 1c | `--hardmode`, rodada 2 dos dois braços | `queue-3-tool-eval.txt` | previsto: 7 min e 4 min |
-| 2b | `lcb-hard`: 100 problemas no Qwen4 e a rodada 2 do driver | `queue-4-lcb.txt` | cerca de 6 h a 8 h e 10 h |
+| 1b | `--hardmode` (112 cenários), rodada 1 dos dois braços | `queue-2-first-round.txt` | feito em 27/12: 14 min e 8 min |
+| 2a | `lcb-hard`: 100 problemas, rodada 1 do driver | `queue-2-first-round.txt` | feito em 28/12: 7,5 h |
+| 1c | `--hardmode`, rodada 2 dos dois braços | `queue-3-tool-eval.txt` | previsto: 14 min e 8 min |
+| 2b | `lcb-hard`: 100 problemas no Qwen4 e a rodada 2 do driver | `queue-4-lcb.txt` | previsto: 6 h a 8 h e 7,5 h |
 | 3a | DeepSWE: as soluções de referência de 3 tarefas, sem modelo | `queue-5-deepswe.txt` | mede imagens e correção |
 | 3b | DeepSWE: o driver nas mesmas 3 tarefas, limite de 3 h cada | `queue-6-deepswe-model.txt` | até 9 h |
 
@@ -96,7 +96,49 @@ A fila 1 rodou em 27/12, sem erro e sem linha repetida. Os tempos são a soma do
 
 As duas previsões ficam abaixo de 8 h, então a fila 2 pode rodar. A previsão supõe que os 43 cenários do Hard Mode levam o mesmo tempo que os 15 do piloto. Eles podem levar mais.
 
+### Resultado da rodada 1 (fila 2)
+
+A fila 2 rodou de 27/12 às 22:02 a 28/12 às 06:24. As três linhas saíram com código 0. Nenhuma linha foi repetida, e nenhum registro tem erro. **Uma rodada não dá o veredito da campanha.**
+
+**tool-eval-bench, 112 cenários, semente 42:**
+
+| | Flash-Next Swift 1.5, effort `xhigh` | Qwen4-35B-A3B base Q8, effort `high` |
+|---|---:|---:|
+| Pontos | 200 de 224 (89,3%) | 203 de 224 (90,6%) |
+| Certos, parciais, errados | 94, 12, 6 | 95, 13, 4 |
+| Tempo dos cenários | 0,23 h (14 min) | 0,13 h (8 min) |
+| Tokens gerados | 85.418 | 61.864 |
+| Pico de wired | 103,1 GB | 59,7 GB |
+
+- **Diferença entre os braços:** dentro do ruído. O Flash-Next Swift 1.5 fica 1,3 ponto percentual abaixo, com intervalo de 95% de -6,7 a +4,0. Ele acerta sozinho 8 cenários, e o Qwen4 acerta sozinho 9 (McNemar, p = 1,0).
+- **Riscos para as regras:** nesta rodada, a "Separação" não passa, e o Qwen4 fica acima do teto de 90%. A regra usa a média das duas rodadas.
+- **Previsão da 1a:** ficou curta pela metade. Os cenários do Hard Mode levam mais tempo.
+
+**`lcb-hard`, 100 problemas, Flash-Next Swift 1.5, effort `xhigh`:**
+
+| | resultado | limite da regra |
+|---|---:|---:|
+| Acertos | 80 de 100 (intervalo de 95%: 71% a 87%) | de 10% a 90% |
+| Tempo dos problemas | 7,45 h | até 8 h |
+
+- **`decide.py --first-round`:** "inside the limits", código 0.
+- **Custo perto do limite.** Um sorteio repetido dos tempos dá de 6,0 h a 9,2 h, e 25% dos sorteios passam de 8 h. A regra usa a rodada mais lenta, então a rodada 2 pode reprovar o `lcb-hard` em "Custo".
+- **Respostas cortadas:** 2 dos 20 erros chegaram ao limite de 131.072 tokens (`arc193_d` e `arc195_d`).
+- **Memória perto do limite.** O pico de wired foi 115,4 GB, e o limite de parada é 118 GB. O swap não cresceu.
+- **Avaliador:** os 20 erros ainda não foram lidos. A leitura espera as respostas do Qwen4, porque a regra pede os itens que os dois braços erram.
+
+### Previsão das filas 3 e 4
+
+| fila | conteúdo | tempo dos itens | com carga e resfriamento |
+|---|---|---:|---:|
+| 3 | tool-eval-bench, rodada 2 dos dois braços | 22 min | cerca de 40 min |
+| 4 | `lcb-hard` no Qwen4 | 6 h a 8 h (12 questões da bateria mista) | 14 h a 16 h no total da fila |
+| 4 | `lcb-hard`, rodada 2 do Flash-Next Swift 1.5 | cerca de 7,5 h (6,0 h a 9,2 h) | |
+
 ### Previsão do `lcb-hard`
+
+Escrita antes do run. O resultado está na seção [Resultado da rodada 1](#resultado-da-rodada-1-fila-2).
+
 
 A campanha [splash192-quality-2026-12](../splash192-quality-2026-12/plan.md) parou depois de 15 dos 100 problemas, com o driver no Splash 1.8.2. Essas respostas não contam aqui, mas mostram dois riscos:
 
@@ -168,7 +210,7 @@ O HumanEval fica como regressão em qualquer resultado.
 - [x] **2. Amostra.** A lista está em [`lcb-hard-100.json`](../../tools/local-llm-bench-m4-32gb/benchmarks/lcb-hard-100.json). O card do dataset diz `cc`, sem versão.
 - [x] **3. tool-eval-bench.** O [`tool_eval.py`](../../tools/bench/tool_eval.py) fixa o commit, grava um registro por cenário e continua um run interrompido. Conferido com um servidor falso: effort, sampling, semente e limite de tokens chegam ao servidor.
 - [x] **4. Regras.** `scripts/decide.py`, com testes.
-- [ ] **5. Filas 1 a 4.** Rodar a fila 1, escrever o tempo previsto neste plano e só então rodar a fila 2.
+- [ ] **5. Filas 1 a 4.** As filas 1 e 2 estão prontas desde 28/12. As filas 3 e 4 esperam a escolha do usuário.
 - [ ] **6. DeepSWE.** Os scripts estão prontos. Falta instalar o Pier no rig e rodar a 3a e a 3b. Se o piloto funcionar, gravar no backlog a ideia do run de 30 a 40 tarefas em dois braços, com o tempo medido.
 - [ ] **7. Entrega.** Os três itens da seção "Entrega", o `campaign.yaml` e o `build.py`.
 
