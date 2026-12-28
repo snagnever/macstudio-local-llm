@@ -30,7 +30,7 @@ class EventSource {
 const fetch = url => new Promise(answer => asked.push({url, answer: data => answer({ok: true, status: 200, json: async () => copy(data)})}));
 const env = {window: {}, document, location, EventSource, fetch, performance: {now: () => now}, setTimeout: setTimeout_, clearTimeout: clearTimeout_,
   setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: () => ({matches: false, addEventListener() {}}),
-  getComputedStyle: () => ({getPropertyValue: name => name === 'grid-template-columns' ? Array(columns).fill('300px').join(' ') : ''}), devicePixelRatio: 1, innerWidth: 1000, scrollTo() {},
+  getComputedStyle: () => ({getPropertyValue: name => name === 'grid-template-columns' ? Array(columns).fill('300px').join(' ') : name}), devicePixelRatio: 1, innerWidth: 1000, scrollTo() {},
   addEventListener: (kind, f) => { listeners[kind] = f; }};
 const {clock, store, draw} = new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw};`)(...Object.values(env));
 const settle = () => new Promise(done => setImmediate(done));
@@ -67,9 +67,11 @@ function speaking(fields = {}) {
 }
 const more = text => sources.at(-1).send('update', {step: {fields: {}, add: {}, requests: [], text}});
 const answerAsked = (text = 'Is 4 odd?') => asked.filter(a => a.url.startsWith('/api/question')).at(-1).answer({question: 4, text, answer: null});
-/* The three stages of the live text: the sign, the word and the number. */
+/* The three stages of the live text: the state (on, done, later or bad), the word and the number. Their marks are the ones of the drawing. */
 const signOf = node => node.children[0]?.class ?? '';
-const stages = () => ($('talk-hold').earlier ?? []).filter(s => !s.hidden).map(({children: [mark, word, count]}) => [signOf(mark), word.textContent, count.textContent]);
+const stages = () => ($('talk-hold').earlier ?? []).filter(s => !s.hidden).map(({class: kind, children: [, word, count]}) => [kind || 'done', word.textContent, count.textContent]);
+const marks = () => $('talk-hold').earlier.map(({children: [mark]}) => signOf(mark));
+const scale = () => $('scale').hidden ? null : $('scale').textContent;
 const lane = i => { const [mark, word, reads, out] = $('lanes').children[i].children[0].children; return [signOf(mark), word.textContent, reads.textContent, out.textContent]; };
 const key = () => ['square', 'ring', 'dot'].map(id => $(id).textContent);
 /* What one picture draws: the squares (an empty one and the read part), the open dots and the full ones. */
@@ -78,6 +80,13 @@ function drawing() {
   Object.assign(pen, {fillRect: () => { n.squares++; }, stroke: () => { n.open++; }, fill: () => { n.full++; }});
   draw(true);
   return n;
+}
+/* The colors of the open dots and the full ones that do not move. */
+function colorsOf() {
+  const colors = {open: new Set(), full: new Set()}, plain = value => value.startsWith('--');
+  Object.assign(pen, {fillRect: () => {}, stroke: () => { colors.open.add(pen.style.strokeStyle); }, fill: () => { colors.full.add(pen.style.fillStyle); }});
+  draw(true);
+  return Object.fromEntries(Object.entries(colors).map(([kind, all]) => [kind, [[...all].filter(plain), [...new Set([...all].filter(c => !plain(c)).flatMap(c => c.match(/--[a-z-]+/g)))].sort()]]));
 }
 const said = () => ({hidden: $('talk').hidden, state: $('talk-state').textContent, stages: stages(), class: $('talk').class, start: $('talk-start').textContent, question: $('talk-question').children.map(html).join(''),
   thinking: $('talk-thinking').textContent, answer: $('talk-answer').children.map(html).join(''), reply: $('talk-reply').hidden, title: $('say').textContent, work: $('work').hidden, engine: $('engine').hidden});
@@ -263,7 +272,7 @@ const SCENARIOS = {
     sources[0].send('snapshot', {...test, now: last + 60}); await run(1); answerAsked(); await run(1);
     const now = drawing();
     $('talk-hold').onclick(); await run(.5); const held = drawing(); $('talk-hold').onclick(); await run(.5);
-    return shown({...said(), name: $('talk-name').textContent, when: $('when').hidden, now, held, key: key(), rings: !$('thought').hidden, lanes: $('lanes').children.filter(n => !n.hidden).length});
+    return shown({...said(), name: $('talk-name').textContent, when: $('when').hidden, now, held, scale: scale(), key: !$('key').hidden, marks: marks(), colors: colorsOf(), lanes: $('lanes').children.filter(n => !n.hidden).length});
   },
   async the_median_of_a_test() {  // the answers of the test have 900 tokens, and the request of now wrote 2,700
     const test = quality(), last = Math.max(...test.step.speed.map(p => p[0]));
@@ -274,9 +283,9 @@ const SCENARIOS = {
     const seen = marks(), out = [0, 1].map(i => lane(i)[3]);
     Object.assign(store.data.step, {live: speaking({thinking: 'one', chars: [3, 0]}).step.live}); store.data.step.live.started = last - 41; store.data.step.requests.shift();
     store.revision++; await run(1);
-    const talks = marks()[0];
+    const talks = [marks()[0], scale()];
     store.data.step.records.splice(2); store.revision++; draw(true);
-    return shown({seen, out, talks, few: marks()[0]});
+    return shown({seen, out, talks, few: scale()});
   },
   async the_scale_of_the_dots() {  // an earlier answer had 200,000 tokens, and the answers of the test have 900
     const test = quality(), last = Math.max(...test.step.speed.map(p => p[0]));
@@ -394,7 +403,7 @@ const SCENARIOS = {
     const request = (lane, phase, done, written, more) => ({id: lane, lane, prompt: 9000, cached: 0, start: last - 40, end: null, phases: [[last - 40, phase]], points: [[last - 40, done, written]], ...more});
     test.step.requests = [request(0, 'read', 4500, 0), request(1, 'write', 9000, 1200, {cached: 8000}), request(2, 'wait', 0, 0), request(3, 'write', 9000, 55, {end: last - 9})];
     sources[0].send('snapshot', test); await run(20); draw(true);
-    return shown({lanes: [0, 1, 2, 3].map(lane), now: drawing(), key: key(), cached: !$('reused').hidden});
+    return shown({lanes: [0, 1, 2, 3].map(lane), now: drawing(), key: key(), listed: !$('key').hidden, scale: scale(), cached: !$('reused').hidden});
   },
   async a_test() {
     const test = quality();
