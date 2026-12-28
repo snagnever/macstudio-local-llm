@@ -210,7 +210,7 @@ O HumanEval fica como regressão em qualquer resultado.
 - [x] **2. Amostra.** A lista está em [`lcb-hard-100.json`](../../tools/local-llm-bench-m4-32gb/benchmarks/lcb-hard-100.json). O card do dataset diz `cc`, sem versão.
 - [x] **3. tool-eval-bench.** O [`tool_eval.py`](../../tools/bench/tool_eval.py) fixa o commit, grava um registro por cenário e continua um run interrompido. Conferido com um servidor falso: effort, sampling, semente e limite de tokens chegam ao servidor.
 - [x] **4. Regras.** `scripts/decide.py`, com testes.
-- [ ] **5. Filas 1 a 4.** As filas 1 e 2 estão prontas desde 28/12. As filas 3 e 4 esperam a escolha do usuário.
+- [ ] **5. Filas 1 a 4.** As filas 1 e 2 estão prontas desde 28/12. As filas 3 e 4 rodam em sequência desde 28/12, a pedido do usuário.
 - [ ] **6. DeepSWE.** Os scripts estão prontos. Falta instalar o Pier no rig e rodar a 3a e a 3b. Se o piloto funcionar, gravar no backlog a ideia do run de 30 a 40 tarefas em dois braços, com o tempo medido.
 - [ ] **7. Entrega.** Os três itens da seção "Entrega", o `campaign.yaml` e o `build.py`.
 

@@ -1,6 +1,6 @@
 id: benchmark-standard-2026-12
 title: Choose the standard benchmarks of the repository (tool-eval-bench, LiveCodeBench hard, DeepSWE pilot)
-status: blocked
+status: running
 track: cross-model
 topics:
 - test-method
@@ -9,9 +9,8 @@ started: '2026-12-27'
 finished: null
 question: Which of tool-eval-bench and 100 hard LiveCodeBench v6 problems separate the Flash-Next driver (Swift 1.5) from Qwen4-35B-A3B, repeat with low noise and fit in one night, so that they can replace the saturated 264-question battery? Do 3 DeepSWE v1.1 tasks run on the rig, and how long does each one take?
 verdict: ''
-waiting_for:
-- user
-next_step: Choose if queues 3 and 4 run. Queue 3 is round 2 of tool-eval-bench on both models (about 40 minutes). Queue 4 is LiveCodeBench hard on Qwen4 and round 2 on the driver (about 14 to 16 hours).
+waiting_for: []
+next_step: Run queues 3 and 4, read the items that both arms get wrong, then run decide.py.
 models: [qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b]
 runtimes: [splash-1.9.2]
 machine: rig
