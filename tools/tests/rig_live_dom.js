@@ -1,7 +1,7 @@
 // The false screen of the tests of the live page: nodes that keep their children, and nothing else of a browser.
 'use strict';
-const pen = {arc: () => {}, stroke: () => {}, fill: () => {}};
-const brush = new Proxy({}, {get: (_, name) => pen[name] ? () => pen[name]() : () => {}, set: () => true});
+const pen = {arc: () => {}, stroke: () => {}, fill: () => {}, fillRect: () => {}};
+const brush = new Proxy({}, {get: (_, name) => pen[name] ? (...values) => pen[name](...values) : () => {}, set: () => true});
 class Node {
   constructor(tag = '') { this.tag = tag; this.dataset = {}; this.style = {}; this.children = []; this.hidden = false; this.clientWidth = 800; this.names = new Set();
     this.classList = {add: n => this.names.add(n), remove: n => this.names.delete(n), contains: n => this.names.has(n),
@@ -10,6 +10,8 @@ class Node {
   set textContent(value) { this.children = value === '' ? [] : [String(value)]; }
   get childNodes() { return this.children; }
   append(...nodes) { this.children.push(...nodes); }
+  prepend(...nodes) { this.children.unshift(...nodes); }
+  before(...nodes) { (this.earlier ??= []).push(...nodes); }  // the nodes that came before this one
   replaceChildren(...nodes) { this.children = nodes; }
   setAttribute(name, value) { this[name] = value; }
   addEventListener() {}

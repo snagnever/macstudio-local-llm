@@ -17,7 +17,7 @@ import pytest
 
 SRC = Path(__file__).resolve().parents[1] / "scripts/rig-live"
 FILES = {"server.py", "reader.py", "catalog.py", "state.py", "queue_file.py", "index.html", "format.js", "talk.js", "temml.min.js",
-         "temml.LICENSE", "run-live.sh"}
+         "temml.LICENSE", "run-live.sh", "atkinson-next.woff2", "atkinson-next.LICENSE", "atkinson-mono.woff2", "atkinson-mono.LICENSE"}
 # `loaded` is the service in launchd. A test makes the other files: `refuse-new` refuses each version that is not the earlier one,
 # `refuse-all` refuses every version, `no-bootout` keeps the service, `bootout-error` stops it and reports an error, `slow-bootstrap`
 # starts the service and returns 1 s later, and `on-bootout` is a script that runs after the stop.
@@ -187,7 +187,7 @@ def snapshot(home):
     """Every file of the page, and the service that launchd has. A file that the installer forgets is here too."""
     root, _, plist = paths(home)
     files = [p for folder in (root.parent, plist.parent) for p in folder.rglob("*") if p.is_file()]
-    return {str(p.relative_to(home)): p.read_text() for p in [*files, home / "loaded"] if p.exists()}
+    return {str(p.relative_to(home)): p.read_bytes() for p in [*files, home / "loaded"] if p.exists()}
 
 
 def test_an_update_starts_the_new_version(home, page):
