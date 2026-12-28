@@ -7,11 +7,17 @@
 <!-- The live page of the campaigns (README.md). No build and nothing from another server. server.py puts the hash of the script
      in the Content-Security-Policy. Text of the data goes in as text and never as HTML; format.js makes the nodes of the questions. -->
 <style>
+/* The fonts: Atkinson Hyperlegible Next for the words of the page, and Atkinson Hyperlegible Mono for the text that the model writes
+   and for code. README.md says where the files come from. */
+@font-face{font-family:"Atkinson Next"; src:url(/atkinson-next.woff2) format("woff2"); font-weight:200 800; font-display:swap}
+@font-face{font-family:"Atkinson Mono"; src:url(/atkinson-mono.woff2) format("woff2"); font-weight:200 800; font-display:swap}
 :root{
   color-scheme:light;
+  --page:"Atkinson Next",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --model:"Atkinson Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   --plane:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#6f6d67;
   --line:rgba(11,11,11,.12); --empty:#e6e5df; --station:#c3c2b7;
-  --read:#257de0; --write:#f47230; --cache:#00b894; --fail:#dc3c3d; --right:#15803d;
+  --read:#257de0; --write:#f47230; --fail:#dc3c3d; --right:#275f98; --wrong:#2b2b29;
   --key:#7c3aad; --string:#0f766e; --number:#b45309; --done:#a09e94;
 }
 @media (prefers-color-scheme:dark){
@@ -19,21 +25,21 @@
     color-scheme:dark;
     --plane:#0d0d0d; --surface:#1a1a19; --ink:#fff; --ink-2:#c3c2b7; --muted:#9a978e;
     --line:rgba(255,255,255,.13); --empty:#2b2b29; --station:#55544f;
-    --read:#338ced; --write:#e76624; --cache:#00a888; --fail:#ec5a5b; --right:#4ac776;
+    --read:#338ced; --write:#e76624; --fail:#ec5a5b; --right:#7fadd9; --wrong:#e6e5df;
     --key:#c69af0; --string:#6cc7b9; --number:#e5a663; --done:#7d7b74;
   }
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0}
-body{background:var(--plane); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; -webkit-font-smoothing:antialiased}
+body{background:var(--plane); color:var(--ink); font:16px/1.5 var(--page); font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased}
 a{color:inherit}
 .wrap{max-width:1180px; margin:0 auto; padding:20px 20px 80px}
 body.replay .wrap{padding-bottom:130px}
-/* The band: it stays on the screen and says if the page is live or a recording. Green is live, and the dark one is a recording. */
+/* The band: it stays on the screen and says if the page is live or a recording. Blue is live, and the dark one is a recording. */
 .band{position:sticky; top:8px; z-index:4; display:flex; flex-wrap:wrap; gap:2px 12px; align-items:center; min-height:48px; padding:6px 8px 6px 14px;
   border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink-2); font-size:.9rem}
-/* Green is what goes well: the live step, a step that ended with no error and a right answer. Orange is only the text that the model writes. */
+/* Steel blue is the live step and a right answer. Orange is only the text that the model writes. */
 .band:has(#mode.live){background:color-mix(in srgb,var(--right) 11%,var(--surface)); border-color:color-mix(in srgb,var(--right) 55%,var(--surface)); color:var(--ink)}
 body.replay .band{background:var(--ink); border-color:var(--ink); color:var(--plane)}
 body.lost:not(.replay) .band,.band:has(#mode.quiet){background:var(--surface); border-color:var(--line); color:var(--muted)}
@@ -58,52 +64,55 @@ section{margin-top:40px}
 #data{transition:opacity .4s}
 body.lost #data{opacity:.4}
 
-/* The steps: a name with a mark for what is live and what the page shows, a bar and a line with the state. Only a card that opens something
-   has a border, the sign of play or an arrow, and an underline. */
-.route,.inside .steps{display:flex; flex-wrap:wrap; gap:10px}
-.route{margin-top:22px}
-.step{display:flex; flex-direction:column; min-width:126px; max-width:18rem; padding:8px 11px 7px; border:1px solid transparent; border-radius:8px; background:none; font:inherit; font-size:.84rem; line-height:1.45; text-align:left; text-decoration:none; color:var(--ink-2);
-  font-variant-numeric:tabular-nums}
-.step .head{display:flex; gap:10px; justify-content:space-between; margin-bottom:auto}  /* a long name takes two lines, and the bars stay in one row */
-.step b{font-weight:500; overflow-wrap:anywhere}
-.step .bar-of{display:flex; gap:2px; margin:6px 0 5px}
-.step .bar-of>i{display:flex; flex:1 1 0; min-width:3px; height:8px; border-radius:3px; background:var(--empty); overflow:hidden}
-.step .bar-of>.failed{background:color-mix(in srgb,var(--fail) 35%,var(--empty))}
-.step .bar-of>.next{background:none; border:1px dashed var(--station)}
-.step .bar-of>.plan{opacity:.6}
-.step .bar-of>.live{background:color-mix(in srgb,var(--right) 20%,var(--empty))}
-.step .bar-of>.open:not(.live,:only-child){outline:2px solid var(--ink); outline-offset:1px}  /* which part of the card the page shows */
-.step .fill{flex:none; height:100%; transition:width .5s}
-.fill.right,.fill.runs{background:var(--right)} .fill.wrong{background:var(--fail)} .fill.done{background:var(--done)}
+/* The steps: a sign with the state, a name and, for a quality test, a thin bar between the right answers and the misses.
+   The play and the time come with the pointer or the focus, in the place of the word at the right, so nothing moves. */
+.route,.inside .steps{display:grid; grid-template-columns:repeat(auto-fill,minmax(288px,1fr)); gap:8px 20px}
+.route{margin:22px -8px 0} #nexts{margin-top:6px}
+.step{display:grid; grid-template-columns:18px minmax(0,1fr); gap:0 6px; align-content:start; min-width:0; padding:6px 8px; border:0; border-radius:8px; background:none; font:inherit; font-size:.84rem; line-height:1.45;
+  text-align:left; text-decoration:none; color:var(--ink-2); font-variant-numeric:tabular-nums; transition:background-color .12s}
+.step b{font-weight:500; color:var(--ink); overflow-wrap:anywhere}
+.step.next b{color:var(--muted)}
+.step .sign{display:flex; align-items:center; height:1.45em}
+.step svg,.recording svg,.row svg{flex:none; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round}
+.sign svg{width:15px; height:15px} .sign .light{margin-left:3px} .sign .wait{color:var(--station)} .step .sign .wrong,.step .sign .eye{color:var(--ink)}
+.sign .place{width:15px; text-align:center; font-weight:600; font-size:.84rem; color:var(--muted)}
+:is(.step,.row) :is(.go,.watch) svg{width:12px; height:12px}
+:is(.step,.recording,.row) .play{fill:currentColor}
+.step .head{display:flex; gap:10px; justify-content:space-between}
+.step .end{position:relative; flex:none; display:flex; align-items:center; gap:8px; height:1.45em; font-size:.8rem}
+:is(.step,.row) .go{display:flex; align-items:center; gap:5px; color:var(--ink); white-space:nowrap}
+.needs{font-size:.76rem; color:var(--muted)} .needs b{font-weight:600; color:var(--ink)}  /* what a next campaign waits for */
+.row .needs{font-size:inherit}
+.step .rest{white-space:nowrap}
+.step .bad{font-weight:600; color:var(--ink)}
+.step .ends{display:flex; align-items:center; gap:7px; margin-top:1px; font-size:.76rem; font-weight:600}
+/* Each side has one width for the numbers of all the cards, so the bars have the same length. */
+.step .count{flex:none; min-width:calc(var(--count)*1ch); color:var(--right)} .step .miss{flex:none; min-width:calc(var(--miss)*1ch); color:var(--ink); text-align:right}
+.step .bar-of{flex:1; display:flex; gap:1px; height:4px; border-radius:2px; background:var(--empty); overflow:hidden}
+.step .fill{flex:0 1 auto; min-width:2px}
+.fill.right{background:var(--right)} .fill.wrong{background:var(--wrong)} .fill.done{background:var(--done)}
 /* A slow light goes over the part of the live bar that has no result yet, and then it rests. It is the only movement on a card. */
-.step .bar-of>.live::after{content:""; flex:1; background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--right) 55%,transparent),transparent) no-repeat -150% 0/60% 100%; animation:sweep 3.2s ease-in-out infinite}
+.step.live .bar-of::after{content:""; flex:1; background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--right) 55%,transparent),transparent) no-repeat -150% 0/60% 100%; animation:sweep 3.2s ease-in-out infinite}
 @keyframes sweep{75%,to{background-position:250% 0}}
-body:is(.local,.lost) .step .bar-of>.live::after{animation:none}
-/* The mark beside the name: a green light is the live step, and an eye is the step that the page shows. */
-.marks{flex:none; display:flex; gap:6px; align-items:center; height:1.45em; color:var(--ink)}
-.mark{position:relative; display:flex}
-.step .marks svg{width:15px; height:15px; stroke-width:1.5}
-.step .says{display:flex; align-items:center; gap:5px; font-size:.76rem; color:var(--muted)}
-.step svg,.recording svg{flex:none; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round}
-.step svg{width:12px; height:12px}
-.step .play,.recording .play{fill:currentColor}
-a.step,button.step{cursor:pointer; background:var(--surface); border-color:var(--line); transition:border-color .15s,background-color .15s,box-shadow .15s}
-.step.open{border-color:var(--ink)}
-.step.live.open{border-color:var(--right)}
-a.step b,button.step b,.step.live b,.step.watch b{color:var(--ink)}
-a.step .says,button.step .says,.step.watch .says{color:var(--ink)}
-a.step .words,button.step .words{text-decoration:underline; text-decoration-color:var(--muted); text-underline-offset:3px}
-a.step:hover .words,button.step:hover .words,a.recording:hover b{text-decoration:underline; text-decoration-color:currentColor; text-decoration-thickness:2px; text-underline-offset:3px}
-:is(a,button).step:hover,a.recording:hover{border-color:var(--ink); background:color-mix(in srgb,var(--ink) 5%,var(--surface)); box-shadow:0 2px 8px rgba(0,0,0,.1)}
-:is(a,button).step.live:hover,a.recording.live:hover{border-color:var(--right); background:color-mix(in srgb,var(--right) 16%,var(--surface))}
-:is(a,button).step:active,a.recording:active{box-shadow:none}
-.step.live b,.step.watch b{font-weight:650}
-.step.live .says{color:var(--right)}
-a.step.failed .says,.recording.failed .says{color:var(--fail)}
+body:is(.local,.lost) .step.live .bar-of::after{animation:none}
+a.step,button.step{cursor:pointer}
+.step.open:not(.live){background:color-mix(in srgb,var(--ink) 6%,transparent)}  /* what the page shows */
+:is(a,button).step:is(:hover,:focus-visible,[aria-expanded=true]){background:color-mix(in srgb,var(--right) 11%,transparent)}
 button.step[aria-expanded=true] .down{transform:rotate(180deg)}
-.step .score{font-size:.76rem; color:var(--muted); min-height:1.45em}  /* also with no words, so the bars of a row stay in one line */
-.step.open b{font-weight:650; color:var(--ink)}
-.inside{flex:1 0 100%; padding:12px 14px 13px; border:1px solid var(--line); border-radius:8px; background:var(--surface)}
+.step.more:not(:hover,:focus-visible){background:none}
+@media (hover:hover){
+  :is(.step,.row) .go{position:absolute; right:0; opacity:0; transition:opacity .12s}
+  :is(.step,.row) .rest{transition:opacity .12s}
+  :is(.step,.row):is(:hover,:focus-visible,[aria-expanded=true]) .go{opacity:1}
+  :is(.step,.row):is(:hover,:focus-visible,[aria-expanded=true]) .go~.rest{opacity:0}
+}
+@media (hover:none){:is(.step,.row) .go{order:1; color:var(--muted)} :is(.step,.row) .time{display:none}}  /* a touch screen has no pointer: the sign stays, with no time */
+a.recording:hover b{text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:3px}
+a.recording:hover{border-color:var(--ink); background:color-mix(in srgb,var(--ink) 5%,var(--surface)); box-shadow:0 2px 8px rgba(0,0,0,.1)}
+a.recording.live:hover{border-color:var(--right); background:color-mix(in srgb,var(--right) 16%,var(--surface))}
+a.recording:active{box-shadow:none}
+.recording.failed .says{color:var(--fail)}
+.inside{grid-column:1/-1; margin:0 8px; padding:12px 14px 13px; border:1px solid var(--line); border-radius:8px; background:var(--surface)}
 .inside h3{font-size:.84rem; font-weight:500; color:var(--ink-2); margin:0 0 9px}
 .light{flex:none; width:8px; height:8px; border-radius:50%; background:var(--right)}
 
@@ -114,69 +123,88 @@ button.step[aria-expanded=true] .down{transform:rotate(180deg)}
 .recording .when{text-align:right}
 .recording.live{border-color:color-mix(in srgb,var(--right) 55%,var(--surface)); background:color-mix(in srgb,var(--right) 11%,var(--surface))}
 .recording.watch,.recording.watch b{background:var(--ink); color:var(--plane)}
-/* The campaigns that run next, and the screen with all the campaigns. */
-.nexts{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:12px}
-.next-one{display:flex; flex-direction:column; gap:6px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink-2); font-size:.86rem; text-decoration:none}
-.next-one b,.camp b{font-weight:650; color:var(--ink)}
-.next-one b{font-size:.95rem}
-.next-one:hover,a.camp:hover{border-color:var(--ink)}
-:is(.next-one,a.camp):hover b{text-decoration:underline; text-underline-offset:3px}
-.next-one .step-of{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden}
-.needs{display:flex; flex-wrap:wrap; gap:5px; margin-top:auto; padding-top:4px}
-.needs i{font-style:normal; font-size:.76rem; color:var(--ink); padding:1px 8px; border-radius:4px; background:var(--empty)}
-.needs .you{background:color-mix(in srgb,var(--number) 20%,var(--surface))}
+/* The screen with all the campaigns. */
 #list,body.index .band,body.index #data,body.index .sub,body.index .note,body.index:not(.lost) #say{display:none}
 body.index #list{display:block}
 #list header{display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; justify-content:space-between}
 #list h1{margin:6px 0; min-height:0}
 #list section{margin-top:30px}
 #list p{color:var(--ink-2); margin:10px 0 0; font-size:.9rem}
-.camp{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 20px; align-items:center; margin-top:8px; padding:10px 14px; min-height:44px; border:1px solid var(--line); border-radius:8px;
-  color:var(--ink-2); font-size:.86rem; text-decoration:none; font-variant-numeric:tabular-nums}
-.camp b{display:block; font-size:.95rem}
-.camp .when{text-align:right}
-.camp .needs{margin:0; padding:0; justify-content:flex-end}
-.camp.live{border-color:color-mix(in srgb,var(--right) 55%,var(--surface)); background:color-mix(in srgb,var(--right) 11%,var(--surface)); color:var(--ink)}
-.camp.live .when{display:flex; gap:7px; align-items:center; font-weight:650}
+.row{position:relative; display:grid; grid-template-columns:18px auto minmax(0,1fr) auto; gap:0 6px; align-items:center; min-height:44px; margin:0 -8px; padding:7px 8px; border-radius:8px; color:var(--muted); font-size:.88rem;
+  text-decoration:none; font-variant-numeric:tabular-nums; transition:background-color .12s}
+.row+.row::before{content:""; position:absolute; inset:0 8px auto; border-top:1px solid var(--line)}
+.row .sign{display:flex}
+.row b{font-weight:500; color:var(--ink)} .row.blank b{color:var(--muted)}
+.row .what{padding:0 14px 0 8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.row .end{position:relative; display:flex; align-items:center; gap:14px; font-size:.8rem; white-space:nowrap}
+.row:is(:hover,:focus-visible){background:color-mix(in srgb,var(--right) 11%,transparent)}
+/* The invitation: always on the page, with one width, so the dates are in one column. */
+.row .watch,.row .no{min-width:11.6rem}
+.row .watch{display:flex; align-items:center; justify-content:center; gap:6px; padding:4px 12px; border-radius:6px; background:color-mix(in srgb,var(--right) 13%,var(--plane)); color:var(--right); font-weight:600; transition:background-color .12s,color .12s}
+.row .no{text-align:center}
+.row:is(:hover,:focus-visible) .watch{background:var(--right); color:var(--plane)}
 #older{font:inherit; font-size:.86rem; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; padding:4px 11px; min-height:34px; cursor:pointer}
 
-.key{display:flex; flex-wrap:wrap; gap:4px 20px; font-size:.84rem; color:var(--ink-2); margin:6px 0 0; padding:0; list-style:none}
-.key i{display:inline-block; width:11px; height:11px; border-radius:2px; margin-right:7px; vertical-align:-1px}
-.key i.dot{width:7px; height:7px; border-radius:50%; vertical-align:1px}
-.k-read{background:var(--read)} .k-cache{background:var(--cache)} .k-empty{background:var(--empty)} .k-write{background:var(--write)}
-.lane{margin-top:24px; transition:opacity .4s}
-.lane.done{opacity:.42}
-.lane header{display:flex; flex-wrap:wrap; gap:2px 14px; align-items:baseline; margin-bottom:8px; min-height:27px}
-.lane header b{font-weight:650}
-.lane header span{color:var(--ink-2); font-size:.9rem; font-variant-numeric:tabular-nums}
+/* The requests in the engine: the squares are the prompt, and the dots are what the model writes. */
+.lane{display:grid; grid-template-columns:16px minmax(0,1fr); gap:0 8px; margin-top:18px}
+.lane header{grid-column:1/-1; display:grid; grid-template-columns:16px auto auto 1fr; gap:0 8px; align-items:center; min-height:26px; margin-bottom:6px; font-size:.88rem; color:var(--muted); font-variant-numeric:tabular-nums}
+.lane .sign{display:flex}
+.lane b,.stages b{font-weight:500; color:var(--ink)}
+.lane .out{text-align:right}
+.lane.done b,.lane.free b{color:var(--muted)}
+.lane canvas{grid-column:2; transition:opacity .4s} .lane.done canvas{opacity:.5}
 canvas{display:block; width:100%}
-#short{font-size:.86rem; margin-top:14px}
-.key .ring{background:none; box-shadow:inset 0 0 0 1.5px var(--write)}
+.mark{grid-column:2; display:flex; margin:3px 0 0; font-size:.8rem; line-height:1.35; color:var(--muted); font-variant-numeric:tabular-nums} .mark[hidden]{display:none}
+.mark i{flex:0 1000 auto}  /* the space before the words: it gives way when the line of the median is near the right end */
+.key{display:flex; flex-wrap:wrap; gap:2px 18px; margin:12px 0 0 24px; padding:0; list-style:none; font-size:.8rem; color:var(--muted)}
+.key li{display:flex; align-items:center; gap:7px} .key li[hidden]{display:none}
+.key i{width:10px; height:10px; border-radius:2px; background:var(--read)} .key .cached{opacity:.4}
+.key .dot{width:7px; height:7px; border-radius:50%; background:var(--write)} .key .ring{background:none; box-shadow:inset 0 0 0 1.5px var(--write)}
+.lane svg,.stages svg,.ask svg{flex:none; width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round}
+#work{margin-top:8px}
+#talk:not([hidden])+#work{margin-top:14px} #talk:not([hidden])+#work .lane{margin:0} #talk:not([hidden])+#work header{display:none}
+#short{font-size:.86rem; margin:8px 0 0 24px}
 
-#talk{margin-top:14px; display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); grid-template-rows:auto 25rem; gap:10px 32px}
-#talk>header{grid-column:1/-1; display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; min-height:34px}
-#talk:not([hidden])+#work{margin-top:28px}
-#talk-state{font-weight:650}
-#talk-count{color:var(--ink-2); font-size:.9rem; font-variant-numeric:tabular-nums}
-#talk-hold{font:inherit; font-size:.86rem; margin-left:auto; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; padding:4px 11px; min-height:34px; cursor:pointer}
+/* The live text. Closed, it is the last three lines; open, the question is beside the text. A pause shows all the text, in both. */
+.stages{display:flex; flex-wrap:wrap; align-items:center; gap:2px 26px; min-height:34px; font-size:.88rem; color:var(--muted); font-variant-numeric:tabular-nums}
+.stages>span:not(.unseen){display:flex; align-items:center; gap:7px}
+.stages .sign{display:flex}
+.stages .later b{color:var(--muted)} .stages .on b{font-weight:650}
+#talk-hold{margin-left:auto; font:inherit; font-size:.84rem; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; padding:3px 11px; min-height:32px; cursor:pointer; transition:opacity .12s}
 #talk-hold[aria-pressed=true]{background:var(--ink); border-color:var(--ink); color:var(--plane)}
-#talk h3{font-size:.84rem; font-weight:500; color:var(--ink-2); margin:0 0 6px}
-.asked,.said{display:flex; flex-direction:column; min-height:0}
+.ask{display:grid; grid-template-columns:15px auto minmax(0,1fr) auto; gap:0 9px; align-items:center; width:calc(100% + 16px); margin:4px -8px 0; padding:7px 8px; border:0; border-radius:8px; background:none; font:inherit; font-size:.9rem; color:var(--muted); text-align:left; cursor:pointer; transition:background-color .12s}
+.ask:is(:hover,:focus-visible){background:color-mix(in srgb,var(--right) 11%,transparent)}
+.ask b{font-weight:500; color:var(--ink)}
+.ask #talk-start{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ask .more{font-size:.8rem; color:var(--ink); transition:opacity .12s}
+.ask svg{transition:transform .15s} .ask[aria-expanded=true] svg{transform:rotate(180deg)}
+@media (hover:hover){#talk:not(:hover,:focus-within,.held) #talk-hold,.ask:not(:hover,:focus-visible) .more{opacity:0}}
+@media (hover:none){.ask .more{display:none}}
+.asked,.said{display:flex; flex-direction:column; min-height:0; height:4.3rem}
+.asked,.said{margin:4px 0 0 24px}
+#talk:not(.open).read .said,#talk:not(.open,.read) .asked{display:none}
 #talk .texts{padding:0; max-width:none}
-#talk-question{overflow-y:auto}
+#talk-question{flex:1 1 0; min-height:0; overflow-y:auto}
+#talk-question.cut{-webkit-mask-image:linear-gradient(#000 calc(100% - 2.4em),transparent); mask-image:linear-gradient(#000 calc(100% - 2.4em),transparent)}
 #talk-question .options li{margin-left:0; padding:4px 0; grid-template-columns:2ch minmax(0,1fr)}
-#talk-thinking{flex:1 1 0; min-height:4.6em; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink-2); font-size:.9rem; line-height:1.55}
+#talk-all{align-self:flex-start; font:inherit; font-size:.82rem; color:var(--muted); background:none; border:0; padding:6px 0; cursor:pointer}
+#talk-all:hover{color:var(--ink); text-decoration:underline; text-underline-offset:3px}
+#talk:not(.open) #talk-all{display:none}
+#talk-thinking{flex:1 1 0; min-height:0; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink-2); font:.84rem/1.66 var(--model); font-feature-settings:"zero"}
 #talk-thinking.full{-webkit-mask-image:linear-gradient(transparent,#000 2.4em); mask-image:linear-gradient(transparent,#000 2.4em)}
 #talk-reply{flex:0 1 auto; min-height:0; display:flex; flex-direction:column; margin-top:14px; max-height:78%}
 #talk-answer{overflow:hidden; min-height:0}
+#talk:not(.open,.held) #talk-reply{margin:0; max-height:none}
+#talk:not(.open,.held) .said:has(#talk-reply:not([hidden])) #talk-thinking{display:none}
 #talk-left{color:var(--ink-2); font-size:.86rem; margin:0 0 8px}
-#talk.held{grid-template-rows:auto auto}
-#talk.held #talk-thinking,#talk.held #talk-answer{overflow-y:auto; max-height:70vh; flex:0 1 auto; -webkit-mask-image:none; mask-image:none}
+#talk.open .texts-of{display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:0 36px; margin-top:6px}
+#talk.open :is(.asked,.said){height:19rem} #talk.open .said{margin-left:0}
+#talk.open .asked.all{height:auto} #talk.open .asked.all #talk-question{flex:none; overflow:visible}
+#talk.held .said{height:auto} #talk.held:not(.open) .said{max-width:56rem}
+#talk.held :is(#talk-thinking,#talk-answer){overflow-y:auto; max-height:60vh; flex:0 1 auto; -webkit-mask-image:none; mask-image:none}
 #talk.held #talk-reply{max-height:none}
 ::highlight(read){background-color:color-mix(in srgb,var(--read) 24%,transparent)}
-::highlight(heat-1){color:var(--write)}
-::highlight(heat-2){color:color-mix(in srgb,var(--write) 70%,var(--ink-2))}
-::highlight(heat-3){color:color-mix(in srgb,var(--write) 35%,var(--ink-2))}
+#talk-thinking{--cool:var(--ink-2)} #talk-answer{--cool:var(--ink)}  /* the color of the text when it is not new. talk.js has the colors of new text */
 
 .charts{display:grid; grid-template-columns:repeat(3,1fr); gap:28px}
 .chart h2{display:flex; justify-content:space-between; gap:10px; align-items:baseline}
@@ -231,7 +259,7 @@ body.local .led{animation:none}
 .texts .facts{color:var(--ink-2); font-size:.9rem; margin:0 0 10px}
 .texts .tools+.facts{margin-right:100px}
 .texts hr{border:0; border-top:1px solid var(--line); margin:14px 0}
-.texts pre,.texts code{font:.84rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+.texts pre,.texts code{font:.84rem/1.55 var(--model); font-feature-settings:"zero"}
 .texts code{background:var(--empty); border-radius:4px; padding:1px 4px}
 .texts pre{margin:0 0 10px; white-space:pre-wrap}
 .texts pre.code{background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:10px 12px; white-space:pre; overflow-x:auto; overflow-wrap:normal}
@@ -274,17 +302,16 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   .charts{grid-template-columns:1fr}
   #data{display:flex; flex-direction:column}
   #data>*{min-width:0}
-  .route{order:1; margin-top:40px}
-  .route,.inside .steps{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 18px}
-  .inside{grid-column:1/-1}
-  .step{min-width:0; max-width:none}
+  #route{order:1; margin-top:40px}
+  .route,.inside .steps{grid-template-columns:minmax(0,1fr)}
   .recording{grid-template-columns:14px minmax(0,1fr)}
   .recording .when{grid-column:2; text-align:left}
-  .nexts,.camp{grid-template-columns:minmax(0,1fr)}
   #campaign,#what{order:1}  /* the buttons stay in the first row of the band */
   .band::after{content:""; flex-basis:100%}
-  .camp .when{text-align:left}
-  .camp .needs{justify-content:flex-start}
+  .row{grid-template-columns:18px minmax(0,1fr); gap:3px 6px; padding-block:11px}
+  .row :is(.what,.end){grid-column:2}
+  .row .what{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; white-space:normal; padding:0} .row .what:empty{display:none}
+  .row .end{justify-content:space-between; white-space:normal} .row .watch,.row .no{min-width:0} .row .watch{padding-block:7px}
   #data>.charts,#data>.charts~section{order:2}
   h1{margin-top:26px}
   .question summary{grid-template-columns:3ch 18px minmax(0,1fr); gap:2px 10px; align-items:start}
@@ -293,12 +320,12 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   .question .detail,.question .cost{grid-column:3; text-align:left}
   .question .detail:empty,.question .cost:empty{display:none}
   .texts{padding-left:0}
-  #talk,#talk.held{grid-template-columns:minmax(0,1fr); grid-template-rows:none}
-  #talk-count{order:1; flex-basis:100%}
-  #talk-question{max-height:11rem}
-  .said{height:21rem}
-  #talk.held .said{height:auto}
-  #talk.held #talk-question{max-height:none}
+  .stages{gap:2px 16px}
+  .asked,.said{margin-left:0}
+  #talk.open .texts-of{grid-template-columns:minmax(0,1fr); gap:10px}
+  #talk.open .asked:not(.all){height:9rem}
+  .lane :is(canvas,.mark){grid-column:1/-1} .key,#short{margin-left:0}
+  .lane .out{grid-column:2/-1; text-align:left}
   .texts .options li{margin-left:0; grid-template-columns:2ch minmax(0,1fr)}
   .options li span:last-child{grid-column:2}
 }
@@ -315,22 +342,25 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
     <section id="engine" aria-label="Requests in the engine" hidden>
       <h2 id="when">In the engine now</h2>
       <div id="talk" hidden>
-        <header><b id="talk-state"></b><span id="talk-count"></span><button id="talk-hold" aria-pressed="false">Pause to read</button></header>
-        <div class="asked"><h3 id="talk-name"></h3><div class="texts" id="talk-question"></div></div>
-        <div class="said">
-          <p id="talk-left" hidden></p>
-          <div id="talk-thinking" hidden></div>
-          <div id="talk-reply" hidden><h3>Answer</h3><div class="texts" id="talk-answer"></div></div>
+        <div class="stages"><span class="unseen" id="talk-state"></span><button id="talk-hold" aria-pressed="false">Pause to read</button></div>
+        <button class="ask" id="talk-open" aria-expanded="false" aria-controls="talk-texts"><b id="talk-name"></b><span id="talk-start"></span><span class="more" id="talk-more">Expand</span></button>
+        <div class="texts-of" id="talk-texts">
+          <div class="asked" id="talk-asked"><div class="texts" id="talk-question"></div><button id="talk-all" hidden></button></div>
+          <div class="said">
+            <p id="talk-left" hidden></p>
+            <div id="talk-thinking" hidden></div>
+            <div id="talk-reply" hidden><div class="texts" id="talk-answer"></div></div>
+          </div>
         </div>
       </div>
-      <div id="work"><ul class="key">
-        <li><i class="k-read"></i>1,024 prompt tokens, read</li>
-        <li><i class="k-cache"></i>1,024 prompt tokens, from the cache</li>
-        <li><i class="k-empty"></i>not read yet</li>
-        <li id="thought" hidden><i class="dot ring"></i><span id="ring"></span></li>
-        <li><i class="dot k-write"></i><span id="dot">1 token of the answer</span></li>
-      </ul>
-      <div id="lanes"></div>
+      <div id="work">
+        <div id="lanes"></div>
+        <ul class="key">
+          <li><i></i><span id="square"></span></li>
+          <li id="reused" hidden><i class="cached"></i>from the cache</li>
+          <li id="thought" hidden><i class="dot ring"></i><span id="ring"></span></li>
+          <li><i class="dot"></i><span id="dot"></span></li>
+        </ul>
       <p class="sub" id="short"></p></div>
     </section>
     <section class="charts" id="charts" aria-label="Speed and memory of this step" hidden></section>
@@ -339,7 +369,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
       <div id="live-group"><h3>Live now</h3><div id="live-row"></div></div>
       <div id="recorded-group"><h3>Recordings, the newest first</h3><div id="recorded"></div><button id="older" hidden></button></div>
     </section>
-    <section id="next" hidden><h2>Next campaigns</h2><div class="nexts" id="nexts"></div></section>
+    <section id="next" hidden><h2>Next campaigns</h2><div class="route" id="nexts"></div></section>
     <section id="test" hidden>
       <h2>Questions of this test</h2>
       <p class="sub" id="score"></p>
@@ -378,6 +408,7 @@ const span = s => s < 90 ? `${Math.max(0, Math.round(s))} s` : s < 5400 ? `${Mat
 const clockText = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const secs = ms => ms == null ? '' : ms >= 90000 ? `${(ms / 60000).toFixed(1)} min` : `${(ms / 1000).toFixed(1)} s`;
 const day = t => new Date(t * 1000).toLocaleString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+const date = t => new Date(t * 1000).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'});
 const hour = t => new Date(t * 1000).toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'});
 const upper = s => s && s[0].toUpperCase() + s.slice(1);
 const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
@@ -387,6 +418,7 @@ function el(tag, attributes = {}, ...children) {
   node.append(...children.filter(c => c != null));
   return node;
 }
+document.fonts?.load('1em "Atkinson Mono"');  // before its first text comes, so the text does not change its font while a person reads
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* store: the data of the service, and the changes that it sends. README.md has the format. */
@@ -499,7 +531,7 @@ function words(t, lanes) {
 /* The steps of the campaign: a card for each one at the top, and lower a list of what a click opens. */
 const withData = new Map();  // the campaign and the ids of its steps that have a recording
 const FEW = 6;  // recordings in the list before "Show all"
-const route = {key: null, ready: false, every: false, open: null, bars: []};  // open: the phase whose steps the page shows. bars: the bars of the step on the page
+const route = {key: null, ready: false, every: false, open: null, rest: null, columns: 1};  // open: the phase whose steps the page shows; rest: the campaign whose cards are all on the page
 const linkTo = (campaign, step) => `#replay=${encodeURIComponent(campaign.id)}/${encodeURIComponent(step.id)}`;
 function nameOf(campaign, step) {  // a phase with one step gives its name to the step
   const phase = campaign.phases.find(p => p.id === step.phase)?.title, alone = campaign.steps.filter(s => s.phase === step.phase).length === 1;
@@ -516,61 +548,47 @@ function lookOf(campaign, s, shown, test) {
   }
   if (s.ended != null && withData.get(campaign.id)?.has(s.id)) {
     const long = bad ? `${bad} after ${took}` : took;
-    return {kind: `rec${bad ? ' failed' : ''}`, icon: 'play', says: `Recording, ${long}`, took: long, link};
+    return {kind: `rec${bad ? ' failed' : ''}`, icon: 'play', says: `Recording, ${long}`, took: long, time: took, link};
   }
   if (s.status === 'planned') return {kind: 'next plan', says: 'Planned'};  // its queue did not start
   if (s.status === 'pending') return {kind: 'next', icon: 'wait', says: campaign.live ? 'In the queue' : 'Not started'};
   if (!route.ready) return {kind: 'ended', says: took};  // the page does not know yet which steps have data
   return {kind: 'blank', says: s.status === 'ok' ? 'No recording' : `${upper(bad ?? 'did not end')}, no recording`};
 }
-/* How full the bar of a step is, as parts of 1. A quality test: its right and wrong answers of all the questions. Another step: its state. */
-function sharesOf(s, shown, test, t) {
-  const here = s.id === shown?.id, live = s.kind === 'live', bad = ['failed', 'interrupted'].includes(s.status);
-  const count = here && test ? {of: test.of, right: test.right, wrong: test.rows.filter(r => r.failed || r.correct === false).length} : s.answers;
-  if (s.kind === 'next') return {};
-  if (count?.of) {
-    const done = here && test ? test.done : count.right + count.wrong + count.open;
-    return {right: count.right / count.of, wrong: count.wrong / count.of, done: (done - count.right - count.wrong) / count.of};
+/* The questions of a quality test: right, wrong, open (no grade) and none (no answer), of all of them. A step that did not end has no
+   `none`: its bar keeps an empty part. In a recording, only the answers until the time t count. */
+function tallyOf(s, shown, test, t) {
+  const here = s.id === shown?.id && test, count = here ? {of: test.of, right: test.right, wrong: test.rows.filter(r => r.failed || r.correct === false).length} : s.answers;
+  if (!count?.of || s.kind.startsWith('next')) return null;
+  const open = here ? test.done - count.right - count.wrong : count.open, whole = s.status === 'ok' && !(s.kind === 'watch' && t < clock.end);
+  return {right: count.right, wrong: count.wrong, open, none: whole ? Math.max(0, count.of - count.right - count.wrong - open) : 0, of: count.of};
+}
+const add = all => all.length ? all.reduce((sum, one) => Object.fromEntries(Object.keys(sum).map(k => [k, sum[k] + one[k]]))) : null;
+/* The words of a score, for the title of the card and for a screen reader. */
+function scoreWords(tally, measured) {
+  if (tally) {
+    const parts = [['right', tally.right], ['wrong', tally.wrong], ['with no answer', tally.none], ['with no grade', tally.open]].filter(([word, n]) => n || word === 'right');
+    return `${parts.map(([word, n]) => `${fmt(n)} ${word}`).join(', ')}, of ${fmt(tally.of)} questions`;
   }
-  if (s.kind === 'watch') return {done: (t - clock.start) / (clock.end - clock.start)};
-  if (live) return {runs: s.parts_total ? s.parts_done / s.parts_total : 0};
-  if (bad) return {wrong: 1};
-  const wrong = count ? count.wrong / (count.right + count.wrong + count.open || 1) : 0;
-  return s.ended != null || s.status === 'ok' ? {wrong, right: 1 - wrong} : {};
-}
-/* The words for the colors of the bar. */
-function scoreOf(s, shown, test) {
-  if (s.kind === 'next') return '';
-  const count = s.id === shown?.id && test ? test : s.answers;
-  return !count?.of && s.id === shown?.id && s.kind === 'live' ? '' : scoreWords(count);
-}
-function scoreWords(count) {
-  if (!count) return '';
-  if (count.of) return `${fmt(count.right)} right of ${fmt(count.of)}`;
-  const all = count.right + count.wrong + count.open;
-  return all ? `${fmt(all)} measurement${all === 1 ? '' : 's'}${count.wrong ? `, ${fmt(count.wrong)} failed` : ''}` : '';
+  const all = measured.right + measured.wrong + measured.open;
+  return all ? `${fmt(all)} measurement${all === 1 ? '' : 's'}${measured.wrong ? `, ${fmt(measured.wrong)} failed` : ''}` : '';
 }
 const sign = name => name === 'light' ? el('i', {class: 'light'}) : name ? icon(name) : null;
 function drawRoute(t) {
   const {campaign, step} = store.data, test = testAt(t);
   const all = (campaign?.steps ?? []).map(s => {
     const look = {...s, ...lookOf(campaign, s, step, test)};
-    return {...look, ...nameOf(campaign, s), group: s.phase, here: s.id === step?.id, score: scoreOf(look, step, test)};
+    return {...look, ...nameOf(campaign, s), group: s.phase, here: s.id === step?.id, tally: tallyOf(look, step, test, t)};
   });
-  const key = JSON.stringify([campaign?.id, campaign?.live, all, route.every, route.open]);
+  route.columns = getComputedStyle($('route')).getPropertyValue('grid-template-columns').split(' ').length;
+  const key = JSON.stringify([campaign?.id, campaign?.live, all, route.every, route.open, route.rest, route.columns]);
   if (route.key !== key) {  // the nodes stay when nothing changed, so a click and the focus stay too
     route.key = key;
     drawCards(all);
     drawList(all);
   }
-  const here = all.find(s => s.here), shares = here && sharesOf(here, step, test, t);
-  for (const bar of route.bars) fill(bar, shares);
 }
-const FILLS = ['right', 'wrong', 'done', 'runs'];
-function fill(bar, shares) {
-  FILLS.forEach((name, i) => { bar.children[i].style.width = `${100 * Math.min(1, Math.max(0, shares[name] ?? 0))}%`; });
-}
-/* A phase with more than one step is one card, with a part of the bar for each step. A click on it shows its steps below the cards. */
+/* A phase with more than one step is one card, with the sum of their questions. A click on it shows its steps below the cards. */
 function phaseWords(steps) {
   const at = kind => steps.findIndex(s => s.kind === kind) + 1, count = word => steps.filter(s => s.kind.startsWith(word)).length;
   const old = count('rec'), failed = steps.filter(s => s.kind === 'rec failed').length, all = `${steps.length} steps`;
@@ -580,48 +598,69 @@ function phaseWords(steps) {
   if (steps.every(s => s.kind === 'next plan')) return ['next plan', `${all}, planned`];
   return count('next') === steps.length ? ['next', `${all}, ${store.data.campaign.live ? 'in the queue' : 'not started'}`] : [count('ended') ? 'ended' : 'blank', count('ended') ? all : `${all}, no recording`];
 }
+/* What is at the right of a name: `go` comes with the pointer when a click opens something, [sign, words], in the place of `rest`. */
+const endOf = (go, rest) => el('span', {class: 'end', 'aria-hidden': 'true'}, go ? el('span', {class: 'go'}, icon(go[0]), el('span', {class: 'time'}, go[1])) : null, rest);
+/* A card: a sign, a name, what is at its right, and what is below it. */
+const cardOf = (tag, attributes, sign, name, go, rest, ...below) => el(tag, attributes, el('span', {class: 'sign', 'aria-hidden': 'true'}, sign),
+  el('span', {}, el('span', {class: 'head'}, el('b', {}, name), endOf(go, rest)), ...below));
 function drawCards(all) {
-  route.bars = [];  // the step on the page is in the card of its phase, and also in the steps below the cards
   const focus = document.activeElement?.dataset?.step, nodes = new Map(), {campaign} = store.data;
-  const piece = s => {
-    const bar = el('i', {class: `${s.kind}${s.here ? ' open' : ''}`}, ...FILLS.map(name => el('i', {class: `fill ${name}`})));
-    if (s.here) route.bars.push(bar); else fill(bar, sharesOf(s));
-    return bar;
-  };
-  /* The mark beside the name: a light for the live step, or an eye for the step that the page shows. The word is for a screen reader. */
-  const marks = steps => {
-    const here = steps.find(s => s.here), live = steps.find(s => s.kind === 'live'), word = clock.replay ? 'Watching' : 'Open';
-    return el('span', {class: 'marks'}, live ? el('span', {class: 'mark live', title: 'Live'}, sign('light'), el('span', {class: 'unseen'}, 'Live')) : null,
-      here && here !== live ? el('span', {class: 'mark here', title: word}, icon('eye'), el('span', {class: 'unseen'}, word)) : null);
-  };
-  const body = (name, steps, icons, words) => [el('span', {class: 'head'}, el('b', {}, name), marks(steps)), el('span', {class: 'bar-of'}, ...steps.map(piece)),
-    el('span', {class: 'says'}, icons[0], el('span', {class: 'words'}, words), icons[1]), el('span', {class: 'score'}, steps.length === 1 ? steps[0].score : scoreWords(sum(steps)))];
-  const sum = steps => steps.filter(s => s.answers).reduce((all, s) => Object.fromEntries(['right', 'wrong', 'open', 'of'].map(k => [k, (all?.[k] ?? 0) + (s.answers[k] ?? 0)])), null);
-  const kindOf = (kind, steps) => `step ${kind}${steps.some(s => s.here) ? ' open' : ''}`;
-  const keep = (id, node) => { node.dataset.step = id; nodes.set(id, node); return node; };
-  const card = s => keep(`step ${s.id}`, el(s.link ? 'a' : 'div', {class: kindOf(s.kind, [s]), href: s.link, title: `${s.full}: ${s.says}`}, ...body(s.name, [s], [s.kind === 'live' ? null : sign(s.icon)], s.says)));
   const groups = new Map();
   for (const s of all) groups.set(s.group, [...groups.get(s.group) ?? [], s]);
-  /* Many planned phases take one card, after the first two. */
-  const phases = [...groups], plans = phases.filter(([, steps]) => steps.every(s => s.kind === 'next plan')), later = plans.length > 3 ? plans.slice(2) : [];
+  const tallyFor = steps => add(steps.map(s => s.tally).filter(Boolean));
+  const tallies = [...groups.values(), ...all.map(s => [s])].map(tallyFor).filter(Boolean), digits = count => Math.max(...tallies.map(tally => fmt(count(tally)).length));
+  const widths = `--count:${digits(tally => tally.right)};--miss:${digits(tally => tally.wrong + tally.none)}`;
+  const failed = s => ['failed', 'interrupted'].includes(s.status);
+  /* The sign: a light for the live step, an eye for what the page shows, or the state. The last step that ran gives the state of a phase. */
+  const signOf = steps => {
+    if (steps.some(s => s.kind === 'live')) return sign('light');
+    if (steps.some(s => s.here)) return icon('eye');
+    if (steps.some(s => s.kind.startsWith('next'))) return icon('wait');
+    return icon(failed(steps.at(-1)) ? 'wrong' : steps.at(-1).status === 'ok' ? 'right' : 'open');
+  };
+  /* The word at the right of the name: a failure, or how far a step with no bar is. */
+  const restOf = (steps, tally, measured) => {
+    const bad = steps.filter(failed).length || measured.wrong, live = steps.findIndex(s => s.kind === 'live');
+    if (bad) return el('span', {class: 'rest bad'}, steps.length > 1 || !failed(steps[0]) ? `${fmt(bad)} failed` : steps[0].status === 'failed' ? 'Failed' : 'Stopped');
+    const far = live < 0 || tally ? '' : steps.length > 1 ? `${live + 1} of ${steps.length}` : steps[0].took;
+    return far ? el('span', {class: 'rest'}, far) : null;
+  };
+  const ends = tally => {
+    const miss = tally.wrong + tally.none, part = (name, n) => n ? el('i', {class: `fill ${name}`, style: `width:${100 * n / tally.of}%`}) : null;
+    return el('span', {class: 'ends', style: widths, 'aria-hidden': 'true'}, el('span', {class: 'count'}, fmt(tally.right)),
+      el('span', {class: 'bar-of'}, part('right', tally.right), part('wrong', miss), part('done', tally.open)), el('span', {class: 'miss'}, fmt(miss)));
+  };
+  const card = (id, tag, attributes, name, full, steps, kind, says, go) => {
+    const tally = tallyFor(steps);
+    const measured = steps.filter(s => s.answers && !s.answers.of).reduce((all, {answers: a}) => ({right: all.right + a.right, wrong: all.wrong + a.wrong, open: all.open + a.open}), {right: 0, wrong: 0, open: 0});
+    const here = steps.some(s => s.here), shows = here && !/^(live|watch)/.test(kind) ? 'The page shows it' : '';
+    const words = [says, scoreWords(tally, measured), shows].filter(Boolean).join('. ');
+    return keep(id, cardOf(tag, {class: `step ${kind}${here ? ' open' : ''}`, title: `${full}: ${words}`, ...attributes}, signOf(steps), name, go, restOf(steps, tally, measured),
+      el('span', {class: 'unseen said'}, words), tally ? ends(tally) : null));
+  };
+  const keep = (id, node) => { node.dataset.step = id; nodes.set(id, node); return node; };
+  const stepCard = s => card(`step ${s.id}`, s.link ? 'a' : 'div', {href: s.link}, s.name, s.full, [s], s.kind, s.says, s.link ? ['play', s.time ?? 'Go to live'] : null);
   let inside = null;
   const phaseCard = ([group, steps]) => {
-    if (steps[0].alone) return card(steps[0]);
+    if (steps[0].alone) return stepCard(steps[0]);
     const [kind, words] = phaseWords(steps), id = `${campaign.id}/${group}`, name = steps[0].phase, opens = steps.some(s => s.link || s.kind === 'live' || s.kind === 'watch');
     const open = opens && route.open === id;
-    const node = keep(`phase ${group}`, el(opens ? 'button' : 'div', {class: kindOf(kind, steps), 'aria-expanded': opens ? String(open) : null, 'aria-controls': open ? 'inside' : null, title: `${name}: ${words}`},
-      ...body(name, steps, [null, opens ? icon('down') : null], words)));
+    const node = card(`phase ${group}`, opens ? 'button' : 'div', {'aria-expanded': opens ? String(open) : null, 'aria-controls': open ? 'inside' : null},
+      name, name, steps, kind, words, opens ? ['down', `${steps.length} steps`] : null);
     if (opens) node.onclick = () => { route.open = open ? null : id; draw(true); };
-    if (open) inside = () => el('div', {class: 'inside', id: 'inside'}, el('h3', {}, `${name}: choose a step`), el('div', {class: 'steps'}, ...steps.map(card)));
+    if (open) inside = () => el('div', {class: 'inside', id: 'inside'}, el('h3', {}, `${name}: choose a step`), el('div', {class: 'steps'}, ...steps.map(stepCard)));
     return node;
   };
-  const cards = phases.filter(one => !later.includes(one)).map(phaseCard);
-  if (later.length) {
-    const steps = later.flatMap(([, steps]) => steps), id = `${campaign.id}/later queues`, open = route.open === id;
-    const node = keep('later queues', el('button', {class: 'step next plan', 'aria-expanded': String(open), 'aria-controls': open ? 'inside' : null}, ...body('Later queues', steps, [null, icon('down')], `${steps.length} steps, planned`)));
-    node.onclick = () => { route.open = open ? null : id; draw(true); };
+  /* What did not start only completes the row of the cards. The last place of that row opens the rest. */
+  const phases = [...groups], ran = phases.findLastIndex(([, steps]) => !steps.every(s => s.kind.startsWith('next'))) + 1;
+  const room = route.columns - ran % route.columns, few = phases.length - ran > room ? Math.max(1, ran + room - 1) : phases.length;
+  const every = route.rest === campaign?.id, cards = phases.slice(0, every ? phases.length : few).map(phaseCard);
+  if (few < phases.length) {
+    const rest = phases.slice(few), count = rest.reduce((sum, [, steps]) => sum + steps.length, 0);
+    const node = keep('more steps', cardOf('button', {class: 'step more', 'aria-expanded': String(every), 'aria-controls': 'route', title: rest.map(([, [s]]) => s.phase).join('\n')},
+      icon('down'), every ? 'Show fewer steps' : `${fmt(count)} more steps`));
+    node.onclick = () => { route.rest = every ? null : campaign.id; draw(true); };
     cards.push(node);
-    if (open) inside = () => el('div', {class: 'inside', id: 'inside'}, el('h3', {}, 'Later queues'), el('div', {class: 'steps'}, ...later.map(phaseCard)));
   }
   $('route').replaceChildren(...cards, ...(inside ? [inside()] : []));
   if (focus) nodes.get(focus)?.focus();
@@ -647,36 +686,39 @@ const TRACKER = 'https://snagnever.github.io/macstudio-local-llm/campaigns.html'
 const shortOf = c => c?.name ?? c?.title ?? '';
 const inTracker = c => ({href: `${TRACKER}#q=${encodeURIComponent(`id:${c.id}`)}`, target: '_blank', rel: 'noopener noreferrer'});
 function needsOf(c) {  // what must happen before the campaign can run
-  const words = {user: 'Waits for a decision', scripts: 'Scripts not written', install: 'Needs an installation', campaign: `After ${c.after.join(' and ') || 'another campaign'}`};
-  const known = c.waiting_for.filter(w => w in words);
-  return el('span', {class: 'needs'}, ...(known.length ? known.map(w => el('i', {class: w === 'user' ? 'you' : null}, words[w])) : [el('i', {}, c.waiting_for.length ? 'Not ready' : 'Ready to run')]));
+  const has = word => c.waiting_for.includes(word), after = has('campaign') ? `after ${c.after.join(' and ') || 'another campaign'}` : '';
+  const needs = [has('user') && el('b', {}, 'a decision'), has('scripts') && 'scripts', has('install') && 'installation'].filter(Boolean);
+  if (!needs.length) return el('span', {class: 'needs'}, after ? upper(after) : c.waiting_for.length ? 'Not ready' : 'Ready to run');
+  return el('span', {class: 'needs'}, 'Needs ', ...[...needs, after].filter(Boolean).flatMap((word, i) => i ? [', ', word] : [word]));
 }
-const numbered = c => `${c.place == null ? '' : `${c.place}. `}${shortOf(c)}`;
+const placeOf = c => c.place == null ? icon('wait') : el('span', {class: 'place'}, String(c.place));
 let nextKey = null, listKey = null;
 function drawNext() {
   const next = clock.replay ? [] : (store.data.next ?? []).slice(0, 3), key = JSON.stringify(next);
   $('next').hidden = !next.length;
   if (nextKey === key) return;
   nextKey = key;
-  $('nexts').replaceChildren(...next.map(c => el('a', {class: 'next-one', title: c.title, ...inTracker(c)}, el('b', {}, numbered(c)),
-    c.next_step ? el('span', {class: 'step-of'}, c.next_step) : null, needsOf(c))));
+  $('nexts').replaceChildren(...next.map(c => cardOf('a', {class: 'step', title: [c.title, c.next_step].filter(Boolean).join('\n'), ...inTracker(c)}, placeOf(c), shortOf(c), ['out', 'Tracker'], null, needsOf(c))));
 }
+/* All the campaigns, one row for each. A row with recordings invites the person to watch them, also with no pointer on it. */
 function drawCampaigns() {
-  const {campaigns, next} = store.data, counts = campaigns.map(c => withData.get(c.id)?.size ?? 0), key = JSON.stringify([campaigns, next, counts]);
+  const {campaigns, next} = store.data, counts = campaigns.map(c => withData.get(c.id)?.size ?? 0), key = JSON.stringify([campaigns, next, counts, route.ready]);
   if (listKey === key) return;
   listKey = key;
-  const said = words => [el('p', {}, words)], full = c => c.name ? el('span', {}, c.title) : null;
-  const link = c => ({class: `camp${c.live ? ' live' : ''}`, href: `#campaign=${encodeURIComponent(c.id)}`});
+  const said = words => [el('p', {}, words)], recordings = n => `${fmt(n)} recording${n === 1 ? '' : 's'}`;
+  const row = (attributes, sign, name, what, ...end) => el('a', {title: what || null, ...attributes}, el('span', {class: 'sign', 'aria-hidden': 'true'}, sign), el('b', {}, name), el('span', {class: 'what'}, what ?? ''), ...end);
+  const campaignRow = c => {
+    const steps = [...withData.get(c.id) ?? []], n = steps.length, watch = c.live ? 'Watch live' : n ? `Watch ${recordings(n)}` : '';
+    const state = c.live ? n ? recordings(n) : '' : c.running ? 'Between two queues' : c.updated == null ? '' : date(c.updated);
+    return row({class: `row${c.live ? ' live' : ''}${watch || c.running || !route.ready ? '' : ' blank'}`, href: !c.running && n === 1 ? linkTo(c, {id: steps[0]}) : `#campaign=${encodeURIComponent(c.id)}`},
+      c.running ? sign(c.live ? 'light' : 'wait') : icon('right'), shortOf(c), c.name ? c.title : '',
+      el('span', {class: 'end'}, el('span', {}, state), watch ? el('span', {class: 'watch'}, icon('play'), watch) : route.ready && !c.running ? el('span', {class: 'no'}, 'No recording') : null));
+  };
   const now = campaigns.filter(c => c.running), old = campaigns.filter(c => !c.running);
-  $('list-now').replaceChildren(...(now.length ? now.map(c => el('a', link(c), el('span', {}, el('b', {}, shortOf(c)), full(c)),
-    el('span', {class: 'when'}, ...(c.live ? [sign('light'), 'Live'] : ['Between two queues'])))) : said('No campaign runs.')));
-  $('list-next').replaceChildren(...(next?.length ? next.map(c => el('a', {class: 'camp', title: c.title, ...inTracker(c)}, el('span', {}, el('b', {}, numbered(c)), c.next_step), needsOf(c)))
+  $('list-now').replaceChildren(...(now.length ? now.map(campaignRow) : said('No campaign runs.')));
+  $('list-next').replaceChildren(...(next?.length ? next.map(c => row({class: 'row next', ...inTracker(c)}, placeOf(c), shortOf(c), c.next_step, el('span', {class: 'end'}, el('span', {class: 'go', 'aria-hidden': 'true'}, icon('out'), el('span', {class: 'time'}, 'Tracker')), el('span', {class: 'rest'}, needsOf(c)))))
     : said(next ? 'No campaign waits.' : 'The list of the next campaigns is not here yet.')));
-  $('list-old').replaceChildren(...(old.length ? old.map(c => {
-    const count = withData.get(c.id)?.size ?? 0;
-    return el('a', link(c), el('span', {}, el('b', {}, shortOf(c)), full(c)),
-      el('span', {class: 'when'}, [route.ready ? count ? `${fmt(count)} recording${count === 1 ? '' : 's'}` : 'No recording' : '', c.updated == null ? '' : day(c.updated)].filter(Boolean).join(', ')));
-  }) : said('No finished campaign has a recording.')));
+  $('list-old').replaceChildren(...(old.length ? old.map(campaignRow) : said('No finished campaign has a recording.')));
   text($('leave'), campaigns.some(c => c.live) ? 'Back to live' : 'Back to the last campaign');
 }
 $('tracker').setAttribute('href', TRACKER);
@@ -704,18 +746,56 @@ function engineTitle(t) {
   return last ? `In the engine at the end of ${nameOf(campaign, last).full}` : 'In the engine now';
 }
 
-/* The lanes. One square is 1,024 tokens of the prompt. One dot is 1 token of the answer, or 10 or 100 when an answer is long. */
+/* The request of the question of the live text. The list has a request only when it is large, so before that the live text gives its reading. */
+function requestOf(live) {
+  const found = store.data.step.requests.find(r => r.start >= live.started - 1);
+  if (found || !live.read) return found;
+  const [done, prompt, cached] = live.read;
+  return {prompt, cached, start: live.started, end: null, phases: [[live.started, 'read']], points: [[live.started, done, 0]]};
+}
+/* Its tokens of thinking and of the answer: null while the list does not have it. */
+function tokensOf(live) {
+  const request = requestOf(live);
+  if (request?.id == null) return null;
+  const all = at(request, clock.t)[2], thought = thinkingOf(request, clock.t);
+  return [Math.min(all, thought), Math.max(0, all - thought)];
+}
+const nameOfQuestion = number => { const name = store.data.step.questions.find(q => q.question === number)?.name; return name ? `${number}. ${name}` : `Question ${number}`; };
+
+/* The drawing of a request. A square is 1,024 tokens of the prompt, or fewer when all the prompts are small. A dot is 1 token of
+   the answer, or more when an answer is long. The dots of the thinking are open. They fill a strip of a fixed height from the left, column by
+   column, so the page below does not move, and a line marks the median answer. A recording has room for the longest answer of its
+   step, so its dots keep their size. The live strip has room for the median answer, or for the answer of now when it is longer: when a
+   dot becomes more tokens, the strip gets narrower slowly. */
+const SQUARES = [64, 128, 256, 512], DOTS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000], DOT = 5;
+const LIVE_DOTS = [1, 2, 3, 4, 5, 8, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, ...DOTS.filter(n => n > 150)];  // small steps: the dots of now come as fast as they can
+const LANE = {read: ['light', 'Reading'], write: ['light', 'Writing'], wait: ['wait', 'Waiting'], done: ['right', 'Finished'], free: ['wait', 'Free']};
+const middle = values => { const v = [...values].sort((a, b) => a - b), n = v.length; return n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2; };
+/* The median answer until this time: of the test, or of the requests that ended when the step has no test. Fewer than three answers have none. */
+function medianAt(t) {
+  const test = testAt(t);
+  const sizes = test ? test.rows.map(r => r.output).filter(n => n != null) : store.data.step.requests.filter(r => r.end != null && r.end <= t).map(r => r.points.at(-1)[2]);
+  return sizes.length < 3 ? null : {tokens: middle(sizes), of: test ? 'test' : 'step'};
+}
+const strip = {key: null, unit: 1, at: 0, moving: false};  // unit: the tokens of one dot on the screen, which goes to its new value in half a second
+function moveStrip(unit) {
+  const {data} = store, key = `${clock.replay}/${data.campaign?.id}/${data.step.id}`, now = performance.now() / 1000, part = 1 - Math.exp(-9 * Math.min(.1, now - strip.at));
+  strip.unit = strip.key !== key || still() ? unit : strip.unit * (unit / strip.unit) ** part;
+  if (Math.abs(strip.unit / unit - 1) < .004) strip.unit = unit;
+  Object.assign(strip, {key, at: now, moving: strip.unit !== unit});
+}
 const css = {};
 function colors() {
   const style = getComputedStyle(document.documentElement);
-  for (const k of ['read', 'write', 'cache', 'empty']) css[k] = style.getPropertyValue(`--${k}`).trim();
+  for (const k of ['read', 'write', 'empty', 'ink']) css[k] = style.getPropertyValue(`--${k}`).trim();
 }
 const laneNodes = [];
 function laneNode(i) {
   while (laneNodes.length <= i) {
-    const b = el('b'), s = el('span'), c = el('canvas', {'aria-hidden': 'true'}), node = el('div', {class: 'lane'}, el('header', {}, b, s), c);
+    const s = el('span', {class: 'sign', 'aria-hidden': 'true'}), b = el('b'), reads = el('span'), out = el('span', {class: 'out'}), c = el('canvas', {'aria-hidden': 'true'}), space = el('i'), m = el('span'), mark = el('p', {class: 'mark'}, space, m);
+    const node = el('div', {class: 'lane'}, el('header', {}, s, b, reads, out), c, mark);
     $('lanes').append(node);
-    laneNodes.push({node, b, s, c});
+    laneNodes.push({node, s, b, reads, out, c, space, m, mark});
   }
   return laneNodes[i];
 }
@@ -727,57 +807,70 @@ function thinkingOf(r, t) {
   const until = thoughts.get(key);
   return until == null ? 0 : until === Infinity ? Infinity : at(r, Math.min(t, until))[2];
 }
-function drawLane(L, r, t, most) {
+function drawLane(L, r, t, most, last) {
+  const [, done, written] = r ? at(r, t) : [0, 0, 0], phase = r ? phaseAt(r, t) : 'free', cached = Math.min(r?.cached ?? 0, done);
   const w = L.c.clientWidth, dpr = devicePixelRatio || 1, wide = w > 700, cols = wide ? 64 : 32, gap = wide ? 3 : 2;
-  const cw = (w - gap * (cols - 1)) / cols, ch = Math.min(cw, 14), cells = Math.ceil(most.prompt / 1024);
-  const gridH = Math.ceil(cells / cols) * (ch + gap), dp = 5, dc = Math.floor(w / dp), h = gridH + 10 + Math.ceil(most.answer / most.dot / dc) * dp;
+  const cw = (w - gap * (cols - 1)) / cols, ch = Math.min(cw, 14), cells = Math.ceil(most.prompt / most.square);
+  const gridH = Math.ceil(cells / cols) * (ch + gap), {rows, columns, median} = most, top = gridH + 8, h = top + rows * DOT + 3;
   if (L.c.width !== Math.round(w * dpr) || L.c.height !== Math.round(h * dpr)) {
     L.c.width = Math.round(w * dpr); L.c.height = Math.round(h * dpr); L.c.style.height = `${h}px`;
   }
   const g = L.c.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  const [, done, generated] = r ? at(r, t) : [0, 0, 0], phase = r ? phaseAt(r, t) : '', cached = r?.cached ?? 0;
-  for (let i = 0, n = r ? Math.ceil(r.prompt / 1024) : cells; i < n; i++) {
-    const x = (i % cols) * (cw + gap), y = Math.floor(i / cols) * (ch + gap), from = i * 1024;
-    const size = r ? Math.min(1024, r.prompt - from) : 1024, f = Math.min(1, Math.max(0, (done - from) / size));
+  for (let i = 0, n = r ? Math.ceil(r.prompt / most.square) : cells; i < n; i++) {
+    const x = (i % cols) * (cw + gap), y = Math.floor(i / cols) * (ch + gap), from = i * most.square;
+    const size = r ? Math.min(most.square, r.prompt - from) : most.square, f = Math.min(1, Math.max(0, (done - from) / size));
     g.globalAlpha = r ? 1 : .55; g.fillStyle = css.empty; g.fillRect(x, y, cw, ch); g.globalAlpha = 1;
     if (f <= 0) continue;
-    g.fillStyle = from + size / 2 <= cached ? css.cache : css.read; g.fillRect(x, y, cw * f, ch);
+    g.fillStyle = css.read; g.globalAlpha = from + size / 2 <= cached ? .4 : 1; g.fillRect(x, y, cw * f, ch); g.globalAlpha = 1;
     if (f < 1 && phase === 'read' && !still()) {
       g.globalAlpha = .35 + .35 * Math.sin(performance.now() / 160); g.strokeStyle = css.read; g.lineWidth = 2; g.strokeRect(x - 1, y - 1, cw + 2, ch + 2); g.globalAlpha = 1;
     }
   }
   const thinks = r ? thinkingOf(r, t) : 0;
+  g.globalAlpha = .5; g.fillStyle = css.empty; g.fillRect(0, top, columns * DOT, rows * DOT); g.globalAlpha = 1;
   g.fillStyle = g.strokeStyle = css.write; g.lineWidth = 1;
-  for (let i = 0, k = Math.floor(generated / most.dot); i < k; i++) {
-    const fresh = phase === 'write' && !still() && k - i < 14;
-    g.beginPath(); g.arc((i % dc) * dp + 2, gridH + 10 + Math.floor(i / dc) * dp + 2, fresh ? 2.6 : 1.7, 0, 7);
-    if ((i + 1) * most.dot <= thinks) g.stroke(); else g.fill();
+  const size = strip.unit;
+  for (let i = 0, k = Math.min(rows * columns, Math.floor(written / size)); i < k; i++) {
+    const fresh = phase === 'write' && !still() && k - i < 14;  // the front of the answer
+    g.beginPath(); g.arc(Math.floor(i / rows) * DOT + 2.5, top + (i % rows) * DOT + 2.5, fresh ? 2.6 : 1.7, 0, 7);
+    if ((i + 1) * size <= thinks) g.stroke(); else g.fill();
   }
-  L.node.classList.toggle('done', !r || phase === 'done');
-  text(L.b, r ? {read: 'Reading the prompt', write: thinks && thinks >= generated ? 'Thinking' : 'Writing the answer', wait: 'Waiting for its turn', done: 'Finished'}[phase] : 'Free');
-  text(L.s, !r ? 'No request here yet' : `Request ${r.id}: ${fmt(done)} of ${fmt(r.prompt)} prompt tokens`
-    + (cached >= 1024 && done >= 1024 ? `, ${fmt(Math.min(cached, done))} from the cache` : '') + (generated >= 1 ? `; ${fmt(Math.floor(generated))} written` : ''));
+  const x = median ? Math.min(columns * DOT - 2, median.tokens / size / rows * DOT) : 0;
+  if (median) { g.fillStyle = css.ink; g.fillRect(x, top - 3, 2, rows * DOT + 6); }
+  const times = median && written >= 2 * median.tokens ? `${fmt(written / median.tokens)} times the median` : '';
+  L.mark.hidden = !median || !last;  // the words are below the last lane only: each lane has the same median
+  if (!L.mark.hidden) { L.space.style.width = `${Math.round(x)}px`; text(L.m, `Median of this ${median.of}: ${fmt(median.tokens)} tokens${most.alone && times ? `. This answer has ${times}.` : ''}`); }
+  if (L.phase !== phase) {
+    L.phase = phase;
+    L.node.setAttribute('class', `lane ${phase}`); L.s.replaceChildren(sign(LANE[phase][0])); text(L.b, LANE[phase][1]);
+  }
+  text(L.reads, !r ? '' : done < r.prompt - 20 ? `${fmt(done)} of ${fmt(r.prompt)} tokens` : `${fmt(r.prompt)} tokens read`);
+  text(L.out, [written >= 1 && `${fmt(Math.floor(written))} tokens written`, times, cached >= 1024 && `${fmt(cached)} from the cache`].filter(Boolean).join(', '));
 }
 function drawLanes(t, lanes) {
-  const {requests, engine, short_requests, more_requests} = store.data.step;
+  const {requests, engine, short_requests, more_requests, live} = store.data.step, talks = !$('talk').hidden;
   $('work').hidden = !engine && !requests.length;
-  $('engine').hidden = $('work').hidden && $('talk').hidden;
-  if ($('work').hidden) return;
-  const count = Math.max(0, ...requests.map(r => r.lane + 1));
-  const most = {prompt: Math.max(1024, ...requests.map(r => r.prompt)), answer: 200 * Math.ceil(Math.max(200, ...requests.map(r => r.points.at(-1)[2])) / 200)};
-  most.dot = [1, 10, 100].find(n => most.answer <= 5000 * n) ?? 1000;
+  $('engine').hidden = $('work').hidden && !talks;
+  if ($('work').hidden || talk.held) return;  // the drawing stops with the text that a person reads
+  if (talks && live) lanes = [requestOf(live)];  // the live text and the drawing are of one question
+  const count = talks ? 1 : Math.max(0, ...requests.map(r => r.lane + 1)), all = [...requests, ...lanes.filter(Boolean)];
+  const most = {prompt: Math.max(64, ...all.map(r => r.prompt))};
+  most.square = SQUARES.find(n => most.prompt <= 64 * n) ?? 1024;
+  for (let i = 0; i < Math.max(count, laneNodes.length); i++) laneNode(i).node.hidden = i >= count;
+  const w = count ? laneNodes[0].c.clientWidth : 0, median = medianAt(t);
+  Object.assign(most, {median, alone: talks, rows: 4, columns: Math.max(1, Math.floor(w / DOT))});  // alone: the drawing has no title of its own
+  const longest = Math.max(200, median?.tokens ?? 0, ...(clock.replay ? requests.map(r => r.points.at(-1)[2]) : lanes.filter(Boolean).map(r => at(r, t)[2])));
+  most.dot = (clock.replay ? DOTS : LIVE_DOTS).find(n => longest <= most.rows * most.columns * n) ?? 10000;
+  moveStrip(most.dot);
   const tokens = `${fmt(most.dot)} token${most.dot > 1 ? 's' : ''}`;
-  $('thought').hidden = !thoughts.size;
-  text($('ring'), `${tokens} of the thinking`); text($('dot'), `${tokens} of the answer`);
-  for (let i = 0; i < Math.max(count, laneNodes.length); i++) {
-    laneNode(i).node.hidden = i >= count;
-    if (i < count) drawLane(laneNodes[i], lanes[i], t, most);
-  }
+  $('thought').hidden = !thoughts.size; $('reused').hidden = !lanes.some(r => r && Math.min(r.cached, at(r, t)[1]) >= most.square / 2);
+  text($('square'), `${fmt(most.square)} tokens of the prompt`); text($('ring'), `${tokens} of the thinking`); text($('dot'), `${tokens} of the answer`);
+  for (let i = 0; i < count; i++) drawLane(laneNodes[i], lanes[i], t, most, i === count - 1);
   const notes = [];
   if (!count) notes.push('No request to draw yet.');
-  if (more_requests) notes.push(`${more_requests} more large request${more_requests > 1 ? 's' : ''} in the engine: the page draws four.`);
-  if (short_requests) notes.push(`${fmt(short_requests)} short request${short_requests > 1 ? 's' : ''} also finished in this step. They are too small to draw.`);
+  if (more_requests && !talks) notes.push(`${more_requests} more large request${more_requests > 1 ? 's' : ''} in the engine: the page draws four.`);
+  if (short_requests && !talks) notes.push(`${fmt(short_requests)} short request${short_requests > 1 ? 's' : ''} also finished in this step. They are too small to draw.`);
   text($('short'), notes.join(' '));
 }
 
@@ -857,7 +950,7 @@ function drawTables(t) {
 /* The questions of a quality test. A row stays the same node, so an open question stays open when an answer comes. */
 const CODE = ['humaneval', 'livecodebench'];
 const rows = {key: null, nodes: new Map(), wrong: false};
-const ICON = {down: 'M4 6l4 4 4-4', play: 'M5 3.5v9l7-4.5z', right: 'M3 8.6l3.3 3.3L13 4.6', wrong: 'M4 4l8 8M12 4l-8 8', open: 'M4 8h8', failed: 'M8 3v6M8 12.6v.01', wait: 'M8 3.5a4.5 4.5 0 1 0 .01 0z',
+const ICON = {down: 'M4 6l4 4 4-4', play: 'M5 3.5v9l7-4.5z', right: 'M3 8.6l3.3 3.3L13 4.6', wrong: 'M4 4l8 8M12 4l-8 8', open: 'M4 8h8', failed: 'M8 3v6M8 12.6v.01', wait: 'M8 3.5a4.5 4.5 0 1 0 .01 0z', out: 'M6 3.5H3.5v9h9V10M9 3.5h3.5V7M12.2 3.8L7.5 8.5',
   eye: 'M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8zM8 6.2a1.8 1.8 0 1 0 .01 0z'};
 function icon(state) {
   if (state === 'now') return el('i', {class: 'led'});
@@ -985,12 +1078,12 @@ function draw(force) {
   if (!data) return;
   if (index) { drawCampaigns(); document.title = 'Campaigns | Rig live'; return; }
   const step = data.step, lanes = step ? onLanes(t) : [];
-  const second = Math.floor(clock.replay ? t : clock.now()), same = !force && drawn.t === t && drawn.revision === revision;
+  const second = Math.floor(clock.replay ? t : clock.now()), same = !force && !strip.moving && drawn.t === t && drawn.revision === revision;
   if (same && drawn.second === second) return;
   const [title, sub] = words(t, lanes);
   $('mode').classList.toggle('quiet', data.situation?.key === 'no_data');
   if (!document.body.classList.contains('lost')) { text($('say'), title); text($('sub'), sub); document.title = `${title} | Rig live`; }
-  text($('when'), engineTitle(t));
+  text($('when'), engineTitle(t)); $('when').hidden = !$('talk').hidden;
   if (same) { drawn.second = second; return; }
   const count = step ? step.speed.findLastIndex(p => p[0] <= t) + step.memory.findLastIndex(p => p[0] <= t) : 0;
   const seen = step ? step.records.filter(r => r.t == null || r.t <= t).length : 0;
@@ -1127,11 +1220,12 @@ async function look() {
 }
 addEventListener('hashchange', go);
 addEventListener('resize', () => draw(true));
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); draw(true); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { listen(); look(); } });
 setInterval(listen, 5000);
 setInterval(look, LOOK_MS);
-$('talk-hold').onclick = talk.toggle;
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); draw(true); });
+$('talk-hold').onclick = talk.toggle; $('talk-open').onclick = talk.expand; $('talk-all').onclick = talk.whole;
+$('talk-open').prepend(icon('down'));
 setSpeed(30); colors(); go(); schedule();
 </script>
 </body>

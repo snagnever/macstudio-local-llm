@@ -12,6 +12,7 @@ usage: server.py [--host ADDRESS] [--port N] [--hosts FILE] [--visitors-port N] 
 
 GET /                                     the page
 GET /format.js, /talk.js, /temml.min.js   its other scripts
+GET /atkinson-next.woff2, /atkinson-mono.woff2  its fonts
 GET /api/events[?campaign=ID]             server-sent events: a snapshot, then an update for each change or alive
 GET /api/steps                            the steps that have data
 GET /api/state?campaign=ID                the campaign and its steps now, for a page that shows a recording
@@ -51,6 +52,7 @@ from catalog import SITE, Catalog
 HERE = Path(__file__).resolve().parent
 NAMES = {"mac-studio", "macstudio.local", "localhost"}
 SCRIPTS = {"/format.js", "/talk.js", "/temml.min.js"}
+FONTS = {"/atkinson-next.woff2", "/atkinson-mono.woff2"}
 POLL_S = 1.0
 WAKE_S = 5.0   # how often a quiet connection looks if its browser is gone
 ALIVE_S = 15.0
@@ -181,8 +183,8 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args) -> None:
         pass
 
-    def answer(self, status: int, body: str, kind: str = "text/plain; charset=utf-8", **headers) -> None:
-        data = body.encode()
+    def answer(self, status: int, body: "str | bytes", kind: str = "text/plain; charset=utf-8", **headers) -> None:
+        data = body if isinstance(body, bytes) else body.encode()
         self.head(status, kind, {"Content-Length": str(len(data)), **headers})
         if self.command != "HEAD":
             self.wfile.write(data)
@@ -209,6 +211,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer(403, "This page needs a link with a key. Ask the person who runs it for a new one.\n")
         if url.path in SCRIPTS:
             return self.script(url.path[1:])
+        if url.path in FONTS:  # a font changes only with an update of the service, so the browser keeps it for a day
+            return self.answer(200, (HERE / url.path[1:]).read_bytes(), "font/woff2", **{"Cache-Control": "max-age=86400"})
         route = {"/": self.page, "/health": self.health, "/api/events": self.events, "/api/steps": self.steps,
                  "/api/state": self.state, "/api/replay": self.replay, "/api/question": self.question}.get(url.path)
         if not route:
@@ -244,7 +248,7 @@ class Handler(BaseHTTPRequestHandler):
                           for code in re.findall(r"<script>(.*?)</script>", text, re.S))
         self.answer(200, text, "text/html; charset=utf-8", **{
             "Referrer-Policy": "no-referrer",
-            "Content-Security-Policy": f"default-src 'none'; script-src 'self' {hashes}; style-src 'unsafe-inline'; img-src data:; "
+            "Content-Security-Policy": f"default-src 'none'; script-src 'self' {hashes}; style-src 'unsafe-inline'; img-src data:; font-src 'self'; "
                                        "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"})
 
     def script(self, name: str) -> None:

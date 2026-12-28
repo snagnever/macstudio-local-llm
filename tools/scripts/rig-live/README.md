@@ -13,35 +13,38 @@ opened there shows a warning and does not animate, but the browser still draws i
 
 - **Now:** the page opens the campaign that runs. Between two steps, the line below the title names the next step.
 - **"All campaigns"**, at the top right, opens a list with three groups: the campaign that runs, the campaigns that wait, and the
-  finished ones with the number of their recordings. A click on a campaign that waits opens it in the campaign tracker.
-- **"Next campaigns"**, below the live campaign, has the first three that wait: the name, the next step and what is missing. The numbers are
-  the order of the list `next` in [`bench/backlog.yaml`](../../../bench/backlog.yaml). A campaign with no number is not in that list.
-  See [Where the next campaigns come from](#where-the-next-campaigns-come-from).
-- **The band at the top** stays on the screen and has the short name of the campaign (`short_title` in `campaign.yaml`). It is green for "Live"
+  finished ones. "Watch 3 recordings" marks a campaign that has recordings, and a click opens it. When there is only one recording, the
+  click plays it. A campaign with a gray name and "No recording" has nothing to watch. A click on a campaign that waits opens it in the
+  campaign tracker.
+- **"Next campaigns"**, below the live campaign, has the first three that wait: the name and what is missing. The next step is in the title of
+  the card and in "All campaigns". The numbers are the order of the list `next` in [`bench/backlog.yaml`](../../../bench/backlog.yaml). A
+  campaign with a gray circle is not in that list. See [Where the next campaigns come from](#where-the-next-campaigns-come-from).
+- **The band at the top** stays on the screen and has the short name of the campaign (`short_title` in `campaign.yaml`). It is blue for "Live"
   and dark for "Recording of <date>". When nothing runs, or the data stops, it is plain. "Go to live" shows only when a campaign runs.
-- **The colors:** green is what goes well: the live step, a step that ended with no error and a right answer. Red is wrong or failed.
-  Orange is only what the model writes now.
-- **The mark beside the name of a card** says where you are. A green light is the step that runs. An eye is the step that the page shows
-  when it is not the live one: a recording, or the last step when nothing runs. The card that the page shows also has a line around it.
-- **The bar of a step** shows its result. In a quality test, green is the share of right answers, red is wrong or failed, gray has no
-  grade, and the empty part has no answer yet. In a recording, it has only the answers until that time. Another step has a green bar when it
-  ended, and a red one when it failed. A slow green light goes over the empty part of the live bar. It is the only movement on a card. The
-  last line of the card has the same numbers.
-- **The cards of the steps** are in the order of the queue: a name, a bar and a line with the state. A card with a border and
-  underlined words opens something. It gets a dark line and a shadow under the pointer. A phase with more than one step is
-  one card, with a part of the bar for each step and an arrow. A click on it shows its steps below the cards, to choose one.
+- **The colors:** steel blue is the live step and a right answer. Graphite (almost white in the dark theme) is a miss in the bar of a card.
+  Red is a wrong answer in the list of the questions, and a failed step in the list of the recordings. Orange is only what the model writes now.
+- **The cards of the steps** are in the order of the queue. Each one has a sign, a name and, for a quality test, a bar with its two numbers.
+  The pointer or the keyboard focus shows what a click opens: the play sign and the duration, or the arrow and the number of steps. A touch
+  screen always shows the play sign or the arrow, with no duration. The title of a card has the state and the numbers in words.
 
-  | Line of the card | Meaning | A click |
-  |---|---|---|
-  | green "Live" and the progress | the step that runs | goes back to live, during a recording |
-  | play sign, "Recording" and the duration | a finished step whose data is on the rig | opens the recording |
-  | "7 recordings" and an arrow | a phase with more than one step | shows its steps |
-  | "You are watching". In a phase with more steps, a line is around its part of the bar | the recording on the page | nothing |
-  | "No recording" | a finished step with no data on the rig | nothing |
-  | "In the queue" and a dashed bar | a step that waits. "Not started" when the campaign does not run | nothing |
-  | "Planned" and a paler dashed bar | a step of a queue file that did not start. It can change, or never run | nothing |
-  | "Later queues" and an arrow | the planned phases after the first two, when there are more than three | shows them |
+  | Sign of the card | Meaning |
+  |---|---|
+  | check | the step ended with no error |
+  | cross and "Failed" or "Stopped" | the step failed or was interrupted |
+  | blue light | the step that runs. With no bar, its progress is at the right |
+  | eye and a gray card | what the page shows when it is not the live step: a recording, or the last step when nothing runs |
+  | gray circle and a gray name | the step did not start. The title says "In the queue", or "Planned" for a step of a queue file that did not start: it can change, or never run |
+  | arrow and "9 more steps" | the steps that did not start and do not fit in the row |
 
+- **The steps that did not start** only complete the last row of the cards. "9 more steps", in the last place of that row, shows all of them, and
+  "Show fewer steps" hides them again. On a phone, a row has one card, so only "9 more steps" shows.
+- **The bar of a quality test** is between the right answers, in blue, and the misses, in graphite. When the test ended, a miss is a wrong
+  answer or a question with no answer, so the bar is full; the title of the card has the two counts. While the test runs, was
+  interrupted or plays as a recording, a miss is only a wrong answer, and the part with no answer stays empty. An answer with no grade is a
+  gray part and is in no number. A slow light goes over the empty part of the live bar. It is the only movement on a card.
+- **A phase with more than one step** is one card, with the sum of their questions. A click on it shows its steps below the cards, to choose
+  one. Its last step gives the sign, and "1 failed" says how many steps failed. In a step with measurements, it says how many of them failed.
+- **A click** on a card with a recording opens it. During a recording, a click on the live card goes back to live.
 - **"Live and recordings"**, below the charts, is a list of only what a click can open: the live step, then the recordings with their date,
   the newest first.
 - **Recording:** it plays at 10, 30 or 120 times the real speed. During a recording, the page asks for the state of the campaign each
@@ -52,13 +55,25 @@ opened there shows a warning and does not animate, but the browser still draws i
   its result, tokens and time. For a coding problem the list has the name and the level of the problem. Open a question to read it,
   the answer and the grade. The test does not save the thinking.
 - **Live text:** when the campaign asks for it (`with_server.py --live-text`), the page shows the question of now, the thinking and
-  the answer while the model writes them, about 2 s late. The part of the question that the model has read gets a blue mark, and new
-  thinking is orange and turns gray. "Pause to read" stops the text and opens all of it, and "Follow again" goes back to now. A page that opens in
-  the middle of a question gets the last 20,000 characters. With Splash, an open dot is a token of the thinking and a full dot is
-  a token of the answer. A recording has no live text.
-- **The light beside "Live":** a green ring leaves it while the campaign runs and new data comes. It is gray and does not move when the
+  the answer while the model writes them, about 2 s late. One line has the three stages with their tokens: Read, Thinking and Answer. An
+  engine with no progress for each request gives characters in place of tokens. At first, only the last three lines of the text show.
+  - A click on the line of the question expands it: the question is beside the text, and "Show all of the question" opens a long one.
+  - "Pause to read" stops the text and the drawing, and opens all of the text. It works with the text expanded or not. "Follow again" goes back
+    to now. The button shows with the pointer or the keyboard focus, and always on a touch screen.
+  - The part of the question that the model has read gets a blue mark. New words come in one after the other: they appear slowly in orange and
+    then get the color of the text.
+  - A page that opens in the middle of a question gets the last 20,000 characters. A recording has no live text.
+- **The squares and the dots** are the tokens of a request. A blue square is a part of the prompt that the model has read, a pale one came from
+  the cache, and a gray one is not read yet. A dot is what the model writes: open for the thinking, full for the answer. Below the drawing, the
+  page says how many tokens one square and one dot are: 64 to 1,024 for a square and 1 to 5,000 for a dot. The largest prompt of the step gives the size of a square. The
+  thinking has its own dots only when the page had the live text of the request. With the live text, the drawing is only of the question of now.
+  The dots fill a strip of a fixed height from the left. In a recording, it has room for the longest answer of the
+  step. Live, it has room for the median answer, so an answer of the usual length fills most of it. When the live answer is longer, a
+  dot becomes more tokens and the strip gets narrower slowly. After three answers, a black line marks the median answer of the test so far. In
+  a step with no test, it is the median of the drawn requests that ended. The page says when the answer of now has two times the median or more.
+- **The light beside "Live":** a blue ring leaves it while the campaign runs and new data comes. It is gray and does not move when the
   connection is lost or the samples stop. The light and the bars do not move when the system of the reader asks for less motion, nor on the Mac Studio.
-- **State of a question:** a green check is a right answer, a red cross is a wrong one, and a light that blinks is the question that the
+- **State of a question:** a blue check is a right answer, a red cross is a wrong one, and a light that blinks is the question that the
   model answers now. The other states have a word at the right of the row. The light does not blink when the system of the reader
   asks for less motion, nor on the Mac Studio. "Wrong" above the list shows only the wrong answers and the answers that failed.
 - **Format of a question:** the page draws the formulas, the markdown and the colors of Python code, and marks the option that the
@@ -166,6 +181,9 @@ speed.
 | `talk.js` | shows the live text: the question, the thinking and the answer while they come |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |
+| `atkinson-next.woff2` | Atkinson Hyperlegible Next, all weights: the words of the page. 48 KB. SHA-256 `6462d06f6f73d6fa7cef0e0a1cfef88c4028bdb67676723bf475c3465581ba76` |
+| `atkinson-mono.woff2` | Atkinson Hyperlegible Mono, all weights: the thinking of the model and code. 26 KB. SHA-256 `e86e7d6d0115ed67a0d33bb44e8d365c138e571787c63409595fc0d967643f49` |
+| `atkinson-next.LICENSE`, `atkinson-mono.LICENSE` | the SIL Open Font License of each font |
 | `run-live.sh` | starts the service; `launchd` runs it |
 | `share.py` | makes and removes the links of the visitors, and turns the Funnel on and off |
 | `install.sh` | installs, updates and stops the service |
@@ -179,12 +197,27 @@ text as text. Temml makes its nodes in the same way, and it refuses links, pictu
 
 To update Temml, copy `dist/temml.min.js` and `LICENSE` from the npm package, and write the version and the SHA-256 in the table above. A test compares it.
 
+## Fonts
+
+The page has two fonts, and the service gives them: the page takes nothing from another server. Each number has the same width
+(`tabular-nums`), so a count that changes does not move the words after it. With this setting the zero of Atkinson Hyperlegible Next has
+a slash, and the page asks the Mono for the same zero.
+
+The files come from [google/fonts](https://github.com/google/fonts), `ofl/atkinsonhyperlegiblenext/AtkinsonHyperlegibleNext[wght].ttf`
+(commit `afbb27a87bc4`) and `ofl/atkinsonhyperlegiblemono/AtkinsonHyperlegibleMono[wght].ttf` (commit `3a0be2fdd325`). fontTools 4.69.1
+wrote each one as WOFF2 (`TTFont(source)`, `flavor = "woff2"`, `save`), with no change of the glyphs. The fonts have Latin letters only:
+the browser draws a Greek letter or an arrow with a font of the system.
+
+To update a font, write the new file in the same way, copy its `OFL.txt` to the `.LICENSE` file, and write the SHA-256 in the table
+above. A test compares it.
+
 ## Format of the data
 
 | Address | Answer |
 |---|---|
 | `/` | the page |
 | `/format.js`, `/talk.js`, `/temml.min.js` | its other scripts |
+| `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
 | `/api/steps` | the campaigns, and their steps that have data |

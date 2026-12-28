@@ -1,4 +1,5 @@
 """The HTTP side of the live page, with a real server on a free port."""
+import hashlib
 import http.client
 import json
 import os
@@ -84,7 +85,8 @@ def test_health_and_the_page(port):
     assert response.status == 200 and response.headers["Content-Type"].startswith("text/html") and "<!doctype html>" in body
 
 
-@pytest.mark.parametrize("path", ["/x", "/../server.py", "/%2e%2e/server.py", "/server.py", "/index.html", "/api", "/temml.LICENSE", "/x/format.js"])
+@pytest.mark.parametrize("path", ["/x", "/../server.py", "/%2e%2e/server.py", "/server.py", "/index.html", "/api", "/temml.LICENSE", "/atkinson-next.LICENSE", "/x/format.js",
+                                  "/x/atkinson-next.woff2"])
 def test_another_path_is_not_found(port, path):
     assert ask(port, path)[0].status == 404
 
@@ -117,6 +119,30 @@ def test_the_scripts_of_the_page(port):
         assert response.status == 200 and response.headers["Content-Type"] == "text/javascript; charset=utf-8"
         assert body == (LIVE / name).read_text(encoding="utf-8")
     assert re.search(r"script-src 'self' 'sha256-", ask(port, "/")[0].headers["Content-Security-Policy"])
+
+
+def test_the_fonts_of_the_page(port):
+    for name in ("atkinson-next.woff2", "atkinson-mono.woff2"):
+        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        connection.request("GET", f"/{name}", headers={"Host": "localhost:4003"})
+        response = connection.getresponse()
+        body = response.read()
+        assert response.status == 200 and response.headers["Content-Type"] == "font/woff2"
+        assert body == (LIVE / name).read_bytes() and body[:4] == b"wOF2"
+        assert response.headers["Cache-Control"] == "max-age=86400" and response.headers["X-Content-Type-Options"] == "nosniff"
+    assert "font-src 'self'" in ask(port, "/")[0].headers["Content-Security-Policy"]
+
+
+def test_the_fonts_are_the_files_that_the_readme_records():
+    readme = (LIVE / "README.md").read_text(encoding="utf-8")
+    for path in sorted(server.FONTS):
+        recorded = re.search(r"`%s` \| .*?SHA-256 `([0-9a-f]{64})`" % re.escape(path[1:]), readme)
+        assert recorded and hashlib.sha256((LIVE / path[1:]).read_bytes()).hexdigest() == recorded[1], path
+
+
+def test_the_page_asks_only_for_the_fonts_that_the_service_has():
+    asked = set(re.findall(r"url\((/[\w.-]+\.woff2)\)", (LIVE / "index.html").read_text(encoding="utf-8")))
+    assert asked and asked == server.FONTS
 
 
 def test_a_new_sample_reaches_the_browser(port, campaign):
