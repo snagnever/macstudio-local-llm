@@ -67,10 +67,10 @@ O `q8h` é o contraste: ele já fica 7 questões abaixo do driver no LiveCodeBen
 | etapa | conteúdo | fila | tempo |
 |---|---|---|---:|
 | 0 | versões, licenças, amostra fixa, scripts, testes | — | feito em 27/12 |
-| 1a | tool-eval-bench `--short` (15 cenários) nos dois braços | `queue-1-pilot.txt` | mede o tempo da 1b |
-| 1b | `--hardmode` (112 cenários), rodada 1 dos dois braços | `queue-2-first-round.txt` | definido pela 1a |
+| 1a | tool-eval-bench `--short` (15 cenários) nos dois braços | `queue-1-pilot.txt` | feito em 27/12: 54 s e 34 s |
+| 1b | `--hardmode` (112 cenários), rodada 1 dos dois braços | `queue-2-first-round.txt` | previsto: 7 min e 4 min |
 | 2a | `lcb-hard`: 100 problemas, rodada 1 do driver | `queue-2-first-round.txt` | cerca de 10 h |
-| 1c | `--hardmode`, rodada 2 dos dois braços | `queue-3-tool-eval.txt` | definido pela 1a |
+| 1c | `--hardmode`, rodada 2 dos dois braços | `queue-3-tool-eval.txt` | previsto: 7 min e 4 min |
 | 2b | `lcb-hard`: 100 problemas no Qwen4 e a rodada 2 do driver | `queue-4-lcb.txt` | cerca de 6 h a 8 h e 10 h |
 | 3a | DeepSWE: as soluções de referência de 3 tarefas, sem modelo | `queue-5-deepswe.txt` | mede imagens e correção |
 | 3b | DeepSWE: o driver nas mesmas 3 tarefas, limite de 3 h cada | `queue-6-deepswe-model.txt` | até 9 h |
@@ -81,6 +81,20 @@ O `q8h` é o contraste: ele já fica 7 questões abaixo do driver no LiveCodeBen
 - **Amostra do `lcb-hard`:** 100 problemas sorteados uma vez com a semente do `bench2.py`. A lista de ids fica num arquivo do repositório. Todo modelo futuro usa a mesma lista.
 - **Erros do avaliador:** ler à mão todo item que os dois braços erram, contra o enunciado, antes de olhar a nota final. `decide.py --to-read` dá a lista, e `results/invalid-items.json` guarda a leitura. Sem ela, o `decide.py` não decide. Um teste inválido sai da lista para todos os braços.
 - **Registro:** cada linha tem `wall_start`, `wall_end`, `prompt_tokens`, `completion_tokens`, effort e versão do benchmark.
+
+### Resultado da 1a e previsão da 1b
+
+A fila 1 rodou em 27/12, sem erro e sem linha repetida. Os tempos são a soma dos cenários, sem a carga do modelo.
+
+| | Flash-Next Swift 1.5, effort `xhigh` | Qwen4-35B-A3B base Q8, effort `high` |
+|---|---:|---:|
+| Pontos em 15 cenários | 28 de 30 | 29 de 30 |
+| Tempo dos 15 cenários | 54 s | 34 s |
+| Tempo médio por cenário | 3,6 s | 2,2 s |
+| Previsão para 112 cenários | 0,11 h (7 min) | 0,07 h (4 min) |
+| Pico de wired | 76,6 GB | 44,9 GB |
+
+As duas previsões ficam abaixo de 8 h, então a fila 2 pode rodar. A previsão supõe que os 43 cenários do Hard Mode levam o mesmo tempo que os 15 do piloto. Eles podem levar mais.
 
 ### Previsão do `lcb-hard`
 
