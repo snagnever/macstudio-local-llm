@@ -12,6 +12,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`probe/cache_probe.py`](probe/cache_probe.py) | turn time, prefix cache and decode speed, at a context size |
 | [`probe/tool_loop.py`](probe/tool_loop.py) | one session of tool calls, with a verdict |
 | [`probe/vision_probe.py`](probe/vision_probe.py) | does the server read images? Receipts, sketches, a tool call and the Anthropic format, graded |
+| [`tool_eval.py`](tool_eval.py) | run [tool-eval-bench](https://github.com/SeraphimSerapis/tool-eval-bench) (tool calls, 112 scenarios) at one pinned commit, one record per scenario |
 | [`stats.py`](stats.py) | compare two arms: McNemar test, ratio with its 95% interval, turn time (`T_turno`) |
 | [`install_engine.sh`](install_engine.sh) | install one version of Splash, mlx-serve, llama.cpp or oMLX beside the others |
 | `probe/fixtures.py`, `probe/metrics.py`, `probe/sse_client.py` | parts of the probe; do not run them |
@@ -91,6 +92,15 @@ RUN='D="$LOGS/$NAME-answers"; mkdir -p "$D"; LMSTUDIO_URL="$BASE_URL" "$BENCH_PY
 
 The run index then has the number of answers and their file, and the [live page](../scripts/rig-live/README.md) shows the right
 answers during the test. To repeat a finished test, delete that folder. `runs.jsonl` has one record for each start, and an interrupted one has exit code 143.
+
+`tool_eval.py` does the same for tool-eval-bench:
+
+```bash
+RUN='python3 "$TOOLS/tool_eval.py" --base-url "$BASE_URL" --model "$MODEL_ID" --effort xhigh --seed 42 --dir "$LOGS/$NAME-tool-eval" \
+  --out "$OUT" -- --hardmode'
+```
+
+Install the benchmark once, with the two commands in the text at the start of the file. An interrupted run goes on in its folder.
 
 ### The live text of the answers
 

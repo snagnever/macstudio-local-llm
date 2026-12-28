@@ -56,7 +56,7 @@ for all.
 2. Load a model with `rig load <slot>` or in the model panel, and use it. No other campaign can start in this time.
 3. `rig resume` stops your model, locks the panel, and the queue goes on. The GPU cools down first, as before a phase.
 
-- **An interrupted line runs again from its start.** A quality test with `bench2.py --resume` keeps its answers and loses only the
+- **An interrupted line runs again from its start.** A quality test with `bench2.py --resume` or `tool_eval.py` keeps its answers and loses only the
   question in progress ([how to write the arm](../tools/bench/README.md#a-quality-test-that-can-be-interrupted)).
 - **To cancel,** run `rig resume` before the queue waits. Ctrl-C ends only the command, not the request.
 - **After a restart of the Mac** the queue does not run any more. `rig resume` then shows the command that starts it again.

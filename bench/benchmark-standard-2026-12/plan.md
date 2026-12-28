@@ -8,6 +8,13 @@
 
 **Mudança de 26/12, com o sim do usuário, antes de qualquer run.** O SWE-sweep saiu, e o piloto da ideia `deepswe-pilot` entrou no lugar. Os motivos estão em [SWE-sweep, fora](#swe-sweep-fora). As regras de decisão não mudaram.
 
+**Mudanças de 27/12, antes de qualquer run.** O usuário pediu o preparo com o Splash 1.9.2, a versão dos slots desde 27/12. O preparo mudou mais quatro pontos:
+
+- **Sementes diferentes.** O tool-eval-bench manda a semente ao servidor. Com `--seed 42` nas duas rodadas, a segunda pode ser uma cópia da primeira, e a regra "Repetição" passaria sem medir nada. A rodada 1 usa 42 e a rodada 2 usa 43.
+- **Sem piloto do `lcb-hard`.** As 15 respostas do driver já gravadas dão a estimativa de tempo ([Previsão](#previsão-do-lcb-hard)).
+- **Ordem do `lcb-hard`.** A rodada 1 do driver vem primeiro. Se ela ficar fora dos limites, o usuário decide se as outras duas valem o tempo.
+- **DeepSWE.** O proxy do Pier só abre as portas 80 e 443. O `scripts/deepswe.py` abre também a porta do Splash, e o `scripts/mini-swe-agent.yaml` informa o contexto de 256K, que o agente exige. O caminho até o modelo passou em 27/12 com uma tarefa mínima e um servidor falso, no Docker do MacBook. As 3 tarefas reais não rodaram.
+
 ## Por que trocar
 
 A bateria de 264 questões não separa mais os modelos bons ([notas corrigidas de 23/12](../battery-regrade-2026-12/results/regrade-summary.md)):
@@ -26,9 +33,9 @@ Um modelo melhor que o driver não aparece nessas suítes.
 |---|---|---|---|
 | Mede | tool calls, segurança, recuperação de erro | código difícil, resposta única | trabalho de agente de código em repositórios |
 | Tamanho | 69 cenários padrão + 43 Hard Mode | 100 de 350 problemas difíceis da release v6 | 113 tarefas; o piloto usa 3 |
-| Versão | v3.3.0, commit `6092b2e`, rubrica 24 | dataset `0fe84c3`, já fixado no `bench2.py` | v1.1; fixar o commit na etapa 0 |
+| Versão | v3.3.0, commit `6092b2e`, rubrica 24 | dataset `0fe84c3`, já fixado no `bench2.py` | v1.1, commit `0b9fabb`; Pier 0.3.1, mini-swe-agent 3.1.0 |
 | Correção | regras fixas, sem juiz | testes | testes, sem juiz |
-| Licença | MIT | conferir na etapa 0 | Apache-2.0 no repositório; conferir as tarefas na etapa 0 |
+| Licença | MIT | dataset `cc`, sem versão, segundo o card; o repositório guarda só os ids | Apache-2.0 no repositório; os projetos das tarefas têm licenças permissivas (`PROVENANCE.md`) |
 | Fonte | [repositório](https://github.com/SeraphimSerapis/tool-eval-bench), [método](https://github.com/SeraphimSerapis/tool-eval-bench/blob/main/docs/methodology.md) | [dataset](https://huggingface.co/datasets/livecodebench/code_generation_lite) | [repositório](https://github.com/datacurve-ai/deep-swe), [notas da v1.1](https://deepswe.datacurve.ai/blog/deepswe-v1-1) |
 
 ### Limites conhecidos
@@ -36,7 +43,7 @@ Um modelo melhor que o driver não aparece nessas suítes.
 - **tool-eval-bench.** O Splash está na lista de servidores aceitos. O oMLX e o Sushi não estão, e usam o caminho genérico da OpenAI. Não há cenário em português. Notas só se comparam com a mesma rubrica.
 - **`lcb-hard`.** Os problemas terminam em abril de 2025, então a nota serve para comparar braços, não como nível absoluto. O dataset tem testes inválidos. Os 12 problemas difíceis da amostra atual tiveram 63% de acerto em 18 runs, antes da correção do avaliador.
 - **DeepSWE, custo.** Cada tarefa tem limite de 3 h e pede 8 GB de RAM. A estimativa para 30 a 40 tarefas é de 20 a 30 h por braço, sem piloto. Ela já passa do limite da regra "Custo", então o destino provável é "sob demanda".
-- **DeepSWE, instalação.** Ele pede o Pier mais novo que a 0.3.0. Não foi verificado se as imagens Docker rodam no Mac.
+- **DeepSWE, instalação.** As imagens são só `amd64` (conferido em uma tarefa, 0,84 GB comprimida). O Docker do Mac as emula, então os tempos ficam maiores que numa máquina `amd64`. A etapa 3a mostra se elas funcionam.
 - **DeepSWE, separação.** O card do Qwen4 dá 61,8 para o Qwen4, 58,7 para o Flash-Next base e 42,2 para o Qwen3.8-27B. Não há nota do Swift 1.5.
 
 ### SWE-sweep, fora
@@ -50,28 +57,41 @@ Um modelo melhor que o driver não aparece nessas suítes.
 
 | braço | pesos | Splash | effort |
 |---|---|---|---|
-| Driver (`t8k`) | Flash-Next Swift 1.5 `IQ4_XS`, tabela n-gram `Q8_0` | 1.8.2 | `xhigh` |
-| Qwen4 Q8 (`q8h`) | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q8_K_XL`, `3260a77` | 1.8.2 | `high` |
+| Driver, slot 1/c (`flashnext`; nas campanhas anteriores, `t8k`) | Flash-Next Swift 1.5 `IQ4_XS`, tabela n-gram `Q8_0` | 1.9.2 | `xhigh` |
+| Qwen4 base Q8, slot 0/o (`qwen4`; antes, `q8h`) | `unsloth/Qwen4-35B-A3B-GGUF:UD-Q8_K_XL`, `3260a77` | 1.9.2 | `high` |
 
 O `q8h` é o contraste: ele já fica 7 questões abaixo do driver no LiveCodeBench misto. O sampling é o do fabricante. Um modelo por vez, uma requisição por vez.
 
 ## Etapas
 
-| etapa | conteúdo | tempo |
-|---|---|---:|
-| 0 | versões, licenças, filtro de dificuldade, amostra fixa, testes | sem modelo |
-| 1a | tool-eval-bench: `doctor` e `run --short` (15 cenários) nos dois braços | mede o tempo da 1b |
-| 1b | `run --seed 42 --hardmode` (112 cenários), 2 vezes por braço | definido pela 1a |
-| 2a | `lcb-hard`: 10 problemas por braço | mede o tempo da 2b |
-| 2b | `lcb-hard`: 100 problemas por braço, mais uma repetição dos 100 no `t8k` | definido pela 2a |
-| 3a | DeepSWE: construir as imagens de 3 tarefas e rodar os testes delas, sem modelo | mede build e correção |
-| 3b | DeepSWE: `t8k` nas mesmas 3 tarefas, limite de 3 h cada | até 9 h |
+| etapa | conteúdo | fila | tempo |
+|---|---|---|---:|
+| 0 | versões, licenças, amostra fixa, scripts, testes | — | feito em 27/12 |
+| 1a | tool-eval-bench `--short` (15 cenários) nos dois braços | `queue-1-pilot.txt` | mede o tempo da 1b |
+| 1b | `--hardmode` (112 cenários), rodada 1 dos dois braços | `queue-2-first-round.txt` | definido pela 1a |
+| 2a | `lcb-hard`: 100 problemas, rodada 1 do driver | `queue-2-first-round.txt` | cerca de 10 h |
+| 1c | `--hardmode`, rodada 2 dos dois braços | `queue-3-tool-eval.txt` | definido pela 1a |
+| 2b | `lcb-hard`: 100 problemas no Qwen4 e a rodada 2 do driver | `queue-4-lcb.txt` | cerca de 6 h a 8 h e 10 h |
+| 3a | DeepSWE: as soluções de referência de 3 tarefas, sem modelo | `queue-5-deepswe.txt` | mede imagens e correção |
+| 3b | DeepSWE: o driver nas mesmas 3 tarefas, limite de 3 h cada | `queue-6-deepswe-model.txt` | até 9 h |
 
-- **A 3b só começa se as 3 imagens e os testes delas rodarem no rig.** Sortear as 3 tarefas uma vez e gravar o `--sample-seed`.
+- **Depois da 2a:** rodar `decide.py --first-round results/flashnext-lcb-hard-r1.jsonl`. Se o resultado ficar fora dos limites de teto, piso ou custo, não rodar a 2b e perguntar ao usuário. Nesse caso, o `lcb-hard` já não pode virar padrão.
+- **A 3b só começa se as 3 imagens e os testes delas rodarem no rig.** O sorteio com `--n-tasks 3 --sample-seed 42` deu `expr-try-catch-errors`, `geo-shapeindex-serialization` e `arktype-json-schema-refs-dependencies`.
 - **O piloto não dá veredito.** Com 3 tarefas e um braço, ele mede só o funcionamento e o tempo. As regras abaixo valem para o tool-eval-bench e o `lcb-hard`.
 - **Amostra do `lcb-hard`:** 100 problemas sorteados uma vez com a semente do `bench2.py`. A lista de ids fica num arquivo do repositório. Todo modelo futuro usa a mesma lista.
-- **Erros do avaliador:** ler à mão todo problema que os dois braços erram, contra o enunciado, antes de olhar a nota final. Um teste inválido sai da lista para todos os braços.
+- **Erros do avaliador:** ler à mão todo item que os dois braços erram, contra o enunciado, antes de olhar a nota final. `decide.py --to-read` dá a lista, e `results/invalid-items.json` guarda a leitura. Sem ela, o `decide.py` não decide. Um teste inválido sai da lista para todos os braços.
 - **Registro:** cada linha tem `wall_start`, `wall_end`, `prompt_tokens`, `completion_tokens`, effort e versão do benchmark.
+
+### Previsão do `lcb-hard`
+
+A campanha [splash192-quality-2026-12](../splash192-quality-2026-12/plan.md) parou depois de 15 dos 100 problemas, com o driver no Splash 1.8.2. Essas respostas não contam aqui, mas mostram dois riscos:
+
+| | driver, 15 primeiros problemas da lista | limite da regra |
+|---|---:|---:|
+| Acertos | 13 de 15 (87%) | até 90% |
+| Tempo | 373 s por problema, ou 10,3 h para 100 | até 8 h |
+
+Três dos 15 problemas levaram mais de 20 minutos cada. Com 15 respostas, a incerteza é grande: o intervalo de 95% do tempo vai de cerca de 3 h a 18 h. Nas 12 questões difíceis da bateria mista, o driver acertou todas nas duas versões do Splash, com as notas corrigidas. O Qwen4 levou de 227 s a 275 s por questão nessas 12.
 
 ## Regras de decisão (fixadas antes do run)
 
@@ -92,29 +112,50 @@ O `q8h` é o contraste: ele já fica 7 questões abaixo do driver no LiveCodeBen
 
 O HumanEval fica como regressão em qualquer resultado.
 
+**Como o `decide.py` calcula cada regra** (escrito em 27/12, antes do run):
+
+- **Nota:** no tool-eval-bench, os pontos sobre o máximo: 2 para certo, 1 para parcial, 0 para errado. Ela é a média das duas rodadas. No `lcb-hard`, a parte de respostas certas da rodada 1.
+- **Separação:** diferença por item entre os braços, com bootstrap de 5000 sorteios (`difference_paired` do `tools/bench/stats.py`).
+- **Repetição:** o pior dos braços que têm duas rodadas.
+- **Custo:** a soma dos tempos dos itens de uma rodada, na rodada mais lenta.
+- **Ordem dos destinos:** "Repetição" e "Avaliador" vêm antes de "Custo", e "Custo" vem antes de "Separação" e "Teto e piso".
+
 **Limite do teste.** Com 100 questões e 30 resultados diferentes entre os braços, a menor diferença que a regra "Separação" detecta é 12 pontos (21 contra 9). Diferenças menores contam como ruído.
 
 ## Entrega
 
 1. `docs/standard-benchmarks.md`: o que roda, quando, com que versão, effort e sampling, e como comparar.
-2. Scripts compartilhados em `tools/`: o filtro de dificuldade no `bench2.py` e um comando único para o tool-eval-bench. Os resultados vão para `bench/<campanha>/results/`.
+2. Scripts compartilhados em `tools/` (prontos): o filtro de dificuldade no `bench2.py` e o `tools/bench/tool_eval.py`. Os resultados vão para `bench/<campanha>/results/`.
 3. `results/summary.md` com a nota de base do `t8k` e do `q8h` em cada benchmark aprovado.
 
 ## Execução
 
-- **Rig:** Mac Studio M4 Max 128 GB. Travar e descarregar o modelo no [painel do rig](http://mac-studio:4002/ui/) antes de cada fila.
-- **Instalação do tool-eval-bench:** `uvx --from 'tool-eval-bench @ git+https://github.com/SeraphimSerapis/tool-eval-bench.git@6092b2e53c7447134c1638d4692050a19bab14c8' tool-eval-bench doctor --base-url http://127.0.0.1:8585`.
-- **Docker:** medir a memória livre antes da 3b. O driver ocupa cerca de 81 GB de wired a 256K. Usar `--override-memory-mb` e um container por vez.
+- **Quem executa:** uma sessão do app do Claude na conexão SSH `macstudio`, ligada à sessão do MacBook ([regra](../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent)).
+- **Rig:** Mac Studio M4 Max 128 GB. Rodar `rig hold benchmark-standard-2026-12` antes da primeira fila. Depois da última, rodar `rig release benchmark-standard-2026-12` e `rig load flashnext-concise`. Esta campanha não compara velocidade, então o serviço de embeddings pode ficar ligado.
+- **Fila:** `python3 tools/bench/run_queue.py --campaign bench/benchmark-standard-2026-12 bench/benchmark-standard-2026-12/scripts/queue-1-pilot.txt`. Uma linha interrompida por `rig pause --now` continua de onde parou, menos no DeepSWE.
+- **Acompanhamento:** a [página ao vivo](../../tools/scripts/rig-live/README.md) mostra o progresso. No `lcb-hard`, os dois braços usam `--live-text`, e ela mostra também o texto das respostas. O efeito dessa opção na velocidade não foi medido em respostas com mais de 1.536 tokens. Os braços usam a mesma opção, e nenhuma regra compara velocidade.
+- **Instalação do tool-eval-bench:** os dois comandos estão no início do [`tool_eval.py`](../../tools/bench/tool_eval.py).
+- **Instalação do DeepSWE, só antes da 3a:**
+
+  ```bash
+  uv venv --python 3.13 ~/.local/opt/pier && uv pip install --python ~/.local/opt/pier/bin/python datacurve-pier==0.3.1
+  ```
+
+  ```bash
+  git clone https://github.com/datacurve-ai/deep-swe ~/.local/opt/deep-swe && git -C ~/.local/opt/deep-swe checkout 0b9fabbb63b9104d678fe965e1632f2dd9eaa2ea
+  ```
+
+- **Docker:** medir a memória livre antes da 3b. O driver chegou a 87,6 GB de wired na bateria do Splash 1.9.2, e a máquina virtual do Docker pode usar até 25,4 GB. Roda um container por vez.
 - **Parar e esperar o usuário se:** o disco livre cair abaixo de 150 GB, o swap crescer mais de 2 GB, o wired passar de 118 GB ou o driver não voltar.
 
 ## Tasks
 
-- [x] **1. Filtro.** Feito em 27/12 pela [splash192-quality-2026-12](../splash192-quality-2026-12/plan.md): a v6 tem 350 problemas difíceis. Criar `--lcb-difficulty hard` no `tools/local-llm-bench-m4-32gb/scripts/bench2.py`. Sem a flag, a amostra atual não pode mudar. Escrever o teste antes. Contar de novo os problemas difíceis da v6.
-- [ ] **2. Amostra.** A lista está em [`lcb-hard-100.json`](../../tools/local-llm-bench-m4-32gb/benchmarks/lcb-hard-100.json). Falta conferir a licença. Nenhum braço rodou os 100 problemas: a splash192-quality-2026-12 parou depois de 15, que não contam. Gravar a lista dos 100 ids e a licença do dataset.
-- [ ] **3. tool-eval-bench.** Fixar a versão. Conferir como ele envia effort e sampling ao Splash. Exportar os resultados em JSONL com os campos de tempo e de tokens.
-- [ ] **4. Regras.** `scripts/decide.py` com as cinco regras e testes.
-- [ ] **5. Filas 1 e 2.** Rodar os pilotos, escrever o tempo previsto neste plano e só então rodar as filas completas.
-- [ ] **6. DeepSWE.** Instalar o Pier num ambiente separado, conferir a licença das tarefas e rodar a 3a e a 3b. Se o piloto funcionar, gravar no backlog a ideia do run de 30 a 40 tarefas em dois braços, com o tempo medido.
+- [x] **1. Filtro.** Feito em 27/12 pela [splash192-quality-2026-12](../splash192-quality-2026-12/plan.md): `--lcb-difficulty hard` no `bench2.py`. A v6 tem 350 problemas difíceis.
+- [x] **2. Amostra.** A lista está em [`lcb-hard-100.json`](../../tools/local-llm-bench-m4-32gb/benchmarks/lcb-hard-100.json). O card do dataset diz `cc`, sem versão.
+- [x] **3. tool-eval-bench.** O [`tool_eval.py`](../../tools/bench/tool_eval.py) fixa o commit, grava um registro por cenário e continua um run interrompido. Conferido com um servidor falso: effort, sampling, semente e limite de tokens chegam ao servidor.
+- [x] **4. Regras.** `scripts/decide.py`, com testes.
+- [ ] **5. Filas 1 a 4.** Rodar a fila 1, escrever o tempo previsto neste plano e só então rodar a fila 2.
+- [ ] **6. DeepSWE.** Os scripts estão prontos. Falta instalar o Pier no rig e rodar a 3a e a 3b. Se o piloto funcionar, gravar no backlog a ideia do run de 30 a 40 tarefas em dois braços, com o tempo medido.
 - [ ] **7. Entrega.** Os três itens da seção "Entrega", o `campaign.yaml` e o `build.py`.
 
 **Depois, fora desta campanha:** o run completo do DeepSWE. O Terminal-Bench Science 0.1 tem o [dataset](https://huggingface.co/datasets/harborframework/terminal-bench-science) oficial ainda privado.

@@ -1,0 +1,5 @@
+#: teb-r2 | tool-eval-bench, 112 scenarios, round 2
+#: teb-r2 qwen4 | Qwen4-35B-A3B base Q8 (slot 0/o)
+#: teb-r2 flashnext | Flash-Next Swift 1.5 (slot 1/c)
+teb-r2 qwen4 bash scripts/run-arm.sh qwen4 tool-eval 2
+teb-r2 flashnext bash scripts/run-arm.sh flashnext tool-eval 2

@@ -1,0 +1,4 @@
+# The DeepSWE pilot. The second line only counts when the first one solves the 3 tasks: it runs their reference solutions.
+#: dsw-oracle | DeepSWE v1.1, the reference solutions of 3 tasks, no model
+#: dsw-oracle check | Images, tests and grader on this Mac
+dsw-oracle check bash scripts/run-deepswe.sh oracle
