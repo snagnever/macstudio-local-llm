@@ -176,11 +176,20 @@ fails, the command restores the files. Edit the YAML by hand only for the fields
 ### Open a campaign
 
 1. Run `campaign.py new <id> --title ... --track ... --topics ... --question ...`. It creates `bench/<id>/` with `campaign.yaml`
-   (`status: proposed`) and a `plan.md` that starts with the pointer line to the manifest.
+   (`status: proposed`) and a `plan.md` with the pointer line to the manifest and a section "Execution" to fill.
 2. If the idea sits in `bench/backlog.yaml`, add `--from-idea <idea-id>`. The command copies its fields and removes the item.
-3. Write the plan. `new` sets `waiting_for: [scripts]`; give `--waiting-for` and `--next-step` when something else is missing.
+3. Write the plan, and replace each TODO of its section "Execution". `new` sets `waiting_for: [scripts]`; give `--waiting-for` and `--next-step` when something else is missing.
 4. Take shared scripts from `tools/`, never from another campaign (AGENTS.md, "Campaigns are self-contained").
 5. Commit the manifest, `plan.md` and the backlog together.
+
+### Say that a campaign is ready to run
+
+Do this for an older plan too: a rule can be newer than the plan.
+
+1. Compare the plan and the scripts with the present AGENTS.md ("Campaigns are self-contained", "Share the rig", "Long work on
+   the rig") and with `tools/bench/README.md`.
+2. Fill what is missing. When the plan has no section "Execution", copy the one of `PLAN` in `tools/campaigns/campaign.py`.
+3. Check that no TODO is left in `plan.md`.
 
 ### Change the status
 

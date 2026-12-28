@@ -23,7 +23,7 @@ The text at the start of each file has its options and its exit codes.
 ## Write a campaign
 
 1. **Manifest and plan.** `uv run tools/campaigns/campaign.py new` (the `campaign-manifest` skill). Write the rules of the
-   decision in `plan.md` before the first run.
+   decision in `plan.md` before the first run, and fill its section "Execution".
 2. **Arms.** One script of the campaign has the arms: the engine, the weights and the flags of each one. An example is below.
    A command with several parts gives their number with `--parts`, for example 20 for 20 sessions.
 3. **Queue.** A text file with one line per run. The order of the arms is in this file, for example `a b b a a b`.
@@ -38,7 +38,9 @@ The text at the start of each file has its options and its exit codes.
    `#: <phase> | <title>` gives the phase a title in the [run index](#the-run-index), and `#: <phase> <id> | <title>` a step.
 
 4. **Test it without the rig.** `run-arm.sh ... --print` shows the server command and starts nothing. `run_queue.py --dry-run`
-   lists the lines. Compare the commands of two arms: only what you test may differ.
+   lists the lines. Compare the commands of two arms: only what you test may differ. Then compare the plan and the scripts with
+   this page and with [AGENTS.md](../../AGENTS.md#campaigns-are-self-contained), before you say that the campaign is ready. Do it
+   for an older plan too: a rule can be newer than the plan.
 5. **Get the rig.** Follow [Share the rig](../../AGENTS.md#share-the-rig): `rig hold <campaign>` stops the model
    of the panel, locks the panel and keeps the rig reserved between your queues.
 6. **Run** in the worktree of the campaign on the rig:
