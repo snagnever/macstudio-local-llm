@@ -83,11 +83,11 @@ function queue(from = live, fields = {}) {
 }
 const recorded = (...ids) => asked.filter(a => a.url === '/api/steps').at(-1).answer([{id: 'alpha', steps: ids.map(id => ({id}))}]);
 const cards = () => withClass($('route'), 'step').map(c => [c.class.slice(5).replace(/ open$/, ''), c.tag, c.href ?? null,
-  c.children.filter(part => !['flags', 'score'].includes(part.class)).map(part => part.textContent).join('')]);
+  withClass(c, 'head')[0].children[0].textContent + withClass(c, 'says')[0].textContent]);
 const pieces = card => withClass(card, 'bar-of')[0].children.map(i => i.class);
-/* The flags of each card, its score, and how full each part of its bar is: {right, wrong, done, runs} in percent, without the empty ones. */
+/* The marks of each card, its score, and how full each part of its bar is: {right, wrong, done, runs} in percent, without the empty ones. */
 const full = bar => Object.fromEntries(bar.children.map(i => [i.class.slice(5), Math.round(parseFloat(i.style.width))]).filter(([, width]) => width));
-const marks = () => withClass($('route'), 'step').map(c => ({flags: withClass(c, 'flag').map(f => [f.class.slice(5), f.textContent]),
+const marks = () => withClass($('route'), 'step').map(c => ({marks: withClass(c, 'mark').map(m => [m.class.slice(5), m.textContent]),
   score: withClass(c, 'score')[0]?.textContent ?? '', bars: withClass(c, 'bar-of')[0].children.map(full)}));
 const list = () => ({hidden: $('recordings').hidden, live: $('live-row').children.map(r => [r.tag, r.href ?? null, r.textContent]), rows: $('recorded').children.map(r => [r.class, r.href ?? null, r.textContent]), all: $('older').hidden, words: $('older').textContent});
 const band = () => ({mode: $('mode').textContent, what: $('what').textContent, back: $('back').hidden ? null : [$('back').textContent, $('back').href], engine: $('when').textContent});
@@ -123,12 +123,12 @@ const SCENARIOS = {
     sources[0].send('snapshot', data); await run(.5); recorded('s1'); await run(1);
     const running = cards(), bar = pieces($('route').children[0]);
     $('route').children[0].onclick(); await run(1);
-    const fills = marks().filter(card => card.flags.length).map(card => card.bars.find(bar => bar.runs));
+    const fills = marks().filter(card => card.marks.length).map(card => card.bars.find(bar => bar.runs));
     data.campaign.steps = data.campaign.steps.slice(-1).concat({...data.campaign.steps.at(-1), id: 'm2'}); data.campaign.current = null;
     sources[0].send('snapshot', data); await run(1); recorded(); await run(1);
     return shown({running, bar, fills, waiting: cards()});
   },
-  async the_bars_and_the_flags() {
+  async the_bars_and_the_marks() {
     const data = queue(), [h1, s1, s2, g1] = data.campaign.steps, answers = (right, wrong, open, of) => ({right, wrong, open, of});
     Object.assign(g1, {answers: answers(30, 10, 0, 50)}); Object.assign(s1, {answers: answers(0, 1, 3, null)}); Object.assign(s2, {answers: null});
     data.step.records = quality().step.records; data.step.questions = quality().step.questions;
