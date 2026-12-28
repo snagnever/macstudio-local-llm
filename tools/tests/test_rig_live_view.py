@@ -479,6 +479,37 @@ def test_the_state_of_a_campaign_reads_no_step(campaign, monkeypatch):
     assert reader.campaign_state("x") is None and reader.campaign_state(None) is None
 
 
+def asked(question, correct, **fields):
+    return {"question_num": question, "question_of": 4, "benchmark": "gpqa", "correct": correct, "wall_end": 1500.0, **fields}
+
+
+def test_each_step_has_the_count_of_its_answers(campaign):
+    campaign.step()
+    answers = lambda: reader.campaign_state("alpha")["campaign"]["steps"][0]["answers"]  # noqa: E731
+    assert answers() is None
+    campaign.add("records", asked(1, True), asked(2, False), asked(3, None, error="no answer"))
+    assert answers() == {"right": 1, "wrong": 2, "open": 0, "of": 4}
+    campaign.add("records", asked(3, True), asked(4, None))  # the question ran again
+    assert answers() == {"right": 2, "wrong": 1, "open": 1, "of": 4}
+    assert reader.View().snapshot()["campaign"]["steps"][0]["answers"] == answers()
+
+
+def test_the_count_of_a_speed_probe_leaves_out_an_earlier_try(campaign):
+    campaign.step(started=1000.0)
+    row = {"scenario": "cold", "prompt_tokens": 5}
+    campaign.add("records", {**row, "wall_end": 900.0}, {**row, "wall_end": 1100.0}, {**row, "wall_end": 1200.0, "error": "x"})
+    assert reader.campaign_state("alpha")["campaign"]["steps"][0]["answers"] == {"right": 0, "wrong": 1, "open": 1, "of": None}
+
+
+def test_the_records_of_an_ended_step_are_read_once(campaign, monkeypatch):
+    campaign.step()
+    campaign.add("records", asked(1, True))
+    campaign.state.end_step("b1", 0)
+    first = reader.campaign_state("alpha")
+    monkeypatch.setattr(reader, "files_of", lambda *_: pytest.fail("it looked at the files again"))
+    assert reader.campaign_state("alpha")["campaign"] == first["campaign"]
+
+
 # What leaves the rig
 
 def test_the_page_gets_no_path_and_no_text(campaign, tmp_path):

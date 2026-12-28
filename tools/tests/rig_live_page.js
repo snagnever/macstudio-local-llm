@@ -82,8 +82,13 @@ function queue(from = live, fields = {}) {
   return data;
 }
 const recorded = (...ids) => asked.filter(a => a.url === '/api/steps').at(-1).answer([{id: 'alpha', steps: ids.map(id => ({id}))}]);
-const cards = () => withClass($('route'), 'step').map(c => [c.class.slice(5), c.tag, c.href ?? null, c.textContent]);
+const cards = () => withClass($('route'), 'step').map(c => [c.class.slice(5).replace(/ open$/, ''), c.tag, c.href ?? null,
+  c.children.filter(part => !['flags', 'score'].includes(part.class)).map(part => part.textContent).join('')]);
 const pieces = card => withClass(card, 'bar-of')[0].children.map(i => i.class);
+/* The flags of each card, its score, and how full each part of its bar is: {right, wrong, done, runs} in percent, without the empty ones. */
+const full = bar => Object.fromEntries(bar.children.map(i => [i.class.slice(5), Math.round(parseFloat(i.style.width))]).filter(([, width]) => width));
+const marks = () => withClass($('route'), 'step').map(c => ({flags: withClass(c, 'flag').map(f => [f.class.slice(5), f.textContent]),
+  score: withClass(c, 'score')[0]?.textContent ?? '', bars: withClass(c, 'bar-of')[0].children.map(full)}));
 const list = () => ({hidden: $('recordings').hidden, live: $('live-row').children.map(r => [r.tag, r.href ?? null, r.textContent]), rows: $('recorded').children.map(r => [r.class, r.href ?? null, r.textContent]), all: $('older').hidden, words: $('older').textContent});
 const band = () => ({mode: $('mode').textContent, what: $('what').textContent, back: $('back').hidden ? null : [$('back').textContent, $('back').href], engine: $('when').textContent});
 
@@ -118,10 +123,27 @@ const SCENARIOS = {
     sources[0].send('snapshot', data); await run(.5); recorded('s1'); await run(1);
     const running = cards(), bar = pieces($('route').children[0]);
     $('route').children[0].onclick(); await run(1);
-    const fills = withClass($('route'), 'fill').map(i => i.style.width);
+    const fills = marks().filter(card => card.flags.length).map(card => card.bars.find(bar => bar.runs));
     data.campaign.steps = data.campaign.steps.slice(-1).concat({...data.campaign.steps.at(-1), id: 'm2'}); data.campaign.current = null;
     sources[0].send('snapshot', data); await run(1); recorded(); await run(1);
     return shown({running, bar, fills, waiting: cards()});
+  },
+  async the_bars_and_the_flags() {
+    const data = queue(), [h1, s1, s2, g1] = data.campaign.steps, answers = (right, wrong, open, of) => ({right, wrong, open, of});
+    Object.assign(g1, {answers: answers(30, 10, 0, 50)}); Object.assign(s1, {answers: answers(0, 1, 3, null)}); Object.assign(s2, {answers: null});
+    data.step.records = quality().step.records; data.step.questions = quality().step.questions;
+    sources[0].send('snapshot', data); await run(.5); recorded('s1', 's2', 'g1'); await run(1);
+    const running = marks();
+    await visit('#replay=alpha/g1');
+    const old = queue(replay); Object.assign(old.step, {id: 'g1', records: quality().step.records, questions: quality().step.questions});
+    Object.assign(old.campaign.steps[4], {answers: answers(2, 0, 0, 4)});
+    old.step.records.forEach((r, i) => { r.t = i < 2 ? 0 : wall * 2; });
+    asked.find(a => a.url.startsWith('/api/replay')).answer(old); await run(1);
+    const watching = marks();
+    await visit('');
+    const rest = queue(live, {live: false, current: null}); rest.campaign.steps[4] = {...rest.campaign.steps[4], status: 'ok', ended: wall - 5};
+    sources.at(-1).send('snapshot', rest); await run(1);
+    return shown({running, watching, rest: marks()});
   },
   async the_steps_when_nothing_runs() {
     const data = queue(live, {live: false, current: null});
@@ -129,8 +151,9 @@ const SCENARIOS = {
     data.campaign.steps[4] = {...data.campaign.steps[4], status: 'ok', ended: wall - 5}; data.step.ended = wall - 5;
     sources[0].send('snapshot', data); await run(.5); recorded('s1', 's2', 'g1', 'b1'); await run(1);
     const alone = band(), found = {cards: cards(), list: list()};
+    const none = $('other-group').hidden;
     sources[0].send('update', {campaigns: [{...data.campaigns[0], id: 'beta', title: 'Beta', live: true}, ...data.campaigns]}); await run(1);
-    return shown({alone, ...found, other: band()});
+    return shown({alone, ...found, other: band(), none, others: $('others').children.map(r => [r.class, r.href, r.textContent])});
   },
   async a_queue_with_many_recordings() {
     const data = queue(), one = data.campaign.steps[1];
@@ -226,7 +249,7 @@ const SCENARIOS = {
     const test = quality();
     sources[0].send('snapshot', test); await run(3);
     const first = {list: listed(), waiting: listed($('waiting')), more: $('more').textContent, score: $('score').textContent, measured: $('measured').hidden,
-      bar: withClass($('route'), 'fill')[0].style.width, sub: $('sub').textContent};
+      bar: marks()[0].bars, sub: $('sub').textContent};
     const row = $('questions').children[0];
     sources[0].send('update', {step: {fields: {}, requests: [], add: {speed: [], memory: [], records: [{...test.step.records[0], question: 4, correct: true}]}}});
     await run(1);

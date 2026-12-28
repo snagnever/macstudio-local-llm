@@ -97,7 +97,7 @@ def test_a_step_that_ended_has_no_open_request(page):
 def test_a_quality_test_shows_its_progress(page):
     found = page("a_test")
     assert found["score"] == "3 of 6 questions answered: 1 right, 1 wrong, 1 not graded." and not found["errors"]
-    assert "3 of 6 questions answered, 1 right." in found["sub"] and found["bar"] == "50%" and found["measured"] is True
+    assert "3 of 6 questions answered, 1 right." in found["sub"] and found["bar"] == [{"right": 17, "wrong": 17, "done": 17}] and found["measured"] is True
     assert found["list"] == [["4", "", "Problem 4", "leetcode, hard", "Answering now"], ["5", "", "Problem 5", "leetcode, hard", "Next"],
                              ["3", "", "Problem 3", "leetcode, hard", "Not graded, 900 tokens, 8 s"],
                              ["2", "Wrong", "Problem 2", "leetcode, hard", "Cut at the limit, 900 tokens, 8 s"],
@@ -282,9 +282,31 @@ def test_a_phase_with_more_steps_is_one_card_that_opens(page):
 def test_a_phase_with_the_live_step(page):
     found = page("a_phase_with_the_live_step")
     assert not found["errors"] and found["running"] == [["live", "button", None, "Speed probeLive, step 5 of 6"]]
-    assert found["bar"] == ["blank", "rec", "blank", "blank", "live", "next"]
+    assert found["bar"] == ["blank", "rec", "blank", "blank", "live open", "next"]
     assert len(found["fills"]) == 2 and found["fills"][0] == found["fills"][1]  # in the card and in the open steps
     assert found["waiting"] == [["next", "div", None, "Speed probe2 steps, not started"]]  # nothing to choose
+
+
+def test_the_bars_show_the_state_and_the_answers(page):
+    found = page("the_bars_and_the_flags")
+    assert not found["errors"]
+    old, many, gpqa, live, waits = found["running"]
+    assert old["bars"] == [{"done": 100}]  # it ended with no error, also when its data is gone
+    assert many["bars"] == [{"wrong": 25, "done": 75}, {"wrong": 100}] and many["score"] == "4 measurements, 1 failed"
+    assert gpqa["bars"] == [{"right": 60, "wrong": 20}] and gpqa["score"] == "30 right of 50"
+    assert live["bars"] == [{"right": 17, "wrong": 17, "done": 17}] and live["score"] == "1 right of 6"
+    assert waits["bars"] == [{}]
+    _, _, gpqa, live, _ = found["watching"]
+    assert gpqa["bars"] == [{"right": 17, "wrong": 17}]  # only the answers until the time of the recording
+    assert live["bars"] == [{"right": 50}] and live["score"] == "2 right of 4"
+
+
+def test_one_flag_says_what_is_live_and_one_what_the_page_shows(page):
+    found = page("the_bars_and_the_flags")
+    flags = {when: [card["flags"] for card in found[when]] for when in ("running", "watching", "rest")}
+    assert flags["running"] == [[], [], [], [["live here", "LIVE"]], []]
+    assert flags["watching"] == [[], [], [["here", "Watching"]], [["live", "LIVE"]], []]
+    assert flags["rest"] == [[], [], [], [["here", "Open"]], []]
 
 
 def test_the_list_has_the_live_step_and_the_newest_recording_first(page):
@@ -320,6 +342,7 @@ def test_nothing_runs(page):
                                                       "engine": "In the engine at the end of LiveCodeBench"}
     assert [card[0] for card in found["cards"]] == ["blank", "rec", "rec", "rec", "next"]
     assert found["cards"][4][3] == "MMLUNot started" and found["list"]["live"] == []
+    assert found["none"] and found["others"][0][:2] == ["recording live", "#campaign=beta"] and "BetaLive now" in found["others"][0][2]
     assert found["other"]["mode"] == "This campaign does not run now" and found["other"]["back"] == ["Go to live", "#"]
 
 
