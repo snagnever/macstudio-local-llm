@@ -407,6 +407,15 @@ def test_the_reading_of_a_question_fills_the_squares(page):
     assert found["now"]["squares"] == 7 + 1 + 2  # with the strip and the median: the list of requests does not have this small prompt yet
 
 
+def test_the_squares_are_full_when_the_text_says_that_the_model_thinks(page):
+    found = page("the_text_is_before_the_engine")
+    assert not found["errors"] and found["before"] == [10 + 2, "Each square is 64 tokens. Each dot is 2 tokens. The line is the median of this test: 900 tokens."]  # with the strip and the median
+    stages, now, scale = found["thinks"]
+    assert stages == [["done", "Read", "640 tokens"], ["on", "Thinking", ""], ["later", "Answer", ""]]
+    assert now == found["listed"] == {"squares": 2 * 10 + 2, "open": 0, "full": 0}  # each square has its blue part. The page does not guess the dots
+    assert scale.startswith("Each square is 64 tokens, and a pale one came from the cache.")
+
+
 def test_the_live_text_opens_and_stops(page):
     found = page("expand_and_pause")
     assert not found["errors"] and found["out"] == [

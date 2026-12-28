@@ -827,8 +827,11 @@ function thinkingOf(r, t) {
   const until = thoughts.get(key);
   return until == null ? 0 : until === Infinity ? Infinity : at(r, Math.min(t, until))[2];
 }
+/* The tokens of the prompt that the model read. The text comes some seconds before the samples of the engine, so the squares of the question
+   on the screen go with its text, like the number of the stage. The dots wait for the samples: the page does not guess them. */
+const readOf = (r, t, alone) => Math.max(at(r, t)[1], alone ? (talk.now?.read ?? 0) * r.prompt : 0);
 function drawLane(L, r, t, most, last) {
-  const [, done, written] = r ? at(r, t) : [0, 0, 0], phase = r ? phaseAt(r, t) : 'free', cached = Math.min(r?.cached ?? 0, done);
+  const done = r ? readOf(r, t, most.alone) : 0, written = r ? at(r, t)[2] : 0, phase = !r ? 'free' : most.alone && talk.now?.read < 1 ? 'read' : phaseAt(r, t), cached = Math.min(r?.cached ?? 0, done);
   const w = L.c.clientWidth, dpr = devicePixelRatio || 1, wide = w > 700, cols = wide ? 64 : 32, gap = wide ? 3 : 2;
   const cw = (w - gap * (cols - 1)) / cols, ch = Math.min(cw, 14), cells = Math.ceil(most.prompt / most.square), n = r ? Math.ceil(r.prompt / most.square) : cells;
   const gridH = Math.ceil(cells / cols) * (ch + gap), {rows, columns, median} = most, top = gridH + 8, h = top + rows * DOT + 3;
@@ -888,7 +891,7 @@ function drawLanes(t, lanes) {
   most.dot = (clock.replay ? DOTS : LIVE_DOTS).find(n => longest <= most.rows * most.columns * n) ?? 10000;
   moveStrip(most.dot);
   const tokens = `${fmt(most.dot)} token${most.dot > 1 ? 's' : ''}`;
-  const reused = lanes.some(r => r && Math.min(r.cached, at(r, t)[1]) >= most.square / 2);
+  const reused = lanes.some(r => r && Math.min(r.cached, readOf(r, t, talks)) >= most.square / 2);
   $('thought').hidden = !thoughts.size; $('reused').hidden = !reused;
   text($('square'), `Read, ${fmt(most.square)} tokens each`); text($('ring'), `Thinking, ${tokens} each`); text($('dot'), `Answer, ${tokens} each`);
   for (let i = 0; i < count; i++) drawLane(laneNodes[i], lanes[i], t, most, i === count - 1);

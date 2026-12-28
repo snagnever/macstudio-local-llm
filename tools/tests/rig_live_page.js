@@ -386,6 +386,16 @@ const SCENARIOS = {
     sources[0].send('snapshot', test); await run(.5); answerAsked(); await run(2);
     return shown({...said(), now: drawing(), key: key()});
   },
+  async the_text_is_before_the_engine() {  // the samples of the engine come later than the text: it says 0 of 640 tokens, and the model thinks already
+    const test = speaking({read: [0, 640, 128]}), last = Math.max(...test.step.speed.map(p => p[0])), out = {};
+    test.step.requests = []; test.step.live.started = last - 3;
+    sources[0].send('snapshot', {...test, now: last + 1}); await run(.5); answerAsked(); await run(1); out.before = [drawing().squares, scale()];
+    more({thinking: 'one', chars: [3, 0]}); await run(3); out.thinks = [stages(), {...drawing()}, scale()];
+    // Now the list has the request, but the time of the drawing is before its first token.
+    store.data.step.requests = [{id: 999, lane: 0, prompt: 640, cached: 128, start: last + 60, end: null, phases: [[last + 60, 'read']], points: [[last + 60, 0, 0], [last + 65, 640, 40]]}];
+    store.data.step.live.started = last + 60; store.revision++; await run(1); out.listed = drawing();
+    return shown(out);
+  },
   async expand_and_pause() {
     sources[0].send('snapshot', speaking({thinking: 'one', chars: [3, 0]})); await run(.5); answerAsked(); await run(2);
     const look = () => [$('talk').class, $('talk-open')['aria-expanded'], $('talk-more').textContent, $('talk-hold').textContent], out = [look()];
