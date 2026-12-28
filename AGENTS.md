@@ -143,6 +143,9 @@ Keep it current in the same change as the work, at each of these steps:
   `one_off: true`. The build warns about any other name.
 - A campaign in `proposed`, `approved` or `blocked` says what it waits for in `waiting_for` and `next_step`. Use the value `user`
   when it needs an approval or a choice of the user: the tracker lists it under "Waiting for you".
+- Give each campaign a `short_title` of at most 40 characters. The live page of the rig shows it in place of the long title.
+- The list `next` in `bench/backlog.yaml` has the order of the campaigns that run next, and the live page shows it. Only the user decides
+  the order. `status` and `close` remove a campaign from the list when it no longer waits.
 - Use `uv run tools/campaigns/campaign.py` for these steps: `idea`, `new`, `status`, `close` and `stale`. Each command that
   writes also validates the manifests and rebuilds the tracker.
 - When you close a campaign, `close` sets the status, the dates, `compute_hours`, `tokens_out` and `tokens_in`. Fill

@@ -11,8 +11,13 @@ opened there shows a warning and does not animate, but the browser still draws i
 
 ## What it shows
 
-- **Now:** the page opens the campaign that runs. The menu at the top right opens another campaign.
-- **The band at the top** stays on the screen. It is orange for "Live" and dark for "Recording of <date>". When nothing runs, or the data
+- **Now:** the page opens the campaign that runs. Between two steps, the line below the title names the next step.
+- **"All campaigns"**, at the top right, opens a list with three groups: the campaign that runs, the campaigns that wait, and the
+  finished ones with the number of their recordings. A click on a campaign that waits opens it in the campaign tracker.
+- **"Next campaigns"**, below the live campaign, has the first three that wait: the name, the next step and what is missing. The numbers are
+  the order of the list `next` in [`bench/backlog.yaml`](../../../bench/backlog.yaml). A campaign with no number is not in that list.
+  See [Where the next campaigns come from](#where-the-next-campaigns-come-from).
+- **The band at the top** stays on the screen and has the short name of the campaign (`short_title` in `campaign.yaml`). It is orange for "Live" and dark for "Recording of <date>". When nothing runs, or the data
   stops, it is plain. "Go to live" shows only when a campaign runs.
 - **The flag above a card** says where you are. An orange "LIVE" is the step that runs, and nothing else on a card is orange. The flag with an
   arrow is on the step that the page shows: "LIVE", "Watching" for a recording, or "Open" when nothing runs. During a recording, the live
@@ -31,10 +36,12 @@ opened there shows a warning and does not animate, but the browser still draws i
   | "7 recordings" and an arrow | a phase with more than one step | shows its steps |
   | "You are watching" and a line around the bar | the recording on the page | nothing |
   | "No recording" | a finished step with no data on the rig | nothing |
-  | "Not started" and a dashed bar | a step that waits | nothing |
+  | "In the queue" and a dashed bar | a step that waits. "Not started" when the campaign does not run | nothing |
+  | "Planned" and a paler dashed bar | a step of a queue file that did not start. It can change, or never run | nothing |
+  | "Later queues" and an arrow | the planned phases after the first two, when there are more than three | shows them |
 
 - **"Live and recordings"**, below the charts, is a list of only what a click can open: the live step, then the recordings with their date,
-  the newest first. Below them are the other campaigns.
+  the newest first.
 - **Recording:** it plays at 10, 30 or 120 times the real speed. During a recording, the page asks for the state of the campaign each
   15 s, so the cards show when the live step ends or another one starts.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
@@ -57,7 +64,7 @@ opened there shows a warning and does not animate, but the browser still draws i
   the page cannot draw stays as text.
 - **Small requests:** the page draws a request when its prompt has 2,000 tokens or its answer has 200. It only counts the others.
 
-It shows only the campaigns that write the [run index](../../bench/README.md#the-run-index), `logs/state.json`. For a campaign that ran
+It shows the steps only of the campaigns that write the [run index](../../bench/README.md#the-run-index), `logs/state.json`. For a campaign that ran
 before the index existed, [`index_past.py`](../../bench/README.md#the-index-of-an-old-campaign) writes it from the logs. Splash gives the
 progress of each request. For another engine, the page shows the steps, the memory and the results, and says that there is no live
 progress. The live text works with oMLX too.
@@ -65,6 +72,19 @@ progress. The live text works with oMLX too.
 It shows the texts of a quality test, whose questions are public, and with the live text also the thinking of the model. Every person
 who can open the page can read them. It does not show the texts of other prompts and answers, a file path, or a campaign without a
 run index.
+
+### Where the next campaigns come from
+
+The checkouts on the rig can be old, so the service reads the published list,
+<https://snagnever.github.io/macstudio-local-llm/campaigns.json>. A change of a manifest shows on the page after its merge and the
+publication of the site. The service reads the list only while a page is open, at most each 10 minutes, and sends nothing. When the
+read fails, the last list stays, and the log has the error. A campaign that already ran on the rig leaves the list when the manifest of its
+worktree says so, before the merge.
+
+The planned steps come from the files `scripts/queue*.txt` of the worktree of the campaign, in the order of their names. The page shows them while the
+campaign runs, or while its manifest there says `running`.
+
+`server.py --catalog <address>` reads another list, and `--catalog ""` reads none.
 
 ## Install
 
@@ -124,10 +144,10 @@ You can also remove a line by hand. The service reads the file again for each re
 
 ## Cost
 
-The service has a low priority. It reads no file when no page is open, and it serves 16 pages at a time.
+The service has a low priority. It reads no file and does not use the network when no page is open, and it serves 16 pages at a time.
 
 On the MacBook, with one page open, samples of 20 KB and one sample each 5 s, the service used 0.08 s of processor time in 60 s (0.13%
-of one core) and 16 MB. The first read of a step of 2 hours (29 MB of samples) took 0.2 s.
+of one core) and 16 MB. This measure is from before the list of the next campaigns, a download of about 230 KB each 10 minutes. The first read of a step of 2 hours (29 MB of samples) took 0.2 s.
 
 The cost on the rig and its effect on a measurement are not measured. Until that test, stop the service for a campaign that measures
 speed.
@@ -138,6 +158,7 @@ speed.
 |---|---|
 | `server.py` | the web service: the page, the live data and the replay |
 | `reader.py` | reads the run index and the files of a step, and makes the data of the page |
+| `catalog.py` | reads the published list of the campaigns, for the short names and the next campaigns |
 | `index.html` | the page. No build, and nothing from another server |
 | `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
 | `talk.js` | shows the live text: the question, the thinking and the answer while they come |
@@ -147,7 +168,7 @@ speed.
 | `share.py` | makes and removes the links of the visitors, and turns the Funnel on and off |
 | `install.sh` | installs, updates and stops the service |
 
-`reader.py` also needs `tools/bench/state.py`. The installer copies it.
+`reader.py` also needs `tools/bench/state.py` and `tools/bench/queue_file.py`. The installer copies them.
 
 ## Security of the texts
 
@@ -174,9 +195,10 @@ On port 4004, a request without a good key gets 403. `/?key=<key>` with a good k
 Every time is in epoch seconds.
 
 ```text
-snapshot  = {now, local, campaigns, campaign, situation, step}
-campaigns = [{id, title, live, updated}]                  the newest first
-campaign  = {id, title, live, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
+snapshot  = {now, local, campaigns, next, campaign, situation, step}
+campaigns = [{id, title, name, live, running, updated}]   the newest first. name: the short one, or null
+next      = null | [{id, title, name, place, waiting_for, after: [names], next_step}]   null: the list was never read
+campaign  = {id, title, name, live, running, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
 answers   = null | {right, wrong, open, of}                the records of the step: `open` has no grade, `of` is the number of questions
 situation = {key, title, detail, since, until}
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
@@ -186,10 +208,11 @@ request   = {id, lane, prompt, cached, start, end, points: [[t, done, generated]
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
           | {kind: "question", t, session, test, question, of, prompt, cached, output, time_s, write_tps, correct, cut, failed}
-update    = {now, campaigns?, campaign?, situation?, step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]], text?}}
+update    = {now, campaigns?, next?, campaign?, situation?, step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]], text?}}
 ```
 
 - `answers` of a step that ended is counted once, and the service keeps it. For the step that runs, it is counted again when the file changes.
+- `running` is true also between two queues, when no process runs. `status` of a step of a queue that did not start is `planned`.
 - `local` is true when the browser runs on the same Mac as the service. It is always false on port 4004: the proxy of the Funnel runs on this
   Mac, but the browser does not.
 - `engine` is false when the engine gives no progress of its requests.
@@ -206,6 +229,6 @@ update    = {now, campaigns?, campaign?, situation?, step?: {changed fields, add
 - `questions` comes from `<name of the answers file>_questions.json`, which `bench2.py` writes beside the answers. Without it, the
   list has the numbers and the results, but no names and no question texts.
 
-The addresses of the page are `#campaign=<id>` and `#replay=<id>/<step>`.
+The addresses of the page are `#campaigns`, `#campaign=<id>` and `#replay=<id>/<step>`.
 
 The tests are `tools/tests/test_rig_live_*.py`. `test_rig_live_page.py` runs the code of the page in node.

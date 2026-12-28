@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Serve the live page of the campaigns: http://mac-studio:4003/. Python 3.9 (the rig's) and no dependency.
 
-usage: server.py [--host ADDRESS] [--port N] [--hosts FILE] [--visitors-port N] [--keys FILE]
+usage: server.py [--host ADDRESS] [--port N] [--hosts FILE] [--visitors-port N] [--keys FILE] [--catalog URL]
 
 --host   default 0.0.0.0, so the local network and the tailnet can open the page
 --port   default 4003
 --hosts  more names that a browser can use for this Mac, one on each line (default ~/.config/rig-live/hosts)
 --visitors-port  also open the door for visitors, on 127.0.0.1 only. There, each request needs a key. Default: no door
 --keys   the keys of the visitors, "<key> <name>" on each line (default ~/.config/rig-live/keys). share.py writes it
+--catalog  the published list of the campaigns, for the next ones (default: the site of the repository). "" reads none
 
 GET /                                     the page
 GET /format.js, /talk.js, /temml.min.js   its other scripts
@@ -18,7 +19,8 @@ GET /api/replay?campaign=ID&step=ID       one step in the format of a snapshot
 GET /api/question?campaign=ID&step=ID&question=N   the texts of one question of a quality test and of its answer
 GET /health                               ok
 
-It only reads. It sends no request to the model server, and with no browser it reads no file. The formats are in README.md.
+It only reads. It sends no request to the model server, and with no browser it reads no file and does not use
+the network. The formats are in README.md.
 Exit 64: usage; 69: the port is in use.
 """
 from __future__ import annotations
@@ -44,6 +46,7 @@ from typing import Optional
 from urllib.parse import parse_qs, urlsplit
 
 import reader
+from catalog import SITE, Catalog
 
 HERE = Path(__file__).resolve().parent
 NAMES = {"mac-studio", "macstudio.local", "localhost"}
@@ -155,6 +158,7 @@ class Hub:
             if self.ended:
                 return
             time.sleep(POLL_S)
+            reader.catalog.refresh()
             with self.lock:
                 for feed in self.feeds.values():
                     try:
@@ -347,6 +351,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--hosts", type=Path, default=Path.home() / ".config/rig-live/hosts")
     parser.add_argument("--visitors-port", type=int)
     parser.add_argument("--keys", type=Path, default=Path.home() / ".config/rig-live/keys")
+    parser.add_argument("--catalog", default=SITE)
     try:
         args = parser.parse_args(argv)
     except SystemExit as stop:
@@ -358,6 +363,7 @@ def main(argv: list[str]) -> int:
             raise
         log(f"port {args.port} is in use")
         return 69
+    reader.catalog = Catalog(args.catalog, log)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     log(f"start on {args.host}:{args.port}")
     if args.visitors_port:

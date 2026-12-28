@@ -27,7 +27,8 @@ sys.path.insert(0, str(HERE))
 import build  # noqa: E402
 from load import load_all  # noqa: E402
 from runtime import last_result, measured  # noqa: E402
-from schema import CAMPAIGN_KEYS, MACHINES, STATUSES, TOPICS, TRACKS, WAITING_FOR, _iso  # noqa: E402
+from schema import (CAMPAIGN_KEYS, MACHINES, MAX_SHORT_TITLE, STATUSES, TOPICS, TRACKS, WAITING_FOR,  # noqa: E402
+                    WAITS, _iso)
 
 CAMPAIGN_ID = re.compile(r"[a-z0-9][a-z0-9.-]*")
 OUTPUTS = ("reports/campaigns.json", "reports/campaigns.html")
@@ -137,14 +138,28 @@ def without_idea(text: str, idea_id: str) -> str:
     """Remove one item from the text of the backlog."""
     before = yaml.safe_load(text)["ideas"]
     after = [i for i in before if i["id"] != idea_id]
-    out = "ideas: []\n"
-    if after:
-        items = re.split(r"^(?=- )", text, flags=re.M)
-        out = "".join(items[:1] + [i for i in items[1:]
-                                   if yaml.safe_load(i)[0]["id"] != idea_id])
+    items = re.split(r"^(?=- )", text, flags=re.M)
+    out = "".join(items[:1] + [i for i in items[1:] if yaml.safe_load(i)[0]["id"] != idea_id])
+    if not after:
+        out = re.sub(r"^ideas:.*$", "ideas: []", items[0], flags=re.M)
     if yaml.safe_load(out)["ideas"] != after:
         raise CommandError(f"cannot remove {idea_id} from bench/backlog.yaml; edit the file by hand")
     return out
+
+
+def out_of_next(root: Path, cid: str) -> dict[Path, str]:
+    """The change of the backlog that takes a campaign out of `next`, or nothing when it is not there."""
+    path, text, _ = read_backlog(root)
+    before = (yaml.safe_load(text) or {}).get("next") or []
+    if cid not in before:
+        return {}
+    after = [i for i in before if i != cid]
+    out = re.sub(rf"^[ ]+-[ ]+['\"]?{re.escape(cid)}['\"]?[ ]*(?:#.*)?\n", "", text, count=1, flags=re.M)
+    if not after:
+        out = re.sub(r"^next:.*$", "next: []", out, flags=re.M)
+    if yaml.safe_load(out) != {**yaml.safe_load(text), "next": after}:
+        raise CommandError(f"cannot take {cid} out of `next` in bench/backlog.yaml; edit the file by hand")
+    return {path: out}
 
 
 def testing_weights(root: Path, cid: str) -> list[str]:
@@ -192,7 +207,7 @@ def cmd_idea(args, root: Path, today: date) -> None:
         if getattr(args, key):
             item[key] = getattr(args, key)
     text = text if text.endswith("\n") else text + "\n"
-    apply(root, {path: (text if ideas else "ideas:\n") + dump([item])})
+    apply(root, {path: (text if ideas else re.sub(r"^ideas:.*$", "ideas:", text, flags=re.M)) + dump([item])})
 
 
 def cmd_new(args, root: Path, today: date) -> None:
@@ -214,7 +229,8 @@ def cmd_new(args, root: Path, today: date) -> None:
     if missing:
         raise CommandError(f"missing {', '.join(missing)}")
     data = {
-        "id": args.id, "title": field("title"), "status": "proposed", "track": field("track"),
+        "id": args.id, **({"short_title": args.short_title} if args.short_title else {}),
+        "title": field("title"), "status": "proposed", "track": field("track"),
         "topics": field("topics"), "created": today.isoformat(), "started": None, "finished": None,
         "question": field("question"), "verdict": "",
         "waiting_for": args.waiting_for or ["scripts"],
@@ -254,7 +270,7 @@ def cmd_status(args, root: Path, today: date) -> None:
     for key in ("waiting_for", "next_step"):
         if getattr(args, key) is not None:
             text = set_field(text, key, getattr(args, key))
-    apply(root, {path: text})
+    apply(root, {path: text, **(out_of_next(root, args.id) if args.status not in WAITS else {})})
     if args.status == "approved" and "user" in (yaml.safe_load(text).get("waiting_for") or []):
         print("the campaign still waits for the user; if that is not true, change --waiting-for and --next-step")
 
@@ -275,7 +291,7 @@ def cmd_close(args, root: Path, today: date) -> None:
     if finished:
         text = set_field(text, "finished", finished)
     text = measured(clear_waiting(set_field(text, "verdict", verdict)), path.parent)
-    apply(root, {path: text})
+    apply(root, {path: text, **out_of_next(root, args.id)})
 
     links = data.get("links") or {}
     empty = [name for name, value in (("metrics", data.get("metrics")),
@@ -349,6 +365,7 @@ def parser() -> argparse.ArgumentParser:
                      help="copy the fields of this idea and remove it from the backlog; "
                           "an idea with the same id as the campaign is used without this flag")
     describe(new, required=False)
+    new.add_argument("--short-title", help=f"the name on the live page, at most {MAX_SHORT_TITLE} characters")
     new.add_argument("--machine", choices=MACHINES)
     waiting(new, "Default: scripts")
 

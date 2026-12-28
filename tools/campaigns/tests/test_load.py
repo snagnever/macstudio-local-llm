@@ -2,7 +2,7 @@ from pathlib import Path
 
 import yaml
 
-from load import campaign_dirs, load_all
+from load import campaign_dirs, load_all, next_ids
 
 
 def write_manifest(root: Path, cid: str, **extra) -> None:
@@ -99,3 +99,22 @@ def test_waiting_for_a_campaign_that_is_closed_warns(tmp_path):
     write_manifest(tmp_path, "b", depends_on=["closed", "open"], **waits)
     _, _, issues = load_all(tmp_path)
     assert [(i.level, i.path) for i in issues] == [("warning", "bench/a/campaign.yaml: waiting_for")]
+
+
+def with_next(root: Path, ids) -> list[str]:
+    write_manifest(root, "waits", status="proposed", waiting_for=["user"], next_step="Approve it")
+    write_manifest(root, "old", status="unknown")
+    (root / "bench" / "backlog.yaml").write_text(yaml.safe_dump({"next": ids, "ideas": []}))
+    return [f"{i.level} {i.message}" for i in load_all(root)[2] if "next" in i.path]
+
+
+def test_the_order_of_the_next_campaigns(tmp_path):
+    assert next_ids(tmp_path) == []
+    assert with_next(tmp_path, ["waits"]) == [] and next_ids(tmp_path) == ["waits"]
+    assert with_next(tmp_path, None) == [] and next_ids(tmp_path) == []
+
+
+def test_a_wrong_order_of_the_next_campaigns(tmp_path):
+    assert with_next(tmp_path, "waits") == ["error must be a list of campaign ids"]
+    assert with_next(tmp_path, ["waits", "gone", "waits", "old"]) == [
+        "error 'gone' is not a campaign id", "error 'waits' is there twice", "warning old is unknown; remove it from the list"]

@@ -16,7 +16,8 @@ from pathlib import Path
 import pytest
 
 SRC = Path(__file__).resolve().parents[1] / "scripts/rig-live"
-FILES = {"server.py", "reader.py", "state.py", "index.html", "format.js", "talk.js", "temml.min.js", "temml.LICENSE", "run-live.sh"}
+FILES = {"server.py", "reader.py", "catalog.py", "state.py", "queue_file.py", "index.html", "format.js", "talk.js", "temml.min.js",
+         "temml.LICENSE", "run-live.sh"}
 # `loaded` is the service in launchd. A test makes the other files: `refuse-new` refuses each version that is not the earlier one,
 # `refuse-all` refuses every version, `no-bootout` keeps the service, `bootout-error` stops it and reports an error, `slow-bootstrap`
 # starts the service and returns 1 s later, and `on-bootout` is a script that runs after the stop.
@@ -203,7 +204,8 @@ def test_a_copy_that_fails_does_not_stop_the_page(home, page):
     copy = home / "checkout/tools/scripts/rig-live"
     shutil.copytree(SRC, copy)
     (home / "checkout/tools/bench").mkdir()
-    (home / "checkout/tools/bench/state.py").write_text("new")
+    for name in ("state.py", "queue_file.py"):
+        (home / "checkout/tools/bench" / name).write_text("new")
     (copy / "index.html").chmod(0)
     (home / "on-bootout").write_text("touch was-stopped")
     done = install(home, source=copy, **page)

@@ -116,7 +116,7 @@ in that checkout, only the installer of what changed. `--print` shows the action
 |---|---|---|
 | `tools/scripts/rig-drivers/` | `bash tools/scripts/rig-drivers/install.sh --replace-scripts`. For the embedding service, then `~/rig-drivers/embed-service.sh` | nothing; the embedding service for some seconds |
 | `tools/scripts/rig-panel/` | unload the model in the panel, then `bash tools/scripts/rig-panel/install.sh` | the model that the panel started |
-| `tools/scripts/rig-live/` or `tools/bench/state.py` | `bash tools/scripts/rig-live/install.sh` | the live page, for some seconds |
+| `tools/scripts/rig-live/`, `tools/bench/state.py` or `tools/bench/queue_file.py` | `bash tools/scripts/rig-live/install.sh` | the live page, for some seconds |
 | `tools/scripts/rig-router/` | `sudo bash tools/scripts/rig-router/install.sh`, by the owner | the router, for some seconds |
 
 ## When something fails

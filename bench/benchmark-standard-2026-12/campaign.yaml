@@ -1,4 +1,5 @@
 id: benchmark-standard-2026-12
+short_title: Standard benchmarks
 title: Choose the standard benchmarks of the repository (tool-eval-bench, LiveCodeBench hard, DeepSWE pilot)
 status: proposed
 track: cross-model

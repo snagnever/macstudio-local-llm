@@ -1,4 +1,5 @@
 id: nemochonk-stress-2026-12
+short_title: NemoChonk-Nano on hard tests
 title: NemoChonk-Nano against Flash-Next Swift 1.5 on hard tests
 status: proposed
 track: model-eval

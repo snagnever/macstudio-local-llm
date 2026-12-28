@@ -93,17 +93,21 @@ def logs_of(campaign: str) -> Optional[Path]:
         return None
 
 
-def title_of(campaign: Path) -> str:
-    """The title of campaign.yaml, read as text: the rig's python3 has no YAML library."""
+def text_of(campaign: Path, key: str) -> Optional[str]:
+    """One field of campaign.yaml with its value on one line, read as text: the rig's python3 has no YAML library."""
     try:
-        text = re.search(r"^title:[ \t]*(\S.*?)[ \t]*$", (campaign / "campaign.yaml").read_text(encoding="utf-8"), re.M).group(1)
+        text = re.search(rf"^{key}:[ \t]*(\S.*?)[ \t]*$", (campaign / "campaign.yaml").read_text(encoding="utf-8"), re.M).group(1)
         if text[0] == '"':
             return str(json.loads(text))
         if text[0] == "'" and text[-1] == "'":
             return text[1:-1].replace("''", "'")
-        return campaign.name if text[0] in ">|" else text
+        return None if text[0] in ">|" or text == "null" else text
     except (OSError, ValueError, AttributeError):
-        return campaign.name
+        return None
+
+
+def title_of(campaign: Path) -> str:
+    return text_of(campaign, "title") or campaign.name
 
 
 def write_json(path: Path, data: dict) -> None:

@@ -59,13 +59,42 @@ def test_a_connection_that_dies_in_silence(page):
     assert not found["back"]["lost"] and found["back"]["say"] != "Reconnecting"
 
 
-def test_a_second_campaign_shows_the_menu(page):
-    found = page("another_campaign")
-    assert found["alone"] and not found["hidden"] and found["options"] == ["Live: Beta", "Live: Splash 1.7.7 against 1.6.1"]
+TRACKER = "https://snagnever.github.io/macstudio-local-llm/campaigns.html#q=id%3A"
 
 
-def test_the_menu_shows_when_the_chosen_campaign_is_gone(page):
-    assert not page("the_campaign_is_gone")["hidden"]
+def test_the_next_campaigns(page):
+    found = page("the_next_campaigns")
+    assert found["none"] and found["recording"] and not found["errors"]
+    assert found["found"] == [False, [
+        [TRACKER + "beta", ["1. Beta", "Approve it", ["Waits for a decision", "Needs an installation"]]],
+        [TRACKER + "gamma", ["2. Gamma", ["After Beta and Alpha"]]], [TRACKER + "delta", ["Delta", "Start it", ["Ready to run"]]]]]
+
+
+def test_the_screen_with_all_the_campaigns(page):
+    found = page("the_screen_with_all_the_campaigns")
+    assert found["url"] == "/api/events" and found["on"] and found["off"] and found["title"] == "Campaigns | Rig live" and not found["errors"]
+    first, second = found["first"], found["second"]
+    assert first["now"] == [["a", "camp live", "#campaign=alpha", ["ShortSplash 1.7.7 against 1.6.1", "Live"]],
+                            ["a", "camp", "#campaign=beta", ["Beta", "Between two queues"]]] and first["leave"] == "Back to live"
+    assert first["next"] == ["The list of the next campaigns is not here yet."]
+    assert [row[2:] for row in first["old"]] == [["#campaign=gamma", ["Gamma", "2 recordings"]], ["#campaign=delta", ["Delta", "No recording"]]]
+    assert second["next"] == ["1. BetaApprove it", "2. Gamma", "DeltaStart it", "MoreWait"] and second["leave"] == "Back to the last campaign"
+    assert second["now"][0][3] == ["No campaign runs."] and second["old"][0][3] == ["No finished campaign has a recording."]
+
+
+def test_the_queues_that_did_not_start(page):
+    found = page("the_queues_that_did_not_start")
+    assert not found["errors"]
+    assert [card[3] for card in found["three"]] == ["MMLUIn the queue", "Phase one2 steps, planned", "Phase twoPlanned", "Phase threePlanned"]
+    assert [card[3] for card in found["four"]] == ["Phase one2 steps, planned", "Phase twoPlanned", "Later queues3 steps, planned"]
+    assert found["bar"] == ["next plan"] * 3
+    assert [card[3] for card in found["open"]] == ["Phase threePlanned", "Phase four2 steps, planned"]
+
+
+def test_the_step_after_a_pause(page):
+    found = page("the_step_after_a_pause")
+    assert found["waits"][0].startswith("Next: MMLU. At least 5 min more.") and found["waits"][1:] == ["Short", True]
+    assert found["between"] == "Between two queues"
 
 
 def test_the_light_beside_live(page):
@@ -264,7 +293,7 @@ def test_the_card_of_each_step_says_what_it_opens(page):
                                                      ["live", "div", None], ["next", "div", None]]
     words = [text for *_, text in found["cards"]]
     assert words[:3] == ["HumanEvalNo recording", "Speed probe2 recordings, 1 failed", "GPQARecording, 10 min"]
-    assert words[3].startswith("LiveCodeBenchLive, ") and words[4] == "MMLUNot started"
+    assert words[3].startswith("LiveCodeBenchLive, ") and words[4] == "MMLUIn the queue"
     assert not any(tag in ("a", "button") for _, tag, _, _ in found["before"])  # no link before the page knows which steps have data
     assert "o recording" not in str(found["before"])
     assert found["band"]["mode"] == "Live" and found["band"]["what"] == "LiveCodeBench"
@@ -284,7 +313,7 @@ def test_a_phase_with_the_live_step(page):
     assert not found["errors"] and found["running"] == [["live", "button", None, "Speed probeLive, step 5 of 6"]]
     assert found["bar"] == ["blank", "rec", "blank", "blank", "live open", "next"]
     assert len(found["fills"]) == 2 and found["fills"][0] == found["fills"][1]  # in the card and in the open steps
-    assert found["waiting"] == [["next", "div", None, "Speed probe2 steps, not started"]]  # nothing to choose
+    assert found["waiting"] == [["next", "div", None, "Speed probe2 steps, in the queue"]]  # nothing to choose
 
 
 def test_the_bars_show_the_state_and_the_answers(page):
@@ -342,7 +371,6 @@ def test_nothing_runs(page):
                                                       "engine": "In the engine at the end of LiveCodeBench"}
     assert [card[0] for card in found["cards"]] == ["blank", "rec", "rec", "rec", "next"]
     assert found["cards"][4][3] == "MMLUNot started" and found["list"]["live"] == []
-    assert found["none"] and found["others"][0][:2] == ["recording live", "#campaign=beta"] and "BetaLive now" in found["others"][0][2]
     assert found["other"]["mode"] == "This campaign does not run now" and found["other"]["back"] == ["Go to live", "#"]
 
 
