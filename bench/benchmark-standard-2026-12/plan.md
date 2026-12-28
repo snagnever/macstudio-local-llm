@@ -130,8 +130,10 @@ O HumanEval fica como regressão em qualquer resultado.
 
 ## Execução
 
-- **Rig:** Mac Studio M4 Max 128 GB. Rodar `rig hold benchmark-standard-2026-12` antes da primeira fila e `rig release benchmark-standard-2026-12` depois da última. Esta campanha não compara velocidade, então o serviço de embeddings pode ficar ligado.
+- **Quem executa:** uma sessão do app do Claude na conexão SSH `macstudio`, ligada à sessão do MacBook ([regra](../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent)).
+- **Rig:** Mac Studio M4 Max 128 GB. Rodar `rig hold benchmark-standard-2026-12` antes da primeira fila. Depois da última, rodar `rig release benchmark-standard-2026-12` e `rig load flashnext-concise`. Esta campanha não compara velocidade, então o serviço de embeddings pode ficar ligado.
 - **Fila:** `python3 tools/bench/run_queue.py --campaign bench/benchmark-standard-2026-12 bench/benchmark-standard-2026-12/scripts/queue-1-pilot.txt`. Uma linha interrompida por `rig pause --now` continua de onde parou, menos no DeepSWE.
+- **Acompanhamento:** a [página ao vivo](../../tools/scripts/rig-live/README.md) mostra o progresso. No `lcb-hard`, os dois braços usam `--live-text`, e ela mostra também o texto das respostas. O efeito dessa opção na velocidade não foi medido em respostas com mais de 1.536 tokens. Os braços usam a mesma opção, e nenhuma regra compara velocidade.
 - **Instalação do tool-eval-bench:** os dois comandos estão no início do [`tool_eval.py`](../../tools/bench/tool_eval.py).
 - **Instalação do DeepSWE, só antes da 3a:**
 

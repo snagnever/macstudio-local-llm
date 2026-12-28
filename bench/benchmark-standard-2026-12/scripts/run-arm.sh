@@ -29,6 +29,7 @@ LINE="$(bash "$REPO/tools/scripts/rig-drivers/${LAUNCHER[0]}" "${LAUNCHER[1]}" -
 eval "SERVER=($LINE)"  # the launcher quotes each word with printf %q
 
 export TOOLS="$REPO/tools/bench" SEED=$((41 + ROUND)) SCENARIOS=""
+LIVE=()  # tool-eval-bench sends its own requests, so it cannot write the live text
 # In single quotes: with_server.py sets BASE_URL, MODEL_ID, NAME, OUT and LOGS when the server is ready.
 TOOL_EVAL='python3 "$TOOLS/tool_eval.py" --base-url "$BASE_URL" --model "$MODEL_ID" --effort "$EFFORT" --seed "$SEED"'
 TOOL_EVAL+=' --dir "$LOGS/$NAME-tool-eval" --out "$OUT" -- $SCENARIOS'
@@ -39,7 +40,7 @@ LCB+=' --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0 --repetition-penal
 case "$PART" in
   tool-eval-short) SUITE=tool-eval-short RUN="$TOOL_EVAL"; SCENARIOS=--short ;;
   tool-eval)       SUITE=tool-eval RUN="$TOOL_EVAL"; SCENARIOS=--hardmode ;;
-  lcb)             SUITE=lcb-hard RUN="$LCB" ;;
+  lcb)             SUITE=lcb-hard RUN="$LCB"; LIVE=(--live-text) ;;
   *) usage ;;
 esac
 export RUNNER="$REPO/tools/local-llm-bench-m4-32gb/scripts/bench2.py"
@@ -48,4 +49,4 @@ export BENCH_PYTHON="${BENCH_PYTHON:-$HOME/LocalProjects/local-llms/tools/local-
 # An answer of 131072 tokens takes about 25 minutes. Offline: the dataset is on the disk, and a run must not change it.
 export BENCH_TIMEOUT=3600 HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
 exec python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$ARM-$SUITE-r$ROUND" --port "$PORT" --model-id "$ID" \
-  --expect-version "$VERSION" --status-path /status --run "$RUN" "$@" -- "${SERVER[@]}"
+  --expect-version "$VERSION" --status-path /status ${LIVE[@]+"${LIVE[@]}"} --run "$RUN" "$@" -- "${SERVER[@]}"

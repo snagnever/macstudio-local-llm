@@ -37,6 +37,16 @@ def test_an_arm_is_the_official_slot_on_splash_192(arm, model, effort):
         assert server[server.index(option) + 1] == value
 
 
+def test_both_arms_show_the_live_text_of_the_problems_only(tmp_path):
+    seen = tmp_path / "python3"
+    seen.write_text('#!/bin/bash\necho "$@"\n')
+    seen.chmod(0o755)
+    for arm in decide.ARMS:
+        for part, live in (("lcb", True), ("tool-eval", False)):
+            done = script("run-arm.sh", arm, part, "1", PATH=f"{tmp_path}:{os.environ['PATH']}")
+            assert ("--live-text" in done.stdout) is live, done.stderr
+
+
 def run_the_command(tmp_path, arm, part, number):
     """Run the --run command of an arm with tools that only write their options down."""
     echo = tmp_path / "echo.py"
