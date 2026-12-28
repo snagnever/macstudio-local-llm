@@ -131,8 +131,64 @@ def test_each_request_in_the_engine_is_a_row(page):
         ["light", "Reading", "4,500 of 9,000 tokens", ""], ["light", "Writing", "9,000 tokens read", "1,200 tokens written, 8,000 from the cache"],
         ["wait", "Waiting", "0 of 9,000 tokens", ""], ["right", "Finished", "9,000 tokens read", "55 tokens written"]]
     assert found["key"][0] == "256 tokens of the prompt" and found["cached"]
-    # 36 empty squares for each request, the parts that it read, and the strip of the dots. One dot is 2 tokens.
-    assert found["now"] == {"squares": 4 * 36 + 18 + 36 + 36 + 4, "open": 0, "full": 600 + 27} and found["key"][2] == "2 tokens of the answer"
+    # 36 empty squares for each request, the ones that it read, and the strip of the dots. One dot is 2 tokens.
+    assert found["now"] == {"squares": 4 * 36 + 17 + 36 + 36 + 4, "open": 0, "full": 600 + 27} and found["key"][2] == "2 tokens of the answer"
+
+
+def test_a_film_rolls_in_a_square_when_the_model_read_all_of_it(page):
+    found = page("the_squares_roll")
+    gray, blue = [[0, 1]], [[0, 1], [0, 1]]
+    assert not found["errors"] and found["first"] == [blue] * 3 + [gray] * 7  # what the model read before the page came does not roll
+    assert found["start"][:3] == [blue] * 3 and found["start"][6:] == [gray] * 4
+    rolling = found["middle"][3:6]
+    assert all(part not in (gray, blue) for part in rolling) and found["middle"][6:] == [gray] * 4
+    assert all(0 <= top and top + height <= 1.01 for square in rolling for top, height in square)  # no frame leaves its square
+    tops = found["tops"]
+    assert sum(b > a for a, b in zip(tops, tops[1:])) >= 3  # a frame goes up, and the next one comes from below
+    assert found["end"] == [blue] * 6 + [gray] * 4 and found["back"] == [blue] + [gray] * 9
+
+
+def test_the_front_of_an_answer_is_a_comet(page):
+    found = page("the_front_of_an_answer")
+    first, middle, grown = found["first"], found["middle"], found["grown"]
+    assert not found["errors"] and len(first) == 200 and first == sorted(first) and (first[0], first[-1]) == (1.7, 2.8)  # thin behind, and thick in front
+    assert sum(size > 1.7 for size in first) == 63 and sum(size > 2.79 for size in first) >= 32  # 16 columns of 4 dots, and half of them have the full size
+    assert len(middle) == 300 and max(found["start"][200:]) < .1 and all(0 < size < 2.8 for size in middle[-20:])  # each dot grows
+    assert grown[-200:] == first  # the thick part follows the front
+    assert 1.7 < found["stops"][-1] < 2.8 and found["end"] == [1.7] * 300  # it gets thin when the model stops
+
+
+def test_the_front_of_an_answer_does_not_move_on_the_rig(page):
+    found = page("the_front_on_the_rig")
+    assert not found["errors"] and found["first"] == [1.7] * 200 and found["start"] == found["middle"] == found["end"] == [1.7] * 300
+
+
+def test_the_digits_of_a_number_roll(page):
+    found = page("the_numbers_roll")
+    assert not found["errors"] and found["word"] == "Reading" and found["turn"] == ["turn", "Reading", "Writing"]
+    assert found["first"] == ["95 tokens written", []]  # a new number does not roll
+    text, digits = found["start"]
+    assert text == "118 tokens written" and [d[0] for d in digits] == ["1", "1", "8"]  # the text always has the value
+    assert digits[0][1] == "" and digits[2][1] in "56789"  # no zero before the number
+    assert found["turns"] > 10  # the last digit goes through the values from 95 to 118, not only from 5 to 8
+    assert found["end"] == ["118 tokens written", []]
+    assert (found["waits"], found["last"]) == ("130 tokens written", "131 tokens written")  # a value waits for its turn, and the last one always shows
+    assert found["less"] == ["20 tokens written", []]
+
+
+def test_the_text_rolls_to_a_new_line(page):
+    found = page("the_text_rolls")
+    tops = found["tops"]
+    assert not found["errors"] and tops == sorted(tops) and tops[0] == 0 and tops[-1] == 22
+    steps = [b - a for a, b in zip(tops, tops[1:]) if b > a]
+    assert len(steps) > 15 and steps[0] > steps[-1]  # fast at first, and slow at the end
+    assert found["far"] == 834 and found["held"] == 5  # a long way is a jump, and a person who reads keeps the place
+
+
+def test_nothing_moves_on_the_rig(page):
+    found = page("no_movement_on_the_rig")
+    assert not found["errors"] and set(found["tops"]) <= {0, 22} and found["plain"]
+    assert found["text"] == ["light", "Writing", "640 tokens read", "118 tokens written"] and found["heights"] == 2  # a square and the strip, and no part of a square
 
 
 def test_a_dot_is_more_tokens_when_an_answer_is_long(page):
@@ -319,7 +375,7 @@ def test_a_long_answer_before_does_not_make_the_dots_of_now_slow(page):
     found = page("the_scale_of_the_dots")
     assert not found["errors"] and found["usual"] == ["2 tokens of the answer", 500]
     assert found["start"][0] == "10 tokens of the answer" and 550 < found["middle"] < found["start"][1] <= 640 and found["end"] == 550  # the strip gets narrower slowly
-    assert found["sizes"] == [1.7] * 537 + [2.6] * 13  # the front of the answer is large
+    assert found["sizes"][:480] == [1.7] * 480 and found["sizes"][-1] == 2.8  # the front of the answer is thick
 
 
 def test_the_dots_of_a_recording_keep_their_size(page):
@@ -345,7 +401,7 @@ def test_the_reading_of_a_question_fills_the_squares(page):
     found = page("the_reading_of_a_question")
     assert not found["errors"] and found["stages"] == [["light", "Reading", "100 of 400 tokens"], ["wait", "Think", ""], ["wait", "Answer", ""]]
     assert found["class"] == "read" and found["start"] == "Is 4 odd?"
-    assert found["now"]["squares"] == 7 + 2 + 2  # with the strip and the median: the list of requests does not have this small prompt yet
+    assert found["now"]["squares"] == 7 + 1 + 2  # with the strip and the median: the list of requests does not have this small prompt yet
 
 
 def test_the_live_text_opens_and_stops(page):

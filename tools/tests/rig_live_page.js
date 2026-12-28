@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const {Node, Text, html, pen} = require('./rig_live_dom.js');
 const [page, dataFile, scenario] = process.argv.slice(2);
-const code = ['format.js', 'talk.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = ['format.js', 'motion.js', 'talk.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -290,6 +290,17 @@ const SCENARIOS = {
     const sizes = []; Object.assign(pen, {arc: (x, y, r) => sizes.push(r)}); const end = drawing().full;
     return shown({usual, start, middle, end, sizes});
   },
+  async the_front_of_an_answer(local = false) {  // 200 tokens, then 100 more, then the end
+    const test = copy(live), last = Math.max(...test.step.speed.map(p => p[0])), out = {};
+    test.step.requests = [{id: 1, lane: 0, prompt: 640, cached: 0, start: last - 9, end: null, phases: [[last - 9, 'write']], points: [[last - 9, 640, 200]]}];
+    const sizes = () => { const all = []; Object.assign(pen, {arc: (x, y, r) => all.push(+r.toFixed(3))}); draw(true); return [...all]; };
+    sources[0].send('snapshot', {...test, local, now: last + 60}); await run(local ? 3 : 1); out.first = sizes();
+    const request = store.data.step.requests[0];
+    request.points[0][2] = 300; store.revision++; out.start = sizes(); await run(.1, 16); out.middle = sizes(); await run(1, 16); out.grown = sizes();
+    request.end = last - 1; store.revision++; await run(.1, 16); out.stops = sizes(); await run(1, 16); out.end = sizes();
+    return shown(out);
+  },
+  the_front_on_the_rig: () => SCENARIOS.the_front_of_an_answer(true),
   async whole_words_come_in() {
     const words = 'alpha beta gamma delta epsilon zeta eta theta iota kappa lambda', seen = new Set();
     sources[0].send('snapshot', speaking({question: 4})); await run(.5); answerAsked(); await run(1);
@@ -305,6 +316,60 @@ const SCENARIOS = {
       points: [[last - 40 + i, 200, 0], [last - 39 + i, 200, size]]}));
     sources[0].send('snapshot', test); await run(20); draw(true);
     return shown({mark: $('lanes').children[0].children[2].textContent, out: lane(0)[3]});
+  },
+  async the_squares_roll() {  // a prompt of 640 tokens, and one square is 64 tokens
+    const test = copy(live), last = Math.max(...test.step.speed.map(p => p[0])), out = {};
+    test.step.requests = [{id: 1, lane: 0, prompt: 640, cached: 0, start: last - 9, end: null, phases: [[last - 9, 'read']], points: [[last - 9, 200, 0]]}];
+    const squares = () => {  // the parts of each square: the top and the height, in parts of a square. A gray one has one part, and a blue one has two
+      const rects = [], all = new Map(); Object.assign(pen, {fillRect: (x, y, w, h) => rects.push([x, y, h])}); draw(true);
+      const size = rects[0][2];
+      for (const [x, y, h] of rects.slice(0, -1)) all.set(x, [...all.get(x) ?? [], [y, h].map(v => +(v / size).toFixed(2))]);
+      return [...all.values()];
+    };
+    sources[0].send('snapshot', {...test, local: test.local, now: last + 60}); await run(1);
+    out.first = squares();
+    store.data.step.requests[0].points[0][1] = 400; store.revision++; await run(.016, 16);
+    out.start = squares(); out.tops = [];
+    for (let i = 0; i < 45; i++) { await run(.016, 16); const all = squares(); out.tops.push(all[5].at(-1)[0]); if (i === 5) out.middle = all; }  // the last of the squares that roll
+    await run(1, 16); out.end = squares();
+    store.data.step.requests[0].points[0][1] = 100; store.revision++; await run(.016, 16); out.back = squares();
+    return shown(out);
+  },
+  async the_numbers_roll() {
+    const test = copy(live), last = Math.max(...test.step.speed.map(p => p[0])), seen = [], node = () => $('lanes').children[0].children[0];
+    test.step.requests = [{id: 1, lane: 0, prompt: 640, cached: 0, start: last - 9, end: null, phases: [[last - 9, 'read']], points: [[last - 9, 200, 0]]}];
+    const point = store_ => store_.data.step.requests[0].points[0], digits = () => withClass(node().children[3], 'roll').map(d => [d.textContent, d['data-a'], d['data-b']]);
+    const write = async (read, written) => { point(store)[1] = read; point(store)[2] = written; store.revision++; await run(.016, 16); };
+    sources[0].send('snapshot', {...test, now: last + 60}); await run(1);
+    const out = {word: node().children[1].children[0]};
+    await write(640, 95); out.first = [lane(0)[3], digits()]; const turn = node().children[1].children[0]; out.turn = [turn.class, turn['data-old'], turn.textContent];
+    await run(.6, 16); await write(640, 118); out.start = [lane(0)[3], digits()];
+    for (let i = 0; i < 40; i++) { await run(.016, 16); seen.push(digits().map(d => d[1]).join('|')); }
+    out.turns = new Set(seen).size; out.end = [lane(0)[3], digits()];
+    await write(640, 130); await write(640, 131); out.waits = lane(0)[3]; await run(.6, 16); out.last = lane(0)[3];
+    await write(640, 20); out.less = [lane(0)[3], digits()];
+    return shown(out);
+  },
+  async the_text_rolls(local = false) {
+    const box = $('talk-thinking'), tops = [];
+    Object.assign(box, {scrollHeight: 66, clientHeight: 66});
+    sources[0].send('snapshot', {...speaking({thinking: 'one ', chars: [4, 0]}), local}); await run(.5); answerAsked(); await run(2);
+    box.scrollHeight = 88; more({thinking: 'two ', chars: [8, 0]});
+    for (let i = 0; i < 120; i++) { await run(.016, 16); tops.push(+box.scrollTop.toFixed(2)); }
+    box.scrollHeight = 900; more({thinking: 'three ', chars: [14, 0]}); await run(local ? 3 : 1.5, 16);
+    const far = box.scrollTop;
+    $('talk-hold').onclick(); await run(.1, 16); box.scrollTop = 5; await run(1, 16);
+    return shown({tops, far, held: box.scrollTop});
+  },
+  async no_movement_on_the_rig() {
+    const {tops} = await SCENARIOS.the_text_rolls(true); $('talk-hold').onclick();
+    const test = copy(live), last = Math.max(...test.step.speed.map(p => p[0]));
+    test.step.requests = [{id: 1, lane: 0, prompt: 640, cached: 0, start: last - 9, end: null, phases: [[last - 9, 'read']], points: [[last - 9, 200, 0]]}];
+    sources[0].send('snapshot', {...test, local: true, now: last + 60}); await run(3);
+    Object.assign(store.data.step.requests[0].points[0], {1: 640, 2: 118}); store.revision++; await run(1.5);
+    const header = $('lanes').children[0].children[0], heights = new Set();
+    Object.assign(pen, {fillRect: (x, y, w, h) => heights.add(h)}); draw(true);
+    return shown({tops: [...new Set(tops)], text: lane(0), plain: header.children.slice(1).every(n => n.children.every(c => typeof c === 'string')), heights: heights.size});
   },
   async the_reading_of_a_question() {
     const test = speaking({read: [100, 400, 0]});

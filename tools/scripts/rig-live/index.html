@@ -17,7 +17,7 @@
   --model:"Atkinson Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   --plane:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#6f6d67;
   --line:rgba(11,11,11,.12); --empty:#e6e5df; --station:#c3c2b7;
-  --read:#257de0; --write:#f47230; --fail:#dc3c3d; --right:#275f98; --wrong:#2b2b29;
+  --read:#257de0; --write:#f47230; --hot:#c2410c; --fail:#dc3c3d; --right:#275f98; --wrong:#2b2b29;
   --key:#7c3aad; --string:#0f766e; --number:#b45309; --done:#a09e94;
 }
 @media (prefers-color-scheme:dark){
@@ -25,7 +25,7 @@
     color-scheme:dark;
     --plane:#0d0d0d; --surface:#1a1a19; --ink:#fff; --ink-2:#c3c2b7; --muted:#9a978e;
     --line:rgba(255,255,255,.13); --empty:#2b2b29; --station:#55544f;
-    --read:#338ced; --write:#e76624; --fail:#ec5a5b; --right:#7fadd9; --wrong:#e6e5df;
+    --read:#338ced; --write:#e76624; --hot:#ffd08a; --fail:#ec5a5b; --right:#7fadd9; --wrong:#e6e5df;
     --key:#c69af0; --string:#6cc7b9; --number:#e5a663; --done:#7d7b74;
   }
 }
@@ -154,6 +154,15 @@ body.index #list{display:block}
 .lane.done b,.lane.free b{color:var(--muted)}
 .lane canvas{grid-column:2; transition:opacity .4s} .lane.done canvas{opacity:.5}
 canvas{display:block; width:100%}
+/* What motion.js rolls. A digit has its last value as text, which is transparent while two digits pass over it. A word changes one time. */
+:root{--roll:.56s cubic-bezier(.22,1,.36,1)}
+.digit{display:inline-block; position:relative}
+.digit.roll{-webkit-text-fill-color:transparent; clip-path:inset(0); -webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent); mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
+.digit.roll::before,.digit.roll::after{position:absolute; inset:0; text-align:center; -webkit-text-fill-color:currentcolor}
+.digit.roll::before{content:attr(data-a); transform:translateY(calc(var(--up)*-100%))} .digit.roll::after{content:attr(data-b); transform:translateY(calc((1 - var(--up))*100%))}
+.turn{display:inline-block; position:relative; clip-path:inset(0 -.4em 0 0)}
+.turn>span{display:inline-block; animation:turn-in var(--roll)} @keyframes turn-in{from{transform:translateY(100%)}}
+.turn::before{content:attr(data-old); position:absolute; left:0; top:0; white-space:nowrap; opacity:0; animation:turn-out var(--roll)} @keyframes turn-out{from{opacity:1} to{opacity:1; transform:translateY(-100%)}}
 .mark{grid-column:2; display:flex; margin:3px 0 0; font-size:.8rem; line-height:1.35; color:var(--muted); font-variant-numeric:tabular-nums} .mark[hidden]{display:none}
 .mark i{flex:0 1000 auto}  /* the space before the words: it gives way when the line of the median is near the right end */
 .key{display:flex; flex-wrap:wrap; gap:2px 18px; margin:12px 0 0 24px; padding:0; list-style:none; font-size:.8rem; color:var(--muted)}
@@ -399,6 +408,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   <span role="group" aria-label="Replay speed"><button data-x="10">10×</button> <button data-x="30">30×</button> <button data-x="120">120×</button></span>
 </div></div>
 <script src="/format.js"></script>
+<script src="/motion.js"></script>
 <script src="/talk.js"></script>
 <script>
 'use strict';
@@ -788,6 +798,7 @@ const css = {};
 function colors() {
   const style = getComputedStyle(document.documentElement);
   for (const k of ['read', 'write', 'empty', 'ink']) css[k] = style.getPropertyValue(`--${k}`).trim();
+  css.front = Array.from({length: 11}, (_, i) => `color-mix(in srgb, ${style.getPropertyValue('--hot').trim()} ${i * 8.5}%, ${css.write})`);
 }
 const laneNodes = [];
 function laneNode(i) {
@@ -810,31 +821,34 @@ function thinkingOf(r, t) {
 function drawLane(L, r, t, most, last) {
   const [, done, written] = r ? at(r, t) : [0, 0, 0], phase = r ? phaseAt(r, t) : 'free', cached = Math.min(r?.cached ?? 0, done);
   const w = L.c.clientWidth, dpr = devicePixelRatio || 1, wide = w > 700, cols = wide ? 64 : 32, gap = wide ? 3 : 2;
-  const cw = (w - gap * (cols - 1)) / cols, ch = Math.min(cw, 14), cells = Math.ceil(most.prompt / most.square);
+  const cw = (w - gap * (cols - 1)) / cols, ch = Math.min(cw, 14), cells = Math.ceil(most.prompt / most.square), n = r ? Math.ceil(r.prompt / most.square) : cells;
   const gridH = Math.ceil(cells / cols) * (ch + gap), {rows, columns, median} = most, top = gridH + 8, h = top + rows * DOT + 3;
   if (L.c.width !== Math.round(w * dpr) || L.c.height !== Math.round(h * dpr)) {
     L.c.width = Math.round(w * dpr); L.c.height = Math.round(h * dpr); L.c.style.height = `${h}px`;
   }
   const g = L.c.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  for (let i = 0, n = r ? Math.ceil(r.prompt / most.square) : cells; i < n; i++) {
-    const x = (i % cols) * (cw + gap), y = Math.floor(i / cols) * (ch + gap), from = i * most.square;
-    const size = r ? Math.min(most.square, r.prompt - from) : most.square, f = Math.min(1, Math.max(0, (done - from) / size));
-    g.globalAlpha = r ? 1 : .55; g.fillStyle = css.empty; g.fillRect(x, y, cw, ch); g.globalAlpha = 1;
-    if (f <= 0) continue;
-    g.fillStyle = css.read; g.globalAlpha = from + size / 2 <= cached ? .4 : 1; g.fillRect(x, y, cw * f, ch); g.globalAlpha = 1;
-    if (f < 1 && phase === 'read' && !still()) {
+  // Frames of a film go through a square when the model has read all of it, and the last one is blue. The one that it reads now has a light around it.
+  const read = !r ? 0 : done >= r.prompt - 20 ? r.prompt : done, name = !r ? 'free' : most.alone ? `live ${store.data.step.live.started}` : `${r.id} ${r.start}`;
+  const rolled = motion.squares(L, `${name} ${most.square}`, Array.from({length: n}, (_, i) => !!r && read >= Math.min((i + 1) * most.square, r.prompt)));
+  for (let i = 0; i < n; i++) {
+    const x = (i % cols) * (cw + gap), y = Math.floor(i / cols) * (ch + gap), from = i * most.square, size = r ? Math.min(most.square, r.prompt - from) : most.square;
+    const blue = from + size / 2 <= cached ? .4 : 1, box = (top, high, color, alpha) => { g.globalAlpha = alpha; g.fillStyle = color; g.fillRect(x, y + top, cw, high); g.globalAlpha = 1; };
+    if (rolled[i] > 0 && rolled[i] < 1) for (const [top, high, part] of motion.film(rolled[i], ch)) box(top, high, part ? css.read : css.empty, part ? part * blue : 1);
+    else { box(0, ch, css.empty, r ? 1 : .55); if (rolled[i]) box(0, ch, css.read, blue); }
+    if (read > from && read < from + size && phase === 'read' && !still()) {
       g.globalAlpha = .35 + .35 * Math.sin(performance.now() / 160); g.strokeStyle = css.read; g.lineWidth = 2; g.strokeRect(x - 1, y - 1, cw + 2, ch + 2); g.globalAlpha = 1;
     }
   }
   const thinks = r ? thinkingOf(r, t) : 0;
   g.globalAlpha = .5; g.fillStyle = css.empty; g.fillRect(0, top, columns * DOT, rows * DOT); g.globalAlpha = 1;
-  g.fillStyle = g.strokeStyle = css.write; g.lineWidth = 1;
-  const size = strip.unit;
+  // The front of the answer is thick and hot, and each dot grows when it comes.
+  const size = strip.unit, front = motion.front(L, name, written, phase === 'write');
   for (let i = 0, k = Math.min(rows * columns, Math.floor(written / size)); i < k; i++) {
-    const fresh = phase === 'write' && !still() && k - i < 14;  // the front of the answer
-    g.beginPath(); g.arc(Math.floor(i / rows) * DOT + 2.5, top + (i % rows) * DOT + 2.5, fresh ? 2.6 : 1.7, 0, 7);
-    if ((i + 1) * size <= thinks) g.stroke(); else g.fill();
+    const near = front.near((written / size - i) / rows), open = (i + 1) * size <= thinks, radius = open ? 1.7 : 1.7 + 1.1 * near;
+    g.fillStyle = g.strokeStyle = near ? css.front[Math.round(10 * near)] : css.write; g.lineWidth = 1 + .6 * near;  // an open dot gets a thick line: large ones would cross
+    g.beginPath(); g.arc(Math.floor(i / rows) * DOT + 2.5, top + (i % rows) * DOT + 2.5, radius * front.grown((i + 1) * size), 0, 7);
+    if (open) g.stroke(); else g.fill();
   }
   const x = median ? Math.min(columns * DOT - 2, median.tokens / size / rows * DOT) : 0;
   if (median) { g.fillStyle = css.ink; g.fillRect(x, top - 3, 2, rows * DOT + 6); }
@@ -843,10 +857,10 @@ function drawLane(L, r, t, most, last) {
   if (!L.mark.hidden) { L.space.style.width = `${Math.round(x)}px`; text(L.m, `Median of this ${median.of}: ${fmt(median.tokens)} tokens${most.alone && times ? `. This answer has ${times}.` : ''}`); }
   if (L.phase !== phase) {
     L.phase = phase;
-    L.node.setAttribute('class', `lane ${phase}`); L.s.replaceChildren(sign(LANE[phase][0])); text(L.b, LANE[phase][1]);
+    L.node.setAttribute('class', `lane ${phase}`); L.s.replaceChildren(sign(LANE[phase][0])); motion.word(L.b, LANE[phase][1]);
   }
-  text(L.reads, !r ? '' : done < r.prompt - 20 ? `${fmt(done)} of ${fmt(r.prompt)} tokens` : `${fmt(r.prompt)} tokens read`);
-  text(L.out, [written >= 1 && `${fmt(Math.floor(written))} tokens written`, times, cached >= 1024 && `${fmt(cached)} from the cache`].filter(Boolean).join(', '));
+  motion.number(L.reads, !r ? '' : done < r.prompt - 20 ? `${fmt(done)} of ${fmt(r.prompt)} tokens` : `${fmt(r.prompt)} tokens read`);
+  motion.number(L.out, [written >= 1 && `${fmt(Math.floor(written))} tokens written`, times, cached >= 1024 && `${fmt(cached)} from the cache`].filter(Boolean).join(', '));
 }
 function drawLanes(t, lanes) {
   const {requests, engine, short_requests, more_requests, live} = store.data.step, talks = !$('talk').hidden;
@@ -1078,7 +1092,7 @@ function draw(force) {
   if (!data) return;
   if (index) { drawCampaigns(); document.title = 'Campaigns | Rig live'; return; }
   const step = data.step, lanes = step ? onLanes(t) : [];
-  const second = Math.floor(clock.replay ? t : clock.now()), same = !force && !strip.moving && drawn.t === t && drawn.revision === revision;
+  const second = Math.floor(clock.replay ? t : clock.now()), same = !force && !strip.moving && !motion.moving && drawn.t === t && drawn.revision === revision;
   if (same && drawn.second === second) return;
   const [title, sub] = words(t, lanes);
   $('mode').classList.toggle('quiet', data.situation?.key === 'no_data');

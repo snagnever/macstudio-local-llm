@@ -8,7 +8,7 @@ const talk = (() => {
   const READ_S = .8;       // the shortest time to read a question on the screen
   const WINDOW = 6000;     // characters of the thinking in the page while it moves. A pause shows all of them
   const HEAT = [.03, .07, .12, .18, .25, .33, .42, .52, .63, .75];  // s: a new word comes out of the background in orange, and has its color after the last time
-  const PARTS = ['thinking', 'answer'];
+  const PARTS = ['thinking', 'answer'], BOXES = ['talk-question', 'talk-thinking', 'talk-answer'];
   const STATE = {read: 'Reading the question', think: 'Thinking', write: 'Writing the answer', done: 'Finished', failed: 'The answer did not come'};
   let one = null, held = null, drawn = null;  // the question of now, the copy that a person reads, and the one on the screen
   let open = false, whole = false, stages = null, width = 0;  // open: the question is beside the text; whole: all of the question
@@ -76,11 +76,11 @@ const talk = (() => {
     const nodes = textNodes($('talk-question'));
     let left = nodes.reduce((sum, node) => sum + node.length, 0) * o.seen.read;
     const last = nodes.find(node => { if (left <= node.length) return true; left -= node.length; return false; }), box = $('talk-question');
-    if (!last || o.seen.read === 1) { paint('read'); box.scrollTop = 0; return; }
+    if (!last || o.seen.read === 1) { paint('read'); motion.leave(box); box.scrollTop = 0; return; }
     const to = Math.floor(left);
     paint('read', range(nodes[0], 0, last, to));
     const at = range(last, to, last, last.length).getBoundingClientRect().top - box.getBoundingClientRect().top;
-    if (at > box.clientHeight * .7) box.scrollTop += at - box.clientHeight * .7;  // a long question moves with the reading
+    motion.follow(box, Math.max(0, box.scrollTop + at - box.clientHeight * .7));  // a long question moves with the reading
   }
   let dyed = false;
   function dye() {  // one color for each age: first it gets less transparent, and then the orange goes away
@@ -126,7 +126,7 @@ const talk = (() => {
     } else if (o.shown !== shown) box.childNodes[0].appendData(live.thinking.slice(o.shown, shown));
     if (o.shown !== shown && o !== held) {
       box.classList.toggle('full', box.scrollHeight > box.clientHeight);  // the first line is dim only when text went out above it
-      box.scrollTop = box.scrollHeight;
+      motion.follow(box, box.scrollHeight - box.clientHeight);
     }
     o.shown = shown;
     const answer = cut(live.answer, seen.answer, o.answer), reply = $('talk-answer'), wait = answer > 6000 ? .25 : .1;  // s: the whole answer is made again
@@ -134,7 +134,7 @@ const talk = (() => {
       Object.assign(o, {answer, answered: now});
       reply.replaceChildren(...format.blocks(live.answer.slice(0, answer), o.code));
       if (window.CSS?.highlights) o.nodes = textNodes(reply);
-      if (o !== held) reply.scrollTop = reply.scrollHeight;
+      if (o !== held) motion.follow(reply, reply.scrollHeight - reply.clientHeight);
     }
     if (window.CSS?.highlights) paintNew(o, now);
   }
@@ -157,7 +157,7 @@ const talk = (() => {
     stages.forEach((stage, i) => {
       const [kind, mark, word, count] = looks[i];
       if (stage.look !== mark + kind) { stage.look = mark + kind; stage.node.setAttribute('class', kind); stage.mark.replaceChildren(sign(mark)); }
-      text(stage.word, word); text(stage.count, count);
+      motion.word(stage.word, word); motion.number(stage.count, count);
     });
     stages[1].node.hidden = (at === 'write' || over) && !live.thinking;  // this model answered with no thinking
   }
@@ -177,6 +177,7 @@ const talk = (() => {
       o.heat = {};  // the text that is here now is not new
       text($('talk-name'), nameOfQuestion(live.question)); text($('talk-start'), '');
       $('talk-question').replaceChildren();
+      BOXES.forEach(id => motion.leave($(id)));  // the first place of a text is a jump
     }
     $('talk').setAttribute('class', `${at}${held ? ' held' : ''}${open ? ' open' : ''}`);
     text($('talk-state'), STATE[at]);
@@ -193,6 +194,7 @@ const talk = (() => {
     text($('talk-start'), o.asked ? $('talk-question').textContent.slice(0, 300) : '');  // each time: its formulas come later than its words
     if (o.reading !== seen.read || width !== innerWidth) { o.reading = seen.read; width = innerWidth; paintQuestion(o); fit(); }
     drawText(o, now);
+    if (o !== held) BOXES.forEach(id => motion.slide($(id)));
     if (other && o === held) for (const id of ['talk-thinking', 'talk-answer']) $(id).scrollTop = $(id).scrollHeight;  // the person was at the end
   }
 
