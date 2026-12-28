@@ -1,0 +1,14 @@
+# The screening. Then run decide.py screening: it says if stage 2 can run.
+#: s128 | Speed at 128K, 3 starts per model
+s128 flashnext-1 bash scripts/run-arm.sh flashnext speed 131072 1
+s128 glimmer-1 bash scripts/run-arm.sh glimmer speed 131072 1
+s128 glimmer-2 bash scripts/run-arm.sh glimmer speed 131072 2
+s128 flashnext-2 bash scripts/run-arm.sh flashnext speed 131072 2
+s128 flashnext-3 bash scripts/run-arm.sh flashnext speed 131072 3
+s128 glimmer-3 bash scripts/run-arm.sh glimmer speed 131072 3
+#: s32 | Speed at 32K, Muse Glimmer only
+s32 glimmer-1 bash scripts/run-arm.sh glimmer speed 32768 1
+s32 glimmer-2 bash scripts/run-arm.sh glimmer speed 32768 2
+s32 glimmer-3 bash scripts/run-arm.sh glimmer speed 32768 3
+#: tool | 20 sessions of tool calls
+tool glimmer bash scripts/run-arm.sh glimmer tools 262144 1
