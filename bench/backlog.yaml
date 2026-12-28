@@ -1,3 +1,10 @@
+# The campaigns to run next, in this order. The live page of the rig shows them. A campaign leaves the list when it starts:
+# campaign.py does it. A campaign that waits and is not here comes after them, with no number.
+next:
+  - embed-anerun-2026-12
+  - nemochonk-stress-2026-12
+  - deepseek-1214-sushi-2026-12
+
 ideas:
 - id: muse-glimmer-15-splash19
   title: Muse Glimmer 1.5 30B on Splash 1.9.x

@@ -1,4 +1,5 @@
 id: embed-anerun-2026-12
+short_title: Embeddings on the Neural Engine
 title: Modelos e Engines para usar as Neural Engine ao invés de GPU
 status: proposed
 track: runtime

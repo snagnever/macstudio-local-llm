@@ -30,18 +30,19 @@ body{background:var(--plane); color:var(--ink); font:16px/1.5 system-ui,-apple-s
 a{color:inherit}
 .wrap{max-width:1180px; margin:0 auto; padding:20px 20px 80px}
 body.replay .wrap{padding-bottom:130px}
-.top{display:flex; flex-wrap:wrap; gap:6px 20px; justify-content:space-between; align-items:center; font-size:.9rem; color:var(--ink-2)}
-.top b{color:var(--ink); font-weight:600}
 /* The band: it stays on the screen and says if the page is live or a recording. Green is live, and the dark one is a recording. */
-.band{position:sticky; top:8px; z-index:4; display:flex; flex-wrap:wrap; gap:2px 12px; align-items:center; min-height:48px; margin-top:14px; padding:6px 8px 6px 14px;
+.band{position:sticky; top:8px; z-index:4; display:flex; flex-wrap:wrap; gap:2px 12px; align-items:center; min-height:48px; padding:6px 8px 6px 14px;
   border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink-2); font-size:.9rem}
 /* Green is what goes well: the live step, a step that ended with no error and a right answer. Orange is only the text that the model writes. */
 .band:has(#mode.live){background:color-mix(in srgb,var(--right) 11%,var(--surface)); border-color:color-mix(in srgb,var(--right) 55%,var(--surface)); color:var(--ink)}
 body.replay .band{background:var(--ink); border-color:var(--ink); color:var(--plane)}
 body.lost:not(.replay) .band,.band:has(#mode.quiet){background:var(--surface); border-color:var(--line); color:var(--muted)}
 #mode{font-weight:650}
-#back{margin-left:auto; padding:5px 12px; border:1px solid currentColor; border-radius:6px; text-decoration:none; font-weight:650}
-#back:hover{text-decoration:underline}
+#campaign{font-weight:500}
+.go{display:flex; gap:6px; margin-left:auto}
+.go a{padding:5px 12px; border:1px solid color-mix(in srgb,currentColor 35%,transparent); border-radius:6px; text-decoration:none; font-weight:500; white-space:nowrap}
+.go #back{border-color:currentColor; font-weight:650}
+.go a:hover{text-decoration:underline; text-underline-offset:3px}
 /* The light beside "Live": a ring leaves it while the page has its connection and new data. If not, it is gray and does not move. */
 #mode.live{position:relative; padding-left:18px}
 #mode.live::before,#mode.live::after{content:""; position:absolute; left:0; top:50%; width:8px; height:8px; margin-top:-4px; border-radius:50%; background:var(--right)}
@@ -49,8 +50,7 @@ body.lost:not(.replay) .band,.band:has(#mode.quiet){background:var(--surface); b
 @keyframes pulse{from{transform:scale(1); opacity:.7} 70%,to{transform:scale(2.8); opacity:0}}
 body.lost #mode.live::before,#mode.quiet.live::before{background:var(--station)}
 body.lost #mode.live::after,#mode.quiet.live::after,body.local #mode.live::after{content:none}
-select{font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:5px 8px; max-width:100%; min-height:34px}
-h1{font-size:clamp(2rem,5.4vw,3.6rem); line-height:1.05; letter-spacing:-.035em; font-weight:650; margin:38px 0 10px; text-wrap:balance; min-height:1.05em}
+h1{font-size:clamp(2rem,5.4vw,3.6rem); line-height:1.05; letter-spacing:-.035em; font-weight:650; margin:44px 0 10px; text-wrap:balance; min-height:1.05em}
 .sub{margin:0; color:var(--ink-2); max-width:72ch}
 .note{margin:14px 0 0; padding-left:12px; border-left:3px solid var(--station); color:var(--ink-2); max-width:72ch; font-size:.9rem}
 h2{font-size:1rem; font-weight:650; margin:0}
@@ -70,6 +70,7 @@ body.lost #data{opacity:.4}
 .step .bar-of>i{display:flex; flex:1 1 0; min-width:3px; height:8px; border-radius:3px; background:var(--empty); overflow:hidden}
 .step .bar-of>.failed{background:color-mix(in srgb,var(--fail) 35%,var(--empty))}
 .step .bar-of>.next{background:none; border:1px dashed var(--station)}
+.step .bar-of>.plan{opacity:.6}
 .step .bar-of>.live{background:color-mix(in srgb,var(--right) 20%,var(--empty))}
 .step .bar-of>.open:not(.live,:only-child){outline:2px solid var(--ink); outline-offset:1px}  /* which part of the card the page shows */
 .step .fill{flex:none; height:100%; transition:width .5s}
@@ -113,6 +114,30 @@ button.step[aria-expanded=true] .down{transform:rotate(180deg)}
 .recording .when{text-align:right}
 .recording.live{border-color:color-mix(in srgb,var(--right) 55%,var(--surface)); background:color-mix(in srgb,var(--right) 11%,var(--surface))}
 .recording.watch,.recording.watch b{background:var(--ink); color:var(--plane)}
+/* The campaigns that run next, and the screen with all the campaigns. */
+.nexts{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:12px}
+.next-one{display:flex; flex-direction:column; gap:6px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink-2); font-size:.86rem; text-decoration:none}
+.next-one b,.camp b{font-weight:650; color:var(--ink)}
+.next-one b{font-size:.95rem}
+.next-one:hover,a.camp:hover{border-color:var(--ink)}
+:is(.next-one,a.camp):hover b{text-decoration:underline; text-underline-offset:3px}
+.next-one .step-of{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden}
+.needs{display:flex; flex-wrap:wrap; gap:5px; margin-top:auto; padding-top:4px}
+.needs i{font-style:normal; font-size:.76rem; color:var(--ink); padding:1px 8px; border-radius:4px; background:var(--empty)}
+.needs .you{background:color-mix(in srgb,var(--number) 20%,var(--surface))}
+#list,body.index .band,body.index #data,body.index .sub,body.index .note,body.index:not(.lost) #say{display:none}
+body.index #list{display:block}
+#list header{display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; justify-content:space-between}
+#list h1{margin:6px 0; min-height:0}
+#list section{margin-top:30px}
+#list p{color:var(--ink-2); margin:10px 0 0; font-size:.9rem}
+.camp{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 20px; align-items:center; margin-top:8px; padding:10px 14px; min-height:44px; border:1px solid var(--line); border-radius:8px;
+  color:var(--ink-2); font-size:.86rem; text-decoration:none; font-variant-numeric:tabular-nums}
+.camp b{display:block; font-size:.95rem}
+.camp .when{text-align:right}
+.camp .needs{margin:0; padding:0; justify-content:flex-end}
+.camp.live{border-color:color-mix(in srgb,var(--right) 55%,var(--surface)); background:color-mix(in srgb,var(--right) 11%,var(--surface)); color:var(--ink)}
+.camp.live .when{display:flex; gap:7px; align-items:center; font-weight:650}
 #older{font:inherit; font-size:.86rem; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; padding:4px 11px; min-height:34px; cursor:pointer}
 
 .key{display:flex; flex-wrap:wrap; gap:4px 20px; font-size:.84rem; color:var(--ink-2); margin:6px 0 0; padding:0; list-style:none}
@@ -255,6 +280,11 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   .step{min-width:0; max-width:none}
   .recording{grid-template-columns:14px minmax(0,1fr)}
   .recording .when{grid-column:2; text-align:left}
+  .nexts,.camp{grid-template-columns:minmax(0,1fr)}
+  #campaign,#what{order:1}  /* the buttons stay in the first row of the band */
+  .band::after{content:""; flex-basis:100%}
+  .camp .when{text-align:left}
+  .camp .needs{justify-content:flex-start}
   #data>.charts,#data>.charts~section{order:2}
   h1{margin-top:26px}
   .question summary{grid-template-columns:3ch 18px minmax(0,1fr); gap:2px 10px; align-items:start}
@@ -276,11 +306,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 </head>
 <body>
 <div class="wrap">
-  <div class="top">
-    <b id="campaign"></b>
-    <select id="pick" aria-label="Campaign" hidden></select>
-  </div>
-  <div class="band"><span id="mode"></span><span id="what"></span><a id="back" href="#" hidden></a></div>
+  <div class="band"><span id="mode"></span><span id="campaign"></span><span id="what"></span><span class="go"><a id="back" href="#" hidden></a><a href="#campaigns">All campaigns</a></span></div>
   <h1 id="say" aria-live="polite">Connecting</h1>
   <p class="sub" id="sub"></p>
   <p class="note" id="note" hidden></p>
@@ -312,8 +338,8 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
       <h2 id="opens"></h2>
       <div id="live-group"><h3>Live now</h3><div id="live-row"></div></div>
       <div id="recorded-group"><h3>Recordings, the newest first</h3><div id="recorded"></div><button id="older" hidden></button></div>
-      <div id="other-group"><h3>Other campaigns</h3><div id="others"></div></div>
     </section>
+    <section id="next" hidden><h2>Next campaigns</h2><div class="nexts" id="nexts"></div></section>
     <section id="test" hidden>
       <h2>Questions of this test</h2>
       <p class="sub" id="score"></p>
@@ -328,6 +354,12 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
       <p class="none" id="none"></p>
     </section>
   </div>
+  <main id="list">
+    <header><h1>Campaigns</h1><span class="go"><a id="leave" href="#">Back to live</a></span></header>
+    <section><h2>Now</h2><div id="list-now"></div></section>
+    <section><h2>Next</h2><div id="list-next"></div></section>
+    <section><h2>Finished</h2><div id="list-old"></div><p>Older campaigns have no recording. <a id="tracker">The campaign tracker</a> has the results of all of them.</p></section>
+  </main>
 </div>
 <div class="tip" id="tip" hidden></div>
 <div class="bar" id="bar" hidden><div>
@@ -454,6 +486,8 @@ function words(t, lanes) {
     parts.push(`${step.title}${step.model_id ? `, ${step.model_id}` : ''}. ${upper(span(passed))} in`
       + (step.estimate_s == null || clock.replay ? '.' : left > 30 ? `, about ${span(left)} left if it runs like the steps before it.` : left > -60 ? ', close to its end.' : ', longer than the steps before it.'));
   }
+  const {campaign} = store.data, coming = !clock.replay && campaign?.live && ['cooldown', 'gap', 'checking'].includes(situation?.key) && campaign.steps.find(s => s.status === 'pending');
+  if (coming) parts.push(`Next: ${nameOf(campaign, coming).full}.`);
   const test = current && testAt(t);
   if (test) parts.push(`${test.text}, ${fmt(test.right)} right.`);
   if (situation?.until && !clock.replay && situation.until > now) parts.push(`At least ${span(situation.until - now)} more.`);
@@ -463,7 +497,7 @@ function words(t, lanes) {
 }
 
 /* The steps of the campaign: a card for each one at the top, and lower a list of what a click opens. */
-const withData = new Set();
+const withData = new Map();  // the campaign and the ids of its steps that have a recording
 const FEW = 6;  // recordings in the list before "Show all"
 const route = {key: null, ready: false, every: false, open: null, bars: []};  // open: the phase whose steps the page shows. bars: the bars of the step on the page
 const linkTo = (campaign, step) => `#replay=${encodeURIComponent(campaign.id)}/${encodeURIComponent(step.id)}`;
@@ -480,11 +514,12 @@ function lookOf(campaign, s, shown, test) {
     const far = now?.of ? `${fmt(now.done)} of ${fmt(now.of)} questions` : s.parts_total ? `${fmt(s.parts_done)} of ${fmt(s.parts_total)} parts` : s.started != null ? `since ${hour(s.started)}` : '';
     return {kind: 'live', icon: 'light', says: `Live${far && `, ${far}`}`, took: far, link: clock.replay ? `#campaign=${encodeURIComponent(campaign.id)}` : null};
   }
-  if (s.ended != null && withData.has(`${campaign.id}/${s.id}`)) {
+  if (s.ended != null && withData.get(campaign.id)?.has(s.id)) {
     const long = bad ? `${bad} after ${took}` : took;
     return {kind: `rec${bad ? ' failed' : ''}`, icon: 'play', says: `Recording, ${long}`, took: long, link};
   }
-  if (s.status === 'pending') return {kind: 'next', icon: 'wait', says: 'Not started'};
+  if (s.status === 'planned') return {kind: 'next plan', says: 'Planned'};  // its queue did not start
+  if (s.status === 'pending') return {kind: 'next', icon: 'wait', says: campaign.live ? 'In the queue' : 'Not started'};
   if (!route.ready) return {kind: 'ended', says: took};  // the page does not know yet which steps have data
   return {kind: 'blank', says: s.status === 'ok' ? 'No recording' : `${upper(bad ?? 'did not end')}, no recording`};
 }
@@ -522,12 +557,11 @@ function drawRoute(t) {
     const look = {...s, ...lookOf(campaign, s, step, test)};
     return {...look, ...nameOf(campaign, s), group: s.phase, here: s.id === step?.id, score: scoreOf(look, step, test)};
   });
-  const others = (store.data.campaigns ?? []).filter(c => c.id !== campaign?.id);
-  const key = JSON.stringify([campaign?.id, all, route.every, route.open, others]);
+  const key = JSON.stringify([campaign?.id, campaign?.live, all, route.every, route.open]);
   if (route.key !== key) {  // the nodes stay when nothing changed, so a click and the focus stay too
     route.key = key;
     drawCards(all);
-    drawList(all, others);
+    drawList(all);
   }
   const here = all.find(s => s.here), shares = here && sharesOf(here, step, test, t);
   for (const bar of route.bars) fill(bar, shares);
@@ -543,7 +577,8 @@ function phaseWords(steps) {
   if (at('watch')) return ['watch', `You are watching step ${at('watch')} of ${steps.length}`];
   if (at('live')) return ['live', `Live, step ${at('live')} of ${steps.length}`];
   if (old) return ['rec', `${old} recording${old === 1 ? '' : 's'}${failed ? `, ${failed} failed` : ''}`];
-  return count('next') === steps.length ? ['next', `${all}, not started`] : [count('ended') ? 'ended' : 'blank', count('ended') ? all : `${all}, no recording`];
+  if (steps.every(s => s.kind === 'next plan')) return ['next plan', `${all}, planned`];
+  return count('next') === steps.length ? ['next', `${all}, ${store.data.campaign.live ? 'in the queue' : 'not started'}`] : [count('ended') ? 'ended' : 'blank', count('ended') ? all : `${all}, no recording`];
 }
 function drawCards(all) {
   route.bars = [];  // the step on the page is in the card of its phase, and also in the steps below the cards
@@ -567,8 +602,10 @@ function drawCards(all) {
   const card = s => keep(`step ${s.id}`, el(s.link ? 'a' : 'div', {class: kindOf(s.kind, [s]), href: s.link, title: `${s.full}: ${s.says}`}, ...body(s.name, [s], [s.kind === 'live' ? null : sign(s.icon)], s.says)));
   const groups = new Map();
   for (const s of all) groups.set(s.group, [...groups.get(s.group) ?? [], s]);
+  /* Many planned phases take one card, after the first two. */
+  const phases = [...groups], plans = phases.filter(([, steps]) => steps.every(s => s.kind === 'next plan')), later = plans.length > 3 ? plans.slice(2) : [];
   let inside = null;
-  const cards = [...groups].map(([group, steps]) => {
+  const phaseCard = ([group, steps]) => {
     if (steps[0].alone) return card(steps[0]);
     const [kind, words] = phaseWords(steps), id = `${campaign.id}/${group}`, name = steps[0].phase, opens = steps.some(s => s.link || s.kind === 'live' || s.kind === 'watch');
     const open = opens && route.open === id;
@@ -577,11 +614,19 @@ function drawCards(all) {
     if (opens) node.onclick = () => { route.open = open ? null : id; draw(true); };
     if (open) inside = () => el('div', {class: 'inside', id: 'inside'}, el('h3', {}, `${name}: choose a step`), el('div', {class: 'steps'}, ...steps.map(card)));
     return node;
-  });
+  };
+  const cards = phases.filter(one => !later.includes(one)).map(phaseCard);
+  if (later.length) {
+    const steps = later.flatMap(([, steps]) => steps), id = `${campaign.id}/later queues`, open = route.open === id;
+    const node = keep('later queues', el('button', {class: 'step next plan', 'aria-expanded': String(open), 'aria-controls': open ? 'inside' : null}, ...body('Later queues', steps, [null, icon('down')], `${steps.length} steps, planned`)));
+    node.onclick = () => { route.open = open ? null : id; draw(true); };
+    cards.push(node);
+    if (open) inside = () => el('div', {class: 'inside', id: 'inside'}, el('h3', {}, 'Later queues'), el('div', {class: 'steps'}, ...later.map(phaseCard)));
+  }
   $('route').replaceChildren(...cards, ...(inside ? [inside()] : []));
   if (focus) nodes.get(focus)?.focus();
 }
-function drawList(all, others) {
+function drawList(all) {
   const row = s => el(s.link ? 'a' : 'div', {class: s.kind.replace('rec', 'recording').replace(/^(live|watch)$/, 'recording $1'), href: s.link},
     sign(s.icon), el('span', {}, el('b', {}, s.name), s.alone ? '' : ` ${s.phase}`),
     el('span', {class: 'when says'}, s.kind === 'live' ? s.took : [s.kind === 'watch' ? 'You are watching' : day(s.ended), s.took].filter(Boolean).join(', ')));
@@ -590,23 +635,61 @@ function drawList(all, others) {
   $('recorded').replaceChildren(...(route.every ? old : old.slice(0, FEW)).map(row));
   $('live-group').hidden = !live.length;
   $('recorded-group').hidden = !old.length;
-  $('others').replaceChildren(...others.map(c => el('a', {class: `recording${c.live ? ' live' : ''}`, href: `#campaign=${encodeURIComponent(c.id)}`}, sign(c.live ? 'light' : 'play'), el('b', {}, c.title),
-    el('span', {class: 'when says'}, c.live ? 'Live now' : c.updated == null ? '' : day(c.updated)))));
-  $('other-group').hidden = !others.length;
-  $('recordings').hidden = !live.length && !old.length && !others.length;
+  $('recordings').hidden = !live.length && !old.length;
   text($('opens'), live.length ? 'Live and recordings' : 'Recordings of this campaign');
   $('older').hidden = old.length <= FEW;
   text($('older'), route.every ? 'Show fewer' : `Show all ${fmt(old.length)} recordings`);
 }
 $('older').onclick = () => { route.every = !route.every; draw(true); };
 
+/* The other campaigns: the next ones below the live campaign, and the screen with all of them (#campaigns). */
+const TRACKER = 'https://snagnever.github.io/macstudio-local-llm/campaigns.html';
+const shortOf = c => c?.name ?? c?.title ?? '';
+const inTracker = c => ({href: `${TRACKER}#q=${encodeURIComponent(`id:${c.id}`)}`, target: '_blank', rel: 'noopener noreferrer'});
+function needsOf(c) {  // what must happen before the campaign can run
+  const words = {user: 'Waits for a decision', scripts: 'Scripts not written', install: 'Needs an installation', campaign: `After ${c.after.join(' and ') || 'another campaign'}`};
+  const known = c.waiting_for.filter(w => w in words);
+  return el('span', {class: 'needs'}, ...(known.length ? known.map(w => el('i', {class: w === 'user' ? 'you' : null}, words[w])) : [el('i', {}, c.waiting_for.length ? 'Not ready' : 'Ready to run')]));
+}
+const numbered = c => `${c.place == null ? '' : `${c.place}. `}${shortOf(c)}`;
+let nextKey = null, listKey = null;
+function drawNext() {
+  const next = clock.replay ? [] : (store.data.next ?? []).slice(0, 3), key = JSON.stringify(next);
+  $('next').hidden = !next.length;
+  if (nextKey === key) return;
+  nextKey = key;
+  $('nexts').replaceChildren(...next.map(c => el('a', {class: 'next-one', title: c.title, ...inTracker(c)}, el('b', {}, numbered(c)),
+    c.next_step ? el('span', {class: 'step-of'}, c.next_step) : null, needsOf(c))));
+}
+function drawCampaigns() {
+  const {campaigns, next} = store.data, counts = campaigns.map(c => withData.get(c.id)?.size ?? 0), key = JSON.stringify([campaigns, next, counts]);
+  if (listKey === key) return;
+  listKey = key;
+  const said = words => [el('p', {}, words)], full = c => c.name ? el('span', {}, c.title) : null;
+  const link = c => ({class: `camp${c.live ? ' live' : ''}`, href: `#campaign=${encodeURIComponent(c.id)}`});
+  const now = campaigns.filter(c => c.running), old = campaigns.filter(c => !c.running);
+  $('list-now').replaceChildren(...(now.length ? now.map(c => el('a', link(c), el('span', {}, el('b', {}, shortOf(c)), full(c)),
+    el('span', {class: 'when'}, ...(c.live ? [sign('light'), 'Live'] : ['Between two queues'])))) : said('No campaign runs.')));
+  $('list-next').replaceChildren(...(next?.length ? next.map(c => el('a', {class: 'camp', title: c.title, ...inTracker(c)}, el('span', {}, el('b', {}, numbered(c)), c.next_step), needsOf(c)))
+    : said(next ? 'No campaign waits.' : 'The list of the next campaigns is not here yet.')));
+  $('list-old').replaceChildren(...(old.length ? old.map(c => {
+    const count = withData.get(c.id)?.size ?? 0;
+    return el('a', link(c), el('span', {}, el('b', {}, shortOf(c)), full(c)),
+      el('span', {class: 'when'}, [route.ready ? count ? `${fmt(count)} recording${count === 1 ? '' : 's'}` : 'No recording' : '', c.updated == null ? '' : day(c.updated)].filter(Boolean).join(', ')));
+  }) : said('No finished campaign has a recording.')));
+  text($('leave'), campaigns.some(c => c.live) ? 'Back to live' : 'Back to the last campaign');
+}
+$('tracker').setAttribute('href', TRACKER);
+
 /* The band at the top, and the title of the engine: is this now, or a recording? */
 function drawBand() {
   const {campaign, campaigns = []} = store.data ?? {}, link = $('back');
   const live = !clock.replay && !!campaign?.live, other = campaigns.some(c => c.live && c.id !== campaign?.id) || (clock.replay && !!campaign?.live);
   const step = campaign?.steps.find(s => s.id === (clock.replay ? store.data.step?.id : live ? campaign.current : null));
-  text($('mode'), clock.replay ? store.data ? `Recording of ${day(clock.start)}` : 'Recording' : live ? 'Live' : !campaign ? '' : other ? 'This campaign does not run now' : 'Nothing runs now');
+  text($('mode'), clock.replay ? store.data ? `Recording of ${day(clock.start)}` : 'Recording' : live ? 'Live' : !campaign ? '' : campaign.running ? 'Between two queues' : other ? 'This campaign does not run now' : 'Nothing runs now');
   $('mode').classList.toggle('live', live);
+  text($('campaign'), shortOf(campaign));
+  $('campaign').setAttribute('title', campaign?.title ?? '');
   text($('what'), step ? nameOf(campaign, step).full : '');
   const [words, href] = clock.replay ? !store.data ? ['Leave the recording', '#'] : other ? ['Go to live', '#'] : ['Back to the campaign', `#campaign=${encodeURIComponent(campaign.id)}`]
     : !live && other ? ['Go to live', '#'] : ['', '#'];
@@ -900,6 +983,7 @@ let drawn = {};
 function draw(force) {
   const {data, revision} = store, t = clock.t;
   if (!data) return;
+  if (index) { drawCampaigns(); document.title = 'Campaigns | Rig live'; return; }
   const step = data.step, lanes = step ? onLanes(t) : [];
   const second = Math.floor(clock.replay ? t : clock.now()), same = !force && drawn.t === t && drawn.revision === revision;
   if (same && drawn.second === second) return;
@@ -913,10 +997,10 @@ function draw(force) {
   const slow = force || drawn.revision !== revision || drawn.count !== count || drawn.seen !== seen || innerWidth !== drawn.width;
   if (step) drawLanes(t, lanes);
   if (slow) {
-    text($('campaign'), data.campaign?.title ?? '');
     for (const id of ['charts', 'measured']) $(id).hidden = !step;
     if (!step) $('engine').hidden = true;
     drawRoute(t);
+    drawNext();
     if (step) { for (const c of charts) drawChart(c, t); drawTables(t); drawQuestions(t); }
     else $('test').hidden = true;
   }
@@ -928,7 +1012,7 @@ function draw(force) {
 }
 function drawTalk(seconds) {
   const {campaign, step, situation, live = step?.live} = store.data ?? {};
-  const goes = live && !clock.replay && campaign?.current === step.id && ['measure', 'no_engine', 'no_data'].includes(situation?.key);
+  const goes = live && !clock.replay && !index && campaign?.current === step.id && ['measure', 'no_engine', 'no_data'].includes(situation?.key);
   talk.draw(goes ? live : null, [campaign?.id, step?.id], CODE.includes(step?.records.at(-1)?.test), seconds, performance.now() / 1000);
 }
 let before = performance.now();
@@ -966,15 +1050,17 @@ async function startReplay(campaign, step, mine) {
   setPlaying(true);
 }
 
-/* The place in the address: nothing, #campaign=ID or #replay=ID/STEP. */
+/* The place in the address: nothing, #campaign=ID, #replay=ID/STEP or #campaigns. */
 const SILENCE_MS = 40000;  // the service sends an event at least each 20 s
-let visit = 0, source = null, retry = 0, heard = 0, wanted = null;
+let visit = 0, source = null, retry = 0, heard = 0, wanted = null, index = false;  // index: the screen with all the campaigns
 function go() {
   visit++;
   source?.close(); clearTimeout(retry); source = null;
   store.data = null; drawn = {}; thoughts.clear(); talk.reset();
   const [, kind, rest] = location.hash.match(/^#(replay|campaign)=(.+)$/) ?? [], [campaign, step] = (rest ?? '').split('/').map(decodeURIComponent);
   clock.replay = kind === 'replay';
+  index = location.hash === '#campaigns';
+  document.body.classList.toggle('index', index);
   document.body.classList.toggle('replay', clock.replay);
   $('bar').hidden = !clock.replay;
   drawBand();
@@ -1011,24 +1097,17 @@ function listen() {  // a connection can die with no error, for example when the
   reconnecting(); connect(wanted);
 }
 function more() {  // what a new campaign or a new step changes around the data
-  const {campaign, campaigns, local, step} = store.data;
+  const {campaign, local} = store.data;
   drawBand();
   $('note').hidden = !local;
   document.body.classList.toggle('local', !!local);
   if (local) text($('note'), 'This browser runs on the rig, so the page does not animate: the animation would use the GPU that a campaign measures.');
-  const pick = $('pick'), key = JSON.stringify([campaigns, campaign?.id]);
-  pick.hidden = !campaigns.some(c => c.id !== campaign?.id);
-  if (pick.dataset.key !== key && document.activeElement !== pick) {
-    pick.dataset.key = key;
-    pick.replaceChildren(...campaigns.map(c => el('option', {value: c.id}, `${c.live ? 'Live: ' : ''}${c.title}`)));
-    pick.value = campaign?.id ?? '';
-  }
   const steps = (campaign?.steps ?? []).filter(s => s.ended != null).map(s => s.id).join();
   if (more.steps !== `${campaign?.id} ${steps}`) {
     more.steps = `${campaign?.id} ${steps}`;
     fetch('/api/steps').then(r => r.json()).then(all => {
       withData.clear();
-      for (const c of all) for (const s of c.steps) withData.add(`${c.id}/${s.id}`);
+      for (const c of all) withData.set(c.id, new Set(c.steps.map(s => s.id)));
       route.ready = true; drawn = {};
     }).catch(() => { more.steps = null; });
   }
@@ -1046,7 +1125,6 @@ async function look() {
     store.apply({campaigns, campaign}); more();
   } catch { /* the next look tries again */ }
 }
-$('pick').onchange = e => { location.hash = `campaign=${encodeURIComponent(e.target.value)}`; };
 addEventListener('hashchange', go);
 addEventListener('resize', () => draw(true));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); draw(true); });

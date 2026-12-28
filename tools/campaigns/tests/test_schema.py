@@ -287,3 +287,12 @@ def test_token_counts_must_be_whole_numbers_that_are_not_negative(make_campaign)
     for bad in (-1, 1.5, "9", True):
         found = errors(check(make_campaign, status="unknown", tokens_out=bad))
         assert [i.path for i in found] == ["bench/c1/campaign.yaml: tokens_out"], bad
+
+
+def test_an_open_campaign_with_a_long_title_has_a_short_one(make_campaign):
+    long, found = "T" * 41, lambda **fields: [(i.level, i.path.split(": ")[1]) for i in check(make_campaign, **WAITS, **fields)]
+    assert found(status="proposed") == [] and found(status="proposed", title=long, short_title="S") == []
+    assert found(status="proposed", title=long) == [("warning", "short_title")]
+    assert check(make_campaign, status="unknown", title=long) == []
+    for short in ("", " ", "S" * 41, 7):
+        assert ("error", "short_title") in found(status="proposed", short_title=short)

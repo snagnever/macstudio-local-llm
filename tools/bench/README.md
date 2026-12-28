@@ -7,6 +7,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 |---|---|
 | [`with_server.py`](with_server.py) | start one server, run one command against it, stop it. Records the memory, the times and the exit code |
 | [`run_queue.py`](run_queue.py) | run the lines of a queue file one at a time, and go on where it stopped |
+| [`queue_file.py`](queue_file.py) | reads a queue file. `run_queue.py` and the live page use it |
 | [`rig_state.py`](rig_state.py) | `check`: does a model run? `idle`: is the GPU cool and the memory free? `guard`: must the campaign stop? |
 | [`state.py`](state.py) | the run index, `logs/state.json`: what runs now and where each file is. Commands: `part` and `file` |
 | [`index_past.py`](index_past.py) | write the run index of a campaign that ran before the index existed ([use](#the-index-of-an-old-campaign)) |

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from schema import CLOSED, Issue, normalize, validate_backlog_item, validate_campaign, _iso
+from schema import CLOSED, WAITS, Issue, normalize, validate_backlog_item, validate_campaign, _iso
 
 BACKLOG_WHERE = "bench/backlog.yaml"
 
@@ -78,6 +78,30 @@ def cross_check(campaigns: list[dict], backlog: list[dict]) -> list[Issue]:
     return issues
 
 
+def check_next(ids, campaigns: list[dict]) -> list[Issue]:
+    """The order of the campaigns to run, `next` of the backlog."""
+    where = f"{BACKLOG_WHERE}: next"
+    if not isinstance(ids, list):
+        return [Issue("error", where, "must be a list of campaign ids")]
+    status = {c.get("id"): c.get("status") for c in campaigns}
+    issues = []
+    for i, cid in enumerate(ids):
+        if not isinstance(cid, str) or cid not in status:
+            issues.append(Issue("error", where, f"{cid!r} is not a campaign id"))
+        elif cid in ids[:i]:
+            issues.append(Issue("error", where, f"{cid!r} is there twice"))
+        elif status[cid] not in WAITS:
+            issues.append(Issue("warning", where, f"{cid} is {status[cid]}; remove it from the list"))
+    return issues
+
+
+def next_ids(repo_root: Path) -> list[str]:
+    """The ids of `next` in the backlog. load_all() validates them."""
+    path = repo_root / "bench" / "backlog.yaml"
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
+    return list((raw or {}).get("next") or [])
+
+
 def load_all(repo_root: Path) -> tuple[list[dict], list[dict], list[Issue]]:
     issues: list[Issue] = []
     campaigns: list[dict] = []
@@ -107,6 +131,8 @@ def load_all(repo_root: Path) -> tuple[list[dict], list[dict], list[Issue]]:
         if raw is not None and not isinstance(ideas, list):
             issues.append(Issue("error", BACKLOG_WHERE, "must be a mapping with an 'ideas' list"))
             ideas = []
+        if isinstance(raw, dict) and raw.get("next") is not None:
+            issues.extend(check_next(raw["next"], campaigns))
         for i, item in enumerate(ideas or []):
             where = f"{BACKLOG_WHERE}[{i}]"
             if not isinstance(item, dict):

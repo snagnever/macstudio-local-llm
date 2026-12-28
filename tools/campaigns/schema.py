@@ -66,15 +66,17 @@ METRICS = {
 }
 METRIC_KEYS = ("name", "value", "unit", "context", "one_off")
 CLOSED = ("done", "abandoned", "superseded")
+WAITS = ("proposed", "approved", "blocked")  # a campaign that did not start, or that cannot go on
+MAX_SHORT_TITLE = 40
 MACHINES = ("rig", "client", "both")
 # A campaign that finishes on or after this date records its run time (see AGENTS.md).
 COMPUTE_HOURS_SINCE = date(2026, 12, 15)
 
-TEXT_FIELDS = ("title", "question", "verdict", "next_step", "notes")
+TEXT_FIELDS = ("short_title", "title", "question", "verdict", "next_step", "notes")
 DATE_FIELDS = ("created", "started", "finished")
 LIST_LINKS = ("plans", "reports", "demos", "prs", "references")
 
-CAMPAIGN_KEYS = ("id", "title", "status", "track", "topics", "created", "started", "finished",
+CAMPAIGN_KEYS = ("id", "short_title", "title", "status", "track", "topics", "created", "started", "finished",
                  "compute_hours", "tokens_out", "tokens_in", "question", "verdict", "waiting_for", "next_step",
                  "models", "runtimes", "machine", "metrics",
                  "links", "depends_on", "superseded_by", "parts", "notes")
@@ -206,6 +208,17 @@ def _check_waiting(data: dict, where: str, issues: list[Issue]) -> None:
         err("next_step", "write the next step of this campaign in one sentence")
 
 
+def _check_short_title(data: dict, where: str, issues: list[Issue]) -> None:
+    """The live page has no place for a long title, so an open campaign has a short one too."""
+    short, title = data.get("short_title"), data.get("title")
+    if isinstance(short, str) and not 0 < len(short.strip()) <= MAX_SHORT_TITLE:
+        issues.append(Issue("error", f"{where}: short_title", f"must have 1 to {MAX_SHORT_TITLE} characters"))
+    elif (short is None and isinstance(title, str) and len(title) > MAX_SHORT_TITLE
+          and data.get("status") in (*WAITS, "running")):
+        issues.append(Issue("warning", f"{where}: short_title",
+                            f"the title has more than {MAX_SHORT_TITLE} characters; write a short one for the live page"))
+
+
 def _check_unknown(data: dict, allowed: tuple, name: str, where: str,
                    issues: list[Issue]) -> None:
     for key in data:
@@ -270,6 +283,7 @@ def validate_campaign(data: dict, campaign_dir: Path, reports_dir: Path,
     track = data.get("track")
     if track is not None and track not in TRACKS:
         err("track", f"{track!r} is not one of {', '.join(TRACKS)}")
+    _check_short_title(data, where, issues)
     _check_topics(data, where, issues)
     _check_waiting(data, where, issues)
     machine = data.get("machine")

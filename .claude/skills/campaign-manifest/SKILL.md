@@ -19,6 +19,8 @@ All paths below are relative to the repository root.
 Required in every manifest: `id`, `title`, `status`, `track`, `topics`, `created`.
 
 - `id` equals the directory name.
+- `short_title` has at most 40 characters. The live page of the rig shows it. The build warns when an open campaign has a longer
+  `title` and no `short_title`.
 - Dates use `YYYY-MM-DD`: `created`, `started`, `finished`.
 - `status` is one of `proposed`, `approved`, `running`, `blocked`, `done`, `abandoned`,
   `superseded`, `unknown`, `standing`. `idea` is valid only in `bench/backlog.yaml`.
@@ -175,12 +177,19 @@ fails, the command restores the files. Edit the YAML by hand only for the fields
 
 ### Open a campaign
 
-1. Run `campaign.py new <id> --title ... --track ... --topics ... --question ...`. It creates `bench/<id>/` with `campaign.yaml`
+1. Run `campaign.py new <id> --title ... --short-title ... --track ... --topics ... --question ...`. It creates `bench/<id>/` with `campaign.yaml`
    (`status: proposed`) and a `plan.md` with the pointer line to the manifest and a section "Execution" to fill.
 2. If the idea sits in `bench/backlog.yaml`, add `--from-idea <idea-id>`. The command copies its fields and removes the item.
 3. Write the plan, and replace each TODO of its section "Execution". `new` sets `waiting_for: [scripts]`; give `--waiting-for` and `--next-step` when something else is missing.
 4. Take shared scripts from `tools/`, never from another campaign (AGENTS.md, "Campaigns are self-contained").
-5. Commit the manifest, `plan.md` and the backlog together.
+5. When the user gave the campaign a place in the order, add its id to `next`. See "Order the next campaigns".
+6. Commit the manifest, `plan.md` and the backlog together.
+
+### Order the next campaigns
+
+`next` in `bench/backlog.yaml` is a list of campaign ids, the first one runs first. Edit it by hand, and only with an order that the user
+gave. Each id is a campaign in `proposed`, `approved` or `blocked`: the build fails for an unknown or repeated id and warns for another
+status. `campaign.py status` and `close` remove the campaign that no longer waits. The live page of the rig shows the list after the merge.
 
 ### Say that a campaign is ready to run
 
