@@ -10,7 +10,7 @@
 
 | etapa | conteúdo | começa quando | tempo de rig |
 |---|---|---|---:|
-| 0 | download e conferência | o usuário aprovar | nenhum |
+| 0 | download e conferência | aprovado em 28/12 | nenhum |
 | 1 | triagem: velocidade, memória e tool calls | o rig estiver livre | cerca de 2 h |
 | 2 | os benchmarks que a [benchmark-standard-2026-12](../benchmark-standard-2026-12/plan.md) aprovar | a etapa 1 passar e aquela campanha fechar | cerca de 6 a 10 h, se o LiveCodeBench difícil for aprovado |
 | 3 | conduta de agente no Claude Code | a etapa 2 passar | definido por um piloto |
@@ -95,7 +95,7 @@ As razões são do Glimmer sobre o driver, com a mediana de 3 starts.
 | `stop` | fechar a campanha |
 | `incomplete` | faltam dados, ou os starts ficam dos dois lados de um limite: perguntar ao usuário |
 
-**Os limites de 1,5× e 3,0× são propostas.** O usuário pode mudá-los antes do primeiro run, não depois. Para comparação, o NemoChonk fez 1,28× a 128K e tem slots oficiais como segundo modelo.
+**O usuário confirmou os limites de 1,5× e 3,0× em 28/12, antes de qualquer run.** Eles não mudam mais. Para comparação, o NemoChonk fez 1,28× a 128K e tem slots oficiais como segundo modelo.
 
 ## Etapa 2: benchmarks padrão
 
@@ -161,7 +161,7 @@ O teste conta desvios que um script confere, sem juiz. Ele cobre os três relato
 - **Quem executa:** uma sessão do app do Claude na conexão SSH `macstudio`, ligada à sessão do MacBook ([regra](../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent)). O worktree no rig é `~/LocalProjects/macstudio-local-llm-glimmer`.
 - **Antes da primeira fila:** esperar a benchmark-standard-2026-12 liberar o rig. Depois, rodar `rig hold muse-glimmer-2026-12`.
 - **Embeddings:** parar o serviço com `~/rig-drivers/embed-service.sh stop` na etapa 1, que mede velocidade. Nas etapas 2 e 3 ele pode ficar ligado.
-- **Download, só com o sim do usuário.** São 21,23 GB. Antes, gravar as duas linhas em [`rig-weights.tsv`](../../tools/scripts/rig-weights.tsv) com `testing`.
+- **Download, aprovado pelo usuário em 28/12.** São 21,23 GB. Não baixar enquanto outra campanha mede no rig. Antes, gravar as duas linhas em [`rig-weights.tsv`](../../tools/scripts/rig-weights.tsv) com `testing`.
 
   ```bash
   uvx --from huggingface_hub hf download meta-models/Muse-Glimmer-1.5-30B-GGUF Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf --revision 916bf4e6737f6e99751310a7d4c569f21da516aa
@@ -194,7 +194,7 @@ O teste conta desvios que um script confere, sem juiz. Ele cobre os três relato
 ## Tasks
 
 - [x] **1. Scripts da triagem.** `run-arm.sh`, as duas filas e `decide.py`, com testes (28/12).
-- [ ] **2. Etapa 0.** O sim do usuário, as linhas em `rig-weights.tsv`, o download, o SHA-256 e o `run-arm.sh ... --print` no rig.
+- [ ] **2. Etapa 0.** As linhas em `rig-weights.tsv`, o download, o SHA-256 e o `run-arm.sh ... --print` no rig.
 - [ ] **3. Etapa 1.** Fila 1, `decide.py smoke`, fila 2 e `decide.py screening`. Commit dos resultados.
 - [ ] **4. Preparo da etapa 2,** depois do veredito da benchmark-standard: a opção de sampling do `tool_eval.py`, os comandos dos benchmarks aprovados e as regras no `decide.py`, com testes. Escrever aqui a lista final antes do run.
 - [ ] **5. Etapa 2.** Rodar, ler as respostas cortadas e aplicar as regras.
