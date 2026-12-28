@@ -166,6 +166,7 @@ def test_new_creates_the_directory_the_plan_and_the_manifest(repo):
     assert (data["waiting_for"], data["next_step"]) == (["scripts"], "Write the plan and the scripts")
     plan = (repo / "bench" / "c2-2026-12" / "plan.md").read_text()
     assert plan.startswith("> Current status: see [campaign.yaml](campaign.yaml).\n")
+    assert "`rig hold c2-2026-12`" in plan and "`rig release c2-2026-12`" in plan
     assert board(repo)["c2-2026-12"] == "proposed"
 
 

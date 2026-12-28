@@ -38,6 +38,17 @@ PLAN = """\
 # {title}
 
 **Question:** {question}
+
+## Execution
+
+Compare this section with [AGENTS.md](../../AGENTS.md#share-the-rig) before the first run: the rules
+can be newer than this plan. Delete the section when the campaign does not use the rig.
+
+- **Who runs it:** TODO (long work: a [linked session on the rig](../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent))
+- **Before the first queue:** `rig hold {id}`. The embedding service: TODO (stop it when the campaign measures speed)
+- **After `rig pause --now`:** TODO (what the interrupted line loses, and whether it [goes on](../../tools/bench/README.md#a-quality-test-that-can-be-interrupted))
+- **[`--live-text`](../../tools/bench/README.md#the-live-text-of-the-answers):** TODO (yes or no, and the reason; no when the campaign measures speed)
+- **After the last queue, with any result:** `rig release {id}`, start the embedding service if it was stopped, and `rig load flashnext-concise`
 """
 
 
@@ -216,7 +227,7 @@ def cmd_new(args, root: Path, today: date) -> None:
                   "branch": None, "references": field("references", [])},
         "depends_on": [], "superseded_by": None, "parts": [], "notes": field("notes", ""),
     }
-    changes = {folder / "plan.md": PLAN.format(title=data["title"], question=data["question"]),
+    changes = {folder / "plan.md": PLAN.format(id=args.id, title=data["title"], question=data["question"]),
                folder / "campaign.yaml": dump(data)}
     if idea:
         changes[backlog_path] = without_idea(backlog_text, idea["id"])
