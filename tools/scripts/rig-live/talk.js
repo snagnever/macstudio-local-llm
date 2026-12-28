@@ -237,6 +237,6 @@ const talk = (() => {
     whole() { whole = !whole; fit(); },
     reset() { one = null; hold(false); },
     get held() { return !!held; },
-    get now() { return one && {question: one.live.question, at: state(one)}; },
+    get now() { return one && {question: one.live.question, at: state(one), read: one.seen.read}; },  // read: the part of the question that it read, from 0 to 1
   };
 })();

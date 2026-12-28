@@ -60,6 +60,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   15 s, so the cards show when the live step ends or another one starts.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
   samples stop, the movement stops, and the page says for how long.
+  The live text comes earlier than the samples. The squares of its question go with the text, so they are full when the thinking starts. The dots and
+  their numbers wait for the samples, so they start some seconds after the text.
 - **What is new comes from below,** fast at first, and stops slowly (0.56 s, the curve of the digits of OpenCode). `motion.js` has the curve and the times:
   - A square of the prompt turns blue when the model has read all of it: four frames of a film go through it, and the last one is blue. A light goes
     around the square that it reads now.
@@ -75,8 +77,7 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **Live text:** when the campaign asks for it (`with_server.py --live-text`), the page shows the question of now, the thinking and
   the answer while the model writes them, about 2 s late. One line has the three stages with their tokens: Read, Thinking and Answer.
   Each stage has the mark that it draws, so this line is the legend too. A ring beats around the mark of the stage of now, and a pale mark is a
-  stage that did not start. An
-  engine with no progress for each request gives characters in place of tokens. At first, only the last three lines of the text show.
+  stage that did not start. An engine with no progress for each request gives characters in place of tokens. At first, only the last three lines of the text show.
   - A click on the line of the question expands it: the question is beside the text, and "Show all of the question" opens a long one.
   - "Pause to read" stops the text and the drawing, and opens all of the text. It works with the text expanded or not. "Follow again" goes back
     to now. The button shows with the pointer or the keyboard focus, and always on a touch screen.
