@@ -317,11 +317,11 @@ def test_a_phase_with_the_live_step(page):
 
 
 def test_the_bars_show_the_state_and_the_answers(page):
-    found = page("the_bars_and_the_flags")
+    found = page("the_bars_and_the_marks")
     assert not found["errors"]
     old, many, gpqa, live, waits = found["running"]
-    assert old["bars"] == [{"done": 100}]  # it ended with no error, also when its data is gone
-    assert many["bars"] == [{"wrong": 25, "done": 75}, {"wrong": 100}] and many["score"] == "4 measurements, 1 failed"
+    assert old["bars"] == [{"right": 100}]  # it ended with no error, also when its data is gone
+    assert many["bars"] == [{"right": 75, "wrong": 25}, {"wrong": 100}] and many["score"] == "4 measurements, 1 failed"
     assert gpqa["bars"] == [{"right": 60, "wrong": 20}] and gpqa["score"] == "30 right of 50"
     assert live["bars"] == [{"right": 17, "wrong": 17, "done": 17}] and live["score"] == "1 right of 6"
     assert waits["bars"] == [{}]
@@ -330,12 +330,12 @@ def test_the_bars_show_the_state_and_the_answers(page):
     assert live["bars"] == [{"right": 50}] and live["score"] == "2 right of 4"
 
 
-def test_one_flag_says_what_is_live_and_one_what_the_page_shows(page):
-    found = page("the_bars_and_the_flags")
-    flags = {when: [card["flags"] for card in found[when]] for when in ("running", "watching", "rest")}
-    assert flags["running"] == [[], [], [], [["live here", "LIVE"]], []]
-    assert flags["watching"] == [[], [], [["here", "Watching"]], [["live", "LIVE"]], []]
-    assert flags["rest"] == [[], [], [], [["here", "Open"]], []]
+def test_a_mark_says_what_is_live_and_what_the_page_shows(page):
+    found = page("the_bars_and_the_marks")
+    marks = {when: [card["marks"] for card in found[when]] for when in ("running", "watching", "rest")}
+    assert marks["running"] == [[], [], [], [["live", "Live"]], []]
+    assert marks["watching"] == [[], [], [["here", "Watching"]], [["live", "Live"]], []]
+    assert marks["rest"] == [[], [], [], [["here", "Open"]], []]
 
 
 def test_the_list_has_the_live_step_and_the_newest_recording_first(page):

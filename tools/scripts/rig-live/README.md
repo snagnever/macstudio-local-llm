@@ -17,24 +17,26 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **"Next campaigns"**, below the live campaign, has the first three that wait: the name, the next step and what is missing. The numbers are
   the order of the list `next` in [`bench/backlog.yaml`](../../../bench/backlog.yaml). A campaign with no number is not in that list.
   See [Where the next campaigns come from](#where-the-next-campaigns-come-from).
-- **The band at the top** stays on the screen and has the short name of the campaign (`short_title` in `campaign.yaml`). It is orange for "Live" and dark for "Recording of <date>". When nothing runs, or the data
-  stops, it is plain. "Go to live" shows only when a campaign runs.
-- **The flag above a card** says where you are. An orange "LIVE" is the step that runs, and nothing else on a card is orange. The flag with an
-  arrow is on the step that the page shows: "LIVE", "Watching" for a recording, or "Open" when nothing runs. During a recording, the live
-  step keeps its flag, without the arrow.
+- **The band at the top** stays on the screen and has the short name of the campaign (`short_title` in `campaign.yaml`). It is green for "Live"
+  and dark for "Recording of <date>". When nothing runs, or the data stops, it is plain. "Go to live" shows only when a campaign runs.
+- **The colors:** green is what goes well: the live step, a step that ended with no error and a right answer. Red is wrong or failed.
+  Orange is only what the model writes now.
+- **The mark beside the name of a card** says where you are. A green light is the step that runs. An eye is the step that the page shows
+  when it is not the live one: a recording, or the last step when nothing runs. The card that the page shows also has a line around it.
 - **The bar of a step** shows its result. In a quality test, green is the share of right answers, red is wrong or failed, gray has no
-  grade, and the empty part has no answer yet. In a recording, it has only the answers until that time. Another step has a gray bar when it
-  ended, and a red one when it failed. A light goes over the bar of the live step. The last line of the card has the same numbers.
-- **The cards of the steps** are in the order of the queue: a name, a bar and a line with the state. Underlined words mean that a click
-  opens something. A phase with more than one step is one card, with a part of the bar for each step and an arrow. A click on it shows
-  its steps below the cards, to choose one.
+  grade, and the empty part has no answer yet. In a recording, it has only the answers until that time. Another step has a green bar when it
+  ended, and a red one when it failed. A slow green light goes over the empty part of the live bar. It is the only movement on a card. The
+  last line of the card has the same numbers.
+- **The cards of the steps** are in the order of the queue: a name, a bar and a line with the state. A card with a border and
+  underlined words opens something. It gets a dark line and a shadow under the pointer. A phase with more than one step is
+  one card, with a part of the bar for each step and an arrow. A click on it shows its steps below the cards, to choose one.
 
   | Line of the card | Meaning | A click |
   |---|---|---|
-  | orange light, "Live" and the progress | the step that runs | goes back to live, during a recording |
+  | green "Live" and the progress | the step that runs | goes back to live, during a recording |
   | play sign, "Recording" and the duration | a finished step whose data is on the rig | opens the recording |
   | "7 recordings" and an arrow | a phase with more than one step | shows its steps |
-  | "You are watching" and a line around the bar | the recording on the page | nothing |
+  | "You are watching". In a phase with more steps, a line is around its part of the bar | the recording on the page | nothing |
   | "No recording" | a finished step with no data on the rig | nothing |
   | "In the queue" and a dashed bar | a step that waits. "Not started" when the campaign does not run | nothing |
   | "Planned" and a paler dashed bar | a step of a queue file that did not start. It can change, or never run | nothing |
@@ -54,8 +56,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   thinking is orange and turns gray. "Pause to read" stops the text and opens all of it, and "Follow again" goes back to now. A page that opens in
   the middle of a question gets the last 20,000 characters. With Splash, an open dot is a token of the thinking and a full dot is
   a token of the answer. A recording has no live text.
-- **The light beside "Live":** an orange ring leaves it while the campaign runs and new data comes. It is gray and does not move when the
-  connection is lost or the samples stop. The light, the flags and the bars do not move when the system of the reader asks for less motion, nor on the Mac Studio.
+- **The light beside "Live":** a green ring leaves it while the campaign runs and new data comes. It is gray and does not move when the
+  connection is lost or the samples stop. The light and the bars do not move when the system of the reader asks for less motion, nor on the Mac Studio.
 - **State of a question:** a green check is a right answer, a red cross is a wrong one, and a light that blinks is the question that the
   model answers now. The other states have a word at the right of the row. The light does not blink when the system of the reader
   asks for less motion, nor on the Mac Studio. "Wrong" above the list shows only the wrong answers and the answers that failed.
