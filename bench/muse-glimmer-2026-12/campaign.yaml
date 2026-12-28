@@ -31,7 +31,7 @@ links:
   summary: null
   reports: []
   demos: []
-  prs: []
+  prs: [211]
   branch: bench/muse-glimmer-2026-12
   references:
   - research/rig-stack-updates-20261221.md
