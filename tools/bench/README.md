@@ -9,6 +9,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`run_queue.py`](run_queue.py) | run the lines of a queue file one at a time, and go on where it stopped |
 | [`rig_state.py`](rig_state.py) | `check`: does a model run? `idle`: is the GPU cool and the memory free? `guard`: must the campaign stop? |
 | [`state.py`](state.py) | the run index, `logs/state.json`: what runs now and where each file is. Commands: `part` and `file` |
+| [`index_past.py`](index_past.py) | write the run index of a campaign that ran before the index existed ([use](#the-index-of-an-old-campaign)) |
 | [`probe/cache_probe.py`](probe/cache_probe.py) | turn time, prefix cache and decode speed, at a context size |
 | [`probe/tool_loop.py`](probe/tool_loop.py) | one session of tool calls, with a verdict |
 | [`probe/vision_probe.py`](probe/vision_probe.py) | does the server read images? Receipts, sketches, a tool call and the Anthropic format, graded |
@@ -176,6 +177,20 @@ two probes write it, so a campaign needs no code for it. `rig status` reads it.
 - **One server for each line of the queue.** A second `with_server.py` in the same line replaces the files of the first one in the
   index. The files themselves stay.
 - **Do not read results from it.** The records of a run are `results/` and `runs.jsonl`.
+
+### The index of an old campaign
+
+The live page shows a campaign only when it has a run index. For a campaign that used these tools before the index existed (27 December
+2026), write the index from its logs, on the machine that has them:
+
+```bash
+python3 tools/bench/index_past.py --campaign bench/<campaign> --titles titles.txt bench/<campaign>/scripts/queue.txt
+```
+
+- Give the queue files in the order of the campaign. `--print` shows the index and writes nothing.
+- `--titles` is a file with the lines `#: <phase> | <title>` and `#: <phase> <id> | <title>`, for a queue file that has none.
+- It changes no result and no log. A step that the index already has with its times stays as it is.
+- It refuses a campaign that runs now.
 
 ## Code from other places
 

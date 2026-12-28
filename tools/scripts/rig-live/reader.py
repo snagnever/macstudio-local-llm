@@ -447,11 +447,11 @@ def entry(document: dict, live: bool) -> dict:
     return {"id": document.get("campaign"), "title": document.get("title"), "live": live, "updated": document.get("updated")}
 
 
-def campaign_of(document: dict, live: bool) -> dict:
+def campaign_of(document: dict, live: bool, folder: Path) -> dict:
     def step(s: dict) -> dict:
         parts = [number(field(p, "done")) or 0 for p in (s.get("parts") or {}).values()]
         return {**{k: s.get(k) for k in ("id", "phase", "status", "stage", "started", "ended", "parts_total")},
-                "title": s.get("title") or s["id"], "parts_done": sum(parts)}
+                "title": s.get("title") or s["id"], "parts_done": sum(parts), "answers": answers_of(folder, s)}
 
     return {"id": document.get("campaign"), "title": document.get("title"), "live": live, "current": document.get("current"),
             "phases": [{"id": p.get("id"), "title": p.get("title") or p.get("id")} for p in document["phases"]],
@@ -494,6 +494,44 @@ def short(row: dict) -> dict:
     name, detail = (" ".join(str(value or "").split()) for value in (row.get("name") or row.get("text"), row.get("detail")))
     name, detail = (value if len(value) <= 120 else value[:119] + "…" for value in (name, detail))
     return {"question": row["question"], "name": name, "detail": detail}
+
+
+_answers: dict[tuple, tuple] = {}  # step -> (the state of its file, the count)
+
+
+def answers_of(folder: Path, step: dict) -> Optional[dict]:
+    """The records of a step, counted for its bar: {right, wrong, open, of}. `open` has no grade, as a speed record, and `wrong`
+    has the ones that failed too. `of` is the number of questions, or None. None when the step has no record.
+
+    The files of a step that ended do not change, so they are read once. The file of the step that runs is read when it changed."""
+    if not number(step.get("started")):
+        return None
+    key = (folder, step["id"], step["started"], step.get("ended"))
+    if key in _answers and step.get("ended"):
+        return _answers[key][1]
+    paths = files_of(folder, step)
+    path = paths.get("answers") or paths.get("records")
+    try:
+        info = path.stat() if path else None
+    except OSError:
+        info = None
+    mark = info and (path, info.st_ino, info.st_size, info.st_mtime_ns)
+    if key not in _answers or _answers[key][0] != mark:
+        rows = Tail(path).read()[1] if mark else []
+        found = [record_of(row) for row in rows if "answers" in paths or (number(row.get("wall_end")) or math.inf) >= step["started"] - 1]
+        _answers[key] = (mark, count_of([r for r in found if r], len(questions_of(paths.get("questions")))))
+    return _answers[key][1]
+
+
+def count_of(records: list[dict], questions: int) -> Optional[dict]:
+    if not records and not questions:
+        return None
+    asked = {r["question"]: r for r in records if r["kind"] == "question"}  # the last answer of a question counts
+    of = questions or max((r["of"] or 0 for r in asked.values()), default=0) or None
+    count = {"right": 0, "wrong": 0, "open": 0, "of": of}
+    for r in asked.values() if asked else records:
+        count["wrong" if r["failed"] or r.get("correct") is False else "right" if r.get("correct") else "open"] += 1
+    return count
 
 
 class Step:
@@ -619,7 +657,7 @@ class View:
             self.step = opened(folder, step)
         now = time.time()
         simple = {"campaigns": [entry(d, live[d.get("campaign")]) for _, d in found],
-                  "campaign": campaign_of(document, live[self.shown]) if document else None}
+                  "campaign": campaign_of(document, live[self.shown], folder) if document else None}
         running = self.step and document.get("current") == step["id"]
         simple["situation"] = (
             situation(document, live[self.shown], now, self.step.last_sample if running else None,
@@ -696,14 +734,14 @@ def question(campaign: Optional[str], step_id: Optional[str], wanted: int) -> Op
 
 
 def campaign_state(campaign: Optional[str]) -> Optional[dict]:
-    """The campaign and its steps now, for a page that shows a recording. It reads no file of a step."""
+    """The campaign and its steps now, for a page that shows a recording."""
     registry = Registry()
     found = registry.load()
-    document = next((d for _, d in found if d.get("campaign") == campaign), None)
+    folder, document = next((one for one in found if one[1].get("campaign") == campaign), (None, None))
     if campaign is None or document is None:
         return None
     return {"now": time.time(), "campaigns": [entry(d, registry.live(d)) for _, d in found],
-            "campaign": campaign_of(document, registry.live(document))}
+            "campaign": campaign_of(document, registry.live(document), folder)}
 
 
 def replay(campaign: Optional[str], step_id: Optional[str]) -> Optional[dict]:
@@ -716,6 +754,6 @@ def replay(campaign: Optional[str], step_id: Optional[str]) -> Optional[dict]:
             continue
         one = opened(folder, step)
         return {"now": time.time(), "campaigns": [entry(d, registry.live(d)) for _, d in found],
-                "campaign": campaign_of(document, registry.live(document)), "situation": None,
+                "campaign": campaign_of(document, registry.live(document), folder), "situation": None,
                 "step": {**one.fields(document, step), **one.lists(), "requests": one.engine.requests}}
     return None

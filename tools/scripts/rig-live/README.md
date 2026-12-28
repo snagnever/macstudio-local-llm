@@ -12,23 +12,29 @@ opened there shows a warning and does not animate, but the browser still draws i
 ## What it shows
 
 - **Now:** the page opens the campaign that runs. The menu at the top right opens another campaign.
-- **The band at the top** stays on the screen. It is green for "Live" and dark for "Recording of <date>". When nothing runs, or the data
+- **The band at the top** stays on the screen. It is orange for "Live" and dark for "Recording of <date>". When nothing runs, or the data
   stops, it is plain. "Go to live" shows only when a campaign runs.
+- **The flag above a card** says where you are. An orange "LIVE" is the step that runs, and nothing else on a card is orange. The flag with an
+  arrow is on the step that the page shows: "LIVE", "Watching" for a recording, or "Open" when nothing runs. During a recording, the live
+  step keeps its flag, without the arrow.
+- **The bar of a step** shows its result. In a quality test, green is the share of right answers, red is wrong or failed, gray has no
+  grade, and the empty part has no answer yet. In a recording, it has only the answers until that time. Another step has a gray bar when it
+  ended, and a red one when it failed. A light goes over the bar of the live step. The last line of the card has the same numbers.
 - **The cards of the steps** are in the order of the queue: a name, a bar and a line with the state. Underlined words mean that a click
   opens something. A phase with more than one step is one card, with a part of the bar for each step and an arrow. A click on it shows
   its steps below the cards, to choose one.
 
   | Line of the card | Meaning | A click |
   |---|---|---|
-  | green, "Live" and the progress | the step that runs | goes back to live, during a recording |
-  | play sign, "Recording" and the duration | a finished step whose data is on the rig. The bar is red when the step failed | opens the recording |
+  | orange light, "Live" and the progress | the step that runs | goes back to live, during a recording |
+  | play sign, "Recording" and the duration | a finished step whose data is on the rig | opens the recording |
   | "7 recordings" and an arrow | a phase with more than one step | shows its steps |
   | "You are watching" and a line around the bar | the recording on the page | nothing |
   | "No recording" | a finished step with no data on the rig | nothing |
   | "Not started" and a dashed bar | a step that waits | nothing |
 
 - **"Live and recordings"**, below the charts, is a list of only what a click can open: the live step, then the recordings with their date,
-  the newest first.
+  the newest first. Below them are the other campaigns.
 - **Recording:** it plays at 10, 30 or 120 times the real speed. During a recording, the page asks for the state of the campaign each
   15 s, so the cards show when the live step ends or another one starts.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
@@ -41,8 +47,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   thinking is orange and turns gray. "Pause to read" stops the text and opens all of it, and "Follow again" goes back to now. A page that opens in
   the middle of a question gets the last 20,000 characters. With Splash, an open dot is a token of the thinking and a full dot is
   a token of the answer. A recording has no live text.
-- **The light beside "Live":** a green ring leaves it while the campaign runs and new data comes. It is gray and does not move when the
-  connection is lost or the samples stop. It does not move when the system of the reader asks for less motion, nor on the Mac Studio.
+- **The light beside "Live":** an orange ring leaves it while the campaign runs and new data comes. It is gray and does not move when the
+  connection is lost or the samples stop. The light, the flags and the bars do not move when the system of the reader asks for less motion, nor on the Mac Studio.
 - **State of a question:** a green check is a right answer, a red cross is a wrong one, and a light that blinks is the question that the
   model answers now. The other states have a word at the right of the row. The light does not blink when the system of the reader
   asks for less motion, nor on the Mac Studio. "Wrong" above the list shows only the wrong answers and the answers that failed.
@@ -51,7 +57,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   the page cannot draw stays as text.
 - **Small requests:** the page draws a request when its prompt has 2,000 tokens or its answer has 200. It only counts the others.
 
-It shows only the campaigns that write the [run index](../../bench/README.md#the-run-index), `logs/state.json`. Splash gives the
+It shows only the campaigns that write the [run index](../../bench/README.md#the-run-index), `logs/state.json`. For a campaign that ran
+before the index existed, [`index_past.py`](../../bench/README.md#the-index-of-an-old-campaign) writes it from the logs. Splash gives the
 progress of each request. For another engine, the page shows the steps, the memory and the results, and says that there is no live
 progress. The live text works with oMLX too.
 
@@ -169,7 +176,8 @@ Every time is in epoch seconds.
 ```text
 snapshot  = {now, local, campaigns, campaign, situation, step}
 campaigns = [{id, title, live, updated}]                  the newest first
-campaign  = {id, title, live, phases, steps, current}
+campaign  = {id, title, live, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
+answers   = null | {right, wrong, open, of}                the records of the step: `open` has no grade, `of` is the number of questions
 situation = {key, title, detail, since, until}
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
              questions: [{question, name, detail}], live, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
@@ -181,6 +189,7 @@ record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, outpu
 update    = {now, campaigns?, campaign?, situation?, step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]], text?}}
 ```
 
+- `answers` of a step that ended is counted once, and the service keeps it. For the step that runs, it is counted again when the file changes.
 - `local` is true when the browser runs on the same Mac as the service. It is always false on port 4004: the proxy of the Funnel runs on this
   Mac, but the browser does not.
 - `engine` is false when the engine gives no progress of its requests.
