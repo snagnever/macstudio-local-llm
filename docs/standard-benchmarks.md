@@ -172,6 +172,9 @@ answers again:
 HF_HUB_OFFLINE=1 <Python of the runner> tools/local-llm-bench-m4-32gb/scripts/lcb_regrade.py --out <new folder> <answers>.jsonl
 ```
 
+For a campaign of the rig, use `bench/<campaign>/results/regraded` as the new folder: the
+[live page](../tools/scripts/rig-live/README.md#the-corrected-grades) reads the corrected grades there.
+
 The 50 mixed problems of the older campaigns have one of them, `3025`. One stored answer changes: NemoChonk Concise Derisked (`cdk`) of
 [nemochonk-variants-2026-12](../bench/nemochonk-variants-2026-12/plan.md) goes from 243 to 244 of 264. That is 10 fewer than the base, the
 limit of its quality rule, so the arm would pass the rule that it failed. The closed campaign keeps its numbers.

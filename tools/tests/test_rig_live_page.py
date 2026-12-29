@@ -113,29 +113,21 @@ def test_the_latest_campaigns(page):
 def test_the_result(page):
     found = page("the_result")
     assert found["none"] == [True, True] and not found["errors"]
-    so_far = found["so_far"]
-    assert not so_far["hidden"] and so_far["ends"] == [] and so_far["bars"] == ["width:80%", "width:58%"]
-    for words in ("Partial: 2 of 3 phases done", "Likely a real difference",
-                  "Only Swift 1.5 is right on 26, and only Qwen4 base on 4 (p < 0.001).",
-                  "Swift 1.5 does the test again, to show how much a result changes by chance: 51 of 60 right so far.",
-                  "DeepSWE3 tasksNot started", "Thinking effort: Swift 1.5 xhigh, Qwen4 base high. Engine: Splash 1.8.2 and 1.9.2."):
+    so_far = found["so_far"]  # while the campaign runs: the table, and the tests that did not start
+    assert not so_far["hidden"] and so_far["ends"] == [] and not so_far["final"] and so_far["labels"] == ["reads"]
+    assert so_far["table"] == [[["LiveCodeBench hard100 problems"], ["Right answers", "8080 of 100 and 51 of 60", "", "58of 100", "1.4× morewith Swift"]]]
+    for words in ("Partial: 2 of 3 phases done", "DeepSWE3 tasksNot started", "Thinking effort: Swift 1.5 xhigh, Qwen4 base high. Engine: Splash 1.8.2 and 1.9.2.", "Qwen4 baseQ8, effort high"):
         assert words in so_far["text"], words
-    assert "round" not in so_far["text"] and "slot" not in so_far["text"]
-    assert "100 problems, done twice" in found["two"] and "Round 2 gives 80 against 58 (p = 1)" in found["two"] and "The rounds do not agree" in found["two"]
-    # The bars name the quantization. A step with more words in its title, such as "round 3", does not change the name of the model.
-    assert "Swift 1.580 of 100 right" in so_far["text"] and "Qwen4 base Q858 of 100 right" in so_far["text"]
-    # The same model in two packs: the sentences name the quantization too.
-    assert "Only Qwen4 base MLX oQ4e is right on 26, and only Qwen4 base Q8 on 4" in found["packs"]
-    assert "Thinking effort: Qwen4 base MLX oQ4e xhigh, Qwen4 base Q8 high." in found["packs"]
-    # Each model has its color. The names of a result in words that are not models get the colors in their own order.
-    assert so_far["colors"] == ["--side:var(--side-1)", "--side:var(--side-2)"] and found["end"]["colors"] == so_far["colors"] * 2
-    # The label is dark only for a real difference, a test that waits has none, and only a finished campaign has the strip.
-    assert so_far["labels"] == ["reads tag real", "reads"] and not so_far["final"]
-    assert found["end"]["labels"] == ["reads tag", "reads tag real"] and found["end"]["final"]
+    assert "slot" not in so_far["text"]
+    assert found["two"]["table"][0][1][1:] == ["8080 and 80 of 100", "", "5858 and 58 of 100", "The rounds do not agree"] and "100 problems, done twice" in found["two"]["text"]
+    # The same model in two packs: the words name the quantization too.
+    assert "with Qwen4 base MLX oQ4e" in found["packs"] and "Thinking effort: Qwen4 base MLX oQ4e xhigh, Qwen4 base Q8 high." in found["packs"]
+    # The result in words of a campaign. The label is dark only for a real difference, and only a finished campaign has the strip.
     end = found["end"]
+    assert end["labels"] == ["reads tag", "reads tag real"] and end["final"] and end["colors"] == ["--side:var(--side-1)", "--side:var(--side-2)"] * 2
     assert end["bars"] == ["width:50%", "width:100%", "width:100%", "width:80%"]
     # The answer is the conclusion. With no `plain_result`, the page writes one: the likely real differences first, and the models by name when they are not two.
-    assert end["ends"] == [["real", "Yes."]] and end["order"][:3] == ["Phases", "Result", "Last test"]
+    assert end["ends"] == [["real", "Yes."]] and end["order"][:2] == ["Phases", "Result"]
     assert found["words"] == [["real", "Swift 1.5 has more right answers than Qwen4 base in LiveCodeBench hard: 80 against 58 of 100."],
                               ["even", "In LiveCodeBench hard, the scores are too close to tell: 80 against 78 of 100."]]
     assert end["text"].startswith("Final ResultYes.HumanEval") and end["text"].endswith("4 sEffort high.")
@@ -144,52 +136,74 @@ def test_the_result(page):
         assert words in found["tech"], words
 
 
-def test_the_tokens_and_the_speed(page):
-    found = page("the_tokens")
-    assert found["none"] and not found["errors"]
-    both = found["both"]
-    assert not both["hidden"] and both["key"] == 1 and both["colors"] == [True, True] and both["contents"] == "11.06 million written"
-    assert both["bars"] == [[["think", "width:45%"], ["write", "width:5%"]], [["think", "width:99.5%"], ["write", "width:0.5%"]]]
-    for words in ("LiveCodeBench hard100 problems", "1,000900 thinking (90%), 100 answer", "1,990 thinking (more than 99%), 10 answer", "100 tokens/s94 to 114",
-                  "4 min 36 s", "5.53 million200 answers", "1 answer150,402",
-                  "writes 1.49 times the tokens (95% interval 1.28 to 1.74, likely a real difference) and takes 0.99 times the time (95% interval 0.84 to 1.16, "
-                  "no difference beyond chance)."):
-        assert words in both["text"], words
-    assert "So far" not in both["text"] and "commands" not in both["text"]
-    part = found["part"]["text"]
-    assert "So far, the averages count the 1 question that every model answered." in part and "writes 2.00 times the tokens (not enough data)." in part
-    alone = found["alone"]  # one model has no color, and a record can have no thinking and no speed
-    assert alone["colors"] == [False] and alone["key"] == 0 and alone["bars"] == [[["", "width:100%"]]] and "null" not in alone["text"]
-    for words in ("The records do not separate the thinking", "Not measured", "35 min 22 s", "Tokens written per task", "the commands that the model ran"):
-        assert words in alone["text"], words
+HARD = [["LiveCodeBench hard100 problems"],
+        ["Right answers", "89.588 and 91 of 100", "", "66of 100", "1.4× morewith Flash-Next"],
+        ["Tokens for each answer", "1,000", "", "2,000", "2.0× fewerwith Flash-Next"],
+        ["of which thinking", "90090%", "", "1,990more than 99%", "2.2× fewerwith Flash-Next"],
+        ["Time for each answer", "4 min 36 s", "", "4 min 33 s", "Too close to tell"],
+        ["Average speed", "100 tokens/s", "", "151 tokens/s", "1.5× fasterwith Qwen4"],
+        ["Tokens for each right answeralso counts the wrong answers", "1,117", "", "3,030", "2.7× fewerwith Flash-Next"],
+        ["Time for each right answeralso counts the wrong answers", "5 min 8 s", "", "6 min 53 s", "4% fasterwith Flash-Next"]]
 
 
-def test_the_words_at_the_top(page):
-    found = page("the_words_at_the_top")
-    runs = "We are running a Benchmark Campaign on a Mac Studio."
-    assert not found["errors"] and found["before"] and not found["after"]
-    assert found["plain"] == ["Splash 1.7.7 against 1.6.1", runs] and found["help"] == ""  # no plain question: the title
-    assert found["ask"] == "Is it fast?" and found["asks"] == "The question of this one: \u201cIs it fast?\u201d We measure it."
-    assert found["states"] == [f"{runs} We measure it.", f"{runs} Now it waits for its next test. We measure it.",
-                               "This Benchmark Campaign on a Mac Studio is finished. We measure it.", "This is a Benchmark Campaign on a Mac Studio. We measure it."]
-    assert found["above"] == ["Current Campaign", "Current Campaign", "Finished Campaign", "Current Campaign"]
-    assert found["title"].endswith(" | Benchmark Campaign")
+def test_the_final_result_is_the_last_phase(page):
+    found = page("the_final_result")
+    assert not found["errors"]
+    running, final = found["running"], found["final"]
+    assert running["table"][0] == HARD and running["tiles"] == running["charts"] == 0 and "Result so far" in running["text"]
+    assert running["phase"] == ["phase final next", None, None] and running["hidden"][:2] == [False, False]
+    # It takes the place of the last test: no engine, no charts of the step and no questions.
+    assert final["hidden"] == [True] * 4 and final["ended"] and final["top"][:2] == ["track", "result"]
+    assert final["phase"] == ["phase final open", None, "true"] and final["what"].startswith("Final Result") and final["mode"].startswith("Finished ")
+    # A recording shows its test, and the phase is the way back.
+    assert found["recording"] == {"hidden": True, "engine": False, "phase": ["phase final", "#campaign=alpha", None], "ended": False}
+    assert [view[0].split()[:2] for view in found["views"].values()] == [["phase", shape] for shape in ("entry", "entry", "card", "final", "line", "final")]
+    assert all(view[2] == "true" for view in found["views"].values())
 
 
-def test_the_model_is_the_subject_of_the_title(page):
-    found = page("the_model_is_the_subject")
-    assert not found["errors"] and found["say"] == "Flash-Next Swift 1.5 is reading question 4 of 6"  # with no slot
-    assert found["first"][:2] == ["button", "LiveCodeBench"] and found["first"][2].startswith("LiveCodeBench hard. 50 min in")
-    assert found["same"]  # the button of the word keeps the focus
+def test_the_parts_of_the_final_result(page):
+    final = page("the_final_result")["final"]
+    names = ["Flash-Next ", "Qwen4 "]
+    assert final["tiles"][:4] == [["Right answers", "1.4× more", "Flash-Next is ahead", names, ["89.5 of 100", "66 of 100"]],
+                                  ["Tokens for each right answer", "2.7× fewer", "Flash-Next is ahead", names, ["1,117", "3,030"]],
+                                  ["Time for each answer", "Too close to tell", "", names, ["4 min 36 s", "4 min 33 s"]],
+                                  ["Average speed", "1.5× faster", "Qwen4 is ahead", names, ["100 tokens/s", "151 tokens/s"]]]
+    assert final["tiles"][4][1] == "Not enough data"
+    # The table has the row of a measure only when a model has it: this test has no thinking and no speed.
+    assert final["table"][0] == HARD and [row[0] for row in final["table"][1][1:]] == ["Right answers", "Tokens for each answer", "Time for each answer", HARD[6][0], HARD[7][0]]
+    # The squares: both right, only one of them, and neither.
+    assert final["squares"] == ["61Both right27Only Flash-Next5Only Qwen47Neither"]
+    assert final["first"]["bars"] == [["LiveCodeBench hard", "true"], ["tool-eval-bench", "false"]]
+    assert final["first"]["figures"] == ["The same questions, side by side", "Right answers with a time limit", "The length of each answer", "One model divided by the other, with 95% intervals",
+                                         "The same question in the two models", "Speed and length of the answer", "Is the difference real?", "Spread of the answers", "Totals", "Method"]
+    assert final["first"]["dots"] == [2, 6, 7, 3, 6]  # the ends of the curves, the answers, the ratios, the questions, the answers
+    assert not final["open"] and "9 answers of Qwen4 stopped at the limit of tokens" in final["text"] and "0.99 (0.84 to 1.16)" in final["text"]
+    # A click changes the charts of single answers. The other test has no speed. New data keeps the test and the open part.
+    assert final["second"]["bars"][1][1] == "true" and "Speed and length of the answer" not in final["second"]["figures"]
+    assert final["after"]["open"] and final["after"]["chosen"][1][1] == "true" and "corrected grades" in final["after"]["foot"]
+
+
+def test_the_result_of_other_campaigns(page):
+    found = page("the_result_of_other_campaigns")
+    assert not found["errors"]
+    one, three, words, empty = (found[name] for name in ("one", "three", "words", "empty"))
+    # One model alone: its numbers in a column for each test, with no difference.
+    assert one["tables"] == [] and one["tiles"] == [] and "Flash-Next Swift 1.5LiveCodeBench hard100 problems" in one["text"] and "Too close" not in one["text"]
+    # Three models: one table for each pair, always against the first model.
+    assert ["Flash-Next Swift 1.5" in head for head in three["tables"]] == [True, True] and ["Third" in head for head in three["tables"]] == [False, True]
+    assert "Only Third" in three["text"] and len(three["tiles"]) == 4
+    # The words of the campaign take the place of the tiles, and the numbers of the models stay.
+    assert words["tiles"] == [] and len(words["tables"]) == 1 and words["text"].startswith("Final ResultYes.TurnShorter is better")
+    assert empty["hidden"] and empty["phase"] is None
 
 
 def test_the_order_of_the_page(page):
     found = page("the_order_of_the_page")
-    live, result_last = ["engine", "track", "result", "usage"], ["track", "engine", "result", "usage"]
+    live, result_last = ["engine", "track", "result"], ["track", "engine", "result"]
     assert not found["errors"]
     assert found["small"] == [[], live, True] and found["wide"] == [["track"], result_last, True]
     # At the end, the phases and then the result are first on each screen. A recording of that campaign has the order of a live test.
-    assert found["end"] == found["small_end"] == [["track", "result"], ["track", "result", "engine", "usage"], True]
+    assert found["end"] == found["small_end"] == [["track", "result"], ["track", "result", "engine"], True]
     assert found["replay"] == found["wide"]
 
 
@@ -239,7 +253,7 @@ def test_the_views_of_the_phases(page):
     assert shapes["row"] == {"full": "2 3 4 5", "slim": "1 6 7 8 9 10"} and shapes["phone"] == {"full": "4", "slim": "1 2 3 5 6 7 8 9 10"}
     assert shapes["list"] == {"line": "1 2 3 4 5 6"} and found["list"]["folds"] == ["4 more phases"]
     assert shapes["scroll"] == {"full": "1 2 3 4 5 6 7 8 9 10"}
-    assert found["scroll"]["edges"] == ["\u2039 1 earlier", "4 more \u203a"]  # the live phase is in the middle
+    assert found["scroll"]["edges"] == ["\u2039 1 earlier", "5 more \u203a"]  # the live phase is in the middle
     middle, moved, turned = found["places"]
     assert moved == 7 and turned == middle + (1200 - 380) / 2  # the row stays where a person moved it, until its width changes
     for view, _ in views:

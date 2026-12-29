@@ -933,7 +933,7 @@ def test_the_corrected_grades_replace_the_first_ones(campaign):
     step = reader.replay("alpha", "a1")
     assert [r["question"] for r in step["step"]["records"] if r["correct"]] == [1, 2, 3, 4, 5]
     assert next(s for s in step["campaign"]["steps"] if s["id"] == "a1")["answers"]["right"] == 5
-    assert reader.question("alpha", "a1", 5)["reason"] == "pass"
+    assert step["campaign"]["regraded"] and reader.question("alpha", "a1", 5)["reason"] == "pass"
 
 
 def test_the_averages_count_only_the_questions_of_all_models(campaign):

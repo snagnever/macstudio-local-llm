@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const {Node, Text, html, pen} = require('./rig_live_dom.js');
 const [page, dataFile, scenario] = process.argv.slice(2);
-const code = ['format.js', 'motion.js', 'talk.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = ['format.js', 'motion.js', 'talk.js', 'result.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -112,7 +112,26 @@ function queue(from = live, fields = {}) {
 }
 const recorded = (...ids) => asked.filter(a => a.url === '/api/steps').at(-1).answer([{id: 'alpha', steps: ids.map(id => ({id}))}]);
 /* What the page shows of each phase with a name: its state, its link, the words of its score, the label of the live phase, its sign, its bar in percent. */
-const phases = () => withClass($('route'), 'phase').filter(c => withClass(c, 'name').length).map(c => {
+/* A campaign that ended, with the numbers of two models in two tests. The answers of a question have the same place in the points of both. */
+const tableOf = box => withClass(box, 'duel').flatMap(t => t.children.slice(2)).map(body => body.children.map(row => row.children.map(cell => cell.textContent)));
+const circles = node => (node.children ?? []).flatMap(c => [...(c.tag === 'circle' ? [c] : []), ...circles(c)]);
+const finalPhase = () => { const [node] = withClass($('route'), 'final'); return node ? [node.class, node.href ?? null, node['aria-current'] ?? null] : null; };
+function measuredCampaign() {
+  const step = (id, phase, title, model_id) => ({id, phase, status: 'ok', started: wall - 900, ended: wall - 300, parts_total: null, parts_done: 0, title, model_id, answers: null});
+  const steps = [step('s0', 'a', 'Flash-Next Swift 1.5 (slot 1/c)', 'flash'), step('s1', 'a', 'Qwen4-35B base (slot 0/o)', 'qwen'), step('s3', 'b', 'Flash-Next Swift 1.5 (slot 1/c)', 'flash'), step('s4', 'b', 'Qwen4-35B base (slot 0/o)', 'qwen')];
+  const real = (ratio, low, high) => ({ratio, low, high, reads: 'likely real'}), noise = (ratio, low, high) => ({ratio, low, high, reads: 'within noise'}), spread = {written: [1000, 100, 900, 2000, 3000], time_s: [10, 1, 9, 20, 30], tps: [100, 94, 100, 114, 120]};
+  const model = (name, id, more) => ({model: name, step: id, effort: 'high', answers: 200, cut: 0, total_written: 200000, total_read: 40000, written: 1000, thinking: 900, time_s: 276, tps: 100.1, spread, right: 80, of: 100, rounds: [{right: 80, of: 100}], again: null, points: [[1000, 10, true], [2000, 20, true], [500, 5, false]], ...more});
+  const usage = [{test: 'livecodebench', unit: 'question', common: 100, all: true, models: [
+    model('flash', 's0', {right: 89.5, rounds: [{right: 88, of: 100}, {right: 91, of: 100}], again: {only: [4, 7], of: 100, p: 0.549, reads: 'within noise'}}),
+    model('qwen', 's1', {written: 2000, thinking: 1990, time_s: 272.7, tps: 151, right: 66, rounds: [{right: 66, of: 100}], cut: 9, points: [[4000, 20, true], [1500, 15, false], [800, 4, false]],
+      ratios: {right: real(.74, .64, .84), written: real(2, 1.5, 2.4), thinking: real(2.2, 1.6, 2.6), time_s: noise(.99, .84, 1.16), tps: real(1.51, 1.48, 1.53), written_right: real(2.71, 2.1, 3), time_right: real(1.04, 1.01, 1.08)}})]},
+  {test: 'tool-eval-bench', unit: 'task', common: 3, all: true, models: [model('flash', 's3', {right: 2, of: 3, rounds: [{right: 2, of: 3}], thinking: null, tps: null}), model('qwen', 's4', {right: 3, of: 3, rounds: [{right: 3, of: 3}], thinking: null, tps: null, ratios: {written: {ratio: 1, low: null, high: null, reads: 'not enough data'}, time_s: null}})]}];
+  const compared = (test, a, b, right, only, of, p, reads) => ({test, of, sides: [{model: 'flash', step: a, right: right[0], effort: 'xhigh'}, {model: 'qwen', step: b, right: right[1], effort: 'high'}], rounds: [{right, only, of, p, reads}], more: []});
+  return {...live.campaign, live: false, running: false, closed: true, current: null, regraded: false, result: null, technical: null, steps, phases: [{id: 'a', title: 'LiveCodeBench hard, 100 problems, round 1'}, {id: 'b', title: 'tool-eval-bench, 3 scenarios'}], usage,
+    comparisons: [compared('livecodebench', 's0', 's1', [88, 66], [27, 5], 100, 0.0001, 'likely real'), compared('tool-eval-bench', 's3', 's4', [2, 3], [0, 1], 3, 1, 'not enough data')]};
+}
+const old = node => !withClass({children: [node]}, 'final').length;  // the place of the result has its own test
+const phases = () => withClass($('route'), 'phase').filter(c => withClass(c, 'name').length && old(c)).map(c => {
   const words = name => withClass(c, name)[0]?.textContent ?? '', far = withClass(c, 'far')[0];
   return {kind: c.class.slice(6).replace(/ open$/, ''), open: / open$/.test(c.class), tag: c.tag, href: c.href ?? null, name: withClass(c, 'name')[0].children[1].textContent,
     says: words('said'), title: c.title, sign: withClass(c, 'sign')[0].class.slice(5), score: withClass(c, 'score')[0].children.map(one => one.textContent), go: words('go'),
@@ -686,35 +705,55 @@ const SCENARIOS = {
       models: [{id: 'qwen4-original', name: 'Qwen4 base', base: 'Qwen4', base_repo: 'q/w', maker: 'Q', tune: 'Base', total: '35B', active: '3B', layers: 40, repo: 'u/w', rev: '1', quant: 'GGUF Q8, n-gram table Q8_0 (local pack)', disk: 62.3, memory: {'Splash 1.8.2': 41.8}, effort: 'high', sampling: 'greedy'}]};
     const base = {...live.campaign, live: true, running: true, closed: false, current: 'b2', steps, phases: [{id: 'a', title: 'LiveCodeBench hard, 100 problems, round 1'}, {id: 'b', title: 'LiveCodeBench hard, 100 problems, round 2'}, {id: 'c', title: 'DeepSWE, 3 tasks'}],
       technical, comparisons: [{test: 'livecodebench', of: 100, sides, rounds: [round], more: [{side: 0, step: 'b2', right: 51, done: 60}]}]};
-    const look = () => ({hidden: box.hidden, ends: withClass(box, 'ends').flatMap(e => e.children.map(p => [p.class, p.textContent])), order: contents.filter(c => !c.button.hidden).map(c => c.label.textContent), text: box.textContent, bars: withClass(box, 'pair').map(p => p.children[1].children[0].style), colors: withClass(box, 'pair').map(p => p.style), final: box.classList.contains('final'), labels: withClass(box, 'reads').map(r => r.class)});
+    const look = () => ({hidden: box.hidden, ends: withClass(box, 'ends').flatMap(e => e.children.map(p => [p.class, p.textContent])), order: contents.filter(c => !c.button.hidden).map(c => c.label.textContent), text: box.textContent, bars: withClass(box, 'pair').map(p => p.children[1].children[0].style), colors: withClass(box, 'pair').map(p => p.style),
+      final: box.classList.contains('final'), labels: withClass(box, 'reads').map(r => r.class), table: tableOf(box)});
     sources[0].send('snapshot', live); await run(1);
     const none = [look().hidden, $('tech').hidden];
     sources[0].send('update', {campaign: base}); await run(1);
     const so_far = look(), tech = $('tech-body').textContent, brief = $('tech-brief').textContent;
     sources[0].send('update', {campaign: {...base, comparisons: [{...base.comparisons[0], rounds: [round, {...round, p: 1, reads: 'within noise'}], more: []}]}}); await run(1);
-    const two = look().text, pack = technical.models[0];
+    const two = look(), pack = technical.models[0];
     sources[0].send('update', {campaign: {...base, technical: {...technical, models: [pack, {...pack, id: 'swift-concise', quant: 'MLX oQ4e: MXFP4 experts'}]}}}); await run(1);
     const packs = look().text;
-    sources[0].send('update', {campaign: {...base, live: false, running: false, closed: true, comparisons: [], result: {answer: 'Yes.', conditions: 'Effort high.', tests: [
+    const ended = {...base, live: false, running: false, closed: true};
+    sources[0].send('update', {campaign: {...ended, comparisons: [], result: {answer: 'Yes.', conditions: 'Effort high.', tests: [
       {name: 'HumanEval', what: '164 tasks', of: 164, sides: {Old: 82, New: 164}, reads: 'not enough data'}, {name: 'Turn', what: 'Shorter is better', unit: 's', sides: {Old: 5, New: 4}, reads: 'likely real'}]}}}); await run(1);
-    const end = look(), noise = {...round, right: [80, 78], p: 0.8, reads: 'within noise'}, ended = {...base, live: false, running: false, closed: true};
+    const end = look(), noise = {...round, right: [80, 78], p: 0.8, reads: 'within noise'};
     sources[0].send('update', {campaign: {...ended, comparisons: [{...base.comparisons[0], sides: [sides[0], {...sides[1], right: 78}], rounds: [noise], more: []}, base.comparisons[0]]}}); await run(1);
     const words = look().ends;
     return shown({none, so_far, tech, brief, two, packs, end, words});
   },
-  async the_tokens() {
-    const box = $('usage'), steps = ['flash', 'qwen', 'third'].map((model, i) => ({id: `s${i}`, phase: 'a', status: 'ok', started: wall - 900, ended: wall - 300, parts_total: null, parts_done: 0, title: `Model ${model}`, model_id: model}));
-    const spent = (model, i, more) => ({model, step: `s${i}`, answers: 200, total_written: 5527933, total_read: 150402, written: 1000, thinking: 900, time_s: 276, tps: 100.1, tps_range: [94, 114], ...more});
-    const ratios = {written: {ratio: 1.488, low: 1.276, high: 1.742, reads: 'likely real'}, time_s: {ratio: 0.988, low: 0.844, high: 1.162, reads: 'within noise'}};
-    const base = {...live.campaign, steps, phases: [{id: 'a', title: 'LiveCodeBench hard, 100 problems, round 1'}]};
-    const send = async usage => { sources[0].send('update', {campaign: {...base, usage}}); await run(1); const parts = name => withClass(box, name);
-      return {hidden: box.hidden, text: box.textContent, colors: parts('who').map(w => w.children.length > 1), bars: parts('rail').map(r => r.children.map(i => [i.class ?? '', i.style])), key: parts('key').length, contents: contents.find(c => c.id === 'usage').value.textContent}; };
+  async the_final_result() {
+    const box = $('result'), ended = measuredCampaign(), send = async campaign => { sources[0].send('update', {campaign}); await run(1); };
+    const say = name => withClass(box, name).map(one => one.textContent), hidden = () => ['engine', 'charts', 'test', 'measured'].map(id => $(id).hidden);
     sources[0].send('snapshot', live); await run(1);
-    const none = box.hidden;
-    const both = await send([{test: 'x', unit: 'question', common: 100, all: true, models: [spent('flash', 0), spent('qwen', 1, {written: 2000, thinking: 1990, answers: 1, ratios})]}]);
-    const part = await send([{test: 'x', unit: 'question', common: 1, all: false, models: [spent('flash', 0), spent('qwen', 1, {ratios: {written: {ratio: 2, low: null, high: null, reads: 'not enough data'}, time_s: null}})]}]);
-    const alone = await send([{test: 'x', unit: 'task', common: 3, all: true, models: [spent('flash', 0, {thinking: null, tps: null, tps_range: null, time_s: 2122})]}]);
-    return shown({none, both, part, alone});
+    await send({...ended, live: true, running: true, closed: false});
+    const running = {text: box.textContent, tiles: say('tile').length, charts: withClass(box, 'chart-of').length, hidden: hidden(), table: tableOf(box), phase: finalPhase()};
+    await send(ended);
+    const [deep] = withClass(box, 'deep'), look = () => ({bars: withClass(box, 'pick')[0].children[1].children.map(b => [b.textContent, b['aria-pressed']]), figures: withClass(box, 'fig').map(f => f.children[0].textContent), dots: withClass(box, 'chart-of').map(c => circles(c).length)});
+    const tiles = withClass(box, 'tile').map(t => [t.children[0].textContent, t.children[1].textContent, t.children[2].textContent, withClass(t, 'unseen').map(u => u.textContent), t.children[3].children.filter(c => c.tag === 'b').map(b => b.children.at(-1).textContent ?? b.children.at(-1))]);
+    const final = {text: box.textContent, tiles, table: tableOf(box), hidden: hidden(), ended: document.body.names.has('ended'), mode: $('mode').textContent, what: $('what').textContent, phase: finalPhase(), squares: say('squares'), open: !!deep.open, first: look(), top: contents.filter(c => !c.button.hidden).map(c => c.id)};
+    deep.open = true;
+    withClass(box, 'pick')[0].children[1].children[1].onclick();
+    final.second = look();
+    await send({...ended, regraded: true});
+    final.after = {open: withClass(box, 'deep')[0].open, chosen: look().bars, foot: withClass(box, 'foot')[0].textContent};
+    const views = {};
+    for (const view of ['groups', 'small', 'cards', 'row', 'list', 'scroll']) { $('view').value = view; $('view').onchange(); await run(1); views[view] = finalPhase(); }
+    await visit('#replay=alpha/b1'); asked.filter(a => a.url.startsWith('/api/replay')).at(-1).answer({...replay, campaign: {...ended, id: 'alpha', steps: [...ended.steps, ...replay.campaign.steps], phases: [...ended.phases, ...replay.campaign.phases]}}); await run(1);
+    return shown({running, final, views, recording: {hidden: box.hidden, engine: $('engine').hidden, phase: finalPhase(), ended: document.body.names.has('ended')}});
+  },
+  async the_result_of_other_campaigns() {
+    const box = $('result'), ended = measuredCampaign(), look = async campaign => { sources[0].send('update', {campaign}); await run(1); return {text: box.textContent, tables: withClass(box, 'duel').map(t => t.children[1].textContent), alone: withClass(box, 'wide-table').length, tiles: withClass(box, 'tile').map(t => t.children[1].textContent), hidden: box.hidden, phase: finalPhase()}; };
+    sources[0].send('snapshot', live); await run(1);
+    const [hard] = ended.usage, third = {...hard.models[1], model: 'third', step: 's2'};
+    const steps = [...ended.steps, {...ended.steps[0], id: 's2', title: 'Third', model_id: 'third'}], [compared] = ended.comparisons;
+    return shown({
+      one: await look({...ended, comparisons: [], usage: [{...hard, models: [hard.models[0]]}]}),
+      three: await look({...ended, steps, usage: [{...hard, models: [...hard.models, third]}], comparisons: [compared, {...compared, sides: [compared.sides[0], {...compared.sides[1], model: 'third', step: 's2'}]}]}),
+      words: await look({...ended, result: {answer: 'Yes.', conditions: 'Effort high.', tests: [{name: 'Turn', what: 'Shorter is better', unit: 's', sides: {Old: 5, New: 4}, reads: 'likely real'}]}}),
+      empty: await look({...ended, usage: [], comparisons: []}),
+    });
   },
   async the_words_at_the_top() {
     const head = () => [$('ask').textContent, $('about').textContent], more = fields => ({campaign: {...live.campaign, ...fields}}), before = $('title').hidden;
@@ -744,8 +783,8 @@ const SCENARIOS = {
     return shown({during: at((r.start + r.end) / 2), gap: at(r.end + 1)});
   },
   async the_order_of_the_page() {
-    const order = () => [$('top').children.map(one => Object.keys(ids).find(id => ids[id] === one)), contents.filter(c => ['engine', 'track', 'result', 'usage'].includes(c.id)).map(c => c.id), $('toc').children.map(b => contents.findIndex(c => c.button === b)).every((at, i) => at === i)];
-    const campaign = {...live.campaign, closed: false}, ended = {...campaign, closed: true, live: false}, turn = on => { screen.wide = on; screen.turn(); };
+    const order = () => [$('top').children.map(one => Object.keys(ids).find(id => ids[id] === one)), contents.filter(c => ['engine', 'track', 'result'].includes(c.id)).map(c => c.id), $('toc').children.map(b => contents.findIndex(c => c.button === b)).every((at, i) => at === i)];
+    const campaign = {...live.campaign, closed: false}, ended = {...campaign, closed: true, live: false, usage: [], comparisons: [], result: null}, turn = on => { screen.wide = on; screen.turn(); };
     sources[0].send('snapshot', {...live, campaign}); await run(1);
     const small = order(); turn(true); const wide = order();
     sources[0].send('update', {campaign: ended}); await run(1);
@@ -797,8 +836,8 @@ const SCENARIOS = {
     const route = $('route'), words = name => withClass(route, name).map(node => node.textContent);
     /* The number of each phase, by its shape. */
     const shapes = () => ({full: phases().filter(p => !p.kind.startsWith('line')).map(p => p.name.split('.')[0]).join(' '), slim: withClass(route, 'slim').map(c => c.children[1].textContent).join(' '),
-      line: withClass(route, 'line').map(c => c.children[1].textContent.slice(0, -1)).join(' '), item: withClass(route, 'item').map(c => c.children[0].textContent.slice(0, -1)).join(' '),
-      entry: withClass(route, 'entry').map(c => withClass(c, 'num')[0].textContent.slice(0, -1)).join(' '), card: withClass(route, 'card').map(c => withClass(c, 'head')[0].children[0].textContent)});
+      line: withClass(route, 'line').filter(old).map(c => c.children[1].textContent.slice(0, -1)).join(' '), item: withClass(route, 'item').map(c => c.children[0].textContent.slice(0, -1)).join(' '),
+      entry: withClass(route, 'entry').filter(old).map(c => withClass(c, 'num')[0].textContent.slice(0, -1)).join(' '), card: withClass(route, 'card').filter(old).map(c => withClass(c, 'head')[0].children[0].textContent)});
     const look = async (view, width = 1200) => {
       route.clientWidth = width; $('view').value = view; $('view').onchange(); await run(1);
       return {...shapes(), folds: words('fold'), heads: withClass(route, 'group').flatMap(g => g.children.filter(c => c.tag === 'h3').map(c => c.textContent)), on: [...route.names].filter(name => name.startsWith('as-'))};

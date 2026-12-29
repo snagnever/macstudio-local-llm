@@ -25,16 +25,22 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **Above the question** the page says "Current Campaign", or "Finished Campaign" after its end.
 - **The contents** are at the left on a screen of 1,100 px or more. On a smaller one, the button "Contents" in the corner opens them. Each line
   has its value of now, such as "Question 61 of 100", and the part on the screen is marked. A click also opens a closed part.
-- **The order of the page:** the phases, what the model does now, the charts, the result, the tokens, the questions, the measurements, the recordings, the
+- **The order of the page:** the phases, what the model does now, the charts, the result, the questions, the measurements, the recordings, the
   technical details and the other campaigns. The last three are closed until a click opens them. On a screen of less than 1,100 px, the phases come after
-  the charts, because the band already has the phase of now. When the campaign ends, the result comes right after the phases, and both are before the last
-  test on each screen. A recording keeps the order of a live test. `arrange()` in `index.html` has these rules.
-- **"Result so far"** compares the models that answered the same questions, with a bar for each one, and says if the difference can come from
-  chance. That is a label: dark for "Likely a real difference", gray for the others. When the campaign ends, the title is "Final Result" on a
-  green strip, and the conclusion in words is above the bars. The conclusion is the answer of `plain_result`. A campaign with no `plain_result` gets a sentence
-  for each test, with the likely real differences first. See [How the result is calculated](#how-the-result-is-calculated).
-- **"Tokens and Average Speed"** has a line for each model in each quality test: the tokens for each question, with the part of the thinking and the part
-  of the answer, the average speed, the time and the totals. See [How the tokens and the speed are calculated](#how-the-tokens-and-the-speed-are-calculated).
+  the charts, because the band already has the phase of now. A recording keeps the order of a live test. `arrange()` in `index.html` has these rules.
+- **"Result so far"** is a table that compares the models that answered the same questions, while the campaign runs. The tests that did not start are below it.
+- **"Final Result"** is the last phase of a campaign. It waits while the campaign runs. When the campaign is finished, the page opens on it: the result comes
+  right after the phases, on a green strip, in place of the last test. A click on another phase plays its recording, and a click on "Final Result" comes back.
+  A finished campaign with no result has no such phase. The phase has these parts:
+
+  | Part | Content |
+  |---|---|
+  | The summary | a sentence for each test, with the likely real differences first, and four measures with a bar for each model: right answers, tokens for each right answer, time and speed. With a `plain_result`, its answer and its numbers take this place |
+  | "All the numbers" | each measure of each test: the first model at the left, the other one at the right, and a bar that grows to the side of the better one. The last column says how many times better it is. With three models or more, there is a table for each one against the first model |
+  | "A closer look" | for the test that the buttons choose: which questions each model gets right, how many answers are right with a time limit, and the tokens of each answer |
+  | "Technical Analysis" | closed until a click opens it: each ratio with its 95% interval, the same question in the two models, the speed against the length, the McNemar tests, the spread, the totals and the method |
+
+  See [How the result is calculated](#how-the-result-is-calculated) and [How the tokens and the speed are calculated](#how-the-tokens-and-the-speed-are-calculated).
 - **"Technical Details"** has the computer, the engine and how it works, and a table with the weights of each model.
   See [Where the technical details come from](#where-the-technical-details-come-from).
 - **"Other Benchmark Campaigns"** has the 5 latest campaigns that finished. A campaign with recordings opens here, and another one opens in the
@@ -43,7 +49,7 @@ opened there shows a warning and does not animate, but the browser still draws i
   for their next test. "Next" has the campaigns that did not start: the number is the order of the list `next` in
   [`bench/backlog.yaml`](../../../bench/backlog.yaml), and a campaign with a gray circle is not in that list. "Finished" has all the finished ones.
   "Watch 3 recordings" marks a campaign that has recordings, and a click opens it. When there is only one recording, the click plays it.
-- **The colors of the models** in "Result" and in "Tokens and Average Speed" are blue, pink, olive, violet and ochre, in the order of the queue. A model
+- **The colors of the models** in the result are blue, pink, olive, violet and ochre, in the order of the queue. A model
   has the same color in the whole page, and its name is always beside it. After the fifth model, the bars are gray. When the sides of a `plain_result`
   are not models, such as two versions of an engine, they have these colors in their own order.
 - **The other colors:** steel blue is the live step and a right answer. Graphite (almost white in the dark theme) is a wrong answer in the bar of a phase.
@@ -170,7 +176,7 @@ run index.
 | `plain_question`, at most 140 characters | the title, and the line of the campaign in the lists | the long title |
 | `about`, at most 300 characters | the text below the title | only the state shows |
 | `short_title`, at most 40 characters | the name in the band and in the lists | the long title |
-| `plain_result` | the result of a finished campaign: an answer, the numbers of each side and the conditions | the page compares the models by itself, or shows no result |
+| `plain_result` | the summary of the "Final Result": an answer, the numbers of each side and the conditions | the page compares the models by itself, or has no "Final Result" |
 
 Write them for a person who does not know the project: no slot, no arm and no name of a pack. The first three are on one line of the file, because the
 service has no YAML library. `plain_result` comes only from the published list. The service reads the worktree that ran the campaign first, and then the published list. So the words can
@@ -192,21 +198,34 @@ The service finds the steps of two models that answered the same questions of th
 - The thinking effort comes from the records, or from the official slot when they do not state it.
 - Speed tests, and two versions of one engine, are not compared by the page. Write a `plain_result` for them when the campaign ends.
 
+### The corrected grades
+
+When a grader had an error, grade the stored answers again and write them to `results/regraded/`, with the file name of the records in `results/`
+([how for LiveCodeBench](../../../docs/standard-benchmarks.md)). The page then uses the corrected grade of each answer in the result, in the bar of the phase
+and in the recording, and the last line of the result says so. A corrected grade that is older than the answer does not count, because the test ran again.
+
+After the correction, run `rig save <campaign>` on the rig. The copy of the recordings then has the corrected grades too.
+
 ### How the tokens and the speed are calculated
 
 The numbers come from the records of the quality tests: `completion_tokens`, `reasoning_tokens`, `prompt_tokens` and `elapsed_s`. The groups of steps are
-the ones of the result, so a short trial does not count. A model that did a test alone has its line too.
+the ones of the result, so a short trial does not count. A model that did a test alone has its numbers too, with no comparison.
 
 - **The averages** count only the questions that every model of the test answered. A question that a model did in two rounds counts once, with its mean. A
   request that failed does not count.
-- **The totals** count every answer of these steps, so a model with two rounds has a larger total. The number of answers is below it. The tokens read count
-  each request, also the part that came from the cache.
+- **The right answers** are the mean of the rounds. Each round is below the mean, such as "88 and 91 of 100".
+- **"Tokens for each right answer"** and **"Time for each right answer"** divide all the tokens, or all the time, by the right answers. The wrong answers
+  cost too, so these two measures join the quality and the cost.
 - **The average speed** is the tokens written divided by `elapsed_s`, the time of the whole answer with the reading of the prompt. It is lower than the chart
-  "Writing speed". The two numbers below it hold 90% of the answers, and they need 20 answers.
-- **The comparison** below the lines has the ratio of the tokens and of the time, with the 95% interval of `ratio_paired` in
-  [`tools/bench/stats.py`](../../bench/stats.py). It needs 6 questions.
-- **What the records do not have:** `tool_eval.py` and DeepSWE do not separate the thinking, so their bar is gray. The time of a DeepSWE task also has the
-  commands that the agent ran, so the page gives the time and no speed.
+  "Writing speed".
+- **The ratio** of two models has a 95% interval, from `ratios_paired` in [`tools/bench/stats.py`](../../bench/stats.py): a bootstrap of the questions. It
+  needs 6 questions. "Too close to tell" is an interval that has 1. For the right answers, the exact McNemar test decides, and the interval is only in
+  "Technical Analysis".
+- **The charts of single answers** show the first round of each model.
+- **The totals** count every answer of these steps, so a model with two rounds has a larger total. The tokens read count each request, also the part that
+  came from the cache.
+- **What the records do not have:** `tool_eval.py` and DeepSWE do not separate the thinking, so their tests have no line for it. The time of a DeepSWE task
+  also has the commands that the agent ran, so the page gives the time and no speed.
 - A speed probe has no questions. Its numbers are in "Measured in this step" and in the `plain_result`.
 
 ### Where the technical details come from
@@ -327,6 +346,7 @@ speed.
 | `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
 | `motion.js` | moves what is new: the squares, the digits, the words of the state and the lines of the live text |
 | `talk.js` | shows the live text: the question, the thinking and the answer while they come |
+| `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |
 | `atkinson-next.woff2` | Atkinson Hyperlegible Next, all weights: the words of the page. 48 KB. SHA-256 `6462d06f6f73d6fa7cef0e0a1cfef88c4028bdb67676723bf475c3465581ba76` |
@@ -364,7 +384,7 @@ above. A test compares it.
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/motion.js`, `/talk.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/motion.js`, `/talk.js`, `/result.js`, `/temml.min.js` | its other scripts |
 | `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
@@ -381,9 +401,12 @@ Every time is in epoch seconds.
 snapshot  = {now, local, campaigns, next, campaign, situation, step}
 campaigns = [{id, title, name, live, running, updated}]   the newest first. name: the short one, or null
 next      = null | [{id, title, name, place, waiting_for, after: [names], next_step}]   null: the list was never read
-campaign  = {id, title, name, live, running, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
-usage     = [{test, unit: "question"|"task", common, all, models: [{model, step, answers, total_written, total_read, written, thinking, time_s, tps, tps_range,
-             ratios?: {written, time_s: null | {ratio, low, high, reads}}}]}]   in campaign. common: the questions that every model answered
+campaign  = {id, title, name, live, running, closed, regraded, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
+usage     = [{test, unit: "question"|"task", common, all, models: [{model, step, effort, answers, cut, total_written, total_read, written, thinking, time_s,
+             tps, right, of, rounds: [{right, of}], again: null | {only: [first, second], of, p, reads}, points: [[tokens, seconds, right]],
+             spread: {written, time_s, tps: null | [mean, 5%, median, 95%, highest]},
+             ratios?: {right, written, thinking, time_s, tps, written_right, time_right: null | {ratio, low, high, reads}}}]}]
+             in campaign. common: the questions that every model answered. cut: the answers at the token limit. again: the first round against the second
 answers   = null | {right, wrong, none, open, of}          the records of the step: `none` has no answer, `open` has no grade, `of` is the number of questions
 situation = {key, title, detail, since, until}
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
