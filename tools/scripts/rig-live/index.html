@@ -72,7 +72,8 @@ h1{font-size:clamp(1.55rem,3vw,2.15rem); line-height:1.12; letter-spacing:-.025e
 #about{margin:0; color:var(--ink-2); max-width:84ch} #about b{font-weight:600; color:var(--ink)}
 #open-help{flex:none; position:relative; width:28px; height:28px; margin-top:.2rem; padding:0; border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent); border-radius:50%; background:none; color:var(--ink-2); font:650 .95rem/1 var(--page); cursor:pointer}
 #open-help::before{content:""; position:absolute; inset:-9px} #open-help:hover{background:var(--ink); border-color:var(--ink); color:var(--plane)}
-#say{font-size:1.2rem; line-height:1.3; letter-spacing:-.01em; font-weight:650; margin:26px 0 2px; min-height:1.3em} #sub{font-size:.92rem}
+#say{font-size:1.2rem; line-height:1.3; letter-spacing:-.01em; font-weight:650; margin:26px 0 2px; min-height:1.3em} #sub{font-size:.92rem; max-width:none}
+#sub .now{display:block; min-height:1.5em}  /* the words that change have their own line and its room, so the page below does not move */
 /* A word with an explanation, and its box. */
 .term{font:inherit; color:inherit; padding:0; border:0; background:none; text-decoration:underline dotted 1.5px color-mix(in srgb,currentColor 55%,transparent); text-underline-offset:4px; cursor:help; text-align:left}
 .term:is(:hover,:focus-visible){color:var(--right); text-decoration-color:currentColor}
@@ -462,6 +463,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   body.replay .wrap{padding-bottom:190px}
   .charts{grid-template-columns:1fr}
   #what:empty+.go{margin:4px 0} #which{margin-top:18px} #about{font-size:.95rem} #say{margin-top:18px}
+  #say{display:flex; align-items:flex-end; min-height:2.6em} #sub .now{min-height:3em} .lane .out{min-height:3em} #key{min-height:calc(3em + 2px); align-content:flex-start}
   #what{margin-left:-8px; flex-basis:100%; min-height:36px} body.replay #toc-open{bottom:130px} body.replay #toc.shown{bottom:184px}
   .pair{grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; padding:5px 0} .pair .rail{grid-row:2; grid-column:1/-1; height:14px} .compare .test header .reads{margin:4px 0 2px} .compare .test header:has(.tag)::before{content:""; order:1; flex-basis:100%} .compare .test header .tag{order:2} #result.final{margin-inline:-11px; padding:0 10px 18px} #result.final h2{margin-inline:-10px; padding-inline:10px} .ends{margin-top:14px; font-size:1.05rem}
   .spent thead{display:none} .spent :is(tbody,tr,th,td){display:block} .spent tbody tr{display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; padding:12px 0} .spent :is(th,td){padding:0; text-align:left} .spent :is(th,.mix){grid-column:1/-1; width:auto}
@@ -718,7 +720,7 @@ function placeOfStep(campaign, step) {
   const who = model && lettersOf(step.title).startsWith(model) ? plain(step.title) : null;
   return {who, where: who ? phase : full};
 }
-const COUNT = ['No', 'one', 'two', 'three', 'four'];
+const COUNT = ['No', 'one', 'two', 'three', 'four'], IDLE = 'No large request in the engine';
 function words(t, lanes) {
   const {situation, step} = store.data, now = clock.replay ? t : clock.now();
   let title = situation?.title, detail = situation?.detail, since = situation?.since;
@@ -728,7 +730,7 @@ function words(t, lanes) {
     const doing = [];
     if (n.read) doing.push(n.read > 1 ? `reading ${COUNT[n.read]} prompts` : 'reading one prompt');
     if (n.write) doing.push(n.write > 1 ? `writing ${COUNT[n.write]} answers` : 'writing one answer');
-    title = upper(doing.join(', ')) || (n.wait ? 'A request waits for its turn' : 'No large request in the engine');
+    title = upper(doing.join(', ')) || (n.wait ? 'A request waits for its turn' : IDLE);
     detail = '';
     const ended = Math.max(...step.requests.filter(r => r.end != null && r.end <= t).map(r => r.end));
     since = doing.length || n.wait || ended === -Infinity ? null : ended;
@@ -739,6 +741,7 @@ function words(t, lanes) {
   const current = clock.replay || (step && store.data.campaign?.current === step.id), test = current && testAt(t);
   const {who, where} = step && current ? placeOfStep(store.data.campaign, step) : {};
   if (who && /^(Reading|Thinking|Writing)/.test(title)) title = `${who} is ${title[0].toLowerCase()}${title.slice(1)}${/question \d+$/.test(title) && test?.of ? ` of ${fmt(test.of)}` : ''}`;
+  else if (who && title === IDLE) title = `${who} has no large request now`;  // the gap between two requests is short: the model stays in its place
   else if (who) parts.push(`${who}.`);
   if (step && current && (clock.replay || situation?.key !== 'dead')) {
     const passed = now - step.started, left = step.estimate_s - passed;
@@ -783,12 +786,12 @@ document.addEventListener('click', ({target}) => {
   box.style.left = `${Math.max(16, Math.min(left, innerWidth - width - 16))}px`;
   box.style.top = `${bottom + 8 + height > innerHeight ? Math.max(8, top - height - 8) : bottom + 8}px`;
 });
-/* The line below the title: the phase, and the words that change. The phase keeps its node, so the focus of its button stays. */
+/* Below the title: a line with the phase, and one with the words that change. The phase keeps its node, so the focus of its button stays. */
 const under = {where: null, rest: null};
 function drawSub(where, rest) {
   if (under.where !== where) {
     const name = Object.keys(TERMS).find(one => where.startsWith(one));
-    Object.assign(under, {where, rest: el('span')});
+    Object.assign(under, {where, rest: el('span', {class: 'now'})});
     $('sub').replaceChildren(...(name ? [term(name)] : []), ...(where ? [`${where.slice(name?.length ?? 0)}. `] : []), under.rest);
   }
   text(under.rest, rest);

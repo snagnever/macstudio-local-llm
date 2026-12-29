@@ -11,11 +11,13 @@ opened there shows a warning and does not animate, but the browser still draws i
 
 ## What it shows
 
-- **Now:** the page opens the campaign that runs. Between two steps, the line below the title names the next step.
+- **Now:** the page opens the campaign that runs. Between two steps, the lines below the title name the next step.
 - **For a person who got a link,** the top of the page says what it is. The title is the question of the campaign in plain words. The
   line below it says the state (it runs, it waits for its next test, or it is finished) and what the campaign does. The button **"?"**
   opens a help with the words of the page. A word with a dotted line, such as LiveCodeBench, explains itself with a click. The words of the
   campaign come from its `campaign.yaml`. See [The words of a campaign](#the-words-of-a-campaign).
+- **The title of the test and the two lines below it** say what the model does now, the phase, and the time and the answers so far. They have a reserved
+  height, so the page below does not move when their words change. Between two requests, the title keeps the model: "... has no large request now".
 - **The band at the top** says "Live" or "Recording of <date>", the short name of the campaign, and the phase of now with a small part for
   each phase. A click on the phase goes to the list of the phases. The band is blue when the campaign runs, dark for a recording and plain when
   nothing runs or the data stops. It goes away with the scroll. "Go to live" shows only in a recording or on another campaign. When nothing runs,
