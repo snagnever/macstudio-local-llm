@@ -31,7 +31,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   | Thinking | open dot | teal | the new words of the thinking |
   | Answer | full dot | orange | the new words of the answer, and the chart "Writing speed", which measures the thinking and the answer together |
 
-  The shape is different too, because some people do not see the difference between blue and teal.
+  The shape is different too, because some people do not see the difference between blue and teal. When the page does not know the thinking of a
+  request, all of its dots are full, and the legend says "Written" in place of "Answer".
 - **The phases** are in the order of the queue, with their number: the title says how many are done. A phase has a sign, its name, a bar and its
   results in words, and each view shows a part of them. The bar is the same with one step or with more: it is the sum of the steps. A step with no
   phase is an item of its own, and the title says "Steps" when the campaign has no phases. The title of an item has its state and its numbers in
@@ -108,7 +109,8 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **The squares and the dots** are the tokens of a request. A blue square is a part of the prompt that the model has read, a pale one came from
   the cache, and a gray one is not read yet. A dot is what the model writes: open for the thinking, full for the answer. Below the drawing,
   one sentence says how many tokens one square and one dot are: 64 to 1,024 for a square and 1 to 5,000 for a dot. The largest prompt of the step gives the size of a square. The
-  thinking has its own dots only when the page had the live text of the request. With the live text, the drawing is only of the question of now.
+  thinking has its own dots when the record of the question has `reasoning_tokens`, also in a recording, or when the page had the live text of the
+  request. A probe, a tool loop and a scenario of tool-eval-bench do not have it. With the live text, the drawing is only of the question of now.
   The dots fill a strip of a fixed height from the left. In a recording, it has room for the longest answer of the
   step. Live, it has room for the median answer, so an answer of the usual length fills most of it. When the live answer is longer, a
   dot becomes more tokens and the strip gets narrower slowly. After three answers, a black line marks the median answer of the test so far. In
@@ -292,10 +294,10 @@ step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine
              questions: [{question, name, detail}], live, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
 live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended,
              tokens: [[characters, tokens]]}
-request   = {id, lane, prompt, cached, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
+request   = {id, lane, prompt, cached, thinking, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
-          | {kind: "question", t, session, test, question, of, prompt, cached, output, time_s, write_tps, correct, cut, empty, failed}
+          | {kind: "question", t, session, test, question, of, prompt, cached, output, thinking, time_s, write_tps, correct, cut, empty, failed}
           | {kind: "case", t, session, test, case, prompt, cached, output, time_s, turns, correct, partial, failed}     a scenario of tool-eval-bench
 update    = {now, campaigns?, next?, campaign?, situation?, step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]], text?}}
 ```
@@ -305,6 +307,8 @@ update    = {now, campaigns?, next?, campaign?, situation?, step?: {changed fiel
 - `local` is true when the browser runs on the same Mac as the service. It is always false on port 4004: the proxy of the Funnel runs on this
   Mac, but the browser does not.
 - `engine` is false when the engine gives no progress of its requests.
+- `thinking` is the number of tokens of the thinking, or null when no record tells it. `bench2.py` writes 0 also when the engine does not tell it, so a 0
+  counts only when `reasoning_chars` is 0 too.
 - `at` is the position in `step.requests` of a new or changed request.
 - `live` is the text of the question of now. `text` has what is new in it: more characters for `thinking` and `answer`, and a new
   value for the other fields. `chars` counts all the characters, also those that the snapshot left out. `answer_at` is the time of the first text of the answer.

@@ -159,7 +159,7 @@ def test_each_request_in_the_engine_is_a_row(page):
         ["wait", "Waiting", "0 of 9,000 tokens", ""], ["right", "Finished", "9,000 tokens read", "55 tokens written"]]
     assert found["key"][0] == "Read, 256 tokens each" and found["cached"] and found["listed"] and found["scale"] is None
     # 36 empty squares for each request, the ones that it read, and the strip of the dots. One dot is 2 tokens.
-    assert found["now"] == {"squares": 4 * 36 + 17 + 36 + 36 + 4, "open": 0, "full": 600 + 27} and found["key"][2] == "Answer, 2 tokens each"
+    assert found["now"] == {"squares": 4 * 36 + 17 + 36 + 36 + 4, "open": 0, "full": 600 + 27} and found["key"][2] == "Written, 2 tokens each"
 
 
 def test_a_film_rolls_in_a_square_when_the_model_read_all_of_it(page):
@@ -220,7 +220,7 @@ def test_nothing_moves_on_the_rig(page):
 
 def test_a_dot_is_more_tokens_when_an_answer_is_long(page):
     found = page("long_answer")
-    assert found["key"][2] == "Answer, 50 tokens each" and 460 <= found["full"] <= 640 * 4 and not found["errors"]
+    assert found["key"][2] == "Written, 50 tokens each" and 460 <= found["full"] <= 640 * 4 and not found["errors"]
 
 
 def test_a_step_that_ended_has_no_open_request(page):
@@ -411,14 +411,24 @@ def test_a_line_marks_the_median_answer_of_the_test(page):
 
 def test_a_long_answer_before_does_not_make_the_dots_of_now_slow(page):
     found = page("the_scale_of_the_dots")
-    assert not found["errors"] and found["usual"] == ["Answer, 2 tokens each", 500]
-    assert found["start"][0] == "Answer, 10 tokens each" and 550 < found["middle"] < found["start"][1] <= 640 and found["end"] == 550  # the strip gets narrower slowly
+    assert not found["errors"] and found["usual"] == ["Written, 2 tokens each", 500]
+    assert found["start"][0] == "Written, 10 tokens each" and 550 < found["middle"] < found["start"][1] <= 640 and found["end"] == 550  # the strip gets narrower slowly
     assert found["sizes"][:480] == [1.7] * 480 and found["sizes"][-1] == 2.8  # the front of the answer is thick
+
+
+def test_a_recording_shows_the_thinking_that_the_record_tells(page):
+    found = page("the_thinking_of_a_recording")
+    assert not found["errors"]
+    thinking, answer, written = "Thinking, 1 token each", "Answer, 1 token each", "Written, 1 token each"
+    assert found["thinks"] == [40, 0, False, thinking, answer] and found["answers"] == [60, 30, False, thinking, answer]
+    assert found["ended"][:2] in ([60, 40], [0, 0])  # the lane is free, or it keeps the request that ended
+    assert found["no_thinking"] == [0, 100, False, thinking, answer]
+    assert found["not_known"] == [0, 100, False, thinking, written]  # the full dots can have thinking in them
 
 
 def test_the_dots_of_a_recording_keep_their_size(page):
     found = page("the_dots_of_a_recording")
-    assert not found["errors"] and len(set(found["keys"])) == 1 and found["keys"][0] == "Answer, 50 tokens each"
+    assert not found["errors"] and len(set(found["keys"])) == 1 and found["keys"][0] == "Written, 50 tokens each"
     assert found["counts"] == sorted(found["counts"]) and found["counts"][-1] > found["counts"][0]  # the front never goes back
 
 

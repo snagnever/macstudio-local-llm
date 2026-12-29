@@ -124,6 +124,15 @@ def name_of(value: object, pattern: str = r"[\w .:/+-]{1,80}") -> Optional[str]:
     return str(value) if re.fullmatch(pattern, str(value)) else "other"
 
 
+def thinking_of(row: dict) -> Optional[float]:
+    """The tokens of the thinking in one answer of a quality test, or None when the record does not tell them."""
+    thinking, output = number(row.get("reasoning_tokens")), number(row.get("completion_tokens"))
+    if thinking is None or output is None or not 0 <= thinking <= output:
+        return None
+    # bench2.py also writes 0 when the engine does not tell the tokens, so only a count of no characters makes a 0 sure
+    return thinking if thinking or number(row.get("reasoning_chars")) == 0 else None
+
+
 def record_of(row: dict) -> Optional[dict]:
     """The numbers of one record, or None when the page does not know its kind."""
     common = {"t": number(row.get("wall_end")), "session": name_of(row.get("session_id")), "prompt": number(row.get("prompt_tokens")),
@@ -144,7 +153,7 @@ def record_of(row: dict) -> Optional[dict]:
                 "correct": correct if isinstance(correct, bool) else None, "cut": row.get("finish_reason") == "length",
                 # the model reached the token limit before the first text of its answer
                 "empty": row.get("finish_reason") == "length" and correct is not True and not str(row.get("raw_response", "?") or "").strip(),
-                **common}
+                "thinking": thinking_of(row), **common}
     if row.get("case_id") is not None:  # a scenario of tool-eval-bench, without its texts
         correct = row.get("correct")
         return {"kind": "case", "test": name_of(row.get("benchmark"), r"[\w.-]{1,40}"), "case": name_of(row["case_id"], r"[\w.-]{1,40}"),
@@ -255,7 +264,7 @@ class Engine:
         start = t - r["age"] / 1000 if r["age"] is not None else (before["t"] + t) / 2 if before else t
         start = min(t, max(start, earliest))
         self.open[r["id"]] = len(self.requests)
-        self.requests.append({"id": r["id"], "lane": lane, "prompt": r["prompt"], "cached": 0, "start": start, "end": None,
+        self.requests.append({"id": r["id"], "lane": lane, "prompt": r["prompt"], "cached": 0, "thinking": None, "start": start, "end": None,
                               "points": [[start, 0, 0]], "phases": []})
         return True
 
@@ -290,6 +299,7 @@ class Engine:
                 last[2] = max(last[2], record["output"] or 0)
                 if record["cached"] is not None:
                     request["cached"] = record["cached"]
+                request["thinking"] = record.get("thinking")
                 self.changed.add(at)
                 self.unmatched.remove(record)
                 del self.windows[at]
