@@ -38,7 +38,7 @@ the sampling that the maker recommends: without the flags, `bench2.py` uses temp
 | Time limit of a request | `BENCH_TIMEOUT` in the environment, in seconds (default 1800) | 600 s |
 | Folder of the results | `--out-dir` | `--out-dir` |
 | Text of the answers while they come | `LIVE_TEXT=<file>` in the environment; `with_server.py --live-text` sets it ([use and limits](../bench/README.md#the-live-text-of-the-answers)) | no |
-| Other | `--lcb-version`, `--lcb-difficulty`, `--no-sandbox` | `--force` (run finished cases again), `--no-cooldown`, `--run-prefix` |
+| Other | `--lcb-version`, `--lcb-difficulty`, `--lcb-list`, `--no-sandbox` | `--force` (run finished cases again), `--no-cooldown`, `--run-prefix` |
 
 **Output.** Each run writes `<test>_<model>_<time>.jsonl`, one line per question with the full answer, and
 `<test>_<model>_<time>_summary.json`, both in the folder of `--out-dir`. Give the absolute path of
@@ -82,6 +82,7 @@ local-llm-bench-m4/
 │
 ├── scripts/                         ← benchmark harnesses and runners
 │   ├── bench2.py                    ← CURRENT knowledge-bench harness (LM Studio)
+│   ├── lcb_regrade.py               ← Grades stored LiveCodeBench answers again with the present grader; no model runs
 │   ├── mlx_bench.py                 ← MLX knowledge-bench harness (mlx_vlm Python API)
 │   ├── tool_call_bench.py           ← Tool-calling harness (LM Studio OR mlx_vlm.server via --base-url)
 │   ├── tool_call_report.py          ← Aggregates tool-calling JSONL → tool_calling_results.md
@@ -188,6 +189,19 @@ HuggingFace Hub (no `datasets` loading script). Versions `release_v1`..`release_
 correspond to cumulative monthly snapshots — v6 covers problems through ~April 2025.
 Both `functional` (LeetCode-style) and `stdin` (AtCoder/Codeforces-style) test types
 are executed with a 12s per-test timeout; pass@1 = all tests pass.
+`--lcb-list lcb-hard-100` runs the standard benchmark of this repository
+([when, how and what it covers](../../docs/standard-benchmarks.md)). A list is a file
+`benchmarks/lcb-<name>.json`, with the ids, their subjects and the problems that were replaced.
+
+**The LiveCodeBench grader compares the exact text, with two exceptions.** `LCB_RULES` has a
+rule for each of seven problems whose statement accepts more than one right output.
+`LCB_INVALID_TESTS` lists the tests that contradict their statement, and the grader skips them.
+The rules and 33 of these tests are from 2026-12-29. **A score from before that day is not
+comparable with a new one when the sample has `abc315_e`, `abc324_f`, `abc396_e`, `arc181_c`,
+`arc185_c`, `arc190_a`, `arc191_c`, `arc192_b`, `abc392_f`, `3025`, `3344`, `3364`, `3376`,
+`3402`, `3482` or `3531`.** The sample of `--examples 50` has only `3025`. `abc355_e` is interactive and
+cannot be graded, so it is not in `lcb-hard-100`: leave it out of a score of another sample. To grade stored answers again:
+`python scripts/lcb_regrade.py --out <new folder> <answers>.jsonl`.
 
 **Isolation of the graded code.** `humaneval` and `livecodebench` run code that the model
 wrote. `bench2.py` runs each program with `sandbox-exec` (macOS). The profile denies by

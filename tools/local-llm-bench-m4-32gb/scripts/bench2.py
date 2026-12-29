@@ -21,8 +21,9 @@ Usage:
 Benchmarks: mmlu, math, humaneval, gpqa, drop, livecodebench
 """
 import time, json, sys, os, subprocess, re, random, argparse, tempfile
-import io, pickle, shutil
+import io, math, pickle, shutil
 from datetime import datetime
+from itertools import accumulate
 from urllib.request import urlopen, Request
 from pathlib import Path
 
@@ -443,11 +444,21 @@ LCB_VERSION_FILES = {
     "release_v6": ["test.jsonl", "test2.jsonl", "test3.jsonl", "test4.jsonl", "test5.jsonl", "test6.jsonl"],
 }
 
-def load_livecodebench_questions(n, version="release_v6", difficulty=None):
+LCB_LISTS = Path(__file__).resolve().parents[1] / "benchmarks"
+
+def lcb_list(name):
+    """A named list of problems, benchmarks/<name>.json. The names start with lcb-."""
+    chosen = json.loads((LCB_LISTS / f"{name}.json").read_text(encoding="utf-8"))
+    if chosen["revision"] != LCB_REVISION:
+        raise ValueError(f"{name} is for the dataset commit {chosen['revision']}, not {LCB_REVISION}")
+    return chosen
+
+def load_livecodebench_questions(n, version="release_v6", difficulty=None, ids=None):
     """Load LiveCodeBench code-generation problems. `version` is one of
     release_v1..release_v6 (rolling time windows). v6 covers problems through
     ~April 2025 — the contamination-resistant choice for current models.
     `difficulty` (easy, medium or hard) samples from the problems of that level only.
+    `ids` gives these problems in this order, with no sample; n and difficulty are not used.
 
     Loads JSONL shards directly from the HF Hub (the dataset uses a script-based
     loader that the modern `datasets` library no longer accepts)."""
@@ -467,8 +478,12 @@ def load_livecodebench_questions(n, version="release_v6", difficulty=None):
                 if line:
                     rows.append(json.loads(line))
     pool = [i for i, row in enumerate(rows) if difficulty in (None, row.get('difficulty'))]
-    random.seed(SEED)
-    indices = random.sample(pool, min(n, len(pool)))
+    if ids is None:
+        random.seed(SEED)
+        indices = random.sample(pool, min(n, len(pool)))
+    else:
+        place = {row.get('question_id'): i for i, row in enumerate(rows)}
+        indices = [place[problem] for problem in ids]
     questions = []
     for i, idx in enumerate(indices):
         row = rows[idx]
@@ -632,12 +647,155 @@ def run_isolated(path, stdin=None, timeout=LCB_TIMEOUT_S):
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
 
-# Tests in code_generation_lite that contradict the problem statement, as indices into
-# public + private tests. The grader skips them.
+# Tests in code_generation_lite that contradict the problem statement, as indices from 0 into
+# public + private tests. The grader skips them. Each one has a proof: the input breaks a
+# constraint, or the expected output is wrong. The number of answers that fail is no proof.
+# Checks: bench/benchmark-standard-2026-12/scripts/check_constraints.py and suspect_tests.py.
+# Public reports:
+#   LCB-183    https://github.com/LiveCodeBench/LiveCodeBench/issues/183
+#   LCB-172    https://github.com/LiveCodeBench/LiveCodeBench/issues/172
+#   HF-16      https://huggingface.co/datasets/livecodebench/code_generation_lite/discussions/16
+#   audit-2026 https://simoneresearch.com/evidence/livecodebench-audit-2026.json
 LCB_INVALID_TESTS = {
-    "abc397_d": {41},  # N=27 expects "3 0", but x and y must be positive
+    "abc397_d": {41},  # N=27 expects "3 0", but x and y must be positive (LCB-172)
     "3442": {2},       # rewardValues goes down to -999, but the minimum is 1
+    # 6 and 14 have the coordinate 0, but the minimum is 1 (no public report, the constraint is the
+    # evidence); 19 is [0, 0], which is no list of points (audit-2026)
+    "3344": {6, 14, 19},
+    "abc392_f": {16, 25},  # P_1 is 3 and 5, but P_i is at most i (LCB-183, HF-16)
+    "arc190_a": {14},  # expects the cost 2, but the interval 1 10 covers all 10 cells at the cost 1 (HF-16)
+    "arc192_b": {20},  # expects Snuke, but a search of the whole game gives Fennec (LCB-172, HF-16)
+    # The next ones have no public report. The constraint is the evidence.
+    "3025": {13, 14},  # target is 59613712604 and 34339248596, but it is less than 2^31
+    "3364": {4, 14, 20},  # nums has 0 in test 4, and 100000 and 131071 in the others, but 1 <= nums[i] < 10^5
+    "3376": {9, 10, 17, 18},  # the words have more than 10^6 letters in total, but the maximum is 5 * 10^5
+    "3402": {12},      # cost2 is 1239722, but the maximum is 10^6
+    "3531": {7, 24},   # health goes up to 20188 and 14962, but the maximum is 10^4
+    "3482": {18, 20},  # the words have 2524468 and 149757 letters in total, but the maximum is 5 * 10^4
+    "abc396_e": {3, 8, 11, 12, 15, 18, 20, 21, 28, 31, 36, 40},  # Z_i goes up to almost 2^30, but the maximum is 10^9
 }
+
+# One problem of the dataset cannot be graded here: abc355_e is interactive (ERRATA.md of
+# LiveCodeBench). Its tests have the hidden array and no judge, so a right program fails. Leave
+# it out of a score.
+
+# Problems whose statement accepts more than one right output. A rule gets the input, the
+# expected text and the output of the answer. It checks the format of the statement too: the
+# same lines, and nothing before or after them. A rule that needs the best value (the minimum
+# sum or cost, or that no answer exists) takes it from the expected text.
+# Public reports: arc185_c in ERRATA.md of LiveCodeBench, arc191_c and arc190_a in HF-16, and
+# abc315_e, abc324_f, abc396_e and arc181_c in audit-2026.
+
+def _lcb_ints(text):
+    """The integers of each line. ValueError when a word is not a plain integer."""
+    rows = [line.split() for line in text.strip().split('\n')]
+    if not all(re.fullmatch(r'-?[0-9]+', word) for row in rows for word in row):
+        raise ValueError('not an integer')
+    return [[int(word) for word in row] for row in rows]
+
+
+def _lcb_books(given, want, got):
+    """abc315_e: the same books, and each one after the books that it needs."""
+    needs = [row[1:] for row in _lcb_ints(given)[1:]]
+    order, = _lcb_ints(got)
+    place = {book: i for i, book in enumerate(order)}
+    return (len(place) == len(order) and sorted(order) == sorted(_lcb_ints(want)[0])
+            and all(place.get(need, len(order)) < i for i, book in enumerate(order) for need in needs[book - 1]))
+
+
+def _lcb_ratio(given, want, got):
+    """abc324_f: one number with a relative or absolute error of 1e-9."""
+    if not re.fullmatch(r'-?[0-9]+(\.[0-9]*)?([eE][-+]?[0-9]+)?', got.strip()):
+        return False
+    right = float(want)
+    return abs(right - float(got)) <= 1e-9 * max(1.0, abs(right))
+
+
+def _lcb_xor(given, want, got):
+    """abc396_e: every XOR holds, and the sum is the minimum."""
+    (n, _), *rows = _lcb_ints(given)
+    (a,), (best,) = _lcb_ints(got), _lcb_ints(want)
+    if best == [-1]:
+        return a == best
+    return len(a) == n and min(a) >= 0 and sum(a) == sum(best) and all(a[x - 1] ^ a[y - 1] == z for x, y, z in rows)
+
+
+def _lcb_grid(given, want, got):
+    """arc181_c: the rows in the order P and the columns in the order Q, strictly increasing."""
+    (n,), p, q = _lcb_ints(given)
+    rows = [line.rstrip() for line in got.strip().split('\n')]
+    if len(rows) != n or not all(re.fullmatch('[01]{%d}' % n, row) for row in rows):
+        return False
+    columns = [''.join(column) for column in zip(*rows)]
+    return (all(rows[a - 1] < rows[b - 1] for a, b in zip(p, p[1:]))
+            and all(columns[a - 1] < columns[b - 1] for a, b in zip(q, q[1:])))
+
+
+def _lcb_triple(given, want, got):
+    """arc185_c: i < j < k, and the three numbers have the sum X."""
+    (n, x), a = _lcb_ints(given)
+    out, = _lcb_ints(got)
+    if _lcb_ints(want) == [[-1]]:
+        return out == [-1]
+    return len(out) == 3 and 1 <= out[0] < out[1] < out[2] <= n and sum(a[i - 1] for i in out) == x
+
+
+def _lcb_cover(given, want, got):
+    """arc190_a: the operations cover all the cells at the minimum cost."""
+    (n, m), *intervals = _lcb_ints(given)
+    out, best = _lcb_ints(got), _lcb_ints(want)
+    if best == [[-1]]:
+        return out == best
+    cost, ops = out
+    if cost != best[0] or len(ops) != m or not set(ops) <= {0, 1, 2} or sum(op > 0 for op in ops) != best[0][0]:
+        return False
+    change = [0] * (n + 2)  # the difference between the number of operations on a cell and on the cell before it
+    for op, (left, right) in zip(ops, intervals):
+        for a, b in {0: [], 1: [(left, right)], 2: [(1, left - 1), (right + 1, n)]}[op]:
+            if a <= b:
+                change[a] += 1
+                change[b + 1] -= 1
+    return min(accumulate(change[1:n + 1])) > 0
+
+
+def _lcb_order(given, want, got):
+    """arc191_c: N is the smallest n for which A^n - 1 is a multiple of M."""
+    numbers, rows = [n for row in _lcb_ints(given) for n in row][1:], _lcb_ints(got)
+    if len(rows) != len(numbers):
+        return False
+    limit = math.isqrt(max(numbers))
+    sieve = bytearray([1]) * (limit + 1)
+    for d in range(2, math.isqrt(limit) + 1):
+        if sieve[d]:
+            sieve[d * d::d] = bytes(len(range(d * d, limit + 1, d)))
+    primes = [d for d in range(2, limit + 1) if sieve[d]]
+    for n, (a, m) in zip(numbers, rows):
+        if not (1 <= a <= 10 ** 18 and 1 <= m <= 10 ** 18) or (pow(a, n, m) - 1) % m:
+            return False
+        left, factors = n, []
+        for d in primes:
+            if d * d > left:
+                break
+            if left % d == 0:
+                factors.append(d)
+                while left % d == 0:
+                    left //= d
+        # The order divides N. It is N when no N / (prime factor) has the property.
+        if any((pow(a, n // d, m) - 1) % m == 0 for d in factors + [left] * (left > 1)):
+            return False
+    return True
+
+
+LCB_RULES = {"abc315_e": _lcb_books, "abc324_f": _lcb_ratio, "abc396_e": _lcb_xor, "arc181_c": _lcb_grid,
+             "arc185_c": _lcb_triple, "arc190_a": _lcb_cover, "arc191_c": _lcb_order}
+
+
+def lcb_rule_accepts(rule, given, want, got):
+    """Is the output right by the statement? An output with another format is wrong."""
+    try:
+        return bool(rule(given, want, got))
+    except (ValueError, IndexError):
+        return False
 
 # Import prelude of the official LiveCodeBench runner
 # (lcb_runner/evaluation/testing_util.py, import_string). Solutions may rely on
@@ -705,8 +863,9 @@ def _run_lcb_functional_test(code, test_case, fn_name, starter_code):
     except Exception as e:
         return False, f'exec_error: {e}'
 
-def _run_lcb_stdin_test(code, test_case):
-    """Run a single stdin/stdout test."""
+def _run_lcb_stdin_test(code, test_case, rule=None):
+    """Run a single stdin/stdout test. The output is right when it is the expected text, or
+    when the rule of the problem (LCB_RULES) accepts it."""
     test_input = test_case.get('input', '')
     expected = (test_case.get('output') or '').strip()
     try:
@@ -715,7 +874,8 @@ def _run_lcb_stdin_test(code, test_case):
             return False, f'rc={proc.returncode}: {proc.stderr[:120]}'
         got_lines = [ln.rstrip() for ln in proc.stdout.strip().split('\n')]
         exp_lines = [ln.rstrip() for ln in expected.split('\n')]
-        return (got_lines == exp_lines), 'ok' if got_lines == exp_lines else 'mismatch'
+        ok = got_lines == exp_lines or bool(rule and lcb_rule_accepts(rule, test_input, expected, proc.stdout))
+        return ok, 'ok' if ok else 'mismatch'
     except subprocess.TimeoutExpired:
         return False, 'timeout'
     except SandboxUnavailable:
@@ -738,6 +898,7 @@ def grade_livecodebench(question, response_text):
     starter = question.get('starter_code', '')
 
     invalid = LCB_INVALID_TESTS.get(question['question_id'], ())
+    rule = LCB_RULES.get(question['question_id'])
     for idx, tc in enumerate(tests):
         if idx in invalid:
             continue
@@ -747,7 +908,8 @@ def grade_livecodebench(question, response_text):
                 return False, question['question_id'], 'no_fn_name'
             ok, reason = _run_lcb_functional_test(code, tc, fn_name, starter)
         else:
-            ok, reason = _run_lcb_stdin_test(code, tc)
+            # Two closed campaigns replace this function with one that takes no rule.
+            ok, reason = _run_lcb_stdin_test(code, tc, rule) if rule else _run_lcb_stdin_test(code, tc)
         if not ok:
             return False, question['question_id'], f'fail_test{idx}:{reason}'
     return True, question['question_id'], 'pass'
@@ -993,6 +1155,7 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
                 'lcb_question_id': q.get('question_id'),
                 'lcb_platform': q.get('platform'),
                 'lcb_difficulty': q.get('difficulty'),
+                'lcb_list': q.get('lcb_list'),
                 'lcb_testtype': q.get('testtype'),
                 'lcb_version': q.get('lcb_version'),
                 # API request params
@@ -1132,8 +1295,10 @@ if __name__ == '__main__':
                         choices=["release_v1","release_v2","release_v3","release_v4","release_v5","release_v6"],
                         help="LiveCodeBench release window (default release_v6 — through ~Apr 2025)")
     parser.add_argument("--lcb-difficulty", choices=["easy", "medium", "hard"], default=None,
-                        help="Sample LiveCodeBench problems of this level only. The standard set is --examples 100 "
-                             "--lcb-difficulty hard; its ids are in benchmarks/lcb-hard-100.json")
+                        help="Sample LiveCodeBench problems of this level only. For the standard set, use --lcb-list lcb-hard-100")
+    parser.add_argument("--lcb-list", choices=sorted(p.stem for p in LCB_LISTS.glob("lcb-*.json")), default=None,
+                        help="Run a named list of LiveCodeBench problems, benchmarks/<name>.json. It sets the release and the number "
+                             "of problems")
     parser.add_argument("--reasoning-effort", choices=["none", "low", "medium", "high", "xhigh"], default=None,
                         help="Send reasoning_effort in every request (default: omit, server default applies)")
     parser.add_argument("--temperature", type=float, default=TEMPERATURE)
@@ -1158,6 +1323,9 @@ if __name__ == '__main__':
                                   presence_penalty=args.presence_penalty,
                                   repetition_penalty=args.repetition_penalty)
 
+    if args.lcb_list and (args.benchmark != 'livecodebench' or args.lcb_difficulty):
+        parser.error("--lcb-list is for livecodebench, and it does not go with --lcb-difficulty")
+
     # Parse --only
     only = None
     if args.only:
@@ -1166,7 +1334,13 @@ if __name__ == '__main__':
     # Load questions
     print(f"Loading {args.benchmark} dataset...")
     loader = LOADERS[args.benchmark]
-    if args.benchmark == 'livecodebench':
+    if args.lcb_list:
+        chosen = lcb_list(args.lcb_list)
+        questions = loader(len(chosen['ids']), version=chosen['release'], ids=chosen['ids'])
+        for q in questions:
+            q['lcb_list'] = args.lcb_list
+        print(f"Loaded {len(questions)} questions (LiveCodeBench list {args.lcb_list})")
+    elif args.benchmark == 'livecodebench':
         questions = loader(args.examples, version=args.lcb_version, difficulty=args.lcb_difficulty)
         print(f"Loaded {len(questions)} questions (LiveCodeBench {args.lcb_version})")
     else:

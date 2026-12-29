@@ -102,7 +102,7 @@ Todos usam effort `high`, temperature 1.0, top_p 1.0, uma requisição por vez, 
 | 2 | velocidade a 32K e 128K: `d175`, `d175m`, `d175b`, 2 boots cada | até 3 h |
 | 3 | estabilidade do melhor braço: 20 sessões de tool call, 10 respostas longas para achar loops | medir na etapa 1 |
 | 4 | pack 2: download, smoke e velocidade do `d270` | até 1h30, fora o download |
-| 5 | qualidade: os 100 problemas `lcb-hard` da [benchmark-standard-2026-12](../benchmark-standard-2026-12/plan.md) | medir com 10 problemas |
+| 5 | qualidade: a lista [`lcb-hard-100`](../../docs/standard-benchmarks.md#the-names-of-the-livecodebench-lists) | medir com 10 problemas |
 
 A etapa 4 roda só se a etapa 2 passar. A etapa 5 roda no melhor braço que passar na etapa 3.
 

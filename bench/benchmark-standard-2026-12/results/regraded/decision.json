@@ -1,0 +1,39 @@
+[
+ {
+  "benchmark": "lcb-hard",
+  "place": "standard",
+  "rules": {
+   "Ceiling and floor": true,
+   "Separation": true,
+   "Repetition": true,
+   "Cost": true,
+   "Grader": true
+  },
+  "items": 99,
+  "scores": {
+   "flashnext": 0.8787878787878788,
+   "qwen4": 0.6666666666666666
+  },
+  "difference": [
+   0.21212121212121213,
+   0.1111111111111111,
+   0.31313131313131315
+  ],
+  "changed": {
+   "flashnext": 0.10101010101010101
+  },
+  "hours": {
+   "flashnext": 7.88165159298314,
+   "qwen4": 7.575347500178549
+  },
+  "invalid": {
+   "abc355_e": "Interactive problem: the program asks questions and a judge answers. The tests have the hidden array and no judge, so a right program fails. Qwen4 and round 2 of Flash-Next wrote an interactive program and failed; round 1 passed because its program detects the array and reads it. LiveCodeBench lists the problem in https://github.com/LiveCodeBench/LiveCodeBench/blob/main/ERRATA.md"
+  },
+  "mcnemar": {
+   "lost": 5,
+   "won": 26,
+   "p": 0.00019219517707824707,
+   "answers": "likely real"
+  }
+ }
+]

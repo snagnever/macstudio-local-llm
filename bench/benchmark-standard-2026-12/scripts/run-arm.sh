@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # Start one model on Splash 1.9.2, run one benchmark against it, and stop it.
-# usage: run-arm.sh <flashnext|qwen4> <tool-eval-short|tool-eval|lcb> <round> [options of with_server.py, for example --print]
+# usage: run-arm.sh <flashnext|qwen4> <tool-eval-short|tool-eval|lcb|lcb-3531> <round> [options of with_server.py, for example --print]
 #   flashnext  Flash-Next Swift 1.5 (slot 1/c, the driver), effort xhigh
 #   qwen4      Qwen4-35B-A3B base UD-Q8_K_XL (slot 0/o), effort high
 #   tool-eval-short  15 scenarios of tool-eval-bench, to measure the time
 #   tool-eval        its 112 scenarios, Hard Mode included. The seed of the server is 41 + round, so the rounds are not copies
-#   lcb              the 100 hard problems of LiveCodeBench v6 in benchmarks/lcb-hard-100.json
+#   lcb              the 100 hard problems of LiveCodeBench v6 of the first draw, with abc355_e
+#   lcb-3531         the problem that replaces abc355_e in the list lcb-hard-100, alone
 # The server commands are those of the official launchers, with --text-only. The port is 8591 on 127.0.0.1: the router of the rig
 # sends the requests of the apps to 8585. An interrupted run goes on in its folder of logs/. Delete the folder to repeat the run.
 set -euo pipefail
-usage() { sed -n '3,8p' "$0" >&2; exit 64; }
+usage() { sed -n '3,9p' "$0" >&2; exit 64; }
 [[ $# -ge 3 && "$3" =~ ^[1-9]$ ]] || usage
 CAMPAIGN="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO="$(cd "$CAMPAIGN/../.." && pwd)"
@@ -37,10 +38,12 @@ TOOL_EVAL+=' --dir "$LOGS/$NAME-tool-eval" --out "$OUT" -- $SCENARIOS'
 LCB='D="$LOGS/$NAME-answers"; mkdir -p "$D"; rc=0; LMSTUDIO_URL="$BASE_URL" "$BENCH_PYTHON" "$RUNNER" livecodebench --lcb-difficulty hard'
 LCB+=' --examples 100 --model "$MODEL_ID" --out-dir "$D" --resume --max-tokens 131072 --reasoning-effort "$EFFORT" --temperature 1.0'
 LCB+=' --top-p 0.95 --top-k 20 --min-p 0 --presence-penalty 0 --repetition-penalty 1.0 || rc=$?; cat "$D"/*.jsonl > "$OUT" || rc=1; exit $rc'
+ONE="${LCB/--lcb-difficulty hard --examples 100/--lcb-list lcb-hard-100 --only 88}"  # 88 is the place of 3531 in the list
 case "$PART" in
   tool-eval-short) SUITE=tool-eval-short RUN="$TOOL_EVAL"; SCENARIOS=--short ;;
   tool-eval)       SUITE=tool-eval RUN="$TOOL_EVAL"; SCENARIOS=--hardmode ;;
   lcb)             SUITE=lcb-hard RUN="$LCB"; LIVE=(--live-text) ;;
+  lcb-3531)        SUITE=lcb-3531 RUN="$ONE"; LIVE=(--live-text) ;;
   *) usage ;;
 esac
 export RUNNER="$REPO/tools/local-llm-bench-m4-32gb/scripts/bench2.py"

@@ -17,6 +17,8 @@ The benchmark sends --seed to the server. Give two rounds of one arm different s
 A record has the points (2 pass, 1 partial, 0 fail), "correct" (only a pass), the tokens of all turns, wall_start, wall_end and
 the trace. "error" is set when the server failed or timed out. The benchmark leaves such a scenario out of its own score.
 
+tool_eval_compare.py compares two arms and leaves out the scenarios with a wrong grader. The records here keep every point.
+
 A score counts only against scores of the same scenarios and rubric, so this script accepts one commit of the benchmark. Install it:
   uv venv --python 3.13 ~/.local/opt/tool-eval-bench
   uv pip install --python ~/.local/opt/tool-eval-bench/bin/python \\

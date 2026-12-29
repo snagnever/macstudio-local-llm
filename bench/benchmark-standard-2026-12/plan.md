@@ -67,13 +67,13 @@ O `q8h` é o contraste: ele já fica 7 questões abaixo do driver no LiveCodeBen
 | etapa | conteúdo | fila | tempo |
 |---|---|---|---:|
 | 0 | versões, licenças, amostra fixa, scripts, testes | — | feito em 27/12 |
-| 1a | tool-eval-bench `--short` (15 cenários) nos dois braços | `queue-1-pilot.txt` | mede o tempo da 1b |
-| 1b | `--hardmode` (112 cenários), rodada 1 dos dois braços | `queue-2-first-round.txt` | definido pela 1a |
-| 2a | `lcb-hard`: 100 problemas, rodada 1 do driver | `queue-2-first-round.txt` | cerca de 10 h |
-| 1c | `--hardmode`, rodada 2 dos dois braços | `queue-3-tool-eval.txt` | definido pela 1a |
-| 2b | `lcb-hard`: 100 problemas no Qwen4 e a rodada 2 do driver | `queue-4-lcb.txt` | cerca de 6 h a 8 h e 10 h |
-| 3a | DeepSWE: as soluções de referência de 3 tarefas, sem modelo | `queue-5-deepswe.txt` | mede imagens e correção |
-| 3b | DeepSWE: o driver nas mesmas 3 tarefas, limite de 3 h cada | `queue-6-deepswe-model.txt` | até 9 h |
+| 1a | tool-eval-bench `--short` (15 cenários) nos dois braços | `queue-1-pilot.txt` | feito em 27/12: 54 s e 34 s |
+| 1b | `--hardmode` (112 cenários), rodada 1 dos dois braços | `queue-2-first-round.txt` | feito em 27/12: 14 min e 8 min |
+| 2a | `lcb-hard`: 100 problemas, rodada 1 do driver | `queue-2-first-round.txt` | feito em 28/12: 7,5 h |
+| 1c | `--hardmode`, rodada 2 dos dois braços | `queue-3-tool-eval.txt` | feito em 28/12: 14 min e 8 min |
+| 2b | `lcb-hard`: 100 problemas no Qwen4 e a rodada 2 do driver | `queue-4-lcb.txt` | feito em 29/12: 7,6 h e 7,9 h |
+| 3a | DeepSWE: as soluções de referência de 3 tarefas, sem modelo | `queue-5-deepswe.txt` | feito em 29/12: 5 min |
+| 3b | DeepSWE: o driver nas mesmas 3 tarefas, limite de 3 h cada | `queue-6-deepswe-model.txt` | feito em 29/12: 1,9 h |
 
 - **Depois da 2a:** rodar `decide.py --first-round results/flashnext-lcb-hard-r1.jsonl`. Se o resultado ficar fora dos limites de teto, piso ou custo, não rodar a 2b e perguntar ao usuário. Nesse caso, o `lcb-hard` já não pode virar padrão.
 - **A 3b só começa se as 3 imagens e os testes delas rodarem no rig.** O sorteio com `--n-tasks 3 --sample-seed 42` deu `expr-try-catch-errors`, `geo-shapeindex-serialization` e `arktype-json-schema-refs-dependencies`.
@@ -82,7 +82,222 @@ O `q8h` é o contraste: ele já fica 7 questões abaixo do driver no LiveCodeBen
 - **Erros do avaliador:** ler à mão todo item que os dois braços erram, contra o enunciado, antes de olhar a nota final. `decide.py --to-read` dá a lista, e `results/invalid-items.json` guarda a leitura. Sem ela, o `decide.py` não decide. Um teste inválido sai da lista para todos os braços.
 - **Registro:** cada linha tem `wall_start`, `wall_end`, `prompt_tokens`, `completion_tokens`, effort e versão do benchmark.
 
+### Resultado da 1a e previsão da 1b
+
+A fila 1 rodou em 27/12, sem erro e sem linha repetida. Os tempos são a soma dos cenários, sem a carga do modelo.
+
+| | Flash-Next Swift 1.5, effort `xhigh` | Qwen4-35B-A3B base Q8, effort `high` |
+|---|---:|---:|
+| Pontos em 15 cenários | 28 de 30 | 29 de 30 |
+| Tempo dos 15 cenários | 54 s | 34 s |
+| Tempo médio por cenário | 3,6 s | 2,2 s |
+| Previsão para 112 cenários | 0,11 h (7 min) | 0,07 h (4 min) |
+| Pico de wired | 76,6 GB | 44,9 GB |
+
+As duas previsões ficam abaixo de 8 h, então a fila 2 pode rodar. A previsão supõe que os 43 cenários do Hard Mode levam o mesmo tempo que os 15 do piloto. Eles podem levar mais.
+
+### Resultado da rodada 1 (fila 2)
+
+A fila 2 rodou de 27/12 às 22:02 a 28/12 às 06:24. As três linhas saíram com código 0. Nenhuma linha foi repetida, e nenhum registro tem erro. **Uma rodada não dá o veredito da campanha.**
+
+**tool-eval-bench, 112 cenários, semente 42:**
+
+| | Flash-Next Swift 1.5, effort `xhigh` | Qwen4-35B-A3B base Q8, effort `high` |
+|---|---:|---:|
+| Pontos | 200 de 224 (89,3%) | 203 de 224 (90,6%) |
+| Certos, parciais, errados | 94, 12, 6 | 95, 13, 4 |
+| Tempo dos cenários | 0,23 h (14 min) | 0,13 h (8 min) |
+| Tokens gerados | 85.418 | 61.864 |
+| Pico de wired | 103,1 GB | 59,7 GB |
+
+- **Diferença entre os braços:** dentro do ruído. O Flash-Next Swift 1.5 fica 1,3 ponto percentual abaixo, com intervalo de 95% de -6,7 a +4,0. Ele acerta sozinho 8 cenários, e o Qwen4 acerta sozinho 9 (McNemar, p = 1,0).
+- **Riscos para as regras:** nesta rodada, a "Separação" não passa, e o Qwen4 fica acima do teto de 90%. A regra usa a média das duas rodadas.
+- **Previsão da 1a:** ficou curta pela metade. Os cenários do Hard Mode levam mais tempo.
+
+**`lcb-hard`, 100 problemas, Flash-Next Swift 1.5, effort `xhigh`:**
+
+| | resultado | limite da regra |
+|---|---:|---:|
+| Acertos | 80 de 100 (intervalo de 95%: 71% a 87%) | de 10% a 90% |
+| Tempo dos problemas | 7,45 h | até 8 h |
+
+- **`decide.py --first-round`:** "inside the limits", código 0.
+- **Custo perto do limite.** Um sorteio repetido dos tempos dá de 6,0 h a 9,2 h, e 25% dos sorteios passam de 8 h. A regra usa a rodada mais lenta, então a rodada 2 pode reprovar o `lcb-hard` em "Custo".
+- **Respostas cortadas:** 2 dos 20 erros chegaram ao limite de 131.072 tokens (`arc193_d` e `arc195_d`).
+- **Memória perto do limite.** O pico de wired foi 115,4 GB, e o limite de parada é 118 GB. O swap não cresceu.
+- **Avaliador:** os 20 erros ainda não foram lidos. A leitura espera as respostas do Qwen4, porque a regra pede os itens que os dois braços erram.
+
+### Resultado das duas rodadas (filas 1 a 4)
+
+> **Atualização de 29/12:** o avaliador foi corrigido, e o `lcb-hard` virou padrão numa segunda decisão. Ver
+> [Segunda decisão](#segunda-decisão-com-o-avaliador-corrigido). As tabelas desta seção são da primeira decisão.
+
+As quatro filas saíram com código 0, sem linha repetida e sem erro nos registros. O swap não cresceu, e o maior pico de wired foi 115,4 GB. O veredito vem de [`results/decision.md`](results/decision.md), com as regras fixadas antes do run.
+
+| benchmark | destino | regra que falha |
+|---|---|---|
+| tool-eval-bench | **regressão** | "Teto e piso" e "Separação" |
+| `lcb-hard` | **não entra** | "Avaliador": 9 itens inválidos, limite de 5 |
+
+| | Flash-Next Swift 1.5, effort `xhigh` | Qwen4-35B-A3B base Q8, effort `high` | diferença |
+|---|---:|---:|---|
+| tool-eval-bench, rodadas 1 e 2 | 200 e 203 de 224 pontos | 203 e 204 de 224 pontos | dentro do ruído: -0,9 ponto percentual (95%: -5,2 a +3,4), sem o item inválido |
+| tool-eval-bench, tempo de uma rodada | 0,23 h e 0,24 h | 0,13 h e 0,13 h | |
+| `lcb-hard`, como o avaliador marcou | 80 e 82 de 100 | 58 de 100 | |
+| `lcb-hard`, sem os 9 itens inválidos | 88% de 91 (rodada 1) | 64% de 91 | provavelmente real: 26 contra 4, p < 0,001 |
+| `lcb-hard`, tempo de uma rodada | 7,45 h e 7,88 h | 7,58 h | |
+
+### O avaliador do `lcb-hard`
+
+O `bench2.py` compara o texto exato da saída. Dos 13 itens que os três runs erram, 9 são inválidos. [`results/invalid-items.json`](results/invalid-items.json) tem o motivo de cada um, e [`results/item-check.jsonl`](results/item-check.jsonl) tem a contagem dos testes.
+
+- **6 aceitam qualquer resposta válida:** `abc315_e`, `abc396_e`, `arc181_c`, `arc185_c`, `arc190_a` e `arc191_c`. O `arc190_a` tem também um teste com resposta errada.
+- **1 aceita erro de 1e-9:** `abc324_f`.
+- **2 têm testes que violam as restrições do enunciado:** `3344` e `abc392_f`.
+- **4 ficam na lista:** `abc398_g`, `arc184_c`, `arc190_c` e `arc193_d` têm uma só resposta certa, e nada indica teste inválido. As respostas foram cortadas, falharam com erro, estouraram o tempo ou deram outro valor. No `abc398_g`, uma busca exaustiva confirmou os 31 testes com até 12 vértices. Os testes dos outros três não têm essa confirmação.
+- **No tool-eval-bench,** 1 dos 5 itens lidos é inválido: o `TC-62` não reconhece a comparação sob certos títulos.
+- **Limite da leitura:** ela cobre só os itens que todos os runs erram. Os outros itens podem ter testes inválidos.
+
+**O que mudaria com um avaliador corrigido.** Este cálculo é posterior ao run e não muda o veredito. As regras de `scripts/check_items.py`, sem os testes inválidos, dão estas notas nas mesmas respostas:
+
+| | Flash-Next Swift 1.5 | Qwen4-35B-A3B base Q8 |
+|---|---:|---:|
+| Acertos em 100 | 88 e 91 | 66 |
+
+A diferença fica em 22 pontos (95%: 12 a 32), e 11% dos itens mudam entre as rodadas. As cinco regras passariam, com a rodada 1 a 2 pontos do teto e a rodada 2 acima dele. Um modelo melhor que o driver quase não teria espaço para mostrar a diferença.
+
+**A escolha do usuário, em 29/12:** corrigir o avaliador no `bench2.py` e decidir de novo com as respostas gravadas, sem novo run no rig.
+
+### Segunda decisão, com o avaliador corrigido
+
+**Esta decisão é posterior aos resultados.** As regras, os limites e as respostas são os mesmos. Mudaram o avaliador (commit `8287b937`) e a leitura dos itens. Ela foi escrita duas vezes em 29/12: a segunda vez veio depois da busca de testes suspeitos, que o usuário aprovou.
+
+- **Avaliador:** 7 problemas têm uma regra tirada do enunciado (`LCB_RULES`), e os testes que violam o enunciado são pulados (`LCB_INVALID_TESTS`): 6 na primeira vez, 30 depois da busca. As regras saíram do `scripts/check_items.py`, que agora usa as do `bench2.py`.
+- **Reavaliação:** o [`lcb_regrade.py`](../../tools/local-llm-bench-m4-32gb/scripts/lcb_regrade.py) avaliou de novo as 300 respostas. 25 resultados mudaram, todos de errado para certo e todos nos 9 itens inválidos. Os registros originais não mudaram.
+- **Busca de testes suspeitos:** [`scripts/suspect_tests.py`](scripts/suspect_tests.py) roda cada resposta em todos os testes, e [`scripts/check_constraints.py`](scripts/check_constraints.py) checa as entradas contra o enunciado. Um teste só é inválido com prova. A busca não mudou nenhum dos 300 resultados.
+- **Item inválido:** o `abc355_e` é interativo e sai da lista dos dois braços.
+- **Notas:** 87 e 91 de 99 para o Flash-Next Swift 1.5 e 66 de 99 para o Qwen4-35B-A3B base Q8.
+- **Veredito:** [`results/regraded/decision.md`](results/regraded/decision.md) diz **padrão**. As cinco regras passam.
+- **Perto dos limites:** a média das duas rodadas do driver é 89,9%, com teto de 90%. A regra lê só a rodada 1. A rodada 2 levou 7,88 h, com limite de 8 h.
+- **Leitura:** os 4 itens que nenhuma rodada acerta foram lidos de novo e ficam na lista. Uma busca direta confirmou os testes pequenos dos quatro.
+- **Primeira decisão:** `results/decision.md`, `results/decision.json` e `results/invalid-items.json` ficam como estavam.
+
+Para repetir a decisão: `python3 scripts/decide.py --regraded results/regraded`, na pasta da campanha.
+
+### A lista `lcb-hard-100` (fila 7)
+
+Rodou em 29/12, das 16h30 às 16h39, com o sim do usuário. O `3531` substitui o `abc355_e` na lista, que passa a se chamar `lcb-hard-100`.
+
+- **Escolha:** o próximo problema do mesmo sorteio sem defeito conhecido. O anterior, `abc326_d`, aceita várias respostas.
+- **Checagem antes do run:** as 43 respostas esperadas estão certas, conferidas com uma solução de referência, e uma busca completa confirmou essa solução em 3.000
+  casos pequenos. Os testes 7 e 24 violam as restrições e são pulados.
+- **Resultado:** três respostas certas, duas do Flash-Next Swift 1.5 (31 s e 59 s) e uma do Qwen4-35B-A3B base Q8 (65 s).
+- **Notas:** 88 e 92 de 100 contra 67 de 100. `scripts/baseline.py` escreve [`results/lcb-hard-100-baseline.json`](results/lcb-hard-100-baseline.json).
+- **A decisão não muda.** Ela continua com os 99 itens das filas 2 e 4.
+
+### Resultado da fila 5 (DeepSWE, soluções de referência)
+
+Rodou em 29/12, das 12h05 às 12h10, com o sim do usuário. **As três soluções passam em todos os testes.** As imagens `amd64`, os testes e o avaliador
+funcionam neste Mac. Registros: [`deepswe-oracle.jsonl`](results/deepswe-oracle.jsonl) e [`deepswe-oracle-memory.json`](results/deepswe-oracle-memory.json).
+
+| tarefa | testes novos | testes antigos | tempo dos testes | tempo total | imagem | pico do container |
+|---|---:|---:|---:|---:|---:|---:|
+| `geo-shapeindex-serialization` (Go) | 24 de 24 | 599 de 599 | 50 s | 77 s | 3,68 GB | 0,39 GB |
+| `expr-try-catch-errors` (Go) | 79 de 79 | 66265 de 66265 | 136 s | 145 s | 3,71 GB | 0,28 GB |
+| `arktype-json-schema-refs-dependencies` (TypeScript) | 25 de 25 | 1679 de 1679 | 60 s | 81 s | 5,24 GB | 2,63 GB |
+
+- **Medida do container:** uma amostra a cada 5 s, então um pico curto pode faltar.
+- **Disco:** o Docker conta 6,4 GB de imagens no total, porque elas dividem camadas, e mais 1,1 GB de cache de build.
+- **Memória do Docker:** a máquina virtual foi de 0,7 GB para 16,4 GB e não devolveu a memória depois da última tarefa. O limite dela é 27,9 GB (26 GiB).
+- **Swap:** zero.
+
+### Memória da fila 6
+
+**Como estava escrita, a fila 6 não cabia.** O driver chegou a 115,4 GB no `lcb-hard`. Com os 27,9 GB do Docker, a soma passa dos 137,4 GB da máquina.
+
+| opção | pior caso da soma | efeito |
+|---|---:|---|
+| Sem limite | 143 GB, mais o macOS | não cabe |
+| **`--max-memory 88G` no Splash (escolhida)** | cerca de 135 GB, com 10 GB para o macOS | menos cache de conversas antigas; os pesos (71,6 GB) e uma conversa de 262144 tokens (cerca de 10 GB) cabem |
+| Contexto menor | depende do cache, não do contexto | muda o que o agente pode fazer |
+| Máquina virtual do Docker menor | cerca de 125 GB com 8 GB | reinicia o Docker e para os containers do usuário |
+
+- O limite não muda o que o modelo recebe: contexto, effort, sampling e pesos são os mesmos.
+- **Risco:** a conta dos 10 GB do macOS é uma estimativa. O `scripts/docker_memory.py` mede durante a fila, e a regra de parada continua: swap com mais de 2 GB
+  ou wired acima de 118 GB.
+- **Aprovação:** o usuário respondeu "Rodar o piloto" em 29/12, à pergunta sobre o piloto de até 9 h.
+
+### Resultado da fila 6 (DeepSWE, o driver)
+
+Rodou em 29/12, das 12h22 às 14h16, com código 0 e nenhuma linha repetida. **O piloto funciona no rig: 38 minutos por tarefa, em média, e nenhum
+problema de servidor.** O Flash-Next Swift 1.5 (effort `xhigh`) resolve 1 das 3 tarefas. Com 3 tarefas, essa nota não diz nada sobre o nível do modelo
+(intervalo de 95%: 1% a 91%).
+
+| tarefa | resultado | testes novos | testes antigos | tempo do agente | tempo total | turnos | tokens de saída | maior contexto |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `geo-shapeindex-serialization` (Go) | **resolvida** | 24 de 24 | 599 de 599 | 34,6 min | 37,6 min | 159 | 117.826 | 202.244 |
+| `expr-try-catch-errors` (Go) | não resolvida | 76 de 79 | 66265 de 66265 | 42,5 min | 45,6 min | 251 | 198.925 | 234.469 |
+| `arktype-json-schema-refs-dependencies` (TypeScript) | não resolvida | 23 de 25 | 1679 de 1679 | 29,0 min | 30,7 min | 157 | 126.390 | 234.980 |
+
+Registros: [`deepswe-flashnext.jsonl`](results/deepswe-flashnext.jsonl), [`deepswe-flashnext-memory.json`](results/deepswe-flashnext-memory.json) e o código que o
+modelo entregou em cada tarefa, em [`deepswe-patches/`](results/deepswe-patches/).
+
+**As duas falhas são do modelo.** O enunciado pede os dois casos, e a solução de referência passa neles:
+
+- **`expr-try-catch-errors`:** o parser recusa um operador depois de `try(...)`, como em `try(items[0], 0) + try(items[1], 10)`. São 3 testes.
+- **`arktype-json-schema-refs-dependencies`:** um `$ref` recursivo dentro de `anyOf` rejeita um valor válido. São 2 testes. O enunciado avisa desse caso.
+
+**Servidor:** 568 pedidos, nenhum com falha. O cache cobriu 99,5% dos tokens de entrada, e o decode médio foi 122 tok/s. Os três agentes entregaram o trabalho
+antes do limite de 3 h. No `expr-try-catch-errors`, o agente resumiu a conversa uma vez, porque ela chegou perto do limite de contexto.
+
+**Memória:**
+
+| medida | pico |
+|---|---:|
+| Wired do Mac | 97,2 GB (limite de parada: 118 GB) |
+| Máquina virtual do Docker | 35,8 GB |
+| Soma das duas no mesmo momento | 128,1 GB de 137,4 GB |
+| Swap | zero |
+| Maior container (`geo`, durante os testes do agente) | 8,56 GB (limite: 8,59 GB) |
+| Imagens e cache de build no disco | 10,2 GB e 4,9 GB |
+
+- **O `--max-memory 88G` bastou.** Sem ele, o driver chega a 115,4 GB, e a soma não cabe.
+- **A máquina virtual passou do limite dela (27,9 GB) nesta medida.** O `ps` conta mais que a memória do Linux, e a causa não foi examinada. A conta da
+  seção [Memória da fila 6](#memória-da-fila-6) usou o limite, então o pior caso real era maior.
+- **O macOS retomou memória da máquina virtual:** ela caiu de 35,8 GB para menos de 8 GB na última tarefa. Na fila 5, ela não caiu.
+
+**Limites do piloto:**
+
+- **Emulação:** as imagens são `amd64`, e o agente tem 30 s por comando. 11 dos 604 comandos passaram desse tempo (6 no `geo`, 4 no `expr`, 1 no `arktype`). O
+  efeito na nota não foi medido.
+- **Uma rodada e um modelo:** o ruído e a separação entre modelos não foram medidos.
+
+**Previsão para um run maior,** com a média de 38 minutos por tarefa:
+
+| tarefas | um braço | dois braços |
+|---:|---:|---:|
+| 12 | 7,6 h | 15 h |
+| 30 | 19 h | 38 h |
+| 40 | 25 h | 51 h |
+
+A previsão supõe o mesmo tempo para o segundo modelo, e três tarefas dão uma média incerta. Com 30 tarefas ou mais, o DeepSWE passa das 8 h da regra "Custo".
+Pelas regras, ele seria no máximo "sob demanda". A ideia `deepswe-two-arms` do backlog guarda esse run.
+
+### Previsão das filas 3 e 4
+
+Escrita antes do run das duas filas.
+
+
+| fila | conteúdo | tempo dos itens | com carga e resfriamento |
+|---|---|---:|---:|
+| 3 | tool-eval-bench, rodada 2 dos dois braços | 22 min | cerca de 40 min |
+| 4 | `lcb-hard` no Qwen4 | 6 h a 8 h (12 questões da bateria mista) | 14 h a 16 h no total da fila |
+| 4 | `lcb-hard`, rodada 2 do Flash-Next Swift 1.5 | cerca de 7,5 h (6,0 h a 9,2 h) | |
+
 ### Previsão do `lcb-hard`
+
+Escrita antes do run. O resultado está na seção [Resultado da rodada 1](#resultado-da-rodada-1-fila-2).
+
 
 A campanha [splash192-quality-2026-12](../splash192-quality-2026-12/plan.md) parou depois de 15 dos 100 problemas, com o driver no Splash 1.8.2. Essas respostas não contam aqui, mas mostram dois riscos:
 
@@ -154,8 +369,8 @@ O HumanEval fica como regressão em qualquer resultado.
 - [x] **2. Amostra.** A lista está em [`lcb-hard-100.json`](../../tools/local-llm-bench-m4-32gb/benchmarks/lcb-hard-100.json). O card do dataset diz `cc`, sem versão.
 - [x] **3. tool-eval-bench.** O [`tool_eval.py`](../../tools/bench/tool_eval.py) fixa o commit, grava um registro por cenário e continua um run interrompido. Conferido com um servidor falso: effort, sampling, semente e limite de tokens chegam ao servidor.
 - [x] **4. Regras.** `scripts/decide.py`, com testes.
-- [ ] **5. Filas 1 a 4.** Rodar a fila 1, escrever o tempo previsto neste plano e só então rodar a fila 2.
-- [ ] **6. DeepSWE.** Os scripts estão prontos. Falta instalar o Pier no rig e rodar a 3a e a 3b. Se o piloto funcionar, gravar no backlog a ideia do run de 30 a 40 tarefas em dois braços, com o tempo medido.
-- [ ] **7. Entrega.** Os três itens da seção "Entrega", o `campaign.yaml` e o `build.py`.
+- [x] **5. Filas 1 a 4.** As filas 1 e 2 estão prontas desde 28/12. As filas 3 e 4 rodaram em 28 e 29/12, a pedido do usuário.
+- [x] **6. DeepSWE.** A 3a e a 3b rodaram em 29/12 ([fila 5](#resultado-da-fila-5-deepswe-soluções-de-referência), [fila 6](#resultado-da-fila-6-deepswe-o-driver)). O run de 30 a 40 tarefas em dois braços está no backlog, com o tempo medido: `deepswe-two-arms`.
+- [x] **7. Entrega.** Feita em 29/12, depois da correção do avaliador: [`docs/standard-benchmarks.md`](../../docs/standard-benchmarks.md) e [`results/summary.md`](results/summary.md). O piloto do DeepSWE entrou no mesmo dia, e a campanha fechou.
 
-**Depois, fora desta campanha:** o run completo do DeepSWE. O Terminal-Bench Science 0.1 tem o [dataset](https://huggingface.co/datasets/harborframework/terminal-bench-science) oficial ainda privado.
+**Depois, fora desta campanha:** o run maior do DeepSWE (`deepswe-two-arms` no backlog). O Terminal-Bench Science 0.1 tem o [dataset](https://huggingface.co/datasets/harborframework/terminal-bench-science) oficial ainda privado.

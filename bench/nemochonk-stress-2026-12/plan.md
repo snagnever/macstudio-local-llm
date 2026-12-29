@@ -67,7 +67,7 @@ Renderizar as mesmas conversas com o template do pack e com o `mistral_common`, 
 
 ### Teste 1: benchmarks padrão
 
-- Os mesmos itens, a mesma versão e o mesmo avaliador do run do `t8k`. A lista de 100 problemas do `lcb-hard` não muda.
+- Os mesmos itens, a mesma versão e o mesmo avaliador do run do `t8k`. A lista é a `lcb-hard-100` ([nomes e cobertura](../../docs/standard-benchmarks.md#the-names-of-the-livecodebench-lists)).
 - Se o driver mudar de versão do Splash antes deste teste, o `t8k` roda de novo, para o controle ter o mesmo runtime.
 - **Se nenhum benchmark for aprovado como padrão,** parar e decidir com o usuário. Não voltar à bateria de 264 questões, que está saturada.
 

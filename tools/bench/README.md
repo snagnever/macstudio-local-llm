@@ -13,9 +13,10 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`recordings.py`](recordings.py) | keep a copy of the files that the live page plays, outside of the worktree ([use](#the-recordings)). `run_queue.py`, `with_server.py` and `rig` use it |
 | [`index_past.py`](index_past.py) | write the run index of a campaign that ran before the index existed ([use](#the-index-of-an-old-campaign)) |
 | [`probe/cache_probe.py`](probe/cache_probe.py) | turn time, prefix cache and decode speed, at a context size |
-| [`probe/tool_loop.py`](probe/tool_loop.py) | one session of tool calls, with a verdict |
+| [`probe/tool_loop.py`](probe/tool_loop.py) | one session of tool calls, with a verdict. For a new engine; the standard test of tool calls is `tool_eval.py` |
 | [`probe/vision_probe.py`](probe/vision_probe.py) | does the server read images? Receipts, sketches, a tool call and the Anthropic format, graded |
 | [`tool_eval.py`](tool_eval.py) | run [tool-eval-bench](https://github.com/SeraphimSerapis/tool-eval-bench) (tool calls, 112 scenarios) at one pinned commit, one record per scenario |
+| [`tool_eval_compare.py`](tool_eval_compare.py) | compare a candidate with a base in tool-eval-bench: did the tool calls get worse? ([rule](../../docs/standard-benchmarks.md#tool-eval-bench-the-standard-test-of-tool-calls)) |
 | [`stats.py`](stats.py) | compare two arms: McNemar test, ratio with its 95% interval, turn time (`T_turno`) |
 | [`install_engine.sh`](install_engine.sh) | install one version of Splash, mlx-serve, llama.cpp or oMLX beside the others |
 | `probe/fixtures.py`, `probe/metrics.py`, `probe/sse_client.py` | parts of the probe; do not run them |
@@ -106,6 +107,7 @@ RUN='python3 "$TOOLS/tool_eval.py" --base-url "$BASE_URL" --model "$MODEL_ID" --
 ```
 
 Install the benchmark once, with the two commands in the text at the start of the file. An interrupted run goes on in its folder.
+`tool_eval_compare.py` then gives the verdict. Exit code 3 means that the candidate needs round 2, with `--seed 43`.
 
 ### The live text of the answers
 

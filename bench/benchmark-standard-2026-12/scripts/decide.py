@@ -4,6 +4,8 @@
 usage: decide.py [--results DIR]            write DIR/decision.md and DIR/decision.json
        decide.py --first-round FILE         the score and the hours of one round, against the ceiling, the floor and the cost
        decide.py --to-read [--results DIR]  the items that no arm gets right: read them by hand before you look at the scores
+       decide.py --regraded DIR2 [--to-read]  LiveCodeBench again, with the results that lcb_regrade.py wrote to DIR2 for the same
+                                            answers. The reading and the decision are in DIR2 too: the first decision stays
 
 The rules are from before the run: do not change them after a run. DIR/invalid-items.json has the result of the reading:
   {"tool-eval-bench": {"read": ["TC-70", ...], "invalid": {"TC-70": "why the test is wrong"}}, "lcb-hard": {...}}
@@ -25,6 +27,15 @@ sys.path.insert(0, str(REPO / "tools/bench"))
 import stats  # noqa: E402
 
 HARD = REPO / "tools/local-llm-bench-m4-32gb/benchmarks/lcb-hard-100.json"
+
+
+def drawn() -> list[str]:
+    """The 100 problems of the runs of this campaign: the list as it was before a problem was replaced on 2026-12-29."""
+    chosen = json.loads(HARD.read_text(encoding="utf-8"))
+    before = {r["in"]: r["out"] for r in chosen["replaced"]}
+    return [before.get(i, i) for i in chosen["ids"]]
+
+
 ARMS = {"flashnext": ("Flash-Next Swift 1.5 (the driver), effort `xhigh`", "xhigh"),
         "qwen4": ("Qwen4-35B-A3B base Q8, effort `high`", "high")}
 # The rounds that each comparison uses. Round 2 of LiveCodeBench has one arm only, so it measures the repetition and no more.
@@ -60,7 +71,7 @@ def problems(name: str, arm: str, rows: list[dict], label: str) -> list[str]:
     found = []
     if len(ids) != size or len(set(ids)) != size:
         found.append(f"{label}: {len(set(ids))} of {size} items, {len(ids)} records")
-    elif name == "lcb-hard" and set(ids) != set(json.loads(HARD.read_text())["ids"]):
+    elif name == "lcb-hard" and set(ids) != set(drawn()):
         found.append(f"{label}: the problems are not those of {HARD.name}")
     found += [f"{label}: {item(r)}: {r['error']}" for r in rows if r.get("error") and r["error"] != "finish_reason:length"]
     if any(r.get("reasoning_effort") != ARMS[arm][1] for r in rows):
@@ -86,6 +97,20 @@ def load(results: Path, name: str) -> tuple[dict, list[str]]:
             found += problems(name, arm, rows, path.name) if rows else [f"{path.name}: no records"]
             sides[arm].append(rows)
     return sides, found
+
+
+def with_regrade(sides: dict, folder: Path) -> list[str]:
+    """Put the new results of the same answers in the rounds of LiveCodeBench. The times and the settings stay. Returns the problems."""
+    found = []
+    for arm, rounds in sides.items():
+        for number, rows in enumerate(rounds, 1):
+            path = folder / f"{arm}-{BENCHMARKS['lcb-hard']['file']}-r{number}.jsonl"
+            new = {item(r): r for r in (stats.read([path]) if path.exists() else [])}
+            if {i: r["original_correct"] for i, r in new.items()} != {item(r): r["correct"] for r in rows}:
+                found.append(f"{path}: not a regrade of the stored answers")
+                continue
+            rounds[number - 1] = [{**r, "correct": new[item(r)]["correct"]} for r in rows]
+    return found
 
 
 def by_item(rows: list[dict]) -> dict[str, float]:
@@ -146,8 +171,19 @@ def decide(name: str, sides: dict, invalid: dict) -> dict:
     return out
 
 
-def report(decisions: list[dict]) -> str:
+def near_limits(rounds: list[list[dict]], invalid: dict) -> str:
+    """How far both rounds of Flash-Next are from the ceiling and from the cost. The rule of the ceiling reads round 1 only."""
+    valid = [[score(r) for r in rows if item(r) not in invalid] for rows in rounds]
+    shares = [sum(scores) / len(scores) for scores in valid]
+    points = " and ".join(f"{sum(scores):g} of {len(scores)} ({share:.1%})" for scores, share in zip(valid, shares))
+    return (f"Flash-Next, the valid items: {points}, mean {sum(shares) / len(shares):.1%} (ceiling {CEILING:.0%}; "
+            f"the rule reads round 1). Time: {' and '.join(f'{hours(rows):.2f} h' for rows in rounds)} (limit {MAX_HOURS:g} h).")
+
+
+def report(decisions: list[dict], notes: tuple[str, ...] = ()) -> str:
     out = ["Splash 1.9.2. " + "; ".join(title for title, _ in ARMS.values()) + ".", ""]
+    for note in notes:
+        out += [note, ""]
     for d in decisions:
         s, (diff, low, high), h = d["scores"], d["difference"], d["hours"]
         values = {
@@ -181,14 +217,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--results", type=Path, default=HERE.parent / "results")
     parser.add_argument("--first-round", type=Path)
     parser.add_argument("--to-read", action="store_true")
+    parser.add_argument("--regraded", type=Path)
     a = parser.parse_args(argv)
     if a.first_round:
         return first_round(a.first_round)
-    notes = a.results / "invalid-items.json"
-    reading = json.loads(notes.read_text(encoding="utf-8")) if notes.exists() else {}
-    decisions, found = [], []
-    for name in BENCHMARKS:
+    out = a.regraded or a.results
+    items = out / "invalid-items.json"
+    reading = json.loads(items.read_text(encoding="utf-8")) if items.exists() else {}
+    decisions, found, notes = [], [], ()
+    for name in ["lcb-hard"] if a.regraded else BENCHMARKS:
         sides, bad = load(a.results, name)
+        if a.regraded and not bad:
+            bad = with_regrade(sides, a.regraded)
+            notes = ("**This decision was made after the results were known.** The rules and the limits are the same as in the first "
+                     "decision, and so are the answers. The grader and the reading of the items are new.",
+                     near_limits(sides["flashnext"], reading.get(name, {}).get("invalid", {})))
         if a.to_read and not bad:
             print(f"{name}: {', '.join(to_read(sides)) or 'none'}")
             continue
@@ -200,9 +243,9 @@ def main(argv: list[str] | None = None) -> int:
     if found:
         print("decide: no decision for a part:\n  " + "\n  ".join(found), file=sys.stderr)
     if decisions:
-        (a.results / "decision.md").write_text(report(decisions), encoding="utf-8")
-        (a.results / "decision.json").write_text(json.dumps(decisions, indent=1) + "\n", encoding="utf-8")
-        print(report(decisions), end="")
+        (out / "decision.md").write_text(report(decisions, notes), encoding="utf-8")
+        (out / "decision.json").write_text(json.dumps(decisions, indent=1) + "\n", encoding="utf-8")
+        print(report(decisions, notes), end="")
     return 66 if found else 0
 
 

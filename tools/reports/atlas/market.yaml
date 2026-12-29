@@ -1368,7 +1368,7 @@ benchmarks:
     size: '117 scenarios: 69 standard and 48 opt-in hard-mode'
     grading: 'rules: fixed checks on the calls, with mock tools'
     runs_locally: 'yes'
-    local_note: Any OpenAI-compatible endpoint. No Docker, private set or paid judge.
+    local_note: Any OpenAI-compatible endpoint. No Docker, private set or paid judge. Its list of servers has Splash, vLLM, SGLang and llama.cpp.
     license: MIT
     status: active
     status_note: The repository had a change on 2026-12-29.
