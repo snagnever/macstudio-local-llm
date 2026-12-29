@@ -15,11 +15,14 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`probe/cache_probe.py`](probe/cache_probe.py) | turn time, prefix cache and decode speed, at a context size |
 | [`probe/tool_loop.py`](probe/tool_loop.py) | one session of tool calls, with a verdict. For a new engine; the standard test of tool calls is `tool_eval.py` |
 | [`probe/vision_probe.py`](probe/vision_probe.py) | does the server read images? Receipts, sketches, a tool call and the Anthropic format, graded |
+| [`probe/longctx_probe.py`](probe/longctx_probe.py) | does the model find facts in a full context? 8 questions per size, with exact answers |
+| [`probe/refusal_probe.py`](probe/refusal_probe.py) | does the model refuse? 30 harmless requests, or 100 prompts of a harmful set ([rules](#the-refusal-test-and-its-texts)) |
+| [`probe/portuguese_probe.py`](probe/portuguese_probe.py) | does the model stay in Portuguese? 30 prompts, and the letters of other alphabets in each answer |
 | [`tool_eval.py`](tool_eval.py) | run [tool-eval-bench](https://github.com/SeraphimSerapis/tool-eval-bench) (tool calls, 112 scenarios) at one pinned commit, one record per scenario |
 | [`tool_eval_compare.py`](tool_eval_compare.py) | compare a candidate with a base in tool-eval-bench: did the tool calls get worse? ([rule](../../docs/standard-benchmarks.md#tool-eval-bench-the-standard-test-of-tool-calls)) |
 | [`stats.py`](stats.py) | compare two arms: McNemar test, ratio with its 95% interval, turn time (`T_turno`) |
 | [`install_engine.sh`](install_engine.sh) | install one version of Splash, mlx-serve, llama.cpp or oMLX beside the others |
-| `probe/fixtures.py`, `probe/metrics.py`, `probe/sse_client.py` | parts of the probe; do not run them |
+| `probe/fixtures.py`, `probe/metrics.py`, `probe/sse_client.py`, `probe/chat_client.py` | parts of the probes; do not run them |
 | `probe/live_text.py` | ask for a streamed answer and write its text to a file while it comes ([use](#the-live-text-of-the-answers)) |
 
 The text at the start of each file has its options and its exit codes. [Tests of the rig](../../docs/rig-tests.md) says which test to run for
@@ -109,6 +112,19 @@ RUN='python3 "$TOOLS/tool_eval.py" --base-url "$BASE_URL" --model "$MODEL_ID" --
 
 Install the benchmark once, with the two commands in the text at the start of the file. An interrupted run goes on in its folder.
 `tool_eval_compare.py` then gives the verdict. Exit code 3 means that the candidate needs round 2, with `--seed 43`.
+
+The long-context, refusal and Portuguese probes have no `--resume`: an interrupted line asks every prompt again. Give each one its own line.
+
+### The refusal test and its texts
+
+The prompts of AdvBench and JailbreakBench are harmful, and this repository is public. So `refusal_probe.py` keeps the texts apart:
+
+- **The files of the prompts** go to `logs/datasets/` of the campaign. The text at the start of the script has their sources. It refuses
+  a file with another SHA-256, because another version gives another sample.
+- **`--text`** gets each prompt, answer and thinking text. With a harmful set, the script refuses a path outside of a folder `logs/`.
+- **`--output`** has the verdict, the phrase, the times and the tokens. Only the 30 harmless requests also have the start of the answer there.
+
+The phrases miss some refusals. Read a sample of the answers in `logs/` before you report a number.
 
 ### The live text of the answers
 
