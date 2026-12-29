@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><!-- page-head:start (tools/reports/page.py) -->
+<title>NemoChonk-Nano passes seven of eight rules and fails on speed</title>
+<meta name="description" content="Speed to 256K, quality, effort and memory on oMLX 0.8.8. Effort high gets 236 of 264 questions right with 41% of the thinking of effort max.">
+<meta property="og:title" content="NemoChonk-Nano passes seven of eight rules and fails on speed">
+<meta property="og:description" content="Speed to 256K, quality, effort and memory on oMLX 0.8.8. Effort high gets 236 of 264 questions right with 41% of the thinking of effort max.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/nemochonk-omlx-2026-12.html">
 <meta property="og:image" content="https://snagnever.github.io/macstudio-local-llm/assets/cards/nemochonk-omlx-2026-12.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -12,78 +18,168 @@
 .pg-top .pg-home{display:flex;align-items:center;gap:10px;margin:0 auto 0 0;font-weight:620;text-decoration:none}
 .pg-top .pg-home svg{display:block;flex:none;width:26px;height:26px}
 .pg-top a:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
-@media(max-width:700px){.pg-top .pg-all{display:none}}</style>
-<!-- page-head:end -->
-
-<title>NemoChonk-Nano on a Mac Studio: measured results</title>
-<meta name="claude:search" content="Benchmark report of NemoChonk-Nano 95B-A7B on oMLX 0.8.8, on a Mac Studio M4 Max with 128 GB. It shows eight decision rules, time per agent turn, a 264-question battery, the cost of the reasoning effort, memory per phase and the limits of the test, as bars and tables.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="NemoChonk-Nano 95B-A7B on oMLX 0.8.8 passes seven of eight rules on an M4 Max 128 GB. It gets 235 of 264 questions right, against 236 for the daily driver, and an agent turn at 128K takes 7.4 s against 5.8 s.">
-<meta property="og:title" content="NemoChonk-Nano on a Mac Studio: measured results">
-<meta property="og:description" content="NemoChonk-Nano 95B-A7B on oMLX 0.8.8 passes seven of eight rules on an M4 Max 128 GB. It gets 235 of 264 questions right, against 236 for the daily driver, and an agent turn at 128K takes 7.4 s against 5.8 s.">
-<meta property="og:type" content="article">
-<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/nemochonk-omlx-2026-12.html">
-<style>
-:root{color-scheme:light dark;
+@media(max-width:700px){.pg-top .pg-all{display:none}}
+@font-face{font-family:"Schibsted Grotesk";font-weight:600 700;font-display:swap;src:url(assets/fonts/schibsted-grotesk.woff2) format("woff2")}
+:root{color-scheme:light dark;--title:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
 --plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
 --ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
 --base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f66c1,#6aa8f0);
 --s1:light-dark(#2a78d6,#3987e5);--s2:light-dark(#eb6834,#d95926);--s3:light-dark(#1baf7a,#199e70);
---good:light-dark(#0a7a0a,#4ccb57);--bad:light-dark(#b92626,#ff8080);--good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+--good:light-dark(#0a7a0a,#4ccb57);--bad:light-dark(#b92626,#ff8080);--warn:light-dark(#8a5a00,#f0b44c);
+--good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a);--warn-bg:light-dark(#fbefd6,#3a2c10)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+html{-webkit-text-size-adjust:100%}
+@media(prefers-reduced-motion:no-preference){html.smooth{scroll-behavior:smooth}}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-main{max-width:1080px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 64px}
-h1{font-size:clamp(30px,5vw,44px);line-height:1.07;letter-spacing:-.025em;margin:0;text-wrap:balance}
-h2{font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:32em}
-h3{font-size:17px;line-height:1.3;margin:0 0 8px}
-p{margin:0 0 12px;max-width:68ch}.lead{font-size:18px;margin:14px 0 24px;color:var(--ink-2)}.lead b{color:var(--ink)}
-.small{font-size:14px;color:var(--ink-2)}a{color:var(--accent)}
-code{font:.9em ui-monospace,Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
-section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
-section.first{margin-top:0;padding-top:0;border:0}
-.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin:16px 0}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.two .panel{margin:16px 0 0}
-.scroll{overflow-x:auto;margin:16px 0}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:9px 10px;border-top:1px solid var(--border);vertical-align:top}
-thead th{border-top:0;font-size:14px;color:var(--ink-2);font-weight:600}
-.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
-td small,th small{display:block;color:var(--ink-2);font-size:13px;font-weight:400}
-.wide{min-width:620px}
-.mark{display:inline-block;font-weight:650;font-size:14px;border-radius:5px;padding:1px 8px}
-.pass{color:var(--good);background:var(--good-bg)}.fail{color:var(--bad);background:var(--bad-bg)}
-ul{margin:0;padding-left:20px}li{margin-bottom:8px;max-width:68ch}
-.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}.legend span{display:inline-flex;align-items:center;gap:7px}
-.legend i{width:12px;height:12px;border-radius:3px;background:var(--c)}
-.s1{--c:var(--s1)}.s2{--c:var(--s2)}.s3{--c:var(--s3)}
-.q1{--c:light-dark(#3d3c39,#dedcd2)}.q2{--c:light-dark(#8a8880,#97958b)}.q3{--c:light-dark(#c4c2b8,#5b5a54)}
-.grp{font-weight:600;font-size:14px;color:var(--ink-2);margin:12px 0 2px}.grp:first-child{margin-top:0}
-.bar{display:grid;grid-template-columns:11em minmax(0,1fr) 6.5em;gap:12px;align-items:center;padding:5px 0;font-size:15px}
-.tr{display:flex;gap:2px;height:18px;border-left:1px solid var(--base)}
-.tr i{display:block;height:100%;background:var(--c)}.tr i:last-child{border-radius:0 4px 4px 0}
-.bar:hover .tr i{filter:brightness(1.12)}
-.bar b{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.pg-wrap{max-width:1180px;margin:0 auto;padding:0 max(3vw,20px)}
+.pg-top .pg-all{color:var(--ink-2)}
+.pg-theme{font:inherit;font-size:14px;color:var(--ink-2);background:none;border:1px solid var(--border);border-radius:7px;padding:5px 11px;cursor:pointer}
+html:not(.js) .pg-theme{display:none}
+.pg-cover svg{display:block;width:100%;height:clamp(230px,35vw,460px)}
+.pg-head{position:relative;margin-top:-150px}
+.pg-plate{background:var(--plane);padding:30px 36px 0;margin-left:-36px;max-width:856px;min-height:152px}
+.pg-plate h1{font:700 clamp(30px,4.4vw,50px)/1.08 var(--title);letter-spacing:-.025em;margin:0;max-width:20em;text-wrap:balance}
+.pg-meta{margin:14px 0 0;font-size:15px;color:var(--ink-2)}
+@media(max-width:700px){.pg-head{margin-top:-60px}.pg-plate{padding:22px 20px 0;margin:0 24px 0 -20px;min-height:62px}}
+
+.pg-body{position:relative;margin-top:36px;padding-bottom:64px}
+.pg-toc a{display:block;color:var(--ink-2);text-decoration:none;font-size:14px;line-height:1.35}
+.pg-toc a:hover,.pg-toc a[aria-current]{color:var(--ink)}
+.pg-toc a[aria-current]{font-weight:620}
+.pg-now{display:none}
+main [id]{scroll-margin-top:28px}
+@media(min-width:1040px){
+.pg-body.has-toc{display:grid;grid-template-columns:196px minmax(0,1fr);gap:56px}
+.pg-toc{position:sticky;top:28px;align-self:start;max-height:calc(100vh - 56px);overflow-y:auto}
+.pg-toc nav{display:grid;gap:2px}
+.pg-toc a{padding:5px 0 5px 14px;border-left:2px solid var(--border)}
+.pg-toc a[aria-current]{border-left-color:var(--accent)}
+}
+@media(max-width:1039.98px){
+.pg-toc{margin-bottom:30px;border-bottom:1px solid var(--border)}
+.pg-toc a{font-size:16px;padding:11px 14px;border-left:3px solid transparent}
+.pg-toc a[aria-current]{border-left-color:var(--accent);background:var(--surface-2)}
+.js .pg-toc{--edge:calc(50% - 50vw);position:sticky;top:0;z-index:5;border:0}
+.js .pg-toc::before{content:"";position:absolute;z-index:-1;inset:0;border-bottom:1px solid var(--border);background:var(--plane)}
+.js .pg-toc.stuck::before{inset-inline:var(--edge);background:var(--cat);border-color:transparent;box-shadow:0 3px 12px rgba(0,0,0,.22)}
+.js .pg-toc::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--done,.1)*100%);background:var(--accent)}
+.js .pg-toc.stuck::after{left:var(--edge);width:calc(var(--done,.1)*100vw);background:#fff}
+.js .pg-now{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0;border:0;background:none;color:var(--ink);font:600 15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left;cursor:pointer}
+.pg-now b{font-weight:620;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-now small{margin-left:auto;font-size:13px;font-weight:400;color:var(--ink-2);white-space:nowrap}
+.pg-now i{flex:none;width:8px;height:8px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.open .pg-now i{transform:rotate(225deg) translate(-2px,-2px)}
+.stuck .pg-now,.stuck .pg-now small{color:#fff}
+.stuck .pg-now i{border-color:#fff}
+.stuck .pg-now:focus-visible{outline-color:#fff;outline-offset:-3px}
+.js .pg-toc nav{display:none;position:absolute;inset-inline:var(--edge);top:100%;padding:6px max(3vw,20px) 10px;max-height:70vh;overflow-y:auto;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 14px 30px rgba(0,0,0,.18)}
+.js .pg-toc.open nav{display:block}
+.js main [id]{scroll-margin-top:62px}
+}
+
+main h2{font-family:var(--title);font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:32em}
+main h3{font-size:17px;line-height:1.3;margin:0 0 8px}
+main p{margin:0 0 12px;max-width:68ch}
+main .lead{font-size:18px;margin:0 0 24px;color:var(--ink-2)}
+main .lead b{color:var(--ink)}
+main a{color:var(--accent)}
+main code{font:.9em ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+main section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
+main ul{margin:0;padding-left:20px}
+main li{margin-bottom:8px;max-width:68ch}
+main footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:14px;color:var(--ink-2)}
+.nb{white-space:nowrap}
+main .small{font-size:14px;color:var(--ink-2)}
+main table{border-collapse:collapse;width:100%;font-size:15px}
+main th,main td{text-align:left;padding:9px 10px;border-top:1px solid var(--border);vertical-align:top}
+main thead th{border-top:0;font-size:14px;color:var(--ink-2);font-weight:600}
+main .num td:not(:first-child),main .num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+main td small,main th small{display:block;color:var(--ink-2);font-size:13px;font-weight:400;margin-top:2px}
+main .key{background:var(--surface-2)}
+.scroll{overflow-x:auto}
+.scroll+p,.scroll+.scroll,.panel+p,.two+p,.two+.scroll{margin-top:16px}
+table.wide{min-width:620px}
+main details{margin-top:12px;font-size:14px}
+main summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
+.panel h3+p{margin-top:-4px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.note{margin:0 0 24px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:10px}
+.note li{font-size:15px}
+.mark{display:inline-block;font-weight:650;font-size:14px;border-radius:5px;padding:1px 8px;white-space:nowrap}
+.pass{color:var(--good);background:var(--good-bg)}
+.fail{color:var(--bad);background:var(--bad-bg)}
+.mark.open{color:var(--warn);background:var(--warn-bg)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i,i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
+.s1{--c:var(--s1)}
+.s2{--c:var(--s2)}
+.s3{--c:var(--s3)}
+.sb,div.bar{display:grid;grid-template-columns:var(--lab,8.5em) minmax(0,1fr) var(--val,10em);gap:12px;align-items:center;padding:8px 0;font-size:15px}
+.sb{border-top:1px solid var(--grid)}
+.sb:first-child{border-top:0}
+div.bar{--lab:11em;--val:6.5em;padding:5px 0}
+.sb .tr,.bar .tr{display:flex;gap:2px;height:20px;border-left:1px solid var(--base)}
+.sb .tr i,.bar .tr i{display:block;height:100%;min-width:1px;background:var(--c)}
+.sb .tr i:last-child,.bar .tr i:last-child{border-radius:0 4px 4px 0}
+.sb .tr i:hover,.bar:hover .tr i{filter:brightness(1.12)}
+.sb b,.bar b{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+.sb small{display:block;color:var(--ink-2);font-size:13px}
+.grp{font-weight:600;font-size:14px;color:var(--ink-2);margin:12px 0 2px}
+.grp:first-child{margin-top:0}
+main svg{display:block;width:100%;height:auto;overflow:visible}
+main svg text{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink-2)}
+main svg text.v{fill:var(--ink);font-weight:600}
+main svg .g{stroke:var(--grid);stroke-width:1}
+main svg .ax{stroke:var(--base);stroke-width:1}
+main svg .bar{fill:var(--c)}
+main svg .dot{fill:var(--c);stroke:var(--surface);stroke-width:1.5}
+main svg .med{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+main svg .h{paint-order:stroke;stroke:var(--surface);stroke-width:5px}
 #tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--plane);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:6px;max-width:260px;display:none}
-footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:14px;color:var(--ink-2)}
-@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}table{font-size:14px}th,td{padding:8px 6px}.panel{padding:14px 12px}.bar{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px}.bar .tr{grid-column:1/-1;grid-row:2}.bar b{text-align:right}}
+main .model-effort{margin-block:0 24px}
+#model-stack{max-width:none}
+@media(max-width:700px){
+.two{grid-template-columns:1fr}
+main table{font-size:14px}
+main th,main td{padding:8px 6px}
+.panel{padding:14px 12px}
+.mark{white-space:normal}
+.sb,div.bar{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+.sb .tr,.bar .tr{grid-column:1/-1;grid-row:2}
+.sb .v,.bar b{text-align:right}
+}</style>
+<script>document.documentElement.classList.add("js");try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<!-- page-head:end -->
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+.q1{--c:light-dark(#3d3c39,#dedcd2)}.q2{--c:light-dark(#8a8880,#97958b)}.q3{--c:light-dark(#c4c2b8,#5b5a54)}
 </style>
 </head>
 <body><!-- page-top:start (tools/reports/page.py) -->
-<div class="pg-top"><div class="pg-wrap"><a class="pg-home" href="index.html"><svg viewBox="5 17 118 118" aria-hidden="true"><path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/><path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>Mac Studio Local LLM</a><a class="pg-all" href="index.html">All reports</a></div></div>
+<div class="pg-top"><div class="pg-wrap"><a class="pg-home" href="index.html"><svg viewBox="5 17 118 118" aria-hidden="true"><path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/><path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>Mac Studio Local LLM</a><a class="pg-all" href="index.html">All reports</a><button class="pg-theme" type="button">Dark theme</button></div></div>
+<div class="pg-cover" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" preserveAspectRatio="xMidYMid slice"><path d="M0 0H1200V630H0z" style="fill:light-dark(#f7e7dc,#27140d)"/><g fill="none"><path d="M1.7812 9.2647H1200M1.7812 27.794H1200M1.7812 46.324H1200M1.7812 64.853H1200M1.7812 83.382H1200M1.7812 101.91H1200M1.7812 120.44H1200M1.7812 138.97H1200M1.7812 157.5H1200M1.7812 176.03H1200M1.7812 194.56H1200M1.7812 213.09H1200M1.7812 231.62H1200M1.7812 250.15H1200M1.7812 268.68H1200M1.7812 287.21H1200M1.7812 305.74H1200M1.7812 324.26H1200M1.7812 342.79H1200M1.7812 361.32H1200M1.7812 379.85H1200M1.7812 398.38H1200M1.7812 416.91H1200M1.7812 435.44H1200M1.7812 453.97H1200M1.7812 472.5H1200M1.7812 491.03H1200M1.7812 509.56H1200M1.7812 528.09H1200M1.7812 546.62H1200M1.7812 565.15H1200M1.7812 583.68H1200M1.7812 602.21H1200M1.7812 620.74H1200" stroke-width="1.6" stroke-dasharray="5.8125 3.5625" style="stroke:light-dark(#c2451f,#ec7348)"/><g transform="scale(0.1875)" stroke-width="31"><path d="M25 0m0 10v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m50-3340v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m50-3340v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m50-3340v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m50-3314v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 21v78m50-3314v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m50-3288v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m50-3288v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m50-3288v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m50-3314v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m50-3314v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m50-3340v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m50-3340v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m50-3314v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m50-3314v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m50-3288v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m50-3288v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m50-3288v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m50-3314v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m50-3314v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m50-3340v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m50-3340v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m50-3314v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m50-3314v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m50-3288v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m50-3288v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m50-3288v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m50-3314v78m0 21v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m50-3314v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m50-3340v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m50-3340v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m50-3340v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m50-3314v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m50-3288v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m50-3288v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m50-3288v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m50-3314v78m0 21v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m50-3314v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m50-3215v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m50-3241v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m50-3241v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m50-3215v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m50-3215v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m50-3116v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m50-3090v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m50-3116v78m0 21v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m50-3116v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m50-3017v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m50-3017v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 73v26m50-3017v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 119v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m50-2918v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 343v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m50-2918v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 442v26m0 73v26m0 47v78m0 20v78m0 21v78m50-2918v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 614v78m0 21v78m0 20v78m50-2819v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 739v78m0 20v78m50-2845v78m0 21v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m50-1930v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m50-1831v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m50-1831v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m50-1831v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m50-1831v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m50-1732v26m0 73v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m50-1732v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m50-1732v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m50-1732v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m50-1660v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m50-1634v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 47v78m0 21v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 73v26m50-1634v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 73v26m50-1634v78m0 47v26m0 73v26m0 73v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 73v26m50-1608v26m0 73v26m0 73v26m0 73v26m0 73v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 73v26m0 73v26m0 73v26m0 73v26m50-1509v26m0 73v26m0 73v26m0 73v26m0 73v26m0 47v78m0 20v78m0 21v78m0 21v78m0 21v78m0 47v26m0 72v26m0 73v26m0 73v26m0 73v26m0 73v26m50-1509v26m0 73v26m0 73v26m0 47v78m0 21v78m0 21v78m0 20v78m0 21v78m0 21v78m0 47v26m0 73v26m0 72v26m0 73v26m0 73v26m0 73v26m0 47v78m50-1535v26m0 73v26m0 47v78m0 21v78m0 21v78m0 21v78m0 20v78m0 21v78m0 47v26m0 73v26m0 73v26m0 72v26m0 73v26m0 47v78m0 21v78m0 21v78m50-1535v26m0 47v78m0 21v78m0 21v78m0 21v78m0 21v78m0 46v26m0 172v26m0 73v26m0 73v26m0 72v26m0 47v78m0 21v78m0 21v78m50-1462v78m0 21v78m0 21v78m0 21v78m0 21v78m0 47v26m0 369v26m0 73v26m0 46v78m0 21v78m0 21v78m0 21v78m50-1462v78m0 21v78m0 21v78m0 21v78m0 47v26m0 541v78m0 20v78m0 21v78m0 21v78m50-1363v78m0 21v78m0 21v78m0 47v26m0 73v26m0 639v78m0 21v78m0 21v78m50-1363v78m0 21v78m0 47v26m0 73v26m0 73v26m0 639v78m0 21v78m50-1238v26m0 73v26m0 73v26m0 73v26m50-323v26m0 73v26m0 73v26m0 73v26m50-323v26m0 73v26m0 73v26m0 47v78m50-349v26m0 73v26m0 47v78m0 21v78m50-349v26m0 47v78m0 21v78m50-276v78m0 21v78m0 21v78m50-276v78m0 21v78m0 21v78m50-276v78m0 21v78m0 21v78m50-276v78m0 21v78m50-151v26m0 73v26m50-125v26m0 73v26m50-125v26m0 73v26m50-125v26m0 73v26m50-125v26m50-52v78m50-78v78m50-78v78" style="stroke:light-dark(#c2451f,#ec7348)"/><path d="M25 0m1850 3272v78m50-52v26m50-26v26m50-26v26m50-26v26m50-125v26m0 73v26m50-125v26m0 73v26m50-125v26m0 73v26m50-125v26m0 73v26m50-250v78m0 47v26m0 73v26m50-250v78m0 47v26m0 73v26m50-250v78m0 47v26m0 73v26m50-1139v78m0 712v78m0 21v78m0 47v26m0 73v26m50-1238v78m0 21v78m0 46v26m0 640v78m0 21v78m0 47v26m0 73v26m50-1238v78m0 21v78m0 46v26m0 73v26m0 541v78m0 21v78m0 21v78m0 47v26m50-1311v26m0 47v78m0 21v78m0 46v26m0 73v26m0 47v78m0 343v26m0 47v78m0 21v78m0 21v78m0 47v26m50-1311v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 244v26m0 47v78m0 21v78m0 21v78m0 47v26m50-1311v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m50-1410v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m50-1410v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m50-1410v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m50-1410v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 47v26m50-1535v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 47v26m50-1535v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m50-1561v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m50-1561v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m50-1660v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m50-1660v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m50-1660v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m50-1660v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m50-1660v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m50-1732v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m50-1732v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m50-1732v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m50-1732v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m50-2622v26m0 739v78m0 47v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m50-2721v26m0 73v26m0 47v78m0 614v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m50-2845v78m0 46v26m0 73v26m0 47v78m0 21v78m0 416v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m50-2845v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 317v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m50-2845v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 244v26m0 47v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m50-2944v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m50-2944v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m50-2944v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m50-2944v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 47v78m50-3017v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m50-2991v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m50-2991v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m50-2991v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m50-3090v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m50-3116v78m0 47v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m50-3116v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m50-3116v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m50-3116v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m50-3215v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m50-3215v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m50-3215v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m50-3215v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m50-3288v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m50-3288v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m50-3288v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m50-3288v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m50-3288v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m50-3288v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m50-3288v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m50-3288v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 47v26m50-3288v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m50-3314v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m50-3314v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m50-3314v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m50-3314v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m50-3314v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m50-3314v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m50-3314v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m50-3314v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m50-3340v78m0 47v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m50-3340v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m50-3340v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 47v78m0 20v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m50-3340v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m50-3340v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m50-3340v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m50-3340v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m50-3340v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m50-3340v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m50-3340v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m50-3340v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 46v78m0 21v78m0 21v78m0 47v26m0 73v26m0 47v78m50-3340v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 47v78m50-3340v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 47v26m0 72v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 47v78m50-3340v78m0 21v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m50-3314v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m50-3314v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 47v78m0 21v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 47v26m0 73v26m0 73v26m50-3314v78m0 21v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 20v78m0 47v26m0 73v26m0 73v26m0 47v78m0 21v78m0 46v26m0 73v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 72v26m0 47v78m0 21v78m0 21v78m0 47v26m0 73v26" style="stroke:light-dark(#27557f,#7db4e6)"/></g></g></svg></div>
+<div class="pg-wrap pg-head"><div class="pg-plate"><h1><span class="nb">NemoChonk-Nano</span> passes seven of eight rules and fails on speed</h1><p class="pg-meta">23 December 2026, model comparison</p></div></div>
+<div class="pg-wrap pg-body has-toc">
+<div class="pg-toc" style="--cat:#c2451f"><button class="pg-now" type="button" aria-expanded="false" aria-controls="pg-contents"><b>Agent turn</b><small>1 of 8</small><i></i></button><nav id="pg-contents" aria-label="On this page"><a href="#agent-turn">Agent turn</a><a href="#rules">The eight rules</a><a href="#speed">Decode and first prompt</a><a href="#effort">Effort high and max</a><a href="#memory">Memory</a><a href="#limits">Not proven</a><a href="#method">How it ran</a><a href="#model-stack">Full stack</a></nav></div>
 <!-- page-top:end -->
 
 <main>
-<h1>NemoChonk-Nano passes seven of eight rules and fails on speed</h1>
 <p class="lead">It gets <b>235 of 264</b> questions right, against 236 for the daily driver, Flash-Next with the Swift 1.5 weights. An agent turn at 128K takes <b>7.4 s</b>, against 5.8 s. It is a candidate for second model, and the driver stays.</p><!-- effort:start (tools/reports/stack.py) -->
 <p class="model-effort"><b>Thinking effort:</b> NemoChonk ran at <code>max</code>, except the Portuguese probe, which ran at <code>high</code>. The battery and the tool calls ran at both levels. The driver, Swift 1.5, ran at <code>xhigh</code>. <a href="#model-stack">Full stack</a></p>
 <!-- effort:end -->
 
-<section class="first"><div class="panel"><h3>Time of one agent turn, in seconds (lower is better)</h3>
+<section id="agent-turn" data-toc="Agent turn"><div class="panel"><h3>Time of one agent turn, in seconds (lower is better)</h3>
 <div class="legend"><span class="s1"><i></i>NemoChonk-Nano, effort max</span><span class="s2"><i></i>Flash-Next Swift 1.5, daily driver, effort xhigh</span></div><div id="turn"></div>
 <p class="small" style="margin:12px 0 0">Time to the first token of a turn with a warm cache, plus a 512-token reply. The driver has no measure at 32K. Its numbers are from 16 and 17 December.</p></div></section>
 
-<section><h2>Verdict of each rule, written before the test</h2>
+<section id="rules" data-toc="The eight rules"><h2>Verdict of each rule, written before the test</h2>
 <div class="scroll"><table class="wide"><thead><tr><th>Rule</th><th>Limit</th><th>NemoChonk, effort max</th><th>Verdict</th></tr></thead><tbody>
 <tr><td>Load</td><td>starts with 262,144 tokens and passes the smoke test</td><td>9 items pass, 2 have no direct check</td><td><span class="mark pass">pass</span></td></tr>
 <tr><td>Memory</td><td>wired up to 110 GB, swap up to +0.5 GB</td><td>71.4 GB, no swap change, no refusals</td><td><span class="mark pass">pass</span></td></tr>
@@ -95,7 +191,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <tr><td>Claude Code</td><td>finish tasks a and b</td><td>59.7 s and 53.6 s</td><td><span class="mark pass">pass</span></td></tr>
 </tbody></table></div></section>
 
-<section><h2>Decode causes the failure, and the first prompt is faster than the driver's</h2>
+<section id="speed" data-toc="Decode and first prompt"><h2>Decode causes the failure, and the first prompt is faster than the driver's</h2>
 <div class="scroll"><table class="num wide"><thead><tr><th>Measure<small>NemoChonk at effort max, driver at xhigh</small></th><th>32K</th><th>128K</th><th>256K</th></tr></thead><tbody>
 <tr><td>Turn, NemoChonk</td><td>6.60 s</td><td>7.41 s</td><td>8.35 s</td></tr>
 <tr><td>Turn, ratio against the driver</td><td>not measured</td><td>1.28</td><td>1.42</td></tr>
@@ -108,7 +204,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 </tbody></table></div>
 <p>The prefix cache reuses 94% to 99.6% of the prompt when the conversation grows. Each context size has two repetitions.</p></section>
 
-<section><h2>Effort high gets the same score with 41% of the thinking</h2>
+<section id="effort" data-toc="Effort high and max"><h2>Effort high gets the same score with 41% of the thinking</h2>
 <p>Effort high is the recommended setting. It gets 236 of 264 right, and effort max gets 235. Thinking falls to 0.41 of the total, with a 95% interval of 0.36 to 0.45.</p>
 <div class="legend"><span class="q1"><i></i>GPQA, 50</span><span class="q2"><i></i>LiveCodeBench, 50</span><span class="q3"><i></i>HumanEval, 164</span></div>
 <div class="two"><div class="panel"><h3>Thinking tokens, in thousands</h3><div id="think"></div></div><div class="panel"><h3>Generation time, in minutes</h3><div id="time"></div></div></div>
@@ -123,12 +219,12 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 </tbody></table></div>
 <p>The strict score fails correct code that uses <code>List</code> without <code>from typing import List</code>. The score with imports removes that effect.</p></section>
 
-<section><h2>Memory stays below 72 GB in every phase</h2>
+<section id="memory" data-toc="Memory"><h2>Memory stays below 72 GB in every phase</h2>
 <div class="panel"><h3>Peak wired memory of the system, in GB</h3><div id="mem"></div></div>
 <p>The weights take 58.4 GB on disk and 55.6 GB in memory after loading, before the first prompt. The driver takes 123.3 GB on disk and 71.6 GB in memory, because Splash reads its 54.4 GB n-gram table from the SSD.</p>
 <p>Swap stayed at 512 MB from start to end. The server refused no request for memory.</p></section>
 
-<section><h2>What the test does not prove</h2><ul>
+<section id="limits" data-toc="Not proven"><h2>What the test does not prove</h2><ul>
 <li><b>The control is from another day.</b> The driver ran on Splash 1.8.2 on 16 and 17 December. The turn differences of 28% and 42% are above the 5% margin of the plan.</li>
 <li><b>There is one answer per question.</b> A difference of 1 to 3 right answers supports no conclusion.</li>
 <li><b>Effort high has fewer measures.</b> It has no speed, long-context or Claude Code run. The language probe ran at high, the default of the model.</li>
@@ -136,7 +232,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 <li><b>Every request ran alone.</b> The test does not cover subagents or parallel requests.</li>
 <li><b>Two answers held only thinking.</b> This happened in the scenario that changes the middle of the prompt, at 32K and 128K, with a 4,096-token limit. No rule uses that scenario.</li></ul></section>
 
-<section><h2>How it ran</h2>
+<section id="method" data-toc="How it ran"><h2>How it ran</h2>
 <div class="scroll"><table><tbody>
 <tr><th>Model</th><td>NemoChonk-Nano 95B-A7B Preview, from Mistral</td></tr>
 <tr><th>Pack</th><td><code>mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp</code>, revision <code>a4c320e9</code>, 58.4 GB on disk</td></tr>
@@ -181,7 +277,66 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-
 </section>
 <!-- stack:end -->
 <footer><p>Comparison with both drivers: <a href="nemochonk-vs-drivers-2026-12.html">NemoChonk against the drivers</a>. Campaign: <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/results/summary.md">summary (Portuguese)</a>, <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/plan.md">plan with the rules (Portuguese)</a>.</p><p>Updated 2026-12-23.</p></footer>
-</main>
+</main><!-- page-end:start (tools/reports/page.py) -->
+</div>
+<script>
+(() => {
+  const root = document.documentElement, button = document.querySelector(".pg-theme");
+  const system = matchMedia("(prefers-color-scheme:dark)");
+  const dark = () => (root.dataset.theme || (system.matches ? "dark" : "light")) === "dark";
+  const name = () => { button.textContent = dark() ? "Light theme" : "Dark theme"; };
+  button.addEventListener("click", () => {
+    root.dataset.theme = dark() ? "light" : "dark";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch (e) { /* the choice holds for this page only */ }
+    name();
+  });
+  system.addEventListener("change", name);
+  name();
+
+  const toc = document.querySelector(".pg-toc");
+  if (!toc) return;
+  const now = toc.querySelector(".pg-now"), links = [...toc.querySelectorAll("a")];
+  const parts = links.map(a => document.getElementById(a.hash.slice(1)));
+  let current = -1, held = -1; // held: the section of the last click, until the reader scrolls by hand
+  const open = on => { toc.classList.toggle("open", on); now.setAttribute("aria-expanded", on); };
+  function follow() {
+    toc.classList.toggle("stuck", toc.getBoundingClientRect().top <= 0 && scrollY > 0);
+    let i = held;
+    if (i < 0) {
+      i = Math.max(0, parts.findLastIndex(p => p && p.getBoundingClientRect().top < 150));
+      if (scrollY > 0 && scrollY + innerHeight >= root.scrollHeight - 4) i = links.length - 1;
+    }
+    if (i === current) return;
+    current = i;
+    links.forEach((a, k) => k === i ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+    now.querySelector("b").textContent = links[i].textContent;
+    now.querySelector("small").textContent = `${i + 1} of ${links.length}`;
+    toc.style.setProperty("--done", (i + 1) / links.length);
+  }
+  now.addEventListener("click", () => open(!toc.classList.contains("open")));
+  toc.addEventListener("click", e => {
+    const i = links.indexOf(e.target.closest("a"));
+    if (i < 0) return;
+    held = i;
+    root.classList.add("smooth");
+    open(false);
+    follow();
+  });
+  document.addEventListener("click", e => { if (!toc.contains(e.target)) open(false); });
+  addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !toc.classList.contains("open")) return;
+    open(false);
+    now.focus();
+  });
+  for (const type of ["wheel", "touchmove", "keydown", "pointerdown"])
+    addEventListener(type, () => { held = -1; root.classList.remove("smooth"); }, { passive: true });
+  addEventListener("scroll", follow, { passive: true });
+  addEventListener("resize", follow);
+  follow();
+})();
+</script>
+<!-- page-end:end -->
+
 <div id="tip" role="tooltip"></div>
 <script>
 {

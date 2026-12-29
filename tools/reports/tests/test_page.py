@@ -281,7 +281,7 @@ def test_an_image_shows_the_title_and_asks_no_other_site(data):
 
 def test_an_image_does_not_break_a_name_at_its_hyphen(data):
     data["pages"]["a.html"]["title"] = "Qwen4-35B-A3B & more"
-    assert "<h1><span>Qwen4-35B-A3B</span> &amp; more</h1>" in page.card_html("a.html", data)
+    assert '<h1><span class="nb">Qwen4-35B-A3B</span> &amp; more</h1>' in page.card_html("a.html", data)
 
 
 def test_the_images_are_current(data, cards, tmp_path):
@@ -424,3 +424,35 @@ def test_an_image_that_chrome_did_not_write_is_an_error(data, cards, tmp_path, m
     with pytest.raises(SystemExit, match="Chrome wrote no image for .*f.png"):
         page.draw_cards(data, tmp_path)
     assert (cards / "cards.json").read_text(encoding="utf-8") == before
+
+
+# ---- the pages of the standard
+
+FULL_PAGES = {"official-drivers.html", "benchmark-atlas.html", "splash192-drivers-2026-12.html", "flashnext-ngram-q8-results.html",
+              "nemochonk-vs-drivers-2026-12.html", "nemochonk-omlx-2026-12.html", "flashnext-uncensored-lora-2026-12.html",
+              "qwen4-kvark-uncensored-2026-12.html", "qwen4-rig-card.html", "qwen4-less-thinking-2026-12.html",
+              "qwen4-specialist-2026-12.html", "campaigns.html"}
+
+
+def test_the_recent_pages_have_the_whole_standard():
+    pages = page.load()["pages"]
+    assert {name for name in FULL_PAGES if pages[name]["frame"] != "full"} == set()
+
+
+def test_the_title_does_not_break_a_name_at_its_hyphen(data):
+    data["pages"]["f.html"]["headline"] = "Keep Qwen3.8-Flash-Next & more"
+    assert '<h1>Keep <span class="nb">Qwen3.8-Flash-Next</span> &amp; more</h1>' in page.render(FULL, "f.html", data, True)
+
+
+def test_the_title_of_a_mark_in_a_chart_is_not_the_title_of_the_page(data):
+    chart = FULL.replace("</main>", '<svg><circle r="3"><title>Slot c: 50</title></circle></svg></main>')
+    assert page.frame_problems(chart, "f.html", data) == []
+    assert page.frame_problems(FULL.replace("<head>", "<head><title>x</title>"), "f.html", data) != []
+
+
+def test_a_page_that_a_build_writes_has_no_fixed_date(data):
+    data["pages"]["f.html"]["built_by"] = "tools/x.py"
+    row = page.row("f.html", data["pages"]["f.html"])
+    assert "updated with every change" in row.lower() and "2026" not in row[row.index("<small>"):]
+    top = page.render(FULL, "f.html", data, True)
+    assert '<p class="pg-meta">Updated with every change, ' in top

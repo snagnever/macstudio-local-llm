@@ -1,7 +1,6 @@
 # The tests of this repository. Read by tools/reports/atlas.py. States: see STATES there.
 # room: our best percentage for the first chart. weights: a pack of catalog.weights in tools/reports/stacks.yaml. cited: a note quotes a published score, and nothing ran here.
 page:
-  title: Which benchmarks the market uses, and which ones this Mac Studio runs
   sub: '{n} public benchmarks with {scores} published scores, and the {tests} tests of this repository: what each one measures, its state, and what the models score.'
   date: '2026-12-29'
   heads:

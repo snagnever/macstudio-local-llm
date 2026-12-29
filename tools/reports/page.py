@@ -105,6 +105,11 @@ def esc(text: str) -> str:
     return html.escape(text, quote=True)
 
 
+def unbroken(title: str) -> str:
+    """A title as HTML, in which a name such as Qwen4-35B-A3B stays on one line."""
+    return re.sub(r"\S*\w-\w\S*", r'<span class="nb">\g<0></span>', esc(title))
+
+
 def js(name: str) -> str:
     """A script of this folder without its first comment, to write inside a page."""
     text = re.sub(r"^//.*\n", "", (HERE / name).read_text(encoding="utf-8"))
@@ -188,7 +193,9 @@ def frame_problems(doc: str, name: str, data: dict) -> list[str]:
         return []
     doc = re.sub(r"<!-- (stack|effort):start.*?<!-- \1:end -->\n", "", strip(doc), flags=re.S)
     masked, out, seen = mask(doc), [], set()
-    out += [f"{name}: remove <{tag}>, the frame writes it" for tag in ("title", "h1", "header") if re.search(rf"<{tag}\b", masked, re.I)]
+    # A <title> inside an SVG is the hint of a mark, not the title of the page.
+    outside = re.sub(r"<svg\b.*?</svg>", "", masked, flags=re.S | re.I)
+    out += [f"{name}: remove <{tag}>, the frame writes it" for tag in ("title", "h1", "header") if re.search(rf"<{tag}\b", outside, re.I)]
     if "</main>" not in masked:
         out.append(f"{name}: has no </main>")
     if data["pages"][name].get("toc") is not False:
@@ -210,6 +217,11 @@ def long_date(date: str) -> str:
     return f"{day.day} {day:%B} {day.year}"
 
 
+def when(p: dict) -> str:
+    """The date below the title. A page that a build writes changes with its data, so its first date says nothing."""
+    return "Updated with every change" if p.get("built_by") else long_date(p["date"])
+
+
 def full_top(p: dict, parts: list[tuple[str, str]]) -> str:
     """The site bar, the cover, the title on its plate and the contents. It opens .pg-body, which page-end closes."""
     contents = ""
@@ -220,8 +232,8 @@ def full_top(p: dict, parts: list[tuple[str, str]]) -> str:
                     f'<nav id="pg-contents" aria-label="On this page">{links}</nav></div>')
     return (site_bar(THEME_BUTTON)
             + f'\n<div class="pg-cover" aria-hidden="true">{covers.svg(p["category"], p["composition"], p["seed"], "inline")}</div>'
-            + f'\n<div class="pg-wrap pg-head"><div class="pg-plate"><h1>{esc(p["headline"])}</h1>'
-            + f'<p class="pg-meta">{long_date(p["date"])}, {CATEGORIES[p["category"]]}</p></div></div>'
+            + f'\n<div class="pg-wrap pg-head"><div class="pg-plate"><h1>{unbroken(p["headline"])}</h1>'
+            + f'<p class="pg-meta">{when(p)}, {CATEGORIES[p["category"]]}</p></div></div>'
             + f'\n<div class="pg-wrap pg-body{" has-toc" if contents else ""}">{contents}')
 
 
@@ -259,7 +271,7 @@ def row(name: str, p: dict) -> str:
     """One page in the index. href is the last attribute: the tests of older campaigns look for href="x.html">."""
     label = "<em>historical</em>" if p.get("historical") else ""
     return (f'<a class="row" data-cat="{p["category"]}" href="{name}"><img src="{cover_path(name)}" alt="" loading="lazy" width="1200" height="630">'
-            f'<span><b>{esc(p["title"])}</b> <i>{esc(p["summary"])}</i> <small>{long_date(p["date"])}, {CATEGORIES[p["category"]]}{label}</small></span></a>')
+            f'<span><b>{esc(p["title"])}</b> <i>{esc(p["summary"])}</i> <small>{when(p)}, {CATEGORIES[p["category"]]}{label}</small></span></a>')
 
 
 def index_html(data: dict) -> str:
@@ -307,10 +319,9 @@ def index_html(data: dict) -> str:
 def card_html(name: str, data: dict) -> str:
     """The page that Chrome photographs for the social image."""
     p = entry_of(name, data)
-    title = re.sub(r"\S*\w-\w\S*", r"<span>\g<0></span>", esc(p["title"]))
     return (f'<!doctype html><html lang="en"><meta charset="utf-8"><title>{esc(p["title"])}</title><style>{css("page-card.css")}</style>'
             f'<body>{covers.svg(p["category"], p["composition"], p["seed"], "light")}<div class="plate"><div class="site">{LOGO}'
-            f'Mac Studio Local LLM</div><h1>{title}</h1></div></body></html>\n')
+            f'Mac Studio Local LLM</div><h1>{unbroken(p["title"])}</h1></div></body></html>\n')
 
 
 def card_key(name: str, data: dict) -> str:

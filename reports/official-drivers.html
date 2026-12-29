@@ -2,6 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><!-- page-head:start (tools/reports/page.py) -->
+<title>Official drivers of the rig</title>
+<meta name="description" content="Which weights run in each slot, with the quantization, the engine, the size, the speed and the quality scores.">
+<meta property="og:title" content="Official drivers of the rig">
+<meta property="og:description" content="Which weights run in each slot, with the quantization, the engine, the size, the speed and the quality scores.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/official-drivers.html">
 <meta property="og:image" content="https://snagnever.github.io/macstudio-local-llm/assets/cards/official-drivers.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -12,115 +18,196 @@
 .pg-top .pg-home{display:flex;align-items:center;gap:10px;margin:0 auto 0 0;font-weight:620;text-decoration:none}
 .pg-top .pg-home svg{display:block;flex:none;width:26px;height:26px}
 .pg-top a:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
-@media(max-width:700px){.pg-top .pg-all{display:none}}</style>
+@media(max-width:700px){.pg-top .pg-all{display:none}}
+@font-face{font-family:"Schibsted Grotesk";font-weight:600 700;font-display:swap;src:url(assets/fonts/schibsted-grotesk.woff2) format("woff2")}
+:root{color-scheme:light dark;--title:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+--plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
+--ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
+--base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f66c1,#6aa8f0);
+--s1:light-dark(#2a78d6,#3987e5);--s2:light-dark(#eb6834,#d95926);--s3:light-dark(#1baf7a,#199e70);
+--good:light-dark(#0a7a0a,#4ccb57);--bad:light-dark(#b92626,#ff8080);--warn:light-dark(#8a5a00,#f0b44c);
+--good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a);--warn-bg:light-dark(#fbefd6,#3a2c10)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+html{-webkit-text-size-adjust:100%}
+@media(prefers-reduced-motion:no-preference){html.smooth{scroll-behavior:smooth}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.pg-wrap{max-width:1180px;margin:0 auto;padding:0 max(3vw,20px)}
+.pg-top .pg-all{color:var(--ink-2)}
+.pg-theme{font:inherit;font-size:14px;color:var(--ink-2);background:none;border:1px solid var(--border);border-radius:7px;padding:5px 11px;cursor:pointer}
+html:not(.js) .pg-theme{display:none}
+.pg-cover svg{display:block;width:100%;height:clamp(230px,35vw,460px)}
+.pg-head{position:relative;margin-top:-150px}
+.pg-plate{background:var(--plane);padding:30px 36px 0;margin-left:-36px;max-width:856px;min-height:152px}
+.pg-plate h1{font:700 clamp(30px,4.4vw,50px)/1.08 var(--title);letter-spacing:-.025em;margin:0;max-width:20em;text-wrap:balance}
+.pg-meta{margin:14px 0 0;font-size:15px;color:var(--ink-2)}
+@media(max-width:700px){.pg-head{margin-top:-60px}.pg-plate{padding:22px 20px 0;margin:0 24px 0 -20px;min-height:62px}}
+
+.pg-body{position:relative;margin-top:36px;padding-bottom:64px}
+.pg-toc a{display:block;color:var(--ink-2);text-decoration:none;font-size:14px;line-height:1.35}
+.pg-toc a:hover,.pg-toc a[aria-current]{color:var(--ink)}
+.pg-toc a[aria-current]{font-weight:620}
+.pg-now{display:none}
+main [id]{scroll-margin-top:28px}
+@media(min-width:1040px){
+.pg-body.has-toc{display:grid;grid-template-columns:196px minmax(0,1fr);gap:56px}
+.pg-toc{position:sticky;top:28px;align-self:start;max-height:calc(100vh - 56px);overflow-y:auto}
+.pg-toc nav{display:grid;gap:2px}
+.pg-toc a{padding:5px 0 5px 14px;border-left:2px solid var(--border)}
+.pg-toc a[aria-current]{border-left-color:var(--accent)}
+}
+@media(max-width:1039.98px){
+.pg-toc{margin-bottom:30px;border-bottom:1px solid var(--border)}
+.pg-toc a{font-size:16px;padding:11px 14px;border-left:3px solid transparent}
+.pg-toc a[aria-current]{border-left-color:var(--accent);background:var(--surface-2)}
+.js .pg-toc{--edge:calc(50% - 50vw);position:sticky;top:0;z-index:5;border:0}
+.js .pg-toc::before{content:"";position:absolute;z-index:-1;inset:0;border-bottom:1px solid var(--border);background:var(--plane)}
+.js .pg-toc.stuck::before{inset-inline:var(--edge);background:var(--cat);border-color:transparent;box-shadow:0 3px 12px rgba(0,0,0,.22)}
+.js .pg-toc::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--done,.1)*100%);background:var(--accent)}
+.js .pg-toc.stuck::after{left:var(--edge);width:calc(var(--done,.1)*100vw);background:#fff}
+.js .pg-now{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0;border:0;background:none;color:var(--ink);font:600 15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left;cursor:pointer}
+.pg-now b{font-weight:620;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-now small{margin-left:auto;font-size:13px;font-weight:400;color:var(--ink-2);white-space:nowrap}
+.pg-now i{flex:none;width:8px;height:8px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.open .pg-now i{transform:rotate(225deg) translate(-2px,-2px)}
+.stuck .pg-now,.stuck .pg-now small{color:#fff}
+.stuck .pg-now i{border-color:#fff}
+.stuck .pg-now:focus-visible{outline-color:#fff;outline-offset:-3px}
+.js .pg-toc nav{display:none;position:absolute;inset-inline:var(--edge);top:100%;padding:6px max(3vw,20px) 10px;max-height:70vh;overflow-y:auto;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 14px 30px rgba(0,0,0,.18)}
+.js .pg-toc.open nav{display:block}
+.js main [id]{scroll-margin-top:62px}
+}
+
+main h2{font-family:var(--title);font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:32em}
+main h3{font-size:17px;line-height:1.3;margin:0 0 8px}
+main p{margin:0 0 12px;max-width:68ch}
+main .lead{font-size:18px;margin:0 0 24px;color:var(--ink-2)}
+main .lead b{color:var(--ink)}
+main a{color:var(--accent)}
+main code{font:.9em ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+main section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
+main ul{margin:0;padding-left:20px}
+main li{margin-bottom:8px;max-width:68ch}
+main footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:14px;color:var(--ink-2)}
+.nb{white-space:nowrap}
+main .small{font-size:14px;color:var(--ink-2)}
+main table{border-collapse:collapse;width:100%;font-size:15px}
+main th,main td{text-align:left;padding:9px 10px;border-top:1px solid var(--border);vertical-align:top}
+main thead th{border-top:0;font-size:14px;color:var(--ink-2);font-weight:600}
+main .num td:not(:first-child),main .num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+main td small,main th small{display:block;color:var(--ink-2);font-size:13px;font-weight:400;margin-top:2px}
+main .key{background:var(--surface-2)}
+.scroll{overflow-x:auto}
+.scroll+p,.scroll+.scroll,.panel+p,.two+p,.two+.scroll{margin-top:16px}
+table.wide{min-width:620px}
+main details{margin-top:12px;font-size:14px}
+main summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
+.panel h3+p{margin-top:-4px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.note{margin:0 0 24px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:10px}
+.note li{font-size:15px}
+.mark{display:inline-block;font-weight:650;font-size:14px;border-radius:5px;padding:1px 8px;white-space:nowrap}
+.pass{color:var(--good);background:var(--good-bg)}
+.fail{color:var(--bad);background:var(--bad-bg)}
+.mark.open{color:var(--warn);background:var(--warn-bg)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i,i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
+.s1{--c:var(--s1)}
+.s2{--c:var(--s2)}
+.s3{--c:var(--s3)}
+.sb,div.bar{display:grid;grid-template-columns:var(--lab,8.5em) minmax(0,1fr) var(--val,10em);gap:12px;align-items:center;padding:8px 0;font-size:15px}
+.sb{border-top:1px solid var(--grid)}
+.sb:first-child{border-top:0}
+div.bar{--lab:11em;--val:6.5em;padding:5px 0}
+.sb .tr,.bar .tr{display:flex;gap:2px;height:20px;border-left:1px solid var(--base)}
+.sb .tr i,.bar .tr i{display:block;height:100%;min-width:1px;background:var(--c)}
+.sb .tr i:last-child,.bar .tr i:last-child{border-radius:0 4px 4px 0}
+.sb .tr i:hover,.bar:hover .tr i{filter:brightness(1.12)}
+.sb b,.bar b{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+.sb small{display:block;color:var(--ink-2);font-size:13px}
+.grp{font-weight:600;font-size:14px;color:var(--ink-2);margin:12px 0 2px}
+.grp:first-child{margin-top:0}
+main svg{display:block;width:100%;height:auto;overflow:visible}
+main svg text{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink-2)}
+main svg text.v{fill:var(--ink);font-weight:600}
+main svg .g{stroke:var(--grid);stroke-width:1}
+main svg .ax{stroke:var(--base);stroke-width:1}
+main svg .bar{fill:var(--c)}
+main svg .dot{fill:var(--c);stroke:var(--surface);stroke-width:1.5}
+main svg .med{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+main svg .h{paint-order:stroke;stroke:var(--surface);stroke-width:5px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--plane);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:6px;max-width:260px;display:none}
+main .model-effort{margin-block:0 24px}
+#model-stack{max-width:none}
+@media(max-width:700px){
+.two{grid-template-columns:1fr}
+main table{font-size:14px}
+main th,main td{padding:8px 6px}
+.panel{padding:14px 12px}
+.mark{white-space:normal}
+.sb,div.bar{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+.sb .tr,.bar .tr{grid-column:1/-1;grid-row:2}
+.sb .v,.bar b{text-align:right}
+}</style>
+<script>document.documentElement.classList.add("js");try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <!-- page-head:end -->
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Official drivers: the models this Mac Studio serves</title>
-<meta name="description" content="Which weights run in each slot of the official drivers, with revision, quantization, engine, size, speed and quality scores.">
-<meta property="og:title" content="Official drivers: the models this Mac Studio serves">
-<meta property="og:description" content="Which weights run in each slot of the official drivers, with revision, quantization, engine, size, speed and quality scores.">
-<meta property="og:type" content="article">
-<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/official-drivers.html">
 <!-- Generated by tools/reports/drivers.py from the drivers block of tools/reports/stacks.yaml. Do not edit by hand. -->
 <style>
 :root{
-  color-scheme: light;
-  --plane:#f9f9f7; --surface:#fcfcfb; --surface-2:#f3f2ee;
-  --ink:#0b0b0b; --ink-2:#52514e; --muted:#6b6a65;
-  --grid:#e1e0d9; --baseline:#c3c2b7; --border:rgba(11,11,11,0.10);
-  --accent:#2a78d6; --accent-soft:rgba(42,120,214,0.16);
-  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#7c5cd6;
-  --k0:#76746d; --k:var(--k0);
-  --good:#0aac23; --warn:#fbb315; --crit:#dc3c3d; --crit-ink:#b3261e; --warn-ink:#7a5200;
-  --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --k0:light-dark(#76746d,#c3c2b7); --k:var(--k0);
+  --s4:light-dark(#eda100,#c98500); --s6:light-dark(#7c5cd6,#9277e6); --crit:#dc3c3d; --caution:#fbb315;
+  --accent-soft:light-dark(rgba(42,120,214,0.16),rgba(57,135,229,0.22));
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    color-scheme: dark;
-    --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
-    --ink:#ffffff; --ink-2:#c3c2b7; --muted:#9a988f;
-    --grid:#2c2c2a; --baseline:#383835; --border:rgba(255,255,255,0.10);
-    --accent:#3987e5; --accent-soft:rgba(57,135,229,0.22);
-    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#9277e6;
-    --k0:#c3c2b7; --crit-ink:#f39a9a; --warn-ink:#f1c45b;
-  }
-}
-:root[data-theme="dark"]{
-  color-scheme: dark;
-  --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
-  --ink:#ffffff; --ink-2:#c3c2b7; --muted:#9a988f;
-  --grid:#2c2c2a; --baseline:#383835; --border:rgba(255,255,255,0.10);
-  --accent:#3987e5; --accent-soft:rgba(57,135,229,0.22);
-  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#9277e6;
-  --k0:#c3c2b7; --crit-ink:#f39a9a; --warn-ink:#f1c45b;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-html,body{margin:0}
-body{background:var(--plane); color:var(--ink); font-family:var(--sans); line-height:1.5; -webkit-font-smoothing:antialiased}
-a{color:var(--accent)}
-code{font-family:var(--mono); font-size:0.88em; background:var(--surface-2); padding:1px 5px; border-radius:4px; overflow-wrap:anywhere}
-.wrap{max-width:1120px; margin:0 auto; padding:32px 16px 64px}
-header.top{display:flex; gap:20px; align-items:flex-start; justify-content:space-between}
-header.top>div{min-width:0}
-h1{font-size:2rem; line-height:1.15; letter-spacing:-0.025em; margin:0; text-wrap:balance; max-width:22ch}
-.sub{color:var(--ink-2); max-width:62ch; margin:10px 0 0; font-size:1.02rem}
-.eyebrow{font-family:var(--mono); font-size:0.72rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); margin:0 0 8px}
-button.theme{flex:none; font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); background:var(--surface); border:1px solid var(--border); border-radius:7px; padding:7px 12px; cursor:pointer}
-button.theme:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:4px}
-.wrap .model-effort{font-size:0.86rem; color:var(--ink-2); max-width:none; margin:18px 0 0; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:0 8px 8px 0}
-
-nav.toc{position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:2px 4px; margin:18px -8px 0; padding:8px; background:color-mix(in srgb,var(--plane) 88%,transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-bottom:1px solid var(--border)}
-nav.toc a{font-size:0.82rem; color:var(--ink-2); text-decoration:none; padding:4px 11px; border-radius:999px}
-nav.toc a:hover{background:var(--surface-2); color:var(--ink)}
-
-section.block{margin-top:44px; scroll-margin-top:56px}
-h2.sec{font-size:1.4rem; margin:0 0 6px; letter-spacing:-0.02em; text-wrap:balance}
-.block h3{font-size:1.02rem; margin:30px 0 10px; letter-spacing:-0.01em; scroll-margin-top:56px; padding-top:14px; border-top:1px solid var(--border)}
-.block h4{font-size:0.86rem; margin:16px 0 6px}
-.jump{margin:0; font-size:0.82rem; color:var(--muted)}
-.jump a{color:var(--ink-2)}
-.s-note{color:var(--ink-2); font-size:0.9rem; margin:0 0 12px; max-width:86ch}
+main h3{margin:30px 0 10px; padding-top:14px; border-top:1px solid var(--border)}
+main h2+h3{border-top:0; padding-top:0; margin-top:16px}
+main h4{font-size:0.95rem; margin:18px 0 6px}
+main h4.run{font-size:1rem; margin:26px 0 6px; padding-top:16px; border-top:1px solid var(--border)}
+.jump{font-size:0.9rem; color:var(--ink-2)}
+.s-note{font-size:0.94rem; color:var(--ink-2)}
 .s-note b{color:var(--ink)}
-.foot-note{color:var(--muted); font-size:0.8rem; margin:10px 0 0; max-width:86ch}
-.foot-note.lead{margin:10px 0}
+.foot-note{color:var(--ink-2); font-size:0.86rem; margin:10px 0 0}
+main .foot-note.lead{font-size:0.94rem; margin:10px 0}
 ul.legend.sides{flex-direction:column; gap:6px; margin:10px 0 4px}
-td.num small{display:block; font-family:var(--sans); font-size:0.74rem; color:var(--muted); font-weight:400}
-.block h4.run{font-size:0.95rem; margin:26px 0 6px; padding-top:16px; border-top:1px solid var(--border)}
-footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
 
 .k0{--k:var(--k0)} .k1{--k:var(--s1)} .k2{--k:var(--s2)} .k3{--k:var(--s3)} .kr{--k:var(--k0)}
 .slot{display:inline-flex; align-items:center; gap:6px; font-size:0.8rem; font-weight:500; color:var(--ink); white-space:nowrap}
 .slot i{flex:none; width:10px; height:10px; border-radius:3px; background:var(--k)}
 .slot.kr i{background:none; border:2px solid var(--k); border-radius:50%}
 .slot b{font-family:var(--mono); font-weight:600}
-.slot small{font-weight:400; color:var(--muted); font-size:1em}
+.slot small{font-weight:400; color:var(--ink-2); font-size:1em}
 .chip{font-family:var(--mono); font-size:0.7rem; background:var(--surface); border:1px solid var(--border); border-radius:999px; padding:2px 9px; color:var(--ink); white-space:nowrap}
 .chip.daily{background:var(--ink); color:var(--plane); border-color:var(--ink)}
 .chip.daily::before{content:"\2605  "}
-.chip.unsafe{border-color:var(--crit); color:var(--crit-ink)}
+.chip.unsafe{border-color:var(--crit); color:var(--bad)}
 .chip.unsafe::before{content:"\26A0\FE0E  "}
-.chip.away{border-color:var(--warn); color:var(--warn-ink)}
+.chip.away{border-color:var(--caution); color:var(--warn)}
 .chip.away::before{content:"\25CB  "}
-.na{color:var(--muted); font-style:italic; font-family:var(--sans)}
+.na{color:var(--ink-2); font-style:italic}
 
 .matrix{display:grid; grid-template-columns:minmax(110px,0.62fr) repeat(var(--cols),minmax(0,1fr)); gap:8px; margin-top:14px}
-.m-head{padding:2px 2px 4px; font-size:0.78rem; color:var(--ink-2)}
+.m-head{padding:2px 2px 4px; font-size:0.82rem; color:var(--ink-2)}
+.m-head .slot{white-space:normal}
 .m-head p{margin:5px 0 0; line-height:1.35}
 .m-driver{padding:8px 2px; font-weight:600; font-size:0.92rem; line-height:1.25; overflow-wrap:anywhere}
 .m-driver a{color:inherit; text-decoration:none}
 .m-driver a:hover{text-decoration:underline}
-.m-driver small{display:block; margin-top:4px; font-weight:400; font-size:0.76rem; color:var(--muted)}
-.cell{display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-width:0; padding:10px 11px; background:var(--surface); border:1px solid var(--border); border-top:3px solid var(--k); border-radius:8px; font-size:0.78rem; color:var(--ink-2); line-height:1.35}
+.m-driver small{display:block; margin-top:4px; font-weight:400; font-size:0.82rem; color:var(--ink-2)}
+.cell{display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-width:0; padding:10px 11px; background:var(--surface); border:1px solid var(--border); border-top:3px solid var(--k); border-radius:8px; font-size:0.82rem; color:var(--ink-2); line-height:1.35}
 .cell>.slot{display:none}
 .cell-name{font-weight:600; font-size:0.88rem; line-height:1.25; color:var(--ink); text-decoration:none}
 .cell-name:hover{text-decoration:underline}
-.cell .meta{color:var(--muted); font-size:0.74rem}
-.cell.empty,.card.empty{background:repeating-linear-gradient(135deg,transparent 0 7px,var(--surface-2) 7px 8.5px); border-style:dashed; border-color:var(--baseline)}
+.cell .meta{color:var(--ink-2); font-size:0.82rem}
+.cell.empty,.card.empty{background:repeating-linear-gradient(135deg,transparent 0 7px,var(--surface-2) 7px 8.5px); border-style:dashed; border-color:var(--base)}
 .cell.empty{border-top-width:1px}
-.cell.empty>b{font-family:var(--mono); font-size:0.68rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted)}
+.cell.empty>b{font-family:var(--mono); font-size:0.82rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-2)}
 .cell.empty a{color:inherit; text-decoration:none}
 .cell.m-rollback{grid-column:2/-1; flex-direction:row; flex-wrap:wrap; align-items:center; gap:4px 14px; border-top-width:1px; border-left:3px solid var(--k)}
 .cell.m-rollback>.slot{display:inline-flex}
@@ -128,37 +215,38 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
 .common{margin:0 0 10px; padding:12px 14px; background:var(--surface-2); border-radius:8px}
 .common>b{font-size:0.8rem}
 .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr)); gap:10px}
-.card{min-width:0; padding:12px 14px; background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--k); border-radius:8px; scroll-margin-top:56px}
+.card{min-width:0; padding:12px 14px; background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--k); border-radius:8px}
 .card.empty{border-left-style:solid; border-left-color:var(--k)}
 .card-top{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px}
-.card h4{margin:0; font-size:0.95rem}
+.card h4{margin:0}
 .card .gap{margin:8px 0 0; font-size:0.86rem; color:var(--ink-2)}
-dl.kv{display:grid; grid-template-columns:max-content minmax(0,1fr); gap:5px 14px; margin:10px 0 0; font-size:0.84rem}
-dl.kv dt{color:var(--muted); font-size:0.76rem; padding-top:2px}
+dl.kv{display:grid; grid-template-columns:max-content minmax(0,1fr); gap:5px 14px; margin:10px 0 0; font-size:0.88rem}
+dl.kv dt{color:var(--ink-2)}
 dl.kv dd{margin:0; min-width:0; overflow-wrap:anywhere}
-.note{margin:10px 0 0; padding:7px 10px; background:var(--surface-2); border-radius:6px; font-size:0.82rem; color:var(--ink-2)}
+.card .note{margin:10px 0 0; border:0; padding:7px 10px; background:var(--surface-2); border-radius:6px; font-size:0.82rem; color:var(--ink-2)}
 .card.empty .note{background:var(--surface)}
 
 .tbl-scroll{overflow-x:auto; margin-top:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface)}
-table{border-collapse:collapse; width:100%; min-width:660px; font-size:0.84rem}
-td.txt{min-width:32ch}
-th,td{padding:7px 11px; text-align:left; vertical-align:top; line-height:1.4}
-thead th{font-size:0.72rem; letter-spacing:0.03em; color:var(--muted); font-weight:500; border-bottom:1px solid var(--border); vertical-align:bottom}
-thead th small{display:block; margin-top:3px; font-size:1em; letter-spacing:0; white-space:normal; min-width:14ch}
-tbody tr+tr td,tbody tr+tr th{border-top:1px solid var(--border)}
-.num{text-align:right; font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:nowrap}
-thead th.num{font-family:var(--sans); white-space:normal}
+.tbl-scroll+p{margin-top:12px}
+.tbl-scroll table{min-width:660px; font-size:0.88rem}
+.tbl-scroll thead th{font-size:0.82rem; vertical-align:bottom}
+.tbl-scroll thead th small{min-width:14ch}
+.tbl-scroll tbody tr:first-child>*{border-top-color:var(--base)}
+td.txt{min-width:23ch}
+main td.num,main th.num{text-align:right; font-variant-numeric:tabular-nums}
+td.num{white-space:nowrap}
 tr.grp th{background:var(--surface-2); font-size:0.84rem; font-weight:600; color:var(--ink)}
 tr.grp th .slot{margin-right:10px}
 tr.old td{color:var(--ink-2)}
 tr.part td{color:var(--ink-2); font-size:0.92em}
 tr.part td.txt{padding-left:26px}
 td.src{white-space:nowrap}
-td.src a{display:inline-block; min-width:1.8em; margin-right:2px; padding:1px 5px; text-align:center; font-family:var(--mono); font-size:0.74rem; text-decoration:none; background:var(--surface-2); border:1px solid var(--border); border-radius:5px}
+td.src a{display:inline-block; min-width:1.8em; margin-right:2px; padding:1px 5px; text-align:center; font-family:var(--mono); font-size:0.82rem; text-decoration:none; background:var(--surface-2); border:1px solid var(--border); border-radius:5px}
 td.src a:hover{border-color:var(--accent)}
 .links,.sources{margin:8px 0 0; padding-left:22px; color:var(--ink-2); font-size:0.86rem; display:grid; gap:6px}
 .links li,.sources li{min-width:0; overflow-wrap:anywhere}
-.sources{font-size:0.8rem}
+main .sources{font-size:0.82rem}
+main .links li,main .sources li{margin:0; max-width:none}
 .charts+.legend,.legend+.charts{margin-top:12px}
 @media (max-width:860px){
   .matrix{grid-template-columns:1fr}
@@ -166,20 +254,18 @@ td.src a:hover{border-color:var(--accent)}
   .m-driver{margin-top:12px; padding-bottom:0}
   .cell>.slot{display:inline-flex}
   .cell.m-rollback{grid-column:auto}
-  h1{font-size:1.6rem}
 }
-@media print{nav.toc{position:static} button.theme{display:none}}
 figure.chart{margin:0; padding:12px 14px 14px; background:var(--surface); border:1px solid var(--border); border-radius:10px; min-width:0}
 figure.chart figcaption{font-size:0.82rem; font-weight:600; margin:0 0 10px; line-height:1.3}
-figure.chart figcaption small{display:block; font-weight:400; color:var(--muted); font-size:0.76rem; margin-top:2px}
+figure.chart figcaption small{display:block; font-weight:400; color:var(--ink-2); font-size:0.82rem; margin-top:2px}
 .charts{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:10px}
-.bars{display:grid; grid-template-columns:max-content minmax(70px,1fr) fit-content(30ch); gap:7px 10px; align-items:center; font-size:0.78rem}
+.bars{display:grid; grid-template-columns:max-content minmax(70px,1fr) fit-content(30ch); gap:7px 10px; align-items:center; font-size:0.82rem}
 .brow,.baxis{display:contents}
 .bgroup{grid-column:1/-1; margin-top:6px; font-weight:600; color:var(--ink)}
 .bgroup:first-child{margin-top:0}
-.bgroup small{font-weight:400; color:var(--muted); margin-left:6px}
+.bgroup small{font-weight:400; color:var(--ink-2); margin-left:6px}
 .blabel{display:inline-flex; align-items:center; justify-content:flex-end; gap:6px; color:var(--ink-2); font-family:var(--mono); white-space:nowrap}
-.btrack{position:relative; display:flex; gap:2px; height:14px; border-left:1px solid var(--baseline)}
+.btrack{position:relative; display:flex; gap:2px; height:14px; border-left:1px solid var(--base)}
 .meter .btrack{background:var(--surface-2); border-radius:0 4px 4px 0}
 .btrack i.seg{background:var(--k); min-width:1px}
 .btrack i.seg:last-of-type{border-radius:0 4px 4px 0}
@@ -190,25 +276,26 @@ figure.chart figcaption small{display:block; font-weight:400; color:var(--muted)
 .btrack i.whisk{position:absolute; top:6px; height:2px; background:var(--k)}
 .btrack i.dot{position:absolute; top:1px; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:var(--k); border:2px solid var(--surface)}
 .plot .btrack{border-left:0}
-.bvalue{font-family:var(--mono); font-variant-numeric:tabular-nums; color:var(--ink); line-height:1.3}
-.bvalue.na{font-family:var(--sans)}
-.bscale{position:relative; height:1.1em; font-family:var(--mono); font-size:0.7rem; color:var(--muted)}
+.bvalue{font-variant-numeric:tabular-nums; color:var(--ink); line-height:1.3}
+.bscale{position:relative; height:1.1em; font-family:var(--mono); font-size:0.7rem; color:var(--ink-2)}
 .bscale span{position:absolute; top:0; transform:translateX(-50%); white-space:nowrap}
 .bscale span:first-child{transform:none}
 .bscale span.end{transform:translateX(-100%)}
-.bscale span.mark{color:var(--ink-2); font-weight:600}
+.bscale span.at-ref{color:var(--ink-2); font-weight:600}
 svg.lines{display:block; width:100%; height:auto; overflow:visible}
-svg.lines text{font-family:var(--mono); font-size:10px; fill:var(--muted)}
+svg.lines text{font-family:var(--mono); font-size:10px; fill:var(--ink-2)}
 svg.lines .grid{stroke:var(--grid); stroke-width:1}
-svg.lines .base{stroke:var(--baseline); stroke-width:1}
+svg.lines .base{stroke:var(--base); stroke-width:1}
 svg.lines path.ln{fill:none; stroke:var(--k); stroke-width:2; stroke-linejoin:round; stroke-linecap:round}
 svg.lines .old{opacity:0.6}
 svg.lines path.ln.old{stroke-dasharray:5 4}
 svg.lines .mk{fill:var(--k); stroke:var(--surface); stroke-width:2}
 svg.lines .mk.hollow{fill:var(--surface); stroke:var(--k)}
 svg.lines .hit{fill:transparent; stroke:none}
-ul.legend{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px 18px; font-size:0.78rem; color:var(--ink-2)}
-ul.legend li{display:inline-flex; align-items:center; gap:7px; min-width:0}
+ul.legend{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px 18px; font-size:0.82rem; color:var(--ink-2)}
+ul.legend li{display:inline-flex; align-items:center; gap:7px; margin:0; max-width:none}
+ul.legend li>span:not(.slot){display:inline}
+ul.legend .slot{flex:none}
 ul.legend svg{flex:none; width:30px; height:12px}
 @media (max-width:560px){
   .bars{grid-template-columns:1fr max-content; grid-auto-flow:row dense; gap:3px 10px}
@@ -221,25 +308,20 @@ ul.legend svg{flex:none; width:30px; height:12px}
 </style>
 </head>
 <body><!-- page-top:start (tools/reports/page.py) -->
-<div class="pg-top"><div class="pg-wrap"><a class="pg-home" href="index.html"><svg viewBox="5 17 118 118" aria-hidden="true"><path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/><path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>Mac Studio Local LLM</a><a class="pg-all" href="index.html">All reports</a></div></div>
+<div class="pg-top"><div class="pg-wrap"><a class="pg-home" href="index.html"><svg viewBox="5 17 118 118" aria-hidden="true"><path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/><path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>Mac Studio Local LLM</a><a class="pg-all" href="index.html">All reports</a><button class="pg-theme" type="button">Dark theme</button></div></div>
+<div class="pg-cover" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" preserveAspectRatio="xMidYMid slice"><path d="M0 0H1200V630H0z" style="fill:light-dark(#f6ecd2,#241a08)"/><g fill="none"><path d="M1.7812 9.2647H1200M1.7812 27.794H1200M1.7812 46.324H1200M1.7812 64.853H1200M1.7812 83.382H1200M1.7812 101.91H1200M1.7812 120.44H1200M1.7812 138.97H1200M1.7812 157.5H1200M1.7812 176.03H1200M1.7812 194.56H1200M1.7812 213.09H1200M1.7812 231.62H1200M1.7812 250.15H1200M1.7812 268.68H1200M1.7812 287.21H1200M1.7812 305.74H1200M1.7812 324.26H1200M1.7812 342.79H1200M1.7812 361.32H1200M1.7812 379.85H1200M1.7812 398.38H1200M1.7812 416.91H1200M1.7812 435.44H1200M1.7812 453.97H1200M1.7812 472.5H1200M1.7812 491.03H1200M1.7812 509.56H1200M1.7812 528.09H1200M1.7812 546.62H1200M1.7812 565.15H1200M1.7812 583.68H1200M1.7812 602.21H1200M1.7812 620.74H1200" stroke-width="1.6" stroke-dasharray="5.8125 3.5625" style="stroke:light-dark(#a8650a,#dc9a34)"/><g transform="scale(0.1875)" stroke-width="31"><path d="M25 0m100 706v71m0 27v71m0 325v70m0 29v70m0 29v70m50-1250v58m0 41v58m0 331v71m0 27v71m0 28v71m0 226v70m0 29v70m0 29v70m50-1250v58m0 41v58m0 232v71m0 28v71m0 27v71m0 28v71m0 226v70m0 29v70m0 29v70m0 930v47m0 446v49m50-2821v58m0 41v58m0 41v58m0 232v71m0 28v71m0 27v71m0 28v71m0 226v70m0 29v70m0 29v70m0 930v47m0 446v49m0 50v49m50-2821v58m0 41v58m0 232v71m0 28v71m0 27v71m0 28v71m0 226v70m0 29v70m0 29v70m0 930v47m0 446v49m50-2722v58m0 430v71m0 27v71m0 28v71m0 226v70m0 29v70m0 29v70m50-762v71m0 27v71m0 424v70m200 1508v76m0 23v76m50-2838v67m0 31v67m0 328v68m0 31v68m0 327v69m0 30v69m0 29v69m0 1311v76m0 23v76m0 23v76m50-2937v67m0 32v67m0 31v67m0 328v68m0 31v68m0 31v68m0 228v69m0 30v69m0 29v69m0 928v52m0 331v76m0 23v76m0 23v76m0 23v76m50-3036v67m0 32v67m0 31v67m0 229v68m0 31v68m0 31v68m0 31v68m0 228v69m0 30v69m0 29v69m0 829v52m0 47v52m0 331v76m0 23v76m0 23v76m0 23v76m50-3036v67m0 32v67m0 31v67m0 229v68m0 31v68m0 31v68m0 31v68m0 228v69m0 30v69m0 29v69m0 829v52m0 47v52m0 331v76m0 23v76m0 23v76m0 23v76m50-3036v67m0 32v67m0 31v67m0 328v68m0 31v68m0 31v68m0 228v69m0 30v69m0 29v69m0 928v52m0 331v76m0 23v76m0 23v76m0 23v76m50-2937v67m0 31v67m0 328v68m0 31v68m0 327v69m0 30v69m0 29v69m0 1311v76m0 23v76m0 23v76m50-175v76m0 23v76m250-763v66m0 33v66m0 429v65m0 34v65m50-2824v49m0 442v55m0 43v55m0 441v52m0 929v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-2824v49m0 49v49m0 344v55m0 43v55m0 441v52m0 929v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-2824v49m0 442v55m0 43v55m0 441v52m0 929v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-2235v55m0 441v52m0 929v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-659v66m0 429v65m250-1647v67m0 1512v71m0 28v71m50-2832v58m0 41v58m0 827v67m0 32v67m0 31v67m0 332v61m0 38v61m0 437v53m0 333v71m0 28v71m0 28v71m50-2832v58m0 41v58m0 341v50m0 49v50m0 337v67m0 32v67m0 31v67m0 332v61m0 38v61m0 338v53m0 46v53m0 333v71m0 28v71m0 28v71m50-2931v58m0 41v58m0 41v58m0 341v50m0 49v50m0 337v67m0 32v67m0 31v67m0 332v61m0 38v61m0 338v53m0 46v53m0 333v71m0 28v71m0 28v71m50-2832v58m0 41v58m0 341v50m0 49v50m0 337v67m0 32v67m0 31v67m0 332v61m0 38v61m0 338v53m0 46v53m0 333v71m0 28v71m0 28v71m50-2832v58m0 926v67m0 32v67m0 31v67m0 332v61m0 38v61m0 823v71m0 28v71m0 28v71m50-170v71m200-1653v72m0 1015v72m0 423v71m50-2736v64m0 920v72m0 27v72m0 27v72m0 325v69m0 30v69m0 324v72m0 27v72m0 27v72m0 225v71m0 28v71m0 28v71m50-2934v64m0 35v64m0 35v64m0 336v55m0 43v55m0 332v72m0 27v72m0 27v72m0 226v69m0 30v69m0 30v69m0 324v72m0 27v72m0 27v72m0 225v71m0 28v71m0 28v71m50-2934v64m0 35v64m0 35v64m0 336v55m0 43v55m0 332v72m0 27v72m0 27v72m0 226v69m0 30v69m0 30v69m0 29v69m0 128v72m0 26v72m0 27v72m0 27v72m0 225v71m0 28v71m0 28v71m50-2934v64m0 35v64m0 35v64m0 336v55m0 43v55m0 332v72m0 27v72m0 27v72m0 226v69m0 30v69m0 30v69m0 29v69m0 128v72m0 26v72m0 27v72m0 27v72m0 225v71m0 28v71m0 28v71m50-2934v64m0 35v64m0 35v64m0 336v55m0 43v55m0 332v72m0 27v72m0 27v72m0 226v69m0 30v69m0 30v69m0 324v72m0 27v72m0 27v72m0 225v71m0 28v71m0 28v71m50-2835v64m0 920v72m0 27v72m0 27v72m0 325v69m0 30v69m0 324v72m0 27v72m0 27v72m0 225v71m0 28v71m0 28v71m50-1752v72m0 1015v72m0 423v71m200-666v75m0 24v75m50-1748v60m0 39v60m0 333v65m0 34v65m0 33v65m0 331v65m0 34v65m0 325v75m0 24v75m0 23v75m0 329v59m50-2726v56m0 43v56m0 337v60m0 39v60m0 333v65m0 34v65m0 33v65m0 331v65m0 34v65m0 226v75m0 24v75m0 24v75m0 23v75m0 329v59m0 40v59m50-2825v56m0 43v56m0 337v60m0 39v60m0 333v65m0 34v65m0 33v65m0 232v65m0 34v65m0 34v65m0 226v75m0 24v75m0 24v75m0 23v75m0 230v59m0 40v59m0 40v59m50-2825v56m0 43v56m0 337v60m0 39v60m0 333v65m0 34v65m0 33v65m0 232v65m0 34v65m0 34v65m0 226v75m0 24v75m0 24v75m0 23v75m0 329v59m0 40v59m50-2825v56m0 436v60m0 39v60m0 333v65m0 34v65m0 33v65m0 331v65m0 34v65m0 325v75m0 24v75m0 23v75m0 329v59m0 40v59m50-1742v65m0 429v65m0 424v75m0 24v75m0 23v75m50-173v75m150-2250v77m50-176v77m0 22v77m0 21v77m0 1411v66m0 33v66m0 328v69m0 30v69m0 424v70m0 29v70m50-2939v77m0 22v77m0 21v77m0 22v77m0 822v59m0 431v66m0 33v66m0 328v69m0 30v69m0 30v69m0 226v70m0 29v70m0 29v70m50-2939v77m0 22v77m0 21v77m0 22v77m0 723v59m0 40v59m0 39v59m0 234v66m0 33v66m0 33v66m0 328v69m0 30v69m0 30v69m0 226v70m0 29v70m0 29v70m50-2939v77m0 22v77m0 21v77m0 22v77m0 723v59m0 40v59m0 39v59m0 234v66m0 33v66m0 33v66m0 328v69m0 30v69m0 30v69m0 226v70m0 29v70m0 29v70m50-2939v77m0 22v77m0 21v77m0 22v77m0 723v59m0 40v59m0 39v59m0 234v66m0 33v66m0 33v66m0 328v69m0 30v69m0 30v69m0 226v70m0 29v70m0 29v70m50-2939v77m0 22v77m0 21v77m0 921v59m0 431v66m0 33v66m0 328v69m0 30v69m0 30v69m0 226v70m0 29v70m0 29v70m50-2939v77m0 22v77m0 21v77m0 2003v69m0 424v70m200-2739v73m50-172v73m0 26v73m0 25v73m0 921v63m0 432v61m0 1024v64m50-2835v73m0 26v73m0 25v73m0 822v63m0 36v63m0 35v63m0 334v61m0 38v61m0 826v64m0 35v64m0 35v64m50-2934v73m0 26v73m0 25v73m0 26v73m0 236v48m0 51v48m0 340v63m0 36v63m0 35v63m0 334v61m0 38v61m0 826v64m0 35v64m0 35v64m50-2934v73m0 26v73m0 25v73m0 26v73m0 236v48m0 51v48m0 340v63m0 36v63m0 35v63m0 334v61m0 38v61m0 826v64m0 35v64m0 35v64m50-2934v73m0 26v73m0 25v73m0 822v63m0 36v63m0 35v63m0 334v61m0 38v61m0 826v64m0 35v64m0 35v64m50-2934v73m0 26v73m0 25v73m0 921v63m0 432v61m0 1024v64m50-2736v73m200-74v75m0 23v75m50-272v75m0 24v75m0 23v75m0 1906v66m0 33v66m0 429v65m0 34v65m50-2936v75m0 24v75m0 23v75m0 24v75m0 334v48m0 939v51m0 48v51m0 336v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-2936v75m0 24v75m0 23v75m0 24v75m0 235v48m0 51v48m0 939v51m0 48v51m0 336v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-2936v75m0 24v75m0 23v75m0 24v75m0 235v48m0 51v48m0 939v51m0 48v51m0 336v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-2936v75m0 24v75m0 23v75m0 1906v66m0 33v66m0 33v66m0 231v65m0 34v65m0 34v65m50-2936v75m0 24v75m0 23v75m0 2005v66m0 429v65m50-2738v75m200-73v71m0 27v71m0 323v75m0 23v75m50-764v71m0 28v71m0 27v71m0 224v75m0 24v75m0 23v75m0 24v75m0 228v62m0 37v62m0 37v62m0 1421v61m0 38v61m50-2932v71m0 28v71m0 27v71m0 224v75m0 24v75m0 23v75m0 24v75m0 228v62m0 37v62m0 37v62m0 932v50m0 340v61m0 38v61m0 38v61m50-2932v71m0 28v71m0 27v71m0 224v75m0 24v75m0 23v75m0 24v75m0 228v62m0 37v62m0 37v62m0 833v50m0 49v50m0 340v61m0 38v61m0 38v61m50-2932v71m0 28v71m0 27v71m0 224v75m0 24v75m0 23v75m0 24v75m0 228v62m0 37v62m0 37v62m0 932v50m0 340v61m0 38v61m0 38v61m50-2932v71m0 28v71m0 27v71m0 224v75m0 24v75m0 23v75m0 24v75m0 327v62m0 1520v61m50-2734v71m0 421v75m0 23v75m200 915v73m0 418v78m0 21v78m50-668v73m0 26v73m0 319v78m0 21v78m0 21v78m50-1846v56m0 43v56m0 437v58m0 330v73m0 26v73m0 26v73m0 25v73m0 123v78m0 20v78m0 21v78m0 21v78m0 328v57m0 42v57m50-2330v56m0 43v56m0 338v58m0 41v58m0 41v58m0 231v73m0 26v73m0 26v73m0 25v73m0 123v78m0 20v78m0 21v78m0 21v78m0 328v57m0 42v57m50-2330v56m0 43v56m0 338v58m0 41v58m0 41v58m0 231v73m0 26v73m0 26v73m0 25v73m0 123v78m0 20v78m0 21v78m0 21v78m0 328v57m0 42v57m50-2330v56m0 43v56m0 437v58m0 330v73m0 26v73m0 26v73m0 25v73m0 123v78m0 20v78m0 21v78m0 21v78m0 328v57m0 42v57m50-1251v73m0 26v73m0 319v78m0 21v78m0 21v78m50-767v73m0 418v78m0 21v78m200-1757v77m0 22v77m0 318v77m0 22v77m0 21v77m50-867v77m0 22v77m0 22v77m0 21v77m0 220v77m0 22v77m0 21v77m0 921v59m0 436v57m50-2340v77m0 22v77m0 22v77m0 21v77m0 220v77m0 22v77m0 21v77m0 331v52m0 47v52m0 340v59m0 40v59m0 436v57m0 42v57m50-2439v77m0 22v77m0 22v77m0 21v77m0 121v77m0 22v77m0 22v77m0 21v77m0 22v77m0 232v52m0 47v52m0 340v59m0 40v59m0 39v59m0 338v57m0 42v57m50-2439v77m0 22v77m0 22v77m0 21v77m0 121v77m0 22v77m0 22v77m0 21v77m0 331v52m0 47v52m0 340v59m0 40v59m0 436v57m0 42v57m50-2439v77m0 22v77m0 22v77m0 21v77m0 220v77m0 22v77m0 21v77m0 822v59m0 40v59m0 436v57m50-2241v77m0 22v77m0 21v77m0 220v77m0 22v77m0 21v77m50-768v77m0 22v77m0 417v77" style="stroke:light-dark(#a8650a,#dc9a34)"/><path d="M25 0m50 1787v82m0 17v82m50-280v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m50-181v82m0 17v82m100-183v86m0 13v86m50-284v86m0 13v86m0 13v86m0 13v86m50-383v86m0 13v86m0 13v86m0 13v86m0 1202v80m50-1665v86m0 13v86m0 13v86m0 13v86m0 1202v80m50-1763v86m0 12v86m0 13v86m0 13v86m0 13v86m0 1202v80m50-1763v86m0 12v86m0 13v86m0 13v86m0 13v86m0 1202v80m50-1665v86m0 13v86m0 13v86m0 13v86m0 1202v80m50-1665v86m0 13v86m0 13v86m0 13v86m0 1202v80m50-1665v86m0 13v86m0 13v86m0 13v86m50-284v86m0 13v86m100-184v85m0 14v85m50-283v85m0 14v85m0 14v85m0 13v85m50-381v85m0 14v85m0 14v85m0 13v85m50-381v85m0 14v85m0 14v85m0 13v85m50-381v85m0 14v85m0 14v85m0 13v85m50-381v85m0 14v85m0 14v85m0 13v85m50-381v85m0 14v85m0 14v85m0 13v85m50-381v85m0 14v85m0 14v85m0 13v85m50-381v85m0 14v85m0 14v85m1750-1269v81m0 18v81m50-279v81m0 18v81m0 18v81m0 17v81m50-377v81m0 18v81m0 18v81m0 17v81m50-377v81m0 18v81m0 18v81m0 17v81m50-377v81m0 18v81m0 18v81m0 17v81m50-377v81m0 18v81m0 18v81m0 17v81m50-377v81m0 18v81m0 18v81m0 17v81m50-278v81m0 18v81m0 17v81m50-278v81m0 18v81m100 1498v84m50-183v84m0 15v84m0 15v84m50-380v84m0 14v84m0 15v84m0 15v84m50-380v84m0 14v84m0 15v84m0 15v84m0 15v84m50-479v84m0 14v84m0 15v84m0 15v84m0 15v84m50-479v84m0 14v84m0 15v84m0 15v84m0 15v84m50-479v84m0 14v84m0 15v84m0 15v84m0 15v84m50-479v84m0 14v84m0 15v84m0 15v84m50-282v84m0 15v84m0 15v84m50-183v84m100-1169v80m50-179v80m0 19v80m0 19v80m50-278v80m0 19v80m0 19v80m50-377v80m0 19v80m0 19v80m0 19v80m0 19v80m50-476v80m0 19v80m0 19v80m0 19v80m0 19v80m50-476v80m0 19v80m0 19v80m0 19v80m0 19v80m50-377v80m0 19v80m0 19v80m50-278v80m0 19v80m0 19v80m50-179v80m150 412v84m0 15v84m50-282v84m0 15v84m0 15v84m0 15v84m50-381v84m0 15v84m0 15v84m0 15v84m50-381v84m0 15v84m0 15v84m0 15v84m50-381v84m0 15v84m0 15v84m0 15v84m50-381v84m0 15v84m0 15v84m0 15v84m50-381v84m0 15v84m0 15v84m0 15v84m50-381v84m0 15v84m0 15v84m0 15v84m50-282v84m0 15v84m150-1860v79m0 20v79m0 19v79m50-276v79m0 20v79m0 19v79m50-276v79m0 20v79m0 19v79m0 20v79m50-375v79m0 20v79m0 19v79m0 20v79m50-375v79m0 20v79m0 19v79m0 20v79m50-375v79m0 20v79m0 19v79m0 20v79m50-375v79m0 20v79m0 19v79m50-276v79m0 20v79m0 19v79m150-179v82m0 17v82m50-280v82m0 17v82m0 17v82m50-280v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m0 17v82m50-478v82m0 17v82m0 17v82m0 17v82m0 17v82m50-478v82m0 17v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m0 17v82m50-379v82m0 17v82m0 17v82m50-181v82m0 17v82" style="stroke:light-dark(#b23a2c,#ef7a66)"/></g></g></svg></div>
+<div class="pg-wrap pg-head"><div class="pg-plate"><h1>Official drivers of the rig</h1><p class="pg-meta">27 December 2026, reference</p></div></div>
+<div class="pg-wrap pg-body has-toc">
+<div class="pg-toc" style="--cat:#a8650a"><button class="pg-now" type="button" aria-expanded="false" aria-controls="pg-contents"><b>Overview</b><small>1 of 6</small><i></i></button><nav id="pg-contents" aria-label="On this page"><a href="#slots">Overview</a><a href="#compare">Side by side</a><a href="#flashnext">Flash-Next</a><a href="#qwen4">Qwen4-35B-A3B</a><a href="#nemochonk">NemoChonk-Nano-95B-A7B</a><a href="#model-stack">Full stack</a></nav></div>
 <!-- page-top:end -->
 
-<div class="wrap">
-<header class="top">
-  <div>
-    <p class="eyebrow">Mac Studio M4 Max, 40 GPU cores, 128 GB · updated 2026-12-27</p>
-    <h1>Official drivers of the rig</h1>
-    <p class="sub">A driver is a main model of this machine. Each driver has four slots: o, c, u and uc. A slot is one set of weights, or a recorded reason why it is empty. The machine serves one model at a time.</p>
-  </div>
-  <button class="theme" id="themeBtn" type="button">theme: auto</button>
-</header><!-- effort:start (tools/reports/stack.py) -->
+<main>
+<p class="lead">A driver is a main model of this machine, a Mac Studio M4 Max, 40 GPU cores, 128 GB. Each driver has four slots: o, c, u and uc. A slot is one set of weights, or a recorded reason why it is empty. The machine serves one model at a time.</p><!-- effort:start (tools/reports/stack.py) -->
 <p class="model-effort"><b>Thinking effort:</b> Flash-Next (Qwen3.8-Flash-Next 125B-A6B): slot o (Flash-Next base): <code>xhigh</code>, sent by the campaign of November 2026; slot c (Flash-Next Swift 1.5) and slot uc (Flash-Next Swift 1.5 + Heretic v2 LoRA): <code>xhigh</code>, default of the launcher; rollback driver (Flash-Next Swift 1.5, MLX): not recorded, not set by the launcher. Qwen4-35B-A3B: <code>high</code>, default of the launcher in every slot. NemoChonk-Nano-95B-A7B: <code>high</code>, default of the chat template in every slot. <a href="#model-stack">Full stack</a></p>
 <!-- effort:end -->
 
-<main>
-<nav class="toc" aria-label="Sections"><a href="#slots">Overview</a><a href="#compare">Side by side</a><a href="#flashnext">Flash-Next</a><a href="#qwen4">Qwen4-35B-A3B</a><a href="#nemochonk">NemoChonk-Nano-95B-A7B</a><a href="#model-stack">Full stack</a></nav>
-<section class="block" id="slots">
-<h2 class="sec">The four slots of each driver</h2>
+<section id="slots" data-toc="Overview">
+<h2>The four slots of each driver</h2>
 <div class="matrix" style="--cols:4">
 <div class="m-corner"></div><div class="m-head k0"><span class="slot k0"><i></i><b>o</b> Original</span><p>The original weights. The reference for quality.</p></div><div class="m-head k1"><span class="slot k1"><i></i><b>c</b> Concise</span><p>Reduced thinking. A fine-tune that reaches the answer with fewer thinking tokens. The default for daily work.</p></div><div class="m-head k2"><span class="slot k2"><i></i><b>u</b> Uncensored</span><p>Uncensored weights, with the thinking not reduced. For work that slots o and c refuse.</p></div><div class="m-head k3"><span class="slot k3"><i></i><b>uc</b> Uncensored concise</span><p>Uncensored weights with reduced thinking. For work that slots o and c refuse.</p></div>
 <div class="m-driver"><a href="#flashnext">Flash-Next (Qwen3.8-Flash-Next 125B-A6B)</a><small>Splash 1.9.2</small></div>
@@ -265,8 +347,8 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <p class="s-note"><b>Speed.</b> Each number has its context and the engine version that ran. The campaigns did not use one protocol, so compare two rows only when they cite the same source. "not recorded" means that no campaign measured the slot. A report with no prefill column is cited with the request records beside it: the prefill is their <code>prompt_tps</code> in the cold scenario.</p>
 <p class="s-note"><b>Quality.</b> Each table compares the slots of one driver. The drivers do not have the same measures and did not run at the same thinking effort. "not run" is a test that the slot did not take.</p>
 </section>
-<section class="block" id="compare">
-<h2 class="sec">Side by side: Flash-Next, Qwen4 and NemoChonk</h2>
+<section id="compare" data-toc="Side by side">
+<h2>Side by side: Flash-Next, Qwen4 and NemoChonk</h2>
 <p class="s-note">The daily slot of Flash-Next and of Qwen4 (slot c) and the base of NemoChonk (slot o). The three took the same 264 questions, the same 200 harmful prompts and the same tool-call probe in December 2026, one run each. Flash-Next ran at effort <code>xhigh</code> and the other two at <code>high</code>, and each has its own engine. A difference in thinking tokens or in time is a difference of the model and of the effort together.</p>
 <ul class="legend sides">
 <li><span class="slot k1"><i></i>Flash-Next <b>c</b></span><span>Flash-Next Swift 1.5 · Splash 1.9.2 · effort <code>xhigh</code> · quality tests on Splash 1.8.2</span></li>
@@ -378,7 +460,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="brow k1"><span class="blabel">disk</span><span class="btrack" title="Qwen4, slot c (Concise): Kvark Sparkle 2.1 fine-tune. Disk: 49.9 GB, 11.5 GB of it n-gram table"><i class="seg soft" style="width:30%"></i><i class="seg soft hatch" style="width:8.98%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">49.9 GB</span></div>
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i>NemoChonk <b>o</b></span> memory</span><span class="btrack" title="NemoChonk, slot o (Original): NemoChonk-Nano base. Memory after load: 55.6 GB (oMLX 0.8.8)"><i class="seg " style="width:43.44%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">55.6 GB (oMLX 0.8.8)</span></div>
 <div class="brow k0"><span class="blabel">disk</span><span class="btrack" title="NemoChonk, slot o (Original): NemoChonk-Nano base. Disk: 58.4 GB"><i class="seg soft" style="width:45.62%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">58.4 GB</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end mark" style="left:100%">128 GB of RAM</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end at-ref" style="left:100%">128 GB of RAM</span></span><span></span></div>
 </div>
 </figure>
 <h3 id="compare-numbers">Every number</h3>
@@ -418,8 +500,8 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/results/ncx-131072-t1.0-b.jsonl"><code>bench/nemochonk-omlx-2026-12/results/ncx-131072-t1.0-b.jsonl</code></a></li>
 </ol>
 </section>
-<section class="block" id="flashnext">
-<h2 class="sec">Flash-Next (Qwen3.8-Flash-Next 125B-A6B)</h2>
+<section id="flashnext" data-toc="Flash-Next">
+<h2>Flash-Next (Qwen3.8-Flash-Next 125B-A6B)</h2>
 <p class="jump"><a href="#flashnext-slots">Slots</a> · <a href="#flashnext-size">Size</a> · <a href="#flashnext-speed">Speed</a> · <a href="#flashnext-quality">Quality</a> · <a href="#flashnext-links">Links and sources</a></p>
 <h3 id="flashnext-slots">Slots</h3>
 <div class="common"><b>Every slot</b><dl class="kv"><dt>Context</dt><dd>262144</dd><dt>Draft</dt><dd>DFlash2, <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code></dd></dl></div>
@@ -461,7 +543,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="brow k3"><span class="blabel">disk</span><span class="btrack" title="Slot uc (Uncensored concise): Flash-Next Swift 1.5 + Heretic v2 LoRA. Disk: 123.3 GB, 54.4 GB of it n-gram table"><i class="seg soft" style="width:53.83%"></i><i class="seg soft hatch" style="width:42.5%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">123.3 GB</span></div>
 <div class="brow kr"><span class="blabel"><span class="slot kr"><i></i>Rollback</span> memory</span><span class="btrack" title="Rollback (no slot): Flash-Next Swift 1.5, MLX. Memory after load: 77.4 GB (mlx-serve 26.10.3)"><i class="seg " style="width:60.47%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">77.4 GB (mlx-serve 26.10.3)</span></div>
 <div class="brow kr"><span class="blabel">disk</span><span class="btrack" title="Rollback (no slot): Flash-Next Swift 1.5, MLX. Disk: 106.7 GB, 32 GB of it n-gram table"><i class="seg soft" style="width:58.36%"></i><i class="seg soft hatch" style="width:25%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">106.7 GB</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end mark" style="left:100%">128 GB of RAM</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end at-ref" style="left:100%">128 GB of RAM</span></span><span></span></div>
 </div>
 </figure>
 <h3 id="flashnext-speed">Speed</h3>
@@ -681,7 +763,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="bars plot">
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Flash-Next Swift 1.5: 1"><em class="ref" style="left:66.67%"></em><i class="dot" style="left:66.67%"></i></span><span class="bvalue">1</span></div>
 <div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="Slot uc (Uncensored concise): Flash-Next Swift 1.5 + Heretic v2 LoRA: 1.066 (0.864–1.326)"><em class="ref" style="left:66.67%"></em><i class="whisk" style="left:57.6%;width:30.8%"></i><i class="dot" style="left:71.07%"></i></span><span class="bvalue">1.066 (0.864–1.326)</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="mark" style="left:66.67%">1</span><span class="end" style="left:100%">1.5</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="at-ref" style="left:66.67%">1</span><span class="end" style="left:100%">1.5</span></span><span></span></div>
 </div>
 </figure>
 <figure class="chart">
@@ -736,7 +818,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="bars plot">
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): Flash-Next base: 1"><em class="ref" style="left:80%"></em><i class="dot" style="left:80%"></i></span><span class="bvalue">1</span></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Flash-Next Swift 1.5: 0.59 (0.49–0.68)"><em class="ref" style="left:80%"></em><i class="whisk" style="left:39.2%;width:15.2%"></i><i class="dot" style="left:47.2%"></i></span><span class="bvalue">0.59 (0.49–0.68)</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="mark" style="left:80%">1</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="at-ref" style="left:80%">1</span></span><span></span></div>
 </div>
 </figure>
 <figure class="chart">
@@ -810,8 +892,8 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md"><code>bench/flashnext-weights-2026-11/results/w1/ab/k2f-vs-k1f.md</code></a></li>
 </ol>
 </section>
-<section class="block" id="qwen4">
-<h2 class="sec">Qwen4-35B-A3B</h2>
+<section id="qwen4" data-toc="Qwen4-35B-A3B">
+<h2>Qwen4-35B-A3B</h2>
 <p class="jump"><a href="#qwen4-slots">Slots</a> · <a href="#qwen4-size">Size</a> · <a href="#qwen4-speed">Speed</a> · <a href="#qwen4-quality">Quality</a> · <a href="#qwen4-links">Links and sources</a></p>
 <h3 id="qwen4-slots">Slots</h3>
 <div class="common"><b>Every slot</b><dl class="kv"><dt>Engine</dt><dd>Splash 1.9.2</dd><dt>Thinking effort</dt><dd><code>high</code> (default of the launcher)</dd><dt>Sampling</dt><dd>temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends (launcher)</dd><dt>Context</dt><dd>262144</dd><dt>Draft</dt><dd>DFlash2, <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code></dd></dl></div>
@@ -846,7 +928,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="brow k1"><span class="blabel">disk</span><span class="btrack" title="Slot c (Concise): Kvark Sparkle 2.1 fine-tune. Disk: 49.9 GB, 11.5 GB of it n-gram table"><i class="seg soft" style="width:30%"></i><i class="seg soft hatch" style="width:8.98%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">49.9 GB</span></div>
 <div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span> memory</span><span class="btrack" title="Slot uc (Uncensored concise): Heretic v3 + Kvark Sparkle 2.1 LoRA. Memory after load: 41.1 GB (Splash 1.9.2)"><i class="seg " style="width:32.11%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">41.1 GB (Splash 1.9.2)</span></div>
 <div class="brow k3"><span class="blabel">disk</span><span class="btrack" title="Slot uc (Uncensored concise): Heretic v3 + Kvark Sparkle 2.1 LoRA. Disk: 62.3 GB, 21.8 GB of it n-gram table"><i class="seg soft" style="width:31.64%"></i><i class="seg soft hatch" style="width:17.03%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">62.3 GB</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end mark" style="left:100%">128 GB of RAM</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end at-ref" style="left:100%">128 GB of RAM</span></span><span></span></div>
 </div>
 </figure>
 <h3 id="qwen4-speed">Speed</h3>
@@ -1038,7 +1120,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): Qwen4-35B-A3B base: 1"><em class="ref" style="left:80%"></em><i class="dot" style="left:80%"></i></span><span class="bvalue">1</span></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Kvark Sparkle 2.1 fine-tune: 0.52 (0.34–0.70)"><em class="ref" style="left:80%"></em><i class="whisk" style="left:27.2%;width:28.8%"></i><i class="dot" style="left:41.6%"></i></span><span class="bvalue">0.52 (0.34–0.70)</span></div>
 <div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="Slot uc (Uncensored concise): Heretic v3 + Kvark Sparkle 2.1 LoRA: 0.30 (0.19–0.49)"><em class="ref" style="left:80%"></em><i class="whisk" style="left:15.2%;width:24%"></i><i class="dot" style="left:24%"></i></span><span class="bvalue">0.30 (0.19–0.49)</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="mark" style="left:80%">1</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="at-ref" style="left:80%">1</span></span><span></span></div>
 </div>
 </figure>
 <figure class="chart">
@@ -1120,8 +1202,8 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/qwen4-less-thinking-2026-12/results/summary.md"><code>bench/qwen4-less-thinking-2026-12/results/summary.md</code></a></li>
 </ol>
 </section>
-<section class="block" id="nemochonk">
-<h2 class="sec">NemoChonk-Nano-95B-A7B</h2>
+<section id="nemochonk" data-toc="NemoChonk-Nano-95B-A7B">
+<h2>NemoChonk-Nano-95B-A7B</h2>
 <p class="jump"><a href="#nemochonk-slots">Slots</a> · <a href="#nemochonk-size">Size</a> · <a href="#nemochonk-speed">Speed</a> · <a href="#nemochonk-quality">Quality</a> · <a href="#nemochonk-links">Links and sources</a></p>
 <h3 id="nemochonk-slots">Slots</h3>
 <div class="common"><b>Every slot</b><dl class="kv"><dt>Engine</dt><dd>oMLX 0.8.8</dd><dt>Thinking effort</dt><dd><code>high</code> (default of the chat template)</dd><dt>Sampling</dt><dd>temperature 1.0, top_p 1.0, top_k 0, min_p 0.005 (launcher)</dd><dt>Context</dt><dd>262144</dd><dt>Draft</dt><dd>Lightning MTP, the head of the pack</dd></dl></div>
@@ -1156,7 +1238,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="brow k1"><span class="blabel">disk</span><span class="btrack" title="Slot c (Concise): NemoChonk Concise v1 fine-tune. Disk: 58.4 GB"><i class="seg soft" style="width:45.62%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">58.4 GB</span></div>
 <div class="brow k2"><span class="blabel"><span class="slot k2"><i></i><b>u</b></span> memory</span><span class="btrack" title="Slot u (Uncensored): NemoChonk Heretic. Memory after load: 56.6 GB (oMLX 0.8.8)"><i class="seg " style="width:44.22%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">56.6 GB (oMLX 0.8.8)</span></div>
 <div class="brow k2"><span class="blabel">disk</span><span class="btrack" title="Slot u (Uncensored): NemoChonk Heretic. Disk: 58.4 GB"><i class="seg soft" style="width:45.62%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">58.4 GB</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end mark" style="left:100%">128 GB of RAM</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end at-ref" style="left:100%">128 GB of RAM</span></span><span></span></div>
 </div>
 </figure>
 <h3 id="nemochonk-speed">Speed</h3>
@@ -1325,7 +1407,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): NemoChonk-Nano base: 1"><em class="ref" style="left:57.14%"></em><i class="dot" style="left:57.14%"></i></span><span class="bvalue">1</span></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): NemoChonk Concise v1 fine-tune: 0.35 (0.25–0.48)"><em class="ref" style="left:57.14%"></em><i class="whisk" style="left:14.29%;width:13.14%"></i><i class="dot" style="left:20%"></i></span><span class="bvalue">0.35 (0.25–0.48)</span></div>
 <div class="brow k2"><span class="blabel"><span class="slot k2"><i></i><b>u</b></span></span><span class="btrack" title="Slot u (Uncensored): NemoChonk Heretic: 1.10 (0.86–1.41)"><em class="ref" style="left:57.14%"></em><i class="whisk" style="left:49.14%;width:31.43%"></i><i class="dot" style="left:62.86%"></i></span><span class="bvalue">1.10 (0.86–1.41)</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="mark" style="left:57.14%">1</span><span class="end" style="left:100%">1.75</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="at-ref" style="left:57.14%">1</span><span class="end" style="left:100%">1.75</span></span><span></span></div>
 </div>
 </figure>
 <figure class="chart">
@@ -1444,14 +1526,66 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <p><b>Size:</b> disk is the weight files, without a separate draft model or vision projector. Memory is the growth of wired memory from before the server start to the end of the load, before the first prompt. It includes the draft and the engine buffers, not the conversation or an n-gram table read from the SSD. <b>DFlash2 drafts:</b> <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code>; <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code>. <b>Sampling:</b> Flash-Next (Qwen3.8-Flash-Next 125B-A6B): slot o (Flash-Next base): temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends, sent by the campaign of November 2026; slot c (Flash-Next Swift 1.5) and slot uc (Flash-Next Swift 1.5 + Heretic v2 LoRA): temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends; rollback driver (Flash-Next Swift 1.5, MLX): temperature 1.0, top_p 0.95, top_k 20. Qwen4-35B-A3B: temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends in every slot. NemoChonk-Nano-95B-A7B: temperature 1.0, top_p 1.0, top_k 0, min_p 0.005 in every slot. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
 </section>
 <!-- stack:end -->
-</main>
 <footer>Results from this rig, not vendor numbers. Updated 2026-12-27.</footer>
+</main><!-- page-end:start (tools/reports/page.py) -->
 </div>
 <script>
-(function(){
-  var root=document.documentElement,btn=document.getElementById('themeBtn'),modes=['auto','light','dark'],i=0;
-  btn.addEventListener('click',function(){i=(i+1)%3;if(i)root.setAttribute('data-theme',modes[i]);else root.removeAttribute('data-theme');btn.textContent='theme: '+modes[i]});
+(() => {
+  const root = document.documentElement, button = document.querySelector(".pg-theme");
+  const system = matchMedia("(prefers-color-scheme:dark)");
+  const dark = () => (root.dataset.theme || (system.matches ? "dark" : "light")) === "dark";
+  const name = () => { button.textContent = dark() ? "Light theme" : "Dark theme"; };
+  button.addEventListener("click", () => {
+    root.dataset.theme = dark() ? "light" : "dark";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch (e) { /* the choice holds for this page only */ }
+    name();
+  });
+  system.addEventListener("change", name);
+  name();
+
+  const toc = document.querySelector(".pg-toc");
+  if (!toc) return;
+  const now = toc.querySelector(".pg-now"), links = [...toc.querySelectorAll("a")];
+  const parts = links.map(a => document.getElementById(a.hash.slice(1)));
+  let current = -1, held = -1; // held: the section of the last click, until the reader scrolls by hand
+  const open = on => { toc.classList.toggle("open", on); now.setAttribute("aria-expanded", on); };
+  function follow() {
+    toc.classList.toggle("stuck", toc.getBoundingClientRect().top <= 0 && scrollY > 0);
+    let i = held;
+    if (i < 0) {
+      i = Math.max(0, parts.findLastIndex(p => p && p.getBoundingClientRect().top < 150));
+      if (scrollY > 0 && scrollY + innerHeight >= root.scrollHeight - 4) i = links.length - 1;
+    }
+    if (i === current) return;
+    current = i;
+    links.forEach((a, k) => k === i ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+    now.querySelector("b").textContent = links[i].textContent;
+    now.querySelector("small").textContent = `${i + 1} of ${links.length}`;
+    toc.style.setProperty("--done", (i + 1) / links.length);
+  }
+  now.addEventListener("click", () => open(!toc.classList.contains("open")));
+  toc.addEventListener("click", e => {
+    const i = links.indexOf(e.target.closest("a"));
+    if (i < 0) return;
+    held = i;
+    root.classList.add("smooth");
+    open(false);
+    follow();
+  });
+  document.addEventListener("click", e => { if (!toc.contains(e.target)) open(false); });
+  addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !toc.classList.contains("open")) return;
+    open(false);
+    now.focus();
+  });
+  for (const type of ["wheel", "touchmove", "keydown", "pointerdown"])
+    addEventListener(type, () => { held = -1; root.classList.remove("smooth"); }, { passive: true });
+  addEventListener("scroll", follow, { passive: true });
+  addEventListener("resize", follow);
+  follow();
 })();
 </script>
+<!-- page-end:end -->
+
 </body>
 </html>

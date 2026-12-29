@@ -92,6 +92,7 @@ the content.
    | `pinned`, `historical` | Optional. The page is in the first list of the index, or has the label "historical" |
    | `card` | Optional. The path of a social image that you made yourself, 1200 x 630 |
    | `toc` | Optional. `false` for a page with no contents |
+   | `built_by` | Only for a page that git does not track: the script that writes it, such as the tracker. The page and the index then show "Updated with every change" in place of `date` |
 
 3. If the page compares or cites models, add it to `stacks.yaml` and run `uv run tools/reports/stack.py`.
 4. Run the tool, and look at the page in a narrow and in a wide window, in both themes:
