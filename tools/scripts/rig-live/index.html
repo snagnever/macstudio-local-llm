@@ -108,10 +108,10 @@ body.replay #toc-open{bottom:84px} body.replay #toc.shown{bottom:138px}
 .compare .test header{display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; margin-bottom:8px}
 .compare .test header b{font-weight:650} .compare .test header .is{color:var(--muted); font-size:.88rem}
 .compare .test header .reads{margin-left:auto; font-size:.9rem; font-weight:600; color:var(--ink-2)} .compare .test header .reads.real{color:var(--right)}
-.pair{display:grid; grid-template-columns:minmax(150px,210px) minmax(0,1fr) 7.2rem; gap:0 16px; align-items:center; min-height:30px; font-size:.92rem}
+.pair{display:grid; grid-template-columns:minmax(150px,280px) minmax(0,1fr) 7.2rem; gap:0 16px; align-items:center; min-height:30px; font-size:.92rem}
 .pair .rail{height:16px; border-radius:4px; background:var(--empty); overflow:hidden} .pair .rail i{display:block; height:100%; border-radius:4px 0 0 4px; background:var(--right)}
 .pair.time .rail{background:none} .pair.time .rail i{border-radius:4px; background:var(--done)}
-.pair .n{text-align:right; white-space:nowrap} .pair .n b{font-weight:650}
+.pair small{font-size:.92em; color:var(--muted); white-space:nowrap} .pair .n{text-align:right; white-space:nowrap} .pair .n b{font-weight:650}
 .test .why{margin:6px 0 0; font-size:.88rem; color:var(--ink-2); max-width:78ch}
 .test.wait{color:var(--muted)} .foot{margin:18px 0 0; font-size:.84rem; color:var(--muted); max-width:86ch}
 /* The technical details */
@@ -1105,20 +1105,27 @@ const chance = p => p < 0.001 ? 'p < 0.001' : `p = ${p.toFixed(p < 0.1 ? 3 : 2).
 /* "LiveCodeBench hard, 100 problems, round 1" -> ['LiveCodeBench hard', '100 problems'] */
 const partsOf = name => { const [first, ...rest] = name.split(', '); return [first, rest.filter(x => !/^round \d+$/.test(x)).join(', ')]; };
 const packOf = (campaign, model) => campaign.technical?.models.find(m => m.id === model);
-/* The name of a side is the title of its steps when each one has the same title. If not, it is the name of the pack. */
-function sideName(campaign, side) {
-  const titles = new Set(campaign.steps.filter(s => s.id === side.step || s.model_id === side.model).map(s => plain(s.title)));
-  return titles.size === 1 && placeOfStep(campaign, {...campaign.steps.find(s => s.id === side.step), model_id: side.model}).who || packOf(campaign, side.model)?.name || side.model;
+/* The main part of a quantization: "IQ4_XS" of "GGUF IQ4_XS, n-gram table Q8_0 (local pack)". The technical details have all of it. */
+const quantOf = pack => (pack?.quant ?? '').split(/[,:(]/)[0].replace(/^GGUF /, '').trim();
+/* The name of a side and its quantization come from the catalog. A title of a step can have more words, such as "round 1", so it is used only
+   for a model that is not in the catalog. */
+function sideOf(campaign, side) {
+  const pack = packOf(campaign, side.model);
+  if (pack) return {name: pack.name, quant: quantOf(pack)};
+  const titles = new Set(campaign.steps.filter(s => s.id === side.step || s.model_id === side.model).map(s => s.title.replace(/ \(slot .*$/, '')));
+  return {name: titles.size === 1 && placeOfStep(campaign, {...campaign.steps.find(s => s.id === side.step), title: [...titles][0], model_id: side.model}).who || side.model, quant: ''};
 }
-function pairLine(name, value, most, words, timed) {
-  return el('div', {class: `pair${timed ? ' time' : ''}`}, el('span', {}, name), el('span', {class: 'rail', 'aria-hidden': 'true'}, el('i', {style: `width:${100 * value / most}%`})), el('span', {class: 'n'}, el('b', {}, String(value)), ` ${words}`));
+/* A sentence has the quantization only when two sides are the same model in two packs. The bars always have it. */
+const inSentence = (one, all) => one.quant && all.some(o => o !== one && o.name === one.name) ? `${one.name} ${one.quant}` : one.name;
+function pairLine(name, value, most, words, timed, quant) {
+  return el('div', {class: `pair${timed ? ' time' : ''}`}, el('span', {}, name, ...(quant ? [' ', el('small', {}, quant)] : [])), el('span', {class: 'rail', 'aria-hidden': 'true'}, el('i', {style: `width:${100 * value / most}%`})), el('span', {class: 'n'}, el('b', {}, String(value)), ` ${words}`));
 }
 function testBox({name, what, reads, lines = [], why}) {
   return el('div', {class: `test${reads ? '' : ' wait'}`}, el('header', {}, el('b', {}, ...titled(name)), el('span', {class: 'is'}, what), el('span', {class: `reads${reads === 'likely real' ? ' real' : ''}`}, READS[reads] ?? 'Not started')),
     ...lines, why && el('p', {class: 'why'}, why));
 }
 function comparedBox(campaign, c) {
-  const names = c.sides.map(s => sideName(campaign, s)), of = c.rounds.reduce((n, r) => n + r.of, 0), [first] = c.rounds;
+  const sides = c.sides.map(s => sideOf(campaign, s)), names = sides.map(s => inSentence(s, sides)), of = c.rounds.reduce((n, r) => n + r.of, 0), [first] = c.rounds;
   const words = [...new Set(c.rounds.map(r => r.reads))], reads = words.length === 1 ? words[0] : 'mixed', all = c.rounds.every(r => r.of === c.of);
   const [name, what] = partsOf(nameOf(campaign, campaign.steps.find(s => s.id === c.sides[0].step)).phase);
   const why = c.rounds.length === 1
@@ -1126,7 +1133,7 @@ function comparedBox(campaign, c) {
     : `${c.rounds.map((r, i) => `Round ${i + 1} gives ${fmt(r.right[0])} against ${fmt(r.right[1])} (${chance(r.p)})`).join('. ')}.`;
   const again = c.more.map(m => ` ${names[m.side]} ${m.done < c.of ? 'does' : 'did'} the test again, to show how much a result changes by chance: ${fmt(m.right)} of ${fmt(m.done)} right${m.done < c.of ? ' so far' : ''}.`).join('');
   return testBox({name, what: `${what}${c.rounds.length > 1 ? `, done ${c.rounds.length === 2 ? 'twice' : `${c.rounds.length} times`}` : ''}`, reads,
-    lines: c.sides.map((s, i) => pairLine(names[i], s.right, of, `of ${fmt(of)} right`)), why: `${all ? '' : `So far, on the ${fmt(of)} questions that both answered. `}${why}${again}`});
+    lines: c.sides.map((s, i) => pairLine(sides[i].name, s.right, of, `of ${fmt(of)} right`, false, sides[i].quant)), why: `${all ? '' : `So far, on the ${fmt(of)} questions that both answered. `}${why}${again}`});
 }
 let resultKey = null;
 function drawResult() {
@@ -1147,7 +1154,8 @@ function drawResult() {
   }
   const models = new Map();  // the effort of the records comes before the one of the catalog
   for (const s of compared.flatMap(x => x.sides)) if (!models.get(s.model)?.effort) models.set(s.model, s);
-  const efforts = [...models.values()].map(s => [sideName(c, s), s.effort ?? packOf(c, s.model)?.effort ?? 'not recorded']);
+  const ran = [...models.values()].map(s => sideOf(c, s));
+  const efforts = [...models.values()].map((s, i) => [inSentence(ran[i], ran), s.effort ?? packOf(c, s.model)?.effort ?? 'not recorded']);
   const engines = (c.technical?.engines ?? []).map(versionsOf).join(', ');
   box.replaceChildren(el('h2', {}, c.closed ? 'Result' : 'Result so far', c.closed ? null : el('span', {}, done < phases.length ? `Partial: ${done} of ${phases.length} phases done` : 'Partial: more tests can come')),
     el('div', {class: 'compare'}, ...boxes, ...waits), el('p', {class: 'foot'}, `Thinking effort: ${efforts.map(x => x.join(' ')).join(', ')}.${engines ? ` Engine: ${engines}.` : ''}`));

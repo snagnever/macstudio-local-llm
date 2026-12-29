@@ -83,6 +83,11 @@ def test_the_result(page):
         assert words in so_far["text"], words
     assert "round" not in so_far["text"] and "slot" not in so_far["text"]
     assert "100 problems, done twice" in found["two"] and "Round 2 gives 80 against 58 (p = 1)" in found["two"] and "The rounds do not agree" in found["two"]
+    # The bars name the quantization. A step with more words in its title, such as "round 3", does not change the name of the model.
+    assert "Swift 1.580 of 100 right" in so_far["text"] and "Qwen4 base Q858 of 100 right" in so_far["text"]
+    # The same model in two packs: the sentences name the quantization too.
+    assert "Only Qwen4 base MLX oQ4e is right on 26, and only Qwen4 base Q8 on 4" in found["packs"]
+    assert "Thinking effort: Qwen4 base MLX oQ4e xhigh, Qwen4 base Q8 high." in found["packs"]
     end = found["end"]
     assert end["bars"] == ["width:50%", "width:100%", "width:100%", "width:80%"]
     # The answer is at the top of the page. The parts have the same order as in a campaign that runs: only the name of the first one changes.

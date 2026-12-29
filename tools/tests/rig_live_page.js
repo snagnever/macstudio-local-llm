@@ -629,11 +629,11 @@ const SCENARIOS = {
     return shown({none, rows: rows(), brief: $('others-brief').textContent, closed: !$('others-drawer').open});
   },
   async the_result() {
-    const box = $('result'), steps = ['b1', 'q1', 'b2'].map((id, i) => ({id, phase: ['a', 'a', 'b'][i], status: 'ok', started: wall - 900, ended: wall - 300, parts_total: null, parts_done: 0, title: i % 2 ? 'Qwen4 base (slot 0/o)' : 'Swift 1.5 (slot 1/c)', model_id: i % 2 ? 'qwen4-original' : 'swift-concise'}));
+    const box = $('result'), steps = ['b1', 'q1', 'b2'].map((id, i) => ({id, phase: ['a', 'a', 'b'][i], status: 'ok', started: wall - 900, ended: wall - 300, parts_total: null, parts_done: 0, title: i % 2 ? 'Qwen4 base (slot 0/o)' : `Swift 1.5 (slot 1/c), round ${i + 1}`, model_id: i % 2 ? 'qwen4-original' : 'swift-concise'}));
     steps.push({...steps[0], id: 'd1', phase: 'c', status: 'pending', started: null, ended: null});
     const round = {right: [80, 58], only: [26, 4], of: 100, p: 0.00006, reads: 'likely real'}, sides = [{model: 'swift-concise', step: 'b1', right: 80, effort: 'xhigh'}, {model: 'qwen4-original', step: 'q1', right: 58, effort: null}];
     const technical = {computer: {Machine: 'Mac'}, engines: [{name: 'Splash', versions: ['1.8.2', '1.9.2'], releases: 'https://x.test/', how: [['Fast', 'It is fast.']], about: 'An engine.'}],
-      models: [{id: 'qwen4-original', name: 'Qwen4 base', base: 'Qwen4', base_repo: 'q/w', maker: 'Q', tune: 'Base', total: '35B', active: '3B', layers: 40, repo: 'u/w', rev: '1', quant: 'Q8', disk: 62.3, memory: {'Splash 1.8.2': 41.8}, effort: 'high', sampling: 'greedy'}]};
+      models: [{id: 'qwen4-original', name: 'Qwen4 base', base: 'Qwen4', base_repo: 'q/w', maker: 'Q', tune: 'Base', total: '35B', active: '3B', layers: 40, repo: 'u/w', rev: '1', quant: 'GGUF Q8, n-gram table Q8_0 (local pack)', disk: 62.3, memory: {'Splash 1.8.2': 41.8}, effort: 'high', sampling: 'greedy'}]};
     const base = {...live.campaign, live: true, running: true, closed: false, current: 'b2', steps, phases: [{id: 'a', title: 'LiveCodeBench hard, 100 problems, round 1'}, {id: 'b', title: 'LiveCodeBench hard, 100 problems, round 2'}, {id: 'c', title: 'DeepSWE, 3 tasks'}],
       technical, comparisons: [{test: 'livecodebench', of: 100, sides, rounds: [round], more: [{side: 0, step: 'b2', right: 51, done: 60}]}]};
     const look = () => ({hidden: box.hidden, answer: $('verdict').hidden ? null : $('verdict').textContent, order: contents.filter(c => !c.button.hidden).map(c => c.label.textContent), text: box.textContent, bars: withClass(box, 'pair').map(p => p.children[1].children[0].style)});
@@ -642,10 +642,12 @@ const SCENARIOS = {
     sources[0].send('update', {campaign: base}); await run(1);
     const so_far = look(), tech = $('tech-body').textContent, brief = $('tech-brief').textContent;
     sources[0].send('update', {campaign: {...base, comparisons: [{...base.comparisons[0], rounds: [round, {...round, p: 1, reads: 'within noise'}], more: []}]}}); await run(1);
-    const two = look().text;
+    const two = look().text, pack = technical.models[0];
+    sources[0].send('update', {campaign: {...base, technical: {...technical, models: [pack, {...pack, id: 'swift-concise', quant: 'MLX oQ4e: MXFP4 experts'}]}}}); await run(1);
+    const packs = look().text;
     sources[0].send('update', {campaign: {...base, live: false, running: false, closed: true, comparisons: [], result: {answer: 'Yes.', conditions: 'Effort high.', tests: [
       {name: 'HumanEval', what: '164 tasks', of: 164, sides: {Old: 82, New: 164}, reads: 'not enough data'}, {name: 'Turn', what: 'Shorter is better', unit: 's', sides: {Old: 5, New: 4}, reads: 'likely real'}]}}}); await run(1);
-    return shown({none, so_far, tech, brief, two, end: look()});
+    return shown({none, so_far, tech, brief, two, packs, end: look()});
   },
   async the_words_at_the_top() {
     const head = () => [$('ask').textContent, $('about').textContent], more = fields => ({campaign: {...live.campaign, ...fields}}), before = $('title').hidden;
