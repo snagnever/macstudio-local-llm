@@ -243,6 +243,16 @@ def test_the_light_beside_live(page):
     assert found["quiet"] and found["again"]
 
 
+def test_the_line_below_the_title_keeps_its_height(page):
+    """The model stays in the title between two requests, and the words that change have a line of their own with a reserved height."""
+    found = page("the_line_below_the_title")
+    assert not found["errors"]
+    for now in (found["during"], found["gap"]):
+        assert now["say"].startswith("Flash-Next Swift 1.5 ") and "Flash-Next" not in now["sub"]
+        assert now["own"][0] == "now" and " in." in now["own"][1]
+    assert found["gap"]["say"] == "Flash-Next Swift 1.5 has no large request now" and "in this state." in found["gap"]["own"][1]
+
+
 def test_a_dead_queue_does_not_count_the_time_of_its_step(page):
     found = page("dead_queue")
     assert found["sub"].startswith("Since ") and " in" not in found["sub"].split("Since ")[0]

@@ -688,6 +688,13 @@ const SCENARIOS = {
     await run(3);
     return shown({first, same: $('sub').children[0] === button});
   },
+  async the_line_below_the_title() {  // a recording, during a request and in the gap after it
+    replay.campaign.steps.find(s => s.id === 'b1').title = replay.step.title = 'Flash-Next Swift 1.5 (slot 1/c)'; replay.step.model_id = 'flashnext-concise';
+    const r = replay.step.requests.find(one => one.end != null); replay.step.requests = [r];
+    await visit('#replay=alpha/b1'); asked.at(-1).answer(replay); await run(1);
+    const at = t => { clock.playing = false; clock.t = t; draw(true); const [rest] = $('sub').children.slice(-1); return {say: $('say').textContent, sub: $('sub').textContent, own: [rest.class, rest.textContent]}; };
+    return shown({during: at((r.start + r.end) / 2), gap: at(r.end + 1)});
+  },
   async the_order_of_the_page() {
     const order = () => [$('top').children.map(one => Object.keys(ids).find(id => ids[id] === one)), contents.filter(c => ['engine', 'track', 'result', 'usage'].includes(c.id)).map(c => c.id), $('toc').children.map(b => contents.findIndex(c => c.button === b)).every((at, i) => at === i)];
     const campaign = {...live.campaign, closed: false}, ended = {...campaign, closed: true, live: false}, turn = on => { screen.wide = on; screen.turn(); };
