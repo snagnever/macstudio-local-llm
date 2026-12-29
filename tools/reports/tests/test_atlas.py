@@ -48,6 +48,7 @@ def test_every_link_inside_the_page_has_a_target():
     (lambda d: d["rig"]["tests"][0].update(public=["no-such-test"]), "no public benchmark no-such-test"),
     (lambda d: d["rig"]["tests"][0].update(sources=["bench/no-such-file.md"]), "no file bench/no-such-file.md"),
     (lambda d: d["rig"]["tests"][0].update(results=[{"weights": "no-such-pack"}]), "weights no-such-pack is not in the catalog"),
+    (lambda d: d["rig"]["tests"][0].update(table={"caption": "c", "head": ["a", "b"], "rows": [["1"]]}), "a row of the table does not have"),
     (lambda d: d["rig"]["cited"][0].update(public=["no-such-test"]), "rig cited: no public benchmark"),
     (lambda d: d["cards"]["rows"][0]["scores"].update({"no-such-model": 1}), "unknown model no-such-model"),
 ])
@@ -68,6 +69,13 @@ def test_wrong_data_stops_before_the_page_is_written(data, monkeypatch, capsys):
 def test_text_is_escaped_and_marked_up():
     assert atlas.rich("a < b & **c** `d` [e](#f)") == 'a &lt; b &amp; <b>c</b> <code>d</code> <a href="#f">e</a>'
     assert "<script" not in atlas.rich("<script>x</script>")
+
+
+def test_a_test_shows_its_details_and_its_table():
+    test = {"id": "x", "name": "X", "details": [["Rule", "a < b"]], "table": {"caption": "c", "head": ["Part", "What", "Points"], "rows": [["A", "`d`", 3]]}}
+    card = atlas.test_card(test, {})
+    assert "<dt>Rule</dt><dd>a &lt; b</dd>" in card
+    assert "<td>A</td><td><code>d</code></td><td class=num>3</td>" in card
 
 
 def test_a_benchmark_takes_the_strongest_state_of_its_tests(data):

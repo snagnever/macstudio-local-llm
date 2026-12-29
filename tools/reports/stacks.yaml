@@ -518,9 +518,9 @@ pages:
   benchmark-atlas.html:
     effort: "each table on this page names the effort of each result of this repository. Flash-Next ran at `xhigh`, Qwen4 at `high` or `xhigh`, NemoChonk-Nano at `high` or `max`. No record states the effort of the suites of May to August 2026. A published score names its effort when the source does."
     sampling: "vendor sampling from October 2026. Temperature 0 for the question suites of May to August 2026."
-    tools: "Terminal-Bench 2.0 and 2.1: harbor 0.8.0 with terminus-2. tool-eval-bench 3.3.0. The version of each coding agent is in its campaign."
+    tools: "Terminal-Bench 2.0 and 2.1: harbor 0.8.0 with terminus-2. tool-eval-bench 3.3.1.dev71 at commit `6092b2e`, rubric 24. DeepSWE v1.1: Pier 0.3.1 with mini-swe-agent 3.1.0. The version of each coding agent is in its campaign."
     rows:
-      - {model: "Flash-Next Swift 1.5, driver pack. LiveCodeBench hard, tool sessions, turn time, tool-eval-bench, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: swift-q8t, engine: "Splash 1.9.2", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, driver pack. LiveCodeBench hard, tool sessions, turn time, tool-eval-bench, DeepSWE pilot, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: swift-q8t, engine: "Splash 1.9.2", effort: "`xhigh`"}
       - {model: "Flash-Next Swift 1.5, driver pack. tool sessions, long context, refusals, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: swift-q8t, engine: "Splash 1.8.2", effort: "`xhigh`"}
       - {model: "Qwen4-35B-A3B base, Q8. LiveCodeBench hard, tool-eval-bench", weights: q4-q8, engine: "Splash 1.9.2", effort: "`high`"}
       - {model: "Qwen4-35B-A3B base, Q8. Terminal-Bench 2.1, tool sessions, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: q4-q8, engine: "Splash 1.8.2", effort: "`high`"}

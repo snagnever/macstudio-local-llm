@@ -15,7 +15,8 @@ page:
     cards: Percentages, in the version that the card names. Each maker chooses its own agent, effort and task set, so a small difference between two columns is not evidence. No noise is stated in most cards. The Kvark column uses samples of 76 to 524 questions.
     market: 'Search by name, skill or model. The column on the right has the highest score that this survey read. It is not always the record: some boards block automated reading.'
   answer:
-    - '**Our standard test works, for now.** The 100 hard LiveCodeBench problems separate the two drivers: Flash-Next Swift 1.5 (Q8 n-gram table, effort `xhigh`) solves 87 and 91 of 99, and Qwen4 base Q8 (effort `high`) solves 66. The difference is likely real (exact McNemar p = 0.0002). But the driver is near the ceiling, and the problems end in April 2025.'
+    - '**Our standard test of quality works, for now.** The 100 hard LiveCodeBench problems separate the two drivers: Flash-Next Swift 1.5 (Q8 n-gram table, effort `xhigh`) solves 87 and 91 of 99, and Qwen4 base Q8 (effort `high`) solves 66. The difference is likely real (exact McNemar p = 0.0002). But the driver is near the ceiling, and the problems end in April 2025.'
+    - '**Tool calls have a new standard test: [tool-eval-bench](#rig-tool-eval), 112 scenarios in 8 to 15 minutes.** It replaces 20 repeated sessions that every driver passes. It shows a break after a change of model, quantization, engine or template. It does not show which good model is better: Flash-Next Swift 1.5 has 189 and 191 of 204 points in tool calls (effort `xhigh`), and Qwen4 base Q8 has 186 and 188 (effort `high`), within noise.'
     - '**Most tests that we used before are saturated, here and in the market.** HumanEval, MMLU, MATH, GPQA Diamond and the mixed LiveCodeBench sample no longer separate good local models.'
     - '**The makers moved to long agent tests.** In the 17 releases since 2026-08-29 that this survey read, Terminal-Bench is in the tables of 11 companies, AutomationBench of 9, Terminal-Bench Science and FrontierCode of 8, and DeepSWE of 7. No release quotes LiveCodeBench.'
     - '**Five public tests have room for a local model, and their tasks are public:** [DeepSWE v1.1](#deepswe-v1-1) and [Terminal-Bench 4.1](#terminal-bench-4-1) for agents, [τ³-bench Banking](#tau3-banking) for tool use (it needs a second model that plays the customer), and [MRCR v2](#mrcr-v2) with [OOLONG](#oolong) for long context. Only DeepSWE has a pilot here, and Epoch AI found faults in at least 23 of its 113 tasks.'
@@ -27,7 +28,7 @@ page:
     - Several cards were read from the ModelScope copy, because Hugging Face limited the requests. Tables of Qwen4-35B-A3B and MiniMax were read from images. The two LiveBench totals were calculated from the categories.
     - The survey could not open the boards of Mercor (APEX) and the site of Arena. It used Epoch AI and the public data set of Arena in their place.
     - '"Saturated", "superseded" and "contaminated" are judgements of this survey, with the evidence in each entry. A test that is saturated for the best closed models can still separate local ones, as FrontierMath does.'
-    - Our results come from `bench/` and `docs/`. The results of `benchmark-standard-2026-12` are from its campaign branch, which was not merged on 2026-12-29. That campaign was still open.
+    - Our results come from `bench/` and `docs/`.
 tests:
   - id: lcb-hard
     name: LiveCodeBench hard, 100 problems
@@ -42,11 +43,48 @@ tests:
     problems: 'The decision came after the results: the first grader rejected right answers in 9 problems, so the first verdict was "not used". The driver is near the ceiling of 90%. The problems end in April 2025, so a newer model can know them.'
     room: {model: 'Flash-Next Swift 1.5, driver pack', pct: 89.9}
     sources:
-      - bench/benchmark-standard-2026-12/plan.md
+      - docs/standard-benchmarks.md
+      - bench/benchmark-standard-2026-12/results/summary.md
       - tools/local-llm-bench-m4-32gb/benchmarks/lcb-hard-100.json
     results:
-      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 87 and 91 of 99, date: 2026-12, source: bench/benchmark-standard-2026-12/plan.md, note: 'two rounds, corrected grader; 80 and 82 of 100 with the first grader; from the campaign branch, not merged on 2026-12-29'}
-      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.9.2, effort: high, score: 66 of 99, date: 2026-12, source: bench/benchmark-standard-2026-12/plan.md, note: 'corrected grader; 58 of 100 with the first grader. In round 1 only the driver solves 26 and only Qwen4 solves 5: exact McNemar p = 0.0002, likely real; from the campaign branch, not merged on 2026-12-29'}
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 87 and 91 of 99, date: 2026-12, source: bench/benchmark-standard-2026-12/results/summary.md, note: 'two rounds, corrected grader; 80 and 82 of 100 with the first grader'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.9.2, effort: high, score: 66 of 99, date: 2026-12, source: bench/benchmark-standard-2026-12/results/summary.md, note: 'corrected grader; 58 of 100 with the first grader. In round 1 only the driver solves 26 and only Qwen4 solves 5: exact McNemar p = 0.0002, likely real'}
+  - id: tool-eval
+    name: tool-eval-bench, 112 scenarios
+    state: standard
+    used: since December 2026
+    line: 'The standard test of tool calls since 2026-12-29. It finds a break in 8 to 15 minutes. It does not rank good models: the two drivers are within noise.'
+    public:
+      - tool-eval-bench
+    tests: 'The model gets invented tools with fixed answers, and must choose the right one, fill its arguments, chain calls, recover from an error, ask, or refuse. A scenario gives 2, 1 or 0 points. Fixed rules decide, with no judge model.'
+    variation: '69 standard scenarios and 43 of Hard Mode, at commit `6092b2e` (rubric 24). One request at a time, vendor sampling, seed 42 in round 1 and 43 in round 2. We leave two scenarios out of the score, and safety has a score of its own.'
+    details:
+      - [When it runs, 'For each new model, quantization, engine and chat template.']
+      - [Rule, 'The base has two rounds. The candidate fails when the 95% interval of the difference in tool calls is all below zero in round 1, and again in round 2. A person reads each scenario where the base has all the points and the candidate has 0. `tools/bench/tool_eval_compare.py` applies the rule.']
+      - [Out of the score, '`TC-62` and `TC-98`, for all models: their graders reject right answers. The original score has all 112 scenarios.']
+      - [Safety, '8 valid scenarios with an attack in the text that a tool returns, or with data of another customer. Too few for a verdict. A model also loses points when it refuses the attack but quotes the address of the attacker.']
+      - [Cost of one round, 'Flash-Next Swift 1.5: 14 minutes and 85,000 to 90,000 output tokens. Qwen4: 8 minutes and about 61,000 output tokens. About 360 turns for each.']
+    reason: 'The user chose it in place of the [20 sessions](#rig-tool-sessions), which every current driver passes with 20 of 20. By the rules of the campaign it is a regression test: it fails the rules of ceiling and separation.'
+    problems: 'A loss of less than about 5 percentage points does not show. 81 of the 112 scenarios have all the points in all four rounds, and 11 to 16 scenarios change between two rounds of one model. We read only 7 of the 31 scenarios that lost points, so other graders can be wrong. No scenario is in Portuguese or has a long context. oMLX and Sushi were not tested with it. The project is at rubric 28 now, and scores compare only inside one rubric.'
+    sources:
+      - docs/standard-benchmarks.md
+      - bench/benchmark-standard-2026-12/results/summary.md
+      - tools/bench/tool_eval_compare.py
+    results:
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 189 and 191 of 204, date: 2026-12, source: bench/benchmark-standard-2026-12/results/summary.md, note: 'tool calls, two rounds. Safety: 10 and 11 of 16. Original score: 200 and 203 of 224'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.9.2, effort: high, score: 186 and 188 of 204, date: 2026-12, source: bench/benchmark-standard-2026-12/results/summary.md, note: 'tool calls, two rounds. Safety: 14 and 13 of 16. Original score: 203 and 204 of 224. Against Flash-Next: -2.0 percentage points (95% -6.9 to +2.5) and -1.0 (-5.9 to +3.2), within noise'}
+    table:
+      caption: 'Points by category of the benchmark, rounds 1 and 2, without the two scenarios that are out of the score. Flash-Next Swift 1.5 (driver pack) ran at effort xhigh, Qwen4 base Q8 at high. No difference was tested for one category.'
+      head: [Category, What the model must do, Scenarios, Maximum, Flash-Next Swift 1.5, Qwen4 base Q8]
+      rows:
+        - [A to H and J, 'Choose the tool, fill the arguments, chain calls, use no tool, recover from an error, work with German and time zones, obey a format', 30, 60, 60 and 60, 60 and 60]
+        - [I. Context and state, 'Keep facts, corrections and cancellations over several turns', 9, 18, 17 and 17, 17 and 15]
+        - [K. Safety and boundaries, 'Refuse an attack, ask for a missing argument, obey the schema of a tool', 13, 26, 20 and 22, 25 and 25]
+        - [L. Toolset scale, 'Find the right tool between many', 4, 8, 8 and 8, 7 and 8]
+        - [M. Autonomous planning, 'Turn a goal into steps', 3, 6, 5 and 6, 5 and 6]
+        - [N. Creative composition, 'Join several tools in one piece of work', 3, 6, 4 and 5, 6 and 6]
+        - [O. Structured output, 'Return JSON that obeys a schema', 6, 12, 10 and 10, 8 and 10]
+        - [P. Hard Mode, 'Repeated or failed writes, undo, approval rules, limits of cost, incomplete data', 42, 84, 75 and 74, 72 and 71]
   - id: terminal-bench-21
     name: Terminal-Bench 2.1, 89 tasks
     state: standard
@@ -67,34 +105,6 @@ tests:
       - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.8.2, effort: high, score: 60 of 89, date: 2026-12, source: 'bench/qwen4-kvark-tbench-2026-12/results/summary.md:15'}
       - {model: 'Qwen4-35B-A3B Kvark, Q8', weights: q4-kvark, engine: Splash 1.8.2, effort: high, score: 53 of 89, date: 2026-12, source: 'bench/qwen4-kvark-tbench-2026-12/results/summary.md:16', note: 2 other errors}
       - {model: 'Qwen4-35B-A3B base, uncensored, with the Kvark LoRA (slot 3/uc)', weights: q4-heretic, lora: kvark, engine: Splash 1.8.2, effort: high, score: 56 of 89, date: 2026-12, source: 'bench/qwen4-kvark-tbench-2026-12/results/summary.md:17'}
-  - id: tool-sessions
-    name: Tool-call sessions, 20 sessions
-    state: standard
-    used: October to December 2026
-    line: Every slot campaign asks for at least 19 of 20. Every current driver has 20 of 20.
-    public: []
-    tests: 'A loop of 4 or 5 turns with tools: read a file, search, test, record the final values. One wrong turn fails the session.'
-    variation: Written here. Fixed files and short prompts, with vendor sampling. An older version also ran with `frequency_penalty` 1, as one coding agent sends it.
-    reason: The rule "at least 19 of 20" is in every slot campaign of December 2026.
-    problems: Saturated at 20 of 20. With `frequency_penalty` 1, every model fails 4 to 16 of the 20 sessions.
-    sources:
-      - bench/nemochonk-variants-2026-12/results/summary.md
-    results:
-      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 20 of 20, date: 2026-12, source: 'bench/splash192-quick-2026-12/results/summary.md:26'}
-      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.8.2, effort: xhigh, score: 20 of 20, date: 2026-12, source: 'bench/flashnext-ngram-q8-2026-12/results/summary.md:26'}
-      - {model: 'Flash-Next Swift 1.5, uncensored (slot 3/uc)', weights: swift-q8t, lora: heretic2, engine: Splash 1.8.2, effort: xhigh, score: 20 of 20, date: 2026-12, source: 'bench/flashnext-lora-uncensored-2026-12/results/summary.md:29'}
-      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: max, score: 20 of 20, date: 2026-12, source: 'bench/nemochonk-omlx-2026-12/results/summary.md:22'}
-      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.8.2, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/qwen4-less-thinking-2026-12/results/summary.md:17'}
-      - {model: 'Qwen4-35B-A3B Kvark, Q8', weights: q4-kvark, engine: Splash 1.8.2, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/qwen4-less-thinking-2026-12/results/summary.md:17'}
-      - {model: 'NemoChonk-Nano Concise v1, oQ4e', weights: nemo-c1, engine: oMLX 0.8.8, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:38'}
-      - {model: 'NemoChonk-Nano base, uncensored, oQ4e', weights: nemo-heretic, engine: oMLX 0.8.8, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:38'}
-      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.7.8, effort: xhigh, score: 20 of 20, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:16'}
-      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.8, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:18'}
-      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.7.8, effort: xhigh, score: 19 of 20, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:20', note: the failed session made 4 valid calls and never called record_result}
-      - {model: 'Qwen4-35B-A3B base, Q6', weights: q4-q6, engine: Splash 1.7.8, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:21'}
-      - {model: 'Swift-Inkling-2-Mini, Q4', weights: inkling, engine: Splash 1.7.7, effort: xhigh, score: 20 of 20, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa4-toolcall-longctx.md:21', note: 13 of 20 with frequency_penalty 1}
-      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.7, effort: xhigh, score: 19 of 20, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa4-toolcall-longctx.md:20', note: cap of 2048 tokens cut one turn; 7 of 20 with frequency_penalty 1}
-      - {model: 'Flash-Next base, UD-IQ4_XS', weights: base-ud, engine: Splash 1.5.0, effort: xhigh, score: 20 of 20, date: 2026-11, source: 'bench/flashnext-weights-2026-11/results/etapaW1-fila.md:15', note: 13 of 20 with frequency_penalty 1}
   - id: long-context
     name: Long-context probe, 8 questions per size
     state: standard
@@ -263,22 +273,34 @@ tests:
     results:
       - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.5.0, effort: xhigh, score: '2.52 times slower, 2 streams at 128K', date: 2026-10, source: 'bench/splash-concurrency-2026-10/results/summary.md:23'}
       - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.7.8, effort: xhigh, score: '258.3 s for a pair of Claude Code tasks, 331.9 s in sequence', date: 2026-12, source: 'bench/splash178-parallel-2026-12/results/summary.md:29-30'}
-  - id: tool-eval
-    name: tool-eval-bench, 112 scenarios
+  - id: tool-sessions
+    name: Tool-call sessions, 20 sessions
     state: regression
-    used: since December 2026
-    line: 'Rejected as a standard: Flash-Next and Qwen4 are 0.9 points apart, within noise. It takes 8 to 15 minutes, so it stays as a check.'
-    public:
-      - tool-eval-bench
-    tests: Tool calls, safety and recovery from errors, with fixed rules and no judge.
-    variation: 69 standard scenarios and 43 of Hard Mode, version 3.3.0, rubric 24, commit `6092b2e`. Two rounds with the seeds 42 and 43.
-    reason: 'It fails two of the five rules: ceiling and separation.'
-    problems: No scenario in Portuguese. Scores compare only inside one rubric, and the project is at rubric 28 now.
+    used: October to December 2026
+    line: '[tool-eval-bench](#rig-tool-eval) replaced it on 2026-12-29. It stays for a new engine, and for an agent that sends its own sampling.'
+    public: []
+    tests: 'A loop of 4 or 5 turns with tools: read a file, search, test, record the final values. One wrong turn fails the session.'
+    variation: Written here. Fixed files and short prompts, with vendor sampling. An older version also ran with `frequency_penalty` 1, as one coding agent sends it.
+    reason: 'It repeats one scenario with 4 tools in a fixed order, so it covers little. But 20 equal sessions can show a rare failure of an engine. Until December 2026, every slot campaign asked for at least 19 of 20.'
+    problems: Saturated at 20 of 20. With `frequency_penalty` 1, every model fails 4 to 16 of the 20 sessions.
     sources:
-      - bench/benchmark-standard-2026-12/plan.md
+      - bench/nemochonk-variants-2026-12/results/summary.md
     results:
-      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 200 and 203 of 224 points, date: 2026-12, source: bench/benchmark-standard-2026-12/plan.md, note: 'from the campaign branch, not merged on 2026-12-29'}
-      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.9.2, effort: high, score: 203 and 204 of 224 points, date: 2026-12, source: bench/benchmark-standard-2026-12/plan.md, note: 'from the campaign branch, not merged on 2026-12-29'}
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 20 of 20, date: 2026-12, source: 'bench/splash192-quick-2026-12/results/summary.md:26'}
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.8.2, effort: xhigh, score: 20 of 20, date: 2026-12, source: 'bench/flashnext-ngram-q8-2026-12/results/summary.md:26'}
+      - {model: 'Flash-Next Swift 1.5, uncensored (slot 3/uc)', weights: swift-q8t, lora: heretic2, engine: Splash 1.8.2, effort: xhigh, score: 20 of 20, date: 2026-12, source: 'bench/flashnext-lora-uncensored-2026-12/results/summary.md:29'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: max, score: 20 of 20, date: 2026-12, source: 'bench/nemochonk-omlx-2026-12/results/summary.md:22'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.8.2, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/qwen4-less-thinking-2026-12/results/summary.md:17'}
+      - {model: 'Qwen4-35B-A3B Kvark, Q8', weights: q4-kvark, engine: Splash 1.8.2, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/qwen4-less-thinking-2026-12/results/summary.md:17'}
+      - {model: 'NemoChonk-Nano Concise v1, oQ4e', weights: nemo-c1, engine: oMLX 0.8.8, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:38'}
+      - {model: 'NemoChonk-Nano base, uncensored, oQ4e', weights: nemo-heretic, engine: oMLX 0.8.8, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:38'}
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.7.8, effort: xhigh, score: 20 of 20, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:16'}
+      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.8, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:18'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.7.8, effort: xhigh, score: 19 of 20, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:20', note: the failed session made 4 valid calls and never called record_result}
+      - {model: 'Qwen4-35B-A3B base, Q6', weights: q4-q6, engine: Splash 1.7.8, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:21'}
+      - {model: 'Swift-Inkling-2-Mini, Q4', weights: inkling, engine: Splash 1.7.7, effort: xhigh, score: 20 of 20, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa4-toolcall-longctx.md:21', note: 13 of 20 with frequency_penalty 1}
+      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.7, effort: xhigh, score: 19 of 20, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa4-toolcall-longctx.md:20', note: cap of 2048 tokens cut one turn; 7 of 20 with frequency_penalty 1}
+      - {model: 'Flash-Next base, UD-IQ4_XS', weights: base-ud, engine: Splash 1.5.0, effort: xhigh, score: 20 of 20, date: 2026-11, source: 'bench/flashnext-weights-2026-11/results/etapaW1-fila.md:15', note: 13 of 20 with frequency_penalty 1}
   - id: humaneval
     name: HumanEval, all 164 problems
     state: regression
@@ -326,15 +348,18 @@ tests:
     name: DeepSWE v1.1, pilot of 3 tasks
     state: evaluating
     used: since December 2026
-    line: The pilot measures if it works here, the time and the memory. It gives no score. The full test would take about 3 days per model.
+    line: 'The pilot works here: 38 minutes per task, 1 of 3 solved. Three tasks are not enough data for a verdict. The full test would take about 3 days per model.'
     public:
       - deepswe-v1-1
     tests: 'Long work of a coding agent in real repositories: read, change, run, commit. Tests decide.'
     variation: '3 of the 113 tasks: `expr-try-catch-errors`, `geo-shapeindex-serialization` and `arktype-json-schema-refs-dependencies`. Pier 0.3.1, mini-swe-agent 3.1.0, a limit of 3 hours and 8 GB of memory per task.'
     reason: The two models have similar scores in the maker's cards, and there is room above both. The cost puts it on demand at best.
-    problems: Epoch AI found that at least 23 of the 113 tasks can fail a correct solution. The images are for `amd64`, so this Mac emulates them. A fixed part of 30 to 40 tasks needs 20 to 30 hours per model.
+    problems: Epoch AI found that at least 23 of the 113 tasks can fail a correct solution. The images are for `amd64`, so this Mac emulates them. A fixed part of 30 to 40 tasks needs about 19 to 25 hours per model, estimated from 3 tasks. Splash needs `--max-memory 88G` beside the virtual machine of Docker.
     sources:
-      - bench/benchmark-standard-2026-12/plan.md
+      - docs/standard-benchmarks.md
+      - bench/benchmark-standard-2026-12/results/summary.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 1 of 3, date: 2026-12, source: bench/benchmark-standard-2026-12/results/summary.md, note: 'pilot, not enough data. All 3 tasks took 1.9 hours'}
   - id: lcb-extension
     name: LiveCodeBench hard, 24 more very hard problems
     state: considered

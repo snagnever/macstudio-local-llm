@@ -32,9 +32,9 @@ DATA = HERE / "atlas"
 PAGE = "benchmark-atlas.html"
 GITHUB = drivers.GITHUB
 STATES = {  # id: (label, heading, explanation)
-    "standard": ("In use", "In use", "Current campaigns run them. The first one is the standard for the quality of a new model or a new quantization."),
+    "standard": ("In use", "In use", "Current campaigns run them. The first one is the standard for the quality of a new model or a new quantization, and the second one is the standard for its tool calls."),
     "regression": ("Regression test", "Regression tests", "They find a break after a change of engine, template or pack. They do not rank good models."),
-    "evaluating": ("In evaluation", "In evaluation", "A campaign or a pilot is open."),
+    "evaluating": ("In evaluation", "In evaluation", "A campaign or a pilot is open, or a pilot ended with no decision."),
     "considered": ("Considered", "Considered, not run", "An idea with a reason, and no run yet."),
     "dropped": ("Used before", "Used before", "It ran here. New campaigns do not use it."),
     "rejected": ("Rejected", "Rejected", "Examined and left out, with the reason."),
@@ -95,6 +95,8 @@ def problems(data: dict, catalog: dict, root: Path = ROOT) -> list[str]:
                 out.append(f"rig {t['id']}: no file {p}")
         if not paths:
             out.append(f"rig {t['id']}: no source")
+        if t.get("table") and any(len(r) != len(t["table"]["head"]) for r in t["table"]["rows"]):
+            out.append(f"rig {t['id']}: a row of the table does not have the cells of its head")
         for r in t.get("results") or []:
             out += [f"rig {t['id']}: {k} {r[k]} is not in the catalog of stacks.yaml" for k, ids_ in (("weights", catalog["weights"]), ("lora", catalog["lora"])) if r.get(k) and r[k] not in ids_]
     for c in data["rig"].get("cited") or []:
@@ -192,16 +194,23 @@ def result_table(rows: list[dict], caption: str = "") -> str:
     return f'<div class="tbl-scroll"><table>{f"<caption>{esc(caption)}</caption>" if caption else ""}{head}<tbody>{"".join(body)}</tbody></table></div>'
 
 
+def detail_table(t: dict) -> str:
+    """A table of one test: `table` of rig.yaml, with caption, head and rows. The columns after the second one hold numbers."""
+    cells = lambda row, tag: "".join(f'<{tag}{" class=num" if i > 1 else ""}>{rich(c)}</{tag}>' for i, c in enumerate(row))
+    body = "".join(f"<tr>{cells(r, 'td')}</tr>" for r in t["rows"])
+    return f'<div class="tbl-scroll"><table><caption>{rich(t["caption"])}</caption><thead><tr>{cells(t["head"], "th")}</tr></thead><tbody>{body}</tbody></table></div>'
+
+
 def test_card(t: dict, names: dict) -> str:
     public = ", ".join(f'<a href="#{p}">{esc(names[p])}</a>' for p in t.get("public") or [])
-    facts = [("Tests", t.get("tests")), ("Our variation", t.get("variation")), ("Why this state", t.get("reason")), ("Known problems", t.get("problems"))]
+    facts = [("Tests", t.get("tests")), ("Our variation", t.get("variation")), *(t.get("details") or []), ("Why this state", t.get("reason")), ("Known problems", t.get("problems"))]
     dl = "".join(f"<dt>{k}</dt><dd>{rich(v)}</dd>" for k, v in facts if v)
     dl += f"<dt>Public benchmark</dt><dd>{public}</dd>" if public else "<dt>Public benchmark</dt><dd>none, written here</dd>"
     src = "".join(f'<li><a href="{address(s)}">{esc(s)}</a></li>' for s in t.get("sources") or [])
     used = "" if not t.get("used") else f'<span class="used">{esc(t["used"])}</span>'
     line = f'<span class="line">{rich(t["line"])}</span>' if t.get("line") else ""
     return (f'<details class="t" id="rig-{t["id"]}"><summary><b>{esc(t["name"])}</b>{used}{line}</summary><div class="body"><dl class="kv">{dl}</dl>'
-            + (result_table(t["results"]) if t.get("results") else "") + (f'<ul class="sources">{src}</ul>' if src else "") + "</div></details>")
+            + (result_table(t["results"]) if t.get("results") else "") + (detail_table(t["table"]) if t.get("table") else "") + (f'<ul class="sources">{src}</ul>' if src else "") + "</div></details>")
 
 
 def rig(data: dict) -> str:
