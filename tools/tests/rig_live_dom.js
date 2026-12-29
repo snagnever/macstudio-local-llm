@@ -1,6 +1,8 @@
 // The false screen of the tests of the live page: nodes that keep their children, and nothing else of a browser.
 'use strict';
 const pen = {arc: () => {}, stroke: () => {}, fill: () => {}, fillRect: () => {}, style: {}};
+/* A node has one place, so it leaves the old one. `gone` is a node with no place: getElementById does not find it. */
+const put = (nodes, parent = null) => { for (const n of nodes) if (n instanceof Node) { if (n.parent) n.parent.children = n.parent.children.filter(one => one !== n); n.parent = parent; n.gone = false; } return nodes; };
 const brush = new Proxy({}, {get: (_, name) => pen[name] ? (...values) => pen[name](...values) : () => {}, set: (_, name, value) => { pen.style[name] = value; return true; }});
 class Node {
   constructor(tag = '') { this.tag = tag; this.dataset = {}; this.style = {setProperty: (name, value) => { this.style[name] = value; }, removeProperty: name => { delete this.style[name]; }}; this.children = []; this.hidden = false; this.clientWidth = 800; this.names = new Set();
@@ -9,12 +11,12 @@ class Node {
   get textContent() { return this.children.map(c => typeof c === 'string' ? c : c.textContent).join(''); }
   set textContent(value) { this.children = value === '' ? [] : [String(value)]; }
   get childNodes() { return this.children; }
-  append(...nodes) { this.children.push(...nodes); }
-  prepend(...nodes) { this.children.unshift(...nodes); }
-  before(...nodes) { (this.earlier ??= []).push(...nodes); }  // the nodes that came before this one
-  replaceChildren(...nodes) { this.children = nodes; }
+  append(...nodes) { put(nodes, this); this.children.push(...nodes); }
+  prepend(...nodes) { put(nodes, this); this.children.unshift(...nodes); }
+  before(...nodes) { (this.earlier ??= []).push(...put(nodes)); }  // the nodes that came before this one
+  replaceChildren(...nodes) { for (const n of this.children) if (n instanceof Node) Object.assign(n, {gone: true, parent: null}); put(nodes, this); this.children = nodes; }
   setAttribute(name, value) { this[name] = value; }
-  after() {}
+  after(...nodes) { (this.later ??= []).push(...put(nodes)); }  // the nodes that came after this one
   addEventListener() {}
   matches() { return false; }
   getBoundingClientRect() { return {top: this.top ?? 0, left: 0, bottom: 0, width: 0, height: 0}; }
