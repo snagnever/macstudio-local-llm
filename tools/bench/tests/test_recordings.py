@@ -72,6 +72,17 @@ def test_the_answers_and_the_questions_of_a_quality_test_go_too(campaign, named)
     assert {p.name for p in (folder / "logs/a-answers").iterdir()} == {"lcb_1.jsonl", "lcb_1_questions.json"}
 
 
+def test_the_corrected_grades_go_too(campaign):
+    """They come after the end of the campaign, in results/regraded/ (rig-live/reader.py)."""
+    step(campaign, "a", records="results/a.jsonl")
+    for name in ("results/a.jsonl", "results/regraded/a.jsonl"):
+        (campaign.campaign / name).parent.mkdir(parents=True, exist_ok=True)
+        (campaign.campaign / name).write_text("{}\n")
+    recordings.save(campaign.campaign)
+    folder, _ = copy_of()
+    assert (folder / "results/regraded/a.jsonl").is_file()
+
+
 def test_a_step_that_runs_waits_for_its_end(campaign):
     step(campaign, "a")
     step(campaign, "b", phase="p2", code=None)

@@ -896,8 +896,44 @@ def test_the_tokens_and_the_speed_of_two_models(campaign):
     swift, qwen = found["models"]
     assert (found["test"], found["unit"], found["common"], found["all"]) == ("gpqa", "question", 10, True)
     assert (swift["answers"], swift["total_written"], swift["total_read"], swift["written"], swift["thinking"], swift["time_s"]) == (20, 4000, 200, 200, 180, 2)
-    assert (swift["tps"], swift["tps_range"], qwen["tps"], qwen["tps_range"]) == (100, [50, 150], 100, None)  # 10 answers give no range
-    assert qwen["ratios"] == {"written": {"ratio": 1, "low": 1, "high": 1, "reads": "within noise"}, "time_s": {"ratio": 1, "low": 1, "high": 1, "reads": "within noise"}}
+    assert (swift["tps"], qwen["tps"], swift["cut"]) == (100, 100, 0)
+    assert swift["spread"] == {"written": [200, 100, 200, 300, 300], "time_s": [2, 2, 2, 2, 2], "tps": [100, 50, 100, 150, 150]}
+    same = {"ratio": 1, "low": 1, "high": 1, "reads": "within noise"}
+    assert qwen["ratios"] == {**dict.fromkeys(("right", "written", "time_s", "tps", "written_right", "time_right"), same),
+                              "thinking": {"ratio": pytest.approx(150 / 180), "low": pytest.approx(150 / 180), "high": pytest.approx(150 / 180), "reads": "likely real"}}
+    assert swift["points"] == [[100, 2, True]] * 10 and qwen["points"] == [[200, 2, True]] * 10  # of the first round
+
+
+def test_the_cost_of_a_right_answer_counts_the_wrong_answers(campaign):
+    used(campaign, "a1", "swift", {n: cost(100) for n in range(1, 11)})
+    used(campaign, "a2", "swift", {n: {**cost(100), "correct": n > 2} for n in range(1, 11)})
+    used(campaign, "b1", "qwen", {n: {**cost(100), "correct": n > 5, "finish_reason": "length" if n == 1 else "stop"} for n in range(1, 11)})
+    [found] = spent(campaign)
+    swift, qwen = found["models"]
+    assert (swift["right"], swift["of"], swift["rounds"]) == (9, 10, [{"right": 10, "of": 10}, {"right": 8, "of": 10}])
+    assert swift["again"] == {"only": [2, 0], "of": 10, "p": 0.5, "reads": "not enough data"} and qwen["again"] is None
+    assert (qwen["right"], qwen["cut"]) == (5, 1) and [right for *_, right in qwen["points"]] == [False] * 5 + [True] * 5
+    # 1,000 tokens for 5 right answers against 1,000 for 9
+    assert [qwen["ratios"][key]["ratio"] for key in ("written_right", "time_right")] == pytest.approx([9 / 5, 9 / 5])
+    assert qwen["ratios"]["right"]["ratio"] == pytest.approx(5 / 9) and qwen["ratios"]["thinking"] is None
+
+
+def test_the_corrected_grades_replace_the_first_ones(campaign):
+    """The grader had an error, so an answer was graded again after the end of the campaign."""
+    graded(campaign, "a1", "swift", range(1, 5), range(5, 11))
+    graded(campaign, "b1", "qwen", range(1, 5), range(5, 11))
+    campaign.edit(lambda d: campaign.find(d, "a1")["files"].update(records="results/swift.jsonl"))
+    assert compared(campaign)[0]["sides"][0]["right"] == 4
+    again = campaign.dir / "results/regraded/swift.jsonl"
+    again.parent.mkdir()
+    grades = [{"question_num": 5, "correct": True, "grade_reason": "pass", "wall_end": 200.0}, {"question_num": 6, "correct": True, "wall_end": 50.0},
+              {"question_num": 7, "correct": None}]  # the grade of 6 is older than the answer, and 7 has no grade
+    again.write_text("".join(json.dumps(row) + "\n" for row in grades))
+    assert compared(campaign)[0]["sides"][0]["right"] == 5
+    step = reader.replay("alpha", "a1")
+    assert [r["question"] for r in step["step"]["records"] if r["correct"]] == [1, 2, 3, 4, 5]
+    assert next(s for s in step["campaign"]["steps"] if s["id"] == "a1")["answers"]["right"] == 5
+    assert reader.question("alpha", "a1", 5)["reason"] == "pass"
 
 
 def test_the_averages_count_only_the_questions_of_all_models(campaign):

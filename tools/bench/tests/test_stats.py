@@ -1,5 +1,6 @@
 """stats.py against numbers that closed campaigns published, and against small cases."""
 import json
+import random
 from pathlib import Path
 
 import pytest
@@ -67,6 +68,20 @@ def test_ratio_of_runs():
     assert ratio == 1 and high == pytest.approx(1.21 ** (4.303 / 2 ** 0.5), rel=0.001) and low == pytest.approx(1 / high)
     with pytest.raises(ValueError):
         stats.ratio_runs([1], [1, 2])
+
+
+def test_several_ratios_over_the_same_questions():
+    base = {"tokens": [100.0] * 8, "seconds": [2.0] * 8, "right": [1.0] * 8, "none": [0.0] * 8}
+    cand = {"tokens": [200.0] * 8, "seconds": [2.0] * 8, "right": [1.0, 0.0] * 4, "none": [1.0] * 8}
+    found = stats.ratios_paired(base, cand, {"tokens": ("tokens", None), "speed": ("tokens", "seconds"), "each right": ("tokens", "right"),
+                                             "no base": ("none", None), "nothing right": ("tokens", "none")})
+    assert found["tokens"] == found["speed"] == (2, 2, 2)
+    ratio, low, high = found["each right"]  # 1600 tokens for 4 right answers against 800 for 8
+    assert ratio == 4 and 2 <= low < 4 < high
+    assert found["no base"] is None and found["nothing right"] is None  # a total of zero has no ratio
+    rng = random.Random(1)
+    base, cand = ({"n": [rng.uniform(1, 9) for _ in range(60)]} for _ in range(2))
+    assert stats.ratios_paired(base, cand, {"n": ("n", None)})["n"] == pytest.approx(stats.ratio_paired(base["n"], cand["n"]), rel=0.03)
 
 
 def test_questions_are_matched_by_test_and_id():

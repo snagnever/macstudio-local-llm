@@ -59,6 +59,36 @@ def ratio_paired(base: list[float], cand: list[float], draws: int = 5000, seed: 
     return sum(cand) / sum(base), ratios[int(0.025 * len(ratios))], ratios[int(0.975 * len(ratios)) - 1]
 
 
+def ratios_paired(base: dict[str, list], cand: dict[str, list], rates: dict[str, tuple[str, Optional[str]]],
+                  draws: int = 2000, seed: int = 42) -> dict[str, Optional[tuple[float, float, float]]]:
+    """Several ratios cand / base over the same questions, and their 95% intervals, from one set of samples.
+
+    `base` and `cand` have the columns: a number for each question. A rate is (top, bottom): the total of one column, divided by
+    the total of another one, such as the tokens for each right answer. With no bottom, it is the total. None: a total is zero."""
+    def ratio(total: dict) -> dict[str, Optional[float]]:
+        found = {}
+        for name, (top, bottom) in rates.items():
+            sides = [(total[side, top], total[side, bottom] if bottom else 1) for side in (0, 1)]
+            found[name] = None if not (sides[0][0] and sides[0][1] and sides[1][1]) else (sides[1][0] / sides[1][1]) / (sides[0][0] / sides[0][1])
+        return found
+
+    names = {name for rate in rates.values() for name in rate if name}
+    columns = {(side, name): values[name] for side, values in enumerate((base, cand)) for name in names}
+    if len({len(values) for values in columns.values()}) != 1:
+        raise ValueError("the columns must have the same questions")
+    rng, size = random.Random(seed), len(next(iter(columns.values())))
+    whole, seen = ratio({key: sum(values) for key, values in columns.items()}), {name: [] for name in rates}
+    for _ in range(draws):
+        pick = rng.choices(range(size), k=size)
+        for name, value in ratio({key: sum([values[i] for i in pick]) for key, values in columns.items()}).items():
+            if value is not None:
+                seen[name].append(value)
+    for values in seen.values():
+        values.sort()
+    return {name: None if value is None else (value, seen[name][int(0.025 * len(seen[name]))], seen[name][int(0.975 * len(seen[name])) - 1])
+            for name, value in whole.items()}
+
+
 def difference_paired(base: list[float], cand: list[float], draws: int = 5000, seed: int = 42) -> tuple[float, float, float]:
     """Mean of cand - base over the same questions, and its 95% interval. For scores, where a total can be zero."""
     if len(base) != len(cand) or not base:
