@@ -31,8 +31,11 @@ if sys.platform != "darwin":
     PYTEST += ["-m", "not rig and not mac"]
 SUITE_FILE = re.compile(r"(?P<suite>(?:.+/)?tests)/test_[^/]+\.py")
 SAMPLE_REPOS = ("/fixtures/", "/claude-tasks/")  # tasks for the agents: their tests fail on purpose
+# The suites that one process per suite makes too slow on a Mac, and their number of processes. The CI does not split
+# them: it leaves out the slow tests, which need macOS. A suite here must pass when its tests run in any order.
+SPLIT = {"tools/tests": 8}
 # The suites of 15 s or more on the CI, the slowest first. A slow suite that starts last runs alone at the end.
-SLOW_FIRST = [f"bench/{c}/tests" for c in (
+SLOW_FIRST = ["tools/tests"] + [f"bench/{c}/tests" for c in (
     "nemochonk-variants-2026-12", "qwen4-vs-flashnext-2026-12", "qwen4-kvark-uncensored-2026-12", "splash16-2026-11",
     "flashnext-concurrency-2026-10", "harness-delivery-2026-11")]
 RUNNER = ("tools/ci/", ".github/workflows/tests.yml", "pytest.ini")  # a change here runs every suite
@@ -80,8 +83,9 @@ def is_named(path: str, changed: str) -> bool:
 def select(repo: Path, suites: list[str], changed: list[str]) -> list[str]:
     """The suites that a change can reach.
 
-    The suites outside bench/ always run, because they take seconds. The suite of a campaign runs when the change is
-    in the campaign, when its code names a changed file, or when tools/ changes and the campaign is not closed.
+    The suites outside bench/ always run: the CI never runs their Mac-only tests, so nothing else finds a wrong
+    selection. The suite of a campaign runs when the change is in the campaign, when its code names a changed file, or
+    when tools/ changes and the campaign is not closed.
     This misses a path that is built at run time, so the CI runs every suite every night.
     """
     if any(f.startswith(RUNNER) for f in changed):
@@ -120,8 +124,16 @@ def stop_all() -> None:
             _kill(process)
 
 
-def run_suite(repo: Path, suite: str, timeout: float, base: list[str] = PYTEST) -> Result:
+def pytest_command(suite: str, platform: str = sys.platform) -> list[str]:
+    if platform != "darwin" or suite not in SPLIT:
+        return PYTEST
+    processes = min(SPLIT[suite], os.cpu_count() or 1)
+    return [*PYTEST[:2], "--with", "pytest-xdist", *PYTEST[2:], "-n", str(processes)]
+
+
+def run_suite(repo: Path, suite: str, timeout: float, base: list[str] | None = None) -> Result:
     start = time.monotonic()
+    base = base or pytest_command(suite)
     # A new session, because uv starts child processes: the timeout must stop all of them. Ctrl-C does not reach a
     # new session, so main() calls stop_all().
     process = subprocess.Popen([*base, suite], cwd=repo, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
