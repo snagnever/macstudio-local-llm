@@ -579,6 +579,18 @@ const SCENARIOS = {
     for (const part of [.1, .3, .5, .7, .9]) { clock.t = clock.start + part * (clock.end - clock.start); await run(1); counts.push(drawing().full); keys.push(key()[2]); }
     return shown({counts, keys});
   },
+  async the_thinking_of_a_recording() {  // three requests with 100 tokens: the first one thought for 60 of them, the second one for none, and no record tells it for the third one
+    const test = copy(replay), t0 = test.step.started, [first] = test.step.requests, seen = {};
+    test.step.requests = [60, 0, null].map((thinking, i) => ({...copy(first), id: 90 + i, lane: 0, thinking, start: t0 + 100 * i, end: t0 + 100 * i + 50, phases: [[t0 + 100 * i, 'write']],
+      points: [[t0 + 100 * i, first.prompt, 0], [t0 + 100 * i + 50, first.prompt, 100]]}));
+    await visit('#replay=alpha/b1');
+    asked.find(a => a.url.startsWith('/api/replay')).answer(test); await run(.25); clock.playing = false;
+    for (const [name, t] of Object.entries({thinks: 20, answers: 45, ended: 60, no_thinking: 160, not_known: 260})) {
+      clock.t = t0 + t; await run(1);
+      const {open, full} = drawing(); seen[name] = [open, full, $('thought').hidden, key()[1], key()[2]];
+    }
+    return shown(seen);
+  },
   async live() { sources[0].send('snapshot', live); await run(3); return shown(); },
   async leave_a_replay_that_loads() {
     await visit('#replay=alpha/b1'); await visit('');

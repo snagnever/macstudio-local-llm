@@ -1053,11 +1053,14 @@ function laneNode(i) {
   }
   return laneNodes[i];
 }
-/* The live text says when the answer of a request starts. The tokens before that time are the thinking. */
+/* The tokens of the thinking of a request. The record of a question has the number. Before the record comes, the live text says when the
+   answer starts, and the tokens before that time are the thinking. With neither, nobody knows it, and all the dots are full. */
 const thoughts = new Map();
+const thinkingKnown = r => r.thinking != null || thoughts.has(`${store.data.step.id}/${r.id}`);
 function thinkingOf(r, t) {
   const live = store.data.step.live, key = `${store.data.step.id}/${r.id}`;
   if (live && (live.thinking || live.answer_at != null) && r.start >= live.started - 1) thoughts.set(key, live.answer_at ?? Infinity);
+  if (r.thinking != null) return r.thinking;
   const until = thoughts.get(key);
   return until == null ? 0 : until === Infinity ? Infinity : at(r, Math.min(t, until))[2];
 }
@@ -1127,8 +1130,9 @@ function drawLanes(t, lanes) {
   moveStrip(most.dot);
   const tokens = `${fmt(most.dot)} token${most.dot > 1 ? 's' : ''}`;
   const reused = lanes.some(r => r && Math.min(r.cached, readOf(r, t, talks)) >= most.square / 2);
-  $('thought').hidden = !thoughts.size; $('reused').hidden = !reused;
-  text($('square'), `Read, ${fmt(most.square)} tokens each`); text($('ring'), `Thinking, ${tokens} each`); text($('dot'), `Answer, ${tokens} each`);
+  const busy = lanes.filter(Boolean), split = (busy.length ? busy : requests).every(thinkingKnown);  // else a full dot can be thinking too
+  $('thought').hidden = !thoughts.size && !requests.some(r => r.thinking); $('reused').hidden = !reused;
+  text($('square'), `Read, ${fmt(most.square)} tokens each`); text($('ring'), `Thinking, ${tokens} each`); text($('dot'), `${split ? 'Answer' : 'Written'}, ${tokens} each`);
   for (let i = 0; i < count; i++) drawLane(laneNodes[i], lanes[i], t, most, i === count - 1);
   // The stages of the live text have the marks, so they are the legend, and only the scale is below the drawing.
   $('key').hidden = talks; $('scale').hidden = !talks;
