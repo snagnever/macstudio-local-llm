@@ -18,7 +18,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from index import build_index, dump_json, render_html  # noqa: E402
-from load import load_all  # noqa: E402
+from load import load_all, next_ids  # noqa: E402
+from technical import technical  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -35,10 +36,10 @@ def main(argv: list[str] | None = None) -> int:
     if any(i.level == "error" for i in issues):
         return 1
 
-    index = build_index(campaigns, backlog)
+    index = build_index(campaigns, backlog, next_ids(root))
     template = (HERE / "template.html").read_text(encoding="utf-8")
     outputs = {
-        root / "reports" / "campaigns.json": dump_json(index),
+        root / "reports" / "campaigns.json": dump_json({**index, "technical": technical(root)}),  # for the live page only
         root / "reports" / "campaigns.html": render_html(index, template),
     }
 

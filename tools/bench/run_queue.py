@@ -11,6 +11,7 @@ stop the queue. The command gets BENCH_STATE and BENCH_STEP, so its tools can ad
 
 "#: <phase> | <title>" gives a phase its title, and "#: <phase> <id> | <title>" a step. logs/state.json has them, with the
 state of each step and what the queue does now. An older version of this script reads these lines as comments.
+After each line, the files that the live page plays go to ~/.local/share/rig-recordings/<campaign>/ (recordings.py).
 
 Before each line: no other campaign may hold the rig (`rig hold`), no model server may run, and the guard of rig_state.py must
 pass. A rig that nobody holds is accepted. Before each phase: also the idle gate, --idle-min minutes and a cool GPU. If one
@@ -29,63 +30,21 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 import subprocess
 import sys
 import time
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
 
+import recordings
 import rig_state
 import state
+from queue_file import TITLE, BadQueue, Queue, read_queue  # noqa: F401 (index_past.py uses them from here)
 from state import State
 from with_server import exit_on_signal, hold_signals, log, stop_tree
 
 LINE_STOP_S = 120  # with_server.py needs up to 70 s to end its server
 POLL_S = 1  # how often a line and a pause look at logs/PAUSE
-TITLE = re.compile(r"#:\s*(\S+)(?:\s+(\S+))?\s*\|\s*(\S.*?)\s*")
-
-
-class BadQueue(Exception):
-    pass
-
-
-@dataclass
-class Queue:
-    lines: list[tuple[str, str, str]] = field(default_factory=list)  # phase, step ("<phase>-<id>"), command
-    phase_titles: dict[str, str] = field(default_factory=dict)
-    step_titles: dict[str, str] = field(default_factory=dict)
-
-
-def read_queue(path: Path) -> Queue:
-    queue, seen, titles = Queue(), set(), []
-    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if raw.lstrip().startswith("#:"):
-            title = TITLE.fullmatch(raw.strip())
-            if not title:
-                raise BadQueue(f"line {number} of {path} is not #: <phase> [<id>] | <title>")
-            titles.append((number, *title.groups()))
-            continue
-        if not raw.strip() or raw.lstrip().startswith("#"):
-            continue
-        parts = raw.split(None, 2)
-        if len(parts) != 3 or not all(re.fullmatch(r"[A-Za-z0-9._-]+", p) for p in parts[:2]):
-            raise BadQueue(f"line {number} of {path} is not <phase> <id> <command>")
-        name = f"{parts[0]}-{parts[1]}"
-        if name in seen:
-            raise BadQueue(f"line {number} of {path}: {name} is there twice")
-        seen.add(name)
-        queue.lines.append((parts[0], name, parts[2]))
-    phases = {phase for phase, _, _ in queue.lines}
-    for number, phase, step, title in titles:
-        if phase not in phases or (step and f"{phase}-{step}" not in seen):
-            raise BadQueue(f"line {number} of {path}: no line of the queue has {phase} {step or ''}".rstrip())
-        if step:
-            queue.step_titles[f"{phase}-{step}"] = title
-        else:
-            queue.phase_titles[phase] = title
-    return queue
 
 
 def exit_code(mark: Path) -> Optional[int]:
@@ -211,6 +170,7 @@ def run_lines(args: argparse.Namespace, queue: Queue, logs: Path, index: State) 
             log(f"a pause interrupted {name} after {time.monotonic() - start:.0f}s. It runs again after the pause")
             continue
         log(f"end {name} exit={code} time={time.monotonic() - start:.0f}s")
+        recordings.try_save(args.campaign)
     return None
 
 
@@ -273,6 +233,7 @@ def main(argv: list[str]) -> int:
     finally:
         try:
             index.end_runner("stopped" if reason else "done", reason)
+            recordings.try_save(args.campaign)  # the end of the queue, and a line that a signal ended
         finally:  # a signal here must not skip the command
             if args.at_end:
                 at_end(args.at_end, args, logs)

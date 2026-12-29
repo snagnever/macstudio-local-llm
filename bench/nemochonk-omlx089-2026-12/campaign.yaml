@@ -1,4 +1,5 @@
 id: nemochonk-omlx089-2026-12
+short_title: oMLX 0.8.9 with NemoChonk-Nano
 title: oMLX 0.8.9 against 0.8.8 on NemoChonk-Nano
 status: done
 track: runtime
@@ -11,6 +12,8 @@ finished: '2026-12-26'
 compute_hours: 0.84
 tokens_out: 145426
 tokens_in: 14084155
+plain_question: Is a new version of another engine faster?
+about: oMLX is a program that runs AI models. The same model did the same work on the old version and on the new one.
 question: Should NemoChonk-Nano move from oMLX 0.8.8 to 0.8.9 on the rig, with at least 3% more decode at 128K and no loss in memory, prefill, tool calls or long context?
 verdict: 'Keep oMLX 0.8.8. On 0.8.9 the decode at 128K is 1.02996x (95% CI 1.017 to 1.043), just under the 1.03 limit. Load, memory (67.3 GB wired peak), prefill (0.995x cold TTFT), tool calls (20/20) and long context (16/16) pass, so 0.8.9 is a safe change if its thinking fixes are needed.'
 models: [nemochonk-nano-95b-a7b]

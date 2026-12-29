@@ -544,6 +544,57 @@ def test_release_removes_the_request_of_a_queue_that_is_gone(rig, queue, monkeyp
     assert rig.main(["release", "splash-2026-12"]) == 0 and not queue.pause.exists()
 
 
+def recorded(rig, name="splash-2026-12"):
+    path = rig.state.recordings() / name / "logs/state.json"
+    return [s["id"] for s in json.loads(path.read_text())["steps"]] if path.exists() else None
+
+
+def ended(queue, step="p1-a"):
+    """A step that ended with older tools: the queue did not copy it."""
+    queue.index.begin_step(step, "p1", files={"memory": "logs/a-mem.jsonl"})
+    (queue.index.campaign / "logs/a-mem.jsonl").write_text("{}\n")
+    queue.index.end_step(step, 0)
+
+
+def test_release_saves_the_recordings(rig, queue, monkeypatch, capsys):
+    ended(queue)
+    monkeypatch.setattr(rig, "campaigns", lambda: [])
+    queue.index.end_runner("done")
+    assert rig.main(["release", "splash-2026-12"]) == 0
+    assert recorded(rig) == ["p1-a"] and "1 step" in capsys.readouterr().out
+
+
+def test_a_copy_that_fails_does_not_keep_the_rig_held(rig, queue, monkeypatch, capsys):
+    ended(queue)
+    monkeypatch.setattr(rig, "campaigns", lambda: [])
+    queue.index.end_runner("done")
+    rig.state.recordings().write_text("a file where the folder must be")
+    assert rig.main(["release", "splash-2026-12"]) == 0 and not rig.HOLD_FILE.exists()
+    assert "rig save splash-2026-12" in capsys.readouterr().out
+
+
+def test_save_copies_one_campaign_or_all_of_them(rig, queue, tmp_path):
+    ended(queue)
+    ended(Queue(rig, tmp_path, "other-2026-12"))
+    assert rig.main(["save", "other-2026-12"]) == 0
+    assert recorded(rig) is None and recorded(rig, "other-2026-12") == ["p1-a"]
+    assert rig.main(["save"]) == 0 and recorded(rig) == ["p1-a"]
+    assert rig.fake.calls == []
+
+
+def test_save_says_when_the_worktree_is_gone(rig, queue, capsys):
+    ended(queue)
+    assert rig.main(["save", "splash-2026-12"]) == 0
+    queue.index.path.unlink()
+    assert rig.main(["save", "splash-2026-12"]) == 0 and "worktree is gone" in capsys.readouterr().out
+    assert rig.main(["save", "unknown"]) == 64
+
+
+def test_save_fails_when_the_worktree_is_gone_and_there_is_no_copy(rig, queue, capsys):
+    queue.index.path.unlink()
+    assert rig.main(["save", "splash-2026-12"]) == 69 and "no copy" in capsys.readouterr().err
+
+
 def git(folder, *arguments):
     subprocess.run(["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@t", *arguments], check=True,
                    capture_output=True)

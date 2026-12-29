@@ -9,6 +9,7 @@ A model in the shared layout looks empty to `du` on its folder. Its real size is
 from __future__ import annotations
 
 import fnmatch
+import json
 import os
 import re
 import socket
@@ -33,6 +34,7 @@ HOME_CACHES = {
     ".ds4/engine-updates-kv": re.compile(r"(^|[ /])ds4[-\w]*( |$)"),
 }
 LIVE_S = 600  # a run whose cache changed in the last 10 min counts as live
+RECORDINGS = ".local/share/rig-recordings"  # tools/bench/recordings.py writes it, and the live page of the rig plays it
 
 
 def gb(n: int) -> str:
@@ -236,6 +238,33 @@ def cache_hold(path: str, home: str, keep: list, cmds: list, opened: set) -> str
     if use:
         return use
     return "written in the last 10 min" if now() - tree(path)[1] < LIVE_S else ""
+
+
+def recording_hold(path: str, home: str, keep: list, cmds: list, opened: set) -> str:
+    """Why the recording of a campaign (~/.local/share/rig-recordings/<campaign>) must stay, or an empty string."""
+    why = keep_reason(path, home, keep)
+    if why:
+        return "keep list: " + why
+    name = os.path.basename(path)
+    held = read_json(os.path.join(home, ".local/state/rig-hold.json")).get("campaign")
+    if held == name:
+        return "the campaign holds the rig"
+    for c in cmds:
+        if re.search(r"run_queue|with_server", c) and re.search(r"(?<![\w.-])%s(?![\w.-])" % re.escape(name), c):
+            return "the campaign runs: " + c.strip()[:80]
+    use = in_use(path, cmds, opened)
+    if use:
+        return use
+    return "written in the last 10 min" if now() - tree(path)[1] < LIVE_S else ""
+
+
+def read_json(path: str) -> dict:
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def checkouts(repo: str) -> list:

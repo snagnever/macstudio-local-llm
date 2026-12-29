@@ -9,7 +9,7 @@ includes:
 
 tasks:
   check:
-    desc: Run the five checks before a pull request
+    desc: Run the six checks before a pull request
     silent: true
     cmds:
       # The same commands as .github/workflows/tests.yml. A failed check does not stop the next one.
@@ -18,10 +18,11 @@ tasks:
         uv run tools/campaigns/build.py --check || failed="$failed build.py"
         uv run tools/reports/stack.py --check || failed="$failed stack.py"
         uv run tools/reports/drivers.py --check || failed="$failed drivers.py"
+        uv run tools/reports/atlas.py --check || failed="$failed atlas.py"
         python3 tools/ci/self_contained.py || failed="$failed self_contained.py"
         python3 tools/ci/run_tests.py --changed origin/main || failed="$failed run_tests.py"
         if [ -n "$failed" ]; then echo "failed:$failed" >&2; exit 1; fi
-        echo "all five checks passed"
+        echo "all six checks passed"
 
   test:
     desc: "Run the test suites, for example: task test -- tools/ci/tests"

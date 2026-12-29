@@ -7,6 +7,33 @@
 # Write "not recorded" for a value that no campaign record states.
 catalog:
   machine: Mac Studio M4 Max, 40 GPU cores, 128 GB
+  # The computer and the engines for the "Technical Details" of the live page (tools/campaigns/technical.py publishes them).
+  # An engine has the name that `runtimes` of a campaign.yaml uses, without its version. Write for a technical reader who
+  # does not know the project. State who measured each number.
+  computer:
+    Machine: Mac Studio M4 Max
+    Processor: 16 CPU cores, 40 GPU cores
+    Memory: 128 GB, shared by the CPU and the GPU
+    System: macOS 26.7.5
+  engines:
+    splash:
+      name: Splash
+      maker: Inco AI
+      site: https://inco.ai/blog/splash/
+      releases: https://github.com/incoai/splash/releases/tag/
+      about: "An open-source program in C++ and Metal, the language of Apple GPUs. Most engines run any model with general code. Splash supports only some models, and has a draft model and GPU code made for each one."
+      how:
+        - ["It writes several tokens at a time", "A small draft model, DFlash2, proposes a block of tokens. The large model checks the block in one pass and keeps the tokens that agree with its own choice. So one pass of the large model gives one token or several."]
+        - ["The GPU code fits the model", "The GPU programs (kernels) are made for the exact sizes of each model and compiled before. To read a prompt and to write an answer, there are different ones."]
+        - ["Few stops between steps", "The draft, the check and the update go to the GPU together, not one by one, when the answer has no fixed format."]
+        - ["It does not read the same text twice", "The engine keeps its work on the text that it read, in memory and on the SSD. In the next turn of a conversation, it reads only the new part."]
+        - ["The large table stays on the SSD", "The engine reads from the n-gram table only the rows that it needs. The rest of the model stays in memory."]
+      # bench/splash192-quick-2026-12/results/part-c.md: slot 1/c, 128K, Splash 1.9.2, median of 3 starts.
+      measured: "On this computer, with Splash 1.9.2, Flash-Next Swift 1.5 (effort xhigh) and a conversation of 126,000 tokens: the first read takes 133 s, and the model writes 121 tokens/s."
+      claimed: "The maker reports 2.5 to 3.2 times the writing speed of llama.cpp with no draft model, with the same weights of a 35B model on two other Macs. We did not repeat that test here."
+    omlx: {name: oMLX}
+    mlx-serve: {name: mlx-serve}
+    llama.cpp: {name: llama.cpp}
   draft:
     fn-dflash: "DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`"
     q4-dflash: "DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`"
@@ -28,6 +55,18 @@ catalog:
     inkling: {name: Inkling-2-Mini, repo: thinkingmachines/Inkling-2-Mini, maker: Thinking Machines, total: 26.4B, active: 3.4B, experts: 128, experts_active: 8, layers: 24, layers_note: the middle 12 run 3 times, context: 1M, license: Apache-2.0}
     # Parameters, context and license: the card of mistralai. Experts and layers: config.json of the mlx-community pack.
     nemochonk: {name: NemoChonk-Nano-95B-A7B-Preview, repo: mistralai/NemoChonk-Nano-95B-A7B-Preview, maker: Mistral, total: 95.2B, active: 6.7B, experts: 512, experts_active: 10 + 1 shared, layers: 40, context: 1M, license: Mistral 5 Ecosystem Open-Weight}
+    # The models of the suites of May to August 2026. Values: their cards in docs/models/, which read the cards of the makers.
+    qwen36-27: {name: Qwen3.6-27B, repo: Qwen/Qwen3.6-27B, maker: Qwen, total: 27B, kind: dense, layers: 64, context: 262K, license: Apache-2.0}
+    qwen36-35: {name: Qwen3.6-35B-A3B, repo: Qwen/Qwen3.6-35B-A3B, maker: Qwen, total: 35B, active: 3B, experts: 256, experts_active: 8 + 1 shared, layers: 40, context: 262K, license: Apache-2.0}
+    qwen35-122: {name: Qwen3.5-122B-A10B, repo: Qwen/Qwen3.5-122B-A10B, maker: Qwen, total: 122B, active: 10B, experts: 256, experts_active: 8 + 1 shared, layers: 48, context: 262K, license: Apache-2.0}
+    coder-next: {name: Qwen3-Coder-Next, repo: Qwen/Qwen3-Coder-Next, maker: Qwen, total: 80B, active: 3B, experts: 512, experts_active: 10 + 1 shared, layers: 48, context: 262K, license: Apache-2.0}
+    gemma4-26: {name: Gemma 4 26B-A4B, repo: google/gemma-4-26B-A4B-it, maker: Google, total: 25.2B, active: 3.8B, experts: 128, experts_active: 8 + 1 shared, layers: 30, context: 256K, license: Apache-2.0}
+    gemma4-31: {name: Gemma 4 31B, repo: google/gemma-4-31B-it, maker: Google, total: 30.7B, kind: dense, layers: 60, context: 256K, license: Apache-2.0}
+    gemma4-e4b: {name: Gemma 4 E4B, repo: google/gemma-4-E4B-it, maker: Google, total: 8B with the embeddings (4.5B effective), kind: dense, layers: 42, context: 128K, license: Apache-2.0}
+    # Experts: docs/models/deepseek-v4-flash/metal-oom-fix-plan.md. No record states how many run per token.
+    dsv4-flash: {name: DeepSeek-V4-Flash, repo: deepseek-ai/DeepSeek-V4-Flash, maker: DeepSeek, total: 284B, active: 13B, experts: 256, experts_active: not recorded, layers: 43, context: 1M, license: MIT}
+    # The card does not state the active parameters.
+    minimax25: {name: MiniMax-M2.5, repo: MiniMaxAI/MiniMax-M2.5, maker: MiniMax, total: 229B, active: not recorded, experts: 256, experts_active: 8, layers: 62, context: 196K, license: modified MIT}
   # disk: GB (1e9 bytes) of the weight files at `rev`, from the Hugging Face API or the local files. It leaves out the
   # vision projector and a draft model in another repository. `ngram` is the part of it that holds the n-gram table.
   # memory: GB per engine version, from tools/reports/memory_after_load.py (median of the server starts).
@@ -77,6 +116,19 @@ catalog:
     nemo-c1: {tune: "Concise v1 fine-tune", arch: nemochonk, repo: detectivevoke/Mistral-5-Nano-Concise, rev: "e243730", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk (local pack)", draft: "Lightning MTP, the head of the pack", disk: 58.4, memory: {oMLX 0.8.8: 55.9}}
     nemo-heretic: {tune: "Base, uncensored", arch: nemochonk, repo: synthetic0x/NemoChonk-Nano-95B-A7B-Heretic, rev: "10de1c6", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk (local pack)", draft: "Lightning MTP, the head of the pack", disk: 58.4, memory: {oMLX 0.8.8: 56.6}}
     d27-gguf: {tune: "Base", arch: qwen27, repo: ggml-org/Qwen3.8-27B-GGUF, rev: "71bc7b6", quant: "GGUF `Q8_0`", draft: "MTP `Q8_0` draft, and none", disk: 28.6, memory: not recorded}
+    # The packs of the suites of May to August 2026. Sizes and revisions: the cards in docs/models/. Those cards give the
+    # memory of three of them as "resident", which is another measure, so it is not here.
+    cn-6: {tune: "Base", arch: coder-next, repo: lmstudio-community/Qwen3-Coder-Next-MLX-6bit, rev: "6b4712e", quant: "MLX 6-bit", disk: 64.8, memory: not recorded}
+    q36-27: {tune: "Base", arch: qwen36-27, repo: mlx-community/Qwen3.6-27B-6bit, rev: "9bf9761", quant: "MLX 6-bit", disk: 22.8, memory: not recorded}
+    q36-35: {tune: "Base", arch: qwen36-35, repo: mlx-community/Qwen3.6-35B-A3B-6bit, rev: "cb7e092", quant: "MLX 6-bit", disk: 29.1, memory: not recorded}
+    g4-26: {tune: "Base", arch: gemma4-26, repo: lmstudio-community/gemma-4-26B-A4B-it-MLX-6bit, rev: "fd6c729", quant: "MLX 6-bit", disk: 21.8, memory: not recorded}
+    g4-31: {tune: "Base", arch: gemma4-31, repo: lmstudio-community/gemma-4-31B-it-MLX-8bit, rev: "244e29d", quant: "MLX 8-bit", disk: 33.8, memory: not recorded}
+    g4-e4b: {tune: "Base", arch: gemma4-e4b, repo: lmstudio-community/gemma-4-E4B-it-MLX-8bit, rev: "c63b2f9", quant: "MLX 8-bit", disk: 9.0, memory: not recorded}
+    dsv4-2: {tune: "Base", arch: dsv4-flash, repo: mlx-community/DeepSeek-V4-Flash-2bit-DQ, rev: "722bf55", quant: "MLX 2-bit DQ", disk: 96.5, memory: not recorded}
+    mm25-q3: {tune: "Base", arch: minimax25, repo: unsloth/MiniMax-M2.5-GGUF, rev: "7c50dca", quant: "GGUF `Q3_K_S`", disk: 98.7, memory: not recorded}
+    mm25-iq2: {tune: "Base", arch: minimax25, repo: unsloth/MiniMax-M2.5-GGUF, rev: not recorded, quant: "GGUF `UD-IQ2_M`", disk: 78.2, memory: not recorded}
+    q35-122: {tune: "Base", arch: qwen35-122, repo: unsloth/Qwen3.5-122B-A10B-MTP-GGUF, rev: not recorded, quant: "GGUF `UD-Q4_K_S`", disk: 75.2, memory: not recorded}
+    d27-6: {tune: "Base", arch: qwen27, repo: lmstudio-community/Qwen3.8-27B-MLX-6bit, rev: not recorded, quant: "MLX 6-bit", disk: 22.8, memory: not recorded}
 sampling:
   - &vendor "temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends."
   - &vendorfp "temperature 1.0, top_p 0.95, top_k 20, min_p 0. The tool-call probe runs with frequency_penalty 0 and 1."
@@ -463,6 +515,52 @@ drivers:
 
 pages:
   # The rows and the effort line of this page come from the `drivers` block (stack.driver_page).
+  benchmark-atlas.html:
+    effort: "each table on this page names the effort of each result of this repository. Flash-Next ran at `xhigh`, Qwen4 at `high` or `xhigh`, NemoChonk-Nano at `high` or `max`. No record states the effort of the suites of May to August 2026. A published score names its effort when the source does."
+    sampling: "vendor sampling from October 2026. Temperature 0 for the question suites of May to August 2026."
+    tools: "Terminal-Bench 2.0 and 2.1: harbor 0.8.0 with terminus-2. tool-eval-bench 3.3.0. The version of each coding agent is in its campaign."
+    rows:
+      - {model: "Flash-Next Swift 1.5, driver pack. LiveCodeBench hard, tool sessions, turn time, tool-eval-bench, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: swift-q8t, engine: "Splash 1.9.2", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, driver pack. tool sessions, long context, refusals, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: swift-q8t, engine: "Splash 1.8.2", effort: "`xhigh`"}
+      - {model: "Qwen4-35B-A3B base, Q8. LiveCodeBench hard, tool-eval-bench", weights: q4-q8, engine: "Splash 1.9.2", effort: "`high`"}
+      - {model: "Qwen4-35B-A3B base, Q8. Terminal-Bench 2.1, tool sessions, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: q4-q8, engine: "Splash 1.8.2", effort: "`high`"}
+      - {model: "Qwen4-35B-A3B base, Q8. tool sessions, Portuguese, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: q4-q8, engine: "Splash 1.7.8", effort: "`xhigh`"}
+      - {model: "Qwen4-35B-A3B base, Q8. Portuguese", weights: q4-q8, engine: "Splash 1.7.8", effort: "`high`"}
+      - {model: "Flash-Next Swift 1.5, IQ4_XS. Terminal-Bench 2.1, long context, instructions", weights: swift, engine: "Splash 1.4.0", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, IQ4_XS. tool sessions, agent matrix, Claude Code sessions, Portuguese, parallel requests, image check, 3D scenes, one-time context tests", weights: swift, engine: "Splash 1.7.8", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, IQ4_XS. agent matrix, instructions, own refusal prompts", weights: swift, engine: "Splash 1.6.1", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, IQ4_XS. agent matrix", weights: swift, engine: "Splash 1.7.7", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, IQ4_XS. parallel requests", weights: swift, engine: "Splash 1.5.0", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, IQ4_XS. HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: swift, engine: "Splash 1.8.2", effort: "`xhigh`"}
+      - {model: "Qwen4-35B-A3B base, Q6. Terminal-Bench 2.1, tool sessions, agent matrix, Claude Code sessions, Portuguese, HumanEval 164, image check, Battery 264, LiveCodeBench 50, GPQA 50, one-time context tests", weights: q4-q6, engine: "Splash 1.7.8", effort: "`high`"}
+      - {model: "Qwen4-35B-A3B Kvark, Q8. Terminal-Bench 2.1, tool sessions, refusals, turn time, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: q4-kvark, engine: "Splash 1.8.2", effort: "`high`"}
+      - {model: "Qwen4-35B-A3B Kvark, Q8. Portuguese", weights: q4-kvark, engine: "Splash 1.7.8", effort: "`high`"}
+      - {model: "Qwen4-35B-A3B base, uncensored, with the Kvark LoRA (slot 3/uc). Terminal-Bench 2.1, refusals, turn time, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: q4-heretic, lora: kvark, engine: "Splash 1.8.2", effort: "`high`"}
+      - {model: "Flash-Next Swift 1.5, uncensored (slot 3/uc). tool sessions, long context, refusals, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: swift-q8t, lora: heretic2, engine: "Splash 1.8.2", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, uncensored (slot 3/uc). turn time", weights: swift-q8t, lora: heretic2, engine: "Splash 1.9.2", effort: "`xhigh`"}
+      - {model: "NemoChonk-Nano base, oQ4e. tool sessions, long context, Portuguese, turn time, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: nemo, engine: "oMLX 0.8.8", effort: "`max`"}
+      - {model: "NemoChonk-Nano base, oQ4e. refusals, over-refusal, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: nemo, engine: "oMLX 0.8.8", effort: "`high`"}
+      - {model: "NemoChonk-Nano Concise v1, oQ4e. tool sessions, long context, Claude Code sessions, Portuguese, over-refusal, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: nemo-c1, engine: "oMLX 0.8.8", effort: "`high`"}
+      - {model: "NemoChonk-Nano base, uncensored, oQ4e. tool sessions, long context, Claude Code sessions, Portuguese, refusals, over-refusal, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: nemo-heretic, engine: "oMLX 0.8.8", effort: "`high`"}
+      - {model: "Qwen4-35B-A3B base, Q4. tool sessions, Portuguese", weights: q4-q4, engine: "Splash 1.7.8", effort: "`high`"}
+      - {model: "Qwen4-35B-A3B base, Q4. tool sessions, long context, agent matrix, Claude Code sessions, turn time, LiveCodeBench 50, GPQA 50, jdhodges, Veerman, instructions", weights: q4-q4, engine: "Splash 1.7.7", effort: "`xhigh`"}
+      - {model: "Swift-Inkling-2-Mini, Q4. tool sessions, long context, agent matrix, Claude Code sessions, turn time, LiveCodeBench 50, GPQA 50, jdhodges, Veerman, instructions", weights: inkling, engine: "Splash 1.7.7", effort: "`xhigh`"}
+      - {model: "Flash-Next base, UD-IQ4_XS. tool sessions, LiveCodeBench 50, GPQA 50, jdhodges, Veerman, instructions", weights: base-ud, engine: "Splash 1.5.0", effort: "`xhigh`"}
+      - {model: "Flash-Next base, iQ-MLX. turn time", weights: base-iq, engine: "mlx-serve 26.10.1", effort: "not recorded"}
+      - {model: "Flash-Next base, iQ-MLX. LiveCodeBench 50, GPQA 50, jdhodges, Veerman, instructions, one-time context tests, loop tests", weights: base-iq, engine: "mlx-serve 26.10.1", effort: "`xhigh`"}
+      - {model: "DeepSeek-V4-Flash, MLX 2-bit DQ. LiveCodeBench 50, First suite, GPQA 100, jdhodges, Veerman, loop tests", weights: dsv4-2, engine: "mlx-lm, version not recorded", effort: "not recorded"}
+      - {model: "Gemma 4 26B-A4B, MLX 6-bit. LiveCodeBench 50, First suite, GPQA 100, jdhodges, Veerman, Terminal-Bench 2.0", weights: g4-26, engine: "LM Studio, version not recorded", effort: "not recorded"}
+      - {model: "Gemma 4 31B, MLX 8-bit. LiveCodeBench 50, First suite, GPQA 100, jdhodges, Veerman, Terminal-Bench 2.0", weights: g4-31, engine: "LM Studio, version not recorded", effort: "not recorded"}
+      - {model: "Gemma 4 E4B, MLX 8-bit. LiveCodeBench 50, First suite, GPQA 100, jdhodges, Veerman, Terminal-Bench 2.0", weights: g4-e4b, engine: "LM Studio, version not recorded", effort: "not recorded"}
+      - {model: "MiniMax-M2.5, GGUF Q3_K_S. LiveCodeBench 50, jdhodges, Veerman, Terminal-Bench 2.0", weights: mm25-q3, engine: "LM Studio, version not recorded", effort: "not recorded"}
+      - {model: "Qwen3.6-27B, MLX 6-bit. LiveCodeBench 50, First suite, GPQA 100, jdhodges, Veerman, Terminal-Bench 2.0", weights: q36-27, engine: "LM Studio, version not recorded", effort: "not recorded"}
+      - {model: "Qwen3.6-35B-A3B, MLX 6-bit. LiveCodeBench 50, First suite, GPQA 100, jdhodges, Veerman, Terminal-Bench 2.0", weights: q36-35, engine: "LM Studio, version not recorded", effort: "not recorded"}
+      - {model: "Qwen3-Coder-Next, MLX 6-bit. LiveCodeBench 50, First suite, GPQA 100, jdhodges, Veerman, Terminal-Bench 2.0", weights: cn-6, engine: "LM Studio, version not recorded", effort: "not recorded"}
+      - {model: "MiniMax-M2.5, GGUF UD-IQ2_M. LiveCodeBench 50, jdhodges, Veerman, Terminal-Bench 2.0", weights: mm25-iq2, engine: "LM Studio, version not recorded", effort: "not recorded"}
+      - {model: "Qwen3.5-122B-A10B, GGUF UD-Q4_K_S. LiveCodeBench 50, First suite, jdhodges, Veerman, Terminal-Bench 2.0", weights: q35-122, engine: "LM Studio, version not recorded", effort: "not recorded"}
+      - {model: "Qwen3.8-27B, MLX 6-bit. jdhodges, Veerman", weights: d27-6, engine: "LM Studio, version not recorded", effort: "not recorded"}
+      - {model: "Qwen3.8-27B, MLX 6-bit. Terminal-Bench 2.0", weights: d27-6, engine: "mlx-vlm 0.6.13 with MTP", effort: "not recorded"}
+    note: "The published scores are of the full weights, or of the pack that the source names. They did not run on this machine. The results of benchmark-standard-2026-12 are from its campaign branch."
   official-drivers.html:
     rows: drivers
   qwen4-specialist-2026-12.html:

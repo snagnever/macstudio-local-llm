@@ -1,4 +1,5 @@
 id: splash192-quality-2026-12
+short_title: Splash 1.9.2, quality
 title: Quality of Splash 1.9.2 with the Flash-Next driver (Swift 1.5)
 status: done
 track: flash-next
@@ -11,6 +12,15 @@ finished: '2026-12-27'
 compute_hours: 5.04
 tokens_out: 1045507
 tokens_in: 83858
+plain_question: Does the new version of the engine keep the quality of the answers?
+about: Splash is the program that runs the AI model. The same model answered the same 264 questions on the old version and on the new one.
+plain_result:
+  answer: Yes. The new version gives 252 right answers of 264, against 255. A difference of this size can come from chance (p = 0.55).
+  tests:
+  - {name: HumanEval, what: 164 programming tasks, of: 164, sides: {Splash 1.8.2: 162, Splash 1.9.2: 163}, reads: not enough data}
+  - {name: GPQA Diamond, what: 50 science questions, of: 50, sides: {Splash 1.8.2: 43, Splash 1.9.2: 40}, reads: within noise}
+  - {name: LiveCodeBench v6, what: 50 programming problems, of: 50, sides: {Splash 1.8.2: 50, Splash 1.9.2: 49}, reads: not enough data}
+  conditions: 'Model: Flash-Next Swift 1.5, thinking effort xhigh, on both versions.'
 question: Does Splash 1.9.2 keep the right answers that the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table, slot 1/c) gives on Splash 1.8.2, in the 264 questions of its recorded battery (HumanEval, GPQA, LiveCodeBench v6)?
 verdict: 'PASS: Splash 1.9.2 keeps the quality of the Flash-Next driver (Swift 1.5 IQ4_XS, Q8_0 n-gram table, slot 1/c, effort xhigh). It gives 252 right answers of 264 against 255 in the recorded battery on 1.8.2 (loses 7, wins 4, McNemar p = 0.55, within noise). GPQA has 40 against 43 of 50, exactly the limit of 3 fewer. No answer is cut, and the output tokens are 0.90x (95% 0.70 to 1.13). The slots stay on 1.9.2. The other slots have no quality measure on 1.9.2.'
 waiting_for: []

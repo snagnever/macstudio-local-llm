@@ -9,6 +9,7 @@ on:
       - 'bench/*/campaign.yaml'
       - 'bench/backlog.yaml'
       - 'tools/campaigns/**'
+      - 'tools/reports/stacks.yaml'
       - 'bench/agent-build-off/demos/**'
       - 'bench/agent-build-off/results/**'
       - 'bench/layout-skill-bench/demos/**'

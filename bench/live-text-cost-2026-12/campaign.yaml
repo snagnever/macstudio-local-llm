@@ -1,4 +1,5 @@
 id: live-text-cost-2026-12
+short_title: Speed cost of the live text
 title: Cost of the live text of the answers on the speed
 status: done
 track: runtime
@@ -11,6 +12,8 @@ finished: '2026-12-27'
 compute_hours: 0.56
 tokens_out: 225952
 tokens_in: 9030
+plain_question: Does the live text on this page make the model slower?
+about: The live page shows what the model writes, while it writes. We measured the speed with the live text and without it, on two engines.
 question: Does bench2.py lose speed when it asks for a streamed answer and writes its text to a file for the live page, on Splash 1.9.2 with Flash-Next Swift 1.5 and on oMLX 0.8.8 with NemoChonk Concise?
 verdict: 'No loss of speed was found: the time for each token with the live text is 0.997 of that of whole answers on Splash 1.9.2 (95% 0.970 to 1.022) and on oMLX 0.8.8 (0.983 to 1.012). By the rule (upper limit below 1.02), it can be the default of quality tests on oMLX and stays off by default on Splash.'
 waiting_for: []

@@ -26,8 +26,9 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 | `uv run tools/campaigns/build.py --check` | validate the campaign manifests |
 | `uv run tools/reports/stack.py --check` | fail when the "Full stack" section of a report is stale |
 | `uv run tools/reports/drivers.py --check` | fail when the page or the tables of the official drivers are stale |
+| `uv run tools/reports/atlas.py --check` | fail when the data of the benchmark atlas is wrong or its page is stale |
 
-`task check` runs all five. The CI runs the same five commands. The secret scan is in the [main README](../README.md#secret-scanning).
+`task check` runs all six. The CI runs the same six commands. The secret scan is in the [main README](../README.md#secret-scanning).
 
 ## Campaigns: `tools/campaigns/`
 
@@ -37,7 +38,7 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 | `build.py` | validate the manifests, and write the tracker page |
 | `runtime.py` | measure the run time and the tokens that a campaign recorded |
 | `backfill.py` | write a draft manifest for an old campaign directory that has none |
-| `index.py`, `load.py`, `schema.py` | parts of `build.py`; do not run them |
+| `index.py`, `load.py`, `schema.py`, `technical.py` | parts of `build.py`; do not run them |
 
 ## Reports: `tools/reports/` and `tools/publish/`
 
@@ -45,6 +46,7 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 |---|---|
 | `reports/stack.py` | write the "Full stack" section and the effort line of each report, from `stacks.yaml` |
 | `reports/drivers.py` | write the page and the tables of the official drivers, from `stacks.yaml` |
+| `reports/atlas.py` | write the page of the public benchmarks and of our tests, from the three files of `reports/atlas/` |
 | `reports/charts.py` | the bar, interval and line charts of a report, as HTML and SVG with no script; `drivers.py` imports it |
 | `reports/memory_after_load.py` | the memory that a model takes after the load, from the samples of the campaigns |
 | `artifacts_data.py` | write the data of `reports/artifacts.html` from the results of three campaigns |
@@ -61,7 +63,7 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 | [`rig-panel/`](scripts/rig-panel/README.md) | the web page that starts, stops and changes the model |
 | [`rig-live/`](scripts/rig-live/README.md) | the web page that shows the campaign that runs, and replays a finished step |
 | [`rig-router/`](scripts/rig-router/README.md) | the one address of the apps, with its own panel |
-| `rig.py`, the command `rig` | show the state of the rig, list the slots, load or unload a model, reserve the rig for a campaign, and pause a campaign, from a terminal ([use](../docs/rig-operations.md#the-rig-command)) |
+| `rig.py`, the command `rig` | show the state of the rig, list the slots, load or unload a model, reserve the rig for a campaign, pause a campaign, and save its recordings, from a terminal ([use](../docs/rig-operations.md#the-rig-command)) |
 | `rig_weights_check.py` | compare the weights on the rig with their records; it deletes nothing |
 | `rig-weights.tsv` | the record of each weight outside the drivers |
 

@@ -1,0 +1,107 @@
+# The scores that the makers print in the model cards of the models that ran on this machine. Read by tools/reports/atlas.py.
+# The setup is the one of the maker, not of this machine. All values are percentages.
+models:
+  - {id: fn, name: Flash-Next base, url: 'https://huggingface.co/Qwen/Qwen3.8-Flash-Next', note: no effort stated}
+  - {id: sw, name: Flash-Next Swift 1.5, url: 'https://huggingface.co/ukisai/Swift1.5-Qwen3.8-Flash-Next', note: 'xhigh, BF16'}
+  - {id: q4, name: Qwen4-35B-A3B, url: 'https://huggingface.co/Qwen/Qwen4-35B-A3B', note: no effort stated}
+  - {id: kv, name: Kvark Sparkle 2.1, url: 'https://huggingface.co/Egzakta/Kvark-Sparkle-2.1-35B-A3B', note: 'high, small samples'}
+  - {id: d27, name: Qwen3.8-27B, url: 'https://huggingface.co/Qwen/Qwen3.8-27B', note: no effort stated}
+  - {id: nm, name: NemoChonk-Nano, url: 'https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview', note: max}
+  - {id: ik, name: Inkling-2-Mini, url: 'https://huggingface.co/thinkingmachines/Inkling-2-Mini', note: no effort stated}
+  - {id: q27, name: Qwen3.6-27B, url: 'https://huggingface.co/Qwen/Qwen3.6-27B', note: no effort stated}
+  - {id: q35, name: Qwen3.6-35B-A3B, url: 'https://huggingface.co/Qwen/Qwen3.6-35B-A3B', note: no effort stated}
+  - {id: g26, name: Gemma 4 26B-A4B, url: 'https://huggingface.co/google/gemma-4-26B-A4B-it', note: no effort stated}
+  - {id: g31, name: Gemma 4 31B, url: 'https://huggingface.co/google/gemma-4-31B-it', note: no effort stated}
+  - {id: ds, name: DeepSeek-V4-Flash, url: 'https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash', note: max}
+  - {id: mm, name: MiniMax-M2.5, url: 'https://huggingface.co/MiniMaxAI/MiniMax-M2.5', note: no effort stated}
+rows:
+  - benchmark: GPQA Diamond
+    id: gpqa-diamond
+    scores: {fn: 91.7, sw: 89.6, q4: 86.9, kv: 79.4, d27: 89.2, q27: 87.8, q35: 86.0, g26: 82.3, g31: 84.3, ds: 88.1, mm: 85.2}
+  - benchmark: LiveCodeBench v6
+    id: livecodebench
+    note: The DeepSeek card does not name the release.
+    scores: {fn: 91.9, sw: 90.39, kv: 52.6, d27: 90.3, q27: 83.9, q35: 80.4, g26: 77.1, g31: 80.0, ds: 91.6}
+  - benchmark: MMLU-Pro
+    id: mmlu-pro
+    scores: {sw: 87.2, kv: 83.0, q27: 86.2, q35: 85.2, g26: 82.6, g31: 85.2, ds: 86.2}
+  - benchmark: Humanity's Last Exam, no tools
+    id: hle
+    scores: {fn: 35.9, d27: 30.8, q27: 24.0, q35: 21.4, g26: 8.7, g31: 19.5, ds: 34.8, mm: 19.4}
+  - benchmark: HLE-Diamond
+    id: hle-diamond
+    scores: {nm: 24.6, ik: 15.2}
+  - benchmark: IFBench
+    id: ifbench
+    scores: {fn: 81.3, sw: 70.13, d27: 79.5, mm: 70.0}
+  - benchmark: AIME 2026
+    id: aime-2026
+    scores: {sw: 96.67, q27: 94.1, q35: 92.7, g26: 88.3, g31: 89.2}
+  - benchmark: HMMT February 2026
+    id: hmmt
+    scores: {q27: 84.3, q35: 83.6, ds: 94.8}
+  - benchmark: SWE-bench Verified
+    id: swe-bench-verified
+    scores: {ik: 79.2, q27: 77.2, q35: 73.4, ds: 79.0, mm: 80.2}
+  - benchmark: SWE-bench Pro v1
+    id: swe-bench-pro-v1
+    note: The Qwen cards use a task set that Qwen corrected.
+    scores: {fn: 62.5, d27: 61.7, q27: 53.5, q35: 49.5, ds: 52.6, mm: 55.4}
+  - benchmark: SWE-bench Multilingual
+    id: swe-bench-multilingual
+    scores: {fn: 81.0, ik: 73.7, q27: 71.3, q35: 67.2, ds: 73.3, mm: 74.1}
+  - benchmark: DeepSWE v1.1
+    id: deepswe-v1-1
+    note: 'Different agents: Claude Code or mini-SWE-agent.'
+    scores: {fn: 58.7, q4: 61.8, d27: 42.2, ik: 48.2}
+  - benchmark: NL2Repo-Bench
+    id: nl2repo
+    scores: {fn: 48.1, q4: 51.7, d27: 42.3, q27: 36.2, q35: 29.4}
+  - benchmark: Terminal-Bench 2.0
+    id: terminal-bench-2-0
+    note: MiniMax changed some tasks.
+    scores: {q27: 59.3, q35: 51.5, ds: 56.9, mm: 51.7}
+  - benchmark: Terminal-Bench 2.1
+    id: terminal-bench-2-1
+    note: Terminus for the two Qwen3.8 rows, Pi for Inkling.
+    scores: {sw: 69.66, d27: 73.0, ik: 71.6}
+  - benchmark: Terminal-Bench 4.1
+    id: terminal-bench-4-1
+    note: Run by Artificial Analysis.
+    scores: {q4: 21.2, nm: 32.8}
+  - benchmark: FrontierCode-AA 2.0
+    id: frontiercode-aa-2
+    note: Run by Artificial Analysis.
+    scores: {q4: 16.1, nm: 28.2}
+  - benchmark: MCP-Atlas
+    id: mcp-atlas
+    scores: {ik: 82.7, q35: 62.8, ds: 69.0}
+  - benchmark: JobBench
+    id: jobbench
+    scores: {fn: 55.7, d27: 33.4, ik: 49.6}
+  - benchmark: Agents' Last Exam, pass@1
+    id: agents-last-exam
+    note: An older version than 1.1.
+    scores: {fn: 24.3, d27: 20.4}
+  - benchmark: GDP.pdf
+    id: gdp-pdf
+    note: The version is not in the cards.
+    scores: {nm: 23.6, ik: 16.8}
+  - benchmark: BrowseComp
+    id: browsecomp
+    scores: {ik: 79.0, ds: 73.2, mm: 75.1}
+  - benchmark: AndroidWorld
+    id: androidworld
+    scores: {fn: 84.5, d27: 81.9, q27: 70.3}
+  - benchmark: MMMU-Pro
+    id: mmmu-pro
+    scores: {ik: 74.9, q27: 75.8, q35: 75.3, g26: 73.8, g31: 76.9}
+  - benchmark: MathVision, no code
+    id: mathvision
+    scores: {fn: 90.6, d27: 90.0, g26: 82.4, g31: 85.6}
+  - benchmark: CharXiv reasoning, no code
+    id: charxiv
+    scores: {fn: 84.6, d27: 83.7, q27: 78.4, q35: 78.0}
+  - benchmark: ERQA
+    id: erqa
+    scores: {fn: 72.3, sw: 69.3, d27: 65.5, q27: 62.5}

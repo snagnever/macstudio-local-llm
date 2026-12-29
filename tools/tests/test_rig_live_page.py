@@ -59,13 +59,133 @@ def test_a_connection_that_dies_in_silence(page):
     assert not found["back"]["lost"] and found["back"]["say"] != "Reconnecting"
 
 
-def test_a_second_campaign_shows_the_menu(page):
-    found = page("another_campaign")
-    assert found["alone"] and not found["hidden"] and found["options"] == ["Live: Beta", "Live: Splash 1.7.7 against 1.6.1"]
+TRACKER = "https://snagnever.github.io/macstudio-local-llm/campaigns.html#q=id%3A"
 
 
-def test_the_menu_shows_when_the_chosen_campaign_is_gone(page):
-    assert not page("the_campaign_is_gone")["hidden"]
+def test_the_latest_campaigns(page):
+    found = page("the_latest_campaigns")
+    assert found["none"] == [[], ""] and found["closed"] and not found["errors"]
+    assert found["rows"] == [  # no line for the campaign on the page, nor for one that the rig still runs
+        [TRACKER + "a", "Name of a", "8 December 2026", "Is it fast?"], ["#campaign=b", "Name of b", "7 December 2026"],
+        *([TRACKER + name, f"Name of {name}", f"{day} December 2026"] for name, day in (("d", 5), ("e", 4), ("f", 3)))]
+    assert found["brief"] == "The 5 latest"
+
+
+def test_the_result(page):
+    found = page("the_result")
+    assert found["none"] == [True, True] and not found["errors"]
+    so_far = found["so_far"]
+    assert not so_far["hidden"] and not so_far["first"] and so_far["bars"] == ["width:80%", "width:58%"]
+    for words in ("Partial: 2 of 3 phases done", "Likely a real difference",
+                  "Only Swift 1.5 is right on 26, and only Qwen4 base on 4 (p < 0.001).",
+                  "Swift 1.5 does the test again, to show how much a result changes by chance: 51 of 60 right so far.",
+                  "DeepSWE3 tasksNot started", "Thinking effort: Swift 1.5 xhigh, Qwen4 base high. Engine: Splash 1.8.2 and 1.9.2."):
+        assert words in so_far["text"], words
+    assert "round" not in so_far["text"] and "slot" not in so_far["text"]
+    assert "100 problems, done twice" in found["two"] and "Round 2 gives 80 against 58 (p = 1)" in found["two"] and "The rounds do not agree" in found["two"]
+    end = found["end"]
+    assert end["first"] and end["bars"] == ["width:50%", "width:100%", "width:100%", "width:80%"]
+    assert end["text"].startswith("ResultYes.HumanEval") and end["text"].endswith("4 sEffort high.")
+    assert found["brief"] == "Mac, Splash 1.8.2 and 1.9.2, 1 model"
+    for words in ("How Splash works", "Models and Weights", "41.8 GB on Splash 1.8.2", "The original weights", "the catalog of this project"):
+        assert words in found["tech"], words
+
+
+def test_the_words_at_the_top(page):
+    found = page("the_words_at_the_top")
+    runs = "We are running a Benchmark Campaign on a Mac Studio."
+    assert not found["errors"] and found["before"] and not found["after"]
+    assert found["plain"] == ["Splash 1.7.7 against 1.6.1", runs] and found["help"] == ""  # no plain question: the title
+    assert found["ask"] == "Is it fast?" and found["asks"] == "The question of this one: \u201cIs it fast?\u201d We measure it."
+    assert found["states"] == [f"{runs} We measure it.", f"{runs} Now it waits for its next test. We measure it.",
+                               "This Benchmark Campaign on a Mac Studio is finished. We measure it.", "This is a Benchmark Campaign on a Mac Studio. We measure it."]
+    assert found["title"].endswith(" | Benchmark Campaign")
+
+
+def test_the_model_is_the_subject_of_the_title(page):
+    found = page("the_model_is_the_subject")
+    assert not found["errors"] and found["say"] == "Flash-Next Swift 1.5 is reading question 4 of 6"  # with no slot
+    assert found["first"][:2] == ["button", "LiveCodeBench"] and found["first"][2].startswith("LiveCodeBench hard. 50 min in")
+    assert found["same"]  # the button of the word keeps the focus
+
+
+def test_the_contents(page):
+    found = page("the_contents")
+    assert not found["errors"] and [name for name, _ in found["first"][0]] == ["Live", "Speed", "Phases", "Questions", "Other Campaigns"]
+    values = dict(found["first"][0])
+    assert values["Live"] == "Question 4 of 6" and values["Questions"] == "1 right, 1 wrong" and values["Speed"].endswith(" tokens/s")
+    assert found["moved"] == found["after"] == ["charts"] and found["chosen"] == [["others"], True, 1]  # a click also opens the part
+    assert found["phases"] == 1
+
+
+def test_a_long_list_of_questions_is_short_at_first(page):
+    found = page("many_questions")
+    assert not found["errors"] and found["six"][:2] == [True, True]
+    assert found["many"] == [True, False, "Show all 16 questions"] and found["all"][:2] == [False, True]
+
+
+def test_the_screen_with_all_the_campaigns(page):
+    found = page("the_screen_with_all_the_campaigns")
+    assert found["url"] == "/api/events" and found["on"] and found["off"] and found["title"] == "Benchmark Campaigns" and not found["errors"]
+    first, second = found["first"], found["second"]
+    assert first["now"] == [["a", "row live", "#campaign=alpha", ["", "Short", "Splash 1.7.7 against 1.6.1", "Watch live"]],
+                            ["a", "row", "#campaign=beta", ["", "Beta", "Is it fast?", "Waits for its next test"]]] and first["leave"] == "Back to live"
+    assert first["next"] == ["The list of the next campaigns is not here yet."]
+    assert second["next"][0] == ["1", "Beta", "Approve it", "TrackerNeeds a decision, installation"] and second["next"][3][3] == "TrackerNot ready"
+    assert second["leave"] == "Back to the last campaign"
+    assert second["now"][0][3] == ["No campaign runs."] and second["old"] == [["a", "row blank", TRACKER + "old", ["", "Name of old", "Is it old?", "1 December 2026No recording"]]]
+
+
+def test_a_campaign_with_recordings_invites_the_person_to_watch(page):
+    many, none, one = page("the_screen_with_all_the_campaigns")["first"]["old"]
+    assert many[1:3] == ["row", "#campaign=gamma"] and many[3][3] == "Watch 2 recordings"
+    assert none[1:3] == ["row blank", "#campaign=delta"] and none[3][3] == "No recording"
+    assert one[1:3] == ["row", "#replay=one/x"] and one[3][3] == "Watch 1 recording"  # a click plays the only one
+
+
+def test_the_views_of_the_phases(page):
+    found = page("the_views_of_the_phases")  # ten phases: three ended, the fourth runs, six wait
+    views = [["scroll", "Scroll"], ["groups", "Groups"], ["small", "Small groups"], ["cards", "Cards"], ["row", "One row"], ["list", "List"]]
+    assert not found["errors"] and found["options"] == views
+    shapes = {view: {shape: found[view][shape] for shape in ("full", "entry", "slim", "item", "card", "line") if found[view][shape]} for view in [view for view, _ in views] + ["phone"]}
+    assert shapes["groups"] == {"full": "4", "entry": "1 2 3 5 6 7 8 9 10"} and found["groups"]["folds"] == []
+    assert shapes["small"] == {"full": "4", "slim": "1 2 3", "item": "5 6 7"}
+    assert found["groups"]["heads"] == found["small"]["heads"] == ["Done3 phases, 1 failed", "NowPhase 4 of 10", "Next6 phases"]
+    assert shapes["cards"] == {"card": ["HumanEval", "Speed probe", "GPQA", "LiveCodeBench", "MMLU"]} and found["cards"]["folds"] == ["5 more phases"]  # three columns
+    assert shapes["row"] == {"full": "2 3 4 5", "slim": "1 6 7 8 9 10"} and shapes["phone"] == {"full": "4", "slim": "1 2 3 5 6 7 8 9 10"}
+    assert shapes["list"] == {"line": "1 2 3 4 5 6"} and found["list"]["folds"] == ["4 more phases"]
+    assert shapes["scroll"] == {"full": "1 2 3 4 5 6 7 8 9 10"}
+    assert found["scroll"]["edges"] == ["\u2039 1 earlier", "4 more \u203a"]  # the live phase is in the middle
+    for view, _ in views:
+        assert found[view]["on"] == [f"as-{view}"] and found[view]["kept"] == view
+        assert view == "scroll" or found[view]["edges"] == [None, None]
+    # The last button of the group shows all the phases that wait, and hides them again.
+    assert (found["small"]["folds"], found["open"]["folds"], found["shut"]["folds"]) == (["3 more"], ["Show fewer"], ["3 more"])
+    assert (found["open"]["item"], found["shut"]["item"]) == ("5 6 7 8 9 10", "5 6 7")
+    assert found["hint"] == ["1. HumanEval", REC("h1"), "Phase 1, HumanEval: Recording, 10 min"]  # a narrow phase has its name and its link
+    assert found["watching"]["heads"][1] == "You are watchingPhase 4 of 5"
+
+
+def test_the_phases_that_ended_are_a_list_with_their_results(page):
+    found = page("the_views_of_the_phases")
+    assert [entry[:4] for entry in found["entry"]] == [[REC("h1"), ["sign ok", "sign play"], "", "10 min"], [REC("s1"), ["sign failed", "sign play"], "1 step failed", "20 min"]]
+    # Eight phases ended. The last four are on the page, and the first four are one line with the sum of their results. A click opens them.
+    assert (found["many"]["entry"], found["many"]["folds"]) == ("5 6 7 8 10", ["4 earlier: 12 right, 4 wrong"])
+    assert (found["all"]["entry"], found["all"]["folds"]) == ("1 2 3 4 5 6 7 8 10", ["Show fewer"])
+    # A card has the right answers at the left of the bar, and all the others at its right.
+    assert found["bar"] == ["3", [["fill right", "width:60%"], ["fill wrong", "width:40%"]], "2"]
+
+
+@pytest.mark.parametrize("kept, after", [("none", "list"), ("old", "list"), ("closed", "scroll")])
+def test_the_page_starts_with_the_scroll_and_keeps_the_choice(page, kept, after):
+    found = page(f"first_view_{kept}")  # the browser has no choice, a view that is gone, or no place to keep it
+    assert not found["errors"] and (found["first"], found["then"], found["kept"]) == ("scroll", "list", after)
+
+
+def test_the_step_after_a_pause(page):
+    found = page("the_step_after_a_pause")
+    assert found["waits"][0].startswith("Next: MMLU. At least 5 min more.") and found["waits"][1:] == ["Benchmark Campaign: Short", True]
+    assert found["between"] == "Waits for its next test"
 
 
 def test_the_light_beside_live(page):
@@ -84,9 +204,75 @@ def test_a_replay_keeps_its_speed_with_slow_frames(page):
     assert page("slow_frames")["speed"] == 30
 
 
+def test_each_request_in_the_engine_is_a_row(page):
+    found = page("the_requests_in_the_engine")
+    assert not found["errors"] and found["lanes"] == [
+        ["part read", "Reading", "4,500 of 9,000 tokens", ""], ["part write", "Writing", "9,000 tokens read", "1,200 tokens written, 8,000 from the cache"],
+        ["wait", "Waiting", "0 of 9,000 tokens", ""], ["right", "Finished", "9,000 tokens read", "55 tokens written"]]
+    assert found["key"][0] == "Read, 256 tokens each" and found["cached"] and found["listed"] and found["scale"] is None
+    # 36 empty squares for each request, the ones that it read, and the strip of the dots. One dot is 2 tokens.
+    assert found["now"] == {"squares": 4 * 36 + 17 + 36 + 36 + 4, "open": 0, "full": 600 + 27} and found["key"][2] == "Written, 2 tokens each"
+
+
+def test_a_film_rolls_in_a_square_when_the_model_read_all_of_it(page):
+    found = page("the_squares_roll")
+    gray, blue = [[0, 1]], [[0, 1], [0, 1]]
+    assert not found["errors"] and found["first"] == [blue] * 3 + [gray] * 7  # what the model read before the page came does not roll
+    assert found["start"][:3] == [blue] * 3 and found["start"][6:] == [gray] * 4
+    rolling = found["middle"][3:6]
+    assert all(part not in (gray, blue) for part in rolling) and found["middle"][6:] == [gray] * 4
+    assert all(0 <= top and top + height <= 1.01 for square in rolling for top, height in square)  # no frame leaves its square
+    tops = found["tops"]
+    assert sum(b > a for a, b in zip(tops, tops[1:])) >= 3  # a frame goes up, and the next one comes from below
+    assert found["end"] == [blue] * 6 + [gray] * 4 and found["back"] == [blue] + [gray] * 9
+
+
+def test_the_front_of_an_answer_is_a_comet(page):
+    found = page("the_front_of_an_answer")
+    first, middle, grown = found["first"], found["middle"], found["grown"]
+    assert not found["errors"] and len(first) == 200 and first == sorted(first) and (first[0], first[-1]) == (1.7, 2.8)  # thin behind, and thick in front
+    assert sum(size > 1.7 for size in first) == 63 and sum(size > 2.79 for size in first) >= 32  # 16 columns of 4 dots, and half of them have the full size
+    assert len(middle) == 300 and max(found["start"][200:]) < .1 and all(0 < size < 2.8 for size in middle[-20:])  # each dot grows
+    assert grown[-200:] == first  # the thick part follows the front
+    assert 1.7 < found["stops"][-1] < 2.8 and found["end"] == [1.7] * 300  # it gets thin when the model stops
+
+
+def test_the_front_of_an_answer_does_not_move_on_the_rig(page):
+    found = page("the_front_on_the_rig")
+    assert not found["errors"] and found["first"] == [1.7] * 200 and found["start"] == found["middle"] == found["end"] == [1.7] * 300
+
+
+def test_the_digits_of_a_number_roll(page):
+    found = page("the_numbers_roll")
+    assert not found["errors"] and found["word"] == "Reading" and found["turn"] == ["turn", "Reading", "Writing"]
+    assert found["first"] == ["95 tokens written", []]  # a new number does not roll
+    text, digits = found["start"]
+    assert text == "118 tokens written" and [d[0] for d in digits] == ["1", "1", "8"]  # the text always has the value
+    assert digits[0][1] == "" and digits[2][1] in "56789"  # no zero before the number
+    assert found["turns"] > 10  # the last digit goes through the values from 95 to 118, not only from 5 to 8
+    assert found["end"] == ["118 tokens written", []]
+    assert (found["waits"], found["last"]) == ("130 tokens written", "131 tokens written")  # a value waits for its turn, and the last one always shows
+    assert found["less"] == ["20 tokens written", []]
+
+
+def test_the_text_rolls_to_a_new_line(page):
+    found = page("the_text_rolls")
+    tops = found["tops"]
+    assert not found["errors"] and tops == sorted(tops) and tops[0] == 0 and tops[-1] == 22
+    steps = [b - a for a, b in zip(tops, tops[1:]) if b > a]
+    assert len(steps) > 15 and steps[0] > steps[-1]  # fast at first, and slow at the end
+    assert found["far"] == 834 and found["held"] == 5  # a long way is a jump, and a person who reads keeps the place
+
+
+def test_nothing_moves_on_the_rig(page):
+    found = page("no_movement_on_the_rig")
+    assert not found["errors"] and set(found["tops"]) <= {0, 22} and found["plain"]
+    assert found["text"] == ["part write", "Writing", "640 tokens read", "118 tokens written"] and found["heights"] == 2  # a square and the strip, and no part of a square
+
+
 def test_a_dot_is_more_tokens_when_an_answer_is_long(page):
     found = page("long_answer")
-    assert found["key"] == "10 tokens of the answer" and 2300 <= found["dots"] <= 5000 * 4 and not found["errors"]
+    assert found["key"][2] == "Written, 50 tokens each" and 460 <= found["full"] <= 640 * 4 and not found["errors"]
 
 
 def test_a_step_that_ended_has_no_open_request(page):
@@ -94,10 +280,18 @@ def test_a_step_that_ended_has_no_open_request(page):
     assert found["lane"] == "Finished" and found["moved"] == 0 and not found["errors"]
 
 
+def test_a_question_with_no_answer_and_a_scenario(page):
+    found = page("no_answer_and_scenarios")
+    assert not found["errors"] and found["question"]["score"] == "3 of 6 questions answered: 1 right, 0 wrong, 1 with no answer, 1 not graded."
+    assert found["question"]["filter"] == "Wrong or no answer 1" and len(found["question"]["row"]) == 1
+    assert found["table"] == [["TC-03", "no answer"], ["TC-02", "wrong, right in part"], ["TC-01", "right"]]
+    assert "3 scenarios done, 1 right." in found["sub"] and found["list"]  # the list of questions is only for questions
+
+
 def test_a_quality_test_shows_its_progress(page):
     found = page("a_test")
     assert found["score"] == "3 of 6 questions answered: 1 right, 1 wrong, 1 not graded." and not found["errors"]
-    assert "3 of 6 questions answered, 1 right." in found["sub"] and found["bar"] == "50%" and found["measured"] is True
+    assert "3 of 6 questions answered, 1 right." in found["sub"] and found["bar"] == {"right": 17, "wrong": 17, "done": 17} and found["measured"] is True
     assert found["list"] == [["4", "", "Problem 4", "leetcode, hard", "Answering now"], ["5", "", "Problem 5", "leetcode, hard", "Next"],
                              ["3", "", "Problem 3", "leetcode, hard", "Not graded, 900 tokens, 8 s"],
                              ["2", "Wrong", "Problem 2", "leetcode, hard", "Cut at the limit, 900 tokens, 8 s"],
@@ -198,23 +392,23 @@ def test_the_live_text_reads_thinks_and_answers(page):
     whole = "Let me see <b>it</b>."
     assert half["thinking"] != whole and whole.startswith(half["thinking"])  # the text enters slowly
     assert (think["state"], think["thinking"], think["title"]) == ("Thinking", whole, "Thinking about question 4")
-    assert think["count"] == "21 characters of thinking"
+    assert [name for _, name, _ in think["stages"]] == ["Read", "Thinking", "Answer"] and think["start"] == "Is 4 odd?"
     assert (write["state"], write["answer"], write["reply"]) == ("Writing the answer", "<p><strong>No</strong></p>", False)
-    assert done["state"] == "Finished" and done["count"] == "21 characters of thinking, 6 of the answer"
-    assert (after["state"], after["thinking"], after["reply"], found["name"]) == ("Reading the question", "", True, "Question 5")
+    assert done["state"] == "Finished" and [kind for kind, *_ in done["stages"]] == ["done"] * 3
+    assert (after["state"], after["thinking"], after["reply"], found["name"]) == ("Reading the question", "", True, "5. Problem 5")
 
 
 def test_the_live_text_of_an_engine_with_no_progress(page):
     found = page("an_engine_with_no_progress_and_live_text")
     assert not found["errors"] and not found["engine"] and found["work"] and found["title"] == "Thinking about question 4"
-    assert "no live progress" not in found["sub"]
+    assert "no live progress" not in found["sub"] and found["stages"][1] == ["on", "Thinking", "20,000 characters"]  # it has no tokens
 
 
 def test_pause_to_read_opens_all_the_text_and_stops_it(page):
     found = page("pause_to_read")
     assert not found["errors"] and found["moving"] <= 12000 and found["held"] == found["still_held"] == 20000
     assert found["words"] == ["Follow again", True, "The page opened later than this question: the first 10,000 characters of the thinking are not here.", False]
-    assert (found["other"], found["name"], found["after"], found["button"], found["left"]) == ("Question 4", "Question 5", "five", "Pause to read", True)
+    assert (found["other"], found["name"], found["after"], found["button"], found["left"]) == ("4. Problem 4", "5. Problem 5", "five", "Pause to read", True)
 
 
 def test_a_new_connection_does_not_type_the_text_again(page):
@@ -246,10 +440,104 @@ def test_the_live_text_shows_only_during_the_measurement(page):
     assert found["hidden"] and found["title"].startswith("Paused") and not found["errors"]
 
 
-def test_the_dots_of_the_thinking_are_open(page):
-    found = page("the_dots_of_the_thinking")
-    assert not found["errors"] and (found["open"], found["full"]) == (60, 40)
-    assert found["ring"] == "1 token of the thinking" and not found["legend"] and found["lane"] == "Writing the answer"
+def test_the_stages_have_the_tokens_of_the_engine(page):
+    found = page("the_tokens_of_the_live_text")
+    assert not found["errors"] and found["stages"] == [["done", "Read", "200 tokens"], ["done", "Thinking", "≈60 tokens"], ["on", "Answer", "≈40 tokens"]]
+    assert not found["work"] and not found["engine"] and found["when"] and found["lanes"] == 1  # the stages are the title of the drawing
+    assert found["now"] == {"squares": 4 * 2 + 2, "open": 30, "full": 20}  # 64 tokens for each square, the strip of the dots and the line of the median
+    assert found["marks"] == ["part read", "part think", "part write"] and not found["key"]  # the stages are the legend too
+    assert found["scale"] == ("Each square is 64 tokens, and a pale one came from the cache. Each dot is 2 tokens. "
+                              "The line is the median of this test: 900 tokens.")  # the strip has room for the median answer
+    assert found["colors"] == {"open": [[], ["--hot-think", "--think"]], "full": [[], ["--hot", "--write"]]}  # the front has the strong color of its stage
+    assert found["held"] == {"squares": 0, "open": 0, "full": 0}  # the drawing stops with the text
+    assert found["name"] == "4. Defect"
+
+
+def test_a_line_marks_the_median_answer_of_the_test(page):
+    found = page("the_median_of_a_test")
+    assert not found["errors"] and found["seen"] == [None, ["Median of this test: 900 tokens", "225px"]]  # 4 rows of 5 tokens: column 45
+    assert found["out"] == ["1,000 tokens written", "2,700 tokens written, 3 times the median"]
+    assert found["talks"] == [None, "Each square is 64 tokens. Each dot is 5 tokens. The line is the median of this test: 900 tokens. This answer has 3 times the median."]
+    assert found["few"].endswith("tokens.") and "median" not in found["few"]  # two answers are too few
+
+
+def test_a_long_answer_before_does_not_make_the_dots_of_now_slow(page):
+    found = page("the_scale_of_the_dots")
+    assert not found["errors"] and found["usual"] == ["Written, 2 tokens each", 500]
+    assert found["start"][0] == "Written, 10 tokens each" and 550 < found["middle"] < found["start"][1] <= 640 and found["end"] == 550  # the strip gets narrower slowly
+    assert found["sizes"][:480] == [1.7] * 480 and found["sizes"][-1] == 2.8  # the front of the answer is thick
+
+
+def test_a_recording_shows_the_thinking_that_the_record_tells(page):
+    found = page("the_thinking_of_a_recording")
+    assert not found["errors"]
+    thinking, answer, written = "Thinking, 1 token each", "Answer, 1 token each", "Written, 1 token each"
+    assert found["thinks"] == [40, 0, False, thinking, answer] and found["answers"] == [60, 30, False, thinking, answer]
+    assert found["ended"][:2] in ([60, 40], [0, 0])  # the lane is free, or it keeps the request that ended
+    assert found["no_thinking"] == [0, 100, False, thinking, answer]
+    assert found["not_known"] == [0, 100, False, thinking, written]  # the full dots can have thinking in them
+
+
+def test_the_dots_of_a_recording_keep_their_size(page):
+    found = page("the_dots_of_a_recording")
+    assert not found["errors"] and len(set(found["keys"])) == 1 and found["keys"][0] == "Written, 50 tokens each"
+    assert found["counts"] == sorted(found["counts"]) and found["counts"][-1] > found["counts"][0]  # the front never goes back
+
+
+def test_whole_words_come_in_and_no_letter_comes_twice(page):
+    found = page("whole_words_come_in")
+    seen, words = found["seen"], found["words"]
+    assert not found["errors"] and seen[-1] == words + "x mu" and len(seen) > 8
+    assert all(b.startswith(a) for a, b in zip(seen, seen[1:]))  # the text only grows
+    assert all(text == words or text.endswith(" ") for text in seen if text and len(text) <= len(words))
+
+
+def test_a_step_with_no_test_has_the_median_of_its_requests(page):
+    found = page("the_median_of_a_step")
+    assert not found["errors"] and (found["mark"], found["out"]) == ("Median of this step: 300 tokens", "400 tokens written")
+
+
+def test_the_reading_of_a_question_fills_the_squares(page):
+    found = page("the_reading_of_a_question")
+    assert not found["errors"] and found["stages"] == [["on", "Read", "100 of 400 tokens"], ["later", "Thinking", ""], ["later", "Answer", ""]]
+    assert found["class"] == "read" and found["start"] == "Is 4 odd?"
+    assert found["now"]["squares"] == 7 + 1 + 2  # with the strip and the median: the list of requests does not have this small prompt yet
+
+
+def test_the_squares_are_full_when_the_text_says_that_the_model_thinks(page):
+    found = page("the_text_is_before_the_engine")
+    assert not found["errors"] and found["before"] == [10 + 2, "Each square is 64 tokens. Each dot is 2 tokens. The line is the median of this test: 900 tokens."]  # with the strip and the median
+    stages, now, scale = found["thinks"]
+    assert stages == [["done", "Read", "640 tokens"], ["on", "Thinking", ""], ["later", "Answer", ""]]
+    assert now == found["listed"] == {"squares": 2 * 10 + 2, "open": 0, "full": 0}  # each square has its blue part. Three characters are not one token
+    assert scale.startswith("Each square is 64 tokens, and a pale one came from the cache.")
+
+
+def test_the_dots_go_with_the_live_text(page):
+    found = page("the_dots_go_with_the_text")
+    assert not found["errors"]
+    assert found["reads"] == {"open": 0, "full": 0, "stages": [["later", ""], ["later", ""]]}
+    assert found["first"] == {"open": 54, "full": 0, "stages": [["on", "≈108 tokens"], ["later", ""]]}  # before the first sample
+    assert found["sample"] == {"open": 100, "full": 0, "stages": [["on", "≈200 tokens"], ["later", ""]]}
+    assert found["after"] == found["fewer"] == {"open": 150, "full": 0, "stages": [["on", "≈300 tokens"], ["later", ""]]}
+    assert found["answer"] == {"open": 140, "full": 35, "stages": [["done", "≈280 tokens"], ["on", "≈70 tokens"]]}
+    assert found["ended"] == ["Finished", {"open": 140, "full": 35, "stages": [["done", "≈280 tokens"], ["done", "≈70 tokens"]]}]
+    assert found["exact"] == {"open": 140, "full": 30, "stages": [["done", "280 tokens"], ["done", "60 tokens"]]}
+
+
+def test_a_page_that_comes_late_has_all_the_tokens(page):
+    found = page("the_dots_of_a_page_that_comes_late")
+    assert not found["errors"] and found["stages"][1] == ["on", "Thinking", "≈11,000 tokens"]
+
+
+def test_the_live_text_opens_and_stops(page):
+    found = page("expand_and_pause")
+    assert not found["errors"] and found["out"] == [
+        ["think", None, "", "Pause to read"], ["think open", "true", "Collapse", "Pause to read"], ["think held open", "true", "Collapse", "Follow again"],
+        ["think held", "false", "Expand", "Follow again"], ["think", "false", "Expand", "Pause to read"]]
+    more, less = "Show all of the question", "Show less of the question"
+    assert found["long"] == [[False, more, False], [False, less, True], [False, more, False]]
+    assert found["next"] == [False, more, False] and found["stays"] == "read open"  # the next question: the text stays open, and its question is short again
 
 
 # The steps: the cards at the top, the band and the list of the recordings
@@ -257,35 +545,73 @@ def test_the_dots_of_the_thinking_are_open(page):
 REC = "#replay=alpha/{}".format
 
 
-def test_the_card_of_each_step_says_what_it_opens(page):
+def test_each_phase_has_its_number_and_says_what_it_opens(page):
     found = page("the_steps_of_a_live_queue")
-    assert not found["errors"] and found["same"]  # a new look keeps the nodes, so a click and the focus stay
-    assert [card[:3] for card in found["cards"]] == [["blank", "div", None], ["rec", "button", None], ["rec", "a", REC("g1")],
-                                                     ["live", "div", None], ["next", "div", None]]
-    words = [text for *_, text in found["cards"]]
-    assert words[:3] == ["HumanEvalNo recording", "Speed probe2 recordings, 1 failed", "GPQARecording, 10 min"]
-    assert words[3].startswith("LiveCodeBenchLive, ") and words[4] == "MMLUNot started"
-    assert not any(tag in ("a", "button") for _, tag, _, _ in found["before"])  # no link before the page knows which steps have data
+    assert not found["errors"] and found["same"] and found["heading"] == "Phases 3 of 5 done, 1 failed"  # a new look keeps the nodes, so a click and the focus stay
+    assert [p["name"] for p in found["phases"]] == ["1. HumanEval", "2. Speed probe", "3. GPQA", "4. LiveCodeBench", "5. MMLU"]
+    assert [(p["kind"], p["tag"], p["href"]) for p in found["phases"]] == [
+        ("blank", "div", None), ("rec", "a", REC("s1")), ("rec", "a", REC("g1")), ("live", "div", None), ("next", "div", None)]
+    says = [p["says"] for p in found["phases"]]
+    assert says[:3] == ["No recording", "2 recordings, one after the other, 1 failed", "Recording, 10 min"]
+    assert says[3].startswith("Live, ") and says[4] == "In the queue"
+    assert found["phases"][1]["title"] == f"Phase 2, Speed probe: {says[1]}"
+    assert not any(p["tag"] == "a" for p in found["before"])  # no link before the page knows which steps have data
     assert "o recording" not in str(found["before"])
-    assert found["band"]["mode"] == "Live" and found["band"]["what"] == "LiveCodeBench"
+    assert found["band"]["mode"] == "Live" and found["band"]["what"] == "Phase 4 of 5"
     assert found["band"]["back"] is None and found["band"]["engine"] == "In the engine now"
 
-
-def test_a_phase_with_more_steps_is_one_card_that_opens(page):
-    found = page("the_steps_of_a_live_queue")
-    assert found["bar"] == ["rec", "rec failed"] and found["states"] == ["false", "true", "false"]
-    assert found["open"][5:] == [["rec", "a", REC("s1"), "Title of s1Recording, 10 min"],
-                                 ["rec failed", "a", REC("s2"), "Title of s2Recording, failed after 10 min"]]
-    assert len(found["cards"]) == found["again"] == 5
-
+def test_the_recordings_of_a_phase_play_one_after_the_other(page):
+    found = page("the_recordings_of_a_phase")
+    first, between, second, end, again = (found[name] for name in ("first", "between", "second", "end", "again"))
+    assert not found["errors"] and first["clock"].endswith("of 20:00")  # the time of the phase, not of one recording
+    assert first["player"] == [["piece now", None, "Title of s1 10 min"], ["piece", REC("s2"), "Title of s2 10 min"]]
+    assert between["hash"] == REC("s2") and not between["lost"]  # the old recording stays until the next one is here
+    assert second["player"][0][:2] == ["piece old", REC("s1")] and second["play"] == "Pause" and second["clock"].startswith("10:")
+    assert end["hash"] == REC("s2") and end["play"] == "Play" and end["clock"] == "20:00 of 20:00"  # the phase ended: it stops
+    assert again["hash"] == REC("s1") and again["play"] == "Pause" and again["at"] < 60  # the phase again, from its start
+    assert again["added"] == 0  # one phase is one place in the history
+    assert found["alone"] == ["seek"]
 
 def test_a_phase_with_the_live_step(page):
     found = page("a_phase_with_the_live_step")
-    assert not found["errors"] and found["running"] == [["live", "button", None, "Speed probeLive, step 5 of 6"]]
-    assert found["bar"] == ["blank", "rec", "blank", "blank", "live", "next"]
-    assert len(found["fills"]) == 2 and found["fills"][0] == found["fills"][1]  # in the card and in the open steps
-    assert found["waiting"] == [["next", "div", None, "Speed probe2 steps, not started"]]  # nothing to choose
+    [running], [test], [waiting] = found["running"], found["test"], found["waiting"]
+    assert not found["errors"] and running["says"] == "Live, step 5 of 6. 10 measurements" and running["sign"] == "live"
+    assert running["score"] == ["10 measurements", "1 step failed"]  # a failure is always visible
+    # The step that waits counts too: 60 of 150 questions, not 60 of 100. The label is at the end of the full part of the bar.
+    assert test["bar"] == {"right": 33, "done": 7} and test["score"] == ["50 right", "10 no result yet"]
+    assert test["far"] == ["40% done", "left:40%;transform:translateX(-40%)"]
+    assert waiting["kind"] == waiting["sign"] == "next" and waiting["says"] == "2 steps, in the queue" and waiting["score"] == [] and waiting["far"] is None
 
+def test_a_phase_shows_its_answers_in_a_bar_and_in_words(page):
+    found = page("the_scores_of_the_phases")
+    assert not found["errors"]
+    old, many, gpqa, live, waits = found["running"]
+    assert gpqa["score"] == ["30 right", "10 wrong", "10 no answer"]  # it ended: a question that it did not reach has no answer
+    assert gpqa["bar"] == {"right": 60, "wrong": 20, "blank": 20} and gpqa["far"] is None
+    assert "30 right, 10 wrong, 10 with no answer, of 50" in gpqa["title"]
+    assert live["score"] == ["1 right", "1 wrong", "1 no result yet"] and live["bar"] == {"right": 17, "wrong": 17, "done": 17}
+    assert live["far"][0] == "50% done"
+    assert many["score"] == ["4 measurements", "1 failed", "1 step failed"]
+    assert old["score"] == waits["score"] == [] and waits["bar"] == {} and old["bar"] == {"done": 100}
+
+def test_a_recording_shows_only_the_answers_until_its_time(page):
+    _, _, gpqa, live, _ = page("the_scores_of_the_phases")["watching"]
+    assert gpqa["score"] == ["1 right", "1 wrong"] and gpqa["bar"] == {"right": 17, "wrong": 17}  # the rest of the bar stays empty
+    assert live["score"] == ["2 right"] and live["bar"] == {"right": 50} and live["far"][0] == "50% done"
+
+def test_the_sign_of_a_phase_is_its_state_or_what_the_page_shows(page):
+    found = page("the_scores_of_the_phases")
+    signs = {when: [phase["sign"] for phase in found[when]] for when in ("running", "watching", "rest")}
+    assert signs["running"] == ["ok", "failed", "ok", "live", "next"]
+    assert signs["watching"] == ["ok", "failed", "watch", "live", "next"]
+    assert signs["rest"] == ["ok", "failed", "ok", "ok", "next"]
+    assert "The page shows it" in found["rest"][3]["title"] and found["rest"][3]["open"] and "The page shows it" not in found["running"][3]["title"]
+
+def test_the_play_and_the_time_of_a_phase(page):
+    found = page("the_steps_of_a_live_queue")
+    assert [phase["go"] for phase in found["phases"]] == ["", "20 min", "10 min", "", ""]  # the time of all the recordings of the phase
+    assert found["phases"][1]["score"] == ["1 step failed"]
+    assert "4 measurements, 1 failed" in page("the_scores_of_the_phases")["running"][1]["title"]
 
 def test_the_list_has_the_live_step_and_the_newest_recording_first(page):
     found = page("the_steps_of_a_live_queue")["list"]
@@ -299,27 +625,27 @@ def test_a_recording_does_not_look_live(page):
     found = page("the_steps_during_a_recording")
     first, second = found["first"], found["second"]
     assert not found["errors"] and found["loading"]["mode"] == "Recording" and found["loading"]["back"] == ["Leave the recording", "#"]
-    assert first["band"]["mode"].startswith("Recording of ") and first["band"]["what"] == "GPQA"
+    assert first["band"]["mode"].startswith("Recording of ") and first["band"]["what"] == "Phase 3 of 5"
     assert first["band"]["back"] == ["Go to live", "#"] and first["band"]["engine"].startswith("In the engine at ")
-    watch, live = first["cards"][2], first["cards"][3]
-    assert watch[:3] == ["watch", "div", None] and "You are watching" in watch[3]
-    assert live[:3] == ["live", "a", "#campaign=alpha"]  # the step that runs stays marked, and it is the way back
+    watch, live = first["phases"][2], first["phases"][3]
+    assert (watch["kind"], watch["tag"], watch["sign"]) == ("watch", "div", "watch") and "You are watching" in watch["says"]
+    assert (live["kind"], live["href"], live["go"]) == ("live", "#campaign=alpha", "Go to live")  # the step that runs stays marked, and it is the way back
     assert first["list"]["live"][0][:2] == ["a", "#campaign=alpha"] and first["list"]["rows"][0][0] == "recording watch"
 
 
 def test_a_recording_follows_the_state_of_the_campaign(page):
     found = page("the_steps_during_a_recording")
     assert found["urls"] == ["/api/state?campaign=alpha"] and found["more"] == 0
-    assert found["second"]["cards"][3][:3] == ["rec", "a", REC("b1")]
+    assert (found["second"]["phases"][3]["kind"], found["second"]["phases"][3]["href"]) == ("rec", REC("b1"))
     assert found["second"]["band"]["back"] == ["Back to the campaign", "#campaign=alpha"]
 
 
 def test_nothing_runs(page):
     found = page("the_steps_when_nothing_runs")
-    assert not found["errors"] and found["alone"] == {"mode": "Nothing runs now", "what": "", "back": None,
+    assert not found["errors"] and found["alone"] == {"mode": "Nothing runs now", "campaign": "Benchmark Campaign: Splash 1.7.7 against 1.6.1", "what": "", "back": None,
                                                       "engine": "In the engine at the end of LiveCodeBench"}
-    assert [card[0] for card in found["cards"]] == ["blank", "rec", "rec", "rec", "next"]
-    assert found["cards"][4][3] == "MMLUNot started" and found["list"]["live"] == []
+    assert [phase["kind"] for phase in found["phases"]] == ["blank", "rec", "rec", "rec", "next"]
+    assert found["phases"][4]["says"] == "Not started" and found["list"]["live"] == []
     assert found["other"]["mode"] == "This campaign does not run now" and found["other"]["back"] == ["Go to live", "#"]
 
 

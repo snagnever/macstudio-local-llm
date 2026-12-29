@@ -13,6 +13,7 @@ import pytest
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS / "scripts/rig-live"), str(TOOLS / "bench"), str(Path(__file__).parent)]
 import reader  # noqa: E402
+import recordings  # noqa: E402
 from rig_live_campaign import FILES, Campaign, lines  # noqa: E402
 
 SAMPLES, RECORDS = lines("status.jsonl"), lines("records.jsonl")
@@ -180,9 +181,9 @@ def test_the_snapshot_of_the_real_step(campaign):
     campaign.state.part("b1", "s1", plan=["cold"], done=3)
     campaign.state.part("b1", "s2", plan=["cold"], done=4)
     data = reader.View().snapshot()
-    assert set(data) == {"now", "campaigns", "campaign", "situation", "step"}
-    assert data["campaigns"] == [{"id": "alpha", "title": "Splash 1.7.7 against 1.6.1", "live": True,
-                                  "updated": campaign.document()["updated"]}]
+    assert set(data) == {"now", "campaigns", "next", "finished", "campaign", "situation", "step"}
+    assert data["campaigns"] == [{"id": "alpha", "title": "Splash 1.7.7 against 1.6.1", "name": None, "question": None, "about": None, "live": True,
+                                  "running": True, "closed": False, "updated": campaign.document()["updated"]}]
     assert data["campaign"]["current"] == "b1" and data["campaign"]["phases"][1] == {"id": "b", "title": "b"}
     step = data["campaign"]["steps"][0]
     assert (step["parts_done"], step["parts_total"], step["status"]) == (7, 10, "running")
@@ -461,7 +462,7 @@ def test_the_replay_has_the_format_of_a_snapshot(campaign):
     campaign.step().real()
     campaign.state.end_step("b1", 0)
     data = reader.replay("alpha", "b1")
-    assert set(data) == set(reader.View().snapshot()) and len(data["step"]["speed"]) == 268 and data["situation"] is None
+    assert {*data, "next"} == set(reader.View().snapshot()) and len(data["step"]["speed"]) == 268 and data["situation"] is None
 
 
 @pytest.mark.parametrize("name, step", [("alpha", "x"), ("x", "b1"), ("../alpha", "b1"), ("alpha", "../b1"), (None, None)])
@@ -477,6 +478,47 @@ def test_the_state_of_a_campaign_reads_no_step(campaign, monkeypatch):
     assert set(data) == {"now", "campaigns", "campaign"}
     assert data["campaign"]["live"] is True and data["campaign"]["current"] == "b1" and data["campaigns"][0]["live"] is True
     assert reader.campaign_state("x") is None and reader.campaign_state(None) is None
+
+
+def asked(question, correct, **fields):
+    return {"question_num": question, "question_of": 4, "benchmark": "gpqa", "correct": correct, "wall_end": 1500.0, **fields}
+
+
+def test_each_step_has_the_count_of_its_answers(campaign):
+    campaign.step()
+    answers = lambda: reader.campaign_state("alpha")["campaign"]["steps"][0]["answers"]  # noqa: E731
+    assert answers() is None
+    campaign.add("records", asked(1, True), asked(2, False), asked(3, None, error="no answer"))
+    assert answers() == {"right": 1, "wrong": 1, "none": 1, "open": 0, "of": 4}
+    campaign.add("records", asked(3, True), asked(4, None))  # the question ran again
+    assert answers() == {"right": 2, "wrong": 1, "none": 0, "open": 1, "of": 4}
+    campaign.add("records", asked(4, False, finish_reason="length", raw_response=""))  # it reached the token limit in its thinking
+    assert answers() == {"right": 2, "wrong": 1, "none": 1, "open": 0, "of": 4}
+    assert reader.View().snapshot()["campaign"]["steps"][0]["answers"] == answers()
+
+
+def test_the_count_of_a_speed_probe_leaves_out_an_earlier_try(campaign):
+    campaign.step(started=1000.0)
+    row = {"scenario": "cold", "prompt_tokens": 5}
+    campaign.add("records", {**row, "wall_end": 900.0}, {**row, "wall_end": 1100.0}, {**row, "wall_end": 1200.0, "error": "x"})
+    assert reader.campaign_state("alpha")["campaign"]["steps"][0]["answers"] == {"right": 0, "wrong": 1, "none": 0, "open": 1, "of": None}
+
+
+def test_the_count_of_a_test_with_scenarios(campaign):
+    campaign.step(started=1000.0)
+    row = {"benchmark": "tool-eval-bench", "wall_end": 1100.0}
+    campaign.add("records", *({**row, "case_id": f"TC-{i}", "status": status, "correct": status == "pass", "error": error}
+                              for i, (status, error) in enumerate([("pass", None), ("pass", None), ("partial", None), ("fail", None), ("fail", "timeout")])))
+    assert reader.campaign_state("alpha")["campaign"]["steps"][0]["answers"] == {"right": 2, "wrong": 2, "none": 1, "open": 0, "of": 5}
+
+
+def test_the_records_of_an_ended_step_are_read_once(campaign, monkeypatch):
+    campaign.step()
+    campaign.add("records", asked(1, True))
+    campaign.state.end_step("b1", 0)
+    first = reader.campaign_state("alpha")
+    monkeypatch.setattr(reader, "files_of", lambda *_: pytest.fail("it looked at the files again"))
+    assert reader.campaign_state("alpha")["campaign"] == first["campaign"]
 
 
 # What leaves the rig
@@ -533,7 +575,7 @@ def test_the_text_comes_while_the_model_writes(campaign):
     live = change["step"]["fields"]["live"]
     assert kind == "update" and live["question"] == 1 and time.time() - live["started"] < 5
     assert {k: v for k, v in live.items() if k not in ("question", "started")} == {
-        "read": None, "thinking": "", "answer": "", "chars": [0, 0], "answer_at": None, "ended": None}
+        "read": None, "thinking": "", "answer": "", "chars": [0, 0], "answer_at": None, "ended": None, "tokens": []}
     write(campaign, 1, ("read", [100, 200, 64]), ("think", "Let me "), ("think", "see."))
     assert view.poll()[1]["step"] == {"fields": {}, "add": {}, "requests": [],
                                       "text": {"read": [100, 200, 64], "thinking": "Let me see.", "chars": [11, 0]}}
@@ -568,6 +610,83 @@ def test_the_characters_are_counted_as_the_browser_counts_them(campaign):
     assert reader.View().snapshot()["step"]["live"]["chars"] == [3, 1]
 
 
+def say(campaign, t, kind, value=None, question=1):
+    with (campaign.dir / TEXTS["text"]).open("a") as f:
+        f.write(json.dumps({"t": t, "question": question, "kind": kind, "value": value}) + "\n")
+
+
+def wrote(t, *requests):
+    """A sample of the engine. A request is (id, tokens that it wrote, start)."""
+    return {"t": t, "status": {"active_requests": [{"id": i, "phase": "decode", "prompt_tokens": 100, "prompt_processed": 100, "generated_tokens": n,
+                                                    "age_ms": None if start is None else 1000 * (t - start)} for i, n, start in requests]}}
+
+
+@pytest.fixture
+def speaking(campaign):
+    """Question 1 started 30 s ago, and wrote 100 characters each second."""
+    start = time.time() - 30
+    campaign.step(files=TEXTS, started=start - 5)
+    say(campaign, start, "start")
+    for second in range(1, 11):
+        say(campaign, start + second, "think", "x" * 100)
+    return start
+
+
+def tokens():
+    return reader.View().snapshot()["step"]["live"]["tokens"]
+
+
+def test_each_sample_tells_the_tokens_of_the_text_at_its_time(campaign, speaking):
+    campaign.add("engine_status", wrote(speaking + 5.5, (7, 130, speaking)), wrote(speaking + 9, (7, 240, speaking)))  # small: the list of requests has it later
+    assert tokens() == [[500, 130], [900, 240]]
+
+
+def test_a_sample_that_comes_after_its_text_is_an_update(campaign, speaking):
+    view = reader.View()
+    campaign.add("engine_status", wrote(speaking + 5, (7, 130, None)))
+    assert view.poll()[1]["step"]["text"] == {"tokens": [[500, 130]]}
+    campaign.add("engine_status", wrote(speaking + 10, (7, 260, None)))
+    assert view.poll()[1]["step"]["text"] == {"tokens": [[500, 130], [1000, 260]]}
+
+
+@pytest.mark.parametrize("seconds, requests", [
+    (-1, [(7, 50, -4)]),             # before the question
+    (5, [(7, 50, -4)]),              # the request of the question before
+    (5, [(7, 50, 0), (8, 60, 0)]),   # nobody knows which one has the text
+    (5, [(7, 0, 0)]), (5, []),       # it did not write yet
+    (.5, [(7, 20, 0)]),              # the text did not come yet
+])
+def test_a_sample_that_is_not_of_the_text_tells_nothing(campaign, speaking, seconds, requests):
+    campaign.add("engine_status", wrote(speaking + seconds, *((i, n, speaking + start) for i, n, start in requests)))
+    assert tokens() == []
+
+
+def test_a_sample_after_the_end_of_the_text_tells_nothing(campaign, speaking):
+    say(campaign, speaking + 11, "end", True)
+    campaign.add("engine_status", wrote(speaking + 12, (9, 5, None)))
+    assert tokens() == []
+
+
+def test_the_record_has_the_exact_tokens_of_the_text(campaign, speaking):
+    record = {"question_num": 1, "benchmark": "lcb", "prompt_tokens": 100}
+    campaign.add("engine_status", wrote(speaking + 5, (7, 130, None)), wrote(speaking + 10, (7, 260, None)))
+    campaign.add("records", {**record, "completion_tokens": 9, "wall_end": speaking - 1})  # an earlier try
+    assert tokens() == [[500, 130], [1000, 260]]
+    say(campaign, speaking + 11, "end", True)
+    view = reader.View()
+    campaign.add("records", {**record, "completion_tokens": 266, "wall_end": speaking + 12})
+    assert view.poll()[1]["step"]["text"] == {"tokens": [[500, 130], [1000, 266]]}
+    assert view.poll() is None
+
+
+def test_the_next_question_has_its_own_tokens(campaign, speaking):
+    campaign.add("engine_status", wrote(speaking + 5, (7, 130, None)))
+    say(campaign, speaking + 20, "start", question=2)
+    say(campaign, speaking + 21, "think", "x" * 40, question=2)
+    campaign.add("engine_status", wrote(speaking + 22, (8, 10, speaking + 20)))
+    assert tokens() == [[40, 10]]
+
+
 def test_a_step_that_ended_and_a_replay_have_no_live_text(campaign):
     campaign.step(files=TEXTS, started=time.time() - 60)
     write(campaign, 1, ("start", None), ("think", "one"))
@@ -593,3 +712,96 @@ def test_a_row_that_is_not_right_changes_nothing(campaign, row):
         f.write(json.dumps({"t": time.time(), "question": None, **row}) + "\n")
     live = reader.View().snapshot()["step"]["live"]
     assert live["question"] == 1 and live["thinking"] == "one" and live["read"] is None
+
+
+def graded(campaign, name, model, right, wrong=(), test="gpqa", ended=True, effort="high"):
+    """A quality test with its answers. `right` and `wrong` are the numbers of the questions."""
+    path = campaign.dir / f"logs/{name}-answers/{test}.jsonl"
+    path.parent.mkdir()
+    path.write_text("".join(json.dumps({"benchmark": test, "question_num": n, "wall_end": 100.0, "correct": n in right, "raw_response": "x",
+                                        "reasoning_effort": effort}) + "\n" for n in sorted({*right, *wrong})))
+    campaign.step(name, files={"answers": str(path.relative_to(campaign.dir))}, model_id=model)
+    if ended:
+        campaign.state.end_step(name, 0)
+
+
+def compared(campaign):
+    return reader.comparisons(campaign.dir, campaign.document())
+
+
+def test_two_models_with_the_same_questions_are_compared(campaign):
+    graded(campaign, "a1", "swift", range(1, 11), effort="xhigh")
+    assert compared(campaign) == []  # one model alone
+    graded(campaign, "b1", "qwen", range(1, 4), range(4, 11))
+    [found] = compared(campaign)
+    assert found["sides"] == [{"model": "swift", "step": "a1", "right": 10, "effort": "xhigh"}, {"model": "qwen", "step": "b1", "right": 3, "effort": "high"}]
+    assert found["rounds"] == [{"right": [10, 3], "only": [7, 0], "of": 10, "p": 0.015625, "reads": "likely real"}]
+    assert (found["test"], found["of"], found["more"]) == ("gpqa", 10, [])
+
+
+def test_the_rounds_of_a_comparison(campaign):
+    for name, model in (("a1", "swift"), ("b1", "qwen"), ("a2", "swift")):
+        graded(campaign, name, model, range(1, 11))
+    graded(campaign, "b2", "qwen", range(1, 5), ended=False)  # it runs, so only its questions count
+    [found] = compared(campaign)
+    assert [(r["right"], r["of"], r["reads"]) for r in found["rounds"]] == [([10, 10], 10, "not enough data"), ([4, 4], 4, "not enough data")]
+    campaign.state.end_step("b2", 1)  # it stopped with a part of the questions: it is not a round
+    [found] = compared(campaign)
+    assert len(found["rounds"]) == 1 and found["more"] == [{"side": 0, "step": "a2", "right": 10, "done": 10}]
+
+
+def test_different_questions_are_not_compared(campaign):
+    graded(campaign, "a1", "swift", range(1, 11))
+    graded(campaign, "b1", "qwen", range(20, 31))
+    graded(campaign, "c1", "qwen", range(1, 11), test="humaneval")
+    graded(campaign, "d1", "qwen", range(1, 4))  # a short trial
+    assert compared(campaign) == []
+
+
+# The copy of a campaign (tools/bench/recordings.py)
+
+def saved(campaign):
+    """The campaign ended and has a copy, and then its worktree is removed."""
+    campaign.step().real()
+    campaign.state.end_step("b1", 0)
+    campaign.state.end_runner("done")
+    assert recordings.save(campaign.dir) == 1
+
+
+def test_a_recording_plays_after_its_worktree_is_gone(campaign):
+    saved(campaign)
+    before = reader.replay("alpha", "b1")
+    shutil.rmtree(campaign.dir)
+    after = reader.replay("alpha", "b1")
+    assert after["step"] == before["step"] and after["step"]["requests"] and after["campaign"]["title"] == before["campaign"]["title"]
+    assert [s["id"] for one in reader.steps() for s in one["steps"]] == ["b1"]
+
+
+def test_the_worktree_is_read_while_it_exists(campaign):
+    saved(campaign)
+    ((folder, _),) = reader.Registry().load()
+    assert folder == campaign.dir.resolve()
+
+
+def test_a_copy_plays_without_its_line_in_the_registry(campaign):
+    saved(campaign)
+    shutil.rmtree(campaign.dir)
+    shutil.rmtree(reader.state.registry())
+    assert reader.replay("alpha", "b1")["step"]["id"] == "b1"
+
+
+def test_a_copy_with_an_old_manifest_is_not_a_campaign_that_runs(campaign):
+    (campaign.dir / "campaign.yaml").write_text("title: A\nstatus: running\n")
+    saved(campaign)
+    assert reader.replay("alpha", "b1")["campaign"]["running"]
+    shutil.rmtree(campaign.dir)
+    now = reader.replay("alpha", "b1")
+    assert not now["campaign"]["running"] and not now["campaigns"][0]["running"]
+    assert now["campaign"]["closed"] is None  # and it does not wait for a test: nothing says its status
+
+
+def test_a_campaign_with_no_worktree_and_no_copy_is_not_shown(campaign):
+    saved(campaign)
+    shutil.rmtree(campaign.dir)
+    shutil.rmtree(reader.state.recordings())
+    assert reader.Registry().load() == [] and reader.replay("alpha", "b1") is None

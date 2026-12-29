@@ -63,6 +63,7 @@ def _campaign_entry(c: dict) -> dict:
     cid = c.get("id")
     return {
         "id": cid,
+        "short_title": c.get("short_title"),
         "title": c.get("title"),
         "status": c.get("status"),
         "track": c.get("track"),
@@ -74,6 +75,9 @@ def _campaign_entry(c: dict) -> dict:
         "compute_hours": c.get("compute_hours"),
         "tokens_out": c.get("tokens_out"),
         "tokens_in": c.get("tokens_in"),
+        "plain_question": c.get("plain_question"),
+        "about": c.get("about"),
+        "plain_result": c.get("plain_result"),
         "question": c.get("question"),
         "verdict": c.get("verdict"),
         "waiting_for": list(c.get("waiting_for") or []),
@@ -107,7 +111,7 @@ def _backlog_entry(b: dict) -> dict:
     }
 
 
-def build_index(campaigns: list[dict], backlog: list[dict]) -> dict:
+def build_index(campaigns: list[dict], backlog: list[dict], next_ids: list[str] = ()) -> dict:
     entries = sorted((_campaign_entry(c) for c in campaigns), key=lambda e: e["id"] or "")
     # Stable sort: newest first, ties keep the id order from above.
     entries.sort(key=lambda e: e["finished"] or e["started"] or e["created"] or "",
@@ -117,6 +121,7 @@ def build_index(campaigns: list[dict], backlog: list[dict]) -> dict:
         "statuses": list(STATUSES),
         "tracks": list(TRACKS),
         "topics": list(TOPICS),
+        "next": list(next_ids),  # the live page of the rig reads it
         "campaigns": entries,
         "backlog": [_backlog_entry(b) for b in backlog],
     }

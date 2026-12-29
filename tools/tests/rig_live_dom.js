@@ -1,18 +1,24 @@
 // The false screen of the tests of the live page: nodes that keep their children, and nothing else of a browser.
 'use strict';
-const pen = {arc: () => {}, stroke: () => {}, fill: () => {}};
-const brush = new Proxy({}, {get: (_, name) => pen[name] ? () => pen[name]() : () => {}, set: () => true});
+const pen = {arc: () => {}, stroke: () => {}, fill: () => {}, fillRect: () => {}, style: {}};
+const brush = new Proxy({}, {get: (_, name) => pen[name] ? (...values) => pen[name](...values) : () => {}, set: (_, name, value) => { pen.style[name] = value; return true; }});
 class Node {
-  constructor(tag = '') { this.tag = tag; this.dataset = {}; this.style = {}; this.children = []; this.hidden = false; this.clientWidth = 800; this.names = new Set();
+  constructor(tag = '') { this.tag = tag; this.dataset = {}; this.style = {setProperty: (name, value) => { this.style[name] = value; }, removeProperty: name => { delete this.style[name]; }}; this.children = []; this.hidden = false; this.clientWidth = 800; this.names = new Set();
     this.classList = {add: n => this.names.add(n), remove: n => this.names.delete(n), contains: n => this.names.has(n),
       toggle: (n, on) => on ? this.names.add(n) : this.names.delete(n)}; }
   get textContent() { return this.children.map(c => typeof c === 'string' ? c : c.textContent).join(''); }
   set textContent(value) { this.children = value === '' ? [] : [String(value)]; }
   get childNodes() { return this.children; }
   append(...nodes) { this.children.push(...nodes); }
+  prepend(...nodes) { this.children.unshift(...nodes); }
+  before(...nodes) { (this.earlier ??= []).push(...nodes); }  // the nodes that came before this one
   replaceChildren(...nodes) { this.children = nodes; }
   setAttribute(name, value) { this[name] = value; }
+  after() {}
   addEventListener() {}
+  matches() { return false; }
+  getBoundingClientRect() { return {top: this.top ?? 0, left: 0, bottom: 0, width: 0, height: 0}; }
+  scrollIntoView() { this.seen = (this.seen ?? 0) + 1; }
   getContext() { return brush; }
 }
 class Text {

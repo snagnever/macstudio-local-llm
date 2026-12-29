@@ -145,6 +145,11 @@ Keep it current in the same change as the work, at each of these steps:
   `one_off: true`. The build warns about any other name.
 - A campaign in `proposed`, `approved` or `blocked` says what it waits for in `waiting_for` and `next_step`. Use the value `user`
   when it needs an approval or a choice of the user: the tracker lists it under "Waiting for you".
+- Give each campaign a `short_title` of at most 40 characters. The live page of the rig shows it in place of the long title.
+- Give a campaign that runs on the rig a `plain_question` and an `about`: the live page starts with them, and a person with a link does not know the
+  project. The rules are in [The words of a campaign](tools/scripts/rig-live/README.md#the-words-of-a-campaign). When it finishes, give it a `plain_result` too.
+- The list `next` in `bench/backlog.yaml` has the order of the campaigns that run next, and the list of all campaigns on the live page shows it. Only the user decides
+  the order. `status` and `close` remove a campaign from the list when it no longer waits.
 - Use `uv run tools/campaigns/campaign.py` for these steps: `idea`, `new`, `status`, `close` and `stale`. Each command that
   writes also validates the manifests and rebuilds the tracker.
 - When you close a campaign, `close` sets the status, the dates, `compute_hours`, `tokens_out` and `tokens_in`. Fill
@@ -188,7 +193,8 @@ reproduce them. Therefore:
   `tools/local-llm-bench-m4-32gb/scripts/lcb_regrade.py`. A file over ~1 MB still goes in;
   note its size in the commit message.
 - **Ignore** raw outputs — transcripts, `*.log`, run dirs, `*.gputrace` — under
-  `bench/<campaign>/logs/`. The `bench/**/logs/` gitignore rule covers this.
+  `bench/<campaign>/logs/`. The `bench/**/logs/` gitignore rule covers this. The logs that the live page plays
+  have a [copy on the rig](#recordings-save-them-before-a-worktree-goes).
 
 The failure mode this guards against is committing the bulky raw layer: git
 never forgets, and a few full-transcript JSONLs would permanently bloat every
@@ -282,6 +288,16 @@ and a change of model.
   `rig release <campaign>`, and load `flashnext-concise`. Do not release the hold of another campaign: ask the
   user.
 
+### Recordings: save them before a worktree goes
+
+The logs that the live page plays stay on the rig in `~/.local/share/rig-recordings/<campaign>/`. The queue copies them there after each step, and
+`rig release` does it again ([how it works](tools/bench/README.md#the-recordings)).
+
+- **Before you remove a worktree of a campaign on the rig,** run `rig save <campaign>` and read its answer. `git worktree remove` deletes
+  `logs/` with no warning, and a recording cannot be made again.
+- **Do not delete a recording by hand.** In a disk cleanup each one is a candidate of the `rig-disk-cleanup` skill, category M: only the
+  user chooses it, by its code.
+
 ### Long work on the rig: a desktop session on the rig, not a headless agent
 
 When a session on the MacBook must run long work on the rig (a campaign, a queue, any task of more than a few
@@ -337,7 +353,8 @@ each gap.
 
 The data of the slots is in the `drivers` block of `tools/reports/stacks.yaml`: change a slot there.
 `uv run tools/reports/drivers.py` writes `reports/official-drivers.html` and the tables of `docs/official-drivers.md`
-from it. Do not edit the text between the `drivers:` markers of that document by hand. The CI check
+from it. The "Technical Details" of the live page come from the same file, with the blocks `computer` and `engines`: update them when the rig
+or the main engine changes. Do not edit the text between the `drivers:` markers of that document by hand. The CI check
 `.github/workflows/tests.yml` fails when the page or a table is stale.
 
 The weights of the slots are in `~/rig-drivers/` on the rig, with launchers beside them. The source of the
@@ -530,6 +547,10 @@ also has both sizes in its comparison table, not only in the full stack.
   `reports/campaigns.json`. Run it each time: git does not track the file, so a
   copy from an earlier run can be out of date. Then search `bench/*/results/`
   and `docs/models/` for that version string.
+- Before proposing a quality test, read the [benchmark atlas](tools/reports/atlas/rig.yaml): it has the state of each test that this
+  repository uses, considers or rejected, and [`market.yaml`](tools/reports/atlas/market.yaml) has the public benchmarks with their
+  known problems and published scores. When a campaign adopts, drops or rejects a test, update `rig.yaml` in the same change
+  ([how](reports/README.md#benchmark-atlas)).
 - Don't add a new top-level directory without a reason that none of the above
   cover.
 - **At the end of each change to the repository, look for the documents and instructions that it makes old or incomplete.** Update

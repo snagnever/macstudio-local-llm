@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """Serve the live page of the campaigns: http://mac-studio:4003/. Python 3.9 (the rig's) and no dependency.
 
-usage: server.py [--host ADDRESS] [--port N] [--hosts FILE] [--visitors-port N] [--keys FILE]
+usage: server.py [--host ADDRESS] [--port N] [--hosts FILE] [--visitors-port N] [--keys FILE] [--catalog URL]
 
 --host   default 0.0.0.0, so the local network and the tailnet can open the page
 --port   default 4003
 --hosts  more names that a browser can use for this Mac, one on each line (default ~/.config/rig-live/hosts)
 --visitors-port  also open the door for visitors, on 127.0.0.1 only. There, each request needs a key. Default: no door
 --keys   the keys of the visitors, "<key> <name>" on each line (default ~/.config/rig-live/keys). share.py writes it
+--catalog  the published list of the campaigns, for the next ones (default: the site of the repository). "" reads none
 
 GET /                                     the page
-GET /format.js, /talk.js, /temml.min.js   its other scripts
+GET /format.js, /motion.js, /talk.js, /temml.min.js   its other scripts
+GET /atkinson-next.woff2, /atkinson-mono.woff2  its fonts
 GET /api/events[?campaign=ID]             server-sent events: a snapshot, then an update for each change or alive
 GET /api/steps                            the steps that have data
 GET /api/state?campaign=ID                the campaign and its steps now, for a page that shows a recording
@@ -18,7 +20,8 @@ GET /api/replay?campaign=ID&step=ID       one step in the format of a snapshot
 GET /api/question?campaign=ID&step=ID&question=N   the texts of one question of a quality test and of its answer
 GET /health                               ok
 
-It only reads. It sends no request to the model server, and with no browser it reads no file. The formats are in README.md.
+It only reads. It sends no request to the model server, and with no browser it reads no file and does not use
+the network. The formats are in README.md.
 Exit 64: usage; 69: the port is in use.
 """
 from __future__ import annotations
@@ -44,10 +47,12 @@ from typing import Optional
 from urllib.parse import parse_qs, urlsplit
 
 import reader
+from catalog import SITE, Catalog
 
 HERE = Path(__file__).resolve().parent
 NAMES = {"mac-studio", "macstudio.local", "localhost"}
-SCRIPTS = {"/format.js", "/talk.js", "/temml.min.js"}
+SCRIPTS = {"/format.js", "/motion.js", "/talk.js", "/temml.min.js"}
+FONTS = {"/atkinson-next.woff2", "/atkinson-mono.woff2"}
 POLL_S = 1.0
 WAKE_S = 5.0   # how often a quiet connection looks if its browser is gone
 ALIVE_S = 15.0
@@ -155,6 +160,7 @@ class Hub:
             if self.ended:
                 return
             time.sleep(POLL_S)
+            reader.catalog.refresh()
             with self.lock:
                 for feed in self.feeds.values():
                     try:
@@ -177,8 +183,8 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args) -> None:
         pass
 
-    def answer(self, status: int, body: str, kind: str = "text/plain; charset=utf-8", **headers) -> None:
-        data = body.encode()
+    def answer(self, status: int, body: "str | bytes", kind: str = "text/plain; charset=utf-8", **headers) -> None:
+        data = body if isinstance(body, bytes) else body.encode()
         self.head(status, kind, {"Content-Length": str(len(data)), **headers})
         if self.command != "HEAD":
             self.wfile.write(data)
@@ -205,6 +211,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer(403, "This page needs a link with a key. Ask the person who runs it for a new one.\n")
         if url.path in SCRIPTS:
             return self.script(url.path[1:])
+        if url.path in FONTS:  # a font changes only with an update of the service, so the browser keeps it for a day
+            return self.answer(200, (HERE / url.path[1:]).read_bytes(), "font/woff2", **{"Cache-Control": "max-age=86400"})
         route = {"/": self.page, "/health": self.health, "/api/events": self.events, "/api/steps": self.steps,
                  "/api/state": self.state, "/api/replay": self.replay, "/api/question": self.question}.get(url.path)
         if not route:
@@ -240,7 +248,7 @@ class Handler(BaseHTTPRequestHandler):
                           for code in re.findall(r"<script>(.*?)</script>", text, re.S))
         self.answer(200, text, "text/html; charset=utf-8", **{
             "Referrer-Policy": "no-referrer",
-            "Content-Security-Policy": f"default-src 'none'; script-src 'self' {hashes}; style-src 'unsafe-inline'; img-src data:; "
+            "Content-Security-Policy": f"default-src 'none'; script-src 'self' {hashes}; style-src 'unsafe-inline'; img-src data:; font-src 'self'; "
                                        "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"})
 
     def script(self, name: str) -> None:
@@ -347,6 +355,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--hosts", type=Path, default=Path.home() / ".config/rig-live/hosts")
     parser.add_argument("--visitors-port", type=int)
     parser.add_argument("--keys", type=Path, default=Path.home() / ".config/rig-live/keys")
+    parser.add_argument("--catalog", default=SITE)
     try:
         args = parser.parse_args(argv)
     except SystemExit as stop:
@@ -358,6 +367,7 @@ def main(argv: list[str]) -> int:
             raise
         log(f"port {args.port} is in use")
         return 69
+    reader.catalog = Catalog(args.catalog, log)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     log(f"start on {args.host}:{args.port}")
     if args.visitors_port:

@@ -1,4 +1,5 @@
 id: embed-model-2026-12
+short_title: Fast embedding model
 title: A fast embedding model for the embed route of the rig
 status: done
 track: model-eval
@@ -10,6 +11,8 @@ finished: '2026-12-26'
 compute_hours: 2.21
 tokens_out: 98304
 tokens_in: 72670874
+plain_question: Which small model is best to search in documents?
+about: An embedding model turns a text into numbers, so a program can find similar texts. We compared some of them in Portuguese, English and code.
 question: Which embedding model, on which engine, replaces nomic-embed-text-v1.5 on the embed route with good retrieval in Portuguese, English and code, without slowing the daily driver (Flash-Next Swift 1.5)?
 models: [embeddinggemma-2, harrier-oss-v1-0.6b, qwen3-embedding-0.6b, granite-embedding-311m-multilingual-r2, nomic-embed-text-v1.5]
 runtimes: [llama.cpp-b11609, mlx-serve-26.10.3, mlx-serve-26.12.6, lm-studio-0.4.24, coreml]
