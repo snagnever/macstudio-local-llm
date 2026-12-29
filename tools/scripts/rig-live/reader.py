@@ -8,6 +8,7 @@ Every time is in epoch seconds. README.md has the format of the data.
 """
 from __future__ import annotations
 
+import bisect
 import json
 import math
 import os
@@ -124,6 +125,15 @@ def name_of(value: object, pattern: str = r"[\w .:/+-]{1,80}") -> Optional[str]:
     return str(value) if re.fullmatch(pattern, str(value)) else "other"
 
 
+def thinking_of(row: dict) -> Optional[float]:
+    """The tokens of the thinking in one answer of a quality test, or None when the record does not tell them."""
+    thinking, output = number(row.get("reasoning_tokens")), number(row.get("completion_tokens"))
+    if thinking is None or output is None or not 0 <= thinking <= output:
+        return None
+    # bench2.py also writes 0 when the engine does not tell the tokens, so only a count of no characters makes a 0 sure
+    return thinking if thinking or number(row.get("reasoning_chars")) == 0 else None
+
+
 def record_of(row: dict) -> Optional[dict]:
     """The numbers of one record, or None when the page does not know its kind."""
     common = {"t": number(row.get("wall_end")), "session": name_of(row.get("session_id")), "prompt": number(row.get("prompt_tokens")),
@@ -144,7 +154,7 @@ def record_of(row: dict) -> Optional[dict]:
                 "correct": correct if isinstance(correct, bool) else None, "cut": row.get("finish_reason") == "length",
                 # the model reached the token limit before the first text of its answer
                 "empty": row.get("finish_reason") == "length" and correct is not True and not str(row.get("raw_response", "?") or "").strip(),
-                **common}
+                "thinking": thinking_of(row), **common}
     if row.get("case_id") is not None:  # a scenario of tool-eval-bench, without its texts
         correct = row.get("correct")
         return {"kind": "case", "test": name_of(row.get("benchmark"), r"[\w.-]{1,40}"), "case": name_of(row["case_id"], r"[\w.-]{1,40}"),
@@ -255,7 +265,7 @@ class Engine:
         start = t - r["age"] / 1000 if r["age"] is not None else (before["t"] + t) / 2 if before else t
         start = min(t, max(start, earliest))
         self.open[r["id"]] = len(self.requests)
-        self.requests.append({"id": r["id"], "lane": lane, "prompt": r["prompt"], "cached": 0, "start": start, "end": None,
+        self.requests.append({"id": r["id"], "lane": lane, "prompt": r["prompt"], "cached": 0, "thinking": None, "start": start, "end": None,
                               "points": [[start, 0, 0]], "phases": []})
         return True
 
@@ -290,6 +300,7 @@ class Engine:
                 last[2] = max(last[2], record["output"] or 0)
                 if record["cached"] is not None:
                     request["cached"] = record["cached"]
+                request["thinking"] = record.get("thinking")
                 self.changed.add(at)
                 self.unmatched.remove(record)
                 del self.windows[at]
@@ -310,13 +321,17 @@ class Talk:
         self.live: Optional[dict] = None
         self.new: dict = {}  # for the next update: more text for thinking and answer, and a new value for the others
         self.fresh = False   # another question: the next update has all of it
+        self.times: list[float] = []  # the time of each row with text, and the characters until it
+        self.sizes: list[int] = []
+        self.end = math.inf
 
     def add(self, row: dict) -> None:
         kind, value, t = row.get("kind"), row.get("value"), number(row.get("t"))
         if kind == "start" and number(row.get("question")) is not None:
             self.live = {"question": row["question"], "started": t, "read": None, "thinking": "", "answer": "", "chars": [0, 0],
-                         "answer_at": None, "ended": None}
+                         "answer_at": None, "ended": None, "tokens": []}
             self.new, self.fresh = {}, True
+            self.times, self.sizes, self.end = [], [], math.inf
         elif not self.live or row.get("question") != self.live["question"]:
             return
         elif kind in ("think", "answer") and isinstance(value, str) and value:
@@ -326,12 +341,42 @@ class Talk:
             self.live[name] = (self.live[name] + value)[-TEXT_KEEP:]
             self.new[name] = self.new.get(name, "") + value
             self.set("chars", chars)
+            self.times.append(t)
+            self.sizes.append(sum(chars))
             if kind == "answer" and self.live["answer_at"] is None:
                 self.set("answer_at", t)
         elif kind == "read" and isinstance(value, list) and len(value) == 3 and all(number(v) is not None for v in value):
             self.set("read", value)
         elif kind == "end":
+            self.end = t
             self.set("ended", value is True)
+
+    def sample(self, now: dict) -> None:
+        """A sample of the engine tells how many tokens the text had at its time. The page counts its dots with this."""
+        if not self.live or now["t"] is None or not self.live["started"] <= now["t"] <= self.end:
+            return
+        requests = [r for r in now["requests"] or []
+                    if r["generated"] > 0 and (r["age"] is None or now["t"] - r["age"] / 1000 >= self.live["started"] - 1)]
+        rows = bisect.bisect_right(self.times, now["t"])
+        if len(requests) == 1 and rows:
+            size, tokens = self.sizes[rows - 1], requests[0]["generated"]
+            before = self.live["tokens"][-1] if self.live["tokens"] else [0, 0]
+            if size > before[0] and tokens >= before[1]:
+                self.set("tokens", [*self.live["tokens"], [size, tokens]])
+
+    def record(self, records: list[dict]) -> None:
+        """The record of the question has the exact tokens of all its text. It comes after the end of the text."""
+        if not self.live or self.live["ended"] is None or not self.sizes:
+            return
+        for r in reversed(records):
+            if r["t"] is None or r["t"] < self.live["started"]:
+                return
+            if r["kind"] == "question" and r["question"] == self.live["question"] and r["output"]:
+                size = self.sizes[-1]
+                tokens = [p for p in self.live["tokens"] if p[0] < size and p[1] <= r["output"]] + [[size, r["output"]]]
+                if tokens != self.live["tokens"]:
+                    self.set("tokens", tokens)
+                return
 
     def set(self, name: str, value: object) -> None:
         self.live[name] = self.new[name] = value
@@ -350,18 +395,29 @@ class Registry:
         self.known: dict[tuple, tuple[float, bool]] = {}
 
     def load(self) -> list[tuple[Path, dict]]:
-        """(folder of the campaign, index), the last written first."""
+        """(folder of the campaign, index), the last written first. The folder is the copy of bench/recordings.py when the worktree is gone."""
         found, cache = [], {}
-        for pointer in sorted(state.registry().glob("*.json")):
-            try:
-                path = Path(self.read(pointer, cache)["state"])
-                document = self.read(path, cache)
-            except (OSError, KeyError, TypeError):
-                continue
-            if state.valid(document):
-                found.append((path.parent.parent, document))
+        names = {path.stem for path in state.registry().glob("*.json")} | {path.name for path in state.recordings().glob("[!.]*")}
+        for name in sorted(names):
+            one = self.worktree(name, cache) or self.index(state.recordings() / name / "logs/state.json", cache)
+            if one:
+                found.append(one)
         self.cache = cache
         return sorted(found, key=lambda one: -(one[1].get("updated") or 0))
+
+    def worktree(self, name: str, cache: dict) -> Optional[tuple[Path, dict]]:
+        """The campaign in the last worktree that ran it, or None when the worktree is gone."""
+        try:
+            return self.index(Path(self.read(state.registry() / f"{name}.json", cache)["state"]), cache)
+        except (OSError, KeyError, TypeError):
+            return None
+
+    def index(self, path: Path, cache: dict) -> Optional[tuple[Path, dict]]:
+        try:
+            document = self.read(path, cache)
+        except OSError:
+            return None
+        return (path.parent.parent, document) if state.valid(document) else None
 
     def read(self, path: Path, cache: dict) -> object:
         info = path.stat()
@@ -475,14 +531,15 @@ def manifest(folder: Path) -> dict:
 
 
 def open_now(folder: Path, live: bool) -> bool:
-    """The campaign is not finished: it can have no process between two queues."""
-    return live or manifest(folder).get("status") == "running"
+    """The campaign is not finished: it can have no process between two queues. A copy has the manifest of its last step, and nobody
+    updates it."""
+    return live or (manifest(folder).get("status") == "running" and folder.parent != state.recordings())
 
 
 def closed(document: dict, live: bool, folder: Path) -> Optional[bool]:
     """The campaign has its result. The worktree or the published list says it: one of them can be old. False: it can have no
-    process while it waits for its next queue. None: nothing says its status."""
-    found = {manifest(folder).get("status"), catalog.field(document.get("campaign"), "status")} - {None}
+    process while it waits for its next queue. None: nothing says its status. The manifest of a copy is old, so it does not count."""
+    found = {None if folder.parent == state.recordings() else manifest(folder).get("status"), catalog.field(document.get("campaign"), "status")} - {None}
     return False if open_now(folder, live) else bool(found & set(CLOSED)) if found else None
 
 
@@ -761,6 +818,10 @@ class Step:
         for row in texts:
             if number(row.get("t")) is not None and self.new(row["t"]):
                 self.talk.add(row)
+        for sample in samples:  # after the text: each sample needs the text until its time
+            if self.new(sample["t"]):
+                self.talk.sample(sample)
+        self.talk.record(self.records)
         if step.get("ended") and not self.finished:
             self.finished = True
             self.engine.finish(step["ended"])

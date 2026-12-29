@@ -10,6 +10,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`queue_file.py`](queue_file.py) | reads a queue file. `run_queue.py` and the live page use it |
 | [`rig_state.py`](rig_state.py) | `check`: does a model run? `idle`: is the GPU cool and the memory free? `guard`: must the campaign stop? |
 | [`state.py`](state.py) | the run index, `logs/state.json`: what runs now and where each file is. Commands: `part` and `file` |
+| [`recordings.py`](recordings.py) | keep a copy of the files that the live page plays, outside of the worktree ([use](#the-recordings)). `run_queue.py`, `with_server.py` and `rig` use it |
 | [`index_past.py`](index_past.py) | write the run index of a campaign that ran before the index existed ([use](#the-index-of-an-old-campaign)) |
 | [`probe/cache_probe.py`](probe/cache_probe.py) | turn time, prefix cache and decode speed, at a context size |
 | [`probe/tool_loop.py`](probe/tool_loop.py) | one session of tool calls, with a verdict |
@@ -179,6 +180,20 @@ two probes write it, so a campaign needs no code for it. `rig status` reads it.
   index. The files themselves stay.
 - **Do not read results from it.** The records of a run are `results/` and `runs.jsonl`.
 
+### The recordings
+
+Git ignores `logs/`, so `git worktree remove` deletes the logs of a campaign with no warning, and the live page plays a finished step
+from them. The tools therefore keep a copy on the rig, in `~/.local/share/rig-recordings/<campaign>/`:
+
+- **When:** after each line of the queue, at the end of the queue, and after a `with_server.py` with no queue. `rig release` does it too.
+  A worktree with tools from before 2026-12-29 makes no copy itself: run `rig save <campaign>`.
+- **What:** `campaign.yaml`, the run index, and each file that the index names for a step that ended. A step that runs waits for its end.
+  A file that a script adds with `state.py file` goes too.
+- **Which one the page reads:** the worktree while it exists, and then the copy. With neither, it does not show the campaign.
+- **A copy only grows.** It keeps the steps that another worktree of the campaign ran. A step that ran again replaces its earlier copy.
+- **Disk:** on APFS the copy shares its blocks with the worktree, so it takes almost no space until the worktree is gone.
+- **It never stops a measurement.** A failure prints one line. It is not a backup: it is on the same disk, and git does not have it.
+
 ### The index of an old campaign
 
 The live page shows a campaign only when it has a run index. For a campaign that used these tools before the index existed (27 December
@@ -192,6 +207,7 @@ python3 tools/bench/index_past.py --campaign bench/<campaign> --titles titles.tx
 - `--titles` is a file with the lines `#: <phase> | <title>` and `#: <phase> <id> | <title>`, for a queue file that has none.
 - It changes no result and no log. A step that the index already has with its times stays as it is.
 - It refuses a campaign that runs now.
+- Then run `rig save <campaign>`, to keep its recordings.
 
 ## Code from other places
 

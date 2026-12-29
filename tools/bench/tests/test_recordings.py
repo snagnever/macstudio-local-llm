@@ -1,0 +1,165 @@
+"""The copy of a campaign that stays after its worktree is gone."""
+import json
+import os
+import shutil
+
+import pytest
+
+import recordings
+import state
+from test_with_server import args as server_args
+
+
+@pytest.fixture
+def campaign(tmp_path, monkeypatch):
+    monkeypatch.setenv("BENCH_REGISTRY", str(tmp_path / "registry"))
+    return make(tmp_path / "worktree")
+
+
+def make(worktree, name="alpha"):
+    folder = worktree / "bench" / name
+    for sub in ("logs", "results"):
+        (folder / sub).mkdir(parents=True)
+    (folder / "campaign.yaml").write_text("title: Alpha\nstatus: running\n")
+    index = state.State(folder)
+    index.start_runner("queue", "queue.txt", lambda d: d["phases"].extend([{"id": "p1"}, {"id": "p2"}]))
+    return index
+
+
+def step(index, name, phase="p1", code=0, text="one\n", **files):
+    index.begin_step(name, phase)
+    files = {"memory": f"logs/{name}-mem.jsonl", "records": f"results/{name}.jsonl", **files}
+    for path in files.values():
+        (index.campaign / path).parent.mkdir(parents=True, exist_ok=True)
+        (index.campaign / path).write_text(text)
+    index.step(name, run=name, files=files)
+    if code is not None:
+        index.end_step(name, code)
+
+
+def copy_of(name="alpha"):
+    folder = state.recordings() / name
+    return folder, json.loads((folder / "logs/state.json").read_text())
+
+
+def test_the_copy_is_complete_without_the_worktree(campaign, tmp_path):
+    step(campaign, "a", text_file="logs/a-text.jsonl")
+    assert recordings.save(campaign.campaign) == 1
+    shutil.rmtree(tmp_path / "worktree")
+    folder, index = copy_of()
+    assert folder == tmp_path / "rig-recordings/alpha" and state.valid(index)
+    assert (folder / "campaign.yaml").exists()
+    (saved,) = index["steps"]
+    assert saved["files"].keys() == {"memory", "records", "text_file"}
+    assert all((folder / path).read_text() == "one\n" for path in saved["files"].values())
+
+
+def test_the_default_place_is_outside_of_every_checkout(monkeypatch):
+    monkeypatch.delenv("BENCH_REGISTRY", raising=False)
+    assert state.recordings() == state.Path.home() / ".local/share/rig-recordings"
+
+
+@pytest.mark.parametrize("named", [True, False])
+def test_the_answers_and_the_questions_of_a_quality_test_go_too(campaign, named):
+    """An older index has no `answers`: they are in logs/<run>-answers/."""
+    answers = campaign.campaign / "logs/a-answers/lcb_1.jsonl"
+    step(campaign, "a", **({"answers": "logs/a-answers/lcb_1.jsonl"} if named else {}))
+    answers.parent.mkdir(exist_ok=True)
+    answers.write_text("{}\n")
+    answers.with_name("lcb_1_questions.json").write_text("[]")
+    recordings.save(campaign.campaign)
+    folder, _ = copy_of()
+    assert {p.name for p in (folder / "logs/a-answers").iterdir()} == {"lcb_1.jsonl", "lcb_1_questions.json"}
+
+
+def test_a_step_that_runs_waits_for_its_end(campaign):
+    step(campaign, "a")
+    step(campaign, "b", phase="p2", code=None)
+    assert recordings.save(campaign.campaign) == 1
+    folder, index = copy_of()
+    assert [s["id"] for s in index["steps"]] == ["a"] and [p["id"] for p in index["phases"]] == ["p1"]
+    assert index["current"] is None and not (folder / "logs/b-mem.jsonl").exists()
+
+
+def test_a_step_that_runs_again_keeps_the_earlier_copy_until_it_ends(campaign):
+    step(campaign, "a")
+    recordings.save(campaign.campaign)
+    step(campaign, "a", code=None, text="again\n")
+    recordings.save(campaign.campaign)
+    folder, index = copy_of()
+    assert index["steps"][0]["status"] == "ok" and (folder / "logs/a-mem.jsonl").read_text() == "one\n"
+    campaign.end_step("a", 1)
+    recordings.save(campaign.campaign)
+    folder, index = copy_of()
+    assert index["steps"][0]["status"] == "failed" and (folder / "logs/a-mem.jsonl").read_text() == "again\n"
+
+
+def test_a_second_worktree_does_not_remove_the_steps_of_the_first(campaign, tmp_path):
+    step(campaign, "a")
+    recordings.save(campaign.campaign)
+    other = make(tmp_path / "other")
+    step(other, "b", phase="p2")
+    recordings.save(other.campaign)
+    folder, index = copy_of()
+    assert [s["id"] for s in index["steps"]] == ["a", "b"] and [p["id"] for p in index["phases"]] == ["p1", "p2"]
+    assert (folder / "logs/a-mem.jsonl").exists() and (folder / "logs/b-mem.jsonl").exists()
+
+
+def test_only_a_changed_file_is_copied_again(campaign, monkeypatch):
+    step(campaign, "a")
+    recordings.save(campaign.campaign)
+    copied, real = [], recordings.clone
+    monkeypatch.setattr(recordings, "clone", lambda source, target: (copied.append(source.name), real(source, target)))
+    recordings.save(campaign.campaign)
+    assert copied == []
+    (campaign.campaign / "results/a.jsonl").write_text("graded again\n")
+    recordings.save(campaign.campaign)
+    assert copied == ["a.jsonl"] and (copy_of()[0] / "results/a.jsonl").read_text() == "graded again\n"
+
+
+def test_a_log_that_is_gone_from_the_worktree_stays_in_the_copy(campaign):
+    step(campaign, "a")
+    recordings.save(campaign.campaign)
+    (campaign.campaign / "logs/a-mem.jsonl").unlink()
+    recordings.save(campaign.campaign)
+    assert (copy_of()[0] / "logs/a-mem.jsonl").exists()
+
+
+def test_a_file_outside_of_the_campaign_is_not_copied(campaign, tmp_path):
+    (tmp_path / "secret").write_text("no")
+    step(campaign, "a")
+    campaign.step("a", files={"x": "../../../secret", "y": str(tmp_path / "secret")})
+    os.symlink(tmp_path / "secret", campaign.campaign / "logs/link")
+    campaign.step("a", files={"z": "logs/link"})
+    recordings.save(campaign.campaign)
+    assert not [p for p in tmp_path.rglob("*") if "rig-recordings" in p.parts and p.name in ("secret", "link")]
+
+
+def test_a_campaign_with_no_step_that_ended_makes_no_copy(campaign):
+    assert recordings.save(campaign.campaign) == 0 and not state.recordings().exists()
+
+
+def test_a_copy_that_fails_does_not_stop_the_caller(campaign, capfd):
+    step(campaign, "a")
+    state.recordings().write_text("a file where the folder must be")
+    recordings.try_save(campaign.campaign)
+    assert "the recording is not saved" in capfd.readouterr().err
+
+
+def test_the_queue_saves_each_step(rig):
+    (rig.tmp / "queue.txt").write_text('p1 a true\np1 b cp "$COPY" seen.json; false\n')
+    env = {**rig.env(), "COPY": str(rig.tmp / "rig-recordings/campaign/logs/state.json")}
+    rig.env = lambda: env
+    r = rig.run("run_queue.py", "--campaign", rig.campaign, rig.tmp / "queue.txt", "--idle-min", 0, "--gap-s", 0, "--disk-min", 0)
+    assert r.returncode == 1, r.stderr
+    assert [s["id"] for s in json.loads((rig.campaign / "seen.json").read_text())["steps"]] == ["p1-a"]  # before the next line
+    index = json.loads((rig.tmp / "rig-recordings/campaign/logs/state.json").read_text())
+    assert [(s["id"], s["status"]) for s in index["steps"]] == [("p1-a", "ok"), ("p1-b", "failed")]
+    assert index["activity"]["kind"] == "done" and index["runner"]["ended"]
+    assert (rig.tmp / "rig-recordings/campaign/logs/lines/p1-b.log").exists()
+
+
+def test_a_run_without_a_queue_is_saved(rig, port):
+    assert rig.run(*server_args(rig, port, "true")).returncode == 0
+    folder = rig.tmp / "rig-recordings/campaign"
+    assert json.loads((folder / "logs/state.json").read_text())["steps"][0]["id"] == "a" and (folder / "logs/a-mem.jsonl").exists()

@@ -9,7 +9,8 @@ Run it on the machine whose disk you want to clean. From the MacBook, for the ri
 Candidates: Hugging Face models (both cache layouts), orphan blobs, stalled .incomplete downloads, prefix-cache and
 hf-keep entries, Strata, LM Studio and Ollama models, runtimes under ~/.local/opt, the Docker Desktop data, tool
 caches (~/.cache/*, ~/Library/Caches/*, Xcode DerivedData), and engine KV caches: the run folders of oMLX and MTPLX in
-the repo and all its worktrees, and the default folders of mlx-serve, oMLX and ds4 in the home.
+the repo and all its worktrees, and the default folders of mlx-serve, oMLX and ds4 in the home. Also the recordings of the
+live page, ~/.local/share/rig-recordings/<campaign>.
 Rules, first match wins:
   N  in the keep file; an official driver (~/rig-drivers and the repositories of its manifest.tsv);
      used by a running process or an open file; named by a launcher in <repo>/tools/scripts or ~/rig-drivers;
@@ -18,6 +19,7 @@ Rules, first match wins:
      changed in the last --recent-days; a runtime; Docker Desktop (delete it from Docker Desktop).
   Engine KV caches have their own rule: N for a live run or a running engine, M in a checkout where a campaign runs
      (delete in a pause of its queue), A for the rest.
+  Recordings too: N while the campaign runs or holds the rig, M for the rest, because nothing makes them again.
   A  everything else: no reference outside old campaign results, and it can be downloaded again.
 A folder whose files share their sha256 names with another model is flagged as a likely APFS clone (`cp -c`):
 deleting it frees little. Codes are numbered by size inside each category; the JSON keeps code -> paths for
@@ -147,6 +149,23 @@ def engine_caches(home: str, repo: str, camps: list, keep: list, cmds: list, ope
     return out
 
 
+def recordings(home: str, keep: list, cmds: list, opened: set) -> list:
+    """The recordings of the live page, already classified: one for each campaign, with no minimum size. Never A: nothing makes them again."""
+    out = []
+    for p in sorted(glob.glob(os.path.join(glob.escape(home), rdc.RECORDINGS, "*"))):
+        if os.path.islink(p) or not os.path.isdir(p):
+            continue
+        why = rdc.recording_hold(p, home, keep, cmds, opened)
+        cat = "N" if why else "M"
+        index = rdc.read_json(os.path.join(home, ".local/state/rig-campaigns", os.path.basename(p) + ".json")).get("state")
+        why = why or ("recording of the live page: nothing makes it again; " + (
+            "its worktree still has the files, so this frees little" if index and os.path.exists(index) else "this is the only copy"))
+        size, newest, _ = rdc.tree(p)
+        out.append(dict(kind="recording", path=p, paths=[p], size=size, mtime=newest, tokens=[], note="", refs={}, category=cat,
+                        reason=why))
+    return out
+
+
 def references(cands: list, repo: str, camps: list, home: str) -> None:
     """Add c['refs'] = {area: [files]} for areas launcher, active, docs, other."""
     areas = []
@@ -176,7 +195,7 @@ def references(cands: list, repo: str, camps: list, home: str) -> None:
 def classify(cands: list, home: str, keep: list, cmds: list, opened: set, recent_days: int) -> None:
     t = rdc.now()
     for c in cands:
-        if c["kind"] == "engine-cache":  # classified by engine_caches
+        if c["kind"] in ("engine-cache", "recording"):  # classified before
             continue
         why = rdc.keep_reason(c["path"], home, keep)
         cat = "N" if why else ""
@@ -263,6 +282,7 @@ def main(argv=None) -> int:
     references(cands, repo, camps, home)
     keep = rdc.driver_keep(home, a.drivers_manifest) + rdc.load_keep(a.keep)
     cands += engine_caches(home, repo, camps, keep, cmds, opened, int(a.min_gb * 2**30))
+    cands += recordings(home, keep, cmds, opened)
     classify(cands, home, keep, cmds, opened, a.recent_days)
     free, total = rdc.disk_free(home)
     print(render(cands, home, free, total, camps))

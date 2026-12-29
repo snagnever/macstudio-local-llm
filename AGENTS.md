@@ -190,7 +190,8 @@ reproduce them. Therefore:
   because only their summaries were committed. A file over ~1 MB still goes in;
   note its size in the commit message.
 - **Ignore** raw outputs — transcripts, `*.log`, run dirs, `*.gputrace` — under
-  `bench/<campaign>/logs/`. The `bench/**/logs/` gitignore rule covers this.
+  `bench/<campaign>/logs/`. The `bench/**/logs/` gitignore rule covers this. The logs that the live page plays
+  have a [copy on the rig](#recordings-save-them-before-a-worktree-goes).
 
 The failure mode this guards against is committing the bulky raw layer: git
 never forgets, and a few full-transcript JSONLs would permanently bloat every
@@ -283,6 +284,16 @@ and a change of model.
   `~/rig-drivers/embed-service.sh stop`. **After its last queue, with any result:** start the service, run
   `rig release <campaign>`, and load `flashnext-concise`. Do not release the hold of another campaign: ask the
   user.
+
+### Recordings: save them before a worktree goes
+
+The logs that the live page plays stay on the rig in `~/.local/share/rig-recordings/<campaign>/`. The queue copies them there after each step, and
+`rig release` does it again ([how it works](tools/bench/README.md#the-recordings)).
+
+- **Before you remove a worktree of a campaign on the rig,** run `rig save <campaign>` and read its answer. `git worktree remove` deletes
+  `logs/` with no warning, and a recording cannot be made again.
+- **Do not delete a recording by hand.** In a disk cleanup each one is a candidate of the `rig-disk-cleanup` skill, category M: only the
+  user chooses it, by its code.
 
 ### Long work on the rig: a desktop session on the rig, not a headless agent
 

@@ -67,6 +67,12 @@ def registry() -> Path:
     return Path(os.environ.get("BENCH_REGISTRY") or Path.home() / ".local/state/rig-campaigns")
 
 
+def recordings() -> Path:
+    """The copies that recordings.py keeps after a worktree is gone. A test that moves the registry moves them too."""
+    moved = os.environ.get("BENCH_REGISTRY")
+    return Path(moved).with_name("rig-recordings") if moved else Path.home() / ".local/share/rig-recordings"
+
+
 def valid(document: object) -> bool:
     return (isinstance(document, dict) and document.get("schema") == SCHEMA
             and isinstance(document.get("steps"), list) and isinstance(document.get("phases"), list))

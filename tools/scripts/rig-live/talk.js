@@ -19,6 +19,8 @@ const talk = (() => {
     const seen = late ? all(live) : {read: 0, thinking: 0, answer: 0};
     return {live, key, code, seen, speed: {thinking: 0, answer: 0}, goal: {thinking: 0, answer: 0}, size: {thinking: seen.thinking, answer: seen.answer}, heat: {}, asked: null, base: null};
   }
+  /* The characters of the thinking and of the answer until the last one on the screen, with the ones that the page did not get. */
+  const charsOf = ({live, seen}) => PARTS.map((part, i) => live.chars[i] - live[part].length + Math.floor(seen[part]));
   function state({live, seen}) {
     if (live.ended === false) return 'failed';
     if (live.ended && PARTS.every(part => seen[part] >= live[part].length)) return 'done';
@@ -149,8 +151,8 @@ const talk = (() => {
       return {node, mark, word, count};
     });
     if (o !== held || !o.tokens) o.tokens = tokensOf(live);
-    const size = i => o.tokens ? o.tokens[i] >= 1 ? `${fmt(Math.floor(o.tokens[i]))} tokens` : ''
-      : !store.data.step.engine && seen[PARTS[i]] >= 1 ? `${fmt(live.chars[i] - live[PARTS[i]].length + Math.floor(seen[PARTS[i]]))} characters` : '';
+    const size = i => o.tokens ? o.tokens.parts[i] >= 1 ? `${o.tokens.exact ? '' : '≈'}${fmt(Math.floor(o.tokens.parts[i]))} tokens` : ''
+      : !store.data.step.engine && seen[PARTS[i]] >= 1 ? `${fmt(charsOf(o)[i])} characters` : '';
     const over = ['done', 'failed'].includes(at), looks = [
       at === 'read' ? ['on', 'read', 'Read', total ? `${fmt(total * seen.read)} of ${fmt(total)} tokens` : ''] : ['', 'read', 'Read', total ? `${fmt(total)} tokens` : ''],
       [at === 'read' ? 'later' : at === 'think' ? 'on' : '', 'think', 'Thinking', at === 'read' ? '' : size(0)],
@@ -237,6 +239,6 @@ const talk = (() => {
     whole() { whole = !whole; fit(); },
     reset() { one = null; hold(false); },
     get held() { return !!held; },
-    get now() { return one && {question: one.live.question, at: state(one), read: one.seen.read}; },  // read: the part of the question that it read, from 0 to 1
+    get now() { return one && {question: one.live.question, at: state(one), read: one.seen.read, chars: charsOf(one)}; },  // read: the part of the question that it read, from 0 to 1
   };
 })();

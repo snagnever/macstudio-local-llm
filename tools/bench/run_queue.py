@@ -11,6 +11,7 @@ stop the queue. The command gets BENCH_STATE and BENCH_STEP, so its tools can ad
 
 "#: <phase> | <title>" gives a phase its title, and "#: <phase> <id> | <title>" a step. logs/state.json has them, with the
 state of each step and what the queue does now. An older version of this script reads these lines as comments.
+After each line, the files that the live page plays go to ~/.local/share/rig-recordings/<campaign>/ (recordings.py).
 
 Before each line: no other campaign may hold the rig (`rig hold`), no model server may run, and the guard of rig_state.py must
 pass. A rig that nobody holds is accepted. Before each phase: also the idle gate, --idle-min minutes and a cool GPU. If one
@@ -35,6 +36,7 @@ import time
 from pathlib import Path
 from typing import Callable, Optional
 
+import recordings
 import rig_state
 import state
 from queue_file import TITLE, BadQueue, Queue, read_queue  # noqa: F401 (index_past.py uses them from here)
@@ -168,6 +170,7 @@ def run_lines(args: argparse.Namespace, queue: Queue, logs: Path, index: State) 
             log(f"a pause interrupted {name} after {time.monotonic() - start:.0f}s. It runs again after the pause")
             continue
         log(f"end {name} exit={code} time={time.monotonic() - start:.0f}s")
+        recordings.try_save(args.campaign)
     return None
 
 
@@ -230,6 +233,7 @@ def main(argv: list[str]) -> int:
     finally:
         try:
             index.end_runner("stopped" if reason else "done", reason)
+            recordings.try_save(args.campaign)  # the end of the queue, and a line that a signal ended
         finally:  # a signal here must not skip the command
             if args.at_end:
                 at_end(args.at_end, args, logs)

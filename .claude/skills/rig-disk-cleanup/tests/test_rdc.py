@@ -389,3 +389,66 @@ def test_official_driver_repos_are_kept(tmp_path):
     disk_scan.main(scan_args + ["--drivers-manifest", ""])
     assert category("models--org--Driver-GGUF")["category"] == "N"
     assert rdc.keep_reason(os.path.join(drivers, "qwen4-35b"), home, rdc.driver_keep(home, ""))
+
+
+# Recordings of the live page: ~/.local/share/rig-recordings/<campaign>.
+
+def recording(tmp_path, name="camp-2026-12", worktree=False, old=True):
+    home = str(tmp_path / "home")
+    d = os.path.join(home, ".local/share/rig-recordings", name)
+    write(os.path.join(d, "logs/state.json"), 10, old=old)
+    write(os.path.join(d, "logs/a-status.jsonl"), old=old)
+    index = str(tmp_path / "worktree/bench" / name / "logs/state.json")
+    if worktree:
+        write(index, 10)
+    pointer = os.path.join(home, ".local/state/rig-campaigns", name + ".json")
+    os.makedirs(os.path.dirname(pointer), exist_ok=True)
+    json.dump({"campaign": name, "state": index}, open(pointer, "w"))
+    return d
+
+
+def recordings_of(scan):
+    return [c for c in scan["scan"]["candidates"] if c["kind"] == "recording"]
+
+
+def test_a_recording_is_m_and_says_that_nothing_makes_it_again(tmp_path, monkeypatch):
+    d = recording(tmp_path)
+    (c,) = recordings_of(engine_scan(tmp_path, monkeypatch))
+    assert (c["category"], c["path"]) == ("M", d) and "only copy" in c["reason"]
+
+
+def test_a_recording_with_its_worktree_says_that_it_frees_little(tmp_path, monkeypatch):
+    recording(tmp_path, worktree=True)
+    (c,) = recordings_of(engine_scan(tmp_path, monkeypatch))
+    assert c["category"] == "M" and "frees little" in c["reason"]
+
+
+@pytest.mark.parametrize("how", ["queue", "server", "hold", "open file", "written now", "keep"])
+def test_the_recording_of_a_campaign_that_is_not_finished_is_kept(tmp_path, monkeypatch, how):
+    d = recording(tmp_path, old=how != "written now")
+    if how == "hold":
+        json.dump({"campaign": "camp-2026-12", "since": "x"}, open(str(tmp_path / "home/.local/state/rig-hold.json"), "w"))
+    scan = engine_scan(tmp_path, monkeypatch, opened=[os.path.realpath(d) + "/logs/state.json"] if how == "open file" else [],
+                       cmds={"queue": ["42 python3 tools/bench/run_queue.py --campaign bench/camp-2026-12 q.txt"],
+                             "server": ["42 python3 /x/with_server.py --campaign /x/bench/camp-2026-12 --name a"]}.get(how, []),
+                       keep_text=".local/share/rig-recordings/camp-2026-12\tuser said keep\n" if how == "keep" else "")
+    (c,) = recordings_of(scan)
+    assert c["category"] == "N"
+
+
+def test_another_campaign_with_a_longer_name_does_not_keep_a_recording(tmp_path, monkeypatch):
+    recording(tmp_path)
+    scan = engine_scan(tmp_path, monkeypatch, cmds=["42 python3 run_queue.py --campaign bench/camp-2026-12-b q.txt"])
+    assert recordings_of(scan)[0]["category"] == "M"
+
+
+def test_a_recording_is_deleted_by_its_code_and_checked_again(tmp_path, monkeypatch):
+    d, other = recording(tmp_path), recording(tmp_path, "other-2026-12")
+    scan = engine_scan(tmp_path, monkeypatch)
+    code = next(c["code"] for c in recordings_of(scan) if c["path"] == d)
+    argv = ["--scan", scan["out"], "--keep", scan["keep"], "--home", scan["home"], code, "--do"]
+    hold = str(tmp_path / "home/.local/state/rig-hold.json")
+    json.dump({"campaign": "camp-2026-12", "since": "x"}, open(hold, "w"))
+    assert disk_delete.main(argv) == 1 and os.path.isdir(d)
+    os.unlink(hold)
+    assert disk_delete.main(argv) == 0 and not os.path.exists(d) and os.path.isdir(other)
