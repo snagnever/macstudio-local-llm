@@ -11,9 +11,10 @@ CAMPAIGN = Path(__file__).resolve().parents[1]
 SCRIPTS = CAMPAIGN / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import decide  # noqa: E402
+import baseline  # noqa: E402
 import deepswe  # noqa: E402
 
-HARD = json.loads(decide.HARD.read_text())["ids"]
+HARD = decide.drawn()
 
 
 def script(name, *args, **env):
@@ -70,6 +71,10 @@ def test_the_command_of_each_benchmark(tmp_path, arm, effort):
     lcb = run_the_command(tmp_path, arm, "lcb", "1")
     assert "livecodebench --lcb-difficulty hard --examples 100 --model m" in lcb and f"{arm}-lcb-hard-r1-answers" in lcb
     assert f"--resume --max-tokens 131072 --reasoning-effort {effort} --temperature 1.0 --top-p 0.95 --top-k 20 --min-p 0" in lcb
+    one = run_the_command(tmp_path, arm, "lcb-3531", "1")
+    number = json.loads(decide.HARD.read_text())["ids"].index("3531") + 1
+    assert f"livecodebench --lcb-list lcb-hard-100 --only {number} --model m" in one and f"{arm}-lcb-3531-r1-answers" in one
+    assert one.split("--resume")[1].split("--reasoning")[0] == lcb.split("--resume")[1].split("--reasoning")[0]  # the same limit
     first, second = (run_the_command(tmp_path, arm, "tool-eval", n) for n in "12")
     assert first.endswith("-- --hardmode") and f"--effort {effort} --seed 42" in first
     assert "--seed 43" in second and f"{arm}-tool-eval-r2-tool-eval" in second  # another seed and another folder
@@ -212,11 +217,65 @@ def test_the_first_round_against_the_limits(tmp_path, capsys, right, seconds, co
     assert text in capsys.readouterr().out
 
 
+# The second decision, with the regraded answers
+
+@pytest.fixture
+def regraded(results):
+    """Round 1 of Flash-Next gets 6 more right answers, and no item is invalid."""
+    folder = results / "regraded"
+    folder.mkdir()
+    for name, right in (("flashnext-lcb-hard-r1", 86), ("flashnext-lcb-hard-r2", 94), ("qwen4-lcb-hard-r1", 50)):
+        old = 50 if name.startswith("qwen4") else 80
+        write(folder, f"{name}.jsonl", [{"lcb_question_id": q, "correct": i < right, "original_correct": i < old} for i, q in enumerate(HARD)])
+    (folder / "invalid-items.json").write_text(json.dumps({"lcb-hard": {"read": HARD[94:], "invalid": {}}}))
+    return folder
+
+
+def test_the_second_decision_uses_the_regraded_answers_and_keeps_the_first(results, regraded, capsys):
+    assert run(results) == 0
+    first = {name: (results / name).read_bytes() for name in ("decision.md", "decision.json")}
+    assert run(results, "--regraded", str(regraded)) == 0
+    assert first == {name: (results / name).read_bytes() for name in first}
+    decision, = json.loads((regraded / "decision.json").read_text())
+    assert decision["scores"] == {"flashnext": 0.86, "qwen4": 0.50} and decision["place"] == "standard"
+    assert decision["hours"]["flashnext"] == pytest.approx(100 * 200 / 3600)  # the times are those of the stored records
+    text = (regraded / "decision.md").read_text()
+    assert "after the results were known" in text
+    assert "86 of 100 (86.0%) and 94 of 100 (94.0%), mean 90.0%" in text and "5.56 h and 5.56 h" in text
+
+
+def test_an_invalid_item_leaves_the_second_decision(results, regraded):
+    reading = {"read": HARD[94:], "invalid": {HARD[0]: "interactive"}}  # item 0 is right in every round
+    (regraded / "invalid-items.json").write_text(json.dumps({"lcb-hard": reading}))
+    assert run(results, "--regraded", str(regraded)) == 0
+    decision, = json.loads((regraded / "decision.json").read_text())
+    assert decision["items"] == 99 and decision["scores"]["flashnext"] == pytest.approx(85 / 99)
+    text = (regraded / "decision.md").read_text()
+    assert "85 of 99 (85.9%) and 93 of 99 (93.9%), mean 89.9%" in text and "- Invalid: `" in text
+
+
+def test_the_second_decision_needs_its_own_reading(results, regraded, capsys):
+    (regraded / "invalid-items.json").unlink()
+    assert run(results, "--regraded", str(regraded)) == 66 and not (regraded / "decision.md").exists()
+    assert run(results, "--to-read", "--regraded", str(regraded)) == 0
+    out = capsys.readouterr().out
+    assert HARD[94] in out and HARD[93] not in out and "tool-eval-bench" not in out
+
+
+@pytest.mark.parametrize("change", [lambda rows: rows[:-1], lambda rows: [{**rows[0], "original_correct": False}] + rows[1:]])
+def test_regraded_answers_of_another_run_give_no_decision(results, regraded, capsys, change):
+    path = regraded / "flashnext-lcb-hard-r1.jsonl"
+    write(regraded, path.name, change([json.loads(line) for line in path.read_text().splitlines()]))
+    assert run(results, "--regraded", str(regraded)) == 66
+    assert "not a regrade of" in capsys.readouterr().err
+
+
 # DeepSWE
 
 def test_the_deepswe_arms():
     p = plan("run-deepswe.sh", "flashnext")
     hosts = [p["server"][i + 1] for i, word in enumerate(p["server"]) if word == "--allowed-host"]
+    assert p["server"][p["server"].index("--max-memory") + 1] == "88G"  # Docker needs the rest
     assert "host.docker.internal" in hosts and "splash-v1.9.2" in p["server"][0]
     model = " ".join(deepswe.pier_options("flashnext", Path("/d"), Path("/j"), 8591))
     oracle = " ".join(deepswe.pier_options("oracle", Path("/d"), Path("/j"), 8591))
@@ -245,3 +304,12 @@ def test_a_deepswe_record():
     assert (row["case_id"], row["prompt_tokens"], row["completion_tokens"], row["error"]) == ("expr", 9, 3, None)
     lost = deepswe.record({"task_name": "x", "exception_info": {"exception_type": "AgentTimeoutError"}}, "flashnext")
     assert lost["correct"] is False and lost["error"] == "AgentTimeoutError" and lost["wall_start"] is None
+
+
+# The baseline of the present list
+
+def test_the_stored_baseline_is_the_one_of_the_records():
+    assert baseline.main(["--check"]) == 0
+    stored = json.loads((baseline.RESULTS / "lcb-hard-100-baseline.json").read_text())
+    assert stored["score"] == {"flashnext-r1": 88, "flashnext-r2": 92, "qwen4-r1": 67}
+    assert all("abc355_e" not in ids and "3531" in ids for ids in stored["solved"].values())

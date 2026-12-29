@@ -25,6 +25,9 @@ export FLASHNEXT_BIN="${ENGINE_ROOT:-$HOME/.local/opt/qwen38}/splash-v$VERSION/b
 LINE="$(bash "$REPO/tools/scripts/rig-drivers/serve-flashnext.sh" concise --text-only --print)"
 eval "SERVER=($LINE)"  # the launcher quotes each word with printf %q
 SERVER+=(--allowed-host host.docker.internal)  # the name of this Mac in a container
+# The virtual machine of Docker can take 27.9 GB and gives no memory back. The driver alone reached 115.4 GB of the 137.4 GB of
+# this Mac. 88 GiB hold the weights (71.6 GB) and one conversation of 262144 tokens (about 10 GB): only the cache is smaller.
+SERVER+=(--max-memory 88G)
 RUN='"$PIER_PYTHON" "$SCRIPT" flashnext --deepswe "$DEEPSWE" --jobs "$JOBS" --out "$OUT" --port "$PORT"'
 exec python3 "$REPO/tools/bench/with_server.py" --campaign "$CAMPAIGN" --name deepswe-flashnext --port "$PORT" \
   --model-id flashnext-concise --expect-version "$VERSION" --status-path /status --parts 3 --run "$RUN" "$@" -- "${SERVER[@]}"

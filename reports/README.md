@@ -69,6 +69,7 @@ The rule and the columns are in [`AGENTS.md`](../AGENTS.md#reports-thinking-effo
 
 - Each published score needs the address of the page where you read it and the date. Do not write a score from memory.
 - A result in `rig.yaml` names a pack of `catalog.weights` in `stacks.yaml`. Add its row to `benchmark-atlas.html` there too.
+- A test can have `details` (pairs of label and text) and one `table` (`caption`, `head`, `rows`). `tool-eval` in `rig.yaml` is the example.
 - Run `uv run tools/reports/atlas.py` after each change. The CI runs it with `--check`.
 
 ## Site favicon

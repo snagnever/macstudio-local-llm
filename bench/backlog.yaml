@@ -56,7 +56,7 @@ ideas:
   - https://huggingface.co/malvavisc0/NemoChonk-Nano-95B-A7B-Preview-Derisked-v2
   - https://huggingface.co/SummonGovernance/Mistral-5-Nano-95B-A7B-abliterated-short-thinking-GGUF
   - docs/models/nemochonk-nano-95b-a7b.md
-  notes: 'Requested by the user on 2026-12-25. NemoChonk slot 3/uc (uncensored concise, old number 3) is empty. Two packs fail the quality rule with the fixed graders, against 254 of 264 for the base (nch): Concise v2, uncensored (chh) gets 242, p 0.0075, and Derisked (cdk) gets 243, p 0.0074. The limit is 10 fewer right answers in the total and 6 per suite, and a loss fails only with exact McNemar p < 0.0125. Use the fixed graders (local-llm-bench-m4-32gb at 0b9b6fc) and the same rules of nemochonk-variants-2026-12, fixed before the run. Possible routes: a new upstream pack, or the Heretic weights (hrc, 256 of 264, thinking 1.10 of the base) with a reduced-thinking adapter, only if such an adapter exists. First search on 2026-12-26, model cards only, nothing downloaded: malvavisc0/NemoChonk-Nano-95B-A7B-Preview-Derisked-v2 (fewer refusals; its thinking length was not checked) and SummonGovernance/Mistral-5-Nano-95B-A7B-abliterated-short-thinking-GGUF (about 80% less thinking at the maximum effort, from the card; GGUF only, and the card reports repeated thinking in long agent sessions).'
+  notes: 'Requested by the user on 2026-12-25. NemoChonk slot 3/uc (uncensored concise, old number 3) is empty. Two packs fail the quality rule with the fixed graders, against 254 of 264 for the base (nch): Concise v2, uncensored (chh) gets 242, p 0.0075, and Derisked (cdk) gets 243, p 0.0074. The limit is 10 fewer right answers in the total and 6 per suite, and a loss fails only with exact McNemar p < 0.0125. Use the fixed graders (local-llm-bench-m4-32gb at 0b9b6fc) and the same rules of nemochonk-variants-2026-12, fixed before the run. Correction of 2026-12-29: two tests of LiveCodeBench 3025 break the statement, and bench2.py skips them now. The stored answer of cdk to that problem becomes right, so cdk gets 244 of 264, exactly 10 fewer than the base, with 12 lost and 2 won (p 0.0129): by the same rule it passes, at the edge of both limits. The closed campaign was not changed, and the user decides if cdk is a candidate again. chh does not change. Possible routes: cdk with a new decision, a new upstream pack, or the Heretic weights (hrc, 256 of 264, thinking 1.10 of the base) with a reduced-thinking adapter, only if such an adapter exists. First search on 2026-12-26, model cards only, nothing downloaded: malvavisc0/NemoChonk-Nano-95B-A7B-Preview-Derisked-v2 (fewer refusals; its thinking length was not checked) and SummonGovernance/Mistral-5-Nano-95B-A7B-abliterated-short-thinking-GGUF (about 80% less thinking at the maximum effort, from the card; GGUF only, and the card reports repeated thinking in long agent sessions).'
 - id: gemma4-e2b-neural-engine
   title: Gemma 4 E2B on the Neural Engine, beside the daily driver
   track: runtime
@@ -139,25 +139,60 @@ ideas:
   references:
   - bench/flashnext-weights-2026-11/results/etapaW1-fila.md
   - bench/battery-regrade-2026-12/results/regrade-summary.md
-  notes: 'No model runs: the answers of arms k1f (base) and k2f (Swift 1.5) are in bench/flashnext-weights-2026-11/results/w1/t1/. battery-regrade-2026-12 did not cover the batteries before December. The slot o of reports/official-drivers.html shows these two arms with the old graders; the regrade lets the page compare the base with the slots of today. The LiveCodeBench loader is in the closed campaign lcb-regrade-2026-10, so promote it to tools/ first.'
+  notes: 'No model runs: the answers of arms k1f (base) and k2f (Swift 1.5) are in bench/flashnext-weights-2026-11/results/w1/t1/. battery-regrade-2026-12 did not cover the batteries before December. The slot o of reports/official-drivers.html shows these two arms with the old graders; the regrade lets the page compare the base with the slots of today. For LiveCodeBench, use tools/local-llm-bench-m4-32gb/scripts/lcb_regrade.py.'
+- id: deepswe-two-arms
+  title: DeepSWE v1.1 with 30 to 40 tasks in two arms
+  track: cross-model
+  topics:
+  - test-method
+  - agents
+  created: '2026-12-29'
+  question: Does DeepSWE v1.1 with 30 to 40 tasks separate Flash-Next Swift 1.5 from Qwen4-35B-A3B base Q8 as coding agents, so that it can be an on-demand benchmark for driver candidates?
+  models:
+  - qwen3.8-flash-next
+  - swift-1.5-flash-next
+  - qwen4-35b-a3b
+  runtimes:
+  - splash-1.9.2
+  references:
+  - bench/benchmark-standard-2026-12/results/summary.md
+  - docs/standard-benchmarks.md
+  - https://github.com/datacurve-ai/deep-swe
+  notes: 'The pilot of benchmark-standard-2026-12 (2026-12-29) works on the rig: 3 tasks of the driver in 1.9 hours, 38 min per task with the image and the tests, 1 of 3 solved, no server problem. Estimate: 19 to 25 hours per arm for 30 to 40 tasks, 38 to 51 hours for two arms; 12 tasks fit in 8 hours. The time of Qwen4 is not measured. Start Splash with --max-memory 88G: the sum of the wired memory and the virtual machine of Docker was 128.1 of 137.4 GB. Decide before the run: the number of tasks, the rule for noise (a second round or more tasks) and the limit of 30 s per command of mini-swe-agent, which 11 of 604 commands passed because the amd64 images run in emulation. The scripts are in the closed campaign: a second campaign needs them in tools/. Pier 0.3.1 and the DeepSWE checkout stay in ~/.local/opt on the rig.'
+- id: tool-eval-portuguese-long-context
+  title: 'tool-eval-bench: scenarios in Portuguese and with a long context'
+  track: cross-model
+  topics:
+  - test-method
+  - long-context
+  created: '2026-12-29'
+  question: Do scenarios in Portuguese, or the same scenarios with a context that is already full, show tool-call failures that the standard round of tool-eval-bench does not show?
+  models:
+  - swift-1.5-flash-next
+  - qwen4-35b-a3b
+  references:
+  - docs/standard-benchmarks.md
+  - https://github.com/SeraphimSerapis/tool-eval-bench
+  notes: 'Two separate tests, each with its own score, never mixed with the 112 scenarios. Portuguese: the benchmark has translations for de, es, zh and ja only, and it accepts a pack of our own scenarios in YAML (--scenario-pack, with the common tools only). Long context: the option --context-fill-tokens fills the context before each scenario, and it is nearer to the daily use with agents. Measure the time with a few scenarios first, because it is not known if the prefix cache serves the filled part.'
 - id: lcb-hard-extension
-  title: 'LiveCodeBench hard: an extension of 24 problems for strong candidates'
+  title: 'LiveCodeBench hard: an extension of 25 problems for strong candidates'
   track: cross-model
   topics:
   - test-method
   - quality
   created: '2026-12-29'
-  question: Does an extension of 24 very hard LiveCodeBench problems, added to the 16 of that level in lcb-hard, show that a candidate is better than Flash-Next Swift 1.5 when lcb-hard has no room above its score?
+  question: Do 25 more very hard LiveCodeBench problems (lcb-hard-extra-25), added to lcb-hard-100, show that a candidate is better than Flash-Next Swift 1.5 when lcb-hard-100 has no room above its score?
   models:
   - qwen3.8-flash-next
   - swift-1.5-flash-next
   references:
   - bench/benchmark-standard-2026-12/plan.md
+  - docs/standard-benchmarks.md
   - https://github.com/LiveCodeBench/livecodebench.github.io
   - https://simoneresearch.com/evidence/livecodebench-audit-2026.json
   - https://github.com/guregodevo/memdoor/pull/380
   - https://arxiv.org/pdf/2609.17394
-  notes: 'Start it only when a candidate comes near the driver on lcb-hard (100 problems). Two scores, never one: lcb-hard for all models, and the 40 (16 + 24) for strong candidates. The driver runs the 24 one time too. Source of the difficulty: build/performances_generation.json of livecodebench.github.io (commit f186ab50) has pass@1 of 28 models on all 1055 problems of release_v6, until August 2025, with the official exact-text grader. Mean of its 8 best models on hard problems, against our round 1 on 89 valid problems of lcb-hard: 0% = driver 2 of 7, 15.6 min each; 1-24% = 7 of 9, 8.4 min; 25-49% = 13 of 14; 50-74% = 14 of 14; 75% or more = 43 of 45. So 40 problems of the two lowest bands give about 16 errors of the driver, against 10 in lcb-hard, and cost about 8 h for 40 or 5 h for the 24 new ones. The estimate comes from 16 problems only. Rules for the choice: (1) level hard, mean of the 8 best public models below 25%, and never our own right and wrong answers, because a choice by the errors of the driver favours the candidate; (2) no known defect: 19 of the 44 problems at 0% have one; read each statement and check the constraints and the expected outputs before the run; (3) no interactive problem, no missing figure, no test suite that is too small; (4) a rule in bench2.py for each problem with several right answers; (5) a fixed seed inside each band, a mix of topics and dates, and the list frozen before the first run; (6) an order in blocks with the same mix, so that a stop at the end of a block gives a fair partial score. After the exclusions, 25 problems at 0% and 29 at 1-24% remain, and 7 and 9 of them are in lcb-hard.'
+  notes: 'docs/standard-benchmarks.md has the present definition, of 2026-12-29: 25 problems, and the two models compare on lcb-hard-125. The rest of this note is older and says 24 and 40. Start it only when a candidate comes near the driver on lcb-hard (100 problems). Two scores, never one: lcb-hard for all models, and the 40 (16 + 24) for strong candidates. The driver runs the 24 one time too. Source of the difficulty: build/performances_generation.json of livecodebench.github.io (commit f186ab50) has pass@1 of 28 models on all 1055 problems of release_v6, until August 2025, with the official exact-text grader. Mean of its 8 best models on hard problems, against our round 1 on 89 valid problems of lcb-hard: 0% = driver 2 of 7, 15.6 min each; 1-24% = 7 of 9, 8.4 min; 25-49% = 13 of 14; 50-74% = 14 of 14; 75% or more = 43 of 45. So 40 problems of the two lowest bands give about 16 errors of the driver, against 10 in lcb-hard, and cost about 8 h for 40 or 5 h for the 24 new ones. The estimate comes from 16 problems only. Rules for the choice: (1) level hard, mean of the 8 best public models below 25%, and never our own right and wrong answers, because a choice by the errors of the driver favours the candidate; (2) no known defect: 19 of the 44 problems at 0% have one; read each statement and check the constraints and the expected outputs before the run; (3) no interactive problem, no missing figure, no test suite that is too small; (4) a rule in bench2.py for each problem with several right answers; (5) a fixed seed inside each band, a mix of topics and dates, and the list frozen before the first run; (6) an order in blocks with the same mix, so that a stop at the end of a block gives a fair partial score. After the exclusions, 25 problems at 0% and 29 at 1-24% remain, and 7 and 9 of them are in lcb-hard.'
 - id: nemochonk-splash193
   title: NemoChonk-Nano on Splash 1.9.3 against oMLX 0.8.8
   track: runtime

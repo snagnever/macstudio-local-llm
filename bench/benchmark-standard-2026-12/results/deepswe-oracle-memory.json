@@ -1,0 +1,39 @@
+{
+ "samples": 62,
+ "wall_start": 1798556730.3,
+ "wall_end": 1798557040.4,
+ "vm_gb_before": 0.73,
+ "wired_gb_before": 2.86,
+ "vm_gb_peak": 16.44,
+ "wired_gb_peak": 3.24,
+ "swap_gb_peak": 0.001,
+ "containers_gb_peak": 3.265,
+ "container_gb_peak": {
+  "vibrant_kalam": 0.158,
+  "charming_galileo": 0.159,
+  "nice_lalande": 0.157,
+  "optimistic_antonelli": 0.158,
+  "geo-shapeindex-serialization__kdnhpmv-main-1": 0.009,
+  "geo-shapeindex-serialization__kdnhpmv__verifier__trial-main-1": 0.39,
+  "expr-try-catch-errors__ouxajmm-main-1": 0.009,
+  "expr-try-catch-errors__ouxajmm__verifier__trial-main-1": 0.275,
+  "arktype-json-schema-refs-depende__ndtsnsv-main-1": 0.021,
+  "arktype-json-schema-refs-depende__ndtsnsv__verifier__trial-main-1": 2.633
+ },
+ "docker_images_gb_before": 0.953,
+ "docker_images_gb_peak": 6.392,
+ "build_cache_gb_peak": 1.107,
+ "images": {
+  "sharp-search-mcp:1.2.1": "556MB",
+  "alpine:latest": "13.6MB",
+  "searxng/searxng:latest": "370MB",
+  "alpine:3": "13.1MB",
+  "hello-world:latest": "25.9kB",
+  "public.ecr.aws/d3j8x8q7/swe-bench-202605:kh74gd4v9cty7573mr6k7va39183ngrq-v1.1": "3.68GB",
+  "geo-shapeindex-serialization__kdnhpmv__verifier__trial-main:latest": "3.68GB",
+  "public.ecr.aws/d3j8x8q7/swe-bench-202605:kh71gkadwafw4ry4r6g37era0182qpms-v1.1": "3.71GB",
+  "expr-try-catch-errors__ouxajmm__verifier__trial-main:latest": "3.72GB",
+  "public.ecr.aws/d3j8x8q7/swe-bench-202605:kh771gpr8crkjsnt9pj81bafgs8229em-v1.1": "5.24GB",
+  "arktype-json-schema-refs-depende__ndtsnsv__verifier__trial-main:latest": "5.24GB"
+ }
+}

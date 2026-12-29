@@ -1,0 +1,14 @@
+{
+ "lcb-hard": {
+  "read": [
+   "abc398_g",
+   "arc184_c",
+   "arc190_c",
+   "arc193_d"
+  ],
+  "invalid": {
+   "abc355_e": "Interactive problem: the program asks questions and a judge answers. The tests have the hidden array and no judge, so a right program fails. Qwen4 and round 2 of Flash-Next wrote an interactive program and failed; round 1 passed because its program detects the array and reads it. LiveCodeBench lists the problem in https://github.com/LiveCodeBench/LiveCodeBench/blob/main/ERRATA.md"
+  },
+  "note": "Read again on 2026-12-29 with the corrected grader. The four items that every round gets wrong are valid: each input has one right output. A direct search confirmed the expected text of the small tests: 31 of 43 for abc398_g, 28 of 42 for arc184_c, 36 of 42 for arc190_c, and 26 of the 63 cases of arc193_d. The larger tests have no such check. arc184_c: a public audit says that the missing figure defines the fold. The text is enough: the sides that meet decide the type of a crease, the right end goes on the left end, and a simulation of these folds gives the pattern of the expected outputs. Sample 2 excludes the opposite pattern (5 and not 4). arc190_c: another audit calls one test slow for a limit of 6 s; the limit here is 12 s, and the answers with a timeout have wrong outputs or a timeout in other tests too. The one new suspect test of ../suspect-tests.jsonl, test 32 of abc399_e, is right: 9 letters change and 9 operations are enough (q to i, w to q, i to w, then g to f, r to g, d to l, k to b, u to e, z to y). The nine invalid items of ../invalid-items.json stay in the list: seven have a rule now, and the tests that break a statement are skipped (LCB_RULES and LCB_INVALID_TESTS in bench2.py)."
+ }
+}

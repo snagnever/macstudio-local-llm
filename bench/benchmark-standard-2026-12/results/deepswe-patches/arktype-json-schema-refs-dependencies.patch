@@ -1,0 +1,1533 @@
+diff --git a/ark/json-schema/README.md b/ark/json-schema/README.md
+index 534c08d5..9b22c6f6 100644
+--- a/ark/json-schema/README.md
++++ b/ark/json-schema/README.md
+@@ -54,8 +54,53 @@ const stringSchema: StringSchema = {
+ }
+ ```
+ 
++## Applicators
++
++`@ark/json-schema` supports the JSON Schema applicator keywords `dependencies`,
++`dependentRequired`, `dependentSchemas` and `if`/`then`/`else`:
++
++```ts
++import { jsonSchemaToType } from "@ark/json-schema"
++
++// if "creditCard" is present, "creditExpiry" must also be present
++const T = jsonSchemaToType({
++	type: "object",
++	properties: {
++		creditCard: { type: "string" },
++		creditExpiry: { type: "string" }
++	},
++	dependentRequired: { creditCard: ["creditExpiry"] }
++})
++```
++
++`if` is evaluated against the data without contributing an error of its own: if
++it matches, `then` is applied, and if it doesn't, `else` is applied. An `if`
++without a `then` or `else` (as well as a `then`/`else` without an `if`)
++imposes no constraints.
++
++## References
++
++Local references are supported for values of `$ref` of the form
++`#/$defs/<name>`, where `<name>` is a key of the `$defs` object defined at the
++root of the schema being parsed:
++
++```ts
++import { jsonSchemaToType } from "@ark/json-schema"
++
++const T = jsonSchemaToType({
++	$defs: { nonEmptyString: { type: "string", minLength: 1 } },
++	type: "object",
++	properties: { name: { $ref: "#/$defs/nonEmptyString" } },
++	required: ["name"]
++})
++```
++
++Recursive references (i.e. a `$def` that refers to itself, directly or
++transitively) are supported, as are references from within
++`dependentSchemas`/`dependencies`. Recursive `$ref`s are validated lazily at
++runtime, so they're also able to handle cyclic data.
++
+ ## Limitations
+ 
+-- No `dependencies` support
+-- No `if`/`else`/`then` support
++- Only local `$ref` values of the form `#/$defs/<name>` are supported
+ - `multipleOf` only supports integers
+diff --git a/ark/json-schema/__tests__/common.test.ts b/ark/json-schema/__tests__/common.test.ts
+new file mode 100644
+index 00000000..8fd59411
+--- /dev/null
++++ b/ark/json-schema/__tests__/common.test.ts
+@@ -0,0 +1,59 @@
++import { attest, contextualize } from "@ark/attest"
++import { jsonSchemaToType } from "@ark/json-schema"
++
++contextualize(() => {
++	it("const", () => {
++		const t = jsonSchemaToType({ const: "foo" })
++		attest(t.expression).snap('"foo"')
++		attest(t.allows("foo")).equals(true)
++		attest(t.allows("bar")).equals(false)
++	})
++
++	it("enum of primitives", () => {
++		const t = jsonSchemaToType({ enum: ["foo", "bar", 1, true, null] })
++		attest(t.expression).snap(`"bar" | "foo" | 1 | null | true`)
++		attest(t.allows("foo")).equals(true)
++		attest(t.allows("bar")).equals(true)
++		attest(t.allows(1)).equals(true)
++		attest(t.allows(true)).equals(true)
++		attest(t.allows(null)).equals(true)
++		attest(t.allows("baz")).equals(false)
++	})
++
++	it("const with an object value uses deep equality", () => {
++		const t = jsonSchemaToType({ const: { foo: "bar" } })
++		attest(t.allows({ foo: "bar" })).equals(true)
++		attest(t.allows({ foo: "baz" })).equals(false)
++		attest(t.allows({ foo: "bar", baz: 1 })).equals(false)
++		attest(t.allows("bar")).equals(false)
++	})
++
++	it("enum with object and array values uses deep equality", () => {
++		const t = jsonSchemaToType({ enum: [{ foo: "bar" }, [1, 2], 3, "baz"] })
++		attest(t.allows({ foo: "bar" })).equals(true)
++		// key order is irrelevant for objects
++		attest(t.allows({ a: 1, b: { c: [1, 2] } })).equals(false)
++		attest(t.allows([1, 2])).equals(true)
++		// order is relevant for arrays
++		attest(t.allows([2, 1])).equals(false)
++		attest(t.allows([1, 2, 3])).equals(false)
++		attest(t.allows(3)).equals(true)
++		attest(t.allows("baz")).equals(true)
++		attest(t.allows({ foo: "baz" })).equals(false)
++	})
++
++	it("nested enum values", () => {
++		const t = jsonSchemaToType({ enum: [{ a: 1, b: { c: [1, 2] } }] })
++		attest(t.allows({ b: { c: [1, 2] }, a: 1 })).equals(true)
++		attest(t.allows({ a: 1, b: { c: [2, 1] } })).equals(false)
++		attest(t.allows({ a: 1, b: { c: [1] } })).equals(false)
++	})
++
++	it("const and enum together are invalid", () => {
++		attest(() =>
++			jsonSchemaToType({ const: "foo", enum: ["foo"] } as never)
++		).throws(
++			"Provided JSON Schema cannot have both 'const' and 'enum' keywords."
++		)
++	})
++})
+diff --git a/ark/json-schema/__tests__/conditional.test.ts b/ark/json-schema/__tests__/conditional.test.ts
+new file mode 100644
+index 00000000..15e19cbe
+--- /dev/null
++++ b/ark/json-schema/__tests__/conditional.test.ts
+@@ -0,0 +1,119 @@
++import { attest, contextualize } from "@ark/attest"
++import { jsonSchemaToType } from "@ark/json-schema"
++
++contextualize(() => {
++	it("if / then / else", () => {
++		const t = jsonSchemaToType({
++			type: "object",
++			if: { properties: { a: { const: 1 } }, required: ["a"] },
++			then: { properties: { b: { type: "string" } }, required: ["b"] },
++			else: { properties: { c: { type: "number" } }, required: ["c"] }
++		})
++		attest(t.allows({ a: 1, b: "b" })).equals(true)
++		attest(t.allows({ a: 1 })).equals(false)
++		attest(t.allows({ c: 1 })).equals(true)
++		attest(t.allows({ c: "c" })).equals(false)
++		attest(t.allows({})).equals(false)
++
++		attest(() => t.assert({ a: 1 })).throws(
++			`TraversalError: must be a value matching the 'then' schema of { b: a string } (was {"a":1})`
++		)
++	})
++
++	it("if / then", () => {
++		const t = jsonSchemaToType({
++			type: "string",
++			if: { type: "string", pattern: "^a" },
++			then: { type: "string", maxLength: 3 }
++		})
++		attest(t.allows("ab")).equals(true)
++		attest(t.allows("abcd")).equals(false)
++		attest(t.allows("bcd")).equals(true)
++	})
++
++	it("if alone is a no-op", () => {
++		const t = jsonSchemaToType({ if: { type: "string" } })
++		attest(t.allows("a")).equals(true)
++		attest(t.allows(1)).equals(true)
++		attest(t.allows({ foo: "bar" })).equals(true)
++	})
++
++	it("then / else without if are ignored", () => {
++		const t = jsonSchemaToType({
++			then: { type: "string" },
++			else: { type: "number" }
++		})
++		attest(t.allows("a")).equals(true)
++		attest(t.allows(1)).equals(true)
++		attest(t.allows(true)).equals(true)
++	})
++
++	it("boolean schemas", () => {
++		const alwaysMatches = jsonSchemaToType({
++			if: true,
++			then: { type: "string" }
++		})
++		attest(alwaysMatches.allows("a")).equals(true)
++		attest(alwaysMatches.allows(1)).equals(false)
++
++		const neverMatches = jsonSchemaToType({
++			if: false,
++			then: { type: "string" },
++			else: { type: "number" }
++		})
++		attest(neverMatches.allows(1)).equals(true)
++		attest(neverMatches.allows("a")).equals(false)
++	})
++
++	it("nested conditionals", () => {
++		const t = jsonSchemaToType({
++			type: "object",
++			if: { properties: { a: { type: "string" } }, required: ["a"] },
++			then: {
++				type: "object",
++				if: { properties: { b: { type: "string" } }, required: ["b"] },
++				then: {
++					type: "object",
++					properties: { c: { type: "number" } },
++					required: ["c"]
++				}
++			}
++		})
++		attest(t.allows({})).equals(true)
++		attest(t.allows({ a: "a" })).equals(true)
++		attest(t.allows({ a: "a", b: "b" })).equals(false)
++		attest(t.allows({ a: "a", b: "b", c: 1 })).equals(true)
++		attest(t.allows({ a: "a", b: "b", c: "c" })).equals(false)
++	})
++
++	it("chained conditionals via allOf", () => {
++		const t = jsonSchemaToType({
++			allOf: [
++				{
++					if: { type: "string" },
++					then: { type: "string", minLength: 2 }
++				},
++				{
++					if: { type: "number" },
++					then: { type: "number", minimum: 10 }
++				}
++			]
++		})
++		attest(t.allows("ab")).equals(true)
++		attest(t.allows("a")).equals(false)
++		attest(t.allows(11)).equals(true)
++		attest(t.allows(5)).equals(false)
++		attest(t.allows(true)).equals(true)
++	})
++
++	it("conditional with $ref", () => {
++		const t = jsonSchemaToType({
++			$defs: { longString: { type: "string", minLength: 5 } },
++			if: { type: "string" },
++			then: { $ref: "#/$defs/longString" }
++		})
++		attest(t.allows("abcde")).equals(true)
++		attest(t.allows("abc")).equals(false)
++		attest(t.allows(5)).equals(true)
++	})
++})
+diff --git a/ark/json-schema/__tests__/dependent.test.ts b/ark/json-schema/__tests__/dependent.test.ts
+new file mode 100644
+index 00000000..1f4a0581
+--- /dev/null
++++ b/ark/json-schema/__tests__/dependent.test.ts
+@@ -0,0 +1,132 @@
++import { attest, contextualize } from "@ark/attest"
++import { jsonSchemaToType } from "@ark/json-schema"
++
++contextualize(() => {
++	it("dependentRequired", () => {
++		const t = jsonSchemaToType({
++			type: "object",
++			properties: {
++				a: { type: "string" },
++				b: { type: "string" }
++			},
++			dependentRequired: {
++				a: ["b"]
++			}
++		})
++		attest(t.expression).snap("{ a?: string, b?: string }")
++		attest(t.allows({})).equals(true)
++		attest(t.allows({ b: "b" })).equals(true)
++		attest(t.allows({ a: "a" })).equals(false)
++		attest(t.allows({ a: "a", b: "b" })).equals(true)
++
++		attest(() => t.assert({ a: "a" })).throws(
++			"TraversalError: must be an object with the key 'a' to also include the required keys b (was an object with the key 'a' but without the key b)"
++		)
++	})
++
++	it("dependentRequired with multiple dependents", () => {
++		const t = jsonSchemaToType({
++			type: "object",
++			dependentRequired: {
++				a: ["b", "c"]
++			}
++		})
++		attest(t.allows({ a: 1 })).equals(false)
++		attest(t.allows({ a: 1, b: 2 })).equals(false)
++		attest(t.allows({ a: 1, b: 2, c: 3 })).equals(true)
++		attest(t.allows({ b: 2, c: 3 })).equals(true)
++	})
++
++	it("dependentSchemas", () => {
++		const t = jsonSchemaToType({
++			type: "object",
++			dependentSchemas: {
++				a: {
++					properties: { b: { type: "string" } },
++					required: ["b"]
++				}
++			}
++		})
++		attest(t.allows({})).equals(true)
++		attest(t.allows({ a: 1 })).equals(false)
++		attest(t.allows({ a: 1, b: "b" })).equals(true)
++		attest(t.allows({ a: 1, b: 2 })).equals(false)
++
++		attest(() => t.assert({ a: 1 })).throws(
++			`TraversalError: must be an object with the key 'a' to match the dependent schema of { b: a string } (was {"a":1})`
++		)
++	})
++
++	it("dependencies with required keys", () => {
++		const t = jsonSchemaToType({
++			type: "object",
++			dependencies: {
++				a: ["b"]
++			}
++		})
++		attest(t.allows({})).equals(true)
++		attest(t.allows({ b: 1 })).equals(true)
++		attest(t.allows({ a: 1 })).equals(false)
++		attest(t.allows({ a: 1, b: 2 })).equals(true)
++	})
++
++	it("dependencies with a schema", () => {
++		const t = jsonSchemaToType({
++			type: "object",
++			dependencies: {
++				a: {
++					properties: { b: { type: "number" } },
++					required: ["b"]
++				}
++			}
++		})
++		attest(t.allows({})).equals(true)
++		attest(t.allows({ a: 1 })).equals(false)
++		attest(t.allows({ a: 1, b: 2 })).equals(true)
++		attest(t.allows({ a: 1, b: "b" })).equals(false)
++	})
++
++	it("applicators within a dependent schema", () => {
++		const t = jsonSchemaToType({
++			type: "object",
++			dependentSchemas: {
++				a: {
++					type: "object",
++					if: {
++						type: "object",
++						properties: { b: { type: "string" } },
++						required: ["b"]
++					},
++					then: {
++						type: "object",
++						properties: { c: { type: "string" } },
++						required: ["c"]
++					},
++					dependentRequired: { d: ["e"] }
++				}
++			}
++		})
++		attest(t.allows({})).equals(true)
++		attest(t.allows({ a: 1 })).equals(true)
++		attest(t.allows({ a: 1, b: "b" })).equals(false)
++		attest(t.allows({ a: 1, b: "b", c: "c" })).equals(true)
++		attest(t.allows({ a: 1, d: 1 })).equals(false)
++		attest(t.allows({ a: 1, d: 1, e: 1 })).equals(true)
++	})
++
++	it("dependencies with both forms", () => {
++		const t = jsonSchemaToType({
++			type: "object",
++			dependencies: {
++				a: ["b"],
++				c: { type: "object", properties: { d: { type: "string" } } }
++			}
++		})
++		attest(t.allows({ a: 1, b: 2, c: 3 })).equals(true)
++		attest(t.allows({ a: 1, b: 2 })).equals(true)
++		attest(t.allows({ a: 1 })).equals(false)
++		attest(t.allows({ c: 1 })).equals(true)
++		attest(t.allows({ c: 1, d: "d" })).equals(true)
++		attest(t.allows({ c: 1, d: 2 })).equals(false)
++	})
++})
+diff --git a/ark/json-schema/__tests__/ref.test.ts b/ark/json-schema/__tests__/ref.test.ts
+new file mode 100644
+index 00000000..0d15c24f
+--- /dev/null
++++ b/ark/json-schema/__tests__/ref.test.ts
+@@ -0,0 +1,188 @@
++import { attest, contextualize } from "@ark/attest"
++import {
++	jsonSchemaToType,
++	writeJsonSchemaUnresolvableRefMessage,
++	writeJsonSchemaUnsupportedRefMessage
++} from "@ark/json-schema"
++
++contextualize(() => {
++	it("$ref to a $def", () => {
++		const t = jsonSchemaToType({
++			$defs: { nonEmptyString: { type: "string", minLength: 1 } },
++			$ref: "#/$defs/nonEmptyString"
++		})
++		attest(t.expression).snap("string >= 1")
++		attest(t.allows("a")).equals(true)
++		attest(t.allows("")).equals(false)
++		attest(t.allows(1)).equals(false)
++	})
++
++	it("$ref within properties", () => {
++		const t = jsonSchemaToType({
++			$defs: {
++				stringOrNumber: { anyOf: [{ type: "string" }, { type: "number" }] }
++			},
++			type: "object",
++			properties: { a: { $ref: "#/$defs/stringOrNumber" } },
++			required: ["a"]
++		})
++		attest(t.expression).snap("{ a: number | string }")
++		attest(t.allows({ a: 1 })).equals(true)
++		attest(t.allows({ a: "a" })).equals(true)
++		attest(t.allows({ a: true })).equals(false)
++	})
++
++	it("$ref combined with other keywords", () => {
++		const t = jsonSchemaToType({
++			$defs: { nonEmptyString: { type: "string", minLength: 1 } },
++			$ref: "#/$defs/nonEmptyString",
++			type: "string",
++			maxLength: 3
++		})
++		attest(t.expression).snap("string <= 3 & >= 1")
++		attest(t.allows("abc")).equals(true)
++		attest(t.allows("ab")).equals(true)
++		attest(t.allows("")).equals(false)
++		attest(t.allows("abcd")).equals(false)
++	})
++
++	it("recursive $ref", () => {
++		const t = jsonSchemaToType({
++			$defs: {
++				node: {
++					type: "object",
++					properties: {
++						name: { type: "string" },
++						children: {
++							type: "array",
++							items: { $ref: "#/$defs/node" }
++						}
++					},
++					required: ["name"]
++				}
++			},
++			$ref: "#/$defs/node"
++		})
++		attest(
++			t.allows({ name: "a", children: [{ name: "b", children: [] }] })
++		).equals(true)
++		attest(t.allows({ name: "a", children: [{ name: 1 }] })).equals(false)
++		attest(t.allows({ name: "a", children: [{}] })).equals(false)
++
++		attest(() => t.assert({ name: "a", children: [{ name: 1 }] })).throws(
++			"TraversalError: children[0].name must be a string (was a number)"
++		)
++	})
++
++	it("$ref recursion within anyOf", () => {
++		const t = jsonSchemaToType({
++			$defs: {
++				list: { type: "array", items: { $ref: "#/$defs/list" } },
++				leaf: { type: "string" }
++			},
++			anyOf: [{ $ref: "#/$defs/list" }, { $ref: "#/$defs/leaf" }]
++		})
++		attest(t.expression).snap("string | unknown[]")
++		attest(t.allows("a")).equals(true)
++		attest(t.allows([])).equals(true)
++		attest(t.allows([[], ["a"]])).equals(true)
++		attest(t.allows([1])).equals(false)
++	})
++
++	it("mutually recursive $refs", () => {
++		const t = jsonSchemaToType({
++			$defs: {
++				a: { type: "object", properties: { b: { $ref: "#/$defs/b" } } },
++				b: { type: "object", properties: { a: { $ref: "#/$defs/a" } } }
++			},
++			$ref: "#/$defs/a"
++		})
++		attest(t.allows({})).equals(true)
++		attest(t.allows({ b: { a: { b: {} } } })).equals(true)
++		attest(t.allows({ b: 1 })).equals(false)
++	})
++
++	it("cyclic data is valid for a recursive $ref", () => {
++		const t = jsonSchemaToType({
++			$defs: {
++				node: {
++					type: "object",
++					properties: { child: { $ref: "#/$defs/node" } }
++				}
++			},
++			$ref: "#/$defs/node"
++		})
++		const cyclic: any = {}
++		cyclic.child = cyclic
++		attest(t.allows(cyclic)).equals(true)
++	})
++
++	it("$ref within dependentSchemas", () => {
++		const t = jsonSchemaToType({
++			$defs: {
++				requiresB: {
++					properties: { b: { type: "string" } },
++					required: ["b"]
++				}
++			},
++			type: "object",
++			dependentSchemas: { a: { $ref: "#/$defs/requiresB" } }
++		})
++		attest(t.allows({})).equals(true)
++		attest(t.allows({ a: 1 })).equals(false)
++		attest(t.allows({ a: 1, b: "b" })).equals(true)
++		attest(t.allows({ a: 1, b: 2 })).equals(false)
++	})
++
++	it("$defs defined on a nested schema", () => {
++		const t = jsonSchemaToType({
++			type: "object",
++			properties: {
++				a: { $defs: { b: { type: "string", minLength: 2 } }, $ref: "#/$defs/b" }
++			}
++		})
++		attest(t.expression).snap("{ a?: string >= 2 }")
++		attest(t.allows({ a: "ab" })).equals(true)
++		attest(t.allows({ a: "a" })).equals(false)
++		attest(t.allows({ a: 1 })).equals(false)
++	})
++
++	it("$ref within the other applicator keywords", () => {
++		const t = jsonSchemaToType({
++			$defs: { positive: { type: "number", minimum: 1 } },
++			not: { $ref: "#/$defs/positive" }
++		})
++		attest(t.allows(0)).equals(true)
++		attest(t.allows(1)).equals(false)
++		attest(t.allows("a")).equals(true)
++	})
++
++	it("non-local $refs are unsupported", () => {
++		attest(() =>
++			jsonSchemaToType({ $ref: "#/definitions/Foo" } as never)
++		).throws(writeJsonSchemaUnsupportedRefMessage())
++		attest(() =>
++			jsonSchemaToType({ $ref: "https://example.com/foo" } as never)
++		).throws(writeJsonSchemaUnsupportedRefMessage())
++		attest(() => jsonSchemaToType({ $ref: "#/$defs/" } as never)).throws(
++			writeJsonSchemaUnsupportedRefMessage()
++		)
++		attest(() => jsonSchemaToType({ $ref: "#/$defs/a/b" } as never)).throws(
++			writeJsonSchemaUnsupportedRefMessage()
++		)
++	})
++
++	it("unresolvable $ref", () => {
++		attest(() =>
++			jsonSchemaToType({
++				$defs: { Foo: { type: "string" } },
++				$ref: "#/$defs/NonExistentDef"
++			})
++		).throws(writeJsonSchemaUnresolvableRefMessage("#/$defs/NonExistentDef"))
++
++		// with no $defs at all
++		attest(() => jsonSchemaToType({ $ref: "#/$defs/NonExistentDef" })).throws(
++			writeJsonSchemaUnresolvableRefMessage("#/$defs/NonExistentDef")
++		)
++	})
++})
+diff --git a/ark/json-schema/common.ts b/ark/json-schema/common.ts
+index 9f791550..20fd3264 100644
+--- a/ark/json-schema/common.ts
++++ b/ark/json-schema/common.ts
+@@ -1,7 +1,84 @@
+-import { throwParseError } from "@ark/util"
+-import { type JsonSchema, type Type, type } from "arktype"
++import type { Traversal } from "@ark/schema"
++import { printable, throwParseError } from "@ark/util"
++import { type, type JsonSchema, type Type } from "arktype"
+ import { writeJsonSchemaCommonConstAndEnumMessage } from "./errors.ts"
+ 
++/**
++ * JSON Schema uses deep equality (with object key order being irrelevant) for
++ * `const` and `enum` values, so primitive values (which can be compared by
++ * identity) are parsed as unit nodes and anything deeper is checked with a
++ * validator that compares the data to the expected values structurally.
++ */
++export const deepJsonEquals = (expected: unknown, actual: unknown): boolean => {
++	if (expected === actual) return true
++
++	// NaN is the only value that isn't equal to itself
++	if (typeof expected === "number" && typeof actual === "number")
++		return Number.isNaN(expected) && Number.isNaN(actual)
++
++	if (
++		typeof expected !== "object" ||
++		typeof actual !== "object" ||
++		expected === null ||
++		actual === null
++	)
++		return false
++
++	const expectedIsArray = Array.isArray(expected)
++	const actualIsArray = Array.isArray(actual)
++
++	if (expectedIsArray !== actualIsArray) return false
++
++	if (expectedIsArray) {
++		const actualArray = actual as unknown[]
++		return (
++			(expected as unknown[]).length === actualArray.length &&
++			(expected as unknown[]).every((item, i) =>
++				deepJsonEquals(item, actualArray[i])
++			)
++		)
++	}
++
++	const expectedKeys = Object.keys(expected)
++	const actualKeys = Object.keys(actual)
++
++	return (
++		expectedKeys.length === actualKeys.length &&
++		expectedKeys.every(
++			key =>
++				key in actual &&
++				deepJsonEquals(
++					(expected as Record<string, unknown>)[key],
++					(actual as Record<string, unknown>)[key]
++				)
++		)
++	)
++}
++
++const isDeepValue = (value: unknown): boolean =>
++	typeof value === "object" && value !== null
++
++const parseJsonSchemaEnumerableValues = (
++	values: readonly unknown[],
++	expected: string
++): Type => {
++	if (values.every(value => !isDeepValue(value)))
++		return type.enumerated(...values)
++
++	const jsonSchemaEnumerableValuesValidator = (
++		data: unknown,
++		ctx: Traversal
++	) =>
++		values.some(value => deepJsonEquals(value, data)) ? true : (
++			ctx.reject({
++				expected,
++				actual: printable(data)
++			})
++		)
++
++	return type.unknown.narrow(jsonSchemaEnumerableValuesValidator)
++}
++
+ export const parseCommonJsonSchema = (
+ 	jsonSchema: JsonSchema
+ ): Type | undefined => {
+@@ -9,8 +86,16 @@ export const parseCommonJsonSchema = (
+ 		if ("enum" in jsonSchema)
+ 			throwParseError(writeJsonSchemaCommonConstAndEnumMessage())
+ 
+-		return type.unit(jsonSchema.const)
++		return parseJsonSchemaEnumerableValues(
++			[jsonSchema.const],
++			`a value equal to ${printable(jsonSchema.const)}`
++		)
+ 	}
+ 
+-	if ("enum" in jsonSchema) return type.enumerated(jsonSchema.enum)
++	if ("enum" in jsonSchema) {
++		return parseJsonSchemaEnumerableValues(
++			jsonSchema.enum,
++			`a value equal to one of ${printable(jsonSchema.enum)}`
++		)
++	}
+ }
+diff --git a/ark/json-schema/composition.ts b/ark/json-schema/composition.ts
+index 7eddb25c..fbe849aa 100644
+--- a/ark/json-schema/composition.ts
++++ b/ark/json-schema/composition.ts
+@@ -1,6 +1,7 @@
+ import type { Traversal } from "@ark/schema"
+ import { printable } from "@ark/util"
+ import { type, type JsonSchema, type Type } from "arktype"
++import { parseConditionalJsonSchema } from "./conditional.ts"
+ import { jsonSchemaToType } from "./json.ts"
+ 
+ const parseAllOfJsonSchema = (jsonSchemas: readonly JsonSchema[]): Type =>
+@@ -58,8 +59,24 @@ const parseOneOfJsonSchema = (jsonSchemas: readonly JsonSchema[]): Type => {
+ export const parseCompositionJsonSchema = (
+ 	jsonSchema: JsonSchema
+ ): Type | undefined => {
+-	if ("allOf" in jsonSchema) return parseAllOfJsonSchema(jsonSchema.allOf)
+-	if ("anyOf" in jsonSchema) return parseAnyOfJsonSchema(jsonSchema.anyOf)
+-	if ("not" in jsonSchema) return parseNotJsonSchema(jsonSchema.not)
+-	if ("oneOf" in jsonSchema) return parseOneOfJsonSchema(jsonSchema.oneOf)
++	let validator: Type | undefined = undefined
++
++	const intersect = (innerValidator: Type) =>
++		(validator =
++			validator === undefined ? innerValidator : (
++				(validator.and(innerValidator) as Type)
++			))
++
++	if ("allOf" in jsonSchema) intersect(parseAllOfJsonSchema(jsonSchema.allOf))
++	if ("anyOf" in jsonSchema) intersect(parseAnyOfJsonSchema(jsonSchema.anyOf))
++	if ("not" in jsonSchema) intersect(parseNotJsonSchema(jsonSchema.not))
++	if ("oneOf" in jsonSchema) intersect(parseOneOfJsonSchema(jsonSchema.oneOf))
++
++	// `if`/`then`/`else` are applicators (i.e. schemas that apply other schemas
++	// based on a condition) like `allOf`, so they're composed with the rest of
++	// the composition keywords rather than handled separately
++	const conditional = parseConditionalJsonSchema(jsonSchema)
++	if (conditional !== undefined) intersect(conditional)
++
++	return validator
+ }
+diff --git a/ark/json-schema/conditional.ts b/ark/json-schema/conditional.ts
+new file mode 100644
+index 00000000..04de3efd
+--- /dev/null
++++ b/ark/json-schema/conditional.ts
+@@ -0,0 +1,61 @@
++import type { Traversal } from "@ark/schema"
++import { printable } from "@ark/util"
++import { type, type JsonSchema } from "arktype"
++import { writeJsonSchemaConditionalExpectedMessage } from "./errors.ts"
++import { jsonSchemaToType } from "./json.ts"
++
++/**
++ * `if`/`then`/`else`, see:
++ * https://json-schema.org/understanding-json-schema/reference/conditionals
++ *
++ * - if the data is valid for the schema at `if`, it must also be valid for the
++ *   schema at `then` (if present)
++ * - if the data is not valid for the schema at `if`, it must be valid for the
++ *   schema at `else` (if present)
++ *
++ * NB: `if` on its own (i.e. with no `then` or `else`) imposes no constraints,
++ * and `then`/`else` without a corresponding `if` are ignored entirely.
++ **/
++export const parseConditionalJsonSchema = (
++	jsonSchema: JsonSchema
++): type.Any | undefined => {
++	// `then` and `else` have no meaning outside of an `if`
++	if (!("if" in jsonSchema)) return
++
++	const ifValidator = jsonSchemaToType(jsonSchema.if!)
++
++	const thenValidator =
++		"then" in jsonSchema ? jsonSchemaToType(jsonSchema.then!) : undefined
++
++	const elseValidator =
++		"else" in jsonSchema ? jsonSchemaToType(jsonSchema.else!) : undefined
++
++	// an `if` with no `then` or `else` imposes no constraints
++	if (thenValidator === undefined && elseValidator === undefined) return
++
++	const jsonSchemaConditionalValidator = (data: unknown, ctx: Traversal) => {
++		if (ifValidator.allows(data)) {
++			if (thenValidator === undefined || thenValidator.allows(data)) return true
++
++			return ctx.reject({
++				expected: writeJsonSchemaConditionalExpectedMessage(
++					"then",
++					thenValidator.description
++				),
++				actual: printable(data)
++			})
++		}
++
++		if (elseValidator === undefined || elseValidator.allows(data)) return true
++
++		return ctx.reject({
++			expected: writeJsonSchemaConditionalExpectedMessage(
++				"else",
++				elseValidator.description
++			),
++			actual: printable(data)
++		})
++	}
++
++	return type.unknown.narrow(jsonSchemaConditionalValidator)
++}
+diff --git a/ark/json-schema/defs.ts b/ark/json-schema/defs.ts
+new file mode 100644
+index 00000000..877f2cae
+--- /dev/null
++++ b/ark/json-schema/defs.ts
+@@ -0,0 +1,111 @@
++import { rootSchema, type BaseRoot, type Traversal } from "@ark/schema"
++import { append, throwParseError } from "@ark/util"
++import { type, type JsonSchema } from "arktype"
++import {
++	writeJsonSchemaUnresolvableRefMessage,
++	writeJsonSchemaUnsupportedRefMessage
++} from "./errors.ts"
++import { innerParseJsonSchema } from "./json.ts"
++
++const refPrefix = "#/$defs/"
++
++export type DefsContext = {
++	/** the `$defs` associated with this context, keyed by def name */
++	defsByName: Record<string, JsonSchema>
++	/** defs that have already been parsed */
++	resolvedDefs: Record<string, BaseRoot | undefined>
++	/** defs whose parsing is currently in progress (i.e. those that are being
++	 * parsed as a transitive `$ref` of themselves) */
++	resolvingDefs: Record<string, true>
++	/** validators for defs that reference themselves recursively */
++	recursiveDefNodes: Record<string, BaseRoot | undefined>
++}
++
++/**
++ * a stack of the `$defs` contexts for the schema currently being parsed, with
++ * the innermost (i.e. most recently defined) context last.
++ *
++ * contexts are pushed/popped as schemas are parsed so that any `$ref` parsed
++ * within a schema that defines `$defs` is able to resolve them.
++ */
++const contextsStack: DefsContext[] = []
++
++export const pushDefsContext = (
++	defsByName: Record<string, JsonSchema>
++): DefsContext => {
++	const ctx: DefsContext = {
++		defsByName,
++		resolvedDefs: {},
++		resolvingDefs: {},
++		recursiveDefNodes: {}
++	}
++	contextsStack.push(ctx)
++	return ctx
++}
++
++export const popDefsContext = (ctx: DefsContext): void => {
++	const idx = contextsStack.lastIndexOf(ctx)
++	if (idx !== -1) contextsStack.splice(idx, 1)
++}
++
++const defNameOfRef = (ref: string): string => {
++	if (ref.startsWith(refPrefix)) {
++		const name = ref.slice(refPrefix.length)
++		// only names of the form "#/$defs/<name>" are supported
++		if (name.length !== 0 && !name.includes("/")) return name
++	}
++	return throwParseError(writeJsonSchemaUnsupportedRefMessage())
++}
++
++const resolveDef = (defsCtx: DefsContext, name: string): BaseRoot => {
++	const resolved = defsCtx.resolvedDefs[name]
++	if (resolved) return resolved
++
++	// if the def is currently being parsed, the reference is recursive, so
++	// resolve it lazily via a validator that is evaluated at validation time
++	if (name in defsCtx.resolvingDefs) return recursiveDefNodeOf(defsCtx, name)
++
++	defsCtx.resolvingDefs[name] = true
++	const parsed = innerParseJsonSchema.assert(
++		defsCtx.defsByName[name]
++	) as type.Any
++	delete defsCtx.resolvingDefs[name]
++
++	return (defsCtx.resolvedDefs[name] = parsed.internal)
++}
++
++const recursiveDefNodeOf = (defsCtx: DefsContext, name: string): BaseRoot => {
++	const node = defsCtx.recursiveDefNodes[name]
++	if (node) return node
++
++	const jsonSchemaRecursiveDefValidator = (data: unknown, ctx: Traversal) => {
++		// if the data has already been validated against this def within the
++		// current traversal, it's assumed to be valid to allow for cyclic data
++		const seen = ctx.seen[`${refPrefix}${name}`]
++		if (seen?.includes(data)) return true
++		ctx.seen[`${refPrefix}${name}`] = append(seen, data)
++
++		const def = resolveDef(defsCtx, name)
++		if (def.traverseAllows(data, ctx)) return true
++
++		// propagate the def's errors so that they are reported relative to the
++		// current path rather than being replaced by a generic predicate error
++		def.traverseApply(data, ctx)
++		return false
++	}
++
++	return (defsCtx.recursiveDefNodes[name] = rootSchema({
++		predicate: [jsonSchemaRecursiveDefValidator]
++	}))
++}
++
++export const parseJsonSchemaRef = (ref: string): type.Any => {
++	const name = defNameOfRef(ref)
++
++	for (let i = contextsStack.length - 1; i >= 0; i--) {
++		const ctx = contextsStack[i]!
++		if (name in ctx.defsByName) return type.raw(resolveDef(ctx, name)) as never
++	}
++
++	return throwParseError(writeJsonSchemaUnresolvableRefMessage(ref))
++}
+diff --git a/ark/json-schema/errors.ts b/ark/json-schema/errors.ts
+index a2f8cb33..974cfd1d 100644
+--- a/ark/json-schema/errors.ts
++++ b/ark/json-schema/errors.ts
+@@ -91,3 +91,71 @@ export const writeJsonSchemaObjectNonConformingPatternAndPropertyNamesMessage =
+ 		propertyNamesExpression
+ 	> =>
+ 		`Pattern property ${patternPropertySignatureExpression} doesn't conform to propertyNames schema of ${propertyNamesExpression}`
++
++/* Reference ($ref / $defs) Errors */
++export type writeJsonSchemaUnsupportedRefMessage =
++	"Only local $ref values of the form #/$defs/<name> are supported"
++export const writeJsonSchemaUnsupportedRefMessage =
++	(): writeJsonSchemaUnsupportedRefMessage =>
++		"Only local $ref values of the form #/$defs/<name> are supported"
++
++export type writeJsonSchemaUnresolvableRefMessage<ref extends string> =
++	`Unable to resolve $ref "${ref}" from root $defs`
++export const writeJsonSchemaUnresolvableRefMessage = <ref extends string>(
++	ref: ref
++): writeJsonSchemaUnresolvableRefMessage<ref> =>
++	`Unable to resolve $ref "${ref}" from root $defs`
++
++/* Conditional (if / then / else) Errors */
++export type writeJsonSchemaConditionalExpectedMessage<
++	thenOrElse extends string,
++	description extends string
++> = `a value matching the '${thenOrElse}' schema of ${description}`
++export const writeJsonSchemaConditionalExpectedMessage = <
++	thenOrElse extends string,
++	description extends string
++>(
++	thenOrElse: thenOrElse,
++	description: description
++): writeJsonSchemaConditionalExpectedMessage<thenOrElse, description> =>
++	`a value matching the '${thenOrElse}' schema of ${description}`
++
++/* Object Dependency Errors */
++export type writeJsonSchemaObjectDependentRequiredMessage<
++	dependentKey extends string,
++	describedRequiredKeys extends string
++> = `an object with the key '${dependentKey}' to also include the required keys ${describedRequiredKeys}`
++export const writeJsonSchemaObjectDependentRequiredMessage = <
++	dependentKey extends string,
++	describedRequiredKeys extends string
++>(
++	dependentKey: dependentKey,
++	describedRequiredKeys: describedRequiredKeys
++): writeJsonSchemaObjectDependentRequiredMessage<
++	dependentKey,
++	describedRequiredKeys
++> =>
++	`an object with the key '${dependentKey}' to also include the required keys ${describedRequiredKeys}`
++
++export type writeJsonSchemaObjectDependentSchemasMessage<
++	dependentKey extends string,
++	description extends string
++> = `an object with the key '${dependentKey}' to match the dependent schema of ${description}`
++export const writeJsonSchemaObjectDependentSchemasMessage = <
++	dependentKey extends string,
++	description extends string
++>(
++	dependentKey: dependentKey,
++	description: description
++): writeJsonSchemaObjectDependentSchemasMessage<dependentKey, description> =>
++	`an object with the key '${dependentKey}' to match the dependent schema of ${description}`
++
++/* Aliases for common message writer names (kept for ergonomics) */
++export const writeJsonSchemaInvalidRefMessage =
++	writeJsonSchemaUnsupportedRefMessage
++export const writeJsonSchemaNonLocalRefMessage =
++	writeJsonSchemaUnsupportedRefMessage
++export const writeJsonSchemaUnresolvableDefMessage =
++	writeJsonSchemaUnresolvableRefMessage
++export const writeJsonSchemaNonExistentRefMessage =
++	writeJsonSchemaUnresolvableRefMessage
+diff --git a/ark/json-schema/index.ts b/ark/json-schema/index.ts
+index 434e39ad..c5eea544 100644
+--- a/ark/json-schema/index.ts
++++ b/ark/json-schema/index.ts
+@@ -1,3 +1,3 @@
+ export * from "./errors.ts"
+-export { jsonSchemaToType } from "./json.ts"
++export { jsonSchemaToType, parseJsonSchema } from "./json.ts"
+ export * from "./scope.ts"
+diff --git a/ark/json-schema/json.ts b/ark/json-schema/json.ts
+index 87764c7f..d0292dbe 100644
+--- a/ark/json-schema/json.ts
++++ b/ark/json-schema/json.ts
+@@ -7,6 +7,7 @@ import {
+ 	parseAnyOfJsonSchema,
+ 	parseCompositionJsonSchema
+ } from "./composition.ts"
++import { parseJsonSchemaRef, popDefsContext, pushDefsContext } from "./defs.ts"
+ import {
+ 	writeJsonSchemaInsufficientKeysMessage,
+ 	writeJsonSchemaUnsupportedTypeMessage
+@@ -33,6 +34,49 @@ const jsonSchemaTypeMatcher = type.match
+ 		default: () => undefined
+ 	})
+ 
++/**
++ * keywords that only apply to object schemas, so that a schema containing one
++ * of them (without an explicit `type`) is treated as an object schema
++ */
++const objectSchemaKeys = [
++	"properties",
++	"required",
++	"patternProperties",
++	"additionalProperties",
++	"maxProperties",
++	"minProperties",
++	"propertyNames",
++	"dependencies",
++	"dependentRequired",
++	"dependentSchemas"
++] as const
++
++const parseTypedJsonSchema = (jsonSchema: JsonSchema): type.Any | undefined => {
++	if ("type" in jsonSchema) {
++		const typeValidator = jsonSchemaTypeMatcher(jsonSchema as never) as
++			| type.Any
++			| undefined
++
++		if (typeValidator === undefined) {
++			throwParseError(
++				writeJsonSchemaUnsupportedTypeMessage(printable(jsonSchema.type))
++			)
++		}
++
++		return typeValidator
++	}
++
++	// a schema with object keywords but no `type` is treated as an object schema
++	if (objectSchemaKeys.some(key => key in jsonSchema)) {
++		return parseObjectJsonSchema.assert({
++			...jsonSchema,
++			type: "object"
++		}) as never
++	}
++
++	return undefined
++}
++
+ export const innerParseJsonSchema = JsonSchemaScope.Schema.pipe(
+ 	(jsonSchema: JsonSchemaOrBoolean): type.Any => {
+ 		if (typeof jsonSchema === "boolean")
+@@ -41,54 +85,81 @@ export const innerParseJsonSchema = JsonSchemaScope.Schema.pipe(
+ 
+ 		if (Array.isArray(jsonSchema)) return parseAnyOfJsonSchema(jsonSchema)
+ 
+-		const constAndOrEnumValidator = parseCommonJsonSchema(
+-			jsonSchema as JsonSchema
+-		)
+-		const compositionValidator = parseCompositionJsonSchema(
+-			jsonSchema as JsonSchema
+-		)
++		// any `$ref` parsed within this schema is able to resolve the `$defs`
++		// declared by it
++		const defsCtx =
++			"$defs" in jsonSchema && jsonSchema.$defs ?
++				pushDefsContext(jsonSchema.$defs as Record<string, JsonSchema>)
++			:	undefined
+ 
+-		const preTypeValidator =
+-			constAndOrEnumValidator ?
+-				compositionValidator ? compositionValidator.and(constAndOrEnumValidator)
+-				:	constAndOrEnumValidator
+-			:	compositionValidator
+-
+-		if ("type" in jsonSchema) {
+-			const typeValidator = jsonSchemaTypeMatcher(jsonSchema as never) as
+-				| type.Any
+-				| undefined
+-
+-			if (typeValidator === undefined) {
+-				throwParseError(
+-					writeJsonSchemaUnsupportedTypeMessage(printable(jsonSchema.type))
+-				)
+-			}
+-
+-			if (preTypeValidator === undefined) return typeValidator
+-			return typeValidator.and(preTypeValidator)
+-		}
+-		if (preTypeValidator === undefined) {
+-			const atLeastOneOf = [
+-				"'type'",
+-				"'enum'",
+-				"'const'",
+-				"'allOf'",
+-				"'anyOf'",
+-				"'oneOf'",
+-				"'not'"
+-			]
+-			throwParseError(
+-				writeJsonSchemaInsufficientKeysMessage(
+-					describeBranches(atLeastOneOf, { finalDelimiter: " and " }),
+-					printable(jsonSchema)
+-				)
+-			)
++		try {
++			return parseJsonSchemaWithDefs(jsonSchema as JsonSchema)
++		} finally {
++			if (defsCtx) popDefsContext(defsCtx)
+ 		}
+-		return preTypeValidator
+ 	}
+ )
+ 
++const conditionalKeys = ["if", "then", "else"] as const
++
++const parseJsonSchemaWithDefs = (jsonSchema: JsonSchema): type.Any => {
++	let validator: type.Any | undefined = undefined
++
++	const intersect = (innerValidator: type.Any | undefined) => {
++		if (innerValidator === undefined) return
++		validator =
++			validator === undefined ? innerValidator : (
++				(validator.and(innerValidator) as type.Any)
++			)
++	}
++
++	// $ref
++	if ("$ref" in jsonSchema)
++		intersect(parseJsonSchemaRef(jsonSchema.$ref as string))
++
++	// const / enum
++	intersect(parseCommonJsonSchema(jsonSchema))
++
++	// allOf / anyOf / oneOf / not
++	intersect(parseCompositionJsonSchema(jsonSchema))
++
++	// type (with an implicit fallback to "object" for object-only keywords)
++	intersect(parseTypedJsonSchema(jsonSchema))
++
++	if (validator === undefined) {
++		// NB: `if`/`then`/`else` applicators are composed with the other
++		// composition keywords. An `if` with no `then` or `else` (as well as
++		// `then`/`else` without an `if`) imposes no constraints, and a schema
++		// that only declares `$defs` is equivalent to `true`, so in both cases
++		// the schema is valid but accepts any value
++		if ("$defs" in jsonSchema || conditionalKeys.some(key => key in jsonSchema))
++			return JsonSchemaScope.Json
++
++		const atLeastOneOf = [
++			"'type'",
++			"'enum'",
++			"'const'",
++			"'allOf'",
++			"'anyOf'",
++			"'oneOf'",
++			"'not'",
++			"'$ref'"
++		]
++		throwParseError(
++			writeJsonSchemaInsufficientKeysMessage(
++				describeBranches(atLeastOneOf, { finalDelimiter: " and " }),
++				printable(jsonSchema)
++			)
++		)
++	}
++
++	return validator
++}
++
++/** alias of `jsonSchemaToType` */
++export const parseJsonSchema = (jsonSchema: JsonSchemaOrBoolean): type.Any =>
++	innerParseJsonSchema.assert(jsonSchema) as never
++
+ export const jsonSchemaToType = (
+ 	jsonSchema: JsonSchemaOrBoolean
+ ): type<unknown> => innerParseJsonSchema.assert(jsonSchema) as never
+diff --git a/ark/json-schema/object.ts b/ark/json-schema/object.ts
+index 5250943d..82a9fc90 100644
+--- a/ark/json-schema/object.ts
++++ b/ark/json-schema/object.ts
+@@ -4,6 +4,7 @@ import {
+ 	rootSchema,
+ 	type Index,
+ 	type Intersection,
++	type JsonSchemaOrBoolean,
+ 	type Predicate,
+ 	type Traversal
+ } from "@ark/schema"
+@@ -11,6 +12,8 @@ import { printable, throwParseError } from "@ark/util"
+ import { type, type JsonSchema, type Out, type Type } from "arktype"
+ 
+ import {
++	writeJsonSchemaObjectDependentRequiredMessage,
++	writeJsonSchemaObjectDependentSchemasMessage,
+ 	writeJsonSchemaObjectNonConformingKeyAndPropertyNamesMessage,
+ 	writeJsonSchemaObjectNonConformingPatternAndPropertyNamesMessage
+ } from "./errors.ts"
+@@ -134,6 +137,96 @@ const parseRequiredAndOptionalKeys = (
+ 	}
+ }
+ 
++const parseDependentKeys = (
++	jsonSchema: JsonSchema.Object
++): Predicate.Schema[] => {
++	const dependentKeys: [string, string[]][] = Object.entries(
++		jsonSchema.dependentRequired ?? {}
++	)
++
++	// draft-07's `dependencies` keyword is a shorthand for
++	// `dependentRequired` when its value is an array of keys
++	for (const [dependentKey, value] of Object.entries(
++		jsonSchema.dependencies ?? {}
++	))
++		if (Array.isArray(value)) dependentKeys.push([dependentKey, value])
++
++	if (dependentKeys.length === 0) return []
++
++	const jsonSchemaObjectDependentRequiredValidator = (
++		data: object,
++		ctx: Traversal
++	) => {
++		for (const [dependentKey, requiredKeys] of dependentKeys) {
++			// the dependent keys are only required if the trigger key is present
++			if (!(dependentKey in data)) continue
++
++			const missingKeys = requiredKeys.filter(key => !(key in data))
++			if (missingKeys.length === 0) continue
++
++			const describedMissingKeys = describeBranches(missingKeys, {
++				finalDelimiter: " and "
++			})
++
++			ctx.reject({
++				expected: writeJsonSchemaObjectDependentRequiredMessage(
++					dependentKey,
++					describeBranches(requiredKeys, { finalDelimiter: " and " })
++				),
++				actual: `an object with the key '${dependentKey}' but without the key${missingKeys.length === 1 ? "" : "s"} ${describedMissingKeys}`
++			})
++		}
++		return !ctx.hasError()
++	}
++
++	return [jsonSchemaObjectDependentRequiredValidator]
++}
++
++const parseDependentSchemas = (
++	jsonSchema: JsonSchema.Object
++): Predicate.Schema[] => {
++	const dependentSchemas: [string, Type][] = Object.entries(
++		jsonSchema.dependentSchemas ?? {}
++	).map(([key, schema]) => [key, jsonSchemaToType(schema)] as const)
++
++	// draft-07's `dependencies` keyword is a shorthand for `dependentSchemas`
++	// when its value is a schema
++	for (const [dependentKey, value] of Object.entries(
++		jsonSchema.dependencies ?? {}
++	)) {
++		if (!Array.isArray(value)) {
++			dependentSchemas.push([
++				dependentKey,
++				jsonSchemaToType(value as JsonSchemaOrBoolean)
++			])
++		}
++	}
++
++	if (dependentSchemas.length === 0) return []
++
++	const jsonSchemaObjectDependentSchemasValidator = (
++		data: object,
++		ctx: Traversal
++	) => {
++		for (const [dependentKey, schema] of dependentSchemas) {
++			// the dependent schema is only applied if the trigger key is present
++			if (!(dependentKey in data)) continue
++			if (schema.allows(data)) continue
++
++			ctx.reject({
++				expected: writeJsonSchemaObjectDependentSchemasMessage(
++					dependentKey,
++					schema.description
++				),
++				actual: printable(data)
++			})
++		}
++		return !ctx.hasError()
++	}
++
++	return [jsonSchemaObjectDependentSchemasValidator]
++}
++
+ const parseAdditionalProperties = (jsonSchema: JsonSchema.Object) => {
+ 	if (!("additionalProperties" in jsonSchema)) return
+ 
+@@ -156,6 +249,12 @@ const parseAdditionalProperties = (jsonSchema: JsonSchema.Object) => {
+ 			)
+ 	)
+ 
++	// parse the schema for additional properties up front so that e.g. a
++	// recursive `$ref` within it is resolved against the `$defs` in scope here
++	const additionalPropertyValidator = jsonSchemaToType(
++		additionalPropertiesSchema
++	)
++
+ 	const jsonSchemaObjectAdditionalPropertiesValidator = (
+ 		data: object,
+ 		ctx: Traversal
+@@ -165,10 +264,6 @@ const parseAdditionalProperties = (jsonSchema: JsonSchema.Object) => {
+ 				// not an additional property, so don't validate here
+ 				continue
+ 
+-			const additionalPropertyValidator = jsonSchemaToType(
+-				additionalPropertiesSchema
+-			)
+-
+ 			const value = data[key as keyof typeof data]
+ 			if (!additionalPropertyValidator.allows(value)) {
+ 				ctx.reject({
+@@ -255,8 +350,11 @@ export const parseObjectJsonSchema: Type<
+ 		arktypeObjectSchema.undeclared = "reject"
+ 	}
+ 
+-	const potentialPredicates: (Predicate.Schema | undefined)[] =
+-		parseMinMaxProperties(jsonSchema, ctx)
++	const potentialPredicates: (Predicate.Schema | undefined)[] = [
++		...parseMinMaxProperties(jsonSchema, ctx),
++		...parseDependentKeys(jsonSchema),
++		...parseDependentSchemas(jsonSchema)
++	]
+ 
+ 	const additionalProperties = parseAdditionalProperties(jsonSchema)
+ 	if (typeof additionalProperties === "boolean") {
+diff --git a/ark/json-schema/scope.ts b/ark/json-schema/scope.ts
+index 3ab699c0..4b1a2be7 100644
+--- a/ark/json-schema/scope.ts
++++ b/ark/json-schema/scope.ts
+@@ -1,5 +1,5 @@
+ import type { JsonSchemaOrBoolean } from "@ark/schema"
+-import { type JsonSchema, scope, type Scope } from "arktype"
++import { scope, type JsonSchema, type Scope } from "arktype"
+ 
+ type AnyKeywords = Partial<JsonSchema.Const & JsonSchema.Enum>
+ 
+@@ -11,6 +11,29 @@ type TypeWithKeywords =
+ 	| JsonSchema.Object
+ 	| StringSchema
+ 
++// NB: @ark/json-schema doesn't support the "format" keyword, and the "pattern"
++// could be string|RegExp rather than only string, so we need a separate type
++export type StringSchema = Omit<JsonSchema.String, "format" | "pattern"> & {
++	pattern?: string | RegExp
++}
++
++type RefKeywords = {
++	$ref: string
++}
++
++type DefKeywords = {
++	// NB: as far as AT is concerned, `$defs` are only resolvable from the
++	// root of the schema being parsed (i.e. the schema they're defined on is
++	// the "root" for any `$ref` parsed within it).
++	"$defs?": { "[string]": "Schema" }
++}
++
++type ConditionalKeywords = {
++	"if?": "Schema"
++	"then?": "Schema"
++	"else?": "Schema"
++}
++
+ // NB: For sake of simplicitly, at runtime it's assumed that
+ // whatever we're parsing is valid JSON since it will be 99% of the time.
+ // This decision may be changed later, e.g. when a built-in JSON type exists in AT.
+@@ -22,15 +45,12 @@ type NumberSchema = JsonSchema.Numeric
+ 
+ type ObjectSchema = JsonSchema.Object
+ 
+-// NB: @ark/json-schema doesn't support the "format" keyword, and the "pattern"
+-// could be string|RegExp rather than only string, so we need a separate type
+-export type StringSchema = Omit<JsonSchema.String, "format" | "pattern"> & {
+-	pattern?: string | RegExp
+-}
+-
+ type JsonSchemaScope = Scope<{
+ 	AnyKeywords: AnyKeywords
+ 	CompositionKeywords: JsonSchema.Composition
++	ConditionalKeywords: ConditionalKeywords
++	DefKeywords: DefKeywords
++	RefKeywords: RefKeywords
+ 	TypeWithNoKeywords: TypeWithNoKeywords
+ 	TypeWithKeywords: TypeWithKeywords
+ 	Json: Json
+@@ -52,6 +72,17 @@ const $: JsonSchemaScope = scope({
+ 		"oneOf?": "Schema[]",
+ 		"not?": "Schema"
+ 	},
++	ConditionalKeywords: {
++		"if?": "Schema",
++		"then?": "Schema",
++		"else?": "Schema"
++	},
++	DefKeywords: {
++		"$defs?": { "[string]": "Schema" }
++	},
++	RefKeywords: {
++		$ref: "string"
++	},
+ 	TypeWithNoKeywords: { type: "'boolean'|'null'" },
+ 	TypeWithKeywords: "ArraySchema|NumberSchema|ObjectSchema|StringSchema",
+ 	// NB: For sake of simplicitly, at runtime it's assumed that
+@@ -60,7 +91,7 @@ const $: JsonSchemaScope = scope({
+ 	Json: "unknown",
+ 	"#BaseSchema":
+ 		// NB: `true` means "accept an valid JSON"; `false` means "reject everything".
+-		"boolean|TypeWithNoKeywords|TypeWithKeywords|AnyKeywords|CompositionKeywords",
++		"boolean|TypeWithNoKeywords|TypeWithKeywords|AnyKeywords|CompositionKeywords|ConditionalKeywords|RefKeywords|DefKeywords",
+ 	Schema: "BaseSchema|BaseSchema[]",
+ 	ArraySchema: {
+ 		"additionalItems?": "Schema",
+@@ -87,6 +118,9 @@ const $: JsonSchemaScope = scope({
+ 	},
+ 	ObjectSchema: {
+ 		"additionalProperties?": "Schema",
++		"dependencies?": { "[string]": "string[]|Schema" },
++		"dependentRequired?": { "[string]": "string[]" },
++		"dependentSchemas?": { "[string]": "Schema" },
+ 		"maxProperties?": "number.integer>=0",
+ 		"minProperties?": "number.integer>=0",
+ 		"patternProperties?": { "[string]": "Schema" },
+diff --git a/ark/schema/shared/jsonSchema.ts b/ark/schema/shared/jsonSchema.ts
+index d17ed7b7..e4c8eac5 100644
+--- a/ark/schema/shared/jsonSchema.ts
++++ b/ark/schema/shared/jsonSchema.ts
+@@ -27,6 +27,7 @@ export declare namespace JsonSchema {
+ 	export interface Meta<t = unknown> extends UniversalMeta<t> {
+ 		$schema?: string
+ 		$defs?: Record<string, JsonSchema>
++		$ref?: RefString
+ 	}
+ 
+ 	export type Format = autocomplete<
+@@ -59,6 +60,8 @@ export declare namespace JsonSchema {
+ 		| Constrainable
+ 		| Const
+ 		| Composition
++		| Conditional
++		| ImplicitObject
+ 		| Enum
+ 		| String
+ 		| Numeric
+@@ -98,6 +101,56 @@ export declare namespace JsonSchema {
+ 		anyOf: readonly JsonSchema[]
+ 	}
+ 
++	/**
++	 * conditional applicators, see:
++	 * https://json-schema.org/understanding-json-schema/reference/conditionals
++	 **/
++	export interface Conditional extends Meta {
++		if?: Branch
++		then?: Branch
++		else?: Branch
++	}
++
++	/**
++	 * an object schema without an explicit `type`, i.e. one whose type is
++	 * implied by the object keywords it specifies
++	 */
++	export interface ImplicitObject
++		extends Meta<JsonObject>,
++			DependentRequired,
++			DependentSchemas,
++			Dependencies {
++		type?: "object"
++		properties?: Record<string, JsonSchema>
++		required?: string[]
++		patternProperties?: Record<string, JsonSchema>
++		additionalProperties?: JsonSchemaOrBoolean
++		maxProperties?: number
++		minProperties?: number
++		propertyNames?: String
++	}
++
++	/**
++	 * applicators for key dependencies, see:
++	 * https://json-schema.org/understanding-json-schema/reference/conditionals#dependentRequired
++	 **/
++	export interface DependentRequired extends Meta<JsonObject> {
++		dependentRequired?: Record<string, string[]>
++	}
++
++	export interface DependentSchemas extends Meta<JsonObject> {
++		dependentSchemas?: Record<string, JsonSchema>
++	}
++
++	/**
++	 * draft-07's `dependencies`, which unifies `dependentRequired` (when the
++	 * value is an array of keys) and `dependentSchemas` (when the value is a
++	 * schema), see: https://json-schema.org/understanding-json-schema/reference/object#dependencies
++	 **/
++	export interface Dependencies extends Meta<JsonObject> {
++		dependencies?: Record<string, array | Branch>
++	}
++
+ 	export interface Const extends Meta {
+ 		const: unknown
+ 	}
+@@ -128,7 +181,11 @@ export declare namespace JsonSchema {
+ 
+ 	// NB: Technically 'properties' is required when 'required' is present,
+ 	// which is reflected at runtime but it's not worth the performance cost to validate this statically.
+-	export interface Object extends Meta<JsonObject> {
++	export interface Object
++		extends Meta<JsonObject>,
++			DependentRequired,
++			DependentSchemas,
++			Dependencies {
+ 		type: "object"
+ 		properties?: Record<string, JsonSchema>
+ 		required?: string[]
