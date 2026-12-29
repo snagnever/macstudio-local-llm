@@ -1,0 +1,9 @@
+# The problem 3531 replaces abc355_e in the list lcb-hard-100. Approved by the user on 2026-12-29. Each side answers it as often as it
+# answered the other 99 problems.
+#: lcb-3531 | LiveCodeBench problem 3531, the replacement of abc355_e
+#: lcb-3531 flashnext-r1 | Flash-Next Swift 1.5 (slot 1/c), round 1
+#: lcb-3531 flashnext-r2 | Flash-Next Swift 1.5 (slot 1/c), round 2
+#: lcb-3531 qwen4-r1 | Qwen4-35B-A3B base Q8 (slot 0/o), round 1
+lcb-3531 flashnext-r1 bash scripts/run-arm.sh flashnext lcb-3531 1
+lcb-3531 flashnext-r2 bash scripts/run-arm.sh flashnext lcb-3531 2
+lcb-3531 qwen4-r1 bash scripts/run-arm.sh qwen4 lcb-3531 1

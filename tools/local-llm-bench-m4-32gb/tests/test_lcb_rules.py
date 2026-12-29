@@ -91,7 +91,7 @@ def test_the_tests_that_break_the_statement_are_skipped(problem, invalid, size):
 
 @pytest.mark.mac
 @pytest.mark.parametrize("problem,invalid,size", [("3344", {6, 14, 19}, 27), ("3025", {13, 14}, 15), ("3364", {4, 14, 20}, 28),
-                                                  ("3376", {9, 10, 17, 18}, 27), ("3402", {12}, 28), ("3482", {18, 20}, 37)])
+                                                  ("3376", {9, 10, 17, 18}, 27), ("3402", {12}, 28), ("3482", {18, 20}, 37), ("3531", {7, 24}, 43)])
 def test_the_invalid_tests_of_a_functional_problem_are_skipped(problem, invalid, size):
     def echo(bad):
         return {"question_id": problem, "testtype": "functional", "fn_name": "same", "starter_code": "class Solution:",

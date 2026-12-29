@@ -19,6 +19,9 @@ import check_constraints as c  # noqa: E402
     ("3364", "[100000]\n[0]", "nums"),
     ("3402", "[1]\n1\n1000001", "cost2"),
     ("3482", '"ab"\n["a"]\n[5, 5]', "costs"),
+    ("3531", "4\n[1, 2]\n[4, 10000]", ""),
+    ("3531", "4\n[1, 2]\n[4, 10001]", "health"),
+    ("3531", "4\n[1, 2]\n[4]", "health.length"),
     ("abc301_f", "a?B?\n", ""),
     ("abc301_f", "a?1?\n", "letters"),
     ("abc315_e", "3\n1 2\n1 3\n0\n", ""),
@@ -47,4 +50,4 @@ def test_the_constraint_that_an_input_breaks(problem, text, why):
 
 
 def test_a_problem_has_one_check_or_is_interactive():
-    assert len(c.CHECKS) == 47 and not c.INTERACTIVE & set(c.CHECKS)
+    assert len(c.CHECKS) == 48 and not c.INTERACTIVE & set(c.CHECKS)

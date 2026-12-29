@@ -444,11 +444,21 @@ LCB_VERSION_FILES = {
     "release_v6": ["test.jsonl", "test2.jsonl", "test3.jsonl", "test4.jsonl", "test5.jsonl", "test6.jsonl"],
 }
 
-def load_livecodebench_questions(n, version="release_v6", difficulty=None):
+LCB_LISTS = Path(__file__).resolve().parents[1] / "benchmarks"
+
+def lcb_list(name):
+    """A named list of problems, benchmarks/<name>.json. The names start with lcb-."""
+    chosen = json.loads((LCB_LISTS / f"{name}.json").read_text(encoding="utf-8"))
+    if chosen["revision"] != LCB_REVISION:
+        raise ValueError(f"{name} is for the dataset commit {chosen['revision']}, not {LCB_REVISION}")
+    return chosen
+
+def load_livecodebench_questions(n, version="release_v6", difficulty=None, ids=None):
     """Load LiveCodeBench code-generation problems. `version` is one of
     release_v1..release_v6 (rolling time windows). v6 covers problems through
     ~April 2025 — the contamination-resistant choice for current models.
     `difficulty` (easy, medium or hard) samples from the problems of that level only.
+    `ids` gives these problems in this order, with no sample; n and difficulty are not used.
 
     Loads JSONL shards directly from the HF Hub (the dataset uses a script-based
     loader that the modern `datasets` library no longer accepts)."""
@@ -468,8 +478,12 @@ def load_livecodebench_questions(n, version="release_v6", difficulty=None):
                 if line:
                     rows.append(json.loads(line))
     pool = [i for i, row in enumerate(rows) if difficulty in (None, row.get('difficulty'))]
-    random.seed(SEED)
-    indices = random.sample(pool, min(n, len(pool)))
+    if ids is None:
+        random.seed(SEED)
+        indices = random.sample(pool, min(n, len(pool)))
+    else:
+        place = {row.get('question_id'): i for i, row in enumerate(rows)}
+        indices = [place[problem] for problem in ids]
     questions = []
     for i, idx in enumerate(indices):
         row = rows[idx]
@@ -656,6 +670,7 @@ LCB_INVALID_TESTS = {
     "3364": {4, 14, 20},  # nums has 0 in test 4, and 100000 and 131071 in the others, but 1 <= nums[i] < 10^5
     "3376": {9, 10, 17, 18},  # the words have more than 10^6 letters in total, but the maximum is 5 * 10^5
     "3402": {12},      # cost2 is 1239722, but the maximum is 10^6
+    "3531": {7, 24},   # health goes up to 20188 and 14962, but the maximum is 10^4
     "3482": {18, 20},  # the words have 2524468 and 149757 letters in total, but the maximum is 5 * 10^4
     "abc396_e": {3, 8, 11, 12, 15, 18, 20, 21, 28, 31, 36, 40},  # Z_i goes up to almost 2^30, but the maximum is 10^9
 }
@@ -1140,6 +1155,7 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
                 'lcb_question_id': q.get('question_id'),
                 'lcb_platform': q.get('platform'),
                 'lcb_difficulty': q.get('difficulty'),
+                'lcb_list': q.get('lcb_list'),
                 'lcb_testtype': q.get('testtype'),
                 'lcb_version': q.get('lcb_version'),
                 # API request params
@@ -1279,8 +1295,10 @@ if __name__ == '__main__':
                         choices=["release_v1","release_v2","release_v3","release_v4","release_v5","release_v6"],
                         help="LiveCodeBench release window (default release_v6 — through ~Apr 2025)")
     parser.add_argument("--lcb-difficulty", choices=["easy", "medium", "hard"], default=None,
-                        help="Sample LiveCodeBench problems of this level only. The standard set is --examples 100 "
-                             "--lcb-difficulty hard; its ids are in benchmarks/lcb-hard-100.json")
+                        help="Sample LiveCodeBench problems of this level only. For the standard set, use --lcb-list lcb-hard-100")
+    parser.add_argument("--lcb-list", choices=sorted(p.stem for p in LCB_LISTS.glob("lcb-*.json")), default=None,
+                        help="Run a named list of LiveCodeBench problems, benchmarks/<name>.json. It sets the release and the number "
+                             "of problems")
     parser.add_argument("--reasoning-effort", choices=["none", "low", "medium", "high", "xhigh"], default=None,
                         help="Send reasoning_effort in every request (default: omit, server default applies)")
     parser.add_argument("--temperature", type=float, default=TEMPERATURE)
@@ -1305,6 +1323,9 @@ if __name__ == '__main__':
                                   presence_penalty=args.presence_penalty,
                                   repetition_penalty=args.repetition_penalty)
 
+    if args.lcb_list and (args.benchmark != 'livecodebench' or args.lcb_difficulty):
+        parser.error("--lcb-list is for livecodebench, and it does not go with --lcb-difficulty")
+
     # Parse --only
     only = None
     if args.only:
@@ -1313,7 +1334,13 @@ if __name__ == '__main__':
     # Load questions
     print(f"Loading {args.benchmark} dataset...")
     loader = LOADERS[args.benchmark]
-    if args.benchmark == 'livecodebench':
+    if args.lcb_list:
+        chosen = lcb_list(args.lcb_list)
+        questions = loader(len(chosen['ids']), version=chosen['release'], ids=chosen['ids'])
+        for q in questions:
+            q['lcb_list'] = args.lcb_list
+        print(f"Loaded {len(questions)} questions (LiveCodeBench list {args.lcb_list})")
+    elif args.benchmark == 'livecodebench':
         questions = loader(args.examples, version=args.lcb_version, difficulty=args.lcb_difficulty)
         print(f"Loaded {len(questions)} questions (LiveCodeBench {args.lcb_version})")
     else:

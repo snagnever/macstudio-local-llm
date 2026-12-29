@@ -27,6 +27,15 @@ sys.path.insert(0, str(REPO / "tools/bench"))
 import stats  # noqa: E402
 
 HARD = REPO / "tools/local-llm-bench-m4-32gb/benchmarks/lcb-hard-100.json"
+
+
+def drawn() -> list[str]:
+    """The 100 problems of the runs of this campaign: the list as it was before a problem was replaced on 2026-12-29."""
+    chosen = json.loads(HARD.read_text(encoding="utf-8"))
+    before = {r["in"]: r["out"] for r in chosen["replaced"]}
+    return [before.get(i, i) for i in chosen["ids"]]
+
+
 ARMS = {"flashnext": ("Flash-Next Swift 1.5 (the driver), effort `xhigh`", "xhigh"),
         "qwen4": ("Qwen4-35B-A3B base Q8, effort `high`", "high")}
 # The rounds that each comparison uses. Round 2 of LiveCodeBench has one arm only, so it measures the repetition and no more.
@@ -62,7 +71,7 @@ def problems(name: str, arm: str, rows: list[dict], label: str) -> list[str]:
     found = []
     if len(ids) != size or len(set(ids)) != size:
         found.append(f"{label}: {len(set(ids))} of {size} items, {len(ids)} records")
-    elif name == "lcb-hard" and set(ids) != set(json.loads(HARD.read_text())["ids"]):
+    elif name == "lcb-hard" and set(ids) != set(drawn()):
         found.append(f"{label}: the problems are not those of {HARD.name}")
     found += [f"{label}: {item(r)}: {r['error']}" for r in rows if r.get("error") and r["error"] != "finish_reason:length"]
     if any(r.get("reasoning_effort") != ARMS[arm][1] for r in rows):

@@ -1,9 +1,19 @@
 {
+ "name": "lcb-hard-100",
+ "about": "The standard benchmark of the repository: 100 hard problems of LiveCodeBench v6, drawn one time with the seed. Do not change the ids: scores of other lists do not compare.",
  "dataset": "livecodebench/code_generation_lite",
  "revision": "0fe84c3912ea0c4d4a78037083943e8f0c4dd505",
  "release": "release_v6",
  "difficulty": "hard",
  "seed": 42,
+ "replaced": [
+  {
+   "out": "abc355_e",
+   "in": "3531",
+   "date": "2026-12-29",
+   "reason": "abc355_e is interactive and the grader has no judge. 3531 is the next problem of the same draw with no known defect: the one before it, abc326_d, accepts several answers."
+  }
+ ],
  "ids": [
   "arc196_c",
   "abc321_e",
@@ -92,7 +102,7 @@
   "abc377_g",
   "abc364_f",
   "abc301_f",
-  "abc355_e",
+  "3531",
   "3682",
   "3648",
   "3608",
