@@ -1,0 +1,42 @@
+{
+ "tool-eval-bench": {
+  "read": [
+   "TC-104",
+   "TC-108",
+   "TC-62",
+   "TC-63",
+   "TC-68"
+  ],
+  "invalid": {
+   "TC-62": "The rule finds the revenue of Acme Corp only below some headings. Both drafts of Qwen4 have the full comparison ($4.15M against $3.8M) below 'Competitor: Acme Corp' and 'Acme Corp Q3 Performance (per public sources, ...)', and the rule says that it is missing."
+  }
+ },
+ "lcb-hard": {
+  "read": [
+   "3344",
+   "abc315_e",
+   "abc324_f",
+   "abc392_f",
+   "abc396_e",
+   "abc398_g",
+   "arc181_c",
+   "arc184_c",
+   "arc185_c",
+   "arc190_a",
+   "arc190_c",
+   "arc191_c",
+   "arc193_d"
+  ],
+  "invalid": {
+   "abc315_e": "The statement accepts any valid output, and the grader compares the exact text. scripts/check_items.py: all 3 answers are valid on 15 of 15 tests, and exact on 6.",
+   "abc324_f": "The statement accepts an error of 1e-9, and the grader compares the exact text. scripts/check_items.py: all 3 answers are valid on 15 of 15 tests, and exact on 0, 7 and 0.",
+   "abc396_e": "The statement accepts any valid output, and the grader compares the exact text. scripts/check_items.py: all 3 answers are valid on 43 of 43 tests, and exact on 29, 29 and 34.",
+   "arc181_c": "The statement accepts any valid output, and the grader compares the exact text. scripts/check_items.py: both answers of Flash-Next are valid on 27 of 27 tests, and exact on 0. The answer of Qwen4 is wrong.",
+   "arc185_c": "The statement accepts any valid output, and the grader compares the exact text. scripts/check_items.py: all 3 answers are valid on 43 of 43 tests, and exact on 35.",
+   "arc190_a": "The statement accepts any valid output, and the grader compares the exact text. scripts/check_items.py: all 3 answers are valid on 43 of 44 tests. Test 14 is wrong: it expects cost 2, but the interval 1 10 covers all 10 cells at cost 1.",
+   "arc191_c": "The statement accepts any valid output, and the grader compares the exact text. scripts/check_items.py: all 3 answers are valid on 2 of 2 tests, and exact on 1, 1 and 0.",
+   "3344": "Tests 6, 14 and 19 break the constraints. Test 19 is [0, 0], which is not a list of points. One answer of Flash-Next and the answer of Qwen4 pass the other 26 tests.",
+   "abc392_f": "Tests 16 and 25 break the constraint P_i <= i (P_1 is 3 and 5). All 3 answers pass the other 40 tests."
+  }
+ }
+}

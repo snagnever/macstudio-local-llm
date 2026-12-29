@@ -1,6 +1,6 @@
 id: benchmark-standard-2026-12
 title: Choose the standard benchmarks of the repository (tool-eval-bench, LiveCodeBench hard, DeepSWE pilot)
-status: running
+status: blocked
 track: cross-model
 topics:
 - test-method
@@ -9,8 +9,9 @@ started: '2026-12-27'
 finished: null
 question: Which of tool-eval-bench and 100 hard LiveCodeBench v6 problems separate the Flash-Next driver (Swift 1.5) from Qwen4-35B-A3B, repeat with low noise and fit in one night, so that they can replace the saturated 264-question battery? Do 3 DeepSWE v1.1 tasks run on the rig, and how long does each one take?
 verdict: ''
-waiting_for: []
-next_step: Run queues 3 and 4, read the items that both arms get wrong, then run decide.py.
+waiting_for:
+- user
+next_step: Choose if the grader of LiveCodeBench hard is corrected and the stored answers are graded again (no run on the rig), or if it stays out. Choose too if the DeepSWE pilot runs.
 models: [qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b]
 runtimes: [splash-1.9.2]
 machine: rig
@@ -34,4 +35,4 @@ links:
 depends_on: [battery-regrade-2026-12]
 superseded_by: null
 parts: []
-notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea lcb-hard-100. The plan, the scripts and their tests are ready since 2026-12-27; queues 1 and 2 ran on the rig on 2026-12-27 and 2026-12-28 with no error and no repeated line. Round 1 of tool-eval-bench: 200 of 224 points for Flash-Next Swift 1.5 (effort xhigh) and 203 of 224 for Qwen4-35B-A3B base Q8 (effort high), within noise. Round 1 of LiveCodeBench hard: 80 of 100 in 7.45 hours for Flash-Next Swift 1.5, inside the limits. One round gives no verdict. Changed on 2026-12-26 with the approval of the user, before any run: the SWE-sweep stage is out, because its license allows only the review of the paper and its best published score is 12.9%, too low to separate two local models. The pilot of the backlog idea deepswe-pilot (3 tasks) replaces it. A full DeepSWE run is a separate idea, to add if the pilot works. Changed on 2026-12-27, before any run: both arms run Splash 1.9.2, the two rounds of tool-eval-bench have different seeds, and LiveCodeBench hard has no pilot. 15 recorded answers of the driver on that list (Splash 1.8.2) give 13 right and 373 s per problem, so it can fail the ceiling of 90% and the cost of 8 hours. The driver runs it first, and the user decides about the other two runs when it is outside of the limits.'
+notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea lcb-hard-100. The plan, the scripts and their tests are ready since 2026-12-27; queues 1 and 2 ran on the rig on 2026-12-27 and 2026-12-28 with no error and no repeated line. Round 1 of tool-eval-bench: 200 of 224 points for Flash-Next Swift 1.5 (effort xhigh) and 203 of 224 for Qwen4-35B-A3B base Q8 (effort high), within noise. Round 1 of LiveCodeBench hard: 80 of 100 in 7.45 hours for Flash-Next Swift 1.5, inside the limits. Queues 3 and 4 ran on 2026-12-28 and 2026-12-29. By the rules of the plan, tool-eval-bench is a regression test (no separation, one arm above the ceiling), and LiveCodeBench hard is not used, because 9 of its 100 items are invalid (limit 5): bench2.py compares the exact text, and 7 of the 9 accept other right outputs. With a grader that follows the statements, the same answers would give 88 and 91 of 100 for Flash-Next Swift 1.5 and 66 for Qwen4, and all the rules would pass. This calculation is from after the run. The DeepSWE pilot (queues 5 and 6) did not run. Changed on 2026-12-26 with the approval of the user, before any run: the SWE-sweep stage is out, because its license allows only the review of the paper and its best published score is 12.9%, too low to separate two local models. The pilot of the backlog idea deepswe-pilot (3 tasks) replaces it. A full DeepSWE run is a separate idea, to add if the pilot works. Changed on 2026-12-27, before any run: both arms run Splash 1.9.2, the two rounds of tool-eval-bench have different seeds, and LiveCodeBench hard has no pilot. 15 recorded answers of the driver on that list (Splash 1.8.2) give 13 right and 373 s per problem, so it can fail the ceiling of 90% and the cost of 8 hours. The driver runs it first, and the user decides about the other two runs when it is outside of the limits.'

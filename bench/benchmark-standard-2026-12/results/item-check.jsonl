@@ -1,0 +1,39 @@
+{"id": "abc315_e", "run": "flashnext-lcb-hard-r1", "tests": 15, "exact": 6, "valid": 15, "first_bad": null}
+{"id": "arc190_a", "run": "flashnext-lcb-hard-r1", "tests": 44, "exact": 18, "valid": 43, "first_bad": "test 14: mismatch"}
+{"id": "arc181_c", "run": "flashnext-lcb-hard-r1", "tests": 27, "exact": 0, "valid": 27, "first_bad": null}
+{"id": "abc324_f", "run": "flashnext-lcb-hard-r1", "tests": 15, "exact": 0, "valid": 15, "first_bad": null}
+{"id": "abc396_e", "run": "flashnext-lcb-hard-r1", "tests": 43, "exact": 29, "valid": 43, "first_bad": null}
+{"id": "arc191_c", "run": "flashnext-lcb-hard-r1", "tests": 2, "exact": 1, "valid": 2, "first_bad": null}
+{"id": "arc185_c", "run": "flashnext-lcb-hard-r1", "tests": 43, "exact": 35, "valid": 43, "first_bad": null}
+{"id": "abc315_e", "run": "flashnext-lcb-hard-r2", "tests": 15, "exact": 6, "valid": 15, "first_bad": null}
+{"id": "arc190_a", "run": "flashnext-lcb-hard-r2", "tests": 44, "exact": 26, "valid": 43, "first_bad": "test 14: mismatch"}
+{"id": "arc181_c", "run": "flashnext-lcb-hard-r2", "tests": 27, "exact": 0, "valid": 27, "first_bad": null}
+{"id": "abc324_f", "run": "flashnext-lcb-hard-r2", "tests": 15, "exact": 7, "valid": 15, "first_bad": null}
+{"id": "abc396_e", "run": "flashnext-lcb-hard-r2", "tests": 43, "exact": 29, "valid": 43, "first_bad": null}
+{"id": "arc191_c", "run": "flashnext-lcb-hard-r2", "tests": 2, "exact": 1, "valid": 2, "first_bad": null}
+{"id": "arc185_c", "run": "flashnext-lcb-hard-r2", "tests": 43, "exact": 35, "valid": 43, "first_bad": null}
+{"id": "abc315_e", "run": "qwen4-lcb-hard-r1", "tests": 15, "exact": 6, "valid": 15, "first_bad": null}
+{"id": "arc190_a", "run": "qwen4-lcb-hard-r1", "tests": 44, "exact": 18, "valid": 43, "first_bad": "test 14: mismatch"}
+{"id": "arc181_c", "run": "qwen4-lcb-hard-r1", "tests": 27, "exact": 0, "valid": 0, "first_bad": "test 0: mismatch"}
+{"id": "abc324_f", "run": "qwen4-lcb-hard-r1", "tests": 15, "exact": 0, "valid": 15, "first_bad": null}
+{"id": "abc396_e", "run": "qwen4-lcb-hard-r1", "tests": 43, "exact": 34, "valid": 43, "first_bad": null}
+{"id": "arc191_c", "run": "qwen4-lcb-hard-r1", "tests": 2, "exact": 0, "valid": 2, "first_bad": null}
+{"id": "arc185_c", "run": "qwen4-lcb-hard-r1", "tests": 43, "exact": 35, "valid": 43, "first_bad": null}
+{"id": "3344", "run": "flashnext-lcb-hard-r1", "tests": 27, "exact": 0, "valid": 0, "first_bad": "test 0: rc=1: Traceback (most recent call last):\n  File \"lcb_g3pjlopl.py\", line 98, i"}
+{"id": "abc392_f", "run": "flashnext-lcb-hard-r1", "tests": 42, "exact": 40, "valid": 40, "first_bad": "test 16: rc=1: lcb_haujgtkm.py\", line 68, in main\n    ans[pos - 1] = i\n    ~~~^^^^^^^^^\nIndexError: list assignment index out of range"}
+{"id": "arc184_c", "run": "flashnext-lcb-hard-r1", "tests": 42, "exact": 0, "valid": 0, "first_bad": "test 0: rc=1: ntrib.items()]\n                                        ^^^^^^^\nUnboundLocalError: cannot access local variable 'contrib' where it is not associated with a value"}
+{"id": "3344", "run": "flashnext-lcb-hard-r2", "tests": 27, "exact": 26, "valid": 26, "first_bad": "test 19: rc=1: Traceback (most recent call last):\n  File \"lcb_bvpsym1o.py\", line 99, i"}
+{"id": "abc392_f", "run": "flashnext-lcb-hard-r2", "tests": 42, "exact": 40, "valid": 40, "first_bad": "test 16: rc=1: le \"lcb_boip8fi8.py\", line 76, in main\n    a[pos] = i\n    ~^^^^^\nIndexError: list assignment index out of range"}
+{"id": "arc184_c", "run": "flashnext-lcb-hard-r2", "tests": 42, "exact": 0, "valid": 0, "first_bad": "no code"}
+{"id": "3344", "run": "qwen4-lcb-hard-r1", "tests": 27, "exact": 26, "valid": 26, "first_bad": "test 19: rc=1: Traceback (most recent call last):\n  File \"lcb_2niocldl.py\", line 68, i"}
+{"id": "abc392_f", "run": "qwen4-lcb-hard-r1", "tests": 42, "exact": 40, "valid": 40, "first_bad": "test 16: rc=1: lcb_uoo42rv1.py\", line 85, in main\n    ans[blocks[pos].pop(rem - 1)] = i\n        ~~~~~~^^^^^\nIndexError: list index out of range"}
+{"id": "arc184_c", "run": "qwen4-lcb-hard-r1", "tests": 42, "exact": 0, "valid": 0, "first_bad": "no code"}
+{"id": "abc398_g", "run": "flashnext-lcb-hard-r1", "tests": 43, "exact": 39, "valid": 39, "first_bad": "test 7: mismatch"}
+{"id": "arc193_d", "run": "flashnext-lcb-hard-r1", "tests": 2, "exact": 0, "valid": 0, "first_bad": "no code"}
+{"id": "arc190_c", "run": "flashnext-lcb-hard-r1", "tests": 42, "exact": 14, "valid": 14, "first_bad": "test 1: mismatch"}
+{"id": "abc398_g", "run": "flashnext-lcb-hard-r2", "tests": 43, "exact": 0, "valid": 0, "first_bad": "no code"}
+{"id": "arc193_d", "run": "flashnext-lcb-hard-r2", "tests": 2, "exact": 0, "valid": 0, "first_bad": "no code"}
+{"id": "arc190_c", "run": "flashnext-lcb-hard-r2", "tests": 42, "exact": 0, "valid": 0, "first_bad": "no code"}
+{"id": "abc398_g", "run": "qwen4-lcb-hard-r1", "tests": 43, "exact": 0, "valid": 0, "first_bad": "no code"}
+{"id": "arc193_d", "run": "qwen4-lcb-hard-r1", "tests": 2, "exact": 0, "valid": 0, "first_bad": "no code"}
+{"id": "arc190_c", "run": "qwen4-lcb-hard-r1", "tests": 42, "exact": 35, "valid": 35, "first_bad": "test 9: timeout"}

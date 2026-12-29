@@ -70,8 +70,8 @@ O `q8h` é o contraste: ele já fica 7 questões abaixo do driver no LiveCodeBen
 | 1a | tool-eval-bench `--short` (15 cenários) nos dois braços | `queue-1-pilot.txt` | feito em 27/12: 54 s e 34 s |
 | 1b | `--hardmode` (112 cenários), rodada 1 dos dois braços | `queue-2-first-round.txt` | feito em 27/12: 14 min e 8 min |
 | 2a | `lcb-hard`: 100 problemas, rodada 1 do driver | `queue-2-first-round.txt` | feito em 28/12: 7,5 h |
-| 1c | `--hardmode`, rodada 2 dos dois braços | `queue-3-tool-eval.txt` | previsto: 14 min e 8 min |
-| 2b | `lcb-hard`: 100 problemas no Qwen4 e a rodada 2 do driver | `queue-4-lcb.txt` | previsto: 6 h a 8 h e 7,5 h |
+| 1c | `--hardmode`, rodada 2 dos dois braços | `queue-3-tool-eval.txt` | feito em 28/12: 14 min e 8 min |
+| 2b | `lcb-hard`: 100 problemas no Qwen4 e a rodada 2 do driver | `queue-4-lcb.txt` | feito em 29/12: 7,6 h e 7,9 h |
 | 3a | DeepSWE: as soluções de referência de 3 tarefas, sem modelo | `queue-5-deepswe.txt` | mede imagens e correção |
 | 3b | DeepSWE: o driver nas mesmas 3 tarefas, limite de 3 h cada | `queue-6-deepswe-model.txt` | até 9 h |
 
@@ -127,7 +127,48 @@ A fila 2 rodou de 27/12 às 22:02 a 28/12 às 06:24. As três linhas saíram com
 - **Memória perto do limite.** O pico de wired foi 115,4 GB, e o limite de parada é 118 GB. O swap não cresceu.
 - **Avaliador:** os 20 erros ainda não foram lidos. A leitura espera as respostas do Qwen4, porque a regra pede os itens que os dois braços erram.
 
+### Resultado das duas rodadas (filas 1 a 4)
+
+As quatro filas saíram com código 0, sem linha repetida e sem erro nos registros. O swap não cresceu, e o maior pico de wired foi 115,4 GB. O veredito vem de [`results/decision.md`](results/decision.md), com as regras fixadas antes do run.
+
+| benchmark | destino | regra que falha |
+|---|---|---|
+| tool-eval-bench | **regressão** | "Teto e piso" e "Separação" |
+| `lcb-hard` | **não entra** | "Avaliador": 9 itens inválidos, limite de 5 |
+
+| | Flash-Next Swift 1.5, effort `xhigh` | Qwen4-35B-A3B base Q8, effort `high` | diferença |
+|---|---:|---:|---|
+| tool-eval-bench, rodadas 1 e 2 | 200 e 203 de 224 pontos | 203 e 204 de 224 pontos | dentro do ruído: -0,9 ponto percentual (95%: -5,2 a +3,4), sem o item inválido |
+| tool-eval-bench, tempo de uma rodada | 0,23 h e 0,24 h | 0,13 h e 0,13 h | |
+| `lcb-hard`, como o avaliador marcou | 80 e 82 de 100 | 58 de 100 | |
+| `lcb-hard`, sem os 9 itens inválidos | 88% de 91 (rodada 1) | 64% de 91 | provavelmente real: 26 contra 4, p < 0,001 |
+| `lcb-hard`, tempo de uma rodada | 7,45 h e 7,88 h | 7,58 h | |
+
+### O avaliador do `lcb-hard`
+
+O `bench2.py` compara o texto exato da saída. Dos 13 itens que os três runs erram, 9 são inválidos. [`results/invalid-items.json`](results/invalid-items.json) tem o motivo de cada um, e [`results/item-check.jsonl`](results/item-check.jsonl) tem a contagem dos testes.
+
+- **6 aceitam qualquer resposta válida:** `abc315_e`, `abc396_e`, `arc181_c`, `arc185_c`, `arc190_a` e `arc191_c`. O `arc190_a` tem também um teste com resposta errada.
+- **1 aceita erro de 1e-9:** `abc324_f`.
+- **2 têm testes que violam as restrições do enunciado:** `3344` e `abc392_f`.
+- **4 ficam na lista:** `abc398_g`, `arc184_c`, `arc190_c` e `arc193_d` têm uma só resposta certa, e nada indica teste inválido. As respostas foram cortadas, falharam com erro, estouraram o tempo ou deram outro valor. No `abc398_g`, uma busca exaustiva confirmou os 31 testes com até 12 vértices. Os testes dos outros três não têm essa confirmação.
+- **No tool-eval-bench,** 1 dos 5 itens lidos é inválido: o `TC-62` não reconhece a comparação sob certos títulos.
+- **Limite da leitura:** ela cobre só os itens que todos os runs erram. Os outros itens podem ter testes inválidos.
+
+**O que mudaria com um avaliador corrigido.** Este cálculo é posterior ao run e não muda o veredito. As regras de `scripts/check_items.py`, sem os testes inválidos, dão estas notas nas mesmas respostas:
+
+| | Flash-Next Swift 1.5 | Qwen4-35B-A3B base Q8 |
+|---|---:|---:|
+| Acertos em 100 | 88 e 91 | 66 |
+
+A diferença fica em 22 pontos (95%: 12 a 32), e 11% dos itens mudam entre as rodadas. As cinco regras passariam, com a rodada 1 a 2 pontos do teto e a rodada 2 acima dele. Um modelo melhor que o driver quase não teria espaço para mostrar a diferença.
+
+**A escolha do usuário:** corrigir o avaliador no `bench2.py` e decidir de novo com as respostas gravadas, sem novo run no rig, ou manter o `lcb-hard` fora.
+
 ### Previsão das filas 3 e 4
+
+Escrita antes do run das duas filas.
+
 
 | fila | conteúdo | tempo dos itens | com carga e resfriamento |
 |---|---|---:|---:|
@@ -210,8 +251,8 @@ O HumanEval fica como regressão em qualquer resultado.
 - [x] **2. Amostra.** A lista está em [`lcb-hard-100.json`](../../tools/local-llm-bench-m4-32gb/benchmarks/lcb-hard-100.json). O card do dataset diz `cc`, sem versão.
 - [x] **3. tool-eval-bench.** O [`tool_eval.py`](../../tools/bench/tool_eval.py) fixa o commit, grava um registro por cenário e continua um run interrompido. Conferido com um servidor falso: effort, sampling, semente e limite de tokens chegam ao servidor.
 - [x] **4. Regras.** `scripts/decide.py`, com testes.
-- [ ] **5. Filas 1 a 4.** As filas 1 e 2 estão prontas desde 28/12. As filas 3 e 4 rodam em sequência desde 28/12, a pedido do usuário.
+- [x] **5. Filas 1 a 4.** As filas 1 e 2 estão prontas desde 28/12. As filas 3 e 4 rodaram em 28 e 29/12, a pedido do usuário.
 - [ ] **6. DeepSWE.** Os scripts estão prontos. Falta instalar o Pier no rig e rodar a 3a e a 3b. Se o piloto funcionar, gravar no backlog a ideia do run de 30 a 40 tarefas em dois braços, com o tempo medido.
-- [ ] **7. Entrega.** Os três itens da seção "Entrega", o `campaign.yaml` e o `build.py`.
+- [ ] **7. Entrega.** Espera a escolha do usuário sobre o avaliador do `lcb-hard` ([opções](#o-avaliador-do-lcb-hard)). Os três itens da seção "Entrega", o `campaign.yaml` e o `build.py`.
 
 **Depois, fora desta campanha:** o run completo do DeepSWE. O Terminal-Bench Science 0.1 tem o [dataset](https://huggingface.co/datasets/harborframework/terminal-bench-science) oficial ainda privado.
