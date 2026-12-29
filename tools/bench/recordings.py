@@ -29,6 +29,9 @@ def files_of(campaign: Path, step: dict) -> Iterator[Path]:
     if not files.get("answers") and step.get("run"):  # an older index does not name them (rig-live/reader.py)
         found += (campaign / "logs" / f"{step['run']}-answers").glob("*.jsonl")
     found += [path.with_name(f"{path.stem}_questions.json") for path in found if path.suffix == ".jsonl"]
+    if files.get("records"):  # the corrected grades, when an answer was graded again
+        records = campaign / str(files["records"])
+        found.append(records.parent / "regraded" / records.name)
     for path in found:
         try:
             relative = Path(os.path.normpath(path)).relative_to(campaign)

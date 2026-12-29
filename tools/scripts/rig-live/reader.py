@@ -22,7 +22,7 @@ import zlib
 from contextlib import nullcontext
 from pathlib import Path
 from functools import lru_cache
-from statistics import mean, median
+from statistics import fmean, median
 from typing import Callable, ContextManager, Optional
 
 from catalog import CLOSED, WAITS, Catalog
@@ -33,7 +33,7 @@ except ImportError:
     sys.path.append(str(Path(__file__).resolve().parents[2] / "bench"))
     import state
 from queue_file import BadQueue, Queue, read_queue  # noqa: E402
-from stats import mcnemar, ratio_paired, word  # noqa: E402
+from stats import mcnemar, ratios_paired, word  # noqa: E402
 
 LANES = 4
 LANE_MIN, LANE_ANSWER = 2000, 200  # tokens of the prompt, or of the answer. A smaller request is only counted
@@ -614,6 +614,7 @@ def campaign_of(document: dict, live: bool, folder: Path) -> dict:
     phases, steps = planned(document, folder) if open_now(folder, live) else ([], [])
     return {**{k: v for k, v in entry(document, live, folder).items() if k != "updated"}, "current": document.get("current"),
             "result": catalog.result(document.get("campaign")), "comparisons": comparisons(folder, document), "usage": usage(folder, document),
+            "regraded": any(regraded_of(folder, s) for s in document["steps"]),
             "technical": catalog.stack(document.get("campaign"), list(dict.fromkeys(
                 model_of(s["model_id"]) for s in document["steps"] if s.get("model_id")))),
             "phases": [{"id": p.get("id"), "title": p.get("title") or p.get("id")} for p in document["phases"]] + phases,
@@ -638,7 +639,30 @@ def files_of(campaign: Path, step: dict) -> dict[str, Path]:
     if paths["answers"]:  # bench2.py writes the texts of the questions beside the answers
         texts = paths["answers"].with_name(f"{paths['answers'].stem}_questions.json")
         paths["questions"] = texts if texts.is_file() else None
-    return {key: path for key, path in paths.items() if path}
+    again = regraded_of(campaign, step)
+    return {key: path for key, path in {**paths, "regraded": again}.items() if path}
+
+
+def regraded_of(campaign: Path, step: dict) -> Optional[Path]:
+    """The corrected grades of a step: results/regraded/ has a file with the name of the records. They come after the end of the test,
+    from tools/local-llm-bench-m4-32gb/scripts/lcb_regrade.py, when the grader had an error."""
+    records = inside(campaign, field(step, "files", "records"))
+    path = records and inside(campaign, str((records.parent / "regraded" / records.name).relative_to(campaign.resolve())))
+    return path if path and path.is_file() else None
+
+
+def grades_in(path: Optional[Path]) -> dict:
+    """{question: its corrected grade}."""
+    rows = Tail(path).read()[1] if path else []
+    return {row.get("question_num", row.get("case_id")): row for row in rows if isinstance(row.get("correct"), bool)}
+
+
+def regraded(row: dict, grades: dict) -> dict:
+    """The answer with its corrected grade. A grade that is older than the answer is of an earlier try."""
+    grade = grades.get(row.get("question_num", row.get("case_id")))
+    if not grade or (number(grade.get("wall_end")) or math.inf) < (number(row.get("wall_end")) or 0):
+        return row
+    return {**row, "correct": grade["correct"], "grade_reason": grade.get("grade_reason")}
 
 
 def questions_of(path: Optional[Path]) -> list[dict]:
@@ -666,7 +690,8 @@ def answers_of(folder: Path, step: dict) -> Optional[dict]:
     `none` is a question with no answer: it failed, or the model reached the token limit. A measurement that failed is in `wrong`.
     `of` is the number of questions, or None. None when the step has no record.
 
-    The files of a step that ended do not change, so they are read once. The file of the step that runs is read when it changed."""
+    The files of a step that ended do not change, so they are read once. Only its corrected grades can come later. The file of the
+    step that runs is read when it changed."""
     return graded(folder, step)[0]
 
 
@@ -675,7 +700,8 @@ def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str
     the tokens and the times of used_by)."""
     if not number(step.get("started")):
         return None, {}, None, {}
-    key = (folder, step["id"], step["started"], step.get("ended"))
+    again = regraded_of(folder, step)
+    key = (folder, step["id"], step["started"], step.get("ended"), again and os.path.getmtime(again))
     if key in _answers and step.get("ended"):
         return _answers[key][1:]
     paths = files_of(folder, step)
@@ -687,7 +713,8 @@ def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str
     mark = info and (path, info.st_ino, info.st_size, info.st_mtime_ns)
     if key not in _answers or _answers[key][0] != mark:
         rows = Tail(path).read()[1] if mark else []
-        rows = [row for row in rows if "answers" in paths or (number(row.get("wall_end")) or math.inf) >= step["started"] - 1]
+        grades = grades_in(again)
+        rows = [regraded(row, grades) for row in rows if "answers" in paths or (number(row.get("wall_end")) or math.inf) >= step["started"] - 1]
         found, efforts = [r for r in map(record_of, rows) if r], {name_of(row.get("reasoning_effort")) for row in rows} - {None}
         _answers[key] = (mark, count_of(found, len(questions_of(paths.get("questions")))), grades_of(found),
                          " and ".join(sorted(efforts)) or None, used_by(rows))
@@ -714,7 +741,7 @@ def used_by(rows: list[dict]) -> dict:
         whole = r["time_s"] if r["time_s"] is not None else end - start if None not in (start, end) else None
         # Only `elapsed_s` is the time of the model. The time of a DeepSWE task also has the commands that the agent ran.
         used[r["test"], r["question" if r["kind"] == "question" else "case"]] = None if r["failed"] or r["output"] is None else {
-            "written": r["output"], "read": r["prompt"], "thinking": r.get("thinking"), "time_s": whole, "model_s": r["time_s"] or None}
+            "written": r["output"], "read": r["prompt"], "thinking": r.get("thinking"), "time_s": whole, "model_s": r["time_s"] or None, "cut": bool(r.get("cut"))}
     return used
 
 
@@ -749,8 +776,12 @@ def by_test(folder: Path, document: dict, part: int) -> dict[str, list[tuple[dic
     return tests
 
 
+RATES = {"right": ("right", None), "written": ("written", None), "thinking": ("thinking", None), "time_s": ("time_s", None),
+         "tps": ("written", "model_s"), "written_right": ("written", "right"), "time_right": ("time_s", "right")}
+
+
 def usage(folder: Path, document: dict) -> list[dict]:
-    """The tokens, the times and the speed of each model in each test.
+    """The right answers, the tokens, the times and the speed of each model in each test.
 
     The averages count only the questions that every model answered, and a question that a model answered in two rounds counts
     once, with its mean: the models then have the same work. The totals count every answer of these steps."""
@@ -768,45 +799,89 @@ def usage(folder: Path, document: dict) -> list[dict]:
                     sides[model] = steps, answers
             if not sides:
                 continue
-            common = set.intersection(*(set(answers) for _, answers in sides.values()))
-            models = [spent(model, steps, answers, common) for model, (steps, answers) in sides.items()]
-            each = [{key: tuple(mean(one[key] for one in answers[q]) for q in sorted(common, key=str)) if common and side[key] is not None else None
-                     for key in ("written", "time_s")} for side, (_, answers) in zip(models, sides.values())]
+            common = sorted(set.intersection(*(set(answers) for _, answers in sides.values())))
+            graded_by = {model: [{q: right for q, right in graded(folder, step)[1].items() if q in asked} for step, asked in steps]
+                         for model, (steps, _) in sides.items()}
+            both = set.intersection(*(set().union(*rounds) for rounds in graded_by.values()))
+            models = [{**spent(model, steps, answers, common), **scored(graded_by[model], both),
+                       "effort": next((e for e in (graded(folder, step)[2] for step, _ in steps) if e), None),
+                       "points": points(steps, graded_by[model][0], common)} for model, (steps, answers) in sides.items()]
+            each = [columns(answers, graded_by[model], common) for model, (_, answers) in sides.items()]
             for side, mine in zip(models[1:], each[1:]):
-                side["ratios"] = {key: ratio(each[0][key], mine[key]) for key in mine}
+                side["ratios"] = ratios(each[0], mine)
             out.append({"test": test, "unit": "task" if isinstance(next(iter(group[0][1]))[1], str) else "question",
                         "common": len(common), "all": all(len(answers) == len(common) for _, answers in sides.values()), "models": models})
     return out
 
 
-def spent(model: str, steps: list, answers: dict, common: set) -> dict:
+def spent(model: str, steps: list, answers: dict, common: list) -> dict:
     """The numbers of one model in one test. A number is None when an answer does not have it."""
     every = [one for ones in answers.values() for one in ones]
 
     def average(key: str) -> Optional[float]:
         values = [[one[key] for one in answers[q]] for q in common]
-        return mean(map(mean, values)) if values and all(None not in v for v in values) else None
+        return fmean(map(fmean, values)) if values and all(None not in v for v in values) else None
 
     here = [one for q in common for one in answers[q]]
     timed = bool(here) and all(one["model_s"] for one in here)
-    speeds = sorted(one["written"] / one["model_s"] for one in here) if timed else []
-    return {"model": model, "step": steps[0][0]["id"], "answers": len(every), "total_written": sum(one["written"] for one in every),
+    return {"model": model, "step": steps[0][0]["id"], "answers": len(every), "cut": sum(one["cut"] for one in every),
+            "total_written": sum(one["written"] for one in every),
             "total_read": None if any(one["read"] is None for one in every) else sum(one["read"] for one in every),
             "written": average("written"), "thinking": average("thinking"), "time_s": average("time_s"),
             "tps": sum(one["written"] for one in here) / sum(one["model_s"] for one in here) if timed else None,
-            # the speeds of 90% of the answers, without the slowest and the fastest 5%
-            "tps_range": [speeds[int(0.05 * len(speeds))], speeds[math.ceil(0.95 * len(speeds)) - 1]] if len(speeds) >= 20 else None}
+            "spread": {"written": spread([one["written"] for one in every]), "time_s": spread([one["time_s"] for one in every]),
+                       "tps": spread([one["written"] / one["model_s"] if one["model_s"] else None for one in every])}}
+
+
+def spread(values: list) -> Optional[list[float]]:
+    """[mean, 5%, median, 95%, highest]: 90% of the values are between the second one and the fourth one."""
+    if not values or None in values:
+        return None
+    ordered = sorted(values)
+    return [fmean(ordered), ordered[int(0.05 * len(ordered))], median(ordered), ordered[math.ceil(0.95 * len(ordered)) - 1], ordered[-1]]
+
+
+def scored(rounds: list[dict], both: set) -> dict:
+    """The right answers of one model. `right` is the mean of its rounds, on the questions that every model did. `rounds` has all the
+    questions of each round. `again` compares the first two rounds: the size of the difference that chance alone makes."""
+    grades = {q: fmean(one[q] for one in rounds if q in one) for q in both}
+    again = None
+    if len(rounds) > 1:
+        same = rounds[0].keys() & rounds[1].keys()
+        lost, won = (sum(a[q] and not b[q] for q in same) for a, b in (rounds[:2], rounds[1::-1]))
+        p = mcnemar(lost, won)
+        again = {"only": [lost, won], "of": len(same), "p": p, "reads": word(p=p, differing=lost + won)}
+    return {"right": sum(grades.values()) if grades else None, "of": len(grades), "again": again,
+            "rounds": [{"right": sum(one.values()), "of": len(one)} for one in rounds]}
+
+
+def points(steps: list, grades: dict, common: list) -> list[list]:
+    """[tokens, seconds, right] of each question in the first round of a model, in the same order for every model."""
+    asked = steps[0][1]
+    return [[one["written"], one["time_s"] and round(one["time_s"], 2), grades.get(q)] if (one := asked.get(q)) else [None, None, None] for q in common]
+
+
+def columns(answers: dict, rounds: list[dict], common: list) -> dict[str, Optional[tuple]]:
+    """A number for each question that every model answered: the mean of the rounds. None in place of a column that is not complete."""
+    values = {key: [[one[key] for one in answers[q]] for q in common] for key in ("written", "thinking", "time_s", "model_s")}
+    values["right"] = [[float(one[q]) for one in rounds if q in one] or [None] for q in common]
+    return {key: tuple(map(fmean, rows)) if rows and all(None not in row for row in rows) else None for key, rows in values.items()}
+
+
+def ratios(base: dict, other: dict) -> dict[str, Optional[dict]]:
+    rates = tuple((name, rate) for name, rate in RATES.items() if all(side[key] for side in (base, other) for key in rate if key))
+    found = dict(ratios_of(tuple(base.items()), tuple(other.items()), rates)) if rates else {}
+    return {name: found.get(name) for name in RATES}
 
 
 @lru_cache(maxsize=256)
-def ratio(base: Optional[tuple], other: Optional[tuple]) -> Optional[dict]:
-    """How many times the total of `base` the other side has, with its 95% interval. Fewer than 6 questions give no interval."""
-    if not base or not other or not sum(base):
-        return None
-    if len(base) < 6:
-        return {"ratio": sum(other) / sum(base), "low": None, "high": None, "reads": word()}
-    found = ratio_paired(list(base), list(other), draws=2000)
-    return {**dict(zip(("ratio", "low", "high"), found)), "reads": word(interval=found)}
+def ratios_of(base: tuple, other: tuple, rates: tuple) -> tuple:
+    """How many times the value of `base` the other side has, with its 95% interval. Fewer than 6 questions give no interval."""
+    ours, theirs, rates = dict(base), dict(other), dict(rates)
+    few = len(ours["written"]) < 6
+    found = ratios_paired(ours, theirs, rates, draws=1 if few else 2000)
+    return tuple((name, None if value is None else {"ratio": value[0], "low": None, "high": None, "reads": word()} if few
+                  else {**dict(zip(("ratio", "low", "high"), value)), "reads": word(interval=value)}) for name, value in found.items())
 
 
 def comparisons(folder: Path, document: dict) -> list[dict]:
@@ -869,6 +944,7 @@ class Step:
         self.questions = [short(row) for row in questions_of(paths.pop("questions", None))]
         if self.answers:
             paths["records"] = paths.pop("answers")
+        self.grades = grades_in(paths.pop("regraded", None))
 
         def looking(keep: Callable[[dict], object]) -> Callable[[dict], object]:
             return lambda row: (look(), keep(row))[1]
@@ -893,7 +969,7 @@ class Step:
     def read(self, step: dict) -> bool:
         """Read what is new. False: a file started again, and the caller must make a new Step."""
         again, rows = self.tails["records"].read() if "records" in self.tails else (False, [])
-        found = [record_of(row) for row in rows if self.answers or self.new(row.get("wall_end"))]  # a test goes on after a pause
+        found = [record_of(regraded(row, self.grades)) for row in rows if self.answers or self.new(row.get("wall_end"))]  # a test goes on after a pause
         records = [r for r in found if r]
         if again:  # with_server.py writes the records again at the end of the run
             if records[:len(self.records)] != self.records:
@@ -1064,7 +1140,7 @@ def question(campaign: Optional[str], step_id: Optional[str], wanted: int) -> Op
         paths = files_of(folder, step)
         asked = next((row for row in questions_of(paths.get("questions")) if row["question"] == wanted), None)
         rows = Tail(paths["answers"]).read()[1] if "answers" in paths else []
-        row = next((row for row in reversed(rows) if row.get("question_num") == wanted), None)
+        row = next((regraded(row, grades_in(paths.get("regraded"))) for row in reversed(rows) if row.get("question_num") == wanted), None)
         if asked is None and row is None:
             return None
         texts = {"text": (asked or {}).get("text"), **{name: (row or {}).get(key) for name, key in (
