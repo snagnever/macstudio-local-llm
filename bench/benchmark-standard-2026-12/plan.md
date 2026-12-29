@@ -184,6 +184,17 @@ A diferença fica em 22 pontos (95%: 12 a 32), e 11% dos itens mudam entre as ro
 
 Para repetir a decisão: `python3 scripts/decide.py --regraded results/regraded`, na pasta da campanha.
 
+### A lista `lcb-hard-100` (fila 7)
+
+Rodou em 29/12, das 16h30 às 16h39, com o sim do usuário. O `3531` substitui o `abc355_e` na lista, que passa a se chamar `lcb-hard-100`.
+
+- **Escolha:** o próximo problema do mesmo sorteio sem defeito conhecido. O anterior, `abc326_d`, aceita várias respostas.
+- **Checagem antes do run:** as 43 respostas esperadas estão certas, conferidas com uma solução de referência, e uma busca completa confirmou essa solução em 3.000
+  casos pequenos. Os testes 7 e 24 violam as restrições e são pulados.
+- **Resultado:** três respostas certas, duas do Flash-Next Swift 1.5 (31 s e 59 s) e uma do Qwen4-35B-A3B base Q8 (65 s).
+- **Notas:** 88 e 92 de 100 contra 67 de 100. `scripts/baseline.py` escreve [`results/lcb-hard-100-baseline.json`](results/lcb-hard-100-baseline.json).
+- **A decisão não muda.** Ela continua com os 99 itens das filas 2 e 4.
+
 ### Resultado da fila 5 (DeepSWE, soluções de referência)
 
 Rodou em 29/12, das 12h05 às 12h10, com o sim do usuário. **As três soluções passam em todos os testes.** As imagens `amd64`, os testes e o avaliador

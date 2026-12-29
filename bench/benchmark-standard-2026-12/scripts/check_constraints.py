@@ -157,6 +157,14 @@ def _3482(target, words, costs):
     numbers(costs, 1, 10**4, "costs")
 
 
+def _3531(power, damage, health):
+    number(power, 1, 10**4, "power")
+    size(damage, 1, 10**5, "damage")
+    size(health, len(damage), len(damage), "health")
+    numbers(damage, 1, 10**4, "damage")
+    numbers(health, 1, 10**4, "health")
+
+
 def _3548(n, k):
     number(n, 1, 10, "n")
     number(k, 1, 9, "k")
@@ -504,9 +512,10 @@ def main(argv: list[str] | None = None) -> int:
     start = time.time()
     wrong = {r["lcb_question_id"] for name in RUNS for r in map(json.loads, (HERE.parent / f"results/{name}.jsonl").open(encoding="utf-8"))
              if not r["correct"]}
-    questions = {q["question_id"]: q for q in bench2.load_livecodebench_questions(100, difficulty="hard")}
+    problems = sorted(set(CHECKS))
+    questions = {q["question_id"]: q for q in bench2.load_livecodebench_questions(0, ids=problems)}
     result: dict = {"problems": 0, "tests": 0, "interactive": sorted(wrong & INTERACTIVE), "no_check": sorted(wrong - set(CHECKS) - INTERACTIVE), "broken": {}}
-    for problem in sorted(set(CHECKS)):
+    for problem in problems:
         tests = questions[problem]["test_cases"]
         result["problems"] += 1
         result["tests"] += len(tests)

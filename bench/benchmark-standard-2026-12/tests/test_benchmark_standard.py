@@ -11,9 +11,10 @@ CAMPAIGN = Path(__file__).resolve().parents[1]
 SCRIPTS = CAMPAIGN / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import decide  # noqa: E402
+import baseline  # noqa: E402
 import deepswe  # noqa: E402
 
-HARD = json.loads(decide.HARD.read_text())["ids"]
+HARD = decide.drawn()
 
 
 def script(name, *args, **env):
@@ -70,6 +71,10 @@ def test_the_command_of_each_benchmark(tmp_path, arm, effort):
     lcb = run_the_command(tmp_path, arm, "lcb", "1")
     assert "livecodebench --lcb-difficulty hard --examples 100 --model m" in lcb and f"{arm}-lcb-hard-r1-answers" in lcb
     assert f"--resume --max-tokens 131072 --reasoning-effort {effort} --temperature 1.0 --top-p 0.95 --top-k 20 --min-p 0" in lcb
+    one = run_the_command(tmp_path, arm, "lcb-3531", "1")
+    number = json.loads(decide.HARD.read_text())["ids"].index("3531") + 1
+    assert f"livecodebench --lcb-list lcb-hard-100 --only {number} --model m" in one and f"{arm}-lcb-3531-r1-answers" in one
+    assert one.split("--resume")[1].split("--reasoning")[0] == lcb.split("--resume")[1].split("--reasoning")[0]  # the same limit
     first, second = (run_the_command(tmp_path, arm, "tool-eval", n) for n in "12")
     assert first.endswith("-- --hardmode") and f"--effort {effort} --seed 42" in first
     assert "--seed 43" in second and f"{arm}-tool-eval-r2-tool-eval" in second  # another seed and another folder
@@ -299,3 +304,12 @@ def test_a_deepswe_record():
     assert (row["case_id"], row["prompt_tokens"], row["completion_tokens"], row["error"]) == ("expr", 9, 3, None)
     lost = deepswe.record({"task_name": "x", "exception_info": {"exception_type": "AgentTimeoutError"}}, "flashnext")
     assert lost["correct"] is False and lost["error"] == "AgentTimeoutError" and lost["wall_start"] is None
+
+
+# The baseline of the present list
+
+def test_the_stored_baseline_is_the_one_of_the_records():
+    assert baseline.main(["--check"]) == 0
+    stored = json.loads((baseline.RESULTS / "lcb-hard-100-baseline.json").read_text())
+    assert stored["score"] == {"flashnext-r1": 88, "flashnext-r2": 92, "qwen4-r1": 67}
+    assert all("abc355_e" not in ids and "3531" in ids for ids in stored["solved"].values())

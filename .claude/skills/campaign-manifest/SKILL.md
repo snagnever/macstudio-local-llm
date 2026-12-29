@@ -107,7 +107,7 @@ more campaigns report:
 - The name has the measure only. The model, the arm, the context size, the reference and the engine version go in `context`.
 - Two versions of a benchmark are two measures.
 - The LiveCodeBench grader was corrected on 2026-10-14, and the graders of HumanEval and LiveCodeBench on 2026-12-23. The
-  correction of 2026-12-29 changes only samples with one of nine hard problems ([list](../../../docs/standard-benchmarks.md#the-livecodebench-grader)).
+  correction of 2026-12-29 changes only samples with one of 16 hard problems ([list](../../../docs/standard-benchmarks.md#the-livecodebench-grader)).
   `quality battery` uses both. Compare only scores of the same grader, and name the grader in `context`.
 - For a measure that no other campaign reports, add `one_off: true` to the entry. The build warns about a name that is not in
   the list and has no `one_off`. When a second campaign reports the measure, add it to `METRICS` in
