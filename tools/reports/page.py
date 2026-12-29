@@ -98,6 +98,11 @@ def data_problems(data: dict, reports: Path) -> list[str]:
             out.append(f"{name}: a full page needs headline")
         if p.get("frame") == "bar" and p.get("headline"):
             out.append(f"{name}: headline is only for a full page")
+    for d in data["demos"]:
+        if not d.get("shot"):
+            out.append(f"{d['href']}: has no shot")
+        elif not (ROOT / d["shot"]).is_file():
+            out.append(f"{d['href']}: no file {d['shot']}")
     return out
 
 
@@ -274,15 +279,19 @@ def row(name: str, p: dict) -> str:
             f'<span><b>{esc(p["title"])}</b> <i>{esc(p["summary"])}</i> <small>{when(p)}, {CATEGORIES[p["category"]]}{label}</small></span></a>')
 
 
+def demo_row(d: dict) -> str:
+    """One demo in the index, with its screenshot from bench/. The publish workflow changes ../bench/ to bench/."""
+    return (f'<a class="row demo" data-cat="agents" href="{esc(d["href"])}"><img src="../{esc(d["shot"])}" alt="" loading="lazy" width="1280" height="800">'
+            f'<span><b>{esc(d["title"])}</b> <i>{esc(d["summary"])}</i></span></a>')
+
+
 def index_html(data: dict) -> str:
     """The landing page of the site: the pinned pages, the other pages from the newest to the oldest, and the demos."""
     pages = sorted(data["pages"].items())
     pages.sort(key=lambda item: item[1]["date"], reverse=True)
-    demos = [f'<a class="row demo" data-cat="agents" href="{esc(d["href"])}"><span><b>{esc(d["title"])}</b> <i>{esc(d["summary"])}</i></span></a>'
-             for d in data["demos"]]
     parts = [("Kept up to date", [row(n, p) for n, p in pages if p.get("pinned")]),
              ("Reports, newest first", [row(n, p) for n, p in pages if not p.get("pinned")]),
-             ("Demos that the agents built", demos)]
+             ("Demos that the agents built", [demo_row(d) for d in data["demos"]])]
     buttons = "".join(f'<button type="button" data-filter="{key}" aria-pressed="{"false" if key else "true"}">{text[0].upper() + text[1:]}</button>'
                       for key, text in {"": "all", **CATEGORIES}.items())
     lists = "\n".join(f"<section>\n<h2>{title}</h2>\n" + "\n".join(rows) + "\n</section>" for title, rows in parts if rows)

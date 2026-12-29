@@ -327,7 +327,7 @@ def test_the_real_images_are_current():
 
 @pytest.fixture
 def listed(tmp_path):
-    demos = [{"href": "demos/x/", "title": "Demo & co", "summary": "A demo."}]
+    demos = [{"href": "demos/x/", "title": "Demo & co", "summary": "A demo.", "shot": "bench/x/results/shots/x.webp"}]
     return data_of(tmp_path, {"b.html": entry(date="2026-12-02"), "a.html": entry(date="2026-12-02"), "new.html": entry(date="2026-12-05"),
                               "pin.html": entry(date="2026-01-01", pinned=True, category="reference"),
                               "old.html": entry(date="2026-02-01", historical=True, title="Old & gone")}, demos)
@@ -348,7 +348,25 @@ def test_a_row_of_the_index(listed):
     assert 'data-cat="speed"' in old and "Old &amp; gone" in old and "A summary." in old and "1 February 2026" in old and "historical" in old
     assert '<img src="assets/covers/old.svg" alt="" loading="lazy" width="1200" height="630">' in old
     assert "historical" not in row("new.html")
-    assert "Demo &amp; co" in demo and "<img" not in demo and 'data-cat="agents"' in demo
+    assert "Demo &amp; co" in demo and 'data-cat="agents"' in demo
+    assert '<img src="../bench/x/results/shots/x.webp" alt="" loading="lazy" width="1280" height="800">' in demo
+
+
+@pytest.mark.parametrize("changes, message", [
+    ({"shot": None}, "demos/x/: has no shot"),
+    ({"shot": "bench/none.webp"}, "demos/x/: no file bench/none.webp"),
+])
+def test_a_demo_needs_a_screenshot_that_exists(tmp_path, changes, message):
+    demo = {"href": "demos/x/", "title": "Demo", "summary": "A demo.", "shot": "bench/agent-build-off/results/shots/claude-opus5.webp"}
+    (tmp_path / "x.html").write_text("")
+    assert page.data_problems(data_of(tmp_path, {"x.html": entry()}, [demo]), tmp_path) == []
+    assert page.data_problems(data_of(tmp_path, {"x.html": entry()}, [demo | changes]), tmp_path) == [message]
+
+
+def test_the_workflow_corrects_the_paths_of_the_screenshots():
+    """The site has the index at its root, so ../bench/ would leave the site."""
+    workflow = (REPO / ".github/workflows/publish-pages.yml").read_text(encoding="utf-8")
+    assert re.search(r"sed -i\.bak -E 's#\\\.\\\./bench/#bench/#g' [^\n]*\bsite/index\.html", workflow)
 
 
 def test_the_index_has_the_note_the_filters_and_the_metadata(listed):

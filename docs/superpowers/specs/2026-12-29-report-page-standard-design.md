@@ -191,10 +191,11 @@ lado da arte" fica fora.
 
 `page.py` escreve `reports/index.html` a partir de `pages.yaml`. A regra atual de escrever um cartão à mão sai de `AGENTS.md`.
 
-- Uma lista com miniatura pequena, título, resumo e data, da página mais nova para a mais antiga.
+- **[usuário, 2026-12-29]** Até três colunas de capas com 165 px de altura, da página mais nova para a mais antiga. O título, o resumo e a
+  data ficam em uma placa de vidro fosco sobre a parte de baixo da capa. A primeira versão era uma lista com miniatura pequena.
 - Um filtro por texto, como hoje, e um filtro por categoria.
 - O tracker e a página dos drivers oficiais ficam no início, porque são as páginas que o leitor consulta mais de uma vez.
-- As nove demos ficam no fim, sem capa. Os dados delas ficam em `pages.yaml`.
+- As nove demos ficam no fim, com uma captura de tela no lugar da capa e o texto abaixo dela. Os dados delas ficam em `pages.yaml`.
 - Os textos longos das seções atuais saem do index. A explicação sobre Flash-Next base e Swift 1.5 fica em uma linha no topo da lista.
 - As âncoras antigas (`#flashnext`, `#dense`) deixam de existir. Nenhum link do repositório as usa; dois testes as
   usam (ver "Testes de campanhas fechadas").
