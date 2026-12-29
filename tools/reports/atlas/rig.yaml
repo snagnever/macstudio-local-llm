@@ -15,7 +15,7 @@ page:
     cards: Percentages, in the version that the card names. Each maker chooses its own agent, effort and task set, so a small difference between two columns is not evidence. No noise is stated in most cards. The Kvark column uses samples of 76 to 524 questions.
     market: 'Search by name, skill or model. The column on the right has the highest score that this survey read. It is not always the record: some boards block automated reading.'
   answer:
-    - '**Our standard test of quality works, for now.** The 100 hard LiveCodeBench problems separate the two drivers: Flash-Next Swift 1.5 (Q8 n-gram table, effort `xhigh`) solves 87 and 91 of 99, and Qwen4 base Q8 (effort `high`) solves 66. The difference is likely real (exact McNemar p = 0.0002). But the driver is near the ceiling, and the problems end in April 2025.'
+    - '**Our standard test of quality works, for now.** The 100 hard LiveCodeBench problems separate the two drivers: Flash-Next Swift 1.5 (Q8 n-gram table, effort `xhigh`) solves 88 and 92 of 100, and Qwen4 base Q8 (effort `high`) solves 67. The difference is likely real (exact McNemar p = 0.0002). But the driver is near the ceiling, and the problems end in April 2025.'
     - '**Tool calls have a new standard test: [tool-eval-bench](#rig-tool-eval), 112 scenarios in 8 to 15 minutes.** It replaces 20 repeated sessions that every driver passes. It shows a break after a change of model, quantization, engine or template. It does not show which good model is better: Flash-Next Swift 1.5 has 189 and 191 of 204 points in tool calls (effort `xhigh`), and Qwen4 base Q8 has 186 and 188 (effort `high`), within noise.'
     - '**Most tests that we used before are saturated, here and in the market.** HumanEval, MMLU, MATH, GPQA Diamond and the mixed LiveCodeBench sample no longer separate good local models.'
     - '**The makers moved to long agent tests.** In the 17 releases since 2026-08-29 that this survey read, Terminal-Bench is in the tables of 11 companies, AutomationBench of 9, Terminal-Bench Science and FrontierCode of 8, and DeepSWE of 7. No release quotes LiveCodeBench.'
@@ -31,24 +31,24 @@ page:
     - Our results come from `bench/` and `docs/`.
 tests:
   - id: lcb-hard
-    name: LiveCodeBench hard, 100 problems
+    name: LiveCodeBench hard, 100 problems (lcb-hard-100)
     state: standard
     used: since December 2026
-    line: The standard for every new model and quantization. The driver solves 87 and 91 of 99, and Qwen4 solves 66.
+    line: The standard for every new model and quantization. The driver solves 88 and 92 of 100, and Qwen4 solves 67.
     public:
       - livecodebench
     tests: Hard competition programming, one answer per problem, checked by tests.
-    variation: 100 of the 350 hard problems of release v6, in a fixed list of ids. One answer per problem, vendor sampling, a cap of 131,072 tokens, 12 s per test. The grader accepts every right output of 7 problems and skips 31 tests that a proof shows to be wrong. The interactive problem `abc355_e` stays out of the score.
+    variation: 100 of the 350 hard problems of release v6, in a fixed list of ids. One answer per problem, vendor sampling, a cap of 131,072 tokens, 12 s per test. The grader accepts every right output of 7 problems and skips the tests that a proof shows to be wrong. On 2026-12-29, `3531` replaced the interactive problem `abc355_e`, which the grader cannot judge.
     reason: 'It passes the five rules that were fixed before the run: ceiling and floor, separation, repetition, cost and grader.'
-    problems: 'The decision came after the results: the first grader rejected right answers in 9 problems, so the first verdict was "not used". The driver is near the ceiling of 90%. The problems end in April 2025, so a newer model can know them.'
-    room: {model: 'Flash-Next Swift 1.5, driver pack', pct: 89.9}
+    problems: 'The decision came after the results: the first grader rejected right answers in 9 problems, so the first verdict was "not used". The change of one problem came after the results too. The driver is near the ceiling of 90%. The problems end in April 2025, so a newer model can know them.'
+    room: {model: 'Flash-Next Swift 1.5, driver pack', pct: 90}
     sources:
       - docs/standard-benchmarks.md
       - bench/benchmark-standard-2026-12/results/summary.md
       - tools/local-llm-bench-m4-32gb/benchmarks/lcb-hard-100.json
     results:
-      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 87 and 91 of 99, date: 2026-12, source: bench/benchmark-standard-2026-12/results/summary.md, note: 'two rounds, corrected grader; 80 and 82 of 100 with the first grader'}
-      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.9.2, effort: high, score: 66 of 99, date: 2026-12, source: bench/benchmark-standard-2026-12/results/summary.md, note: 'corrected grader; 58 of 100 with the first grader. In round 1 only the driver solves 26 and only Qwen4 solves 5: exact McNemar p = 0.0002, likely real'}
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 88 and 92 of 100, date: 2026-12, source: bench/benchmark-standard-2026-12/results/summary.md, note: 'two rounds, corrected grader. 87 and 91 of 99 before the change of one problem; 80 and 82 of 100 with the first grader and the first list'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.9.2, effort: high, score: 67 of 100, date: 2026-12, source: bench/benchmark-standard-2026-12/results/summary.md, note: 'corrected grader. 66 of 99 before the change of one problem; 58 of 100 with the first grader and the first list. In round 1 only the driver solves 26 and only Qwen4 solves 5: exact McNemar p = 0.0002, likely real'}
   - id: tool-eval
     name: tool-eval-bench, 112 scenarios
     state: standard
@@ -361,18 +361,19 @@ tests:
     results:
       - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 1 of 3, date: 2026-12, source: bench/benchmark-standard-2026-12/results/summary.md, note: 'pilot, not enough data. All 3 tasks took 1.9 hours'}
   - id: lcb-extension
-    name: LiveCodeBench hard, 24 more very hard problems
+    name: LiveCodeBench hard, 25 more very hard problems (lcb-hard-extra-25)
     state: considered
     used: idea of December 2026
     line: For candidates at or above the driver, where the 100 problems have too little room.
     public:
       - livecodebench
     tests: The same as LiveCodeBench hard, only with problems that strong models fail.
-    variation: 24 new problems and the 16 of that level that are already in the list of 100, with a score of their own.
+    variation: 25 new problems from the same 350. The driver and the candidate compare on all 125, and the score of the 25 is beside it. The problems are not chosen.
     reason: The driver solves about 90% of the list of 100.
     problems: It is chosen from public results per problem, which end in August 2025.
     sources:
-      - bench/benchmark-standard-2026-12/plan.md
+      - docs/standard-benchmarks.md
+      - bench/backlog.yaml
   - id: mrcr-oolong
     name: MRCR with 8 needles and OOLONG-real
     state: considered
