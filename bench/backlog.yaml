@@ -152,3 +152,18 @@ ideas:
   - docs/standard-benchmarks.md
   - https://github.com/datacurve-ai/deep-swe
   notes: 'The pilot of benchmark-standard-2026-12 (2026-12-29) works on the rig: 3 tasks of the driver in 1.9 hours, 38 min per task with the image and the tests, 1 of 3 solved, no server problem. Estimate: 19 to 25 hours per arm for 30 to 40 tasks, 38 to 51 hours for two arms; 12 tasks fit in 8 hours. The time of Qwen4 is not measured. Start Splash with --max-memory 88G: the sum of the wired memory and the virtual machine of Docker was 128.1 of 137.4 GB. Decide before the run: the number of tasks, the rule for noise (a second round or more tasks) and the limit of 30 s per command of mini-swe-agent, which 11 of 604 commands passed because the amd64 images run in emulation. The scripts are in the closed campaign: a second campaign needs them in tools/. Pier 0.3.1 and the DeepSWE checkout stay in ~/.local/opt on the rig.'
+- id: tool-eval-portuguese-long-context
+  title: 'tool-eval-bench: scenarios in Portuguese and with a long context'
+  track: cross-model
+  topics:
+  - test-method
+  - long-context
+  created: '2026-12-29'
+  question: Do scenarios in Portuguese, or the same scenarios with a context that is already full, show tool-call failures that the standard round of tool-eval-bench does not show?
+  models:
+  - swift-1.5-flash-next
+  - qwen4-35b-a3b
+  references:
+  - docs/standard-benchmarks.md
+  - https://github.com/SeraphimSerapis/tool-eval-bench
+  notes: 'Two separate tests, each with its own score, never mixed with the 112 scenarios. Portuguese: the benchmark has translations for de, es, zh and ja only, and it accepts a pack of our own scenarios in YAML (--scenario-pack, with the common tools only). Long context: the option --context-fill-tokens fills the context before each scenario, and it is nearer to the daily use with agents. Measure the time with a few scenarios first, because it is not known if the prefix cache serves the filled part.'

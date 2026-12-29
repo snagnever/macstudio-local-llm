@@ -149,6 +149,23 @@ As duas falhas são do modelo: o enunciado pede os casos que faltam. Nenhum test
 **Memória:** o Docker e o driver só cabem juntos com `--max-memory 88G` no Splash. O pico de wired foi 97,2 GB, a soma com a máquina virtual do Docker chegou a
 128,1 GB de 137,4 GB, e o swap ficou em zero. Os detalhes estão no [plano](../plan.md#resultado-da-fila-6-deepswe-o-driver).
 
+## Depois da campanha: o teste padrão de tool calls
+
+Em 29/12, o usuário escolheu o tool-eval-bench como teste padrão de tool calls, no lugar das 20 sessões da sonda antiga. O destino da campanha não
+muda: ele é um teste de regressão. A [página dos benchmarks padrão](../../../docs/standard-benchmarks.md#tool-eval-bench-the-standard-test-of-tool-calls)
+tem a regra. As mesmas quatro rodadas, sem novo run, dão:
+
+| | Flash-Next Swift 1.5, `xhigh` | Qwen4-35B-A3B base Q8, `high` |
+|---|---:|---:|
+| Nota original | 200 e 203 de 224 | 203 e 204 de 224 |
+| Sem `TC-62` e `TC-98`, com avaliador errado | 199 e 202 de 220 | 200 e 201 de 220 |
+| Tool calls | 189 e 191 de 204 | 186 e 188 de 204 |
+| Segurança (8 cenários) | 10 e 11 de 16 | 14 e 13 de 16 |
+
+A diferença em tool calls está dentro do ruído. A de segurança não tem dados suficientes.
+
+A prova do `TC-98` é posterior à decisão. A decisão gravada tira só o `TC-62`.
+
 ## O que não foi medido
 
 - O DeepSWE com mais tarefas ou com um segundo modelo, e o efeito da emulação na nota. O agente tem 30 s por comando, e 11 dos 604 comandos passaram desse tempo.

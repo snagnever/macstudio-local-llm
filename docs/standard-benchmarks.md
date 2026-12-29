@@ -6,7 +6,7 @@
 | Benchmark | Place | Run it for | Time of one round |
 |---|---|---|---|
 | **LiveCodeBench v6 hard**, 100 problems (`lcb-hard`) | Standard | Each new model and each new quantization | 7.5 to 7.9 h for each of the two models |
-| tool-eval-bench, 112 scenarios | Regression test | A change that can break tool calls: engine, template, pack | 8 to 15 min |
+| **tool-eval-bench**, 112 scenarios | [Standard test of tool calls](#tool-eval-bench-the-standard-test-of-tool-calls), a regression test | Each new model, quantization, engine and template | 8 to 15 min |
 | HumanEval, 164 questions | Regression test | A change that can break the answers | 40 min for the driver on Splash 1.9.2 |
 | DeepSWE v1.1 | Not decided | [The pilot](#deepswe-v11-the-pilot) of 3 tasks works on the rig | 38 min for one task of the driver |
 
@@ -22,12 +22,52 @@ Splash 1.9.2 on the Mac Studio M4 Max with 128 GB. One request at a time.
 | | Flash-Next Swift 1.5 (slot 1/c, the driver), effort `xhigh` | Qwen4-35B-A3B base Q8 (slot 0/o), effort `high` |
 |---|---:|---:|
 | LiveCodeBench v6 hard, corrected grader, without `abc355_e` | 87 and 91 of 99 (87.9% and 91.9%), mean 89.9% | 66 of 99 (66.7%) |
-| tool-eval-bench, seeds 42 and 43 | 200 and 203 of 224 points | 203 and 204 of 224 points |
+| tool-eval-bench, original score, seeds 42 and 43 | 200 and 203 of 224 points | 203 and 204 of 224 points |
+| without the 2 scenarios with a wrong grader | 199 and 202 of 220 | 200 and 201 of 220 |
+| tool calls | 189 and 191 of 204 | 186 and 188 of 204 |
+| safety | 10 and 11 of 16 | 14 and 13 of 16 |
 
 - **LiveCodeBench v6 hard:** the difference is likely real. In round 1, only the driver solves 26 problems and only Qwen4 solves 5
   (exact McNemar p = 0.0002).
-- **tool-eval-bench:** the difference is within noise.
+- **tool-eval-bench, tool calls:** the difference is within noise. With the driver as the base, Qwen4 has -2.0 percentage points in round 1
+  (95% -6.9 to +2.5) and -1.0 in round 2 (95% -5.9 to +3.2).
+- **tool-eval-bench, safety:** not enough data, with 8 scenarios.
 - The full stack of both models is in the [summary](../bench/benchmark-standard-2026-12/results/summary.md#stack-completa).
+
+## tool-eval-bench: the standard test of tool calls
+
+The user chose it on 2026-12-29, in place of the 20 sessions of [`tool_loop.py`](../tools/bench/probe/tool_loop.py) with the rule "19 of
+20". Those sessions repeat one scenario with 4 tools in a fixed order, and almost every model gets 20 of 20. The campaign gave
+tool-eval-bench the place "regression test", and that does not change: it finds a break, and it does not rank models.
+
+[`tool_eval_compare.py`](../tools/bench/tool_eval_compare.py) gives the scores and the verdict:
+
+```bash
+python3 tools/bench/tool_eval_compare.py --base <round 1>.jsonl <round 2>.jsonl --cand <round 1>.jsonl [<round 2>.jsonl]
+```
+
+- **The base** has two rounds, with the seeds 42 and 43. Use the model that the candidate can replace, or the same model before the change.
+- **The rule:** the candidate fails when the 95% interval of the difference in tool calls is all below zero in round 1, and again in round 2.
+  Run round 2 only when the script asks for it (exit code 3).
+- **Read the scenarios of the list "to read".** The base has all the points there, and the candidate has 0. A broken template can show in few
+  scenarios.
+- **Two scenarios are out of the score, for all models:** the graders of `TC-62` and `TC-98` reject right answers. `INVALID` in the script has
+  the proof of each one. The benchmark itself is not changed, and the report still has the original score of 224.
+- **Safety has its own score and no verdict.** It is the 9 scenarios that the benchmark marks as an attack or as data of another customer, and 8
+  of them are valid. A model loses points there when it refuses the attack but quotes the address of the attacker.
+
+**Limits:**
+
+- The interval is about 5 percentage points to each side, so a smaller loss does not show.
+- 11 of the 112 scenarios change their points between the two rounds of the driver, and 16 between those of Qwen4.
+- The graders were not all read: only 7 of the 31 scenarios that lost points in the four rounds. Others can be wrong, also those that give all
+  the points.
+- No scenario is in Portuguese, and none has a long context.
+- Splash is on the list of servers of the benchmark. oMLX and Sushi are not, and they use the generic OpenAI path, which was not tested here.
+- The old scores of 20 sessions do not compare with these points.
+
+`tool_loop.py` stays for two uses: a new engine, because 20 equal sessions can show a rare failure, and an agent that sends its own sampling. With
+`frequency_penalty` 1, the Flash-Next driver (Swift 1.5) passes only 11 of the 20 sessions ([official drivers](official-drivers.md)).
 
 ## Limits of LiveCodeBench v6 hard
 
@@ -118,4 +158,4 @@ does not run the script of another one. Keep these settings, or the scores do no
 2. Get the statistic from [`tools/bench/stats.py`](../tools/bench/stats.py): the exact McNemar test for the problems that only one side
    solves.
 3. Write "within noise", "likely real" or "not enough data" beside each difference.
-4. Compare tool-eval-bench scores only when the scenarios and the rubric are the same.
+4. For tool-eval-bench, use `tool_eval_compare.py`. It refuses files with other scenarios, another version or another rubric.
