@@ -91,12 +91,15 @@ def test_the_result(page):
     assert "Thinking effort: Qwen4 base MLX oQ4e xhigh, Qwen4 base Q8 high." in found["packs"]
     # Each model has its color. The names of a result in words that are not models get the colors in their own order.
     assert so_far["colors"] == ["--side:var(--side-1)", "--side:var(--side-2)"] and found["end"]["colors"] == so_far["colors"] * 2
+    # The label is dark only for a real difference, a test that waits has none, and only a finished campaign has the frame.
+    assert so_far["labels"] == ["reads tag real", "reads"] and not so_far["final"]
+    assert found["end"]["labels"] == ["reads tag", "reads tag real"] and found["end"]["final"]
     end = found["end"]
     assert end["bars"] == ["width:50%", "width:100%", "width:100%", "width:80%"]
     # The answer is at the top of the page. The parts have the same order as in a campaign that runs: only the name of the first one changes.
     assert end["answer"] == "Yes." and end["order"][0] == "Last test" and end["order"][1:] == so_far["order"][1:]
     assert end["order"].index("Phases") < end["order"].index("Result")
-    assert end["text"].startswith("ResultHumanEval") and end["text"].endswith("4 sEffort high.")
+    assert end["text"].startswith("Final ResultHumanEval") and end["text"].endswith("4 sEffort high.")
     assert found["brief"] == "Mac, Splash 1.8.2 and 1.9.2, 1 model"
     for words in ("How Splash works", "Models and Weights", "41.8 GB on Splash 1.8.2", "The original weights", "the catalog of this project"):
         assert words in found["tech"], words

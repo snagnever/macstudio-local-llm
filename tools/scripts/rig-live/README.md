@@ -27,7 +27,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   technical details and the other campaigns. The last three are closed until a click opens them. The order is the same in every campaign, also in a
   finished one. There, the answer of `plain_result` is one sentence above the live part, and its bars are in "Result".
 - **"Result so far"** compares the models that answered the same questions, with a bar for each one, and says if the difference can come from
-  chance. See [How the result is calculated](#how-the-result-is-calculated).
+  chance. That is a label: dark for "Likely a real difference", gray for the others. When the campaign ends, the title is "Final Result" and the part has
+  a frame. See [How the result is calculated](#how-the-result-is-calculated).
 - **"Tokens and Average Speed"** has a line for each model in each quality test: the tokens for each question, with the part of the thinking and the part
   of the answer, the average speed, the time and the totals. See [How the tokens and the speed are calculated](#how-the-tokens-and-the-speed-are-calculated).
 - **"Technical Details"** has the computer, the engine and how it works, and a table with the weights of each model.
