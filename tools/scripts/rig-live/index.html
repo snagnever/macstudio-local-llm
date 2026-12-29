@@ -1148,7 +1148,7 @@ function drawResult() {
   for (const s of compared.flatMap(x => x.sides)) if (!models.get(s.model)?.effort) models.set(s.model, s);
   const efforts = [...models.values()].map(s => [sideName(c, s), s.effort ?? packOf(c, s.model)?.effort ?? 'not recorded']);
   const engines = (c.technical?.engines ?? []).map(versionsOf).join(', ');
-  box.replaceChildren(el('h2', {}, c.closed ? 'Result' : 'Result so far', c.closed ? null : el('span', {}, `Partial: ${done} of ${phases.length} phases done`)),
+  box.replaceChildren(el('h2', {}, c.closed ? 'Result' : 'Result so far', c.closed ? null : el('span', {}, done < phases.length ? `Partial: ${done} of ${phases.length} phases done` : 'Partial: more tests can come')),
     el('div', {class: 'compare'}, ...boxes, ...waits), el('p', {class: 'foot'}, `Thinking effort: ${efforts.map(x => x.join(' ')).join(', ')}.${engines ? ` Engine: ${engines}.` : ''}`));
 }
 
