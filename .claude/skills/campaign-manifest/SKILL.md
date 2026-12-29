@@ -228,6 +228,8 @@ Close a campaign when its last run ends (AGENTS.md, "Campaign lifecycle"). `camp
 3. Fill `links`: `plans`, `summary` (usually `results/summary.md`), `reports` and `prs`.
 4. Write the open items and the cancelled stages in `notes`.
 5. Run the generator and correct what it reports.
+6. When the campaign ran on the rig, run `rig save <id>` and check that it says how many steps are saved. The recordings of the live page then
+   stay after the worktree is gone ([what the copy has](../../../tools/bench/README.md#the-recordings)). Do this before you remove the worktree.
 
 For a dropped campaign, use `close <id> --abandoned` and write the reason in `--verdict`.
 

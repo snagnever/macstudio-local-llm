@@ -349,18 +349,29 @@ class Registry:
         self.known: dict[tuple, tuple[float, bool]] = {}
 
     def load(self) -> list[tuple[Path, dict]]:
-        """(folder of the campaign, index), the last written first."""
+        """(folder of the campaign, index), the last written first. The folder is the copy of bench/recordings.py when the worktree is gone."""
         found, cache = [], {}
-        for pointer in sorted(state.registry().glob("*.json")):
-            try:
-                path = Path(self.read(pointer, cache)["state"])
-                document = self.read(path, cache)
-            except (OSError, KeyError, TypeError):
-                continue
-            if state.valid(document):
-                found.append((path.parent.parent, document))
+        names = {path.stem for path in state.registry().glob("*.json")} | {path.name for path in state.recordings().glob("[!.]*")}
+        for name in sorted(names):
+            one = self.worktree(name, cache) or self.index(state.recordings() / name / "logs/state.json", cache)
+            if one:
+                found.append(one)
         self.cache = cache
         return sorted(found, key=lambda one: -(one[1].get("updated") or 0))
+
+    def worktree(self, name: str, cache: dict) -> Optional[tuple[Path, dict]]:
+        """The campaign in the last worktree that ran it, or None when the worktree is gone."""
+        try:
+            return self.index(Path(self.read(state.registry() / f"{name}.json", cache)["state"]), cache)
+        except (OSError, KeyError, TypeError):
+            return None
+
+    def index(self, path: Path, cache: dict) -> Optional[tuple[Path, dict]]:
+        try:
+            document = self.read(path, cache)
+        except OSError:
+            return None
+        return (path.parent.parent, document) if state.valid(document) else None
 
     def read(self, path: Path, cache: dict) -> object:
         info = path.stat()
@@ -473,8 +484,9 @@ def manifest(folder: Path) -> dict:
 
 
 def open_now(folder: Path, live: bool) -> bool:
-    """The campaign is not finished: it can have no process between two queues."""
-    return live or manifest(folder).get("status") == "running"
+    """The campaign is not finished: it can have no process between two queues. A copy has the manifest of its last step, and nobody
+    updates it."""
+    return live or (manifest(folder).get("status") == "running" and folder.parent != state.recordings())
 
 
 def entry(document: dict, live: bool, folder: Path) -> dict:

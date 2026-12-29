@@ -13,6 +13,7 @@ import pytest
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(TOOLS / "scripts/rig-live"), str(TOOLS / "bench"), str(Path(__file__).parent)]
 import reader  # noqa: E402
+import recordings  # noqa: E402
 from rig_live_campaign import FILES, Campaign, lines  # noqa: E402
 
 SAMPLES, RECORDS = lines("status.jsonl"), lines("records.jsonl")
@@ -634,3 +635,51 @@ def test_a_row_that_is_not_right_changes_nothing(campaign, row):
         f.write(json.dumps({"t": time.time(), "question": None, **row}) + "\n")
     live = reader.View().snapshot()["step"]["live"]
     assert live["question"] == 1 and live["thinking"] == "one" and live["read"] is None
+
+
+# The copy of a campaign (tools/bench/recordings.py)
+
+def saved(campaign):
+    """The campaign ended and has a copy, and then its worktree is removed."""
+    campaign.step().real()
+    campaign.state.end_step("b1", 0)
+    campaign.state.end_runner("done")
+    assert recordings.save(campaign.dir) == 1
+
+
+def test_a_recording_plays_after_its_worktree_is_gone(campaign):
+    saved(campaign)
+    before = reader.replay("alpha", "b1")
+    shutil.rmtree(campaign.dir)
+    after = reader.replay("alpha", "b1")
+    assert after["step"] == before["step"] and after["step"]["requests"] and after["campaign"]["title"] == before["campaign"]["title"]
+    assert [s["id"] for one in reader.steps() for s in one["steps"]] == ["b1"]
+
+
+def test_the_worktree_is_read_while_it_exists(campaign):
+    saved(campaign)
+    ((folder, _),) = reader.Registry().load()
+    assert folder == campaign.dir.resolve()
+
+
+def test_a_copy_plays_without_its_line_in_the_registry(campaign):
+    saved(campaign)
+    shutil.rmtree(campaign.dir)
+    shutil.rmtree(reader.state.registry())
+    assert reader.replay("alpha", "b1")["step"]["id"] == "b1"
+
+
+def test_a_copy_with_an_old_manifest_is_not_a_campaign_that_runs(campaign):
+    (campaign.dir / "campaign.yaml").write_text("title: A\nstatus: running\n")
+    saved(campaign)
+    assert reader.replay("alpha", "b1")["campaign"]["running"]
+    shutil.rmtree(campaign.dir)
+    now = reader.replay("alpha", "b1")
+    assert not now["campaign"]["running"] and not now["campaigns"][0]["running"]
+
+
+def test_a_campaign_with_no_worktree_and_no_copy_is_not_shown(campaign):
+    saved(campaign)
+    shutil.rmtree(campaign.dir)
+    shutil.rmtree(reader.state.recordings())
+    assert reader.Registry().load() == [] and reader.replay("alpha", "b1") is None

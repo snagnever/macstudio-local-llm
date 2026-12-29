@@ -8,6 +8,7 @@ Checks again before each deletion, and refuses the code when one fails:
   * the code is A or M (never N), the path still exists, and it is under ~/.cache, ~/.local/share, ~/.local/opt,
     ~/.lmstudio or ~/.ollama (Docker Desktop data is never deleted here); an engine cache must instead be a run's
     cache folder (bench/<campaign>/logs/{omlx,mtplx}/<run>/) or a default engine cache in the home, and not live;
+    a recording must be of a campaign that does not run and does not hold the rig;
   * the path is not in the keep file, not an official driver (rig-drivers/manifest.tsv), and no running process
     or open file uses it now.
 A Hugging Face model in the shared layout also loses the hub/blobs files that only it uses, with their .refs and
@@ -43,6 +44,10 @@ def check(c: dict, home: str, keep: list, cmds: list, opened: set) -> str:
             if why:
                 return "%s (%s)" % (why, p)
         return "" if any(os.path.isdir(p) for p in c["paths"]) else "already gone"
+    if c["kind"] == "recording":
+        if os.path.dirname(os.path.realpath(c["path"])) != os.path.join(os.path.realpath(home), rdc.RECORDINGS):
+            return "not the recording of a campaign: " + c["path"]
+        return rdc.recording_hold(c["path"], home, keep, cmds, opened) if os.path.isdir(c["path"]) else "already gone"
     roots = [os.path.join(os.path.realpath(home), r) + "/" for r in rdc.DELETE_ROOTS]
     for p in [c["path"]] + c["paths"]:
         if not any(os.path.realpath(p).startswith(r) for r in roots):
