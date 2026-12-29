@@ -217,6 +217,11 @@ def long_date(date: str) -> str:
     return f"{day.day} {day:%B} {day.year}"
 
 
+def when(p: dict) -> str:
+    """The date below the title. A page that a build writes changes with its data, so its first date says nothing."""
+    return "Updated with every change" if p.get("built_by") else long_date(p["date"])
+
+
 def full_top(p: dict, parts: list[tuple[str, str]]) -> str:
     """The site bar, the cover, the title on its plate and the contents. It opens .pg-body, which page-end closes."""
     contents = ""
@@ -228,7 +233,7 @@ def full_top(p: dict, parts: list[tuple[str, str]]) -> str:
     return (site_bar(THEME_BUTTON)
             + f'\n<div class="pg-cover" aria-hidden="true">{covers.svg(p["category"], p["composition"], p["seed"], "inline")}</div>'
             + f'\n<div class="pg-wrap pg-head"><div class="pg-plate"><h1>{unbroken(p["headline"])}</h1>'
-            + f'<p class="pg-meta">{long_date(p["date"])}, {CATEGORIES[p["category"]]}</p></div></div>'
+            + f'<p class="pg-meta">{when(p)}, {CATEGORIES[p["category"]]}</p></div></div>'
             + f'\n<div class="pg-wrap pg-body{" has-toc" if contents else ""}">{contents}')
 
 
@@ -266,7 +271,7 @@ def row(name: str, p: dict) -> str:
     """One page in the index. href is the last attribute: the tests of older campaigns look for href="x.html">."""
     label = "<em>historical</em>" if p.get("historical") else ""
     return (f'<a class="row" data-cat="{p["category"]}" href="{name}"><img src="{cover_path(name)}" alt="" loading="lazy" width="1200" height="630">'
-            f'<span><b>{esc(p["title"])}</b> <i>{esc(p["summary"])}</i> <small>{long_date(p["date"])}, {CATEGORIES[p["category"]]}{label}</small></span></a>')
+            f'<span><b>{esc(p["title"])}</b> <i>{esc(p["summary"])}</i> <small>{when(p)}, {CATEGORIES[p["category"]]}{label}</small></span></a>')
 
 
 def index_html(data: dict) -> str:

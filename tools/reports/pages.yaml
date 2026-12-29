@@ -184,7 +184,8 @@ pages:
      title: "Official drivers of the rig",
      summary: "Which weights run in each slot, with the quantization, the engine, the size, the speed and the quality scores."}
   campaigns.html:
-    {frame: bar, category: reference, composition: 3, seed: tracker, date: 2026-12-09, pinned: true, built_by: tools/campaigns/build.py,
+    {frame: full, toc: false, category: reference, composition: 3, seed: tracker, date: 2026-12-09, pinned: true, built_by: tools/campaigns/build.py,
+     headline: "Benchmark campaigns",
      title: "Campaign tracker",
      summary: "Every benchmark campaign with its status, its verdict and its links, as a table, a board and a timeline."}
   benchmark-atlas.html:
