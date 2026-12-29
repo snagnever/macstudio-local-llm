@@ -32,7 +32,7 @@ const history = {replaceState: (_, __, hash) => { location.hash = hash; }, pushS
 const kept = {phases: 'scroll'}, localStorage = {getItem: key => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; }};  // the view with everything about each phase
 const env = {window: {}, localStorage, document, location, history, EventSource, fetch, performance: {now: () => now}, setTimeout: setTimeout_, clearTimeout: clearTimeout_,
   setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: () => ({matches: false, addEventListener() {}}),
-  getComputedStyle: () => ({getPropertyValue: () => ''}), devicePixelRatio: 1, innerWidth: 1000, scrollTo() {},
+  getComputedStyle: () => ({getPropertyValue: name => name}), devicePixelRatio: 1, innerWidth: 1000, scrollTo() {},
   addEventListener: (kind, f) => { listeners[kind] = f; }};
 if (scenario.startsWith('first_view')) ({first_view_none: () => { delete kept.phases; }, first_view_old: () => { kept.phases = 'gone'; }, first_view_closed: () => { localStorage.getItem = localStorage.setItem = () => { throw new Error('denied'); }; }})[scenario]();
 const {clock, store, draw} = new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw};`)(...Object.values(env));
@@ -70,9 +70,11 @@ function speaking(fields = {}) {
 }
 const more = text => sources.at(-1).send('update', {step: {fields: {}, add: {}, requests: [], text}});
 const answerAsked = (text = 'Is 4 odd?') => asked.filter(a => a.url.startsWith('/api/question')).at(-1).answer({question: 4, text, answer: null});
-/* The three stages of the live text: the sign, the word and the number. */
+/* The three stages of the live text: the state (on, done, later or bad), the word and the number. Their marks are the ones of the drawing. */
 const signOf = node => node.children[0]?.class ?? '';
-const stages = () => ($('talk-hold').earlier ?? []).filter(s => !s.hidden).map(({children: [mark, word, count]}) => [signOf(mark), word.textContent, count.textContent]);
+const stages = () => ($('talk-hold').earlier ?? []).filter(s => !s.hidden).map(({class: kind, children: [, word, count]}) => [kind || 'done', word.textContent, count.textContent]);
+const marks = () => $('talk-hold').earlier.map(({children: [mark]}) => signOf(mark));
+const scale = () => $('scale').hidden ? null : $('scale').textContent;
 const lane = i => { const [mark, word, reads, out] = $('lanes').children[i].children[0].children; return [signOf(mark), word.textContent, reads.textContent, out.textContent]; };
 const key = () => ['square', 'ring', 'dot'].map(id => $(id).textContent);
 /* What one picture draws: the squares (an empty one and the read part), the open dots and the full ones. */
@@ -81,6 +83,13 @@ function drawing() {
   Object.assign(pen, {fillRect: () => { n.squares++; }, stroke: () => { n.open++; }, fill: () => { n.full++; }});
   draw(true);
   return n;
+}
+/* The colors of the open dots and the full ones that do not move. */
+function colorsOf() {
+  const colors = {open: new Set(), full: new Set()}, plain = value => value.startsWith('--');
+  Object.assign(pen, {fillRect: () => {}, stroke: () => { colors.open.add(pen.style.strokeStyle); }, fill: () => { colors.full.add(pen.style.fillStyle); }});
+  draw(true);
+  return Object.fromEntries(Object.entries(colors).map(([kind, all]) => [kind, [[...all].filter(plain), [...new Set([...all].filter(c => !plain(c)).flatMap(c => c.match(/--[a-z-]+/g)))].sort()]]));
 }
 const said = () => ({hidden: $('talk').hidden, state: $('talk-state').textContent, stages: stages(), class: $('talk').class, start: $('talk-start').textContent, question: $('talk-question').children.map(html).join(''),
   thinking: $('talk-thinking').textContent, answer: $('talk-answer').children.map(html).join(''), reply: $('talk-reply').hidden, title: $('say').textContent, work: $('work').hidden, engine: $('engine').hidden});
@@ -278,7 +287,7 @@ const SCENARIOS = {
     sources[0].send('snapshot', {...test, now: last + 60}); await run(1); answerAsked(); await run(1);
     const now = drawing();
     $('talk-hold').onclick(); await run(.5); const held = drawing(); $('talk-hold').onclick(); await run(.5);
-    return shown({...said(), name: $('talk-name').textContent, when: $('when').hidden, now, held, key: key(), rings: !$('thought').hidden, lanes: $('lanes').children.filter(n => !n.hidden).length});
+    return shown({...said(), name: $('talk-name').textContent, when: $('when').hidden, now, held, scale: scale(), key: !$('key').hidden, marks: marks(), colors: colorsOf(), lanes: $('lanes').children.filter(n => !n.hidden).length});
   },
   async the_median_of_a_test() {  // the answers of the test have 900 tokens, and the request of now wrote 2,700
     const test = quality(), last = Math.max(...test.step.speed.map(p => p[0]));
@@ -289,9 +298,9 @@ const SCENARIOS = {
     const seen = marks(), out = [0, 1].map(i => lane(i)[3]);
     Object.assign(store.data.step, {live: speaking({thinking: 'one', chars: [3, 0]}).step.live}); store.data.step.live.started = last - 41; store.data.step.requests.shift();
     store.revision++; await run(1);
-    const talks = marks()[0];
+    const talks = [marks()[0], scale()];
     store.data.step.records.splice(2); store.revision++; draw(true);
-    return shown({seen, out, talks, few: marks()[0]});
+    return shown({seen, out, talks, few: scale()});
   },
   async the_scale_of_the_dots() {  // an earlier answer had 200,000 tokens, and the answers of the test have 900
     const test = quality(), last = Math.max(...test.step.speed.map(p => p[0]));
@@ -392,6 +401,16 @@ const SCENARIOS = {
     sources[0].send('snapshot', test); await run(.5); answerAsked(); await run(2);
     return shown({...said(), now: drawing(), key: key()});
   },
+  async the_text_is_before_the_engine() {  // the samples of the engine come later than the text: it says 0 of 640 tokens, and the model thinks already
+    const test = speaking({read: [0, 640, 128]}), last = Math.max(...test.step.speed.map(p => p[0])), out = {};
+    test.step.requests = []; test.step.live.started = last - 3;
+    sources[0].send('snapshot', {...test, now: last + 1}); await run(.5); answerAsked(); await run(1); out.before = [drawing().squares, scale()];
+    more({thinking: 'one', chars: [3, 0]}); await run(3); out.thinks = [stages(), {...drawing()}, scale()];
+    // Now the list has the request, but the time of the drawing is before its first token.
+    store.data.step.requests = [{id: 999, lane: 0, prompt: 640, cached: 128, start: last + 60, end: null, phases: [[last + 60, 'read']], points: [[last + 60, 0, 0], [last + 65, 640, 40]]}];
+    store.data.step.live.started = last + 60; store.revision++; await run(1); out.listed = drawing();
+    return shown(out);
+  },
   async expand_and_pause() {
     sources[0].send('snapshot', speaking({thinking: 'one', chars: [3, 0]})); await run(.5); answerAsked(); await run(2);
     const look = () => [$('talk').class, $('talk-open')['aria-expanded'], $('talk-more').textContent, $('talk-hold').textContent], out = [look()];
@@ -409,7 +428,7 @@ const SCENARIOS = {
     const request = (lane, phase, done, written, more) => ({id: lane, lane, prompt: 9000, cached: 0, start: last - 40, end: null, phases: [[last - 40, phase]], points: [[last - 40, done, written]], ...more});
     test.step.requests = [request(0, 'read', 4500, 0), request(1, 'write', 9000, 1200, {cached: 8000}), request(2, 'wait', 0, 0), request(3, 'write', 9000, 55, {end: last - 9})];
     sources[0].send('snapshot', test); await run(20); draw(true);
-    return shown({lanes: [0, 1, 2, 3].map(lane), now: drawing(), key: key(), cached: !$('reused').hidden});
+    return shown({lanes: [0, 1, 2, 3].map(lane), now: drawing(), key: key(), listed: !$('key').hidden, scale: scale(), cached: !$('reused').hidden});
   },
   async no_answer_and_scenarios() {
     const test = quality(); Object.assign(test.step.records.filter(r => r.kind === 'question')[1], {empty: true});

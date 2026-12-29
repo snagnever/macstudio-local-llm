@@ -22,11 +22,20 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **The band at the top** stays on the screen and has the short name of the campaign (`short_title` in `campaign.yaml`). It is blue for "Live"
   and dark for "Recording of <date>". When nothing runs, or the data stops, it is plain. "Go to live" shows only when a campaign runs.
 - **The colors:** steel blue is the live step and a right answer. Graphite (almost white in the dark theme) is a wrong answer in the bar of a phase.
-  Green is a phase that ended with no error. Red is a phase or a step that failed, and a wrong answer in the list of the questions. Orange is only
-  what the model writes now.
-- **The phases** are in the order of the queue, with their number: the title says how many are done. A phase has a sign, its name, a bar and its results in
-  words, and each view shows a part of them. The bar is the same with one step or with more: it is the sum of the steps. A step with no phase is an item of its own, and
-  the title says "Steps" when the campaign has no phases. The title of an item has its state and its numbers in words.
+  Green is a phase that ended with no error. Red is a phase or a step that failed, and a wrong answer in the list of the questions. The three
+  stages of a request have their own mark and color:
+
+  | Stage | Mark | Color | Also in this color |
+  |---|---|---|---|
+  | Read | square | blue | the mark on the question, and the chart "Reading speed" |
+  | Thinking | open dot | teal | the new words of the thinking |
+  | Answer | full dot | orange | the new words of the answer, and the chart "Writing speed", which measures the thinking and the answer together |
+
+  The shape is different too, because some people do not see the difference between blue and teal.
+- **The phases** are in the order of the queue, with their number: the title says how many are done. A phase has a sign, its name, a bar and its
+  results in words, and each view shows a part of them. The bar is the same with one step or with more: it is the sum of the steps. A step with no
+  phase is an item of its own, and the title says "Steps" when the campaign has no phases. The title of an item has its state and its numbers in
+  words.
 
   | Sign of the phase | Meaning |
   |---|---|
@@ -40,8 +49,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   has no answer when its request failed, or when the model reached the token limit before the first text of the answer. When the test ended, the
   questions that it did not reach count there too. A gray part has no grade, or no result yet: tool-eval-bench writes its results only at its end.
   A slow light goes over the empty part of the live bar. It is the only movement in a phase.
-- **"62% done"**, above the bar of the live phase, is always visible, but not in the view "Cards". It counts the questions of all the steps of the phase, also of the steps that
-  did not start. A phase with no quality test counts its steps. When the live step does not say how far it is, the label has its time.
+- **"62% done"**, above the bar of the live phase, is always visible, but not in the view "Cards". It counts the questions of all the steps of the
+  phase, also of the steps that did not start. A phase with no quality test counts its steps. When the live step does not say how far it is, the label has its time.
 - **A phase with measurements** has their number, and says how many failed. "1 step failed" is about the steps of a phase.
 - **Six views of the phases.** The list "View" at the right of the title changes the view, and the browser keeps the choice. The numbers and the
   clicks are the same in all of them. The signs are the same too, but "Cards" draws them thin and without green or red.
@@ -68,6 +77,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   15 s, so the phases show when the live step ends or another one starts.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
   samples stop, the movement stops, and the page says for how long.
+  The live text comes earlier than the samples. The squares of its question go with the text, so they are full when the thinking starts. The dots and
+  their numbers wait for the samples, so they start some seconds after the text.
 - **What is new comes from below,** fast at first, and stops slowly (0.56 s, the curve of the digits of OpenCode). `motion.js` has the curve and the times:
   - A square of the prompt turns blue when the model has read all of it: four frames of a film go through it, and the last one is blue. A light goes
     around the square that it reads now.
@@ -81,17 +92,18 @@ opened there shows a warning and does not animate, but the browser still draws i
   its result, tokens and time. For a coding problem the list has the name and the level of the problem. Open a question to read it,
   the answer and the grade. The test does not save the thinking.
 - **Live text:** when the campaign asks for it (`with_server.py --live-text`), the page shows the question of now, the thinking and
-  the answer while the model writes them, about 2 s late. One line has the three stages with their tokens: Read, Thinking and Answer. An
-  engine with no progress for each request gives characters in place of tokens. At first, only the last three lines of the text show.
+  the answer while the model writes them, about 2 s late. One line has the three stages with their tokens: Read, Thinking and Answer.
+  Each stage has the mark that it draws, so this line is the legend too. A ring beats around the mark of the stage of now, and a pale mark is a
+  stage that did not start. An engine with no progress for each request gives characters in place of tokens. At first, only the last three lines of the text show.
   - A click on the line of the question expands it: the question is beside the text, and "Show all of the question" opens a long one.
   - "Pause to read" stops the text and the drawing, and opens all of the text. It works with the text expanded or not. "Follow again" goes back
     to now. The button shows with the pointer or the keyboard focus, and always on a touch screen.
-  - The part of the question that the model has read gets a blue mark. New words come in one after the other: they appear slowly in orange and
-    then get the color of the text.
+  - The part of the question that the model has read gets a blue mark. New words come in one after the other: they appear slowly in the color of
+    their stage and then get the color of the text.
   - A page that opens in the middle of a question gets the last 20,000 characters. A recording has no live text.
 - **The squares and the dots** are the tokens of a request. A blue square is a part of the prompt that the model has read, a pale one came from
-  the cache, and a gray one is not read yet. A dot is what the model writes: open for the thinking, full for the answer. Below the drawing, the
-  page says how many tokens one square and one dot are: 64 to 1,024 for a square and 1 to 5,000 for a dot. The largest prompt of the step gives the size of a square. The
+  the cache, and a gray one is not read yet. A dot is what the model writes: open for the thinking, full for the answer. Below the drawing,
+  one sentence says how many tokens one square and one dot are: 64 to 1,024 for a square and 1 to 5,000 for a dot. The largest prompt of the step gives the size of a square. The
   thinking has its own dots only when the page had the live text of the request. With the live text, the drawing is only of the question of now.
   The dots fill a strip of a fixed height from the left. In a recording, it has room for the longest answer of the
   step. Live, it has room for the median answer, so an answer of the usual length fills most of it. When the live answer is longer, a

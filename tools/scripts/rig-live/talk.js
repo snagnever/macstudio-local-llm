@@ -7,7 +7,7 @@ const talk = (() => {
   const ENTER_S = 1.1;     // the time that the new text of one update takes to come in
   const READ_S = .8;       // the shortest time to read a question on the screen
   const WINDOW = 6000;     // characters of the thinking in the page while it moves. A pause shows all of them
-  const HEAT = [.03, .07, .12, .18, .25, .33, .42, .52, .63, .75];  // s: a new word comes out of the background in orange, and has its color after the last time
+  const HEAT = [.03, .07, .12, .18, .25, .33, .42, .52, .63, .75];  // s: a new word comes out of the background in the color of its stage, and has its color after the last time
   const PARTS = ['thinking', 'answer'], BOXES = ['talk-question', 'talk-thinking', 'talk-answer'];
   const STATE = {read: 'Reading the question', think: 'Thinking', write: 'Writing the answer', done: 'Finished', failed: 'The answer did not come'};
   let one = null, held = null, drawn = null;  // the question of now, the copy that a person reads, and the one on the screen
@@ -83,13 +83,13 @@ const talk = (() => {
     motion.follow(box, Math.max(0, box.scrollTop + at - box.clientHeight * .7));  // a long question moves with the reading
   }
   let dyed = false;
-  function dye() {  // one color for each age: first it gets less transparent, and then the orange goes away
+  function dye() {  // one color for each age: first it gets less transparent, and then the color of its stage goes away
     if (dyed) return;
     dyed = true;
     const soft = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
     document.head.append(el('style', {}, HEAT.map((end, i) => {
       const age = (end + (HEAT[i - 1] ?? 0)) / 2, there = 100 * (1 - (1 - Math.min(1, age / .2)) ** 2), hot = 100 * (1 - soft((age - .12) / .6));
-      return `::highlight(heat-${i + 1}){color:color-mix(in srgb,color-mix(in srgb,var(--write) ${hot.toFixed()}%,var(--cool,var(--ink-2))) ${there.toFixed()}%,transparent)}`;
+      return `::highlight(heat-${i + 1}){color:color-mix(in srgb,color-mix(in srgb,var(--new,var(--write)) ${hot.toFixed()}%,var(--cool,var(--ink-2))) ${there.toFixed()}%,transparent)}`;
     }).join('\n')));
   }
   const place = (nodes, back) => {  // the point that has `back` characters after it
@@ -139,7 +139,8 @@ const talk = (() => {
     if (window.CSS?.highlights) paintNew(o, now);
   }
 
-  /* The three stages: it reads the question, thinks and answers. The numbers are tokens; an engine with no progress gives only characters. */
+  /* The three stages: it reads the question, thinks and answers. Each one has the mark of its tokens in the drawing, so the stages are
+     the legend too. The numbers are tokens; an engine with no progress gives only characters. */
   function drawStages(o, at) {
     const {live, seen} = o, [, total] = live.read ?? [0, 0];
     stages ??= ['read', 'think', 'answer'].map(() => {
@@ -151,9 +152,9 @@ const talk = (() => {
     const size = i => o.tokens ? o.tokens[i] >= 1 ? `${fmt(Math.floor(o.tokens[i]))} tokens` : ''
       : !store.data.step.engine && seen[PARTS[i]] >= 1 ? `${fmt(live.chars[i] - live[PARTS[i]].length + Math.floor(seen[PARTS[i]]))} characters` : '';
     const over = ['done', 'failed'].includes(at), looks = [
-      at === 'read' ? ['on', 'light', 'Reading', total ? `${fmt(total * seen.read)} of ${fmt(total)} tokens` : ''] : ['', 'right', 'Read', total ? `${fmt(total)} tokens` : ''],
-      at === 'read' ? ['later', 'wait', 'Think', ''] : at === 'think' ? ['on', 'light', 'Thinking', size(0)] : ['', 'right', 'Thought', size(0)],
-      at === 'write' ? ['on', 'light', 'Answer', size(1)] : at === 'done' ? ['', 'right', 'Answer', size(1)] : at === 'failed' ? ['on', 'wrong', STATE.failed, ''] : ['later', 'wait', 'Answer', '']];
+      at === 'read' ? ['on', 'read', 'Read', total ? `${fmt(total * seen.read)} of ${fmt(total)} tokens` : ''] : ['', 'read', 'Read', total ? `${fmt(total)} tokens` : ''],
+      [at === 'read' ? 'later' : at === 'think' ? 'on' : '', 'think', 'Thinking', at === 'read' ? '' : size(0)],
+      at === 'failed' ? ['bad', 'wrong', STATE.failed, ''] : [at === 'write' ? 'on' : at === 'done' ? '' : 'later', 'write', 'Answer', at === 'write' || at === 'done' ? size(1) : '']];
     stages.forEach((stage, i) => {
       const [kind, mark, word, count] = looks[i];
       if (stage.look !== mark + kind) { stage.look = mark + kind; stage.node.setAttribute('class', kind); stage.mark.replaceChildren(sign(mark)); }
@@ -236,6 +237,6 @@ const talk = (() => {
     whole() { whole = !whole; fit(); },
     reset() { one = null; hold(false); },
     get held() { return !!held; },
-    get now() { return one && {question: one.live.question, at: state(one)}; },
+    get now() { return one && {question: one.live.question, at: state(one), read: one.seen.read}; },  // read: the part of the question that it read, from 0 to 1
   };
 })();

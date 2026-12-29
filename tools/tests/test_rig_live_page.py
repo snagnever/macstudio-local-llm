@@ -155,11 +155,11 @@ def test_a_replay_keeps_its_speed_with_slow_frames(page):
 def test_each_request_in_the_engine_is_a_row(page):
     found = page("the_requests_in_the_engine")
     assert not found["errors"] and found["lanes"] == [
-        ["light", "Reading", "4,500 of 9,000 tokens", ""], ["light", "Writing", "9,000 tokens read", "1,200 tokens written, 8,000 from the cache"],
+        ["part read", "Reading", "4,500 of 9,000 tokens", ""], ["part write", "Writing", "9,000 tokens read", "1,200 tokens written, 8,000 from the cache"],
         ["wait", "Waiting", "0 of 9,000 tokens", ""], ["right", "Finished", "9,000 tokens read", "55 tokens written"]]
-    assert found["key"][0] == "256 tokens of the prompt" and found["cached"]
+    assert found["key"][0] == "Read, 256 tokens each" and found["cached"] and found["listed"] and found["scale"] is None
     # 36 empty squares for each request, the ones that it read, and the strip of the dots. One dot is 2 tokens.
-    assert found["now"] == {"squares": 4 * 36 + 17 + 36 + 36 + 4, "open": 0, "full": 600 + 27} and found["key"][2] == "2 tokens of the answer"
+    assert found["now"] == {"squares": 4 * 36 + 17 + 36 + 36 + 4, "open": 0, "full": 600 + 27} and found["key"][2] == "Answer, 2 tokens each"
 
 
 def test_a_film_rolls_in_a_square_when_the_model_read_all_of_it(page):
@@ -215,12 +215,12 @@ def test_the_text_rolls_to_a_new_line(page):
 def test_nothing_moves_on_the_rig(page):
     found = page("no_movement_on_the_rig")
     assert not found["errors"] and set(found["tops"]) <= {0, 22} and found["plain"]
-    assert found["text"] == ["light", "Writing", "640 tokens read", "118 tokens written"] and found["heights"] == 2  # a square and the strip, and no part of a square
+    assert found["text"] == ["part write", "Writing", "640 tokens read", "118 tokens written"] and found["heights"] == 2  # a square and the strip, and no part of a square
 
 
 def test_a_dot_is_more_tokens_when_an_answer_is_long(page):
     found = page("long_answer")
-    assert found["key"][2] == "50 tokens of the answer" and 460 <= found["full"] <= 640 * 4 and not found["errors"]
+    assert found["key"][2] == "Answer, 50 tokens each" and 460 <= found["full"] <= 640 * 4 and not found["errors"]
 
 
 def test_a_step_that_ended_has_no_open_request(page):
@@ -342,14 +342,14 @@ def test_the_live_text_reads_thinks_and_answers(page):
     assert (think["state"], think["thinking"], think["title"]) == ("Thinking", whole, "Thinking about question 4")
     assert [name for _, name, _ in think["stages"]] == ["Read", "Thinking", "Answer"] and think["start"] == "Is 4 odd?"
     assert (write["state"], write["answer"], write["reply"]) == ("Writing the answer", "<p><strong>No</strong></p>", False)
-    assert done["state"] == "Finished" and [mark for mark, *_ in done["stages"]] == ["right"] * 3
+    assert done["state"] == "Finished" and [kind for kind, *_ in done["stages"]] == ["done"] * 3
     assert (after["state"], after["thinking"], after["reply"], found["name"]) == ("Reading the question", "", True, "5. Problem 5")
 
 
 def test_the_live_text_of_an_engine_with_no_progress(page):
     found = page("an_engine_with_no_progress_and_live_text")
     assert not found["errors"] and not found["engine"] and found["work"] and found["title"] == "Thinking about question 4"
-    assert "no live progress" not in found["sub"] and found["stages"][1] == ["light", "Thinking", "20,000 characters"]  # it has no tokens
+    assert "no live progress" not in found["sub"] and found["stages"][1] == ["on", "Thinking", "20,000 characters"]  # it has no tokens
 
 
 def test_pause_to_read_opens_all_the_text_and_stops_it(page):
@@ -390,10 +390,13 @@ def test_the_live_text_shows_only_during_the_measurement(page):
 
 def test_the_stages_have_the_tokens_of_the_engine(page):
     found = page("the_tokens_of_the_live_text")
-    assert not found["errors"] and found["stages"] == [["right", "Read", "200 tokens"], ["right", "Thought", "60 tokens"], ["light", "Answer", "40 tokens"]]
+    assert not found["errors"] and found["stages"] == [["done", "Read", "200 tokens"], ["done", "Thinking", "60 tokens"], ["on", "Answer", "40 tokens"]]
     assert not found["work"] and not found["engine"] and found["when"] and found["lanes"] == 1  # the stages are the title of the drawing
-    assert found["now"] == {"squares": 4 * 2 + 2, "open": 30, "full": 20} and found["rings"]  # 64 tokens for each square, the strip of the dots and the line of the median
-    assert found["key"] == ["64 tokens of the prompt", "2 tokens of the thinking", "2 tokens of the answer"]  # the strip has room for the median answer
+    assert found["now"] == {"squares": 4 * 2 + 2, "open": 30, "full": 20}  # 64 tokens for each square, the strip of the dots and the line of the median
+    assert found["marks"] == ["part read", "part think", "part write"] and not found["key"]  # the stages are the legend too
+    assert found["scale"] == ("Each square is 64 tokens, and a pale one came from the cache. Each dot is 2 tokens. "
+                              "The line is the median of this test: 900 tokens.")  # the strip has room for the median answer
+    assert found["colors"] == {"open": [[], ["--hot-think", "--think"]], "full": [[], ["--hot", "--write"]]}  # the front has the strong color of its stage
     assert found["held"] == {"squares": 0, "open": 0, "full": 0}  # the drawing stops with the text
     assert found["name"] == "4. Defect"
 
@@ -402,20 +405,20 @@ def test_a_line_marks_the_median_answer_of_the_test(page):
     found = page("the_median_of_a_test")
     assert not found["errors"] and found["seen"] == [None, ["Median of this test: 900 tokens", "225px"]]  # 4 rows of 5 tokens: column 45
     assert found["out"] == ["1,000 tokens written", "2,700 tokens written, 3 times the median"]
-    assert found["talks"][0] == "Median of this test: 900 tokens. This answer has 3 times the median."  # the lane has no title there
-    assert found["few"] is None  # two answers are too few
+    assert found["talks"] == [None, "Each square is 64 tokens. Each dot is 5 tokens. The line is the median of this test: 900 tokens. This answer has 3 times the median."]
+    assert found["few"].endswith("tokens.") and "median" not in found["few"]  # two answers are too few
 
 
 def test_a_long_answer_before_does_not_make_the_dots_of_now_slow(page):
     found = page("the_scale_of_the_dots")
-    assert not found["errors"] and found["usual"] == ["2 tokens of the answer", 500]
-    assert found["start"][0] == "10 tokens of the answer" and 550 < found["middle"] < found["start"][1] <= 640 and found["end"] == 550  # the strip gets narrower slowly
+    assert not found["errors"] and found["usual"] == ["Answer, 2 tokens each", 500]
+    assert found["start"][0] == "Answer, 10 tokens each" and 550 < found["middle"] < found["start"][1] <= 640 and found["end"] == 550  # the strip gets narrower slowly
     assert found["sizes"][:480] == [1.7] * 480 and found["sizes"][-1] == 2.8  # the front of the answer is thick
 
 
 def test_the_dots_of_a_recording_keep_their_size(page):
     found = page("the_dots_of_a_recording")
-    assert not found["errors"] and len(set(found["keys"])) == 1 and found["keys"][0].startswith("50 tokens")
+    assert not found["errors"] and len(set(found["keys"])) == 1 and found["keys"][0] == "Answer, 50 tokens each"
     assert found["counts"] == sorted(found["counts"]) and found["counts"][-1] > found["counts"][0]  # the front never goes back
 
 
@@ -434,9 +437,18 @@ def test_a_step_with_no_test_has_the_median_of_its_requests(page):
 
 def test_the_reading_of_a_question_fills_the_squares(page):
     found = page("the_reading_of_a_question")
-    assert not found["errors"] and found["stages"] == [["light", "Reading", "100 of 400 tokens"], ["wait", "Think", ""], ["wait", "Answer", ""]]
+    assert not found["errors"] and found["stages"] == [["on", "Read", "100 of 400 tokens"], ["later", "Thinking", ""], ["later", "Answer", ""]]
     assert found["class"] == "read" and found["start"] == "Is 4 odd?"
     assert found["now"]["squares"] == 7 + 1 + 2  # with the strip and the median: the list of requests does not have this small prompt yet
+
+
+def test_the_squares_are_full_when_the_text_says_that_the_model_thinks(page):
+    found = page("the_text_is_before_the_engine")
+    assert not found["errors"] and found["before"] == [10 + 2, "Each square is 64 tokens. Each dot is 2 tokens. The line is the median of this test: 900 tokens."]  # with the strip and the median
+    stages, now, scale = found["thinks"]
+    assert stages == [["done", "Read", "640 tokens"], ["on", "Thinking", ""], ["later", "Answer", ""]]
+    assert now == found["listed"] == {"squares": 2 * 10 + 2, "open": 0, "full": 0}  # each square has its blue part. The page does not guess the dots
+    assert scale.startswith("Each square is 64 tokens, and a pale one came from the cache.")
 
 
 def test_the_live_text_opens_and_stops(page):
@@ -473,9 +485,9 @@ def test_the_recordings_of_a_phase_play_one_after_the_other(page):
     found = page("the_recordings_of_a_phase")
     first, between, second, end, again = (found[name] for name in ("first", "between", "second", "end", "again"))
     assert not found["errors"] and first["clock"].endswith("of 20:00")  # the time of the phase, not of one recording
-    assert first["player"] == [["part now", None, "Title of s1 10 min"], ["part", REC("s2"), "Title of s2 10 min"]]
+    assert first["player"] == [["piece now", None, "Title of s1 10 min"], ["piece", REC("s2"), "Title of s2 10 min"]]
     assert between["hash"] == REC("s2") and not between["lost"]  # the old recording stays until the next one is here
-    assert second["player"][0][:2] == ["part old", REC("s1")] and second["play"] == "Pause" and second["clock"].startswith("10:")
+    assert second["player"][0][:2] == ["piece old", REC("s1")] and second["play"] == "Pause" and second["clock"].startswith("10:")
     assert end["hash"] == REC("s2") and end["play"] == "Play" and end["clock"] == "20:00 of 20:00"  # the phase ended: it stops
     assert again["hash"] == REC("s1") and again["play"] == "Pause" and again["at"] < 60  # the phase again, from its start
     assert again["added"] == 0  # one phase is one place in the history
