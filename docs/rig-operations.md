@@ -31,7 +31,8 @@ for all.
 | `rig load <slot>` | start a slot, for example `flashnext-concise`. The panel stops its running model first |
 | `rig unload` | stop the model of the panel |
 | `rig hold <campaign>` | reserve the rig for a campaign: stop the model of the panel and lock the panel |
-| `rig release <campaign>` | end the reservation and unlock the panel. It loads no model |
+| `rig release <campaign>` | end the reservation, unlock the panel and save [the recordings](#the-recordings-of-the-campaigns). It loads no model |
+| `rig save [<campaign>]` | save the recordings of a campaign, or of all of them. It changes no model and no hold |
 | `rig pause [--now]` | lend the rig of the running campaign to a person ([below](#use-the-rig-during-a-campaign)) |
 | `rig resume` | give the rig back to that campaign |
 
@@ -63,6 +64,18 @@ for all.
 - **The embedding service** can be off during a campaign. If you start it, stop it before `rig resume`.
 - **A queue from before 2026-12-28 cannot pause,** and the command says so. The file `logs/STOP` of the campaign stops it after its
   line. Remove the file and start the queue again to continue.
+
+## The recordings of the campaigns
+
+The live page plays a finished step from the logs of its campaign. They stay on the rig in `~/.local/share/rig-recordings/<campaign>/`, so
+they do not depend on a worktree. The queue copies them there after each step ([what the copy has](../tools/bench/README.md#the-recordings)).
+
+- **Before you remove a worktree of a campaign,** run `rig save <campaign>` and read its answer. `git worktree remove` deletes `logs/` with no
+  warning, and nothing makes a recording again. The command is necessary when the campaign ran with tools from before 2026-12-29, or when its files changed after
+  the last step, for example after a new grading.
+- **Do not write in this folder by hand.** To delete a recording, use the [`rig-disk-cleanup`](../.claude/skills/rig-disk-cleanup/SKILL.md)
+  skill: it lists each one as a candidate, and the user chooses.
+- **It is not a backup.** The results that a document cites are in git, in `bench/<campaign>/results/`.
 
 ## Services and ports
 
@@ -118,6 +131,8 @@ in that checkout, only the installer of what changed. `--print` shows the action
 | `tools/scripts/rig-panel/` | unload the model in the panel, then `bash tools/scripts/rig-panel/install.sh` | the model that the panel started |
 | `tools/scripts/rig-live/`, `tools/bench/state.py` or `tools/bench/queue_file.py` | `bash tools/scripts/rig-live/install.sh` | the live page, for some seconds |
 | `tools/scripts/rig-router/` | `sudo bash tools/scripts/rig-router/install.sh`, by the owner | the router, for some seconds |
+
+The merge that added `rig save` needs one more step, once: `rig save`, with no name, for the campaigns that ran before it.
 
 ## When something fails
 

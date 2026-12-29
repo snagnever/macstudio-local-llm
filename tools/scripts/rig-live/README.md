@@ -129,6 +129,14 @@ It shows the texts of a quality test, whose questions are public, and with the l
 who can open the page can read them. It does not show the texts of other prompts and answers, a file path, or a campaign without a
 run index.
 
+### Where the recordings come from
+
+The page reads a campaign in the worktree that ran it. The checkout of the service does not matter: `~/.local/state/rig-campaigns/<campaign>.json`
+has the path of the worktree, and each start of a queue writes it. When two worktrees ran the same campaign, the page shows the last one.
+
+When the worktree is gone, the page reads the copy in `~/.local/share/rig-recordings/<campaign>/`
+([what it has](../../bench/README.md#the-recordings)). With neither, it does not show the campaign. A copy never counts as a campaign that runs.
+
 ### Where the next campaigns come from
 
 The checkouts on the rig can be old, so the service reads the published list,

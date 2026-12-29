@@ -1,6 +1,6 @@
 ---
 name: rig-disk-cleanup
-description: Use when the Mac Studio rig or the MacBook is low on disk, before a campaign that downloads weights, when a download or a queue's disk guard (DISK_MIN_GB) fails, or when the user asks what can be deleted, for cleanup candidates, or to free space. Covers Hugging Face caches, prefix-cache entries, engine KV caches (oMLX, MTPLX, mlx-serve, ds4), runtimes under ~/.local/opt, Docker and tool caches.
+description: Use when the Mac Studio rig or the MacBook is low on disk, before a campaign that downloads weights, when a download or a queue's disk guard (DISK_MIN_GB) fails, or when the user asks what can be deleted, for cleanup candidates, or to free space. Covers Hugging Face caches, prefix-cache entries, engine KV caches (oMLX, MTPLX, mlx-serve, ds4), recordings of the live page, runtimes under ~/.local/opt, Docker and tool caches.
 ---
 
 # Rig disk cleanup
@@ -44,7 +44,7 @@ On the MacBook, pass `--repo` with the path of the checkout or worktree you work
 
 - **A** — nothing outside old campaign results names it, and it can be downloaded or rebuilt.
 - **M** — a doc names it (a rollback or an option), it was built on this machine, it changed in the last 14 days,
-  it is a runtime, it is Docker Desktop data, or it is an engine KV cache in a checkout where a campaign runs. Delete an M code only when the user names that code.
+  it is a runtime, it is Docker Desktop data, it is an engine KV cache in a checkout where a campaign runs, or it is a recording of the live page. Delete an M code only when the user names that code.
 - **N** — keep: in `keep.txt`, an official driver (see below), used by a running process or open file, named by a launcher in `tools/scripts` or `~/rig-drivers`, named
   by a running campaign's folder, or a download still writing. `disk_delete.py` refuses N codes.
 
@@ -76,6 +76,18 @@ names it, or its cache changed in the last 10 min. The finished runs of a runnin
 of the queue (`idle-gate` in its `start.log`), not during a speed test. If a campaign sets `QWEN38_OMLX_RUN_ID` or
 `QWEN38_MTPLX_RUN_ID` to reuse a cache between boots, add that run folder to `keep.txt` first.
 The Splash caches in `getconf DARWIN_USER_CACHE_DIR` are not listed: no launcher here uses `--persistent-cache`.
+
+## Recordings of the live page
+
+The scan lists each folder of `~/.local/share/rig-recordings/`, one code for each campaign, also below `--min-gb`. They are the logs that the live page plays
+([what they have](../../../tools/bench/README.md#the-recordings)).
+
+- **M, never A:** nothing makes a recording again, because a new run gives other measurements. Tell the user this before the delete.
+- **N** while the campaign runs or holds the rig, or when the copy changed in the last 10 min.
+- **The reason says if it is the only copy.** While the worktree exists, the two share their blocks on APFS, so the delete frees little.
+  When it is the only copy, the page does not show the campaign after the delete. The results in git stay.
+- **To free the space of a worktree** and keep its recordings: run `rig save <campaign>`, read its answer, and only then remove the worktree.
+  `git worktree remove` deletes `logs/` with no warning.
 
 ## Traps the scripts handle (do not redo them by hand)
 
