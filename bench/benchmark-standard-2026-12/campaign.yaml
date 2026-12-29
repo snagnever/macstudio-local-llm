@@ -60,8 +60,8 @@ links:
   summary: results/summary.md
   reports: []
   demos: []
-  prs: []
-  branch: bench/benchmark-standard-run-2026-12
+  prs: [225]
+  branch: docs/atlas-tool-eval
   references:
   - research/rig-stack-updates-20261226.md
   - bench/battery-regrade-2026-12/results/regrade-summary.md
