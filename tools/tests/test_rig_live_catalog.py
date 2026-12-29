@@ -210,8 +210,9 @@ def test_the_result_and_the_technical_details():
     technical = {"computer": {"Machine": "Mac"}, "engines": {"splash": {"name": "Splash"}}, "models": {"fn-concise": {"name": "Fast"}}}
     result = {"answer": "Yes.", "tests": []}
     reader.catalog.use({"next": [], "technical": technical, "campaigns": [
-        one("a", plain_result=result, runtimes=["splash-1.8.2", "splash-1.9.2", "llama.cpp-b11609", "coreml"]), one("b", plain_result="Yes"), one("c")]})
-    assert reader.catalog.result("a") == result and reader.catalog.result("b") is reader.catalog.result("gone") is None
+        one("a", plain_result=result, runtimes=["splash-1.8.2", "splash-1.9.2", "llama.cpp-b11609", "coreml"]), one("b", plain_result="Yes"), one("c"), one("d", plain_result={"answer": "Yes."}), one("e", plain_result={"answer": "Yes.", "tests": 1})]})
+    assert reader.catalog.result("a") == result and reader.catalog.result("d") == {"answer": "Yes."}  # a conclusion can have no numbers
+    assert reader.catalog.result("b") is reader.catalog.result("e") is reader.catalog.result("gone") is None
     stack = reader.catalog.stack("a", ["fn-concise", "other"])
     assert stack["engines"] == [{"name": "Splash", "versions": ["1.8.2", "1.9.2"]}, {"name": "llama.cpp", "versions": ["b11609"]}, {"name": "coreml", "versions": []}]
     assert stack["models"] == [{"id": "fn-concise", "name": "Fast"}] and stack["computer"] == {"Machine": "Mac"}

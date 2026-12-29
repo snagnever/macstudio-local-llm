@@ -24,9 +24,12 @@ Required in every manifest: `id`, `title`, `status`, `track`, `topics`, `created
 - `plain_question` (at most 140 characters) and `about` (at most 300) are the title and the first text of the live page, for a person who got a
   link and does not know the project. Optional, but give both to a campaign that runs on the rig. Use plain words: no slot, no arm, no
   pack name. Keep each one on one line. `question` stays the exact question of the campaign.
-- `plain_result` is the summary of the phase "Final Result" of the live page. Write it when you close a campaign that has recordings. Without it, the page
-  makes a summary by itself when two models answered the same questions. It has `answer`
-  (at most 240 characters, plain words), `conditions` (the models, the thinking effort and the engine) and `tests`. Each test has `name`, `what`, `sides`
+- `plain_result` has the conclusion of the campaign for the live page. The build and the CI fail when a campaign that finished on or after
+  2026-12-29 is `done` without it or without `plain_question`. Only a campaign with `machine: client` needs neither.
+  `answer` (at most 240 characters, plain words) answers the `plain_question`, and it is the "Conclusion" at the start of the phase "Final Result".
+  When two models answered the same questions, the page compares them by itself: give only `answer`, and `conditions` for a limit that the reader
+  must know. For other sides, such as two versions of an engine, also give `tests`, and in `conditions` the models, the thinking effort and the
+  engine. Each test has `name`, `what`, `sides`
   (a number for each name), `of` for right answers or `unit` for a measure, and `reads`: `likely real`, `within noise`, `not enough data` or
   `not measured`. Take the numbers and the words from `results/summary.md`. Example: `bench/splash192-quality-2026-12/campaign.yaml`.
 - Dates use `YYYY-MM-DD`: `created`, `started`, `finished`.
@@ -228,9 +231,11 @@ Add the pointer line to its `plan.md` if it has none.
 Close a campaign when its last run ends (AGENTS.md, "Campaign lifecycle"). `campaign.py stale` lists the campaigns in
 `running` with no new result.
 
-1. Run `campaign.py close <id> --finished YYYY-MM-DD --verdict '...'`. It sets `compute_hours`, `tokens_out` and `tokens_in`
+1. Run `campaign.py close <id> --finished YYYY-MM-DD --verdict '...' --conclusion '...'`. It sets `compute_hours`, `tokens_out` and `tokens_in`
    from the result files, and lists the empty fields and the weights still in `testing`.
    - `verdict` has one or two sentences: the decision and the numbers behind it.
+   - `conclusion` answers the `plain_question` for a person who does not know the project. It goes to `plain_result.answer`. Add `--plain-question '...'`
+     when the manifest does not have it. The command changes nothing when one of the two is missing.
    - `finished` is the day of the last run. Without it, the command prints the last timestamp and the last commit of
      `results/`. Neither is always right, so check the summary.
 2. Add `metrics`: one entry per headline number, with a name of the list in "Metrics", `unit` and `context`.
