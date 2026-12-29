@@ -1,0 +1,49 @@
+id: muse-glimmer-2026-12
+short_title: Muse Glimmer 1.5
+title: 'Muse Glimmer 1.5 30B on Splash 1.9.2: speed screening, then the standard benchmarks'
+status: approved
+track: model-eval
+topics:
+- new-model
+- speed
+- agents
+created: '2026-12-28'
+started: null
+finished: null
+question: Is Muse Glimmer 1.5 30B (base, INT4-Q4_K, effort xhigh) on Splash 1.9.2 fast enough on the rig to replace the Flash-Next driver (Swift 1.5) or to be a second model for closed coding tasks, and does it then give better results than Qwen4-35B-A3B on the standard benchmarks?
+verdict: ''
+waiting_for:
+- campaign
+- install
+next_step: When benchmark-standard-2026-12 releases the rig, add the two rows to rig-weights.tsv, download 21.2 GB (target and draft), and run queue 1 (smoke) and queue 2 (screening), about 2 hours of rig time.
+models:
+- muse-glimmer-1.5-30b
+- qwen3.8-flash-next
+- swift-1.5-flash-next
+- qwen4-35b-a3b
+runtimes:
+- splash-1.9.2
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: [211]
+  branch: bench/muse-glimmer-2026-12
+  references:
+  - research/rig-stack-updates-20261221.md
+  - research/rig-stack-updates-20261226.md
+  - https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B
+  - https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF
+  - https://www.zstack-cloud.com/resource/contents/blogs/6737.html
+  - https://www.mykolaaleksandrov.dev/posts/2026/12/glimmer-nano-vs-qwen4-flash-next/
+  - https://doug.sh/posts/glimmer-prompt-cache-midnight/
+  - bench/splash192-quick-2026-12/results/summary.md
+depends_on:
+- benchmark-standard-2026-12
+superseded_by: null
+parts: []
+notes: 'Requested by the user on 2026-12-28. It replaces the backlog idea muse-glimmer-15-splash19. The plan and the scripts of stage 1 (screening) are ready and tested without a model; nothing was downloaded or run on the rig. Stage 1 does not need the verdict of benchmark-standard-2026-12, only the free rig. Stage 2 runs the benchmarks that that campaign approves, and stage 3 counts deviations of the agent in Claude Code; their scripts are not written. A stage that fails ends the campaign. Forecast from the numbers of a third party on an M4 Max with 128 GB (Splash 1.9.1): a turn of 1.5 to 1.7 times that of the driver at 128K, so the screening can fail its limit of 1.5. On 2026-12-28 the user approved the download, the rig time of the screening and its limits, 1.5x for the turn and 3.0x for the cold prompt, before any run.'
