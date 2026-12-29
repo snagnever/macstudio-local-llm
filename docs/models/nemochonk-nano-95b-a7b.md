@@ -100,4 +100,8 @@ All arms: oQ4e pack, oMLX 0.8.8, effort `high`, context 262144, Lightning MTP on
 - Two smoke items have only indirect evidence: forced server sampling and effort `max`.
 - `nch` has no speed or long-context measure. Its six Claude Code sessions (28 to 53 s each) are in the variants campaign.
 - Do not leave oMLX 0.8.8 running idle ([jundot/omlx#6895](https://github.com/jundot/omlx/issues/6895)).
-- Splash does not run this model in any release ([incoai/splash#1312](https://github.com/incoai/splash/pull/1312) is open).
+- Every NemoChonk number of this card comes from oMLX. Splash runs this model since 1.9.3 (2026-12-28), with text and images, but this
+  rig has not tested it. The [Splash model guide](https://github.com/incoai/splash/blob/1.9.3/docs/models.md#mistral-5-nano)
+  lists the pack of slot 0/o for Macs with 96 GB or more, and says that its authors did not run it on that size. Splash does
+  not load the MTP head: it uses the draft `tlwu/NemoChonk-Nano-95B-A7B-DFlash2`. Idea: `nemochonk-splash193` in
+  [`bench/backlog.yaml`](../../bench/backlog.yaml).
