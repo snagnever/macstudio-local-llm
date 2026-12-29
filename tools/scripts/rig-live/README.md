@@ -77,8 +77,12 @@ opened there shows a warning and does not animate, but the browser still draws i
   15 s, so the phases show when the live step ends or another one starts.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
   samples stop, the movement stops, and the page says for how long.
-  The live text comes earlier than the samples. The squares of its question go with the text, so they are full when the thinking starts. The dots and
-  their numbers wait for the samples, so they start some seconds after the text.
+  The live text is the one exception. It comes earlier than the samples, and the squares, the dots and the numbers of its question go with the text.
+- **The tokens of the live text:** the text has characters, and the engine tells the tokens only at each sample. At a sample, the page has the right
+  number for the text until there. After it, the page estimates: the new characters, times the tokens for each character of this question (0.27 before the
+  first sample). A `≈` before a number says that it is an estimate. It goes away when the record of the question brings the exact number. An estimate that
+  is too high stops the dots until the model gets there, so no dot goes out before that. In 56 questions of LiveCodeBench, with a sample
+  each 5 s, the estimate was wrong by 55 tokens (median) and 184 tokens (95th percentile) when the next sample came.
 - **What is new comes from below,** fast at first, and stops slowly (0.56 s, the curve of the digits of OpenCode). `motion.js` has the curve and the times:
   - A square of the prompt turns blue when the model has read all of it: four frames of a film go through it, and the last one is blue. A light goes
     around the square that it reads now.
@@ -286,7 +290,8 @@ answers   = null | {right, wrong, none, open, of}          the records of the st
 situation = {key, title, detail, since, until}
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
              questions: [{question, name, detail}], live, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
-live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended}
+live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended,
+             tokens: [[characters, tokens]]}
 request   = {id, lane, prompt, cached, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
@@ -303,6 +308,8 @@ update    = {now, campaigns?, next?, campaign?, situation?, step?: {changed fiel
 - `at` is the position in `step.requests` of a new or changed request.
 - `live` is the text of the question of now. `text` has what is new in it: more characters for `thinking` and `answer`, and a new
   value for the other fields. `chars` counts all the characters, also those that the snapshot left out. `answer_at` is the time of the first text of the answer.
+  `tokens` has a pair for each sample of the engine: all the characters until that time, and the tokens that the engine had written. The record of
+  the question gives the last pair, with the exact number.
   `ended` is false when the answer did not come. The file is `text` of the run index ([format](../../bench/probe/live_text.py)).
 - A new step, or a new file of engine samples, sends a full `snapshot`.
 - The service leaves out the rows from before the start of the step: the files can still have the rows of an earlier try. The

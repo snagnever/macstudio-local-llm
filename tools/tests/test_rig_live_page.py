@@ -390,7 +390,7 @@ def test_the_live_text_shows_only_during_the_measurement(page):
 
 def test_the_stages_have_the_tokens_of_the_engine(page):
     found = page("the_tokens_of_the_live_text")
-    assert not found["errors"] and found["stages"] == [["done", "Read", "200 tokens"], ["done", "Thinking", "60 tokens"], ["on", "Answer", "40 tokens"]]
+    assert not found["errors"] and found["stages"] == [["done", "Read", "200 tokens"], ["done", "Thinking", "≈60 tokens"], ["on", "Answer", "≈40 tokens"]]
     assert not found["work"] and not found["engine"] and found["when"] and found["lanes"] == 1  # the stages are the title of the drawing
     assert found["now"] == {"squares": 4 * 2 + 2, "open": 30, "full": 20}  # 64 tokens for each square, the strip of the dots and the line of the median
     assert found["marks"] == ["part read", "part think", "part write"] and not found["key"]  # the stages are the legend too
@@ -447,8 +447,25 @@ def test_the_squares_are_full_when_the_text_says_that_the_model_thinks(page):
     assert not found["errors"] and found["before"] == [10 + 2, "Each square is 64 tokens. Each dot is 2 tokens. The line is the median of this test: 900 tokens."]  # with the strip and the median
     stages, now, scale = found["thinks"]
     assert stages == [["done", "Read", "640 tokens"], ["on", "Thinking", ""], ["later", "Answer", ""]]
-    assert now == found["listed"] == {"squares": 2 * 10 + 2, "open": 0, "full": 0}  # each square has its blue part. The page does not guess the dots
+    assert now == found["listed"] == {"squares": 2 * 10 + 2, "open": 0, "full": 0}  # each square has its blue part. Three characters are not one token
     assert scale.startswith("Each square is 64 tokens, and a pale one came from the cache.")
+
+
+def test_the_dots_go_with_the_live_text(page):
+    found = page("the_dots_go_with_the_text")
+    assert not found["errors"]
+    assert found["reads"] == {"open": 0, "full": 0, "stages": [["later", ""], ["later", ""]]}
+    assert found["first"] == {"open": 54, "full": 0, "stages": [["on", "≈108 tokens"], ["later", ""]]}  # before the first sample
+    assert found["sample"] == {"open": 100, "full": 0, "stages": [["on", "≈200 tokens"], ["later", ""]]}
+    assert found["after"] == found["fewer"] == {"open": 150, "full": 0, "stages": [["on", "≈300 tokens"], ["later", ""]]}
+    assert found["answer"] == {"open": 140, "full": 35, "stages": [["done", "≈280 tokens"], ["on", "≈70 tokens"]]}
+    assert found["ended"] == ["Finished", {"open": 140, "full": 35, "stages": [["done", "≈280 tokens"], ["done", "≈70 tokens"]]}]
+    assert found["exact"] == {"open": 140, "full": 30, "stages": [["done", "280 tokens"], ["done", "60 tokens"]]}
+
+
+def test_a_page_that_comes_late_has_all_the_tokens(page):
+    found = page("the_dots_of_a_page_that_comes_late")
+    assert not found["errors"] and found["stages"][1] == ["on", "Thinking", "≈11,000 tokens"]
 
 
 def test_the_live_text_opens_and_stops(page):

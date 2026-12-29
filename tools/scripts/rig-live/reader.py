@@ -8,6 +8,7 @@ Every time is in epoch seconds. README.md has the format of the data.
 """
 from __future__ import annotations
 
+import bisect
 import json
 import math
 import os
@@ -309,13 +310,17 @@ class Talk:
         self.live: Optional[dict] = None
         self.new: dict = {}  # for the next update: more text for thinking and answer, and a new value for the others
         self.fresh = False   # another question: the next update has all of it
+        self.times: list[float] = []  # the time of each row with text, and the characters until it
+        self.sizes: list[int] = []
+        self.end = math.inf
 
     def add(self, row: dict) -> None:
         kind, value, t = row.get("kind"), row.get("value"), number(row.get("t"))
         if kind == "start" and number(row.get("question")) is not None:
             self.live = {"question": row["question"], "started": t, "read": None, "thinking": "", "answer": "", "chars": [0, 0],
-                         "answer_at": None, "ended": None}
+                         "answer_at": None, "ended": None, "tokens": []}
             self.new, self.fresh = {}, True
+            self.times, self.sizes, self.end = [], [], math.inf
         elif not self.live or row.get("question") != self.live["question"]:
             return
         elif kind in ("think", "answer") and isinstance(value, str) and value:
@@ -325,12 +330,42 @@ class Talk:
             self.live[name] = (self.live[name] + value)[-TEXT_KEEP:]
             self.new[name] = self.new.get(name, "") + value
             self.set("chars", chars)
+            self.times.append(t)
+            self.sizes.append(sum(chars))
             if kind == "answer" and self.live["answer_at"] is None:
                 self.set("answer_at", t)
         elif kind == "read" and isinstance(value, list) and len(value) == 3 and all(number(v) is not None for v in value):
             self.set("read", value)
         elif kind == "end":
+            self.end = t
             self.set("ended", value is True)
+
+    def sample(self, now: dict) -> None:
+        """A sample of the engine tells how many tokens the text had at its time. The page counts its dots with this."""
+        if not self.live or now["t"] is None or not self.live["started"] <= now["t"] <= self.end:
+            return
+        requests = [r for r in now["requests"] or []
+                    if r["generated"] > 0 and (r["age"] is None or now["t"] - r["age"] / 1000 >= self.live["started"] - 1)]
+        rows = bisect.bisect_right(self.times, now["t"])
+        if len(requests) == 1 and rows:
+            size, tokens = self.sizes[rows - 1], requests[0]["generated"]
+            before = self.live["tokens"][-1] if self.live["tokens"] else [0, 0]
+            if size > before[0] and tokens >= before[1]:
+                self.set("tokens", [*self.live["tokens"], [size, tokens]])
+
+    def record(self, records: list[dict]) -> None:
+        """The record of the question has the exact tokens of all its text. It comes after the end of the text."""
+        if not self.live or self.live["ended"] is None or not self.sizes:
+            return
+        for r in reversed(records):
+            if r["t"] is None or r["t"] < self.live["started"]:
+                return
+            if r["kind"] == "question" and r["question"] == self.live["question"] and r["output"]:
+                size = self.sizes[-1]
+                tokens = [p for p in self.live["tokens"] if p[0] < size and p[1] <= r["output"]] + [[size, r["output"]]]
+                if tokens != self.live["tokens"]:
+                    self.set("tokens", tokens)
+                return
 
     def set(self, name: str, value: object) -> None:
         self.live[name] = self.new[name] = value
@@ -699,6 +734,10 @@ class Step:
         for row in texts:
             if number(row.get("t")) is not None and self.new(row["t"]):
                 self.talk.add(row)
+        for sample in samples:  # after the text: each sample needs the text until its time
+            if self.new(sample["t"]):
+                self.talk.sample(sample)
+        self.talk.record(self.records)
         if step.get("ended") and not self.finished:
             self.finished = True
             self.engine.finish(step["ended"])
