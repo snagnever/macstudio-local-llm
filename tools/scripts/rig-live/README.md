@@ -21,8 +21,12 @@ opened there shows a warning and does not animate, but the browser still draws i
   nothing runs or the data stops. It goes away with the scroll. "Go to live" shows only in a recording or on another campaign.
 - **The contents** are at the left on a screen of 1,100 px or more. On a smaller one, the button "Contents" in the corner opens them. Each line
   has its value of now, such as "Question 61 of 100", and the part on the screen is marked. A click also opens a closed part.
-- **The order of the page:** what the model does now, the charts, the phases, the questions, the measurements, the recordings and the other
-  campaigns. The last two are closed until a click opens them.
+- **The order of the page:** what the model does now, the charts, the phases, the result, the questions, the measurements, the recordings, the
+  technical details and the other campaigns. The last three are closed until a click opens them. In a finished campaign, the result is the first part.
+- **"Result so far"** compares the models that answered the same questions, with a bar for each one, and says if the difference can come from
+  chance. See [How the result is calculated](#how-the-result-is-calculated).
+- **"Technical Details"** has the computer, the engine and how it works, and a table with the weights of each model.
+  See [Where the technical details come from](#where-the-technical-details-come-from).
 - **"Other Benchmark Campaigns"** has the 5 latest campaigns that finished. A campaign with recordings opens here, and another one opens in the
   campaign tracker.
 - **"All Benchmark Campaigns"**, at the end of that part, opens a list with three groups. "Now" has the campaign that runs and the ones that wait
@@ -150,13 +154,33 @@ run index.
 | `plain_question`, at most 140 characters | the title, and the line of the campaign in the lists | the long title |
 | `about`, at most 300 characters | the text below the title | only the state shows |
 | `short_title`, at most 40 characters | the name in the band and in the lists | the long title |
+| `plain_result` | the result of a finished campaign: an answer, the numbers of each side and the conditions | the page compares the models by itself, or shows no result |
 
-Write them for a person who does not know the project: no slot, no arm and no name of a pack. Each one is on one line of the file, because the
-service has no YAML library. The service reads the worktree that ran the campaign first, and then the published list. So the words can
+Write them for a person who does not know the project: no slot, no arm and no name of a pack. The first three are on one line of the file, because the
+service has no YAML library. `plain_result` comes only from the published list. The service reads the worktree that ran the campaign first, and then the published list. So the words can
 come after the start of the campaign, with a merge.
 
 A campaign is finished when its worktree or the published list says `done`, `abandoned` or `superseded`. A campaign with no process and another status
 waits for its next test.
+
+### How the result is calculated
+
+The service finds the steps of two models that answered the same questions of the same test. It needs no setting.
+
+- A round is one step of each model, in the order of the queue. It counts only the questions that both answered, so a round that runs is partial.
+- The difference has the exact McNemar test of [`tools/bench/stats.py`](../../bench/stats.py): "Likely a real difference" is p < 0.05,
+  "Not enough data" is fewer than 6 questions that only one side gets right, and "No difference beyond chance" is the rest.
+- With two rounds or more, each round has its own p. The page says "The rounds do not agree" when their words are different.
+- A round that only one model did shows how much a result changes by chance. A step that stopped, or a short trial, is not a round.
+- The thinking effort comes from the records, or from the official slot when they do not state it.
+- Speed tests, and two versions of one engine, are not compared by the page. Write a `plain_result` for them when the campaign ends.
+
+### Where the technical details come from
+
+All of them come from [`tools/reports/stacks.yaml`](../../reports/stacks.yaml): the blocks `catalog.computer` and `catalog.engines`, and the pack of each
+official slot. [`tools/campaigns/technical.py`](../../campaigns/technical.py) puts them in the published `campaigns.json`. The service joins them with the
+engines in `runtimes` of the campaign and with the names that the server reported, such as `flashnext-concise`. A model that is not an official slot has no
+column. The packs are the ones of today, and the page says so on a finished campaign.
 
 ### Where the recordings come from
 
@@ -251,7 +275,7 @@ speed.
 |---|---|
 | `server.py` | the web service: the page, the live data and the replay |
 | `reader.py` | reads the run index and the files of a step, and makes the data of the page |
-| `catalog.py` | reads the published list of the campaigns, for the words of each campaign, the next campaigns and the finished ones |
+| `catalog.py` | reads the published list of the campaigns, for the words and the result of each campaign, the next campaigns, the finished ones and the technical details |
 | `index.html` | the page. No build, and nothing from another server |
 | `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
 | `motion.js` | moves what is new: the squares, the digits, the words of the state and the lines of the live text |

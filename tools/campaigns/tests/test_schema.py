@@ -1,7 +1,9 @@
 import copy
+import sys
 from datetime import date
+from pathlib import Path
 
-from schema import Issue, normalize, validate_backlog_item, validate_campaign
+from schema import READS, Issue, normalize, validate_backlog_item, validate_campaign
 
 VALID_DONE = {
     "id": "c1", "title": "T", "status": "done", "track": "runtime", "topics": ["speed"],
@@ -304,3 +306,31 @@ def test_the_plain_words_of_the_live_page_are_short(make_campaign):
     for bad in ("", " ", "Q" * 301, "One\ntwo", 7):
         assert found(plain_question=bad) == ["plain_question"] and found(about=bad) == ["about"], bad
     assert found(plain_question="Q" * 141, about="A" * 141) == ["plain_question"]
+
+
+RESULT = {"answer": "Yes.", "conditions": "Model: M, effort high.",
+          "tests": [{"name": "HumanEval", "what": "164 tasks", "of": 164, "sides": {"Old": 162, "New": 163}, "reads": "not enough data"},
+                    {"name": "Turn", "what": "Shorter is better", "unit": "s", "sides": {"Old": 5.79, "New": 5.47}, "reads": "likely real"}]}
+
+
+def test_the_plain_result_of_the_live_page(make_campaign):
+    def found(change=lambda r: None):
+        result = copy.deepcopy(RESULT)
+        change(result)
+        return [i.path.split(": ")[1] for i in errors(check(make_campaign, status="unknown", plain_result=result))]
+    test = lambda **fields: found(lambda r: r["tests"][0].update(fields))
+    assert found() == []
+    assert found(lambda r: r.update(answer="A" * 241)) == ["plain_result.answer"]
+    assert found(lambda r: r.pop("conditions")) == ["plain_result.conditions"]
+    assert found(lambda r: r.update(tests=[])) == ["plain_result.tests"]
+    assert found(lambda r: r.update(more=1)) == ["plain_result.more"]
+    assert test(reads="better") == ["plain_result.tests[0].reads"]
+    assert test(sides={"Old": 162}) == test(sides={"Old": 162, "New": "x"}) == ["plain_result.tests[0].sides"]
+    assert test(of=100) == ["plain_result.tests[0].of"] and test(unit="s") == ["plain_result.tests[0]"]
+    assert test(name="") == ["plain_result.tests[0].name"]
+
+
+def test_the_words_of_the_statistics_are_the_ones_of_the_shared_tool():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "bench"))
+    from stats import word
+    assert {word(p=0.01, differing=9), word(p=0.5, differing=9), word(p=1, differing=1)} | {"not measured"} == set(READS)

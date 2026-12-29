@@ -70,6 +70,9 @@ WAITS = ("proposed", "approved", "blocked")  # a campaign that did not start, or
 MAX_SHORT_TITLE = 40
 # The words of the live page for a person who does not know the project.
 MAX_PLAIN = {"plain_question": 140, "about": 300}
+MAX_PLAIN_ANSWER = 240
+# How the live page says a difference: the words of tools/bench/stats.py. "not measured" is a comparison with no statistic.
+READS = ("likely real", "within noise", "not enough data", "not measured")
 MACHINES = ("rig", "client", "both")
 # A campaign that finishes on or after this date records its run time (see AGENTS.md).
 COMPUTE_HOURS_SINCE = date(2026, 12, 15)
@@ -79,7 +82,7 @@ DATE_FIELDS = ("created", "started", "finished")
 LIST_LINKS = ("plans", "reports", "demos", "prs", "references")
 
 CAMPAIGN_KEYS = ("id", "short_title", "title", "status", "track", "topics", "created", "started", "finished",
-                 "compute_hours", "tokens_out", "tokens_in", "plain_question", "about", "question", "verdict", "waiting_for",
+                 "compute_hours", "tokens_out", "tokens_in", "plain_question", "about", "plain_result", "question", "verdict", "waiting_for",
                  "next_step", "models", "runtimes", "machine", "metrics",
                  "links", "depends_on", "superseded_by", "parts", "notes")
 LINK_KEYS = ("plans", "summary", "reports", "demos", "prs", "branch", "references")
@@ -231,6 +234,51 @@ def _check_plain(data: dict, where: str, issues: list[Issue]) -> None:
             issues.append(Issue("error", f"{where}: {key}", "must be on one line: the live page reads the file with no YAML library"))
 
 
+def _check_plain_result(data: dict, where: str, issues: list[Issue]) -> None:
+    """The result of a finished campaign on the live page: an answer in plain words, and the numbers of each side."""
+    result = data.get("plain_result")
+    if result is None:
+        return
+
+    def err(field: str, message: str) -> None:
+        issues.append(Issue("error", f"{where}: plain_result{field}", message))
+
+    def words(value: object) -> bool:
+        return isinstance(value, str) and bool(value.strip())
+
+    if not isinstance(result, dict):
+        return err("", "must be a mapping")
+    if not words(result.get("answer")) or len(result["answer"]) > MAX_PLAIN_ANSWER:
+        err(".answer", f"must have 1 to {MAX_PLAIN_ANSWER} characters")
+    if not words(result.get("conditions")):
+        err(".conditions", "must say the models, the thinking effort and the engine")
+    for key in result.keys() - {"answer", "conditions", "tests"}:
+        err(f".{key}", "is not a known key")
+    tests = result.get("tests")
+    if not isinstance(tests, list) or not tests:
+        return err(".tests", "must be a list with one test or more")
+    for i, test in enumerate(tests):
+        at = f".tests[{i}]"
+        if not isinstance(test, dict):
+            err(at, "must be a mapping")
+            continue
+        for key in test.keys() - {"name", "what", "of", "unit", "sides", "reads"}:
+            err(f"{at}.{key}", "is not a known key")
+        for key in ("name", "what"):
+            if not words(test.get(key)):
+                err(f"{at}.{key}", "must be a text")
+        sides, of = test.get("sides"), test.get("of")
+        numbers = list(sides.values()) if isinstance(sides, dict) else []
+        if len(numbers) < 2 or not all(isinstance(n, (int, float)) and not isinstance(n, bool) and n >= 0 for n in numbers):
+            err(f"{at}.sides", "must have two names or more, each one with a number")
+        if (of is None) == (test.get("unit") is None):
+            err(at, "must have `of`, the number of questions, or `unit`, and not both")
+        elif of is not None and (not isinstance(of, int) or of < 1 or any(n > of for n in numbers if isinstance(n, (int, float)))):
+            err(f"{at}.of", "must be a whole number, not less than each side")
+        if test.get("reads") not in READS:
+            err(f"{at}.reads", f"{test.get('reads')!r} is not one of {', '.join(READS)}")
+
+
 def _check_unknown(data: dict, allowed: tuple, name: str, where: str,
                    issues: list[Issue]) -> None:
     for key in data:
@@ -297,6 +345,7 @@ def validate_campaign(data: dict, campaign_dir: Path, reports_dir: Path,
         err("track", f"{track!r} is not one of {', '.join(TRACKS)}")
     _check_short_title(data, where, issues)
     _check_plain(data, where, issues)
+    _check_plain_result(data, where, issues)
     _check_topics(data, where, issues)
     _check_waiting(data, where, issues)
     machine = data.get("machine")

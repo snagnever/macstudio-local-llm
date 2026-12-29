@@ -37,7 +37,7 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 | `build.py` | validate the manifests, and write the tracker page |
 | `runtime.py` | measure the run time and the tokens that a campaign recorded |
 | `backfill.py` | write a draft manifest for an old campaign directory that has none |
-| `index.py`, `load.py`, `schema.py` | parts of `build.py`; do not run them |
+| `index.py`, `load.py`, `schema.py`, `technical.py` | parts of `build.py`; do not run them |
 
 ## Reports: `tools/reports/` and `tools/publish/`
 

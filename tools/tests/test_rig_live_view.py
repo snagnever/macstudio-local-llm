@@ -714,6 +714,50 @@ def test_a_row_that_is_not_right_changes_nothing(campaign, row):
     assert live["question"] == 1 and live["thinking"] == "one" and live["read"] is None
 
 
+def graded(campaign, name, model, right, wrong=(), test="gpqa", ended=True, effort="high"):
+    """A quality test with its answers. `right` and `wrong` are the numbers of the questions."""
+    path = campaign.dir / f"logs/{name}-answers/{test}.jsonl"
+    path.parent.mkdir()
+    path.write_text("".join(json.dumps({"benchmark": test, "question_num": n, "wall_end": 100.0, "correct": n in right, "raw_response": "x",
+                                        "reasoning_effort": effort}) + "\n" for n in sorted({*right, *wrong})))
+    campaign.step(name, files={"answers": str(path.relative_to(campaign.dir))}, model_id=model)
+    if ended:
+        campaign.state.end_step(name, 0)
+
+
+def compared(campaign):
+    return reader.comparisons(campaign.dir, campaign.document())
+
+
+def test_two_models_with_the_same_questions_are_compared(campaign):
+    graded(campaign, "a1", "swift", range(1, 11), effort="xhigh")
+    assert compared(campaign) == []  # one model alone
+    graded(campaign, "b1", "qwen", range(1, 4), range(4, 11))
+    [found] = compared(campaign)
+    assert found["sides"] == [{"model": "swift", "step": "a1", "right": 10, "effort": "xhigh"}, {"model": "qwen", "step": "b1", "right": 3, "effort": "high"}]
+    assert found["rounds"] == [{"right": [10, 3], "only": [7, 0], "of": 10, "p": 0.015625, "reads": "likely real"}]
+    assert (found["test"], found["of"], found["more"]) == ("gpqa", 10, [])
+
+
+def test_the_rounds_of_a_comparison(campaign):
+    for name, model in (("a1", "swift"), ("b1", "qwen"), ("a2", "swift")):
+        graded(campaign, name, model, range(1, 11))
+    graded(campaign, "b2", "qwen", range(1, 5), ended=False)  # it runs, so only its questions count
+    [found] = compared(campaign)
+    assert [(r["right"], r["of"], r["reads"]) for r in found["rounds"]] == [([10, 10], 10, "not enough data"), ([4, 4], 4, "not enough data")]
+    campaign.state.end_step("b2", 1)  # it stopped with a part of the questions: it is not a round
+    [found] = compared(campaign)
+    assert len(found["rounds"]) == 1 and found["more"] == [{"side": 0, "step": "a2", "right": 10, "done": 10}]
+
+
+def test_different_questions_are_not_compared(campaign):
+    graded(campaign, "a1", "swift", range(1, 11))
+    graded(campaign, "b1", "qwen", range(20, 31))
+    graded(campaign, "c1", "qwen", range(1, 11), test="humaneval")
+    graded(campaign, "d1", "qwen", range(1, 4))  # a short trial
+    assert compared(campaign) == []
+
+
 # The copy of a campaign (tools/bench/recordings.py)
 
 def saved(campaign):

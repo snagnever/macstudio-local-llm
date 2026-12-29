@@ -71,6 +71,26 @@ def test_the_latest_campaigns(page):
     assert found["brief"] == "The 5 latest"
 
 
+def test_the_result(page):
+    found = page("the_result")
+    assert found["none"] == [True, True] and not found["errors"]
+    so_far = found["so_far"]
+    assert not so_far["hidden"] and not so_far["first"] and so_far["bars"] == ["width:80%", "width:58%"]
+    for words in ("Partial: 2 of 3 phases done", "Likely a real difference",
+                  "Only Swift 1.5 is right on 26, and only Qwen4 base on 4 (p < 0.001).",
+                  "Swift 1.5 does the test again, to show how much a result changes by chance: 51 of 60 right so far.",
+                  "DeepSWE3 tasksNot started", "Thinking effort: Swift 1.5 xhigh, Qwen4 base high. Engine: Splash 1.8.2 and 1.9.2."):
+        assert words in so_far["text"], words
+    assert "round" not in so_far["text"] and "slot" not in so_far["text"]
+    assert "100 problems, done twice" in found["two"] and "Round 2 gives 80 against 58 (p = 1)" in found["two"] and "The rounds do not agree" in found["two"]
+    end = found["end"]
+    assert end["first"] and end["bars"] == ["width:50%", "width:100%", "width:100%", "width:80%"]
+    assert end["text"].startswith("ResultYes.HumanEval") and end["text"].endswith("4 sEffort high.")
+    assert found["brief"] == "Mac, Splash 1.8.2 and 1.9.2, 1 model"
+    for words in ("How Splash works", "Models and Weights", "41.8 GB on Splash 1.8.2", "The original weights", "the catalog of this project"):
+        assert words in found["tech"], words
+
+
 def test_the_words_at_the_top(page):
     found = page("the_words_at_the_top")
     runs = "We are running a Benchmark Campaign on a Mac Studio."

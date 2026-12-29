@@ -145,7 +145,7 @@ Keep it current in the same change as the work, at each of these steps:
   when it needs an approval or a choice of the user: the tracker lists it under "Waiting for you".
 - Give each campaign a `short_title` of at most 40 characters. The live page of the rig shows it in place of the long title.
 - Give a campaign that runs on the rig a `plain_question` and an `about`: the live page starts with them, and a person with a link does not know the
-  project. The rules are in [The words of a campaign](tools/scripts/rig-live/README.md#the-words-of-a-campaign).
+  project. The rules are in [The words of a campaign](tools/scripts/rig-live/README.md#the-words-of-a-campaign). When it finishes, give it a `plain_result` too.
 - The list `next` in `bench/backlog.yaml` has the order of the campaigns that run next, and the list of all campaigns on the live page shows it. Only the user decides
   the order. `status` and `close` remove a campaign from the list when it no longer waits.
 - Use `uv run tools/campaigns/campaign.py` for these steps: `idea`, `new`, `status`, `close` and `stale`. Each command that
@@ -350,7 +350,8 @@ each gap.
 
 The data of the slots is in the `drivers` block of `tools/reports/stacks.yaml`: change a slot there.
 `uv run tools/reports/drivers.py` writes `reports/official-drivers.html` and the tables of `docs/official-drivers.md`
-from it. Do not edit the text between the `drivers:` markers of that document by hand. The CI check
+from it. The "Technical Details" of the live page come from the same file, with the blocks `computer` and `engines`: update them when the rig
+or the main engine changes. Do not edit the text between the `drivers:` markers of that document by hand. The CI check
 `.github/workflows/tests.yml` fails when the page or a table is stale.
 
 The weights of the slots are in `~/rig-drivers/` on the rig, with launchers beside them. The source of the

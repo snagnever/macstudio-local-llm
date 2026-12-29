@@ -1,7 +1,7 @@
 from index import build_index, dump_json, render_html
 from schema import normalize
 
-CAMPAIGN_KEYS = {"id", "short_title", "title", "status", "track", "topics", "plain_question", "about", "created", "started", "finished",
+CAMPAIGN_KEYS = {"id", "short_title", "title", "status", "track", "topics", "plain_question", "about", "plain_result", "created", "started", "finished",
                  "question", "verdict", "models", "runtimes", "machine", "metrics", "parts",
                  "depends_on", "superseded_by", "notes", "source", "links", "days", "compute_hours",
                  "tokens_out", "tokens_in", "waiting_for", "next_step"}
