@@ -10,7 +10,8 @@
 # title        the title in the index and in a link, up to 70 characters.
 # summary      the text in the index and in a link, up to 200 characters. Keep the limits of a result in it.
 # date         the last change of the content.
-# pinned, historical, card (its own social image), built_by (git does not track the page), toc: false  are optional.
+# pinned, historical, card (its own social image), built_by (git does not track the page), toc: false and
+# bar_css (a correction of the bar for the layout of an older page) are optional.
 site:
   url: https://snagnever.github.io/macstudio-local-llm/
   note: On this site, "Flash-Next base" is the model with no fine-tune, and "Swift 1.5" is the fine-tune of it that thinks less.
@@ -164,7 +165,7 @@ pages:
      title: "Speed of each model in daily use of opencode",
      summary: "Speed, first token, context size, cache hits and cost by model and provider. This is field use, not a controlled benchmark."}
   artifacts.html:
-    {frame: bar, category: agents, composition: 5, seed: artifacts, date: 2026-09-15,
+    {frame: bar, category: agents, composition: 5, seed: artifacts, date: 2026-09-15, bar_css: "@media(max-width:700px){.pg-top .pg-home{font-size:0}}",
      title: "What the agents made",
      summary: "Drawings, games and landing pages of Flash-Next base beside the work of frontier models on the same tasks."}
 
@@ -198,7 +199,7 @@ pages:
      title: "Qwen4-35B-A3B: what the web and Reddit say",
      summary: "Quants, variants that write less, parameters of each provider and published benchmarks against Flash-Next base. It is a research summary, not a test on this machine."}
   benchmarks.html:
-    {frame: bar, category: reference, composition: 2, date: 2026-09-14,
+    {frame: bar, category: reference, composition: 2, date: 2026-09-14, bar_css: ".pg-top{--pg-out:32px}",
      title: "Benchmark dashboard of May to September 2026",
      summary: "Decode by model size, waits at long context, quality, hallucination, consistency between harnesses and SVG quality."}
   benchmark-charts.html:

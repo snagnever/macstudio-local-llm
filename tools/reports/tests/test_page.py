@@ -83,3 +83,76 @@ def test_the_summaries_keep_the_limits_of_the_results():
     assert "refuses 256K" in pages["qwen38-flashnext-perf-lines.html"]["summary"]
     assert "recommended sampling" in pages["qwen38-flashnext-swift15.html"]["summary"]
     assert "agent turn" in pages["qwen38-27b-stacks.html"]["summary"]
+
+
+# ---- the frame
+
+stack_spec = importlib.util.spec_from_file_location("report_stack", TOOLS / "stack.py")
+stack = importlib.util.module_from_spec(stack_spec)
+stack_spec.loader.exec_module(stack)
+
+BAR = ('<!doctype html><html><head><meta charset="utf-8"><title>T</title></head><body class="x">\n<main><header><h1>T</h1>'
+       "</header><p>x</p><footer>f</footer></main><script>'<body><title></title>'</script></body></html>")
+BARE = '<title>T</title>\n<style>p{}</style>\n\n<div class="wrap"><p>x</p></div>\n'
+STACKS = {"machine": "M", "models": {}, "draft": {}, "lora": {}, "weights": {}}
+ROW = {"effort": "`high`", "rows": [{"model": "A", "weights": "`a`, hosted", "engine": "hosted", "quant": "hosted", "draft": "hosted",
+                                     "effort": "`high`"}]}
+
+
+@pytest.fixture
+def data(tmp_path):
+    return data_of(tmp_path, {"a.html": entry(), "own.html": entry(card="assets/own.png"),
+                              "q.html": entry(title='A "B" & <C>')})
+
+
+def block_of(doc, name):
+    return doc.split(f"<!-- {name}:start", 1)[1].split(f"<!-- {name}:end -->", 1)[0]
+
+
+@pytest.mark.parametrize("doc", [BAR, BARE])
+def test_strip_gives_back_the_page_of_the_author(data, doc):
+    out = page.render(doc, "a.html", data, True)
+    assert out != doc and page.strip(out) == doc
+    assert page.render(out, "a.html", data, True) == out
+
+
+@pytest.mark.parametrize("doc", [BAR, BARE])
+def test_the_bar_comes_before_the_content_and_links_to_the_index(data, doc):
+    out = page.render(doc, "a.html", data, True)
+    assert out.index("</title>") < out.index('<a class="pg-home" href="index.html"') < out.index("<p>x</p>")
+    # stack.py looks for these tags to place its blocks.
+    assert not any(tag in block_of(out, "page-top") for tag in ("<header", "</header", "<footer", "<main", "</main"))
+
+
+def test_the_order_of_the_two_tools_does_not_matter(data):
+    first = page.render(stack.render(BAR, ROW, STACKS), "a.html", data, True)
+    assert first == stack.render(page.render(BAR, "a.html", data, True), ROW, STACKS)
+
+
+def test_a_bar_page_keeps_its_own_metadata(data):
+    own = '<meta name="description" content="mine"><meta property="og:image" content="own.png">'
+    out = page.render(BAR.replace("<title>", own + "<title>", 1), "a.html", data, True)
+    assert out.count('name="description"') == 1 and out.count('property="og:image"') == 1
+    assert "og:image:width" not in out and out.count('property="og:title"') == 1
+
+
+def test_a_link_shows_the_title_the_summary_and_the_image(data):
+    out = page.render(BAR, "a.html", data, True)
+    for tag in ('<meta name="description" content="A summary.">', '<meta property="og:title" content="A title">',
+                '<meta property="og:description" content="A summary.">', '<meta property="og:type" content="article">',
+                '<meta property="og:url" content="https://example.org/site/a.html">',
+                '<meta property="og:image" content="https://example.org/site/assets/cards/a.png">',
+                '<meta property="og:image:width" content="1200">', '<meta property="og:image:height" content="630">',
+                '<meta name="twitter:card" content="summary_large_image">'):
+        assert tag in out, tag
+    assert 'content="https://example.org/site/assets/own.png"' in page.render(BAR, "own.html", data, True)
+
+
+def test_metadata_is_escaped(data):
+    assert 'og:title" content="A &quot;B&quot; &amp; &lt;C&gt;"' in page.render(BAR, "q.html", data, True)
+
+
+def test_an_older_page_can_correct_the_bar_for_its_own_layout(tmp_path):
+    data = data_of(tmp_path, {"a.html": entry(bar_css=".pg-top{--pg-out:32px}"), "b.html": entry()})
+    assert ".pg-top{--pg-out:32px}</style>" in page.render(BAR, "a.html", data, True)
+    assert "--pg-out:32px" not in page.render(BAR, "b.html", data, True)

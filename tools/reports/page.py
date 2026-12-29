@@ -11,10 +11,15 @@ Data: tools/reports/pages.yaml.
 """
 from __future__ import annotations
 
+import argparse
+import html
 import re
+import sys
 from pathlib import Path
 
 import yaml
+
+import stack
 
 
 HERE = Path(__file__).resolve().parent
@@ -26,8 +31,13 @@ CATEGORIES = {"speed": "engines and speed", "compare": "model comparison", "memo
               "agents": "agents and harnesses", "reference": "reference"}
 LIMITS = {"title": 70, "summary": 200}
 REQUIRED = ("frame", "category", "title", "summary", "date")
-OPTIONAL = ("composition", "seed", "headline", "pinned", "historical", "card", "built_by", "toc")
+OPTIONAL = ("composition", "seed", "headline", "pinned", "historical", "card", "built_by", "toc", "bar_css")
 COMPOSITIONS = 5
+LOGO = ('<svg viewBox="5 17 118 118" aria-hidden="true"><path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 '
+        '5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 '
+        '6-9 11-11z"/><path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" '
+        'stroke-linejoin="round"/></svg>')
+CONTENT = re.compile(r"<(div|header|main|nav|section|h1|p)\b", re.I)
 
 
 def load(path: Path = DATA) -> dict:
@@ -72,3 +82,97 @@ def data_problems(data: dict, reports: Path) -> list[str]:
         if p.get("frame") == "bar" and p.get("headline"):
             out.append(f"{name}: headline is only for a full page")
     return out
+
+
+def esc(text: str) -> str:
+    return html.escape(text, quote=True)
+
+
+def css(name: str) -> str:
+    """A style sheet of this folder without its comments, to write inside a page."""
+    return re.sub(r"/\*.*?\*/\s*", "", (HERE / name).read_text(encoding="utf-8"), flags=re.S).strip()
+
+
+def block(name: str, content: str) -> str:
+    return f"<!-- {name}:start (tools/reports/page.py) -->\n{content}\n<!-- {name}:end -->\n"
+
+
+def strip(doc: str) -> str:
+    """The page without the blocks of this script: exactly what the author or the renderer wrote."""
+    return re.sub(r"<!-- (page-[a-z]+):start.*?<!-- \1:end -->\n", "", doc, flags=re.S)
+
+
+def mask(doc: str) -> str:
+    """The page with spaces in place of the scripts, the styles and the comments, which can hold a tag as text."""
+    return re.sub(r"<(script|style)\b.*?</\1>|<!--.*?-->", lambda m: " " * len(m.group(0)), doc, flags=re.S | re.I)
+
+
+def card_path(name: str, p: dict) -> str:
+    return p.get("card") or f"assets/cards/{name.removesuffix('.html')}.png"
+
+
+def metadata(name: str, data: dict) -> list[tuple[str, str]]:
+    """The name and the value of each metadata tag of a page, in order."""
+    p, url = data["pages"][name], data["site"]["url"]
+    return [("description", p["summary"]), ("og:title", p["title"]), ("og:description", p["summary"]), ("og:type", "article"),
+            ("og:url", url + name), ("og:image", url + card_path(name, p)), ("og:image:width", "1200"), ("og:image:height", "630"),
+            ("twitter:card", "summary_large_image")]
+
+
+def meta_tags(tags: list[tuple[str, str]]) -> str:
+    return "\n".join(f'<meta {"property" if k.startswith("og:") else "name"}="{k}" content="{esc(v)}">' for k, v in tags)
+
+
+def site_bar(button: str = "") -> str:
+    return (f'<div class="pg-top"><div class="pg-wrap"><a class="pg-home" href="{INDEX}">{LOGO}Mac Studio Local LLM</a>'
+            f'<a class="pg-all" href="{INDEX}">All reports</a>{button}</div></div>')
+
+
+def render(doc: str, name: str, data: dict, stacked: bool) -> str:
+    """The page with its frame. stacked: stacks.yaml lists the page, so it has a "Full stack" section."""
+    doc = strip(doc)
+    masked = mask(doc)
+    # The older pages keep the tags that they have. The size of an image belongs to the image of this script only.
+    has = set(re.findall(r'<meta\s+(?:name|property)="([^"]+)"', masked))
+    tags = [(k, v) for k, v in metadata(name, data) if k not in has and not (k.startswith("og:image:") and "og:image" in has)]
+    head = "\n".join([*([meta_tags(tags)] if tags else []), f"<style>{css('page-bar.css')}{data['pages'][name].get('bar_css', '')}</style>"])
+    at_head = re.search(r"<meta\s+charset[^>]*>", masked, re.I) or re.search(r"</title>", masked, re.I)
+    at_body = re.search(r"<body\b[^>]*>", masked, re.I)
+    first = CONTENT.search(masked)
+    if not at_head or not (at_body or first):
+        raise SystemExit(f"page: {name} has no title or no content")
+    top = at_body.end() if at_body else first.start()
+    return doc[:at_head.end()] + block("page-head", head) + doc[at_head.end():top] + block("page-top", site_bar()) + doc[top:]
+
+
+def outputs(data: dict, reports: Path) -> dict[Path, str]:
+    """Every file that this script writes, with its text."""
+    stacked = stack.load()["pages"]
+    files = {name: name for name, p in data["pages"].items() if not p.get("built_by")} | TEMPLATES
+    return {reports / file: render((reports / file).read_text(encoding="utf-8"), name, data, name in stacked)
+            for file, name in files.items() if (reports / file).exists()}
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--reports", type=Path, default=ROOT / "reports")
+    a = ap.parse_args(argv)
+    data = load()
+    errors = data_problems(data, a.reports)
+    if errors:
+        print("\n".join(f"error: {e}" for e in errors), file=sys.stderr)
+        return 1
+    files = outputs(data, a.reports)
+    stale = {path: text for path, text in files.items() if not path.exists() or path.read_text(encoding="utf-8") != text}
+    if a.check and stale:
+        print("\n".join(f"error: {p.name} is stale; run: uv run tools/reports/page.py" for p in stale), file=sys.stderr)
+        return 1
+    for path, text in stale.items():
+        path.write_text(text, encoding="utf-8")
+    print(f"{len(files)} files, {len(stale)} updated")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

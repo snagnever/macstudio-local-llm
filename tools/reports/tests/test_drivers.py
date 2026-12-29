@@ -280,7 +280,7 @@ def test_the_page_has_the_sections_in_order_and_escapes_its_text():
 def test_the_page_of_the_repository_is_current():
     data = stack.load()
     page = (drivers.ROOT / "reports" / drivers.PAGE).read_text(encoding="utf-8")
-    assert stack.strip(page) == drivers.html_page(data)
+    assert drivers.page_frame.strip(stack.strip(page)) == drivers.html_page(data)
 
 
 def test_a_link_leaves_the_site_only_for_a_file_outside_reports():
