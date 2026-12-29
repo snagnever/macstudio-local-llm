@@ -270,6 +270,7 @@ def test_regraded_answers_of_another_run_give_no_decision(results, regraded, cap
 def test_the_deepswe_arms():
     p = plan("run-deepswe.sh", "flashnext")
     hosts = [p["server"][i + 1] for i, word in enumerate(p["server"]) if word == "--allowed-host"]
+    assert p["server"][p["server"].index("--max-memory") + 1] == "88G"  # Docker needs the rest
     assert "host.docker.internal" in hosts and "splash-v1.9.2" in p["server"][0]
     model = " ".join(deepswe.pier_options("flashnext", Path("/d"), Path("/j"), 8591))
     oracle = " ".join(deepswe.pier_options("oracle", Path("/d"), Path("/j"), 8591))

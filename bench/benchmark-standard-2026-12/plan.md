@@ -184,6 +184,38 @@ A diferença fica em 22 pontos (95%: 12 a 32), e 11% dos itens mudam entre as ro
 
 Para repetir a decisão: `python3 scripts/decide.py --regraded results/regraded`, na pasta da campanha.
 
+### Resultado da fila 5 (DeepSWE, soluções de referência)
+
+Rodou em 29/12, das 12h05 às 12h10, com o sim do usuário. **As três soluções passam em todos os testes.** As imagens `amd64`, os testes e o avaliador
+funcionam neste Mac. Registros: [`deepswe-oracle.jsonl`](results/deepswe-oracle.jsonl) e [`deepswe-oracle-memory.json`](results/deepswe-oracle-memory.json).
+
+| tarefa | testes novos | testes antigos | tempo dos testes | tempo total | imagem | pico do container |
+|---|---:|---:|---:|---:|---:|---:|
+| `geo-shapeindex-serialization` (Go) | 24 de 24 | 599 de 599 | 50 s | 77 s | 3,68 GB | 0,39 GB |
+| `expr-try-catch-errors` (Go) | 79 de 79 | 66265 de 66265 | 136 s | 145 s | 3,71 GB | 0,28 GB |
+| `arktype-json-schema-refs-dependencies` (TypeScript) | 25 de 25 | 1679 de 1679 | 60 s | 81 s | 5,24 GB | 2,63 GB |
+
+- **Medida do container:** uma amostra a cada 5 s, então um pico curto pode faltar.
+- **Disco:** o Docker conta 6,4 GB de imagens no total, porque elas dividem camadas, e mais 1,1 GB de cache de build.
+- **Memória do Docker:** a máquina virtual foi de 0,7 GB para 16,4 GB e não devolveu a memória depois da última tarefa. O limite dela é 27,9 GB (26 GiB).
+- **Swap:** zero.
+
+### Memória da fila 6
+
+**Como estava escrita, a fila 6 não cabia.** O driver chegou a 115,4 GB no `lcb-hard`. Com os 27,9 GB do Docker, a soma passa dos 137,4 GB da máquina.
+
+| opção | pior caso da soma | efeito |
+|---|---:|---|
+| Sem limite | 143 GB, mais o macOS | não cabe |
+| **`--max-memory 88G` no Splash (escolhida)** | cerca de 135 GB, com 10 GB para o macOS | menos cache de conversas antigas; os pesos (71,6 GB) e uma conversa de 262144 tokens (cerca de 10 GB) cabem |
+| Contexto menor | depende do cache, não do contexto | muda o que o agente pode fazer |
+| Máquina virtual do Docker menor | cerca de 125 GB com 8 GB | reinicia o Docker e para os containers do usuário |
+
+- O limite não muda o que o modelo recebe: contexto, effort, sampling e pesos são os mesmos.
+- **Risco:** a conta dos 10 GB do macOS é uma estimativa. O `scripts/docker_memory.py` mede durante a fila, e a regra de parada continua: swap com mais de 2 GB
+  ou wired acima de 118 GB.
+- **Aprovação:** o usuário respondeu "Rodar o piloto" em 29/12, à pergunta sobre o piloto de até 9 h.
+
 ### Previsão das filas 3 e 4
 
 Escrita antes do run das duas filas.
