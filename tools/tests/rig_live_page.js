@@ -636,7 +636,7 @@ const SCENARIOS = {
       models: [{id: 'qwen4-original', name: 'Qwen4 base', base: 'Qwen4', base_repo: 'q/w', maker: 'Q', tune: 'Base', total: '35B', active: '3B', layers: 40, repo: 'u/w', rev: '1', quant: 'GGUF Q8, n-gram table Q8_0 (local pack)', disk: 62.3, memory: {'Splash 1.8.2': 41.8}, effort: 'high', sampling: 'greedy'}]};
     const base = {...live.campaign, live: true, running: true, closed: false, current: 'b2', steps, phases: [{id: 'a', title: 'LiveCodeBench hard, 100 problems, round 1'}, {id: 'b', title: 'LiveCodeBench hard, 100 problems, round 2'}, {id: 'c', title: 'DeepSWE, 3 tasks'}],
       technical, comparisons: [{test: 'livecodebench', of: 100, sides, rounds: [round], more: [{side: 0, step: 'b2', right: 51, done: 60}]}]};
-    const look = () => ({hidden: box.hidden, answer: $('verdict').hidden ? null : $('verdict').textContent, order: contents.filter(c => !c.button.hidden).map(c => c.label.textContent), text: box.textContent, bars: withClass(box, 'pair').map(p => p.children[1].children[0].style)});
+    const look = () => ({hidden: box.hidden, answer: $('verdict').hidden ? null : $('verdict').textContent, order: contents.filter(c => !c.button.hidden).map(c => c.label.textContent), text: box.textContent, bars: withClass(box, 'pair').map(p => p.children[1].children[0].style), colors: withClass(box, 'pair').map(p => p.style)});
     sources[0].send('snapshot', live); await run(1);
     const none = [look().hidden, $('tech').hidden];
     sources[0].send('update', {campaign: base}); await run(1);
@@ -649,16 +649,30 @@ const SCENARIOS = {
       {name: 'HumanEval', what: '164 tasks', of: 164, sides: {Old: 82, New: 164}, reads: 'not enough data'}, {name: 'Turn', what: 'Shorter is better', unit: 's', sides: {Old: 5, New: 4}, reads: 'likely real'}]}}}); await run(1);
     return shown({none, so_far, tech, brief, two, packs, end: look()});
   },
+  async the_tokens() {
+    const box = $('usage'), steps = ['flash', 'qwen', 'third'].map((model, i) => ({id: `s${i}`, phase: 'a', status: 'ok', started: wall - 900, ended: wall - 300, parts_total: null, parts_done: 0, title: `Model ${model}`, model_id: model}));
+    const spent = (model, i, more) => ({model, step: `s${i}`, answers: 200, total_written: 5527933, total_read: 150402, written: 1000, thinking: 900, time_s: 276, tps: 100.1, tps_range: [94, 114], ...more});
+    const ratios = {written: {ratio: 1.488, low: 1.276, high: 1.742, reads: 'likely real'}, time_s: {ratio: 0.988, low: 0.844, high: 1.162, reads: 'within noise'}};
+    const base = {...live.campaign, steps, phases: [{id: 'a', title: 'LiveCodeBench hard, 100 problems, round 1'}]};
+    const send = async usage => { sources[0].send('update', {campaign: {...base, usage}}); await run(1); const parts = name => withClass(box, name);
+      return {hidden: box.hidden, text: box.textContent, colors: parts('who').map(w => w.children.length > 1), bars: parts('rail').map(r => r.children.map(i => [i.class ?? '', i.style])), key: parts('key').length, contents: contents.find(c => c.id === 'usage').value.textContent}; };
+    sources[0].send('snapshot', live); await run(1);
+    const none = box.hidden;
+    const both = await send([{test: 'x', unit: 'question', common: 100, all: true, models: [spent('flash', 0), spent('qwen', 1, {written: 2000, thinking: 1990, answers: 1, ratios})]}]);
+    const part = await send([{test: 'x', unit: 'question', common: 1, all: false, models: [spent('flash', 0), spent('qwen', 1, {ratios: {written: {ratio: 2, low: null, high: null, reads: 'not enough data'}, time_s: null}})]}]);
+    const alone = await send([{test: 'x', unit: 'task', common: 3, all: true, models: [spent('flash', 0, {thinking: null, tps: null, tps_range: null, time_s: 2122})]}]);
+    return shown({none, both, part, alone});
+  },
   async the_words_at_the_top() {
     const head = () => [$('ask').textContent, $('about').textContent], more = fields => ({campaign: {...live.campaign, ...fields}}), before = $('title').hidden;
     sources[0].send('snapshot', live); await run(1);
     const plain = head(), help = $('help-campaign').textContent;
-    const states = [];
+    const states = [], above = [];
     for (const fields of [{live: true}, {live: false, closed: false}, {live: false, closed: true}, {live: false, closed: null}]) {
       sources[0].send('update', more({question: 'Is it fast?', about: 'We measure it.', ...fields})); await run(1);
-      states.push(head()[1]);
+      states.push(head()[1]); above.push($('which').textContent);
     }
-    return shown({before, after: $('title').hidden, plain, help, ask: head()[0], states, asks: $('help-campaign').textContent, title: document.title});
+    return shown({before, after: $('title').hidden, plain, help, ask: head()[0], states, above, asks: $('help-campaign').textContent, title: document.title});
   },
   async the_model_is_the_subject() {
     const test = speaking({read: [100, 400, 0]}), step = test.campaign.steps[0], phase = test.campaign.phases.find(p => p.id === step.phase);

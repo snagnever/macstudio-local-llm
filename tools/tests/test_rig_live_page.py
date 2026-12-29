@@ -88,6 +88,8 @@ def test_the_result(page):
     # The same model in two packs: the sentences name the quantization too.
     assert "Only Qwen4 base MLX oQ4e is right on 26, and only Qwen4 base Q8 on 4" in found["packs"]
     assert "Thinking effort: Qwen4 base MLX oQ4e xhigh, Qwen4 base Q8 high." in found["packs"]
+    # Each model has its color. The names of a result in words that are not models get the colors in their own order.
+    assert so_far["colors"] == ["--side:var(--side-1)", "--side:var(--side-2)"] and found["end"]["colors"] == so_far["colors"] * 2
     end = found["end"]
     assert end["bars"] == ["width:50%", "width:100%", "width:100%", "width:80%"]
     # The answer is at the top of the page. The parts have the same order as in a campaign that runs: only the name of the first one changes.
@@ -99,6 +101,26 @@ def test_the_result(page):
         assert words in found["tech"], words
 
 
+def test_the_tokens_and_the_speed(page):
+    found = page("the_tokens")
+    assert found["none"] and not found["errors"]
+    both = found["both"]
+    assert not both["hidden"] and both["key"] == 1 and both["colors"] == [True, True] and both["contents"] == "11.06 million written"
+    assert both["bars"] == [[["think", "width:45%"], ["write", "width:5%"]], [["think", "width:99.5%"], ["write", "width:0.5%"]]]
+    for words in ("LiveCodeBench hard100 problems", "1,000900 thinking (90%), 100 answer", "1,990 thinking (more than 99%), 10 answer", "100 tokens/s94 to 114",
+                  "4 min 36 s", "5.53 million200 answers", "1 answer150,402",
+                  "writes 1.49 times the tokens (95% interval 1.28 to 1.74, likely a real difference) and takes 0.99 times the time (95% interval 0.84 to 1.16, "
+                  "no difference beyond chance)."):
+        assert words in both["text"], words
+    assert "So far" not in both["text"] and "commands" not in both["text"]
+    part = found["part"]["text"]
+    assert "So far, the averages count the 1 question that every model answered." in part and "writes 2.00 times the tokens (not enough data)." in part
+    alone = found["alone"]  # one model has no color, and a record can have no thinking and no speed
+    assert alone["colors"] == [False] and alone["key"] == 0 and alone["bars"] == [[["", "width:100%"]]] and "null" not in alone["text"]
+    for words in ("The records do not separate the thinking", "Not measured", "35 min 22 s", "Tokens written per task", "the commands that the model ran"):
+        assert words in alone["text"], words
+
+
 def test_the_words_at_the_top(page):
     found = page("the_words_at_the_top")
     runs = "We are running a Benchmark Campaign on a Mac Studio."
@@ -107,6 +129,7 @@ def test_the_words_at_the_top(page):
     assert found["ask"] == "Is it fast?" and found["asks"] == "The question of this one: \u201cIs it fast?\u201d We measure it."
     assert found["states"] == [f"{runs} We measure it.", f"{runs} Now it waits for its next test. We measure it.",
                                "This Benchmark Campaign on a Mac Studio is finished. We measure it.", "This is a Benchmark Campaign on a Mac Studio. We measure it."]
+    assert found["above"] == ["Current Campaign", "Current Campaign", "Finished Campaign", "Current Campaign"]
     assert found["title"].endswith(" | Benchmark Campaign")
 
 
@@ -650,7 +673,8 @@ def test_a_recording_follows_the_state_of_the_campaign(page):
 
 def test_nothing_runs(page):
     found = page("the_steps_when_nothing_runs")
-    assert not found["errors"] and found["alone"] == {"mode": "Nothing runs now", "campaign": "Benchmark Campaign: Splash 1.7.7 against 1.6.1", "what": "", "back": None,
+    assert not found["errors"] and found["alone"] == {"mode": "Nothing runs now", "campaign": "Benchmark Campaign: Splash 1.7.7 against 1.6.1", "what": "",
+                                                      "back": ["All Benchmark Campaigns", "#campaigns"],
                                                       "engine": "In the engine at the end of LiveCodeBench"}
     assert [phase["kind"] for phase in found["phases"]] == ["blank", "rec", "rec", "rec", "next"]
     assert found["phases"][4]["says"] == "Not started" and found["list"]["live"] == []

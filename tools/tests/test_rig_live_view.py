@@ -758,6 +758,68 @@ def test_different_questions_are_not_compared(campaign):
     assert compared(campaign) == []
 
 
+def used(campaign, name, model, answers, ended=True, test="gpqa"):
+    """A quality test with the tokens of its answers. `answers` is {question: fields of its record}."""
+    path = campaign.dir / f"logs/{name}-answers/{test}.jsonl"
+    path.parent.mkdir()
+    path.write_text("".join(json.dumps({"benchmark": test, "question_num": n, "correct": True, "raw_response": "x", "prompt_tokens": 10,
+                                        "elapsed_s": 2.0, **fields}) + "\n" for n, fields in answers.items()))
+    campaign.step(name, files={"answers": str(path.relative_to(campaign.dir))}, model_id=model)
+    if ended:
+        campaign.state.end_step(name, 0)
+
+
+def spent(campaign):
+    return reader.usage(campaign.dir, campaign.document())
+
+
+def cost(written, thinking=None):
+    return {"completion_tokens": written, "reasoning_tokens": thinking or 0, "reasoning_chars": 5}
+
+
+def test_the_tokens_and_the_speed_of_two_models(campaign):
+    used(campaign, "a1", "swift", {n: cost(100, 80) for n in range(1, 11)})
+    [alone] = spent(campaign)  # one model has its numbers too
+    assert [m["model"] for m in alone["models"]] == ["swift"] and "ratios" not in alone["models"][0]
+    used(campaign, "b1", "qwen", {n: cost(200, 150) for n in range(1, 11)})
+    used(campaign, "a2", "swift", {n: cost(300, 280) for n in range(1, 11)})
+    [found] = spent(campaign)
+    swift, qwen = found["models"]
+    assert (found["test"], found["unit"], found["common"], found["all"]) == ("gpqa", "question", 10, True)
+    assert (swift["answers"], swift["total_written"], swift["total_read"], swift["written"], swift["thinking"], swift["time_s"]) == (20, 4000, 200, 200, 180, 2)
+    assert (swift["tps"], swift["tps_range"], qwen["tps"], qwen["tps_range"]) == (100, [50, 150], 100, None)  # 10 answers give no range
+    assert qwen["ratios"] == {"written": {"ratio": 1, "low": 1, "high": 1, "reads": "within noise"}, "time_s": {"ratio": 1, "low": 1, "high": 1, "reads": "within noise"}}
+
+
+def test_the_averages_count_only_the_questions_of_all_models(campaign):
+    used(campaign, "a1", "swift", {n: cost(100 * n) for n in range(1, 11)})
+    used(campaign, "b1", "qwen", {1: cost(50), 2: cost(150), 3: {"error": "timeout"}}, ended=False)
+    [found] = spent(campaign)
+    swift, qwen = found["models"]
+    assert (found["common"], found["all"]) == (2, False)
+    assert (swift["written"], swift["total_written"], swift["answers"]) == (150, 5500, 10) and (qwen["written"], qwen["answers"]) == (100, 2)
+    assert swift["thinking"] is None  # a 0 with characters of thinking: the engine did not count them
+    assert qwen["ratios"]["written"] == {"ratio": 200 / 300, "low": None, "high": None, "reads": "not enough data"}
+    campaign.state.end_step("b1", 1)  # it stopped: its tokens do not count
+    [found] = spent(campaign)
+    assert [m["model"] for m in found["models"]] == ["swift"] and found["models"][0]["written"] == 550
+
+
+def test_a_task_of_an_agent_has_a_time_and_no_speed(campaign):
+    path = campaign.dir / "logs/deepswe.jsonl"
+    now = time.time()
+    path.write_text(json.dumps({"benchmark": "deepswe", "case_id": "one", "wall_start": now, "wall_end": now + 60, "completion_tokens": 600,
+                                "prompt_tokens": 5, "correct": True}) + "\n")
+    campaign.step("d1", files={"records": "logs/deepswe.jsonl"}, model_id="swift")
+    [found] = spent(campaign)
+    assert found["unit"] == "task" and found["models"][0]["time_s"] == pytest.approx(60) and found["models"][0]["tps"] is None
+
+
+def test_a_campaign_with_no_quality_test_has_no_cost(campaign):
+    campaign.step().real()
+    assert spent(campaign) == []
+
+
 # The copy of a campaign (tools/bench/recordings.py)
 
 def saved(campaign):

@@ -19,6 +19,7 @@
   --line:rgba(11,11,11,.12); --empty:#e6e5df; --station:#c3c2b7;
   --read:#257de0; --think:#0f9d8a; --hot-think:#0a5f54; --write:#f47230; --hot:#c2410c; --fail:#dc3c3d; --right:#275f98; --wrong:#2b2b29;
   --key:#7c3aad; --string:#0f766e; --number:#b45309; --done:#a09e94; --ok:#15803d;
+  --side-1:#275f98; --side-2:#d9609f; --side-3:#6f8f12; --side-4:#7450d8; --side-5:#b07d00;  /* the models, in the order of the queue */
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -27,6 +28,7 @@
     --line:rgba(255,255,255,.13); --empty:#2b2b29; --station:#55544f;
     --read:#338ced; --think:#16a394; --hot-think:#a5f3e6; --write:#e76624; --hot:#ffd08a; --fail:#ec5a5b; --right:#7fadd9; --wrong:#e6e5df;
     --key:#c69af0; --string:#6cc7b9; --number:#e5a663; --done:#7d7b74; --ok:#4cae6b;
+    --side-1:#4f8fcb; --side-2:#e0609f; --side-3:#6f9c2a; --side-4:#9887ef; --side-5:#c98a0a;
   }
 }
 *{box-sizing:border-box}
@@ -47,7 +49,7 @@ body.lost:not(.replay) .band,.band:has(#mode.quiet){background:color-mix(in srgb
 .go{display:flex; gap:6px}
 .go a{padding:5px 12px; border:1px solid currentColor; border-radius:6px; text-decoration:none; font-weight:650; white-space:nowrap}
 .go a:hover{text-decoration:underline; text-underline-offset:3px}
-.band .go:has(#back[hidden]){display:none}
+.band .go:has(#back[hidden]){display:none} #what:empty+.go{margin-left:auto}
 /* The phase of now is a button that goes to the phases, with a small part for each one. */
 #what{display:flex; align-items:center; gap:10px; margin:-4px -8px -4px auto; padding:4px 8px; border:0; border-radius:7px; background:none; font:inherit; color:inherit; white-space:nowrap; cursor:pointer} #what:empty{display:none}
 #what:hover{background:color-mix(in srgb,currentColor 9%,transparent)} #what:hover span:first-child{text-decoration:underline; text-underline-offset:3px}
@@ -66,6 +68,7 @@ body.lost #mode.live::after,#mode.quiet.live::after,body.local #mode.live::after
 /* The question of the campaign, what it is, and the help. */
 h1{font-size:clamp(1.55rem,3vw,2.15rem); line-height:1.12; letter-spacing:-.025em; font-weight:650; margin:0; text-wrap:balance}
 .title{display:flex; align-items:flex-start; gap:12px; margin:24px 0 6px}
+#which{margin:24px 0 0; font-size:.92rem; font-weight:650; color:var(--right)} #which+.title{margin-top:2px}
 #about{margin:0; color:var(--ink-2); max-width:84ch} #about b{font-weight:600; color:var(--ink)}
 #open-help{flex:none; position:relative; width:28px; height:28px; margin-top:.2rem; padding:0; border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent); border-radius:50%; background:none; color:var(--ink-2); font:650 .95rem/1 var(--page); cursor:pointer}
 #open-help::before{content:""; position:absolute; inset:-9px} #open-help:hover{background:var(--ink); border-color:var(--ink); color:var(--plane)}
@@ -109,11 +112,18 @@ body.replay #toc-open{bottom:84px} body.replay #toc.shown{bottom:138px}
 .compare .test header b{font-weight:650} .compare .test header .is{color:var(--muted); font-size:.88rem}
 .compare .test header .reads{margin-left:auto; font-size:.9rem; font-weight:600; color:var(--ink-2)} .compare .test header .reads.real{color:var(--right)}
 .pair{display:grid; grid-template-columns:minmax(150px,280px) minmax(0,1fr) 7.2rem; gap:0 16px; align-items:center; min-height:30px; font-size:.92rem}
-.pair .rail{height:16px; border-radius:4px; background:var(--empty); overflow:hidden} .pair .rail i{display:block; height:100%; border-radius:4px 0 0 4px; background:var(--right)}
-.pair.time .rail{background:none} .pair.time .rail i{border-radius:4px; background:var(--done)}
+.pair .rail{height:16px; border-radius:4px; background:var(--empty); overflow:hidden} .pair .rail i{display:block; height:100%; border-radius:4px 0 0 4px; background:var(--side)}
+.pair.time .rail{background:none} .pair.time .rail i{border-radius:4px}
 .pair small{font-size:.92em; color:var(--muted); white-space:nowrap} .pair .n{text-align:right; white-space:nowrap} .pair .n b{font-weight:650}
 .test .why{margin:6px 0 0; font-size:.88rem; color:var(--ink-2); max-width:78ch}
 .test.wait{color:var(--muted)} .foot{margin:18px 0 0; font-size:.84rem; color:var(--muted); max-width:86ch}
+/* The tokens and the speed: a line for each model. The bar has the thinking and the answer, in the colors of the live part. */
+#usage h2{font-size:1.25rem; letter-spacing:-.01em} #usage .key{margin:10px 0 0} #usage .key i{width:10px; height:10px; border-radius:2px; background:var(--think)} #usage .key .write{background:var(--write)}
+.spent{width:100%; table-layout:fixed; border-collapse:collapse; font-size:.92rem} .spent :is(th,td){padding:6px 0 6px 14px; text-align:right; vertical-align:top; font-weight:400; white-space:nowrap; border:0}
+.spent thead th{width:12.5%; white-space:normal; vertical-align:bottom; padding-block:0 4px; font-size:.84rem; color:var(--muted)} .spent tbody tr{border-top:1px solid var(--line)} .spent b{font-weight:650}
+.spent :is(th,td):first-child{padding-left:0; text-align:left; white-space:normal} .spent thead th:first-child{width:24%} .spent thead .mix{width:auto} .spent .mix{text-align:left} .spent .mix small{white-space:normal} .spent small{display:block; font-size:.88em; color:var(--muted)} .spent th small{display:inline}
+.spent .who{display:flex; gap:8px} .spent .who i{flex:none; width:10px; height:10px; margin-top:.42em; border-radius:2px; background:var(--side)}
+.spent .rail{display:flex; gap:2px; height:12px; margin:5px 0 4px} .spent .rail i{min-width:2px; border-radius:3px; background:var(--done)} .spent .rail .think{background:var(--think)} .spent .rail .write{background:var(--write)}
 /* The technical details */
 #tech .two{display:grid; grid-template-columns:1fr 1fr; gap:6px 48px; margin-top:4px}
 #tech h3{margin:0 0 4px; font-size:.9rem; font-weight:650} #tech dl{margin:0} #tech dl div{display:grid; grid-template-columns:104px 1fr; gap:12px; padding:6px 0; border-top:1px solid var(--line)}
@@ -242,7 +252,7 @@ div.recording b{font-weight:650; text-decoration:none}
 #older,#onward a{display:inline-block; margin:12px 0 0; padding:4px 0; border:0; background:none; font:inherit; font-size:.92rem; font-weight:600; color:var(--ink); cursor:pointer; text-decoration:underline; text-underline-offset:3px} #onward{margin:2px 0 0}
 @media (hover:none){.recording,.lines li{padding:11px 0} #older,#onward a{padding:11px 0}}
 /* The screen with all the campaigns. */
-#list,body.index :is(.band,.title,#about,#verdict,#data,.sub,.note,#toc,#toc-open),body.index:not(.lost) #say{display:none!important}
+#list,body.index :is(.band,#which,.title,#about,#verdict,#data,.sub,.note,#toc,#toc-open),body.index:not(.lost) #say{display:none!important}
 body.index #list{display:block!important}
 #list header{display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; justify-content:space-between}
 #list h1{margin:6px 0}
@@ -442,9 +452,11 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   .wrap{padding:14px 16px 60px}
   body.replay .wrap{padding-bottom:190px}
   .charts{grid-template-columns:1fr}
-  .title{margin-top:18px} #about{font-size:.95rem} #say{margin-top:18px}
+  #what:empty+.go{margin:4px 0} #which{margin-top:18px} #about{font-size:.95rem} #say{margin-top:18px}
   #what{margin-left:-8px; flex-basis:100%; min-height:36px} body.replay #toc-open{bottom:130px} body.replay #toc.shown{bottom:184px}
   .pair{grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; padding:5px 0} .pair .rail{grid-row:2; grid-column:1/-1; height:14px} .compare .test header .reads{margin-left:0; flex-basis:100%}
+  .spent thead{display:none} .spent :is(tbody,tr,th,td){display:block} .spent tbody tr{display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; padding:12px 0} .spent :is(th,td){padding:0; text-align:left} .spent :is(th,.mix){grid-column:1/-1; width:auto}
+  .spent td::before{content:attr(data-name); display:block; font-size:.84rem; color:var(--muted)}
   #tech .two{grid-template-columns:1fr; gap:24px} #tech .how dl div{grid-template-columns:1fr; gap:2px} #tech table{min-width:calc(var(--n)*150px)} #tech tr{display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr))} #tech tr>:first-child{grid-column:1/-1; width:auto; padding-bottom:0} #tech td{padding-top:1px} #tech thead tr>:first-child{display:none}
   .drawer>summary{flex-wrap:wrap; position:relative; padding-right:28px} .drawer>summary .brief{flex-basis:100%; text-align:left} .drawer>summary svg{position:absolute; right:2px; top:24px} .drawer>summary h2{flex:1 1 auto}
   #talk:not(.open,.held) :is(.asked,.said){height:round(down,clamp(4.3rem,calc(100vh - 650px),13rem),1.3944rem)}
@@ -479,6 +491,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 <body>
 <div class="wrap">
   <div class="band"><span id="mode"></span><span id="campaign"></span><button id="what" title="Go to the phases"></button><span class="go"><a id="back" href="#" hidden></a></span></div>
+  <p id="which" hidden></p>
   <div class="title" id="title" hidden><h1 id="ask"></h1><button id="open-help" popovertarget="help" aria-label="What is this page?" title="What is this page?">?</button></div>
   <p id="about"></p>
   <p id="verdict" hidden></p>
@@ -522,6 +535,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
       <div id="route"></div>
     </div>
     <section id="result" hidden></section>
+    <section id="usage" hidden></section>
     <section id="test" hidden>
       <h2>Questions of this test</h2>
       <p class="sub" id="score"></p>
@@ -774,7 +788,8 @@ function drawSub(where, rest) {
 function drawHead() {
   const campaign = store.data?.campaign, {live, closed, about} = campaign ?? {}, runs = 'We are running a Benchmark Campaign on a Mac Studio.';
   const state = live ? runs : closed ? 'This Benchmark Campaign on a Mac Studio is finished.' : closed === false ? `${runs} Now it waits for its next test.` : 'This is a Benchmark Campaign on a Mac Studio.';
-  $('title').hidden = !campaign;
+  $('title').hidden = $('which').hidden = !campaign;
+  text($('which'), closed ? 'Finished Campaign' : 'Current Campaign');
   text($('ask'), campaign?.question ?? campaign?.title ?? '');
   $('about').replaceChildren(...(campaign ? [el('b', {}, state), about ? ` ${about}` : ''] : []));
   $('verdict').hidden = !campaign?.result;  // the answer is here and not in the section of the result, which is lower
@@ -1117,8 +1132,18 @@ function sideOf(campaign, side) {
 }
 /* A sentence has the quantization only when two sides are the same model in two packs. The bars always have it. */
 const inSentence = (one, all) => one.quant && all.some(o => o !== one && o.name === one.name) ? `${one.name} ${one.quant}` : one.name;
-function pairLine(name, value, most, words, timed, quant) {
-  return el('div', {class: `pair${timed ? ' time' : ''}`}, el('span', {}, name, ...(quant ? [' ', el('small', {}, quant)] : [])), el('span', {class: 'rail', 'aria-hidden': 'true'}, el('i', {style: `width:${100 * value / most}%`})), el('span', {class: 'n'}, el('b', {}, String(value)), ` ${words}`));
+/* The color of a model is its place in the queue, so it is the same in the whole page. After the fifth one, the models are gray. */
+const sideColor = at => `--side:${at >= 0 && at < 5 ? `var(--side-${at + 1})` : 'var(--done)'}`;
+const modelsOf = campaign => [...new Set(campaign.steps.map(s => s.model_id).filter(Boolean))];
+const colorOf = (campaign, model) => sideColor(modelsOf(campaign).indexOf(model));
+/* A result in words has names: of models, or of other sides such as two versions of an engine. */
+function namedColors(campaign, tests) {
+  const names = [...new Set(tests.flatMap(t => Object.keys(t.sides)))], models = modelsOf(campaign).map(model => { const {name, quant} = sideOf(campaign, {model}); return [name, `${name} ${quant}`]; });
+  const places = names.map(name => models.findIndex(m => m.includes(name))), known = places.every(at => at >= 0) && new Set(places).size === names.length;
+  return new Map(names.map((name, i) => [name, sideColor(known ? places[i] : i)]));
+}
+function pairLine(name, value, most, words, timed, quant, color) {
+  return el('div', {class: `pair${timed ? ' time' : ''}`, style: color}, el('span', {}, name, ...(quant ? [' ', el('small', {}, quant)] : [])), el('span', {class: 'rail', 'aria-hidden': 'true'}, el('i', {style: `width:${100 * value / most}%`})), el('span', {class: 'n'}, el('b', {}, String(value)), ` ${words}`));
 }
 function testBox({name, what, reads, lines = [], why}) {
   return el('div', {class: `test${reads ? '' : ' wait'}`}, el('header', {}, el('b', {}, ...titled(name)), el('span', {class: 'is'}, what), el('span', {class: `reads${reads === 'likely real' ? ' real' : ''}`}, READS[reads] ?? 'Not started')),
@@ -1133,7 +1158,7 @@ function comparedBox(campaign, c) {
     : `${c.rounds.map((r, i) => `Round ${i + 1} gives ${fmt(r.right[0])} against ${fmt(r.right[1])} (${chance(r.p)})`).join('. ')}.`;
   const again = c.more.map(m => ` ${names[m.side]} ${m.done < c.of ? 'does' : 'did'} the test again, to show how much a result changes by chance: ${fmt(m.right)} of ${fmt(m.done)} right${m.done < c.of ? ' so far' : ''}.`).join('');
   return testBox({name, what: `${what}${c.rounds.length > 1 ? `, done ${c.rounds.length === 2 ? 'twice' : `${c.rounds.length} times`}` : ''}`, reads,
-    lines: c.sides.map((s, i) => pairLine(sides[i].name, s.right, of, `of ${fmt(of)} right`, false, sides[i].quant)), why: `${all ? '' : `So far, on the ${fmt(of)} questions that both answered. `}${why}${again}`});
+    lines: c.sides.map((s, i) => pairLine(sides[i].name, s.right, of, `of ${fmt(of)} right`, false, sides[i].quant, colorOf(campaign, s.model))), why: `${all ? '' : `So far, on the ${fmt(of)} questions that both answered. `}${why}${again}`});
 }
 let resultKey = null;
 function drawResult() {
@@ -1143,8 +1168,9 @@ function drawResult() {
   if (box.hidden || resultKey === key) return;
   resultKey = key;
   if (result) {
+    const colors = namedColors(c, result.tests);
     box.replaceChildren(el('h2', {}, 'Result'), el('div', {class: 'compare'}, ...result.tests.map(t => { const sides = Object.entries(t.sides);
-      return testBox({...t, lines: sides.map(([name, n]) => pairLine(name, n, t.of ?? Math.max(...sides.map(x => x[1])), t.of ? `of ${fmt(t.of)} right` : t.unit, !t.of))}); })), el('p', {class: 'foot'}, result.conditions));
+      return testBox({...t, lines: sides.map(([name, n]) => pairLine(name, n, t.of ?? Math.max(...sides.map(x => x[1])), t.of ? `of ${fmt(t.of)} right` : t.unit, !t.of, '', colors.get(name)))}); })), el('p', {class: 'foot'}, result.conditions));
     return;
   }
   const boxes = compared.map(x => comparedBox(c, x)), names = new Set(compared.map(x => termIn(nameOf(c, c.steps.find(s => s.id === x.sides[0].step)).phase))), waits = [];
@@ -1159,6 +1185,47 @@ function drawResult() {
   const engines = (c.technical?.engines ?? []).map(versionsOf).join(', ');
   box.replaceChildren(el('h2', {}, c.closed ? 'Result' : 'Result so far', c.closed ? null : el('span', {}, done < phases.length ? `Partial: ${done} of ${phases.length} phases done` : 'Partial: more tests can come')),
     el('div', {class: 'compare'}, ...boxes, ...waits), el('p', {class: 'foot'}, `Thinking effort: ${efforts.map(x => x.join(' ')).join(', ')}.${engines ? ` Engine: ${engines}.` : ''}`));
+}
+
+/* The tokens and the speed of each model in each test. The service gives the averages of the questions that every model answered. */
+const large = n => n >= 1e6 ? `${(n / 1e6).toFixed(n < 1e8 ? 2 : 0)} million` : fmt(n);
+const NONE = 'Not recorded';
+const long = s => s < 10 ? `${s.toFixed(1)} s` : s < 90 ? `${Math.round(s)} s` : s < 3600 ? `${Math.floor(Math.round(s) / 60)} min ${Math.round(s) % 60} s` : span(s);
+function timesOf(name, base, {ratios}) {  // "Compared with A, B writes 1.49 times the tokens (...)"
+  const part = (r, words) => r && `${words[0]} ${r.ratio.toFixed(2)} times the ${words[1]} (${r.low == null ? 'not enough data' : `95% interval ${r.low.toFixed(2)} to ${r.high.toFixed(2)}, ${r.reads === 'likely real' ? 'likely a real difference' : 'no difference beyond chance'}`})`;
+  const parts = [part(ratios.written, ['writes', 'tokens']), part(ratios.time_s, ['takes', 'time'])].filter(Boolean);
+  return parts.length ? `Compared with ${base}, ${name} ${parts.join(' and ')}.` : '';
+}
+function spentBox(campaign, {unit, common, all, models}) {
+  const sides = models.map(m => sideOf(campaign, m)), names = sides.map(s => inSentence(s, sides)), most = Math.max(...models.map(m => m.written ?? 0));
+  const [name, what] = partsOf(nameOf(campaign, campaign.steps.find(s => s.id === models[0].step)).phase), cell = (title, value, note) => el('td', {'data-name': title}, el('b', {}, value), note && el('small', {}, note));
+  const columns = [`Tokens written per ${unit}`, 'Average speed', `Time per ${unit}`, 'Total written', 'Total read'];
+  const row = (m, i) => {
+    const part = m.thinking == null ? null : 100 * m.thinking / m.written, percent = part == null ? null : part >= 99.5 && part < 100 ? 'more than 99' : Math.round(part);
+    const width = n => `width:${100 * n / most}%`;
+    return el('tr', {style: colorOf(campaign, m.model)}, el('th', {scope: 'row'}, el('span', {class: 'who'}, models.length > 1 ? el('i', {'aria-hidden': 'true'}) : null, el('span', {}, sides[i].name, ...(sides[i].quant ? [' ', el('small', {}, sides[i].quant)] : [])))),
+      el('td', {class: 'mix', 'data-name': columns[0]}, el('b', {}, m.written == null ? NONE : fmt(m.written)), m.written ? el('span', {class: 'rail', 'aria-hidden': 'true'}, ...(part == null ? [el('i', {style: width(m.written)})] : [el('i', {class: 'think', style: width(m.thinking)}), el('i', {class: 'write', style: width(m.written - m.thinking)})])) : null,
+        m.written ? el('small', {}, part == null ? 'The records do not separate the thinking' : `${fmt(m.thinking)} thinking (${percent}%), ${fmt(m.written - m.thinking)} answer`) : null),
+      cell(columns[1], m.tps == null ? 'Not measured' : `${fmt(m.tps)} tokens/s`, m.tps_range && `${fmt(m.tps_range[0])} to ${fmt(m.tps_range[1])}`),
+      cell(columns[2], m.time_s == null ? NONE : long(m.time_s)),
+      cell(columns[3], large(m.total_written), `${fmt(m.answers)} ${m.answers === 1 ? 'answer' : 'answers'}`),
+      cell(columns[4], m.total_read == null ? NONE : large(m.total_read)));
+  };
+  const why = [all ? '' : `So far, the averages count the ${fmt(common)} ${unit}${common === 1 ? '' : 's'} that every model answered.`, ...(models.length > 1 ? models.slice(1).map((m, i) => timesOf(names[i + 1], names[0], m)) : [])].filter(Boolean).join(' ');
+  return el('div', {class: 'test'}, el('header', {}, el('b', {}, ...titled(name)), el('span', {class: 'is'}, what)),
+    el('table', {class: 'spent'}, el('thead', {}, el('tr', {}, ...['Model', ...columns].map((title, i) => el('th', {scope: 'col', class: i === 1 ? 'mix' : null}, title)))), el('tbody', {}, ...models.map(row))), why && el('p', {class: 'why'}, why));
+}
+let usageKey = null;
+function drawUsage() {
+  const c = store.data.campaign, box = $('usage'), usage = c?.usage ?? [], key = JSON.stringify([c?.id, usage, c?.technical]);
+  box.hidden = !usage.length;
+  if (box.hidden || usageKey === key) return;
+  usageKey = key;
+  const split = usage.some(u => u.models.some(m => m.thinking != null)), tasks = usage.some(u => u.models.some(m => m.tps == null && m.time_s != null));
+  box.replaceChildren(el('h2', {}, 'Tokens and Average Speed'),
+    ...(split ? [el('ul', {class: 'key'}, el('li', {}, el('i'), 'Thinking'), el('li', {}, el('i', {class: 'write'}), 'Answer'))] : []),
+    el('div', {class: 'compare'}, ...usage.map(u => spentBox(c, u))),
+    el('p', {class: 'foot'}, `The average speed is the tokens written, divided by the time of the whole answer, with the reading of the prompt. The two numbers below it hold 90% of the answers. The tokens read count each request, also the part that came from the cache.${tasks ? ' When the time of a task includes the commands that the model ran, the page gives no speed.' : ''}`));
 }
 
 /* The technical details. All of them come from tools/reports/stacks.yaml and from the manifest of the campaign. */
@@ -1237,7 +1304,7 @@ function drawBand() {
   $('what').replaceChildren(...(phase ? [el('span', {}, `${campaign.phases.length ? 'Phase' : 'Step'} ${phase.number} of ${phases.length}`),
     el('span', {class: 'steps', 'aria-hidden': 'true', style: `--n:${phases.length}`}, ...phases.map(f => el('i', {title: `${f.number}. ${f.name}`, class: f === phase ? 'here' : past(f) ? 'past' : null}))), icon('to')] : []));
   const [words, href] = clock.replay ? !store.data ? ['Leave the recording', '#'] : other ? ['Go to live', '#'] : ['Back to the campaign', `#campaign=${encodeURIComponent(campaign.id)}`]
-    : !live && other ? ['Go to live', '#'] : ['', '#'];
+    : !live && other ? ['Go to live', '#'] : campaign && !live && campaign.closed !== false ? ['All Benchmark Campaigns', '#campaigns'] : ['', '#'];
   link.hidden = !words;
   text(link, words);
   link.setAttribute('href', href);
@@ -1616,7 +1683,7 @@ function drawQuestions(t) {
 for (const [id, only] of [['all', false], ['wrong', true]]) $(id).onclick = () => { rows.wrong = only; draw(true); };
 
 /* The contents. The address has the state of the page after #, so a click moves the page and does not change the address. */
-const wide = matchMedia('(min-width:1100px)'), PARTS = {engine: 'Live', charts: 'Speed', track: 'Phases', result: 'Result', test: 'Questions', measured: 'Measurements', recordings: 'Recordings', tech: 'Technical Details', others: 'Other Campaigns'};
+const wide = matchMedia('(min-width:1100px)'), PARTS = {engine: 'Live', charts: 'Speed', track: 'Phases', result: 'Result', usage: 'Tokens', test: 'Questions', measured: 'Measurements', recordings: 'Recordings', tech: 'Technical Details', others: 'Other Campaigns'};
 let aim = null;  // the part that the person chose: the page can be too short to put it at the top
 const showContents = on => { $('toc').classList.toggle('shown', on); $('toc-open').setAttribute('aria-expanded', on); };
 const contents = Object.entries(PARTS).map(([id, name]) => {
@@ -1636,7 +1703,7 @@ function layout() { document.body.classList.toggle('toc-side', wide.matches); do
 function drawContents(t) {
   const {campaign, step} = store.data, test = testAt(t), phases = campaign ? phasesOf(campaign) : [], done = phases.filter(p => p.steps.every(s => s.ended != null)).length;
   const speed = step?.speed.findLast(p => p[0] <= t && p[2] != null)?.[2], n = campaign ? recordingsOf(campaign, campaign.steps).length : 0;
-  const values = {engine: !test?.of ? '' : test.done >= test.of ? `${fmt(test.of)} ${test.unit}${test.of === 1 ? '' : 's'}` : `${upper(test.unit)} ${fmt(Math.min(test.done + 1, test.of))} of ${fmt(test.of)}`, charts: speed == null ? '' : `${fmt(speed)} tokens/s`, track: `${done} of ${phases.length} done`, result: campaign?.closed ? '' : 'Partial',
+  const values = {engine: !test?.of ? '' : test.done >= test.of ? `${fmt(test.of)} ${test.unit}${test.of === 1 ? '' : 's'}` : `${upper(test.unit)} ${fmt(Math.min(test.done + 1, test.of))} of ${fmt(test.of)}`, charts: speed == null ? '' : `${fmt(speed)} tokens/s`, track: `${done} of ${phases.length} done`, result: campaign?.closed ? '' : 'Partial', usage: campaign?.usage?.length ? `${large(campaign.usage.flatMap(u => u.models).reduce((n, m) => n + m.total_written, 0))} written` : '',
     test: test ? `${fmt(test.right)} right, ${fmt(test.wrong)} wrong` : '', recordings: n ? `${fmt(n)} to watch` : ''};
   for (const c of contents) { c.button.hidden = $(c.id).hidden; text(c.value, values[c.id] ?? ''); }
   text(contents[0].label, clock.replay ? 'Recording' : campaign?.live ? 'Live' : 'Last test');
@@ -1679,6 +1746,7 @@ function draw(force) {
     if (!step) $('engine').hidden = true;
     drawRoute(t);
     drawResult();
+    drawUsage();
     drawTech();
     drawOthers();
     if (step) { for (const c of charts) drawChart(c, t); drawTables(t); drawQuestions(t); }
