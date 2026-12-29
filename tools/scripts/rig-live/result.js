@@ -6,7 +6,7 @@ const outcome = (() => {
   const LONGEST = 2.5;   // the ratio that fills the axis of the table
   const SQUARES = 250;   // squares in one drawing of the questions
   const kept = {key: null, test: null, deep: null};  // what a new drawing keeps: the test of the charts, and if the technical part is open
-  const READS = {'likely real': 'Likely a real difference', 'within noise': 'No difference beyond chance', 'not enough data': 'Not enough data', 'not measured': 'Chance not measured', mixed: 'The rounds do not agree'};
+  const READS = {'likely real': 'Likely a real difference', 'within noise': 'Statistical tie', 'not enough data': 'Not enough data', 'not measured': 'Chance not measured', mixed: 'The rounds do not agree'};
   const CLOSE = {'not enough data': 'Not enough data', 'not measured': 'Chance not measured', mixed: 'The rounds do not agree'};
   const chance = p => p < 0.001 ? 'p < 0.001' : `p = ${p.toFixed(p < 0.1 ? 3 : 2).replace(/\.?0+$/, '')}`;
   const count = n => n.toLocaleString('en-US', {maximumFractionDigits: 1});
@@ -67,7 +67,7 @@ const outcome = (() => {
     const reads = key === 'right' ? t.compared[at] ? readsOf(t.compared[at]) : 'not measured' : found?.reads ?? 'not measured', real = reads === 'likely real' && values[0] !== values[1];
     const percent = 100 * (word === 'fewer' ? 1 - 1 / most : most - 1);
     const size = !Number.isFinite(most) ? count(Math.abs(values[1] - values[0])) : most < 1.1 ? `${Math.max(1, Math.round(percent))}%` : `${most.toFixed(1)}×`;
-    return {ratio, most, real, low: found?.low, high: found?.high, best: (values[1] > values[0]) === !!up ? at : 0, says: real ? `${size} ${word}` : CLOSE[reads] ?? 'Too close to tell'};
+    return {ratio, most, real, low: found?.low, high: found?.high, best: (values[1] > values[0]) === !!up ? at : 0, says: real ? `${size} ${word}` : CLOSE[reads] ?? 'Statistical tie'};
   }
 
   /* Words near the pointer. */
@@ -100,34 +100,26 @@ const outcome = (() => {
       return testBox({...t, lines: sides.map(([name, n]) => pairLine(name, n, most, t.of ? `of ${fmt(t.of)} right` : t.unit, !t.of, colors.get(name)))});
     }));
   }
-  /* The conclusion of a campaign with no `plain_result`: a sentence for each comparison, and the likely real differences first. */
-  function endsOf(tests, models) {
-    const all = tests.flatMap(t => t.compared.flatMap((x, at) => x ? [{t, reads: readsOf(x), names: [0, at].map(i => models.get(t.models[i].model).says), right: x.sides.map(s => s.right), of: x.rounds.reduce((n, r) => n + r.of, 0)}] : []));
-    const several = models.size > 2, scores = x => `${fmt(x.right[0])} against ${fmt(x.right[1])} of ${fmt(x.of)}.`, isReal = x => x.reads === 'likely real';
-    const real = x => { const best = x.right[0] >= x.right[1] ? 0 : 1; return `${x.names[best]} has more right answers than ${x.names[1 - best]} in ${x.t.name}: ${fmt(x.right[best])} against ${fmt(x.right[1 - best])} of ${fmt(x.of)}.`; };
-    const even = x => {
-      const who = several ? x.names.join(' and ') : '', close = {'within noise': `the scores${who && ` of ${who}`} are too close to tell`, mixed: `the rounds${who && ` of ${who}`} do not agree`};
-      return `In ${x.t.name}, ${close[x.reads] ?? `there is not enough data to ${who ? `compare ${who}` : 'tell'}`}: ${scores(x)}`;
-    };
-    return [...all.filter(isReal).map(x => el('p', {class: 'real'}, real(x))), ...all.filter(x => !isReal(x)).map(x => el('p', {class: 'even'}, even(x)))];
-  }
 
-  /* The quick summary: a group for each test, and a tile for each measure with a bar for each model. */
+  /* The quick summary has three questions for each test: which model has more right answers, which one writes faster, and which one answers in
+     less time. A tile has the name of the better model, how much better it is, and a bar for each model. */
   const sizeOf = t => [t.size, t.models.some(m => m.rounds.length > 1) ? t.models.every(m => m.rounds.length === t.models[0].rounds.length) ? `done ${t.models[0].rounds.length === 2 ? 'twice' : `${t.models[0].rounds.length} times`}` : '' : ''].filter(Boolean).join(', ');
-  const TILES = ['right', 'written_right', 'time_s', 'tps'];
-  function tile(t, key, models) {
-    const {name, of, up, show} = MEASURES[key], values = t.models.map(m => of(m, t)), known = values.filter(v => v != null), most = Math.max(...known);
-    if (known.length < 2 || !most) return null;
-    const order = values.map((v, i) => i).filter(i => values[i] != null).sort((a, b) => (values[b] - values[a]) * (up ? 1 : -1)), lead = values[0] == null ? null : leadOf(t, order[0] || order[1], key);
-    return el('div', {class: 'tile'}, el('h4', {}, name), el('p', {class: `lead${lead?.real ? '' : ' no'}`}, lead?.says ?? 'Not measured'),
-      el('span', {class: 'ahead'}, lead?.real ? `${models.get(t.models[lead.best].model).short} is ahead` : ''),
-      el('div', {class: 'sizes'}, ...t.models.flatMap((m, i) => [el('span', {style: models.get(m.model).color, 'aria-hidden': 'true'}, values[i] == null ? null : el('i', {style: `width:${100 * values[i] / most}%`})),
+  const TILES = [['right', 'Quality', says => `${says} right answers`], ['tps', 'Speed', says => `writes ${says}`], ['time_s', 'Time', says => `answers ${says}`]];
+  function tile(t, [key, title, words], models) {
+    const {of, up, show} = MEASURES[key], values = t.models.map(m => of(m, t)), most = Math.max(...values.filter(v => v != null));
+    const order = values.map((v, i) => i).filter(i => values[i] != null).sort((a, b) => (values[b] - values[a]) * (up ? 1 : -1)), lead = values[0] == null || order.length < 2 ? null : leadOf(t, order[0] || order[1], key);
+    const best = lead?.real ? models.get(t.models[lead.best].model) : null;
+    return el('div', {class: 'tile'}, el('h4', {}, title), el('p', {class: `lead${best ? '' : ' no'}`}, ...(best ? dotOf(best, best.short) : [lead?.says ?? 'Not measured'])),
+      el('span', {class: 'ahead'}, best ? words(lead.says) : ''),
+      el('div', {class: 'sizes'}, ...t.models.flatMap((m, i) => [el('span', {style: models.get(m.model).color, 'aria-hidden': 'true'}, values[i] ? el('i', {style: `width:${100 * values[i] / most}%`}) : null),
         el('b', {title: models.get(m.model).says}, el('span', {class: 'unseen'}, `${models.get(m.model).short} `), values[i] == null ? 'Not recorded' : `${show(values[i])}${key === 'right' ? ` of ${fmt(m.of)}` : ''}`)])));
   }
   const testHead = t => [...titled(t.name), el('span', {}, sizeOf(t))];
-  const glance = (tests, models) => [
-    el('div', {class: 'whos'}, ...[...models.values()].map(m => el('span', {style: m.color}, el('i', {'aria-hidden': 'true'}), m.name, el('small', {}, m.quant)))),
-    ...tests.filter(t => t.models.length > 1).map(t => el('div', {class: 'glance'}, el('h3', {}, ...testHead(t)), el('div', {class: 'tiles'}, ...TILES.map(key => tile(t, key, models)).filter(Boolean))))];
+  function glance(tests, models) {
+    const pairs = tests.filter(t => t.models.length > 1), shown = TILES.filter(([key]) => pairs.some(t => t.models.filter(m => MEASURES[key].of(m, t) != null).length > 1));  // a measure that no test has gets no tile
+    return [el('div', {class: 'whos'}, ...[...models.values()].map(m => el('span', {style: m.color}, el('i', {'aria-hidden': 'true'}), m.name, el('small', {}, m.quant)))),
+      ...pairs.map(t => el('div', {class: 'glance'}, el('h3', {}, ...testHead(t)), el('div', {class: 'tiles'}, ...shown.map(one => tile(t, one, models)))))];
+  }
 
   /* The table: the first model at the left, another one at the right, and between them an axis whose bar grows to the side of the better one. */
   const cell = (m, t, key, side) => {
@@ -369,11 +361,9 @@ const outcome = (() => {
     const tests = c.closed ? found.sort((a, b) => realIn(b) - realIn(a)) : found, models = modelsIn(c, tests), {result, closed} = c, head = words => el('h3', {class: 'next-part'}, words);
     box.classList.toggle('final', !!closed);
     const numbers = tests.length ? tables(tests, models) : [], pairs = tests.some(t => t.models.length > 1), look = closed ? closer(tests, models) : null;
-    const ends = result ? [el('p', {class: 'real'}, result.answer)] : closed ? endsOf(tests, models) : [];
     box.replaceChildren(...[
       el('h2', {}, ...(closed ? [icon('right'), 'Final Result'] : result ? ['Result'] : ['Result so far', el('span', {}, done < phases.length ? `Partial: ${done} of ${phases.length} phases done` : 'Partial: more tests can come')])),
-      ends.length ? el('div', {class: 'ends'}, ...ends) : null,
-      ...(result ? [inWords(c, result), result.conditions && el('p', {class: 'foot'}, result.conditions)] : closed && pairs ? glance(tests, models) : []),
+      ...(result ? [el('p', {class: 'answer'}, result.answer), inWords(c, result), result.conditions && el('p', {class: 'foot'}, result.conditions)] : closed && pairs ? glance(tests, models) : []),
       numbers.length && (closed || result) ? head('All the numbers') : null, ...numbers,
       ...(closed ? [...look.nodes, tests.length ? deep(tests, models, look.points) : null] : result ? [] : waiting(c, tests, phases)),
       tests.length ? foot(c, tests, models) : null].filter(Boolean));

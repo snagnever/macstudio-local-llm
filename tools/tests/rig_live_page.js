@@ -705,7 +705,7 @@ const SCENARIOS = {
       models: [{id: 'qwen4-original', name: 'Qwen4 base', base: 'Qwen4', base_repo: 'q/w', maker: 'Q', tune: 'Base', total: '35B', active: '3B', layers: 40, repo: 'u/w', rev: '1', quant: 'GGUF Q8, n-gram table Q8_0 (local pack)', disk: 62.3, memory: {'Splash 1.8.2': 41.8}, effort: 'high', sampling: 'greedy'}]};
     const base = {...live.campaign, live: true, running: true, closed: false, current: 'b2', steps, phases: [{id: 'a', title: 'LiveCodeBench hard, 100 problems, round 1'}, {id: 'b', title: 'LiveCodeBench hard, 100 problems, round 2'}, {id: 'c', title: 'DeepSWE, 3 tasks'}],
       technical, comparisons: [{test: 'livecodebench', of: 100, sides, rounds: [round], more: [{side: 0, step: 'b2', right: 51, done: 60}]}]};
-    const look = () => ({hidden: box.hidden, ends: withClass(box, 'ends').flatMap(e => e.children.map(p => [p.class, p.textContent])), order: contents.filter(c => !c.button.hidden).map(c => c.label.textContent), text: box.textContent, bars: withClass(box, 'pair').map(p => p.children[1].children[0].style), colors: withClass(box, 'pair').map(p => p.style),
+    const look = () => ({hidden: box.hidden, answer: withClass(box, 'answer').map(p => p.textContent), tiles: withClass(box, 'tile').map(t => t.children.slice(0, 3).map(part => part.textContent)), order: contents.filter(c => !c.button.hidden).map(c => c.label.textContent), text: box.textContent, bars: withClass(box, 'pair').map(p => p.children[1].children[0].style), colors: withClass(box, 'pair').map(p => p.style),
       final: box.classList.contains('final'), labels: withClass(box, 'reads').map(r => r.class), table: tableOf(box)});
     sources[0].send('snapshot', live); await run(1);
     const none = [look().hidden, $('tech').hidden];
@@ -720,7 +720,7 @@ const SCENARIOS = {
       {name: 'HumanEval', what: '164 tasks', of: 164, sides: {Old: 82, New: 164}, reads: 'not enough data'}, {name: 'Turn', what: 'Shorter is better', unit: 's', sides: {Old: 5, New: 4}, reads: 'likely real'}]}}}); await run(1);
     const end = look(), noise = {...round, right: [80, 78], p: 0.8, reads: 'within noise'};
     sources[0].send('update', {campaign: {...ended, comparisons: [{...base.comparisons[0], sides: [sides[0], {...sides[1], right: 78}], rounds: [noise], more: []}, base.comparisons[0]]}}); await run(1);
-    const words = look().ends;
+    const words = look().tiles;
     return shown({none, so_far, tech, brief, two, packs, end, words});
   },
   async the_final_result() {

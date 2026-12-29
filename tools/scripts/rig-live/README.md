@@ -35,7 +35,7 @@ opened there shows a warning and does not animate, but the browser still draws i
 
   | Part | Content |
   |---|---|
-  | The summary | a sentence for each test, with the likely real differences first, and four measures with a bar for each model: right answers, tokens for each right answer, time and speed. With a `plain_result`, its answer and its numbers take this place |
+  | The summary | for each test, the better model in quality (right answers), speed (tokens each second) and time (for each answer), how much better it is, and a bar for each model. The page names a better model only when the difference is likely real. With a `plain_result`, its answer and its numbers take this place |
   | "All the numbers" | each measure of each test: the first model at the left, the other one at the right, and a bar that grows to the side of the better one. The last column says how many times better it is. With three models or more, there is a table for each one against the first model |
   | "A closer look" | for the test that the buttons choose: which questions each model gets right, how many answers are right with a time limit, and the tokens of each answer |
   | "Technical Analysis" | closed until a click opens it: each ratio with its 95% interval, the same question in the two models, the speed against the length, the McNemar tests, the spread, the totals and the method |
@@ -191,7 +191,7 @@ The service finds the steps of two models that answered the same questions of th
 
 - A round is one step of each model, in the order of the queue. It counts only the questions that both answered, so a round that runs is partial.
 - The difference has the exact McNemar test of [`tools/bench/stats.py`](../../bench/stats.py): "Likely a real difference" is p < 0.05,
-  "Not enough data" is fewer than 6 questions that only one side gets right, and "No difference beyond chance" is the rest.
+  "Not enough data" is fewer than 6 questions that only one side gets right, and "Statistical tie" is the rest.
 - With two rounds or more, each round has its own p. The page says "The rounds do not agree" when their words are different.
 - A round that only one model did shows how much a result changes by chance. A step that stopped, or a short trial, is not a round.
 - The name of a model and its quantization come from its official slot. A model that is not in a slot has the title of its step, with no quantization.
@@ -219,7 +219,7 @@ the ones of the result, so a short trial does not count. A model that did a test
 - **The average speed** is the tokens written divided by `elapsed_s`, the time of the whole answer with the reading of the prompt. It is lower than the chart
   "Writing speed".
 - **The ratio** of two models has a 95% interval, from `ratios_paired` in [`tools/bench/stats.py`](../../bench/stats.py): a bootstrap of the questions. It
-  needs 6 questions. "Too close to tell" is an interval that has 1. For the right answers, the exact McNemar test decides, and the interval is only in
+  needs 6 questions. "Statistical tie" is an interval that has 1. For the right answers, the exact McNemar test decides, and the interval is only in
   "Technical Analysis".
 - **The charts of single answers** show the first round of each model.
 - **The totals** count every answer of these steps, so a model with two rounds has a larger total. The tokens read count each request, also the part that

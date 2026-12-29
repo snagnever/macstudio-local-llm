@@ -114,7 +114,7 @@ def test_the_result(page):
     found = page("the_result")
     assert found["none"] == [True, True] and not found["errors"]
     so_far = found["so_far"]  # while the campaign runs: the table, and the tests that did not start
-    assert not so_far["hidden"] and so_far["ends"] == [] and not so_far["final"] and so_far["labels"] == ["reads"]
+    assert not so_far["hidden"] and so_far["answer"] == so_far["tiles"] == [] and not so_far["final"] and so_far["labels"] == ["reads"]
     assert so_far["table"] == [[["LiveCodeBench hard100 problems"], ["Right answers", "8080 of 100 and 51 of 60", "", "58of 100", "1.4× morewith Swift"]]]
     for words in ("Partial: 2 of 3 phases done", "DeepSWE3 tasksNot started", "Thinking effort: Swift 1.5 xhigh, Qwen4 base high. Engine: Splash 1.8.2 and 1.9.2.", "Qwen4 baseQ8, effort high"):
         assert words in so_far["text"], words
@@ -126,10 +126,9 @@ def test_the_result(page):
     end = found["end"]
     assert end["labels"] == ["reads tag", "reads tag real"] and end["final"] and end["colors"] == ["--side:var(--side-1)", "--side:var(--side-2)"] * 2
     assert end["bars"] == ["width:50%", "width:100%", "width:100%", "width:80%"]
-    # The answer is the conclusion. With no `plain_result`, the page writes one: the likely real differences first, and the models by name when they are not two.
-    assert end["ends"] == [["real", "Yes."]] and end["order"][:2] == ["Phases", "Result"]
-    assert found["words"] == [["real", "Swift 1.5 has more right answers than Qwen4 base in LiveCodeBench hard: 80 against 58 of 100."],
-                              ["even", "In LiveCodeBench hard, the scores are too close to tell: 80 against 78 of 100."]]
+    # The answer of the campaign is the summary. With no `plain_result`, it is the quality of each test: these records have no speed and no time.
+    assert end["answer"] == ["Yes."] and end["tiles"] == [] and end["order"][:2] == ["Phases", "Result"]
+    assert found["words"] == [["Quality", "Swift", "1.4× more right answers"], ["Quality", "Statistical tie", ""]]
     assert end["text"].startswith("Final ResultYes.HumanEval") and end["text"].endswith("4 sEffort high.")
     assert found["brief"] == "Mac, Splash 1.8.2 and 1.9.2, 1 model"
     for words in ("How Splash works", "Models and Weights", "41.8 GB on Splash 1.8.2", "The original weights", "the catalog of this project"):
@@ -140,7 +139,7 @@ HARD = [["LiveCodeBench hard100 problems"],
         ["Right answers", "89.588 and 91 of 100", "", "66of 100", "1.4× morewith Flash-Next"],
         ["Tokens for each answer", "1,000", "", "2,000", "2.0× fewerwith Flash-Next"],
         ["of which thinking", "90090%", "", "1,990more than 99%", "2.2× fewerwith Flash-Next"],
-        ["Time for each answer", "4 min 36 s", "", "4 min 33 s", "Too close to tell"],
+        ["Time for each answer", "4 min 36 s", "", "4 min 33 s", "Statistical tie"],
         ["Average speed", "100 tokens/s", "", "151 tokens/s", "1.5× fasterwith Qwen4"],
         ["Tokens for each right answeralso counts the wrong answers", "1,117", "", "3,030", "2.7× fewerwith Flash-Next"],
         ["Time for each right answeralso counts the wrong answers", "5 min 8 s", "", "6 min 53 s", "4% fasterwith Flash-Next"]]
@@ -164,11 +163,11 @@ def test_the_final_result_is_the_last_phase(page):
 def test_the_parts_of_the_final_result(page):
     final = page("the_final_result")["final"]
     names = ["Flash-Next ", "Qwen4 "]
-    assert final["tiles"][:4] == [["Right answers", "1.4× more", "Flash-Next is ahead", names, ["89.5 of 100", "66 of 100"]],
-                                  ["Tokens for each right answer", "2.7× fewer", "Flash-Next is ahead", names, ["1,117", "3,030"]],
-                                  ["Time for each answer", "Too close to tell", "", names, ["4 min 36 s", "4 min 33 s"]],
-                                  ["Average speed", "1.5× faster", "Qwen4 is ahead", names, ["100 tokens/s", "151 tokens/s"]]]
-    assert final["tiles"][4][1] == "Not enough data"
+    assert final["tiles"][:3] == [["Quality", "Flash-Next", "1.4× more right answers", names, ["89.5 of 100", "66 of 100"]],
+                                  ["Speed", "Qwen4", "writes 1.5× faster", names, ["100 tokens/s", "151 tokens/s"]],
+                                  ["Time", "Statistical tie", "", names, ["4 min 36 s", "4 min 33 s"]]]
+    # The other test has no speed. Its place stays, so the tiles of the two tests are in line.
+    assert final["tiles"][3][1] == "Not enough data" and final["tiles"][4] == ["Speed", "Not measured", "", names, ["Not recorded"] * 2] and len(final["tiles"]) == 6
     # The table has the row of a measure only when a model has it: this test has no thinking and no speed.
     assert final["table"][0] == HARD and [row[0] for row in final["table"][1][1:]] == ["Right answers", "Tokens for each answer", "Time for each answer", HARD[6][0], HARD[7][0]]
     # The squares: both right, only one of them, and neither.
@@ -188,10 +187,10 @@ def test_the_result_of_other_campaigns(page):
     assert not found["errors"]
     one, three, words, empty = (found[name] for name in ("one", "three", "words", "empty"))
     # One model alone: its numbers in a column for each test, with no difference.
-    assert one["tables"] == [] and one["tiles"] == [] and "Flash-Next Swift 1.5LiveCodeBench hard100 problems" in one["text"] and "Too close" not in one["text"]
+    assert one["tables"] == [] and one["tiles"] == [] and "Flash-Next Swift 1.5LiveCodeBench hard100 problems" in one["text"] and "Statistical tie" not in one["text"]
     # Three models: one table for each pair, always against the first model.
     assert ["Flash-Next Swift 1.5" in head for head in three["tables"]] == [True, True] and ["Third" in head for head in three["tables"]] == [False, True]
-    assert "Only Third" in three["text"] and len(three["tiles"]) == 4
+    assert "Only Third" in three["text"] and len(three["tiles"]) == 3
     # The words of the campaign take the place of the tiles, and the numbers of the models stay.
     assert words["tiles"] == [] and len(words["tables"]) == 1 and words["text"].startswith("Final ResultYes.TurnShorter is better")
     assert empty["hidden"] and empty["phase"] is None
