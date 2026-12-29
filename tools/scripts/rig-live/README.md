@@ -11,11 +11,13 @@ opened there shows a warning and does not animate, but the browser still draws i
 
 ## What it shows
 
-- **Now:** the page opens the campaign that runs. Between two steps, the line below the title names the next step.
+- **Now:** the page opens the campaign that runs. Between two steps, the lines below the title name the next step.
 - **For a person who got a link,** the top of the page says what it is. The title is the question of the campaign in plain words. The
   line below it says the state (it runs, it waits for its next test, or it is finished) and what the campaign does. The button **"?"**
   opens a help with the words of the page. A word with a dotted line, such as LiveCodeBench, explains itself with a click. The words of the
   campaign come from its `campaign.yaml`. See [The words of a campaign](#the-words-of-a-campaign).
+- **The title of the test and the two lines below it** say what the model does now, the phase, and the time and the answers so far. They have a reserved
+  height, so the page below does not move when their words change. Between two requests, the title keeps the model: "... has no large request now".
 - **The band at the top** says "Live" or "Recording of <date>", the short name of the campaign, and the phase of now with a small part for
   each phase. A click on the phase goes to the list of the phases. The band is blue when the campaign runs, dark for a recording and plain when
   nothing runs or the data stops. It goes away with the scroll. "Go to live" shows only in a recording or on another campaign. When nothing runs,
@@ -97,6 +99,9 @@ opened there shows a warning and does not animate, but the browser still draws i
   there. At the end of the last one, "Play" starts the phase again. "Back" of the browser leaves the phase.
 - **"Recordings of this Campaign"** is a list of links with the model, the test, the date and the time, the newest first. In a recording, it also
   has the way back to the live step. The page leaves out the words that only the people of the campaign know: "(slot 1/c)" and "the other arm".
+- **A recording that opens** says "Opening the recording", with its phase and its time. The campaign stays on the page, the parts of the step are
+  empty, and the player waits. When the rig does not answer, the page says it and has "Try again". The next recording of a phase opens 15 s before
+  the end of the one that plays, so the phase goes on with no wait.
 - **Recording:** it plays at 10, 30 or 120 times the real speed. During a recording, the page asks for the state of the campaign each
   15 s, so the phases show when the live step ends or another one starts.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
@@ -218,6 +223,19 @@ has the path of the worktree, and each start of a queue writes it. When two work
 
 When the worktree is gone, the page reads the copy in `~/.local/share/rig-recordings/<campaign>/`
 ([what it has](../../bench/README.md#the-recordings)). With neither, it does not show the campaign. A copy never counts as a campaign that runs.
+
+### The recordings that were read before
+
+The files of a step of 8 hours have 120 MB, and the service needs about 5 s on the rig to read them. It does this one time: then the data of the
+recording is in `~/.cache/rig-live/`, about 140 KB for such a step. Only the user of the rig can read this folder, and you can delete it: the
+service makes each file again.
+
+- A file is used only when the size and the time of each file of the step, the start and the end of the step, and `reader.py` are the same as at
+  the reading. A copy of the campaign has the same sizes and times, so its recordings do not need another reading.
+- The names, the state and the results of the campaign are not in it. They are read each time.
+- The file of the live text is not read for a recording, because a recording does not show it. It was half of the time.
+- The service reads one recording at a time. A recording waits 30 s for the ones before it, and then the page says that the rig is busy. When the
+  browser leaves, its reading ends. A stored recording does not wait.
 
 ### Where the other campaigns come from
 
@@ -352,7 +370,7 @@ above. A test compares it.
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
 | `/api/steps` | the campaigns, and their steps that have data |
 | `/api/state?campaign=<id>` | `{now, campaigns, campaign}`: the state of the campaign now, for a page that shows a recording |
-| `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step |
+| `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step. 503: other recordings are being read |
 | `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error}`: the texts of one question of a quality test. The page asks for them when a person opens the question |
 
 On port 4004, a request without a good key gets 403. `/?key=<key>` with a good key gives the cookie `rig_live` and goes to `/`.

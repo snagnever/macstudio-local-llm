@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
@@ -519,6 +520,114 @@ def test_the_records_of_an_ended_step_are_read_once(campaign, monkeypatch):
     first = reader.campaign_state("alpha")
     monkeypatch.setattr(reader, "files_of", lambda *_: pytest.fail("it looked at the files again"))
     assert reader.campaign_state("alpha")["campaign"] == first["campaign"]
+
+
+# The stored recordings
+
+def ended(campaign, **fields):
+    campaign.step(**fields).real()
+    campaign.state.end_step("b1", 0)
+    return campaign
+
+
+def no_reading(monkeypatch):
+    monkeypatch.setattr(reader, "opened", lambda *_: pytest.fail("it read the files of the step again"))
+
+
+def test_a_recording_is_read_with_no_live_text(campaign, monkeypatch):
+    ended(campaign, files={**FILES, "text": "logs/r-text.jsonl"})
+    (campaign.dir / "logs/r-text.jsonl").write_text('{"t": 1, "kind": "start", "question": 1}\n')
+    read, real = [], reader.Tail.read
+    monkeypatch.setattr(reader.Tail, "read", lambda self: read.append(self.path.name) or real(self))
+    assert len(reader.replay("alpha", "b1")["step"]["requests"]) == 13
+    assert "r-status.jsonl" in read and "r-text.jsonl" not in read
+
+
+def test_the_files_of_a_recording_are_read_once(campaign, monkeypatch):
+    ended(campaign)
+    first = reader.replay("alpha", "b1")
+    no_reading(monkeypatch)
+    again = reader.replay("alpha", "b1")
+    assert again["step"] == json.loads(json.dumps(first["step"])) and len(again["step"]["speed"]) == 268
+
+
+def test_a_stored_recording_has_the_words_of_today(campaign, monkeypatch):
+    ended(campaign)
+    reader.replay("alpha", "b1")
+    campaign.edit(lambda d: campaign.find(d, "b1").update(title="A new title"))
+    no_reading(monkeypatch)
+    assert reader.replay("alpha", "b1")["step"]["title"] == "A new title"
+
+
+def test_a_stored_recording_is_good_for_the_copy_of_the_campaign(campaign, monkeypatch):
+    saved(campaign)
+    first = reader.replay("alpha", "b1")
+    shutil.rmtree(campaign.dir)
+    no_reading(monkeypatch)
+    assert reader.replay("alpha", "b1")["step"] == json.loads(json.dumps(first["step"]))
+
+
+@pytest.mark.parametrize("change", ["file", "time", "reader", "broken"])
+def test_a_stored_recording_that_is_old_is_read_again(campaign, monkeypatch, change):
+    ended(campaign)
+    reader.replay("alpha", "b1")
+    if change == "file":
+        campaign.add("memory", {"t": int(time.time()), "wired_gb": 1.0})
+    elif change == "time":
+        campaign.edit(lambda d: campaign.find(d, "b1").update(started=2.0))
+    elif change == "reader":
+        monkeypatch.setattr(reader, "VERSION", "another")
+    else:
+        for path in reader.kept().iterdir():
+            path.write_bytes(b"no gzip")
+    read, real = [], reader.opened
+    monkeypatch.setattr(reader, "opened", lambda *a: read.append(1) or real(*a))
+    for _ in range(2):
+        assert reader.replay("alpha", "b1")["step"]["requests"]
+    assert len(read) == 1  # and it is stored again
+
+
+def test_a_step_that_runs_is_not_stored(campaign):
+    campaign.step().real()
+    before = len(reader.replay("alpha", "b1")["step"]["memory"])
+    campaign.add("memory", {"t": int(time.time()), "wired_gb": 1.0})
+    assert len(reader.replay("alpha", "b1")["step"]["memory"]) == before + 1 and not reader.kept().exists()
+
+
+def test_a_recording_plays_when_nothing_can_be_stored(campaign):
+    ended(campaign)
+    reader.kept().parent.mkdir(exist_ok=True)
+    reader.kept().write_text("a file in the place of the folder")
+    assert len(reader.replay("alpha", "b1")["step"]["speed"]) == 268
+
+
+def test_a_recording_with_a_file_that_failed_is_not_stored(campaign):
+    ended(campaign)
+    status = campaign.dir / FILES["engine_status"]
+    status.chmod(0)
+    assert not reader.replay("alpha", "b1")["step"]["speed"]
+    status.chmod(0o600)  # the size and the time of the file are the same
+    assert len(reader.replay("alpha", "b1")["step"]["speed"]) == 268
+
+
+def test_the_stored_recordings_are_private_and_have_no_name(campaign):
+    ended(campaign)
+    reader.replay("alpha", "b1")
+    (path,) = reader.kept().iterdir()
+    assert path.stat().st_mode & 0o077 == 0 and "alpha" not in path.name
+
+
+def test_the_reading_stops_when_the_browser_left(campaign):
+    ended(campaign)
+    looks = []
+
+    def look():
+        looks.append(1)
+        if len(looks) == 5:
+            raise reader.Left
+    with pytest.raises(reader.Left):
+        reader.replay("alpha", "b1", lambda: nullcontext(look))
+    assert len(looks) == 5 and not reader.kept().exists()
 
 
 # What leaves the rig

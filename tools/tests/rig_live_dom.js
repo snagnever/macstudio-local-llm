@@ -6,7 +6,7 @@ const put = (nodes, parent = null) => { for (const n of nodes) if (n instanceof 
 const brush = new Proxy({}, {get: (_, name) => pen[name] ? (...values) => pen[name](...values) : () => {}, set: (_, name, value) => { pen.style[name] = value; return true; }});
 class Node {
   constructor(tag = '') { this.tag = tag; this.dataset = {}; this.style = {setProperty: (name, value) => { this.style[name] = value; }, removeProperty: name => { delete this.style[name]; }}; this.children = []; this.hidden = false; this.clientWidth = 800; this.names = new Set();
-    this.classList = {add: n => this.names.add(n), remove: n => this.names.delete(n), contains: n => this.names.has(n),
+    this.classList = {add: (...all) => all.forEach(n => this.names.add(n)), remove: (...all) => all.forEach(n => this.names.delete(n)), contains: n => this.names.has(n),
       toggle: (n, on) => on ? this.names.add(n) : this.names.delete(n)}; }
   get textContent() { return this.children.map(c => typeof c === 'string' ? c : c.textContent).join(''); }
   set textContent(value) { this.children = value === '' ? [] : [String(value)]; }

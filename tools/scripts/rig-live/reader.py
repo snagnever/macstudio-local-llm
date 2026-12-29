@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn the files of a campaign into the data of the live page. Python 3.9 (the rig's) and no dependency.
 
-It reads files only, and it sends no request to the engine. The run index (tools/bench/state.py) says which files. A result has no
+It sends no request to the engine, and writes only what it read from the recordings (kept()). The run index (tools/bench/state.py) says which files. A result has no
 command, no log line and no absolute path. It has the text of a prompt or an answer only for a quality test: question() and Talk.
 
 Every time is in epoch seconds. README.md has the format of the data.
@@ -9,16 +9,21 @@ Every time is in epoch seconds. README.md has the format of the data.
 from __future__ import annotations
 
 import bisect
+import gzip
+import hashlib
 import json
 import math
 import os
 import re
 import sys
+import threading
 import time
+import zlib
+from contextlib import nullcontext
 from pathlib import Path
 from functools import lru_cache
 from statistics import mean, median
-from typing import Callable, Optional
+from typing import Callable, ContextManager, Optional
 
 from catalog import CLOSED, WAITS, Catalog
 
@@ -61,11 +66,15 @@ def inside(campaign: Path, relative: object) -> Optional[Path]:
         return None
 
 
+class Left(Exception):
+    """Nobody waits for the data any more. It is no OSError: Tail reads on after one."""
+
+
 class Tail:
     """The new lines of a JSONL file. `keep` makes each row small before the next one is read: a status page has 20 KB."""
 
     def __init__(self, path: Path, keep: Callable[[dict], object] = lambda row: row):
-        self.path, self.keep, self.inode, self.offset, self.first = path, keep, None, 0, b""
+        self.path, self.keep, self.inode, self.offset, self.first, self.failed = path, keep, None, 0, b"", False
 
     def read(self) -> tuple[bool, list]:
         """(the file started again, the new rows). A line with no end waits for the next call."""
@@ -93,7 +102,8 @@ class Tail:
                 if len(self.first) < 256:
                     f.seek(0)
                     self.first = f.read(min(self.offset, 256))
-        except OSError:
+        except OSError as error:
+            self.failed = not isinstance(error, FileNotFoundError)
             return False, []
         return again, rows
 
@@ -850,13 +860,19 @@ def count_of(records: list[dict], questions: int) -> Optional[dict]:
 class Step:
     """The files of one step, read from their start."""
 
-    def __init__(self, campaign: Path, step: dict):
+    def __init__(self, campaign: Path, step: dict, look: Callable[[], object] = lambda: None):
+        """`look` is called at each row. It raises Left when nobody waits for the step any more."""
         self.key, paths = self.key_of(campaign, step), files_of(campaign, step)
+        if step.get("ended"):
+            paths.pop("text", None)  # the live text is only of the question of now, and its file is half of the work
         self.answers = "answers" in paths
         self.questions = [short(row) for row in questions_of(paths.pop("questions", None))]
         if self.answers:
             paths["records"] = paths.pop("answers")
-        self.tails = {name: Tail(path, sample_of if name == "engine_status" else dict) for name, path in paths.items()}
+
+        def looking(keep: Callable[[dict], object]) -> Callable[[dict], object]:
+            return lambda row: (look(), keep(row))[1]
+        self.tails = {name: Tail(path, looking(sample_of if name == "engine_status" else dict)) for name, path in paths.items()}
         self.engine, self.memory, self.records = Engine(), [], []
         self.other, self.finished = 0, False
         self.talk = Talk()
@@ -922,9 +938,10 @@ class Step:
         return True
 
     def fields(self, document: dict, step: dict) -> dict:
-        return {"id": step["id"], "title": step.get("title") or step["id"], "model_id": model_of(step.get("model_id")),
-                "started": step.get("started"), "ended": step.get("ended"), "estimate_s": estimate(document, step),
-                "interval_s": self.engine.interval_s, "engine": self.engine.live, "more_requests": self.engine.more_requests,
+        return {**named(document, step), **self.found(step)}
+
+    def found(self, step: dict) -> dict:
+        return {"interval_s": self.engine.interval_s, "engine": self.engine.live, "more_requests": self.engine.more_requests,
                 "short_requests": self.engine.short_requests, "other_records": self.other,
                 "questions": self.questions, "live": None if step.get("ended") else self.talk.live}
 
@@ -932,10 +949,16 @@ class Step:
         return {"speed": self.engine.speed, "memory": self.memory, "records": self.records}
 
 
-def opened(folder: Path, step: dict) -> Step:
+def named(document: dict, step: dict) -> dict:
+    """What the index says about a step."""
+    return {"id": step["id"], "title": step.get("title") or step["id"], "model_id": model_of(step.get("model_id")),
+            "started": step.get("started"), "ended": step.get("ended"), "estimate_s": estimate(document, step)}
+
+
+def opened(folder: Path, step: dict, look: Callable[[], object] = lambda: None) -> Step:
     """A Step with everything that its files have now."""
     for _ in range(3):
-        one = Step(folder, step)
+        one = Step(folder, step, look)
         if one.read(step):
             break
     return one
@@ -1062,17 +1085,82 @@ def campaign_state(campaign: Optional[str]) -> Optional[dict]:
             "campaign": campaign_of(document, registry.live(document), folder)}
 
 
-def replay(campaign: Optional[str], step_id: Optional[str]) -> Optional[dict]:
-    """A step in the format of a snapshot, or None when the index does not have it."""
+VERSION = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()  # another reader can find other things in the same files
+
+
+def kept() -> Path:
+    """The folder of the recordings that were read before. It can be deleted: the service makes each file again."""
+    moved = os.environ.get("BENCH_REGISTRY")
+    return Path(moved).with_name("rig-live-cache") if moved else Path.home() / ".cache/rig-live"
+
+
+def mark_of(folder: Path, step: dict) -> list:
+    """It changes when the data of a recording can change. It has no path: a copy of the campaign keeps the size and the time of each file."""
+    files = {}
+    for name, path in files_of(folder, step).items():
+        try:
+            info = path.stat()
+        except OSError:
+            continue
+        files[name] = [info.st_size, info.st_mtime_ns]
+    return [VERSION, step.get("started"), step["ended"], files]
+
+
+def stored(path: Path, mark: list) -> Optional[dict]:
+    try:
+        found = json.loads(gzip.decompress(path.read_bytes()))
+        return found["data"] if found["mark"] == mark else None
+    except (OSError, EOFError, ValueError, KeyError, TypeError, zlib.error):
+        return None
+
+
+def store(path: Path, mark: list, data: dict) -> None:
+    """A recording that cannot be stored is read again the next time."""
+    new = path.with_suffix(f".{os.getpid()}-{threading.get_ident()}")
+    try:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with open(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
+            f.write(gzip.compress(json.dumps({"mark": mark, "data": data}).encode(), 6))
+        os.replace(new, path)
+    except OSError:
+        pass
+
+
+def recording(document: dict, folder: Path, step: dict, reading: Callable[[], ContextManager]) -> dict:
+    """What the files of a step have. A step that ended is read one time, and then its data is in kept()."""
+    def read(look: Callable[[], object]) -> tuple[dict, bool]:
+        one = opened(folder, step, look)
+        return {**one.found(step), **one.lists(), "requests": one.engine.requests}, not any(tail.failed for tail in one.tails.values())
+
+    if not step.get("ended"):
+        with reading() as look:
+            return read(look)[0]
+    path = kept() / f"{hashlib.sha256(json.dumps([document.get('campaign'), step['id']]).encode()).hexdigest()[:32]}.json.gz"
+    mark = mark_of(folder, step)  # before the reading, so a file that changes during it is read again
+    data = stored(path, mark)
+    if data is None:
+        with reading() as look:
+            data = stored(path, mark)  # another page can have asked for the same recording
+            if data is None:
+                data, whole = read(look)
+                if whole:
+                    store(path, mark, data)
+    return data
+
+
+def replay(campaign: Optional[str], step_id: Optional[str],
+           reading: Callable[[], ContextManager] = lambda: nullcontext(lambda: None)) -> Optional[dict]:
+    """A step in the format of a snapshot, or None when the index does not have it. `reading` is open while the files are read, and
+    gives the `look` of Step."""
     registry = Registry()
     found = registry.load()
     for folder, document in found:
         step = next((s for s in document["steps"] if s["id"] == step_id), None)
         if document.get("campaign") != campaign or step is None:
             continue
-        one = opened(folder, step)
+        data = recording(document, folder, step, reading)
         return {"now": time.time(), "campaigns": [entry(d, registry.live(d), f) for f, d in found],
                 "finished": catalog.finished(),
                 "campaign": campaign_of(document, registry.live(document), folder), "situation": None,
-                "step": {**one.fields(document, step), **one.lists(), "requests": one.engine.requests}}
+                "step": {**named(document, step), **data}}
     return None
