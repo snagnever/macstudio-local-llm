@@ -21,34 +21,51 @@ opened there shows a warning and does not animate, but the browser still draws i
   campaign with a gray circle is not in that list. See [Where the next campaigns come from](#where-the-next-campaigns-come-from).
 - **The band at the top** stays on the screen and has the short name of the campaign (`short_title` in `campaign.yaml`). It is blue for "Live"
   and dark for "Recording of <date>". When nothing runs, or the data stops, it is plain. "Go to live" shows only when a campaign runs.
-- **The colors:** steel blue is the live step and a right answer. Graphite (almost white in the dark theme) is a miss in the bar of a card.
-  Red is a wrong answer in the list of the questions, and a failed step in the list of the recordings. Orange is only what the model writes now.
-- **The cards of the steps** are in the order of the queue. Each one has a sign, a name and, for a quality test, a bar with its two numbers.
-  The pointer or the keyboard focus shows what a click opens: the play sign and the duration, or the arrow and the number of steps. A touch
-  screen always shows the play sign or the arrow, with no duration. The title of a card has the state and the numbers in words.
+- **The colors:** steel blue is the live step and a right answer. Graphite (almost white in the dark theme) is a wrong answer in the bar of a phase.
+  Green is a phase that ended with no error. Red is a phase or a step that failed, and a wrong answer in the list of the questions. Orange is only
+  what the model writes now.
+- **The phases** are in the order of the queue, with their number: the title says how many are done. A phase has a sign, its name, a bar and its results in
+  words, and each view shows a part of them. The bar is the same with one step or with more: it is the sum of the steps. A step with no phase is an item of its own, and
+  the title says "Steps" when the campaign has no phases. The title of an item has its state and its numbers in words.
 
-  | Sign of the card | Meaning |
+  | Sign of the phase | Meaning |
   |---|---|
-  | check | the step ended with no error |
-  | cross and "Failed" or "Stopped" | the step failed or was interrupted |
-  | blue light | the step that runs. With no bar, its progress is at the right |
-  | eye and a gray card | what the page shows when it is not the live step: a recording, or the last step when nothing runs |
-  | gray circle and a gray name | the step did not start. The title says "In the queue", or "Planned" for a step of a queue file that did not start: it can change, or never run |
-  | arrow and "9 more steps" | the steps that did not start and do not fit in the row |
+  | green disc with a check | the phase ended with no error |
+  | red disc with a cross | its last step failed or was interrupted |
+  | blue light | the phase that runs |
+  | black disc with an eye, and a gray area | the recording on the page |
+  | empty circle and a gray name | the phase did not start. The title says "In the queue", or "Planned" for a queue file that did not start: it can change, or never run |
 
-- **The steps that did not start** only complete the last row of the cards. "9 more steps", in the last place of that row, shows all of them, and
-  "Show fewer steps" hides them again. On a phone, a row has one card, so only "9 more steps" shows.
-- **The bar of a quality test** is between the right answers, in blue, and the misses, in graphite. When the test ended, a miss is a wrong
-  answer or a question with no answer, so the bar is full; the title of the card has the two counts. While the test runs, was
-  interrupted or plays as a recording, a miss is only a wrong answer, and the part with no answer stays empty. An answer with no grade is a
-  gray part and is in no number. A slow light goes over the empty part of the live bar. It is the only movement on a card.
-- **A phase with more than one step** is one card, with the sum of their questions. A click on it shows its steps below the cards, to choose
-  one. Its last step gives the sign, and "1 failed" says how many steps failed. In a step with measurements, it says how many of them failed.
-- **A click** on a card with a recording opens it. During a recording, a click on the live card goes back to live.
+- **The bar of a quality test** has the right answers in blue, the wrong ones in graphite and the questions with no answer with stripes. A question
+  has no answer when its request failed, or when the model reached the token limit before the first text of the answer. When the test ended, the
+  questions that it did not reach count there too. A gray part has no grade, or no result yet: tool-eval-bench writes its results only at its end.
+  A slow light goes over the empty part of the live bar. It is the only movement in a phase.
+- **"62% done"**, above the bar of the live phase, is always visible, but not in the view "Cards". It counts the questions of all the steps of the phase, also of the steps that
+  did not start. A phase with no quality test counts its steps. When the live step does not say how far it is, the label has its time.
+- **A phase with measurements** has their number, and says how many failed. "1 step failed" is about the steps of a phase.
+- **Six views of the phases.** The list "View" at the right of the title changes the view, and the browser keeps the choice. The numbers and the
+  clicks are the same in all of them. The signs are the same too, but "Cards" draws them thin and without green or red.
+
+  | View | What it shows |
+  | --- | --- |
+  | Scroll (the default) | all the phases with everything, in a row that moves to the side. It starts at the live phase, and two buttons say how many phases are at each side |
+  | Groups | **Done:** a list with the name and the results of each phase that ended. With more than five, the earlier ones are one line with the sum of their results, and a click opens them. **Now:** the live phase, with its bar, and the recording on the page. **Next:** a list with the names of the phases that wait. With more than six, it shows five and a button |
+  | Small groups | the same three groups, but **Done** has only a small bar and a number for each phase, with one green check for all of them. If a phase failed, that phase has its red sign, and the group has no check |
+  | Cards | the earlier look of the page: a grid of names with no number. The thin bar is between the right answers and all the others, so "no answer" counts as wrong there. The last place of the row opens the phases that wait |
+  | One row | all the phases in one row. The live phase and its neighbors are wide, and the others are narrow, with no name. The nearest ones are wide too when there is a place |
+  | List | a line for each phase, with the bars one below the other. The earlier phases are one line with the sum of their results, and a click opens them. The later ones open in the same way |
+
+  A narrow phase shows its name, its results and its time in a box, with the pointer or the keyboard focus. A touch screen has no pointer: use the
+  list there to read the names. On a phone, the groups are one below the other, with "Now" first, and "One row" uses more than one row.
+- **A click** on a phase plays its recordings. The pointer or the keyboard focus shows the play sign and the time of all of them. A touch screen
+  always shows the play sign, with no time. A click on the live phase goes back to live. The live phase keeps its live numbers, also
+  while the page shows an older recording of it.
+- **The recordings of a phase** play one after the other. The player has a part for each one, as wide as its time, and a click on a part starts
+  there. At the end of the last one, "Play" starts the phase again. "Back" of the browser leaves the phase.
 - **"Live and recordings"**, below the charts, is a list of only what a click can open: the live step, then the recordings with their date,
   the newest first.
 - **Recording:** it plays at 10, 30 or 120 times the real speed. During a recording, the page asks for the state of the campaign each
-  15 s, so the cards show when the live step ends or another one starts.
+  15 s, so the phases show when the live step ends or another one starts.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
   samples stop, the movement stops, and the page says for how long.
 - **What is new comes from below,** fast at first, and stops slowly (0.56 s, the curve of the digits of OpenCode). `motion.js` has the curve and the times:
@@ -84,7 +101,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   connection is lost or the samples stop. The light and the bars do not move when the system of the reader asks for less motion, nor on the Mac Studio.
 - **State of a question:** a blue check is a right answer, a red cross is a wrong one, and a light that blinks is the question that the
   model answers now. The other states have a word at the right of the row. The light does not blink when the system of the reader
-  asks for less motion, nor on the Mac Studio. "Wrong" above the list shows only the wrong answers and the answers that failed.
+  asks for less motion, nor on the Mac Studio. "Wrong" above the list shows only the wrong answers and the questions with no answer.
+  "No answer" is a question that reached the token limit before the first text of its answer.
 - **Format of a question:** the page draws the formulas, the markdown and the colors of Python code, and marks the option that the
   model chose and the right one. "Raw text" shows the text that the test has: look at it when a formula looks wrong. A formula that
   the page cannot draw stays as text.
@@ -244,7 +262,7 @@ snapshot  = {now, local, campaigns, next, campaign, situation, step}
 campaigns = [{id, title, name, live, running, updated}]   the newest first. name: the short one, or null
 next      = null | [{id, title, name, place, waiting_for, after: [names], next_step}]   null: the list was never read
 campaign  = {id, title, name, live, running, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
-answers   = null | {right, wrong, open, of}                the records of the step: `open` has no grade, `of` is the number of questions
+answers   = null | {right, wrong, none, open, of}          the records of the step: `none` has no answer, `open` has no grade, `of` is the number of questions
 situation = {key, title, detail, since, until}
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
              questions: [{question, name, detail}], live, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
@@ -252,7 +270,8 @@ live      = null | {question, started, read: null | [done, total, cached], think
 request   = {id, lane, prompt, cached, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
-          | {kind: "question", t, session, test, question, of, prompt, cached, output, time_s, write_tps, correct, cut, failed}
+          | {kind: "question", t, session, test, question, of, prompt, cached, output, time_s, write_tps, correct, cut, empty, failed}
+          | {kind: "case", t, session, test, case, prompt, cached, output, time_s, turns, correct, partial, failed}     a scenario of tool-eval-bench
 update    = {now, campaigns?, next?, campaign?, situation?, step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]], text?}}
 ```
 
@@ -270,7 +289,8 @@ update    = {now, campaigns?, next?, campaign?, situation?, step?: {changed fiel
   answers of a quality test are the exception, because a test that was interrupted goes on with the answers that it has.
 - The answers of a quality test come from the file `answers` of the index, which `bench2.py` names. Without it, they come from
   the newest file of `logs/<run>-answers/` ([example](../../bench/README.md#a-quality-test-that-can-be-interrupted)). In a
-  record, `cut` says that the answer reached the token limit, and `correct` is null when no grade exists.
+  record, `cut` says that the answer reached the token limit, `empty` that it also has no text, and `correct` is null when no grade exists.
+- A measurement that failed is in `wrong` of `answers`. A question or a scenario that failed is in `none`.
 - `questions` comes from `<name of the answers file>_questions.json`, which `bench2.py` writes beside the answers. Without it, the
   list has the numbers and the results, but no names and no question texts.
 

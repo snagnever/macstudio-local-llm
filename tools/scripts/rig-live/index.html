@@ -18,7 +18,7 @@
   --plane:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#6f6d67;
   --line:rgba(11,11,11,.12); --empty:#e6e5df; --station:#c3c2b7;
   --read:#257de0; --write:#f47230; --hot:#c2410c; --fail:#dc3c3d; --right:#275f98; --wrong:#2b2b29;
-  --key:#7c3aad; --string:#0f766e; --number:#b45309; --done:#a09e94;
+  --key:#7c3aad; --string:#0f766e; --number:#b45309; --done:#a09e94; --ok:#15803d;
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -26,7 +26,7 @@
     --plane:#0d0d0d; --surface:#1a1a19; --ink:#fff; --ink-2:#c3c2b7; --muted:#9a978e;
     --line:rgba(255,255,255,.13); --empty:#2b2b29; --station:#55544f;
     --read:#338ced; --write:#e76624; --hot:#ffd08a; --fail:#ec5a5b; --right:#7fadd9; --wrong:#e6e5df;
-    --key:#c69af0; --string:#6cc7b9; --number:#e5a663; --done:#7d7b74;
+    --key:#c69af0; --string:#6cc7b9; --number:#e5a663; --done:#7d7b74; --ok:#4cae6b;
   }
 }
 *{box-sizing:border-box}
@@ -44,7 +44,7 @@ body.replay .wrap{padding-bottom:130px}
 body.replay .band{background:var(--ink); border-color:var(--ink); color:var(--plane)}
 body.lost:not(.replay) .band,.band:has(#mode.quiet){background:var(--surface); border-color:var(--line); color:var(--muted)}
 #mode{font-weight:650}
-#campaign{font-weight:500}
+#campaign{font-weight:500} #what b{font-weight:650}
 .go{display:flex; gap:6px; margin-left:auto}
 .go a{padding:5px 12px; border:1px solid color-mix(in srgb,currentColor 35%,transparent); border-radius:6px; text-decoration:none; font-weight:500; white-space:nowrap}
 .go #back{border-color:currentColor; font-weight:650}
@@ -64,56 +64,116 @@ section{margin-top:40px}
 #data{transition:opacity .4s}
 body.lost #data{opacity:.4}
 
-/* The steps: a sign with the state, a name and, for a quality test, a thin bar between the right answers and the misses.
-   The play and the time come with the pointer or the focus, in the place of the word at the right, so nothing moves. */
-.route,.inside .steps{display:grid; grid-template-columns:repeat(auto-fill,minmax(288px,1fr)); gap:8px 20px}
-.route{margin:22px -8px 0} #nexts{margin-top:6px}
-.step{display:grid; grid-template-columns:18px minmax(0,1fr); gap:0 6px; align-content:start; min-width:0; padding:6px 8px; border:0; border-radius:8px; background:none; font:inherit; font-size:.84rem; line-height:1.45;
-  text-align:left; text-decoration:none; color:var(--ink-2); font-variant-numeric:tabular-nums; transition:background-color .12s}
+/* The phases: a bar for each one, in the order of the queue. Below the bar are its results in words, its sign and its name.
+   The play and the time come over the bar with the pointer or the focus, so nothing moves. */
+#track{margin-top:24px}
+#track header{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; min-height:32px}
+#track h2{font-size:.9rem; margin-right:auto} #track h2 span{margin-left:6px; font-weight:400; color:var(--muted); font-variant-numeric:tabular-nums}
+#track label{font-size:.85rem; color:var(--muted)}
+#track :is(select,header button){min-height:30px; margin-left:4px; padding:3px 10px; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--ink-2); font:inherit; font-size:.85rem; font-weight:500; cursor:pointer}
+#track label select{appearance:none; padding-right:28px; background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23888' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 8px center/14px}
+#track :is(select,header button):hover{border-color:var(--ink-2)}
+.phase{position:relative; display:flex; flex-direction:column; gap:7px; min-width:0; box-sizing:border-box; padding:8px 2px 10px; border:0; border-radius:8px; background:none; font:inherit; font-size:.85rem; line-height:1.35;
+  text-align:left; text-decoration:none; color:var(--ink); font-variant-numeric:tabular-nums; transition:background-color .12s}
+/* The views of the phases. Groups: what ended, what runs and what waits. The small groups have a bar for each phase that ended, with no name. */
+#route{margin:8px -2px 0}
+#route:is(.as-groups,.as-small){display:flex; gap:36px; margin-top:12px} #route.as-groups{gap:32px}
+.group{flex:1 1 0; min-width:0; margin:0} .as-groups .done{flex-grow:1.1} .as-groups .next{flex-grow:.9} .as-small .group.done{flex:0 1 auto; max-width:45%} .as-small .now{flex-grow:1.2}
+.group h3{display:flex; align-items:center; gap:8px; margin:0 2px; font-size:.85rem; font-weight:650} .group h3 .many{font-weight:400; color:var(--muted)}
+.group .body{display:flex; flex-wrap:wrap; gap:2px 4px; margin-top:16px} .group .body+h3{margin-top:14px}
+.group.now .body{display:block} .group.next .body{display:block; padding-top:3px}
+.as-groups .group:is(.done,.next) .body{display:flex; flex-direction:column; flex-wrap:nowrap; gap:1px; margin:10px -6px 0; padding:0}
+.phase.entry{display:grid; grid-template-columns:18px 20px minmax(0,1fr); align-items:start; gap:0 8px; min-height:30px; padding:4px 8px 4px 6px; line-height:20px}
+.entry .num{text-align:right; color:var(--muted)} .entry .score{grid-column:3; padding:0} .entry .score:empty{display:none}
+.entry>.sign{grid-area:1/1; margin-top:1px} .entry>.play{background:var(--right); opacity:0} a.entry:is(:hover,:focus-visible)>.play{opacity:1}
+.phase.entry .go{left:auto; right:8px; top:4px; transform:none; padding:0 0 0 20px; border:0; border-radius:0; line-height:20px; background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--right) 11%,var(--plane)) 16px)} .entry .go svg{display:none}
+.phase.item{display:block; padding:0 2px 5px 26px; line-height:20px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap} .item .num{position:absolute; left:0; width:20px; text-align:right}
+/* Cards: a thin sign, the name and a thin bar between the right answers and the others. Each side has one width for the numbers of all the cards, so the bars have the same length. */
+#route.as-cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(288px,1fr)); gap:8px 20px; margin:12px -8px 0}
+.phase.card{display:grid; grid-template-columns:18px minmax(0,1fr); gap:0 6px; align-content:start; padding:6px 8px; font-size:.84rem; line-height:1.45; color:var(--ink-2)}
+.card b{color:var(--ink)} .card.next b{color:var(--muted)}
+.phase.card .sign{width:auto; height:1.45em; justify-content:flex-start; border:0; border-radius:0; background:none; color:var(--ink-2)} .phase.card .sign svg{width:15px; height:15px; stroke-width:1.75}
+.card .sign .light{margin-left:3px} .card .sign :is(.wrong,.eye){color:var(--ink)}
+.card .head{display:flex; gap:10px; justify-content:space-between} .card .end{position:relative; flex:none; display:flex; align-items:center; height:1.45em; font-size:.8rem; white-space:nowrap}
+.card .rest{transition:opacity .12s} .card .bad{font-weight:600; color:var(--ink)}
+.card .ends{display:flex; align-items:center; gap:7px; margin-top:1px; font-size:.76rem; font-weight:600}
+.card .count{flex:none; min-width:calc(var(--count)*1ch); color:var(--right)} .card .miss{flex:none; min-width:calc(var(--miss)*1ch); color:var(--ink); text-align:right}
+.phase.card .bar-of{flex:1; height:4px; border-radius:2px}
+.phase.card .go{left:auto; right:0; top:50%; transform:translateY(-50%); padding:0; border:0; background:none; color:var(--ink); font-weight:400}
+a.card:is(:hover,:focus-visible) .rest{opacity:0} .as-cards .fold{gap:6px; align-self:start; min-height:30px; padding:4px 8px}
+/* One row: the phases far from the current one are narrow, with their name in a box that comes with the pointer or the focus. */
+#route.as-row{display:flex; flex-wrap:wrap; align-items:flex-start; gap:4px; padding-top:12px} .as-row>.phase:not(.slim){flex:1 1 140px}
+.phase.slim{flex:none; width:var(--slim,44px); align-items:center; font-weight:500} .slim .track{align-self:stretch}
+.phase.slim .sign{width:16px; height:16px}
+.hint{display:none; position:absolute; z-index:2; top:100%; left:0; width:max-content; max-width:240px; padding:8px 12px; border-radius:8px; background:var(--ink); color:var(--plane); font-size:.8rem; font-weight:400; line-height:1.4; text-align:left}
+.hint.end{left:auto; right:0} .phase .hint b{display:block; font-weight:600} .slim:is(:hover,:focus) .hint{display:block}
+/* A list: the bars are one below the other. */
+#route.as-list{display:flex; flex-direction:column; gap:1px; margin:4px -6px 0}
+.phase.line{display:grid; grid-template-columns:18px 26px minmax(0,1fr) minmax(120px,300px) 232px 84px; align-items:center; gap:0 8px; min-height:34px; padding:4px 10px 4px 6px}
+.line .num{text-align:right; color:var(--muted)} .phase.line.live b{font-weight:650}
+.line .end{text-align:right} .phase.line .score{margin-left:10px} .phase.line .far{position:static; transform:none!important}
+.phase.line .go{position:static; display:inline-flex; transform:none; padding:0; border:0; background:none}
+.fold{display:flex; align-items:center; gap:8px; min-height:34px; padding:4px 10px 4px 8px; border:0; border-radius:8px; background:none; color:var(--ink-2); font:inherit; font-size:.85rem; text-align:left; cursor:pointer}
+.fold:hover{background:color-mix(in srgb,var(--right) 11%,transparent)} .fold svg{flex:none; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round}
+.fold.up svg{transform:rotate(180deg)} .as-groups .fold{min-height:30px} .as-small .fold{padding:0 8px 0 26px; min-height:26px; flex-direction:row-reverse; gap:5px}
+/* A row that moves to the side. Its edges fade where there is more. */
+#route.as-scroll{position:relative; display:flex; gap:4px; padding-top:12px; overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain; --a:0px; --b:0px; mask-image:linear-gradient(90deg,transparent,#000 var(--a),#000 calc(100% - var(--b)),transparent)}
+#route.as-scroll.before{--a:56px} #route.as-scroll.after{--b:56px} .as-scroll>.phase{flex:1 0 210px}
+.phase .track{position:relative; display:block}
+.phase .bar-of{display:flex; gap:1px; height:8px; border-radius:3px; background:var(--empty); overflow:hidden}
+.phase.next .bar-of{background:none; border:1px solid var(--empty)}
+.phase .fill{flex:0 1 auto; min-width:2px}
+.fill.right{background:var(--right)} .fill.wrong{background:var(--wrong)} .fill.done{background:var(--done)}
+.fill.blank{background:repeating-linear-gradient(135deg,var(--muted) 0 1.5px,var(--plane) 1.5px 3.5px)}
+/* A slow light goes over the part of the live bar that has no result yet, and then it rests. It is the only movement in a phase. */
+.phase.live .bar-of::after{content:""; flex:1; background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--right) 55%,transparent),transparent) no-repeat -150% 0/60% 100%; animation:sweep 3.2s ease-in-out infinite}
+@keyframes sweep{75%,to{background-position:250% 0}}
+body:is(.local,.lost) .phase.live .bar-of::after{animation:none}
+.phase .far{position:absolute; bottom:100%; margin-bottom:4px; font-size:.8rem; line-height:16px; font-weight:650; white-space:nowrap}
+.phase .score{display:flex; flex-wrap:wrap; align-content:start; gap:0 8px; min-height:18px; padding:0 1px; font-size:.8rem; line-height:18px; font-weight:600}
+.score span{white-space:nowrap} .score .right{color:var(--right)} .score :is(.blank,.open){color:var(--ink-2)} .score .bad{color:var(--fail)}
+.phase .name{display:grid; grid-template-columns:18px minmax(0,1fr); gap:0 7px; padding-right:8px}
+.phase b{font-weight:500; overflow-wrap:anywhere} .phase.next{color:var(--muted)}
+:where(.phase,.group h3) .sign{display:flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; color:var(--plane); background:var(--done)}
+.phase .sign svg,.group h3 .sign svg{width:12px; height:12px; stroke-width:2.2} .phase .sign .eye{stroke-width:1.6}
+.sign.ok{background:var(--ok)} .sign.failed{background:var(--fail)} .sign.watch{background:var(--ink)}
+.sign.live{background:color-mix(in srgb,var(--right) 25%,transparent)} .phase .sign.next{background:none; border:1.5px solid var(--station)}
+.phase .go{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:flex; align-items:center; gap:5px; padding:2px 10px; border:1px solid var(--right); border-radius:99px;
+  background:var(--surface); color:var(--right); font-size:.8rem; line-height:15px; font-weight:650; white-space:nowrap; opacity:0; transition:opacity .12s}
+.phase .go svg{width:11px; height:11px}
+.phase.open:not(.live){background:color-mix(in srgb,var(--ink) 6%,transparent)}  /* what the page shows */
+a.phase:is(:hover,:focus-visible){background:color-mix(in srgb,var(--right) 11%,transparent)}
+a.phase:is(:hover,:focus-visible) .go{opacity:1}
+@media (hover:none){.phase .go{opacity:1; top:12px; left:auto; right:2px; transform:none; padding:2px; border:0; background:none} .phase .go .time,.entry>.play{display:none} .phase.entry .go{background:none} .entry .go svg{display:block} .phase.card .end{gap:8px} .phase.card .go{position:static; transform:none; order:1; color:var(--muted)} a.card .rest{opacity:1!important}}  /* a touch screen has no pointer: the play sign stays, with no time */
+
+/* A next campaign. The arrow comes with the pointer or the focus. */
+#nexts{display:grid; grid-template-columns:repeat(auto-fill,minmax(288px,1fr)); gap:8px 20px; margin:6px -8px 0}
+.step{display:grid; grid-template-columns:18px minmax(0,1fr); gap:0 6px; align-content:start; min-width:0; padding:6px 8px; border-radius:8px; font-size:.84rem; line-height:1.45; text-decoration:none; color:var(--ink-2); transition:background-color .12s}
 .step b{font-weight:500; color:var(--ink); overflow-wrap:anywhere}
-.step.next b{color:var(--muted)}
 .step .sign{display:flex; align-items:center; height:1.45em}
-.step svg,.recording svg,.row svg{flex:none; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round}
-.sign svg{width:15px; height:15px} .sign .light{margin-left:3px} .sign .wait{color:var(--station)} .step .sign .wrong,.step .sign .eye{color:var(--ink)}
+:is(.step,.phase,.recording,.row,.group h3) svg{flex:none; width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round}
+:is(.step,.row) .sign svg{width:15px; height:15px} :is(.step,.row) .sign .light{margin-left:3px} .sign .wait{color:var(--station)}
 .sign .place{width:15px; text-align:center; font-weight:600; font-size:.84rem; color:var(--muted)}
 :is(.step,.row) :is(.go,.watch) svg{width:12px; height:12px}
-:is(.step,.recording,.row) .play{fill:currentColor}
+:is(.phase,.recording,.row) .play{fill:currentColor}
 .step .head{display:flex; gap:10px; justify-content:space-between}
 .step .end{position:relative; flex:none; display:flex; align-items:center; gap:8px; height:1.45em; font-size:.8rem}
 :is(.step,.row) .go{display:flex; align-items:center; gap:5px; color:var(--ink); white-space:nowrap}
 .needs{font-size:.76rem; color:var(--muted)} .needs b{font-weight:600; color:var(--ink)}  /* what a next campaign waits for */
 .row .needs{font-size:inherit}
-.step .rest{white-space:nowrap}
-.step .bad{font-weight:600; color:var(--ink)}
-.step .ends{display:flex; align-items:center; gap:7px; margin-top:1px; font-size:.76rem; font-weight:600}
-/* Each side has one width for the numbers of all the cards, so the bars have the same length. */
-.step .count{flex:none; min-width:calc(var(--count)*1ch); color:var(--right)} .step .miss{flex:none; min-width:calc(var(--miss)*1ch); color:var(--ink); text-align:right}
-.step .bar-of{flex:1; display:flex; gap:1px; height:4px; border-radius:2px; background:var(--empty); overflow:hidden}
-.step .fill{flex:0 1 auto; min-width:2px}
-.fill.right{background:var(--right)} .fill.wrong{background:var(--wrong)} .fill.done{background:var(--done)}
-/* A slow light goes over the part of the live bar that has no result yet, and then it rests. It is the only movement on a card. */
-.step.live .bar-of::after{content:""; flex:1; background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--right) 55%,transparent),transparent) no-repeat -150% 0/60% 100%; animation:sweep 3.2s ease-in-out infinite}
-@keyframes sweep{75%,to{background-position:250% 0}}
-body:is(.local,.lost) .step.live .bar-of::after{animation:none}
-a.step,button.step{cursor:pointer}
-.step.open:not(.live){background:color-mix(in srgb,var(--ink) 6%,transparent)}  /* what the page shows */
-:is(a,button).step:is(:hover,:focus-visible,[aria-expanded=true]){background:color-mix(in srgb,var(--right) 11%,transparent)}
-button.step[aria-expanded=true] .down{transform:rotate(180deg)}
-.step.more:not(:hover,:focus-visible){background:none}
+.step:is(:hover,:focus-visible){background:color-mix(in srgb,var(--right) 11%,transparent)}
 @media (hover:hover){
   :is(.step,.row) .go{position:absolute; right:0; opacity:0; transition:opacity .12s}
-  :is(.step,.row) .rest{transition:opacity .12s}
-  :is(.step,.row):is(:hover,:focus-visible,[aria-expanded=true]) .go{opacity:1}
-  :is(.step,.row):is(:hover,:focus-visible,[aria-expanded=true]) .go~.rest{opacity:0}
+  .row .rest{transition:opacity .12s}
+  :is(.step,.row):is(:hover,:focus-visible) .go{opacity:1}
+  .row:is(:hover,:focus-visible) .go~.rest{opacity:0}
 }
-@media (hover:none){:is(.step,.row) .go{order:1; color:var(--muted)} :is(.step,.row) .time{display:none}}  /* a touch screen has no pointer: the sign stays, with no time */
+@media (hover:none){:is(.step,.row) .go{order:1; color:var(--muted)} :is(.step,.row) .time{display:none}}
 a.recording:hover b{text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:3px}
 a.recording:hover{border-color:var(--ink); background:color-mix(in srgb,var(--ink) 5%,var(--surface)); box-shadow:0 2px 8px rgba(0,0,0,.1)}
 a.recording.live:hover{border-color:var(--right); background:color-mix(in srgb,var(--right) 16%,var(--surface))}
 a.recording:active{box-shadow:none}
 .recording.failed .says{color:var(--fail)}
-.inside{grid-column:1/-1; margin:0 8px; padding:12px 14px 13px; border:1px solid var(--line); border-radius:8px; background:var(--surface)}
-.inside h3{font-size:.84rem; font-weight:500; color:var(--ink-2); margin:0 0 9px}
 .light{flex:none; width:8px; height:8px; border-radius:50%; background:var(--right)}
 
 #recordings h3{font-size:.84rem; font-weight:500; color:var(--ink-2); margin:14px 0 6px}
@@ -301,7 +361,15 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 .bar>div{max-width:1180px; margin:0 auto; padding:10px 20px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; font-size:.86rem}
 .bar button{font:inherit; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; padding:5px 11px; cursor:pointer; min-height:34px}
 .bar button[aria-pressed=true]{background:var(--ink); color:var(--plane)}
-.bar input{flex:1 1 200px; accent-color:var(--ink); min-width:120px}
+.bar input{width:100%; margin:0; accent-color:var(--ink)}
+/* The recordings of the phase, one after the other. The width of each one is its time. */
+#parts{flex:1 1 200px; display:flex; gap:10px; align-items:flex-end; min-width:120px; overflow-x:auto}
+#parts .part{flex-basis:0; min-width:84px; color:var(--muted); text-decoration:none}
+#parts .part input{display:block; height:19px}
+#parts .words{display:flex; justify-content:space-between; gap:10px; white-space:nowrap} #parts .words span:first-child{overflow:hidden; text-overflow:ellipsis}
+#parts .now .words{color:var(--ink); font-weight:650}
+#parts i{display:block; height:6px; margin:7px 0 6px; border-radius:3px; background:var(--empty)} #parts .old i{background:var(--ink)}
+#parts a:is(:hover,:focus-visible){color:var(--ink)} #parts a:is(:hover,:focus-visible) .words{text-decoration:underline; text-underline-offset:3px}
 .bar output{min-width:104px; font-variant-numeric:tabular-nums}
 :focus-visible{outline:2px solid var(--read); outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important; animation:none!important}}
@@ -311,8 +379,13 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   .charts{grid-template-columns:1fr}
   #data{display:flex; flex-direction:column}
   #data>*{min-width:0}
-  #route{order:1; margin-top:40px}
-  .route,.inside .steps{grid-template-columns:minmax(0,1fr)}
+  #track{order:1; margin-top:40px}
+  #nexts{grid-template-columns:minmax(0,1fr)}
+  #parts{flex-basis:100%; order:-1}
+  .phase .score:empty{display:none}
+  #route:is(.as-groups,.as-small){flex-direction:column; gap:22px} #route .group{flex:none; max-width:none} .group .body{margin-top:12px} .group.now{order:-1} .group.now .body{margin-top:18px}
+  .phase.item{white-space:normal}
+  .phase.line{grid-template-columns:18px 22px minmax(0,1fr) auto; gap:4px 6px; padding-block:8px} .phase.line :is(.track,.score){grid-column:3/-1; margin:0} .line .end{grid-area:1/4}
   .recording{grid-template-columns:14px minmax(0,1fr)}
   .recording .when{grid-column:2; text-align:left}
   #campaign,#what{order:1}  /* the buttons stay in the first row of the band */
@@ -347,7 +420,14 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   <p class="sub" id="sub"></p>
   <p class="note" id="note" hidden></p>
   <div id="data">
-    <div class="route" id="route"></div>
+    <div id="track" hidden>
+      <header>
+        <h2><b id="track-word"></b><span id="track-done"></span></h2>
+        <button id="before" hidden></button><button id="after" hidden></button>
+        <label>View <select id="view"></select></label>
+      </header>
+      <div id="route"></div>
+    </div>
     <section id="engine" aria-label="Requests in the engine" hidden>
       <h2 id="when">In the engine now</h2>
       <div id="talk" hidden>
@@ -378,7 +458,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
       <div id="live-group"><h3>Live now</h3><div id="live-row"></div></div>
       <div id="recorded-group"><h3>Recordings, the newest first</h3><div id="recorded"></div><button id="older" hidden></button></div>
     </section>
-    <section id="next" hidden><h2>Next campaigns</h2><div class="route" id="nexts"></div></section>
+    <section id="next" hidden><h2>Next campaigns</h2><div id="nexts"></div></section>
     <section id="test" hidden>
       <h2>Questions of this test</h2>
       <p class="sub" id="score"></p>
@@ -403,7 +483,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 <div class="tip" id="tip" hidden></div>
 <div class="bar" id="bar" hidden><div>
   <button id="play">Pause</button>
-  <input id="seek" type="range" step="1" aria-label="Time in the step">
+  <div id="parts"><input id="seek" type="range" step="1" aria-label="Time in the recording"></div>
   <output id="clock"></output>
   <span role="group" aria-label="Replay speed"><button data-x="10">10×</button> <button data-x="30">30×</button> <button data-x="120">120×</button></span>
 </div></div>
@@ -415,7 +495,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 const $ = id => document.getElementById(id);
 const fmt = n => n == null ? '' : Math.round(n).toLocaleString('en-US');
 const span = s => s < 90 ? `${Math.max(0, Math.round(s))} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min`;
-const clockText = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const two = n => String(Math.floor(n)).padStart(2, '0'), clockText = s => `${s < 3600 ? Math.floor(s / 60) : `${Math.floor(s / 3600)}:${two(s / 60 % 60)}`}:${two(s % 60)}`;
 const secs = ms => ms == null ? '' : ms >= 90000 ? `${(ms / 60000).toFixed(1)} min` : `${(ms / 1000).toFixed(1)} s`;
 const day = t => new Date(t * 1000).toLocaleString('en-GB', {day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'});
 const date = t => new Date(t * 1000).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'});
@@ -460,7 +540,7 @@ const clock = {
     const step = store.data?.step;
     if (this.replay) {
       if (this.playing) this.t = Math.min(this.end, this.t + seconds * this.speed);
-      if (this.t >= this.end && this.playing) setPlaying(false);
+      if (this.t >= this.end && this.playing) goOn();
     } else if (step) {
       const last = lastSample(step), late = still() ? 0 : 1.4 * (step.interval_s ?? 5);
       this.t = last === -Infinity ? this.now() : Math.min(this.now() - late, last);
@@ -491,14 +571,15 @@ const onLanes = t => {
   return lanes;
 };
 
-/* A quality test: the answers until this time. */
+/* A quality test: the answers until this time. Its unit is a question, or a scenario of tool-eval-bench. `none` is an answer that did not come. */
 function testAt(t) {
-  const step = store.data?.step, all = (step?.records ?? []).filter(r => r.kind === 'question');
+  const step = store.data?.step, all = (step?.records ?? []).filter(r => r.kind === 'question' || r.kind === 'case');
   if (!all.length && !step?.questions.length) return null;
-  const rows = all.filter(r => !clock.replay || r.t == null || r.t <= t);
-  const count = value => rows.filter(r => r.correct === value).length, of = step.questions.length || all.at(-1).of;
-  return {rows, done: rows.length, of, right: count(true), wrong: count(false), open: count(null),
-    text: `${fmt(rows.length)}${of ? ` of ${fmt(of)}` : ''} question${(of ?? rows.length) === 1 ? '' : 's'} answered`};
+  const rows = all.filter(r => !clock.replay || r.t == null || r.t <= t), unit = all[0]?.kind === 'case' ? 'scenario' : 'question';
+  const none = rows.filter(r => r.failed || r.empty).length, count = value => rows.filter(r => !r.failed && !r.empty && (r.correct ?? null) === value).length;
+  const of = step.questions.length || all.at(-1).of || (step.ended == null ? null : all.length);
+  return {rows, unit, done: rows.length, of, right: count(true), wrong: count(false), none, open: count(null),
+    text: `${fmt(rows.length)}${of ? ` of ${fmt(of)}` : ''} ${unit}${(of ?? rows.length) === 1 ? '' : 's'} ${unit === 'question' ? 'answered' : 'done'}`};
 }
 
 /* The words at the top. */
@@ -541,19 +622,31 @@ function words(t, lanes) {
 /* The steps of the campaign: a card for each one at the top, and lower a list of what a click opens. */
 const withData = new Map();  // the campaign and the ids of its steps that have a recording
 const FEW = 6;  // recordings in the list before "Show all"
-const route = {key: null, ready: false, every: false, open: null, rest: null, columns: 1};  // open: the phase whose steps the page shows; rest: the campaign whose cards are all on the page
+const VIEWS = {scroll: 'Scroll', groups: 'Groups', small: 'Small groups', cards: 'Cards', row: 'One row', list: 'List'};  // the page starts with the first one
+const route = {key: null, ready: false, every: false, view: Object.keys(VIEWS)[0], past: null, rest: null, width: 0, center: null};  // past, rest: the campaign whose earlier or later phases are all on the page
+try { if (VIEWS[localStorage.getItem('phases')]) route.view = localStorage.getItem('phases'); } catch { /* this browser keeps nothing: the view holds until the page closes */ }
 const linkTo = (campaign, step) => `#replay=${encodeURIComponent(campaign.id)}/${encodeURIComponent(step.id)}`;
-function nameOf(campaign, step) {  // a phase with one step gives its name to the step
-  const phase = campaign.phases.find(p => p.id === step.phase)?.title, alone = campaign.steps.filter(s => s.phase === step.phase).length === 1;
-  return {name: phase && alone ? phase : step.title, phase: phase ?? 'Steps with no phase', alone: !!phase && alone, full: phase && !alone ? `${phase}, ${step.title}` : phase ?? step.title};
+/* The phases in the order of the queue, with their steps. The number of a phase is its place. A step with no phase is a phase of its own. */
+function phasesOf(campaign, steps = campaign.steps) {
+  const groups = new Map(), titles = new Map(campaign.phases.map(p => [p.id, p.title]));
+  for (const s of steps) {
+    const id = titles.has(s.phase) ? s.phase : `step ${s.id}`;
+    groups.set(id, [...groups.get(id) ?? [], s]);
+  }
+  return [...groups].map(([id, steps], i) => ({id, number: i + 1, name: titles.get(id) ?? steps[0].title, steps}));
 }
+function nameOf(campaign, step) {  // a phase with one step gives its name to the step
+  const {name, steps} = phasesOf(campaign).find(p => p.steps.some(s => s.id === step.id)), alone = steps.length === 1;
+  return {name: alone ? name : step.title, phase: name, alone, full: alone ? name : `${name}, ${step.title}`};
+}
+const doneIn = tally => tally.right + tally.wrong + tally.none + tally.open;
 function lookOf(campaign, s, shown, test) {
   const took = s.started != null && s.ended != null ? span(s.ended - s.started) : '', bad = {failed: 'failed', interrupted: 'stopped'}[s.status];
   const link = linkTo(campaign, s);
   if (clock.replay && s.id === shown?.id) return {kind: 'watch', icon: 'play', says: 'You are watching', took};
   if (s.id === campaign.current && campaign.live) {
-    const now = s.id === shown?.id ? test : s.answers && {of: s.answers.of, done: s.answers.right + s.answers.wrong + s.answers.open};
-    const far = now?.of ? `${fmt(now.done)} of ${fmt(now.of)} questions` : s.parts_total ? `${fmt(s.parts_done)} of ${fmt(s.parts_total)} parts` : s.started != null ? `since ${hour(s.started)}` : '';
+    const now = s.id === shown?.id ? test : s.answers && {of: s.answers.of, done: doneIn(s.answers)};
+    const far = now?.of ? `${fmt(now.done)} of ${fmt(now.of)} questions` : s.parts_total ? `${fmt(s.parts_done)} of ${fmt(s.parts_total)} parts` : s.parts_done ? `${fmt(s.parts_done)} done` : s.started != null ? `since ${hour(s.started)}` : '';
     return {kind: 'live', icon: 'light', says: `Live${far && `, ${far}`}`, took: far, link: clock.replay ? `#campaign=${encodeURIComponent(campaign.id)}` : null};
   }
   if (s.ended != null && withData.get(campaign.id)?.has(s.id)) {
@@ -565,115 +658,240 @@ function lookOf(campaign, s, shown, test) {
   if (!route.ready) return {kind: 'ended', says: took};  // the page does not know yet which steps have data
   return {kind: 'blank', says: s.status === 'ok' ? 'No recording' : `${upper(bad ?? 'did not end')}, no recording`};
 }
-/* The questions of a quality test: right, wrong, open (no grade) and none (no answer), of all of them. A step that did not end has no
-   `none`: its bar keeps an empty part. In a recording, only the answers until the time t count. */
+/* The results of a quality test: right, wrong, none (no answer) and open (no grade), of all the questions. When a step ended, the
+   questions that it did not reach are in `none`; before, the bar keeps an empty part. A recording has only the answers until the time t. */
 function tallyOf(s, shown, test, t) {
-  const here = s.id === shown?.id && test, count = here ? {of: test.of, right: test.right, wrong: test.rows.filter(r => r.failed || r.correct === false).length} : s.answers;
+  const count = s.id === shown?.id && test ? test : s.answers;
   if (!count?.of || s.kind.startsWith('next')) return null;
-  const open = here ? test.done - count.right - count.wrong : count.open, whole = s.status === 'ok' && !(s.kind === 'watch' && t < clock.end);
-  return {right: count.right, wrong: count.wrong, open, none: whole ? Math.max(0, count.of - count.right - count.wrong - open) : 0, of: count.of};
+  const {right, wrong, none, open, of} = count, whole = s.status === 'ok' && !(s.kind === 'watch' && t < clock.end);
+  return {right, wrong, open, none: whole ? Math.max(none, of - right - wrong - open) : none, of};
 }
-const add = all => all.length ? all.reduce((sum, one) => Object.fromEntries(Object.keys(sum).map(k => [k, sum[k] + one[k]]))) : null;
-/* The words of a score, for the title of the card and for a screen reader. */
+/* The results of a phase. A step with no result yet counts with the size of the other steps, when they all have the same size: if not, a
+   phase with one of two steps done would be a full bar. A recording fills the bar of its phase, so its later steps have no result. */
+function tallyFor(steps) {
+  const sizes = new Set(steps.filter(s => s.tally).map(s => s.tally.of)), watched = steps.some(s => s.kind === 'live') ? -1 : steps.findIndex(s => s.kind === 'watch');
+  if (!sizes.size) return null;
+  const all = steps.map((s, i) => {
+    if (s.tally) return watched >= 0 && i > watched ? {right: 0, wrong: 0, none: 0, open: 0, of: s.tally.of} : s.tally;
+    const [of] = sizes, open = s.kind === 'live' ? Math.min(of, s.parts_done ?? 0) : 0;
+    return sizes.size === 1 && /^(live|next)/.test(s.kind) ? {right: 0, wrong: 0, none: 0, open, of} : null;
+  }).filter(Boolean);
+  return all.reduce((sum, one) => Object.fromEntries(Object.keys(sum).map(k => [k, sum[k] + one[k]])));
+}
+const measuredIn = steps => steps.filter(s => s.answers && !s.answers.of).reduce((all, {answers: a}) => ({all: all.all + doneIn(a), failed: all.failed + a.wrong}), {all: 0, failed: 0});
+/* The words of a score, for the title of the phase and for a screen reader. */
 function scoreWords(tally, measured) {
   if (tally) {
     const parts = [['right', tally.right], ['wrong', tally.wrong], ['with no answer', tally.none], ['with no grade', tally.open]].filter(([word, n]) => n || word === 'right');
-    return `${parts.map(([word, n]) => `${fmt(n)} ${word}`).join(', ')}, of ${fmt(tally.of)} questions`;
+    return `${parts.map(([word, n]) => `${fmt(n)} ${word}`).join(', ')}, of ${fmt(tally.of)}`;
   }
-  const all = measured.right + measured.wrong + measured.open;
-  return all ? `${fmt(all)} measurement${all === 1 ? '' : 's'}${measured.wrong ? `, ${fmt(measured.wrong)} failed` : ''}` : '';
+  return measured.all ? `${fmt(measured.all)} measurement${measured.all === 1 ? '' : 's'}${measured.failed ? `, ${fmt(measured.failed)} failed` : ''}` : '';
 }
 const sign = name => name === 'light' ? el('i', {class: 'light'}) : name ? icon(name) : null;
 function drawRoute(t) {
   const {campaign, step} = store.data, test = testAt(t);
-  const all = (campaign?.steps ?? []).map(s => {
-    const look = {...s, ...lookOf(campaign, s, step, test)};
-    return {...look, ...nameOf(campaign, s), group: s.phase, here: s.id === step?.id, tally: tallyOf(look, step, test, t)};
+  const running = campaign?.live ? campaign.steps.find(s => s.id === campaign.current)?.phase : null;
+  const all = (campaign?.steps ?? []).map(s => {  // the live phase keeps its live numbers, also when the page shows an older recording of it
+    const look = {...s, ...lookOf(campaign, s, step, test)}, old = clock.replay && running != null && s.phase === running;
+    return {...look, here: s.id === step?.id, tally: tallyOf(look, step, old ? null : test, old ? Infinity : t)};
   });
-  route.columns = getComputedStyle($('route')).getPropertyValue('grid-template-columns').split(' ').length;
-  const key = JSON.stringify([campaign?.id, campaign?.live, all, route.every, route.open, route.rest, route.columns]);
+  $('track').hidden = !all.length;  // before the width: a hidden node has none
+  route.width = $('route').clientWidth;
+  const key = JSON.stringify([campaign?.id, campaign?.live, campaign?.phases, all, route.every, route.view, route.past, route.rest, route.width]);
   if (route.key !== key) {  // the nodes stay when nothing changed, so a click and the focus stay too
     route.key = key;
-    drawCards(all);
-    drawList(all);
+    drawPhases(campaign, all);
+    drawList(all.map(s => ({...s, ...nameOf(campaign, s)})));
+    drawParts();
   }
 }
-/* A phase with more than one step is one card, with the sum of their questions. A click on it shows its steps below the cards. */
 function phaseWords(steps) {
+  if (steps.length === 1) return [steps[0].kind, steps[0].says];
   const at = kind => steps.findIndex(s => s.kind === kind) + 1, count = word => steps.filter(s => s.kind.startsWith(word)).length;
   const old = count('rec'), failed = steps.filter(s => s.kind === 'rec failed').length, all = `${steps.length} steps`;
   if (at('watch')) return ['watch', `You are watching step ${at('watch')} of ${steps.length}`];
   if (at('live')) return ['live', `Live, step ${at('live')} of ${steps.length}`];
-  if (old) return ['rec', `${old} recording${old === 1 ? '' : 's'}${failed ? `, ${failed} failed` : ''}`];
+  if (old) return ['rec', `${old} recording${old === 1 ? '' : 's, one after the other'}${failed ? `, ${failed} failed` : ''}`];
   if (steps.every(s => s.kind === 'next plan')) return ['next plan', `${all}, planned`];
   return count('next') === steps.length ? ['next', `${all}, ${store.data.campaign.live ? 'in the queue' : 'not started'}`] : [count('ended') ? 'ended' : 'blank', count('ended') ? all : `${all}, no recording`];
 }
-/* What is at the right of a name: `go` comes with the pointer when a click opens something, [sign, words], in the place of `rest`. */
-const endOf = (go, rest) => el('span', {class: 'end', 'aria-hidden': 'true'}, go ? el('span', {class: 'go'}, icon(go[0]), el('span', {class: 'time'}, go[1])) : null, rest);
-/* A card: a sign, a name, what is at its right, and what is below it. */
-const cardOf = (tag, attributes, sign, name, go, rest, ...below) => el(tag, attributes, el('span', {class: 'sign', 'aria-hidden': 'true'}, sign),
-  el('span', {}, el('span', {class: 'head'}, el('b', {}, name), endOf(go, rest)), ...below));
-function drawCards(all) {
-  const focus = document.activeElement?.dataset?.step, nodes = new Map(), {campaign} = store.data;
-  const groups = new Map();
-  for (const s of all) groups.set(s.group, [...groups.get(s.group) ?? [], s]);
-  const tallyFor = steps => add(steps.map(s => s.tally).filter(Boolean));
-  const tallies = [...groups.values(), ...all.map(s => [s])].map(tallyFor).filter(Boolean), digits = count => Math.max(...tallies.map(tally => fmt(count(tally)).length));
-  const widths = `--count:${digits(tally => tally.right)};--miss:${digits(tally => tally.wrong + tally.none)}`;
-  const failed = s => ['failed', 'interrupted'].includes(s.status);
-  /* The sign: a light for the live step, an eye for what the page shows, or the state. The last step that ran gives the state of a phase. */
-  const signOf = steps => {
-    if (steps.some(s => s.kind === 'live')) return sign('light');
-    if (steps.some(s => s.here)) return icon('eye');
-    if (steps.some(s => s.kind.startsWith('next'))) return icon('wait');
-    return icon(failed(steps.at(-1)) ? 'wrong' : steps.at(-1).status === 'ok' ? 'right' : 'open');
+/* A next campaign: a sign, a name, the arrow that comes with the pointer, and what it needs. */
+const cardOf = (tag, attributes, sign, name, [mark, words], ...below) => el(tag, attributes, el('span', {class: 'sign', 'aria-hidden': 'true'}, sign),
+  el('span', {}, el('span', {class: 'head'}, el('b', {}, name), el('span', {class: 'end', 'aria-hidden': 'true'}, el('span', {class: 'go'}, icon(mark), el('span', {class: 'time'}, words)))), ...below));
+
+const failedStep = s => ['failed', 'interrupted'].includes(s.status);
+/* The sign: a light for the live phase, an eye for the recording on the page, or the state. The last step that ran gives the state. */
+function signOf(steps) {
+  const [name, mark] = steps.some(s => s.kind === 'live') ? ['live', sign('light')] : steps.some(s => s.kind === 'watch') ? ['watch', icon('eye')]
+    : steps.some(s => s.kind.startsWith('next')) ? ['next', null] : failedStep(steps.at(-1)) ? ['failed', icon('wrong')] : steps.at(-1).status === 'ok' ? ['ok', icon('right')] : ['open', icon('open')];
+  return el('span', {class: `sign ${name}`, 'aria-hidden': 'true'}, mark);
+}
+/* The part of a phase that is done, from 0 to 1: its questions, or its steps. Null when the live step does not say how far it is. */
+function partOf(steps, tally) {
+  if (tally) return doneIn(tally) / tally.of;
+  const live = steps.find(s => s.kind === 'live'), ended = steps.filter(s => s.ended != null).length;
+  return live && !live.parts_total ? null : (ended + (live ? live.parts_done / live.parts_total : 0)) / steps.length;
+}
+const barOf = (tally, part) => {
+  const fill = (name, share) => share ? el('i', {class: `fill ${name}`, style: `width:${100 * share}%`}) : null;
+  return el('span', {class: 'bar-of'}, ...(tally ? ['right', 'wrong', 'none', 'open'].map(k => fill({none: 'blank', open: 'done'}[k] ?? k, tally[k] / tally.of)) : [fill('done', part)]));
+};
+/* How far the live phase is, always visible. It is at the end of the full part of the bar, and does not leave the bar. */
+function farOf(steps, part) {
+  const live = steps.find(s => s.kind === 'live');
+  if (!live || (part == null && !live.took)) return null;
+  const percent = part == null ? 0 : Math.min(99, Math.round(100 * part));  // 100% is a phase that ended
+  return el('span', {class: 'far', style: `left:${percent}%;transform:translateX(-${percent}%)`}, part == null ? live.took : `${percent}% done`);
+}
+function scoreOf(steps, tally, measured) {
+  const word = (name, n, words) => n ? el('span', {class: name}, `${fmt(n)} ${words}`) : null, bad = steps.filter(failedStep);
+  const state = bad.length ? el('span', {class: 'bad'}, steps.length > 1 ? `${fmt(bad.length)} step${bad.length === 1 ? '' : 's'} failed` : bad[0].status === 'failed' ? 'Failed' : 'Stopped') : null;
+  const ran = tally && doneIn(tally) > 0;
+  return el('span', {class: 'score', 'aria-hidden': 'true'}, ...(ran ? [el('span', {class: 'right'}, `${fmt(tally.right)} right`), word('wrong', tally.wrong, 'wrong'), word('blank', tally.none, 'no answer'), word('open', tally.open, steps.some(s => s.kind === 'live') ? 'no result yet' : 'no grade')]
+    : [word('open', measured.all, `measurement${measured.all === 1 ? '' : 's'}`), word('bad', measured.failed, 'failed')]), state);
+}
+/* The recordings of a phase, in order. A click on the phase plays them one after the other. */
+const recordingsOf = (campaign, steps) => steps.filter(s => s.ended != null && s.id !== (campaign.live ? campaign.current : null) && withData.get(campaign.id)?.has(s.id));
+const timeOf = steps => steps.reduce((sum, s) => sum + (s.ended - (s.started ?? s.ended)), 0);
+
+/* What the views need of each phase. */
+function phasesNow(campaign, all) {
+  const word = campaign.phases.length ? 'Phase' : 'Step';
+  return phasesOf(campaign, all).map(({id, number, name, steps}, i) => {
+    const [kind, says] = phaseWords(steps), tally = tallyFor(steps), measured = measuredIn(steps), old = recordingsOf(campaign, steps);
+    const live = steps.find(s => s.kind === 'live'), here = steps.some(s => s.here), watch = steps.some(s => s.kind === 'watch');
+    const words = [says, scoreWords(tally, measured), here && !live && !watch ? 'The page shows it' : ''].filter(Boolean).join('. ');
+    const state = live ? 'now' : steps.every(s => s.kind.startsWith('next')) ? 'next' : steps.every(s => s.ended != null) ? 'done' : 'part';  // part: the campaign is between two of its steps
+    return {i, id, number, name, steps, kind, tally, measured, here, watch, state, words, part: partOf(steps, tally), failed: state === 'done' && failedStep(steps.at(-1)),
+      title: `${word} ${number}, ${name}: ${words}`, link: live ? live.link : watch || !old.length ? null : linkTo(campaign, old[0]), go: live ? 'Go to live' : span(timeOf(old))};
+  });
+}
+/* The parts of a phase, and its shapes: with everything, narrow, a line of the list, an entry of a group, a card, and only a name. */
+const base = (p, shape, attributes, ...children) => el(p.link ? 'a' : 'div', {class: `phase ${shape}${p.kind}${p.here ? ' open' : ''}`, href: p.link, ...attributes}, ...children);
+const trackOf = (p, ...over) => el('span', {class: 'track', 'aria-hidden': 'true'}, barOf(p.tally, p.part), ...over);
+const goOf = p => p.link ? el('span', {class: 'go', 'aria-hidden': 'true'}, icon('play'), el('span', {class: 'time'}, p.go)) : null;
+const farIn = p => farOf(p.steps, p.part);
+const saidOf = p => el('span', {class: 'unseen said'}, p.words);
+const fullPhase = p => base(p, '', {title: p.title}, trackOf(p, farIn(p), goOf(p)), scoreOf(p.steps, p.tally, p.measured), el('span', {class: 'name'}, signOf(p.steps), el('b', {}, `${p.number}. ${p.name}`)), saidOf(p));
+function slimPhase(p, signed, end) {
+  const words = `${p.words}${p.link && p.state !== 'now' ? `. Watch, ${p.go}` : ''}`;
+  return base(p, 'slim ', {tabindex: p.link ? null : 0}, trackOf(p), el('span', {'aria-hidden': 'true'}, String(p.number)), signed ? signOf(p.steps) : null,
+    el('span', {class: `hint${end ? ' end' : ''}`, 'aria-hidden': 'true'}, el('b', {}, `${p.number}. ${p.name}`), words), el('span', {class: 'unseen said'}, p.title));
+}
+const linePhase = p => base(p, 'line ', {title: p.title}, signOf(p.steps), el('span', {class: 'num'}, `${p.number}.`), el('b', {}, p.name), trackOf(p), scoreOf(p.steps, p.tally, p.measured),
+  el('span', {class: 'end'}, farIn(p) ?? goOf(p)), saidOf(p));
+const entryPhase = p => base(p, 'entry ', {title: p.title}, signOf(p.steps), p.link ? el('span', {class: 'sign play', 'aria-hidden': 'true'}, icon('play')) : null, el('span', {class: 'num'}, `${p.number}.`), el('b', {}, p.name),
+  p.state === 'next' ? null : scoreOf(p.steps, p.tally, p.measured), goOf(p), saidOf(p));
+const itemPhase = p => base({...p, link: null}, 'item ', {title: p.title}, el('span', {class: 'num'}, `${p.number}.`), p.name, saidOf(p));
+/* A card. `widths` has the digits of the largest number at each side of the bars. */
+function cardPhase(p, widths) {
+  const bad = p.steps.filter(failedStep), far = p.state === 'now' && !p.tally ? farIn(p)?.textContent : null, miss = p.tally && p.tally.wrong + p.tally.none;
+  const mark = p.state === 'now' ? sign('light') : icon(p.watch ? 'eye' : p.steps.some(s => s.kind.startsWith('next')) ? 'wait' : failedStep(p.steps.at(-1)) ? 'wrong' : p.steps.at(-1).status === 'ok' ? 'right' : 'open');
+  const rest = bad.length ? el('span', {class: 'rest bad'}, p.steps.length > 1 ? `${fmt(bad.length)} failed` : bad[0].status === 'failed' ? 'Failed' : 'Stopped') : far ? el('span', {class: 'rest'}, far) : null;
+  return base(p, 'card ', {title: p.title}, el('span', {class: 'sign', 'aria-hidden': 'true'}, mark), el('span', {}, el('span', {class: 'head'}, el('b', {}, p.name), el('span', {class: 'end', 'aria-hidden': 'true'}, goOf(p), rest)), saidOf(p),
+    p.tally ? el('span', {class: 'ends', style: widths, 'aria-hidden': 'true'}, el('span', {class: 'count'}, fmt(p.tally.right)), barOf({...p.tally, wrong: miss, none: 0}), el('span', {class: 'miss'}, fmt(miss))) : null));
+}
+/* The results of some phases together, in words. */
+function sumOf(phases, before) {
+  const sum = key => phases.reduce((n, p) => n + (p.tally?.[key] ?? 0), 0);
+  return sum('of') ? `${before}${fmt(sum('right'))} right, ${fmt(sum('wrong'))} wrong` : '';
+}
+/* A button that shows more phases, or hides them again. `kept` is the field of `route` with the campaign that has them open. */
+function foldOf(kept, campaign, open, words) {
+  const node = el('button', {class: `fold${open === (kept === 'rest') ? ' up' : ''}`, 'aria-expanded': String(open)}, icon('down'), words);
+  node.onclick = () => { route[kept] = open ? null : campaign.id; draw(true); };
+  return node;
+}
+/* The phase in the middle of a view: the live one, or the one between two of its steps, or the one that the page shows, or the last that ran. */
+function currentOf(phases) {
+  const found = [p => p.state === 'now', p => p.state === 'part', p => p.here].map(test => phases.findIndex(test)).find(i => i >= 0);
+  return found ?? Math.max(0, phases.findLastIndex(p => p.state !== 'next'));
+}
+const phone = () => route.width < 700;  // a row of seven narrow phases
+/* What ended, what runs with the recording on the page, and what waits. */
+function groupsOf(phases, keep, campaign, small) {
+  const done = phases.filter(p => p.state === 'done'), next = phases.filter(p => p.state === 'next'), past = route.past === campaign.id, rest = route.rest === campaign.id, failed = done.filter(p => p.failed).length;
+  const one = campaign.phases.length ? 'phase' : 'step', word = n => `${fmt(n)} ${one}${n === 1 ? '' : 's'}`, most = small ? 3 : 5, late = next.length > most + 1;  // one more phase takes the place of the button
+  const middle = phases.filter(p => ['now', 'part'].includes(p.state) || p.here).sort((a, b) => (b.state === 'now') - (a.state === 'now'));
+  const title = p => p.state === 'now' ? 'Now' : p.watch ? 'You are watching' : p.state === 'part' ? 'Not finished' : 'On the page';
+  const group = (name, ...children) => children.length ? el('section', {class: `group ${name}`}, ...children) : null, head = (name, words, mark) => el('h3', {}, mark, name, el('span', {class: 'many'}, words));
+  const body = (...children) => el('div', {class: 'body'}, ...children), ended = `${word(done.length)}${failed ? `, ${fmt(failed)} failed` : ''}`;
+  const entries = () => {  // the last four, and the one on the page
+    const early = done.length > 5 ? done.slice(0, -4).filter(p => !p.here) : [], hidden = new Set(past ? [] : early);
+    return body(early.length ? keep('past', foldOf('past', campaign, past, past ? 'Show fewer' : `${fmt(early.length)} earlier${sumOf(early, ': ')}`)) : null, ...done.filter(p => !hidden.has(p)).map(p => keep(p.id, entryPhase(p))));
   };
-  /* The word at the right of the name: a failure, or how far a step with no bar is. */
-  const restOf = (steps, tally, measured) => {
-    const bad = steps.filter(failed).length || measured.wrong, live = steps.findIndex(s => s.kind === 'live');
-    if (bad) return el('span', {class: 'rest bad'}, steps.length > 1 || !failed(steps[0]) ? `${fmt(bad)} failed` : steps[0].status === 'failed' ? 'Failed' : 'Stopped');
-    const far = live < 0 || tally ? '' : steps.length > 1 ? `${live + 1} of ${steps.length}` : steps[0].took;
-    return far ? el('span', {class: 'rest'}, far) : null;
-  };
-  const ends = tally => {
-    const miss = tally.wrong + tally.none, part = (name, n) => n ? el('i', {class: `fill ${name}`, style: `width:${100 * n / tally.of}%`}) : null;
-    return el('span', {class: 'ends', style: widths, 'aria-hidden': 'true'}, el('span', {class: 'count'}, fmt(tally.right)),
-      el('span', {class: 'bar-of'}, part('right', tally.right), part('wrong', miss), part('done', tally.open)), el('span', {class: 'miss'}, fmt(miss)));
-  };
-  const card = (id, tag, attributes, name, full, steps, kind, says, go) => {
-    const tally = tallyFor(steps);
-    const measured = steps.filter(s => s.answers && !s.answers.of).reduce((all, {answers: a}) => ({right: all.right + a.right, wrong: all.wrong + a.wrong, open: all.open + a.open}), {right: 0, wrong: 0, open: 0});
-    const here = steps.some(s => s.here), shows = here && !/^(live|watch)/.test(kind) ? 'The page shows it' : '';
-    const words = [says, scoreWords(tally, measured), shows].filter(Boolean).join('. ');
-    return keep(id, cardOf(tag, {class: `step ${kind}${here ? ' open' : ''}`, title: `${full}: ${words}`, ...attributes}, signOf(steps), name, go, restOf(steps, tally, measured),
-      el('span', {class: 'unseen said'}, words), tally ? ends(tally) : null));
-  };
-  const keep = (id, node) => { node.dataset.step = id; nodes.set(id, node); return node; };
-  const stepCard = s => card(`step ${s.id}`, s.link ? 'a' : 'div', {href: s.link}, s.name, s.full, [s], s.kind, s.says, s.link ? ['play', s.time ?? 'Go to live'] : null);
-  let inside = null;
-  const phaseCard = ([group, steps]) => {
-    if (steps[0].alone) return stepCard(steps[0]);
-    const [kind, words] = phaseWords(steps), id = `${campaign.id}/${group}`, name = steps[0].phase, opens = steps.some(s => s.link || s.kind === 'live' || s.kind === 'watch');
-    const open = opens && route.open === id;
-    const node = card(`phase ${group}`, opens ? 'button' : 'div', {'aria-expanded': opens ? String(open) : null, 'aria-controls': open ? 'inside' : null},
-      name, name, steps, kind, words, opens ? ['down', `${steps.length} steps`] : null);
-    if (opens) node.onclick = () => { route.open = open ? null : id; draw(true); };
-    if (open) inside = () => el('div', {class: 'inside', id: 'inside'}, el('h3', {}, `${name}: choose a step`), el('div', {class: 'steps'}, ...steps.map(stepCard)));
-    return node;
-  };
+  const bars = () => body(...done.map((p, i) => keep(p.id, slimPhase(p, p.failed || p.here, phone() && i % 7 > 3))));
+  return [
+    done.length && group('done', head('Done', ended, !small || failed ? null : signOf(done.at(-1).steps.map(s => ({...s, kind: 'rec', status: 'ok'})))), small ? bars() : entries()),
+    group('now', ...middle.flatMap(p => [head(title(p), `${campaign.phases.length ? 'Phase' : 'Step'} ${p.number} of ${phases.length}`), body(keep(`now ${p.id}`, fullPhase(p)))])),
+    next.length && group('next', head('Next', word(next.length)), body(...(late && !rest ? next.slice(0, most) : next).map(small ? itemPhase : entryPhase),
+      late ? keep('rest', foldOf('rest', campaign, rest, rest ? 'Show fewer' : `${fmt(next.length - most)} more`)) : null)),
+  ].filter(Boolean);
+}
+const DRAW = {
+  groups: (phases, keep, campaign) => groupsOf(phases, keep, campaign, false),
+  small: (phases, keep, campaign) => groupsOf(phases, keep, campaign, true),
   /* What did not start only completes the row of the cards. The last place of that row opens the rest. */
-  const phases = [...groups], ran = phases.findLastIndex(([, steps]) => !steps.every(s => s.kind.startsWith('next'))) + 1;
-  const room = route.columns - ran % route.columns, few = phases.length - ran > room ? Math.max(1, ran + room - 1) : phases.length;
-  const every = route.rest === campaign?.id, cards = phases.slice(0, every ? phases.length : few).map(phaseCard);
-  if (few < phases.length) {
-    const rest = phases.slice(few), count = rest.reduce((sum, [, steps]) => sum + steps.length, 0);
-    const node = keep('more steps', cardOf('button', {class: 'step more', 'aria-expanded': String(every), 'aria-controls': 'route', title: rest.map(([, [s]]) => s.phase).join('\n')},
-      icon('down'), every ? 'Show fewer steps' : `${fmt(count)} more steps`));
-    node.onclick = () => { route.rest = every ? null : campaign.id; draw(true); };
-    cards.push(node);
+  cards(phases, keep, campaign) {
+    const digits = count => Math.max(1, ...phases.filter(p => p.tally).map(p => fmt(count(p.tally)).length)), widths = `--count:${digits(n => n.right)};--miss:${digits(n => n.wrong + n.none)}`;
+    const columns = Math.max(1, Math.floor((route.width + 20) / 308)), ran = phases.findLastIndex(p => p.state !== 'next') + 1, room = columns - ran % columns;
+    const few = phases.length - ran > room ? Math.max(1, ran + room - 1) : phases.length, open = route.rest === campaign.id, many = campaign.phases.length ? 'phases' : 'steps';
+    return [...(open ? phases : phases.slice(0, few)).map(p => keep(p.id, cardPhase(p, widths))),
+      few < phases.length ? keep('rest', foldOf('rest', campaign, open, open ? `Show fewer ${many}` : `${fmt(phases.length - few)} more ${many}`)) : null].filter(Boolean);
+  },
+  /* The current phase, its neighbors and the recording on the page are wide. The nearest others too, while the row has a place for them. */
+  row(phases, keep) {
+    const at = currentOf(phases), near = [...phases].sort((a, b) => Math.abs(a.i - at) - Math.abs(b.i - at) || a.i - b.i);
+    const wide = new Set(phases.filter(p => p.here || Math.abs(p.i - at) <= (phone() ? 0 : 1)));
+    for (const p of near) if (!wide.has(p) && (wide.size + 1) * 194 + (phases.length - wide.size - 1) * 48 <= route.width + 8) wide.add(p); else if (!wide.has(p)) break;
+    const slim = phone() ? 44 : Math.max(22, Math.min(44, Math.floor((route.width - wide.size * 164) / (phases.length - wide.size)) - 4));  // with very many phases the row gets a second line
+    $('route').style.setProperty('--slim', `${slim}px`);
+    return phases.map(p => keep(p.id, wide.has(p) ? fullPhase(p) : slimPhase(p, true, phone() ? p.i % 7 > 3 : p.i > at)));
+  },
+  list(phases, keep, campaign) {
+    const at = currentOf(phases), past = route.past === campaign.id, rest = route.rest === campaign.id;
+    const early = phases.filter(p => p.i < at - 3 && !p.here), late = phases.filter(p => p.i > at + 2 && !p.here), hides = (list, open) => list.length > 1 && !open ? new Set(list) : new Set();
+    const hidden = new Set([...hides(early, past), ...hides(late, rest)]), many = campaign.phases.length ? 'phases' : 'steps';
+    const words = `${fmt(early.length)} earlier ${many}${sumOf(early, ', ')}`;
+    return [early.length > 1 ? keep('past', foldOf('past', campaign, past, past ? `Hide the earlier ${many}` : words)) : null, ...phases.filter(p => !hidden.has(p)).map(p => keep(p.id, linePhase(p))),
+      late.length > 1 ? keep('rest', foldOf('rest', campaign, rest, rest ? `Show fewer ${many}` : `${fmt(late.length)} more ${many}`)) : null].filter(Boolean);
+  },
+  scroll: (phases, keep) => phases.map(p => keep(p.id, fullPhase(p))),
+};
+/* The buttons and the edges of the row that moves to the side. */
+function drawEdges() {
+  const box = $('route'), on = route.view === 'scroll', out = {before: 0, after: 0};
+  for (const node of on ? box.children : []) {
+    const middle = node.offsetLeft + node.offsetWidth / 2 - box.scrollLeft;
+    if (middle < 0) out.before++; else if (middle > box.clientWidth) out.after++;
   }
-  $('route').replaceChildren(...cards, ...(inside ? [inside()] : []));
-  if (focus) nodes.get(focus)?.focus();
+  for (const side of ['before', 'after']) { box.classList.toggle(side, out[side] > 0); $(side).hidden = !out[side]; }
+  text($('before'), `\u2039 ${out.before} earlier`); text($('after'), `${out.after} more \u203a`);
+}
+const move = way => $('route').scrollBy({left: way * 0.8 * $('route').clientWidth, behavior: still() ? 'auto' : 'smooth'});
+$('before').onclick = () => move(-1); $('after').onclick = () => move(1);
+$('route').addEventListener('scroll', drawEdges, {passive: true});
+$('view').append(...Object.entries(VIEWS).map(([value, name]) => el('option', {value}, name)));
+$('view').value = route.view;
+$('view').onchange = () => {
+  route.view = $('view').value;
+  try { localStorage.setItem('phases', route.view); } catch { /* as above */ }
+  draw(true);
+};
+function drawPhases(campaign, all) {
+  const focus = document.activeElement?.dataset?.step, nodes = new Map(), phases = campaign ? phasesNow(campaign, all) : [], box = $('route');
+  const keep = (id, node) => { node.dataset.step = id; nodes.set(id, node); return node; };
+  for (const name of Object.keys(VIEWS)) box.classList.toggle(`as-${name}`, name === route.view);
+  box.style.removeProperty('--slim');
+  box.replaceChildren(...(phases.length ? DRAW[route.view](phases, keep, campaign) : []));
+  const center = phases.length && route.view === 'scroll' ? `${campaign.id}/${(phases.find(p => p.watch) ?? phases[currentOf(phases)]).id}` : null;
+  if (center && center !== route.center) { const node = nodes.get(center.slice(campaign.id.length + 1)); box.scrollLeft = node.offsetLeft - (box.clientWidth - node.offsetWidth) / 2; }
+  route.center = center;
+  drawEdges();
+  text($('track-word'), campaign?.phases.length ? 'Phases' : 'Steps');
+  const done = phases.filter(p => p.state === 'done'), failed = done.filter(p => p.failed).length;
+  text($('track-done'), `${fmt(done.length)} of ${fmt(phases.length)} done${failed ? `, ${fmt(failed)} failed` : ''}`);
+  if (focus) nodes.get(focus)?.focus({preventScroll: true});
 }
 function drawList(all) {
   const row = s => el(s.link ? 'a' : 'div', {class: s.kind.replace('rec', 'recording').replace(/^(live|watch)$/, 'recording $1'), href: s.link},
@@ -708,7 +926,7 @@ function drawNext() {
   $('next').hidden = !next.length;
   if (nextKey === key) return;
   nextKey = key;
-  $('nexts').replaceChildren(...next.map(c => cardOf('a', {class: 'step', title: [c.title, c.next_step].filter(Boolean).join('\n'), ...inTracker(c)}, placeOf(c), shortOf(c), ['out', 'Tracker'], null, needsOf(c))));
+  $('nexts').replaceChildren(...next.map(c => cardOf('a', {class: 'step', title: [c.title, c.next_step].filter(Boolean).join('\n'), ...inTracker(c)}, placeOf(c), shortOf(c), ['out', 'Tracker'], needsOf(c))));
 }
 /* All the campaigns, one row for each. A row with recordings invites the person to watch them, also with no pointer on it. */
 function drawCampaigns() {
@@ -742,7 +960,8 @@ function drawBand() {
   $('mode').classList.toggle('live', live);
   text($('campaign'), shortOf(campaign));
   $('campaign').setAttribute('title', campaign?.title ?? '');
-  text($('what'), step ? nameOf(campaign, step).full : '');
+  const phases = step ? phasesOf(campaign) : [], phase = phases.find(p => p.steps.includes(step));
+  $('what').replaceChildren(...(phase ? [el('b', {}, `${campaign.phases.length ? 'Phase' : 'Step'} ${phase.number} of ${phases.length}:`), ` ${phase.name}`] : []));
   const [words, href] = clock.replay ? !store.data ? ['Leave the recording', '#'] : other ? ['Go to live', '#'] : ['Back to the campaign', `#campaign=${encodeURIComponent(campaign.id)}`]
     : !live && other ? ['Go to live', '#'] : ['', '#'];
   link.hidden = !words;
@@ -783,7 +1002,7 @@ const LANE = {read: ['light', 'Reading'], write: ['light', 'Writing'], wait: ['w
 const middle = values => { const v = [...values].sort((a, b) => a - b), n = v.length; return n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2; };
 /* The median answer until this time: of the test, or of the requests that ended when the step has no test. Fewer than three answers have none. */
 function medianAt(t) {
-  const test = testAt(t);
+  const test = testAt(t)?.unit === 'question' ? testAt(t) : null;  // a scenario has many requests
   const sizes = test ? test.rows.map(r => r.output).filter(n => n != null) : store.data.step.requests.filter(r => r.end != null && r.end <= t).map(r => r.points.at(-1)[2]);
   return sizes.length < 3 ? null : {tokens: middle(sizes), of: test ? 'test' : 'step'};
 }
@@ -946,6 +1165,8 @@ const TABLES = {
     ['First token', r => r.failed ? 'failed' : secs(r.ttft_ms)], ['Answer tokens', r => fmt(r.output)], ['Writing speed', r => r.write_tps == null ? '' : `${fmt(r.write_tps)} tokens/s`]],
   tool: [['Session', r => r.session], ['Tool', r => r.tool ?? 'none'], ['Turn', r => fmt(r.turn)], ['Prompt tokens', r => fmt(r.prompt)], ['From the cache', share],
     ['Result', r => r.failed ? 'failed' : r.correct == null ? '' : r.correct ? 'right' : 'wrong']],
+  case: [['Scenario', r => r.case], ['Result', r => r.failed ? 'no answer' : r.correct == null ? '' : r.correct ? 'right' : r.partial ? 'wrong, right in part' : 'wrong'],
+    ['Requests', r => fmt(r.turns)], ['Prompt tokens', r => fmt(r.prompt)], ['Answer tokens', r => fmt(r.output)], ['Time', r => r.time_s == null ? '' : span(r.time_s)]],
 };
 function drawTables(t) {
   const {records, other_records} = store.data.step, shown = records.filter(r => r.kind !== 'question').filter(r => !clock.replay || r.t == null || r.t <= t).reverse();
@@ -953,7 +1174,7 @@ function drawTables(t) {
     el('table', {}, el('thead', {}, el('tr', {}, ...columns.map(c => el('th', {}, c[0])))),
       el('tbody', {}, ...shown.filter(r => r.kind === kind).map(r => el('tr', {}, ...columns.map(c => {
         const value = c[1](r) ?? '';
-        return el('td', {class: /^(failed|wrong)/.test(value) ? 'bad' : null}, value);
+        return el('td', {class: /^(failed|wrong|no answer)/.test(value) ? 'bad' : null}, value);
       })))))));
   const other = other_records ? `${fmt(other_records)} record${other_records > 1 ? 's' : ''} of another kind.` : '';
   text($('none'), shown.length ? other : other || 'No measurement has finished yet.');
@@ -1038,9 +1259,9 @@ function place(root, nodes) {  // to move a node takes the focus away
 }
 function drawQuestions(t) {
   const test = testAt(t), {campaign, situation, step} = store.data;
-  $('test').hidden = !test;
-  if (!test) return;
-  text($('score'), `${test.text}: ${fmt(test.right)} right, ${fmt(test.wrong)} wrong${test.open ? `, ${fmt(test.open)} not graded` : ''}.`);
+  $('test').hidden = test?.unit !== 'question';
+  if ($('test').hidden) return;
+  text($('score'), `${test.text}: ${fmt(test.right)} right, ${fmt(test.wrong)} wrong${test.none ? `, ${fmt(test.none)} with no answer` : ''}${test.open ? `, ${fmt(test.open)} not graded` : ''}.`);
   if (rows.key?.join() !== [campaign.id, step.id, step.started].join()) Object.assign(rows, {key: [campaign.id, step.id, step.started], nodes: new Map()});
   rows.test = test.rows.at(-1)?.test ?? null;
   const known = new Map(step.questions.map(q => [q.question, q])), done = new Map(test.rows.map(r => [r.question, r]));
@@ -1052,8 +1273,8 @@ function drawQuestions(t) {
   const node = number => {
     if (!rows.nodes.has(number)) rows.nodes.set(number, questionRow(number));
     const row = rows.nodes.get(number), r = done.get(number) ?? null, now = writes && number === first[0], q = known.get(number);
-    const state = r ? r.failed ? 'failed' : r.correct == null ? 'open' : r.correct ? 'right' : 'wrong' : now ? 'now' : 'wait';
-    const said = {failed: 'Failed', open: 'Not graded', right: 'Right', wrong: 'Wrong', now: 'Answering now'}[state] ?? (first.includes(number) ? 'Next' : goes ? 'Waiting' : 'No answer');
+    const state = r ? r.failed || r.empty ? 'failed' : r.correct == null ? 'open' : r.correct ? 'right' : 'wrong' : now ? 'now' : 'wait';
+    const said = {failed: r?.empty ? 'No answer' : 'Failed', open: 'Not graded', right: 'Right', wrong: 'Wrong', now: 'Answering now'}[state] ?? (first.includes(number) ? 'Next' : goes ? 'Waiting' : 'No answer');
     const iconSays = state === 'right' || state === 'wrong', cost = [iconSays ? '' : said, r?.cut ? 'cut at the limit' : '', r?.output == null ? '' : `${fmt(r.output)} tokens`, r?.time_s == null ? '' : span(r.time_s)];
     if (row.state !== said) {
       row.state = said;
@@ -1072,7 +1293,7 @@ function drawQuestions(t) {
   };
   const rest = left.slice(first.length);
   const wrong = [...done.values()].filter(r => r.failed || r.correct === false).map(r => r.question);
-  text($('all'), `All ${fmt(numbers.length)}`); text($('wrong'), `Wrong ${fmt(wrong.length)}`);
+  text($('all'), `All ${fmt(numbers.length)}`); text($('wrong'), `${test.none ? 'Wrong or no answer' : 'Wrong'} ${fmt(wrong.length)}`);
   $('all').setAttribute('aria-pressed', !rows.wrong); $('wrong').setAttribute('aria-pressed', rows.wrong);
   const list = [...first, ...[...done.keys()].reverse()].map(node), waiting = rest.map(node);
   place($('questions'), rows.wrong ? [...wrong].reverse().map(number => rows.nodes.get(number).node) : list);
@@ -1113,7 +1334,7 @@ function draw(force) {
   }
   if (clock.replay) {
     $('seek').value = t;
-    text($('clock'), `${clockText(t - clock.start)} of ${clockText(clock.end - clock.start)}`);
+    text($('clock'), `${clockText(parts.before + t - clock.start)} of ${clockText(parts.before + clock.end - clock.start + parts.after)}`);
   }
   drawn = {t, revision, count, seen, second, width: innerWidth};
 }
@@ -1137,7 +1358,32 @@ function schedule() {  // without motion, one look in a second is enough
 const speeds = [...document.querySelectorAll('[data-x]')];
 function setPlaying(on) { clock.playing = on; text($('play'), on ? 'Pause' : 'Play'); }
 function setSpeed(x) { clock.speed = x; for (const b of speeds) b.setAttribute('aria-pressed', +b.dataset.x === x); }
-$('play').onclick = () => { if (!clock.playing && clock.t >= clock.end) clock.t = clock.start; setPlaying(!clock.playing); };
+/* The recordings of the phase on the page: the bar has a part for each one, and the next one starts when one ends. */
+const parts = {list: [], at: 0, before: 0, after: 0};  // before and after: the seconds of the other recordings
+function drawParts() {
+  const {campaign, step} = store.data, phase = clock.replay && phasesOf(campaign).find(p => p.steps.some(s => s.id === step.id));
+  const list = phase ? recordingsOf(campaign, phase.steps) : [], at = list.findIndex(s => s.id === step?.id);
+  Object.assign(parts, at < 0 ? {list: [], at: 0, before: 0, after: 0} : {list, at, before: timeOf(list.slice(0, at)), after: timeOf(list.slice(at + 1))});
+  $('parts').replaceChildren(...(parts.list.length < 2 ? [$('seek')] : list.map((s, i) => {
+    const words = el('span', {class: 'words'}, el('span', {}, s.title), el('span', {}, span(timeOf([s])))), size = {style: `flex-grow:${Math.max(1, timeOf([s]))}`};
+    return i === at ? el('div', {class: 'part now', ...size}, words, $('seek')) : el('a', {class: `part${i < at ? ' old' : ''}`, href: linkTo(campaign, s), ...size}, words, el('i'));
+  })));
+}
+function follow(step) {  // the address changes with no new place in the history: "back" leaves the phase
+  const {campaign} = store.data;
+  history.replaceState(null, '', linkTo(campaign, step));
+  startReplay(campaign.id, step.id, ++visit);
+}
+function goOn() {
+  const next = parts.list[parts.at + 1];
+  setPlaying(false);
+  if (next) follow(next);
+}
+$('play').onclick = () => {
+  if (clock.playing || clock.t < clock.end) return setPlaying(!clock.playing);
+  if (parts.at) return follow(parts.list[0]);  // the phase again, from its start
+  clock.t = clock.start; setPlaying(true);
+};
 $('seek').oninput = e => { clock.t = +e.target.value; draw(true); };
 for (const b of speeds) b.onclick = () => setSpeed(+b.dataset.x);
 async function startReplay(campaign, step, mine) {
@@ -1153,6 +1399,7 @@ async function startReplay(campaign, step, mine) {
   clock.end = Math.max(s.ended ?? -Infinity, ...(times.length ? [lastSample(s)] : []), clock.start + 1);
   clock.t = clock.start;
   $('seek').min = clock.start; $('seek').max = clock.end;
+  drawn = {}; thoughts.clear(); talk.reset();
   found(); store.put(data); more();
   setPlaying(true);
 }

@@ -140,7 +140,15 @@ def record_of(row: dict) -> Optional[dict]:
         correct = row.get("correct")
         return {"kind": "question", "test": name_of(row.get("benchmark"), r"[\w.-]{1,40}"), "question": row["question_num"],
                 "of": number(row.get("question_of")), "time_s": number(row.get("elapsed_s")), "write_tps": number(row.get("tok_s")),
-                "correct": correct if isinstance(correct, bool) else None, "cut": row.get("finish_reason") == "length", **common}
+                "correct": correct if isinstance(correct, bool) else None, "cut": row.get("finish_reason") == "length",
+                # the model reached the token limit before the first text of its answer
+                "empty": row.get("finish_reason") == "length" and correct is not True and not str(row.get("raw_response", "?") or "").strip(),
+                **common}
+    if row.get("case_id") is not None:  # a scenario of tool-eval-bench, without its texts
+        correct = row.get("correct")
+        return {"kind": "case", "test": name_of(row.get("benchmark"), r"[\w.-]{1,40}"), "case": name_of(row["case_id"], r"[\w.-]{1,40}"),
+                "time_s": number(row.get("elapsed_s")), "turns": number(row.get("turns")),
+                "correct": correct if isinstance(correct, bool) else None, "partial": row.get("status") == "partial", **common}
     return None
 
 
@@ -577,8 +585,9 @@ _answers: dict[tuple, tuple] = {}  # step -> (the state of its file, the count)
 
 
 def answers_of(folder: Path, step: dict) -> Optional[dict]:
-    """The records of a step, counted for its bar: {right, wrong, open, of}. `open` has no grade, as a speed record, and `wrong`
-    has the ones that failed too. `of` is the number of questions, or None. None when the step has no record.
+    """The records of a step, counted for its bar: {right, wrong, none, open, of}. `open` has no grade, as a speed record.
+    `none` is a question with no answer: it failed, or the model reached the token limit. A measurement that failed is in `wrong`.
+    `of` is the number of questions, or None. None when the step has no record.
 
     The files of a step that ended do not change, so they are read once. The file of the step that runs is read when it changed."""
     if not number(step.get("started")):
@@ -604,10 +613,14 @@ def count_of(records: list[dict], questions: int) -> Optional[dict]:
     if not records and not questions:
         return None
     asked = {r["question"]: r for r in records if r["kind"] == "question"}  # the last answer of a question counts
-    of = questions or max((r["of"] or 0 for r in asked.values()), default=0) or None
-    count = {"right": 0, "wrong": 0, "open": 0, "of": of}
-    for r in asked.values() if asked else records:
-        count["wrong" if r["failed"] or r.get("correct") is False else "right" if r.get("correct") else "open"] += 1
+    cases = {} if asked else {r["case"]: r for r in records if r["kind"] == "case"}  # tool_eval.py writes them all at the end
+    of = questions or max((r["of"] or 0 for r in asked.values()), default=0) or len(cases) or None
+    count = {"right": 0, "wrong": 0, "none": 0, "open": 0, "of": of}
+    for r in (asked or cases).values() if asked or cases else records:
+        if r["failed"] or r.get("empty"):
+            count["none" if asked or cases else "wrong"] += 1
+        else:
+            count["open" if r.get("correct") is None else "right" if r["correct"] else "wrong"] += 1
     return count
 
 
