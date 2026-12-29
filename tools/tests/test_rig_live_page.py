@@ -114,7 +114,7 @@ def test_the_result(page):
     found = page("the_result")
     assert found["none"] == [True, True] and not found["errors"]
     so_far = found["so_far"]  # while the campaign runs: the table, and the tests that did not start
-    assert not so_far["hidden"] and so_far["answer"] == so_far["tiles"] == [] and not so_far["final"] and so_far["labels"] == ["reads"]
+    assert not so_far["hidden"] and so_far["conclusion"] == so_far["tiles"] == [] and not so_far["final"] and so_far["labels"] == ["reads"]
     assert so_far["table"] == [[["LiveCodeBench hard100 problems"], ["Right answers", "8080 of 100 and 51 of 60", "", "58of 100", "1.4× morewith Swift"]]]
     for words in ("Partial: 2 of 3 phases done", "DeepSWE3 tasksNot started", "Thinking effort: Swift 1.5 xhigh, Qwen4 base high. Engine: Splash 1.8.2 and 1.9.2.", "Qwen4 baseQ8, effort high"):
         assert words in so_far["text"], words
@@ -126,10 +126,10 @@ def test_the_result(page):
     end = found["end"]
     assert end["labels"] == ["reads tag", "reads tag real"] and end["final"] and end["colors"] == ["--side:var(--side-1)", "--side:var(--side-2)"] * 2
     assert end["bars"] == ["width:50%", "width:100%", "width:100%", "width:80%"]
-    # The answer of the campaign is the summary. With no `plain_result`, it is the quality of each test: these records have no speed and no time.
-    assert end["answer"] == ["Yes."] and end["tiles"] == [] and end["order"][:2] == ["Phases", "Result"]
+    # The conclusion comes first. With no `plain_result`, the page starts with the quality of each test: these records have no speed and no time.
+    assert end["conclusion"] == ["ConclusionYes."] and end["second"] == "conclusion" and end["tiles"] == [] and end["order"][:2] == ["Phases", "Result"]
     assert found["words"] == [["Quality", "Swift", "1.4× more right answers"], ["Quality", "Statistical tie", ""]]
-    assert end["text"].startswith("Final ResultYes.HumanEval") and end["text"].endswith("4 sEffort high.")
+    assert end["text"].startswith("Final ResultConclusionYes.HumanEval") and end["text"].endswith("4 sEffort high.")
     assert found["brief"] == "Mac, Splash 1.8.2 and 1.9.2, 1 model"
     for words in ("How Splash works", "Models and Weights", "41.8 GB on Splash 1.8.2", "The original weights", "the catalog of this project"):
         assert words in found["tech"], words
@@ -185,14 +185,17 @@ def test_the_parts_of_the_final_result(page):
 def test_the_result_of_other_campaigns(page):
     found = page("the_result_of_other_campaigns")
     assert not found["errors"]
-    one, three, words, empty = (found[name] for name in ("one", "three", "words", "empty"))
+    one, three, words, alone, bare, empty = (found[name] for name in ("one", "three", "words", "alone", "bare", "empty"))
     # One model alone: its numbers in a column for each test, with no difference.
     assert one["tables"] == [] and one["tiles"] == [] and "Flash-Next Swift 1.5LiveCodeBench hard100 problems" in one["text"] and "Statistical tie" not in one["text"]
     # Three models: one table for each pair, always against the first model.
     assert ["Flash-Next Swift 1.5" in head for head in three["tables"]] == [True, True] and ["Third" in head for head in three["tables"]] == [False, True]
     assert "Only Third" in three["text"] and len(three["tiles"]) == 3
-    # The words of the campaign take the place of the tiles, and the numbers of the models stay.
-    assert words["tiles"] == [] and len(words["tables"]) == 1 and words["text"].startswith("Final ResultYes.TurnShorter is better")
+    # The numbers of the campaign take the place of the tiles, and the numbers of the models stay.
+    assert words["tiles"] == [] and len(words["tables"]) == 1 and words["text"].startswith("Final ResultConclusionYes.TurnShorter is better")
+    # A conclusion with no numbers: the tiles stay below it. It is enough for a result, also when the page compares nothing.
+    assert alone["second"] == ["conclusion", "ConclusionIt can.A trial."] and len(alone["tiles"]) == 6 and len(alone["tables"]) == 1
+    assert not bare["hidden"] and bare["text"] == "Final ResultConclusionIt can." and bare["phase"] is not None
     assert empty["hidden"] and empty["phase"] is None
 
 

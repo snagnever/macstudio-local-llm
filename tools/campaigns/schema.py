@@ -76,6 +76,8 @@ READS = ("likely real", "within noise", "not enough data", "not measured")
 MACHINES = ("rig", "client", "both")
 # A campaign that finishes on or after this date records its run time (see AGENTS.md).
 COMPUTE_HOURS_SINCE = date(2026, 12, 15)
+# A campaign that finishes on or after this date gives its question and its conclusion in plain words (see AGENTS.md).
+CONCLUSION_SINCE = date(2026, 12, 29)
 
 TEXT_FIELDS = ("short_title", "title", "plain_question", "about", "question", "verdict", "next_step", "notes")
 DATE_FIELDS = ("created", "started", "finished")
@@ -234,8 +236,19 @@ def _check_plain(data: dict, where: str, issues: list[Issue]) -> None:
             issues.append(Issue("error", f"{where}: {key}", "must be on one line: the live page reads the file with no YAML library"))
 
 
+def conclusion_missing(data: dict, finished: date | None) -> list[str]:
+    """The fields of the conclusion that a done campaign must have and does not have. The live page shows only what the rig ran, so a
+    campaign of the client only needs none. A campaign that does not say its machine needs them."""
+    if finished is None or finished < CONCLUSION_SINCE or data.get("machine") == "client":
+        return []
+    result = data.get("plain_result")
+    return [name for name, value in (("plain_question", data.get("plain_question")),
+                                     ("plain_result.answer", result.get("answer") if isinstance(result, dict) else result)) if not _filled(value)]
+
+
 def _check_plain_result(data: dict, where: str, issues: list[Issue]) -> None:
-    """The result of a finished campaign on the live page: an answer in plain words, and the numbers of each side."""
+    """The conclusion of a finished campaign on the live page, in plain words. `tests` has the numbers of each side, for a campaign whose
+    sides the page does not compare by itself."""
     result = data.get("plain_result")
     if result is None:
         return
@@ -250,13 +263,15 @@ def _check_plain_result(data: dict, where: str, issues: list[Issue]) -> None:
         return err("", "must be a mapping")
     if not words(result.get("answer")) or len(result["answer"]) > MAX_PLAIN_ANSWER:
         err(".answer", f"must have 1 to {MAX_PLAIN_ANSWER} characters")
-    if not words(result.get("conditions")):
-        err(".conditions", "must say the models, the thinking effort and the engine")
+    if ("tests" in result or "conditions" in result) and not words(result.get("conditions")):
+        err(".conditions", "must be a text. With `tests`, it says the models, the thinking effort and the engine")
     for key in result.keys() - {"answer", "conditions", "tests"}:
         err(f".{key}", "is not a known key")
-    tests = result.get("tests")
+    if "tests" not in result:
+        return None
+    tests = result["tests"]
     if not isinstance(tests, list) or not tests:
-        return err(".tests", "must be a list with one test or more")
+        return err(".tests", "must be a list with one test or more, or absent")
     for i, test in enumerate(tests):
         at = f".tests[{i}]"
         if not isinstance(test, dict):
@@ -394,6 +409,10 @@ def validate_campaign(data: dict, campaign_dir: Path, reports_dir: Path,
         issues.append(Issue("warning", f"{where}: compute_hours",
                             "a done campaign records its run time; run "
                             "`uv run tools/campaigns/runtime.py --write`, or set compute_hours by hand"))
+    if status == "done":
+        for name in conclusion_missing(data, parsed["finished"]):
+            if data.get(name.split(".")[0]) is None:  # another check reports a bad value
+                err(name, f"{name} is required when status is done: the live page shows the question and the conclusion of the campaign")
     if status == "abandoned" and not _filled(data.get("verdict")):
         err("verdict", "verdict is required when status is abandoned")
     if status == "superseded" and not data.get("superseded_by"):

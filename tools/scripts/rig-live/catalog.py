@@ -66,9 +66,9 @@ class Catalog:
         return text(((self.campaigns or {}).get(campaign) or {}).get(key))
 
     def result(self, campaign: Optional[str]) -> Optional[dict]:
-        """The result of a finished campaign in plain words. The build of the site checked its form."""
+        """The conclusion of a finished campaign in plain words, and its numbers, if it gives them. The build of the site checked its form."""
         found = ((self.campaigns or {}).get(campaign) or {}).get("plain_result")
-        return found if isinstance(found, dict) and text(found.get("answer")) and isinstance(found.get("tests"), list) else None
+        return found if isinstance(found, dict) and text(found.get("answer")) and isinstance(found.get("tests", []), list) else None
 
     def stack(self, campaign: Optional[str], models: list[str]) -> Optional[dict]:
         """The computer, the engines and the packs of a campaign. `models`: the names that its server reported. An engine is

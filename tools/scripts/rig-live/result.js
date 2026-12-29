@@ -83,7 +83,9 @@ const outcome = (() => {
     return node;
   }
 
-  /* The result in words of a campaign (`plain_result`): its sides can be other things than models, such as two versions of an engine. */
+  /* The conclusion of the campaign, in the words of its `plain_result`. It is the first thing of the result. */
+  const conclusion = ({answer, conditions, tests}) => el('div', {class: 'conclusion'}, el('h3', {}, 'Conclusion'), el('p', {}, answer), conditions && !tests?.length ? el('small', {}, conditions) : null);
+  /* The numbers of a campaign (`plain_result`): its sides can be other things than models, such as two versions of an engine. */
   function namedColors(c, tests) {
     const names = [...new Set(tests.flatMap(t => Object.keys(t.sides)))], models = modelsOf(c).map(model => { const {name, quant} = sideOf(c, {model}); return [name, `${name} ${quant}`]; });
     const places = names.map(name => models.findIndex(m => m.includes(name))), known = places.every(at => at >= 0) && new Set(places).size === names.length;
@@ -363,7 +365,8 @@ const outcome = (() => {
     const numbers = tests.length ? tables(tests, models) : [], pairs = tests.some(t => t.models.length > 1), look = closed ? closer(tests, models) : null;
     box.replaceChildren(...[
       el('h2', {}, ...(closed ? [icon('right'), 'Final Result'] : result ? ['Result'] : ['Result so far', el('span', {}, done < phases.length ? `Partial: ${done} of ${phases.length} phases done` : 'Partial: more tests can come')])),
-      ...(result ? [el('p', {class: 'answer'}, result.answer), inWords(c, result), result.conditions && el('p', {class: 'foot'}, result.conditions)] : closed && pairs ? glance(tests, models) : []),
+      result ? conclusion(result) : null,
+      ...(result?.tests?.length ? [inWords(c, result), result.conditions && el('p', {class: 'foot'}, result.conditions)] : closed && pairs ? glance(tests, models) : []),
       numbers.length && (closed || result) ? head('All the numbers') : null, ...numbers,
       ...(closed ? [...look.nodes, tests.length ? deep(tests, models, look.points) : null] : result ? [] : waiting(c, tests, phases)),
       tests.length ? foot(c, tests, models) : null].filter(Boolean));

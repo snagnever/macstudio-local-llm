@@ -27,8 +27,8 @@ sys.path.insert(0, str(HERE))
 import build  # noqa: E402
 from load import load_all  # noqa: E402
 from runtime import last_result, measured  # noqa: E402
-from schema import (CAMPAIGN_KEYS, MACHINES, MAX_PLAIN, MAX_SHORT_TITLE, STATUSES, TOPICS, TRACKS, WAITING_FOR,  # noqa: E402
-                    WAITS, _iso)
+from schema import (CAMPAIGN_KEYS, MACHINES, MAX_PLAIN, MAX_PLAIN_ANSWER, MAX_SHORT_TITLE, STATUSES, TOPICS, TRACKS, WAITING_FOR,  # noqa: E402
+                    WAITS, _iso, conclusion_missing)
 
 CAMPAIGN_ID = re.compile(r"[a-z0-9][a-z0-9.-]*")
 OUTPUTS = ("reports/campaigns.json", "reports/campaigns.html")
@@ -290,6 +290,15 @@ def cmd_close(args, root: Path, today: date) -> None:
     text = set_field(text, "status", "abandoned" if args.abandoned else "done")
     if finished:
         text = set_field(text, "finished", finished)
+    if args.plain_question:
+        text = set_field(text, "plain_question", args.plain_question)
+    if args.conclusion:
+        text = set_field(text, "plain_result", {**(data.get("plain_result") or {}), "answer": args.conclusion})
+    missing = [] if args.abandoned else conclusion_missing(yaml.safe_load(text), date.fromisoformat(str(finished)))
+    if missing:
+        flags = {"plain_question": "--plain-question '...'", "plain_result.answer": "--conclusion '...'"}
+        raise CommandError(f"the live page needs {' and '.join(missing)}; give {' and '.join(flags[name] for name in missing)}, "
+                           "in words for a person who does not know the project")
     text = measured(clear_waiting(set_field(text, "verdict", verdict)), path.parent)
     apply(root, {path: text, **out_of_next(root, args.id)})
 
@@ -382,6 +391,9 @@ def parser() -> argparse.ArgumentParser:
     close = command("close", cmd_close, "Close a campaign and measure its run time and tokens.")
     close.add_argument("id")
     close.add_argument("--verdict", help="default: the verdict in the manifest")
+    close.add_argument("--conclusion", help="what the campaign found, in plain words: the Conclusion of the live page, at most "
+                                            f"{MAX_PLAIN_ANSWER} characters; default: plain_result.answer in the manifest")
+    close.add_argument("--plain-question", help="the question in plain words, when the manifest does not have it")
     close.add_argument("--finished", type=_iso_date, metavar="YYYY-MM-DD",
                        help="the date of the last run; default: the date in the manifest")
     close.add_argument("--abandoned", action="store_true", help="set abandoned instead of done")

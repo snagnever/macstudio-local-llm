@@ -35,7 +35,8 @@ opened there shows a warning and does not animate, but the browser still draws i
 
   | Part | Content |
   |---|---|
-  | The summary | for each test, the better model in quality (right answers), speed (tokens each second) and time (for each answer), how much better it is, and a bar for each model. The page names a better model only when the difference is likely real. With a `plain_result`, its answer and its numbers take this place |
+  | "Conclusion" | what the campaign found, in the words of its `plain_result`. A campaign without one starts with the summary |
+  | The summary | for each test, the better model in quality (right answers), speed (tokens each second) and time (for each answer), how much better it is, and a bar for each model. The page names a better model only when the difference is likely real. When the `plain_result` has numbers (`tests`), they take this place |
   | "All the numbers" | each measure of each test: the first model at the left, the other one at the right, and a bar that grows to the side of the better one. The last column says how many times better it is. With three models or more, there is a table for each one against the first model |
   | "A closer look" | for the test that the buttons choose: which questions each model gets right, how many answers are right with a time limit, and the tokens of each answer |
   | "Technical Analysis" | closed until a click opens it: each ratio with its 95% interval, the same question in the two models, the speed against the length, the McNemar tests, the spread, the totals and the method |
@@ -176,9 +177,9 @@ run index.
 | `plain_question`, at most 140 characters | the title, and the line of the campaign in the lists | the long title |
 | `about`, at most 300 characters | the text below the title | only the state shows |
 | `short_title`, at most 40 characters | the name in the band and in the lists | the long title |
-| `plain_result` | the summary of the "Final Result": an answer, the numbers of each side and the conditions | the page compares the models by itself, or has no "Final Result" |
+| `plain_result` | the "Conclusion" at the start of the "Final Result" (`answer`, at most 240 characters) and a small text below it (`conditions`). With `tests`, also the numbers of each side, in place of the summary | no conclusion: the page only compares the models by itself, or has no "Final Result" |
 
-Write them for a person who does not know the project: no slot, no arm and no name of a pack. The first three are on one line of the file, because the
+A campaign of the rig cannot close as `done` without `plain_question` and `plain_result.answer`. Write them for a person who does not know the project: no slot, no arm and no name of a pack. The first three are on one line of the file, because the
 service has no YAML library. `plain_result` comes only from the published list. The service reads the worktree that ran the campaign first, and then the published list. So the words can
 come after the start of the campaign, with a merge.
 
@@ -196,7 +197,7 @@ The service finds the steps of two models that answered the same questions of th
 - A round that only one model did shows how much a result changes by chance. A step that stopped, or a short trial, is not a round.
 - The name of a model and its quantization come from its official slot. A model that is not in a slot has the title of its step, with no quantization.
 - The thinking effort comes from the records, or from the official slot when they do not state it.
-- Speed tests, and two versions of one engine, are not compared by the page. Write a `plain_result` for them when the campaign ends.
+- Speed tests, and two versions of one engine, are not compared by the page. Write a `plain_result` with `tests` for them when the campaign ends.
 
 ### The corrected grades
 
