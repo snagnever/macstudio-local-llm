@@ -142,8 +142,7 @@ def test_published_page_is_the_current_render(data):
 
 def test_index_has_a_card_for_the_page():
     index = (REPO / "reports/index.html").read_text()
-    agents = index.split('id="agents"')[1].split('<section class="block"')[0]
-    assert 'href="qwen38-flashnext-harness-delivery.html"' in agents
+    assert 'href="qwen38-flashnext-harness-delivery.html"' in index
 
 
 def test_readme_lists_the_page():

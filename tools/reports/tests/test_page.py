@@ -1,5 +1,7 @@
 import importlib.util
+import json
 import re
+import struct
 import sys
 from collections import Counter
 from pathlib import Path
@@ -237,3 +239,146 @@ def test_a_full_page_asks_no_other_site_for_its_look(data):
 def test_a_full_page_that_breaks_the_contract_is_reported(data, old, new, message):
     assert page.frame_problems(FULL, "f.html", data) == []
     assert page.frame_problems(FULL.replace(old, new, 1), "f.html", data) == [message]
+
+
+# ---- the social images
+
+def png(width=1200, height=630):
+    return b"\x89PNG\r\n\x1a\n" + struct.pack(">I4sII", 13, b"IHDR", width, height)
+
+
+@pytest.fixture
+def cards(data, tmp_path):
+    """A folder with a right image for each page and for the index."""
+    folder = tmp_path / "assets" / "cards"
+    folder.mkdir(parents=True)
+    for name in page.card_names(data):
+        (folder / name.replace(".html", ".png")).write_bytes(png())
+    (folder / "cards.json").write_text(json.dumps({n: page.card_key(n, data) for n in page.card_names(data)}), encoding="utf-8")
+    return folder
+
+
+def test_each_page_without_its_own_image_gets_one(data):
+    assert page.card_names(data) == ["index.html", "a.html", "q.html", "f.html"]
+
+
+def test_the_key_of_an_image_follows_what_the_image_shows(data):
+    before = page.card_key("a.html", data)
+    for field, value in (("summary", "Another."), ("date", "2020-01-01")):
+        data["pages"]["a.html"][field] = value
+        assert page.card_key("a.html", data) == before
+    for field, value in (("title", "Another title"), ("category", "memory"), ("seed", "other")):
+        old, data["pages"]["a.html"][field] = data["pages"]["a.html"][field], value
+        assert page.card_key("a.html", data) != before
+        data["pages"]["a.html"][field] = old
+
+
+def test_an_image_shows_the_title_and_asks_no_other_site(data):
+    out = page.card_html("q.html", data)
+    assert "A &quot;B&quot; &amp; &lt;C&gt;" in out and page.external(out) == [] and "prefers-color-scheme" not in out
+
+
+def test_an_image_does_not_break_a_name_at_its_hyphen(data):
+    data["pages"]["a.html"]["title"] = "Qwen4-35B-A3B & more"
+    assert "<h1><span>Qwen4-35B-A3B</span> &amp; more</h1>" in page.card_html("a.html", data)
+
+
+def test_the_images_are_current(data, cards, tmp_path):
+    assert page.card_problems(data, tmp_path) == []
+
+
+FIX = "; run: uv run tools/reports/page.py --cards"
+
+
+def test_a_missing_an_old_and_a_wrong_image_are_reported(data, cards, tmp_path):
+    (cards / "a.png").unlink()
+    (cards / "q.png").write_bytes(png(1200, 600))
+    data["pages"]["f.html"]["title"] = "Another title"
+    assert page.card_problems(data, tmp_path) == [f"a.html: has no assets/cards/a.png{FIX}", f"q.html: assets/cards/q.png is 1200 x 600{FIX}",
+                                                  f"f.html: assets/cards/f.png is old{FIX}"]
+
+
+def test_only_the_missing_and_the_old_images_are_drawn(data, cards, tmp_path, monkeypatch):
+    drawn = []
+
+    def shoot(chrome, html, out, reports):
+        drawn.append(out.name)
+        out.write_bytes(png())
+    monkeypatch.setattr(page, "shoot", shoot)
+    monkeypatch.setattr(page, "CHROME", cards)
+    (cards / "a.png").unlink()
+    data["pages"]["f.html"]["title"] = "Another title"
+    page.draw_cards(data, tmp_path)
+    assert sorted(drawn) == ["a.png", "f.png"] and page.card_problems(data, tmp_path) == []
+
+
+def test_without_chrome_the_message_says_what_to_do(data, tmp_path, monkeypatch):
+    monkeypatch.setattr(page, "CHROME", tmp_path / "none")
+    with pytest.raises(SystemExit, match="needs Google Chrome"):
+        page.draw_cards(data, tmp_path)
+
+
+def test_the_real_images_are_current():
+    assert page.card_problems(page.load(), REPO / "reports") == []
+
+
+# ---- the index
+
+@pytest.fixture
+def listed(tmp_path):
+    demos = [{"href": "demos/x/", "title": "Demo & co", "summary": "A demo."}]
+    return data_of(tmp_path, {"b.html": entry(date="2026-12-02"), "a.html": entry(date="2026-12-02"), "new.html": entry(date="2026-12-05"),
+                              "pin.html": entry(date="2026-01-01", pinned=True, category="reference"),
+                              "old.html": entry(date="2026-02-01", historical=True, title="Old & gone")}, demos)
+
+
+def rows(out):
+    return re.findall(r'<a class="row\b[^>]* href="([^"]+)">', out)
+
+
+def test_the_index_lists_the_pinned_pages_the_newest_and_the_demos(listed):
+    assert rows(page.index_html(listed)) == ["pin.html", "new.html", "a.html", "b.html", "old.html", "demos/x/"]
+
+
+def test_a_row_of_the_index(listed):
+    out = page.index_html(listed)
+    row = lambda href: re.search(rf'<a class="row\b[^>]* href="{href}">.*?</a>', out, re.S).group(0)
+    old, demo = row("old.html"), row("demos/x/")
+    assert 'data-cat="speed"' in old and "Old &amp; gone" in old and "A summary." in old and "1 February 2026" in old and "historical" in old
+    assert '<img src="assets/covers/old.svg" alt="" loading="lazy" width="1200" height="630">' in old
+    assert "historical" not in row("new.html")
+    assert "Demo &amp; co" in demo and "<img" not in demo and 'data-cat="agents"' in demo
+
+
+def test_the_index_has_the_note_the_filters_and_the_metadata(listed):
+    out = page.index_html(listed)
+    assert out.count("A note.") == 1 and out.count("<h1>") == 1 and out.count("<title>") == 1
+    assert re.findall(r'data-filter="(\w*)" aria-pressed="(\w+)"', out) == [("", "true"), *((c, "false") for c in page.CATEGORIES)]
+    assert 'property="og:image" content="https://example.org/site/assets/cards/index.png"' in out
+    assert 'property="og:url" content="https://example.org/site/"' in out and 'property="og:type" content="website"' in out
+    assert page.external(out) == []
+
+
+def test_the_index_and_the_covers_are_files_of_the_script(listed, tmp_path):
+    files = page.outputs(listed, tmp_path)
+    p = listed["pages"]["old.html"]
+    assert files[tmp_path / "index.html"] == page.index_html(listed)
+    assert files[tmp_path / "assets/covers/old.svg"] == page.covers.svg(p["category"], p["composition"], p["seed"], "file")
+    assert sum(path.suffix == ".svg" for path in files) == 5
+
+
+def test_the_check_reports_a_page_a_cover_and_an_index_that_are_stale(tmp_path, capsys):
+    import shutil
+    reports = tmp_path / "reports"
+    shutil.copytree(REPO / "reports", reports, ignore=shutil.ignore_patterns("campaigns.*", "assets"))
+    shutil.copytree(REPO / "reports" / "assets", reports / "assets")
+    run = lambda *a: page.main([*a, "--reports", str(reports)])
+    assert run("--check") == 0
+    (reports / "assets/covers/overview.svg").unlink()
+    (reports / "index.html").write_text("old", encoding="utf-8")
+    (reports / "overview.html").write_text(page.strip((reports / "overview.html").read_text(encoding="utf-8")), encoding="utf-8")
+    capsys.readouterr()
+    assert run("--check") == 1
+    errors = capsys.readouterr().err
+    assert all(f"error: {f} is stale; run: uv run tools/reports/page.py\n" in errors for f in ("assets/covers/overview.svg", "index.html", "overview.html"))
+    assert run() == 0 and run("--check") == 0

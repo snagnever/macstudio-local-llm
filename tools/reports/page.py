@@ -6,6 +6,7 @@
 
 usage: uv run tools/reports/page.py            write the frame of the pages that pages.yaml lists
        uv run tools/reports/page.py --check    exit 1 if a page is stale, or if pages.yaml and reports/ do not match
+       uv run tools/reports/page.py --cards    draw the social images that are missing or old; this needs Google Chrome
 
 Data: tools/reports/pages.yaml.
 """
@@ -13,16 +14,21 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import hashlib
 import html
+import json
 import re
+import struct
+import subprocess
 import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import yaml
 
 import covers
 import stack
-
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -31,6 +37,12 @@ INDEX = "index.html"
 TEMPLATES = {"opencode-metrics.template.html": "opencode-metrics.html"}  # a template takes the frame of its page
 CATEGORIES = {"speed": "engines and speed", "compare": "model comparison", "memory": "weights and memory",
               "agents": "agents and harnesses", "reference": "reference"}
+# The index is not in pages.yaml, because it is the list of what is there. It has metadata and a social image like a page.
+INDEX_ENTRY = {"category": "reference", "composition": 1, "seed": "index", "title": "Local models on one Mac Studio",
+               "summary": "Tests of open models on an M4 Max with 128 GB: speed, answer quality, memory and coding agents."}
+CHROME = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+CARDS = "assets/cards"
+COVERS = "assets/covers"
 LIMITS = {"title": 70, "summary": 200}
 TOC_LIMIT = 26
 REQUIRED = ("frame", "category", "title", "summary", "date")
@@ -41,6 +53,7 @@ LOGO = ('<svg viewBox="5 17 118 118" aria-hidden="true"><path fill="#236bd4" d="
         '6-9 11-11z"/><path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" '
         'stroke-linejoin="round"/></svg>')
 THEME = '<script>document.documentElement.classList.add("js");try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>'
+THEME_BUTTON = '<button class="pg-theme" type="button">Dark theme</button>'
 CONTENT = re.compile(r"<(div|header|main|nav|section|h1|p)\b", re.I)
 
 
@@ -92,6 +105,11 @@ def esc(text: str) -> str:
     return html.escape(text, quote=True)
 
 
+def js(name: str) -> str:
+    """A script of this folder without its first comment, to write inside a page."""
+    return f"<script>\n{re.sub(r'^//.*\n', '', (HERE / name).read_text(encoding='utf-8')).strip()}\n</script>"
+
+
 def css(name: str) -> str:
     """A style sheet of this folder without its comments, to write inside a page."""
     return re.sub(r"/\*.*?\*/\s*", "", (HERE / name).read_text(encoding="utf-8"), flags=re.S).strip()
@@ -112,14 +130,18 @@ def mask(doc: str) -> str:
 
 
 def card_path(name: str, p: dict) -> str:
-    return p.get("card") or f"assets/cards/{name.removesuffix('.html')}.png"
+    return p.get("card") or f"{CARDS}/{name.removesuffix('.html')}.png"
+
+
+def entry_of(name: str, data: dict) -> dict:
+    return INDEX_ENTRY if name == INDEX else data["pages"][name]
 
 
 def metadata(name: str, data: dict) -> list[tuple[str, str]]:
     """The name and the value of each metadata tag of a page, in order."""
-    p, url = data["pages"][name], data["site"]["url"]
-    return [("description", p["summary"]), ("og:title", p["title"]), ("og:description", p["summary"]), ("og:type", "article"),
-            ("og:url", url + name), ("og:image", url + card_path(name, p)), ("og:image:width", "1200"), ("og:image:height", "630"),
+    p, url = entry_of(name, data), data["site"]["url"]
+    return [("description", p["summary"]), ("og:title", p["title"]), ("og:description", p["summary"]), ("og:type", "website" if name == INDEX else "article"),
+            ("og:url", url if name == INDEX else url + name), ("og:image", url + card_path(name, p)), ("og:image:width", "1200"), ("og:image:height", "630"),
             ("twitter:card", "summary_large_image")]
 
 
@@ -127,9 +149,9 @@ def meta_tags(tags: list[tuple[str, str]]) -> str:
     return "\n".join(f'<meta {"property" if k.startswith("og:") else "name"}="{k}" content="{esc(v)}">' for k, v in tags)
 
 
-def site_bar(button: str = "") -> str:
+def site_bar(button: str = "", link: str = f'<a class="pg-all" href="{INDEX}">All reports</a>') -> str:
     return (f'<div class="pg-top"><div class="pg-wrap"><a class="pg-home" href="{INDEX}">{LOGO}Mac Studio Local LLM</a>'
-            f'<a class="pg-all" href="{INDEX}">All reports</a>{button}</div></div>')
+            f'{link}{button}</div></div>')
 
 
 def sections(doc: str) -> list[tuple[dict[str, str], str]]:
@@ -195,7 +217,7 @@ def full_top(p: dict, parts: list[tuple[str, str]]) -> str:
         contents = (f'\n<div class="pg-toc" style="--cat:{covers.INK[p["category"]][0][1]}"><button class="pg-now" type="button" aria-expanded="false" '
                     f'aria-controls="pg-contents"><b>{esc(parts[0][1])}</b><small>1 of {len(parts)}</small><i></i></button>'
                     f'<nav id="pg-contents" aria-label="On this page">{links}</nav></div>')
-    return (site_bar('<button class="pg-theme" type="button">Dark theme</button>')
+    return (site_bar(THEME_BUTTON)
             + f'\n<div class="pg-cover" aria-hidden="true">{covers.svg(p["category"], p["composition"], p["seed"], "inline")}</div>'
             + f'\n<div class="pg-wrap pg-head"><div class="pg-plate"><h1>{esc(p["headline"])}</h1>'
             + f'<p class="pg-meta">{long_date(p["date"])}, {CATEGORIES[p["category"]]}</p></div></div>'
@@ -224,22 +246,136 @@ def render(doc: str, name: str, data: dict, stacked: bool) -> str:
     end = masked.rfind("</main>") + len("</main>")
     if end < top:
         raise SystemExit(f"page: {name} has no </main>")
-    script = re.sub(r"^\s*//.*\n", "", (HERE / "page.js").read_text(encoding="utf-8"), flags=re.M)
     return (start + block("page-top", full_top(p, toc(doc, stacked))) + doc[top:end]
-            + block("page-end", f"</div>\n<script>\n{script.strip()}\n</script>") + doc[end:])
+            + block("page-end", f"</div>\n{js('page.js')}") + doc[end:])
+
+
+def cover_path(name: str) -> str:
+    return f"{COVERS}/{name.removesuffix('.html')}.svg"
+
+
+def row(name: str, p: dict) -> str:
+    """One page in the index. href is the last attribute: the tests of older campaigns look for href="x.html">."""
+    label = "<em>historical</em>" if p.get("historical") else ""
+    return (f'<a class="row" data-cat="{p["category"]}" href="{name}"><img src="{cover_path(name)}" alt="" loading="lazy" width="1200" height="630">'
+            f'<span><b>{esc(p["title"])}</b> <i>{esc(p["summary"])}</i> <small>{long_date(p["date"])}, {CATEGORIES[p["category"]]}{label}</small></span></a>')
+
+
+def index_html(data: dict) -> str:
+    """The landing page of the site: the pinned pages, the other pages from the newest to the oldest, and the demos."""
+    pages = sorted(data["pages"].items())
+    pages.sort(key=lambda item: item[1]["date"], reverse=True)
+    demos = [f'<a class="row demo" data-cat="agents" href="{esc(d["href"])}"><span><b>{esc(d["title"])}</b> <i>{esc(d["summary"])}</i></span></a>'
+             for d in data["demos"]]
+    parts = [("Kept up to date", [row(n, p) for n, p in pages if p.get("pinned")]),
+             ("Reports, newest first", [row(n, p) for n, p in pages if not p.get("pinned")]),
+             ("Demos that the agents built", demos)]
+    buttons = "".join(f'<button type="button" data-filter="{key}" aria-pressed="{"false" if key else "true"}">{text[0].upper() + text[1:]}</button>'
+                      for key, text in {"": "all", **CATEGORIES}.items())
+    lists = "\n".join(f"<section>\n<h2>{title}</h2>\n" + "\n".join(rows) + "\n</section>" for title, rows in parts if rows)
+    style = "\n".join(css(n) for n in ("page-bar.css", "page.css", "page-index.css"))
+    return f"""<!doctype html>
+<!-- Written by tools/reports/page.py from tools/reports/pages.yaml. Do not edit it by hand. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mac Studio Local LLM: {esc(INDEX_ENTRY["title"])}</title>
+{meta_tags(metadata(INDEX, data))}
+<style>{style}</style>
+{THEME}
+</head>
+<body>
+{site_bar(THEME_BUTTON, "")}
+<main class="pg-wrap index">
+<h1>{esc(INDEX_ENTRY["title"])}</h1>
+<p class="lead">{esc(INDEX_ENTRY["summary"])}</p>
+<p class="small">{esc(data["site"]["note"])}</p>
+<div class="filters"><input type="search" placeholder="Filter by text" aria-label="Filter by text">{buttons}</div>
+<p id="none" role="status" hidden>No work matches the filter.</p>
+{lists}
+<footer>Code and data: <a href="https://github.com/snagnever/macstudio-local-llm">snagnever/macstudio-local-llm</a></footer>
+</main>
+{js("page.js")}
+{js("page-index.js")}
+</body>
+</html>
+"""
+
+
+def card_html(name: str, data: dict) -> str:
+    """The page that Chrome photographs for the social image."""
+    p = entry_of(name, data)
+    title = re.sub(r"\S*\w-\w\S*", r"<span>\g<0></span>", esc(p["title"]))
+    return (f'<!doctype html><html lang="en"><meta charset="utf-8"><title>{esc(p["title"])}</title><style>{css("page-card.css")}</style>'
+            f'<body>{covers.svg(p["category"], p["composition"], p["seed"], "light")}<div class="plate"><div class="site">{LOGO}'
+            f'Mac Studio Local LLM</div><h1>{title}</h1></div></body></html>\n')
+
+
+def card_key(name: str, data: dict) -> str:
+    return hashlib.sha256(card_html(name, data).encode()).hexdigest()
+
+
+def card_names(data: dict) -> list[str]:
+    """The pages whose image comes from this script: all, but the ones with their own image."""
+    return [INDEX, *(n for n, p in data["pages"].items() if not p.get("card"))]
+
+
+def card_problems(data: dict, reports: Path) -> list[str]:
+    """The social images that are missing, that have a wrong size or that show old data. This check needs no browser."""
+    index = reports / CARDS / "cards.json"
+    keys = json.loads(index.read_text(encoding="utf-8")) if index.exists() else {}
+    out = []
+    for name in card_names(data):
+        path = reports / card_path(name, entry_of(name, data))
+        head = path.read_bytes()[:24] if path.exists() else b""
+        size = struct.unpack(">II", head[16:24]) if len(head) == 24 else (0, 0)
+        problem = (f"has no {path.relative_to(reports)}" if not head else
+                   f"{path.relative_to(reports)} is {size[0]} x {size[1]}" if size != (1200, 630) else
+                   f"{path.relative_to(reports)} is old" if keys.get(name) != card_key(name, data) else "")
+        if problem:
+            out.append(f"{name}: {problem}; run: uv run tools/reports/page.py --cards")
+    return out
+
+
+def shoot(chrome: Path, text: str, out: Path, reports: Path) -> None:
+    """One social image, with a browser profile of its own that goes away at the end."""
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "assets").symlink_to((reports / "assets").resolve())
+        page = Path(tmp) / "card.html"
+        page.write_text(text, encoding="utf-8")
+        subprocess.run([str(chrome), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
+                        "--window-size=1200,630", "--virtual-time-budget=3000", f"--user-data-dir={tmp}/profile", f"--screenshot={out.resolve()}",
+                        page.as_uri()], check=True, capture_output=True, timeout=60)
+
+
+def draw_cards(data: dict, reports: Path) -> int:
+    """Draw the images that card_problems names, and record what each image shows."""
+    names = [e.split(": ", 1)[0] for e in card_problems(data, reports)]
+    if names and not CHROME.exists():
+        raise SystemExit(f"page: --cards needs Google Chrome in {CHROME}")
+    (reports / CARDS).mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda n: shoot(CHROME, card_html(n, data), reports / card_path(n, entry_of(n, data)), reports), names))
+    keys = {n: card_key(n, data) for n in card_names(data)}
+    (reports / CARDS / "cards.json").write_text(json.dumps(keys, indent=0, sort_keys=True) + "\n", encoding="utf-8")
+    return len(names)
 
 
 def outputs(data: dict, reports: Path) -> dict[Path, str]:
     """Every file that this script writes, with its text."""
     stacked = stack.load()["pages"]
     files = {name: name for name, p in data["pages"].items() if not p.get("built_by")} | TEMPLATES
-    return {reports / file: render((reports / file).read_text(encoding="utf-8"), name, data, name in stacked)
-            for file, name in files.items() if (reports / file).exists()}
+    out = {reports / file: render((reports / file).read_text(encoding="utf-8"), name, data, name in stacked)
+           for file, name in files.items() if (reports / file).exists()}
+    out |= {reports / cover_path(name): covers.svg(p["category"], p["composition"], p["seed"], "file") for name, p in data["pages"].items()}
+    return out | {reports / INDEX: index_html(data)}
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--cards", action="store_true")
     ap.add_argument("--reports", type=Path, default=ROOT / "reports")
     a = ap.parse_args(argv)
     data = load()
@@ -252,15 +388,20 @@ def main(argv: list[str] | None = None) -> int:
     if errors:
         print("\n".join(f"error: {e}" for e in errors), file=sys.stderr)
         return 1
+    if a.cards:
+        print(f"{draw_cards(data, a.reports)} social images drawn")
+    errors = card_problems(data, a.reports)
     files = outputs(data, a.reports)
     stale = {path: text for path, text in files.items() if not path.exists() or path.read_text(encoding="utf-8") != text}
-    if a.check and stale:
-        print("\n".join(f"error: {p.name} is stale; run: uv run tools/reports/page.py" for p in stale), file=sys.stderr)
-        return 1
+    if a.check:
+        errors = [f"{p.relative_to(a.reports)} is stale; run: uv run tools/reports/page.py" for p in stale] + errors
+        stale = {}
     for path, text in stale.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
     print(f"{len(files)} files, {len(stale)} updated")
-    return 0
+    print("".join(f"error: {e}\n" for e in errors), end="", file=sys.stderr)
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":

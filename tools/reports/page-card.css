@@ -1,0 +1,10 @@
+/* The social image: the light cover, and the logo and the short title on a plate. page.py --cards draws it. */
+@font-face{font-family:"Schibsted Grotesk";font-weight:600 700;src:url(assets/fonts/schibsted-grotesk.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0}
+body{position:relative;width:1200px;height:630px;overflow:hidden;background:#f9f9f7;color:#0b0b0b}
+body>svg{display:block;width:1200px;height:630px}
+.plate{position:absolute;left:0;bottom:0;width:864px;padding:43px 48px 48px 60px;background:#f9f9f7}
+.site{display:flex;align-items:center;gap:13px;margin-bottom:22px;font:600 28px/1.55 system-ui,-apple-system,sans-serif}
+.site svg{width:50px;height:50px}
+h1{font:700 59px/1.08 "Schibsted Grotesk",sans-serif;letter-spacing:-.025em;text-wrap:balance}
+h1 span{white-space:nowrap}

@@ -102,8 +102,7 @@ def test_published_page_is_the_current_render(data):
 
 def test_index_and_readme_list_the_page():
     index = (REPO / "reports/index.html").read_text()
-    flash = index.split('id="flashnext"')[1].split('<section class="block"')[0]
-    assert 'href="qwen38-flashnext-uncensored-speed.html"' in flash
+    assert 'href="qwen38-flashnext-uncensored-speed.html"' in index
     assert "qwen38-flashnext-uncensored-speed.html" in (REPO / "reports/README.md").read_text()
 
 
