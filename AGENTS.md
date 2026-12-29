@@ -144,7 +144,9 @@ Keep it current in the same change as the work, at each of these steps:
 - A campaign in `proposed`, `approved` or `blocked` says what it waits for in `waiting_for` and `next_step`. Use the value `user`
   when it needs an approval or a choice of the user: the tracker lists it under "Waiting for you".
 - Give each campaign a `short_title` of at most 40 characters. The live page of the rig shows it in place of the long title.
-- The list `next` in `bench/backlog.yaml` has the order of the campaigns that run next, and the live page shows it. Only the user decides
+- Give a campaign that runs on the rig a `plain_question` and an `about`: the live page starts with them, and a person with a link does not know the
+  project. The rules are in [The words of a campaign](tools/scripts/rig-live/README.md#the-words-of-a-campaign).
+- The list `next` in `bench/backlog.yaml` has the order of the campaigns that run next, and the list of all campaigns on the live page shows it. Only the user decides
   the order. `status` and `close` remove a campaign from the list when it no longer waits.
 - Use `uv run tools/campaigns/campaign.py` for these steps: `idea`, `new`, `status`, `close` and `stale`. Each command that
   writes also validates the manifests and rebuilds the tracker.

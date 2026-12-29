@@ -68,17 +68,19 @@ METRIC_KEYS = ("name", "value", "unit", "context", "one_off")
 CLOSED = ("done", "abandoned", "superseded")
 WAITS = ("proposed", "approved", "blocked")  # a campaign that did not start, or that cannot go on
 MAX_SHORT_TITLE = 40
+# The words of the live page for a person who does not know the project.
+MAX_PLAIN = {"plain_question": 140, "about": 300}
 MACHINES = ("rig", "client", "both")
 # A campaign that finishes on or after this date records its run time (see AGENTS.md).
 COMPUTE_HOURS_SINCE = date(2026, 12, 15)
 
-TEXT_FIELDS = ("short_title", "title", "question", "verdict", "next_step", "notes")
+TEXT_FIELDS = ("short_title", "title", "plain_question", "about", "question", "verdict", "next_step", "notes")
 DATE_FIELDS = ("created", "started", "finished")
 LIST_LINKS = ("plans", "reports", "demos", "prs", "references")
 
 CAMPAIGN_KEYS = ("id", "short_title", "title", "status", "track", "topics", "created", "started", "finished",
-                 "compute_hours", "tokens_out", "tokens_in", "question", "verdict", "waiting_for", "next_step",
-                 "models", "runtimes", "machine", "metrics",
+                 "compute_hours", "tokens_out", "tokens_in", "plain_question", "about", "question", "verdict", "waiting_for",
+                 "next_step", "models", "runtimes", "machine", "metrics",
                  "links", "depends_on", "superseded_by", "parts", "notes")
 LINK_KEYS = ("plans", "summary", "reports", "demos", "prs", "branch", "references")
 BACKLOG_KEYS = ("id", "title", "status", "track", "topics", "created", "question", "models",
@@ -219,6 +221,16 @@ def _check_short_title(data: dict, where: str, issues: list[Issue]) -> None:
                             f"the title has more than {MAX_SHORT_TITLE} characters; write a short one for the live page"))
 
 
+def _check_plain(data: dict, where: str, issues: list[Issue]) -> None:
+    """The live page puts these two at its top. They are optional: without them, it shows the title."""
+    for key, most in MAX_PLAIN.items():
+        value = data.get(key)
+        if isinstance(value, str) and not 0 < len(value.strip()) <= most:
+            issues.append(Issue("error", f"{where}: {key}", f"must have 1 to {most} characters"))
+        elif isinstance(value, str) and "\n" in value.strip():
+            issues.append(Issue("error", f"{where}: {key}", "must be on one line: the live page reads the file with no YAML library"))
+
+
 def _check_unknown(data: dict, allowed: tuple, name: str, where: str,
                    issues: list[Issue]) -> None:
     for key in data:
@@ -284,6 +296,7 @@ def validate_campaign(data: dict, campaign_dir: Path, reports_dir: Path,
     if track is not None and track not in TRACKS:
         err("track", f"{track!r} is not one of {', '.join(TRACKS)}")
     _check_short_title(data, where, issues)
+    _check_plain(data, where, issues)
     _check_topics(data, where, issues)
     _check_waiting(data, where, issues)
     machine = data.get("machine")

@@ -296,3 +296,11 @@ def test_an_open_campaign_with_a_long_title_has_a_short_one(make_campaign):
     assert check(make_campaign, status="unknown", title=long) == []
     for short in ("", " ", "S" * 41, 7):
         assert ("error", "short_title") in found(status="proposed", short_title=short)
+
+
+def test_the_plain_words_of_the_live_page_are_short(make_campaign):
+    found = lambda **fields: [i.path.split(": ")[1] for i in errors(check(make_campaign, status="unknown", **fields))]
+    assert found(plain_question="Q" * 140, about="A" * 300) == found() == []
+    for bad in ("", " ", "Q" * 301, "One\ntwo", 7):
+        assert found(plain_question=bad) == ["plain_question"] and found(about=bad) == ["about"], bad
+    assert found(plain_question="Q" * 141, about="A" * 141) == ["plain_question"]

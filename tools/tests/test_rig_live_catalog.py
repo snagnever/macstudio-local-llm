@@ -89,6 +89,40 @@ def test_the_short_name_of_a_campaign(tmp_path):
     assert reader.View().snapshot()["campaign"]["name"] == "Of the worktree"
 
 
+def test_the_words_of_a_campaign(tmp_path):
+    ran = Campaign(tmp_path, name="beta")
+    words = lambda: [reader.View().snapshot()[place][key] for place, key in (("campaign", "question"), ("campaign", "about"))]
+    assert words() == [None, None]
+    reader.catalog.use({"campaigns": [one("beta", plain_question="Is it fast?", about="We measure it.")]})
+    assert words() == ["Is it fast?", "We measure it."] and reader.View().snapshot()["campaigns"][0]["question"] == "Is it fast?"
+    (ran.dir / "campaign.yaml").write_text("title: Beta\nplain_question: 'Is it faster?'\n")
+    assert words() == ["Is it faster?", "We measure it."]  # the worktree is newer, and the list has what it does not have
+
+
+@pytest.mark.parametrize("worktree, listed, live, is_closed", [
+    ("done", None, False, True), ("running", "done", False, False), ("proposed", None, False, False), (None, "done", False, True),
+    ("approved", "abandoned", False, True), ("done", "done", True, False), (None, None, False, None)])
+def test_a_campaign_with_no_process_can_still_wait(tmp_path, worktree, listed, live, is_closed):
+    ran = Campaign(tmp_path)
+    if not live:
+        ran.edit(lambda d: d["runner"].update(ended=time.time()))
+    (ran.dir / "campaign.yaml").write_text("title: Alpha\n" + (f"status: {worktree}\n" if worktree else ""))
+    if listed:
+        reader.catalog.use({"campaigns": [one("alpha", listed)]})
+    data = reader.View().snapshot()
+    assert data["campaign"]["closed"] is data["campaigns"][0]["closed"] is is_closed
+
+
+def test_the_finished_campaigns(tmp_path):
+    Campaign(tmp_path)
+    assert reader.View().snapshot()["finished"] == []
+    reader.catalog.use({"campaigns": [one("old", "done", finished="2026-12-01"), one("dropped", "abandoned", finished="2026-12-09"), one("alpha"),
+                                      one("new", "done", finished="2026-12-08", short_title="New", plain_question="Is it new?")]})
+    data = reader.View().snapshot()
+    assert data["finished"] == [{"id": "new", "title": "The long title of new", "name": "New", "question": "Is it new?", "finished": "2026-12-08"},
+                                {"id": "old", "title": "The long title of old", "name": None, "question": None, "finished": "2026-12-01"}]
+
+
 # The queues that did not start
 
 def write_queue(campaign, name, *lines):

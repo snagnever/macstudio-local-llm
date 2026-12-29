@@ -1,5 +1,5 @@
 id: benchmark-standard-2026-12
-short_title: Standard benchmarks
+short_title: Standard tests
 title: Choose the standard benchmarks of the repository (tool-eval-bench, LiveCodeBench hard, DeepSWE pilot)
 status: proposed
 track: cross-model
@@ -8,6 +8,8 @@ topics:
 created: '2026-12-26'
 started: null
 finished: null
+plain_question: Which tests can tell two AI models apart?
+about: Two AI models do the same tests, and we look for the tests that show a clear difference, repeat well and fit in one night.
 question: Which of tool-eval-bench and 100 hard LiveCodeBench v6 problems separate the Flash-Next driver (Swift 1.5) from Qwen4-35B-A3B, repeat with low noise and fit in one night, so that they can replace the saturated 264-question battery? Do 3 DeepSWE v1.1 tasks run on the rig, and how long does each one take?
 verdict: ''
 waiting_for:

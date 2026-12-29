@@ -1,4 +1,5 @@
 id: nemochonk-variants-2026-12
+short_title: NemoChonk-Nano variants
 title: 'NemoChonk-Nano variants: less thinking and uncensored, in good oMLX packs'
 status: done
 track: model-eval
@@ -11,6 +12,8 @@ finished: '2026-12-24'
 compute_hours: 12.53
 tokens_out: 3523847
 tokens_in: 26513842
+plain_question: Does the NemoChonk-Nano model stay good when it thinks less?
+about: 'We compared versions of one AI model: the original, the ones that think with fewer tokens, and the ones that refuse fewer requests.'
 question: Which NemoChonk-Nano variants fill slot 2 (reduced thinking) and slot 3 (uncensored with reduced thinking) on the rig without losing quality, tool calls or decode speed against the original at effort high?
 verdict: 'Slot 2: Concise v2 passes at the edge of the quality rule (243 of 264 against 254, p = 0.0127, cut 0.0125) with 0.26 times the thinking tokens; Concise v1 is the reserve (247, p = 0.092, 0.35 times). Slot 3: no variant passes, because Concise v2 uncensored (242) and Derisked (243) fail quality with the fixed graders. Heretic, uncensored with the thinking of the base, passes without a slot (256). Decision of the user on 2026-12-25, with the new slot numbers: 0/o base, 1/c Concise v1, 2/u Heretic, 3/uc empty. The slot numbers before this decision are the old ones (old 2 is 1/c, old 3 is 3/uc).'
 models: [nemochonk-nano-95b-a7b, mistral-5-nano-concise, nemochonk-nano-concise-heretic, nemochonk-nano-concise-derisked, nemochonk-nano-heretic]

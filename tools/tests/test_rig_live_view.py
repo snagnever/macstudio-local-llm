@@ -180,9 +180,9 @@ def test_the_snapshot_of_the_real_step(campaign):
     campaign.state.part("b1", "s1", plan=["cold"], done=3)
     campaign.state.part("b1", "s2", plan=["cold"], done=4)
     data = reader.View().snapshot()
-    assert set(data) == {"now", "campaigns", "next", "campaign", "situation", "step"}
-    assert data["campaigns"] == [{"id": "alpha", "title": "Splash 1.7.7 against 1.6.1", "name": None, "live": True, "running": True,
-                                  "updated": campaign.document()["updated"]}]
+    assert set(data) == {"now", "campaigns", "next", "finished", "campaign", "situation", "step"}
+    assert data["campaigns"] == [{"id": "alpha", "title": "Splash 1.7.7 against 1.6.1", "name": None, "question": None, "about": None, "live": True,
+                                  "running": True, "closed": False, "updated": campaign.document()["updated"]}]
     assert data["campaign"]["current"] == "b1" and data["campaign"]["phases"][1] == {"id": "b", "title": "b"}
     step = data["campaign"]["steps"][0]
     assert (step["parts_done"], step["parts_total"], step["status"]) == (7, 10, "running")
