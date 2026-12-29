@@ -89,6 +89,7 @@ ul.legend.sides{flex-direction:column; gap:6px; margin:10px 0 4px}
 
 .matrix{display:grid; grid-template-columns:minmax(110px,0.62fr) repeat(var(--cols),minmax(0,1fr)); gap:8px; margin-top:14px}
 .m-head{padding:2px 2px 4px; font-size:0.82rem; color:var(--ink-2)}
+.m-head .slot{white-space:normal}
 .m-head p{margin:5px 0 0; line-height:1.35}
 .m-driver{padding:8px 2px; font-weight:600; font-size:0.92rem; line-height:1.25; overflow-wrap:anywhere}
 .m-driver a{color:inherit; text-decoration:none}
@@ -126,7 +127,7 @@ dl.kv dd{margin:0; min-width:0; overflow-wrap:anywhere}
 .tbl-scroll thead th{font-size:0.82rem; vertical-align:bottom}
 .tbl-scroll thead th small{min-width:14ch}
 .tbl-scroll tbody tr:first-child>*{border-top-color:var(--base)}
-td.txt{min-width:25ch}
+td.txt{min-width:23ch}
 main td.num,main th.num{text-align:right; font-variant-numeric:tabular-nums}
 td.num{white-space:nowrap}
 tr.grp th{background:var(--surface-2); font-size:0.84rem; font-weight:600; color:var(--ink)}

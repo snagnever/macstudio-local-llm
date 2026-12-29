@@ -1,4 +1,5 @@
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -30,7 +31,7 @@ def test_a_bar_has_the_width_of_its_value_and_a_value_of_zero_has_no_bar():
 
 def test_a_reference_line_is_in_every_track_and_has_its_name_on_the_scale():
     out = charts.bars("Size", [{**ROW, "segs": [(40, "soft"), (10, "soft hatch")]}, {**ROW, "segs": []}], 128, ref=(128, "128 GB of RAM"), marks=[(0, "0")])
-    assert out.count('<em class="ref" style="left:100%"></em>') == 2 and '<span class="end mark" style="left:100%">128 GB of RAM</span>' in out
+    assert out.count('<em class="ref" style="left:100%"></em>') == 2 and '<span class="end at-ref" style="left:100%">128 GB of RAM</span>' in out
     assert '<i class="seg soft" style="width:31.25%"></i><i class="seg soft hatch" style="width:7.81%"></i>' in out
 
 
@@ -39,7 +40,7 @@ def test_an_interval_has_its_point_and_its_line_and_the_reference_has_a_point_on
     out = charts.intervals("Ratio", rows, ref_name="slot o")
     assert out.count('class="dot"') == 2 and out.count('class="whisk"') == 1 and out.count('<em class="ref" style="left:80%">') == 3
     assert '<i class="whisk" style="left:20%;width:40%"></i><i class="dot" style="left:40%"></i>' in out  # the scale ends at 1.25
-    assert "<small>Dashed line: 1 = slot o.</small>" in out and '<span class="mark" style="left:80%">1</span>' in out
+    assert "<small>Dashed line: 1 = slot o.</small>" in out and '<span class="at-ref" style="left:80%">1</span>' in out
     assert ">1.25<" not in out  # too near the number of the line
     wide = charts.intervals("Ratio", [{**ROW, "value": 1.1, "low": 0.86, "high": 1.41}])
     assert '<span class="end" style="left:100%">1.75</span>' in wide
@@ -67,3 +68,10 @@ def test_a_group_row_is_a_heading_and_a_row_can_have_its_own_total():
     out = charts.bars("Right answers", rows, 264, meter=True)
     assert '<div class="bgroup">GPQA<small>of 50</small></div>' in out and '<div class="bgroup">All</div>' in out
     assert 'width:86%' in out and 'width:95.45%' in out and out.count('class="brow ') == 2
+
+
+def test_the_label_of_the_reference_line_does_not_take_the_look_of_a_result_badge():
+    out = charts.scale([(0, "0"), (128, "128 GB of RAM")], 200, 128)
+    names = {n for value in re.findall(r'class="([^"]+)"', out) for n in value.split()} - {"bscale"}
+    common = (Path(charts.__file__).parent / "page.css").read_text(encoding="utf-8")
+    assert names and not [n for n in names if re.search(rf"\.{n}\b", common)]

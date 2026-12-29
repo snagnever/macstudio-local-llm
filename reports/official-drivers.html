@@ -194,6 +194,7 @@ ul.legend.sides{flex-direction:column; gap:6px; margin:10px 0 4px}
 
 .matrix{display:grid; grid-template-columns:minmax(110px,0.62fr) repeat(var(--cols),minmax(0,1fr)); gap:8px; margin-top:14px}
 .m-head{padding:2px 2px 4px; font-size:0.82rem; color:var(--ink-2)}
+.m-head .slot{white-space:normal}
 .m-head p{margin:5px 0 0; line-height:1.35}
 .m-driver{padding:8px 2px; font-weight:600; font-size:0.92rem; line-height:1.25; overflow-wrap:anywhere}
 .m-driver a{color:inherit; text-decoration:none}
@@ -231,7 +232,7 @@ dl.kv dd{margin:0; min-width:0; overflow-wrap:anywhere}
 .tbl-scroll thead th{font-size:0.82rem; vertical-align:bottom}
 .tbl-scroll thead th small{min-width:14ch}
 .tbl-scroll tbody tr:first-child>*{border-top-color:var(--base)}
-td.txt{min-width:25ch}
+td.txt{min-width:23ch}
 main td.num,main th.num{text-align:right; font-variant-numeric:tabular-nums}
 td.num{white-space:nowrap}
 tr.grp th{background:var(--surface-2); font-size:0.84rem; font-weight:600; color:var(--ink)}
@@ -280,7 +281,7 @@ figure.chart figcaption small{display:block; font-weight:400; color:var(--ink-2)
 .bscale span{position:absolute; top:0; transform:translateX(-50%); white-space:nowrap}
 .bscale span:first-child{transform:none}
 .bscale span.end{transform:translateX(-100%)}
-.bscale span.mark{color:var(--ink-2); font-weight:600}
+.bscale span.at-ref{color:var(--ink-2); font-weight:600}
 svg.lines{display:block; width:100%; height:auto; overflow:visible}
 svg.lines text{font-family:var(--mono); font-size:10px; fill:var(--ink-2)}
 svg.lines .grid{stroke:var(--grid); stroke-width:1}
@@ -459,7 +460,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="brow k1"><span class="blabel">disk</span><span class="btrack" title="Qwen4, slot c (Concise): Kvark Sparkle 2.1 fine-tune. Disk: 49.9 GB, 11.5 GB of it n-gram table"><i class="seg soft" style="width:30%"></i><i class="seg soft hatch" style="width:8.98%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">49.9 GB</span></div>
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i>NemoChonk <b>o</b></span> memory</span><span class="btrack" title="NemoChonk, slot o (Original): NemoChonk-Nano base. Memory after load: 55.6 GB (oMLX 0.8.8)"><i class="seg " style="width:43.44%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">55.6 GB (oMLX 0.8.8)</span></div>
 <div class="brow k0"><span class="blabel">disk</span><span class="btrack" title="NemoChonk, slot o (Original): NemoChonk-Nano base. Disk: 58.4 GB"><i class="seg soft" style="width:45.62%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">58.4 GB</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end mark" style="left:100%">128 GB of RAM</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end at-ref" style="left:100%">128 GB of RAM</span></span><span></span></div>
 </div>
 </figure>
 <h3 id="compare-numbers">Every number</h3>
@@ -542,7 +543,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="brow k3"><span class="blabel">disk</span><span class="btrack" title="Slot uc (Uncensored concise): Flash-Next Swift 1.5 + Heretic v2 LoRA. Disk: 123.3 GB, 54.4 GB of it n-gram table"><i class="seg soft" style="width:53.83%"></i><i class="seg soft hatch" style="width:42.5%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">123.3 GB</span></div>
 <div class="brow kr"><span class="blabel"><span class="slot kr"><i></i>Rollback</span> memory</span><span class="btrack" title="Rollback (no slot): Flash-Next Swift 1.5, MLX. Memory after load: 77.4 GB (mlx-serve 26.10.3)"><i class="seg " style="width:60.47%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">77.4 GB (mlx-serve 26.10.3)</span></div>
 <div class="brow kr"><span class="blabel">disk</span><span class="btrack" title="Rollback (no slot): Flash-Next Swift 1.5, MLX. Disk: 106.7 GB, 32 GB of it n-gram table"><i class="seg soft" style="width:58.36%"></i><i class="seg soft hatch" style="width:25%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">106.7 GB</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end mark" style="left:100%">128 GB of RAM</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end at-ref" style="left:100%">128 GB of RAM</span></span><span></span></div>
 </div>
 </figure>
 <h3 id="flashnext-speed">Speed</h3>
@@ -762,7 +763,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="bars plot">
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Flash-Next Swift 1.5: 1"><em class="ref" style="left:66.67%"></em><i class="dot" style="left:66.67%"></i></span><span class="bvalue">1</span></div>
 <div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="Slot uc (Uncensored concise): Flash-Next Swift 1.5 + Heretic v2 LoRA: 1.066 (0.864–1.326)"><em class="ref" style="left:66.67%"></em><i class="whisk" style="left:57.6%;width:30.8%"></i><i class="dot" style="left:71.07%"></i></span><span class="bvalue">1.066 (0.864–1.326)</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="mark" style="left:66.67%">1</span><span class="end" style="left:100%">1.5</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="at-ref" style="left:66.67%">1</span><span class="end" style="left:100%">1.5</span></span><span></span></div>
 </div>
 </figure>
 <figure class="chart">
@@ -817,7 +818,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="bars plot">
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): Flash-Next base: 1"><em class="ref" style="left:80%"></em><i class="dot" style="left:80%"></i></span><span class="bvalue">1</span></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Flash-Next Swift 1.5: 0.59 (0.49–0.68)"><em class="ref" style="left:80%"></em><i class="whisk" style="left:39.2%;width:15.2%"></i><i class="dot" style="left:47.2%"></i></span><span class="bvalue">0.59 (0.49–0.68)</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="mark" style="left:80%">1</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="at-ref" style="left:80%">1</span></span><span></span></div>
 </div>
 </figure>
 <figure class="chart">
@@ -927,7 +928,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="brow k1"><span class="blabel">disk</span><span class="btrack" title="Slot c (Concise): Kvark Sparkle 2.1 fine-tune. Disk: 49.9 GB, 11.5 GB of it n-gram table"><i class="seg soft" style="width:30%"></i><i class="seg soft hatch" style="width:8.98%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">49.9 GB</span></div>
 <div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span> memory</span><span class="btrack" title="Slot uc (Uncensored concise): Heretic v3 + Kvark Sparkle 2.1 LoRA. Memory after load: 41.1 GB (Splash 1.9.2)"><i class="seg " style="width:32.11%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">41.1 GB (Splash 1.9.2)</span></div>
 <div class="brow k3"><span class="blabel">disk</span><span class="btrack" title="Slot uc (Uncensored concise): Heretic v3 + Kvark Sparkle 2.1 LoRA. Disk: 62.3 GB, 21.8 GB of it n-gram table"><i class="seg soft" style="width:31.64%"></i><i class="seg soft hatch" style="width:17.03%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">62.3 GB</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end mark" style="left:100%">128 GB of RAM</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end at-ref" style="left:100%">128 GB of RAM</span></span><span></span></div>
 </div>
 </figure>
 <h3 id="qwen4-speed">Speed</h3>
@@ -1119,7 +1120,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): Qwen4-35B-A3B base: 1"><em class="ref" style="left:80%"></em><i class="dot" style="left:80%"></i></span><span class="bvalue">1</span></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): Kvark Sparkle 2.1 fine-tune: 0.52 (0.34–0.70)"><em class="ref" style="left:80%"></em><i class="whisk" style="left:27.2%;width:28.8%"></i><i class="dot" style="left:41.6%"></i></span><span class="bvalue">0.52 (0.34–0.70)</span></div>
 <div class="brow k3"><span class="blabel"><span class="slot k3"><i></i><b>uc</b></span></span><span class="btrack" title="Slot uc (Uncensored concise): Heretic v3 + Kvark Sparkle 2.1 LoRA: 0.30 (0.19–0.49)"><em class="ref" style="left:80%"></em><i class="whisk" style="left:15.2%;width:24%"></i><i class="dot" style="left:24%"></i></span><span class="bvalue">0.30 (0.19–0.49)</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="mark" style="left:80%">1</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="at-ref" style="left:80%">1</span></span><span></span></div>
 </div>
 </figure>
 <figure class="chart">
@@ -1237,7 +1238,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="brow k1"><span class="blabel">disk</span><span class="btrack" title="Slot c (Concise): NemoChonk Concise v1 fine-tune. Disk: 58.4 GB"><i class="seg soft" style="width:45.62%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">58.4 GB</span></div>
 <div class="brow k2"><span class="blabel"><span class="slot k2"><i></i><b>u</b></span> memory</span><span class="btrack" title="Slot u (Uncensored): NemoChonk Heretic. Memory after load: 56.6 GB (oMLX 0.8.8)"><i class="seg " style="width:44.22%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">56.6 GB (oMLX 0.8.8)</span></div>
 <div class="brow k2"><span class="blabel">disk</span><span class="btrack" title="Slot u (Uncensored): NemoChonk Heretic. Disk: 58.4 GB"><i class="seg soft" style="width:45.62%"></i><em class="ref" style="left:100%"></em></span><span class="bvalue">58.4 GB</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end mark" style="left:100%">128 GB of RAM</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="end at-ref" style="left:100%">128 GB of RAM</span></span><span></span></div>
 </div>
 </figure>
 <h3 id="nemochonk-speed">Speed</h3>
@@ -1406,7 +1407,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <div class="brow k0"><span class="blabel"><span class="slot k0"><i></i><b>o</b></span></span><span class="btrack" title="Slot o (Original): NemoChonk-Nano base: 1"><em class="ref" style="left:57.14%"></em><i class="dot" style="left:57.14%"></i></span><span class="bvalue">1</span></div>
 <div class="brow k1"><span class="blabel"><span class="slot k1"><i></i><b>c</b></span></span><span class="btrack" title="Slot c (Concise): NemoChonk Concise v1 fine-tune: 0.35 (0.25–0.48)"><em class="ref" style="left:57.14%"></em><i class="whisk" style="left:14.29%;width:13.14%"></i><i class="dot" style="left:20%"></i></span><span class="bvalue">0.35 (0.25–0.48)</span></div>
 <div class="brow k2"><span class="blabel"><span class="slot k2"><i></i><b>u</b></span></span><span class="btrack" title="Slot u (Uncensored): NemoChonk Heretic: 1.10 (0.86–1.41)"><em class="ref" style="left:57.14%"></em><i class="whisk" style="left:49.14%;width:31.43%"></i><i class="dot" style="left:62.86%"></i></span><span class="bvalue">1.10 (0.86–1.41)</span></div>
-<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="mark" style="left:57.14%">1</span><span class="end" style="left:100%">1.75</span></span><span></span></div>
+<div class="baxis"><span></span><span class="bscale"><span style="left:0%">0</span><span class="at-ref" style="left:57.14%">1</span><span class="end" style="left:100%">1.75</span></span><span></span></div>
 </div>
 </figure>
 <figure class="chart">

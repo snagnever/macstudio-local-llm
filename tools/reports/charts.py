@@ -36,7 +36,7 @@ figure.chart figcaption small{display:block; font-weight:400; color:var(--ink-2)
 .bscale span{position:absolute; top:0; transform:translateX(-50%); white-space:nowrap}
 .bscale span:first-child{transform:none}
 .bscale span.end{transform:translateX(-100%)}
-.bscale span.mark{color:var(--ink-2); font-weight:600}
+.bscale span.at-ref{color:var(--ink-2); font-weight:600}
 svg.lines{display:block; width:100%; height:auto; overflow:visible}
 svg.lines text{font-family:var(--mono); font-size:10px; fill:var(--ink-2)}
 svg.lines .grid{stroke:var(--grid); stroke-width:1}
@@ -86,7 +86,7 @@ def scale(marks: list[tuple[float, str]], top: float, strong: float | None = Non
     """The row of numbers below the tracks. The mark at `strong` is the reference line."""
     spans = []
     for value, text in marks:
-        names = [n for n, on in (("end", value >= top), ("mark", value == strong)) if on]
+        names = [n for n, on in (("end", value >= top), ("at-ref", value == strong)) if on]
         spans.append(f'<span{" class=" + chr(34) + " ".join(names) + chr(34) if names else ""} style="left:{pct(value, top)}%">{html.escape(text)}</span>')
     return f'<div class="baxis"><span></span><span class="bscale">{"".join(spans)}</span><span></span></div>'
 
