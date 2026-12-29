@@ -21,8 +21,9 @@ Usage:
 Benchmarks: mmlu, math, humaneval, gpqa, drop, livecodebench
 """
 import time, json, sys, os, subprocess, re, random, argparse, tempfile
-import io, pickle, shutil
+import io, math, pickle, shutil
 from datetime import datetime
+from itertools import accumulate
 from urllib.request import urlopen, Request
 from pathlib import Path
 
@@ -637,7 +638,126 @@ def run_isolated(path, stdin=None, timeout=LCB_TIMEOUT_S):
 LCB_INVALID_TESTS = {
     "abc397_d": {41},  # N=27 expects "3 0", but x and y must be positive
     "3442": {2},       # rewardValues goes down to -999, but the minimum is 1
+    "3344": {6, 14, 19},  # 6 and 14 have the coordinate 0, but the minimum is 1; 19 is [0, 0], which is no list of points
+    "abc392_f": {16, 25},  # P_1 is 3 and 5, but P_i is at most i
+    "arc190_a": {14},  # expects the cost 2, but the interval 1 10 covers all 10 cells at the cost 1
 }
+
+# Problems whose statement accepts more than one right output. A rule gets the input, the
+# expected text and the output of the answer. It checks the format of the statement too: the
+# same lines, and nothing before or after them. A rule that needs the best value (the minimum
+# sum or cost, or that no answer exists) takes it from the expected text.
+
+def _lcb_ints(text):
+    """The integers of each line. ValueError when a word is not a plain integer."""
+    rows = [line.split() for line in text.strip().split('\n')]
+    if not all(re.fullmatch(r'-?[0-9]+', word) for row in rows for word in row):
+        raise ValueError('not an integer')
+    return [[int(word) for word in row] for row in rows]
+
+
+def _lcb_books(given, want, got):
+    """abc315_e: the same books, and each one after the books that it needs."""
+    needs = [row[1:] for row in _lcb_ints(given)[1:]]
+    order, = _lcb_ints(got)
+    place = {book: i for i, book in enumerate(order)}
+    return (len(place) == len(order) and sorted(order) == sorted(_lcb_ints(want)[0])
+            and all(place.get(need, len(order)) < i for i, book in enumerate(order) for need in needs[book - 1]))
+
+
+def _lcb_ratio(given, want, got):
+    """abc324_f: one number with a relative or absolute error of 1e-9."""
+    if not re.fullmatch(r'-?[0-9]+(\.[0-9]*)?([eE][-+]?[0-9]+)?', got.strip()):
+        return False
+    right = float(want)
+    return abs(right - float(got)) <= 1e-9 * max(1.0, abs(right))
+
+
+def _lcb_xor(given, want, got):
+    """abc396_e: every XOR holds, and the sum is the minimum."""
+    (n, _), *rows = _lcb_ints(given)
+    (a,), (best,) = _lcb_ints(got), _lcb_ints(want)
+    if best == [-1]:
+        return a == best
+    return len(a) == n and min(a) >= 0 and sum(a) == sum(best) and all(a[x - 1] ^ a[y - 1] == z for x, y, z in rows)
+
+
+def _lcb_grid(given, want, got):
+    """arc181_c: the rows in the order P and the columns in the order Q, strictly increasing."""
+    (n,), p, q = _lcb_ints(given)
+    rows = [line.rstrip() for line in got.strip().split('\n')]
+    if len(rows) != n or not all(re.fullmatch('[01]{%d}' % n, row) for row in rows):
+        return False
+    columns = [''.join(column) for column in zip(*rows)]
+    return (all(rows[a - 1] < rows[b - 1] for a, b in zip(p, p[1:]))
+            and all(columns[a - 1] < columns[b - 1] for a, b in zip(q, q[1:])))
+
+
+def _lcb_triple(given, want, got):
+    """arc185_c: i < j < k, and the three numbers have the sum X."""
+    (n, x), a = _lcb_ints(given)
+    out, = _lcb_ints(got)
+    if _lcb_ints(want) == [[-1]]:
+        return out == [-1]
+    return len(out) == 3 and 1 <= out[0] < out[1] < out[2] <= n and sum(a[i - 1] for i in out) == x
+
+
+def _lcb_cover(given, want, got):
+    """arc190_a: the operations cover all the cells at the minimum cost."""
+    (n, m), *intervals = _lcb_ints(given)
+    out, best = _lcb_ints(got), _lcb_ints(want)
+    if best == [[-1]]:
+        return out == best
+    cost, ops = out
+    if cost != best[0] or len(ops) != m or not set(ops) <= {0, 1, 2} or sum(op > 0 for op in ops) != best[0][0]:
+        return False
+    change = [0] * (n + 2)  # the difference between the number of operations on a cell and on the cell before it
+    for op, (left, right) in zip(ops, intervals):
+        for a, b in {0: [], 1: [(left, right)], 2: [(1, left - 1), (right + 1, n)]}[op]:
+            if a <= b:
+                change[a] += 1
+                change[b + 1] -= 1
+    return min(accumulate(change[1:n + 1])) > 0
+
+
+def _lcb_order(given, want, got):
+    """arc191_c: N is the smallest n for which A^n - 1 is a multiple of M."""
+    numbers, rows = [n for row in _lcb_ints(given) for n in row][1:], _lcb_ints(got)
+    if len(rows) != len(numbers):
+        return False
+    limit = math.isqrt(max(numbers))
+    sieve = bytearray([1]) * (limit + 1)
+    for d in range(2, math.isqrt(limit) + 1):
+        if sieve[d]:
+            sieve[d * d::d] = bytes(len(range(d * d, limit + 1, d)))
+    primes = [d for d in range(2, limit + 1) if sieve[d]]
+    for n, (a, m) in zip(numbers, rows):
+        if not (1 <= a <= 10 ** 18 and 1 <= m <= 10 ** 18) or (pow(a, n, m) - 1) % m:
+            return False
+        left, factors = n, []
+        for d in primes:
+            if d * d > left:
+                break
+            if left % d == 0:
+                factors.append(d)
+                while left % d == 0:
+                    left //= d
+        # The order divides N. It is N when no N / (prime factor) has the property.
+        if any((pow(a, n // d, m) - 1) % m == 0 for d in factors + [left] * (left > 1)):
+            return False
+    return True
+
+
+LCB_RULES = {"abc315_e": _lcb_books, "abc324_f": _lcb_ratio, "abc396_e": _lcb_xor, "arc181_c": _lcb_grid,
+             "arc185_c": _lcb_triple, "arc190_a": _lcb_cover, "arc191_c": _lcb_order}
+
+
+def lcb_rule_accepts(rule, given, want, got):
+    """Is the output right by the statement? An output with another format is wrong."""
+    try:
+        return bool(rule(given, want, got))
+    except (ValueError, IndexError):
+        return False
 
 # Import prelude of the official LiveCodeBench runner
 # (lcb_runner/evaluation/testing_util.py, import_string). Solutions may rely on
@@ -705,8 +825,9 @@ def _run_lcb_functional_test(code, test_case, fn_name, starter_code):
     except Exception as e:
         return False, f'exec_error: {e}'
 
-def _run_lcb_stdin_test(code, test_case):
-    """Run a single stdin/stdout test."""
+def _run_lcb_stdin_test(code, test_case, rule=None):
+    """Run a single stdin/stdout test. The output is right when it is the expected text, or
+    when the rule of the problem (LCB_RULES) accepts it."""
     test_input = test_case.get('input', '')
     expected = (test_case.get('output') or '').strip()
     try:
@@ -715,7 +836,8 @@ def _run_lcb_stdin_test(code, test_case):
             return False, f'rc={proc.returncode}: {proc.stderr[:120]}'
         got_lines = [ln.rstrip() for ln in proc.stdout.strip().split('\n')]
         exp_lines = [ln.rstrip() for ln in expected.split('\n')]
-        return (got_lines == exp_lines), 'ok' if got_lines == exp_lines else 'mismatch'
+        ok = got_lines == exp_lines or bool(rule and lcb_rule_accepts(rule, test_input, expected, proc.stdout))
+        return ok, 'ok' if ok else 'mismatch'
     except subprocess.TimeoutExpired:
         return False, 'timeout'
     except SandboxUnavailable:
@@ -738,6 +860,7 @@ def grade_livecodebench(question, response_text):
     starter = question.get('starter_code', '')
 
     invalid = LCB_INVALID_TESTS.get(question['question_id'], ())
+    rule = LCB_RULES.get(question['question_id'])
     for idx, tc in enumerate(tests):
         if idx in invalid:
             continue
@@ -747,7 +870,7 @@ def grade_livecodebench(question, response_text):
                 return False, question['question_id'], 'no_fn_name'
             ok, reason = _run_lcb_functional_test(code, tc, fn_name, starter)
         else:
-            ok, reason = _run_lcb_stdin_test(code, tc)
+            ok, reason = _run_lcb_stdin_test(code, tc, rule)
         if not ok:
             return False, question['question_id'], f'fail_test{idx}:{reason}'
     return True, question['question_id'], 'pass'

@@ -212,6 +212,49 @@ def test_the_first_round_against_the_limits(tmp_path, capsys, right, seconds, co
     assert text in capsys.readouterr().out
 
 
+# The second decision, with the regraded answers
+
+@pytest.fixture
+def regraded(results):
+    """Round 1 of Flash-Next gets 6 more right answers, and no item is invalid."""
+    folder = results / "regraded"
+    folder.mkdir()
+    for name, right in (("flashnext-lcb-hard-r1", 86), ("flashnext-lcb-hard-r2", 94), ("qwen4-lcb-hard-r1", 50)):
+        old = 50 if name.startswith("qwen4") else 80
+        write(folder, f"{name}.jsonl", [{"lcb_question_id": q, "correct": i < right, "original_correct": i < old} for i, q in enumerate(HARD)])
+    (folder / "invalid-items.json").write_text(json.dumps({"lcb-hard": {"read": HARD[94:], "invalid": {}}}))
+    return folder
+
+
+def test_the_second_decision_uses_the_regraded_answers_and_keeps_the_first(results, regraded, capsys):
+    assert run(results) == 0
+    first = {name: (results / name).read_bytes() for name in ("decision.md", "decision.json")}
+    assert run(results, "--regraded", str(regraded)) == 0
+    assert first == {name: (results / name).read_bytes() for name in first}
+    decision, = json.loads((regraded / "decision.json").read_text())
+    assert decision["scores"] == {"flashnext": 0.86, "qwen4": 0.50} and decision["place"] == "standard"
+    assert decision["hours"]["flashnext"] == pytest.approx(100 * 200 / 3600)  # the times are those of the stored records
+    text = (regraded / "decision.md").read_text()
+    assert "after the results were known" in text
+    assert "86% and 94%, mean 90.0%" in text and "5.56 h and 5.56 h" in text
+
+
+def test_the_second_decision_needs_its_own_reading(results, regraded, capsys):
+    (regraded / "invalid-items.json").unlink()
+    assert run(results, "--regraded", str(regraded)) == 66 and not (regraded / "decision.md").exists()
+    assert run(results, "--to-read", "--regraded", str(regraded)) == 0
+    out = capsys.readouterr().out
+    assert HARD[94] in out and HARD[93] not in out and "tool-eval-bench" not in out
+
+
+@pytest.mark.parametrize("change", [lambda rows: rows[:-1], lambda rows: [{**rows[0], "original_correct": False}] + rows[1:]])
+def test_regraded_answers_of_another_run_give_no_decision(results, regraded, capsys, change):
+    path = regraded / "flashnext-lcb-hard-r1.jsonl"
+    write(regraded, path.name, change([json.loads(line) for line in path.read_text().splitlines()]))
+    assert run(results, "--regraded", str(regraded)) == 66
+    assert "not a regrade of" in capsys.readouterr().err
+
+
 # DeepSWE
 
 def test_the_deepswe_arms():
