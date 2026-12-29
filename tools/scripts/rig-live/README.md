@@ -22,7 +22,8 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **The contents** are at the left on a screen of 1,100 px or more. On a smaller one, the button "Contents" in the corner opens them. Each line
   has its value of now, such as "Question 61 of 100", and the part on the screen is marked. A click also opens a closed part.
 - **The order of the page:** what the model does now, the charts, the phases, the result, the questions, the measurements, the recordings, the
-  technical details and the other campaigns. The last three are closed until a click opens them. In a finished campaign, the result is the first part.
+  technical details and the other campaigns. The last three are closed until a click opens them. The order is the same in every campaign, also in a
+  finished one. There, the answer of `plain_result` is one sentence above the live part, and its bars are in "Result".
 - **"Result so far"** compares the models that answered the same questions, with a bar for each one, and says if the difference can come from
   chance. See [How the result is calculated](#how-the-result-is-calculated).
 - **"Technical Details"** has the computer, the engine and how it works, and a table with the weights of each model.
