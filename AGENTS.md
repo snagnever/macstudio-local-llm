@@ -31,8 +31,9 @@ destination asks for (for example, the published reports and the `reports/index.
   phase, or a cross-model study like `terminal-bench/` or `degeneration/`), not
   one script. Add `campaign.yaml` in the first commit of the directory. An idea
   without a directory goes in `bench/backlog.yaml`.
-- **A quality test of a new model or quant** uses the [standard benchmarks](docs/standard-benchmarks.md): which one to run,
-  the settings to keep, the baseline and the limits.
+- **A test of a model, a quant, an engine or a template** starts at [Tests of the rig](docs/rig-tests.md): which test to run for each
+  change, its time and its command. A quality test uses the [standard benchmarks](docs/standard-benchmarks.md): the settings to keep,
+  the baseline and the limits.
 - **A script that more than one campaign uses** → `tools/`. See
   [Campaigns are self-contained](#campaigns-are-self-contained). Look in [tools/README.md](tools/README.md) first: the script
   can exist. Add a new one to that page.
@@ -550,7 +551,7 @@ also has both sizes in its comparison table, not only in the full stack.
 - Before proposing a quality test, read the [benchmark atlas](tools/reports/atlas/rig.yaml): it has the state of each test that this
   repository uses, considers or rejected, and [`market.yaml`](tools/reports/atlas/market.yaml) has the public benchmarks with their
   known problems and published scores. When a campaign adopts, drops or rejects a test, update `rig.yaml` in the same change
-  ([how](reports/README.md#benchmark-atlas)).
+  ([how](reports/README.md#benchmark-atlas)), and [Tests of the rig](docs/rig-tests.md) when a test starts or stops to be in use.
 - Don't add a new top-level directory without a reason that none of the above
   cover.
 - **At the end of each change to the repository, look for the documents and instructions that it makes old or incomplete.** Update

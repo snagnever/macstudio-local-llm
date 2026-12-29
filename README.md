@@ -20,6 +20,7 @@ per-campaign **runs** they produce, the **dashboards** that visualise them, the
 │   ├── machine-configuration.md  Chip, RAM, OS
 │   ├── rig-operations.md         The panels, services and ports of the rig
 │   ├── official-drivers.md       The models that the rig uses
+│   ├── rig-tests.md              Which test to run on the rig, when and how
 │   ├── standard-benchmarks.md    The benchmarks that a new model runs, and how to compare
 │   ├── local-llm-reference.md    How to connect an app to them
 │   ├── testing-plan.md           Historical plan of the LM Studio campaigns
@@ -72,6 +73,7 @@ cd macstudio-local-llm
 | See the requests and the keys of the apps | the router panel ([README](tools/scripts/rig-router/README.md#web-panel)) |
 | Connect an app | [docs/local-llm-reference.md](docs/local-llm-reference.md) |
 | Know the services and ports, or what to do after a restart or a merge | [docs/rig-operations.md](docs/rig-operations.md) |
+| Choose a test for a new model, engine or template, and run it | [docs/rig-tests.md](docs/rig-tests.md) |
 | Find a helper script | [tools/README.md](tools/README.md) |
 
 The pages open only on a device of the tailnet.
