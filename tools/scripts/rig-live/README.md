@@ -11,21 +11,30 @@ opened there shows a warning and does not animate, but the browser still draws i
 
 ## What it shows
 
-- **Now:** the page opens the campaign that runs. Between two steps, the line below the title names the next step.
+- **Now:** the page opens the campaign that runs. Between two steps, the lines below the title name the next step.
 - **For a person who got a link,** the top of the page says what it is. The title is the question of the campaign in plain words. The
   line below it says the state (it runs, it waits for its next test, or it is finished) and what the campaign does. The button **"?"**
   opens a help with the words of the page. A word with a dotted line, such as LiveCodeBench, explains itself with a click. The words of the
   campaign come from its `campaign.yaml`. See [The words of a campaign](#the-words-of-a-campaign).
+- **The title of the test and the two lines below it** say what the model does now, the phase, and the time and the answers so far. They have a reserved
+  height, so the page below does not move when their words change. Between two requests, the title keeps the model: "... has no large request now".
 - **The band at the top** says "Live" or "Recording of <date>", the short name of the campaign, and the phase of now with a small part for
   each phase. A click on the phase goes to the list of the phases. The band is blue when the campaign runs, dark for a recording and plain when
-  nothing runs or the data stops. It goes away with the scroll. "Go to live" shows only in a recording or on another campaign.
+  nothing runs or the data stops. It goes away with the scroll. "Go to live" shows only in a recording or on another campaign. When nothing runs,
+  "All Benchmark Campaigns" is there and opens the list.
+- **Above the question** the page says "Current Campaign", or "Finished Campaign" after its end.
 - **The contents** are at the left on a screen of 1,100 px or more. On a smaller one, the button "Contents" in the corner opens them. Each line
   has its value of now, such as "Question 61 of 100", and the part on the screen is marked. A click also opens a closed part.
-- **The order of the page:** what the model does now, the charts, the phases, the result, the questions, the measurements, the recordings, the
-  technical details and the other campaigns. The last three are closed until a click opens them. The order is the same in every campaign, also in a
-  finished one. There, the answer of `plain_result` is one sentence above the live part, and its bars are in "Result".
+- **The order of the page:** the phases, what the model does now, the charts, the result, the tokens, the questions, the measurements, the recordings, the
+  technical details and the other campaigns. The last three are closed until a click opens them. On a screen of less than 1,100 px, the phases come after
+  the charts, because the band already has the phase of now. When the campaign ends, the result comes right after the phases, and both are before the last
+  test on each screen. A recording keeps the order of a live test. `arrange()` in `index.html` has these rules.
 - **"Result so far"** compares the models that answered the same questions, with a bar for each one, and says if the difference can come from
-  chance. See [How the result is calculated](#how-the-result-is-calculated).
+  chance. That is a label: dark for "Likely a real difference", gray for the others. When the campaign ends, the title is "Final Result" on a
+  green strip, and the conclusion in words is above the bars. The conclusion is the answer of `plain_result`. A campaign with no `plain_result` gets a sentence
+  for each test, with the likely real differences first. See [How the result is calculated](#how-the-result-is-calculated).
+- **"Tokens and Average Speed"** has a line for each model in each quality test: the tokens for each question, with the part of the thinking and the part
+  of the answer, the average speed, the time and the totals. See [How the tokens and the speed are calculated](#how-the-tokens-and-the-speed-are-calculated).
 - **"Technical Details"** has the computer, the engine and how it works, and a table with the weights of each model.
   See [Where the technical details come from](#where-the-technical-details-come-from).
 - **"Other Benchmark Campaigns"** has the 5 latest campaigns that finished. A campaign with recordings opens here, and another one opens in the
@@ -34,7 +43,10 @@ opened there shows a warning and does not animate, but the browser still draws i
   for their next test. "Next" has the campaigns that did not start: the number is the order of the list `next` in
   [`bench/backlog.yaml`](../../../bench/backlog.yaml), and a campaign with a gray circle is not in that list. "Finished" has all the finished ones.
   "Watch 3 recordings" marks a campaign that has recordings, and a click opens it. When there is only one recording, the click plays it.
-- **The colors:** steel blue is the live step and a right answer. Graphite (almost white in the dark theme) is a wrong answer in the bar of a phase.
+- **The colors of the models** in "Result" and in "Tokens and Average Speed" are blue, pink, olive, violet and ochre, in the order of the queue. A model
+  has the same color in the whole page, and its name is always beside it. After the fifth model, the bars are gray. When the sides of a `plain_result`
+  are not models, such as two versions of an engine, they have these colors in their own order.
+- **The other colors:** steel blue is the live step and a right answer. Graphite (almost white in the dark theme) is a wrong answer in the bar of a phase.
   Green is a phase that ended with no error. Red is a phase or a step that failed, and a wrong answer in the list of the questions. The three
   stages of a request have their own mark and color:
 
@@ -87,6 +99,9 @@ opened there shows a warning and does not animate, but the browser still draws i
   there. At the end of the last one, "Play" starts the phase again. "Back" of the browser leaves the phase.
 - **"Recordings of this Campaign"** is a list of links with the model, the test, the date and the time, the newest first. In a recording, it also
   has the way back to the live step. The page leaves out the words that only the people of the campaign know: "(slot 1/c)" and "the other arm".
+- **A recording that opens** says "Opening the recording", with its phase and its time. The campaign stays on the page, the parts of the step are
+  empty, and the player waits. When the rig does not answer, the page says it and has "Try again". The next recording of a phase opens 15 s before
+  the end of the one that plays, so the phase goes on with no wait.
 - **Recording:** it plays at 10, 30 or 120 times the real speed. During a recording, the page asks for the state of the campaign each
   15 s, so the phases show when the live step ends or another one starts.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
@@ -173,8 +188,26 @@ The service finds the steps of two models that answered the same questions of th
   "Not enough data" is fewer than 6 questions that only one side gets right, and "No difference beyond chance" is the rest.
 - With two rounds or more, each round has its own p. The page says "The rounds do not agree" when their words are different.
 - A round that only one model did shows how much a result changes by chance. A step that stopped, or a short trial, is not a round.
+- The name of a model and its quantization come from its official slot. A model that is not in a slot has the title of its step, with no quantization.
 - The thinking effort comes from the records, or from the official slot when they do not state it.
 - Speed tests, and two versions of one engine, are not compared by the page. Write a `plain_result` for them when the campaign ends.
+
+### How the tokens and the speed are calculated
+
+The numbers come from the records of the quality tests: `completion_tokens`, `reasoning_tokens`, `prompt_tokens` and `elapsed_s`. The groups of steps are
+the ones of the result, so a short trial does not count. A model that did a test alone has its line too.
+
+- **The averages** count only the questions that every model of the test answered. A question that a model did in two rounds counts once, with its mean. A
+  request that failed does not count.
+- **The totals** count every answer of these steps, so a model with two rounds has a larger total. The number of answers is below it. The tokens read count
+  each request, also the part that came from the cache.
+- **The average speed** is the tokens written divided by `elapsed_s`, the time of the whole answer with the reading of the prompt. It is lower than the chart
+  "Writing speed". The two numbers below it hold 90% of the answers, and they need 20 answers.
+- **The comparison** below the lines has the ratio of the tokens and of the time, with the 95% interval of `ratio_paired` in
+  [`tools/bench/stats.py`](../../bench/stats.py). It needs 6 questions.
+- **What the records do not have:** `tool_eval.py` and DeepSWE do not separate the thinking, so their bar is gray. The time of a DeepSWE task also has the
+  commands that the agent ran, so the page gives the time and no speed.
+- A speed probe has no questions. Its numbers are in "Measured in this step" and in the `plain_result`.
 
 ### Where the technical details come from
 
@@ -190,6 +223,19 @@ has the path of the worktree, and each start of a queue writes it. When two work
 
 When the worktree is gone, the page reads the copy in `~/.local/share/rig-recordings/<campaign>/`
 ([what it has](../../bench/README.md#the-recordings)). With neither, it does not show the campaign. A copy never counts as a campaign that runs.
+
+### The recordings that were read before
+
+The files of a step of 8 hours have 120 MB, and the service needs about 5 s on the rig to read them. It does this one time: then the data of the
+recording is in `~/.cache/rig-live/`, about 140 KB for such a step. Only the user of the rig can read this folder, and you can delete it: the
+service makes each file again.
+
+- A file is used only when the size and the time of each file of the step, the start and the end of the step, and `reader.py` are the same as at
+  the reading. A copy of the campaign has the same sizes and times, so its recordings do not need another reading.
+- The names, the state and the results of the campaign are not in it. They are read each time.
+- The file of the live text is not read for a recording, because a recording does not show it. It was half of the time.
+- The service reads one recording at a time. A recording waits 30 s for the ones before it, and then the page says that the rig is busy. When the
+  browser leaves, its reading ends. A stored recording does not wait.
 
 ### Where the other campaigns come from
 
@@ -324,7 +370,7 @@ above. A test compares it.
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
 | `/api/steps` | the campaigns, and their steps that have data |
 | `/api/state?campaign=<id>` | `{now, campaigns, campaign}`: the state of the campaign now, for a page that shows a recording |
-| `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step |
+| `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step. 503: other recordings are being read |
 | `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error}`: the texts of one question of a quality test. The page asks for them when a person opens the question |
 
 On port 4004, a request without a good key gets 403. `/?key=<key>` with a good key gives the cookie `rig_live` and goes to `/`.
@@ -336,6 +382,8 @@ snapshot  = {now, local, campaigns, next, campaign, situation, step}
 campaigns = [{id, title, name, live, running, updated}]   the newest first. name: the short one, or null
 next      = null | [{id, title, name, place, waiting_for, after: [names], next_step}]   null: the list was never read
 campaign  = {id, title, name, live, running, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
+usage     = [{test, unit: "question"|"task", common, all, models: [{model, step, answers, total_written, total_read, written, thinking, time_s, tps, tps_range,
+             ratios?: {written, time_s: null | {ratio, low, high, reads}}}]}]   in campaign. common: the questions that every model answered
 answers   = null | {right, wrong, none, open, of}          the records of the step: `none` has no answer, `open` has no grade, `of` is the number of questions
 situation = {key, title, detail, since, until}
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,

@@ -1,0 +1,4 @@
+# The first start of Muse Glimmer on the rig. Then run decide.py smoke before the next queue.
+#: smoke | First start, 32K
+#: smoke glimmer | Muse Glimmer 1.5 base INT4-Q4_K
+smoke glimmer bash scripts/run-arm.sh glimmer speed 32768 0

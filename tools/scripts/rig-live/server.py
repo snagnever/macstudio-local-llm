@@ -20,7 +20,8 @@ GET /api/replay?campaign=ID&step=ID       one step in the format of a snapshot
 GET /api/question?campaign=ID&step=ID&question=N   the texts of one question of a quality test and of its answer
 GET /health                               ok
 
-It only reads. It sends no request to the model server, and with no browser it reads no file and does not use
+It reads the files of the campaigns, and writes only what it read from the recordings, in ~/.cache/rig-live.
+It sends no request to the model server, and with no browser it reads no file and does not use
 the network. The formats are in README.md.
 Exit 64: usage; 69: the port is in use.
 """
@@ -41,9 +42,10 @@ import socket
 import sys
 import threading
 import time
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Iterator, Optional
 from urllib.parse import parse_qs, urlsplit
 
 import reader
@@ -60,6 +62,11 @@ BROWSERS = 16
 VISITORS = 8     # of the 16, so the owner always has a place
 COOKIE = "rig_live"
 QUEUE = 50     # events that wait for one browser
+TURN_S = 30.0  # how long a recording waits for the ones before it
+
+
+class Busy(Exception):
+    """Too many recordings wait to be read."""
 
 
 def log(text: str) -> None:
@@ -271,15 +278,32 @@ class Handler(BaseHTTPRequestHandler):
         self.answer(200, json.dumps(data), "application/json")
 
     def replay(self, query: dict) -> None:
-        if not self.server.replaying.acquire(timeout=10):
-            return self.answer(503, "another replay is being read\n")
         try:
-            data = reader.replay(query.get("campaign"), query.get("step"))
-        finally:
-            self.server.replaying.release()
+            data = reader.replay(query.get("campaign"), query.get("step"), self.reading)
+        except reader.Left:
+            return
+        except Busy:
+            return self.answer(503, "another recording is being read\n", **{"Retry-After": "10"})
         if data is None:
             return self.answer(404, "no such step\n")
         self.answer(200, json.dumps({**data, "local": self.is_local()}), "application/json")
+
+    @contextmanager
+    def reading(self) -> Iterator[Callable[[], None]]:
+        """The files of one recording at a time: it takes some seconds of one core. A browser that left gives its turn to the next one."""
+        until = time.monotonic() + TURN_S
+        while not self.server.replaying.acquire(timeout=0.1):
+            self.stay()
+            if time.monotonic() > until:
+                raise Busy
+        try:
+            yield self.stay
+        finally:
+            self.server.replaying.release()
+
+    def stay(self) -> None:
+        if self.gone():
+            raise reader.Left
 
     def events(self, query: dict) -> None:
         campaign = query.get("campaign")
@@ -305,7 +329,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def gone(self) -> bool:
         ready, _, _ = select.select([self.connection], [], [], 0)
-        return bool(ready) and not self.connection.recv(1, socket.MSG_PEEK)
+        try:
+            return bool(ready) and not self.connection.recv(1, socket.MSG_PEEK)
+        except ConnectionError:
+            return True
 
 
 class Web(ThreadingHTTPServer):

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn the files of a campaign into the data of the live page. Python 3.9 (the rig's) and no dependency.
 
-It reads files only, and it sends no request to the engine. The run index (tools/bench/state.py) says which files. A result has no
+It sends no request to the engine, and writes only what it read from the recordings (kept()). The run index (tools/bench/state.py) says which files. A result has no
 command, no log line and no absolute path. It has the text of a prompt or an answer only for a quality test: question() and Talk.
 
 Every time is in epoch seconds. README.md has the format of the data.
@@ -9,15 +9,21 @@ Every time is in epoch seconds. README.md has the format of the data.
 from __future__ import annotations
 
 import bisect
+import gzip
+import hashlib
 import json
 import math
 import os
 import re
 import sys
+import threading
 import time
+import zlib
+from contextlib import nullcontext
 from pathlib import Path
-from statistics import median
-from typing import Callable, Optional
+from functools import lru_cache
+from statistics import mean, median
+from typing import Callable, ContextManager, Optional
 
 from catalog import CLOSED, WAITS, Catalog
 
@@ -27,7 +33,7 @@ except ImportError:
     sys.path.append(str(Path(__file__).resolve().parents[2] / "bench"))
     import state
 from queue_file import BadQueue, Queue, read_queue  # noqa: E402
-from stats import mcnemar, word  # noqa: E402
+from stats import mcnemar, ratio_paired, word  # noqa: E402
 
 LANES = 4
 LANE_MIN, LANE_ANSWER = 2000, 200  # tokens of the prompt, or of the answer. A smaller request is only counted
@@ -60,11 +66,15 @@ def inside(campaign: Path, relative: object) -> Optional[Path]:
         return None
 
 
+class Left(Exception):
+    """Nobody waits for the data any more. It is no OSError: Tail reads on after one."""
+
+
 class Tail:
     """The new lines of a JSONL file. `keep` makes each row small before the next one is read: a status page has 20 KB."""
 
     def __init__(self, path: Path, keep: Callable[[dict], object] = lambda row: row):
-        self.path, self.keep, self.inode, self.offset, self.first = path, keep, None, 0, b""
+        self.path, self.keep, self.inode, self.offset, self.first, self.failed = path, keep, None, 0, b"", False
 
     def read(self) -> tuple[bool, list]:
         """(the file started again, the new rows). A line with no end waits for the next call."""
@@ -92,7 +102,8 @@ class Tail:
                 if len(self.first) < 256:
                     f.seek(0)
                     self.first = f.read(min(self.offset, 256))
-        except OSError:
+        except OSError as error:
+            self.failed = not isinstance(error, FileNotFoundError)
             return False, []
         return again, rows
 
@@ -602,7 +613,7 @@ def campaign_of(document: dict, live: bool, folder: Path) -> dict:
 
     phases, steps = planned(document, folder) if open_now(folder, live) else ([], [])
     return {**{k: v for k, v in entry(document, live, folder).items() if k != "updated"}, "current": document.get("current"),
-            "result": catalog.result(document.get("campaign")), "comparisons": comparisons(folder, document),
+            "result": catalog.result(document.get("campaign")), "comparisons": comparisons(folder, document), "usage": usage(folder, document),
             "technical": catalog.stack(document.get("campaign"), list(dict.fromkeys(
                 model_of(s["model_id"]) for s in document["steps"] if s.get("model_id")))),
             "phases": [{"id": p.get("id"), "title": p.get("title") or p.get("id")} for p in document["phases"]] + phases,
@@ -647,7 +658,7 @@ def short(row: dict) -> dict:
     return {"question": row["question"], "name": name, "detail": detail}
 
 
-_answers: dict[tuple, tuple] = {}  # step -> (the state of its file, the count, the grades, the thinking effort)
+_answers: dict[tuple, tuple] = {}  # step -> (the state of its file, and what graded() gives)
 
 
 def answers_of(folder: Path, step: dict) -> Optional[dict]:
@@ -659,10 +670,11 @@ def answers_of(folder: Path, step: dict) -> Optional[dict]:
     return graded(folder, step)[0]
 
 
-def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str]]:
-    """(the count of answers_of, {(test, question): right} of a quality test, the thinking effort that its records state)."""
+def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str], dict]:
+    """(the count of answers_of, {(test, question): right} of a quality test, the thinking effort that its records state,
+    the tokens and the times of used_by)."""
     if not number(step.get("started")):
-        return None, {}, None
+        return None, {}, None, {}
     key = (folder, step["id"], step["started"], step.get("ended"))
     if key in _answers and step.get("ended"):
         return _answers[key][1:]
@@ -678,7 +690,7 @@ def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str
         rows = [row for row in rows if "answers" in paths or (number(row.get("wall_end")) or math.inf) >= step["started"] - 1]
         found, efforts = [r for r in map(record_of, rows) if r], {name_of(row.get("reasoning_effort")) for row in rows} - {None}
         _answers[key] = (mark, count_of(found, len(questions_of(paths.get("questions")))), grades_of(found),
-                         " and ".join(sorted(efforts)) or None)
+                         " and ".join(sorted(efforts)) or None, used_by(rows))
     return _answers[key][1:]
 
 
@@ -691,31 +703,121 @@ def grades_of(records: list[dict]) -> dict:
     return grades
 
 
+def used_by(rows: list[dict]) -> dict:
+    """{(test, question): the tokens and the times of its answer}, or None in place of them when the request failed."""
+    used = {}
+    for row in rows:
+        r = record_of(row)
+        if r is None or r["kind"] not in ("question", "case"):
+            continue
+        start, end = number(row.get("wall_start")), number(row.get("wall_end"))
+        whole = r["time_s"] if r["time_s"] is not None else end - start if None not in (start, end) else None
+        # Only `elapsed_s` is the time of the model. The time of a DeepSWE task also has the commands that the agent ran.
+        used[r["test"], r["question" if r["kind"] == "question" else "case"]] = None if r["failed"] or r["output"] is None else {
+            "written": r["output"], "read": r["prompt"], "thinking": r.get("thinking"), "time_s": whole, "model_s": r["time_s"] or None}
+    return used
+
+
+def same_questions(ran: list[tuple[dict, dict]], current: Optional[str]) -> list[list[tuple[dict, dict]]]:
+    """The steps of one test in groups, one for each set of questions. `ran` has the steps with a dict of their questions."""
+    groups: list[list[tuple[dict, dict]]] = []
+    for step, asked in sorted(ran, key=lambda one: -len(one[1])):
+        # A step that runs has a part of the questions. A short trial has a part too, but it ended: it is not a round.
+        group = next((g for g in groups if asked.keys() <= g[0][1].keys()), None)
+        if group is None:
+            groups.append([(step, asked)])
+        elif len(asked) == len(group[0][1]) or step["id"] == current:
+            group.append((step, asked))
+    return groups
+
+
+def by_model(group: list[tuple[dict, dict]], document: dict) -> dict[str, list[tuple[dict, dict]]]:
+    """The steps of a group for each model, in the order of the queue."""
+    order, sides = [s["id"] for s in document["steps"]], {}
+    for step, asked in sorted(group, key=lambda one: order.index(one[0]["id"])):
+        sides.setdefault(model_of(step.get("model_id")) or step["id"], []).append((step, asked))
+    return sides
+
+
+def by_test(folder: Path, document: dict, part: int) -> dict[str, list[tuple[dict, dict]]]:
+    """{test: its steps, each one with its questions}. `part` is the place of the questions in the answer of graded()."""
+    tests: dict[str, list[tuple[dict, dict]]] = {}
+    for step in document["steps"]:
+        asked = graded(folder, step)[part]
+        for name in dict.fromkeys(test for test, _ in asked):
+            tests.setdefault(name, []).append((step, {q: value for q, value in asked.items() if q[0] == name}))
+    return tests
+
+
+def usage(folder: Path, document: dict) -> list[dict]:
+    """The tokens, the times and the speed of each model in each test.
+
+    The averages count only the questions that every model answered, and a question that a model answered in two rounds counts
+    once, with its mean: the models then have the same work. The totals count every answer of these steps."""
+    out = []
+    for test, ran in by_test(folder, document, 3).items():
+        for group in same_questions(ran, document.get("current")):
+            sides = {}
+            for model, steps in by_model(group, document).items():
+                answers: dict = {}
+                for _, asked in steps:
+                    for q, one in asked.items():
+                        if one:
+                            answers.setdefault(q, []).append(one)
+                if answers:
+                    sides[model] = steps, answers
+            if not sides:
+                continue
+            common = set.intersection(*(set(answers) for _, answers in sides.values()))
+            models = [spent(model, steps, answers, common) for model, (steps, answers) in sides.items()]
+            each = [{key: tuple(mean(one[key] for one in answers[q]) for q in sorted(common, key=str)) if common and side[key] is not None else None
+                     for key in ("written", "time_s")} for side, (_, answers) in zip(models, sides.values())]
+            for side, mine in zip(models[1:], each[1:]):
+                side["ratios"] = {key: ratio(each[0][key], mine[key]) for key in mine}
+            out.append({"test": test, "unit": "task" if isinstance(next(iter(group[0][1]))[1], str) else "question",
+                        "common": len(common), "all": all(len(answers) == len(common) for _, answers in sides.values()), "models": models})
+    return out
+
+
+def spent(model: str, steps: list, answers: dict, common: set) -> dict:
+    """The numbers of one model in one test. A number is None when an answer does not have it."""
+    every = [one for ones in answers.values() for one in ones]
+
+    def average(key: str) -> Optional[float]:
+        values = [[one[key] for one in answers[q]] for q in common]
+        return mean(map(mean, values)) if values and all(None not in v for v in values) else None
+
+    here = [one for q in common for one in answers[q]]
+    timed = bool(here) and all(one["model_s"] for one in here)
+    speeds = sorted(one["written"] / one["model_s"] for one in here) if timed else []
+    return {"model": model, "step": steps[0][0]["id"], "answers": len(every), "total_written": sum(one["written"] for one in every),
+            "total_read": None if any(one["read"] is None for one in every) else sum(one["read"] for one in every),
+            "written": average("written"), "thinking": average("thinking"), "time_s": average("time_s"),
+            "tps": sum(one["written"] for one in here) / sum(one["model_s"] for one in here) if timed else None,
+            # the speeds of 90% of the answers, without the slowest and the fastest 5%
+            "tps_range": [speeds[int(0.05 * len(speeds))], speeds[math.ceil(0.95 * len(speeds)) - 1]] if len(speeds) >= 20 else None}
+
+
+@lru_cache(maxsize=256)
+def ratio(base: Optional[tuple], other: Optional[tuple]) -> Optional[dict]:
+    """How many times the total of `base` the other side has, with its 95% interval. Fewer than 6 questions give no interval."""
+    if not base or not other or not sum(base):
+        return None
+    if len(base) < 6:
+        return {"ratio": sum(other) / sum(base), "low": None, "high": None, "reads": word()}
+    found = ratio_paired(list(base), list(other), draws=2000)
+    return {**dict(zip(("ratio", "low", "high"), found)), "reads": word(interval=found)}
+
+
 def comparisons(folder: Path, document: dict) -> list[dict]:
     """The models of the campaign that did the same questions, two at a time: the first model of a test against each other one.
 
     A round is one step of each side, in the order of the queue, and it counts only the questions that both answered. The two
     sides of a round are paired, so its p is of the exact McNemar test. `more` has the rounds that only one side did."""
-    tests: dict[str, list[tuple[dict, dict]]] = {}
-    for step in document["steps"]:
-        grades = graded(folder, step)[1]
-        for name in dict.fromkeys(test for test, _ in grades):
-            tests.setdefault(name, []).append((step, {q: right for q, right in grades.items() if q[0] == name}))
     out = []
-    for name, ran in tests.items():
-        groups: list[list[tuple[dict, dict]]] = []  # one list for each set of questions
-        for step, grades in sorted(ran, key=lambda one: -len(one[1])):
-            # A step that runs has a part of the questions. A short trial has a part too, but it ended: it is not a round.
-            group = next((g for g in groups if grades.keys() <= g[0][1].keys()), None)
-            if group is None:
-                groups.append([(step, grades)])
-            elif len(grades) == len(group[0][1]) or step["id"] == document.get("current"):
-                group.append((step, grades))
-        order = [s["id"] for s in document["steps"]]
-        for group in groups:
-            sides: dict[str, list[tuple[dict, dict]]] = {}
-            for step, grades in sorted(group, key=lambda one: order.index(one[0]["id"])):
-                sides.setdefault(model_of(step.get("model_id")) or step["id"], []).append((step, grades))
+    for name, ran in by_test(folder, document, 1).items():
+        for group in same_questions(ran, document.get("current")):
+            sides = by_model(group, document)
             (base, ours), *others = sides.items()
             for other, theirs in others:
                 one = compared(name, (base, ours), (other, theirs), len(group[0][1]))
@@ -758,13 +860,19 @@ def count_of(records: list[dict], questions: int) -> Optional[dict]:
 class Step:
     """The files of one step, read from their start."""
 
-    def __init__(self, campaign: Path, step: dict):
+    def __init__(self, campaign: Path, step: dict, look: Callable[[], object] = lambda: None):
+        """`look` is called at each row. It raises Left when nobody waits for the step any more."""
         self.key, paths = self.key_of(campaign, step), files_of(campaign, step)
+        if step.get("ended"):
+            paths.pop("text", None)  # the live text is only of the question of now, and its file is half of the work
         self.answers = "answers" in paths
         self.questions = [short(row) for row in questions_of(paths.pop("questions", None))]
         if self.answers:
             paths["records"] = paths.pop("answers")
-        self.tails = {name: Tail(path, sample_of if name == "engine_status" else dict) for name, path in paths.items()}
+
+        def looking(keep: Callable[[dict], object]) -> Callable[[dict], object]:
+            return lambda row: (look(), keep(row))[1]
+        self.tails = {name: Tail(path, looking(sample_of if name == "engine_status" else dict)) for name, path in paths.items()}
         self.engine, self.memory, self.records = Engine(), [], []
         self.other, self.finished = 0, False
         self.talk = Talk()
@@ -830,9 +938,10 @@ class Step:
         return True
 
     def fields(self, document: dict, step: dict) -> dict:
-        return {"id": step["id"], "title": step.get("title") or step["id"], "model_id": model_of(step.get("model_id")),
-                "started": step.get("started"), "ended": step.get("ended"), "estimate_s": estimate(document, step),
-                "interval_s": self.engine.interval_s, "engine": self.engine.live, "more_requests": self.engine.more_requests,
+        return {**named(document, step), **self.found(step)}
+
+    def found(self, step: dict) -> dict:
+        return {"interval_s": self.engine.interval_s, "engine": self.engine.live, "more_requests": self.engine.more_requests,
                 "short_requests": self.engine.short_requests, "other_records": self.other,
                 "questions": self.questions, "live": None if step.get("ended") else self.talk.live}
 
@@ -840,10 +949,16 @@ class Step:
         return {"speed": self.engine.speed, "memory": self.memory, "records": self.records}
 
 
-def opened(folder: Path, step: dict) -> Step:
+def named(document: dict, step: dict) -> dict:
+    """What the index says about a step."""
+    return {"id": step["id"], "title": step.get("title") or step["id"], "model_id": model_of(step.get("model_id")),
+            "started": step.get("started"), "ended": step.get("ended"), "estimate_s": estimate(document, step)}
+
+
+def opened(folder: Path, step: dict, look: Callable[[], object] = lambda: None) -> Step:
     """A Step with everything that its files have now."""
     for _ in range(3):
-        one = Step(folder, step)
+        one = Step(folder, step, look)
         if one.read(step):
             break
     return one
@@ -970,17 +1085,82 @@ def campaign_state(campaign: Optional[str]) -> Optional[dict]:
             "campaign": campaign_of(document, registry.live(document), folder)}
 
 
-def replay(campaign: Optional[str], step_id: Optional[str]) -> Optional[dict]:
-    """A step in the format of a snapshot, or None when the index does not have it."""
+VERSION = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()  # another reader can find other things in the same files
+
+
+def kept() -> Path:
+    """The folder of the recordings that were read before. It can be deleted: the service makes each file again."""
+    moved = os.environ.get("BENCH_REGISTRY")
+    return Path(moved).with_name("rig-live-cache") if moved else Path.home() / ".cache/rig-live"
+
+
+def mark_of(folder: Path, step: dict) -> list:
+    """It changes when the data of a recording can change. It has no path: a copy of the campaign keeps the size and the time of each file."""
+    files = {}
+    for name, path in files_of(folder, step).items():
+        try:
+            info = path.stat()
+        except OSError:
+            continue
+        files[name] = [info.st_size, info.st_mtime_ns]
+    return [VERSION, step.get("started"), step["ended"], files]
+
+
+def stored(path: Path, mark: list) -> Optional[dict]:
+    try:
+        found = json.loads(gzip.decompress(path.read_bytes()))
+        return found["data"] if found["mark"] == mark else None
+    except (OSError, EOFError, ValueError, KeyError, TypeError, zlib.error):
+        return None
+
+
+def store(path: Path, mark: list, data: dict) -> None:
+    """A recording that cannot be stored is read again the next time."""
+    new = path.with_suffix(f".{os.getpid()}-{threading.get_ident()}")
+    try:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with open(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
+            f.write(gzip.compress(json.dumps({"mark": mark, "data": data}).encode(), 6))
+        os.replace(new, path)
+    except OSError:
+        pass
+
+
+def recording(document: dict, folder: Path, step: dict, reading: Callable[[], ContextManager]) -> dict:
+    """What the files of a step have. A step that ended is read one time, and then its data is in kept()."""
+    def read(look: Callable[[], object]) -> tuple[dict, bool]:
+        one = opened(folder, step, look)
+        return {**one.found(step), **one.lists(), "requests": one.engine.requests}, not any(tail.failed for tail in one.tails.values())
+
+    if not step.get("ended"):
+        with reading() as look:
+            return read(look)[0]
+    path = kept() / f"{hashlib.sha256(json.dumps([document.get('campaign'), step['id']]).encode()).hexdigest()[:32]}.json.gz"
+    mark = mark_of(folder, step)  # before the reading, so a file that changes during it is read again
+    data = stored(path, mark)
+    if data is None:
+        with reading() as look:
+            data = stored(path, mark)  # another page can have asked for the same recording
+            if data is None:
+                data, whole = read(look)
+                if whole:
+                    store(path, mark, data)
+    return data
+
+
+def replay(campaign: Optional[str], step_id: Optional[str],
+           reading: Callable[[], ContextManager] = lambda: nullcontext(lambda: None)) -> Optional[dict]:
+    """A step in the format of a snapshot, or None when the index does not have it. `reading` is open while the files are read, and
+    gives the `look` of Step."""
     registry = Registry()
     found = registry.load()
     for folder, document in found:
         step = next((s for s in document["steps"] if s["id"] == step_id), None)
         if document.get("campaign") != campaign or step is None:
             continue
-        one = opened(folder, step)
+        data = recording(document, folder, step, reading)
         return {"now": time.time(), "campaigns": [entry(d, registry.live(d), f) for f, d in found],
                 "finished": catalog.finished(),
                 "campaign": campaign_of(document, registry.live(document), folder), "situation": None,
-                "step": {**one.fields(document, step), **one.lists(), "requests": one.engine.requests}}
+                "step": {**named(document, step), **data}}
     return None

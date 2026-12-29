@@ -226,6 +226,61 @@ def test_steps_and_replay(port, campaign):
         assert ask(port, f"/api/replay{query}")[0].status == 404
 
 
+def a_recording(campaign):
+    campaign.real()
+    campaign.state.end_step("b1", 0)
+
+
+def test_a_browser_that_left_gets_no_reading(port, httpd, campaign, monkeypatch):
+    a_recording(campaign)
+    read, real = [], reader.opened
+    monkeypatch.setattr(reader, "opened", lambda *a: read.append(1) or real(*a))
+    with httpd.replaying:  # another recording is being read
+        with socket.create_connection(("127.0.0.1", port)) as left:
+            left.sendall(b"GET /api/replay?campaign=alpha&step=b1 HTTP/1.1\r\nHost: localhost\r\n\r\n")
+            time.sleep(0.2)
+        time.sleep(0.5)
+    time.sleep(0.2)
+    assert not read
+    assert ask(port, "/api/replay?campaign=alpha&step=b1")[0].status == 200 and read
+
+
+def test_a_browser_that_leaves_ends_its_reading(port, httpd, campaign, monkeypatch):
+    a_recording(campaign)
+    started, ended = threading.Event(), threading.Event()
+
+    def long(folder, step, look):
+        started.set()
+        try:
+            for _ in range(500):
+                look()
+                time.sleep(0.01)
+        finally:
+            ended.set()
+        pytest.fail("it read on")
+    monkeypatch.setattr(reader, "opened", long)
+    with socket.create_connection(("127.0.0.1", port)) as left:
+        left.sendall(b"GET /api/replay?campaign=alpha&step=b1 HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        assert started.wait(2) and not ended.is_set()
+    assert ended.wait(1) and httpd.replaying.acquire(timeout=1)
+    httpd.replaying.release()
+
+
+def test_a_stored_recording_does_not_wait_for_another_one(port, httpd, campaign):
+    a_recording(campaign)
+    ask(port, "/api/replay?campaign=alpha&step=b1")
+    with httpd.replaying:
+        assert ask(port, "/api/replay?campaign=alpha&step=b1")[0].status == 200
+
+
+def test_a_recording_that_waits_too_long(port, httpd, campaign, monkeypatch):
+    monkeypatch.setattr(server, "TURN_S", 0.3)
+    a_recording(campaign)
+    with httpd.replaying:
+        assert ask(port, "/api/replay?campaign=alpha&step=b1")[0].status == 503
+    assert ask(port, "/api/replay?campaign=alpha&step=b1")[0].status == 200
+
+
 def test_the_state_of_a_campaign(port, campaign):
     response, body = ask(port, "/api/state?campaign=alpha")
     assert response.status == 200 and response.getheader("Content-Type") == "application/json"

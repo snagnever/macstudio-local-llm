@@ -14,7 +14,7 @@ tokens_in: 73245808
 plain_question: Which tests can tell two AI models apart?
 about: Two AI models do the same tests, and we look for the tests that show a clear difference, repeat well and fit in one night.
 question: Which of tool-eval-bench and 100 hard LiveCodeBench v6 problems separate the Flash-Next driver (Swift 1.5) from Qwen4-35B-A3B, repeat with low noise and fit in one night, so that they can replace the saturated 264-question battery? Do 3 DeepSWE v1.1 tasks run on the rig, and how long does each one take?
-verdict: 'LiveCodeBench v6 hard (100 problems) is the standard benchmark: Flash-Next Swift 1.5 gets 87 and 91 of 99, and Qwen4-35B-A3B base Q8 gets 66 of 99 (p = 0.0002), with the corrected grader and a decision made after the results. tool-eval-bench is a regression test, because it does not separate the two. The pilot of 3 DeepSWE tasks works on the rig at 38 min per task and gives no verdict.'
+verdict: 'LiveCodeBench v6 hard (the list lcb-hard-100) is the standard benchmark: Flash-Next Swift 1.5 gets 88 and 92 of 100, and Qwen4-35B-A3B base Q8 gets 67 of 100 (p = 0.0002), with the corrected grader, one problem replaced and a decision made after the results. tool-eval-bench is a regression test, because it does not separate the two, and the user chose it as the standard test of tool calls. The pilot of 3 DeepSWE tasks works on the rig at 38 min per task and gives no verdict.'
 waiting_for: []
 next_step: null
 models: [qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b]
