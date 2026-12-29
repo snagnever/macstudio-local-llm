@@ -193,3 +193,24 @@ ideas:
   - https://github.com/guregodevo/memdoor/pull/380
   - https://arxiv.org/pdf/2609.17394
   notes: 'docs/standard-benchmarks.md has the present definition, of 2026-12-29: 25 problems, and the two models compare on lcb-hard-125. The rest of this note is older and says 24 and 40. Start it only when a candidate comes near the driver on lcb-hard (100 problems). Two scores, never one: lcb-hard for all models, and the 40 (16 + 24) for strong candidates. The driver runs the 24 one time too. Source of the difficulty: build/performances_generation.json of livecodebench.github.io (commit f186ab50) has pass@1 of 28 models on all 1055 problems of release_v6, until August 2025, with the official exact-text grader. Mean of its 8 best models on hard problems, against our round 1 on 89 valid problems of lcb-hard: 0% = driver 2 of 7, 15.6 min each; 1-24% = 7 of 9, 8.4 min; 25-49% = 13 of 14; 50-74% = 14 of 14; 75% or more = 43 of 45. So 40 problems of the two lowest bands give about 16 errors of the driver, against 10 in lcb-hard, and cost about 8 h for 40 or 5 h for the 24 new ones. The estimate comes from 16 problems only. Rules for the choice: (1) level hard, mean of the 8 best public models below 25%, and never our own right and wrong answers, because a choice by the errors of the driver favours the candidate; (2) no known defect: 19 of the 44 problems at 0% have one; read each statement and check the constraints and the expected outputs before the run; (3) no interactive problem, no missing figure, no test suite that is too small; (4) a rule in bench2.py for each problem with several right answers; (5) a fixed seed inside each band, a mix of topics and dates, and the list frozen before the first run; (6) an order in blocks with the same mix, so that a stop at the end of a block gives a fair partial score. After the exclusions, 25 problems at 0% and 29 at 1-24% remain, and 7 and 9 of them are in lcb-hard.'
+- id: nemochonk-splash193
+  title: NemoChonk-Nano on Splash 1.9.3 against oMLX 0.8.8
+  track: runtime
+  topics:
+  - engine
+  - speed
+  created: '2026-12-29'
+  question: Does NemoChonk-Nano base oQ4e on Splash 1.9.3 with the DFlash2 draft give a shorter agent turn at 32K, 128K and 256K than on oMLX 0.8.8 with Lightning MTP, with no loss in tool calls or long context?
+  models:
+  - nemochonk-nano-95b-a7b
+  runtimes:
+  - splash-1.9.3
+  - omlx-0.8.8
+  references:
+  - docs/models/nemochonk-nano-95b-a7b.md
+  - bench/nemochonk-omlx-2026-12/results/summary.md
+  - https://github.com/incoai/splash/releases/tag/1.9.3
+  - https://github.com/incoai/splash/blob/1.9.3/docs/models.md#mistral-5-nano
+  - https://github.com/incoai/splash/issues/1610
+  - https://huggingface.co/tlwu/NemoChonk-Nano-95B-A7B-DFlash2
+  notes: 'Requested by the user on 2026-12-29. Splash 1.9.3 (2026-12-28) is the first release with this model. Its guide lists the pack of slot 0/o (mlx-community oQ4e-mtp, 58 GB) for Macs with 96 GB or more, but its authors did not run it on that size. Needs the install of Splash 1.9.3 beside 1.9.2 and a download of the DFlash2 draft, with its row in rig-weights.tsv. Splash does not load the MTP head of the pack. Check first that slots 1/c (Concise v1) and 2/u (Heretic) load too: they are local conversions in the same format. Reference, oMLX 0.8.8 at effort max: cold prefill 965, 923 and 872 tok/s and warm decode 96.1, 88.0 and 80.6 tok/s at 32K, 128K and 256K. Use the same effort in both engines, or run oMLX again. A large speed gain is not expected on the M4 Max: the INT8 prefill of Splash needs an M5 or later, and one user report on an M4 Max with another quant (IQ3_XXS) has 969 tok/s of prefill and 79 tok/s of decode at 146K. Other possible gains: one engine for all the drivers, and image input. Mistral 5 Flash is not in 1.9.3.'
