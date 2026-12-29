@@ -146,6 +146,13 @@ h2{font-size:1rem; font-weight:650; margin:0}
 section{margin-top:40px}
 #top,#data{transition:opacity .4s}
 body.lost :is(#top,#data){opacity:.4}
+/* A recording that opens. The parts of the step keep their place, with no old data in them. Another campaign has no place yet. */
+body.opening #data>:is(#engine,#charts,#test,#measured){border-radius:12px; background:color-mix(in srgb,var(--ink) 5%,transparent)}
+body.opening:not(.lost,.local) #data>:is(#engine,#charts,#test,#measured){animation:opens 1.6s ease-in-out infinite} @keyframes opens{50%{opacity:.45}}
+body.opening #data>:is(#engine,#charts,#test,#measured)>*{visibility:hidden}
+body.opening .phase.open:not(.opens){background:none} .phase.opens{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+body.fresh :is(#top,#data,#toc){display:none}
+#again{font:inherit; font-size:.9rem; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; margin-top:10px; padding:5px 14px; min-height:36px; cursor:pointer} #again:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
 
 /* The phases: a bar for each one, in the order of the queue. Below the bar are its results in words, its sign and its name.
    The play and the time come over the bar with the pointer or the focus, so nothing moves. */
@@ -445,6 +452,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 .bar{position:fixed; inset:auto 0 0 0; background:var(--surface); border-top:1px solid var(--line)}
 .bar>div{max-width:1180px; margin:0 auto; padding:10px 20px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; font-size:.86rem}
 .bar button{font:inherit; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; padding:5px 11px; cursor:pointer; min-height:34px}
+.bar :disabled{opacity:.4; cursor:default}
 .bar button[aria-pressed=true]{background:var(--ink); color:var(--plane)}
 .bar input{width:100%; margin:0; accent-color:var(--ink)}
 /* The recordings of the phase, one after the other. The width of each one is its time. */
@@ -509,6 +517,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   <div id="top"></div>
   <h2 id="say" aria-live="polite">Connecting</h2>
   <p class="sub" id="sub"></p>
+  <button id="again" hidden>Try again</button>
   <p class="note" id="note" hidden></p>
   <div id="data">
     <section id="engine" aria-label="Requests in the engine" hidden>
@@ -640,8 +649,8 @@ const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* store: the data of the service, and the changes that it sends. README.md has the format. */
 const store = {
-  data: null, revision: 0,
-  put(data) { this.data = data; this.revision++; },
+  data: null, revision: 0, campaign: null,  // campaign: the one whose words are on the page, also while a recording opens
+  put(data) { this.data = data; this.campaign = data.campaign; this.revision++; },
   apply(change) {
     const {step, ...simple} = change;
     Object.assign(this.data, simple);
@@ -1315,11 +1324,11 @@ function drawCampaigns() {
 for (const id of ['tracker', 'help-all']) $(id).setAttribute('href', TRACKER);
 
 /* The band at the top, and the title of the engine: is this now, or a recording? */
-function drawBand() {
-  const {campaign, campaigns = []} = store.data ?? {}, link = $('back');
+function drawBand(soon = null) {  // soon: the step of the campaign on the page whose recording opens
+  const {campaign, campaigns = []} = (soon ? {campaign: store.campaign} : store.data) ?? {}, link = $('back');
   const live = !clock.replay && !!campaign?.live, other = campaigns.some(c => c.live && c.id !== campaign?.id) || (clock.replay && !!campaign?.live);
-  const step = campaign?.steps.find(s => s.id === (clock.replay ? store.data.step?.id : live ? campaign.current : null));
-  text($('mode'), clock.replay ? store.data ? `Recording of ${day(clock.start)}` : 'Recording' : live ? 'Live' : !campaign ? '' : campaign.closed === false ? 'Waits for its next test' : other ? 'This campaign does not run now' : 'Nothing runs now');
+  const step = campaign?.steps.find(s => s.id === (soon ? soon.id : clock.replay ? store.data.step?.id : live ? campaign.current : null));
+  text($('mode'), soon ? `Recording of ${day(soon.started)}` : clock.replay ? store.data ? `Recording of ${day(clock.start)}` : 'Recording' : live ? 'Live' : !campaign ? '' : campaign.closed === false ? 'Waits for its next test' : other ? 'This campaign does not run now' : 'Nothing runs now');
   $('mode').classList.toggle('live', live);
   text($('campaign'), campaign ? `Benchmark Campaign: ${shortOf(campaign)}` : '');
   $('campaign').setAttribute('title', campaign?.title ?? '');
@@ -1327,7 +1336,7 @@ function drawBand() {
   const past = f => f.steps.every(s => s.ended != null);
   $('what').replaceChildren(...(phase ? [el('span', {}, `${campaign.phases.length ? 'Phase' : 'Step'} ${phase.number} of ${phases.length}`),
     el('span', {class: 'steps', 'aria-hidden': 'true', style: `--n:${phases.length}`}, ...phases.map(f => el('i', {title: `${f.number}. ${f.name}`, class: f === phase ? 'here' : past(f) ? 'past' : null}))), icon('to')] : []));
-  const [words, href] = clock.replay ? !store.data ? ['Leave the recording', '#'] : other ? ['Go to live', '#'] : ['Back to the campaign', `#campaign=${encodeURIComponent(campaign.id)}`]
+  const [words, href] = clock.replay ? !campaign ? ['Leave the recording', '#'] : other ? ['Go to live', '#'] : ['Back to the campaign', `#campaign=${encodeURIComponent(campaign.id)}`]
     : !live && other ? ['Go to live', '#'] : campaign && !live && campaign.closed !== false ? ['All Benchmark Campaigns', '#campaigns'] : ['', '#'];
   link.hidden = !words;
   text(link, words);
@@ -1807,7 +1816,7 @@ let before = performance.now();
 function frame(now) {
   const seconds = Math.min(1, (now - before) / 1000);
   before = now;
-  try { clock.tick(seconds); drawTalk(seconds); draw(); } finally { schedule(); }  // an error in one picture does not end the drawing
+  try { clock.tick(seconds); drawTalk(seconds); draw(); prepare(); } finally { schedule(); }  // an error in one picture does not end the drawing
 }
 function schedule() {  // without motion, one look in a second is enough
   if (still() && !(clock.replay && clock.playing)) setTimeout(() => requestAnimationFrame(frame), 1000);
@@ -1846,14 +1855,52 @@ $('play').onclick = () => {
 };
 $('seek').oninput = e => { clock.t = +e.target.value; draw(true); };
 for (const b of speeds) b.onclick = () => setSpeed(+b.dataset.x);
+/* The request of a recording. The rig reads some seconds the first time that it opens one, and then it keeps what it read. */
+const AHEAD_S = 15, WORDS_MS = 150;  // the next recording comes this time before the end; a recording that opens faster than this shows no other words
+let opens = null, ahead = null;  // the recording that opens, and the next one of the phase
+function ask(campaign, step, ready = null) {  // ready: a request from before, which can be the same one
+  const url = `/api/replay?campaign=${encodeURIComponent(campaign)}&step=${encodeURIComponent(step)}`, stop = new AbortController(), one = {url, stop, failed: false};
+  if (ready?.url === url && !ready.failed) return ready;
+  ready?.stop.abort();
+  one.answer = fetch(url, {signal: stop.signal}).then(async r => ({status: r.status, data: r.ok ? await r.json() : null})).catch(() => ({status: 0, data: null}))
+    .then(found => { one.failed = !found.data; return found; });
+  return one;
+}
+function prepare() {
+  const next = clock.replay && clock.playing && store.data && parts.list[parts.at + 1];
+  if (next && !ahead && clock.end - clock.t < AHEAD_S * clock.speed) ahead = ask(store.data.campaign.id, next.id);
+}
+function leave() {  // the rig stops to read what nobody waits for
+  for (const one of [opens, ahead]) one?.stop.abort();
+  opens = ahead = null;
+}
+const stepHere = (campaign, step) => store.campaign?.id === campaign ? store.campaign.steps.find(s => s.id === step && s.started != null) : null;  // a step of the campaign on the page
+function opening(campaign, step) {
+  const s = stepHere(campaign, step), known = s && store.campaign, title = 'Opening the recording';
+  store.data = null; found();
+  document.body.classList.add('opening'); document.body.classList.toggle('fresh', !known);
+  $('data').setAttribute('aria-busy', 'true');
+  if (!known) { store.campaign = null; drawHead(); }
+  drawBand(s);
+  text($('say'), title); drawSub(s ? nameOf(known, s).full : '', s?.ended != null ? `${span(s.ended - s.started)} of recording.` : ''); document.title = `${title} | Benchmark Campaign`;
+  text($('clock'), '');
+  for (const card of document.querySelectorAll('#route a')) card.classList?.toggle('opens', card.hash === location.hash);
+}
 async function startReplay(campaign, step, mine) {
-  let response, data;
-  try {
-    response = await fetch(`/api/replay?campaign=${encodeURIComponent(campaign)}&step=${encodeURIComponent(step)}`);
-    if (response.ok) data = await response.json();
-  } catch { /* below */ }
+  const next = ahead, words = setTimeout(() => { if (mine === visit) opening(campaign, step); }, WORDS_MS);
+  opens?.stop.abort(); ahead = null;
+  setPlaying(false); $('play').disabled = $('seek').disabled = true;
+  let one = ask(campaign, step, next), answer = await (opens = one).answer;
+  if (mine === visit && !answer.data && one === next) answer = await (opens = one = ask(campaign, step)).answer;  // it failed as the next one
+  clearTimeout(words);
   if (mine !== visit) return;  // the person went to another place
-  if (!data) return lost(response?.status === 404 ? 'This step has no data' : 'The recording did not load', 'Leave the recording, or load the page again.');
+  opens = null;
+  const {status, data} = answer;
+  if (!data) {
+    opening(campaign, step); $('data').setAttribute('aria-busy', 'false');
+    if (status === 404) return lost('This step has no data', 'Leave the recording.');
+    return lost('The recording did not open', status === 503 ? 'The rig reads other recordings now. Try again in some seconds.' : 'The rig did not answer. Try again, or leave the recording.', true);
+  }
   const s = data.step, times = [...s.speed.map(p => p[0]), ...s.memory.map(p => p[0])];
   clock.start = Math.min(s.started ?? Infinity, times[0] ?? Infinity);
   clock.end = Math.max(s.ended ?? -Infinity, ...(times.length ? [lastSample(s)] : []), clock.start + 1);
@@ -1861,8 +1908,11 @@ async function startReplay(campaign, step, mine) {
   $('seek').min = clock.start; $('seek').max = clock.end;
   drawn = {}; thoughts.clear(); talk.reset();
   found(); store.put(data); more();
+  $('play').disabled = $('seek').disabled = false;
   setPlaying(true);
+  draw(true);  // a page with no motion draws only each second
 }
+$('again').onclick = go;
 
 /* The place in the address: nothing, #campaign=ID, #replay=ID/STEP or #campaigns. */
 const SILENCE_MS = 40000;  // the service sends an event at least each 20 s
@@ -1877,12 +1927,17 @@ function go() {
   document.body.classList.toggle('index', index);
   document.body.classList.toggle('replay', clock.replay);
   $('bar').hidden = !clock.replay;
-  drawBand(); drawHead();
   scrollTo(0, 0);
-  if (clock.replay) startReplay(campaign, step, visit); else connect(kind ? campaign : null);
+  if (clock.replay) {
+    drawBand(stepHere(campaign, step));  // it does not say "Live" after the click
+    return startReplay(campaign, step, visit);
+  }
+  leave(); store.campaign = null;
+  drawBand(); drawHead();
+  connect(kind ? campaign : null);
 }
-function lost(title, sub) { document.body.classList.add('lost'); text($('say'), title); drawSub('', sub); document.title = `${title} | Benchmark Campaign`; }
-function found() { document.body.classList.remove('lost'); }
+function lost(title, sub, again = false) { $('again').hidden = !again; document.body.classList.add('lost'); text($('say'), title); drawSub('', sub); document.title = `${title} | Benchmark Campaign`; }
+function found() { $('again').hidden = true; $('data').setAttribute('aria-busy', 'false'); document.body.classList.remove('lost', 'opening', 'fresh'); }
 
 /* Live. */
 function connect(campaign) {
