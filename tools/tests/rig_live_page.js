@@ -636,7 +636,7 @@ const SCENARIOS = {
       models: [{id: 'qwen4-original', name: 'Qwen4 base', base: 'Qwen4', base_repo: 'q/w', maker: 'Q', tune: 'Base', total: '35B', active: '3B', layers: 40, repo: 'u/w', rev: '1', quant: 'Q8', disk: 62.3, memory: {'Splash 1.8.2': 41.8}, effort: 'high', sampling: 'greedy'}]};
     const base = {...live.campaign, live: true, running: true, closed: false, current: 'b2', steps, phases: [{id: 'a', title: 'LiveCodeBench hard, 100 problems, round 1'}, {id: 'b', title: 'LiveCodeBench hard, 100 problems, round 2'}, {id: 'c', title: 'DeepSWE, 3 tasks'}],
       technical, comparisons: [{test: 'livecodebench', of: 100, sides, rounds: [round], more: [{side: 0, step: 'b2', right: 51, done: 60}]}]};
-    const look = () => ({hidden: box.hidden, first: document.body.classList.contains('over'), text: box.textContent, bars: withClass(box, 'pair').map(p => p.children[1].children[0].style)});
+    const look = () => ({hidden: box.hidden, answer: $('verdict').hidden ? null : $('verdict').textContent, order: contents.filter(c => !c.button.hidden).map(c => c.label.textContent), text: box.textContent, bars: withClass(box, 'pair').map(p => p.children[1].children[0].style)});
     sources[0].send('snapshot', live); await run(1);
     const none = [look().hidden, $('tech').hidden];
     sources[0].send('update', {campaign: base}); await run(1);
@@ -645,7 +645,7 @@ const SCENARIOS = {
     const two = look().text;
     sources[0].send('update', {campaign: {...base, live: false, running: false, closed: true, comparisons: [], result: {answer: 'Yes.', conditions: 'Effort high.', tests: [
       {name: 'HumanEval', what: '164 tasks', of: 164, sides: {Old: 82, New: 164}, reads: 'not enough data'}, {name: 'Turn', what: 'Shorter is better', unit: 's', sides: {Old: 5, New: 4}, reads: 'likely real'}]}}}); await run(1);
-    return shown({none, so_far, tech, brief, two, end: look(), order: $('toc').children.filter(b => !b.hidden).map(b => b.children[0].textContent)});
+    return shown({none, so_far, tech, brief, two, end: look()});
   },
   async the_words_at_the_top() {
     const head = () => [$('ask').textContent, $('about').textContent], more = fields => ({campaign: {...live.campaign, ...fields}}), before = $('title').hidden;
