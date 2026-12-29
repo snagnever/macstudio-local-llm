@@ -626,7 +626,8 @@ const SCENARIOS = {
     const listed = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => ({id, title: `Title of ${id}`, name: `Name of ${id}`, question: i ? null : 'Is it fast?', finished: `2026-12-0${8 - i}`}));
     sources[0].send('update', {finished: [{id: 'alpha', title: 'Alpha', name: null, question: null, finished: '2026-12-09'}, ...listed], campaigns: [live.campaigns[0], other('b'), other('c', {closed: false})]});
     asked.filter(a => a.url === '/api/steps').at(-1).answer([{id: 'b', steps: [{id: 'x'}, {id: 'y'}]}, {id: 'c', steps: [{id: 'x'}]}]); await run(1);
-    return shown({none, rows: rows(), brief: $('others-brief').textContent, closed: !$('others-drawer').open});
+    return shown({none, rows: rows(), brief: $('others-brief').textContent, closed: !$('others-drawer').open,
+      arrows: ['recordings', 'tech', 'others'].map(id => ($(`${id}-brief`).later ?? []).map(node => node.class))});
   },
   async the_result() {
     const box = $('result'), steps = ['b1', 'q1', 'b2'].map((id, i) => ({id, phase: ['a', 'a', 'b'][i], status: 'ok', started: wall - 900, ended: wall - 300, parts_total: null, parts_done: 0, title: i % 2 ? 'Qwen4 base (slot 0/o)' : `Swift 1.5 (slot 1/c), round ${i + 1}`, model_id: i % 2 ? 'qwen4-original' : 'swift-concise'}));

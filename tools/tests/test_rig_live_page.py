@@ -68,6 +68,7 @@ def test_the_latest_campaigns(page):
     assert found["rows"] == [  # no line for the campaign on the page, nor for one that the rig still runs
         [TRACKER + "a", "Name of a", "8 December 2026", "Is it fast?"], ["#campaign=b", "Name of b", "7 December 2026"],
         *([TRACKER + name, f"Name of {name}", f"{day} December 2026"] for name, day in (("d", 5), ("e", 4), ("f", 3)))]
+    assert found["arrows"] == [["down"]] * 3  # each part that opens with a click has its arrow
     assert found["brief"] == "The 5 latest"
 
 

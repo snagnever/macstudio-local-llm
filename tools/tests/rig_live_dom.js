@@ -14,7 +14,7 @@ class Node {
   before(...nodes) { (this.earlier ??= []).push(...nodes); }  // the nodes that came before this one
   replaceChildren(...nodes) { this.children = nodes; }
   setAttribute(name, value) { this[name] = value; }
-  after() {}
+  after(...nodes) { (this.later ??= []).push(...nodes); }  // the nodes that came after this one
   addEventListener() {}
   matches() { return false; }
   getBoundingClientRect() { return {top: this.top ?? 0, left: 0, bottom: 0, width: 0, height: 0}; }

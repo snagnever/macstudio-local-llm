@@ -1908,7 +1908,7 @@ setInterval(look, LOOK_MS);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); draw(true); });
 $('talk-hold').onclick = talk.toggle; $('talk-open').onclick = talk.expand; $('talk-all').onclick = talk.whole;
 $('talk-open').prepend(icon('down'));
-for (const id of ['recordings-brief', 'others-brief']) $(id).after(icon('down'));
+for (const id of ['recordings-brief', 'tech-brief', 'others-brief']) $(id).after(icon('down'));
 setSpeed(30); colors(); layout(); go(); schedule();
 </script>
 </body>
