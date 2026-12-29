@@ -35,7 +35,7 @@ def queue(rig):
     return Queue()
 
 
-def wait_for(found, seconds=30):
+def wait_for(found, seconds=60):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         try:

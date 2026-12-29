@@ -451,7 +451,7 @@ def test_rollback_refuses_a_release_that_another_account_can_change(installed):
 
 
 @pytest.mark.mac
-@pytest.mark.parametrize("args", [[], ["--full"], ["--print"], ["rollback"]], ids=" ".join)
+@pytest.mark.parametrize("args", [[], ["rollback"]], ids=["update", "rollback"])  # the two calls of check_shared in install.sh
 @pytest.mark.parametrize("shared", [".", "releases", "python/bin"])
 def test_a_shared_directory_that_another_account_can_change_stops_the_script(installed, shared, args):
     """Another account could replace a release, or the Python that every release uses, after the check of its files."""

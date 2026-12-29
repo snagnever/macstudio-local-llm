@@ -94,6 +94,17 @@ def test_every_slow_suite_exists():
     assert set(run_tests.SLOW_FIRST) <= set(run_tests.discover(run_tests.REPO))
 
 
+def test_only_a_split_suite_on_a_mac_runs_in_several_processes():
+    command = run_tests.pytest_command("tools/tests", "darwin")
+    assert command[:4] == ["uv", "run", "--with", "pytest-xdist"] and command[-2] == "-n" and int(command[-1]) >= 1
+    assert run_tests.pytest_command("tools/tests", "linux") == run_tests.PYTEST
+    assert run_tests.pytest_command("tools/ci/tests", "darwin") == run_tests.PYTEST
+
+
+def test_every_split_suite_exists():
+    assert set(run_tests.SPLIT) <= set(run_tests.discover(run_tests.REPO))
+
+
 def test_exit_code_5_is_ok_only_when_tests_were_deselected():
     assert run_tests.is_success(0, "3 passed in 0.1s")
     assert run_tests.is_success(5, "2 deselected in 0.01s")

@@ -33,18 +33,16 @@ def snapshot(hub: Path, repo: str, rev: str, file: str) -> Path:
     return hub / ("models--" + repo.replace("/", "--")) / "snapshots" / rev / file
 
 
-@pytest.fixture
-def rig(tmp_path, request):
+def make_rig(tmp_path, full=False):
     """A cache in the two shapes of the rig: blob + snapshot link, and plain files for the local pack.
 
     The scripts run from a copy of their folder with a small manifest, because an install of every file takes 14 s.
-    A test with the parameter "full" uses the real manifest.
     """
     src = tmp_path / "rig-drivers"
     shutil.copytree(SRC, src)
     for older in ("serve-flashnext-splash.sh", "serve-flashnext-daily-driver.sh"):
         shutil.copy(SRC.parent / older, tmp_path)
-    if getattr(request, "param", "small") == "small":
+    if not full:
         (src / "manifest.tsv").write_text("".join("\t".join(r) + "\n" for r in small_rows()))
     hub = tmp_path / "hf" / "hub"
     for i, (dest, repo, rev, file) in enumerate(rows(src)):
@@ -60,8 +58,39 @@ def rig(tmp_path, request):
     # HOME too: the packs of NemoChonk have their links under ~/.cache/local-llms.
     env = {**os.environ, "HOME": str(tmp_path), "HF_HOME": str(tmp_path / "hf"), "RIG_DRIVERS_ROOT": str(tmp_path / "rd"),
            "TEST_SRC": str(src)}
-    yield tmp_path, hub, env
-    subprocess.run(["chflags", "-R", "nouchg", str(tmp_path)], check=False)
+    return tmp_path, hub, env
+
+
+def unlock(path):
+    subprocess.run(["chflags", "-R", "nouchg", str(path)], check=False)
+
+
+@pytest.fixture
+def rig(tmp_path, request):
+    """A rig before the installation. A test with the parameter "full" uses the real manifest."""
+    yield make_rig(tmp_path, getattr(request, "param", "small") == "full")
+    unlock(tmp_path)
+
+
+def state(folder):
+    return {str(p.relative_to(folder)): (p.lstat().st_mode, p.lstat().st_size, p.lstat().st_mtime_ns)
+            for p in folder.rglob("*")}
+
+
+@pytest.fixture(scope="module")
+def installed(tmp_path_factory):
+    """One installed rig for all the tests that only read it, because an installation takes about 3 s.
+
+    A test that installs, or that changes a file of the rig, uses `rig`. A change here is an error at the end.
+    """
+    tmp, hub, env = make_rig(tmp_path_factory.mktemp("installed"))
+    out = run("install.sh", env)
+    assert out.returncode == 0, out.stderr
+    before = state(tmp)
+    yield tmp, hub, env
+    after = state(tmp)
+    unlock(tmp)
+    assert after == before, "a test changed the shared rig"
 
 
 def run(script, env, *args):
@@ -89,10 +118,16 @@ def test_install_moves_each_file_and_the_cache_still_resolves(rig):
     for dest, repo, rev, file in rows():
         target = tmp / "rd" / dest
         assert target.is_file() and not target.is_symlink()
-        assert snapshot(hub, repo, rev, file).read_text() == dest
+        old = snapshot(hub, repo, rev, file)
+        assert old.is_symlink() and old.resolve() == target.resolve() and old.read_text() == dest
     for launcher in ("serve-qwen4-35b.sh", "serve-flashnext.sh", "serve-flashnext-heretic.sh", "serve-nemochonk.sh",
                      "serve-embed.sh", "embed-service.sh"):
         assert (tmp / "rd" / launcher).stat().st_mode & 0o111
+    # Each weight file refuses rm: the shards, the drafts, the adapters and the n-gram table, which is a .bin file.
+    weights = [tmp / "rd" / r[0] for r in rows() if r[3].endswith((".gguf", ".safetensors", "ngram_table.bin"))]
+    assert {"model.safetensors", "ngram_table.bin", "model-00001-of-00012.safetensors"} <= {w.name for w in weights}
+    out = subprocess.run(["rm", "-f", *map(str, weights)], capture_output=True, text=True)
+    assert out.returncode != 0 and [w for w in weights if not w.is_file()] == []
 
 
 def test_second_install_moves_nothing(rig):
@@ -102,25 +137,11 @@ def test_second_install_moves_nothing(rig):
     assert out.returncode == 0 and "moved:" not in out.stdout
 
 
-def test_weight_files_refuse_rm(rig):
-    tmp, hub, env = rig
-    run("install.sh", env)
-    weight = tmp / "rd" / "qwen4-35b" / "draft" / "dflash2" / "model.safetensors"
-    assert subprocess.run(["rm", "-f", str(weight)], capture_output=True).returncode != 0
-    assert weight.is_file()
-
-
-def test_mlx_rollback_pack_is_complete_and_its_ngram_table_refuses_rm(rig):
+def test_the_manifest_has_the_complete_mlx_rollback_pack():
     """The pack of serve-flashnext-daily-driver.sh: every shard, and a table that is a .bin file."""
-    tmp, hub, env = rig
-    pack = [r for r in rows() if r[1] == "Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw"]
-    names = {r[3] for r in pack}
+    names = {r[3] for r in rows() if r[1] == "Dankpaws/Swift1.5-Qwen3.8-Flash-Next-MLX-4.7bpw"}
     assert {"config.json", "ngram_table.bin", "model.safetensors.index.json", "chat_template.jinja"} <= names
     assert len([n for n in names if n.startswith("model-0")]) == 100
-    run("install.sh", env)
-    table = next(tmp / "rd" / r[0] for r in pack if r[3] == "ngram_table.bin")
-    assert subprocess.run(["rm", "-f", str(table)], capture_output=True).returncode != 0
-    assert table.is_file()
 
 
 def test_link_cache_rebuilds_a_deleted_cache(rig):
@@ -217,16 +238,10 @@ def nemo_rows(slot):
 
 
 @pytest.mark.parametrize("slot", NEMO)
-def test_nemochonk_pack_is_complete_and_its_shards_refuse_rm(rig, slot):
-    tmp, hub, env = rig
+def test_the_manifest_has_each_complete_nemochonk_pack(slot):
     names = {r[3] for r in nemo_rows(slot)}
     assert {f"model-{i:05d}-of-00012.safetensors" for i in range(1, 13)} <= names
     assert {"config.json", "model.safetensors.index.json", "chat_template.jinja", "tokenizer.json"} <= names
-    run("install.sh", env)
-    shard = tmp / "rd" / "nemochonk" / "weights" / slot / NEMO[slot] / "model-00001-of-00012.safetensors"
-    assert subprocess.run(["rm", "-f", str(shard)], capture_output=True).returncode != 0
-    old = tmp / ".cache" / "local-llms" / "qwen3.8-prefix-cache" / NEMO[slot] / shard.name
-    assert old.is_symlink() and old.resolve() == shard.resolve()
 
 
 @pytest.mark.parametrize("slot", NEMO)
@@ -267,10 +282,18 @@ def test_nemochonk_launcher_refuses_an_unknown_argument(rig, args):
 
 
 @pytest.fixture
-def boot(rig):
-    """An installed rig with a fake oMLX, lsof and pgrep. The fakes read the state from the environment."""
-    tmp, hub, env = rig
-    assert run("install.sh", env).returncode == 0
+def boot(installed, tmp_path):
+    """The shared rig with a fake oMLX, lsof and pgrep, and with a home folder for each test.
+
+    The fakes read the state from the environment. What a launcher writes goes to the home folder: the settings of oMLX
+    and the plist. The packs that have their links in the home folder have them here too.
+    """
+    shared, hub, env = installed
+    tmp = tmp_path
+    links = tmp / ".cache" / "local-llms"
+    links.mkdir(parents=True)
+    for pack in (shared / ".cache" / "local-llms").iterdir():
+        (links / pack.name).symlink_to(pack)
     fakes = tmp / "bin"
     fakes.mkdir()
     for name, body in {
@@ -287,7 +310,7 @@ def boot(rig):
         (fakes / name).chmod(0o755)
     (tmp / "mlx-pack").mkdir()
     (tmp / "mlx-pack" / "config.json").write_text("{}")
-    return tmp, {**env, "PATH": f"{fakes}:{env['PATH']}", "NEMOCHONK_OMLX_BIN": str(fakes / "omlx"),
+    return tmp, {**env, "HOME": str(tmp), "PATH": f"{fakes}:{env['PATH']}", "NEMOCHONK_OMLX_BIN": str(fakes / "omlx"),
                  "FLASHNEXT_SPLASH_BIN": str(fakes / "splash"), "QWEN4_SPLASH_BIN": str(fakes / "splash"),
                  "FLASHNEXT_ROLLBACK_BIN": str(fakes / "mlx-serve"), "FLASHNEXT_MODEL": str(tmp / "mlx-pack")}
 
@@ -300,7 +323,7 @@ def test_nemochonk_launcher_starts_the_pack_and_drops_the_omlx_settings_of_the_c
     assert f"--base-path {state}" in out.stdout and "OMLX_API_KEY" not in out.stdout and "OMLX_HOST" not in out.stdout
     assert list(json.loads((state / "model_settings.json").read_text())["models"]) == [NEMO["concise"]]
     assert json.loads((state / "settings.json").read_text())["model"]["model_dirs"] == [
-        str(tmp / "rd" / "nemochonk" / "weights" / "concise")]
+        f"{env['RIG_DRIVERS_ROOT']}/nemochonk/weights/concise"]
 
 
 LAUNCHERS = [("serve-flashnext.sh",), ("serve-flashnext-heretic.sh",), ("serve-qwen4-35b.sh", "reduced"),
@@ -409,9 +432,8 @@ def test_install_refuses_an_unknown_argument(rig):
     ("serve-flashnext.sh", (), "mmproj-Swift-1.5-Qwen3.8-Flash-Next-BF16.gguf"),
     ("serve-flashnext-heretic.sh", (), "mmproj-Swift-1.5-Qwen3.8-Flash-Next-BF16.gguf"),
 ])
-def test_launchers_read_images_unless_text_only(rig, script, args, projector):
-    tmp, hub, env = rig
-    run("install.sh", env)
+def test_launchers_read_images_unless_text_only(installed, script, args, projector):
+    tmp, hub, env = installed
     images = run(script, env, *args, "--print").stdout.split()
     path = Path(images[images.index("--mmproj") + 1])
     assert path.name == projector and path.is_file()
@@ -582,7 +604,8 @@ def test_the_embedding_server_starts_beside_a_model_and_only_on_this_machine(boo
     assert out.returncode == 0, out.stderr
     command = out.stdout.split()
     assert command[0] == "started" and values(command, "--host") == ["127.0.0.1"] and values(command, "--port") == ["8589"]
-    assert values(command, "--model") == [str(boot[0] / "rd/embed/weights/embeddinggemma-2-Q8_0.gguf")]
+    assert values(command, "--model") == [
+        f"{boot[1]['RIG_DRIVERS_ROOT']}/embed/weights/embeddinggemma-2-Q8_0.gguf"]
 
 
 def test_the_guard_ignores_the_command_that_the_embedding_launcher_starts(boot):
@@ -600,9 +623,10 @@ def test_the_embedding_launcher_says_why_it_does_not_start(boot, args, extra, co
     assert out.returncode == code and "started" not in out.stdout and out.stderr
 
 
-def service(boot, *args, folder="rd"):
+def service(boot, *args, folder=None):
     tmp, env = boot
-    return subprocess.run(["bash", str(tmp / folder / "embed-service.sh"), *args], capture_output=True, text=True,
+    script = Path(folder or env["RIG_DRIVERS_ROOT"]) / "embed-service.sh"
+    return subprocess.run(["bash", str(script), *args], capture_output=True, text=True,
                           env={**env, "EMBED_SERVICE_TEST": "1", "EMBED_PLIST": str(tmp / "agents" / "embed.plist")})
 
 
@@ -611,7 +635,7 @@ def test_the_embedding_service_starts_the_installed_launcher_at_login(boot):
     out = service(boot)
     assert out.returncode == 0 and "+ launchctl bootstrap" in out.stdout, out.stderr
     plist = plistlib.loads((tmp / "agents" / "embed.plist").read_bytes())
-    root = os.path.realpath(tmp / "rd")
+    root = os.path.realpath(env["RIG_DRIVERS_ROOT"])
     assert plist["ProgramArguments"] == ["/bin/bash", f"{root}/serve-embed.sh"] and plist["RunAtLoad"] and plist["KeepAlive"]
     assert plist["EnvironmentVariables"] == {"RIG_DRIVERS_ROOT": root}
     assert service(boot, "stop").returncode == 0 and not (tmp / "agents" / "embed.plist").exists()
@@ -625,5 +649,5 @@ def test_the_embedding_service_print_changes_nothing(boot):
 
 def test_the_embedding_service_runs_only_from_the_installed_folder(boot):
     """Another copy can have a newer launcher than the lib.sh of the drivers, and then no driver starts beside it."""
-    out = service(boot, folder="rig-drivers")
+    out = service(boot, folder=boot[1]["TEST_SRC"])
     assert out.returncode == 66 and "install.sh" in out.stderr and not (boot[0] / "agents").exists()

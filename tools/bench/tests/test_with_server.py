@@ -54,10 +54,7 @@ def test_the_exit_code_of_the_command_comes_back_and_the_server_ends(rig, port):
 
 def test_a_signal_stops_the_server_and_keeps_the_record(rig, port):
     process = rig.popen(*args(rig, port, f'touch "{rig.tmp}/started"; sleep 300', mode="child"))
-    for _ in range(200):
-        if (rig.tmp / "started").exists():
-            break
-        time.sleep(0.05)
+    rig.wait_for_file("started", process)
     assert is_up(port)
     process.send_signal(signal.SIGTERM)
     process.communicate(timeout=30)
@@ -114,10 +111,7 @@ def test_a_second_signal_does_not_leave_the_command_behind(rig, port):
     command = f'cd "{rig.tmp}"; trap "touch stopping; sleep 2; touch stopped; exit" TERM; touch started; while :; do sleep 0.1; done'
     process = rig.popen(*args(rig, port, command))
     for name in ("started", "stopping"):
-        for _ in range(400):
-            if (rig.tmp / name).exists():
-                break
-            time.sleep(0.05)
+        rig.wait_for_file(name, process)
         process.send_signal(signal.SIGTERM)
     process.wait(timeout=30)  # not communicate(): the command has the same stdout, so that would wait for it
     assert (rig.tmp / "stopped").exists() and process.returncode == 143 and not is_up(port)
@@ -304,8 +298,10 @@ def test_sensors(rig, port):
     rig.command("macmon", f"""echo $$ "$@" > "{rig.tmp}/macmon-call"
 echo '{{"temp": {{"gpu_temp_avg": 41.5}}, "gpu_power": 12.25, "gpu_usage": [900, 0.5]}}'; echo 'not json'
 exec sleep 30""")
-    assert rig.run(*args(rig, port, "sleep 1", "--sensors")).returncode == 0
-    (row,) = rows(rig.campaign / "logs/a-sensors.jsonl")
+    sample = rig.campaign / "logs/a-sensors.jsonl"
+    until_sample = f'for i in $(seq 300); do [ ! -s "{sample}" ] || exit 0; sleep 0.1; done; exit 1'
+    assert rig.run(*args(rig, port, until_sample, "--sensors")).returncode == 0
+    (row,) = rows(sample)
     assert (row["gpu_temp_c"], row["gpu_power_w"], row["gpu_use"]) == (41.5, 12.25, 0.5) and row["t"] > 1e9
     assert rig.index()["steps"][0]["files"]["sensors"] == "logs/a-sensors.jsonl"
     pid, *call = (rig.tmp / "macmon-call").read_text().split()
