@@ -193,7 +193,9 @@ def frame_problems(doc: str, name: str, data: dict) -> list[str]:
         return []
     doc = re.sub(r"<!-- (stack|effort):start.*?<!-- \1:end -->\n", "", strip(doc), flags=re.S)
     masked, out, seen = mask(doc), [], set()
-    out += [f"{name}: remove <{tag}>, the frame writes it" for tag in ("title", "h1", "header") if re.search(rf"<{tag}\b", masked, re.I)]
+    # A <title> inside an SVG is the hint of a mark, not the title of the page.
+    outside = re.sub(r"<svg\b.*?</svg>", "", masked, flags=re.S | re.I)
+    out += [f"{name}: remove <{tag}>, the frame writes it" for tag in ("title", "h1", "header") if re.search(rf"<{tag}\b", outside, re.I)]
     if "</main>" not in masked:
         out.append(f"{name}: has no </main>")
     if data["pages"][name].get("toc") is not False:

@@ -428,7 +428,7 @@ def test_an_image_that_chrome_did_not_write_is_an_error(data, cards, tmp_path, m
 
 # ---- the pages of the standard
 
-FULL_PAGES = {"splash192-drivers-2026-12.html", "flashnext-ngram-q8-results.html",
+FULL_PAGES = {"official-drivers.html", "benchmark-atlas.html", "splash192-drivers-2026-12.html", "flashnext-ngram-q8-results.html",
               "nemochonk-vs-drivers-2026-12.html", "nemochonk-omlx-2026-12.html", "flashnext-uncensored-lora-2026-12.html",
               "qwen4-kvark-uncensored-2026-12.html", "qwen4-rig-card.html", "qwen4-less-thinking-2026-12.html",
               "qwen4-specialist-2026-12.html"}
@@ -442,3 +442,9 @@ def test_the_recent_pages_have_the_whole_standard():
 def test_the_title_does_not_break_a_name_at_its_hyphen(data):
     data["pages"]["f.html"]["headline"] = "Keep Qwen3.8-Flash-Next & more"
     assert '<h1>Keep <span class="nb">Qwen3.8-Flash-Next</span> &amp; more</h1>' in page.render(FULL, "f.html", data, True)
+
+
+def test_the_title_of_a_mark_in_a_chart_is_not_the_title_of_the_page(data):
+    chart = FULL.replace("</main>", '<svg><circle r="3"><title>Slot c: 50</title></circle></svg></main>')
+    assert page.frame_problems(chart, "f.html", data) == []
+    assert page.frame_problems(FULL.replace("<head>", "<head><title>x</title>"), "f.html", data) != []

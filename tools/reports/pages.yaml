@@ -179,7 +179,8 @@ pages:
 
   # ---- reference
   official-drivers.html:
-    {frame: bar, category: reference, composition: 2, seed: drivers, date: 2026-12-27, pinned: true,
+    {frame: full, category: reference, composition: 2, seed: drivers, date: 2026-12-27, pinned: true,
+     headline: "Official drivers of the rig",
      title: "Official drivers of the rig",
      summary: "Which weights run in each slot, with the quantization, the engine, the size, the speed and the quality scores."}
   campaigns.html:
@@ -187,7 +188,8 @@ pages:
      title: "Campaign tracker",
      summary: "Every benchmark campaign with its status, its verdict and its links, as a table, a board and a timeline."}
   benchmark-atlas.html:
-    {frame: bar, category: reference, composition: 1, seed: atlas, date: 2026-12-29,
+    {frame: full, category: reference, composition: 1, seed: atlas, date: 2026-12-29,
+     headline: "Which benchmarks the market uses, and which ones this Mac Studio runs",
      title: "Benchmark atlas: the tests of the market and of this Mac Studio",
      summary: "185 public benchmarks with their known problems and published scores, and the 40 tests of this repository with their results."}
   qwen38-flashnext-rig-card.html:

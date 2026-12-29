@@ -52,106 +52,56 @@ SHARED = ("Engine", "Thinking effort", "Sampling", "Context", "Draft")
 PARTS = (("slots", "Slots"), ("size", "Size"), ("speed", "Speed"), ("quality", "Quality"), ("links", "Links and sources"))
 SPEED_CHARTS = (("Decode", "tok/s", "decode_tps"), ("Cold first token", "s", "cold_ttft_s"), ("Cold prefill", "tok/s", "prefill_tps"))
 INTERVAL = re.compile(r"([\d.]+) \(([\d.]+)[–-]([\d.]+)\)")
-# The tokens and the base classes of reports/qwen4-rig-card.html.
-# Slot colors: --k0 is a neutral for the reference slot, then --s1, --s2 and --s3. These four pass the palette check of
-# every pair in both themes, for a reader with or without color blindness. Do not add a fifth hue: use a shape or a label.
+# Only what page.css does not have. The other colors, the text and the frame of the page are there.
+# Slot colors: --k0 is a neutral for the reference slot, then --s1, --s2 and --s3 of page.css. These four pass the palette
+# check of every pair in both themes, for a reader with or without color blindness. Do not add a fifth hue: use a shape or a label.
 CSS = """:root{
-  color-scheme: light;
-  --plane:#f9f9f7; --surface:#fcfcfb; --surface-2:#f3f2ee;
-  --ink:#0b0b0b; --ink-2:#52514e; --muted:#6b6a65;
-  --grid:#e1e0d9; --baseline:#c3c2b7; --border:rgba(11,11,11,0.10);
-  --accent:#2a78d6; --accent-soft:rgba(42,120,214,0.16);
-  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#7c5cd6;
-  --k0:#76746d; --k:var(--k0);
-  --good:#0aac23; --warn:#fbb315; --crit:#dc3c3d; --crit-ink:#b3261e; --warn-ink:#7a5200;
-  --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --k0:light-dark(#76746d,#c3c2b7); --k:var(--k0);
+  --s4:light-dark(#eda100,#c98500); --s6:light-dark(#7c5cd6,#9277e6); --crit:#dc3c3d; --caution:#fbb315;
+  --accent-soft:light-dark(rgba(42,120,214,0.16),rgba(57,135,229,0.22));
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    color-scheme: dark;
-    --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
-    --ink:#ffffff; --ink-2:#c3c2b7; --muted:#9a988f;
-    --grid:#2c2c2a; --baseline:#383835; --border:rgba(255,255,255,0.10);
-    --accent:#3987e5; --accent-soft:rgba(57,135,229,0.22);
-    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#9277e6;
-    --k0:#c3c2b7; --crit-ink:#f39a9a; --warn-ink:#f1c45b;
-  }
-}
-:root[data-theme="dark"]{
-  color-scheme: dark;
-  --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
-  --ink:#ffffff; --ink-2:#c3c2b7; --muted:#9a988f;
-  --grid:#2c2c2a; --baseline:#383835; --border:rgba(255,255,255,0.10);
-  --accent:#3987e5; --accent-soft:rgba(57,135,229,0.22);
-  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#9277e6;
-  --k0:#c3c2b7; --crit-ink:#f39a9a; --warn-ink:#f1c45b;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-html,body{margin:0}
-body{background:var(--plane); color:var(--ink); font-family:var(--sans); line-height:1.5; -webkit-font-smoothing:antialiased}
-a{color:var(--accent)}
-code{font-family:var(--mono); font-size:0.88em; background:var(--surface-2); padding:1px 5px; border-radius:4px; overflow-wrap:anywhere}
-.wrap{max-width:1120px; margin:0 auto; padding:32px 16px 64px}
-header.top{display:flex; gap:20px; align-items:flex-start; justify-content:space-between}
-header.top>div{min-width:0}
-h1{font-size:2rem; line-height:1.15; letter-spacing:-0.025em; margin:0; text-wrap:balance; max-width:22ch}
-.sub{color:var(--ink-2); max-width:62ch; margin:10px 0 0; font-size:1.02rem}
-.eyebrow{font-family:var(--mono); font-size:0.72rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); margin:0 0 8px}
-button.theme{flex:none; font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); background:var(--surface); border:1px solid var(--border); border-radius:7px; padding:7px 12px; cursor:pointer}
-button.theme:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:4px}
-.wrap .model-effort{font-size:0.86rem; color:var(--ink-2); max-width:none; margin:18px 0 0; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:0 8px 8px 0}
-
-nav.toc{position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:2px 4px; margin:18px -8px 0; padding:8px; background:color-mix(in srgb,var(--plane) 88%,transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-bottom:1px solid var(--border)}
-nav.toc a{font-size:0.82rem; color:var(--ink-2); text-decoration:none; padding:4px 11px; border-radius:999px}
-nav.toc a:hover{background:var(--surface-2); color:var(--ink)}
-
-section.block{margin-top:44px; scroll-margin-top:56px}
-h2.sec{font-size:1.4rem; margin:0 0 6px; letter-spacing:-0.02em; text-wrap:balance}
-.block h3{font-size:1.02rem; margin:30px 0 10px; letter-spacing:-0.01em; scroll-margin-top:56px; padding-top:14px; border-top:1px solid var(--border)}
-.block h4{font-size:0.86rem; margin:16px 0 6px}
-.jump{margin:0; font-size:0.82rem; color:var(--muted)}
-.jump a{color:var(--ink-2)}
-.s-note{color:var(--ink-2); font-size:0.9rem; margin:0 0 12px; max-width:86ch}
+main h3{margin:30px 0 10px; padding-top:14px; border-top:1px solid var(--border)}
+main h2+h3{border-top:0; padding-top:0; margin-top:16px}
+main h4{font-size:0.95rem; margin:18px 0 6px}
+main h4.run{font-size:1rem; margin:26px 0 6px; padding-top:16px; border-top:1px solid var(--border)}
+.jump{font-size:0.9rem; color:var(--ink-2)}
+.s-note{font-size:0.94rem; color:var(--ink-2)}
 .s-note b{color:var(--ink)}
-.foot-note{color:var(--muted); font-size:0.8rem; margin:10px 0 0; max-width:86ch}
-.foot-note.lead{margin:10px 0}
+.foot-note{color:var(--ink-2); font-size:0.86rem; margin:10px 0 0}
+main .foot-note.lead{font-size:0.94rem; margin:10px 0}
 ul.legend.sides{flex-direction:column; gap:6px; margin:10px 0 4px}
-td.num small{display:block; font-family:var(--sans); font-size:0.74rem; color:var(--muted); font-weight:400}
-.block h4.run{font-size:0.95rem; margin:26px 0 6px; padding-top:16px; border-top:1px solid var(--border)}
-footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
 
 .k0{--k:var(--k0)} .k1{--k:var(--s1)} .k2{--k:var(--s2)} .k3{--k:var(--s3)} .kr{--k:var(--k0)}
 .slot{display:inline-flex; align-items:center; gap:6px; font-size:0.8rem; font-weight:500; color:var(--ink); white-space:nowrap}
 .slot i{flex:none; width:10px; height:10px; border-radius:3px; background:var(--k)}
 .slot.kr i{background:none; border:2px solid var(--k); border-radius:50%}
 .slot b{font-family:var(--mono); font-weight:600}
-.slot small{font-weight:400; color:var(--muted); font-size:1em}
+.slot small{font-weight:400; color:var(--ink-2); font-size:1em}
 .chip{font-family:var(--mono); font-size:0.7rem; background:var(--surface); border:1px solid var(--border); border-radius:999px; padding:2px 9px; color:var(--ink); white-space:nowrap}
 .chip.daily{background:var(--ink); color:var(--plane); border-color:var(--ink)}
 .chip.daily::before{content:"\\2605  "}
-.chip.unsafe{border-color:var(--crit); color:var(--crit-ink)}
+.chip.unsafe{border-color:var(--crit); color:var(--bad)}
 .chip.unsafe::before{content:"\\26A0\\FE0E  "}
-.chip.away{border-color:var(--warn); color:var(--warn-ink)}
+.chip.away{border-color:var(--caution); color:var(--warn)}
 .chip.away::before{content:"\\25CB  "}
-.na{color:var(--muted); font-style:italic; font-family:var(--sans)}
+.na{color:var(--ink-2); font-style:italic}
 
 .matrix{display:grid; grid-template-columns:minmax(110px,0.62fr) repeat(var(--cols),minmax(0,1fr)); gap:8px; margin-top:14px}
-.m-head{padding:2px 2px 4px; font-size:0.78rem; color:var(--ink-2)}
+.m-head{padding:2px 2px 4px; font-size:0.82rem; color:var(--ink-2)}
 .m-head p{margin:5px 0 0; line-height:1.35}
 .m-driver{padding:8px 2px; font-weight:600; font-size:0.92rem; line-height:1.25; overflow-wrap:anywhere}
 .m-driver a{color:inherit; text-decoration:none}
 .m-driver a:hover{text-decoration:underline}
-.m-driver small{display:block; margin-top:4px; font-weight:400; font-size:0.76rem; color:var(--muted)}
-.cell{display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-width:0; padding:10px 11px; background:var(--surface); border:1px solid var(--border); border-top:3px solid var(--k); border-radius:8px; font-size:0.78rem; color:var(--ink-2); line-height:1.35}
+.m-driver small{display:block; margin-top:4px; font-weight:400; font-size:0.82rem; color:var(--ink-2)}
+.cell{display:flex; flex-direction:column; align-items:flex-start; gap:5px; min-width:0; padding:10px 11px; background:var(--surface); border:1px solid var(--border); border-top:3px solid var(--k); border-radius:8px; font-size:0.82rem; color:var(--ink-2); line-height:1.35}
 .cell>.slot{display:none}
 .cell-name{font-weight:600; font-size:0.88rem; line-height:1.25; color:var(--ink); text-decoration:none}
 .cell-name:hover{text-decoration:underline}
-.cell .meta{color:var(--muted); font-size:0.74rem}
-.cell.empty,.card.empty{background:repeating-linear-gradient(135deg,transparent 0 7px,var(--surface-2) 7px 8.5px); border-style:dashed; border-color:var(--baseline)}
+.cell .meta{color:var(--ink-2); font-size:0.82rem}
+.cell.empty,.card.empty{background:repeating-linear-gradient(135deg,transparent 0 7px,var(--surface-2) 7px 8.5px); border-style:dashed; border-color:var(--base)}
 .cell.empty{border-top-width:1px}
-.cell.empty>b{font-family:var(--mono); font-size:0.68rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted)}
+.cell.empty>b{font-family:var(--mono); font-size:0.82rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-2)}
 .cell.empty a{color:inherit; text-decoration:none}
 .cell.m-rollback{grid-column:2/-1; flex-direction:row; flex-wrap:wrap; align-items:center; gap:4px 14px; border-top-width:1px; border-left:3px solid var(--k)}
 .cell.m-rollback>.slot{display:inline-flex}
@@ -159,37 +109,38 @@ footer{margin-top:44px; color:var(--muted); font-size:0.8rem}
 .common{margin:0 0 10px; padding:12px 14px; background:var(--surface-2); border-radius:8px}
 .common>b{font-size:0.8rem}
 .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr)); gap:10px}
-.card{min-width:0; padding:12px 14px; background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--k); border-radius:8px; scroll-margin-top:56px}
+.card{min-width:0; padding:12px 14px; background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--k); border-radius:8px}
 .card.empty{border-left-style:solid; border-left-color:var(--k)}
 .card-top{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px}
-.card h4{margin:0; font-size:0.95rem}
+.card h4{margin:0}
 .card .gap{margin:8px 0 0; font-size:0.86rem; color:var(--ink-2)}
-dl.kv{display:grid; grid-template-columns:max-content minmax(0,1fr); gap:5px 14px; margin:10px 0 0; font-size:0.84rem}
-dl.kv dt{color:var(--muted); font-size:0.76rem; padding-top:2px}
+dl.kv{display:grid; grid-template-columns:max-content minmax(0,1fr); gap:5px 14px; margin:10px 0 0; font-size:0.88rem}
+dl.kv dt{color:var(--ink-2)}
 dl.kv dd{margin:0; min-width:0; overflow-wrap:anywhere}
-.note{margin:10px 0 0; padding:7px 10px; background:var(--surface-2); border-radius:6px; font-size:0.82rem; color:var(--ink-2)}
+.card .note{margin:10px 0 0; border:0; padding:7px 10px; background:var(--surface-2); border-radius:6px; font-size:0.82rem; color:var(--ink-2)}
 .card.empty .note{background:var(--surface)}
 
 .tbl-scroll{overflow-x:auto; margin-top:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface)}
-table{border-collapse:collapse; width:100%; min-width:660px; font-size:0.84rem}
-td.txt{min-width:32ch}
-th,td{padding:7px 11px; text-align:left; vertical-align:top; line-height:1.4}
-thead th{font-size:0.72rem; letter-spacing:0.03em; color:var(--muted); font-weight:500; border-bottom:1px solid var(--border); vertical-align:bottom}
-thead th small{display:block; margin-top:3px; font-size:1em; letter-spacing:0; white-space:normal; min-width:14ch}
-tbody tr+tr td,tbody tr+tr th{border-top:1px solid var(--border)}
-.num{text-align:right; font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:nowrap}
-thead th.num{font-family:var(--sans); white-space:normal}
+.tbl-scroll+p{margin-top:12px}
+.tbl-scroll table{min-width:660px; font-size:0.88rem}
+.tbl-scroll thead th{font-size:0.82rem; vertical-align:bottom}
+.tbl-scroll thead th small{min-width:14ch}
+.tbl-scroll tbody tr:first-child>*{border-top-color:var(--base)}
+td.txt{min-width:25ch}
+main td.num,main th.num{text-align:right; font-variant-numeric:tabular-nums}
+td.num{white-space:nowrap}
 tr.grp th{background:var(--surface-2); font-size:0.84rem; font-weight:600; color:var(--ink)}
 tr.grp th .slot{margin-right:10px}
 tr.old td{color:var(--ink-2)}
 tr.part td{color:var(--ink-2); font-size:0.92em}
 tr.part td.txt{padding-left:26px}
 td.src{white-space:nowrap}
-td.src a{display:inline-block; min-width:1.8em; margin-right:2px; padding:1px 5px; text-align:center; font-family:var(--mono); font-size:0.74rem; text-decoration:none; background:var(--surface-2); border:1px solid var(--border); border-radius:5px}
+td.src a{display:inline-block; min-width:1.8em; margin-right:2px; padding:1px 5px; text-align:center; font-family:var(--mono); font-size:0.82rem; text-decoration:none; background:var(--surface-2); border:1px solid var(--border); border-radius:5px}
 td.src a:hover{border-color:var(--accent)}
 .links,.sources{margin:8px 0 0; padding-left:22px; color:var(--ink-2); font-size:0.86rem; display:grid; gap:6px}
 .links li,.sources li{min-width:0; overflow-wrap:anywhere}
-.sources{font-size:0.8rem}
+main .sources{font-size:0.82rem}
+main .links li,main .sources li{margin:0; max-width:none}
 .charts+.legend,.legend+.charts{margin-top:12px}
 @media (max-width:860px){
   .matrix{grid-template-columns:1fr}
@@ -197,16 +148,8 @@ td.src a:hover{border-color:var(--accent)}
   .m-driver{margin-top:12px; padding-bottom:0}
   .cell>.slot{display:inline-flex}
   .cell.m-rollback{grid-column:auto}
-  h1{font-size:1.6rem}
 }
-@media print{nav.toc{position:static} button.theme{display:none}}
 """ + charts.CSS
-THEME = """<script>
-(function(){
-  var root=document.documentElement,btn=document.getElementById('themeBtn'),modes=['auto','light','dark'],i=0;
-  btn.addEventListener('click',function(){i=(i+1)%3;if(i)root.setAttribute('data-theme',modes[i]);else root.removeAttribute('data-theme');btn.textContent='theme: '+modes[i]});
-})();
-</script>"""
 
 
 def packs(driver: dict) -> list[tuple[str, dict]]:
@@ -841,8 +784,9 @@ def html_run(driver: dict, data: dict, refs: dict[str, int], run: str | None) ->
     return intro + ('<div class="charts">\n' + "\n".join(figures) + "\n</div>\n" if figures else "") + table(head, body) + text
 
 
-def block(name: str, title: str, body: str) -> str:
-    return f'<section class="block" id="{name}">\n<h2 class="sec">{stack.code(title)}</h2>\n{body}\n</section>'
+def block(name: str, title: str, short: str, body: str) -> str:
+    """A part of the page. `short` is its name in the contents."""
+    return f'<section id="{name}" data-toc="{html.escape(short)}">\n<h2>{stack.code(title)}</h2>\n{body}\n</section>'
 
 
 def html_driver(driver: dict, data: dict) -> str:
@@ -859,7 +803,7 @@ def html_driver(driver: dict, data: dict) -> str:
               "speed": speed_charts(driver, data) + "\n" + html_speed_table(driver, data, refs), "quality": html_quality(driver, data, refs),
               "links": links}
     jump = '<p class="jump">' + " · ".join(f'<a href="#{name}-{part}">{title}</a>' for part, title in PARTS) + "</p>"
-    return block(name, driver["name"], jump + "\n" + "\n".join(f'<h3 id="{name}-{part}">{title}</h3>\n{bodies[part]}' for part, title in PARTS))
+    return block(name, driver["name"], short_name(driver), jump + "\n" + "\n".join(f'<h3 id="{name}-{part}">{title}</h3>\n{bodies[part]}' for part, title in PARTS))
 
 
 SPEED_PARTS = (("decode_tps", "Decode", "tok/s", "higher is faster"), ("cold_ttft_s", "Cold first token", "s", "lower is faster"),
@@ -971,61 +915,40 @@ def html_compare(data: dict) -> str:
                 + f'<td class="src">{stack_link}</td></tr>')
     text = "".join(f'\n<p class="foot-note">{stack.code(q["measure"])}: {stack.code(q["note"])}</p>' for q in area["quality"] if q.get("note"))
     sources = '\n<h4>Sources of the numbers</h4>\n<ol class="sources">\n' + "\n".join(f"<li>{link(p, f'`{p}`')}</li>" for p in refs) + "\n</ol>"
-    return block("compare", area["title"], "\n".join([
+    return block("compare", area["title"], "Side by side", "\n".join([
         intro, '<h3 id="compare-quality">Quality and thinking</h3>', quality, f'<h3 id="compare-speed">Speed at {context}</h3>',
         '<div class="charts">\n' + "\n".join(speed) + "\n</div>", '<h3 id="compare-size">Memory and disk</h3>', size,
         '<h3 id="compare-numbers">Every number</h3>', table(head, body) + text + sources]))
 
 
 def short_name(driver: dict) -> str:
-    """"Flash-Next (Qwen3.8-Flash-Next 125B-A6B)" is "Flash-Next" in the menu."""
+    """"Flash-Next (Qwen3.8-Flash-Next 125B-A6B)" is "Flash-Next" in the contents."""
     return driver["name"].split(" (")[0]
 
 
 def html_page(data: dict) -> str:
-    """The page without the two blocks of stack.py."""
-    info, machine = data["drivers"], data["catalog"]["machine"]
-    side = [("compare", "Side by side")] if info.get("compare") else []
-    menu = [("slots", "Overview"), *side, *((d["id"], short_name(d)) for d in info["list"]), ("model-stack", "Full stack")]
-    toc = '<nav class="toc" aria-label="Sections">' + "".join(f'<a href="#{name}">{stack.code(title)}</a>' for name, title in menu) + "</nav>"
+    """The content of the page. stack.py adds its two blocks, and page.py adds the title, the contents and the metadata."""
+    info = data["drivers"]
     overview = html_matrix(data) + number_note(data) + "\n<h3>How to read the page</h3>\n" + COLOR_NOTE + SPEED_NOTE + QUALITY_NOTE.rstrip("\n")
     # The notes, the names of the measures and the labels of the links come from the data file, which adds a number to a slot.
-    areas = [block("slots", "The four slots of each driver", overview), *([html_compare(data)] if info.get("compare") else []),
+    areas = [block("slots", "The four slots of each driver", "Overview", overview), *([html_compare(data)] if info.get("compare") else []),
              *(html_driver(d, data) for d in info["list"])]
     body = letters("\n".join(areas), data)
-    about = "Which weights run in each slot of the official drivers, with revision, quantization, engine, size, speed and quality scores."
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Official drivers: the models this Mac Studio serves</title>
-<meta name="description" content="{about}">
-<meta property="og:title" content="Official drivers: the models this Mac Studio serves">
-<meta property="og:description" content="{about}">
-<meta property="og:type" content="article">
-<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/{PAGE}">
 <!-- Generated by tools/reports/drivers.py from the drivers block of tools/reports/stacks.yaml. Do not edit by hand. -->
 <style>
 {CSS}</style>
 </head>
 <body>
-<div class="wrap">
-<header class="top">
-  <div>
-    <p class="eyebrow">{stack.code(machine)} · updated {info["updated"]}</p>
-    <h1>Official drivers of the rig</h1>
-    <p class="sub">A driver is a main model of this machine. Each driver has four slots: o, c, u and uc. A slot is one set of weights, or a recorded reason why it is empty. The machine serves one model at a time.</p>
-  </div>
-  <button class="theme" id="themeBtn" type="button">theme: auto</button>
-</header>
 <main>
-{toc}
+<p class="lead">A driver is a main model of this machine, a {stack.code(data["catalog"]["machine"])}. Each driver has four slots: o, c, u and uc. A slot is one set of weights, or a recorded reason why it is empty. The machine serves one model at a time.</p>
 {body}
-</main>
 <footer>Results from this rig, not vendor numbers. Updated {info["updated"]}.</footer>
-</div>
-{THEME}
+</main>
 </body>
 </html>
 """

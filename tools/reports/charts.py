@@ -12,15 +12,15 @@ import math
 
 CSS = """figure.chart{margin:0; padding:12px 14px 14px; background:var(--surface); border:1px solid var(--border); border-radius:10px; min-width:0}
 figure.chart figcaption{font-size:0.82rem; font-weight:600; margin:0 0 10px; line-height:1.3}
-figure.chart figcaption small{display:block; font-weight:400; color:var(--muted); font-size:0.76rem; margin-top:2px}
+figure.chart figcaption small{display:block; font-weight:400; color:var(--ink-2); font-size:0.82rem; margin-top:2px}
 .charts{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:10px}
-.bars{display:grid; grid-template-columns:max-content minmax(70px,1fr) fit-content(30ch); gap:7px 10px; align-items:center; font-size:0.78rem}
+.bars{display:grid; grid-template-columns:max-content minmax(70px,1fr) fit-content(30ch); gap:7px 10px; align-items:center; font-size:0.82rem}
 .brow,.baxis{display:contents}
 .bgroup{grid-column:1/-1; margin-top:6px; font-weight:600; color:var(--ink)}
 .bgroup:first-child{margin-top:0}
-.bgroup small{font-weight:400; color:var(--muted); margin-left:6px}
+.bgroup small{font-weight:400; color:var(--ink-2); margin-left:6px}
 .blabel{display:inline-flex; align-items:center; justify-content:flex-end; gap:6px; color:var(--ink-2); font-family:var(--mono); white-space:nowrap}
-.btrack{position:relative; display:flex; gap:2px; height:14px; border-left:1px solid var(--baseline)}
+.btrack{position:relative; display:flex; gap:2px; height:14px; border-left:1px solid var(--base)}
 .meter .btrack{background:var(--surface-2); border-radius:0 4px 4px 0}
 .btrack i.seg{background:var(--k); min-width:1px}
 .btrack i.seg:last-of-type{border-radius:0 4px 4px 0}
@@ -31,25 +31,26 @@ figure.chart figcaption small{display:block; font-weight:400; color:var(--muted)
 .btrack i.whisk{position:absolute; top:6px; height:2px; background:var(--k)}
 .btrack i.dot{position:absolute; top:1px; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:var(--k); border:2px solid var(--surface)}
 .plot .btrack{border-left:0}
-.bvalue{font-family:var(--mono); font-variant-numeric:tabular-nums; color:var(--ink); line-height:1.3}
-.bvalue.na{font-family:var(--sans)}
-.bscale{position:relative; height:1.1em; font-family:var(--mono); font-size:0.7rem; color:var(--muted)}
+.bvalue{font-variant-numeric:tabular-nums; color:var(--ink); line-height:1.3}
+.bscale{position:relative; height:1.1em; font-family:var(--mono); font-size:0.7rem; color:var(--ink-2)}
 .bscale span{position:absolute; top:0; transform:translateX(-50%); white-space:nowrap}
 .bscale span:first-child{transform:none}
 .bscale span.end{transform:translateX(-100%)}
 .bscale span.mark{color:var(--ink-2); font-weight:600}
 svg.lines{display:block; width:100%; height:auto; overflow:visible}
-svg.lines text{font-family:var(--mono); font-size:10px; fill:var(--muted)}
+svg.lines text{font-family:var(--mono); font-size:10px; fill:var(--ink-2)}
 svg.lines .grid{stroke:var(--grid); stroke-width:1}
-svg.lines .base{stroke:var(--baseline); stroke-width:1}
+svg.lines .base{stroke:var(--base); stroke-width:1}
 svg.lines path.ln{fill:none; stroke:var(--k); stroke-width:2; stroke-linejoin:round; stroke-linecap:round}
 svg.lines .old{opacity:0.6}
 svg.lines path.ln.old{stroke-dasharray:5 4}
 svg.lines .mk{fill:var(--k); stroke:var(--surface); stroke-width:2}
 svg.lines .mk.hollow{fill:var(--surface); stroke:var(--k)}
 svg.lines .hit{fill:transparent; stroke:none}
-ul.legend{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px 18px; font-size:0.78rem; color:var(--ink-2)}
-ul.legend li{display:inline-flex; align-items:center; gap:7px; min-width:0}
+ul.legend{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px 18px; font-size:0.82rem; color:var(--ink-2)}
+ul.legend li{display:inline-flex; align-items:center; gap:7px; margin:0; max-width:none}
+ul.legend li>span:not(.slot){display:inline}
+ul.legend .slot{flex:none}
 ul.legend svg{flex:none; width:30px; height:12px}
 @media (max-width:560px){
   .bars{grid-template-columns:1fr max-content; grid-auto-flow:row dense; gap:3px 10px}
