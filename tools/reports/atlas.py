@@ -24,6 +24,7 @@ from pathlib import Path
 import yaml
 
 import drivers
+import page as page_frame
 import stack
 
 HERE = Path(__file__).resolve().parent
@@ -417,7 +418,7 @@ def render(data: dict, stacks: dict) -> str:
 </body>
 </html>
 """
-    return stack.render(doc, stacks["pages"][PAGE], stacks["catalog"])
+    return page_frame.render(stack.render(doc, stacks["pages"][PAGE], stacks["catalog"]), PAGE, page_frame.load(), True)
 
 
 def main(argv: list[str] | None = None) -> int:

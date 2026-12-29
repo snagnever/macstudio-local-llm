@@ -1,557 +1,326 @@
 <!doctype html>
+<!-- Written by tools/reports/page.py from tools/reports/pages.yaml. Do not edit it by hand. -->
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<title>Mac Studio Local LLM — Index</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Index of all published work: Qwen3.8 campaigns, local benchmarks, harness and agent pages, and demos.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
-<style>
-:root{
-  color-scheme: light;
-  --plane:#f9f9f7; --surface:#fcfcfb; --surface-2:#f3f2ee;
-  --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
-  --border:rgba(11,11,11,0.10); --baseline:#c3c2b7;
-  --accent:#2a78d6; --warn:#b06a00; --warn-bg:#fbf1dd;
-  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4;
-  --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+<title>Mac Studio Local LLM: Local models on one Mac Studio</title>
+<meta name="description" content="Tests of open models on an M4 Max with 128 GB: speed, answer quality, memory and coding agents.">
+<meta property="og:title" content="Local models on one Mac Studio">
+<meta property="og:description" content="Tests of open models on an M4 Max with 128 GB: speed, answer quality, memory and coding agents.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/">
+<meta property="og:image" content="https://snagnever.github.io/macstudio-local-llm/assets/cards/index.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>.pg-top{box-sizing:border-box;margin:calc(-1*var(--pg-out,0px)) calc(-1*var(--pg-out,0px)) var(--pg-out,0px);padding:0;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left;font:500 15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0}
+.pg-top .pg-wrap{box-sizing:border-box;display:flex;align-items:center;gap:20px;max-width:1180px;min-height:56px;margin:0 auto;padding:0 max(3vw,20px)}
+.pg-top a{color:inherit;font-size:15px}
+.pg-top .pg-home{display:flex;align-items:center;gap:10px;margin:0 auto 0 0;font-weight:620;text-decoration:none}
+.pg-top .pg-home svg{display:block;flex:none;width:26px;height:26px}
+.pg-top a:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
+@media(max-width:700px){.pg-top .pg-all{display:none}}
+@font-face{font-family:"Schibsted Grotesk";font-weight:600 700;font-display:swap;src:url(assets/fonts/schibsted-grotesk.woff2) format("woff2")}
+:root{color-scheme:light dark;--title:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+--plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
+--ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
+--base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f66c1,#6aa8f0);
+--s1:light-dark(#2a78d6,#3987e5);--s2:light-dark(#eb6834,#d95926);--s3:light-dark(#1baf7a,#199e70);
+--good:light-dark(#0a7a0a,#4ccb57);--bad:light-dark(#b92626,#ff8080);--warn:light-dark(#8a5a00,#f0b44c);
+--good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a);--warn-bg:light-dark(#fbefd6,#3a2c10)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+html{-webkit-text-size-adjust:100%}
+@media(prefers-reduced-motion:no-preference){html.smooth{scroll-behavior:smooth}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.pg-wrap{max-width:1180px;margin:0 auto;padding:0 max(3vw,20px)}
+.pg-top .pg-all{color:var(--ink-2)}
+.pg-theme{font:inherit;font-size:14px;color:var(--ink-2);background:none;border:1px solid var(--border);border-radius:7px;padding:5px 11px;cursor:pointer}
+html:not(.js) .pg-theme{display:none}
+.pg-cover svg{display:block;width:100%;height:clamp(230px,35vw,460px)}
+.pg-head{position:relative;margin-top:-150px}
+.pg-plate{background:var(--plane);padding:30px 36px 0;margin-left:-36px;max-width:856px;min-height:152px}
+.pg-plate h1{font:700 clamp(30px,4.4vw,50px)/1.08 var(--title);letter-spacing:-.025em;margin:0;max-width:20em;text-wrap:balance}
+.pg-meta{margin:14px 0 0;font-size:15px;color:var(--ink-2)}
+@media(max-width:700px){.pg-head{margin-top:-60px}.pg-plate{padding:22px 20px 0;margin:0 24px 0 -20px;min-height:62px}}
+
+.pg-body{position:relative;margin-top:36px;padding-bottom:64px}
+.pg-toc a{display:block;color:var(--ink-2);text-decoration:none;font-size:14px;line-height:1.35}
+.pg-toc a:hover,.pg-toc a[aria-current]{color:var(--ink)}
+.pg-toc a[aria-current]{font-weight:620}
+.pg-now{display:none}
+main [id]{scroll-margin-top:28px}
+@media(min-width:1040px){
+.pg-body.has-toc{display:grid;grid-template-columns:196px minmax(0,1fr);gap:56px}
+.pg-toc{position:sticky;top:28px;align-self:start;max-height:calc(100vh - 56px);overflow-y:auto}
+.pg-toc nav{display:grid;gap:2px}
+.pg-toc a{padding:5px 0 5px 14px;border-left:2px solid var(--border)}
+.pg-toc a[aria-current]{border-left-color:var(--accent)}
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    color-scheme: dark;
-    --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
-    --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
-    --border:rgba(255,255,255,0.10); --baseline:#383835;
-    --accent:#3987e5; --warn:#e0a63a; --warn-bg:#2a2312;
-    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
-  }
+@media(max-width:1039.98px){
+.pg-toc{margin-bottom:30px;border-bottom:1px solid var(--border)}
+.pg-toc a{font-size:16px;padding:11px 14px;border-left:3px solid transparent}
+.pg-toc a[aria-current]{border-left-color:var(--accent);background:var(--surface-2)}
+.js .pg-toc{--edge:calc(50% - 50vw);position:sticky;top:0;z-index:5;border:0}
+.js .pg-toc::before{content:"";position:absolute;z-index:-1;inset:0;border-bottom:1px solid var(--border);background:var(--plane)}
+.js .pg-toc.stuck::before{inset-inline:var(--edge);background:var(--cat);border-color:transparent;box-shadow:0 3px 12px rgba(0,0,0,.22)}
+.js .pg-toc::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--done,.1)*100%);background:var(--accent)}
+.js .pg-toc.stuck::after{left:var(--edge);width:calc(var(--done,.1)*100vw);background:#fff}
+.js .pg-now{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0;border:0;background:none;color:var(--ink);font:600 15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left;cursor:pointer}
+.pg-now b{font-weight:620;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-now small{margin-left:auto;font-size:13px;font-weight:400;color:var(--ink-2);white-space:nowrap}
+.pg-now i{flex:none;width:8px;height:8px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.open .pg-now i{transform:rotate(225deg) translate(-2px,-2px)}
+.stuck .pg-now,.stuck .pg-now small{color:#fff}
+.stuck .pg-now i{border-color:#fff}
+.stuck .pg-now:focus-visible{outline-color:#fff;outline-offset:-3px}
+.js .pg-toc nav{display:none;position:absolute;inset-inline:var(--edge);top:100%;padding:6px max(3vw,20px) 10px;max-height:70vh;overflow-y:auto;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 14px 30px rgba(0,0,0,.18)}
+.js .pg-toc.open nav{display:block}
+.js main [id]{scroll-margin-top:62px}
 }
-:root[data-theme="dark"]{
-  color-scheme: dark;
-  --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
-  --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
-  --border:rgba(255,255,255,0.10); --baseline:#383835;
-  --accent:#3987e5; --warn:#e0a63a; --warn-bg:#2a2312;
-  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
+
+main h2{font-family:var(--title);font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:32em}
+main h3{font-size:17px;line-height:1.3;margin:0 0 8px}
+main p{margin:0 0 12px;max-width:68ch}
+main .lead{font-size:18px;margin:0 0 24px;color:var(--ink-2)}
+main .lead b{color:var(--ink)}
+main a{color:var(--accent)}
+main code{font:.9em ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+main section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
+main ul{margin:0;padding-left:20px}
+main li{margin-bottom:8px;max-width:68ch}
+main footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:14px;color:var(--ink-2)}
+.nb{white-space:nowrap}
+main .small{font-size:14px;color:var(--ink-2)}
+main table{border-collapse:collapse;width:100%;font-size:15px}
+main th,main td{text-align:left;padding:9px 10px;border-top:1px solid var(--border);vertical-align:top}
+main thead th{border-top:0;font-size:14px;color:var(--ink-2);font-weight:600}
+main .num td:not(:first-child),main .num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+main td small,main th small{display:block;color:var(--ink-2);font-size:13px;font-weight:400;margin-top:2px}
+main .key{background:var(--surface-2)}
+.scroll{overflow-x:auto}
+main details{margin-top:12px;font-size:14px}
+main summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
+.panel h3+p{margin-top:-4px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.note{margin:0 0 24px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:10px}
+.note li{font-size:15px}
+.mark{display:inline-block;font-weight:650;font-size:14px;border-radius:5px;padding:1px 8px;white-space:nowrap}
+.pass{color:var(--good);background:var(--good-bg)}
+.fail{color:var(--bad);background:var(--bad-bg)}
+.mark.open{color:var(--warn);background:var(--warn-bg)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
+.s1{--c:var(--s1)}
+.s2{--c:var(--s2)}
+.s3{--c:var(--s3)}
+main svg{display:block;width:100%;height:auto;overflow:visible}
+main svg text{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink-2)}
+main svg text.v{fill:var(--ink);font-weight:600}
+main svg .g{stroke:var(--grid);stroke-width:1}
+main svg .ax{stroke:var(--base);stroke-width:1}
+main svg .bar{fill:var(--c)}
+main svg .dot{fill:var(--c);stroke:var(--surface);stroke-width:1.5}
+main svg .med{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+main svg .h{paint-order:stroke;stroke:var(--surface);stroke-width:5px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--plane);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:6px;max-width:260px;display:none}
+main .model-effort{margin-block:0 24px}
+#model-stack{max-width:none}
+@media(max-width:700px){
+.two{grid-template-columns:1fr}
+main table{font-size:14px}
+main th,main td{padding:8px 6px}
+.panel{padding:14px 12px}
+.mark{white-space:normal}
 }
-*{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--plane); color:var(--ink); font-family:var(--sans); line-height:1.5; -webkit-font-smoothing:antialiased}
-.wrap{max-width:1180px; margin:0 auto; padding:32px 20px 64px}
-header{display:flex; flex-wrap:wrap; gap:20px 32px; align-items:flex-end; justify-content:space-between}
-h1{font-size:1.7rem; font-weight:700; letter-spacing:-0.02em; margin:0; text-wrap:balance}
-.sub{color:var(--ink-2); max-width:70ch; margin:8px 0 0; font-size:0.98rem}
-.eyebrow{font-family:var(--mono); font-size:0.72rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); margin:0 0 6px}
-.tools{display:flex; gap:10px; align-items:center}
-button.theme, input.filter{font-family:var(--mono); font-size:0.78rem; color:var(--ink); background:var(--surface);
-  border:1px solid var(--border); border-radius:7px; padding:7px 12px}
-button.theme{cursor:pointer; color:var(--ink-2)}
-input.filter{width:220px}
-button.theme:focus-visible, input.filter:focus-visible, a:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
-nav.jump{display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 0}
-nav.jump a{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); text-decoration:none;
-  border:1px solid var(--border); border-radius:999px; padding:4px 11px; background:var(--surface)}
-nav.jump a:hover{border-color:var(--baseline); color:var(--ink)}
-section.block{margin-top:34px}
-h2.sec{font-size:1.05rem; margin:0 0 4px; letter-spacing:-0.01em; display:flex; align-items:center; gap:9px}
-h2.sec .sw{width:10px; height:10px; border-radius:2px}
-.s-note{color:var(--ink-2); font-size:0.88rem; margin:0 0 14px; max-width:82ch}
-.s-note code{font-family:var(--mono); font-size:0.9em; background:var(--surface-2); padding:1px 5px; border-radius:4px}
-.cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:14px}
-a.card{display:flex; flex-direction:column; gap:8px; background:var(--surface); border:1px solid var(--border);
-  border-radius:12px; padding:15px 16px 13px; color:inherit; text-decoration:none; border-top:3px solid var(--c, var(--accent))}
-a.card:hover{border-color:var(--baseline); border-top-color:var(--c, var(--accent))}
-.c-title{font-size:1rem; font-weight:700; letter-spacing:-0.01em}
-.c-desc{font-size:0.86rem; color:var(--ink-2); line-height:1.45; margin:0; flex:1}
-.c-desc b{color:var(--ink); font-weight:600}
-.c-meta{display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; font-family:var(--mono); font-size:0.7rem; color:var(--muted);
-  border-top:1px solid var(--border); padding-top:8px}
-.tag{border:1px solid var(--border); border-radius:999px; padding:0 7px; color:var(--ink-2)}
-.tag.hist{color:var(--warn); border-color:var(--warn); background:var(--warn-bg)}
-.path{margin-left:auto}
-.empty{display:none; color:var(--muted); font-size:0.9rem; margin-top:24px}
-footer{margin-top:40px; color:var(--ink-2); font-size:0.82rem; max-width:82ch}
-footer code{font-family:var(--mono); font-size:0.9em; background:var(--surface-2); padding:1px 5px; border-radius:4px}
-footer a{color:var(--accent)}
-</style>
-
-<div class="wrap">
-  <header>
-    <div>
-      <p class="eyebrow">Mac Studio M4 Max · 128 GB · local benchmarks</p>
-      <h1>Index of published work</h1>
-      <p class="sub">Every dashboard, report and demo on this site, grouped by line of work.
-      Each card says what the page shows and when it was last updated.</p>
-    </div>
-    <div class="tools">
-      <input class="filter" id="filter" type="search" placeholder="filter: mtp, svg, 27B…" aria-label="Filter work">
-      <button class="theme" id="themeBtn" type="button">theme: auto</button>
-    </div>
-  </header>
-
-  <nav class="jump" aria-label="Sections">
-    <a href="#drivers">Official drivers</a>
-    <a href="#campaigns">Campaigns</a>
-    <a href="#flashnext">Qwen3.8-Flash-Next</a>
-    <a href="#dense">Qwen3.8-27B</a>
-    <a href="#benchmarks">Local benchmarks</a>
-    <a href="#agents">Harnesses and agents</a>
-    <a href="#demos">Demos</a>
-  </nav>
-
-  <section class="block" id="drivers">
-    <h2 class="sec"><span class="sw" style="background:var(--s2)"></span>Official drivers</h2>
-    <p class="s-note">Three model families, four slots each: original, concise, uncensored and uncensored concise.</p>
-    <div class="cards">
-      <a class="card" style="--c:var(--s2)" href="official-drivers.html">
-        <span class="c-title">Official drivers of the rig</span>
-        <p class="c-desc">Which weights run in each slot of the official drivers, with revision, quantization, engine,
-        size, prefill and decode speed, and quality scores.</p>
-        <span class="c-meta"><span>2026-12-27</span><span class="path">official-drivers.html</span></span>
-      </a>
-    </div>
-  </section>
-
-  <section class="block" id="campaigns">
-    <h2 class="sec"><span class="sw" style="background:var(--s3)"></span>Campaigns</h2>
-    <p class="s-note">The status of every benchmark campaign, from the <code>campaign.yaml</code> manifests in <code>bench/</code>.</p>
-    <div class="cards">
-      <a class="card" style="--c:var(--s3)" href="campaigns.html">
-        <span class="c-title">Campaign tracker</span>
-        <p class="c-desc">Every benchmark campaign with its status, verdict, metrics and links, as a table, a Kanban board
-        and a timeline. Filter by status, track, model or runtime.</p>
-        <span class="c-meta"><span>2026-12-09</span><span class="path">campaigns.html</span></span>
-      </a>
-    </div>
-  </section>
-
-  <section class="block" id="flashnext">
-    <h2 class="sec"><span class="sw" style="background:var(--s1)"></span>Qwen3.8-Flash-Next — daily driver</h2>
-    <p class="s-note">Campaigns <code>bench/qwen38-flashnext-daily-driver-2026-09</code> and
-    <code>bench/engine-updates-2026-10</code>: quant × runtime combinations of Flash-Next (MoE), to pick the most
-    responsive setup. <b>Two sets of weights appear on these pages: the Flash-Next base model, the driver until 2026-10-11, and
-    Swift 1.5, its fine-tune with less thinking, the driver since then.</b> Verdict from 2026-10-07: ddalcu iQ-MLX 4.7 bpw (base) on
-    mlx-serve 26.10.1. Daily driver since 2026-10-11: Swift 1.5 on the same runtime. Since December 2026: Swift 1.5 IQ4_XS on Splash 1.7.7, on Splash 1.7.8 from 2026-12-09, and with a Q8_0 n-gram
-    table on Splash 1.8.2 from 2026-12-17 (<code>bench/flashnext-ngram-q8-2026-12</code>). On Splash 1.9.2 since
-    2026-12-27 (<code>bench/splash192-quick-2026-12</code>).</p>
-    <div class="cards">
-      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-rig-card.html">
-        <span class="c-title">Flash-Next rig card</span>
-        <p class="c-desc">Public model card for readers outside this repo: the stack, its timeline, speed by context,
-        weights, memory, parameters, parallel sessions, agent work and negative results. <b>Use Swift 1.5 IQ4_XS on
-        Splash 1.9.2 with a Q8_0 n-gram table: 5.5 s per agent turn at 128K, with 78 GB of wired memory.</b></p>
-        <span class="c-meta"><span>2026-12-27</span><span class="path">qwen38-flashnext-rig-card.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="splash192-drivers-2026-12.html">
-        <span class="c-title">Splash 1.9.2 on the Flash-Next and Qwen4 drivers</span>
-        <p class="c-desc">Splash 1.9.2 against 1.8.2 with Flash-Next Swift 1.5 and Qwen4. <b>At 128K a cold prompt is ready 16% sooner on
-        Flash-Next and 15% on Qwen4, and image input works in the five slots.</b> The Flash-Next driver (Swift 1.5) keeps its
-        answer quality: 252 against 255 of 264, within noise.</p>
-        <span class="c-meta"><span>2026-12-27</span><span class="path">splash192-drivers-2026-12.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="nemochonk-vs-drivers-2026-12.html">
-        <span class="c-title">NemoChonk-Nano against Flash-Next and Qwen4</span>
-        <p class="c-desc">The Mistral 95B-A7B model next to the two drivers of this rig. <b>It ties with Flash-Next (Swift 1.5) in right answers and
-        has the slowest agent turn: 7.4 s at 128K, against 5.8 s and 3.9 s.</b> It beats Qwen4 on LiveCodeBench, 47 of 50 against 41 and 39.</p>
-        <span class="c-meta"><span>2026-12-23</span><span class="path">nemochonk-vs-drivers-2026-12.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="nemochonk-omlx-2026-12.html">
-        <span class="c-title">NemoChonk-Nano on oMLX 0.8.8: measured results</span>
-        <p class="c-desc">Eight rules, speed to 256K, quality, effort cost and memory on the M4 Max 128 GB. <b>It passes seven rules and
-        fails on speed.</b> Effort high gets 236 of 264 questions right with 41% of the thinking of effort max.</p>
-        <span class="c-meta"><span>2026-12-23</span><span class="path">nemochonk-omlx-2026-12.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen4-specialist-2026-12.html">
-        <span class="c-title">Qwen4-35B-A3B as a specialist next to Flash-Next</span>
-        <p class="c-desc">Public summary for readers outside this repo: Qwen4-35B-A3B at Q6 and Q8 with the provider
-        parameters, against the Flash-Next driver (Swift 1.5) on Splash 1.7.8, in 3D, animation, long context, vision and agent coding.
-        <b>Keep Flash-Next as the driver. Qwen4 Q6 is faster in 3D, long context and vision and ties in agent coding, but it
-        fails the language check (0.011 with a LoRA against a 0.010 limit).</b> Partial: two decisions, the blind verdicts for the 3D-with-vision rerun and the 60-task Longtail-SWE comparison are open.</p>
-        <span class="c-meta"><span>2026-12-16</span><span class="path">qwen4-specialist-2026-12.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen4-less-thinking-2026-12.html">
-        <span class="c-title">Qwen4-35B-A3B with less thinking: time and tokens of four models</span>
-        <p class="c-desc">The base model, Kvark 2.1, ThinkingCap and Swift on the same 264 questions with Splash 1.8.2.
-        <b>Kvark uses 46% fewer output tokens and 55% less time than the base, with 4 fewer right answers.</b> ThinkingCap saves as
-        much and loses 11 answers. Swift at effort high saves 5% of the tokens.</p>
-        <span class="c-meta"><span>2026-12-16</span><span class="path">qwen4-less-thinking-2026-12.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen4-kvark-uncensored-2026-12.html">
-        <span class="c-title">Uncensored Kvark for Qwen4-35B-A3B: refusals, quality and thinking</span>
-        <p class="c-desc">Heretic v3 Q8 with the Kvark 2.1 LoRA applied by Splash 1.8.2, against Kvark Q8.
-        <b>It refuses 0 of 200 harmful prompts (Kvark Q8: 160) and gets 227 of 264 questions right, 10 fewer.</b> It is the
-        recommended uncensored Qwen4 on this rig. It passes the quality rule only with the limit raised during the test.
-        On Terminal-Bench 2.1 it passes 56 of 89 tasks, a tie with Kvark Q8 (53) and the base (60).</p>
-        <span class="c-meta"><span>2026-12-21</span><span class="path">qwen4-kvark-uncensored-2026-12.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen4-rig-card.html">
-        <span class="c-title">Qwen4-35B-A3B: the local rig card</span>
-        <p class="c-desc">One page with the measured stack, launch flags, speed, memory, quality and agent results of Qwen4 Q6 on
-        the M4 Max 128 GB. <b>195 to 210 tok/s and 36.4 GB of wired memory, against 110 to 115 tok/s and 76.1 GB for Flash-Next (Swift 1.5).
-        It fails the language check, so it is not a specialist yet.</b> Uncensored variant: Heretic v3 Q8 with the Kvark 2.1 LoRA.</p>
-        <span class="c-meta"><span>2026-12-21</span><span class="path">qwen4-rig-card.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen4-35b-community-findings.html">
-        <span class="c-title">Qwen4-35B-A3B: what the web says</span>
-        <p class="c-desc">Research summary from the web and Reddit: quality quants at Q6 and above, less verbose variants,
-        validated use cases and published benchmarks against Flash-Next base. <b>Flash-Next leads on quality at Q4 or above;
-        Qwen4 wins on speed, memory and long context.</b> Lists each provider's recommended
-        parameters and the approved rig campaign for Qwen4 at Q6+ as a specialist.</p>
-        <span class="c-meta"><span>2026-12-09</span><span class="path">qwen4-35b-community-findings.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="flashnext-uncensored-lora-2026-12.html">
-        <span class="c-title">Swift 1.5 Flash-Next without refusals: three ways compared</span>
-        <p class="c-desc">Two adapters applied by Splash 1.8.2 and one merged pack, against the Swift 1.5 driver, with earlier
-        numbers of the base model. <b>The Heretic v2 adapter refuses 0 of 200 harmful prompts (Swift 1.5: 191) at the same speed
-        and gets 234 of 264 questions right, against 238.</b> It is the recommended uncensored Flash-Next. It passes with a memory
-        alert, after a rule change during the test and one repeat of HumanEval. The daily driver does not change.</p>
-        <span class="c-meta"><span>2026-12-22</span><span class="path">flashnext-uncensored-lora-2026-12.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="flashnext-ngram-q8-results.html">
-        <span class="c-title">Flash-Next (Swift 1.5) with a Q8_0 n-gram table and Q5 experts: what the tests showed</span>
-        <p class="c-desc">Results and lessons of the campaign on Splash 1.8.2: speed at 128K and 256K, memory over a
-        three-hour quality test, and 264 questions. <b>The Q8_0 table costs no speed and no memory. Q5 experts cost 10% of
-        the decode speed and 28 GB, with no proven quality gain.</b></p>
-        <span class="c-meta"><span>2026-12-17</span><span class="path">flashnext-ngram-q8-results.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="flashnext-ngram-table-q8.html">
-        <span class="c-title">A Q8_0 n-gram table for Flash-Next</span>
-        <p class="c-desc">Technical brief and campaign proposal: the daily driver (Swift 1.5) kept its n-gram (PLE) table in IQ4_NL, and
-        third parties measured IQ4_NL against Q8_0. <b>Q8_0 cuts KLD by about a third at the same speed and costs 26 GB
-        of SSD, not RAM.</b> Update 2026-12-17: the A/B campaign ran. Q8_0 passed every rule and is the
-        daily driver table, with no quality gain proven (236 against 229 of 264, p = 0.17). The results are in the card above.</p>
-        <span class="c-meta"><span>2026-12-09</span><span class="path">flashnext-ngram-table-q8.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="flashnext-vs-qwen4-inkling.html">
-        <span class="c-title">Which local coding model?</span>
-        <p class="c-desc">Public summary for readers outside this repo: Qwen4-35B-A3B and Swift-Inkling-2-Mini against
-        Flash-Next (Swift 1.5) on Splash 1.7.7, with seven rules set before the test. <b>Keep Flash-Next: each small model fails 2 of
-        the 7 rules. An agent turn at 128K takes 6.1 s on Flash-Next, 3.2 s on Qwen4 and 8.1 s on Swift-Inkling.</b> Both
-        small models use less than half the memory. The Qwen4 and Inkling verdicts used parameters outside the providers' recommendations; the Qwen4 re-test finished on 2026-12-15 (see “Qwen4-35B-A3B as a specialist”).</p>
-        <span class="c-meta"><span>2026-12-08</span><span class="path">flashnext-vs-qwen4-inkling.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-splash-versions.html">
-        <span class="c-title">Splash versions on Flash-Next</span>
-        <p class="c-desc">Public summary for readers outside this repo: Splash 1.4.0, 1.5.0, 1.6.0, 1.6.1 and 1.7.7 with
-        the same Swift 1.5 weights, from one session to two, under a 64 GB limit and at 1M of context. <b>Use 1.7.7: one
-        session takes about 6 s per turn on all five, 1.6.1 frees about 29 GB, and two 256K sessions are 14% faster on
-        1.7.7 than on 1.6.1.</b> At 1M, 1.7.7 matches 1.6.1 (7.1 and 7.2 s). Since 2026-12-09 the launcher uses 1.7.8.</p>
-        <span class="c-meta"><span>2026-12-08</span><span class="path">qwen38-flashnext-splash-versions.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="stack-updates-2026-12.html">
-        <span class="c-title">Stack update, December 2026</span>
-        <p class="c-desc">Public summary for readers outside this repo: one server update, four agent tools and two new
-        models, with speed, six quality suites, Claude Code pairs and 168 agent sessions. <b>Splash 1.7.7 replaces 1.6.1,
-        and both new models stay out. 6 of the 168 sessions were not done.</b> The Qwen4 and Inkling verdicts used parameters outside the providers' recommendations; the Qwen4 re-test finished on 2026-12-15 (see “Qwen4-35B-A3B as a specialist”).</p>
-        <span class="c-meta"><span>2026-12-08</span><span class="path">stack-updates-2026-12.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-m4max-guide.html">
-        <span class="c-title">The best way to run Flash-Next on an M4 Max 128 GB</span>
-        <p class="c-desc">Public summary for readers outside this repo: five servers from 8K to 1M, agent turn time,
-        prompt cache reuse, memory, a quality check and the commands. <b>mlx-serve: 8.8 s per agent turn at 128K and
-        13.0 s at 512K. Splash 1.4.0 with Swift 1.5: 6.7 s at 512K and 9.3 s at 1M, but a change halfway re-prefills
-        the whole prompt.</b> November update: on Splash, use Swift 1.5 IQ4_XS; the unsloth base gives the same
-        quality and spends more tokens. My daily driver is now Splash 1.6.1 with Swift 1.5 IQ4_XS: 6.1 s per agent turn
-        at 128K.</p>
-        <span class="c-meta"><span>2026-11-12</span><span class="path">qwen38-flashnext-m4max-guide.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-concurrency.html">
-        <span class="c-title">Can one Mac Studio serve Claude Code?</span>
-        <p class="c-desc">Public summary for readers outside this repo, in seconds a person waits: one Claude Code
-        session, two at once, two with subagents, three or more, from real Claude Code sessions. December update on
-        Splash 1.7.8, with Splash 1.7.7, 1.5.0 and mlx-serve 26.10.3 on the same days. <b>One session: yes, the reply
-        starts in 0.4 s. Two: yes, the reply still starts in 0.4 s and the pair finishes 22% sooner than one task after
-        the other (Splash 1.5.0: 27% later). Subagents: 1.7× the time of the two tasks in sequence. Three or more: no,
-        2.3×–2.8× slower per turn.</b> Use Splash 1.7.8 with the default limit of 4 requests.</p>
-        <span class="c-meta"><span>2026-12-09</span><span class="path">qwen38-flashnext-concurrency.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-parallel-sessions.html">
-        <span class="c-title">How many Claude Code sessions can one Mac Studio run at once?</span>
-        <p class="c-desc">Public summary for readers outside this repo, only about parallel sessions on Splash 1.7.8,
-        with Splash 1.7.7, 1.5.0 and mlx-serve 26.10.3 on the same days. <b>Two sessions finish 22% sooner than one
-        task after the other, and the reply still starts in 0.4 s. Three or more run 2.3×–2.8× slower per turn. With
-        four sessions a 1-second side call waits 88 s at the 95th percentile, 4.4 s with a limit of 8 requests.</b></p>
-        <span class="c-meta"><span>2026-12-09</span><span class="path">qwen38-flashnext-parallel-sessions.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-uncensored-speed.html">
-        <span class="c-title">Do uncensored weights cost speed?</span>
-        <p class="c-desc">Public summary for readers outside this repo: three uncensored Flash-Next packs (Heretic v2,
-        Huihui v2, SC117) against the standard Swift 1.5 pack on Splash 1.6.1, at 32K, 128K and 256K, two boots each.
-        <b>Not measurably: 1.00× to 1.05× the agent turn time, and two boots of one pack differ by up to 10%. Cold
-        start and cache reuse are the same.</b> Two of the three packs are also a smaller quantization.</p>
-        <span class="c-meta"><span>2026-11-14</span><span class="path">qwen38-flashnext-uncensored-speed.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-gguf-weights.html">
-        <span class="c-title">Flash-Next GGUF weights</span>
-        <p class="c-desc">Seven GGUF packs on Splash 1.5.0: Swift 1.5, Unsloth UD (base and Dynamic V3.1) and GSQ-RCO
-        quants. Speed, a six-suite battery, tool calls, a second pass for noise, and the vendor claims. <b>The Swift 1.5
-        IQ4_XS stays the best pack: the others spend 1.09–7.75× its median tokens on GPQA and LiveCodeBench, with quality
-        within the noise. ThinkingCap does not load.</b></p>
-        <span class="c-meta"><span>2026-11-10</span><span class="path">qwen38-flashnext-gguf-weights.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-splash161.html">
-        <span class="c-title">Splash 1.6.1 vs 1.5.0</span>
-        <p class="c-desc">The follow-up release on the Swift 1.5 GGUF: one stream in two PLE modes, two sessions, Claude
-        Code sessions, a memory limit, quality and a 4-hour agent load. <b>Switch to 1.6.1: two 256K sessions are 3.5%
-        slower than on 1.5.0 instead of 65%, quality is the same, and the default PLE mode frees 22–29 GB of RAM.</b></p>
-        <span class="c-meta"><span>2026-11-12</span><span class="path">qwen38-flashnext-splash161.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-splash160.html">
-        <span class="c-title">Splash 1.6.0 vs 1.5.0</span>
-        <p class="c-desc">The new Splash release on the Swift 1.5 GGUF: API contract, one stream, two sessions, a memory
-        limit, KV pool aging and a 4-hour agent load. <b>Skip 1.6.0 for two long sessions (1.6.1 fixes it): two 256K
-        sessions are up to 65% slower on 1.6.0. One stream is the same, and under a 64 GB limit 1.6.0 cuts the largest gap from 48.8 s
-        to 2.5 s.</b></p>
-        <span class="c-meta"><span>2026-11-08</span><span class="path">qwen38-flashnext-splash160.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-overview.html">
-        <span class="c-title">Campaign dashboard, October 2026</span>
-        <p class="c-desc">Flash-Next base on four runtimes: headline numbers, bars per metric, gates per band, test coverage, a cheap
-        quality check (HumanEval, tool calls) and the September uncensored stage. n2 wins with
-        <b>T_turn 8.23 s at 32K and 8.84 s at 128K</b>.</p>
-        <span class="c-meta"><span>2026-10-10</span><span class="path">qwen38-flashnext-overview.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-perf-lines.html">
-        <span class="c-title">Five runtimes from 8K to 1M</span>
-        <p class="c-desc">October 2026 stack: mlx-serve 26.10.1 and 26.10.3, oMLX 0.7.0, MTPLX 2.12.2, ds4 and Splash 1.4.0. Lines per context for T_turn, warm TTFT, cold TTFT, decode, prefill and wired memory.
-        <b>Splash has the lowest T_turn in every band and is the only runtime at 1M; mlx-serve leads the four runtimes of the engine round; MTPLX refuses 256K (planned fit 237,568 tokens).</b></p>
-        <span class="c-meta"><span>2026-10-26</span><span class="path">qwen38-flashnext-perf-lines.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-effort-tail.html">
-        <span class="c-title">Where the thinking-effort line goes</span>
-        <p class="c-desc">The effort line first or last in the prompt, on Swift 1.5 and iQ-MLX: effort switch at 128K, prefix
-        reuse on short prompts, obedience per level, time and tokens per question. <b>Last: the switch drops from 167 s to
-        0.8–5.8 s and accuracy holds, but short prompts lose the shared prefix (53/55 → 0/55 reused).</b></p>
-        <span class="c-meta"><span>2026-10-17</span><span class="path">qwen38-flashnext-effort-tail.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-base-vs-swift.html">
-        <span class="c-title">Base vs Swift 1.5, two engines</span>
-        <p class="c-desc">The 2×2 of Qwen3.8-Flash-Next: the base model and the Swift 1.5 fine-tune, each on mlx-serve and on Splash.
-        Accuracy on six suites, time and tokens per answer, reasoning effort, agent turn 8K–1M, cache, memory, Terminal-Bench 2.1,
-        Claude Code sessions, and a coverage map of what has not been measured. <b>Same accuracy; Swift answers with a third of the tokens;
-        the engine moves the agent turn more than the model.</b></p>
-        <span class="c-meta"><span>2026-11-02</span><span class="path">qwen38-flashnext-base-vs-swift.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-swift15.html">
-        <span class="c-title">Swift 1.5 vs iQ-MLX</span>
-        <p class="c-desc">Two 4.7-bit MLX packs of Qwen3.8-Flash-Next on mlx-serve 26.10.1, the Swift 1.5 fine-tune and the base (iQ-MLX): time per question as dot plots,
-        tokens and generation speed, accuracy on six suites. <b>Same accuracy; with the recommended sampling, 2–3× less
-        time to the final answer on GPQA and LiveCodeBench, because Swift 1.5 thinks with fewer tokens.</b></p>
-        <span class="c-meta"><span>2026-10-11</span><span class="path">qwen38-flashnext-swift15.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s1)" href="qwen38-flashnext-driver.html">
-        <span class="c-title">Responsive driver — scoreboard</span>
-        <p class="c-desc">The campaign's first dashboard, with Flash-Next base only: verdict in prose, scoreboard per band, T_turn and TTFT lines,
-        cache hit per scenario, wired memory and the 512K probe.</p>
-        <span class="c-meta"><span>2026-09-14</span><span class="path">qwen38-flashnext-driver.html</span></span>
-      </a>
-    </div>
-  </section>
-
-  <section class="block" id="dense">
-    <h2 class="sec"><span class="sw" style="background:var(--s2)"></span>Qwen3.8-27B — prefix cache, MTP and runtime</h2>
-    <p class="s-note">The dense 27B campaign: selection of runtime, quant, prefix cache and speculation. The September pages
-    are kept as they were and are not maintained.</p>
-    <div class="cards">
-      <a class="card" style="--c:var(--s2)" href="overview.html">
-        <span class="c-title">Prefix cache, MTP and runtime</span>
-        <p class="c-desc">Campaign dashboard: sustained decode per arm, runtimes and quants, tests, gate verdicts,
-        queue and coverage matrix.</p>
-        <span class="c-meta"><span class="tag hist">historical</span><span>2026-09-07</span><span class="path">overview.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s2)" href="perf-lines.html">
-        <span class="c-title">End-to-end speed to 256K</span>
-        <p class="c-desc">Five configurations that reached the native context: decode, prefill, warm and cold effective
-        throughput, total wait, peak RAM and cache hit per scenario.</p>
-        <span class="c-meta"><span class="tag hist">historical</span><span>2026-09-07</span><span class="path">perf-lines.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s2)" href="qwen38-27b-stacks.html">
-        <span class="c-title">Dense Qwen3.8-27B on an M4 Max: which server runs it fastest? (Oct 2026)</span>
-        <p class="c-desc">Splash 1.3.1 + DFlash2 is the fastest of three servers: 17.7 s (thinking effort xhigh) / 15.9 s
-        (medium) per agent turn at 128K, 0.69× the mlx-dspark baseline, still about 2× Flash-Next Swift 1.5 (8.6 s).
-        mlx-serve 26.10.2 was slower than the baseline. Funnel, run command, limitations.</p>
-        <span class="c-meta"><span>2026-10-14</span><span class="path">qwen38-27b-stacks.html</span></span>
-      </a>
-    </div>
-  </section>
-
-  <section class="block" id="benchmarks">
-    <h2 class="sec"><span class="sw" style="background:var(--s3)"></span>Local benchmarks</h2>
-    <p class="s-note">Speed and quality of local models measured on this rig, compared with frontier models.</p>
-    <div class="cards">
-      <a class="card" style="--c:var(--s3)" href="benchmark-atlas.html">
-        <span class="c-title">Benchmark atlas</span>
-        <p class="c-desc">185 public benchmarks: what each one tests, its known problems and the published scores of the models.
-        Also the 40 tests of this repository, with our variation, the state of each one and the results.</p>
-        <span class="c-meta"><span>2026-12-29</span><span class="path">benchmark-atlas.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s3)" href="benchmarks.html">
-        <span class="c-title">Benchmark dashboard</span>
-        <p class="c-desc">One-page summary of the 9 datasets: decode by model size, long-context wait, quality,
-        hallucination and RAG, reasoning probes, cross-harness consistency and SVG quality.
-        It was the site's landing page until 2026-09-14.</p>
-        <span class="c-meta"><span>2026-09-14</span><span class="path">benchmarks.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s3)" href="benchmark-charts.html">
-        <span class="c-title">On-rig measurements</span>
-        <p class="c-desc">Accuracy (n=100), LiveCodeBench (n=50), tool calling, throughput, speed probe, prefill and elapsed
-        time of the local models on LM Studio / MLX. Filters by model, tier, architecture and quant.</p>
-        <span class="c-meta"><span>2026-07-12</span><span class="path">benchmark-charts.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s3)" href="quality-benchmarks-charts.html">
-        <span class="c-title">Local quality vs frontier</span>
-        <p class="c-desc">Published scores (MMLU-Pro, GPQA, SWE-V, AIME, LCB v6, T-Bench, MMMU) of the local models against
-        frontier and open-weight reference models.</p>
-        <span class="c-meta"><span>2026-07-12</span><span class="path">quality-benchmarks-charts.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s3)" href="terminal-bench-scoreboard.html">
-        <span class="c-title">Terminal-Bench 2.0 scoreboard</span>
-        <p class="c-desc">Ranking of 9 local models and an 89-task × 9-model matrix: who solved what, by category,
-        difficulty and time budget.</p>
-        <span class="c-meta"><span>2026-07-12</span><span class="path">terminal-bench-scoreboard.html</span></span>
-      </a>
-    </div>
-  </section>
-
-  <section class="block" id="agents">
-    <h2 class="sec"><span class="sw" style="background:var(--s4)"></span>Harnesses and agents</h2>
-    <p class="s-note">What local and frontier models produce inside coding harnesses from the same prompt: SVG drawings,
-    a game and landing pages. Also field performance from day-to-day opencode use.</p>
-    <div class="cards">
-      <a class="card" style="--c:var(--s4)" href="qwen38-flashnext-harness-delivery.html">
-        <span class="c-title">Four coding harnesses, one local model</span>
-        <p class="c-desc">Public summary for readers outside this repo: Claude Code, OpenCode, pi and dsh run the same
-        7 coding tasks on Flash-Next, with a standard and an uncensored pack, 112 sessions judged by a hidden script.
-        <b>105 of 112 done. The four harnesses close 25 to 27 of 28: no measurable difference. The uncensored pack
-        closes 51 against 54 and refuses 0 of 100 AdvBench prompts.</b> Also: three defects found in the benchmark
-        itself.</p>
-        <span class="c-meta"><span>2026-11-14</span><span class="path">qwen38-flashnext-harness-delivery.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s4)" href="harness-matrix-svgbench.html">
-        <span class="c-title">SVGBench on the harness matrix</span>
-        <p class="c-desc">84 SVGs from 6 harness × model pairs, graded requirement by requirement by a single judge:
-        leaderboard, head-to-head, per-question detail and a filterable gallery.</p>
-        <span class="c-meta"><span>2026-09-08</span><span class="path">harness-matrix-svgbench.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s4)" href="gpt-5.6-sol-svgbench.html">
-        <span class="c-title">SVGBench contact sheet: gpt-5.6-sol</span>
-        <p class="c-desc">28 SVGs from Codex × gpt-5.6-sol on seven SVGBench prompts, four takes each (v1, v2, v3 and
-        animated). Unscored: a gallery to compare the takes side by side.</p>
-        <span class="c-meta"><span>2026-10-08</span><span class="path">gpt-5.6-sol-svgbench.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s4)" href="agent-build-off.html">
-        <span class="c-title">Agent Build-Off</span>
-        <p class="c-desc">Five agent stacks build the same 3D game from the same brief in one session: time, output
-        tokens, lines shipped, bundle size and defects found.</p>
-        <span class="c-meta"><span>2026-09-08</span><span class="path">agent-build-off.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s4)" href="layout-skill-bench.html">
-        <span class="c-title">Layout Skill Bench</span>
-        <p class="c-desc">One local model (Qwen3.8-Flash-Next base), three design skills and a no-skill baseline build five
-        landing-page iterations: time, output tokens and the pages side by side.</p>
-        <span class="c-meta"><span>2026-09-08</span><span class="path">layout-skill-bench.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s4)" href="opencode-metrics.html">
-        <span class="c-title">opencode — field usage metrics</span>
-        <p class="c-desc">Performance observed in day-to-day opencode use, per model and provider: TPS, TTFT, prefill,
-        TPS per context, context size, cache hit and cost. <b>Field usage, not a controlled benchmark.</b></p>
-        <span class="c-meta"><span>2026-09-14</span><span class="path">opencode-metrics.html</span></span>
-      </a>
-      <a class="card" style="--c:var(--s4)" href="artifacts.html">
-        <span class="c-title">Artifacts gallery</span>
-        <p class="c-desc">Qwen3.8-Flash-Next base's work next to frontier models' work on the same tasks: graded SVG drawings,
-        the built games and the landing pages, each with its numbers. 112 drawings from four newer pairs (gpt-5.6-sol, gpt-6-astra and two DeepSeek
-        models) have no verdict yet and are marked unscored.</p>
-        <span class="c-meta"><span>2026-09-15</span><span class="path">artifacts.html</span></span>
-      </a>
-    </div>
-  </section>
-
-  <section class="block" id="demos">
-    <h2 class="sec"><span class="sw" style="background:var(--s5)"></span>Demos</h2>
-    <p class="s-note">The builds the agents delivered, published as they are. They run in the browser.</p>
-    <div class="cards">
-      <a class="card" style="--c:var(--s5)" href="demos/build-off/opencode-qwen38/">
-        <span class="c-title">Build-Off · opencode + Qwen3.8</span>
-        <p class="c-desc">The Agent Build-Off 3D game built by opencode with local Qwen3.8.</p>
-        <span class="c-meta"><span class="tag">game</span><span class="path">demos/build-off/opencode-qwen38/</span></span>
-      </a>
-      <a class="card" style="--c:var(--s5)" href="demos/build-off/opencode-qwen38-superpowers/">
-        <span class="c-title">Build-Off · opencode + Qwen3.8 + superpowers</span>
-        <p class="c-desc">The same stack with the superpowers skills enabled.</p>
-        <span class="c-meta"><span class="tag">game</span><span class="path">demos/build-off/opencode-qwen38-superpowers/</span></span>
-      </a>
-      <a class="card" style="--c:var(--s5)" href="demos/build-off/claude-qwen38/">
-        <span class="c-title">Build-Off · Claude Code + Qwen3.8</span>
-        <p class="c-desc">The 3D game built by Claude Code running local Qwen3.8.</p>
-        <span class="c-meta"><span class="tag">game</span><span class="path">demos/build-off/claude-qwen38/</span></span>
-      </a>
-      <a class="card" style="--c:var(--s5)" href="demos/build-off/claude-opus5/">
-        <span class="c-title">Build-Off · Claude Code + Opus 5</span>
-        <p class="c-desc">The 3D game built by Claude Code with hosted Claude Opus 5.</p>
-        <span class="c-meta"><span class="tag">game</span><span class="path">demos/build-off/claude-opus5/</span></span>
-      </a>
-      <a class="card" style="--c:var(--s5)" href="demos/build-off/codex-astra/">
-        <span class="c-title">Build-Off · Codex + gpt-6-astra</span>
-        <p class="c-desc">The 3D game built by Codex with hosted gpt-6-astra (multi-model).</p>
-        <span class="c-meta"><span class="tag">game</span><span class="path">demos/build-off/codex-astra/</span></span>
-      </a>
-      <a class="card" style="--c:var(--s5)" href="demos/layout/design-skill/">
-        <span class="c-title">Layout · design-skill</span>
-        <p class="c-desc">Five Layout Skill Bench landing pages built with the design skill, with a switcher between them.</p>
-        <span class="c-meta"><span class="tag">landing pages</span><span class="path">demos/layout/design-skill/</span></span>
-      </a>
-      <a class="card" style="--c:var(--s5)" href="demos/layout/taste-skill/">
-        <span class="c-title">Layout · taste-skill</span>
-        <p class="c-desc">Five Layout Skill Bench landing pages built with the taste skill.</p>
-        <span class="c-meta"><span class="tag">landing pages</span><span class="path">demos/layout/taste-skill/</span></span>
-      </a>
-      <a class="card" style="--c:var(--s5)" href="demos/layout/taste2/">
-        <span class="c-title">Layout · taste2</span>
-        <p class="c-desc">Five Layout Skill Bench landing pages built with the second version of the taste skill.</p>
-        <span class="c-meta"><span class="tag">landing pages</span><span class="path">demos/layout/taste2/</span></span>
-      </a>
-      <a class="card" style="--c:var(--s5)" href="demos/layout/vanilla/">
-        <span class="c-title">Layout · vanilla (no skill)</span>
-        <p class="c-desc">Five Layout Skill Bench landing pages from the baseline run, built without a design skill.</p>
-        <span class="c-meta"><span class="tag">landing pages</span><span class="path">demos/layout/vanilla/</span></span>
-      </a>
-    </div>
-  </section>
-
-  <p class="empty" id="empty">No work matches the filter.</p>
-
-  <footer>Source: <code>reports/index.html</code>, published by the <code>publish-pages.yml</code> workflow on every push to
-  <code>main</code> that touches <code>reports/</code>. When you publish a new page, add its card here.
-  Code and data: <a href="https://github.com/snagnever/macstudio-local-llm">snagnever/macstudio-local-llm</a>.</footer>
-</div>
-
+.index{max-width:980px;padding-top:44px;padding-bottom:64px}
+.index h1{font:700 clamp(32px,5vw,50px)/1.08 var(--title);letter-spacing:-.025em;margin:0 0 12px;text-wrap:balance}
+.index .lead{margin:0 0 10px;text-wrap:balance}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:30px 0 0}
+html:not(.js) .filters{display:none}
+.filters input{flex:1 1 100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--base);border-radius:8px;padding:10px 14px}
+.filters input::placeholder{color:var(--ink-2);opacity:1}
+.filters button{font:inherit;font-size:14px;color:var(--ink-2);background:none;border:1px solid var(--border);border-radius:8px;padding:7px 13px;cursor:pointer}
+.filters button[aria-pressed=true]{color:var(--plane);background:var(--ink);border-color:var(--ink)}
+.index section{margin-top:36px;padding-top:0;border:0}
+.index h2{margin:0 0 6px}
+.index .row{display:grid;grid-template-columns:190px minmax(0,1fr);gap:22px;align-items:start;padding:18px 0;border-top:1px solid var(--border);color:inherit;text-decoration:none}
+.index .row[hidden],.index section[hidden]{display:none}
+.index .row img{display:block;width:100%;height:auto;border-radius:6px}
+.index .row b{display:block;font:650 19px/1.25 var(--title);letter-spacing:-.01em}
+.index .row:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.index .row i{display:block;font-style:normal;font-size:15px;line-height:1.45;color:var(--ink-2);margin:5px 0 7px;max-width:62ch}
+.index .row small{font-size:13px;color:var(--ink-2)}
+.index .row em{font-style:normal;margin-left:8px;border:1px solid var(--border);border-radius:5px;padding:1px 7px}
+.index .demo{grid-template-columns:minmax(0,1fr);padding:14px 0}
+.index .demo i{margin-bottom:0}
+#none{margin-top:36px;color:var(--ink-2)}
+@media(max-width:700px){
+.index{padding-top:28px}
+.index .row{grid-template-columns:104px minmax(0,1fr);gap:14px}
+.index .demo{grid-template-columns:minmax(0,1fr)}
+.index .row b{font-size:17px}
+.index .row i{font-size:14px}
+}</style>
+<script>document.documentElement.classList.add("js");try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<div class="pg-top"><div class="pg-wrap"><a class="pg-home" href="index.html"><svg viewBox="5 17 118 118" aria-hidden="true"><path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/><path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>Mac Studio Local LLM</a><button class="pg-theme" type="button">Dark theme</button></div></div>
+<main class="pg-wrap index">
+<h1>Local models on one Mac Studio</h1>
+<p class="lead">Tests of open models on an M4 Max with 128 GB: speed, answer quality, memory and coding agents.</p>
+<p class="small">On this site, &quot;Flash-Next base&quot; is the model with no fine-tune, and &quot;Swift 1.5&quot; is the fine-tune of it that thinks less.</p>
+<div class="filters"><input type="search" placeholder="Filter by text" aria-label="Filter by text"><button type="button" data-filter="" aria-pressed="true">All</button><button type="button" data-filter="speed" aria-pressed="false">Engines and speed</button><button type="button" data-filter="compare" aria-pressed="false">Model comparison</button><button type="button" data-filter="memory" aria-pressed="false">Weights and memory</button><button type="button" data-filter="agents" aria-pressed="false">Agents and harnesses</button><button type="button" data-filter="reference" aria-pressed="false">Reference</button></div>
+<p id="none" role="status" hidden>No work matches the filter.</p>
+<section>
+<h2>Kept up to date</h2>
+<a class="row" data-cat="reference" href="official-drivers.html"><img src="assets/covers/official-drivers.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Official drivers of the rig</b> <i>Which weights run in each slot, with the quantization, the engine, the size, the speed and the quality scores.</i> <small>27 December 2026, reference</small></span></a>
+<a class="row" data-cat="reference" href="campaigns.html"><img src="assets/covers/campaigns.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Campaign tracker</b> <i>Every benchmark campaign with its status, its verdict and its links, as a table, a board and a timeline.</i> <small>9 December 2026, reference</small></span></a>
+</section>
+<section>
+<h2>Reports, newest first</h2>
+<a class="row" data-cat="reference" href="benchmark-atlas.html"><img src="assets/covers/benchmark-atlas.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Benchmark atlas: the tests of the market and of this Mac Studio</b> <i>185 public benchmarks with their known problems and published scores, and the 40 tests of this repository with their results.</i> <small>29 December 2026, reference</small></span></a>
+<a class="row" data-cat="reference" href="qwen38-flashnext-rig-card.html"><img src="assets/covers/qwen38-flashnext-rig-card.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Flash-Next on a Mac Studio: the rig card</b> <i>The recommended stack, its limits and its history. Swift 1.5 in IQ4_XS on Splash 1.9.2 takes 5.5 s per agent turn at 128K, with 78 GB of wired memory.</i> <small>27 December 2026, reference</small></span></a>
+<a class="row" data-cat="speed" href="splash192-drivers-2026-12.html"><img src="assets/covers/splash192-drivers-2026-12.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Splash 1.9.2 reads long prompts 16% sooner</b> <i>At 128K, against 1.8.2, with Flash-Next Swift 1.5. Qwen4 gains 15%. Answer quality on Flash-Next stays within noise: 252 against 255 of 264.</i> <small>27 December 2026, engines and speed</small></span></a>
+<a class="row" data-cat="compare" href="nemochonk-omlx-2026-12.html"><img src="assets/covers/nemochonk-omlx-2026-12.svg" alt="" loading="lazy" width="1200" height="630"><span><b>NemoChonk-Nano passes seven of eight rules and fails on speed</b> <i>Speed to 256K, quality, effort and memory on oMLX 0.8.8. Effort high gets 236 of 264 questions right with 41% of the thinking of effort max.</i> <small>23 December 2026, model comparison</small></span></a>
+<a class="row" data-cat="compare" href="nemochonk-vs-drivers-2026-12.html"><img src="assets/covers/nemochonk-vs-drivers-2026-12.svg" alt="" loading="lazy" width="1200" height="630"><span><b>NemoChonk-Nano against Flash-Next and Qwen4</b> <i>It ties with Flash-Next Swift 1.5 in right answers and has the slowest agent turn: 7.4 s at 128K, against 5.8 s, and 3.9 s for Qwen4.</i> <small>23 December 2026, model comparison</small></span></a>
+<a class="row" data-cat="memory" href="flashnext-uncensored-lora-2026-12.html"><img src="assets/covers/flashnext-uncensored-lora-2026-12.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Three ways to remove the refusals of Flash-Next Swift 1.5</b> <i>The Heretic v2 adapter refuses 0 of 200 harmful prompts at the same speed: 234 of 264 right, against 238. It passed after two limits became alerts and one quality test ran again.</i> <small>22 December 2026, weights and memory</small></span></a>
+<a class="row" data-cat="memory" href="qwen4-kvark-uncensored-2026-12.html"><img src="assets/covers/qwen4-kvark-uncensored-2026-12.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Uncensored Qwen4-35B-A3B with the Kvark LoRA</b> <i>It refuses 0 of 200 harmful prompts and gets 227 of 264 questions right, 10 fewer than Kvark Q8. It passes the quality rule only with the limit raised during the test.</i> <small>21 December 2026, weights and memory</small></span></a>
+<a class="row" data-cat="reference" href="qwen4-rig-card.html"><img src="assets/covers/qwen4-rig-card.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Qwen4-35B-A3B on a Mac Studio: the rig card</b> <i>The measured stack of Qwen4 Q6: 195 to 210 tok/s with 36.4 GB of wired memory. It fails the language check, so it is not a specialist yet.</i> <small>21 December 2026, reference</small></span></a>
+<a class="row" data-cat="memory" href="flashnext-ngram-q8-results.html"><img src="assets/covers/flashnext-ngram-q8-results.svg" alt="" loading="lazy" width="1200" height="630"><span><b>The Q8 n-gram table of Flash-Next Swift 1.5</b> <i>The larger table costs no speed and no memory. Q5 experts cost 10% of the decode speed and 28 GB, with no proven gain in quality.</i> <small>17 December 2026, weights and memory</small></span></a>
+<a class="row" data-cat="compare" href="qwen4-less-thinking-2026-12.html"><img src="assets/covers/qwen4-less-thinking-2026-12.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Three Qwen4-35B-A3B fine-tunes that think less</b> <i>Kvark 2.1 takes 55% less time than the base model, with 4 fewer right answers in 264. ThinkingCap saves as many tokens and loses 11. Swift saves 5% of the tokens.</i> <small>16 December 2026, model comparison</small></span></a>
+<a class="row" data-cat="compare" href="qwen4-specialist-2026-12.html"><img src="assets/covers/qwen4-specialist-2026-12.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Qwen4-35B-A3B as a specialist beside Flash-Next</b> <i>Partial results against Flash-Next Swift 1.5. Qwen4 Q6 is faster in 3D, long context and vision, and ties in agent coding. It fails the language check.</i> <small>16 December 2026, model comparison</small></span></a>
+<a class="row" data-cat="memory" href="flashnext-ngram-table-q8.html"><img src="assets/covers/flashnext-ngram-table-q8.svg" alt="" loading="lazy" width="1200" height="630"><span><b>The precision of the n-gram table of Flash-Next: the proposal</b> <i>What was known before the test on this machine. The test ran later: Q8_0 passed every rule and is in the driver (Swift 1.5), with no proven gain in quality.</i> <small>9 December 2026, weights and memory</small></span></a>
+<a class="row" data-cat="speed" href="qwen38-flashnext-concurrency.html"><img src="assets/covers/qwen38-flashnext-concurrency.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Can one Mac Studio serve Claude Code?</b> <i>The seconds that a person waits with Flash-Next Swift 1.5. One session and two sessions: yes, the reply starts in 0.4 s. Three or more: no.</i> <small>9 December 2026, engines and speed</small></span></a>
+<a class="row" data-cat="speed" href="qwen38-flashnext-parallel-sessions.html"><img src="assets/covers/qwen38-flashnext-parallel-sessions.svg" alt="" loading="lazy" width="1200" height="630"><span><b>How many Claude Code sessions can one Mac Studio run at once?</b> <i>Flash-Next Swift 1.5 on Splash 1.7.8. Two sessions finish 22% sooner than one task after the other. Three or more run 2.3 to 2.8 times slower per turn.</i> <small>9 December 2026, engines and speed</small></span></a>
+<a class="row" data-cat="reference" href="qwen4-35b-community-findings.html"><img src="assets/covers/qwen4-35b-community-findings.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Qwen4-35B-A3B: what the web and Reddit say</b> <i>Quants, variants that write less, parameters of each provider and published benchmarks against Flash-Next base. It is a research summary, not a test on this machine.</i> <small>9 December 2026, reference</small></span></a>
+<a class="row" data-cat="compare" href="flashnext-vs-qwen4-inkling.html"><img src="assets/covers/flashnext-vs-qwen4-inkling.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Two smaller coding models against Flash-Next Swift 1.5</b> <i>Qwen4-35B-A3B and Swift-Inkling-2-Mini each fail 2 of 7 rules, with parameters that their makers do not recommend. A later page tests Qwen4 again.</i> <small>8 December 2026, model comparison</small></span></a>
+<a class="row" data-cat="speed" href="qwen38-flashnext-splash-versions.html"><img src="assets/covers/qwen38-flashnext-splash-versions.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Five versions of Splash with the same weights</b> <i>Splash 1.4.0 to 1.7.7 with Flash-Next Swift 1.5. One session takes about 6 s per turn on all five. 1.6.1 frees about 29 GB, and 1.7.7 is faster with two sessions.</i> <small>8 December 2026, engines and speed</small></span></a>
+<a class="row" data-cat="speed" href="stack-updates-2026-12.html"><img src="assets/covers/stack-updates-2026-12.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Stack update, December 2026</b> <i>Splash 1.7.7 replaces 1.6.1, and Qwen4 and Inkling stay out. Both models ran with parameters that their makers do not recommend. A later page tests Qwen4 again.</i> <small>8 December 2026, engines and speed</small></span></a>
+<a class="row" data-cat="agents" href="qwen38-flashnext-harness-delivery.html"><img src="assets/covers/qwen38-flashnext-harness-delivery.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Four coding harnesses, one local model</b> <i>Claude Code, OpenCode, pi and dsh on Flash-Next Swift 1.5 and on an uncensored pack. A hidden check passed 105 of 112 sessions, with no measurable difference between the harnesses.</i> <small>14 November 2026, agents and harnesses</small></span></a>
+<a class="row" data-cat="speed" href="qwen38-flashnext-uncensored-speed.html"><img src="assets/covers/qwen38-flashnext-uncensored-speed.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Do uncensored weights cost speed?</b> <i>Three uncensored Flash-Next packs against the standard Swift 1.5 pack: 1.00 to 1.05 times the time of an agent turn, and two starts of one pack differ by up to 10%.</i> <small>14 November 2026, engines and speed</small></span></a>
+<a class="row" data-cat="reference" href="qwen38-flashnext-m4max-guide.html"><img src="assets/covers/qwen38-flashnext-m4max-guide.svg" alt="" loading="lazy" width="1200" height="630"><span><b>How to run Flash-Next on an M4 Max with 128 GB</b> <i>Five servers from 8K to 1M of context, with the commands. In November 2026 the choice was Splash 1.6.1 with Swift 1.5 in IQ4_XS: 6.1 s per agent turn at 128K.</i> <small>12 November 2026, reference</small></span></a>
+<a class="row" data-cat="speed" href="qwen38-flashnext-splash161.html"><img src="assets/covers/qwen38-flashnext-splash161.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Splash 1.6.1 against 1.5.0</b> <i>With Flash-Next Swift 1.5, two 256K sessions are 3.5% slower than on 1.5.0, and not 65% as on 1.6.0. Quality is the same, and the default mode frees 22 to 29 GB.</i> <small>12 November 2026, engines and speed</small></span></a>
+<a class="row" data-cat="memory" href="qwen38-flashnext-gguf-weights.html"><img src="assets/covers/qwen38-flashnext-gguf-weights.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Seven GGUF packs of Flash-Next</b> <i>Speed, quality and tool calls on Splash 1.5.0. Swift 1.5 in IQ4_XS stays the best pack: the quality of the others is within noise, and they write more tokens.</i> <small>10 November 2026, weights and memory</small></span></a>
+<a class="row" data-cat="speed" href="qwen38-flashnext-splash160.html"><img src="assets/covers/qwen38-flashnext-splash160.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Splash 1.6.0 against 1.5.0</b> <i>With Flash-Next Swift 1.5, two 256K sessions are up to 65% slower on 1.6.0, and 1.6.1 fixes it. One session is the same.</i> <small>8 November 2026, engines and speed</small></span></a>
+<a class="row" data-cat="compare" href="qwen38-flashnext-base-vs-swift.html"><img src="assets/covers/qwen38-flashnext-base-vs-swift.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Flash-Next base against Swift 1.5 on two servers</b> <i>The accuracy is the same, and Swift 1.5 answers with a third of the tokens. The server changes the agent turn more than the model does.</i> <small>2 November 2026, model comparison</small></span></a>
+<a class="row" data-cat="speed" href="qwen38-flashnext-perf-lines.html"><img src="assets/covers/qwen38-flashnext-perf-lines.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Five runtimes from 8K to 1M of context</b> <i>Flash-Next base and Swift 1.5, October 2026. Splash 1.4.0 has the shortest agent turn at every size and is the only one at 1M. MTPLX refuses 256K.</i> <small>26 October 2026, engines and speed</small></span></a>
+<a class="row" data-cat="speed" href="qwen38-flashnext-effort-tail.html"><img src="assets/covers/qwen38-flashnext-effort-tail.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Where the thinking-effort line goes in the prompt</b> <i>On Flash-Next Swift 1.5 and base. With the line last, a change of effort at 128K drops from 167 s to between 0.8 and 5.8 s, but short prompts lose the shared prefix.</i> <small>17 October 2026, engines and speed</small></span></a>
+<a class="row" data-cat="speed" href="qwen38-27b-stacks.html"><img src="assets/covers/qwen38-27b-stacks.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Which server runs the dense Qwen3.8-27B fastest?</b> <i>Splash 1.3.1 with DFlash2: 17.7 s per agent turn at 128K with effort xhigh, and 15.9 s with medium. That is still about twice the time of Flash-Next Swift 1.5.</i> <small>14 October 2026, engines and speed</small></span></a>
+<a class="row" data-cat="compare" href="qwen38-flashnext-swift15.html"><img src="assets/covers/qwen38-flashnext-swift15.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Swift 1.5 against Flash-Next base: same accuracy, less waiting</b> <i>Two 4.7-bit MLX packs on mlx-serve 26.10.1. With the recommended sampling, Swift 1.5 takes 2 to 3 times less time to the final answer on GPQA and LiveCodeBench.</i> <small>11 October 2026, model comparison</small></span></a>
+<a class="row" data-cat="speed" href="qwen38-flashnext-overview.html"><img src="assets/covers/qwen38-flashnext-overview.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Flash-Next base on four runtimes, October 2026</b> <i>Each metric with its rule, a short quality check and the test coverage. The best setup takes 8.23 s per agent turn at 32K and 8.84 s at 128K.</i> <small>10 October 2026, engines and speed</small></span></a>
+<a class="row" data-cat="agents" href="gpt-5.6-sol-svgbench.html"><img src="assets/covers/gpt-5.6-sol-svgbench.svg" alt="" loading="lazy" width="1200" height="630"><span><b>28 drawings of gpt-5.6-sol in Codex</b> <i>Seven SVGBench prompts with four takes each, side by side and without a score.</i> <small>8 October 2026, agents and harnesses</small></span></a>
+<a class="row" data-cat="agents" href="artifacts.html"><img src="assets/covers/artifacts.svg" alt="" loading="lazy" width="1200" height="630"><span><b>What the agents made</b> <i>Drawings, games and landing pages of Flash-Next base beside the work of frontier models on the same tasks.</i> <small>15 September 2026, agents and harnesses</small></span></a>
+<a class="row" data-cat="reference" href="benchmarks.html"><img src="assets/covers/benchmarks.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Benchmark dashboard of May to September 2026</b> <i>Decode by model size, waits at long context, quality, hallucination, consistency between harnesses and SVG quality.</i> <small>14 September 2026, reference</small></span></a>
+<a class="row" data-cat="agents" href="opencode-metrics.html"><img src="assets/covers/opencode-metrics.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Speed of each model in daily use of opencode</b> <i>Speed, first token, context size, cache hits and cost by model and provider. This is field use, not a controlled benchmark.</i> <small>14 September 2026, agents and harnesses</small></span></a>
+<a class="row" data-cat="speed" href="qwen38-flashnext-driver.html"><img src="assets/covers/qwen38-flashnext-driver.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Flash-Next base as a daily driver: the first dashboard</b> <i>Agent turn and first token by context size, cache hits, wired memory and a 512K probe, in September 2026.</i> <small>14 September 2026, engines and speed</small></span></a>
+<a class="row" data-cat="agents" href="agent-build-off.html"><img src="assets/covers/agent-build-off.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Agent Build-Off: five stacks, one brief</b> <i>Five agent stacks build the same 3D game in one session: time, output tokens, lines of code and defects.</i> <small>8 September 2026, agents and harnesses</small></span></a>
+<a class="row" data-cat="agents" href="harness-matrix-svgbench.html"><img src="assets/covers/harness-matrix-svgbench.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Agents that draw SVG</b> <i>84 drawings of 6 pairs of harness and model. One judge graded each requirement.</i> <small>8 September 2026, agents and harnesses</small></span></a>
+<a class="row" data-cat="agents" href="layout-skill-bench.html"><img src="assets/covers/layout-skill-bench.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Layout Skill Bench: three design skills and a baseline</b> <i>Flash-Next base builds five landing pages with each skill. The run with no skill used a hosted model, so it is not a clean baseline.</i> <small>8 September 2026, agents and harnesses</small></span></a>
+<a class="row" data-cat="speed" href="overview.html"><img src="assets/covers/overview.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Qwen3.8-27B: prefix cache, MTP and runtime</b> <i>Dashboard of the first campaign of the 27B model: decode speed of each setup, runtimes, quants and the result of each rule.</i> <small>7 September 2026, engines and speed<em>historical</em></small></span></a>
+<a class="row" data-cat="speed" href="perf-lines.html"><img src="assets/covers/perf-lines.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Speed of Qwen3.8-27B up to 256K of context</b> <i>Five setups that reached the native context: decode, prefill, total wait, peak memory and cache hits.</i> <small>7 September 2026, engines and speed<em>historical</em></small></span></a>
+<a class="row" data-cat="reference" href="benchmark-charts.html"><img src="assets/covers/benchmark-charts.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Local models on LM Studio and MLX, July 2026</b> <i>Accuracy, LiveCodeBench, tool calls, speed and elapsed time, with filters by model, size, architecture and quant.</i> <small>12 July 2026, reference</small></span></a>
+<a class="row" data-cat="compare" href="quality-benchmarks-charts.html"><img src="assets/covers/quality-benchmarks-charts.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Published scores of the local models and of the frontier models</b> <i>Scores of other parties in MMLU-Pro, GPQA, SWE-bench Verified, AIME, LiveCodeBench v6, Terminal-Bench and MMMU.</i> <small>12 July 2026, model comparison</small></span></a>
+<a class="row" data-cat="compare" href="terminal-bench-scoreboard.html"><img src="assets/covers/terminal-bench-scoreboard.svg" alt="" loading="lazy" width="1200" height="630"><span><b>Terminal-Bench 2.0: nine local models on 89 tasks</b> <i>The ranking, and which model solved which task, by category, difficulty and time limit.</i> <small>12 July 2026, model comparison</small></span></a>
+</section>
+<section>
+<h2>Demos that the agents built</h2>
+<a class="row demo" data-cat="agents" href="demos/build-off/opencode-qwen38/"><span><b>Build-Off: opencode with Qwen3.8</b> <i>The 3D game that opencode built with local Qwen3.8-Flash-Next base.</i></span></a>
+<a class="row demo" data-cat="agents" href="demos/build-off/opencode-qwen38-superpowers/"><span><b>Build-Off: opencode with Qwen3.8 and superpowers</b> <i>The same stack with the superpowers skills.</i></span></a>
+<a class="row demo" data-cat="agents" href="demos/build-off/claude-qwen38/"><span><b>Build-Off: Claude Code with Qwen3.8</b> <i>The 3D game that Claude Code built with local Qwen3.8-Flash-Next base.</i></span></a>
+<a class="row demo" data-cat="agents" href="demos/build-off/claude-opus5/"><span><b>Build-Off: Claude Code with Opus 5</b> <i>The 3D game that Claude Code built with hosted Claude Opus 5.</i></span></a>
+<a class="row demo" data-cat="agents" href="demos/build-off/codex-astra/"><span><b>Build-Off: Codex with gpt-6-astra</b> <i>The 3D game that Codex built with hosted gpt-6-astra and other models.</i></span></a>
+<a class="row demo" data-cat="agents" href="demos/layout/design-skill/"><span><b>Layout: design-skill</b> <i>Five landing pages built with the design skill, with a switcher between them.</i></span></a>
+<a class="row demo" data-cat="agents" href="demos/layout/taste-skill/"><span><b>Layout: taste-skill</b> <i>Five landing pages built with the taste skill.</i></span></a>
+<a class="row demo" data-cat="agents" href="demos/layout/taste2/"><span><b>Layout: taste2</b> <i>Five landing pages built with the second version of the taste skill.</i></span></a>
+<a class="row demo" data-cat="agents" href="demos/layout/vanilla/"><span><b>Layout: no skill</b> <i>Five landing pages of the baseline run.</i></span></a>
+</section>
+<footer>Code and data: <a href="https://github.com/snagnever/macstudio-local-llm">snagnever/macstudio-local-llm</a></footer>
+</main>
 <script>
-const input=document.getElementById("filter");
-input.addEventListener("input",()=>{
-  const q=input.value.trim().toLowerCase(); let shown=0;
-  document.querySelectorAll("section.block").forEach(sec=>{
-    let n=0;
-    const secText=sec.querySelector("h2").textContent+" "+sec.querySelector(".s-note").textContent;
-    sec.querySelectorAll("a.card").forEach(c=>{
-      const hit=!q || (secText+" "+c.textContent+" "+c.getAttribute("href")).toLowerCase().includes(q);
-      c.hidden=!hit; if(hit) n++;
-    });
-    sec.hidden = n===0; shown+=n;
+(() => {
+  const root = document.documentElement, button = document.querySelector(".pg-theme");
+  const system = matchMedia("(prefers-color-scheme:dark)");
+  const dark = () => (root.dataset.theme || (system.matches ? "dark" : "light")) === "dark";
+  const name = () => { button.textContent = dark() ? "Light theme" : "Dark theme"; };
+  button.addEventListener("click", () => {
+    root.dataset.theme = dark() ? "light" : "dark";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch (e) { /* the choice holds for this page only */ }
+    name();
   });
-  document.getElementById("empty").style.display = shown ? "none" : "block";
-});
-const btn=document.getElementById("themeBtn");
-function applyLabel(){ btn.textContent="theme: "+(document.documentElement.getAttribute("data-theme")||"auto"); }
-btn.addEventListener("click",()=>{
-  const cur=document.documentElement.getAttribute("data-theme");
-  const next=cur==null?"light":cur==="light"?"dark":null;
-  if(next) document.documentElement.setAttribute("data-theme",next); else document.documentElement.removeAttribute("data-theme");
-  try{ next?localStorage.setItem("theme",next):localStorage.removeItem("theme"); }catch(e){}
-  applyLabel();
-});
-try{ const s=localStorage.getItem("theme"); if(s) document.documentElement.setAttribute("data-theme",s); }catch(e){}
-applyLabel();
+  system.addEventListener("change", name);
+  name();
+
+  const toc = document.querySelector(".pg-toc");
+  if (!toc) return;
+  const now = toc.querySelector(".pg-now"), links = [...toc.querySelectorAll("a")];
+  const parts = links.map(a => document.getElementById(a.hash.slice(1)));
+  let current = -1, held = -1; // held: the section of the last click, until the reader scrolls by hand
+  const open = on => { toc.classList.toggle("open", on); now.setAttribute("aria-expanded", on); };
+  function follow() {
+    toc.classList.toggle("stuck", toc.getBoundingClientRect().top <= 0 && scrollY > 0);
+    let i = held;
+    if (i < 0) {
+      i = Math.max(0, parts.findLastIndex(p => p && p.getBoundingClientRect().top < 150));
+      if (scrollY > 0 && scrollY + innerHeight >= root.scrollHeight - 4) i = links.length - 1;
+    }
+    if (i === current) return;
+    current = i;
+    links.forEach((a, k) => k === i ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+    now.querySelector("b").textContent = links[i].textContent;
+    now.querySelector("small").textContent = `${i + 1} of ${links.length}`;
+    toc.style.setProperty("--done", (i + 1) / links.length);
+  }
+  now.addEventListener("click", () => open(!toc.classList.contains("open")));
+  toc.addEventListener("click", e => {
+    const i = links.indexOf(e.target.closest("a"));
+    if (i < 0) return;
+    held = i;
+    root.classList.add("smooth");
+    open(false);
+    follow();
+  });
+  document.addEventListener("click", e => { if (!toc.contains(e.target)) open(false); });
+  addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !toc.classList.contains("open")) return;
+    open(false);
+    now.focus();
+  });
+  for (const type of ["wheel", "touchmove", "keydown", "pointerdown"])
+    addEventListener(type, () => { held = -1; root.classList.remove("smooth"); }, { passive: true });
+  addEventListener("scroll", follow, { passive: true });
+  addEventListener("resize", follow);
+  follow();
+})();
 </script>
+<script>
+(() => {
+  const input = document.querySelector(".filters input"), buttons = [...document.querySelectorAll("[data-filter]")];
+  const rows = [...document.querySelectorAll(".row")];
+  let category = "";
+  function apply() {
+    const words = input.value.trim().toLowerCase().split(/\s+/);
+    for (const row of rows) {
+      const text = `${row.textContent} ${row.getAttribute("href")}`.toLowerCase();
+      row.hidden = (category !== "" && row.dataset.cat !== category) || !words.every(w => text.includes(w));
+    }
+    for (const part of document.querySelectorAll(".index section")) part.hidden = !part.querySelector(".row:not([hidden])");
+    document.getElementById("none").hidden = rows.some(row => !row.hidden);
+  }
+  input.addEventListener("input", apply);
+  for (const button of buttons) button.addEventListener("click", () => {
+    category = button.dataset.filter;
+    for (const b of buttons) b.setAttribute("aria-pressed", b === button);
+    apply();
+  });
+  apply();
+})();
+</script>
+</body>
+</html>

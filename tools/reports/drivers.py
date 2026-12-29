@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 import charts
+import page as page_frame
 import stack
 
 HERE = Path(__file__).resolve().parent
@@ -1030,6 +1031,11 @@ def html_page(data: dict) -> str:
 """
 
 
+def framed(doc: str) -> str:
+    """The page inside the common frame of the public pages."""
+    return page_frame.render(doc, PAGE, page_frame.load(), True)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
@@ -1041,7 +1047,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     page = ROOT / "reports" / PAGE
     files = [("docs/official-drivers.md", DOC, write_doc(DOC.read_text(encoding="utf-8"), doc_blocks(data))),
-             (f"reports/{PAGE}", page, stack.render(html_page(data), data["pages"][PAGE], data["catalog"]))]
+             (f"reports/{PAGE}", page, framed(stack.render(html_page(data), data["pages"][PAGE], data["catalog"])))]
     stale = [(name, path, new) for name, path, new in files if not path.exists() or path.read_text(encoding="utf-8") != new]
     if check and stale:
         print("\n".join(f"error: {name} is stale; run: uv run tools/reports/drivers.py" for name, _, _ in stale), file=sys.stderr)

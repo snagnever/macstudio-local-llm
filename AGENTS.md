@@ -8,7 +8,7 @@ closest rule below rather than inventing a new top-level directory.
 
 Reply in the language the user writes in. When the user writes in Portuguese, answer in Portuguese, including
 summaries, questions and proposals. This rule is about the chat only: a file keeps the language its
-destination asks for (for example, the published reports and the `reports/index.html` cards stay in English).
+destination asks for (for example, the published reports and the texts of `tools/reports/pages.yaml` stay in English).
 
 ## Top-level map
 
@@ -69,17 +69,17 @@ destination asks for (for example, the published reports and the `reports/index.
 - **A fix** (patch, chat-template override, install script) → `fixes/mlx-lm/`
   for runtime patches, `fixes/<model>/` for model-specific overrides.
 - **A dashboard** → `reports/` (keep it self-contained; it may be published).
-  **Every new report needs a card in `reports/index.html`** in the same change.
-  `index.html` is the landing page of the published site,
-  `https://snagnever.github.io/macstudio-local-llm/`. The publish workflow
-  copies all of `reports/` to the site, but a report without a card on
-  `index.html` is unreachable for a visitor. Add an `<a class="card">` to the
-  `<section class="block">` that fits the report (`#flashnext`, `#dense`,
-  `#benchmarks`, `#agents`, or `#demos` for a published demo). Copy the shape of
-  the cards beside it: a `c-title`, a one- or two-sentence `c-desc` in English,
-  and a `c-meta` with the date and the file name. If no section fits, add a new
-  section and its link in the `<nav>`. When a report replaces an older one,
-  update the older card instead of adding a second card.
+  **Every page of `reports/` has the common frame and an entry in `tools/reports/pages.yaml`**, in the same change.
+  `tools/reports/page.py` writes the site bar, the cover, the title, the contents, the metadata for social links and
+  the index of the published site, `https://snagnever.github.io/macstudio-local-llm/`, from that file. For a new page:
+  1. Write only the content, as [Create a page](reports/README.md#create-a-page) tells. Do not write a title, a bar, a theme button
+     or a list of contents. Do not copy the style sheet of another page.
+  2. Add the entry, with `frame: full`, the category, the title, the summary and the date. The text is in English.
+  3. Run `uv run tools/reports/page.py --cards`. It writes the frame, the cover and the index, and draws the social image.
+
+  Do not edit `reports/index.html`, a file of `reports/assets/covers/` or `reports/assets/cards/`, or the text between the
+  `page-*` markers of a page by hand. When the content of a page changes, change its `date`, and its `summary` if the result changed.
+  When a report replaces an older one, update the page and the entry of the older one instead of adding a second page.
 - **Every report ends with its full stack.** See [Reports: thinking effort and full stack](#reports-thinking-effort-and-full-stack).
 - **A cross-model analysis note** → `research/`.
 
@@ -503,7 +503,8 @@ A reader cannot judge a comparison without the exact stack of each side. This ru
   Below the table: the sampling, the versions of the agents and test tools, and the machine.
 - Write "not recorded" for a value that no record states. Never infer a version from the date.
 - For the pages of `reports/`, put the data in `tools/reports/stacks.yaml` and run `uv run tools/reports/stack.py`. It
-  writes the section and the effort line, also after a renderer rebuilt the page. The CI check
+  writes the section and the effort line, also after a renderer rebuilt the page. Then run `uv run tools/reports/page.py`,
+  which writes the frame. The order of the two does not matter. The CI check
   `.github/workflows/tests.yml` fails when a page is stale or has no entry.
 - A new model needs an entry in `catalog.models` with the numbers of its model card. A new pack needs an entry in
   `catalog.weights` with `tune`, `arch`, `repo`, `rev`, `quant`, `disk` and `memory`. The CI check fails without `tune`,

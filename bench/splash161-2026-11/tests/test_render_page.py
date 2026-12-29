@@ -72,7 +72,6 @@ def test_page_is_self_contained_and_links_the_sources(page):
 def test_index_has_a_card_for_the_page():
     index = (REPO / "reports" / "index.html").read_text(encoding="utf-8")
     assert 'href="qwen38-flashnext-splash161.html"' in index
-    assert '<span class="path">qwen38-flashnext-splash161.html</span>' in index
 
 
 def test_public_text_matches_the_stage_reports(page):

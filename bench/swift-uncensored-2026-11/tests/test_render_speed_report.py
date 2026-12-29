@@ -95,15 +95,14 @@ def test_speed_axis_has_round_ticks(page):
 
 def test_published_page_is_the_current_render(data):
     # tools/reports/stack.py adds the thinking-effort line and the "Full stack" section between these comments.
-    added = r"<!-- (stack|effort):start.*?<!-- \1:end -->\n"
+    added = r"<!-- (stack|effort|page-[a-z]+):start.*?<!-- \1:end -->\n"
     strip = lambda s: re.sub(r'<span id="generated">[^<]*</span>', "", re.sub(added, "", s, flags=re.S))  # noqa: E731
     assert strip(PAGE.read_text()) == strip(rs.render(data))
 
 
 def test_index_and_readme_list_the_page():
     index = (REPO / "reports/index.html").read_text()
-    flash = index.split('id="flashnext"')[1].split('<section class="block"')[0]
-    assert 'href="qwen38-flashnext-uncensored-speed.html"' in flash
+    assert 'href="qwen38-flashnext-uncensored-speed.html"' in index
     assert "qwen38-flashnext-uncensored-speed.html" in (REPO / "reports/README.md").read_text()
 
 

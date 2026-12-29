@@ -213,8 +213,9 @@ def strip(doc: str) -> str:
 
 def render(doc: str, page: dict, catalog: dict) -> str:
     doc = strip(doc)
-    # Look for the anchors in the markup only: a script can hold "</main>" or "<footer" as text.
-    masked = re.sub(r"<(script|style)\b.*?</\1>|<!--.*?-->", lambda m: " " * len(m.group(0)), doc, flags=re.S)
+    # Look for the anchors in the markup only: a script can hold "</main>" or "<footer" as text. The blocks of page.py
+    # are the frame, not the page, so they hold no anchor either.
+    masked = re.sub(r"<!-- (page-[a-z]+):start.*?<!-- \1:end -->|<(script|style)\b.*?</\2>|<!--.*?-->", lambda m: " " * len(m.group(0)), doc, flags=re.S)
     footer, main, body = masked.rfind("<footer"), masked.rfind("</main>"), masked.rfind("</body>")
     end = footer if footer != -1 and (main == -1 or footer < main) else main if main != -1 else footer if footer != -1 else body
     if end == -1:
