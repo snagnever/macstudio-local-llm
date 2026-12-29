@@ -11,6 +11,7 @@ CAMPAIGN = Path(__file__).resolve().parents[1]
 SCRIPTS = CAMPAIGN / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import decide  # noqa: E402
+import baseline  # noqa: E402
 import deepswe  # noqa: E402
 
 HARD = decide.drawn()
@@ -303,3 +304,12 @@ def test_a_deepswe_record():
     assert (row["case_id"], row["prompt_tokens"], row["completion_tokens"], row["error"]) == ("expr", 9, 3, None)
     lost = deepswe.record({"task_name": "x", "exception_info": {"exception_type": "AgentTimeoutError"}}, "flashnext")
     assert lost["correct"] is False and lost["error"] == "AgentTimeoutError" and lost["wall_start"] is None
+
+
+# The baseline of the present list
+
+def test_the_stored_baseline_is_the_one_of_the_records():
+    assert baseline.main(["--check"]) == 0
+    stored = json.loads((baseline.RESULTS / "lcb-hard-100-baseline.json").read_text())
+    assert stored["score"] == {"flashnext-r1": 88, "flashnext-r2": 92, "qwen4-r1": 67}
+    assert all("abc355_e" not in ids and "3531" in ids for ids in stored["solved"].values())

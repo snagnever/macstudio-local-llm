@@ -100,6 +100,7 @@ def test_the_list_of_100_is_the_draw_with_one_problem_replaced():
     chosen = bench2.lcb_list("lcb-hard-100")
     assert [(r["out"], r["in"]) for r in chosen["replaced"]] == [("abc355_e", "3531")]
     assert "3531" in chosen["ids"] and "abc355_e" not in chosen["ids"]
+    assert sorted(i for ids in chosen["areas"].values() for i in ids) == sorted(chosen["ids"])  # each problem has one area
 
 
 def test_without_the_filter_the_sample_does_not_change(monkeypatch, tmp_path):

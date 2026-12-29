@@ -149,6 +149,21 @@ As duas falhas são do modelo: o enunciado pede os casos que faltam. Nenhum test
 **Memória:** o Docker e o driver só cabem juntos com `--max-memory 88G` no Splash. O pico de wired foi 97,2 GB, a soma com a máquina virtual do Docker chegou a
 128,1 GB de 137,4 GB, e o swap ficou em zero. Os detalhes estão no [plano](../plan.md#resultado-da-fila-6-deepswe-o-driver).
 
+## Depois da campanha: a lista `lcb-hard-100`
+
+Em 29/12, o usuário aprovou a troca do `abc355_e`, que é interativo e não tem como ser avaliado. O `3531` entrou no lugar: ele é o próximo problema do
+mesmo sorteio sem defeito conhecido. Os dois modelos responderam ao `3531`, e as três respostas estão certas. A lista tem agora o nome `lcb-hard-100`.
+
+| | Flash-Next Swift 1.5, `xhigh`, rodada 1 | Flash-Next Swift 1.5, `xhigh`, rodada 2 | Qwen4-35B-A3B base Q8, `high`, rodada 1 |
+|---|---:|---:|---:|
+| **`lcb-hard-100`** | **88 de 100** | **92 de 100** | **67 de 100** |
+| Tempo dos problemas | 7,39 h | 7,85 h | 7,58 h |
+
+A diferença continua provavelmente real: 21 pontos (95%: 11 a 31), com 26 problemas só do driver e 5 só do Qwen4 (p = 0,0002). As cinco regras passam
+também com a lista nova. A decisão gravada fica com os 99. Esta é a base para os próximos modelos, com o
+[resultado de cada problema](lcb-hard-100-baseline.json). A [página dos benchmarks padrão](../../../docs/standard-benchmarks.md#what-each-benchmark-covers) diz o que
+a lista cobre.
+
 ## Depois da campanha: o teste padrão de tool calls
 
 Em 29/12, o usuário escolheu o tool-eval-bench como teste padrão de tool calls, no lugar das 20 sessões da sonda antiga. O destino da campanha não
@@ -214,7 +229,7 @@ tokens por resposta, só texto, uma requisição por vez.
 
 - **`lcb-hard`:** `bench2.py` deste repositório, com o dataset `livecodebench/code_generation_lite` @ `0fe84c3`. As respostas saíram com os commits
   `d567c313` (rodada 1 do driver) e `e1bf3366` (as outras duas). As regras do avaliador corrigido são do commit `8287b937`, e a lista completa de testes inválidos
-  é do `cb1487e5`.
+  é do `cb1487e5`. As três respostas ao `3531` saíram com o `289877aa`.
 - **tool-eval-bench:** `3.3.1.dev71+g6092b2e53`, rubrica 24, sementes 42 e 43.
 - **DeepSWE:** v1.1 @ `0b9fabb`, com Pier 0.3.1 e mini-swe-agent 3.1.0. Até 3 h por tarefa e 30 s por comando, uma tarefa por vez. Imagens `amd64` emuladas pelo
   Docker.
