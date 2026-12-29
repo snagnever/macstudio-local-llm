@@ -1,0 +1,37 @@
+[
+ {
+  "benchmark": "lcb-hard",
+  "place": "standard",
+  "rules": {
+   "Ceiling and floor": true,
+   "Separation": true,
+   "Repetition": true,
+   "Cost": true,
+   "Grader": true
+  },
+  "items": 100,
+  "scores": {
+   "flashnext": 0.88,
+   "qwen4": 0.66
+  },
+  "difference": [
+   0.22,
+   0.12,
+   0.32
+  ],
+  "changed": {
+   "flashnext": 0.11
+  },
+  "hours": {
+   "flashnext": 7.88165159298314,
+   "qwen4": 7.575347500178549
+  },
+  "invalid": {},
+  "mcnemar": {
+   "lost": 5,
+   "won": 27,
+   "p": 0.00011307420209050179,
+   "answers": "likely real"
+  }
+ }
+]

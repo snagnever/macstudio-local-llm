@@ -1,0 +1,12 @@
+{
+ "lcb-hard": {
+  "read": [
+   "abc398_g",
+   "arc184_c",
+   "arc190_c",
+   "arc193_d"
+  ],
+  "invalid": {},
+  "note": "Read again on 2026-12-29 with the corrected grader. Each of the four has one right output for each input, so the exact comparison is right. A direct search confirmed the expected text of the small tests: 31 of 43 for abc398_g, 28 of 42 for arc184_c, 36 of 42 for arc190_c, and 26 of the 63 cases of arc193_d. The larger tests have no such check. The nine invalid items of ../invalid-items.json stay in the list: seven have a rule now, and the tests that break a statement are skipped (LCB_RULES and LCB_INVALID_TESTS in bench2.py)."
+ }
+}
