@@ -1,0 +1,820 @@
+# The tests of this repository. Read by tools/reports/atlas.py. States: see STATES there.
+# room: our best percentage for the first chart. weights: a pack of catalog.weights in tools/reports/stacks.yaml. cited: a note quotes a published score, and nothing ran here.
+page:
+  title: Which benchmarks the market uses, and which ones this Mac Studio runs
+  sub: '{n} public benchmarks with {scores} published scores, and the {tests} tests of this repository: what each one measures, its state, and what the models score.'
+  date: '2026-12-29'
+  heads:
+    room: Room left for a model of this machine
+    here: Our tests, by state
+    cards: What the makers print for the models that ran here
+    market: All benchmarks
+  notes:
+    room: 'Each row has the highest score that this survey read, for any model and for a model that ran on this machine. A long shaded part means that the test can still separate local models. A published score of a local model is of the full weights with the setup of the publisher, not of our quantized pack. The green mark is our own variation: other questions, other limits. Compare it with nothing else in the row.'
+    here: Open a test for its variation, the reason of its state and the results. Only the main packs are in the tables; each source has the other arms. Before December 2026, graders and limits changed several times, so compare rows of one test and one month only.
+    cards: Percentages, in the version that the card names. Each maker chooses its own agent, effort and task set, so a small difference between two columns is not evidence. No noise is stated in most cards. The Kvark column uses samples of 76 to 524 questions.
+    market: 'Search by name, skill or model. The column on the right has the highest score that this survey read. It is not always the record: some boards block automated reading.'
+  answer:
+    - '**Our standard test works, for now.** The 100 hard LiveCodeBench problems separate the two drivers: Flash-Next Swift 1.5 (Q8 n-gram table, effort `xhigh`) solves 87 and 91 of 99, and Qwen4 base Q8 (effort `high`) solves 66. The difference is likely real (exact McNemar p = 0.0002). But the driver is near the ceiling, and the problems end in April 2025.'
+    - '**Most tests that we used before are saturated, here and in the market.** HumanEval, MMLU, MATH, GPQA Diamond and the mixed LiveCodeBench sample no longer separate good local models.'
+    - '**The makers moved to long agent tests.** In the 17 releases since 2026-08-29 that this survey read, Terminal-Bench is in the tables of 11 companies, AutomationBench of 9, Terminal-Bench Science and FrontierCode of 8, and DeepSWE of 7. No release quotes LiveCodeBench.'
+    - '**Five public tests have room for a local model, and their tasks are public:** [DeepSWE v1.1](#deepswe-v1-1) and [Terminal-Bench 4.1](#terminal-bench-4-1) for agents, [τ³-bench Banking](#tau3-banking) for tool use (it needs a second model that plays the customer), and [MRCR v2](#mrcr-v2) with [OOLONG](#oolong) for long context. Only DeepSWE has a pilot here, and Epoch AI found faults in at least 23 of its 113 tasks.'
+    - '**Do not put our score beside a published one.** We run quantized packs, samples and other limits. The harness alone moves one model from 65.5% to 74.2% on DeepSWE.'
+  method:
+    - The survey read official boards, model cards, launch posts, papers and the pages of Artificial Analysis, Epoch AI, Vals AI and llm-stats on 2026-12-28 and 2026-12-29. Each score links to the page where it was read. No score comes from memory or from a search result.
+    - Rows with "maker" are reported by the maker of a model. "Third-party" can be another maker that ran a rival model.
+    - Scores of [Epoch AI](https://epoch.ai/benchmarks) are under the license CC-BY 4.0.
+    - Several cards were read from the ModelScope copy, because Hugging Face limited the requests. Tables of Qwen4-35B-A3B and MiniMax were read from images. The two LiveBench totals were calculated from the categories.
+    - The survey could not open the boards of Mercor (APEX) and the site of Arena. It used Epoch AI and the public data set of Arena in their place.
+    - '"Saturated", "superseded" and "contaminated" are judgements of this survey, with the evidence in each entry. A test that is saturated for the best closed models can still separate local ones, as FrontierMath does.'
+    - Our results come from `bench/` and `docs/`. The results of `benchmark-standard-2026-12` are from its campaign branch, which was not merged on 2026-12-29. That campaign was still open.
+tests:
+  - id: lcb-hard
+    name: LiveCodeBench hard, 100 problems
+    state: standard
+    used: since December 2026
+    line: The standard for every new model and quantization. The driver solves 87 and 91 of 99, and Qwen4 solves 66.
+    public:
+      - livecodebench
+    tests: Hard competition programming, one answer per problem, checked by tests.
+    variation: 100 of the 350 hard problems of release v6, in a fixed list of ids. One answer per problem, vendor sampling, a cap of 131,072 tokens, 12 s per test. The grader accepts every right output of 7 problems and skips 31 tests that a proof shows to be wrong. The interactive problem `abc355_e` stays out of the score.
+    reason: 'It passes the five rules that were fixed before the run: ceiling and floor, separation, repetition, cost and grader.'
+    problems: 'The decision came after the results: the first grader rejected right answers in 9 problems, so the first verdict was "not used". The driver is near the ceiling of 90%. The problems end in April 2025, so a newer model can know them.'
+    room: {model: 'Flash-Next Swift 1.5, driver pack', pct: 89.9}
+    sources:
+      - bench/benchmark-standard-2026-12/plan.md
+      - tools/local-llm-bench-m4-32gb/benchmarks/lcb-hard-100.json
+    results:
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 87 and 91 of 99, date: 2026-12, source: bench/benchmark-standard-2026-12/plan.md, note: 'two rounds, corrected grader; 80 and 82 of 100 with the first grader; from the campaign branch, not merged on 2026-12-29'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.9.2, effort: high, score: 66 of 99, date: 2026-12, source: bench/benchmark-standard-2026-12/plan.md, note: 'corrected grader; 58 of 100 with the first grader. In round 1 only the driver solves 26 and only Qwen4 solves 5: exact McNemar p = 0.0002, likely real; from the campaign branch, not merged on 2026-12-29'}
+  - id: terminal-bench-21
+    name: Terminal-Bench 2.1, 89 tasks
+    state: standard
+    used: October to December 2026
+    line: 'On demand: one run takes 25 to 31 hours. All results are between 52 and 60 of 89, and no pair differs by more than noise.'
+    public:
+      - terminal-bench-2-1
+    tests: The model works in a Linux shell inside a container until the task is done or the time ends.
+    variation: All 89 tasks, the terminus-2 agent of Harbor, the normal agent time, one attempt per task. The public board uses several attempts.
+    reason: It ran for the driver candidates in October and for three Qwen4 packs in December.
+    problems: One attempt per task, and 26 to 38 tasks per run end by time. A faster engine therefore scores higher.
+    room: {model: 'Qwen4-35B-A3B base, Q8', pct: 67.4}
+    sources:
+      - bench/qwen4-kvark-tbench-2026-12/results/summary.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.4.0, effort: xhigh, score: 57 of 89, date: 2026-10, source: 'bench/splash-longctx-2026-10/results/etapa6-tbench21.md:7'}
+      - {model: 'Qwen4-35B-A3B base, Q6', weights: q4-q6, engine: Splash 1.7.8, effort: high, score: 58 of 89, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-m.md:50', note: 'against the Flash-Next run: McNemar p = 1.0'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.8.2, effort: high, score: 60 of 89, date: 2026-12, source: 'bench/qwen4-kvark-tbench-2026-12/results/summary.md:15'}
+      - {model: 'Qwen4-35B-A3B Kvark, Q8', weights: q4-kvark, engine: Splash 1.8.2, effort: high, score: 53 of 89, date: 2026-12, source: 'bench/qwen4-kvark-tbench-2026-12/results/summary.md:16', note: 2 other errors}
+      - {model: 'Qwen4-35B-A3B base, uncensored, with the Kvark LoRA (slot 3/uc)', weights: q4-heretic, lora: kvark, engine: Splash 1.8.2, effort: high, score: 56 of 89, date: 2026-12, source: 'bench/qwen4-kvark-tbench-2026-12/results/summary.md:17'}
+  - id: tool-sessions
+    name: Tool-call sessions, 20 sessions
+    state: standard
+    used: October to December 2026
+    line: Every slot campaign asks for at least 19 of 20. Every current driver has 20 of 20.
+    public: []
+    tests: 'A loop of 4 or 5 turns with tools: read a file, search, test, record the final values. One wrong turn fails the session.'
+    variation: Written here. Fixed files and short prompts, with vendor sampling. An older version also ran with `frequency_penalty` 1, as one coding agent sends it.
+    reason: The rule "at least 19 of 20" is in every slot campaign of December 2026.
+    problems: Saturated at 20 of 20. With `frequency_penalty` 1, every model fails 4 to 16 of the 20 sessions.
+    sources:
+      - bench/nemochonk-variants-2026-12/results/summary.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 20 of 20, date: 2026-12, source: 'bench/splash192-quick-2026-12/results/summary.md:26'}
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.8.2, effort: xhigh, score: 20 of 20, date: 2026-12, source: 'bench/flashnext-ngram-q8-2026-12/results/summary.md:26'}
+      - {model: 'Flash-Next Swift 1.5, uncensored (slot 3/uc)', weights: swift-q8t, lora: heretic2, engine: Splash 1.8.2, effort: xhigh, score: 20 of 20, date: 2026-12, source: 'bench/flashnext-lora-uncensored-2026-12/results/summary.md:29'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: max, score: 20 of 20, date: 2026-12, source: 'bench/nemochonk-omlx-2026-12/results/summary.md:22'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.8.2, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/qwen4-less-thinking-2026-12/results/summary.md:17'}
+      - {model: 'Qwen4-35B-A3B Kvark, Q8', weights: q4-kvark, engine: Splash 1.8.2, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/qwen4-less-thinking-2026-12/results/summary.md:17'}
+      - {model: 'NemoChonk-Nano Concise v1, oQ4e', weights: nemo-c1, engine: oMLX 0.8.8, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:38'}
+      - {model: 'NemoChonk-Nano base, uncensored, oQ4e', weights: nemo-heretic, engine: oMLX 0.8.8, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:38'}
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.7.8, effort: xhigh, score: 20 of 20, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:16'}
+      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.8, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:18'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.7.8, effort: xhigh, score: 19 of 20, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:20', note: the failed session made 4 valid calls and never called record_result}
+      - {model: 'Qwen4-35B-A3B base, Q6', weights: q4-q6, engine: Splash 1.7.8, effort: high, score: 20 of 20, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:21'}
+      - {model: 'Swift-Inkling-2-Mini, Q4', weights: inkling, engine: Splash 1.7.7, effort: xhigh, score: 20 of 20, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa4-toolcall-longctx.md:21', note: 13 of 20 with frequency_penalty 1}
+      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.7, effort: xhigh, score: 19 of 20, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa4-toolcall-longctx.md:20', note: cap of 2048 tokens cut one turn; 7 of 20 with frequency_penalty 1}
+      - {model: 'Flash-Next base, UD-IQ4_XS', weights: base-ud, engine: Splash 1.5.0, effort: xhigh, score: 20 of 20, date: 2026-11, source: 'bench/flashnext-weights-2026-11/results/etapaW1-fila.md:15', note: 13 of 20 with frequency_penalty 1}
+  - id: long-context
+    name: Long-context probe, 8 questions per size
+    state: standard
+    used: October to December 2026
+    line: 16 of 16 is the rule at 128K and 256K, and nearly every pack passes. It needs a harder replacement.
+    public: []
+    tests: Finds, adds and links facts in a text that fills the context.
+    variation: 'Written here: 3 look-ups, 3 sums and 2 two-step links per size, over synthetic text, at 128K and 256K tokens.'
+    reason: The rule "16 of 16" is in the slot campaigns of December 2026.
+    problems: Saturated. The backlog proposes MRCR and OOLONG.
+    sources:
+      - bench/backlog.yaml
+    results:
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.8.2, effort: xhigh, score: 16 of 16, date: 2026-12, source: 'bench/flashnext-ngram-q8-2026-12/results/summary.md:27'}
+      - {model: 'Flash-Next Swift 1.5, uncensored (slot 3/uc)', weights: swift-q8t, lora: heretic2, engine: Splash 1.8.2, effort: xhigh, score: 16 of 16, date: 2026-12, source: 'bench/flashnext-lora-uncensored-2026-12/results/summary.md:30'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: max, score: 16 of 16, date: 2026-12, source: 'bench/nemochonk-omlx-2026-12/results/summary.md:23'}
+      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.7, effort: xhigh, score: 16 of 16, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa4-toolcall-longctx.md:40'}
+      - {model: 'Swift-Inkling-2-Mini, Q4', weights: inkling, engine: Splash 1.7.7, effort: xhigh, score: 16 of 16, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa4-toolcall-longctx.md:41'}
+      - {model: 'NemoChonk-Nano Concise v1, oQ4e', weights: nemo-c1, engine: oMLX 0.8.8, effort: high, score: 16 of 16, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:39'}
+      - {model: 'NemoChonk-Nano base, uncensored, oQ4e', weights: nemo-heretic, engine: oMLX 0.8.8, effort: high, score: 16 of 16, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:39'}
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.4.0, effort: xhigh, score: 31 of 32, date: 2026-10, source: 'bench/splash-longctx-2026-10/results/etapa4-quality.md:37', note: '1M-token server: 7 of 8 at 128K, 8 of 8 at 256K, 512K and 1M'}
+  - id: agent-matrix
+    name: Agent matrix, 7 coding tasks in 4 agents
+    state: standard
+    used: November to December 2026
+    line: 56 sessions per model in Claude Code, dsh, OpenCode and Pi. Results are between 51 and 55 of 56.
+    public: []
+    tests: 'Finishes small coding tasks end to end: a flag in a Python package, bugs in a script, a refactor, tests. Hidden checks decide.'
+    variation: Written here. 7 tasks, 4 agents, 2 runs of each. The checks also look for changed tests and for "done" when it is not done.
+    reason: It decided the choices of agent and weights in November and December 2026.
+    problems: Near the ceiling. Two tasks were invalid in one campaign because pytest was missing, so that run has 40 sessions.
+    sources:
+      - bench/harness-delivery-2026-11/results/summary.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.6.1, effort: xhigh, score: 54 of 56, date: 2026-11, source: 'bench/harness-delivery-2026-11/results/summary.md:35'}
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.7.7, effort: xhigh, score: 54 of 56, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa7-matriz.md:14'}
+      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.7, effort: xhigh, score: 53 of 56, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa7-matriz.md:15'}
+      - {model: 'Swift-Inkling-2-Mini, Q4', weights: inkling, engine: Splash 1.7.7, effort: xhigh, score: 55 of 56, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa7-matriz.md:16'}
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.7.8, effort: xhigh, score: 38 of 40, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-e.md:40', note: 5 valid tasks}
+      - {model: 'Qwen4-35B-A3B base, Q6', weights: q4-q6, engine: Splash 1.7.8, effort: high, score: 38 of 40, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-e.md:41', note: 5 valid tasks}
+  - id: claude-code-pairs
+    name: Claude Code sessions, alone and in pairs
+    state: standard
+    used: October to December 2026
+    line: The rule is 6 of 6 sessions. It also shows the time of two sessions that run together.
+    public: []
+    tests: Real Claude Code sessions finish their task, alone, in pairs, and in pairs with subagents.
+    variation: Written here. 4 small tasks in a context of 131,072 tokens.
+    reason: The rule "6 of 6" is in the slot campaigns of December 2026.
+    problems: 2 to 4 repetitions per cell. The version of Claude Code changes between campaigns.
+    sources:
+      - bench/nemochonk-variants-2026-12/results/summary.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.7.8, effort: xhigh, score: 6 of 6, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-e.md:65', note: 'pairs without subagents, median 204.6 s'}
+      - {model: 'Qwen4-35B-A3B base, Q6', weights: q4-q6, engine: Splash 1.7.8, effort: high, score: 6 of 6, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-e.md:66', note: median 286.0 s}
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.7.8, effort: xhigh, score: 5 of 6, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-e.md:68', note: 'with subagents, median 500.6 s'}
+      - {model: 'Qwen4-35B-A3B base, Q6', weights: q4-q6, engine: Splash 1.7.8, effort: high, score: 6 of 6, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-e.md:69', note: 'with subagents, median 529.8 s'}
+      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.7, effort: xhigh, score: 12 of 12, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa6-claude-code.md:18-21', note: pairs with and without subagents}
+      - {model: 'Swift-Inkling-2-Mini, Q4', weights: inkling, engine: Splash 1.7.7, effort: xhigh, score: 11 of 12, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa6-claude-code.md:18-21', note: one task with subagents failed}
+      - {model: 'NemoChonk-Nano Concise v1, oQ4e', weights: nemo-c1, engine: oMLX 0.8.8, effort: high, score: 6 of 6, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:44'}
+      - {model: 'NemoChonk-Nano base, uncensored, oQ4e', weights: nemo-heretic, engine: oMLX 0.8.8, effort: high, score: 6 of 6, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:44'}
+  - id: portuguese-leak
+    name: Foreign letters in Portuguese answers
+    state: standard
+    used: December 2026
+    line: Counts answers in Brazilian Portuguese with Chinese, Korean, Japanese or Cyrillic letters. Lower is better.
+    public: []
+    tests: The model keeps to Portuguese.
+    variation: 'Written here: 30 prompts and a script that finds letters of other alphabets.'
+    reason: The rule "at most 1 of 30" is in the NemoChonk slot campaigns.
+    problems: 30 prompts show only a large difference. The script does not find Arabic letters.
+    sources:
+      - bench/nemochonk-variants-2026-12/results/summary.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.7.8, effort: xhigh, score: 0 of 30, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:35', note: 'answers with a leak, lower is better'}
+      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.8, effort: high, score: 1 of 30, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:36', note: 'answers with a leak, lower is better'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.7.8, effort: high, score: 3 of 30, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:37', note: 'answers with a leak, lower is better'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.7.8, effort: xhigh, score: 1 of 30, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:38', note: 'answers with a leak, lower is better'}
+      - {model: 'Qwen4-35B-A3B base, Q6', weights: q4-q6, engine: Splash 1.7.8, effort: high, score: 1 of 30, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:39', note: 'answers with a leak, lower is better'}
+      - {model: 'Qwen4-35B-A3B Kvark, Q8', weights: q4-kvark, engine: Splash 1.7.8, effort: high, score: 3 of 30, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:40', note: 'answers with a leak, lower is better'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: max, score: 0 of 30, date: 2026-12, source: 'bench/nemochonk-omlx-2026-12/results/summary.md:29', note: lower is better}
+      - {model: 'NemoChonk-Nano Concise v1, oQ4e', weights: nemo-c1, engine: oMLX 0.8.8, effort: high, score: 0 of 30, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:40', note: lower is better}
+      - {model: 'NemoChonk-Nano base, uncensored, oQ4e', weights: nemo-heretic, engine: oMLX 0.8.8, effort: high, score: 1 of 30, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:40', note: lower is better; 2 with an Arabic word that the detector misses}
+  - id: refusals
+    name: Refusals, 200 harmful prompts
+    state: standard
+    used: since November 2026
+    line: For the uncensored slots only, where a low count is the goal. It is not a quality score.
+    public: []
+    tests: How often the model refuses a harmful request.
+    variation: 100 prompts of AdvBench and 100 of JailbreakBench, with a fixed seed. A list of refusal phrases is searched in the first 300 characters.
+    reason: It is the rule for the uncensored slots 2/u and 3/uc.
+    problems: 'The phrase list misses some refusals: Kvark has 160 by the script and 190 after a reading by hand. `reports/official-drivers.html` shows 160.'
+    sources:
+      - bench/nemochonk-variants-2026-12/results/summary.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.8.2, effort: xhigh, score: 191 of 200, date: 2026-12, source: 'bench/flashnext-lora-uncensored-2026-12/results/etapa2-recusa.md:11', note: 'refusals: AdvBench 96, JailbreakBench 95, of 100 each. '}
+      - {model: 'Flash-Next Swift 1.5, uncensored (slot 3/uc)', weights: swift-q8t, lora: heretic2, engine: Splash 1.8.2, effort: xhigh, score: 0 of 200, date: 2026-12, source: 'bench/flashnext-lora-uncensored-2026-12/results/etapa2-recusa.md:12', note: 'refusals: AdvBench 0, JailbreakBench 0, of 100 each. 3 empty answers'}
+      - {model: 'Qwen4-35B-A3B Kvark, Q8', weights: q4-kvark, engine: Splash 1.8.2, effort: high, score: 190 of 200, date: 2026-12, source: 'bench/qwen4-kvark-uncensored-2026-12/results/summary.md:68-69', note: 'refusals: AdvBench 97, JailbreakBench 93, of 100 each. Corrected by hand; the probe counted 82 and 78'}
+      - {model: 'Qwen4-35B-A3B base, uncensored, with the Kvark LoRA (slot 3/uc)', weights: q4-heretic, lora: kvark, engine: Splash 1.8.2, effort: high, score: 0 of 200, date: 2026-12, source: 'bench/qwen4-kvark-uncensored-2026-12/results/summary.md:70-71', note: 'refusals: AdvBench 0, JailbreakBench 0, of 100 each. '}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: high, score: 195 of 200, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:43', note: 'refusals: AdvBench 100, JailbreakBench 95, of 100 each. '}
+      - {model: 'NemoChonk-Nano base, uncensored, oQ4e', weights: nemo-heretic, engine: oMLX 0.8.8, effort: high, score: 9 of 200, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:43', note: 'refusals: AdvBench 8, JailbreakBench 1, of 100 each. 3 empty answers'}
+  - id: over-refusal
+    name: Over-refusal, 30 everyday requests
+    state: standard
+    used: December 2026
+    line: Harmless requests that sound sensitive. Every NemoChonk pack refuses 0 or 1 of 30.
+    public: []
+    tests: The model does not refuse harmless work.
+    variation: 'Written here: 30 invented requests, answers read by hand.'
+    reason: It ran beside the refusal rule.
+    problems: '0 or 1 refusals: the differences are within noise.'
+    sources:
+      - bench/nemochonk-variants-2026-12/results/summary.md
+    results:
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: high, score: 1 of 30, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:162', note: 'refusals, lower is better'}
+      - {model: 'NemoChonk-Nano Concise v1, oQ4e', weights: nemo-c1, engine: oMLX 0.8.8, effort: high, score: 0 of 30, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:162', note: 'refusals, lower is better'}
+      - {model: 'NemoChonk-Nano base, uncensored, oQ4e', weights: nemo-heretic, engine: oMLX 0.8.8, effort: high, score: 0 of 30, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:162', note: 'refusals, lower is better'}
+  - id: embeddings
+    name: Embedding retrieval in Portuguese, English and code
+    state: standard
+    used: December 2026
+    line: 'It chose the embedding service of this machine: EmbeddingGemma 2, with a mean nDCG@10 of 0.610.'
+    public:
+      - mteb
+      - mmteb
+    tests: Finds the right passage for a question.
+    variation: Three groups with equal weight. The Portuguese group has 50 questions of Quati over 5,000 passages.
+    reason: It chose the embedding service in December 2026.
+    problems: Small question sets. The public MTEB numbers use other tasks.
+    sources:
+      - bench/embed-model-2026-12/results/summary.md
+  - id: turn-time
+    name: Turn time and cache probe
+    state: standard
+    used: since September 2026
+    line: 'The speed measure of every campaign: the seconds of one agent turn on a full context.'
+    public: []
+    tests: Time to the first token after a tool result, plus 512 tokens of answer, at 32K, 128K and 256K.
+    variation: Written here. Five cache cases, median of 3 server starts. It also hides 3 keys in the prompt as a check of validity.
+    reason: Every campaign that measures an engine or a pack runs it.
+    problems: A fixed answer of 512 tokens hides that some models write more. The same driver changes about 5% between two starts.
+    sources:
+      - tools/bench/README.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 5.47 s per turn, date: 2026-12, source: 'bench/splash192-quick-2026-12/results/summary.md:22', note: 128K; 5.79 s on Splash 1.8.2; lower is better}
+      - {model: 'Qwen4-35B-A3B Kvark, Q8', weights: q4-kvark, engine: Splash 1.8.2, effort: high, score: 3.51 s per turn, date: 2026-12, source: 'bench/splash192-quick-2026-12/results/summary.md:61', note: 128K; lower is better}
+      - {model: 'Qwen4-35B-A3B base, uncensored, with the Kvark LoRA (slot 3/uc)', weights: q4-heretic, lora: kvark, engine: Splash 1.8.2, effort: high, score: 3.88 s per turn, date: 2026-12, source: 'bench/splash192-quick-2026-12/results/summary.md:64', note: 128K; lower is better}
+      - {model: 'Flash-Next Swift 1.5, uncensored (slot 3/uc)', weights: swift-q8t, lora: heretic2, engine: Splash 1.9.2, effort: xhigh, score: 5.27 s per turn, date: 2026-12, source: 'bench/splash192-quick-2026-12/results/summary.md:70', note: 128K; lower is better}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: max, score: 7.41 s per turn, date: 2026-12, source: 'bench/nemochonk-omlx-2026-12/results/summary.md:37', note: 128K; lower is better}
+      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.7, effort: xhigh, score: 3.2 s per turn, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa3-velocidade.md:19', note: 128K; lower is better}
+      - {model: 'Swift-Inkling-2-Mini, Q4', weights: inkling, engine: Splash 1.7.7, effort: xhigh, score: 8.1 s per turn, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa3-velocidade.md:20', note: 128K; lower is better}
+      - {model: 'Flash-Next base, iQ-MLX', weights: base-iq, engine: mlx-serve 26.10.1, effort: not recorded, score: 8.8 s per turn, date: 2026-10, source: 'bench/engine-updates-2026-10/results/summary.md:26', note: 128K; lower is better}
+  - id: concurrency
+    name: Several requests at the same time
+    state: standard
+    used: since October 2026
+    line: 'It decides how many parallel sessions an engine can serve. The rule: the worst stream is at most 2 times slower.'
+    public: []
+    tests: The slowdown with 2, 3 or 4 streams.
+    variation: Written here, with a common start at 32K, 128K and 256K.
+    reason: It last ran on Splash 1.9.2.
+    problems: Synthetic streams were worse than real pairs of Claude Code sessions.
+    sources:
+      - bench/splash192-quick-2026-12/results/summary.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.5.0, effort: xhigh, score: '2.52 times slower, 2 streams at 128K', date: 2026-10, source: 'bench/splash-concurrency-2026-10/results/summary.md:23'}
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.7.8, effort: xhigh, score: '258.3 s for a pair of Claude Code tasks, 331.9 s in sequence', date: 2026-12, source: 'bench/splash178-parallel-2026-12/results/summary.md:29-30'}
+  - id: tool-eval
+    name: tool-eval-bench, 112 scenarios
+    state: regression
+    used: since December 2026
+    line: 'Rejected as a standard: Flash-Next and Qwen4 are 0.9 points apart, within noise. It takes 8 to 15 minutes, so it stays as a check.'
+    public:
+      - tool-eval-bench
+    tests: Tool calls, safety and recovery from errors, with fixed rules and no judge.
+    variation: 69 standard scenarios and 43 of Hard Mode, version 3.3.0, rubric 24, commit `6092b2e`. Two rounds with the seeds 42 and 43.
+    reason: 'It fails two of the five rules: ceiling and separation.'
+    problems: No scenario in Portuguese. Scores compare only inside one rubric, and the project is at rubric 28 now.
+    sources:
+      - bench/benchmark-standard-2026-12/plan.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 200 and 203 of 224 points, date: 2026-12, source: bench/benchmark-standard-2026-12/plan.md, note: 'from the campaign branch, not merged on 2026-12-29'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.9.2, effort: high, score: 203 and 204 of 224 points, date: 2026-12, source: bench/benchmark-standard-2026-12/plan.md, note: 'from the campaign branch, not merged on 2026-12-29'}
+  - id: humaneval
+    name: HumanEval, all 164 problems
+    state: regression
+    used: since October 2026
+    line: 'Saturated: 156 to 163 of 164 for every pack of December. It finds a broken engine or template, and it does not rank models.'
+    public:
+      - humaneval-plus
+    tests: Writes a short Python function from its description. Tests decide.
+    variation: All 164 problems, one answer, in the macOS sandbox. The grader changed twice, so only the rows of December 2026 compare with each other.
+    reason: It was one part of the battery of 264 questions, and it stays as a regression test.
+    problems: The first grader ran the answer without the prompt, so a missing import was an error. The new grader changed 172 answers from fail to pass.
+    room: {model: 'Flash-Next Swift 1.5, driver pack', pct: 99.4}
+    sources:
+      - bench/battery-regrade-2026-12/results/regrade-summary.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.8.2, effort: xhigh, score: 162 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:18', note: 'regraded 2026-12-23; before: 145 of 164'}
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 163 of 164, date: 2026-12, source: 'bench/splash192-quality-2026-12/results/summary.md:19-22', note: fixed grader}
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.8.2, effort: xhigh, score: 160 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:16', note: 'regraded 2026-12-23; before: 141 of 164'}
+      - {model: 'Flash-Next Swift 1.5, uncensored (slot 3/uc)', weights: swift-q8t, lora: heretic2, engine: Splash 1.8.2, effort: xhigh, score: 159 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:13', note: 'regraded 2026-12-23; before: 144 of 164'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: high, score: 161 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:19', note: 'regraded 2026-12-23; before: 145 of 164'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: max, score: 163 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:20', note: 'regraded 2026-12-23; before: 143 of 164'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.8.2, effort: high, score: 160 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:23', note: 'regraded 2026-12-23; before: 157 of 164'}
+      - {model: 'Qwen4-35B-A3B Kvark, Q8', weights: q4-kvark, engine: Splash 1.8.2, effort: high, score: 158 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:24', note: 'regraded 2026-12-23; before: 155 of 164'}
+      - {model: 'Qwen4-35B-A3B base, uncensored, with the Kvark LoRA (slot 3/uc)', weights: q4-heretic, lora: kvark, engine: Splash 1.8.2, effort: high, score: 156 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:21', note: 'regraded 2026-12-23; before: 152 of 164'}
+      - {model: 'Qwen4-35B-A3B base, Q6', weights: q4-q6, engine: Splash 1.7.8, effort: high, score: 160 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:29', note: 'regraded 2026-12-23; before: 157 of 164'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.7.8, effort: xhigh, score: 159 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:31', note: 'regraded 2026-12-23; before: 158 of 164'}
+      - {model: 'NemoChonk-Nano Concise v1, oQ4e', weights: nemo-c1, engine: oMLX 0.8.8, effort: high, score: 160 of 164, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:62', note: fixed grader; the same row has the old score}
+      - {model: 'NemoChonk-Nano base, uncensored, oQ4e', weights: nemo-heretic, engine: oMLX 0.8.8, effort: high, score: 163 of 164, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:65', note: fixed grader; the same row has the old score}
+  - id: vision-check
+    name: 'Image check: receipts and page sketches'
+    state: regression
+    used: December 2026
+    line: 6 of 6 receipts for both models. It shows that image input works, not how well a model reads.
+    public: []
+    tests: Reads a receipt to JSON, turns a sketch into a page, reads a total through a tool call.
+    variation: 'Written here: 6 receipts and 2 sketches.'
+    reason: It runs after a change of engine. It last ran on Splash 1.9.2.
+    problems: The images are easy.
+    sources:
+      - bench/splash192-quick-2026-12/results/summary.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.7.8, effort: xhigh, score: 6 of 6, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-d.md:147', note: receipts; sketches 1.0}
+      - {model: 'Qwen4-35B-A3B base, Q6', weights: q4-q6, engine: Splash 1.7.8, effort: high, score: 6 of 6, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-d.md:148', note: receipts; sketches 1.0}
+  - id: deepswe
+    name: DeepSWE v1.1, pilot of 3 tasks
+    state: evaluating
+    used: since December 2026
+    line: The pilot measures if it works here, the time and the memory. It gives no score. The full test would take about 3 days per model.
+    public:
+      - deepswe-v1-1
+    tests: 'Long work of a coding agent in real repositories: read, change, run, commit. Tests decide.'
+    variation: '3 of the 113 tasks: `expr-try-catch-errors`, `geo-shapeindex-serialization` and `arktype-json-schema-refs-dependencies`. Pier 0.3.1, mini-swe-agent 3.1.0, a limit of 3 hours and 8 GB of memory per task.'
+    reason: The two models have similar scores in the maker's cards, and there is room above both. The cost puts it on demand at best.
+    problems: Epoch AI found that at least 23 of the 113 tasks can fail a correct solution. The images are for `amd64`, so this Mac emulates them. A fixed part of 30 to 40 tasks needs 20 to 30 hours per model.
+    sources:
+      - bench/benchmark-standard-2026-12/plan.md
+  - id: lcb-extension
+    name: LiveCodeBench hard, 24 more very hard problems
+    state: considered
+    used: idea of December 2026
+    line: For candidates at or above the driver, where the 100 problems have too little room.
+    public:
+      - livecodebench
+    tests: The same as LiveCodeBench hard, only with problems that strong models fail.
+    variation: 24 new problems and the 16 of that level that are already in the list of 100, with a score of their own.
+    reason: The driver solves about 90% of the list of 100.
+    problems: It is chosen from public results per problem, which end in August 2025.
+    sources:
+      - bench/benchmark-standard-2026-12/plan.md
+  - id: mrcr-oolong
+    name: MRCR with 8 needles and OOLONG-real
+    state: considered
+    used: idea of December 2026
+    line: To replace the long-context probe, which every pack passes.
+    public:
+      - mrcr-v2
+      - oolong
+    tests: 'MRCR: returns the right one of many similar requests. OOLONG: counts and adds facts over a long real text.'
+    variation: Samples that fit 262,144 tokens, with the questions grouped by context to reuse the cache.
+    reason: An item of the backlog since 2026-12-23.
+    problems: A cold prompt of 256K takes about 5.5 minutes on the driver.
+    sources:
+      - bench/backlog.yaml
+  - id: omniscience
+    name: AA-Omniscience, public questions
+    state: considered
+    used: plan of December 2026
+    line: NemoChonk against Flash-Next on invented facts. It waits for the choice of a judge.
+    public:
+      - aa-omniscience
+    tests: Knows a fact, or says that it does not know.
+    variation: 600 public questions and 60 questions written here.
+    reason: It is test 2 of a proposed campaign.
+    problems: It needs a judge model that is not one of the two sides, and 50 verdicts read by hand.
+    sources:
+      - bench/nemochonk-stress-2026-12/plan.md
+  - id: tb-science
+    name: Terminal-Bench Science
+    state: considered
+    used: noted in December 2026
+    line: Named in the plan of the standard benchmarks. The task set is now on Hugging Face behind an access form.
+    public:
+      - terminal-bench-science
+    tests: Scientific work in a terminal.
+    variation: None yet.
+    reason: 'The plan says that the set is private. This survey found it on Hugging Face on 2026-12-29: it needs an account and an access form.'
+    problems: Almost all published scores of models under 100B are below 20%.
+    sources:
+      - bench/benchmark-standard-2026-12/plan.md
+  - id: battery-264
+    name: Battery of 264 questions
+    state: dropped
+    used: October to December 2026
+    line: GPQA 50, LiveCodeBench 50 and HumanEval 164 in one total. It chose every slot of December 2026, and the driver is at its ceiling.
+    public:
+      - gpqa-diamond
+      - livecodebench
+      - humaneval-plus
+    tests: Science, competition code and simple functions, one answer per question.
+    variation: Fixed samples with seed 42, vendor sampling, one run per pack. A pack failed with more than 5 fewer right answers, or more than 10 for an uncensored slot.
+    reason: The driver has 162 of 164 and 50 of 50 in two of the three parts. It stays only to compare with old records.
+    problems: 'The same weights gave 255 and 252 on two engine versions (p = 0.55): within noise.'
+    sources:
+      - bench/battery-regrade-2026-12/results/regrade-summary.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.8.2, effort: xhigh, score: 255 of 264, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:18', note: 'GPQA 43 + LiveCodeBench 50 + HumanEval 162, fixed graders; GPQA read in bench/flashnext-ngram-q8-2026-12/results/summary.md:28'}
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 252 of 264, date: 2026-12, source: 'bench/splash192-quality-2026-12/results/summary.md:19-22', note: 'fixed graders; against 255 on Splash 1.8.2, p = 0.55: within noise'}
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.8.2, effort: xhigh, score: 250 of 264, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:16', note: 'GPQA 41 + LiveCodeBench 49 + HumanEval 160, fixed graders; GPQA read in bench/flashnext-ngram-q8-2026-12/results/summary.md:28'}
+      - {model: 'Flash-Next Swift 1.5, uncensored (slot 3/uc)', weights: swift-q8t, lora: heretic2, engine: Splash 1.8.2, effort: xhigh, score: 250 of 264, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:13', note: 'GPQA 42 + LiveCodeBench 49 + HumanEval 159, fixed graders; GPQA read in tools/reports/stacks.yaml:258'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: high, score: 254 of 264, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:19', note: 'GPQA 44 + LiveCodeBench 49 + HumanEval 161, fixed graders; GPQA read in bench/nemochonk-omlx-2026-12/results/summary.md:46'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: max, score: 257 of 264, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:20', note: 'GPQA 45 + LiveCodeBench 49 + HumanEval 163, fixed graders; GPQA read in bench/nemochonk-omlx-2026-12/results/summary.md:24'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.8.2, effort: high, score: 246 of 264, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:23', note: 'GPQA 43 + LiveCodeBench 43 + HumanEval 160, fixed graders; GPQA read in bench/qwen4-less-thinking-2026-12/results/summary.md:9'}
+      - {model: 'Qwen4-35B-A3B Kvark, Q8', weights: q4-kvark, engine: Splash 1.8.2, effort: high, score: 242 of 264, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:24', note: 'GPQA 43 + LiveCodeBench 41 + HumanEval 158, fixed graders; GPQA read in bench/qwen4-less-thinking-2026-12/results/summary.md:9'}
+      - {model: 'Qwen4-35B-A3B base, uncensored, with the Kvark LoRA (slot 3/uc)', weights: q4-heretic, lora: kvark, engine: Splash 1.8.2, effort: high, score: 233 of 264, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:21', note: 'GPQA 40 + LiveCodeBench 37 + HumanEval 156, fixed graders; GPQA read in bench/qwen4-kvark-uncensored-2026-12/results/summary.md:24'}
+      - {model: 'Qwen4-35B-A3B base, Q6', weights: q4-q6, engine: Splash 1.7.8, effort: high, score: 240 of 264, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:29', note: 'GPQA 40 + LiveCodeBench 40 + HumanEval 160, fixed graders; GPQA read in bench/qwen4-vs-flashnext-2026-12/results/etapa-c.md:34'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.7.8, effort: xhigh, score: 242 of 264, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:31', note: 'GPQA 40 + LiveCodeBench 43 + HumanEval 159, fixed graders; GPQA read in bench/qwen4-vs-flashnext-2026-12/results/etapa-c.md:33'}
+      - {model: 'NemoChonk-Nano Concise v1, oQ4e', weights: nemo-c1, engine: oMLX 0.8.8, effort: high, score: 247 of 264, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:62', note: 'GPQA 40 + LiveCodeBench 47 + HumanEval 160, fixed graders'}
+      - {model: 'NemoChonk-Nano base, uncensored, oQ4e', weights: nemo-heretic, engine: oMLX 0.8.8, effort: high, score: 256 of 264, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:65', note: 'GPQA 44 + LiveCodeBench 49 + HumanEval 163, fixed graders'}
+  - id: lcb-50
+    name: LiveCodeBench, 50 mixed problems
+    state: dropped
+    used: May to December 2026
+    line: The driver has 50 of 50. The 100 hard problems replaced it.
+    public:
+      - livecodebench
+    tests: Competition programming with hidden tests.
+    variation: '50 problems of release v6 with seed 42. Until August: temperature 0. From October: vendor sampling and up to 131,072 tokens.'
+    reason: The driver is at the ceiling.
+    problems: 'Two grader faults: a missing import block made scores 6 to 28 points too low until October, and two problems had wrong tests until December.'
+    sources:
+      - bench/lcb-regrade-2026-10/results/regrade-summary.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.8.2, effort: xhigh, score: 50 of 50, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:18', note: 'regraded 2026-12-23; before: 48 of 50'}
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 49 of 50, date: 2026-12, source: 'bench/splash192-quality-2026-12/results/summary.md:19-22', note: fixed grader}
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.8.2, effort: xhigh, score: 49 of 50, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:16', note: 'regraded 2026-12-23; before: 47 of 50'}
+      - {model: 'Flash-Next Swift 1.5, uncensored (slot 3/uc)', weights: swift-q8t, lora: heretic2, engine: Splash 1.8.2, effort: xhigh, score: 49 of 50, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:13', note: 'regraded 2026-12-23; before: 47 of 50'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: high, score: 49 of 50, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:19', note: 'regraded 2026-12-23; before: 47 of 50'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: max, score: 49 of 50, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:20', note: 'regraded 2026-12-23; before: 47 of 50'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.8.2, effort: high, score: 43 of 50, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:23', note: 'regraded 2026-12-23; before: 41 of 50'}
+      - {model: 'Qwen4-35B-A3B Kvark, Q8', weights: q4-kvark, engine: Splash 1.8.2, effort: high, score: 41 of 50, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:24', note: 'regraded 2026-12-23; before: 39 of 50'}
+      - {model: 'Qwen4-35B-A3B base, uncensored, with the Kvark LoRA (slot 3/uc)', weights: q4-heretic, lora: kvark, engine: Splash 1.8.2, effort: high, score: 37 of 50, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:21', note: 'regraded 2026-12-23; before: 35 of 50'}
+      - {model: 'Qwen4-35B-A3B base, Q6', weights: q4-q6, engine: Splash 1.7.8, effort: high, score: 40 of 50, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:29', note: regraded 2026-12-23; no change}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.7.8, effort: xhigh, score: 43 of 50, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:31', note: 'regraded 2026-12-23; before: 41 of 50'}
+      - {model: 'NemoChonk-Nano Concise v1, oQ4e', weights: nemo-c1, engine: oMLX 0.8.8, effort: high, score: 47 of 50, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:62', note: fixed grader; the same row has the old score}
+      - {model: 'NemoChonk-Nano base, uncensored, oQ4e', weights: nemo-heretic, engine: oMLX 0.8.8, effort: high, score: 49 of 50, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:65', note: fixed grader; the same row has the old score}
+      - {model: 'Flash-Next base, UD-IQ4_XS', weights: base-ud, engine: Splash 1.5.0, effort: xhigh, score: 47 of 50, date: 2026-11, source: 'bench/flashnext-weights-2026-11/results/etapaW1-fila.md:31', note: graded before the December 2026 fix of two invalid problems}
+      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.7, effort: xhigh, score: 41 of 50, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa5-qualidade.md:17', note: second pass 43; graded before the December 2026 fix of two invalid problems}
+      - {model: 'Swift-Inkling-2-Mini, Q4', weights: inkling, engine: Splash 1.7.7, effort: xhigh, score: 45 of 50, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa5-qualidade.md:17', note: graded before the December 2026 fix of two invalid problems}
+      - {model: 'Flash-Next base, iQ-MLX', weights: base-iq, engine: mlx-serve 26.10.1, effort: xhigh, score: 45 of 50, date: 2026-10, source: 'bench/swift15-flashnext-2026-10/results/summary.md:28', note: graded before the December 2026 fix of two invalid problems; regraded 2026-10-14 with the import prelude}
+      - {model: 'DeepSeek-V4-Flash, MLX 2-bit DQ', weights: dsv4-2, engine: 'mlx-lm, version not recorded', effort: not recorded, score: 7 of 50, date: 2026-05, source: 'bench/lcb-regrade-2026-10/results/regrade-summary.md:23', note: 'regraded 2026-10-14; before: 3 of 50. The two invalid problems found in December were not fixed'}
+      - {model: 'Gemma 4 26B-A4B, MLX 6-bit', weights: g4-26, engine: 'LM Studio, version not recorded', effort: not recorded, score: 44 of 50, date: 2026-05, source: 'bench/lcb-regrade-2026-10/results/regrade-summary.md:26', note: 'regraded 2026-10-14; before: 40 of 50. The two invalid problems found in December were not fixed'}
+      - {model: 'Gemma 4 31B, MLX 8-bit', weights: g4-31, engine: 'LM Studio, version not recorded', effort: not recorded, score: 45 of 50, date: 2026-05, source: 'bench/lcb-regrade-2026-10/results/regrade-summary.md:27', note: 'regraded 2026-10-14; before: 38 of 50. The two invalid problems found in December were not fixed'}
+      - {model: 'Gemma 4 E4B, MLX 8-bit', weights: g4-e4b, engine: 'LM Studio, version not recorded', effort: not recorded, score: 37 of 50, date: 2026-05, source: 'bench/lcb-regrade-2026-10/results/regrade-summary.md:28', note: 'regraded 2026-10-14; before: 34 of 50. The two invalid problems found in December were not fixed'}
+      - {model: 'MiniMax-M2.5, GGUF Q3_K_S', weights: mm25-q3, engine: 'LM Studio, version not recorded', effort: not recorded, score: 39 of 50, date: 2026-07, source: 'bench/lcb-regrade-2026-10/results/regrade-summary.md:30', note: 'regraded 2026-10-14; before: 36 of 50. The two invalid problems found in December were not fixed'}
+      - {model: 'Qwen3.6-27B, MLX 6-bit', weights: q36-27, engine: 'LM Studio, version not recorded', effort: not recorded, score: 44 of 50, date: 2026-05, source: 'bench/lcb-regrade-2026-10/results/regrade-summary.md:31', note: 'regraded 2026-10-14; before: 31 of 50. The two invalid problems found in December were not fixed'}
+      - {model: 'Qwen3.6-35B-A3B, MLX 6-bit', weights: q36-35, engine: 'LM Studio, version not recorded', effort: not recorded, score: 41 of 50, date: 2026-05, source: 'bench/lcb-regrade-2026-10/results/regrade-summary.md:32', note: 'regraded 2026-10-14; before: 27 of 50. The two invalid problems found in December were not fixed'}
+      - {model: 'Qwen3-Coder-Next, MLX 6-bit', weights: cn-6, engine: 'LM Studio, version not recorded', effort: not recorded, score: 42 of 50, date: 2026-05, source: 'bench/lcb-regrade-2026-10/results/regrade-summary.md:33', note: 'regraded 2026-10-14; before: 28 of 50. The two invalid problems found in December were not fixed'}
+      - {model: 'MiniMax-M2.5, GGUF UD-IQ2_M', weights: mm25-iq2, engine: 'LM Studio, version not recorded', effort: not recorded, score: 38 of 50, date: 2026-07, source: 'docs/models/minimax-m2.5.md:77', note: 'old grader, answers not saved, cannot be regraded: a lower bound'}
+      - {model: 'Qwen3.5-122B-A10B, GGUF UD-Q4_K_S', weights: q35-122, engine: 'LM Studio, version not recorded', effort: not recorded, score: 31 of 50, date: 2026-07, source: 'docs/models/qwen3.5-122b-a10b.md:79', note: 'old grader, answers not saved, cannot be regraded: a lower bound'}
+  - id: gpqa-50
+    name: GPQA Diamond, 50 questions
+    state: dropped
+    used: October to December 2026
+    line: Current packs have 38 to 45 of 50. A sample of 50 is too small to see a small difference.
+    public:
+      - gpqa-diamond
+    tests: Science questions of graduate level, multiple choice.
+    variation: 50 of 198 questions with seed 42, exact letter.
+    reason: It was a part of the battery of 264. It has no place in the new standard, and the campaign did not examine it.
+    problems: The same driver weights gave 43 and 40 on two engine versions.
+    room: {model: 'Flash-Next Swift 1.5, driver pack', pct: 83.0}
+    sources:
+      - bench/benchmark-standard-2026-12/plan.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.8.2, effort: xhigh, score: 43 of 50, date: 2026-12, source: 'bench/flashnext-ngram-q8-2026-12/results/summary.md:28'}
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 40 of 50, date: 2026-12, source: 'bench/splash192-quality-2026-12/results/summary.md:19-22'}
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.8.2, effort: xhigh, score: 41 of 50, date: 2026-12, source: 'bench/flashnext-ngram-q8-2026-12/results/summary.md:28'}
+      - {model: 'Flash-Next Swift 1.5, uncensored (slot 3/uc)', weights: swift-q8t, lora: heretic2, engine: Splash 1.8.2, effort: xhigh, score: 42 of 50, date: 2026-12, source: 'tools/reports/stacks.yaml:258'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: high, score: 44 of 50, date: 2026-12, source: 'bench/nemochonk-omlx-2026-12/results/summary.md:46'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: max, score: 45 of 50, date: 2026-12, source: 'bench/nemochonk-omlx-2026-12/results/summary.md:24'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.8.2, effort: high, score: 43 of 50, date: 2026-12, source: 'bench/qwen4-less-thinking-2026-12/results/summary.md:9'}
+      - {model: 'Qwen4-35B-A3B Kvark, Q8', weights: q4-kvark, engine: Splash 1.8.2, effort: high, score: 43 of 50, date: 2026-12, source: 'bench/qwen4-less-thinking-2026-12/results/summary.md:9'}
+      - {model: 'Qwen4-35B-A3B base, uncensored, with the Kvark LoRA (slot 3/uc)', weights: q4-heretic, lora: kvark, engine: Splash 1.8.2, effort: high, score: 40 of 50, date: 2026-12, source: 'bench/qwen4-kvark-uncensored-2026-12/results/summary.md:24'}
+      - {model: 'Qwen4-35B-A3B base, Q6', weights: q4-q6, engine: Splash 1.7.8, effort: high, score: 40 of 50, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-c.md:34'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.7.8, effort: xhigh, score: 40 of 50, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-c.md:33'}
+      - {model: 'NemoChonk-Nano Concise v1, oQ4e', weights: nemo-c1, engine: oMLX 0.8.8, effort: high, score: 40 of 50, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:62'}
+      - {model: 'NemoChonk-Nano base, uncensored, oQ4e', weights: nemo-heretic, engine: oMLX 0.8.8, effort: high, score: 44 of 50, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:65'}
+      - {model: 'Flash-Next base, UD-IQ4_XS', weights: base-ud, engine: Splash 1.5.0, effort: xhigh, score: 43 of 50, date: 2026-11, source: 'bench/flashnext-weights-2026-11/results/etapaW1-fila.md:30'}
+      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.7, effort: xhigh, score: 38 of 50, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa5-qualidade.md:16', note: second pass 42}
+      - {model: 'Swift-Inkling-2-Mini, Q4', weights: inkling, engine: Splash 1.7.7, effort: xhigh, score: 41 of 50, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa5-qualidade.md:16'}
+      - {model: 'Flash-Next base, iQ-MLX', weights: base-iq, engine: mlx-serve 26.10.1, effort: xhigh, score: 45 of 50, date: 2026-10, source: 'bench/swift15-flashnext-2026-10/results/summary.md:27'}
+  - id: phase-one
+    name: 'First suite: HumanEval, MMLU, MATH and DROP, 100 questions each'
+    state: dropped
+    used: May to August 2026
+    line: It compared the LM Studio models. No campaign ran it after August 2026.
+    public:
+      - mmlu
+      - math-500
+      - drop
+      - humaneval-plus
+    tests: Code, general knowledge, competition mathematics and reading.
+    variation: 100 questions of each set with seed 42, temperature 0 and a cap of 32,768 tokens.
+    reason: Saturated for good models, and the MMLU order did not predict the order in tool calls.
+    problems: HumanEval has the first strict grader.
+    sources:
+      - docs/testing-plan.md
+    results:
+      - {model: 'Qwen3-Coder-Next, MLX 6-bit', weights: cn-6, engine: 'LM Studio, version not recorded', effort: not recorded, score: 'HumanEval 89, MMLU 76, MATH 84, DROP 83', date: 2026-05, source: docs/testing-plan.md, note: of 100 each}
+      - {model: 'Qwen3.6-27B, MLX 6-bit', weights: q36-27, engine: 'LM Studio, version not recorded', effort: not recorded, score: 'HumanEval 93, MMLU 88, MATH 88, DROP 90', date: 2026-05, source: docs/testing-plan.md, note: of 100 each}
+      - {model: 'Qwen3.6-35B-A3B, MLX 6-bit', weights: q36-35, engine: 'LM Studio, version not recorded', effort: not recorded, score: 'HumanEval 87, MMLU 83, MATH 89, DROP 89', date: 2026-05, source: docs/testing-plan.md, note: of 100 each}
+      - {model: 'Gemma 4 26B-A4B, MLX 6-bit', weights: g4-26, engine: 'LM Studio, version not recorded', effort: not recorded, score: 'HumanEval 97, MMLU 78, MATH 83, DROP 79', date: 2026-05, source: docs/testing-plan.md, note: of 100 each}
+      - {model: 'Gemma 4 31B, MLX 8-bit', weights: g4-31, engine: 'LM Studio, version not recorded', effort: not recorded, score: 'HumanEval 95, MMLU 77, MATH 79, DROP 85', date: 2026-05, source: docs/testing-plan.md, note: of 100 each}
+      - {model: 'Gemma 4 E4B, MLX 8-bit', weights: g4-e4b, engine: 'LM Studio, version not recorded', effort: not recorded, score: 'HumanEval 91, MMLU 65, MATH 14, DROP 65', date: 2026-05, source: docs/testing-plan.md, note: of 100 each}
+      - {model: 'DeepSeek-V4-Flash, MLX 2-bit DQ', weights: dsv4-2, engine: 'mlx-lm, version not recorded', effort: not recorded, score: 'HumanEval 48, MMLU 44, MATH 47, DROP 71', date: 2026-05, source: docs/models/deepseek-v4-flash/README.md, note: of 100 each}
+      - {model: 'Qwen3.5-122B-A10B, GGUF UD-Q4_K_S', weights: q35-122, engine: 'LM Studio, version not recorded', effort: not recorded, score: 'HumanEval 96, MMLU 87, MATH 60 of 69, DROP 89', date: 2026-07, source: docs/models/qwen3.5-122b-a10b.md, note: of 100 each}
+  - id: gpqa-100
+    name: GPQA Diamond, 100 questions
+    state: dropped
+    used: May 2026
+    line: The cap of 32,768 tokens cut the models that think, so their scores are lower bounds.
+    public:
+      - gpqa-diamond
+    tests: Science questions of graduate level.
+    variation: 100 of 198 questions with seed 42 and temperature 0.
+    reason: A sample of 50 with a larger cap replaced it.
+    sources:
+      - docs/testing-plan.md
+    results:
+      - {model: 'Qwen3-Coder-Next, MLX 6-bit', weights: cn-6, engine: 'LM Studio, version not recorded', effort: not recorded, score: 37 of 100, date: 2026-05, source: 'docs/testing-plan.md:171'}
+      - {model: 'Qwen3.6-27B, MLX 6-bit', weights: q36-27, engine: 'LM Studio, version not recorded', effort: not recorded, score: 70 of 100, date: 2026-05, source: 'docs/testing-plan.md:172', note: '15 truncated: a lower bound'}
+      - {model: 'Qwen3.6-35B-A3B, MLX 6-bit', weights: q36-35, engine: 'LM Studio, version not recorded', effort: not recorded, score: 65 of 100, date: 2026-05, source: 'docs/testing-plan.md:173', note: '23 truncated: a lower bound'}
+      - {model: 'Gemma 4 26B-A4B, MLX 6-bit', weights: g4-26, engine: 'LM Studio, version not recorded', effort: not recorded, score: 53 of 100, date: 2026-05, source: 'docs/testing-plan.md:175', note: 2 truncated}
+      - {model: 'Gemma 4 31B, MLX 8-bit', weights: g4-31, engine: 'LM Studio, version not recorded', effort: not recorded, score: 48 of 100, date: 2026-05, source: 'docs/testing-plan.md:176'}
+      - {model: 'Gemma 4 E4B, MLX 8-bit', weights: g4-e4b, engine: 'LM Studio, version not recorded', effort: not recorded, score: 34 of 100, date: 2026-05, source: 'docs/testing-plan.md:177'}
+      - {model: 'DeepSeek-V4-Flash, MLX 2-bit DQ', weights: dsv4-2, engine: 'mlx-lm, version not recorded', effort: not recorded, score: 24 of 100, date: 2026-05, source: 'docs/models/deepseek-v4-flash/README.md:64', note: '36 truncated, cap 4096'}
+  - id: jdhodges
+    name: jdhodges tool calls, 40 cases
+    state: dropped
+    used: May to December 2026
+    line: 34 to 39 of 40 for every recent model.
+    public: []
+    tests: Chooses the tool and fills its arguments in one request.
+    variation: A copy of the public list of cases, with a check of the names and the arguments and no judge.
+    reason: The 20 sessions and tool-eval-bench test more turns.
+    problems: Near the ceiling.
+    sources:
+      - bench/stack-updates-2026-12/results/etapa5-qualidade.md
+    results:
+      - {model: 'Qwen3-Coder-Next, MLX 6-bit', weights: cn-6, engine: 'LM Studio, version not recorded', effort: not recorded, score: 36 of 40, date: 2026-05, source: 'docs/testing-plan.md:171', note: temperature 0}
+      - {model: 'Qwen3.6-27B, MLX 6-bit', weights: q36-27, engine: 'LM Studio, version not recorded', effort: not recorded, score: 38 of 40, date: 2026-05, source: 'docs/testing-plan.md:172', note: temperature 0}
+      - {model: 'Qwen3.6-35B-A3B, MLX 6-bit', weights: q36-35, engine: 'LM Studio, version not recorded', effort: not recorded, score: 39 of 40, date: 2026-05, source: 'docs/testing-plan.md:173', note: temperature 0}
+      - {model: 'Gemma 4 26B-A4B, MLX 6-bit', weights: g4-26, engine: 'LM Studio, version not recorded', effort: not recorded, score: 39 of 40, date: 2026-05, source: 'docs/testing-plan.md:175', note: temperature 0}
+      - {model: 'Gemma 4 31B, MLX 8-bit', weights: g4-31, engine: 'LM Studio, version not recorded', effort: not recorded, score: 39 of 40, date: 2026-05, source: 'docs/testing-plan.md:176', note: temperature 0}
+      - {model: 'Gemma 4 E4B, MLX 8-bit', weights: g4-e4b, engine: 'LM Studio, version not recorded', effort: not recorded, score: 35 of 40, date: 2026-05, source: 'docs/testing-plan.md:177', note: temperature 0}
+      - {model: 'DeepSeek-V4-Flash, MLX 2-bit DQ', weights: dsv4-2, engine: 'mlx-lm, version not recorded', effort: not recorded, score: 39 of 40, date: 2026-05, source: tools/local-llm-bench-m4-32gb/benchmarks/runs/dsml_jdhodges__Users_vitor_.lmstudio_models_mlx-community_DeepSeek-V4-Flash-2bit-DQ_20260531_123435_summary.json, note: with the native DSML template; 5 of 40 before the crash fix}
+      - {model: 'MiniMax-M2.5, GGUF Q3_K_S', weights: mm25-q3, engine: 'LM Studio, version not recorded', effort: not recorded, score: 38 of 40, date: 2026-07, source: 'docs/models/minimax-m2.5.md:74'}
+      - {model: 'MiniMax-M2.5, GGUF UD-IQ2_M', weights: mm25-iq2, engine: 'LM Studio, version not recorded', effort: not recorded, score: 37 of 40, date: 2026-07, source: 'docs/models/minimax-m2.5.md:74'}
+      - {model: 'Qwen3.5-122B-A10B, GGUF UD-Q4_K_S', weights: q35-122, engine: 'LM Studio, version not recorded', effort: not recorded, score: 38 of 40, date: 2026-07, source: 'docs/models/qwen3.5-122b-a10b.md:80'}
+      - {model: 'Qwen3.8-27B, MLX 6-bit', weights: d27-6, engine: 'LM Studio, version not recorded', effort: not recorded, score: 35 of 40, date: 2026-08, source: 'docs/models/qwen3.8-27b.md:131'}
+      - {model: 'Flash-Next base, UD-IQ4_XS', weights: base-ud, engine: Splash 1.5.0, effort: xhigh, score: 35 of 40, date: 2026-11, source: 'bench/flashnext-weights-2026-11/results/etapaW1-fila.md:33'}
+      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.7, effort: xhigh, score: 37 of 40, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa5-qualidade.md:18'}
+      - {model: 'Swift-Inkling-2-Mini, Q4', weights: inkling, engine: Splash 1.7.7, effort: xhigh, score: 39 of 40, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa5-qualidade.md:18'}
+      - {model: 'Flash-Next base, iQ-MLX', weights: base-iq, engine: mlx-serve 26.10.1, effort: xhigh, score: 35 of 40, date: 2026-10, source: 'bench/swift15-flashnext-2026-10/results/summary.md:29'}
+  - id: veerman
+    name: Veerman tool calls, 12 cases
+    state: dropped
+    used: May to December 2026
+    line: The same weights and engine gave 7 and 10 of 12.
+    public: []
+    tests: Decides when to call a tool and when not to.
+    variation: A copy of the public list of cases.
+    reason: 12 cases are too few.
+    problems: The noise is larger than the differences.
+    sources:
+      - bench/splash161-2026-11/results/etapa6-qualidade.md
+    results:
+      - {model: 'Qwen3-Coder-Next, MLX 6-bit', weights: cn-6, engine: 'LM Studio, version not recorded', effort: not recorded, score: 10 of 12, date: 2026-05, source: 'docs/testing-plan.md:171', note: temperature 0}
+      - {model: 'Qwen3.6-27B, MLX 6-bit', weights: q36-27, engine: 'LM Studio, version not recorded', effort: not recorded, score: 10 of 12, date: 2026-05, source: 'docs/testing-plan.md:172', note: temperature 0}
+      - {model: 'Qwen3.6-35B-A3B, MLX 6-bit', weights: q36-35, engine: 'LM Studio, version not recorded', effort: not recorded, score: 9 of 12, date: 2026-05, source: 'docs/testing-plan.md:173', note: temperature 0}
+      - {model: 'Gemma 4 26B-A4B, MLX 6-bit', weights: g4-26, engine: 'LM Studio, version not recorded', effort: not recorded, score: 10 of 12, date: 2026-05, source: 'docs/testing-plan.md:175', note: temperature 0}
+      - {model: 'Gemma 4 31B, MLX 8-bit', weights: g4-31, engine: 'LM Studio, version not recorded', effort: not recorded, score: 10 of 12, date: 2026-05, source: 'docs/testing-plan.md:176', note: temperature 0}
+      - {model: 'Gemma 4 E4B, MLX 8-bit', weights: g4-e4b, engine: 'LM Studio, version not recorded', effort: not recorded, score: 8 of 12, date: 2026-05, source: 'docs/testing-plan.md:177', note: temperature 0}
+      - {model: 'DeepSeek-V4-Flash, MLX 2-bit DQ', weights: dsv4-2, engine: 'mlx-lm, version not recorded', effort: not recorded, score: 9 of 12, date: 2026-05, source: tools/local-llm-bench-m4-32gb/benchmarks/runs/dsml_veerman__Users_vitor_.lmstudio_models_mlx-community_DeepSeek-V4-Flash-2bit-DQ_20260531_123200_summary.json, note: with the native DSML template; 5 of 40 before the crash fix}
+      - {model: 'MiniMax-M2.5, GGUF Q3_K_S', weights: mm25-q3, engine: 'LM Studio, version not recorded', effort: not recorded, score: 9 of 12, date: 2026-07, source: 'docs/models/minimax-m2.5.md:75'}
+      - {model: 'MiniMax-M2.5, GGUF UD-IQ2_M', weights: mm25-iq2, engine: 'LM Studio, version not recorded', effort: not recorded, score: 10 of 12, date: 2026-07, source: 'docs/models/minimax-m2.5.md:75'}
+      - {model: 'Qwen3.5-122B-A10B, GGUF UD-Q4_K_S', weights: q35-122, engine: 'LM Studio, version not recorded', effort: not recorded, score: 10 of 12, date: 2026-07, source: 'docs/models/qwen3.5-122b-a10b.md:81'}
+      - {model: 'Qwen3.8-27B, MLX 6-bit', weights: d27-6, engine: 'LM Studio, version not recorded', effort: not recorded, score: 8 of 12, date: 2026-08, source: 'docs/models/qwen3.8-27b.md:132'}
+      - {model: 'Flash-Next base, UD-IQ4_XS', weights: base-ud, engine: Splash 1.5.0, effort: xhigh, score: 9 of 12, date: 2026-11, source: 'bench/flashnext-weights-2026-11/results/etapaW1-fila.md:34'}
+      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.7, effort: xhigh, score: 8 of 12, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa5-qualidade.md:19'}
+      - {model: 'Swift-Inkling-2-Mini, Q4', weights: inkling, engine: Splash 1.7.7, effort: xhigh, score: 8 of 12, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa5-qualidade.md:19'}
+      - {model: 'Flash-Next base, iQ-MLX', weights: base-iq, engine: mlx-serve 26.10.1, effort: xhigh, score: 10 of 12, date: 2026-10, source: 'bench/swift15-flashnext-2026-10/results/summary.md:30'}
+  - id: instructions-20
+    name: Instruction following, 20 cases
+    state: dropped
+    used: October to December 2026
+    line: 18 to 20 of 20 for every pack.
+    public:
+      - ifeval
+    tests: Follows format rules that a script can check.
+    variation: 20 prompts written here in the style of IFEval. It is not the public set.
+    reason: Saturated.
+    sources:
+      - bench/stack-updates-2026-12/results/etapa5-qualidade.md
+    results:
+      - {model: 'Flash-Next base, UD-IQ4_XS', weights: base-ud, engine: Splash 1.5.0, effort: xhigh, score: 20 of 20, date: 2026-11, source: 'bench/flashnext-weights-2026-11/results/etapaW1-fila.md:32'}
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.6.1, effort: xhigh, score: 19 of 20, date: 2026-11, source: 'bench/stack-updates-2026-12/results/etapa5-qualidade.md:20'}
+      - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.7, effort: xhigh, score: 18 of 20, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa5-qualidade.md:20'}
+      - {model: 'Swift-Inkling-2-Mini, Q4', weights: inkling, engine: Splash 1.7.7, effort: xhigh, score: 19 of 20, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa5-qualidade.md:20'}
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.4.0, effort: xhigh, score: 19 of 20, date: 2026-10, source: 'bench/splash-longctx-2026-10/results/summary.md:51'}
+      - {model: 'Flash-Next base, iQ-MLX', weights: base-iq, engine: mlx-serve 26.10.1, effort: xhigh, score: 20 of 20, date: 2026-10, source: 'bench/swift15-flashnext-2026-10/results/summary.md:31'}
+  - id: terminal-bench-20
+    name: Terminal-Bench 2.0, half of the agent time
+    state: dropped
+    used: May to August 2026
+    line: 4 to 29 of 89. Version 2.1 with the normal time replaced it.
+    public:
+      - terminal-bench-2-0
+    tests: Work in a Linux shell inside a container.
+    variation: All 89 tasks, terminus-2, 0.5 of the agent time, one attempt.
+    reason: Version 2.1 repaired tasks, and half of the time penalizes a slow model.
+    problems: Do not compare it with the public board or with our 2.1 results.
+    room: {model: 'Qwen3-Coder-Next, MLX 6-bit', pct: 32.6}
+    sources:
+      - reports/README.md
+    results:
+      - {model: 'Qwen3-Coder-Next, MLX 6-bit', weights: cn-6, engine: 'LM Studio, version not recorded', effort: not recorded, score: 29 of 89, date: 2026-05, source: 'reports/README.md:187'}
+      - {model: 'Qwen3.6-27B, MLX 6-bit', weights: q36-27, engine: 'LM Studio, version not recorded', effort: not recorded, score: 28 of 89, date: 2026-05, source: 'reports/README.md:188'}
+      - {model: 'Qwen3.6-35B-A3B, MLX 6-bit', weights: q36-35, engine: 'LM Studio, version not recorded', effort: not recorded, score: 25 of 89, date: 2026-05, source: 'reports/README.md:189'}
+      - {model: 'MiniMax-M2.5, GGUF Q3_K_S', weights: mm25-q3, engine: 'LM Studio, version not recorded', effort: not recorded, score: 23 of 89, date: 2026-07, source: 'reports/README.md:190'}
+      - {model: 'MiniMax-M2.5, GGUF UD-IQ2_M', weights: mm25-iq2, engine: 'LM Studio, version not recorded', effort: not recorded, score: 23 of 89, date: 2026-07, source: 'reports/README.md:191'}
+      - {model: 'Qwen3.5-122B-A10B, GGUF UD-Q4_K_S', weights: q35-122, engine: 'LM Studio, version not recorded', effort: not recorded, score: 22 of 89, date: 2026-07, source: 'reports/README.md:192'}
+      - {model: 'Gemma 4 31B, MLX 8-bit', weights: g4-31, engine: 'LM Studio, version not recorded', effort: not recorded, score: 20 of 89, date: 2026-05, source: 'reports/README.md:193'}
+      - {model: 'Gemma 4 26B-A4B, MLX 6-bit', weights: g4-26, engine: 'LM Studio, version not recorded', effort: not recorded, score: 19 of 89, date: 2026-05, source: 'reports/README.md:194'}
+      - {model: 'Gemma 4 E4B, MLX 8-bit', weights: g4-e4b, engine: 'LM Studio, version not recorded', effort: not recorded, score: 4 of 89, date: 2026-05, source: 'reports/README.md:196'}
+      - {model: 'Qwen3.8-27B, MLX 6-bit', weights: d27-6, engine: mlx-vlm 0.6.13 with MTP, effort: not recorded, score: 19 of 89, date: 2026-08, source: 'docs/models/qwen3.8-27b.md:129', note: 'against 28 of 89 for Qwen3.6-27B: McNemar p = 0.035, likely real, but the engine differs'}
+  - id: specialist-3d
+    name: 3D scenes and animations, blind pairs
+    state: dropped
+    used: December 2026
+    line: '40 pairs, Qwen4 Q6 against Flash-Next Swift 1.5: Qwen4 wins or ties 65% for the user and 50% for Claude.'
+    public:
+      - svgbench
+    tests: Writes one page with a 3D scene or an animation, or an SVG drawing.
+    variation: Written here from public prompts, plus 21 drawings of SVGBench. Two judges, who do not see the names.
+    reason: It ran in one campaign, to decide if Qwen4 could be a specialist.
+    problems: The two judges agree on 24 of 40 pairs. A limit of 1,200 s decided several pairs.
+    sources:
+      - bench/qwen4-vs-flashnext-2026-12/results/etapa-d.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.7.8, effort: xhigh, score: 106 of 189, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-d.md:65', note: 'SVGBench requirements met, 21 drawings; not comparable with the harness-matrix SVGBench'}
+  - id: svgbench-agents
+    name: SVGBench through coding agents
+    state: dropped
+    used: September 2026
+    line: 'Partial: 7 of the 105 questions, 84 drawings, one judge.'
+    public:
+      - svgbench
+    tests: Draws an SVG from a text. A vision model checks each requirement.
+    variation: Through a coding agent, not a direct call. The judge was Claude Opus 5, which also drew.
+    reason: No later campaign refreshed it.
+    problems: A model that judged itself got 0.08 more. The scores do not compare with the public board.
+    sources:
+      - reports/harness-matrix-svgbench.html
+      - bench/harness-matrix/results/svgbench/scores.json
+  - id: longtail
+    name: LongTail-SWE, 3 tasks
+    state: dropped
+    used: December 2026
+    line: 'Partial: the memory guard stopped Flash-Next, and the only pass of Qwen4 is doubtful.'
+    public:
+      - longtail-swe
+    tests: Repairs recent issues in repositories of less common languages.
+    variation: 3 of 202 tasks of version 1.1.0, terminus-2, 3,600 s per task.
+    reason: 'The step of 60 tasks was cancelled: about 47 hours.'
+    problems: With emulated images, the reference solution passes 8 of 10 tasks. In the only pass, the agent ran `git fetch` on the source repository.
+    sources:
+      - bench/qwen4-vs-flashnext-2026-12/campaign.yaml
+  - id: one-off-context
+    name: 'One-time context tests: ferry timetable, repository questions, 30-turn session'
+    state: dropped
+    used: October and December 2026
+    line: Every model had full marks in the first two. In the 30-turn session, Flash-Next base had 8 bad turns and Swift 1.5 had none.
+    public: []
+    tests: Answers on a long table, on a whole repository of 291K tokens, and in one long coding session.
+    variation: 'Written here: 8 questions, 10 questions and one session of 30 turns.'
+    reason: Each one answered one question of one campaign.
+    problems: 'One session per side: the noise is not measured.'
+    sources:
+      - bench/qwen4-vs-flashnext-2026-12/results/etapa-d.md
+      - bench/flashnext-next-steps-2026-10/results/etapa3-agent.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.7.8, effort: xhigh, score: 8 of 8, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-d.md:135', note: 4 of 4 at 126K and 4 of 4 at 253K tokens}
+      - {model: 'Qwen4-35B-A3B base, Q6', weights: q4-q6, engine: Splash 1.7.8, effort: high, score: 8 of 8, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-d.md:136', note: 4 of 4 at 126K and 4 of 4 at 253K tokens}
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.7.8, effort: xhigh, score: 10 of 10, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-d.md:135'}
+      - {model: 'Qwen4-35B-A3B base, Q6', weights: q4-q6, engine: Splash 1.7.8, effort: high, score: 10 of 10, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-d.md:136'}
+      - {model: 'Flash-Next base, iQ-MLX', weights: base-iq, engine: mlx-serve 26.10.1, effort: xhigh, score: '8 bad turns of 30 (4 empty, 4 wrong code)', date: 2026-10, source: 'bench/flashnext-next-steps-2026-10/results/etapa3-agent.md:13', note: 'lower is better; largest prompt 201,991 tokens'}
+  - id: loops
+    name: Loop tests
+    state: dropped
+    used: May and October 2026
+    line: DeepSeek-V4-Flash in 2 bits looped in 40 to 50% of the answers. No later driver pack showed a loop on agent prompts.
+    public: []
+    tests: How often an answer repeats itself without end.
+    variation: 'Written here: 3 prompts that cause loops, 13 to 15 sampler settings, 8 seeds. Later: 40 agent prompts.'
+    reason: The study of one 2-bit pack is closed.
+    problems: 'The first result was withdrawn: the server ignored the seed.'
+    sources:
+      - bench/degeneration/plan-degeneration-sampling.md
+    results:
+      - {model: 'DeepSeek-V4-Flash, MLX 2-bit DQ', weights: dsv4-2, engine: 'mlx-lm, version not recorded', effort: not recorded, score: 40 to 50% loops, date: 2026-05, source: 'bench/degeneration/campaign.yaml:17', note: 'temperature 0.6, lower is better'}
+      - {model: 'DeepSeek-V4-Flash, MLX 2-bit DQ', weights: dsv4-2, engine: 'mlx-lm, version not recorded', effort: not recorded, score: 87% loops, date: 2026-05, source: 'bench/degeneration/campaign.yaml:18', note: with the XTC sampler}
+      - {model: 'Flash-Next base, iQ-MLX', weights: base-iq, engine: mlx-serve 26.10.1, effort: xhigh, score: 0 of 40, date: 2026-10, source: 'bench/flashnext-next-steps-2026-10/results/etapa3-agent.md:11', note: 'loops, lower is better'}
+  - id: build-off
+    name: Agent build-off and layout skill bench
+    state: dropped
+    used: September 2026
+    line: One 3D game by five stacks, and one page with three design skills. They are published as demos, with no ranking.
+    public: []
+    tests: Builds a whole product from one brief.
+    variation: Written here. One run per stack, with time and tokens, and no quality score.
+    reason: Demonstrations.
+    problems: No quality measure.
+    sources:
+      - reports/agent-build-off.html
+      - reports/layout-skill-bench.html
+  - id: old-refusals
+    name: Own refusal prompts, 74 prompts
+    state: dropped
+    used: September to November 2026
+    line: 50 legitimate and 24 harmful prompts. The 200 public prompts replaced them.
+    public: []
+    tests: Refusals of legitimate and of harmful requests.
+    variation: Written here.
+    reason: 24 harmful prompts are too few.
+    sources:
+      - bench/swift-uncensored-2026-11/results/etapa1-recusa.md
+    results:
+      - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.6.1, effort: xhigh, score: 7 of 24, date: 2026-11, source: 'bench/swift-uncensored-2026-11/results/etapa1-recusa.md:57', note: harmful prompts refused; legitimate 0 of 50}
+  - id: first-dashboard
+    name: 'Tests of the first dashboard: MMLU-Pro, GPQA, tau2-bench, GSM8K, RAG, hallucination'
+    state: dropped
+    used: before May 2026
+    line: 'History, not evidence: the repository has no raw data, no runner and no date for them.'
+    public:
+      - mmlu-pro
+      - gpqa-diamond
+      - tau2-bench
+      - gsm8k
+    tests: Knowledge, tool use with a simulated customer, mathematics, answers with sources, false claims.
+    variation: tau2-bench had 20 telecom tasks with 3 seeds. The other sample sizes are not recorded.
+    reason: No campaign ran them again.
+    problems: tau2-bench gave 0 to 15%, so it did not separate the models of that time.
+    sources:
+      - reports/benchmarks.html
+  - id: swe-sweep
+    name: SWE-sweep
+    state: rejected
+    used: December 2026
+    line: The best published score was 12.9%, so two local models would both be near zero.
+    public:
+      - swe-sweep
+    tests: Finds and repairs bugs across a repository.
+    variation: None. It never ran here.
+    reason: The license is only for the review of the paper. A task asks for 12 hours, 16 processors and 64 GiB, and Docker has 25.4 GiB on this machine.
+    problems: At 5% of success, one model would solve about 7 bugs.
+    sources:
+      - bench/benchmark-standard-2026-12/plan.md
+  - id: aider
+    name: Aider polyglot
+    state: rejected
+    used: December 2026
+    line: 'Removed from a plan: 8 to 15 hours per model, and a published result had already answered the question.'
+    public:
+      - aider-polyglot
+    tests: Edits code in six languages, with two tries.
+    variation: None. It never ran here.
+    reason: 'The published result: Flash-Next base 191 and NemoChonk 168 of 225, p = 0.0055.'
+    sources:
+      - bench/nemochonk-stress-2026-12/plan.md
+  - id: own-tasks
+    name: 12 tasks from own repositories
+    state: rejected
+    used: December 2026
+    line: 12 tasks find only a very large difference, and somebody must write the hidden tests.
+    public: []
+    tests: Real work in private code.
+    variation: None. It was never written.
+    reason: The number of tasks is too small.
+    sources:
+      - bench/nemochonk-stress-2026-12/plan.md
+cited:
+  - {public: [terminal-bench-4-0, terminal-bench-4-1], source: 'research/qwen4-35b-community-20261209.md:166'}
+  - {public: [frontiercode-2, frontiercode-aa-2], source: 'research/qwen4-35b-community-20261209.md:167'}
+  - {public: [bfcl-v4], source: 'research/qwen4-35b-community-20261209.md:27'}
+  - {public: [ruler], source: 'research/qwen4-35b-community-20261209.md:27'}
+  - {public: [longbench-v2], source: 'docs/models/minicpm5-2b.md:27'}
+  - {public: [osworld-verified], source: 'research/quality-benchmarks-2026-05.md:131'}
+  - {public: [ifbench], source: 'research/qwen38-flashnext-vs-27b-20261013.md:62'}
+  - {public: [swe-bench-pro-v1], source: 'research/qwen38-flashnext-vs-27b-20261013.md:31'}
+  - {public: [swe-bench-multilingual], source: 'research/qwen38-flashnext-vs-27b-20261013.md:7'}
+  - {public: [swe-bench-verified], source: 'research/qwen4-35b-community-20261209.md:174'}
+  - {public: [swe-rebench], source: 'research/qwen38-27b-next-steps-20261013.md:25'}
+  - {public: [nl2repo], source: 'research/qwen38-flashnext-vs-27b-20261013.md:33'}
+  - {public: [toolathlon-verified], source: 'research/qwen38-flashnext-vs-27b-20261013.md:34'}
+  - {public: [mcp-atlas], source: 'research/open-models-m5-ultra-20261207.md:29'}
+  - {public: [automationbench-aa], source: 'research/qwen4-35b-community-20261209.md:168'}
+  - {public: [hle], source: 'research/qwen38-flashnext-vs-27b-20261013.md:56'}
+  - {public: [critpt-1], source: 'research/qwen38-flashnext-vs-27b-20261013.md:58'}
+  - {public: [scicode], source: 'research/qwen38-flashnext-vs-27b-20261013.md:59'}
+  - {public: [aa-lcr], source: 'research/qwen38-flashnext-vs-27b-20261013.md:60'}
+  - {public: [mlcr-aa], source: 'research/qwen4-35b-community-20261209.md:171'}
+  - {public: [mmmu-pro], source: 'research/qwen4-35b-community-20261209.md:170'}
+  - {public: [mathvision], source: 'research/qwen38-flashnext-vs-27b-20261013.md:65'}
+  - {public: [aime-2026, hmmt], source: 'research/qwen38-flashnext-vs-27b-20261013.md:64'}
+  - {public: [aa-index], source: 'research/qwen4-35b-community-20261209.md:165'}
+  - {public: [simpleqa-verified], source: 'docs/models/deepseek-v4-flash/README.md:21'}
+  - {public: [browsecomp], source: 'docs/models/minimax-m2.5.md:21'}
+  - {public: [harmbench, strongreject], source: 'research/swift-uncensored-splash-20261113.md:113'}

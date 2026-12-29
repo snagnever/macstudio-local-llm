@@ -1,0 +1,83 @@
+import copy
+import importlib.util
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HERE))
+spec = importlib.util.spec_from_file_location("report_atlas", HERE / "atlas.py")
+atlas = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(atlas)
+
+
+@pytest.fixture(scope="module")
+def real():
+    return atlas.load(), atlas.stack.load()
+
+
+@pytest.fixture
+def data(real):
+    return copy.deepcopy(real[0])
+
+
+def test_the_data_of_the_repository_is_valid(real):
+    assert atlas.problems(real[0], real[1]["catalog"]) == []
+
+
+def test_the_page_is_current(capsys):
+    assert atlas.main(["--check"]) == 0, capsys.readouterr().err
+
+
+def test_every_link_inside_the_page_has_a_target():
+    page = (atlas.ROOT / "reports" / atlas.PAGE).read_text(encoding="utf-8")
+    ids = re.findall(r'\sid="([^"]+)"', page)
+    assert [i for i in set(ids) if ids.count(i) > 1] == []
+    assert [h for h in re.findall(r'href="#([^"]+)"', page) if h not in ids] == []
+
+
+@pytest.mark.parametrize("change, message", [
+    (lambda d: d["market"]["benchmarks"].append(copy.deepcopy(d["market"]["benchmarks"][0])), "is there twice"),
+    (lambda d: d["market"]["benchmarks"][0].update(status="popular"), "unknown status popular"),
+    (lambda d: d["market"]["benchmarks"][0].update(category="other"), "unknown category other"),
+    (lambda d: d["market"]["benchmarks"][0].update(results=[{"model": "M", "score": 120, "unit": "%", "by": "maker", "url": "https://a"}]), "120% is not a percentage"),
+    (lambda d: d["market"]["benchmarks"][0].update(results=[{"model": "M", "score": 12, "unit": "%", "by": "maker"}]), "a score has no url"),
+    (lambda d: d["rig"]["tests"][0].update(state="new"), "unknown state new"),
+    (lambda d: d["rig"]["tests"][0].update(public=["no-such-test"]), "no public benchmark no-such-test"),
+    (lambda d: d["rig"]["tests"][0].update(sources=["bench/no-such-file.md"]), "no file bench/no-such-file.md"),
+    (lambda d: d["rig"]["tests"][0].update(results=[{"weights": "no-such-pack"}]), "weights no-such-pack is not in the catalog"),
+    (lambda d: d["rig"]["cited"][0].update(public=["no-such-test"]), "rig cited: no public benchmark"),
+    (lambda d: d["cards"]["rows"][0]["scores"].update({"no-such-model": 1}), "unknown model no-such-model"),
+])
+def test_wrong_data_is_named(real, data, change, message):
+    change(data)
+    assert any(message in p for p in atlas.problems(data, real[1]["catalog"]))
+
+
+def test_wrong_data_stops_before_the_page_is_written(data, monkeypatch, capsys):
+    data["rig"]["tests"][0]["state"] = "new"
+    monkeypatch.setattr(atlas, "load", lambda: data)
+    page = atlas.ROOT / "reports" / atlas.PAGE
+    before = page.stat().st_mtime_ns
+    assert atlas.main([]) == 1 and "unknown state new" in capsys.readouterr().err
+    assert page.stat().st_mtime_ns == before
+
+
+def test_text_is_escaped_and_marked_up():
+    assert atlas.rich("a < b & **c** `d` [e](#f)") == 'a &lt; b &amp; <b>c</b> <code>d</code> <a href="#f">e</a>'
+    assert "<script" not in atlas.rich("<script>x</script>")
+
+
+def test_a_benchmark_takes_the_strongest_state_of_its_tests(data):
+    used = next(t for t in data["rig"]["tests"] if t["state"] == "standard" and t.get("public"))
+    data["rig"]["tests"].append({**used, "id": "copy", "state": "considered"})
+    assert atlas.states(data)[used["public"][0]] == "standard"
+
+
+def test_the_chart_leaves_out_old_tests_and_starts_with_the_most_room(data):
+    rows = atlas.room_rows(data)
+    assert rows and all(r["b"]["status"] not in ("superseded", "retired", "contaminated") or r["own"] for r in rows)
+    scores = [float(r["local"]["score"]) for r in rows]
+    assert scores == sorted(scores)

@@ -530,6 +530,10 @@ also has both sizes in its comparison table, not only in the full stack.
   `reports/campaigns.json`. Run it each time: git does not track the file, so a
   copy from an earlier run can be out of date. Then search `bench/*/results/`
   and `docs/models/` for that version string.
+- Before proposing a quality test, read the [benchmark atlas](tools/reports/atlas/rig.yaml): it has the state of each test that this
+  repository uses, considers or rejected, and [`market.yaml`](tools/reports/atlas/market.yaml) has the public benchmarks with their
+  known problems and published scores. When a campaign adopts, drops or rejects a test, update `rig.yaml` in the same change
+  ([how](reports/README.md#benchmark-atlas)).
 - Don't add a new top-level directory without a reason that none of the above
   cover.
 - **At the end of each change to the repository, look for the documents and instructions that it makes old or incomplete.** Update
