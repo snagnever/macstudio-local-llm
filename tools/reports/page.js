@@ -1,0 +1,54 @@
+// The theme button and the contents of a page of the standard. page.py writes this file at the end of the page.
+(() => {
+  const root = document.documentElement, button = document.querySelector(".pg-theme");
+  const system = matchMedia("(prefers-color-scheme:dark)");
+  const dark = () => (root.dataset.theme || (system.matches ? "dark" : "light")) === "dark";
+  const name = () => { button.textContent = dark() ? "Light theme" : "Dark theme"; };
+  button.addEventListener("click", () => {
+    root.dataset.theme = dark() ? "light" : "dark";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch (e) { /* the choice holds for this page only */ }
+    name();
+  });
+  system.addEventListener("change", name);
+  name();
+
+  const toc = document.querySelector(".pg-toc");
+  if (!toc) return;
+  const now = toc.querySelector(".pg-now"), links = [...toc.querySelectorAll("a")];
+  const parts = links.map(a => document.getElementById(a.hash.slice(1)));
+  let current = -1, held = -1; // held: the section of the last click, until the reader scrolls by hand
+  const open = on => { toc.classList.toggle("open", on); now.setAttribute("aria-expanded", on); };
+  function follow() {
+    toc.classList.toggle("stuck", toc.getBoundingClientRect().top <= 0 && scrollY > 0);
+    let i = held;
+    if (i < 0) {
+      i = Math.max(0, parts.findLastIndex(p => p && p.getBoundingClientRect().top < 150));
+      if (scrollY > 0 && scrollY + innerHeight >= root.scrollHeight - 4) i = links.length - 1;
+    }
+    if (i === current) return;
+    current = i;
+    links.forEach((a, k) => k === i ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+    now.querySelector("b").textContent = links[i].textContent;
+    now.querySelector("small").textContent = `${i + 1} of ${links.length}`;
+    toc.style.setProperty("--done", (i + 1) / links.length);
+  }
+  now.addEventListener("click", () => open(!toc.classList.contains("open")));
+  toc.addEventListener("click", e => {
+    const i = links.indexOf(e.target.closest("a"));
+    if (i < 0) return;
+    held = i;
+    open(false);
+    follow();
+  });
+  document.addEventListener("click", e => { if (!toc.contains(e.target)) open(false); });
+  addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !toc.classList.contains("open")) return;
+    open(false);
+    now.focus();
+  });
+  for (const type of ["wheel", "touchmove", "keydown", "pointerdown"])
+    addEventListener(type, () => { held = -1; }, { passive: true });
+  addEventListener("scroll", follow, { passive: true });
+  addEventListener("resize", follow);
+  follow();
+})();

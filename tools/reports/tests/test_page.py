@@ -1,4 +1,5 @@
 import importlib.util
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -94,6 +95,18 @@ stack_spec.loader.exec_module(stack)
 BAR = ('<!doctype html><html><head><meta charset="utf-8"><title>T</title></head><body class="x">\n<main><header><h1>T</h1>'
        "</header><p>x</p><footer>f</footer></main><script>'<body><title></title>'</script></body></html>")
 BARE = '<title>T</title>\n<style>p{}</style>\n\n<div class="wrap"><p>x</p></div>\n'
+FULL = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>.own{}</style></head>
+<body>
+<main>
+<p class="lead">The lead.</p>
+<section id="one" data-toc="One"><h2>First</h2></section>
+<section id="two" data-toc="Two"><h2>Second</h2><section id="in" data-toc="In"><h3>Inside</h3></section></section>
+<footer>f</footer>
+</main>
+<script>1</script>
+</body></html>
+"""
 STACKS = {"machine": "M", "models": {}, "draft": {}, "lora": {}, "weights": {}}
 ROW = {"effort": "`high`", "rows": [{"model": "A", "weights": "`a`, hosted", "engine": "hosted", "quant": "hosted", "draft": "hosted",
                                      "effort": "`high`"}]}
@@ -102,31 +115,34 @@ ROW = {"effort": "`high`", "rows": [{"model": "A", "weights": "`a`, hosted", "en
 @pytest.fixture
 def data(tmp_path):
     return data_of(tmp_path, {"a.html": entry(), "own.html": entry(card="assets/own.png"),
-                              "q.html": entry(title='A "B" & <C>')})
+                              "q.html": entry(title='A "B" & <C>'),
+                              "f.html": entry(frame="full", headline="The headline & more", date="2026-12-27")})
 
 
 def block_of(doc, name):
     return doc.split(f"<!-- {name}:start", 1)[1].split(f"<!-- {name}:end -->", 1)[0]
 
 
-@pytest.mark.parametrize("doc", [BAR, BARE])
-def test_strip_gives_back_the_page_of_the_author(data, doc):
-    out = page.render(doc, "a.html", data, True)
+@pytest.mark.parametrize("name, doc", [("a.html", BAR), ("a.html", BARE), ("f.html", FULL)])
+def test_strip_gives_back_the_page_of_the_author(data, name, doc):
+    out = page.render(doc, name, data, True)
     assert out != doc and page.strip(out) == doc
-    assert page.render(out, "a.html", data, True) == out
+    assert page.render(out, name, data, True) == out
 
 
-@pytest.mark.parametrize("doc", [BAR, BARE])
-def test_the_bar_comes_before_the_content_and_links_to_the_index(data, doc):
-    out = page.render(doc, "a.html", data, True)
-    assert out.index("</title>") < out.index('<a class="pg-home" href="index.html"') < out.index("<p>x</p>")
+@pytest.mark.parametrize("name, doc, content", [("a.html", BAR, "<p>x</p>"), ("a.html", BARE, "<p>x</p>"), ("f.html", FULL, "The lead.")])
+def test_the_bar_comes_before_the_content_and_links_to_the_index(data, name, doc, content):
+    out = page.render(doc, name, data, True)
+    assert out.index("</title>") < out.index('<a class="pg-home" href="index.html"') < out.index(content)
     # stack.py looks for these tags to place its blocks.
     assert not any(tag in block_of(out, "page-top") for tag in ("<header", "</header", "<footer", "<main", "</main"))
 
 
-def test_the_order_of_the_two_tools_does_not_matter(data):
-    first = page.render(stack.render(BAR, ROW, STACKS), "a.html", data, True)
-    assert first == stack.render(page.render(BAR, "a.html", data, True), ROW, STACKS)
+@pytest.mark.parametrize("name, doc", [("a.html", BAR), ("f.html", FULL)])
+def test_the_order_of_the_two_tools_does_not_matter(data, name, doc):
+    first = page.render(stack.render(doc, ROW, STACKS), name, data, True)
+    assert first == stack.render(page.render(doc, name, data, True), ROW, STACKS)
+    assert first.index(name == "f.html" and "The lead." or "</header>") < first.index("effort:start")
 
 
 def test_a_bar_page_keeps_its_own_metadata(data):
@@ -156,3 +172,68 @@ def test_an_older_page_can_correct_the_bar_for_its_own_layout(tmp_path):
     data = data_of(tmp_path, {"a.html": entry(bar_css=".pg-top{--pg-out:32px}"), "b.html": entry()})
     assert ".pg-top{--pg-out:32px}</style>" in page.render(BAR, "a.html", data, True)
     assert "--pg-out:32px" not in page.render(BAR, "b.html", data, True)
+
+
+# ---- the page standard
+
+def rules(doc):
+    """The style rules of a page, without the @media line around them."""
+    text = "".join(re.findall(r"<style>(.*?)</style>", doc, re.S))
+    return re.findall(r"([^{}]+)\{([^{}]*)\}", text)
+
+
+def test_the_contents_come_from_the_top_level_sections(data):
+    assert page.toc(FULL, True) == [("one", "One"), ("two", "Two"), ("model-stack", "Full stack")]
+    assert page.toc(FULL, False) == [("one", "One"), ("two", "Two")]
+    assert page.toc(stack.render(FULL, ROW, STACKS), True) == page.toc(FULL, True)
+    out = page.render(FULL, "f.html", data, True)
+    assert '<a href="#one">One</a>' in out and "1 of 3" in out
+
+
+def test_a_page_with_fewer_than_three_parts_has_no_contents(data):
+    assert "pg-toc" in block_of(page.render(FULL, "f.html", data, True), "page-top")
+    assert "pg-toc" not in block_of(page.render(FULL, "f.html", data, False), "page-top")
+
+
+def test_the_top_of_a_full_page(data):
+    out = page.render(FULL, "f.html", data, True)
+    top = block_of(out, "page-top")
+    assert re.findall(r"<h1[^>]*>(.*?)</h1>", out) == ["The headline &amp; more"]
+    assert "27 December 2026, engines and speed" in top and 'aria-hidden="true"' in top and "light-dark(" in top
+    assert out.count("<title>") == 1 and "<title>A title</title>" in out
+    assert out.index("page-head:end") < out.index("<style>.own{}")  # the rules of the page win over the common ones
+    assert out.index("</main>") < out.index("page-end:start") < out.index("<script>1</script>")
+
+
+def test_the_contents_work_without_script(data):
+    hidden = [name for name, body in rules(page.render(FULL, "f.html", data, True)) if "pg-toc nav" in name and "display:none" in body]
+    assert hidden and all(".js " in name for name in hidden)
+
+
+def test_a_page_opens_when_the_browser_blocks_its_storage(data):
+    out = page.render(FULL, "f.html", data, True)
+    scripts = "".join(re.findall(r"<script>(.*?)</script>", out, re.S))
+    assert scripts.count("localStorage") == len(re.findall(r"try\s*\{[^{}]*localStorage[^{}]*\}\s*catch", scripts)) > 0
+
+
+def test_a_full_page_asks_no_other_site_for_its_look(data):
+    assert page.external(page.render(FULL, "f.html", data, True)) == []
+    doc = ('<link rel="stylesheet" href="https://x.y/a.css"><script src="//x.y/b.js"></script><a href="https://x.y/">x</a>'
+           '<style>@import "https://x.y/c.css";p{background:url(https://x.y/d.png)}</style><img src="https://x.y/e.png">')
+    assert sorted(page.external(doc)) == ["//x.y/b.js", *(f"https://x.y/{n}" for n in ("a.css", "c.css", "d.png", "e.png"))]
+
+
+@pytest.mark.parametrize("old, new, message", [
+    (' id="one"', "", "f.html: section 'First' has no id"),
+    (' data-toc="One"', "", "f.html: section 'First' has no data-toc"),
+    ('data-toc="One"', f'data-toc="{"x" * 27}"', "f.html: section 'First': data-toc has 27 characters, the limit is 26"),
+    ('id="two"', 'id="one"', "f.html: two sections have the id 'one'"),
+    ("<main>", "<main><h1>T</h1>", "f.html: remove <h1>, the frame writes it"),
+    ("<main>", "<main><header>T</header>", "f.html: remove <header>, the frame writes it"),
+    ("<head>", "<head><title>T</title>", "f.html: remove <title>, the frame writes it"),
+    ("</main>", "", "f.html: has no </main>"),
+    ("<style>", '<link rel="stylesheet" href="https://x.y/a.css"><style>', "f.html: asks another site for https://x.y/a.css"),
+])
+def test_a_full_page_that_breaks_the_contract_is_reported(data, old, new, message):
+    assert page.frame_problems(FULL, "f.html", data) == []
+    assert page.frame_problems(FULL.replace(old, new, 1), "f.html", data) == [message]

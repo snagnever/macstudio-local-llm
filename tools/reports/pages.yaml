@@ -19,7 +19,8 @@ site:
 pages:
   # ---- engines and speed
   splash192-drivers-2026-12.html:
-    {frame: bar, category: speed, composition: 1, seed: splash192, date: 2026-12-27,
+    {frame: full, category: speed, composition: 1, seed: splash192, date: 2026-12-27,
+     headline: "Splash 1.9.2 reads long prompts 16% sooner, and the drivers now run on it",
      title: "Splash 1.9.2 reads long prompts 16% sooner",
      summary: "At 128K, against 1.8.2, with Flash-Next Swift 1.5. Qwen4 gains 15%. Answer quality on Flash-Next stays within noise: 252 against 255 of 264."}
   qwen38-flashnext-splash-versions.html:

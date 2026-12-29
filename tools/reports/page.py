@@ -12,6 +12,7 @@ Data: tools/reports/pages.yaml.
 from __future__ import annotations
 
 import argparse
+import datetime
 import html
 import re
 import sys
@@ -19,6 +20,7 @@ from pathlib import Path
 
 import yaml
 
+import covers
 import stack
 
 
@@ -30,6 +32,7 @@ TEMPLATES = {"opencode-metrics.template.html": "opencode-metrics.html"}  # a tem
 CATEGORIES = {"speed": "engines and speed", "compare": "model comparison", "memory": "weights and memory",
               "agents": "agents and harnesses", "reference": "reference"}
 LIMITS = {"title": 70, "summary": 200}
+TOC_LIMIT = 26
 REQUIRED = ("frame", "category", "title", "summary", "date")
 OPTIONAL = ("composition", "seed", "headline", "pinned", "historical", "card", "built_by", "toc", "bar_css")
 COMPOSITIONS = 5
@@ -37,6 +40,7 @@ LOGO = ('<svg viewBox="5 17 118 118" aria-hidden="true"><path fill="#236bd4" d="
         '5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 '
         '6-9 11-11z"/><path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" '
         'stroke-linejoin="round"/></svg>')
+THEME = '<script>document.documentElement.classList.add("js");try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>'
 CONTENT = re.compile(r"<(div|header|main|nav|section|h1|p)\b", re.I)
 
 
@@ -128,21 +132,101 @@ def site_bar(button: str = "") -> str:
             f'<a class="pg-all" href="{INDEX}">All reports</a>{button}</div></div>')
 
 
+def sections(doc: str) -> list[tuple[dict[str, str], str]]:
+    """The attributes and the heading of each top-level section, without the one that stack.py writes."""
+    doc = re.sub(r"<!-- stack:start.*?<!-- stack:end -->\n", "", strip(doc), flags=re.S)
+    masked, depth, out = mask(doc), 0, []
+    for tag in re.finditer(r"<(/?)section\b([^>]*)>", masked, re.I):
+        depth += -1 if tag.group(1) else 1
+        if depth == 1 and not tag.group(1):
+            heading = re.search(r"<h2[^>]*>(.*?)</h2>", masked[tag.end():], re.S)
+            text = re.sub(r"\s+", " ", html.unescape(re.sub("<[^>]+>", "", heading.group(1)))) if heading else "with no heading"
+            out.append((dict(re.findall(r'([\w-]+)="([^"]*)"', tag.group(2))), text))
+    return out
+
+
+def toc(doc: str, stacked: bool) -> list[tuple[str, str]]:
+    """The id and the short name of each part of a full page."""
+    parts = [(a.get("id", ""), html.unescape(a.get("data-toc", ""))) for a, _ in sections(doc)]
+    return parts + ([("model-stack", "Full stack")] if stacked else [])
+
+
+def external(doc: str) -> list[str]:
+    """The addresses of other sites that a page needs for its look: style sheets, scripts, images and fonts."""
+    doc = re.sub(r"<!--.*?-->", "", doc, flags=re.S)
+    tags = re.findall(r"""<(?:link|script|img|source|iframe)\b[^>]*?\b(?:href|src)=["']((?:https?:)?//[^"']+)""", doc, re.I)
+    styles = "".join(re.findall(r"<style\b[^>]*>(.*?)</style>", doc, re.S | re.I))
+    return tags + re.findall(r"""(?:url\(\s*|@import\s+)["']?((?:https?:)?//[^"')\s]+)""", styles, re.I)
+
+
+def frame_problems(doc: str, name: str, data: dict) -> list[str]:
+    """What the author of a full page must change: the frame writes the title, and each section needs a short name."""
+    if data["pages"][name]["frame"] != "full":
+        return []
+    doc = re.sub(r"<!-- (stack|effort):start.*?<!-- \1:end -->\n", "", strip(doc), flags=re.S)
+    masked, out, seen = mask(doc), [], set()
+    out += [f"{name}: remove <{tag}>, the frame writes it" for tag in ("title", "h1", "header") if re.search(rf"<{tag}\b", masked, re.I)]
+    if "</main>" not in masked:
+        out.append(f"{name}: has no </main>")
+    if data["pages"][name].get("toc") is not False:
+        for attributes, heading in sections(doc):
+            out += [f"{name}: section {heading!r} has no {k}" for k in ("id", "data-toc") if not attributes.get(k)]
+            short = html.unescape(attributes.get("data-toc", ""))
+            if len(short) > TOC_LIMIT:
+                out.append(f"{name}: section {heading!r}: data-toc has {len(short)} characters, the limit is {TOC_LIMIT}")
+            if attributes.get("id") in seen:
+                out.append(f"{name}: two sections have the id {attributes['id']!r}")
+            seen.add(attributes.get("id") or object())
+    if not data["pages"][name].get("built_by"):
+        out += [f"{name}: asks another site for {address}" for address in external(doc)]
+    return out
+
+
+def long_date(date: str) -> str:
+    day = datetime.date.fromisoformat(date)
+    return f"{day.day} {day:%B} {day.year}"
+
+
+def full_top(p: dict, parts: list[tuple[str, str]]) -> str:
+    """The site bar, the cover, the title on its plate and the contents. It opens .pg-body, which page-end closes."""
+    contents = ""
+    if len(parts) > 2 and p.get("toc") is not False:
+        links = "".join(f'<a href="#{key}">{esc(short)}</a>' for key, short in parts)
+        contents = (f'\n<div class="pg-toc" style="--cat:{covers.INK[p["category"]][0][1]}"><button class="pg-now" type="button" aria-expanded="false" '
+                    f'aria-controls="pg-contents"><b>{esc(parts[0][1])}</b><small>1 of {len(parts)}</small><i></i></button>'
+                    f'<nav id="pg-contents" aria-label="On this page">{links}</nav></div>')
+    return (site_bar('<button class="pg-theme" type="button">Dark theme</button>')
+            + f'\n<div class="pg-cover" aria-hidden="true">{covers.svg(p["category"], p["composition"], p["seed"], "inline")}</div>'
+            + f'\n<div class="pg-wrap pg-head"><div class="pg-plate"><h1>{esc(p["headline"])}</h1>'
+            + f'<p class="pg-meta">{long_date(p["date"])}, {CATEGORIES[p["category"]]}</p></div></div>'
+            + f'\n<div class="pg-wrap pg-body{" has-toc" if contents else ""}">{contents}')
+
+
 def render(doc: str, name: str, data: dict, stacked: bool) -> str:
     """The page with its frame. stacked: stacks.yaml lists the page, so it has a "Full stack" section."""
-    doc = strip(doc)
-    masked = mask(doc)
+    doc, p = strip(doc), data["pages"][name]
+    masked, full = mask(doc), p["frame"] == "full"
     # The older pages keep the tags that they have. The size of an image belongs to the image of this script only.
     has = set(re.findall(r'<meta\s+(?:name|property)="([^"]+)"', masked))
     tags = [(k, v) for k, v in metadata(name, data) if k not in has and not (k.startswith("og:image:") and "og:image" in has)]
-    head = "\n".join([*([meta_tags(tags)] if tags else []), f"<style>{css('page-bar.css')}{data['pages'][name].get('bar_css', '')}</style>"])
+    style = css("page-bar.css") + ("\n" + css("page.css") if full else p.get("bar_css", ""))
+    head = "\n".join([*([f"<title>{esc(p['title'])}</title>"] if full else []), *([meta_tags(tags)] if tags else []),
+                      f"<style>{style}</style>", *([THEME] if full else [])])
     at_head = re.search(r"<meta\s+charset[^>]*>", masked, re.I) or re.search(r"</title>", masked, re.I)
     at_body = re.search(r"<body\b[^>]*>", masked, re.I)
     first = CONTENT.search(masked)
     if not at_head or not (at_body or first):
         raise SystemExit(f"page: {name} has no title or no content")
     top = at_body.end() if at_body else first.start()
-    return doc[:at_head.end()] + block("page-head", head) + doc[at_head.end():top] + block("page-top", site_bar()) + doc[top:]
+    start = doc[:at_head.end()] + block("page-head", head) + doc[at_head.end():top]
+    if not full:
+        return start + block("page-top", site_bar()) + doc[top:]
+    end = masked.rfind("</main>") + len("</main>")
+    if end < top:
+        raise SystemExit(f"page: {name} has no </main>")
+    script = re.sub(r"^\s*//.*\n", "", (HERE / "page.js").read_text(encoding="utf-8"), flags=re.M)
+    return (start + block("page-top", full_top(p, toc(doc, stacked))) + doc[top:end]
+            + block("page-end", f"</div>\n<script>\n{script.strip()}\n</script>") + doc[end:])
 
 
 def outputs(data: dict, reports: Path) -> dict[Path, str]:
@@ -160,6 +244,11 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     data = load()
     errors = data_problems(data, a.reports)
+    if errors:
+        print("\n".join(f"error: {e}" for e in errors), file=sys.stderr)
+        return 1
+    errors = [e for name, p in data["pages"].items() if not p.get("built_by")
+              for e in frame_problems((a.reports / name).read_text(encoding="utf-8"), name, data)]
     if errors:
         print("\n".join(f"error: {e}" for e in errors), file=sys.stderr)
         return 1
