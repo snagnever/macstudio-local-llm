@@ -1,21 +1,56 @@
 id: benchmark-standard-2026-12
 title: Choose the standard benchmarks of the repository (tool-eval-bench, LiveCodeBench hard, DeepSWE pilot)
-status: blocked
+status: done
 track: cross-model
 topics:
 - test-method
 created: '2026-12-26'
 started: '2026-12-27'
-finished: null
+finished: '2026-12-29'
+compute_hours: 27.04
+tokens_out: 10393617
+tokens_in: 73243593
 question: Which of tool-eval-bench and 100 hard LiveCodeBench v6 problems separate the Flash-Next driver (Swift 1.5) from Qwen4-35B-A3B, repeat with low noise and fit in one night, so that they can replace the saturated 264-question battery? Do 3 DeepSWE v1.1 tasks run on the rig, and how long does each one take?
-verdict: ''
-waiting_for:
-- user
-next_step: Choose if the DeepSWE pilot runs (queues 5 and 6, up to 9 hours, with the installation of Pier). Without it, the campaign can close.
+verdict: 'LiveCodeBench v6 hard (100 problems) is the standard benchmark: Flash-Next Swift 1.5 gets 87 and 91 of 99, and Qwen4-35B-A3B base Q8 gets 66 of 99 (p = 0.0002), with the corrected grader and a decision made after the results. tool-eval-bench is a regression test, because it does not separate the two. The pilot of 3 DeepSWE tasks works on the rig at 38 min per task and gives no verdict.'
+waiting_for: []
+next_step: null
 models: [qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b]
 runtimes: [splash-1.9.2]
 machine: rig
-metrics: []
+metrics:
+- name: lcb-hard
+  value: 89.9
+  unit: '%'
+  context: 'Flash-Next Swift 1.5 (slot 1/c), effort xhigh, Splash 1.9.2, mean of 87 and 91 of 99, corrected grader of 2026-12-29'
+  one_off: true
+- name: lcb-hard
+  value: 66.7
+  unit: '%'
+  context: 'Qwen4-35B-A3B base Q8 (slot 0/o), effort high, Splash 1.9.2, 66 of 99, corrected grader of 2026-12-29'
+  one_off: true
+- name: tool-eval-bench points
+  value: 201.5
+  unit: of 224
+  context: 'Flash-Next Swift 1.5 (slot 1/c), effort xhigh, Splash 1.9.2, mean of 200 and 203'
+  one_off: true
+- name: tool-eval-bench points
+  value: 203.5
+  unit: of 224
+  context: 'Qwen4-35B-A3B base Q8 (slot 0/o), effort high, Splash 1.9.2, mean of 203 and 204'
+  one_off: true
+- name: DeepSWE time per task
+  value: 38
+  unit: min
+  context: 'Flash-Next Swift 1.5 (slot 1/c), effort xhigh, Splash 1.9.2, mean of 3 tasks with the image and the tests; 1 of 3 solved'
+  one_off: true
+- name: peak wired memory
+  value: 115.4
+  unit: GB
+  context: 'Flash-Next Swift 1.5 (slot 1/c), LiveCodeBench hard, Splash 1.9.2, no memory limit'
+- name: peak wired memory
+  value: 97.2
+  unit: GB
+  context: 'Flash-Next Swift 1.5 (slot 1/c), DeepSWE pilot, Splash 1.9.2, --max-memory 88G; Docker is not included'
 links:
   plans:
   - plan.md
@@ -35,4 +70,4 @@ links:
 depends_on: [battery-regrade-2026-12]
 superseded_by: null
 parts: []
-notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea lcb-hard-100. The plan, the scripts and their tests are ready since 2026-12-27; queues 1 and 2 ran on the rig on 2026-12-27 and 2026-12-28 with no error and no repeated line. Round 1 of tool-eval-bench: 200 of 224 points for Flash-Next Swift 1.5 (effort xhigh) and 203 of 224 for Qwen4-35B-A3B base Q8 (effort high), within noise. Round 1 of LiveCodeBench hard: 80 of 100 in 7.45 hours for Flash-Next Swift 1.5, inside the limits. Queues 3 and 4 ran on 2026-12-28 and 2026-12-29. By the rules of the plan, tool-eval-bench is a regression test (no separation, one arm above the ceiling), and LiveCodeBench hard is not used, because 9 of its 100 items are invalid (limit 5): bench2.py compares the exact text, and 7 of the 9 accept other right outputs. With a grader that follows the statements, the same answers would give 88 and 91 of 100 for Flash-Next Swift 1.5 and 66 for Qwen4, and all the rules would pass. This calculation is from after the run. On 2026-12-29 the user approved the correction of the grader (commit 8287b937). The 300 stored answers were graded again, and 25 results changed, all from wrong to right and all in the 9 invalid items. The second decision has the same rules and was made after the results were known: LiveCodeBench hard is a standard benchmark. The same day the user approved a search for suspect tests in the 100 problems (scripts/suspect_tests.py and scripts/check_constraints.py). It proved 24 more invalid tests, and none of them changes a result. The interactive problem abc355_e is invalid and leaves the list for both arms, so the decision was written again with the same place: 87 and 91 of 99 for Flash-Next Swift 1.5 and 66 of 99 for Qwen4-35B-A3B base Q8. The mean of the driver is 89.9% against a ceiling of 90%, and its second round took 7.88 of the 8 hours. One older stored answer changes with the corrected grader: cdk of nemochonk-variants-2026-12 (see results/summary.md). The DeepSWE pilot (queues 5 and 6) did not run. Changed on 2026-12-26 with the approval of the user, before any run: the SWE-sweep stage is out, because its license allows only the review of the paper and its best published score is 12.9%, too low to separate two local models. The pilot of the backlog idea deepswe-pilot (3 tasks) replaces it. A full DeepSWE run is a separate idea, to add if the pilot works. Changed on 2026-12-27, before any run: both arms run Splash 1.9.2, the two rounds of tool-eval-bench have different seeds, and LiveCodeBench hard has no pilot. 15 recorded answers of the driver on that list (Splash 1.8.2) give 13 right and 373 s per problem, so it can fail the ceiling of 90% and the cost of 8 hours. The driver runs it first, and the user decides about the other two runs when it is outside of the limits.'
+notes: 'Requested by the user on 2026-12-26. It replaces the backlog idea lcb-hard-100. The plan, the scripts and their tests are ready since 2026-12-27; queues 1 and 2 ran on the rig on 2026-12-27 and 2026-12-28 with no error and no repeated line. Round 1 of tool-eval-bench: 200 of 224 points for Flash-Next Swift 1.5 (effort xhigh) and 203 of 224 for Qwen4-35B-A3B base Q8 (effort high), within noise. Round 1 of LiveCodeBench hard: 80 of 100 in 7.45 hours for Flash-Next Swift 1.5, inside the limits. Queues 3 and 4 ran on 2026-12-28 and 2026-12-29. By the rules of the plan, tool-eval-bench is a regression test (no separation, one arm above the ceiling), and LiveCodeBench hard is not used, because 9 of its 100 items are invalid (limit 5): bench2.py compares the exact text, and 7 of the 9 accept other right outputs. With a grader that follows the statements, the same answers would give 88 and 91 of 100 for Flash-Next Swift 1.5 and 66 for Qwen4, and all the rules would pass. This calculation is from after the run. On 2026-12-29 the user approved the correction of the grader (commit 8287b937). The 300 stored answers were graded again, and 25 results changed, all from wrong to right and all in the 9 invalid items. The second decision has the same rules and was made after the results were known: LiveCodeBench hard is a standard benchmark. The same day the user approved a search for suspect tests in the 100 problems (scripts/suspect_tests.py and scripts/check_constraints.py). It proved 24 more invalid tests, and none of them changes a result. The interactive problem abc355_e is invalid and leaves the list for both arms, so the decision was written again with the same place: 87 and 91 of 99 for Flash-Next Swift 1.5 and 66 of 99 for Qwen4-35B-A3B base Q8. The mean of the driver is 89.9% against a ceiling of 90%, and its second round took 7.88 of the 8 hours. One older stored answer changes with the corrected grader: cdk of nemochonk-variants-2026-12 (see results/summary.md). The DeepSWE pilot ran on 2026-12-29 with the approval of the user (queues 5 and 6). The 3 reference solutions pass all their tests in emulation, and Flash-Next Swift 1.5 solves 1 of 3 tasks in 1.9 hours, with no server problem. It gives no verdict about DeepSWE. The larger run is the backlog idea deepswe-two-arms. Changed on 2026-12-26 with the approval of the user, before any run: the SWE-sweep stage is out, because its license allows only the review of the paper and its best published score is 12.9%, too low to separate two local models. The pilot of the backlog idea deepswe-pilot (3 tasks) replaces it. Changed on 2026-12-27, before any run: both arms run Splash 1.9.2, the two rounds of tool-eval-bench have different seeds, and LiveCodeBench hard has no pilot. 15 recorded answers of the driver on that list (Splash 1.8.2) give 13 right and 373 s per problem, so it can fail the ceiling of 90% and the cost of 8 hours. The driver runs it first, and the user decides about the other two runs when it is outside of the limits.'

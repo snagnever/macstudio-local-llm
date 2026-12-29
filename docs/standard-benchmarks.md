@@ -8,7 +8,7 @@
 | **LiveCodeBench v6 hard**, 100 problems (`lcb-hard`) | Standard | Each new model and each new quantization | 7.5 to 7.9 h for each of the two models |
 | tool-eval-bench, 112 scenarios | Regression test | A change that can break tool calls: engine, template, pack | 8 to 15 min |
 | HumanEval, 164 questions | Regression test | A change that can break the answers | 40 min for the driver on Splash 1.9.2 |
-| DeepSWE v1.1 | Not decided | The pilot of 3 tasks did not run | not measured |
+| DeepSWE v1.1 | Not decided | [The pilot](#deepswe-v11-the-pilot) of 3 tasks works on the rig | 38 min for one task of the driver |
 
 A regression test finds a break. It does not rank good models, because they are near its maximum score.
 
@@ -70,6 +70,22 @@ HF_HUB_OFFLINE=1 <Python of the runner> tools/local-llm-bench-m4-32gb/scripts/lc
 The 50 mixed problems of the older campaigns have one of them, `3025`. One stored answer changes: NemoChonk Concise Derisked (`cdk`) of
 [nemochonk-variants-2026-12](../bench/nemochonk-variants-2026-12/plan.md) goes from 243 to 244 of 264. That is 10 fewer than the base, the
 limit of its quality rule, so the arm would pass the rule that it failed. The closed campaign keeps its numbers.
+
+## DeepSWE v1.1: the pilot
+
+The pilot ran 3 tasks with Flash-Next Swift 1.5 (slot 1/c, the driver), effort `xhigh`, on 2026-12-29. It measures if the benchmark works and how
+long it takes. It gives no place to DeepSWE.
+
+- **It works.** The `amd64` images run in emulation, and the 3 reference solutions pass all their tests.
+- **Time:** 1.9 h for 3 tasks, from 31 to 46 min each. 30 to 40 tasks need about 19 to 25 h for one model, above the limit of 8 h for a
+  standard benchmark. The estimate comes from 3 tasks only.
+- **Score:** 1 of 3. This is not enough data to compare a model.
+- **Memory:** start Splash with `--max-memory 88G`. The driver without a limit reaches 115.4 GB, and the virtual machine of Docker needs up to
+  35.8 GB. With the limit, the sum was 128.1 GB of 137.4 GB at most, with no swap.
+- **Limit of the setup:** the agent has 30 s for one command, and 11 of 604 commands passed it. The effect of the emulation on the score is not
+  measured.
+
+The records, the settings and the commands are in the [plan](../bench/benchmark-standard-2026-12/plan.md#resultado-da-fila-6-deepswe-o-driver).
 
 ## Run them
 

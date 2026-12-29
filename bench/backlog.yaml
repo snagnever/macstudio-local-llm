@@ -133,3 +133,22 @@ ideas:
   - bench/flashnext-weights-2026-11/results/etapaW1-fila.md
   - bench/battery-regrade-2026-12/results/regrade-summary.md
   notes: 'No model runs: the answers of arms k1f (base) and k2f (Swift 1.5) are in bench/flashnext-weights-2026-11/results/w1/t1/. battery-regrade-2026-12 did not cover the batteries before December. The slot o of reports/official-drivers.html shows these two arms with the old graders; the regrade lets the page compare the base with the slots of today. For LiveCodeBench, use tools/local-llm-bench-m4-32gb/scripts/lcb_regrade.py.'
+- id: deepswe-two-arms
+  title: DeepSWE v1.1 with 30 to 40 tasks in two arms
+  track: cross-model
+  topics:
+  - test-method
+  - agents
+  created: '2026-12-29'
+  question: Does DeepSWE v1.1 with 30 to 40 tasks separate Flash-Next Swift 1.5 from Qwen4-35B-A3B base Q8 as coding agents, so that it can be an on-demand benchmark for driver candidates?
+  models:
+  - qwen3.8-flash-next
+  - swift-1.5-flash-next
+  - qwen4-35b-a3b
+  runtimes:
+  - splash-1.9.2
+  references:
+  - bench/benchmark-standard-2026-12/results/summary.md
+  - docs/standard-benchmarks.md
+  - https://github.com/datacurve-ai/deep-swe
+  notes: 'The pilot of benchmark-standard-2026-12 (2026-12-29) works on the rig: 3 tasks of the driver in 1.9 hours, 38 min per task with the image and the tests, 1 of 3 solved, no server problem. Estimate: 19 to 25 hours per arm for 30 to 40 tasks, 38 to 51 hours for two arms; 12 tasks fit in 8 hours. The time of Qwen4 is not measured. Start Splash with --max-memory 88G: the sum of the wired memory and the virtual machine of Docker was 128.1 of 137.4 GB. Decide before the run: the number of tasks, the rule for noise (a second round or more tasks) and the limit of 30 s per command of mini-swe-agent, which 11 of 604 commands passed because the amd64 images run in emulation. The scripts are in the closed campaign: a second campaign needs them in tools/. Pier 0.3.1 and the DeepSWE checkout stay in ~/.local/opt on the rig.'

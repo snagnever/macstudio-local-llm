@@ -1,7 +1,7 @@
 # Benchmarks padrão do repositório — resumo (2026-12-29)
 
 **O LiveCodeBench v6 difícil (`lcb-hard`, 100 problemas) vira padrão. O tool-eval-bench vira teste de regressão.** O piloto do DeepSWE
-não rodou.
+funciona no rig, com 38 minutos por tarefa. Ele não dá veredito.
 
 **O veredito do `lcb-hard` é posterior aos resultados.** A primeira decisão foi "não entra", porque o avaliador errava em 9 itens. O usuário
 aprovou a correção e, depois, uma busca de testes suspeitos nos 100 problemas. As mesmas respostas foram avaliadas e decididas de novo, com as
@@ -129,9 +129,29 @@ O `abc397_d` também está nas 50 questões mistas. O `bench2.py` já pulava o t
 Fora dos resultados, a fila parada da [splash192-quality-2026-12](../../splash192-quality-2026-12/plan.md) deixou em `logs/` 15 respostas do driver a essa lista,
 com o Splash 1.8.2. Elas passariam de 13 para 14 certas (`abc315_e`). Aquela campanha não as conta.
 
+## Piloto do DeepSWE v1.1
+
+O piloto mede só o funcionamento e o tempo, com 3 tarefas e um modelo. As regras de decisão não valem para ele.
+
+- **Funciona:** as imagens `amd64` rodam emuladas, e as 3 soluções de referência passam em todos os testes.
+- **Tempo:** 1,9 h para o Flash-Next Swift 1.5 (effort `xhigh`) nas 3 tarefas. A previsão é de 19 h a 25 h por modelo para 30 a 40 tarefas, acima das 8 h da regra
+  "Custo".
+- **Nota:** 1 de 3. Não há dados suficientes para ler essa nota (intervalo de 95%: 1% a 91%).
+
+| tarefa | resultado | testes novos que passam | tempo do agente | turnos | tokens de saída |
+|---|---|---:|---:|---:|---:|
+| `geo-shapeindex-serialization` | resolvida | 24 de 24 | 34,6 min | 159 | 117.826 |
+| `expr-try-catch-errors` | não resolvida | 76 de 79 | 42,5 min | 251 | 198.925 |
+| `arktype-json-schema-refs-dependencies` | não resolvida | 23 de 25 | 29,0 min | 157 | 126.390 |
+
+As duas falhas são do modelo: o enunciado pede os casos que faltam. Nenhum teste antigo quebrou.
+
+**Memória:** o Docker e o driver só cabem juntos com `--max-memory 88G` no Splash. O pico de wired foi 97,2 GB, a soma com a máquina virtual do Docker chegou a
+128,1 GB de 137,4 GB, e o swap ficou em zero. Os detalhes estão no [plano](../plan.md#resultado-da-fila-6-deepswe-o-driver).
+
 ## O que não foi medido
 
-- O DeepSWE (filas 5 e 6). Ele espera a decisão do usuário.
+- O DeepSWE com mais tarefas ou com um segundo modelo, e o efeito da emulação na nota. O agente tem 30 s por comando, e 11 dos 604 comandos passaram desse tempo.
 - Uma segunda rodada do Qwen4 no `lcb-hard`.
 - Outro modelo perto do nível do driver. O teste separa o driver de um modelo 22 pontos abaixo.
 
@@ -151,6 +171,7 @@ com o Splash 1.8.2. Elas passariam de 13 para 14 certas (`abc315_e`). Aquela cam
 | LoRA ou adaptador | nenhum |
 | Draft | DFlash2 · `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174` |
 | `lcb-hard` e tool-eval-bench, duas rodadas cada | Splash 1.9.2, effort `xhigh` |
+| DeepSWE v1.1, piloto de 3 tarefas | Splash 1.9.2 com `--max-memory 88G`, effort `xhigh` |
 
 ### Qwen4-35B-A3B (Qwen)
 
@@ -178,6 +199,8 @@ tokens por resposta, só texto, uma requisição por vez.
   `d567c313` (rodada 1 do driver) e `e1bf3366` (as outras duas). As regras do avaliador corrigido são do commit `8287b937`, e a lista completa de testes inválidos
   é do `cb1487e5`.
 - **tool-eval-bench:** `3.3.1.dev71+g6092b2e53`, rubrica 24, sementes 42 e 43.
+- **DeepSWE:** v1.1 @ `0b9fabb`, com Pier 0.3.1 e mini-swe-agent 3.1.0. Até 3 h por tarefa e 30 s por comando, uma tarefa por vez. Imagens `amd64` emuladas pelo
+  Docker.
 - **Estatística:** `tools/bench/stats.py`.
 
 **Máquina:** Mac Studio M4 Max, 40 núcleos de GPU, 128 GB.

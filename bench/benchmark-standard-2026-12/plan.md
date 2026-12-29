@@ -72,8 +72,8 @@ O `q8h` é o contraste: ele já fica 7 questões abaixo do driver no LiveCodeBen
 | 2a | `lcb-hard`: 100 problemas, rodada 1 do driver | `queue-2-first-round.txt` | feito em 28/12: 7,5 h |
 | 1c | `--hardmode`, rodada 2 dos dois braços | `queue-3-tool-eval.txt` | feito em 28/12: 14 min e 8 min |
 | 2b | `lcb-hard`: 100 problemas no Qwen4 e a rodada 2 do driver | `queue-4-lcb.txt` | feito em 29/12: 7,6 h e 7,9 h |
-| 3a | DeepSWE: as soluções de referência de 3 tarefas, sem modelo | `queue-5-deepswe.txt` | mede imagens e correção |
-| 3b | DeepSWE: o driver nas mesmas 3 tarefas, limite de 3 h cada | `queue-6-deepswe-model.txt` | até 9 h |
+| 3a | DeepSWE: as soluções de referência de 3 tarefas, sem modelo | `queue-5-deepswe.txt` | feito em 29/12: 5 min |
+| 3b | DeepSWE: o driver nas mesmas 3 tarefas, limite de 3 h cada | `queue-6-deepswe-model.txt` | feito em 29/12: 1,9 h |
 
 - **Depois da 2a:** rodar `decide.py --first-round results/flashnext-lcb-hard-r1.jsonl`. Se o resultado ficar fora dos limites de teto, piso ou custo, não rodar a 2b e perguntar ao usuário. Nesse caso, o `lcb-hard` já não pode virar padrão.
 - **A 3b só começa se as 3 imagens e os testes delas rodarem no rig.** O sorteio com `--n-tasks 3 --sample-seed 42` deu `expr-try-catch-errors`, `geo-shapeindex-serialization` e `arktype-json-schema-refs-dependencies`.
@@ -216,6 +216,62 @@ funcionam neste Mac. Registros: [`deepswe-oracle.jsonl`](results/deepswe-oracle.
   ou wired acima de 118 GB.
 - **Aprovação:** o usuário respondeu "Rodar o piloto" em 29/12, à pergunta sobre o piloto de até 9 h.
 
+### Resultado da fila 6 (DeepSWE, o driver)
+
+Rodou em 29/12, das 12h22 às 14h16, com código 0 e nenhuma linha repetida. **O piloto funciona no rig: 38 minutos por tarefa, em média, e nenhum
+problema de servidor.** O Flash-Next Swift 1.5 (effort `xhigh`) resolve 1 das 3 tarefas. Com 3 tarefas, essa nota não diz nada sobre o nível do modelo
+(intervalo de 95%: 1% a 91%).
+
+| tarefa | resultado | testes novos | testes antigos | tempo do agente | tempo total | turnos | tokens de saída | maior contexto |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `geo-shapeindex-serialization` (Go) | **resolvida** | 24 de 24 | 599 de 599 | 34,6 min | 37,6 min | 159 | 117.826 | 202.244 |
+| `expr-try-catch-errors` (Go) | não resolvida | 76 de 79 | 66265 de 66265 | 42,5 min | 45,6 min | 251 | 198.925 | 234.469 |
+| `arktype-json-schema-refs-dependencies` (TypeScript) | não resolvida | 23 de 25 | 1679 de 1679 | 29,0 min | 30,7 min | 157 | 126.390 | 234.980 |
+
+Registros: [`deepswe-flashnext.jsonl`](results/deepswe-flashnext.jsonl), [`deepswe-flashnext-memory.json`](results/deepswe-flashnext-memory.json) e o código que o
+modelo entregou em cada tarefa, em [`deepswe-patches/`](results/deepswe-patches/).
+
+**As duas falhas são do modelo.** O enunciado pede os dois casos, e a solução de referência passa neles:
+
+- **`expr-try-catch-errors`:** o parser recusa um operador depois de `try(...)`, como em `try(items[0], 0) + try(items[1], 10)`. São 3 testes.
+- **`arktype-json-schema-refs-dependencies`:** um `$ref` recursivo dentro de `anyOf` rejeita um valor válido. São 2 testes. O enunciado avisa desse caso.
+
+**Servidor:** 568 pedidos, nenhum com falha. O cache cobriu 99,5% dos tokens de entrada, e o decode médio foi 122 tok/s. Os três agentes entregaram o trabalho
+antes do limite de 3 h. No `expr-try-catch-errors`, o agente resumiu a conversa uma vez, porque ela chegou perto do limite de contexto.
+
+**Memória:**
+
+| medida | pico |
+|---|---:|
+| Wired do Mac | 97,2 GB (limite de parada: 118 GB) |
+| Máquina virtual do Docker | 35,8 GB |
+| Soma das duas no mesmo momento | 128,1 GB de 137,4 GB |
+| Swap | zero |
+| Maior container (`geo`, durante os testes do agente) | 8,56 GB (limite: 8,59 GB) |
+| Imagens e cache de build no disco | 10,2 GB e 4,9 GB |
+
+- **O `--max-memory 88G` bastou.** Sem ele, o driver chega a 115,4 GB, e a soma não cabe.
+- **A máquina virtual passou do limite dela (27,9 GB) nesta medida.** O `ps` conta mais que a memória do Linux, e a causa não foi examinada. A conta da
+  seção [Memória da fila 6](#memória-da-fila-6) usou o limite, então o pior caso real era maior.
+- **O macOS retomou memória da máquina virtual:** ela caiu de 35,8 GB para menos de 8 GB na última tarefa. Na fila 5, ela não caiu.
+
+**Limites do piloto:**
+
+- **Emulação:** as imagens são `amd64`, e o agente tem 30 s por comando. 11 dos 604 comandos passaram desse tempo (6 no `geo`, 4 no `expr`, 1 no `arktype`). O
+  efeito na nota não foi medido.
+- **Uma rodada e um modelo:** o ruído e a separação entre modelos não foram medidos.
+
+**Previsão para um run maior,** com a média de 38 minutos por tarefa:
+
+| tarefas | um braço | dois braços |
+|---:|---:|---:|
+| 12 | 7,6 h | 15 h |
+| 30 | 19 h | 38 h |
+| 40 | 25 h | 51 h |
+
+A previsão supõe o mesmo tempo para o segundo modelo, e três tarefas dão uma média incerta. Com 30 tarefas ou mais, o DeepSWE passa das 8 h da regra "Custo".
+Pelas regras, ele seria no máximo "sob demanda". A ideia `deepswe-two-arms` do backlog guarda esse run.
+
 ### Previsão das filas 3 e 4
 
 Escrita antes do run das duas filas.
@@ -303,7 +359,7 @@ O HumanEval fica como regressão em qualquer resultado.
 - [x] **3. tool-eval-bench.** O [`tool_eval.py`](../../tools/bench/tool_eval.py) fixa o commit, grava um registro por cenário e continua um run interrompido. Conferido com um servidor falso: effort, sampling, semente e limite de tokens chegam ao servidor.
 - [x] **4. Regras.** `scripts/decide.py`, com testes.
 - [x] **5. Filas 1 a 4.** As filas 1 e 2 estão prontas desde 28/12. As filas 3 e 4 rodaram em 28 e 29/12, a pedido do usuário.
-- [ ] **6. DeepSWE.** Os scripts estão prontos. Falta instalar o Pier no rig e rodar a 3a e a 3b. Se o piloto funcionar, gravar no backlog a ideia do run de 30 a 40 tarefas em dois braços, com o tempo medido.
-- [x] **7. Entrega.** Feita em 29/12, depois da correção do avaliador: [`docs/standard-benchmarks.md`](../../docs/standard-benchmarks.md) e [`results/summary.md`](results/summary.md). A campanha fica aberta por causa da tarefa 6.
+- [x] **6. DeepSWE.** A 3a e a 3b rodaram em 29/12 ([fila 5](#resultado-da-fila-5-deepswe-soluções-de-referência), [fila 6](#resultado-da-fila-6-deepswe-o-driver)). O run de 30 a 40 tarefas em dois braços está no backlog, com o tempo medido: `deepswe-two-arms`.
+- [x] **7. Entrega.** Feita em 29/12, depois da correção do avaliador: [`docs/standard-benchmarks.md`](../../docs/standard-benchmarks.md) e [`results/summary.md`](results/summary.md). O piloto do DeepSWE entrou no mesmo dia, e a campanha fechou.
 
-**Depois, fora desta campanha:** o run completo do DeepSWE. O Terminal-Bench Science 0.1 tem o [dataset](https://huggingface.co/datasets/harborframework/terminal-bench-science) oficial ainda privado.
+**Depois, fora desta campanha:** o run maior do DeepSWE (`deepswe-two-arms` no backlog). O Terminal-Bench Science 0.1 tem o [dataset](https://huggingface.co/datasets/harborframework/terminal-bench-science) oficial ainda privado.

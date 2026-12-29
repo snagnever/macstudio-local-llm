@@ -4,8 +4,8 @@
 usage: docker_memory.py --out FILE [--every SECONDS]     one JSON line per sample, until SIGTERM or Ctrl-C
        docker_memory.py --summary FILE [--since EPOCH] [--until EPOCH]
 
-vm_gb is the resident memory of the virtual machine of Docker Desktop. macOS keeps the memory that the machine used once, so it shows a peak
-and not the present need. containers has the memory of each container, and wired_gb and swap_gb are of the whole Mac.
+vm_gb is the resident memory of the virtual machine of Docker Desktop. The machine can keep memory that no container uses, and ps can show more
+than its limit (35.8 GB with a limit of 27.9 GB on 2026-12-29), so vm_gb is not the present need. containers has the memory of each container, and wired_gb and swap_gb are of the whole Mac.
 """
 from __future__ import annotations
 
