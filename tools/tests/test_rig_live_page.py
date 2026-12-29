@@ -43,6 +43,44 @@ def test_a_replay_that_arrives_after_the_person_left_is_not_shown(page):
     assert found["mode"] == "Live" and found["live"] and found["moved"] == 3 and found["drawn"] == 1 and not found["errors"]
 
 
+def test_a_recording_says_that_it_opens(page):
+    found = page("a_recording_that_opens")
+    before, click, wait, plays, other = (found[k] for k in ("before", "click", "wait", "plays", "other"))
+    assert not found["errors"] and not before["opening"] and before["off"] == [False, False]
+    assert click["off"] == [True, True] and not click["playing"] and click["say"] == before["say"]  # a quick answer shows no other words
+    assert wait["say"] == "Opening the recording" and wait["title"].startswith(wait["say"]) and wait["opening"] and wait["busy"] == "true"
+    assert wait["ask"] == before["ask"] and not wait["fresh"]  # the campaign stays on the page
+    assert "min of recording" in wait["sub"] and wait["mode"].startswith("Recording of ")
+    assert (click["mode"], click["back"]) == (wait["mode"], wait["back"]) == (plays["mode"], plays["back"])  # the band changes one time, at the click
+    assert plays["off"] == [False, False] and plays["playing"] and not plays["opening"] and plays["busy"] == "false" and plays["say"] != wait["say"]
+    assert other["opening"] and other["fresh"] and other["ask"] == "" and other["sub"] == ""  # another campaign: nothing of this one stays
+
+
+def test_a_recording_that_opens_at_once_shows_no_other_words(page):
+    found = page("a_recording_that_opens_at_once")
+    assert "Opening the recording" not in found["says"] and found["first"] == found["says"][-1]  # and it does not wait for the next frame
+
+
+def test_a_recording_that_does_not_open_can_be_tried_again(page):
+    found = page("a_recording_that_does_not_open")
+    assert not found["errors"] and found["busy"] == ["The recording did not open", "The rig reads other recordings now. Try again in some seconds.", False, False, True]
+    assert found["more"] == 1 and found["again"][0] == "Opening the recording" and found["again"][2:] == [True, True, True]
+    assert found["plays"][2:] == [True, False, False]
+    assert found["none"][0] == "This step has no data" and found["none"][2] is True  # to try again does not help
+
+
+def test_the_next_recording_of_a_phase_is_ready_before_the_end(page):
+    found = page("the_next_recording_is_ready")
+    assert not found["errors"] and found["early"] == 1 and found["ahead"] == ["s1", "s2"] and found["still"] == "s1"
+    assert found["second"] == {"step": "s2", "hash": "#replay=alpha/s2", "asked": 2, "playing": True} and not found["opening"]
+    assert found["left"] == "s2" and found["aborted"]
+
+
+def test_a_next_recording_that_failed_is_asked_again_at_its_time(page):
+    found = page("a_next_recording_that_failed_is_asked_again")
+    assert not found["errors"] and [found["tries"], found["then"], found["step"]] == [2, 3, "s2"]
+
+
 def test_the_last_replay_stays(page):
     assert page("two_replays")["step"] == "b2"
 

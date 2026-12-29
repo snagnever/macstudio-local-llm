@@ -27,7 +27,9 @@ class EventSource {
   close() { this.readyState = 2; }
   send(kind, data) { if (this.readyState !== 2) this.on[kind]?.({data: JSON.stringify({now: wall + now / 1000, ...data})}); }
 }
-const fetch = url => new Promise(answer => asked.push({url, answer: data => answer({ok: true, status: 200, json: async () => copy(data)})}));
+const fetch = (url, options) => new Promise(answer => asked.push({url, signal: options?.signal, answer: data => answer({ok: true, status: 200, json: async () => copy(data)}),
+  fail: status => answer({ok: false, status, json: async () => { throw new Error('no JSON'); }})}));
+const replays = () => asked.filter(a => a.url.startsWith('/api/replay'));
 const history = {replaceState: (_, __, hash) => { location.hash = hash; }, pushState: () => { added++; }};
 const kept = {phases: 'scroll'}, localStorage = {getItem: key => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; }};  // the view with everything about each phase
 const screen = {wide: false, turn: null};  // a small screen, until a test makes it wide
@@ -594,6 +596,52 @@ const SCENARIOS = {
     return shown(seen);
   },
   async live() { sources[0].send('snapshot', live); await run(3); return shown(); },
+  async a_recording_that_opens() {
+    const b1 = live.campaign.steps.find(s => s.id === 'b1'); b1.ended = b1.started + 1200;
+    sources[0].send('snapshot', live); await run(1);
+    const see = () => ({say: $('say').textContent, sub: $('sub').textContent, ask: $('ask').textContent, mode: $('mode').textContent, back: $('back').textContent, busy: $('data')['aria-busy'] ?? null,
+      opening: document.body.names.has('opening'), fresh: document.body.names.has('fresh'), off: [!!$('play').disabled, !!$('seek').disabled], title: document.title, again: $('again').hidden, playing: clock.playing});
+    const before = see(); await visit('#replay=alpha/b1');
+    const click = see(); await run(.4, 50);
+    const wait = see(); replays().at(-1).answer(replay); await run(.5);
+    const plays = see(); await visit('#replay=other/x1'); await run(.4, 50);
+    return shown({before, click, wait, plays, other: see()});
+  },
+  async a_recording_that_opens_at_once() {
+    sources[0].send('snapshot', live); await run(1);
+    const says = new Set(); await visit('#replay=alpha/b1'); await run(.1, 50); says.add($('say').textContent); replays().at(-1).answer(replay); await settle(); await settle(); const first = $('say').textContent;
+    for (let i = 0; i < 10; i++) { await run(.1, 50); says.add($('say').textContent); }
+    return shown({says: [...says], first});
+  },
+  async a_recording_that_does_not_open() {
+    const see = () => [$('say').textContent, $('sub').textContent, $('again').hidden, $('data')['aria-busy'] === 'true', $('play').disabled];
+    sources[0].send('snapshot', live); await run(1);
+    await visit('#replay=alpha/b1'); await run(.4, 50); replays().at(-1).fail(503); await run(.2);
+    const busy = see(), before = replays().length; $('again').onclick(); await run(.4, 50);
+    const again = see(), more = replays().length - before; replays().at(-1).answer(replay); await run(.5);
+    const plays = see(); await visit('#replay=alpha/x'); await run(.4, 50); replays().at(-1).fail(404); await run(.2);
+    return shown({busy, again, more, plays, none: see()});
+  },
+  async the_next_recording_is_ready() {  // s1 and s2 are one phase
+    const start = step => { const data = queue(replay), s = data.campaign.steps.find(one => one.id === step); Object.assign(data.step, {id: step, started: s.started, ended: s.ended, speed: [], memory: [], requests: []}); return data; };
+    const opening = []; const look = async seconds => { for (let i = 0; i < seconds * 10; i++) { await run(.1, 50); opening.push(document.body.names.has('opening')); } };
+    await visit('#replay=alpha/s1'); replays().at(-1).answer(start('s1')); await run(.2); recorded('s1', 's2', 'g1'); await run(.5);
+    const early = replays().length; clock.t = clock.end - 10 * clock.speed; await look(1);
+    const ahead = replays().map(a => a.url.split('step=')[1]); replays().at(-1).answer(start('s2')); await look(1);
+    const still = store.data.step.id; clock.t = clock.end - 1; await look(1);
+    const second = {step: store.data.step.id, hash: location.hash, asked: replays().length, playing: clock.playing};
+    await visit('#replay=alpha/s1'); replays().at(-1).answer(start('s1')); await run(.5); clock.t = clock.end - 10 * clock.speed; await run(.5);
+    const left = replays().at(-1); await visit(''); 
+    return shown({early, ahead, still, second, opening: opening.some(Boolean), aborted: left.signal.aborted, left: left.url.split('step=')[1]});
+  },
+  async a_next_recording_that_failed_is_asked_again() {
+    const start = step => { const data = queue(replay), s = data.campaign.steps.find(one => one.id === step); Object.assign(data.step, {id: step, started: s.started, ended: s.ended, speed: [], memory: [], requests: []}); return data; };
+    await visit('#replay=alpha/s1'); replays().at(-1).answer(start('s1')); await run(.2); recorded('s1', 's2', 'g1'); await run(.5);
+    clock.t = clock.end - 10 * clock.speed; await run(.5); replays().at(-1).fail(503); await run(2);
+    const tries = replays().length; clock.t = clock.end - 1; await run(.5);
+    const then = replays().length; replays().at(-1).answer(start('s2')); await run(.5);
+    return shown({tries, then, step: store.data.step.id});
+  },
   async leave_a_replay_that_loads() {
     await visit('#replay=alpha/b1'); await visit('');
     sources.at(-1).send('snapshot', live); await run(1);
