@@ -162,10 +162,12 @@ def decide(name: str, sides: dict, invalid: dict) -> dict:
     return out
 
 
-def near_limits(rounds: list[list[dict]]) -> str:
+def near_limits(rounds: list[list[dict]], invalid: dict) -> str:
     """How far both rounds of Flash-Next are from the ceiling and from the cost. The rule of the ceiling reads round 1 only."""
-    shares = [sum(map(score, rows)) / len(rows) for rows in rounds]
-    return (f"Flash-Next, all the items: {' and '.join(f'{s:.0%}' for s in shares)}, mean {sum(shares) / len(shares):.1%} (ceiling {CEILING:.0%}; "
+    valid = [[score(r) for r in rows if item(r) not in invalid] for rows in rounds]
+    shares = [sum(scores) / len(scores) for scores in valid]
+    points = " and ".join(f"{sum(scores):g} of {len(scores)} ({share:.1%})" for scores, share in zip(valid, shares))
+    return (f"Flash-Next, the valid items: {points}, mean {sum(shares) / len(shares):.1%} (ceiling {CEILING:.0%}; "
             f"the rule reads round 1). Time: {' and '.join(f'{hours(rows):.2f} h' for rows in rounds)} (limit {MAX_HOURS:g} h).")
 
 
@@ -219,7 +221,8 @@ def main(argv: list[str] | None = None) -> int:
         if a.regraded and not bad:
             bad = with_regrade(sides, a.regraded)
             notes = ("**This decision was made after the results were known.** The rules and the limits are the same as in the first "
-                     "decision, and so are the answers. Only the grader is another one.", near_limits(sides["flashnext"]))
+                     "decision, and so are the answers. The grader and the reading of the items are new.",
+                     near_limits(sides["flashnext"], reading.get(name, {}).get("invalid", {})))
         if a.to_read and not bad:
             print(f"{name}: {', '.join(to_read(sides)) or 'none'}")
             continue

@@ -21,20 +21,24 @@ Splash 1.9.2 on the Mac Studio M4 Max with 128 GB. One request at a time.
 
 | | Flash-Next Swift 1.5 (slot 1/c, the driver), effort `xhigh` | Qwen4-35B-A3B base Q8 (slot 0/o), effort `high` |
 |---|---:|---:|
-| LiveCodeBench v6 hard, corrected grader | 88 and 91 of 100, mean 89.5 | 66 of 100 |
+| LiveCodeBench v6 hard, corrected grader, without `abc355_e` | 87 and 91 of 99 (87.9% and 91.9%), mean 89.9% | 66 of 99 (66.7%) |
 | tool-eval-bench, seeds 42 and 43 | 200 and 203 of 224 points | 203 and 204 of 224 points |
 
-- **LiveCodeBench v6 hard:** the difference is likely real. In round 1, only the driver solves 27 problems and only Qwen4 solves 5
-  (exact McNemar p = 0.0001).
+- **LiveCodeBench v6 hard:** the difference is likely real. In round 1, only the driver solves 26 problems and only Qwen4 solves 5
+  (exact McNemar p = 0.0002).
 - **tool-eval-bench:** the difference is within noise.
 - The full stack of both models is in the [summary](../bench/benchmark-standard-2026-12/results/summary.md#stack-completa).
 
 ## Limits of LiveCodeBench v6 hard
 
-- **The driver is near the ceiling.** The rule allows 90%, and the mean of the driver is 89.5%. Round 2 alone (91%) is above it. The
-  benchmark shows that a model is worse than the driver. It has 9 to 12 points of space to show that a model is better.
+- **The driver is at the ceiling.** The rule allows 90% in round 1, and the driver has 87.9%. Its mean of two rounds is 89.9%, and round 2
+  alone (91.9%) is above the limit. The benchmark shows that a model is worse than the driver. It has 8 to 12 points of space to show
+  that a model is better.
+- **Weak tests:** the tests of `abc386_f` are small, so a slow program passes
+  ([public audit](https://simoneresearch.com/evidence/livecodebench-audit-2026.json)). The campaign searched only for tests that reject a
+  right answer. It did not search for tests that accept a wrong one.
 - **The time is near the limit of 8 h.** Round 2 of the driver took 7.88 h.
-- **Repetition:** 11 of the 100 results change between the two rounds of the driver, and the total changes by 3.
+- **Repetition:** 10 of the 99 results change between the two rounds of the driver, and the total changes by 4.
 - **Small differences:** with 30 different results between two models, the test needs a difference of 12 points.
 - **Contamination:** the problems end in April 2025, so a newer model can know them. Compare models. Do not read the score as an
   absolute level.
@@ -44,21 +48,28 @@ Splash 1.9.2 on the Mac Studio M4 Max with 128 GB. One request at a time.
 ## The LiveCodeBench grader
 
 The grader is `grade_livecodebench` in [`bench2.py`](../tools/local-llm-bench-m4-32gb/scripts/bench2.py). It compares the exact text of
-each test, with these exceptions since commit `8287b937` (2026-12-29):
+each test, with these exceptions since 2026-12-29:
 
 - **Seven problems accept more than one right output:** `abc315_e`, `abc324_f`, `abc396_e`, `arc181_c`, `arc185_c`, `arc190_a` and
   `arc191_c`. `LCB_RULES` has a rule from the statement of each one. The rule checks the format too.
-- **Six more tests break their statement and are skipped:** 6, 14 and 19 of `3344`, 16 and 25 of `abc392_f`, 14 of `arc190_a`. They are
-  in `LCB_INVALID_TESTS`, with two older ones.
+- **31 more tests are skipped, in ten problems:** `3025`, `3344`, `3364`, `3376`, `3402`, `3482`, `abc392_f`, `abc396_e`, `arc190_a` and
+  `arc192_b`. Each test has a proof beside it in `LCB_INVALID_TESTS`: the input breaks a constraint, or the expected output is wrong. Two
+  older tests are in the list too. `arc192_b` is not in the list of 100.
 
-**Do not compare a score of this grader with an older score when the sample has one of these nine problems.** Grade the stored
+**Leave `abc355_e` out of the score.** It is interactive, and the grader has no judge
+([ERRATA of LiveCodeBench](https://github.com/LiveCodeBench/LiveCodeBench/blob/main/ERRATA.md)). A run still has 100 problems, so
+`bench2.py` counts 100: remove this one by hand, for all models.
+
+**Do not compare a score of this grader with an older score when the sample has one of these problems.** Grade the stored
 answers again:
 
 ```bash
 HF_HUB_OFFLINE=1 <Python of the runner> tools/local-llm-bench-m4-32gb/scripts/lcb_regrade.py --out <new folder> <answers>.jsonl
 ```
 
-The 50 mixed problems of the older campaigns have none of the nine, so their scores do not change.
+The 50 mixed problems of the older campaigns have one of them, `3025`. One stored answer changes: NemoChonk Concise Derisked (`cdk`) of
+[nemochonk-variants-2026-12](../bench/nemochonk-variants-2026-12/plan.md) goes from 243 to 244 of 264. That is 10 fewer than the base, the
+limit of its quality rule, so the arm would pass the rule that it failed. The closed campaign keeps its numbers.
 
 ## Run them
 

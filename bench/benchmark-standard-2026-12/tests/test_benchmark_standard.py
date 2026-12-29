@@ -236,7 +236,17 @@ def test_the_second_decision_uses_the_regraded_answers_and_keeps_the_first(resul
     assert decision["hours"]["flashnext"] == pytest.approx(100 * 200 / 3600)  # the times are those of the stored records
     text = (regraded / "decision.md").read_text()
     assert "after the results were known" in text
-    assert "86% and 94%, mean 90.0%" in text and "5.56 h and 5.56 h" in text
+    assert "86 of 100 (86.0%) and 94 of 100 (94.0%), mean 90.0%" in text and "5.56 h and 5.56 h" in text
+
+
+def test_an_invalid_item_leaves_the_second_decision(results, regraded):
+    reading = {"read": HARD[94:], "invalid": {HARD[0]: "interactive"}}  # item 0 is right in every round
+    (regraded / "invalid-items.json").write_text(json.dumps({"lcb-hard": reading}))
+    assert run(results, "--regraded", str(regraded)) == 0
+    decision, = json.loads((regraded / "decision.json").read_text())
+    assert decision["items"] == 99 and decision["scores"]["flashnext"] == pytest.approx(85 / 99)
+    text = (regraded / "decision.md").read_text()
+    assert "85 of 99 (85.9%) and 93 of 99 (93.9%), mean 89.9%" in text and "- Invalid: `" in text
 
 
 def test_the_second_decision_needs_its_own_reading(results, regraded, capsys):

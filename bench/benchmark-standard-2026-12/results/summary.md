@@ -4,8 +4,8 @@
 não rodou.
 
 **O veredito do `lcb-hard` é posterior aos resultados.** A primeira decisão foi "não entra", porque o avaliador errava em 9 itens. O usuário
-aprovou a correção, e as mesmas respostas foram avaliadas e decididas de novo, com as mesmas regras e os mesmos limites. Nenhum modelo rodou de
-novo.
+aprovou a correção e, depois, uma busca de testes suspeitos nos 100 problemas. As mesmas respostas foram avaliadas e decididas de novo, com as
+mesmas regras e os mesmos limites. Nenhum modelo rodou de novo.
 
 O Flash-Next Swift 1.5 (driver) rodou com effort `xhigh`, e o Qwen4-35B-A3B base Q8, com effort `high`. Os dois rodaram no Splash 1.9.2. A
 [página dos benchmarks padrão](../../../docs/standard-benchmarks.md) diz quando e como usar cada um.
@@ -19,15 +19,15 @@ O Flash-Next Swift 1.5 (driver) rodou com effort `xhigh`, e o Qwen4-35B-A3B base
 
 | regra do `lcb-hard` | limite | resultado com o avaliador corrigido |
 |---|---|---|
-| Teto e piso | de 10% a 90% | 88% e 66% |
-| Separação | intervalo de 95% sem o zero | +22 pontos para o driver (12 a 32) |
-| Repetição | até 15% dos itens mudam | 11% |
+| Teto e piso | de 10% a 90% | 87,9% e 66,7% |
+| Separação | intervalo de 95% sem o zero | +21,2 pontos para o driver (11,1 a 31,3) |
+| Repetição | até 15% dos itens mudam | 10% |
 | Custo | até 8 h por rodada | 7,88 h na rodada mais lenta |
-| Avaliador | até 5 itens inválidos | 0 |
+| Avaliador | até 5 itens inválidos | 1 (`abc355_e`, que sai da lista dos dois modelos) |
 
 **Duas regras passam por pouco:**
 
-- **Teto:** a regra lê a rodada 1 (88%). A rodada 2 deu 91%, e a média é 89,5%, com teto de 90%. Um modelo melhor que o driver tem só de 9 a
+- **Teto:** a regra lê a rodada 1 (87,9%). A rodada 2 deu 91,9%, e a média é 89,9%, com teto de 90%. Um modelo melhor que o driver tem só de 8 a
   12 pontos para mostrar a diferença.
 - **Custo:** a rodada 2 do driver levou 7,88 h, com limite de 8 h.
 
@@ -36,7 +36,8 @@ O Flash-Next Swift 1.5 (driver) rodou com effort `xhigh`, e o Qwen4-35B-A3B base
 | | Flash-Next Swift 1.5, `xhigh`, rodada 1 | Flash-Next Swift 1.5, `xhigh`, rodada 2 | Qwen4-35B-A3B base Q8, `high`, rodada 1 |
 |---|---:|---:|---:|
 | `lcb-hard`, avaliador antigo | 80 de 100 | 82 de 100 | 58 de 100 |
-| **`lcb-hard`, avaliador corrigido** | **88 de 100** | **91 de 100** | **66 de 100** |
+| `lcb-hard`, avaliador corrigido | 88 de 100 | 91 de 100 | 66 de 100 |
+| **`lcb-hard`, avaliador corrigido, sem o item inválido** | **87 de 99** | **91 de 99** | **66 de 99** |
 | Tempo dos problemas | 7,45 h | 7,88 h | 7,58 h |
 | Tokens de saída | 2,68 milhões | 2,85 milhões | 4,11 milhões |
 | Respostas cortadas em 131.072 tokens | 2 | 4 | 9 |
@@ -51,8 +52,8 @@ O Flash-Next Swift 1.5 (driver) rodou com effort `xhigh`, e o Qwen4-35B-A3B base
 
 | comparação | número | leitura |
 |---|---|---|
-| `lcb-hard`, driver (rodada 1) contra Qwen4 | só o driver resolve 27, só o Qwen4 resolve 5, p = 0,0001 | provavelmente real |
-| `lcb-hard`, driver, rodada 2 contra rodada 1 | 7 ganhos, 4 perdas, p = 0,55 | dentro do ruído |
+| `lcb-hard`, driver (rodada 1) contra Qwen4 | só o driver resolve 26, só o Qwen4 resolve 5, p = 0,0002 | provavelmente real |
+| `lcb-hard`, driver, rodada 2 contra rodada 1 | 7 ganhos, 3 perdas, p = 0,34 | dentro do ruído |
 | Tokens de saída, driver (rodada 1) sobre Qwen4 | 0,65 (95%: 0,55 a 0,77) | provavelmente real: o driver usa menos |
 | Tempo, driver (rodada 1) sobre Qwen4 | 0,98 (95%: 0,83 a 1,17) | dentro do ruído |
 | tool-eval-bench, driver contra Qwen4, sem o item inválido | -0,9 ponto percentual (95%: -5,2 a +3,4) | dentro do ruído |
@@ -61,7 +62,8 @@ São cinco comparações. O Qwen4 tem uma só rodada no `lcb-hard`, então o ru�
 
 ## O que a correção mudou
 
-O avaliador novo aceita toda resposta certa pelo enunciado em 7 problemas e pula 6 testes que violam o enunciado. As
+O avaliador novo aceita toda resposta certa pelo enunciado em 7 problemas. Ele também pula 30 testes de 9 problemas desta lista, porque eles violam o
+enunciado. As
 [300 linhas novas](regraded/) têm o resultado antigo e o novo. As respostas originais não mudaram.
 
 **25 dos 300 resultados mudaram, todos de errado para certo e todos nos 9 itens inválidos.** Nenhum item fora dessa lista mudou.
@@ -80,15 +82,49 @@ O avaliador novo aceita toda resposta certa pelo enunciado em 7 problemas e pula
 
 **Itens que nenhuma rodada acerta:** `abc398_g`, `arc184_c`, `arc190_c` e `arc193_d`. Li os quatro de novo, e cada um tem uma só resposta
 certa. Uma busca direta confirmou os testes pequenos: 31 de 43, 28 de 42, 36 de 42, e 26 dos 63 casos do `arc193_d`. Os testes maiores não têm
-essa confirmação.
+essa confirmação. Uma auditoria pública diz que falta a figura das dobras no `arc184_c`. O texto basta: uma simulação das dobras dá o padrão das
+respostas esperadas, e a amostra 2 exclui o padrão oposto.
 
-**Limite:** as respostas dos outros itens não foram lidas uma a uma. A sessão que pediu a correção procurou nos outros 91 enunciados mais de uma
-resposta aceita e não achou nenhuma.
+## Busca de testes suspeitos
+
+**Os testes novos da lista não mudam nenhum dos 300 resultados.** A decisão muda só porque o `abc355_e` sai. Ele é interativo, e o
+avaliador não tem juiz: o Qwen4 e a rodada 2 do driver escreveram o programa pedido e falharam. A rodada 1 passou porque o programa detecta a
+sequência na entrada e a lê. O próprio LiveCodeBench [lista o problema](https://github.com/LiveCodeBench/LiveCodeBench/blob/main/ERRATA.md).
+
+| busca | cobertura | achado | provado |
+|---|---|---|---|
+| Cada resposta em todos os testes ([registro](suspect-tests.jsonl)) | 285 respostas; 15 cortadas ficam fora | 5 testes que duas ou mais respostas quase certas falham | 4, já conhecidos: `3344` (19), `abc392_f` (16 e 25), `arc190_a` (14) |
+| A única falha de uma resposta | as mesmas | 4 testes; 3 são do grupo acima | 2, dos mesmos quatro |
+| Entradas contra as restrições do enunciado ([registro](constraint-check.json)) | 1.397 testes dos 47 problemas não interativos que algum lado errou | 29 testes em 8 problemas | 29, dos quais 24 novos |
+
+- **`abc399_e`, teste 32: o teste está certo.** As duas respostas do driver dão 10. São 9 letras que mudam, e 9 operações bastam.
+- **`3482`, teste 36: o teste está certo.** É a única falha do Qwen4 depois da correção. O programa dele passa de 12 s também quando roda
+  sozinho. Uma solução direta dá a resposta esperada em menos de 0,1 s.
+- **Tempo esgotado:** os 29 casos se repetiram com o teste rodando sozinho.
+- **Os 24 testes novos** são de `3025`, `3364`, `3376`, `3402`, `3482` e `abc396_e`. A lista e os motivos estão em `LCB_INVALID_TESTS`, no `bench2.py`.
+
+**Limites:**
+
+- A busca acha só testes que rejeitam respostas boas. Ela não acha testes fracos. Os testes do `abc386_f` são pequenos demais, e um programa lento
+  passa ([auditoria](https://simoneresearch.com/evidence/livecodebench-audit-2026.json)). O problema fica na lista.
+- São só três respostas por problema, e duas são do mesmo modelo.
+- As restrições dos 52 problemas que todos acertam não foram checadas. Tirar um teste deles não muda nenhuma nota.
 
 ## Efeito nas campanhas antigas
 
-**Nenhuma nota publicada muda.** Procurei os 9 problemas em todos os arquivos de resultados do repositório, e só esta campanha os tem. As 50
-questões mistas das campanhas antigas não incluem nenhum deles.
+**Uma resposta antiga muda, e ela inverte uma regra.** Dos problemas com regra ou teste novo, só o `3025` está nas 50 questões mistas das campanhas antigas.
+Procurei as respostas a ele em todos os arquivos de resultados: só uma falhava em um dos testes inválidos.
+
+| [nemochonk-variants-2026-12](../../nemochonk-variants-2026-12/plan.md), NemoChonk Concise Derisked (`cdk`) | publicado | com o `3025` corrigido |
+|---|---:|---:|
+| Acertos em 264 (a base tem 254) | 243 | 244 |
+| Só a base acerta / só o `cdk` acerta | 13 / 2, p = 0,0074 | 12 / 2, p = 0,0129 |
+| Regra "Qualidade": falha com mais de 10 a menos e p < 0,0125 | falha | **passa, no limite dos dois cortes** |
+
+Essa era a única regra em que o `cdk` falhava para o slot 3/uc do NemoChonk, que está vazio. A campanha fechada não foi mudada. A ideia
+`nemochonk-uncensored-concise-pack` do backlog registra o caso, e a decisão é do usuário.
+
+O `abc397_d` também está nas 50 questões mistas. O `bench2.py` já pulava o teste errado dele (41), então nada muda.
 
 Fora dos resultados, a fila parada da [splash192-quality-2026-12](../../splash192-quality-2026-12/plan.md) deixou em `logs/` 15 respostas do driver a essa lista,
 com o Splash 1.8.2. Elas passariam de 13 para 14 certas (`abc315_e`). Aquela campanha não as conta.
@@ -139,7 +175,8 @@ tokens por resposta, só texto, uma requisição por vez.
 **Ferramentas de teste:**
 
 - **`lcb-hard`:** `bench2.py` deste repositório, com o dataset `livecodebench/code_generation_lite` @ `0fe84c3`. As respostas saíram com os commits
-  `d567c313` (rodada 1 do driver) e `e1bf3366` (as outras duas). O avaliador corrigido é o commit `8287b937`.
+  `d567c313` (rodada 1 do driver) e `e1bf3366` (as outras duas). As regras do avaliador corrigido são do commit `8287b937`, e a lista completa de testes inválidos
+  é do `cb1487e5`.
 - **tool-eval-bench:** `3.3.1.dev71+g6092b2e53`, rubrica 24, sementes 42 e 43.
 - **Estatística:** `tools/bench/stats.py`.
 

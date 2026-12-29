@@ -1,0 +1,300 @@
+{"id": "arc196_c", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554538.0936189, "wall_end": 1798554539.691613}
+{"id": "abc321_e", "run": "flashnext-lcb-hard-r1", "tests": 8, "fails": {}, "wall_start": 1798554538.093718, "wall_end": 1798554539.905984}
+{"id": "2921", "run": "flashnext-lcb-hard-r1", "tests": 14, "fails": {}, "wall_start": 1798554538.093776, "wall_end": 1798554538.6026711}
+{"id": "3436", "run": "flashnext-lcb-hard-r1", "tests": 29, "fails": {}, "wall_start": 1798554538.6027431, "wall_end": 1798554539.607628}
+{"id": "abc358_e", "run": "flashnext-lcb-hard-r1", "tests": 22, "fails": {}, "wall_start": 1798554539.607703, "wall_end": 1798554541.4731169}
+{"id": "3364", "run": "flashnext-lcb-hard-r1", "tests": 28, "fails": {}, "wall_start": 1798554539.6916962, "wall_end": 1798554541.461146}
+{"id": "abc328_e", "run": "flashnext-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554539.906083, "wall_end": 1798554541.590703}
+{"id": "abc315_e", "run": "flashnext-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554541.4612238, "wall_end": 1798554545.283458}
+{"id": "abc390_f", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554541.4732149, "wall_end": 1798554544.6251462}
+{"id": "abc309_e", "run": "flashnext-lcb-hard-r1", "tests": 14, "fails": {}, "wall_start": 1798554541.590799, "wall_end": 1798554543.764699}
+{"id": "abc398_g", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {"7": "mismatch", "18": "mismatch", "27": "mismatch", "31": "mismatch"}, "wall_start": 1798554543.764778, "wall_end": 1798554546.165316}
+{"id": "abc380_f", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554544.625248, "wall_end": 1798554546.633616}
+{"id": "3025", "run": "flashnext-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554545.2835279, "wall_end": 1798554545.8588831}
+{"id": "3024", "run": "flashnext-lcb-hard-r1", "tests": 14, "fails": {}, "wall_start": 1798554545.8589451, "wall_end": 1798554546.507786}
+{"id": "abc311_e", "run": "flashnext-lcb-hard-r1", "tests": 16, "fails": {}, "wall_start": 1798554546.1654038, "wall_end": 1798554548.283369}
+{"id": "3376", "run": "flashnext-lcb-hard-r1", "tests": 27, "fails": {}, "wall_start": 1798554546.507856, "wall_end": 1798554552.921741}
+{"id": "3402", "run": "flashnext-lcb-hard-r1", "tests": 28, "fails": {"6": "mismatch", "8": "mismatch", "9": "mismatch", "20": "mismatch", "21": "mismatch", "26": "mismatch"}, "wall_start": 1798554546.633712, "wall_end": 1798554548.302083}
+{"id": "3631", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554548.283474, "wall_end": 1798554550.131718}
+{"id": "arc190_a", "run": "flashnext-lcb-hard-r1", "tests": 44, "fails": {"14": "mismatch"}, "wall_start": 1798554548.302187, "wall_end": 1798554549.95026}
+{"id": "2952", "run": "flashnext-lcb-hard-r1", "tests": 14, "fails": {}, "wall_start": 1798554549.950337, "wall_end": 1798554550.557684}
+{"id": "abc393_d", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554550.131794, "wall_end": 1798554551.729195}
+{"id": "abc351_f", "run": "flashnext-lcb-hard-r1", "tests": 11, "fails": {}, "wall_start": 1798554550.5577621, "wall_end": 1798554556.609292}
+{"id": "3717", "run": "flashnext-lcb-hard-r1", "tests": 42, "fails": {}, "wall_start": 1798554551.72929, "wall_end": 1798554556.7065809}
+{"id": "abc379_f", "run": "flashnext-lcb-hard-r1", "tests": 42, "fails": {}, "wall_start": 1798554552.9218152, "wall_end": 1798554554.489485}
+{"id": "3344", "run": "flashnext-lcb-hard-r1", "tests": 27, "fails": {"0": "error", "1": "error", "2": "error", "3": "error", "4": "error", "5": "error", "6": "error", "7": "error", "8": "error", "9": "error", "10": "error", "11": "error", "12": "error", "13": "error", "14": "error", "15": "error", "16": "error", "17": "error", "18": "error", "19": "error", "20": "error", "21": "error", "22": "error", "23": "error", "24": "error", "25": "error", "26": "error"}, "wall_start": 1798554554.489563, "wall_end": 1798554556.3766332}
+{"id": "abc385_e", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554556.37671, "wall_end": 1798554557.934324}
+{"id": "abc398_d", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554556.60937, "wall_end": 1798554558.2368672}
+{"id": "3439", "run": "flashnext-lcb-hard-r1", "tests": 37, "fails": {}, "wall_start": 1798554556.7066429, "wall_end": 1798554561.6668942}
+{"id": "2757", "run": "flashnext-lcb-hard-r1", "tests": 14, "fails": {}, "wall_start": 1798554557.934423, "wall_end": 1798554558.454804}
+{"id": "abc338_d", "run": "flashnext-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554558.2369401, "wall_end": 1798554559.207393}
+{"id": "3789", "run": "flashnext-lcb-hard-r1", "tests": 42, "fails": {}, "wall_start": 1798554558.454868, "wall_end": 1798554562.852313}
+{"id": "abc373_e", "run": "flashnext-lcb-hard-r1", "tests": 27, "fails": {}, "wall_start": 1798554559.207479, "wall_end": 1798554561.4711192}
+{"id": "arc195_e", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554561.4711978, "wall_end": 1798554563.0237188}
+{"id": "abc334_e", "run": "flashnext-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554561.666997, "wall_end": 1798554563.828348}
+{"id": "3327", "run": "flashnext-lcb-hard-r1", "tests": 27, "fails": {}, "wall_start": 1798554562.85242, "wall_end": 1798554567.3984}
+{"id": "abc373_f", "run": "flashnext-lcb-hard-r1", "tests": 28, "fails": {}, "wall_start": 1798554563.023798, "wall_end": 1798554582.975616}
+{"id": "3777", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554563.828423, "wall_end": 1798554565.327837}
+{"id": "3733", "run": "flashnext-lcb-hard-r1", "tests": 44, "fails": {}, "wall_start": 1798554565.32791, "wall_end": 1798554569.13312}
+{"id": "3583", "run": "flashnext-lcb-hard-r1", "tests": 39, "fails": {}, "wall_start": 1798554567.398462, "wall_end": 1798554569.47095}
+{"id": "abc312_f", "run": "flashnext-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554569.133182, "wall_end": 1798554570.514941}
+{"id": "arc183_c", "run": "flashnext-lcb-hard-r1", "tests": 22, "fails": {}, "wall_start": 1798554569.471037, "wall_end": 1798554580.041749}
+{"id": "arc181_c", "run": "flashnext-lcb-hard-r1", "tests": 27, "fails": {}, "wall_start": 1798554570.515025, "wall_end": 1798554571.63851}
+{"id": "abc363_e", "run": "flashnext-lcb-hard-r1", "tests": 30, "fails": {}, "wall_start": 1798554571.638601, "wall_end": 1798554579.181515}
+{"id": "3196", "run": "flashnext-lcb-hard-r1", "tests": 14, "fails": {}, "wall_start": 1798554579.181599, "wall_end": 1798554580.2280478}
+{"id": "arc184_e", "run": "flashnext-lcb-hard-r1", "tests": 42, "fails": {}, "wall_start": 1798554580.041822, "wall_end": 1798554581.513061}
+{"id": "abc389_g", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {"0": "error", "1": "error", "2": "error", "3": "error", "4": "error", "5": "error", "6": "error", "8": "error", "11": "error", "12": "error", "13": "error", "14": "error", "15": "error", "16": "error", "18": "error", "20": "error", "21": "error", "22": "error", "24": "error", "25": "error", "26": "error", "27": "error", "28": "error", "29": "error", "31": "error", "33": "error", "34": "error", "35": "error", "36": "error", "38": "error", "39": "error", "40": "error", "41": "error", "42": "error"}, "wall_start": 1798554580.228148, "wall_end": 1798554581.8186328}
+{"id": "abc324_f", "run": "flashnext-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554581.513128, "wall_end": 1798554596.265203}
+{"id": "3571", "run": "flashnext-lcb-hard-r1", "tests": 42, "fails": {"6": "mismatch", "8": "mismatch", "10": "mismatch", "12": "mismatch", "14": "mismatch", "15": "mismatch", "16": "mismatch", "17": "mismatch", "20": "mismatch", "23": "mismatch", "35": "mismatch"}, "wall_start": 1798554581.8187158, "wall_end": 1798554585.690187}
+{"id": "abc306_e", "run": "flashnext-lcb-hard-r1", "tests": 13, "fails": {}, "wall_start": 1798554582.975703, "wall_end": 1798554596.7351701}
+{"id": "abc391_g", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554585.690258, "wall_end": 1798554587.9552681}
+{"id": "3532", "run": "flashnext-lcb-hard-r1", "tests": 38, "fails": {}, "wall_start": 1798554587.955364, "wall_end": 1798554591.10619}
+{"id": "3552", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554591.106263, "wall_end": 1798554593.134903}
+{"id": "abc396_e", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554593.134987, "wall_end": 1798554595.5602298}
+{"id": "abc349_e", "run": "flashnext-lcb-hard-r1", "tests": 22, "fails": {}, "wall_start": 1798554595.560352, "wall_end": 1798554596.503532}
+{"id": "abc302_f", "run": "flashnext-lcb-hard-r1", "tests": 16, "fails": {}, "wall_start": 1798554596.265274, "wall_end": 1798554597.894148}
+{"id": "3203", "run": "flashnext-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554596.503635, "wall_end": 1798554598.093635}
+{"id": "3316", "run": "flashnext-lcb-hard-r1", "tests": 28, "fails": {}, "wall_start": 1798554596.7352488, "wall_end": 1798554598.0940301}
+{"id": "3460", "run": "flashnext-lcb-hard-r1", "tests": 38, "fails": {}, "wall_start": 1798554597.894224, "wall_end": 1798554599.378867}
+{"id": "arc195_b", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554598.0937128, "wall_end": 1798554601.782777}
+{"id": "3696", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554598.094056, "wall_end": 1798554601.888132}
+{"id": "abc314_f", "run": "flashnext-lcb-hard-r1", "tests": 14, "fails": {}, "wall_start": 1798554599.378932, "wall_end": 1798554601.1957052}
+{"id": "arc191_c", "run": "flashnext-lcb-hard-r1", "tests": 2, "fails": {}, "wall_start": 1798554601.1958148, "wall_end": 1798554601.268948}
+{"id": "arc193_d", "run": "flashnext-lcb-hard-r1", "tests": 2, "skipped": "truncated"}
+{"id": "abc386_f", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554601.269035, "wall_end": 1798554602.818632}
+{"id": "3563", "run": "flashnext-lcb-hard-r1", "tests": 42, "fails": {}, "wall_start": 1798554601.78286, "wall_end": 1798554603.2942631}
+{"id": "abc338_f", "run": "flashnext-lcb-hard-r1", "tests": 15, "fails": {"4": "mismatch", "7": "mismatch"}, "wall_start": 1798554601.888248, "wall_end": 1798554641.5710468}
+{"id": "3550", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554602.818711, "wall_end": 1798554605.947737}
+{"id": "arc182_c", "run": "flashnext-lcb-hard-r1", "tests": 28, "fails": {}, "wall_start": 1798554603.294349, "wall_end": 1798554605.269641}
+{"id": "abc354_d", "run": "flashnext-lcb-hard-r1", "tests": 28, "fails": {}, "wall_start": 1798554605.269723, "wall_end": 1798554606.3103502}
+{"id": "abc364_e", "run": "flashnext-lcb-hard-r1", "tests": 32, "fails": {}, "wall_start": 1798554605.94783, "wall_end": 1798554608.105702}
+{"id": "abc303_e", "run": "flashnext-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554606.3104231, "wall_end": 1798554608.373167}
+{"id": "abc341_f", "run": "flashnext-lcb-hard-r1", "tests": 15, "fails": {"5": "mismatch", "9": "mismatch", "10": "mismatch", "11": "mismatch", "12": "mismatch", "13": "mismatch"}, "wall_start": 1798554608.105807, "wall_end": 1798554609.417418}
+{"id": "abc388_e", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554608.3732579, "wall_end": 1798554609.9812858}
+{"id": "3701", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554609.417541, "wall_end": 1798554611.705251}
+{"id": "abc392_f", "run": "flashnext-lcb-hard-r1", "tests": 42, "fails": {"16": "error", "25": "error"}, "wall_start": 1798554609.981367, "wall_end": 1798554611.5604749}
+{"id": "arc185_c", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554611.560575, "wall_end": 1798554614.362011}
+{"id": "abc394_f", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554611.705318, "wall_end": 1798554613.278348}
+{"id": "abc364_d", "run": "flashnext-lcb-hard-r1", "tests": 21, "fails": {}, "wall_start": 1798554613.278423, "wall_end": 1798554616.936484}
+{"id": "arc195_d", "run": "flashnext-lcb-hard-r1", "tests": 2, "skipped": "truncated"}
+{"id": "abc371_g", "run": "flashnext-lcb-hard-r1", "tests": 28, "fails": {}, "wall_start": 1798554614.3621252, "wall_end": 1798554617.6990569}
+{"id": "3233", "run": "flashnext-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554616.936594, "wall_end": 1798554618.331452}
+{"id": "3382", "run": "flashnext-lcb-hard-r1", "tests": 28, "fails": {}, "wall_start": 1798554617.699148, "wall_end": 1798554620.0534542}
+{"id": "3770", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554618.3315682, "wall_end": 1798554620.250592}
+{"id": "abc369_g", "run": "flashnext-lcb-hard-r1", "tests": 27, "fails": {}, "wall_start": 1798554620.05352, "wall_end": 1798554635.187438}
+{"id": "abc377_g", "run": "flashnext-lcb-hard-r1", "tests": 40, "fails": {}, "wall_start": 1798554620.250666, "wall_end": 1798554622.715961}
+{"id": "abc364_f", "run": "flashnext-lcb-hard-r1", "tests": 31, "fails": {}, "wall_start": 1798554622.7160478, "wall_end": 1798554629.589421}
+{"id": "abc301_f", "run": "flashnext-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554629.5895529, "wall_end": 1798554631.83315}
+{"id": "abc355_e", "run": "flashnext-lcb-hard-r1", "tests": 26, "fails": {}, "wall_start": 1798554631.83327, "wall_end": 1798554633.068574}
+{"id": "3682", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554633.0686772, "wall_end": 1798554634.8107}
+{"id": "3648", "run": "flashnext-lcb-hard-r1", "tests": 42, "fails": {}, "wall_start": 1798554634.810807, "wall_end": 1798554638.861216}
+{"id": "3608", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554635.187522, "wall_end": 1798554637.773373}
+{"id": "abc376_g", "run": "flashnext-lcb-hard-r1", "tests": 39, "fails": {}, "wall_start": 1798554637.773473, "wall_end": 1798554645.958692}
+{"id": "arc184_c", "run": "flashnext-lcb-hard-r1", "tests": 42, "fails": {"0": "error", "1": "error", "2": "error", "3": "error", "4": "error", "5": "error", "6": "error", "7": "error", "8": "error", "9": "error", "10": "error", "11": "error", "12": "error", "13": "error", "14": "error", "15": "error", "16": "error", "17": "error", "18": "error", "19": "error", "20": "error", "21": "error", "22": "error", "23": "error", "24": "error", "25": "error", "26": "error", "27": "error", "28": "error", "29": "error", "30": "error", "31": "error", "32": "error", "33": "error", "34": "error", "35": "error", "36": "error", "37": "error", "38": "error", "39": "error", "40": "error", "41": "error"}, "wall_start": 1798554638.8613179, "wall_end": 1798554640.514511}
+{"id": "abc329_f", "run": "flashnext-lcb-hard-r1", "tests": 14, "fails": {}, "wall_start": 1798554640.514604, "wall_end": 1798554643.156658}
+{"id": "arc190_c", "run": "flashnext-lcb-hard-r1", "tests": 42, "fails": {"1": "mismatch", "3": "mismatch", "5": "mismatch", "6": "mismatch", "7": "mismatch", "8": "mismatch", "9": "mismatch", "10": "mismatch", "14": "mismatch", "16": "mismatch", "18": "mismatch", "19": "timeout", "20": "mismatch", "23": "mismatch", "24": "mismatch", "27": "mismatch", "28": "mismatch", "29": "mismatch", "30": "mismatch", "32": "mismatch", "33": "mismatch", "34": "mismatch", "35": "mismatch", "36": "timeout", "38": "mismatch", "39": "mismatch", "40": "mismatch", "41": "mismatch"}, "wall_start": 1798554641.571248, "wall_end": 1798554678.2039812, "alone": {"19": "timeout", "36": "timeout"}}
+{"id": "abc397_f", "run": "flashnext-lcb-hard-r1", "tests": 42, "fails": {}, "wall_start": 1798554643.156779, "wall_end": 1798554644.7457972}
+{"id": "abc399_e", "run": "flashnext-lcb-hard-r1", "tests": 44, "fails": {"32": "mismatch"}, "wall_start": 1798554644.7458858, "wall_end": 1798554646.350726}
+{"id": "3548", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554645.958772, "wall_end": 1798554647.9183302}
+{"id": "3482", "run": "flashnext-lcb-hard-r1", "tests": 37, "fails": {}, "wall_start": 1798554646.3508081, "wall_end": 1798554651.444603}
+{"id": "3638", "run": "flashnext-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554647.918447, "wall_end": 1798554651.602448}
+{"id": "arc196_c", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554651.4446971, "wall_end": 1798554653.035554}
+{"id": "abc321_e", "run": "flashnext-lcb-hard-r2", "tests": 8, "fails": {}, "wall_start": 1798554651.602518, "wall_end": 1798554653.752506}
+{"id": "2921", "run": "flashnext-lcb-hard-r2", "tests": 14, "fails": {}, "wall_start": 1798554653.035618, "wall_end": 1798554653.525502}
+{"id": "3436", "run": "flashnext-lcb-hard-r2", "tests": 29, "fails": {}, "wall_start": 1798554653.5255601, "wall_end": 1798554654.538385}
+{"id": "abc358_e", "run": "flashnext-lcb-hard-r2", "tests": 22, "fails": {}, "wall_start": 1798554653.7525709, "wall_end": 1798554656.410553}
+{"id": "3364", "run": "flashnext-lcb-hard-r2", "tests": 28, "fails": {}, "wall_start": 1798554654.5384471, "wall_end": 1798554656.762061}
+{"id": "abc328_e", "run": "flashnext-lcb-hard-r2", "tests": 15, "fails": {}, "wall_start": 1798554656.410632, "wall_end": 1798554657.789675}
+{"id": "abc315_e", "run": "flashnext-lcb-hard-r2", "tests": 15, "fails": {}, "wall_start": 1798554656.7621272, "wall_end": 1798554660.364948}
+{"id": "abc390_f", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554657.789757, "wall_end": 1798554660.966569}
+{"id": "abc309_e", "run": "flashnext-lcb-hard-r2", "tests": 14, "fails": {}, "wall_start": 1798554660.3649971, "wall_end": 1798554661.424652}
+{"id": "abc398_g", "run": "flashnext-lcb-hard-r2", "tests": 43, "skipped": "truncated"}
+{"id": "abc380_f", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {"1": "timeout", "6": "timeout", "12": "timeout", "13": "timeout", "20": "timeout", "21": "timeout", "22": "mismatch", "23": "timeout", "24": "timeout", "26": "timeout", "28": "timeout", "31": "timeout", "34": "timeout", "35": "timeout", "40": "timeout"}, "wall_start": 1798554660.966708, "wall_end": 1798554830.1858869, "alone": {"1": "timeout", "6": "timeout", "12": "timeout", "13": "timeout", "20": "timeout", "21": "timeout", "23": "timeout", "24": "timeout", "26": "timeout", "28": "timeout", "31": "timeout", "34": "timeout", "35": "timeout", "40": "timeout"}}
+{"id": "3025", "run": "flashnext-lcb-hard-r2", "tests": 15, "fails": {}, "wall_start": 1798554661.424725, "wall_end": 1798554661.960712}
+{"id": "3024", "run": "flashnext-lcb-hard-r2", "tests": 14, "fails": {}, "wall_start": 1798554661.960782, "wall_end": 1798554662.593934}
+{"id": "abc311_e", "run": "flashnext-lcb-hard-r2", "tests": 16, "fails": {}, "wall_start": 1798554662.593993, "wall_end": 1798554664.626635}
+{"id": "3376", "run": "flashnext-lcb-hard-r2", "tests": 27, "fails": {"0": "mismatch", "1": "mismatch", "2": "mismatch", "3": "mismatch", "4": "mismatch", "5": "mismatch", "6": "mismatch", "7": "mismatch", "8": "mismatch", "9": "mismatch", "10": "mismatch", "11": "mismatch", "12": "mismatch", "13": "mismatch", "14": "mismatch", "15": "mismatch", "16": "mismatch", "17": "mismatch", "18": "mismatch", "19": "mismatch", "20": "mismatch", "21": "mismatch", "22": "mismatch", "23": "mismatch", "24": "mismatch", "25": "mismatch", "26": "mismatch"}, "wall_start": 1798554664.626739, "wall_end": 1798554666.718556}
+{"id": "3402", "run": "flashnext-lcb-hard-r2", "tests": 28, "fails": {}, "wall_start": 1798554666.718614, "wall_end": 1798554668.316651}
+{"id": "3631", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554668.316709, "wall_end": 1798554670.078013}
+{"id": "arc190_a", "run": "flashnext-lcb-hard-r2", "tests": 44, "fails": {"14": "mismatch"}, "wall_start": 1798554670.078099, "wall_end": 1798554671.73539}
+{"id": "2952", "run": "flashnext-lcb-hard-r2", "tests": 14, "fails": {}, "wall_start": 1798554671.735452, "wall_end": 1798554672.264179}
+{"id": "abc393_d", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554672.264251, "wall_end": 1798554673.858886}
+{"id": "abc351_f", "run": "flashnext-lcb-hard-r2", "tests": 11, "fails": {}, "wall_start": 1798554673.858955, "wall_end": 1798554678.193729}
+{"id": "3717", "run": "flashnext-lcb-hard-r2", "tests": 42, "fails": {}, "wall_start": 1798554678.1937962, "wall_end": 1798554683.47678}
+{"id": "abc379_f", "run": "flashnext-lcb-hard-r2", "tests": 42, "fails": {}, "wall_start": 1798554678.204051, "wall_end": 1798554679.688082}
+{"id": "3344", "run": "flashnext-lcb-hard-r2", "tests": 27, "fails": {"19": "error"}, "wall_start": 1798554679.688156, "wall_end": 1798554681.551973}
+{"id": "abc385_e", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554681.552045, "wall_end": 1798554683.0455391}
+{"id": "abc398_d", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554683.045602, "wall_end": 1798554684.643949}
+{"id": "3439", "run": "flashnext-lcb-hard-r2", "tests": 37, "fails": {}, "wall_start": 1798554683.476851, "wall_end": 1798554688.3838}
+{"id": "2757", "run": "flashnext-lcb-hard-r2", "tests": 14, "fails": {}, "wall_start": 1798554684.644026, "wall_end": 1798554685.1582022}
+{"id": "abc338_d", "run": "flashnext-lcb-hard-r2", "tests": 15, "fails": {}, "wall_start": 1798554685.158271, "wall_end": 1798554686.124952}
+{"id": "3789", "run": "flashnext-lcb-hard-r2", "tests": 42, "fails": {}, "wall_start": 1798554686.125046, "wall_end": 1798554689.369178}
+{"id": "abc373_e", "run": "flashnext-lcb-hard-r2", "tests": 27, "fails": {}, "wall_start": 1798554688.383904, "wall_end": 1798554696.873922}
+{"id": "arc195_e", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554689.36924, "wall_end": 1798554690.862574}
+{"id": "abc334_e", "run": "flashnext-lcb-hard-r2", "tests": 15, "fails": {}, "wall_start": 1798554690.8626618, "wall_end": 1798554693.050286}
+{"id": "3327", "run": "flashnext-lcb-hard-r2", "tests": 27, "fails": {}, "wall_start": 1798554693.050356, "wall_end": 1798554694.67341}
+{"id": "abc373_f", "run": "flashnext-lcb-hard-r2", "tests": 28, "fails": {}, "wall_start": 1798554694.673501, "wall_end": 1798554712.643956}
+{"id": "3777", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554696.8740082, "wall_end": 1798554698.3979}
+{"id": "3733", "run": "flashnext-lcb-hard-r2", "tests": 44, "fails": {}, "wall_start": 1798554698.397985, "wall_end": 1798554702.182963}
+{"id": "3583", "run": "flashnext-lcb-hard-r2", "tests": 39, "fails": {}, "wall_start": 1798554702.183027, "wall_end": 1798554704.231146}
+{"id": "abc312_f", "run": "flashnext-lcb-hard-r2", "tests": 15, "fails": {}, "wall_start": 1798554704.231214, "wall_end": 1798554705.641825}
+{"id": "arc183_c", "run": "flashnext-lcb-hard-r2", "tests": 22, "fails": {}, "wall_start": 1798554705.6419048, "wall_end": 1798554718.910669}
+{"id": "arc181_c", "run": "flashnext-lcb-hard-r2", "tests": 27, "fails": {}, "wall_start": 1798554712.644025, "wall_end": 1798554713.785899}
+{"id": "abc363_e", "run": "flashnext-lcb-hard-r2", "tests": 30, "fails": {}, "wall_start": 1798554713.785968, "wall_end": 1798554721.0303118}
+{"id": "3196", "run": "flashnext-lcb-hard-r2", "tests": 14, "fails": {}, "wall_start": 1798554718.91075, "wall_end": 1798554719.761466}
+{"id": "arc184_e", "run": "flashnext-lcb-hard-r2", "tests": 42, "fails": {}, "wall_start": 1798554719.7615519, "wall_end": 1798554721.336364}
+{"id": "abc389_g", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554721.030424, "wall_end": 1798554723.860398}
+{"id": "abc324_f", "run": "flashnext-lcb-hard-r2", "tests": 15, "fails": {}, "wall_start": 1798554721.336451, "wall_end": 1798554730.304697}
+{"id": "3571", "run": "flashnext-lcb-hard-r2", "tests": 42, "fails": {}, "wall_start": 1798554723.8604958, "wall_end": 1798554728.4534001}
+{"id": "abc306_e", "run": "flashnext-lcb-hard-r2", "tests": 13, "fails": {}, "wall_start": 1798554728.453491, "wall_end": 1798554741.319903}
+{"id": "abc391_g", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554730.3047621, "wall_end": 1798554732.2910879}
+{"id": "3532", "run": "flashnext-lcb-hard-r2", "tests": 38, "fails": {}, "wall_start": 1798554732.291178, "wall_end": 1798554735.17803}
+{"id": "3552", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554735.178097, "wall_end": 1798554736.984442}
+{"id": "abc396_e", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554736.984535, "wall_end": 1798554739.2428741}
+{"id": "abc349_e", "run": "flashnext-lcb-hard-r2", "tests": 22, "fails": {}, "wall_start": 1798554739.242956, "wall_end": 1798554740.051156}
+{"id": "abc302_f", "run": "flashnext-lcb-hard-r2", "tests": 16, "fails": {}, "wall_start": 1798554740.051223, "wall_end": 1798554741.543933}
+{"id": "3203", "run": "flashnext-lcb-hard-r2", "tests": 15, "fails": {}, "wall_start": 1798554741.320011, "wall_end": 1798554742.780589}
+{"id": "3316", "run": "flashnext-lcb-hard-r2", "tests": 28, "fails": {}, "wall_start": 1798554741.543998, "wall_end": 1798554742.804302}
+{"id": "3460", "run": "flashnext-lcb-hard-r2", "tests": 38, "fails": {}, "wall_start": 1798554742.780649, "wall_end": 1798554744.161515}
+{"id": "arc195_b", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554742.80437, "wall_end": 1798554746.8141718}
+{"id": "3696", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554744.1615958, "wall_end": 1798554745.899311}
+{"id": "abc314_f", "run": "flashnext-lcb-hard-r2", "tests": 14, "fails": {}, "wall_start": 1798554745.8993878, "wall_end": 1798554747.666664}
+{"id": "arc191_c", "run": "flashnext-lcb-hard-r2", "tests": 2, "fails": {}, "wall_start": 1798554746.814257, "wall_end": 1798554746.886486}
+{"id": "arc193_d", "run": "flashnext-lcb-hard-r2", "tests": 2, "skipped": "truncated"}
+{"id": "abc386_f", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554746.8865569, "wall_end": 1798554748.417387}
+{"id": "3563", "run": "flashnext-lcb-hard-r2", "tests": 42, "fails": {}, "wall_start": 1798554747.666721, "wall_end": 1798554749.1302369}
+{"id": "abc338_f", "run": "flashnext-lcb-hard-r2", "tests": 15, "fails": {}, "wall_start": 1798554748.41749, "wall_end": 1798554776.672132}
+{"id": "3550", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554749.130311, "wall_end": 1798554751.596004}
+{"id": "arc182_c", "run": "flashnext-lcb-hard-r2", "tests": 28, "fails": {}, "wall_start": 1798554751.596116, "wall_end": 1798554752.643212}
+{"id": "abc354_d", "run": "flashnext-lcb-hard-r2", "tests": 28, "fails": {}, "wall_start": 1798554752.643306, "wall_end": 1798554753.6511202}
+{"id": "abc364_e", "run": "flashnext-lcb-hard-r2", "tests": 32, "fails": {}, "wall_start": 1798554753.6512032, "wall_end": 1798554756.287198}
+{"id": "abc303_e", "run": "flashnext-lcb-hard-r2", "tests": 15, "fails": {}, "wall_start": 1798554756.287306, "wall_end": 1798554759.092874}
+{"id": "abc341_f", "run": "flashnext-lcb-hard-r2", "tests": 15, "fails": {}, "wall_start": 1798554759.092963, "wall_end": 1798554761.340833}
+{"id": "abc388_e", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554761.3409002, "wall_end": 1798554762.835399}
+{"id": "3701", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554762.8354769, "wall_end": 1798554765.591945}
+{"id": "abc392_f", "run": "flashnext-lcb-hard-r2", "tests": 42, "fails": {"16": "error", "25": "error"}, "wall_start": 1798554765.592009, "wall_end": 1798554767.046047}
+{"id": "arc185_c", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554767.046165, "wall_end": 1798554769.8050208}
+{"id": "abc394_f", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554769.805094, "wall_end": 1798554771.291262}
+{"id": "abc364_d", "run": "flashnext-lcb-hard-r2", "tests": 21, "fails": {}, "wall_start": 1798554771.29133, "wall_end": 1798554774.837297}
+{"id": "arc195_d", "run": "flashnext-lcb-hard-r2", "tests": 2, "fails": {}, "wall_start": 1798554774.837365, "wall_end": 1798554774.93214}
+{"id": "abc371_g", "run": "flashnext-lcb-hard-r2", "tests": 28, "fails": {}, "wall_start": 1798554774.932211, "wall_end": 1798554777.911288}
+{"id": "3233", "run": "flashnext-lcb-hard-r2", "tests": 15, "fails": {}, "wall_start": 1798554776.672218, "wall_end": 1798554777.521865}
+{"id": "3382", "run": "flashnext-lcb-hard-r2", "tests": 28, "fails": {}, "wall_start": 1798554777.521941, "wall_end": 1798554779.3483362}
+{"id": "3770", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554777.9113758, "wall_end": 1798554779.775133}
+{"id": "abc369_g", "run": "flashnext-lcb-hard-r2", "tests": 27, "fails": {}, "wall_start": 1798554779.348414, "wall_end": 1798554792.8597639}
+{"id": "abc377_g", "run": "flashnext-lcb-hard-r2", "tests": 40, "fails": {}, "wall_start": 1798554779.775199, "wall_end": 1798554782.169444}
+{"id": "abc364_f", "run": "flashnext-lcb-hard-r2", "tests": 31, "fails": {}, "wall_start": 1798554782.169503, "wall_end": 1798554787.748513}
+{"id": "abc301_f", "run": "flashnext-lcb-hard-r2", "tests": 15, "fails": {"1": "error", "2": "error", "3": "error", "4": "error", "5": "mismatch", "6": "error", "7": "error", "8": "mismatch", "9": "error", "11": "error", "12": "mismatch", "13": "error", "14": "error"}, "wall_start": 1798554787.7486222, "wall_end": 1798554794.012136}
+{"id": "abc355_e", "run": "flashnext-lcb-hard-r2", "tests": 26, "fails": {"0": "error", "1": "error", "2": "error", "3": "error", "4": "error", "5": "error", "6": "error", "7": "error", "8": "error", "9": "error", "10": "error", "11": "error", "12": "error", "13": "error", "14": "error", "15": "error", "16": "error", "17": "error", "18": "error", "19": "error", "20": "error", "21": "error", "22": "error", "23": "error", "24": "error", "25": "error"}, "wall_start": 1798554792.8598459, "wall_end": 1798554793.77834}
+{"id": "3682", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554793.778403, "wall_end": 1798554795.361228}
+{"id": "3648", "run": "flashnext-lcb-hard-r2", "tests": 42, "fails": {}, "wall_start": 1798554794.012222, "wall_end": 1798554797.544461}
+{"id": "3608", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554795.3613, "wall_end": 1798554797.733335}
+{"id": "abc376_g", "run": "flashnext-lcb-hard-r2", "tests": 39, "fails": {}, "wall_start": 1798554797.5445278, "wall_end": 1798554808.227038}
+{"id": "arc184_c", "run": "flashnext-lcb-hard-r2", "tests": 42, "skipped": "truncated"}
+{"id": "abc329_f", "run": "flashnext-lcb-hard-r2", "tests": 14, "fails": {}, "wall_start": 1798554797.7334158, "wall_end": 1798554800.181442}
+{"id": "arc190_c", "run": "flashnext-lcb-hard-r2", "tests": 42, "skipped": "truncated"}
+{"id": "abc397_f", "run": "flashnext-lcb-hard-r2", "tests": 42, "fails": {}, "wall_start": 1798554800.181525, "wall_end": 1798554801.7620459}
+{"id": "abc399_e", "run": "flashnext-lcb-hard-r2", "tests": 44, "fails": {"32": "mismatch"}, "wall_start": 1798554801.762126, "wall_end": 1798554803.407826}
+{"id": "3548", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554803.407893, "wall_end": 1798554805.3919182}
+{"id": "3482", "run": "flashnext-lcb-hard-r2", "tests": 37, "fails": {}, "wall_start": 1798554805.39201, "wall_end": 1798554810.055371}
+{"id": "3638", "run": "flashnext-lcb-hard-r2", "tests": 43, "fails": {}, "wall_start": 1798554808.227124, "wall_end": 1798554810.510359}
+{"id": "arc196_c", "run": "qwen4-lcb-hard-r1", "tests": 43, "skipped": "truncated"}
+{"id": "abc321_e", "run": "qwen4-lcb-hard-r1", "tests": 8, "fails": {"2": "mismatch", "3": "mismatch", "4": "mismatch", "5": "mismatch", "6": "mismatch", "7": "mismatch"}, "wall_start": 1798554810.0554712, "wall_end": 1798554810.879902}
+{"id": "2921", "run": "qwen4-lcb-hard-r1", "tests": 14, "fails": {}, "wall_start": 1798554810.510444, "wall_end": 1798554810.999115}
+{"id": "3436", "run": "qwen4-lcb-hard-r1", "tests": 29, "fails": {}, "wall_start": 1798554810.879977, "wall_end": 1798554811.890084}
+{"id": "abc358_e", "run": "qwen4-lcb-hard-r1", "tests": 22, "fails": {}, "wall_start": 1798554810.999178, "wall_end": 1798554811.923454}
+{"id": "3364", "run": "qwen4-lcb-hard-r1", "tests": 28, "fails": {"0": "error", "1": "error", "3": "error", "4": "error", "5": "error", "6": "error", "7": "error", "11": "error", "15": "error", "17": "error", "19": "error", "20": "error", "21": "error", "22": "error", "26": "error", "27": "error"}, "wall_start": 1798554811.890162, "wall_end": 1798554813.101407}
+{"id": "abc328_e", "run": "qwen4-lcb-hard-r1", "tests": 15, "fails": {"0": "mismatch", "1": "mismatch", "2": "mismatch", "3": "mismatch", "4": "mismatch", "5": "mismatch", "6": "mismatch", "7": "mismatch", "8": "mismatch", "9": "mismatch", "10": "mismatch", "11": "mismatch", "12": "mismatch", "13": "mismatch", "14": "mismatch"}, "wall_start": 1798554811.9235258, "wall_end": 1798554813.113266}
+{"id": "abc315_e", "run": "qwen4-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554813.1014972, "wall_end": 1798554816.630931}
+{"id": "abc390_f", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554813.113344, "wall_end": 1798554817.5568771}
+{"id": "abc309_e", "run": "qwen4-lcb-hard-r1", "tests": 14, "fails": {}, "wall_start": 1798554816.6309838, "wall_end": 1798554817.5194628}
+{"id": "abc398_g", "run": "qwen4-lcb-hard-r1", "tests": 43, "skipped": "truncated"}
+{"id": "abc380_f", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {"0": "mismatch", "2": "mismatch", "3": "mismatch", "7": "mismatch", "8": "mismatch", "10": "mismatch", "11": "mismatch", "14": "mismatch", "18": "mismatch", "19": "mismatch", "20": "mismatch", "21": "mismatch", "22": "mismatch", "23": "mismatch", "24": "mismatch", "25": "mismatch", "27": "mismatch", "32": "mismatch", "33": "mismatch", "34": "mismatch", "37": "mismatch", "38": "mismatch", "40": "mismatch", "41": "mismatch", "42": "mismatch"}, "wall_start": 1798554817.519574, "wall_end": 1798554820.436973}
+{"id": "3025", "run": "qwen4-lcb-hard-r1", "tests": 15, "skipped": "truncated"}
+{"id": "3024", "run": "qwen4-lcb-hard-r1", "tests": 14, "fails": {}, "wall_start": 1798554817.55699, "wall_end": 1798554818.060987}
+{"id": "abc311_e", "run": "qwen4-lcb-hard-r1", "tests": 16, "fails": {}, "wall_start": 1798554818.0610602, "wall_end": 1798554820.121235}
+{"id": "3376", "run": "qwen4-lcb-hard-r1", "tests": 27, "fails": {}, "wall_start": 1798554820.1213288, "wall_end": 1798554822.057858}
+{"id": "3402", "run": "qwen4-lcb-hard-r1", "tests": 28, "fails": {"0": "mismatch", "1": "mismatch", "3": "mismatch", "5": "mismatch", "6": "mismatch", "7": "mismatch", "8": "mismatch", "9": "mismatch", "11": "mismatch", "13": "mismatch", "15": "mismatch", "16": "mismatch", "19": "mismatch", "20": "mismatch", "21": "mismatch", "23": "mismatch", "26": "mismatch"}, "wall_start": 1798554820.437065, "wall_end": 1798554822.04959}
+{"id": "3631", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554822.049678, "wall_end": 1798554823.80068}
+{"id": "arc190_a", "run": "qwen4-lcb-hard-r1", "tests": 44, "fails": {"14": "mismatch"}, "wall_start": 1798554822.057913, "wall_end": 1798554823.580831}
+{"id": "2952", "run": "qwen4-lcb-hard-r1", "tests": 14, "fails": {}, "wall_start": 1798554823.5809789, "wall_end": 1798554824.068504}
+{"id": "abc393_d", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {"0": "error", "1": "error", "2": "error", "3": "error", "4": "error", "5": "error", "6": "error", "7": "error", "8": "error", "9": "error", "10": "error", "11": "error", "12": "error", "13": "error", "14": "error", "15": "error", "16": "error", "17": "error", "18": "error", "19": "error", "20": "error", "21": "error", "22": "error", "23": "error", "24": "error", "25": "error", "26": "error", "27": "error", "28": "error", "29": "error", "30": "error", "31": "error", "32": "error", "33": "error", "34": "error", "35": "error", "36": "error", "37": "error", "38": "error", "39": "error", "40": "error", "41": "error", "42": "error"}, "wall_start": 1798554823.8007429, "wall_end": 1798554825.346828}
+{"id": "abc351_f", "run": "qwen4-lcb-hard-r1", "tests": 11, "fails": {}, "wall_start": 1798554824.0685592, "wall_end": 1798554828.388528}
+{"id": "3717", "run": "qwen4-lcb-hard-r1", "tests": 42, "fails": {}, "wall_start": 1798554825.346923, "wall_end": 1798554828.542115}
+{"id": "abc379_f", "run": "qwen4-lcb-hard-r1", "tests": 42, "fails": {"3": "mismatch", "5": "mismatch", "8": "mismatch", "9": "mismatch", "10": "mismatch", "11": "mismatch", "14": "mismatch", "17": "mismatch", "19": "mismatch", "25": "mismatch", "27": "mismatch", "28": "mismatch", "29": "mismatch", "31": "mismatch", "34": "mismatch", "36": "mismatch", "38": "mismatch", "39": "mismatch", "40": "mismatch", "41": "mismatch"}, "wall_start": 1798554828.388614, "wall_end": 1798554830.980624}
+{"id": "3344", "run": "qwen4-lcb-hard-r1", "tests": 27, "fails": {"19": "error"}, "wall_start": 1798554828.5421891, "wall_end": 1798554830.398432}
+{"id": "abc385_e", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554830.185972, "wall_end": 1798554831.743111}
+{"id": "abc398_d", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554830.398487, "wall_end": 1798554832.013524}
+{"id": "3439", "run": "qwen4-lcb-hard-r1", "tests": 37, "fails": {}, "wall_start": 1798554830.980694, "wall_end": 1798554836.1145432}
+{"id": "2757", "run": "qwen4-lcb-hard-r1", "tests": 14, "fails": {}, "wall_start": 1798554831.743235, "wall_end": 1798554832.280842}
+{"id": "abc338_d", "run": "qwen4-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554832.013608, "wall_end": 1798554832.945177}
+{"id": "3789", "run": "qwen4-lcb-hard-r1", "tests": 42, "fails": {}, "wall_start": 1798554832.280899, "wall_end": 1798554835.585228}
+{"id": "abc373_e", "run": "qwen4-lcb-hard-r1", "tests": 27, "fails": {}, "wall_start": 1798554832.9452522, "wall_end": 1798554840.583086}
+{"id": "arc195_e", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554835.585302, "wall_end": 1798554837.152559}
+{"id": "abc334_e", "run": "qwen4-lcb-hard-r1", "tests": 15, "fails": {"0": "error", "1": "error", "2": "error", "3": "error", "4": "error", "5": "error", "6": "error", "7": "error", "8": "error", "9": "error", "10": "error", "11": "error", "12": "error", "13": "error", "14": "error"}, "wall_start": 1798554836.114632, "wall_end": 1798554837.342423}
+{"id": "3327", "run": "qwen4-lcb-hard-r1", "tests": 27, "fails": {}, "wall_start": 1798554837.152645, "wall_end": 1798554838.798838}
+{"id": "abc373_f", "run": "qwen4-lcb-hard-r1", "tests": 28, "fails": {}, "wall_start": 1798554837.342495, "wall_end": 1798554839.383405}
+{"id": "3777", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {"8": "mismatch", "11": "mismatch", "12": "mismatch"}, "wall_start": 1798554838.7989151, "wall_end": 1798554840.34849}
+{"id": "3733", "run": "qwen4-lcb-hard-r1", "tests": 44, "fails": {}, "wall_start": 1798554839.383507, "wall_end": 1798554842.7094998}
+{"id": "3583", "run": "qwen4-lcb-hard-r1", "tests": 39, "fails": {"1": "mismatch", "37": "mismatch"}, "wall_start": 1798554840.348553, "wall_end": 1798554842.47056}
+{"id": "abc312_f", "run": "qwen4-lcb-hard-r1", "tests": 15, "fails": {"2": "mismatch", "3": "mismatch", "4": "error", "5": "error", "6": "mismatch", "7": "mismatch", "8": "mismatch", "9": "error", "10": "mismatch"}, "wall_start": 1798554840.583158, "wall_end": 1798554841.796766}
+{"id": "arc183_c", "run": "qwen4-lcb-hard-r1", "tests": 22, "fails": {}, "wall_start": 1798554841.796832, "wall_end": 1798554844.240709}
+{"id": "arc181_c", "run": "qwen4-lcb-hard-r1", "tests": 27, "fails": {"0": "mismatch", "1": "mismatch", "2": "mismatch", "3": "mismatch", "4": "mismatch", "5": "mismatch", "6": "mismatch", "7": "mismatch", "8": "mismatch", "9": "mismatch", "10": "mismatch", "11": "mismatch", "12": "mismatch", "13": "mismatch", "14": "mismatch", "15": "mismatch", "16": "mismatch", "17": "mismatch", "18": "mismatch", "19": "mismatch", "20": "mismatch", "21": "mismatch", "22": "mismatch", "23": "mismatch", "24": "mismatch", "25": "mismatch", "26": "mismatch"}, "wall_start": 1798554842.470618, "wall_end": 1798554843.724938}
+{"id": "abc363_e", "run": "qwen4-lcb-hard-r1", "tests": 30, "fails": {}, "wall_start": 1798554842.709574, "wall_end": 1798554852.12988}
+{"id": "3196", "run": "qwen4-lcb-hard-r1", "tests": 14, "fails": {"0": "mismatch", "6": "mismatch", "10": "mismatch", "11": "mismatch", "12": "mismatch", "13": "mismatch"}, "wall_start": 1798554843.724998, "wall_end": 1798554844.5200992}
+{"id": "arc184_e", "run": "qwen4-lcb-hard-r1", "tests": 42, "skipped": "truncated"}
+{"id": "abc389_g", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554844.240802, "wall_end": 1798554847.536473}
+{"id": "abc324_f", "run": "qwen4-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554844.520171, "wall_end": 1798554848.262971}
+{"id": "3571", "run": "qwen4-lcb-hard-r1", "tests": 42, "fails": {}, "wall_start": 1798554847.536546, "wall_end": 1798554852.4649549}
+{"id": "abc306_e", "run": "qwen4-lcb-hard-r1", "tests": 13, "fails": {"0": "mismatch", "3": "mismatch", "5": "mismatch", "6": "mismatch", "7": "mismatch", "8": "mismatch", "9": "mismatch", "10": "mismatch"}, "wall_start": 1798554848.263038, "wall_end": 1798554856.752209}
+{"id": "abc391_g", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554852.1299598, "wall_end": 1798554854.1469052}
+{"id": "3532", "run": "qwen4-lcb-hard-r1", "tests": 38, "fails": {}, "wall_start": 1798554852.465025, "wall_end": 1798554855.361263}
+{"id": "3552", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554854.146971, "wall_end": 1798554855.8938901}
+{"id": "abc396_e", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554855.361334, "wall_end": 1798554858.319137}
+{"id": "abc349_e", "run": "qwen4-lcb-hard-r1", "tests": 22, "fails": {}, "wall_start": 1798554855.893949, "wall_end": 1798554856.913989}
+{"id": "abc302_f", "run": "qwen4-lcb-hard-r1", "tests": 16, "fails": {"0": "mismatch", "4": "error", "5": "error", "6": "error", "7": "error", "8": "error", "10": "error", "11": "error", "12": "timeout", "13": "timeout", "14": "timeout", "15": "timeout"}, "wall_start": 1798554856.752288, "wall_end": 1798554916.0863, "alone": {"12": "timeout", "13": "timeout", "14": "timeout", "15": "timeout"}}
+{"id": "3203", "run": "qwen4-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554856.9140742, "wall_end": 1798554858.310678}
+{"id": "3316", "run": "qwen4-lcb-hard-r1", "tests": 28, "fails": {}, "wall_start": 1798554858.31074, "wall_end": 1798554859.382678}
+{"id": "3460", "run": "qwen4-lcb-hard-r1", "tests": 38, "fails": {}, "wall_start": 1798554858.319235, "wall_end": 1798554859.957141}
+{"id": "arc195_b", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554859.382776, "wall_end": 1798554862.5045528}
+{"id": "3696", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554859.9572191, "wall_end": 1798554861.729386}
+{"id": "abc314_f", "run": "qwen4-lcb-hard-r1", "tests": 14, "fails": {}, "wall_start": 1798554861.729464, "wall_end": 1798554863.48612}
+{"id": "arc191_c", "run": "qwen4-lcb-hard-r1", "tests": 2, "fails": {}, "wall_start": 1798554862.504639, "wall_end": 1798554862.580228}
+{"id": "arc193_d", "run": "qwen4-lcb-hard-r1", "tests": 2, "skipped": "truncated"}
+{"id": "abc386_f", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554862.580304, "wall_end": 1798554864.212627}
+{"id": "3563", "run": "qwen4-lcb-hard-r1", "tests": 42, "fails": {}, "wall_start": 1798554863.486196, "wall_end": 1798554865.097815}
+{"id": "abc338_f", "run": "qwen4-lcb-hard-r1", "tests": 15, "fails": {"4": "error", "6": "error", "7": "error"}, "wall_start": 1798554864.212745, "wall_end": 1798554867.9844632}
+{"id": "3550", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {"1": "mismatch", "2": "mismatch", "3": "mismatch", "9": "mismatch", "14": "mismatch", "20": "mismatch", "29": "mismatch", "30": "mismatch", "31": "mismatch", "33": "mismatch", "36": "mismatch"}, "wall_start": 1798554865.097884, "wall_end": 1798554867.560199}
+{"id": "arc182_c", "run": "qwen4-lcb-hard-r1", "tests": 28, "fails": {}, "wall_start": 1798554867.5603101, "wall_end": 1798554869.211182}
+{"id": "abc354_d", "run": "qwen4-lcb-hard-r1", "tests": 28, "fails": {}, "wall_start": 1798554867.9845471, "wall_end": 1798554869.6128929}
+{"id": "abc364_e", "run": "qwen4-lcb-hard-r1", "tests": 32, "fails": {}, "wall_start": 1798554869.211306, "wall_end": 1798554872.3757598}
+{"id": "abc303_e", "run": "qwen4-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554869.6130052, "wall_end": 1798554871.990251}
+{"id": "abc341_f", "run": "qwen4-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554871.9903412, "wall_end": 1798554873.115817}
+{"id": "abc388_e", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554872.375825, "wall_end": 1798554873.980421}
+{"id": "3701", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {"3": "error", "5": "error", "7": "error", "8": "error", "9": "error", "10": "error", "11": "error", "12": "error", "13": "error", "14": "error", "15": "error", "16": "error", "18": "error", "19": "error", "20": "error", "21": "error", "22": "error", "23": "error", "24": "error", "25": "error", "26": "error", "28": "error", "29": "error", "30": "error", "31": "error", "34": "error", "35": "error", "37": "error", "39": "error", "40": "error", "41": "error", "42": "error"}, "wall_start": 1798554873.115926, "wall_end": 1798554875.368063}
+{"id": "abc392_f", "run": "qwen4-lcb-hard-r1", "tests": 42, "fails": {"16": "error", "25": "error"}, "wall_start": 1798554873.980535, "wall_end": 1798554875.754147}
+{"id": "arc185_c", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554875.368182, "wall_end": 1798554878.21559}
+{"id": "abc394_f", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554875.7542222, "wall_end": 1798554877.2653491}
+{"id": "abc364_d", "run": "qwen4-lcb-hard-r1", "tests": 21, "fails": {}, "wall_start": 1798554877.265423, "wall_end": 1798554886.413148}
+{"id": "arc195_d", "run": "qwen4-lcb-hard-r1", "tests": 2, "skipped": "truncated"}
+{"id": "abc371_g", "run": "qwen4-lcb-hard-r1", "tests": 28, "fails": {"0": "mismatch", "2": "mismatch", "3": "mismatch", "4": "mismatch", "5": "mismatch", "6": "mismatch", "7": "mismatch", "8": "mismatch", "9": "mismatch", "10": "mismatch", "11": "mismatch", "12": "mismatch", "13": "mismatch", "15": "mismatch", "16": "mismatch", "17": "mismatch", "18": "mismatch", "19": "mismatch", "20": "mismatch", "21": "mismatch", "22": "mismatch", "23": "mismatch", "24": "mismatch", "25": "mismatch", "26": "mismatch", "27": "mismatch"}, "wall_start": 1798554878.215693, "wall_end": 1798554881.822933}
+{"id": "3233", "run": "qwen4-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554881.82321, "wall_end": 1798554882.671096}
+{"id": "3382", "run": "qwen4-lcb-hard-r1", "tests": 28, "fails": {}, "wall_start": 1798554882.671208, "wall_end": 1798554885.076868}
+{"id": "3770", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {"4": "mismatch", "16": "mismatch", "30": "mismatch", "34": "mismatch", "39": "mismatch"}, "wall_start": 1798554885.076959, "wall_end": 1798554886.529715}
+{"id": "abc369_g", "run": "qwen4-lcb-hard-r1", "tests": 27, "fails": {"0": "mismatch", "2": "mismatch", "3": "mismatch", "4": "mismatch", "5": "mismatch", "6": "mismatch", "7": "mismatch", "8": "mismatch", "9": "mismatch", "10": "mismatch", "11": "mismatch", "13": "mismatch", "14": "mismatch", "15": "mismatch", "16": "mismatch", "17": "mismatch", "18": "mismatch", "19": "mismatch", "20": "mismatch", "21": "mismatch", "22": "mismatch", "23": "mismatch", "24": "mismatch", "25": "mismatch", "26": "mismatch"}, "wall_start": 1798554886.413236, "wall_end": 1798554894.384289}
+{"id": "abc377_g", "run": "qwen4-lcb-hard-r1", "tests": 40, "fails": {}, "wall_start": 1798554886.529794, "wall_end": 1798554889.2884321}
+{"id": "abc364_f", "run": "qwen4-lcb-hard-r1", "tests": 31, "fails": {}, "wall_start": 1798554889.2886279, "wall_end": 1798554895.9576309}
+{"id": "abc301_f", "run": "qwen4-lcb-hard-r1", "tests": 15, "fails": {}, "wall_start": 1798554894.38447, "wall_end": 1798554895.932672}
+{"id": "abc355_e", "run": "qwen4-lcb-hard-r1", "tests": 26, "fails": {"0": "mismatch", "1": "mismatch", "2": "mismatch", "3": "mismatch", "4": "mismatch", "5": "mismatch", "6": "mismatch", "7": "mismatch", "8": "mismatch", "9": "mismatch", "10": "mismatch", "11": "mismatch", "12": "mismatch", "13": "mismatch", "14": "mismatch", "15": "mismatch", "16": "mismatch", "17": "mismatch", "18": "mismatch", "19": "mismatch", "20": "mismatch", "21": "mismatch", "22": "mismatch", "23": "mismatch", "24": "mismatch", "25": "mismatch"}, "wall_start": 1798554895.93281, "wall_end": 1798554897.533012}
+{"id": "3682", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554895.957765, "wall_end": 1798554898.095999}
+{"id": "3648", "run": "qwen4-lcb-hard-r1", "tests": 42, "fails": {}, "wall_start": 1798554897.533105, "wall_end": 1798554901.22452}
+{"id": "3608", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554898.0960882, "wall_end": 1798554899.529047}
+{"id": "abc376_g", "run": "qwen4-lcb-hard-r1", "tests": 39, "skipped": "truncated"}
+{"id": "arc184_c", "run": "qwen4-lcb-hard-r1", "tests": 42, "skipped": "truncated"}
+{"id": "abc329_f", "run": "qwen4-lcb-hard-r1", "tests": 14, "fails": {}, "wall_start": 1798554899.529166, "wall_end": 1798554902.316318}
+{"id": "arc190_c", "run": "qwen4-lcb-hard-r1", "tests": 42, "fails": {"9": "timeout", "10": "timeout", "16": "timeout", "19": "timeout", "29": "timeout", "34": "mismatch", "36": "timeout"}, "wall_start": 1798554901.224689, "wall_end": 1798554974.691373, "alone": {"9": "timeout", "10": "timeout", "16": "timeout", "19": "timeout", "29": "timeout", "36": "timeout"}}
+{"id": "abc397_f", "run": "qwen4-lcb-hard-r1", "tests": 42, "skipped": "truncated"}
+{"id": "abc399_e", "run": "qwen4-lcb-hard-r1", "tests": 44, "fails": {}, "wall_start": 1798554902.316426, "wall_end": 1798554903.752932}
+{"id": "3548", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {"0": "mismatch", "2": "mismatch", "5": "mismatch", "7": "mismatch", "8": "mismatch", "9": "mismatch", "13": "mismatch", "14": "mismatch", "17": "mismatch", "20": "mismatch", "21": "mismatch", "22": "mismatch", "23": "mismatch", "24": "mismatch", "27": "mismatch", "28": "mismatch", "29": "mismatch", "30": "mismatch", "31": "mismatch", "32": "mismatch", "33": "mismatch", "34": "mismatch", "36": "mismatch", "37": "mismatch", "39": "mismatch", "40": "mismatch", "41": "mismatch", "42": "mismatch"}, "wall_start": 1798554903.7530081, "wall_end": 1798554905.5790248}
+{"id": "3482", "run": "qwen4-lcb-hard-r1", "tests": 37, "fails": {"18": "timeout", "20": "timeout", "36": "timeout"}, "wall_start": 1798554905.580223, "wall_end": 1798554945.972634, "alone": {"18": "timeout", "20": "timeout", "36": "timeout"}}
+{"id": "3638", "run": "qwen4-lcb-hard-r1", "tests": 43, "fails": {}, "wall_start": 1798554916.0864289, "wall_end": 1798554917.4677079}

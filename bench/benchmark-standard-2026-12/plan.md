@@ -170,13 +170,15 @@ A diferença fica em 22 pontos (95%: 12 a 32), e 11% dos itens mudam entre as ro
 
 ### Segunda decisão, com o avaliador corrigido
 
-**Esta decisão é posterior aos resultados.** As regras, os limites e as respostas são os mesmos. Só o avaliador mudou (commit `8287b937`).
+**Esta decisão é posterior aos resultados.** As regras, os limites e as respostas são os mesmos. Mudaram o avaliador (commit `8287b937`) e a leitura dos itens. Ela foi escrita duas vezes em 29/12: a segunda vez veio depois da busca de testes suspeitos, que o usuário aprovou.
 
-- **Avaliador:** 7 problemas têm uma regra tirada do enunciado (`LCB_RULES`), e 6 testes que violam o enunciado são pulados (`LCB_INVALID_TESTS`). As regras saíram do `scripts/check_items.py`, que agora usa as do `bench2.py`.
+- **Avaliador:** 7 problemas têm uma regra tirada do enunciado (`LCB_RULES`), e os testes que violam o enunciado são pulados (`LCB_INVALID_TESTS`): 6 na primeira vez, 30 depois da busca. As regras saíram do `scripts/check_items.py`, que agora usa as do `bench2.py`.
 - **Reavaliação:** o [`lcb_regrade.py`](../../tools/local-llm-bench-m4-32gb/scripts/lcb_regrade.py) avaliou de novo as 300 respostas. 25 resultados mudaram, todos de errado para certo e todos nos 9 itens inválidos. Os registros originais não mudaram.
-- **Notas:** 88 e 91 de 100 para o Flash-Next Swift 1.5 e 66 de 100 para o Qwen4-35B-A3B base Q8.
+- **Busca de testes suspeitos:** [`scripts/suspect_tests.py`](scripts/suspect_tests.py) roda cada resposta em todos os testes, e [`scripts/check_constraints.py`](scripts/check_constraints.py) checa as entradas contra o enunciado. Um teste só é inválido com prova. A busca não mudou nenhum dos 300 resultados.
+- **Item inválido:** o `abc355_e` é interativo e sai da lista dos dois braços.
+- **Notas:** 87 e 91 de 99 para o Flash-Next Swift 1.5 e 66 de 99 para o Qwen4-35B-A3B base Q8.
 - **Veredito:** [`results/regraded/decision.md`](results/regraded/decision.md) diz **padrão**. As cinco regras passam.
-- **Perto dos limites:** a média das duas rodadas do driver é 89,5%, com teto de 90%. A regra lê só a rodada 1. A rodada 2 levou 7,88 h, com limite de 8 h.
+- **Perto dos limites:** a média das duas rodadas do driver é 89,9%, com teto de 90%. A regra lê só a rodada 1. A rodada 2 levou 7,88 h, com limite de 8 h.
 - **Leitura:** os 4 itens que nenhuma rodada acerta foram lidos de novo e ficam na lista. Uma busca direta confirmou os testes pequenos dos quatro.
 - **Primeira decisão:** `results/decision.md`, `results/decision.json` e `results/invalid-items.json` ficam como estavam.
 
