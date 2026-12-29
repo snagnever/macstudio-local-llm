@@ -24,6 +24,10 @@ Required in every manifest: `id`, `title`, `status`, `track`, `topics`, `created
 - `plain_question` (at most 140 characters) and `about` (at most 300) are the title and the first text of the live page, for a person who got a
   link and does not know the project. Optional, but give both to a campaign that runs on the rig. Use plain words: no slot, no arm, no
   pack name. Keep each one on one line. `question` stays the exact question of the campaign.
+- `plain_result` is the result of a finished campaign on the live page. Write it when you close a campaign that has recordings. It has `answer`
+  (at most 240 characters, plain words), `conditions` (the models, the thinking effort and the engine) and `tests`. Each test has `name`, `what`, `sides`
+  (a number for each name), `of` for right answers or `unit` for a measure, and `reads`: `likely real`, `within noise`, `not enough data` or
+  `not measured`. Take the numbers and the words from `results/summary.md`. Example: `bench/splash192-quality-2026-12/campaign.yaml`.
 - Dates use `YYYY-MM-DD`: `created`, `started`, `finished`.
 - `status` is one of `proposed`, `approved`, `running`, `blocked`, `done`, `abandoned`,
   `superseded`, `unknown`, `standing`. `idea` is valid only in `bench/backlog.yaml`.

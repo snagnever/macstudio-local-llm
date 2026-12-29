@@ -21,11 +21,12 @@ from typing import Callable, Optional
 from catalog import CLOSED, WAITS, Catalog
 
 try:
-    import state  # install.sh puts it and queue_file.py beside this file
+    import state  # install.sh puts it, queue_file.py and stats.py beside this file
 except ImportError:
     sys.path.append(str(Path(__file__).resolve().parents[2] / "bench"))
     import state
 from queue_file import BadQueue, Queue, read_queue  # noqa: E402
+from stats import mcnemar, word  # noqa: E402
 
 LANES = 4
 LANE_MIN, LANE_ANSWER = 2000, 200  # tokens of the prompt, or of the answer. A smaller request is only counted
@@ -540,10 +541,13 @@ def campaign_of(document: dict, live: bool, folder: Path) -> dict:
     def step(s: dict) -> dict:
         parts = [number(field(p, "done")) or 0 for p in (s.get("parts") or {}).values()]
         return {**{k: s.get(k) for k in ("id", "phase", "status", "stage", "started", "ended", "parts_total")},
-                "title": s.get("title") or s["id"], "parts_done": sum(parts), "answers": answers_of(folder, s)}
+                "title": s.get("title") or s["id"], "model_id": model_of(s.get("model_id")), "parts_done": sum(parts), "answers": answers_of(folder, s)}
 
     phases, steps = planned(document, folder) if open_now(folder, live) else ([], [])
     return {**{k: v for k, v in entry(document, live, folder).items() if k != "updated"}, "current": document.get("current"),
+            "result": catalog.result(document.get("campaign")), "comparisons": comparisons(folder, document),
+            "technical": catalog.stack(document.get("campaign"), list(dict.fromkeys(
+                model_of(s["model_id"]) for s in document["steps"] if s.get("model_id")))),
             "phases": [{"id": p.get("id"), "title": p.get("title") or p.get("id")} for p in document["phases"]] + phases,
             "steps": [step(s) for s in document["steps"]] + steps}
 
@@ -586,7 +590,7 @@ def short(row: dict) -> dict:
     return {"question": row["question"], "name": name, "detail": detail}
 
 
-_answers: dict[tuple, tuple] = {}  # step -> (the state of its file, the count)
+_answers: dict[tuple, tuple] = {}  # step -> (the state of its file, the count, the grades, the thinking effort)
 
 
 def answers_of(folder: Path, step: dict) -> Optional[dict]:
@@ -595,11 +599,16 @@ def answers_of(folder: Path, step: dict) -> Optional[dict]:
     `of` is the number of questions, or None. None when the step has no record.
 
     The files of a step that ended do not change, so they are read once. The file of the step that runs is read when it changed."""
+    return graded(folder, step)[0]
+
+
+def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str]]:
+    """(the count of answers_of, {(test, question): right} of a quality test, the thinking effort that its records state)."""
     if not number(step.get("started")):
-        return None
+        return None, {}, None
     key = (folder, step["id"], step["started"], step.get("ended"))
     if key in _answers and step.get("ended"):
-        return _answers[key][1]
+        return _answers[key][1:]
     paths = files_of(folder, step)
     path = paths.get("answers") or paths.get("records")
     try:
@@ -609,9 +618,69 @@ def answers_of(folder: Path, step: dict) -> Optional[dict]:
     mark = info and (path, info.st_ino, info.st_size, info.st_mtime_ns)
     if key not in _answers or _answers[key][0] != mark:
         rows = Tail(path).read()[1] if mark else []
-        found = [record_of(row) for row in rows if "answers" in paths or (number(row.get("wall_end")) or math.inf) >= step["started"] - 1]
-        _answers[key] = (mark, count_of([r for r in found if r], len(questions_of(paths.get("questions")))))
-    return _answers[key][1]
+        rows = [row for row in rows if "answers" in paths or (number(row.get("wall_end")) or math.inf) >= step["started"] - 1]
+        found, efforts = [r for r in map(record_of, rows) if r], {name_of(row.get("reasoning_effort")) for row in rows} - {None}
+        _answers[key] = (mark, count_of(found, len(questions_of(paths.get("questions")))), grades_of(found),
+                         " and ".join(sorted(efforts)) or None)
+    return _answers[key][1:]
+
+
+def grades_of(records: list[dict]) -> dict:
+    """{(test, question): right}. A question with no answer is not right. A question with no grade is left out."""
+    grades = {}
+    for r in records:
+        if r["kind"] in ("question", "case") and (r["failed"] or r.get("empty") or r["correct"] is not None):
+            grades[r["test"], r["question" if r["kind"] == "question" else "case"]] = bool(r["correct"]) and not r["failed"]
+    return grades
+
+
+def comparisons(folder: Path, document: dict) -> list[dict]:
+    """The models of the campaign that did the same questions, two at a time: the first model of a test against each other one.
+
+    A round is one step of each side, in the order of the queue, and it counts only the questions that both answered. The two
+    sides of a round are paired, so its p is of the exact McNemar test. `more` has the rounds that only one side did."""
+    tests: dict[str, list[tuple[dict, dict]]] = {}
+    for step in document["steps"]:
+        grades = graded(folder, step)[1]
+        for name in dict.fromkeys(test for test, _ in grades):
+            tests.setdefault(name, []).append((step, {q: right for q, right in grades.items() if q[0] == name}))
+    out = []
+    for name, ran in tests.items():
+        groups: list[list[tuple[dict, dict]]] = []  # one list for each set of questions
+        for step, grades in sorted(ran, key=lambda one: -len(one[1])):
+            # A step that runs has a part of the questions. A short trial has a part too, but it ended: it is not a round.
+            group = next((g for g in groups if grades.keys() <= g[0][1].keys()), None)
+            if group is None:
+                groups.append([(step, grades)])
+            elif len(grades) == len(group[0][1]) or step["id"] == document.get("current"):
+                group.append((step, grades))
+        order = [s["id"] for s in document["steps"]]
+        for group in groups:
+            sides: dict[str, list[tuple[dict, dict]]] = {}
+            for step, grades in sorted(group, key=lambda one: order.index(one[0]["id"])):
+                sides.setdefault(model_of(step.get("model_id")) or step["id"], []).append((step, grades))
+            (base, ours), *others = sides.items()
+            for other, theirs in others:
+                one = compared(name, (base, ours), (other, theirs), len(group[0][1]))
+                for side, ran_here in zip(one["sides"], (ours, theirs)):
+                    side["effort"] = next((e for e in (graded(folder, step)[2] for step, _ in ran_here) if e), None)
+                out.append(one)
+    return out
+
+
+def compared(test: str, base: tuple, other: tuple, of: int) -> dict:
+    rounds, sides = [], [{"model": model, "step": ran[0][0]["id"], "right": 0} for model, ran in (base, other)]
+    for (_, a), (_, b) in zip(base[1], other[1]):
+        both = a.keys() & b.keys()
+        lost, won = sum(a[q] and not b[q] for q in both), sum(b[q] and not a[q] for q in both)
+        p = mcnemar(lost, won)
+        right = [sum(side[q] for q in both) for side in (a, b)]
+        for side, n in zip(sides, right):
+            side["right"] += n
+        rounds.append({"right": right, "only": [lost, won], "of": len(both), "p": p, "reads": word(p=p, differing=lost + won)})
+    more = [{"side": at, "step": step["id"], "right": sum(grades.values()), "done": len(grades)}
+            for at, (_, ran) in enumerate((base, other)) for step, grades in ran[len(rounds):]]
+    return {"test": test, "of": of, "sides": sides, "rounds": rounds, "more": more}
 
 
 def count_of(records: list[dict], questions: int) -> Optional[dict]:

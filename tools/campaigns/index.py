@@ -77,6 +77,7 @@ def _campaign_entry(c: dict) -> dict:
         "tokens_in": c.get("tokens_in"),
         "plain_question": c.get("plain_question"),
         "about": c.get("about"),
+        "plain_result": c.get("plain_result"),
         "question": c.get("question"),
         "verdict": c.get("verdict"),
         "waiting_for": list(c.get("waiting_for") or []),
