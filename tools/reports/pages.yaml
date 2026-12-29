@@ -219,13 +219,14 @@ pages:
      title: "Local models on LM Studio and MLX, July 2026",
      summary: "Accuracy, LiveCodeBench, tool calls, speed and elapsed time, with filters by model, size, architecture and quant."}
 
+# shot         the screenshot of a demo in the index, a file that git tracks below bench/.
 demos:
-  - {href: demos/build-off/opencode-qwen38/, title: "Build-Off: opencode with Qwen3.8", summary: "The 3D game that opencode built with local Qwen3.8-Flash-Next base."}
-  - {href: demos/build-off/opencode-qwen38-superpowers/, title: "Build-Off: opencode with Qwen3.8 and superpowers", summary: "The same stack with the superpowers skills."}
-  - {href: demos/build-off/claude-qwen38/, title: "Build-Off: Claude Code with Qwen3.8", summary: "The 3D game that Claude Code built with local Qwen3.8-Flash-Next base."}
-  - {href: demos/build-off/claude-opus5/, title: "Build-Off: Claude Code with Opus 5", summary: "The 3D game that Claude Code built with hosted Claude Opus 5."}
-  - {href: demos/build-off/codex-astra/, title: "Build-Off: Codex with gpt-6-astra", summary: "The 3D game that Codex built with hosted gpt-6-astra and other models."}
-  - {href: demos/layout/design-skill/, title: "Layout: design-skill", summary: "Five landing pages built with the design skill, with a switcher between them."}
-  - {href: demos/layout/taste-skill/, title: "Layout: taste-skill", summary: "Five landing pages built with the taste skill."}
-  - {href: demos/layout/taste2/, title: "Layout: taste2", summary: "Five landing pages built with the second version of the taste skill."}
-  - {href: demos/layout/vanilla/, title: "Layout: no skill", summary: "Five landing pages of the baseline run."}
+  - {href: demos/build-off/opencode-qwen38/, shot: bench/agent-build-off/results/shots/opencode-qwen38.webp, title: "Build-Off: opencode with Qwen3.8", summary: "The 3D game that opencode built with local Qwen3.8-Flash-Next base."}
+  - {href: demos/build-off/opencode-qwen38-superpowers/, shot: bench/agent-build-off/results/shots/opencode-qwen38-superpowers.webp, title: "Build-Off: opencode with Qwen3.8 and superpowers", summary: "The same stack with the superpowers skills."}
+  - {href: demos/build-off/claude-qwen38/, shot: bench/agent-build-off/results/shots/claude-qwen38.webp, title: "Build-Off: Claude Code with Qwen3.8", summary: "The 3D game that Claude Code built with local Qwen3.8-Flash-Next base."}
+  - {href: demos/build-off/claude-opus5/, shot: bench/agent-build-off/results/shots/claude-opus5.webp, title: "Build-Off: Claude Code with Opus 5", summary: "The 3D game that Claude Code built with hosted Claude Opus 5."}
+  - {href: demos/build-off/codex-astra/, shot: bench/agent-build-off/results/shots/codex-astra.webp, title: "Build-Off: Codex with gpt-6-astra", summary: "The 3D game that Codex built with hosted gpt-6-astra and other models."}
+  - {href: demos/layout/design-skill/, shot: bench/layout-skill-bench/results/shots/design-skill-1.webp, title: "Layout: design-skill", summary: "Five landing pages built with the design skill, with a switcher between them."}
+  - {href: demos/layout/taste-skill/, shot: bench/layout-skill-bench/results/shots/taste-skill-1.webp, title: "Layout: taste-skill", summary: "Five landing pages built with the taste skill."}
+  - {href: demos/layout/taste2/, shot: bench/layout-skill-bench/results/shots/taste2-1.webp, title: "Layout: taste2", summary: "Five landing pages built with the second version of the taste skill."}
+  - {href: demos/layout/vanilla/, shot: bench/layout-skill-bench/results/shots/vanilla-1.webp, title: "Layout: no skill", summary: "Five landing pages of the baseline run."}
