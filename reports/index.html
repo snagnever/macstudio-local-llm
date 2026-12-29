@@ -103,6 +103,8 @@ main .num td:not(:first-child),main .num th:not(:first-child){text-align:right;f
 main td small,main th small{display:block;color:var(--ink-2);font-size:13px;font-weight:400;margin-top:2px}
 main .key{background:var(--surface-2)}
 .scroll{overflow-x:auto}
+.scroll+p,.scroll+.scroll,.panel+p,.two+p,.two+.scroll{margin-top:16px}
+table.wide{min-width:620px}
 main details{margin-top:12px;font-size:14px}
 main summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
 .panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
@@ -116,10 +118,22 @@ main summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
 .mark.open{color:var(--warn);background:var(--warn-bg)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}
 .legend span{display:inline-flex;align-items:center;gap:7px}
-i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
+.legend i,i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
 .s1{--c:var(--s1)}
 .s2{--c:var(--s2)}
 .s3{--c:var(--s3)}
+.sb,div.bar{display:grid;grid-template-columns:var(--lab,8.5em) minmax(0,1fr) var(--val,10em);gap:12px;align-items:center;padding:8px 0;font-size:15px}
+.sb{border-top:1px solid var(--grid)}
+.sb:first-child{border-top:0}
+div.bar{--lab:11em;--val:6.5em;padding:5px 0}
+.sb .tr,.bar .tr{display:flex;gap:2px;height:20px;border-left:1px solid var(--base)}
+.sb .tr i,.bar .tr i{display:block;height:100%;min-width:1px;background:var(--c)}
+.sb .tr i:last-child,.bar .tr i:last-child{border-radius:0 4px 4px 0}
+.sb .tr i:hover,.bar:hover .tr i{filter:brightness(1.12)}
+.sb b,.bar b{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+.sb small{display:block;color:var(--ink-2);font-size:13px}
+.grp{font-weight:600;font-size:14px;color:var(--ink-2);margin:12px 0 2px}
+.grp:first-child{margin-top:0}
 main svg{display:block;width:100%;height:auto;overflow:visible}
 main svg text{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink-2)}
 main svg text.v{fill:var(--ink);font-weight:600}
@@ -138,6 +152,9 @@ main table{font-size:14px}
 main th,main td{padding:8px 6px}
 .panel{padding:14px 12px}
 .mark{white-space:normal}
+.sb,div.bar{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+.sb .tr,.bar .tr{grid-column:1/-1;grid-row:2}
+.sb .v,.bar b{text-align:right}
 }
 .index{max-width:980px;padding-top:44px;padding-bottom:64px}
 .index h1{font:700 clamp(32px,5vw,50px)/1.08 var(--title);letter-spacing:-.025em;margin:0 0 12px;text-wrap:balance}

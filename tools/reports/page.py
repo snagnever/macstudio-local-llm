@@ -105,6 +105,11 @@ def esc(text: str) -> str:
     return html.escape(text, quote=True)
 
 
+def unbroken(title: str) -> str:
+    """A title as HTML, in which a name such as Qwen4-35B-A3B stays on one line."""
+    return re.sub(r"\S*\w-\w\S*", r'<span class="nb">\g<0></span>', esc(title))
+
+
 def js(name: str) -> str:
     """A script of this folder without its first comment, to write inside a page."""
     text = re.sub(r"^//.*\n", "", (HERE / name).read_text(encoding="utf-8"))
@@ -220,7 +225,7 @@ def full_top(p: dict, parts: list[tuple[str, str]]) -> str:
                     f'<nav id="pg-contents" aria-label="On this page">{links}</nav></div>')
     return (site_bar(THEME_BUTTON)
             + f'\n<div class="pg-cover" aria-hidden="true">{covers.svg(p["category"], p["composition"], p["seed"], "inline")}</div>'
-            + f'\n<div class="pg-wrap pg-head"><div class="pg-plate"><h1>{esc(p["headline"])}</h1>'
+            + f'\n<div class="pg-wrap pg-head"><div class="pg-plate"><h1>{unbroken(p["headline"])}</h1>'
             + f'<p class="pg-meta">{long_date(p["date"])}, {CATEGORIES[p["category"]]}</p></div></div>'
             + f'\n<div class="pg-wrap pg-body{" has-toc" if contents else ""}">{contents}')
 
@@ -307,10 +312,9 @@ def index_html(data: dict) -> str:
 def card_html(name: str, data: dict) -> str:
     """The page that Chrome photographs for the social image."""
     p = entry_of(name, data)
-    title = re.sub(r"\S*\w-\w\S*", r"<span>\g<0></span>", esc(p["title"]))
     return (f'<!doctype html><html lang="en"><meta charset="utf-8"><title>{esc(p["title"])}</title><style>{css("page-card.css")}</style>'
             f'<body>{covers.svg(p["category"], p["composition"], p["seed"], "light")}<div class="plate"><div class="site">{LOGO}'
-            f'Mac Studio Local LLM</div><h1>{title}</h1></div></body></html>\n')
+            f'Mac Studio Local LLM</div><h1>{unbroken(p["title"])}</h1></div></body></html>\n')
 
 
 def card_key(name: str, data: dict) -> str:
