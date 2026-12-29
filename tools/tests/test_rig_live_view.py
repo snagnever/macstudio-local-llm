@@ -574,7 +574,7 @@ def test_the_text_comes_while_the_model_writes(campaign):
     live = change["step"]["fields"]["live"]
     assert kind == "update" and live["question"] == 1 and time.time() - live["started"] < 5
     assert {k: v for k, v in live.items() if k not in ("question", "started")} == {
-        "read": None, "thinking": "", "answer": "", "chars": [0, 0], "answer_at": None, "ended": None}
+        "read": None, "thinking": "", "answer": "", "chars": [0, 0], "answer_at": None, "ended": None, "tokens": []}
     write(campaign, 1, ("read", [100, 200, 64]), ("think", "Let me "), ("think", "see."))
     assert view.poll()[1]["step"] == {"fields": {}, "add": {}, "requests": [],
                                       "text": {"read": [100, 200, 64], "thinking": "Let me see.", "chars": [11, 0]}}
@@ -607,6 +607,83 @@ def test_the_characters_are_counted_as_the_browser_counts_them(campaign):
     campaign.step(files=TEXTS, started=time.time() - 60)
     write(campaign, 1, ("start", None), ("think", "a\U0001f600"), ("answer", "\ud800"))
     assert reader.View().snapshot()["step"]["live"]["chars"] == [3, 1]
+
+
+def say(campaign, t, kind, value=None, question=1):
+    with (campaign.dir / TEXTS["text"]).open("a") as f:
+        f.write(json.dumps({"t": t, "question": question, "kind": kind, "value": value}) + "\n")
+
+
+def wrote(t, *requests):
+    """A sample of the engine. A request is (id, tokens that it wrote, start)."""
+    return {"t": t, "status": {"active_requests": [{"id": i, "phase": "decode", "prompt_tokens": 100, "prompt_processed": 100, "generated_tokens": n,
+                                                    "age_ms": None if start is None else 1000 * (t - start)} for i, n, start in requests]}}
+
+
+@pytest.fixture
+def speaking(campaign):
+    """Question 1 started 30 s ago, and wrote 100 characters each second."""
+    start = time.time() - 30
+    campaign.step(files=TEXTS, started=start - 5)
+    say(campaign, start, "start")
+    for second in range(1, 11):
+        say(campaign, start + second, "think", "x" * 100)
+    return start
+
+
+def tokens():
+    return reader.View().snapshot()["step"]["live"]["tokens"]
+
+
+def test_each_sample_tells_the_tokens_of_the_text_at_its_time(campaign, speaking):
+    campaign.add("engine_status", wrote(speaking + 5.5, (7, 130, speaking)), wrote(speaking + 9, (7, 240, speaking)))  # small: the list of requests has it later
+    assert tokens() == [[500, 130], [900, 240]]
+
+
+def test_a_sample_that_comes_after_its_text_is_an_update(campaign, speaking):
+    view = reader.View()
+    campaign.add("engine_status", wrote(speaking + 5, (7, 130, None)))
+    assert view.poll()[1]["step"]["text"] == {"tokens": [[500, 130]]}
+    campaign.add("engine_status", wrote(speaking + 10, (7, 260, None)))
+    assert view.poll()[1]["step"]["text"] == {"tokens": [[500, 130], [1000, 260]]}
+
+
+@pytest.mark.parametrize("seconds, requests", [
+    (-1, [(7, 50, -4)]),             # before the question
+    (5, [(7, 50, -4)]),              # the request of the question before
+    (5, [(7, 50, 0), (8, 60, 0)]),   # nobody knows which one has the text
+    (5, [(7, 0, 0)]), (5, []),       # it did not write yet
+    (.5, [(7, 20, 0)]),              # the text did not come yet
+])
+def test_a_sample_that_is_not_of_the_text_tells_nothing(campaign, speaking, seconds, requests):
+    campaign.add("engine_status", wrote(speaking + seconds, *((i, n, speaking + start) for i, n, start in requests)))
+    assert tokens() == []
+
+
+def test_a_sample_after_the_end_of_the_text_tells_nothing(campaign, speaking):
+    say(campaign, speaking + 11, "end", True)
+    campaign.add("engine_status", wrote(speaking + 12, (9, 5, None)))
+    assert tokens() == []
+
+
+def test_the_record_has_the_exact_tokens_of_the_text(campaign, speaking):
+    record = {"question_num": 1, "benchmark": "lcb", "prompt_tokens": 100}
+    campaign.add("engine_status", wrote(speaking + 5, (7, 130, None)), wrote(speaking + 10, (7, 260, None)))
+    campaign.add("records", {**record, "completion_tokens": 9, "wall_end": speaking - 1})  # an earlier try
+    assert tokens() == [[500, 130], [1000, 260]]
+    say(campaign, speaking + 11, "end", True)
+    view = reader.View()
+    campaign.add("records", {**record, "completion_tokens": 266, "wall_end": speaking + 12})
+    assert view.poll()[1]["step"]["text"] == {"tokens": [[500, 130], [1000, 266]]}
+    assert view.poll() is None
+
+
+def test_the_next_question_has_its_own_tokens(campaign, speaking):
+    campaign.add("engine_status", wrote(speaking + 5, (7, 130, None)))
+    say(campaign, speaking + 20, "start", question=2)
+    say(campaign, speaking + 21, "think", "x" * 40, question=2)
+    campaign.add("engine_status", wrote(speaking + 22, (8, 10, speaking + 20)))
+    assert tokens() == [[40, 10]]
 
 
 def test_a_step_that_ended_and_a_replay_have_no_live_text(campaign):

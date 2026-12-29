@@ -65,7 +65,7 @@ const listed = (root = $('questions')) => root.children.map(row => row.children[
 const LONG = 'word '.repeat(4000);
 function speaking(fields = {}) {
   const test = quality();
-  test.step.live = {question: 4, started: wall, read: null, thinking: '', answer: '', chars: [0, 0], answer_at: null, ended: null, ...fields};
+  test.step.live = {question: 4, started: wall, read: null, thinking: '', answer: '', chars: [0, 0], answer_at: null, ended: null, tokens: [], ...fields};
   return test;
 }
 const more = text => sources.at(-1).send('update', {step: {fields: {}, add: {}, requests: [], text}});
@@ -283,7 +283,7 @@ const SCENARIOS = {
       points: [[last - 40, 0, 0], [last - 39, 200, 0], [last - 20, 200, 60], [last, 200, 100]]};
     test.step.requests = [{...request, lane: 0}];
     test.step.questions = [{question: 4, name: 'Defect', detail: ''}];
-    Object.assign(test.step.live, {started: last - 41, answer_at: last - 20, read: [200, 200, 0]});
+    Object.assign(test.step.live, {started: last - 41, answer_at: last - 20, read: [200, 200, 0], tokens: [[20000, 60], [20001, 100]], ended: null});
     sources[0].send('snapshot', {...test, now: last + 60}); await run(1); answerAsked(); await run(1);
     const now = drawing();
     $('talk-hold').onclick(); await run(.5); const held = drawing(); $('talk-hold').onclick(); await run(.5);
@@ -296,8 +296,8 @@ const SCENARIOS = {
     sources[0].send('snapshot', {...test, now: last + 60}); await run(3);
     const marks = () => $('lanes').children.map(n => n.children[2]).map(m => m.hidden ? null : [m.textContent, m.children[0].style.width]);
     const seen = marks(), out = [0, 1].map(i => lane(i)[3]);
-    Object.assign(store.data.step, {live: speaking({thinking: 'one', chars: [3, 0]}).step.live}); store.data.step.live.started = last - 41; store.data.step.requests.shift();
-    store.revision++; await run(1);
+    Object.assign(store.data.step, {live: speaking({thinking: 'one', chars: [3, 0], tokens: [[3, 2700]]}).step.live}); store.data.step.live.started = last - 41; store.data.step.requests.shift();
+    store.revision++; await run(1); answerAsked(); await run(3);
     const talks = [marks()[0], scale()];
     store.data.step.records.splice(2); store.revision++; draw(true);
     return shown({seen, out, talks, few: scale()});
@@ -410,6 +410,28 @@ const SCENARIOS = {
     store.data.step.requests = [{id: 999, lane: 0, prompt: 640, cached: 128, start: last + 60, end: null, phases: [[last + 60, 'read']], points: [[last + 60, 0, 0], [last + 65, 640, 40]]}];
     store.data.step.live.started = last + 60; store.revision++; await run(1); out.listed = drawing();
     return shown(out);
+  },
+  /* The engine told its first tokens a long time before the time of the drawing, and it has no newer sample. */
+  async the_dots_go_with_the_text() {
+    const test = speaking({read: [200, 200, 0]}), last = Math.max(...test.step.speed.map(p => p[0])), out = {};
+    const look = () => { const {open, full} = drawing(); return {open, full, stages: stages().slice(1).map(([kind, , count]) => [kind, count])}; };
+    test.step.requests = []; test.step.live.started = last - 3;
+    for (const r of test.step.records) if (r.kind === 'question') r.output = 900;  // one dot is 2 tokens
+    sources[0].send('snapshot', {...test, now: last + 1}); await run(.5); answerAsked(); await run(1); out.reads = look();
+    more({thinking: 'x'.repeat(400), chars: [400, 0]}); await run(3); out.first = look();        // no sample yet: .27 tokens for each character
+    more({tokens: [[400, 200]]}); await run(1); out.sample = look();                             // the sample says .5
+    more({thinking: 'x'.repeat(200), chars: [600, 0]}); await run(3); out.after = look();        // 200 + 200 * .5
+    more({tokens: [[400, 200], [600, 280]]}); await run(1); out.fewer = look();                  // the estimate was too high: no dot goes out
+    more({answer: 'y'.repeat(150), answer_at: last, chars: [600, 150]}); await run(3); out.answer = look();  // 280 + 150 * 280 / 600
+    more({ended: true}); await run(1); out.ended = [$('talk-state').textContent, look()];
+    more({tokens: [[400, 200], [600, 280], [750, 340]]}); await run(1); out.exact = look();      // the record of the question
+    return shown(out);
+  },
+  async the_dots_of_a_page_that_comes_late() {  // it has only the end of the text, and the samples of all of it
+    const test = speaking({read: [200, 200, 0], thinking: LONG, chars: [40000, 0], tokens: [[20000, 5000], [40000, 11000]]});
+    test.step.requests = [];
+    sources[0].send('snapshot', test); await run(1); answerAsked(); await run(1);
+    return shown({stages: stages()});
   },
   async expand_and_pause() {
     sources[0].send('snapshot', speaking({thinking: 'one', chars: [3, 0]})); await run(.5); answerAsked(); await run(2);

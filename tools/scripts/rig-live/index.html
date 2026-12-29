@@ -990,12 +990,27 @@ function requestOf(live) {
   const [done, prompt, cached] = live.read;
   return {prompt, cached, start: live.started, end: null, phases: [[live.started, 'read']], points: [[live.started, done, 0]]};
 }
-/* Its tokens of thinking and of the answer: null while the list does not have it. */
+/* The tokens of the text on the screen: of the thinking and of the answer. null when the engine does not tell its tokens.
+   live.tokens has the characters and the tokens at each sample of the engine, so the count is right there. The text after the last sample
+   is an estimate, with the tokens for each character of this question. The number never goes down, until the exact one comes at the end. */
+const TOKENS = .27;  // for each character, before the first sample. The questions of LiveCodeBench had .21 to .39
+const counted = {key: null, all: 0};
 function tokensOf(live) {
-  const request = requestOf(live);
-  if (request?.id == null) return null;
-  const all = at(request, clock.t)[2], thought = thinkingOf(request, clock.t);
-  return [Math.min(all, thought), Math.max(0, all - thought)];
+  const {step} = store.data, key = `${step.id}/${live.started}`;
+  if (!step.engine || !talk.now) return null;
+  const points = [[0, 0], ...live.tokens], [size, tokens] = points.at(-1), [thought, wrote] = talk.now.chars;
+  const until = n => {
+    const i = points.findIndex(p => p[0] >= n);
+    if (i < 0) return tokens + (n - size) * (size ? tokens / size : TOKENS);
+    if (!i) return 0;
+    const [a, b] = [points[i - 1], points[i]];
+    return a[1] + (b[1] - a[1]) * (n - a[0]) / (b[0] - a[0]);
+  };
+  const exact = live.ended != null && size === live.chars[0] + live.chars[1], all = until(thought + wrote);
+  if (counted.key !== key) Object.assign(counted, {key, all: 0});
+  counted.all = exact ? all : Math.max(counted.all, all);
+  const thinking = wrote ? Math.min(counted.all, until(thought)) : counted.all;
+  return {parts: [thinking, counted.all - thinking], all: counted.all, exact};
 }
 const nameOfQuestion = number => { const name = store.data.step.questions.find(q => q.question === number)?.name; return name ? `${number}. ${name}` : `Question ${number}`; };
 
@@ -1046,11 +1061,12 @@ function thinkingOf(r, t) {
   const until = thoughts.get(key);
   return until == null ? 0 : until === Infinity ? Infinity : at(r, Math.min(t, until))[2];
 }
-/* The tokens of the prompt that the model read. The text comes some seconds before the samples of the engine, so the squares of the question
-   on the screen go with its text, like the number of the stage. The dots wait for the samples: the page does not guess them. */
+/* The tokens of the prompt that the model read. The text comes some seconds before the samples of the engine, so the squares and the dots of
+   the question on the screen go with its text, like the numbers of the stages. The other requests go with the samples. */
+const DOES = {read: 'read', think: 'write', write: 'write', done: 'done', failed: 'done'};  // the state of the live text, as the one of a request
 const readOf = (r, t, alone) => Math.max(at(r, t)[1], alone ? (talk.now?.read ?? 0) * r.prompt : 0);
 function drawLane(L, r, t, most, last) {
-  const done = r ? readOf(r, t, most.alone) : 0, written = r ? at(r, t)[2] : 0, phase = !r ? 'free' : most.alone && talk.now?.read < 1 ? 'read' : phaseAt(r, t), cached = Math.min(r?.cached ?? 0, done);
+  const done = r ? readOf(r, t, most.alone) : 0, written = most.tokens?.all ?? (r ? at(r, t)[2] : 0), phase = !r ? 'free' : most.alone && talk.now ? DOES[talk.now.at] : phaseAt(r, t), cached = Math.min(r?.cached ?? 0, done);
   const w = L.c.clientWidth, dpr = devicePixelRatio || 1, wide = w > 700, cols = wide ? 64 : 32, gap = wide ? 3 : 2;
   const cw = (w - gap * (cols - 1)) / cols, ch = Math.min(cw, 14), cells = Math.ceil(most.prompt / most.square), n = r ? Math.ceil(r.prompt / most.square) : cells;
   const gridH = Math.ceil(cells / cols) * (ch + gap), {rows, columns, median} = most, top = gridH + 8, h = top + rows * DOT + 3;
@@ -1071,7 +1087,7 @@ function drawLane(L, r, t, most, last) {
       g.globalAlpha = .35 + .35 * Math.sin(performance.now() / 160); g.strokeStyle = css.read; g.lineWidth = 2; g.strokeRect(x - 1, y - 1, cw + 2, ch + 2); g.globalAlpha = 1;
     }
   }
-  const thinks = r ? thinkingOf(r, t) : 0;
+  const listed = r ? thinkingOf(r, t) : 0, thinks = most.tokens?.parts[0] ?? listed;  // it also keeps the time of the answer, for after the live text
   g.globalAlpha = .5; g.fillStyle = css.empty; g.fillRect(0, top, columns * DOT, rows * DOT); g.globalAlpha = 1;
   // The front of the answer is thick and hot, and each dot grows when it comes.
   const size = strip.unit, front = motion.front(L, name, written, phase === 'write');
@@ -1105,8 +1121,8 @@ function drawLanes(t, lanes) {
   most.square = SQUARES.find(n => most.prompt <= 64 * n) ?? 1024;
   for (let i = 0; i < Math.max(count, laneNodes.length); i++) laneNode(i).node.hidden = i >= count;
   const w = count ? laneNodes[0].c.clientWidth : 0, median = medianAt(t);
-  Object.assign(most, {median, alone: talks, rows: 4, columns: Math.max(1, Math.floor(w / DOT))});  // alone: the drawing has no title of its own
-  const longest = Math.max(200, median?.tokens ?? 0, ...(clock.replay ? requests.map(r => r.points.at(-1)[2]) : lanes.filter(Boolean).map(r => at(r, t)[2])));
+  Object.assign(most, {median, alone: talks, tokens: talks && live ? tokensOf(live) : null, rows: 4, columns: Math.max(1, Math.floor(w / DOT))});  // alone: the drawing has no title of its own
+  const longest = Math.max(200, median?.tokens ?? 0, ...(clock.replay ? requests.map(r => r.points.at(-1)[2]) : lanes.filter(Boolean).map(r => most.tokens?.all ?? at(r, t)[2])));
   most.dot = (clock.replay ? DOTS : LIVE_DOTS).find(n => longest <= most.rows * most.columns * n) ?? 10000;
   moveStrip(most.dot);
   const tokens = `${fmt(most.dot)} token${most.dot > 1 ? 's' : ''}`;
