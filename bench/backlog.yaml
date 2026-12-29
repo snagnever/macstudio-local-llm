@@ -132,4 +132,4 @@ ideas:
   references:
   - bench/flashnext-weights-2026-11/results/etapaW1-fila.md
   - bench/battery-regrade-2026-12/results/regrade-summary.md
-  notes: 'No model runs: the answers of arms k1f (base) and k2f (Swift 1.5) are in bench/flashnext-weights-2026-11/results/w1/t1/. battery-regrade-2026-12 did not cover the batteries before December. The slot o of reports/official-drivers.html shows these two arms with the old graders; the regrade lets the page compare the base with the slots of today. The LiveCodeBench loader is in the closed campaign lcb-regrade-2026-10, so promote it to tools/ first.'
+  notes: 'No model runs: the answers of arms k1f (base) and k2f (Swift 1.5) are in bench/flashnext-weights-2026-11/results/w1/t1/. battery-regrade-2026-12 did not cover the batteries before December. The slot o of reports/official-drivers.html shows these two arms with the old graders; the regrade lets the page compare the base with the slots of today. For LiveCodeBench, use tools/local-llm-bench-m4-32gb/scripts/lcb_regrade.py.'

@@ -129,6 +129,9 @@ A fila 2 rodou de 27/12 às 22:02 a 28/12 às 06:24. As três linhas saíram com
 
 ### Resultado das duas rodadas (filas 1 a 4)
 
+> **Atualização de 29/12:** o avaliador foi corrigido, e o `lcb-hard` virou padrão numa segunda decisão. Ver
+> [Segunda decisão](#segunda-decisão-com-o-avaliador-corrigido). As tabelas desta seção são da primeira decisão.
+
 As quatro filas saíram com código 0, sem linha repetida e sem erro nos registros. O swap não cresceu, e o maior pico de wired foi 115,4 GB. O veredito vem de [`results/decision.md`](results/decision.md), com as regras fixadas antes do run.
 
 | benchmark | destino | regra que falha |
@@ -163,7 +166,21 @@ O `bench2.py` compara o texto exato da saída. Dos 13 itens que os três runs er
 
 A diferença fica em 22 pontos (95%: 12 a 32), e 11% dos itens mudam entre as rodadas. As cinco regras passariam, com a rodada 1 a 2 pontos do teto e a rodada 2 acima dele. Um modelo melhor que o driver quase não teria espaço para mostrar a diferença.
 
-**A escolha do usuário:** corrigir o avaliador no `bench2.py` e decidir de novo com as respostas gravadas, sem novo run no rig, ou manter o `lcb-hard` fora.
+**A escolha do usuário, em 29/12:** corrigir o avaliador no `bench2.py` e decidir de novo com as respostas gravadas, sem novo run no rig.
+
+### Segunda decisão, com o avaliador corrigido
+
+**Esta decisão é posterior aos resultados.** As regras, os limites e as respostas são os mesmos. Só o avaliador mudou (commit `8287b937`).
+
+- **Avaliador:** 7 problemas têm uma regra tirada do enunciado (`LCB_RULES`), e 6 testes que violam o enunciado são pulados (`LCB_INVALID_TESTS`). As regras saíram do `scripts/check_items.py`, que agora usa as do `bench2.py`.
+- **Reavaliação:** o [`lcb_regrade.py`](../../tools/local-llm-bench-m4-32gb/scripts/lcb_regrade.py) avaliou de novo as 300 respostas. 25 resultados mudaram, todos de errado para certo e todos nos 9 itens inválidos. Os registros originais não mudaram.
+- **Notas:** 88 e 91 de 100 para o Flash-Next Swift 1.5 e 66 de 100 para o Qwen4-35B-A3B base Q8.
+- **Veredito:** [`results/regraded/decision.md`](results/regraded/decision.md) diz **padrão**. As cinco regras passam.
+- **Perto dos limites:** a média das duas rodadas do driver é 89,5%, com teto de 90%. A regra lê só a rodada 1. A rodada 2 levou 7,88 h, com limite de 8 h.
+- **Leitura:** os 4 itens que nenhuma rodada acerta foram lidos de novo e ficam na lista. Uma busca direta confirmou os testes pequenos dos quatro.
+- **Primeira decisão:** `results/decision.md`, `results/decision.json` e `results/invalid-items.json` ficam como estavam.
+
+Para repetir a decisão: `python3 scripts/decide.py --regraded results/regraded`, na pasta da campanha.
 
 ### Previsão das filas 3 e 4
 
@@ -253,6 +270,6 @@ O HumanEval fica como regressão em qualquer resultado.
 - [x] **4. Regras.** `scripts/decide.py`, com testes.
 - [x] **5. Filas 1 a 4.** As filas 1 e 2 estão prontas desde 28/12. As filas 3 e 4 rodaram em 28 e 29/12, a pedido do usuário.
 - [ ] **6. DeepSWE.** Os scripts estão prontos. Falta instalar o Pier no rig e rodar a 3a e a 3b. Se o piloto funcionar, gravar no backlog a ideia do run de 30 a 40 tarefas em dois braços, com o tempo medido.
-- [ ] **7. Entrega.** Espera a escolha do usuário sobre o avaliador do `lcb-hard` ([opções](#o-avaliador-do-lcb-hard)). Os três itens da seção "Entrega", o `campaign.yaml` e o `build.py`.
+- [x] **7. Entrega.** Feita em 29/12, depois da correção do avaliador: [`docs/standard-benchmarks.md`](../../docs/standard-benchmarks.md) e [`results/summary.md`](results/summary.md). A campanha fica aberta por causa da tarefa 6.
 
 **Depois, fora desta campanha:** o run completo do DeepSWE. O Terminal-Bench Science 0.1 tem o [dataset](https://huggingface.co/datasets/harborframework/terminal-bench-science) oficial ainda privado.

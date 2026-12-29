@@ -82,6 +82,7 @@ local-llm-bench-m4/
 │
 ├── scripts/                         ← benchmark harnesses and runners
 │   ├── bench2.py                    ← CURRENT knowledge-bench harness (LM Studio)
+│   ├── lcb_regrade.py               ← Grades stored LiveCodeBench answers again with the present grader; no model runs
 │   ├── mlx_bench.py                 ← MLX knowledge-bench harness (mlx_vlm Python API)
 │   ├── tool_call_bench.py           ← Tool-calling harness (LM Studio OR mlx_vlm.server via --base-url)
 │   ├── tool_call_report.py          ← Aggregates tool-calling JSONL → tool_calling_results.md
@@ -188,6 +189,17 @@ HuggingFace Hub (no `datasets` loading script). Versions `release_v1`..`release_
 correspond to cumulative monthly snapshots — v6 covers problems through ~April 2025.
 Both `functional` (LeetCode-style) and `stdin` (AtCoder/Codeforces-style) test types
 are executed with a 12s per-test timeout; pass@1 = all tests pass.
+`--lcb-difficulty hard --examples 100` is the standard benchmark of this repository
+([when and how](../../docs/standard-benchmarks.md)).
+
+**The LiveCodeBench grader compares the exact text, with two exceptions.** `LCB_RULES` has a
+rule for each of seven problems whose statement accepts more than one right output.
+`LCB_INVALID_TESTS` lists the tests that contradict their statement, and the grader skips them.
+The rules and six of these tests are from 2026-12-29. **A score from before that day is not
+comparable with a new one when the sample has `abc315_e`, `abc324_f`, `abc396_e`, `arc181_c`,
+`arc185_c`, `arc190_a`, `arc191_c`, `3344` or `abc392_f`.** The sample of
+`--examples 50` has none of them. To grade stored answers again:
+`python scripts/lcb_regrade.py --out <new folder> <answers>.jsonl`.
 
 **Isolation of the graded code.** `humaneval` and `livecodebench` run code that the model
 wrote. `bench2.py` runs each program with `sandbox-exec` (macOS). The profile denies by

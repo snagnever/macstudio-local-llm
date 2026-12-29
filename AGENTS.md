@@ -31,6 +31,8 @@ destination asks for (for example, the published reports and the `reports/index.
   phase, or a cross-model study like `terminal-bench/` or `degeneration/`), not
   one script. Add `campaign.yaml` in the first commit of the directory. An idea
   without a directory goes in `bench/backlog.yaml`.
+- **A quality test of a new model or quant** uses the [standard benchmarks](docs/standard-benchmarks.md): which one to run,
+  the settings to keep, the baseline and the limits.
 - **A script that more than one campaign uses** → `tools/`. See
   [Campaigns are self-contained](#campaigns-are-self-contained). Look in [tools/README.md](tools/README.md) first: the script
   can exist. Add a new one to that page.
@@ -182,7 +184,8 @@ reproduce them. Therefore:
   new files in the `benchmarks/runs/` of the runner. A grader bug can only be fixed after the fact
   if the answers exist: four published LiveCodeBench scores could not be
   regraded in [`bench/lcb-regrade-2026-10/`](bench/lcb-regrade-2026-10/plan.md)
-  because only their summaries were committed. A file over ~1 MB still goes in;
+  because only their summaries were committed. To grade LiveCodeBench answers again, use
+  `tools/local-llm-bench-m4-32gb/scripts/lcb_regrade.py`. A file over ~1 MB still goes in;
   note its size in the commit message.
 - **Ignore** raw outputs — transcripts, `*.log`, run dirs, `*.gputrace` — under
   `bench/<campaign>/logs/`. The `bench/**/logs/` gitignore rule covers this.

@@ -20,6 +20,7 @@ per-campaign **runs** they produce, the **dashboards** that visualise them, the
 │   ├── machine-configuration.md  Chip, RAM, OS
 │   ├── rig-operations.md         The panels, services and ports of the rig
 │   ├── official-drivers.md       The models that the rig uses
+│   ├── standard-benchmarks.md    The benchmarks that a new model runs, and how to compare
 │   ├── local-llm-reference.md    How to connect an app to them
 │   ├── testing-plan.md           Historical plan of the LM Studio campaigns
 │   ├── models/                   One card per model (flat file, or folder when
