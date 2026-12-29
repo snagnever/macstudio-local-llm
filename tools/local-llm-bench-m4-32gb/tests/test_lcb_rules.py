@@ -80,7 +80,7 @@ def test_the_grader_uses_the_rule_of_the_problem_only(problem, program, result):
 
 
 @pytest.mark.mac
-@pytest.mark.parametrize("problem,invalid,size", [("abc392_f", {16, 25}, 42), ("arc190_a", {14}, 44)])
+@pytest.mark.parametrize("problem,invalid,size", [("abc392_f", {16, 25}, 42), ("arc190_a", {14}, 44), ("arc192_b", {20}, 43)])
 def test_the_tests_that_break_the_statement_are_skipped(problem, invalid, size):
     def echo(bad):
         return question(problem, [(str(i), "wrong" if i in bad else str(i)) for i in range(size)])
@@ -90,10 +90,13 @@ def test_the_tests_that_break_the_statement_are_skipped(problem, invalid, size):
 
 
 @pytest.mark.mac
-def test_the_invalid_tests_of_a_functional_problem_are_skipped():
-    def points(bad):
-        return {"question_id": "3344", "testtype": "functional", "fn_name": "same", "starter_code": "class Solution:",
-                "test_cases": [{"testtype": "functional", "input": str(i), "output": str(-1 if i in bad else i)} for i in range(27)]}
+@pytest.mark.parametrize("problem,invalid,size", [("3344", {6, 14, 19}, 27), ("3025", {13, 14}, 15), ("3364", {4, 14, 20}, 28),
+                                                  ("3376", {9, 10, 17, 18}, 27), ("3402", {12}, 28), ("3482", {18, 20}, 37)])
+def test_the_invalid_tests_of_a_functional_problem_are_skipped(problem, invalid, size):
+    def echo(bad):
+        return {"question_id": problem, "testtype": "functional", "fn_name": "same", "starter_code": "class Solution:",
+                "test_cases": [{"testtype": "functional", "input": str(i), "output": str(-1 if i in bad else i)} for i in range(size)]}
     program = "class Solution:\n    def same(self, x):\n        return x"
-    assert grade(points({6, 14, 19}), program) == (True, "pass")
-    assert grade(points({7}), program) == (False, "fail_test7:mismatch")
+    assert bench2.LCB_INVALID_TESTS[problem] == invalid
+    assert grade(echo(invalid), program) == (True, "pass")
+    assert grade(echo({0}), program) == (False, "fail_test0:mismatch")

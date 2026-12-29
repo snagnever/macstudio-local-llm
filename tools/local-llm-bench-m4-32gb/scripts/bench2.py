@@ -633,20 +633,43 @@ def run_isolated(path, stdin=None, timeout=LCB_TIMEOUT_S):
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
 
-# Tests in code_generation_lite that contradict the problem statement, as indices into
-# public + private tests. The grader skips them.
+# Tests in code_generation_lite that contradict the problem statement, as indices from 0 into
+# public + private tests. The grader skips them. Each one has a proof: the input breaks a
+# constraint, or the expected output is wrong. The number of answers that fail is no proof.
+# Checks: bench/benchmark-standard-2026-12/scripts/check_constraints.py and suspect_tests.py.
+# Public reports:
+#   LCB-183    https://github.com/LiveCodeBench/LiveCodeBench/issues/183
+#   LCB-172    https://github.com/LiveCodeBench/LiveCodeBench/issues/172
+#   HF-16      https://huggingface.co/datasets/livecodebench/code_generation_lite/discussions/16
+#   audit-2026 https://simoneresearch.com/evidence/livecodebench-audit-2026.json
 LCB_INVALID_TESTS = {
-    "abc397_d": {41},  # N=27 expects "3 0", but x and y must be positive
+    "abc397_d": {41},  # N=27 expects "3 0", but x and y must be positive (LCB-172)
     "3442": {2},       # rewardValues goes down to -999, but the minimum is 1
-    "3344": {6, 14, 19},  # 6 and 14 have the coordinate 0, but the minimum is 1; 19 is [0, 0], which is no list of points
-    "abc392_f": {16, 25},  # P_1 is 3 and 5, but P_i is at most i
-    "arc190_a": {14},  # expects the cost 2, but the interval 1 10 covers all 10 cells at the cost 1
+    # 6 and 14 have the coordinate 0, but the minimum is 1 (no public report, the constraint is the
+    # evidence); 19 is [0, 0], which is no list of points (audit-2026)
+    "3344": {6, 14, 19},
+    "abc392_f": {16, 25},  # P_1 is 3 and 5, but P_i is at most i (LCB-183, HF-16)
+    "arc190_a": {14},  # expects the cost 2, but the interval 1 10 covers all 10 cells at the cost 1 (HF-16)
+    "arc192_b": {20},  # expects Snuke, but a search of the whole game gives Fennec (LCB-172, HF-16)
+    # The next ones have no public report. The constraint is the evidence.
+    "3025": {13, 14},  # target is 59613712604 and 34339248596, but it is less than 2^31
+    "3364": {4, 14, 20},  # nums has 0 in test 4, and 100000 and 131071 in the others, but 1 <= nums[i] < 10^5
+    "3376": {9, 10, 17, 18},  # the words have more than 10^6 letters in total, but the maximum is 5 * 10^5
+    "3402": {12},      # cost2 is 1239722, but the maximum is 10^6
+    "3482": {18, 20},  # the words have 2524468 and 149757 letters in total, but the maximum is 5 * 10^4
+    "abc396_e": {3, 8, 11, 12, 15, 18, 20, 21, 28, 31, 36, 40},  # Z_i goes up to almost 2^30, but the maximum is 10^9
 }
+
+# One problem of the dataset cannot be graded here: abc355_e is interactive (ERRATA.md of
+# LiveCodeBench). Its tests have the hidden array and no judge, so a right program fails. Leave
+# it out of a score.
 
 # Problems whose statement accepts more than one right output. A rule gets the input, the
 # expected text and the output of the answer. It checks the format of the statement too: the
 # same lines, and nothing before or after them. A rule that needs the best value (the minimum
 # sum or cost, or that no answer exists) takes it from the expected text.
+# Public reports: arc185_c in ERRATA.md of LiveCodeBench, arc191_c and arc190_a in HF-16, and
+# abc315_e, abc324_f, abc396_e and arc181_c in audit-2026.
 
 def _lcb_ints(text):
     """The integers of each line. ValueError when a word is not a plain integer."""
