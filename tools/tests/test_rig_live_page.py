@@ -62,26 +62,58 @@ def test_a_connection_that_dies_in_silence(page):
 TRACKER = "https://snagnever.github.io/macstudio-local-llm/campaigns.html#q=id%3A"
 
 
-def test_the_next_campaigns(page):
-    found = page("the_next_campaigns")
-    assert found["none"] and found["recording"] and not found["errors"]
-    hidden, cards = found["found"]
-    assert not hidden and [card[:4] for card in cards] == [
-        [TRACKER + "beta", "1", "BetaTracker", "Needs a decision, installation"],
-        [TRACKER + "gamma", "2", "GammaTracker", "After Beta and Alpha"], [TRACKER + "delta", "", "DeltaTracker", "Ready to run"]]
-    assert cards[0][4] == "The long title of beta\nApprove it"  # the next step is in the title
+def test_the_latest_campaigns(page):
+    found = page("the_latest_campaigns")
+    assert found["none"] == [[], ""] and found["closed"] and not found["errors"]
+    assert found["rows"] == [  # no line for the campaign on the page, nor for one that the rig still runs
+        [TRACKER + "a", "Name of a", "8 December 2026", "Is it fast?"], ["#campaign=b", "Name of b", "7 December 2026"],
+        *([TRACKER + name, f"Name of {name}", f"{day} December 2026"] for name, day in (("d", 5), ("e", 4), ("f", 3)))]
+    assert found["brief"] == "The 5 latest"
+
+
+def test_the_words_at_the_top(page):
+    found = page("the_words_at_the_top")
+    runs = "We are running a Benchmark Campaign on a Mac Studio."
+    assert not found["errors"] and found["before"] and not found["after"]
+    assert found["plain"] == ["Splash 1.7.7 against 1.6.1", runs] and found["help"] == ""  # no plain question: the title
+    assert found["ask"] == "Is it fast?" and found["asks"] == "The question of this one: \u201cIs it fast?\u201d We measure it."
+    assert found["states"] == [f"{runs} We measure it.", f"{runs} Now it waits for its next test. We measure it.",
+                               "This Benchmark Campaign on a Mac Studio is finished. We measure it.", "This is a Benchmark Campaign on a Mac Studio. We measure it."]
+    assert found["title"].endswith(" | Benchmark Campaign")
+
+
+def test_the_model_is_the_subject_of_the_title(page):
+    found = page("the_model_is_the_subject")
+    assert not found["errors"] and found["say"] == "Flash-Next Swift 1.5 is reading question 4 of 6"  # with no slot
+    assert found["first"][:2] == ["button", "LiveCodeBench"] and found["first"][2].startswith("LiveCodeBench hard. 50 min in")
+    assert found["same"]  # the button of the word keeps the focus
+
+
+def test_the_contents(page):
+    found = page("the_contents")
+    assert not found["errors"] and [name for name, _ in found["first"][0]] == ["Live", "Speed", "Phases", "Questions", "Other Campaigns"]
+    values = dict(found["first"][0])
+    assert values["Live"] == "Question 4 of 6" and values["Questions"] == "1 right, 1 wrong" and values["Speed"].endswith(" tokens/s")
+    assert found["moved"] == found["after"] == ["charts"] and found["chosen"] == [["others"], True, 1]  # a click also opens the part
+    assert found["phases"] == 1
+
+
+def test_a_long_list_of_questions_is_short_at_first(page):
+    found = page("many_questions")
+    assert not found["errors"] and found["six"][:2] == [True, True]
+    assert found["many"] == [True, False, "Show all 16 questions"] and found["all"][:2] == [False, True]
 
 
 def test_the_screen_with_all_the_campaigns(page):
     found = page("the_screen_with_all_the_campaigns")
-    assert found["url"] == "/api/events" and found["on"] and found["off"] and found["title"] == "Campaigns | Rig live" and not found["errors"]
+    assert found["url"] == "/api/events" and found["on"] and found["off"] and found["title"] == "Benchmark Campaigns" and not found["errors"]
     first, second = found["first"], found["second"]
     assert first["now"] == [["a", "row live", "#campaign=alpha", ["", "Short", "Splash 1.7.7 against 1.6.1", "Watch live"]],
-                            ["a", "row", "#campaign=beta", ["", "Beta", "", "Between two queues"]]] and first["leave"] == "Back to live"
+                            ["a", "row", "#campaign=beta", ["", "Beta", "Is it fast?", "Waits for its next test"]]] and first["leave"] == "Back to live"
     assert first["next"] == ["The list of the next campaigns is not here yet."]
     assert second["next"][0] == ["1", "Beta", "Approve it", "TrackerNeeds a decision, installation"] and second["next"][3][3] == "TrackerNot ready"
     assert second["leave"] == "Back to the last campaign"
-    assert second["now"][0][3] == ["No campaign runs."] and second["old"][0][3] == ["No finished campaign has a recording."]
+    assert second["now"][0][3] == ["No campaign runs."] and second["old"] == [["a", "row blank", TRACKER + "old", ["", "Name of old", "Is it old?", "1 December 2026No recording"]]]
 
 
 def test_a_campaign_with_recordings_invites_the_person_to_watch(page):
@@ -132,8 +164,8 @@ def test_the_page_starts_with_the_scroll_and_keeps_the_choice(page, kept, after)
 
 def test_the_step_after_a_pause(page):
     found = page("the_step_after_a_pause")
-    assert found["waits"][0].startswith("Next: MMLU. At least 5 min more.") and found["waits"][1:] == ["Short", True]
-    assert found["between"] == "Between two queues"
+    assert found["waits"][0].startswith("Next: MMLU. At least 5 min more.") and found["waits"][1:] == ["Benchmark Campaign: Short", True]
+    assert found["between"] == "Waits for its next test"
 
 
 def test_the_light_beside_live(page):
@@ -505,7 +537,7 @@ def test_each_phase_has_its_number_and_says_what_it_opens(page):
     assert found["phases"][1]["title"] == f"Phase 2, Speed probe: {says[1]}"
     assert not any(p["tag"] == "a" for p in found["before"])  # no link before the page knows which steps have data
     assert "o recording" not in str(found["before"])
-    assert found["band"]["mode"] == "Live" and found["band"]["what"] == "Phase 4 of 5: LiveCodeBench"
+    assert found["band"]["mode"] == "Live" and found["band"]["what"] == "Phase 4 of 5"
     assert found["band"]["back"] is None and found["band"]["engine"] == "In the engine now"
 
 def test_the_recordings_of_a_phase_play_one_after_the_other(page):
@@ -573,7 +605,7 @@ def test_a_recording_does_not_look_live(page):
     found = page("the_steps_during_a_recording")
     first, second = found["first"], found["second"]
     assert not found["errors"] and found["loading"]["mode"] == "Recording" and found["loading"]["back"] == ["Leave the recording", "#"]
-    assert first["band"]["mode"].startswith("Recording of ") and first["band"]["what"] == "Phase 3 of 5: GPQA"
+    assert first["band"]["mode"].startswith("Recording of ") and first["band"]["what"] == "Phase 3 of 5"
     assert first["band"]["back"] == ["Go to live", "#"] and first["band"]["engine"].startswith("In the engine at ")
     watch, live = first["phases"][2], first["phases"][3]
     assert (watch["kind"], watch["tag"], watch["sign"]) == ("watch", "div", "watch") and "You are watching" in watch["says"]
@@ -590,7 +622,7 @@ def test_a_recording_follows_the_state_of_the_campaign(page):
 
 def test_nothing_runs(page):
     found = page("the_steps_when_nothing_runs")
-    assert not found["errors"] and found["alone"] == {"mode": "Nothing runs now", "what": "", "back": None,
+    assert not found["errors"] and found["alone"] == {"mode": "Nothing runs now", "campaign": "Benchmark Campaign: Splash 1.7.7 against 1.6.1", "what": "", "back": None,
                                                       "engine": "In the engine at the end of LiveCodeBench"}
     assert [phase["kind"] for phase in found["phases"]] == ["blank", "rec", "rec", "rec", "next"]
     assert found["phases"][4]["says"] == "Not started" and found["list"]["live"] == []

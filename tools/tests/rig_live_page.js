@@ -32,10 +32,10 @@ const history = {replaceState: (_, __, hash) => { location.hash = hash; }, pushS
 const kept = {phases: 'scroll'}, localStorage = {getItem: key => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; }};  // the view with everything about each phase
 const env = {window: {}, localStorage, document, location, history, EventSource, fetch, performance: {now: () => now}, setTimeout: setTimeout_, clearTimeout: clearTimeout_,
   setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: () => ({matches: false, addEventListener() {}}),
-  getComputedStyle: () => ({getPropertyValue: name => name}), devicePixelRatio: 1, innerWidth: 1000, scrollTo() {},
+  getComputedStyle: () => ({getPropertyValue: name => name}), devicePixelRatio: 1, innerWidth: 1000, innerHeight: 800, scrollY: 0, scrollTo() {},
   addEventListener: (kind, f) => { listeners[kind] = f; }};
 if (scenario.startsWith('first_view')) ({first_view_none: () => { delete kept.phases; }, first_view_old: () => { kept.phases = 'gone'; }, first_view_closed: () => { localStorage.getItem = localStorage.setItem = () => { throw new Error('denied'); }; }})[scenario]();
-const {clock, store, draw} = new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw};`)(...Object.values(env));
+const {clock, store, draw, contents} = new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents};`)(...Object.values(env));
 const settle = () => new Promise(done => setImmediate(done));
 async function run(seconds, step = 250) {  // time passes, with a frame each `step` ms
   for (const end = now + seconds * 1000; now < end;) {
@@ -103,6 +103,7 @@ function queue(from = live, fields = {}) {
     {...data.campaign.steps.find(s => s.id === 'b1')}, step('m1', 'last', 'pending', null)];
   Object.assign(data.campaign, {live: true, current: 'b1', ...fields});
   if (!('running' in fields)) data.campaign.running = data.campaign.live;
+  if (!('closed' in fields)) data.campaign.closed = data.campaign.running ? false : null;  // null: nothing says its status
   data.campaigns = [{...data.campaigns[0], live: data.campaign.live}];
   return data;
 }
@@ -118,7 +119,7 @@ const heading = () => `${$('track-word').textContent} ${$('track-done').textCont
 /* The parts of the player: one for each recording of the phase. */
 const player = () => $('parts').children.map(p => p === $('seek') ? 'seek' : [p.class, p.href ?? null, p.children[0].children.map(one => one.textContent).join(' ')]);
 const list = () => ({hidden: $('recordings').hidden, live: $('live-row').children.map(r => [r.tag, r.href ?? null, r.textContent]), rows: $('recorded').children.map(r => [r.class, r.href ?? null, r.textContent]), all: $('older').hidden, words: $('older').textContent});
-const band = () => ({mode: $('mode').textContent, what: $('what').textContent, back: $('back').hidden ? null : [$('back').textContent, $('back').href], engine: $('when').textContent});
+const band = () => ({mode: $('mode').textContent, campaign: $('campaign').textContent, what: $('what').textContent, back: $('back').hidden ? null : [$('back').textContent, $('back').href], engine: $('when').textContent});
 
 const NEXT = [
   {id: 'beta', title: 'The long title of beta', name: 'Beta', place: 1, waiting_for: ['user', 'install'], after: [], next_step: 'Approve it'},
@@ -618,26 +619,67 @@ const SCENARIOS = {
     const silent = shown({}); sources.at(-1).send('snapshot', live); await run(1);
     return {alive, silent, back: shown({})};
   },
-  async the_next_campaigns() {
-    const words = (c, name) => withClass(c, name)[0].textContent;
-    const cardsOf = () => $('nexts').children.map(c => [c.href, words(c, 'sign'), words(c, 'head'), words(c, 'needs'), c.title]);
-    sources[0].send('snapshot', {...live, next: null}); await run(1);
-    const none = $('next').hidden;
-    sources[0].send('update', {next: NEXT}); await run(1);
-    const found = [$('next').hidden, cardsOf()];
-    await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);
-    return shown({none, found, recording: $('next').hidden});
+  async the_latest_campaigns() {
+    const rows = () => $('latest').children.map(li => [li.children[0].href, ...li.children.map(c => c.textContent)]), other = (id, more) => ({...live.campaigns[0], id, name: null, title: `Title of ${id}`, live: false, running: false, closed: true, ...more});
+    sources[0].send('snapshot', live); await run(1);
+    const none = [rows(), $('others-brief').textContent];
+    const listed = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => ({id, title: `Title of ${id}`, name: `Name of ${id}`, question: i ? null : 'Is it fast?', finished: `2026-12-0${8 - i}`}));
+    sources[0].send('update', {finished: [{id: 'alpha', title: 'Alpha', name: null, question: null, finished: '2026-12-09'}, ...listed], campaigns: [live.campaigns[0], other('b'), other('c', {closed: false})]});
+    asked.filter(a => a.url === '/api/steps').at(-1).answer([{id: 'b', steps: [{id: 'x'}, {id: 'y'}]}, {id: 'c', steps: [{id: 'x'}]}]); await run(1);
+    return shown({none, rows: rows(), brief: $('others-brief').textContent, closed: !$('others-drawer').open});
+  },
+  async the_words_at_the_top() {
+    const head = () => [$('ask').textContent, $('about').textContent], more = fields => ({campaign: {...live.campaign, ...fields}}), before = $('title').hidden;
+    sources[0].send('snapshot', live); await run(1);
+    const plain = head(), help = $('help-campaign').textContent;
+    const states = [];
+    for (const fields of [{live: true}, {live: false, closed: false}, {live: false, closed: true}, {live: false, closed: null}]) {
+      sources[0].send('update', more({question: 'Is it fast?', about: 'We measure it.', ...fields})); await run(1);
+      states.push(head()[1]);
+    }
+    return shown({before, after: $('title').hidden, plain, help, ask: head()[0], states, asks: $('help-campaign').textContent, title: document.title});
+  },
+  async the_model_is_the_subject() {
+    const test = speaking({read: [100, 400, 0]}), step = test.campaign.steps[0], phase = test.campaign.phases.find(p => p.id === step.phase);
+    phase.title = 'LiveCodeBench hard, the other arm'; step.title = test.step.title = 'Flash-Next Swift 1.5 (slot 1/c)'; test.step.model_id = 'flashnext-concise';
+    test.campaign.steps.push({...step, id: 'b9', title: 'Qwen4-35B base', status: 'pending', started: null});
+    sources[0].send('snapshot', test); await run(1);
+    const button = $('sub').children[0], first = [button.tag, button.textContent, $('sub').textContent];
+    await run(3);
+    return shown({first, same: $('sub').children[0] === button});
+  },
+  async the_contents() {
+    const seen = () => contents.filter(c => !c.button.hidden).map(c => [c.label.textContent, c.value.textContent]), now = () => contents.filter(c => c.button.names.has('now')).map(c => c.id);
+    const test = quality(); sources[0].send('snapshot', test); await run(1);
+    recorded(); await run(1);
+    const first = [seen(), now()];
+    $('charts').top = 90; $('track').top = 400; $('others').top = 900; $('engine').top = -300; for (const id of ['test', 'measured', 'recordings']) $(id).top = 700;
+    listeners.scroll(); const moved = now();
+    contents.find(c => c.id === 'others').button.onclick(); listeners.scroll();
+    const chosen = [now(), $('others-drawer').open, $('others').seen];
+    listeners.wheel(); listeners.scroll(); const after = now();
+    $('what').onclick();
+    return shown({first, moved, chosen, after, phases: $('track').seen});
+  },
+  async many_questions() {
+    const test = quality(), look = () => [$('questions').names.has('few'), $('every').hidden, $('every').textContent];
+    sources[0].send('snapshot', test); await run(1);
+    const six = look(), row = test.step.records[0];
+    test.step.records = Array.from({length: 14}, (_, i) => ({...row, question: i + 1})); test.step.questions = Array.from({length: 20}, (_, i) => ({question: i + 1, name: `Problem ${i + 1}`, detail: ''}));
+    sources[0].send('snapshot', test); await run(1);
+    const many = look(); $('every').onclick(); await run(1);
+    return shown({six, many, all: look()});
   },
   async the_screen_with_all_the_campaigns() {
     const rows = id => $(id).children.map(r => [r.tag, r.class ?? null, r.href ?? null, r.children.map(part => part.textContent ?? part)]);
-    const one = {...live.campaigns[0], live: false, running: false, updated: null}, all = () => ({now: rows('list-now'), next: rows('list-next').map(r => r[3].length > 1 ? r[3] : r[3][0]), old: rows('list-old'), leave: $('leave').textContent});
+    const one = {...live.campaigns[0], live: false, running: false, closed: null, updated: null}, all = () => ({now: rows('list-now'), next: rows('list-next').map(r => r[3].length > 1 ? r[3] : r[3][0]), old: rows('list-old'), leave: $('leave').textContent});
     await visit('#campaigns');
     const url = sources.at(-1).url, on = document.body.names.has('index');
-    sources.at(-1).send('snapshot', {...live, next: null, campaigns: [{...live.campaigns[0], name: 'Short'}, {...one, id: 'beta', title: 'Beta', running: true}, {...one, id: 'gamma', title: 'Gamma'}, {...one, id: 'delta', title: 'Delta'}, {...one, id: 'one', title: 'One'}]});
+    sources.at(-1).send('snapshot', {...live, next: null, campaigns: [{...live.campaigns[0], name: 'Short'}, {...one, id: 'beta', title: 'Beta', question: 'Is it fast?', running: true, closed: false}, {...one, id: 'gamma', title: 'Gamma'}, {...one, id: 'delta', title: 'Delta'}, {...one, id: 'one', title: 'One'}]});
     await run(.5);
     asked.filter(a => a.url === '/api/steps').at(-1).answer([{id: 'gamma', steps: [{id: 'x'}, {id: 'y'}]}, {id: 'delta', steps: []}, {id: 'one', steps: [{id: 'x'}]}]); await run(1);
     const first = all(), title = document.title;
-    sources.at(-1).send('update', {next: NEXT, campaigns: []}); await run(1);
+    sources.at(-1).send('update', {next: NEXT, campaigns: [], finished: [{id: 'old', title: 'Old', name: 'Name of old', question: 'Is it old?', finished: '2026-12-01'}]}); await run(1);
     const second = all();
     await visit('');
     return shown({url, on, title, first, second, off: !document.body.names.has('index')});
@@ -699,7 +741,7 @@ const SCENARIOS = {
     const old = shown();
     await visit(''); sources.at(-1).send('snapshot', live); await run(1);
     const back = shown();
-    sources.at(-1).send('update', {campaign: {...live.campaign, live: false, running: false}}); await run(1);
+    sources.at(-1).send('update', {campaign: {...live.campaign, live: false, running: false, closed: true}}); await run(1);
     const ended = shown();
     sources.at(-1).send('snapshot', {...live, situation: {...live.situation, key: 'no_data'}}); await run(1);
     const quiet = $('mode').names.has('quiet');

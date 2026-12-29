@@ -19,7 +19,7 @@ from pathlib import Path
 from statistics import median
 from typing import Callable, Optional
 
-from catalog import WAITS, Catalog
+from catalog import CLOSED, WAITS, Catalog
 
 try:
     import state  # install.sh puts it and queue_file.py beside this file
@@ -474,7 +474,7 @@ def situation(document: dict, live: bool, now: float, last_sample: Optional[floa
         return answer("stopped", f"The {runner} stopped", REASONS.get(activity.get("reason"), "Read the output of the queue."))
     if kind == "done":
         failed = sum(s.get("status") == "failed" for s in document["steps"])
-        return answer("done", f"The {runner} is done",
+        return answer("done", "The tests are done",
                       f"{failed} step{'s' * (failed != 1)} failed." if failed else "Each step ended with no error.")
     if not live:
         return answer("dead", f"The {runner} ended without closing",
@@ -511,12 +511,13 @@ def estimate(document: dict, step: dict) -> Optional[float]:
 
 
 catalog = Catalog()  # server.py gives it the address. Without one, the page has no next campaigns
+WORDS = ("short_title", "plain_question", "about")  # the fields of campaign.yaml that the page shows
 MANIFESTS: dict[Path, tuple] = {}
 QUEUES: dict[Path, tuple] = {}
 
 
 def manifest(folder: Path) -> dict:
-    """The status and the short name in the campaign.yaml of the worktree that ran the campaign, read again only when it changed."""
+    """The status and the words for the page in the campaign.yaml of the worktree that ran the campaign, read again only when it changed."""
     path = folder / "campaign.yaml"
     try:
         info = path.stat()
@@ -524,7 +525,7 @@ def manifest(folder: Path) -> dict:
     except OSError:
         return {}
     if MANIFESTS.get(path, (None,))[0] != mark:
-        MANIFESTS[path] = mark, {key: state.text_of(folder, key) for key in ("status", "short_title")}
+        MANIFESTS[path] = mark, {key: state.text_of(folder, key) for key in ("status", *WORDS)}
     return MANIFESTS[path][1]
 
 
@@ -534,13 +535,18 @@ def open_now(folder: Path, live: bool) -> bool:
     return live or (manifest(folder).get("status") == "running" and folder.parent != state.recordings())
 
 
+def closed(document: dict, live: bool, folder: Path) -> Optional[bool]:
+    """The campaign has its result. The worktree or the published list says it: one of them can be old. False: it can have no
+    process while it waits for its next queue. None: nothing says its status. The manifest of a copy is old, so it does not count."""
+    found = {None if folder.parent == state.recordings() else manifest(folder).get("status"), catalog.field(document.get("campaign"), "status")} - {None}
+    return False if open_now(folder, live) else bool(found & set(CLOSED)) if found else None
+
+
 def entry(document: dict, live: bool, folder: Path) -> dict:
-    return {"id": document.get("campaign"), "title": document.get("title"), "name": name_for(document, folder), "live": live,
-            "running": open_now(folder, live), "updated": document.get("updated")}
-
-
-def name_for(document: dict, folder: Path) -> Optional[str]:
-    return manifest(folder).get("short_title") or catalog.name(document.get("campaign"))
+    """The campaign, with its words for a person who does not know the project. The worktree has them before the published list."""
+    name, question, about = (manifest(folder).get(key) or catalog.field(document.get("campaign"), key) for key in WORDS)
+    return {"id": document.get("campaign"), "title": document.get("title"), "name": name, "question": question, "about": about,
+            "live": live, "running": open_now(folder, live), "closed": closed(document, live, folder), "updated": document.get("updated")}
 
 
 def following(found: list[tuple[Path, dict]], live: dict) -> Optional[list[dict]]:
@@ -594,8 +600,7 @@ def campaign_of(document: dict, live: bool, folder: Path) -> dict:
                 "title": s.get("title") or s["id"], "parts_done": sum(parts), "answers": answers_of(folder, s)}
 
     phases, steps = planned(document, folder) if open_now(folder, live) else ([], [])
-    return {"id": document.get("campaign"), "title": document.get("title"), "name": name_for(document, folder), "live": live,
-            "running": open_now(folder, live), "current": document.get("current"),
+    return {**{k: v for k, v in entry(document, live, folder).items() if k != "updated"}, "current": document.get("current"),
             "phases": [{"id": p.get("id"), "title": p.get("title") or p.get("id")} for p in document["phases"]] + phases,
             "steps": [step(s) for s in document["steps"]] + steps}
 
@@ -808,6 +813,7 @@ class View:
             self.step = opened(folder, step)
         now = time.time()
         simple = {"campaigns": [entry(d, live[d.get("campaign")], f) for f, d in found], "next": following(found, live),
+                  "finished": catalog.finished(),
                   "campaign": campaign_of(document, live[self.shown], folder) if document else None}
         running = self.step and document.get("current") == step["id"]
         simple["situation"] = (
@@ -905,6 +911,7 @@ def replay(campaign: Optional[str], step_id: Optional[str]) -> Optional[dict]:
             continue
         one = opened(folder, step)
         return {"now": time.time(), "campaigns": [entry(d, registry.live(d), f) for f, d in found],
+                "finished": catalog.finished(),
                 "campaign": campaign_of(document, registry.live(document), folder), "situation": None,
                 "step": {**one.fields(document, step), **one.lists(), "requests": one.engine.requests}}
     return None

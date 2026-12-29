@@ -27,7 +27,7 @@ sys.path.insert(0, str(HERE))
 import build  # noqa: E402
 from load import load_all  # noqa: E402
 from runtime import last_result, measured  # noqa: E402
-from schema import (CAMPAIGN_KEYS, MACHINES, MAX_SHORT_TITLE, STATUSES, TOPICS, TRACKS, WAITING_FOR,  # noqa: E402
+from schema import (CAMPAIGN_KEYS, MACHINES, MAX_PLAIN, MAX_SHORT_TITLE, STATUSES, TOPICS, TRACKS, WAITING_FOR,  # noqa: E402
                     WAITS, _iso)
 
 CAMPAIGN_ID = re.compile(r"[a-z0-9][a-z0-9.-]*")
@@ -232,7 +232,7 @@ def cmd_new(args, root: Path, today: date) -> None:
         "id": args.id, **({"short_title": args.short_title} if args.short_title else {}),
         "title": field("title"), "status": "proposed", "track": field("track"),
         "topics": field("topics"), "created": today.isoformat(), "started": None, "finished": None,
-        "question": field("question"), "verdict": "",
+        **{key: getattr(args, key) for key in MAX_PLAIN if getattr(args, key)}, "question": field("question"), "verdict": "",
         "waiting_for": args.waiting_for or ["scripts"],
         "next_step": args.next_step or "Write the plan and the scripts",
         "models": field("models", []),
@@ -366,6 +366,10 @@ def parser() -> argparse.ArgumentParser:
                           "an idea with the same id as the campaign is used without this flag")
     describe(new, required=False)
     new.add_argument("--short-title", help=f"the name on the live page, at most {MAX_SHORT_TITLE} characters")
+    new.add_argument("--plain-question", help="the question in plain words, the title of the live page, at most "
+                                              f"{MAX_PLAIN['plain_question']} characters")
+    new.add_argument("--about", help="what the campaign does, for a person who does not know the project, at most "
+                                     f"{MAX_PLAIN['about']} characters")
     new.add_argument("--machine", choices=MACHINES)
     waiting(new, "Default: scripts")
 

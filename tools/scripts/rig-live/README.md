@@ -12,15 +12,23 @@ opened there shows a warning and does not animate, but the browser still draws i
 ## What it shows
 
 - **Now:** the page opens the campaign that runs. Between two steps, the line below the title names the next step.
-- **"All campaigns"**, at the top right, opens a list with three groups: the campaign that runs, the campaigns that wait, and the
-  finished ones. "Watch 3 recordings" marks a campaign that has recordings, and a click opens it. When there is only one recording, the
-  click plays it. A campaign with a gray name and "No recording" has nothing to watch. A click on a campaign that waits opens it in the
+- **For a person who got a link,** the top of the page says what it is. The title is the question of the campaign in plain words. The
+  line below it says the state (it runs, it waits for its next test, or it is finished) and what the campaign does. The button **"?"**
+  opens a help with the words of the page. A word with a dotted line, such as LiveCodeBench, explains itself with a click. The words of the
+  campaign come from its `campaign.yaml`. See [The words of a campaign](#the-words-of-a-campaign).
+- **The band at the top** says "Live" or "Recording of <date>", the short name of the campaign, and the phase of now with a small part for
+  each phase. A click on the phase goes to the list of the phases. The band is blue when the campaign runs, dark for a recording and plain when
+  nothing runs or the data stops. It goes away with the scroll. "Go to live" shows only in a recording or on another campaign.
+- **The contents** are at the left on a screen of 1,100 px or more. On a smaller one, the button "Contents" in the corner opens them. Each line
+  has its value of now, such as "Question 61 of 100", and the part on the screen is marked. A click also opens a closed part.
+- **The order of the page:** what the model does now, the charts, the phases, the questions, the measurements, the recordings and the other
+  campaigns. The last two are closed until a click opens them.
+- **"Other Benchmark Campaigns"** has the 5 latest campaigns that finished. A campaign with recordings opens here, and another one opens in the
   campaign tracker.
-- **"Next campaigns"**, below the live campaign, has the first three that wait: the name and what is missing. The next step is in the title of
-  the card and in "All campaigns". The numbers are the order of the list `next` in [`bench/backlog.yaml`](../../../bench/backlog.yaml). A
-  campaign with a gray circle is not in that list. See [Where the next campaigns come from](#where-the-next-campaigns-come-from).
-- **The band at the top** stays on the screen and has the short name of the campaign (`short_title` in `campaign.yaml`). It is blue for "Live"
-  and dark for "Recording of <date>". When nothing runs, or the data stops, it is plain. "Go to live" shows only when a campaign runs.
+- **"All Benchmark Campaigns"**, at the end of that part, opens a list with three groups. "Now" has the campaign that runs and the ones that wait
+  for their next test. "Next" has the campaigns that did not start: the number is the order of the list `next` in
+  [`bench/backlog.yaml`](../../../bench/backlog.yaml), and a campaign with a gray circle is not in that list. "Finished" has all the finished ones.
+  "Watch 3 recordings" marks a campaign that has recordings, and a click opens it. When there is only one recording, the click plays it.
 - **The colors:** steel blue is the live step and a right answer. Graphite (almost white in the dark theme) is a wrong answer in the bar of a phase.
   Green is a phase that ended with no error. Red is a phase or a step that failed, and a wrong answer in the list of the questions. The three
   stages of a request have their own mark and color:
@@ -72,8 +80,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   while the page shows an older recording of it.
 - **The recordings of a phase** play one after the other. The player has a part for each one, as wide as its time, and a click on a part starts
   there. At the end of the last one, "Play" starts the phase again. "Back" of the browser leaves the phase.
-- **"Live and recordings"**, below the charts, is a list of only what a click can open: the live step, then the recordings with their date,
-  the newest first.
+- **"Recordings of this Campaign"** is a list of links with the model, the test, the date and the time, the newest first. In a recording, it also
+  has the way back to the live step. The page leaves out the words that only the people of the campaign know: "(slot 1/c)" and "the other arm".
 - **Recording:** it plays at 10, 30 or 120 times the real speed. During a recording, the page asks for the state of the campaign each
   15 s, so the phases show when the live step ends or another one starts.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
@@ -99,7 +107,7 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **Live text:** when the campaign asks for it (`with_server.py --live-text`), the page shows the question of now, the thinking and
   the answer while the model writes them, about 2 s late. One line has the three stages with their tokens: Read, Thinking and Answer.
   Each stage has the mark that it draws, so this line is the legend too. A ring beats around the mark of the stage of now, and a pale mark is a
-  stage that did not start. An engine with no progress for each request gives characters in place of tokens. At first, only the last three lines of the text show.
+  stage that did not start. An engine with no progress for each request gives characters in place of tokens. At first, only the last lines of the text show: three on a low screen, and more on a high one.
   - A click on the line of the question expands it: the question is beside the text, and "Show all of the question" opens a long one.
   - "Pause to read" stops the text and the drawing, and opens all of the text. It works with the text expanded or not. "Follow again" goes back
     to now. The button shows with the pointer or the keyboard focus, and always on a touch screen.
@@ -135,6 +143,21 @@ It shows the texts of a quality test, whose questions are public, and with the l
 who can open the page can read them. It does not show the texts of other prompts and answers, a file path, or a campaign without a
 run index.
 
+### The words of a campaign
+
+| Field of `campaign.yaml` | On the page | Without it |
+|---|---|---|
+| `plain_question`, at most 140 characters | the title, and the line of the campaign in the lists | the long title |
+| `about`, at most 300 characters | the text below the title | only the state shows |
+| `short_title`, at most 40 characters | the name in the band and in the lists | the long title |
+
+Write them for a person who does not know the project: no slot, no arm and no name of a pack. Each one is on one line of the file, because the
+service has no YAML library. The service reads the worktree that ran the campaign first, and then the published list. So the words can
+come after the start of the campaign, with a merge.
+
+A campaign is finished when its worktree or the published list says `done`, `abandoned` or `superseded`. A campaign with no process and another status
+waits for its next test.
+
 ### Where the recordings come from
 
 The page reads a campaign in the worktree that ran it. The checkout of the service does not matter: `~/.local/state/rig-campaigns/<campaign>.json`
@@ -143,7 +166,7 @@ has the path of the worktree, and each start of a queue writes it. When two work
 When the worktree is gone, the page reads the copy in `~/.local/share/rig-recordings/<campaign>/`
 ([what it has](../../bench/README.md#the-recordings)). With neither, it does not show the campaign. A copy never counts as a campaign that runs.
 
-### Where the next campaigns come from
+### Where the other campaigns come from
 
 The checkouts on the rig can be old, so the service reads the published list,
 <https://snagnever.github.io/macstudio-local-llm/campaigns.json>. A change of a manifest shows on the page after its merge and the
@@ -228,7 +251,7 @@ speed.
 |---|---|
 | `server.py` | the web service: the page, the live data and the replay |
 | `reader.py` | reads the run index and the files of a step, and makes the data of the page |
-| `catalog.py` | reads the published list of the campaigns, for the short names and the next campaigns |
+| `catalog.py` | reads the published list of the campaigns, for the words of each campaign, the next campaigns and the finished ones |
 | `index.html` | the page. No build, and nothing from another server |
 | `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
 | `motion.js` | moves what is new: the squares, the digits, the words of the state and the lines of the live text |
