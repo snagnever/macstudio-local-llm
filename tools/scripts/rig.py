@@ -6,7 +6,8 @@ usage: rig.py status                  the model that runs, who started it, campa
        rig.py load <slot> [--yes]     start a slot. The panel stops its running model first
        rig.py unload [--yes]          stop the model of the panel
        rig.py hold <campaign> [--yes] reserve the rig for a campaign: stop the model of the panel and lock the panel
-       rig.py release <campaign>      end the reservation and unlock the panel. It loads no model
+       rig.py release <campaign>      end the reservation, unlock the panel and save the recordings. It loads no model
+       rig.py save [<campaign>]       copy the recordings of the live page out of the worktree. Without a name, of every campaign
        rig.py pause [<campaign>] [--now]   lend the rig of the campaign that runs to a person: its queue waits after the current
                                       line, and the panel is unlocked. --now interrupts the line, and it runs again later
        rig.py resume [<campaign>] [--yes]  give the rig back: stop the model of the panel, lock it, and the queue goes on
@@ -25,9 +26,12 @@ queue and release it after the last one. A restart of the panel removes its lock
 pause waits until the queue is paused, which can take as long as one line. After an interruption of the command the request
 stays: run pause again to wait, or resume to cancel. The campaign keeps its hold, so no other campaign can start.
 
+save copies the logs that the live page plays to ~/.local/share/rig-recordings/ (tools/bench/recordings.py). The queue does it after
+each step, but not with tools from before 2026-12-29. Run it before you remove a worktree: git deletes its logs with no warning.
+
 RIG_HOST  default vitor@mac-studio
 RIG_REPO  the main checkout on the rig, absolute or from its home folder (default LocalProjects/local-llms)
-Exit 64: unknown slot or argument; 69: the panel does not answer, another server runs, or the load failed;
+Exit 64: unknown slot or argument; 69: the panel does not answer, another server runs, the load failed, or a copy failed;
      75: a campaign holds the rig or runs, no queue can pause, or nobody said yes; 130: Ctrl-C; 255: no SSH connection.
 """
 from __future__ import annotations
@@ -45,6 +49,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
+import recordings  # noqa: E402
 import rig_state  # noqa: E402
 import state  # noqa: E402
 
@@ -374,6 +379,39 @@ def release(campaign: str) -> None:
         file.unlink(missing_ok=True)
     HOLD_FILE.unlink()
     print("the rig is free and the panel is unlocked. No model runs: load one with rig load <slot>")
+    if state.logs_of(campaign):
+        try:
+            print(save_one(campaign))
+        except Stop as error:       # the rig is free, also without the copy
+            print(f"{error}\nTry again with rig save {campaign}, before you remove its worktree")
+
+
+def save_one(campaign: str) -> str:
+    """Copy the recordings of a campaign, and say what the copy has."""
+    copy, logs = state.recordings() / campaign, state.logs_of(campaign)
+    if not logs or not (logs / "state.json").exists():
+        if (copy / "logs/state.json").exists():
+            return f"{campaign}: the worktree is gone, and its recordings are in {copy}"
+        raise Stop(EXIT_UNAVAILABLE, f"{campaign}: the worktree is gone, and there is no copy of its recordings")
+    try:
+        steps = recordings.save(logs.parent)
+    except (OSError, ValueError) as error:
+        raise Stop(EXIT_UNAVAILABLE, f"{campaign}: the recordings are not saved: {error}") from None
+    return f"{campaign}: {steps} step{'s' * (steps != 1)} saved in {copy}" if steps else f"{campaign}: no step ended yet"
+
+
+def save(campaign: str | None) -> None:
+    names = [p.stem for p in sorted(state.registry().glob("*.json"))]
+    if campaign and campaign not in names:
+        raise Stop(EXIT_USAGE, f"no run index of {campaign}. The campaigns are: {', '.join(names) or 'none'}")
+    failed = []
+    for name in [campaign] if campaign else names:
+        try:
+            print(save_one(name))
+        except Stop as error:
+            failed.append(str(error))
+    if failed:
+        raise Stop(EXIT_UNAVAILABLE, "\n".join(failed))
 
 
 def the_only(names: list[str], command: str) -> str:
@@ -473,6 +511,7 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("status")
     commands.add_parser("list")
     commands.add_parser("release").add_argument("campaign")
+    commands.add_parser("save").add_argument("campaign", nargs="?")
     for name in ("load", "unload", "hold"):
         command = commands.add_parser(name)
         if name != "unload":
@@ -500,6 +539,8 @@ def main(argv: list[str] | None = None) -> int:
             take_hold(args.campaign, args.yes)
         elif args.command == "release":
             release(args.campaign)
+        elif args.command == "save":
+            save(args.campaign)
         elif args.command == "pause":
             pause(args.campaign, args.now)
         elif args.command == "resume":

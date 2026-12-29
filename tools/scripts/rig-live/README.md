@@ -39,7 +39,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   | Thinking | open dot | teal | the new words of the thinking |
   | Answer | full dot | orange | the new words of the answer, and the chart "Writing speed", which measures the thinking and the answer together |
 
-  The shape is different too, because some people do not see the difference between blue and teal.
+  The shape is different too, because some people do not see the difference between blue and teal. When the page does not know the thinking of a
+  request, all of its dots are full, and the legend says "Written" in place of "Answer".
 - **The phases** are in the order of the queue, with their number: the title says how many are done. A phase has a sign, its name, a bar and its
   results in words, and each view shows a part of them. The bar is the same with one step or with more: it is the sum of the steps. A step with no
   phase is an item of its own, and the title says "Steps" when the campaign has no phases. The title of an item has its state and its numbers in
@@ -85,8 +86,12 @@ opened there shows a warning and does not animate, but the browser still draws i
   15 s, so the phases show when the live step ends or another one starts.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
   samples stop, the movement stops, and the page says for how long.
-  The live text comes earlier than the samples. The squares of its question go with the text, so they are full when the thinking starts. The dots and
-  their numbers wait for the samples, so they start some seconds after the text.
+  The live text is the one exception. It comes earlier than the samples, and the squares, the dots and the numbers of its question go with the text.
+- **The tokens of the live text:** the text has characters, and the engine tells the tokens only at each sample. At a sample, the page has the right
+  number for the text until there. After it, the page estimates: the new characters, times the tokens for each character of this question (0.27 before the
+  first sample). A `≈` before a number says that it is an estimate. It goes away when the record of the question brings the exact number. An estimate that
+  is too high stops the dots until the model gets there, so no dot goes out before that. In 56 questions of LiveCodeBench, with a sample
+  each 5 s, the estimate was wrong by 55 tokens (median) and 184 tokens (95th percentile) when the next sample came.
 - **What is new comes from below,** fast at first, and stops slowly (0.56 s, the curve of the digits of OpenCode). `motion.js` has the curve and the times:
   - A square of the prompt turns blue when the model has read all of it: four frames of a film go through it, and the last one is blue. A light goes
     around the square that it reads now.
@@ -112,7 +117,8 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **The squares and the dots** are the tokens of a request. A blue square is a part of the prompt that the model has read, a pale one came from
   the cache, and a gray one is not read yet. A dot is what the model writes: open for the thinking, full for the answer. Below the drawing,
   one sentence says how many tokens one square and one dot are: 64 to 1,024 for a square and 1 to 5,000 for a dot. The largest prompt of the step gives the size of a square. The
-  thinking has its own dots only when the page had the live text of the request. With the live text, the drawing is only of the question of now.
+  thinking has its own dots when the record of the question has `reasoning_tokens`, also in a recording, or when the page had the live text of the
+  request. A probe, a tool loop and a scenario of tool-eval-bench do not have it. With the live text, the drawing is only of the question of now.
   The dots fill a strip of a fixed height from the left. In a recording, it has room for the longest answer of the
   step. Live, it has room for the median answer, so an answer of the usual length fills most of it. When the live answer is longer, a
   dot becomes more tokens and the strip gets narrower slowly. After three answers, a black line marks the median answer of the test so far. In
@@ -151,6 +157,14 @@ come after the start of the campaign, with a merge.
 
 A campaign is finished when its worktree or the published list says `done`, `abandoned` or `superseded`. A campaign with no process and another status
 waits for its next test.
+
+### Where the recordings come from
+
+The page reads a campaign in the worktree that ran it. The checkout of the service does not matter: `~/.local/state/rig-campaigns/<campaign>.json`
+has the path of the worktree, and each start of a queue writes it. When two worktrees ran the same campaign, the page shows the last one.
+
+When the worktree is gone, the page reads the copy in `~/.local/share/rig-recordings/<campaign>/`
+([what it has](../../bench/README.md#the-recordings)). With neither, it does not show the campaign. A copy never counts as a campaign that runs.
 
 ### Where the other campaigns come from
 
@@ -301,11 +315,12 @@ answers   = null | {right, wrong, none, open, of}          the records of the st
 situation = {key, title, detail, since, until}
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
              questions: [{question, name, detail}], live, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
-live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended}
-request   = {id, lane, prompt, cached, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
+live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended,
+             tokens: [[characters, tokens]]}
+request   = {id, lane, prompt, cached, thinking, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
-          | {kind: "question", t, session, test, question, of, prompt, cached, output, time_s, write_tps, correct, cut, empty, failed}
+          | {kind: "question", t, session, test, question, of, prompt, cached, output, thinking, time_s, write_tps, correct, cut, empty, failed}
           | {kind: "case", t, session, test, case, prompt, cached, output, time_s, turns, correct, partial, failed}     a scenario of tool-eval-bench
 update    = {now, campaigns?, next?, campaign?, situation?, step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]], text?}}
 ```
@@ -315,9 +330,13 @@ update    = {now, campaigns?, next?, campaign?, situation?, step?: {changed fiel
 - `local` is true when the browser runs on the same Mac as the service. It is always false on port 4004: the proxy of the Funnel runs on this
   Mac, but the browser does not.
 - `engine` is false when the engine gives no progress of its requests.
+- `thinking` is the number of tokens of the thinking, or null when no record tells it. `bench2.py` writes 0 also when the engine does not tell it, so a 0
+  counts only when `reasoning_chars` is 0 too.
 - `at` is the position in `step.requests` of a new or changed request.
 - `live` is the text of the question of now. `text` has what is new in it: more characters for `thinking` and `answer`, and a new
   value for the other fields. `chars` counts all the characters, also those that the snapshot left out. `answer_at` is the time of the first text of the answer.
+  `tokens` has a pair for each sample of the engine: all the characters until that time, and the tokens that the engine had written. The record of
+  the question gives the last pair, with the exact number.
   `ended` is false when the answer did not come. The file is `text` of the run index ([format](../../bench/probe/live_text.py)).
 - A new step, or a new file of engine samples, sends a full `snapshot`.
 - The service leaves out the rows from before the start of the step: the files can still have the rows of an earlier try. The

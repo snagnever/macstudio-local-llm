@@ -191,7 +191,7 @@ def test_each_request_in_the_engine_is_a_row(page):
         ["wait", "Waiting", "0 of 9,000 tokens", ""], ["right", "Finished", "9,000 tokens read", "55 tokens written"]]
     assert found["key"][0] == "Read, 256 tokens each" and found["cached"] and found["listed"] and found["scale"] is None
     # 36 empty squares for each request, the ones that it read, and the strip of the dots. One dot is 2 tokens.
-    assert found["now"] == {"squares": 4 * 36 + 17 + 36 + 36 + 4, "open": 0, "full": 600 + 27} and found["key"][2] == "Answer, 2 tokens each"
+    assert found["now"] == {"squares": 4 * 36 + 17 + 36 + 36 + 4, "open": 0, "full": 600 + 27} and found["key"][2] == "Written, 2 tokens each"
 
 
 def test_a_film_rolls_in_a_square_when_the_model_read_all_of_it(page):
@@ -252,7 +252,7 @@ def test_nothing_moves_on_the_rig(page):
 
 def test_a_dot_is_more_tokens_when_an_answer_is_long(page):
     found = page("long_answer")
-    assert found["key"][2] == "Answer, 50 tokens each" and 460 <= found["full"] <= 640 * 4 and not found["errors"]
+    assert found["key"][2] == "Written, 50 tokens each" and 460 <= found["full"] <= 640 * 4 and not found["errors"]
 
 
 def test_a_step_that_ended_has_no_open_request(page):
@@ -422,7 +422,7 @@ def test_the_live_text_shows_only_during_the_measurement(page):
 
 def test_the_stages_have_the_tokens_of_the_engine(page):
     found = page("the_tokens_of_the_live_text")
-    assert not found["errors"] and found["stages"] == [["done", "Read", "200 tokens"], ["done", "Thinking", "60 tokens"], ["on", "Answer", "40 tokens"]]
+    assert not found["errors"] and found["stages"] == [["done", "Read", "200 tokens"], ["done", "Thinking", "≈60 tokens"], ["on", "Answer", "≈40 tokens"]]
     assert not found["work"] and not found["engine"] and found["when"] and found["lanes"] == 1  # the stages are the title of the drawing
     assert found["now"] == {"squares": 4 * 2 + 2, "open": 30, "full": 20}  # 64 tokens for each square, the strip of the dots and the line of the median
     assert found["marks"] == ["part read", "part think", "part write"] and not found["key"]  # the stages are the legend too
@@ -443,14 +443,24 @@ def test_a_line_marks_the_median_answer_of_the_test(page):
 
 def test_a_long_answer_before_does_not_make_the_dots_of_now_slow(page):
     found = page("the_scale_of_the_dots")
-    assert not found["errors"] and found["usual"] == ["Answer, 2 tokens each", 500]
-    assert found["start"][0] == "Answer, 10 tokens each" and 550 < found["middle"] < found["start"][1] <= 640 and found["end"] == 550  # the strip gets narrower slowly
+    assert not found["errors"] and found["usual"] == ["Written, 2 tokens each", 500]
+    assert found["start"][0] == "Written, 10 tokens each" and 550 < found["middle"] < found["start"][1] <= 640 and found["end"] == 550  # the strip gets narrower slowly
     assert found["sizes"][:480] == [1.7] * 480 and found["sizes"][-1] == 2.8  # the front of the answer is thick
+
+
+def test_a_recording_shows_the_thinking_that_the_record_tells(page):
+    found = page("the_thinking_of_a_recording")
+    assert not found["errors"]
+    thinking, answer, written = "Thinking, 1 token each", "Answer, 1 token each", "Written, 1 token each"
+    assert found["thinks"] == [40, 0, False, thinking, answer] and found["answers"] == [60, 30, False, thinking, answer]
+    assert found["ended"][:2] in ([60, 40], [0, 0])  # the lane is free, or it keeps the request that ended
+    assert found["no_thinking"] == [0, 100, False, thinking, answer]
+    assert found["not_known"] == [0, 100, False, thinking, written]  # the full dots can have thinking in them
 
 
 def test_the_dots_of_a_recording_keep_their_size(page):
     found = page("the_dots_of_a_recording")
-    assert not found["errors"] and len(set(found["keys"])) == 1 and found["keys"][0] == "Answer, 50 tokens each"
+    assert not found["errors"] and len(set(found["keys"])) == 1 and found["keys"][0] == "Written, 50 tokens each"
     assert found["counts"] == sorted(found["counts"]) and found["counts"][-1] > found["counts"][0]  # the front never goes back
 
 
@@ -479,8 +489,25 @@ def test_the_squares_are_full_when_the_text_says_that_the_model_thinks(page):
     assert not found["errors"] and found["before"] == [10 + 2, "Each square is 64 tokens. Each dot is 2 tokens. The line is the median of this test: 900 tokens."]  # with the strip and the median
     stages, now, scale = found["thinks"]
     assert stages == [["done", "Read", "640 tokens"], ["on", "Thinking", ""], ["later", "Answer", ""]]
-    assert now == found["listed"] == {"squares": 2 * 10 + 2, "open": 0, "full": 0}  # each square has its blue part. The page does not guess the dots
+    assert now == found["listed"] == {"squares": 2 * 10 + 2, "open": 0, "full": 0}  # each square has its blue part. Three characters are not one token
     assert scale.startswith("Each square is 64 tokens, and a pale one came from the cache.")
+
+
+def test_the_dots_go_with_the_live_text(page):
+    found = page("the_dots_go_with_the_text")
+    assert not found["errors"]
+    assert found["reads"] == {"open": 0, "full": 0, "stages": [["later", ""], ["later", ""]]}
+    assert found["first"] == {"open": 54, "full": 0, "stages": [["on", "≈108 tokens"], ["later", ""]]}  # before the first sample
+    assert found["sample"] == {"open": 100, "full": 0, "stages": [["on", "≈200 tokens"], ["later", ""]]}
+    assert found["after"] == found["fewer"] == {"open": 150, "full": 0, "stages": [["on", "≈300 tokens"], ["later", ""]]}
+    assert found["answer"] == {"open": 140, "full": 35, "stages": [["done", "≈280 tokens"], ["on", "≈70 tokens"]]}
+    assert found["ended"] == ["Finished", {"open": 140, "full": 35, "stages": [["done", "≈280 tokens"], ["done", "≈70 tokens"]]}]
+    assert found["exact"] == {"open": 140, "full": 30, "stages": [["done", "280 tokens"], ["done", "60 tokens"]]}
+
+
+def test_a_page_that_comes_late_has_all_the_tokens(page):
+    found = page("the_dots_of_a_page_that_comes_late")
+    assert not found["errors"] and found["stages"][1] == ["on", "Thinking", "≈11,000 tokens"]
 
 
 def test_the_live_text_opens_and_stops(page):
