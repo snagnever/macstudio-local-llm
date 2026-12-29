@@ -870,7 +870,8 @@ def grade_livecodebench(question, response_text):
                 return False, question['question_id'], 'no_fn_name'
             ok, reason = _run_lcb_functional_test(code, tc, fn_name, starter)
         else:
-            ok, reason = _run_lcb_stdin_test(code, tc, rule)
+            # Two closed campaigns replace this function with one that takes no rule.
+            ok, reason = _run_lcb_stdin_test(code, tc, rule) if rule else _run_lcb_stdin_test(code, tc)
         if not ok:
             return False, question['question_id'], f'fail_test{idx}:{reason}'
     return True, question['question_id'], 'pass'
