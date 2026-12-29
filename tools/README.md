@@ -10,10 +10,10 @@ from any folder of the checkout, and uses the scripts of that checkout or worktr
 
 | Command | Use |
 |---|---|
-| `task check` | run the five checks before a pull request, and name the ones that failed. Commit first: the tests are selected from the commits since `origin/main` |
+| `task check` | run the seven checks before a pull request, and name the ones that failed. Commit first: the tests are selected from the commits since `origin/main` |
 | `task test -- <options>` | `tools/ci/run_tests.py`; without options, every suite |
 | `task campaign -- <command>` | `tools/campaigns/campaign.py`, for example `task campaign -- stale` |
-| `task reports` | write the tracker, the "Full stack" sections and the driver tables again |
+| `task reports` | write the tracker, the "Full stack" sections, the driver tables, the atlas, and the frame of every public page again |
 
 Add a task only for a command that is used often. The mechanism stays in the script.
 
@@ -27,8 +27,9 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 | `uv run tools/reports/stack.py --check` | fail when the "Full stack" section of a report is stale |
 | `uv run tools/reports/drivers.py --check` | fail when the page or the tables of the official drivers are stale |
 | `uv run tools/reports/atlas.py --check` | fail when the data of the benchmark atlas is wrong or its page is stale |
+| `uv run tools/reports/page.py --check` | fail when a public page, the index, a cover or a social image is stale, or when a page has no entry in `pages.yaml` |
 
-`task check` runs all six. The CI runs the same six commands. The secret scan is in the [main README](../README.md#secret-scanning).
+`task check` runs all seven. The CI runs the same seven commands. The secret scan is in the [main README](../README.md#secret-scanning).
 
 ## Campaigns: `tools/campaigns/`
 

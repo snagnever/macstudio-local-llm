@@ -10,6 +10,10 @@ on:
       - 'bench/backlog.yaml'
       - 'tools/campaigns/**'
       - 'tools/reports/stacks.yaml'
+      # The frame of the tracker, which is the frame of every public page.
+      - 'tools/reports/pages.yaml'
+      - 'tools/reports/page*'
+      - 'tools/reports/covers.py'
       - 'bench/agent-build-off/demos/**'
       - 'bench/agent-build-off/results/**'
       - 'bench/layout-skill-bench/demos/**'
@@ -162,6 +166,9 @@ jobs:
           test -f site/index.html
           test -f site/campaigns.html
           test -f site/campaigns.json
+          test -f site/assets/covers/campaigns.svg
+          test -f site/assets/cards/index.png
+          test -f site/assets/fonts/schibsted-grotesk.woff2
           test -f site/overview.html
           test -f site/perf-lines.html
           test -f site/agent-build-off.html

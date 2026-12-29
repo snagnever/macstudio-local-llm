@@ -23,13 +23,15 @@ jobs:
         with:
           version: "0.14.0"  # without a version, the action asks the GitHub API for the latest one, and a timeout there fails the run
       # These checks take seconds, so they run first. The first one validates the campaign manifests and renders the
-      # tracker, which git does not track. The next three compare the generated pages with their sources.
+      # tracker, which git does not track. The next four compare the generated pages with their sources.
       - run: uv run tools/campaigns/build.py --check
       - run: uv run tools/reports/stack.py --check
         if: ${{ !cancelled() }}
       - run: uv run tools/reports/drivers.py --check
         if: ${{ !cancelled() }}
       - run: uv run tools/reports/atlas.py --check
+        if: ${{ !cancelled() }}
+      - run: uv run tools/reports/page.py --check
         if: ${{ !cancelled() }}
       - run: python3 tools/ci/self_contained.py
         if: ${{ !cancelled() }}
