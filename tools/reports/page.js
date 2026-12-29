@@ -37,6 +37,7 @@
     const i = links.indexOf(e.target.closest("a"));
     if (i < 0) return;
     held = i;
+    root.classList.add("smooth");
     open(false);
     follow();
   });
@@ -47,7 +48,7 @@
     now.focus();
   });
   for (const type of ["wheel", "touchmove", "keydown", "pointerdown"])
-    addEventListener(type, () => { held = -1; }, { passive: true });
+    addEventListener(type, () => { held = -1; root.classList.remove("smooth"); }, { passive: true });
   addEventListener("scroll", follow, { passive: true });
   addEventListener("resize", follow);
   follow();

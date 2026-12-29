@@ -3,6 +3,7 @@ import json
 import re
 import struct
 import sys
+import tokenize
 from collections import Counter
 from pathlib import Path
 
@@ -382,3 +383,44 @@ def test_the_check_reports_a_page_a_cover_and_an_index_that_are_stale(tmp_path, 
     errors = capsys.readouterr().err
     assert all(f"error: {f} is stale; run: uv run tools/reports/page.py\n" in errors for f in ("assets/covers/overview.svg", "index.html", "overview.html"))
     assert run() == 0 and run("--check") == 0
+
+
+# ---- the fixes of the review
+
+@pytest.mark.parametrize("path", [*sorted(TOOLS.glob("*.py")), REPO / "tools/campaigns/build.py"], ids=lambda p: p.name)
+def test_the_scripts_can_run_on_python_3_11(path):
+    """Their header says 3.11, and before 3.12 the expression of an f-string has no backslash and not the quote around it."""
+    around, bad = [], []
+    with path.open("rb") as f:
+        for token in tokenize.tokenize(f.readline):
+            kind = tokenize.tok_name[token.type]
+            if kind == "FSTRING_START":
+                bad += [token.start[0]] * any(token.string.lstrip("rRfF") in q for q in around)
+                around.append(token.string.lstrip("rRfF"))
+            elif kind == "FSTRING_END":
+                around.pop()
+            elif around and kind != "FSTRING_MIDDLE" and ("\\" in token.string or any(q in token.string for q in around)):
+                bad.append(token.start[0])
+    assert bad == []
+
+
+def test_the_fixed_bar_does_not_cover_any_part_that_a_link_can_name(data):
+    margins = [(name.strip(), body) for name, body in rules(page.render(FULL, "f.html", data, True)) if "scroll-margin-top" in body]
+    assert margins and all(name.endswith("main [id]") for name, _ in margins)
+
+
+def test_a_link_to_a_section_opens_the_page_there_with_no_animation(data):
+    out = page.render(FULL, "f.html", data, True)
+    assert [name.strip() for name, body in rules(out) if "scroll-behavior:smooth" in body] == ["html.smooth"]
+
+
+def test_an_image_that_chrome_did_not_write_is_an_error(data, cards, tmp_path, monkeypatch):
+    fake = tmp_path / "chrome"
+    fake.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    fake.chmod(0o755)
+    monkeypatch.setattr(page, "CHROME", fake)
+    data["pages"]["f.html"]["title"] = "Another title"
+    before = (cards / "cards.json").read_text(encoding="utf-8")
+    with pytest.raises(SystemExit, match="Chrome wrote no image for .*f.png"):
+        page.draw_cards(data, tmp_path)
+    assert (cards / "cards.json").read_text(encoding="utf-8") == before

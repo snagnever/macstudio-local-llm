@@ -29,8 +29,8 @@
 --good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a);--warn-bg:light-dark(#fbefd6,#3a2c10)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+html{-webkit-text-size-adjust:100%}
+@media(prefers-reduced-motion:no-preference){html.smooth{scroll-behavior:smooth}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -51,7 +51,7 @@ html:not(.js) .pg-theme{display:none}
 .pg-toc a:hover,.pg-toc a[aria-current]{color:var(--ink)}
 .pg-toc a[aria-current]{font-weight:620}
 .pg-now{display:none}
-main section{scroll-margin-top:28px}
+main [id]{scroll-margin-top:28px}
 @media(min-width:1040px){
 .pg-body.has-toc{display:grid;grid-template-columns:196px minmax(0,1fr);gap:56px}
 .pg-toc{position:sticky;top:28px;align-self:start;max-height:calc(100vh - 56px);overflow-y:auto}
@@ -78,7 +78,7 @@ main section{scroll-margin-top:28px}
 .stuck .pg-now:focus-visible{outline-color:#fff;outline-offset:-3px}
 .js .pg-toc nav{display:none;position:absolute;inset-inline:var(--edge);top:100%;padding:6px max(3vw,20px) 10px;max-height:70vh;overflow-y:auto;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 14px 30px rgba(0,0,0,.18)}
 .js .pg-toc.open nav{display:block}
-.js main section{scroll-margin-top:62px}
+.js main [id]{scroll-margin-top:62px}
 }
 
 main h2{font-family:var(--title);font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:32em}
@@ -366,6 +366,7 @@ main th,main td{padding:8px 6px}
     const i = links.indexOf(e.target.closest("a"));
     if (i < 0) return;
     held = i;
+    root.classList.add("smooth");
     open(false);
     follow();
   });
@@ -376,7 +377,7 @@ main th,main td{padding:8px 6px}
     now.focus();
   });
   for (const type of ["wheel", "touchmove", "keydown", "pointerdown"])
-    addEventListener(type, () => { held = -1; }, { passive: true });
+    addEventListener(type, () => { held = -1; root.classList.remove("smooth"); }, { passive: true });
   addEventListener("scroll", follow, { passive: true });
   addEventListener("resize", follow);
   follow();

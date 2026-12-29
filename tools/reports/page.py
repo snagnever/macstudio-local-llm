@@ -107,7 +107,8 @@ def esc(text: str) -> str:
 
 def js(name: str) -> str:
     """A script of this folder without its first comment, to write inside a page."""
-    return f"<script>\n{re.sub(r'^//.*\n', '', (HERE / name).read_text(encoding='utf-8')).strip()}\n</script>"
+    text = re.sub(r"^//.*\n", "", (HERE / name).read_text(encoding="utf-8"))
+    return f"<script>\n{text.strip()}\n</script>"
 
 
 def css(name: str) -> str:
@@ -340,6 +341,7 @@ def card_problems(data: dict, reports: Path) -> list[str]:
 
 def shoot(chrome: Path, text: str, out: Path, reports: Path) -> None:
     """One social image, with a browser profile of its own that goes away at the end."""
+    out.unlink(missing_ok=True)  # an old image in this place would hide a failure of Chrome
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "assets").symlink_to((reports / "assets").resolve())
         page = Path(tmp) / "card.html"
@@ -347,6 +349,8 @@ def shoot(chrome: Path, text: str, out: Path, reports: Path) -> None:
         subprocess.run([str(chrome), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
                         "--window-size=1200,630", "--virtual-time-budget=3000", f"--user-data-dir={tmp}/profile", f"--screenshot={out.resolve()}",
                         page.as_uri()], check=True, capture_output=True, timeout=60)
+    if not out.exists():
+        raise SystemExit(f"page: Chrome wrote no image for {out}")
 
 
 def draw_cards(data: dict, reports: Path) -> int:
