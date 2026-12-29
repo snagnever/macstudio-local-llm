@@ -114,7 +114,7 @@ hand.
 
 The `tests` workflow also checks that the generated pages are current. It runs on Linux and does not block a merge. It
 leaves out the tests with the marker `mac`, which need a tool of macOS, such as `sandbox-exec`. The script runs them on
-a Mac, where it splits the slow suite `tools/tests` into 8 processes (`SPLIT` in the script).
+a Mac, where it splits two slow suites into several processes (`SPLIT` in the script).
 
 A test that needs the weights or the engines of the rig has the marker `rig`. The script and the CI leave it out. On
 the rig, run these tests with:

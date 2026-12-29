@@ -107,7 +107,7 @@ def test_the_effort_the_sampling_and_the_limit_are_sent(bench):
 def test_an_interrupted_run_goes_on(bench):
     (bench.folder / "hang").touch()
     process = subprocess.Popen(bench.args(), stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-    end = time.monotonic() + 20
+    end = time.monotonic() + 60
     times = bench.folder / "times.jsonl"
     while time.monotonic() < end and (not times.exists() or len(times.read_text().splitlines()) < 2):
         time.sleep(0.05)

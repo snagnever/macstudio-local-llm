@@ -8,6 +8,7 @@ import signal
 import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -102,6 +103,16 @@ class Rig:
     def popen(self, script: str, *args) -> subprocess.Popen:
         return subprocess.Popen([sys.executable, str(TOOLS / script), *map(str, args)], env=self.env(), text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    def wait_for_file(self, name: str, process: subprocess.Popen, seconds: float = 60) -> None:
+        """Wait until the command of `process` writes the file. On a busy computer, the start can take more than 10 s."""
+        end = time.monotonic() + seconds
+        while not (self.tmp / name).exists():
+            if process.poll() is not None or time.monotonic() > end:
+                process.terminate()
+                out, err = process.communicate(timeout=30)
+                raise AssertionError(f"no file {name}; exit code {process.returncode}\n{out}\n{err}")
+            time.sleep(0.05)
 
     def run_with_no_stderr(self, script: str, *args) -> int:
         """The exit code of a run whose stderr cannot be written, as on a full disk."""

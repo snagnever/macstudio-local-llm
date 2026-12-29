@@ -33,9 +33,9 @@ SUITE_FILE = re.compile(r"(?P<suite>(?:.+/)?tests)/test_[^/]+\.py")
 SAMPLE_REPOS = ("/fixtures/", "/claude-tasks/")  # tasks for the agents: their tests fail on purpose
 # The suites that one process per suite makes too slow on a Mac, and their number of processes. The CI does not split
 # them: it leaves out the slow tests, which need macOS. A suite here must pass when its tests run in any order.
-SPLIT = {"tools/tests": 8}
+SPLIT = {"tools/bench/tests": 8, "tools/tests": 8}
 # The suites of 15 s or more on the CI, the slowest first. A slow suite that starts last runs alone at the end.
-SLOW_FIRST = ["tools/tests"] + [f"bench/{c}/tests" for c in (
+SLOW_FIRST = ["tools/bench/tests", "tools/tests"] + [f"bench/{c}/tests" for c in (
     "nemochonk-variants-2026-12", "qwen4-vs-flashnext-2026-12", "qwen4-kvark-uncensored-2026-12", "splash16-2026-11",
     "flashnext-concurrency-2026-10", "harness-delivery-2026-11")]
 RUNNER = ("tools/ci/", ".github/workflows/tests.yml", "pytest.ini")  # a change here runs every suite
