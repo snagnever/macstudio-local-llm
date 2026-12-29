@@ -45,6 +45,15 @@ Splash 1.9.2 on the Mac Studio M4 Max with 128 GB. One request at a time.
 - **The decision came after the results.** The first grader compared the exact text, and by the same rules the benchmark was not
   used. The user approved the correction, and the same answers were graded again.
 
+## An idea for strong candidates, not a standard benchmark
+
+A candidate near the driver has little space above it on `lcb-hard`. The backlog idea `lcb-hard-extension`
+([backlog](../bench/backlog.yaml)) adds 24 very hard problems for such a candidate only. It gives a second score, on 40 problems: the 24 and
+16 that `lcb-hard` already has. The two scores stay separate. The 24 problems are not chosen, and nothing ran. Before a first
+run, each one needs the checks that `lcb-hard` got after its run: read the statement, check every input against the constraints, and confirm
+the expected outputs with an independent solution. The public list of defects is not enough: it does not have 6 of the 8 problems of `lcb-hard`
+with inputs that break a constraint.
+
 ## The LiveCodeBench grader
 
 The grader is `grade_livecodebench` in [`bench2.py`](../tools/local-llm-bench-m4-32gb/scripts/bench2.py). It compares the exact text of
