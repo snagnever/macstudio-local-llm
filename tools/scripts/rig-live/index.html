@@ -106,16 +106,17 @@ body.replay #toc-open{bottom:84px} body.replay #toc.shown{bottom:138px}
 .drawer[open]{padding-bottom:30px}
 /* The result: a bar for each side, and what the statistics say. */
 #result h2{font-size:1.25rem; letter-spacing:-.01em} #result h2 span{margin-left:8px; font-size:.88rem; font-weight:400; letter-spacing:0; color:var(--muted)}
-#verdict{margin:14px 0 0; max-width:72ch; font-size:1.05rem}
 .compare{display:grid; gap:26px; margin-top:20px}
 .compare .test header{display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; margin-bottom:8px}
 .compare .test header b{font-weight:650} .compare .test header .is{color:var(--muted); font-size:.88rem}
 /* What the statistics say is a label: dark when the difference is likely real, gray when it is not. It has no color of a model. */
 .compare .test header .reads{margin-left:auto; font-size:.86rem; color:var(--muted)} .compare .test header .reads.tag{padding:2px 12px; border-radius:99px; background:color-mix(in srgb,var(--ink) 6%,transparent); font-weight:500}
 .compare .test header .reads.real{background:var(--ink); color:var(--plane); font-weight:650}
-/* The result of a campaign that ended is final, so it has a frame. */
-#result.final{padding:22px 24px 24px; border:2px solid var(--ink); border-radius:14px; background:var(--surface)} #result.final h2{display:flex; align-items:center; gap:10px; font-size:1.4rem}
-#result.final h2 svg{flex:none; width:24px; height:24px; padding:5px; border-radius:50%; background:var(--ok); fill:none; stroke:var(--surface); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round}
+/* The result of a campaign that ended is final: a card with a green strip, and the conclusion in words before the bars. */
+#result.final{overflow:hidden; padding:0 24px 24px; border:1px solid var(--line); border-radius:14px; background:var(--surface)}
+#result.final h2{display:flex; align-items:center; gap:10px; margin:0 -24px; padding:11px 24px; background:var(--ok); color:var(--surface); font-size:1.05rem; letter-spacing:0}
+#result.final h2 svg{flex:none; width:22px; height:22px; padding:5px; border-radius:50%; background:var(--surface); fill:none; stroke:var(--ok); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round}
+.ends{margin-top:18px; max-width:62ch; font-size:1.12rem; line-height:1.45; text-wrap:pretty} .ends p{margin:0} .ends .real{font-weight:600} .ends .even{color:var(--ink-2)}
 .pair{display:grid; grid-template-columns:minmax(150px,280px) minmax(0,1fr) 7.2rem; gap:0 16px; align-items:center; min-height:30px; font-size:.92rem}
 .pair .rail{height:16px; border-radius:4px; background:var(--empty); overflow:hidden} .pair .rail i{display:block; height:100%; border-radius:4px 0 0 4px; background:var(--side)}
 .pair.time .rail{background:none} .pair.time .rail i{border-radius:4px}
@@ -142,12 +143,14 @@ body.replay #toc-open{bottom:84px} body.replay #toc.shown{bottom:138px}
 .note{margin:14px 0 0; padding-left:12px; border-left:3px solid var(--station); color:var(--ink-2); max-width:72ch; font-size:.9rem}
 h2{font-size:1rem; font-weight:650; margin:0}
 section{margin-top:40px}
-#data{transition:opacity .4s}
-body.lost #data{opacity:.4}
+#top,#data{transition:opacity .4s}
+body.lost :is(#top,#data){opacity:.4}
 
 /* The phases: a bar for each one, in the order of the queue. Below the bar are its results in words, its sign and its name.
    The play and the time come over the bar with the pointer or the focus, so nothing moves. */
 #track{margin-top:40px}
+/* Above the live part: the phases on a wide screen, and the phases and the result of a campaign that ended. See arrange(). */
+#top>*{margin-top:26px} #top #track{margin-top:22px}
 #track header{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; min-height:32px}
 #track h2{font-size:.9rem; margin-right:auto} #track h2 span{margin-left:6px; font-weight:400; color:var(--muted); font-variant-numeric:tabular-nums}
 #track label{font-size:.85rem; color:var(--muted)}
@@ -257,7 +260,7 @@ div.recording b{font-weight:650; text-decoration:none}
 #older,#onward a{display:inline-block; margin:12px 0 0; padding:4px 0; border:0; background:none; font:inherit; font-size:.92rem; font-weight:600; color:var(--ink); cursor:pointer; text-decoration:underline; text-underline-offset:3px} #onward{margin:2px 0 0}
 @media (hover:none){.recording,.lines li{padding:11px 0} #older,#onward a{padding:11px 0}}
 /* The screen with all the campaigns. */
-#list,body.index :is(.band,#which,.title,#about,#verdict,#data,.sub,.note,#toc,#toc-open),body.index:not(.lost) #say{display:none!important}
+#list,body.index :is(.band,#which,.title,#about,#top,#data,.sub,.note,#toc,#toc-open),body.index:not(.lost) #say{display:none!important}
 body.index #list{display:block!important}
 #list header{display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; justify-content:space-between}
 #list h1{margin:6px 0}
@@ -330,6 +333,7 @@ canvas{display:block; width:100%}
 .asked,.said{display:flex; flex-direction:column; min-height:0; height:4.3rem}
 .asked,.said{margin:4px 0 0 24px}
 #talk:not(.open,.held) :is(.asked,.said){height:round(down,clamp(4.3rem,calc(100vh - 610px),15rem),1.3944rem)}  /* more lines on a high screen, and always whole ones */
+#top:has(>#track:not([hidden]))~#data #talk:not(.open,.held) :is(.asked,.said){height:round(down,clamp(4.3rem,calc(100vh - 775px),15rem),1.3944rem)} #top:has(>:not([hidden]))~#data #engine{margin-top:24px}
 #talk:not(.open).read .said,#talk:not(.open,.read) .asked{display:none}
 #talk .texts{padding:0; max-width:none}
 #talk-question{flex:1 1 0; min-height:0; overflow-y:auto}
@@ -459,7 +463,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   .charts{grid-template-columns:1fr}
   #what:empty+.go{margin:4px 0} #which{margin-top:18px} #about{font-size:.95rem} #say{margin-top:18px}
   #what{margin-left:-8px; flex-basis:100%; min-height:36px} body.replay #toc-open{bottom:130px} body.replay #toc.shown{bottom:184px}
-  .pair{grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; padding:5px 0} .pair .rail{grid-row:2; grid-column:1/-1; height:14px} .compare .test header .reads{margin:4px 0 2px} .compare .test header:has(.tag)::before{content:""; order:1; flex-basis:100%} .compare .test header .tag{order:2} #result.final{margin-inline:-11px; padding:16px 9px 18px}
+  .pair{grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; padding:5px 0} .pair .rail{grid-row:2; grid-column:1/-1; height:14px} .compare .test header .reads{margin:4px 0 2px} .compare .test header:has(.tag)::before{content:""; order:1; flex-basis:100%} .compare .test header .tag{order:2} #result.final{margin-inline:-11px; padding:0 10px 18px} #result.final h2{margin-inline:-10px; padding-inline:10px} .ends{margin-top:14px; font-size:1.05rem}
   .spent thead{display:none} .spent :is(tbody,tr,th,td){display:block} .spent tbody tr{display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; padding:12px 0} .spent :is(th,td){padding:0; text-align:left} .spent :is(th,.mix){grid-column:1/-1; width:auto}
   .spent td::before{content:attr(data-name); display:block; font-size:.84rem; color:var(--muted)}
   #tech .two{grid-template-columns:1fr; gap:24px} #tech .how dl div{grid-template-columns:1fr; gap:2px} #tech table{min-width:calc(var(--n)*150px)} #tech tr{display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr))} #tech tr>:first-child{grid-column:1/-1; width:auto; padding-bottom:0} #tech td{padding-top:1px} #tech thead tr>:first-child{display:none}
@@ -499,8 +503,8 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   <p id="which" hidden></p>
   <div class="title" id="title" hidden><h1 id="ask"></h1><button id="open-help" popovertarget="help" aria-label="What is this page?" title="What is this page?">?</button></div>
   <p id="about"></p>
-  <p id="verdict" hidden></p>
   <nav id="toc" aria-label="Contents of this page"></nav>
+  <div id="top"></div>
   <h2 id="say" aria-live="polite">Connecting</h2>
   <p class="sub" id="sub"></p>
   <p class="note" id="note" hidden></p>
@@ -797,8 +801,6 @@ function drawHead() {
   text($('which'), closed ? 'Finished Campaign' : 'Current Campaign');
   text($('ask'), campaign?.question ?? campaign?.title ?? '');
   $('about').replaceChildren(...(campaign ? [el('b', {}, state), about ? ` ${about}` : ''] : []));
-  $('verdict').hidden = !campaign?.result;  // the answer is here and not in the section of the result, which is lower
-  text($('verdict'), campaign?.result?.answer ?? '');
   text($('help-campaign'), campaign?.question ? [`The question of this one: “${campaign.question}”`, about].filter(Boolean).join(' ') : '');
   $('help-tracker').setAttribute('href', campaign ? inTracker(campaign).href : TRACKER);
 }
@@ -1068,8 +1070,9 @@ function drawPhases(campaign, all) {
   box.style.removeProperty('--slim');
   box.replaceChildren(...(phases.length ? DRAW[route.view](phases, keep, campaign) : []));
   const center = phases.length && route.view === 'scroll' ? `${campaign.id}/${(phases.find(p => p.watch) ?? phases[currentOf(phases)]).id}` : null;
-  if (center && center !== route.center) { const node = nodes.get(center.slice(campaign.id.length + 1)); box.scrollLeft = node.offsetLeft - (box.clientWidth - node.offsetWidth) / 2; }
-  route.center = center;
+  const place = center && `${center} ${route.width}`;  // the row stays where a person moved it, until the phase or the width changes
+  if (center && place !== route.center) { const node = nodes.get(center.slice(campaign.id.length + 1)); box.scrollLeft = node.offsetLeft - (box.clientWidth - node.offsetWidth) / 2; }
+  route.center = place;
   drawEdges();
   text($('track-word'), campaign?.phases.length ? 'Phases' : 'Steps');
   const done = phases.filter(p => p.state === 'done'), failed = done.filter(p => p.failed).length;
@@ -1154,10 +1157,21 @@ function testBox({name, what, reads, lines = [], why}) {
   return el('div', {class: `test${reads ? '' : ' wait'}`}, el('header', {}, el('b', {}, ...titled(name)), el('span', {class: 'is'}, what), el('span', {class: `reads${reads ? ' tag' : ''}${reads === 'likely real' ? ' real' : ''}`}, READS[reads] ?? 'Not started')),
     ...lines, why && el('p', {class: 'why'}, why));
 }
+function factsOf(campaign, c) {
+  const sides = c.sides.map(s => sideOf(campaign, s)), words = [...new Set(c.rounds.map(r => r.reads))], [name, what] = partsOf(nameOf(campaign, campaign.steps.find(s => s.id === c.sides[0].step)).phase);
+  return {name, what, sides, names: sides.map(s => inSentence(s, sides)), of: c.rounds.reduce((n, r) => n + r.of, 0), reads: words.length === 1 ? words[0] : 'mixed'};
+}
+/* The conclusion of a campaign that ended with no `plain_result`: a sentence for each test, and the likely real differences first. */
+const CLOSE = {'within noise': who => `the scores${who && ` of ${who}`} are too close to tell`, mixed: who => `the rounds${who && ` of ${who}`} do not agree`};
+function endsOf(campaign, compared) {
+  const all = compared.map(c => ({...factsOf(campaign, c), right: c.sides.map(s => s.right)})), several = new Set(all.flatMap(x => x.names)).size > 2;
+  const real = x => { const best = x.right[0] >= x.right[1] ? 0 : 1; return `${x.names[best]} has more right answers than ${x.names[1 - best]} in ${x.name}: ${fmt(x.right[best])} against ${fmt(x.right[1 - best])} of ${fmt(x.of)}.`; };
+  const even = x => `In ${x.name}, ${(CLOSE[x.reads] ?? (who => `there is not enough data to ${who ? `compare ${who}` : 'tell'}`))(several ? x.names.join(' and ') : '')}: ${fmt(x.right[0])} against ${fmt(x.right[1])} of ${fmt(x.of)}.`;
+  const isReal = x => x.reads === 'likely real';
+  return [...all.filter(isReal).map(x => el('p', {class: 'real'}, real(x))), ...all.filter(x => !isReal(x)).map(x => el('p', {class: 'even'}, even(x)))];
+}
 function comparedBox(campaign, c) {
-  const sides = c.sides.map(s => sideOf(campaign, s)), names = sides.map(s => inSentence(s, sides)), of = c.rounds.reduce((n, r) => n + r.of, 0), [first] = c.rounds;
-  const words = [...new Set(c.rounds.map(r => r.reads))], reads = words.length === 1 ? words[0] : 'mixed', all = c.rounds.every(r => r.of === c.of);
-  const [name, what] = partsOf(nameOf(campaign, campaign.steps.find(s => s.id === c.sides[0].step)).phase);
+  const {name, what, sides, names, of, reads} = factsOf(campaign, c), [first] = c.rounds, all = c.rounds.every(r => r.of === c.of);
   const why = c.rounds.length === 1
     ? `Only ${names[0]} is right on ${fmt(first.only[0])}, and only ${names[1]} on ${fmt(first.only[1])} (${chance(first.p)}).`
     : `${c.rounds.map((r, i) => `Round ${i + 1} gives ${fmt(r.right[0])} against ${fmt(r.right[1])} (${chance(r.p)})`).join('. ')}.`;
@@ -1173,10 +1187,10 @@ function drawResult() {
   if (box.hidden || resultKey === key) return;
   resultKey = key;
   box.classList.toggle('final', !!c.closed);
-  const final = [icon('right'), 'Final Result'];
+  const final = [icon('right'), 'Final Result'], conclusion = nodes => el('div', {class: 'ends'}, ...nodes);
   if (result) {
     const colors = namedColors(c, result.tests);
-    box.replaceChildren(el('h2', {}, ...(c.closed ? final : ['Result'])), el('div', {class: 'compare'}, ...result.tests.map(t => { const sides = Object.entries(t.sides);
+    box.replaceChildren(el('h2', {}, ...(c.closed ? final : ['Result'])), conclusion([el('p', {class: 'real'}, result.answer)]), el('div', {class: 'compare'}, ...result.tests.map(t => { const sides = Object.entries(t.sides);
       return testBox({...t, lines: sides.map(([name, n]) => pairLine(name, n, t.of ?? Math.max(...sides.map(x => x[1])), t.of ? `of ${fmt(t.of)} right` : t.unit, !t.of, '', colors.get(name)))}); })), el('p', {class: 'foot'}, result.conditions));
     return;
   }
@@ -1191,7 +1205,7 @@ function drawResult() {
   const efforts = [...models.values()].map((s, i) => [inSentence(ran[i], ran), s.effort ?? packOf(c, s.model)?.effort ?? 'not recorded']);
   const engines = (c.technical?.engines ?? []).map(versionsOf).join(', ');
   box.replaceChildren(el('h2', {}, ...(c.closed ? final : ['Result so far']), c.closed ? null : el('span', {}, done < phases.length ? `Partial: ${done} of ${phases.length} phases done` : 'Partial: more tests can come')),
-    el('div', {class: 'compare'}, ...boxes, ...waits), el('p', {class: 'foot'}, `Thinking effort: ${efforts.map(x => x.join(' ')).join(', ')}.${engines ? ` Engine: ${engines}.` : ''}`));
+    ...(c.closed ? [conclusion(endsOf(c, compared))] : []), el('div', {class: 'compare'}, ...boxes, ...waits), el('p', {class: 'foot'}, `Thinking effort: ${efforts.map(x => x.join(' ')).join(', ')}.${engines ? ` Engine: ${engines}.` : ''}`));
 }
 
 /* The tokens and the speed of each model in each test. The service gives the averages of the questions that every model answered. */
@@ -1713,7 +1727,7 @@ function drawContents(t) {
   const values = {engine: !test?.of ? '' : test.done >= test.of ? `${fmt(test.of)} ${test.unit}${test.of === 1 ? '' : 's'}` : `${upper(test.unit)} ${fmt(Math.min(test.done + 1, test.of))} of ${fmt(test.of)}`, charts: speed == null ? '' : `${fmt(speed)} tokens/s`, track: `${done} of ${phases.length} done`, result: campaign?.closed ? 'Final' : 'Partial', usage: campaign?.usage?.length ? `${large(campaign.usage.flatMap(u => u.models).reduce((n, m) => n + m.total_written, 0))} written` : '',
     test: test ? `${fmt(test.right)} right, ${fmt(test.wrong)} wrong` : '', recordings: n ? `${fmt(n)} to watch` : ''};
   for (const c of contents) { c.button.hidden = $(c.id).hidden; text(c.value, values[c.id] ?? ''); }
-  text(contents[0].label, clock.replay ? 'Recording' : campaign?.live ? 'Live' : 'Last test');
+  text(contents.find(c => c.id === 'engine').label, clock.replay ? 'Recording' : campaign?.live ? 'Live' : 'Last test');
   markContents();
 }
 function markContents() {  // the last part whose start is near the top, or the last one at the end of the page
@@ -1727,7 +1741,22 @@ document.addEventListener('click', () => showContents(false));
 addEventListener('keydown', e => { aim = null; if (e.key === 'Escape') showContents(false); });
 for (const kind of ['wheel', 'touchmove']) addEventListener(kind, () => { aim = null; }, {passive: true});
 addEventListener('scroll', () => { if ($('tipbox').matches(':popover-open')) $('tipbox').hidePopover(); markContents(); }, {passive: true});
-wide.addEventListener('change', layout);
+/* The order of the page. The phases come before the live part on a wide screen. On a small one they come after it, because the band has the phase
+   of now. When the campaign ends, nothing moves, so the phases and then the result are first on each screen. A recording has the order of a live test. */
+const ORDER = Object.keys(PARTS);
+let above = null;
+function arrange() {
+  const campaign = store.data?.campaign, up = campaign?.closed && !clock.replay ? ['track', 'result'] : wide.matches ? ['track'] : [];
+  if (!campaign || above === up.join()) return;
+  above = up.join();
+  const down = ['track', 'result'].filter(id => !up.includes(id));
+  $('usage').before(...down.map(id => $(id)));  // these first: a node that leaves the page has no id to find it by
+  $('top').append(...up.map(id => $(id)));
+  const place = c => up.includes(c.id) ? up.indexOf(c.id) - up.length : ORDER.indexOf(c.id);
+  $('toc').replaceChildren(...contents.sort((a, b) => place(a) - place(b)).map(c => c.button));
+  route.key = route.center = null;  // a row that moved starts again at its first phase, so it is drawn again
+}
+wide.addEventListener('change', () => { layout(); arrange(); draw(true); });
 $('what').onclick = () => $('track').scrollIntoView();
 
 /* One picture. The slow parts are drawn only when something in them changed. */
@@ -1880,7 +1909,7 @@ function listen() {  // a connection can die with no error, for example when the
 }
 function more() {  // what a new campaign or a new step changes around the data
   const {campaign, local} = store.data;
-  drawBand(); drawHead();
+  drawBand(); drawHead(); arrange();
   $('note').hidden = !local;
   document.body.classList.toggle('local', !!local);
   if (local) text($('note'), 'This browser runs on the rig, so the page does not animate: the animation would use the GPU that a campaign measures.');

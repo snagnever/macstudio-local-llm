@@ -10,7 +10,7 @@ const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
 const ids = {}, $ = id => ids[id] ??= new Node();
-const document = {body: new Node(), documentElement: new Node(), hidden: false, getElementById: $, createElement: tag => new Node(tag),
+const document = {body: new Node(), documentElement: new Node(), hidden: false, getElementById: id => $(id).gone ? null : $(id), createElement: tag => new Node(tag),
   createElementNS: (_, tag) => new Node(tag), createTextNode: data => new Text(data), head: new Node('head'), addEventListener() {},
   querySelectorAll: () => [10, 30, 120].map(x => Object.assign(new Node(), {dataset: {x: String(x)}}))};
 
@@ -30,8 +30,9 @@ class EventSource {
 const fetch = url => new Promise(answer => asked.push({url, answer: data => answer({ok: true, status: 200, json: async () => copy(data)})}));
 const history = {replaceState: (_, __, hash) => { location.hash = hash; }, pushState: () => { added++; }};
 const kept = {phases: 'scroll'}, localStorage = {getItem: key => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; }};  // the view with everything about each phase
+const screen = {wide: false, turn: null};  // a small screen, until a test makes it wide
 const env = {window: {}, localStorage, document, location, history, EventSource, fetch, performance: {now: () => now}, setTimeout: setTimeout_, clearTimeout: clearTimeout_,
-  setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: () => ({matches: false, addEventListener() {}}),
+  setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: query => ({get matches() { return query.includes('min-width') && screen.wide; }, addEventListener: (_, f) => { if (query.includes('min-width')) screen.turn = f; }}),
   getComputedStyle: () => ({getPropertyValue: name => name}), devicePixelRatio: 1, innerWidth: 1000, innerHeight: 800, scrollY: 0, scrollTo() {},
   addEventListener: (kind, f) => { listeners[kind] = f; }};
 if (scenario.startsWith('first_view')) ({first_view_none: () => { delete kept.phases; }, first_view_old: () => { kept.phases = 'gone'; }, first_view_closed: () => { localStorage.getItem = localStorage.setItem = () => { throw new Error('denied'); }; }})[scenario]();
@@ -637,7 +638,7 @@ const SCENARIOS = {
       models: [{id: 'qwen4-original', name: 'Qwen4 base', base: 'Qwen4', base_repo: 'q/w', maker: 'Q', tune: 'Base', total: '35B', active: '3B', layers: 40, repo: 'u/w', rev: '1', quant: 'GGUF Q8, n-gram table Q8_0 (local pack)', disk: 62.3, memory: {'Splash 1.8.2': 41.8}, effort: 'high', sampling: 'greedy'}]};
     const base = {...live.campaign, live: true, running: true, closed: false, current: 'b2', steps, phases: [{id: 'a', title: 'LiveCodeBench hard, 100 problems, round 1'}, {id: 'b', title: 'LiveCodeBench hard, 100 problems, round 2'}, {id: 'c', title: 'DeepSWE, 3 tasks'}],
       technical, comparisons: [{test: 'livecodebench', of: 100, sides, rounds: [round], more: [{side: 0, step: 'b2', right: 51, done: 60}]}]};
-    const look = () => ({hidden: box.hidden, answer: $('verdict').hidden ? null : $('verdict').textContent, order: contents.filter(c => !c.button.hidden).map(c => c.label.textContent), text: box.textContent, bars: withClass(box, 'pair').map(p => p.children[1].children[0].style), colors: withClass(box, 'pair').map(p => p.style), final: box.classList.contains('final'), labels: withClass(box, 'reads').map(r => r.class)});
+    const look = () => ({hidden: box.hidden, ends: withClass(box, 'ends').flatMap(e => e.children.map(p => [p.class, p.textContent])), order: contents.filter(c => !c.button.hidden).map(c => c.label.textContent), text: box.textContent, bars: withClass(box, 'pair').map(p => p.children[1].children[0].style), colors: withClass(box, 'pair').map(p => p.style), final: box.classList.contains('final'), labels: withClass(box, 'reads').map(r => r.class)});
     sources[0].send('snapshot', live); await run(1);
     const none = [look().hidden, $('tech').hidden];
     sources[0].send('update', {campaign: base}); await run(1);
@@ -648,7 +649,10 @@ const SCENARIOS = {
     const packs = look().text;
     sources[0].send('update', {campaign: {...base, live: false, running: false, closed: true, comparisons: [], result: {answer: 'Yes.', conditions: 'Effort high.', tests: [
       {name: 'HumanEval', what: '164 tasks', of: 164, sides: {Old: 82, New: 164}, reads: 'not enough data'}, {name: 'Turn', what: 'Shorter is better', unit: 's', sides: {Old: 5, New: 4}, reads: 'likely real'}]}}}); await run(1);
-    return shown({none, so_far, tech, brief, two, packs, end: look()});
+    const end = look(), noise = {...round, right: [80, 78], p: 0.8, reads: 'within noise'}, ended = {...base, live: false, running: false, closed: true};
+    sources[0].send('update', {campaign: {...ended, comparisons: [{...base.comparisons[0], sides: [sides[0], {...sides[1], right: 78}], rounds: [noise], more: []}, base.comparisons[0]]}}); await run(1);
+    const words = look().ends;
+    return shown({none, so_far, tech, brief, two, packs, end, words});
   },
   async the_tokens() {
     const box = $('usage'), steps = ['flash', 'qwen', 'third'].map((model, i) => ({id: `s${i}`, phase: 'a', status: 'ok', started: wall - 900, ended: wall - 300, parts_total: null, parts_done: 0, title: `Model ${model}`, model_id: model}));
@@ -683,6 +687,16 @@ const SCENARIOS = {
     const button = $('sub').children[0], first = [button.tag, button.textContent, $('sub').textContent];
     await run(3);
     return shown({first, same: $('sub').children[0] === button});
+  },
+  async the_order_of_the_page() {
+    const order = () => [$('top').children.map(one => Object.keys(ids).find(id => ids[id] === one)), contents.filter(c => ['engine', 'track', 'result', 'usage'].includes(c.id)).map(c => c.id), $('toc').children.map(b => contents.findIndex(c => c.button === b)).every((at, i) => at === i)];
+    const campaign = {...live.campaign, closed: false}, ended = {...campaign, closed: true, live: false}, turn = on => { screen.wide = on; screen.turn(); };
+    sources[0].send('snapshot', {...live, campaign}); await run(1);
+    const small = order(); turn(true); const wide = order();
+    sources[0].send('update', {campaign: ended}); await run(1);
+    const end = order(); turn(false); const small_end = order(); turn(true);
+    await visit('#replay=alpha/b1'); asked.filter(a => a.url.startsWith('/api/replay')).at(-1).answer({...replay, campaign: {...replay.campaign, closed: true}}); await run(1);
+    return shown({small, wide, end, small_end, replay: order()});
   },
   async the_contents() {
     const seen = () => contents.filter(c => !c.button.hidden).map(c => [c.label.textContent, c.value.textContent]), now = () => contents.filter(c => c.button.names.has('now')).map(c => c.id);
@@ -738,6 +752,8 @@ const SCENARIOS = {
     Object.defineProperties(Node.prototype, {offsetLeft: {get() { return route.children.indexOf(this) * 214; }}, offsetWidth: {value: 210}});
     const options = $('view').children.map(o => [o.value ?? o.attributes?.value, o.textContent]), found = {};
     for (const view of ['groups', 'small', 'cards', 'row', 'list', 'scroll']) found[view] = {...await look(view), kept: kept.phases, edges: ['before', 'after'].map(id => $(id).hidden ? null : $(id).textContent)};
+    const place = async (width, left) => { if (left != null) route.scrollLeft = left; await look('scroll', width); return route.scrollLeft; };
+    found.places = [await place(1200), await place(1200, 7), await place(380, 7)];
     found.phone = await look('row', 380);
     await look('small');
     const fold = () => withClass(route, 'fold').at(-1);

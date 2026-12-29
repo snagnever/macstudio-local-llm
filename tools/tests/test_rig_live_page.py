@@ -76,7 +76,7 @@ def test_the_result(page):
     found = page("the_result")
     assert found["none"] == [True, True] and not found["errors"]
     so_far = found["so_far"]
-    assert not so_far["hidden"] and so_far["answer"] is None and so_far["bars"] == ["width:80%", "width:58%"]
+    assert not so_far["hidden"] and so_far["ends"] == [] and so_far["bars"] == ["width:80%", "width:58%"]
     for words in ("Partial: 2 of 3 phases done", "Likely a real difference",
                   "Only Swift 1.5 is right on 26, and only Qwen4 base on 4 (p < 0.001).",
                   "Swift 1.5 does the test again, to show how much a result changes by chance: 51 of 60 right so far.",
@@ -91,15 +91,16 @@ def test_the_result(page):
     assert "Thinking effort: Qwen4 base MLX oQ4e xhigh, Qwen4 base Q8 high." in found["packs"]
     # Each model has its color. The names of a result in words that are not models get the colors in their own order.
     assert so_far["colors"] == ["--side:var(--side-1)", "--side:var(--side-2)"] and found["end"]["colors"] == so_far["colors"] * 2
-    # The label is dark only for a real difference, a test that waits has none, and only a finished campaign has the frame.
+    # The label is dark only for a real difference, a test that waits has none, and only a finished campaign has the strip.
     assert so_far["labels"] == ["reads tag real", "reads"] and not so_far["final"]
     assert found["end"]["labels"] == ["reads tag", "reads tag real"] and found["end"]["final"]
     end = found["end"]
     assert end["bars"] == ["width:50%", "width:100%", "width:100%", "width:80%"]
-    # The answer is at the top of the page. The parts have the same order as in a campaign that runs: only the name of the first one changes.
-    assert end["answer"] == "Yes." and end["order"][0] == "Last test" and end["order"][1:] == so_far["order"][1:]
-    assert end["order"].index("Phases") < end["order"].index("Result")
-    assert end["text"].startswith("Final ResultHumanEval") and end["text"].endswith("4 sEffort high.")
+    # The answer is the conclusion. With no `plain_result`, the page writes one: the likely real differences first, and the models by name when they are not two.
+    assert end["ends"] == [["real", "Yes."]] and end["order"][:3] == ["Phases", "Result", "Last test"]
+    assert found["words"] == [["real", "Swift 1.5 has more right answers than Qwen4 base in LiveCodeBench hard: 80 against 58 of 100."],
+                              ["even", "In LiveCodeBench hard, the scores are too close to tell: 80 against 78 of 100."]]
+    assert end["text"].startswith("Final ResultYes.HumanEval") and end["text"].endswith("4 sEffort high.")
     assert found["brief"] == "Mac, Splash 1.8.2 and 1.9.2, 1 model"
     for words in ("How Splash works", "Models and Weights", "41.8 GB on Splash 1.8.2", "The original weights", "the catalog of this project"):
         assert words in found["tech"], words
@@ -142,6 +143,16 @@ def test_the_model_is_the_subject_of_the_title(page):
     assert not found["errors"] and found["say"] == "Flash-Next Swift 1.5 is reading question 4 of 6"  # with no slot
     assert found["first"][:2] == ["button", "LiveCodeBench"] and found["first"][2].startswith("LiveCodeBench hard. 50 min in")
     assert found["same"]  # the button of the word keeps the focus
+
+
+def test_the_order_of_the_page(page):
+    found = page("the_order_of_the_page")
+    live, result_last = ["engine", "track", "result", "usage"], ["track", "engine", "result", "usage"]
+    assert not found["errors"]
+    assert found["small"] == [[], live, True] and found["wide"] == [["track"], result_last, True]
+    # At the end, the phases and then the result are first on each screen. A recording of that campaign has the order of a live test.
+    assert found["end"] == found["small_end"] == [["track", "result"], ["track", "result", "engine", "usage"], True]
+    assert found["replay"] == found["wide"]
 
 
 def test_the_contents(page):
@@ -191,6 +202,8 @@ def test_the_views_of_the_phases(page):
     assert shapes["list"] == {"line": "1 2 3 4 5 6"} and found["list"]["folds"] == ["4 more phases"]
     assert shapes["scroll"] == {"full": "1 2 3 4 5 6 7 8 9 10"}
     assert found["scroll"]["edges"] == ["\u2039 1 earlier", "4 more \u203a"]  # the live phase is in the middle
+    middle, moved, turned = found["places"]
+    assert moved == 7 and turned == middle + (1200 - 380) / 2  # the row stays where a person moved it, until its width changes
     for view, _ in views:
         assert found[view]["on"] == [f"as-{view}"] and found[view]["kept"] == view
         assert view == "scroll" or found[view]["edges"] == [None, None]

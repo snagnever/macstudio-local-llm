@@ -23,12 +23,14 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **Above the question** the page says "Current Campaign", or "Finished Campaign" after its end.
 - **The contents** are at the left on a screen of 1,100 px or more. On a smaller one, the button "Contents" in the corner opens them. Each line
   has its value of now, such as "Question 61 of 100", and the part on the screen is marked. A click also opens a closed part.
-- **The order of the page:** what the model does now, the charts, the phases, the result, the tokens, the questions, the measurements, the recordings, the
-  technical details and the other campaigns. The last three are closed until a click opens them. The order is the same in every campaign, also in a
-  finished one. There, the answer of `plain_result` is one sentence above the live part, and its bars are in "Result".
+- **The order of the page:** the phases, what the model does now, the charts, the result, the tokens, the questions, the measurements, the recordings, the
+  technical details and the other campaigns. The last three are closed until a click opens them. On a screen of less than 1,100 px, the phases come after
+  the charts, because the band already has the phase of now. When the campaign ends, the result comes right after the phases, and both are before the last
+  test on each screen. A recording keeps the order of a live test. `arrange()` in `index.html` has these rules.
 - **"Result so far"** compares the models that answered the same questions, with a bar for each one, and says if the difference can come from
-  chance. That is a label: dark for "Likely a real difference", gray for the others. When the campaign ends, the title is "Final Result" and the part has
-  a frame. See [How the result is calculated](#how-the-result-is-calculated).
+  chance. That is a label: dark for "Likely a real difference", gray for the others. When the campaign ends, the title is "Final Result" on a
+  green strip, and the conclusion in words is above the bars. The conclusion is the answer of `plain_result`. A campaign with no `plain_result` gets a sentence
+  for each test, with the likely real differences first. See [How the result is calculated](#how-the-result-is-calculated).
 - **"Tokens and Average Speed"** has a line for each model in each quality test: the tokens for each question, with the part of the thinking and the part
   of the answer, the average speed, the time and the totals. See [How the tokens and the speed are calculated](#how-the-tokens-and-the-speed-are-calculated).
 - **"Technical Details"** has the computer, the engine and how it works, and a table with the weights of each model.
