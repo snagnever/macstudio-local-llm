@@ -38,7 +38,7 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 | `build.py` | validate the manifests, and write the tracker page |
 | `runtime.py` | measure the run time and the tokens that a campaign recorded |
 | `backfill.py` | write a draft manifest for an old campaign directory that has none |
-| `index.py`, `load.py`, `schema.py` | parts of `build.py`; do not run them |
+| `index.py`, `load.py`, `schema.py`, `technical.py` | parts of `build.py`; do not run them |
 
 ## Reports: `tools/reports/` and `tools/publish/`
 
@@ -63,7 +63,7 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 | [`rig-panel/`](scripts/rig-panel/README.md) | the web page that starts, stops and changes the model |
 | [`rig-live/`](scripts/rig-live/README.md) | the web page that shows the campaign that runs, and replays a finished step |
 | [`rig-router/`](scripts/rig-router/README.md) | the one address of the apps, with its own panel |
-| `rig.py`, the command `rig` | show the state of the rig, list the slots, load or unload a model, reserve the rig for a campaign, and pause a campaign, from a terminal ([use](../docs/rig-operations.md#the-rig-command)) |
+| `rig.py`, the command `rig` | show the state of the rig, list the slots, load or unload a model, reserve the rig for a campaign, pause a campaign, and save its recordings, from a terminal ([use](../docs/rig-operations.md#the-rig-command)) |
 | `rig_weights_check.py` | compare the weights on the rig with their records; it deletes nothing |
 | `rig-weights.tsv` | the record of each weight outside the drivers |
 

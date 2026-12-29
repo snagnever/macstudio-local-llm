@@ -7,6 +7,33 @@
 # Write "not recorded" for a value that no campaign record states.
 catalog:
   machine: Mac Studio M4 Max, 40 GPU cores, 128 GB
+  # The computer and the engines for the "Technical Details" of the live page (tools/campaigns/technical.py publishes them).
+  # An engine has the name that `runtimes` of a campaign.yaml uses, without its version. Write for a technical reader who
+  # does not know the project. State who measured each number.
+  computer:
+    Machine: Mac Studio M4 Max
+    Processor: 16 CPU cores, 40 GPU cores
+    Memory: 128 GB, shared by the CPU and the GPU
+    System: macOS 26.7.5
+  engines:
+    splash:
+      name: Splash
+      maker: Inco AI
+      site: https://inco.ai/blog/splash/
+      releases: https://github.com/incoai/splash/releases/tag/
+      about: "An open-source program in C++ and Metal, the language of Apple GPUs. Most engines run any model with general code. Splash supports only some models, and has a draft model and GPU code made for each one."
+      how:
+        - ["It writes several tokens at a time", "A small draft model, DFlash2, proposes a block of tokens. The large model checks the block in one pass and keeps the tokens that agree with its own choice. So one pass of the large model gives one token or several."]
+        - ["The GPU code fits the model", "The GPU programs (kernels) are made for the exact sizes of each model and compiled before. To read a prompt and to write an answer, there are different ones."]
+        - ["Few stops between steps", "The draft, the check and the update go to the GPU together, not one by one, when the answer has no fixed format."]
+        - ["It does not read the same text twice", "The engine keeps its work on the text that it read, in memory and on the SSD. In the next turn of a conversation, it reads only the new part."]
+        - ["The large table stays on the SSD", "The engine reads from the n-gram table only the rows that it needs. The rest of the model stays in memory."]
+      # bench/splash192-quick-2026-12/results/part-c.md: slot 1/c, 128K, Splash 1.9.2, median of 3 starts.
+      measured: "On this computer, with Splash 1.9.2, Flash-Next Swift 1.5 (effort xhigh) and a conversation of 126,000 tokens: the first read takes 133 s, and the model writes 121 tokens/s."
+      claimed: "The maker reports 2.5 to 3.2 times the writing speed of llama.cpp with no draft model, with the same weights of a 35B model on two other Macs. We did not repeat that test here."
+    omlx: {name: oMLX}
+    mlx-serve: {name: mlx-serve}
+    llama.cpp: {name: llama.cpp}
   draft:
     fn-dflash: "DFlash2, `incoai/Qwen3.8-Flash-Next-DFlash2` @ `a22a174`"
     q4-dflash: "DFlash2, `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2`"

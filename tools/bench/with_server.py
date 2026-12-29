@@ -51,6 +51,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
+import recordings
 import rig_state
 import state
 from state import State
@@ -347,6 +348,7 @@ def run(args: argparse.Namespace) -> int:
     finally:
         index.end_step(step, code)
         index.end_runner("stopped" if reason else "done", reason)
+        recordings.try_save(args.campaign)
 
 
 def measure(args: argparse.Namespace, index: State, step: str) -> int:

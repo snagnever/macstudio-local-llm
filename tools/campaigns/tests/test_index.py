@@ -1,7 +1,7 @@
 from index import build_index, dump_json, render_html
 from schema import normalize
 
-CAMPAIGN_KEYS = {"id", "short_title", "title", "status", "track", "topics", "created", "started", "finished",
+CAMPAIGN_KEYS = {"id", "short_title", "title", "status", "track", "topics", "plain_question", "about", "plain_result", "created", "started", "finished",
                  "question", "verdict", "models", "runtimes", "machine", "metrics", "parts",
                  "depends_on", "superseded_by", "notes", "source", "links", "days", "compute_hours",
                  "tokens_out", "tokens_in", "waiting_for", "next_step"}
@@ -115,6 +115,11 @@ def test_github_file_references_are_docs_named_by_their_path():
     assert _reference("https://github.com/other/repo")["kind"] == "reference"
     assert _reference("https://huggingface.co/a/b") == {"kind": "reference", "label": "huggingface.co",
                                                         "href": "https://huggingface.co/a/b"}
+
+
+def test_the_plain_words_of_the_live_page_reach_the_page():
+    index = build_index([camp(plain_question="Is it fast?", about="We measure it."), camp("c2")], [])
+    assert {c["id"]: (c["plain_question"], c["about"]) for c in index["campaigns"]} == {"c1": ("Is it fast?", "We measure it."), "c2": (None, None)}
 
 
 def test_the_order_of_the_next_campaigns_and_the_short_title_reach_the_page():

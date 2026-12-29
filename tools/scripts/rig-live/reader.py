@@ -8,6 +8,7 @@ Every time is in epoch seconds. README.md has the format of the data.
 """
 from __future__ import annotations
 
+import bisect
 import json
 import math
 import os
@@ -18,14 +19,15 @@ from pathlib import Path
 from statistics import median
 from typing import Callable, Optional
 
-from catalog import WAITS, Catalog
+from catalog import CLOSED, WAITS, Catalog
 
 try:
-    import state  # install.sh puts it and queue_file.py beside this file
+    import state  # install.sh puts it, queue_file.py and stats.py beside this file
 except ImportError:
     sys.path.append(str(Path(__file__).resolve().parents[2] / "bench"))
     import state
 from queue_file import BadQueue, Queue, read_queue  # noqa: E402
+from stats import mcnemar, word  # noqa: E402
 
 LANES = 4
 LANE_MIN, LANE_ANSWER = 2000, 200  # tokens of the prompt, or of the answer. A smaller request is only counted
@@ -123,6 +125,15 @@ def name_of(value: object, pattern: str = r"[\w .:/+-]{1,80}") -> Optional[str]:
     return str(value) if re.fullmatch(pattern, str(value)) else "other"
 
 
+def thinking_of(row: dict) -> Optional[float]:
+    """The tokens of the thinking in one answer of a quality test, or None when the record does not tell them."""
+    thinking, output = number(row.get("reasoning_tokens")), number(row.get("completion_tokens"))
+    if thinking is None or output is None or not 0 <= thinking <= output:
+        return None
+    # bench2.py also writes 0 when the engine does not tell the tokens, so only a count of no characters makes a 0 sure
+    return thinking if thinking or number(row.get("reasoning_chars")) == 0 else None
+
+
 def record_of(row: dict) -> Optional[dict]:
     """The numbers of one record, or None when the page does not know its kind."""
     common = {"t": number(row.get("wall_end")), "session": name_of(row.get("session_id")), "prompt": number(row.get("prompt_tokens")),
@@ -143,7 +154,7 @@ def record_of(row: dict) -> Optional[dict]:
                 "correct": correct if isinstance(correct, bool) else None, "cut": row.get("finish_reason") == "length",
                 # the model reached the token limit before the first text of its answer
                 "empty": row.get("finish_reason") == "length" and correct is not True and not str(row.get("raw_response", "?") or "").strip(),
-                **common}
+                "thinking": thinking_of(row), **common}
     if row.get("case_id") is not None:  # a scenario of tool-eval-bench, without its texts
         correct = row.get("correct")
         return {"kind": "case", "test": name_of(row.get("benchmark"), r"[\w.-]{1,40}"), "case": name_of(row["case_id"], r"[\w.-]{1,40}"),
@@ -254,7 +265,7 @@ class Engine:
         start = t - r["age"] / 1000 if r["age"] is not None else (before["t"] + t) / 2 if before else t
         start = min(t, max(start, earliest))
         self.open[r["id"]] = len(self.requests)
-        self.requests.append({"id": r["id"], "lane": lane, "prompt": r["prompt"], "cached": 0, "start": start, "end": None,
+        self.requests.append({"id": r["id"], "lane": lane, "prompt": r["prompt"], "cached": 0, "thinking": None, "start": start, "end": None,
                               "points": [[start, 0, 0]], "phases": []})
         return True
 
@@ -289,6 +300,7 @@ class Engine:
                 last[2] = max(last[2], record["output"] or 0)
                 if record["cached"] is not None:
                     request["cached"] = record["cached"]
+                request["thinking"] = record.get("thinking")
                 self.changed.add(at)
                 self.unmatched.remove(record)
                 del self.windows[at]
@@ -309,13 +321,17 @@ class Talk:
         self.live: Optional[dict] = None
         self.new: dict = {}  # for the next update: more text for thinking and answer, and a new value for the others
         self.fresh = False   # another question: the next update has all of it
+        self.times: list[float] = []  # the time of each row with text, and the characters until it
+        self.sizes: list[int] = []
+        self.end = math.inf
 
     def add(self, row: dict) -> None:
         kind, value, t = row.get("kind"), row.get("value"), number(row.get("t"))
         if kind == "start" and number(row.get("question")) is not None:
             self.live = {"question": row["question"], "started": t, "read": None, "thinking": "", "answer": "", "chars": [0, 0],
-                         "answer_at": None, "ended": None}
+                         "answer_at": None, "ended": None, "tokens": []}
             self.new, self.fresh = {}, True
+            self.times, self.sizes, self.end = [], [], math.inf
         elif not self.live or row.get("question") != self.live["question"]:
             return
         elif kind in ("think", "answer") and isinstance(value, str) and value:
@@ -325,12 +341,42 @@ class Talk:
             self.live[name] = (self.live[name] + value)[-TEXT_KEEP:]
             self.new[name] = self.new.get(name, "") + value
             self.set("chars", chars)
+            self.times.append(t)
+            self.sizes.append(sum(chars))
             if kind == "answer" and self.live["answer_at"] is None:
                 self.set("answer_at", t)
         elif kind == "read" and isinstance(value, list) and len(value) == 3 and all(number(v) is not None for v in value):
             self.set("read", value)
         elif kind == "end":
+            self.end = t
             self.set("ended", value is True)
+
+    def sample(self, now: dict) -> None:
+        """A sample of the engine tells how many tokens the text had at its time. The page counts its dots with this."""
+        if not self.live or now["t"] is None or not self.live["started"] <= now["t"] <= self.end:
+            return
+        requests = [r for r in now["requests"] or []
+                    if r["generated"] > 0 and (r["age"] is None or now["t"] - r["age"] / 1000 >= self.live["started"] - 1)]
+        rows = bisect.bisect_right(self.times, now["t"])
+        if len(requests) == 1 and rows:
+            size, tokens = self.sizes[rows - 1], requests[0]["generated"]
+            before = self.live["tokens"][-1] if self.live["tokens"] else [0, 0]
+            if size > before[0] and tokens >= before[1]:
+                self.set("tokens", [*self.live["tokens"], [size, tokens]])
+
+    def record(self, records: list[dict]) -> None:
+        """The record of the question has the exact tokens of all its text. It comes after the end of the text."""
+        if not self.live or self.live["ended"] is None or not self.sizes:
+            return
+        for r in reversed(records):
+            if r["t"] is None or r["t"] < self.live["started"]:
+                return
+            if r["kind"] == "question" and r["question"] == self.live["question"] and r["output"]:
+                size = self.sizes[-1]
+                tokens = [p for p in self.live["tokens"] if p[0] < size and p[1] <= r["output"]] + [[size, r["output"]]]
+                if tokens != self.live["tokens"]:
+                    self.set("tokens", tokens)
+                return
 
     def set(self, name: str, value: object) -> None:
         self.live[name] = self.new[name] = value
@@ -349,18 +395,29 @@ class Registry:
         self.known: dict[tuple, tuple[float, bool]] = {}
 
     def load(self) -> list[tuple[Path, dict]]:
-        """(folder of the campaign, index), the last written first."""
+        """(folder of the campaign, index), the last written first. The folder is the copy of bench/recordings.py when the worktree is gone."""
         found, cache = [], {}
-        for pointer in sorted(state.registry().glob("*.json")):
-            try:
-                path = Path(self.read(pointer, cache)["state"])
-                document = self.read(path, cache)
-            except (OSError, KeyError, TypeError):
-                continue
-            if state.valid(document):
-                found.append((path.parent.parent, document))
+        names = {path.stem for path in state.registry().glob("*.json")} | {path.name for path in state.recordings().glob("[!.]*")}
+        for name in sorted(names):
+            one = self.worktree(name, cache) or self.index(state.recordings() / name / "logs/state.json", cache)
+            if one:
+                found.append(one)
         self.cache = cache
         return sorted(found, key=lambda one: -(one[1].get("updated") or 0))
+
+    def worktree(self, name: str, cache: dict) -> Optional[tuple[Path, dict]]:
+        """The campaign in the last worktree that ran it, or None when the worktree is gone."""
+        try:
+            return self.index(Path(self.read(state.registry() / f"{name}.json", cache)["state"]), cache)
+        except (OSError, KeyError, TypeError):
+            return None
+
+    def index(self, path: Path, cache: dict) -> Optional[tuple[Path, dict]]:
+        try:
+            document = self.read(path, cache)
+        except OSError:
+            return None
+        return (path.parent.parent, document) if state.valid(document) else None
 
     def read(self, path: Path, cache: dict) -> object:
         info = path.stat()
@@ -418,7 +475,7 @@ def situation(document: dict, live: bool, now: float, last_sample: Optional[floa
         return answer("stopped", f"The {runner} stopped", REASONS.get(activity.get("reason"), "Read the output of the queue."))
     if kind == "done":
         failed = sum(s.get("status") == "failed" for s in document["steps"])
-        return answer("done", f"The {runner} is done",
+        return answer("done", "The tests are done",
                       f"{failed} step{'s' * (failed != 1)} failed." if failed else "Each step ended with no error.")
     if not live:
         return answer("dead", f"The {runner} ended without closing",
@@ -455,12 +512,13 @@ def estimate(document: dict, step: dict) -> Optional[float]:
 
 
 catalog = Catalog()  # server.py gives it the address. Without one, the page has no next campaigns
+WORDS = ("short_title", "plain_question", "about")  # the fields of campaign.yaml that the page shows
 MANIFESTS: dict[Path, tuple] = {}
 QUEUES: dict[Path, tuple] = {}
 
 
 def manifest(folder: Path) -> dict:
-    """The status and the short name in the campaign.yaml of the worktree that ran the campaign, read again only when it changed."""
+    """The status and the words for the page in the campaign.yaml of the worktree that ran the campaign, read again only when it changed."""
     path = folder / "campaign.yaml"
     try:
         info = path.stat()
@@ -468,22 +526,28 @@ def manifest(folder: Path) -> dict:
     except OSError:
         return {}
     if MANIFESTS.get(path, (None,))[0] != mark:
-        MANIFESTS[path] = mark, {key: state.text_of(folder, key) for key in ("status", "short_title")}
+        MANIFESTS[path] = mark, {key: state.text_of(folder, key) for key in ("status", *WORDS)}
     return MANIFESTS[path][1]
 
 
 def open_now(folder: Path, live: bool) -> bool:
-    """The campaign is not finished: it can have no process between two queues."""
-    return live or manifest(folder).get("status") == "running"
+    """The campaign is not finished: it can have no process between two queues. A copy has the manifest of its last step, and nobody
+    updates it."""
+    return live or (manifest(folder).get("status") == "running" and folder.parent != state.recordings())
+
+
+def closed(document: dict, live: bool, folder: Path) -> Optional[bool]:
+    """The campaign has its result. The worktree or the published list says it: one of them can be old. False: it can have no
+    process while it waits for its next queue. None: nothing says its status. The manifest of a copy is old, so it does not count."""
+    found = {None if folder.parent == state.recordings() else manifest(folder).get("status"), catalog.field(document.get("campaign"), "status")} - {None}
+    return False if open_now(folder, live) else bool(found & set(CLOSED)) if found else None
 
 
 def entry(document: dict, live: bool, folder: Path) -> dict:
-    return {"id": document.get("campaign"), "title": document.get("title"), "name": name_for(document, folder), "live": live,
-            "running": open_now(folder, live), "updated": document.get("updated")}
-
-
-def name_for(document: dict, folder: Path) -> Optional[str]:
-    return manifest(folder).get("short_title") or catalog.name(document.get("campaign"))
+    """The campaign, with its words for a person who does not know the project. The worktree has them before the published list."""
+    name, question, about = (manifest(folder).get(key) or catalog.field(document.get("campaign"), key) for key in WORDS)
+    return {"id": document.get("campaign"), "title": document.get("title"), "name": name, "question": question, "about": about,
+            "live": live, "running": open_now(folder, live), "closed": closed(document, live, folder), "updated": document.get("updated")}
 
 
 def following(found: list[tuple[Path, dict]], live: dict) -> Optional[list[dict]]:
@@ -534,11 +598,13 @@ def campaign_of(document: dict, live: bool, folder: Path) -> dict:
     def step(s: dict) -> dict:
         parts = [number(field(p, "done")) or 0 for p in (s.get("parts") or {}).values()]
         return {**{k: s.get(k) for k in ("id", "phase", "status", "stage", "started", "ended", "parts_total")},
-                "title": s.get("title") or s["id"], "parts_done": sum(parts), "answers": answers_of(folder, s)}
+                "title": s.get("title") or s["id"], "model_id": model_of(s.get("model_id")), "parts_done": sum(parts), "answers": answers_of(folder, s)}
 
     phases, steps = planned(document, folder) if open_now(folder, live) else ([], [])
-    return {"id": document.get("campaign"), "title": document.get("title"), "name": name_for(document, folder), "live": live,
-            "running": open_now(folder, live), "current": document.get("current"),
+    return {**{k: v for k, v in entry(document, live, folder).items() if k != "updated"}, "current": document.get("current"),
+            "result": catalog.result(document.get("campaign")), "comparisons": comparisons(folder, document),
+            "technical": catalog.stack(document.get("campaign"), list(dict.fromkeys(
+                model_of(s["model_id"]) for s in document["steps"] if s.get("model_id")))),
             "phases": [{"id": p.get("id"), "title": p.get("title") or p.get("id")} for p in document["phases"]] + phases,
             "steps": [step(s) for s in document["steps"]] + steps}
 
@@ -581,7 +647,7 @@ def short(row: dict) -> dict:
     return {"question": row["question"], "name": name, "detail": detail}
 
 
-_answers: dict[tuple, tuple] = {}  # step -> (the state of its file, the count)
+_answers: dict[tuple, tuple] = {}  # step -> (the state of its file, the count, the grades, the thinking effort)
 
 
 def answers_of(folder: Path, step: dict) -> Optional[dict]:
@@ -590,11 +656,16 @@ def answers_of(folder: Path, step: dict) -> Optional[dict]:
     `of` is the number of questions, or None. None when the step has no record.
 
     The files of a step that ended do not change, so they are read once. The file of the step that runs is read when it changed."""
+    return graded(folder, step)[0]
+
+
+def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str]]:
+    """(the count of answers_of, {(test, question): right} of a quality test, the thinking effort that its records state)."""
     if not number(step.get("started")):
-        return None
+        return None, {}, None
     key = (folder, step["id"], step["started"], step.get("ended"))
     if key in _answers and step.get("ended"):
-        return _answers[key][1]
+        return _answers[key][1:]
     paths = files_of(folder, step)
     path = paths.get("answers") or paths.get("records")
     try:
@@ -604,9 +675,69 @@ def answers_of(folder: Path, step: dict) -> Optional[dict]:
     mark = info and (path, info.st_ino, info.st_size, info.st_mtime_ns)
     if key not in _answers or _answers[key][0] != mark:
         rows = Tail(path).read()[1] if mark else []
-        found = [record_of(row) for row in rows if "answers" in paths or (number(row.get("wall_end")) or math.inf) >= step["started"] - 1]
-        _answers[key] = (mark, count_of([r for r in found if r], len(questions_of(paths.get("questions")))))
-    return _answers[key][1]
+        rows = [row for row in rows if "answers" in paths or (number(row.get("wall_end")) or math.inf) >= step["started"] - 1]
+        found, efforts = [r for r in map(record_of, rows) if r], {name_of(row.get("reasoning_effort")) for row in rows} - {None}
+        _answers[key] = (mark, count_of(found, len(questions_of(paths.get("questions")))), grades_of(found),
+                         " and ".join(sorted(efforts)) or None)
+    return _answers[key][1:]
+
+
+def grades_of(records: list[dict]) -> dict:
+    """{(test, question): right}. A question with no answer is not right. A question with no grade is left out."""
+    grades = {}
+    for r in records:
+        if r["kind"] in ("question", "case") and (r["failed"] or r.get("empty") or r["correct"] is not None):
+            grades[r["test"], r["question" if r["kind"] == "question" else "case"]] = bool(r["correct"]) and not r["failed"]
+    return grades
+
+
+def comparisons(folder: Path, document: dict) -> list[dict]:
+    """The models of the campaign that did the same questions, two at a time: the first model of a test against each other one.
+
+    A round is one step of each side, in the order of the queue, and it counts only the questions that both answered. The two
+    sides of a round are paired, so its p is of the exact McNemar test. `more` has the rounds that only one side did."""
+    tests: dict[str, list[tuple[dict, dict]]] = {}
+    for step in document["steps"]:
+        grades = graded(folder, step)[1]
+        for name in dict.fromkeys(test for test, _ in grades):
+            tests.setdefault(name, []).append((step, {q: right for q, right in grades.items() if q[0] == name}))
+    out = []
+    for name, ran in tests.items():
+        groups: list[list[tuple[dict, dict]]] = []  # one list for each set of questions
+        for step, grades in sorted(ran, key=lambda one: -len(one[1])):
+            # A step that runs has a part of the questions. A short trial has a part too, but it ended: it is not a round.
+            group = next((g for g in groups if grades.keys() <= g[0][1].keys()), None)
+            if group is None:
+                groups.append([(step, grades)])
+            elif len(grades) == len(group[0][1]) or step["id"] == document.get("current"):
+                group.append((step, grades))
+        order = [s["id"] for s in document["steps"]]
+        for group in groups:
+            sides: dict[str, list[tuple[dict, dict]]] = {}
+            for step, grades in sorted(group, key=lambda one: order.index(one[0]["id"])):
+                sides.setdefault(model_of(step.get("model_id")) or step["id"], []).append((step, grades))
+            (base, ours), *others = sides.items()
+            for other, theirs in others:
+                one = compared(name, (base, ours), (other, theirs), len(group[0][1]))
+                for side, ran_here in zip(one["sides"], (ours, theirs)):
+                    side["effort"] = next((e for e in (graded(folder, step)[2] for step, _ in ran_here) if e), None)
+                out.append(one)
+    return out
+
+
+def compared(test: str, base: tuple, other: tuple, of: int) -> dict:
+    rounds, sides = [], [{"model": model, "step": ran[0][0]["id"], "right": 0} for model, ran in (base, other)]
+    for (_, a), (_, b) in zip(base[1], other[1]):
+        both = a.keys() & b.keys()
+        lost, won = sum(a[q] and not b[q] for q in both), sum(b[q] and not a[q] for q in both)
+        p = mcnemar(lost, won)
+        right = [sum(side[q] for q in both) for side in (a, b)]
+        for side, n in zip(sides, right):
+            side["right"] += n
+        rounds.append({"right": right, "only": [lost, won], "of": len(both), "p": p, "reads": word(p=p, differing=lost + won)})
+    more = [{"side": at, "step": step["id"], "right": sum(grades.values()), "done": len(grades)}
+            for at, (_, ran) in enumerate((base, other)) for step, grades in ran[len(rounds):]]
+    return {"test": test, "of": of, "sides": sides, "rounds": rounds, "more": more}
 
 
 def count_of(records: list[dict], questions: int) -> Optional[dict]:
@@ -687,6 +818,10 @@ class Step:
         for row in texts:
             if number(row.get("t")) is not None and self.new(row["t"]):
                 self.talk.add(row)
+        for sample in samples:  # after the text: each sample needs the text until its time
+            if self.new(sample["t"]):
+                self.talk.sample(sample)
+        self.talk.record(self.records)
         if step.get("ended") and not self.finished:
             self.finished = True
             self.engine.finish(step["ended"])
@@ -747,6 +882,7 @@ class View:
             self.step = opened(folder, step)
         now = time.time()
         simple = {"campaigns": [entry(d, live[d.get("campaign")], f) for f, d in found], "next": following(found, live),
+                  "finished": catalog.finished(),
                   "campaign": campaign_of(document, live[self.shown], folder) if document else None}
         running = self.step and document.get("current") == step["id"]
         simple["situation"] = (
@@ -844,6 +980,7 @@ def replay(campaign: Optional[str], step_id: Optional[str]) -> Optional[dict]:
             continue
         one = opened(folder, step)
         return {"now": time.time(), "campaigns": [entry(d, registry.live(d), f) for f, d in found],
+                "finished": catalog.finished(),
                 "campaign": campaign_of(document, registry.live(document), folder), "situation": None,
                 "step": {**one.fields(document, step), **one.lists(), "requests": one.engine.requests}}
     return None

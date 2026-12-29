@@ -1,4 +1,5 @@
-"""The published list of the campaigns, campaigns.json of the site: the short names, and the campaigns that run next.
+"""The published list of the campaigns, campaigns.json of the site: the names and the plain words of the campaigns, the ones that run
+next and the ones that finished.
 
 The manifests of the rig are in many worktrees, and most of them are old. The site is built again at each merge, so it has the
 manifests of `main`. This module reads it only while a page is open, at most each 10 minutes. It sends nothing.
@@ -32,6 +33,7 @@ class Catalog:
         self.url, self.say = url, say
         self.campaigns: Optional[dict[str, dict]] = None  # None until the first good answer
         self.order: list[str] = []
+        self.technical: dict = {}  # the computer, the engines and the packs of the slots, from tools/reports/stacks.yaml
         self.asked, self.error = float("-inf"), ""
         self.reading = threading.Lock()
 
@@ -56,10 +58,40 @@ class Catalog:
 
     def use(self, data: dict) -> None:
         campaigns = {c["id"]: c for c in data["campaigns"] if isinstance(c, dict) and text(c.get("id"))}
+        technical = data.get("technical")
+        self.technical = technical if isinstance(technical, dict) else {}
         self.order, self.campaigns = texts(data.get("next")), campaigns
 
-    def name(self, campaign: Optional[str]) -> Optional[str]:
-        return text(((self.campaigns or {}).get(campaign) or {}).get("short_title"))
+    def field(self, campaign: Optional[str], key: str) -> Optional[str]:
+        return text(((self.campaigns or {}).get(campaign) or {}).get(key))
+
+    def result(self, campaign: Optional[str]) -> Optional[dict]:
+        """The result of a finished campaign in plain words. The build of the site checked its form."""
+        found = ((self.campaigns or {}).get(campaign) or {}).get("plain_result")
+        return found if isinstance(found, dict) and text(found.get("answer")) and isinstance(found.get("tests"), list) else None
+
+    def stack(self, campaign: Optional[str], models: list[str]) -> Optional[dict]:
+        """The computer, the engines and the packs of a campaign. `models`: the names that its server reported. An engine is
+        `splash-1.9.2` in the manifest. None when the list says neither an engine nor a model."""
+        part = lambda key: value if isinstance(value := self.technical.get(key), dict) else {}
+        engines: dict[str, dict] = {}
+        for runtime in texts(((self.campaigns or {}).get(campaign) or {}).get("runtimes")):
+            name, dash, version = runtime.rpartition("-")
+            if not dash or not version[:1].isalnum() or not any(c.isdigit() for c in version):
+                name, version = runtime, ""
+            one = engines.setdefault(name, {"name": name, **(part("engines").get(name) or {}), "versions": []})
+            one["versions"] += [version] if version else []
+        packs = [{"id": name, **part("models")[name]} for name in models if isinstance(part("models").get(name), dict)]
+        if not self.technical or not (engines or packs):
+            return None
+        return {"computer": part("computer"), "engines": list(engines.values()), "models": packs}
+
+    def finished(self) -> list[dict]:
+        """The campaigns that reached their verdict, the newest first."""
+        done = [c for c in (self.campaigns or {}).values() if c.get("status") == "done" and text(c.get("finished"))]
+        return [{"id": c["id"], "title": text(c.get("title")) or c["id"], "name": text(c.get("short_title")),
+                 "question": text(c.get("plain_question")), "finished": c["finished"]}
+                for c in sorted(done, key=lambda c: c["finished"], reverse=True)]
 
     def following(self, gone: set[str]) -> Optional[list[dict]]:
         """The campaigns that wait, in the order of `next`, then the others, the oldest first. `gone`: the ones that the rig already
