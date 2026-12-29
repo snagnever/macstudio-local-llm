@@ -11,7 +11,7 @@ page:
     market: All benchmarks
   notes:
     room: 'Each row has the highest score that this survey read, for any model and for a model that ran on this machine. A long shaded part means that the test can still separate local models. A published score of a local model is of the full weights with the setup of the publisher, not of our quantized pack. The green mark is our own variation: other questions, other limits. Compare it with nothing else in the row.'
-    here: Open a test for its variation, the reason of its state and the results. Only the main packs are in the tables; each source has the other arms. Before December 2026, graders and limits changed several times, so compare rows of one test and one month only.
+    here: Open a test for its variation, the reason of its state and the results. The guide [Tests of the rig](docs/rig-tests.md) says which one to run, when and how. Only the main packs are in the tables; each source has the other arms. Before December 2026, graders and limits changed several times, so compare rows of one test and one month only.
     cards: Percentages, in the version that the card names. Each maker chooses its own agent, effort and task set, so a small difference between two columns is not evidence. No noise is stated in most cards. The Kvark column uses samples of 76 to 524 questions.
     market: 'Search by name, skill or model. The column on the right has the highest score that this survey read. It is not always the record: some boards block automated reading.'
   answer:

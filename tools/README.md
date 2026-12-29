@@ -70,7 +70,8 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 ## Campaigns on the rig: `bench/`
 
 [`bench/`](bench/README.md) starts a model server, measures it, stops it, and runs a queue of such runs. Its README tells how to
-write a campaign. Do not write a new wrapper, queue, memory sampler or speed probe.
+write a campaign. Do not write a new wrapper, queue, memory sampler or speed probe. [Tests of the rig](../docs/rig-tests.md) says
+which test to run, and when.
 
 ## Benchmark runner
 

@@ -22,7 +22,8 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | `probe/fixtures.py`, `probe/metrics.py`, `probe/sse_client.py` | parts of the probe; do not run them |
 | `probe/live_text.py` | ask for a streamed answer and write its text to a file while it comes ([use](#the-live-text-of-the-answers)) |
 
-The text at the start of each file has its options and its exit codes.
+The text at the start of each file has its options and its exit codes. [Tests of the rig](../../docs/rig-tests.md) says which test to run for
+each change, and has the command of each one.
 
 ## Write a campaign
 
