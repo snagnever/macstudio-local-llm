@@ -101,10 +101,9 @@ body.replay #toc-open{bottom:84px} body.replay #toc.shown{bottom:138px}
 .drawer>summary .brief{flex:1; min-width:0; text-align:right; font-size:.86rem; color:var(--muted)}
 .drawer>summary svg{flex:none; width:14px; height:14px; fill:none; stroke:var(--ink-2); stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; transition:transform .15s} .drawer[open]>summary svg{transform:rotate(180deg)}
 .drawer[open]{padding-bottom:30px}
-/* The result: a bar for each side, and what the statistics say. In a finished campaign, it is the first part. */
-body.over #data{display:flex; flex-direction:column} body.over #data>*{min-width:0} body.over :is(#data>#result,#toc>[data-to=result]){order:-1} body.over #data>#result{margin-top:24px}
+/* The result: a bar for each side, and what the statistics say. */
 #result h2{font-size:1.25rem; letter-spacing:-.01em} #result h2 span{margin-left:8px; font-size:.88rem; font-weight:400; letter-spacing:0; color:var(--muted)}
-#result .verdict{margin:6px 0 0; max-width:72ch; font-size:1.05rem}
+#verdict{margin:14px 0 0; max-width:72ch; font-size:1.05rem}
 .compare{display:grid; gap:26px; margin-top:20px}
 .compare .test header{display:flex; flex-wrap:wrap; align-items:baseline; gap:0 12px; margin-bottom:8px}
 .compare .test header b{font-weight:650} .compare .test header .is{color:var(--muted); font-size:.88rem}
@@ -243,7 +242,7 @@ div.recording b{font-weight:650; text-decoration:none}
 #older,#onward a{display:inline-block; margin:12px 0 0; padding:4px 0; border:0; background:none; font:inherit; font-size:.92rem; font-weight:600; color:var(--ink); cursor:pointer; text-decoration:underline; text-underline-offset:3px} #onward{margin:2px 0 0}
 @media (hover:none){.recording,.lines li{padding:11px 0} #older,#onward a{padding:11px 0}}
 /* The screen with all the campaigns. */
-#list,body.index :is(.band,.title,#about,#data,.sub,.note,#toc,#toc-open),body.index:not(.lost) #say{display:none!important}
+#list,body.index :is(.band,.title,#about,#verdict,#data,.sub,.note,#toc,#toc-open),body.index:not(.lost) #say{display:none!important}
 body.index #list{display:block!important}
 #list header{display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; justify-content:space-between}
 #list h1{margin:6px 0}
@@ -482,6 +481,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   <div class="band"><span id="mode"></span><span id="campaign"></span><button id="what" title="Go to the phases"></button><span class="go"><a id="back" href="#" hidden></a></span></div>
   <div class="title" id="title" hidden><h1 id="ask"></h1><button id="open-help" popovertarget="help" aria-label="What is this page?" title="What is this page?">?</button></div>
   <p id="about"></p>
+  <p id="verdict" hidden></p>
   <nav id="toc" aria-label="Contents of this page"></nav>
   <h2 id="say" aria-live="polite">Connecting</h2>
   <p class="sub" id="sub"></p>
@@ -777,6 +777,8 @@ function drawHead() {
   $('title').hidden = !campaign;
   text($('ask'), campaign?.question ?? campaign?.title ?? '');
   $('about').replaceChildren(...(campaign ? [el('b', {}, state), about ? ` ${about}` : ''] : []));
+  $('verdict').hidden = !campaign?.result;  // the answer is here and not in the section of the result, which is lower
+  text($('verdict'), campaign?.result?.answer ?? '');
   text($('help-campaign'), campaign?.question ? [`The question of this one: “${campaign.question}”`, about].filter(Boolean).join(' ') : '');
   $('help-tracker').setAttribute('href', campaign ? inTracker(campaign).href : TRACKER);
 }
@@ -1130,12 +1132,11 @@ let resultKey = null;
 function drawResult() {
   const c = store.data.campaign, box = $('result'), result = c?.result, compared = c?.comparisons?.filter(x => x.rounds.some(r => r.of)) ?? [];
   box.hidden = !result && !compared.length;
-  document.body.classList.toggle('over', !clock.replay && !box.hidden && !!c.closed && !c.live);
   const phases = c ? phasesOf(c) : [], done = phases.filter(p => p.steps.every(s => s.ended != null)).length, key = JSON.stringify([c?.id, c?.closed, result, compared, done, c?.technical]);
   if (box.hidden || resultKey === key) return;
   resultKey = key;
   if (result) {
-    box.replaceChildren(el('h2', {}, 'Result'), el('p', {class: 'verdict'}, result.answer), el('div', {class: 'compare'}, ...result.tests.map(t => { const sides = Object.entries(t.sides);
+    box.replaceChildren(el('h2', {}, 'Result'), el('div', {class: 'compare'}, ...result.tests.map(t => { const sides = Object.entries(t.sides);
       return testBox({...t, lines: sides.map(([name, n]) => pairLine(name, n, t.of ?? Math.max(...sides.map(x => x[1])), t.of ? `of ${fmt(t.of)} right` : t.unit, !t.of))}); })), el('p', {class: 'foot'}, result.conditions));
     return;
   }
@@ -1621,8 +1622,8 @@ const contents = Object.entries(PARTS).map(([id, name]) => {
   return {id, label, value, button};
 });
 $('toc').replaceChildren(...contents.map(c => c.button));
-/* The parts on the page, from the top. The result is the first one in a finished campaign. */
-const inOrder = () => { const shown = contents.filter(c => !c.button.hidden), first = document.body.classList.contains('over') && shown.find(c => c.id === 'result'); return first ? [first, ...shown.filter(c => c !== first)] : shown; };
+/* The parts on the page, from the top. The order is the same in every campaign, so the page does not change when a campaign ends. */
+const inOrder = () => contents.filter(c => !c.button.hidden);
 function layout() { document.body.classList.toggle('toc-side', wide.matches); document.body.classList.toggle('toc-button', !wide.matches); }
 function drawContents(t) {
   const {campaign, step} = store.data, test = testAt(t), phases = campaign ? phasesOf(campaign) : [], done = phases.filter(p => p.steps.every(s => s.ended != null)).length;
