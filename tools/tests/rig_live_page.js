@@ -14,7 +14,7 @@ const document = {body: new Node(), documentElement: new Node(), hidden: false, 
   createElementNS: (_, tag) => new Node(tag), createTextNode: data => new Text(data), head: new Node('head'), addEventListener() {},
   querySelectorAll: () => [10, 30, 120].map(x => Object.assign(new Node(), {dataset: {x: String(x)}}))};
 
-let now = 0, frames = [], timers = [], columns = 3;  // columns: of the cards of the steps
+let now = 0, frames = [], timers = [], added = 0;  // added: the places that the page put in the history
 const wall = live.now, listeners = {}, location = {hash: ''}, sources = [], asked = [], errors = [];
 const setTimeout_ = (f, ms) => timers.push({f, at: now + ms}) && timers.at(-1);
 const setInterval_ = (f, ms) => { const again = () => { f(); setTimeout_(again, ms); }; return setTimeout_(again, ms); };
@@ -28,10 +28,13 @@ class EventSource {
   send(kind, data) { if (this.readyState !== 2) this.on[kind]?.({data: JSON.stringify({now: wall + now / 1000, ...data})}); }
 }
 const fetch = url => new Promise(answer => asked.push({url, answer: data => answer({ok: true, status: 200, json: async () => copy(data)})}));
-const env = {window: {}, document, location, EventSource, fetch, performance: {now: () => now}, setTimeout: setTimeout_, clearTimeout: clearTimeout_,
+const history = {replaceState: (_, __, hash) => { location.hash = hash; }, pushState: () => { added++; }};
+const kept = {phases: 'scroll'}, localStorage = {getItem: key => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; }};  // the view with everything about each phase
+const env = {window: {}, localStorage, document, location, history, EventSource, fetch, performance: {now: () => now}, setTimeout: setTimeout_, clearTimeout: clearTimeout_,
   setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: () => ({matches: false, addEventListener() {}}),
-  getComputedStyle: () => ({getPropertyValue: name => name === 'grid-template-columns' ? Array(columns).fill('300px').join(' ') : name}), devicePixelRatio: 1, innerWidth: 1000, scrollTo() {},
+  getComputedStyle: () => ({getPropertyValue: name => name}), devicePixelRatio: 1, innerWidth: 1000, scrollTo() {},
   addEventListener: (kind, f) => { listeners[kind] = f; }};
+if (scenario.startsWith('first_view')) ({first_view_none: () => { delete kept.phases; }, first_view_old: () => { kept.phases = 'gone'; }, first_view_closed: () => { localStorage.getItem = localStorage.setItem = () => { throw new Error('denied'); }; }})[scenario]();
 const {clock, store, draw} = new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw};`)(...Object.values(env));
 const settle = () => new Promise(done => setImmediate(done));
 async function run(seconds, step = 250) {  // time passes, with a frame each `step` ms
@@ -104,15 +107,16 @@ function queue(from = live, fields = {}) {
   return data;
 }
 const recorded = (...ids) => asked.filter(a => a.url === '/api/steps').at(-1).answer([{id: 'alpha', steps: ids.map(id => ({id}))}]);
-const cards = () => withClass($('route'), 'step').map(c => [c.class.slice(5).replace(/ open$/, ''), c.tag, c.href ?? null,
-  withClass(c, 'head')[0].children[0].textContent + (withClass(c, 'said')[0]?.textContent ?? '')]);
-/* What a card shows: its sign, the word at the right, what comes with the pointer, the two numbers, and the parts of its bar in percent. */
-const looks = () => withClass($('route'), 'step').map(c => {
-  const words = name => withClass(c, name)[0]?.textContent ?? '', bar = withClass(c, 'bar-of')[0];
-  return {sign: withClass(c, 'sign')[0].children[0]?.class ?? '', open: / open$/.test(c.class), rest: words('rest'), go: words('go'), title: c.title,
-    ends: bar ? [words('count'), words('miss')] : null, widths: withClass(c, 'ends')[0]?.style ?? null,
-    bar: bar ? Object.fromEntries(bar.children.map(i => [i.class.slice(5), Math.round(parseFloat(i.style.slice(6)))])) : null};
+/* What the page shows of each phase with a name: its state, its link, the words of its score, the label of the live phase, its sign, its bar in percent. */
+const phases = () => withClass($('route'), 'phase').filter(c => withClass(c, 'name').length).map(c => {
+  const words = name => withClass(c, name)[0]?.textContent ?? '', far = withClass(c, 'far')[0];
+  return {kind: c.class.slice(6).replace(/ open$/, ''), open: / open$/.test(c.class), tag: c.tag, href: c.href ?? null, name: withClass(c, 'name')[0].children[1].textContent,
+    says: words('said'), title: c.title, sign: withClass(c, 'sign')[0].class.slice(5), score: withClass(c, 'score')[0].children.map(one => one.textContent), go: words('go'),
+    far: far ? [far.textContent, far.style] : null, bar: Object.fromEntries(withClass(c, 'fill').map(i => [i.class.slice(5), Math.round(parseFloat(i.style.slice(6)))]))};
 });
+const heading = () => `${$('track-word').textContent} ${$('track-done').textContent}`;
+/* The parts of the player: one for each recording of the phase. */
+const player = () => $('parts').children.map(p => p === $('seek') ? 'seek' : [p.class, p.href ?? null, p.children[0].children.map(one => one.textContent).join(' ')]);
 const list = () => ({hidden: $('recordings').hidden, live: $('live-row').children.map(r => [r.tag, r.href ?? null, r.textContent]), rows: $('recorded').children.map(r => [r.class, r.href ?? null, r.textContent]), all: $('older').hidden, words: $('older').textContent});
 const band = () => ({mode: $('mode').textContent, what: $('what').textContent, back: $('back').hidden ? null : [$('back').textContent, $('back').href], engine: $('when').textContent});
 
@@ -124,62 +128,73 @@ const NEXT = [
 const SCENARIOS = {
   async the_steps_of_a_live_queue() {
     sources[0].send('snapshot', queue()); await run(.5);
-    const before = cards(); recorded('s1', 's2', 'g1'); await run(1);
+    const before = phases(); recorded('s1', 's2', 'g1'); await run(1);
     const node = $('route').children[0]; await run(3);
     sources[0].send('update', {situation: {...live.situation, since: wall}}); await run(1);
-    const same = $('route').children[0] === node, closed = cards(), phase = () => $('route').children[1], seen = looks();
-    const states = [phase()['aria-expanded']];
-    phase().onclick(); await run(.5); states.push(phase()['aria-expanded']);
-    const open = cards(); phase().onclick(); await run(.5); states.push(phase()['aria-expanded']);
-    return shown({before, cards: closed, list: list(), band: band(), same, looks: seen, open, states, again: cards().length});
+    return shown({before, phases: phases(), heading: heading(), list: list(), band: band(), same: $('route').children[0] === node});
+  },
+  async the_recordings_of_a_phase() {  // s1 and s2 are one phase
+    const start = step => { const data = queue(replay), s = data.campaign.steps.find(one => one.id === step); Object.assign(data.step, {id: step, started: s.started, ended: s.ended, speed: [], memory: [], requests: []}); return data; };
+    const load = async step => { asked.filter(a => a.url.startsWith('/api/replay')).at(-1).answer(start(step)); await run(.5); };
+    const see = () => ({hash: location.hash, player: player(), clock: $('clock').textContent, play: $('play').textContent, at: Math.round(clock.t - clock.start), lost: document.body.names.has('lost'), added});
+    await visit('#replay=alpha/s1'); await load('s1'); recorded('s1', 's2', 'g1'); await run(.5);
+    const first = see(); clock.t = clock.end - 1; await run(1);
+    const between = see(); await load('s2');
+    const second = see(); clock.t = clock.end - 1; await run(1);
+    const end = see(); $('play').onclick(); await settle(); await load('s1');
+    const again = see();
+    await visit('#replay=alpha/g1'); await load('g1');
+    return shown({first, between, second, end, again, alone: player()});
   },
   async the_steps_during_a_recording() {
     await visit('#replay=alpha/g1');
     const loading = band(), data = queue(replay); data.step.id = 'g1';
     asked.find(a => a.url.startsWith('/api/replay')).answer(data); await run(.5); recorded('s1', 's2', 'g1'); await run(1);
-    const first = {cards: cards(), list: list(), band: band()};
+    const first = {phases: phases(), list: list(), band: band()};
     await run(16);
     const looks = asked.filter(a => a.url.startsWith('/api/state')), after = queue(replay, {live: false, current: null});
     after.campaign.steps[4] = {...after.campaign.steps[4], status: 'ok', ended: wall};
     looks[0].answer({now: wall + 20, campaigns: after.campaigns, campaign: after.campaign}); await run(.5); recorded('s1', 's2', 'g1', 'b1'); await run(1);
-    const second = {cards: cards(), band: band()};
+    const second = {phases: phases(), band: band()};
     await visit(''); const count = asked.filter(a => a.url.startsWith('/api/state')).length; await run(40);
     return shown({loading, first, second, urls: looks.map(a => a.url), more: asked.filter(a => a.url.startsWith('/api/state')).length - count});
   },
   async a_phase_with_the_live_step() {
-    const data = queue();
+    const data = queue(), answers = right => ({right, wrong: 0, none: 0, open: 0, of: 50});
     for (const s of data.campaign.steps) s.phase = 'many';
     sources[0].send('snapshot', data); await run(.5); recorded('s1'); await run(1);
-    const running = cards(), closed = looks();
-    $('route').children[0].onclick(); await run(1);
-    const open = looks();
-    data.campaign.steps = data.campaign.steps.slice(-1).concat({...data.campaign.steps.at(-1), id: 'm2'}); data.campaign.current = null;
+    const running = phases();
+    const steps = data.campaign.steps; Object.assign(steps[0], {answers: answers(50)}); Object.assign(steps[4], {answers: null, parts_done: 10, parts_total: null});
+    data.campaign.steps = [steps[0], steps[4], steps[5]];
+    sources[0].send('snapshot', data); await run(1);
+    const test = phases();  // 50 questions with a result, 10 with no result yet, and a step that waits
+    data.campaign.steps = steps.slice(-1).concat({...steps.at(-1), id: 'm2'}); data.campaign.current = null;
     sources[0].send('snapshot', data); await run(1); recorded(); await run(1);
-    return shown({running, closed, open, waiting: cards()});
+    return shown({running, test, waiting: phases()});
   },
-  async the_scores_of_the_cards() {
-    const data = queue(), [h1, s1, s2, g1] = data.campaign.steps, answers = (right, wrong, open, of) => ({right, wrong, open, of});
-    Object.assign(g1, {answers: answers(30, 10, 0, 50)}); Object.assign(s1, {answers: answers(0, 1, 3, null)}); Object.assign(s2, {answers: null});
+  async the_scores_of_the_phases() {
+    const data = queue(), [h1, s1, s2, g1] = data.campaign.steps, answers = (right, wrong, open, of, none = 0) => ({right, wrong, none, open, of});
+    Object.assign(g1, {answers: answers(30, 10, 0, 50, 4)}); Object.assign(s1, {answers: answers(0, 1, 3, null)}); Object.assign(s2, {answers: null});
     data.step.records = quality().step.records; data.step.questions = quality().step.questions;
     sources[0].send('snapshot', data); await run(.5); recorded('s1', 's2', 'g1'); await run(1);
-    const running = looks();
+    const running = phases();
     await visit('#replay=alpha/g1');
     const old = queue(replay); Object.assign(old.step, {id: 'g1', records: quality().step.records, questions: quality().step.questions});
     Object.assign(old.campaign.steps[4], {answers: answers(2, 0, 0, 4)});
     old.step.records.forEach((r, i) => { r.t = i < 2 ? 0 : wall * 2; });
     asked.find(a => a.url.startsWith('/api/replay')).answer(old); await run(1);
-    const watching = looks();
+    const watching = phases();
     await visit('');
     const rest = queue(live, {live: false, current: null}); rest.campaign.steps[4] = {...rest.campaign.steps[4], status: 'ok', ended: wall - 5};
     sources.at(-1).send('snapshot', rest); await run(1);
-    return shown({running, watching, rest: looks()});
+    return shown({running, watching, rest: phases()});
   },
   async the_steps_when_nothing_runs() {
     const data = queue(live, {live: false, current: null});
     data.situation = {key: 'done', title: 'The queue is done', detail: '', since: wall - 5, until: null};
     data.campaign.steps[4] = {...data.campaign.steps[4], status: 'ok', ended: wall - 5}; data.step.ended = wall - 5;
     sources[0].send('snapshot', data); await run(.5); recorded('s1', 's2', 'g1', 'b1'); await run(1);
-    const alone = band(), found = {cards: cards(), list: list()};
+    const alone = band(), found = {phases: phases(), list: list()};
     sources[0].send('update', {campaigns: [{...data.campaigns[0], id: 'beta', title: 'Beta', live: true}, ...data.campaigns]}); await run(1);
     return shown({alone, ...found, other: band()});
   },
@@ -415,11 +430,21 @@ const SCENARIOS = {
     sources[0].send('snapshot', test); await run(20); draw(true);
     return shown({lanes: [0, 1, 2, 3].map(lane), now: drawing(), key: key(), listed: !$('key').hidden, scale: scale(), cached: !$('reused').hidden});
   },
+  async no_answer_and_scenarios() {
+    const test = quality(); Object.assign(test.step.records.filter(r => r.kind === 'question')[1], {empty: true});
+    sources[0].send('snapshot', test); await run(1);
+    const question = {score: $('score').textContent, filter: $('wrong').textContent, row: $('questions').children.map(node => node.children[0].children.at(-1).textContent).filter(words => words.includes('No answer'))};
+    const cases = copy(live), row = {kind: 'case', t: wall, session: null, test: 'tool-eval-bench', prompt: 10, output: 5, time_s: 2, turns: 1, correct: false, partial: false, failed: false};
+    cases.step.questions = []; cases.step.records = [{...row, case: 'TC-01', correct: true}, {...row, case: 'TC-02', partial: true}, {...row, case: 'TC-03', failed: true}];
+    sources[0].send('snapshot', cases); await run(1);
+    const table = $('tables').children[0].children[1].children.map(tr => tr.children.slice(0, 2).map(td => td.textContent));
+    return shown({question, table, list: $('test').hidden});
+  },
   async a_test() {
     const test = quality();
     sources[0].send('snapshot', test); await run(3);
     const first = {list: listed(), waiting: listed($('waiting')), more: $('more').textContent, score: $('score').textContent, measured: $('measured').hidden,
-      bar: looks()[0].bar, sub: $('sub').textContent};
+      bar: phases()[0].bar, sub: $('sub').textContent};
     const row = $('questions').children[0];
     sources[0].send('update', {step: {fields: {}, requests: [], add: {speed: [], memory: [], records: [{...test.step.records[0], question: 4, correct: true}]}}});
     await run(1);
@@ -583,24 +608,47 @@ const SCENARIOS = {
     await visit('');
     return shown({url, on, title, first, second, off: !document.body.names.has('index')});
   },
-  async the_queues_that_did_not_start() {
+  async the_views_of_the_phases() {
     const data = queue(), plan = (id, phase) => ({id, phase, status: 'planned', started: null, ended: null, parts_total: null, parts_done: 0, answers: null, title: `Title of ${id}`});
-    data.campaign.steps.push(plan('p1', 'one'), plan('p2', 'one'), plan('p3', 'two'), plan('p4', 'three'));
-    data.campaign.phases.push(...['one', 'two', 'three', 'four'].map(id => ({id, title: `Phase ${id}`})));
-    data.campaign.steps.push(plan('p5', 'four'), plan('p6', 'four'));
-    const look = async (count, steps = data.campaign.steps) => {  // the names of the cards that did not start, in a window with this number of columns
-      columns = count; sources[0].send('snapshot', {...data, campaign: {...data.campaign, steps}}); await run(1);
-      return $('route').children.filter(c => /next|more/.test(c.class)).map(c => withClass(c, 'head')[0].textContent);
+    const names = ['one', 'two', 'three', 'four', 'five'];
+    data.campaign.steps.push(...names.map(id => plan(`p-${id}`, id)));
+    data.campaign.phases.push(...names.map(id => ({id, title: `Phase ${id}`})));
+    const route = $('route'), words = name => withClass(route, name).map(node => node.textContent);
+    /* The number of each phase, by its shape. */
+    const shapes = () => ({full: phases().filter(p => !p.kind.startsWith('line')).map(p => p.name.split('.')[0]).join(' '), slim: withClass(route, 'slim').map(c => c.children[1].textContent).join(' '),
+      line: withClass(route, 'line').map(c => c.children[1].textContent.slice(0, -1)).join(' '), item: withClass(route, 'item').map(c => c.children[0].textContent.slice(0, -1)).join(' '),
+      entry: withClass(route, 'entry').map(c => withClass(c, 'num')[0].textContent.slice(0, -1)).join(' '), card: withClass(route, 'card').map(c => withClass(c, 'head')[0].children[0].textContent)});
+    const look = async (view, width = 1200) => {
+      route.clientWidth = width; $('view').value = view; $('view').onchange(); await run(1);
+      return {...shapes(), folds: words('fold'), heads: withClass(route, 'group').flatMap(g => g.children.filter(c => c.tag === 'h3').map(c => c.textContent)), on: [...route.names].filter(name => name.startsWith('as-'))};
     };
-    sources[0].send('snapshot', data); await run(.5); recorded(); await run(1);
-    const [three, two, one] = [await look(3), await look(2), await look(1)];
-    const full = await look(3, data.campaign.steps.filter(s => s.id !== 'h1')), fits = await look(3, data.campaign.steps.slice(0, 7));
-    await look(3);
-    const more = () => $('route').children.at(-1), title = more().title;
-    more().onclick(); await run(1);
-    const open = await look(3), words = cards().slice(-6, -1).map(c => c[3]), state = more()['aria-expanded'];
-    more().onclick(); await run(1);
-    return shown({words, three, two, one, full, fits, title, open, state, again: (await look(3)).length});
+    sources[0].send('snapshot', data); await run(.5); recorded('h1', 's1', 's2', 'g1'); await run(1);
+    Object.defineProperties(Node.prototype, {offsetLeft: {get() { return route.children.indexOf(this) * 214; }}, offsetWidth: {value: 210}});
+    const options = $('view').children.map(o => [o.value ?? o.attributes?.value, o.textContent]), found = {};
+    for (const view of ['groups', 'small', 'cards', 'row', 'list', 'scroll']) found[view] = {...await look(view), kept: kept.phases, edges: ['before', 'after'].map(id => $(id).hidden ? null : $(id).textContent)};
+    found.phone = await look('row', 380);
+    await look('small');
+    const fold = () => withClass(route, 'fold').at(-1);
+    fold().onclick(); await run(1);
+    found.open = {...shapes(), folds: words('fold')};
+    fold().onclick(); await run(1);
+    found.shut = {...shapes(), folds: words('fold')};
+    await look('groups');
+    found.entry = withClass(route, 'entry').slice(0, 2).map(c => [c.href ?? null, withClass(c, 'sign').map(s => s.class), c.children.at(-3).textContent, withClass(c, 'go')[0]?.textContent, c.title]);
+    await look('small');
+    const slim = withClass(route, 'slim')[0], [name, says] = [withClass(slim, 'hint')[0].children[0].textContent, withClass(slim, 'said')[0].textContent];
+    found.hint = [name, slim.href, says];
+    await visit('#replay=alpha/h1'); asked.find(a => a.url.startsWith('/api/replay')).answer(queue(replay, {current: 'b1'})); await run(1);
+    found.watching = await look('groups');
+    const many = queue(), extra = ['x1', 'x2', 'x3', 'x4', 'x5'].map((id, i) => ({...many.campaign.steps[0], id, phase: id, answers: {right: 3, wrong: 1, none: 1, open: 0, of: 5}}));
+    many.campaign.steps.unshift(...extra); many.campaign.phases.unshift(...extra.map(({id}) => ({id, title: `Phase ${id}`})));
+    await visit(''); sources.at(-1).send('snapshot', many); await run(1);
+    found.many = {...shapes(), folds: words('fold')};
+    withClass(route, 'fold')[0].onclick(); await run(1);
+    found.all = {...shapes(), folds: words('fold')};
+    await look('cards');
+    found.bar = withClass(route, 'card')[0].children[1].children.at(-1).children.map(c => c.class === 'bar-of' ? c.children.map(i => [i.class, i.style]) : c.textContent);
+    return shown({options, ...found, heading: heading()});
   },
   async the_step_after_a_pause() {
     const data = queue(live, {current: null, name: 'Short'});
@@ -633,5 +681,10 @@ const SCENARIOS = {
     const before = clock.t; await run(4);
     return shown({speed: (clock.t - before) / 4});
   },
+};
+for (const name of ['first_view_none', 'first_view_old', 'first_view_closed']) SCENARIOS[name] = async () => {  // what the browser kept: nothing, a view that is gone, or no access
+  const first = $('view').value;
+  $('view').value = 'list'; $('view').onchange(); await run(1);
+  return shown({first, then: $('view').value, kept: kept.phases ?? null});
 };
 SCENARIOS[scenario]().then(result => console.log(JSON.stringify(result)));

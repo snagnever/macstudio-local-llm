@@ -488,9 +488,11 @@ def test_each_step_has_the_count_of_its_answers(campaign):
     answers = lambda: reader.campaign_state("alpha")["campaign"]["steps"][0]["answers"]  # noqa: E731
     assert answers() is None
     campaign.add("records", asked(1, True), asked(2, False), asked(3, None, error="no answer"))
-    assert answers() == {"right": 1, "wrong": 2, "open": 0, "of": 4}
+    assert answers() == {"right": 1, "wrong": 1, "none": 1, "open": 0, "of": 4}
     campaign.add("records", asked(3, True), asked(4, None))  # the question ran again
-    assert answers() == {"right": 2, "wrong": 1, "open": 1, "of": 4}
+    assert answers() == {"right": 2, "wrong": 1, "none": 0, "open": 1, "of": 4}
+    campaign.add("records", asked(4, False, finish_reason="length", raw_response=""))  # it reached the token limit in its thinking
+    assert answers() == {"right": 2, "wrong": 1, "none": 1, "open": 0, "of": 4}
     assert reader.View().snapshot()["campaign"]["steps"][0]["answers"] == answers()
 
 
@@ -498,7 +500,15 @@ def test_the_count_of_a_speed_probe_leaves_out_an_earlier_try(campaign):
     campaign.step(started=1000.0)
     row = {"scenario": "cold", "prompt_tokens": 5}
     campaign.add("records", {**row, "wall_end": 900.0}, {**row, "wall_end": 1100.0}, {**row, "wall_end": 1200.0, "error": "x"})
-    assert reader.campaign_state("alpha")["campaign"]["steps"][0]["answers"] == {"right": 0, "wrong": 1, "open": 1, "of": None}
+    assert reader.campaign_state("alpha")["campaign"]["steps"][0]["answers"] == {"right": 0, "wrong": 1, "none": 0, "open": 1, "of": None}
+
+
+def test_the_count_of_a_test_with_scenarios(campaign):
+    campaign.step(started=1000.0)
+    row = {"benchmark": "tool-eval-bench", "wall_end": 1100.0}
+    campaign.add("records", *({**row, "case_id": f"TC-{i}", "status": status, "correct": status == "pass", "error": error}
+                              for i, (status, error) in enumerate([("pass", None), ("pass", None), ("partial", None), ("fail", None), ("fail", "timeout")])))
+    assert reader.campaign_state("alpha")["campaign"]["steps"][0]["answers"] == {"right": 2, "wrong": 2, "none": 1, "open": 0, "of": 5}
 
 
 def test_the_records_of_an_ended_step_are_read_once(campaign, monkeypatch):

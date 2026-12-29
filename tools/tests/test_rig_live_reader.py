@@ -238,11 +238,14 @@ QUESTION = {"benchmark": "gpqa", "question_num": 7, "question_of": 50, "wall_end
 
 
 @pytest.mark.parametrize("row, changed", [({}, {}), ({"correct": None}, {"correct": None}), ({"finish_reason": "length"}, {"cut": True}),
+                                          ({"finish_reason": "length", "correct": False}, {"cut": True, "correct": False}),
+                                          ({"finish_reason": "length", "correct": False, "raw_response": " \n"}, {"cut": True, "correct": False, "empty": True}),
+                                          ({"correct": False, "raw_response": ""}, {"correct": False}),  # it stopped with no text: the model gave an empty answer
                                           ({"error": "timed out", "correct": False}, {"failed": True, "correct": False})])
 def test_the_record_of_a_question(row, changed):
     assert reader.record_of({**QUESTION, **row}) == {
         "kind": "question", "t": 90.5, "test": "gpqa", "question": 7, "of": 50, "session": None, "prompt": 246, "cached": None,
-        "output": 2504, "time_s": 21.24, "write_tps": 117.9, "correct": True, "cut": False, "failed": False, **changed}
+        "output": 2504, "time_s": 21.24, "write_tps": 117.9, "correct": True, "cut": False, "empty": False, "failed": False, **changed}
 
 
 def test_the_record_of_a_tool_loop():
@@ -250,6 +253,18 @@ def test_the_record_of_a_tool_loop():
            "cached_tokens": 4, "completion_tokens": 2, "content_head": "secret"}
     assert reader.record_of(row) == {"kind": "tool", "t": 9.0, "session": "s1", "turn": 3, "tool": "read_file", "correct": True,
                                      "prompt": 10, "cached": 4, "output": 2, "failed": False}
+
+
+CASE = {"benchmark": "tool-eval-bench", "case_id": "TC-01", "category": "A", "status": "pass", "points": 2, "correct": True, "wall_end": 90.5,
+        "prompt_tokens": 100, "completion_tokens": 7, "elapsed_s": 3.5, "turns": 2, "error": None, "summary": "SECRET", "raw_response": "SECRET"}
+
+
+@pytest.mark.parametrize("row, changed", [({}, {}), ({"status": "partial", "correct": False}, {"correct": False, "partial": True}),
+                                          ({"status": "fail", "correct": False, "error": "timeout"}, {"correct": False, "failed": True})])
+def test_the_record_of_a_scenario(row, changed):
+    assert reader.record_of({**CASE, **row}) == {
+        "kind": "case", "t": 90.5, "test": "tool-eval-bench", "case": "TC-01", "session": None, "prompt": 100, "cached": None, "output": 7,
+        "time_s": 3.5, "turns": 2, "correct": True, "partial": False, "failed": False, **changed}
 
 
 def test_a_tool_name_that_the_model_made_up_is_not_shown():
