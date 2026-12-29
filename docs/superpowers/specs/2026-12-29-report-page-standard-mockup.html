@@ -1,0 +1,522 @@
+<!doctype html>
+<!-- Mockup of the page standard. Not a published page. Real content: reports/splash192-drivers-2026-12.html -->
+<html lang="en" data-view="page"><head><meta charset="utf-8"><title>Protótipo: padrão das páginas públicas</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
+--ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
+--base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f66c1,#6aa8f0);
+--s1:light-dark(#2a78d6,#3987e5);--s2:light-dark(#eb6834,#d95926);--s3:light-dark(#1baf7a,#199e70);
+--good:light-dark(#0a7a0a,#4ccb57);--bad:light-dark(#b92626,#ff8080);--warn:light-dark(#8a5a00,#f0b44c);
+--good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a);--warn-bg:light-dark(#fbefd6,#3a2c10)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 64px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.07;letter-spacing:-.025em;margin:0;text-wrap:balance}
+h2{font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:32em}
+h3{font-size:17px;line-height:1.3;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;margin:14px 0 24px;color:var(--ink-2)}
+.lead b{color:var(--ink)}
+.nb{white-space:nowrap}
+.small{font-size:14px;color:var(--ink-2)}
+a{color:var(--accent)}
+code{font:.9em ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-top:1px solid var(--border);vertical-align:top}
+thead th{border-top:0;font-size:14px;color:var(--ink-2);font-weight:600}
+.num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+td small,th small{display:block;color:var(--ink-2);font-size:13px;font-weight:400;margin-top:2px}
+.scroll{overflow-x:auto}
+details{margin-top:12px;font-size:14px}
+summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mark{display:inline-block;font-weight:650;font-size:14px;border-radius:5px;padding:1px 8px;white-space:nowrap}
+.pass{color:var(--good);background:var(--good-bg)}.fail{color:var(--bad);background:var(--bad-bg)}.open{color:var(--warn);background:var(--warn-bg)}
+ul{margin:0;padding-left:20px}li{margin-bottom:8px;max-width:68ch}
+.note{margin:0 0 24px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:10px}
+.note li{font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
+.s1{--c:var(--s1)}.s2{--c:var(--s2)}.s3{--c:var(--s3)}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--plane);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:6px;max-width:260px;display:none}
+.key{background:var(--surface-2)}
+.lg{display:inline-flex;align-items:center;gap:7px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink-2)}
+svg text.v{fill:var(--ink);font-weight:600}
+svg .g{stroke:var(--grid);stroke-width:1}
+svg .ax{stroke:var(--base);stroke-width:1}
+svg .dot{fill:var(--c);stroke:var(--surface);stroke-width:1.5}
+svg .med{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
+svg .ln{fill:none;stroke:var(--c);stroke-width:2;stroke-linejoin:round}
+svg .ln.dash{stroke-dasharray:5 4}
+.v182{--c:var(--s2)}.v192{--c:var(--s1)}
+svg .bar{fill:var(--c)}svg .h{paint-order:stroke;stroke:var(--surface);stroke-width:5px}
+.panel h3+p{margin-top:-4px}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);font-size:14px;color:var(--ink-2)}
+@media(max-width:700px){.two{grid-template-columns:1fr}table{font-size:14px}th,td{padding:8px 6px}.panel{padding:14px 12px}.mark{white-space:normal}}
+</style><style>:root{--title:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{padding-bottom:120px}
+.p-wrap{max-width:1180px;margin:0 auto;padding:0 max(3vw,20px)}
+.p-top{border-bottom:1px solid var(--border)}
+.p-top .p-wrap{display:flex;align-items:center;gap:20px;height:56px;font-size:15px}
+.p-home{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:620;margin-right:auto}
+.p-home svg{width:26px;height:26px;flex:none}
+.p-top a.all{color:var(--ink-2)}
+.p-top button{font:inherit;font-size:14px;color:var(--ink-2);background:none;border:1px solid var(--border);border-radius:7px;padding:5px 11px;cursor:pointer}
+h1.p-h1{font-family:var(--title);font-size:clamp(30px,4.5vw,50px);line-height:1.08;letter-spacing:-.025em;margin:0;max-width:20em;text-wrap:balance;font-weight:700}
+main h2{font-family:var(--title)}
+.p-meta{margin:14px 0 0;font-size:15px;color:var(--ink-2)}
+.p-art{display:block;width:100%;object-fit:cover;background:var(--surface-2)}
+/* top: the title on a plate over the art */
+#stage{container-type:inline-size;margin:0 auto;background:var(--plane)}
+.p-hero{position:relative}
+.p-art{height:clamp(230px,35cqi,460px)}
+.p-head{position:relative;margin-top:-150px}
+.p-head>div{background:var(--plane);padding:30px 36px 0;margin-left:-36px;max-width:856px;min-height:152px}
+h1.p-h1{font-size:clamp(30px,4.4cqi,50px)}
+/* contents: a rail when the page is wide. Narrow: data-m picks one of three proposals, none scrolls sideways */
+.p-body{margin-top:36px;position:relative}
+.p-body main{max-width:none;margin:0;padding:0}
+.p-body main section{scroll-margin-top:28px}
+.p-toc{z-index:5}
+.p-toc a{display:block;color:var(--ink-2);text-decoration:none;font-size:14px;line-height:1.35}
+.p-toc a:hover{color:var(--ink)}
+.p-toc a[aria-current]{color:var(--ink);font-weight:620}
+.p-now{display:none;font:600 15px/1.3 system-ui,-apple-system,sans-serif;color:var(--ink);cursor:pointer;text-align:left;align-items:center;gap:10px}
+.p-now b{font-weight:620;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-now small{font-size:13px;font-weight:400;color:var(--ink-2);margin-left:auto;white-space:nowrap}
+.p-now i{flex:none;width:8px;height:8px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.open .p-now i{transform:rotate(225deg) translate(-2px,-2px)}
+@container (min-width:1040px){
+ .p-body{display:grid;grid-template-columns:196px minmax(0,1fr);gap:56px}
+ .p-toc{position:sticky;top:28px;align-self:start}
+ .p-toc nav{display:grid;gap:2px}
+ .p-toc a{padding:5px 0 5px 14px;border-left:2px solid var(--border)}
+ .p-toc a[aria-current]{border-left-color:var(--accent)}
+}
+@container (max-width:1039.9px){
+ .p-body main{margin-top:30px}
+ .p-toc a{font-size:16px;padding:11px 14px;border-left:3px solid transparent}
+ .p-toc a[aria-current]{border-left-color:var(--accent);background:var(--surface-2)}
+ [data-m=now] .p-toc{position:sticky;top:0;--edge:calc(50% - 50cqi)}
+ /* the band behind the bar: plain in the flow of the page, the colour of the category while the bar is fixed */
+ [data-m=now] .p-toc::before{content:"";position:absolute;z-index:-1;inset:0 0 0 0;border-bottom:1px solid var(--border);background:var(--plane)}
+ [data-m=now] .stuck.p-toc::before{inset-inline:var(--edge);background:var(--cat);border-color:transparent;box-shadow:0 3px 12px rgba(0,0,0,.22)}
+ [data-m=now] .p-now{display:flex;width:100%;min-height:48px;padding:0;background:none;border:0}
+ [data-m=now] .stuck .p-now,[data-m=now] .stuck .p-now small{color:#fff}[data-m=now] .stuck .p-now i{border-color:#fff}
+ [data-m=now] .stuck .p-now:focus-visible{outline-color:#fff;outline-offset:-3px}
+ [data-m=now] .p-toc::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--p,.1)*100%);background:var(--accent)}
+ [data-m=now] .stuck.p-toc::after{left:var(--edge);width:calc(var(--p,.1)*100cqi);background:#fff}
+ [data-m=now] nav{display:none;position:absolute;inset-inline:var(--edge);top:100%;padding:6px max(3cqi,20px) 10px;max-height:70vh;overflow-y:auto;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 14px 30px rgba(0,0,0,.18)}
+ [data-m=now] .open nav{display:block}
+ [data-m=now] main section{scroll-margin-top:62px}
+ [data-m=float] .p-toc{position:sticky;top:calc(100vh - var(--ctl,90px) - 60px);height:0}
+ [data-m=float] .p-now{display:flex;position:absolute;right:0;top:0;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--border);background:var(--ink);color:var(--plane);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+ [data-m=float] .p-now small{display:none}[data-m=float] .p-now i{border-color:var(--plane);transform:rotate(225deg) translate(-2px,-2px)}
+ [data-m=float] .open .p-now i{transform:rotate(45deg) translate(-2px,-2px)}
+ [data-m=float] nav{display:none;position:absolute;right:0;bottom:10px;width:min(300px,100%);max-height:60vh;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 14px 30px rgba(0,0,0,.22)}
+ [data-m=float] .open nav{display:block}
+ [data-m=float] .p-body main{margin-top:0}
+ [data-m=list] .p-toc{border-block:1px solid var(--border);padding:8px 0}
+ [data-m=list] .p-toc a{font-size:15px;padding:8px 0;border:0;background:none;color:var(--accent);font-weight:400}
+ [data-m=list] .p-toc nav{columns:2;column-gap:24px}
+}
+@container (max-width:700px){.p-head{margin-top:-60px}.p-head>div{padding:22px 20px 0;margin:0 24px 0 -20px;min-height:62px}.p-top a.all{display:none}.two{grid-template-columns:1fr!important}.g5{grid-template-columns:repeat(2,minmax(0,1fr))!important}.g2{grid-template-columns:1fr!important}.ls a{grid-template-columns:88px minmax(0,1fr)!important}.ls small{display:none}}
+#model-stack{max-width:none!important}
+/* other views */
+.v{display:none}[data-view=page] .v-page,[data-view=covers] .v-covers,[data-view=social] .v-social,[data-view=index] .v-index{display:block}
+.pt{padding-top:44px}.pt h1{font:680 30px/1.15 var(--title);letter-spacing:-.02em;margin:0 0 8px}.pt>p{color:var(--ink-2);max-width:70ch}
+.pt h2{font-size:20px;margin:44px 0 4px}.pt h2+p{color:var(--ink-2);font-size:15px;margin-bottom:16px}
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.g5 img{width:100%;display:block;border-radius:4px}.g5 figure{margin:0}.g5 figcaption{font-size:13px;line-height:1.35;color:var(--ink-2);margin-top:7px}.g5 button{all:unset;cursor:pointer;display:block;width:100%}.g5 button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.g5 b{display:block;color:var(--ink);font-weight:600}
+@media(max-width:900px){.g5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}@media(max-width:900px){.g2{grid-template-columns:1fr}}
+.link{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
+.link div.tx{padding:11px 15px 13px;font-size:14px;line-height:1.4;color:var(--ink-2)}.link .tx b{display:block;color:var(--ink);font-size:15px}
+.og{container-type:inline-size;aspect-ratio:1200/630;position:relative;overflow:hidden;background:#f9f9f7;color:#0b0b0b;border-bottom:1px solid var(--border)}
+.og img{position:absolute;object-fit:cover}.og .t{position:absolute;font-family:var(--title);font-weight:700;letter-spacing:-.025em;line-height:1.08;text-wrap:balance}
+.og .site{position:absolute;display:flex;align-items:center;gap:1.1cqw;font-size:2.35cqw;font-weight:600}.og .site svg{width:4.2cqw;height:4.2cqw}
+.o1 img{right:0;top:0;width:42%;height:100%}.o1 .t{left:5.4cqw;top:12.5cqw;width:49cqw;font-size:5.3cqw}.o1 .site{left:5.4cqw;top:5cqw}
+.o2 img{inset:0;width:100%;height:100%}.o2 .pl{position:absolute;left:0;bottom:0;background:#f9f9f7;width:72cqw;padding:3.6cqw 4cqw 4cqw 5cqw}.o2 .t{position:static;font-size:4.9cqw}.o2 .site{position:static;margin-bottom:1.8cqw}
+.o3 img{left:0;top:0;width:100%;height:40%}.o3 .t{left:5.4cqw;top:25cqw;width:52cqw;font-size:4.5cqw}.o3 .site{left:5.4cqw;bottom:3.6cqw}.o3 .n{position:absolute;right:5.4cqw;top:24cqw;width:30cqw;font:700 11.5cqw/1 var(--title);letter-spacing:-.045em}.o3 .n small{display:block;font:500 2.35cqw/1.3 system-ui;letter-spacing:0;color:#52514e;margin-top:1.2cqw}
+.ix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 22px}@media(max-width:900px){.ix{grid-template-columns:1fr}}
+.ix a{color:inherit;text-decoration:none;display:block}.ix img{width:100%;aspect-ratio:16/8;object-fit:cover;border-radius:6px;display:block}.ix b{display:block;font:650 17px/1.25 var(--title);margin:12px 0 5px}.ix p{font-size:14px;color:var(--ink-2);line-height:1.45;margin:0}.ix small{display:block;color:var(--ink-2);font-size:13px;margin-top:7px}
+.ls a{display:grid;grid-template-columns:128px minmax(0,1fr) 130px;gap:20px;align-items:center;color:inherit;text-decoration:none;padding:14px 0;border-top:1px solid var(--border)}.ls img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px}.ls b{font:650 17px/1.25 var(--title)}.ls p{margin:3px 0 0;font-size:14px;color:var(--ink-2)}.ls small{white-space:nowrap;font-size:13px;color:var(--ink-2);text-align:right}
+@media(max-width:700px){.ls a{grid-template-columns:88px 1fr}.ls small{display:none}}
+/* prototype control */
+#ctl{position:fixed;z-index:50;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 20px);background:#17181b;color:#fff;border-radius:12px;padding:10px 14px;font:13px/1.3 system-ui;box-shadow:0 8px 30px rgba(0,0,0,.35);display:flex;flex-wrap:wrap;gap:8px 18px;align-items:end;color-scheme:dark}
+#ctl fieldset{border:0;margin:0;padding:0;min-width:0}#ctl legend{padding:0 0 4px;color:#b9bbc2;font-size:12px}
+#ctl .o{display:flex;background:#2a2c31;border-radius:7px;padding:2px}#ctl button{font:inherit;color:#dadce2;background:none;border:0;border-radius:5px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+#ctl button[aria-pressed=true]{background:#fff;color:#111}#ctl button:focus-visible{outline:2px solid #6aa8f0}
+#ctl .cp{background:#2f6fdb;color:#fff;padding:7px 12px}
+
+#cap{position:absolute;right:max(3vw,20px);bottom:0}
+
+#cb{display:none}
+@media(max-width:900px){#ctl{gap:8px 12px;padding:8px 10px}#ctl button{padding:5px 8px}#cb{display:block}#ctl:not(.on) fieldset{display:none}}
+</style></head><body><div id="stage">
+<div class="p-top"><div class="p-wrap"><a class="p-home" href="#"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="5 17 118 118">
+  
+  <path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/>
+  <path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff"
+        stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+Mac Studio Local LLM</a><a class="all" href="#">All reports</a><button id="th" type="button">Dark theme</button></div></div>
+<div class="v v-page"><div class="p-hero"><img class="p-art" alt="" data-m="speed" data-v="0" data-s="splash192"><div class="p-head p-wrap"><div><h1 class="p-h1">Splash 1.9.2 reads long prompts 16% sooner, and the drivers now run on it</h1><p class="p-meta">27 December 2026, engines and speed</p></div></div></div>
+<div class="p-wrap p-body"><div class="p-toc"><button class="p-now" type="button" aria-expanded="false" aria-controls="toc"><b></b><small></small><i></i></button><nav id="toc" aria-label="On this page"><a href="#s0">Flash-Next, both versions</a><a href="#s1">A new prompt</a><a href="#s2">Decode</a><a href="#s3">Two sessions</a><a href="#s4">Qwen4</a><a href="#s5">Images</a><a href="#s6">The four slots</a><a href="#s7">Answer quality</a><a href="#s8">Not covered</a><a href="#model-stack">Full stack</a></nav></div><main><p class="lead" style="margin-top:0">I tested Splash 1.9.2 against 1.8.2 with the two model families that run on it: Flash-Next Swift 1.5 (the daily driver) and Qwen4-35B-A3B. <b>Both start a long session sooner, and no speed, memory, tool-call or image check failed. The five Splash slots run 1.9.2 since 27 December. A later test of 264 questions found no loss of answer quality on Flash-Next beyond noise: 252 right against 255.</b></p><p class="model-effort"><b>Thinking effort:</b> Flash-Next ran at <code>xhigh</code> and Qwen4 at <code>high</code>, the default of each launcher. <a href="#model-stack">Full stack</a></p>
+
+
+<section id="s0" style="margin-top:0;border-top:0;padding-top:0">
+<h2>The Flash-Next driver on both versions</h2>
+<p>Flash-Next Swift 1.5 <code>IQ4_XS</code> with a <code>Q8_0</code> n-gram table, text only, one session. The rules were fixed before the test.</p>
+<div class="scroll"><table class="num">
+<thead><tr><th>At 128K, median of 3 starts</th><th>Splash 1.8.2</th><th class="key">Splash 1.9.2</th><th>Ratio (95% interval)</th><th>Reading</th></tr></thead>
+<tbody>
+<tr><td>Agent turn<small>warm first token plus 512 tokens</small></td><td>5.79 s</td><td class="key">5.47 s</td><td>0.945 (0.897 to 0.986)</td><td><span class="mark pass">likely real</span></td></tr>
+<tr><td>Cold first token</td><td>158.1 s</td><td class="key">132.9 s</td><td>0.840 (0.839 to 0.842)</td><td><span class="mark pass">likely real</span></td></tr>
+<tr><td>Warm decode</td><td>119.7 tok/s</td><td class="key">121.2 tok/s</td><td>1.013 (0.965 to 1.087)</td><td>within noise</td></tr>
+<tr><td>Peak wired memory<small>speed tests up to 256K</small></td><td>78.5 GB</td><td class="key">77.9 GB</td><td>−0.6 GB</td><td>noise not measured</td></tr>
+<tr><td>Tool-call sessions</td><td>20/20<small>earlier campaign</small></td><td class="key">20/20</td><td></td><td>no loss seen</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:10px">At 256K, with one start per version, the turn takes 5.43 s against 5.86 s and the cold first token 277 s against 333 s. One start shows no noise, so these two numbers only confirm the direction. Swap did not grow in any run.</p>
+</section>
+
+<section id="s1">
+<h2>The gain is in reading a new prompt</h2>
+<p>An agent pays this time when it opens a long session or when a change early in the history invalidates the cache. At 128K the new version saves 25 seconds. At 256K it saves 56 seconds.</p>
+<div class="panel">
+<h3>Seconds to the first token, cold cache</h3>
+<div class="legend"><span class="v182"><i class="k"></i>Splash 1.8.2</span><span class="v192"><i class="k"></i>Splash 1.9.2</span></div>
+<div id="cold"></div>
+<details><summary>Show the values</summary><div class="scroll"><table class="num" id="coldt"></table></div></details>
+</div>
+</section>
+
+<section id="s2">
+<h2>Decode did not change, and the spread between starts shows why three starts matter</h2>
+<p>Each dot is one start of the server at 128K. The line marks the median. One start of 1.9.2 reached 127 tok/s, and the other two reached 121.</p>
+<div class="two">
+<div class="panel"><h3>Agent turn, seconds</h3><p class="small">Lower is better</p><div id="turn"></div></div>
+<div class="panel"><h3>Warm decode, tokens per second</h3><p class="small">Higher is better</p><div id="dec"></div></div>
+</div>
+</section>
+
+<section id="s3">
+<h2>Two sessions: the default is enough</h2>
+<p>One session writes a long answer. The other sends a short tool turn. Splash 1.9 has a new flag, <code>--decode-gap</code>, that says how long the reader may hold the writer.</p>
+<div class="two">
+<div class="panel"><h3>The second session waits for its first token</h3><p class="small">Milliseconds, median of 8 rounds</p><div id="wait"></div></div>
+<div class="panel"><h3>The first session stops writing</h3><p class="small">Milliseconds, longest pause</p><div id="pause"></div></div>
+</div>
+<ul style="margin-top:16px">
+<li><b>With the default of 500 ms,</b> the second session waits as long as before, and the first one pauses 0.24 s less.</li>
+<li><b>With 5000 ms,</b> the second session answers 0.8 s sooner, and the first one pauses 0.6 s longer.</li>
+<li>Reports from other users describe a wait of 5 to 6 seconds with the default. It did not show here, with two sessions at 128K.</li>
+</ul>
+</section>
+
+<section id="s4">
+<h2>Qwen4 reads sooner and also writes faster</h2>
+<p>Qwen4 1/c is the Kvark Sparkle 2.1 fine-tune in <code>Q8_0</code>. These numbers are at 128K, with 3 starts per version.</p>
+<div class="two">
+<div class="panel"><h3>Agent turn, seconds</h3><p class="small">Lower is better</p><div id="qturn"></div></div>
+<div class="panel"><h3>Warm decode, tokens per second</h3><p class="small">Higher is better</p><div id="qdec"></div></div>
+</div>
+<div class="scroll" style="margin-top:16px"><table class="num">
+<thead><tr><th>Qwen4 1/c at 128K, median of 3 starts</th><th>Splash 1.8.2</th><th class="key">Splash 1.9.2</th><th>Ratio (95% interval)</th><th>Reading</th></tr></thead>
+<tbody>
+<tr><td>Agent turn</td><td>3.51 s</td><td class="key">2.94 s</td><td>0.837 (0.783 to 0.917)</td><td><span class="mark pass">likely real</span></td></tr>
+<tr><td>Cold first token</td><td>74.8 s</td><td class="key">63.3 s</td><td>0.846 (0.845 to 0.846)</td><td><span class="mark pass">likely real</span></td></tr>
+<tr><td>Warm decode</td><td>184.0 tok/s</td><td class="key">218.9 tok/s</td><td>1.190 (1.059 to 1.292)</td><td><span class="mark pass">likely real</span></td></tr>
+<tr><td>Peak wired memory</td><td>44.7 GB</td><td class="key">43.7 GB</td><td>−1.0 GB</td><td>noise not measured</td></tr>
+<tr><td>Tool-call sessions</td><td>20/20<small>earlier campaign</small></td><td class="key">20/20</td><td></td><td>no loss seen</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:10px">The two versions ran some hours apart, not in alternation, so a change of the machine state can be part of the difference.</p>
+</section>
+
+<section id="s5">
+<h2>Images work in the five slots</h2>
+<p>The slots of the rig load a vision projector, and the speed tests do not use it. So each slot also answered 10 requests with an image on Splash 1.9.2: six receipts, two sketches, one tool call and one request in the Anthropic format. <b>All 50 answers are right.</b></p>
+<div class="scroll"><table class="num">
+<thead><tr><th>Slot</th><th>Right answers</th><th>Memory after loading, with the projector</th></tr></thead>
+<tbody>
+<tr><td>Flash-Next 1/c, Swift 1.5 (the driver)</td><td>10 of 10</td><td>73.0 GB</td></tr>
+<tr><td>Flash-Next 3/uc, Swift 1.5 with the Heretic v2 LoRA</td><td>10 of 10</td><td>73.0 GB</td></tr>
+<tr><td>Qwen4 0/o, base <code>UD-Q8_K_XL</code></td><td>10 of 10</td><td>41.8 GB</td></tr>
+<tr><td>Qwen4 1/c, Kvark <code>Q8_0</code></td><td>10 of 10</td><td>40.7 GB</td></tr>
+<tr><td>Qwen4 3/uc, Heretic v3 <code>UD-Q8_K_XL</code> with the Kvark LoRA</td><td>10 of 10</td><td>41.6 GB</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:10px">The images are easy. This shows that image input works, not how well each slot reads a hard image. Memory is one start per slot.</p>
+</section>
+
+<section id="s6">
+<h2>Speed of the four slots with reduced thinking</h2>
+<p>The rig keeps weights in numbered slots: 1/c thinks less, and 3/uc also has no refusals. Each dot is one start, and the line is the median. The color is the Splash version.</p>
+<div class="panel">
+<h3>Warm decode, tokens per second</h3>
+<div class="legend"><span class="v182"><i class="k"></i>Splash 1.8.2</span><span class="v192"><i class="k"></i>Splash 1.9.2</span></div>
+<div id="slots"></div>
+</div>
+<div class="scroll" style="margin-top:16px"><table class="num" id="slott"></table></div>
+<ul style="margin-top:16px">
+<li><b>The Heretic v2 LoRA costs no measurable speed on Flash-Next.</b> Both slots use the same weights, and every difference is within noise.</li>
+<li><b>On Splash 1.8.2, Qwen4 3/uc decodes 12% to 18% slower than Qwen4 1/c.</b> The difference is likely real at 32K and 128K and within noise at 256K. The two slots differ in weights, quantization and LoRA, so this test does not show the cause.</li>
+<li><b>On Splash 1.9.2 at 128K, Qwen4 1/c decodes at 219 tok/s and Flash-Next 1/c at 121 tok/s.</b> Qwen4 is a smaller model: 35B parameters against 125B.</li>
+</ul>
+</section>
+
+<section id="s7">
+<h2>The Flash-Next driver shows no quality loss beyond noise</h2>
+<p>Flash-Next Swift 1.5 (slot 1/c, effort <code>xhigh</code>) answered on Splash 1.9.2 the 264 questions that it had answered on 1.8.2 on 17 December. The limits were fixed before the run: at most 5 fewer right answers in total and 3 fewer in one test. <b>The result passes, and GPQA is exactly at its limit.</b></p>
+<div class="scroll"><table class="num">
+<thead><tr><th>Test</th><th>Splash 1.8.2</th><th>Splash 1.9.2</th><th>Lost</th><th>Won</th><th>p (McNemar)</th><th>Reading</th></tr></thead>
+<tbody>
+<tr><td>GPQA Diamond, 50 questions</td><td>43</td><td>40</td><td>5</td><td>2</td><td>0.45</td><td>within noise</td></tr>
+<tr><td>LiveCodeBench v6, 50 questions</td><td>50</td><td>49</td><td>1</td><td>0</td><td>1.00</td><td>not enough data</td></tr>
+<tr><td>HumanEval, 164 questions</td><td>162</td><td>163</td><td>1</td><td>2</td><td>1.00</td><td>not enough data</td></tr>
+<tr><td><b>Total, 264 questions</b></td><td><b>255</b></td><td><b>252</b></td><td>7</td><td>4</td><td>0.55</td><td>within noise</td></tr>
+</tbody></table></div>
+<p>The answers have 0.90 times the output tokens (95% interval 0.70 to 1.13, within noise), and no answer reached the token limit. This does not prove that the two versions are equal. LiveCodeBench and HumanEval are almost at their maximum, so they show a break and not a small loss. Each version has one run, 10 days apart. Two runs of the driver on 1.8.2 gave 162 and 159 on HumanEval.</p>
+</section>
+
+<section id="s8">
+<h2>What these tests do not cover</h2>
+<ul>
+<li><b>Answer quality of Qwen4 and of Flash-Next 3/uc on Splash 1.9.2.</b> The release notes say that answers can differ from the previous version. The quality scores of these slots come from Splash 1.8.2.</li>
+<li><b>Qwen4 at 32K and 256K on Splash 1.9.2,</b> and the speed of Qwen4 0/o on that version.</li>
+<li><b>More than two sessions,</b> two sessions above 128K, 512K, 1M and a long agent load.</li>
+<li><b>Noise at 256K on Flash-Next and between starts with two sessions.</b> Each version has one start there.</li>
+<li><b>A quiet machine in every start.</b> A build of another project used the CPU in one start of each version at 128K. The cold time of those starts did not change.</li>
+</ul>
+</section>
+
+<!-- stack:start (tools/reports/stack.py) -->
+<section class="model-stack" id="model-stack">
+<style>
+#model-stack{grid-column:1/-1;width:100%;max-width:1120px;margin:36px auto 0;padding:16px 0 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left}
+#model-stack.pad{padding-inline:max(4vw,16px)}
+#model-stack h2{font-size:18px;line-height:1.25;margin:0 0 6px}
+#model-stack table{border-collapse:collapse;width:100%;table-layout:auto;display:table;min-width:0;white-space:normal}
+#model-stack th,#model-stack td{text-align:left;vertical-align:top;padding:5px 12px 5px 0;border:0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);overflow-wrap:break-word;white-space:normal;background:none;position:static;font-family:inherit;font-size:12.5px;line-height:1.4;font-weight:400;letter-spacing:0;text-transform:none;color:inherit}
+#model-stack thead th{border-top:0;font-weight:600}
+#model-stack .arch th{padding-top:9px;border-top-color:color-mix(in srgb,currentColor 40%,transparent)}
+#model-stack .arch b{font-size:13.5px}
+#model-stack span{display:block}
+#model-stack p{font-size:12.5px;line-height:1.5;margin:8px 0 0;max-width:none}
+#model-stack a,.model-effort a{color:inherit;text-decoration:underline}
+#model-stack code,.model-effort code{font:.92em ui-monospace,Menlo,monospace;background:none;padding:0;border:0;overflow-wrap:anywhere;white-space:normal}
+.model-effort{font-size:15px;line-height:1.5;max-width:75ch;margin:12px 0 20px;padding:8px 12px;border-left:3px solid currentColor}
+.model-effort.pad{margin-inline:max(4vw,16px)}
+@media(min-width:861px){#model-stack .pack td:first-child{width:50%}}
+@media(max-width:860px){#model-stack table,#model-stack tbody,#model-stack tr,#model-stack tbody th,#model-stack td{display:block}#model-stack thead{display:none}
+#model-stack .pack{padding:6px 0;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}#model-stack td{border:0;padding:1px 0}}
+</style>
+<h2>Full stack of every model on this page</h2>
+<table>
+<thead><tr><th scope="col">Weights and quantization, with the LoRA and draft if any</th><th scope="col">Engine and thinking effort of each test</th></tr></thead>
+<tbody>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen3.8-Flash-Next">Qwen3.8-Flash-Next</a></b> (Qwen): 125B parameters, 6B active, plus 51B n-gram embedding and 4B MTP · MoE, 512 experts, 10 + 1 shared active per token · 48 layers · 262K native context · Qwen Community 1.0</th></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack) · DFlash2</span><span>123.3 GB on disk (54.4 GB of it n-gram table) · in memory 71.6 GB (Splash 1.8.2), 71.1 GB (Splash 1.9.2)</span></td><td><span><b>Flash-Next 1/c, Swift 1.5 (the driver)</b>: Splash 1.8.2 and 1.9.2, effort <code>xhigh</code></span></td></tr>
+<tr class="pack"><td>Swift 1.5 fine-tune: <code>ukisai/Swift-1.5-Qwen3.8-Flash-Next-GGUF</code> @ <code>0142554</code><span>GGUF <code>IQ4_XS</code>, n-gram table <code>Q8_0</code> (local pack) · Heretic v2, <code>jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic</code> @ <code>c6bd0c1</code>, applied at runtime · DFlash2</span><span>123.3 GB on disk (54.4 GB of it n-gram table) · in memory 71.6 GB (Splash 1.8.2), 71.1 GB (Splash 1.9.2)</span></td><td><span><b>Flash-Next 3/uc, Swift 1.5 with the Heretic v2 LoRA</b>: Splash 1.9.2, effort <code>xhigh</code></span></td></tr>
+<tr class="arch"><th colspan="2" scope="rowgroup"><b><a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">Qwen4-35B-A3B</a></b> (Qwen): 35B parameters, 3B active, plus 20B n-gram embedding and 2B MTP · MoE, 256 experts, 8 + 1 shared active per token · 40 layers · 1M native context · Apache-2.0</th></tr>
+<tr class="pack"><td>Kvark fine-tune: <code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-GGUF</code> @ <code>306a273</code><span>GGUF <code>Q8_0</code>, n-gram table <code>IQ4_NL</code> · Kvark LoRA merged into the weights · DFlash2</span><span>49.9 GB on disk (11.5 GB of it n-gram table) · in memory 39.4 GB (Splash 1.8.2), 39.6 GB (Splash 1.9.2)</span></td><td><span><b>Qwen4 1/c, Kvark Sparkle 2.1</b>: Splash 1.8.2 and 1.9.2, effort <code>high</code></span></td></tr>
+<tr class="pack"><td>Base, uncensored: <code>OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF</code> @ <code>a31d288</code><span>GGUF <code>UD-Q8_K_XL</code> · <code>Egzakta/Kvark-Sparkle-2.1-35B-A3B-LoRA</code> @ <code>f2e9a2d</code>, applied at runtime · DFlash2</span><span>62.3 GB on disk (21.8 GB of it n-gram table) · in memory 41.3 GB (Splash 1.8.2), 41.1 GB (Splash 1.9.2)</span></td><td><span><b>Qwen4 3/uc, Heretic v3 with the Kvark LoRA</b>: Splash 1.8.2 and 1.9.2, effort <code>high</code></span></td></tr>
+<tr class="pack"><td>Base: <code>unsloth/Qwen4-35B-A3B-GGUF</code> @ <code>3260a77</code><span>GGUF <code>UD-Q8_K_XL</code> · DFlash2</span><span>62.3 GB on disk (21.8 GB of it n-gram table) · in memory 41.8 GB (Splash 1.9.2)</span></td><td><span><b>Qwen4 0/o, base, image check only</b>: Splash 1.9.2, effort <code>high</code></span></td></tr>
+</tbody>
+</table>
+<p><b>Size:</b> disk is the weight files, without a separate draft model or vision projector. Memory is the growth of wired memory from before the server start to the end of the load, before the first prompt. It includes the draft and the engine buffers, not the conversation or an n-gram table read from the SSD. <b>DFlash2 drafts:</b> <code>incoai/Qwen3.8-Flash-Next-DFlash2</code> @ <code>a22a174</code>; <code>RadixArk/Qwen4-35B-A3B-Dflash2</code> @ <code>cb9d9b2</code>. <b>Sampling:</b> temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalties, as the model provider recommends. <b>Machine:</b> Mac Studio M4 Max, 40 GPU cores, 128 GB.</p>
+</section>
+<!-- stack:end -->
+<footer>
+<p><b>Method.</b> A turn is the median time to the first token of a tool turn plus 512 tokens at the median warm decode speed. The interval is a 95% bootstrap interval of the ratio between the starts. There are six version comparisons with an interval, so "likely real" is not "proven". For Flash-Next at 128K the two versions alternated in one queue.</p>
+<p><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash192-quick-2026-12/results/summary.md">Results</a> · <a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/splash192-quick-2026-12/plan.md">Plan and rules</a> · <a href="official-drivers.html">Official drivers</a> · <a href="qwen38-flashnext-rig-card.html">Flash-Next rig card</a> · <a href="https://github.com/incoai/splash/releases/tag/1.9.2">Splash 1.9.2 release</a> · <a href="index.html">All reports</a></p>
+</footer>
+</main></div></div>
+<div class="v v-covers"><div class="p-wrap pt"><h1>Capas</h1><p>A categoria fixa a cor e o tipo de desenho. A página define a composição, a segunda cor e os detalhes. Clique em uma capa para ver a página com ela.</p><h2>Velocidade e engines</h2><div class="g5" style="margin-top:12px"><figure><button type="button" data-cover="0"><img alt="" data-m="speed" data-v="0" data-s="splash192"><figcaption>Splash 1.9.2 reads long prompts 16% sooner</figcaption></button></figure><figure><button type="button" data-cover="1"><img alt="" data-m="speed" data-v="1" data-s="splash-versions"><figcaption>Five versions of Splash with the same weights</figcaption></button></figure><figure><button type="button" data-cover="2"><img alt="" data-m="speed" data-v="2" data-s="parallel"><figcaption>Parallel sessions of Flash-Next</figcaption></button></figure><figure><button type="button" data-cover="3"><img alt="" data-m="speed" data-v="4" data-s="concurrency"><figcaption>One Mac Studio for two coding sessions</figcaption></button></figure><figure><button type="button" data-cover="4"><img alt="" data-m="speed" data-v="3" data-s="splash161"><figcaption>Splash 1.6.1 against 1.5.0</figcaption></button></figure></div><h2>Comparação de modelos</h2><div class="g5" style="margin-top:12px"><figure><button type="button" data-cover="5"><img alt="" data-m="compare" data-v="0" data-s="nemochonk"><figcaption>NemoChonk-Nano against Flash-Next and Qwen4</figcaption></button></figure><figure><button type="button" data-cover="6"><img alt="" data-m="compare" data-v="1" data-s="base-vs-swift"><figcaption>Flash-Next base against Swift 1.5</figcaption></button></figure><figure><button type="button" data-cover="7"><img alt="" data-m="compare" data-v="2" data-s="less-thinking"><figcaption>Qwen4 fine-tunes that think less</figcaption></button></figure><figure><button type="button" data-cover="8"><img alt="" data-m="compare" data-v="3" data-s="inkling"><figcaption>Small models against Flash-Next</figcaption></button></figure><figure><button type="button" data-cover="9"><img alt="" data-m="compare" data-v="4" data-s="specialist"><figcaption>Qwen4 as a specialist beside Flash-Next</figcaption></button></figure></div><h2>Pesos e memória</h2><div class="g5" style="margin-top:12px"><figure><button type="button" data-cover="10"><img alt="" data-m="memory" data-v="0" data-s="ngramq8"><figcaption>The Q8 n-gram table of Flash-Next</figcaption></button></figure><figure><button type="button" data-cover="11"><img alt="" data-m="memory" data-v="1" data-s="gguf"><figcaption>Seven GGUF packs of Flash-Next</figcaption></button></figure><figure><button type="button" data-cover="12"><img alt="" data-m="memory" data-v="2" data-s="lora"><figcaption>Swift 1.5 without refusals</figcaption></button></figure><figure><button type="button" data-cover="13"><img alt="" data-m="memory" data-v="3" data-s="kvark"><figcaption>Uncensored Kvark on Qwen4</figcaption></button></figure><figure><button type="button" data-cover="14"><img alt="" data-m="memory" data-v="4" data-s="ngram-table"><figcaption>The precision of the n-gram table</figcaption></button></figure></div><h2>Agentes e harnesses</h2><div class="g5" style="margin-top:12px"><figure><button type="button" data-cover="15"><img alt="" data-m="agents" data-v="0" data-s="harness"><figcaption>Four coding harnesses on one local model</figcaption></button></figure><figure><button type="button" data-cover="16"><img alt="" data-m="agents" data-v="1" data-s="build-off"><figcaption>Agent build-off</figcaption></button></figure><figure><button type="button" data-cover="17"><img alt="" data-m="agents" data-v="2" data-s="layout"><figcaption>Layout skills compared</figcaption></button></figure><figure><button type="button" data-cover="18"><img alt="" data-m="agents" data-v="3" data-s="svgbench"><figcaption>Agents that draw SVG</figcaption></button></figure><figure><button type="button" data-cover="19"><img alt="" data-m="agents" data-v="4" data-s="artifacts"><figcaption>What the agents made</figcaption></button></figure></div><h2>Referência</h2><div class="g5" style="margin-top:12px"><figure><button type="button" data-cover="20"><img alt="" data-m="reference" data-v="0" data-s="atlas"><figcaption>Which benchmarks the market uses, and which ones this Mac Studio runs</figcaption></button></figure><figure><button type="button" data-cover="21"><img alt="" data-m="reference" data-v="1" data-s="drivers"><figcaption>Official drivers of the rig</figcaption></button></figure><figure><button type="button" data-cover="22"><img alt="" data-m="reference" data-v="2" data-s="tracker"><figcaption>Campaign tracker</figcaption></button></figure><figure><button type="button" data-cover="23"><img alt="" data-m="reference" data-v="3" data-s="rig-card"><figcaption>Flash-Next rig card</figcaption></button></figure><figure><button type="button" data-cover="24"><img alt="" data-m="reference" data-v="4" data-s="guide"><figcaption>How to run Flash-Next on an M4 Max</figcaption></button></figure></div></div></div>
+<div class="v v-social"><div class="p-wrap pt"><h1>Miniatura social</h1><p>Imagem de 1200 × 630, sempre no tema claro.</p><h2>Placa sobre a arte</h2><p>Repete o topo da página: a mesma arte e a mesma placa.</p><div class="g2"><div class="link"><div class="og o2"><img alt="" data-m="speed" data-v="0" data-s="splash192" data-light><div class="pl"><div class="site"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="5 17 118 118">
+  
+  <path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/>
+  <path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff"
+        stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+Mac Studio Local LLM</div><div class="t">Splash 1.9.2 reads long prompts 16% sooner</div></div></div><div class="tx">snagnever.github.io<b>Splash 1.9.2 reads long prompts 16% sooner</b>Both drivers start a long session sooner, and no check failed.</div></div><div class="link"><div class="og o2"><img alt="" data-m="reference" data-v="0" data-s="atlas" data-light><div class="pl"><div class="site"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="5 17 118 118">
+  
+  <path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/>
+  <path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff"
+        stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+Mac Studio Local LLM</div><div class="t">Which benchmarks the market uses, and which ones this Mac Studio runs</div></div></div><div class="tx">snagnever.github.io<b>Which benchmarks the market uses, and which ones this Mac Studio runs</b>185 public benchmarks with their scores, and the 40 tests of this repository.</div></div><div class="link"><div class="og o2"><img alt="" data-m="compare" data-v="0" data-s="nemochonk" data-light><div class="pl"><div class="site"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="5 17 118 118">
+  
+  <path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/>
+  <path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff"
+        stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+Mac Studio Local LLM</div><div class="t">NemoChonk-Nano against Flash-Next and Qwen4</div></div></div><div class="tx">snagnever.github.io<b>NemoChonk-Nano against Flash-Next and Qwen4</b>A tie in right answers with Flash-Next, and a lead in code over Qwen4.</div></div><div class="link"><div class="og o2"><img alt="" data-m="agents" data-v="1" data-s="build-off" data-light><div class="pl"><div class="site"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="5 17 118 118">
+  
+  <path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/>
+  <path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff"
+        stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+Mac Studio Local LLM</div><div class="t">Agent build-off</div></div></div><div class="tx">snagnever.github.io<b>Agent build-off</b>One brief, five agents, and the apps that they made.</div></div></div><h2>Título ao lado da arte</h2><p>A opção que eu recomendei antes de você escolher a placa.</p><div class="g2"><div class="link"><div class="og o1"><img alt="" data-m="speed" data-v="0" data-s="splash192" data-light><div class="site"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="5 17 118 118">
+  
+  <path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/>
+  <path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff"
+        stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+Mac Studio Local LLM</div><div class="t">Splash 1.9.2 reads long prompts 16% sooner</div></div><div class="tx">snagnever.github.io<b>Splash 1.9.2 reads long prompts 16% sooner</b>Both drivers start a long session sooner, and no check failed.</div></div><div class="link"><div class="og o1"><img alt="" data-m="reference" data-v="0" data-s="atlas" data-light><div class="site"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="5 17 118 118">
+  
+  <path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/>
+  <path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff"
+        stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+Mac Studio Local LLM</div><div class="t">Which benchmarks the market uses, and which ones this Mac Studio runs</div></div><div class="tx">snagnever.github.io<b>Which benchmarks the market uses, and which ones this Mac Studio runs</b>185 public benchmarks with their scores, and the 40 tests of this repository.</div></div><div class="link"><div class="og o1"><img alt="" data-m="compare" data-v="0" data-s="nemochonk" data-light><div class="site"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="5 17 118 118">
+  
+  <path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/>
+  <path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff"
+        stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+Mac Studio Local LLM</div><div class="t">NemoChonk-Nano against Flash-Next and Qwen4</div></div><div class="tx">snagnever.github.io<b>NemoChonk-Nano against Flash-Next and Qwen4</b>A tie in right answers with Flash-Next, and a lead in code over Qwen4.</div></div><div class="link"><div class="og o1"><img alt="" data-m="agents" data-v="1" data-s="build-off" data-light><div class="site"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="5 17 118 118">
+  
+  <path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/>
+  <path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff"
+        stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+Mac Studio Local LLM</div><div class="t">Agent build-off</div></div><div class="tx">snagnever.github.io<b>Agent build-off</b>One brief, five agents, and the apps that they made.</div></div></div></div></div>
+<div class="v v-index"><div class="p-wrap pt"><h1>Index</h1><p style="margin-bottom:26px">Lista com miniatura pequena, da página mais nova para a mais antiga.</p><div class="ls"><a href="#"><img alt="" data-m="reference" data-v="0" data-s="atlas"><div><b>Which benchmarks the market uses, and which ones this Mac Studio runs</b><p>185 public benchmarks with their scores, and the 40 tests of this repository.</p></div><small>29 December 2026</small></a><a href="#"><img alt="" data-m="speed" data-v="0" data-s="splash192"><div><b>Splash 1.9.2 reads long prompts 16% sooner</b><p>Both drivers start a long session sooner, and no check failed.</p></div><small>27 December 2026</small></a><a href="#"><img alt="" data-m="reference" data-v="1" data-s="drivers"><div><b>Official drivers of the rig</b><p>The weights, the speed and the quality of each slot.</p></div><small>27 December 2026</small></a><a href="#"><img alt="" data-m="reference" data-v="3" data-s="rig-card"><div><b>Flash-Next rig card</b><p>The recommended stack, its limits and its history.</p></div><small>27 December 2026</small></a><a href="#"><img alt="" data-m="reference" data-v="2" data-s="tracker"><div><b>Campaign tracker</b><p>The status and the verdict of every campaign.</p></div><small>26 December 2026</small></a><a href="#"><img alt="" data-m="speed" data-v="1" data-s="splash-versions"><div><b>Five versions of Splash with the same weights</b><p>One session, two 256K sessions, a 64 GB limit and 1M of context.</p></div><small>25 December 2026</small></a><a href="#"><img alt="" data-m="compare" data-v="0" data-s="nemochonk"><div><b>NemoChonk-Nano against Flash-Next and Qwen4</b><p>A tie in right answers with Flash-Next, and a lead in code over Qwen4.</p></div><small>25 December 2026</small></a><a href="#"><img alt="" data-m="compare" data-v="1" data-s="base-vs-swift"><div><b>Flash-Next base against Swift 1.5</b><p>Two sets of weights on two servers.</p></div><small>25 December 2026</small></a><a href="#"><img alt="" data-m="memory" data-v="0" data-s="ngramq8"><div><b>The Q8 n-gram table of Flash-Next</b><p>What the larger table changed in speed, memory and right answers.</p></div><small>25 December 2026</small></a><a href="#"><img alt="" data-m="memory" data-v="4" data-s="ngram-table"><div><b>The precision of the n-gram table</b><p>What was known before the test on this machine.</p></div><small>25 December 2026</small></a><a href="#"><img alt="" data-m="agents" data-v="0" data-s="harness"><div><b>Four coding harnesses on one local model</b><p>112 sessions on 7 tasks, judged by a hidden check.</p></div><small>25 December 2026</small></a><a href="#"><img alt="" data-m="reference" data-v="4" data-s="guide"><div><b>How to run Flash-Next on an M4 Max</b><p>Seven stacks from 8K to 1M of context.</p></div><small>25 December 2026</small></a><a href="#"><img alt="" data-m="speed" data-v="2" data-s="parallel"><div><b>Parallel sessions of Flash-Next</b><p>What each session waits when several run at once.</p></div><small>23 December 2026</small></a><a href="#"><img alt="" data-m="speed" data-v="4" data-s="concurrency"><div><b>One Mac Studio for two coding sessions</b><p>Claude Code with one, two and more sessions, in seconds of waiting.</p></div><small>23 December 2026</small></a><a href="#"><img alt="" data-m="speed" data-v="3" data-s="splash161"><div><b>Splash 1.6.1 against 1.5.0</b><p>One stream, two sessions, a memory limit and a 4-hour agent load.</p></div><small>23 December 2026</small></a><a href="#"><img alt="" data-m="compare" data-v="2" data-s="less-thinking"><div><b>Qwen4 fine-tunes that think less</b><p>Tokens, time and right answers on the same 264 questions.</p></div><small>23 December 2026</small></a><a href="#"><img alt="" data-m="compare" data-v="3" data-s="inkling"><div><b>Small models against Flash-Next</b><p>When Qwen4 or Inkling is worth a try.</p></div><small>23 December 2026</small></a><a href="#"><img alt="" data-m="compare" data-v="4" data-s="specialist"><div><b>Qwen4 as a specialist beside Flash-Next</b><p>Where a second model helps.</p></div><small>23 December 2026</small></a><a href="#"><img alt="" data-m="memory" data-v="1" data-s="gguf"><div><b>Seven GGUF packs of Flash-Next</b><p>Speed, quality and tool calls of each pack.</p></div><small>23 December 2026</small></a><a href="#"><img alt="" data-m="memory" data-v="2" data-s="lora"><div><b>Swift 1.5 without refusals</b><p>Two adapters and a merged pack against the driver.</p></div><small>23 December 2026</small></a><a href="#"><img alt="" data-m="memory" data-v="3" data-s="kvark"><div><b>Uncensored Kvark on Qwen4</b><p>Two uncensored packs with reduced thinking.</p></div><small>23 December 2026</small></a><a href="#"><img alt="" data-m="agents" data-v="1" data-s="build-off"><div><b>Agent build-off</b><p>One brief, five agents, and the apps that they made.</p></div><small>23 December 2026</small></a><a href="#"><img alt="" data-m="agents" data-v="2" data-s="layout"><div><b>Layout skills compared</b><p>The same page made with four design skills.</p></div><small>23 December 2026</small></a><a href="#"><img alt="" data-m="agents" data-v="3" data-s="svgbench"><div><b>Agents that draw SVG</b><p>One judge and every drawing.</p></div><small>23 December 2026</small></a><a href="#"><img alt="" data-m="agents" data-v="4" data-s="artifacts"><div><b>What the agents made</b><p>Drawings, screens and apps of three campaigns.</p></div><small>23 December 2026</small></a></div></div></div></div>
+<div id="tip" role="status"></div>
+<div id="ctl" lang="pt" aria-label="Controles do protótipo"><fieldset data-k="view"><legend>Ver</legend><div class="o"><button type="button" data-v="page">Página</button><button type="button" data-v="covers">Capas</button><button type="button" data-v="social">Miniatura social</button><button type="button" data-v="index">Index</button></div></fieldset><fieldset data-k="size"><legend>Largura da página</legend><div class="o"><button type="button" data-v="auto">Esta tela</button><button type="button" data-v="1280">Computador</button><button type="button" data-v="820">Tablet</button><button type="button" data-v="390">Celular</button></div></fieldset><fieldset data-k="m"><legend>Índice em tela estreita</legend><div class="o"><button type="button" data-v="now">Seção atual</button><button type="button" data-v="float">Botão flutuante</button><button type="button" data-v="list">Lista no texto</button></div></fieldset><fieldset data-k="nav"><legend>Capa do topo: <span id="cn"></span></legend><div class="o"><button type="button" data-step="-1">Anterior</button><button type="button" data-step="1">Próxima</button></div></fieldset><button id="cb" type="button">Opções do protótipo</button></div>
+<script>
+{
+const D={"fn1c s182 128":{"turn":[5.65,5.81,5.79],"dec":[122.45,118.26,119.7],"cold":[158.11,158.24,158.13]},"fn1c s182 256":{"turn":[5.86],"dec":[118.19],"cold":[332.66]},"fn1c s192 32":{"turn":[5.29,5.33,5.36],"dec":[125.12,123.97,123.1],"cold":[28.0,27.99,27.99]},"fn1c s192 128":{"turn":[5.48,5.47,5.28],"dec":[121.07,121.2,126.98],"cold":[132.86,132.86,133.05]},"fn1c s192 256":{"turn":[5.43],"dec":[123.61],"cold":[276.88]},"fn3uc s192 32":{"turn":[5.25,5.33,5.4],"dec":[126.32,124.08,121.95],"cold":[28.0,28.0,28.0]},"fn3uc s192 128":{"turn":[5.32,5.27,5.25],"dec":[125.81,127.37,127.85],"cold":[132.92,132.91,132.9]},"qw1c s182 32":{"turn":[3.25,3.4,3.39],"dec":[198.48,187.78,188.5],"cold":[15.26,15.25,15.26]},"qw1c s182 128":{"turn":[3.35,3.51,3.57],"dec":[195.15,184.04,180.13],"cold":[74.78,74.79,74.82]},"qw1c s182 256":{"turn":[3.64,3.57,3.29],"dec":[179.24,182.89,203.73],"cold":[159.81,159.79,159.81]},"qw1c s192 128":{"turn":[2.87,3.03,2.94],"dec":[225.06,210.14,218.93],"cold":[63.27,63.26,63.26]},"qw3uc s182 32":{"turn":[4.13,3.73,3.97],"dec":[148.89,168.77,156.04],"cold":[15.7,15.71,15.71]},"qw3uc s182 128":{"turn":[3.8,3.95,3.88],"dec":[167.5,159.7,163.24],"cold":[76.83,76.85,76.83]},"qw3uc s182 256":{"turn":[4.06,4.13,3.91],"dec":[157.07,153.48,164.36],"cold":[163.99,163.97,163.99]},"qw3uc s192 128":{"turn":[3.49],"dec":[178.16],"cold":[65.45]},"sessions":{"1.8.2":{"wait":2047,"pause":919},"500":{"wait":2066,"pause":679},"5000":{"wait":1279,"pause":1318}}};
+const $=id=>document.getElementById(id),med=v=>{const s=[...v].sort((a,b)=>a-b),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
+const ver={s182:"Splash 1.8.2",s192:"Splash 1.9.2"},cls={s182:"v182",s192:"v192"};
+// Horizontal bars from zero. rows: {l: label, c: class, v: value}; a row with gap starts a new group.
+function bars(id,rows,max,unit,W=960,L=170){
+ const S=$(id).clientWidth<400;if(S){W=360;L=0}
+ let y=4,s="";const R=W-64,x=v=>L+v/max*(R-L);
+ rows.forEach(r=>{if(r.gap)y+=14;if(S)y+=18;const w=Math.max(4,x(r.v)-L);
+  s+=S?`<text class="h" x="0" y="${y-5}">${r.l}</text>`:`<text x="${L-12}" y="${y+14}" text-anchor="end">${r.l}</text>`;
+  s+=`<path class="bar ${r.c}" data-t="${r.l}: ${r.v}${unit}" d="M${L} ${y}h${w-4}a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h${4-w}z"/><text class="v" x="${L+w+8}" y="${y+15}">${r.v}${unit}</text>`;y+=26});
+ $(id).innerHTML=`<svg viewBox="0 0 ${W} ${y+4}" role="img" aria-label="${rows.map(r=>`${r.l}: ${r.v}${unit}`).join("; ")}">${s}</svg>`}
+// One dot per start, a line at the median. rows: {l, c, v: [values]}
+function dots(id,rows,lo,hi,step,unit,W=960,L=270){
+ const S=$(id).clientWidth<400;if(S){W=360;L=8}
+ const R=W-64,x=v=>L+(v-lo)/(hi-lo)*(R-L);let y=18,s="",g="";
+ rows.forEach(r=>{if(r.gap)y+=16;if(S)y+=18;
+  s+=S?`<text class="h" x="0" y="${y-14}">${r.l}</text>`:`<text x="${L-16}" y="${y+4}" text-anchor="end">${r.l}</text>`;
+  r.v.forEach(v=>s+=`<circle class="dot ${r.c}" data-t="${r.l}, one start: ${v} ${unit}" cx="${x(v).toFixed(1)}" cy="${y}" r="6" fill-opacity=".85"/>`);
+  const m=med(r.v);if(r.v.length>1)s+=`<line class="med" x1="${x(m)}" x2="${x(m)}" y1="${y-11}" y2="${y+11}"/>`;
+  s+=`<text class="v" x="${R+16}" y="${y+4}">${m>=20?m.toFixed(0):m.toFixed(2)}</text>`;y+=30});
+ for(let t=lo;t<=hi+1e-9;t+=step)g+=`<line class="g" x1="${x(t)}" x2="${x(t)}" y1="4" y2="${y-10}"/><text x="${x(t)}" y="${y+8}" text-anchor="middle">${+t.toFixed(1)}</text>`;
+ $(id).innerHTML=`<svg viewBox="0 0 ${W} ${y+14}" role="img" aria-label="${rows.map(r=>`${r.l}: median ${med(r.v)} ${unit}`).join("; ")}">${g}${s}</svg>`}
+function draw(){
+ const cold=[];for(const k of[128,256])["s182","s192"].forEach((v,i)=>cold.push({l:`${k}K, ${ver[v]}`,c:cls[v],v:+med(D[`fn1c ${v} ${k}`].cold).toFixed(1),gap:k===256&&!i}));
+ bars("cold",cold,340," s");
+ $("coldt").innerHTML="<thead><tr><th>Context and version</th><th>Each start</th></tr></thead><tbody>"+[128,256].flatMap(k=>["s182","s192"].map(v=>`<tr><td>${k}K, ${ver[v]}</td><td>${D[`fn1c ${v} ${k}`].cold.map(x=>x.toFixed(1)+" s").join(", ")}</td></tr>`)).join("")+"</tbody>";
+ const two=f=>["s182","s192"].map(v=>({l:ver[v],c:cls[v],v:D[`fn1c ${v} 128`][f]}));
+ const qt=f=>["s182","s192"].map(v=>({l:ver[v],c:cls[v],v:D[`qw1c ${v} 128`][f]}));
+ dots("qturn",qt("turn"),2.8,3.6,.2,"s",460,110);dots("qdec",qt("dec"),170,230,10,"tok/s",460,110);
+ dots("turn",two("turn"),5.0,6.0,.2,"s",460,110);dots("dec",two("dec"),115,130,5,"tok/s",460,110);
+ const s=D.sessions,sr=f=>[{l:"1.8.2",c:"v182",v:s["1.8.2"][f]},{l:"1.9.2, 500 ms",c:"v192",v:s["500"][f]},{l:"1.9.2, 5000 ms",c:"v192",v:s["5000"][f]}];
+ bars("wait",sr("wait"),2100," ms",460,112);bars("pause",sr("pause"),2100," ms",460,112);
+ const names={qw1c:"Qwen4 1/c, Kvark",qw3uc:"Qwen4 3/uc, Heretic v3",fn1c:"Flash-Next 1/c",fn3uc:"Flash-Next 3/uc"},rows=[],tab=[];
+ for(const a in names){let first=true;for(const k of[32,128,256])for(const v of["s182","s192"]){const d=D[`${a} ${v} ${k}`];if(!d)continue;
+  rows.push({l:`${names[a]}, ${k}K, ${ver[v].slice(7)}`,c:cls[v],v:d.dec,gap:first&&rows.length});first=false;
+  tab.push(`<tr><td>${names[a]}<small>${ver[v]}, ${d.dec.length===1?"1 start":d.dec.length+" starts"}</small></td><td>${k}K</td><td>${med(d.cold).toFixed(1)} s</td><td>${med(d.dec).toFixed(1)} tok/s</td><td>${med(d.turn).toFixed(2)} s</td></tr>`)}}
+ dots("slots",rows,110,230,20,"tok/s");
+ $("slott").innerHTML="<thead><tr><th>Slot</th><th>Context</th><th>Cold first token</th><th>Warm decode</th><th>Agent turn</th></tr></thead><tbody>"+tab.join("")+"</tbody>";
+}
+draw();let w=innerWidth;addEventListener("resize",()=>{if(innerWidth!==w){w=innerWidth;draw()}});
+const tip=$("tip");
+document.addEventListener("pointermove",e=>{const d=e.target.dataset&&e.target.dataset.t;if(!d){tip.style.display="none";return}
+ tip.textContent=d;tip.style.display="block";tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,e.clientX+14))+"px";tip.style.top=Math.max(8,e.clientY-tip.offsetHeight-12)+"px"});
+}
+</script>
+<script>// Covers of the site, style "cells": 128 columns, one per GB of the machine. The height of each cell is a field.
+// The category gives the ground, the main ink and the kind of drawing. The page gives the composition, the accent ink and the seed.
+const Art=(()=>{
+const W=1200,H=630,C=128,R=34,cw=W/C,ch=H/R,{abs,sin,cos,PI,hypot,floor,min,max,pow,exp}=Math;
+function rng(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}}
+const g=(d,s)=>exp(-d*d/(2*s*s)),fr=v=>v-floor(v),A=W/H,LOW=[.05,0];
+// ground, main ink, accents; light then dark theme
+const INK={
+ speed:[["#e4ecf5","#1f5fbf",["#ea5a2a","#0f2f66","#c98a00"]],["#0d1a2c","#4d8fe8",["#ff7d4d","#c9defa","#f0b93a"]]],
+ compare:[["#f7e7dc","#c2451f",["#27557f","#5c1f10","#1c7a68"]],["#27140d","#ec7348",["#7db4e6","#ffd9c4","#4fc3a9"]]],
+ memory:[["#e0eee7","#12694f",["#d98a14","#0a332a","#c2482f"]],["#0b201a","#3fae88",["#f2ae42","#c4eedd","#f07a5c"]]],
+ agents:[["#efe5f1","#6a3391",["#e0563b","#32124c","#1f7d86"]],["#1d1127","#a874d6",["#ff8264","#e8d3f8","#5cc3cc"]]],
+ reference:[["#f6ecd2","#a8650a",["#23566b","#5a3204","#b23a2c"]],["#241a08","#dc9a34",["#74b9d3","#fbe3b0","#ef7a66"]]]};
+const F={
+speed:[
+ k=>(x,y)=>{const n=8,row=floor(y*n),L=.3+k[row]*.68;if(y*n%1>.78)return LOW;return x<L?[.15+.85*pow(x/L,2.2),x>L-.09]:LOW},          // runners
+ k=>{const n=3+floor(k[0]*2);return(x,y)=>{const u=x*A+abs(y-.5)*(.9+k[1]*.5)+.2,p=fr(u*n/A),i=floor(u*n/A);return p<.5?[.2+.8*p*2,i===1+floor(k[2]*n)]:LOW}},  // chevrons
+ k=>(x,y)=>{const p=pow(1-x,1.7)*(7+k[0]*4)+(y-.5)*(k[1]>.5?.7:-.7),q=fr(p);return[q<.56?.2+.8*x:.05,q<.56&&floor(p)===1+floor(k[2]*2)]},            // slowing bands
+ k=>{const ox=.06,oy=k[0]>.5?.96:.04;return(x,y)=>{const a=Math.atan2(abs(y-oy),(x-ox)*A)/(PI/2),r=hypot((x-ox)*A,y-oy),n=9,i=floor(a*n),L=.5+k[i%10]*1.35;return x>ox&&fr(a*n)<.66&&r<L&&r>.12?[.25+.75*r/L,r>L-.17]:LOW}},   // fan
+ k=>(x,y)=>{const s=.25+k[0]*.12;for(let i=0;i<7;i++){const r=.1+i*.115,cx=s+(6-i)*.075,d=abs(hypot((x-cx)*A,y-.5)-r*1.25);if(d<.03)return[1-i*.08,i===0||i===2+floor(k[1]*3)]}return LOW}], // rings that move
+compare:[
+ k=>{const o=.1+k[0]*.05,r=.36+k[1]*.06;return(x,y)=>{const a=hypot((x-.5+o)*A,y-.5),b=hypot((x-.5-o)*A,y-.5),p=a<r,q=b<r;return p&&q?[1,1]:p?[.3+.5*(1-a/r),0]:q?[.55,1]:LOW}},     // two sets
+ k=>(x,y)=>{const n=7,i=floor(y*n),m=.32+k[i]*.36;if(fr(y*n)>.74||abs(x-m)<.012)return LOW;return x<m?[.25+.7*x/m,0]:[.25+.7*(1-x)/(1-m),1]},                     // opposed bars
+ k=>(x,y)=>{const a=.5+.27*sin(x*6.3+k[0]*6),b=.5+.27*sin(x*6.3+k[0]*6+2+k[1]*1.6),p=g(y-a,.06),q=g(y-b,.06);return p>.12||q>.12?[max(p,q),q>p]:LOW},             // two waves
+ k=>(x,y)=>{const e=.5+(y-.5)*(k[0]>.5?.4:-.4)+.055*sin(y*14+k[1]*6),d=x-e;return d<0?[fr(x*14+y*3)<.5?.9:.3,0]:[fr(y*7-x*3)<.5?.9:.3,1]},                      // two fabrics
+ k=>{const o=.1+k[0]*.12;return(x,y)=>{const l=x<.5,r=hypot((x-.5)*A,y-.5+(l?o:-o)/2)*(8+floor(k[1]*3)),i=floor(r);return abs(x-.5)<.006||i>5||fr(r)>.62?LOW:[1-i*.12,!l]}}], // two halves that do not meet
+memory:[
+ k=>(x,y)=>{const t=.16+.5*abs(sin(x*3.1+k[0]*3))+.1*sin(x*11+k[1]*6),d=y-t;return d<0?LOW:[min(1,.25+d*1.5+.18*sin(d*42)),d<.07]},                             // terrain
+ k=>(x,y)=>{const n=16,i=floor(x*n),m=7,j=floor((1-y)*m),h=1+floor((.35+.65*abs(sin(i*.55+k[0]*6)))*5+k[i%12]*1.6);return fr(x*n)<.84&&fr((1-y)*m)<.8&&j<h?[.35+.6*(1-j/m),j===h-1]:LOW}, // stacked blocks
+ k=>{const a=.5+(k[0]-.5)*.3;return(x,y)=>{const d=max(abs(x-a)*1.25,abs(y-.5)),p=d*13,i=floor(p);return fr(p)<.62?[1-d*1.1,i===1+floor(k[1]*3)||i===0]:LOW}},              // nested frames
+ k=>(x,y)=>{let t=0;for(let i=0;i<6;i++){const h=.06+k[i]*.17+.035*sin(x*(4+i)+k[i+5]*6);if(y<t+h)return y<t+.02?LOW:[[.25,.85,.45,1,.35,.7][i],i===1+floor(k[11]*4)];t+=h}return[.9,0]}, // strata
+ k=>(x,y)=>{const n=7,j=floor(y*n);if(fr(y*n)>.78)return LOW;let p=0,i=0;while(p<1){const w=.03+.16*fr(sin(j*31.7+i*12.9+k[0]*40)*4375.5);if(x<p+w){if(x>p+w-.009)return LOW;const q=fr(sin(j*7.3+i*3.1+k[1]*30)*999.7);return q<.24?[.12,0]:[.35+.6*q,q>.84]}p+=w;i++}return LOW}], // pages of memory
+agents:[
+ k=>(x,y)=>{const c=.5+.27*sin(x*8.4+k[0]*6)+.08*sin(x*21+k[1]*6),v=g(y-c,.07),n=abs(fr(x*6+k[2])-.5)<.07;return[.06+.94*v,n&&v>.35]},                             // one path
+ k=>(x,y)=>{let b=0,two=0;for(let i=0;i<5;i++){const e=.08+i*.21,s=.18+k[i]*.14,t=min(1,max(0,(x-s)/.34)),m=t*t*(3-2*t),v=g(y-(.5+(e-.5)*m),.026);if(v>b){b=v;two=x>.86-k[i+5]*.16}}return b>.12?[b,two]:LOW}, // a main agent and its subagents
+ k=>(x,y)=>{let b=0,two=0;for(let i=0;i<3;i++){const cx=.22+i*.28,cy=.5+(k[i]-.5)*.18,r=.23+k[i+3]*.1,a=Math.atan2(y-cy,(x-cx)*A),v=g(hypot((x-cx)*A,y-cy)-r,.026);if(v>b){b=v;two=fr(a/(2*PI)+k[i+6])<.2}}return b>.12?[b,two]:LOW},   // loops
+ k=>(x,y)=>{let b=0,t=0;for(let i=0;i<4;i++){const v=g(y-(.5+.34*sin(x*5.2+i*PI/2+k[0]*6)),.034);if(v>b){b=v;t=i}}return b>.12?[b,t===floor(k[1]*4)]:LOW},                  // four sessions
+ k=>{const n=7,P=[...Array(n)].map((_,i)=>[.08+i*.14,.2+k[i]*.6]);return(x,y)=>{for(let i=0;i<n;i++)if(hypot((x-P[i][0])*A,y-P[i][1])<.07+k[(i+4)%12]*.045)return[1,i%3===floor(k[9]*3)];for(let i=1;i<n;i++){const a=P[i-1],b=P[i];if(x>=a[0]&&x<b[0]){const c=a[1]+(b[1]-a[1])*(x-a[0])/.14;if(abs(y-c)<.03+abs(b[1]-a[1])*.03)return[.5,0]}}return LOW}}], // steps
+reference:[
+ k=>(x,y)=>{const i=floor(x*16),j=floor(y*5),q=fr(abs(sin(i*12.99+j*78.2+k[0]*50)*43758.5));if(fr(x*16)>.82||fr(y*5)>.8)return LOW;return q<.25?[.14,0]:[.25+q*.75,q>.84]},   // catalogue
+ k=>(x,y)=>{const n=12,m=n/A,i=floor(x*n),j=floor(y*m),q=fr(abs(sin(i*7.7+j*41.3+k[0]*50)*9358.5)),d=hypot(fr(x*n)-.5,fr(y*m)-.5);return d<.14+q*.32?[.55+q*.45,q>.8]:LOW},       // discs
+ k=>(x,y)=>{const n=3,j=floor(y*n),v=fr(y*n);if(v>.9)return[.6,0];let p=0,i=0;while(p<1){const q=fr(abs(sin(i*7.9+j*51.3+k[0]*40)*5341.5)),w=.016+.03*q;if(x<p+w){const t=.1+.32*fr(q*17);return x>p+w-.009||v<t?LOW:[.4+.6*fr(q*31),fr(q*53)>.82]}p+=w;i++}return LOW}, // shelves
+ k=>(x,y)=>{const n=8,m=4,i=floor(x*n),j=floor(y*m),q=fr(abs(sin(i*5.1+j*17.7+k[0]*50)*7358.5)),u=fr(x*n),v=fr(y*m),s=[u>v,u<v,u+v>1,u+v<1][floor(q*4)];return s?[.45+.5*fr(q*7),fr(q*13)>.74]:[.12,0]}, // tiles
+ k=>{const cx=.5+(k[0]-.5)*.36;return(x,y)=>{const r=hypot((x-cx)*A,y-.5)*7.4,i=floor(r),a=fr(Math.atan2(y-.5,(x-cx)*A)/(2*PI)+k[i%12]);return fr(r)<.68&&a<.3+k[(i+3)%12]*.65?[.4+.6*k[(i+6)%12],a<.1]:LOW}}]}; // dial
+const cache={},n2=v=>v.toFixed(1);
+function draw(cat,v,seed,dark){
+ const r=rng(cat+seed),k=[...Array(12)].map(()=>r()),f=F[cat][v%5](k),[bg,i1,ac]=INK[cat][dark?1:0],i2=ac[(v+floor(k[10]*3))%3];let p1="",p2="";
+ for(let i=0;i<C;i++)for(let j=0;j<R;j++){const[a,two]=f((i+.5)/C,(j+.5)/R),h=max(1.6,min(1,a)*ch*.88),d=`M${n2(i*cw+cw*.19)} ${n2(j*ch+(ch-h)/2)}h${n2(cw*.62)}v${n2(h)}h-${n2(cw*.62)}z`;two?p2+=d:p1+=d}
+ return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${bg}"/><path d="${p1}" fill="${i1}"/><path d="${p2}" fill="${i2}"/></svg>`}
+return{ink:cat=>INK[cat][0][1],url(c,v,s,d){const k=[c,v,s,d].join();return cache[k]??="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(draw(c,v,s,d))}}
+})();
+</script><script>const P=[["splash192", "speed", 0, "Velocidade e engines", "Splash 1.9.2 reads long prompts 16% sooner, and the drivers now run on it", "27 December 2026, engines and speed"], ["splash-versions", "speed", 1, "Velocidade e engines", "Five versions of Splash with the same weights", "25 December 2026, engines and speed"], ["parallel", "speed", 2, "Velocidade e engines", "Parallel sessions of Flash-Next", "23 December 2026, engines and speed"], ["concurrency", "speed", 4, "Velocidade e engines", "One Mac Studio for two coding sessions", "23 December 2026, engines and speed"], ["splash161", "speed", 3, "Velocidade e engines", "Splash 1.6.1 against 1.5.0", "23 December 2026, engines and speed"], ["nemochonk", "compare", 0, "Comparação de modelos", "NemoChonk-Nano against Flash-Next and Qwen4", "25 December 2026, model comparison"], ["base-vs-swift", "compare", 1, "Comparação de modelos", "Flash-Next base against Swift 1.5", "25 December 2026, model comparison"], ["less-thinking", "compare", 2, "Comparação de modelos", "Qwen4 fine-tunes that think less", "23 December 2026, model comparison"], ["inkling", "compare", 3, "Comparação de modelos", "Small models against Flash-Next", "23 December 2026, model comparison"], ["specialist", "compare", 4, "Comparação de modelos", "Qwen4 as a specialist beside Flash-Next", "23 December 2026, model comparison"], ["ngramq8", "memory", 0, "Pesos e memória", "The Q8 n-gram table of Flash-Next", "25 December 2026, weights and memory"], ["gguf", "memory", 1, "Pesos e memória", "Seven GGUF packs of Flash-Next", "23 December 2026, weights and memory"], ["lora", "memory", 2, "Pesos e memória", "Swift 1.5 without refusals", "23 December 2026, weights and memory"], ["kvark", "memory", 3, "Pesos e memória", "Uncensored Kvark on Qwen4", "23 December 2026, weights and memory"], ["ngram-table", "memory", 4, "Pesos e memória", "The precision of the n-gram table", "25 December 2026, weights and memory"], ["harness", "agents", 0, "Agentes e harnesses", "Four coding harnesses on one local model", "25 December 2026, agents and harnesses"], ["build-off", "agents", 1, "Agentes e harnesses", "Agent build-off", "23 December 2026, agents and harnesses"], ["layout", "agents", 2, "Agentes e harnesses", "Layout skills compared", "23 December 2026, agents and harnesses"], ["svgbench", "agents", 3, "Agentes e harnesses", "Agents that draw SVG", "23 December 2026, agents and harnesses"], ["artifacts", "agents", 4, "Agentes e harnesses", "What the agents made", "23 December 2026, agents and harnesses"], ["atlas", "reference", 0, "Referência", "Which benchmarks the market uses, and which ones this Mac Studio runs", "29 December 2026, reference"], ["drivers", "reference", 1, "Referência", "Official drivers of the rig", "27 December 2026, reference"], ["tracker", "reference", 2, "Referência", "Campaign tracker", "26 December 2026, reference"], ["rig-card", "reference", 3, "Referência", "Flash-Next rig card", "27 December 2026, reference"], ["guide", "reference", 4, "Referência", "How to run Flash-Next on an M4 Max", "25 December 2026, reference"]];
+const R=document.documentElement,stage=document.getElementById('stage'),S={view:'page',size:'auto',m:'now',cover:0,...Object.fromEntries(new URLSearchParams(location.search))};S.cover=+S.cover;
+let dark=S.theme?S.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+const th=document.getElementById('th'),art=document.querySelector('.p-art');
+function apply(){R.dataset.view=S.view;R.dataset.m=S.m;R.style.colorScheme=dark?'dark':'light';th.textContent=dark?'Light theme':'Dark theme';
+ const p=P[S.cover];art.dataset.s=p[0];art.dataset.m=p[1];art.dataset.v=p[2];stage.style.setProperty('--cat',Art.ink(p[1]));document.querySelector('.p-h1').textContent=p[4];document.querySelector('.p-meta').textContent=p[5];document.getElementById('cn').textContent=p[3]+', '+(p[2]+1)+' de 5';
+ document.querySelectorAll('img[data-m]').forEach(i=>{if(!i.closest('.v').matches('.v-'+S.view))return;const u=Art.url(i.dataset.m,+i.dataset.v,i.dataset.s,dark&&!('light'in i.dataset));if(i.src!==u)i.src=u});
+ const w=S.size==='auto'?0:+S.size,z=w>innerWidth?R.clientWidth/w:1;stage.style.width=w?w+'px':'';stage.style.zoom=z;
+ document.querySelectorAll('#ctl button[data-v]').forEach(b=>b.setAttribute('aria-pressed',S[b.closest('fieldset').dataset.k]===b.dataset.v));
+ R.style.setProperty('--ctl',document.getElementById('ctl').offsetHeight+14+'px');label()}
+document.getElementById('ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='cb'){b.parentNode.classList.toggle('on');apply();return}
+ if(b.dataset.step){S.cover=(S.cover+ +b.dataset.step+P.length)%P.length;S.view='page';apply();scrollTo({top:0,behavior:'instant'});return}
+ const k=b.closest('fieldset').dataset.k;S[k]=b.dataset.v;apply();if(k==='view')scrollTo({top:0,behavior:'instant'});spy()});
+document.querySelectorAll('[data-cover]').forEach(b=>b.onclick=()=>{S.cover=+b.dataset.cover;S.view='page';apply();scrollTo({top:0,behavior:'instant'})});
+th.onclick=()=>{dark=!dark;apply()};
+// Contents. The click scrolls by script, so it also works in a preview that blocks links to an anchor.
+const nav=document.querySelector('.p-toc nav'),links=[...nav.querySelectorAll('a')],secs=links.map(a=>document.getElementById(a.getAttribute('href').slice(1)));let held=-1;
+const box=document.querySelector('.p-toc'),now=box.querySelector('.p-now');
+const toggle=o=>{box.classList.toggle('open',o);now.setAttribute('aria-expanded',box.classList.contains('open'));label()};
+function label(){const c=Math.max(0,links.findIndex(a=>a.hasAttribute('aria-current')));now.querySelector('b').textContent=S.m==='float'?(box.classList.contains('open')?'Close':'Contents'):links[c].textContent;now.querySelector('small').textContent=(c+1)+' of '+links.length;box.style.setProperty('--p',(c+1)/links.length)}
+now.onclick=()=>toggle();addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('open')){toggle(false);now.focus()}});document.addEventListener('click',e=>{if(!e.target.closest('.p-toc'))toggle(false)});
+function mark(c){links.forEach((a,i)=>i===c?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));label()}
+let cur=-1;function spy(){box.classList.toggle('stuck',box.getBoundingClientRect().top<=0&&scrollY>0);let c=0;if(held>=0)c=held;else{secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<150)c=i});if(scrollY+innerHeight>=R.scrollHeight-4&&scrollY>0)c=secs.length-1}if(c!==cur){cur=c;mark(c)}}
+nav.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();held=links.indexOf(a);spy();toggle(false);secs[held].scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'start'})});
+for(const t of['wheel','touchmove','keydown','pointerdown'])addEventListener(t,e=>{if(!e.target.closest||!e.target.closest('.p-toc'))held=-1},{passive:true});
+document.querySelectorAll('.model-effort a').forEach(a=>a.onclick=e=>{e.preventDefault();links[links.length-1].click()});
+document.querySelectorAll('.v-index a,.p-top a').forEach(a=>a.onclick=e=>{e.preventDefault();S.view=a.closest('.p-top')?'index':'page';apply();scrollTo({top:0,behavior:'instant'})});
+addEventListener('scroll',spy,{passive:true});addEventListener('resize',apply);apply();spy();if(S.open)toggle(true);if(S.y)scrollTo({top:+S.y,behavior:'instant'});
+</script></body></html>
