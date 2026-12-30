@@ -34,7 +34,8 @@ The rules for noise, model names, effort, full stack and sizes are in [CLAUDE.md
 | What each one needs | A table with one column per side: full name of the pack, size, engine, GB on disk, GB in memory after loading and at the peak. Then what a smaller machine can run, marked as an estimate |
 | What I ran | A list of the benchmarks and tasks, with the number of questions and what each one asks |
 | Time per task | The time of a whole task, before any speed in tokens: an agent task, one question of each benchmark, questions about a long text |
-| Other findings | 2 to 4 sections. The heading says the finding. Each has one chart, then the text |
+| Quality | One table with a row per benchmark: what it asks, the right answers of each side, and how many questions only one side got. Then the benchmark that says the most, with its chart |
+| Other findings | 1 to 3 sections. The heading says the finding. Each has one chart, then the text |
 | Side by side | One table with every main result in three groups: ahead, close, behind. Each row has the values of both sides and, in a `<small>`, what the difference means in practice ("1.6 seconds more, at every reply") |
 | Would I make it my main model? | The decision, from the table: which differences weigh, how often the reader meets them, and what they add up to. Then for whom the answer changes, and what would make me switch |
 | What surprised me, or went wrong | From the events and corrections of the campaign's `summary.md`. A rule that changed after the result goes here |
@@ -105,6 +106,17 @@ The labels name the effort, so a story has no effort line at the top: set `effor
 
 In the text, write "they tied", "probably real" or "I can't tell this from luck". The p-value and the interval go in the caption or in the table. The one
 exception is a p-value that decided something, such as a changed limit.
+
+## Say what a close score means
+
+"254 against 255" does not show that two models are close. A test that every model passes gives the same tie. Show these three things, from `bench/*/results/`:
+
+1. **Can the test tell models apart?** Give the score of a weaker model on the same questions. If it gets less, the tie means something. If it gets the same, say that
+   the test does not separate them.
+2. **How much does one model differ from itself?** Give two runs of the same pack. A gap smaller than that is noise.
+3. **Where are the hard questions?** Split the score by level when the records have it. The easy questions hide the difference.
+
+Add the published score of the full test when it exists, with who measured it. The source is `tools/reports/atlas/market.yaml`. The weaker model is a reference: name its pack and effort, and give it a row in "Full stack".
 
 ## The common limit of the quality tests
 
