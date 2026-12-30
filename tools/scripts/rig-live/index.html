@@ -131,6 +131,7 @@ body.replay #toc-open{bottom:84px} body.replay #toc.shown{bottom:138px}
 .glance{margin-top:18px} .glance+.glance{margin-top:26px; padding-top:18px; border-top:1px solid var(--line)} .glance h3{margin:0 0 10px; font-size:.95rem; font-weight:650} .glance h3>span{margin-left:8px; font-size:.86rem; font-weight:400; color:var(--muted)}
 .tiles{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px 36px} .tile{display:grid; grid-row:span 4; grid-template-rows:subgrid; row-gap:2px; min-width:0} .tile h4{margin:0; font-size:.88rem; font-weight:600; color:var(--ink-2)}
 .lead{margin:2px 0 0; font-size:1.65rem; font-weight:700; letter-spacing:-.02em; line-height:1.15; font-variant-numeric:normal} .lead.no{font-size:1.1rem; font-weight:500; line-height:1.7; letter-spacing:0; color:var(--muted)} .ahead{min-height:1.4em; margin-bottom:8px; font-size:.82rem; color:var(--ink-2)}
+.tiles.four{grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px 28px}
 .sizes{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; align-content:start; align-items:center; font-size:.84rem} .sizes>span{height:12px} .sizes i{display:block; min-width:3px; height:12px; border-radius:0 4px 4px 0; background:var(--side)} .sizes b{font-weight:600; text-align:right}
 /* The table: a bar grows from the middle to the side of the better model. It is gray when the difference can come from chance. */
 .next-part{margin:36px 0 0; padding-top:20px; border-top:1px solid var(--line); font-size:1.05rem; font-weight:650}
@@ -150,6 +151,11 @@ td.axis i{position:absolute; top:0; bottom:0; background:var(--side)} td.axis i.
 .squares{display:flex; flex-wrap:wrap; gap:20px 18px} .squares>div{min-width:0} .grid-of{display:grid; grid-template-rows:repeat(7,12px); grid-auto-flow:column; grid-auto-columns:12px; gap:2px} .grid-of i{border-radius:3px} .squares b{display:block; margin-top:8px; font-size:1.25rem; line-height:1.1; font-weight:650} .squares small{display:block; font-size:.82rem; line-height:1.3; color:var(--ink-2)}
 .squares .both{background:linear-gradient(135deg,var(--side-a) 50%,var(--side-b) 50%)} .squares .first{background:var(--side-a)} .squares .second{background:var(--side-b)} .squares .neither{background:var(--empty)}
 .chart-of{display:block; width:100%; height:auto; overflow:visible; font:12px var(--page); fill:var(--muted)} .chart-of .grid{stroke:var(--line)} .chart-of .name{fill:var(--ink); font-weight:600} .chart-of .value{fill:var(--ink)} .chart-of :is(.one,.hair){stroke:var(--ink-2)} .chart-of .one{stroke-width:1.5} .chart-of .half{stroke:var(--ink-2); stroke-width:1.5; stroke-dasharray:6 4}
+/* The costs (cost.js). The part of the wrong answers has lines, so it does not depend on its color. */
+.costs{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:24px 48px} .half-of h5{margin:0; font-size:.92rem; font-weight:650} .bill{margin-top:14px} .bill>div:first-child{display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:.92rem} .bill .all{font-size:1.5rem; font-weight:700; letter-spacing:-.02em; line-height:1.2; text-align:right}
+.parts{display:flex; gap:2px; height:22px; margin-top:4px} .parts i{display:block; height:100%; background:var(--side)} .parts i:last-child{border-radius:0 4px 4px 0} .hatch{background:repeating-linear-gradient(135deg,var(--side) 0 2px,transparent 2px 6px)!important; box-shadow:inset 0 0 0 1px var(--side)} .fig .lost{margin:4px 0 0; font-size:.84rem}
+.fig .key{display:flex; flex-wrap:wrap; gap:4px 20px; margin:16px 0 0; font-size:.84rem} .fig .key i{display:inline-block; width:18px; height:11px; margin-right:7px; --side:var(--ink-2); background:var(--side)}
+.reads-at{display:flex; flex-wrap:wrap; gap:4px 26px; margin-bottom:12px} .reads-at small{display:block; font-size:.82rem; color:var(--ink-2)} .reads-at b{font-size:1.5rem; font-weight:700; letter-spacing:-.02em; line-height:1.2} .budget .chart-of{touch-action:pan-y} .slide{display:block; height:36px; margin-block:0; margin-right:0; accent-color:var(--ink-2)} .fig .mark-of{margin:4px 0 0}
 .legend{display:flex; flex-wrap:wrap; gap:4px 18px; margin:0 0 8px; font-size:.84rem; color:var(--ink-2)} .legend i{display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:50%} .legend .open{border:2px solid var(--done)}
 .tip.wide{max-width:260px; padding:7px 11px; line-height:1.4; white-space:normal}
 #result .deep{margin-top:34px; border-block:1px solid var(--line)} .deep>summary h3{flex:none; margin:0; font-size:1.05rem; font-weight:650} .deep>summary:hover h3{text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px}
@@ -581,6 +587,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 .bar output{min-width:104px; font-variant-numeric:tabular-nums}
 :focus-visible{outline:2px solid var(--read); outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important; animation:none!important}}
+@media (max-width:1100px){.tiles.four{grid-template-columns:repeat(2,minmax(0,1fr)); gap:26px 28px}}
 @media (max-width:760px){
   .wrap{padding:14px 16px 60px}
   body.replay .wrap{padding-bottom:190px}
@@ -590,7 +597,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   #what{margin-left:-8px; flex-basis:100%; min-height:36px} body.replay #toc-open{bottom:130px} body.replay #toc.shown{bottom:184px}
   .pair{grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; padding:5px 0} .pair .rail{grid-row:2; grid-column:1/-1; height:14px} .compare .test header .reads{margin:4px 0 2px} .compare .test header:has(.tag)::before{content:""; order:1; flex-basis:100%} .compare .test header .tag{order:2} #result.final{margin-inline:-11px; padding:0 10px 18px} #result.final h2{margin-inline:-10px; padding-inline:10px}
   #result.final{padding-inline:16px} #result.final h2{margin-inline:-16px; padding-inline:16px} #result.final .conclusion{margin-inline:-16px; padding:14px 16px 16px} .conclusion p{font-size:1.12rem}
-  .tiles{grid-template-columns:minmax(0,1fr); gap:20px} .lead{font-size:1.35rem} .lead.no{font-size:1rem} .figs{grid-template-columns:minmax(0,1fr)} .fig.wide .chart-of{width:760px}
+  .tiles,.tiles.four{grid-template-columns:minmax(0,1fr); gap:20px} .lead{font-size:1.35rem} .lead.no{font-size:1rem} .figs{grid-template-columns:minmax(0,1fr)} .fig.wide .chart-of{width:760px}
   .duel,.duel :is(thead,tbody){display:block} .duel colgroup{display:none} .duel tr{display:grid; grid-template-columns:1fr 1.1fr 1fr; align-items:center; padding:9px 0} .duel :is(th,td),.duel tr>*{padding-block:0!important} .duel thead :is(td,.says){display:none} .duel tbody .test-of{display:block; border-top:2px solid var(--ink)} .duel .test-of td{display:block; border:0}
   .duel th[scope=row]{grid-column:1/-1; margin-bottom:4px; padding:0!important; font-weight:600} .duel :is(th,td).before{padding-right:10px} .duel :is(th,td).after{padding-left:10px} .duel :is(th,td).says{grid-column:1/-1; margin-top:4px; padding:0; text-align:center; font-size:.88rem} .duel .says small{display:inline; margin-left:5px} td.axis div::before{top:-6px; bottom:-6px}
   #tech .two{grid-template-columns:1fr; gap:24px} #tech .how dl div{grid-template-columns:1fr; gap:2px} #tech table{min-width:calc(var(--n)*150px)} #tech tr{display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr))} #tech tr>:first-child{grid-column:1/-1; width:auto; padding-bottom:0} #tech td{padding-top:1px} #tech thead tr>:first-child{display:none}
@@ -769,6 +776,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 <script src="/talk.js"></script>
 <script src="/pause.js"></script>
 <script src="/check.js"></script>
+<script src="/cost.js"></script>
 <script src="/result.js"></script>
 <script>
 'use strict';

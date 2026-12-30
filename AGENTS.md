@@ -366,6 +366,10 @@ from it. The "Technical Details" of the live page come from the same file, with 
 or the main engine changes. Do not edit the text between the `drivers:` markers of that document by hand. The CI check
 `.github/workflows/tests.yml` fails when the page or a table is stale.
 
+The API price of a model is in `api` of `catalog.models` in the same file, in US$ for each million tokens. The live page shows it as a
+reference. The provider is the maker of the model; without it, write "median of N providers". A new price is a new row with its date: do not
+change a published row. Use `similar: true` and `name` when the provider sells another model, not these weights.
+
 The weights of the slots are in `~/rig-drivers/` on the rig, with launchers beside them. The source of the
 launchers is `tools/scripts/rig-drivers/`; `install.sh` there moves the files of `manifest.tsv` out of the
 Hugging Face cache, or out of `~/.cache/local-llms` for the NemoChonk packs, and leaves a symbolic link at the old
