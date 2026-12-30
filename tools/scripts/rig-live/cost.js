@@ -3,7 +3,7 @@
    text goes in as text, never as HTML. */
 'use strict';
 const cost = (() => {
-  const kept = {at: 50};  // what a new drawing keeps: the budget, in percent of the axis
+  const kept = {at: 50, kind: null};  // what a new drawing keeps: the budget, in percent of the axis, and its cost
   const dollars = usd => `$${usd === 0 ? '0' : usd < 0.1 ? usd.toLocaleString('en-US', {minimumSignificantDigits: 2, maximumSignificantDigits: 2}) : usd.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
 
   const watts = wh => `${wh.toLocaleString('en-US', {minimumFractionDigits: wh && wh < 10 ? 1 : 0, maximumFractionDigits: wh < 10 ? 1 : 0})} Wh`;
@@ -64,20 +64,27 @@ const cost = (() => {
   /* A measure for each right answer. The table and the charts use this one rule: the right answers must be of the same questions as the
      measure. A request that failed has a grade and no measure. */
   const each = (m, t, key) => m.right && m[key] != null && m.of === t.common ? m[key] * t.common / m.right : null;
-  /* The costs that the charts can show. `parts`: US$ [in right answers, in wrong answers], added up.
-     `at`: a point of reader.points(). A price "at most" has another error in each question, so it is only in the table. */
-  const kinds = t => [
-    {key: 'api', name: 'API price', title: 'The same tokens from a provider', parts: m => m.split?.api, at: point => point[4], show: (usd, m) => m ? marked(usd, m.price) : dollars(usd),
-      about: (models, names) => [`${[...new Set(models.map(m => `${m.price.provider}, ${m.price.as_of}`))].join('; ')}.`, ...notes(models, names)].join(' ')},
-  ].filter(() => t.models.some(m => m.price) && !t.models.some(m => m.price?.at_most));
+  /* The costs that the charts can show, in Wh or in US$. `parts`: [in right answers, in wrong answers], added up. `at`: a point of
+     reader.points(). `also`: a second number of the total. `scale`: the words of the budget, when they are not the ones of `show`.
+     A price "at most" has another error in each question, so it is only in the table. */
+  const kinds = (t, c) => [
+    ...(t.models.some(m => m.energy != null) ? [electricity(c)] : []),
+    ...(t.models.some(m => m.price) && !t.models.some(m => m.price?.at_most) ? [PROVIDER] : [])];
+  const electricity = c => {
+    const usd = tariff.value(c), money = wh => dollars(power(wh, c));
+    return {key: 'energy', name: 'Electricity', title: 'Electricity on this Mac', parts: m => m.split?.energy, at: point => point[3], about: () => 'Measured by the sensors of the Mac.',
+      show: usd == null ? watts : money, also: usd == null ? null : watts, scale: usd ? money : watts};  // with an energy price of zero, a budget in US$ says nothing
+  };
+  const PROVIDER = {key: 'api', name: 'API price', title: 'The same tokens from a provider', parts: m => m.split?.api, at: point => point[4], show: (usd, m) => m ? marked(usd, m.price) : dollars(usd),
+      about: (models, names) => [`${[...new Set(models.map(m => `${m.price.provider}, ${m.price.as_of}`))].join('; ')}.`, ...notes(models, names)].join(' ')};
   const notes = (models, names) => models.map((m, i) => m.price?.mark === 'similar' ? `≈ The price of ${names[i].short} is the one of a similar model, ${m.price.name}.` : m.price?.mark ? `≈ The price of ${names[i].short} is the one of its base model.` : '').filter(Boolean);
   /* The measure of the fourth tile of the summary. */
-  const kindOf = t => t.models.filter(m => each(m, t, 'api') != null).length > 1 ? 'api_right' : null;
+  const kindOf = t => [['energy', 'energy_right'], ['api', 'api_right']].find(([key]) => t.models.filter(m => each(m, t, key) != null).length > 1)?.[1] ?? null;
   const dot = m => el('i', {class: 'dot', style: m.color, 'aria-hidden': 'true'});
 
   /* Where the money goes: a bar for each model, with the part of the right answers and the part of the wrong ones. */
-  function split(t, names, pen) {
-    const halves = kinds(t).map(kind => {
+  function split(t, names, pen, c) {
+    const halves = kinds(t, c).map(kind => {
       const rows = t.models.map((m, i) => ({m, name: names[i], parts: each(m, t, kind.key) != null && kind.parts(m)?.map(v => 100 * v / m.right)})).filter(row => row.parts), all = row => row.parts[0] + row.parts[1], most = Math.max(...rows.map(all));
       return rows.length ? el('div', {class: 'half-of'}, el('h5', {}, kind.title), el('p', {}, kind.about(rows.map(row => row.m), rows.map(row => row.name))), ...rows.map(row => bill(row, all(row), most, kind, pen))) : null;
     }).filter(Boolean);
@@ -89,23 +96,33 @@ const cost = (() => {
     const bar = pen.tip(el('div', {class: 'parts', role: 'img', tabindex: 0, 'aria-label': says}, el('i', {style: width(parts[0])}), el('i', {class: 'hatch', style: width(parts[1])})), says);
     bar.onfocus = () => { const box = bar.getBoundingClientRect(); bar.onpointermove({clientX: box.left, clientY: box.bottom}); };  // the keyboard gets the same words
     bar.onblur = bar.onpointerleave;
-    return el('div', {class: 'bill', style: name.color}, el('div', {}, el('span', {}, dot(name), name.name), el('b', {class: 'all'}, kind.show(all, m))), bar,
+    return el('div', {class: 'bill', style: name.color}, el('div', {}, el('span', {}, dot(name), name.name), el('b', {class: 'all'}, kind.show(all, m), kind.also && el('small', {}, kind.also(all)))), bar,
       el('p', {class: 'lost'}, `${all ? Math.round(100 * parts[1] / all) : 0}% went to wrong answers`));
   }
 
   /* How many right answers an amount of money gives. The answers are in the order of the test, the same for every model: the shape of a
      line depends on this order, and its end does not. A cost with a hole in a question has no line. */
-  function budget(t, names, pen) {
+  function budget(t, names, pen, c) {
     const sides = t.models.map((m, i) => ({m, name: names[i]})).filter(({m}) => m.right && m.points?.length);
-    const found = kinds(t).filter(kind => sides.length && sides.every(({m}) => m.points.every(point => kind.at(point) != null)));
-    return found.length ? money(t, sides, found[0], pen) : null;
+    const found = kinds(t, c).filter(kind => sides.length && sides.every(({m}) => m.points.every(point => kind.at(point) != null)));
+    if (!found.length) return null;
+    const about = el('p'), chart = el('div'), rounds = t.models.some(m => m.rounds?.length > 1);
+    const buttons = found.length > 1 ? found.map(kind => { const button = el('button', {type: 'button'}, kind.name); button.onclick = () => { kept.kind = kind.key; pick(); }; return button; }) : [];
+    const pick = () => {
+      const kind = found.find(one => one.key === kept.kind) ?? found[0];
+      buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(found[i] === kind)));  // the same buttons stay, so the keyboard keeps its place
+      text(about, `${kind.name} of the answers, in the order of the test.${rounds ? ' This is round 1.' : ''}`);
+      chart.replaceChildren(...spending(sides, {...kind, show: kind.scale ?? kind.show}, pen), ...(kind === PROVIDER ? notes(sides.map(side => side.m), sides.map(side => side.name)).map(words => el('p', {class: 'mark-of'}, words)) : []));
+    };
+    pick();
+    return pen.figure('Right answers for a budget', null, false, about, buttons.length ? el('div', {class: 'kinds', role: 'group', 'aria-label': 'Cost of the chart'}, ...buttons) : null, chart);
   }
-  function money(t, sides, kind, pen) {
+  function spending(sides, kind, pen) {
     const lines = sides.map(({m}) => { let spent = 0, right = 0; return m.points.map(point => [spent += kind.at(point), right += point[2] ? 1 : 0]); });
     const end = Math.max(...lines.map(line => line.at(-1)[0])), top = Math.max(...lines.map(line => line.length)), short = sides.map(({name}) => name.short);
     const W = 520, H = 230, left = 34, right = 34 + 7.2 * Math.max(...short.map(name => name.length)), base = H - 28, X = usd => left + (W - left - right) * (end ? usd / end : 0), Y = n => base - (base - 10) * n / top;
     const rightAt = (line, usd) => line.findLast(([spent]) => spent <= usd + 1e-9)?.[1] ?? 0;
-    const chart = pen.canvas(W, H, `Right answers against the money spent. ${short.map((name, i) => `${name}: ${lines[i].at(-1)[1]} for ${kind.show(lines[i].at(-1)[0])}`).join(', ')}.`);
+    const chart = pen.canvas(W, H, `Right answers against the ${kind.name === 'Electricity' ? 'electricity' : 'money'} spent. ${short.map((name, i) => `${name}: ${lines[i].at(-1)[1]} for ${kind.show(lines[i].at(-1)[0])}`).join(', ')}.`);
     for (const n of new Set([0, .25, .5, .75, 1].map(share => Math.round(share * top)))) chart.append(pen.gridLine(left, Y(n), W - right, Y(n)), pen.label(left - 7, Y(n) + 4, fmt(n), 'end'));
     for (const share of [0, .5, 1]) chart.append(pen.label(X(end * share), H - 8, kind.show(end * share), 'middle'));
     const hair = pen.gridLine(0, 10, 0, base); hair.setAttribute('class', 'hair');
@@ -128,10 +145,8 @@ const cost = (() => {
     slide.oninput = () => move(Number(slide.value));
     chart.onpointermove = chart.onpointerdown = e => { const box = chart.getBoundingClientRect(); move(100 * ((e.clientX - box.left) * W / box.width - left) / (W - left - right)); };
     move(kept.at);
-    const rounds = t.models.some(m => m.rounds?.length > 1);
-    return pen.figure('Right answers for a budget', `${kind.name} of the answers, in the order of the test.${rounds ? ' This is round 1.' : ''}`, false, el('div', {class: 'budget'},
-      el('div', {class: 'reads-at'}, el('div', {}, el('small', {}, 'With a budget of'), sum), ...sides.map(({name}, i) => el('div', {}, el('small', {}, dot(name), `right with ${name.short}`), got[i]))), chart, slide),
-      ...notes(sides.map(side => side.m), sides.map(side => side.name)).map(words => el('p', {class: 'mark-of'}, words)));
+    return [el('div', {class: 'budget'},
+      el('div', {class: 'reads-at'}, el('div', {}, el('small', {}, 'With a budget of'), sum), ...sides.map(({name}, i) => el('div', {}, el('small', {}, dot(name), `right with ${name.short}`), got[i]))), chart, slide)];
   }
   return {dollars, watts, tariff, power, marked, source, reference, REFERENCE, each, kindOf, split, budget};
 })();

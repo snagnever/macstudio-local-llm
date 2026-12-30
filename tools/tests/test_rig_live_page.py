@@ -338,20 +338,39 @@ def test_the_fourth_tile(page):
     found = page("the_cost_in_the_final_result")
     names = ["Flash-Next ", "Qwen4 "]
     assert not found["errors"]
-    assert found["tiles"][3] == ["API price for 100 right answers", "Reference price only", "", names, ["≈ $1.46", "$2.25"]]
-    assert found["tiles"][7] == ["API price for 100 right answers", "Not measured", "", names, ["No price"] * 2]  # its place stays
+    assert found["tiles"][3] == ["Energy for 100 right answers", "Flash-Next", "uses 33% less", names, ["523 Wh, $0.068", "780 Wh, $0.10"]]
+    assert found["tiles"][7] == ["Energy for 100 right answers", "Not measured", "", names, ["Not measured"] * 2]  # its place stays
+    assert found["also"] == ["API price: ≈ $1.46 and $2.25. For reference only."]
+    assert found["tie"][1:3] == ["Statistical tie", ""] and found["no_tariff"]["tiles"][3][4] == ["523 Wh", "780 Wh"] and found["energy_only"]["also"] == 0
+    # With no energy in two models, the tile has the API price.
+    price = ["API price for 100 right answers", "Reference price only", "", names, ["≈ $1.46", "$2.25"]]
+    assert found["one_energy"]["tiles"][3] == found["gap"]["tiles"][3] == price and found["one_energy"]["also"] == 0
+    assert found["gap"]["tiles"][7] == [price[0], "Not measured", "", names, ["No price"] * 2]
     assert found["same_weights"] == ["API price for 100 right answers", "Flash-Next", "costs 35% less", names, ["$1.46", "$2.25"]]
     assert found["none"] == [tile[0] for tile in found["old"]["tiles"]] == ["Quality", "Speed", "Time"] * 2  # no price in any test
 
 
 def test_what_100_right_answers_cost(page):
     found = page("the_cost_in_the_final_result")
-    assert found["figures"][0] == "What 100 right answers cost" and found["halves"] == ["The same tokens from a provider"]
-    assert found["about"] == ["Alibaba, 2026-12-30. ≈ The price of Flash-Next is the one of a similar model, Qwen3.8 Flash."]
-    assert found["bills"] == [["≈ $1.46", "27% went to wrong answers"], ["$2.25", "34% went to wrong answers"]]
-    assert found["parts"] == ["$1.07 in right answers and $0.40 in wrong answers", "$1.48 in right answers and $0.77 in wrong answers"]
-    assert found["focus"] == [0, 0] and found["tip"] == [False, found["parts"][0]] and found["gone"]
-    assert found["widths"] == [[47, 18], [66, 34]]  # one scale for the models
+    assert found["figures"][0] == "What 100 right answers cost" and found["halves"] == ["Electricity on this Mac", "The same tokens from a provider"]
+    assert found["about"] == ["Measured by the sensors of the Mac.", "Alibaba, 2026-12-30. ≈ The price of Flash-Next is the one of a similar model, Qwen3.8 Flash."]
+    assert found["bills"] == [["$0.068523 Wh", "28% went to wrong answers"], ["$0.10780 Wh", "34% went to wrong answers"], ["≈ $1.46", "27% went to wrong answers"], ["$2.25", "34% went to wrong answers"]]
+    assert found["parts"] == ["$0.049 in right answers and $0.019 in wrong answers", "$0.067 in right answers and $0.034 in wrong answers", "$1.07 in right answers and $0.40 in wrong answers", "$1.48 in right answers and $0.77 in wrong answers"]
+    assert found["focus"] == [0] * 4 and found["tip"] == [False, found["parts"][0]] and found["gone"]
+    assert found["widths"] == [[48, 19], [66, 34], [47, 18], [66, 34]]  # one scale for the models
+
+
+def test_the_electricity_in_the_charts(page):
+    found = page("the_cost_in_the_final_result")
+    electricity, provider = "Electricity on this Mac", "The same tokens from a provider"
+    assert found["one_energy"]["halves"] == [electricity, provider] and found["one_energy"]["bills"] == 3 and found["one_energy"]["buttons"] == 0
+    assert found["no_tariff"]["all"][:2] == ["523 Wh", "780 Wh"] and found["no_tariff"]["budget"] == ["2.0 Wh", "1", "1"]
+    assert found["free"]["all"][:2] == ["$0523 Wh", "$0780 Wh"] and found["free"]["budget"] == ["2.0 Wh", "1", "1"]  # a budget of $0 says nothing
+    for one in ("limit", "energy_only"):
+        assert found[one]["halves"] == [electricity] and found[one]["buttons"] == 0 and found[one]["budget"] == ["$0.00026", "1", "1"]
+    assert found["energy_gap"]["halves"] == [electricity, provider] and found["energy_gap"]["buttons"] == 0 and found["energy_gap"]["budget"] == ["$0.030", "2", "1"]
+    assert found["nobody_right"]["bills"] == 2 and "No right answers" in found["nobody_right"]["text"]
+    assert not any(word in found[one]["text"] for one in ("one_energy", "no_tariff", "free", "limit", "energy_gap", "energy_only", "nobody_right") for word in ("NaN", "Infinity", "undefined", "null"))
 
 
 def test_the_chart_of_the_cost_follows_the_table(page):
@@ -364,8 +383,11 @@ def test_the_chart_of_the_cost_follows_the_table(page):
 def test_right_answers_for_a_budget(page):
     found = page("the_cost_in_the_final_result")
     budget = found["budget"]
-    assert found["figures"][2:4] == ["Right answers with a time limit", "Right answers for a budget"] and found["buttons"] == []
-    assert budget["start"] == ["$0.030", "2", "1"] and budget["label"] == "Budget" and budget["says"] == "$0.030: 2 right with Flash-Next, 1 right with Qwen4"
+    assert found["figures"][2:4] == ["Right answers with a time limit", "Right answers for a budget"] and found["buttons"] == [["Electricity", "true"], ["API price", "false"]]
+    assert budget["start"] == ["$0.00026", "1", "1"] and budget["electricity"] == ["$0", "0", "0"]  # the button changes the cost and keeps the place
+    assert "Electricity of the answers, in the order of the test." in budget["about"] and budget["buttons"] == [["Electricity", "false"], ["API price", "true"]] and budget["same"]
+    assert budget["kept"] == ["false", "true"]  # new data keeps the button too
+    assert budget["api"] == ["$0.030", "2", "1"] and budget["label"] == "Budget" and budget["says"] == "$0.030: 2 right with Flash-Next, 1 right with Qwen4"
     assert budget["at_40"] == ["$0.024", "1", "0"] and budget["at_100"] == ["$0.060", "2", "1"] and budget["at_0"] == ["$0", "0", "0"]
     assert budget["again"] == ["$0.024", "1", "0", "40"]  # new data keeps the budget
     assert "≈ The price of Flash-Next is the one of a similar model, Qwen3.8 Flash." in budget["text"] and "This is round 1." in budget["text"]

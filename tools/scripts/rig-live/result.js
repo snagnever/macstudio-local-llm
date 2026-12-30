@@ -114,16 +114,17 @@ const outcome = (() => {
   /* The quick summary has these questions for each test: which model has more right answers, which one writes faster, which one answers in
      less time, and which one costs less. A tile has the name of the better model, how much better it is, and a bar for each model. */
   const sizeOf = t => [t.size, t.models.some(m => m.rounds.length > 1) ? t.models.every(m => m.rounds.length === t.models[0].rounds.length) ? `done ${t.models[0].rounds.length === 2 ? 'twice' : `${t.models[0].rounds.length} times`}` : '' : ''].filter(Boolean).join(', ');
-  const COSTS = {api_right: ['api_right', 'API price for 100 right answers', says => `costs ${says}`]};
+  const COSTS = {energy_right: ['energy_right', 'Energy for 100 right answers', says => `uses ${says}`], api_right: ['api_right', 'API price for 100 right answers', says => `costs ${says}`]};
   const TILES = [['right', 'Quality', says => `${says} right answers`], ['tps', 'Speed', says => `writes ${says}`], ['time_s', 'Time', says => `answers ${says}`]];
   function tile(t, [key, title, words], models) {
     const {of, up, show, none} = MEASURES[key], values = t.models.map(m => of(m, t)), most = Math.max(...values.filter(v => v != null));
     const order = values.map((v, i) => i).filter(i => values[i] != null).sort((a, b) => (values[b] - values[a]) * (up ? 1 : -1)), lead = values[0] == null || order.length < 2 ? null : leadOf(t, order[0] || order[1], key);
+    const usd = t.models.map(m => MEASURES.api_right.of(m, t)), also = key === 'energy_right' && lead && usd.every(v => v != null) ? el('p', {class: 'also'}, `API price: ${and(t.models.map((m, i) => cost.marked(usd[i], m.price)))}. For reference only.`) : null;
     const best = lead?.real ? models.get(t.models[lead.best].model) : null;
     return el('div', {class: 'tile'}, el('h4', {}, title), el('p', {class: `lead${best ? '' : ' no'}`}, ...(best ? dotOf(best, best.short) : [lead?.says ?? 'Not measured'])),
       el('span', {class: 'ahead'}, best ? words(lead.says) : ''),
       el('div', {class: 'sizes'}, ...t.models.flatMap((m, i) => [el('span', {style: models.get(m.model).color, 'aria-hidden': 'true'}, values[i] ? el('i', {style: `width:${100 * values[i] / most}%`}) : null),
-        el('b', {title: models.get(m.model).says}, el('span', {class: 'unseen'}, `${models.get(m.model).short} `), values[i] == null ? typeof none === 'function' ? none(m) : 'Not recorded' : `${show(values[i], m)}${key === 'right' ? ` of ${fmt(m.of)}` : ''}`)])));
+        el('b', {title: models.get(m.model).says}, el('span', {class: 'unseen'}, `${models.get(m.model).short} `), values[i] == null ? typeof none === 'function' ? none(m) : 'Not recorded' : `${show(values[i], m)}${key === 'right' ? ` of ${fmt(m.of)}` : key === 'energy_right' && MEASURES[key].note(m, t) ? `, ${MEASURES[key].note(m, t)}` : ''}`)]), also));
   }
   const testHead = t => [...titled(t.name), el('span', {}, sizeOf(t))];
   function glance(tests, models) {
@@ -339,8 +340,8 @@ const outcome = (() => {
     const pick = () => {
       const t = now(), names = named(t);
       buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(shown[i] === t)));  // the same buttons stay, so the keyboard keeps its place
-      const pairs = t.compared.flatMap((x, at) => x ? [[x, [names[0], names[at]]]] : []), budget = cost.budget(t, names, pen), single = budget && drawable(t) && pairs.length % 2;  // the two charts of right answers are side by side
-      figures.replaceChildren(...[cost.split(t, names, pen), ...pairs.map(([x, two], i) => squares(x, two, single && i === pairs.length - 1)), ...(drawable(t) ? [limitChart(t, names), budget, lengthChart(t, names)] : [budget])].filter(Boolean));
+      const pairs = t.compared.flatMap((x, at) => x ? [[x, [names[0], names[at]]]] : []), budget = cost.budget(t, names, pen, store.data.campaign), single = budget && drawable(t) && pairs.length % 2;  // the two charts of right answers are side by side
+      figures.replaceChildren(...[cost.split(t, names, pen, store.data.campaign), ...pairs.map(([x, two], i) => squares(x, two, single && i === pairs.length - 1)), ...(drawable(t) ? [limitChart(t, names), budget, lengthChart(t, names)] : [budget])].filter(Boolean));
       points.replaceChildren(...(drawable(t) ? [...t.models.slice(1).map((m, i) => sameQuestion(t, i + 1, names)), speedChart(t, names)].filter(Boolean) : []));
     };
     pick();
