@@ -550,9 +550,10 @@ TEXT_MAX = 300  # letters of each text of a reason: a test input can have 16.8 M
 
 
 def clip(value):
-    """The value as a text of at most TEXT_MAX letters."""
+    """The value as a text of at most TEXT_MAX letters, which a file can always have: half of a letter gets a "?"."""
     text = str(value)
-    return text if len(text) <= TEXT_MAX else text[:TEXT_MAX - 1] + '…'
+    text = text if len(text) <= TEXT_MAX else text[:TEXT_MAX - 1] + '…'
+    return text.encode('utf-8', 'replace').decode('utf-8')
 
 
 def no_paths(text):
@@ -592,7 +593,7 @@ class Check:
 
     def failed(self, kind, **fields):
         """Keep the reason. A field with None is not known, so it stays out."""
-        self.reason = {'kind': kind, **{name: clip(value) if isinstance(value, str) else value
+        self.reason = {'kind': kind, **{name: value if isinstance(value, int) else clip(value)
                                         for name, value in fields.items() if value is not None}}
 
     def other(self, kind, expected, got):
@@ -998,23 +999,26 @@ def grade_livecodebench(question, response_text, check=None):
     rule = LCB_RULES.get(question['question_id'])
     check.begin(sum(idx not in invalid for idx in range(len(tests))))
     done = 0
-    for idx, tc in enumerate(tests):
-        if idx in invalid:
-            continue
-        _last_run.proc = None
-        tc_type = tc.get('testtype', testtype)
-        if tc_type == 'functional':
-            if not fn_name:
-                return False, question['question_id'], 'no_fn_name'
-            ok, reason = _run_lcb_functional_test(code, tc, fn_name, starter)
-        else:
-            # Two closed campaigns replace this function with one that takes no rule.
-            ok, reason = _run_lcb_stdin_test(code, tc, rule) if rule else _run_lcb_stdin_test(code, tc)
-        done += 1
-        check.ran(done)
-        if not ok:
-            _lcb_reason(check, tc, reason, many=bool(rule))
-            return False, question['question_id'], f'fail_test{idx}:{reason}'
+    try:
+        for idx, tc in enumerate(tests):
+            if idx in invalid:
+                continue
+            _last_run.proc = None
+            tc_type = tc.get('testtype', testtype)
+            if tc_type == 'functional':
+                if not fn_name:
+                    return False, question['question_id'], 'no_fn_name'
+                ok, reason = _run_lcb_functional_test(code, tc, fn_name, starter)
+            else:
+                # Two closed campaigns replace this function with one that takes no rule.
+                ok, reason = _run_lcb_stdin_test(code, tc, rule) if rule else _run_lcb_stdin_test(code, tc)
+            done += 1
+            check.ran(done)
+            if not ok:
+                _lcb_reason(check, tc, reason, many=bool(rule))
+                return False, question['question_id'], f'fail_test{idx}:{reason}'
+    finally:
+        _last_run.proc = None       # its output can have many megabytes
     return True, question['question_id'], 'pass'
 
 def humaneval_program(question, code):

@@ -1,5 +1,6 @@
 """The grader says why an answer is wrong. The grade itself does not change."""
 import json
+import re
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -13,8 +14,11 @@ import bench2  # noqa: E402
 
 def told(benchmark, question, answer, finish="stop"):
     check = bench2.Check()
-    ok, _, reason = bench2.grade(benchmark, question, answer, finish, check=check)
-    assert (ok, reason) == bench2.grade(benchmark, question, answer, finish)[::2] or "lcb_" in reason  # the grade does not change
+
+    def grade(**more):  # each run has another name for the file of the program
+        ok, extracted, reason = bench2.grade(benchmark, question, answer, finish, **more)
+        return ok, extracted, re.sub(r"lcb_\w+", "lcb_X", reason)
+    assert grade(check=check) == grade()  # the grade does not change
     return check.detail()
 
 
@@ -64,11 +68,38 @@ def test_a_problem_with_more_than_one_right_output():
 
 
 @pytest.mark.mac
-@pytest.mark.parametrize("code", ["print('é' * 1_000_000)", "import sys; sys.stdout.buffer.write(b'\\xff\\xfe')"])
-def test_a_strange_output_has_a_short_reason(code):
+@pytest.mark.parametrize("code, more", [
+    ("print('é' * 1_000_000)", {"kind": "output", "got": "é" * 299 + "…"}),
+    ("import sys; sys.stdout.buffer.write(b'\\xff\\xfe')",  # not UTF-8
+     {"kind": "error", "error": "'utf-8' codec can't decode byte 0xff in position 0: invalid start byte"})])
+def test_a_strange_output_has_a_short_reason(code, more):
     found = told("livecodebench", stdin_question(("i" * 1000, "1")), f"```python\n{code}\n```")["reason"]
-    texts = [value for value in found.values() if isinstance(value, str)]
-    assert max(map(len, texts)) == 300 and found["input"].endswith("…") and json.dumps(found)
+    assert found == {"test": 1, "input": "i" * 299 + "…", "expected": "1", **more}
+
+
+@pytest.mark.parametrize("given, kept", [("\ud800", "?"), ("é" * 298 + "\ud83d" * 9, "é" * 298 + "?…"), (["\ud800"], "['\\ud800']")])
+def test_a_record_can_always_be_written(monkeypatch, tmp_path, given, kept):
+    """A test can have half of a letter, which no UTF-8 file can have. run_benchmark writes the record like this."""
+    monkeypatch.setattr(bench2, "_run_lcb_stdin_test", lambda code, test: (False, "mismatch"))
+    found = told("livecodebench", stdin_question((given, "\udfff")), ECHO)
+    with open(tmp_path / "r.jsonl", "w", encoding="utf-8") as file:
+        file.write(json.dumps({"grade_detail": found}, ensure_ascii=False) + "\n")
+    assert found["reason"] == {"kind": "output", "test": 1, "input": kept, "expected": "?"}
+
+
+@pytest.mark.mac
+def test_the_output_of_a_program_does_not_stay_after_the_grade(monkeypatch):
+    assert told("livecodebench", stdin_question(("1", "2")), ECHO)["reason"]["got"] == "1" and bench2._last_run.proc is None
+    real = bench2._run_lcb_stdin_test
+
+    def stops(*args):
+        real(*args)
+        assert bench2._last_run.proc.stdout == "1\n"
+        raise bench2.SandboxUnavailable("no")
+    monkeypatch.setattr(bench2, "_run_lcb_stdin_test", stops)
+    with pytest.raises(bench2.SandboxUnavailable):
+        told("livecodebench", stdin_question(("1", "1")), ECHO)
+    assert bench2._last_run.proc is None
 
 
 @pytest.mark.mac
