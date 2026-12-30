@@ -951,7 +951,9 @@ def used_by(rows: list[dict]) -> dict:
         whole = r["time_s"] if r["time_s"] is not None else end - start if None not in (start, end) else None
         # Only `elapsed_s` is the time of the model. The time of a DeepSWE task also has the commands that the agent ran.
         used[r["test"], r["question" if r["kind"] == "question" else "case"]] = None if r["failed"] or r["output"] is None else {
-            "written": r["output"], "read": r["prompt"], "thinking": r.get("thinking"), "time_s": whole, "model_s": r["time_s"] or None, "cut": bool(r.get("cut"))}
+            "written": r["output"], "read": r["prompt"], "thinking": r.get("thinking"), "time_s": whole, "model_s": r["time_s"] or None, "cut": bool(r.get("cut")),
+            # A scenario adds up the prompts of its requests, and the provider reads most of them from its cache. Not known: a maximum.
+            "cached": r["cached"], "bound": r["kind"] == "case" and r["cached"] is None and r["turns"] != 1}
     return used
 
 
@@ -989,7 +991,28 @@ def by_test(folder: Path, document: dict, part: int) -> dict[str, list[tuple[dic
 
 
 RATES = {"right": ("right", None), "written": ("written", None), "thinking": ("thinking", None), "time_s": ("time_s", None),
-         "tps": ("written", "model_s"), "written_right": ("written", "right"), "time_right": ("time_s", "right")}
+         "tps": ("written", "model_s"), "written_right": ("written", "right"), "time_right": ("time_s", "right"), "api_right": ("usd", "right")}
+
+
+def price_at(slot: dict, day: str) -> Optional[dict]:
+    """The API price of a slot on a day, such as 2026-12-30: the last one until then, or the first one when all are newer. The rows
+    are in the order of their dates (tools/campaigns/technical.py), so a new price does not change an old result."""
+    rows = slot.get("api") or []
+    return next((row for row in reversed(rows) if row["as_of"] <= day), rows[0] if rows else None)
+
+
+def day_of(document: dict) -> str:
+    """The local date of the last step of a campaign."""
+    times = [t for step in document["steps"] for key in ("started", "ended") if (t := number(step.get(key)))]
+    return time.strftime("%Y-%m-%d", time.localtime(max(times, default=None)))
+
+
+def bill(one: dict, row: Optional[dict]) -> Optional[float]:
+    """The price of an answer in US$. The rows have US$ for each million tokens, and the providers sell the thinking as output."""
+    if row is None or one["read"] is None:
+        return None
+    cached = min(one["cached"] or 0, one["read"])
+    return ((one["read"] - cached) * row["read"] + cached * row["cached"] + one["written"] * row["write"]) / 1e6
 
 
 def usage(folder: Path, document: dict) -> list[dict]:
@@ -997,11 +1020,14 @@ def usage(folder: Path, document: dict) -> list[dict]:
 
     The averages count only the questions that every model answered, and a question that a model answered in two rounds counts
     once, with its mean: the models then have the same work. The totals count every answer of these steps."""
-    out = []
+    out, day, slots = [], day_of(document), field(catalog.technical, "models")
     for test, ran in by_test(folder, document, 3).items():
         for group in same_questions(ran, document.get("current")):
-            sides = {}
+            sides, prices = {}, {}
             for model, steps in by_model(group, document).items():
+                slot = field(slots, model) or {}
+                row = price_at(slot, day)
+                steps = [(step, {q: one and {**one, "usd": bill(one, row)} for q, one in asked.items()}) for step, asked in steps]
                 answers: dict = {}
                 for _, asked in steps:
                     for q, one in asked.items():
@@ -1009,6 +1035,9 @@ def usage(folder: Path, document: dict) -> list[dict]:
                             answers.setdefault(q, []).append(one)
                 if answers:
                     sides[model] = steps, answers
+                    prices[model] = row and {**{key: row[key] for key in ("provider", "as_of", "name")},
+                                             "mark": "similar" if row["similar"] else None if slot.get("tune") == "Base" else "base",
+                                             "at_most": any(one["bound"] for ones in answers.values() for one in ones)}
             if not sides:
                 continue
             common = sorted(set.intersection(*(set(answers) for _, answers in sides.values())))
@@ -1016,9 +1045,13 @@ def usage(folder: Path, document: dict) -> list[dict]:
                          for model, (steps, _) in sides.items()}
             both = set.intersection(*(set().union(*rounds) for rounds in graded_by.values()))
             models = [{**spent(model, steps, answers, common), **scored(graded_by[model], both),
+                       "price": prices[model], "split": {"api": split(steps, graded_by[model], common, "usd")},
                        "effort": next((e for e in (graded(folder, step)[2] for step, _ in steps) if e), None),
                        "points": points(steps, graded_by[model][0], common)} for model, (steps, answers) in sides.items()]
             each = [columns(answers, graded_by[model], common) for model, (_, answers) in sides.items()]
+            for side, mine in zip(models, each):
+                if side["price"] and (side["price"]["mark"] == "similar" or side["price"]["at_most"]):
+                    mine["usd"] = None  # a price for reference only: the page does not say which model costs less
             for side, mine in zip(models[1:], each[1:]):
                 side["ratios"] = ratios(each[0], mine)
             out.append({"test": test, "unit": "task" if isinstance(next(iter(group[0][1]))[1], str) else "question",
@@ -1034,11 +1067,14 @@ def spent(model: str, steps: list, answers: dict, common: list) -> dict:
         values = [[one[key] for one in answers[q]] for q in common]
         return fmean(map(fmean, values)) if values and all(None not in v for v in values) else None
 
+    def total(key: str) -> Optional[float]:
+        return None if any(one[key] is None for one in every) else sum(one[key] for one in every)
+
     here = [one for q in common for one in answers[q]]
     timed = bool(here) and all(one["model_s"] for one in here)
     return {"model": model, "step": steps[0][0]["id"], "answers": len(every), "cut": sum(one["cut"] for one in every),
             "total_written": sum(one["written"] for one in every),
-            "total_read": None if any(one["read"] is None for one in every) else sum(one["read"] for one in every),
+            "total_read": total("read"), "api": average("usd"), "total_api": total("usd"),
             "written": average("written"), "thinking": average("thinking"), "time_s": average("time_s"),
             "tps": sum(one["written"] for one in here) / sum(one["model_s"] for one in here) if timed else None,
             "spread": {"written": spread([one["written"] for one in every]), "time_s": spread([one["time_s"] for one in every]),
@@ -1067,15 +1103,31 @@ def scored(rounds: list[dict], both: set) -> dict:
             "rounds": [{"right": sum(one.values()), "of": len(one)} for one in rounds]}
 
 
+def split(steps: list, rounds: list[dict], common: list, key: str) -> Optional[list[float]]:
+    """[in right answers, in wrong answers]: the parts of a cost on the questions of all models, with the mean of the rounds. Each answer
+    counts on the side of its own grade. None when an answer has no cost or no grade."""
+    sides = [0.0, 0.0]
+    for q in common:
+        ran = [(asked[q][key], grades.get(q)) for (_, asked), grades in zip(steps, rounds) if asked.get(q)]
+        if any(None in one for one in ran):
+            return None
+        for value, right in ran:
+            sides[0 if right else 1] += value / len(ran)
+    return sides if common else None
+
+
 def points(steps: list, grades: dict, common: list) -> list[list]:
-    """[tokens, seconds, right] of each question in the first round of a model, in the same order for every model."""
+    """[tokens, seconds, right, Wh, US$ from a provider] of each question in the first round of a model, in the same order for every model."""
+    def point(one: dict, right: Optional[bool]) -> list:
+        return [one["written"], one["time_s"] and round(one["time_s"], 2), right, None, None if one["usd"] is None else round(one["usd"], 9)]
+
     asked = steps[0][1]
-    return [[one["written"], one["time_s"] and round(one["time_s"], 2), grades.get(q)] if (one := asked.get(q)) else [None, None, None] for q in common]
+    return [point(one, grades.get(q)) if (one := asked.get(q)) else [None] * 5 for q in common]
 
 
 def columns(answers: dict, rounds: list[dict], common: list) -> dict[str, Optional[tuple]]:
     """A number for each question that every model answered: the mean of the rounds. None in place of a column that is not complete."""
-    values = {key: [[one[key] for one in answers[q]] for q in common] for key in ("written", "thinking", "time_s", "model_s")}
+    values = {key: [[one[key] for one in answers[q]] for q in common] for key in ("written", "thinking", "time_s", "model_s", "usd")}
     values["right"] = [[float(one[q]) for one in rounds if q in one] or [None] for q in common]
     return {key: tuple(map(fmean, rows)) if rows and all(None not in row for row in rows) else None for key, rows in values.items()}
 

@@ -210,7 +210,8 @@ HARD = [["LiveCodeBench hard100 problems"],
         ["Time for each answer", "4 min 36 s", "", "4 min 33 s", "Statistical tie"],
         ["Average speed", "100 tokens/s", "", "151 tokens/s", "1.5× fasterwith Qwen4"],
         ["Tokens for each right answeralso counts the wrong answers", "1,117", "", "3,030", "2.7× fewerwith Flash-Next"],
-        ["Time for each right answeralso counts the wrong answers", "5 min 8 s", "", "6 min 53 s", "4% fasterwith Flash-Next"]]
+        ["Time for each right answeralso counts the wrong answers", "5 min 8 s", "", "6 min 53 s", "4% fasterwith Flash-Next"],
+        ["API price for 100 right answersalso counts the wrong answers", "≈ $1.46Qwen3.8 Flash, a similar model, Alibaba, 2026-12-30", "", "$2.25Alibaba, 2026-12-30", "Reference price only"]]
 
 
 def test_a_step_that_starts_again_has_no_model_yet(page, tmp_path):
@@ -253,19 +254,89 @@ def test_the_parts_of_the_final_result(page):
                                   ["Speed", "Qwen4", "writes 1.5× faster", names, ["100 tokens/s", "151 tokens/s"]],
                                   ["Time", "Statistical tie", "", names, ["4 min 36 s", "4 min 33 s"]]]
     # The other test has no speed. Its place stays, so the tiles of the two tests are in line.
-    assert final["tiles"][3][1] == "Not enough data" and final["tiles"][4] == ["Speed", "Not measured", "", names, ["Not recorded"] * 2] and len(final["tiles"]) == 6
+    assert final["tiles"][4][1] == "Not enough data" and final["tiles"][5] == ["Speed", "Not measured", "", names, ["Not recorded"] * 2] and len(final["tiles"]) == 8
     # The table has the row of a measure only when a model has it: this test has no thinking and no speed.
     assert final["table"][0] == HARD and [row[0] for row in final["table"][1][1:]] == ["Right answers", "Tokens for each answer", "Time for each answer", HARD[6][0], HARD[7][0]]
     # The squares: both right, only one of them, and neither.
     assert final["squares"] == ["61Both right27Only Flash-Next5Only Qwen47Neither"]
     assert final["first"]["bars"] == [["LiveCodeBench hard", "true"], ["tool-eval-bench", "false"]]
-    assert final["first"]["figures"] == ["The same questions, side by side", "Right answers with a time limit", "The length of each answer", "One model divided by the other, with 95% intervals",
+    assert final["first"]["figures"] == ["What 100 right answers cost", "The same questions, side by side", "Right answers with a time limit", "Right answers for a budget", "The length of each answer", "One model divided by the other, with 95% intervals",
                                          "The same question in the two models", "Speed and length of the answer", "Is the difference real?", "Spread of the answers", "Totals", "Method"]
-    assert final["first"]["dots"] == [2, 6, 7, 3, 6]  # the ends of the curves, the answers, the ratios, the questions, the answers
+    assert final["first"]["dots"] == [2, 4, 6, 7, 3, 6]  # the ends of the curves, the ends and the budget, the answers, the ratios, the questions, the answers
     assert not final["open"] and "9 answers of Qwen4 stopped at the limit of tokens" in final["text"] and "0.99 (0.84 to 1.16)" in final["text"]
     # A click changes the charts of single answers. The other test has no speed. New data keeps the test and the open part.
     assert final["second"]["bars"][1][1] == "true" and "Speed and length of the answer" not in final["second"]["figures"]
     assert final["after"]["open"] and final["after"]["chosen"][1][1] == "true" and "corrected grades" in final["after"]["foot"]
+
+
+def test_the_words_of_a_cost(page):
+    found = page("the_words_of_a_cost")
+    assert found["dollars"] == ["$0", "$0.00000014", "$0.00041", "$0.068", "$0.10", "$0.10", "$1.46", "$1,234.50"]
+    assert found["marked"] == ["$1.46", "≈ $1.46", "≈ $1.46", "at most $1.46", "at most ≈ $1.46"]
+    assert found["source"] == ["Lab, 2026-12-30", "Near 2, a similar model, Lab, 2026-12-30", "Price of the base model, Lab, 2026-12-30"]
+    assert found["reference"] == [False, False, True, True]
+
+
+def test_the_api_price_in_the_table(page):
+    found = page("the_api_price_in_the_table")
+    name, source, says = "API price for 100 right answers", "Alibaba, 2026-12-30", "The API price is a reference from one provider and one date. It does not measure this Mac."
+    assert not found["errors"] and found["reference"]["row"] == HARD[-1] and found["reference"]["bar"] == 0 and name not in found["reference"]["intervals"]
+    assert found["sure"]["row"][1:] == ["$1.46" + source, "", "$2.25" + source, "35% lesswith Flash-Next"] and found["sure"]["bar"] == 1 and name in found["sure"]["intervals"]
+    assert found["base"]["row"][1:] == ["≈ $1.46Price of the base model, " + source, "", "$2.25" + source, "35% lesswith Flash-Next"]
+    assert found["one"]["row"][3:] == ["No price", ""] and found["zero"]["row"][3:] == ["No right answers", ""]
+    assert "API price" in found["reference"]["totals"] and "≈ $2.62" in found["reference"]["totals"] and "$1.49" in found["reference"]["totals"] and says in found["reference"]["method"]
+    assert "No price" in found["one"]["totals"]
+    for old in ("neither", "old"):  # a list of campaigns that is older than the prices
+        assert found[old]["row"] is None and "API price" not in found[old]["text"]
+    assert found["free"]["row"][1:4] == ["$0" + source, "", "$0" + source]
+    assert not any(word in one["text"] for one in found.values() if isinstance(one, dict) for word in ("NaN", "Infinity", "undefined"))
+
+
+def test_the_fourth_tile(page):
+    found = page("the_cost_in_the_final_result")
+    names = ["Flash-Next ", "Qwen4 "]
+    assert not found["errors"]
+    assert found["tiles"][3] == ["API price for 100 right answers", "Reference price only", "", names, ["≈ $1.46", "$2.25"]]
+    assert found["tiles"][7] == ["API price for 100 right answers", "Not measured", "", names, ["No price"] * 2]  # its place stays
+    assert found["same_weights"] == ["API price for 100 right answers", "Flash-Next", "costs 35% less", names, ["$1.46", "$2.25"]]
+    assert found["none"] == [tile[0] for tile in found["old"]["tiles"]] == ["Quality", "Speed", "Time"] * 2  # no price in any test
+
+
+def test_what_100_right_answers_cost(page):
+    found = page("the_cost_in_the_final_result")
+    assert found["figures"][0] == "What 100 right answers cost" and found["halves"] == ["The same tokens from a provider"]
+    assert found["about"] == ["Alibaba, 2026-12-30. ≈ The price of Flash-Next is the one of a similar model, Qwen3.8 Flash."]
+    assert found["bills"] == [["≈ $1.46", "27% went to wrong answers"], ["$2.25", "34% went to wrong answers"]]
+    assert found["parts"] == ["$1.07 in right answers and $0.40 in wrong answers", "$1.48 in right answers and $0.77 in wrong answers"]
+    assert found["focus"] == [0, 0] and found["tip"] == [False, found["parts"][0]] and found["gone"]
+    assert found["widths"] == [[47, 18], [66, 34]]  # one scale for the models
+
+
+def test_the_chart_of_the_cost_follows_the_table(page):
+    found = page("the_cost_in_the_final_result")
+    none, one = found["failed"], found["failed_one"]
+    assert none["bills"] == 0 and "What 100 right answers cost" not in none["figures"] and none["row"] is None
+    assert one["bills"] == 1 and one["row"][1].startswith("≈ $1.46") and "$2.25" not in one["text"]
+
+
+def test_right_answers_for_a_budget(page):
+    found = page("the_cost_in_the_final_result")
+    budget = found["budget"]
+    assert found["figures"][2:4] == ["Right answers with a time limit", "Right answers for a budget"] and found["buttons"] == []
+    assert budget["start"] == ["$0.030", "2", "1"] and budget["label"] == "Budget" and budget["says"] == "$0.030: 2 right with Flash-Next, 1 right with Qwen4"
+    assert budget["at_40"] == ["$0.024", "1", "0"] and budget["at_100"] == ["$0.060", "2", "1"] and budget["at_0"] == ["$0", "0", "0"]
+    assert budget["again"] == ["$0.024", "1", "0", "40"]  # new data keeps the budget
+    assert "≈ The price of Flash-Next is the one of a similar model, Qwen3.8 Flash." in budget["text"] and "This is round 1." in budget["text"]
+
+
+def test_a_cost_that_is_not_complete(page):
+    found = page("the_cost_in_the_final_result")
+    bill, budget = "What 100 right answers cost", "Right answers for a budget"
+    shown = {name: (bill in found[name]["figures"], budget in found[name]["figures"]) for name in ("at_most", "gap", "no_right", "no_price", "old")}
+    # "at most" has another error in each question, so it is not in the charts. A question with no price: the sum has a hole.
+    assert shown == {"at_most": (False, False), "gap": (True, False), "no_right": (True, True), "no_price": (True, False), "old": (False, False)}
+    assert found["at_most"]["row"][1].startswith("at most ≈ $1.46") and found["no_right"]["row"][3] == "No right answers" and found["no_right"]["bills"] == 1
+    assert not any(word in one["text"] for one in map(found.get, shown) for word in ("NaN", "Infinity", "undefined", "null"))
 
 
 def test_the_result_of_other_campaigns(page):
@@ -276,11 +347,11 @@ def test_the_result_of_other_campaigns(page):
     assert one["tables"] == [] and one["tiles"] == [] and "Flash-Next Swift 1.5LiveCodeBench hard100 problems" in one["text"] and "Statistical tie" not in one["text"]
     # Three models: one table for each pair, always against the first model.
     assert ["Flash-Next Swift 1.5" in head for head in three["tables"]] == [True, True] and ["Third" in head for head in three["tables"]] == [False, True]
-    assert "Only Third" in three["text"] and len(three["tiles"]) == 3
+    assert "Only Third" in three["text"] and len(three["tiles"]) == 4
     # The numbers of the campaign take the place of the tiles, and the numbers of the models stay.
     assert words["tiles"] == [] and len(words["tables"]) == 1 and words["text"].startswith("Final ResultConclusionYes.TurnShorter is better")
     # A conclusion with no numbers: the tiles stay below it. It is enough for a result, also when the page compares nothing.
-    assert alone["second"] == ["conclusion", "ConclusionIt can.A trial."] and len(alone["tiles"]) == 6 and len(alone["tables"]) == 1
+    assert alone["second"] == ["conclusion", "ConclusionIt can.A trial."] and len(alone["tiles"]) == 8 and len(alone["tables"]) == 1
     assert not bare["hidden"] and bare["text"] == "Final ResultConclusionIt can." and bare["phase"] is not None
     assert empty["hidden"] and empty["phase"] is None
 

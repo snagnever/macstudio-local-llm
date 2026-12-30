@@ -1201,9 +1201,9 @@ def test_the_tokens_and_the_speed_of_two_models(campaign):
     assert (swift["tps"], qwen["tps"], swift["cut"]) == (100, 100, 0)
     assert swift["spread"] == {"written": [200, 100, 200, 300, 300], "time_s": [2, 2, 2, 2, 2], "tps": [100, 50, 100, 150, 150]}
     same = {"ratio": 1, "low": 1, "high": 1, "reads": "within noise"}
-    assert qwen["ratios"] == {**dict.fromkeys(("right", "written", "time_s", "tps", "written_right", "time_right"), same),
+    assert qwen["ratios"] == {**dict.fromkeys(("right", "written", "time_s", "tps", "written_right", "time_right"), same), "api_right": None,
                               "thinking": {"ratio": pytest.approx(150 / 180), "low": pytest.approx(150 / 180), "high": pytest.approx(150 / 180), "reads": "likely real"}}
-    assert swift["points"] == [[100, 2, True]] * 10 and qwen["points"] == [[200, 2, True]] * 10  # of the first round
+    assert swift["points"] == [[100, 2, True, None, None]] * 10 and qwen["points"] == [[200, 2, True, None, None]] * 10  # of the first round
 
 
 def test_the_cost_of_a_right_answer_counts_the_wrong_answers(campaign):
@@ -1214,7 +1214,7 @@ def test_the_cost_of_a_right_answer_counts_the_wrong_answers(campaign):
     swift, qwen = found["models"]
     assert (swift["right"], swift["of"], swift["rounds"]) == (9, 10, [{"right": 10, "of": 10}, {"right": 8, "of": 10}])
     assert swift["again"] == {"only": [2, 0], "of": 10, "p": 0.5, "reads": "not enough data"} and qwen["again"] is None
-    assert (qwen["right"], qwen["cut"]) == (5, 1) and [right for *_, right in qwen["points"]] == [False] * 5 + [True] * 5
+    assert (qwen["right"], qwen["cut"]) == (5, 1) and [p[2] for p in qwen["points"]] == [False] * 5 + [True] * 5
     # 1,000 tokens for 5 right answers against 1,000 for 9
     assert [qwen["ratios"][key]["ratio"] for key in ("written_right", "time_right")] == pytest.approx([9 / 5, 9 / 5])
     assert qwen["ratios"]["right"]["ratio"] == pytest.approx(5 / 9) and qwen["ratios"]["thinking"] is None
@@ -1280,6 +1280,106 @@ def test_a_task_of_an_agent_has_a_time_and_no_speed(campaign):
 def test_a_campaign_with_no_quality_test_has_no_cost(campaign):
     campaign.step().real()
     assert spent(campaign) == []
+
+
+# The price of the answers from a provider
+
+PRICE = {"as_of": "2026-12-30", "provider": "Lab", "read": 0.1, "cached": 0.01, "write": 0.4, "similar": False, "name": None}
+
+
+@pytest.fixture
+def priced(campaign, monkeypatch):
+    slots = {"swift": {"tune": "Base", "api": [PRICE]}, "qwen": {"tune": "Base", "api": [PRICE]}, "tuned": {"tune": "Swift 1.5 fine-tune", "api": [PRICE]},
+             "near": {"tune": "Base", "api": [{**PRICE, "similar": True, "name": "Near 2"}]}, "free": {"tune": "Base", "api": []}}
+    monkeypatch.setattr(reader.catalog, "technical", {"models": slots})
+    return campaign
+
+
+def test_the_api_price_counts_the_wrong_answers(priced):
+    used(priced, "a1", "swift", {n: cost(100) for n in range(1, 11)})
+    used(priced, "a2", "swift", {n: {**cost(100), "correct": n > 2} for n in range(1, 11)})
+    used(priced, "b1", "qwen", {n: {**cost(100), "correct": n > 5} for n in range(1, 11)})
+    swift, qwen = spent(priced)[0]["models"]
+    one = (10 * 0.1 + 100 * 0.4) / 1e6
+    assert swift["api"] == qwen["api"] == pytest.approx(one) and swift["total_api"] == pytest.approx(20 * one)
+    assert swift["price"] == {"provider": "Lab", "as_of": "2026-12-30", "name": None, "mark": None, "at_most": False}
+    assert swift["split"]["api"] == pytest.approx([9 * one, one]) and qwen["split"]["api"] == pytest.approx([5 * one, 5 * one])
+    assert qwen["ratios"]["api_right"]["ratio"] == pytest.approx(9 / 5) and qwen["points"][0] == [100, 2, False, None, pytest.approx(one)]
+
+
+def test_the_tokens_from_the_cache_have_their_price(priced):
+    used(priced, "a1", "swift", {n: {**cost(100), "prompt_tokens": 1000, "cached_tokens": 900} for n in range(1, 11)})
+    assert spent(priced)[0]["models"][0]["api"] == pytest.approx((100 * 0.1 + 900 * 0.01 + 100 * 0.4) / 1e6)
+
+
+@pytest.mark.parametrize("model, mark", [("tuned", "base"), ("near", "similar")])
+def test_a_price_of_other_weights_has_a_mark(priced, model, mark):
+    used(priced, "a1", "swift", {n: cost(100) for n in range(1, 11)})
+    used(priced, "b1", model, {n: cost(200) for n in range(1, 11)})
+    other = spent(priced)[0]["models"][1]
+    assert other["price"]["mark"] == mark and (other["ratios"]["api_right"] is None) == (mark == "similar")
+
+
+def test_a_model_with_no_price(priced):
+    used(priced, "a1", "free", {n: cost(100) for n in range(1, 11)})
+    used(priced, "b1", "gone", {n: cost(100) for n in range(1, 11)})
+    for m in spent(priced)[0]["models"]:
+        assert m["api"] is m["price"] is m["split"]["api"] is m["total_api"] is None
+
+
+@pytest.mark.parametrize("day, want", [("2026-12-01", 1), ("2027-01-10", 1), ("2027-02-01", 2), ("2027-03-01", 2)])
+def test_a_new_price_does_not_change_an_old_result(day, want):
+    slot = {"tune": "Base", "api": [{**PRICE, "read": 1}, {**PRICE, "as_of": "2027-02-01", "read": 2}]}
+    assert reader.price_at(slot, day)["read"] == want
+
+
+@pytest.mark.parametrize("fields, at_most", [({"turns": 2}, True), ({"turns": 2, "cached_tokens": 900}, False), ({"turns": 1}, False), ({}, True)])
+def test_a_test_with_many_requests_and_no_cache_has_a_highest_price(priced, fields, at_most):
+    """The records have the sum of the prompts of all the requests. Without the tokens of the cache, their price is a maximum."""
+    for name, model in (("a1", "swift"), ("b1", "qwen")):
+        path, now = priced.dir / f"logs/{name}.jsonl", time.time()
+        path.write_text("".join(json.dumps({"benchmark": "tool-eval-bench", "case_id": f"TC-{n}", "wall_start": now, "wall_end": now + 2, "elapsed_s": 2.0,
+                                            "prompt_tokens": 1000, "completion_tokens": 100, "correct": True, **fields}) + "\n" for n in range(1, 11)))
+        priced.step(name, files={"records": str(path.relative_to(priced.dir))}, model_id=model)
+        priced.state.end_step(name, 0)
+    swift, qwen = spent(priced)[0]["models"]
+    read = 100 * 0.1 + 900 * 0.01 if "cached_tokens" in fields else 1000 * 0.1
+    assert swift["api"] == pytest.approx((read + 100 * 0.4) / 1e6) and swift["price"]["at_most"] is at_most
+    assert (qwen["ratios"]["api_right"] is None) == at_most
+
+
+def test_a_corrected_grade_moves_the_price_of_its_answer(priced):
+    used(priced, "a1", "swift", {n: {**cost(100), "correct": n > 5, "wall_end": 100.0} for n in range(1, 11)})
+    priced.edit(lambda d: priced.find(d, "a1")["files"].update(records="results/swift.jsonl"))
+    one = (10 * 0.1 + 100 * 0.4) / 1e6
+    assert spent(priced)[0]["models"][0]["split"]["api"] == pytest.approx([5 * one, 5 * one])
+    again = priced.dir / "results/regraded/swift.jsonl"
+    again.parent.mkdir()
+    again.write_text('{"question_num": 5, "correct": true, "grade_reason": "pass", "wall_end": 200.0}\n')
+    assert spent(priced)[0]["models"][0]["split"]["api"] == pytest.approx([6 * one, 4 * one])
+
+
+def test_an_answer_with_no_grade_has_no_side(priced):
+    used(priced, "a1", "swift", {n: {**cost(100), "correct": None if n == 1 else True} for n in range(1, 11)})
+    [model] = spent(priced)[0]["models"]
+    assert model["split"]["api"] is None and model["api"] is not None
+
+
+def test_an_answer_with_no_prompt_tokens_has_no_price(priced):
+    used(priced, "a1", "swift", {n: {**cost(100), "prompt_tokens": None if n == 1 else 10} for n in range(1, 11)})
+    [model] = spent(priced)[0]["models"]
+    assert model["api"] is model["total_api"] is model["split"]["api"] is None and model["price"]["provider"] == "Lab"
+    assert [p[4] is None for p in model["points"]] == [True] + [False] * 9
+
+
+def test_an_old_list_of_campaigns_has_no_price(campaign, monkeypatch):
+    used(campaign, "a1", "swift", {n: cost(100) for n in range(1, 11)})
+    used(campaign, "b1", "qwen", {n: cost(200) for n in range(1, 11)})
+    for technical in ({}, {"models": {"swift": {"tune": "Base"}, "qwen": {}}}):
+        monkeypatch.setattr(reader.catalog, "technical", technical)
+        swift, qwen = spent(campaign)[0]["models"]
+        assert swift["written"] == 100 and qwen["ratios"]["written"]["ratio"] == 2 and qwen["ratios"]["api_right"] is None
+        assert [m[key] for m in (swift, qwen) for key in ("api", "price", "total_api")] == [None] * 6
 
 
 # The copy of a campaign (tools/bench/recordings.py)

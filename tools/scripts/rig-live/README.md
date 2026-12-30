@@ -54,12 +54,13 @@ opened there shows a warning and does not animate, but the browser still draws i
   | Part | Content |
   |---|---|
   | "Conclusion" | what the campaign found, in the words of its `plain_result`. A campaign without one starts with the summary |
-  | The summary | for each test, the better model in quality (right answers), speed (tokens each second) and time (for each answer), how much better it is, and a bar for each model. The page names a better model only when the difference is likely real. When the `plain_result` has numbers (`tests`), they take this place |
+  | The summary | for each test, the better model in quality (right answers), speed (tokens each second), time (for each answer) and cost (the API price for 100 right answers), how much better it is, and a bar for each model. The page names a better model only when the difference is likely real. When the `plain_result` has numbers (`tests`), they take this place |
   | "All the numbers" | each measure of each test: the first model at the left, the other one at the right, and a bar that grows to the side of the better one. The last column says how many times better it is. With three models or more, there is a table for each one against the first model |
-  | "A closer look" | for the test that the buttons choose: which questions each model gets right, how many answers are right with a time limit, and the tokens of each answer |
+  | "A closer look" | for the test that the buttons choose: what 100 right answers cost, with the part of the wrong answers, which questions each model gets right, how many answers are right with a time limit or for a budget, and the tokens of each answer |
   | "Technical Analysis" | closed until a click opens it: each ratio with its 95% interval, the same question in the two models, the speed against the length, the McNemar tests, the spread, the totals and the method |
 
-  See [How the result is calculated](#how-the-result-is-calculated) and [How the tokens and the speed are calculated](#how-the-tokens-and-the-speed-are-calculated).
+  See [How the result is calculated](#how-the-result-is-calculated), [How the tokens and the speed are calculated](#how-the-tokens-and-the-speed-are-calculated)
+  and [How the cost is calculated](#how-the-cost-is-calculated).
 - **"Technical Details"** has the computer, the engine and how it works, and a table with the weights of each model.
   See [Where the technical details come from](#where-the-technical-details-come-from).
 - **"Other Benchmark Campaigns"** has the 5 latest campaigns that finished. A campaign with recordings opens here, and another one opens in the
@@ -302,6 +303,23 @@ the ones of the result, so a short trial does not count. A model that did a test
   also has the commands that the agent ran, so the page gives the time and no speed.
 - A speed probe has no questions. Its numbers are in "Measured in this step" and in the `plain_result`.
 
+### How the cost is calculated
+
+"API price for 100 right answers" says what the same tokens cost from a provider, in US$. It is a reference: it changes with the provider and the date, and it
+does not measure this Mac.
+
+- **The price of an answer** is `((read − cached) × read price + cached × cache price + written × write price) ÷ 1,000,000`. The thinking has the write price.
+- **For 100 right answers**, it is the mean of the questions, multiplied by the questions and divided by the right answers. It is a rate, so it is valid for a
+  test with fewer questions. The wrong answers cost too.
+- **The prices** are in `api` of `catalog.models` in [`tools/reports/stacks.yaml`](../../reports/stacks.yaml), each one with its date. The page uses the last
+  price until the last step of the campaign, or the first one when all are newer. So a new price does not change a campaign that ended after the first price.
+- **"≈"** marks the price of other weights: a similar model (`similar: true`), or the base model of a fine-tune. **"at most"** marks a test with several
+  requests for each question and no `cached_tokens` in its records, such as tool-eval-bench: the provider reads a part of the prompt from its cache.
+- **"Reference price only"**: when one of two prices is of a similar model or "at most", the page does not say which model costs less.
+- **"No price"**: the model is not an official slot, or its model has no `api`. **"No right answers"**: there is nothing to divide by.
+- **"What 100 right answers cost"** has the total of the table, divided by the grade of each answer. **"Right answers for a budget"** adds up the first round of each
+  model, in the order of the questions. A price "at most" is in neither chart, and a question with no price removes the second one.
+
 ### Where the technical details come from
 
 All of them come from [`tools/reports/stacks.yaml`](../../reports/stacks.yaml): the blocks `catalog.computer` and `catalog.engines`, and the pack of each
@@ -423,6 +441,7 @@ speed.
 | `talk.js` | shows the live text: the question, the thinking and the answer while they come |
 | `pause.js` | shows the pause between two tests, the parts of a test on an engine with no live progress, and "The Mac now" |
 | `check.js` | shows the check of the answer: the line of the last result, its details, the map, the stage Check and the reason in an open question |
+| `cost.js` | the words and the marks of a cost, and its two charts. `result.js` puts them in their places |
 | `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |
@@ -461,7 +480,7 @@ above. A test compares it.
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/motion.js`, `/talk.js`, `/pause.js`, `/check.js`, `/result.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/motion.js`, `/talk.js`, `/pause.js`, `/check.js`, `/cost.js`, `/result.js`, `/temml.min.js` | its other scripts |
 | `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
@@ -480,10 +499,12 @@ campaigns = [{id, title, name, live, running, updated}]   the newest first. name
 next      = null | [{id, title, name, place, waiting_for, after: [names], next_step}]   null: the list was never read
 campaign  = {id, title, name, live, running, closed, regraded, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
 usage     = [{test, unit: "question"|"task", common, all, models: [{model, step, effort, answers, cut, total_written, total_read, written, thinking, time_s,
-             tps, right, of, rounds: [{right, of}], again: null | {only: [first, second], of, p, reads}, points: [[tokens, seconds, right]],
+             tps, right, of, rounds: [{right, of}], again: null | {only: [first, second], of, p, reads}, points: [[tokens, seconds, right, Wh, US$]],
+             api, total_api, price: null | {provider, as_of, name, mark: null|"similar"|"base", at_most}, split: {api: null | [right, wrong]},
              spread: {written, time_s, tps: null | [mean, 5%, median, 95%, highest]},
-             ratios?: {right, written, thinking, time_s, tps, written_right, time_right: null | {ratio, low, high, reads}}}]}]
-             in campaign. common: the questions that every model answered. cut: the answers at the token limit. again: the first round against the second
+             ratios?: {right, written, thinking, time_s, tps, written_right, time_right, api_right: null | {ratio, low, high, reads}}}]}]
+             in campaign. common: the questions that every model answered. cut: the answers at the token limit. again: the first round against the second.
+             api: US$ for each question. total_api: of all the answers. split: the same US$ of the common questions, in right and in wrong answers. Wh is null
 answers   = null | {right, wrong, none, open, of}          the records of the step: `none` has no answer, `open` has no grade, `of` is the number of questions
 situation = {key, title, detail, since, until, pause?}
 pause     = {since, until, late, limit_c, before, next, next_s}   only in a pause between two tests. before, next: the id of a step, or null
