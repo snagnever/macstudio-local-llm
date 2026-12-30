@@ -88,7 +88,7 @@ h1{font-size:clamp(1.55rem,3vw,2.15rem); line-height:1.12; letter-spacing:-.025e
 #data>*{scroll-margin-top:24px}
 #toc button{font:inherit; text-align:left; color:var(--ink-2); background:none; border:0; cursor:pointer; font-variant-numeric:tabular-nums} #toc b{display:block; font-weight:600; color:var(--ink)}
 #toc span{display:block; color:var(--muted); white-space:nowrap}
-.toc-side:not(.index) .wrap,.toc-side .bar>div{max-width:1390px; padding-left:220px}
+.toc-side:not(.index,.blank) .wrap,.toc-side .bar>div{max-width:1390px; padding-left:220px}
 .toc-side #toc{position:fixed; top:24px; left:max(20px,calc(50vw - 675px)); width:176px; display:flex; flex-direction:column; gap:2px}
 .toc-side #toc button{padding:7px 12px; border-left:2px solid var(--line); font-size:.86rem; line-height:1.35} .toc-side #toc b{font-weight:500; color:var(--ink-2)}
 .toc-side #toc button:hover b{color:var(--ink)} .toc-side #toc .now{border-color:var(--right)} .toc-side #toc .now b{color:var(--right); font-weight:650} .toc-side #toc span{font-size:.78rem}
@@ -177,7 +177,29 @@ body.opening:not(.lost,.local) #data>:is(#engine,#charts,#test,#measured){animat
 body.opening #data>:is(#engine,#charts,#test,#measured)>*{visibility:hidden}
 body.opening .phase.open:not(.opens){background:none} .phase.opens{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 body.fresh :is(#top,#data,#toc){display:none}
-#again{font:inherit; font-size:.9rem; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; margin-top:10px; padding:5px 14px; min-height:36px; cursor:pointer} #again:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+#again{font:inherit; font-size:.9rem; color:var(--ink); background:none; border:1px solid var(--line); border-radius:6px; padding:5px 14px; min-height:36px; cursor:pointer} #again:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+/* The connection. With no data yet (blank), this is the whole page: the squares go from the Mac Studio to this screen, and the line is cut
+   at the end that has the problem. It comes a moment late, so a quick connection does not show it. */
+#retry{display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin:12px 0 0; font-size:.9rem; color:var(--muted)} #retry:not(:has(>:not([hidden]))){display:none}
+#elsewhere{max-width:460px; margin-top:26px} #elsewhere h3{margin:0; font-size:.92rem; font-weight:650} #elsewhere .lines{margin-top:4px}
+/* With the data still on the page, the links are one line. */
+body:not(.blank,.fresh) #elsewhere{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 18px; max-width:none; margin-top:10px; font-size:.9rem} body:not(.blank,.fresh) #elsewhere :is(h3,li){font-size:.9rem}
+body:not(.blank,.fresh) #elsewhere .lines{display:flex; flex-wrap:wrap; gap:2px 18px; margin:0} body:not(.blank,.fresh) #elsewhere li{display:block; padding:4px 0; border:0} body:not(.blank,.fresh) #elsewhere p{display:none}
+#wire{display:none}
+body.blank :is(.band,#which,.title,#about,#toc,#toc-open,#top,#data,.note){display:none!important}
+body.blank #state{max-width:460px; margin:clamp(28px,13vh,130px) auto 0; animation:arrive .35s .25s both} @keyframes arrive{from{opacity:0}} body.blank.lost #state{animation:none}
+body.blank #wire{display:block; width:100%; height:auto; margin-bottom:30px; fill:none; stroke:var(--ink-2); stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+body.blank #say{display:block; min-height:0; margin:0; font-size:1.55rem; line-height:1.15; letter-spacing:-.02em; text-wrap:balance}
+body.blank #sub{margin-top:8px; font-size:1rem} body.blank #sub .now{min-height:0}
+body.blank #retry{margin-top:20px} body.blank #elsewhere{margin-top:40px}
+body.blank #again{padding:7px 18px; min-height:42px; border-color:var(--ink); background:var(--ink); color:var(--plane); font-weight:650} body.blank #again:hover{background:var(--ink-2)}
+#wire .data{fill:var(--right); stroke:none} #wire .data rect{opacity:.16; animation:data 1.8s calc(var(--i)*.12s) ease-in-out infinite} @keyframes data{0%,45%,100%{opacity:.16} 15%{opacity:1}}
+#wire .there circle{fill:var(--right); stroke:none}
+body.lost:not(.trying) #wire .data rect{animation:none} body.lost #wire .data{fill:var(--muted)} body.lost #wire .data rect{opacity:.45}
+body.lost[data-cut=there] #wire :is(.there,.data rect:nth-child(n+8)),body.lost[data-cut=here] #wire :is(.here,.data rect:nth-child(-n+3)){stroke:var(--station)}
+body.lost[data-cut=there] #wire .data rect:nth-child(n+8),body.lost[data-cut=here] #wire .data rect:nth-child(-n+3){fill:none; stroke-width:1.5; opacity:1; animation:none}
+body.lost #wire .there circle{fill:var(--station)}
+@media (prefers-reduced-motion:reduce){body.blank #state,#wire .data rect{animation:none} body:not(.lost) #wire .data rect{opacity:.6}}
 
 /* The phases: a bar for each one, in the order of the queue. Below the bar are its results in words, its sign and its name.
    The play and the time come over the bar with the pointer or the focus, so nothing moves. */
@@ -321,8 +343,8 @@ div.recording b{font-weight:650; text-decoration:none}
 #older,#onward a{display:inline-block; margin:12px 0 0; padding:4px 0; border:0; background:none; font:inherit; font-size:.92rem; font-weight:600; color:var(--ink); cursor:pointer; text-decoration:underline; text-underline-offset:3px} #onward{margin:2px 0 0}
 @media (hover:none){.recording,.lines li{padding:11px 0} #older,#onward a{padding:11px 0}}
 /* The screen with all the campaigns. */
-#list,body.index :is(.band,#which,.title,#about,#top,#data,.sub,.note,#toc,#toc-open),body.index:not(.lost) #say{display:none!important}
-body.index #list{display:block!important}
+#list,body.index :is(.band,#which,.title,#about,#top,#data,.note,#toc,#toc-open),body.index:not(.lost,.blank) #state{display:none!important}
+body.index:not(.blank) #list{display:block!important} body.index:not(.blank) #state{margin-bottom:30px}
 #list header{display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; justify-content:space-between}
 #list h1{margin:6px 0}
 #list section{margin-top:30px}
@@ -602,7 +624,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 }
 </style>
 </head>
-<body>
+<body class="blank">
 <div class="wrap">
   <div class="band"><span id="mode"></span><span id="campaign"></span><button id="what" title="Go to the phases"></button><span class="go"><a id="back" href="#" hidden></a></span></div>
   <p id="which" hidden></p>
@@ -610,9 +632,24 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   <p id="about"></p>
   <nav id="toc" aria-label="Contents of this page"></nav>
   <div id="top"></div>
-  <h2 id="say" aria-live="polite">Connecting</h2>
-  <p class="sub" id="sub"></p>
-  <button id="again" hidden>Try again</button>
+  <div id="state">
+    <svg id="wire" viewBox="0 0 440 96" aria-hidden="true">
+      <g class="here"><rect x="2" y="19" width="84" height="58" rx="7"/><path d="M2 33h84M11 26h.01M18 26h.01M14 46h34M14 55h52M14 64h24"/></g>
+      <g class="data"><rect x="106" y="42" width="12" height="12" rx="2.5" style="--i:9"/><rect x="130" y="42" width="12" height="12" rx="2.5" style="--i:8"/><rect x="154" y="42" width="12" height="12" rx="2.5" style="--i:7"/><rect x="178" y="42" width="12" height="12" rx="2.5" style="--i:6"/><rect x="202" y="42" width="12" height="12" rx="2.5" style="--i:5"/><rect x="226" y="42" width="12" height="12" rx="2.5" style="--i:4"/><rect x="250" y="42" width="12" height="12" rx="2.5" style="--i:3"/><rect x="274" y="42" width="12" height="12" rx="2.5" style="--i:2"/><rect x="298" y="42" width="12" height="12" rx="2.5" style="--i:1"/><rect x="322" y="42" width="12" height="12" rx="2.5" style="--i:0"/></g>
+      <g class="there"><rect x="354" y="26" width="84" height="44" rx="9"/><path d="M368 48v9M378 48v9M390 53h15"/><circle cx="424" cy="53" r="3"/></g>
+    </svg>
+    <h2 id="say" aria-live="polite">Connecting to the Mac Studio</h2>
+    <p class="sub" id="sub"></p>
+    <p id="retry"><button id="again" hidden>Try again</button><span id="next" hidden></span></p>
+    <div id="elsewhere" hidden>
+      <h3>Other places to look</h3>
+      <ul class="lines">
+        <li id="else-tracker-line"><a id="else-tracker" target="_blank" rel="noopener noreferrer"></a><p id="else-tracker-about"></p></li>
+        <li id="else-reports-line"><a id="else-reports" target="_blank" rel="noopener noreferrer">The reports</a><p>The comparisons of AI models that are done, with charts.</p></li>
+        <li id="else-panel-line"><a id="else-panel" target="_blank" rel="noopener noreferrer">The model panel</a><p>Another service of the same Mac. If it opens, only this page has a problem.</p></li>
+      </ul>
+    </div>
+  </div>
   <p class="note" id="note" hidden></p>
   <div id="data">
     <section id="pause" aria-label="The pause between two tests" hidden></section>
@@ -1966,17 +2003,22 @@ async function startReplay(campaign, step, mine) {
   setPlaying(true);
   draw(true);  // a page with no motion draws only each second
 }
-$('again').onclick = go;
+$('again').onclick = () => { if (clock.replay) return go(); failures ||= 1; connect(wanted); };  // a new try keeps the data of the page
 
 /* The place in the address: nothing, #campaign=ID, #replay=ID/STEP or #campaigns. */
 const SILENCE_MS = 40000;  // the service sends an event at least each 20 s
+const PATIENCE_MS = 15000;  // a connection with no answer after this time failed: a Mac that is off gives no error
+const SLOW_MS = 5000;       // a first connection that takes longer than this shows the other ways
+const WAITS_S = [3, 5, 10, 20, 30], FULL_WAIT_S = 30;  // from a failure to the next try. The last one stays
 let visit = 0, source = null, retry = 0, heard = 0, wanted = null, index = false;  // index: the screen with all the campaigns
+let failures = 0, due = null, waits = [], named = null;  // due: when the next try starts. waits: the timers of the first connection. named: the campaign of the address
 function go() {
-  visit++;
-  source?.close(); clearTimeout(retry); source = null;
+  const starts = !visit++;  // the page just loaded, so it has nothing older to show
+  source?.close(); source = null; calm();
   document.body.classList.remove('ended');
   store.data = null; drawn = {}; thoughts.clear(); talk.reset(); verdict.reset();
   const [, kind, rest] = location.hash.match(/^#(replay|campaign)=(.+)$/) ?? [], [campaign, step] = (rest ?? '').split('/').map(decodeURIComponent);
+  named = kind ? campaign : null;
   clock.replay = kind === 'replay';
   index = location.hash === '#campaigns';
   document.body.classList.toggle('index', index);
@@ -1989,36 +2031,87 @@ function go() {
   }
   leave(); store.campaign = null;
   drawBand(); drawHead();
-  connect(kind ? campaign : null);
+  if (starts) meet();
+  waits = [setTimeout(meet, WORDS_MS), setTimeout(slow, SLOW_MS)];
+  connect(named);
 }
-function lost(title, sub, again = false) { $('again').hidden = !again; document.body.classList.add('lost'); text($('say'), title); drawSub('', sub); document.title = `${title} | Benchmark Campaign`; }
-function found() { $('again').hidden = true; $('data').setAttribute('aria-busy', 'false'); document.body.classList.remove('lost', 'opening', 'fresh'); }
+/* The first connection: the words, and after some seconds the other ways. */
+function meet() {
+  found(); document.body.classList.add('blank');
+  text($('say'), 'Connecting to the Mac Studio'); drawSub('', 'The live data comes in a moment.');
+  document.title = 'Connecting | Benchmark Campaign';
+}
+function slow() { drawSub('', 'This takes longer than usual. The page continues to try.'); $('again').hidden = false; ways(true); }
+function ways(on) {  // the pages that open without this connection
+  const id = index ? null : store.campaign?.id ?? named;
+  $('elsewhere').hidden = !on;
+  $('else-panel-line').hidden = clock.replay || location.protocol === 'https:';  // a visitor comes with https and cannot open the panel of the owner
+  text($('else-tracker'), id ? 'This campaign in the tracker' : 'The campaign tracker');
+  text($('else-tracker-about'), id ? 'Its plan, its state and its results.' : 'All the campaigns, with their state and their results.');
+  $('else-tracker').setAttribute('href', id ? inTracker({id}).href : TRACKER);
+}
+$('else-reports').setAttribute('href', new URL('.', TRACKER).href);
+$('else-panel').setAttribute('href', `http://${location.hostname}:4002/ui/`);
+function calm() { for (const timer of [retry, ...waits]) clearTimeout(timer); failures = 0; due = null; count(); }
+function count() {  // the time to the next try
+  const left = due == null ? 0 : Math.ceil((due - performance.now()) / 1000);
+  document.body.classList.toggle('trying', due != null && left <= 0);
+  $('next').hidden = due == null || $('again').hidden;
+  text($('next'), left > 0 ? `Next try in ${left} s` : 'Trying now');
+}
+function lost(title, sub, again = false, links = true) { ways(links); $('again').hidden = !again; document.body.classList.add('lost'); text($('say'), title); drawSub('', sub); document.title = `${title} | Benchmark Campaign`; }
+function found() { $('again').hidden = $('next').hidden = $('elsewhere').hidden = true; $('data').setAttribute('aria-busy', 'false'); document.body.classList.remove('lost', 'opening', 'fresh', 'blank'); }
 
 /* Live. */
 function connect(campaign) {
   source?.close(); clearTimeout(retry);
   wanted = campaign; heard = performance.now();
+  if (failures) { due = heard; count(); }
   const url = `/api/events${campaign ? `?campaign=${encodeURIComponent(campaign)}` : ''}`, events = source = new EventSource(url);
   const hear = (e, use) => { const data = JSON.parse(e.data); heard = performance.now(); clock.hear(data.now); use(data); };
-  events.addEventListener('snapshot', e => hear(e, data => { clock.offset = -Infinity; clock.hear(data.now); found(); store.put(data); more(); }));
+  events.addEventListener('snapshot', e => hear(e, data => { clock.offset = -Infinity; clock.hear(data.now); calm(); found(); store.put(data); more(); }));
   events.addEventListener('update', e => hear(e, data => { store.apply(data); if (data.campaign || data.campaigns) more(); }));
   events.addEventListener('alive', e => hear(e, () => {}));
   events.onerror = async () => {
     if (source !== events) return;
-    reconnecting();
-    if (events.readyState !== EventSource.CLOSED) return;  // the browser tries again
+    const refused = events.readyState === EventSource.CLOSED;  // the service answered, and the event does not have its status
+    events.close();  // the page does the next try itself, so it can say when
     let status = 0;
-    const stop = new AbortController();
-    try { status = (await fetch(url, {signal: stop.signal})).status; stop.abort(); } catch { /* no answer */ }
-    if (source !== events) return;
-    if (status === 503) lost('Too many pages are open', 'The rig serves 16 pages at a time. Close one, and this page connects in some seconds.');
-    retry = setTimeout(() => connect(campaign), status === 503 ? 30000 : 3000);
+    if (refused) {
+      const stop = new AbortController(), late = setTimeout(() => stop.abort(), 5000);
+      try { status = (await fetch(url, {signal: stop.signal})).status; } catch { /* no answer */ }
+      clearTimeout(late); stop.abort();
+    }
+    if (source === events) fail(status);
   };
 }
-const reconnecting = () => lost('Reconnecting', 'The page has no connection with the rig. It shows the last data that it got.');
+/* What the page says after a failure: the title, the text, and the end of the line that has the problem. */
+function trouble(status) {
+  if (navigator.onLine === false) return ['This device is offline', 'The page connects when the network comes back.', 'here'];
+  if (status === 403) return ['This link does not work any more', 'Ask the person who sent it for a new one.', 'there'];
+  if (status === 503) return ['Too many pages are open', 'The Mac Studio serves only some pages at a time, and all the places are taken. Close a page that you do not use.', 'there'];
+  if (store.data) return ['Reconnecting', 'The page has no connection with the rig. It shows the last data that it got.', 'there'];
+  return ['The Mac Studio does not answer', location.protocol === 'https:' ? 'It is off or it restarts. The page connects when it comes back.'
+    : 'It is off, it restarts, or this device cannot reach it. Away from home, see if Tailscale is on.', 'there'];
+}
+function fail(status = 0) {
+  source?.close(); for (const timer of [retry, ...waits]) clearTimeout(timer);
+  failures++;
+  const [title, sub, cut] = trouble(status), offline = cut === 'here', ends = status === 403;
+  const long = !store.data || failures > 1 || status > 0;  // a short cut does not move the data of the page
+  const wait = 1000 * (status === 503 ? FULL_WAIT_S : WAITS_S[Math.min(failures, WAITS_S.length) - 1]);
+  if (!store.data) document.body.classList.add('blank');
+  document.body.dataset.cut = cut;
+  lost(title, sub, long && !ends, long && !offline);
+  due = ends ? null : performance.now() + wait;
+  if (!ends) retry = setTimeout(() => connect(wanted), wait);
+  count();
+}
 function listen() {  // a connection can die with no error, for example when the rig loses power
-  if (clock.replay || source?.readyState !== EventSource.OPEN || performance.now() - heard < SILENCE_MS) return;
-  reconnecting(); connect(wanted);
+  if (clock.replay || !source) return;
+  const quiet = performance.now() - heard;
+  if (source.readyState === EventSource.CONNECTING && quiet > PATIENCE_MS) fail();
+  else if (source.readyState === EventSource.OPEN && quiet > SILENCE_MS) { fail(); connect(wanted); }
 }
 function more() {  // what a new campaign or a new step changes around the data
   const {campaign, local} = store.data;
@@ -2050,9 +2143,11 @@ async function look() {
   } catch { /* the next look tries again */ }
 }
 addEventListener('hashchange', go);
+addEventListener('online', () => { if (!clock.replay && failures) connect(wanted); });
 addEventListener('resize', () => draw(true));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { listen(); look(); } });
 setInterval(listen, 5000);
+setInterval(count, 500);
 setInterval(look, LOOK_MS);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); draw(true); });
 $('talk-hold').onclick = talk.toggle; $('talk-open').onclick = talk.expand; $('talk-all').onclick = talk.whole;

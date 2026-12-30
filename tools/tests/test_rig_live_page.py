@@ -97,6 +97,74 @@ def test_a_connection_that_dies_in_silence(page):
     assert not found["back"]["lost"] and found["back"]["say"] != "Reconnecting"
 
 
+SITE = "https://snagnever.github.io/macstudio-local-llm/"
+LINKS = [SITE + "campaigns.html", SITE, "http://mac.test:4002/ui/"]
+
+
+def test_the_first_connection_says_what_it_does(page):
+    found = page("the_first_connection")
+    first, early, slow, then = (found[k] for k in ("first", "early", "slow", "then"))
+    assert first["say"] == "Connecting to the Mac Studio" and first["blank"] and not first["lost"]
+    assert early["links"] is None and not early["again"]  # a normal connection shows no way out
+    assert "longer than usual" in slow["sub"] and slow["again"] and slow["links"] == LINKS and not slow["lost"]
+    assert not then["blank"] and not then["again"] and then["links"] is None and not found["errors"]
+
+
+def test_the_first_connection_that_fails_counts_to_the_next_try(page):
+    found = page("the_first_connection_fails")
+    fails, tries = found["first"]
+    assert not found["errors"] and fails["say"] == "The Mac Studio does not answer" and "last data" not in fails["sub"]  # there is no data yet
+    assert fails["blank"] and fails["lost"] and fails["again"] and fails["links"] == LINKS and fails["cut"] == "there" and not fails["trying"]
+    assert found["seen"] == [[f"Next try in {s} s", s] for s in (3, 5, 10, 20, 30, 30, 30)]
+    assert tries["next"] == "Trying now" and tries["trying"] and tries["say"] == fails["say"]  # the words do not go back and forth
+    assert found["count"] == "Next try in 29 s" and found["click"][0] == 1 and found["click"][1]["next"] == "Trying now"
+    assert not found["back"]["blank"] and not found["back"]["lost"] and found["back"]["links"] is None
+    assert found["say"] == "Reconnecting" and "last data" in found["sub"]  # it starts to count again, now with data
+
+
+def test_a_visitor_has_no_link_to_the_panel_of_the_owner(page):
+    found = page("the_first_connection_fails_of_a_visitor")
+    assert found["links"] == LINKS[:2] and "Tailscale" not in found["sub"]
+
+
+def test_a_connection_that_ends_keeps_the_data(page):
+    found = page("a_connection_that_ends")
+    one, two = found["one"], found["two"]
+    assert one["say"] == two["say"] == "Reconnecting" and "last data" in one["sub"] and one["lost"] and not one["blank"]
+    assert not one["again"] and one["links"] is None  # a short cut does not move the page
+    assert two["again"] and two["next"] == "Next try in 5 s" and two["links"][0] == LINKS[0] + "#q=id%3Aalpha"
+    assert found["kept"] and not found["click"]["blank"] and found["click"]["next"] == "Trying now"
+
+
+def test_a_connection_that_the_service_refuses(page):
+    found = page("a_connection_that_the_service_refuses")
+    assert found["503"]["say"] == "Too many pages are open" and found["503"]["next"] == "Next try in 30 s" and found["tries_503"] == 1
+    assert found["403"]["say"] == "This link does not work any more" and not found["403"]["again"] and found["403"]["links"] and found["tries_403"] == 0
+
+
+def test_a_device_with_no_network(page):
+    found = page("a_device_with_no_network")
+    assert found["off"]["say"] == "This device is offline" and found["off"]["links"] is None and found["off"]["cut"] == "here" and found["tries"] == 1
+
+
+def test_the_list_of_campaigns_loses_its_connection(page):
+    found = page("the_list_loses_its_connection")
+    assert found["say"] == "Reconnecting" and not found["blank"] and found["links"] == LINKS  # the whole tracker, not one campaign
+
+
+def test_a_connection_with_no_answer_fails(page):
+    found = page("a_connection_with_no_answer")
+    assert found["say"] == "The Mac Studio does not answer" and found["lost"] and found["again"]
+
+
+def test_another_campaign_that_does_not_come(page):
+    found = page("another_campaign_that_does_not_come")
+    assert not found["quick"]["blank"] and found["wait"]["blank"] and found["wait"]["say"] == "Connecting to the Mac Studio"  # a quick answer shows no other words
+    assert found["fails"]["links"][0] == LINKS[0] + "#q=id%3Abeta"
+    assert found["recording"]["say"] == "This step has no data" and found["recording"]["next"] is None and found["recording"]["links"] == [LINKS[0] + "#q=id%3Abeta", SITE]
+    assert found["tries"] == 0 and not found["errors"]  # the live connection does not come back in a recording
+
+
 TRACKER = "https://snagnever.github.io/macstudio-local-llm/campaigns.html#q=id%3A"
 
 

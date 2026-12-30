@@ -15,11 +15,12 @@ const document = {body: new Node(), documentElement: new Node(), hidden: false, 
   querySelectorAll: () => [10, 30, 120].map(x => Object.assign(new Node(), {dataset: {x: String(x)}}))};
 
 let now = 0, frames = [], timers = [], added = 0;  // added: the places that the page put in the history
-const wall = live.now, listeners = {}, location = {hash: ''}, sources = [], asked = [], errors = [];
+const wall = live.now, listeners = {}, location = {hash: '', protocol: scenario.endsWith('of_a_visitor') ? 'https:' : 'http:', hostname: 'mac.test'}, navigator = {onLine: true}, sources = [], asked = [], errors = [];
 const setTimeout_ = (f, ms) => timers.push({f, at: now + ms}) && timers.at(-1);
 const setInterval_ = (f, ms) => { const again = () => { f(); setTimeout_(again, ms); }; return setTimeout_(again, ms); };
 const clearTimeout_ = timer => { timers = timers.filter(one => one !== timer); };
 class EventSource {
+  static CONNECTING = 0;
   static OPEN = 1;
   static CLOSED = 2;
   constructor(url) { this.url = url; this.readyState = 1; this.on = {}; sources.push(this); }
@@ -33,7 +34,7 @@ const replays = () => asked.filter(a => a.url.startsWith('/api/replay'));
 const history = {replaceState: (_, __, hash) => { location.hash = hash; }, pushState: () => { added++; }};
 const kept = {phases: 'scroll'}, localStorage = {getItem: key => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; }};  // the view with everything about each phase
 const screen = {wide: false, turn: null, still: false};  // a small screen, until a test makes it wide. still: the person asked for less motion
-const env = {window: {}, localStorage, document, location, history, EventSource, fetch, performance: {now: () => now}, setTimeout: setTimeout_, clearTimeout: clearTimeout_,
+const env = {window: {}, localStorage, document, location, navigator, history, EventSource, fetch, performance: {now: () => now}, setTimeout: setTimeout_, clearTimeout: clearTimeout_,
   setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: query => ({get matches() { return query.includes('min-width') ? screen.wide : query.includes('reduced-motion') && screen.still; }, addEventListener: (_, f) => { if (query.includes('min-width')) screen.turn = f; }}),
   getComputedStyle: () => ({getPropertyValue: name => name}), devicePixelRatio: 1, innerWidth: 1000, innerHeight: 800, scrollY: 0, scrollTo() {},
   addEventListener: (kind, f) => { listeners[kind] = f; }};
@@ -62,6 +63,11 @@ async function hide(seconds, meanwhile) {  // a tab in the background: its timer
 const visit = async hash => { location.hash = hash; listeners.hashchange(); await settle(); };
 const shown = more => ({say: $('say').textContent, sub: $('sub').textContent, mode: $('mode').textContent, pulse: $('mode').names.has('live'),
   lost: document.body.names.has('lost'), sources: sources.length, errors, ...more});
+
+/* What the page says about its connection, and what a person can do. */
+const meeting = () => ({say: $('say').textContent, sub: $('sub').textContent, next: $('next').hidden ? null : $('next').textContent, again: !$('again').hidden,
+  blank: document.body.names.has('blank'), lost: document.body.names.has('lost'), trying: document.body.names.has('trying'), cut: document.body.dataset.cut ?? null,
+  links: $('elsewhere').hidden ? null : ['else-tracker', 'else-reports', 'else-panel'].filter(id => !$(`${id}-line`).hidden).map(id => $(id).href)});
 
 /* A quality test with 6 questions and 3 answers. */
 function quality() {
@@ -757,6 +763,58 @@ const SCENARIOS = {
     const silent = shown({}); sources.at(-1).send('snapshot', live); await run(1);
     return {alive, silent, back: shown({})};
   },
+  async the_first_connection() {
+    const first = meeting(); await run(4); const early = meeting(); await run(2);
+    const slow = meeting(); sources[0].send('snapshot', live); await run(1);
+    return shown({first, early, slow, then: meeting()});
+  },
+  async the_first_connection_fails() {
+    await run(1); const seen = [];
+    for (let i = 0; i < 7; i++) {
+      sources.at(-1).onerror(); await settle(); const before = sources.length, fails = meeting(), from = now;
+      while (sources.length === before) await run(.25);
+      seen.push([fails.next, Math.round((now - from) / 1000)]);
+      if (!i) seen.first = [fails, meeting()];
+    }
+    sources.at(-1).onerror(); await run(1); const count = meeting().next, before = sources.length;
+    $('again').onclick(); const click = [sources.length - before, meeting()];
+    sources.at(-1).send('snapshot', live); await run(1); const back = meeting();
+    sources.at(-1).onerror(); await settle();
+    return shown({seen, first: seen.first, count, click, back, after: store.data != null, sub: $('sub').textContent});
+  },
+  async the_first_connection_fails_of_a_visitor() { sources[0].onerror(); await settle(); return shown(meeting()); },
+  async a_connection_that_ends() {
+    sources[0].send('snapshot', live); await run(1); sources[0].onerror(); await settle();
+    const one = meeting(); await run(4); sources.at(-1).onerror(); await settle();
+    const two = meeting(); $('again').onclick(); await settle();
+    return shown({one, two, kept: store.data != null, click: meeting()});
+  },
+  async a_connection_that_the_service_refuses() {
+    const out = {};
+    for (const status of [503, 403]) {
+      const events = sources.at(-1); events.readyState = 2; events.onerror(); await settle();
+      asked.filter(a => a.url.startsWith('/api/events')).at(-1).fail(status); await settle(); await settle();
+      out[status] = meeting(); const before = sources.length; await run(status === 503 ? 31 : 120);
+      out[`tries_${status}`] = sources.length - before;
+    }
+    return shown(out);
+  },
+  async a_device_with_no_network() {
+    navigator.onLine = false; sources[0].onerror(); await settle(); const off = meeting(), before = sources.length;
+    navigator.onLine = true; listeners.online(); await settle();
+    return shown({off, tries: sources.length - before});
+  },
+  async the_list_loses_its_connection() {
+    await visit('#campaigns'); sources.at(-1).send('snapshot', live); await run(1);
+    sources.at(-1).onerror(); await run(4); sources.at(-1).onerror(); await settle(); return shown(meeting());
+  },
+  async a_connection_with_no_answer() { sources[0].readyState = 0; await run(21); return shown(meeting()); },
+  async another_campaign_that_does_not_come() {
+    sources[0].send('snapshot', live); await run(1); await visit('#campaign=beta'); await run(.1, 50);
+    const quick = meeting(); await run(.2, 50); const wait = meeting(); sources.at(-1).onerror(); await settle(); const fails = meeting();
+    await visit('#replay=beta/b1'); await run(.4, 50); replays().at(-1).fail(404); await run(1); const recording = meeting(), before = sources.length; await run(60);
+    return shown({quick, wait, fails, recording, tries: sources.length - before});
+  },
   async the_latest_campaigns() {
     const rows = () => $('latest').children.map(li => [li.children[0].href, ...li.children.map(c => c.textContent)]), other = (id, more) => ({...live.campaigns[0], id, name: null, title: `Title of ${id}`, live: false, running: false, closed: true, ...more});
     sources[0].send('snapshot', live); await run(1);
@@ -1164,9 +1222,9 @@ const SCENARIOS = {
     return shown(out);
   },
   async a_result_after_a_lost_connection() {
-    await answered(); sources[0].onerror(); await run(1);
+    await answered(); sources[0].onerror(); await run(4);  // the page opens a new connection after 3 s
     const test = graded(WRONG, {...ANSWERED, ended: true}); test.step.records.push({...test.step.records[1], question: 4});
-    sources[0].send('snapshot', test);
+    sources.at(-1).send('snapshot', test);
     return shown({words: once((await looks(2, 50)).map(one => one.word)), said: $('verdict-said').textContent});
   },
   async a_result_with_no_live_text() {
