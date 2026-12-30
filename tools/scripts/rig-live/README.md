@@ -208,6 +208,7 @@ The service finds the steps of two models that answered the same questions of th
   "Not enough data" is fewer than 6 questions that only one side gets right, and "Statistical tie" is the rest.
 - With two rounds or more, each round has its own p. The page says "The rounds do not agree" when their words are different.
 - A round that only one model did shows how much a result changes by chance. A step that stopped, or a short trial, is not a round.
+- A step with no model in the run index is not in the result. A step that starts again has no model until its engine is ready.
 - The name of a model and its quantization come from its official slot. A model that is not in a slot has the title of its step, with no quantization.
 - The thinking effort comes from the records, or from the official slot when they do not state it.
 - Speed tests, and two versions of one engine, are not compared by the page. Write a `plain_result` with `tests` for them when the campaign ends.
