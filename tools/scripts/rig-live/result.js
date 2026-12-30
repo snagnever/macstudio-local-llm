@@ -368,7 +368,7 @@ const outcome = (() => {
     const c = store.data.campaign, box = $('result');
     box.hidden = !has(c) || (clock.replay && !!c.closed);
     if (box.hidden) return;
-    const phases = phasesOf(c), done = phases.filter(p => p.steps.every(s => s.ended != null)).length, key = JSON.stringify([c.id, c.closed, c.regraded, c.result, c.comparisons, c.usage, c.technical, done]);
+    const phases = phasesOf(c), done = doneOf(phases), key = JSON.stringify([c.id, c.closed, c.regraded, c.result, c.comparisons, c.usage, c.technical, done]);
     if (kept.key === key) return;
     if (kept.id !== c.id) Object.assign(kept, {id: c.id, test: null, deep: null});
     kept.key = key;

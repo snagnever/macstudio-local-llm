@@ -175,7 +175,7 @@ def test_the_latest_campaigns(page):
     assert found["rows"] == [  # no line for the campaign on the page, nor for one that the rig still runs
         [TRACKER + "a", "Name of a", "8 December 2026", "Is it fast?"], ["#campaign=b", "Name of b", "7 December 2026"],
         *([TRACKER + name, f"Name of {name}", f"{day} December 2026"] for name, day in (("d", 5), ("e", 4), ("f", 3)))]
-    assert found["arrows"] == [["down"]] * 3  # each part that opens with a click has its arrow
+    assert found["arrows"] == [["down"]] * 4  # each part that opens with a click has its arrow
     assert found["brief"] == "The 5 latest"
 
 
@@ -462,6 +462,42 @@ def test_the_pause(page):
 def test_the_pause_after_a_quality_test(page):
     found = page("the_pause_after_a_quality_test")
     assert not found["errors"] and "41 right of 50." in found["words"] and "tokens/s" not in found["words"]
+
+
+def test_a_person_uses_the_mac(page):
+    """The page says it in the band, in the title and in the list of the phases. The test that waits is not a test that failed."""
+    found = page("a_person_uses_the_mac")
+    goes_on = found["goes_on"]
+    assert not found["errors"] and goes_on["say"] == "Paused: a person uses the rig"
+    assert (goes_on["mode"], goes_on["pulse"]) == ("Paused", False)
+    assert "5 min in this state." in goes_on["sub"] and "LiveCodeBench goes on after the pause and keeps its answers." in goes_on["sub"]
+    assert goes_on["signs"] == 1 and goes_on["far"] == ["Pause"] and goes_on["bad"] == 1    # a test of the speed probe
+    assert any("LiveCodeBench: Paused" in title for title in goes_on["titles"]) and any("9 right" in score for score in goes_on["scores"])
+    assert goes_on["heading"].startswith("3 of 5 done") and goes_on["contents"] == "3 of 5 done"
+    assert goes_on["part"] == ["Pauses"]
+    assert "LiveCodeBench runs again after the pause." in found["again"]["sub"]
+    assert "Next: MMLU." in found["starts"]["sub"] and found["starts"]["signs"] == 1
+    assert found["older"]["mode"] == "Paused" and found["older"]["signs"] == 0 and "Next" not in found["older"]["sub"]
+    assert found["one"] == "1 pause, 5 min" and found["recording"] == {"signs": 1, "bad": 1}
+
+
+def test_a_request_for_a_pause(page):
+    found = page("a_request_for_a_pause")
+    words = {"answer": "after this answer", "step": "after this test", "unknown": "after an answer or after this test", "soon": "in some seconds"}
+    assert not found["errors"] and "pause" not in found["without"]
+    for waits, text in words.items():
+        assert f"A person asked for the Mac: the tests pause {text}." in found["subs"][waits]
+
+
+def test_the_history_of_the_pauses(page):
+    found = page("the_history_of_the_pauses")
+    assert not found["errors"] and found["none"] and not found["hidden"]
+    assert found["brief"] == "3 pauses, 65 min" and found["later"] == "3 pauses, 67 min"   # the one with no end does not count
+    now, lost, first = found["rows"]
+    assert now[1:] == ["5 min so far", "It interrupted LiveCodeBench. The person asked 6 min before."]
+    assert lost[1:] == ["No end recorded", "It interrupted a test. The person asked 10 s before."]
+    assert first[1:] == ["60 min", "Before MMLU. The person asked 5 min before."]
+    assert found["last"][1] == "7 min so far"
 
 
 def test_a_pause_with_nothing_before_it(page):

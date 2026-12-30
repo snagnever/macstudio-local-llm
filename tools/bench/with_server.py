@@ -22,7 +22,8 @@ usage: with_server.py --campaign DIR --name NAME --port N --run COMMAND [options
 
 --run and --ready-check get BASE_URL (http://127.0.0.1:N/v1), SERVER_URL, MODEL_ID, NAME, OUT (results/NAME.jsonl), RESULTS
 and LOGS in the environment, and BENCH_STATE and BENCH_STEP for state.py. A command that writes its records to OUT gets the memory peak and
-the swap growth in each one, and the energy of the whole Mac (energy.py) in each one that has wall_start and wall_end.
+the swap growth in each one, and the energy of the whole Mac (energy.py) in each one that has wall_start and wall_end. A record that an
+earlier start of the same NAME made gets the memory of that start, or null when the system killed that start.
 
 Files: results/runs.jsonl    one line per run: commands, commit of the tools, times, memory, exit codes
        logs/NAME-server.log  output of the server
@@ -30,7 +31,8 @@ Files: results/runs.jsonl    one line per run: commands, commit of the tools, ti
        logs/NAME-text.jsonl  the text of the answers, only with --live-text (probe/live_text.py)
        logs/state.json       the run index: the stage of this run and the files above. In a queue this run fills the step of
                              the queue; without a queue it makes a step of its own. A failure of the index changes nothing
-An older OUT of the same name moves to logs/ and is not mixed with the new one.
+An older OUT of the same name moves to logs/ and is not mixed with the new one. The older memory samples move to
+logs/NAME-mem.before-<time>.jsonl.
 
 Exit codes of this script: 64 usage, 65 wrong engine version, 69 another model server runs or this one did not start,
 70 ready check failed, 75 not enough free memory, 130 or 143 stopped by a signal.
@@ -49,6 +51,7 @@ import threading
 import time
 import urllib.request
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
 from typing import Callable, Iterator
 
@@ -166,6 +169,8 @@ class Sampler(threading.Thread):
         self.status_file = logs / f"{args.name}-status.jsonl"
         self.samples: list[dict] = []
         self.done = threading.Event()
+        if self.memory_file.exists() and self.memory_file.stat().st_size:  # an earlier start, for example before a pause
+            self.memory_file.replace(logs / f"{args.name}-mem.before-{time.strftime('%Y%m%dT%H%M%S')}.jsonl")
         self.memory_file.write_text("")
         if args.status_path:
             self.status_file.write_text("")
@@ -305,6 +310,33 @@ def shell(command: str, campaign: Path, env: dict[str, str]) -> int:
             stop_tree(child, 10)
 
 
+def number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def earlier_starts(runs: Path, name: str) -> list[dict]:
+    """The rows of runs.jsonl for the earlier starts of this name. A row that is not complete is left out."""
+    found = []
+    for line in runs.read_text(encoding="utf-8").split("\n") if runs.exists() else []:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and row.get("name") == name and number(row.get("wall_start")) and number(row.get("wall_end")):
+            found.append(row)
+    return found
+
+
+def ended_at(record: dict) -> float | None:
+    """When the record was written, in epoch seconds: its wall_end, or its timestamp (AGENTS.md)."""
+    if number(record.get("wall_end")):
+        return record["wall_end"]
+    try:
+        return datetime.fromisoformat(record["timestamp"]).timestamp()
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def measured(calculate: Callable[[], object], other: object) -> object:
     """What it calculates, or `other` after an error: the energy must not lose a record or change the exit code."""
     try:
@@ -314,9 +346,12 @@ def measured(calculate: Callable[[], object], other: object) -> object:
         return other
 
 
-def attach(out: Path, memory: dict, rows: list | None = None) -> None:
+def attach(out: Path, memory: dict, rows: list | None = None, earlier: list[dict] = (), since: float = 0) -> None:
     """Put the memory of the run in each record of OUT, and its energy from the rows of the sensors (energy.read_rows) in each one that has
-    its times. A line that is not a JSON object stays as it is."""
+    its times. A command that goes on after an interruption also writes the records of the `earlier` starts: each one gets the memory of the
+    start that made it. A record from before `since`, the start of this run, that no earlier start has gets null: the system killed its
+    start, and nobody wrote its memory. A line that is not a JSON object stays as it is."""
+    unknown = dict.fromkeys(memory)
     if not out.exists():
         return
     lines, records = [], []
@@ -334,7 +369,10 @@ def attach(out: Path, memory: dict, rows: list | None = None) -> None:
         if record is not None:
             timed = "wall_start" in record and "wall_end" in record
             more = {"energy_wh": None if used[i] is None else round(used[i], 5)} if timed else {}
-            lines[i] = json.dumps({**record, **memory, **more}, ensure_ascii=False)
+            t = ended_at(record)
+            other = memory if t is None or t >= since else unknown
+            start = next((r for r in earlier if t is not None and r["wall_start"] <= t <= r["wall_end"]), other)
+            lines[i] = json.dumps({**record, **{key: start[key] for key in memory if key in start}, **more}, ensure_ascii=False)
     part = out.with_suffix(".part")
     part.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
     part.replace(out)
@@ -443,7 +481,7 @@ def measure(args: argparse.Namespace, index: State, step: str) -> int:
             if server:
                 stop_tree(server, args.stop_timeout)
         rows = measured(lambda: energy.read_rows(args.campaign / files.get("sensors", state.SENSORS)), [])
-        attach(out, memory, rows)
+        attach(out, memory, rows, earlier_starts(results / "runs.jsonl", args.name), record["wall_start"])
         end = time.time()
         used = measured(lambda: energy.energy(rows, record["wall_start"], end), None)
         record.update(memory, wall_end=end, exit_code=code, energy_wh=None if used is None else round(used, 5),

@@ -122,6 +122,16 @@ def test_an_interrupted_run_goes_on(bench):
     assert rows[1]["wall_end"] < rows[2]["wall_start"]
 
 
+def test_the_run_index_says_that_an_interruption_keeps_the_scenarios(bench, tmp_path, monkeypatch):
+    """rig pause then waits for one scenario and not for the whole run."""
+    index = tmp_path / "campaign/logs/state.json"
+    monkeypatch.setenv("BENCH_STATE", str(index))
+    monkeypatch.setenv("BENCH_STEP", "p-a")
+    bench.run()
+    (step,) = json.loads(index.read_text())["steps"]
+    assert step["parts"]["scenarios"] == {"plan": [], "done": 4, "current": None, "total": 4, "resumes": True}
+
+
 def test_a_finished_run_is_not_repeated(bench):
     bench.run()
     bench.out.unlink()
