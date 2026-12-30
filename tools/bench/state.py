@@ -286,6 +286,28 @@ class State:
         activity = {**activity_of(kind, until), **more}
         self.apply(lambda document: document.update(activity=activity) if self.mine(document) else None)
 
+    def begin_pause(self, requested: Optional[float], following: Optional[str], interrupted: bool) -> None:
+        """A person uses the rig from now on. `requested`: when they asked. `following`: the step after the pause, and `interrupted`
+        says that the pause ended an earlier try of it. The list `pauses` stays for the next queues and in the recording."""
+        activity = activity_of("paused")
+        pause = {"requested": requested, "started": activity["since"], "ended": None, "next": following, "interrupted": interrupted}
+
+        def change(document: dict) -> None:
+            if self.mine(document):
+                document.update(activity=activity, pauses=[*document.get("pauses", []), pause])
+
+        self.apply(change)
+
+    def end_pause(self) -> None:
+        """A pause whose queue died before this call has no end: nothing says when the person finished."""
+        now = time.time()
+
+        def change(document: dict) -> None:
+            if self.mine(document) and document.get("pauses") and document["pauses"][-1]["ended"] is None:
+                document["pauses"][-1]["ended"] = now
+
+        self.apply(change)
+
     def begin_step(self, step_id: str, phase: Optional[str] = None, title: Optional[str] = None,
                    files: Optional[dict] = None) -> None:
         """Start a step with nothing of an earlier try."""

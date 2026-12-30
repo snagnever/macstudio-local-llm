@@ -95,12 +95,25 @@ def pause_wanted(logs: Path) -> Optional[str]:
         return None
 
 
-def wait_for_resume(logs: Path, index: State) -> None:
+def asked_at(logs: Path) -> Optional[float]:
+    """When the person asked for the pause. `rig pause --now` can change the word later, and the birth time of the file stays."""
+    try:
+        info = (logs / "PAUSE").stat()
+        return getattr(info, "st_birthtime", info.st_mtime)  # Linux has no birth time
+    except OSError:
+        return None
+
+
+def wait_for_resume(logs: Path, index: State, name: str, interrupted: bool) -> None:
+    """Wait before the step `name`. `interrupted`: the pause ended an earlier try of it."""
     log("paused: a person uses the rig. rig resume continues this queue")
-    index.activity("paused")
-    while pause_wanted(logs) and not (logs / "STOP").exists():
-        time.sleep(POLL_S)
-        index.flush()  # rig pause waits for this activity, so a write that failed must not wait for the next step
+    index.begin_pause(asked_at(logs), name, interrupted)
+    try:
+        while pause_wanted(logs) and not (logs / "STOP").exists():
+            time.sleep(POLL_S)
+            index.flush()  # rig pause waits for this activity, so a write that failed must not wait for the next step
+    finally:  # a signal too
+        index.end_pause()
     # The swap that the person used is not the swap of the campaign: the guard measures it again from here.
     (logs / "guard-swap-start").unlink(missing_ok=True)
     log("the pause ended")
@@ -175,6 +188,7 @@ def run_line(command: str, campaign: Path, logs: Path, output: Path, env: dict[s
 def run_lines(args: argparse.Namespace, queue: Queue, logs: Path, index: State) -> Optional[str]:
     """Why the queue stopped, or None when every line has its exit code."""
     last_phase, ran, since = None, False, None  # since: the start of the wait between two steps
+    interrupted = False  # a pause ended the last step
     todo = list(queue.lines)
     while todo:
         phase, name, command = todo[0]
@@ -189,7 +203,7 @@ def run_lines(args: argparse.Namespace, queue: Queue, logs: Path, index: State) 
             rig_state.rest(args.gap_s, lambda: pause_wanted(logs))
         ran = False
         if pause_wanted(logs):
-            wait_for_resume(logs, index)
+            wait_for_resume(logs, index, name, interrupted)
             last_phase, since = None, None  # the person used the GPU, so it cools down as before a phase
         if (logs / "STOP").exists():
             log("STOP file found")
@@ -210,7 +224,8 @@ def run_lines(args: argparse.Namespace, queue: Queue, logs: Path, index: State) 
                 mark.write_text(f"{code}\n")
         finally:
             index.end_step(name, code)
-        if code is None:
+        interrupted = code is None
+        if interrupted:
             log(f"a pause interrupted {name} after {time.monotonic() - start:.0f}s. It runs again after the pause")
             continue
         log(f"end {name} exit={code} time={time.monotonic() - start:.0f}s")

@@ -254,3 +254,24 @@ def test_where_a_pause_starts(word, change, point):
     parts = change.get("parts", {"a": {"done": 1, "resumes": True}})
     document = {"runner": change.get("runner", {"pauses_at_part": True}), "current": change.get("current", "s"), "steps": [{"id": "s", "parts": parts}]}
     assert state.pause_point(document, word) == point
+
+
+def test_a_pause_that_its_queue_did_not_end_stays_open(tmp_path, monkeypatch):
+    """For example after a power cut: nothing says when the person finished."""
+    monkeypatch.setenv("BENCH_REGISTRY", str(tmp_path / "registry"))
+    index = state.State(tmp_path / "alpha")
+    index.start_runner("queue", "q.txt")
+    index.begin_pause(10.0, "a", True)
+    index.start_runner("queue", "q.txt")
+    index.begin_pause(20.0, "a", False)
+    index.end_pause()
+    first, second = json.loads(index.path.read_text())["pauses"]
+    assert (first["requested"], first["ended"]) == (10.0, None) and second["ended"] >= second["started"] > 20.0
+
+
+def test_the_end_of_a_pause_without_a_start_changes_nothing(tmp_path, monkeypatch):
+    monkeypatch.setenv("BENCH_REGISTRY", str(tmp_path / "registry"))
+    index = state.State(tmp_path / "alpha")
+    index.start_runner("queue", "q.txt")
+    index.end_pause()
+    assert "pauses" not in json.loads(index.path.read_text())

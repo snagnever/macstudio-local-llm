@@ -357,6 +357,10 @@ def finish(process):
     return out
 
 
+def pauses(queue):
+    return queue.index()["pauses"]
+
+
 def test_a_pause_waits_for_the_end_of_the_line(rig, queue):
     line = f'touch "{rig.tmp}/started"; while [ ! -e "{rig.tmp}/go" ]; do sleep 0.1; done; echo x >> count'
     process = rig.popen(*queue.args([f"p1 a {line}", "p1 b true"], "--at-end", "touch ended"))
@@ -367,8 +371,12 @@ def test_a_pause_waits_for_the_end_of_the_line(rig, queue):
     (rig.tmp / "go").touch()
     wait_for(lambda: paused(queue))
     assert queue.done() == {"p1-a": "0"} and not (rig.campaign / "ended").exists()
+    (one,) = pauses(queue)
+    assert one["ended"] is None and 1 < one["started"] - one["requested"] < 60 and (one["next"], one["interrupted"]) == ("p1-b", False)
     (queue.logs / "PAUSE").unlink()
     finish(process)
+    (after,) = pauses(queue)
+    assert after == {**one, "ended": after["ended"]} and one["started"] < after["ended"] <= time.time()
     assert queue.done() == {"p1-a": "0", "p1-b": "0"} and (rig.campaign / "count").read_text() == "x\n"
 
 
@@ -382,6 +390,7 @@ def test_a_pause_now_interrupts_the_line_and_it_runs_again(rig, queue, port):
     assert queue.done() == {} and (step["status"], step["exit_code"]) == ("interrupted", None)
     with pytest.raises(OSError):
         socket.create_connection(("127.0.0.1", port), 1)    # the model server is gone, so the memory is free
+    assert [(p["next"], p["interrupted"]) for p in pauses(queue)] == [("p1-a", True)]
     (rig.tmp / "go").touch()
     (queue.logs / "PAUSE").unlink()
     finish(process)
@@ -396,7 +405,9 @@ def test_a_pause_does_not_wait_for_the_gap_or_the_cooldown(rig, queue):
         wait_for(lambda: paused(queue), 10)
         process.terminate()
         process.communicate(timeout=30)
+        assert pauses(queue)[-1]["ended"]   # also when a signal ends the queue
         (queue.logs / "PAUSE").unlink()
+    assert [p["next"] for p in pauses(queue)] == ["p1-b", "p2-c"]     # the next queue keeps the pauses of the one before it
 
 
 def test_the_rig_can_change_during_a_pause(rig, queue):
@@ -431,7 +442,7 @@ def test_a_stop_file_ends_a_pause(rig, queue):
     (queue.logs / "STOP").touch()
     out, _ = process.communicate(timeout=30)
     assert out.splitlines()[-1] == "QUEUE: stopped" and queue.done() == {}
-    assert queue.index()["activity"]["reason"] == "stop_file"
+    assert queue.index()["activity"]["reason"] == "stop_file" and pauses(queue)[0]["ended"]
 
 
 ANSWERS = """
