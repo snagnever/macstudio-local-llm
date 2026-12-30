@@ -46,10 +46,13 @@ the sampling that the maker recommends: without the flags, `bench2.py` uses temp
 to `benchmarks/runs/` here, where git ignores new files. `tool_call_bench.py` skips the cases that the same model, by its API name,
 finished in that folder, also at another effort: give each arm its own `--out-dir` or `--run-prefix`, or use `--force`.
 
-**The check of an answer.** Each record of `bench2.py` has `grade_detail`, with or without `LIVE_TEXT`: `done` and `of` are the tests that ran and
-their number, and `reason` says why the answer is wrong ([format](../scripts/rig-live/README.md#format-of-the-data)). It is null for a request that failed, and
-for an answer with no text at the token limit. `bench2.py` reads the state of the system after a question at the same time as it grades the answer, so
-`gpu_temp_after_c` and `swap_after_mb` can include the load of the graded program, which older records do not have.
+**The check of an answer.** Each record of `bench2.py` has `grade_detail`, with or without `LIVE_TEXT`. `of` is the number of tests
+of the question that the grader is set to run, and `done` is how many ran: the grader stops at the first failure. Both are null when the grade does not
+come from tests with a number, as in every test other than LiveCodeBench. `reason` says why the answer is wrong ([format](../scripts/rig-live/README.md#format-of-the-data)).
+`grade_detail` is null for a request that failed, and for an answer with no text at the token limit.
+
+`bench2.py` reads the state of the system after a question at the same time as it grades the answer, so `gpu_temp_after_c` and `swap_after_mb` can include
+the load of the graded program. Older records do not include that load.
 
 **Resume.** `bench2.py --resume` goes on with the newest run of the same test and model in `--out-dir`. It asks again only the
 questions with no answer, the ones that failed because the server ended included; a timeout is an answer. It ends with exit 64

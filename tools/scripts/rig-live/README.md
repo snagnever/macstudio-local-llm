@@ -142,9 +142,10 @@ opened there shows a warning and does not animate, but the browser still draws i
   its result, tokens and time. For a coding problem the list has the name and the level of the problem. Open a question to read it,
   the answer and the grade. The test does not save the thinking.
 - **Live text:** when the campaign asks for it (`with_server.py --live-text`), the page shows the question of now, the thinking and
-  the answer while the model writes them, about 2 s late. One line has four stages: Read, Thinking and Answer with their tokens, and Check with the
-  tests that ran, such as "12 of 44". Each stage has the mark that it draws, so this line is the legend too. A ring beats around the
-  mark of the stage of now, and a pale mark is a stage that did not start. An engine with no progress for each request gives characters in place of tokens. At first, only the last lines of the text show: three on a low screen, and more on a high one.
+  the answer while the model writes them, about 2 s late. One line has four stages: Read, Thinking and Answer with their tokens, and Check. In
+  LiveCodeBench, Check has the tests that ran, such as "12 of 44". In the other tests it has no count. Each stage has the mark that it draws, so this
+  line is the legend too. A ring beats around the mark of the stage of now, and a pale mark is a stage that did not start. An engine with no progress for
+  each request gives characters in place of tokens. At first, only the last lines of the text show: three on a low screen, and more on a high one.
   - A click on the line of the question expands it: the question is beside the text, and "Show all of the question" opens a long one.
   - "Pause to read" stops the text and the drawing, and opens all of the text. It works with the text expanded or not. "Follow again" goes back
     to now. The button shows with the pointer or the keyboard focus, and always on a touch screen.
@@ -153,12 +154,17 @@ opened there shows a warning and does not animate, but the browser still draws i
   - A page that opens in the middle of a question gets the last 20,000 characters. A recording has no live text.
 - **The check of the answer:** a program grades each answer, and a column shows the result: "Right" in green or "Wrong" in red, and the reason in one
   sentence. The column is at the right of the live text on a screen of 900 px or more, and below it on a smaller one.
-  - During the check, the column says "Test 12 of 44". The result comes after the last test and stays until the next check. The title of
-    the test says it too, until the next question starts.
-  - A wrong answer has its details: the input, the expected output, and what the program gave or its error. The column shows three lines of each one. A
-    click on the name of the question opens it in the list, with more lines.
-  - The map has a square for each question: red is wrong, gray is right or not graded, an outline has no answer, black is the question of now, and a
-    pale one did not start. The pointer shows the name, and a click opens the question. A test with more than 200 questions has no map.
+  - During the check, the column says "Checking". In LiveCodeBench it also says "Test 12 of 44". In the other tests the grader does not count tests, and the
+    column says "The result comes when the check ends." The result stays until the next check.
+  - With the live text, the title at the top of the page says "Checking the answer to question 97", and then if it is right or wrong. It says no other
+    result, and it changes when the next question starts.
+  - A wrong answer can have details below the sentence: the input, the expected output, and what the program gave or its error. A program that took too long
+    has no output and no error. A HumanEval program has only its error. A wrong value, in MATH or DROP, has the expected answer and the given one. A
+    wrong option, a missing answer and an answer at the token limit have only the sentence.
+  - The column shows at most three lines of each detail. A click on the name of the question opens it in the list, with more lines.
+  - The map has a square for each question: red is wrong, gray is right or not graded, an outline has no answer, black (almost white in the dark
+    theme) is the question of now, and a pale one did not start. The pointer shows the name, and a click opens the question. A test
+    with more than 200 questions has no map.
   - The small arrow folds the column to the sign of the last result and the map. On a small screen, it folds to one line with no
     map. The browser keeps the choice.
   - The counts, the map and the list wait until the tests came in on the page. They need the record of the question, so the column can show the result
@@ -169,7 +175,7 @@ opened there shows a warning and does not animate, but the browser still draws i
 
   | Data of the test | What the page shows |
   |---|---|
-  | The live text and its check | the tests while they run, then the result with its reason |
+  | The live text and its check | the check while it runs, then the result with its reason |
   | No live text | the result with its reason, when the record of the question comes. The stages do not show |
   | The live text of an older `bench2.py`, with no check | "Checking" with no number, then the result when the record comes |
   | An older record, with no `grade_detail` | right or wrong, with the reason that the record has. It can have the number of the test, but not the input and the outputs |

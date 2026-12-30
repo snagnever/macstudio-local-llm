@@ -120,7 +120,7 @@ same as without it, and the record has `live_text: true`. A file that cannot be 
 python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$NAME" --port 8591 --live-text --run "$RUN" -- "${SERVER[@]}"
 ```
 
-The file also has the check of each answer: the tests while they run, the result and the reason of a wrong one. The live page
+The file also has the check of each answer: how many tests ran, when the grader counts them, the result and the reason of a wrong one. The live page
 [shows it](../scripts/rig-live/README.md#what-it-shows), and you turn on nothing else. Without `--live-text`, the result and its reason come with the record,
 because `bench2.py` always writes [`grade_detail`](../local-llm-bench-m4-32gb/README.md#run-a-test-against-the-rig).
 
