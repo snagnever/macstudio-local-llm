@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><!-- page-head:start (tools/reports/page.py) -->
+<meta name="description" content="Flash-Next base builds five landing pages with each skill. The run with no skill used a hosted model, so it is not a clean baseline.">
 <meta property="og:title" content="Layout Skill Bench: three design skills and a baseline">
 <meta property="og:description" content="Flash-Next base builds five landing pages with each skill. The run with no skill used a hosted model, so it is not a clean baseline.">
 <meta property="og:type" content="article">
@@ -20,8 +21,7 @@
 <!-- page-head:end -->
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Layout Skill Bench — three skills and a baseline, one brief</title>
-<meta name="description" content="One local model built the same five-page landing-page design three times, on one byte-identical brief, each run loading a different design skill, with a fourth no-skill baseline on a hosted model. Figures come from bench/layout-skill-bench/results/arms.json; a null renders as a gap, never zero.">
+<title>Layout Skill Bench: three design skills and a baseline</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 <script src="charts-common.js"></script>
@@ -193,7 +193,7 @@
 
 <header>
   <div class="top">
-    <h1>Layout Skill Bench &mdash; three skills and a baseline, one brief</h1>
+    <h1>Layout Skill Bench: three design skills and a baseline</h1>
     <label class="toggle"><input type="checkbox" id="toggleLabels" checked /> Show data labels</label>
   </div>
   <p class="sub">One local model &mdash; <strong>Qwen3.8 Flash Next (base model, MLX)</strong> &mdash; built the same deliverable <strong>three times</strong>, once per design skill: five landing-page iterations for a note-taking &ldquo;second brain&rdquo; app, with an easy switcher between them. Every run received the <strong>same byte-identical verbatim brief</strong> and ran on the same model in the same harness (<code>opencode</code>). The one thing that changed between runs was the <strong>design skill loaded</strong>. Every figure on this page comes from <code>bench/layout-skill-bench/results/arms.json</code>, the single source; a value that was not collected would render as a gap (&mdash;), never zero. This is a controlled comparison of <strong>three different skills</strong>, not one skill against a baseline and not one configuration run twice.</p>

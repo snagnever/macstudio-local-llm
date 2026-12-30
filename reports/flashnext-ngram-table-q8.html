@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><!-- page-head:start (tools/reports/page.py) -->
+<meta name="description" content="What was known before the test on this machine. The test ran later: Q8_0 passed every rule and is in the driver (Swift 1.5), with no proven gain in quality.">
+<meta property="og:title" content="The precision of the n-gram table of Flash-Next: the proposal">
+<meta property="og:description" content="What was known before the test on this machine. The test ran later: Q8_0 passed every rule and is in the driver (Swift 1.5), with no proven gain in quality.">
 <meta property="og:image" content="https://snagnever.github.io/macstudio-local-llm/assets/cards/flashnext-ngram-table-q8.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -15,12 +18,9 @@
 @media(max-width:700px){.pg-top .pg-all{display:none}}</style>
 <!-- page-head:end -->
 
-<title>Flash-Next n-gram table in Q8_0</title>
+<title>The precision of the n-gram table of Flash-Next: the proposal</title>
 <meta name="claude:search" content="A technical brief on the precision of the n-gram (PLE) table of Qwen3.8 Flash-Next on a Mac Studio rig: what the daily-driver pack uses, what third parties measured with IQ4_NL against Q8_0, what the community says, and a proposed A/B campaign on the Splash runtime. Dark plum page with dumbbell charts of KLD and top-1, a table of decision rules and the boot queue of the campaign.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="The Flash-Next daily driver keeps its n-gram table in IQ4_NL. A Q8_0 table cuts KLD by about a third at the same speed and costs 26 GB of SSD, not RAM. An A/B campaign is ready and has not run.">
-<meta property="og:title" content="Flash-Next: a Q8_0 n-gram table for the local rig">
-<meta property="og:description" content="The Flash-Next daily driver keeps its n-gram table in IQ4_NL. A Q8_0 table cuts KLD by about a third at the same speed and costs 26 GB of SSD, not RAM. An A/B campaign is ready and has not run.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/flashnext-ngram-table-q8.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -113,7 +113,7 @@ footer a{color:var(--mute)}
 
 <section class="band" id="finding"><div class="wrap first">
   <div>
-    <h1>A Q8_0 n-gram table should improve Flash-Next without costing RAM. The rig has not tested it yet.</h1>
+    <h1>The precision of the n-gram table of Flash-Next: the proposal</h1>
     <p class="lead">The daily driver keeps its n-gram table in <code>IQ4_NL</code>, at 4.5 bits per weight. In third-party tests, a <code>Q8_0</code> table cuts KLD by about a third and gains ~1.2 points of top-1 at the same speed. The table stays on the SSD, so the change costs disk space. An A/B campaign is ready and has not run.</p><!-- effort:start (tools/reports/stack.py) -->
 <p class="model-effort"><b>Thinking effort:</b> it does not apply to the KLD and token-match numbers, which measure next-token probabilities. The planned rig arms run at <code>xhigh</code>. <a href="#model-stack">Full stack</a></p>
 <!-- effort:end -->
