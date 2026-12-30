@@ -103,7 +103,8 @@ uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
 - **Give each phase of the queue a title** (`#: <phase> | <title>`), and keep the output paths of `with_server.py`. The run index,
   `logs/state.json`, then shows what the campaign does and where its data is, with no code of the campaign.
 - **The queue records the sensors of the Mac** (`macmon`, every 5 s) also during the tests, for the live page. Their cost in a test of speed is not
-  measured: `run_queue.py --no-sensors` turns them off ([limits](tools/bench/README.md#a-pause-between-two-tests)).
+  measured: `run_queue.py --no-sensors` turns them off ([limits](tools/bench/README.md#a-pause-between-two-tests)). They also give the
+  energy of each answer, `energy_wh` ([how](tools/bench/README.md#the-energy-of-each-answer)), so a quality test needs them.
 - **Give a quality test `bench2.py --resume` and a folder with a fixed name.** A person can then take the rig with
   `rig pause --now`, and the test loses one question ([example](tools/bench/README.md#a-quality-test-that-can-be-interrupted)).
 - **A quality test can show its text live, with `with_server.py --live-text`.** The live page then has the question, the thinking and the
