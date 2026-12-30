@@ -509,7 +509,7 @@ drivers:
         - {measure: "Tool-call probe of this repository, 20 sessions", of: 20, original: 20, concise: 20, uncensored: 20, sources: [bench/nemochonk-omlx-2026-12/results/summary.md, bench/nemochonk-variants-2026-12/results/summary.md]}
       links:
         - {label: "Model card: NemoChonk-Nano", href: docs/models/nemochonk-nano-95b-a7b.md}
-        - {label: "Report: NemoChonk-Nano against the drivers", href: reports/nemochonk-vs-drivers-2026-12.html}
+        - {label: "Report: Qwen4-35B-A3B next to Flash-Next Swift 1.5 and NemoChonk-Nano", href: reports/nemochonk-vs-drivers-2026-12.html}
         - {label: "Campaign: NemoChonk-Nano on oMLX", href: bench/nemochonk-omlx-2026-12/results/summary.md}
         - {label: "Campaign: NemoChonk variants with less thinking or without refusals", href: bench/nemochonk-variants-2026-12/results/summary.md}
 
@@ -898,24 +898,30 @@ pages:
     rows:
       - {model: "NemoChonk-Nano (`nch`): questions, tool calls and Claude Code", weights: nemo, engine: oMLX 0.8.8, effort: "`high`"}
       - {model: "NemoChonk-Nano (`ncx`): speed, long text, and the questions again", weights: nemo, engine: oMLX 0.8.8, effort: "`max`"}
+      - {model: "NemoChonk-Nano (`omlx`): the rounds of guesses", weights: nemo, engine: oMLX 0.8.9, effort: "`high`"}
       - {model: "Flash-Next Swift 1.5 (`t8k`): questions, speed, tool calls and long text", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
       - {model: "Flash-Next Swift 1.5 (`rc1`): Claude Code", weights: swift, engine: Splash 1.7.7 and 1.7.8, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5 (`w1z`): the earlier test of two engines", weights: swift-mlx, engine: mlx-serve 26.10.3, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5 (`k2a`): the earlier test of two engines", weights: swift, engine: Splash 1.4.0, effort: "`xhigh`"}
       - {model: "Qwen4-35B-A3B base (`q8h`): the 264 questions, for reference", weights: q4-q8, engine: Splash 1.7.8 (run 1) and 1.8.2 (run 2), effort: "`high`"}
   nemochonk-vs-drivers-2026-12.html:
-    effort: "the efforts differ, so each table and chart names them. Quality and thinking: NemoChonk `high`, Flash-Next Swift 1.5 `xhigh`, Qwen4 `high`. Speed: NemoChonk `max`, Flash-Next Swift 1.5 `xhigh`, Qwen4 `high` in Q8 and Q6 and `xhigh` in Q4."
-    sampling: "NemoChonk: temperature 1.0, top_p 1.0, min_p 0.005. Flash-Next and Qwen4: temperature 1.0, top_p 0.95, top_k 20."
-    tools: "Terminal-Bench 2.1 with terminus-2; harbor 0.8.0 for Qwen4."
-    note: "The oMLX environment has mlx 0.32.5, mlx-lm 0.32.3.dev8 and mlx-vlm 0.8.1."
+    effort_line: false  # the labels of the charts and the tables name the effort
+    sampling: "NemoChonk-Nano: temperature 1.0, top_p 1.0, min_p 0.005. Flash-Next Swift 1.5 and Qwen4-35B-A3B: temperature 1.0, top_p 0.95, top_k 20."
+    tools: "Terminal-Bench 2.1 with terminus-2; harbor 0.8.0 for Qwen4-35B-A3B. The 100 hard problems: the list `lcb-hard-100`, from LiveCodeBench v6."
+    note: "The probes send `xhigh`, and oMLX 0.8.7 and later map it to `max` for NemoChonk-Nano. The oMLX environment has mlx 0.32.5, mlx-lm 0.32.3.dev8 and mlx-vlm 0.8.1."
     rows:
-      - {model: "NemoChonk-Nano, quality", weights: nemo, engine: oMLX 0.8.8, effort: "`high`"}
-      - {model: "NemoChonk-Nano, speed and long context", weights: nemo, engine: oMLX 0.8.8, effort: "`max`"}
-      - {model: "Flash-Next Swift 1.5, daily driver (slot 1/c)", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
-      - {model: "Flash-Next Swift 1.5, Terminal-Bench", weights: swift, engine: Splash 1.4.0, effort: "`xhigh`"}
-      - {model: "Qwen4 base (slot 0/o), quality and memory", weights: q4-q8, engine: Splash 1.8.2, effort: "`high`"}
-      - {model: "Qwen4 Kvark (slot 1/c), quality and memory", weights: q4-kvark, lora: Kvark LoRA merged into the weights, engine: Splash 1.8.2, effort: "`high`"}
-      - {model: "Qwen4 base Q8, speed at 32K and 128K", weights: q4-q8, engine: Splash 1.7.8, effort: "`high`"}
-      - {model: "Qwen4 base Q6, speed at 32K and 128K", weights: q4-q6, engine: Splash 1.7.8, effort: "`high`"}
-      - {model: "Qwen4 base Q4, speed at 32K to 256K and long context", weights: q4-q4, engine: Splash 1.7.7, effort: "`xhigh`"}
+      - {model: "Qwen4-35B-A3B Q8: the 100 hard LiveCodeBench problems", weights: q4-q8, engine: Splash 1.9.2, effort: "`high`"}
+      - {model: "Qwen4-35B-A3B Q8: Terminal-Bench, the 264 questions (run 1), tool calls and memory", weights: q4-q8, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: "Qwen4-35B-A3B Q8: speed, Portuguese and the 264 questions (run 2)", weights: q4-q8, engine: Splash 1.7.8, effort: "`high`"}
+      - {model: "Qwen4-35B-A3B Q6: speed and Terminal-Bench", weights: q4-q6, engine: Splash 1.7.8, effort: "`high`"}
+      - {model: "Qwen4-35B-A3B Q4: speed", weights: q4-q4, engine: Splash 1.7.7, effort: "`xhigh`"}
+      - {model: "Kvark-Sparkle-2.1: Terminal-Bench and the 264 questions", weights: q4-kvark, lora: Kvark LoRA merged into the weights, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: "Flash-Next Swift 1.5: the 100 hard LiveCodeBench problems", weights: swift-q8t, engine: Splash 1.9.2, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5: the 264 questions, speed, tool calls and memory", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5: Portuguese", weights: swift, engine: Splash 1.7.8, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5: Terminal-Bench", weights: swift, engine: Splash 1.4.0, effort: "`xhigh`"}
+      - {model: "NemoChonk-Nano: the 264 questions, tool calls and Portuguese", weights: nemo, engine: oMLX 0.8.8, effort: "`high`"}
+      - {model: "NemoChonk-Nano: speed", weights: nemo, engine: oMLX 0.8.8, effort: "`max`"}
 
 # Generated pages that git does not track, with no model comparison. A checkout has them only after their build.
 not_tracked:

@@ -21,7 +21,7 @@ The rules for noise, model names, effort, full stack and sizes are in [CLAUDE.md
 |---|---|---|
 | Examples | One test, one comparison, one engine version | Rig cards, official drivers, atlas, tracker |
 | The reader | Reads from the top | Looks for one value |
-| Voice | First person | Neutral and short |
+| Voice | The models and the engines are the subject. First person only for a decision, a doubt or a mistake of the owner | Neutral and short, no first person |
 | Order | The parts below | By lookup: what it is, how to use it, the numbers |
 | Both | Explain each term at its first use, and show no internal name | |
 
@@ -49,6 +49,8 @@ The space of a result follows how interesting it is, not how long it took to mea
 - When nothing is interesting, say so in the first sentence: "Nothing broke, and it's 4% faster". Do not look for drama.
 - Show a surprise with the contrast: what one would expect, then what happened. "It surprised me" needs his words as the source.
 - A paragraph that only repeats a row of the table goes away.
+- **A paragraph has at most 3 or 4 lines** in a window of 1280 px, which is about 50 words. Split a longer one at the change of idea, or shorten it. In a
+  list item, the second paragraph is `<p style="margin:8px 0 0">`. This holds for the lead, the list items, the captions and the footer too. "Full stack" is exempt, because `stack.py` writes it.
 
 ## The parts of a story
 
@@ -56,8 +58,8 @@ Only the headline, the lead, the baseline table, the limits and the footer are i
 
 | Part | Content |
 |---|---|
-| Headline | The most interesting finding, in words that a stranger understands. No slot, rule, arm or quant code |
-| Lead | What I wanted to know, the most interesting result, and the decision. It names the models, their quantization and the engines. At most 2 short paragraphs and 5 numbers (the ones in a name or a version do not count). The memory of each side is one of them when the sides differ. When a limit changed after the result, the lead says it |
+| Headline | The most interesting finding, in words that a stranger understands. No slot, rule, arm or quant code, and no first person, also in the title and the summary |
+| Lead | The question of the test, the most interesting result, and the decision. It names the models, their quantization and the engines, and says what each one is. "My default" enters only when it explains the decision. At most 4 short paragraphs and 5 numbers (the ones in a name or a version do not count). The memory of each side is one of them when the sides differ. When a limit changed after the result, the lead says it |
 | The interesting results | One section each, the best one first. The heading says the finding |
 | The decision | What makes me adopt it or not, what it costs in practice, and for whom the answer changes |
 | Everything else, side by side | One table. First what each side needs: full name of the pack, engine, GB on disk, GB in memory after loading and at the peak. Then ahead, close and behind. A `<small>` says what each benchmark or task is |
@@ -70,7 +72,8 @@ Only the headline, the lead, the baseline table, the limits and the footer are i
 
 **From the data to the decision.** A loss of 1.6 seconds says little alone. Say where it appears (every reply of an agent), how often, and the total (2 min 41 s in
 100 replies). Mark a total that you calculated. A tie is not a reason for or against. Something that both sides already satisfy on this Mac, such as the memory,
-does not decide here, but it can decide on a smaller Mac. Put a difference in "close" when the test cannot separate the sides, or when two runs of the same side differ as much. The question "main model?" is for a model or a quantization: for an engine
+does not decide here, but it can decide on a smaller Mac. Give the total time of a test beside the typical time: Qwen4-35B-A3B answered a typical hard problem faster than
+Swift 1.5 and needed the same time for the whole list, because a few long answers took most of it. Put a difference in "close" when the test cannot separate the sides, or when two runs of the same side differ as much. The question "main model?" is for a model or a quantization: for an engine
 or a setting, ask if I would change to it.
 
 The limits of the plan are a method, not a story. When they did not change, the title of their table says that I fixed them before the test. When they changed,
@@ -86,7 +89,7 @@ go in "All the numbers" and in "Full stack".
 | runtime, server, "two programs" | engine, with its name and version. Explain it once: "the program that runs the model" |
 | slot 1/c, `t8k`, arm | the name of the model and its variant |
 | rule, gate, verdict | the limit that I set before the test |
-| battery | the 264 questions (GPQA for science, LiveCodeBench and HumanEval for code) |
+| battery | the 264 questions of GPQA (graduate-level science), LiveCodeBench (programming contests) and HumanEval (small Python functions) |
 | agent turn, agent step, `T_turn` | the time of a whole task. If only this measure exists: "a reply of 512 tokens in a long conversation", and what 100 of them add up to |
 | wired memory | memory that macOS can't swap out |
 | cold first token | the wait when the model reads the whole prompt for the first time |
@@ -95,6 +98,20 @@ go in "All the numbers" and in "Full stack".
 | base | the original model |
 
 The name of a fine-tune is not internal. Explain it once: "Swift 1.5, a fine-tuned version that thinks less before it answers".
+
+## Names of the benchmarks
+
+Many readers know GPQA, LiveCodeBench, HumanEval and Terminal-Bench. **The name is the main information, and the description is an addition:** the name first, then,
+at its first mention, a short explanation in parentheses or after a comma. Leave the explanation out when it adds nothing.
+
+| Instead of | Write |
+|---|---|
+| on 100 hard problems from programming contests | on 100 hard LiveCodeBench problems (programming contests) |
+| an older test of 264 questions | 264 questions of GPQA, LiveCodeBench and HumanEval |
+| Row "A science question", with "GPQA" in the `<small>` | Row "GPQA, typical time", with "one graduate-level science question" in the `<small>` |
+
+This holds for the lead, the chart titles, the table rows, the limits and the summary in `pages.yaml`. When the page uses a part of a benchmark, say how many problems and of which
+level. Only a test of this repository, with no public name, starts with its description.
 
 ## Names of the models
 
@@ -160,9 +177,10 @@ or a published score that the page does not detail.
 Until the older tests are replaced, every story that compares right answers on GPQA, `lcb-mixed-50` or HumanEval has this limit. It is the first item of
 "What I can't tell you", and the section with the scores links to it:
 
-> **My tests are still limited.** The code tests are almost maxed out, so two models, or two quantizations of one model, can tie here and still be far
-> apart in harder work. That goes for every page here that uses these 264 questions. I'm looking for tests that put some distance between them. The first
-> one is a list of 100 hard LiveCodeBench problems, and [model] [got N / hasn't run it yet].
+> **My tests are still limited.** LiveCodeBench and HumanEval are almost maxed out, so two models, or two quantizations of one model, can tie here and still be far
+> apart in harder work. That goes for every page here that uses these 264 questions.
+>
+> I'm looking for harder tests. The first one is 100 hard LiveCodeBench problems: [model] [got N / hasn't run them yet].
 
 - Adapt the number of questions and the names. Keep the three ideas: the scores are near the maximum, a tie does not show that two sides are equal, and I
   am looking for harder tests.
@@ -189,11 +207,16 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 
 - [ ] The headline and the first section have the most interesting result. Each paragraph says something that the table does not.
 - [ ] The length follows the table of "First: what do I have that is interesting here?".
+- [ ] No paragraph, list item or caption has more than 4 lines at 1280 px.
 - [ ] A stranger understands the headline and the lead without the rest of the site.
 - [ ] The lead could not describe another campaign: it names what is compared, what is the same and what is different.
+- [ ] Each sentence with "I" or "my" is a decision, a doubt or a mistake. In the others, the subject is a model, an engine or a test.
 - [ ] Each motive, opinion, surprise and reason for a decision has a source: the author file, the plan, the summary or the user. A reason that the record
   does not have, such as "I don't trust it", is a question for the user.
+- [ ] The final message has the block "Sentences in your name to check" of `vitor-voice`, also after a small change. It lists each sentence that speaks for the
+  user and that the user did not say, also one without "I", such as "Swift 1.5 stays as the main model". Ask before the merge.
 - [ ] No word of the left column of "Words for the reader" is in the text of a story. "Full stack" is exempt.
+- [ ] Each benchmark has its name wherever its result appears, and its explanation once, after the name.
 - [ ] Each model that is not the subject has its size, its memory and the reason for the comparison before its first number.
 - [ ] A story with the older quality tests has their common limit.
 - [ ] Every number matches its file in `bench/*/results/`. The final message lists the numbers that you calculated, and how.
