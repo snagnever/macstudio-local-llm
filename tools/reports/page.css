@@ -75,7 +75,7 @@ main h3{font-size:17px;line-height:1.3;margin:0 0 8px}
 main p{margin:0 0 12px;max-width:68ch}
 /* The text of the page. The first paragraph (.lead) looks like the others. A paragraph or a list with a class, or inside a panel, a note or a
    details, is not text: it stays in the sans font. */
-:where(main)>.lead,:where(main section:not(#model-stack),main section>div:not([class]))>:is(p,ul,ol):not([class]){font-family:var(--serif);font-size:18px}
+:where(main)>.lead,:where(main,main section:not(#model-stack),main section>div:not([class]))>:is(p,ul,ol):not([class],[id]){font-family:var(--serif);font-size:18px}
 main a{color:var(--accent)}
 main code{font:.9em ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 main section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}

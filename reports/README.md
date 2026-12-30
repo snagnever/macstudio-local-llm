@@ -122,7 +122,7 @@ A page has two fonts, and `page.css` gives each one its place:
 | Font | Variable | Place |
 |---|---|---|
 | Schibsted Grotesk | `--sans` | Titles, tables, charts, panels, notes, contents, dates and small text |
-| Source Serif 4, with the name "Report Serif" | `--serif` | The text: the first paragraph (`.lead`), and each `<p>`, `<ul>` and `<ol>` with no class directly in a `<section>` |
+| Source Serif 4, with the name "Report Serif" | `--serif` | The text: the first paragraph (`.lead`), and each `<p>`, `<ul>` and `<ol>` with no class directly in `<main>` or in a `<section>` |
 
 - The text has 18 px and one colour. The first paragraph has the same style as the others.
 - A paragraph with a class, such as `small`, stays in the sans font. Do not use a class for the text of the page.
