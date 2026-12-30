@@ -125,6 +125,17 @@ function pausing(fields = {}) {
   return data;
 }
 
+/* A person uses the Mac since 5 minutes. The pause ended an earlier try of b1, which has 12 answers of 100. */
+function lent(after = 'goes_on', next = 'b1') {
+  const data = queue(live, {current: null}), since = data.now - 300, step = data.campaign.steps[4];
+  Object.assign(step, {status: after === 'starts' ? 'ok' : 'interrupted', ended: since, answers: {right: 9, wrong: 3, none: 0, open: 0, of: 100}});
+  data.situation = {key: 'paused', title: 'Paused: a person uses the rig', detail: 'The queue goes on after the command rig resume.', since, until: null, asked: null};
+  data.campaign.pauses = [{requested: since - 90000, started: since - 89700, ended: since - 86100, next: 'm1', interrupted: false, after: null}, {requested: since - 9000, started: since - 8990, ended: null, next: 'gone', interrupted: true, after: null},
+    {requested: since - 360, started: since, ended: null, next, interrupted: after !== 'starts', after}];
+  if (!after) data.campaign.pauses = [];  // a queue with older tools
+  return data;
+}
+
 /* The steps: a queue with a step in each state. b1 runs, or it is the recording on the page. */
 const withClass = (node, name) => (node.children ?? []).flatMap(c => [...(`${c.class ?? ''}`.split(' ').includes(name) ? [c] : []), ...withClass(c, name)]);
 function queue(from = live, fields = {}) {
@@ -825,7 +836,7 @@ const SCENARIOS = {
     sources[0].send('update', {finished: [{id: 'alpha', title: 'Alpha', name: null, question: null, finished: '2026-12-09'}, ...listed], campaigns: [live.campaigns[0], other('b'), other('c', {closed: false})]});
     asked.filter(a => a.url === '/api/steps').at(-1).answer([{id: 'b', steps: [{id: 'x'}, {id: 'y'}]}, {id: 'c', steps: [{id: 'x'}]}]); await run(1);
     return shown({none, rows: rows(), brief: $('others-brief').textContent, closed: !$('others-drawer').open,
-      arrows: ['recordings', 'tech', 'others'].map(id => ($(`${id}-brief`).later ?? []).map(node => node.class))});
+      arrows: ['recordings', 'pauses', 'tech', 'others'].map(id => ($(`${id}-brief`).later ?? []).map(node => node.class))});
   },
   async the_result() {
     const box = $('result'), steps = ['b1', 'q1', 'b2'].map((id, i) => ({id, phase: ['a', 'a', 'b'][i], status: 'ok', started: wall - 900, ended: wall - 300, parts_total: null, parts_done: 0, title: i % 2 ? 'Qwen4 base (slot 0/o)' : `Swift 1.5 (slot 1/c), round ${i + 1}`, model_id: i % 2 ? 'qwen4-original' : 'swift-concise'}));
@@ -1084,6 +1095,35 @@ const SCENARIOS = {
     sources[0].send('snapshot', data); await run(1);
     return shown({words: $('pause').textContent});
   },
+  async a_person_uses_the_mac() {
+    const see = async data => { sources[0].send('snapshot', data); await run(2); return {say: $('say').textContent, sub: $('sub').textContent, mode: $('mode').textContent, pulse: $('mode').names.has('live'), quiet: $('mode').names.has('quiet'),
+      signs: withClass($('route'), 'pause-sign').length, far: withClass($('route'), 'pause-far').map(f => f.textContent), bad: withClass($('route'), 'bad').length, scores: withClass($('route'), 'score').map(n => n.textContent),
+      titles: ($('route').children ?? []).map(n => n.title).filter(Boolean), heading: $('track-done').textContent, contents: contents.find(c => c.id === 'track').value.textContent, part: contents.filter(c => c.id === 'pauses' && !c.button.hidden).map(c => c.label.textContent)}; };
+    const out = {goes_on: await see(lent()), again: await see(lent('again')), starts: await see(lent('starts', 'm1')), older: await see(lent(null))};
+    const first = lent('goes_on', 'm1'); first.campaign.pauses = first.campaign.pauses.slice(2); sources[0].send('snapshot', first); await run(1); out.one = $('pauses-brief').textContent;
+    out.recording = await (async () => {  // the test that waits is not a failure for a person who watches a recording either
+      const {campaign} = lent('goes_on', 'm1'), [b1, m1] = campaign.steps.slice(4); b1.status = 'ok'; Object.assign(m1, {status: 'interrupted', started: wall - 900, ended: wall - 300});
+      await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer({...replay, campaign}); await run(1);
+      return {signs: withClass($('route'), 'pause-sign').length, bad: withClass($('route'), 'bad').length};
+    })();
+    return shown(out);
+  },
+  async a_request_for_a_pause() {
+    const subs = {};
+    for (const waits of ['answer', 'step', 'unknown', 'soon']) {
+      const data = copy(live); data.situation = {...data.situation, asked: {since: wall - 60, waits}};
+      sources[0].send('snapshot', data); await run(2); subs[waits] = $('sub').textContent;
+    }
+    sources[0].send('snapshot', live); await run(2);
+    return shown({subs, without: $('sub').textContent});
+  },
+  async the_history_of_the_pauses() {
+    const rows = () => $('pauses-list').children.map(li => li.children.map(c => c.textContent));
+    sources[0].send('snapshot', live); await run(1); const none = $('pauses').hidden;
+    sources[0].send('snapshot', lent()); await run(1);
+    const out = {none, hidden: $('pauses').hidden, brief: $('pauses-brief').textContent, rows: rows()};
+    await run(120); return shown({...out, later: $('pauses-brief').textContent, last: rows()[0]});
+  },
   async a_pause_with_nothing_before_it() {
     const data = pausing({before: null, next_s: null});
     sources[0].send('snapshot', data); await run(1);
@@ -1099,8 +1139,9 @@ const SCENARIOS = {
     sources[0].send('snapshot', {...live, mac: [[wall - 65, 70, 40, 7, 58.2, 20], [wall - 5, 73.6, 96, 7, 58.2, 36.4]]}); await run(1);
     const test = {hidden: box.hidden, title: title(), reads: reads(), charts: charts(), menu: menu()};
     svg(0).getBoundingClientRect = () => ({left: 0, top: 0, width: 600, height: 65}); svg(0).onpointermove({clientX: 535, clientY: 9});
-    const before = {title: title(), reads: reads()};
+    const before = {title: title(), reads: reads(), marks: all('read-of').map(r => r.children[3].hidden)};
     svg(0).onpointerleave();
+    before.after = [reads(), all('read-of').map(r => r.children[3].hidden)];
     pick(3, true); pick(0, false); await run(1);
     const other = {names: reads().map(r => r[0]), kept: kept.sensors};
     for (const i of [1, 2, 3]) pick(i, false);
@@ -1123,6 +1164,30 @@ const SCENARIOS = {
     const recording = {hidden: box.hidden, title: title(), reads: reads(), charts: charts()};
     await visit('#replay=alpha/b2'); asked.findLast(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);
     return shown({none, test, before, other, nothing, reset, older, blank, stale, pause, recording, old: [box.hidden, charts()]});
+  },
+  async one_time_on_all_the_charts() {  // a person points at a chart, and the others show the same time
+    const data = copy(live), from = data.now - 3600, chart = i => $('charts').children[i], read = i => withClass($('mac'), 'read-of')[i], of = '/api/sensors';
+    const mark = node => { const m = withClass(node, 'moment')[0], [, band, line, dot, words] = m.children; return m.hidden ? null : {band: !band.hidden, dot: !dot.hidden, words: words.textContent, says: !words.hidden}; };
+    const look = () => ({values: [0, 1, 2].map(i => chart(i).children[0].children[1].textContent), marks: [0, 1, 2].map(i => mark(chart(i))), title: $('mac').children[0].children.slice(0, 2).map(n => n.textContent),
+      sensors: withClass($('mac'), 'read-of').map(r => r.children[0].children[1].textContent), dots: withClass($('mac'), 'read-of').map(mark)});
+    const point = (node, x) => { node.getBoundingClientRect = () => ({left: 0, top: 0, width: node.clientWidth, height: 150}); node.onpointermove({clientX: x, clientY: 9}); };
+    Object.assign(data.step, {started: from, estimate_s: 3600, interval_s: 5, speed: [[from + 895, 400, null], [from + 900, 420, null], [from + 1200, null, 90], [from + 3595, null, 100]], memory: [[from, 60], [from + 1800, 70], [from + 3595, 80]]});
+    data.mac = [[data.now - 600, 71, 90, 5, 60, 40], [data.now - 300, 72, 91, 5, 60, 41], [data.now - 2, 74, 96, 7, 60, 43]];
+    sources[0].send('snapshot', data); await run(1);
+    const w = chart(0).children[1].clientWidth, x = s => 38 + s / 3600 * (w - 38), now = look();
+    point(chart(2).children[1], x(900));
+    const waits = {...look(), urls: asked.filter(a => a.url.startsWith(of)).map(a => a.url)};
+    point(chart(2).children[1], x(899));  // the same request
+    asked.find(a => a.url.startsWith(of)).answer([[from + 700, 50, 10, 5, 60, 20], [from + 900, 55, 20, 5, 60, 30], [data.now - 300, 1, 1, 1, 1, 1]]); await run(1);
+    const old = {...look(), asked: asked.filter(a => a.url.startsWith(of)).length};
+    sources[0].send('update', {mac_add: [[data.now + 3, 75, 97, 7, 60, 44]]}); await run(1);
+    const kept = look().sensors;
+    chart(2).children[1].onpointerleave();
+    const left = look();
+    point(read(0).children[1], read(0).children[1].clientWidth / 2);
+    const middle = look();
+    await run(20); const stays = !!look().marks[0]; await run(12);
+    return shown({now, waits, old, kept, left, middle, stays, end: look()});
   },
   async the_parts_of_a_test() {  // an engine that says nothing before the end of each part
     const data = queue(), from = data.now, box = $('plan'), part = () => box.children[0].children.map(c => c.children.slice(1).map(n => n.textContent));

@@ -1,5 +1,6 @@
 """The code of the live page, in node with a false screen, clock and network (rig_live_page.js)."""
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -174,7 +175,7 @@ def test_the_latest_campaigns(page):
     assert found["rows"] == [  # no line for the campaign on the page, nor for one that the rig still runs
         [TRACKER + "a", "Name of a", "8 December 2026", "Is it fast?"], ["#campaign=b", "Name of b", "7 December 2026"],
         *([TRACKER + name, f"Name of {name}", f"{day} December 2026"] for name, day in (("d", 5), ("e", 4), ("f", 3)))]
-    assert found["arrows"] == [["down"]] * 3  # each part that opens with a click has its arrow
+    assert found["arrows"] == [["down"]] * 4  # each part that opens with a click has its arrow
     assert found["brief"] == "The 5 latest"
 
 
@@ -463,6 +464,42 @@ def test_the_pause_after_a_quality_test(page):
     assert not found["errors"] and "41 right of 50." in found["words"] and "tokens/s" not in found["words"]
 
 
+def test_a_person_uses_the_mac(page):
+    """The page says it in the band, in the title and in the list of the phases. The test that waits is not a test that failed."""
+    found = page("a_person_uses_the_mac")
+    goes_on = found["goes_on"]
+    assert not found["errors"] and goes_on["say"] == "Paused: a person uses the rig"
+    assert (goes_on["mode"], goes_on["pulse"]) == ("Paused", False)
+    assert "5 min in this state." in goes_on["sub"] and "LiveCodeBench goes on after the pause and keeps its answers." in goes_on["sub"]
+    assert goes_on["signs"] == 1 and goes_on["far"] == ["Pause"] and goes_on["bad"] == 1    # a test of the speed probe
+    assert any("LiveCodeBench: Paused" in title for title in goes_on["titles"]) and any("9 right" in score for score in goes_on["scores"])
+    assert goes_on["heading"].startswith("3 of 5 done") and goes_on["contents"] == "3 of 5 done"
+    assert goes_on["part"] == ["Pauses"]
+    assert "LiveCodeBench runs again after the pause." in found["again"]["sub"]
+    assert "Next: MMLU." in found["starts"]["sub"] and found["starts"]["signs"] == 1
+    assert found["older"]["mode"] == "Paused" and found["older"]["signs"] == 0 and "Next" not in found["older"]["sub"]
+    assert found["one"] == "1 pause, 5 min" and found["recording"] == {"signs": 1, "bad": 1}
+
+
+def test_a_request_for_a_pause(page):
+    found = page("a_request_for_a_pause")
+    words = {"answer": "after this answer", "step": "after this test", "unknown": "after an answer or after this test", "soon": "in some seconds"}
+    assert not found["errors"] and "pause" not in found["without"]
+    for waits, text in words.items():
+        assert f"A person asked for the Mac: the tests pause {text}." in found["subs"][waits]
+
+
+def test_the_history_of_the_pauses(page):
+    found = page("the_history_of_the_pauses")
+    assert not found["errors"] and found["none"] and not found["hidden"]
+    assert found["brief"] == "3 pauses, 65 min" and found["later"] == "3 pauses, 67 min"   # the one with no end does not count
+    now, lost, first = found["rows"]
+    assert now[1:] == ["5 min so far", "It interrupted LiveCodeBench. The person asked 6 min before."]
+    assert lost[1:] == ["No end recorded", "It interrupted a test. The person asked 10 s before."]
+    assert first[1:] == ["60 min", "Before MMLU. The person asked 5 min before."]
+    assert found["last"][1] == "7 min so far"
+
+
 def test_a_pause_with_nothing_before_it(page):
     found = page("a_pause_with_nothing_before_it")
     assert not found["errors"] and found["heads"] == ["Pause", "Next"]
@@ -476,7 +513,9 @@ def test_the_mac_now(page):
     assert test["reads"] == [["Temperature", "74°C", "", False], ["GPU power", "36W", "", False], ["GPU use", "96%", "", False]]
     assert test["charts"] == [False, "charts"]  # the memory stays beside the two speeds
     assert test["menu"] == [["Chip temperature", True, "74 °C"], ["GPU power", True, "36 W"], ["GPU use", True, "96 %"], ["CPU use", False, "7 %"]]
-    assert found["before"]["title"][1].endswith(" ago") and [r[1] for r in found["before"]["reads"]] == ["70°C", "20W", "40%"]  # one time for all the sensors
+    before = found["before"]
+    assert [r[1] for r in before["reads"]] == ["70°C", "20W", "40%"] and before["marks"] == [False] * 3  # one time for all the sensors
+    assert before["title"] == ["The Mac now", "Last 10 min"] and before["after"] == [test["reads"], [True] * 3]
     assert found["blank"][0][:2] == ["Temperature", "74°C"] and found["blank"][1][:2] == ["GPU use", "0%"]
     assert [r[3] for r in found["stale"]] == [True, True] and found["stale"][1][2].endswith("s ago")
     assert [r[:2] for r in pause["reads"]] == [["Temperature", "55°C"], ["GPU power", "0W"], ["GPU use", "0%"], ["Memory", "3GB"]]
@@ -491,6 +530,32 @@ def test_a_person_chooses_the_sensors(page):
     assert json.loads(found["other"]["kept"]) == {"temp": False, "power": True, "use": True, "cpu": True}
     assert found["nothing"] == [0, False] and found["reset"] == ["Temperature", "GPU power", "GPU use"]
     assert found["older"] == {"names": ["Temperature", "GPU use"], "menu": ["GPU power", True, "No data"]}
+
+
+def test_a_time_is_the_same_on_all_the_charts(page):
+    found = page("one_time_on_all_the_charts")
+    now, waits, old, middle = found["now"], found["waits"], found["old"], found["middle"]
+    assert not found["errors"] and now["marks"] == now["dots"] == [None] * 3 and now["sensors"] == ["74°C", "43W", "96%"]
+    # the charts of the whole test: the line and the time on each one, and a dot only where there is a value
+    assert waits["values"] == ["420 tokens/s", "–", "60 GB"] and [m["words"] for m in waits["marks"]] == ["15:00"] * 3
+    assert [m["dot"] for m in waits["marks"]] == [True, False, True] and all(m["band"] for m in waits["marks"])
+    assert [m["says"] for m in waits["marks"] + waits["dots"]] == [False, False, True, False, False, False]  # the chart with the pointer
+    # the page had only the last minutes of the sensors, so it asked for the others, once
+    assert waits["sensors"] == ["–"] * 3 and waits["urls"] == ["/api/sensors?campaign=alpha&step=b1"] and old["asked"] == 1
+    assert old["title"] == ["The Mac", "10 min around 14:59"] and old["sensors"] == found["kept"] == ["55°C", "30W", "20%"]
+    assert [(m["dot"], m["words"]) for m in old["dots"]] == [(True, "14:59")] * 3
+    assert found["left"]["sensors"] == ["75°C", "44W", "97%"] and found["left"]["values"][1:] == ["100 tokens/s", "80 GB"] and found["left"]["marks"] == [None] * 3
+    # a sensor moves the others too, and its 10 minutes stay
+    assert middle["title"] == ["The Mac now", "Last 10 min"] and middle["sensors"] == ["72°C", "41W", "91%"] and len({m["words"] for m in middle["marks"] + middle["dots"]}) == 1
+    assert [m["says"] for m in middle["marks"] + middle["dots"]] == [False] * 3 + [True, False, False]
+    assert found["stays"] and found["end"]["marks"] == [None] * 3  # a pointer that does not move does not hide what happens now
+
+
+def test_the_style_of_the_pointer_is_of_the_charts_only():
+    """The class `mark` is the line of the median in the drawing of the tokens: a style with that name moved it out of its place."""
+    source = (TOOLS / "scripts/rig-live/index.html").read_text()
+    assert [source.count(f"class: '{name}'") for name in ("moment", "mark")] == [1, 1]
+    assert len(re.findall(r"\.mark\{", source)) == 1 and ".mark>" not in source
 
 
 def test_the_parts_of_a_test(page):

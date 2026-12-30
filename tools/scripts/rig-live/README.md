@@ -26,16 +26,20 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **The contents** are at the left on a screen of 1,100 px or more. On a smaller one, the button "Contents" in the corner opens them. Each line
   has its value of now, such as "Question 61 of 100", and the part on the screen is marked. A click also opens a closed part.
 - **The order of the page:** what the model does now, the charts, the phases, the result, the questions, the measurements, the recordings, the
-  technical details and the other campaigns. The last three are closed until a click opens them. The phases come after the charts because the band
+  pauses for a person, the technical details and the other campaigns. The last four are closed until a click opens them. The phases come after the charts because the band
   already has the phase of now. When the campaign ends, the phases and then the result are first. A recording keeps the order of a live test. `arrange()`
   in `index.html` has these rules.
 - **A pause between two tests** has a part of its own, in place of the test that ended: what just finished, a countdown, and what comes next. The queue
   waits 2 min between two tests, and 12 min before a new phase, so that the chip is cool. When the time is over and the chip is still too warm, the
   page shows its temperature in place of the countdown. The names are the titles of the lines of the queue, so [give each line one](../../bench/README.md#a-pause-between-two-tests).
+- **When a person uses the rig** (`rig pause`), the page says it at each step. A request that still waits is a sentence below the title, with what it waits for:
+  the answer or the test. During the pause the band says "Paused", the phase has the sign of a pause, and the test that waits is not a failed test.
+  "Pauses for a Person" lists all of them, with the time of the request, the start and how long each one took. It is in the recordings too. A queue with tools from
+  before 2026-12-31 shows the request and the pause, and has no list.
 - **The three charts** are what matters most for a model: the reading speed, the writing speed and the memory in use. They do not depend on the sensors.
 - **"The Mac now"** is a row of small gray charts below them, with the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests) for the last
   10 minutes: the temperature of the chip, the power of the GPU and the use of the GPU. Each dot is about 8 seconds. An amount has a column of dots, and a
-  level has one dot. The pointer shows the values of an earlier time in all of them.
+  level has one dot.
   - **The button at its right** chooses the sensors. The use of the CPU is off at first. The browser keeps the choice.
   - **It has few words.** A note comes below a chart only when something is not normal: a value older than 15 s is gray, with its age.
   - **In a pause** it also has the memory, because the three charts are not there. The line on the temperature is the limit for the next test.
@@ -43,6 +47,13 @@ opened there shows a warning and does not animate, but the browser still draws i
     unless their file is still in the worktree.
   - **A sensor with no data is not on the page.** With no sensor (`--no-sensors` or older tools), the part is not there. To add a sensor, add its value at the
     end of `sensors_of()` in `reader.py` and a line in `SENSORS` of `pause.js`.
+- **The pointer on a chart** shows the same time on all of them, the three charts and the sensors: a column of small dots and a dot on the value. What
+  comes after that time is pale. The chart below the pointer has the time in the test. The value beside each title is the one of that time, or "–" when there
+  was nothing to measure.
+  - **From one of the three charts,** the sensors show the 10 minutes around that time, and a line on the axis of the three charts marks them. A live page has only
+    the last minutes of the sensors, so it asks for the others at the first use (`/api/sensors`).
+  - **From a sensor,** its 10 minutes do not move.
+  - **After 30 s with no movement** of the pointer, the charts show what happens now again.
 - **An engine with no live progress,** such as oMLX, shows the parts of the test: the ones that ended with their speeds, the one of now with its time, and the next ones.
   A test with types of text (`decode_probe.py`) has too many parts for that. Its charts then come from the records: a line for the time
   of each new prompt, and the writing speed at the end of each answer. An answer shows only after its end.
@@ -404,7 +415,7 @@ commands on the rig, from a checkout:
 | `python3 tools/scripts/rig-live/share.py status` | say if it is on, and the names that have a link |
 
 - **What a visitor sees:** the same as you, with every campaign, the replays, and the questions, the thinking and the answers of the
-  quality tests.
+  quality tests. That includes when a person used the rig, and for how long.
 - **A link is a key.** A person who gets the link from another person can open the page too. To know who enters, a login is necessary, and
   this page has none.
 - **The link has the name of the tailnet,** which is private. Do not write a link in the repository.
@@ -439,7 +450,7 @@ speed.
 | `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
 | `motion.js` | moves what is new: the squares, the digits, the words of the state and the lines of the live text |
 | `talk.js` | shows the live text: the question, the thinking and the answer while they come |
-| `pause.js` | shows the pause between two tests, the parts of a test on an engine with no live progress, and "The Mac now" |
+| `pause.js` | shows the pause between two tests, the pauses for a person, the parts of a test on an engine with no live progress, and "The Mac now" |
 | `check.js` | shows the check of the answer: the line of the last result, its details, the map, the stage Check and the reason in an open question |
 | `cost.js` | the words and the marks of a cost, and its two charts. `result.js` puts them in their places |
 | `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
@@ -488,6 +499,7 @@ above. A test compares it.
 | `/api/state?campaign=<id>` | `{now, campaigns, campaign}`: the state of the campaign now, for a page that shows a recording |
 | `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step. 503: other recordings are being read |
 | `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error, check}`: the texts of one question of a quality test. The page asks for them when a person opens the question. `check` is null when the record has no `grade_detail` |
+| `/api/sensors?campaign=<id>&step=<id>` | the rows of `mac` from the start of the step, also while it runs. 404: the step has none |
 
 On port 4004, a request without a good key gets 403. `/?key=<key>` with a good key gives the cookie `rig_live` and goes to `/`.
 
@@ -497,7 +509,7 @@ Every time is in epoch seconds.
 snapshot  = {now, local, campaigns, next, campaign, situation, mac, step}
 campaigns = [{id, title, name, live, running, updated}]   the newest first. name: the short one, or null
 next      = null | [{id, title, name, place, waiting_for, after: [names], next_step}]   null: the list was never read
-campaign  = {id, title, name, live, running, closed, regraded, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
+campaign  = {id, title, name, live, running, closed, regraded, pauses, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
 usage     = [{test, unit: "question"|"task", common, all, models: [{model, step, effort, answers, cut, total_written, total_read, written, thinking, time_s,
              tps, right, of, rounds: [{right, of}], again: null | {only: [first, second], of, p, reads}, points: [[tokens, seconds, right, Wh, US$]],
              api, total_api, price: null | {provider, as_of, name, mark: null|"similar"|"base", at_most}, split: {api: null | [right, wrong]},
@@ -506,7 +518,9 @@ usage     = [{test, unit: "question"|"task", common, all, models: [{model, step,
              in campaign. common: the questions that every model answered. cut: the answers at the token limit. again: the first round against the second.
              api: US$ for each question. total_api: of all the answers. split: the same US$ of the common questions, in right and in wrong answers. Wh is null
 answers   = null | {right, wrong, none, open, of}          the records of the step: `none` has no answer, `open` has no grade, `of` is the number of questions
-situation = {key, title, detail, since, until, pause?}
+situation = {key, title, detail, since, until, pause?, asked}
+asked     = null | {since, waits: "answer"|"step"|"unknown"|"soon"}   a person asked for the rig, and the queue did not pause yet. unknown: the answer or the step
+pauses    = [{requested, started, ended, next, interrupted, after: null | "goes_on"|"again"|"starts"}]   in campaign: the times that a person used the rig
 pause     = {since, until, late, limit_c, before, next, next_s}   only in a pause between two tests. before, next: the id of a step, or null
 mac       = null | [[t, chip in C, GPU %, CPU %, wired GB, GPU in W]]   the last 10 minutes, or the whole test in a recording. A row every 5 s. A value can be null
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
@@ -531,6 +545,8 @@ update    = {now, campaigns?, next?, campaign?, situation?, mac?, mac_add?: [new
   Mac, but the browser does not.
 - `late` is true when the time of the pause is over and the test did not start: the chip is warm, or the memory is not free. `limit_c` is null in a pause
   that does not wait for the chip. `before` is null when the last test ended more than 3 minutes before the pause.
+- `after` is only in the pause of now, and says what comes next: the interrupted test goes on with its answers, it runs again from its start, or a test that did not run
+  starts. `next` is the id of that step. `requested` can be null. `ended` is null in the pause of now and in one whose queue died.
 - `mac` is null when the queue writes no sensors or does not run. The service reads only the file that `runner.sensors` of the run index names.
   For a recording, it reads `logs/sensors/<step>.jsonl` of the copy, and then the time of the step in `logs/queue-sensors.jsonl`.
 - `plan` has the parts of a step with one session and at most 6 parts.

@@ -205,3 +205,32 @@ def test_a_run_without_a_queue_is_saved(rig, port):
     assert rig.run(*server_args(rig, port, "true")).returncode == 0
     folder = rig.tmp / "rig-recordings/campaign"
     assert json.loads((folder / "logs/state.json").read_text())["steps"][0]["id"] == "a" and (folder / "logs/a-mem.jsonl").exists()
+
+
+def test_the_copy_keeps_the_pauses_of_each_worktree(campaign, tmp_path):
+    step(campaign, "a")
+    campaign.begin_pause(10.0, "b", False)
+    campaign.end_pause()
+    recordings.save(campaign.campaign)
+    recordings.save(campaign.campaign)      # the same pause is there one time
+    other = make(tmp_path / "other")
+    step(other, "b")
+    other.begin_pause(20.0, "c", True)
+    recordings.save(other.campaign)
+    other.end_pause()
+    recordings.save(other.campaign)         # and it gets its end
+    assert [(p["requested"], bool(p["ended"])) for p in copy_of()[1]["pauses"]] == [(10.0, True), (20.0, True)]
+
+
+def test_a_campaign_with_no_pause_gets_no_list(campaign):
+    step(campaign, "a")
+    recordings.save(campaign.campaign)
+    assert "pauses" not in copy_of()[1]
+
+
+def test_a_pause_that_is_not_readable_does_not_stop_the_copy(campaign):
+    step(campaign, "a")
+    campaign.begin_pause(10.0, "b", False)
+    campaign.apply(lambda d: d["pauses"].extend(["broken", {"started": None}]))
+    assert recordings.save(campaign.campaign) == 1
+    assert [p["requested"] for p in copy_of()[1]["pauses"]] == [10.0]
