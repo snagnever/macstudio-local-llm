@@ -1222,9 +1222,9 @@ const SCENARIOS = {
     return shown(out);
   },
   async a_result_after_a_lost_connection() {
-    await answered(); sources[0].onerror(); await run(1);
+    await answered(); sources[0].onerror(); await run(4);  // the page opens a new connection after 3 s
     const test = graded(WRONG, {...ANSWERED, ended: true}); test.step.records.push({...test.step.records[1], question: 4});
-    sources[0].send('snapshot', test);
+    sources.at(-1).send('snapshot', test);
     return shown({words: once((await looks(2, 50)).map(one => one.word)), said: $('verdict-said').textContent});
   },
   async a_result_with_no_live_text() {
