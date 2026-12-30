@@ -23,7 +23,7 @@ Required in every manifest: `id`, `title`, `status`, `track`, `topics`, `created
   `title` and no `short_title`.
 - `plain_question` (at most 140 characters) and `about` (at most 300) are the title and the first text of the live page, for a person who got a
   link and does not know the project. Optional, but give both to a campaign that runs on the rig. Use plain words, but name what
-  the campaign compares: the models, the quantization and the engines with their versions. Never write "our model" or "two programs". No slot, no arm, no
+  the campaign compares: the models, the quantization and the engines with their versions. Never write "our model", "two programs", "I" or "my". No slot, no arm, no
   repository name. The other rules are in [The words of a campaign](../../../tools/scripts/rig-live/README.md#the-words-of-a-campaign). Keep each one on one line. `question` stays the exact question of the campaign.
 - `plain_result` has the conclusion of the campaign for the live page. The build and the CI fail when a campaign that finished on or after
   2026-12-29 is `done` without it or without `plain_question`. Only a campaign with `machine: client` needs neither.

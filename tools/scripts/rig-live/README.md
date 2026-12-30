@@ -183,9 +183,10 @@ A campaign of the rig cannot close as `done` without `plain_question` and `plain
 
 - **Name what you compare:** each model by its name, the quantization, and each engine with its version. Never write "our model", "the driver" or
   "two programs". A text that could describe another campaign is too general.
-- **Say what is the same, what is different and why the test exists.** `about` can use the first person of the owner, "Splash is my default", when the owner
-  said it.
-- **Write "engine"** for the program that runs a model, as the page does, and explain it once. Do not change to "runtime" in the same text.
+- **Say what is the same, what is different and what the test looks at.**
+- **Write about the models and the engines as the objects of a study.** They are the subjects of the sentences: "The same model runs on two engines".
+  Do not write "I", "my default" or "I want to see". The preference of the owner goes in a report, not on this page.
+- **Write "engine"** for the program that runs a model, as the page does. Do not change to "runtime" in the same text.
 - **Leave out** the slots, the arms and the names of the repositories.
 - **Do not repeat the first sentence of the page.** It writes "We are running a Benchmark Campaign on a Mac Studio" before `about`.
 
