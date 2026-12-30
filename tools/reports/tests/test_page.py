@@ -17,7 +17,7 @@ spec = importlib.util.spec_from_file_location("report_page", TOOLS / "page.py")
 page = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(page)
 
-SITE = {"url": "https://example.org/site/", "note": "A note."}
+SITE = {"url": "https://example.org/site/", "note": "A note.", "authors": ["An Author"]}
 
 
 def entry(**changes):
@@ -473,4 +473,16 @@ def test_a_page_that_a_build_writes_has_no_fixed_date(data):
     row = page.row("f.html", data["pages"]["f.html"])
     assert "updated with every change" in row.lower() and "2026" not in row[row.index("<small>"):]
     top = page.render(FULL, "f.html", data, True)
-    assert '<p class="pg-meta">Updated with every change, ' in top
+    assert '</b>, updated with every change, ' in top
+
+
+def test_a_full_page_names_its_authors_beside_the_date(data):
+    data["site"]["authors"] = ["Ana & Co", "Bo"]
+    top = page.render(FULL, "f.html", data, True)
+    date = page.long_date(data["pages"]["f.html"]["date"])
+    assert f'</h1><p class="pg-meta">By <b>Ana &amp; Co</b> and <b>Bo</b>, {date}, ' in top
+
+
+def test_the_site_needs_authors(data, tmp_path):
+    del data["site"]["authors"]
+    assert "site: has no authors" in page.data_problems(data, tmp_path)
