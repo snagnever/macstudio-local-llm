@@ -1279,15 +1279,33 @@ const SCENARIOS = {
     return shown(out);
   },
   async a_sentence_that_does_not_fit() {  // the button is there also with no details, because it shows all of the sentence
-    const send = async (state, wide) => { Node.prototype.scrollWidth = wide; sources[0].send('snapshot', quiet(graded({state}))); await run(1.5); return !$('fold').hidden; };  // a node has 800 px
+    const send = async (state, wide) => { Node.prototype.scrollWidth = wide; sources.at(-1).send('snapshot', quiet(graded({state}))); await run(1.5); return !$('fold').hidden; };  // a node has 800 px
     const out = {fits: await send('none', 800), cut: await send('failed', 900)};
     $('fold').onclick(); await run(.5); out.open = !$('fold').hidden; out.again = await send('none', 800);
+    startAgain(); $('verdict-body').clientWidth = 0; await send('failed', 0);  // the line is not on the page yet, so nothing has a width
+    $('verdict-body').clientWidth = 800; Node.prototype.scrollWidth = 900; await run(.5); out.placed = !$('fold').hidden;
+    return shown(out);
+  },
+  async the_arrow_keeps_the_focus() {  // to hide a node takes its focus away
+    const button = $('fold'), send = async check => { sources.at(-1).send('snapshot', quiet(graded(check))); await run(1.5); return active(); };
+    const active = () => document.activeElement === button ? 'arrow' : document.activeElement?.class ?? null, out = {};
+    let hides = false; Object.defineProperty(button, 'hidden', {get: () => hides, set: value => { hides = value; if (value && document.activeElement === button) document.activeElement = null; }});
+    Node.prototype.focus = function () { document.activeElement = this; };
+    await send(WRONG); button.focus(); out.kept = [];
+    for (let i = 0; i < 2; i++) { button.onclick(); await run(.5); out.kept.push(active()); }
+    Node.prototype.scrollWidth = 900; out.cut = await send({state: 'failed'});
+    button.onclick(); await run(.5); out.opened = active();
+    Node.prototype.scrollWidth = 800; out.gone = [await send({state: 'none'}), hides];
     return shown(out);
   },
   async whose_result_it_is() {  // the check of question 4, then question 5, then no live text
     const whose = () => verdictLine().whose, out = {};
     await answered(CHECKS[0], {ended: true}); out.checking = whose(); result(); await run(3); out.result = [whose(), verdictLine().word];
-    result(WRONG, true); await run(1); out.next = [whose(), verdictLine().word, withClass($('verdict-body'), 'whose')[0].title];
+    $('talk-hold').onclick(); result(WRONG, true); await run(1); out.reads = whose(); $('talk-hold').onclick(); await run(.5);  // the person still reads question 4
+    out.next = [whose(), verdictLine().word, withClass($('verdict-body'), 'whose')[0].title];
+    $('talk-hold').onclick(); await run(.5); out.held = whose();
+    sources[0].send('update', {step: {fields: {check: {...store.data.step.check, question: 6}}, add: {}, requests: []}}); await run(3); out.newer = [whose(), withClass($('verdict-body'), 'whose')[0].title];
+    $('talk-hold').onclick();
     sources[0].send('snapshot', quiet(graded(WRONG))); await run(1); out.no_text = whose();
     const none = graded(null, {question: 1}); none.step.records = []; sources[0].send('snapshot', quiet(none)); await run(1);
     return shown({...out, none: [whose(), verdictLine().sentence, verdictLine().more]});

@@ -175,7 +175,8 @@ lista de questões conta como teste com avaliador.
 
 A linha fica logo abaixo do texto ao vivo e tem 26 px **[usuário]**. Da esquerda para a direita:
 
-1. **De quem é o resultado** **[usuário]:** "Current" para a questão do texto ao vivo, "Previous" para uma anterior, e "Last" sem texto ao vivo.
+1. **De quem é o resultado** **[usuário]:** "Current" para a questão do texto ao vivo, "Previous" para uma anterior, e "Last" sem texto ao vivo ou
+   quando a pessoa pausou o texto em uma questão mais antiga do que a do resultado.
 2. **O sinal e a palavra:** "Right" em verde com ✓, "Wrong" em vermelho com ✕ **[usuário]**, "Checking", "No answer", "Failed" ou "Not graded". O verde é o
    `--ok` da página. O resto da página continua com o azul para acertos.
 3. **O nome da questão**, sublinhado. Um clique abre a questão na lista **[usuário]**.

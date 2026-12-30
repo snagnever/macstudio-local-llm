@@ -1049,12 +1049,20 @@ def test_the_details_open_with_the_button(page):
 def test_a_long_sentence_has_the_button(page):
     found = page("a_sentence_that_does_not_fit")
     assert not found["errors"] and (found["fits"], found["cut"], found["open"], found["again"]) == (False, True, True, False)
+    assert found["placed"]  # the page opened before the line had a width
+
+
+def test_the_arrow_keeps_the_focus_of_the_keyboard(page):
+    found = page("the_arrow_keeps_the_focus")
+    assert not found["errors"] and found["kept"] == ["arrow", "arrow"] and found["cut"] == found["opened"] == "arrow"
+    assert found["gone"] == ["open-it", True]  # nothing to open: the focus goes to the name of the question
 
 
 def test_the_result_says_whose_it_is(page):
     found = page("whose_result_it_is")
     assert not found["errors"] and found["checking"] == "Current" and found["result"] == ["Current", "Wrong"]
-    assert found["next"] == ["Previous", "Wrong", "Previous question"] and found["no_text"] == "Last"
+    assert found["reads"] == "Current" and found["next"] == ["Previous", "Wrong", "Previous question"] and found["no_text"] == "Last"
+    assert found["held"] == "Previous" and found["newer"] == ["Last", "Last question"]
     assert found["none"] == [None, "The first result comes when the answer to question 1 is complete.", False]
 
 

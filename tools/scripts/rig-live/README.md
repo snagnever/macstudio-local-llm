@@ -155,7 +155,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   - A page that opens in the middle of a question gets the last 20,000 characters. A recording has no live text.
 - **The check of the answer:** a program grades each answer, and one line below the live text shows the last result. It says whose result it is, "Right" in
   green or "Wrong" in red, the name of the question, and the reason in one sentence. For example: "Previous ✕ Wrong 97. Replace Test 33 of 44 gave another output."
-  - "Current" is the question that the live text shows, and "Previous" is one before it. Without the live text, the line says "Last".
+  - "Current" is the question that the live text shows, and "Previous" is one before it. The line says "Last" without the live text, and for a
+    newer question than the one that a person reads after "Pause to read".
   - During the check, the line says "Checking". In LiveCodeBench it also says "Test 12 of 44". In the other tests the grader does not count tests, and the
     line says "The result comes when the check ends." The result stays until the next check.
   - With the live text, the title at the top of the page says "Checking the answer to question 97", and then if it is right or wrong. It says no other

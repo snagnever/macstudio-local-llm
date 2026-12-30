@@ -105,21 +105,22 @@ const verdict = (() => {
         run?.count ?? says, $('fold')].filter(Boolean));
     }
     if (check) {
-      const now = talk.now?.question, [one, title] = now == null ? ['Last', 'Last question'] : now === check.question ? ['Current', 'Current question'] : ['Previous', 'Previous question'];
-      text(whose, one); if (whose.title !== title) whose.title = title;
+      const seen = talk.seen, one = seen == null || check.question > seen ? 'Last' : check.question === seen ? 'Current' : 'Previous';  // a person can read an older question than the one of the result
+      if (whose.textContent !== one) { text(whose, one); whose.title = `${one} question`; width = 0; }
     }
     if (first || !check) text($('verdict-said'), '');  // nobody waits for a result that was there
     else if (comes) text($('verdict-said'), `${name}. ${joined(word, sentence)}`);
     if (result || first) told = result;
     if (run) { text(run.count, sentence); run.bar.style.width = `${check.done / check.of * 100}%`; }
-    if (width !== innerWidth) { width = innerWidth; fit(); }
+    if (width !== innerWidth && $('verdict-body').clientWidth) { width = innerWidth; fit(); }  // a line that is not on the page yet has no width
   }
   /* The button is there when it has something to show: the details, or the end of a sentence that is longer than its place. */
   function fit() {
-    const some = $('verdict-more').children.length > 0;
-    $('fold').hidden = true; $('verdict').classList.remove('open');  // the measure is of the closed line
-    $('fold').hidden = !some && !(says?.scrollWidth > says?.clientWidth + 1);
+    const some = $('verdict-more').children.length > 0, button = $('fold'), mine = document.activeElement === button;
+    button.hidden = !some && !mine; $('verdict').classList.remove('open');  // the measure is of the closed line. To hide the button takes the focus away
+    button.hidden = !some && !(says?.scrollWidth > says?.clientWidth + 1);
     $('verdict').classList.toggle('open', open); $('verdict-more').hidden = !open || !some;
+    if (mine && button.hidden) opener.focus({preventScroll: true});  // a person with a keyboard stays in the line
   }
   /* The map has the same answers as the counts and the list, so the mark of a result on its way is the one of now. */
   function drawMap() {
@@ -208,7 +209,7 @@ const verdict = (() => {
       whose = el('span', {class: 'whose'});
       $('fold').onclick = fold;
       $('marks').onclick = e => { hideTip(); show(near(e).number); }; $('marks').onpointermove = point; $('marks').onpointerleave = hideTip;
-      drawFold();
+      drawFold(); document.fonts?.ready.then(() => { width = 0; });  // the sentence has another width in the font of the page
     },
     reset() { one = body = here = map.key = null; $('verdict').hidden = true; $('engine').classList.remove('checked'); text($('verdict-said'), ''); },
   };

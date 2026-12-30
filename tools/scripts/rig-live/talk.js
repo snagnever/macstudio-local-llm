@@ -244,9 +244,9 @@ const talk = (() => {
       fit();
     },
     whole() { whole = !whole; fit(); },
-    resized() { width = 0; },  // the texts have another width, so the question can fit or not
     reset() { one = null; hold(false); },
     get held() { return !!held; },
+    get seen() { return (held ?? one)?.live.question ?? null; },  // the question on the screen
     get now() { return one && {question: one.live.question, at: state(one), read: one.seen.read, chars: charsOf(one)}; },  // read: the part of the question that it read, from 0 to 1
   };
 })();
