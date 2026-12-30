@@ -44,10 +44,11 @@ while IFS=$'\t' read -r dest repo rev file; do
   else
     [[ -e "$snap" ]] || { echo "install: $dest is in neither $ROOT nor the cache ($snap)" >&2; exit 66; }
     # The real file: the blob that the snapshot link points to, or the snapshot file itself (a local pack).
-    real="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$snap")"
-    run mkdir -p "$(dirname "$target")"
-    if [[ -z "$PRINT" && "$(stat -f %d "$real")" != "$(stat -f %d "$(dirname "$target")")" ]]; then
-      echo "install: $real and $ROOT are on different volumes" >&2; exit 69
+    real="$(/bin/realpath "$snap")"; folder="${target%/*}"
+    [[ -d "$folder" ]] || run mkdir -p "$folder"
+    if [[ -z "$PRINT" ]]; then
+      volumes=($(stat -f %d "$real" "$folder"))
+      [[ "${volumes[0]}" == "${volumes[1]}" ]] || { echo "install: $real and $ROOT are on different volumes" >&2; exit 69; }
     fi
     run mv "$real" "$target"
     run ln -s "$target" "$real"
