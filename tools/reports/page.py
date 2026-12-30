@@ -76,7 +76,8 @@ def data_problems(data: dict, reports: Path) -> list[str]:
     """Pages of reports/ with no entry, entries with no page, and wrong or missing fields."""
     pages = data["pages"]
     names = {p.name for p in reports.glob("*.html")} - {INDEX, *TEMPLATES}
-    out = [f"{n}: add it to {DATA.name}" for n in sorted(names - set(pages))]
+    out = [] if data["site"].get("authors") else ["site: has no authors"]
+    out += [f"{n}: add it to {DATA.name}" for n in sorted(names - set(pages))]
     out += [f"{n}: in {DATA.name}, not in reports/" for n in sorted(set(pages) - names) if not pages[n].get("built_by")]
     for name, p in pages.items():
         out += [f"{name}: has no {k}" for k in REQUIRED if not p.get(k)]
@@ -223,11 +224,17 @@ def long_date(date: str) -> str:
 
 
 def when(p: dict) -> str:
-    """The date below the title. A page that a build writes changes with its data, so its first date says nothing."""
+    """The date of a page. A page that a build writes changes with its data, so its first date says nothing."""
     return "Updated with every change" if p.get("built_by") else long_date(p["date"])
 
 
-def full_top(p: dict, parts: list[tuple[str, str]]) -> str:
+def byline(p: dict, authors: list[str]) -> str:
+    """The authors, the date and the category, below the title of a full page."""
+    date, names = when(p), " and ".join(f"<b>{esc(a)}</b>" for a in authors)
+    return f'<p class="pg-meta">By {names}, {date[0].lower() + date[1:]}, {CATEGORIES[p["category"]]}</p>'
+
+
+def full_top(p: dict, parts: list[tuple[str, str]], authors: list[str]) -> str:
     """The site bar, the cover, the title on its plate and the contents. It opens .pg-body, which page-end closes."""
     contents = ""
     if len(parts) > 2 and p.get("toc") is not False:
@@ -238,7 +245,7 @@ def full_top(p: dict, parts: list[tuple[str, str]]) -> str:
     return (site_bar(THEME_BUTTON)
             + f'\n<div class="pg-cover" aria-hidden="true">{covers.svg(p["category"], p["composition"], p["seed"], "inline")}</div>'
             + f'\n<div class="pg-wrap pg-head"><div class="pg-plate"><h1>{unbroken(p["headline"])}</h1>'
-            + f'<p class="pg-meta">{when(p)}, {CATEGORIES[p["category"]]}</p></div></div>'
+            + f'{byline(p, authors)}</div></div>'
             + f'\n<div class="pg-wrap pg-body{" has-toc" if contents else ""}">{contents}')
 
 
@@ -264,7 +271,7 @@ def render(doc: str, name: str, data: dict, stacked: bool) -> str:
     end = masked.rfind("</main>") + len("</main>")
     if end < top:
         raise SystemExit(f"page: {name} has no </main>")
-    return (start + block("page-top", full_top(p, toc(doc, stacked))) + doc[top:end]
+    return (start + block("page-top", full_top(p, toc(doc, stacked), data["site"]["authors"])) + doc[top:end]
             + block("page-end", f"</div>\n{js('page.js')}") + doc[end:])
 
 

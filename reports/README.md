@@ -51,6 +51,9 @@ The [`report-writing` skill](../.claude/skills/report-writing/SKILL.md) says wha
 the contents, the theme button, the metadata for social links, the index and its small covers, and the social images. You write
 the content.
 
+The line below the title has the authors, the date and the category. The names are in `site.authors` of
+`tools/reports/pages.yaml`, the same for the whole site.
+
 1. Write `reports/<name>.html` with this shape:
 
    ```html
