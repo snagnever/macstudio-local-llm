@@ -191,6 +191,10 @@ def record_of(row: dict) -> Optional[dict]:
         ttft = number(row.get("client_ttft_ms"))
         return {"kind": "probe", "scenario": name_of(row["scenario"]), **common,
                 "ttft_ms": number(row.get("ttft_ms")) if ttft is None else ttft, "write_tps": number(row.get("decode_tps"))}
+    if row.get("record_type") in ("cold", "decode"):  # decode_probe.py: a new prompt, then answers with a type of text each
+        ttft = number(row.get("ttft_s"))
+        return {"kind": "text", "task": "cold" if row["record_type"] == "cold" else name_of(row.get("task")), "context": number(row.get("context")),
+                **common, "ttft_ms": None if ttft is None else round(ttft * 1000), "write_tps": number(row.get("decode_tps"))}
     if number(row.get("turn")) is not None:
         correct = row.get("correct")
         return {"kind": "tool", "turn": row["turn"], "tool": name_of(row.get("tool_name"), r"[\w.:-]{1,40}"),

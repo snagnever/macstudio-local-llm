@@ -8,7 +8,6 @@ const rest = (() => {
   const svgNode = label => { const node = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); node.setAttribute('role', 'img'); node.setAttribute('aria-label', label); return node; };
   const time = s => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(Math.round(s) / 60)} min${Math.round(s) % 60 ? ` ${Math.round(s) % 60} s` : ''}`;
   const about = s => `about ${time(Math.max(30, Math.round(s / 30) * 30))}`;
-  const readSpeed = r => r.scenario === 'cold' && r.prompt && r.ttft_ms ? r.prompt / (r.ttft_ms / 1000) : null;
   const pauseNow = () => clock.replay ? null : store.data?.situation?.pause ?? null;
   const stepOf = id => id == null ? null : store.data.campaign.steps.find(s => s.id === id) ?? null;
   const chipNow = now => { const row = store.data.mac?.at(-1); return row && now - row[0] < STALE_S ? row[1] : null; };
@@ -20,7 +19,7 @@ const rest = (() => {
   /* The pause. */
   function resultOf(s) {
     if (s.answers?.of) return `${fmt(s.answers.right)} right of ${fmt(s.answers.of)}.`;
-    const rows = store.data.step?.id === s.id ? store.data.step.records.filter(r => r.kind === 'probe' && !r.failed) : [];
+    const rows = store.data.step?.id === s.id ? store.data.step.records.filter(r => ['probe', 'text'].includes(r.kind) && !r.failed) : [];
     const read = rows.map(readSpeed).find(v => v != null), speeds = rows.map(r => r.write_tps).filter(v => v != null).sort((a, b) => a - b), n = speeds.length;
     const wrote = n ? `wrote at ${fmt((speeds[n - 1 >> 1] + speeds[n >> 1]) / 2)} tokens/s.` : null;
     return read && wrote ? `Read a new prompt at ${fmt(read)} tokens/s and ${wrote}` : wrote && upper(wrote);

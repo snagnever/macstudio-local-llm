@@ -333,6 +333,30 @@ def test_the_parts_of_a_test(page):
     assert found["alone"] == "charts one-of" and found["none"]
 
 
+def test_the_types_of_text(page):
+    found = page("the_types_of_text")
+    alone = found["alone"]
+    assert not found["errors"] and alone["none"]
+    assert alone["cells"] == [
+        ["Text", "Context", "From the cache", "First token", "Answer tokens", "Writing speed"],
+        ["Prose in Portuguese", "32K", "95.0%", "1.5 s", "900", "91 tokens/s"],
+        ["New-task", "32K", "95.0%", "failed", "", ""],  # a task that the page does not know keeps its name
+        ["New prompt", "128K", "none", "10.0 s", "1", ""],
+        ["SQL code", "32K", "95.0%", "1.5 s", "1,024", "85 tokens/s"],
+        ["Python code", "32K", "95.0%", "1.6 s", "1,024", "83 tokens/s"],
+        ["New prompt", "32K", "none", "30.0 s", "1", ""]]
+    # The engine gives no speed, so the charts have those of the records.
+    assert alone["charts"] == [False, "charts"] and alone["values"][:2] == ["last 900 tokens/s", "last 91 tokens/s"]
+    # A line for the time of each new prompt, and a gap in the writing while the model reads the next one.
+    assert alone["lines"][:2] == ["MhLMhL", "MhLMh"]
+    assert found["mac"] == [False, "charts two-of"]
+    assert found["live"][:2] == ["last 500 tokens/s", "last 44 tokens/s"]  # an engine that tells its speeds: the records do not replace them
+
+
+def test_the_pause_after_the_types_of_text(page):
+    assert page("the_pause_after_the_types_of_text")["result"] == "Read a new prompt at 1,000 tokens/s and wrote at 85 tokens/s."
+
+
 def test_the_step_after_a_pause(page):
     found = page("the_step_after_a_pause")
     assert found["waits"][0].startswith("Next: MMLU.") and found["waits"][1:] == ["Benchmark Campaign: Short", True]
