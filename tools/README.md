@@ -47,6 +47,7 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 |---|---|
 | `reports/covers.py` | draw the abstract cover of a public page from its category, composition and seed; `reports/page.py` calls it |
 | `reports/page.py` | write the common frame of every public page, the index and the social images, from `pages.yaml` |
+| `reports/fonts.py` | write the two font files of the public pages from the Google Fonts originals. Run it only to change a font |
 | `reports/stack.py` | write the "Full stack" section and the effort line of each report, from `stacks.yaml` |
 | `reports/drivers.py` | write the page and the tables of the official drivers, from `stacks.yaml` |
 | `reports/atlas.py` | write the page of the public benchmarks and of our tests, from the three files of `reports/atlas/` |

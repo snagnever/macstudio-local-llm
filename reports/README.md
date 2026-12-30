@@ -115,7 +115,22 @@ read: check the index in both themes. A demo has no cover. Its entry in `demos` 
 the path of a screenshot of 1280 x 800 that git tracks in the `results/` of its campaign. The publish workflow exports the `results/` of
 `agent-build-off` and `layout-skill-bench` only: for a demo of another campaign, add its folder there.
 
-The title font, Schibsted Grotesk, is in `assets/fonts/` with its licence (SIL Open Font License 1.1).
+### Fonts
+
+A page has two fonts, and `page.css` gives each one its place:
+
+| Font | Variable | Place |
+|---|---|---|
+| Schibsted Grotesk | `--sans` | Titles, tables, charts, panels, notes, contents, dates and small text |
+| Source Serif 4, with the name "Report Serif" | `--serif` | The text: the first paragraph (`.lead`), and each `<p>`, `<ul>` and `<ol>` with no class directly in `<main>` or in a `<section>` |
+
+- The text has 18 px and one colour. The first paragraph has the same style as the others.
+- A paragraph with a class, such as `small`, stays in the sans font. Do not use a class for the text of the page.
+- Do not write a `font-family` in a page. Commands and file names use `<code>`, which has the fixed-width font of the system.
+- `page.css` does not change the content of the older pages (`frame: bar`).
+
+`uv run tools/reports/fonts.py` writes the two files of `assets/fonts/`, with corrected tabular figures in Schibsted Grotesk. Run it only to
+change a font. The licence of both (SIL Open Font License 1.1) is in the same folder.
 
 ## Full stack and thinking effort
 

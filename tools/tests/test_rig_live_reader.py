@@ -151,6 +151,33 @@ def test_the_record_of_a_question_gives_its_thinking_to_the_request(row, thinkin
     assert (e.requests[0]["points"][-1][2], e.requests[0]["thinking"]) == (55, thinking) and 0 in e.changed
 
 
+def text_row(kind, **fields):
+    """A record of bench/probe/decode_probe.py."""
+    return {"record_type": kind, "arm": "omlx", "context": 32768, "wall_end": 101.5, "prompt_tokens": 29742, "completion_tokens": 1024,
+            "cached_tokens": 28672, "ttft_s": 1.62, "decode_tps": 82.67, "error": None, **fields}
+
+
+def test_the_record_of_a_type_of_text():
+    assert reader.record_of(text_row("decode", task="code-python", rep=0)) == {
+        "kind": "text", "t": 101.5, "session": None, "task": "code-python", "context": 32768, "prompt": 29742, "cached": 28672, "ttft_ms": 1620,
+        "output": 1024, "write_tps": 82.67, "failed": False}
+
+
+def test_the_new_prompt_before_the_types_of_text():
+    cold = reader.record_of(text_row("cold", completion_tokens=1, cached_tokens=0, ttft_s=30.707, decode_tps=None))
+    assert (cold["kind"], cold["task"], cold["ttft_ms"], cold["write_tps"]) == ("text", "cold", 30707, None)
+
+
+def test_an_answer_that_failed_has_no_numbers():
+    failed = reader.record_of({"record_type": "decode", "task": "prose-pt", "context": 32768, "wall_end": 101.5, "error": "TimeoutError: x"})
+    assert failed["failed"] and failed["ttft_ms"] is None and failed["write_tps"] is None
+
+
+@pytest.mark.parametrize("kind", ["warmup", "calibration"])
+def test_the_preparation_of_the_types_of_text_is_no_measurement(kind):
+    assert reader.record_of(text_row(kind)) is None
+
+
 def test_a_record_of_another_time_does_not_match():
     e = engine(status([(1, "decode", 9000, 9000, 40)]), status(completed=1))
     e.record(reader.record_of({"scenario": "append", "prompt_tokens": 9000, "cached_tokens": 8000, "wall_end": 300}))

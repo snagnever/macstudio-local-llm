@@ -35,6 +35,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   last 10 minutes. Gray marks a pause. The data comes from the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests). A campaign with older tools or with `--no-sensors` does not have this
   part, and a recording does not have it. A value older than 15 s is gray, with its age.
 - **An engine with no live progress,** such as oMLX, shows the parts of the test: the ones that ended with their speeds, the one of now with its time, and the next ones.
+  A test with types of text (`decode_probe.py`) has too many parts for that. Its charts then come from the records: a line for the time
+  of each new prompt, and the writing speed at the end of each answer. An answer shows only after its end.
 - **"Result so far"** is a table that compares the models that answered the same questions, while the campaign runs. The tests that did not start are below it.
 - **"Final Result"** is the last phase of a campaign. It waits while the campaign runs. When the campaign is finished, the page opens on it: the result comes
   right after the phases, on a green strip, in place of the last test. A click on another phase plays its recording, and a click on "Final Result" comes back.
@@ -426,6 +428,7 @@ live      = null | {question, started, read: null | [done, total, cached], think
              tokens: [[characters, tokens]]}
 request   = {id, lane, prompt, cached, thinking, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
+          | {kind: "text", t, session, task: "cold"|name, context, prompt, cached, ttft_ms, output, write_tps, failed}   decode_probe.py. "cold" is the new prompt
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
           | {kind: "question", t, session, test, question, of, prompt, cached, output, thinking, time_s, write_tps, correct, cut, empty, failed}
           | {kind: "case", t, session, test, case, prompt, cached, output, time_s, turns, correct, partial, failed}     a scenario of tool-eval-bench
