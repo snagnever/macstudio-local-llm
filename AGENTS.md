@@ -80,6 +80,8 @@ destination asks for (for example, the published reports and the texts of `tools
   Do not edit `reports/index.html`, a file of `reports/assets/covers/` or `reports/assets/cards/`, or the text between the
   `page-*` markers of a page by hand. When the content of a page changes, change its `date`, and its `summary` if the result changed.
   When a report replaces an older one, update the page and the entry of the older one instead of adding a second page.
+- **Write and review every page of `reports/` with the `report-writing` skill** (`.claude/skills/report-writing/`): the order of a
+  story, the words for a reader from outside, the charts and what to do with a score that was graded again.
 - **Every report ends with its full stack.** See [Reports: thinking effort and full stack](#reports-thinking-effort-and-full-stack).
 - **A cross-model analysis note** → `research/`.
 
@@ -465,7 +467,7 @@ as "within noise", "likely real" or "not enough data".
 
 - Write the model, the variant and the setting that separates the arm from the others, with the labels of
   [Model names](#model-names-flash-next-base-and-swift-15).
-- Put the code in parentheses at the first mention only, so the reader can find the files. Use the clear name in table
+- Put the code in parentheses at the first mention only, so the reader can find the files. A story page of `reports/` has the codes only in "Full stack". Use the clear name in table
   headers and chart legends.
 
   | Code | Write |
