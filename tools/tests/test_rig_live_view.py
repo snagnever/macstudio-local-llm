@@ -1002,13 +1002,22 @@ def test_the_check_of_a_record(campaign, more, found):
     assert check(campaign) == found
 
 
-@pytest.mark.parametrize("rows", [[("check", "many"), ("test", None)], [("test", 4)], [("check", 3), ("verdict", "yes")],
-                                  [("check", 3), ("verdict", {"correct": False, "reason": {"kind": "<b>", "test": []}})]])
-def test_a_bad_row_changes_nothing_else(campaign, rows):
+@pytest.mark.parametrize("rows, found", [
+    ([("check", "many"), ("test", None)], checked(1, "checking")), ([("test", 4)], checked(1, "checking")),
+    ([("check", 3), ("test", 4)], checked(1, "checking", 3, 0)), ([("check", 3), ("verdict", "yes")], checked(1, "checking", 3, 0)),
+    ([("check", 3), ("verdict", {"correct": False, "reason": {"kind": "<b>", "test": []}})], checked(1, "wrong"))])
+def test_a_bad_row_changes_nothing_else(campaign, rows, found):
     campaign.step(files=TEXTS)
     write(campaign, 1, ("start", None), ("end", True), *rows)
-    found = check(campaign)
-    assert found["question"] == 1 and found["reason"] is None and found["state"] in ("checking", "wrong")
+    assert check(campaign) == found
+
+
+@pytest.mark.parametrize("row", [("check", 9), ("test", 2), ("verdict", {"correct": True, "done": 3, "of": 3, "reason": None})])
+def test_a_row_of_another_question_changes_nothing(campaign, row):
+    campaign.step(files=TEXTS)
+    write(campaign, 1, ("start", None), ("end", True), ("check", 3), ("test", 1))
+    write(campaign, 2, row)
+    assert check(campaign) == checked(1, "checking", 3, 1)
 
 
 @pytest.mark.parametrize("again, kept", [({"correct": False, "grade_reason": "fail_test1:mismatch"}, True), ({"correct": True, "grade_reason": "pass"}, False),
@@ -1041,6 +1050,13 @@ def test_the_check_of_a_strange_record(campaign, more, found):
     assert check(campaign) == found
 
 
+def test_the_data_of_a_question_keeps_its_paths(campaign):
+    campaign.step()
+    reason = {"kind": "output", "test": 1, "input": "/home//user/", "expected": "/home/user/Pictures", "got": "/home/x/Pictures"}
+    answered(campaign, 1, False, grade_detail={"done": 1, "of": 3, "reason": reason})
+    assert check(campaign) == checked(1, "wrong", 3, 1, reason)
+
+
 def test_a_request_that_failed_replaces_the_check_before_it(campaign):
     campaign.step(files=TEXTS)
     write(campaign, 1, ("start", None), ("end", True), ("check", 3), ("verdict", {"correct": True, "done": 3, "of": 3, "reason": None}))
@@ -1049,6 +1065,10 @@ def test_a_request_that_failed_replaces_the_check_before_it(campaign):
     assert check(campaign, view) == checked(1, "right", 3, 3)  # no answer came, so nothing is graded
     answered(campaign, 2, False, error="refused")
     assert check(campaign, view) == checked(2, "failed")
+    write(campaign, 3, ("start", None), ("think", "x"))
+    assert check(campaign, view) == check(campaign) == checked(2, "failed")  # also in a page that opens now
+    write(campaign, 3, ("end", True))
+    assert check(campaign, view) == check(campaign) == checked(3, "checking")
 
 
 def test_the_record_ends_a_check_of_an_older_bench2(campaign):

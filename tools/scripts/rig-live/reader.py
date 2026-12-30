@@ -3,7 +3,7 @@
 
 It sends no request to the engine, and writes only what it read from the recordings (kept()). The run index (tools/bench/state.py) says which files. A result has no
 command, no log line and no absolute path. It has the text of a prompt or an answer only for a quality test: question(), Talk
-and check_of().
+and check_of(). The input, the expected output and the output of the program in a check are cut, but a path in them stays: it is data of the question.
 
 Every time is in epoch seconds. README.md has the format of the data.
 """
@@ -459,10 +459,16 @@ def no_paths(text: str) -> str:
     return re.sub(r"""(?<![\w./:])/(?:[^\s"':,/]+/)+([^\s"':,/]*)""", r"\1", text)
 
 
+def cut(value: object) -> Optional[str]:
+    """A short text, or None when the value is not a text."""
+    if not isinstance(value, str):
+        return None
+    return value if len(value) <= REASON_MAX else value[:REASON_MAX - 1] + "…"
+
+
 def clean(value: object) -> Optional[str]:
-    """A short text with no folder, or None when the value is not a text."""
-    text = no_paths(value) if isinstance(value, str) else None
-    return text if text is None or len(text) <= REASON_MAX else text[:REASON_MAX - 1] + "…"
+    """A short text with no folder of the computer."""
+    return cut(no_paths(value) if isinstance(value, str) else None)
 
 
 def reason_of(value: object) -> Optional[dict]:
@@ -471,8 +477,8 @@ def reason_of(value: object) -> Optional[dict]:
     if not isinstance(kind, str) or kind not in WRONG:
         return None
     known = {"test": lambda v: count(v) or None, "many": lambda v: v if isinstance(v, bool) else None,
-             "what": lambda v: v if v in ("code", "result") else None}
-    found = {name: known.get(name, clean)(value.get(name)) for name in WRONG[kind]}
+             "what": lambda v: v if v in ("code", "result") else None, "error": clean}
+    found = {name: known.get(name, cut)(value.get(name)) for name in WRONG[kind]}
     return {"kind": kind, **{name: v for name, v in found.items() if v is not None}}
 
 
@@ -500,8 +506,9 @@ class Grader:
 
     def __init__(self) -> None:
         self.now: Optional[dict] = None
-        self.since: Optional[float] = None  # the start of the question
-        self.question: Optional[float] = None
+        self.since: Optional[float] = None  # the start of the question of `now`
+        self.question: Optional[float] = None  # the newest question, and its start
+        self.started: Optional[float] = None
 
     def add(self, row: dict) -> None:
         kind, value, asked = row.get("kind"), row.get("value"), number(row.get("question"))
@@ -509,11 +516,12 @@ class Grader:
         if asked is None:
             return
         if kind == "start":
-            self.question, self.since = asked, number(row.get("t"))
+            self.question, self.started = asked, number(row.get("t"))
             self.now = None if checking else self.now
         elif asked != self.question:
             return
         elif kind == "end" and value is True:
+            self.since = self.started
             self.now = {"question": asked, "of": None, "done": None, "state": "checking", "reason": None, "code": None}
         elif not checking:
             return
