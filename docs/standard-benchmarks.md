@@ -1,6 +1,6 @@
 # Standard benchmarks
 
-> Last updated: 2026-12-29. Decided by the campaign [benchmark-standard-2026-12](../bench/benchmark-standard-2026-12/plan.md),
+> Last updated: 2026-12-30. Decided by the campaign [benchmark-standard-2026-12](../bench/benchmark-standard-2026-12/plan.md),
 > which has the rules, the records and the limits. Results: [summary](../bench/benchmark-standard-2026-12/results/summary.md).
 
 | Benchmark | Place | Run it for | Time of one round |
@@ -25,8 +25,8 @@ Use these names in plans, reports and summaries. A score belongs to one list, an
 | Name | Content | Who answers it | State |
 |---|---|---|---|
 | **`lcb-hard-100`** | 100 hard problems | Every new model and quantization | Ready: [`lcb-hard-100.json`](../tools/local-llm-bench-m4-32gb/benchmarks/lcb-hard-100.json) |
-| **`lcb-hard-extra-25`** | 25 more problems, very hard | The driver and a candidate near the driver | [Idea](#an-idea-for-strong-candidates-not-a-standard-benchmark): the problems are not chosen |
-| **`lcb-hard-125`** | The two lists together | The same two models, to compare them | Idea |
+| **`lcb-hard-extra-25`** | 25 more problems, very hard | The three models of [nemochonk-stress-2026-12](../bench/nemochonk-stress-2026-12/plan.md) | [Planned](#25-harder-problems-not-a-standard-benchmark): the problems are not chosen |
+| **`lcb-hard-125`** | The two lists together | The same three models, to compare them | Planned |
 | `lcb-mixed-50` | 50 problems of all levels, from the older battery of 264 questions | Only a comparison with an older record | No list file: `--examples 50` draws it |
 
 **One problem changed on 2026-12-29.** The runs of the campaign had `abc355_e`. It is interactive, and the grader has no judge
@@ -138,16 +138,20 @@ python3 tools/bench/tool_eval_compare.py --base <round 1>.jsonl <round 2>.jsonl 
   used. The user approved the correction, and the same answers were graded again. The change of one problem came after the results too. With
   the new list, all the rules of the campaign still pass.
 
-## An idea for strong candidates, not a standard benchmark
+## 25 harder problems, not a standard benchmark
 
-A candidate near the driver has little space above it on `lcb-hard-100`. The backlog idea `lcb-hard-extension` ([backlog](../bench/backlog.yaml))
-adds `lcb-hard-extra-25`: 25 very hard problems, for the driver and for such a candidate only.
+A model near the driver has little space above it on `lcb-hard-100`. The campaign
+[nemochonk-stress-2026-12](../bench/nemochonk-stress-2026-12/plan.md#teste-1c-as-25-questões-muito-difíceis) adds `lcb-hard-extra-25`: 25 very hard
+problems. NemoChonk-Nano base, Flash-Next Swift 1.5 (the driver) and Qwen4-35B-A3B base Q8 answer them.
 
 - **The problems exist already.** They come from the same 350 hard problems of LiveCodeBench v6. In the public results of LiveCodeBench, the 8 best models
-  solve less than 25% of them on average. The errors of our driver never choose a problem, because that favours the candidate.
-- **The scores:** the two models compare on `lcb-hard-125`, and the score of `lcb-hard-extra-25` alone is beside it. The candidate entered because it did well
-  on the first 100, so the 25 are the independent part.
-- **The state:** the problems are not chosen, and nothing ran. It starts when a candidate comes near the driver.
+  solve less than 25% of them on average. The errors of our driver never choose a problem, because that favours the other models.
+- **Who answers:** all three, with any score on the first 100. The user decided it on 2026-12-30. Before, only the driver and a candidate near it
+  answered the 25.
+- **The scores:** the models compare on `lcb-hard-125`, and the score of `lcb-hard-extra-25` alone is beside it. The 25 alone are too few for a verdict.
+- **A later candidate** answers the 25 only when it comes near the driver on `lcb-hard-100`. Its score on the 25 is then the independent part, because its
+  result on the first 100 chose it.
+- **The state:** the problems are not chosen, and nothing ran. The plan of the campaign has the rules for the choice.
 - **Before the first run,** each problem needs the checks that `lcb-hard-100` got after its run: read the statement, check every input against the
   constraints, and confirm the expected outputs with an independent solution. The public list of defects is not enough: it does not have 6 of
   the 8 problems of the first run with inputs that break a constraint.
