@@ -1,6 +1,8 @@
 # Correção ao vivo: o avaliador na página ao vivo — desenho
 
-Data: 2026-12-30. Estado: aprovado pelo usuário em 2026-12-30.
+Data: 2026-12-30. Estado: aprovado pelo usuário em 2026-12-30. No mesmo dia, depois da construção, o usuário trocou a coluna ao lado do texto por uma
+linha abaixo dele. As seções de aparência descrevem a linha, e o protótipo ainda mostra a coluna. Por isso, na aparência da linha e do mapa, este texto
+vence.
 
 Protótipo: [2026-12-30-live-check-mockup.html](2026-12-30-live-check-mockup.html). Ele abre no navegador, com respostas gravadas de
 `benchmark-standard-2026-12` e correções refeitas com o avaliador atual. Quando este texto e o protótipo divergem na aparência, o protótipo
@@ -28,14 +30,14 @@ e a saída do programa.
 2. Uma resposta errada mostra o motivo em uma frase e, quando existem, a entrada, a saída esperada e a saída do programa.
 3. A pessoa vê onde estão os erros no conjunto de questões.
 4. Com dados incompletos, a página mostra o que sabe e diz o que falta. Ela nunca inventa um motivo.
-5. A coluna do avaliador se reduz quando a pessoa quer mais espaço para o texto do modelo.
+5. O resultado ocupa uma só linha, e a pessoa abre os detalhes quando quer.
 
 ## Não objetivos
 
 - **Explicar o erro com um modelo de linguagem.** O motivo é determinístico, tirado do avaliador **[usuário]**.
 - **Mostrar a correção em um replay.** A gravação de um passo encerrado não lê o arquivo do texto ao vivo, e continua assim. A lista de
   questões do replay mostra o motivo, que vem do registro **[proposta]**.
-- **tool-eval-bench, sondas e laços de ferramentas.** Eles ficam sem a coluna. O `tool_eval.py` só grava os registros no fim de todos os
+- **tool-eval-bench, sondas e laços de ferramentas.** Eles ficam sem a linha. O `tool_eval.py` só grava os registros no fim de todos os
   cenários, então a página não tem hoje nenhum resultado parcial deles. Isso é outro trabalho **[proposta]**.
 - **Corrigir uma questão enquanto o modelo responde a próxima.** A correção usa o processador da máquina que é medida **[proposta]**.
 
@@ -152,64 +154,65 @@ O serviço usa a primeira fonte que serve:
 
 Os textos da página são em inglês.
 
-### Quando a coluna aparece
+### Quando a linha aparece
 
-A coluna aparece desde a primeira questão de um teste com avaliador, e não só depois do primeiro resultado. Assim o texto não muda de
-largura no meio do teste.
+A linha aparece desde a primeira questão de um teste com avaliador, e não só depois do primeiro resultado. Assim os gráficos não mudam de
+lugar no meio do teste.
 
 | Situação | A página mostra |
 |---|---|
-| Teste com avaliador, sem nenhum resultado | A coluna, com "The first result comes when the answer to question 1 is complete." |
-| Teste com avaliador, com resultados | A coluna, com o último resultado até a próxima correção |
-| `rig pause` durante um teste | A coluna, com o último resultado |
-| Pausa entre dois testes, ou resultado final | Nem o teste nem a coluna: a página já mostra a pausa ou o resultado no lugar deles |
-| Teste sem avaliador, sonda, laço de ferramentas, tool-eval-bench | Nem a coluna nem a etapa Check. O texto usa a largura toda |
+| Teste com avaliador, sem nenhum resultado | A linha, com "The first result comes when the answer to question 1 is complete." |
+| Teste com avaliador, com resultados | A linha, com o último resultado até a próxima correção |
+| `rig pause` durante um teste | A linha, com o último resultado |
+| Pausa entre dois testes, ou resultado final | Nem o teste nem a linha: a página já mostra a pausa ou o resultado no lugar deles |
+| Teste sem avaliador, sonda, laço de ferramentas, tool-eval-bench | Nem a linha, nem o mapa, nem a etapa Check |
 | Replay, ou campanha que não está ao vivo | O mesmo que na linha anterior |
 
 Um teste tem avaliador quando mandou uma linha de correção ou quando um registro **de questão** tem nota. Antes do primeiro registro, um teste com
 lista de questões conta como teste com avaliador.
 
-### A coluna aberta
+### A linha do resultado
 
-De cima para baixo:
+A linha fica logo abaixo do texto ao vivo e tem 26 px **[usuário]**. Da esquerda para a direita:
 
-1. **O título:** "Last result", ou "Now" durante a correção. À direita, a seta que reduz a coluna.
-2. **O nome da questão.** Um clique abre a questão na lista.
-3. **O resultado em uma palavra grande:** "Right" em verde com ✓, "Wrong" em vermelho com ✕ **[usuário]**, "Checking", "No answer",
-   "Failed" ou "Not graded". O verde é o `--ok` da página. O resto da página continua com o azul para acertos.
-4. **O motivo em uma frase.** Em um acerto: "It passed all 43 tests."
-5. **Durante a correção:** "Test 12 of 44" e uma barra fina, que some quando o resultado chega.
-6. **Os detalhes de um erro:** Input, Expected e The program gave, ou Error. Cada um tem no máximo três linhas.
-7. **O mapa de erros** **[usuário]**, abaixo de uma linha: um quadrado por questão, 25 por fila, sem legenda e sem placar.
+1. **De quem é o resultado** **[usuário]:** "Current" para a questão do texto ao vivo, "Previous" para uma anterior, e "Last" sem texto ao vivo.
+2. **O sinal e a palavra:** "Right" em verde com ✓, "Wrong" em vermelho com ✕ **[usuário]**, "Checking", "No answer", "Failed" ou "Not graded". O verde é o
+   `--ok` da página. O resto da página continua com o azul para acertos.
+3. **O nome da questão**, sublinhado. Um clique abre a questão na lista **[usuário]**.
+4. **O motivo em uma frase.** Em um acerto: "It passed all 43 tests." Durante a correção: uma barra fina e "Test 12 of 44".
+5. **A seta dos detalhes**, só quando ela tem algo para mostrar. O nome dela para leitores de tela é "Show the details" ou "Hide the details". O navegador guarda
+   a escolha, e a página começa com os detalhes fechados **[usuário]**.
 
-O placar não aparece na coluna, porque a página já o mostra nas fases, no resumo e na lista de questões **[usuário]**.
+O resultado e o motivo ocupam sempre uma só linha **[usuário]**. Uma frase longa demais termina com "…", e a seta mostra a frase inteira. Abaixo de 600 px, um
+acerto ou um erro tem só o sinal e o número da questão.
 
-| Quadrado | Questão |
+**Os detalhes** abrem abaixo da linha: Input, Expected e The program gave, ou Error. Cada um tem no máximo oito linhas. Eles empurram para baixo o que vem depois.
+
+### As respostas até agora
+
+Abaixo da linha, "Answers so far" **[usuário]** tem a contagem à direita ("77 right, 18 wrong, 2 with no answer") e o mapa: uma fila com uma marca por
+questão, de ponta a ponta, alinhada com o desenho dos tokens **[usuário]**. Abaixo de 900 px, a fila tem 50 marcas. Com o mapa na página, o título do teste não
+repete a contagem.
+
+| Marca | Questão |
 |---|---|
 | cinza | certa, ou sem nota |
-| vermelho | errada |
+| vermelha | errada |
 | só o contorno | sem resposta, ou com um pedido que falhou |
-| preto que pisca | a de agora |
-| muito claro | ainda não começou |
+| preta que pisca | a de agora |
+| muito clara | ainda não começou |
 
-O ponteiro sobre um quadrado mostra o nome e o estado da questão. Um clique abre a questão na lista; perto de um quadrado, vale o mais
-próximo. Um teste com mais de 200 questões não tem o mapa, porque os quadrados ficam pequenos demais **[proposta]**.
-
-### A coluna reduzida
-
-A seta é pequena, cinza e sem borda **[usuário]**. O nome dela para leitores de tela é "Hide the details" ou "Show the details". O navegador
-guarda a escolha.
-
-- **Em tela larga** (900 px ou mais), a coluna passa de 340 para 72 px: a seta, o sinal do último resultado com o número da questão, e o mapa
-  na vertical: quadrados de 8 px em quatro colunas até 100 questões, e de 6 px em seis colunas de 101 a 200. Durante a correção, a
-  barra fina fica no lugar do sinal. O ponteiro sobre o sinal mostra o nome e o motivo, e um clique abre a coluna.
-- **Em tela estreita**, a coluna fica abaixo do texto, e reduzida ela é uma linha: o sinal, a palavra, o nome da questão e a seta. O mapa sai.
+O ponteiro sobre uma marca mostra o nome e o estado da questão. Um clique abre a questão na lista; perto de uma marca, vale a mais próxima. Um teste com mais
+de 200 questões tem só a contagem, porque as marcas ficam pequenas demais **[proposta]**.
 
 ### O resto da página
 
+- **O desenho dos tokens** fica entre as etapas e o texto **[usuário]**. O tamanho de um quadrado e de um ponto aparece com o ponteiro sobre o desenho, então
+  uma tela de toque não o mostra.
+- **As fases** ficam entre os gráficos e o resultado parcial, em todas as telas. A faixa do topo tem a fase de agora.
 - **A etapa Check** vem depois de Read, Thinking e Answer, com "12 of 44". Ela fica clara antes da correção.
 - **O título** diz "Checking the answer to question 97" e depois "Question 97 is wrong", até a próxima questão começar.
-- **A questão aberta na lista** mostra o mesmo resultado, a mesma frase e os mesmos detalhes, sem o limite de três linhas.
+- **A questão aberta na lista** mostra o mesmo resultado, a mesma frase e os mesmos detalhes, com até doze linhas.
 - **A ajuda da página** ganha a etapa Check: "A program runs the answer with the tests of the question. It is right only when it passes all of
   them."
 
@@ -218,12 +221,10 @@ guarda a escolha.
 - O serviço olha os arquivos a cada segundo. Os testes que chegam em um olhar entram um após o outro durante cerca de um segundo.
 - O resultado aparece só depois do último teste e das últimas palavras da resposta. Até lá, o placar, o mapa e a lista também esperam, para
   a página não contar o resultado antes de mostrá-lo.
-- O veredito ao vivo pode chegar antes do registro. A coluna o mostra logo, e o placar, o mapa e a lista esperam o registro.
+- O veredito ao vivo pode chegar antes do registro. A linha o mostra logo, e o placar, o mapa e a lista esperam o registro.
 - Uma página que abre depois do resultado mostra o resultado, sem repetir a correção.
 - Sem movimento quando o sistema do leitor pede menos movimento, e no próprio Mac Studio, como no resto da página.
-- **A coluna tem uma altura mínima** em tela larga, igual nas duas formas, para os gráficos abaixo não se moverem. No protótipo ela tem 404 px,
-  com quatro filas no mapa. Cada fila a mais aumenta a altura mínima do teste inteiro. Quando os detalhes de um erro não cabem, a coluna cresce: ela
-  não corta o motivo e não tem rolagem própria **[proposta]**.
+- **A linha tem sempre a mesma altura** com os detalhes fechados, então os gráficos abaixo não se movem.
 
 ### Quando faltam dados
 
@@ -246,7 +247,7 @@ pode ser maior que a posição entre os que rodaram. Os registros antigos não m
   segundo, então o tempo das respostas não deve mudar. A regra de não usar `--live-text` em uma campanha que mede velocidade continua.
 - Cada braço de uma comparação deve usar a mesma versão do `bench2.py`: a pausa entre duas questões fica menor com a correção em paralelo.
 - O protótipo só tem questões do LiveCodeBench. As frases de `choice`, `value`, `missing` e `cut` não foram vistas na tela.
-- O mapa só foi visto com 100 questões.
+- O mapa só foi visto com 100 questões. Com 200, cada marca tem cerca de 3 px em uma tela de 1.280 px.
 
 ## Arquivos que mudam
 
@@ -255,7 +256,7 @@ pode ser maior que a posição entre os que rodaram. Os registros antigos não m
 | `tools/bench/probe/live_text.py` | os três tipos novos, com a mesma tolerância a falhas |
 | `tools/local-llm-bench-m4-32gb/scripts/bench2.py` | publica a correção, grava `grade_detail`, lê o estado do sistema em paralelo |
 | `tools/scripts/rig-live/reader.py` | `step.check`, o objeto em `/api/question` e a retirada de caminhos |
-| `tools/scripts/rig-live/check.js` (novo) | a coluna, o mapa e a etapa Check |
+| `tools/scripts/rig-live/check.js` (novo) | a linha, os detalhes, o mapa e a etapa Check |
 | `tools/scripts/rig-live/index.html`, `server.py`, `install.sh` | a marcação e o estilo; o arquivo novo nas listas `SCRIPTS` e `SOURCES` |
 | `tools/scripts/rig-live/README.md`, `tools/bench/README.md`, `CLAUDE.md` | o que a página mostra, o formato dos dados e o que `--live-text` grava |
 
@@ -271,8 +272,8 @@ A cópia antiga em `remote-setup/scripts/bench2.py` não muda.
 3. Há testes para: cada tipo de motivo; o corte em 300 caracteres; a retirada de caminhos; um arquivo que não aceita a escrita; uma função trocada
    sem `rule`; o avaliador em várias threads; a correção que some depois de uma pausa; a nota corrigida que confirma e a que muda o
    resultado; e cada linha da tabela "Quando faltam dados".
-4. A página foi vista a 390, 1.000 e 1.280 px, clara e escura, com a coluna aberta e reduzida, sem rolagem horizontal, e com a altura
-   de 404 px nas três cenas do protótipo em tela larga.
+4. A página foi vista a 390, 1.000 e 1.280 px, clara e escura, com os detalhes abertos e fechados, sem rolagem horizontal, e com a linha
+   de 26 px nas três cenas do protótipo.
 5. Um teste curto no rig mostra a correção do início ao fim, sem usar o rig durante a medição de outra campanha.
 
 Um merge não muda o rig. O pull request diz para rodar o `install.sh` da página ao vivo. As campanhas em andamento continuam com a versão das

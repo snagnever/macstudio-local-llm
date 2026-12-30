@@ -16,7 +16,7 @@ opened there shows a warning and does not animate, but the browser still draws i
   line below it says the state (it runs, it waits for its next test, or it is finished) and what the campaign does. The button **"?"**
   opens a help with the words of the page. A word with a dotted line, such as LiveCodeBench, explains itself with a click. The words of the
   campaign come from its `campaign.yaml`. See [The words of a campaign](#the-words-of-a-campaign).
-- **The title of the test and the two lines below it** say what the model does now, the phase, and the time and the answers so far. They have a reserved
+- **The title of the test and the two lines below it** say what the model does now, the phase, and the time and the number of answers. They have a reserved
   height, so the page below does not move when their words change. Between two requests, the title keeps the model: "... has no large request now".
 - **The band at the top** says "Live" or "Recording of <date>", the short name of the campaign, and the phase of now with a small part for
   each phase. A click on the phase goes to the list of the phases. The band is blue when the campaign runs, dark for a recording and plain when
@@ -25,9 +25,10 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **Above the question** the page says "Current Campaign", or "Finished Campaign" after its end.
 - **The contents** are at the left on a screen of 1,100 px or more. On a smaller one, the button "Contents" in the corner opens them. Each line
   has its value of now, such as "Question 61 of 100", and the part on the screen is marked. A click also opens a closed part.
-- **The order of the page:** the phases, what the model does now, the charts, the result, the questions, the measurements, the recordings, the
-  technical details and the other campaigns. The last three are closed until a click opens them. On a screen of less than 1,100 px, the phases come after
-  the charts, because the band already has the phase of now. A recording keeps the order of a live test. `arrange()` in `index.html` has these rules.
+- **The order of the page:** what the model does now, the charts, the phases, the result, the questions, the measurements, the recordings, the
+  technical details and the other campaigns. The last three are closed until a click opens them. The phases come after the charts because the band
+  already has the phase of now. When the campaign ends, the phases and then the result are first. A recording keeps the order of a live test. `arrange()`
+  in `index.html` has these rules.
 - **A pause between two tests** has a part of its own, in place of the test that ended: what just finished, a countdown, and what comes next. The queue
   waits 2 min between two tests, and 12 min before a new phase, so that the chip is cool. When the time is over and the chip is still too warm, the
   page shows its temperature in place of the countdown. The names are the titles of the lines of the queue, so [give each line one](../../bench/README.md#a-pause-between-two-tests).
@@ -152,24 +153,27 @@ opened there shows a warning and does not animate, but the browser still draws i
   - The part of the question that the model has read gets a blue mark. New words come in one after the other: they appear slowly in the color of
     their stage and then get the color of the text.
   - A page that opens in the middle of a question gets the last 20,000 characters. A recording has no live text.
-- **The check of the answer:** a program grades each answer, and a column shows the result: "Right" in green or "Wrong" in red, and the reason in one
-  sentence. The column is at the right of the live text on a screen of 900 px or more, and below it on a smaller one.
-  - During the check, the column says "Checking". In LiveCodeBench it also says "Test 12 of 44". In the other tests the grader does not count tests, and the
-    column says "The result comes when the check ends." The result stays until the next check.
+- **The check of the answer:** a program grades each answer, and one line below the live text shows the last result. It says whose result it is, "Right" in
+  green or "Wrong" in red, the name of the question, and the reason in one sentence. For example: "Previous ✕ Wrong 97. Replace Test 33 of 44 gave another output."
+  - "Current" is the question that the live text shows, and "Previous" is one before it. Without the live text, the line says "Last".
+  - During the check, the line says "Checking". In LiveCodeBench it also says "Test 12 of 44". In the other tests the grader does not count tests, and the
+    line says "The result comes when the check ends." The result stays until the next check.
   - With the live text, the title at the top of the page says "Checking the answer to question 97", and then if it is right or wrong. It says no other
     result, and it changes when the next question starts.
-  - A wrong answer can have details below the sentence: the input, the expected output, and what the program gave or its error. A program that took too long
+  - A small arrow at the end of the line opens the details of a wrong answer: the input, the expected output, and what the program gave or its error. A program that took too long
     has no output and no error. A HumanEval program has only its error. A wrong value, in MATH or DROP, has the expected answer and the given one. A
     wrong option, a missing answer and an answer at the token limit have only the sentence.
-  - The column shows at most three lines of each detail. A click on the name of the question opens it in the list, with more lines.
-  - The map has a square for each question: red is wrong, gray is right or not graded, an outline has no answer, black (almost white in the dark
-    theme) is the question of now, and a pale one did not start. The pointer shows the name, and a click opens the question. A test
-    with more than 200 questions has no map.
-  - The small arrow folds the column to the sign of the last result and the map. On a small screen, it folds to one line with no
-    map. The browser keeps the choice.
-  - The counts, the map and the list wait until the tests came in on the page. They need the record of the question, so the column can show the result
+  - The details show at most eight lines of each text. The browser keeps the choice to open them. A click on the name of the question opens it in the
+    list, with more lines.
+  - The line never gets a second row while the details are closed: a sentence that is too long ends with "…", and the arrow shows all of it. On a screen of less
+    than 600 px, a right or wrong result has only its sign and the number of the question.
+- **"Answers so far"** is below that line: the count of the right and the wrong answers, and a map with a mark for each question. Red is wrong, gray is right or
+  not graded, an outline has no answer, black (almost white in the dark theme) is the question of now, and a pale one did not start. The pointer shows the name,
+  and a click opens the question. The map is one row, as wide as the drawing of the tokens, and a screen of less than 900 px has 50 marks in a row. A test
+  with more than 200 questions has only the count.
+  - The counts, the map and the list wait until the tests came in on the page. They need the record of the question, so the line can show the result
     a little before them.
-  - Only a live test with a grader has the column. A probe, a tool loop, tool-eval-bench and a test with no grades do not have it.
+  - Only a live test with a grader has the line and the map. A probe, a tool loop, tool-eval-bench and a test with no grades do not have it.
 
   The page shows what it knows and does not guess a reason:
 
@@ -180,12 +184,13 @@ opened there shows a warning and does not animate, but the browser still draws i
   | The live text of an older `bench2.py`, with no check | "Checking" with no number, then the result when the record comes |
   | An older record, with no `grade_detail` | right or wrong, with the reason that the record has. It can have the number of the test, but not the input and the outputs |
 
-  A recording has no column. There, an open question in the list shows the result and the reason.
+  A recording has none of them. There, an open question in the list shows the result and the reason.
 - **The squares and the dots** are the tokens of a request. A blue square is a part of the prompt that the model has read, a pale one came from
   the cache, and a gray one is not read yet. A dot is what the model writes: open for the thinking, full for the answer. Below the drawing,
-  one sentence says how many tokens one square and one dot are: 64 to 1,024 for a square and 1 to 5,000 for a dot. The largest prompt of the step gives the size of a square. The
+  the legend says how many tokens one square and one dot are: 64 to 1,024 for a square and 1 to 5,000 for a dot. The largest prompt of the step gives the size of a square. The
   thinking has its own dots when the record of the question has `reasoning_tokens`, also in a recording, or when the page had the live text of the
-  request. A probe, a tool loop and a scenario of tool-eval-bench do not have it. With the live text, the drawing is only of the question of now.
+  request. A probe, a tool loop and a scenario of tool-eval-bench do not have it. With the live text, the drawing is above the text and only of the question of now, and
+  the pointer on it shows how many tokens a square and a dot are.
   The dots fill a strip of a fixed height from the left. In a recording, it has room for the longest answer of the
   step. Live, it has room for the median answer, so an answer of the usual length fills most of it. When the live answer is longer, a
   dot becomes more tokens and the strip gets narrower slowly. After three answers, a black line marks the median answer of the test so far. In
@@ -392,7 +397,7 @@ speed.
 | `motion.js` | moves what is new: the squares, the digits, the words of the state and the lines of the live text |
 | `talk.js` | shows the live text: the question, the thinking and the answer while they come |
 | `pause.js` | shows the pause between two tests, the parts of a test on an engine with no live progress, and "The Mac now" |
-| `check.js` | shows the check of the answer: the column, the map, the stage Check and the reason in an open question |
+| `check.js` | shows the check of the answer: the line of the last result, its details, the map, the stage Check and the reason in an open question |
 | `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |
