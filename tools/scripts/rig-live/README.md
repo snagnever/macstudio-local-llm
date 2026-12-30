@@ -179,7 +179,17 @@ run index.
 | `short_title`, at most 40 characters | the name in the band and in the lists | the long title |
 | `plain_result` | the "Conclusion" at the start of the "Final Result" (`answer`, at most 240 characters) and a small text below it (`conditions`). With `tests`, also the numbers of each side, in place of the summary | no conclusion: the page only compares the models by itself, or has no "Final Result" |
 
-A campaign of the rig cannot close as `done` without `plain_question` and `plain_result.answer`. Write them for a person who does not know the project: no slot, no arm and no name of a pack. The first three are on one line of the file, because the
+A campaign of the rig cannot close as `done` without `plain_question` and `plain_result.answer`. Write them for a person who does not know the project:
+
+- **Name what you compare:** each model by its name, the quantization, and each engine with its version. Never write "our model", "the driver" or
+  "two programs". A text that could describe another campaign is too general.
+- **Say what is the same, what is different and why the test exists.** `about` can use the first person of the owner, "Splash is my default", when the owner
+  said it.
+- **Write "engine"** for the program that runs a model, as the page does, and explain it once. Do not change to "runtime" in the same text.
+- **Leave out** the slots, the arms and the names of the repositories.
+- **Do not repeat the first sentence of the page.** It writes "We are running a Benchmark Campaign on a Mac Studio" before `about`.
+
+The first three are on one line of the file, because the
 service has no YAML library. `plain_result` comes only from the published list. The service reads the worktree that ran the campaign first, and then the published list. So the words can
 come after the start of the campaign, with a merge.
 
