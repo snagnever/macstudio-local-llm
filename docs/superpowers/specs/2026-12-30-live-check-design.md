@@ -94,7 +94,7 @@ de um teste do LiveCodeBench chega a 16,8 MB.
 - `many` é verdadeiro quando o problema aceita mais de uma saída (`LCB_RULES`). O rótulo muda de "Expected" para "One right output".
 - `error` é a última linha do `stderr`, sem caminhos de arquivo, porque a página promete não mostrar caminhos. Hoje a promessa já falha:
   `grade_reason` pode ter o caminho do arquivo temporário, e `/api/question` o envia. O `reader.py` passa a tirar os caminhos antes de
-  enviar, e o registro não muda **[proposta]**.
+  enviar, e o registro não muda **[proposta]**. `input`, `expected` e `got` mantêm um caminho, porque ele é dado da questão.
 - Quando `choice` ou `value` não encontra uma resposta no texto, o tipo é `missing`.
 - `no_tests` e `no_fn_name` são falhas do teste, e não do modelo. A nota continua a de hoje, sem `reason`.
 
@@ -102,7 +102,8 @@ de um teste do LiveCodeBench chega a 16,8 MB.
 
 O registro ganha um campo, `grade_detail`, com o mesmo objeto de `verdict` sem `correct`: `{"done", "of", "reason"}`. O `bench2.py` o
 grava sempre, também sem `--live-text` **[proposta]**. Assim uma campanha sem texto ao vivo mostra o motivo quando o registro chega, e a lista de
-questões mostra o motivo em um replay. Em um pedido que falhou e em uma resposta sem texto, `grade_detail` é `null`. `grade_reason` não muda.
+questões mostra o motivo em um replay. `grade_detail` é `null` só em um pedido que falhou ou em uma resposta sem texto no limite de
+tokens. Uma resposta sem texto que terminou sozinha é corrigida e tem o motivo `missing`. `grade_reason` não muda.
 
 ### O `bench2.py`
 
@@ -200,8 +201,8 @@ A seta é pequena, cinza e sem borda **[usuário]**. O nome dela para leitores d
 guarda a escolha.
 
 - **Em tela larga** (900 px ou mais), a coluna passa de 340 para 72 px: a seta, o sinal do último resultado com o número da questão, e o mapa
-  em quatro colunas na vertical. Durante a correção, a barra fina fica no lugar do sinal. O ponteiro sobre o sinal mostra o nome e o motivo, e um
-  clique abre a coluna.
+  na vertical: quadrados de 8 px em quatro colunas até 100 questões, e de 6 px em seis colunas de 101 a 200. Durante a correção, a
+  barra fina fica no lugar do sinal. O ponteiro sobre o sinal mostra o nome e o motivo, e um clique abre a coluna.
 - **Em tela estreita**, a coluna fica abaixo do texto, e reduzida ela é uma linha: o sinal, a palavra, o nome da questão e a seta. O mapa sai.
 
 ### O resto da página
@@ -217,6 +218,7 @@ guarda a escolha.
 - O serviço olha os arquivos a cada segundo. Os testes que chegam em um olhar entram um após o outro durante cerca de um segundo.
 - O resultado aparece só depois do último teste e das últimas palavras da resposta. Até lá, o placar, o mapa e a lista também esperam, para
   a página não contar o resultado antes de mostrá-lo.
+- O veredito ao vivo pode chegar antes do registro. A coluna o mostra logo, e o placar, o mapa e a lista esperam o registro.
 - Uma página que abre depois do resultado mostra o resultado, sem repetir a correção.
 - Sem movimento quando o sistema do leitor pede menos movimento, e no próprio Mac Studio, como no resto da página.
 - **A coluna tem uma altura mínima** em tela larga, igual nas duas formas, para os gráficos abaixo não se moverem. No protótipo ela tem 404 px,

@@ -63,14 +63,15 @@ opened there shows a warning and does not animate, but the browser still draws i
   has the same color in the whole page, and its name is always beside it. After the fifth model, the bars are gray. When the sides of a `plain_result`
   are not models, such as two versions of an engine, they have these colors in their own order.
 - **The other colors:** steel blue is the live step and a right answer. Graphite (almost white in the dark theme) is a wrong answer in the bar of a phase.
-  Green is a phase that ended with no error. Red is a phase or a step that failed, and a wrong answer in the list of the questions. The three
-  stages of a request have their own mark and color:
+  Green is a phase that ended with no error, and a right answer in the check of the answer. Red is a phase or a step that failed, and a wrong answer in
+  the list of the questions and in the check. The stages of a question have their own mark and color:
 
   | Stage | Mark | Color | Also in this color |
   |---|---|---|---|
   | Read | square | blue | the mark on the question, and the chart "Reading speed" |
   | Thinking | open dot | teal | the new words of the thinking |
   | Answer | full dot | orange | the new words of the answer, and the chart "Writing speed", which measures the thinking and the answer together |
+  | Check | upright bar | steel blue | the bar of the tests that ran |
 
   The shape is different too, because some people do not see the difference between blue and teal. When the page does not know the thinking of a
   request, all of its dots are full, and the legend says "Written" in place of "Answer".
@@ -141,15 +142,39 @@ opened there shows a warning and does not animate, but the browser still draws i
   its result, tokens and time. For a coding problem the list has the name and the level of the problem. Open a question to read it,
   the answer and the grade. The test does not save the thinking.
 - **Live text:** when the campaign asks for it (`with_server.py --live-text`), the page shows the question of now, the thinking and
-  the answer while the model writes them, about 2 s late. One line has the three stages with their tokens: Read, Thinking and Answer.
-  Each stage has the mark that it draws, so this line is the legend too. A ring beats around the mark of the stage of now, and a pale mark is a
-  stage that did not start. An engine with no progress for each request gives characters in place of tokens. At first, only the last lines of the text show: three on a low screen, and more on a high one.
+  the answer while the model writes them, about 2 s late. One line has four stages: Read, Thinking and Answer with their tokens, and Check with the
+  tests that ran, such as "12 of 44". Each stage has the mark that it draws, so this line is the legend too. A ring beats around the
+  mark of the stage of now, and a pale mark is a stage that did not start. An engine with no progress for each request gives characters in place of tokens. At first, only the last lines of the text show: three on a low screen, and more on a high one.
   - A click on the line of the question expands it: the question is beside the text, and "Show all of the question" opens a long one.
   - "Pause to read" stops the text and the drawing, and opens all of the text. It works with the text expanded or not. "Follow again" goes back
     to now. The button shows with the pointer or the keyboard focus, and always on a touch screen.
   - The part of the question that the model has read gets a blue mark. New words come in one after the other: they appear slowly in the color of
     their stage and then get the color of the text.
   - A page that opens in the middle of a question gets the last 20,000 characters. A recording has no live text.
+- **The check of the answer:** a program grades each answer, and a column shows the result: "Right" in green or "Wrong" in red, and the reason in one
+  sentence. The column is at the right of the live text on a screen of 900 px or more, and below it on a smaller one.
+  - During the check, the column says "Test 12 of 44". The result comes after the last test and stays until the next check. The title of
+    the test says it too, until the next question starts.
+  - A wrong answer has its details: the input, the expected output, and what the program gave or its error. The column shows three lines of each one. A
+    click on the name of the question opens it in the list, with more lines.
+  - The map has a square for each question: red is wrong, gray is right or not graded, an outline has no answer, black is the question of now, and a
+    pale one did not start. The pointer shows the name, and a click opens the question. A test with more than 200 questions has no map.
+  - The small arrow folds the column to the sign of the last result and the map. On a small screen, it folds to one line with no
+    map. The browser keeps the choice.
+  - The counts, the map and the list wait until the tests came in on the page. They need the record of the question, so the column can show the result
+    a little before them.
+  - Only a live test with a grader has the column. A probe, a tool loop, tool-eval-bench and a test with no grades do not have it.
+
+  The page shows what it knows and does not guess a reason:
+
+  | Data of the test | What the page shows |
+  |---|---|
+  | The live text and its check | the tests while they run, then the result with its reason |
+  | No live text | the result with its reason, when the record of the question comes. The stages do not show |
+  | The live text of an older `bench2.py`, with no check | "Checking" with no number, then the result when the record comes |
+  | An older record, with no `grade_detail` | right or wrong, with the reason that the record has. It can have the number of the test, but not the input and the outputs |
+
+  A recording has no column. There, an open question in the list shows the result and the reason.
 - **The squares and the dots** are the tokens of a request. A blue square is a part of the prompt that the model has read, a pale one came from
   the cache, and a gray one is not read yet. A dot is what the model writes: open for the thinking, full for the answer. Below the drawing,
   one sentence says how many tokens one square and one dot are: 64 to 1,024 for a square and 1 to 5,000 for a dot. The largest prompt of the step gives the size of a square. The
@@ -176,8 +201,8 @@ progress of each request. For another engine, the page shows the steps, the memo
 progress. The live text works with oMLX too.
 
 It shows the texts of a quality test, whose questions are public, and with the live text also the thinking of the model. Every person
-who can open the page can read them. It does not show the texts of other prompts and answers, a file path, or a campaign without a
-run index.
+who can open the page can read them. It does not show the texts of other prompts and answers, or a campaign without a run index. It takes the
+folders out of an error and of a grade. The input, the expected output and the output of the program keep a path, because it is data of the question.
 
 ### The words of a campaign
 
@@ -213,6 +238,9 @@ The service finds the steps of two models that answered the same questions of th
 When a grader had an error, grade the stored answers again and write them to `results/regraded/`, with the file name of the records in `results/`
 ([how for LiveCodeBench](../../../docs/standard-benchmarks.md)). The page then uses the corrected grade of each answer in the result, in the bar of the phase
 and in the recording, and the last line of the result says so. A corrected grade that is older than the answer does not count, because the test ran again.
+
+The details of a wrong answer stay only when the corrected grade has the same result, the same test and the same kind of error. If not, they can be false,
+so the page shows only the reason of the corrected grade.
 
 After the correction, run `rig save <campaign>` on the rig. The copy of the recordings then has the corrected grades too.
 
@@ -287,7 +315,8 @@ On the rig, from a checkout, without `sudo`:
 2. `bash tools/scripts/rig-live/install.sh`
 
 It copies the program to `~/.local/opt/rig-live/` and starts the service `local.rig-live` of the user. The service starts at login. Run
-the installer again to update. `install.sh stop` stops the service and removes it from the login; it keeps the files.
+the installer again to update: a merge does not change the page on the rig. `install.sh stop` stops the service and removes it from
+the login; it keeps the files.
 
 An update prepares the new files beside the installed ones, and only then stops the page. What the installer does after a failure:
 
@@ -357,6 +386,7 @@ speed.
 | `motion.js` | moves what is new: the squares, the digits, the words of the state and the lines of the live text |
 | `talk.js` | shows the live text: the question, the thinking and the answer while they come |
 | `pause.js` | shows the pause between two tests, the parts of a test on an engine with no live progress, and "The Mac now" |
+| `check.js` | shows the check of the answer: the column, the map, the stage Check and the reason in an open question |
 | `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |
@@ -371,8 +401,8 @@ speed.
 
 ## Security of the texts
 
-A question or an answer can have any text, so the page never puts it in as HTML. `format.js` and `talk.js` make each node themselves and give it the
-text as text. Temml makes its nodes in the same way, and it refuses links, pictures and styles. The page runs only its own scripts (`Content-Security-Policy`).
+A question or an answer can have any text, so the page never puts it in as HTML. `format.js`, `talk.js` and `check.js` make each node themselves and give
+it the text as text. Temml makes its nodes in the same way, and it refuses links, pictures and styles. The page runs only its own scripts (`Content-Security-Policy`).
 
 To update Temml, copy `dist/temml.min.js` and `LICENSE` from the npm package, and write the version and the SHA-256 in the table above. A test compares it.
 
@@ -395,14 +425,14 @@ above. A test compares it.
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/motion.js`, `/talk.js`, `/pause.js`, `/result.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/motion.js`, `/talk.js`, `/pause.js`, `/check.js`, `/result.js`, `/temml.min.js` | its other scripts |
 | `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
 | `/api/steps` | the campaigns, and their steps that have data |
 | `/api/state?campaign=<id>` | `{now, campaigns, campaign}`: the state of the campaign now, for a page that shows a recording |
 | `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step. 503: other recordings are being read |
-| `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error}`: the texts of one question of a quality test. The page asks for them when a person opens the question |
+| `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error, check}`: the texts of one question of a quality test. The page asks for them when a person opens the question. `check` is null when the record has no `grade_detail` |
 
 On port 4004, a request without a good key gets 403. `/?key=<key>` with a good key gives the cookie `rig_live` and goes to `/`.
 
@@ -423,9 +453,12 @@ situation = {key, title, detail, since, until, pause?}
 pause     = {since, until, late, limit_c, before, next, next_s}   only in a pause between two tests. before, next: the id of a step, or null
 mac       = null | [[t, chip in C, GPU %, CPU %, wired GB]]        the last 10 minutes, a row every 5 s. A value can be null
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
-             plan: null | {names, done}, questions: [{question, name, detail}], live, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+             plan: null | {names, done}, questions: [{question, name, detail}], live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
 live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended,
              tokens: [[characters, tokens]]}
+check     = null | {question, of, done, state: "checking"|"right"|"wrong"|"open"|"none"|"failed", reason, code}
+reason    = null | {kind: "output", test, input, expected, got, many} | {kind: "error", test, input, expected, error} | {kind: "timeout", test, input, expected}
+          | {kind: "choice"|"value", expected, got} | {kind: "missing", what: "code"|"result"} | {kind: "cut"}
 request   = {id, lane, prompt, cached, thinking, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "text", t, session, task: "cold"|name, context, prompt, cached, ttft_ms, output, write_tps, failed}   decode_probe.py. "cold" is the new prompt
@@ -452,6 +485,13 @@ update    = {now, campaigns?, next?, campaign?, situation?, mac?, mac_add?: [new
   `tokens` has a pair for each sample of the engine: all the characters until that time, and the tokens that the engine had written. The record of
   the question gives the last pair, with the exact number.
   `ended` is false when the answer did not come. The file is `text` of the run index ([format](../../bench/probe/live_text.py)).
+- `check` is the check of now, or the last one. It comes from the file of the live text. A record that came later replaces a check with no result, and the
+  check of another question. Without that file, or when the step ended, it comes from the last record.
+- In `check`, `of` is the number of tests that the grader runs, or null when the grade does not come from tests with a number. `done` is how many ran.
+  `open` has no grade, `none` reached the token limit with no text, and `failed` is a request that failed. `code` is the `grade_reason`, with no folders,
+  of a wrong answer whose record has no `grade_detail`.
+- In `reason`, a field that is not known is not there. `test` starts at 1 and does not count the tests that the grader skips. `many` is true when the
+  problem accepts more than one right output. `cut` is an answer at the token limit. Each text has at most 300 characters.
 - A new step, or a new file of engine samples, sends a full `snapshot`.
 - The service leaves out the rows from before the start of the step: the files can still have the rows of an earlier try. The
   answers of a quality test are the exception, because a test that was interrupted goes on with the answers that it has.
