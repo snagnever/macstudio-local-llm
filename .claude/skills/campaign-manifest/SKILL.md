@@ -33,6 +33,8 @@ Required in every manifest: `id`, `title`, `status`, `track`, `topics`, `created
   engine. Each test has `name`, `what`, `sides`
   (a number for each name), `of` for right answers or `unit` for a measure, and `reads`: `likely real`, `within noise`, `not enough data` or
   `not measured`. Take the numbers and the words from `results/summary.md`. Example: `bench/splash192-quality-2026-12/campaign.yaml`.
+- Every text field (`title`, `question`, `plain_question`, `about`, `verdict`, `plain_result`, `next_step`, `notes`) has the models and the engines as
+  the objects of the study, with no first person ([rule](../../../AGENTS.md#text-for-readers-models-and-engines-are-the-objects-of-study)).
 - Dates use `YYYY-MM-DD`: `created`, `started`, `finished`.
 - `status` is one of `proposed`, `approved`, `running`, `blocked`, `done`, `abandoned`,
   `superseded`, `unknown`, `standing`. `idea` is valid only in `bench/backlog.yaml`.

@@ -9,6 +9,7 @@
 # headline     the title on the page, for a full page only. It can be a sentence.
 # title        the title in the index and in a link, up to 70 characters.
 # summary      the text in the index and in a link, up to 200 characters. Keep the limits of a result in it.
+#              The headline, the title and the summary are about the models and the engines, with no first person (AGENTS.md, "Text for readers").
 # date         the last change of the content.
 # pinned, historical, card (its own social image), built_by (git does not track the page), toc: false and
 # bar_css (a correction of the bar for the layout of an older page) are optional.

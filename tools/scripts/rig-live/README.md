@@ -185,7 +185,7 @@ A campaign of the rig cannot close as `done` without `plain_question` and `plain
   "two programs". A text that could describe another campaign is too general.
 - **Say what is the same, what is different and what the test looks at.**
 - **Write about the models and the engines as the objects of a study.** They are the subjects of the sentences: "The same model runs on two engines".
-  Do not write "I", "my default" or "I want to see". The preference of the owner goes in a report, not on this page.
+  Do not write "I", "my default" or "I want to see" ([the rule for all texts](../../../AGENTS.md#text-for-readers-models-and-engines-are-the-objects-of-study)).
 - **Write "engine"** for the program that runs a model, as the page does. Do not change to "runtime" in the same text.
 - **Leave out** the slots, the arms and the names of the repositories.
 - **Do not repeat the first sentence of the page.** It writes "We are running a Benchmark Campaign on a Mac Studio" before `about`.

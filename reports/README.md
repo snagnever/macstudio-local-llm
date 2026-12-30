@@ -72,6 +72,7 @@ the content.
    ```
 
    - Do not write `<title>`, `<h1>`, `<header>`, a theme button or a link to the index. The frame has them.
+   - Write about the models and the engines as the objects of a study, with little first person ([rule](../AGENTS.md#text-for-readers-models-and-engines-are-the-objects-of-study)).
    - Each `<section>` of the first level has an `id` and a `data-toc`, its name in the contents, with at most 26 characters.
      The contents appear when the page has three parts or more. "Full stack" comes from `stack.py` and counts as one.
    - The classes for text, tables, panels, marks, legends and SVG charts are in `tools/reports/page.css`. Write a `<style>` in the page only for
