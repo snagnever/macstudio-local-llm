@@ -2,7 +2,8 @@
 """Turn the files of a campaign into the data of the live page. Python 3.9 (the rig's) and no dependency.
 
 It sends no request to the engine, and writes only what it read from the recordings (kept()). The run index (tools/bench/state.py) says which files. A result has no
-command, no log line and no absolute path. It has the text of a prompt or an answer only for a quality test: question() and Talk.
+command, no log line and no absolute path. It has the text of a prompt or an answer only for a quality test: question(), Talk
+and check_of().
 
 Every time is in epoch seconds. README.md has the format of the data.
 """
@@ -43,12 +44,23 @@ TEXT_KEEP = 20000  # characters of the live text that a browser gets when it com
 MAC_KEEP_S, MAC_READ = 610, 64_000  # the page draws ten minutes of the sensors. The first look reads this many bytes, not a file of days
 PLAN_MAX = 6  # the page draws each part of a step, so a longer plan is only counted
 MIN_TOKENS = 32  # fewer tokens in an interval give no speed
+REASON_MAX = 300  # characters of each text in the reason of a wrong answer
+WRONG = {"output": ("test", "input", "expected", "got", "many"), "error": ("test", "input", "expected", "error"), "timeout": ("test", "input", "expected"),
+         "choice": ("expected", "got"), "value": ("expected", "got"), "missing": ("what",), "cut": ()}  # the fields of each kind
 PHASES = {"queued": "wait", "prefill": "read", "decode": "write"}
 
 
 def number(value: object) -> Optional[float]:
     """A finite number, or None: JSON for a browser has no NaN."""
-    return value if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else None
+    try:
+        return value if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else None
+    except OverflowError:  # a whole number that no float can hold
+        return None
+
+
+def count(value: object) -> Optional[int]:
+    """A whole number from 0, or None."""
+    return value if isinstance(value, int) and number(value) is not None and value >= 0 else None
 
 
 def field(data: object, *path: str) -> object:
@@ -182,6 +194,11 @@ def thinking_of(row: dict) -> Optional[float]:
     return thinking if thinking or number(row.get("reasoning_chars")) == 0 else None
 
 
+def empty(row: dict) -> bool:
+    """The model reached the token limit before the first text of its answer."""
+    return row.get("finish_reason") == "length" and row.get("correct") is not True and not str(row.get("raw_response", "?") or "").strip()
+
+
 def record_of(row: dict) -> Optional[dict]:
     """The numbers of one record, or None when the page does not know its kind."""
     common = {"t": number(row.get("wall_end")), "session": name_of(row.get("session_id")), "prompt": number(row.get("prompt_tokens")),
@@ -204,9 +221,7 @@ def record_of(row: dict) -> Optional[dict]:
         return {"kind": "question", "test": name_of(row.get("benchmark"), r"[\w.-]{1,40}"), "question": row["question_num"],
                 "of": number(row.get("question_of")), "time_s": number(row.get("elapsed_s")), "write_tps": number(row.get("tok_s")),
                 "correct": correct if isinstance(correct, bool) else None, "cut": row.get("finish_reason") == "length",
-                # the model reached the token limit before the first text of its answer
-                "empty": row.get("finish_reason") == "length" and correct is not True and not str(row.get("raw_response", "?") or "").strip(),
-                "thinking": thinking_of(row), **common}
+                "empty": empty(row), "thinking": thinking_of(row), **common}
     if row.get("case_id") is not None:  # a scenario of tool-eval-bench, without its texts
         correct = row.get("correct")
         return {"kind": "case", "test": name_of(row.get("benchmark"), r"[\w.-]{1,40}"), "case": name_of(row["case_id"], r"[\w.-]{1,40}"),
@@ -435,6 +450,79 @@ class Talk:
 
     def sent(self) -> None:
         self.new, self.fresh = {}, False
+
+
+# The check of an answer
+
+def no_paths(text: str) -> str:
+    """The text with the name of each file and not its folders. bench2.py has the same expression."""
+    return re.sub(r"""(?<![\w./:])/(?:[^\s"':,/]+/)+([^\s"':,/]*)""", r"\1", text)
+
+
+def clean(value: object) -> Optional[str]:
+    """A short text with no folder, or None when the value is not a text."""
+    text = no_paths(value) if isinstance(value, str) else None
+    return text if text is None or len(text) <= REASON_MAX else text[:REASON_MAX - 1] + "…"
+
+
+def reason_of(value: object) -> Optional[dict]:
+    """Why an answer is wrong, with only the fields that its kind has. None when the page does not know the kind."""
+    kind = field(value, "kind")
+    if not isinstance(kind, str) or kind not in WRONG:
+        return None
+    known = {"test": lambda v: count(v) or None, "many": lambda v: v if isinstance(v, bool) else None,
+             "what": lambda v: v if v in ("code", "result") else None}
+    found = {name: known.get(name, clean)(value.get(name)) for name in WRONG[kind]}
+    return {"kind": kind, **{name: v for name, v in found.items() if v is not None}}
+
+
+def result(question: float, correct: object, detail: object) -> dict:
+    """The check of an answer that has its grade. `detail` is {done, of, reason}, from the grader."""
+    of, done = count(field(detail, "of")), count(field(detail, "done"))
+    return {"question": question, "of": of, "done": None if None not in (of, done) and done > of else done,
+            "state": ("right" if correct else "wrong") if isinstance(correct, bool) else "open",
+            "reason": reason_of(field(detail, "reason")) if correct is False else None, "code": None}
+
+
+def check_of(row: dict) -> Optional[dict]:
+    """The check in a record of bench2.py, or None when it is not of a question. An older record has only the code of the reason."""
+    asked, detail = number(row.get("question_num")), row.get("grade_detail")
+    if asked is None:
+        return None
+    if row.get("error") or empty(row):
+        return {**result(asked, None, None), "state": "failed" if row.get("error") else "none"}
+    check = result(asked, row.get("correct"), detail)
+    return {**check, "code": clean(row.get("grade_reason"))} if check["state"] == "wrong" and not isinstance(detail, dict) else check
+
+
+class Grader:
+    """The check of the answer of now, from the same rows as Talk. The last result stays until the check of the next answer."""
+
+    def __init__(self) -> None:
+        self.now: Optional[dict] = None
+        self.since: Optional[float] = None  # the start of the question
+        self.question: Optional[float] = None
+
+    def add(self, row: dict) -> None:
+        kind, value, asked = row.get("kind"), row.get("value"), number(row.get("question"))
+        checking = self.now is not None and self.now["state"] == "checking"
+        if asked is None:
+            return
+        if kind == "start":
+            self.question, self.since = asked, number(row.get("t"))
+            self.now = None if checking else self.now
+        elif asked != self.question:
+            return
+        elif kind == "end" and value is True:
+            self.now = {"question": asked, "of": None, "done": None, "state": "checking", "reason": None, "code": None}
+        elif not checking:
+            return
+        elif kind == "check" and (value is None or count(value) is not None):
+            self.now = {**self.now, "of": value, "done": 0}
+        elif kind == "test" and count(value) is not None and self.now["of"] is not None and value <= self.now["of"]:
+            self.now = {**self.now, "done": value}
+        elif kind == "verdict" and isinstance(value, dict) and (value.get("correct") is None or isinstance(value["correct"], bool)):
+            self.now = result(asked, value.get("correct"), value)
 
 
 # The campaigns
@@ -716,18 +804,33 @@ def regraded_of(campaign: Path, step: dict) -> Optional[Path]:
     return path if path and path.is_file() else None
 
 
+def asked_in(row: dict) -> object:
+    """The question of a record or of a grade."""
+    asked = row.get("question_num", row.get("case_id"))
+    return asked if isinstance(asked, (int, float, str)) else None
+
+
 def grades_in(path: Optional[Path]) -> dict:
     """{question: its corrected grade}."""
     rows = Tail(path).read()[1] if path else []
-    return {row.get("question_num", row.get("case_id")): row for row in rows if isinstance(row.get("correct"), bool)}
+    return {asked_in(row): row for row in rows if isinstance(row.get("correct"), bool)}
+
+
+def start_of(reason: object) -> object:
+    """The test that failed and the kind of its error. A text with another format is given as it is."""
+    found = re.match(r"fail_test\d+:(?:rc|mismatch|timeout|exec_error)", reason) if isinstance(reason, str) else None
+    return found.group() if found else reason
 
 
 def regraded(row: dict, grades: dict) -> dict:
-    """The answer with its corrected grade. A grade that is older than the answer is of an earlier try."""
-    grade = grades.get(row.get("question_num", row.get("case_id")))
+    """The answer with its corrected grade. A grade that is older than the answer is of an earlier try. The detail of the first grade
+    stays only when the corrected one found the same error."""
+    grade = grades.get(asked_in(row))
     if not grade or (number(grade.get("wall_end")) or math.inf) < (number(row.get("wall_end")) or 0):
         return row
-    return {**row, "correct": grade["correct"], "grade_reason": grade.get("grade_reason")}
+    same = grade["correct"] is row.get("correct") and start_of(grade.get("grade_reason")) == start_of(row.get("grade_reason"))
+    return {**{key: value for key, value in row.items() if same or key != "grade_detail"},
+            "correct": grade["correct"], "grade_reason": grade.get("grade_reason")}
 
 
 def questions_of(path: Optional[Path]) -> list[dict]:
@@ -1016,7 +1119,9 @@ class Step:
         self.tails = {name: Tail(path, looking(sample_of if name == "engine_status" else dict)) for name, path in paths.items()}
         self.engine, self.memory, self.records = Engine(), [], []
         self.other, self.finished = 0, False
-        self.talk = Talk()
+        self.talk, self.grader = Talk(), Grader()
+        self.graded: Optional[dict] = None  # the check in the last record of a question, and the time of the end of its answer
+        self.graded_at = 0.0
         self.own_memory = False  # the memory comes from the file of the system, and not from the engine
         self.last_sample: Optional[float] = None
         self.last_answer: Optional[float] = None
@@ -1034,7 +1139,8 @@ class Step:
     def read(self, step: dict) -> bool:
         """Read what is new. False: a file started again, and the caller must make a new Step."""
         again, rows = self.tails["records"].read() if "records" in self.tails else (False, [])
-        found = [record_of(regraded(row, self.grades)) for row in rows if self.answers or self.new(row.get("wall_end"))]  # a test goes on after a pause
+        rows = [regraded(row, self.grades) for row in rows if self.answers or self.new(row.get("wall_end"))]  # a test goes on after a pause
+        found = [record_of(row) for row in rows]
         records = [r for r in found if r]
         if again:  # with_server.py writes the records again at the end of the run
             if records[:len(self.records)] != self.records:
@@ -1042,6 +1148,9 @@ class Step:
             records, self.other = records[len(self.records):], 0
         self.other += found.count(None)
         self.records += records
+        for row, record in zip(rows, found):
+            if record and record["kind"] == "question":
+                self.graded, self.graded_at = check_of(row), record["t"] or 0.0
         again, rows = self.tails["memory"].read() if "memory" in self.tails else (False, [])
         points = [[row["t"], row["wired_gb"]] for row in rows
                   if number(row.get("t")) is not None and number(row.get("wired_gb")) is not None and self.new(row["t"])]
@@ -1067,6 +1176,7 @@ class Step:
         for row in texts:
             if number(row.get("t")) is not None and self.new(row["t"]):
                 self.talk.add(row)
+                self.grader.add(row)
         for sample in samples:  # after the text: each sample needs the text until its time
             if self.new(sample["t"]):
                 self.talk.sample(sample)
@@ -1084,7 +1194,16 @@ class Step:
     def found(self, step: dict) -> dict:
         return {"interval_s": self.engine.interval_s, "engine": self.engine.live, "more_requests": self.engine.more_requests,
                 "short_requests": self.engine.short_requests, "other_records": self.other,
-                "questions": self.questions, "live": None if step.get("ended") else self.talk.live}
+                "questions": self.questions, "live": None if step.get("ended") else self.talk.live, "check": self.check(step)}
+
+    def check(self, step: dict) -> Optional[dict]:
+        """The check of now, or the last one. The live text has it first. A record that came later replaces a check with no result,
+        and the check of another question."""
+        now = self.grader.now
+        if step.get("ended") or not now:
+            return self.graded
+        later = self.graded and self.graded_at > self.grader.since
+        return self.graded if later and (now["state"] == "checking" or self.graded["question"] != now["question"]) else now
 
     def lists(self) -> dict:
         return {"speed": self.engine.speed, "memory": self.memory, "records": self.records}
@@ -1223,7 +1342,9 @@ def question(campaign: Optional[str], step_id: Optional[str], wanted: int) -> Op
         texts = {"text": (asked or {}).get("text"), **{name: (row or {}).get(key) for name, key in (
             ("answer", "raw_response"), ("expected", "expected_answer"), ("extracted", "extracted_answer"),
             ("reason", "grade_reason"), ("error", "error"))}}
-        return {"question": wanted, **{name: None if value is None else str(value) for name, value in texts.items()}}
+        texts = {name: None if value is None else str(value) for name, value in texts.items()}
+        return {"question": wanted, **{name: no_paths(value) if value and name in ("reason", "error") else value for name, value in texts.items()},
+                "check": check_of(row) if row and isinstance(row.get("grade_detail"), dict) else None}
     return None
 
 

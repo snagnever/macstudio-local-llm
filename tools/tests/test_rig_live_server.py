@@ -301,6 +301,19 @@ def test_one_question(port, campaign):
         assert ask(port, f"/api/question{query}")[0].status == 404
 
 
+def test_the_check_of_one_question(port, campaign):
+    row = {"question_num": 1, "correct": False, "raw_response": "x", "grade_reason": 'fail_test0:rc=1: File "/var/folders/x/T/lcb_a.py", line 3',
+           "error": "no file '/Users/x/y/a.json'"}
+    detail = {"done": 1, "of": 3, "reason": {"kind": "error", "test": 1, "error": "ValueError"}}
+    folder = campaign.dir / "logs/b1-answers"
+    folder.mkdir()
+    (folder / "lcb.jsonl").write_text("".join(json.dumps(r) + "\n" for r in (row, {**row, "question_num": 2, "error": None, "grade_detail": detail})))
+    campaign.step(run="b1")
+    old, new = (json.loads(ask(port, f"/api/question?campaign=alpha&step=b1&question={n}")[1]) for n in (1, 2))
+    assert old["check"] is None and new["check"] == {"question": 2, "state": "wrong", "code": None, **detail}
+    assert (old["reason"], old["error"]) == ('fail_test0:rc=1: File "lcb_a.py", line 3', "no file 'a.json'")
+
+
 def test_a_number_that_json_does_not_have_is_left_out(port, campaign):
     row = json.loads(json.dumps(SAMPLES[0]))
     row["status"]["metrics"]["prefill_wall_ms"] = float("nan")
