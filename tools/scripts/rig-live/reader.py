@@ -482,7 +482,7 @@ def reason_of(value: object) -> Optional[dict]:
     return {"kind": kind, **{name: v for name, v in found.items() if v is not None}}
 
 
-def result(question: float, correct: object, detail: object) -> dict:
+def checked_as(question: float, correct: object, detail: object) -> dict:
     """The check of an answer that has its grade. `detail` is {done, of, reason}, from the grader."""
     of, done = count(field(detail, "of")), count(field(detail, "done"))
     return {"question": question, "of": of, "done": None if None not in (of, done) and done > of else done,
@@ -497,8 +497,8 @@ def check_of(row: dict) -> Optional[dict]:
     if asked is None:
         return None
     if row.get("error") or empty(row):
-        return {**result(asked, None, None), "state": "failed" if row.get("error") else "none"}
-    check = result(asked, row.get("correct"), detail)
+        return {**checked_as(asked, None, None), "state": "failed" if row.get("error") else "none"}
+    check = checked_as(asked, row.get("correct"), detail)
     return {**check, "code": clean(row.get("grade_reason"))} if check["state"] == "wrong" and not check["reason"] else check
 
 
@@ -531,7 +531,7 @@ class Grader:
         elif kind == "test" and count(value) is not None and self.now["of"] is not None and value <= self.now["of"]:
             self.now = {**self.now, "done": value}
         elif kind == "verdict" and isinstance(value, dict) and (value.get("correct") is None or isinstance(value["correct"], bool)):
-            self.now = result(asked, value.get("correct"), value)
+            self.now = checked_as(asked, value.get("correct"), value)
 
 
 # The campaigns
