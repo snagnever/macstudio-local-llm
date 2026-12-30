@@ -1,10 +1,59 @@
-/* What 100 right answers cost, in US$. The service calculates the API price of each answer (reader.usage). This file has its words and its
-   charts, and result.js puts them in their places. It uses the small functions of index.html, and `pen` has the ones of result.js. All the
+/* What 100 right answers cost, in US$. The service gives the energy of each answer in Wh and its API price (reader.usage). This file has the
+   price of the energy, the words and the charts, and result.js puts them in their places. It uses the small functions of index.html, and `pen` has the ones of result.js. All the
    text goes in as text, never as HTML. */
 'use strict';
 const cost = (() => {
   const kept = {at: 50};  // what a new drawing keeps: the budget, in percent of the axis
   const dollars = usd => `$${usd === 0 ? '0' : usd < 0.1 ? usd.toLocaleString('en-US', {minimumSignificantDigits: 2, maximumSignificantDigits: 2}) : usd.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+
+  const watts = wh => `${wh.toLocaleString('en-US', {minimumFractionDigits: wh && wh < 10 ? 1 : 0, maximumFractionDigits: wh < 10 ? 1 : 0})} Wh`;
+
+  /* The price of the energy, in US$ for each kWh: the one that a person typed, or the one of stacks.yaml (`technical.energy`). The browser keeps
+     the typed one, and it goes to no other place. */
+  const tariff = (() => {
+    const KEY = 'usd-per-kwh', price = c => c?.technical?.energy, found = words => { const usd = /^(\d+(\.\d*)?|\.\d+)$/.test(words) ? Number(words) : NaN; return Number.isFinite(usd) ? usd : null; };
+    let own, parts = null, typed = false, moves = false, changed = null;  // own: undefined until the first use. typed: the field has words that are not the price yet
+    const mine = () => { if (own === undefined) { own = null; try { own = found(localStorage.getItem(KEY) ?? ''); } catch { /* this browser keeps nothing: the price holds until the page closes */ } } return own; };
+    const value = c => mine() ?? price(c)?.usd_per_kwh ?? null;
+    function set(usd) {
+      own = usd; typed = false; warn('');
+      try { if (usd == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, String(usd)); } catch { /* as above */ }
+      changed();
+    }
+    const warn = words => { text(parts.warning, words); parts.input.setAttribute('aria-invalid', String(!!words)); };
+    function read() {  // when the person finishes, so "0." is not a price of zero
+      if (!typed || moves) return;
+      const usd = found(parts.input.value.trim().replace(',', '.'));
+      if (usd == null) warn('Write a number, such as 0.13.'); else set(usd);
+    }
+    function build() {
+      const input = el('input', {id: 'energy-price', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-describedby': 'energy-price-words energy-price-warning'}), words = el('span', {id: 'energy-price-words'});
+      const reset = el('button', {type: 'button'}, 'Use the default'), warning = el('output', {id: 'energy-price-warning', for: 'energy-price'});
+      input.oninput = () => { typed = true; };
+      input.onkeydown = e => { if (e.key === 'Enter') read(); };
+      input.onblur = read;
+      reset.onclick = () => set(null);
+      return {box: el('div', {class: 'rate'}, el('label', {for: 'energy-price'}, 'Energy price: $'), input, words, reset, warning), input, words, reset, warning};
+    }
+    /* Always the same node, so the words that a person types stay when new data comes. */
+    function field(c, then) {
+      parts ??= build(); changed = then;
+      if (!typed) parts.input.value = String(value(c) ?? '');
+      text(parts.words, `for each kWh${mine() == null && price(c)?.without_taxes ? ', without taxes' : ''}.`);
+      parts.reset.hidden = price(c)?.usd_per_kwh == null;
+      return parts.box;
+    }
+    /* Before a new drawing moves the field. It gives the function that puts the focus and the selection back. */
+    function hold() {
+      const input = parts?.input;
+      if (!input || document.activeElement !== input) return () => {};
+      const from = [input.selectionStart, input.selectionEnd];
+      moves = true;
+      return () => { input.focus({preventScroll: true}); input.setSelectionRange(...from); moves = false; };
+    }
+    return {value, field, hold};
+  })();
+  const power = (wh, c) => { const usd = tariff.value(c); return wh == null || usd == null ? null : wh / 1000 * usd; };
 
   /* The marks of an API price: "≈" when the provider does not sell these weights, and "at most" when the record does not say which tokens
      came from the cache. The difference of two such prices can be wrong in both directions, so the page does not name the cheaper one. */
@@ -84,5 +133,5 @@ const cost = (() => {
       el('div', {class: 'reads-at'}, el('div', {}, el('small', {}, 'With a budget of'), sum), ...sides.map(({name}, i) => el('div', {}, el('small', {}, dot(name), `right with ${name.short}`), got[i]))), chart, slide),
       ...notes(sides.map(side => side.m), sides.map(side => side.name)).map(words => el('p', {class: 'mark-of'}, words)));
   }
-  return {dollars, marked, source, reference, REFERENCE, each, kindOf, split, budget};
+  return {dollars, watts, tariff, power, marked, source, reference, REFERENCE, each, kindOf, split, budget};
 })();

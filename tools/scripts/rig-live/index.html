@@ -144,6 +144,9 @@ body.replay #toc-open{bottom:84px} body.replay #toc.shown{bottom:138px}
 td.axis div{position:relative; height:16px} td.axis div::before{content:""; position:absolute; top:-14px; bottom:-14px; left:50%; width:1px; background:var(--station)} .big td.axis div{height:22px}
 td.axis i{position:absolute; top:0; bottom:0; background:var(--side)} td.axis i.before{right:50%; border-radius:4px 0 0 4px} td.axis i.after{left:50%; border-radius:0 4px 4px 0} td.axis i.no{background:var(--done); opacity:.55}
 .duel .says b{font-weight:650} .duel .says.no b{font-weight:400; color:var(--muted)}
+/* The price of the energy. 16px: a telephone does not zoom in when a person types. */
+.rate{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:16px; font-size:.9rem; color:var(--ink-2)} .rate input{width:5.2rem; min-height:40px; padding:4px 8px; border:1px solid var(--station); border-radius:6px; background:var(--plane); color:var(--ink); font:inherit; font-size:16px; text-align:right} .rate input[aria-invalid=true]{border-color:var(--wrong)}
+.rate button{min-height:40px; padding:4px 6px; border:0; background:none; color:inherit; font:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer} .rate button[hidden]{display:none} .rate output{color:var(--wrong)}
 /* The charts of the result. */
 .pick{display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-top:36px; padding-top:20px; border-top:1px solid var(--line)} .pick h3{margin:0 auto 0 0; font-size:1.05rem; font-weight:650} .pick span{display:flex; flex-wrap:wrap; gap:8px}
 .pick button{min-height:32px; padding:4px 12px; border:1px solid var(--line); border-radius:6px; background:none; color:var(--ink-2); font:inherit; font-size:.86rem; cursor:pointer} .pick button:hover{border-color:var(--ink-2)} .pick button[aria-pressed=true]{background:var(--ink); border-color:var(--ink); color:var(--plane)}
