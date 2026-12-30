@@ -650,7 +650,8 @@ def run_isolated(path, stdin=None, timeout=LCB_TIMEOUT_S):
 # Tests in code_generation_lite that contradict the problem statement, as indices from 0 into
 # public + private tests. The grader skips them. Each one has a proof: the input breaks a
 # constraint, or the expected output is wrong. The number of answers that fail is no proof.
-# Checks: bench/benchmark-standard-2026-12/scripts/check_constraints.py and suspect_tests.py.
+# Checks: bench/benchmark-standard-2026-12/scripts/check_constraints.py and suspect_tests.py, and
+# bench/nemochonk-stress-2026-12/scripts/check_extra.py for lcb-hard-extra-25.
 # Public reports:
 #   LCB-183    https://github.com/LiveCodeBench/LiveCodeBench/issues/183
 #   LCB-172    https://github.com/LiveCodeBench/LiveCodeBench/issues/172
@@ -672,6 +673,8 @@ LCB_INVALID_TESTS = {
     "3402": {12},      # cost2 is 1239722, but the maximum is 10^6
     "3531": {7, 24},   # health goes up to 20188 and 14962, but the maximum is 10^4
     "3482": {18, 20},  # the words have 2524468 and 149757 letters in total, but the maximum is 5 * 10^4
+    # M goes up to 1000000271, but the maximum is 10^9
+    "abc378_g": {2, 3, 5, 6, 12, 17, 21, 22, 23, 24, 27, 28, 30, 32, 37, 40, 41},
     "abc396_e": {3, 8, 11, 12, 15, 18, 20, 21, 28, 31, 36, 40},  # Z_i goes up to almost 2^30, but the maximum is 10^9
 }
 
@@ -684,7 +687,8 @@ LCB_INVALID_TESTS = {
 # same lines, and nothing before or after them. A rule that needs the best value (the minimum
 # sum or cost, or that no answer exists) takes it from the expected text.
 # Public reports: arc185_c in ERRATA.md of LiveCodeBench, arc191_c and arc190_a in HF-16, and
-# abc315_e, abc324_f, abc396_e and arc181_c in audit-2026.
+# abc315_e, abc324_f, abc396_e and arc181_c in audit-2026. arc188_c has no public report: its statement
+# says "one valid output".
 
 def _lcb_ints(text):
     """The integers of each line. ValueError when a word is not a plain integer."""
@@ -786,8 +790,40 @@ def _lcb_order(given, want, got):
     return True
 
 
+def _lcb_confused(given, want, got):
+    """arc188_c: with this set of confused villagers, some choice of the honest ones agrees with every testimony."""
+    (n, _), *claims = _lcb_ints(given)
+    answer = got.strip()
+    if want.strip() == '-1':
+        return answer == '-1'
+    if not re.fullmatch('[01]{%d}' % n, answer):
+        return False
+    # A speaks the truth when "A is honest" and "A is confused" differ, and then the testimony is right about B. So
+    # "A is honest" xor "B is honest" is the testimony (1: B is a liar) xor "A is confused".
+    root, side = list(range(n + 1)), [0] * (n + 1)
+
+    def find(x):
+        path = []
+        while root[x] != x:
+            path.append(x)
+            x = root[x]
+        total = 0
+        for node in reversed(path):
+            total ^= side[node]
+            root[node], side[node] = x, total
+        return x
+
+    for a, b, lie in claims:
+        differ, u, v = lie ^ int(answer[a - 1]), find(a), find(b)
+        if u != v:
+            root[u], side[u] = v, side[a] ^ side[b] ^ differ
+        elif side[a] ^ side[b] != differ:
+            return False
+    return True
+
+
 LCB_RULES = {"abc315_e": _lcb_books, "abc324_f": _lcb_ratio, "abc396_e": _lcb_xor, "arc181_c": _lcb_grid,
-             "arc185_c": _lcb_triple, "arc190_a": _lcb_cover, "arc191_c": _lcb_order}
+             "arc185_c": _lcb_triple, "arc188_c": _lcb_confused, "arc190_a": _lcb_cover, "arc191_c": _lcb_order}
 
 
 def lcb_rule_accepts(rule, given, want, got):

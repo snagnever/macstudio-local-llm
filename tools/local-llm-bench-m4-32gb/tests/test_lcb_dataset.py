@@ -103,6 +103,15 @@ def test_the_list_of_100_is_the_draw_with_one_problem_replaced():
     assert sorted(i for ids in chosen["areas"].values() for i in ids) == sorted(chosen["ids"])  # each problem has one area
 
 
+def test_the_25_harder_problems_are_not_in_the_list_of_100():
+    chosen = bench2.lcb_list("lcb-hard-extra-25")
+    assert not set(chosen["ids"]) & set(bench2.lcb_list("lcb-hard-100")["ids"])
+    assert sorted(i for ids in chosen["areas"].values() for i in ids) == sorted(chosen["ids"])
+    # Each block of 5 has the two bands of the public results, 0% and 1 to 24%, so a stop at the end of a block is fair.
+    never = [chosen["public_mean"][i] == 0 for i in chosen["ids"]]
+    assert [sum(never[at:at + 5]) for at in range(0, 25, 5)] == [3, 2, 3, 2, 3] and max(chosen["public_mean"].values()) < 25
+
+
 def test_without_the_filter_the_sample_does_not_change(monkeypatch, tmp_path):
     _fake_dataset(monkeypatch, tmp_path, ["easy", "hard"] * 30)
     random.seed(bench2.SEED)

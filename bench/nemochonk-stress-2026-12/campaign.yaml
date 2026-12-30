@@ -1,7 +1,7 @@
 id: nemochonk-stress-2026-12
 short_title: NemoChonk-Nano on hard tests
 title: NemoChonk-Nano against Flash-Next Swift 1.5 and Qwen4 on hard tests
-status: proposed
+status: approved
 track: model-eval
 topics:
 - quality
@@ -15,7 +15,7 @@ question: In which work, if any, does NemoChonk-Nano at effort high give better 
 verdict: ''
 waiting_for:
 - scripts
-next_step: Choose and check the 25 problems of lcb-hard-extra-25, then write the scripts. NemoChonk runs on Splash 1.9.3.
+next_step: Freeze the scripts, the 60 own questions and the decision rules, then hold the rig and start the queue.
 models: [nemochonk-nano-95b-a7b, qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b]
 runtimes: [splash-1.9.3, splash-1.9.2]
 machine: rig
