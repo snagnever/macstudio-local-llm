@@ -25,36 +25,56 @@ The rules for noise, model names, effort, full stack and sizes are in [CLAUDE.md
 | Order | The parts below | By lookup: what it is, how to use it, the numbers |
 | Both | Explain each term at its first use, and show no internal name | |
 
+## First: what do I have that is interesting here?
+
+Answer this before you write. List every result of the campaign, and give each one a place:
+
+| The result | Place | Space |
+|---|---|---|
+| **Interesting:** it goes against what the reader expects, changes what they would run, or is a trap that they can fall into too | Its own section, with a chart. The most interesting one is the headline and comes first | Most of the page |
+| **Decision:** the difference that decides if I adopt it | Its own section, or the end of the interesting one | One or two paragraphs |
+| **Problem on the way:** an error, a surprise in the setup | One item of a list | One to three sentences |
+| **Baseline:** it is as expected, a tie in an easy test, a normal speed | One row of the baseline table | No paragraph |
+| It answers no question of the reader | "All the numbers" | |
+
+The space of a result follows how interesting it is, not how long it took to measure. A test of 8 hours with an expected result is one row.
+
+| What the campaign has | Text before "All the numbers", without the tables |
+|---|---|
+| Nothing unexpected: an update that works, a small gain | 100 to 250 words: the answer, the baseline table, what I do now. No chart unless it shows the answer |
+| One or two interesting results | 300 to 600 words |
+| More than two | Up to 800 words. Look for a second page in it |
+
+- A small result that contradicts a published number (3% where the project says 9%) is still a small result: one sentence in the lead, and the short length.
+- When nothing is interesting, say so in the first sentence: "Nothing broke, and it's 4% faster". Do not look for drama.
+- Show a surprise with the contrast: what one would expect, then what happened. "It surprised me" needs his words as the source.
+- A paragraph that only repeats a row of the table goes away.
+
 ## The parts of a story
+
+Only the headline, the lead, the baseline table, the limits and the footer are in every story. The others appear when there is something to tell.
 
 | Part | Content |
 |---|---|
-| Headline | The finding in words that a stranger understands. No slot, rule, arm or quant code |
-| Lead | What I wanted to know and why, then the short answer. At most 3 paragraphs and 5 numbers ("254 of 264" is one, a name such as v1 is none). When a limit changed after the result, the lead says it |
-| What each one needs | A table with one column per side: full name of the pack, size, engine, GB on disk, GB in memory after loading and at the peak. Then what a smaller machine can run, marked as an estimate |
-| What I ran | A list of the benchmarks and tasks, with the number of questions and what each one asks |
-| Time per task | The time of a whole task, before any speed in tokens: an agent task, one question of each benchmark, questions about a long text |
-| Quality | One table with a row per benchmark: what it asks, the right answers of each side, and how many questions only one side got. Then the benchmark that says the most, with its chart |
-| Other findings | 1 to 3 sections. The heading says the finding. Each has one chart, then the text |
-| Side by side | One table with every main result in three groups: ahead, close, behind. Each row has the values of both sides and, in a `<small>`, what the difference means in practice ("1.6 seconds more, at every reply") |
-| Would I make it my main model? | The decision, from the table: which differences weigh, how often the reader meets them, and what they add up to. Then for whom the answer changes, and what would make me switch |
-| What surprised me, or went wrong | From the events and corrections of the campaign's `summary.md`. A rule that changed after the result goes here |
-| What I can't tell you | What the test does not cover, in order of importance to the reader |
-| What I'll test next | The tests that could change the decision |
-| All the numbers | The full tables, in `<details>`, with the statistics |
+| Headline | The most interesting finding, in words that a stranger understands. No slot, rule, arm or quant code |
+| Lead | What I wanted to know, the most interesting result, and the decision. At most 2 short paragraphs and 5 numbers. The memory of each side is one of them when the sides differ. When a limit changed after the result, the lead says it |
+| The interesting results | One section each, the best one first. The heading says the finding |
+| The decision | What makes me adopt it or not, what it costs in practice, and for whom the answer changes |
+| Everything else, side by side | One table. First what each side needs: full name of the pack, engine, GB on disk, GB in memory after loading and at the peak. Then ahead, close and behind. A `<small>` says what each benchmark or task is |
+| What I ran into along the way | A list. From the events and corrections of the campaign's `summary.md`. A rule that changed after the result goes here |
+| What I can't tell you yet | At most 4 items, in order of importance to the reader, with the next test that would answer them |
+| All the numbers | The full tables and the charts of the baseline, in `<details>`, with the statistics |
 | Footer | Links, the date of each correction, and the signature |
 
 "Full stack" comes after them. `stack.py` writes it.
 
-The text before "All the numbers" has 900 to 1,300 words. "What I can't tell you" and "What I'll test next" are short, with no chart.
-
 **From the data to the decision.** A loss of 1.6 seconds says little alone. Say where it appears (every reply of an agent), how often, and the total (2 min 41 s in
 100 replies). Mark a total that you calculated. A tie is not a reason for or against. Something that both sides already satisfy on this Mac, such as the memory,
-does not decide here, but it can decide on a smaller Mac. Put a difference in "close" when the test cannot separate the sides. The question "main model?" is for a model or a quantization: for an engine
+does not decide here, but it can decide on a smaller Mac. Put a difference in "close" when the test cannot separate the sides, or when two runs of the same side differ as much. The question "main model?" is for a model or a quantization: for an engine
 or a setting, ask if I would change to it.
 
 The limits of the plan are a method, not a story. When they did not change, the title of their table says that I fixed them before the test. When they changed,
-"What went wrong" tells the first limit, the change and what each one gives. The table of limits is in "All the numbers" in both cases.
+"What I ran into along the way" tells the first limit, the change and what each one gives. The table of limits is in "All the numbers" in both cases.
 
 ## Words for the reader
 
@@ -82,12 +102,13 @@ effort when the sides differ.
 
 | Space | Write |
 |---|---|
-| Table "What each one needs" | Swift-1.5-Qwen3.8-Flash-Next, GGUF IQ4_XS |
+| Row "Pack" of the baseline table | Swift-1.5-Qwen3.8-Flash-Next, GGUF IQ4_XS |
 | Chart label, table header | Flash-Next Swift 1.5, with "IQ4_XS, thinking xhigh" in a `<small>` below it |
 | Little space | Flash-Next Swift 1.5 IQ4_XS |
 | Text, after the first mention | Swift 1.5 |
 
-When one test ran on another pack or engine version, its caption says so.
+When one test ran on another pack, engine version or effort, or comes from an earlier campaign, its caption says so. A value that one side does not have, such as
+the memory after loading, goes in the caption and not in the table.
 
 The labels name the effort, so a story has no effort line at the top: set `effort_line: false` and no `effort` in its entry of `stacks.yaml`.
 
@@ -96,7 +117,7 @@ The labels name the effort, so a story has no effort line at the top: set `effor
 - **Only comparisons.** Each group of a chart or a table has a value for every side. Leave out a group that only one side has. A side that ran and
   failed stays, with the failure marked.
 
-- **Each main finding has a chart.** Right answers and refusals too, not only speed.
+- **Each interesting result has a chart.** Right answers and refusals too, not only speed. The charts of the baseline go in "All the numbers".
 - **Show the uncertainty in the chart:** one dot per run, or the interval as a line. With one run, the caption says "one run". For right answers,
   show the questions that only one side got right, or the interval of `difference_paired` in `tools/bench/stats.py`.
 - **One model, one colour, on every page:** NemoChonk `s1` (blue), Flash-Next `s2` (orange), Qwen4 `s3` (green).
@@ -109,7 +130,8 @@ exception is a p-value that decided something, such as a changed limit.
 
 ## Say what a close score means
 
-"254 against 255" does not show that two models are close. A test that every model passes gives the same tie. Show these three things, from `bench/*/results/`:
+"254 against 255" does not show that two models are close. A test that every model passes gives the same tie. Check these three things in `bench/*/results/`, and tell the reader the
+one that says the most. The others go in "All the numbers".
 
 1. **Can the test tell models apart?** Give the score of a weaker model on the same questions. If it gets less, the tie means something. If it gets the same, say that
    the test does not separate them.
@@ -123,9 +145,9 @@ Add the published score of the full test when it exists, with who measured it. T
 Until the older tests are replaced, every story that compares right answers on GPQA, `lcb-mixed-50` or HumanEval has this limit. It is the first item of
 "What I can't tell you", and the section with the scores links to it:
 
-> **My tests are still limited.** This goes for every page here that uses these 264 questions. Good models get close to the maximum in the two code
-> tests, so two models, or two quantizations of one model, can tie here and still be far apart in harder work. I'm looking for more demanding tests that
-> put some distance between them. The first one is a list of 100 hard LiveCodeBench problems, and [model] [got N / hasn't run it yet].
+> **My tests are still limited.** The code tests are almost maxed out, so two models, or two quantizations of one model, can tie here and still be far
+> apart in harder work. That goes for every page here that uses these 264 questions. I'm looking for tests that put some distance between them. The first
+> one is a list of 100 hard LiveCodeBench problems, and [model] [got N / hasn't run it yet].
 
 - Adapt the number of questions and the names. Keep the three ideas: the scores are near the maximum, a tie does not show that two sides are equal, and I
   am looking for harder tests.
@@ -150,17 +172,19 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 
 ## Before you publish
 
+- [ ] The headline and the first section have the most interesting result. Each paragraph says something that the table does not.
+- [ ] The length follows the table of "First: what do I have that is interesting here?".
 - [ ] A stranger understands the headline and the lead without the rest of the site.
 - [ ] Each motive, opinion, surprise and reason for a decision has a source: the author file, the plan, the summary or the user. A reason that the record
   does not have, such as "I don't trust it", is a question for the user.
 - [ ] No word of the left column of "Words for the reader" is in the text of a story. "Full stack" is exempt.
 - [ ] A story with the older quality tests has their common limit.
 - [ ] Every number matches its file in `bench/*/results/`. The final message lists the numbers that you calculated, and how.
-- [ ] Each main finding has a chart, and the chart shows its uncertainty.
+- [ ] Each interesting result has a chart, and the chart shows its uncertainty.
 - [ ] The page works at 375 px: no table of the text is wider than the screen.
 - [ ] Each chart label has the model, the variant, the quantization and the effort. Each group has all the sides.
-- [ ] The memory that each side needs is in the first section after the lead.
-- [ ] The time of a whole task comes before tokens per second.
-- [ ] The decision follows from rows of "Side by side", and the lead gives the same decision.
+- [ ] The memory that each side needs is in the lead or in the baseline table.
+- [ ] The time of whole tasks is in the baseline table, not only tokens per second.
+- [ ] The decision follows from the results on the page, and the lead gives the same decision.
 - [ ] "Full stack" and the signature are there.
 - [ ] The title and the summary in `pages.yaml` say the same as the page.

@@ -90,7 +90,7 @@ pages:
     {frame: full, category: compare, composition: 4, date: 2026-12-29,
      headline: "NemoChonk-Nano keeps up with Flash-Next Swift 1.5 in my first tests, with less memory",
      title: "NemoChonk-Nano next to Flash-Next Swift 1.5 on an M4 Max",
-     summary: "They tie on 264 science and coding questions, 254 right against 255. NemoChonk-Nano needs less memory, and Swift 1.5 is still faster for code and in long conversations."}
+     summary: "254 of 264 questions right against 255, and 11 of 12 hard programming problems, with 16 GB less memory. Swift 1.5 is still faster in long conversations."}
   qwen38-flashnext-base-vs-swift.html:
     {frame: bar, category: compare, composition: 2, seed: base-vs-swift, date: 2026-11-02,
      title: "Flash-Next base against Swift 1.5 on two servers",
