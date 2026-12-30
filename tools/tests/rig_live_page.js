@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const {Node, Text, html, pen} = require('./rig_live_dom.js');
 const [page, dataFile, scenario] = process.argv.slice(2);
-const code = ['format.js', 'motion.js', 'talk.js', 'pause.js', 'result.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = ['format.js', 'motion.js', 'talk.js', 'pause.js', 'check.js', 'result.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -33,13 +33,19 @@ const fetch = (url, options) => new Promise(answer => asked.push({url, signal: o
 const replays = () => asked.filter(a => a.url.startsWith('/api/replay'));
 const history = {replaceState: (_, __, hash) => { location.hash = hash; }, pushState: () => { added++; }};
 const kept = {phases: 'scroll'}, localStorage = {getItem: key => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; }};  // the view with everything about each phase
-const screen = {wide: false, turn: null};  // a small screen, until a test makes it wide
+const screen = {wide: false, turn: null, still: false};  // a small screen, until a test makes it wide. still: the person asked for less motion
 const env = {window: {}, localStorage, document, location, navigator, history, EventSource, fetch, performance: {now: () => now}, setTimeout: setTimeout_, clearTimeout: clearTimeout_,
-  setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: query => ({get matches() { return query.includes('min-width') && screen.wide; }, addEventListener: (_, f) => { if (query.includes('min-width')) screen.turn = f; }}),
+  setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: query => ({get matches() { return query.includes('min-width') ? screen.wide : query.includes('reduced-motion') && screen.still; }, addEventListener: (_, f) => { if (query.includes('min-width')) screen.turn = f; }}),
   getComputedStyle: () => ({getPropertyValue: name => name}), devicePixelRatio: 1, innerWidth: 1000, innerHeight: 800, scrollY: 0, scrollTo() {},
   addEventListener: (kind, f) => { listeners[kind] = f; }};
 if (scenario.startsWith('first_view')) ({first_view_none: () => { delete kept.phases; }, first_view_old: () => { kept.phases = 'gone'; }, first_view_closed: () => { localStorage.getItem = localStorage.setItem = () => { throw new Error('denied'); }; }})[scenario]();
-const {clock, store, draw, contents} = new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents};`)(...Object.values(env));
+const start = () => new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents};`)(...Object.values(env));
+const {clock, store, draw, contents} = start();
+function startAgain() {  // the browser opens the page again: only what it kept is still there
+  frames = []; timers = [];
+  for (const id of Object.keys(ids)) delete ids[id];
+  start();
+}
 const settle = () => new Promise(done => setImmediate(done));
 async function run(seconds, step = 250) {  // time passes, with a frame each `step` ms
   for (const end = now + seconds * 1000; now < end;) {
@@ -48,6 +54,11 @@ async function run(seconds, step = 250) {  // time passes, with a frame each `st
     for (const f of frames.splice(0)) try { f(now); } catch (error) { errors.push(String(error)); }
     await settle();
   }
+}
+async function hide(seconds, meanwhile) {  // a tab in the background: its timers run and it gets no picture
+  const kept = frames; frames = [];
+  meanwhile(); await run(seconds);
+  frames = [...kept, ...frames];
 }
 const visit = async hash => { location.hash = hash; listeners.hashchange(); await settle(); };
 const shown = more => ({say: $('say').textContent, sub: $('sub').textContent, mode: $('mode').textContent, pulse: $('mode').names.has('live'),
@@ -83,7 +94,7 @@ const answerAsked = (text = 'Is 4 odd?') => asked.filter(a => a.url.startsWith('
 const signOf = node => node.children[0]?.class ?? '';
 const stages = () => ($('talk-hold').earlier ?? []).filter(s => !s.hidden).map(({class: kind, children: [, word, count]}) => [kind || 'done', word.textContent, count.textContent]);
 const marks = () => $('talk-hold').earlier.map(({children: [mark]}) => signOf(mark));
-const scale = () => $('scale').hidden ? null : $('scale').textContent;
+const scale = () => $('work').title || null;  // the scale of the drawing is a note of it
 const lane = i => { const [mark, word, reads, out] = $('lanes').children[i].children[0].children; return [signOf(mark), word.textContent, reads.textContent, out.textContent]; };
 const key = () => ['square', 'ring', 'dot'].map(id => $(id).textContent);
 /* What one picture draws: the squares (an empty one and the read part), the open dots and the full ones. */
@@ -127,6 +138,54 @@ function queue(from = live, fields = {}) {
   data.campaigns = [{...data.campaigns[0], live: data.campaign.live}];
   return data;
 }
+/* The check of an answer: a live test with a grader, and what its line and its details show. */
+function graded(check, fields = {}) {
+  const test = speaking(fields);
+  test.campaign.live = true;
+  test.step.check = check && {of: null, done: null, reason: null, code: null, question: 4, ...check};
+  return test;
+}
+const quiet = test => { test.step.live = null; return test; };  // no live text, so a check does not wait for its last words
+const opens = async check => { await visit(''); sources.at(-1).send('snapshot', graded(check)); await run(.5); };  // a page that opens now: its result does not play
+function verdictLine() {
+  const body = $('verdict-body'), more = $('verdict-more'), one = (name, root = body) => withClass(root, name)[0];
+  return {hidden: $('verdict').hidden, whose: one('whose')?.textContent ?? null, name: one('open-it')?.textContent ?? null, word: one('is')?.textContent ?? null, sentence: one('why')?.textContent ?? null, note: one('why', more)?.textContent ?? null,
+    more: !$('fold').hidden, facts: (one('reason', more)?.children ?? []).map(row => row.children.map(cell => cell.textContent)), bar: !!one('tests-run'), checked: $('engine').names.has('checked')};
+}
+const OUTPUT = {kind: 'output', test: 33, input: '<b>1 & 2', expected: '9', got: '10', many: false}, WRONG = {state: 'wrong', of: 44, done: 33, reason: OUTPUT};
+const CHECKS = [
+  {state: 'checking', of: 44, done: 12}, {state: 'checking'}, {state: 'right', of: 43, done: 43}, {state: 'right'}, WRONG,
+  {...WRONG, reason: {...OUTPUT, input: '1', got: '', many: true}},
+  {state: 'wrong', of: 24, done: 1, reason: {kind: 'error', test: 1, input: '1', expected: '9', error: 'TypeError: x'}},
+  {state: 'wrong', reason: {kind: 'error', error: 'AssertionError'}},
+  {state: 'wrong', of: 40, done: 7, reason: {kind: 'timeout', test: 7, input: '1', expected: '9'}},
+  {state: 'wrong', reason: {kind: 'choice', expected: 'D', got: 'B'}}, {state: 'wrong', reason: {kind: 'value', expected: '4', got: '5'}},
+  {state: 'wrong', reason: {kind: 'missing', what: 'code'}}, {state: 'wrong', reason: {kind: 'missing', what: 'result'}}, {state: 'wrong', reason: {kind: 'cut'}},
+  ...['fail_test32:mismatch', 'fail_test0:timeout', 'fail_test0:runtime_error: x', 'wrong(exp=D,got=B)', 'truncated', 'no_code', 'no_boxed', 'wrong(exp=C,got=?)', 'no_tests', 'no_fn_name'].map(code => ({state: 'wrong', code})), {state: 'wrong'},
+  {state: 'open'}, {state: 'none'}, {state: 'failed'}];
+function heard(node) {  // each text that the node gets from now on
+  const all = []; let {children} = node;
+  Object.defineProperty(node, 'children', {get: () => children, set: now => { children = now; all.push(now.join('')); }});
+  return all;
+}
+/* Question 4 has its answer, and then its check, its record and, with `next`, the start of question 5 come in one update. */
+const ANSWERED = {read: [20, 20, 0], thinking: 'one', answer: 'No', chars: [3, 2], answer_at: wall};
+async function answered(check = null, fields = {}) { sources[0].send('snapshot', graded(check, {...ANSWERED, ...fields})); await run(1); answerAsked(); await run(3); }
+function result(check = WRONG, next = false) {
+  const {records} = quality().step, row = {...records[1], question: 4, correct: check.state === 'right', t: wall, cut: false}, full = {of: null, done: null, reason: null, code: null, question: 4, ...check};
+  const live = next ? {live: {question: 5, started: wall + 9, read: null, thinking: '', answer: '', chars: [0, 0], answer_at: null, ended: null, tokens: []}} : {};
+  sources[0].send('update', {step: {fields: {check: full, ...live}, add: {records: [row]}, requests: [], ...(next ? {} : {text: {ended: true}})}});
+}
+async function looks(seconds, step = 250) {  // what the page shows in each picture: the word, the sentence, the score, the title, the state of question 4 in the list and the stage
+  const all = [];
+  for (let i = 0; i < seconds * 1000 / step; i++) {
+    await run(step / 1000, step);
+    const c = verdictLine(), row = listed().find(([number]) => number === '4');
+    all.push({word: c.word, sentence: c.sentence, score: $('score').textContent, title: $('say').textContent, sub: $('sub').textContent, contents: contents.find(one => one.id === 'test').value.textContent, state: row[1], stage: stages().at(-1)});
+  }
+  return all;
+}
+const once = values => values.filter((value, i) => value !== values[i - 1]);  // each value one time
 const recorded = (...ids) => asked.filter(a => a.url === '/api/steps').at(-1).answer([{id: 'alpha', steps: ids.map(id => ({id}))}]);
 /* What the page shows of each phase with a name: its state, its link, the words of its score, the label of the live phase, its sign, its bar in percent. */
 /* A campaign that ended, with the numbers of two models in two tests. The answers of a question have the same place in the points of both. */
@@ -454,7 +513,7 @@ const SCENARIOS = {
   /* The engine told its first tokens a long time before the time of the drawing, and it has no newer sample. */
   async the_dots_go_with_the_text() {
     const test = speaking({read: [200, 200, 0]}), last = Math.max(...test.step.speed.map(p => p[0])), out = {};
-    const look = () => { const {open, full} = drawing(); return {open, full, stages: stages().slice(1).map(([kind, , count]) => [kind, count])}; };
+    const look = () => { const {open, full} = drawing(); return {open, full, stages: stages().slice(1, 3).map(([kind, , count]) => [kind, count])}; };
     test.step.requests = []; test.step.live.started = last - 3;
     for (const r of test.step.records) if (r.kind === 'question') r.output = 900;  // one dot is 2 tokens
     sources[0].send('snapshot', {...test, now: last + 1}); await run(.5); answerAsked(); await run(1); out.reads = look();
@@ -1055,6 +1114,273 @@ const SCENARIOS = {
   async dead_queue() {
     sources[0].send('snapshot', {...live, situation: {key: 'dead', title: 'The queue ended without closing', detail: '', since: wall - 9000}});
     await run(1); return shown();
+  },
+  async the_words_of_a_check() {
+    const words = [];
+    for (const check of CHECKS) { await opens(check); const c = verdictLine(); words.push([c.word, c.sentence, c.note, c.facts]); }
+    return shown({words});
+  },
+  async a_check_with_few_facts() {  // one test, a reason with no number of its test or no number of tests, and a check that starts
+    const words = [];
+    for (const check of [{state: 'right', of: 1, done: 1}, {state: 'wrong', reason: {kind: 'timeout'}}, {state: 'wrong', reason: {kind: 'output', test: 2}}, {state: 'checking', of: 44, done: 0}]) {
+      await opens(check); words.push([verdictLine().sentence, verdictLine().facts]);
+    }
+    return shown({words});
+  },
+  async when_the_line_is_there() {
+    const see = async test => { sources.at(-1).send('snapshot', quiet(test)); await run(1.5); return verdictLine(); }, failed = {failed: true, correct: null};
+    const records = (test, fields) => { for (const r of test.step.records) Object.assign(r, fields); return test; };
+    const out = {}, first = graded(null, {question: 1}); first.step.records = [];
+    out.first = await see(first);
+    out.checking = await see(graded(CHECKS[0]));
+    out.wrong = await see(graded(WRONG)); out.said = $('verdict-said').textContent;
+    out.only_failed = await see(records(graded({state: 'failed'}), failed));
+    const paused = graded(WRONG); paused.situation = {key: 'paused', title: 'Paused: a person uses the rig', detail: '', since: wall - 9, until: null};
+    out.rig_pause = await see(paused);
+    out.ungraded = await see(records(graded({state: 'open'}), {correct: null}));
+    out.ungraded_checking = await see(records(graded({state: 'checking'}), {correct: null}));
+    const cases = graded(null); cases.step.questions = []; cases.step.records = [{kind: 'case', t: wall, test: 'tool-eval-bench', case: 'TC-01', prompt: 10, output: 5, time_s: 2, turns: 1, correct: true, partial: false, failed: false}];
+    out.case = await see(cases);
+    const probe = graded(null); probe.step.questions = []; probe.step.records = [{kind: 'probe', t: wall, scenario: 'cold', prompt: 100000, cached: 0, ttft_ms: 100000, output: 200, write_tps: 90, failed: false}];
+    out.probe = await see(probe);
+    out.pause = await see({...pausing(), step: graded(WRONG).step});
+    const off = graded(WRONG); off.campaign.live = false;
+    out.not_live = await see(off);
+    await see(graded(WRONG));
+    const tape = copy(replay); Object.assign(tape.step, {records: quality().step.records, questions: quality().step.questions, check: {...graded(WRONG).step.check}});
+    await visit('#replay=alpha/b1'); out.left = verdictLine(); asked.find(a => a.url.startsWith('/api/replay')).answer(tape); await run(1);
+    out.recording = verdictLine();
+    return shown(out);
+  },
+  async the_check_is_the_fourth_stage() {
+    const see = async (check, fields) => { sources[0].send('snapshot', graded(check, fields)); await run(.5); answerAsked(); await run(4); return stages(); };
+    const old = {...WRONG, question: 3}, done = {read: [20, 20, 0], thinking: 'one', answer: 'No', chars: [3, 2], answer_at: wall, ended: true}, out = {};
+    out.think = await see(old, {read: [20, 20, 0], thinking: 'one', chars: [3, 0]}); out.marks = marks();
+    out.checking = await see(CHECKS[0], done); out.over = await see(WRONG, done); out.plain = await see({state: 'right'}, done);
+    out.none = await see({state: 'none'}, done);
+    const test = graded({state: 'open'}, done); for (const r of test.step.records) r.correct = null;
+    sources[0].send('snapshot', test); await run(1); out.ungraded = stages();
+    return shown(out);
+  },
+  async what_a_screen_reader_hears() {
+    const said = heard($('verdict-said')), out = {}, see = async (name, test) => { sources[0].send('snapshot', quiet(test)); await run(1.5); out[name] = said.splice(0); };
+    const step = (id, check) => { const test = graded(check); test.step.id = test.campaign.current = id; return test; };
+    await see('there', graded({...WRONG, question: 3})); await see('named', (test => { test.step.questions[2].name = 'Another name'; return test; })(graded({...WRONG, question: 3})));
+    await see('checking', graded(CHECKS[0])); await see('more', graded({...CHECKS[0], done: 30}));
+    await see('result', graded(WRONG)); await see('again', graded(WRONG));
+    await see('next_step', step('b2', null)); await see('first', step('b2', {state: 'right', question: 1})); await see('later_step', step('b3', {state: 'right', question: 6}));
+    return shown(out);
+  },
+  async the_stage_that_does_not_change() {
+    sources[0].send('snapshot', graded(CHECKS[0], {read: [20, 20, 0], thinking: 'one', answer: 'No', chars: [3, 2], answer_at: wall, ended: true})); await run(1); answerAsked(); await run(4);
+    const node = $('talk-hold').earlier[3], set = node.setAttribute; let times = 0;
+    node.setAttribute = function (...all) { times++; set.apply(this, all); };
+    await run(2);
+    return shown({times, stage: stages()[3]});
+  },
+  async a_result_comes(step = 250) {
+    await answered(); result();
+    const all = await looks(4, step), wrong = all.findIndex(one => one.word === 'Wrong'), of = name => all.map(one => one[name]);
+    return shown({words: once(of('word')), sentences: of('sentence'), titles: once(of('title')), took: (wrong + 1) * step / 1000, scores_before: of('score').slice(0, wrong), score_after: all[wrong].score,
+      before: all[wrong - 1], after: all[wrong], stages: once(of('stage').map(String))});
+  },
+  async a_result_that_was_there() {
+    sources[0].send('snapshot', graded(WRONG, {...ANSWERED, ended: true})); await run(.25);
+    const {word, sentence} = verdictLine(), later = await looks(3);
+    return shown({first: [word, sentence], later: once(later.map(one => one.word))});
+  },
+  async the_next_question_starts_at_once() {
+    await answered(); result(WRONG, true);
+    const all = await looks(3);
+    return shown({words: once(all.map(one => one.word)), score_after: all.at(-1).score, title: all.at(-1).title, titles: once(all.map(one => one.title))});
+  },
+  async a_result_with_less_motion() {
+    screen.still = true; await answered(); result();
+    const all = await looks(4), changes = all.filter(one => one.word);  // one look each second
+    return shown({words: once(changes.map(one => one.word)), scores: once(changes.map(one => one.score))});
+  },
+  async the_tests_of_a_check_come_in() {  // the tests of two looks, the result with the last ones, and one with no number of tests
+    await answered({state: 'checking', of: 44, done: 0}, {ended: true});
+    const more = async (fields, seconds) => { sources[0].send('update', {step: {fields: {check: {...store.data.step.check, ...fields}}, add: {}, requests: []}}); return (await looks(seconds)).map(one => one.sentence); };
+    const out = {two: await more({done: 2}, 1), ten: await more({done: 10}, 1.5)};
+    result({state: 'right', of: 44, done: 44}); out.last = once((await looks(2)).map(one => one.word)); out.score = $('score').textContent;
+    return shown(out);
+  },
+  async a_result_after_the_last_words() {
+    await answered(null, {thinking: '', answer: '', chars: [0, 0], answer_at: null});
+    more({answer: 'word '.repeat(300), chars: [0, 1500]}); result();
+    const all = [];
+    for (let i = 0; i < 40; i++) { const [one] = await looks(.1, 100); all.push({...one, answer: $('talk-answer').textContent.length}); }
+    const counts = all.findIndex(one => /^Test ([2-9]|\d\d)/.test(one.sentence ?? ''));
+    return shown({at_the_count: all[counts].answer, titles: once(all.map(one => one.title)), stage: all[0].stage, words: once(all.map(one => one.word))});
+  },
+  async a_result_in_the_background() {
+    const back = async () => { const all = await looks(1, 50); return {words: once(all.map(one => one.word)), scores: once(all.map(one => one.score)), said: $('verdict-said').textContent}; }, out = {};
+    await answered(); await hide(30, () => result()); out.whole = await back();
+    live.step.started++;  // another run of the step: the page did not say its result
+    await answered(); result(); await run(.5); out.half = verdictLine().word; await hide(30, () => {}); out.rest = await back();
+    return shown(out);
+  },
+  async a_result_after_a_lost_connection() {
+    await answered(); sources[0].onerror(); await run(1);
+    const test = graded(WRONG, {...ANSWERED, ended: true}); test.step.records.push({...test.step.records[1], question: 4});
+    sources[0].send('snapshot', test);
+    return shown({words: once((await looks(2, 50)).map(one => one.word)), said: $('verdict-said').textContent});
+  },
+  async a_result_with_no_live_text() {
+    const test = graded({...WRONG, question: 3}); test.step.live = null;
+    sources[0].send('snapshot', test); await run(2);
+    const said = heard($('verdict-said')), {records} = test.step;
+    sources[0].send('update', {step: {fields: {check: {...test.step.check, question: 4}}, add: {records: [{...records[1], question: 4}]}, requests: []}});
+    const all = await looks(1, 50);
+    return shown({words: once(all.map(one => one.word)), scores: once(all.map(one => one.score)), said});
+  },
+  async a_pause_during_a_result() {  // the line goes away, so its result does not wait for it
+    await answered(); result(); await run(.5);
+    const before = $('score').textContent; store.data.campaign.live = false; await run(.25);
+    return shown({before, after: $('score').textContent, hidden: verdictLine().hidden});
+  },
+  async a_check_that_goes_away(end = {}) {  // the check of question 5 starts and stops, and the service goes back to the result of question 4
+    const send = fields => sources[0].send('update', {step: {fields, add: {}, requests: []}});
+    await answered(); result(WRONG, true); await looks(3);
+    const four = copy(store.data.step.check), said = heard($('verdict-said'));
+    send({check: {...four, question: 5, state: 'checking', done: 3, reason: null}, live: {...store.data.step.live, ...ANSWERED, ended: true}});
+    answerAsked(); const during = (await looks(6)).at(-1);
+    send({check: four, ...end});
+    const all = await looks(3);
+    return shown({during: [during.word, during.sentence], words: once(all.map(one => one.word)), scores: once(all.map(one => one.score)), said, comes: withClass($('verdict-body'), 'comes').length});
+  },
+  a_check_that_goes_away_with_its_step: () => SCENARIOS.a_check_that_goes_away({ended: wall + 20, live: null}),
+  async a_result_before_its_record() {
+    await answered(); const {check} = graded(WRONG).step;
+    sources[0].send('update', {step: {fields: {check}, add: {}, requests: [], text: {ended: true}}});
+    const before = await looks(3); result();
+    const after = await looks(2), of = (all, name) => once(all.map(one => one[name]));
+    return shown({before: [of(before, 'word'), of(before, 'score')], after: [of(after, 'word'), of(after, 'score')]});
+  },
+  async the_record_says_why(quick = false) {  // the live check has no reason, and the record of the question has one. quick: it comes before the result is on the page
+    await answered(); const bare = {state: 'wrong', of: 44, done: 33}, said = heard($('verdict-said'));
+    result(bare); const before = await looks(quick ? .5 : 3);
+    const first = said.splice(0);
+    sources[0].send('update', {step: {fields: {check: {...store.data.step.check, code: 'no_tests'}}, add: {}, requests: []}});
+    const after = await looks(3), of = (all, name) => once(all.map(one => one[name]));
+    return shown({before: of(before, 'word'), after: of(after, 'word'), sentence: of(after, 'sentence').at(-1), scores: of(after, 'score'), first, said, comes: withClass($('verdict-body'), 'comes').length});
+  },
+  the_record_says_why_at_once: () => SCENARIOS.the_record_says_why(true),
+  async a_question_that_does_not_load() {  // the request for its text never ends, or it ends late
+    sources[0].send('snapshot', graded(null, ANSWERED)); await run(1); result();
+    const all = await looks(9), late = all.findIndex(one => one.word === 'Wrong'), asked_ = $('talk-question').children.map(html).join(''), thinking = $('talk-thinking').textContent;
+    const said = heard($('verdict-said')); answerAsked(); const after = await looks(3);
+    return shown({words: once(all.map(one => one.word)), scores: once(all.map(one => one.score)), took: 1 + (late + 1) / 4, asked: asked_, thinking,
+      after: [once(after.map(one => one.word)), once(after.map(one => one.score)), once(after.map(one => one.title))], said, question: $('talk-question').children.map(html).join('')});
+  },
+  async a_test_with_no_grade() {
+    const test = graded(null); for (const r of test.step.records) r.correct = null;
+    sources[0].send('snapshot', test); await run(1);
+    return shown({contents: contents.find(one => one.id === 'test').value.textContent});
+  },
+  async the_check_of_an_engine_that_says_nothing() {  // the line is alone in the part of the engine
+    const test = graded(WRONG); Object.assign(test.step, {engine: false, requests: [], speed: [], live: null});
+    test.situation = {key: 'no_engine', title: 'Measuring', detail: '', since: wall - 9, until: null};
+    sources[0].send('snapshot', test); await run(1);
+    const there = [$('engine').hidden, $('work').hidden, verdictLine().word];
+    test.step.check = null; for (const r of test.step.records) r.correct = null;
+    sources[0].send('snapshot', test); await run(1);
+    return shown({there, none: $('engine').hidden});
+  },
+  async the_name_opens_the_question() {
+    sources[0].send('snapshot', graded({...WRONG, question: 2})); await run(1);
+    const button = withClass($('verdict-body'), 'open-it')[0], row = $('questions').children[3];
+    $('wrong').onclick(); button.onclick(); await run(1);
+    const same = async check => { sources[0].send('snapshot', quiet(graded(check))); await run(2); return withClass($('verdict-body'), 'open-it')[0] === button; };
+    const first = [row.open, row.seen, $('all')['aria-pressed']];
+    const kept = [await same(CHECKS[0])], body = $('verdict-body').children; kept.push(await same({...CHECKS[0], done: 13}), body === $('verdict-body').children);
+    return shown({first, kept, sentence: verdictLine().sentence, width: withClass($('verdict-body'), 'tests-run')[0].children[0].style.width});
+  },
+  async the_map_of_errors() {  // a mark is 9 px, with 4 px to the next one
+    const marks = () => $('marks').children.map(node => node.class), out = {}, test = answered => { const all = graded(answered && {...answered, question: 5}); all.step.records.push({...all.step.records[0], question: 4, correct: null, empty: true}); return all; };
+    const send = async all => { sources[0].send('snapshot', quiet(all)); await run(1.5); };
+    const none = graded(null, {question: 1}); none.step.records = []; await send(none); out.none = [$('line').hidden, $('line-score').textContent];
+    await send(test(null)); Object.assign(out, {marks: marks(), label: $('marks')['aria-label'], score: $('line-score').textContent});
+    $('marks').children.forEach((node, i) => Object.assign(node, {left: i * 13, right: i * 13 + 9, bottom: 9}));
+    const near = {clientX: 24, clientY: 12}, tips = x => { $('marks').onpointermove({clientX: x, clientY: 4}); return $('tip').textContent; };  // below the second mark
+    $('marks').onpointermove(near); out.tip = $('tip').textContent; out.tips = [4, 30, 43, 56, 69].map(tips); $('marks').onpointerleave(); out.gone = $('tip').hidden;
+    $('marks').onclick(near); await run(.5); out.opened = +$('questions').children.find(row => row.open).children[0].children[0].textContent;
+    const nodes = $('marks').children, first = nodes[0], set = first.setAttribute; let times = 0;
+    first.setAttribute = function (...all) { times++; set.apply(this, all); };
+    await send(test(CHECKS[0])); out.checking = marks(); out.tip_checking = tips(56);
+    const last = test(WRONG); last.step.records.push({...last.step.records[1], question: 5});
+    await send(last); out.last = marks(); out.tip_last = tips(56); Object.assign(out, {times, same: nodes[0] === $('marks').children[0]});
+    for (const n of [100, 200, 201]) {
+      const many = graded({...WRONG, question: 2}); many.step.questions = Array.from({length: n}, (_, i) => ({question: i + 1, name: `Problem ${i + 1}`, detail: ''}));
+      await send(many); Object.assign(out, {[`of_${n}`]: $('marks').hidden ? null : $('marks').children.length, [`row_${n}`]: ['--n', '--few'].map(name => $('marks').style[name])});
+    }
+    return shown(out);
+  },
+  async the_map_waits_for_the_result() {  // the marks and the score in each picture
+    await answered(); result();
+    const all = [];
+    for (let i = 0; i < 12; i++) { await run(.25); all.push([$('marks').children[3].class, verdictLine().word, $('score').textContent[0], listed().find(([number]) => number === '4')[1]].join()); }
+    return shown({all: once(all)});
+  },
+  async the_details_open() {
+    const fold = () => $('fold'), see = () => ({open: $('verdict').names.has('open'), shows: !$('verdict-more').hidden, button: !fold().hidden, label: fold()['aria-label'], expanded: fold()['aria-expanded'], kept: kept.check ?? null});
+    const send = async check => { sources.at(-1).send('snapshot', quiet(graded(check))); await run(1.5); return see(); }, out = {};
+    out.first = await send(WRONG);
+    fold().onclick(); await run(.5); out.open = see();
+    out.right = await send({state: 'right', of: 43, done: 43}); out.noted = await send({state: 'wrong', code: 'fail_test32:mismatch'});
+    startAgain(); out.new_visit = await send(WRONG);
+    fold().onclick(); await run(.5); out.shut = see();
+    delete kept.check; localStorage.getItem = localStorage.setItem = () => { throw new Error('denied'); };
+    startAgain(); await visit(''); out.no_storage = [(await send(WRONG)).open];
+    for (let i = 0; i < 2; i++) { fold().onclick(); await run(.5); out.no_storage.push(see().open); }
+    return shown(out);
+  },
+  async a_sentence_that_does_not_fit() {  // the button is there also with no details, because it shows all of the sentence
+    const send = async (state, wide) => { Node.prototype.scrollWidth = wide; sources.at(-1).send('snapshot', quiet(graded({state}))); await run(1.5); return !$('fold').hidden; };  // a node has 800 px
+    const out = {fits: await send('none', 800), cut: await send('failed', 900)};
+    $('fold').onclick(); await run(.5); out.open = !$('fold').hidden; out.again = await send('none', 800);
+    startAgain(); $('verdict-body').clientWidth = 0; await send('failed', 0);  // the line is not on the page yet, so nothing has a width
+    $('verdict-body').clientWidth = 800; Node.prototype.scrollWidth = 900; await run(.5); out.placed = !$('fold').hidden;
+    return shown(out);
+  },
+  async the_arrow_keeps_the_focus() {  // to hide a node takes its focus away
+    const button = $('fold'), send = async check => { sources.at(-1).send('snapshot', quiet(graded(check))); await run(1.5); return active(); };
+    const active = () => document.activeElement === button ? 'arrow' : document.activeElement?.class ?? null, out = {};
+    let hides = false; Object.defineProperty(button, 'hidden', {get: () => hides, set: value => { hides = value; if (value && document.activeElement === button) document.activeElement = null; }});
+    Node.prototype.focus = function () { document.activeElement = this; };
+    await send(WRONG); button.focus(); out.kept = [];
+    for (let i = 0; i < 2; i++) { button.onclick(); await run(.5); out.kept.push(active()); }
+    Node.prototype.scrollWidth = 900; out.cut = await send({state: 'failed'});
+    button.onclick(); await run(.5); out.opened = active();
+    Node.prototype.scrollWidth = 800; out.gone = [await send({state: 'none'}), hides];
+    return shown(out);
+  },
+  async whose_result_it_is() {  // the check of question 4, then question 5, then no live text
+    const whose = () => verdictLine().whose, out = {};
+    await answered(CHECKS[0], {ended: true}); out.checking = whose(); result(); await run(3); out.result = [whose(), verdictLine().word];
+    $('talk-hold').onclick(); result(WRONG, true); await run(1); out.reads = whose(); $('talk-hold').onclick(); await run(.5);  // the person still reads question 4
+    out.next = [whose(), verdictLine().word, withClass($('verdict-body'), 'whose')[0].title];
+    $('talk-hold').onclick(); await run(.5); out.held = whose();
+    sources[0].send('update', {step: {fields: {check: {...store.data.step.check, question: 6}}, add: {}, requests: []}}); await run(3); out.newer = [whose(), withClass($('verdict-body'), 'whose')[0].title];
+    $('talk-hold').onclick();
+    sources[0].send('snapshot', quiet(graded(WRONG))); await run(1); out.no_text = whose();
+    const none = graded(null, {question: 1}); none.step.records = []; sources[0].send('snapshot', quiet(none)); await run(1);
+    return shown({...out, none: [whose(), verdictLine().sentence, verdictLine().more]});
+  },
+  async an_open_question_has_its_check() {
+    sources[0].send('snapshot', quality()); await run(1);
+    const row = $('questions').children.find(node => node.children[0].children[0].textContent === '2'), out = {};
+    const data = {question: 2, text: 'Is it odd?', answer: 'No', expected: null, extracted: null, reason: 'fail_test32:mismatch', error: null}, check = {question: 2, of: null, done: null, reason: null, code: null};
+    const answers = {with: {check: {...check, ...WRONG}}, right: {check: {...check, state: 'right', of: 43, done: 43}}, without: {check: null},
+      fault: {reason: 'no_tests', check: {...check, state: 'wrong', code: 'no_tests'}},
+      value: {expected: '4', extracted: '5', check: {...check, state: 'wrong', reason: {kind: 'value', expected: '4', got: '5'}}}};
+    row.open = true; row.ontoggle(); await run(.5);
+    for (const [name, more] of Object.entries(answers)) {
+      asked.at(-1).answer({...data, ...more}); await run(.5); out[name] = opened(row);
+      sources[0].send('update', {step: {fields: {records: copy(store.data.step.records)}, add: {}, requests: []}}); await run(.5);  // a new record: the page asks again
+    }
+    return shown(out);
   },
   async slow_frames() {
     await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);
