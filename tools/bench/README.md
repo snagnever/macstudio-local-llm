@@ -155,7 +155,7 @@ because `bench2.py` always writes [`grade_detail`](../local-llm-bench-m4-32gb/RE
   the hold must be the name of the folder of the campaign. A rig that nobody holds is accepted, so run `rig hold` yourself.
 - **The queue can wait for a person.** During `rig pause` it stays alive and starts nothing. A line that the pause interrupts has no
   exit code, so it runs again. The memory samples of its first start move to `logs/<name>-mem.before-<time>.jsonl`, and each record has the
-  memory of the start that made it.
+  memory of the start that made it. The value is null when the system killed that start, because nobody wrote its memory.
 - **One command, one server.** A server that crashes, a signal or a failed probe also ends the server and records the run.
 - **A new start continues.** The queue skips each line that has an exit code in `logs/done/`. Delete that file to repeat a line.
 - **Results are not mixed.** A second run with the same name moves the older `results/<name>.jsonl` to `logs/`.

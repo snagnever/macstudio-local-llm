@@ -23,7 +23,7 @@ usage: with_server.py --campaign DIR --name NAME --port N --run COMMAND [options
 --run and --ready-check get BASE_URL (http://127.0.0.1:N/v1), SERVER_URL, MODEL_ID, NAME, OUT (results/NAME.jsonl), RESULTS
 and LOGS in the environment, and BENCH_STATE and BENCH_STEP for state.py. A command that writes its records to OUT gets the memory peak and
 the swap growth in each one, and the energy of the whole Mac (energy.py) in each one that has wall_start and wall_end. A record that an
-earlier start of the same NAME made gets the memory of that start.
+earlier start of the same NAME made gets the memory of that start, or null when the system killed that start.
 
 Files: results/runs.jsonl    one line per run: commands, commit of the tools, times, memory, exit codes
        logs/NAME-server.log  output of the server
@@ -346,10 +346,12 @@ def measured(calculate: Callable[[], object], other: object) -> object:
         return other
 
 
-def attach(out: Path, memory: dict, rows: list | None = None, earlier: list[dict] = ()) -> None:
+def attach(out: Path, memory: dict, rows: list | None = None, earlier: list[dict] = (), since: float = 0) -> None:
     """Put the memory of the run in each record of OUT, and its energy from the rows of the sensors (energy.read_rows) in each one that has
     its times. A command that goes on after an interruption also writes the records of the `earlier` starts: each one gets the memory of the
-    start that made it. A line that is not a JSON object stays as it is."""
+    start that made it. A record from before `since`, the start of this run, that no earlier start has gets null: the system killed its
+    start, and nobody wrote its memory. A line that is not a JSON object stays as it is."""
+    unknown = dict.fromkeys(memory)
     if not out.exists():
         return
     lines, records = [], []
@@ -368,7 +370,8 @@ def attach(out: Path, memory: dict, rows: list | None = None, earlier: list[dict
             timed = "wall_start" in record and "wall_end" in record
             more = {"energy_wh": None if used[i] is None else round(used[i], 5)} if timed else {}
             t = ended_at(record)
-            start = next((r for r in earlier if t is not None and r["wall_start"] <= t <= r["wall_end"]), memory)
+            other = memory if t is None or t >= since else unknown
+            start = next((r for r in earlier if t is not None and r["wall_start"] <= t <= r["wall_end"]), other)
             lines[i] = json.dumps({**record, **{key: start[key] for key in memory if key in start}, **more}, ensure_ascii=False)
     part = out.with_suffix(".part")
     part.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
@@ -478,7 +481,7 @@ def measure(args: argparse.Namespace, index: State, step: str) -> int:
             if server:
                 stop_tree(server, args.stop_timeout)
         rows = measured(lambda: energy.read_rows(args.campaign / files.get("sensors", state.SENSORS)), [])
-        attach(out, memory, rows, earlier_starts(results / "runs.jsonl", args.name))
+        attach(out, memory, rows, earlier_starts(results / "runs.jsonl", args.name), record["wall_start"])
         end = time.time()
         used = measured(lambda: energy.energy(rows, record["wall_start"], end), None)
         record.update(memory, wall_end=end, exit_code=code, energy_wh=None if used is None else round(used, 5),

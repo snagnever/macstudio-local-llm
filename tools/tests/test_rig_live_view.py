@@ -228,6 +228,20 @@ def test_the_pauses_of_the_campaign(campaign):
     assert set(one) == {"requested", "started", "ended", "next", "interrupted", "after"} and one["after"] is None and one["requested"] == 5.0 and one["ended"] >= one["started"]
 
 
+@pytest.mark.parametrize("pauses", [5, "broken", {"started": 1}, None])
+def test_a_list_of_pauses_that_is_not_a_list(campaign, pauses):
+    campaign.step()
+    campaign.edit(lambda d: d.update(pauses=pauses))
+    assert reader.View().snapshot()["campaign"]["pauses"] == []
+
+
+def test_a_pause_with_wrong_values_does_not_break_the_page(campaign):
+    campaign.step()
+    campaign.edit(lambda d: d.update(pauses=[{"started": 5.0, "ended": float("nan"), "requested": "x", "next": {}, "interrupted": 1}]))
+    (one,) = reader.View().snapshot()["campaign"]["pauses"]
+    assert one == {"started": 5.0, "ended": None, "requested": None, "next": None, "interrupted": True, "after": None}
+
+
 def test_a_recording_has_the_pauses_of_its_campaign(campaign, tmp_path):
     campaign.step().real()
     campaign.state.end_step("b1", 0)

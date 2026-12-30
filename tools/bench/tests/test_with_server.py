@@ -517,3 +517,11 @@ def test_a_broken_list_of_runs_gives_the_rows_that_it_has(tmp_path):
     good = {"name": "a", "wall_start": 1.0, "wall_end": 2.0, "ram_peak_gb": 3}
     path.write_text("".join(json.dumps(row) + "\n" for row in ({**good, "name": "b"}, {"name": "a"}, [1], good)) + '{"cut')
     assert with_server.earlier_starts(path, "a") == [good]
+
+
+def test_a_record_of_a_start_with_no_row_gets_no_memory(tmp_path):
+    """The system killed the first start, so runs.jsonl does not have it. The memory of the last start is not the one of that record."""
+    out = tmp_path / "a.jsonl"
+    out.write_text('{"wall_end": 150.0}\n{"wall_end": 350.0}\n{"wall_end": null}\n')
+    with_server.attach(out, {"ram_peak_gb": 5}, since=300.0)
+    assert [r["ram_peak_gb"] for r in rows(out)] == [None, 5, 5]

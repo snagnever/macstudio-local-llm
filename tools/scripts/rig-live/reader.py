@@ -696,8 +696,10 @@ def asked_for(document: dict, live: bool, folder: Path) -> Optional[dict]:
 def pauses_of(document: dict, live: bool) -> list[dict]:
     """The times that a person used the rig during the campaign. `after` is only in the pause of now, and says what comes next: the test
     "goes_on" with its answers, it runs "again" from its start, or a test that did not run "starts"."""
-    found = [{key: p.get(key) for key in ("requested", "started", "ended", "next", "interrupted")} | {"after": None}
-             for p in document.get("pauses") or [] if isinstance(p, dict) and number(p.get("started")) is not None]
+    pauses = document.get("pauses")
+    found = [{**{key: number(p.get(key)) for key in ("requested", "started", "ended")}, "next": p["next"] if isinstance(p.get("next"), str) else None,
+              "interrupted": bool(p.get("interrupted")), "after": None}
+             for p in (pauses if isinstance(pauses, list) else []) if isinstance(p, dict) and number(p.get("started")) is not None]
     if found and live and field(document, "activity", "kind") == "paused" and found[-1]["ended"] is None:
         step = next((s for s in document["steps"] if s["id"] == found[-1]["next"]), {})
         found[-1]["after"] = "starts" if not found[-1]["interrupted"] else "goes_on" if state.goes_on(step) else "again"
