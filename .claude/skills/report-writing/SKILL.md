@@ -138,7 +138,21 @@ one that says the most. The others go in "All the numbers".
 2. **How much does one model differ from itself?** Give two runs of the same pack. A gap smaller than that is noise.
 3. **Where are the hard questions?** Split the score by level when the records have it. The easy questions hide the difference.
 
-Add the published score of the full test when it exists, with who measured it. The source is `tools/reports/atlas/market.yaml`. The weaker model is a reference: name its pack and effort, and give it a row in "Full stack".
+Add the published score of the full test when it exists, with who measured it. The source is `tools/reports/atlas/market.yaml`.
+
+## Introduce a model that is not the subject of the page
+
+The reader does not know why another model appears in the middle of the text. Before its first number, in one to three sentences, say:
+
+1. **What it is**, next to the subject of the page: parameters, memory, and speed when it differs. "Smaller" alone is not enough.
+2. **Why it is here:** the question that it answers. "If NemoChonk-Nano did no better than Qwen4, the extra 14 GB would buy nothing here."
+3. **What the result means** for the subject of the page, right after the numbers.
+
+> Qwen4-35B-A3B is another model that I've tested on this Mac. It has 35B parameters against the 95B of NemoChonk-Nano, takes 42 GB of memory instead of 56, and
+> answers a typical question in less than half the time.
+
+Its chart label has the pack and the effort, and it has a row in "Full stack". If you cannot write item 2, leave the model out. The same rule holds for a pack, an engine
+or a published score that the page does not detail.
 
 ## The common limit of the quality tests
 
@@ -178,6 +192,7 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 - [ ] Each motive, opinion, surprise and reason for a decision has a source: the author file, the plan, the summary or the user. A reason that the record
   does not have, such as "I don't trust it", is a question for the user.
 - [ ] No word of the left column of "Words for the reader" is in the text of a story. "Full stack" is exempt.
+- [ ] Each model that is not the subject has its size, its memory and the reason for the comparison before its first number.
 - [ ] A story with the older quality tests has their common limit.
 - [ ] Every number matches its file in `bench/*/results/`. The final message lists the numbers that you calculated, and how.
 - [ ] Each interesting result has a chart, and the chart shows its uncertainty.
