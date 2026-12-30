@@ -155,7 +155,7 @@ const CHECKS = [
   {state: 'wrong', of: 40, done: 7, reason: {kind: 'timeout', test: 7, input: '1', expected: '9'}},
   {state: 'wrong', reason: {kind: 'choice', expected: 'D', got: 'B'}}, {state: 'wrong', reason: {kind: 'value', expected: '4', got: '5'}},
   {state: 'wrong', reason: {kind: 'missing', what: 'code'}}, {state: 'wrong', reason: {kind: 'missing', what: 'result'}}, {state: 'wrong', reason: {kind: 'cut'}},
-  ...['fail_test32:mismatch', 'fail_test0:timeout', 'fail_test0:runtime_error: x', 'wrong(exp=D,got=B)', 'truncated', 'no_code', 'no_boxed', 'wrong(exp=C,got=?)'].map(code => ({state: 'wrong', code})), {state: 'wrong'},
+  ...['fail_test32:mismatch', 'fail_test0:timeout', 'fail_test0:runtime_error: x', 'wrong(exp=D,got=B)', 'truncated', 'no_code', 'no_boxed', 'wrong(exp=C,got=?)', 'no_tests', 'no_fn_name'].map(code => ({state: 'wrong', code})), {state: 'wrong'},
   {state: 'open'}, {state: 'none'}, {state: 'failed'}];
 function heard(node) {  // each text that the node gets from now on
   const all = []; let {children} = node;
@@ -1200,6 +1200,22 @@ const SCENARIOS = {
     const after = await looks(2), of = (all, name) => once(all.map(one => one[name]));
     return shown({before: [of(before, 'word'), of(before, 'score')], after: [of(after, 'word'), of(after, 'score')]});
   },
+  async the_record_says_why(quick = false) {  // the live check has no reason, and the record of the question has one. quick: it comes before the result is on the page
+    await answered(); const bare = {state: 'wrong', of: 44, done: 33}, said = heard($('verdict-said'));
+    result(bare); const before = await looks(quick ? .5 : 3);
+    const first = said.splice(0);
+    sources[0].send('update', {step: {fields: {check: {...store.data.step.check, code: 'no_tests'}}, add: {}, requests: []}});
+    const after = await looks(3), of = (all, name) => once(all.map(one => one[name]));
+    return shown({before: of(before, 'word'), after: of(after, 'word'), sentence: of(after, 'sentence').at(-1), scores: of(after, 'score'), first, said, comes: withClass($('verdict-body'), 'comes').length});
+  },
+  the_record_says_why_at_once: () => SCENARIOS.the_record_says_why(true),
+  async a_question_that_does_not_load() {  // the request for its text never ends, or it ends late
+    sources[0].send('snapshot', graded(null, ANSWERED)); await run(1); result();
+    const all = await looks(9), late = all.findIndex(one => one.word === 'Wrong'), asked_ = $('talk-question').children.map(html).join(''), thinking = $('talk-thinking').textContent;
+    const said = heard($('verdict-said')); answerAsked(); const after = await looks(3);
+    return shown({words: once(all.map(one => one.word)), scores: once(all.map(one => one.score)), took: 1 + (late + 1) / 4, asked: asked_, thinking,
+      after: [once(after.map(one => one.word)), once(after.map(one => one.score)), once(after.map(one => one.title))], said, question: $('talk-question').children.map(html).join('')});
+  },
   async a_test_with_no_grade() {
     const test = graded(null); for (const r of test.step.records) r.correct = null;
     sources[0].send('snapshot', test); await run(1);
@@ -1273,6 +1289,7 @@ const SCENARIOS = {
     const row = $('questions').children.find(node => node.children[0].children[0].textContent === '2'), out = {};
     const data = {question: 2, text: 'Is it odd?', answer: 'No', expected: null, extracted: null, reason: 'fail_test32:mismatch', error: null}, check = {question: 2, of: null, done: null, reason: null, code: null};
     const answers = {with: {check: {...check, ...WRONG}}, right: {check: {...check, state: 'right', of: 43, done: 43}}, without: {check: null},
+      fault: {reason: 'no_tests', check: {...check, state: 'wrong', code: 'no_tests'}},
       value: {expected: '4', extracted: '5', check: {...check, state: 'wrong', reason: {kind: 'value', expected: '4', got: '5'}}}};
     row.open = true; row.ontoggle(); await run(.5);
     for (const [name, more] of Object.entries(answers)) {

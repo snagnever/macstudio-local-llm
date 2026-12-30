@@ -866,6 +866,8 @@ def test_the_words_of_a_check(page):
         ["Wrong", "The answer has no code.", None, []],
         ["Wrong", "The answer has no result.", None, []],  # code no_boxed
         ["Wrong", "The answer has no result.", None, []],  # code wrong(exp=C,got=?)
+        ["Wrong", "This question has no tests.", None, []],  # code no_tests
+        ["Wrong", "The test does not name the function to call.", None, []],  # code no_fn_name
         ["Wrong", "This test did not save the reason.", None, []],
         ["Not graded", "This test gives no grade to this answer.", None, []],
         ["No answer", "The model reached the token limit before the first text of its answer.", None, []],
@@ -979,6 +981,23 @@ def test_a_result_can_come_before_its_record(page):
     assert found["after"] == [["Wrong"], [score.format(4, 2)]]  # the counts wait for the record, and the result does not play again
 
 
+def test_the_reason_of_the_record_does_not_play_the_result_again(page):
+    score = "4 of 6 questions answered: 1 right, 2 wrong, 1 not graded."
+    found = page("the_record_says_why")
+    assert found["before"] == ["Checking", "Wrong"] and found["after"] == ["Wrong"] and found["scores"] == [score] and not found["errors"]
+    assert found["sentence"] == "This question has no tests." and len(found["first"]) == 1 and found["said"] == [] and found["comes"] == 0
+    quick = page("the_record_says_why_at_once")
+    assert quick["before"] == ["Checking"] and quick["after"] == ["Checking", "Wrong"] and quick["scores"][-1] == score and not quick["errors"]
+    assert quick["sentence"] == "This question has no tests." and quick["said"] == ["4. Problem 4. Wrong: this question has no tests"]
+
+
+def test_a_question_that_does_not_load_does_not_hold_the_result(page):
+    found, score = page("a_question_that_does_not_load"), "{} of 6 questions answered: 1 right, {} wrong, 1 not graded."
+    assert found["words"] == ["Checking", "Wrong"] and found["scores"] == [score.format(3, 1), score.format(4, 2)] and not found["errors"]
+    assert 5 < found["took"] <= 10 and "did not load" in found["asked"] and found["thinking"] == "one"
+    assert found["after"] == [["Wrong"], [score.format(4, 2)], ["Question 4 is wrong"]] and found["said"] == [] and "Is 4 odd?" in found["question"]
+
+
 def test_a_test_with_no_grade_says_so(page):
     found = page("a_test_with_no_grade")
     assert found["sub"].endswith("3 of 6 questions answered, 3 not graded.") and found["contents"] == "3 not graded" and not found["errors"]
@@ -1038,4 +1057,5 @@ def test_an_open_question_has_its_check(page):
     found = page("an_open_question_has_its_check")
     assert "Wrong: test 33 of 44 gave another output" in found["with"] and "&lt;b>1 &amp; 2" in found["with"] and "Grade" not in found["with"]
     assert "Grade: fail_test32:mismatch" in found["without"]
+    assert "Wrong: this question has no tests" in found["fault"] and "Grade" not in found["fault"] and "did not save" not in found["fault"]
     assert "Right: it passed all 43 tests" in found["right"] and found["value"].count("Expected") == 1 and not found["errors"]

@@ -491,11 +491,12 @@ update    = {now, campaigns?, next?, campaign?, situation?, mac?, mac_add?: [new
   `tokens` has a pair for each sample of the engine: all the characters until that time, and the tokens that the engine had written. The record of
   the question gives the last pair, with the exact number.
   `ended` is false when the answer did not come. The file is `text` of the run index ([format](../../bench/probe/live_text.py)).
-- `check` is the check of now, or the last one. It comes from the file of the live text. A record that came later replaces a check with no result, and the
-  check of another question. Without that file, or when the step ended, it comes from the last record.
+- `check` is the check of now, or the last one. It comes from the file of the live text. A record that came later replaces a check with no result, the
+  check of another question, and a wrong result with no `reason` when the record has a `reason` or a `code`. Without that file,
+  or when the step ended, it comes from the last record.
 - In `check`, `of` is the number of tests that the grader runs, or null when the grade does not come from tests with a number. `done` is how many ran.
   `open` has no grade, `none` reached the token limit with no text, and `failed` is a request that failed. `code` is the `grade_reason`, with no folders,
-  of a wrong answer whose record has no `grade_detail`.
+  of a wrong answer whose record has no `reason`: an older record, or a test that has a fault (`no_tests`, `no_fn_name`).
 - In `reason`, a field that is not known is not there. `test` starts at 1 and does not count the tests that the grader skips. `many` is true when the
   problem accepts more than one right output. `cut` is an answer at the token limit. Each text has at most 300 characters.
 - A new step, or a new file of engine samples, sends a full `snapshot`.

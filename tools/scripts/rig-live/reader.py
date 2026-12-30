@@ -491,14 +491,15 @@ def result(question: float, correct: object, detail: object) -> dict:
 
 
 def check_of(row: dict) -> Optional[dict]:
-    """The check in a record of bench2.py, or None when it is not of a question. An older record has only the code of the reason."""
+    """The check in a record of bench2.py, or None when it is not of a question. An older record, and a test that has a fault, have only
+    the code of the reason."""
     asked, detail = number(row.get("question_num")), row.get("grade_detail")
     if asked is None:
         return None
     if row.get("error") or empty(row):
         return {**result(asked, None, None), "state": "failed" if row.get("error") else "none"}
     check = result(asked, row.get("correct"), detail)
-    return {**check, "code": clean(row.get("grade_reason"))} if check["state"] == "wrong" and not isinstance(detail, dict) else check
+    return {**check, "code": clean(row.get("grade_reason"))} if check["state"] == "wrong" and not check["reason"] else check
 
 
 class Grader:
@@ -1206,12 +1207,14 @@ class Step:
 
     def check(self, step: dict) -> Optional[dict]:
         """The check of now, or the last one. The live text has it first. A record that came later replaces a check with no result,
-        and the check of another question."""
+        the check of another question, and a wrong result that does not say why when the record does."""
         now = self.grader.now
         if step.get("ended") or not now:
             return self.graded
-        later = self.graded and self.graded_at > self.grader.since
-        return self.graded if later and (now["state"] == "checking" or self.graded["question"] != now["question"]) else now
+        if not self.graded or self.graded_at <= self.grader.since:
+            return now
+        why = now["state"] == "wrong" and not now["reason"] and (self.graded["reason"] or self.graded["code"])
+        return self.graded if now["state"] == "checking" or self.graded["question"] != now["question"] or why else now
 
     def lists(self) -> dict:
         return {"speed": self.engine.speed, "memory": self.memory, "records": self.records}

@@ -1037,6 +1037,7 @@ def test_a_corrected_grade_keeps_the_detail_only_of_the_same_error(campaign, aga
     ({"finish_reason": "stop", "raw_response": "", "grade_detail": {"done": None, "of": None, "reason": {"kind": "missing", "what": "code"}}},
      checked(1, "wrong", reason={"kind": "missing", "what": "code"})),  # an empty answer that ended by itself is graded
     ({"grade_detail": "x", "grade_reason": ["x"]}, checked(1, "wrong")),
+    ({"grade_detail": {"done": None, "of": None, "reason": None}, "grade_reason": "no_tests"}, checked(1, "wrong", code="no_tests")),  # the test has a fault
     ({"grade_detail": {"done": 9, "of": 3, "reason": []}}, checked(1, "wrong", 3)),
     ({"grade_detail": {"done": True, "of": 10 ** 400, "reason": {"kind": ["output"]}}}, checked(1, "wrong")),
     ({"grade_detail": {"reason": {"kind": "output", "test": "2", "input": 5, "got": "x" * 900, "many": 1, "more": "x"}}},
@@ -1076,6 +1077,29 @@ def test_the_record_ends_a_check_of_an_older_bench2(campaign):
     write(campaign, 1, ("start", None), ("end", True))
     answered(campaign, 1, False, grade_reason="fail_test1:mismatch")
     assert check(campaign) == checked(1, "wrong", code="fail_test1:mismatch")
+
+
+@pytest.mark.parametrize("record, found", [
+    ({"grade_reason": "no_tests"}, checked(1, "wrong", code="no_tests")),
+    ({"grade_detail": {"done": 2, "of": 3, "reason": REASON}}, checked(1, "wrong", 3, 2, REASON)),
+    ({}, checked(1, "wrong", 3))])  # the record does not know more
+def test_the_record_gives_the_reason_that_the_live_check_does_not_have(campaign, record, found):
+    campaign.step(files=TEXTS)
+    view = reader.View()
+    write(campaign, 1, ("start", None), ("end", True), ("check", 3), ("verdict", {"correct": False, "done": None, "of": 3, "reason": None}))
+    assert check(campaign, view) == checked(1, "wrong", 3)
+    answered(campaign, 1, False, **{"grade_detail": {"done": None, "of": None, "reason": None}, **record})
+    assert check(campaign, view) == check(campaign) == found
+    write(campaign, 2, ("start", None), ("end", True))
+    assert check(campaign, view) == checked(2, "checking")
+
+
+def test_an_open_question_has_the_code_of_a_test_with_a_fault(campaign):
+    campaign.step(run="b1")
+    path = campaign.dir / "logs/b1-answers/lcb.jsonl"
+    path.parent.mkdir()
+    path.write_text(json.dumps({"question_num": 1, "correct": False, "grade_reason": "no_fn_name", "grade_detail": {"done": None, "of": 3, "reason": None}}) + "\n")
+    assert reader.question("alpha", "b1", 1)["check"] == checked(1, "wrong", 3, code="no_fn_name")
 
 
 def test_a_recording_has_the_check_of_its_last_record(campaign):

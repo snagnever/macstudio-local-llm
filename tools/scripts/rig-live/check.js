@@ -12,6 +12,7 @@ const verdict = (() => {
   let one = null, looked = -Infinity;  // the check that comes in, and the time of the last picture
   let opener = null, sign = null, body = null, run = null, stage = null;  // opener: the button with the name. sign: the result in the folded column. body: what the column shows. run: the nodes that change while the tests run
   let here = null, told = null;  // the step on the page, and its last result, which a screen reader does not say again
+  let was = null;  // the question and the state of the last picture. The record can bring the reason later: then only the words change
   const map = {key: null, marks: []};  // a mark: its question, its node, its state and the word for it
   let folded = false;
   try { folded = localStorage.getItem('check') === 'folded'; } catch { /* this browser keeps nothing: the choice holds until the page closes */ }
@@ -26,12 +27,13 @@ const verdict = (() => {
   const choice = (got, expected) => got && expected ? `It chose ${got}, and the right answer is ${expected}.` : 'It gave another answer.';
   const WHY = {choice: r => choice(r.got, r.expected), value: () => 'It gave another answer.', missing: r => `The answer has no ${r.what ?? 'result'}.`, cut: () => 'The answer reached the token limit.'};
   const CODES = {truncated: {kind: 'cut'}, no_code: {kind: 'missing', what: 'code'}, no_boxed: {kind: 'missing', what: 'result'}};  // the codes of an older record
+  const FAULTS = {no_tests: 'This question has no tests.', no_fn_name: 'The test does not name the function to call.'};  // the answer is not the problem
   function why({reason, code, of}) {
     const [, test, kind] = code?.match(/^fail_test(\d+):(\w+)/) ?? [], [, expected, got] = code?.match(/^wrong\(exp=(\w+),got=(\w+|\?)\)/) ?? [];
     reason ??= got === '?' ? CODES.no_boxed : CODES[code];
     if (reason) return [WHY[reason.kind]?.(reason) ?? ofTest(reason.kind, reason.test, of), null];
     if (test) return [ofTest(kind === 'mismatch' ? 'output' : kind, +test + 1), 'This test did not save the input and the output.'];
-    return [got ? choice(got, expected) : 'This test did not save the reason.', null];
+    return [got ? choice(got, expected) : FAULTS[code] ?? 'This test did not save the reason.', null];
   }
   function words(check) {
     const {state, of, done} = check;
@@ -86,7 +88,8 @@ const verdict = (() => {
   function drawColumn(check, first) {
     const name = check && nameOfQuestion(check.question), key = JSON.stringify([check && {...check, done: null}, name]), checks = check?.state === 'checking';
     const [word, sentence, note] = check ? words(check) : [null, 'The first result comes when the answer to question 1 is complete.', null];
-    const result = check && !checks ? JSON.stringify(check) : null, comes = !first && !!result && result !== told;
+    const result = check && !checks ? JSON.stringify(check) : null, is = `${check?.question} ${check?.state}`, comes = !first && !!result && result !== told && is !== was;
+    was = is;
     if (body !== key) {
       body = key;
       run = checks ? {count: check.of ? el('p', {class: 'why'}) : null, bars: [el('i'), el('i')]} : null;
