@@ -907,13 +907,13 @@ pages:
     tools: "Terminal-Bench 2.1 with terminus-2; harbor 0.8.0 for Qwen4-35B-A3B. The 100 hard problems: the list `lcb-hard-100`, from LiveCodeBench v6."
     note: "The probes send `xhigh`, and oMLX 0.8.7 and later map it to `max` for NemoChonk-Nano. The oMLX environment has mlx 0.32.5, mlx-lm 0.32.3.dev8 and mlx-vlm 0.8.1."
     rows:
-      - {model: "Qwen4-35B-A3B Q8: the 100 hard problems", weights: q4-q8, engine: Splash 1.9.2, effort: "`high`"}
+      - {model: "Qwen4-35B-A3B Q8: the 100 hard LiveCodeBench problems", weights: q4-q8, engine: Splash 1.9.2, effort: "`high`"}
       - {model: "Qwen4-35B-A3B Q8: Terminal-Bench, the 264 questions (run 1), tool calls and memory", weights: q4-q8, engine: Splash 1.8.2, effort: "`high`"}
       - {model: "Qwen4-35B-A3B Q8: speed, Portuguese and the 264 questions (run 2)", weights: q4-q8, engine: Splash 1.7.8, effort: "`high`"}
       - {model: "Qwen4-35B-A3B Q6: speed and Terminal-Bench", weights: q4-q6, engine: Splash 1.7.8, effort: "`high`"}
       - {model: "Qwen4-35B-A3B Q4: speed", weights: q4-q4, engine: Splash 1.7.7, effort: "`xhigh`"}
       - {model: "Kvark-Sparkle-2.1: Terminal-Bench and the 264 questions", weights: q4-kvark, lora: Kvark LoRA merged into the weights, engine: Splash 1.8.2, effort: "`high`"}
-      - {model: "Flash-Next Swift 1.5: the 100 hard problems", weights: swift-q8t, engine: Splash 1.9.2, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5: the 100 hard LiveCodeBench problems", weights: swift-q8t, engine: Splash 1.9.2, effort: "`xhigh`"}
       - {model: "Flash-Next Swift 1.5: the 264 questions, speed, tool calls and memory", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
       - {model: "Flash-Next Swift 1.5: Portuguese", weights: swift, engine: Splash 1.7.8, effort: "`xhigh`"}
       - {model: "Flash-Next Swift 1.5: Terminal-Bench", weights: swift, engine: Splash 1.4.0, effort: "`xhigh`"}

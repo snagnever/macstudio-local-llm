@@ -87,7 +87,7 @@ go in "All the numbers" and in "Full stack".
 | runtime, server, "two programs" | engine, with its name and version. Explain it once: "the program that runs the model" |
 | slot 1/c, `t8k`, arm | the name of the model and its variant |
 | rule, gate, verdict | the limit that I set before the test |
-| battery | the 264 questions (GPQA for science, LiveCodeBench and HumanEval for code) |
+| battery | the 264 questions of GPQA (graduate-level science), LiveCodeBench (programming contests) and HumanEval (small Python functions) |
 | agent turn, agent step, `T_turn` | the time of a whole task. If only this measure exists: "a reply of 512 tokens in a long conversation", and what 100 of them add up to |
 | wired memory | memory that macOS can't swap out |
 | cold first token | the wait when the model reads the whole prompt for the first time |
@@ -96,6 +96,20 @@ go in "All the numbers" and in "Full stack".
 | base | the original model |
 
 The name of a fine-tune is not internal. Explain it once: "Swift 1.5, a fine-tuned version that thinks less before it answers".
+
+## Names of the benchmarks
+
+Many readers know GPQA, LiveCodeBench, HumanEval and Terminal-Bench. **The name is the main information, and the description is an addition:** the name first, then,
+at its first mention, a short explanation in parentheses or after a comma. Leave the explanation out when it adds nothing.
+
+| Instead of | Write |
+|---|---|
+| on 100 hard problems from programming contests | on 100 hard LiveCodeBench problems (programming contests) |
+| an older test of 264 questions | 264 questions of GPQA, LiveCodeBench and HumanEval |
+| Row "A science question", with "GPQA" in the `<small>` | Row "GPQA, typical time", with "one graduate-level science question" in the `<small>` |
+
+This holds for the lead, the chart titles, the table rows, the limits and the summary in `pages.yaml`. When the page uses a part of a benchmark, say how many problems and of which
+level. Only a test of this repository, with no public name, starts with its description.
 
 ## Names of the models
 
@@ -161,7 +175,7 @@ or a published score that the page does not detail.
 Until the older tests are replaced, every story that compares right answers on GPQA, `lcb-mixed-50` or HumanEval has this limit. It is the first item of
 "What I can't tell you", and the section with the scores links to it:
 
-> **My tests are still limited.** The code tests are almost maxed out, so two models, or two quantizations of one model, can tie here and still be far
+> **My tests are still limited.** LiveCodeBench and HumanEval are almost maxed out, so two models, or two quantizations of one model, can tie here and still be far
 > apart in harder work. That goes for every page here that uses these 264 questions. I'm looking for tests that put some distance between them. The first
 > one is a list of 100 hard LiveCodeBench problems, and [model] [got N / hasn't run it yet].
 
@@ -196,6 +210,7 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 - [ ] Each motive, opinion, surprise and reason for a decision has a source: the author file, the plan, the summary or the user. A reason that the record
   does not have, such as "I don't trust it", is a question for the user.
 - [ ] No word of the left column of "Words for the reader" is in the text of a story. "Full stack" is exempt.
+- [ ] Each benchmark has its name wherever its result appears, and its explanation once, after the name.
 - [ ] Each model that is not the subject has its size, its memory and the reason for the comparison before its first number.
 - [ ] A story with the older quality tests has their common limit.
 - [ ] Every number matches its file in `bench/*/results/`. The final message lists the numbers that you calculated, and how.
