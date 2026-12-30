@@ -177,3 +177,21 @@ ideas:
   - https://github.com/guregodevo/memdoor/pull/380
   - https://arxiv.org/pdf/2609.17394
   notes: 'Start it only when a candidate comes near the driver on lcb-hard-100. The driver and the candidate answer the 25 new problems one time each. They compare on lcb-hard-125, and the score of lcb-hard-extra-25 alone is beside it, because the candidate entered with a good result on the first 100. The other models answer only lcb-hard-100. Source of the difficulty: build/performances_generation.json of livecodebench.github.io (commit f186ab50) has pass@1 of 28 models on all 1055 problems of release_v6, until August 2025, with the official exact-text grader. Mean of its 8 best models on hard problems, against round 1 of the driver on 89 valid problems, before the correction of the grader: 0% = driver 2 of 7, 15.6 min each; 1-24% = 7 of 9, 8.4 min; 25-49% = 13 of 14; 50-74% = 14 of 14; 75% or more = 43 of 45. With half of the 25 from each of the two lowest bands, that gives about 12 errors of the driver and about 5 h, so about 12.5 to 13 h for the 125. The estimate comes from 16 problems only. Rules for the choice: (1) level hard, mean of the 8 best public models below 25%, and never our own right and wrong answers, because a choice by the errors of the driver favours the candidate; (2) no known defect: 19 of the 44 problems at 0% have one; read each statement and check the constraints and the expected outputs before the run, with the checks of docs/standard-benchmarks.md; (3) no interactive problem, no missing figure, no test suite that is too small; (4) a rule in bench2.py for each problem with several right answers; (5) a fixed seed inside each band, a mix of topics and dates, and the list frozen before the first run; (6) an order in blocks with the same mix, so that a stop at the end of a block gives a fair partial score. After the exclusions, 25 problems at 0% and 29 at 1-24% remain. The first draw of 100 had 7 and 9 of them, so 18 and 20 are free.'
+- id: nemochonk-splash193-quality
+  title: 'NemoChonk-Nano base on Splash 1.9.3: quality and tool calls'
+  track: runtime
+  topics:
+  - quality
+  - engine
+  created: '2026-12-30'
+  question: Does NemoChonk-Nano base (slot 0/o, oQ4e, effort high) on Splash 1.9.3 with its DFlash2 draft keep the right answers and the tool calls that it has on oMLX?
+  models:
+  - nemochonk-nano-95b-a7b
+  runtimes:
+  - splash-1.9.3
+  - omlx-0.8.8
+  references:
+  - bench/nemochonk-splash193-2026-12/results/summary.md
+  - docs/rig-tests.md
+  - docs/standard-benchmarks.md
+  notes: 'The speed rule of nemochonk-splash193-2026-12 passed: agent turn 0.825x at 128K. Splash writes the prompt with its own template and keeps the KV cache in int8, so the scores of oMLX do not count for it. Run HumanEval and tool-eval-bench. HumanEval has a recorded base on oMLX 0.8.8, effort high: 161 of 164 with the fixed graders (nemochonk-omlx-2026-12). tool-eval-bench has no recorded result of NemoChonk, so the oMLX arm must run too. Decide with the user if the gain is worth it: over 8 types of text the decode gain is within noise (1.041x at 128K), and the turn is then about 0.91x. The engine and the draft are on the rig. A change of the engine of the slot also needs a launcher, the panel and the other slots.'

@@ -11,6 +11,7 @@ CAMPAIGN = Path(__file__).resolve().parents[1]
 SCRIPTS = CAMPAIGN / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import compare  # noqa: E402
+import draft_stats  # noqa: E402
 import ready  # noqa: E402
 
 K32, K128, K256 = compare.K32, compare.K128, compare.K256
@@ -158,3 +159,17 @@ def test_the_files(tmp_path, capsys):
     assert compare.main(["final", "--results", str(tmp_path)]) == 0
     written = (tmp_path / "comparison.md").read_text()
     assert "OUTCOME: test the quality" in written and "noise not measured" in written and "no data" not in written
+
+
+def test_draft_stats(tmp_path):
+    line = ("x - MTP[{}] finish=stop tokens={} cycles={} tok/cycle=2 accept={}/{} (70%) depth[d1=9/13] d0=3 {}emits[init=2] "
+            "timing[backbone=100.0ms mtp=10.0ms sample=1.0ms cache=0.5ms]\n")
+    (tmp_path / "omlx-speed-131072-b1-server.log").write_text(line.format(0, 40, 16, 19, 27, "") + line.format(1, 60, 24, 30, 40, "copy=1/2 in 1 ")
+                                                              + line.format(2, 1, 0, 0, 0, ""))
+    page = {"status": {"metrics": {"decode_output_tokens": 100, "accepted_draft_tokens": 70, "drafted_tokens": 200, "decode_wall_ms": 900.04}}}
+    write(tmp_path / "splash-decode-131072-b2-status.jsonl", [{}, page])
+    for smoke in ("omlx-speed-32768-b0-server.log", "splash-decode-131072-b2-server.log"):
+        (tmp_path / smoke).write_text("")
+    assert draft_stats.collect(tmp_path) == [
+        {"engine": "omlx", "probe": "speed", "context": K128, "start": 1, "tokens": 100, "cycles": 40, "proposed": 67, "accepted": 49, "decode_ms": 223.0},
+        {"engine": "splash", "probe": "decode", "context": K128, "start": 2, "tokens": 100, "cycles": 30, "proposed": 200, "accepted": 70, "decode_ms": 900.0}]

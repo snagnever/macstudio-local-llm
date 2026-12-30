@@ -1,4 +1,4 @@
-> Current status: see [campaign.yaml](campaign.yaml).
+> Current status: see [campaign.yaml](campaign.yaml). Result: [results/summary.md](results/summary.md).
 
 # NemoChonk-Nano original no Splash 1.9.3 contra o oMLX 0.8.9: velocidade — runbook (2026-12-29)
 
@@ -140,6 +140,8 @@ O usuário aprovou o limite de 0,90× em 29/12, antes do run: dois starts do mes
 
 - [x] **1. Scripts.** `run-arm.sh`, `ready.py`, as duas filas, `compare.py` e `decode_probe.py`, com testes sem modelo (29/12).
 - [x] **2. Aprovação do usuário:** o limite de 0,90×, a instalação, o download e as 3 h de rig (29/12).
-- [ ] **3. Preparo e smoke.**
-- [ ] **4. Medida** e `compare.py final`. Commit dos resultados.
-- [ ] **5. Fechamento.** `results/summary.md` com a stack completa e o tamanho em disco e na memória, o card do modelo, o `stacks.yaml`, o estado do draft em `rig-weights.tsv` e `campaign.py close`.
+- [x] **3. Preparo e smoke.** `SMOKE: PASS`, com o draft em uso no `/status` (29/12).
+- [x] **4. Medida** e `compare.py final`: `test the quality`. 18 linhas, nenhuma falha ou repetição (30/12).
+- [x] **5. Fechamento** (30/12). `results/summary.md` com a stack completa e o tamanho em disco e na memória, o card do modelo, o `stacks.yaml`, o estado do draft em `rig-weights.tsv` e `campaign.py close`.
+
+**Depois do run (30/12):** `draft_stats.py` grava em `results/draft-stats.json` os tokens propostos e aceitos de cada start. Ele só lê os logs, e não muda a regra nem as medidas.

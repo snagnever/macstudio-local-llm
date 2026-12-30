@@ -222,8 +222,9 @@ python3 tools/bench/index_past.py --campaign bench/<campaign> --titles titles.tx
 
 ## Limits
 
-- **Tested with real models on Splash 1.8.2 and 1.9.2 only** (40 starts in `bench/splash192-quick-2026-12/`). `macmon` agreed
-  with the memory in use, 90.2 GB against 90.0 GB. With another engine, do a short run at 32K before a long queue.
+- **Speed tests with real models ran on Splash 1.8.2, 1.9.2 and 1.9.3, and on oMLX 0.8.9** (`bench/splash192-quick-2026-12/` and
+  `bench/nemochonk-splash193-2026-12/`). A pack that loads in less than 10 s can give a wrong memory after loading: read `memory_after_load.py --starts`.
+  `macmon` agreed with the memory in use on Splash, 90.2 GB against 90.0 GB. With another engine, do a short run at 32K before a long queue.
 - **Splash 1.9:** its `timings.prompt_n` does not count the cached tokens; the total is `prompt_n + cache_n`. The probe does not
   read `timings`: it reads `usage.prompt_tokens` and the cached tokens of `usage`. On 1.9.2 the fields
   of `usage` are correct. Check the first record of a new version: the `prompt_tokens` of `identical` must be near the context size.
