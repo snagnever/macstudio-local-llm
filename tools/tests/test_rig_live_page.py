@@ -470,21 +470,33 @@ def test_a_pause_with_nothing_before_it(page):
 
 def test_the_mac_now(page):
     found = page("the_mac_now")
-    test, pause = found["test"], found["pause"]
+    test, pause, recording = found["test"], found["pause"], found["recording"]
     assert not found["errors"] and found["none"] == [True, [False, "charts"]]
-    assert not test["hidden"] and test["big"] == ["74 °C", "96%", "7%", "58 GB"] and test["notes"][3] == "The model is loaded"
-    assert test["charts"] == [False, "charts two-of"]  # the memory is in this part, so it is not there a second time
-    assert found["blank"] == ["Not known", "Idle", "1%", "58 GB"]
-    assert found["stale"]["old"] == [True] * 4 and found["stale"]["notes"][1].endswith("s ago")
-    assert pause["big"] == ["55 °C", "Idle", "1%", "3 GB"] and pause["notes"][0] == "79 °C at the end of the test"
-    assert "starts below 50" in pause["svg"] and "NaN" not in pause["svg"] and "Infinity" not in pause["svg"]
-    assert found["replay"] == [True, [False, "charts"]]
+    assert not test["hidden"] and test["title"] == ["The Mac now", "Last 10 min"]
+    assert test["reads"] == [["Temperature", "74°C", "", False], ["GPU power", "36W", "", False], ["GPU use", "96%", "", False]]
+    assert test["charts"] == [False, "charts"]  # the memory stays beside the two speeds
+    assert test["menu"] == [["Chip temperature", True, "74 °C"], ["GPU power", True, "36 W"], ["GPU use", True, "96 %"], ["CPU use", False, "7 %"]]
+    assert found["before"]["title"][1].endswith(" ago") and [r[1] for r in found["before"]["reads"]] == ["70°C", "20W", "40%"]  # one time for all the sensors
+    assert found["blank"][0][:2] == ["Temperature", "74°C"] and found["blank"][1][:2] == ["GPU use", "0%"]
+    assert [r[3] for r in found["stale"]] == [True, True] and found["stale"][1][2].endswith("s ago")
+    assert [r[:2] for r in pause["reads"]] == [["Temperature", "55°C"], ["GPU power", "0W"], ["GPU use", "0%"], ["Memory", "3GB"]]
+    assert pause["reads"][0][2] == "Next test below 50 °C" and pause["limit"] and "NaN" not in pause["svg"] and "Infinity" not in pause["svg"]
+    assert recording["title"] == ["The Mac", "Last 10 min"] and [r[1] for r in recording["reads"]] == ["61°C", "31W", "90%"]  # not the rows after the clock
+    assert found["old"] == [True, [False, "charts"]]  # a recording from before the sensors
+
+
+def test_a_person_chooses_the_sensors(page):
+    found = page("the_mac_now")
+    assert found["other"]["names"] == ["GPU power", "GPU use", "CPU use"]
+    assert json.loads(found["other"]["kept"]) == {"temp": False, "power": True, "use": True, "cpu": True}
+    assert found["nothing"] == [0, False] and found["reset"] == ["Temperature", "GPU power", "GPU use"]
+    assert found["older"] == {"names": ["Temperature", "GPU use"], "menu": ["GPU power", True, "No data"]}
 
 
 def test_the_parts_of_a_test(page):
     found = page("the_parts_of_a_test")
     parts = found["first"]["parts"]
-    assert not found["errors"] and found["first"]["say"] == "Part 2 of 3: Same prompt again" and found["first"]["charts"]
+    assert not found["errors"] and found["first"]["say"] == "Part 2 of 3: Same prompt again" and not found["first"]["charts"]
     assert parts[0] == ["1 min", "New prompt", "Read at 2,000, wrote at 92 tokens/s."]
     assert parts[1][:2] == ["Now", "Same prompt again"] and parts[1][2].endswith("so far.") and parts[2] == ["Next", "Other thing"]
     assert found["alone"] == "charts one-of" and found["none"]
@@ -506,7 +518,7 @@ def test_the_types_of_text(page):
     assert alone["charts"] == [False, "charts"] and alone["values"][:2] == ["last 900 tokens/s", "last 91 tokens/s"]
     # A line for the time of each new prompt, and a gap in the writing while the model reads the next one.
     assert alone["lines"][:2] == ["MhLMhL", "MhLMh"]
-    assert found["mac"] == [False, "charts two-of"]
+    assert found["mac"] == [False, "charts"]
     assert found["live"][:2] == ["last 500 tokens/s", "last 44 tokens/s"]  # an engine that tells its speeds: the records do not replace them
 
 

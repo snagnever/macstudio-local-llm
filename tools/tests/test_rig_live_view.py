@@ -669,15 +669,15 @@ def sensors(campaign, *rows, name="logs/queue-sensors.jsonl"):
         f.writelines(json.dumps(row) + "\n" for row in rows)
 
 
-def sensor(t, chip=55.25, gpu=0.5, cpu=0.071, wired=4.5):
-    return {"t": t, "gpu_temp_c": 3.9, "gpu_power_w": 12, "gpu_use": gpu, "chip_temp_c": chip, "cpu_use": cpu, "wired_gb": wired}
+def sensor(t, chip=55.25, gpu=0.5, cpu=0.071, wired=4.5, power=36.04):
+    return {"t": t, "gpu_temp_c": 3.9, "gpu_power_w": power, "gpu_use": gpu, "chip_temp_c": chip, "cpu_use": cpu, "wired_gb": wired}
 
 
 def test_the_page_gets_the_last_ten_minutes_of_the_sensors(campaign):
     now = time.time()
     assert reader.View().snapshot()["mac"] is None  # an older queue, or one with no sensors
     sensors(campaign, sensor(now - 900), sensor(now - 300), sensor(now - 5, chip=None))
-    assert reader.View().snapshot()["mac"] == [[now - 300, 55.2, 50, 7, 4.5], [now - 5, None, 50, 7, 4.5]]
+    assert reader.View().snapshot()["mac"] == [[now - 300, 55.2, 50, 7, 4.5, 36.0], [now - 5, None, 50, 7, 4.5, 36.0]]
 
 
 def test_a_new_row_of_the_sensors_is_an_update(campaign):
@@ -686,7 +686,7 @@ def test_a_new_row_of_the_sensors_is_an_update(campaign):
     view = reader.View()
     sensors(campaign, sensor(now))
     kind, change = view.poll()
-    assert kind == "update" and change["mac_add"] == [[now, 55.2, 50, 7, 4.5]] and "mac" not in change
+    assert kind == "update" and change["mac_add"] == [[now, 55.2, 50, 7, 4.5, 36.0]] and "mac" not in change
     assert view.poll() is None and len(view.snapshot()["mac"]) == 2
 
 
@@ -695,7 +695,7 @@ def test_the_sensors_of_another_queue_replace_the_old_ones(campaign):
     sensors(campaign, sensor(now - 9), sensor(now - 5))
     view = reader.View()
     (campaign.dir / "logs/queue-sensors.jsonl").write_text(json.dumps(sensor(now, chip=41.0)) + "\n")
-    assert view.poll()[1]["mac"] == [[now, 41, 50, 7, 4.5]]
+    assert view.poll()[1]["mac"] == [[now, 41, 50, 7, 4.5, 36.0]]
 
 
 def test_a_long_file_of_sensors_is_not_read_from_its_start(campaign):
@@ -709,6 +709,21 @@ def test_the_sensors_of_a_queue_that_ended_are_not_the_ones_of_now(campaign):
     sensors(campaign, sensor(time.time()))
     campaign.state.end_runner("done")
     assert reader.View().snapshot()["mac"] is None
+
+
+def test_a_recording_has_the_sensors_of_its_step(campaign):
+    campaign.step().real()
+    campaign.state.end_step("b1", 0)
+    step = next(s for s in campaign.document()["steps"] if s["id"] == "b1")
+    middle = (step["started"] + step["ended"]) / 2
+    assert reader.replay("alpha", "b1")["mac"] is None  # an older queue
+    sensors(campaign, sensor(step["started"] - 5), sensor(middle), sensor(step["ended"] + 5))
+    assert reader.replay("alpha", "b1")["mac"] == [[middle, 55.2, 50, 7, 4.5, 36.0]]
+    kept = reader.state.sensors_path(reader.state.recordings() / campaign.dir.name, "b1")
+    kept.parent.mkdir(parents=True)
+    kept.write_text(json.dumps(sensor(middle, chip=60)) + "\n")
+    (campaign.dir / "logs/queue-sensors.jsonl").write_text("")  # a new queue
+    assert reader.replay("alpha", "b1")["mac"] == [[middle, 60, 50, 7, 4.5, 36.0]]
 
 
 def test_the_sensors_outside_the_campaign_are_not_read(campaign, tmp_path):

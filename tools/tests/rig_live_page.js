@@ -1090,22 +1090,39 @@ const SCENARIOS = {
     return shown({heads: withClass($('pause'), 'head-of').map(h => h.textContent)});
   },
   async the_mac_now() {
-    const box = $('mac'), big = () => withClass(box, 'big').map(b => b.textContent), notes = () => withClass(box, 'read-of').map(r => r.children[2].textContent), old = () => withClass(box, 'read-of').map(r => r.names.has('old'));
-    const charts = () => [$('charts').hidden, $('charts').className];
+    const box = $('mac'), all = name => withClass(box, name), reads = () => all('read-of').map(r => [r.children[0].children[0].textContent, r.children[0].children[1].textContent, r.children[2].textContent, r.names.has('old')]);
+    const charts = () => [$('charts').hidden, $('charts').className], title = () => box.children[0].children.slice(0, 2).map(n => n.textContent), svg = i => all('read-of')[i].children[1];
+    const menu = () => box.children.at(-1).children.filter(n => n.tag === 'label').map(({children: [input, name, state]}) => [name.textContent, input.checked, state.textContent]);
+    const pick = (i, on) => { const input = box.children.at(-1).children.filter(n => n.tag === 'label')[i].children[0]; input.checked = on; input.onchange(); };
     sources[0].send('snapshot', {...live, mac: null}); await run(1);
     const none = [box.hidden, charts()];
+    sources[0].send('snapshot', {...live, mac: [[wall - 65, 70, 40, 7, 58.2, 20], [wall - 5, 73.6, 96, 7, 58.2, 36.4]]}); await run(1);
+    const test = {hidden: box.hidden, title: title(), reads: reads(), charts: charts(), menu: menu()};
+    svg(0).getBoundingClientRect = () => ({left: 0, top: 0, width: 600, height: 65}); svg(0).onpointermove({clientX: 535, clientY: 9});
+    const before = {title: title(), reads: reads()};
+    svg(0).onpointerleave();
+    pick(3, true); pick(0, false); await run(1);
+    const other = {names: reads().map(r => r[0]), kept: kept.sensors};
+    for (const i of [1, 2, 3]) pick(i, false);
+    const nothing = [reads().length, all('none-of')[0].hidden];
+    box.children.at(-1).children.at(-1).children[1].onclick(); await run(1);
+    const reset = reads().map(r => r[0]);
     sources[0].send('snapshot', {...live, mac: [[wall - 5, 73.6, 96, 7, 58.2]]}); await run(1);
-    const test = {hidden: box.hidden, big: big(), notes: notes(), charts: charts()};
-    sources[0].send('update', {mac_add: [[wall + 1, null, 0, 1, 58.2]]}); await run(1);
-    const blank = big();
+    const older = {names: reads().map(r => r[0]), menu: menu()[1]};  // rows with no power
+    sources[0].send('update', {mac_add: [[wall + 1, null, 0, 1, 58.2, null]]}); await run(1);
+    const blank = reads();
     await run(30);
-    const stale = {old: old(), notes: notes()};
+    const stale = reads();
     const data = pausing();
-    data.mac = [[wall - 65, 79.2, 97, 9, 63], [wall - 40, 70, 0, 1, 3], [wall + now / 1000, 54.6, 0, 1, 3]];
+    data.mac = [[wall - 65, 79.2, 97, 9, 63, 36], [wall - 40, 70, 0, 1, 3, .4], [wall, 54.6, 0, 1, 3, .4]];
     sources[0].send('snapshot', data); await run(1);
-    const pause = {big: big(), notes: notes(), svg: box.children[1].children[0].children[3].innerHTML};
-    await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);
-    return shown({none, test, blank, stale, pause, replay: [box.hidden, charts()]});
+    const pause = {reads: reads(), limit: svg(0).innerHTML.includes('stroke-dasharray'), svg: all('read-of').map(r => r.children[1].innerHTML).join('')};
+    const start = replay.step.started, sensors = [0, 100, 200].map((s, i) => [start + s, 60 + i, 90, 5, 58, 30 + i]);
+    await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer({...replay, mac: sensors}); await run(1);
+    clock.playing = false; clock.t = start + 103; draw(true);
+    const recording = {hidden: box.hidden, title: title(), reads: reads(), charts: charts()};
+    await visit('#replay=alpha/b2'); asked.findLast(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);
+    return shown({none, test, before, other, nothing, reset, older, blank, stale, pause, recording, old: [box.hidden, charts()]});
   },
   async the_parts_of_a_test() {  // an engine that says nothing before the end of each part
     const data = queue(), from = data.now, box = $('plan'), part = () => box.children[0].children.map(c => c.children.slice(1).map(n => n.textContent));
