@@ -99,6 +99,20 @@ The labels name the effort, so a story has no effort line at the top: set `effor
 In the text, write "they tied", "probably real" or "I can't tell this from luck". The p-value and the interval go in the caption or in the table. The one
 exception is a p-value that decided something, such as a changed limit.
 
+## The common limit of the quality tests
+
+Until the older tests are replaced, every story that compares right answers on GPQA, `lcb-mixed-50` or HumanEval has this limit. It is the first item of
+"What I can't tell you", and the section with the scores links to it:
+
+> **My tests are still limited.** This goes for every page here that uses these 264 questions. Good models get close to the maximum in the two code
+> tests, so two models, or two quantizations of one model, can tie here and still be far apart in harder work. I'm looking for more demanding tests that
+> put some distance between them. The first one is a list of 100 hard LiveCodeBench problems, and [model] [got N / hasn't run it yet].
+
+- Adapt the number of questions and the names. Keep the three ideas: the scores are near the maximum, a tie does not show that two sides are equal, and I
+  am looking for harder tests.
+- A story with scores of `lcb-hard-100` shows them first, and the older questions only as a check that nothing broke.
+- [docs/standard-benchmarks.md](../../../docs/standard-benchmarks.md) has the tests in use. When it no longer has the older ones, remove this section.
+
 ## One fact, one home
 
 - A page answers one question. When a new test answers the same question, update the page.
@@ -121,6 +135,7 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 - [ ] Each motive, opinion, surprise and reason for a decision has a source: the author file, the plan, the summary or the user. A reason that the record
   does not have, such as "I don't trust it", is a question for the user.
 - [ ] No word of the left column of "Words for the reader" is in the text of a story. "Full stack" is exempt.
+- [ ] A story with the older quality tests has their common limit.
 - [ ] Every number matches its file in `bench/*/results/`. The final message lists the numbers that you calculated, and how.
 - [ ] Each main finding has a chart, and the chart shows its uncertainty.
 - [ ] The page works at 375 px: no table of the text is wider than the screen.

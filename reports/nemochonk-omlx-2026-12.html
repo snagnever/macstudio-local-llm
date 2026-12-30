@@ -238,7 +238,7 @@ main .needs td{overflow-wrap:anywhere}main .needs td:first-child{white-space:now
 <tr><td>LiveCodeBench<small>50 questions</small></td><td>0</td><td><span class="q s2" aria-hidden="true"><i></i></span>1</td></tr>
 <tr><td><b>Total</b></td><td><b>6</b></td><td><b>7</b></td></tr></tbody></table>
 <p class="small cap">Six against seven is what chance gives (exact McNemar test, p = 1.0).</p></div>
-<p>Both also got all 20 tool-call sessions and all 16 long-text questions right. That's a good sign, but the code tests are almost maxed out: both get 161 or more of 164 on HumanEval. They can't tell me which one is better at hard work.</p></section>
+<p>Both also got all 20 tool-call sessions and all 16 long-text questions right. That's a good sign, but the code tests are almost maxed out: both get 161 or more of 164 on HumanEval. A tie here says that nothing is broken. It doesn't say that the two models are equal, and <a href="#limits">I'm looking for harder tests</a> to find out.</p></section>
 
 <section id="speed" data-toc="Swift 1.5 writes faster"><h2>In a long conversation, Swift 1.5 writes faster</h2>
 <p>This is where I'd expect to notice the difference in a long agent session. With 128K tokens in the conversation, a reply of 512 tokens takes 7.4 seconds on NemoChonk-Nano and 5.8 on Swift 1.5. Over 100 replies like that, it adds up to more than two and a half minutes.</p>
@@ -259,15 +259,15 @@ main .needs td{overflow-wrap:anywhere}main .needs td:first-child{white-space:now
 
 <section id="limits" data-toc="What I can't tell you"><h2>What I can't tell you yet</h2>
 <ul>
+<li><b>My tests are still limited.</b> This goes for every page here that uses these 264 questions. Good models get close to the maximum in the two code tests, so two models, or two quantizations of one model, can tie here and still be far apart in harder work. I'm looking for more demanding tests that put some distance between them. The first one is a list of 100 hard LiveCodeBench problems (it's in <a href="benchmark-atlas.html#rig-lcb-hard">my list of benchmarks</a>), and NemoChonk-Nano hasn't run it yet.</li>
 <li><b>How they compare in long agent work.</b> The Claude Code task takes half a minute. I haven't run an agent benchmark with NemoChonk-Nano.</li>
-<li><b>How they compare on hard problems.</b> The code tests here are almost maxed out.</li>
 <li><b>Which model is faster on the same engine.</b> I ran each one on its own.</li>
 <li><b>What happens with subagents.</b> Every request ran alone.</li>
 </ul></section>
 
 <section id="next" data-toc="Where I am now"><h2>Where I am now</h2>
 <p>For coding with agents, Flash-Next Swift 1.5 is still the best I've tested on this machine. NemoChonk-Nano looks like a real option for science questions, and for a Mac with less memory. I keep it installed, at thinking level high.</p>
-<p>Next, I want to try both on harder tests, and NemoChonk-Nano on Splash 1.9.3, to see how much of the speed gap comes from the engine.</p></section>
+<p>Next, I want to run NemoChonk-Nano on the harder tests, and on Splash 1.9.3, to see how much of the speed gap comes from the engine.</p></section>
 
 <section id="numbers" data-toc="All the numbers"><h2>All the numbers</h2>
 <details><summary>Time</summary><div class="scroll"><table class="num wide"><thead><tr><th>Measure</th><th>NemoChonk-Nano<small>oQ4e, thinking high</small></th><th>NemoChonk-Nano<small>oQ4e, thinking max</small></th><th>Flash-Next Swift 1.5<small>IQ4_XS, thinking xhigh</small></th></tr></thead><tbody>
