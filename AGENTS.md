@@ -279,7 +279,8 @@ and a change of model.
 - **To show the live page to a person outside of the tailnet,** use [`share.py`](tools/scripts/rig-live/README.md#share-the-page). Only the user
   decides who gets a link and when the page is open to the internet. A link has a key and the tailnet name: never write one in the repository.
 - **While a measurement runs, do not change what runs on the rig:** load or stop no model, run no build, and send no
-  request to its model. This holds for a quality run too, because its records have times. To read a file is fine.
+  request to its model. This holds for a quality run too, because its records have times. To read a file is fine. So are the update of the main checkout on
+  the rig and the install of the live page, which stops only that page for some seconds.
 - **Do not stop a model or a process that you did not start.** Ask the user. The model that runs can be the daily driver or a
   part of a measurement.
 - **When the user wants the rig during a campaign, run `rig pause`.** The queue waits after its current line, keeps the hold and
@@ -581,6 +582,8 @@ also has both sizes in its comparison table, not only in the full stack.
   the key file.
 - **A merge does not change the rig.** If it changes `tools/scripts/rig-*/`, say in the pull request which installer to run
   ([After a merge](docs/rig-operations.md#after-a-merge)).
+- **When the user asks to send work to the rig,** use the `ship-to-rig` skill (`.claude/skills/ship-to-rig/`). The request approves the commit, the push,
+  the pull request, Auto-fix, the merge and the update of the checkout on the rig. The install needs `install` in the request, or an answer at the end.
 - Write code and git messages in English, even when the conversation or the
   document being changed is in another language:
   - Code: identifiers, comments, docstrings, test names, and log and error
