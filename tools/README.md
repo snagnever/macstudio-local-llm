@@ -29,6 +29,8 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 | `uv run tools/reports/atlas.py --check` | fail when the data of the benchmark atlas is wrong or its page is stale |
 | `uv run tools/reports/page.py --check` | fail when a public page, the index, a cover or a social image is stale, or when a page has no entry in `pages.yaml` |
 
+On a Mac, `run_tests.py` can wait for the large suites of other sessions ([why](../README.md#running-the-tests)).
+
 `task check` runs all seven. The CI runs the same seven commands. The secret scan is in the [main README](../README.md#secret-scanning).
 
 ## Campaigns: `tools/campaigns/`

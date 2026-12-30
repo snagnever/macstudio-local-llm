@@ -2,6 +2,7 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -103,6 +104,92 @@ def test_only_a_split_suite_on_a_mac_runs_in_several_processes():
 
 def test_every_split_suite_exists():
     assert set(run_tests.SPLIT) <= set(run_tests.discover(run_tests.REPO))
+
+
+@pytest.fixture
+def turns(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_tests, "TURN_DIR", tmp_path / "cache")
+    monkeypatch.setattr(run_tests, "TURN_POLL", 0.02)
+    return [tmp_path / f"cache/tests-{i}.lock" for i in range(run_tests.TURNS)]
+
+
+HOLD = """import fcntl, sys, time
+files = [open(name, "a") for name in sys.argv[2:]]
+for file in files: fcntl.flock(file, fcntl.LOCK_EX)
+print("held", flush=True)
+time.sleep(float(sys.argv[1]))"""
+
+
+def hold(paths, seconds):
+    """Another session that has these turns."""
+    paths[0].parent.mkdir(exist_ok=True)
+    process = subprocess.Popen([sys.executable, "-c", HOLD, str(seconds), *map(str, paths)], stdout=subprocess.PIPE, text=True)
+    assert process.stdout.readline() == "held\n"
+    return process
+
+
+def test_a_split_suite_waits_for_another_session_and_the_wait_is_not_in_its_time(tmp_path, turns, capsys):
+    other = hold(turns, 1.5)
+    start = time.monotonic()
+    result = run_tests.run_suite(tmp_path, "tools/tests", 1.2, base=[sys.executable, "-c", "print('1 passed')"], platform="darwin")
+    assert result.ok, result.output
+    assert time.monotonic() - start > 1 and result.seconds < 1.2 and other.wait(5) == 0
+    assert "tools/tests waits" in capsys.readouterr().out
+
+
+def test_a_split_suite_starts_when_one_turn_is_free(tmp_path, turns, capsys):
+    other = hold(turns[:-1], 30)
+    try:
+        assert run_tests.run_suite(tmp_path, "tools/tests", 5, base=[sys.executable, "-c", ""], platform="darwin").ok
+        assert "waits" not in capsys.readouterr().out
+    finally:
+        other.kill()
+        other.wait()
+
+
+def test_one_session_never_waits_for_itself():
+    assert run_tests.TURNS >= len(run_tests.SPLIT)
+
+
+@pytest.mark.parametrize("suite,platform", [("tools/ci/tests", "darwin"), ("tools/tests", "linux")])
+def test_the_other_suites_and_the_ci_do_not_wait(tmp_path, turns, suite, platform):
+    other = hold(turns, 30)
+    try:
+        assert run_tests.run_suite(tmp_path, suite, 5, base=[sys.executable, "-c", ""], platform=platform).ok
+        assert other.poll() is None
+    finally:
+        other.kill()
+        other.wait()
+
+
+def test_a_session_that_dies_gives_the_turn_back(tmp_path, turns):
+    other = hold(turns, 30)
+    other.kill()
+    other.wait()
+    assert run_tests.run_suite(tmp_path, "tools/tests", 5, base=[sys.executable, "-c", ""], platform="darwin").ok
+
+
+def test_a_process_that_a_suite_leaves_behind_does_not_keep_the_turn(tmp_path, turns):
+    left = ("import subprocess, sys; print(subprocess.Popen(['sleep', '30'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,"
+            " close_fds=False).pid)")
+    result = run_tests.run_suite(tmp_path, "tools/tests", 5, base=[sys.executable, "-c", left], platform="darwin")
+    try:
+        hold(turns, 0).wait(5)      # it needs every turn, so it does not start if the process has one
+    finally:
+        os.kill(int(result.output), signal.SIGKILL)
+
+
+def test_a_stop_ends_the_wait(tmp_path, turns, monkeypatch):
+    other = hold(turns, 30)
+    stopping = threading.Event()
+    monkeypatch.setattr(run_tests, "_stopping", stopping)
+    threading.Timer(0.2, stopping.set).start()
+    try:
+        result = run_tests.run_suite(tmp_path, "tools/tests", 5, base=[sys.executable, "-c", "print('ran')"], platform="darwin")
+        assert not result.ok and "ran" not in result.output
+    finally:
+        other.kill()
+        other.wait()
 
 
 def test_exit_code_5_is_ok_only_when_tests_were_deselected():
