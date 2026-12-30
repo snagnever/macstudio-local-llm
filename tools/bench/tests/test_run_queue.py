@@ -18,13 +18,13 @@ def queue(rig):
     class Queue:
         file, logs = rig.tmp / "queue.txt", rig.campaign / "logs"
 
-        def args(self, lines, *extra):
+        def args(self, lines, *extra, sensors=False):
             self.file.write_text("\n".join(lines) + "\n")
             return ["run_queue.py", "--campaign", rig.campaign, self.file, "--idle-min", 0, "--gap-s", 0, "--disk-min", 0,
-                    *extra]
+                    *(() if sensors else ("--no-sensors",)), *extra]
 
-        def run(self, lines, *extra):
-            return rig.run(*self.args(lines, *extra))
+        def run(self, lines, *extra, **options):
+            return rig.run(*self.args(lines, *extra, **options))
 
         def done(self):
             return {p.name: p.read_text().strip() for p in (self.logs / "done").iterdir()}
@@ -296,6 +296,55 @@ def test_waiting_is_visible(rig, queue):
     process.communicate(timeout=30)
     assert 2.5 < seen["cooldown"]["until"] - seen["cooldown"]["since"] < 3.5
     assert 1.5 < seen["gap"]["until"] - seen["gap"]["since"] < 2.5
+
+
+def test_the_wait_before_another_phase_is_one_pause(rig, queue):
+    """The gap and the cooldown were two countdowns, one after the other. A person saw a wait that started again."""
+    process = rig.popen(*queue.args(["p1 a true", "p1 b true", "p2 c true"], "--idle-min", 0.05, "--gap-s", 2))
+    seen = []
+
+    def ended():
+        activity = queue.index()["activity"]
+        if activity["kind"] in ("gap", "cooldown") and activity not in seen:
+            seen.append(activity)
+        return activity["kind"] == "done"
+
+    wait_for(ended)
+    process.communicate(timeout=30)
+    assert [(a["kind"], a["next"], a["limit_c"]) for a in seen if a["next"] != "p1-a"][:2] == [("gap", "p1-b", None), ("cooldown", "p2-c", 50)]
+    last = [a for a in seen if a["next"] == "p2-c"]
+    assert len({a["since"] for a in last}) == 1  # one start, so the countdown does not start again
+    assert all(4.5 < a["until"] - a["since"] < 7 for a in last)
+
+
+MACMON = """echo $$ "$@" >> "{0}/macmon-calls"
+[ "$2" = --samples ] && exec cat "{0}/macmon"
+echo '{{"temp": {{"gpu_temp_avg": 3.9, "cpu_temp_avg": 41.5}}, "gpu_power": 1, "gpu_usage": [0, 0.25], "cpu_usage_pct": 0.07}}'
+exec sleep 60"""
+
+
+def test_the_sensors_run_from_the_start_to_the_end_of_the_queue(rig, queue):
+    rig.command("macmon", MACMON.format(rig.tmp))
+    file = queue.logs / "queue-sensors.jsonl"
+    r = queue.run([f'p1 a for i in $(seq 300); do [ ! -s "{file}" ] || exit 0; sleep 0.1; done; exit 1'], sensors=True)
+    assert r.returncode == 0, r.stdout
+    (row,) = [json.loads(line) for line in file.read_text().splitlines()]
+    assert (row["chip_temp_c"], row["gpu_use"], row["cpu_use"], row["wired_gb"]) == (41.5, 0.25, 0.07, 4.0)
+    assert queue.index()["runner"]["sensors"] == "logs/queue-sensors.jsonl"
+    pid = int((rig.tmp / "macmon-calls").read_text().split()[0])
+    with pytest.raises(ProcessLookupError):
+        os.kill(pid, 0)
+
+
+def test_a_queue_with_no_sensors(rig, queue):
+    rig.command("macmon", MACMON.format(rig.tmp))
+    assert queue.run(["p1 a true"]).returncode == 0
+    assert not (rig.tmp / "macmon-calls").exists() and "sensors" not in queue.index()["runner"]
+
+
+def test_a_queue_goes_on_without_macmon(rig, queue):
+    (rig.bin / "macmon").unlink()
+    assert queue.run(["p1 a sleep 0.5"], sensors=True).returncode == 0 and queue.done() == {"p1-a": "0"}
 
 
 def paused(queue):

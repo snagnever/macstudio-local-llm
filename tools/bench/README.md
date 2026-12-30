@@ -8,7 +8,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`with_server.py`](with_server.py) | start one server, run one command against it, stop it. Records the memory, the times and the exit code |
 | [`run_queue.py`](run_queue.py) | run the lines of a queue file one at a time, and go on where it stopped |
 | [`queue_file.py`](queue_file.py) | reads a queue file. `run_queue.py` and the live page use it |
-| [`rig_state.py`](rig_state.py) | `check`: does a model run? `idle`: is the GPU cool and the memory free? `guard`: must the campaign stop? |
+| [`rig_state.py`](rig_state.py) | `check`: does a model run? `idle`: is the chip cool and the memory free? `guard`: must the campaign stop? |
 | [`state.py`](state.py) | the run index, `logs/state.json`: what runs now and where each file is. Commands: `part` and `file` |
 | [`recordings.py`](recordings.py) | keep a copy of the files that the live page plays, outside of the worktree ([use](#the-recordings)). `run_queue.py`, `with_server.py` and `rig` use it |
 | [`index_past.py`](index_past.py) | write the run index of a campaign that ran before the index existed ([use](#the-index-of-an-old-campaign)) |
@@ -146,6 +146,21 @@ python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$NAME" --port 859
 - **A new start continues.** The queue skips each line that has an exit code in `logs/done/`. Delete that file to repeat a line.
 - **Results are not mixed.** A second run with the same name moves the older `results/<name>.jsonl` to `logs/`.
 
+### A pause between two tests
+
+A warm chip can make a test slower, so the queue waits between two lines: `--gap-s` (2 min), and before a new phase also `--idle-min` (10 min).
+It is one pause with one end. Before a new phase, the line starts only when the chip is below 50 °C and 82 GB of memory are free.
+
+- **The temperature** is the higher one of the GPU and the CPU, from `macmon`. An idle GPU can give an impossible value, such as 3.9 °C, so a value
+  below 15 °C does not count. With no possible value, the queue does not start the line. Before 2026-12-29 such a value passed the check.
+- **The sensors:** the queue writes the temperature, the use of the GPU and the CPU, and the memory to `logs/queue-sensors.jsonl` every 5 s, during the
+  tests and the pauses. The live page shows them.
+- **Their cost in a test of speed is not measured.** `macmon` runs for the whole queue. `run_queue.py --no-sensors` turns them off. Use the same setting for
+  all the arms of a comparison, and do not compare a campaign that has them with an older one as if the tools were equal.
+- **Do not add `--sensors` to `with_server.py` in a queue:** it starts a second `macmon`. Use it for a run with no queue.
+- **Give each line a title** (`#: <phase> <id> | <title>`). The live page shows it in the pause, as what just finished and what comes next. An id such as
+  `s128-omlx-3` tells nothing to a person with a link.
+
 ## What a run records
 
 - `results/runs.jsonl`: one line per run, with the commands, the commit of the tools, the times, the memory and the exit code.
@@ -156,8 +171,9 @@ python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$NAME" --port 859
 - `logs/<name>-mem.jsonl`: a memory sample every 5 s. `tools/reports/memory_after_load.py` reads it for the "Memory" of a pack.
 - `logs/<name>-status.jsonl`: the page of `--status-path`, not changed, so a new version of the page loses no field.
 
-- `logs/<name>-sensors.jsonl`: the GPU temperature, power and use every 5 s, only with `--sensors`. It runs `macmon` during the
-  measurement, and nobody measured the cost of that yet. Do not use it in a comparison of speed.
+- `logs/queue-sensors.jsonl`: the temperature of the chip, the use of the GPU and the CPU, and the wired memory every 5 s, for the whole queue
+  ([limits](#a-pause-between-two-tests)).
+- `logs/<name>-sensors.jsonl`: the same without the memory, for one run, only with `--sensors`.
 - `logs/<name>-text.jsonl`: the text of the answers, only with `--live-text`.
 - `logs/state.json`: the run index, below.
 

@@ -28,6 +28,13 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **The order of the page:** the phases, what the model does now, the charts, the result, the questions, the measurements, the recordings, the
   technical details and the other campaigns. The last three are closed until a click opens them. On a screen of less than 1,100 px, the phases come after
   the charts, because the band already has the phase of now. A recording keeps the order of a live test. `arrange()` in `index.html` has these rules.
+- **A pause between two tests** has a part of its own, in place of the test that ended: what just finished, a countdown, and what comes next. The queue
+  waits 2 min between two tests, and 12 min before a new phase, so that the chip is cool. When the time is over and the chip is still too warm, the
+  page shows its temperature in place of the countdown. The names are the titles of the lines of the queue, so [give each line one](../../bench/README.md#a-pause-between-two-tests).
+- **"The Mac now"** has the temperature of the chip, the use of the GPU and of the CPU, and the memory in use, during the tests and the pauses, for the
+  last 10 minutes. Gray marks a pause. The data comes from the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests). A campaign with older tools or with `--no-sensors` does not have this
+  part, and a recording does not have it. A value older than 15 s is gray, with its age.
+- **An engine with no live progress,** such as oMLX, shows the parts of the test: the ones that ended with their speeds, the one of now with its time, and the next ones.
 - **"Result so far"** is a table that compares the models that answered the same questions, while the campaign runs. The tests that did not start are below it.
 - **"Final Result"** is the last phase of a campaign. It waits while the campaign runs. When the campaign is finished, the page opens on it: the result comes
   right after the phases, on a green strip, in place of the last test. A click on another phase plays its recording, and a click on "Final Result" comes back.
@@ -347,6 +354,7 @@ speed.
 | `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
 | `motion.js` | moves what is new: the squares, the digits, the words of the state and the lines of the live text |
 | `talk.js` | shows the live text: the question, the thinking and the answer while they come |
+| `pause.js` | shows the pause between two tests, the parts of a test on an engine with no live progress, and "The Mac now" |
 | `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |
@@ -385,7 +393,7 @@ above. A test compares it.
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/motion.js`, `/talk.js`, `/result.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/motion.js`, `/talk.js`, `/pause.js`, `/result.js`, `/temml.min.js` | its other scripts |
 | `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
@@ -399,7 +407,7 @@ On port 4004, a request without a good key gets 403. `/?key=<key>` with a good k
 Every time is in epoch seconds.
 
 ```text
-snapshot  = {now, local, campaigns, next, campaign, situation, step}
+snapshot  = {now, local, campaigns, next, campaign, situation, mac, step}
 campaigns = [{id, title, name, live, running, updated}]   the newest first. name: the short one, or null
 next      = null | [{id, title, name, place, waiting_for, after: [names], next_step}]   null: the list was never read
 campaign  = {id, title, name, live, running, closed, regraded, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
@@ -409,9 +417,11 @@ usage     = [{test, unit: "question"|"task", common, all, models: [{model, step,
              ratios?: {right, written, thinking, time_s, tps, written_right, time_right: null | {ratio, low, high, reads}}}]}]
              in campaign. common: the questions that every model answered. cut: the answers at the token limit. again: the first round against the second
 answers   = null | {right, wrong, none, open, of}          the records of the step: `none` has no answer, `open` has no grade, `of` is the number of questions
-situation = {key, title, detail, since, until}
+situation = {key, title, detail, since, until, pause?}
+pause     = {since, until, late, limit_c, before, next, next_s}   only in a pause between two tests. before, next: the id of a step, or null
+mac       = null | [[t, chip in C, GPU %, CPU %, wired GB]]        the last 10 minutes, a row every 5 s. A value can be null
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
-             questions: [{question, name, detail}], live, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+             plan: null | {names, done}, questions: [{question, name, detail}], live, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
 live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended,
              tokens: [[characters, tokens]]}
 request   = {id, lane, prompt, cached, thinking, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
@@ -419,13 +429,17 @@ record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, outpu
           | {kind: "tool", t, session, turn, tool, prompt, cached, output, correct, failed}
           | {kind: "question", t, session, test, question, of, prompt, cached, output, thinking, time_s, write_tps, correct, cut, empty, failed}
           | {kind: "case", t, session, test, case, prompt, cached, output, time_s, turns, correct, partial, failed}     a scenario of tool-eval-bench
-update    = {now, campaigns?, next?, campaign?, situation?, step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]], text?}}
+update    = {now, campaigns?, next?, campaign?, situation?, mac?, mac_add?: [new rows], step?: {changed fields, add: {speed, memory, records}, requests: [[at, request]], text?}}
 ```
 
 - `answers` of a step that ended is counted once, and the service keeps it. For the step that runs, it is counted again when the file changes.
 - `running` is true also between two queues, when no process runs. `status` of a step of a queue that did not start is `planned`.
 - `local` is true when the browser runs on the same Mac as the service. It is always false on port 4004: the proxy of the Funnel runs on this
   Mac, but the browser does not.
+- `late` is true when the time of the pause is over and the test did not start: the chip is warm, or the memory is not free. `limit_c` is null in a pause
+  that does not wait for the chip. `before` is null when the last test ended more than 3 minutes before the pause.
+- `mac` is null when the queue writes no sensors or does not run. The service reads only the file that `runner.sensors` of the run index names.
+- `plan` has the parts of a step with one session and at most 6 parts.
 - `engine` is false when the engine gives no progress of its requests.
 - `thinking` is the number of tokens of the thinking, or null when no record tells it. `bench2.py` writes 0 also when the engine does not tell it, so a 0
   counts only when `reasoning_chars` is 0 too.

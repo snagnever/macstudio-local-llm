@@ -245,6 +245,30 @@ a.card:is(:hover,:focus-visible) .rest{opacity:0} .as-cards .fold{gap:6px; align
 /* A slow light goes over the part of the live bar that has no result yet, and then it rests. It is the only movement in a phase. */
 .phase.live .bar-of::after{content:""; flex:1; background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--right) 55%,transparent),transparent) no-repeat -150% 0/60% 100%; animation:sweep 3.2s ease-in-out infinite}
 @keyframes sweep{75%,to{background-position:250% 0}}
+/* The pause, the parts of a test and the Mac (pause.js). */
+:is(#pause,#plan){margin-top:22px}
+.beside{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr); gap:0 8px} .beside.two{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.beside.parts{grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:18px 8px}
+.beside>div{min-width:0; padding-right:12px; font-size:.9rem; color:var(--ink-2)} .beside p{margin:2px 0 0}
+.line-of{position:relative; display:block; height:8px; margin-bottom:12px; border-radius:3px; background:var(--done); overflow:hidden}
+.is-now .line-of{background:color-mix(in srgb,var(--right) 22%,var(--plane))} .is-next .line-of{background:none; border:1px solid var(--station)}
+.line-of i{position:absolute; inset:0 auto 0 0; background:var(--right); transition:width 1s linear}
+.busy .line-of::after{content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--right) 70%,transparent),transparent) no-repeat -150% 0/60% 100%; animation:sweep 3.2s ease-in-out infinite}
+.beside .head-of{display:flex; align-items:center; gap:7px; margin:0; font-weight:600} .is-now .head-of{color:var(--right)}
+.head-of svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
+.beside b{display:block; margin-top:3px; font-weight:600; font-size:1rem; line-height:1.35; color:var(--ink)}
+.clock-of{display:block; font-size:clamp(2.7rem,6vw,4rem); line-height:1.05; font-weight:650; letter-spacing:-.035em; color:var(--ink)}
+.phase .sign.pause-sign{background:var(--right)} .phase .far.pause-far{color:var(--right)}
+#mac{margin-top:40px} #mac header{display:flex; flex-wrap:wrap; gap:2px 16px; align-items:baseline; justify-content:space-between} #mac h2{margin:0; font-size:1.05rem; font-weight:650} #mac header p{margin:0; font-size:.86rem; color:var(--ink-2)}
+.four-of{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:28px; margin-top:16px}
+.read-of h3{margin:0; font-size:.88rem; font-weight:500; color:var(--ink-2)} .read-of .big{display:block; font-size:1.75rem; line-height:1.2; font-weight:650; letter-spacing:-.02em} .read-of small{display:block; min-height:1.5em; font-size:.8rem; color:var(--ink-2)}
+.read-of.old .big{color:var(--muted)} .read-of svg{display:block; width:100%; height:96px; margin-top:8px; overflow:visible} .read-of svg text{font-size:11px; fill:var(--muted)}
+#charts.two-of{grid-template-columns:repeat(2,minmax(0,1fr))} #charts.two-of .chart:nth-child(3),#charts.one-of .chart:nth-child(-n+2){display:none} #charts.one-of{grid-template-columns:minmax(0,1fr)}
+@media (max-width:760px){
+  .beside,.beside.two{grid-template-columns:minmax(0,1fr); gap:18px} .beside:not(.parts) .is-now{order:-1} .beside>div{padding:0} .beside.parts{grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 10px}
+  .four-of{grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 18px} #charts.two-of{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){.busy .line-of::after{animation:none} .line-of i{transition:none}} body.local .busy .line-of::after{animation:none}
 body:is(.local,.lost) .phase.live .bar-of::after{animation:none}
 .phase .far{position:absolute; bottom:100%; margin-bottom:4px; font-size:.8rem; line-height:16px; font-weight:650; white-space:nowrap}
 .phase .score{display:flex; flex-wrap:wrap; align-content:start; gap:0 8px; min-height:18px; padding:0 1px; font-size:.8rem; line-height:18px; font-weight:600}
@@ -551,6 +575,8 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   <button id="again" hidden>Try again</button>
   <p class="note" id="note" hidden></p>
   <div id="data">
+    <section id="pause" aria-label="The pause between two tests" hidden></section>
+    <section id="plan" aria-label="The parts of this test" hidden></section>
     <section id="engine" aria-label="Requests in the engine" hidden>
       <h2 id="when">In the engine now</h2>
       <div id="talk" hidden>
@@ -577,6 +603,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
       <p class="sub" id="short"></p></div>
     </section>
     <section class="charts" id="charts" aria-label="Speed and memory of this step" hidden></section>
+    <section id="mac" hidden></section>
     <div id="track" hidden>
       <header>
         <h2><b id="track-word"></b><span id="track-done"></span></h2>
@@ -640,6 +667,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
     <dt>Token</dt><dd>A piece of text, often a part of a word. Models read and write in tokens.</dd>
     <dt>Benchmark</dt><dd>A test with fixed questions, so two models can be compared.</dd>
     <dt>Phase</dt><dd>One test of the Benchmark Campaign, with one model or more.</dd>
+    <dt>Pause</dt><dd>The time between two tests, when the Mac cools down. A warm chip can make a test slower.</dd>
     <dt>Recording</dt><dd>A test that ended. You can play it again.</dd>
     <dt>By chance</dt><dd>A model can give a different answer to the same question on another day. A small difference between two models can come only from that.</dd>
   </dl>
@@ -656,6 +684,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 <script src="/format.js"></script>
 <script src="/motion.js"></script>
 <script src="/talk.js"></script>
+<script src="/pause.js"></script>
 <script src="/result.js"></script>
 <script>
 'use strict';
@@ -678,13 +707,15 @@ function el(tag, attributes = {}, ...children) {
 document.fonts?.load('1em "Atkinson Mono"');  // before its first text comes, so the text does not change its font while a person reads
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 
+const MAC_KEEP_S = 610;  // the page draws ten minutes of the sensors
 /* store: the data of the service, and the changes that it sends. README.md has the format. */
 const store = {
   data: null, revision: 0, campaign: null,  // campaign: the one whose words are on the page, also while a recording opens
   put(data) { this.data = data; this.campaign = data.campaign; this.revision++; },
   apply(change) {
-    const {step, ...simple} = change;
+    const {step, mac_add: rows, ...simple} = change;
     Object.assign(this.data, simple);
+    if (rows) this.data.mac = [...this.data.mac, ...rows].filter(row => row[0] > rows.at(-1)[0] - MAC_KEEP_S);
     if (step) {
       Object.assign(this.data.step, step.fields);
       for (const [name, rows] of Object.entries(step.add)) this.data.step[name].push(...rows);
@@ -763,6 +794,7 @@ function placeOfStep(campaign, step) {
 const COUNT = ['No', 'one', 'two', 'three', 'four'], IDLE = 'No large request in the engine';
 function words(t, lanes) {
   const {situation, step} = store.data, now = clock.replay ? t : clock.now();
+  if (rest.pause()) return [situation.title, situation.detail, ''];  // the numbers are in the pause itself
   let title = situation?.title, detail = situation?.detail, since = situation?.since;
   if (step && step.engine && (clock.replay || situation.key === 'measure')) {
     const n = {read: 0, write: 0, wait: 0, done: 0};
@@ -777,6 +809,7 @@ function words(t, lanes) {
     if (talk.now) [title, since] = [asking(talk.now), null];
   } else if (talk.now && situation.key !== 'no_data') [title, detail, since] = [asking(talk.now), '', null];
   else if (clock.replay) [title, detail, since] = ['Recording of the step', 'This engine reports no live progress.', null];
+  title = rest.title() ?? title;
   const parts = [];
   const current = clock.replay || (step && store.data.campaign?.current === step.id), test = current && testAt(t);
   const {who, where} = step && current ? placeOfStep(store.data.campaign, step) : {};
@@ -788,7 +821,7 @@ function words(t, lanes) {
     parts.push(`${upper(span(passed))} in`
       + (step.estimate_s == null || clock.replay ? '.' : left > 30 ? `, about ${span(left)} left if it runs like the steps before it.` : left > -60 ? ', close to its end.' : ', longer than the steps before it.'));
   }
-  const {campaign} = store.data, coming = !clock.replay && campaign?.live && ['cooldown', 'gap', 'checking'].includes(situation?.key) && campaign.steps.find(s => s.status === 'pending');
+  const {campaign} = store.data, coming = !clock.replay && campaign?.live && situation?.key === 'checking' && campaign.steps.find(s => s.status === 'pending');
   if (coming) parts.push(`Next: ${nameOf(campaign, coming).full}.`);
   if (test) parts.push(`${test.text}, ${fmt(test.right)} right.`);
   if (situation?.until && !clock.replay && situation.until > now) parts.push(`At least ${span(situation.until - now)} more.`);
@@ -929,7 +962,7 @@ function drawRoute(t) {
   });
   $('track').hidden = !all.length;  // before the width: a hidden node has none
   route.width = $('route').clientWidth;
-  const key = JSON.stringify([campaign?.id, campaign?.live, campaign?.closed, outcome.has(campaign), outcome.on(), campaign?.phases, all, route.every, route.view, route.past, route.rest, route.width]);
+  const key = JSON.stringify([campaign?.id, campaign?.live, campaign?.closed, outcome.has(campaign), outcome.on(), rest.pause()?.next, campaign?.phases, all, route.every, route.view, route.past, route.rest, route.width]);
   if (route.key !== key) {  // the nodes stay when nothing changed, so a click and the focus stay too
     route.key = key;
     drawPhases(campaign, all);
@@ -950,6 +983,7 @@ function phaseWords(steps) {
 const failedStep = s => ['failed', 'interrupted'].includes(s.status);
 /* The sign: a light for the live phase, an eye for the recording on the page, or the state. The last step that ran gives the state. */
 function signOf(steps) {
+  if (rest.waits(steps)) return el('span', {class: 'sign pause-sign', 'aria-hidden': 'true'}, icon('pause'));
   const [name, mark] = steps.some(s => s.kind === 'live') ? ['live', sign('light')] : steps.some(s => s.kind === 'watch') ? ['watch', icon('eye')]
     : steps.some(s => s.kind.startsWith('next')) ? ['next', null] : failedStep(steps.at(-1)) ? ['failed', icon('wrong')] : steps.at(-1).status === 'ok' ? ['ok', icon('right')] : ['open', icon('open')];
   return el('span', {class: `sign ${name}`, 'aria-hidden': 'true'}, mark);
@@ -966,6 +1000,8 @@ const barOf = (tally, part) => {
 };
 /* How far the live phase is, always visible. It is at the end of the full part of the bar, and does not leave the bar. */
 function farOf(steps, part) {
+  const share = part == null ? 0 : Math.round(100 * part);
+  if (rest.waits(steps)) return el('span', {class: 'far pause-far', style: `left:${share}%;transform:translateX(-${share}%)`}, 'Pause');
   const live = steps.find(s => s.kind === 'live');
   if (!live || (part == null && !live.took)) return null;
   const percent = part == null ? 0 : Math.min(99, Math.round(100 * part));  // 100% is a phase that ended
@@ -1539,7 +1575,7 @@ function drawTables(t) {
 /* The questions of a quality test. A row stays the same node, so an open question stays open when an answer comes. */
 const CODE = ['humaneval', 'livecodebench'];
 const rows = {key: null, nodes: new Map(), wrong: false};
-const ICON = {down: 'M4 6l4 4 4-4', to: 'M8 3v10M4 9l4 4 4-4', play: 'M5 3.5v9l7-4.5z', right: 'M3 8.6l3.3 3.3L13 4.6', wrong: 'M4 4l8 8M12 4l-8 8', open: 'M4 8h8', failed: 'M8 3v6M8 12.6v.01', wait: 'M8 3.5a4.5 4.5 0 1 0 .01 0z', out: 'M6 3.5H3.5v9h9V10M9 3.5h3.5V7M12.2 3.8L7.5 8.5',
+const ICON = {down: 'M4 6l4 4 4-4', to: 'M8 3v10M4 9l4 4 4-4', play: 'M5 3.5v9l7-4.5z', right: 'M3 8.6l3.3 3.3L13 4.6', wrong: 'M4 4l8 8M12 4l-8 8', open: 'M4 8h8', failed: 'M8 3v6M8 12.6v.01', wait: 'M8 3.5a4.5 4.5 0 1 0 .01 0z', pause: 'M6 4v8M10 4v8', out: 'M6 3.5H3.5v9h9V10M9 3.5h3.5V7M12.2 3.8L7.5 8.5',
   eye: 'M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8zM8 6.2a1.8 1.8 0 1 0 .01 0z'};
 function icon(state) {
   if (state === 'now') return el('i', {class: 'led'});
@@ -1666,7 +1702,7 @@ function drawQuestions(t) {
 for (const [id, only] of [['all', false], ['wrong', true]]) $(id).onclick = () => { rows.wrong = only; draw(true); };
 
 /* The contents. The address has the state of the page after #, so a click moves the page and does not change the address. */
-const wide = matchMedia('(min-width:1100px)'), PARTS = {engine: 'Live', charts: 'Speed', track: 'Phases', result: 'Result', test: 'Questions', measured: 'Measurements', recordings: 'Recordings', tech: 'Technical Details', others: 'Other Campaigns'};
+const wide = matchMedia('(min-width:1100px)'), PARTS = {pause: 'Pause', engine: 'Live', charts: 'Speed', mac: 'The Mac now', track: 'Phases', result: 'Result', test: 'Questions', measured: 'Measurements', recordings: 'Recordings', tech: 'Technical Details', others: 'Other Campaigns'};
 let aim = null;  // the part that the person chose: the page can be too short to put it at the top
 const showContents = on => { $('toc').classList.toggle('shown', on); $('toc-open').setAttribute('aria-expanded', on); };
 const contents = Object.entries(PARTS).map(([id, name]) => {
@@ -1730,11 +1766,12 @@ function draw(force) {
   const step = data.step, lanes = step ? onLanes(t) : [];
   const second = Math.floor(clock.replay ? t : clock.now()), same = !force && !strip.moving && !motion.moving && drawn.t === t && drawn.revision === revision;
   if (same && drawn.second === second) return;
-  const over = outcome.on(), test = over ? null : step;  // the result takes the place of the last test
+  const over = outcome.on(), test = over || rest.pause() ? null : step;  // the result or the pause takes the place of the last test
   const [title, sub, where] = words(t, lanes);
   $('mode').classList.toggle('quiet', data.situation?.key === 'no_data');
   if (!document.body.classList.contains('lost')) { text($('say'), title); drawSub(where, sub); document.title = `${over ? RESULT : title} | Benchmark Campaign`; }
   text($('when'), engineTitle(t)); $('when').hidden = !$('talk').hidden;
+  rest.draw(force);
   if (same) { drawn.second = second; return; }
   const count = step ? step.speed.findLastIndex(p => p[0] <= t) + step.memory.findLastIndex(p => p[0] <= t) : 0;
   const seen = step ? step.records.filter(r => r.t == null || r.t <= t).length : 0;
@@ -1748,8 +1785,13 @@ function draw(force) {
     outcome.draw();
     drawTech();
     drawOthers();
-    if (test) { for (const c of charts) drawChart(c, t); drawTables(t); drawQuestions(t); }
-    else $('test').hidden = true;
+    if (test) {
+      const silent = !step.engine && (step.ended != null || data.situation?.key === 'no_engine'), mac = rest.hasMac();  // an engine with no live progress has no speeds, and #mac has the memory
+      $('charts').className = `charts${mac ? ' two-of' : silent ? ' one-of' : ''}`;
+      $('charts').hidden = mac && silent;
+      for (const c of charts) if (c.svg.clientWidth) drawChart(c, t);
+       drawTables(t); drawQuestions(t);
+    } else $('test').hidden = true;
     drawContents(t);
   }
   if (clock.replay) {
@@ -1828,7 +1870,7 @@ function leave() {  // the rig stops to read what nobody waits for
 const stepHere = (campaign, step) => store.campaign?.id === campaign ? store.campaign.steps.find(s => s.id === step && s.started != null) : null;  // a step of the campaign on the page
 function opening(campaign, step) {
   const s = stepHere(campaign, step), known = s && store.campaign, title = 'Opening the recording';
-  store.data = null; found();
+  store.data = null; found(); rest.clear();
   document.body.classList.add('opening'); document.body.classList.toggle('fresh', !known);
   $('data').setAttribute('aria-busy', 'true');
   if (!known) { store.campaign = null; drawHead(); }

@@ -55,7 +55,7 @@ for all.
 1. `rig pause` asks the queue to wait after its current line, and it returns when the queue waits. This can take as long as the
    line, for example more than an hour for a quality test. `rig pause --now` interrupts the line in some seconds.
 2. Load a model with `rig load <slot>` or in the model panel, and use it. No other campaign can start in this time.
-3. `rig resume` stops your model, locks the panel, and the queue goes on. The GPU cools down first, as before a phase.
+3. `rig resume` stops your model, locks the panel, and the queue goes on. The chip cools down first, as before a phase.
 
 - **An interrupted line runs again from its start.** A quality test with `bench2.py --resume` or `tool_eval.py` keeps its answers and loses only the
   question in progress ([how to write the arm](../tools/bench/README.md#a-quality-test-that-can-be-interrupted)).

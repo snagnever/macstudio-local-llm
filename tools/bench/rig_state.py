@@ -8,7 +8,7 @@ usage: rig_state.py check [--port N]
 check  exit 69 when a model server runs, on any port. It names the process. The embedding service and LM Studio do not count:
        the rule is refuse_second_model of tools/scripts/rig-drivers/lib.sh, the same as in the launchers of the rig, plus the
        ports of the engines that only campaigns use.
-idle   check, wait the minutes, then wait until the GPU is cool and the memory is free. Exit 75 when that takes too long.
+idle   check, wait the minutes, then wait until the chip is cool and the memory is free. Exit 75 when that takes too long.
 guard  exit 75 when the disk is almost full, when swap grew since the first guard of this state folder, or when wired
        memory is or was above the limit. The peak comes from the *-mem.jsonl samples of with_server.py in the folder.
 
@@ -26,13 +26,15 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Optional
 
 LIB = Path(__file__).resolve().parents[1] / "scripts/rig-drivers/lib.sh"
 # mlx-serve, oMLX and MTPLX, llama.cpp and Strata, mlx-dspark, the slots of the official drivers, and 8591: a campaign uses
 # it for Splash, because the router sends the requests of the apps to 8585.
 MODEL_PORTS = (11234, 8000, 8080, 8484, 8585, 8586, 8587, 8588, 8591)
 EXIT_SERVER, EXIT_NOT_READY = 69, 75
+CHIP_MAX_C = 50  # a test that starts a phase waits for this temperature
+REAL_C = 15  # a chip that runs is not colder than this. macmon gives such numbers for a GPU that sleeps
 
 
 def output(*command: str) -> str:
@@ -76,13 +78,20 @@ def held(file: Path | None = None) -> dict[str, str] | None:
         return {"campaign": f"unknown, {file} is not readable", "since": "unknown"}
 
 
-def memory() -> dict[str, float]:
+def pages() -> Callable[[str], float]:
+    """The GB of a line of vm_stat now, by its label."""
     vm = output("vm_stat")
     page = int(re.search(r"page size of (\d+)", vm).group(1))
+    return lambda label: int(re.search(rf"{label}:\s+(\d+)\.", vm).group(1)) * page / 1e9
 
-    def gb(label: str) -> float:
-        return int(re.search(rf"{label}:\s+(\d+)\.", vm).group(1)) * page / 1e9
 
+def wired_gb() -> float:
+    """The wired memory alone. It starts one process, and memory() starts three."""
+    return round(pages()("Pages wired down"), 2)
+
+
+def memory() -> dict[str, float]:
+    gb = pages()
     wired, compressor = gb("Pages wired down"), gb("Pages occupied by compressor")
     held = wired + compressor + gb("Anonymous pages")
     swap = re.search(r"used = ([\d.]+)M", output("sysctl", "-n", "vm.swapusage"))
@@ -98,8 +107,16 @@ def macmon() -> str:
     return os.environ.get("MACMON_BIN") or shutil.which("macmon") or "/opt/homebrew/bin/macmon"
 
 
-def gpu_temperature() -> float:
-    return float(json.loads(output(macmon(), "pipe", "--samples", "1"))["temp"]["gpu_temp_avg"])
+def chip_temperature(temp: dict) -> Optional[float]:
+    """The higher one of the GPU and the CPU, which are on one chip, or None when macmon gives no possible number.
+
+    The mean of a GPU that sleeps has sensors that read zero: macmon said 3.9 C on 2026-12-29, with the CPU at 40.8 C."""
+    real = [value for value in (temp.get("gpu_temp_avg"), temp.get("cpu_temp_avg")) if isinstance(value, (int, float)) and value >= REAL_C]
+    return float(max(real)) if real else None
+
+
+def chip_now() -> Optional[float]:
+    return chip_temperature(json.loads(output(macmon(), "pipe", "--samples", "1"))["temp"])
 
 
 def check(port: int) -> int:
@@ -123,20 +140,20 @@ def rest(seconds: float, stop: Callable[[], object] = lambda: False) -> bool:
     return False
 
 
-def idle(minutes: float, gpu_max: float, free_min: float, timeout_min: float, poll_s: float = 5,
+def idle(minutes: float, chip_max: float, free_min: float, timeout_min: float, poll_s: float = 5,
          stop: Callable[[], object] = lambda: False) -> int:
     print(f"idle: {minutes:g} min from {time.strftime('%T')}", flush=True)
     if rest(minutes * 60, stop):
         return EXIT_NOT_READY
     end = time.monotonic() + timeout_min * 60
     while True:
-        gpu, free = gpu_temperature(), memory()["free_gb"]
-        state = f"gpu={gpu:.1f}C free={free:.1f}GB"
-        if gpu < gpu_max and free >= free_min:
+        chip, free = chip_now(), memory()["free_gb"]
+        state = f"chip={'unknown' if chip is None else f'{chip:.1f}C'} free={free:.1f}GB"
+        if chip is not None and chip < chip_max and free >= free_min:
             print(f"idle: ready {time.strftime('%T')} {state}")
             return 0
         if time.monotonic() >= end:
-            print(f"idle: not ready after {timeout_min:g} min ({state}, want gpu < {gpu_max:g}C and free >= {free_min:g}GB)",
+            print(f"idle: not ready after {timeout_min:g} min ({state}, want chip < {chip_max:g}C and free >= {free_min:g}GB)",
                   file=sys.stderr)
             return EXIT_NOT_READY
         if rest(poll_s, stop):
@@ -187,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--port", type=int, default=8585)
     p = commands.add_parser("idle")
     p.add_argument("--minutes", type=float, default=10)
-    p.add_argument("--gpu-max", type=float, default=50)
+    p.add_argument("--gpu-max", type=float, default=CHIP_MAX_C, help="the limit of the chip: its GPU or its CPU, the hotter one")
     p.add_argument("--free-min", type=float, default=82)
     p.add_argument("--timeout-min", type=float, default=30)
     p.add_argument("--dry-run", action="store_true")
@@ -202,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.command == "guard":
         return guard(a.state, a.disk_min, a.swap_max, a.wired_max)
     if a.dry_run:
-        print(f"no model server may run; idle {a.minutes:g} min; then wait for gpu < {a.gpu_max:g}C and "
+        print(f"no model server may run; idle {a.minutes:g} min; then wait for chip < {a.gpu_max:g}C and "
               f"free >= {a.free_min:g}GB, {a.timeout_min:g} min at most")
         return 0
     return check(8585) or idle(a.minutes, a.gpu_max, a.free_min, a.timeout_min)

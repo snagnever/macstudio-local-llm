@@ -30,8 +30,8 @@ def campaign(tmp_path):
     return Campaign(tmp_path)
 
 
-def situation(campaign, live=True, last=None, now=None, engine=True):
-    return reader.situation(campaign.document(), live, now or time.time(), last, engine)
+def situation(campaign, live=True, last=None, now=None, engine=True, chip=None):
+    return reader.situation(campaign.document(), live, now or time.time(), last, engine, chip=chip)
 
 
 def applied(data, kind, change):
@@ -39,7 +39,9 @@ def applied(data, kind, change):
     if kind == "snapshot":
         return change
     data = copy.deepcopy(data)
-    data.update({k: v for k, v in change.items() if k != "step"})
+    data.update({k: v for k, v in change.items() if k not in ("step", "mac_add")})
+    if "mac_add" in change:
+        data["mac"] = [row for row in data["mac"] + change["mac_add"] if row[0] > change["mac_add"][-1][0] - reader.MAC_KEEP_S]
     step = change.get("step")
     if step:
         data["step"].update(step["fields"])
@@ -72,17 +74,46 @@ def test_a_check_before_the_first_step(campaign):
     assert situation(campaign)["key"] == "checking"
 
 
-@pytest.mark.parametrize("kind", ["cooldown", "gap"])
-def test_a_pause_has_its_end(campaign, kind):
-    campaign.state.activity(kind, time.time() + 60)
+@pytest.mark.parametrize("kind, limit", [("cooldown", 50), ("gap", None)])
+def test_a_pause_has_its_start_its_end_and_the_steps_beside_it(campaign, kind, limit):
+    """The page looked as if nothing happened. The pause is now a planned part of the campaign, with what is before and after it."""
+    campaign.finished("b0", 100).finished("b1", 110)
+    campaign.state.begin_step("b2", "a")
+    campaign.state.end_step("b2", 0)
+    since = time.time()
+    campaign.state.activity(kind, since + 60, since=since, next="b3", limit_c=limit)
+    campaign.edit(lambda d: d["steps"].append({**d["steps"][0], "id": "b3", "status": "pending", "started": None, "ended": None}))
     now = situation(campaign)
-    assert (now["key"], now["title"]) == (kind, "Cooling down before the next step") and now["until"] > time.time()
+    assert (now["key"], now["title"]) == (kind, "Planned pause: the Mac is cooling down") and "Nothing is stuck" in now["detail"]
+    assert now["until"] == since + 60
+    assert {k: v for k, v in now["pause"].items() if k != "next_s"} == {"since": since, "until": since + 60, "late": False, "before": "b2", "next": "b3", "limit_c": limit}
 
 
-def test_a_cooldown_after_its_end_waits_for_the_gpu(campaign):
-    campaign.state.activity("cooldown", time.time() - 1)
-    now = situation(campaign)
-    assert now["until"] is None and "waiting for the GPU" in now["detail"]
+def test_the_time_that_the_step_after_a_pause_takes(campaign):
+    campaign.finished("b0", 100).finished("b1", 110)
+    campaign.edit(lambda d: d["steps"].append({**d["steps"][0], "id": "b3", "status": "pending", "started": None, "ended": None}))
+    campaign.state.activity("gap", time.time() + 60, next="b3")
+    assert situation(campaign)["pause"]["next_s"] == 105
+
+
+def test_a_pause_of_older_tools_finds_the_next_step(campaign):
+    campaign.finished("b0", 100)
+    campaign.edit(lambda d: d["steps"].append({**d["steps"][0], "id": "b1", "status": "pending", "started": None, "ended": None}))
+    campaign.state.activity("cooldown", time.time() + 60)
+    pause = situation(campaign)["pause"]
+    assert (pause["next"], pause["before"], pause["limit_c"]) == ("b1", None, None)  # b0 ended long ago: it is not "just finished"
+
+
+@pytest.mark.parametrize("chip, title", [(62.0, "The Mac is still too warm for the next test"), (44.0, "The next test waits for free memory"),
+                                         (None, "The next test waits for a cool and free Mac")])
+def test_a_cooldown_after_its_end_says_what_it_waits_for(campaign, chip, title):
+    campaign.state.activity("cooldown", time.time() - 1, limit_c=50)
+    now = situation(campaign, chip=chip)
+    assert now["title"] == title and "Nothing is stuck" in now["detail"] and now["until"] is None and now["pause"]["late"]
+
+
+def test_only_a_pause_has_the_data_of_a_pause(campaign):
+    assert "pause" not in situation(campaign)
 
 
 @pytest.mark.parametrize("stage, key, title", [
@@ -182,7 +213,7 @@ def test_the_snapshot_of_the_real_step(campaign):
     campaign.state.part("b1", "s1", plan=["cold"], done=3)
     campaign.state.part("b1", "s2", plan=["cold"], done=4)
     data = reader.View().snapshot()
-    assert set(data) == {"now", "campaigns", "next", "finished", "campaign", "situation", "step"}
+    assert set(data) == {"now", "campaigns", "next", "finished", "campaign", "situation", "mac", "step"}
     assert data["campaigns"] == [{"id": "alpha", "title": "Splash 1.7.7 against 1.6.1", "name": None, "question": None, "about": None, "live": True,
                                   "running": True, "closed": False, "updated": campaign.document()["updated"]}]
     assert data["campaign"]["current"] == "b1" and data["campaign"]["phases"][1] == {"id": "b", "title": "b"}
@@ -630,6 +661,79 @@ def test_the_reading_stops_when_the_browser_left(campaign):
     assert len(looks) == 5 and not reader.kept().exists()
 
 
+# The sensors of the Mac, from the queue
+
+def sensors(campaign, *rows, name="logs/queue-sensors.jsonl"):
+    campaign.edit(lambda d: d["runner"].update(sensors=name))
+    with (campaign.dir / name).open("a") as f:
+        f.writelines(json.dumps(row) + "\n" for row in rows)
+
+
+def sensor(t, chip=55.25, gpu=0.5, cpu=0.071, wired=4.5):
+    return {"t": t, "gpu_temp_c": 3.9, "gpu_power_w": 12, "gpu_use": gpu, "chip_temp_c": chip, "cpu_use": cpu, "wired_gb": wired}
+
+
+def test_the_page_gets_the_last_ten_minutes_of_the_sensors(campaign):
+    now = time.time()
+    assert reader.View().snapshot()["mac"] is None  # an older queue, or one with no sensors
+    sensors(campaign, sensor(now - 900), sensor(now - 300), sensor(now - 5, chip=None))
+    assert reader.View().snapshot()["mac"] == [[now - 300, 55.2, 50, 7, 4.5], [now - 5, None, 50, 7, 4.5]]
+
+
+def test_a_new_row_of_the_sensors_is_an_update(campaign):
+    now = time.time()
+    sensors(campaign, sensor(now - 5))
+    view = reader.View()
+    sensors(campaign, sensor(now))
+    kind, change = view.poll()
+    assert kind == "update" and change["mac_add"] == [[now, 55.2, 50, 7, 4.5]] and "mac" not in change
+    assert view.poll() is None and len(view.snapshot()["mac"]) == 2
+
+
+def test_the_sensors_of_another_queue_replace_the_old_ones(campaign):
+    now = time.time()
+    sensors(campaign, sensor(now - 9), sensor(now - 5))
+    view = reader.View()
+    (campaign.dir / "logs/queue-sensors.jsonl").write_text(json.dumps(sensor(now, chip=41.0)) + "\n")
+    assert view.poll()[1]["mac"] == [[now, 41, 50, 7, 4.5]]
+
+
+def test_a_long_file_of_sensors_is_not_read_from_its_start(campaign):
+    now = time.time()
+    sensors(campaign, *(sensor(now - 5 * i) for i in range(9000, 0, -1)))
+    rows = reader.View().snapshot()["mac"]
+    assert len(rows) == 121 and rows[-1][0] == now - 5
+
+
+def test_the_sensors_of_a_queue_that_ended_are_not_the_ones_of_now(campaign):
+    sensors(campaign, sensor(time.time()))
+    campaign.state.end_runner("done")
+    assert reader.View().snapshot()["mac"] is None
+
+
+def test_the_sensors_outside_the_campaign_are_not_read(campaign, tmp_path):
+    (tmp_path / "outside.jsonl").write_text(json.dumps(sensor(time.time())) + "\n")
+    campaign.edit(lambda d: d["runner"].update(sensors="../outside.jsonl"))
+    assert reader.View().snapshot()["mac"] is None
+
+
+# The parts of a step: an engine with no live progress has nothing else to show
+
+def test_the_parts_of_a_step(campaign):
+    campaign.step()
+    assert reader.View().snapshot()["step"]["plan"] is None
+    campaign.state.part("b1", "s1", plan=["cold", "identical", "append"], done=1, current="identical")
+    assert reader.View().snapshot()["step"]["plan"] == {"names": ["cold", "identical", "append"], "done": 1}
+
+
+@pytest.mark.parametrize("parts", [{"s1": 8}, {"s1": 2, "s2": 2}])
+def test_many_parts_or_two_sessions_have_no_plan(campaign, parts):
+    campaign.step()
+    for key, n in parts.items():
+        campaign.state.part("b1", key, plan=[f"turn {i}" for i in range(n)], done=0)
+    assert reader.View().snapshot()["step"]["plan"] is None
+
+
 # What leaves the rig
 
 def test_the_page_gets_no_path_and_no_text(campaign, tmp_path):
@@ -651,12 +755,14 @@ def test_a_file_outside_the_campaign_is_not_read(campaign, tmp_path):
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 def test_the_page_applies_the_updates_as_the_reference_does(campaign, tmp_path):
     campaign.step(files=TEXTS)
+    sensors(campaign)
     view = reader.View()
     data = json.loads(json.dumps(view.snapshot()))
     events = [["snapshot", data]]
     for i in range(0, len(SAMPLES), 20):
         campaign.add("engine_status", *SAMPLES[i:i + 20])
         campaign.add("records", RECORDS[i // 30])
+        sensors(campaign, sensor(time.time() - 640 + 3 * i))
         write(campaign, i // 60, *([("start", None)] if i % 60 == 0 else []), ("think", f"thinking {i}"), ("read", [i, i, 0]), ("answer", "é"))
         kind, change = json.loads(json.dumps(view.poll()))
         events.append([kind, change])
@@ -664,7 +770,7 @@ def test_the_page_applies_the_updates_as_the_reference_does(campaign, tmp_path):
     page = (TOOLS / "scripts/rig-live/index.html").read_text()
     store = re.search(r"^const store = \{.*?^\};$", page, re.S | re.M).group()
     (tmp_path / "events.json").write_text(json.dumps(events))
-    (tmp_path / "run.js").write_text(store + """
+    (tmp_path / "run.js").write_text(f"const MAC_KEEP_S = {reader.MAC_KEEP_S};\n" + store + """
 for (const [kind, data] of JSON.parse(require('fs').readFileSync(process.argv[2]))) kind === 'snapshot' ? store.put(data) : store.apply(data);
 console.log(JSON.stringify(store.data));""")
     done = subprocess.run(["node", str(tmp_path / "run.js"), str(tmp_path / "events.json")], capture_output=True, text=True, check=True)
