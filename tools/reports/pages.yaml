@@ -88,9 +88,9 @@ pages:
      summary: "It ties with Flash-Next Swift 1.5 in right answers and has the slowest agent turn: 7.4 s at 128K, against 5.8 s, and 3.9 s for Qwen4."}
   nemochonk-omlx-2026-12.html:
     {frame: full, category: compare, composition: 4, date: 2026-12-29,
-     headline: "NemoChonk-Nano on an M4 Max: as accurate as my daily model, but slower at every step",
-     title: "NemoChonk-Nano: as accurate as my daily model, but slower",
-     summary: "It ties with Flash-Next Swift 1.5 on 264 questions, 254 right against 255, and needs less memory. But each agent step takes 7.4 s at 128K, against 5.8 s."}
+     headline: "NemoChonk-Nano keeps up with Flash-Next Swift 1.5 in my first tests, with less memory",
+     title: "NemoChonk-Nano next to Flash-Next Swift 1.5 on an M4 Max",
+     summary: "They tie on 264 science and coding questions, 254 right against 255. NemoChonk-Nano needs less memory, and Swift 1.5 is still faster for code and in long conversations."}
   qwen38-flashnext-base-vs-swift.html:
     {frame: bar, category: compare, composition: 2, seed: base-vs-swift, date: 2026-11-02,
      title: "Flash-Next base against Swift 1.5 on two servers",

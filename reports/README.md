@@ -119,8 +119,9 @@ The title font, Schibsted Grotesk, is in `assets/fonts/` with its licence (SIL O
 
 ## Full stack and thinking effort
 
-Every report that compares models has a line with the thinking effort below its header, and ends with the section "Full
-stack of every model on this page". `tools/reports/stack.py` writes both from `tools/reports/stacks.yaml`. Edit the YAML
+Every report that compares models names the thinking effort of each side, and ends with the section "Full
+stack of every model on this page". The effort is in a line below the header, or in the labels of the charts and tables: a
+page that has it in the labels sets `effort_line: false`, has no `effort`, and gets no line. `tools/reports/stack.py` writes both from `tools/reports/stacks.yaml`. Edit the YAML
 file, not the HTML between the `stack:start` and `effort:start` comments: `catalog.models` has the parameters of each
 model, and `catalog.weights` has the packs. Run the tool again after a renderer rebuilds a page:
 

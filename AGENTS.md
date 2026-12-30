@@ -482,8 +482,9 @@ as "within noise", "likely real" or "not enough data".
 A reader cannot judge a comparison without the exact stack of each side. This rule covers every report: the pages of
 `reports/`, a claude.ai artifact, and a `results/summary.md` that compares models.
 
-- **State the thinking effort of each model where the comparison is**, not only in the method: in the line below the
-  header, and in the table header or chart legend when the efforts differ. If two sides ran at different efforts, say so.
+- **State the thinking effort of each model where the comparison is**, not only in the method: in the chart label, the table
+  header or the legend. A page that does not name it there has the line below the header. A story page names it in the labels
+  and has no line (`effort_line: false` in `stacks.yaml`). If two sides ran at different efforts, say so.
   If one model ran two tests at different efforts, name the effort of each number.
 - **State the quantization of each number when a model ran in more than one pack**, for example "Qwen4 Q8" and
   "Qwen4 Q4", in the table header, the cell or the chart label. For the main number, use the pack of the official slot
@@ -507,7 +508,7 @@ A reader cannot judge a comparison without the exact stack of each side. This ru
   Below the table: the sampling, the versions of the agents and test tools, and the machine.
 - Write "not recorded" for a value that no record states. Never infer a version from the date.
 - For the pages of `reports/`, put the data in `tools/reports/stacks.yaml` and run `uv run tools/reports/stack.py`. It
-  writes the section and the effort line, also after a renderer rebuilt the page. Then run `uv run tools/reports/page.py`,
+  writes the section and, without `effort_line: false`, the effort line, also after a renderer rebuilt the page. Then run `uv run tools/reports/page.py`,
   which writes the frame. The order of the two does not matter. The CI check
   `.github/workflows/tests.yml` fails when a page is stale or has no entry.
 - A new model needs an entry in `catalog.models` with the numbers of its model card. A new pack needs an entry in
