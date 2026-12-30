@@ -89,8 +89,8 @@ exec python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$ARM-$CTX-b$
 
 ### A quality test that can be interrupted
 
-`rig pause --now` lends the rig to a person at once, and the line of the queue runs again later. Give `bench2.py` a folder with a
-fixed name and `--resume`, and it asks only the questions that have no answer yet:
+`rig pause` lends the rig to a person after the answer in progress, and `rig pause --now` at once. The line of the queue runs again
+later. Give `bench2.py` a folder with a fixed name and `--resume`, and it asks only the questions that have no answer yet:
 
 ```bash
 RUN='D="$LOGS/$NAME-answers"; mkdir -p "$D"; LMSTUDIO_URL="$BASE_URL" "$BENCH_PYTHON" "$RUNNER" gpqa --examples 50 \
@@ -109,6 +109,11 @@ RUN='python3 "$TOOLS/tool_eval.py" --base-url "$BASE_URL" --model "$MODEL_ID" --
 
 Install the benchmark once, with the two commands in the text at the start of the file. An interrupted run goes on in its folder.
 `tool_eval_compare.py` then gives the verdict. Exit code 3 means that the candidate needs round 2, with `--seed 43`.
+
+**How the queue knows that a test can go on:** each part of the step in the run index has `resumes: true`. `bench2.py --resume` and `tool_eval.py`
+write it. Another program that keeps its answers says it with `state.announce(..., resumes=True)`, or with `state.py part --resumes`, in each call, and
+raises `done` after each answer that it saved. Without it, `rig pause` waits for the end of the line. Do not say it in a speed test: an interruption
+loses its measurement.
 
 ### The live text of the answers
 
@@ -147,7 +152,8 @@ because `bench2.py` always writes [`grade_detail`](../local-llm-bench-m4-32gb/RE
 - **They respect the hold.** The queue stops before its next line when another campaign holds the rig (`rig hold`). The name of
   the hold must be the name of the folder of the campaign. A rig that nobody holds is accepted, so run `rig hold` yourself.
 - **The queue can wait for a person.** During `rig pause` it stays alive and starts nothing. A line that the pause interrupts has no
-  exit code, so it runs again.
+  exit code, so it runs again. The memory samples of its first start move to `logs/<name>-mem.before-<time>.jsonl`, and each record has the
+  memory of the start that made it.
 - **One command, one server.** A server that crashes, a signal or a failed probe also ends the server and records the run.
 - **A new start continues.** The queue skips each line that has an exit code in `logs/done/`. Delete that file to repeat a line.
 - **Results are not mixed.** A second run with the same name moves the older `results/<name>.jsonl` to `logs/`.
@@ -192,6 +198,8 @@ its parts and the paths of its files. It points to the measurements and does not
 two probes write it, so a campaign needs no code for it. `rig status` reads it.
 
 - **`paused` is an activity,** not an end: a person uses the rig, and the queue goes on after `rig resume`.
+- **`pauses` has each pause of the campaign:** `requested`, `started` and `ended` in epoch seconds, `next` (the step after it) and `interrupted` (it ended an
+  earlier try of that step). `ended` is null in a pause of now, and in one whose queue died. Subtract them when you measure how long a campaign took.
 - **Find it in any worktree:** `~/.local/state/rig-campaigns/<campaign>.json` on the rig has the path of the last one that ran.
 - **A script of the campaign** can add its own parts and files. Outside a campaign these commands do nothing:
 
@@ -218,7 +226,7 @@ from them. The tools therefore keep a copy on the rig, in `~/.local/share/rig-re
 - **The sensors:** the queue has one file for all its steps, so the copy has the rows of each step in `logs/sensors/<step>.jsonl`. The live page shows them in
   the recording. A new queue does not change the ones that were kept.
 - **Which one the page reads:** the worktree while it exists, and then the copy. With neither, it does not show the campaign.
-- **A copy only grows.** It keeps the steps that another worktree of the campaign ran. A step that ran again replaces its earlier copy.
+- **A copy only grows.** It keeps the steps and the pauses that another worktree of the campaign had. A step that ran again replaces its earlier copy.
 - **Disk:** on APFS the copy shares its blocks with the worktree, so it takes almost no space until the worktree is gone.
 - **It never stops a measurement.** A failure prints one line. It is not a backup: it is on the same disk, and git does not have it.
 

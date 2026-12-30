@@ -105,7 +105,7 @@ uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
 - **The queue records the sensors of the Mac** (`macmon`, every 5 s) also during the tests, for the live page. Their cost in a test of speed is not
   measured: `run_queue.py --no-sensors` turns them off ([limits](tools/bench/README.md#a-pause-between-two-tests)).
 - **Give a quality test `bench2.py --resume` and a folder with a fixed name.** A person can then take the rig with
-  `rig pause --now`, and the test loses one question ([example](tools/bench/README.md#a-quality-test-that-can-be-interrupted)).
+  `rig pause` after the answer in progress, and the test loses nothing ([example](tools/bench/README.md#a-quality-test-that-can-be-interrupted)).
 - **A quality test can show its text live, with `with_server.py --live-text`.** The live page then has the question, the thinking and the
   answer while the model writes them, and then the check of the answer with the reason of a wrong one. Do not use it when the
   campaign measures speed ([use and limits](tools/bench/README.md#the-live-text-of-the-answers)).
@@ -282,8 +282,9 @@ and a change of model.
   request to its model. This holds for a quality run too, because its records have times. To read a file is fine.
 - **Do not stop a model or a process that you did not start.** Ask the user. The model that runs can be the daily driver or a
   part of a measurement.
-- **When the user wants the rig during a campaign, run `rig pause`.** The queue waits after its current line, keeps the hold and
-  unlocks the panel. Tell the user how long the line can take. `--now` interrupts the line, which runs again later: ask first.
+- **When the user wants the rig during a campaign, run `rig pause`.** The queue waits after the answer in progress, keeps the hold and
+  unlocks the panel. A test that cannot go on, such as a speed test, ends first, and the command says so: tell the user how long that can take.
+  `--line` always waits for the end of the line. `--now` interrupts it, and it runs again later: ask first.
   Run `rig resume` only when the user says that they finished ([how it works](docs/rig-operations.md#use-the-rig-during-a-campaign)).
   Do not pause a campaign for your own work: ask its session or the user.
 - **A paused queue of your campaign is not a failure.** `rig status` shows the pause. Leave the queue, the hold and the model of the

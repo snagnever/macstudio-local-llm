@@ -33,7 +33,7 @@ for all.
 | `rig hold <campaign>` | reserve the rig for a campaign: stop the model of the panel and lock the panel |
 | `rig release <campaign>` | end the reservation, unlock the panel and save [the recordings](#the-recordings-of-the-campaigns). It loads no model |
 | `rig save [<campaign>]` | save the recordings of a campaign, or of all of them. It changes no model and no hold |
-| `rig pause [--now]` | lend the rig of the running campaign to a person ([below](#use-the-rig-during-a-campaign)) |
+| `rig pause [--line \| --now]` | lend the rig of the running campaign to a person ([below](#use-the-rig-during-a-campaign)) |
 | `rig resume` | give the rig back to that campaign |
 
 - `load`, `unload`, `hold` and `resume` ask before they stop a running model. `--yes` answers that question.
@@ -52,13 +52,24 @@ for all.
 
 ## Use the rig during a campaign
 
-1. `rig pause` asks the queue to wait after its current line, and it returns when the queue waits. This can take as long as the
-   line, for example more than an hour for a quality test. `rig pause --now` interrupts the line in some seconds.
+1. `rig pause` asks the queue to wait after the answer in progress, and it returns when the queue waits. The table has the other ways.
 2. Load a model with `rig load <slot>` or in the model panel, and use it. No other campaign can start in this time.
 3. `rig resume` stops your model, locks the panel, and the queue goes on. The chip cools down first, as before a phase.
 
-- **An interrupted line runs again from its start.** A quality test with `bench2.py --resume` or `tool_eval.py` keeps its answers and loses only the
-  question in progress ([how to write the arm](../tools/bench/README.md#a-quality-test-that-can-be-interrupted)).
+| Command | The queue waits after | The test loses | Time |
+|---|---|---|---|
+| `rig pause` | the answer in progress. A test that cannot go on ends first | nothing | some minutes for a quality test: 5 to 8 on average, at most 27 in the campaign of 2026-12-30. For a test that cannot go on, as long as the line |
+| `rig pause --line` | the line | nothing | as long as the line, often hours for a quality test |
+| `rig pause --now` | nothing | the answer in progress, or all of a test that cannot go on | up to 2 minutes, for the stop of the server |
+
+`rig pause` prints what it waits for, and `rig status` and the live page show it too. To change a request that waits, run the command again with
+`--line` or `--now`.
+
+- **A test that can go on** is `bench2.py --resume` or `tool_eval.py`: its line runs again and asks only what has no answer
+  ([how to write the arm](../tools/bench/README.md#a-quality-test-that-can-be-interrupted)). A speed test cannot go on, so it ends before the pause.
+- **Each pause has a record** in the run index of the campaign and in its recordings: when the person asked, the start and the end. The live
+  page lists them in "Pauses for a Person".
+- **A queue that started with older tools** (before 2026-12-31) waits for the end of its line. `rig pause` says so.
 - **To cancel,** run `rig resume` before the queue waits. Ctrl-C ends only the command, not the request.
 - **After a restart of the Mac** the queue does not run any more. `rig resume` then shows the command that starts it again.
 - **The embedding service** can be off during a campaign. If you start it, stop it before `rig resume`.

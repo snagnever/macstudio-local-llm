@@ -224,6 +224,8 @@ def test_the_command(campaign):
                              "s2": {"plan": [], "done": 0, "current": None}}
     assert step["files"] == {"requests": "results/x.jsonl"}
     assert run("file", "--key", "x", "/etc/hosts") == 64  # outside the campaign
+    assert run("part", "--key", "s3", "--done", "4", "--resumes") == 0
+    assert read(campaign)["steps"][0]["parts"]["s3"]["resumes"] is True
     assert run("part") == 64
     assert run("part", "--key", "s1", env=plain) == 0  # no campaign: nothing to do
 

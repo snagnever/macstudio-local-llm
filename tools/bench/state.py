@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Write and read the run index of a campaign, logs/state.json. Python 3.9 (the rig's) and no dependency.
 
-usage: state.py part --key KEY [--plan A,B,C] [--current A] [--done N]
+usage: state.py part --key KEY [--plan A,B,C] [--current A] [--done N] [--resumes]
        state.py file --key KEY PATH
 
-part   say which part of the step runs, for example a scenario or a session. An empty --current ends the current part
+part   say which part of the step runs, for example a scenario or a session. An empty --current ends the current part.
+       --resumes: a new start keeps the --done parts, so rig pause can interrupt the step after one more. Give it in each call
 file   add a file of the campaign to the step
 
 The index says what runs now and where each file is. It holds no measurement. run_queue.py writes the queue, the phases and the
@@ -431,6 +432,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--plan", type=lambda text: [name for name in text.split(",") if name], default=KEEP)
     p.add_argument("--current", type=lambda text: text or None, default=KEEP)
     p.add_argument("--done", type=int, default=KEEP)
+    p.add_argument("--resumes", action="store_true")
     p = commands.add_parser("file")
     p.add_argument("--key", required=True)
     p.add_argument("path", type=Path)
@@ -442,7 +444,7 @@ def main(argv: list[str]) -> int:
     if not here:
         return 0
     if args.command == "part":
-        announce(args.key, args.plan, args.current, args.done)
+        announce(args.key, args.plan, args.current, args.done, resumes=args.resumes)
         return 0
     path = inside(here[0].campaign, args.path)
     if path is None:
