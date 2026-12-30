@@ -930,6 +930,8 @@ const SCENARIOS = {
     one.gap = await look(([a]) => { a.points[1][4] = null; });
     one.no_right = await look(([, b]) => { Object.assign(b, {right: 0, split: {api: [0, 1.4]}, points: b.points.map(p => [p[0], p[1], false, null, p[4]])}); });
     one.no_price = await look(([, b]) => { Object.assign(b, none, {points: b.points.map(p => [...p.slice(0, 4), null])}); });
+    one.failed = await look(([a, b]) => { a.of += 1; b.of += 1; });  // a request that failed is graded and has no cost
+    one.failed_one = await look(([, b]) => { b.of += 1; });
     one.old = await look(models => { for (const m of models) { for (const key of ['api', 'price', 'split', 'total_api']) delete m[key]; m.points = m.points.map(p => p.slice(0, 3)); } });
     return shown(one);
   },

@@ -12,22 +12,24 @@ const cost = (() => {
   const source = ({provider, as_of, name, mark}) => [mark === 'similar' ? `${name}, a similar model` : mark ? 'Price of the base model' : '', provider, as_of].filter(Boolean).join(', ');
   const reference = (...prices) => prices.some(p => p.mark === 'similar' || p.at_most);
   const REFERENCE = 'Reference price only';
-  /* The costs that the charts can show. `of`: 100 right answers of a model. `parts`: [in right answers, in wrong answers], added up.
+  /* A measure for each right answer. The table and the charts use this one rule: the right answers must be of the same questions as the
+     measure. A request that failed has a grade and no measure. */
+  const each = (m, t, key) => m.right && m[key] != null && m.of === t.common ? m[key] * t.common / m.right : null;
+  /* The costs that the charts can show. `parts`: US$ [in right answers, in wrong answers], added up.
      `at`: a point of reader.points(). A price "at most" has another error in each question, so it is only in the table. */
-  const each = m => m.right && m.api != null ? 100 / m.right : null;
   const kinds = t => [
     {key: 'api', name: 'API price', title: 'The same tokens from a provider', parts: m => m.split?.api, at: point => point[4], show: (usd, m) => m ? marked(usd, m.price) : dollars(usd),
       about: (models, names) => [`${[...new Set(models.map(m => `${m.price.provider}, ${m.price.as_of}`))].join('; ')}.`, ...notes(models, names)].join(' ')},
   ].filter(() => t.models.some(m => m.price) && !t.models.some(m => m.price?.at_most));
   const notes = (models, names) => models.map((m, i) => m.price?.mark === 'similar' ? `≈ The price of ${names[i].short} is the one of a similar model, ${m.price.name}.` : m.price?.mark ? `≈ The price of ${names[i].short} is the one of its base model.` : '').filter(Boolean);
   /* The measure of the fourth tile of the summary. */
-  const kindOf = t => t.models.filter(m => each(m) != null).length > 1 ? 'api_right' : null;
+  const kindOf = t => t.models.filter(m => each(m, t, 'api') != null).length > 1 ? 'api_right' : null;
   const dot = m => el('i', {class: 'dot', style: m.color, 'aria-hidden': 'true'});
 
   /* Where the money goes: a bar for each model, with the part of the right answers and the part of the wrong ones. */
   function split(t, names, pen) {
     const halves = kinds(t).map(kind => {
-      const rows = t.models.map((m, i) => ({m, name: names[i], parts: each(m) != null && kind.parts(m)?.map(v => v * each(m))})).filter(row => row.parts), all = row => row.parts[0] + row.parts[1], most = Math.max(...rows.map(all));
+      const rows = t.models.map((m, i) => ({m, name: names[i], parts: each(m, t, kind.key) != null && kind.parts(m)?.map(v => 100 * v / m.right)})).filter(row => row.parts), all = row => row.parts[0] + row.parts[1], most = Math.max(...rows.map(all));
       return rows.length ? el('div', {class: 'half-of'}, el('h5', {}, kind.title), el('p', {}, kind.about(rows.map(row => row.m), rows.map(row => row.name))), ...rows.map(row => bill(row, all(row), most, kind, pen))) : null;
     }).filter(Boolean);
     return halves.length ? pen.figure('What 100 right answers cost', 'The wrong answers have a cost too.', true, el('div', {class: 'costs'}, ...halves),
@@ -82,5 +84,5 @@ const cost = (() => {
       el('div', {class: 'reads-at'}, el('div', {}, el('small', {}, 'With a budget of'), sum), ...sides.map(({name}, i) => el('div', {}, el('small', {}, dot(name), `right with ${name.short}`), got[i]))), chart, slide),
       ...notes(sides.map(side => side.m), sides.map(side => side.name)).map(words => el('p', {class: 'mark-of'}, words)));
   }
-  return {dollars, marked, source, reference, REFERENCE, kindOf, split, budget};
+  return {dollars, marked, source, reference, REFERENCE, each, kindOf, split, budget};
 })();

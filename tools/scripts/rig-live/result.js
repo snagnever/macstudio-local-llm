@@ -14,7 +14,7 @@ const outcome = (() => {
   const and = words => words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
 
   /* The numbers of a model in a test. `up`: more is better. `none`: the words when the model does not have it. */
-  const each = (m, t, key) => m.right && m[key] != null && m.of === t.common ? m[key] * t.common / m.right : null;
+  const {each} = cost;
   const hundred = (m, t, key) => { const one = each(m, t, key); return one == null ? null : 100 * one; };
   const WRONG_TOO = 'also counts the wrong answers';
   const MEASURES = {

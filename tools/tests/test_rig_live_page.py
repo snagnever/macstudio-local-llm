@@ -312,6 +312,13 @@ def test_what_100_right_answers_cost(page):
     assert found["widths"] == [[47, 18], [66, 34]]  # one scale for the models
 
 
+def test_the_chart_of_the_cost_follows_the_table(page):
+    found = page("the_cost_in_the_final_result")
+    none, one = found["failed"], found["failed_one"]
+    assert none["bills"] == 0 and "What 100 right answers cost" not in none["figures"] and none["row"] is None
+    assert one["bills"] == 1 and one["row"][1].startswith("≈ $1.46") and "$2.25" not in one["text"]
+
+
 def test_right_answers_for_a_budget(page):
     found = page("the_cost_in_the_final_result")
     budget = found["budget"]
