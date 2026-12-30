@@ -86,28 +86,16 @@ def add_queue(queue: Queue, file: str, logs: Path, sensors: bool = False) -> Cal
 
 
 def pause_wanted(logs: Path) -> Optional[str]:
-    """What logs/PAUSE asks for: "now", "part" (after the answer in progress), "line" (after the current line), or None when there
-    is no such file."""
-    try:
-        word = (logs / "PAUSE").read_text().strip()
-        return word if word in ("now", "part") else "line"
-    except FileNotFoundError:
-        return None
-
-
-def asked_at(logs: Path) -> Optional[float]:
-    """When the person asked for the pause. `rig pause --now` can change the word later, and the birth time of the file stays."""
-    try:
-        info = (logs / "PAUSE").stat()
-        return getattr(info, "st_birthtime", info.st_mtime)  # Linux has no birth time
-    except OSError:
-        return None
+    """The word of the request for a pause (state.pause_request), or None."""
+    request = state.pause_request(logs)
+    return request[0] if request else None
 
 
 def wait_for_resume(logs: Path, index: State, name: str, interrupted: bool) -> None:
     """Wait before the step `name`. `interrupted`: the pause ended an earlier try of it."""
     log("paused: a person uses the rig. rig resume continues this queue")
-    index.begin_pause(asked_at(logs), name, interrupted)
+    request = state.pause_request(logs)  # None: the person cancelled it at this moment
+    index.begin_pause(request[1] if request else None, name, interrupted)
     try:
         while pause_wanted(logs) and not (logs / "STOP").exists():
             time.sleep(POLL_S)

@@ -442,11 +442,10 @@ WAITS = {"soon": "the queue, which has no line now",
 
 def waits_for(campaign: str) -> str:
     """What the queue of the campaign does before it pauses, for the person who waits."""
-    document = queues().get(campaign)
-    try:
-        word = pause_file(campaign).read_text().strip()
-    except FileNotFoundError:       # rig resume in another terminal
+    document, request = queues().get(campaign), state.pause_request(pause_file(campaign).parent)
+    if not request:                 # rig resume in another terminal
         return "nothing: the request is gone"
+    word = request[0]
     if not document:                # its index is lost, and its process runs
         return "the end of its queue"
     if word == "now":

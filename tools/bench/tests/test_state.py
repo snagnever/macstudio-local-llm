@@ -275,3 +275,13 @@ def test_the_end_of_a_pause_without_a_start_changes_nothing(tmp_path, monkeypatc
     index.start_runner("queue", "q.txt")
     index.end_pause()
     assert "pauses" not in json.loads(index.path.read_text())
+
+
+def test_the_request_for_a_pause(tmp_path):
+    """rig.py, the queue and the live page read it here. A word that a tool does not know is the one that loses nothing."""
+    assert state.pause_request(tmp_path) is None
+    before = time.time()
+    for text, word in (("part\n", "part"), ("now", "now"), ("line\n", "line"), ("", "line"), ("later\n", "line")):
+        (tmp_path / "PAUSE").write_text(text)
+        found, since = state.pause_request(tmp_path)
+        assert found == word and before - 2 < since < time.time() + 2

@@ -378,6 +378,17 @@ def goes_on(step: dict) -> bool:
     return bool(parts) and all(isinstance(p, dict) and p.get("resumes") is True for p in parts)
 
 
+def pause_request(logs: Path) -> Optional[tuple[str, float]]:
+    """(word, time) of the request in logs/PAUSE, or None: "part" after the answer in progress, "now" at once, "line" after the
+    current line, also for every other word. `rig pause --now` can change the word later, and the birth time of the file stays."""
+    file = logs / "PAUSE"
+    try:
+        word, info = file.read_text().strip(), file.stat()
+    except FileNotFoundError:
+        return None
+    return word if word in ("now", "part") else "line", getattr(info, "st_birthtime", info.st_mtime)  # Linux has no birth time
+
+
 def pause_point(document: dict, word: str) -> str:
     """Where a pause that a person asked for starts, for this word of logs/PAUSE. "soon": the queue does not wait for a test. "answer":
     after the answer in progress. "step": after the step. "older": after the step too, because the queue does not know the word "part".

@@ -176,6 +176,66 @@ def test_a_rig_lent_to_a_person(campaign):
     now = situation(campaign)
     assert (now["key"], now["title"]) == ("paused", "Paused: a person uses the rig")
     assert "rig resume" in now["detail"] and abs(now["since"] - time.time()) < 5
+    assert reader.View().snapshot()["campaign"]["pauses"] == []    # a queue with older tools
+
+
+@pytest.mark.parametrize("interrupted, resumes, after", [(True, True, "goes_on"), (True, False, "again"), (False, True, "starts")])
+def test_what_comes_after_the_person(campaign, interrupted, resumes, after):
+    campaign.step()
+    campaign.state.part("b1", "answers", done=12, total=100, resumes=resumes)
+    campaign.state.end_step("b1", None)
+    campaign.state.begin_pause(time.time() - 60, "b1", interrupted)
+    (now,) = reader.View().snapshot()["campaign"]["pauses"]
+    assert situation(campaign)["key"] == "paused" and (now["next"], now["ended"], now["after"]) == ("b1", None, after)
+    campaign.state.activity("check")    # its queue died and started again: this pause is not the one of now
+    assert reader.View().snapshot()["campaign"]["pauses"][0]["after"] is None
+
+
+def test_a_request_that_waits_is_on_the_page(campaign):
+    campaign.step().real()
+    campaign.state.part("b1", "answers", done=12, total=100, resumes=True)
+    view, file = reader.View(), campaign.dir / "logs/PAUSE"
+    assert view.snapshot()["situation"]["asked"] is None
+    file.write_text("part\n")
+    kind, change = view.poll()
+    asked = change["situation"]["asked"]
+    assert kind == "update" and asked["waits"] == "answer" and abs(asked["since"] - time.time()) < 5
+    file.write_text("line\n")
+    assert view.poll()[1]["situation"]["asked"]["waits"] == "step"
+    file.unlink()       # rig resume before the pause started
+    assert view.poll()[1]["situation"]["asked"] is None
+
+
+def test_the_request_is_not_news_when_the_queue_cannot_pause_or_did_it(campaign):
+    (campaign.dir / "logs/PAUSE").write_text("part\n")
+    campaign.step()
+    campaign.edit(lambda d: d["runner"].pop("can_pause"))
+    assert reader.View().snapshot()["situation"]["asked"] is None
+    campaign.edit(lambda d: d["runner"].update(can_pause=True))
+    campaign.state.begin_pause(None, "b1", False)
+    assert reader.View().snapshot()["situation"]["asked"] is None
+    campaign.state.end_runner("stopped", "signal")
+    assert reader.View().snapshot()["situation"]["asked"] is None
+
+
+def test_the_pauses_of_the_campaign(campaign):
+    campaign.step()
+    assert reader.View().snapshot()["campaign"]["pauses"] == []
+    campaign.state.begin_pause(5.0, "b1", True)
+    campaign.state.end_pause()
+    campaign.edit(lambda d: d["pauses"].extend(["broken", {"started": None}]))
+    (one,) = reader.View().snapshot()["campaign"]["pauses"]
+    assert set(one) == {"requested", "started", "ended", "next", "interrupted", "after"} and one["after"] is None and one["requested"] == 5.0 and one["ended"] >= one["started"]
+
+
+def test_a_recording_has_the_pauses_of_its_campaign(campaign, tmp_path):
+    campaign.step().real()
+    campaign.state.end_step("b1", 0)
+    campaign.state.begin_pause(5.0, "b2", False)
+    campaign.state.end_pause()
+    recordings.save(campaign.dir)
+    shutil.rmtree(campaign.dir)
+    assert [p["requested"] for p in reader.replay("alpha", "b1")["campaign"]["pauses"]] == [5.0]
 
 
 def test_an_unknown_reason_has_a_text(campaign):
