@@ -58,6 +58,7 @@ from state import State
 
 REPO = Path(__file__).resolve().parents[2]
 SAMPLE_S = 5.0
+QUEUE_SENSORS = "logs/queue-sensors.jsonl"  # run_queue.py writes it, in the folder of the campaign
 MEMORY_WAIT_S = 120.0
 STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 _hold = {"on": False, "signal": None}  # see hold_signals()
@@ -216,7 +217,7 @@ class Sensors(threading.Thread):
 
     def run(self) -> None:
         try:
-            self.path.write_text("")
+            self.path.touch()  # a new queue keeps the rows of the earlier one: its records need them
             self.process = subprocess.Popen([rig_state.macmon(), "pipe", "--interval", str(int(SAMPLE_S * 1000))],
                                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
                                             text=True, start_new_session=True)
@@ -227,7 +228,8 @@ class Sensors(threading.Thread):
                     now = json.loads(line)
                     row = {"t": round(time.time(), 1), "gpu_temp_c": now["temp"]["gpu_temp_avg"],
                            "gpu_power_w": now["gpu_power"], "gpu_use": now["gpu_usage"][1],
-                           "chip_temp_c": rig_state.chip_temperature(now["temp"]), "cpu_use": now.get("cpu_usage_pct"), **self.more()}
+                           "chip_temp_c": rig_state.chip_temperature(now["temp"]), "cpu_use": now.get("cpu_usage_pct"),
+                           "sys_power_w": now.get("sys_power"), "chip_power_w": now.get("chip_power", now.get("all_power")), **self.more()}
                 except Exception:  # a row that cannot be read is left out
                     continue
                 with self.path.open("a") as f:

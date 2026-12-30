@@ -296,7 +296,7 @@ def test_beside_a_live_queue_it_adds_only_its_step(rig, port, monkeypatch):
 
 def test_sensors(rig, port):
     rig.command("macmon", f"""echo $$ "$@" > "{rig.tmp}/macmon-call"
-echo '{{"temp": {{"gpu_temp_avg": 41.5}}, "gpu_power": 12.25, "gpu_usage": [900, 0.5], "cpu_usage_pct": 0.07}}'; echo 'not json'
+echo '{{"temp": {{"gpu_temp_avg": 41.5}}, "gpu_power": 12.25, "gpu_usage": [900, 0.5], "cpu_usage_pct": 0.07, "sys_power": 61.5, "all_power": 48.25}}'; echo 'not json'
 exec sleep 30""")
     sample = rig.campaign / "logs/a-sensors.jsonl"
     until_sample = f'for i in $(seq 300); do [ ! -s "{sample}" ] || exit 0; sleep 0.1; done; exit 1'
@@ -304,11 +304,22 @@ exec sleep 30""")
     (row,) = rows(sample)
     assert (row["gpu_temp_c"], row["gpu_power_w"], row["gpu_use"]) == (41.5, 12.25, 0.5) and row["t"] > 1e9
     assert (row["chip_temp_c"], row["cpu_use"]) == (41.5, 0.07)
+    assert (row["sys_power_w"], row["chip_power_w"]) == (61.5, 48.25)
     assert rig.index()["steps"][0]["files"]["sensors"] == "logs/a-sensors.jsonl"
     pid, *call = (rig.tmp / "macmon-call").read_text().split()
     assert call == ["pipe", "--interval", "5000"]
     with pytest.raises(ProcessLookupError):
         os.kill(int(pid), 0)
+
+
+@pytest.mark.parametrize("more, want", [('"sys_power": 61.5, "chip_power": 40.0, "all_power": 48.25', (61.5, 40.0)), ('"other": 1', (None, None))])
+def test_the_power_of_the_whole_mac(rig, monkeypatch, more, want):
+    rig.command("macmon", f"""echo '{{"temp": {{"gpu_temp_avg": 41.5}}, "gpu_power": 12.25, "gpu_usage": [900, 0.5], {more}}}'""")
+    monkeypatch.setenv("MACMON_BIN", str(rig.bin / "macmon"))
+    sensors = with_server.Sensors(rig.tmp / "s.jsonl")
+    sensors.run()
+    (row,) = rows(rig.tmp / "s.jsonl")
+    assert (row["sys_power_w"], row["chip_power_w"]) == want and row["gpu_power_w"] == 12.25
 
 
 def test_the_live_text_is_off_until_the_campaign_asks_for_it(rig, port, monkeypatch):
