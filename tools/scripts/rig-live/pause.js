@@ -71,66 +71,99 @@ const rest = (() => {
     if (listed.since) text(listed.since, `${time(now - start(plan.done))} so far.`);
   }
 
-  /* The Mac now. A row is [t, chip in C, GPU %, CPU %, wired GB], and a value can be null. */
-  const percent = v => `${fmt(v)}%`;
-  const READS = [
-    {name: 'Chip temperature', at: 1, low: 30, high: 90, show: v => `${fmt(v)} °C`},
-    {name: 'GPU use', at: 2, low: 0, high: 100, show: v => v < 1 ? 'Idle' : percent(v)},
-    {name: 'CPU use', at: 3, low: 0, high: 100, show: percent},
-    {name: 'Memory in use', at: 4, low: 0, high: 128, show: v => `${fmt(v)} GB`},
+  /* The Mac now. A row is [t, chip in C, GPU %, CPU %, wired GB, GPU in W], and a value can be null. A sensor with no value in all the rows is not
+     on the page. An amount has a column of dots, and a level has one dot for each moment. `on` is the choice of a person who chose nothing. */
+  const SENSORS = [
+    {id: 'temp', name: 'Temperature', full: 'Chip temperature', at: 1, unit: '°C', low: 30, high: 90, on: true},
+    {id: 'power', name: 'GPU power', at: 5, unit: 'W', low: 0, high: 60, on: true},
+    {id: 'use', name: 'GPU use', at: 2, unit: '%', low: 0, high: 100, on: true, amount: true},
+    {id: 'cpu', name: 'CPU use', at: 3, unit: '%', low: 0, high: 100, on: false, amount: true},
   ];
-  const macNodes = {note: null};
+  const MEMORY = {id: 'memory', name: 'Memory', full: 'Memory in use', at: 4, unit: 'GB', low: 0, high: 128, amount: true};  // only in a pause: a test has its own chart of it
+  const PITCH = 5, LEVELS = 13;  // the space of a dot in px, and the dots from the lowest value to the highest
+  const chosen = Object.fromEntries(SENSORS.map(s => [s.id, s.on]));
+  try { for (const [id, on] of Object.entries(JSON.parse(localStorage.getItem('sensors')) ?? {})) if (id in chosen) chosen[id] = !!on; } catch { /* the default */ }
+  const macNodes = {title: null}, pointed = {at: null};  // pointed: the time below the pointer, for all the sensors
+  function choose(id, on) {
+    chosen[id] = on;
+    try { localStorage.setItem('sensors', JSON.stringify(chosen)); } catch { /* this browser keeps nothing: the choice holds until the page closes */ }
+    draw(true);
+  }
   function buildMac() {
-    macNodes.note = el('p');
-    for (const r of READS) {
-      Object.assign(r, {big: make('span', 'big'), note: el('small'), svg: svgNode(`${r.name} in the last 10 minutes`)});
-      r.box = make('div', 'read-of', el('h3', {}, r.name), r.big, r.note, r.svg);
+    for (const s of [...SENSORS, MEMORY]) {
+      Object.assign(s, {big: make('span', 'big'), note: el('small'), svg: svgNode(`${s.full ?? s.name} in the last 10 minutes`)});
+      s.box = make('div', 'read-of', make('div', 'top-of', el('h3', {title: s.full}, s.name), s.big), s.svg, s.note);
+      s.svg.onpointermove = e => { const box = s.svg.getBoundingClientRect(); pointed.at = s.stop - WINDOW_S * (1 - (e.clientX - box.left) / box.width); draw(true); };
+      s.svg.onpointerleave = () => { pointed.at = null; draw(true); };
     }
-    $('mac').replaceChildren(make('header', '', el('h2', {}, 'The Mac now'), macNodes.note), make('div', 'four-of', ...READS.map(r => r.box)));
+    for (const s of SENSORS) {
+      s.box_of = el('input', {type: 'checkbox'}); s.state = el('span');
+      s.box_of.onchange = () => choose(s.id, s.box_of.checked);
+      s.line = el('label', {}, s.box_of, el('span', {}, s.full ?? s.name), s.state);
+    }
+    const reset = el('button', {type: 'button'}, 'Restore default'), open = el('button', {class: 'sliders', type: 'button', popovertarget: 'sensors', 'aria-label': 'Sensors', title: 'Sensors'}, icon('set'));
+    reset.onclick = () => { for (const s of SENSORS) chosen[s.id] = s.on; choose('temp', true); };
+    const menu = el('div', {id: 'sensors', popover: '', 'aria-label': 'Sensors on the page'}, el('h3', {}, 'Sensors on the page'), ...SENSORS.map(s => s.line), el('footer', {}, 'Saved in this browser', reset));
+    open.onclick = () => { const {right, bottom} = open.getBoundingClientRect(); menu.style.top = `${bottom + scrollY + 6}px`; menu.style.right = `${document.documentElement.clientWidth - right}px`; };  // before the browser opens it
+    Object.assign(macNodes, {title: el('h2'), when: el('p'), list: make('div', 'reads-of'), none: el('p', {class: 'none-of'}, 'No sensor is selected.')});
+    $('mac').replaceChildren(el('header', {}, macNodes.title, macNodes.when, open), macNodes.list, macNodes.none, menu);
   }
-  function noteOf(r, value, p) {
-    const {mac, situation} = store.data;
-    if (value == null) return '';
-    if (r.at === 1) { const end = p?.before != null ? mac.findLast(row => row[0] <= p.since && row[1] != null) : null; return end ? `${r.show(end[1])} at the end of the test` : ''; }
-    if (r.at === 4) return p ? value < 15 ? 'No model is loaded' : '' : situation?.key === 'load' ? 'The model is loading' : ['measure', 'no_engine'].includes(situation?.key) ? 'The model is loaded' : '';
-    return p && value < 15 ? 'As it should be in a pause' : '';
+  const dots = list => list.map(([x, y, r]) => `M${(PITCH * (x + .5) - r).toFixed(2)} ${PITCH * (y + .5)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join('');
+  const meshes = new Map();
+  function meshOf(columns) {
+    if (!meshes.has(columns)) meshes.set(columns, dots(Array.from({length: columns * LEVELS}, (_, i) => [Math.floor(i / LEVELS), i % LEVELS, .55])));
+    return meshes.get(columns);
   }
-  /* The times with no test, from the steps of the campaign. */
-  function pausesIn(from, to) {
-    const ran = store.data.campaign.steps.filter(s => s.started != null && (s.ended ?? to) > from && s.started < to).sort((a, b) => a.started - b.started), out = [];
-    let at = from;
-    for (const s of ran) { if (s.started > at) out.push([at, s.started]); at = Math.max(at, s.ended ?? to); }
-    return at < to ? [...out, [at, to]] : out;
+  function drawSensor(s, rows, now, p) {
+    const known = rows.filter(row => row[s.at] != null), last = known.at(-1), old = !!last && now - last[0] >= STALE_S, shown = v => `${fmt(s.unit === '%' ? Math.round(v) : v)}`;
+    const near = pointed.at == null ? last : known.reduce((a, b) => a && Math.abs(a[0] - pointed.at) <= Math.abs(b[0] - pointed.at) ? a : b, null);
+    const here = near && (pointed.at == null || Math.abs(near[0] - pointed.at) < HOLE_S) ? near : null, limit = s.at === 1 && Number.isFinite(p?.limit_c) ? p.limit_c : null;
+    s.box.classList.toggle('old', old);
+    const say = here ? `${shown(here[s.at])} ${s.unit}` : '–';
+    if (s.said !== say) { s.said = say; s.big.replaceChildren(...(here ? [shown(here[s.at]), el('small', {}, s.unit)] : ['–'])); }
+    text(s.note, old && pointed.at == null ? `${span(now - last[0])} ago` : limit != null ? `Next test below ${limit} °C` : '');
+    /* The edges of the columns do not move with the clock, so a dot stays the same until the next column starts. */
+    const columns = Math.max(12, Math.floor(s.svg.clientWidth / PITCH)), size = WINDOW_S / columns, stop = s.stop = Math.ceil(now / size) * size, top = LEVELS - 1;
+    const low = limit == null ? s.low : Math.min(40, limit - 10), high = limit == null ? s.high : Math.max(75, limit + 10);  // in a pause, the chip that cools is what matters
+    const share = v => Math.max(0, Math.min(1, (v - low) / (high - low))), place = t => Math.ceil((t - stop + WINDOW_S) / size) - 1;
+    const sums = Array.from({length: columns}, () => []);
+    for (const row of known) sums[place(row[0])]?.push(row[s.at]);
+    const shares = sums.map(all => all.length ? share(all.reduce((a, b) => a + b, 0) / all.length) : null), sorted = shares.filter(f => f != null).sort((a, b) => a - b), usual = top * (sorted[sorted.length >> 1] ?? 0);
+    const level = f => s.amount ? (f > .03 ? Math.max(1, Math.round(f * LEVELS)) : 0) - 1 : Math.round(Math.abs(f * top - usual) < .75 ? usual : f * top);  // a value between two rows does not jump
+    const marked = here && (pointed.at != null || !old) ? place(here[0]) : -1, lit = [], below = [], dark = [];
+    shares.forEach((f, x) => {
+      const at = f == null ? -1 : level(f);
+      if (at < 0) return;
+      if (s.amount) for (let k = 0; k < at; k++) below.push([x, top - k, 1.8]);
+      (x === marked ? dark : lit).push([x, top - at, 1.8]);
+    });
+    let body = `<path d="${meshOf(columns)}${dots(below)}" fill="var(--station)"/><path d="${dots(lit)}" fill="var(--ink-2)"/><path d="${dots(dark)}" fill="var(--ink)"/>`;
+    if (limit != null) { const y = (PITCH * (LEVELS - .5 - share(limit) * top)).toFixed(1), line = `<path d="M0 ${y}H${PITCH * columns}"`; body += `${line} stroke="var(--plane)" stroke-width="5"/>${line} stroke="var(--ink)" stroke-width="1.3" stroke-dasharray="6 4"/>`; }
+    s.svg.setAttribute('viewBox', `0 0 ${PITCH * columns} ${PITCH * LEVELS}`);
+    s.svg.innerHTML = body;  // only numbers
   }
   function drawMac(p, now) {
-    if (!macNodes.note) buildMac();
-    const {mac} = store.data, last = mac.at(-1), old = now - last[0] >= STALE_S, from = now - WINDOW_S, rows = mac.filter(row => row[0] >= from), pauses = pausesIn(Math.max(from, mac[0][0]), now);
-    text(macNodes.note, 'Last 10 minutes. Gray is a pause.');
-    for (const r of READS) {
-      const value = last[r.at], w = r.svg.clientWidth, h = 96, x0 = 26, base = h - 16, high = Math.max(r.high, 10 * Math.ceil(Math.max(0, ...rows.map(row => row[r.at] ?? 0)) / 10));
-      const X = t => x0 + (t - from) / WINDOW_S * (w - x0 - 5), Y = v => base - (Math.max(r.low, v) - r.low) / (high - r.low) * (base - 6);
-      r.box.classList.toggle('old', old);
-      text(r.big, value == null ? 'Not known' : r.show(value));
-      text(r.note, old ? `${span(now - last[0])} ago` : noteOf(r, value, p));
-      let body = pauses.map(([a, b]) => `<rect x="${X(a).toFixed(1)}" y="6" width="${Math.max(0, X(b) - X(a)).toFixed(1)}" height="${base - 6}" fill="var(--empty)" opacity=".75"/>`).join('');
-      for (const v of [r.low, high]) body += `<line x1="${x0}" x2="${w}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${x0 - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
-      if (r.at === 1 && Number.isFinite(p?.limit_c)) body += `<line x1="${x0}" x2="${w}" y1="${Y(p.limit_c)}" y2="${Y(p.limit_c)}" stroke="var(--ink-2)" stroke-dasharray="3 3"/><text x="${x0 + 4}" y="${Y(p.limit_c) + 13}">starts below ${p.limit_c}</text>`;
-      let path = '', before = null;
-      for (const row of rows) {
-        if (row[r.at] == null) { before = null; continue; }
-        path += `${before != null && row[0] - before < HOLE_S ? 'L' : 'M'}${X(row[0]).toFixed(1)} ${Y(row[r.at]).toFixed(1)}`;
-        before = row[0];
-      }
-      body += `<path d="${path}" fill="none" stroke="var(--ink-2)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-      if (value != null && !old) body += `<circle cx="${X(last[0]).toFixed(1)}" cy="${Y(value).toFixed(1)}" r="4.5" fill="var(--ink)" stroke="var(--plane)" stroke-width="2"/>`;
-      r.svg.innerHTML = `${body}<text x="${x0}" y="${h - 2}">10 min ago</text><text x="${w}" y="${h - 2}" text-anchor="end">now</text>`;  // only numbers
+    if (!macNodes.title) buildMac();
+    const {mac} = store.data, rows = mac.filter(row => row[0] > now - WINDOW_S - 30 && row[0] <= now + STALE_S), has = s => mac.some(row => row[s.at] != null);
+    const list = [...SENSORS.filter(s => chosen[s.id]), ...(p ? [MEMORY] : [])].filter(has);
+    if (pointed.at != null && pointed.at <= now - WINDOW_S) pointed.at = null;
+    text(macNodes.title, clock.replay ? 'The Mac' : 'The Mac now');
+    text(macNodes.when, pointed.at == null ? 'Last 10 min' : clock.replay ? `At ${time(Math.max(0, pointed.at - clock.start))}` : `${time(now - pointed.at)} ago`);
+    macNodes.none.hidden = list.length > 0;
+    if (macNodes.list.children.length !== list.length || list.some((s, i) => macNodes.list.children[i] !== s.box)) macNodes.list.replaceChildren(...list.map(s => s.box));
+    macNodes.list.classList.toggle('many', list.length > 3);
+    for (const s of SENSORS) {
+      const last = rows.findLast(row => row[s.at] != null);
+      s.box_of.checked = chosen[s.id]; s.line.classList.toggle('no', !has(s));
+      text(s.state, last ? `${fmt(s.unit === '%' ? Math.round(last[s.at]) : last[s.at])} ${s.unit}` : has(s) ? '' : 'No data');
     }
+    for (const s of list) drawSensor(s, rows, now, p);
   }
 
-  const hasMac = () => !clock.replay && !!store.data?.mac?.length && !!store.data.campaign?.live;
+  const hasMac = () => !!store.data?.mac?.length && (clock.replay || !!store.data.campaign?.live);
   let drawn = null;
   function draw(force) {  // at most once in a second, or when the data is new
-    const now = clock.now(), key = `${Math.floor(now)} ${store.revision} ${innerWidth}`;
+    const now = clock.replay ? clock.t : clock.now(), key = `${Math.floor(clock.replay ? now / 5 : now)} ${store.revision} ${innerWidth}`;  // a recording can go 120 times as fast, and its rows are 5 s apart
     if (!force && drawn === key) return;
     drawn = key;
     const p = pauseNow(), plan = planNow();
@@ -139,6 +172,6 @@ const rest = (() => {
     if (plan) drawPlan(plan, now); else listed.key = null;
     if (hasMac()) drawMac(p, now);
   }
-  function clear() { for (const id of ['pause', 'plan', 'mac']) $(id).hidden = true; drawn = null; }
+  function clear() { pointed.at = null; for (const id of ['pause', 'plan', 'mac']) $(id).hidden = true; drawn = null; }
   return {draw, clear, hasMac, title: titleOf, pause: pauseNow, waits: steps => { const p = pauseNow(); return !!p && steps.some(s => s.id === p.next); }};
 })();

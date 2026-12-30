@@ -73,6 +73,14 @@ def recordings() -> Path:
     return Path(moved).with_name("rig-recordings") if moved else Path.home() / ".local/share/rig-recordings"
 
 
+SENSORS = "logs/queue-sensors.jsonl"  # run_queue.py writes it in the folder of the campaign
+
+
+def sensors_path(copy: Path, step: str) -> Optional[Path]:
+    """The sensors of a step in the copy of its campaign (recordings.py). A step whose name is no file name has none."""
+    return copy / "logs/sensors" / f"{step}.jsonl" if re.fullmatch(r"\w[\w.+-]*", str(step)) else None
+
+
 def valid(document: object) -> bool:
     return (isinstance(document, dict) and document.get("schema") == SCHEMA
             and isinstance(document.get("steps"), list) and isinstance(document.get("phases"), list))

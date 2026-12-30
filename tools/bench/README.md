@@ -231,6 +231,8 @@ from them. The tools therefore keep a copy on the rig, in `~/.local/share/rig-re
 - **What:** `campaign.yaml`, the run index, and each file that the index names for a step that ended. A step that runs waits for its end.
   A file that a script adds with `state.py file` goes too, and so do the corrected grades in `results/regraded/`
   ([use](../scripts/rig-live/README.md#the-corrected-grades)). They come later: run `rig save <campaign>` after a correction.
+- **The sensors:** the queue has one file for all its steps, so the copy has the rows of each step in `logs/sensors/<step>.jsonl`. The live page shows them in
+  the recording. A new queue does not change the ones that were kept.
 - **Which one the page reads:** the worktree while it exists, and then the copy. With neither, it does not show the campaign.
 - **A copy only grows.** It keeps the steps that another worktree of the campaign ran. A step that ran again replaces its earlier copy.
 - **Disk:** on APFS the copy shares its blocks with the worktree, so it takes almost no space until the worktree is gone.
