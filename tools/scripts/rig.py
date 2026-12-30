@@ -8,8 +8,10 @@ usage: rig.py status                  the model that runs, who started it, campa
        rig.py hold <campaign> [--yes] reserve the rig for a campaign: stop the model of the panel and lock the panel
        rig.py release <campaign>      end the reservation, unlock the panel and save the recordings. It loads no model
        rig.py save [<campaign>]       copy the recordings of the live page out of the worktree. Without a name, of every campaign
-       rig.py pause [<campaign>] [--now]   lend the rig of the campaign that runs to a person: its queue waits after the current
-                                      line, and the panel is unlocked. --now interrupts the line, and it runs again later
+       rig.py pause [<campaign>] [--line | --now]   lend the rig of the campaign that runs to a person: its queue waits after the
+                                      answer in progress, and the panel is unlocked. A test that cannot go on after an
+                                      interruption ends first. --line always waits for the end of the test. --now waits for
+                                      nothing: a test that cannot go on runs again from its start later
        rig.py resume [<campaign>] [--yes]  give the rig back: stop the model of the panel, lock it, and the queue goes on
 
 It is a client of the model panel (rig-panel/), so the page and this command always show the same model, and the slots come
@@ -23,8 +25,9 @@ start. --yes does not change that: it only answers the question before the runni
 Between two queues a campaign has no process, so only the hold shows that it uses the rig. Hold the rig before the first
 queue and release it after the last one. A restart of the panel removes its lock: run hold again with the same name.
 
-pause waits until the queue is paused, which can take as long as one line. After an interruption of the command the request
-stays: run pause again to wait, or resume to cancel. The campaign keeps its hold, so no other campaign can start.
+pause waits until the queue is paused. That takes some minutes when the test can go on after an interruption, and as long as one
+line when it cannot; the command says which. After an interruption of the command the request stays: run pause again to wait, or
+resume to cancel. The campaign keeps its hold, so no other campaign can start.
 
 save copies the logs that the live page plays to ~/.local/share/rig-recordings/ (tools/bench/recordings.py). The queue does it after
 each step, but not with tools from before 2026-12-29. Run it before you remove a worktree: git deletes its logs with no warning.
@@ -258,7 +261,7 @@ def status() -> None:
     print(f"hold        {hold['campaign']}, since {hold['since']}" if hold else "hold        none")
     for name in requested():
         print(f"pause       {name}: " + ("paused, a person can use the rig until rig resume" if paused(name)
-                                         else "pause requested, and its line still runs"))
+                                         else f"pause requested, waits for {waits_for(name)}"))
     for line in campaigns() or ["no campaign process now"]:
         print(f"campaign    {line}")
     try:
@@ -430,7 +433,31 @@ def hold_for(campaign: str) -> None:
         print(f"{campaign} did not hold the rig. It does now, until rig release {campaign}")
 
 
-def pause(campaign: str | None, now: bool) -> None:
+WAITS = {"soon": "the queue, which has no line now",
+         "answer": "the end of the answer in progress",
+         "step": "the end of this line, because its test cannot go on after an interruption",
+         "older": "the end of this line, because the tools of the queue are older",
+         "unknown": "the end of the answer in progress if the test can go on after an interruption, or else the end of this line"}
+
+
+def waits_for(campaign: str) -> str:
+    """What the queue of the campaign does before it pauses, for the person who waits."""
+    document = queues().get(campaign)
+    try:
+        word = pause_file(campaign).read_text().strip()
+    except FileNotFoundError:       # rig resume in another terminal
+        return "nothing: the request is gone"
+    if not document:                # its index is lost, and its process runs
+        return "the end of its queue"
+    if word == "now":
+        return "the interruption of this line"
+    point = state.pause_point(document, word)
+    text = "the end of this line" if point == "step" and word == "line" else WAITS[point]
+    return text + (". rig pause --now interrupts it" if point != "soon" else "")
+
+
+def pause(campaign: str | None, word: str | None) -> None:
+    """`word` is what logs/PAUSE gets (run_queue.py). None: "part", or what an earlier request says."""
     live = queues()
     names = [campaign] if campaign else list(live) or requested()
     if not names:
@@ -443,12 +470,11 @@ def pause(campaign: str | None, now: bool) -> None:
     if name in live and not live[name]["runner"].get("can_pause"):
         raise Stop(EXIT_NOT_NOW, f"the tools of {name} are older and cannot pause. The file logs/STOP stops the queue after its line")
     hold_for(name)
-    if now or not file.exists():
-        file.write_text("now\n" if now else "line\n")
+    if word or not file.exists():
+        file.write_text(f"{word or 'part'}\n")
     if not paused(name):
         doing = next((line for line in index_lines() if line.startswith(f"{name}: ")), name)
-        print(f"{doing}. Waiting for " + ("the interruption of this line" if now else "the end of this line; --now interrupts it"),
-              flush=True)
+        print(f"{doing}. Waiting for {waits_for(name)}", flush=True)
         while not paused(name):
             time.sleep(POLL_S)
     set_lock(False)
@@ -517,11 +543,14 @@ def main(argv: list[str] | None = None) -> int:
         if name != "unload":
             command.add_argument("slot" if name == "load" else "campaign")
         command.add_argument("--yes", action="store_true", help="stop the running model without a question")
-    for name, option, text in (("pause", "--now", "interrupt the current line"),
-                               ("resume", "--yes", "stop the running model without a question")):
-        command = commands.add_parser(name)
-        command.add_argument("campaign", nargs="?")
-        command.add_argument(option, action="store_true", help=text)
+    command = commands.add_parser("pause")
+    command.add_argument("campaign", nargs="?")
+    when = command.add_mutually_exclusive_group()
+    when.add_argument("--line", dest="word", action="store_const", const="line", help="wait for the end of the current line")
+    when.add_argument("--now", dest="word", action="store_const", const="now", help="interrupt the current line")
+    command = commands.add_parser("resume")
+    command.add_argument("campaign", nargs="?")
+    command.add_argument("--yes", action="store_true", help="stop the running model without a question")
     args = parser.parse_args(arguments)
     if not KEY_FILE.exists():
         return on_the_rig(arguments)
@@ -542,7 +571,7 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "save":
             save(args.campaign)
         elif args.command == "pause":
-            pause(args.campaign, args.now)
+            pause(args.campaign, args.word)
         elif args.command == "resume":
             resume(args.campaign, args.yes)
         else:

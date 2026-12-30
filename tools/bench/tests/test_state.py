@@ -238,3 +238,19 @@ print('alive')"""
     env = {**os.environ, "BENCH_STATE": str(campaign / "logs/state.json"), "BENCH_STEP": "a"}
     r = subprocess.run([sys.executable, "-c", code, str(campaign)], cwd=TOOLS, env=env, stdout=subprocess.PIPE, text=True)
     assert (r.returncode, r.stdout) == (0, "alive\n")
+
+
+@pytest.mark.parametrize("word, change, point", [
+    ("part", {}, "answer"),
+    ("part", {"parts": {"a": {"done": 1}}}, "step"),
+    ("part", {"parts": {"a": {"done": 1, "resumes": True}, "b": {"done": 0}}}, "step"),
+    ("part", {"parts": {}}, "unknown"),
+    ("part", {"runner": {}}, "older"),
+    ("line", {}, "step"),
+    ("now", {}, "soon"),
+    ("part", {"current": None}, "soon"),
+])
+def test_where_a_pause_starts(word, change, point):
+    parts = change.get("parts", {"a": {"done": 1, "resumes": True}})
+    document = {"runner": change.get("runner", {"pauses_at_part": True}), "current": change.get("current", "s"), "steps": [{"id": "s", "parts": parts}]}
+    assert state.pause_point(document, word) == point

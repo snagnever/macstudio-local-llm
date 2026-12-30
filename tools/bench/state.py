@@ -356,6 +356,20 @@ def goes_on(step: dict) -> bool:
     return bool(parts) and all(isinstance(p, dict) and p.get("resumes") is True for p in parts)
 
 
+def pause_point(document: dict, word: str) -> str:
+    """Where a pause that a person asked for starts, for this word of logs/PAUSE. "soon": the queue does not wait for a test. "answer":
+    after the answer in progress. "step": after the step. "older": after the step too, because the queue does not know the word "part".
+    "unknown": after the answer or the step, because the step did not announce a part yet."""
+    step = next((s for s in document["steps"] if s["id"] == document.get("current")), None)
+    if word == "now" or not step:
+        return "soon"
+    if word != "part":
+        return "step"
+    if not (document.get("runner") or {}).get("pauses_at_part"):
+        return "older"
+    return "answer" if goes_on(step) else "step" if step.get("parts") else "unknown"
+
+
 def announce(key: str, plan=KEEP, current=KEEP, done=KEEP, total=KEEP, resumes: bool = False) -> None:
     """Say which part of the step runs. Without a campaign it does nothing."""
     try:
