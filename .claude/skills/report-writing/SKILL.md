@@ -35,15 +35,22 @@ The rules for noise, model names, effort, full stack and sizes are in [CLAUDE.md
 | What I ran | A list of the benchmarks and tasks, with the number of questions and what each one asks |
 | Time per task | The time of a whole task, before any speed in tokens: an agent task, one question of each benchmark, questions about a long text |
 | Other findings | 2 to 4 sections. The heading says the finding. Each has one chart, then the text |
+| Side by side | One table with every main result in three groups: ahead, close, behind. Each row has the values of both sides and, in a `<small>`, what the difference means in practice ("1.6 seconds more, at every reply") |
+| Would I make it my main model? | The decision, from the table: which differences weigh, how often the reader meets them, and what they add up to. Then for whom the answer changes, and what would make me switch |
 | What surprised me, or went wrong | From the events and corrections of the campaign's `summary.md`. A rule that changed after the result goes here |
 | What I can't tell you | What the test does not cover, in order of importance to the reader |
-| Where I am now | What each side is good for, so far, and the next test |
+| What I'll test next | The tests that could change the decision |
 | All the numbers | The full tables, in `<details>`, with the statistics |
 | Footer | Links, the date of each correction, and the signature |
 
 "Full stack" comes after them. `stack.py` writes it.
 
-The text before "All the numbers" has 700 to 1,000 words. "What I can't tell you" and "Where I am now" are short, with no chart.
+The text before "All the numbers" has 900 to 1,300 words. "What I can't tell you" and "What I'll test next" are short, with no chart.
+
+**From the data to the decision.** A loss of 1.6 seconds says little alone. Say where it appears (every reply of an agent), how often, and the total (2 min 41 s in
+100 replies). Mark a total that you calculated. A tie is not a reason for or against. Something that both sides already satisfy on this Mac, such as the memory,
+does not decide here, but it can decide on a smaller Mac. Put a difference in "close" when the test cannot separate the sides. The question "main model?" is for a model or a quantization: for an engine
+or a setting, ask if I would change to it.
 
 The limits of the plan are a method, not a story. When they did not change, the title of their table says that I fixed them before the test. When they changed,
 "What went wrong" tells the first limit, the change and what each one gives. The table of limits is in "All the numbers" in both cases.
@@ -142,5 +149,6 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 - [ ] Each chart label has the model, the variant, the quantization and the effort. Each group has all the sides.
 - [ ] The memory that each side needs is in the first section after the lead.
 - [ ] The time of a whole task comes before tokens per second.
+- [ ] The decision follows from rows of "Side by side", and the lead gives the same decision.
 - [ ] "Full stack" and the signature are there.
 - [ ] The title and the summary in `pages.yaml` say the same as the page.
