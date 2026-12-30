@@ -966,6 +966,19 @@ def test_a_result_with_no_column_counts_at_once(page):
     assert not found["errors"] and found["before"].startswith("3 of 6") and found["after"].startswith("4 of 6") and found["hidden"]
 
 
+@pytest.mark.parametrize("scenario", ["a_check_that_goes_away", "a_check_that_goes_away_with_its_step"])
+def test_an_old_result_is_said_only_one_time(page, scenario):
+    found = page(scenario)
+    assert found["during"] == ["Checking", "Test 3 of 44"] and found["words"] == ["Wrong"] and not found["errors"]
+    assert found["said"] == [] and found["comes"] == 0 and found["scores"] == ["4 of 6 questions answered: 1 right, 2 wrong, 1 not graded."]
+
+
+def test_a_result_can_come_before_its_record(page):
+    found, score = page("a_result_before_its_record"), "{} of 6 questions answered: 1 right, {} wrong, 1 not graded."
+    assert found["before"] == [["Checking", "Wrong"], [score.format(3, 1)]] and not found["errors"]
+    assert found["after"] == [["Wrong"], [score.format(4, 2)]]  # the counts wait for the record, and the result does not play again
+
+
 def test_a_test_with_no_grade_says_so(page):
     found = page("a_test_with_no_grade")
     assert found["sub"].endswith("3 of 6 questions answered, 3 not graded.") and found["contents"] == "3 not graded" and not found["errors"]

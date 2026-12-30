@@ -1153,6 +1153,7 @@ const SCENARIOS = {
   async a_result_in_the_background() {
     const back = async () => { const all = await looks(1, 50); return {words: once(all.map(one => one.word)), scores: once(all.map(one => one.score)), said: $('verdict-said').textContent}; }, out = {};
     await answered(); await hide(30, () => result()); out.whole = await back();
+    live.step.started++;  // another run of the step: the page did not say its result
     await answered(); result(); await run(.5); out.half = column().word; await hide(30, () => {}); out.rest = await back();
     return shown(out);
   },
@@ -1174,6 +1175,24 @@ const SCENARIOS = {
     await answered(); result(); await run(.5);
     const before = $('score').textContent; store.data.campaign.live = false; await run(.25);
     return shown({before, after: $('score').textContent, hidden: column().hidden});
+  },
+  async a_check_that_goes_away(end = {}) {  // the check of question 5 starts and stops, and the service goes back to the result of question 4
+    const send = fields => sources[0].send('update', {step: {fields, add: {}, requests: []}});
+    await answered(); result(WRONG, true); await looks(3);
+    const four = copy(store.data.step.check), said = heard($('verdict-said'));
+    send({check: {...four, question: 5, state: 'checking', done: 3, reason: null}, live: {...store.data.step.live, ...ANSWERED, ended: true}});
+    answerAsked(); const during = (await looks(6)).at(-1);
+    send({check: four, ...end});
+    const all = await looks(3);
+    return shown({during: [during.word, during.sentence], words: once(all.map(one => one.word)), scores: once(all.map(one => one.score)), said, comes: withClass($('verdict-body'), 'comes').length});
+  },
+  a_check_that_goes_away_with_its_step: () => SCENARIOS.a_check_that_goes_away({ended: wall + 20, live: null}),
+  async a_result_before_its_record() {
+    await answered(); const {check} = graded(WRONG).step;
+    sources[0].send('update', {step: {fields: {check}, add: {}, requests: [], text: {ended: true}}});
+    const before = await looks(3); result();
+    const after = await looks(2), of = (all, name) => once(all.map(one => one[name]));
+    return shown({before: [of(before, 'word'), of(before, 'score')], after: [of(after, 'word'), of(after, 'score')]});
   },
   async a_test_with_no_grade() {
     const test = graded(null); for (const r of test.step.records) r.correct = null;

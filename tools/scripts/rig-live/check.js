@@ -51,13 +51,13 @@ const verdict = (() => {
   }
 
   /* The time passes for the check: its tests come in one after the other, and the result only after the last one. A result that is not new does
-     not play: the first look at a step has it (`first`), or it came with no live text. */
+     not play: the first look at a step has it (`first`), it came with no live text, or the page told it before a check that went away. */
   function move(check, first, seconds) {
     if (!check) { one = null; return; }
-    const ends = check.state !== 'checking', done = check.done ?? 0;
+    const ends = check.state !== 'checking', done = check.done ?? 0, old = first || told === JSON.stringify(check);
     if (first || one?.check.question !== check.question || (one.over && !ends)) {
-      const seen = first || (ends && !talk.now) ? done : 0;
-      one = {seen, goal: seen, pace: 0, over: first && ends};
+      const seen = old || (ends && !talk.now) ? done : 0;
+      one = {seen, goal: seen, pace: 0, over: old && ends};
     }
     if (done !== one.goal) Object.assign(one, {goal: done, pace: Math.max(8, (done - one.seen) / EACH_S)});
     one.check = check;
@@ -85,7 +85,7 @@ const verdict = (() => {
     }
     if (first || !check) text($('verdict-said'), '');  // nobody waits for a result that was there
     else if (comes) text($('verdict-said'), `${name}. ${word}${sentence ? `: ${lower(sentence).replace(/\.$/, '')}` : ''}`);
-    told = result;
+    if (result || first) told = result;
     if (run) { text(run.count, sentence); run.bar.style.width = `${check.done / check.of * 100}%`; }
   }
   /* The stage comes after the three stages of talk.js. It does not change while a person reads, like them. */
