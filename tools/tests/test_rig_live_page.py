@@ -210,7 +210,8 @@ HARD = [["LiveCodeBench hard100 problems"],
         ["Time for each answer", "4 min 36 s", "", "4 min 33 s", "Statistical tie"],
         ["Average speed", "100 tokens/s", "", "151 tokens/s", "1.5× fasterwith Qwen4"],
         ["Tokens for each right answeralso counts the wrong answers", "1,117", "", "3,030", "2.7× fewerwith Flash-Next"],
-        ["Time for each right answeralso counts the wrong answers", "5 min 8 s", "", "6 min 53 s", "4% fasterwith Flash-Next"]]
+        ["Time for each right answeralso counts the wrong answers", "5 min 8 s", "", "6 min 53 s", "4% fasterwith Flash-Next"],
+        ["API price for 100 right answersalso counts the wrong answers", "≈ $1.46Qwen3.8 Flash, a similar model, Alibaba, 2026-12-30", "", "$2.25Alibaba, 2026-12-30", "Reference price only"]]
 
 
 def test_a_step_that_starts_again_has_no_model_yet(page, tmp_path):
@@ -266,6 +267,29 @@ def test_the_parts_of_the_final_result(page):
     # A click changes the charts of single answers. The other test has no speed. New data keeps the test and the open part.
     assert final["second"]["bars"][1][1] == "true" and "Speed and length of the answer" not in final["second"]["figures"]
     assert final["after"]["open"] and final["after"]["chosen"][1][1] == "true" and "corrected grades" in final["after"]["foot"]
+
+
+def test_the_words_of_a_cost(page):
+    found = page("the_words_of_a_cost")
+    assert found["dollars"] == ["$0", "$0.00000014", "$0.00041", "$0.068", "$0.10", "$0.10", "$1.46", "$1,234.50"]
+    assert found["marked"] == ["$1.46", "≈ $1.46", "≈ $1.46", "at most $1.46", "at most ≈ $1.46"]
+    assert found["source"] == ["Lab, 2026-12-30", "Near 2, a similar model, Lab, 2026-12-30", "Price of the base model, Lab, 2026-12-30"]
+    assert found["reference"] == [False, False, True, True]
+
+
+def test_the_api_price_in_the_table(page):
+    found = page("the_api_price_in_the_table")
+    name, source, says = "API price for 100 right answers", "Alibaba, 2026-12-30", "The API price is a reference from one provider and one date. It does not measure this Mac."
+    assert not found["errors"] and found["reference"]["row"] == HARD[-1] and found["reference"]["bar"] == 0 and name not in found["reference"]["intervals"]
+    assert found["sure"]["row"][1:] == ["$1.46" + source, "", "$2.25" + source, "35% lesswith Flash-Next"] and found["sure"]["bar"] == 1 and name in found["sure"]["intervals"]
+    assert found["base"]["row"][1:] == ["≈ $1.46Price of the base model, " + source, "", "$2.25" + source, "35% lesswith Flash-Next"]
+    assert found["one"]["row"][3:] == ["No price", ""] and found["zero"]["row"][3:] == ["No right answers", ""]
+    assert "API price" in found["reference"]["totals"] and "≈ $2.62" in found["reference"]["totals"] and "$1.49" in found["reference"]["totals"] and says in found["reference"]["method"]
+    assert "No price" in found["one"]["totals"]
+    for old in ("neither", "old"):  # a list of campaigns that is older than the prices
+        assert found[old]["row"] is None and "API price" not in found[old]["text"]
+    assert found["free"]["row"][1:4] == ["$0" + source, "", "$0" + source]
+    assert not any(word in one["text"] for one in found.values() if isinstance(one, dict) for word in ("NaN", "Infinity", "undefined"))
 
 
 def test_the_result_of_other_campaigns(page):
