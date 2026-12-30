@@ -846,14 +846,16 @@ def by_model(group: list[tuple[dict, dict]], document: dict) -> dict[str, list[t
     """The steps of a group for each model, in the order of the queue."""
     order, sides = [s["id"] for s in document["steps"]], {}
     for step, asked in sorted(group, key=lambda one: order.index(one[0]["id"])):
-        sides.setdefault(model_of(step.get("model_id")) or step["id"], []).append((step, asked))
+        sides.setdefault(model_of(step["model_id"]), []).append((step, asked))
     return sides
 
 
 def by_test(folder: Path, document: dict, part: int) -> dict[str, list[tuple[dict, dict]]]:
-    """{test: its steps, each one with its questions}. `part` is the place of the questions in the answer of graded()."""
+    """{test: its steps, each one with its questions}. `part` is the place of the questions in the answer of graded().
+
+    A step has no model until its engine is ready, and it can have the answers of an earlier try then. It is left out: its id is not a model."""
     tests: dict[str, list[tuple[dict, dict]]] = {}
-    for step in document["steps"]:
+    for step in (s for s in document["steps"] if s.get("model_id")):
         asked = graded(folder, step)[part]
         for name in dict.fromkeys(test for test, _ in asked):
             tests.setdefault(name, []).append((step, {q: value for q, value in asked.items() if q[0] == name}))

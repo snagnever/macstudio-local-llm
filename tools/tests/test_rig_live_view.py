@@ -1056,6 +1056,21 @@ def test_the_averages_count_only_the_questions_of_all_models(campaign):
     assert [m["model"] for m in found["models"]] == ["swift"] and found["models"][0]["written"] == 550
 
 
+def test_a_step_that_starts_again_waits_for_its_model(campaign):
+    """The answers of the earlier try are there while the engine loads, and the index does not have the model yet."""
+    for name, model in (("a1", "swift"), ("b1", "qwen"), ("a2", "swift")):
+        used(campaign, name, model, {n: cost(100) for n in range(1, 11)})
+    campaign.state.begin_step("a2", "a")
+    campaign.state.step("a2", stage="load", run="a2", model_id=None)
+    assert reader.answers_of(campaign.dir, campaign.find(campaign.document(), "a2"))["right"] == 10
+    [found], [pair] = spent(campaign), compared(campaign)  # not a third model with the name of the step
+    assert [(m["model"], m["answers"]) for m in found["models"]] == [("swift", 10), ("qwen", 10)]
+    assert [side["model"] for side in pair["sides"]] == ["swift", "qwen"] and len(pair["rounds"]) == 1 and pair["more"] == []
+    campaign.state.step("a2", stage="measure", model_id="swift")
+    [found], [pair] = spent(campaign), compared(campaign)
+    assert [(m["model"], m["answers"]) for m in found["models"]] == [("swift", 20), ("qwen", 10)] and [m["step"] for m in pair["more"]] == ["a2"]
+
+
 def test_a_task_of_an_agent_has_a_time_and_no_speed(campaign):
     path = campaign.dir / "logs/deepswe.jsonl"
     now = time.time()
