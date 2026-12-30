@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><!-- page-head:start (tools/reports/page.py) -->
+<meta name="description" content="84 drawings of 6 pairs of harness and model. One judge graded each requirement.">
 <meta property="og:title" content="Agents that draw SVG">
 <meta property="og:description" content="84 drawings of 6 pairs of harness and model. One judge graded each requirement.">
 <meta property="og:type" content="article">
@@ -20,8 +21,7 @@
 <!-- page-head:end -->
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SVGs, graded &mdash; SVGBench on the harness matrix</title>
-<meta name="description" content="SVGBench scores for 84 harness-matrix SVGs across six harness x model pairs and seven pinned questions, all judged by claude-opus-5 on Chrome renders.">
+<title>Agents that draw SVG</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap" rel="stylesheet">
@@ -346,7 +346,8 @@
 
   <section class="brief" id="brief" aria-labelledby="rule-h">
     <p class="kicker">84 model-generated drawings, seven upstream questions, six harness &times; model pairs, one judge &mdash; September 7, 2026. Scores from <code>bench/harness-matrix/results/svgbench/scores.json</code>.</p>
-    <h1 class="prompt" id="rule-h">requirements met &divide; requirements total</h1>
+    <h1 id="rule-h">Agents that draw SVG</h1>
+    <p class="prompt">requirements met &divide; requirements total</p>
     <p class="deck">SVGBench is a question bank of 105 drawing prompts, each with a checklist of concrete requirements (pinned commit <code>dd42e2c</code>, July 2025). Seven harness-matrix prompts matched a question, so 84 SVGs were rendered in headless Chrome and graded <strong>strictly, one requirement at a time</strong>: half-met counts as failed, and anything the renderer doesn't show doesn't count. <strong>413 of 794 requirement checks met.</strong> Every verdict on this board comes from a single judge, <strong>claude-opus-5</strong>. The board it replaces used three judges, two of them grading their own drawings &mdash; what that was worth is measured below. Different subset, route and judge make these results unsuitable for comparison with the upstream leaderboard.</p>
   </section>
 

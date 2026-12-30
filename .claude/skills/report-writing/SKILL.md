@@ -58,7 +58,7 @@ Only the headline, the lead, the baseline table, the limits, the conclusion and 
 
 | Part | Content |
 |---|---|
-| Headline | The most interesting finding, in words that a stranger understands. No slot, rule, arm or quant code, and no first person, also in the title and the summary |
+| Headline | The most interesting finding, in at most 70 characters and in words that a stranger understands. It is the `title` of `pages.yaml`, the only title: the page, the index and a link show it. No slot, rule, arm or quant code, and no first person, also in the summary |
 | Lead | The question of the test, the most interesting result, and the decision. It names the models, their quantization and the engines, and says what each one is. "My default" enters only when it explains the decision. At most 4 short paragraphs and 5 numbers (the ones in a name or a version do not count). The memory of each side is one of them when the sides differ. When a limit changed after the result, the lead says it |
 | The interesting results | One section each, the best one first. The heading says the finding |
 | Everything else, side by side | One table. First what each side needs: full name of the pack, engine, GB on disk, GB in memory after loading and at the peak. Then ahead, close and behind. A `<small>` says what each benchmark or task is |
@@ -248,4 +248,5 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 - [ ] The text ends with "Conclusion": the answer with its numbers, the decision and the next steps with the state of each test. It has no new result.
 - [ ] The decision follows from the results on the page, and the lead gives the same decision.
 - [ ] "Full stack" and the signature are there.
-- [ ] The title and the summary in `pages.yaml` say the same as the page.
+- [ ] The summary in `pages.yaml` says the same as the page and adds to the title: it does not repeat it. After an edit of a published page, read the title, the summary
+  and the date again ([steps](../../../reports/README.md#change-a-published-page)).

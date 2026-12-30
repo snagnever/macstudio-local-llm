@@ -74,7 +74,7 @@ destination asks for (for example, the published reports and the texts of `tools
   the index of the published site, `https://snagnever.github.io/macstudio-local-llm/`, from that file. For a new page:
   1. Write only the content, as [Create a page](reports/README.md#create-a-page) tells. Do not write a title, a bar, a theme button
      or a list of contents. Do not copy the style sheet of another page.
-  2. Add the entry, with `frame: full`, the category, the title, the summary and the date. The text is in English.
+  2. Add the entry, with `frame: full`, the category, the title, the summary and the date. The page and the index show the same title. The text is in English.
   3. Run `uv run tools/reports/page.py --cards`. It writes the frame, the cover and the index, and draws the social image.
 
   Do not edit `reports/index.html`, a file of `reports/assets/covers/` or `reports/assets/cards/`, or the text between the

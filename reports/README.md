@@ -91,12 +91,12 @@ The line below the title has the authors, the date and the category. The names a
    | `frame` | `full`. The value `bar` is for the pages older than this standard: they get only the site bar and the metadata |
    | `category` | `speed` (engines and speed), `compare` (model comparison), `memory` (weights and memory), `agents` (agents and harnesses) or `reference`. It sets the theme and the colour of the cover |
    | `composition` | The variation of the cover, from 1 to 5. Leave it out at first: the tool answers with the next one of the category |
-   | `headline` | The title on the page |
-   | `title` | The short title for the index and the social image, with at most 70 characters |
-   | `summary` | The summary for the index and the social links, with at most 200 characters |
+   | `title` | The finding of the page, with at most 70 characters. It is the only title: the page, the tab, the index, a link and the social image show it. A page with no single finding, such as a rig card, has its subject |
+   | `summary` | The summary for the index and the social links, with at most 200 characters. The reader sees it below the title, so it does not repeat it |
    | `date` | The date of the last change of the content |
    | `seed` | Optional. It changes the details of the cover. The default is the name of the page |
    | `pinned`, `historical` | Optional. The page is in the first list of the index, or has the label "historical" |
+   | `other_title` | Only for a page with `frame: bar` that shows another title: the reason. Without it, `page.py` fails when the `<h1>` of the page is not `title` |
    | `card` | Optional. The path of a social image that you made yourself, 1200 x 630 |
    | `toc` | Optional. `false` for a page with no contents |
    | `built_by` | Only for a page that git does not track: the script that writes it, such as the tracker. The page and the index then show "Updated with every change" in place of `date` |
@@ -126,15 +126,14 @@ The `summary` of a page is written by hand. No tool compares it with the page, s
 index and in the link previews. In the same change as the content:
 
 1. Read the entry of the page in `tools/reports/pages.yaml` again, against the new text. Change `summary` when a number, a model, a version, a
-   limit or the conclusion in it changed. Change `title` and `headline` for the same reason. An edit that changes no fact, such as a typing
+   limit or the conclusion in it changed. Change `title` for the same reason. An edit that changes no fact, such as a typing
    error, needs no new summary.
 2. Set `date` to the day of the change.
-3. For a page with `frame: bar`, look for `description`, `og:title` and `og:description` outside of the `page-head` block. `page.py` keeps
-   the ones that the page has, and the link preview then shows them in place of `title` and `summary`. Correct them in the HTML, or in the
-   script that writes the page.
+3. For a page with `frame: bar`, write the same title in its `<h1>` and `<title>`, in the HTML or in the script that writes the page. `page.py`
+   compares the `<h1>` with `title`. It does not compare the `<title>`, which is the name in the browser tab.
 4. When a score or a result changed, find the other pages that cite it: `grep -l "<old value>" reports/*.html tools/reports/pages.yaml`.
 5. Run `uv run tools/reports/page.py --cards`, then `--check`. The check finds a frame, an index or an image that is not up to date. It
-   does not find a summary with an old result.
+   also finds two different titles. It does not find a summary with an old result.
 6. Read the entry in `reports/index.html`: the title and the summary must say what the page says.
 
 Tests fix some words of three summaries, for example "refuses 256K". If one fails, read why the words are there before you change the test.
