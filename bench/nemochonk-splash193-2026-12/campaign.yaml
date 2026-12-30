@@ -9,8 +9,8 @@ topics:
 created: '2026-12-29'
 started: '2026-12-29'
 finished: null
-plain_question: How much faster does the NemoChonk model run in the engine that runs our fastest large model?
-about: Two programs run the same language model on a Mac Studio. We measure how long each one takes to read a long text and to write an answer. Each program uses the settings that its makers and the maker of the model recommend.
+plain_question: How much faster is NemoChonk-Nano on Splash than on oMLX?
+about: 'The same model, NemoChonk-Nano, runs with the same 4-bit quantization, oQ4e, on two engines: oMLX 0.8.9 and Splash 1.9.3, both focused on speed and performance.'
 question: How much faster does NemoChonk-Nano base (oQ4e, effort high) run on Splash 1.9.3 with its DFlash2 draft than on oMLX 0.8.9 with Lightning MTP, and how close does it get to Flash-Next Swift 1.5 on Splash?
 verdict: ''
 waiting_for: []
