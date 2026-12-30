@@ -898,6 +898,7 @@ pages:
     rows:
       - {model: "NemoChonk-Nano (`nch`): questions, tool calls and Claude Code", weights: nemo, engine: oMLX 0.8.8, effort: "`high`"}
       - {model: "NemoChonk-Nano (`ncx`): speed, long text, and the questions again", weights: nemo, engine: oMLX 0.8.8, effort: "`max`"}
+      - {model: "NemoChonk-Nano (`omlx`): the rounds of guesses", weights: nemo, engine: oMLX 0.8.9, effort: "`high`"}
       - {model: "Flash-Next Swift 1.5 (`t8k`): questions, speed, tool calls and long text", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
       - {model: "Flash-Next Swift 1.5 (`rc1`): Claude Code", weights: swift, engine: Splash 1.7.7 and 1.7.8, effort: "`xhigh`"}
       - {model: "Flash-Next Swift 1.5 (`w1z`): the earlier test of two engines", weights: swift-mlx, engine: mlx-serve 26.10.3, effort: "`xhigh`"}
