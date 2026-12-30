@@ -136,11 +136,14 @@ Until step 2, `any` and `light` go to ChatGPT, and `local` gives an error.
 A merge changes nothing on the rig. Update the checkout first: `git -C ~/LocalProjects/local-llms pull --ff-only`. Then run,
 in that checkout, only the installer of what changed. `--print` shows the actions of each one and changes nothing.
 
+The [`ship-to-rig`](../.claude/skills/ship-to-rig/SKILL.md) skill does the full path, from the commit to the install: `/ship-to-rig`, with `install`
+or `no-install`. With no argument, the agent asks before the install.
+
 | The merge changed | Run on the rig | It stops |
 |---|---|---|
-| `tools/scripts/rig-drivers/` | `bash tools/scripts/rig-drivers/install.sh --replace-scripts`. For the embedding service, then `~/rig-drivers/embed-service.sh` | nothing; the embedding service for some seconds |
-| `tools/scripts/rig-panel/` | unload the model in the panel, then `bash tools/scripts/rig-panel/install.sh` | the model that the panel started |
-| `tools/scripts/rig-live/`, `tools/bench/state.py` or `tools/bench/queue_file.py` | `bash tools/scripts/rig-live/install.sh` | the live page, for some seconds |
+| `tools/scripts/rig-drivers/` | `bash tools/scripts/rig-drivers/install.sh`. When the difference that it shows is only the merged change, again with `--replace-scripts`. For the embedding service, then `~/rig-drivers/embed-service.sh` | nothing; the embedding service for some seconds |
+| `tools/scripts/rig-panel/` | unload the model in the panel, then `bash tools/scripts/rig-panel/install.sh` | the model that the panel started. It also removes the lock of a hold and does not check it, so wait until no campaign holds the rig |
+| `tools/scripts/rig-live/`, or `state.py`, `queue_file.py` or `stats.py` of `tools/bench/` | `bash tools/scripts/rig-live/install.sh` | the live page, for some seconds |
 | `tools/scripts/rig-router/` | `sudo bash tools/scripts/rig-router/install.sh`, by the owner | the router, for some seconds |
 
 The merge that added `rig save` needs one more step, once: `rig save`, with no name, for the campaigns that ran before it.
