@@ -1,21 +1,20 @@
 id: nemochonk-splash193-2026-12
 short_title: 'NemoChonk: Splash or oMLX'
 title: 'NemoChonk-Nano base: Splash 1.9.3 against oMLX 0.8.9, with the settings that each maker recommends'
-status: approved
+status: running
 track: runtime
 topics:
 - engine
 - speed
 created: '2026-12-29'
-started: null
+started: '2026-12-29'
 finished: null
 plain_question: How much faster does the NemoChonk model run in the engine that runs our fastest large model?
 about: Two programs run the same language model on a Mac Studio. We measure how long each one takes to read a long text and to write an answer. Each program uses the settings that its makers and the maker of the model recommend.
 question: How much faster does NemoChonk-Nano base (oQ4e, effort high) run on Splash 1.9.3 with its DFlash2 draft than on oMLX 0.8.9 with Lightning MTP, and how close does it get to Flash-Next Swift 1.5 on Splash?
 verdict: ''
-waiting_for:
-- install
-next_step: The session on the rig installs Splash 1.9.3, downloads the DFlash2 draft and runs the smoke queue.
+waiting_for: []
+next_step: null
 models:
 - nemochonk-nano-95b-a7b
 - qwen3.8-flash-next
