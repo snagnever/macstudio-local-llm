@@ -74,6 +74,11 @@ class Catalog:
     def result(self, campaign: Optional[str]) -> Optional[dict]:
         return result_of((self.campaigns or {}).get(campaign))
 
+    def energy_price(self) -> Optional[dict]:
+        """The default price of the energy. It is the same for all the campaigns, also for one that has no technical details."""
+        price = self.technical.get("energy")
+        return price if isinstance(price, dict) else None
+
     def stack(self, campaign: Optional[str], models: list[str]) -> Optional[dict]:
         """The computer, the engines and the packs of a campaign. `models`: the names that its server reported. An engine is
         `splash-1.9.2` in the manifest. None when the list says neither an engine nor a model."""
@@ -88,7 +93,7 @@ class Catalog:
         packs = [{"id": name, **part("models")[name]} for name in models if isinstance(part("models").get(name), dict)]
         if not self.technical or not (engines or packs):
             return None
-        return {"computer": part("computer"), "energy": part("energy") or None, "engines": list(engines.values()), "models": packs}
+        return {"computer": part("computer"), "engines": list(engines.values()), "models": packs}
 
     def finished(self) -> list[dict]:
         """The campaigns that reached their verdict, the newest first."""

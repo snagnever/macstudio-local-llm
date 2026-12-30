@@ -313,6 +313,14 @@ def test_the_energy_price(page):
     assert found["asked"] == []  # the value goes to no address
 
 
+def test_a_click_that_leaves_the_field_of_the_energy_price(page):
+    pressed = page("the_energy_price")["pressed"]
+    # The browser sends no click to a button that a new drawing replaced between the press and the release.
+    assert [(one["held"], one["before_click"], one["after"]) for one in pressed.values()] == [(0, 0, True)] * 2
+    assert (pressed["other"]["cost"], pressed["other"]["kept"]) == ("523 Wh$0.14", "0.26")
+    assert (pressed["reset"]["cost"], pressed["reset"]["kept"]) == ("523 Wh$0.068", None)  # the button is newer than the typed price
+
+
 def test_new_data_while_a_person_types_the_energy_price(page):
     found = page("the_energy_price")
     assert found["while_typing"] == {"text": "0.2", "focus": True, "selected": [1, 2], "cost": "523 Wh$0.068", "same": True}

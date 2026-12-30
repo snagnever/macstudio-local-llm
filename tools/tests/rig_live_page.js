@@ -16,7 +16,7 @@ const document = {body: new Node(), documentElement: new Node(), hidden: false, 
 
 let now = 0, frames = [], timers = [], added = 0;  // added: the places that the page put in the history
 const wall = live.now, listeners = {}, location = {hash: '', protocol: scenario.endsWith('of_a_visitor') ? 'https:' : 'http:', hostname: 'mac.test'}, navigator = {onLine: true}, sources = [], asked = [], errors = [];
-const setTimeout_ = (f, ms) => timers.push({f, at: now + ms}) && timers.at(-1);
+const setTimeout_ = (f, ms = 0) => timers.push({f, at: now + ms}) && timers.at(-1);
 const setInterval_ = (f, ms) => { const again = () => { f(); setTimeout_(again, ms); }; return setTimeout_(again, ms); };
 const clearTimeout_ = timer => { timers = timers.filter(one => one !== timer); };
 class EventSource {
@@ -205,7 +205,7 @@ function measuredCampaign() {
       ratios: {right: real(.74, .64, .84), written: real(2, 1.5, 2.4), thinking: real(2.2, 1.6, 2.6), time_s: noise(.99, .84, 1.16), tps: real(1.51, 1.48, 1.53), written_right: real(2.71, 2.1, 3), time_right: real(1.04, 1.01, 1.08), energy_right: real(1.49, 1.2, 1.8)}})]},
   {test: 'tool-eval-bench', unit: 'task', common: 3, all: true, models: [model('flash', 's3', {right: 2, of: 3, rounds: [{right: 2, of: 3}], thinking: null, tps: null}), model('qwen', 's4', {right: 3, of: 3, rounds: [{right: 3, of: 3}], thinking: null, tps: null, ratios: {written: {ratio: 1, low: null, high: null, reads: 'not enough data'}, time_s: null}})]}];
   const compared = (test, a, b, right, only, of, p, reads) => ({test, of, sides: [{model: 'flash', step: a, right: right[0], effort: 'xhigh'}, {model: 'qwen', step: b, right: right[1], effort: 'high'}], rounds: [{right, only, of, p, reads}], more: []});
-  return {...live.campaign, live: false, running: false, closed: true, current: null, regraded: false, result: null, technical: {computer: {Machine: 'Mac'}, engines: [], models: [], energy: {usd_per_kwh: .13, without_taxes: true}}, steps, phases: [{id: 'a', title: 'LiveCodeBench hard, 100 problems, round 1'}, {id: 'b', title: 'tool-eval-bench, 3 scenarios'}], usage,
+  return {...live.campaign, live: false, running: false, closed: true, current: null, regraded: false, result: null, technical: null, energy_price: {usd_per_kwh: .13, without_taxes: true}, steps, phases: [{id: 'a', title: 'LiveCodeBench hard, 100 problems, round 1'}, {id: 'b', title: 'tool-eval-bench, 3 scenarios'}], usage,
     comparisons: [compared('livecodebench', 's0', 's1', [88, 66], [27, 5], 100, 0.0001, 'likely real'), compared('tool-eval-bench', 's3', 's4', [2, 3], [0, 1], 3, 1, 'not enough data')]};
 }
 const old = node => !withClass({children: [node]}, 'final').length;  // the place of the result has its own test
@@ -911,15 +911,23 @@ const SCENARIOS = {
     const box = $('result'), send = async change => { const campaign = measuredCampaign(); change?.(campaign); sources.at(-1).send('update', {campaign}); await run(1); };
     const row = () => tableOf($('result'))[0].find(cells => cells[0].startsWith('Energy for')), rate = () => withClass($('result'), 'rate')[0], part = tag => rate().children.find(c => c.tag === tag);
     const words = () => rate().children.map(c => c.tag === 'input' ? c.value : c.hidden ? '' : c.textContent).join(''), warning = () => part('output').textContent;
-    const type = value => { part('input').value = value; part('input').oninput(); }, enter = value => { type(value); part('input').onkeydown({key: 'Enter'}); }, leave = value => { type(value); part('input').onblur(); };
+    const type = value => { part('input').value = value; part('input').oninput(); }, enter = value => { type(value); part('input').onkeydown({key: 'Enter'}); }, leave = async value => { type(value); part('input').onblur(); await run(1); };
     sources[0].send('snapshot', live); await run(1); await send();
     const node = part('input'), before = asked.length, steps = [], warnings = {}, step = what => { steps.push([what, row(), words(), warning()]); warnings[what] = warning(); };
     step('start');
     enter('0,26'); step('0,26'); const other_value = words(), kept_value = kept['usd-per-kwh'];
-    leave('0'); step('0');
-    for (const wrong of ['', '-1', 'abc', '1e3', 'Infinity', '9'.repeat(400)]) { leave(wrong); step(wrong); }
+    await leave('0'); step('0');
+    for (const wrong of ['', '-1', 'abc', '1e3', 'Infinity', '9'.repeat(400)]) { await leave(wrong); step(wrong); }
     part('button').onclick(); step('default');
     const kept_after_default = kept['usd-per-kwh'] ?? null, invalid = [node['aria-invalid']];
+    // A click on a button takes the focus from the field first. The button must stay in its place until the click comes.
+    const drawn = box.replaceChildren, press = async (value, click) => {
+      let draws = 0; box.replaceChildren = (...nodes) => { draws++; drawn.apply(box, nodes); };
+      listeners.pointerdown?.({}); type(value); part('input').onblur(); await run(1); const held = draws;
+      listeners.pointerup?.({}); const before_click = draws; click?.(); await run(1); box.replaceChildren = drawn;
+      return {held, before_click, after: draws > 0, cost: row()[1], kept: kept['usd-per-kwh'] ?? null};
+    };
+    const pressed = {other: await press('0.26'), reset: await press('0.5', () => part('button').onclick())};
     // New data comes while a person types. A browser takes the focus from a node that moves, and it says so.
     const put = box.replaceChildren;
     box.replaceChildren = (...nodes) => { document.activeElement = null; node.onblur(); put.apply(box, nodes); };
@@ -935,9 +943,9 @@ const SCENARIOS = {
     part('button').onclick(); localStorage.setItem = localStorage.removeItem = () => { throw new Error('denied'); };
     enter('0.26'); await send(c => { c.regraded = true; }); const no_storage = row()[1];
     part('button').onclick(); const no_storage_default = row()[1];
-    await send(c => { delete c.technical.energy; }); const no_price = row()[1], empty = words();
+    await send(c => { delete c.energy_price; }); const no_price = row()[1], empty = words();
     enter('0.26'); const own = row()[1];
-    return shown({steps, warnings, other_value, kept_value, kept_after_default, invalid, while_typing, not_typing, after_reset, opened_again, no_storage, no_storage_default, no_price, empty, own, asked: asked.slice(before).map(a => a.url).filter(url => !url.startsWith('/api/steps'))});
+    return shown({steps, warnings, other_value, kept_value, kept_after_default, invalid, while_typing, not_typing, after_reset, pressed, opened_again, no_storage, no_storage_default, no_price, empty, own, asked: asked.slice(before).map(a => a.url).filter(url => !url.startsWith('/api/steps'))});
   },
   async the_energy_that_is_missing() {
     const box = $('result'), look = async change => {
@@ -957,14 +965,14 @@ const SCENARIOS = {
     const send = async change => { const campaign = measuredCampaign(); change?.(campaign.usage[0].models, campaign); sources[0].send('update', {campaign}); await run(1); };
     const texts = node => [withClass(node, 'times')[0].textContent, ...withClass(node, 'way').map(way => way.children[0].textContent), withClass(node, 'rod').length], all = [];
     const look = async change => { await send(change); all.push(box.textContent); return board() ? texts(sides()[0]) : null; }, price = more => ([a]) => { a.price = {...ALIBABA, ...more}; };
-    const rate = (usd, then) => (models, campaign) => { campaign.technical.energy.usd_per_kwh = usd; then?.(models); };
+    const rate = (usd, then) => (models, campaign) => { campaign.energy_price.usd_per_kwh = usd; then?.(models); };
     sources[0].send('snapshot', live); await run(1);
     const found = {similar: await look(), limit: withClass(board(), 'limit')[0].textContent, widths: withClass(board(), 'rod').map(rod => Math.round(10 * parseFloat(rod.style.slice(6))) / 10),
       groups: withClass(board(), 'one-test').map(g => [g.children[0].textContent, withClass(g, 'against').map(one => one.children[0].textContent)]), order: box.children.map(one => one.class).filter(name => ['duel', 'versus', 'rate'].includes(name))};
     Object.assign(found, {exact: await look(price()), base: await look(price({mark: 'base'})), at_most: await look(price({at_most: true})), at_most_similar: await look(price({...SIMILAR, at_most: true})), median: await look(price({provider: 'median of 5 providers'})),
       cheap_api: await look(rate(14, price())), cheap_at_most: await look(rate(14, price({at_most: true}))), near_ten: await look(rate(.2808, price())),
       old: await look(models => models.forEach(m => Object.assign(m, none))), runs: await look((models, c) => { Object.assign(c, {live: true, running: true, closed: false}); models.forEach(m => Object.assign(m, none, {waits: true})); }),
-      no_api: await look(([a]) => { Object.assign(a, unpriced); }), no_price: await look((models, c) => { delete c.technical.energy; }), zero: await look(rate(0)), free_api: await look(([a]) => { Object.assign(a, {api: 0, price: ALIBABA}); }),
+      no_api: await look(([a]) => { Object.assign(a, unpriced); }), no_price: await look((models, c) => { delete c.energy_price; }), zero: await look(rate(0)), free_api: await look(([a]) => { Object.assign(a, {api: 0, price: ALIBABA}); }),
       failed: await look(([a]) => { a.of += 1; }), neither: await look(models => models.forEach(m => Object.assign(m, none, unpriced)))});
     await send(([a]) => { Object.assign(a, {right: 0}); }); found.no_right = sides().map(one => one.children[0].textContent);
     await send(models => models.forEach(m => { m.right = 0; })); found.nobody_right = withClass(box, 'versus').length;
@@ -994,8 +1002,8 @@ const SCENARIOS = {
     buttons()[0].onclick(); one.budget.electricity = reads();
     move(50);
     one.one_energy = await all(([, b]) => { without(b); });
-    one.no_tariff = await all((models, campaign) => { delete campaign.technical.energy; });
-    one.free = await all((models, campaign) => { campaign.technical.energy.usd_per_kwh = 0; });
+    one.no_tariff = await all((models, campaign) => { delete campaign.energy_price; });
+    one.free = await all((models, campaign) => { campaign.energy_price.usd_per_kwh = 0; });
     one.tie = (await all(([, b]) => { b.ratios.energy_right = {ratio: 1.1, low: .9, high: 1.3, reads: 'within noise'}; })).tiles[3];
     one.limit = await all(models => { for (const m of models) m.price = {...m.price, at_most: true}; });
     one.energy_gap = await all(([a]) => { a.points[1][3] = null; });

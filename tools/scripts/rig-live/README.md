@@ -345,16 +345,17 @@ does not measure this Mac.
 
 The page changes Wh into US$. The records and the service have only Wh, so a new price changes all the campaigns at once, and no difference between two models.
 
-- **For one browser:** write the price in the field "Energy price", in US$ for each kWh, and press Enter. A comma is valid too. The browser keeps it
+- **For one browser:** write the price in the field "Energy price", in US$ for each kWh, and press Enter or leave the field. A comma is valid too. The browser keeps it
   (`usd-per-kwh`), and it goes to no other place. "Use the default" removes it.
 - **For all:** change `usd_per_kwh` in `catalog.energy` of [`tools/reports/stacks.yaml`](../../reports/stacks.yaml), with its note. The page has it after the merge.
+  It comes with each campaign, also with one that has no technical details.
   The words "without taxes" show when the note has them. The page does not follow the exchange rate.
 - **With no price**, the page gives the energy in Wh only, and compares nothing with the API. With a price of zero, the budget is in Wh.
 - The field shows only when a test on the page has its energy.
 
 ### Where the technical details come from
 
-All of them come from [`tools/reports/stacks.yaml`](../../reports/stacks.yaml): the blocks `catalog.computer`, `catalog.engines` and `catalog.energy`, and the pack of each
+All of them come from [`tools/reports/stacks.yaml`](../../reports/stacks.yaml): the blocks `catalog.computer` and `catalog.engines`, and the pack of each
 official slot. [`tools/campaigns/technical.py`](../../campaigns/technical.py) puts them in the published `campaigns.json`. The service joins them with the
 engines in `runtimes` of the campaign and with the names that the server reported, such as `flashnext-concise`. A model that is not an official slot has no
 column. The packs are the ones of today, and the page says so on a finished campaign.
@@ -530,7 +531,7 @@ Every time is in epoch seconds.
 snapshot  = {now, local, campaigns, next, campaign, situation, mac, step}
 campaigns = [{id, title, name, live, running, updated}]   the newest first. name: the short one, or null
 next      = null | [{id, title, name, place, waiting_for, after: [names], next_step}]   null: the list was never read
-campaign  = {id, title, name, live, running, closed, regraded, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
+campaign  = {id, title, name, live, running, closed, regraded, energy_price: null | {usd_per_kwh, without_taxes}, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
 usage     = [{test, unit: "question"|"task", common, all, models: [{model, step, effort, answers, cut, total_written, total_read, written, thinking, time_s,
              tps, right, of, rounds: [{right, of}], again: null | {only: [first, second], of, p, reads}, points: [[tokens, seconds, right, Wh, US$]],
              api, total_api, price: null | {provider, as_of, name, mark: null|"similar"|"base", at_most}, split: {api, energy: null | [right, wrong]},

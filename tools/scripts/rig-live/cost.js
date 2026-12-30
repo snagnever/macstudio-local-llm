@@ -8,30 +8,36 @@ const cost = (() => {
 
   const watts = wh => `${wh.toLocaleString('en-US', {minimumFractionDigits: wh && wh < 10 ? 1 : 0, maximumFractionDigits: wh < 10 ? 1 : 0})} Wh`;
 
-  /* The price of the energy, in US$ for each kWh: the one that a person typed, or the one of stacks.yaml (`technical.energy`). The browser keeps
+  /* The price of the energy, in US$ for each kWh: the one that a person typed, or the one of stacks.yaml (`energy_price` of the campaign). The browser keeps
      the typed one, and it goes to no other place. */
   const tariff = (() => {
-    const KEY = 'usd-per-kwh', price = c => c?.technical?.energy, found = words => { const usd = /^(\d+(\.\d*)?|\.\d+)$/.test(words) ? Number(words) : NaN; return Number.isFinite(usd) ? usd : null; };
+    const KEY = 'usd-per-kwh', price = c => c?.energy_price, found = words => { const usd = /^(\d+(\.\d*)?|\.\d+)$/.test(words) ? Number(words) : NaN; return Number.isFinite(usd) ? usd : null; };
     let own, parts = null, typed = false, moves = false, changed = null;  // own: undefined until the first use. typed: the field has words that are not the price yet
     const mine = () => { if (own === undefined) { own = null; try { own = found(localStorage.getItem(KEY) ?? ''); } catch { /* this browser keeps nothing: the price holds until the page closes */ } } return own; };
     const value = c => mine() ?? price(c)?.usd_per_kwh ?? null;
-    function set(usd) {
+    /* A press on a button takes the focus from the field before the click. A new drawing at that moment replaces the button, and the browser
+       then sends no click. So the page draws again after the press ends. */
+    let down = false, waits = false;
+    const press = on => () => { down = on; if (!on && waits) later(); };
+    for (const [kind, on] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false]]) addEventListener(kind, press(on), true);
+    function later() { waits = down; if (!down) setTimeout(() => changed()); }
+    function set(usd, then = () => changed()) {
       own = usd; typed = false; warn('');
       try { if (usd == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, String(usd)); } catch { /* as above */ }
-      changed();
+      then();
     }
     const warn = words => { text(parts.warning, words); parts.input.setAttribute('aria-invalid', String(!!words)); };
-    function read() {  // when the person finishes, so "0." is not a price of zero
+    function read(then) {  // when the person finishes, so "0." is not a price of zero
       if (!typed || moves) return;
       const usd = found(parts.input.value.trim().replace(',', '.'));
-      if (usd == null) warn('Write a number, such as 0.13.'); else set(usd);
+      if (usd == null) warn('Write a number, such as 0.13.'); else set(usd, then);
     }
     function build() {
       const input = el('input', {id: 'energy-price', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-describedby': 'energy-price-words energy-price-warning'}), words = el('span', {id: 'energy-price-words'});
       const reset = el('button', {type: 'button'}, 'Use the default'), warning = el('output', {id: 'energy-price-warning', for: 'energy-price'});
       input.oninput = () => { typed = true; };
       input.onkeydown = e => { if (e.key === 'Enter') read(); };
-      input.onblur = read;
+      input.onblur = () => read(later);
       reset.onclick = () => set(null);
       return {box: el('div', {class: 'rate'}, el('label', {for: 'energy-price'}, 'Energy price: $'), input, words, reset, warning), input, words, reset, warning};
     }
