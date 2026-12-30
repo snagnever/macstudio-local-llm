@@ -57,7 +57,7 @@ Only the headline, the lead, the baseline table, the limits and the footer are i
 | Part | Content |
 |---|---|
 | Headline | The most interesting finding, in words that a stranger understands. No slot, rule, arm or quant code |
-| Lead | What I wanted to know, the most interesting result, and the decision. At most 2 short paragraphs and 5 numbers. The memory of each side is one of them when the sides differ. When a limit changed after the result, the lead says it |
+| Lead | What I wanted to know, the most interesting result, and the decision. It names the models, their quantization and the engines. At most 2 short paragraphs and 5 numbers (the ones in a name or a version do not count). The memory of each side is one of them when the sides differ. When a limit changed after the result, the lead says it |
 | The interesting results | One section each, the best one first. The heading says the finding |
 | The decision | What makes me adopt it or not, what it costs in practice, and for whom the answer changes |
 | Everything else, side by side | One table. First what each side needs: full name of the pack, engine, GB on disk, GB in memory after loading and at the peak. Then ahead, close and behind. A `<small>` says what each benchmark or task is |
@@ -82,7 +82,8 @@ This table is for the text, the headings and the charts of a story. The codes an
 go in "All the numbers" and in "Full stack". 
 | Internal word | Write |
 |---|---|
-| driver, daily driver, my model | the name of the model: Flash-Next Swift 1.5, Qwen's model |
+| driver, daily driver, my model, our model | the name of the model: Flash-Next Swift 1.5, Qwen's model |
+| runtime, server, "two programs" | engine, with its name and version. Explain it once: "the program that runs the model" |
 | slot 1/c, `t8k`, arm | the name of the model and its variant |
 | rule, gate, verdict | the limit that I set before the test |
 | battery | the 264 questions (GPQA for science, LiveCodeBench and HumanEval for code) |
@@ -189,6 +190,7 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 - [ ] The headline and the first section have the most interesting result. Each paragraph says something that the table does not.
 - [ ] The length follows the table of "First: what do I have that is interesting here?".
 - [ ] A stranger understands the headline and the lead without the rest of the site.
+- [ ] The lead could not describe another campaign: it names what is compared, what is the same and what is different.
 - [ ] Each motive, opinion, surprise and reason for a decision has a source: the author file, the plan, the summary or the user. A reason that the record
   does not have, such as "I don't trust it", is a question for the user.
 - [ ] No word of the left column of "Words for the reader" is in the text of a story. "Full stack" is exempt.

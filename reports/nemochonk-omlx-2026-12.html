@@ -193,7 +193,7 @@ main .sum tr:nth-child(2) td{white-space:normal;overflow-wrap:anywhere}
 <!-- page-top:end -->
 
 <main>
-<p class="lead">I like to test what local models can do, and I wanted to know what NemoChonk-Nano (Mistral 5 Nano) can compete with. So I put it next to the best local model I've tested on this Mac: Flash-Next Swift 1.5, a version of Qwen's model that was fine-tuned to think less.</p>
+<p class="lead">I like to test what local models can do, and I wanted to know what NemoChonk-Nano (Mistral 5 Nano) can compete with. So I put it next to the best local model I've tested on this Mac: Flash-Next Swift 1.5, a version of Qwen's model that was fine-tuned to think less. Both are 4-bit quantizations: NemoChonk-Nano in oQ4e on oMLX, and Swift 1.5 in IQ4_XS on Splash, my default engine to run models.</p>
 <p>The answers impressed me. <b>NemoChonk-Nano keeps up with Swift 1.5 on science and code, and it takes 56 GB of memory instead of 72.</b> For coding with agents I'd still pick Swift 1.5, because it's faster in long conversations.</p>
 
 <section id="answers" data-toc="It keeps up on quality"><h2>It gets the hard problems that a smaller model misses</h2>
@@ -225,7 +225,7 @@ main .sum tr:nth-child(2) td{white-space:normal;overflow-wrap:anywhere}
 <ul>
 <li><b>My tests are still limited.</b> The code tests are almost maxed out, so two models, or two quantizations of one model, can tie here and still be far apart in harder work. That goes for every page here that uses these 264 questions. I'm looking for tests that put some distance between them. The first one is <a href="benchmark-atlas.html#rig-lcb-hard">a list of 100 hard LiveCodeBench problems</a>, and NemoChonk-Nano hasn't run it yet.</li>
 <li><b>How they do in long agent work.</b> My Claude Code task takes half a minute.</li>
-<li><b>How much of the speed gap is the engine.</b> Each model ran on its own. Next, I want to run NemoChonk-Nano on Splash 1.9.3.</li>
+<li><b>How much of the speed gap is the engine.</b> NemoChonk-Nano ran on oMLX 0.8.8, and Swift 1.5 on Splash 1.8.2. Next, I want to run the same NemoChonk-Nano oQ4e on Splash 1.9.3 and see what changes.</li>
 </ul></section>
 
 <section id="numbers" data-toc="All the numbers"><h2>All the numbers</h2>
