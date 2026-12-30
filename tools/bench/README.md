@@ -270,6 +270,14 @@ python3 tools/bench/index_past.py --campaign bench/<campaign> --titles titles.tx
   cold. The arm script must give each run an empty cache folder, or a flag that turns the cache on disk off.
 - When a launcher of `~/rig-drivers/` is the server command, leave out `--expect-version`: the launcher checks its engine. If a
   server lists more than one model name, give `--model-id`.
+- **The power sensor of the rig measures the whole Mac.** `sys_power` was above `all_power`, the chip, in all 24 rows of each reading
+  (`macmon` 0.7.2, 2026-12-30, one row every 5 s). Read it again after an update of `macmon` or of macOS. The numbers were not compared
+  with a meter at the wall.
+
+  | Median of 2 min | Whole Mac | Chip | Difference |
+  |---|---:|---:|---:|
+  | No model, no work | 5.4 W | 0.05 W | 5.35 W |
+  | Flash-Next Swift 1.5 (slot 1/c) writes | 118.7 W | 42.0 W | 76.8 W |
 - `install_engine.sh` has no recipe for Sushi, MTPLX or mlx-dspark. Add one with the first campaign that needs it.
 
 ## Older campaigns
