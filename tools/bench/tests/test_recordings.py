@@ -226,3 +226,11 @@ def test_a_campaign_with_no_pause_gets_no_list(campaign):
     step(campaign, "a")
     recordings.save(campaign.campaign)
     assert "pauses" not in copy_of()[1]
+
+
+def test_a_pause_that_is_not_readable_does_not_stop_the_copy(campaign):
+    step(campaign, "a")
+    campaign.begin_pause(10.0, "b", False)
+    campaign.apply(lambda d: d["pauses"].extend(["broken", {"started": None}]))
+    assert recordings.save(campaign.campaign) == 1
+    assert [p["requested"] for p in copy_of()[1]["pauses"]] == [10.0]

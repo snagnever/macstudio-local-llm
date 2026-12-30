@@ -897,7 +897,7 @@ function placeOfStep(campaign, step) {
   return {who, where: who ? phase : full};
 }
 const ASKED = {answer: 'after this answer', step: 'after this test', unknown: 'after an answer or after this test', soon: 'in some seconds'};  // situation.asked.waits
-const AFTER = {goes_on: name => `${name} goes on after the pause and keeps its answers.`, again: name => `${name} starts again after the pause.`, starts: name => `Next: ${name}.`};
+const AFTER = {goes_on: name => `${name} goes on after the pause and keeps its answers.`, again: name => `${name} runs again after the pause.`, starts: name => `Next: ${name}.`};
 const COUNT = ['No', 'one', 'two', 'three', 'four'], IDLE = 'No large request in the engine';
 function words(t, lanes) {
   const {situation, step} = store.data, now = clock.replay ? t : clock.now();

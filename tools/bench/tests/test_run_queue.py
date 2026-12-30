@@ -10,6 +10,7 @@ import time
 import pytest
 
 import run_queue
+import state
 from conftest import TOOLS
 
 
@@ -505,6 +506,19 @@ def test_a_pause_waits_only_for_the_answer_in_progress(rig, queue, answers):
     assert queue.done() == {"p1-a": "0"} and answers.written() == ["1", "2", "3"]
 
 
+def test_a_second_pause_before_the_line_runs_again_interrupts_nothing(rig, queue, answers):
+    process = rig.popen(*queue.args(["p1 a " + answers.line(2, resumes=True, total=2)], "--idle-min", 0.05))
+    wait_for(lambda: announced(queue))
+    for number in (1, 2):
+        (queue.logs / "PAUSE").write_text("now\n")
+        wait_for(lambda: paused(queue) and len(pauses(queue)) == number)
+        (queue.logs / "PAUSE").unlink()
+        wait_for(lambda: queue.index()["activity"]["kind"] == "cooldown")
+    process.terminate()
+    process.communicate(timeout=30)
+    assert [p["interrupted"] for p in pauses(queue)] == [True, False]
+
+
 def test_a_pause_waits_for_the_end_of_a_line_that_cannot_go_on(rig, queue, answers):
     process = rig.popen(*queue.args(["p1 a " + answers.line(3), "p1 b true"]))
     wait_for(lambda: announced(queue))
@@ -538,9 +552,10 @@ def test_a_pause_does_not_interrupt_a_line_after_its_last_answer(rig, queue, ans
     ({"a": {"done": 2, "resumes": True}}, {"a": 2}),
     ({"a": {"done": 2, "resumes": True}, "b": {"done": 1}}, {}),        # the part that cannot go on would run again
     ({"a": {"done": 2, "resumes": True, "total": 2}, "b": {"done": 1, "resumes": True}}, {"b": 1}),
+    ({"a": {"done": None, "resumes": True}, "b": {"done": 1, "resumes": True}}, {"b": 1}), ("broken", {}),  # an index that another tool wrote
     ({}, {}), ({"a": None}, {})])
 def test_the_answers_that_an_interruption_keeps(parts, total):
-    assert run_queue.kept_answers({"steps": [{"id": "s", "parts": parts}]}, "s") == total
+    assert state.kept_answers({"id": "s", "parts": parts}) == total
 
 
 def test_the_index_says_that_this_queue_can_pause(queue):

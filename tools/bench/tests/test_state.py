@@ -247,6 +247,7 @@ print('alive')"""
     ("part", {"parts": {"a": {"done": 1}}}, "step"),
     ("part", {"parts": {"a": {"done": 1, "resumes": True}, "b": {"done": 0}}}, "step"),
     ("part", {"parts": {}}, "unknown"),
+    ("part", {"parts": {"a": {"done": 9, "total": 9, "resumes": True}}}, "step"),   # the queue does not interrupt the end of a test
     ("part", {"runner": {}}, "older"),
     ("line", {}, "step"),
     ("now", {}, "soon"),

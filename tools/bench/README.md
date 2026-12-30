@@ -113,7 +113,8 @@ Install the benchmark once, with the two commands in the text at the start of th
 **How the queue knows that a test can go on:** each part of the step in the run index has `resumes: true`. `bench2.py --resume` and `tool_eval.py`
 write it. Another program that keeps its answers says it with `state.announce(..., resumes=True)`, or with `state.py part --resumes`, in each call, and
 raises `done` after each answer that it saved. Without it, `rig pause` waits for the end of the line. Do not say it in a speed test: an interruption
-loses its measurement.
+loses its measurement. **Give such a test a line of its own:** the queue does not know the other commands of the line, and after a pause the whole line
+runs again.
 
 ### The live text of the answers
 
@@ -199,7 +200,8 @@ two probes write it, so a campaign needs no code for it. `rig status` reads it.
 
 - **`paused` is an activity,** not an end: a person uses the rig, and the queue goes on after `rig resume`.
 - **`pauses` has each pause of the campaign:** `requested`, `started` and `ended` in epoch seconds, `next` (the step after it) and `interrupted` (it ended an
-  earlier try of that step). `ended` is null in a pause of now, and in one whose queue died. Subtract them when you measure how long a campaign took.
+  earlier try of that step). `ended` is null in a pause of now, and in one whose queue was killed. When a signal or `logs/STOP` ends the queue during a pause, `ended` is that
+  time, also if the person still uses the rig.
 - **Find it in any worktree:** `~/.local/state/rig-campaigns/<campaign>.json` on the rig has the path of the last one that ran.
 - **A script of the campaign** can add its own parts and files. Outside a campaign these commands do nothing:
 

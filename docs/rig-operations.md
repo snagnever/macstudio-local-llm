@@ -63,7 +63,7 @@ for all.
 | `rig pause --now` | nothing | the answer in progress, or all of a test that cannot go on | up to 2 minutes, for the stop of the server |
 
 `rig pause` prints what it waits for, and `rig status` and the live page show it too. To change a request that waits, run the command again with
-`--line` or `--now`.
+`--line` or `--now`. To go back to the wait for the answer, run `rig resume`, which cancels the request, and then `rig pause`.
 
 - **A test that can go on** is `bench2.py --resume` or `tool_eval.py`: its line runs again and asks only what has no answer
   ([how to write the arm](../tools/bench/README.md#a-quality-test-that-can-be-interrupted)). A speed test cannot go on, so it ends before the pause.

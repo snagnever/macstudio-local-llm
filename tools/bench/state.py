@@ -375,8 +375,17 @@ def from_env() -> Optional[tuple[State, str]]:
 
 def goes_on(step: dict) -> bool:
     """An interruption of this step loses only the answer in progress: each of its parts says so (State.part)."""
-    parts = list((step.get("parts") or {}).values())
-    return bool(parts) and all(isinstance(p, dict) and p.get("resumes") is True for p in parts)
+    parts = step.get("parts")
+    return isinstance(parts, dict) and bool(parts) and all(isinstance(p, dict) and p.get("resumes") is True for p in parts.values())
+
+
+def kept_answers(step: dict) -> dict[str, int]:
+    """{part: its number of answers} of a step that keeps them after an interruption, else {}. A finished part is left out: the line
+    then ends by itself."""
+    if not goes_on(step):
+        return {}
+    return {key: p["done"] for key, p in step["parts"].items()
+            if isinstance(p.get("done"), int) and not (isinstance(p.get("total"), int) and 0 < p["total"] <= p["done"])}
 
 
 def pause_request(logs: Path) -> Optional[tuple[str, float]]:
@@ -401,7 +410,7 @@ def pause_point(document: dict, word: str) -> str:
         return "step"
     if not (document.get("runner") or {}).get("pauses_at_part"):
         return "older"
-    return "answer" if goes_on(step) else "step" if step.get("parts") else "unknown"
+    return "answer" if kept_answers(step) else "step" if step.get("parts") else "unknown"
 
 
 def announce(key: str, plan=KEEP, current=KEEP, done=KEEP, total=KEEP, resumes: bool = False) -> None:

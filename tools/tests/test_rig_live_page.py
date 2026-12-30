@@ -474,7 +474,7 @@ def test_a_person_uses_the_mac(page):
     assert any("LiveCodeBench: Paused" in title for title in goes_on["titles"]) and any("9 right" in score for score in goes_on["scores"])
     assert goes_on["heading"].startswith("3 of 5 done") and goes_on["contents"] == "3 of 5 done"
     assert goes_on["part"] == ["Pauses"]
-    assert "LiveCodeBench starts again after the pause." in found["again"]["sub"]
+    assert "LiveCodeBench runs again after the pause." in found["again"]["sub"]
     assert "Next: MMLU." in found["starts"]["sub"] and found["starts"]["signs"] == 1
     assert found["older"]["mode"] == "Paused" and found["older"]["signs"] == 0 and "Next" not in found["older"]["sub"]
     assert found["one"] == "1 pause, 5 min" and found["recording"] == {"signs": 1, "bad": 1}

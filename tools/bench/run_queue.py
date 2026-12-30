@@ -130,19 +130,11 @@ def why_not_start(args: argparse.Namespace, logs: Path, new_phase: bool, index: 
     return reasons[0] if reasons else None
 
 
-def kept_answers(document: dict, step_id: str) -> dict[str, int]:
-    """{part: its number of answers} of a step that keeps them after an interruption, else {}. A finished part is left out: the line
-    then ends by itself."""
-    step = next((s for s in document["steps"] if s["id"] == step_id), {})
-    if not state.goes_on(step):
-        return {}
-    return {key: p["done"] for key, p in step["parts"].items() if not p.get("total") or p["done"] < p["total"]}
-
-
 def read_answers(env: dict[str, str]) -> dict[str, int]:
-    """kept_answers() of the line that runs. The index is not necessary for a measurement, so an unreadable one gives {}."""
+    """state.kept_answers() of the line that runs. The index is not necessary for a measurement, so an unreadable one gives {}."""
     try:
-        return kept_answers(json.loads(Path(env["BENCH_STATE"]).read_text(encoding="utf-8")), env["BENCH_STEP"])
+        document = json.loads(Path(env["BENCH_STATE"]).read_text(encoding="utf-8"))
+        return state.kept_answers(next((s for s in document["steps"] if s["id"] == env["BENCH_STEP"]), {}))
     except (OSError, ValueError, KeyError, TypeError):
         return {}
 
@@ -193,6 +185,7 @@ def run_lines(args: argparse.Namespace, queue: Queue, logs: Path, index: State) 
         if pause_wanted(logs):
             wait_for_resume(logs, index, name, interrupted)
             last_phase, since = None, None  # the person used the GPU, so it cools down as before a phase
+        interrupted = False
         if (logs / "STOP").exists():
             log("STOP file found")
             return "stop_file"

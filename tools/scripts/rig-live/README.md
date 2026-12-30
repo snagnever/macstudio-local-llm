@@ -408,7 +408,7 @@ commands on the rig, from a checkout:
 | `python3 tools/scripts/rig-live/share.py status` | say if it is on, and the names that have a link |
 
 - **What a visitor sees:** the same as you, with every campaign, the replays, and the questions, the thinking and the answers of the
-  quality tests.
+  quality tests. That includes when a person used the rig, and for how long.
 - **A link is a key.** A person who gets the link from another person can open the page too. To know who enters, a login is necessary, and
   this page has none.
 - **The link has the name of the tailnet,** which is private. Do not write a link in the repository.
