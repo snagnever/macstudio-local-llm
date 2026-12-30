@@ -999,3 +999,43 @@ def test_the_name_in_the_column_opens_the_question(page):
     assert not found["errors"] and found["first"] == [True, 1, True]
     assert found["kept"] == [True, True, True]  # the button stays the same node, so it keeps the focus while the tests run
     assert found["sentence"] == "Test 13 of 44" and found["width"].startswith("29.5")
+
+
+def test_the_map_of_errors(page):
+    found = page("the_map_of_errors")  # 6 questions: right, wrong, not graded, no answer, the one of now, waiting
+    assert found["marks"] == ["right", "wrong", "open", "none", "now", "wait"] and found["label"] == "1 right, 1 wrong, of 6 questions"
+    assert found["tip"] == "2. Problem 2: wrong" and found["opened"] == 2
+    assert found["checking"][4] == "now" and found["last"][4] == "wrong last"  # the mark waits for the result
+    assert found["of_200"] == 200 and found["of_201"] is None
+    assert (found["height_100"], found["height_200"]) == ("404px", "456px")  # 9 px and a gap of 4 px for each row after the fourth
+    assert [tip.split(": ")[1] for tip in found["tips"]] == ["right", "not graded", "no answer", "answering now", "waiting"] and found["gone"]
+    assert found["tip_checking"] == "5. Problem 5: checking" and found["tip_last"] == "5. Problem 5: wrong"
+    assert found["times"] == 0 and found["same"] and found["height_201"] == "404px"  # a mark with no change stays as it is
+    assert (found["many_100"], found["many_200"]) == (False, True) and not found["errors"]
+
+
+def test_the_map_changes_with_the_score(page):
+    found = page("the_map_waits_for_the_result")
+    assert found["all"] == ["now,Checking,3,", "wrong last,Wrong,4,Wrong"] and not found["errors"]
+
+
+def test_the_column_folds(page):
+    found = page("the_column_folds")
+    assert found["open"] == {"folded": False, "label": "Hide the details", "expanded": True, "kept": None}
+    assert found["folded"] == {"folded": True, "label": "Show the details", "expanded": False, "kept": "folded"}
+    assert found["sign"] == ["wrong", "4", "4. Problem 4: Wrong: test 33 of 44 gave another output"] and not found["after_the_sign"]["folded"]
+    assert found["new_visit"]["folded"] and found["no_storage"] == [False, True, False] and not found["errors"]
+    assert found["after_the_sign"]["kept"] == "open" and found["new_visit"]["label"] == "Show the details" and not found["left"]
+
+
+def test_the_sign_while_the_tests_run(page):
+    found = page("the_sign_while_the_tests_run")
+    assert found["first"] == ["span", "No result yet"] and found["title"] == "4. Problem 4: Checking" and found["width"].startswith("27.2")
+    assert found["same"] and found["after"] == 0 and not found["errors"]
+
+
+def test_an_open_question_has_its_check(page):
+    found = page("an_open_question_has_its_check")
+    assert "Wrong: test 33 of 44 gave another output" in found["with"] and "&lt;b>1 &amp; 2" in found["with"] and "Grade" not in found["with"]
+    assert "Grade: fail_test32:mismatch" in found["without"]
+    assert "Right: it passed all 43 tests" in found["right"] and found["value"].count("Expected") == 1 and not found["errors"]

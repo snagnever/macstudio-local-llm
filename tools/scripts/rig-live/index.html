@@ -433,6 +433,22 @@ canvas{display:block; width:100%}
 .reason{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px 20px; margin:14px 0 0} .reason :is(.input,.wide){grid-column:1/-1}
 .reason dt{font-size:.8rem; color:var(--muted)} .reason .bad dd{color:var(--fail)}
 .reason dd{margin:0; font:.88rem/1.5 var(--model); font-feature-settings:"zero"; white-space:pre-wrap; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden}
+/* In an open question of the list, the same words with longer texts. */
+.checked-as{margin:0 0 18px} .checked-as .reason{max-width:420px; margin-top:11px} .checked-as .reason dd{-webkit-line-clamp:12}
+.checked-as .is{display:flex; align-items:flex-start; gap:9px; margin:4px 0 0; font-size:1.05rem; line-height:1.35; font-weight:650; text-wrap:balance} .tools+.checked-as .is{margin-right:100px}
+.checked-as .is svg{flex:none; width:19px; height:19px; margin-top:.12em; fill:none; stroke:var(--muted); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round} .checked-as .is.right svg{stroke:var(--ok)} .checked-as .is:is(.wrong,.none,.failed) svg{stroke:var(--fail)}
+/* The map: a mark for each question. Only the wrong answers have a color. */
+#line{width:100%; margin-top:24px; padding-top:16px; border-top:1px solid var(--line)}
+#marks{display:grid; grid-template-columns:repeat(25,minmax(0,1fr)); grid-auto-rows:9px; gap:4px; max-width:340px; cursor:pointer}
+#marks i{padding:0; border-radius:2px; background:var(--station); transition:background-color .3s} #marks i:hover{outline:2px solid var(--ink); outline-offset:1px}
+#marks .wrong{background:var(--fail)} #marks .none{background:none; box-shadow:inset 0 0 0 1px var(--muted)} #marks .wait{background:color-mix(in srgb,var(--empty) 55%,transparent)}
+#marks .now{background:var(--ink); animation:waits 1.6s ease-in-out infinite} @keyframes waits{50%{opacity:.3}} body.local #marks .now{animation:none}
+/* The column can fold: on a wide screen to the sign, the number of the question and the map, and on a small one to one line. */
+#fold{flex:none; display:grid; place-items:center; width:28px; height:28px; margin:0 -6px 0 auto; padding:0; border:0; border-radius:6px; background:none; color:var(--muted); cursor:pointer} #fold:hover{color:var(--ink); background:color-mix(in srgb,var(--right) 11%,transparent)}
+#fold svg{width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round}
+#verdict :is(.brief,.no-result){display:none}
+#verdict .brief{flex-direction:column; align-items:center; gap:3px; width:100%; min-height:48px; margin:0; padding:3px 0; border:0; border-radius:6px; background:none; color:var(--ink-2); font:inherit; font-size:.82rem; font-variant-numeric:tabular-nums} #verdict button.brief{cursor:pointer} #verdict button.brief:hover{background:color-mix(in srgb,var(--right) 11%,transparent)}
+.brief svg{width:21px; height:21px; fill:none; stroke:var(--muted); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round} .brief.right svg{stroke:var(--ok)} .brief:is(.wrong,.none,.failed) svg{stroke:var(--fail)} .brief .tests-run{width:30px; margin:9px 0 8px}
 /* The words of the stages get longer during a question: their room is there from the start, so the charts do not move. */
 .checked .stages{gap:2px 14px} .checked #scale{min-height:2.8em}
 /* With no live text and no drawing, the column is alone. */
@@ -440,7 +456,21 @@ canvas{display:block; width:100%}
 @media (min-width:900px){
   #engine.checked:has(>:is(#talk,#work):not([hidden])){display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,340px); grid-template-rows:auto auto 1fr; column-gap:34px}
   #engine.checked>:is(#when,#talk,#work){grid-column:1} #engine.checked>#when{grid-row:1} #engine.checked>#talk{grid-row:2} #engine.checked>#work{grid-row:3}
-  #verdict{min-height:404px; margin:0; padding-top:2px; border-top:0} #engine.checked>:is(#talk,#work):not([hidden])~#verdict{grid-column:2; grid-row:1/span 3; padding-left:24px; border-left:1px solid var(--line)}
+  #verdict{min-height:var(--tall,404px); margin:0; padding-top:2px; border-top:0} #engine.checked>:is(#talk,#work):not([hidden])~#verdict{grid-column:2; grid-row:1/span 3; padding-left:24px; border-left:1px solid var(--line)}
+  #engine.checked:not(:has(>:is(#talk,#work):not([hidden]))) #fold{display:none}  /* nothing is beside it, so it has nothing to give room to */
+  #engine.folded:has(>:is(#talk,#work):not([hidden])){grid-template-columns:minmax(0,1fr) 72px; column-gap:26px}
+  #engine.folded>:is(#talk,#work):not([hidden])~#verdict{
+    align-items:center; padding-left:13px;
+    & :is(#verdict-when,.is,.open-it,.why,.reason),& #verdict-body>.tests-run{display:none}
+    & .brief{display:flex} & header{justify-content:center} & #fold{margin:0} & #fold svg{transform:rotate(180deg)}
+    & #line{margin-top:8px; padding-top:13px} & #marks{grid-template-columns:repeat(4,8px); grid-auto-rows:8px; justify-content:center} & #marks.many{grid-template-columns:repeat(6,6px); grid-auto-rows:6px; gap:2px}
+  }
+}
+@media (max-width:899px){
+  #fold{width:40px; height:40px; margin-right:-10px} #fold svg{transform:rotate(-90deg)} .folded #fold svg{transform:rotate(90deg)}
+  .folded #verdict{flex-direction:row; align-items:center; gap:10px} .folded #verdict>header{order:1; width:auto} .folded #verdict-body{display:flex; align-items:center; gap:10px; flex:1; min-width:0}
+  .folded #verdict :is(#line,#verdict-when,.why,.reason),.folded #verdict-body>.tests-run{display:none} .folded #verdict .no-result{display:block; margin:0; color:var(--muted)}
+  .folded #verdict .is{order:-1; flex:none; margin:0; font-size:1rem} .folded #verdict .is svg{width:18px; height:18px} .folded .open-it{min-width:0; font-size:.88rem}
 }
 @media (min-width:900px) and (max-width:1279px){.checked .stages{min-height:56px}}
 @media (max-width:760px){.checked .stages{min-height:84px; align-content:flex-start}}
@@ -628,8 +658,9 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
         </ul>
       <p class="sub" id="short"></p></div>
       <aside id="verdict" aria-label="The check of the answer" hidden>
-        <header><span id="verdict-when"></span></header>
+        <header><span id="verdict-when"></span><button id="fold" aria-controls="verdict-body"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></button></header>
         <div id="verdict-body"></div>
+        <div id="line" hidden><div id="marks" role="img"></div></div>
         <span class="unseen" id="verdict-said" aria-live="polite"></span>
       </aside>
     </section>
@@ -1657,16 +1688,16 @@ function questionNodes(text, code) {  // the question of the live text
 }
 /* The texts of an open question, in their format or as the test has them. */
 function showTexts(row) {
-  const {data, raw} = row, answered = row.result, code = CODE.includes(answered?.test ?? rows.test);
+  const {data, raw} = row, answered = row.result, check = data.check, code = CODE.includes(answered?.test ?? rows.test);
   const texts = value => raw ? [el('pre', {class: 'raw'}, value)] : format.blocks(value, code);
   const question = raw ? data.text : trimmed(data.text, code);
   const choice = !raw && !code && data.text ? format.options(data.text) : null, letter = value => value?.trim().toUpperCase() ?? null;
   const chosen = letter(data.extracted), expected = letter(data.expected), has = one => choice?.options.some(([name]) => name === one);
   const marked = answered && has(expected);  // the options show the grade
   const fact = (name, value) => value ? `${name}: ${value}.` : null, long = data.reason?.includes('\n');
-  const facts = [fact('Error', data.error), ...(marked ? [has(chosen) ? null : 'No option was found in the answer.']
-    : [fact('Expected', data.expected), data.expected ? fact('Found in the answer', data.extracted) : null]),
-    marked && /^(correct|wrong)\b/.test(data.reason ?? '') ? null : long ? 'Grade:' : fact('Grade', data.reason)].filter(Boolean);
+  const facts = [fact('Error', data.error), ...(marked ? [has(chosen) || check ? null : 'No option was found in the answer.']
+    : check?.reason?.expected != null ? [] : [fact('Expected', data.expected), data.expected ? fact('Found in the answer', data.extracted) : null]),
+    check || marked && /^(correct|wrong)\b/.test(data.reason ?? '') ? null : long ? 'Grade:' : fact('Grade', data.reason)].filter(Boolean);
   const alone = marked && has(chosen) && data.answer?.replace(/[^\p{L}\p{N}]/gu, '').toUpperCase() === chosen;  // the answer is only the letter
   const button = el('button', {'aria-pressed': raw}, 'Raw text');
   button.onclick = () => { row.raw = !row.raw; showTexts(row); row.body.children[0].children[0].focus?.(); };
@@ -1677,8 +1708,9 @@ function showTexts(row) {
   };
   row.body.replaceChildren(...[
     data.text || data.answer ? el('div', {class: 'tools'}, button) : null,
+    answered && check ? verdict.block(check) : null,
     answered && facts.length ? el('p', {class: 'facts'}, facts.join(' ')) : null,
-    answered && long ? el('pre', {class: 'code'}, data.reason) : null,
+    answered && long && !check ? el('pre', {class: 'code'}, data.reason) : null,
     el('h3', {}, 'Question'), ...(data.text ? texts(choice ? choice.stem : question) : [el('p', {class: 'facts'}, 'This test did not save the texts of its questions.')]),
     choice ? el('ul', {class: 'options'}, ...choice.options.map(option)) : null,
     ...(!answered ? row.now ? [el('p', {class: 'facts'}, 'The model is writing the answer. Its text comes when it ends.')] : []

@@ -19,7 +19,7 @@ class Node {
   after(...nodes) { (this.later ??= []).push(...put(nodes)); }  // the nodes that came after this one
   addEventListener() {}
   matches() { return false; }
-  getBoundingClientRect() { return {top: this.top ?? 0, left: 0, bottom: 0, width: 0, height: 0}; }
+  getBoundingClientRect() { return {top: this.top ?? 0, left: this.left ?? 0, right: this.right ?? 0, bottom: this.bottom ?? 0, width: 0, height: 0}; }
   scrollIntoView() { this.seen = (this.seen ?? 0) + 1; }
   getContext() { return brush; }
 }

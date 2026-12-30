@@ -38,7 +38,13 @@ const env = {window: {}, localStorage, document, location, history, EventSource,
   getComputedStyle: () => ({getPropertyValue: name => name}), devicePixelRatio: 1, innerWidth: 1000, innerHeight: 800, scrollY: 0, scrollTo() {},
   addEventListener: (kind, f) => { listeners[kind] = f; }};
 if (scenario.startsWith('first_view')) ({first_view_none: () => { delete kept.phases; }, first_view_old: () => { kept.phases = 'gone'; }, first_view_closed: () => { localStorage.getItem = localStorage.setItem = () => { throw new Error('denied'); }; }})[scenario]();
-const {clock, store, draw, contents} = new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents};`)(...Object.values(env));
+const start = () => new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents};`)(...Object.values(env));
+const {clock, store, draw, contents} = start();
+function startAgain() {  // the browser opens the page again: only what it kept is still there
+  frames = []; timers = [];
+  for (const id of Object.keys(ids)) delete ids[id];
+  start();
+}
 const settle = () => new Promise(done => setImmediate(done));
 async function run(seconds, step = 250) {  // time passes, with a frame each `step` ms
   for (const end = now + seconds * 1000; now < end;) {
@@ -1216,6 +1222,64 @@ const SCENARIOS = {
     const first = [row.open, row.seen, $('all')['aria-pressed']];
     const kept = [await same(CHECKS[0])], body = $('verdict-body').children; kept.push(await same({...CHECKS[0], done: 13}), body === $('verdict-body').children);
     return shown({first, kept, sentence: column().sentence, width: withClass($('verdict-body'), 'tests-run')[0].children[0].style.width});
+  },
+  async the_map_of_errors() {  // a mark is 9 px, with 4 px to the next one
+    const marks = () => $('marks').children.map(node => node.class), out = {}, test = answered => { const all = graded(answered && {...answered, question: 5}); all.step.records.push({...all.step.records[0], question: 4, correct: null, empty: true}); return all; };
+    const send = async all => { sources[0].send('snapshot', quiet(all)); await run(1.5); };
+    await send(test(null)); Object.assign(out, {marks: marks(), label: $('marks')['aria-label']});
+    $('marks').children.forEach((node, i) => Object.assign(node, {left: i * 13, right: i * 13 + 9, bottom: 9}));
+    const near = {clientX: 24, clientY: 12}, tips = x => { $('marks').onpointermove({clientX: x, clientY: 4}); return $('tip').textContent; };  // below the second mark
+    $('marks').onpointermove(near); out.tip = $('tip').textContent; out.tips = [4, 30, 43, 56, 69].map(tips); $('marks').onpointerleave(); out.gone = $('tip').hidden;
+    $('marks').onclick(near); await run(.5); out.opened = +$('questions').children.find(row => row.open).children[0].children[0].textContent;
+    const nodes = $('marks').children, first = nodes[0], set = first.setAttribute; let times = 0;
+    first.setAttribute = function (...all) { times++; set.apply(this, all); };
+    await send(test(CHECKS[0])); out.checking = marks(); out.tip_checking = tips(56);
+    const last = test(WRONG); last.step.records.push({...last.step.records[1], question: 5});
+    await send(last); out.last = marks(); out.tip_last = tips(56); Object.assign(out, {times, same: nodes[0] === $('marks').children[0]});
+    for (const n of [100, 200, 201]) {
+      const many = graded({...WRONG, question: 2}); many.step.questions = Array.from({length: n}, (_, i) => ({question: i + 1, name: `Problem ${i + 1}`, detail: ''}));
+      await send(many); Object.assign(out, {[`of_${n}`]: $('line').hidden ? null : $('marks').children.length, [`height_${n}`]: $('verdict').style['--tall'], [`many_${n}`]: $('marks').names.has('many')});
+    }
+    return shown(out);
+  },
+  async the_map_waits_for_the_result() {  // the marks and the score in each picture
+    await answered(); result();
+    const all = [];
+    for (let i = 0; i < 12; i++) { await run(.25); all.push([$('marks').children[3].class, column().word, $('score').textContent[0], listed().find(([number]) => number === '4')[1]].join()); }
+    return shown({all: once(all)});
+  },
+  async the_column_folds() {
+    const fold = () => $('fold'), see = () => ({folded: $('engine').names.has('folded'), label: fold()['aria-label'], expanded: fold()['aria-expanded'], kept: kept.check ?? null}), sign = () => withClass($('verdict-body'), 'brief')[0];
+    const opens = async () => { sources.at(-1).send('snapshot', quiet(graded(WRONG))); await run(1); }, out = {};
+    await opens(); out.open = see();
+    fold().onclick(); await run(.5); out.folded = see();
+    out.sign = [sign().class.split(' ')[1], sign().children.at(-1).textContent, sign().title];
+    sign().onclick(); await run(.5); out.after_the_sign = see();
+    fold().onclick(); startAgain(); await opens(); out.new_visit = see();
+    await visit('#campaigns'); out.left = $('engine').names.has('folded');
+    delete kept.check; localStorage.getItem = localStorage.setItem = () => { throw new Error('denied'); };
+    startAgain(); await visit(''); await opens(); out.no_storage = [see().folded];
+    for (let i = 0; i < 2; i++) { fold().onclick(); await run(.5); out.no_storage.push(see().folded); }
+    return shown(out);
+  },
+  async the_sign_while_the_tests_run() {  // the sign stays the same node, so it keeps the focus
+    const sign = () => withClass($('verdict-body'), 'brief')[0], see = async check => { sources[0].send('snapshot', quiet(graded(check))); await run(1.5); return sign(); };
+    const none = graded(null, {question: 1}); none.step.records = []; sources[0].send('snapshot', quiet(none)); await run(1);
+    const first = [sign().tag, withClass($('verdict-body'), 'no-result')[0].textContent], node = await see(CHECKS[0]);
+    return shown({first, title: node.title, width: withClass(node, 'tests-run')[0].children[0].style.width, same: node === await see(WRONG), after: withClass(node, 'tests-run').length});
+  },
+  async an_open_question_has_its_check() {
+    sources[0].send('snapshot', quality()); await run(1);
+    const row = $('questions').children.find(node => node.children[0].children[0].textContent === '2'), out = {};
+    const data = {question: 2, text: 'Is it odd?', answer: 'No', expected: null, extracted: null, reason: 'fail_test32:mismatch', error: null}, check = {question: 2, of: null, done: null, reason: null, code: null};
+    const answers = {with: {check: {...check, ...WRONG}}, right: {check: {...check, state: 'right', of: 43, done: 43}}, without: {check: null},
+      value: {expected: '4', extracted: '5', check: {...check, state: 'wrong', reason: {kind: 'value', expected: '4', got: '5'}}}};
+    row.open = true; row.ontoggle(); await run(.5);
+    for (const [name, more] of Object.entries(answers)) {
+      asked.at(-1).answer({...data, ...more}); await run(.5); out[name] = opened(row);
+      sources[0].send('update', {step: {fields: {records: copy(store.data.step.records)}, add: {}, requests: []}}); await run(.5);  // a new record: the page asks again
+    }
+    return shown(out);
   },
   async slow_frames() {
     await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);
