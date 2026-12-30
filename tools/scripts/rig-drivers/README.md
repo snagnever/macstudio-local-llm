@@ -17,7 +17,7 @@ The older names still work: `base` is `original`, `reduced` is `concise`, and `h
 `serve-flashnext-heretic.sh` starts `serve-flashnext.sh uncensored-concise`. An empty slot exits with 64 and says why.
 
 On this rig, NemoChonk-Nano runs on oMLX 0.8.8, not on Splash. Splash supports it since 1.9.3, which this rig has not tested
-(idea `nemochonk-splash193` in `bench/backlog.yaml`). Its oMLX server answers on `127.0.0.1` only, and it reads text only.
+(planned in [nemochonk-splash193-2026-12](../../../bench/nemochonk-splash193-2026-12/plan.md)). Its oMLX server answers on `127.0.0.1` only, and it reads text only.
 Do not leave it running idle (jundot/omlx issue 6895). Its state folder is `~/.cache/local-llms/nemochonk-omlx/`:
 settings, logs and a prompt cache of at most 100 GB. Each pack booted from this folder on 2026-12-25.
 

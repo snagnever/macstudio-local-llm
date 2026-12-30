@@ -103,5 +103,5 @@ All arms: oQ4e pack, oMLX 0.8.8, effort `high`, context 262144, Lightning MTP on
 - Every NemoChonk number of this card comes from oMLX. Splash runs this model since 1.9.3 (2026-12-28), with text and images, but this
   rig has not tested it. The [Splash model guide](https://github.com/incoai/splash/blob/1.9.3/docs/models.md#mistral-5-nano)
   lists the pack of slot 0/o for Macs with 96 GB or more, and says that its authors did not run it on that size. Splash does
-  not load the MTP head: it uses the draft `tlwu/NemoChonk-Nano-95B-A7B-DFlash2`. Idea: `nemochonk-splash193` in
-  [`bench/backlog.yaml`](../../bench/backlog.yaml).
+  not load the MTP head: it uses the draft `tlwu/NemoChonk-Nano-95B-A7B-DFlash2`. The campaign
+  [nemochonk-splash193-2026-12](../../bench/nemochonk-splash193-2026-12/plan.md) compares the speed of the two engines. It has not run yet.
