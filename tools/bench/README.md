@@ -169,21 +169,36 @@ It is one pause with one end. Before a new phase, the line starts only when the 
 
 ## What a run records
 
-- `results/runs.jsonl`: one line per run, with the commands, the commit of the tools, the times, the memory and the exit code.
+- `results/runs.jsonl`: one line per run, with the commands, the commit of the tools, the times, the memory, the energy (`energy_wh`), the
+  mean power (`power_mean_w`) and the exit code. This energy includes the load of the model.
   `tools_changed` is true when `tools/` had changes that were not committed. **Never put a key in a command:** this file is public.
 - `results/<name>.jsonl`: the records of your command, with the peak of wired memory (`ram_peak_gb`) and the swap growth of the
   run in each one. Each record needs the times and the tokens of [AGENTS.md](../../AGENTS.md#where-does-a-new-file-go). The two
-  probes write them.
+  probes write them. A record with `wall_start` and `wall_end` also has [`energy_wh`](#the-energy-of-each-answer).
 - `logs/<name>-mem.jsonl`: a memory sample every 5 s. `tools/reports/memory_after_load.py` reads it for the "Memory" of a pack.
 - `logs/<name>-status.jsonl`: the page of `--status-path`, not changed, so a new version of the page loses no field.
 
-- `logs/queue-sensors.jsonl`: the temperature of the chip, the use of the GPU and the CPU, and the wired memory every 5 s, for the whole queue
-  ([limits](#a-pause-between-two-tests)).
+- `logs/queue-sensors.jsonl`: the temperature of the chip, the use of the GPU and the CPU, the power and the wired memory every 5 s, for the whole queue. A new
+  queue of the campaign adds its rows to the file ([limits](#a-pause-between-two-tests)).
 - `logs/<name>-sensors.jsonl`: the same without the memory, for one run, only with `--sensors`.
 - `logs/<name>-text.jsonl`: the text of the answers and their check, only with `--live-text`.
 - `logs/state.json`: the run index, below.
 
 `compute_hours` of a campaign that uses these tools includes the load of the model, because `runs.jsonl` has the whole run.
+
+### The energy of each answer
+
+`energy_wh` is the energy of the whole Mac between `wall_start` and `wall_end`, in Wh ([`energy.py`](energy.py)). `with_server.py` calculates it at the end
+of the run, from the `sys_power` of `macmon`. No other process runs during the test.
+
+- **It includes the Mac with no work.** It does not include the display or the loss of a power supply outside of the Mac.
+- **The rows** come from `logs/queue-sensors.jsonl`, or from `logs/<name>-sensors.jsonl` with `--sensors`. They have `sys_power_w`, the whole Mac, and
+  `chip_power_w`, the chip.
+- **It is `null`** when the rows cover less than 90% of the time, when two records ran at the same time, and when `sys_power` is not above the power of
+  the chip: the sensor then does not measure the whole Mac.
+- **An answer of an earlier queue** has its energy too, after a pause and `--resume`, because the file keeps the rows of each queue. Do not delete it
+  before the test ends.
+- **An error** in this calculation writes `no energy: ...` in the log and changes nothing else.
 
 ### The run index
 

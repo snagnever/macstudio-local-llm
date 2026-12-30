@@ -12,7 +12,7 @@ usage: with_server.py --campaign DIR --name NAME --port N --run COMMAND [options
   --expect-version V    refuse to start when "<first word of the server command> --version" gives another version
   --status-path PATH    save this page of the server every 5 s in logs/NAME-status.jsonl, for example /status
   --parts N             how many parts the command has, for example 20 sessions. The run index shows it (state.py)
-  --sensors             save the GPU temperature, power and use every 5 s in logs/NAME-sensors.jsonl. Off by default: it runs
+  --sensors             save the GPU temperature, power and use, and the power of the Mac, every 5 s in logs/NAME-sensors.jsonl. Off by default: it runs
                         macmon during the measurement, and nobody measured its cost yet
   --live-text           the live page shows the text of each answer while the model writes it: bench2.py then asks for streamed
                         answers and writes their text to logs/NAME-text.jsonl. Off by default: README.md says what it costs
@@ -21,7 +21,8 @@ usage: with_server.py --campaign DIR --name NAME --port N --run COMMAND [options
   --print               show the plan as JSON and start nothing
 
 --run and --ready-check get BASE_URL (http://127.0.0.1:N/v1), SERVER_URL, MODEL_ID, NAME, OUT (results/NAME.jsonl), RESULTS
-and LOGS in the environment, and BENCH_STATE and BENCH_STEP for state.py. A command that writes its records to OUT gets the memory peak and the swap growth in each one.
+and LOGS in the environment, and BENCH_STATE and BENCH_STEP for state.py. A command that writes its records to OUT gets the memory peak and
+the swap growth in each one, and the energy of the whole Mac (energy.py) in each one that has wall_start and wall_end.
 
 Files: results/runs.jsonl    one line per run: commands, commit of the tools, times, memory, exit codes
        logs/NAME-server.log  output of the server
@@ -51,6 +52,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable, Iterator
 
+import energy
 import recordings
 import rig_state
 import state
@@ -304,11 +306,21 @@ def shell(command: str, campaign: Path, env: dict[str, str]) -> int:
             stop_tree(child, 10)
 
 
-def attach(out: Path, memory: dict) -> None:
-    """Put the memory of the run in each record of OUT. A line that is not a JSON object stays as it is."""
+def measured(calculate: Callable[[], object], other: object) -> object:
+    """What it calculates, or `other` after an error: the energy must not lose a record or change the exit code."""
+    try:
+        return calculate()
+    except Exception as error:
+        log(f"no energy: {error!r}")
+        return other
+
+
+def attach(out: Path, memory: dict, rows: list | None = None) -> None:
+    """Put the memory of the run in each record of OUT, and its energy from the rows of the sensors (energy.read_rows) in each one that has
+    its times. A line that is not a JSON object stays as it is."""
     if not out.exists():
         return
-    lines = []
+    lines, records = [], []
     for line in out.read_text(encoding="utf-8").split("\n"):  # splitlines() also cuts at U+2028
         if not line:
             continue
@@ -316,7 +328,14 @@ def attach(out: Path, memory: dict) -> None:
             record = json.loads(line)
         except ValueError:
             record = None
-        lines.append(json.dumps({**record, **memory}, ensure_ascii=False) if isinstance(record, dict) else line)
+        lines.append(line)
+        records.append(record if isinstance(record, dict) else None)
+    used = measured(lambda: energy.of_records(records, rows or []), [None] * len(records))
+    for i, record in enumerate(records):
+        if record is not None:
+            timed = "wall_start" in record and "wall_end" in record
+            more = {"energy_wh": None if used[i] is None else round(used[i], 5)} if timed else {}
+            lines[i] = json.dumps({**record, **memory, **more}, ensure_ascii=False)
     part = out.with_suffix(".part")
     part.write_text("".join(f"{line}\n" for line in lines), encoding="utf-8")
     part.replace(out)
@@ -361,7 +380,7 @@ def measure(args: argparse.Namespace, index: State, step: str) -> int:
     if args.status_path:
         files["engine_status"] = f"logs/{args.name}-status.jsonl"
     if args.sensors:
-        files["sensors"] = f"logs/{args.name}-sensors.jsonl"
+        files["sensors"] = f"logs/{args.name}-sensors.jsonl"  # else the energy comes from the rows of the queue
     if args.live_text:
         files["text"] = f"logs/{args.name}-text.jsonl"
     index.step(step, stage="wait_memory", run=args.name, model_id=None, parts_total=args.parts, files=files)
@@ -424,8 +443,12 @@ def measure(args: argparse.Namespace, index: State, step: str) -> int:
         finally:  # whatever fails above, the model server must not stay
             if server:
                 stop_tree(server, args.stop_timeout)
-        attach(out, memory)
-        record.update(memory, wall_end=time.time(), exit_code=code)
+        rows = measured(lambda: energy.read_rows(args.campaign / files.get("sensors", QUEUE_SENSORS)), [])
+        attach(out, memory, rows)
+        end = time.time()
+        used = measured(lambda: energy.energy(rows, record["wall_start"], end), None)
+        record.update(memory, wall_end=end, exit_code=code, energy_wh=None if used is None else round(used, 5),
+                      power_mean_w=None if used is None else round(used * 3600 / (end - record["wall_start"]), 1))
         with (results / "runs.jsonl").open("a") as f:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
         log(f"{args.name}: exit {code}, wired peak {memory['ram_peak_gb']} GB, swap {memory['swap_delta_gb']:+} GB")

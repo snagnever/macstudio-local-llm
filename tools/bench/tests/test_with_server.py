@@ -377,6 +377,63 @@ def in_this_process(rig, monkeypatch):
     monkeypatch.setattr(with_server.signal, "signal", lambda *a: None)
 
 
+def power(*ranges, watts=72.0):
+    return "".join(json.dumps({"t": t, "sys_power_w": watts, "chip_power_w": 50.0}) + "\n" for first in ranges for t in range(int(first), int(first) + 125, 5))
+
+
+def with_power(rig, port, *extra, watts=72.0, file="queue-sensors.jsonl", earlier=False):
+    """A run whose command writes a record of 50 s, with the rows of a queue around it. `earlier` adds a record of a queue one hour before."""
+    now, path = time.time(), rig.campaign / "logs" / file
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(power(*([now - 3660] if earlier else []), now - 60, watts=watts))
+    records = [{"question_num": 1, "wall_start": now - 50, "wall_end": now}, {"note": 1}]
+    records += [{"question_num": 2, "wall_start": now - 3600, "wall_end": now - 3575}] if earlier else []
+    return args(rig, port, "printf '%s\\n' " + " ".join(shlex.quote(json.dumps(r)) for r in records) + ' > "$OUT"', *extra)
+
+
+def test_a_record_has_its_energy(rig, port):
+    assert rig.run(*with_power(rig, port, earlier=True)).returncode == 0
+    first, second, earlier = rows(rig.campaign / "results/a.jsonl")
+    assert first["energy_wh"] == pytest.approx(1.0) and "energy_wh" not in second and "ram_peak_gb" in second
+    assert earlier["energy_wh"] == pytest.approx(0.5)
+    (run,) = rows(rig.campaign / "results/runs.jsonl")
+    assert run["power_mean_w"] == pytest.approx(72.0) and run["energy_wh"] == pytest.approx(72 * (run["wall_end"] - run["wall_start"]) / 3600, rel=0.01)
+
+
+def test_the_sensors_of_the_run_come_before_the_ones_of_the_queue(rig, port):
+    rig.command("macmon", "exec sleep 30")
+    command = with_power(rig, port, "--sensors", file="a-sensors.jsonl")
+    (rig.campaign / "logs/queue-sensors.jsonl").write_text(power(time.time() - 60, watts=144.0))
+    assert rig.run(*command).returncode == 0
+    assert rows(rig.campaign / "results/a.jsonl")[0]["energy_wh"] == pytest.approx(1.0)
+
+
+def test_a_sensor_that_repeats_the_chip_gives_no_energy(rig, port):
+    assert rig.run(*with_power(rig, port, watts=50.0)).returncode == 0
+    (run,) = rows(rig.campaign / "results/runs.jsonl")
+    assert rows(rig.campaign / "results/a.jsonl")[0]["energy_wh"] is run["energy_wh"] is run["power_mean_w"] is None
+
+
+def test_a_run_with_no_sensors_has_no_energy(rig, port):
+    command = with_power(rig, port)
+    (rig.campaign / "logs/queue-sensors.jsonl").unlink()
+    r = rig.run(*command)
+    (run,) = rows(rig.campaign / "results/runs.jsonl")
+    assert rows(rig.campaign / "results/a.jsonl")[0]["energy_wh"] is run["energy_wh"] is run["power_mean_w"] is None
+    assert r.returncode == 0 and "no energy" not in r.stdout + r.stderr
+
+
+def test_an_error_in_the_energy_changes_nothing_else(rig, port, monkeypatch, capsys):
+    command = with_power(rig, port)
+    in_this_process(rig, monkeypatch)
+    monkeypatch.setattr(with_server.energy, "read_rows", lambda path: 1 / 0)
+    assert with_server.main(list(map(str, command))[1:]) == 0
+    first, second = rows(rig.campaign / "results/a.jsonl")
+    (run,) = rows(rig.campaign / "results/runs.jsonl")
+    assert first["energy_wh"] is None and second["note"] == 1 and "no energy: " in capsys.readouterr().out
+    assert run["energy_wh"] is None and run["exit_code"] == 0
+
+
 def test_the_server_ends_when_a_step_before_its_stop_fails(rig, port, monkeypatch):
     def fail(self):
         raise RuntimeError("the sampler")
