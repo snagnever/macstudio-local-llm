@@ -127,6 +127,32 @@ def test_timeout_is_a_failure_with_the_suite_name(tmp_path):
     assert "slow/tests" in result.output and "timed out" in result.output
 
 
+def is_running(pid):
+    return subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()[:1] not in ("", "Z")
+
+
+def test_timeout_stops_a_process_that_has_its_own_session(tmp_path):
+    """with_server.py starts its model server in a new session, and that server starts an engine."""
+    engine = "import os, time; open('engine', 'w').write(str(os.getpid())); time.sleep(30)"
+    server = f"import subprocess, sys; subprocess.run([sys.executable, '-c', {engine!r}])"
+    code = f"import subprocess, sys; subprocess.run([sys.executable, '-c', {server!r}], start_new_session=True)"
+    other = subprocess.Popen(["sleep", "30"], start_new_session=True)  # not of the suite
+    try:
+        result = run_tests.run_suite(tmp_path, "slow/tests", 3, base=[sys.executable, "-c", code])
+        assert "timed out" in result.output
+        pid = int((tmp_path / "engine").read_text())
+        deadline = time.monotonic() + 5
+        while (left := is_running(pid)) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        if left:
+            os.kill(pid, signal.SIGKILL)  # a failed test must not leave it
+        assert not left
+        assert other.poll() is None
+    finally:
+        other.kill()
+        other.wait()
+
+
 def test_main_runs_every_suite_and_reports_the_failure(monkeypatch, capsys):
     ran = []
 
