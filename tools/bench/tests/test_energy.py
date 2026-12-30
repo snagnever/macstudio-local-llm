@@ -30,8 +30,16 @@ def test_a_row_that_does_not_measure_the_mac(whole, chip, want):
 def test_the_rows_of_a_file(tmp_path):
     good, file = '{"t": %s, "sys_power_w": 60, "chip_power_w": 40}\n', tmp_path / "s.jsonl"
     file.write_text(good % 5 + "not json\n[1]\n" + '{"x": 1}\n' + good % 10 + good % 7 + good % 15 + '{"t": 20, "sys')
-    assert energy.read_rows(file) == [[5, 60], [10, 60], [15, 60]]
+    assert energy.read_rows(file) == [[5, 60], [7, 60], [15, 60]]  # the row of 10 has the clock from before it went back
     assert energy.read_rows(tmp_path / "gone.jsonl") == []
+
+
+def test_a_clock_that_goes_back(tmp_path):
+    row, file = '{"t": %s, "sys_power_w": %s, "chip_power_w": 20}\n', tmp_path / "s.jsonl"
+    file.write_text("".join(row % (t, 30) for t in range(0, 1001, 5)) + "".join(row % (t, 150) for t in range(401, 700, 5)))
+    assert energy.energy(energy.read_rows(file), 500, 600) == pytest.approx(150 * 100 / 3600)  # not the 30 W of the older rows
+    file.write_text(row % (0, 60) + row % (9e9, 60) + "".join(row % (t, 60) for t in range(5, 101, 5)))
+    assert energy.energy(energy.read_rows(file), 10, 70) == pytest.approx(1.0)  # one row from the future does not hide the next ones
 
 
 def test_records_that_ran_at_the_same_time_have_no_energy():

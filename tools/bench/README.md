@@ -17,6 +17,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`probe/vision_probe.py`](probe/vision_probe.py) | does the server read images? Receipts, sketches, a tool call and the Anthropic format, graded |
 | [`tool_eval.py`](tool_eval.py) | run [tool-eval-bench](https://github.com/SeraphimSerapis/tool-eval-bench) (tool calls, 112 scenarios) at one pinned commit, one record per scenario |
 | [`tool_eval_compare.py`](tool_eval_compare.py) | compare a candidate with a base in tool-eval-bench: did the tool calls get worse? ([rule](../../docs/standard-benchmarks.md#tool-eval-bench-the-standard-test-of-tool-calls)) |
+| [`energy.py`](energy.py) | the energy of an answer, from the rows of the sensors ([use](#the-energy-of-each-answer)). `with_server.py` uses it |
 | [`stats.py`](stats.py) | compare two arms: McNemar test, ratio with its 95% interval, turn time (`T_turno`) |
 | [`install_engine.sh`](install_engine.sh) | install one version of Splash, mlx-serve, llama.cpp or oMLX beside the others |
 | `probe/fixtures.py`, `probe/metrics.py`, `probe/sse_client.py` | parts of the probe; do not run them |
@@ -159,8 +160,8 @@ It is one pause with one end. Before a new phase, the line starts only when the 
 
 - **The temperature** is the higher one of the GPU and the CPU, from `macmon`. An idle GPU can give an impossible value, such as 3.9 °C, so a value
   below 15 °C does not count. With no possible value, the queue does not start the line. Before 2026-12-29 such a value passed the check.
-- **The sensors:** the queue writes the temperature, the use of the GPU and the CPU, and the memory to `logs/queue-sensors.jsonl` every 5 s, during the
-  tests and the pauses. The live page shows them.
+- **The sensors:** the queue writes the temperature, the use of the GPU and the CPU, the power and the memory to `logs/queue-sensors.jsonl` every 5 s, during
+  the tests and the pauses, about 3 MB a day. The live page shows them.
 - **Their cost in a test of speed is not measured.** `macmon` runs for the whole queue. `run_queue.py --no-sensors` turns them off. Use the same setting for
   all the arms of a comparison, and do not compare a campaign that has them with an older one as if the tools were equal.
 - **Do not add `--sensors` to `with_server.py` in a queue:** it starts a second `macmon`. Use it for a run with no queue.

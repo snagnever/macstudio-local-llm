@@ -30,7 +30,8 @@ def row_of(row: dict) -> Optional[list]:
 
 
 def read_rows(path: Path) -> list[list]:
-    """The rows of a file in the order of their time. A cut line, or a row that is not after the one before, is left out."""
+    """The rows of a file in the order of their time. A cut line is left out. When the clock goes back, the earlier rows of the same time go
+    away: the records that come next have the new clock."""
     rows: list[list] = []
     try:
         lines = path.open(encoding="utf-8", errors="replace")
@@ -43,7 +44,9 @@ def read_rows(path: Path) -> list[list]:
             except ValueError:
                 continue
             row = row_of(found) if isinstance(found, dict) else None
-            if row and (not rows or row[0] > rows[-1][0]):
+            if row:
+                while rows and rows[-1][0] >= row[0]:
+                    rows.pop()
                 rows.append(row)
     return rows
 
