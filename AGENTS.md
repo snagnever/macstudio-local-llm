@@ -78,7 +78,8 @@ destination asks for (for example, the published reports and the texts of `tools
   3. Run `uv run tools/reports/page.py --cards`. It writes the frame, the cover and the index, and draws the social image.
 
   Do not edit `reports/index.html`, a file of `reports/assets/covers/` or `reports/assets/cards/`, or the text between the
-  `page-*` markers of a page by hand. When the content of a page changes, change its `date`, and its `summary` if the result changed.
+  `page-*` markers of a page by hand. When the content of a page changes, change its `date`
+  and read its `summary` again: correct it in the same change if a fact in it changed ([steps](reports/README.md#change-a-published-page)).
   When a report replaces an older one, update the page and the entry of the older one instead of adding a second page.
 - **Write and review every page of `reports/` with the `report-writing` skill** (`.claude/skills/report-writing/`): the order of a
   story, the words for a reader from outside, the charts and what to do with a score that was graded again.
