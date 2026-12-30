@@ -35,7 +35,7 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 
 | Script | Use |
 |---|---|
-| `campaign.py` | add an idea, open, change and close a campaign, list the stale ones. Start here |
+| `campaign.py` | add an idea, open, change and close a campaign, list what one needs before its first run (`ready`), list the stale ones. Start here |
 | `build.py` | validate the manifests, and write the tracker page |
 | `runtime.py` | measure the run time and the tokens that a campaign recorded |
 | `backfill.py` | write a draft manifest for an old campaign directory that has none |

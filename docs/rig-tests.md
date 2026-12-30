@@ -66,13 +66,11 @@ DeepSWE is not in the list, because its place is [not decided](standard-benchmar
 
 ## Run a test
 
-1. Look for an old result first: the atlas, `bench/*/results/` and the [model cards](models/README.md).
-2. Create the campaign with `uv run tools/campaigns/campaign.py new`, and write the rules in `plan.md`.
-3. Write `run-arm.sh` and the queue ([steps and example](../tools/bench/README.md#write-a-campaign)). Put one of the commands below in
-   `with_server.py --run`.
-4. Test it without the rig: `run-arm.sh ... --print` and `run_queue.py --dry-run`.
-5. [Share the rig](../AGENTS.md#share-the-rig): run `rig status` and ask before you stop a model. Then run `rig hold <campaign>`.
-6. Run the queue. Compare the arms with [`stats.py`](../tools/bench/stats.py). Give the rig back.
+A test is a campaign. The [`campaign-start` skill](../.claude/skills/campaign-start/SKILL.md) has the steps from the request to the launch, and
+[Write a campaign](../tools/bench/README.md#write-a-campaign) has the scripts and the queue. Look for an old result first: the atlas,
+`bench/*/results/` and the [model cards](models/README.md).
+
+This section has the command of each test. Put one of them in `with_server.py --run`.
 
 `with_server.py` sets `BASE_URL`, `MODEL_ID`, `NAME`, `OUT` and `LOGS`. The arm script exports the other variables: `TOOLS`
 (`tools/bench`), `RUNNER` (`bench2.py`), `BENCH_PYTHON` (its Python), `ARM`, `CTX`, `VERSION`, `REVISION`, `EFFORT` and `REPO` (the checkout). `TEST` is

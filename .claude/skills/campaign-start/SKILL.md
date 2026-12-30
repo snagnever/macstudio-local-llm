@@ -1,0 +1,85 @@
+---
+name: campaign-start
+description: Use when the user asks for a new benchmark campaign, a test of a model, pack, engine or setting on the rig, or says to run, start or prepare a campaign or a backlog idea ("coloque para rodar", "crie a campanha", "vamos testar", "prepare o teste") - before the first file, download or queue. Also when an older plan is about to run.
+---
+
+# Start a campaign
+
+A campaign starts well when the user sees the design before the rig works. A wrong baseline or a limit below the noise costs
+hours of rig, and a limit that changes after the data proves nothing.
+
+**The rig starts only after the user says yes to the design card.** An order to run is the reason to write the card now. It is not
+the yes, because the user has not seen the arms, the rule or the time.
+
+`campaign-manifest` has the fields, the status and the end of a campaign. This skill has the start.
+
+## Steps
+
+1. **Look at what exists.** `git fetch` and an updated `main`; `rig status`; `uv run tools/campaigns/build.py`, then search
+   `reports/campaigns.json`, `bench/*/results/`, `docs/models/` and the open branches for the model, the pack and the version.
+2. **Read the sources today.** The newest version of the engine and its open problems; the sampling and the effort on the model card of
+   the maker; the engine guide; the repository and revision of each weight, which can go offline.
+3. **Criticize the design** with the questions below. Write down what you change and why.
+4. **Send the design card and stop.** This is approval 1.
+5. **Prepare.** `campaign.py new` writes the manifest and a plan with every section; fill each TODO. Write the arms and the queues
+   ([steps](../../../tools/bench/README.md#write-a-campaign)), and compare `run-arm.sh ... --print` between the arms.
+   Run `run_queue.py --dry-run` and `uv run tools/campaigns/campaign.py ready <id>`.
+6. **Get approval 2, the execution:** downloads in GB, installs, `sudo`, hours without the driver, commit and push. When step 4 already
+   knew them all, the card asked for both, and this step only checks that nothing grew. Write both approvals in the plan, with the date
+   and the words of the user.
+7. **Launch.**
+   - On the rig, look for foreign processes that use the CPU or the GPU, and for a macOS permission dialog. Ask before you stop one.
+   - Set the status. Prepare the worktree and start the linked session
+     ([parameters](../../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent)) with [brief.md](brief.md).
+   - Read the smoke result before you tell the user that the campaign runs.
+
+For an older plan, do steps 1 to 3 again: versions, rules and baselines can be newer than the plan. When the plan records the yes of the
+user to this design and these steps change nothing in it, go to step 5. A newer rule of the repository that touches the plan is a change.
+Then send a short card: the question, the changes, the parts that they touch, the time and what needs a yes. Link the plan for the rest.
+
+While a card waits for its answer, nothing starts on the rig, also not a download that the user approved before.
+
+## Questions of the critique
+
+- Does the test answer the question of the user, or an easier one?
+- Is the baseline comparable? List each difference: engine version, macOS, pack, sampling, effort, grader, context, date.
+- Does a stored result already answer a part? Then do not run that part.
+- Is the limit larger than the difference between two runs of the same arm? Name the record of that noise.
+- Can this number of questions or starts detect a difference of that size?
+- What happens after each result? If every result leads to the same next step, the campaign is not needed.
+- What is the cheapest run that can stop the campaign early?
+
+## The design card
+
+A message in the chat, in the language of the user, with these parts in this order:
+
+| Part | Content |
+|---|---|
+| **Question** | One sentence |
+| **Changes** | Each point where the design differs from the request, the idea or the older plan, with the reason. Write "none" when there is none |
+| **Arms** | Table: model with its variant, pack, engine and version, effort, and "runs" or the link of the stored record |
+| **Baseline** | Each setting that differs between the arms and is not the object of the test |
+| **Settings** | Sampling, effort and engine flags, each with the source read today |
+| **Rule** | The limit, the noise beside it, and the next step for each result |
+| **Time** | Hours of rig, hours without the driver, and the record behind the estimate |
+| **Out** | What the campaign does not measure |
+| **Needs your yes** | Downloads in GB, installs, `sudo`, commit, push |
+
+The last line is one question that names what the yes starts. Then end the turn.
+
+## Excuses
+
+| Excuse | Reality |
+|---|---|
+| "The user already said to run it" | The user ordered a test, not these arms and this rule. The card takes one reply |
+| "The user is busy, so I send a note with the launch" | A note that does not wait is not an approval |
+| "The rule is the one of an older campaign" | The user approved it for that campaign. Show it again |
+| "The run is short and changes no slot" | The driver stops, and a wrong design runs twice |
+| "The battery of the idea is not ready, so I changed it" | That is a new design. It goes in "Changes" |
+| "I ask about the large part and start the small part" | The small part needs the same yes |
+
+## After the start
+
+- **A limit does not change after the first result.** When the user changes it, the summary gives both verdicts: with the old limit and
+  with the new one, and the date of the change.
+- A new stage or arm after the start gets its own card.

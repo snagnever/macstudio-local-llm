@@ -30,7 +30,8 @@ destination asks for (for example, the published reports and the texts of `tools
   and raw logs under `logs/`. A campaign is a coherent line of work (a model's
   phase, or a cross-model study like `terminal-bench/` or `degeneration/`), not
   one script. Add `campaign.yaml` in the first commit of the directory. An idea
-  without a directory goes in `bench/backlog.yaml`.
+  without a directory goes in `bench/backlog.yaml`. Start it with the
+  [`campaign-start` skill](#start-a-campaign).
 - **A test of a model, a quant, an engine or a template** starts at [Tests of the rig](docs/rig-tests.md): which test to run for each
   change, its time and its command. A quality test uses the [standard benchmarks](docs/standard-benchmarks.md): the settings to keep,
   the baseline and the limits.
@@ -157,7 +158,7 @@ Keep it current in the same change as the work, at each of these steps:
   has no `plain_question` or no conclusion.
 - The list `next` in `bench/backlog.yaml` has the order of the campaigns that run next, and the list of all campaigns on the live page shows it. Only the user decides
   the order. `status` and `close` remove a campaign from the list when it no longer waits.
-- Use `uv run tools/campaigns/campaign.py` for these steps: `idea`, `new`, `status`, `close` and `stale`. Each command that
+- Use `uv run tools/campaigns/campaign.py` for these steps: `idea`, `new`, `ready`, `status`, `close` and `stale`. Each command that
   writes also validates the manifests and rebuilds the tracker.
 - When you close a campaign, `close` sets the status, the dates, `compute_hours`, `tokens_out` and `tokens_in`. Fill
   `metrics`, `links` and `notes` by hand. The build warns when a campaign that finished on or after 2026-12-15 has no
@@ -170,6 +171,18 @@ Keep it current in the same change as the work, at each of these steps:
 - The CI check `.github/workflows/tests.yml` fails when a manifest is invalid.
 
 The `campaign-manifest` skill has the fields and the step-by-step recipes.
+
+### Start a campaign
+
+The `campaign-start` skill (`.claude/skills/campaign-start/`) has the steps from the request to the first run, the design card and the brief
+for the session on the rig. Other documents have only the details of one step.
+
+- **The rig starts after the user says yes to the design card.** An order to run a campaign is not a yes to arms, a rule and a time that the
+  user did not see.
+- **Use the settings that the maker of the model and the engine recommend:** the sampling, the thinking effort and the engine flags. Write the
+  source of each value in the plan, and read it again for each campaign. Write each value that is not the recommended one, and why.
+- **Before the first run,** `campaign.py ready <id>` lists each TODO of the plan, the empty fields, a dependency that is open or closed, and a
+  download with no row in `rig-weights.tsv`. `campaign.py status <id> approved` shows the same list. It does not judge the design.
 
 ## The results boundary (important)
 
@@ -464,6 +477,7 @@ as "within noise", "likely real" or "not enough data".
 - A high p-value does not prove that two sides are equal. With few questions, write "not enough data".
 - With one run and no pairs, say that the noise is not measured. Do not invent a margin.
 - A decision rule that was fixed before the run does not change. Give its verdict and the statistic side by side.
+- When the user changes a limit after the first result, give both verdicts, with the old limit and with the new one, and the date of the change.
 
 **Give each arm a clear name.** An arm code such as `nch` or `cv2` means nothing to a reader outside the campaign.
 
