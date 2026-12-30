@@ -78,7 +78,8 @@ destination asks for (for example, the published reports and the texts of `tools
   3. Run `uv run tools/reports/page.py --cards`. It writes the frame, the cover and the index, and draws the social image.
 
   Do not edit `reports/index.html`, a file of `reports/assets/covers/` or `reports/assets/cards/`, or the text between the
-  `page-*` markers of a page by hand. When the content of a page changes, change its `date`, and its `summary` if the result changed.
+  `page-*` markers of a page by hand. When the content of a page changes, change its `date`
+  and read its `summary` again: correct it in the same change if a fact in it changed ([steps](reports/README.md#change-a-published-page)).
   When a report replaces an older one, update the page and the entry of the older one instead of adding a second page.
 - **Write and review every page of `reports/` with the `report-writing` skill** (`.claude/skills/report-writing/`): the order of a
   story, the words for a reader from outside, the charts and what to do with a score that was graded again.
@@ -103,7 +104,8 @@ uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
 - **Give each phase of the queue a title** (`#: <phase> | <title>`), and keep the output paths of `with_server.py`. The run index,
   `logs/state.json`, then shows what the campaign does and where its data is, with no code of the campaign.
 - **The queue records the sensors of the Mac** (`macmon`, every 5 s) also during the tests, for the live page. Their cost in a test of speed is not
-  measured: `run_queue.py --no-sensors` turns them off ([limits](tools/bench/README.md#a-pause-between-two-tests)).
+  measured: `run_queue.py --no-sensors` turns them off ([limits](tools/bench/README.md#a-pause-between-two-tests)). They also give the
+  energy of each answer, `energy_wh` ([how](tools/bench/README.md#the-energy-of-each-answer)), so a quality test needs them.
 - **Give a quality test `bench2.py --resume` and a folder with a fixed name.** A person can then take the rig with
   `rig pause` after the answer in progress, and the test loses nothing ([example](tools/bench/README.md#a-quality-test-that-can-be-interrupted)).
 - **A quality test can show its text live, with `with_server.py --live-text`.** The live page then has the question, the thinking and the

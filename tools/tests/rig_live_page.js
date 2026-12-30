@@ -1139,8 +1139,9 @@ const SCENARIOS = {
     sources[0].send('snapshot', {...live, mac: [[wall - 65, 70, 40, 7, 58.2, 20], [wall - 5, 73.6, 96, 7, 58.2, 36.4]]}); await run(1);
     const test = {hidden: box.hidden, title: title(), reads: reads(), charts: charts(), menu: menu()};
     svg(0).getBoundingClientRect = () => ({left: 0, top: 0, width: 600, height: 65}); svg(0).onpointermove({clientX: 535, clientY: 9});
-    const before = {title: title(), reads: reads()};
+    const before = {title: title(), reads: reads(), marks: all('read-of').map(r => r.children[3].hidden)};
     svg(0).onpointerleave();
+    before.after = [reads(), all('read-of').map(r => r.children[3].hidden)];
     pick(3, true); pick(0, false); await run(1);
     const other = {names: reads().map(r => r[0]), kept: kept.sensors};
     for (const i of [1, 2, 3]) pick(i, false);
@@ -1163,6 +1164,30 @@ const SCENARIOS = {
     const recording = {hidden: box.hidden, title: title(), reads: reads(), charts: charts()};
     await visit('#replay=alpha/b2'); asked.findLast(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);
     return shown({none, test, before, other, nothing, reset, older, blank, stale, pause, recording, old: [box.hidden, charts()]});
+  },
+  async one_time_on_all_the_charts() {  // a person points at a chart, and the others show the same time
+    const data = copy(live), from = data.now - 3600, chart = i => $('charts').children[i], read = i => withClass($('mac'), 'read-of')[i], of = '/api/sensors';
+    const mark = node => { const m = withClass(node, 'moment')[0], [, band, line, dot, words] = m.children; return m.hidden ? null : {band: !band.hidden, dot: !dot.hidden, words: words.textContent, says: !words.hidden}; };
+    const look = () => ({values: [0, 1, 2].map(i => chart(i).children[0].children[1].textContent), marks: [0, 1, 2].map(i => mark(chart(i))), title: $('mac').children[0].children.slice(0, 2).map(n => n.textContent),
+      sensors: withClass($('mac'), 'read-of').map(r => r.children[0].children[1].textContent), dots: withClass($('mac'), 'read-of').map(mark)});
+    const point = (node, x) => { node.getBoundingClientRect = () => ({left: 0, top: 0, width: node.clientWidth, height: 150}); node.onpointermove({clientX: x, clientY: 9}); };
+    Object.assign(data.step, {started: from, estimate_s: 3600, interval_s: 5, speed: [[from + 895, 400, null], [from + 900, 420, null], [from + 1200, null, 90], [from + 3595, null, 100]], memory: [[from, 60], [from + 1800, 70], [from + 3595, 80]]});
+    data.mac = [[data.now - 600, 71, 90, 5, 60, 40], [data.now - 300, 72, 91, 5, 60, 41], [data.now - 2, 74, 96, 7, 60, 43]];
+    sources[0].send('snapshot', data); await run(1);
+    const w = chart(0).children[1].clientWidth, x = s => 38 + s / 3600 * (w - 38), now = look();
+    point(chart(2).children[1], x(900));
+    const waits = {...look(), urls: asked.filter(a => a.url.startsWith(of)).map(a => a.url)};
+    point(chart(2).children[1], x(899));  // the same request
+    asked.find(a => a.url.startsWith(of)).answer([[from + 700, 50, 10, 5, 60, 20], [from + 900, 55, 20, 5, 60, 30], [data.now - 300, 1, 1, 1, 1, 1]]); await run(1);
+    const old = {...look(), asked: asked.filter(a => a.url.startsWith(of)).length};
+    sources[0].send('update', {mac_add: [[data.now + 3, 75, 97, 7, 60, 44]]}); await run(1);
+    const kept = look().sensors;
+    chart(2).children[1].onpointerleave();
+    const left = look();
+    point(read(0).children[1], read(0).children[1].clientWidth / 2);
+    const middle = look();
+    await run(20); const stays = !!look().marks[0]; await run(12);
+    return shown({now, waits, old, kept, left, middle, stays, end: look()});
   },
   async the_parts_of_a_test() {  // an engine that says nothing before the end of each part
     const data = queue(), from = data.now, box = $('plan'), part = () => box.children[0].children.map(c => c.children.slice(1).map(n => n.textContent));

@@ -786,6 +786,15 @@ def test_a_recording_has_the_sensors_of_its_step(campaign):
     assert reader.replay("alpha", "b1")["mac"] == [[middle, 60, 50, 7, 4.5, 36.0]]
 
 
+def test_the_sensors_of_a_step_that_runs(campaign):
+    campaign.step().real()
+    step = next(s for s in campaign.document()["steps"] if s["id"] == "b1")
+    assert reader.sensors("alpha", "b1") is None
+    sensors(campaign, sensor(step["started"] - 5), sensor(step["started"] + 1), sensor(time.time() - 1))
+    assert [row[0] for row in reader.sensors("alpha", "b1")] == [step["started"] + 1, pytest.approx(time.time() - 1, abs=5)]
+    assert reader.sensors("alpha", "x") is None and reader.sensors(None, "b1") is None
+
+
 def test_the_sensors_outside_the_campaign_are_not_read(campaign, tmp_path):
     (tmp_path / "outside.jsonl").write_text(json.dumps(sensor(time.time())) + "\n")
     campaign.edit(lambda d: d["runner"].update(sensors="../outside.jsonl"))

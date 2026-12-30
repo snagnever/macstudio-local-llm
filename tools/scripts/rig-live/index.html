@@ -291,7 +291,7 @@ a.card:is(:hover,:focus-visible) .rest{opacity:0} .as-cards .fold{gap:6px; align
 .sliders{display:flex; align-items:center; justify-content:center; width:32px; height:32px; margin:0 -8px 0 auto; padding:0; border:0; border-radius:7px; background:none; color:var(--ink-2); cursor:pointer} .sliders:hover,#mac:has(#sensors:popover-open) .sliders{background:color-mix(in srgb,var(--ink) 7%,transparent); color:var(--ink)}
 .sliders svg{width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round}
 .reads-of{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:32px 28px; margin-top:14px} .reads-of.many{grid-template-columns:repeat(4,minmax(0,1fr))} .none-of{margin:10px 0 0; font-size:.9rem; color:var(--ink-2)}
-.read-of{position:relative; min-width:0} .top-of{display:flex; justify-content:space-between; align-items:baseline; gap:8px} .read-of h3{margin:0; font-size:.84rem; font-weight:400; color:var(--ink-2); white-space:nowrap} .read-of .big{font-size:1.15rem; font-weight:600; letter-spacing:-.01em; white-space:nowrap} .big small{margin-left:.2em; font-size:.8em; font-weight:400; color:var(--ink-2)}
+.read-of{min-width:0} .top-of{display:flex; justify-content:space-between; align-items:baseline; gap:8px} .read-of h3{margin:0; font-size:.84rem; font-weight:400; color:var(--ink-2); white-space:nowrap} .read-of .big{font-size:1.15rem; font-weight:600; letter-spacing:-.01em; white-space:nowrap} .big small{margin-left:.2em; font-size:.8em; font-weight:400; color:var(--ink-2)}
 .read-of svg{display:block; width:100%; height:auto; margin-top:7px; overflow:visible; touch-action:pan-y} .read-of>small{position:absolute; top:100%; right:0; margin-top:3px; font-size:.78rem; line-height:1.3; color:var(--ink-2)} .read-of.old .big{color:var(--muted); font-weight:500} .read-of.old svg{opacity:.5}
 #sensors{position:absolute; inset:auto; margin:0; width:min(300px,calc(100vw - 32px)); padding:8px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); box-shadow:0 8px 28px rgba(0,0,0,.17)} #sensors h3{margin:5px 8px 4px; font-size:.88rem; font-weight:650}
 #sensors label{display:grid; grid-template-columns:18px 1fr auto; gap:10px; align-items:center; min-height:36px; padding:4px 8px; border-radius:6px; font-size:.9rem; cursor:pointer} #sensors label:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)} #sensors label span:last-child{font-size:.8rem; color:var(--ink-2)} #sensors .no span{color:var(--muted)} #sensors input{width:16px; height:16px; margin:0; accent-color:var(--right)}
@@ -496,6 +496,15 @@ canvas{display:block; width:100%}
 .chart h2{display:flex; justify-content:space-between; gap:10px; align-items:baseline}
 .chart h2 span{font-weight:400; color:var(--ink-2); font-size:.9rem; font-variant-numeric:tabular-nums}
 .chart svg{display:block; width:100%; height:150px; margin-top:8px; overflow:visible}
+.chart,.read-of{position:relative} .chart>svg{touch-action:pan-y}
+/* The time that a person points at: a column of small dots, as in the mesh of the sensors. What comes after it is pale. */
+.moment{position:absolute; inset:auto 0 0; pointer-events:none} .chart .moment{height:150px} .moment[hidden]{display:none}
+.moment>*{position:absolute} .moment s{inset:0 -7px 0 auto; background:color-mix(in srgb,var(--plane) 62%,transparent)} .chart .moment s{bottom:18px}
+.moment i{top:0; bottom:20px; width:3px; margin-left:-1.5px; background:radial-gradient(circle,var(--ink-2) .8px,transparent 1.2px) 0 100%/3px 5px} .read-of .moment i{display:none}
+.moment b{width:7px; height:7px; margin:-3.5px 0 0 -3.5px; border-radius:50%; box-shadow:0 0 0 2px var(--plane)}
+.moment u{bottom:19px; height:2px; border-radius:1px; background:var(--ink-2)}
+.moment span{top:100%; transform:translateX(-50%); color:var(--ink); font-size:11px; line-height:16px; font-variant-numeric:tabular-nums; white-space:nowrap} .chart .moment span{top:135px}
+.browsing .chart h2 span{color:var(--ink)}
 .chart text{font-size:11px; fill:var(--muted); font-variant-numeric:tabular-nums}
 .tip{position:fixed; pointer-events:none; background:var(--ink); color:var(--plane); font-size:.8rem; padding:4px 8px; border-radius:4px; z-index:5; white-space:nowrap}
 
@@ -813,11 +822,12 @@ const MAC_KEEP_S = 610;  // the page draws ten minutes of the sensors
 /* store: the data of the service, and the changes that it sends. README.md has the format. */
 const store = {
   data: null, revision: 0, campaign: null,  // campaign: the one whose words are on the page, also while a recording opens
-  put(data) { this.data = data; this.campaign = data.campaign; this.revision++; },
+  whole: false,  // the data has the sensors of the whole step, or the page asked for them
+  put(data) { this.whole = false; this.data = data; this.campaign = data.campaign; this.revision++; },
   apply(change) {
     const {step, mac_add: rows, ...simple} = change;
     Object.assign(this.data, simple);
-    if (rows) this.data.mac = [...this.data.mac, ...rows].filter(row => row[0] > rows.at(-1)[0] - MAC_KEEP_S);
+    if (rows) this.data.mac = [...this.data.mac, ...rows].filter(row => this.whole || row[0] > rows.at(-1)[0] - MAC_KEEP_S);
     if (step) {
       Object.assign(this.data.step, step.fields);
       for (const [name, rows] of Object.entries(step.add)) this.data.step[name].push(...rows);
@@ -1624,22 +1634,72 @@ const charts = [
   {name: 'Memory in use', unit: 'GB', color: '--ink-2', max: 128, rows: s => s.memory},
 ];
 const hideTip = () => { $('tip').hidden = true; };
+const LOOK_S = 30, browse = {at: null, around: false, moved: 0, mark: null};  // around: the time comes from a chart of the whole test, so the sensors show the minutes around it
+/* The mark of that time on a chart. It is above the drawing, so a movement of the pointer does not draw the chart again. */
+function markNode(color) {
+  const after = el('s'), band = el('u'), line = el('i'), dot = el('b'), words = el('span'), node = el('div', {class: 'moment'}, after, band, line, dot, words);
+  node.hidden = true; dot.style.background = color;
+  return {node, put({x, dot: at, words: say, width, band: period, halfColumn = 0}) {
+    node.hidden = false; dot.hidden = !at; band.hidden = !period; words.hidden = browse.mark !== node;  // the time is on one chart only: the one with the pointer
+    line.style.left = `${x.toFixed(1)}px`; after.style.left = `${(x + halfColumn).toFixed(1)}px`;
+    if (at) { dot.style.left = `${at[0].toFixed(1)}px`; dot.style.top = `${at[1].toFixed(1)}px`; }
+    if (period) { band.style.left = `${period[0].toFixed(1)}px`; band.style.width = `${period[1].toFixed(1)}px`; }
+    const half = 7 + say.length * 3.7;  // the time stays inside the chart
+    words.style.left = `${Math.max(half, Math.min(width - half, x)).toFixed(1)}px`; text(words, say);
+  }};
+}
 for (const c of charts) {
   c.value = el('span');
   c.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   c.svg.setAttribute('role', 'img');
   c.svg.setAttribute('aria-label', `${c.name} in this step`);
-  $('charts').append(el('div', {class: 'chart'}, el('h2', {}, c.name, c.value), c.svg));
-  c.svg.addEventListener('pointermove', e => {
-    const box = c.svg.getBoundingClientRect(), t = c.x?.(e.clientX - box.left), shown = c.points?.filter(p => p[0] <= clock.t);
-    if (!shown?.length || t < clock.start) return hideTip();
-    const p = shown.reduce((a, b) => Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a), tip = $('tip');
-    tip.hidden = false;
-    text(tip, `${clockText(p[0] - c.from)}: ${p[1] == null ? 'nothing to measure' : `${fmt(p[1])} ${c.unit}`}`);
-    tip.style.left = `${Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 12)}px`;
-    tip.style.top = `${e.clientY - 34}px`;
-  });
-  c.svg.addEventListener('pointerleave', hideTip);
+  c.mark = markNode(`var(${c.color})`);
+  $('charts').append(el('div', {class: 'chart'}, el('h2', {}, c.name, c.value), c.svg, c.mark.node));
+  c.svg.onpointermove = e => { const at = c.x?.(e.clientX - c.svg.getBoundingClientRect().left); pointAt(at >= c.from ? Math.min(at, clock.t) : null, c.mark.node, true); };
+  c.svg.onpointerleave = () => pointAt(null);
+}
+/* The time that a person points at, in any chart. All the charts show it: a line, the value on the line, and the time. */
+function pointAt(at, mark = null, around = false) {
+  if (at == null && browse.at == null) return;
+  Object.assign(browse, {at, mark, around, moved: performance.now()});
+  document.body.classList.toggle('browsing', at != null);
+  if (around) askEarlier();
+  showMarks();
+  if (store.data) rest.draw(true);
+}
+function showMarks() { if (!$('charts').hidden) for (const c of charts) if (c.X && c.svg.clientWidth) showMark(c); }
+const momentOf = at => {  // the time in the test, as on the axis of the charts. Outside of the test, how long ago
+  const {step} = store.data, from = step?.started ?? Infinity;
+  return !$('charts').hidden && at >= from ? clockText(at - from) : `${span(clock.now() - at)} ago`;
+};
+/* The value at a time. A line between two points has the value of the nearest one, and a point alone counts only near it. */
+function valueAt(points, at, slack) {
+  const next = points.findIndex(p => p[0] > at), i = next < 0 ? points.length : next, near = [points[i - 1], points[i]].filter(p => p?.[1] != null).sort((a, b) => Math.abs(a[0] - at) - Math.abs(b[0] - at));
+  return near.length === 2 || near[0] && Math.abs(near[0][0] - at) <= slack ? near[0] : null;
+}
+function showMark(c) {
+  const {at} = browse, out = at == null || at < c.from, time = !out && browse.mark === c.mark.node ? c.X(at) : null;
+  const covered = ({x, width}) => x < time + 24 && x + width > time - 24;
+  for (const tick of c.svg.children) if (tick.matches('.tick')) tick.style.opacity = time != null && covered(tick.getBBox()) ? 0 : 1;  // the pointed time takes the place of the time of the axis
+  if (out) { c.mark.node.hidden = true; return text(c.value, at == null ? c.now : '–'); }
+  const p = valueAt(c.points.filter(p => p[0] <= clock.t), at, Math.max(15, c.x(4) - c.x(0))), stop = rest.hasMac() ? rest.stop() : null;
+  text(c.value, p ? `${fmt(p[1])} ${c.unit}` : '–');
+  const left = stop && Math.max(c.X(c.from), c.X(stop - 600)), right = stop && Math.min(c.X(clock.t), c.X(stop));
+  c.mark.put({x: c.X(at), dot: p && [c.X(p[0]), c.Y(p[1])], words: momentOf(at), width: c.svg.clientWidth, band: right > left ? [left, right - left] : null});
+}
+/* A live step comes with the last minutes of the sensors only. */
+async function askEarlier() {
+  const {data} = store, {campaign, step, mac} = data ?? {};
+  if (store.whole || clock.replay || !mac?.length || !(step?.started < mac[0][0] - 10)) return;
+  store.whole = true;
+  try {
+    const response = await fetch(`/api/sensors?campaign=${encodeURIComponent(campaign.id)}&step=${encodeURIComponent(step.id)}`);
+    if (!response.ok) throw new Error(response.status);
+    const rows = await response.json();
+    if (store.data !== data) return;
+    data.mac = [...rows.filter(row => row[0] < data.mac[0][0]), ...data.mac];
+    rest.draw(true);
+  } catch { setTimeout(() => { if (store.data === data) store.whole = false; }, 10000); }  // then the next movement of the pointer asks again
 }
 function drawChart(c, t) {
   const {step} = store.data, points = c.points = c.rows(step), w = c.svg.clientWidth, h = 150, x0 = 38, base = h - 20;
@@ -1648,11 +1708,11 @@ function drawChart(c, t) {
   const length = clock.replay ? clock.end - from : Math.max(step.estimate_s ?? 0, step.estimate_s ? passed : 60 * (MINUTES.find(m => m * 60 >= passed) ?? passed / 60));
   const max = c.max ?? nice(Math.max(10, ...points.map(p => p[1] ?? 0)));
   const X = time => x0 + (time - from) / length * (w - x0), Y = v => base - v / max * (base - 8);
-  c.x = px => from + (px - x0) / (w - x0) * length;
+  Object.assign(c, {X, Y, x: px => from + (px - x0) / (w - x0) * length});
   let body = '';
   for (const v of [0, max / 2, max]) body += `<line x1="${x0}" x2="${w}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${x0 - 7}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
   const every = [1, 2, 5, 10, 15, 30, 60, 120, 240, 480].find(m => length / 60 / m <= 4) ?? 960;
-  for (let m = 0; m * 60 <= length; m += every) body += `<text x="${X(from + m * 60)}" y="${h - 3}" text-anchor="${m ? (X(from + m * 60) > w - 20 ? 'end' : 'middle') : 'start'}">${m} min</text>`;
+  for (let m = 0; m * 60 <= length; m += every) body += `<text class="tick" x="${X(from + m * 60)}" y="${h - 3}" text-anchor="${m ? (X(from + m * 60) > w - 20 ? 'end' : 'middle') : 'start'}">${m} min</text>`;
   let path = '', pen = false, last = null;
   for (const [time, v] of points) {
     if (time > t) break;
@@ -1663,7 +1723,8 @@ function drawChart(c, t) {
   body += `<path d="${path}" fill="none" stroke="var(${c.color})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
   if (last) body += `<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="4.5" fill="var(${c.color})" stroke="var(--plane)" stroke-width="2"/>`;
   c.svg.innerHTML = body;  // only numbers
-  text(c.value, last ? `${t - last[0] > 2.5 * (step.interval_s ?? 5) ? 'last ' : ''}${fmt(last[1])} ${c.unit}` : 'no data yet');
+  c.now = (last ? `${t - last[0] > 2.5 * (step.interval_s ?? 5) ? 'last ' : ''}${fmt(last[1])} ${c.unit}` : 'no data yet');
+  showMark(c);
 }
 
 /* The table. */
@@ -1889,6 +1950,7 @@ function draw(force) {
   if (!data) return;
   if (index) { drawCampaigns(); document.title = 'Benchmark Campaigns'; return; }
   const step = data.step, lanes = step ? onLanes(t) : [];
+  if (browse.at != null && (browse.at > t + 1 || performance.now() - browse.moved > 1000 * LOOK_S)) pointAt(null);  // a pointer that stays does not hide what happens now
   const second = Math.floor(clock.replay ? t : clock.now()), same = !force && !strip.moving && !motion.moving && drawn.t === t && drawn.revision === revision;
   if (same && drawn.second === second) return;
   const over = outcome.on(), test = over || rest.pause() ? null : step;  // the result or the pause takes the place of the last test

@@ -1,5 +1,6 @@
 """The code of the live page, in node with a false screen, clock and network (rig_live_page.js)."""
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -512,7 +513,9 @@ def test_the_mac_now(page):
     assert test["reads"] == [["Temperature", "74°C", "", False], ["GPU power", "36W", "", False], ["GPU use", "96%", "", False]]
     assert test["charts"] == [False, "charts"]  # the memory stays beside the two speeds
     assert test["menu"] == [["Chip temperature", True, "74 °C"], ["GPU power", True, "36 W"], ["GPU use", True, "96 %"], ["CPU use", False, "7 %"]]
-    assert found["before"]["title"][1].endswith(" ago") and [r[1] for r in found["before"]["reads"]] == ["70°C", "20W", "40%"]  # one time for all the sensors
+    before = found["before"]
+    assert [r[1] for r in before["reads"]] == ["70°C", "20W", "40%"] and before["marks"] == [False] * 3  # one time for all the sensors
+    assert before["title"] == ["The Mac now", "Last 10 min"] and before["after"] == [test["reads"], [True] * 3]
     assert found["blank"][0][:2] == ["Temperature", "74°C"] and found["blank"][1][:2] == ["GPU use", "0%"]
     assert [r[3] for r in found["stale"]] == [True, True] and found["stale"][1][2].endswith("s ago")
     assert [r[:2] for r in pause["reads"]] == [["Temperature", "55°C"], ["GPU power", "0W"], ["GPU use", "0%"], ["Memory", "3GB"]]
@@ -527,6 +530,32 @@ def test_a_person_chooses_the_sensors(page):
     assert json.loads(found["other"]["kept"]) == {"temp": False, "power": True, "use": True, "cpu": True}
     assert found["nothing"] == [0, False] and found["reset"] == ["Temperature", "GPU power", "GPU use"]
     assert found["older"] == {"names": ["Temperature", "GPU use"], "menu": ["GPU power", True, "No data"]}
+
+
+def test_a_time_is_the_same_on_all_the_charts(page):
+    found = page("one_time_on_all_the_charts")
+    now, waits, old, middle = found["now"], found["waits"], found["old"], found["middle"]
+    assert not found["errors"] and now["marks"] == now["dots"] == [None] * 3 and now["sensors"] == ["74°C", "43W", "96%"]
+    # the charts of the whole test: the line and the time on each one, and a dot only where there is a value
+    assert waits["values"] == ["420 tokens/s", "–", "60 GB"] and [m["words"] for m in waits["marks"]] == ["15:00"] * 3
+    assert [m["dot"] for m in waits["marks"]] == [True, False, True] and all(m["band"] for m in waits["marks"])
+    assert [m["says"] for m in waits["marks"] + waits["dots"]] == [False, False, True, False, False, False]  # the chart with the pointer
+    # the page had only the last minutes of the sensors, so it asked for the others, once
+    assert waits["sensors"] == ["–"] * 3 and waits["urls"] == ["/api/sensors?campaign=alpha&step=b1"] and old["asked"] == 1
+    assert old["title"] == ["The Mac", "10 min around 14:59"] and old["sensors"] == found["kept"] == ["55°C", "30W", "20%"]
+    assert [(m["dot"], m["words"]) for m in old["dots"]] == [(True, "14:59")] * 3
+    assert found["left"]["sensors"] == ["75°C", "44W", "97%"] and found["left"]["values"][1:] == ["100 tokens/s", "80 GB"] and found["left"]["marks"] == [None] * 3
+    # a sensor moves the others too, and its 10 minutes stay
+    assert middle["title"] == ["The Mac now", "Last 10 min"] and middle["sensors"] == ["72°C", "41W", "91%"] and len({m["words"] for m in middle["marks"] + middle["dots"]}) == 1
+    assert [m["says"] for m in middle["marks"] + middle["dots"]] == [False] * 3 + [True, False, False]
+    assert found["stays"] and found["end"]["marks"] == [None] * 3  # a pointer that does not move does not hide what happens now
+
+
+def test_the_style_of_the_pointer_is_of_the_charts_only():
+    """The class `mark` is the line of the median in the drawing of the tokens: a style with that name moved it out of its place."""
+    source = (TOOLS / "scripts/rig-live/index.html").read_text()
+    assert [source.count(f"class: '{name}'") for name in ("moment", "mark")] == [1, 1]
+    assert len(re.findall(r"\.mark\{", source)) == 1 and ".mark>" not in source
 
 
 def test_the_parts_of_a_test(page):

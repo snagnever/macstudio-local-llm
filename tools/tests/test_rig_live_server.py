@@ -301,6 +301,17 @@ def test_one_question(port, campaign):
         assert ask(port, f"/api/question{query}")[0].status == 404
 
 
+def test_the_sensors_of_a_step(port, campaign):
+    campaign.step(run="b1")
+    started = next(s for s in campaign.document()["steps"] if s["id"] == "b1")["started"]
+    assert ask(port, "/api/sensors?campaign=alpha&step=b1")[0].status == 404
+    (campaign.dir / "logs/queue-sensors.jsonl").write_text(json.dumps({"t": started, "chip_temp_c": 55, "gpu_use": .5}) + "\n")
+    response, body = ask(port, "/api/sensors?campaign=alpha&step=b1")
+    assert response.status == 200 and json.loads(body) == [[started, 55, 50, None, None, None]]
+    for query in ("", "?campaign=alpha", "?campaign=alpha&step=x", "?campaign=..&step=b1"):
+        assert ask(port, f"/api/sensors{query}")[0].status == 404
+
+
 def test_the_check_of_one_question(port, campaign):
     row = {"question_num": 1, "correct": False, "raw_response": "x", "grade_reason": 'fail_test0:rc=1: File "/var/folders/x/T/lcb_a.py", line 3',
            "error": "no file '/Users/x/y/a.json'"}

@@ -337,6 +337,16 @@ def test_the_sensors_run_from_the_start_to_the_end_of_the_queue(rig, queue):
         os.kill(pid, 0)
 
 
+def test_a_new_queue_keeps_the_rows_of_the_earlier_one(rig, queue):
+    rig.command("macmon", MACMON.format(rig.tmp))
+    file = queue.logs / "queue-sensors.jsonl"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text('{"t": 1.0}\n')
+    wait = f'for i in $(seq 300); do [ "$(wc -l < "{file}")" -lt 2 ] || exit 0; sleep 0.1; done; exit 1'
+    assert queue.run([f"p1 a {wait}"], sensors=True).returncode == 0
+    assert json.loads(file.read_text().splitlines()[0]) == {"t": 1.0}
+
+
 def test_a_queue_with_no_sensors(rig, queue):
     rig.command("macmon", MACMON.format(rig.tmp))
     assert queue.run(["p1 a true"]).returncode == 0
