@@ -13,9 +13,8 @@ plain_question: Is NemoChonk better than two faster AI models at hard code, or a
 about: Three AI models solve hard programming problems and answer questions about rare facts. We count the right answers, and the wrong answers that a model gives when it does not know.
 question: In which work, if any, does NemoChonk-Nano at effort high give better results than the Flash-Next driver (Swift 1.5, effort xhigh) and Qwen4-35B-A3B base Q8 (effort high) on tests that are not saturated?
 verdict: ''
-waiting_for:
-- scripts
-next_step: Freeze the scripts, the 60 own questions and the decision rules, then hold the rig and start the queue.
+waiting_for: []
+next_step: Hold the rig, run the check of the chat template, and start the queues.
 models: [nemochonk-nano-95b-a7b, qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b]
 runtimes: [splash-1.9.3, splash-1.9.2]
 machine: rig
@@ -26,8 +25,8 @@ links:
   summary: null
   reports: []
   demos: []
-  prs: [132]
-  branch: bench/nemochonk-campaigns
+  prs: [132, 245]
+  branch: bench/nemochonk-stress-2026-12
   references:
   - bench/nemochonk-omlx-2026-12/results/summary.md
   - https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview

@@ -9,9 +9,12 @@ usage: tool_eval.py --base-url URL --model ID --effort LEVEL --seed N --dir DIR 
   --program PATH    the program (default: TOOL_EVAL_PROGRAM, or ~/.local/opt/tool-eval-bench/bin/tool-eval-bench)
   --max-tokens N    limit of one turn, thinking included (default 131072; the benchmark itself uses 16384)
   --timeout S       limit of one request (default 3600; the benchmark itself uses 120)
+  --top-p P --top-k K --min-p P
+                    the sampling that the maker of the model recommends, when it is not the one below
   -- ...            options of "tool-eval-bench run", for example --hardmode (112 scenarios) or --short (15)
 
-The sampling is the one that Qwen recommends: temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalty.
+Without these options, the sampling is the one that Qwen recommends: top_p 0.95, top_k 20, min_p 0. The temperature is always 1.0,
+with no penalty.
 The benchmark sends --seed to the server. Give two rounds of one arm different seeds, else the second can be a copy of the first.
 
 A record has the points (2 pass, 1 partial, 0 fail), "correct" (only a pass), the tokens of all turns, wall_start, wall_end and
@@ -44,7 +47,8 @@ import state
 
 COMMIT = "6092b2e53c7447134c1638d4692050a19bab14c8"
 PROGRAM = Path.home() / ".local/opt/tool-eval-bench/bin/tool-eval-bench"
-SAMPLING = {"temperature": "1.0", "top-p": "0.95", "top-k": "20", "min-p": "0", "repeat-penalty": "1.0"}
+SAMPLING = {"top-p": "0.95", "top-k": "20", "min-p": "0"}  # for Qwen
+FIXED = {"temperature": "1.0", "repeat-penalty": "1.0"}
 
 
 class Stop(Exception):
@@ -157,7 +161,8 @@ def run(a: argparse.Namespace, extra: list[str]) -> int:
     url = a.base_url.rstrip("/")
     url = url[:-3] if url.endswith("/v1") else url
     options = ["--model", a.model, "--effort", a.effort, "--seed", str(a.seed), "--max-tokens", str(a.max_tokens), "--timeout", str(a.timeout)]
-    options += [word for name, value in SAMPLING.items() for word in (f"--{name}", value)] + extra
+    sampling = {"temperature": FIXED["temperature"], "top-p": a.top_p, "top-k": a.top_k, "min-p": a.min_p, "repeat-penalty": FIXED["repeat-penalty"]}
+    options += [word for name, value in sampling.items() for word in (f"--{name}", value)] + extra
     if settings_file.exists() and json.loads(settings_file.read_text()) != options:
         raise Stop(64, f"{folder} has a run with other settings. Use another --dir")
     settings_file.write_text(json.dumps(options) + "\n")
@@ -171,8 +176,8 @@ def run(a: argparse.Namespace, extra: list[str]) -> int:
                 result_file.replace(folder / "result.failed.json")
             return code or 70
     result = json.loads(result_file.read_text(encoding="utf-8"))
-    settings = {"model": a.model, "reasoning_effort": a.effort, "seed": a.seed, "temperature": float(SAMPLING["temperature"]),
-                "max_tokens_sent": a.max_tokens}
+    settings = {"model": a.model, "reasoning_effort": a.effort, "seed": a.seed, "temperature": float(sampling["temperature"]),
+                "top_p": float(a.top_p), "top_k": int(a.top_k), "min_p": float(a.min_p), "max_tokens_sent": a.max_tokens}
     rows = records(result, read_lines(folder / "times.jsonl"), settings)
     out.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
     failed = [f"{row['case_id']} ({row['error']})" for row in rows if row["error"]]
@@ -180,6 +185,17 @@ def run(a: argparse.Namespace, extra: list[str]) -> int:
     if failed:
         raise Stop(70, "no answer of the model for " + ", ".join(failed))
     return 0
+
+
+def number_text(text: str) -> str:
+    """The text as the person wrote it: the settings of an older folder have it in this form."""
+    float(text)
+    return text
+
+
+def whole_text(text: str) -> str:
+    int(text)
+    return text
 
 
 def main(argv: list[str]) -> int:
@@ -193,6 +209,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--program", type=Path, default=Path(os.environ.get("TOOL_EVAL_PROGRAM") or PROGRAM))
     parser.add_argument("--max-tokens", type=int, default=131072)
     parser.add_argument("--timeout", type=int, default=3600)
+    for name, value in SAMPLING.items():
+        parser.add_argument(f"--{name}", default=value, type=whole_text if name == "top-k" else number_text)
     split = argv.index("--") if "--" in argv else len(argv)
     try:
         args = parser.parse_args(argv[:split])

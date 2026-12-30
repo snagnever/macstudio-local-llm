@@ -107,6 +107,8 @@ RUN='python3 "$TOOLS/tool_eval.py" --base-url "$BASE_URL" --model "$MODEL_ID" --
   --out "$OUT" -- --hardmode'
 ```
 
+The sampling is the one that Qwen recommends. For a model of another maker, give `--top-p`, `--top-k` and `--min-p`.
+
 Install the benchmark once, with the two commands in the text at the start of the file. An interrupted run goes on in its folder.
 `tool_eval_compare.py` then gives the verdict. Exit code 3 means that the candidate needs round 2, with `--seed 43`.
 

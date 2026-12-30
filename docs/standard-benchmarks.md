@@ -25,8 +25,8 @@ Use these names in plans, reports and summaries. A score belongs to one list, an
 | Name | Content | Who answers it | State |
 |---|---|---|---|
 | **`lcb-hard-100`** | 100 hard problems | Every new model and quantization | Ready: [`lcb-hard-100.json`](../tools/local-llm-bench-m4-32gb/benchmarks/lcb-hard-100.json) |
-| **`lcb-hard-extra-25`** | 25 more problems, very hard | The three models of [nemochonk-stress-2026-12](../bench/nemochonk-stress-2026-12/plan.md) | [Planned](#25-harder-problems-not-a-standard-benchmark): the problems are not chosen |
-| **`lcb-hard-125`** | The two lists together | The same three models, to compare them | Planned |
+| **`lcb-hard-extra-25`** | 25 more problems, very hard | The three models of [nemochonk-stress-2026-12](../bench/nemochonk-stress-2026-12/plan.md) | [Ready since 2026-12-30](#25-harder-problems-not-a-standard-benchmark): [`lcb-hard-extra-25.json`](../tools/local-llm-bench-m4-32gb/benchmarks/lcb-hard-extra-25.json) |
+| **`lcb-hard-125`** | The two lists together | The same three models, to compare them | No file: run the two lists |
 | `lcb-mixed-50` | 50 problems of all levels, from the older battery of 264 questions | Only a comparison with an older record | No list file: `--examples 50` draws it |
 
 **One problem changed on 2026-12-29.** The runs of the campaign had `abc355_e`. It is interactive, and the grader has no judge
@@ -151,21 +151,24 @@ problems. NemoChonk-Nano base, Flash-Next Swift 1.5 (the driver) and Qwen4-35B-A
 - **The scores:** the models compare on `lcb-hard-125`, and the score of `lcb-hard-extra-25` alone is beside it. The 25 alone are too few for a verdict.
 - **A later candidate** answers the 25 only when it comes near the driver on `lcb-hard-100`. Its score on the 25 is then the independent part, because its
   result on the first 100 chose it.
-- **The state:** the problems are not chosen, and nothing ran. The plan of the campaign has the rules for the choice.
-- **Before the first run,** each problem needs the checks that `lcb-hard-100` got after its run: read the statement, check every input against the
-  constraints, and confirm the expected outputs with an independent solution. The public list of defects is not enough: it does not have 6 of
-  the 8 problems of the first run with inputs that break a constraint.
+- **The choice:** a draw with a fixed seed, 13 problems that the 8 best models never solve and 12 that they solve in 1% to 24% of the tries.
+  [`lcb-extra-selection.json`](../bench/nemochonk-stress-2026-12/results/lcb-extra-selection.json) has each excluded problem and its reason.
+- **The checks came before the first run.** An independent solution confirms the expected output of each valid test, and each input agrees with the
+  constraints. Two defects that no public list has came out: `arc188_c` accepts several outputs, and 17 tests of `abc378_g` break a constraint.
+- **The list is in 5 blocks** with the same mixture, so a run that stops at the end of a block still has a fair part of the list.
 
 ## The LiveCodeBench grader
 
 The grader is `grade_livecodebench` in [`bench2.py`](../tools/local-llm-bench-m4-32gb/scripts/bench2.py). It compares the exact text of
 each test, with these exceptions since 2026-12-29:
 
-- **Seven problems accept more than one right output:** `abc315_e`, `abc324_f`, `abc396_e`, `arc181_c`, `arc185_c`, `arc190_a` and
+- **Eight problems accept more than one right output:** `abc315_e`, `abc324_f`, `abc396_e`, `arc181_c`, `arc185_c`, `arc188_c`, `arc190_a` and
   `arc191_c`. `LCB_RULES` has a rule from the statement of each one. The rule checks the format too.
 - **33 more tests are skipped, in eleven problems:** `3025`, `3344`, `3364`, `3376`, `3402`, `3482`, `3531`, `abc392_f`, `abc396_e`, `arc190_a` and
   `arc192_b`. Each test has a proof beside it in `LCB_INVALID_TESTS`: the input breaks a constraint, or the expected output is wrong. Two
   older tests are in the list too. `arc192_b` is not in the list of 100.
+- **17 tests of `abc378_g` are skipped too,** since 2026-12-30: their modulus is above the limit of the statement. This problem and `arc188_c` are in
+  `lcb-hard-extra-25` only, so the scores of `lcb-hard-100` do not change.
 
 **`abc355_e` cannot be graded,** so it is not in `lcb-hard-100`. An older draw (`--lcb-difficulty hard --examples 100`) still has it: leave it out of
 that score, for all models.
@@ -213,7 +216,7 @@ does not run the script of another one. Keep these settings, or the scores do no
 | Command | `bench2.py livecodebench --lcb-list lcb-hard-100 --resume` | `tool_eval.py ... -- --hardmode` |
 | Limit of one answer | `--max-tokens 131072`, `BENCH_TIMEOUT=3600` | 131072 tokens (default) |
 | Seed | the server chooses | 42 in round 1, 43 in round 2 |
-| Sampling | the one that the maker recommends. For Qwen: temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalty | the same |
+| Sampling | the one that the maker recommends. For Qwen: temperature 1.0, top_p 0.95, top_k 20, min_p 0, no penalty | the same. For another maker: `--top-p`, `--top-k`, `--min-p` |
 | Effort | the default of the slot. Write it beside the score | the same |
 
 ## Compare two models

@@ -1,0 +1,8 @@
+# Test 2: 600 public questions and 60 own ones for each model. judge.py grades them later, without the rig.
+#: omniscience | Rare facts: does the model say that it does not know?
+#: omniscience nemochonk | NemoChonk base (slot 0/o)
+#: omniscience flashnext | Flash-Next Swift 1.5 (slot 1/c)
+#: omniscience qwen4 | Qwen4 base Q8 (slot 0/o)
+omniscience nemochonk bash scripts/run-arm.sh nemochonk omniscience
+omniscience flashnext bash scripts/run-arm.sh flashnext omniscience
+omniscience qwen4 bash scripts/run-arm.sh qwen4 omniscience
