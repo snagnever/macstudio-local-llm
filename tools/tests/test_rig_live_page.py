@@ -145,6 +145,24 @@ HARD = [["LiveCodeBench hard100 problems"],
         ["Time for each right answeralso counts the wrong answers", "5 min 8 s", "", "6 min 53 s", "4% fasterwith Flash-Next"]]
 
 
+def test_a_step_that_starts_again_has_no_model_yet(page, tmp_path):
+    """The engine loads again, and the answers of the earlier try are on the disk (`bench2.py --resume`)."""
+    campaign, data = Campaign(tmp_path / "again", "beta"), tmp_path / "data.json"
+    answers = campaign.dir / "logs/a1-answers/gpqa.jsonl"
+    answers.parent.mkdir()
+    answers.write_text("".join(json.dumps({"benchmark": "gpqa", "question_num": n, "correct": True, "completion_tokens": 100, "elapsed_s": 2.0}) + "\n" for n in range(1, 11)))
+
+    def look(**fields):
+        campaign.state.step("a1", run="a1", **fields)
+        data.write_text(json.dumps({**json.loads(data.read_text()), "live": {**reader.View("beta").snapshot(), "local": False}}))
+        return page("live")
+
+    campaign.state.begin_step("a1", "a")
+    loads, runs = look(stage="load", model_id=None), look(stage="measure", model_id="swift")
+    assert loads["errors"] == runs["errors"] == [] and loads["say"]
+    assert loads["result"] == "" and "Result so far" in runs["result"] and "10of 10" in runs["result"]
+
+
 def test_the_final_result_is_the_last_phase(page):
     found = page("the_final_result")
     assert not found["errors"]

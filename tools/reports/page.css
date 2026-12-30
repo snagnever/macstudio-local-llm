@@ -30,19 +30,22 @@ html:not(.js) .pg-theme{display:none}
 .pg-plate{background:var(--plane);padding:30px 36px 0;margin-left:-36px;max-width:856px;min-height:152px}
 .pg-plate h1{font:700 clamp(30px,4.4vw,50px)/1.08 var(--title);letter-spacing:-.025em;margin:0;max-width:20em;text-wrap:balance}
 .pg-meta{margin:14px 0 0;font-size:14px;color:var(--ink-2)}
+.pg-meta b{font-weight:620;color:var(--ink)}
 @media(max-width:700px){.pg-head{margin-top:-60px}.pg-plate{padding:22px 20px 0;margin:0 24px 0 -20px;min-height:62px}}
 
-/* The contents: a list at the side of a wide window. In a narrow one, a bar with the current section, which opens the list. */
+/* The contents: a list at the side of a wide window. In a narrow one, a bar: page.js puts in it
+   the names that fit side by side (.tabs), and the button at the end opens the others. Where fewer than two fit, as on most phones, the
+   button is the whole bar: it has the name of the current section and opens the full list. */
 .pg-body{position:relative;margin-top:36px;padding-bottom:64px}
 .pg-toc a{display:block;color:var(--ink-2);text-decoration:none;font-size:14px;line-height:1.35}
 .pg-toc a:hover,.pg-toc a[aria-current]{color:var(--ink)}
 .pg-toc a[aria-current]{font-weight:620}
-.pg-now{display:none}
+.pg-now,.pg-toc:not(.tabs) .pg-tabs{display:none}
 main [id]{scroll-margin-top:28px}
 @media(min-width:1040px){
 .pg-body.has-toc{display:grid;grid-template-columns:196px minmax(0,1fr);gap:56px}
 .pg-toc{position:sticky;top:28px;align-self:start;max-height:calc(100vh - 56px);overflow-y:auto}
-.pg-toc nav{display:grid;gap:2px}
+.pg-list{display:grid;gap:2px}
 .pg-toc a{padding:5px 0 5px 14px;border-left:2px solid var(--border)}
 .pg-toc a[aria-current]{border-left-color:var(--accent)}
 }
@@ -61,11 +64,24 @@ main [id]{scroll-margin-top:28px}
 .pg-now small{margin-left:auto;font-size:13px;font-weight:400;color:var(--ink-2);white-space:nowrap}
 .pg-now i{flex:none;width:8px;height:8px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
 .open .pg-now i{transform:rotate(225deg) translate(-2px,-2px)}
-.stuck .pg-now,.stuck .pg-now small{color:#fff}
+.stuck .pg-now small{color:#fff}
 .stuck .pg-now i{border-color:#fff}
 .stuck .pg-now:focus-visible{outline-color:#fff;outline-offset:-3px}
-.js .pg-toc nav{display:none;position:absolute;inset-inline:var(--edge);top:100%;padding:6px max(3vw,20px) 10px;max-height:70vh;overflow-y:auto;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 14px 30px rgba(0,0,0,.18)}
-.js .pg-toc.open nav{display:block}
+.js .pg-list{display:none;position:absolute;inset-inline:var(--edge);top:100%;padding:6px max(3vw,20px) 10px;max-height:70vh;overflow-y:auto;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 14px 30px rgba(0,0,0,.18)}
+.js .pg-toc.open .pg-list{display:block}
+/* The names side by side. A line below the current one replaces the line of progress. */
+.js .pg-toc.tabs{display:flex;justify-content:space-between;gap:24px}
+.js .pg-toc.tabs::after{display:none}
+.pg-tabs{display:flex;gap:24px}
+.pg-tabs a,.js .tabs .pg-now{flex:none;width:auto;display:flex;align-items:center;min-height:48px;padding:3px 0 0;border:0;border-bottom:3px solid transparent;font-size:15px;font-weight:600;line-height:1.3;white-space:nowrap;color:var(--ink-2)}
+.pg-tabs a[aria-current]{font-weight:600;background:none}
+.pg-tabs a[aria-current],.js .tabs .pg-now.here{color:var(--ink);border-bottom-color:var(--accent)}
+.js .tabs .pg-now[hidden],.tabs .pg-now small{display:none}
+.tabs .pg-now b{font-weight:600}
+.stuck .pg-tabs a,.js .stuck .pg-now{color:#fff}
+.stuck .pg-tabs a[aria-current],.js .stuck.tabs .pg-now.here{border-bottom-color:#fff}
+.stuck .pg-tabs a:focus-visible{outline-color:#fff;outline-offset:-3px}
+.js .tabs .pg-list{left:auto;right:0;min-width:240px;padding:6px 0;border:1px solid var(--border);border-top:0;border-radius:0 0 10px 10px}
 .js main [id]{scroll-margin-top:62px}
 }
 

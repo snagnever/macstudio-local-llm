@@ -51,6 +51,9 @@ The [`report-writing` skill](../.claude/skills/report-writing/SKILL.md) says wha
 the contents, the theme button, the metadata for social links, the index and its small covers, and the social images. You write
 the content.
 
+The line below the title has the authors, the date and the category. The names are in `site.authors` of
+`tools/reports/pages.yaml`, the same for the whole site.
+
 1. Write `reports/<name>.html` with this shape:
 
    ```html
@@ -76,6 +79,8 @@ the content.
    - Do not write `<title>`, `<h1>`, `<header>`, a theme button or a link to the index. The frame has them.
    - Each `<section>` of the first level has an `id` and a `data-toc`, its name in the contents, with at most 26 characters.
      The contents appear when the page has three parts or more. "Full stack" comes from `stack.py` and counts as one.
+     They are a list at the side from 1040 px. In a narrower window they are a bar with as many names side by side as fit, and a button
+     at its end opens the others. Where fewer than two fit, the button is the whole bar. Short names put more of them in the bar.
    - The classes for text, tables, panels, marks, legends and SVG charts are in `tools/reports/page.css`. Write a `<style>` in the page only for
      what that file does not have. When a second page needs the same rule, move it to `page.css`.
    - The page loads no style sheet, script, image or font from another site.

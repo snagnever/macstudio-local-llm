@@ -13,6 +13,7 @@
 # pinned, historical, card (its own social image), built_by (git does not track the page), toc: false and
 # bar_css (a correction of the bar for the layout of an older page) are optional.
 site:
+  authors: [Vitor de Araujo, Claude]  # below the title of each full page, before the date
   url: https://snagnever.github.io/macstudio-local-llm/
   note: On this site, "Flash-Next base" is the model with no fine-tune, and "Swift 1.5" is the fine-tune of it that thinks less.
 
@@ -189,7 +190,7 @@ pages:
      title: "Campaign tracker",
      summary: "Every benchmark campaign with its status, its verdict and its links, as a table, a board and a timeline."}
   benchmark-atlas.html:
-    {frame: full, category: reference, composition: 1, seed: atlas, date: 2026-12-29,
+    {frame: full, category: reference, composition: 1, seed: atlas, date: 2026-12-30,
      headline: "Which benchmarks the market uses, and which ones this Mac Studio runs",
      title: "Benchmark atlas: the tests of the market and of this Mac Studio",
      summary: "185 public benchmarks with their known problems and published scores, and the 40 tests of this repository with their results."}

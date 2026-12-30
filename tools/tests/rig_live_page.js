@@ -684,7 +684,7 @@ const SCENARIOS = {
     }
     return shown(seen);
   },
-  async live() { sources[0].send('snapshot', live); await run(3); return shown(); },
+  async live() { sources[0].send('snapshot', live); await run(3); return shown({result: $('result').textContent}); },
   async a_recording_that_opens() {
     const b1 = live.campaign.steps.find(s => s.id === 'b1'); b1.ended = b1.started + 1200;
     sources[0].send('snapshot', live); await run(1);
