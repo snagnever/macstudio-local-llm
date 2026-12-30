@@ -118,6 +118,17 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **A recording that opens** says "Opening the recording", with its phase and its time. The campaign stays on the page, the parts of the step are
   empty, and the player waits. When the rig does not answer, the page says it and has "Try again". The next recording of a phase opens 15 s before
   the end of the one that plays, so the phase goes on with no wait.
+- **The connection.** Until the first data comes, the page has only a drawing of the Mac Studio and the screen, with "Connecting to the Mac Studio".
+  A connection that opens in less than about 0.3 s does not show it. When the page has no data after 5 s, or when the connection fails, it gives
+  "Try again" and other places to look: the campaign tracker, the reports and, on the network of the owner, the model panel. A visitor with a link
+  does not get the link to the panel.
+  - The page tries again by itself after 3, 5, 10 and 20 s, and then each 30 s. It shows the time to the next try. It also tries at once when the
+    network of the device comes back. An attempt with no answer fails after 15 s, because a Mac that is off gives no error.
+  - The title says what is wrong: the Mac Studio does not answer, this device is offline, too many pages are open, or the link of a visitor does
+    not work any more. For the last one the page does not try again.
+  - When the page already has data, it keeps them, gray, below "Reconnecting". The button and the links come at the second failure, so a short cut does
+    not move the page.
+  - The rig serves the page. When the rig is off, a new visit gets the error of the browser and not this screen.
 - **Recording:** it plays at 10, 30 or 120 times the real speed. During a recording, the page asks for the state of the campaign each
   15 s, so the phases show when the live step ends or another one starts.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
