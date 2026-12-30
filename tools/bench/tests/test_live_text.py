@@ -142,3 +142,33 @@ def test_the_file_keeps_the_earlier_questions(server, tmp_path):
     for question in (1, 2):
         live_text.ask(server.url, {}, question, tmp_path / "text.jsonl", 10)
     assert [row["question"] for row in rows(tmp_path / "text.jsonl") if row["kind"] == "start"] == [1, 2]
+
+
+DETAIL = {"done": 3, "of": 3, "reason": None}
+
+
+def grading(path):
+    one = live_text.Grading(path, 7)
+    one.begin(3)
+    for done in (1, 2, 3):
+        one.ran(done)
+    one.verdict(True, DETAIL)
+    return [(row["question"], row["kind"], row["value"]) for row in rows(path)]
+
+
+def test_the_grader_writes_its_steps(tmp_path, monkeypatch):
+    monkeypatch.setattr(live_text, "EVERY_S", 0)
+    assert grading(tmp_path / "text.jsonl") == [(7, "check", 3), (7, "test", 1), (7, "test", 2), (7, "test", 3),
+                                                (7, "verdict", {"correct": True, **DETAIL})]
+
+
+def test_fast_tests_make_one_row(tmp_path, monkeypatch):
+    monkeypatch.setattr(live_text, "EVERY_S", 60)
+    assert [row[1:] for row in grading(tmp_path / "text.jsonl")] == [("check", 3), ("test", 3), ("verdict", {"correct": True, **DETAIL})]
+
+
+def test_a_grader_that_cannot_write_goes_on(tmp_path, capsys):
+    one = live_text.Grading(tmp_path, 7)  # a folder
+    one.begin(None)
+    one.verdict(False, DETAIL)
+    assert capsys.readouterr().err.count("the live text is not written") == 1

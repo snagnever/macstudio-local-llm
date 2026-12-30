@@ -305,7 +305,7 @@ def test_one_question_with_its_answer(campaign):
     questions(campaign, name="b1")
     found = reader.question("alpha", "b1", 1)
     assert found["text"].startswith("What  is\n1?") and found["answer"] == "SECRET" and found["question"] == 1
-    assert set(found) == {"question", "text", "answer", "expected", "extracted", "reason", "error"}
+    assert set(found) == {"question", "text", "answer", "expected", "extracted", "reason", "error", "check"}
     assert reader.question("alpha", "b1", 3)["answer"] is None
     assert reader.question("alpha", "b1", 9) is reader.question("alpha", "x", 1) is reader.question("beta", "b1", 1) is None
 
@@ -927,6 +927,187 @@ def test_a_row_that_is_not_right_changes_nothing(campaign, row):
         f.write(json.dumps({"t": time.time(), "question": None, **row}) + "\n")
     live = reader.View().snapshot()["step"]["live"]
     assert live["question"] == 1 and live["thinking"] == "one" and live["read"] is None
+
+
+# The check of an answer
+
+REASON = {"kind": "output", "test": 2, "input": "1", "expected": "9", "got": "2"}
+
+
+def answered(campaign, n, correct, **more):
+    campaign.add("records", {"benchmark": "livecodebench", "question_num": n, "question_of": 3, "wall_end": time.time(), "elapsed_s": 1,
+                             "completion_tokens": 5, "correct": correct, "finish_reason": "stop", "raw_response": "x", **more})
+
+
+def check(campaign, view=None):
+    return ((view.poll(), view)[1] if view else reader.View()).snapshot()["step"]["check"]
+
+
+def checked(question, state, of=None, done=None, reason=None, code=None):
+    return {"question": question, "of": of, "done": done, "state": state, "reason": reason, "code": code}
+
+
+def test_the_check_while_it_runs(campaign):
+    campaign.step(files=TEXTS)
+    view = reader.View()
+    assert check(campaign, view) is None
+    write(campaign, 1, ("start", None), ("answer", "x"), ("end", True))
+    assert check(campaign, view) == checked(1, "checking")  # also a bench2.py that does not write its check
+    write(campaign, 1, ("check", 3), ("test", 1))
+    assert check(campaign, view) == checked(1, "checking", 3, 1)
+    write(campaign, 1, ("verdict", {"correct": False, "done": 2, "of": 3, "reason": REASON}))
+    assert check(campaign, view) == checked(1, "wrong", 3, 2, REASON)
+    answered(campaign, 1, False, grade_reason="fail_test1:mismatch")  # the record of the same question does not take the reason away
+    write(campaign, 2, ("start", None), ("think", "x"))
+    assert check(campaign, view) == checked(1, "wrong", 3, 2, REASON)
+    write(campaign, 2, ("end", True), ("check", 4))
+    assert check(campaign, view) == checked(2, "checking", 4, 0)
+
+
+def test_only_the_change_goes_to_the_page(campaign):
+    campaign.step(files=TEXTS)
+    view = reader.View()
+    data = view.snapshot()
+    write(campaign, 1, ("start", None), ("end", True), ("check", 3))
+    data = applied(data, *view.poll())
+    write(campaign, 1, ("test", 2))
+    kind, change = view.poll()
+    assert kind == "update" and change["step"]["fields"] == {"check": checked(1, "checking", 3, 2)}
+    assert applied(data, kind, change)["step"] == view.snapshot()["step"]
+
+
+def test_a_check_with_no_verdict_goes_away(campaign):
+    campaign.step(files=TEXTS)
+    answered(campaign, 1, True, grade_detail={"done": 3, "of": 3, "reason": None})
+    write(campaign, 2, ("start", None), ("end", True), ("check", 3))
+    view = reader.View()
+    assert check(campaign, view)["question"] == 2
+    campaign.state.end_step("b1", None)  # rig pause --now
+    assert check(campaign, view) == checked(1, "right", 3, 3)
+    campaign.step(files=TEXTS, started=1.0)
+    write(campaign, 2, ("start", None))  # the same question again
+    assert check(campaign, view) == checked(1, "right", 3, 3)
+
+
+@pytest.mark.parametrize("more, found", [
+    ({"correct": False, "grade_detail": {"done": 2, "of": 3, "reason": REASON}}, checked(1, "wrong", 3, 2, REASON)),
+    ({"correct": False, "grade_reason": 'fail_test0:rc=1: File "/var/folders/x/T/lcb_a.py", line 3'},
+     checked(1, "wrong", code='fail_test0:rc=1: File "lcb_a.py", line 3')),
+    ({"correct": False}, checked(1, "wrong")), ({"correct": None}, checked(1, "open")),
+    ({"correct": False, "error": "refused"}, checked(1, "failed")),
+    ({"correct": False, "finish_reason": "length", "raw_response": ""}, checked(1, "none"))])
+def test_the_check_of_a_record(campaign, more, found):
+    campaign.step()
+    answered(campaign, 1, **more)
+    assert check(campaign) == found
+
+
+@pytest.mark.parametrize("rows, found", [
+    ([("check", "many"), ("test", None)], checked(1, "checking")), ([("test", 4)], checked(1, "checking")),
+    ([("check", 3), ("test", 4)], checked(1, "checking", 3, 0)), ([("check", 3), ("verdict", "yes")], checked(1, "checking", 3, 0)),
+    ([("check", 3), ("verdict", {"correct": False, "reason": {"kind": "<b>", "test": []}})], checked(1, "wrong"))])
+def test_a_bad_row_changes_nothing_else(campaign, rows, found):
+    campaign.step(files=TEXTS)
+    write(campaign, 1, ("start", None), ("end", True), *rows)
+    assert check(campaign) == found
+
+
+@pytest.mark.parametrize("row", [("check", 9), ("test", 2), ("verdict", {"correct": True, "done": 3, "of": 3, "reason": None})])
+def test_a_row_of_another_question_changes_nothing(campaign, row):
+    campaign.step(files=TEXTS)
+    write(campaign, 1, ("start", None), ("end", True), ("check", 3), ("test", 1))
+    write(campaign, 2, row)
+    assert check(campaign) == checked(1, "checking", 3, 1)
+
+
+@pytest.mark.parametrize("again, kept", [({"correct": False, "grade_reason": "fail_test1:mismatch"}, True), ({"correct": True, "grade_reason": "pass"}, False),
+                                         ({"correct": False, "grade_reason": "fail_test2:mismatch"}, False), ({"correct": False}, False)])
+def test_a_corrected_grade_keeps_the_detail_only_of_the_same_error(campaign, again, kept):
+    campaign.step()
+    answered(campaign, 1, False, grade_reason="fail_test1:mismatch", grade_detail={"done": 2, "of": 3, "reason": REASON})
+    path = campaign.dir / "results/regraded/r.jsonl"
+    path.parent.mkdir()
+    path.write_text(json.dumps({"question_num": 1, "wall_end": time.time() + 9, **again}) + "\n")
+    found = check(campaign)
+    assert (found["reason"] == REASON) is kept and found["state"] == ("right" if again["correct"] else "wrong")
+    assert found["code"] == (None if kept or again["correct"] else again.get("grade_reason"))
+
+
+@pytest.mark.parametrize("more, found", [
+    ({"finish_reason": "stop", "raw_response": "", "grade_detail": {"done": None, "of": None, "reason": {"kind": "missing", "what": "code"}}},
+     checked(1, "wrong", reason={"kind": "missing", "what": "code"})),  # an empty answer that ended by itself is graded
+    ({"grade_detail": "x", "grade_reason": ["x"]}, checked(1, "wrong")),
+    ({"grade_detail": {"done": None, "of": None, "reason": None}, "grade_reason": "no_tests"}, checked(1, "wrong", code="no_tests")),  # the test has a fault
+    ({"grade_detail": {"done": 9, "of": 3, "reason": []}}, checked(1, "wrong", 3)),
+    ({"grade_detail": {"done": True, "of": 10 ** 400, "reason": {"kind": ["output"]}}}, checked(1, "wrong")),
+    ({"grade_detail": {"reason": {"kind": "output", "test": "2", "input": 5, "got": "x" * 900, "many": 1, "more": "x"}}},
+     checked(1, "wrong", reason={"kind": "output", "got": "x" * 299 + "…"})),
+    ({"grade_detail": {"reason": {"kind": "error", "error": "OSError: '/Users/x/y/a.py'", "got": "of another kind"}}},
+     checked(1, "wrong", reason={"kind": "error", "error": "OSError: 'a.py'"})),
+    ({"correct": True, "grade_detail": {"done": 3, "of": 3, "reason": REASON}}, checked(1, "right", 3, 3))])
+def test_the_check_of_a_strange_record(campaign, more, found):
+    campaign.step()
+    answered(campaign, 1, **{"correct": False, **more})
+    assert check(campaign) == found
+
+
+def test_the_data_of_a_question_keeps_its_paths(campaign):
+    campaign.step()
+    reason = {"kind": "output", "test": 1, "input": "/home//user/", "expected": "/home/user/Pictures", "got": "/home/x/Pictures"}
+    answered(campaign, 1, False, grade_detail={"done": 1, "of": 3, "reason": reason})
+    assert check(campaign) == checked(1, "wrong", 3, 1, reason)
+
+
+def test_a_request_that_failed_replaces_the_check_before_it(campaign):
+    campaign.step(files=TEXTS)
+    write(campaign, 1, ("start", None), ("end", True), ("check", 3), ("verdict", {"correct": True, "done": 3, "of": 3, "reason": None}))
+    write(campaign, 2, ("start", None), ("end", False))
+    view = reader.View()
+    assert check(campaign, view) == checked(1, "right", 3, 3)  # no answer came, so nothing is graded
+    answered(campaign, 2, False, error="refused")
+    assert check(campaign, view) == checked(2, "failed")
+    write(campaign, 3, ("start", None), ("think", "x"))
+    assert check(campaign, view) == check(campaign) == checked(2, "failed")  # also in a page that opens now
+    write(campaign, 3, ("end", True))
+    assert check(campaign, view) == check(campaign) == checked(3, "checking")
+
+
+def test_the_record_ends_a_check_of_an_older_bench2(campaign):
+    campaign.step(files=TEXTS)
+    write(campaign, 1, ("start", None), ("end", True))
+    answered(campaign, 1, False, grade_reason="fail_test1:mismatch")
+    assert check(campaign) == checked(1, "wrong", code="fail_test1:mismatch")
+
+
+@pytest.mark.parametrize("record, found", [
+    ({"grade_reason": "no_tests"}, checked(1, "wrong", code="no_tests")),
+    ({"grade_detail": {"done": 2, "of": 3, "reason": REASON}}, checked(1, "wrong", 3, 2, REASON)),
+    ({}, checked(1, "wrong", 3))])  # the record does not know more
+def test_the_record_gives_the_reason_that_the_live_check_does_not_have(campaign, record, found):
+    campaign.step(files=TEXTS)
+    view = reader.View()
+    write(campaign, 1, ("start", None), ("end", True), ("check", 3), ("verdict", {"correct": False, "done": None, "of": 3, "reason": None}))
+    assert check(campaign, view) == checked(1, "wrong", 3)
+    answered(campaign, 1, False, **{"grade_detail": {"done": None, "of": None, "reason": None}, **record})
+    assert check(campaign, view) == check(campaign) == found
+    write(campaign, 2, ("start", None), ("end", True))
+    assert check(campaign, view) == checked(2, "checking")
+
+
+def test_an_open_question_has_the_code_of_a_test_with_a_fault(campaign):
+    campaign.step(run="b1")
+    path = campaign.dir / "logs/b1-answers/lcb.jsonl"
+    path.parent.mkdir()
+    path.write_text(json.dumps({"question_num": 1, "correct": False, "grade_reason": "no_fn_name", "grade_detail": {"done": None, "of": 3, "reason": None}}) + "\n")
+    assert reader.question("alpha", "b1", 1)["check"] == checked(1, "wrong", 3, code="no_fn_name")
+
+
+def test_a_recording_has_the_check_of_its_last_record(campaign):
+    campaign.step(files=TEXTS)
+    answered(campaign, 1, False, grade_detail={"done": 2, "of": 3, "reason": REASON})
+    campaign.state.end_step("b1", 0)
+    for _ in range(2):  # the second one is stored
+        assert reader.replay("alpha", "b1")["step"]["check"] == checked(1, "wrong", 3, 2, REASON)
 
 
 def graded(campaign, name, model, right, wrong=(), test="gpqa", ended=True, effort="high"):

@@ -20,7 +20,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`stats.py`](stats.py) | compare two arms: McNemar test, ratio with its 95% interval, turn time (`T_turno`) |
 | [`install_engine.sh`](install_engine.sh) | install one version of Splash, mlx-serve, llama.cpp or oMLX beside the others |
 | `probe/fixtures.py`, `probe/metrics.py`, `probe/sse_client.py` | parts of the probe; do not run them |
-| `probe/live_text.py` | ask for a streamed answer and write its text to a file while it comes ([use](#the-live-text-of-the-answers)) |
+| `probe/live_text.py` | ask for a streamed answer and write its text to a file while it comes, and then the steps of its check ([use](#the-live-text-of-the-answers)) |
 
 The text at the start of each file has its options and its exit codes. [Tests of the rig](../../docs/rig-tests.md) says which test to run for
 each change, and has the command of each one.
@@ -120,7 +120,12 @@ same as without it, and the record has `live_text: true`. A file that cannot be 
 python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$NAME" --port 8591 --live-text --run "$RUN" -- "${SERVER[@]}"
 ```
 
-- **You can use it in a quality test.** It is off by default, so the campaign must ask for it. Give all the arms of a comparison the same setting.
+The file also has the check of each answer: how many tests ran, when the grader counts them, the result and the reason of a wrong one. The live page
+[shows it](../scripts/rig-live/README.md#what-it-shows), and you turn on nothing else. Without `--live-text`, the result and its reason come with the record,
+because `bench2.py` always writes [`grade_detail`](../local-llm-bench-m4-32gb/README.md#run-a-test-against-the-rig).
+
+- **You can use it in a quality test.** It is off by default, so the campaign must ask for it. Give all the arms of a comparison the same setting
+  and the same version of `bench2.py`: the pause between two questions can differ between versions.
 - **Do not use it in a campaign that measures speed.** A difference of 1% to 2% can confuse the comparison.
 - **Its effect on speed:** [live-text-cost-2026-12](../../bench/live-text-cost-2026-12/results/summary.md) found no loss. The time for each token,
   over that of whole answers, is within noise on the two engines:
@@ -132,7 +137,8 @@ python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$NAME" --port 859
 
 - **Not measured:** answers longer than 1,536 tokens, parallel requests and other engines.
 - The file has the thinking, which `bench2.py` does not save. It stays in `logs/`, so git does not track it.
-- Another script of a campaign can use it: the path is in `LIVE_TEXT`, and `live_text.ask()` sends one request.
+- Another script of a campaign can use it: the path is in `LIVE_TEXT`, `live_text.ask()` sends one request, and
+  `live_text.Grading` writes the check.
 
 ## Rules that the tools keep
 
@@ -174,7 +180,7 @@ It is one pause with one end. Before a new phase, the line starts only when the 
 - `logs/queue-sensors.jsonl`: the temperature of the chip, the use of the GPU and the CPU, and the wired memory every 5 s, for the whole queue
   ([limits](#a-pause-between-two-tests)).
 - `logs/<name>-sensors.jsonl`: the same without the memory, for one run, only with `--sensors`.
-- `logs/<name>-text.jsonl`: the text of the answers, only with `--live-text`.
+- `logs/<name>-text.jsonl`: the text of the answers and their check, only with `--live-text`.
 - `logs/state.json`: the run index, below.
 
 `compute_hours` of a campaign that uses these tools includes the load of the model, because `runs.jsonl` has the whole run.

@@ -182,7 +182,7 @@ body.fresh :is(#top,#data,#toc){display:none}
 /* The phases: a bar for each one, in the order of the queue. Below the bar are its results in words, its sign and its name.
    The play and the time come over the bar with the pointer or the focus, so nothing moves. */
 #track{margin-top:40px}
-/* Above the live part: the phases on a wide screen, and the phases and the result of a campaign that ended. See arrange(). */
+/* Above the live part: the phases and the result of a campaign that ended. See arrange(). */
 #top>*{margin-top:26px} #top #track{margin-top:22px}
 #track header{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; min-height:32px}
 #track h2{font-size:.9rem; margin-right:auto} #track h2 span{margin-left:6px; font-weight:400; color:var(--muted); font-variant-numeric:tabular-nums}
@@ -368,12 +368,14 @@ canvas{display:block; width:100%}
 .part.read{--part:var(--read); border-radius:2px} .part.think{--part:var(--think); background:none; box-shadow:inset 0 0 0 2.5px var(--part)}
 .part.cached,.later .part{opacity:.35}
 :is(.on,.lane) .part::after{content:""; position:absolute; inset:-4px; border:1.5px solid var(--part); border-radius:50%; opacity:.6; animation:beat 1.3s ease-in-out infinite} .part.read::after{border-radius:5px}
+.part.check{--part:var(--right); width:4px; height:13px; margin:0 3.5px; border-radius:1px} .part.check::after{border-radius:4px}
 @keyframes beat{0%,100%{opacity:.15} 50%{opacity:.75}} body.local .part::after{animation:none}
 .lane .sign .part{margin:0 2px}
-#scale{font-size:.8rem; line-height:1.4; color:var(--muted); max-width:none; margin:9px 0 0 24px; font-variant-numeric:tabular-nums}
 .lane svg,.stages svg,.ask svg{flex:none; width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round}
 #work{margin-top:8px}
-#talk:not([hidden])+#work{margin-top:14px} #talk:not([hidden])+#work .lane{margin:0} #talk:not([hidden])+#work header{display:none}
+/* With the live text, the drawing is between the stages and the text, from edge to edge. */
+#engine:has(>#talk:not([hidden])){display:flex; flex-direction:column} #talk:not([hidden]){display:contents} #talk>.stages{order:1} #talk:not([hidden])+#work{order:2; margin:6px 0 12px} #talk>:is(.ask,.texts-of){order:3} #talk:not([hidden])~#verdict{order:4}
+#talk:not([hidden])+#work{& .lane{margin:0} & :is(header,#short){display:none} & canvas{grid-column:1/-1}}
 #short{font-size:.86rem; margin:8px 0 0 24px}
 
 /* The live text. Closed, it is the last three lines; open, the question is beside the text. A pause shows all the text, in both. */
@@ -394,7 +396,7 @@ canvas{display:block; width:100%}
 .asked,.said{display:flex; flex-direction:column; min-height:0; height:4.3rem}
 .asked,.said{margin:4px 0 0 24px}
 #talk:not(.open,.held) :is(.asked,.said){height:round(down,clamp(4.3rem,calc(100vh - 610px),15rem),1.3944rem)}  /* more lines on a high screen, and always whole ones */
-#top:has(>#track:not([hidden]))~#data #talk:not(.open,.held) :is(.asked,.said){height:round(down,clamp(4.3rem,calc(100vh - 775px),15rem),1.3944rem)} #top:has(>:not([hidden]))~#data #engine{margin-top:24px}
+#top:has(>:not([hidden]))~#data #engine{margin-top:24px}
 #talk:not(.open).read .said,#talk:not(.open,.read) .asked{display:none}
 #talk .texts{padding:0; max-width:none}
 #talk-question{flex:1 1 0; min-height:0; overflow-y:auto}
@@ -419,6 +421,44 @@ canvas{display:block; width:100%}
 ::highlight(read){background-color:color-mix(in srgb,var(--read) 24%,transparent)}
 #talk-thinking{--new:var(--think); --cool:var(--ink-2)} #talk-answer{--new:var(--write); --cool:var(--ink)}  /* the colors of new text, and of the text when it is not new (talk.js) */
 
+/* The check of the answer (check.js): one line below the live text with the last result, and its details when a person opens them. Only here a right answer is green. */
+#verdict{margin-top:8px; font-size:.84rem}
+#verdict-body{display:flex; align-items:center; gap:9px; line-height:26px; color:var(--muted)} #verdict-body>*{flex:none; margin:0}
+.open-it{padding:0; border:0; background:none; font:inherit; color:var(--ink-2); text-align:left; text-decoration:underline 1px color-mix(in srgb,var(--muted) 55%,transparent); text-underline-offset:4px; cursor:pointer} .open-it:hover{color:var(--ink); text-decoration-color:currentcolor}
+#verdict-body>.open-it{max-width:45%} #verdict-body>.why{flex:0 1 auto; min-width:0} #verdict-body>.tests-run{flex:0 999 90px} #verdict-body>:is(.open-it,.why){overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#verdict .is{display:flex; align-items:center; gap:5px; height:26px; font-weight:500; color:var(--ink)}
+#verdict .is svg{flex:none; width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round}
+#verdict .is.right{color:var(--ok)} #verdict :is(.is.wrong,.is:is(.none,.failed) svg){color:var(--fail)} #verdict .is.open svg{color:var(--muted)}
+#verdict .comes{overflow:hidden} .comes>*{animation:turn-in var(--roll)}
+.tests-run{width:90px; min-width:20px; height:4px; border-radius:2px; background:var(--empty); overflow:hidden} .tests-run i{display:block; height:100%; border-radius:2px; background:var(--right)}
+#fold{display:grid; place-items:center; width:26px; height:26px; padding:0; border:0; border-radius:6px; background:none; color:var(--muted); cursor:pointer} #fold:hover{color:var(--ink); background:color-mix(in srgb,var(--right) 11%,transparent)}
+#verdict-body>#fold{margin-left:-7px} #fold svg{width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round} .open #fold svg{transform:rotate(180deg)}
+.open>#verdict-body{align-items:flex-start} .open>#verdict-body>.why{padding:3px 0; line-height:20px; white-space:normal} .open>#verdict-body>.tests-run{margin-top:11px}
+#verdict-more{margin:6px 0 10px} #verdict-more .why{margin:0 0 8px; color:var(--ink-2)} #verdict-more .reason{grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 34px; margin:0} #verdict-more .reason :is(.input,.wide){grid-column:auto} #verdict-more .reason dd{-webkit-line-clamp:8}
+.reason{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px 20px; margin:14px 0 0} .reason :is(.input,.wide){grid-column:1/-1}
+.reason dt{font-size:.8rem; color:var(--muted)} .reason .bad dd{color:var(--fail)}
+.reason dd{margin:0; font:.88rem/1.5 var(--model); font-feature-settings:"zero"; white-space:pre-wrap; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; overflow:hidden}
+/* In an open question of the list, the same words with longer texts. */
+.checked-as{margin:0 0 18px} .checked-as .reason{max-width:420px; margin-top:11px} .checked-as .reason dd{-webkit-line-clamp:12}
+.checked-as .is{display:flex; align-items:flex-start; gap:9px; margin:4px 0 0; font-size:1.05rem; line-height:1.35; font-weight:650; text-wrap:balance} .tools+.checked-as .is{margin-right:100px}
+.checked-as .is svg{flex:none; width:19px; height:19px; margin-top:.12em; fill:none; stroke:var(--muted); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round} .checked-as .is.right svg{stroke:var(--ok)} .checked-as .is:is(.wrong,.none,.failed) svg{stroke:var(--fail)}
+/* The answers so far: the count, and the map with a mark for each question. Only the wrong answers have a color. */
+#line{margin-top:14px} #line header{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 16px} #line header span{font-size:.88rem; color:var(--muted)}
+#marks{display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr)); grid-auto-rows:14px; gap:2px; margin:10px 0 4px; cursor:pointer}
+#marks i{padding:0; border-radius:1px; background:var(--station); transition:background-color .3s} #marks i:hover{outline:2px solid var(--ink); outline-offset:1px}
+#marks .wrong{background:var(--fail)} #marks .none{background:none; box-shadow:inset 0 0 0 1px var(--muted)} #marks .wait{background:color-mix(in srgb,var(--empty) 55%,transparent)}
+#marks .now{background:var(--ink); animation:waits 1.6s ease-in-out infinite} @keyframes waits{50%{opacity:.3}} body.local #marks .now{animation:none}
+/* The words of the stages get longer during a question: their room is there from the start, so the charts do not move. */
+.checked .stages{gap:2px 14px}
+#engine.checked:not(:has(>:is(#talk,#work):not([hidden])))>#when{display:none}  /* with no live text and no drawing, the result is alone */
+@media (max-width:899px){
+  #marks{grid-template-columns:repeat(var(--few),minmax(0,1fr)); grid-auto-rows:9px} #verdict-more .reason{grid-template-columns:repeat(2,minmax(0,1fr))} #verdict-more .reason :is(.input,.wide){grid-column:1/-1}
+  #fold{width:44px; height:44px} #verdict-body>#fold{margin:-9px -10px -9px -7px}
+}
+@media (max-width:899px){.checked .stages{min-height:56px; align-content:flex-start}}
+@media (max-width:760px){.checked .stages{min-height:84px}}
+@media (max-width:599px){#verdict-body>.open-it span{display:none} #verdict-body>.is:is(.right,.wrong) span{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}}  /* the sign and the number are enough */
+
 .charts{display:grid; grid-template-columns:repeat(3,1fr); gap:28px}
 .chart h2{display:flex; justify-content:space-between; gap:10px; align-items:baseline}
 .chart h2 span{font-weight:400; color:var(--ink-2); font-size:.9rem; font-variant-numeric:tabular-nums}
@@ -433,7 +473,7 @@ td{text-align:right; padding:8px 0 8px 18px; border-bottom:1px solid var(--line)
 th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
 th:first-child,td:first-child{padding-left:0}
 td.bad{color:var(--fail); font-weight:600}
-.none{color:var(--muted); padding:12px 0; margin:0}
+.none:not(.is){color:var(--muted); padding:12px 0; margin:0}
 
 .question{border-bottom:1px solid var(--line)}
 #questions{margin-top:4px} #questions.few>:nth-child(n+11){display:none}
@@ -555,7 +595,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   .asked,.said{margin-left:0}
   #talk.open .texts-of{grid-template-columns:minmax(0,1fr); gap:10px}
   #talk.open .asked:not(.all){height:9rem}
-  .lane :is(canvas,.mark){grid-column:1/-1} .key,#scale,#short{margin-left:0}
+  .lane :is(canvas,.mark){grid-column:1/-1} .key,#short{margin-left:0}
   .lane .out{grid-column:2/-1; text-align:left}
   .texts .options li{margin-left:0; grid-template-columns:2ch minmax(0,1fr)}
   .options li span:last-child{grid-column:2}
@@ -593,7 +633,6 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
       </div>
       <div id="work">
         <div id="lanes"></div>
-        <p id="scale" hidden></p>
         <ul class="key" id="key">
           <li><i class="part read"></i><span id="square"></span></li>
           <li id="reused" hidden><i class="part read cached"></i>From the cache</li>
@@ -601,6 +640,12 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
           <li><i class="part write"></i><span id="dot"></span></li>
         </ul>
       <p class="sub" id="short"></p></div>
+      <aside id="verdict" aria-label="The check of the answer" hidden>
+        <div id="verdict-body"><button id="fold" hidden aria-controls="verdict-more"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div>
+        <div id="verdict-more" hidden></div>
+        <div id="line" hidden><header><h2>Answers so far</h2><span id="line-score"></span></header><div id="marks" role="img"></div></div>
+        <span class="unseen" id="verdict-said" aria-live="polite"></span>
+      </aside>
     </section>
     <section class="charts" id="charts" aria-label="Speed and memory of this step" hidden></section>
     <section id="mac" hidden></section>
@@ -661,6 +706,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
     <dt><i class="part read"></i>Read</dt><dd>The model reads the question.</dd>
     <dt><i class="part think"></i>Thinking</dt><dd>It writes notes for itself. The test does not check them.</dd>
     <dt><i class="part write"></i>Answer</dt><dd>It writes the answer that the test checks.</dd>
+    <dt><i class="part check"></i>Check</dt><dd>A program runs the answer with the tests of the question. It is right only when it passes all of them.</dd>
   </dl>
   <h3>Words on this page</h3>
   <dl>
@@ -685,6 +731,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 <script src="/motion.js"></script>
 <script src="/talk.js"></script>
 <script src="/pause.js"></script>
+<script src="/check.js"></script>
 <script src="/result.js"></script>
 <script>
 'use strict';
@@ -769,16 +816,19 @@ const onLanes = t => {
   return lanes;
 };
 
-/* A quality test: the answers until this time. Its unit is a question, or a scenario of tool-eval-bench. `none` is an answer that did not come. */
+/* A quality test: the answers until this time. Its unit is a question, or a scenario of tool-eval-bench. `none` is an answer that did not come.
+   An answer whose check still comes in is in no count (verdict.hides). */
 function testAt(t) {
   const step = store.data?.step, all = (step?.records ?? []).filter(r => r.kind === 'question' || r.kind === 'case');
   if (!all.length && !step?.questions.length) return null;
-  const rows = all.filter(r => !clock.replay || r.t == null || r.t <= t), unit = all[0]?.kind === 'case' ? 'scenario' : 'question';
+  const rows = all.filter(r => (!clock.replay || r.t == null || r.t <= t) && !verdict.hides(r.question)), unit = all[0]?.kind === 'case' ? 'scenario' : 'question';
   const none = rows.filter(r => r.failed || r.empty).length, count = value => rows.filter(r => !r.failed && !r.empty && (r.correct ?? null) === value).length;
   const of = step.questions.length || all.at(-1).of || (step.ended == null ? null : all.length);
   return {rows, unit, done: rows.length, of, right: count(true), wrong: count(false), none, open: count(null),
     text: `${fmt(rows.length)}${of ? ` of ${fmt(of)}` : ''} ${unit}${(of ?? rows.length) === 1 ? '' : 's'} ${unit === 'question' ? 'answered' : 'done'}`};
 }
+const countsOf = test => `${fmt(test.right)} right, ${fmt(test.wrong)} wrong${test.none ? `, ${fmt(test.none)} with no answer` : ''}${test.open ? `, ${fmt(test.open)} not graded` : ''}`;
+const ungraded = test => test.open && !test.right && !test.wrong ? `${fmt(test.open)} not graded` : null;  // a test with no grade has no right answer to count
 
 /* The words at the top. */
 const asking = ({question, at}) => ({read: `Reading question ${question}`, think: `Thinking about question ${question}`, write: `Writing the answer to question ${question}`,
@@ -806,8 +856,8 @@ function words(t, lanes) {
     detail = '';
     const ended = Math.max(...step.requests.filter(r => r.end != null && r.end <= t).map(r => r.end));
     since = doing.length || n.wait || ended === -Infinity ? null : ended;
-    if (talk.now) [title, since] = [asking(talk.now), null];
-  } else if (talk.now && situation.key !== 'no_data') [title, detail, since] = [asking(talk.now), '', null];
+    if (talk.now) [title, since] = [verdict.title ?? asking(talk.now), null];
+  } else if (talk.now && situation.key !== 'no_data') [title, detail, since] = [verdict.title ?? asking(talk.now), '', null];
   else if (clock.replay) [title, detail, since] = ['Recording of the step', 'This engine reports no live progress.', null];
   title = rest.title() ?? title;
   const parts = [];
@@ -823,7 +873,7 @@ function words(t, lanes) {
   }
   const {campaign} = store.data, coming = !clock.replay && campaign?.live && situation?.key === 'checking' && campaign.steps.find(s => s.status === 'pending');
   if (coming) parts.push(`Next: ${nameOf(campaign, coming).full}.`);
-  if (test) parts.push(`${test.text}, ${fmt(test.right)} right.`);
+  if (test) parts.push(verdict.counts ? `${test.text}.` : `${test.text}, ${ungraded(test) ?? `${fmt(test.right)} right`}.`);
   if (situation?.until && !clock.replay && situation.until > now) parts.push(`At least ${span(situation.until - now)} more.`);
   else if (since != null) parts.push(situation && ['stopped', 'dead', 'done'].includes(situation.key) && !clock.replay ? `Since ${day(since)}.` : `${upper(span(now - since))} in this state.`);
   if (detail) parts.push(detail);
@@ -1456,7 +1506,7 @@ function drawLane(L, r, t, most, last) {
   if (median) { g.fillStyle = css.ink; g.fillRect(x, top - 3, 2, rows * DOT + 6); }
   const times = median && written >= 2 * median.tokens ? `${fmt(written / median.tokens)} times the median` : '';
   most.times = times;
-  L.mark.hidden = !median || !last || most.alone;  // the words are below the last lane only: each lane has the same median. The live text has them in the scale
+  L.mark.hidden = !median || !last || most.alone;  // the words are below the last lane only: each lane has the same median. With the live text they are in the note of the drawing
   if (!L.mark.hidden) { L.space.style.width = `${Math.round(x)}px`; text(L.m, `Median of this ${median.of}: ${fmt(median.tokens)} tokens`); }
   if (L.phase !== phase) {
     L.phase = phase;
@@ -1468,7 +1518,7 @@ function drawLane(L, r, t, most, last) {
 function drawLanes(t, lanes) {
   const {requests, engine, short_requests, more_requests, live} = store.data.step, talks = !$('talk').hidden;
   $('work').hidden = !engine && !requests.length;
-  $('engine').hidden = $('work').hidden && !talks;
+  $('engine').hidden = $('work').hidden && !talks && $('verdict').hidden;
   if ($('work').hidden || talk.held) return;  // the drawing stops with the text that a person reads
   if (talks && live) lanes = [requestOf(live)];  // the live text and the drawing are of one question
   const count = talks ? 1 : Math.max(0, ...requests.map(r => r.lane + 1)), all = [...requests, ...lanes.filter(Boolean)];
@@ -1486,10 +1536,11 @@ function drawLanes(t, lanes) {
   $('thought').hidden = !thoughts.size && !requests.some(r => r.thinking); $('reused').hidden = !reused;
   text($('square'), `Read, ${fmt(most.square)} tokens each`); text($('ring'), `Thinking, ${tokens} each`); text($('dot'), `${split ? 'Answer' : 'Written'}, ${tokens} each`);
   for (let i = 0; i < count; i++) drawLane(laneNodes[i], lanes[i], t, most, i === count - 1);
-  // The stages of the live text have the marks, so they are the legend, and only the scale is below the drawing.
-  $('key').hidden = talks; $('scale').hidden = !talks;
-  if (talks) text($('scale'), [`Each square is ${fmt(most.square)} tokens${reused ? ', and a pale one came from the cache' : ''}.`, `Each dot is ${tokens}.`,
-    median && `The line is the median of this ${median.of}: ${fmt(median.tokens)} tokens.`, median && most.times && `This answer has ${most.times}.`].filter(Boolean).join(' '));
+  // The stages of the live text have the marks, so they are the legend. The pointer shows the scale.
+  $('key').hidden = talks;
+  const scale = !talks ? '' : [`Each square is ${fmt(most.square)} tokens${reused ? ', and a pale one came from the cache' : ''}.`, `Each dot is ${tokens}.`,
+    median && `The line is the median of this ${median.of}: ${fmt(median.tokens)} tokens.`, median && most.times && `This answer has ${most.times}.`].filter(Boolean).join(' ');
+  if ($('work').title !== scale) $('work').title = scale;
   const notes = [];
   if (!count) notes.push('No request to draw yet.');
   if (more_requests && !talks) notes.push(`${more_requests} more large request${more_requests > 1 ? 's' : ''} in the engine: the page draws four.`);
@@ -1622,16 +1673,16 @@ function questionNodes(text, code) {  // the question of the live text
 }
 /* The texts of an open question, in their format or as the test has them. */
 function showTexts(row) {
-  const {data, raw} = row, answered = row.result, code = CODE.includes(answered?.test ?? rows.test);
+  const {data, raw} = row, answered = row.result, check = data.check, code = CODE.includes(answered?.test ?? rows.test);
   const texts = value => raw ? [el('pre', {class: 'raw'}, value)] : format.blocks(value, code);
   const question = raw ? data.text : trimmed(data.text, code);
   const choice = !raw && !code && data.text ? format.options(data.text) : null, letter = value => value?.trim().toUpperCase() ?? null;
   const chosen = letter(data.extracted), expected = letter(data.expected), has = one => choice?.options.some(([name]) => name === one);
   const marked = answered && has(expected);  // the options show the grade
   const fact = (name, value) => value ? `${name}: ${value}.` : null, long = data.reason?.includes('\n');
-  const facts = [fact('Error', data.error), ...(marked ? [has(chosen) ? null : 'No option was found in the answer.']
-    : [fact('Expected', data.expected), data.expected ? fact('Found in the answer', data.extracted) : null]),
-    marked && /^(correct|wrong)\b/.test(data.reason ?? '') ? null : long ? 'Grade:' : fact('Grade', data.reason)].filter(Boolean);
+  const facts = [fact('Error', data.error), ...(marked ? [has(chosen) || check ? null : 'No option was found in the answer.']
+    : check?.reason?.expected != null ? [] : [fact('Expected', data.expected), data.expected ? fact('Found in the answer', data.extracted) : null]),
+    check || marked && /^(correct|wrong)\b/.test(data.reason ?? '') ? null : long ? 'Grade:' : fact('Grade', data.reason)].filter(Boolean);
   const alone = marked && has(chosen) && data.answer?.replace(/[^\p{L}\p{N}]/gu, '').toUpperCase() === chosen;  // the answer is only the letter
   const button = el('button', {'aria-pressed': raw}, 'Raw text');
   button.onclick = () => { row.raw = !row.raw; showTexts(row); row.body.children[0].children[0].focus?.(); };
@@ -1642,8 +1693,9 @@ function showTexts(row) {
   };
   row.body.replaceChildren(...[
     data.text || data.answer ? el('div', {class: 'tools'}, button) : null,
+    answered && check ? verdict.block(check) : null,
     answered && facts.length ? el('p', {class: 'facts'}, facts.join(' ')) : null,
-    answered && long ? el('pre', {class: 'code'}, data.reason) : null,
+    answered && long && !check ? el('pre', {class: 'code'}, data.reason) : null,
     el('h3', {}, 'Question'), ...(data.text ? texts(choice ? choice.stem : question) : [el('p', {class: 'facts'}, 'This test did not save the texts of its questions.')]),
     choice ? el('ul', {class: 'options'}, ...choice.options.map(option)) : null,
     ...(!answered ? row.now ? [el('p', {class: 'facts'}, 'The model is writing the answer. Its text comes when it ends.')] : []
@@ -1660,7 +1712,7 @@ function drawQuestions(t) {
   const test = testAt(t), {campaign, situation, step} = store.data;
   $('test').hidden = test?.unit !== 'question';
   if ($('test').hidden) return;
-  text($('score'), `${test.text}: ${fmt(test.right)} right, ${fmt(test.wrong)} wrong${test.none ? `, ${fmt(test.none)} with no answer` : ''}${test.open ? `, ${fmt(test.open)} not graded` : ''}.`);
+  text($('score'), `${test.text}: ${countsOf(test)}.`);
   if (rows.key?.join() !== [campaign.id, step.id, step.started].join()) Object.assign(rows, {key: [campaign.id, step.id, step.started], nodes: new Map()});
   rows.test = test.rows.at(-1)?.test ?? null;
   const known = new Map(step.questions.map(q => [q.question, q])), done = new Map(test.rows.map(r => [r.question, r]));
@@ -1732,7 +1784,7 @@ function drawContents(t) {
   const {campaign, step} = store.data, test = testAt(t), phases = campaign ? phasesOf(campaign) : [], done = phases.filter(p => p.steps.every(s => s.ended != null)).length;
   const speed = step && charts[1].rows(step).findLast(p => p[0] <= t && p[1] != null)?.[1], n = campaign ? recordingsOf(campaign, campaign.steps).length : 0;
   const values = {engine: !test?.of ? '' : test.done >= test.of ? `${fmt(test.of)} ${test.unit}${test.of === 1 ? '' : 's'}` : `${upper(test.unit)} ${fmt(Math.min(test.done + 1, test.of))} of ${fmt(test.of)}`, charts: speed == null ? '' : `${fmt(speed)} tokens/s`, track: `${done} of ${phases.length} done`, result: campaign?.closed ? 'Final' : 'Partial',
-    test: test ? `${fmt(test.right)} right, ${fmt(test.wrong)} wrong` : '', recordings: n ? `${fmt(n)} to watch` : ''};
+    test: test ? ungraded(test) ?? `${fmt(test.right)} right, ${fmt(test.wrong)} wrong` : '', recordings: n ? `${fmt(n)} to watch` : ''};
   for (const c of contents) { c.button.hidden = $(c.id).hidden; text(c.value, values[c.id] ?? ''); }
   text(contents.find(c => c.id === 'engine').label, clock.replay ? 'Recording' : campaign?.live ? 'Live' : 'Last test');
   markContents();
@@ -1748,12 +1800,12 @@ document.addEventListener('click', () => showContents(false));
 addEventListener('keydown', e => { aim = null; if (e.key === 'Escape') showContents(false); });
 for (const kind of ['wheel', 'touchmove']) addEventListener(kind, () => { aim = null; }, {passive: true});
 addEventListener('scroll', () => { if ($('tipbox').matches(':popover-open')) $('tipbox').hidePopover(); markContents(); }, {passive: true});
-/* The order of the page. The phases come before the live part on a wide screen. On a small one they come after it, because the band has the phase
-   of now. When the campaign ends, nothing moves, so the phases and then the result are first on each screen. A recording has the order of a live test. */
+/* The order of the page. The phases come after the live part and the charts, beside the result so far, because the band has the phase of now. When the
+   campaign ends, nothing moves, so the phases and then the result are first. A recording has the order of a live test. */
 const ORDER = Object.keys(PARTS);
 let above = null;
 function arrange() {
-  const campaign = store.data?.campaign, up = campaign?.closed && !clock.replay ? ['track', 'result'] : wide.matches ? ['track'] : [];
+  const campaign = store.data?.campaign, up = campaign?.closed && !clock.replay ? ['track', 'result'] : [];
   if (!campaign || above === up.join()) return;
   above = up.join();
   const down = ['track', 'result'].filter(id => !up.includes(id));
@@ -1763,7 +1815,7 @@ function arrange() {
   $('toc').replaceChildren(...contents.sort((a, b) => place(a) - place(b)).map(c => c.button));
   route.key = route.center = null;  // a row that moved starts again at its first phase, so it is drawn again
 }
-wide.addEventListener('change', () => { layout(); arrange(); draw(true); });
+wide.addEventListener('change', () => { layout(); draw(true); });
 $('what').onclick = () => $('track').scrollIntoView();
 
 /* One picture. The slow parts are drawn only when something in them changed. */
@@ -1818,7 +1870,7 @@ let before = performance.now();
 function frame(now) {
   const seconds = Math.min(1, (now - before) / 1000);
   before = now;
-  try { clock.tick(seconds); drawTalk(seconds); draw(); prepare(); } finally { schedule(); }  // an error in one picture does not end the drawing
+  try { clock.tick(seconds); drawTalk(seconds); verdict.draw(seconds); draw(); prepare(); } finally { schedule(); }  // an error in one picture does not end the drawing
 }
 function schedule() {  // without motion, one look in a second is enough
   if (still() && !(clock.replay && clock.playing)) setTimeout(() => requestAnimationFrame(frame), 1000);
@@ -1908,7 +1960,7 @@ async function startReplay(campaign, step, mine) {
   clock.end = Math.max(s.ended ?? -Infinity, ...(times.length ? [lastSample(s)] : []), clock.start + 1);
   clock.t = clock.start;
   $('seek').min = clock.start; $('seek').max = clock.end;
-  drawn = {}; thoughts.clear(); talk.reset();
+  drawn = {}; thoughts.clear(); talk.reset(); verdict.reset();
   found(); store.put(data); more();
   $('play').disabled = $('seek').disabled = false;
   setPlaying(true);
@@ -1923,7 +1975,7 @@ function go() {
   visit++;
   source?.close(); clearTimeout(retry); source = null;
   document.body.classList.remove('ended');
-  store.data = null; drawn = {}; thoughts.clear(); talk.reset();
+  store.data = null; drawn = {}; thoughts.clear(); talk.reset(); verdict.reset();
   const [, kind, rest] = location.hash.match(/^#(replay|campaign)=(.+)$/) ?? [], [campaign, step] = (rest ?? '').split('/').map(decodeURIComponent);
   clock.replay = kind === 'replay';
   index = location.hash === '#campaigns';
@@ -2004,7 +2056,7 @@ setInterval(listen, 5000);
 setInterval(look, LOOK_MS);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); draw(true); });
 $('talk-hold').onclick = talk.toggle; $('talk-open').onclick = talk.expand; $('talk-all').onclick = talk.whole;
-$('talk-open').prepend(icon('down'));
+$('talk-open').prepend(icon('down')); verdict.listen();
 for (const id of ['recordings-brief', 'tech-brief', 'others-brief']) $(id).after(icon('down'));
 setSpeed(30); colors(); layout(); go(); schedule();
 </script>
