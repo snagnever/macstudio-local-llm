@@ -157,7 +157,7 @@ def sensors_of(row: dict) -> Optional[list]:
 
 def sensors_in(folder: Path, step: dict) -> Optional[list]:
     """The sensors during a step, for its recording: the rows that bench/recordings.py kept, or the file of the queue. An older campaign has
-    none, and a new queue can delete the rows of the one before it."""
+    none, and with older tools a new queue deleted the rows of the one before it."""
     start, end = number(step.get("started")), number(step.get("ended")) or time.time()
     if start is None:
         return None

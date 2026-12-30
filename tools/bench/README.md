@@ -17,6 +17,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`probe/vision_probe.py`](probe/vision_probe.py) | does the server read images? Receipts, sketches, a tool call and the Anthropic format, graded |
 | [`tool_eval.py`](tool_eval.py) | run [tool-eval-bench](https://github.com/SeraphimSerapis/tool-eval-bench) (tool calls, 112 scenarios) at one pinned commit, one record per scenario |
 | [`tool_eval_compare.py`](tool_eval_compare.py) | compare a candidate with a base in tool-eval-bench: did the tool calls get worse? ([rule](../../docs/standard-benchmarks.md#tool-eval-bench-the-standard-test-of-tool-calls)) |
+| [`energy.py`](energy.py) | the energy of an answer, from the rows of the sensors ([use](#the-energy-of-each-answer)). `with_server.py` uses it |
 | [`stats.py`](stats.py) | compare two arms: McNemar test, ratio with its 95% interval, turn time (`T_turno`) |
 | [`install_engine.sh`](install_engine.sh) | install one version of Splash, mlx-serve, llama.cpp or oMLX beside the others |
 | `probe/fixtures.py`, `probe/metrics.py`, `probe/sse_client.py` | parts of the probe; do not run them |
@@ -159,8 +160,8 @@ It is one pause with one end. Before a new phase, the line starts only when the 
 
 - **The temperature** is the higher one of the GPU and the CPU, from `macmon`. An idle GPU can give an impossible value, such as 3.9 °C, so a value
   below 15 °C does not count. With no possible value, the queue does not start the line. Before 2026-12-29 such a value passed the check.
-- **The sensors:** the queue writes the temperature, the use of the GPU and the CPU, and the memory to `logs/queue-sensors.jsonl` every 5 s, during the
-  tests and the pauses. The live page shows them.
+- **The sensors:** the queue writes the temperature, the use of the GPU and the CPU, the power and the memory to `logs/queue-sensors.jsonl` every 5 s, during
+  the tests and the pauses, about 3 MB a day. The live page shows them.
 - **Their cost in a test of speed is not measured.** `macmon` runs for the whole queue. `run_queue.py --no-sensors` turns them off. Use the same setting for
   all the arms of a comparison, and do not compare a campaign that has them with an older one as if the tools were equal.
 - **Do not add `--sensors` to `with_server.py` in a queue:** it starts a second `macmon`. Use it for a run with no queue.
@@ -169,21 +170,36 @@ It is one pause with one end. Before a new phase, the line starts only when the 
 
 ## What a run records
 
-- `results/runs.jsonl`: one line per run, with the commands, the commit of the tools, the times, the memory and the exit code.
+- `results/runs.jsonl`: one line per run, with the commands, the commit of the tools, the times, the memory, the energy (`energy_wh`), the
+  mean power (`power_mean_w`) and the exit code. This energy includes the load of the model.
   `tools_changed` is true when `tools/` had changes that were not committed. **Never put a key in a command:** this file is public.
 - `results/<name>.jsonl`: the records of your command, with the peak of wired memory (`ram_peak_gb`) and the swap growth of the
   run in each one. Each record needs the times and the tokens of [AGENTS.md](../../AGENTS.md#where-does-a-new-file-go). The two
-  probes write them.
+  probes write them. A record with `wall_start` and `wall_end` also has [`energy_wh`](#the-energy-of-each-answer).
 - `logs/<name>-mem.jsonl`: a memory sample every 5 s. `tools/reports/memory_after_load.py` reads it for the "Memory" of a pack.
 - `logs/<name>-status.jsonl`: the page of `--status-path`, not changed, so a new version of the page loses no field.
 
-- `logs/queue-sensors.jsonl`: the temperature of the chip, the use of the GPU and the CPU, and the wired memory every 5 s, for the whole queue
-  ([limits](#a-pause-between-two-tests)).
+- `logs/queue-sensors.jsonl`: the temperature of the chip, the use of the GPU and the CPU, the power and the wired memory every 5 s, for the whole queue. A new
+  queue of the campaign adds its rows to the file ([limits](#a-pause-between-two-tests)).
 - `logs/<name>-sensors.jsonl`: the same without the memory, for one run, only with `--sensors`.
 - `logs/<name>-text.jsonl`: the text of the answers and their check, only with `--live-text`.
 - `logs/state.json`: the run index, below.
 
 `compute_hours` of a campaign that uses these tools includes the load of the model, because `runs.jsonl` has the whole run.
+
+### The energy of each answer
+
+`energy_wh` is the energy of the whole Mac between `wall_start` and `wall_end`, in Wh ([`energy.py`](energy.py)). `with_server.py` calculates it at the end
+of the run, from the `sys_power` of `macmon`. No other process runs during the test.
+
+- **It includes the Mac with no work.** It does not include the display or the loss of a power supply outside of the Mac.
+- **The rows** come from `logs/queue-sensors.jsonl`, or from `logs/<name>-sensors.jsonl` with `--sensors`. They have `sys_power_w`, the whole Mac, and
+  `chip_power_w`, the chip.
+- **It is `null`** when the rows cover less than 90% of the time, when two records ran at the same time, and when `sys_power` is not above the power of
+  the chip: the sensor then does not measure the whole Mac.
+- **An answer of an earlier queue** has its energy too, after a pause and `--resume`, because the file keeps the rows of each queue. Do not delete it
+  before the test ends.
+- **An error** in this calculation writes `no energy: ...` in the log and changes nothing else.
 
 ### The run index
 
@@ -256,6 +272,14 @@ python3 tools/bench/index_past.py --campaign bench/<campaign> --titles titles.tx
   cold. The arm script must give each run an empty cache folder, or a flag that turns the cache on disk off.
 - When a launcher of `~/rig-drivers/` is the server command, leave out `--expect-version`: the launcher checks its engine. If a
   server lists more than one model name, give `--model-id`.
+- **The power sensor of the rig measures the whole Mac.** `sys_power` was above `all_power`, the chip, in all 24 rows of each reading
+  (`macmon` 0.7.2, 2026-12-30, one row every 5 s). Read it again after an update of `macmon` or of macOS. The numbers were not compared
+  with a meter at the wall.
+
+  | Median of 2 min | Whole Mac | Chip | Difference |
+  |---|---:|---:|---:|
+  | No model, no work | 5.4 W | 0.05 W | 5.35 W |
+  | Flash-Next Swift 1.5 (slot 1/c) writes | 118.7 W | 42.0 W | 76.8 W |
 - `install_engine.sh` has no recipe for Sushi, MTPLX or mlx-dspark. Add one with the first campaign that needs it.
 
 ## Older campaigns

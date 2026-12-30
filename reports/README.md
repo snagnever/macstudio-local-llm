@@ -120,6 +120,25 @@ read: check the index in both themes. A demo has no cover. Its entry in `demos` 
 the path of a screenshot of 1280 x 800 that git tracks in the `results/` of its campaign. The publish workflow exports the `results/` of
 `agent-build-off` and `layout-skill-bench` only: for a demo of another campaign, add its folder there.
 
+### Change a published page
+
+The `summary` of a page is written by hand. No tool compares it with the page, so an edit of the content can leave an old result in the
+index and in the link previews. In the same change as the content:
+
+1. Read the entry of the page in `tools/reports/pages.yaml` again, against the new text. Change `summary` when a number, a model, a version, a
+   limit or the conclusion in it changed. Change `title` and `headline` for the same reason. An edit that changes no fact, such as a typing
+   error, needs no new summary.
+2. Set `date` to the day of the change.
+3. For a page with `frame: bar`, look for `description`, `og:title` and `og:description` outside of the `page-head` block. `page.py` keeps
+   the ones that the page has, and the link preview then shows them in place of `title` and `summary`. Correct them in the HTML, or in the
+   script that writes the page.
+4. When a score or a result changed, find the other pages that cite it: `grep -l "<old value>" reports/*.html tools/reports/pages.yaml`.
+5. Run `uv run tools/reports/page.py --cards`, then `--check`. The check finds a frame, an index or an image that is not up to date. It
+   does not find a summary with an old result.
+6. Read the entry in `reports/index.html`: the title and the summary must say what the page says.
+
+Tests fix some words of three summaries, for example "refuses 256K". If one fails, read why the words are there before you change the test.
+
 ### Fonts
 
 A page has two fonts, and `page.css` gives each one its place:
