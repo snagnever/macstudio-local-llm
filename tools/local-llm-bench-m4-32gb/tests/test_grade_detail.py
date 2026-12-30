@@ -1,6 +1,7 @@
 """The grader says why an answer is wrong. The grade itself does not change."""
 import json
 import sys
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -158,3 +159,92 @@ def test_the_same_right_answer_is_told_once():
 
 def test_clip():
     assert bench2.clip("x" * 300) == "x" * 300 and bench2.clip("x" * 301) == "x" * 299 + "…" and bench2.clip(4) == "4"
+
+
+def reply(content="\\boxed{5}", finish="stop", error=None):
+    return {"content": content, "finish_reason": finish, "error": error}
+
+
+@pytest.fixture
+def text(tmp_path, monkeypatch):
+    path = tmp_path / "text.jsonl"
+    monkeypatch.setattr(bench2, "LIVE_TEXT", str(path))
+    monkeypatch.setattr(bench2, "get_system_state", lambda: {"gpu_temp_c": 50})
+    return lambda: [(row["kind"], row["value"]) for row in map(json.loads, path.read_text().splitlines())] if path.exists() else []
+
+
+@pytest.fixture
+def files(monkeypatch):
+    """The file of each check, to see that it is closed."""
+    opened, writer = [], bench2.live_text().Grading
+
+    class Kept(writer):
+        def __init__(self, *args):
+            super().__init__(*args)
+            opened.append(self.file)
+    monkeypatch.setattr(bench2.live_text(), "Grading", Kept)
+    return opened
+
+
+SUM = {"question_num": 3, "expected": "4"}
+WRONG = {"done": None, "of": None, "reason": {"kind": "value", "expected": "4", "got": "5"}}
+
+
+def test_the_check_goes_to_the_live_text(text, files):
+    assert bench2.after_answer("math", SUM, reply()) == ({"gpu_temp_c": 50}, False, "5", "wrong", WRONG)
+    assert text() == [("check", None), ("verdict", {"correct": False, **WRONG})] and [f.closed for f in files] == [True]
+
+
+def test_without_the_live_text_the_reason_stays(text, monkeypatch):
+    monkeypatch.setattr(bench2, "LIVE_TEXT", None)
+    assert bench2.after_answer("math", SUM, reply())[-1] == WRONG and text() == []
+
+
+@pytest.mark.parametrize("r", [reply("", "error", "refused"), reply("", "error", ""), reply(" \n", "length")])
+def test_an_answer_that_did_not_come_has_no_check(text, r):
+    _, correct, _, reason, detail = bench2.after_answer("math", SUM, r)
+    assert correct is False and detail is None and text() == []
+    assert reason == bench2.grade("math", SUM, r["content"], r["finish_reason"])[2]
+
+
+def test_an_answer_that_was_cut_and_an_empty_one_have_a_check(text):
+    assert bench2.after_answer("math", SUM, reply("so far", "length"))[-1]["reason"] == {"kind": "cut"}
+    assert bench2.after_answer("math", SUM, reply(""))[-1]["reason"] == {"kind": "missing", "what": "result"}
+    assert [kind for kind, _ in text()] == ["check", "verdict"] * 2
+
+
+def test_the_grader_does_not_wait_for_the_state_of_the_system(text, monkeypatch):
+    graded = threading.Event()
+    monkeypatch.setattr(bench2, "get_system_state", lambda: {"waited": graded.wait(5)})
+    real = bench2.grade
+    monkeypatch.setattr(bench2, "grade", lambda *a, **k: (real(*a, **k), graded.set())[0])
+    assert bench2.after_answer("math", SUM, reply())[0] == {"waited": True}
+
+
+@pytest.mark.parametrize("broken", [("__init__",), ("verdict",), ("begin", "verdict")])
+def test_a_check_that_is_not_shown_gives_one_warning(text, files, monkeypatch, capsys, broken):
+    def fail(*args):
+        raise RuntimeError("no")
+    for step in broken:
+        monkeypatch.setattr(bench2.live_text().Grading, step, fail)
+    assert bench2.after_answer("math", SUM, reply()) == ({"gpu_temp_c": 50}, False, "5", "wrong", WRONG)
+    assert capsys.readouterr().err.count("the check is not shown") == 1 and all(f.closed for f in files)
+
+
+def test_the_verdict_comes_after_a_step_that_was_not_shown(text, monkeypatch):
+    monkeypatch.setattr(bench2.live_text().Grading, "begin", lambda self, of: 1 / 0)
+    bench2.after_answer("math", SUM, reply())
+    assert text() == [("verdict", {"correct": False, **WRONG})]
+
+
+def test_no_sandbox_ends_the_test_with_no_verdict(text, files, monkeypatch):
+    monkeypatch.setattr(bench2, "SANDBOX_EXEC", "/no/such/program")
+    with pytest.raises(bench2.SandboxUnavailable):
+        bench2.after_answer("livecodebench", {"question_num": 3, **stdin_question(("1", "1"))}, reply(ECHO))
+    assert text() == [("check", 1)] and [f.closed for f in files] == [True]
+
+
+def test_a_state_that_fails_ends_the_test(text, monkeypatch):
+    monkeypatch.setattr(bench2, "get_system_state", lambda: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        bench2.after_answer("math", SUM, reply())

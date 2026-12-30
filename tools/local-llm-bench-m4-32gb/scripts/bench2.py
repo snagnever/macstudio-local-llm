@@ -22,6 +22,7 @@ Benchmarks: mmlu, math, humaneval, gpqa, drop, livecodebench
 """
 import time, json, sys, os, subprocess, re, random, argparse, tempfile
 import io, math, pickle, shutil, threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from itertools import accumulate
 from urllib.request import urlopen, Request
@@ -46,8 +47,8 @@ REASONING_EFFORT = None
 # Extra sampling keys sent as-is (top_p, top_k, min_p, presence_penalty, repetition_penalty).
 # Empty keeps the payload as before. Set by the sampling flags; --temperature sets TEMPERATURE.
 SAMPLING = {}
-# A file for the text of each answer while the model writes it. with_server.py --live-text sets it. Without it, the
-# runner asks for whole answers, as before.
+# A file for the text of each answer while the model writes it, and for its check. with_server.py --live-text sets it.
+# Without it, the runner asks for whole answers, as before.
 LIVE_TEXT = os.environ.get("LIVE_TEXT")
 
 
@@ -75,11 +76,17 @@ OUTPUT_DIR = SCRIPT_DIR.parent / "benchmarks" / "runs"
 
 # ---- API ----
 
+def live_text():
+    """The module that writes the rows of LIVE_TEXT."""
+    folder = str(SCRIPT_DIR.resolve().parents[1] / 'bench/probe')
+    if folder not in sys.path:
+        sys.path.append(folder)
+    import live_text
+    return live_text
+
 def ask_live(body, question):
     """The same request as a stream, whose text goes to LIVE_TEXT."""
-    sys.path.append(str(SCRIPT_DIR.resolve().parents[1] / 'bench/probe'))
-    import live_text
-    return live_text.ask(f"{BASE_URL}/chat/completions", body, question, Path(LIVE_TEXT), TIMEOUT)
+    return live_text().ask(f"{BASE_URL}/chat/completions", body, question, Path(LIVE_TEXT), TIMEOUT)
 
 def api_call(messages, max_tokens=MAX_TOKENS, model="local", question=None):
     body = {
@@ -553,6 +560,11 @@ def no_paths(text):
     return re.sub(r"""(?<![\w./:])/(?:[^\s"':,/]+/)+([^\s"':,/]*)""", r'\1', text)
 
 
+def not_shown(error):
+    """A test must not end because of the page."""
+    print(f"bench2: the check is not shown: {error!r}", file=sys.stderr)
+
+
 class Check:
     """What the grader did with one answer: the number of tests, the tests that ran and why the answer is wrong.
     `live` is a live_text.Grading, which shows the tests while they run, or None."""
@@ -565,9 +577,9 @@ class Check:
             return
         try:
             getattr(self.live, step)(value)
-        except Exception as error:      # a test must not end because of the page
+        except Exception as error:
             self.live = None
-            print(f"bench2: the check is not shown: {error!r}", file=sys.stderr)
+            not_shown(error)
 
     def begin(self, of):
         """The grader starts. `of` is the number of tests, or None when the grade does not come from tests with a number."""
@@ -1087,6 +1099,41 @@ def grade(benchmark, question, response_text, finish_reason, check=None):
 
     return None, None, 'ungraded'
 
+
+def open_grading(question):
+    """The live_text.Grading of this question. None without LIVE_TEXT, or when it cannot start."""
+    if not LIVE_TEXT:
+        return None
+    try:
+        return live_text().Grading(Path(LIVE_TEXT), question['question_num'])
+    except Exception as error:
+        not_shown(error)
+        return None
+
+
+def after_answer(benchmark, question, r):
+    """Grade the answer `r` of api_call, and read the state of the system at the same time.
+    Returns (state, correct, extracted, reason, detail). `detail` is None when the request failed or the answer has no
+    text at the token limit: such an answer has no check on the live page."""
+    came = r['error'] is None and (r['finish_reason'] != 'length' or bool(r['content'].strip()))
+    with ThreadPoolExecutor(1) as pool:
+        state = pool.submit(get_system_state)
+        live = open_grading(question) if came else None
+        check = Check(live)
+        try:
+            correct, extracted, reason = grade(benchmark, question, r['content'], r['finish_reason'], check=check)
+            detail = check.detail() if came else None
+            if live:
+                try:
+                    live.verdict(correct, detail)
+                except Exception as error:
+                    if check.live:      # without it, the warning of this answer is already there
+                        not_shown(error)
+        finally:
+            if live and live.file:      # the grader or the verdict did not come to its end
+                live.file.close()
+        return state.result(), correct, extracted, reason, detail
+
 # ---- Resume ----
 
 class OtherSettings(Exception):
@@ -1237,11 +1284,8 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
             wall_end = time.time()
             total_count += 1
 
-            # Get system state after question
-            state_after = get_system_state()
-
-            # Grade
-            is_correct, extracted, reason = grade(benchmark, q, r['content'], r['finish_reason'])
+            # Grade, and get system state after question
+            state_after, is_correct, extracted, reason, grade_detail = after_answer(benchmark, q, r)
             if is_correct:
                 correct_count += 1
 
@@ -1292,6 +1336,7 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
                 'extracted_answer': str(extracted) if extracted else None,
                 'expected_answer': str(q.get('expected', q.get('expected_answers', ''))),
                 'grade_reason': reason,
+                'grade_detail': grade_detail,   # the tests that ran, their number and why the answer is wrong
                 # System state (before question)
                 'gpu_temp_c': state['gpu_temp_c'],
                 'cpu_temp_c': state['cpu_temp_c'],

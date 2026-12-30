@@ -214,3 +214,9 @@ def test_without_the_flag_each_run_is_new(bench):
     time.sleep(1)       # the name of the file has the second
     bench.run()
     assert bench.asked() == ["q1", "q2", "q3"] and len(list(bench.out.glob("*.jsonl"))) == 2
+
+
+def test_each_record_has_the_detail_of_its_grade(bench):
+    bench.server.text = "\\boxed{5}"
+    bench.run()
+    assert [(r["correct"], r["grade_reason"], r["grade_detail"]["reason"]["got"]) for r in bench.rows()] == [(False, "wrong", "5")] * 3
