@@ -239,9 +239,9 @@ def full_top(p: dict, parts: list[tuple[str, str]], authors: list[str]) -> str:
     contents = ""
     if len(parts) > 2 and p.get("toc") is not False:
         links = "".join(f'<a href="#{key}">{esc(short)}</a>' for key, short in parts)
-        contents = (f'\n<div class="pg-toc" style="--cat:{covers.INK[p["category"]][0][1]}"><button class="pg-now" type="button" aria-expanded="false" '
+        contents = (f'\n<nav class="pg-toc" aria-label="On this page" style="--cat:{covers.INK[p["category"]][0][1]}"><div class="pg-tabs"></div><button class="pg-now" type="button" aria-expanded="false" '
                     f'aria-controls="pg-contents"><b>{esc(parts[0][1])}</b><small>1 of {len(parts)}</small><i></i></button>'
-                    f'<nav id="pg-contents" aria-label="On this page">{links}</nav></div>')
+                    f'<div class="pg-list" id="pg-contents">{links}</div></nav>')
     return (site_bar(THEME_BUTTON)
             + f'\n<div class="pg-cover" aria-hidden="true">{covers.svg(p["category"], p["composition"], p["seed"], "inline")}</div>'
             + f'\n<div class="pg-wrap pg-head"><div class="pg-plate"><h1>{unbroken(p["headline"])}</h1>'
