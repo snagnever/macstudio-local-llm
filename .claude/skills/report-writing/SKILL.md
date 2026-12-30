@@ -209,6 +209,8 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 - [ ] Each sentence with "I" or "my" is a decision, a doubt or a mistake. In the others, the subject is a model, an engine or a test.
 - [ ] Each motive, opinion, surprise and reason for a decision has a source: the author file, the plan, the summary or the user. A reason that the record
   does not have, such as "I don't trust it", is a question for the user.
+- [ ] The final message has the block "Sentences in your name to check" of `vitor-voice`, also after a small change. It lists each sentence that speaks for the
+  user and that the user did not say, also one without "I", such as "Swift 1.5 stays as the main model". Ask before the merge.
 - [ ] No word of the left column of "Words for the reader" is in the text of a story. "Full stack" is exempt.
 - [ ] Each benchmark has its name wherever its result appears, and its explanation once, after the name.
 - [ ] Each model that is not the subject has its size, its memory and the reason for the comparison before its first number.
