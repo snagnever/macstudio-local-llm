@@ -45,7 +45,7 @@ import rig_state
 import state
 from queue_file import TITLE, BadQueue, Queue, read_queue  # noqa: F401 (index_past.py uses them from here)
 from state import State
-from with_server import QUEUE_SENSORS, Sensors, exit_on_signal, hold_signals, log, stop_tree
+from with_server import Sensors, exit_on_signal, hold_signals, log, stop_tree
 
 LINE_STOP_S = 120  # with_server.py needs up to 70 s to end its server
 POLL_S = 1  # how often a line and a pause look at logs/PAUSE
@@ -59,14 +59,11 @@ def exit_code(mark: Path) -> Optional[int]:
         return 1 if mark.exists() else None  # run_lines skips every line that has the file
 
 
-SENSORS = QUEUE_SENSORS
-
-
 def add_queue(queue: Queue, file: str, logs: Path, sensors: bool = False) -> Callable[[dict], None]:
     """The change that puts the phases and the steps of this queue in the run index. The steps of an earlier queue stay."""
     def change(document: dict) -> None:
         if sensors:
-            document["runner"]["sensors"] = SENSORS
+            document["runner"]["sensors"] = state.SENSORS
         phases = {p["id"]: p for p in document["phases"]}
         for phase, name, _ in queue.lines:
             if phase not in phases:
@@ -239,7 +236,7 @@ def main(argv: list[str]) -> int:
     exit_on_signal()
     file = state.inside(args.campaign, args.queue_file) or args.queue_file.name
     index, reason = State(args.campaign), "error"
-    sensors = None if args.no_sensors else Sensors(args.campaign / SENSORS, lambda: {"wired_gb": rig_state.wired_gb()})
+    sensors = None if args.no_sensors else Sensors(args.campaign / state.SENSORS, lambda: {"wired_gb": rig_state.wired_gb()})
     try:
         index.start_runner("queue", file, add_queue(queue, file, logs, bool(sensors)))
         if sensors:

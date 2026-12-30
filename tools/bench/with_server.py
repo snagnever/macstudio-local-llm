@@ -60,7 +60,6 @@ from state import State
 
 REPO = Path(__file__).resolve().parents[2]
 SAMPLE_S = 5.0
-QUEUE_SENSORS = "logs/queue-sensors.jsonl"  # run_queue.py writes it, in the folder of the campaign
 MEMORY_WAIT_S = 120.0
 STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 _hold = {"on": False, "signal": None}  # see hold_signals()
@@ -443,7 +442,7 @@ def measure(args: argparse.Namespace, index: State, step: str) -> int:
         finally:  # whatever fails above, the model server must not stay
             if server:
                 stop_tree(server, args.stop_timeout)
-        rows = measured(lambda: energy.read_rows(args.campaign / files.get("sensors", QUEUE_SENSORS)), [])
+        rows = measured(lambda: energy.read_rows(args.campaign / files.get("sensors", state.SENSORS)), [])
         attach(out, memory, rows)
         end = time.time()
         used = measured(lambda: energy.energy(rows, record["wall_start"], end), None)
