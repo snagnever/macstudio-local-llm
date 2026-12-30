@@ -2,7 +2,6 @@
 # campaign.py does it. A campaign that waits and is not here comes after them, with no number.
 next:
   - embed-anerun-2026-12
-  - nemochonk-stress-2026-12
   - deepseek-1214-sushi-2026-12
   - muse-glimmer-2026-12
 
