@@ -49,6 +49,8 @@ The space of a result follows how interesting it is, not how long it took to mea
 - When nothing is interesting, say so in the first sentence: "Nothing broke, and it's 4% faster". Do not look for drama.
 - Show a surprise with the contrast: what one would expect, then what happened. "It surprised me" needs his words as the source.
 - A paragraph that only repeats a row of the table goes away.
+- **A paragraph has at most 3 or 4 lines** in a window of 1280 px, which is about 50 words. Split a longer one at the change of idea, or shorten it. In a
+  list item, the second paragraph is `<p style="margin:8px 0 0">`. This holds for the lead, the list items, the captions and the footer too. "Full stack" is exempt, because `stack.py` writes it.
 
 ## The parts of a story
 
@@ -57,7 +59,7 @@ Only the headline, the lead, the baseline table, the limits and the footer are i
 | Part | Content |
 |---|---|
 | Headline | The most interesting finding, in words that a stranger understands. No slot, rule, arm or quant code, and no first person, also in the title and the summary |
-| Lead | The question of the test, the most interesting result, and the decision. It names the models, their quantization and the engines, and says what each one is. "My default" enters only when it explains the decision. At most 2 short paragraphs and 5 numbers (the ones in a name or a version do not count). The memory of each side is one of them when the sides differ. When a limit changed after the result, the lead says it |
+| Lead | The question of the test, the most interesting result, and the decision. It names the models, their quantization and the engines, and says what each one is. "My default" enters only when it explains the decision. At most 4 short paragraphs and 5 numbers (the ones in a name or a version do not count). The memory of each side is one of them when the sides differ. When a limit changed after the result, the lead says it |
 | The interesting results | One section each, the best one first. The heading says the finding |
 | The decision | What makes me adopt it or not, what it costs in practice, and for whom the answer changes |
 | Everything else, side by side | One table. First what each side needs: full name of the pack, engine, GB on disk, GB in memory after loading and at the peak. Then ahead, close and behind. A `<small>` says what each benchmark or task is |
@@ -176,8 +178,9 @@ Until the older tests are replaced, every story that compares right answers on G
 "What I can't tell you", and the section with the scores links to it:
 
 > **My tests are still limited.** LiveCodeBench and HumanEval are almost maxed out, so two models, or two quantizations of one model, can tie here and still be far
-> apart in harder work. That goes for every page here that uses these 264 questions. I'm looking for tests that put some distance between them. The first
-> one is a list of 100 hard LiveCodeBench problems, and [model] [got N / hasn't run it yet].
+> apart in harder work. That goes for every page here that uses these 264 questions.
+>
+> I'm looking for harder tests. The first one is 100 hard LiveCodeBench problems: [model] [got N / hasn't run them yet].
 
 - Adapt the number of questions and the names. Keep the three ideas: the scores are near the maximum, a tie does not show that two sides are equal, and I
   am looking for harder tests.
@@ -204,6 +207,7 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 
 - [ ] The headline and the first section have the most interesting result. Each paragraph says something that the table does not.
 - [ ] The length follows the table of "First: what do I have that is interesting here?".
+- [ ] No paragraph, list item or caption has more than 4 lines at 1280 px.
 - [ ] A stranger understands the headline and the lead without the rest of the site.
 - [ ] The lead could not describe another campaign: it names what is compared, what is the same and what is different.
 - [ ] Each sentence with "I" or "my" is a decision, a doubt or a mistake. In the others, the subject is a model, an engine or a test.
