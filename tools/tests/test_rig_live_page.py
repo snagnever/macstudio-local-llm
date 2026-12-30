@@ -904,6 +904,73 @@ def test_the_stage_changes_only_with_its_state(page):
     assert not found["errors"] and found["times"] == 0 and found["stage"] == ["on", "Check", "12 of 44"]
 
 
+def test_a_result_comes_after_its_tests(page):
+    found = page("a_result_comes")
+    counts = [int(s.split()[1]) for s in found["sentences"] if s.endswith("of 44")]
+    assert not found["errors"] and counts == sorted(counts) and len(set(counts)) >= 3 and found["took"] <= 2
+    assert found["words"] == ["Checking", "Wrong"]                       # each word one time, in this order
+    assert found["titles"] == ["Checking the answer to question 4", "Question 4 is wrong"]
+    assert set(found["scores_before"]) == {"3 of 6 questions answered: 1 right, 1 wrong, 1 not graded."}
+    assert found["score_after"] == "4 of 6 questions answered: 1 right, 2 wrong, 1 not graded."
+    before, after = found["before"], found["after"]  # two pictures, one after the other: everything changes in the same one
+    assert (before["contents"], after["contents"]) == ("1 right, 1 wrong", "1 right, 2 wrong") and (before["state"], after["state"]) == ("", "Wrong")
+    assert "3 of 6 questions answered, 1 right." in before["sub"] and "4 of 6 questions answered, 1 right." in after["sub"]
+    assert found["stages"][-1] == "done,Check,33 of 44" and all(s.startswith("on,Check,") for s in found["stages"][:-1])
+
+
+def test_a_result_that_was_there_does_not_play(page):
+    found = page("a_result_that_was_there")
+    assert found["first"] == ["Wrong", "Test 33 of 44 gave another output."] and found["later"] == ["Wrong"] and not found["errors"]
+
+
+def test_the_next_question_can_start_at_once(page):
+    found = page("the_next_question_starts_at_once")  # its `start` comes in the same update as the result of question 4
+    assert found["words"] == ["Checking", "Wrong"] and found["score_after"].startswith("4 of 6") and found["title"] == "Reading question 5"
+    assert found["titles"] == ["Reading question 5"] and not found["errors"]
+
+
+def test_less_motion_shows_the_result_at_once(page):
+    found = page("a_result_with_less_motion")
+    assert found["words"] == ["Wrong"] and found["scores"] == ["4 of 6 questions answered: 1 right, 2 wrong, 1 not graded."] and not found["errors"]
+
+
+def test_the_tests_of_a_check_come_in_one_after_the_other(page):
+    found = page("the_tests_of_a_check_come_in")
+    assert not found["errors"] and found["two"][-1] == "Test 2 of 44" and found["ten"][-1] == "Test 10 of 44"
+    assert found["ten"][:2] == ["Test 4 of 44", "Test 6 of 44"]  # at least 8 tests in a second
+    assert found["last"] == ["Checking", "Right"] and found["score"] == "4 of 6 questions answered: 2 right, 1 wrong, 1 not graded."
+
+
+def test_a_result_waits_for_the_last_words_of_the_answer(page):
+    found = page("a_result_after_the_last_words")
+    assert not found["errors"] and found["at_the_count"] == 1499 and found["words"] == ["Checking", "Wrong"]  # the text has a space at its end
+    assert found["titles"][-3:] == ["Writing the answer to question 4", "Checking the answer to question 4", "Question 4 is wrong"] and found["stage"] == ["later", "Check", ""]
+
+
+def test_a_result_does_not_play_late(page):
+    found, score = page("a_result_in_the_background"), "4 of 6 questions answered: 1 right, 2 wrong, 1 not graded."
+    assert not found["errors"] and found["half"] == "Checking"
+    assert found["whole"] == found["rest"] == {"words": ["Wrong"], "scores": [score], "said": ""}
+    lost = page("a_result_after_a_lost_connection")
+    assert lost["words"] == ["Wrong"] and lost["said"] == "" and not lost["errors"]
+
+
+def test_a_result_with_no_live_text_shows_at_once(page):
+    found = page("a_result_with_no_live_text")
+    assert not found["errors"] and found["words"] == ["Wrong"] and found["scores"] == ["4 of 6 questions answered: 1 right, 2 wrong, 1 not graded."]
+    assert found["said"] == ["4. Problem 4. Wrong: test 33 of 44 gave another output"]
+
+
+def test_a_result_with_no_column_counts_at_once(page):
+    found = page("a_pause_during_a_result")
+    assert not found["errors"] and found["before"].startswith("3 of 6") and found["after"].startswith("4 of 6") and found["hidden"]
+
+
+def test_a_test_with_no_grade_says_so(page):
+    found = page("a_test_with_no_grade")
+    assert found["sub"].endswith("3 of 6 questions answered, 3 not graded.") and found["contents"] == "3 not graded" and not found["errors"]
+
+
 def test_a_check_with_few_facts(page):
     found = page("a_check_with_few_facts")
     assert not found["errors"] and found["words"] == [["It passed the only test.", []], ["The program took too long.", []], ["Test 2 gave another output.", []], ["Test 1 of 44", []]]

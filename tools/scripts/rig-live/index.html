@@ -427,6 +427,7 @@ canvas{display:block; width:100%}
 #verdict .is{display:flex; align-items:center; gap:9px; margin:5px 0 0; font-size:1.45rem; line-height:1.25; font-weight:650; letter-spacing:-.005em; text-wrap:balance}
 #verdict .is svg{flex:none; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round}
 #verdict .is.right{color:var(--ok)} #verdict :is(.is.wrong,.is:is(.none,.failed) svg){color:var(--fail)} #verdict .is.open svg{color:var(--muted)}
+#verdict .comes{overflow:hidden} .comes>*{animation:turn-in var(--roll)}
 #verdict .why{margin:5px 0 0; line-height:1.45; color:var(--ink-2); text-wrap:pretty}
 .tests-run{height:4px; margin:12px 0 0; border-radius:2px; background:var(--empty); overflow:hidden} .tests-run i{display:block; height:100%; border-radius:2px; background:var(--right)}
 .reason{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px 20px; margin:14px 0 0} .reason :is(.input,.wide){grid-column:1/-1}
@@ -801,16 +802,18 @@ const onLanes = t => {
   return lanes;
 };
 
-/* A quality test: the answers until this time. Its unit is a question, or a scenario of tool-eval-bench. `none` is an answer that did not come. */
+/* A quality test: the answers until this time. Its unit is a question, or a scenario of tool-eval-bench. `none` is an answer that did not come.
+   An answer whose check still comes in is in no count (verdict.hides). */
 function testAt(t) {
   const step = store.data?.step, all = (step?.records ?? []).filter(r => r.kind === 'question' || r.kind === 'case');
   if (!all.length && !step?.questions.length) return null;
-  const rows = all.filter(r => !clock.replay || r.t == null || r.t <= t), unit = all[0]?.kind === 'case' ? 'scenario' : 'question';
+  const rows = all.filter(r => (!clock.replay || r.t == null || r.t <= t) && !verdict.hides(r.question)), unit = all[0]?.kind === 'case' ? 'scenario' : 'question';
   const none = rows.filter(r => r.failed || r.empty).length, count = value => rows.filter(r => !r.failed && !r.empty && (r.correct ?? null) === value).length;
   const of = step.questions.length || all.at(-1).of || (step.ended == null ? null : all.length);
   return {rows, unit, done: rows.length, of, right: count(true), wrong: count(false), none, open: count(null),
     text: `${fmt(rows.length)}${of ? ` of ${fmt(of)}` : ''} ${unit}${(of ?? rows.length) === 1 ? '' : 's'} ${unit === 'question' ? 'answered' : 'done'}`};
 }
+const ungraded = test => test.open && !test.right && !test.wrong ? `${fmt(test.open)} not graded` : null;  // a test with no grade has no right answer to count
 
 /* The words at the top. */
 const asking = ({question, at}) => ({read: `Reading question ${question}`, think: `Thinking about question ${question}`, write: `Writing the answer to question ${question}`,
@@ -838,8 +841,8 @@ function words(t, lanes) {
     detail = '';
     const ended = Math.max(...step.requests.filter(r => r.end != null && r.end <= t).map(r => r.end));
     since = doing.length || n.wait || ended === -Infinity ? null : ended;
-    if (talk.now) [title, since] = [asking(talk.now), null];
-  } else if (talk.now && situation.key !== 'no_data') [title, detail, since] = [asking(talk.now), '', null];
+    if (talk.now) [title, since] = [verdict.title ?? asking(talk.now), null];
+  } else if (talk.now && situation.key !== 'no_data') [title, detail, since] = [verdict.title ?? asking(talk.now), '', null];
   else if (clock.replay) [title, detail, since] = ['Recording of the step', 'This engine reports no live progress.', null];
   title = rest.title() ?? title;
   const parts = [];
@@ -855,7 +858,7 @@ function words(t, lanes) {
   }
   const {campaign} = store.data, coming = !clock.replay && campaign?.live && situation?.key === 'checking' && campaign.steps.find(s => s.status === 'pending');
   if (coming) parts.push(`Next: ${nameOf(campaign, coming).full}.`);
-  if (test) parts.push(`${test.text}, ${fmt(test.right)} right.`);
+  if (test) parts.push(`${test.text}, ${ungraded(test) ?? `${fmt(test.right)} right`}.`);
   if (situation?.until && !clock.replay && situation.until > now) parts.push(`At least ${span(situation.until - now)} more.`);
   else if (since != null) parts.push(situation && ['stopped', 'dead', 'done'].includes(situation.key) && !clock.replay ? `Since ${day(since)}.` : `${upper(span(now - since))} in this state.`);
   if (detail) parts.push(detail);
@@ -1764,7 +1767,7 @@ function drawContents(t) {
   const {campaign, step} = store.data, test = testAt(t), phases = campaign ? phasesOf(campaign) : [], done = phases.filter(p => p.steps.every(s => s.ended != null)).length;
   const speed = step && charts[1].rows(step).findLast(p => p[0] <= t && p[1] != null)?.[1], n = campaign ? recordingsOf(campaign, campaign.steps).length : 0;
   const values = {engine: !test?.of ? '' : test.done >= test.of ? `${fmt(test.of)} ${test.unit}${test.of === 1 ? '' : 's'}` : `${upper(test.unit)} ${fmt(Math.min(test.done + 1, test.of))} of ${fmt(test.of)}`, charts: speed == null ? '' : `${fmt(speed)} tokens/s`, track: `${done} of ${phases.length} done`, result: campaign?.closed ? 'Final' : 'Partial',
-    test: test ? `${fmt(test.right)} right, ${fmt(test.wrong)} wrong` : '', recordings: n ? `${fmt(n)} to watch` : ''};
+    test: test ? ungraded(test) ?? `${fmt(test.right)} right, ${fmt(test.wrong)} wrong` : '', recordings: n ? `${fmt(n)} to watch` : ''};
   for (const c of contents) { c.button.hidden = $(c.id).hidden; text(c.value, values[c.id] ?? ''); }
   text(contents.find(c => c.id === 'engine').label, clock.replay ? 'Recording' : campaign?.live ? 'Live' : 'Last test');
   markContents();

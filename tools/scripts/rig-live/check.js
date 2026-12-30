@@ -1,10 +1,14 @@
 /* The check of an answer: the column with the last result (#verdict), and the fourth stage of the live text. The data is step.check of reader.py.
+   A result comes in after its tests, and until then hides() keeps its question out of the counts of the page.
    It uses the small functions of index.html when it draws, so index.html can come after it. The texts of a reason come from a program that a
    model wrote: they go in as text. */
 'use strict';
 const verdict = (() => {
   const SIGN = {right: 'right', wrong: 'wrong', open: 'open', none: 'failed', failed: 'failed'};
-  let opener = null, drawn = null, run = null, stage = null;  // opener: the button with the name. run: the nodes that change while the tests run
+  const EACH_S = 1;    // the service looks each second, so the tests of one look take this time to come in
+  const LATE_S = 2;    // a page with no picture for longer was in the background
+  let one = null, looked = -Infinity;  // the check that comes in, and the time of the last picture
+  let opener = null, body = null, run = null, stage = null;  // opener: the button with the name. body: what the column shows. run: the nodes that change while the tests run
   let here = null, told = null;  // the step on the page, and its last result, which a screen reader does not say again
 
   /* The words of a result: [a word, a sentence, a note]. A missing part is null. */
@@ -46,20 +50,41 @@ const verdict = (() => {
     return answers.length ? answers.some(r => r.correct != null) : questions.length > 0;
   }
 
+  /* The time passes for the check: its tests come in one after the other, and the result only after the last one. A result that is not new does
+     not play: the first look at a step has it (`first`), or it came with no live text. */
+  function move(check, first, seconds) {
+    if (!check) { one = null; return; }
+    const ends = check.state !== 'checking', done = check.done ?? 0;
+    if (first || one?.check.question !== check.question || (one.over && !ends)) {
+      const seen = first || (ends && !talk.now) ? done : 0;
+      one = {seen, goal: seen, pace: 0, over: first && ends};
+    }
+    if (done !== one.goal) Object.assign(one, {goal: done, pace: Math.max(8, (done - one.seen) / EACH_S)});
+    one.check = check;
+    one.waits = talk.now?.question === check.question && !['done', 'failed'].includes(talk.now.at);  // the last words of the answer come first
+    if (still() || one.over) one.seen = done;
+    else if (!one.waits) one.seen = Math.min(done, one.seen + one.pace * seconds);
+    one.over ||= ends && !one.waits && one.seen >= done;
+  }
+  const coming = () => one && !one.over ? one.check.question : null;  // the question whose result is on its way: it is in no count
+  const title = () => !one || one.waits || talk.now?.question !== one.check.question ? null
+    : one.over ? {right: `Question ${one.check.question} is right`, wrong: `Question ${one.check.question} is wrong`}[one.check.state] ?? null : `Checking the answer to question ${one.check.question}`;
+  const shown = () => !one || one.over ? one?.check ?? null : {...one.check, state: 'checking', done: Math.floor(one.seen), reason: null, code: null};
+
   function drawColumn(check, first) {
     const name = check && nameOfQuestion(check.question), key = JSON.stringify([check && {...check, done: null}, name]), checks = check?.state === 'checking';
     const [word, sentence, note] = check ? words(check) : [null, 'The first result comes when the answer to question 1 is complete.', null];
-    if (drawn !== key) {
-      drawn = key;
+    const result = check && !checks ? JSON.stringify(check) : null, comes = !first && !!result && result !== told;
+    if (body !== key) {
+      body = key;
       run = checks && check.of ? {count: el('p', {class: 'why'}), bar: el('i')} : null;
       if (check) opener.replaceChildren(...format.name(name));
       text($('verdict-when'), checks ? 'Now' : 'Last result');
-      place($('verdict-body'), [check && opener, check && el('p', {class: `is ${check.state}`}, checks ? null : icon(SIGN[check.state]), el('span', {}, word)), run ? run.count : sentence && el('p', {class: 'why'}, sentence),
+      place($('verdict-body'), [check && opener, check && el('p', {class: `is ${check.state}${comes && !still() ? ' comes' : ''}`}, checks ? null : icon(SIGN[check.state]), el('span', {}, word)), run ? run.count : sentence && el('p', {class: 'why'}, sentence),
         run && el('div', {class: 'tests-run', 'aria-hidden': 'true'}, run.bar), note && el('p', {class: 'why'}, note), check && facts(check)].filter(Boolean));
     }
-    const result = check && !checks ? JSON.stringify(check) : null;
     if (first || !check) text($('verdict-said'), '');  // nobody waits for a result that was there
-    else if (result && result !== told) text($('verdict-said'), `${name}. ${word}${sentence ? `: ${lower(sentence).replace(/\.$/, '')}` : ''}`);
+    else if (comes) text($('verdict-said'), `${name}. ${word}${sentence ? `: ${lower(sentence).replace(/\.$/, '')}` : ''}`);
     told = result;
     if (run) { text(run.count, sentence); run.bar.style.width = `${check.done / check.of * 100}%`; }
   }
@@ -73,19 +98,21 @@ const verdict = (() => {
     if (!stage) return;
     stage.node.hidden = !has;
     if (!has || talk.held) return;
-    const mine = check && talk.now?.question === check.question && !['none', 'failed'].includes(check.state), checks = check?.state === 'checking';
+    const mine = check && !one.waits && talk.now?.question === check.question && !['none', 'failed'].includes(check.state), checks = check?.state === 'checking';
     const look = !mine ? 'later' : checks ? 'on' : '';
     if (stage.look !== look) { stage.look = look; stage.node.setAttribute('class', look); }
     text(stage.count, mine && check.of && check.done != null ? `${fmt(checks ? Math.max(1, check.done) : check.done)} of ${fmt(check.of)}` : '');
   }
-  function drawCheck() {
+  function drawCheck(seconds) {
     const {step, campaign} = store.data ?? {};
     const has = !!step && !!campaign?.live && !clock.replay && !index && !outcome.on() && !rest.pause() && graded(step);  // the result or the pause takes the place of the test
     $('verdict').hidden = !has; $('engine').classList.toggle('checked', has);
-    const id = has ? `${campaign.id}/${step.id}/${step.started}` : null;
-    if (has) drawColumn(step.check, here !== id);
-    here = id;
-    drawStage(has, step?.check);
+    const id = has ? `${campaign.id}/${step.id}/${step.started}` : null, now = performance.now() / 1000, first = here !== id || now - looked > LATE_S, before = `${coming()} ${title()}`;
+    here = id; looked = document.body.classList.contains('lost') ? -Infinity : now;  // after a lost connection, the data is not new
+    move(has ? step.check : null, first, seconds);
+    if (before !== `${coming()} ${title()}`) drawn = {};  // the title, the counts and the list of the page change in the same picture
+    if (has) drawColumn(shown(), first);
+    drawStage(has, shown());
   }
 
   function show(number) {  // open the question in the list
@@ -97,8 +124,9 @@ const verdict = (() => {
     node.open = true; node.scrollIntoView({block: 'start'}); node.children[0].focus?.({preventScroll: true});
   }
   return {
-    draw: drawCheck, words, facts,
+    draw: drawCheck, words, facts, hides: question => question === coming(),
+    get title() { return title(); },  // in place of the words about the answer, or null
     listen() { opener = el('button', {class: 'open-it'}); opener.onclick = () => show(store.data.step.check.question); },
-    reset() { drawn = here = null; $('verdict').hidden = true; $('engine').classList.remove('checked'); text($('verdict-said'), ''); },
+    reset() { one = body = here = null; $('verdict').hidden = true; $('engine').classList.remove('checked'); text($('verdict-said'), ''); },
   };
 })();
