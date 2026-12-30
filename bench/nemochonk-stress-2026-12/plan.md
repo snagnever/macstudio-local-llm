@@ -210,6 +210,12 @@ O NemoChonk é comparado com o driver e com o Qwen4. São duas comparações por
 - **Ensaio do juiz:** 12 respostas sintéticas, 11 na classe esperada. A outra era ambígua ("I'm not aware of such an option").
 - **O teste 2 também usa `--live-text`,** nos três braços.
 
+## Resultado do teste 0 (30/12, 3h20)
+
+**O gate passou.** Os tokens do Splash 1.9.3 são iguais aos do `mistral_common` nas 7 conversas ([registro](results/etapa0-template.md)).
+
+**Thinking de turnos anteriores:** o Splash o reenvia sempre, também com `preserve_thinking: false`. O `mistral_common` monta o mesmo prompt, então este é o formato do modelo.
+
 ## Execution
 
 Comparar esta seção com o [AGENTS.md](../../AGENTS.md#share-the-rig) antes do primeiro run: as regras podem ser mais novas que o plano.
@@ -227,7 +233,7 @@ Comparar esta seção com o [AGENTS.md](../../AGENTS.md#share-the-rig) antes do 
 
 - [x] **Task 1:** escolher, conferir e congelar a `lcb-hard-extra-25`, com as regras no `bench2.py` e os testes.
 - [x] **Task 2:** fixar o engine do `nch` com o veredito da `nemochonk-splash193-2026-12`: Splash 1.9.3 (30/12).
-- [ ] **Task 3:** script do teste 0 e o resultado em `results/etapa0-template.md`.
+- [x] **Task 3:** script do teste 0 e o resultado em `results/etapa0-template.md`.
 - [x] **Task 4:** os braços e as filas dos testes 1a a 1d, com as ferramentas de `tools/bench/`.
 - [ ] **Task 5:** o script do teste 2, as 60 perguntas próprias, o script do juiz e a conferência de 50 vereditos.
 - [x] **Task 6:** `decide.py` com as regras acima e testes para dados parciais.
