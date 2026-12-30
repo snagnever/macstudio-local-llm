@@ -197,6 +197,14 @@ def test_announce(campaign, monkeypatch):
     state.announce("s1", plan=["cold", "append"], current="cold", done=0)
     state.announce("s1", current=None, done=1)
     assert read(campaign)["steps"][0]["parts"] == {"s1": {"plan": ["cold", "append"], "current": None, "done": 1}}
+    assert not state.goes_on(read(campaign)["steps"][0])
+    state.announce("s1", done=2, total=9, resumes=True)
+    (step,) = read(campaign)["steps"]
+    assert (step["parts"]["s1"]["total"], step["parts"]["s1"]["resumes"]) == (9, True) and state.goes_on(step)
+    state.announce("s2", done=0)            # a second part that starts again from its first answer
+    assert not state.goes_on(read(campaign)["steps"][0])
+    state.announce("s1", done=0)            # another command with the same key does not get the promise of the first one
+    assert "resumes" not in read(campaign)["steps"][0]["parts"]["s1"]
 
 
 def test_the_command(campaign):

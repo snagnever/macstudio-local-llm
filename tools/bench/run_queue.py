@@ -20,8 +20,10 @@ After each line, the files that the live page plays go to ~/.local/share/rig-rec
 Before each line: no other campaign may hold the rig (`rig hold`), no model server may run, and the guard of rig_state.py must
 pass. A rig that nobody holds is accepted. Before each phase: also the idle gate, --idle-min minutes and a cool chip. If one
 of them fails, the queue stops, and the line stays pending.
-`rig pause` lends the rig to a person: it writes logs/PAUSE. The queue then waits, after the current line or at once with
---now, until `rig resume` removes the file. A line that the pause interrupts runs again from its start.
+`rig pause` lends the rig to a person: it writes logs/PAUSE. The queue then waits until `rig resume` removes the file. The word in
+the file says when the wait starts: "part" after the answer in progress, "line" after the current line, "now" at once. "part" needs a
+command that says that it can go on (State.part in state.py); else it is the same as "line". A line that the pause interrupts runs
+again from its start, and such a command then asks only for the answers that it does not have.
 touch logs/STOP ends the queue after the current line. Remove the file and start the queue again to continue.
 --at-end runs a command when the queue ends for any reason, and leaves it running, for example the start of a service that
 you stopped before the queue. Its output goes to logs/at-end.log.
@@ -33,6 +35,7 @@ Exit 64 usage, 65 bad queue file.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -83,9 +86,11 @@ def add_queue(queue: Queue, file: str, logs: Path, sensors: bool = False) -> Cal
 
 
 def pause_wanted(logs: Path) -> Optional[str]:
-    """What logs/PAUSE asks for: "now", "line" (after the current line), or None when there is no such file."""
+    """What logs/PAUSE asks for: "now", "part" (after the answer in progress), "line" (after the current line), or None when there
+    is no such file."""
     try:
-        return "now" if (logs / "PAUSE").read_text().strip() == "now" else "line"
+        word = (logs / "PAUSE").read_text().strip()
+        return word if word in ("now", "part") else "line"
     except FileNotFoundError:
         return None
 
@@ -124,8 +129,26 @@ def why_not_start(args: argparse.Namespace, logs: Path, new_phase: bool, index: 
     return reasons[0] if reasons else None
 
 
+def kept_answers(document: dict, step_id: str) -> dict[str, int]:
+    """{part: its number of answers} of a step that keeps them after an interruption, else {}. A finished part is left out: the line
+    then ends by itself."""
+    step = next((s for s in document["steps"] if s["id"] == step_id), {})
+    if not state.goes_on(step):
+        return {}
+    return {key: p["done"] for key, p in step["parts"].items() if not p.get("total") or p["done"] < p["total"]}
+
+
+def read_answers(env: dict[str, str]) -> dict[str, int]:
+    """kept_answers() of the line that runs. The index is not necessary for a measurement, so an unreadable one gives {}."""
+    try:
+        return kept_answers(json.loads(Path(env["BENCH_STATE"]).read_text(encoding="utf-8")), env["BENCH_STEP"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
 def run_line(command: str, campaign: Path, logs: Path, output: Path, env: dict[str, str]) -> Optional[int]:
     """The exit code of the line, or None when a pause interrupted it."""
+    before: dict[str, int] = {}  # the answers at the last look, after a request to wait for the answer in progress
     with output.open("w") as f:
         child = None
         try:
@@ -136,8 +159,13 @@ def run_line(command: str, campaign: Path, logs: Path, output: Path, env: dict[s
                 try:
                     return child.wait(timeout=POLL_S)
                 except subprocess.TimeoutExpired:
-                    if pause_wanted(logs) == "now":
+                    wanted = pause_wanted(logs)
+                    if wanted == "now":
                         return None
+                    now = read_answers(env) if wanted == "part" else {}
+                    if any(n > before.get(key, n) for key, n in now.items()):
+                        return None
+                    before = now
         finally:
             if child and child.returncode is None:  # a pause or a signal ended the wait
                 with hold_signals():  # a signal during the stop of a pause must not leave the line

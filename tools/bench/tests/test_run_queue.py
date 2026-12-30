@@ -434,9 +434,107 @@ def test_a_stop_file_ends_a_pause(rig, queue):
     assert queue.index()["activity"]["reason"] == "stop_file"
 
 
+ANSWERS = """
+import json, os, sys, time
+from pathlib import Path
+sys.path.insert(0, {tools!r})
+import state
+file, total, options = Path("answers.txt"), int(sys.argv[1]), json.loads(sys.argv[2])
+done = len(file.read_text().split()) if file.exists() else 0
+index, step = state.from_env()
+index.part(step, "answers", done=done, **options)
+while done < total:
+    while not Path("allow-%d" % (done + 1)).exists():
+        time.sleep(0.05)
+    done += 1
+    with file.open("a") as f:
+        f.write("%d\\n" % done)
+    index.part(step, "answers", done=done, **options)
+Path("end").touch()
+time.sleep(float(sys.argv[3]) if len(sys.argv) > 3 else 0)
+"""
+
+
+@pytest.fixture
+def answers(rig):
+    """A line that writes its answers one at a time, each after allow(n), and that goes on from its file."""
+    class Answers:
+        def line(self, count, end_s=0, **options):
+            (rig.tmp / "answers.py").write_text(ANSWERS.format(tools=str(TOOLS)))
+            return shlex.join([sys.executable, str(rig.tmp / "answers.py"), str(count), json.dumps(options), str(end_s)])
+
+        def allow(self, *numbers):
+            for n in numbers:
+                (rig.campaign / f"allow-{n}").touch()
+
+        def written(self):
+            file = rig.campaign / "answers.txt"
+            return file.read_text().split() if file.exists() else []
+
+    return Answers()
+
+
+def announced(queue):
+    return bool(queue.index()["steps"][0]["parts"])
+
+
+def test_a_pause_waits_only_for_the_answer_in_progress(rig, queue, answers):
+    process = rig.popen(*queue.args(["p1 a " + answers.line(3, resumes=True, total=3)]))
+    answers.allow(1)
+    wait_for(lambda: answers.written() == ["1"])
+    (queue.logs / "PAUSE").write_text("part\n")
+    time.sleep(2.5)
+    assert not paused(queue) and answers.written() == ["1"]     # the answers from before the request do not count
+    answers.allow(2)
+    wait_for(lambda: paused(queue))
+    assert queue.done() == {} and queue.index()["steps"][0]["status"] == "interrupted" and answers.written() == ["1", "2"]
+    answers.allow(3)
+    (queue.logs / "PAUSE").unlink()
+    finish(process)
+    assert queue.done() == {"p1-a": "0"} and answers.written() == ["1", "2", "3"]
+
+
+def test_a_pause_waits_for_the_end_of_a_line_that_cannot_go_on(rig, queue, answers):
+    process = rig.popen(*queue.args(["p1 a " + answers.line(3), "p1 b true"]))
+    wait_for(lambda: announced(queue))
+    (queue.logs / "PAUSE").write_text("part\n")
+    time.sleep(1.5)
+    answers.allow(1)
+    wait_for(lambda: answers.written() == ["1"])
+    time.sleep(2.5)
+    assert not paused(queue)
+    answers.allow(2, 3)
+    wait_for(lambda: paused(queue))
+    assert queue.done() == {"p1-a": "0"}
+    (queue.logs / "PAUSE").unlink()
+    finish(process)
+
+
+def test_a_pause_does_not_interrupt_a_line_after_its_last_answer(rig, queue, answers):
+    """Else the model loads again only to write the summary."""
+    process = rig.popen(*queue.args(["p1 a " + answers.line(1, 3, resumes=True, total=1), "p1 b true"]))
+    wait_for(lambda: announced(queue))
+    (queue.logs / "PAUSE").write_text("part\n")
+    time.sleep(1.5)
+    answers.allow(1)
+    wait_for(lambda: paused(queue))
+    assert queue.done() == {"p1-a": "0"}
+    (queue.logs / "PAUSE").unlink()
+    finish(process)
+
+
+@pytest.mark.parametrize("parts, total", [
+    ({"a": {"done": 2, "resumes": True}}, {"a": 2}),
+    ({"a": {"done": 2, "resumes": True}, "b": {"done": 1}}, {}),        # the part that cannot go on would run again
+    ({"a": {"done": 2, "resumes": True, "total": 2}, "b": {"done": 1, "resumes": True}}, {"b": 1}),
+    ({}, {}), ({"a": None}, {})])
+def test_the_answers_that_an_interruption_keeps(parts, total):
+    assert run_queue.kept_answers({"steps": [{"id": "s", "parts": parts}]}, "s") == total
+
+
 def test_the_index_says_that_this_queue_can_pause(queue):
     queue.run(["p1 a true"])
-    assert queue.index()["runner"]["can_pause"] is True
+    assert queue.index()["runner"]["can_pause"] is True and queue.index()["runner"]["pauses_at_part"] is True
 
 
 def server_line(rig, port, command, *extra):

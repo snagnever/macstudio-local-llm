@@ -1200,8 +1200,9 @@ def write_questions(path, questions):
     part.replace(path)
 
 
-def announce(log_file, total, done):
-    """Tell the run index of the campaign where the answers are and how many there are. Outside a campaign it does nothing."""
+def announce(log_file, total, done, resume):
+    """Tell the run index of the campaign where the answers are and how many there are. Outside a campaign it does nothing.
+    With --resume, a pause of the queue can interrupt this run between two questions (`resumes` of State.part)."""
     try:
         if not os.environ.get('BENCH_STATE'):
             return
@@ -1210,7 +1211,7 @@ def announce(log_file, total, done):
         index, step = run_index.from_env()
         path = run_index.inside(index.campaign, log_file)
         index.step(step, parts_total=total, files={'answers': path} if path else {})
-        index.part(step, 'answers', done=done)
+        index.part(step, 'answers', done=done, total=total, resumes=resume)
     except Exception as error:      # a test must not end because of its index
         print(f"bench2: the run index is not written: {error!r}", file=sys.stderr)
 
@@ -1273,7 +1274,7 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
     start_time = time.time()
 
     with open(log_file, 'a' if earlier else 'w') as logf:
-        announce(log_file, n, total_count)
+        announce(log_file, n, total_count, resume)
         for qi, q in enumerate(questions):
             qnum = q['question_num']
             if qnum in answered:
@@ -1363,7 +1364,7 @@ def run_benchmark(benchmark, questions, model_id, only_questions=None, max_token
             # Write to log file
             logf.write(json.dumps(entry, ensure_ascii=False) + '\n')
             logf.flush()
-            announce(log_file, n, total_count)
+            announce(log_file, n, total_count, resume)
 
             # Console output
             status = "OK" if is_correct else ("FAIL" if is_correct is False else "???")

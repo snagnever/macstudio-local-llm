@@ -247,7 +247,8 @@ class State:
             say(f"the start time of this process is not known: {error!r}")
             self.me = (os.getpid(), None)
         runner = {"kind": kind, "file": file, "pid": self.me[0], "pid_started": self.me[1], "started": time.time(), "ended": None,
-                  "can_pause": kind == "queue"}   # it reads logs/PAUSE (run_queue.py)
+                  "can_pause": kind == "queue",         # it reads logs/PAUSE (run_queue.py)
+                  "pauses_at_part": kind == "queue"}    # also the request to wait only for the answer in progress
         activity = activity_of("check")
 
         def change(document: dict) -> None:
@@ -323,12 +324,15 @@ class State:
 
         self.apply(change)
 
-    def part(self, step_id: str, key: str, plan=KEEP, current=KEEP, done=KEEP) -> None:
-        fields = {k: v for k, v in (("plan", plan), ("current", current), ("done", done)) if v is not KEEP}
+    def part(self, step_id: str, key: str, plan=KEEP, current=KEEP, done=KEEP, total=KEEP, resumes: bool = False) -> None:
+        """`resumes`: a new start of the command keeps the `done` parts, so a pause can interrupt it between two of them. Say it in
+        each call: a call without it takes it back."""
+        fields = {k: v for k, v in (("plan", plan), ("current", current), ("done", done), ("total", total)) if v is not KEEP}
 
         def change(document: dict) -> None:
-            parts = find_step(document, step_id)["parts"]
-            parts.setdefault(key, {"plan": [], "done": 0, "current": None}).update(fields)
+            part = find_step(document, step_id)["parts"].setdefault(key, {"plan": [], "done": 0, "current": None})
+            part.pop("resumes", None)
+            part.update(fields, **({"resumes": True} if resumes else {}))
 
         self.apply(change)
 
@@ -346,12 +350,18 @@ def from_env() -> Optional[tuple[State, str]]:
     return _from_env[path], step_id
 
 
-def announce(key: str, plan=KEEP, current=KEEP, done=KEEP) -> None:
+def goes_on(step: dict) -> bool:
+    """An interruption of this step loses only the answer in progress: each of its parts says so (State.part)."""
+    parts = list((step.get("parts") or {}).values())
+    return bool(parts) and all(isinstance(p, dict) and p.get("resumes") is True for p in parts)
+
+
+def announce(key: str, plan=KEEP, current=KEEP, done=KEEP, total=KEEP, resumes: bool = False) -> None:
     """Say which part of the step runs. Without a campaign it does nothing."""
     try:
         here = from_env()
         if here:
-            here[0].part(here[1], key, plan, current, done)
+            here[0].part(here[1], key, plan, current, done, total, resumes)
     except Exception as error:
         say(f"the part is not announced: {error!r}")
 
