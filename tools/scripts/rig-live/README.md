@@ -32,9 +32,17 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **A pause between two tests** has a part of its own, in place of the test that ended: what just finished, a countdown, and what comes next. The queue
   waits 2 min between two tests, and 12 min before a new phase, so that the chip is cool. When the time is over and the chip is still too warm, the
   page shows its temperature in place of the countdown. The names are the titles of the lines of the queue, so [give each line one](../../bench/README.md#a-pause-between-two-tests).
-- **"The Mac now"** has the temperature of the chip, the use of the GPU and of the CPU, and the memory in use, during the tests and the pauses, for the
-  last 10 minutes. Gray marks a pause. The data comes from the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests). A campaign with older tools or with `--no-sensors` does not have this
-  part, and a recording does not have it. A value older than 15 s is gray, with its age.
+- **The three charts** are what matters most for a model: the reading speed, the writing speed and the memory in use. They do not depend on the sensors.
+- **"The Mac now"** is a row of small gray charts below them, with the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests) for the last
+  10 minutes: the temperature of the chip, the power of the GPU and the use of the GPU. Each dot is about 8 seconds. An amount has a column of dots, and a
+  level has one dot. The pointer shows the values of an earlier time in all of them.
+  - **The button at its right** chooses the sensors. The use of the CPU is off at first. The browser keeps the choice.
+  - **It has few words.** A note comes below a chart only when something is not normal: a value older than 15 s is gray, with its age.
+  - **In a pause** it also has the memory, because the three charts are not there. The line on the temperature is the limit for the next test.
+  - **In a recording** its title is "The Mac", and the 10 minutes end at the time of the player. A test from before 2026-12-31 has no sensors in its recording,
+    unless their file is still in the worktree.
+  - **A sensor with no data is not on the page.** With no sensor (`--no-sensors` or older tools), the part is not there. To add a sensor, add its value at the
+    end of `sensors_of()` in `reader.py` and a line in `SENSORS` of `pause.js`.
 - **An engine with no live progress,** such as oMLX, shows the parts of the test: the ones that ended with their speeds, the one of now with its time, and the next ones.
   A test with types of text (`decode_probe.py`) has too many parts for that. Its charts then come from the records: a line for the time
   of each new prompt, and the writing speed at the end of each answer. An answer shows only after its end.
@@ -479,7 +487,7 @@ usage     = [{test, unit: "question"|"task", common, all, models: [{model, step,
 answers   = null | {right, wrong, none, open, of}          the records of the step: `none` has no answer, `open` has no grade, `of` is the number of questions
 situation = {key, title, detail, since, until, pause?}
 pause     = {since, until, late, limit_c, before, next, next_s}   only in a pause between two tests. before, next: the id of a step, or null
-mac       = null | [[t, chip in C, GPU %, CPU %, wired GB]]        the last 10 minutes, a row every 5 s. A value can be null
+mac       = null | [[t, chip in C, GPU %, CPU %, wired GB, GPU in W]]   the last 10 minutes, or the whole test in a recording. A row every 5 s. A value can be null
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
              plan: null | {names, done}, questions: [{question, name, detail}], live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
 live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended,
@@ -503,6 +511,7 @@ update    = {now, campaigns?, next?, campaign?, situation?, mac?, mac_add?: [new
 - `late` is true when the time of the pause is over and the test did not start: the chip is warm, or the memory is not free. `limit_c` is null in a pause
   that does not wait for the chip. `before` is null when the last test ended more than 3 minutes before the pause.
 - `mac` is null when the queue writes no sensors or does not run. The service reads only the file that `runner.sensors` of the run index names.
+  For a recording, it reads `logs/sensors/<step>.jsonl` of the copy, and then the time of the step in `logs/queue-sensors.jsonl`.
 - `plan` has the parts of a step with one session and at most 6 parts.
 - `engine` is false when the engine gives no progress of its requests.
 - `thinking` is the number of tokens of the thinking, or null when no record tells it. `bench2.py` writes 0 also when the engine does not tell it, so a 0

@@ -145,13 +145,27 @@ def sample_of(row: dict) -> dict:
 
 
 def sensors_of(row: dict) -> Optional[list]:
-    """[t, chip in C, GPU use in %, CPU use in %, wired GB] of a row of the queue (Sensors in bench/with_server.py)."""
+    """[t, chip in C, GPU use in %, CPU use in %, wired GB, GPU power in W] of a row of the queue (Sensors in bench/with_server.py)."""
     def at(key: str, factor: float = 1, digits: Optional[int] = None) -> Optional[float]:
         value = number(row.get(key))
         return None if value is None else round(value * factor, digits)
 
     t = number(row.get("t"))
-    return None if t is None else [t, at("chip_temp_c", 1, 1), at("gpu_use", 100), at("cpu_use", 100), at("wired_gb", 1, 1)]
+    return None if t is None else [t, at("chip_temp_c", 1, 1), at("gpu_use", 100), at("cpu_use", 100), at("wired_gb", 1, 1),
+                                   at("gpu_power_w", 1, 1)]
+
+
+def sensors_in(folder: Path, step: dict) -> Optional[list]:
+    """The sensors during a step, for its recording: the rows that bench/recordings.py kept, or the file of the queue. An older campaign has
+    none, and a new queue can delete the rows of the one before it."""
+    start, end = number(step.get("started")), number(step.get("ended")) or time.time()
+    if start is None:
+        return None
+    for path in (state.sensors_path(state.recordings() / folder.name, step["id"]), folder / state.SENSORS):
+        rows = [row for row in Tail(path, sensors_of).read()[1] if row and start <= row[0] <= end] if path else []
+        if rows:
+            return rows
+    return None
 
 
 class Mac:
@@ -1467,6 +1481,6 @@ def replay(campaign: Optional[str], step_id: Optional[str],
         data = recording(document, folder, step, reading)
         return {"now": time.time(), "campaigns": [entry(d, registry.live(d), f) for f, d in found],
                 "finished": catalog.finished(),
-                "campaign": campaign_of(document, registry.live(document), folder), "situation": None, "mac": None,
+                "campaign": campaign_of(document, registry.live(document), folder), "situation": None, "mac": sensors_in(folder, step),
                 "step": {**named(document, step), **data}}
     return None
