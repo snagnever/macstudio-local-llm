@@ -12,6 +12,8 @@
 # - A new price is a new row with its date. Do not change a published row: a closed campaign uses the price of its own time.
 # - `similar: true` is for a model with other weights. `name` says which one. A fine-tune has the price of its base model, with no mark
 #   here: the page adds the mark from `tune`.
+# catalog.energy: the default price of the electricity on the live page, in US$ for each kWh. A person can change it on the page, for
+#   their browser only. With the words "without taxes" in the note, the page says so.
 catalog:
   machine: Mac Studio M4 Max, 40 GPU cores, 128 GB
   # The computer and the engines for the "Technical Details" of the live page (tools/campaigns/technical.py publishes them).
@@ -22,6 +24,7 @@ catalog:
     Processor: 16 CPU cores, 40 GPU cores
     Memory: 128 GB, shared by the CPU and the GPU
     System: macOS 26.7.5
+  energy: {usd_per_kwh: 0.13, note: "residential, without taxes, December 2026; R$ 0.74 at 5.68 for each US dollar"}
   engines:
     splash:
       name: Splash

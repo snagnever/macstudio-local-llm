@@ -307,7 +307,7 @@ def test_the_sensors_of_a_step(port, campaign):
     assert ask(port, "/api/sensors?campaign=alpha&step=b1")[0].status == 404
     (campaign.dir / "logs/queue-sensors.jsonl").write_text(json.dumps({"t": started, "chip_temp_c": 55, "gpu_use": .5}) + "\n")
     response, body = ask(port, "/api/sensors?campaign=alpha&step=b1")
-    assert response.status == 200 and json.loads(body) == [[started, 55, 50, None, None, None]]
+    assert response.status == 200 and json.loads(body) == [[started, 55, 50, None, None, None, None]]
     for query in ("", "?campaign=alpha", "?campaign=alpha&step=x", "?campaign=..&step=b1"):
         assert ask(port, f"/api/sensors{query}")[0].status == 404
 

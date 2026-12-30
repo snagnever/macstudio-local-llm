@@ -216,6 +216,11 @@ def test_the_result_and_the_technical_details():
     stack = reader.catalog.stack("a", ["fn-concise", "other"])
     assert stack["engines"] == [{"name": "Splash", "versions": ["1.8.2", "1.9.2"]}, {"name": "llama.cpp", "versions": ["b11609"]}, {"name": "coreml", "versions": []}]
     assert stack["models"] == [{"id": "fn-concise", "name": "Fast"}] and stack["computer"] == {"Machine": "Mac"}
+    assert stack["energy"] is None  # an older list
+    price = {"usd_per_kwh": 0.13, "without_taxes": True}
+    for listed, want in ((price, price), ("0.13", None)):
+        reader.catalog.technical = {**technical, "energy": listed}
+        assert reader.catalog.stack("a", ["fn-concise"])["energy"] == want
     assert reader.catalog.stack("c", ["other"]) is None and reader.catalog.stack("c", ["fn-concise"])["engines"] == []
 
 

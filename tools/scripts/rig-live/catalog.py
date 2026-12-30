@@ -88,7 +88,7 @@ class Catalog:
         packs = [{"id": name, **part("models")[name]} for name in models if isinstance(part("models").get(name), dict)]
         if not self.technical or not (engines or packs):
             return None
-        return {"computer": part("computer"), "engines": list(engines.values()), "models": packs}
+        return {"computer": part("computer"), "energy": part("energy") or None, "engines": list(engines.values()), "models": packs}
 
     def finished(self) -> list[dict]:
         """The campaigns that reached their verdict, the newest first."""

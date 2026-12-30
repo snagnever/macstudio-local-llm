@@ -137,6 +137,27 @@ def test_a_price_that_is_not_complete_fails_the_check(tmp_path, row):
         run(tmp_path, "--check")
 
 
+def with_energy(tmp_path, line):
+    make_repo(tmp_path)
+    (tmp_path / "tools/reports").mkdir(parents=True)
+    (tmp_path / "tools/reports/stacks.yaml").write_text(STACKS.replace("  computer:", f"  energy: {line}\n  computer:"))
+
+
+@pytest.mark.parametrize("line, want", [('{usd_per_kwh: 0.13, note: "residential, without taxes"}', {"usd_per_kwh": 0.13, "without_taxes": True}),
+                                        ("{usd_per_kwh: 0.2}", {"usd_per_kwh": 0.2, "without_taxes": False}),
+                                        ("{usd_per_kwh: 0}", {"usd_per_kwh": 0, "without_taxes": False}), ("", None)])
+def test_the_price_of_the_energy(tmp_path, line, want):
+    with_energy(tmp_path, line)
+    assert run(tmp_path) == 0 and json.loads(outputs(tmp_path)[0])["technical"]["energy"] == want
+
+
+@pytest.mark.parametrize("line", ["{usd_per_kwh: -1}", "{usd_per_kwh: cheap}", "{note: x}", "{usd_per_kwh: true}", "{usd_per_kwh: .nan}", "0.13"])
+def test_a_wrong_price_of_the_energy_fails_the_check(tmp_path, line):
+    with_energy(tmp_path, line)
+    with pytest.raises(ValueError, match="usd_per_kwh"):
+        run(tmp_path, "--check")
+
+
 def test_a_slot_with_an_unknown_pack_fails_the_check(tmp_path):
     make_repo(tmp_path)
     (tmp_path / "tools/reports").mkdir(parents=True)
