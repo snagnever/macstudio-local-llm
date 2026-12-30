@@ -35,7 +35,7 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **The three charts** are what matters most for a model: the reading speed, the writing speed and the memory in use. They do not depend on the sensors.
 - **"The Mac now"** is a row of small gray charts below them, with the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests) for the last
   10 minutes: the temperature of the chip, the power of the GPU and the use of the GPU. Each dot is about 8 seconds. An amount has a column of dots, and a
-  level has one dot. The pointer shows the values of an earlier time in all of them.
+  level has one dot.
   - **The button at its right** chooses the sensors. The use of the CPU is off at first. The browser keeps the choice.
   - **It has few words.** A note comes below a chart only when something is not normal: a value older than 15 s is gray, with its age.
   - **In a pause** it also has the memory, because the three charts are not there. The line on the temperature is the limit for the next test.
@@ -43,6 +43,13 @@ opened there shows a warning and does not animate, but the browser still draws i
     unless their file is still in the worktree.
   - **A sensor with no data is not on the page.** With no sensor (`--no-sensors` or older tools), the part is not there. To add a sensor, add its value at the
     end of `sensors_of()` in `reader.py` and a line in `SENSORS` of `pause.js`.
+- **The pointer on a chart** shows the same time on all of them, the three charts and the sensors: a column of small dots and a dot on the value. What
+  comes after that time is pale. The chart below the pointer has the time in the test. The value beside each title is the one of that time, or "–" when there
+  was nothing to measure.
+  - **From one of the three charts,** the sensors show the 10 minutes around that time, and a line on the axis of the three charts marks them. A live page has only
+    the last minutes of the sensors, so it asks for the others at the first use (`/api/sensors`).
+  - **From a sensor,** its 10 minutes do not move.
+  - **After 30 s with no movement** of the pointer, the charts show what happens now again.
 - **An engine with no live progress,** such as oMLX, shows the parts of the test: the ones that ended with their speeds, the one of now with its time, and the next ones.
   A test with types of text (`decode_probe.py`) has too many parts for that. Its charts then come from the records: a line for the time
   of each new prompt, and the writing speed at the end of each answer. An answer shows only after its end.
@@ -488,6 +495,7 @@ above. A test compares it.
 | `/api/state?campaign=<id>` | `{now, campaigns, campaign}`: the state of the campaign now, for a page that shows a recording |
 | `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step. 503: other recordings are being read |
 | `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error, check}`: the texts of one question of a quality test. The page asks for them when a person opens the question. `check` is null when the record has no `grade_detail` |
+| `/api/sensors?campaign=<id>&step=<id>` | the rows of `mac` from the start of the step, also while it runs. 404: the step has none |
 
 On port 4004, a request without a good key gets 403. `/?key=<key>` with a good key gives the cookie `rig_live` and goes to `/`.
 

@@ -168,6 +168,15 @@ def sensors_in(folder: Path, step: dict) -> Optional[list]:
     return None
 
 
+def sensors(campaign: Optional[str], step_id: Optional[str]) -> Optional[list]:
+    """The sensors of a step from its start, also while it runs. The page has the last minutes, and asks for the others when a person points at them."""
+    for folder, document in Registry().load():
+        step = next((s for s in document["steps"] if s["id"] == step_id), None)
+        if document.get("campaign") == campaign and step is not None:
+            return sensors_in(folder, step)
+    return None
+
+
 class Mac:
     """The last minutes of the sensors that the queue writes, also between two steps."""
 
