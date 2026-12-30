@@ -82,13 +82,13 @@ pages:
 
   # ---- model comparison
   nemochonk-vs-drivers-2026-12.html:
-    {frame: full, category: compare, composition: 1, seed: nemochonk, date: 2026-12-25,
-     headline: "NemoChonk ties with Flash-Next in right answers and is the slowest per turn",
-     title: "NemoChonk-Nano against Flash-Next and Qwen4",
-     summary: "It ties with Flash-Next Swift 1.5 in right answers and has the slowest agent turn: 7.4 s at 128K, against 5.8 s, and 3.9 s for Qwen4."}
+    {frame: full, category: compare, composition: 1, seed: nemochonk, date: 2026-12-30,
+     headline: "Qwen4-35B-A3B writes faster, but hard work takes it just as long",
+     title: "Qwen4-35B-A3B next to Flash-Next Swift 1.5 and NemoChonk-Nano",
+     summary: "Quick questions take it less than half the time. On 100 hard programming problems it took as long as Flash-Next Swift 1.5 and solved 67, against 88 and 92."}
   nemochonk-omlx-2026-12.html:
     {frame: full, category: compare, composition: 4, date: 2026-12-29,
-     headline: "NemoChonk-Nano keeps up with Flash-Next Swift 1.5 in my first tests, with less memory",
+     headline: "NemoChonk-Nano keeps up with Flash-Next Swift 1.5 in the first tests, with less memory",
      title: "NemoChonk-Nano next to Flash-Next Swift 1.5 on an M4 Max",
      summary: "254 of 264 questions right against 255, and 11 of 12 hard programming problems, with 16 GB less memory. Swift 1.5 is still faster in long conversations."}
   qwen38-flashnext-base-vs-swift.html:

@@ -21,7 +21,7 @@ The rules for noise, model names, effort, full stack and sizes are in [CLAUDE.md
 |---|---|---|
 | Examples | One test, one comparison, one engine version | Rig cards, official drivers, atlas, tracker |
 | The reader | Reads from the top | Looks for one value |
-| Voice | First person | Neutral and short |
+| Voice | The models and the engines are the subject. First person only for a decision, a doubt or a mistake of the owner | Neutral and short, no first person |
 | Order | The parts below | By lookup: what it is, how to use it, the numbers |
 | Both | Explain each term at its first use, and show no internal name | |
 
@@ -56,8 +56,8 @@ Only the headline, the lead, the baseline table, the limits and the footer are i
 
 | Part | Content |
 |---|---|
-| Headline | The most interesting finding, in words that a stranger understands. No slot, rule, arm or quant code |
-| Lead | What I wanted to know, the most interesting result, and the decision. It names the models, their quantization and the engines. At most 2 short paragraphs and 5 numbers (the ones in a name or a version do not count). The memory of each side is one of them when the sides differ. When a limit changed after the result, the lead says it |
+| Headline | The most interesting finding, in words that a stranger understands. No slot, rule, arm or quant code, and no first person, also in the title and the summary |
+| Lead | The question of the test, the most interesting result, and the decision. It names the models, their quantization and the engines, and says what each one is. "My default" enters only when it explains the decision. At most 2 short paragraphs and 5 numbers (the ones in a name or a version do not count). The memory of each side is one of them when the sides differ. When a limit changed after the result, the lead says it |
 | The interesting results | One section each, the best one first. The heading says the finding |
 | The decision | What makes me adopt it or not, what it costs in practice, and for whom the answer changes |
 | Everything else, side by side | One table. First what each side needs: full name of the pack, engine, GB on disk, GB in memory after loading and at the peak. Then ahead, close and behind. A `<small>` says what each benchmark or task is |
@@ -70,7 +70,8 @@ Only the headline, the lead, the baseline table, the limits and the footer are i
 
 **From the data to the decision.** A loss of 1.6 seconds says little alone. Say where it appears (every reply of an agent), how often, and the total (2 min 41 s in
 100 replies). Mark a total that you calculated. A tie is not a reason for or against. Something that both sides already satisfy on this Mac, such as the memory,
-does not decide here, but it can decide on a smaller Mac. Put a difference in "close" when the test cannot separate the sides, or when two runs of the same side differ as much. The question "main model?" is for a model or a quantization: for an engine
+does not decide here, but it can decide on a smaller Mac. Give the total time of a test beside the typical time: Qwen4-35B-A3B answered a typical hard problem faster than
+Swift 1.5 and needed the same time for the whole list, because a few long answers took most of it. Put a difference in "close" when the test cannot separate the sides, or when two runs of the same side differ as much. The question "main model?" is for a model or a quantization: for an engine
 or a setting, ask if I would change to it.
 
 The limits of the plan are a method, not a story. When they did not change, the title of their table says that I fixed them before the test. When they changed,
@@ -191,6 +192,7 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 - [ ] The length follows the table of "First: what do I have that is interesting here?".
 - [ ] A stranger understands the headline and the lead without the rest of the site.
 - [ ] The lead could not describe another campaign: it names what is compared, what is the same and what is different.
+- [ ] Each sentence with "I" or "my" is a decision, a doubt or a mistake. In the others, the subject is a model, an engine or a test.
 - [ ] Each motive, opinion, surprise and reason for a decision has a source: the author file, the plan, the summary or the user. A reason that the record
   does not have, such as "I don't trust it", is a question for the user.
 - [ ] No word of the left column of "Words for the reader" is in the text of a story. "Full stack" is exempt.
