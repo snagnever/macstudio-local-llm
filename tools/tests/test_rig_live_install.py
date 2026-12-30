@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from fakes import fake
+
 SRC = Path(__file__).resolve().parents[1] / "scripts/rig-live"
 FILES = {"server.py", "reader.py", "catalog.py", "state.py", "queue_file.py", "stats.py", "index.html", "format.js", "motion.js", "talk.js", "pause.js", "result.js", "temml.min.js",
          "temml.LICENSE", "run-live.sh", "atkinson-next.woff2", "atkinson-next.LICENSE", "atkinson-mono.woff2", "atkinson-mono.LICENSE"}
@@ -42,12 +44,8 @@ esac
 @pytest.fixture
 def home(tmp_path):
     (tmp_path / "bin").mkdir()
-    tailscale = tmp_path / "bin/tailscale"
-    tailscale.write_text("""#!/bin/sh\necho '{"Self": {"DNSName": "Mac-Studio.example-net.ts.net."}}'\n""")
-    tailscale.chmod(0o755)
-    launchctl = tmp_path / "bin/launchctl"
-    launchctl.write_text(LAUNCHCTL)
-    launchctl.chmod(0o755)
+    fake(tmp_path / "bin/tailscale", """#!/bin/sh\necho '{"Self": {"DNSName": "Mac-Studio.example-net.ts.net."}}'\n""")
+    fake(tmp_path / "bin/launchctl", LAUNCHCTL)
     yield tmp_path
     for folder in (tmp_path / ".local/opt", tmp_path / "Library/LaunchAgents"):
         if folder.exists():
