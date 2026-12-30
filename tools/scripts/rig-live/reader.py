@@ -25,7 +25,7 @@ from functools import lru_cache
 from statistics import fmean, median
 from typing import Callable, ContextManager, Optional
 
-from catalog import CLOSED, WAITS, Catalog
+from catalog import CLOSED, WAITS, Catalog, result_of
 
 try:
     import state  # install.sh puts it, queue_file.py and stats.py beside this file
@@ -591,6 +591,7 @@ catalog = Catalog()  # server.py gives it the address. Without one, the page has
 WORDS = ("short_title", "plain_question", "about")  # the fields of campaign.yaml that the page shows
 MANIFESTS: dict[Path, tuple] = {}
 QUEUES: dict[Path, tuple] = {}
+BUILT: dict[Path, tuple] = {}
 
 
 def manifest(folder: Path) -> dict:
@@ -604,6 +605,24 @@ def manifest(folder: Path) -> dict:
     if MANIFESTS.get(path, (None,))[0] != mark:
         MANIFESTS[path] = mark, {key: state.text_of(folder, key) for key in ("status", *WORDS)}
     return MANIFESTS[path][1]
+
+
+def result(document: dict, folder: Path) -> Optional[dict]:
+    """The conclusion of the campaign. The published list has it only after the merge. Until then it comes from the list that campaign.py
+    built in the worktree, when the campaign closed there: that list is JSON, and the service has no YAML library."""
+    name, path = document.get("campaign"), folder.parent.parent / "reports/campaigns.json"
+    if (found := catalog.result(name)) or manifest(folder).get("status") not in CLOSED:
+        return found
+    try:
+        info = path.stat()
+        mark = (name, info.st_ino, info.st_size, info.st_mtime_ns)
+        if BUILT.get(path, (None,))[0] != mark:
+            BUILT[path] = mark, None  # a list that is not readable is not read again until it changes
+            campaigns = json.loads(path.read_text(encoding="utf-8"))["campaigns"]
+            BUILT[path] = mark, next((result_of(c) for c in campaigns if isinstance(c, dict) and c.get("id") == name), None)
+        return BUILT[path][1]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def open_now(folder: Path, live: bool) -> bool:
@@ -678,7 +697,7 @@ def campaign_of(document: dict, live: bool, folder: Path) -> dict:
 
     phases, steps = planned(document, folder) if open_now(folder, live) else ([], [])
     return {**{k: v for k, v in entry(document, live, folder).items() if k != "updated"}, "current": document.get("current"),
-            "result": catalog.result(document.get("campaign")), "comparisons": comparisons(folder, document), "usage": usage(folder, document),
+            "result": result(document, folder), "comparisons": comparisons(folder, document), "usage": usage(folder, document),
             "regraded": any(regraded_of(folder, s) for s in document["steps"]),
             "technical": catalog.stack(document.get("campaign"), list(dict.fromkeys(
                 model_of(s["model_id"]) for s in document["steps"] if s.get("model_id")))),

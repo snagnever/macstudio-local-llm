@@ -189,8 +189,12 @@ run index.
 | `plain_result` | the "Conclusion" at the start of the "Final Result" (`answer`, at most 240 characters) and a small text below it (`conditions`). With `tests`, also the numbers of each side, in place of the summary | no conclusion: the page only compares the models by itself, or has no "Final Result" |
 
 A campaign of the rig cannot close as `done` without `plain_question` and `plain_result.answer`. Write them for a person who does not know the project: no slot, no arm and no name of a pack. The first three are on one line of the file, because the
-service has no YAML library. `plain_result` comes only from the published list. The service reads the worktree that ran the campaign first, and then the published list. So the words can
+service has no YAML library. The service reads the worktree that ran the campaign first, and then the published list. So the words can
 come after the start of the campaign, with a merge.
+
+`plain_result` comes from the published list. Before the merge, it comes from `reports/campaigns.json` in the worktree, when the manifest there is closed.
+`campaign.py close` writes that file. After an edit of `plain_result` by hand, run `uv run tools/campaigns/build.py` in the worktree, or the page
+does not show the edit before the merge.
 
 A campaign is finished when its worktree or the published list says `done`, `abandoned` or `superseded`. A campaign with no process and another status
 waits for its next test.
