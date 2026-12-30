@@ -83,7 +83,7 @@ const rest = (() => {
   const PITCH = 5, LEVELS = 13;  // the space of a dot in px, and the dots from the lowest value to the highest
   const chosen = Object.fromEntries(SENSORS.map(s => [s.id, s.on]));
   try { for (const [id, on] of Object.entries(JSON.parse(localStorage.getItem('sensors')) ?? {})) if (id in chosen) chosen[id] = !!on; } catch { /* the default */ }
-  const macNodes = {title: null}, pointed = {at: null};  // pointed: the time below the pointer, for all the sensors
+  const macNodes = {title: null};
   function choose(id, on) {
     chosen[id] = on;
     try { localStorage.setItem('sensors', JSON.stringify(chosen)); } catch { /* this browser keeps nothing: the choice holds until the page closes */ }
@@ -92,9 +92,10 @@ const rest = (() => {
   function buildMac() {
     for (const s of [...SENSORS, MEMORY]) {
       Object.assign(s, {big: make('span', 'big'), note: el('small'), svg: svgNode(`${s.full ?? s.name} in the last 10 minutes`)});
-      s.box = make('div', 'read-of', make('div', 'top-of', el('h3', {title: s.full}, s.name), s.big), s.svg, s.note);
-      s.svg.onpointermove = e => { const box = s.svg.getBoundingClientRect(); pointed.at = s.stop - WINDOW_S * (1 - (e.clientX - box.left) / box.width); draw(true); };
-      s.svg.onpointerleave = () => { pointed.at = null; draw(true); };
+      s.mark = markNode('var(--ink)');
+      s.box = make('div', 'read-of', make('div', 'top-of', el('h3', {title: s.full}, s.name), s.big), s.svg, s.note, s.mark.node);
+      s.svg.onpointermove = e => { const box = s.svg.getBoundingClientRect(); pointAt(Math.min(clock.replay ? clock.t : clock.now(), s.stop - WINDOW_S * (1 - (e.clientX - box.left) / box.width)), s.mark.node); };
+      s.svg.onpointerleave = () => pointAt(null);
     }
     for (const s of SENSORS) {
       s.box_of = el('input', {type: 'checkbox'}); s.state = el('span');
@@ -114,41 +115,47 @@ const rest = (() => {
     if (!meshes.has(columns)) meshes.set(columns, dots(Array.from({length: columns * LEVELS}, (_, i) => [Math.floor(i / LEVELS), i % LEVELS, .55])));
     return meshes.get(columns);
   }
-  function drawSensor(s, rows, now, p) {
-    const known = rows.filter(row => row[s.at] != null), last = known.at(-1), old = !!last && now - last[0] >= STALE_S, shown = v => `${fmt(s.unit === '%' ? Math.round(v) : v)}`;
-    const near = pointed.at == null ? last : known.reduce((a, b) => a && Math.abs(a[0] - pointed.at) <= Math.abs(b[0] - pointed.at) ? a : b, null);
-    const here = near && (pointed.at == null || Math.abs(near[0] - pointed.at) < HOLE_S) ? near : null, limit = s.at === 1 && Number.isFinite(p?.limit_c) ? p.limit_c : null;
+  function drawSensor(s, rows, now, end, p) {
+    const {at} = browse, known = rows.filter(row => row[s.at] != null), last = known.at(-1), old = at == null && !!last && now - last[0] >= STALE_S, shown = v => fmt(v);
+    const near = at == null ? last : known.reduce((a, b) => a && Math.abs(a[0] - at) <= Math.abs(b[0] - at) ? a : b, null);
+    const here = near && (at == null || Math.abs(near[0] - at) < HOLE_S) ? near : null, limit = s.at === 1 && Number.isFinite(p?.limit_c) ? p.limit_c : null;
     s.box.classList.toggle('old', old);
     const say = here ? `${shown(here[s.at])} ${s.unit}` : '–';
     if (s.said !== say) { s.said = say; s.big.replaceChildren(...(here ? [shown(here[s.at]), el('small', {}, s.unit)] : ['–'])); }
-    text(s.note, old && pointed.at == null ? `${span(now - last[0])} ago` : limit != null ? `Next test below ${limit} °C` : '');
+    text(s.note, at != null ? '' : old ? `${span(now - last[0])} ago` : limit != null ? `Next test below ${limit} °C` : '');
     /* The edges of the columns do not move with the clock, so a dot stays the same until the next column starts. */
-    const columns = Math.max(12, Math.floor(s.svg.clientWidth / PITCH)), size = WINDOW_S / columns, stop = s.stop = Math.ceil(now / size) * size, top = LEVELS - 1;
+    const columns = Math.max(12, Math.floor(s.svg.clientWidth / PITCH)), size = WINDOW_S / columns, stop = s.stop = Math.ceil(end / size) * size, top = LEVELS - 1;
     const low = limit == null ? s.low : Math.min(40, limit - 10), high = limit == null ? s.high : Math.max(75, limit + 10);  // in a pause, the chip that cools is what matters
     const share = v => Math.max(0, Math.min(1, (v - low) / (high - low))), place = t => Math.ceil((t - stop + WINDOW_S) / size) - 1;
     const sums = Array.from({length: columns}, () => []);
     for (const row of known) sums[place(row[0])]?.push(row[s.at]);
     const shares = sums.map(all => all.length ? share(all.reduce((a, b) => a + b, 0) / all.length) : null), sorted = shares.filter(f => f != null).sort((a, b) => a - b), usual = top * (sorted[sorted.length >> 1] ?? 0);
     const level = f => s.amount ? (f > .03 ? Math.max(1, Math.round(f * LEVELS)) : 0) - 1 : Math.round(Math.abs(f * top - usual) < .75 ? usual : f * top);  // a value between two rows does not jump
-    const marked = here && (pointed.at != null || !old) ? place(here[0]) : -1, lit = [], below = [], dark = [];
+    const marked = here && !old ? place(here[0]) : -1, column = at == null ? -1 : marked >= 0 ? marked : place(at), lit = [], below = [], dark = [];
     shares.forEach((f, x) => {
-      const at = f == null ? -1 : level(f);
-      if (at < 0) return;
-      if (s.amount) for (let k = 0; k < at; k++) below.push([x, top - k, 1.8]);
-      (x === marked ? dark : lit).push([x, top - at, 1.8]);
+      const y = f == null ? -1 : level(f);
+      if (y < 0) return;
+      if (s.amount) for (let k = 0; k < y; k++) (x === column ? lit : below).push([x, top - k, 1.8]);
+      (x === marked ? dark : lit).push([x, top - y, 1.8]);
     });
+    if (column >= 0 && column < columns) for (let y = 0; y < LEVELS; y++) lit.push([column, y, .8]);  // the pointed time is a column of the mesh
     let body = `<path d="${meshOf(columns)}${dots(below)}" fill="var(--station)"/><path d="${dots(lit)}" fill="var(--ink-2)"/><path d="${dots(dark)}" fill="var(--ink)"/>`;
     if (limit != null) { const y = (PITCH * (LEVELS - .5 - share(limit) * top)).toFixed(1), line = `<path d="M0 ${y}H${PITCH * columns}"`; body += `${line} stroke="var(--plane)" stroke-width="5"/>${line} stroke="var(--ink)" stroke-width="1.3" stroke-dasharray="6 4"/>`; }
     s.svg.setAttribute('viewBox', `0 0 ${PITCH * columns} ${PITCH * LEVELS}`);
     s.svg.innerHTML = body;  // only numbers
+    const scale = s.svg.clientWidth / columns;
+    if (column < 0 || column >= columns) { s.mark.node.hidden = true; return; }
+    s.mark.node.style.height = `${(LEVELS * scale).toFixed(1)}px`;
+    s.mark.put({x: (column + .5) * scale, dot: marked >= 0 && shares[marked] != null && [(marked + .5) * scale, (top - Math.max(0, level(shares[marked])) + .5) * scale], words: momentOf(at), width: s.svg.clientWidth, halfColumn: scale / 2});
   }
+  /* The end of the 10 minutes. With a time that a person points at on the charts of the whole test, these minutes are around it. */
+  const stopOf = now => browse.at != null && browse.around ? Math.min(now, browse.at + WINDOW_S / 2) : now;
   function drawMac(p, now) {
     if (!macNodes.title) buildMac();
-    const {mac} = store.data, rows = mac.filter(row => row[0] > now - WINDOW_S - 30 && row[0] <= now + STALE_S), has = s => mac.some(row => row[s.at] != null);
+    const {mac} = store.data, end = stopOf(now), rows = mac.filter(row => row[0] > end - WINDOW_S - 30 && row[0] <= end + STALE_S), has = s => mac.some(row => row[s.at] != null);
     const list = [...SENSORS.filter(s => chosen[s.id]), ...(p ? [MEMORY] : [])].filter(has);
-    if (pointed.at != null && pointed.at <= now - WINDOW_S) pointed.at = null;
-    text(macNodes.title, clock.replay ? 'The Mac' : 'The Mac now');
-    text(macNodes.when, pointed.at == null ? 'Last 10 min' : clock.replay ? `At ${time(Math.max(0, pointed.at - clock.start))}` : `${time(now - pointed.at)} ago`);
+    text(macNodes.title, clock.replay || end < now ? 'The Mac' : 'The Mac now');
+    text(macNodes.when, end < now ? `10 min around ${momentOf(browse.at)}` : 'Last 10 min');
     macNodes.none.hidden = list.length > 0;
     if (macNodes.list.children.length !== list.length || list.some((s, i) => macNodes.list.children[i] !== s.box)) macNodes.list.replaceChildren(...list.map(s => s.box));
     macNodes.list.classList.toggle('many', list.length > 3);
@@ -157,7 +164,7 @@ const rest = (() => {
       s.box_of.checked = chosen[s.id]; s.line.classList.toggle('no', !has(s));
       text(s.state, last ? `${fmt(s.unit === '%' ? Math.round(last[s.at]) : last[s.at])} ${s.unit}` : has(s) ? '' : 'No data');
     }
-    for (const s of list) drawSensor(s, rows, now, p);
+    for (const s of list) drawSensor(s, rows, now, end, p);
   }
 
   const hasMac = () => !!store.data?.mac?.length && (clock.replay || !!store.data.campaign?.live);
@@ -172,6 +179,6 @@ const rest = (() => {
     if (plan) drawPlan(plan, now); else listed.key = null;
     if (hasMac()) drawMac(p, now);
   }
-  function clear() { pointed.at = null; for (const id of ['pause', 'plan', 'mac']) $(id).hidden = true; drawn = null; }
-  return {draw, clear, hasMac, title: titleOf, pause: pauseNow, waits: steps => { const p = pauseNow(); return !!p && steps.some(s => s.id === p.next); }};
+  function clear() { pointAt(null); for (const id of ['pause', 'plan', 'mac']) $(id).hidden = true; drawn = null; }
+  return {draw, clear, hasMac, stop: () => stopOf(clock.replay ? clock.t : clock.now()), title: titleOf, pause: pauseNow, waits: steps => { const p = pauseNow(); return !!p && steps.some(s => s.id === p.next); }};
 })();
