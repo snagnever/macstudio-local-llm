@@ -862,6 +862,10 @@ def test_the_words_of_a_check(page):
         ["Wrong", "Test 1 took too long.", "This test did not save the input and the output.", []],
         ["Wrong", "The program stopped with an error in test 1.", "This test did not save the input and the output.", []],
         ["Wrong", "It chose B, and the right answer is D.", None, []],  # code wrong(exp=D,got=B)
+        ["Wrong", "The answer reached the token limit.", None, []],  # code truncated
+        ["Wrong", "The answer has no code.", None, []],
+        ["Wrong", "The answer has no result.", None, []],  # code no_boxed
+        ["Wrong", "The answer has no result.", None, []],  # code wrong(exp=C,got=?)
         ["Wrong", "This test did not save the reason.", None, []],
         ["Not graded", "This test gives no grade to this answer.", None, []],
         ["No answer", "The model reached the token limit before the first text of its answer.", None, []],
@@ -886,6 +890,18 @@ def test_the_check_is_the_fourth_stage(page):
     assert [found[k][3] for k in ("think", "checking", "over")] == [["later", "Check", ""], ["on", "Check", "12 of 44"], ["done", "Check", "33 of 44"]]
     assert found["marks"][3] == "part check" and len(found["ungraded"]) == 3
     assert found["plain"][3] == ["done", "Check", ""] and found["none"][3] == ["later", "Check", ""]  # no number of tests, and no answer to check
+
+
+def test_what_a_screen_reader_hears(page):
+    found = page("what_a_screen_reader_hears")
+    assert not found["errors"] and found["result"] == ["4. Problem 4. Wrong: test 33 of 44 gave another output"]
+    assert [found[k] for k in ("there", "named", "checking", "more", "again")] == [[]] * 5  # only a result that arrives has words
+    assert found["next_step"] == [""] and found["first"] == ["1. Problem 1. Right"] and found["later_step"] == [""]
+
+
+def test_the_stage_changes_only_with_its_state(page):
+    found = page("the_stage_that_does_not_change")
+    assert not found["errors"] and found["times"] == 0 and found["stage"] == ["on", "Check", "12 of 44"]
 
 
 def test_a_check_with_few_facts(page):

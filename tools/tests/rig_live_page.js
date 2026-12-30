@@ -142,8 +142,13 @@ const CHECKS = [
   {state: 'wrong', of: 40, done: 7, reason: {kind: 'timeout', test: 7, input: '1', expected: '9'}},
   {state: 'wrong', reason: {kind: 'choice', expected: 'D', got: 'B'}}, {state: 'wrong', reason: {kind: 'value', expected: '4', got: '5'}},
   {state: 'wrong', reason: {kind: 'missing', what: 'code'}}, {state: 'wrong', reason: {kind: 'missing', what: 'result'}}, {state: 'wrong', reason: {kind: 'cut'}},
-  ...['fail_test32:mismatch', 'fail_test0:timeout', 'fail_test0:runtime_error: x', 'wrong(exp=D,got=B)'].map(code => ({state: 'wrong', code})), {state: 'wrong'},
+  ...['fail_test32:mismatch', 'fail_test0:timeout', 'fail_test0:runtime_error: x', 'wrong(exp=D,got=B)', 'truncated', 'no_code', 'no_boxed', 'wrong(exp=C,got=?)'].map(code => ({state: 'wrong', code})), {state: 'wrong'},
   {state: 'open'}, {state: 'none'}, {state: 'failed'}];
+function heard(node) {  // each text that the node gets from now on
+  const all = []; let {children} = node;
+  Object.defineProperty(node, 'children', {get: () => children, set: now => { children = now; all.push(now.join('')); }});
+  return all;
+}
 const recorded = (...ids) => asked.filter(a => a.url === '/api/steps').at(-1).answer([{id: 'alpha', steps: ids.map(id => ({id}))}]);
 /* What the page shows of each phase with a name: its state, its link, the words of its score, the label of the live phase, its sign, its bar in percent. */
 /* A campaign that ended, with the numbers of two models in two tests. The answers of a question have the same place in the points of both. */
@@ -1067,6 +1072,22 @@ const SCENARIOS = {
     const test = graded({state: 'open'}, done); for (const r of test.step.records) r.correct = null;
     sources[0].send('snapshot', test); await run(1); out.ungraded = stages();
     return shown(out);
+  },
+  async what_a_screen_reader_hears() {
+    const said = heard($('verdict-said')), out = {}, see = async (name, test) => { sources[0].send('snapshot', test); await run(1.5); out[name] = said.splice(0); };
+    const step = (id, check) => { const test = graded(check); test.step.id = test.campaign.current = id; return test; };
+    await see('there', graded({...WRONG, question: 3})); await see('named', (test => { test.step.questions[2].name = 'Another name'; return test; })(graded({...WRONG, question: 3})));
+    await see('checking', graded(CHECKS[0])); await see('more', graded({...CHECKS[0], done: 30}));
+    await see('result', graded(WRONG)); await see('again', graded(WRONG));
+    await see('next_step', step('b2', null)); await see('first', step('b2', {state: 'right', question: 1})); await see('later_step', step('b3', {state: 'right', question: 6}));
+    return shown(out);
+  },
+  async the_stage_that_does_not_change() {
+    sources[0].send('snapshot', graded(CHECKS[0], {read: [20, 20, 0], thinking: 'one', answer: 'No', chars: [3, 2], answer_at: wall, ended: true})); await run(2); answerAsked(); await run(2);
+    const node = $('talk-hold').earlier[3], set = node.setAttribute; let times = 0;
+    node.setAttribute = function (...all) { times++; set.apply(this, all); };
+    await run(2);
+    return shown({times, stage: stages()[3]});
   },
   async the_check_of_an_engine_that_says_nothing() {  // the column is alone in the part of the engine
     const test = graded(WRONG); Object.assign(test.step, {engine: false, requests: [], speed: [], live: null});

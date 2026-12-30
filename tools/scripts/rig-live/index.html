@@ -421,7 +421,7 @@ canvas{display:block; width:100%}
 #talk-thinking{--new:var(--think); --cool:var(--ink-2)} #talk-answer{--new:var(--write); --cool:var(--ink)}  /* the colors of new text, and of the text when it is not new (talk.js) */
 
 /* The check of the answer (check.js): the last result, beside the live text on a wide screen and below it on a small one. Only here a right answer is green. */
-#verdict{display:flex; flex-direction:column; align-items:flex-start; min-height:404px; margin-top:14px; padding-top:8px; border-top:1px solid var(--line); font-size:.9rem}
+#verdict{display:flex; flex-direction:column; align-items:flex-start; margin-top:14px; padding-top:8px; border-top:1px solid var(--line); font-size:.9rem}
 #verdict>header{display:flex; align-items:center; gap:10px; width:100%; min-height:34px; font-size:.88rem} #verdict-when{flex:none; font-weight:650} #verdict-body{width:100%}
 .open-it{display:block; max-width:100%; padding:0; border:0; background:none; font:inherit; color:var(--ink-2); text-align:left; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1.5} .open-it:hover{color:var(--ink); text-decoration:underline; text-underline-offset:3px}
 #verdict .is{display:flex; align-items:center; gap:9px; margin:5px 0 0; font-size:1.45rem; line-height:1.25; font-weight:650; letter-spacing:-.005em; text-wrap:balance}
@@ -439,7 +439,7 @@ canvas{display:block; width:100%}
 @media (min-width:900px){
   #engine.checked:has(>:is(#talk,#work):not([hidden])){display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,340px); grid-template-rows:auto auto 1fr; column-gap:34px}
   #engine.checked>:is(#when,#talk,#work){grid-column:1} #engine.checked>#when{grid-row:1} #engine.checked>#talk{grid-row:2} #engine.checked>#work{grid-row:3}
-  #verdict{margin:0; padding-top:2px; border-top:0} #engine.checked>:is(#talk,#work):not([hidden])~#verdict{grid-column:2; grid-row:1/span 3; padding-left:24px; border-left:1px solid var(--line)}
+  #verdict{min-height:404px; margin:0; padding-top:2px; border-top:0} #engine.checked>:is(#talk,#work):not([hidden])~#verdict{grid-column:2; grid-row:1/span 3; padding-left:24px; border-left:1px solid var(--line)}
 }
 @media (min-width:900px) and (max-width:1279px){.checked .stages{min-height:56px}}
 @media (max-width:760px){.checked .stages{min-height:84px; align-content:flex-start}}
@@ -458,7 +458,7 @@ td{text-align:right; padding:8px 0 8px 18px; border-bottom:1px solid var(--line)
 th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
 th:first-child,td:first-child{padding-left:0}
 td.bad{color:var(--fail); font-weight:600}
-.none{color:var(--muted); padding:12px 0; margin:0}
+.none:not(.is){color:var(--muted); padding:12px 0; margin:0}
 
 .question{border-bottom:1px solid var(--line)}
 #questions{margin-top:4px} #questions.few>:nth-child(n+11){display:none}
