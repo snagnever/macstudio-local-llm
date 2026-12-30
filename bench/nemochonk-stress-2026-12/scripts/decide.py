@@ -19,7 +19,7 @@ import stats  # noqa: E402
 import tool_eval_compare  # noqa: E402
 
 RESULTS, STANDARD, OMLX = CAMPAIGN / "results", BENCH / "benchmark-standard-2026-12/results", BENCH / "nemochonk-omlx-2026-12/results"
-NAMES = {"nemochonk": "NemoChonk base", "flashnext": "Flash-Next Swift 1.5", "qwen4": "Qwen4 base Q8"}
+NAMES = {"nemochonk": "NemoChonk-Nano base", "flashnext": "Flash-Next Swift 1.5", "qwen4": "Qwen4 base Q8"}
 CANDIDATE, OTHERS = "nemochonk", ("flashnext", "qwen4")
 PUBLIC, OWN, LOST_ACCURACY = 600, 60, 5.0
 BETTER, WORSE, SAME = "better", "worse", "no difference shown"
@@ -102,18 +102,18 @@ def tools(base: list[Path], cand: list[Path]) -> Optional[dict]:
 
 
 def recommendation(tests: dict) -> dict[str, str]:
-    """For each kind of work: is NemoChonk recommended? `tests` is {kind: {other: result or None}}."""
+    """For each kind of work: is NemoChonk-Nano recommended? `tests` is {kind: {other: result or None}}."""
     out = {}
     for kind, results in tests.items():
         driver, qwen = results["flashnext"], results["qwen4"]
         if driver is None:
             out[kind] = "no result"
         elif driver["verdict"] == BETTER:
-            out[kind] = "NemoChonk is recommended"
+            out[kind] = "NemoChonk-Nano is recommended"
             if qwen and qwen["verdict"] == SAME:
                 out[kind] += ", and no difference from Qwen4 is shown. Qwen4 is faster and smaller"
             elif qwen and qwen["verdict"] == WORSE:
-                out[kind] = "NemoChonk is better than the driver, and Qwen4 is better than NemoChonk"
+                out[kind] = "NemoChonk-Nano is better than the driver, and Qwen4 is better than NemoChonk-Nano"
         elif driver["verdict"] in (SAME, WORSE):
             out[kind] = "the driver stays the recommendation"
         else:
@@ -162,7 +162,7 @@ def invented() -> dict[str, dict]:
 def markdown(result: dict) -> str:
     lines = ["# Decision", "", "Written by `scripts/decide.py --write`. The rules are in [plan.md](../plan.md).", "",
              f"Comparisons with a verdict rule: {result['comparisons']}.", "",
-             "| work | NemoChonk base against | right or not wrong, NemoChonk | the other | only NemoChonk | only the other | p | noise | verdict |",
+             "| work | NemoChonk-Nano base against | right or not wrong, NemoChonk-Nano | the other | only NemoChonk-Nano | only the other | p | noise | verdict |",
              "|---|---|---:|---:|---:|---:|---:|---|---|"]
     for kind, results in result["tests"].items():
         for arm, found in results.items():

@@ -9,7 +9,7 @@ topics:
 created: '2026-12-23'
 started: '2026-12-30'
 finished: null
-plain_question: Is NemoChonk better than two faster AI models at hard code, or at saying that it does not know?
+plain_question: Is NemoChonk-Nano better than two faster AI models at hard code, or at saying that it does not know?
 about: Three AI models solve hard programming problems and answer questions about rare facts. We count the right answers, and the wrong answers that a model gives when it does not know.
 question: In which work, if any, does NemoChonk-Nano at effort high give better results than the Flash-Next driver (Swift 1.5, effort xhigh) and Qwen4-35B-A3B base Q8 (effort high) on tests that are not saturated?
 verdict: ''

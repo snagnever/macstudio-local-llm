@@ -100,7 +100,7 @@ def test_the_recommendation():
                                    "c": {"flashnext": same, "qwen4": better}, "d": {"flashnext": None, "qwen4": None},
                                    "e": {"flashnext": better, "qwen4": worse}, "f": {"flashnext": worse, "qwen4": None}})
     assert "recommended" in found["a"] and "Qwen4 is faster" in found["a"]
-    assert found["b"] == "NemoChonk is recommended"
+    assert found["b"] == "NemoChonk-Nano is recommended"
     assert found["c"] == found["f"] == "the driver stays the recommendation"
     assert found["d"] == "no result" and "Qwen4 is better" in found["e"]
 

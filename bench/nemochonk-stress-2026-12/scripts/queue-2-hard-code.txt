@@ -1,8 +1,8 @@
 # Tests 1b and 1c. Flash-Next and Qwen4 have their scores of lcb-hard-100 in benchmark-standard-2026-12.
 #: lcb-100 | Hard code, 100 problems
-#: lcb-100 nemochonk | NemoChonk base (slot 0/o)
+#: lcb-100 nemochonk | NemoChonk-Nano base (slot 0/o)
 #: lcb-25 | Very hard code, 25 problems
-#: lcb-25 nemochonk | NemoChonk base (slot 0/o)
+#: lcb-25 nemochonk | NemoChonk-Nano base (slot 0/o)
 #: lcb-25 flashnext | Flash-Next Swift 1.5 (slot 1/c)
 #: lcb-25 qwen4 | Qwen4 base Q8 (slot 0/o)
 lcb-100 nemochonk bash scripts/run-arm.sh nemochonk lcb-100

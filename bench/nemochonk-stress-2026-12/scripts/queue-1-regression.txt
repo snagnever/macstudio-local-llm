@@ -1,7 +1,7 @@
-# Tests 1a and 1d: does the change of engine break NemoChonk? Round 2 of tool-eval-bench runs only when tool_eval_compare.py asks.
+# Tests 1a and 1d: does the change of engine break NemoChonk-Nano? Round 2 of tool-eval-bench runs only when tool_eval_compare.py asks.
 #: tool-eval | Tool calls, 112 scenarios
-#: tool-eval nemochonk | NemoChonk base (slot 0/o)
+#: tool-eval nemochonk | NemoChonk-Nano base (slot 0/o)
 #: humaneval | Short Python functions, 164 questions
-#: humaneval nemochonk | NemoChonk base (slot 0/o)
+#: humaneval nemochonk | NemoChonk-Nano base (slot 0/o)
 tool-eval nemochonk bash scripts/run-arm.sh nemochonk tool-eval 1
 humaneval nemochonk bash scripts/run-arm.sh nemochonk humaneval
