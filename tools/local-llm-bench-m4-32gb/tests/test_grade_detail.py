@@ -1,0 +1,160 @@
+"""The grader says why an answer is wrong. The grade itself does not change."""
+import json
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import bench2  # noqa: E402
+
+
+def told(benchmark, question, answer, finish="stop"):
+    check = bench2.Check()
+    ok, _, reason = bench2.grade(benchmark, question, answer, finish, check=check)
+    assert (ok, reason) == bench2.grade(benchmark, question, answer, finish)[::2] or "lcb_" in reason  # the grade does not change
+    return check.detail()
+
+
+def stdin_question(*tests, number="q"):
+    return {"question_id": number, "testtype": "stdin", "test_cases": [{"input": i, "output": o} for i, o in tests]}
+
+
+ECHO = "```python\nprint(input())\n```"
+
+
+@pytest.mark.mac
+def test_a_right_answer_has_its_number_of_tests():
+    assert told("livecodebench", stdin_question(("1", "1"), ("2", "2")), ECHO) == {"done": 2, "of": 2, "reason": None}
+
+
+@pytest.mark.mac
+def test_another_output():
+    assert told("livecodebench", stdin_question(("1", "1"), ("2", "9"), ("3", "3")), ECHO) == {
+        "done": 2, "of": 3, "reason": {"kind": "output", "test": 2, "input": "2", "expected": "9", "got": "2"}}
+
+
+@pytest.mark.mac
+def test_a_program_that_stops():
+    found = told("livecodebench", stdin_question(("1", "1")), "```python\nopen('/private/tmp/no/such.txt')\n```")["reason"]
+    assert found["kind"] == "error" and found["error"].startswith(("PermissionError", "FileNotFoundError")) and "'such.txt'" in found["error"]
+    assert (found["test"], found["input"], found["expected"]) == (1, "1", "1") and "got" not in found
+
+
+@pytest.mark.mac
+def test_a_program_that_is_too_slow(monkeypatch):
+    monkeypatch.setattr(bench2, "LCB_TIMEOUT_S", 1)
+    assert told("livecodebench", stdin_question(("1", "1")), "```python\nwhile True: pass\n```")["reason"] == {
+        "kind": "timeout", "test": 1, "input": "1", "expected": "1"}
+
+
+@pytest.mark.mac
+def test_a_skipped_test_does_not_count(monkeypatch):
+    monkeypatch.setitem(bench2.LCB_INVALID_TESTS, "q", {0})
+    found = told("livecodebench", stdin_question(("0", "x"), ("1", "1"), ("2", "9")), ECHO)
+    assert (found["done"], found["of"], found["reason"]["test"]) == (2, 2, 2)
+
+
+@pytest.mark.mac
+def test_a_problem_with_more_than_one_right_output():
+    number = next(iter(bench2.LCB_RULES))
+    assert told("livecodebench", stdin_question(("1", "9"), number=number), "```python\nprint('no')\n```")["reason"]["many"] is True
+
+
+@pytest.mark.mac
+@pytest.mark.parametrize("code", ["print('é' * 1_000_000)", "import sys; sys.stdout.buffer.write(b'\\xff\\xfe')"])
+def test_a_strange_output_has_a_short_reason(code):
+    found = told("livecodebench", stdin_question(("i" * 1000, "1")), f"```python\n{code}\n```")["reason"]
+    texts = [value for value in found.values() if isinstance(value, str)]
+    assert max(map(len, texts)) == 300 and found["input"].endswith("…") and json.dumps(found)
+
+
+@pytest.mark.mac
+def test_threads_do_not_mix_their_reasons():
+    def one(n):
+        return told("livecodebench", stdin_question((str(n), "x")), ECHO)["reason"]["got"]
+    with ThreadPoolExecutor(8) as pool:
+        assert list(pool.map(one, range(16))) == [str(n) for n in range(16)]
+
+
+def test_a_replaced_runner_gives_a_reason_with_no_output(monkeypatch):
+    """Two closed campaigns put a function with no `rule` in the place of this one."""
+    monkeypatch.setattr(bench2, "_run_lcb_stdin_test", lambda code, test: (False, "mismatch"))
+    assert told("livecodebench", stdin_question(("1", "2")), ECHO)["reason"] == {"kind": "output", "test": 1, "input": "1", "expected": "2"}
+
+
+@pytest.mark.parametrize("benchmark, question, answer, finish, reason", [
+    ("gpqa", {"expected": "D"}, "The answer is B", "stop", {"kind": "choice", "expected": "D", "got": "B"}),
+    ("math", {"expected": "4"}, "\\boxed{5}", "stop", {"kind": "value", "expected": "4", "got": "5"}),
+    ("drop", {"expected_answers": ["4", "four"]}, "five", "stop", {"kind": "value", "expected": "4 or four", "got": "five"}),
+    ("math", {"expected": "4"}, "five", "stop", {"kind": "missing", "what": "result"}),
+    ("livecodebench", stdin_question(("1", "1")), "", "stop", {"kind": "missing", "what": "code"}),
+    ("math", {"expected": "4"}, "\\boxed{", "length", {"kind": "cut"})])
+def test_the_reason_of_the_other_tests(benchmark, question, answer, finish, reason):
+    assert told(benchmark, question, answer, finish) == {"done": None, "of": None, "reason": reason}
+
+
+@pytest.mark.parametrize("text, clean", [
+    ('File "/var/folders/td/x/T/lcb_a.py", line 3', 'File "lcb_a.py", line 3'), ("'/Users/name/a/b.txt'", "'b.txt'"),
+    ("3/4 of http://127.0.0.1:8591/v1/chat", "3/4 of http://127.0.0.1:8591/v1/chat")])
+def test_no_paths(text, clean):
+    assert bench2.no_paths(text) == clean
+
+
+def test_a_page_that_fails_does_not_stop_the_grader(capsys):
+    class Broken:
+        def begin(self, of):
+            raise RuntimeError("no")
+    check = bench2.Check(Broken())
+    check.begin(2)
+    check.ran(1)
+    assert check.detail() == {"done": 1, "of": 2, "reason": None} and "the check is not shown" in capsys.readouterr().err
+
+
+HUMANEVAL = {"entry_point": "double", "prompt": "def double(x):\n", "test_code": "def check(f):\n    assert f(2) == 4\n"}
+
+
+@pytest.mark.mac
+@pytest.mark.parametrize("answer, reason", [
+    ("def double(x):\n    return 2 * x\n", None),
+    ("def double(x):\n    return x\n", {"kind": "error", "error": "AssertionError"}),
+    ("", {"kind": "missing", "what": "code"})])
+def test_the_reason_of_humaneval(answer, reason):
+    assert told("humaneval", HUMANEVAL, answer) == {"done": None, "of": None, "reason": reason}
+
+
+def test_a_humaneval_program_that_is_too_slow(monkeypatch):
+    def slow(path, stdin=None, timeout=None):
+        raise bench2.subprocess.TimeoutExpired("python", timeout)
+    monkeypatch.setattr(bench2, "run_isolated", slow)
+    check = bench2.Check()
+    assert bench2.grade("humaneval", HUMANEVAL, "x", "stop", check)[0] is False and check.detail()["reason"] == {"kind": "timeout"}
+
+
+@pytest.mark.mac
+def test_a_function_and_a_program_that_only_gives_a_number():
+    question = {"question_id": "q", "testtype": "functional", "fn_name": "f", "test_cases": [{"input": "[1, 2]", "output": "7"}]}
+    assert told("livecodebench", question, "```python\ndef f(x):\n    return sum(x)\n```")["reason"] == {
+        "kind": "output", "test": 1, "input": "[1, 2]", "expected": "7", "got": "3"}
+    assert told("livecodebench", question, "```python\nraise SystemExit(3)\n```")["reason"]["error"] == "exit code 3"
+
+
+@pytest.mark.parametrize("question, of", [({"question_id": "q", "test_cases": []}, None),
+                                          ({"question_id": "q", "testtype": "functional", "test_cases": [{}]}, 1)])
+def test_a_fault_of_the_test_has_no_reason(question, of):
+    assert told("livecodebench", question, ECHO) == {"done": None, "of": of, "reason": None}
+
+
+@pytest.mark.parametrize("benchmark, question, answer", [
+    ("gpqa", {"expected": "D"}, "no letter"), ("math", {"expected": "4"}, "\\boxed{ }"), ("drop", {"expected_answers": ["4"]}, " \n")])
+def test_an_answer_with_no_result(benchmark, question, answer):
+    assert told(benchmark, question, answer)["reason"] == {"kind": "missing", "what": "result"}
+
+
+def test_the_same_right_answer_is_told_once():
+    assert told("drop", {"expected_answers": ["4", "4", "four"]}, "five")["reason"]["expected"] == "4 or four"
+
+
+def test_clip():
+    assert bench2.clip("x" * 300) == "x" * 300 and bench2.clip("x" * 301) == "x" * 299 + "…" and bench2.clip(4) == "4"

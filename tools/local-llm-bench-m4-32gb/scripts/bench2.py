@@ -21,7 +21,7 @@ Usage:
 Benchmarks: mmlu, math, humaneval, gpqa, drop, livecodebench
 """
 import time, json, sys, os, subprocess, re, random, argparse, tempfile
-import io, math, pickle, shutil
+import io, math, pickle, shutil, threading
 from datetime import datetime
 from itertools import accumulate
 from urllib.request import urlopen, Request
@@ -537,6 +537,72 @@ LOADERS = {
     'livecodebench': load_livecodebench_questions,
 }
 
+# ---- The reason of a grade ----
+
+TEXT_MAX = 300  # letters of each text of a reason: a test input can have 16.8 MB
+
+
+def clip(value):
+    """The value as a text of at most TEXT_MAX letters."""
+    text = str(value)
+    return text if len(text) <= TEXT_MAX else text[:TEXT_MAX - 1] + '…'
+
+
+def no_paths(text):
+    """The text with the name of each file and not its folders."""
+    return re.sub(r"""(?<![\w./:])/(?:[^\s"':,/]+/)+([^\s"':,/]*)""", r'\1', text)
+
+
+class Check:
+    """What the grader did with one answer: the number of tests, the tests that ran and why the answer is wrong.
+    `live` is a live_text.Grading, which shows the tests while they run, or None."""
+
+    def __init__(self, live=None):
+        self.live, self.of, self.done, self.reason = live, None, None, None
+
+    def show(self, step, value):
+        if not self.live:
+            return
+        try:
+            getattr(self.live, step)(value)
+        except Exception as error:      # a test must not end because of the page
+            self.live = None
+            print(f"bench2: the check is not shown: {error!r}", file=sys.stderr)
+
+    def begin(self, of):
+        """The grader starts. `of` is the number of tests, or None when the grade does not come from tests with a number."""
+        self.of = of
+        self.show('begin', of)
+
+    def ran(self, done):
+        self.done = done
+        self.show('ran', done)
+
+    def failed(self, kind, **fields):
+        """Keep the reason. A field with None is not known, so it stays out."""
+        self.reason = {'kind': kind, **{name: clip(value) if isinstance(value, str) else value
+                                        for name, value in fields.items() if value is not None}}
+
+    def other(self, kind, expected, got):
+        """The result is not the expected one, or the answer has no result."""
+        if got.strip():
+            self.failed(kind, expected=expected, got=got)
+        else:
+            self.failed('missing', what='result')
+
+    def detail(self):
+        return {'done': self.done, 'of': self.of, 'reason': self.reason}
+
+
+def _error_text(proc, reason):
+    """Why a program stopped: its last line of stderr, the error of the grader or the exit code. None when nothing tells it."""
+    line = proc.stderr.rstrip().rpartition('\n')[2].strip() if proc else ''
+    if not line and reason.startswith('exec_error: '):
+        line = reason.removeprefix('exec_error: ')
+    if not line and proc:
+        line = f'exit code {proc.returncode}'
+    return no_paths(line) or None
+
 # ---- Code extraction & LiveCodeBench test runner ----
 
 def extract_python_code(text):
@@ -810,6 +876,9 @@ LCB_PRELUDE = (
     "import io\nimport sys\nimport json\nsys.setrecursionlimit(50000)\n"
 )
 
+_last_run = threading.local()  # .proc is the last program that ended in this thread, for the reason of a wrong answer
+
+
 def _run_lcb_program(program, stdin=None):
     """Run `program` with the LiveCodeBench prelude from a temporary file.
     A file avoids the OS argument limit that `python -c` hits on large inputs."""
@@ -817,7 +886,8 @@ def _run_lcb_program(program, stdin=None):
     try:
         with os.fdopen(fd, 'w') as fh:
             fh.write(f"{LCB_PRELUDE}\n{program}")
-        return run_isolated(path, stdin=stdin, timeout=LCB_TIMEOUT_S)
+        _last_run.proc = run_isolated(path, stdin=stdin, timeout=LCB_TIMEOUT_S)
+        return _last_run.proc
     finally:
         os.unlink(path)
 
@@ -883,14 +953,29 @@ def _run_lcb_stdin_test(code, test_case, rule=None):
     except Exception as e:
         return False, f'exec_error: {e}'
 
-def grade_livecodebench(question, response_text):
+def _lcb_reason(check, test_case, reason, many):
+    """Tell `check` why the last test failed. `reason` is the text of its runner."""
+    proc = _last_run.proc
+    fields = {'test': check.done, 'input': test_case.get('input', ''), 'expected': (test_case.get('output') or '').strip()}
+    if reason == 'timeout':
+        check.failed('timeout', **fields)
+    elif reason == 'mismatch':
+        check.failed('output', **fields, got=proc.stdout.strip() if proc else None, many=many or None)
+    else:
+        check.failed('error', **fields, error=_error_text(proc, reason))
+
+def grade_livecodebench(question, response_text, check=None):
     """Score a LiveCodeBench problem. Pass@1: all test cases must pass."""
+    check = check or Check()
     code = extract_python_code(response_text)
     if not code:
+        check.begin(None)
+        check.failed('missing', what='code')
         return False, None, 'no_code'
 
     tests = question.get('test_cases') or []
     if not tests:
+        check.begin(None)
         return False, question['question_id'], 'no_tests'
 
     testtype = question.get('testtype', 'stdin')
@@ -899,9 +984,12 @@ def grade_livecodebench(question, response_text):
 
     invalid = LCB_INVALID_TESTS.get(question['question_id'], ())
     rule = LCB_RULES.get(question['question_id'])
+    check.begin(sum(idx not in invalid for idx in range(len(tests))))
+    done = 0
     for idx, tc in enumerate(tests):
         if idx in invalid:
             continue
+        _last_run.proc = None
         tc_type = tc.get('testtype', testtype)
         if tc_type == 'functional':
             if not fn_name:
@@ -910,7 +998,10 @@ def grade_livecodebench(question, response_text):
         else:
             # Two closed campaigns replace this function with one that takes no rule.
             ok, reason = _run_lcb_stdin_test(code, tc, rule) if rule else _run_lcb_stdin_test(code, tc)
+        done += 1
+        check.ran(done)
         if not ok:
+            _lcb_reason(check, tc, reason, many=bool(rule))
             return False, question['question_id'], f'fail_test{idx}:{reason}'
     return True, question['question_id'], 'pass'
 
@@ -923,9 +1014,14 @@ def humaneval_program(question, code):
 
 # ---- Grading ----
 
-def grade(benchmark, question, response_text, finish_reason):
-    """Grade a single response. Returns (correct: bool, extracted: str, reason: str)."""
+def grade(benchmark, question, response_text, finish_reason, check=None):
+    """Grade a single response. Returns (correct: bool, extracted: str, reason: str).
+    `check` is a Check, which gets the number of tests and the details of a wrong answer."""
+    check = check or Check()
+    if benchmark != 'livecodebench' or finish_reason == 'length':
+        check.begin(None)       # grade_livecodebench tells the number of its tests
     if finish_reason == 'length':
+        check.failed('cut')
         return False, None, f'truncated'
 
     if benchmark == 'math':
@@ -934,20 +1030,27 @@ def grade(benchmark, question, response_text, finish_reason):
             m = re.search(r'\\boxed\{([^}]+)\}', response_text)
             got = m.group(1) if m else None
         if got is None:
+            check.failed('missing', what='result')
             return False, None, 'no_boxed'
         got_n = normalize_math(str(got))
         exp_n = normalize_math(str(question['expected']))
+        if got_n != exp_n:
+            check.other('value', str(question['expected']), str(got))
         return got_n == exp_n, got, 'correct' if got_n == exp_n else 'wrong'
 
     elif benchmark in ('mmlu', 'gpqa'):
         got = extract_answer_letter(response_text)
         exp = question['expected']
+        if got != exp:
+            check.other('choice', exp, '' if got == '?' else got)
         return got == exp, got, 'correct' if got == exp else f'wrong(exp={exp},got={got})'
 
     elif benchmark == 'drop':
         resp_lower = response_text.lower().strip()
         answers = question['expected_answers']
         correct = any(a.lower() in resp_lower for a in answers)
+        if not correct:
+            check.other('value', ' or '.join(dict.fromkeys(answers)), response_text.strip())
         return correct, response_text[:80], 'correct' if correct else 'wrong'
 
     elif benchmark == 'humaneval':
@@ -965,14 +1068,22 @@ def grade(benchmark, question, response_text, finish_reason):
                 result = run_isolated(f.name, timeout=10)
                 ok = result.returncode == 0
                 os.unlink(f.name)
+                if not ok and not code.strip():
+                    check.failed('missing', what='code')
+                elif not ok:
+                    check.failed('error', error=_error_text(result, ''))
                 return ok, question['entry_point'], 'pass' if ok else 'fail'
         except SandboxUnavailable:
             raise
+        except subprocess.TimeoutExpired as e:
+            check.failed('timeout')
+            return False, question['entry_point'], f'exec_error: {e}'
         except Exception as e:
+            check.failed('error', error=_error_text(None, f'exec_error: {e}'))
             return False, question['entry_point'], f'exec_error: {e}'
 
     elif benchmark == 'livecodebench':
-        return grade_livecodebench(question, response_text)
+        return grade_livecodebench(question, response_text, check)
 
     return None, None, 'ungraded'
 
