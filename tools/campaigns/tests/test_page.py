@@ -58,7 +58,7 @@ def test_the_template_writes_its_content_and_leaves_the_frame_to_page_py(page):
     out = build.page.render(page, "campaigns.html", data, False)
     assert out.count("<h1") == 1 and out.count('class="pg-theme"') == 1 and "themeBtn" not in out and "applyLabel" not in out
     assert '<a class="pg-all" href="index.html">All reports</a>' in out
-    assert '<div class="pg-toc"' not in out and '<p class="lead">Every benchmark campaign in this repository' in out
+    assert '<nav class="pg-toc"' not in out and '<p class="lead">Every benchmark campaign in this repository' in out
 
 
 def test_page_loads_only_allowed_hosts(page):
