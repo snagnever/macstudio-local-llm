@@ -1499,9 +1499,14 @@ function drawLanes(t, lanes) {
 
 /* The charts. A gap in a line is a time with nothing to measure. */
 const nice = v => { const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 5, 10].map(k => k * p).find(k => k >= v); };
+const readSpeed = r => (r.scenario ?? r.task) === 'cold' && r.prompt && r.ttft_ms ? r.prompt / (r.ttft_ms / 1000) : null;
+/* An engine with no live progress has no speeds. The records of the types of text have them, at the end of each answer. */
+const textsOf = s => s.speed.length ? [] : s.records.filter(r => r.kind === 'text' && !r.failed && r.t != null);
 const charts = [
-  {name: 'Reading speed', unit: 'tokens/s', color: '--read', rows: s => s.speed.map(p => [p[0], p[1]])},
-  {name: 'Writing speed', unit: 'tokens/s', color: '--write', rows: s => s.speed.map(p => [p[0], p[2]])},
+  {name: 'Reading speed', unit: 'tokens/s', color: '--read', rows: s => [...s.speed.map(p => [p[0], p[1]]),
+    ...textsOf(s).filter(r => readSpeed(r) != null).flatMap(r => [[r.t - r.ttft_ms / 1000, readSpeed(r)], [r.t, readSpeed(r)], [r.t, null]])]},
+  {name: 'Writing speed', unit: 'tokens/s', color: '--write', rows: s => [...s.speed.map(p => [p[0], p[2]]),
+    ...textsOf(s).map(r => [r.t, r.write_tps])]},  // a new prompt has no writing: a gap
   {name: 'Memory in use', unit: 'GB', color: '--ink-2', max: 128, rows: s => s.memory},
 ];
 const hideTip = () => { $('tip').hidden = true; };
@@ -1549,9 +1554,13 @@ function drawChart(c, t) {
 
 /* The table. */
 const NAMES = {cold: 'New prompt', identical: 'Same prompt again', append: 'Prompt plus a turn', middle_mutation: 'Change in the middle', tool_turn: 'Prompt plus a tool result'};
+const TEXTS = {'code-python': 'Python code', 'code-swift': 'Swift code', 'code-sql': 'SQL code', refactor: 'Steps of a refactor', 'prose-pt': 'Prose in Portuguese',
+  'prose-en': 'Prose in English', analysis: 'Technical comparison', 'log-summary': 'Description of a log'};  // the tasks of decode_probe.py
 const share = r => r.cached == null || !r.prompt ? '' : r.cached < 1024 ? 'none' : `${(100 * r.cached / r.prompt).toFixed(1)}%`;
 const TABLES = {
   probe: [['Test', r => NAMES[r.scenario] ?? r.scenario], ['Session', r => r.session], ['Prompt tokens', r => fmt(r.prompt)], ['From the cache', share],
+    ['First token', r => r.failed ? 'failed' : secs(r.ttft_ms)], ['Answer tokens', r => fmt(r.output)], ['Writing speed', r => r.write_tps == null ? '' : `${fmt(r.write_tps)} tokens/s`]],
+  text: [['Text', r => NAMES[r.task] ?? TEXTS[r.task] ?? upper(r.task ?? 'other')], ['Context', r => r.context == null ? '' : `${fmt(r.context / 1024)}K`], ['From the cache', share],
     ['First token', r => r.failed ? 'failed' : secs(r.ttft_ms)], ['Answer tokens', r => fmt(r.output)], ['Writing speed', r => r.write_tps == null ? '' : `${fmt(r.write_tps)} tokens/s`]],
   tool: [['Session', r => r.session], ['Tool', r => r.tool ?? 'none'], ['Turn', r => fmt(r.turn)], ['Prompt tokens', r => fmt(r.prompt)], ['From the cache', share],
     ['Result', r => r.failed ? 'failed' : r.correct == null ? '' : r.correct ? 'right' : 'wrong']],
@@ -1721,7 +1730,7 @@ const inOrder = () => contents.filter(c => !c.button.hidden);
 function layout() { document.body.classList.toggle('toc-side', wide.matches); document.body.classList.toggle('toc-button', !wide.matches); }
 function drawContents(t) {
   const {campaign, step} = store.data, test = testAt(t), phases = campaign ? phasesOf(campaign) : [], done = phases.filter(p => p.steps.every(s => s.ended != null)).length;
-  const speed = step?.speed.findLast(p => p[0] <= t && p[2] != null)?.[2], n = campaign ? recordingsOf(campaign, campaign.steps).length : 0;
+  const speed = step && charts[1].rows(step).findLast(p => p[0] <= t && p[1] != null)?.[1], n = campaign ? recordingsOf(campaign, campaign.steps).length : 0;
   const values = {engine: !test?.of ? '' : test.done >= test.of ? `${fmt(test.of)} ${test.unit}${test.of === 1 ? '' : 's'}` : `${upper(test.unit)} ${fmt(Math.min(test.done + 1, test.of))} of ${fmt(test.of)}`, charts: speed == null ? '' : `${fmt(speed)} tokens/s`, track: `${done} of ${phases.length} done`, result: campaign?.closed ? 'Final' : 'Partial',
     test: test ? `${fmt(test.right)} right, ${fmt(test.wrong)} wrong` : '', recordings: n ? `${fmt(n)} to watch` : ''};
   for (const c of contents) { c.button.hidden = $(c.id).hidden; text(c.value, values[c.id] ?? ''); }
@@ -1786,9 +1795,9 @@ function draw(force) {
     drawTech();
     drawOthers();
     if (test) {
-      const silent = !step.engine && (step.ended != null || data.situation?.key === 'no_engine'), mac = rest.hasMac();  // an engine with no live progress has no speeds, and #mac has the memory
-      $('charts').className = `charts${mac ? ' two-of' : silent ? ' one-of' : ''}`;
-      $('charts').hidden = mac && silent;
+      const silent = !step.engine && (step.ended != null || data.situation?.key === 'no_engine'), mac = rest.hasMac(), blank = silent && !textsOf(step).length;  // an engine with no live progress has only the speeds of its records, and #mac has the memory
+      $('charts').className = `charts${mac ? ' two-of' : blank ? ' one-of' : ''}`;
+      $('charts').hidden = mac && blank;
       for (const c of charts) if (c.svg.clientWidth) drawChart(c, t);
        drawTables(t); drawQuestions(t);
     } else $('test').hidden = true;

@@ -953,6 +953,33 @@ const SCENARIOS = {
     sources[0].send('snapshot', {...data, step: {...data.step, plan: null}}); await run(1);
     return shown({first, alone, none: box.hidden});
   },
+  async the_pause_after_the_types_of_text() {
+    const data = pausing(), since = data.situation.since, row = {kind: 'text', context: 32768, prompt: 30000, cached: 0, failed: false};
+    data.step.records = [{...row, t: since - 30, task: 'cold', ttft_ms: 30000, output: 1, write_tps: null}, ...[80, 85, 99].map((write_tps, i) =>
+      ({...row, t: since - 20 + i, task: 'code-sql', ttft_ms: 1500, output: 1024, write_tps}))];
+    sources[0].send('snapshot', data); await run(1);
+    return {result: $('pause').children[0].children[0].children.at(-1).textContent, errors};
+  },
+  async the_types_of_text() {  // decode_probe.py: on an engine with no live progress, the records are the only speeds
+    const data = queue(), from = data.now, row = {kind: 'text', context: 32768, prompt: 30000, failed: false};
+    const values = () => $('charts').children.map(c => c.children[0].children[1].textContent), lines = () => $('charts').children.map(c => (c.children[1].innerHTML.match(/<path d="([^"]*)"/)?.[1] ?? '').replace(/[\d.]+ ?/g, ''));
+    Object.assign(data.step, {engine: false, interval_s: null, started: from - 90, speed: [], requests: [], plan: null, other_records: 0, records: [
+      {...row, t: from - 60, task: 'cold', cached: 0, ttft_ms: 30000, output: 1, write_tps: null},
+      {...row, t: from - 50, task: 'code-python', cached: 28500, ttft_ms: 1620, output: 1024, write_tps: 82.67},
+      {...row, t: from - 45, task: 'code-sql', cached: 28500, ttft_ms: 1500, output: 1024, write_tps: 85},
+      {...row, t: from - 32, task: 'cold', context: 131072, prompt: 9000, cached: 0, ttft_ms: 10000, output: 1, write_tps: null},
+      {...row, t: from - 30, task: 'new-task', cached: 28500, ttft_ms: null, output: null, write_tps: null, failed: true},
+      {...row, t: from - 20, task: 'prose-pt', cached: 28500, ttft_ms: 1500, output: 900, write_tps: 91.2}]});
+    data.situation = {key: 'no_engine', title: 'Measuring', detail: 'This engine reports no live progress.', since: from - 80, until: null};
+    data.mac = null;
+    sources[0].send('snapshot', data); await run(1);
+    const [table] = $('tables').children, cells = table.children.flatMap(part => part.children.map(line => line.children.map(cell => cell.textContent)));
+    const alone = {values: values(), lines: lines(), charts: [$('charts').hidden, $('charts').className], cells, none: $('none').hidden};
+    sources[0].send('snapshot', {...data, mac: [[from, 70, 96, 7, 60]]}); await run(1);
+    const mac = [$('charts').hidden, $('charts').className];
+    sources[0].send('snapshot', {...data, step: {...data.step, engine: true, interval_s: 10, speed: [[from - 40, 500, 44]]}}); await run(1);
+    return shown({alone, mac, live: values()});
+  },
   async the_pulse() {  // live, then a replay, then live again, then a campaign that ended
     sources[0].send('snapshot', live); await run(1);
     const first = shown();
