@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const {Node, Text, html, pen} = require('./rig_live_dom.js');
 const [page, dataFile, scenario] = process.argv.slice(2);
-const code = ['format.js', 'motion.js', 'talk.js', 'pause.js', 'result.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = ['format.js', 'motion.js', 'talk.js', 'pause.js', 'check.js', 'result.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -121,6 +121,29 @@ function queue(from = live, fields = {}) {
   data.campaigns = [{...data.campaigns[0], live: data.campaign.live}];
   return data;
 }
+/* The check of an answer: a live test with a grader, and what its column shows. */
+function graded(check, fields = {}) {
+  const test = speaking(fields);
+  test.campaign.live = true;
+  test.step.check = check && {of: null, done: null, reason: null, code: null, question: 4, ...check};
+  return test;
+}
+function column() {
+  const body = $('verdict-body'), one = name => withClass(body, name)[0], say = withClass(body, 'why').map(p => p.textContent);
+  return {hidden: $('verdict').hidden, title: $('verdict-when').textContent, name: one('open-it')?.textContent ?? null, word: one('is')?.textContent ?? null, sentence: say[0] ?? null, note: say[1] ?? null,
+    facts: (one('reason')?.children ?? []).map(row => row.children.map(cell => cell.textContent)), bar: !!one('tests-run'), checked: $('engine').names.has('checked')};
+}
+const OUTPUT = {kind: 'output', test: 33, input: '<b>1 & 2', expected: '9', got: '10', many: false}, WRONG = {state: 'wrong', of: 44, done: 33, reason: OUTPUT};
+const CHECKS = [
+  {state: 'checking', of: 44, done: 12}, {state: 'checking'}, {state: 'right', of: 43, done: 43}, {state: 'right'}, WRONG,
+  {...WRONG, reason: {...OUTPUT, input: '1', got: '', many: true}},
+  {state: 'wrong', of: 24, done: 1, reason: {kind: 'error', test: 1, input: '1', expected: '9', error: 'TypeError: x'}},
+  {state: 'wrong', reason: {kind: 'error', error: 'AssertionError'}},
+  {state: 'wrong', of: 40, done: 7, reason: {kind: 'timeout', test: 7, input: '1', expected: '9'}},
+  {state: 'wrong', reason: {kind: 'choice', expected: 'D', got: 'B'}}, {state: 'wrong', reason: {kind: 'value', expected: '4', got: '5'}},
+  {state: 'wrong', reason: {kind: 'missing', what: 'code'}}, {state: 'wrong', reason: {kind: 'missing', what: 'result'}}, {state: 'wrong', reason: {kind: 'cut'}},
+  ...['fail_test32:mismatch', 'fail_test0:timeout', 'fail_test0:runtime_error: x', 'wrong(exp=D,got=B)'].map(code => ({state: 'wrong', code})), {state: 'wrong'},
+  {state: 'open'}, {state: 'none'}, {state: 'failed'}];
 const recorded = (...ids) => asked.filter(a => a.url === '/api/steps').at(-1).answer([{id: 'alpha', steps: ids.map(id => ({id}))}]);
 /* What the page shows of each phase with a name: its state, its link, the words of its score, the label of the live phase, its sign, its bar in percent. */
 /* A campaign that ended, with the numbers of two models in two tests. The answers of a question have the same place in the points of both. */
@@ -448,7 +471,7 @@ const SCENARIOS = {
   /* The engine told its first tokens a long time before the time of the drawing, and it has no newer sample. */
   async the_dots_go_with_the_text() {
     const test = speaking({read: [200, 200, 0]}), last = Math.max(...test.step.speed.map(p => p[0])), out = {};
-    const look = () => { const {open, full} = drawing(); return {open, full, stages: stages().slice(1).map(([kind, , count]) => [kind, count])}; };
+    const look = () => { const {open, full} = drawing(); return {open, full, stages: stages().slice(1, 3).map(([kind, , count]) => [kind, count])}; };
     test.step.requests = []; test.step.live.started = last - 3;
     for (const r of test.step.records) if (r.kind === 'question') r.output = 900;  // one dot is 2 tokens
     sources[0].send('snapshot', {...test, now: last + 1}); await run(.5); answerAsked(); await run(1); out.reads = look();
@@ -997,6 +1020,71 @@ const SCENARIOS = {
   async dead_queue() {
     sources[0].send('snapshot', {...live, situation: {key: 'dead', title: 'The queue ended without closing', detail: '', since: wall - 9000}});
     await run(1); return shown();
+  },
+  async the_words_of_a_check() {
+    const words = [];
+    for (const check of CHECKS) { sources[0].send('snapshot', graded(check)); await run(.5); const c = column(); words.push([c.word, c.sentence, c.note, c.facts]); }
+    return shown({words});
+  },
+  async a_check_with_few_facts() {  // one test, a reason with no number of its test or no number of tests, and a check that starts
+    const words = [];
+    for (const check of [{state: 'right', of: 1, done: 1}, {state: 'wrong', reason: {kind: 'timeout'}}, {state: 'wrong', reason: {kind: 'output', test: 2}}, {state: 'checking', of: 44, done: 0}]) {
+      sources[0].send('snapshot', graded(check)); await run(.5); words.push([column().sentence, column().facts]);
+    }
+    return shown({words});
+  },
+  async when_the_column_is_there() {
+    const see = async test => { sources.at(-1).send('snapshot', test); await run(.5); return column(); }, failed = {failed: true, correct: null};
+    const records = (test, fields) => { for (const r of test.step.records) Object.assign(r, fields); return test; };
+    const out = {}, first = graded(null, {question: 1}); first.step.records = [];
+    out.first = await see(first);
+    out.checking = await see(graded(CHECKS[0]));
+    out.wrong = await see(graded(WRONG)); out.said = $('verdict-said').textContent;
+    out.only_failed = await see(records(graded({state: 'failed'}), failed));
+    const paused = graded(WRONG); paused.situation = {key: 'paused', title: 'Paused: a person uses the rig', detail: '', since: wall - 9, until: null};
+    out.rig_pause = await see(paused);
+    out.ungraded = await see(records(graded({state: 'open'}), {correct: null}));
+    out.ungraded_checking = await see(records(graded({state: 'checking'}), {correct: null}));
+    const cases = graded(null); cases.step.questions = []; cases.step.records = [{kind: 'case', t: wall, test: 'tool-eval-bench', case: 'TC-01', prompt: 10, output: 5, time_s: 2, turns: 1, correct: true, partial: false, failed: false}];
+    out.case = await see(cases);
+    const probe = graded(null); probe.step.questions = []; probe.step.records = [{kind: 'probe', t: wall, scenario: 'cold', prompt: 100000, cached: 0, ttft_ms: 100000, output: 200, write_tps: 90, failed: false}];
+    out.probe = await see(probe);
+    out.pause = await see({...pausing(), step: graded(WRONG).step});
+    const off = graded(WRONG); off.campaign.live = false;
+    out.not_live = await see(off);
+    await see(graded(WRONG));
+    const tape = copy(replay); Object.assign(tape.step, {records: quality().step.records, questions: quality().step.questions, check: {...graded(WRONG).step.check}});
+    await visit('#replay=alpha/b1'); out.left = column(); asked.find(a => a.url.startsWith('/api/replay')).answer(tape); await run(1);
+    out.recording = column();
+    return shown(out);
+  },
+  async the_check_is_the_fourth_stage() {
+    const see = async (check, fields) => { sources[0].send('snapshot', graded(check, fields)); await run(.5); answerAsked(); await run(1); return stages(); };
+    const old = {...WRONG, question: 3}, done = {read: [20, 20, 0], thinking: 'one', answer: 'No', chars: [3, 2], answer_at: wall, ended: true}, out = {};
+    out.think = await see(old, {read: [20, 20, 0], thinking: 'one', chars: [3, 0]}); out.marks = marks();
+    out.checking = await see(CHECKS[0], done); out.over = await see(WRONG, done); out.plain = await see({state: 'right'}, done);
+    out.none = await see({state: 'none'}, done);
+    const test = graded({state: 'open'}, done); for (const r of test.step.records) r.correct = null;
+    sources[0].send('snapshot', test); await run(1); out.ungraded = stages();
+    return shown(out);
+  },
+  async the_check_of_an_engine_that_says_nothing() {  // the column is alone in the part of the engine
+    const test = graded(WRONG); Object.assign(test.step, {engine: false, requests: [], speed: [], live: null});
+    test.situation = {key: 'no_engine', title: 'Measuring', detail: '', since: wall - 9, until: null};
+    sources[0].send('snapshot', test); await run(1);
+    const there = [$('engine').hidden, $('work').hidden, column().word];
+    test.step.check = null; for (const r of test.step.records) r.correct = null;
+    sources[0].send('snapshot', test); await run(1);
+    return shown({there, none: $('engine').hidden});
+  },
+  async the_name_opens_the_question() {
+    sources[0].send('snapshot', graded({...WRONG, question: 2})); await run(1);
+    const button = withClass($('verdict-body'), 'open-it')[0], row = $('questions').children[3];
+    $('wrong').onclick(); button.onclick(); await run(1);
+    const same = async check => { sources[0].send('snapshot', graded(check)); await run(.5); return withClass($('verdict-body'), 'open-it')[0] === button; };
+    const first = [row.open, row.seen, $('all')['aria-pressed']];
+    const kept = [await same(CHECKS[0])], body = $('verdict-body').children; kept.push(await same({...CHECKS[0], done: 13}), body === $('verdict-body').children);
+    return shown({first, kept, sentence: column().sentence, width: withClass($('verdict-body'), 'tests-run')[0].children[0].style.width});
   },
   async slow_frames() {
     await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);

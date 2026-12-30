@@ -114,7 +114,7 @@ def test_the_headers_keep_the_page_closed(port):
 
 
 def test_the_scripts_of_the_page(port):
-    for name in ("format.js", "motion.js", "talk.js", "pause.js", "result.js", "temml.min.js"):
+    for name in ("format.js", "motion.js", "talk.js", "pause.js", "check.js", "result.js", "temml.min.js"):
         response, body = ask(port, f"/{name}")
         assert response.status == 200 and response.headers["Content-Type"] == "text/javascript; charset=utf-8"
         assert body == (LIVE / name).read_text(encoding="utf-8")

@@ -368,6 +368,7 @@ canvas{display:block; width:100%}
 .part.read{--part:var(--read); border-radius:2px} .part.think{--part:var(--think); background:none; box-shadow:inset 0 0 0 2.5px var(--part)}
 .part.cached,.later .part{opacity:.35}
 :is(.on,.lane) .part::after{content:""; position:absolute; inset:-4px; border:1.5px solid var(--part); border-radius:50%; opacity:.6; animation:beat 1.3s ease-in-out infinite} .part.read::after{border-radius:5px}
+.part.check{--part:var(--right); width:4px; height:13px; margin:0 3.5px; border-radius:1px} .part.check::after{border-radius:4px}
 @keyframes beat{0%,100%{opacity:.15} 50%{opacity:.75}} body.local .part::after{animation:none}
 .lane .sign .part{margin:0 2px}
 #scale{font-size:.8rem; line-height:1.4; color:var(--muted); max-width:none; margin:9px 0 0 24px; font-variant-numeric:tabular-nums}
@@ -418,6 +419,30 @@ canvas{display:block; width:100%}
 #talk.held #talk-reply{max-height:none}
 ::highlight(read){background-color:color-mix(in srgb,var(--read) 24%,transparent)}
 #talk-thinking{--new:var(--think); --cool:var(--ink-2)} #talk-answer{--new:var(--write); --cool:var(--ink)}  /* the colors of new text, and of the text when it is not new (talk.js) */
+
+/* The check of the answer (check.js): the last result, beside the live text on a wide screen and below it on a small one. Only here a right answer is green. */
+#verdict{display:flex; flex-direction:column; align-items:flex-start; min-height:404px; margin-top:14px; padding-top:8px; border-top:1px solid var(--line); font-size:.9rem}
+#verdict>header{display:flex; align-items:center; gap:10px; width:100%; min-height:34px; font-size:.88rem} #verdict-when{flex:none; font-weight:650} #verdict-body{width:100%}
+.open-it{display:block; max-width:100%; padding:0; border:0; background:none; font:inherit; color:var(--ink-2); text-align:left; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1.5} .open-it:hover{color:var(--ink); text-decoration:underline; text-underline-offset:3px}
+#verdict .is{display:flex; align-items:center; gap:9px; margin:5px 0 0; font-size:1.45rem; line-height:1.25; font-weight:650; letter-spacing:-.005em; text-wrap:balance}
+#verdict .is svg{flex:none; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round}
+#verdict .is.right{color:var(--ok)} #verdict :is(.is.wrong,.is:is(.none,.failed) svg){color:var(--fail)} #verdict .is.open svg{color:var(--muted)}
+#verdict .why{margin:5px 0 0; line-height:1.45; color:var(--ink-2); text-wrap:pretty}
+.tests-run{height:4px; margin:12px 0 0; border-radius:2px; background:var(--empty); overflow:hidden} .tests-run i{display:block; height:100%; border-radius:2px; background:var(--right)}
+.reason{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px 20px; margin:14px 0 0} .reason :is(.input,.wide){grid-column:1/-1}
+.reason dt{font-size:.8rem; color:var(--muted)} .reason .bad dd{color:var(--fail)}
+.reason dd{margin:0; font:.88rem/1.5 var(--model); font-feature-settings:"zero"; white-space:pre-wrap; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden}
+/* The words of the stages get longer during a question: their room is there from the start, so the charts do not move. */
+.checked .stages{gap:2px 14px} .checked #scale{min-height:2.8em}
+/* With no live text and no drawing, the column is alone. */
+#engine.checked:not(:has(>:is(#talk,#work):not([hidden])))>#when{display:none}
+@media (min-width:900px){
+  #engine.checked:has(>:is(#talk,#work):not([hidden])){display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,340px); grid-template-rows:auto auto 1fr; column-gap:34px}
+  #engine.checked>:is(#when,#talk,#work){grid-column:1} #engine.checked>#when{grid-row:1} #engine.checked>#talk{grid-row:2} #engine.checked>#work{grid-row:3}
+  #verdict{margin:0; padding-top:2px; border-top:0} #engine.checked>:is(#talk,#work):not([hidden])~#verdict{grid-column:2; grid-row:1/span 3; padding-left:24px; border-left:1px solid var(--line)}
+}
+@media (min-width:900px) and (max-width:1279px){.checked .stages{min-height:56px}}
+@media (max-width:760px){.checked .stages{min-height:84px; align-content:flex-start}}
 
 .charts{display:grid; grid-template-columns:repeat(3,1fr); gap:28px}
 .chart h2{display:flex; justify-content:space-between; gap:10px; align-items:baseline}
@@ -601,6 +626,11 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
           <li><i class="part write"></i><span id="dot"></span></li>
         </ul>
       <p class="sub" id="short"></p></div>
+      <aside id="verdict" aria-label="The check of the answer" hidden>
+        <header><span id="verdict-when"></span></header>
+        <div id="verdict-body"></div>
+        <span class="unseen" id="verdict-said" aria-live="polite"></span>
+      </aside>
     </section>
     <section class="charts" id="charts" aria-label="Speed and memory of this step" hidden></section>
     <section id="mac" hidden></section>
@@ -661,6 +691,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
     <dt><i class="part read"></i>Read</dt><dd>The model reads the question.</dd>
     <dt><i class="part think"></i>Thinking</dt><dd>It writes notes for itself. The test does not check them.</dd>
     <dt><i class="part write"></i>Answer</dt><dd>It writes the answer that the test checks.</dd>
+    <dt><i class="part check"></i>Check</dt><dd>A program runs the answer with the tests of the question. It is right only when it passes all of them.</dd>
   </dl>
   <h3>Words on this page</h3>
   <dl>
@@ -685,6 +716,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 <script src="/motion.js"></script>
 <script src="/talk.js"></script>
 <script src="/pause.js"></script>
+<script src="/check.js"></script>
 <script src="/result.js"></script>
 <script>
 'use strict';
@@ -1468,7 +1500,7 @@ function drawLane(L, r, t, most, last) {
 function drawLanes(t, lanes) {
   const {requests, engine, short_requests, more_requests, live} = store.data.step, talks = !$('talk').hidden;
   $('work').hidden = !engine && !requests.length;
-  $('engine').hidden = $('work').hidden && !talks;
+  $('engine').hidden = $('work').hidden && !talks && $('verdict').hidden;
   if ($('work').hidden || talk.held) return;  // the drawing stops with the text that a person reads
   if (talks && live) lanes = [requestOf(live)];  // the live text and the drawing are of one question
   const count = talks ? 1 : Math.max(0, ...requests.map(r => r.lane + 1)), all = [...requests, ...lanes.filter(Boolean)];
@@ -1818,7 +1850,7 @@ let before = performance.now();
 function frame(now) {
   const seconds = Math.min(1, (now - before) / 1000);
   before = now;
-  try { clock.tick(seconds); drawTalk(seconds); draw(); prepare(); } finally { schedule(); }  // an error in one picture does not end the drawing
+  try { clock.tick(seconds); drawTalk(seconds); verdict.draw(seconds); draw(); prepare(); } finally { schedule(); }  // an error in one picture does not end the drawing
 }
 function schedule() {  // without motion, one look in a second is enough
   if (still() && !(clock.replay && clock.playing)) setTimeout(() => requestAnimationFrame(frame), 1000);
@@ -1908,7 +1940,7 @@ async function startReplay(campaign, step, mine) {
   clock.end = Math.max(s.ended ?? -Infinity, ...(times.length ? [lastSample(s)] : []), clock.start + 1);
   clock.t = clock.start;
   $('seek').min = clock.start; $('seek').max = clock.end;
-  drawn = {}; thoughts.clear(); talk.reset();
+  drawn = {}; thoughts.clear(); talk.reset(); verdict.reset();
   found(); store.put(data); more();
   $('play').disabled = $('seek').disabled = false;
   setPlaying(true);
@@ -1923,7 +1955,7 @@ function go() {
   visit++;
   source?.close(); clearTimeout(retry); source = null;
   document.body.classList.remove('ended');
-  store.data = null; drawn = {}; thoughts.clear(); talk.reset();
+  store.data = null; drawn = {}; thoughts.clear(); talk.reset(); verdict.reset();
   const [, kind, rest] = location.hash.match(/^#(replay|campaign)=(.+)$/) ?? [], [campaign, step] = (rest ?? '').split('/').map(decodeURIComponent);
   clock.replay = kind === 'replay';
   index = location.hash === '#campaigns';
@@ -2004,7 +2036,7 @@ setInterval(listen, 5000);
 setInterval(look, LOOK_MS);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); draw(true); });
 $('talk-hold').onclick = talk.toggle; $('talk-open').onclick = talk.expand; $('talk-all').onclick = talk.whole;
-$('talk-open').prepend(icon('down'));
+$('talk-open').prepend(icon('down')); verdict.listen();
 for (const id of ['recordings-brief', 'tech-brief', 'others-brief']) $(id).after(icon('down'));
 setSpeed(30); colors(); layout(); go(); schedule();
 </script>
