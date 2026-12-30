@@ -45,11 +45,11 @@ const cost = (() => {
     }
     /* Before a new drawing moves the field. It gives the function that puts the focus and the selection back. */
     function hold() {
-      const input = parts?.input;
-      if (!input || document.activeElement !== input) return () => {};
+      const {input, reset} = parts ?? {}, active = document.activeElement;
+      if (!active || (active !== input && active !== reset)) return () => {};
       const from = [input.selectionStart, input.selectionEnd];
       moves = true;
-      return () => { input.focus({preventScroll: true}); input.setSelectionRange(...from); moves = false; };
+      return () => { active.focus({preventScroll: true}); if (active === input) input.setSelectionRange(...from); moves = false; };
     }
     return {value, field, hold};
   })();
@@ -81,6 +81,35 @@ const cost = (() => {
   /* The measure of the fourth tile of the summary. */
   const kindOf = t => [['energy', 'energy_right'], ['api', 'api_right']].find(([key]) => t.models.filter(m => each(m, t, key) != null).length > 1)?.[1] ?? null;
   const dot = m => el('i', {class: 'dot', style: m.color, 'aria-hidden': 'true'});
+
+  /* "This Mac or the API": the electricity of 100 right answers beside their price at a provider. The ratio is an account with two prices and
+     not a difference of two models, so it has no interval and no winner. */
+  const LIMIT = 'This Mac has only the cost of electricity here. The price of the computer is not included.';
+  function versus(tests, models, c) {
+    const groups = tests.map(t => ({t, sides: t.models.filter(m => m.right)})).filter(({t, sides}) => sides.length && t.models.some(m => m.energy != null || m.price));
+    return groups.length ? el('section', {class: 'versus'}, el('h3', {class: 'next-part'}, 'This Mac or the API'), el('p', {}, 'The cost of 100 right answers. The wrong answers count too.'),
+      ...groups.map(({t, sides}) => group(t, sides, models, c)), el('p', {class: 'limit'}, LIMIT)) : null;
+  }
+  function group(t, sides, models, c) {
+    const hundred = (m, key) => { const one = each(m, t, key); return one == null ? null : 100 * one; }, rated = tariff.value(c) != null;
+    const costs = sides.map(m => ({m, wh: hundred(m, 'energy'), mac: power(hundred(m, 'energy'), c), api: hundred(m, 'api')})), most = Math.max(...costs.flatMap(one => [one.mac ?? 0, one.api ?? 0]));
+    const rod = (usd, kind) => usd == null || !rated ? null : el('i', {class: `rod${kind}`, style: `width:${most ? 100 * usd / most : 0}%`, 'aria-hidden': 'true'});
+    const way = (name, value, small, bar) => el('div', {class: 'way'}, el('div', {}, el('span', {}, name), el('b', {}, value, small && el('small', {}, small))), bar);
+    return el('div', {class: 'one-test'}, el('h4', {}, ...titled(t.name)), el('div', {class: 'sides'}, ...costs.map(({m, wh, mac, api}) => {
+      const {name, quant, effort, color} = models.get(m.model);
+      return el('div', {class: 'against', style: color}, el('h5', {}, dot({color}), name, el('small', {}, [quant, `effort ${effort}`].filter(Boolean).join(', '))), times(mac, api, m.price),
+        way('This Mac, electricity', wh == null ? m.waits ? 'At the end of the test' : 'Not measured' : mac == null ? watts(wh) : dollars(mac), mac == null ? null : watts(wh), rod(mac, '')),
+        way(seller(m.price), api == null ? m.price ? 'Not measured' : 'No price' : marked(api, m.price), null, rod(api, ' api')));
+    })));
+  }
+  const seller = price => !price ? 'API' : price.mark === 'similar' ? 'API, price of a similar model' : price.mark ? 'API, price of the base model' : `API, ${/^median /.test(price.provider) ? '' : 'at '}${price.provider}`;
+  function times(mac, api, price) {
+    const no = mac == null || api == null ? 'No comparison yet' : !mac ? 'The electricity has no price' : !api ? 'The API is free' : null;
+    if (no) return el('p', {class: 'times no'}, no);
+    const more = api >= mac, n = more ? api / mac : mac / api, bound = price.at_most ? more ? 'At most' : 'At least' : '';
+    const words = [bound, price.mark ? bound ? 'about' : 'About' : ''].filter(Boolean).join(' ');  // a price "at most" makes the ratio a bound
+    return el('p', {class: 'times'}, `${words}${words ? ' ' : ''}${n < 9.95 ? n.toFixed(1) : fmt(n)}×`, el('small', {}, more ? 'API price ÷ electricity of this Mac' : 'electricity of this Mac ÷ API price'));
+  }
 
   /* Where the money goes: a bar for each model, with the part of the right answers and the part of the wrong ones. */
   function split(t, names, pen, c) {
@@ -148,5 +177,5 @@ const cost = (() => {
     return [el('div', {class: 'budget'},
       el('div', {class: 'reads-at'}, el('div', {}, el('small', {}, 'With a budget of'), sum), ...sides.map(({name}, i) => el('div', {}, el('small', {}, dot(name), `right with ${name.short}`), got[i]))), chart, slide)];
   }
-  return {dollars, watts, tariff, power, marked, source, reference, REFERENCE, each, kindOf, split, budget};
+  return {dollars, watts, tariff, power, marked, source, reference, REFERENCE, each, kindOf, versus, split, budget};
 })();

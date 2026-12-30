@@ -317,6 +317,7 @@ def test_new_data_while_a_person_types_the_energy_price(page):
     found = page("the_energy_price")
     assert found["while_typing"] == {"text": "0.2", "focus": True, "selected": [1, 2], "cost": "523 Wh$0.068", "same": True}
     assert found["not_typing"] == [None, None]  # the page takes the focus of nothing
+    assert found["after_reset"]  # a person with a keyboard stays at the button
 
 
 def test_the_energy_that_is_missing(page):
@@ -332,6 +333,35 @@ def test_the_energy_that_is_missing(page):
     assert method in found["all"]["method"] and "Energy for 100 right answers" in found["all"]["intervals"]
     assert "Electricity, kWh" in found["all"]["totals"] and "0.936" in found["all"]["totals"] and "0.515" in found["all"]["totals"] and "Not measured" in found["one"]["totals"]
     assert not any(word in one["text"] for one in found.values() if isinstance(one, dict) for word in ("NaN", "Infinity", "undefined"))
+
+
+def test_this_mac_or_the_api(page):
+    found = page("this_mac_or_the_api")
+    way, back = "API price ÷ electricity of this Mac", "electricity of this Mac ÷ API price"
+    mac, near = "This Mac, electricity$0.068523 Wh", "API, price of a similar model≈ $1.46"
+    assert not found["errors"] and found["similar"] == [f"About 22×{way}", mac, near, 2]
+    assert found["exact"] == [f"22×{way}", mac, "API, at Alibaba$1.46", 2]
+    assert found["base"] == [f"About 22×{way}", mac, "API, price of the base model≈ $1.46", 2]
+    assert found["at_most"] == [f"At most 22×{way}", mac, "API, at Alibabaat most $1.46", 2]
+    assert found["at_most_similar"] == [f"At most about 22×{way}", mac, "API, price of a similar modelat most ≈ $1.46", 2]
+    assert found["median"][2] == "API, median of 5 providers$1.46" and found["near_ten"][0] == f"10×{way}"  # 9.95 is not "9.9" and not "10.0"
+    assert found["cheap_api"] == [f"5.0×{back}", "This Mac, electricity$7.32523 Wh", "API, at Alibaba$1.46", 2]
+    assert found["cheap_at_most"][0] == f"At least 5.0×{back}"
+    assert found["old"] == ["No comparison yet", "This Mac, electricityNot measured", near, 1]
+    assert found["runs"][1] == "This Mac, electricityAt the end of the test"
+    assert found["no_api"] == ["No comparison yet", mac, "APINo price", 1]
+    assert found["no_price"] == ["No comparison yet", "This Mac, electricity523 Wh", near, 0]
+    assert found["zero"] == ["The electricity has no price", "This Mac, electricity$0523 Wh", near, 2]
+    assert found["free_api"] == ["The API is free", mac, "API, at Alibaba$0", 2]
+    assert found["failed"] == ["No comparison yet", "This Mac, electricityNot measured", "API, price of a similar modelNot measured", 0]
+    assert found["neither"] is None
+    assert found["limit"] == "This Mac has only the cost of electricity here. The price of the computer is not included."
+    assert found["widths"] == [3.0, 65.0, 4.5, 100.0]  # one scale for all the bars of a test
+    assert found["order"] == ["duel", "versus", "rate"]
+    # A test with no energy and no price has no group, and a model with no right answer has no cost of a right answer.
+    assert found["groups"] == [["LiveCodeBench hard", ["Flash-Next Swift 1.5effort high", "Qwen4-35B baseeffort high"]]]
+    assert found["no_right"] == ["Qwen4-35B baseeffort high"] and found["nobody_right"] == 0
+    assert not any(word in text for text in found["all"] for word in ("NaN", "Infinity", "undefined", "null"))
 
 
 def test_the_fourth_tile(page):

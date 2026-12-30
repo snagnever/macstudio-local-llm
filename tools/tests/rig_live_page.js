@@ -928,6 +928,8 @@ const SCENARIOS = {
     const while_typing = {text: node.value, focus: document.activeElement === node, selected: node.selected, cost: row()[1], same: part('input') === node};
     document.activeElement = null; node.selected = null; await send();
     const not_typing = [document.activeElement, node.selected];
+    const reset = part('button'); reset.focus = () => { document.activeElement = reset; };
+    enter('0.26'); reset.focus(); reset.onclick(); const after_reset = document.activeElement === reset; document.activeElement = null;
     box.replaceChildren = put;
     enter('0.26'); startAgain(); sources.at(-1).send('snapshot', live); await run(1); await send(); const opened_again = row()[1];
     part('button').onclick(); localStorage.setItem = localStorage.removeItem = () => { throw new Error('denied'); };
@@ -935,7 +937,7 @@ const SCENARIOS = {
     part('button').onclick(); const no_storage_default = row()[1];
     await send(c => { delete c.technical.energy; }); const no_price = row()[1], empty = words();
     enter('0.26'); const own = row()[1];
-    return shown({steps, warnings, other_value, kept_value, kept_after_default, invalid, while_typing, not_typing, opened_again, no_storage, no_storage_default, no_price, empty, own, asked: asked.slice(before).map(a => a.url).filter(url => !url.startsWith('/api/steps'))});
+    return shown({steps, warnings, other_value, kept_value, kept_after_default, invalid, while_typing, not_typing, after_reset, opened_again, no_storage, no_storage_default, no_price, empty, own, asked: asked.slice(before).map(a => a.url).filter(url => !url.startsWith('/api/steps'))});
   },
   async the_energy_that_is_missing() {
     const box = $('result'), look = async change => {
@@ -949,6 +951,24 @@ const SCENARIOS = {
       runs: await look((models, c) => { Object.assign(c, {live: true, running: true, closed: false}); models.forEach(m => Object.assign(m, none, {waits: true})); }),
       one: await look(([, b]) => { Object.assign(b, none, {ratios: {...b.ratios, energy_right: null}}); }), no_right: await look(([, b]) => { Object.assign(b, {right: 0, ratios: {...b.ratios, energy_right: null}}); }),
       small: await look(([a]) => { a.energy = .0716; }), before: await look((models, c) => { for (const m of c.usage.flatMap(u => u.models)) for (const key of ['energy', 'total_energy', 'waits']) delete m[key]; })});
+  },
+  async this_mac_or_the_api() {
+    const box = $('result'), board = () => withClass(box, 'versus')[0], sides = () => withClass(board(), 'against'), none = {energy: null, total_energy: null}, unpriced = {api: null, price: null, total_api: null};
+    const send = async change => { const campaign = measuredCampaign(); change?.(campaign.usage[0].models, campaign); sources[0].send('update', {campaign}); await run(1); };
+    const texts = node => [withClass(node, 'times')[0].textContent, ...withClass(node, 'way').map(way => way.children[0].textContent), withClass(node, 'rod').length], all = [];
+    const look = async change => { await send(change); all.push(box.textContent); return board() ? texts(sides()[0]) : null; }, price = more => ([a]) => { a.price = {...ALIBABA, ...more}; };
+    const rate = (usd, then) => (models, campaign) => { campaign.technical.energy.usd_per_kwh = usd; then?.(models); };
+    sources[0].send('snapshot', live); await run(1);
+    const found = {similar: await look(), limit: withClass(board(), 'limit')[0].textContent, widths: withClass(board(), 'rod').map(rod => Math.round(10 * parseFloat(rod.style.slice(6))) / 10),
+      groups: withClass(board(), 'one-test').map(g => [g.children[0].textContent, withClass(g, 'against').map(one => one.children[0].textContent)]), order: box.children.map(one => one.class).filter(name => ['duel', 'versus', 'rate'].includes(name))};
+    Object.assign(found, {exact: await look(price()), base: await look(price({mark: 'base'})), at_most: await look(price({at_most: true})), at_most_similar: await look(price({...SIMILAR, at_most: true})), median: await look(price({provider: 'median of 5 providers'})),
+      cheap_api: await look(rate(14, price())), cheap_at_most: await look(rate(14, price({at_most: true}))), near_ten: await look(rate(.2808, price())),
+      old: await look(models => models.forEach(m => Object.assign(m, none))), runs: await look((models, c) => { Object.assign(c, {live: true, running: true, closed: false}); models.forEach(m => Object.assign(m, none, {waits: true})); }),
+      no_api: await look(([a]) => { Object.assign(a, unpriced); }), no_price: await look((models, c) => { delete c.technical.energy; }), zero: await look(rate(0)), free_api: await look(([a]) => { Object.assign(a, {api: 0, price: ALIBABA}); }),
+      failed: await look(([a]) => { a.of += 1; }), neither: await look(models => models.forEach(m => Object.assign(m, none, unpriced)))});
+    await send(([a]) => { Object.assign(a, {right: 0}); }); found.no_right = sides().map(one => one.children[0].textContent);
+    await send(models => models.forEach(m => { m.right = 0; })); found.nobody_right = withClass(box, 'versus').length;
+    return shown({...found, all});
   },
   async the_cost_in_the_final_result() {
     const box = $('result'), send = async change => { const campaign = measuredCampaign(); change?.(campaign.usage[0].models, campaign); sources[0].send('update', {campaign}); await run(1); };

@@ -388,7 +388,7 @@ const outcome = (() => {
       el('h2', {}, ...(closed ? [icon('right'), 'Final Result'] : result ? ['Result'] : ['Result so far', el('span', {}, done < phases.length ? `Partial: ${done} of ${phases.length} phases done` : 'Partial: more tests can come')])),
       result ? conclusion(result) : null,
       ...(result?.tests?.length ? [inWords(c, result), result.conditions && el('p', {class: 'foot'}, result.conditions)] : closed && pairs ? glance(tests, models) : []),
-      numbers.length && (closed || result) ? head('All the numbers') : null, ...numbers, price,
+      numbers.length && (closed || result) ? head('All the numbers') : null, ...numbers, cost.versus(tests, models, c), price,
       ...(closed ? [...look.nodes, tests.length ? deep(tests, models, look.points) : null] : result ? [] : waiting(c, tests, phases)),
       tests.length ? foot(c, tests, models) : null].filter(Boolean));
     back();
