@@ -109,11 +109,40 @@ def is_success(code: int, output: str) -> bool:
     return code == 0 or (code == NO_TESTS_RAN and " deselected" in output)
 
 
-def _kill(process: subprocess.Popen) -> None:
+def _send(kill, pid: int, number: int) -> None:
     try:
-        os.killpg(process.pid, signal.SIGKILL)
-    except ProcessLookupError:
+        kill(pid, number)
+    except (ProcessLookupError, PermissionError):  # macOS: no permission for a group of ended processes
         pass
+
+
+def _descendants(root: int) -> set[int]:
+    children: dict[int, list[int]] = {}
+    for line in subprocess.run(["ps", "-axo", "pid=,ppid="], capture_output=True, text=True).stdout.splitlines():
+        pid, parent = map(int, line.split())
+        children.setdefault(parent, []).append(pid)
+    found = [root]
+    for pid in found:  # it grows
+        found += children.get(pid, [])
+    return set(found[1:])
+
+
+def _kill(process: subprocess.Popen) -> None:
+    """Stop a suite with every process that it started.
+
+    A test can start a process in a session of its own, as with_server.py does with a model server. The signal to the group
+    of the suite does not reach that process. The processes pause first, so that none starts another one or loses its parent
+    before the list is complete.
+    """
+    _send(os.killpg, process.pid, signal.SIGSTOP)
+    found: set[int] = set()
+    while new := _descendants(process.pid) - found:
+        for pid in new:
+            _send(os.kill, pid, signal.SIGSTOP)
+        found |= new
+    _send(os.killpg, process.pid, signal.SIGKILL)
+    for pid in found:
+        _send(os.kill, pid, signal.SIGKILL)
 
 
 def stop_all() -> None:
