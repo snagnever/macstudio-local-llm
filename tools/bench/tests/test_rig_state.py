@@ -60,12 +60,32 @@ def test_memory_reads_the_real_commands():
 
 def test_idle(rig):
     ready = rig.run("rig_state.py", "idle", "--minutes", 0)
-    assert ready.returncode == 0 and "gpu=40.0C free=123.4GB" in ready.stdout, ready.stderr
+    assert ready.returncode == 0 and "chip=40.0C free=123.4GB" in ready.stdout, ready.stderr
     for state in ({"gpu": 60.0}, {"anonymous_gb": 90.0}):
         rig.set(**state)
         assert rig.run("rig_state.py", "idle", "--minutes", 0, "--timeout-min", 0).returncode == 75
     rig.set(ports=[8586])
     assert rig.run("rig_state.py", "idle", "--minutes", 0).returncode == 69
+
+
+@pytest.mark.parametrize("temp, chip", [
+    ({"gpu_temp_avg": 48.0, "cpu_temp_avg": 41.0}, 48.0),
+    ({"gpu_temp_avg": 3.9, "cpu_temp_avg": 40.8}, 40.8),  # macmon on a GPU that sleeps: some of its sensors read zero
+    ({"gpu_temp_avg": 3.9, "cpu_temp_avg": 62.0}, 62.0),
+    ({"gpu_temp_avg": 3.9}, None), ({"gpu_temp_avg": None, "cpu_temp_avg": "hot"}, None), ({}, None)])
+def test_the_temperature_of_the_chip(temp, chip):
+    assert rig_state.chip_temperature(temp) == chip
+
+
+def test_idle_does_not_accept_a_temperature_that_cannot_be(rig):
+    """On 2026-12-29 macmon said 3.9 C for an idle GPU, so the limit of 50 C let every phase start."""
+    rig.set(gpu=3.9)
+    r = rig.run("rig_state.py", "idle", "--minutes", 0, "--timeout-min", 0)
+    assert r.returncode == 75 and "chip=unknown" in r.stderr
+    rig.set(gpu=3.9, cpu=62.0)
+    assert rig.run("rig_state.py", "idle", "--minutes", 0, "--timeout-min", 0).returncode == 75
+    rig.set(gpu=3.9, cpu=40.8)
+    assert rig.run("rig_state.py", "idle", "--minutes", 0, "--timeout-min", 0).returncode == 0
 
 
 def test_guard_stops_on_each_limit(rig, tmp_path):

@@ -38,7 +38,10 @@ from stats import mcnemar, ratios_paired, word  # noqa: E402
 LANES = 4
 LANE_MIN, LANE_ANSWER = 2000, 200  # tokens of the prompt, or of the answer. A smaller request is only counted
 NO_DATA_S = 15
+JUST_S = 180  # a step that ended this long before a pause is the one before it. The cooldown of older tools starts after the gap
 TEXT_KEEP = 20000  # characters of the live text that a browser gets when it comes late
+MAC_KEEP_S, MAC_READ = 610, 64_000  # the page draws ten minutes of the sensors. The first look reads this many bytes, not a file of days
+PLAN_MAX = 6  # the page draws each part of a step, so a longer plan is only counted
 MIN_TOKENS = 32  # fewer tokens in an interval give no speed
 PHASES = {"queued": "wait", "prefill": "read", "decode": "write"}
 
@@ -127,6 +130,40 @@ def sample_of(row: dict) -> dict:
             "write_ms": number(field(page, "metrics", "decode_wall_ms")),
             "reused": number(field(page, "cache", "reused_tokens")), "completed": number(field(page, "requests", "completed")),
             "bytes": number(field(page, "memory_actual", "current_bytes"))}
+
+
+def sensors_of(row: dict) -> Optional[list]:
+    """[t, chip in C, GPU use in %, CPU use in %, wired GB] of a row of the queue (Sensors in bench/with_server.py)."""
+    def at(key: str, factor: float = 1, digits: Optional[int] = None) -> Optional[float]:
+        value = number(row.get(key))
+        return None if value is None else round(value * factor, digits)
+
+    t = number(row.get("t"))
+    return None if t is None else [t, at("chip_temp_c", 1, 1), at("gpu_use", 100), at("cpu_use", 100), at("wired_gb", 1, 1)]
+
+
+class Mac:
+    """The last minutes of the sensors that the queue writes, also between two steps."""
+
+    def __init__(self, path: Path):
+        self.rows: list[list] = []
+        self.tail = Tail(path, sensors_of)
+        try:
+            self.tail.offset = max(0, path.stat().st_size - MAC_READ)  # the first line can be a part of one: Tail leaves it out
+        except OSError:
+            pass
+        self.read()
+
+    def read(self) -> tuple[bool, list]:
+        """(the file started again, the new rows)"""
+        again, rows = self.tail.read()
+        first = time.time() - MAC_KEEP_S
+        rows = [row for row in rows if row and row[0] > first]
+        self.rows = [row for row in ([] if again else self.rows) if row[0] > first] + rows
+        return again, rows
+
+    def chip(self) -> Optional[float]:
+        return self.rows[-1][1] if self.rows and time.time() - self.rows[-1][0] < NO_DATA_S else None
 
 
 def name_of(value: object, pattern: str = r"[\w .:/+-]{1,80}") -> Optional[str]:
@@ -472,9 +509,10 @@ STAGES = {"wait_memory": ("wait_memory", "Waiting for free memory", "The step st
 
 
 def situation(document: dict, live: bool, now: float, last_sample: Optional[float], engine: bool = True,
-              last_answer: Optional[float] = None) -> dict:
+              last_answer: Optional[float] = None, chip: Optional[float] = None) -> dict:
     """What happens now, in words. The page itself says what the requests do, because it draws them some seconds later.
-    `last_answer` is the last time that the engine told its requests: the memory samples go on without the engine."""
+    `last_answer` is the last time that the engine told its requests: the memory samples go on without the engine.
+    `chip` is the temperature of now."""
     activity = document.get("activity") or {}
     kind, since, until = activity.get("kind"), activity.get("since"), activity.get("until")
     runner = "queue" if field(document, "runner", "kind") != "server" else "run"
@@ -494,10 +532,14 @@ def situation(document: dict, live: bool, now: float, last_sample: Optional[floa
     if kind == "paused":
         return answer("paused", "Paused: a person uses the rig", "The queue goes on after the command rig resume.")
     if kind in ("cooldown", "gap"):
-        waits = until is None or until <= now
-        return answer(kind, "Cooling down before the next step",
-                      "The time is over: waiting for the GPU to be cool and idle." if waits and kind == "cooldown" else "",
-                      until=None if waits else until)
+        late, limit = until is None or until <= now, activity.get("limit_c")
+        title, detail = "Planned pause: the Mac is cooling down", "Nothing is stuck. A warm chip can make a test slower, so each test starts after a pause."
+        if late and kind == "cooldown":
+            title, waits = (("The next test waits for a cool and free Mac", "the chip is cool and the memory is free") if chip is None or limit is None else
+                            ("The Mac is still too warm for the next test", "the chip is cool") if chip >= limit else
+                            ("The next test waits for free memory", "the memory is free"))
+            detail = f"Nothing is stuck. The planned pause is over, and the test starts by itself when {waits}."
+        return {**answer(kind, title, detail, until=None if late else until), "pause": pause_of(document, activity, late)}
     if kind != "step":
         return answer("checking", "Checking the rig before the next step")
     step = next((s for s in document["steps"] if s["id"] == document.get("current")), {})
@@ -512,6 +554,25 @@ def situation(document: dict, live: bool, now: float, last_sample: Optional[floa
     if key == "measure" and not engine and now - (step.get("stage_since") or 0) > NO_DATA_S:  # the first sample can be late
         key, detail = "no_engine", "This engine reports no live progress."
     return answer(key, title, detail, step.get("stage_since") or since)
+
+
+def pause_of(document: dict, activity: dict, late: bool) -> dict:
+    """The wait between two steps. An index of older tools does not name the next step: then it is the first one that did not run."""
+    since, steps = number(activity.get("since")) or 0, document["steps"]
+    coming = next((s for s in steps if s["id"] == activity.get("next")), None) or next((s for s in steps if s.get("status") == "pending"), None)
+    last = max((s for s in steps if number(s.get("ended"))), key=lambda s: s["ended"], default=None)
+    return {"since": activity.get("since"), "until": activity.get("until"), "late": late, "limit_c": activity.get("limit_c"),
+            "before": last["id"] if last and since - last["ended"] < JUST_S else None,
+            "next": coming and coming["id"], "next_s": estimate(document, coming) if coming else None}
+
+
+def plan_of(step: dict) -> Optional[dict]:
+    """The parts of a step in their order, and how many ended. None for a long plan, or for more than one session."""
+    parts = list((step.get("parts") or {}).values())
+    names = field(parts[0], "plan") if len(parts) == 1 else None
+    if not isinstance(names, list) or not 0 < len(names) <= PLAN_MAX:
+        return None
+    return {"names": [name_of(name) for name in names], "done": number(field(parts[0], "done")) or 0}
 
 
 def estimate(document: dict, step: dict) -> Optional[float]:
@@ -1028,7 +1089,8 @@ class Step:
 def named(document: dict, step: dict) -> dict:
     """What the index says about a step."""
     return {"id": step["id"], "title": step.get("title") or step["id"], "model_id": model_of(step.get("model_id")),
-            "started": step.get("started"), "ended": step.get("ended"), "estimate_s": estimate(document, step)}
+            "started": step.get("started"), "ended": step.get("ended"), "estimate_s": estimate(document, step),
+            "plan": plan_of(step)}
 
 
 def opened(folder: Path, step: dict, look: Callable[[], object] = lambda: None) -> Step:
@@ -1047,6 +1109,7 @@ class View:
         self.wanted, self.shown = campaign, campaign
         self.registry = Registry()
         self.step: Optional[Step] = None
+        self.mac: Optional[Mac] = None
         self.simple: dict = {}  # the parts that go as a whole when they change
         self.fields: Optional[dict] = None
         self.sent: dict = {}
@@ -1072,17 +1135,27 @@ class View:
         elif before != self.shown or not self.step or self.step.key != Step.key_of(folder, step) or not self.step.read(step):
             self.step = opened(folder, step)
         now = time.time()
+        path = inside(folder, field(document, "runner", "sensors")) if document and live[self.shown] else None
+        other, old_mac = path != (self.mac and self.mac.tail.path), self.mac
+        if other:
+            self.mac = Mac(path) if path else None
+        again, new_rows = self.mac.read() if self.mac and not other else (False, [])
         simple = {"campaigns": [entry(d, live[d.get("campaign")], f) for f, d in found], "next": following(found, live),
                   "finished": catalog.finished(),
                   "campaign": campaign_of(document, live[self.shown], folder) if document else None}
         running = self.step and document.get("current") == step["id"]
         simple["situation"] = (
             situation(document, live[self.shown], now, self.step.last_sample if running else None,
-                      not running or self.step.engine.live, self.step.last_answer if running else None) if document else
+                      not running or self.step.engine.live, self.step.last_answer if running else None,
+                      self.mac.chip() if self.mac else None) if document else
             {"key": "none", "title": "No campaign to show", "detail": "A campaign that uses tools/bench shows here when it starts.",
              "since": None, "until": None})
         fields = self.step.fields(document, step) if self.step else None
         change: dict = {k: v for k, v in simple.items() if v != self.simple.get(k)}
+        if again or self.mac is not old_mac:
+            change["mac"] = self.mac and self.mac.rows
+        elif new_rows:
+            change["mac_add"] = new_rows
         whole = self.step is not was or before != self.shown or not self.simple
         if self.step and not whole:
             talk = self.step.talk
@@ -1114,7 +1187,7 @@ class View:
     def snapshot(self) -> dict:
         """The data of the last poll. It reads no file."""
         step = {**self.fields, **self.step.lists(), "requests": self.step.engine.requests} if self.step else None
-        return {"now": time.time(), **self.simple, "step": step}
+        return {"now": time.time(), **self.simple, "mac": self.mac and list(self.mac.rows), "step": step}
 
 
 # Replay
@@ -1237,6 +1310,6 @@ def replay(campaign: Optional[str], step_id: Optional[str],
         data = recording(document, folder, step, reading)
         return {"now": time.time(), "campaigns": [entry(d, registry.live(d), f) for f, d in found],
                 "finished": catalog.finished(),
-                "campaign": campaign_of(document, registry.live(document), folder), "situation": None,
+                "campaign": campaign_of(document, registry.live(document), folder), "situation": None, "mac": None,
                 "step": {**named(document, step), **data}}
     return None

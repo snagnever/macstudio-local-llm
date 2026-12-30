@@ -49,7 +49,7 @@ import time
 import urllib.request
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
+from typing import Callable, Iterator
 
 import recordings
 import rig_state
@@ -208,11 +208,11 @@ class Sampler(threading.Thread):
 
 
 class Sensors(threading.Thread):
-    """The GPU sensors of macmon until stop(). Without macmon there is no file, and the run goes on."""
+    """The sensors of macmon until stop(). Without macmon the file stays empty, and the run goes on. `more` gives other fields for each row."""
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, more: Callable[[], dict] = dict):
         super().__init__(daemon=True)
-        self.path, self.process, self.stopping = path, None, False
+        self.path, self.more, self.process, self.stopping = path, more, None, False
 
     def run(self) -> None:
         try:
@@ -226,8 +226,9 @@ class Sensors(threading.Thread):
                 try:
                     now = json.loads(line)
                     row = {"t": round(time.time(), 1), "gpu_temp_c": now["temp"]["gpu_temp_avg"],
-                           "gpu_power_w": now["gpu_power"], "gpu_use": now["gpu_usage"][1]}
-                except (ValueError, KeyError, TypeError, IndexError):
+                           "gpu_power_w": now["gpu_power"], "gpu_use": now["gpu_usage"][1],
+                           "chip_temp_c": rig_state.chip_temperature(now["temp"]), "cpu_use": now.get("cpu_usage_pct"), **self.more()}
+                except Exception:  # a row that cannot be read is left out
                     continue
                 with self.path.open("a") as f:
                     f.write(json.dumps(row) + "\n")

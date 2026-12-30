@@ -284,9 +284,58 @@ def test_the_page_starts_with_the_scroll_and_keeps_the_choice(page, kept, after)
     assert not found["errors"] and (found["first"], found["then"], found["kept"]) == ("scroll", "list", after)
 
 
+def test_the_pause(page):
+    """On 2026-12-29 the page showed the charts of the test before the pause, and it looked as if the rig was stuck."""
+    found = page("the_pause")
+    first, late = found["first"], found["late"]
+    assert not found["errors"] and found["test"][:3] == ["pause", "mac", "plan"] == found["after"][:3]
+    assert first["hidden"] == ["mac", "plan", "engine", "charts", "measured", "test"]
+    assert first["head"] == ["Just finished", "Pause", "Next"] and first["names"] == ["LiveCodeBench", None, "MMLU"]
+    assert "In 3 min 17 s." in first["words"] and "Read a new prompt at 1,000 tokens/s and wrote at 92 tokens/s." in first["words"]
+    assert "left of 12 min" in first["words"] and "First test of phase 5" in first["words"] and "Takes about 2 min." in first["words"]
+    assert first["full"].startswith("8.") and first["signs"] == ["Pause"] and first["where"] == 1
+    left = [60 * int(text[:-3]) + int(text[-2:]) for text in (first["count"], found["later"]["count"])]  # the page draws once in a second
+    assert 657 <= left[0] <= 660 and 59 <= left[0] - left[1] <= 62
+    assert found["later"]["same"]  # the nodes stay: only the number and the line change
+    assert late["count"] == "50.5 °C" and "below 50 °C" in late["words"] and "Pause, longer than planned" in late["words"] and late["say"] == "Too warm"
+    assert found["unknown"] == "Waiting"
+
+
+def test_the_pause_after_a_quality_test(page):
+    found = page("the_pause_after_a_quality_test")
+    assert not found["errors"] and "41 right of 50." in found["words"] and "tokens/s" not in found["words"]
+
+
+def test_a_pause_with_nothing_before_it(page):
+    found = page("a_pause_with_nothing_before_it")
+    assert not found["errors"] and found["heads"] == ["Pause", "Next"]
+
+
+def test_the_mac_now(page):
+    found = page("the_mac_now")
+    test, pause = found["test"], found["pause"]
+    assert not found["errors"] and found["none"] == [True, [False, "charts"]]
+    assert not test["hidden"] and test["big"] == ["74 °C", "96%", "7%", "58 GB"] and test["notes"][3] == "The model is loaded"
+    assert test["charts"] == [False, "charts two-of"]  # the memory is in this part, so it is not there a second time
+    assert found["blank"] == ["Not known", "Idle", "1%", "58 GB"]
+    assert found["stale"]["old"] == [True] * 4 and found["stale"]["notes"][1].endswith("s ago")
+    assert pause["big"] == ["55 °C", "Idle", "1%", "3 GB"] and pause["notes"][0] == "79 °C at the end of the test"
+    assert "starts below 50" in pause["svg"] and "NaN" not in pause["svg"] and "Infinity" not in pause["svg"]
+    assert found["replay"] == [True, [False, "charts"]]
+
+
+def test_the_parts_of_a_test(page):
+    found = page("the_parts_of_a_test")
+    parts = found["first"]["parts"]
+    assert not found["errors"] and found["first"]["say"] == "Part 2 of 3: Same prompt again" and found["first"]["charts"]
+    assert parts[0] == ["1 min", "New prompt", "Read at 2,000, wrote at 92 tokens/s."]
+    assert parts[1][:2] == ["Now", "Same prompt again"] and parts[1][2].endswith("so far.") and parts[2] == ["Next", "Other thing"]
+    assert found["alone"] == "charts one-of" and found["none"]
+
+
 def test_the_step_after_a_pause(page):
     found = page("the_step_after_a_pause")
-    assert found["waits"][0].startswith("Next: MMLU. At least 5 min more.") and found["waits"][1:] == ["Benchmark Campaign: Short", True]
+    assert found["waits"][0].startswith("Next: MMLU.") and found["waits"][1:] == ["Benchmark Campaign: Short", True]
     assert found["between"] == "Waits for its next test"
 
 

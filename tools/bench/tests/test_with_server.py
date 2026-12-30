@@ -296,13 +296,14 @@ def test_beside_a_live_queue_it_adds_only_its_step(rig, port, monkeypatch):
 
 def test_sensors(rig, port):
     rig.command("macmon", f"""echo $$ "$@" > "{rig.tmp}/macmon-call"
-echo '{{"temp": {{"gpu_temp_avg": 41.5}}, "gpu_power": 12.25, "gpu_usage": [900, 0.5]}}'; echo 'not json'
+echo '{{"temp": {{"gpu_temp_avg": 41.5}}, "gpu_power": 12.25, "gpu_usage": [900, 0.5], "cpu_usage_pct": 0.07}}'; echo 'not json'
 exec sleep 30""")
     sample = rig.campaign / "logs/a-sensors.jsonl"
     until_sample = f'for i in $(seq 300); do [ ! -s "{sample}" ] || exit 0; sleep 0.1; done; exit 1'
     assert rig.run(*args(rig, port, until_sample, "--sensors")).returncode == 0
     (row,) = rows(sample)
     assert (row["gpu_temp_c"], row["gpu_power_w"], row["gpu_use"]) == (41.5, 12.25, 0.5) and row["t"] > 1e9
+    assert (row["chip_temp_c"], row["cpu_use"]) == (41.5, 0.07)
     assert rig.index()["steps"][0]["files"]["sensors"] == "logs/a-sensors.jsonl"
     pid, *call = (rig.tmp / "macmon-call").read_text().split()
     assert call == ["pipe", "--interval", "5000"]

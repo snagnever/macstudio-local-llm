@@ -198,3 +198,14 @@ ideas:
   - https://github.com/incoai/splash/issues/1610
   - https://huggingface.co/tlwu/NemoChonk-Nano-95B-A7B-DFlash2
   notes: 'Requested by the user on 2026-12-29. Splash 1.9.3 (2026-12-28) is the first release with this model. Its guide lists the pack of slot 0/o (mlx-community oQ4e-mtp, 58 GB) for Macs with 96 GB or more, but its authors did not run it on that size. Needs the install of Splash 1.9.3 beside 1.9.2 and a download of the DFlash2 draft, with its row in rig-weights.tsv. Splash does not load the MTP head of the pack. Check first that slots 1/c (Concise v1) and 2/u (Heretic) load too: they are local conversions in the same format. Reference, oMLX 0.8.8 at effort max: cold prefill 965, 923 and 872 tok/s and warm decode 96.1, 88.0 and 80.6 tok/s at 32K, 128K and 256K. Use the same effort in both engines, or run oMLX again. A large speed gain is not expected on the M4 Max: the INT8 prefill of Splash needs an M5 or later, and one user report on an M4 Max with another quant (IQ3_XXS) has 969 tok/s of prefill and 79 tok/s of decode at 146K. Other possible gains: one engine for all the drivers, and image input. Mistral 5 Flash is not in 1.9.3.'
+- id: macmon-cost
+  title: Cost of macmon during a test of speed
+  track: runtime
+  topics:
+  - test-method
+  - speed
+  created: '2026-12-29'
+  question: Does macmon, which the queue runs for the live page, change the reading or writing speed of a model?
+  references:
+  - tools/bench/README.md
+  notes: Same model, paired starts with and without run_queue.py --no-sensors. Until then the cost is not measured.

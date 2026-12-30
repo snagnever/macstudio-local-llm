@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const {Node, Text, html, pen} = require('./rig_live_dom.js');
 const [page, dataFile, scenario] = process.argv.slice(2);
-const code = ['format.js', 'motion.js', 'talk.js', 'result.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = ['format.js', 'motion.js', 'talk.js', 'pause.js', 'result.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -96,6 +96,17 @@ function colorsOf() {
 }
 const said = () => ({hidden: $('talk').hidden, state: $('talk-state').textContent, stages: stages(), class: $('talk').class, start: $('talk-start').textContent, question: $('talk-question').children.map(html).join(''),
   thinking: $('talk-thinking').textContent, answer: $('talk-answer').children.map(html).join(''), reply: $('talk-reply').hidden, title: $('say').textContent, work: $('work').hidden, engine: $('engine').hidden});
+
+/* A pause of 12 minutes before the last phase. b1 ended 60 s before the data. */
+function pausing(fields = {}) {
+  const data = queue(live, {current: null}), since = data.now - 60.5;
+  Object.assign(data.campaign.steps[4], {status: 'ok', started: since - 197, ended: since, answers: null});
+  data.situation = {key: 'cooldown', title: 'Planned pause', detail: 'Nothing is stuck.', since, until: since + 720,
+    pause: {since, until: since + 720, late: false, limit_c: 50, before: 'b1', next: 'm1', next_s: 130, ...fields}};
+  data.step.records = [{kind: 'probe', t: since - 9, scenario: 'cold', prompt: 100000, cached: 0, ttft_ms: 100000, output: 200, write_tps: 90, failed: false},
+    {kind: 'probe', t: since - 5, scenario: 'identical', prompt: 100000, cached: 99000, ttft_ms: 900, output: 200, write_tps: 94, failed: false}];
+  return data;
+}
 
 /* The steps: a queue with a step in each state. b1 runs, or it is the recording on the page. */
 const withClass = (node, name) => (node.children ?? []).flatMap(c => [...(`${c.class ?? ''}`.split(' ').includes(name) ? [c] : []), ...withClass(c, name)]);
@@ -876,11 +887,71 @@ const SCENARIOS = {
   },
   async the_step_after_a_pause() {
     const data = queue(live, {current: null, name: 'Short'});
-    data.campaign.steps[4].status = 'ok'; data.situation = {key: 'cooldown', title: 'Cooling down before the next step', detail: '', since: wall, until: wall + 300};
+    data.campaign.steps[4].status = 'ok'; data.situation = {key: 'checking', title: 'Checking the rig before the next step', detail: '', since: wall, until: null};
     sources[0].send('snapshot', data); await run(1);
     const waits = [$('sub').textContent, $('campaign').textContent, $('campaign').title === live.campaign.title];
     sources[0].send('update', {campaign: {...data.campaign, live: false, running: true}}); await run(1);
     return shown({waits, between: $('mode').textContent});
+  },
+  async the_pause() {  // between two phases: one countdown, what ended and what comes. The charts of the test before it are gone
+    const hidden = () => ['pause', 'mac', 'plan', 'engine', 'charts', 'measured', 'test'].filter(id => $(id).hidden), box = $('pause'), says = name => withClass(box, name).map(one => one.textContent);
+    sources[0].send('snapshot', live); await run(1);
+    const test = hidden(), data = pausing();
+    sources[0].send('snapshot', data); await run(1);
+    const first = {hidden: hidden(), head: says('head-of'), count: says('clock-of')[0], names: box.children[0].children.map(c => c.children.find(n => n.tag === 'b')?.textContent ?? null),
+      words: box.textContent, full: withClass(box, 'line-of')[1].children[0].style.width, signs: withClass($('route'), 'far').map(f => f.textContent), where: withClass($('route'), 'pause-sign').length};
+    const node = box.children[0]; await run(30); sources[0].send('alive', {}); await run(30);
+    const later = {count: says('clock-of')[0], same: node === box.children[0]};
+    data.situation = {...data.situation, title: 'Too warm', until: null, pause: {...data.situation.pause, late: true}};
+    data.mac = [[wall + 60, 50.5, 0, 1, 3]];
+    sources[0].send('snapshot', data); await run(1);
+    const late = {count: says('clock-of')[0], words: box.textContent, say: $('say').textContent};
+    sources[0].send('update', {mac: null}); await run(1);
+    const unknown = says('clock-of')[0];
+    sources[0].send('snapshot', live); await run(1);
+    return shown({test, first, later, late, unknown, after: hidden()});
+  },
+  async the_pause_after_a_quality_test() {
+    const data = pausing();
+    Object.assign(data.campaign.steps[4], {answers: {right: 41, wrong: 7, none: 2, open: 0, of: 50}});
+    sources[0].send('snapshot', data); await run(1);
+    return shown({words: $('pause').textContent});
+  },
+  async a_pause_with_nothing_before_it() {
+    const data = pausing({before: null, next_s: null});
+    sources[0].send('snapshot', data); await run(1);
+    return shown({heads: withClass($('pause'), 'head-of').map(h => h.textContent)});
+  },
+  async the_mac_now() {
+    const box = $('mac'), big = () => withClass(box, 'big').map(b => b.textContent), notes = () => withClass(box, 'read-of').map(r => r.children[2].textContent), old = () => withClass(box, 'read-of').map(r => r.names.has('old'));
+    const charts = () => [$('charts').hidden, $('charts').className];
+    sources[0].send('snapshot', {...live, mac: null}); await run(1);
+    const none = [box.hidden, charts()];
+    sources[0].send('snapshot', {...live, mac: [[wall - 5, 73.6, 96, 7, 58.2]]}); await run(1);
+    const test = {hidden: box.hidden, big: big(), notes: notes(), charts: charts()};
+    sources[0].send('update', {mac_add: [[wall + 1, null, 0, 1, 58.2]]}); await run(1);
+    const blank = big();
+    await run(30);
+    const stale = {old: old(), notes: notes()};
+    const data = pausing();
+    data.mac = [[wall - 65, 79.2, 97, 9, 63], [wall - 40, 70, 0, 1, 3], [wall + now / 1000, 54.6, 0, 1, 3]];
+    sources[0].send('snapshot', data); await run(1);
+    const pause = {big: big(), notes: notes(), svg: box.children[1].children[0].children[3].innerHTML};
+    await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);
+    return shown({none, test, blank, stale, pause, replay: [box.hidden, charts()]});
+  },
+  async the_parts_of_a_test() {  // an engine that says nothing before the end of each part
+    const data = queue(), from = data.now, box = $('plan'), part = () => box.children[0].children.map(c => c.children.slice(1).map(n => n.textContent));
+    Object.assign(data.step, {engine: false, started: from - 90, speed: [], requests: [], plan: {names: ['cold', 'identical', 'other thing'], done: 1},
+      records: [{kind: 'probe', t: from - 20, scenario: 'cold', prompt: 100000, cached: 0, ttft_ms: 50000, output: 200, write_tps: 92.4, failed: false}]});
+    data.situation = {key: 'no_engine', title: 'Measuring', detail: 'This engine reports no live progress.', since: from - 80, until: null};
+    data.mac = [[from, 70, 96, 7, 60]];
+    sources[0].send('snapshot', data); await run(1);
+    const first = {parts: part(), say: $('say').textContent, charts: $('charts').hidden};
+    sources[0].send('snapshot', {...data, mac: null}); await run(1);
+    const alone = $('charts').className;
+    sources[0].send('snapshot', {...data, step: {...data.step, plan: null}}); await run(1);
+    return shown({first, alone, none: box.hidden});
   },
   async the_pulse() {  // live, then a replay, then live again, then a campaign that ended
     sources[0].send('snapshot', live); await run(1);
