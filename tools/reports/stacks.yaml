@@ -891,14 +891,16 @@ pages:
     rows:
       - {model: GPT-5.6 Sol, weights: "`gpt-5.6-sol`, hospedado pela OpenAI", quant: hospedado, lora: nenhum, draft: hospedado, engine: hospedado, effort: "`medium`"}
   nemochonk-omlx-2026-12.html:
-    effort: "NemoChonk ran at `max`, except the Portuguese probe, which ran at `high`. The battery and the tool calls ran at both levels. The driver, Swift 1.5, ran at `xhigh`."
-    sampling: "NemoChonk: temperature 1.0, top_p 1.0, min_p 0.005. Driver: temperature 1.0, top_p 0.95, top_k 20."
-    tools: "Claude Code 2.1.353 for tasks a and b. The version is that of the installed binary, read after the run."
+    effort_line: false  # the labels of the charts and the tables name the effort
+    sampling: "NemoChonk-Nano: temperature 1.0, top_p 1.0, min_p 0.005. Flash-Next Swift 1.5 and Qwen4-35B-A3B: temperature 1.0, top_p 0.95, top_k 20."
+    tools: "Claude Code 2.1.357 for the runs of NemoChonk-Nano at effort `high`, 2.1.353 for its run at `max` and 2.1.337 for Flash-Next Swift 1.5."
     note: "The probes send `xhigh`, and oMLX 0.8.7 and later map it to `max` for this model. The oMLX environment has mlx 0.32.5, mlx-lm 0.32.3.dev8 and mlx-vlm 0.8.1."
     rows:
-      - {model: "NemoChonk-Nano, effort max (`ncx`)", weights: nemo, engine: oMLX 0.8.8, effort: "`max`"}
-      - {model: "NemoChonk-Nano, effort high (`nch`)", weights: nemo, engine: oMLX 0.8.8, effort: "`high`"}
-      - {model: "Flash-Next Swift 1.5, the driver and control (`t8k`)", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: "NemoChonk-Nano (`nch`): questions, tool calls and Claude Code", weights: nemo, engine: oMLX 0.8.8, effort: "`high`"}
+      - {model: "NemoChonk-Nano (`ncx`): speed, long text, and the questions again", weights: nemo, engine: oMLX 0.8.8, effort: "`max`"}
+      - {model: "Flash-Next Swift 1.5 (`t8k`): questions, speed, tool calls and long text", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5 (`rc1`): Claude Code", weights: swift, engine: Splash 1.7.7 and 1.7.8, effort: "`xhigh`"}
+      - {model: "Qwen4-35B-A3B base (`q8h`): the 264 questions, for reference", weights: q4-q8, engine: Splash 1.7.8 (run 1) and 1.8.2 (run 2), effort: "`high`"}
   nemochonk-vs-drivers-2026-12.html:
     effort: "the efforts differ, so each table and chart names them. Quality and thinking: NemoChonk `high`, Flash-Next Swift 1.5 `xhigh`, Qwen4 `high`. Speed: NemoChonk `max`, Flash-Next Swift 1.5 `xhigh`, Qwen4 `high` in Q8 and Q6 and `xhigh` in Q4."
     sampling: "NemoChonk: temperature 1.0, top_p 1.0, min_p 0.005. Flash-Next and Qwen4: temperature 1.0, top_p 0.95, top_k 20."

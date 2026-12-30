@@ -9,7 +9,7 @@ usage: uv run tools/reports/stack.py            write both blocks in the pages t
 
 Data: tools/reports/stacks.yaml. Each block sits between HTML comments, so the script can run again after a renderer
 wrote the page. The section goes at the end of the document, before the footer. The effort line goes after the page
-header. A value that no record states is written as "not recorded", never guessed.
+header, except on a page with `effort_line: false`, whose charts and tables name the effort. A value that no record states is written as "not recorded", never guessed.
 """
 from __future__ import annotations
 
@@ -221,6 +221,8 @@ def render(doc: str, page: dict, catalog: dict) -> str:
     if end == -1:
         raise SystemExit("stack: the page has no <footer>, </main> or </body>")
     doc = doc[:end] + block("stack", section(page, catalog)) + doc[end:]
+    if page.get("effort_line") is False:  # the labels of the charts and the tables of the page name the effort
+        return doc
     # After the page header, or after the first paragraph below the title when the page has no <header>.
     at, mark = masked.find("</header>"), "</header>"
     if at == -1:
@@ -257,8 +259,11 @@ def problems(data: dict, reports: Path) -> list[str]:
             out += [f"{name}: row {row.get('model')!r}: no model {i!r} in the catalog" for i in ids if i not in models]
             if not ids and row.get("engine") not in HOSTED:
                 out.append(f"{name}: row {row.get('model')!r} needs arch, an id of catalog.models")
-        if not page.get("effort") or not page.get("rows"):
+        no_line = page.get("effort_line") is False
+        if not (page.get("effort") or no_line) or not page.get("rows"):
             out.append(f"{name}: needs effort and rows")
+        if page.get("effort") and no_line:
+            out.append(f"{name}: has effort_line: false, so remove its effort")
         for row in page.get("rows") or []:
             out += [f"{name}: row {row.get('model')!r} has no {k}" for k in ("model", "weights", "engine", "effort") if not row.get(k)]
     return out
