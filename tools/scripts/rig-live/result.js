@@ -107,24 +107,26 @@ const outcome = (() => {
     }));
   }
 
-  /* The quick summary has three questions for each test: which model has more right answers, which one writes faster, and which one answers in
-     less time. A tile has the name of the better model, how much better it is, and a bar for each model. */
+  /* The quick summary has these questions for each test: which model has more right answers, which one writes faster, which one answers in
+     less time, and which one costs less. A tile has the name of the better model, how much better it is, and a bar for each model. */
   const sizeOf = t => [t.size, t.models.some(m => m.rounds.length > 1) ? t.models.every(m => m.rounds.length === t.models[0].rounds.length) ? `done ${t.models[0].rounds.length === 2 ? 'twice' : `${t.models[0].rounds.length} times`}` : '' : ''].filter(Boolean).join(', ');
+  const COSTS = {api_right: ['api_right', 'API price for 100 right answers', says => `costs ${says}`]};
   const TILES = [['right', 'Quality', says => `${says} right answers`], ['tps', 'Speed', says => `writes ${says}`], ['time_s', 'Time', says => `answers ${says}`]];
   function tile(t, [key, title, words], models) {
-    const {of, up, show} = MEASURES[key], values = t.models.map(m => of(m, t)), most = Math.max(...values.filter(v => v != null));
+    const {of, up, show, none} = MEASURES[key], values = t.models.map(m => of(m, t)), most = Math.max(...values.filter(v => v != null));
     const order = values.map((v, i) => i).filter(i => values[i] != null).sort((a, b) => (values[b] - values[a]) * (up ? 1 : -1)), lead = values[0] == null || order.length < 2 ? null : leadOf(t, order[0] || order[1], key);
     const best = lead?.real ? models.get(t.models[lead.best].model) : null;
     return el('div', {class: 'tile'}, el('h4', {}, title), el('p', {class: `lead${best ? '' : ' no'}`}, ...(best ? dotOf(best, best.short) : [lead?.says ?? 'Not measured'])),
       el('span', {class: 'ahead'}, best ? words(lead.says) : ''),
       el('div', {class: 'sizes'}, ...t.models.flatMap((m, i) => [el('span', {style: models.get(m.model).color, 'aria-hidden': 'true'}, values[i] ? el('i', {style: `width:${100 * values[i] / most}%`}) : null),
-        el('b', {title: models.get(m.model).says}, el('span', {class: 'unseen'}, `${models.get(m.model).short} `), values[i] == null ? 'Not recorded' : `${show(values[i], m)}${key === 'right' ? ` of ${fmt(m.of)}` : ''}`)])));
+        el('b', {title: models.get(m.model).says}, el('span', {class: 'unseen'}, `${models.get(m.model).short} `), values[i] == null ? typeof none === 'function' ? none(m) : 'Not recorded' : `${show(values[i], m)}${key === 'right' ? ` of ${fmt(m.of)}` : ''}`)])));
   }
   const testHead = t => [...titled(t.name), el('span', {}, sizeOf(t))];
   function glance(tests, models) {
     const pairs = tests.filter(t => t.models.length > 1), shown = TILES.filter(([key]) => pairs.some(t => t.models.filter(m => MEASURES[key].of(m, t) != null).length > 1));  // a measure that no test has gets no tile
+    const costs = pairs.map(cost.kindOf), other = costs.find(Boolean), last = i => other ? [COSTS[costs[i] ?? other]] : [];  // the place of the cost stays too
     return [el('div', {class: 'whos'}, ...[...models.values()].map(m => el('span', {style: m.color}, el('i', {'aria-hidden': 'true'}), m.name, el('small', {}, m.quant)))),
-      ...pairs.map(t => el('div', {class: 'glance'}, el('h3', {}, ...testHead(t)), el('div', {class: 'tiles'}, ...shown.map(one => tile(t, one, models)))))];
+      ...pairs.map((t, i) => el('div', {class: 'glance'}, el('h3', {}, ...testHead(t)), el('div', {class: `tiles${shown.length + last(i).length > 3 ? ' four' : ''}`}, ...[...shown, ...last(i)].map(one => tile(t, one, models)))))];
   }
 
   /* The table: the first model at the left, another one at the right, and between them an axis whose bar grows to the side of the better one. */
@@ -168,7 +170,7 @@ const outcome = (() => {
     return [...[...pairs.values()].map(p => duel(p.tests, p.ids, models)), left.length ? alone(left, models) : null].filter(Boolean);
   }
 
-  /* The charts. A point of an answer is [tokens, seconds, right], from the first round of its model. */
+  /* The charts. A point of an answer is [tokens, seconds, right, Wh, US$], from the first round of its model. */
   const svg = (tag, attributes = {}, ...children) => { const node = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attributes)) if (v != null) node.setAttribute(k, v); node.append(...children); return node; };
   const canvas = (w, h, says) => svg('svg', {class: 'chart-of', viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-label': says});
   const gridLine = (x1, y1, x2, y2) => svg('line', {class: 'grid', x1, y1, x2, y2});
@@ -180,10 +182,16 @@ const outcome = (() => {
   const median = values => { const all = [...values].sort((a, b) => a - b); return (all[(all.length - 1) >> 1] + all[all.length >> 1]) / 2; };
   const logScale = (low, high, from, to) => { const a = Math.log(low), b = Math.log(high); return v => from + (to - from) * (Math.log(v) - a) / (b - a); };
 
-  function squares(compared, names) {
+  /* The names at the ends of the lines, with a space between them. */
+  function apart(ends) {
+    ends.sort((a, b) => a.y - b.y).forEach((one, k) => { if (k) one.y = Math.max(one.y, ends[k - 1].y + 15); });
+    return ends;
+  }
+  const pen = {svg, canvas, gridLine, label, figure, apart, tip};
+  function squares(compared, names, wide = false) {
     const [first] = compared.rounds, both = first.right[0] - first.only[0], per = Math.ceil(first.of / SQUARES), groups = [['both', 'Both right', both], ['first', `Only ${names[0].short}`, first.only[0]], ['second', `Only ${names[1].short}`, first.only[1]], ['neither', 'Neither', first.of - both - first.only[0] - first.only[1]]];
     const colors = names.map((m, i) => m.color.replace('--side', `--side-${'ab'[i]}`)).join(';');
-    return figure('The same questions, side by side', `Each square is ${per === 1 ? 'one question' : `${fmt(per)} questions`}. ${plural(first.only[0] + first.only[1], 'question')} ${first.only[0] + first.only[1] === 1 ? 'separates' : 'separate'} the two models (${chance(first.p)}).${compared.rounds.length > 1 ? ' This is round 1.' : ''}`, false,
+    return figure('The same questions, side by side', `Each square is ${per === 1 ? 'one question' : `${fmt(per)} questions`}. ${plural(first.only[0] + first.only[1], 'question')} ${first.only[0] + first.only[1] === 1 ? 'separates' : 'separate'} the two models (${chance(first.p)}).${compared.rounds.length > 1 ? ' This is round 1.' : ''}`, wide,
       el('div', {class: 'squares', style: colors}, ...groups.map(([kind, words, n]) => el('div', {}, el('div', {class: 'grid-of', 'aria-hidden': 'true'}, ...Array.from({length: n && Math.max(1, Math.round(n / per))}, () => el('i', {class: kind}))), el('b', {}, fmt(n)), el('small', {}, words)))));
   }
   function limitChart(t, names) {
@@ -193,9 +201,7 @@ const outcome = (() => {
     const at = (i, s) => series[i].filter(one => one <= s).length, chart = canvas(W, H, `Right answers against the time limit of each question. ${names.map((m, i) => `${m.short}: ${series[i].length}`).join(', ')}.`);
     for (const share of [0, .25, .5, .75, 1]) { const n = Math.round(share * top); chart.append(gridLine(left, Y(n), W - right, Y(n)), label(left - 7, Y(n) + 4, fmt(n), 'end')); }
     for (let s = 0; s <= end; s += unit) chart.append(label(X(s), H - 8, `${+(s / (minutes ? 60 : 1)).toFixed(1)}${s === end ? minutes ? ' min' : ' s' : ''}`, 'middle'));
-    const ends = names.map((m, i) => ({i, y: Y(series[i].length) + 4})).sort((a, b) => a.y - b.y);
-    ends.forEach((one, k) => { if (k) one.y = Math.max(one.y, ends[k - 1].y + 15); });
-    for (const {i, y} of ends) {
+    for (const {i, y} of apart(names.map((m, i) => ({i, y: Y(series[i].length) + 4})))) {
       let path = `M${X(0)},${Y(0)}`;
       series[i].forEach((s, n) => { path += `H${X(s).toFixed(1)}V${Y(n + 1).toFixed(1)}`; });
       chart.append(svg('g', {style: names[i].color}, svg('path', {d: `${path}H${X(end)}`, fill: 'none', stroke: 'var(--side)', 'stroke-width': 2.5, 'stroke-linejoin': 'round'}), svg('circle', {cx: X(end), cy: Y(series[i].length), r: 4.5, fill: 'var(--side)'})),
@@ -327,7 +333,8 @@ const outcome = (() => {
     const pick = () => {
       const t = now(), names = named(t);
       buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(shown[i] === t)));  // the same buttons stay, so the keyboard keeps its place
-      figures.replaceChildren(...t.compared.flatMap((x, at) => x ? [squares(x, [names[0], names[at]])] : []), ...(drawable(t) ? [limitChart(t, names), lengthChart(t, names)] : []));
+      const pairs = t.compared.flatMap((x, at) => x ? [[x, [names[0], names[at]]]] : []), budget = cost.budget(t, names, pen), single = budget && drawable(t) && pairs.length % 2;  // the two charts of right answers are side by side
+      figures.replaceChildren(...[cost.split(t, names, pen), ...pairs.map(([x, two], i) => squares(x, two, single && i === pairs.length - 1)), ...(drawable(t) ? [limitChart(t, names), budget, lengthChart(t, names)] : [budget])].filter(Boolean));
       points.replaceChildren(...(drawable(t) ? [...t.models.slice(1).map((m, i) => sameQuestion(t, i + 1, names)), speedChart(t, names)].filter(Boolean) : []));
     };
     pick();

@@ -190,6 +190,7 @@ const recorded = (...ids) => asked.filter(a => a.url === '/api/steps').at(-1).an
 /* What the page shows of each phase with a name: its state, its link, the words of its score, the label of the live phase, its sign, its bar in percent. */
 /* A campaign that ended, with the numbers of two models in two tests. The answers of a question have the same place in the points of both. */
 const tableOf = box => withClass(box, 'duel').flatMap(t => t.children.slice(2)).map(body => body.children.map(row => row.children.map(cell => cell.textContent)));
+const tilesOf = box => withClass(box, 'tile').map(t => [t.children[0].textContent, t.children[1].textContent, t.children[2].textContent, withClass(t, 'unseen').map(u => u.textContent), t.children[3].children.filter(c => c.tag === 'b').map(b => b.children.at(-1).textContent ?? b.children.at(-1))]);
 const circles = node => (node.children ?? []).flatMap(c => [...(c.tag === 'circle' ? [c] : []), ...circles(c)]);
 const finalPhase = () => { const [node] = withClass($('route'), 'final'); return node ? [node.class, node.href ?? null, node['aria-current'] ?? null] : null; };
 const ALIBABA = {provider: 'Alibaba', as_of: '2026-12-30', name: null, mark: null, at_most: false}, SIMILAR = {...ALIBABA, name: 'Qwen3.8 Flash', mark: 'similar'};
@@ -199,8 +200,8 @@ function measuredCampaign() {
   const real = (ratio, low, high) => ({ratio, low, high, reads: 'likely real'}), noise = (ratio, low, high) => ({ratio, low, high, reads: 'within noise'}), spread = {written: [1000, 100, 900, 2000, 3000], time_s: [10, 1, 9, 20, 30], tps: [100, 94, 100, 114, 120]};
   const model = (name, id, more) => ({model: name, step: id, effort: 'high', answers: 200, cut: 0, total_written: 200000, total_read: 40000, written: 1000, thinking: 900, time_s: 276, tps: 100.1, spread, right: 80, of: 100, rounds: [{right: 80, of: 100}], again: null, points: [[1000, 10, true], [2000, 20, true], [500, 5, false]], ...more});
   const usage = [{test: 'livecodebench', unit: 'question', common: 100, all: true, models: [
-    model('flash', 's0', {api: .0131028, price: SIMILAR, total_api: 2.62, right: 89.5, rounds: [{right: 88, of: 100}, {right: 91, of: 100}], again: {only: [4, 7], of: 100, p: 0.549, reads: 'within noise'}}),
-    model('qwen', 's1', {api: .0148566, price: ALIBABA, total_api: 1.49, written: 2000, thinking: 1990, time_s: 272.7, tps: 151, right: 66, rounds: [{right: 66, of: 100}], cut: 9, points: [[4000, 20, true], [1500, 15, false], [800, 4, false]],
+    model('flash', 's0', {api: .0131028, price: SIMILAR, total_api: 2.62, split: {api: [.956504, .353776]}, points: [[1000, 10, true, null, .01], [2000, 20, true, null, .02], [500, 5, false, null, .005]], right: 89.5, rounds: [{right: 88, of: 100}, {right: 91, of: 100}], again: {only: [4, 7], of: 100, p: 0.549, reads: 'within noise'}}),
+    model('qwen', 's1', {api: .0148566, price: ALIBABA, total_api: 1.49, split: {api: [.98, .50566]}, written: 2000, thinking: 1990, time_s: 272.7, tps: 151, right: 66, rounds: [{right: 66, of: 100}], cut: 9, points: [[4000, 20, true, null, .03], [1500, 15, false, null, .02], [800, 4, false, null, .01]],
       ratios: {right: real(.74, .64, .84), written: real(2, 1.5, 2.4), thinking: real(2.2, 1.6, 2.6), time_s: noise(.99, .84, 1.16), tps: real(1.51, 1.48, 1.53), written_right: real(2.71, 2.1, 3), time_right: real(1.04, 1.01, 1.08)}})]},
   {test: 'tool-eval-bench', unit: 'task', common: 3, all: true, models: [model('flash', 's3', {right: 2, of: 3, rounds: [{right: 2, of: 3}], thinking: null, tps: null}), model('qwen', 's4', {right: 3, of: 3, rounds: [{right: 3, of: 3}], thinking: null, tps: null, ratios: {written: {ratio: 1, low: null, high: null, reads: 'not enough data'}, time_s: null}})]}];
   const compared = (test, a, b, right, only, of, p, reads) => ({test, of, sides: [{model: 'flash', step: a, right: right[0], effort: 'xhigh'}, {model: 'qwen', step: b, right: right[1], effort: 'high'}], rounds: [{right, only, of, p, reads}], more: []});
@@ -860,7 +861,7 @@ const SCENARIOS = {
     const running = {text: box.textContent, tiles: say('tile').length, charts: withClass(box, 'chart-of').length, hidden: hidden(), table: tableOf(box), phase: finalPhase()};
     await send(ended);
     const [deep] = withClass(box, 'deep'), look = () => ({bars: withClass(box, 'pick')[0].children[1].children.map(b => [b.textContent, b['aria-pressed']]), figures: withClass(box, 'fig').map(f => f.children[0].textContent), dots: withClass(box, 'chart-of').map(c => circles(c).length)});
-    const tiles = withClass(box, 'tile').map(t => [t.children[0].textContent, t.children[1].textContent, t.children[2].textContent, withClass(t, 'unseen').map(u => u.textContent), t.children[3].children.filter(c => c.tag === 'b').map(b => b.children.at(-1).textContent ?? b.children.at(-1))]);
+    const tiles = tilesOf(box);
     const final = {text: box.textContent, tiles, table: tableOf(box), hidden: hidden(), ended: document.body.names.has('ended'), mode: $('mode').textContent, what: $('what').textContent, phase: finalPhase(), squares: say('squares'), open: !!deep.open, first: look(), top: contents.filter(c => !c.button.hidden).map(c => c.id)};
     deep.open = true;
     withClass(box, 'pick')[0].children[1].children[1].onclick();
@@ -905,6 +906,32 @@ const SCENARIOS = {
     return shown({reference: await look(), sure: await look({price: ALIBABA}, {ratios}), base: await look({price: {...ALIBABA, mark: 'base'}}, {ratios}),
       one: await look({}, none), neither: await look(none, none), old: await look({api: undefined, price: undefined, total_api: undefined}, {api: undefined, price: undefined, total_api: undefined}),
       zero: await look({}, {right: 0}), free: await look({api: 0, price: ALIBABA}, {api: 0})});
+  },
+  async the_cost_in_the_final_result() {
+    const box = $('result'), send = async change => { const campaign = measuredCampaign(); change?.(campaign.usage[0].models, campaign); sources[0].send('update', {campaign}); await run(1); };
+    const titles = () => withClass(box, 'fig').map(f => f.children[0].textContent), budget = () => withClass(box, 'budget')[0], slider = () => withClass(budget(), 'slide')[0];
+    const reads = () => [withClass(budget(), 'sum')[0].textContent, ...withClass(budget(), 'got').map(b => b.textContent)], move = value => { slider().value = String(value); slider().oninput({target: slider()}); };
+    sources[0].send('snapshot', live); await run(1);
+    await send();
+    const one = {tiles: tilesOf(box), figures: titles(), halves: withClass(box, 'half-of').map(h => h.children[0].textContent), about: withClass(box, 'half-of').map(h => h.children[1].textContent),
+      bills: withClass(box, 'bill').map(b => [withClass(b, 'all')[0].textContent, withClass(b, 'lost')[0].textContent]), parts: withClass(box, 'parts').map(b => b['aria-label']), focus: withClass(box, 'parts').map(b => b.tabindex),
+      widths: withClass(box, 'parts').map(b => b.children.map(i => Math.round(parseFloat(i.style.slice(6))))), buttons: withClass(box, 'kinds').flatMap(k => k.children.map(b => [b.textContent, b['aria-pressed']])),
+      budget: {start: reads(), says: slider()['aria-valuetext'], label: slider()['aria-label']}};
+    withClass(box, 'parts')[0].onfocus(); one.tip = [$('tip').hidden, $('tip').textContent]; withClass(box, 'parts')[0].onblur(); one.gone = $('tip').hidden;
+    move(40); one.budget.at_40 = reads();
+    await send((models, campaign) => { campaign.regraded = true; }); one.budget.again = [...reads(), String(slider().value)];
+    move(100); one.budget.at_100 = reads(); one.budget.text = withClass(box, 'fig').find(f => f.children[0].textContent === 'Right answers for a budget').textContent;
+    move(0); one.budget.at_0 = reads();
+    const look = async change => { await send(change); return {tiles: tilesOf(box), figures: titles(), text: box.textContent, row: tableOf(box)[0].find(cells => cells[0].startsWith('API price')) ?? null, bills: withClass(box, 'bill').length}; };
+    const ratio = {ratio: 1.5376, low: 1.2, high: 1.9, reads: 'likely real'}, none = {api: null, price: null, total_api: null, split: {api: null}};
+    one.same_weights = (await look(([a, b]) => { a.price = ALIBABA; b.ratios.api_right = ratio; })).tiles[3];
+    one.none = (await look(models => { for (const m of models) Object.assign(m, none, {points: m.points.map(p => [...p.slice(0, 4), null])}); })).tiles.map(t => t[0]);
+    one.at_most = await look(models => { for (const m of models) m.price = {...m.price, at_most: true}; });
+    one.gap = await look(([a]) => { a.points[1][4] = null; });
+    one.no_right = await look(([, b]) => { Object.assign(b, {right: 0, split: {api: [0, 1.4]}, points: b.points.map(p => [p[0], p[1], false, null, p[4]])}); });
+    one.no_price = await look(([, b]) => { Object.assign(b, none, {points: b.points.map(p => [...p.slice(0, 4), null])}); });
+    one.old = await look(models => { for (const m of models) { for (const key of ['api', 'price', 'split', 'total_api']) delete m[key]; m.points = m.points.map(p => p.slice(0, 3)); } });
+    return shown(one);
   },
   async the_words_at_the_top() {
     const head = () => [$('ask').textContent, $('about').textContent], more = fields => ({campaign: {...live.campaign, ...fields}}), before = $('title').hidden;
