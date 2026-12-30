@@ -271,8 +271,10 @@ class State:
 
         self.apply(change)
 
-    def activity(self, kind: str, until: Optional[float] = None) -> None:
-        activity = activity_of(kind, until)
+    def activity(self, kind: str, until: Optional[float] = None, **more) -> None:
+        """`more`: for a wait between two steps, `next` (the step after it), `limit_c` (the chip must be cooler than this at its end)
+        and `since`, when the wait started before this call."""
+        activity = {**activity_of(kind, until), **more}
         self.apply(lambda document: document.update(activity=activity) if self.mine(document) else None)
 
     def begin_step(self, step_id: str, phase: Optional[str] = None, title: Optional[str] = None,

@@ -15,7 +15,8 @@ A regression test finds a break. It does not rank good models, because they are 
 [Tests of the rig](rig-tests.md) has the other tests too, such as speed, long context and refusals, and says which ones to run for each change.
 
 The older battery of 264 questions (GPQA 50, mixed LiveCodeBench 50, HumanEval 164) is near the maximum in the last two parts. Use
-it only to compare with the records that exist. The campaign did not examine GPQA.
+it only to compare with the records that exist. The campaign did not examine GPQA. A report that uses it states this limit, with the text of the
+[`report-writing` skill](../.claude/skills/report-writing/SKILL.md#the-common-limit-of-the-quality-tests).
 
 ## The names of the LiveCodeBench lists
 
