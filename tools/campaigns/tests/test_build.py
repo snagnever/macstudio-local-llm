@@ -103,6 +103,40 @@ def test_the_technical_details_are_only_in_the_json(tmp_path):
     assert b"DFlash2" not in page
 
 
+def with_prices(tmp_path, *rows):
+    make_repo(tmp_path)
+    (tmp_path / "tools/reports").mkdir(parents=True)
+    (tmp_path / "tools/reports/stacks.yaml").write_text(STACKS.replace("license: MIT", f"license: MIT, api: [{', '.join(rows)}]"))
+
+
+NEW = '{as_of: "2027-02-01", provider: Lab, via: OpenRouter, id: a/m, read: 0.06, cached: 0.003, write: 0.36}'
+OLD = '{as_of: "2026-12-30", provider: Lab, via: OpenRouter, id: a/n, read: 0.15, cached: 0.016, write: 0.47, similar: true, name: Other}'
+
+
+@pytest.mark.parametrize("quotes", ['"', ""])  # YAML reads a date with no quotes as a date
+def test_the_prices_of_a_slot_have_their_dates(tmp_path, quotes):
+    with_prices(tmp_path, NEW.replace('"', quotes), OLD)
+    assert run(tmp_path) == 0
+    assert json.loads(outputs(tmp_path)[0])["technical"]["models"]["fn-uncensored-concise"]["api"] == [
+        {"as_of": "2026-12-30", "provider": "Lab", "read": 0.15, "cached": 0.016, "write": 0.47, "similar": True, "name": "Other"},
+        {"as_of": "2027-02-01", "provider": "Lab", "read": 0.06, "cached": 0.003, "write": 0.36, "similar": False, "name": None}]
+
+
+def test_a_model_with_no_price_has_an_empty_list(tmp_path):
+    with_prices(tmp_path)
+    assert run(tmp_path) == 0
+    assert json.loads(outputs(tmp_path)[0])["technical"]["models"]["fn-uncensored-concise"]["api"] == []
+
+
+@pytest.mark.parametrize("row", [NEW.replace('as_of: "2027-02-01", ', ""), NEW.replace("2027-02-01", "soon"), NEW.replace("write: 0.36", "write: -1"),
+                                 NEW.replace(", cached: 0.003", ""), NEW.replace("read: 0.06", "read: cheap"), NEW.replace("read: 0.06", "read: .nan"),
+                                 NEW.replace("provider: Lab, ", ""), OLD.replace(", name: Other", "")])
+def test_a_price_that_is_not_complete_fails_the_check(tmp_path, row):
+    with_prices(tmp_path, row)
+    with pytest.raises(ValueError, match="api of m"):
+        run(tmp_path, "--check")
+
+
 def test_a_slot_with_an_unknown_pack_fails_the_check(tmp_path):
     make_repo(tmp_path)
     (tmp_path / "tools/reports").mkdir(parents=True)

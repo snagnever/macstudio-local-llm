@@ -197,6 +197,14 @@ def test_announce(campaign, monkeypatch):
     state.announce("s1", plan=["cold", "append"], current="cold", done=0)
     state.announce("s1", current=None, done=1)
     assert read(campaign)["steps"][0]["parts"] == {"s1": {"plan": ["cold", "append"], "current": None, "done": 1}}
+    assert not state.goes_on(read(campaign)["steps"][0])
+    state.announce("s1", done=2, total=9, resumes=True)
+    (step,) = read(campaign)["steps"]
+    assert (step["parts"]["s1"]["total"], step["parts"]["s1"]["resumes"]) == (9, True) and state.goes_on(step)
+    state.announce("s2", done=0)            # a second part that starts again from its first answer
+    assert not state.goes_on(read(campaign)["steps"][0])
+    state.announce("s1", done=0)            # another command with the same key does not get the promise of the first one
+    assert "resumes" not in read(campaign)["steps"][0]["parts"]["s1"]
 
 
 def test_the_command(campaign):
@@ -216,6 +224,8 @@ def test_the_command(campaign):
                              "s2": {"plan": [], "done": 0, "current": None}}
     assert step["files"] == {"requests": "results/x.jsonl"}
     assert run("file", "--key", "x", "/etc/hosts") == 64  # outside the campaign
+    assert run("part", "--key", "s3", "--done", "4", "--resumes") == 0
+    assert read(campaign)["steps"][0]["parts"]["s3"]["resumes"] is True
     assert run("part") == 64
     assert run("part", "--key", "s1", env=plain) == 0  # no campaign: nothing to do
 
@@ -230,3 +240,51 @@ print('alive')"""
     env = {**os.environ, "BENCH_STATE": str(campaign / "logs/state.json"), "BENCH_STEP": "a"}
     r = subprocess.run([sys.executable, "-c", code, str(campaign)], cwd=TOOLS, env=env, stdout=subprocess.PIPE, text=True)
     assert (r.returncode, r.stdout) == (0, "alive\n")
+
+
+@pytest.mark.parametrize("word, change, point", [
+    ("part", {}, "answer"),
+    ("part", {"parts": {"a": {"done": 1}}}, "step"),
+    ("part", {"parts": {"a": {"done": 1, "resumes": True}, "b": {"done": 0}}}, "step"),
+    ("part", {"parts": {}}, "unknown"),
+    ("part", {"parts": {"a": {"done": 9, "total": 9, "resumes": True}}}, "step"),   # the queue does not interrupt the end of a test
+    ("part", {"runner": {}}, "older"),
+    ("line", {}, "step"),
+    ("now", {}, "soon"),
+    ("part", {"current": None}, "soon"),
+])
+def test_where_a_pause_starts(word, change, point):
+    parts = change.get("parts", {"a": {"done": 1, "resumes": True}})
+    document = {"runner": change.get("runner", {"pauses_at_part": True}), "current": change.get("current", "s"), "steps": [{"id": "s", "parts": parts}]}
+    assert state.pause_point(document, word) == point
+
+
+def test_a_pause_that_its_queue_did_not_end_stays_open(tmp_path, monkeypatch):
+    """For example after a power cut: nothing says when the person finished."""
+    monkeypatch.setenv("BENCH_REGISTRY", str(tmp_path / "registry"))
+    index = state.State(tmp_path / "alpha")
+    index.start_runner("queue", "q.txt")
+    index.begin_pause(10.0, "a", True)
+    index.start_runner("queue", "q.txt")
+    index.begin_pause(20.0, "a", False)
+    index.end_pause()
+    first, second = json.loads(index.path.read_text())["pauses"]
+    assert (first["requested"], first["ended"]) == (10.0, None) and second["ended"] >= second["started"] > 20.0
+
+
+def test_the_end_of_a_pause_without_a_start_changes_nothing(tmp_path, monkeypatch):
+    monkeypatch.setenv("BENCH_REGISTRY", str(tmp_path / "registry"))
+    index = state.State(tmp_path / "alpha")
+    index.start_runner("queue", "q.txt")
+    index.end_pause()
+    assert "pauses" not in json.loads(index.path.read_text())
+
+
+def test_the_request_for_a_pause(tmp_path):
+    """rig.py, the queue and the live page read it here. A word that a tool does not know is the one that loses nothing."""
+    assert state.pause_request(tmp_path) is None
+    before = time.time()
+    for text, word in (("part\n", "part"), ("now", "now"), ("line\n", "line"), ("", "line"), ("later\n", "line")):
+        (tmp_path / "PAUSE").write_text(text)
+        found, since = state.pause_request(tmp_path)
+        assert found == word and before - 2 < since < time.time() + 2

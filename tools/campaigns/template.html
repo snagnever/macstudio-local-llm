@@ -15,7 +15,6 @@
   --s4:#eda100; --s5:#e87ba4;
   --s6:#d23f4a; --s7:#7a5fd0; --s8:#5f7f9c; --s9:#7f9a12; --topic-l:0.55; --topic-c:0.15;
   --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -212,7 +211,7 @@ button.waiting-toggle::after{content:" ▾"}
 .next-group p{margin:2px 0 0; color:var(--ink-2)}
 .next-group .when{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); white-space:nowrap}
 .next-group .waits{display:block; margin-top:3px; font-family:var(--mono); font-size:0.74rem; color:var(--ink-2)}
-.waiting ul{list-style:none; margin:0; padding:0; display:grid; gap:6px; font-size:0.84rem}
+.waiting ul{list-style:none; margin:0; padding:0; display:grid; gap:6px; font-family:var(--sans); font-size:0.84rem}
 .waiting li{display:grid; grid-template-columns:minmax(0, 38%) 1fr; gap:2px 16px; color:var(--ink-2)}
 .waiting button.linkish{font-family:var(--sans); font-size:inherit; text-align:left; color:color-mix(in oklab, var(--accent-fill) 80%, var(--ink))}
 .links{display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-family:var(--mono); font-size:0.74rem}

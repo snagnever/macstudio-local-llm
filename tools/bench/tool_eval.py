@@ -99,6 +99,14 @@ def measure(command: list[str], folder: Path) -> int:
 
     for number in (signal.SIGINT, signal.SIGTERM):
         signal.signal(number, end)
+    def announce(current: Optional[str], event: dict, ended: bool) -> None:
+        """A new start keeps the scenarios that ended. After an interruption, the total of an event can be only the ones that were left."""
+        try:
+            total = done + event["total"] - event["index"] - ended
+        except (KeyError, TypeError):
+            total = None
+        state.announce("scenarios", current=current, done=done, total=total, resumes=True)
+
     try:
         started: dict[str, tuple[float, str]] = {}
         for line in process.stderr:
@@ -111,13 +119,13 @@ def measure(command: list[str], folder: Path) -> int:
                 continue
             if kind == "scenario_start":
                 started[name] = (now, event.get("category"))
-                state.announce("scenarios", current=name, done=done)
+                announce(name, event, False)
             elif kind == "scenario_result" and name in started:
                 start, category = started[name]
                 with times.open("a", encoding="utf-8") as f:
                     f.write(json.dumps({"scenario_id": name, "category": category, "wall_start": start, "wall_end": now}) + "\n")
                 done += 1
-                state.announce("scenarios", current=None, done=done)
+                announce(None, event, True)
         return process.wait()
     finally:
         if process.poll() is None:

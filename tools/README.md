@@ -29,6 +29,8 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 | `uv run tools/reports/atlas.py --check` | fail when the data of the benchmark atlas is wrong or its page is stale |
 | `uv run tools/reports/page.py --check` | fail when a public page, the index, a cover or a social image is stale, or when a page has no entry in `pages.yaml` |
 
+On a Mac, `run_tests.py` can wait for the large suites of other sessions ([why](../README.md#running-the-tests)).
+
 `task check` runs all seven. The CI runs the same seven commands. The secret scan is in the [main README](../README.md#secret-scanning).
 
 ## Campaigns: `tools/campaigns/`
@@ -47,6 +49,7 @@ Add a task only for a command that is used often. The mechanism stays in the scr
 |---|---|
 | `reports/covers.py` | draw the abstract cover of a public page from its category, composition and seed, the band at the top of the index and the icons of the category buttons; `reports/page.py` calls it |
 | `reports/page.py` | write the common frame of every public page, the index and the social images, from `pages.yaml` |
+| `reports/fonts.py` | write the two font files of the public pages from the Google Fonts originals. Run it only to change a font |
 | `reports/stack.py` | write the "Full stack" section and the effort line of each report, from `stacks.yaml` |
 | `reports/drivers.py` | write the page and the tables of the official drivers, from `stacks.yaml` |
 | `reports/atlas.py` | write the page of the public benchmarks and of our tests, from the three files of `reports/atlas/` |

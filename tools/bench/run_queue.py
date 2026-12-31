@@ -3,6 +3,7 @@
 
 usage: run_queue.py --campaign DIR QUEUE_FILE [--dry-run]
        [--idle-min 10] [--gap-s 120] [--disk-min 150] [--swap-max 2] [--wired-max 118] [--at-end COMMAND]
+       [--no-sensors]
 
 A line of the file is "<phase> <id> <command>", and # starts a comment line. The command runs with bash in DIR and must stop
 its own server: with_server.py does. Its output goes to logs/lines/<phase>-<id>.log and its exit code to
@@ -11,13 +12,18 @@ stop the queue. The command gets BENCH_STATE and BENCH_STEP, so its tools can ad
 
 "#: <phase> | <title>" gives a phase its title, and "#: <phase> <id> | <title>" a step. logs/state.json has them, with the
 state of each step and what the queue does now. An older version of this script reads these lines as comments.
+The queue saves the temperature of the chip, the use of the GPU and the CPU, and the wired memory every 5 s in
+logs/queue-sensors.jsonl, also while a line runs: the live page shows them. It runs macmon for that, and nobody measured what macmon
+costs a speed test. --no-sensors turns it off.
 After each line, the files that the live page plays go to ~/.local/share/rig-recordings/<campaign>/ (recordings.py).
 
 Before each line: no other campaign may hold the rig (`rig hold`), no model server may run, and the guard of rig_state.py must
-pass. A rig that nobody holds is accepted. Before each phase: also the idle gate, --idle-min minutes and a cool GPU. If one
+pass. A rig that nobody holds is accepted. Before each phase: also the idle gate, --idle-min minutes and a cool chip. If one
 of them fails, the queue stops, and the line stays pending.
-`rig pause` lends the rig to a person: it writes logs/PAUSE. The queue then waits, after the current line or at once with
---now, until `rig resume` removes the file. A line that the pause interrupts runs again from its start.
+`rig pause` lends the rig to a person: it writes logs/PAUSE. The queue then waits until `rig resume` removes the file. The word in
+the file says when the wait starts: "part" after the answer in progress, "line" after the current line, "now" at once. "part" needs a
+command that says that it can go on (State.part in state.py); else it is the same as "line". A line that the pause interrupts runs
+again from its start, and such a command then asks only for the answers that it does not have.
 touch logs/STOP ends the queue after the current line. Remove the file and start the queue again to continue.
 --at-end runs a command when the queue ends for any reason, and leaves it running, for example the start of a service that
 you stopped before the queue. Its output goes to logs/at-end.log.
@@ -29,6 +35,7 @@ Exit 64 usage, 65 bad queue file.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -41,7 +48,7 @@ import rig_state
 import state
 from queue_file import TITLE, BadQueue, Queue, read_queue  # noqa: F401 (index_past.py uses them from here)
 from state import State
-from with_server import exit_on_signal, hold_signals, log, stop_tree
+from with_server import Sensors, exit_on_signal, hold_signals, log, stop_tree
 
 LINE_STOP_S = 120  # with_server.py needs up to 70 s to end its server
 POLL_S = 1  # how often a line and a pause look at logs/PAUSE
@@ -55,9 +62,11 @@ def exit_code(mark: Path) -> Optional[int]:
         return 1 if mark.exists() else None  # run_lines skips every line that has the file
 
 
-def add_queue(queue: Queue, file: str, logs: Path) -> Callable[[dict], None]:
+def add_queue(queue: Queue, file: str, logs: Path, sensors: bool = False) -> Callable[[dict], None]:
     """The change that puts the phases and the steps of this queue in the run index. The steps of an earlier queue stay."""
     def change(document: dict) -> None:
+        if sensors:
+            document["runner"]["sensors"] = state.SENSORS
         phases = {p["id"]: p for p in document["phases"]}
         for phase, name, _ in queue.lines:
             if phase not in phases:
@@ -74,27 +83,34 @@ def add_queue(queue: Queue, file: str, logs: Path) -> Callable[[dict], None]:
 
 
 def pause_wanted(logs: Path) -> Optional[str]:
-    """What logs/PAUSE asks for: "now", "line" (after the current line), or None when there is no such file."""
-    try:
-        return "now" if (logs / "PAUSE").read_text().strip() == "now" else "line"
-    except FileNotFoundError:
-        return None
+    """The word of the request for a pause (state.pause_request), or None."""
+    request = state.pause_request(logs)
+    return request[0] if request else None
 
 
-def wait_for_resume(logs: Path, index: State) -> None:
+def wait_for_resume(logs: Path, index: State, name: str, interrupted: bool) -> None:
+    """Wait before the step `name`. `interrupted`: the pause ended an earlier try of it."""
     log("paused: a person uses the rig. rig resume continues this queue")
-    index.activity("paused")
-    while pause_wanted(logs) and not (logs / "STOP").exists():
-        time.sleep(POLL_S)
-        index.flush()  # rig pause waits for this activity, so a write that failed must not wait for the next step
+    request = state.pause_request(logs)  # None: the person cancelled it at this moment
+    index.begin_pause(request[1] if request else None, name, interrupted)
+    try:
+        while pause_wanted(logs) and not (logs / "STOP").exists():
+            time.sleep(POLL_S)
+            index.flush()  # rig pause waits for this activity, so a write that failed must not wait for the next step
+    finally:  # a signal too
+        index.end_pause()
     # The swap that the person used is not the swap of the campaign: the guard measures it again from here.
     (logs / "guard-swap-start").unlink(missing_ok=True)
     log("the pause ended")
 
 
-def why_not_start(args: argparse.Namespace, logs: Path, new_phase: bool, index: State) -> Optional[str]:
-    """The reason to stop the queue, a value of activity.reason in the run index, or None."""
-    index.activity("check")
+def why_not_start(args: argparse.Namespace, logs: Path, new_phase: bool, index: State, name: Optional[str] = None,
+                  since: Optional[float] = None) -> Optional[str]:
+    """The reason to stop the queue, a value of activity.reason in the run index, or None. `since` is the start of the wait after the
+    step before `name`: the cooldown is a part of that wait."""
+    cools = new_phase and args.idle_min > 0
+    if not since:  # else the page would leave the pause for one second, and then show the next step
+        index.activity("check")
     hold = rig_state.held()
     if hold and hold["campaign"] != args.campaign.name:
         print(f"run_queue: another campaign holds the rig: {hold['campaign']}, since {hold['since']}. "
@@ -102,16 +118,27 @@ def why_not_start(args: argparse.Namespace, logs: Path, new_phase: bool, index: 
         return "held"
     if rig_state.check(8585) != 0:
         return "server_running"
-    if new_phase and args.idle_min > 0:
-        index.activity("cooldown", until=time.time() + args.idle_min * 60)
-        if rig_state.idle(args.idle_min, 50, 82, 30, stop=lambda: pause_wanted(logs)) != 0:
+    if cools:
+        now = time.time()
+        index.activity("cooldown", now + args.idle_min * 60, since=since or now, next=name, limit_c=rig_state.CHIP_MAX_C)
+        if rig_state.idle(args.idle_min, rig_state.CHIP_MAX_C, 82, 30, stop=lambda: pause_wanted(logs)) != 0:
             return "idle_timeout"
     reasons = rig_state.guard_reasons(logs, args.disk_min, args.swap_max, args.wired_max)
     return reasons[0] if reasons else None
 
 
+def read_answers(env: dict[str, str]) -> dict[str, int]:
+    """state.kept_answers() of the line that runs. The index is not necessary for a measurement, so an unreadable one gives {}."""
+    try:
+        document = json.loads(Path(env["BENCH_STATE"]).read_text(encoding="utf-8"))
+        return state.kept_answers(next((s for s in document["steps"] if s["id"] == env["BENCH_STEP"]), {}))
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
 def run_line(command: str, campaign: Path, logs: Path, output: Path, env: dict[str, str]) -> Optional[int]:
     """The exit code of the line, or None when a pause interrupted it."""
+    before: dict[str, int] = {}  # the answers at the last look, after a request to wait for the answer in progress
     with output.open("w") as f:
         child = None
         try:
@@ -122,8 +149,13 @@ def run_line(command: str, campaign: Path, logs: Path, output: Path, env: dict[s
                 try:
                     return child.wait(timeout=POLL_S)
                 except subprocess.TimeoutExpired:
-                    if pause_wanted(logs) == "now":
+                    wanted = pause_wanted(logs)
+                    if wanted == "now":
                         return None
+                    now = read_answers(env) if wanted == "part" else {}
+                    if any(n > before.get(key, n) for key, n in now.items()):
+                        return None
+                    before = now
         finally:
             if child and child.returncode is None:  # a pause or a signal ended the wait
                 with hold_signals():  # a signal during the stop of a pause must not leave the line
@@ -132,7 +164,8 @@ def run_line(command: str, campaign: Path, logs: Path, output: Path, env: dict[s
 
 def run_lines(args: argparse.Namespace, queue: Queue, logs: Path, index: State) -> Optional[str]:
     """Why the queue stopped, or None when every line has its exit code."""
-    last_phase, ran = None, False
+    last_phase, ran, since = None, False, None  # since: the start of the wait between two steps
+    interrupted = False  # a pause ended the last step
     todo = list(queue.lines)
     while todo:
         phase, name, command = todo[0]
@@ -141,21 +174,24 @@ def run_lines(args: argparse.Namespace, queue: Queue, logs: Path, index: State) 
             todo.pop(0)
             continue
         if ran and not pause_wanted(logs):
-            index.activity("gap", until=time.time() + args.gap_s)
+            since, cools = time.time(), phase != last_phase and args.idle_min > 0
+            index.activity("cooldown" if cools else "gap", since + args.gap_s + (args.idle_min * 60 if cools else 0), since=since,
+                           next=name, limit_c=rig_state.CHIP_MAX_C if cools else None)
             rig_state.rest(args.gap_s, lambda: pause_wanted(logs))
         ran = False
         if pause_wanted(logs):
-            wait_for_resume(logs, index)
-            last_phase = None  # the person used the GPU, so it cools down as before a phase
+            wait_for_resume(logs, index, name, interrupted)
+            last_phase, since = None, None  # the person used the GPU, so it cools down as before a phase
+        interrupted = False
         if (logs / "STOP").exists():
             log("STOP file found")
             return "stop_file"
-        reason = why_not_start(args, logs, phase != last_phase, index)
+        reason = why_not_start(args, logs, phase != last_phase, index, name, since)
         if pause_wanted(logs):
             continue
         if reason:
             return reason
-        last_phase, ran = phase, True
+        last_phase, ran, since = phase, True, None
         log(f"start {name}")
         start, code = time.monotonic(), None
         try:
@@ -166,7 +202,8 @@ def run_lines(args: argparse.Namespace, queue: Queue, logs: Path, index: State) 
                 mark.write_text(f"{code}\n")
         finally:
             index.end_step(name, code)
-        if code is None:
+        interrupted = code is None
+        if interrupted:
             log(f"a pause interrupted {name} after {time.monotonic() - start:.0f}s. It runs again after the pause")
             continue
         log(f"end {name} exit={code} time={time.monotonic() - start:.0f}s")
@@ -198,6 +235,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--swap-max", type=float, default=2)
     parser.add_argument("--wired-max", type=float, default=118)
     parser.add_argument("--at-end")
+    parser.add_argument("--no-sensors", action="store_true")
     try:
         args = parser.parse_args(argv)
     except SystemExit as stop:
@@ -222,8 +260,11 @@ def main(argv: list[str]) -> int:
     exit_on_signal()
     file = state.inside(args.campaign, args.queue_file) or args.queue_file.name
     index, reason = State(args.campaign), "error"
+    sensors = None if args.no_sensors else Sensors(args.campaign / state.SENSORS, lambda: {"wired_gb": rig_state.wired_gb()})
     try:
-        index.start_runner("queue", file, add_queue(queue, file, logs))
+        index.start_runner("queue", file, add_queue(queue, file, logs, bool(sensors)))
+        if sensors:
+            sensors.start()
         reason = run_lines(args, queue, logs, index)
     except SystemExit as stop:
         reason = "signal"
@@ -232,6 +273,8 @@ def main(argv: list[str]) -> int:
         log(f"error: {error!r}")
     finally:
         try:
+            if sensors:
+                sensors.stop()
             index.end_runner("stopped" if reason else "done", reason)
             recordings.try_save(args.campaign)  # the end of the queue, and a line that a signal ended
         finally:  # a signal here must not skip the command

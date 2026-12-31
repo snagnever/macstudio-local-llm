@@ -34,8 +34,8 @@ Self-contained dashboards and pages for local-LLM benchmarks on the Mac Studio (
 | `flashnext-vs-qwen4-inkling.html` | Qwen4-35B-A3B and Swift-Inkling-2-Mini against Flash-Next Swift 1.5 on Splash 1.7.7, written for readers outside the repo: memory, agent turn per context size, tokens against time in Claude Code, tool calls with a frequency penalty, the seven adoption rules and when a small model is worth a try. Self-contained page with inline SVG charts, edited by hand | Campaign `bench/stack-updates-2026-12`: the model decision |
 | `stack-updates-2026-12.html` | The whole December 2026 campaign, written for readers outside the repo: the four decisions, Splash 1.7.7 against 1.6.1, six quality suites with their minimums, Claude Code pairs, the 168-session agent matrix, the 6 sessions not done and what the results do not cover. Self-contained page with inline SVG charts, edited by hand | Campaign `bench/stack-updates-2026-12` |
 | `qwen4-less-thinking-2026-12.html` | Total output tokens, total generation time and right answers of Qwen4-35B-A3B, Kvark-Sparkle-2.1, ThinkingCap and Swift on the same 264 questions, written for readers outside the repo. Self-contained page with inline charts, edited by hand | Campaign `bench/qwen4-less-thinking-2026-12` |
-| `nemochonk-omlx-2026-12.html` | Measured results of NemoChonk-Nano 95B-A7B on oMLX 0.8.8, written for readers outside the repo: the eight rules, speed by context, effort high against max, memory per phase and limits. Self-contained page with inline charts, edited by hand | Campaign `bench/nemochonk-omlx-2026-12` |
-| `nemochonk-vs-drivers-2026-12.html` | NemoChonk-Nano against Flash-Next and slots 0/o and 1/c of Qwen4-35B-A3B, written for readers outside the repo: agent turn, right answers with paired tests, thinking, generation time, memory and which model to use. Self-contained page with inline charts, edited by hand | Campaigns `bench/nemochonk-omlx-2026-12`, `bench/flashnext-ngram-q8-2026-12`, `bench/qwen4-less-thinking-2026-12`, `bench/stack-updates-2026-12` |
+| `nemochonk-omlx-2026-12.html` | Measured results of NemoChonk-Nano 95B-A7B on oMLX 0.8.8, written for readers outside the repo: speed of an agent step, right answers, effort high against max, memory, limits and the numbers behind them. Rewritten on 2026-12-29 with the corrected scores, as the model of a story for the `report-writing` skill. Edited by hand | Campaign `bench/nemochonk-omlx-2026-12` |
+| `nemochonk-vs-drivers-2026-12.html` | Qwen4-35B-A3B in Q8 next to Flash-Next Swift 1.5 and NemoChonk-Nano, written for readers outside the repo: 100 hard programming problems, Terminal-Bench 2.1, the time of a quick question, right answers with paired tests, memory and which model to use. Rewritten on 2026-12-30 with the corrected scores. Self-contained page with inline charts, edited by hand | Campaigns `bench/benchmark-standard-2026-12`, `bench/qwen4-kvark-tbench-2026-12`, `bench/splash-longctx-2026-10`, `bench/qwen4-vs-flashnext-2026-12`, `bench/nemochonk-omlx-2026-12`, `bench/flashnext-ngram-q8-2026-12`, `bench/qwen4-less-thinking-2026-12`, `bench/stack-updates-2026-12` |
 | `flashnext-uncensored-lora-2026-12.html` | Swift 1.5 Flash-Next without refusals: the Heretic v2 adapter, the mrfakename LoRA and the merged Heretic v2 pack against the driver, with earlier numbers of the base model, written for readers outside the repo. Self-contained page with inline charts, edited by hand | Campaign `bench/flashnext-lora-uncensored-2026-12` |
 | `qwen38-flashnext-splash-versions.html` | Splash 1.4.0, 1.5.0, 1.6.0, 1.6.1 and 1.7.7 with the same Swift 1.5 weights, written for readers outside the repo: one session, two 256K sessions, a 64 GB limit, Claude Code with subagents, 1M of context, weights and quality. Self-contained page with inline SVG charts, edited by hand. Add a version here when a campaign measures one | Splash campaigns from October to December 2026 |
 | `overview.html` | Older, standalone dashboard on the Qwen3.8-27B prefix-cache, MTP & runtime selection work. Predates the current dashboards above and is **preserved as-is** (not maintained) so the published site keeps its existing URL | Historical: Qwen3.8-27B prefix-cache/MTP runtime selection |
@@ -45,9 +45,14 @@ Self-contained dashboards and pages for local-LLM benchmarks on the Mac Studio (
 
 ## Create a page
 
+The [`report-writing` skill](../.claude/skills/report-writing/SKILL.md) says what to write and in which order. This section has the mechanics.
+
 `tools/reports/page.py` writes the common frame of every page: the site bar with the link to the index, the cover, the title,
 the contents, the theme button, the metadata for social links, the index and its small covers, and the social images. You write
 the content.
+
+The line below the title has the authors, the date and the category. The names are in `site.authors` of
+`tools/reports/pages.yaml`, the same for the whole site.
 
 1. Write `reports/<name>.html` with this shape:
 
@@ -74,6 +79,8 @@ the content.
    - Do not write `<title>`, `<h1>`, `<header>`, a theme button or a link to the index. The frame has them.
    - Each `<section>` of the first level has an `id` and a `data-toc`, its name in the contents, with at most 26 characters.
      The contents appear when the page has three parts or more. "Full stack" comes from `stack.py` and counts as one.
+     They are a list at the side from 1040 px. In a narrower window they are a bar with as many names side by side as fit, and a button
+     at its end opens the others. Where fewer than two fit, the button is the whole bar. Short names put more of them in the bar.
    - The classes for text, tables, panels, marks, legends and SVG charts are in `tools/reports/page.css`. Write a `<style>` in the page only for
      what that file does not have. When a second page needs the same rule, move it to `page.css`.
    - The page loads no style sheet, script, image or font from another site.
@@ -84,12 +91,12 @@ the content.
    | `frame` | `full`. The value `bar` is for the pages older than this standard: they get only the site bar and the metadata |
    | `category` | `speed` (engines and speed), `compare` (model comparison), `memory` (weights and memory), `agents` (agents and harnesses) or `reference`. It sets the theme and the colour of the cover |
    | `composition` | The variation of the cover, from 1 to 5. Leave it out at first: the tool answers with the next one of the category |
-   | `headline` | The title on the page |
-   | `title` | The short title for the index and the social image, with at most 70 characters |
-   | `summary` | The summary for the index and the social links, with at most 200 characters |
+   | `title` | The finding of the page, with at most 70 characters. It is the only title: the page, the tab, the index, a link and the social image show it. A page with no single finding, such as a rig card, has its subject |
+   | `summary` | The summary for the index and the social links, with at most 200 characters. The reader sees it below the title, so it does not repeat it |
    | `date` | The date of the last change of the content |
    | `seed` | Optional. It changes the details of the cover. The default is the name of the page |
    | `pinned`, `historical` | Optional. The page is in the first list of the index, or has the label "historical" |
+   | `other_title` | Only for a page with `frame: bar` that shows another title: the reason. Without it, `page.py` fails when the `<h1>` of the page is not `title` |
    | `card` | Optional. The path of a social image that you made yourself, 1200 x 630 |
    | `toc` | Optional. `false` for a page with no contents |
    | `built_by` | Only for a page that git does not track: the script that writes it, such as the tracker. The page and the index then show "Updated with every change" in place of `date` |
@@ -117,12 +124,46 @@ read: check the index in both themes. A demo has no cover. Its entry in `demos` 
 the path of a screenshot of 1280 x 800 that git tracks in the `results/` of its campaign. The publish workflow exports the `results/` of
 `agent-build-off` and `layout-skill-bench` only: for a demo of another campaign, add its folder there.
 
-The title font, Schibsted Grotesk, is in `assets/fonts/` with its licence (SIL Open Font License 1.1).
+### Change a published page
+
+The `summary` of a page is written by hand. No tool compares it with the page, so an edit of the content can leave an old result in the
+index and in the link previews. In the same change as the content:
+
+1. Read the entry of the page in `tools/reports/pages.yaml` again, against the new text. Change `summary` when a number, a model, a version, a
+   limit or the conclusion in it changed. Change `title` for the same reason. An edit that changes no fact, such as a typing
+   error, needs no new summary.
+2. Set `date` to the day of the change.
+3. For a page with `frame: bar`, write the same title in its `<h1>` and `<title>`, in the HTML or in the script that writes the page. `page.py`
+   compares the `<h1>` with `title`. It does not compare the `<title>`, which is the name in the browser tab.
+4. When a score or a result changed, find the other pages that cite it: `grep -l "<old value>" reports/*.html tools/reports/pages.yaml`.
+5. Run `uv run tools/reports/page.py --cards`, then `--check`. The check finds a frame, an index or an image that is not up to date. It
+   also finds two different titles. It does not find a summary with an old result.
+6. Read the entry in `reports/index.html`: the title and the summary must say what the page says.
+
+Tests fix some words of three summaries, for example "refuses 256K". If one fails, read why the words are there before you change the test.
+
+### Fonts
+
+A page has two fonts, and `page.css` gives each one its place:
+
+| Font | Variable | Place |
+|---|---|---|
+| Schibsted Grotesk | `--sans` | Titles, tables, charts, panels, notes, contents, dates and small text |
+| Source Serif 4, with the name "Report Serif" | `--serif` | The text: the first paragraph (`.lead`), and each `<p>`, `<ul>` and `<ol>` with no class directly in `<main>` or in a `<section>` |
+
+- The text has 18 px and one colour. The first paragraph has the same style as the others.
+- A paragraph with a class, such as `small`, stays in the sans font. Do not use a class for the text of the page.
+- Do not write a `font-family` in a page. Commands and file names use `<code>`, which has the fixed-width font of the system.
+- `page.css` does not change the content of the older pages (`frame: bar`).
+
+`uv run tools/reports/fonts.py` writes the two files of `assets/fonts/`, with corrected tabular figures in Schibsted Grotesk. Run it only to
+change a font. The licence of both (SIL Open Font License 1.1) is in the same folder.
 
 ## Full stack and thinking effort
 
-Every report that compares models has a line with the thinking effort below its header, and ends with the section "Full
-stack of every model on this page". `tools/reports/stack.py` writes both from `tools/reports/stacks.yaml`. Edit the YAML
+Every report that compares models names the thinking effort of each side, and ends with the section "Full
+stack of every model on this page". The effort is in a line below the header, or in the labels of the charts and tables: a
+page that has it in the labels sets `effort_line: false`, has no `effort`, and gets no line. `tools/reports/stack.py` writes both from `tools/reports/stacks.yaml`. Edit the YAML
 file, not the HTML between the `stack:start` and `effort:start` comments: `catalog.models` has the parameters of each
 model, and `catalog.weights` has the packs. Run the tool again after a renderer rebuilds a page:
 

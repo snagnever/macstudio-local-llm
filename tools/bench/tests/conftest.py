@@ -82,13 +82,13 @@ class Rig:
         (self.bin / name).write_text(f"#!/bin/sh\n{body}\n")
         (self.bin / name).chmod(0o755)
 
-    def set(self, ports=(), processes="", wired_gb=4.0, anonymous_gb=10.0, swap_mb=0.0, gpu=40.0) -> None:
+    def set(self, ports=(), processes="", wired_gb=4.0, anonymous_gb=10.0, swap_mb=0.0, gpu=40.0, cpu=None) -> None:
         (self.tmp / "ports").write_text("".join(f"{p}\n" for p in ports))
         (self.tmp / "processes").write_text(processes)
         pages = {k: int(v * 1e9 / 16384) for k, v in (("wired", wired_gb), ("anonymous", anonymous_gb))}
         (self.tmp / "vm").write_text(VM_STAT.format(**pages))
         (self.tmp / "swap").write_text(f"total = 2048.00M  used = {swap_mb:.2f}M  free = 10.00M  (encrypted)\n")
-        (self.tmp / "macmon").write_text(json.dumps({"temp": {"gpu_temp_avg": gpu}}))
+        (self.tmp / "macmon").write_text(json.dumps({"temp": {"gpu_temp_avg": gpu, **({} if cpu is None else {"cpu_temp_avg": cpu})}}))
 
     def env(self) -> dict:
         """The registry and the hold are temporary: a test must not write to ~/.local/state, or see who holds the rig."""

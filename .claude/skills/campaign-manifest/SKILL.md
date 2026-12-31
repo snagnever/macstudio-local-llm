@@ -32,6 +32,8 @@ Required in every manifest: `id`, `title`, `status`, `track`, `topics`, `created
   engine. Each test has `name`, `what`, `sides`
   (a number for each name), `of` for right answers or `unit` for a measure, and `reads`: `likely real`, `within noise`, `not enough data` or
   `not measured`. Take the numbers and the words from `results/summary.md`. Example: `bench/splash192-quality-2026-12/campaign.yaml`.
+  Before the merge, the live page reads it from `reports/campaigns.json` of the worktree on the rig: `close` writes that file, and after an edit
+  by hand run `uv run tools/campaigns/build.py` there.
 - Dates use `YYYY-MM-DD`: `created`, `started`, `finished`.
 - `status` is one of `proposed`, `approved`, `running`, `blocked`, `done`, `abandoned`,
   `superseded`, `unknown`, `standing`. `idea` is valid only in `bench/backlog.yaml`.

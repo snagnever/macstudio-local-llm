@@ -34,7 +34,7 @@ def test_the_page_is_current(capsys):
 def test_the_page_has_one_title_and_only_its_main_parts_in_the_contents(real):
     out = atlas.render(*real)
     assert out.count("<h1") == 1 and "<header" not in out and "themeBtn" not in out and 'class="toc"' not in out
-    contents = out[out.index('<nav id="pg-contents"'):out.index("</nav>")]
+    contents = out[out.index('<nav class="pg-toc"'):out.index("</nav>")]
     assert re.findall(r'href="#([^"]+)"', contents) == ["room", "here", "cards", "market", "method", "model-stack"]
 
 

@@ -1,4 +1,8 @@
 Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk)
+This is the font of schibsted-grotesk.woff2, with changes.
+
+© 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'.
+This is the font of report-serif.woff2: Source Serif 4, with changes and with another name.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

@@ -45,7 +45,8 @@ def test_a_change_of_an_input_publishes_the_site(path):
     assert path in WORKFLOW[True]["push"]["paths"]  # YAML 1.1 reads the key `on` as True
 
 
-@pytest.mark.parametrize("path", ["assets/covers/campaigns.svg", "assets/cards/index.png", "assets/fonts/schibsted-grotesk.woff2"])
+@pytest.mark.parametrize("path", ["assets/covers/campaigns.svg", "assets/cards/index.png", "assets/fonts/schibsted-grotesk.woff2",
+                                  "assets/fonts/report-serif.woff2"])
 def test_the_workflow_checks_that_the_site_has_the_files_of_the_frame(path):
     assert f"test -f site/{path}\n" in STEPS[step("test -f site/index.html")]["run"]
 
