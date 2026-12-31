@@ -553,6 +553,8 @@ pages:
       - {model: "Flash-Next Swift 1.5, uncensored (slot 3/uc). turn time", weights: swift-q8t, lora: heretic2, engine: "Splash 1.9.2", effort: "`xhigh`"}
       - {model: "NemoChonk-Nano base, oQ4e. tool sessions, long context, Portuguese, turn time, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: nemo, engine: "oMLX 0.8.8", effort: "`max`"}
       - {model: "NemoChonk-Nano base, oQ4e. refusals, over-refusal, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: nemo, engine: "oMLX 0.8.8", effort: "`high`"}
+      - {model: "NemoChonk-Nano base, oQ4e. speed probe", weights: nemo, engine: "Splash 1.9.3", effort: "`high`"}
+      - {model: "NemoChonk-Nano base, oQ4e. speed probe", weights: nemo, engine: "oMLX 0.8.9", effort: "`high`"}
       - {model: "NemoChonk-Nano Concise v1, oQ4e. tool sessions, long context, Claude Code sessions, Portuguese, over-refusal, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: nemo-c1, engine: "oMLX 0.8.8", effort: "`high`"}
       - {model: "NemoChonk-Nano base, uncensored, oQ4e. tool sessions, long context, Claude Code sessions, Portuguese, refusals, over-refusal, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: nemo-heretic, engine: "oMLX 0.8.8", effort: "`high`"}
       - {model: "Qwen4-35B-A3B base, Q4. tool sessions, Portuguese", weights: q4-q4, engine: "Splash 1.7.8", effort: "`high`"}

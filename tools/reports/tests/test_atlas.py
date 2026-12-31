@@ -23,6 +23,10 @@ def data(real):
     return copy.deepcopy(real[0])
 
 
+def today_tests(data):
+    return [t for t in data["rig"]["tests"] if t.get("today")]
+
+
 def test_the_data_of_the_repository_is_valid(real):
     assert atlas.problems(real[0], real[1]["catalog"]) == []
 
@@ -35,7 +39,7 @@ def test_the_page_has_one_title_and_only_its_main_parts_in_the_contents(real):
     out = atlas.render(*real)
     assert out.count("<h1") == 1 and "<header" not in out and "themeBtn" not in out and 'class="toc"' not in out
     contents = out[out.index('<nav class="pg-toc"'):out.index("</nav>")]
-    assert re.findall(r'href="#([^"]+)"', contents) == ["room", "here", "cards", "market", "method", "model-stack"]
+    assert re.findall(r'href="#([^"]+)"', contents) == ["today", "findings", "room", "here", "cards", "market", "method", "model-stack"]
 
 
 def test_every_link_inside_the_page_has_a_target():
@@ -56,6 +60,11 @@ def test_every_link_inside_the_page_has_a_target():
     (lambda d: d["rig"]["tests"][0].update(sources=["bench/no-such-file.md"]), "no file bench/no-such-file.md"),
     (lambda d: d["rig"]["tests"][0].update(results=[{"weights": "no-such-pack"}]), "weights no-such-pack is not in the catalog"),
     (lambda d: d["rig"]["tests"][0].update(table={"caption": "c", "head": ["a", "b"], "rows": [["1"]]}), "a row of the table does not have"),
+    (lambda d: today_tests(d)[0]["today"].pop("asks"), "today has no asks"),
+    (lambda d: today_tests(d)[0]["today"].update(group="Cooking"), "unknown group Cooking"),
+    (lambda d: today_tests(d)[0]["today"].update(draw="castle"), "unknown drawing castle"),
+    (lambda d: d["rig"]["page"]["today"]["groups"].append("Empty"), "no test in the group Empty"),
+    (lambda d: today_tests(d)[0].update(state="dropped"), "is in the table of today with the state dropped"),
     (lambda d: d["rig"]["cited"][0].update(public=["no-such-test"]), "rig cited: no public benchmark"),
     (lambda d: d["cards"]["rows"][0]["scores"].update({"no-such-model": 1}), "unknown model no-such-model"),
 ])
@@ -96,3 +105,27 @@ def test_the_chart_leaves_out_old_tests_and_starts_with_the_most_room(data):
     assert rows and all(r["b"]["status"] not in ("superseded", "retired", "contaminated") or r["own"] for r in rows)
     scores = [float(r["local"]["score"]) for r in rows]
     assert scores == sorted(scores)
+
+
+def test_the_table_of_today_has_every_marked_test_once_in_the_order_of_the_groups(data):
+    out = atlas.today(data)
+    ids = re.findall(r'<a class="name" href="#rig-([^"]+)"', out)
+    order = data["rig"]["page"]["today"]["groups"]
+    assert sorted(ids) == sorted(t["id"] for t in today_tests(data))
+    groups = {t["id"]: t["today"]["group"] for t in today_tests(data)}
+    assert [groups[i] for i in ids] == sorted((groups[i] for i in ids), key=order.index)
+    assert out.count("<svg") == len(ids)
+
+
+def test_the_state_of_a_row_comes_from_the_test(data):
+    test = today_tests(data)[0]
+    test["state"] = "evaluating"
+    row = atlas.today_row(test, {})
+    assert "st-evaluating" in row and "In evaluation" in row
+
+
+def test_a_public_test_links_to_its_official_site(data):
+    test = next(t for t in today_tests(data) if t.get("public"))
+    sites = {b["id"]: b["url"] for b in data["market"]["benchmarks"]}
+    assert f'href="{sites[test["public"][0]]}"' in atlas.today_row(test, sites)
+    assert "Official site" not in atlas.today_row({**test, "public": []}, sites)

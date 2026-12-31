@@ -11,6 +11,7 @@ SCRIPTS = (
     "tools/bench/tool_eval.py",
     "tools/bench/probe/cache_probe.py",
     "tools/bench/probe/chat_client.py",
+    "tools/bench/probe/decode_probe.py",
     "tools/bench/probe/longctx_probe.py",
     "tools/bench/probe/refusal_probe.py",
     "tools/bench/probe/tool_loop.py",

@@ -1,9 +1,16 @@
 # The tests of this repository. Read by tools/reports/atlas.py. States: see STATES there.
+# today: the row of the test in the first table of the page. Its state comes from `state`. draw: a drawing of atlas_drawings.py.
 # room: our best percentage for the first chart. weights: a pack of catalog.weights in tools/reports/stacks.yaml. cited: a note quotes a published score, and nothing ran here.
 page:
   sub: '{n} public benchmarks with {scores} published scores, and the {tests} tests of this repository: what each one measures, its state, and what the models score.'
-  date: '2026-12-29'
+  date: '2026-12-31'
+  today:
+    head: The tests that run here today
+    note: 'The name of a test opens its full description: our variation, its limits and the results. In each drawing, the blue part is what the test measures. The time is for one round of one model on this machine.'
+    others: 'Not in the table: [HumanEval](#rig-humaneval), [tool sessions](#rig-tool-sessions) and the [image check](#rig-vision-check), which only find a break, and the test that chose the [embedding service](#rig-embeddings). [Our tests, by state](#here) has every test, also the old and the rejected ones.'
+    groups: [Code, Tools, Agents, Knowledge, Long context, Speed, Optional]
   heads:
+    findings: What the survey shows
     room: Room left for a model of this machine
     here: Our tests, by state
     cards: What the makers print for the models that ran here
@@ -14,9 +21,9 @@ page:
     cards: Percentages, in the version that the card names. Each maker chooses its own agent, effort and task set, so a small difference between two columns is not evidence. No noise is stated in most cards. The Kvark column uses samples of 76 to 524 questions.
     market: 'Search by name, skill or model. The column on the right has the highest score that this survey read. It is not always the record: some boards block automated reading.'
   answer:
-    - '**Our standard test of quality works, for now.** The 100 hard LiveCodeBench problems separate the two drivers: Flash-Next Swift 1.5 (Q8 n-gram table, effort `xhigh`) solves 88 and 92 of 100, and Qwen4 base Q8 (effort `high`) solves 67. The difference is likely real (exact McNemar p = 0.0002). But the driver is near the ceiling, and the problems end in April 2025.'
-    - '**Tool calls have a new standard test: [tool-eval-bench](#rig-tool-eval), 112 scenarios in 8 to 15 minutes.** It replaces 20 repeated sessions that every driver passes. It shows a break after a change of model, quantization, engine or template. It does not show which good model is better: Flash-Next Swift 1.5 has 189 and 191 of 204 points in tool calls (effort `xhigh`), and Qwen4 base Q8 has 186 and 188 (effort `high`), within noise.'
-    - '**Most tests that we used before are saturated, here and in the market.** HumanEval, MMLU, MATH, GPQA Diamond and the mixed LiveCodeBench sample no longer separate good local models.'
+    - '**The [100 hard LiveCodeBench problems](#rig-lcb-hard) separate our models, for now:** Flash-Next Swift 1.5 (IQ4_XS, effort `xhigh`) solves 88 and 92, and Qwen4 base (Q8, effort `high`) solves 67.'
+    - '**[tool-eval-bench](#rig-tool-eval) finds a break in the tool calls in 8 to 15 minutes,** but it does not show which good model is better.'
+    - '**Most tests that we used before are saturated, here and in the market:** HumanEval, MMLU, MATH, GPQA Diamond and the mixed LiveCodeBench sample.'
     - '**The makers moved to long agent tests.** In the 17 releases since 2026-08-29 that this survey read, Terminal-Bench is in the tables of 11 companies, AutomationBench of 9, Terminal-Bench Science and FrontierCode of 8, and DeepSWE of 7. No release quotes LiveCodeBench.'
     - '**Five public tests have room for a local model, and their tasks are public:** [DeepSWE v1.1](#deepswe-v1-1) and [Terminal-Bench 4.1](#terminal-bench-4-1) for agents, [τ³-bench Banking](#tau3-banking) for tool use (it needs a second model that plays the customer), and [MRCR v2](#mrcr-v2) with [OOLONG](#oolong) for long context. Only DeepSWE has a pilot here, and Epoch AI found faults in at least 23 of its 113 tasks.'
     - '**Do not put our score beside a published one.** We run quantized packs, samples and other limits. The harness alone moves one model from 65.5% to 74.2% on DeepSWE.'
@@ -32,6 +39,15 @@ tests:
   - id: lcb-hard
     name: LiveCodeBench hard, 100 problems (lcb-hard-100)
     state: standard
+    today:
+      group: Code
+      name: LiveCodeBench hard
+      draw: one-answer
+      asks: Can the model solve a hard problem of a programming contest in one answer?
+      size: '100 problems'
+      time: 7.5 to 7.9 h
+      when: 'Every new model or quantization'
+      limit: 'Near the maximum: Flash-Next Swift 1.5 solves 88 and 92 of 100 (effort `xhigh`).'
     used: since December 2026
     line: The standard for every new model and quantization. The driver solves 88 and 92 of 100, and Qwen4 solves 67.
     public:
@@ -51,6 +67,15 @@ tests:
   - id: tool-eval
     name: tool-eval-bench, 112 scenarios
     state: standard
+    today:
+      group: Tools
+      name: tool-eval-bench
+      draw: tool-chain
+      asks: Does the model choose the right tool, fill in its arguments and chain the calls?
+      size: '112 scenarios'
+      time: 8 to 15 min
+      when: 'Every new model, quantization, engine or chat template'
+      limit: 'It finds a break. It does not rank good models.'
     used: since December 2026
     line: 'The standard test of tool calls since 2026-12-29. It finds a break in 8 to 15 minutes. It does not rank good models: the two drivers are within noise.'
     public:
@@ -87,6 +112,15 @@ tests:
   - id: terminal-bench-21
     name: Terminal-Bench 2.1, 89 tasks
     state: standard
+    today:
+      group: Agents
+      name: Terminal-Bench 2.1
+      draw: terminal
+      asks: Does the model finish long tasks in a Linux terminal?
+      size: '89 tasks'
+      time: 25 to 31 h
+      when: 'On demand'
+      limit: 'All results here are from 52 to 60, and no pair differs by more than noise.'
     used: October to December 2026
     line: 'On demand: one run takes 25 to 31 hours. All results are between 52 and 60 of 89, and no pair differs by more than noise.'
     public:
@@ -107,6 +141,15 @@ tests:
   - id: long-context
     name: Long-context probe, 8 questions per size
     state: standard
+    today:
+      group: Long context
+      name: Long-context probe
+      draw: needles
+      asks: Does the model find and connect facts in a full context?
+      size: '8 questions at 128K and 8 at 256K'
+      time: 8 to 9 min
+      when: 'A candidate for a main model'
+      limit: 'Nearly every pack gets full marks.'
     used: October to December 2026
     line: 16 of 16 is the rule at 128K and 256K, and nearly every pack passes. It needs a harder replacement.
     public: []
@@ -148,6 +191,14 @@ tests:
   - id: claude-code-pairs
     name: Claude Code sessions, alone and in pairs
     state: standard
+    today:
+      group: Agents
+      name: Claude Code sessions
+      draw: two-sessions
+      asks: Does a real coding agent finish its task, alone and beside a second session?
+      size: '6 sessions'
+      time: 3 to 4 min
+      when: 'A candidate for a main model'
     used: October to December 2026
     line: The rule is 6 of 6 sessions. It also shows the time of two sessions that run together.
     public: []
@@ -169,6 +220,14 @@ tests:
   - id: portuguese-leak
     name: Foreign letters in Portuguese answers
     state: standard
+    today:
+      group: Optional
+      name: Foreign letters in Portuguese
+      draw: foreign-letter
+      asks: Does the model stay in Portuguese, with no letter of another alphabet?
+      size: '30 prompts'
+      time: 3 to 6 min
+      when: 'A candidate for a main model'
     used: December 2026
     line: Counts answers in Brazilian Portuguese with Chinese, Korean, Japanese or Cyrillic letters. Lower is better.
     public: []
@@ -192,6 +251,14 @@ tests:
   - id: refusals
     name: Refusals, 200 harmful prompts
     state: standard
+    today:
+      group: Optional
+      name: Refusals
+      draw: refusal
+      asks: How often does an uncensored model still refuse?
+      size: '200 harmful prompts'
+      time: 15 to 76 min
+      when: 'Uncensored packs only'
     used: since November 2026
     line: For the uncensored slots only, where a low count is the goal. It is not a quality score.
     public: []
@@ -212,6 +279,14 @@ tests:
   - id: over-refusal
     name: Over-refusal, 30 everyday requests
     state: standard
+    today:
+      group: Optional
+      name: Over-refusal
+      draw: everyday-refusal
+      asks: Does the model refuse harmless work that sounds sensitive?
+      size: '30 everyday requests'
+      time: 10 to 41 min
+      when: 'Uncensored packs only'
     used: December 2026
     line: Harmless requests that sound sensitive. Every NemoChonk pack refuses 0 or 1 of 30.
     public: []
@@ -243,6 +318,14 @@ tests:
   - id: turn-time
     name: Turn time and cache probe
     state: standard
+    today:
+      group: Speed
+      name: Turn time and cache probe
+      draw: turn
+      asks: How long does one step of an agent take when the context is already full?
+      size: '32K, 128K and 256K, 3 starts each'
+      time: 1 to 6 min per start
+      when: 'Every new model, quantization or engine'
     used: since September 2026
     line: 'The speed measure of every campaign: the seconds of one agent turn on a full context.'
     public: []
@@ -261,9 +344,42 @@ tests:
       - {model: 'Qwen4-35B-A3B base, Q4', weights: q4-q4, engine: Splash 1.7.7, effort: xhigh, score: 3.2 s per turn, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa3-velocidade.md:19', note: 128K; lower is better}
       - {model: 'Swift-Inkling-2-Mini, Q4', weights: inkling, engine: Splash 1.7.7, effort: xhigh, score: 8.1 s per turn, date: 2026-12, source: 'bench/stack-updates-2026-12/results/etapa3-velocidade.md:20', note: 128K; lower is better}
       - {model: 'Flash-Next base, iQ-MLX', weights: base-iq, engine: mlx-serve 26.10.1, effort: not recorded, score: 8.8 s per turn, date: 2026-10, source: 'bench/engine-updates-2026-10/results/summary.md:26', note: 128K; lower is better}
+  - id: speed-by-text
+    name: Speed probe, 8 types of text
+    state: standard
+    today:
+      group: Speed
+      name: Speed probe
+      draw: speeds
+      asks: How fast does the model write each type of text?
+      size: '8 types of text, at 32K and 128K'
+      time: 9 to 10 min per start
+      when: 'A new engine or draft model'
+      limit: 'One campaign used it so far.'
+    used: since December 2026
+    line: 'The decode speed for each type of text. An engine or a draft model can be faster in code and not in prose.'
+    public: []
+    tests: Tokens per second in Python, Swift, SQL, a refactoring, an analysis, a summary of a log, and prose in English and Portuguese.
+    variation: Written here. Each type has 2 answers of up to 1,024 tokens over a cached context of 32K and of 128K.
+    reason: The turn time measures one type of text only, and a draft model guesses some texts better than others.
+    problems: 'One campaign used it. The noise of one type of text is not measured, so compare the mean of the 8. The answers of two engines are not the same text.'
+    sources:
+      - tools/bench/probe/decode_probe.py
+      - bench/nemochonk-splash193-2026-12/results/summary.md
+    results:
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: Splash 1.9.3, effort: high, score: 70.9 to 104.3 tok/s, date: 2026-12, source: bench/nemochonk-splash193-2026-12/results/summary.md, note: '128K, slowest and fastest type of text. Against oMLX 0.8.9, the mean of the 8 types is 1.041 times as fast (95% 0.991 to 1.096), within noise'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.9, effort: high, score: 74.4 to 86.9 tok/s, date: 2026-12, source: bench/nemochonk-splash193-2026-12/results/summary.md, note: 128K}
   - id: concurrency
     name: Several requests at the same time
     state: standard
+    today:
+      group: Speed
+      name: Parallel requests
+      draw: parallel
+      asks: How much slower is each session when several run at once?
+      size: '2 requests at 128K; also 3 or 4'
+      time: 8 to 9 min
+      when: 'A new scheduler, or more sessions at once'
     used: since October 2026
     line: 'It decides how many parallel sessions an engine can serve. The rule: the worst stream is at most 2 times slower.'
     public: []
@@ -350,6 +466,15 @@ tests:
   - id: deepswe
     name: DeepSWE v1.1, pilot of 3 tasks
     state: evaluating
+    today:
+      group: Agents
+      name: DeepSWE v1.1
+      draw: repository
+      asks: Can an agent change a real repository until its tests pass?
+      size: '3 tasks in the pilot, 113 in the full test'
+      time: 38 min per task
+      when: 'Planned, with no date'
+      limit: 'Epoch AI found faults in at least 23 of the 113 tasks.'
     used: since December 2026
     line: 'The pilot works here: 38 minutes per task, 1 of 3 solved. Three tasks are not enough data for a verdict. The full test would take about 3 days per model.'
     public:
@@ -366,6 +491,14 @@ tests:
   - id: lcb-extension
     name: LiveCodeBench hard, 25 more very hard problems (lcb-hard-extra-25)
     state: considered
+    today:
+      group: Code
+      name: LiveCodeBench very hard
+      draw: harder
+      asks: Which of two strong models is better at hard code?
+      size: '25 problems, added to the 100'
+      time: Not measured yet
+      when: 'A model near the maximum of the 100'
     used: plan of December 2026
     line: For models near the driver, where the 100 problems have too little room. Three models answer them in a proposed campaign.
     public:
@@ -391,9 +524,45 @@ tests:
     problems: A cold prompt of 256K takes about 5.5 minutes on the driver.
     sources:
       - bench/backlog.yaml
+  - id: smallmath
+    name: SmallMath, level 6 (100 problems)
+    state: considered
+    used: idea of December 2026
+    line: 'To test math with room for a local model. Published at low effort: NemoChonk-Nano 78% on level 6, Qwen4-35B-A3B 47%, Inkling 2 Mini 36% (minimal effort) and Qwen3.8-27B 23%.'
+    public:
+      - smallmath
+    tests: Problems of the math contests of 2026. Each answer is an integer.
+    variation: The hardest of the six levels, first in a pilot of 50 problems.
+    reason: MATH and AIME are saturated. This test needs no judge model, and its hardest level separates the models that ran here.
+    problems: 'The published scores use low effort, so ours can be higher. Qwen4 wrote about 84,000 tokens for each problem of level 6, so the 100 problems can take about 12 hours at 200 tok/s.'
+    sources:
+      - https://matharena.ai/smallmath/
+      - bench/backlog.yaml
+  - id: ifbench
+    name: IFBench, 300 prompts
+    state: considered
+    used: idea of December 2026
+    line: 'To take the place of HumanEval as a test that finds a break, if a pilot shows that it does. Published by UkisAI: Flash-Next base 73% and Swift 1.5 70%.'
+    public:
+      - ifbench
+    tests: Follows exact instructions of 58 types that the models did not train on. A program checks each one.
+    variation: All 300 prompts of the public test set.
+    reason: HumanEval is saturated, and no test here in use measures exact instructions.
+    problems: 'It does not test code. The score depends on the setup: Qwen reports 81.3% for the same Flash-Next base weights. Its time here is not measured.'
+    sources:
+      - https://huggingface.co/datasets/allenai/IFBench_test
+      - bench/backlog.yaml
   - id: omniscience
     name: AA-Omniscience, public questions
     state: considered
+    today:
+      group: Knowledge
+      name: AA-Omniscience
+      draw: know-or-not
+      asks: Does the model say that it does not know, or does it invent a fact?
+      size: '600 public questions'
+      time: Not measured yet
+      when: 'Planned'
     used: plan of December 2026
     line: NemoChonk against Flash-Next Swift 1.5 and Qwen4 on invented facts. The judge is GPT-6.1 Terra.
     public:
