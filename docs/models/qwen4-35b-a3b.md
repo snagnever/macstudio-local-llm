@@ -73,8 +73,8 @@ Splash reads the n-gram table from the SSD. Measure: [AGENTS.md](../../AGENTS.md
 | Wired memory after boot, text-only / with the vision projector | 36.4 / 37.4 GB | 76.1 / 77.0 GB |
 | Tool-call probe, `frequency_penalty` 0, cap 131,072 | 20/20 | 20/20 |
 | Portuguese answers with a foreign script | 1/30; 5/90 on Splash 1.8.1; 1/90 with the LoRA | 0/30 |
-| GPQA / LiveCodeBench (50 each) | 40 / 40 | 42 / 46 |
-| HumanEval, strict / with the prompt imports | 157 / 158 | 144 / 155 |
+| GPQA / LiveCodeBench (50 each), fixed graders | 40 / 40 | 42 / 48 |
+| HumanEval (164), fixed graders | 160 | 159 |
 | Agent matrix, 5 valid tasks × 4 harnesses × 2 reps | 38/40 | 38/40 |
 | Claude Code pair, plain / subagents, median | 286 / 530 s | 205 / 501 s |
 | Terminal-Bench 2.1 (89 tasks; the driver run is from 2026-10, Splash 1.4.0) | 58/89 | 57/89 |
@@ -84,7 +84,9 @@ Splash reads the n-gram table from the SSD. Measure: [AGENTS.md](../../AGENTS.md
 | Vision: receipts and sketches, median per item | 8/8, 1.65 s | 8/8, 2.35 s |
 | 3D pages that run, 1200 s text-only / 2400 s with vision | 8/9 / 9/9 | 5/9 / 8/9 |
 
-- Q6 replaced UD-Q8_K_XL: it stays within 1 question of Q8 per suite and decodes 10% to 20% faster.
+- Q6 replaced UD-Q8_K_XL: it stayed within 1 question of Q8 per suite and decodes 10% to 20% faster. With the fixed graders it is
+  3 behind in LiveCodeBench (40 against 43, p = 0.58), so the rule of the campaign keeps Q8.
+- LiveCodeBench separates Qwen4 Q6 from the driver: the driver solves 8 problems more and loses none (p = 0.008, likely real).
 - Effort `high` saves only 1.7% of output tokens against `xhigh` on Q8.
 - The 3D rerun with vision also raised the time limit from 1200 s to 2400 s, so it does not separate the two effects.
 - LeanQwen-35B-A3B and Kvark-Sparkle-2.1 did not replace the base model (see the campaign summary).
@@ -130,10 +132,10 @@ Splash `--lora`.
 - **Launch:** the Heretic v3 pack at revision `a31d288`, with `--lora` set to the folder of the adapter at revision
   `f2e9a2d`, `--reasoning-effort high` and the provider sampling. `bench/qwen4-kvark-uncensored-2026-12/scripts/run-arm.sh hvh <ctx>`
   runs it with the pinned revisions.
-- **Cause of the quality loss (arm `qkh`, 2026-12-18):** the base weights with the same runtime LoRA answer 232/264,
-  with thinking 0.58 of the base (95% CI 0.40–0.82). Of the net loss of 10 of `hvh` against Kvark Q8, about 5 come
-  from the runtime LoRA and pack format (`sph` → `qkh`, 15 lost / 10 won, p 0.42) and about 5 from the uncensored edit
-  (`qkh` → `hvh`, 15 / 10, p 0.42). Neither half is significant alone. The uncensored edit also halves the thinking
+- **Cause of the quality loss (arm `qkh`, 2026-12-18):** the base weights with the same runtime LoRA answer 237/264,
+  with thinking 0.58 of the base (95% CI 0.40–0.82). Of the net loss of 9 of `hvh` against Kvark Q8, about 5 come
+  from the runtime LoRA and pack format (`sph` → `qkh`, 14 lost / 9 won, p 0.40) and about 4 from the uncensored edit
+  (`qkh` → `hvh`, 13 / 9, p 0.52; fixed graders). Neither half is significant alone. The uncensored edit also halves the thinking
   (0.52 of `qkh`, 95% CI 0.36–0.75).
 - **Agent coding (Terminal-Bench 2.1, 2026-12-18 to 2026-12-21, one attempt, 89 tasks):** `q8h` 60/89, `sph` 53/89,
   `hvh` 56/89. No pair reaches exact McNemar p < 0.05 (`sph` vs `hvh` 0.68, `q8h` vs `hvh` 0.48, `q8h` vs `sph` 0.14),

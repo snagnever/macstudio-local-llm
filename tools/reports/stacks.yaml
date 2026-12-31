@@ -652,12 +652,12 @@ pages:
       - {model: "Qwen4 3/uc, Heretic v3 with the Kvark LoRA", weights: q4-heretic, lora: kvark, engine: Splash 1.8.2 and 1.9.2, effort: "`high`"}
       - {model: "Qwen4 0/o, base, image check only", weights: q4-q8, engine: Splash 1.9.2, effort: "`high`"}
   flashnext-ngram-q8-results.html:
-    effort: "all three setups ran at `xhigh`."
+    effort_line: false  # the labels of the charts and the tables name the effort
     sampling: *vendorfp
     rows:
-      - {model: "Swift 1.5, the old driver pack", weights: swift, engine: Splash 1.8.2, effort: "`xhigh`"}
-      - {model: "Swift 1.5 with the Q8 table, the driver since 2026-12-17", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
-      - {model: "Swift 1.5 with Q5 experts", weights: swift-q5, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: "Swift 1.5 IQ4_XS, 4-bit table", weights: swift, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: "Swift 1.5 IQ4_XS, Q8 table", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: "Swift 1.5 Q5_K_L, Q8 table", weights: swift-q5, engine: Splash 1.8.2, effort: "`xhigh`"}
   flashnext-ngram-table-q8.html:
     effort: "it does not apply to the KLD and token-match numbers, which measure next-token probabilities. The planned rig arms run at `xhigh`."
     pad: true
