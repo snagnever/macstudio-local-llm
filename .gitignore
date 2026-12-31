@@ -43,6 +43,8 @@ venvs/
 .obsidian/
 .rtk/
 .worktrees/
+# Working files of a review of a page (.claude/skills/report-writing/full-review.md)
+.superpowers/
 
 # Claude Code local state (per-user; never share)
 **/.claude/settings.local.json
