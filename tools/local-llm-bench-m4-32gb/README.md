@@ -90,7 +90,7 @@ local-llm-bench-m4/
 │
 ├── scripts/                         ← benchmark harnesses and runners
 │   ├── bench2.py                    ← CURRENT knowledge-bench harness (LM Studio)
-│   ├── lcb_regrade.py               ← Grades stored LiveCodeBench answers again with the present grader; no model runs
+│   ├── lcb_regrade.py               ← Grades stored LiveCodeBench and HumanEval answers again with the present grader; no model runs
 │   ├── mlx_bench.py                 ← MLX knowledge-bench harness (mlx_vlm Python API)
 │   ├── tool_call_bench.py           ← Tool-calling harness (LM Studio OR mlx_vlm.server via --base-url)
 │   ├── tool_call_report.py          ← Aggregates tool-calling JSONL → tool_calling_results.md

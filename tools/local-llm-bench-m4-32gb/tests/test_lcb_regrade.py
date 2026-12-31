@@ -56,3 +56,17 @@ def test_a_question_that_the_dataset_does_not_have_stops_the_regrade(stored, tmp
     monkeypatch.setattr(lcb_regrade, "load_questions", lambda ids, version: {})
     assert lcb_regrade.main(["--out", str(tmp_path / "regraded"), str(stored)]) == 66
     assert "abc000_a" in capsys.readouterr().err and not (tmp_path / "regraded").exists()
+
+
+@pytest.mark.mac
+def test_a_humaneval_answer_can_use_an_import_of_the_prompt(tmp_path, monkeypatch):
+    prompt = "from typing import List\n\ndef first(a: List[int]) -> int:\n"
+    question = {"dataset_idx": 7, "entry_point": "first", "prompt": prompt, "test_code": "def check(f):\n    assert f([4]) == 4\n"}
+    monkeypatch.setattr(lcb_regrade, "load_humaneval", lambda: {7: question})
+    program = "def first(a: List[int]) -> int:\n    return a[0]"
+    path = tmp_path / "humaneval.jsonl"
+    path.write_text(json.dumps({"benchmark": "humaneval", "dataset_idx": 7, "correct": False, "grade_reason": "old", "finish_reason": "stop",
+                                "raw_response": f"```python\n{program}\n```"}) + "\n", encoding="utf-8")
+    assert lcb_regrade.main(["--out", str(tmp_path / "regraded"), str(path)]) == 0
+    row = json.loads((tmp_path / "regraded/humaneval.jsonl").read_text())
+    assert (row["benchmark"], row["dataset_idx"], row["original_correct"], row["correct"]) == ("humaneval", 7, False, True)
