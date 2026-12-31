@@ -261,7 +261,7 @@ folders out of an error and of a grade. The input, the expected output and the o
 | `plain_question`, at most 140 characters | the title, and the line of the campaign in the lists | the long title |
 | `about`, at most 300 characters | the text below the title | only the state shows |
 | `short_title`, at most 40 characters | the name in the band and in the lists | the long title |
-| `compares` | the sides at the top: "Competing models", or "Competing engines" when all of them have the same model | the models that ran, as "Models in this campaign", when there are two or more |
+| `compares` | the sides at the top: "Competing models", or "Competing engines" when all of them have the same model | the models that ran, with no title, when there are two or more |
 | `plain_result` | the "Conclusion" at the start of the "Final Result" (`answer`, at most 240 characters) and a small text below it (`conditions`). With `tests`, also the numbers of each side, in place of the summary | no conclusion: the page only compares the models by itself, or has no "Final Result" |
 
 A campaign of the rig cannot close as `done` without `plain_question` and `plain_result.answer`. Write them for a person who does not know the project:

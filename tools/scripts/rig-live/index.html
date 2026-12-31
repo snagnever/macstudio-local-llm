@@ -1468,8 +1468,8 @@ function drawRivals() {
   const packs = sides.map(side => side.pack ?? packOf(c, side.model)), nameIn = side => byEngine ? side.engine_name : sideOf(c, side).name, dot = i => el('i', {class: 'dot', style: byEngine ? sideColor(i) : colorOf(c, sides[i].model)});
   const apart = given.length && marks && m.name && !past && !sides.some(side => here(side) || runs(side) && !m.engine), focused = document.activeElement === rivalOpen;
   rivals.table = packs.every(Boolean);
-  $('rivals').replaceChildren(el('span', {class: 'label'}, !given.length ? 'Models in this campaign' : byEngine ? 'Competing engines' : 'Competing models'),
-    el('ul', {}, ...sides.map((side, i) => el('li', {class: marks && here(side) ? 'here' : null}, dot(i), el('b', {}, nameIn(side)), !byEngine && quantOf(packs[i]) ? el('span', {class: 'quant'}, quantOf(packs[i])) : null,
+  $('rivals').replaceChildren(...(given.length ? [el('span', {class: 'label'}, byEngine ? 'Competing engines' : 'Competing models')] : []),
+    el('ul', {'aria-label': given.length ? null : 'Models in this campaign'}, ...sides.map((side, i) => el('li', {class: marks && here(side) ? 'here' : null}, dot(i), el('b', {}, nameIn(side)), !byEngine && quantOf(packs[i]) ? el('span', {class: 'quant'}, quantOf(packs[i])) : null,
       !byEngine && side.engine ? el('span', {class: 'quant'}, `on ${side.engine_name}`) : null, marks && here(side) ? el('span', {class: 'when'}, when) : null))),
     ...(byEngine ? [el('span', {class: 'quant'}, `${sides.length === 2 ? 'both' : 'all'} with ${sideOf(c, sides[0]).name}`)] : []), ...(rivals.table ? [rivalOpen] : []),
     ...(apart ? [el('p', {}, `${clock.replay ? 'This recording' : 'The current phase'} is not part of this comparison. It tests `, el('b', {}, m.name), '.')] : []));
