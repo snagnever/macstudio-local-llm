@@ -14,7 +14,6 @@
 # bar_css (a correction of the bar for the layout of an older page) are optional.
 site:
   url: https://snagnever.github.io/macstudio-local-llm/
-  note: On this site, "Flash-Next base" is the model with no fine-tune, and "Swift 1.5" is the fine-tune of it that thinks less.
 
 pages:
   # ---- engines and speed

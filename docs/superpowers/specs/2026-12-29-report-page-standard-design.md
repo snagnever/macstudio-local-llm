@@ -193,13 +193,16 @@ lado da arte" fica fora.
 
 - **[usuário, 2026-12-29]** Até três colunas de capas com 165 px de altura, da página mais nova para a mais antiga. O título, o resumo e a
   data ficam em uma placa de vidro fosco sobre a parte de baixo da capa. A primeira versão era uma lista com miniatura pequena.
-- Um filtro por texto, como hoje, e um filtro por categoria.
+- Um filtro por texto, como hoje, e um filtro por categoria. **[usuário, 2026-12-29]** O botão de cada categoria tem um selo: um sinal
+  de 8 por 6 traços sobre o fundo da categoria. O botão selecionado fica preto no tema claro e branco no escuro.
 - O tracker e a página dos drivers oficiais ficam no início, porque são as páginas que o leitor consulta mais de uma vez.
 - As nove demos ficam no fim, com uma captura de tela no lugar da capa e o texto abaixo dela. Os dados delas ficam em `pages.yaml`.
-- Os textos longos das seções atuais saem do index. A explicação sobre Flash-Next base e Swift 1.5 fica em uma linha no topo da lista.
+- Os textos longos das seções atuais saem do index. **[usuário, 2026-12-29]** A explicação sobre Flash-Next base e Swift 1.5 sai também.
 - As âncoras antigas (`#flashnext`, `#dense`) deixam de existir. Nenhum link do repositório as usa; dois testes as
   usam (ver "Testes de campanhas fechadas").
-- O index tem a barra do site e a imagem social, e não tem capa nem índice.
+- **[usuário, 2026-12-29]** O index abre com uma faixa de lado a lado: um desenho único com uma zona para cada categoria, em cortes
+  diagonais. O título e a introdução ficam em uma placa do mesmo vidro fosco. Em uma janela estreita, a faixa usa um segundo desenho, mais curto.
+- O index tem a barra do site e a imagem social, e não tem índice.
 - As páginas históricas mantêm a etiqueta "historical".
 
 ## Migração

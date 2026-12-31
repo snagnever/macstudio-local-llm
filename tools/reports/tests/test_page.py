@@ -17,7 +17,7 @@ spec = importlib.util.spec_from_file_location("report_page", TOOLS / "page.py")
 page = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(page)
 
-SITE = {"url": "https://example.org/site/", "note": "A note."}
+SITE = {"url": "https://example.org/site/"}
 
 
 def entry(**changes):
@@ -36,7 +36,7 @@ def data_of(tmp_path, pages, demos=()):
 
 def test_load_gives_the_seed_and_the_date_as_text(tmp_path):
     path = tmp_path / "pages.yaml"
-    path.write_text("site: {url: 'https://example.org/', note: n}\npages:\n  a-b.html: {date: 2026-12-01}\ndemos: []\n", encoding="utf-8")
+    path.write_text("site: {url: 'https://example.org/'}\npages:\n  a-b.html: {date: 2026-12-01}\ndemos: []\n", encoding="utf-8")
     loaded = page.load(path)["pages"]["a-b.html"]
     assert loaded["seed"] == "a-b" and loaded["date"] == "2026-12-01"
 
@@ -369,13 +369,28 @@ def test_the_workflow_corrects_the_paths_of_the_screenshots():
     assert re.search(r"sed -i\.bak -E 's#\\\.\\\./bench/#bench/#g' [^\n]*\bsite/index\.html", workflow)
 
 
-def test_the_index_has_the_note_the_filters_and_the_metadata(listed):
+def test_the_index_has_the_title_the_filters_and_the_metadata(listed):
     out = page.index_html(listed)
-    assert out.count("A note.") == 1 and out.count("<h1>") == 1 and out.count("<title>") == 1
+    assert out.count("<h1>") == 1 and out.count("<title>") == 1
     assert re.findall(r'data-filter="(\w*)" aria-pressed="(\w+)"', out) == [("", "true"), *((c, "false") for c in page.CATEGORIES)]
     assert 'property="og:image" content="https://example.org/site/assets/cards/index.png"' in out
     assert 'property="og:url" content="https://example.org/site/"' in out and 'property="og:type" content="website"' in out
     assert page.external(out) == []
+
+
+def test_the_index_opens_with_the_band_of_the_categories(listed):
+    out = page.index_html(listed)
+    hero = re.search(r'<div class="hero" aria-hidden="true">(.*?)</div>\n<main class="pg-wrap index">\n<div class="plate">\n<h1>', out, re.S)
+    assert hero and hero[1].count("<svg") == 2 and hero[1] == page.covers.band(230, 16) + page.covers.band(130, 8)
+    assert out.index('class="plate"') < out.index('class="lead"') < out.index('class="filters"')
+
+
+def test_each_category_button_of_the_index_has_the_sign_of_its_category(listed):
+    out = page.index_html(listed)
+    for category, text in page.CATEGORIES.items():
+        label = text[0].upper() + text[1:]
+        assert f'<button type="button" data-filter="{category}" aria-pressed="false">{page.covers.sign(category)}{label}</button>' in out
+    assert '<button type="button" data-filter="" aria-pressed="true">All</button>' in out
 
 
 def test_the_index_and_the_covers_are_files_of_the_script(listed, tmp_path):

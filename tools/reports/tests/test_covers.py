@@ -61,3 +61,32 @@ def test_an_inline_cover_has_no_name_that_another_part_of_the_page_can_use():
 def test_white_text_is_readable_on_the_five_colours():
     assert len(covers.INK) == 5
     assert all(contrast("#ffffff", light[1]) >= 4.6 for light, _dark in covers.INK.values())
+
+
+def test_the_band_has_a_zone_for_each_category_in_the_two_themes():
+    assert [zone[0] for zone in covers.ZONES] == list(covers.INK)
+    for columns, slant in ((230, 16), (130, 8)):
+        out = covers.band(columns, slant)
+        assert out == covers.band(columns, slant) and len(out.encode()) <= 60_000
+        for light, dark in covers.INK.values():
+            assert f"light-dark({light[0]},{dark[0]})" in out and f"light-dark({light[1]},{dark[1]})" in out
+        assert not re.search(r"\b(id|class)=|<style", out)
+
+
+def test_the_zones_of_the_band_cover_each_column_once():
+    for row in range(covers.ROWS):
+        edges = [covers.zone_edge(i, row, 230, 16) for i in range(6)]
+        assert edges[0] == 0 and edges[-1] == 230 and edges == sorted(set(edges))
+    assert covers.zone_edge(1, 0, 230, 16) > covers.zone_edge(1, covers.ROWS - 1, 230, 16)
+
+
+def test_each_category_has_a_sign_with_its_colours_and_a_cell_for_each_place_of_the_grid():
+    assert list(covers.SIGNS) == list(covers.INK)
+    for category, (_accent, rows) in covers.SIGNS.items():
+        assert [len(row) for row in rows] == [8] * 6 and set("".join(rows)) <= set("#o.")
+        out, (light, dark) = covers.sign(category), covers.INK[category]
+        assert out.count("v3") + out.count("v1") == 48
+        assert f"light-dark({light[0]},{dark[0]})" in out and f"light-dark({light[1]},{dark[1]})" in out
+        assert any(f"light-dark({a},{b})" in out for a, b in zip(light[2], dark[2]))
+        assert 'aria-hidden="true"' in out and not re.search(r"\b(id|class)=|<style", out)
+    assert len({covers.sign(c) for c in covers.INK}) == 5
