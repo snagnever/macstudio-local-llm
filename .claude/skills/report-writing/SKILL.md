@@ -18,6 +18,8 @@ The rules for noise, model names, effort, full stack and sizes are in [CLAUDE.md
 **A full review** of a page ("full review", "revisão completa"), with the voice, the structure, the relevance and a rewrite that he edits, has its own steps:
 read [full-review.md](full-review.md) and follow it. The rest of this file has the rules that it applies.
 
+**A new story, or a new lead or conclusion:** before you write, ask Vitor for his words. After the draft, check its numbers and do the reader test. [draft-checks.md](draft-checks.md) has the steps.
+
 ## Two kinds of page
 
 | | Story | Reference |
@@ -231,6 +233,8 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 - [ ] The headline and the first section have the most interesting result. Each paragraph says something that the table does not.
 - [ ] The length follows the table of "First: what do I have that is interesting here?".
 - [ ] No paragraph, list item or caption has more than 4 lines at 1280 px.
+- [ ] The lead and the conclusion start from his words, or he said to write without him.
+- [ ] The [reader test](draft-checks.md#the-reader-test) has no wrong answer left.
 - [ ] A stranger understands the headline and the lead without the rest of the site.
 - [ ] The lead could not describe another campaign: it names what is compared, what is the same and what is different.
 - [ ] Each sentence with "I" or "my" is a decision, a doubt or a mistake. In the others, the subject is a model, an engine or a test.
@@ -244,7 +248,7 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 - [ ] Each benchmark has its name wherever its result appears, and its explanation once, after the name.
 - [ ] Each model that is not the subject has its size, its memory and the reason for the comparison before its first number.
 - [ ] A story with the older quality tests has their common limit.
-- [ ] Every number matches its file in `bench/*/results/`. The final message lists the numbers that you calculated, and how.
+- [ ] `check_draft.py numbers` has no `OUT`, and you read each `ok` line: the record is of the same model, test and settings as the sentence. The final message lists the numbers that you calculated, and how.
 - [ ] Each interesting result has a chart, and the chart shows its uncertainty.
 - [ ] The page works at 375 px: no table of the text is wider than the screen.
 - [ ] Each chart label has the model, the variant, the quantization and the effort. Each group has all the sides.

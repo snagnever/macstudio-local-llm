@@ -11,6 +11,7 @@ skills. Without the first two, stop and say which one is missing.
 When he only wants to edit a text on the page, with no review of it, use `confirm-statements` with `points: []` instead.
 
 `<skill>` is the folder of this file. The review is in the language of the chat. The rewrite is in the language of the page.
+[draft-checks.md](draft-checks.md) has the four checks that steps 3 to 6 name.
 
 ## 1. Start from the current version
 
@@ -37,11 +38,14 @@ Before you write a finding, because your findings must not reach the reader:
 | `structure` | `uv run <skill>/scripts/full_review.py check reports/<page>.html` measures what a script can. Then read the page against the other items of "Before you publish". The measures are for a story: for a reference page, use only the table "Two kinds of page" |
 | `voice` | First, the table of confirmed sentences in `author.md`: the page must have the version that he chose. Then the table "How the sentences sound" and "Before you hand it over" of `vitor-voice`, and its `ai-patterns.md`: several patterns together are one point |
 | `relevance` | The opinion. Read each criticism, and decide if you agree |
-| `facts` | Compute again, from the records in `bench/*/results/`, the numbers of the headline, the lead and the conclusion. Compare the others with the summary of their campaign. A number with no record is a point. For each comparison, the conditions of the two sides: engine version, machine, date, settings. Then the state of each test that the page calls open, in `campaign.yaml` and `bench/backlog.yaml`. A result that is not on `main` yet stays out of the text, and is a point |
+| `facts` | Send this row to one new subagent, as [draft-checks.md](draft-checks.md#each-number-has-a-record) says. Compute again, from the records in `bench/*/results/`, the numbers of the headline, the lead and the conclusion. Compare the others with the summary of their campaign. A number with no record is a point. For each comparison, the conditions of the two sides: engine version, machine, date, settings. Then the state of each test that the page calls open, in `campaign.yaml` and `bench/backlog.yaml`. A result that is not on `main` yet stays out of the text, and is a point |
 
 **One problem is one point.** When two areas find the same problem, the point has both areas. Keep the points that change what a reader understands, decides or reads: 12 at most in the first round.
 
 ## 4. Write the rewrite
+
+**Before the draft:** when a point is about the lead or the conclusion and needs something that only he knows, ask him first ([his words first](draft-checks.md#his-words-first)).
+**What changes:** only the parts that a point names. A part with no point stays word for word.
 
 1. Copy the page to `draft.html` and rewrite the content of its `<main>`, with the rules of `SKILL.md`. The charts, the tables and "Full stack" stay in HTML. The title and the summary go in
    `review.yaml` only. A section that stays keeps its `id`. When a section goes away, look for links to its `id` in `reports/`.
@@ -55,6 +59,8 @@ Before you write a finding, because your findings must not reach the reader:
 6. Write in `todo.md` each change that the rewrite needs outside of the page: `stacks.yaml`, a link or a sentence in another page, the backlog.
 
 ## 5. Build the artifact
+
+First run the other three checks of [draft-checks.md](draft-checks.md) on the draft: the numbers, the changes and the reader test. The check of the changes reads `review.yaml`, so run it when the file is ready.
 
 Write `review.yaml` beside the draft:
 
@@ -130,7 +136,7 @@ Start when the message of **Concluir edição** arrives, or when he says that he
    explains, or for a `{{…}}` that you did. Look at the page again. Then update the same artifact and clear the edits.
 10. Tell him what changed beyond his edits, and which points still wait, each with its question. End your turn.
 
-Do not ask for a new opinion in each round. When the headline, the lead or the conclusion changed a lot, offer one: it comes from another new subagent, with the text of the draft.
+Before each `build`, run `check_draft.py numbers` and `check_draft.py changes` again. Do not ask for a new opinion or a new reader test in each round. When the headline, the lead or the conclusion changed a lot, offer one: it comes from another new subagent, with the text of the draft.
 
 ## 7. Finish
 
