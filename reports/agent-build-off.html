@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><!-- page-head:start (tools/reports/page.py) -->
+<meta name="description" content="Five agent stacks build the same 3D game in one session: time, output tokens, lines of code and defects.">
 <meta property="og:title" content="Agent Build-Off: five stacks, one brief">
 <meta property="og:description" content="Five agent stacks build the same 3D game in one session: time, output tokens, lines of code and defects.">
 <meta property="og:type" content="article">
@@ -20,8 +21,7 @@
 <!-- page-head:end -->
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent Build-Off — five stacks, one brief</title>
-<meta name="description" content="Five coding-agent stacks built the same 3D runner game from an empty folder on the same brief, one session each. Figures come from bench/agent-build-off/results/arms.json; uncollected metrics render as gaps, and the page states what is not comparable.">
+<title>Agent Build-Off: five stacks, one brief</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 <script src="charts-common.js"></script>
@@ -167,7 +167,7 @@
 
 <header>
   <div class="top">
-    <h1>Agent Build-Off &mdash; five stacks, one brief</h1>
+    <h1>Agent Build-Off: five stacks, one brief</h1>
     <label class="toggle"><input type="checkbox" id="toggleLabels" checked /> Show data labels</label>
   </div>
   <p class="sub">Five coding-agent stacks were handed the <strong>same verbatim brief</strong> and each built the same 3D runner game from an empty folder, in one session &mdash; four of them in parallel on 2026-09-07, and <code>claude-qwen38</code> later the same day. The question this page answers: same brief, one session, from nothing &mdash; what does each stack deliver? Every number here comes from <code>bench/agent-build-off/results/arms.json</code>, the single source; a metric that was not collected renders as a gap (&mdash;), never as zero. These arms are <strong>not ranked</strong>: several of the columns below are not comparable across rows, and the page says where.</p>

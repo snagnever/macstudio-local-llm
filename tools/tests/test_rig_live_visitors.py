@@ -67,8 +67,8 @@ def close(response):
     response.close()
 
 
-PATHS = ["/", "/health", "/format.js", "/motion.js", "/talk.js", "/pause.js", "/result.js", "/api/events", "/api/steps", "/api/state?campaign=alpha", "/api/replay?campaign=alpha&step=b1",
-         "/api/question?campaign=alpha&step=b1&question=1", "/x"]
+PATHS = ["/", "/health", "/format.js", "/motion.js", "/talk.js", "/pause.js", "/check.js", "/cost.js", "/result.js", "/api/events", "/api/steps", "/api/state?campaign=alpha", "/api/replay?campaign=alpha&step=b1",
+         "/api/question?campaign=alpha&step=b1&question=1", "/api/sensors?campaign=alpha&step=b1", "/x"]
 
 
 @pytest.mark.parametrize("path", PATHS)

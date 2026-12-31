@@ -206,6 +206,16 @@ def test_without_an_address_nothing_is_read():
     assert found.asked == float("-inf") and not found.reading.locked()
 
 
+def test_the_default_price_of_the_energy(tmp_path):
+    """It does not need the technical details: a campaign that the list does not have, with no official slot, has it too."""
+    Campaign(tmp_path)
+    price = {"usd_per_kwh": 0.13, "without_taxes": True}
+    for listed, want in (({}, None), ({"energy": price}, price), ({"energy": "0.13"}, None)):
+        reader.catalog.use({"campaigns": [], "technical": listed})
+        found = reader.View().snapshot()["campaign"]
+        assert found["energy_price"] == want and found["technical"] is None
+
+
 def test_the_result_and_the_technical_details():
     technical = {"computer": {"Machine": "Mac"}, "engines": {"splash": {"name": "Splash"}}, "models": {"fn-concise": {"name": "Fast"}}}
     result = {"answer": "Yes.", "tests": []}
@@ -346,3 +356,45 @@ def test_a_side_that_ran_has_what_its_server_loaded(tmp_path):
     ran.step("b2", model_id="fast-concise")  # a step of older tools does not say its engine
     old, new = reader.View().snapshot()["campaign"]["compares"]
     assert (old["pack"]["engine_name"], old["pack"]["effort"], new["pack"]) == ("Splash 1.8.2", "high", None)
+
+
+def built(root, *campaigns):
+    """The list that campaign.py writes in a worktree when it closes a campaign."""
+    (root / "reports").mkdir(exist_ok=True)
+    (root / "reports/campaigns.json").write_text(json.dumps({"campaigns": list(campaigns)}))
+
+
+def closed_in(root, status="done"):
+    c = Campaign(root / "bench")
+    c.state.end_runner("done")
+    (c.dir / "campaign.yaml").write_text(f"title: T\nstatus: {status}\n")
+    return c
+
+
+def shown():
+    return reader.View("alpha").snapshot()["campaign"]["result"]
+
+
+def test_the_result_of_a_campaign_comes_before_its_merge(tmp_path):
+    ours, merged = {"answer": "Yes.", "tests": []}, {"answer": "Yes, 2 times."}
+    closed_in(tmp_path)
+    reader.catalog.use(LIST)
+    assert shown() is None  # nothing built the list in the worktree
+    built(tmp_path, one("beta"), one("alpha", "done", plain_result=ours))
+    assert shown() == ours and reader.campaign_state("alpha")["campaign"]["result"] == ours
+    reader.catalog.use({"campaigns": [one("alpha", "done", plain_result=merged)]})
+    assert shown() == merged  # a correction after the merge does not reach the worktree
+
+
+def test_a_campaign_that_is_open_has_no_result_from_its_worktree(tmp_path):
+    closed_in(tmp_path, "running")
+    built(tmp_path, one("alpha", "running", plain_result={"answer": "A draft."}))
+    assert shown() is None
+
+
+@pytest.mark.parametrize("text", ["{", "[]", '{"campaigns": 1}', '{"campaigns": ["alpha", {"id": "alpha", "plain_result": "Yes"}]}'])
+def test_a_broken_list_in_the_worktree_gives_no_result(tmp_path, text):
+    closed_in(tmp_path)
+    built(tmp_path)
+    (tmp_path / "reports/campaigns.json").write_text(text)
+    assert shown() is None

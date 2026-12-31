@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+from datetime import datetime
 
 import pytest
 
@@ -296,7 +297,7 @@ def test_beside_a_live_queue_it_adds_only_its_step(rig, port, monkeypatch):
 
 def test_sensors(rig, port):
     rig.command("macmon", f"""echo $$ "$@" > "{rig.tmp}/macmon-call"
-echo '{{"temp": {{"gpu_temp_avg": 41.5}}, "gpu_power": 12.25, "gpu_usage": [900, 0.5], "cpu_usage_pct": 0.07}}'; echo 'not json'
+echo '{{"temp": {{"gpu_temp_avg": 41.5}}, "gpu_power": 12.25, "gpu_usage": [900, 0.5], "cpu_usage_pct": 0.07, "sys_power": 61.5, "all_power": 48.25}}'; echo 'not json'
 exec sleep 30""")
     sample = rig.campaign / "logs/a-sensors.jsonl"
     until_sample = f'for i in $(seq 300); do [ ! -s "{sample}" ] || exit 0; sleep 0.1; done; exit 1'
@@ -304,11 +305,22 @@ exec sleep 30""")
     (row,) = rows(sample)
     assert (row["gpu_temp_c"], row["gpu_power_w"], row["gpu_use"]) == (41.5, 12.25, 0.5) and row["t"] > 1e9
     assert (row["chip_temp_c"], row["cpu_use"]) == (41.5, 0.07)
+    assert (row["sys_power_w"], row["chip_power_w"]) == (61.5, 48.25)
     assert rig.index()["steps"][0]["files"]["sensors"] == "logs/a-sensors.jsonl"
     pid, *call = (rig.tmp / "macmon-call").read_text().split()
     assert call == ["pipe", "--interval", "5000"]
     with pytest.raises(ProcessLookupError):
         os.kill(int(pid), 0)
+
+
+@pytest.mark.parametrize("more, want", [('"sys_power": 61.5, "chip_power": 40.0, "all_power": 48.25', (61.5, 40.0)), ('"other": 1', (None, None))])
+def test_the_power_of_the_whole_mac(rig, monkeypatch, more, want):
+    rig.command("macmon", f"""echo '{{"temp": {{"gpu_temp_avg": 41.5}}, "gpu_power": 12.25, "gpu_usage": [900, 0.5], {more}}}'""")
+    monkeypatch.setenv("MACMON_BIN", str(rig.bin / "macmon"))
+    sensors = with_server.Sensors(rig.tmp / "s.jsonl")
+    sensors.run()
+    (row,) = rows(rig.tmp / "s.jsonl")
+    assert (row["sys_power_w"], row["chip_power_w"]) == want and row["gpu_power_w"] == 12.25
 
 
 def test_the_live_text_is_off_until_the_campaign_asks_for_it(rig, port, monkeypatch):
@@ -366,6 +378,63 @@ def in_this_process(rig, monkeypatch):
     monkeypatch.setattr(with_server.signal, "signal", lambda *a: None)
 
 
+def power(*ranges, watts=72.0):
+    return "".join(json.dumps({"t": t, "sys_power_w": watts, "chip_power_w": 50.0}) + "\n" for first in ranges for t in range(int(first), int(first) + 125, 5))
+
+
+def with_power(rig, port, *extra, watts=72.0, file="queue-sensors.jsonl", earlier=False):
+    """A run whose command writes a record of 50 s, with the rows of a queue around it. `earlier` adds a record of a queue one hour before."""
+    now, path = time.time(), rig.campaign / "logs" / file
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(power(*([now - 3660] if earlier else []), now - 60, watts=watts))
+    records = [{"question_num": 1, "wall_start": now - 50, "wall_end": now}, {"note": 1}]
+    records += [{"question_num": 2, "wall_start": now - 3600, "wall_end": now - 3575}] if earlier else []
+    return args(rig, port, "printf '%s\\n' " + " ".join(shlex.quote(json.dumps(r)) for r in records) + ' > "$OUT"', *extra)
+
+
+def test_a_record_has_its_energy(rig, port):
+    assert rig.run(*with_power(rig, port, earlier=True)).returncode == 0
+    first, second, earlier = rows(rig.campaign / "results/a.jsonl")
+    assert first["energy_wh"] == pytest.approx(1.0) and "energy_wh" not in second and "ram_peak_gb" in second
+    assert earlier["energy_wh"] == pytest.approx(0.5)
+    (run,) = rows(rig.campaign / "results/runs.jsonl")
+    assert run["power_mean_w"] == pytest.approx(72.0) and run["energy_wh"] == pytest.approx(72 * (run["wall_end"] - run["wall_start"]) / 3600, rel=0.01)
+
+
+def test_the_sensors_of_the_run_come_before_the_ones_of_the_queue(rig, port):
+    rig.command("macmon", "exec sleep 30")
+    command = with_power(rig, port, "--sensors", file="a-sensors.jsonl")
+    (rig.campaign / "logs/queue-sensors.jsonl").write_text(power(time.time() - 60, watts=144.0))
+    assert rig.run(*command).returncode == 0
+    assert rows(rig.campaign / "results/a.jsonl")[0]["energy_wh"] == pytest.approx(1.0)
+
+
+def test_a_sensor_that_repeats_the_chip_gives_no_energy(rig, port):
+    assert rig.run(*with_power(rig, port, watts=50.0)).returncode == 0
+    (run,) = rows(rig.campaign / "results/runs.jsonl")
+    assert rows(rig.campaign / "results/a.jsonl")[0]["energy_wh"] is run["energy_wh"] is run["power_mean_w"] is None
+
+
+def test_a_run_with_no_sensors_has_no_energy(rig, port):
+    command = with_power(rig, port)
+    (rig.campaign / "logs/queue-sensors.jsonl").unlink()
+    r = rig.run(*command)
+    (run,) = rows(rig.campaign / "results/runs.jsonl")
+    assert rows(rig.campaign / "results/a.jsonl")[0]["energy_wh"] is run["energy_wh"] is run["power_mean_w"] is None
+    assert r.returncode == 0 and "no energy" not in r.stdout + r.stderr
+
+
+def test_an_error_in_the_energy_changes_nothing_else(rig, port, monkeypatch, capsys):
+    command = with_power(rig, port)
+    in_this_process(rig, monkeypatch)
+    monkeypatch.setattr(with_server.energy, "read_rows", lambda path: 1 / 0)
+    assert with_server.main(list(map(str, command))[1:]) == 0
+    first, second = rows(rig.campaign / "results/a.jsonl")
+    (run,) = rows(rig.campaign / "results/runs.jsonl")
+    assert first["energy_wh"] is None and second["note"] == 1 and "no energy: " in capsys.readouterr().out
+    assert run["energy_wh"] is None and run["exit_code"] == 0
+
+
 def test_the_server_ends_when_a_step_before_its_stop_fails(rig, port, monkeypatch):
     def fail(self):
         raise RuntimeError("the sampler")
@@ -420,3 +489,48 @@ def test_the_memory_goes_into_a_record_with_a_unicode_line_separator(tmp_path):
     with_server.attach(out, {"ram_peak_gb": 1.0})
     first, second = out.read_text(encoding="utf-8").rstrip("\n").split("\n")
     assert json.loads(first) == {"raw_response": "a\u2028b\u0085c", "ram_peak_gb": 1.0} and second == "cut li"
+
+
+def test_a_start_after_an_interruption_keeps_the_memory_of_the_first(rig, port):
+    """After a pause, the command writes the answers of both starts to OUT. On 2026-12-30 each one got the memory of the last start."""
+    keep = 'echo "{\\"question\\": 1, \\"wall_end\\": $(date +%s)}" > "$RESULTS/kept"'
+    rig.set(wired_gb=20.0)
+    process = rig.popen(*args(rig, port, f'sleep 1.1; {keep}; sleep 1.1; touch "{rig.tmp}/started"; sleep 300'))
+    rig.wait_for_file("started", process)
+    process.send_signal(signal.SIGTERM)
+    process.communicate(timeout=30)
+    rig.set(wired_gb=4.0)
+    rig.run(*args(rig, port, 'cat "$RESULTS/kept" > "$OUT"; sleep 1.1; echo "{\\"question\\": 2, \\"wall_end\\": $(date +%s)}" >> "$OUT"'))
+    assert [r["ram_peak_gb"] for r in rows(rig.campaign / "results/a.jsonl")] == [20.0, 4.0]
+    assert [r["ram_peak_gb"] for r in rows(rig.campaign / "results/runs.jsonl")] == [20.0, 4.0]
+    (old,) = (rig.campaign / "logs").glob("a-mem.before-*.jsonl")
+    assert rows(old)[0]["wired_gb"] == 20.0 and rows(rig.campaign / "logs/a-mem.jsonl")[0]["wired_gb"] == 4.0
+
+
+@pytest.mark.parametrize("record, peak", [
+    ({"wall_end": 150.0}, 90), ({"wall_end": 250.0}, 5), ({"timestamp": "NOT A TIME"}, 5), ({"wall_end": None}, 5), ({"wall_end": True}, 5),
+    ({"timestamp": datetime.fromtimestamp(150).isoformat()}, 90),   # bench2.py: the local time with no zone
+])
+def test_a_record_gets_the_memory_of_the_start_that_wrote_it(tmp_path, record, peak):
+    out = tmp_path / "a.jsonl"
+    out.write_text(json.dumps(record) + "\n")
+    earlier = [{"wall_start": 100.0, "wall_end": 200.0, "ram_peak_gb": 90, "swap_delta_gb": 1, "exit_code": 143}]
+    with_server.attach(out, {"ram_peak_gb": 5, "swap_delta_gb": 0}, earlier=earlier)
+    (found,) = rows(out)
+    assert found["ram_peak_gb"] == peak and "exit_code" not in found
+
+
+def test_a_broken_list_of_runs_gives_the_rows_that_it_has(tmp_path):
+    path = tmp_path / "runs.jsonl"
+    assert with_server.earlier_starts(path, "a") == []
+    good = {"name": "a", "wall_start": 1.0, "wall_end": 2.0, "ram_peak_gb": 3}
+    path.write_text("".join(json.dumps(row) + "\n" for row in ({**good, "name": "b"}, {"name": "a"}, [1], good)) + '{"cut')
+    assert with_server.earlier_starts(path, "a") == [good]
+
+
+def test_a_record_of_a_start_with_no_row_gets_no_memory(tmp_path):
+    """The system killed the first start, so runs.jsonl does not have it. The memory of the last start is not the one of that record."""
+    out = tmp_path / "a.jsonl"
+    out.write_text('{"wall_end": 150.0}\n{"wall_end": 350.0}\n{"wall_end": null}\n')
+    with_server.attach(out, {"ram_peak_gb": 5}, since=300.0)
+    assert [r["ram_peak_gb"] for r in rows(out)] == [None, 5, 5]

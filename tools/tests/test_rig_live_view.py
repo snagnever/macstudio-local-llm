@@ -176,6 +176,80 @@ def test_a_rig_lent_to_a_person(campaign):
     now = situation(campaign)
     assert (now["key"], now["title"]) == ("paused", "Paused: a person uses the rig")
     assert "rig resume" in now["detail"] and abs(now["since"] - time.time()) < 5
+    assert reader.View().snapshot()["campaign"]["pauses"] == []    # a queue with older tools
+
+
+@pytest.mark.parametrize("interrupted, resumes, after", [(True, True, "goes_on"), (True, False, "again"), (False, True, "starts")])
+def test_what_comes_after_the_person(campaign, interrupted, resumes, after):
+    campaign.step()
+    campaign.state.part("b1", "answers", done=12, total=100, resumes=resumes)
+    campaign.state.end_step("b1", None)
+    campaign.state.begin_pause(time.time() - 60, "b1", interrupted)
+    (now,) = reader.View().snapshot()["campaign"]["pauses"]
+    assert situation(campaign)["key"] == "paused" and (now["next"], now["ended"], now["after"]) == ("b1", None, after)
+    campaign.state.activity("check")    # its queue died and started again: this pause is not the one of now
+    assert reader.View().snapshot()["campaign"]["pauses"][0]["after"] is None
+
+
+def test_a_request_that_waits_is_on_the_page(campaign):
+    campaign.step().real()
+    campaign.state.part("b1", "answers", done=12, total=100, resumes=True)
+    view, file = reader.View(), campaign.dir / "logs/PAUSE"
+    assert view.snapshot()["situation"]["asked"] is None
+    file.write_text("part\n")
+    kind, change = view.poll()
+    asked = change["situation"]["asked"]
+    assert kind == "update" and asked["waits"] == "answer" and abs(asked["since"] - time.time()) < 5
+    file.write_text("line\n")
+    assert view.poll()[1]["situation"]["asked"]["waits"] == "step"
+    file.unlink()       # rig resume before the pause started
+    assert view.poll()[1]["situation"]["asked"] is None
+
+
+def test_the_request_is_not_news_when_the_queue_cannot_pause_or_did_it(campaign):
+    (campaign.dir / "logs/PAUSE").write_text("part\n")
+    campaign.step()
+    campaign.edit(lambda d: d["runner"].pop("can_pause"))
+    assert reader.View().snapshot()["situation"]["asked"] is None
+    campaign.edit(lambda d: d["runner"].update(can_pause=True))
+    campaign.state.begin_pause(None, "b1", False)
+    assert reader.View().snapshot()["situation"]["asked"] is None
+    campaign.state.end_runner("stopped", "signal")
+    assert reader.View().snapshot()["situation"]["asked"] is None
+
+
+def test_the_pauses_of_the_campaign(campaign):
+    campaign.step()
+    assert reader.View().snapshot()["campaign"]["pauses"] == []
+    campaign.state.begin_pause(5.0, "b1", True)
+    campaign.state.end_pause()
+    campaign.edit(lambda d: d["pauses"].extend(["broken", {"started": None}]))
+    (one,) = reader.View().snapshot()["campaign"]["pauses"]
+    assert set(one) == {"requested", "started", "ended", "next", "interrupted", "after"} and one["after"] is None and one["requested"] == 5.0 and one["ended"] >= one["started"]
+
+
+@pytest.mark.parametrize("pauses", [5, "broken", {"started": 1}, None])
+def test_a_list_of_pauses_that_is_not_a_list(campaign, pauses):
+    campaign.step()
+    campaign.edit(lambda d: d.update(pauses=pauses))
+    assert reader.View().snapshot()["campaign"]["pauses"] == []
+
+
+def test_a_pause_with_wrong_values_does_not_break_the_page(campaign):
+    campaign.step()
+    campaign.edit(lambda d: d.update(pauses=[{"started": 5.0, "ended": float("nan"), "requested": "x", "next": {}, "interrupted": 1}]))
+    (one,) = reader.View().snapshot()["campaign"]["pauses"]
+    assert one == {"started": 5.0, "ended": None, "requested": None, "next": None, "interrupted": True, "after": None}
+
+
+def test_a_recording_has_the_pauses_of_its_campaign(campaign, tmp_path):
+    campaign.step().real()
+    campaign.state.end_step("b1", 0)
+    campaign.state.begin_pause(5.0, "b2", False)
+    campaign.state.end_pause()
+    recordings.save(campaign.dir)
+    shutil.rmtree(campaign.dir)
+    assert [p["requested"] for p in reader.replay("alpha", "b1")["campaign"]["pauses"]] == [5.0]
 
 
 def test_an_unknown_reason_has_a_text(campaign):
@@ -305,7 +379,7 @@ def test_one_question_with_its_answer(campaign):
     questions(campaign, name="b1")
     found = reader.question("alpha", "b1", 1)
     assert found["text"].startswith("What  is\n1?") and found["answer"] == "SECRET" and found["question"] == 1
-    assert set(found) == {"question", "text", "answer", "expected", "extracted", "reason", "error"}
+    assert set(found) == {"question", "text", "answer", "expected", "extracted", "reason", "error", "check"}
     assert reader.question("alpha", "b1", 3)["answer"] is None
     assert reader.question("alpha", "b1", 9) is reader.question("alpha", "x", 1) is reader.question("beta", "b1", 1) is None
 
@@ -669,15 +743,15 @@ def sensors(campaign, *rows, name="logs/queue-sensors.jsonl"):
         f.writelines(json.dumps(row) + "\n" for row in rows)
 
 
-def sensor(t, chip=55.25, gpu=0.5, cpu=0.071, wired=4.5):
-    return {"t": t, "gpu_temp_c": 3.9, "gpu_power_w": 12, "gpu_use": gpu, "chip_temp_c": chip, "cpu_use": cpu, "wired_gb": wired}
+def sensor(t, chip=55.25, gpu=0.5, cpu=0.071, wired=4.5, power=36.04):
+    return {"t": t, "gpu_temp_c": 3.9, "gpu_power_w": power, "gpu_use": gpu, "chip_temp_c": chip, "cpu_use": cpu, "wired_gb": wired}
 
 
 def test_the_page_gets_the_last_ten_minutes_of_the_sensors(campaign):
     now = time.time()
     assert reader.View().snapshot()["mac"] is None  # an older queue, or one with no sensors
     sensors(campaign, sensor(now - 900), sensor(now - 300), sensor(now - 5, chip=None))
-    assert reader.View().snapshot()["mac"] == [[now - 300, 55.2, 50, 7, 4.5], [now - 5, None, 50, 7, 4.5]]
+    assert reader.View().snapshot()["mac"] == [[now - 300, 55.2, 50, 7, 4.5, 36.0, None], [now - 5, None, 50, 7, 4.5, 36.0, None]]
 
 
 def test_a_new_row_of_the_sensors_is_an_update(campaign):
@@ -686,7 +760,7 @@ def test_a_new_row_of_the_sensors_is_an_update(campaign):
     view = reader.View()
     sensors(campaign, sensor(now))
     kind, change = view.poll()
-    assert kind == "update" and change["mac_add"] == [[now, 55.2, 50, 7, 4.5]] and "mac" not in change
+    assert kind == "update" and change["mac_add"] == [[now, 55.2, 50, 7, 4.5, 36.0, None]] and "mac" not in change
     assert view.poll() is None and len(view.snapshot()["mac"]) == 2
 
 
@@ -695,7 +769,7 @@ def test_the_sensors_of_another_queue_replace_the_old_ones(campaign):
     sensors(campaign, sensor(now - 9), sensor(now - 5))
     view = reader.View()
     (campaign.dir / "logs/queue-sensors.jsonl").write_text(json.dumps(sensor(now, chip=41.0)) + "\n")
-    assert view.poll()[1]["mac"] == [[now, 41, 50, 7, 4.5]]
+    assert view.poll()[1]["mac"] == [[now, 41, 50, 7, 4.5, 36.0, None]]
 
 
 def test_a_long_file_of_sensors_is_not_read_from_its_start(campaign):
@@ -709,6 +783,30 @@ def test_the_sensors_of_a_queue_that_ended_are_not_the_ones_of_now(campaign):
     sensors(campaign, sensor(time.time()))
     campaign.state.end_runner("done")
     assert reader.View().snapshot()["mac"] is None
+
+
+def test_a_recording_has_the_sensors_of_its_step(campaign):
+    campaign.step().real()
+    campaign.state.end_step("b1", 0)
+    step = next(s for s in campaign.document()["steps"] if s["id"] == "b1")
+    middle = (step["started"] + step["ended"]) / 2
+    assert reader.replay("alpha", "b1")["mac"] is None  # an older queue
+    sensors(campaign, sensor(step["started"] - 5), sensor(middle), sensor(step["ended"] + 5))
+    assert reader.replay("alpha", "b1")["mac"] == [[middle, 55.2, 50, 7, 4.5, 36.0, None]]
+    kept = reader.state.sensors_path(reader.state.recordings() / campaign.dir.name, "b1")
+    kept.parent.mkdir(parents=True)
+    kept.write_text(json.dumps(sensor(middle, chip=60)) + "\n")
+    (campaign.dir / "logs/queue-sensors.jsonl").write_text("")  # a new queue
+    assert reader.replay("alpha", "b1")["mac"] == [[middle, 60, 50, 7, 4.5, 36.0, None]]
+
+
+def test_the_sensors_of_a_step_that_runs(campaign):
+    campaign.step().real()
+    step = next(s for s in campaign.document()["steps"] if s["id"] == "b1")
+    assert reader.sensors("alpha", "b1") is None
+    sensors(campaign, sensor(step["started"] - 5), sensor(step["started"] + 1), sensor(time.time() - 1))
+    assert [row[0] for row in reader.sensors("alpha", "b1")] == [step["started"] + 1, pytest.approx(time.time() - 1, abs=5)]
+    assert reader.sensors("alpha", "x") is None and reader.sensors(None, "b1") is None
 
 
 def test_the_sensors_outside_the_campaign_are_not_read(campaign, tmp_path):
@@ -929,6 +1027,187 @@ def test_a_row_that_is_not_right_changes_nothing(campaign, row):
     assert live["question"] == 1 and live["thinking"] == "one" and live["read"] is None
 
 
+# The check of an answer
+
+REASON = {"kind": "output", "test": 2, "input": "1", "expected": "9", "got": "2"}
+
+
+def answered(campaign, n, correct, **more):
+    campaign.add("records", {"benchmark": "livecodebench", "question_num": n, "question_of": 3, "wall_end": time.time(), "elapsed_s": 1,
+                             "completion_tokens": 5, "correct": correct, "finish_reason": "stop", "raw_response": "x", **more})
+
+
+def check(campaign, view=None):
+    return ((view.poll(), view)[1] if view else reader.View()).snapshot()["step"]["check"]
+
+
+def checked(question, state, of=None, done=None, reason=None, code=None):
+    return {"question": question, "of": of, "done": done, "state": state, "reason": reason, "code": code}
+
+
+def test_the_check_while_it_runs(campaign):
+    campaign.step(files=TEXTS)
+    view = reader.View()
+    assert check(campaign, view) is None
+    write(campaign, 1, ("start", None), ("answer", "x"), ("end", True))
+    assert check(campaign, view) == checked(1, "checking")  # also a bench2.py that does not write its check
+    write(campaign, 1, ("check", 3), ("test", 1))
+    assert check(campaign, view) == checked(1, "checking", 3, 1)
+    write(campaign, 1, ("verdict", {"correct": False, "done": 2, "of": 3, "reason": REASON}))
+    assert check(campaign, view) == checked(1, "wrong", 3, 2, REASON)
+    answered(campaign, 1, False, grade_reason="fail_test1:mismatch")  # the record of the same question does not take the reason away
+    write(campaign, 2, ("start", None), ("think", "x"))
+    assert check(campaign, view) == checked(1, "wrong", 3, 2, REASON)
+    write(campaign, 2, ("end", True), ("check", 4))
+    assert check(campaign, view) == checked(2, "checking", 4, 0)
+
+
+def test_only_the_change_goes_to_the_page(campaign):
+    campaign.step(files=TEXTS)
+    view = reader.View()
+    data = view.snapshot()
+    write(campaign, 1, ("start", None), ("end", True), ("check", 3))
+    data = applied(data, *view.poll())
+    write(campaign, 1, ("test", 2))
+    kind, change = view.poll()
+    assert kind == "update" and change["step"]["fields"] == {"check": checked(1, "checking", 3, 2)}
+    assert applied(data, kind, change)["step"] == view.snapshot()["step"]
+
+
+def test_a_check_with_no_verdict_goes_away(campaign):
+    campaign.step(files=TEXTS)
+    answered(campaign, 1, True, grade_detail={"done": 3, "of": 3, "reason": None})
+    write(campaign, 2, ("start", None), ("end", True), ("check", 3))
+    view = reader.View()
+    assert check(campaign, view)["question"] == 2
+    campaign.state.end_step("b1", None)  # rig pause --now
+    assert check(campaign, view) == checked(1, "right", 3, 3)
+    campaign.step(files=TEXTS, started=1.0)
+    write(campaign, 2, ("start", None))  # the same question again
+    assert check(campaign, view) == checked(1, "right", 3, 3)
+
+
+@pytest.mark.parametrize("more, found", [
+    ({"correct": False, "grade_detail": {"done": 2, "of": 3, "reason": REASON}}, checked(1, "wrong", 3, 2, REASON)),
+    ({"correct": False, "grade_reason": 'fail_test0:rc=1: File "/var/folders/x/T/lcb_a.py", line 3'},
+     checked(1, "wrong", code='fail_test0:rc=1: File "lcb_a.py", line 3')),
+    ({"correct": False}, checked(1, "wrong")), ({"correct": None}, checked(1, "open")),
+    ({"correct": False, "error": "refused"}, checked(1, "failed")),
+    ({"correct": False, "finish_reason": "length", "raw_response": ""}, checked(1, "none"))])
+def test_the_check_of_a_record(campaign, more, found):
+    campaign.step()
+    answered(campaign, 1, **more)
+    assert check(campaign) == found
+
+
+@pytest.mark.parametrize("rows, found", [
+    ([("check", "many"), ("test", None)], checked(1, "checking")), ([("test", 4)], checked(1, "checking")),
+    ([("check", 3), ("test", 4)], checked(1, "checking", 3, 0)), ([("check", 3), ("verdict", "yes")], checked(1, "checking", 3, 0)),
+    ([("check", 3), ("verdict", {"correct": False, "reason": {"kind": "<b>", "test": []}})], checked(1, "wrong"))])
+def test_a_bad_row_changes_nothing_else(campaign, rows, found):
+    campaign.step(files=TEXTS)
+    write(campaign, 1, ("start", None), ("end", True), *rows)
+    assert check(campaign) == found
+
+
+@pytest.mark.parametrize("row", [("check", 9), ("test", 2), ("verdict", {"correct": True, "done": 3, "of": 3, "reason": None})])
+def test_a_row_of_another_question_changes_nothing(campaign, row):
+    campaign.step(files=TEXTS)
+    write(campaign, 1, ("start", None), ("end", True), ("check", 3), ("test", 1))
+    write(campaign, 2, row)
+    assert check(campaign) == checked(1, "checking", 3, 1)
+
+
+@pytest.mark.parametrize("again, kept", [({"correct": False, "grade_reason": "fail_test1:mismatch"}, True), ({"correct": True, "grade_reason": "pass"}, False),
+                                         ({"correct": False, "grade_reason": "fail_test2:mismatch"}, False), ({"correct": False}, False)])
+def test_a_corrected_grade_keeps_the_detail_only_of_the_same_error(campaign, again, kept):
+    campaign.step()
+    answered(campaign, 1, False, grade_reason="fail_test1:mismatch", grade_detail={"done": 2, "of": 3, "reason": REASON})
+    path = campaign.dir / "results/regraded/r.jsonl"
+    path.parent.mkdir()
+    path.write_text(json.dumps({"question_num": 1, "wall_end": time.time() + 9, **again}) + "\n")
+    found = check(campaign)
+    assert (found["reason"] == REASON) is kept and found["state"] == ("right" if again["correct"] else "wrong")
+    assert found["code"] == (None if kept or again["correct"] else again.get("grade_reason"))
+
+
+@pytest.mark.parametrize("more, found", [
+    ({"finish_reason": "stop", "raw_response": "", "grade_detail": {"done": None, "of": None, "reason": {"kind": "missing", "what": "code"}}},
+     checked(1, "wrong", reason={"kind": "missing", "what": "code"})),  # an empty answer that ended by itself is graded
+    ({"grade_detail": "x", "grade_reason": ["x"]}, checked(1, "wrong")),
+    ({"grade_detail": {"done": None, "of": None, "reason": None}, "grade_reason": "no_tests"}, checked(1, "wrong", code="no_tests")),  # the test has a fault
+    ({"grade_detail": {"done": 9, "of": 3, "reason": []}}, checked(1, "wrong", 3)),
+    ({"grade_detail": {"done": True, "of": 10 ** 400, "reason": {"kind": ["output"]}}}, checked(1, "wrong")),
+    ({"grade_detail": {"reason": {"kind": "output", "test": "2", "input": 5, "got": "x" * 900, "many": 1, "more": "x"}}},
+     checked(1, "wrong", reason={"kind": "output", "got": "x" * 299 + "…"})),
+    ({"grade_detail": {"reason": {"kind": "error", "error": "OSError: '/Users/x/y/a.py'", "got": "of another kind"}}},
+     checked(1, "wrong", reason={"kind": "error", "error": "OSError: 'a.py'"})),
+    ({"correct": True, "grade_detail": {"done": 3, "of": 3, "reason": REASON}}, checked(1, "right", 3, 3))])
+def test_the_check_of_a_strange_record(campaign, more, found):
+    campaign.step()
+    answered(campaign, 1, **{"correct": False, **more})
+    assert check(campaign) == found
+
+
+def test_the_data_of_a_question_keeps_its_paths(campaign):
+    campaign.step()
+    reason = {"kind": "output", "test": 1, "input": "/home//user/", "expected": "/home/user/Pictures", "got": "/home/x/Pictures"}
+    answered(campaign, 1, False, grade_detail={"done": 1, "of": 3, "reason": reason})
+    assert check(campaign) == checked(1, "wrong", 3, 1, reason)
+
+
+def test_a_request_that_failed_replaces_the_check_before_it(campaign):
+    campaign.step(files=TEXTS)
+    write(campaign, 1, ("start", None), ("end", True), ("check", 3), ("verdict", {"correct": True, "done": 3, "of": 3, "reason": None}))
+    write(campaign, 2, ("start", None), ("end", False))
+    view = reader.View()
+    assert check(campaign, view) == checked(1, "right", 3, 3)  # no answer came, so nothing is graded
+    answered(campaign, 2, False, error="refused")
+    assert check(campaign, view) == checked(2, "failed")
+    write(campaign, 3, ("start", None), ("think", "x"))
+    assert check(campaign, view) == check(campaign) == checked(2, "failed")  # also in a page that opens now
+    write(campaign, 3, ("end", True))
+    assert check(campaign, view) == check(campaign) == checked(3, "checking")
+
+
+def test_the_record_ends_a_check_of_an_older_bench2(campaign):
+    campaign.step(files=TEXTS)
+    write(campaign, 1, ("start", None), ("end", True))
+    answered(campaign, 1, False, grade_reason="fail_test1:mismatch")
+    assert check(campaign) == checked(1, "wrong", code="fail_test1:mismatch")
+
+
+@pytest.mark.parametrize("record, found", [
+    ({"grade_reason": "no_tests"}, checked(1, "wrong", code="no_tests")),
+    ({"grade_detail": {"done": 2, "of": 3, "reason": REASON}}, checked(1, "wrong", 3, 2, REASON)),
+    ({}, checked(1, "wrong", 3))])  # the record does not know more
+def test_the_record_gives_the_reason_that_the_live_check_does_not_have(campaign, record, found):
+    campaign.step(files=TEXTS)
+    view = reader.View()
+    write(campaign, 1, ("start", None), ("end", True), ("check", 3), ("verdict", {"correct": False, "done": None, "of": 3, "reason": None}))
+    assert check(campaign, view) == checked(1, "wrong", 3)
+    answered(campaign, 1, False, **{"grade_detail": {"done": None, "of": None, "reason": None}, **record})
+    assert check(campaign, view) == check(campaign) == found
+    write(campaign, 2, ("start", None), ("end", True))
+    assert check(campaign, view) == checked(2, "checking")
+
+
+def test_an_open_question_has_the_code_of_a_test_with_a_fault(campaign):
+    campaign.step(run="b1")
+    path = campaign.dir / "logs/b1-answers/lcb.jsonl"
+    path.parent.mkdir()
+    path.write_text(json.dumps({"question_num": 1, "correct": False, "grade_reason": "no_fn_name", "grade_detail": {"done": None, "of": 3, "reason": None}}) + "\n")
+    assert reader.question("alpha", "b1", 1)["check"] == checked(1, "wrong", 3, code="no_fn_name")
+
+
+def test_a_recording_has_the_check_of_its_last_record(campaign):
+    campaign.step(files=TEXTS)
+    answered(campaign, 1, False, grade_detail={"done": 2, "of": 3, "reason": REASON})
+    campaign.state.end_step("b1", 0)
+    for _ in range(2):  # the second one is stored
+        assert reader.replay("alpha", "b1")["step"]["check"] == checked(1, "wrong", 3, 2, REASON)
+
+
 def graded(campaign, name, model, right, wrong=(), test="gpqa", ended=True, effort="high"):
     """A quality test with its answers. `right` and `wrong` are the numbers of the questions."""
     path = campaign.dir / f"logs/{name}-answers/{test}.jsonl"
@@ -1005,9 +1284,9 @@ def test_the_tokens_and_the_speed_of_two_models(campaign):
     assert (swift["tps"], qwen["tps"], swift["cut"]) == (100, 100, 0)
     assert swift["spread"] == {"written": [200, 100, 200, 300, 300], "time_s": [2, 2, 2, 2, 2], "tps": [100, 50, 100, 150, 150]}
     same = {"ratio": 1, "low": 1, "high": 1, "reads": "within noise"}
-    assert qwen["ratios"] == {**dict.fromkeys(("right", "written", "time_s", "tps", "written_right", "time_right"), same),
+    assert qwen["ratios"] == {**dict.fromkeys(("right", "written", "time_s", "tps", "written_right", "time_right"), same), "api_right": None, "energy_right": None,
                               "thinking": {"ratio": pytest.approx(150 / 180), "low": pytest.approx(150 / 180), "high": pytest.approx(150 / 180), "reads": "likely real"}}
-    assert swift["points"] == [[100, 2, True]] * 10 and qwen["points"] == [[200, 2, True]] * 10  # of the first round
+    assert swift["points"] == [[100, 2, True, None, None]] * 10 and qwen["points"] == [[200, 2, True, None, None]] * 10  # of the first round
 
 
 def test_the_cost_of_a_right_answer_counts_the_wrong_answers(campaign):
@@ -1018,7 +1297,7 @@ def test_the_cost_of_a_right_answer_counts_the_wrong_answers(campaign):
     swift, qwen = found["models"]
     assert (swift["right"], swift["of"], swift["rounds"]) == (9, 10, [{"right": 10, "of": 10}, {"right": 8, "of": 10}])
     assert swift["again"] == {"only": [2, 0], "of": 10, "p": 0.5, "reads": "not enough data"} and qwen["again"] is None
-    assert (qwen["right"], qwen["cut"]) == (5, 1) and [right for *_, right in qwen["points"]] == [False] * 5 + [True] * 5
+    assert (qwen["right"], qwen["cut"]) == (5, 1) and [p[2] for p in qwen["points"]] == [False] * 5 + [True] * 5
     # 1,000 tokens for 5 right answers against 1,000 for 9
     assert [qwen["ratios"][key]["ratio"] for key in ("written_right", "time_right")] == pytest.approx([9 / 5, 9 / 5])
     assert qwen["ratios"]["right"]["ratio"] == pytest.approx(5 / 9) and qwen["ratios"]["thinking"] is None
@@ -1056,6 +1335,21 @@ def test_the_averages_count_only_the_questions_of_all_models(campaign):
     assert [m["model"] for m in found["models"]] == ["swift"] and found["models"][0]["written"] == 550
 
 
+def test_a_step_that_starts_again_waits_for_its_model(campaign):
+    """The answers of the earlier try are there while the engine loads, and the index does not have the model yet."""
+    for name, model in (("a1", "swift"), ("b1", "qwen"), ("a2", "swift")):
+        used(campaign, name, model, {n: cost(100) for n in range(1, 11)})
+    campaign.state.begin_step("a2", "a")
+    campaign.state.step("a2", stage="load", run="a2", model_id=None)
+    assert reader.answers_of(campaign.dir, campaign.find(campaign.document(), "a2"))["right"] == 10
+    [found], [pair] = spent(campaign), compared(campaign)  # not a third model with the name of the step
+    assert [(m["model"], m["answers"]) for m in found["models"]] == [("swift", 10), ("qwen", 10)]
+    assert [side["model"] for side in pair["sides"]] == ["swift", "qwen"] and len(pair["rounds"]) == 1 and pair["more"] == []
+    campaign.state.step("a2", stage="measure", model_id="swift")
+    [found], [pair] = spent(campaign), compared(campaign)
+    assert [(m["model"], m["answers"]) for m in found["models"]] == [("swift", 20), ("qwen", 10)] and [m["step"] for m in pair["more"]] == ["a2"]
+
+
 def test_a_task_of_an_agent_has_a_time_and_no_speed(campaign):
     path = campaign.dir / "logs/deepswe.jsonl"
     now = time.time()
@@ -1069,6 +1363,169 @@ def test_a_task_of_an_agent_has_a_time_and_no_speed(campaign):
 def test_a_campaign_with_no_quality_test_has_no_cost(campaign):
     campaign.step().real()
     assert spent(campaign) == []
+
+
+# The price of the answers from a provider
+
+PRICE = {"as_of": "2026-12-30", "provider": "Lab", "read": 0.1, "cached": 0.01, "write": 0.4, "similar": False, "name": None}
+
+
+@pytest.fixture
+def priced(campaign, monkeypatch):
+    slots = {"swift": {"tune": "Base", "api": [PRICE]}, "qwen": {"tune": "Base", "api": [PRICE]}, "tuned": {"tune": "Swift 1.5 fine-tune", "api": [PRICE]},
+             "near": {"tune": "Base", "api": [{**PRICE, "similar": True, "name": "Near 2"}]}, "free": {"tune": "Base", "api": []}}
+    monkeypatch.setattr(reader.catalog, "technical", {"models": slots})
+    return campaign
+
+
+def test_the_api_price_counts_the_wrong_answers(priced):
+    used(priced, "a1", "swift", {n: cost(100) for n in range(1, 11)})
+    used(priced, "a2", "swift", {n: {**cost(100), "correct": n > 2} for n in range(1, 11)})
+    used(priced, "b1", "qwen", {n: {**cost(100), "correct": n > 5} for n in range(1, 11)})
+    swift, qwen = spent(priced)[0]["models"]
+    one = (10 * 0.1 + 100 * 0.4) / 1e6
+    assert swift["api"] == qwen["api"] == pytest.approx(one) and swift["total_api"] == pytest.approx(20 * one)
+    assert swift["price"] == {"provider": "Lab", "as_of": "2026-12-30", "name": None, "mark": None, "at_most": False}
+    assert swift["split"]["api"] == pytest.approx([9 * one, one]) and qwen["split"]["api"] == pytest.approx([5 * one, 5 * one])
+    assert qwen["ratios"]["api_right"]["ratio"] == pytest.approx(9 / 5) and qwen["points"][0] == [100, 2, False, None, pytest.approx(one)]
+
+
+def test_the_tokens_from_the_cache_have_their_price(priced):
+    used(priced, "a1", "swift", {n: {**cost(100), "prompt_tokens": 1000, "cached_tokens": 900} for n in range(1, 11)})
+    assert spent(priced)[0]["models"][0]["api"] == pytest.approx((100 * 0.1 + 900 * 0.01 + 100 * 0.4) / 1e6)
+
+
+@pytest.mark.parametrize("model, mark", [("tuned", "base"), ("near", "similar")])
+def test_a_price_of_other_weights_has_a_mark(priced, model, mark):
+    used(priced, "a1", "swift", {n: cost(100) for n in range(1, 11)})
+    used(priced, "b1", model, {n: cost(200) for n in range(1, 11)})
+    other = spent(priced)[0]["models"][1]
+    assert other["price"]["mark"] == mark and (other["ratios"]["api_right"] is None) == (mark == "similar")
+
+
+def test_a_model_with_no_price(priced):
+    used(priced, "a1", "free", {n: cost(100) for n in range(1, 11)})
+    used(priced, "b1", "gone", {n: cost(100) for n in range(1, 11)})
+    for m in spent(priced)[0]["models"]:
+        assert m["api"] is m["price"] is m["split"]["api"] is m["total_api"] is None
+
+
+@pytest.mark.parametrize("day, want", [("2026-12-01", 1), ("2027-01-10", 1), ("2027-02-01", 2), ("2027-03-01", 2)])
+def test_a_new_price_does_not_change_an_old_result(day, want):
+    slot = {"tune": "Base", "api": [{**PRICE, "read": 1}, {**PRICE, "as_of": "2027-02-01", "read": 2}]}
+    assert reader.price_at(slot, day)["read"] == want
+
+
+@pytest.mark.parametrize("fields, at_most", [({"turns": 2}, True), ({"turns": 2, "cached_tokens": 900}, False), ({"turns": 1}, False), ({}, True)])
+def test_a_test_with_many_requests_and_no_cache_has_a_highest_price(priced, fields, at_most):
+    """The records have the sum of the prompts of all the requests. Without the tokens of the cache, their price is a maximum."""
+    for name, model in (("a1", "swift"), ("b1", "qwen")):
+        path, now = priced.dir / f"logs/{name}.jsonl", time.time()
+        path.write_text("".join(json.dumps({"benchmark": "tool-eval-bench", "case_id": f"TC-{n}", "wall_start": now, "wall_end": now + 2, "elapsed_s": 2.0,
+                                            "prompt_tokens": 1000, "completion_tokens": 100, "correct": True, **fields}) + "\n" for n in range(1, 11)))
+        priced.step(name, files={"records": str(path.relative_to(priced.dir))}, model_id=model)
+        priced.state.end_step(name, 0)
+    swift, qwen = spent(priced)[0]["models"]
+    read = 100 * 0.1 + 900 * 0.01 if "cached_tokens" in fields else 1000 * 0.1
+    assert swift["api"] == pytest.approx((read + 100 * 0.4) / 1e6) and swift["price"]["at_most"] is at_most
+    assert (qwen["ratios"]["api_right"] is None) == at_most
+
+
+def test_a_corrected_grade_moves_the_price_of_its_answer(priced):
+    used(priced, "a1", "swift", {n: {**cost(100), "correct": n > 5, "wall_end": 100.0} for n in range(1, 11)})
+    priced.edit(lambda d: priced.find(d, "a1")["files"].update(records="results/swift.jsonl"))
+    one = (10 * 0.1 + 100 * 0.4) / 1e6
+    assert spent(priced)[0]["models"][0]["split"]["api"] == pytest.approx([5 * one, 5 * one])
+    again = priced.dir / "results/regraded/swift.jsonl"
+    again.parent.mkdir()
+    again.write_text('{"question_num": 5, "correct": true, "grade_reason": "pass", "wall_end": 200.0}\n')
+    assert spent(priced)[0]["models"][0]["split"]["api"] == pytest.approx([6 * one, 4 * one])
+
+
+def test_an_answer_with_no_grade_has_no_side(priced):
+    used(priced, "a1", "swift", {n: {**cost(100), "correct": None if n == 1 else True} for n in range(1, 11)})
+    [model] = spent(priced)[0]["models"]
+    assert model["split"]["api"] is None and model["api"] is not None
+
+
+def test_an_answer_with_no_prompt_tokens_has_no_price(priced):
+    used(priced, "a1", "swift", {n: {**cost(100), "prompt_tokens": None if n == 1 else 10} for n in range(1, 11)})
+    [model] = spent(priced)[0]["models"]
+    assert model["api"] is model["total_api"] is model["split"]["api"] is None and model["price"]["provider"] == "Lab"
+    assert [p[4] is None for p in model["points"]] == [True] + [False] * 9
+
+
+def test_an_old_list_of_campaigns_has_no_price(campaign, monkeypatch):
+    used(campaign, "a1", "swift", {n: cost(100) for n in range(1, 11)})
+    used(campaign, "b1", "qwen", {n: cost(200) for n in range(1, 11)})
+    for technical in ({}, {"models": {"swift": {"tune": "Base"}, "qwen": {}}}):
+        monkeypatch.setattr(reader.catalog, "technical", technical)
+        swift, qwen = spent(campaign)[0]["models"]
+        assert swift["written"] == 100 and qwen["ratios"]["written"]["ratio"] == 2 and qwen["ratios"]["api_right"] is None
+        assert [m[key] for m in (swift, qwen) for key in ("api", "price", "total_api")] == [None] * 6
+
+
+# The energy of each answer (tools/bench/energy.py), which with_server.py writes in the records at the end of the test
+
+def records(campaign, step, *rows):
+    """The copy of the answers in results/, with their energy."""
+    (campaign.dir / f"results/{step}.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    campaign.edit(lambda d: campaign.find(d, step)["files"].update(records=f"results/{step}.jsonl"))
+
+
+def test_the_energy_comes_at_the_end_of_the_test(campaign):
+    answers = {n: {**cost(100), "correct": n > 5, "wall_end": 100.0 + n} for n in range(1, 11)}
+    used(campaign, "a1", "swift", answers, ended=False)
+    records(campaign, "a1", *({"question_num": n, "wall_end": 100.0 + n, "energy_wh": 2.0} for n in answers))
+    [before] = spent(campaign)[0]["models"]
+    assert before["energy"] is None and before["waits"]
+    campaign.state.end_step("a1", 0)
+    [after] = spent(campaign)[0]["models"]
+    assert (after["energy"], after["total_energy"], after["split"]["energy"], after["waits"]) == (2.0, 20.0, [10.0, 10.0], False)
+    assert after["points"][0] == [100, 2, False, 2.0, None]
+
+
+def test_the_energy_of_a_right_answer_counts_the_wrong_answers(campaign):
+    for name, model, right in (("a1", "swift", 10), ("b1", "qwen", 5)):
+        used(campaign, name, model, {n: {**cost(100), "correct": n <= right, "wall_end": 100.0 + n} for n in range(1, 11)}, ended=False)
+        records(campaign, name, *({"question_num": n, "wall_end": 100.0 + n, "energy_wh": 3.0} for n in range(1, 11)))
+        campaign.state.end_step(name, 0)
+    qwen = spent(campaign)[0]["models"][1]
+    assert qwen["energy"] == 3 and qwen["ratios"]["energy_right"]["ratio"] == pytest.approx(2)
+
+
+def test_an_answer_of_another_try_does_not_get_the_energy(campaign):
+    used(campaign, "a1", "swift", {1: {**cost(100), "wall_end": 101.0}, 2: {**cost(100), "wall_end": 102.0}}, ended=False)
+    records(campaign, "a1", {"question_num": 1, "wall_end": 101.0, "energy_wh": 2.0}, {"question_num": 2, "wall_end": 99.0, "energy_wh": 2.0})
+    campaign.state.end_step("a1", 0)
+    [model] = spent(campaign)[0]["models"]
+    assert model["energy"] is model["total_energy"] is model["split"]["energy"] is None and [p[3] for p in model["points"]] == [2.0, None]
+
+
+@pytest.mark.parametrize("wrong", [None, "2", True, -1, float("nan")])
+def test_a_wrong_energy_is_no_energy(campaign, wrong):
+    used(campaign, "a1", "swift", {1: {**cost(100), "wall_end": 101.0}}, ended=False)
+    records(campaign, "a1", {"question_num": 1, "wall_end": 101.0, "energy_wh": wrong})
+    campaign.state.end_step("a1", 0)
+    assert spent(campaign)[0]["models"][0]["energy"] is None
+
+
+def test_the_energy_of_a_scenario_is_in_its_own_record(campaign):
+    """tool-eval-bench has no folder of answers: the page reads the records."""
+    now = time.time()
+    (campaign.dir / "results/a1.jsonl").write_text("".join(json.dumps(
+        {"benchmark": "tool-eval-bench", "case_id": f"TC-{n}", "wall_start": now, "wall_end": now + 2, "elapsed_s": 2.0, "prompt_tokens": 10,
+         "completion_tokens": 100, "correct": n > 1, "energy_wh": 0.5}) + "\n" for n in range(1, 5)))
+    campaign.step("a1", files={"records": "results/a1.jsonl"}, model_id="swift")
+    campaign.state.end_step("a1", 0)
+    [model] = spent(campaign)[0]["models"]
+    assert (model["energy"], model["split"]["energy"]) == (0.5, [1.5, 0.5])
+
+
+def test_the_power_of_the_whole_mac_or_nothing():
+    row = {"t": 1, "sys_power_w": 61.52, "chip_power_w": 48.0}
+    assert reader.sensors_of(row)[-1] == 61.5 and reader.sensors_of({**row, "chip_power_w": 61.52})[-1] is None and reader.sensors_of({"t": 1})[-1] is None
+
 
 
 # The copy of a campaign (tools/bench/recordings.py)
