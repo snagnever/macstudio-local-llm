@@ -163,9 +163,19 @@ def test_the_run_index_has_the_progress(bench, tmp_path, monkeypatch):
     (step,) = json.loads(index.read_text())["steps"]
     assert step["files"]["answers"] == str(bench.log().relative_to(tmp_path))
     assert (step["parts_total"], step["parts"]["answers"]["done"]) == (3, 2)
+    assert (step["parts"]["answers"]["total"], step["parts"]["answers"]["resumes"]) == (3, True)   # rig pause waits for one answer
     bench.run("--resume")
     (step,) = json.loads(index.read_text())["steps"]
     assert step["parts"]["answers"]["done"] == 3
+
+
+def test_a_run_without_resume_does_not_say_that_it_goes_on(bench, tmp_path, monkeypatch):
+    """`rig pause` then waits for its end: a new start asks every question again."""
+    monkeypatch.setenv("BENCH_STATE", str(tmp_path / "logs/state.json"))
+    monkeypatch.setenv("BENCH_STEP", "gpqa")
+    bench.run()
+    (step,) = json.loads((tmp_path / "logs/state.json").read_text())["steps"]
+    assert step["parts"]["answers"]["done"] == 3 and "resumes" not in step["parts"]["answers"]
 
 
 def test_the_questions_are_saved_before_the_first_answer(bench):

@@ -1,5 +1,6 @@
 /* What the page shows when the engine shows nothing: the pause between two tests (#pause), the parts of a test on an engine with no live
-   progress (#plan), and the sensors of the Mac (#mac). The data is situation.pause, step.plan and mac of reader.py.
+   progress (#plan), the sensors of the Mac (#mac), and the times that a person used the Mac (#pauses). The data is situation.pause, step.plan,
+   mac and campaign.pauses of reader.py.
    It uses the small functions of index.html when it draws, so index.html can come after it. All the text goes in as text. innerHTML gets only numbers. */
 'use strict';
 const rest = (() => {
@@ -9,6 +10,7 @@ const rest = (() => {
   const time = s => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(Math.round(s) / 60)} min${Math.round(s) % 60 ? ` ${Math.round(s) % 60} s` : ''}`;
   const about = s => `about ${time(Math.max(30, Math.round(s / 30) * 30))}`;
   const pauseNow = () => clock.replay ? null : store.data?.situation?.pause ?? null;
+  const lent = () => store.data?.campaign?.pauses?.find(p => p.after) ?? null;  // a person uses the Mac now
   const stepOf = id => id == null ? null : store.data.campaign.steps.find(s => s.id === id) ?? null;
   const chipNow = now => { const row = store.data.mac?.at(-1); return row && now - row[0] < STALE_S ? row[1] : null; };
 
@@ -167,6 +169,22 @@ const rest = (() => {
     for (const s of list) drawSensor(s, rows, now, end, p);
   }
 
+  /* The times that a person used the Mac during the campaign (#pauses): the newest first. A pause whose queue died has no end. */
+  let told = null;
+  const lasts = (p, now) => p.after ? now - p.started : p.ended == null ? null : p.ended - p.started;
+  function drawPauses() {
+    const {campaign} = store.data, all = campaign?.pauses ?? [], now = clock.now(), key = JSON.stringify([campaign?.id, all, lent() && Math.floor((now - lent().started) / 60)]);
+    $('pauses').hidden = !all.length;
+    if (told === key) return;
+    told = key;
+    text($('pauses-brief'), `${fmt(all.length)} pause${all.length === 1 ? '' : 's'}, ${span(all.reduce((sum, p) => sum + (lasts(p, now) ?? 0), 0))}`);
+    $('pauses-list').replaceChildren(...[...all].reverse().map(p => {
+      const step = stepOf(p.next), name = step ? nameOf(campaign, step).full : 'a test', took = lasts(p, now), asked = p.requested == null ? '' : ` The person asked ${span(p.started - p.requested)} before.`;
+      return el('li', {}, el('span', {}, day(p.started)), el('span', {class: 'when'}, took == null ? 'No end recorded' : `${span(took)}${p.after ? ' so far' : ''}`),
+        el('p', {}, `${p.interrupted ? 'It interrupted' : 'Before'} ${name}.${asked}`));
+    }));
+  }
+
   const hasMac = () => !!store.data?.mac?.length && (clock.replay || !!store.data.campaign?.live);
   let drawn = null;
   function draw(force) {  // at most once in a second, or when the data is new
@@ -178,7 +196,8 @@ const rest = (() => {
     if (p) drawPause(p, now); else card.key = null;
     if (plan) drawPlan(plan, now); else listed.key = null;
     if (hasMac()) drawMac(p, now);
+    drawPauses();
   }
-  function clear() { pointAt(null); for (const id of ['pause', 'plan', 'mac']) $(id).hidden = true; drawn = null; }
-  return {draw, clear, hasMac, stop: () => stopOf(clock.replay ? clock.t : clock.now()), title: titleOf, pause: pauseNow, waits: steps => { const p = pauseNow(); return !!p && steps.some(s => s.id === p.next); }};
+  function clear() { pointAt(null); for (const id of ['pause', 'plan', 'mac', 'pauses']) $(id).hidden = true; drawn = null; }
+  return {draw, clear, hasMac, stop: () => stopOf(clock.replay ? clock.t : clock.now()), title: titleOf, pause: pauseNow, lent, waits: steps => { const p = pauseNow() ?? lent(); return !!p && steps.some(s => s.id === p.next); }};
 })();

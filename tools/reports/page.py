@@ -46,7 +46,7 @@ COVERS = "assets/covers"
 LIMITS = {"title": 70, "summary": 200}
 TOC_LIMIT = 26
 REQUIRED = ("frame", "category", "title", "summary", "date")
-OPTIONAL = ("composition", "seed", "headline", "pinned", "historical", "card", "built_by", "toc", "bar_css")
+OPTIONAL = ("composition", "seed", "other_title", "pinned", "historical", "card", "built_by", "toc", "bar_css")
 COMPOSITIONS = 5
 LOGO = ('<svg viewBox="5 17 118 118" aria-hidden="true"><path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 '
         '5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 '
@@ -95,10 +95,8 @@ def data_problems(data: dict, reports: Path) -> list[str]:
             out.append(f"{name}: date {p['date']!r} is not YYYY-MM-DD")
         if p.get("card") and not (reports / p["card"]).is_file():
             out.append(f"{name}: no file {p['card']}")
-        if p.get("frame") == "full" and not p.get("headline"):
-            out.append(f"{name}: a full page needs headline")
-        if p.get("frame") == "bar" and p.get("headline"):
-            out.append(f"{name}: headline is only for a full page")
+        if p.get("frame") == "full" and p.get("other_title"):
+            out.append(f"{name}: other_title is only for a bar page, the frame writes the title of a full page")
     for d in data["demos"]:
         if not d.get("shot"):
             out.append(f"{d['href']}: has no shot")
@@ -193,10 +191,21 @@ def external(doc: str) -> list[str]:
     return tags + re.findall(r"""(?:url\(\s*|@import\s+)["']?((?:https?:)?//[^"')\s]+)""", styles, re.I)
 
 
-def frame_problems(doc: str, name: str, data: dict) -> list[str]:
-    """What the author of a full page must change: the frame writes the title, and each section needs a short name."""
-    if data["pages"][name]["frame"] != "full":
+def title_problems(doc: str, name: str, p: dict) -> list[str]:
+    """A bar page writes its own <h1>, which must say what the index says. other_title is the reason of an exception."""
+    heading = re.search(r"<h1\b[^>]*>(.*?)</h1>", re.sub(r"<svg\b.*?</svg>", "", mask(strip(doc)), flags=re.S | re.I), re.S | re.I)
+    if not heading:
         return []
+    shown = re.sub(r"\s+", " ", html.unescape(re.sub("<[^>]+>", "", heading.group(1)))).strip()
+    if shown == p["title"]:
+        return [f"{name}: remove other_title, the page has the title of pages.yaml"] if p.get("other_title") else []
+    return [] if p.get("other_title") else [f"{name}: the page has the title {shown!r}, and pages.yaml has {p['title']!r}"]
+
+
+def frame_problems(doc: str, name: str, data: dict) -> list[str]:
+    """What the author of a page must change: one title for a bar page, and the parts of the page standard for a full page."""
+    if data["pages"][name]["frame"] != "full":
+        return title_problems(doc, name, data["pages"][name])
     doc = re.sub(r"<!-- (stack|effort):start.*?<!-- \1:end -->\n", "", strip(doc), flags=re.S)
     masked, out, seen = mask(doc), [], set()
     # A <title> inside an SVG is the hint of a mark, not the title of the page.
@@ -244,7 +253,7 @@ def full_top(p: dict, parts: list[tuple[str, str]], authors: list[str]) -> str:
                     f'<div class="pg-list" id="pg-contents">{links}</div></nav>')
     return (site_bar(THEME_BUTTON)
             + f'\n<div class="pg-cover" aria-hidden="true">{covers.svg(p["category"], p["composition"], p["seed"], "inline")}</div>'
-            + f'\n<div class="pg-wrap pg-head"><div class="pg-plate"><h1>{unbroken(p["headline"])}</h1>'
+            + f'\n<div class="pg-wrap pg-head"><div class="pg-plate"><h1>{unbroken(p["title"])}</h1>'
             + f'{byline(p, authors)}</div></div>'
             + f'\n<div class="pg-wrap pg-body{" has-toc" if contents else ""}">{contents}')
 
@@ -253,8 +262,10 @@ def render(doc: str, name: str, data: dict, stacked: bool) -> str:
     """The page with its frame. stacked: stacks.yaml lists the page, so it has a "Full stack" section."""
     doc, p = strip(doc), data["pages"][name]
     masked, full = mask(doc), p["frame"] == "full"
-    # The older pages keep the tags that they have. The size of an image belongs to the image of this script only.
-    has = set(re.findall(r'<meta\s+(?:name|property)="([^"]+)"', masked))
+    # The older pages keep the tags that they have, because a script of a closed campaign can write them again. The title and the
+    # summary are there twice then: the ones of pages.yaml come first, and a link preview reads the first one.
+    # The size of an image belongs to the image of this script only.
+    has = set(re.findall(r'<meta\s+(?:name|property)="([^"]+)"', masked)) - {"description", "og:title", "og:description"}
     tags = [(k, v) for k, v in metadata(name, data) if k not in has and not (k.startswith("og:image:") and "og:image" in has)]
     style = css("page-bar.css") + ("\n" + css("page.css") if full else p.get("bar_css", ""))
     head = "\n".join([*([f"<title>{esc(p['title'])}</title>"] if full else []), *([meta_tags(tags)] if tags else []),

@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+from datetime import datetime
 
 import pytest
 
@@ -479,3 +480,48 @@ def test_the_memory_goes_into_a_record_with_a_unicode_line_separator(tmp_path):
     with_server.attach(out, {"ram_peak_gb": 1.0})
     first, second = out.read_text(encoding="utf-8").rstrip("\n").split("\n")
     assert json.loads(first) == {"raw_response": "a\u2028b\u0085c", "ram_peak_gb": 1.0} and second == "cut li"
+
+
+def test_a_start_after_an_interruption_keeps_the_memory_of_the_first(rig, port):
+    """After a pause, the command writes the answers of both starts to OUT. On 2026-12-30 each one got the memory of the last start."""
+    keep = 'echo "{\\"question\\": 1, \\"wall_end\\": $(date +%s)}" > "$RESULTS/kept"'
+    rig.set(wired_gb=20.0)
+    process = rig.popen(*args(rig, port, f'sleep 1.1; {keep}; sleep 1.1; touch "{rig.tmp}/started"; sleep 300'))
+    rig.wait_for_file("started", process)
+    process.send_signal(signal.SIGTERM)
+    process.communicate(timeout=30)
+    rig.set(wired_gb=4.0)
+    rig.run(*args(rig, port, 'cat "$RESULTS/kept" > "$OUT"; sleep 1.1; echo "{\\"question\\": 2, \\"wall_end\\": $(date +%s)}" >> "$OUT"'))
+    assert [r["ram_peak_gb"] for r in rows(rig.campaign / "results/a.jsonl")] == [20.0, 4.0]
+    assert [r["ram_peak_gb"] for r in rows(rig.campaign / "results/runs.jsonl")] == [20.0, 4.0]
+    (old,) = (rig.campaign / "logs").glob("a-mem.before-*.jsonl")
+    assert rows(old)[0]["wired_gb"] == 20.0 and rows(rig.campaign / "logs/a-mem.jsonl")[0]["wired_gb"] == 4.0
+
+
+@pytest.mark.parametrize("record, peak", [
+    ({"wall_end": 150.0}, 90), ({"wall_end": 250.0}, 5), ({"timestamp": "NOT A TIME"}, 5), ({"wall_end": None}, 5), ({"wall_end": True}, 5),
+    ({"timestamp": datetime.fromtimestamp(150).isoformat()}, 90),   # bench2.py: the local time with no zone
+])
+def test_a_record_gets_the_memory_of_the_start_that_wrote_it(tmp_path, record, peak):
+    out = tmp_path / "a.jsonl"
+    out.write_text(json.dumps(record) + "\n")
+    earlier = [{"wall_start": 100.0, "wall_end": 200.0, "ram_peak_gb": 90, "swap_delta_gb": 1, "exit_code": 143}]
+    with_server.attach(out, {"ram_peak_gb": 5, "swap_delta_gb": 0}, earlier=earlier)
+    (found,) = rows(out)
+    assert found["ram_peak_gb"] == peak and "exit_code" not in found
+
+
+def test_a_broken_list_of_runs_gives_the_rows_that_it_has(tmp_path):
+    path = tmp_path / "runs.jsonl"
+    assert with_server.earlier_starts(path, "a") == []
+    good = {"name": "a", "wall_start": 1.0, "wall_end": 2.0, "ram_peak_gb": 3}
+    path.write_text("".join(json.dumps(row) + "\n" for row in ({**good, "name": "b"}, {"name": "a"}, [1], good)) + '{"cut')
+    assert with_server.earlier_starts(path, "a") == [good]
+
+
+def test_a_record_of_a_start_with_no_row_gets_no_memory(tmp_path):
+    """The system killed the first start, so runs.jsonl does not have it. The memory of the last start is not the one of that record."""
+    out = tmp_path / "a.jsonl"
+    out.write_text('{"wall_end": 150.0}\n{"wall_end": 350.0}\n{"wall_end": null}\n')
+    with_server.attach(out, {"ram_peak_gb": 5}, since=300.0)
+    assert [r["ram_peak_gb"] for r in rows(out)] == [None, 5, 5]

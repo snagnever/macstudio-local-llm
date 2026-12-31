@@ -114,7 +114,10 @@ def save(campaign: Path) -> int:
         steps = [ended.pop(s["id"], s) for s in old["steps"]] + list(ended.values())
         phases = {p["id"]: p for p in old["phases"] + document["phases"]}
         used = {s.get("phase") for s in steps}
-        state.write_json(copy.path, {**document, "current": None, "steps": steps,
+        pauses = {p["started"]: p for p in [*(old.get("pauses") or []), *(document.get("pauses") or [])]  # of each worktree
+                  if isinstance(p, dict) and isinstance(p.get("started"), (int, float))}
+        state.write_json(copy.path, {**document, **({"pauses": sorted(pauses.values(), key=lambda p: p["started"])} if pauses else {}),
+                                     "current": None, "steps": steps,
                                      "phases": [p for p in phases.values() if p["id"] in used]})
     return len(steps)
 

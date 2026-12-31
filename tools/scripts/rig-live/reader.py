@@ -683,6 +683,32 @@ def situation(document: dict, live: bool, now: float, last_sample: Optional[floa
     return answer(key, title, detail, step.get("stage_since") or since)
 
 
+def asked_for(document: dict, live: bool, folder: Path) -> Optional[dict]:
+    """The request of a person for the rig that the queue did not fulfill yet: {since, waits}. The file is there also when the tools of the
+    queue are older than this page. `waits`: "answer", "step", "unknown" (one of them) or "soon"."""
+    if not live or not field(document, "runner", "can_pause") or field(document, "activity", "kind") == "paused":
+        return None
+    try:
+        request = state.pause_request(folder / "logs")
+    except (OSError, ValueError):
+        return None
+    point = request and state.pause_point(document, request[0])
+    return {"since": request[1], "waits": "step" if point == "older" else point} if request else None
+
+
+def pauses_of(document: dict, live: bool) -> list[dict]:
+    """The times that a person used the rig during the campaign. `after` is only in the pause of now, and says what comes next: the test
+    "goes_on" with its answers, it runs "again" from its start, or a test that did not run "starts"."""
+    pauses = document.get("pauses")
+    found = [{**{key: number(p.get(key)) for key in ("requested", "started", "ended")}, "next": p["next"] if isinstance(p.get("next"), str) else None,
+              "interrupted": bool(p.get("interrupted")), "after": None}
+             for p in (pauses if isinstance(pauses, list) else []) if isinstance(p, dict) and number(p.get("started")) is not None]
+    if found and live and field(document, "activity", "kind") == "paused" and found[-1]["ended"] is None:
+        step = next((s for s in document["steps"] if s["id"] == found[-1]["next"]), {})
+        found[-1]["after"] = "starts" if not found[-1]["interrupted"] else "goes_on" if state.goes_on(step) else "again"
+    return found
+
+
 def pause_of(document: dict, activity: dict, late: bool) -> dict:
     """The wait between two steps. An index of older tools does not name the next step: then it is the first one that did not run."""
     since, steps = number(activity.get("since")) or 0, document["steps"]
@@ -821,7 +847,7 @@ def campaign_of(document: dict, live: bool, folder: Path) -> dict:
     phases, steps = planned(document, folder) if open_now(folder, live) else ([], [])
     return {**{k: v for k, v in entry(document, live, folder).items() if k != "updated"}, "current": document.get("current"),
             "result": result(document, folder), "comparisons": comparisons(folder, document), "usage": usage(folder, document),
-            "regraded": any(regraded_of(folder, s) for s in document["steps"]),
+            "pauses": pauses_of(document, live), "regraded": any(regraded_of(folder, s) for s in document["steps"]),
             "energy_price": catalog.energy_price(),
             "technical": catalog.stack(document.get("campaign"), list(dict.fromkeys(
                 model_of(s["model_id"]) for s in document["steps"] if s.get("model_id")))),
@@ -1397,6 +1423,7 @@ class View:
                       self.mac.chip() if self.mac else None) if document else
             {"key": "none", "title": "No campaign to show", "detail": "A campaign that uses tools/bench shows here when it starts.",
              "since": None, "until": None})
+        simple["situation"]["asked"] = asked_for(document, live[self.shown], folder) if document else None
         fields = self.step.fields(document, step) if self.step else None
         change: dict = {k: v for k, v in simple.items() if v != self.simple.get(k)}
         if again or self.mac is not old_mac:
