@@ -1,4 +1,5 @@
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -69,6 +70,35 @@ def test_select_runs_the_tools_and_the_campaigns_that_the_change_reaches(campaig
                                      ".github/workflows/tests.yml"])
 def test_select_runs_everything_when_the_runner_changes(campaigns, changed):
     assert run_tests.select(campaigns, ALL, [changed]) == ALL
+
+
+@pytest.mark.parametrize("changed,runs", [
+    ("README.md", False), ("bench/running/campaign.yaml", False), ("tools/scripts/rig-live/index.html", False),
+    ("tools/benchmark.py", False),                                    # not in the folder tools/bench/
+    ("tools/bench/stats.py", True), ("tools/bench/README.md", True), ("tools/scripts/rig-drivers/lib.sh", True),
+    ("bench/benchmark-standard-2026-12/results/new.jsonl", True), ("pytest.ini", True),
+])
+def test_the_suite_of_tools_bench_runs_only_when_its_inputs_change(campaigns, changed, runs):
+    selected = run_tests.select(campaigns, ["tools/bench/tests", "tools/x/tests"], [changed])
+    assert selected == ["tools/bench/tests"] * runs + ["tools/x/tests"]
+
+
+def test_every_suite_with_inputs_exists_and_so_does_each_input():
+    assert set(run_tests.INPUTS) <= set(run_tests.discover(run_tests.REPO))
+    assert [p for paths in run_tests.INPUTS.values() for p in paths if not (run_tests.REPO / p).exists()] == []
+
+
+def test_the_inputs_of_tools_bench_have_every_path_that_its_code_names():
+    """A path that the code builds at run time is not seen here. The run of every night covers it."""
+    repo, inputs = run_tests.REPO, run_tests.INPUTS["tools/bench/tests"]
+    missing = set()
+    for file in run_tests.self_contained.tracked(repo):
+        if file.startswith("tools/bench/") and file.endswith((".py", ".sh")):
+            for name in re.findall(r"[\w.-]+(?:/[\w.-]+)+", run_tests.self_contained.code(repo / file)):
+                for path in (name, f"tools/{name}", f"bench/{name}"):
+                    if (repo / path).exists() and not any(run_tests.is_named(i, path) for i in inputs):
+                        missing.add(f"{file}: {path}")
+    assert not missing, f"add these paths to INPUTS in tools/ci/run_tests.py: {sorted(missing)}"
 
 
 def test_changed_files_include_both_names_of_a_rename(tmp_path):
