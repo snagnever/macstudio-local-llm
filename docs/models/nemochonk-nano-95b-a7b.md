@@ -114,11 +114,36 @@ The base pack of slot 0/o on both engines, effort `high`, context 262144, text o
 | Memory after loading | 55.8 GB | 55.0 GB | | noise not compared |
 | Peak wired memory | 67.1 GB | 59.9 GB | | noise not compared |
 
-- **Verdict of the rule: `test the quality`.** The slot stays on oMLX until a quality test passes, because Splash writes the prompt with its
-  own template (idea `nemochonk-splash193-quality` in [`bench/backlog.yaml`](../../bench/backlog.yaml)).
+- **Verdict of the rule: `test the quality`.** Splash writes the prompt with its own template. The [hard tests](#hard-tests-on-splash-193-2026-12-3031)
+  ran on Splash later: HumanEval shows no loss. The slot stays on oMLX until the user decides (idea `nemochonk-splash193-quality` in
+  [`bench/backlog.yaml`](../../bench/backlog.yaml)).
 - **The gain in decode depends on the text.** SQL gets 1.2 times the speed of oMLX, and a written analysis 0.92 to 0.94 times.
 - **Against Flash-Next Swift 1.5 on Splash 1.9.2 (effort `xhigh`, recorded):** the agent turn takes 1.096 times as long at 128K (1.038 to
   1.156, likely real) and is within noise at 32K. The cold first token takes 0.81 times as long at 128K.
+
+## Hard tests on Splash 1.9.3 (2026-12-30/31)
+
+Campaign: [`bench/nemochonk-stress-2026-12/results/summary.md`](../../bench/nemochonk-stress-2026-12/results/summary.md), and the [report](https://snagnever.github.io/macstudio-local-llm/nemochonk-hard-tests-2026-12.html). Slot 0/o, effort `high`, draft
+`tlwu/NemoChonk-Nano-95B-A7B-DFlash2` @ `9ab9d4a`. 58.4 GB on disk and 55.0 GB in memory after loading.
+
+| Test | NemoChonk-Nano base, `high` | Flash-Next Swift 1.5 (the driver), `xhigh` | Qwen4-35B-A3B base Q8, `high` |
+|---|---:|---:|---:|
+| **Hard code, `lcb-hard-125`** | **118 of 125** | 108 (with its round 2: 112) | 78 |
+| `lcb-hard-100` / `lcb-hard-extra-25` | 96 / 22 | 88 (round 2: 92) / 20 | 67 / 11 |
+| Tool calls, tool-eval-bench | 191 of 204 | 189 and 191 | 186 and 188 |
+| Rare facts, AA-Omniscience public, 600 questions: wrong answers | **145** | 286 | 110 |
+| Rare facts: right answers | 185 | 173 | 139 |
+| HumanEval | 160 of 164 (oMLX 0.8.8: 161) | not in this campaign | not in this campaign |
+
+- **Hard code:** better than both by the rule of the plan. Against Qwen4, the difference is likely real (40 problems and 0, p < 0.0001). Against the driver it
+  is likely real with its round 1 (13 and 3, p = 0.021) and within noise with its round 2 (9 and 3, p = 0.15).
+- **Tool calls:** within noise of both.
+- **Change of engine:** HumanEval shows no loss (2 problems only on Splash, 3 only on oMLX, not enough data). The chat template gives the same tokens as
+  `mistral_common`.
+- **Rare facts:** better than the driver, and no winner against Qwen4. It gives half the wrong answers of the driver (likely real, p < 0.0001) with the same number of right ones
+  (within noise). Qwen4 gives fewer wrong answers (p = 0.007), but also fewer right ones (p < 0.0001). The judge failed a first check by hand and passed a second one
+  with a rule that the user approved.
+- The slots and their engine did not change. That is a decision of the user.
 
 ## Limits
 
@@ -127,7 +152,7 @@ The base pack of slot 0/o on both engines, effort `high`, context 262144, text o
 - Two smoke items have only indirect evidence: forced server sampling and effort `max`.
 - `nch` has no long-context measure, and no speed measure on oMLX 0.8.8. Its six Claude Code sessions (28 to 53 s each) are in the variants campaign.
 - Do not leave oMLX 0.8.8 running idle ([jundot/omlx#6895](https://github.com/jundot/omlx/issues/6895)).
-- The numbers come from oMLX, except the ones of [Splash against oMLX](#splash-193-against-omlx-089-2026-12-30). Quality, tool calls
-  and long context are not measured on Splash.
+- The numbers come from oMLX, except the ones of [Splash against oMLX](#splash-193-against-omlx-089-2026-12-30) and of the
+  [hard tests](#hard-tests-on-splash-193-2026-12-3031). Long context is not measured on Splash.
 - The [Splash model guide](https://github.com/incoai/splash/blob/1.9.3/docs/models.md#mistral-5-nano) lists the pack of slot 0/o for
   Macs with 96 GB or more, and says that its authors did not run it on that size.

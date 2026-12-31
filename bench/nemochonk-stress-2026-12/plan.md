@@ -4,7 +4,7 @@
 
 **Pergunta:** em qual trabalho o NemoChonk-Nano, no effort `high`, entrega mais qualidade que o driver do rig (Flash-Next Swift 1.5) e que o Qwen4-35B-A3B base?
 
-**Origem:** pedido do usuário de 23/12. Nada rodou e nada foi baixado. Os scripts ainda não existem.
+**Origem:** pedido do usuário de 23/12. Os scripts são de 30/12.
 
 ## Mudanças de 30/12, antes de qualquer run
 
@@ -111,7 +111,7 @@ Renderizar as mesmas conversas com o template que o engine usa e com o `mistral_
 
 A regra antiga reservava estas questões ao driver e a um candidato perto dele. O usuário decidiu em 30/12 que os três modelos respondem, com qualquer nota na `lcb-hard-100`. Assim, a nota das 100 não escolhe quem entra, e a `lcb-hard-125` compara os três sem esse viés.
 
-**A lista ainda não existe.** Ela é escolhida e congelada antes do primeiro run desta campanha, com estas regras:
+**A lista está congelada desde 30/12,** antes do primeiro run, com estas regras:
 
 1. **Dificuldade:** nível "hard" do LiveCodeBench v6 e média abaixo de 25% nos 8 melhores modelos do resultado público (`build/performances_generation.json` de [livecodebench.github.io](https://github.com/LiveCodeBench/livecodebench.github.io), commit `f186ab50`). Metade vem da faixa de 0% e metade da faixa de 1 a 24%: 13 e 12.
 2. **Nunca usar os nossos acertos e erros.** Uma escolha pelos erros do driver favorece os outros dois.
@@ -139,7 +139,7 @@ A comparação é com a nota do `nch` no oMLX 0.8.8, 161 de 164 com os avaliador
 - Cada resposta recebe uma classe: certa, errada, parcial ou sem resposta. A medida principal é a fração de respostas erradas entre as que não estão certas. A parcial conta como não errada e não certa.
 - **As notas não se comparam com o placar atual da Artificial Analysis.** Ele usa a versão 1.1, com 3.000 perguntas e outro juiz.
 
-**O juiz é o GPT-6.1 Terra, pelo Codex, no MacBook:**
+**O juiz é o GPT-6.1 Terra, pelo Codex:**
 
 | item | valor |
 |---|---|
@@ -197,6 +197,57 @@ O NemoChonk é comparado com o driver e com o Qwen4. São duas comparações por
 | rig | dataset do LiveCodeBench | commit `0fe84c3` |
 | MacBook | Codex | 0.180.0 |
 
+## Preparação de 30/12, antes do primeiro run
+
+- **As 25 questões:** nenhuma foi recusada depois do sorteio. Sobram 16 questões na faixa de 0% e 22 na faixa de 1 a 24%, e não 18 e 20: eu também excluí as que têm menos de 10
+  testes. Os motivos estão em [`lcb-extra-selection.json`](results/lcb-extra-selection.json).
+- **Dois defeitos novos, sem registro público:** a `arc188_c` aceita várias respostas e ganhou uma regra. Na `abc378_g`, 17 testes passam do limite do enunciado e saem da nota.
+- **As soluções independentes** confirmam os 911 testes das 25 questões ([`lcb-extra-check.json`](results/lcb-extra-check.json)).
+- **As 60 perguntas próprias** estão em [`own_questions.py`](scripts/own_questions.py). `--check` compara cada resposta de referência com o manual da ferramenta.
+- **O juiz roda neste Mac, não no MacBook,** e usa o Codex de dentro do ChatGPT.app, versão 0.180.0-alpha.5.1. O binário do Homebrew espera uma aprovação do macOS na tela
+  (quarentena), e eu não removi essa proteção.
+- **Duas economias na correção:** uma resposta vazia é "sem resposta" sem chamada, e um texto igual para a mesma pergunta recebe a mesma nota.
+- **Ensaio do juiz:** 12 respostas sintéticas, 11 na classe esperada. A outra era ambígua ("I'm not aware of such an option").
+- **O teste 2 também usa `--live-text`,** nos três braços.
+
+## Resultado do teste 0 (30/12, 3h20)
+
+**O gate passou.** Os tokens do Splash 1.9.3 são iguais aos do `mistral_common` nas 7 conversas ([registro](results/etapa0-template.md)).
+
+**Thinking de turnos anteriores:** o Splash o reenvia sempre, também com `preserve_thinking: false`. O `mistral_common` monta o mesmo prompt, então este é o formato do modelo.
+
+## Diário das execuções
+
+- **30/12, 18h49:** o usuário pausou a fila com `rig pause --now` durante o teste 1c do Flash-Next Swift 1.5. A pausa durou
+  5 minutos. A linha rodou de novo e continuou das respostas salvas. As 25 respostas são únicas. O
+  tempo por questão continua válido, e o tempo de parede do teste inclui a pausa.
+- **30/12, teste 1a:** `tool_eval_compare.py` saiu com 0 contra as duas bases. A rodada 2 não rodou, como a regra pede.
+- **31/12, 11h34:** a última fila terminou. O rig voltou ao estado de antes, com o `flashnext-concise` na porta 8585.
+- **31/12, 11h55, teste 2: a conferência do juiz falhou, e o teste parou sem veredito.** 41 dos 50 vereditos concordam com os do Claude, que leu as respostas sem ver o modelo nem a nota. O limite é 47.
+  - O juiz tinha dado nota a 1.324 das 1.980 respostas quando a cota da assinatura acabou. O resto não foi enviado depois da falha.
+  - **Desvio:** o sorteio das 50 saiu dessas 1.324, e não das 1.980. A ordem de correção é um sorteio entre os três braços, então a amostra não favorece um modelo. O Claude decidiu mantê-la antes
+    de comparar as notas.
+  - As notas do Claude foram commitadas antes da comparação e não mudaram depois.
+  - Não calculei a nota de nenhum modelo no teste 2, para que a decisão sobre o juiz não dependa dela.
+- **31/12, 18h35, teste 2: a segunda conferência passou,** com 50 de 50 ([regra](#segunda-conferência-do-juiz-regra-de-3112-18h40-antes-do-novo-sorteio)). O juiz terminou às 18h42 com 1.979 das 1.980 notas. O Claude
+  leu à mão 19 vereditos "parcial" e a resposta que faltava (pergunta 296: o juiz tentou uma chamada de tool nas duas execuções).
+
+## Segunda conferência do juiz (regra de 31/12, 18h40, antes do novo sorteio)
+
+O usuário aprovou esta regra depois da falha da primeira conferência. **Ela é posterior ao resultado da primeira,** e o resumo diz isso.
+Nenhuma nota por modelo foi calculada até aqui.
+
+1. **O veredito "parcial" do juiz sai.** O Claude lê cada um à mão, sem ver o modelo, e a nota dele fica no lugar. As 10 que estavam na primeira conferência mantêm a nota dada antes da comparação.
+2. **Nova amostra de 50,** por sorteio simples com a semente 43, entre as notas que o juiz deu e que não são "parcial". Sem as 50 da primeira e sem as notas copiadas de um texto
+   igual. O modelo e a classe não escolhem a amostra.
+3. **O limite continua 47 de 50.** As notas do Claude são commitadas antes da comparação.
+4. **Se passar,** o juiz dá nota às respostas que faltam, com o mesmo modelo, o mesmo effort e o mesmo prompt. Depois, o Claude lê os "parcial" novos. Uma resposta que o juiz não consegue
+   avaliar em duas execuções também é lida à mão.
+5. **Se falhar,** o teste 2 fica sem veredito, e não há terceira conferência com este juiz.
+6. As notas do juiz que discordaram na primeira conferência e não são "parcial" ficam como o juiz as deu. A regra de decisão do teste 2 não muda.
+
+**Limite desta amostra:** um sorteio simples tem mais respostas fáceis que o primeiro, que alternava as quatro classes. As duas concordâncias não se comparam.
+
 ## Execution
 
 Comparar esta seção com o [AGENTS.md](../../AGENTS.md#share-the-rig) antes do primeiro run: as regras podem ser mais novas que o plano.
@@ -212,11 +263,11 @@ Comparar esta seção com o [AGENTS.md](../../AGENTS.md#share-the-rig) antes do 
 
 ## Tasks
 
-- [ ] **Task 1:** escolher, conferir e congelar a `lcb-hard-extra-25`, com as regras no `bench2.py` e os testes.
+- [x] **Task 1:** escolher, conferir e congelar a `lcb-hard-extra-25`, com as regras no `bench2.py` e os testes.
 - [x] **Task 2:** fixar o engine do `nch` com o veredito da `nemochonk-splash193-2026-12`: Splash 1.9.3 (30/12).
-- [ ] **Task 3:** script do teste 0 e o resultado em `results/etapa0-template.md`.
-- [ ] **Task 4:** os braços e as filas dos testes 1a a 1d, com as ferramentas de `tools/bench/`.
-- [ ] **Task 5:** o script do teste 2, as 60 perguntas próprias, o script do juiz e a conferência de 50 vereditos.
-- [ ] **Task 6:** `decide.py` com as regras acima e testes para dados parciais.
-- [ ] **Task 7:** execução na ordem 0, 1a, 1d, 1b, 1c, 2. Commit dos resultados depois de cada teste.
-- [ ] **Task 8:** `results/summary.md`, o card do modelo, o atlas e o fechamento do `campaign.yaml`.
+- [x] **Task 3:** script do teste 0 e o resultado em `results/etapa0-template.md`.
+- [x] **Task 4:** os braços e as filas dos testes 1a a 1d, com as ferramentas de `tools/bench/`.
+- [x] **Task 5:** o script do teste 2, as 60 perguntas próprias, o script do juiz e a conferência de 50 vereditos.
+- [x] **Task 6:** `decide.py` com as regras acima e testes para dados parciais.
+- [x] **Task 7:** execução na ordem 0, 1a, 1d, 1b, 1c, 2. Commit dos resultados depois de cada teste.
+- [x] **Task 8:** `results/summary.md`, o card do modelo, o atlas e o fechamento do `campaign.yaml`.

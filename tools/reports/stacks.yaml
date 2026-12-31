@@ -522,6 +522,7 @@ drivers:
         - {measure: "Tool-call probe of this repository, 20 sessions", of: 20, original: 20, concise: 20, uncensored: 20, sources: [bench/nemochonk-omlx-2026-12/results/summary.md, bench/nemochonk-variants-2026-12/results/summary.md]}
       links:
         - {label: "Model card: NemoChonk-Nano", href: docs/models/nemochonk-nano-95b-a7b.md}
+        - {label: "Report: NemoChonk-Nano on hard code and rare facts", href: reports/nemochonk-hard-tests-2026-12.html}
         - {label: "Report: Qwen4-35B-A3B next to Flash-Next Swift 1.5 and NemoChonk-Nano", href: reports/nemochonk-vs-drivers-2026-12.html}
         - {label: "Campaign: NemoChonk-Nano on oMLX", href: bench/nemochonk-omlx-2026-12/results/summary.md}
         - {label: "Campaign: NemoChonk variants with less thinking or without refusals", href: bench/nemochonk-variants-2026-12/results/summary.md}
@@ -533,9 +534,10 @@ pages:
     sampling: "vendor sampling from October 2026. Temperature 0 for the question suites of May to August 2026."
     tools: "Terminal-Bench 2.0 and 2.1: harbor 0.8.0 with terminus-2. tool-eval-bench 3.3.1.dev71 at commit `6092b2e`, rubric 24. DeepSWE v1.1: Pier 0.3.1 with mini-swe-agent 3.1.0. The version of each coding agent is in its campaign."
     rows:
-      - {model: "Flash-Next Swift 1.5, driver pack. LiveCodeBench hard, tool sessions, turn time, tool-eval-bench, DeepSWE pilot, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: swift-q8t, engine: "Splash 1.9.2", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5, driver pack. LiveCodeBench hard, tool sessions, turn time, tool-eval-bench, AA-Omniscience, DeepSWE pilot, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: swift-q8t, engine: "Splash 1.9.2", effort: "`xhigh`"}
       - {model: "Flash-Next Swift 1.5, driver pack. tool sessions, long context, refusals, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: swift-q8t, engine: "Splash 1.8.2", effort: "`xhigh`"}
-      - {model: "Qwen4-35B-A3B base, Q8. LiveCodeBench hard, tool-eval-bench", weights: q4-q8, engine: "Splash 1.9.2", effort: "`high`"}
+      - {model: "Qwen4-35B-A3B base, Q8. LiveCodeBench hard, tool-eval-bench, AA-Omniscience", weights: q4-q8, engine: "Splash 1.9.2", effort: "`high`"}
+      - {model: "NemoChonk-Nano base, oQ4e. LiveCodeBench hard, tool-eval-bench, AA-Omniscience, HumanEval 164", weights: nemo, draft: "DFlash2 `tlwu/NemoChonk-Nano-95B-A7B-DFlash2` @ `9ab9d4a`", engine: "Splash 1.9.3", effort: "`high`"}
       - {model: "Qwen4-35B-A3B base, Q8. Terminal-Bench 2.1, tool sessions, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: q4-q8, engine: "Splash 1.8.2", effort: "`high`"}
       - {model: "Qwen4-35B-A3B base, Q8. tool sessions, Portuguese, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: q4-q8, engine: "Splash 1.7.8", effort: "`xhigh`"}
       - {model: "Qwen4-35B-A3B base, Q8. Portuguese", weights: q4-q8, engine: "Splash 1.7.8", effort: "`high`"}
@@ -919,6 +921,16 @@ pages:
       - {model: "Flash-Next Swift 1.5 (`w1z`): the earlier test of two engines", weights: swift-mlx, engine: mlx-serve 26.10.3, effort: "`xhigh`"}
       - {model: "Flash-Next Swift 1.5 (`k2a`): the earlier test of two engines", weights: swift, engine: Splash 1.4.0, effort: "`xhigh`"}
       - {model: "Qwen4-35B-A3B base (`q8h`): the 264 questions, for reference", weights: q4-q8, engine: Splash 1.7.8 (run 1) and 1.8.2 (run 2), effort: "`high`"}
+  nemochonk-hard-tests-2026-12.html:
+    effort_line: false  # the labels of the charts and the tables name the effort
+    sampling: "NemoChonk-Nano: temperature 1.0, top_p 1.0, min_p 0.005. Flash-Next Swift 1.5 and Qwen4-35B-A3B: temperature 1.0, top_p 0.95, top_k 20."
+    tools: "LiveCodeBench v6: the lists `lcb-hard-100` and `lcb-hard-extra-25`. tool-eval-bench `6092b2e`, seed 42. AA-Omniscience public `e4883edb`, graded by `gpt-6.1-terra` at effort `xhigh` through Codex 0.180.0-alpha.5.1."
+    rows:
+      - {model: "NemoChonk-Nano (`nch`): every test of this page", weights: nemo, draft: "DFlash2, `tlwu/NemoChonk-Nano-95B-A7B-DFlash2` @ `9ab9d4a`", engine: Splash 1.9.3, effort: "`high`"}
+      - {model: "NemoChonk-Nano (`nch`): the earlier HumanEval", weights: nemo, engine: oMLX 0.8.8, effort: "`high`"}
+      - {model: "Flash-Next Swift 1.5 (`t8k`): every test of this page", weights: swift-q8t, engine: Splash 1.9.2, effort: "`xhigh`"}
+      - {model: "Qwen4-35B-A3B (`q8h`): facts, code and tool calls", weights: q4-q8, engine: Splash 1.9.2, effort: "`high`"}
+      - {model: "Qwen4-35B-A3B (`q8h`): speed", weights: q4-q8, engine: Splash 1.7.8, effort: "`high`"}
   nemochonk-vs-drivers-2026-12.html:
     effort_line: false  # the labels of the charts and the tables name the effort
     sampling: "NemoChonk-Nano: temperature 1.0, top_p 1.0, min_p 0.005. Flash-Next Swift 1.5 and Qwen4-35B-A3B: temperature 1.0, top_p 0.95, top_k 20."

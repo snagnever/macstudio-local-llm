@@ -54,6 +54,8 @@ METRICS = {
     "quality battery": (("of 264",), "Right answers in GPQA (50), LiveCodeBench v6 (50) and HumanEval (164) together"),
     "HumanEval": (("%", "of 164"), "Right answers in HumanEval. With `%`, `context` has the number of questions"),
     "LiveCodeBench v6": (("%", "of 50"), "Right answers in 50 questions of LiveCodeBench `release_v6`"),
+    "lcb-hard-100": (("%",), "Right answers in the 100 hard problems of the list `lcb-hard-100`, with the grader of 2026-12-29"),
+    "tool-eval-bench points": (("of 224",), "Original score of the 112 scenarios of tool-eval-bench at commit `6092b2e`"),
     "MMLU": (("%",), "Right answers in MMLU. `context` has the number of questions"),
     "jdhodges tool-calling": (("%",), "Right tool calls in the 40 cases of the jdhodges suite"),
     "Terminal-Bench 2.0": (("%",), "Tasks passed of the 89 of Terminal-Bench 2.0"),
