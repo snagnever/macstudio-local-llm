@@ -507,7 +507,7 @@ def parser() -> argparse.ArgumentParser:
     new.add_argument("--short-title", help=f"the name on the live page, at most {MAX_SHORT_TITLE} characters")
     new.add_argument("--plain-question", help="the question in plain words, the title of the live page, at most "
                                               f"{MAX_PLAIN['plain_question']} characters")
-    new.add_argument("--about", help="what the campaign does, for a person who does not know the project, at most "
+    new.add_argument("--about", help="what the campaign compares, with the names of the models and the engines and no first person, at most "
                                      f"{MAX_PLAIN['about']} characters")
     new.add_argument("--machine", choices=MACHINES)
     waiting(new, "Default: scripts")
@@ -524,7 +524,7 @@ def parser() -> argparse.ArgumentParser:
     close = command("close", cmd_close, "Close a campaign and measure its run time and tokens.")
     close.add_argument("id")
     close.add_argument("--verdict", help="default: the verdict in the manifest")
-    close.add_argument("--conclusion", help="what the campaign found, in plain words: the Conclusion of the live page, at most "
+    close.add_argument("--conclusion", help="what the campaign found, in plain words and with no first person: the Conclusion of the live page, at most "
                                             f"{MAX_PLAIN_ANSWER} characters; default: plain_result.answer in the manifest")
     close.add_argument("--plain-question", help="the question in plain words, when the manifest does not have it")
     close.add_argument("--finished", type=_iso_date, metavar="YYYY-MM-DD",

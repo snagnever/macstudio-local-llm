@@ -1,0 +1,23 @@
+# The measurement. Then run compare.py final.
+#: s128 | Agent turn at 128K, 3 starts per engine
+s128 omlx-1 bash scripts/run-arm.sh omlx speed 131072 1
+s128 splash-1 bash scripts/run-arm.sh splash speed 131072 1
+s128 splash-2 bash scripts/run-arm.sh splash speed 131072 2
+s128 omlx-2 bash scripts/run-arm.sh omlx speed 131072 2
+s128 omlx-3 bash scripts/run-arm.sh omlx speed 131072 3
+s128 splash-3 bash scripts/run-arm.sh splash speed 131072 3
+#: text | Answer speed for 8 types of text, 32K and 128K
+text splash-1 bash scripts/run-arm.sh splash decode 131072 1
+text omlx-1 bash scripts/run-arm.sh omlx decode 131072 1
+text omlx-2 bash scripts/run-arm.sh omlx decode 131072 2
+text splash-2 bash scripts/run-arm.sh splash decode 131072 2
+#: s32 | Agent turn at 32K, 3 starts per engine
+s32 omlx-1 bash scripts/run-arm.sh omlx speed 32768 1
+s32 splash-1 bash scripts/run-arm.sh splash speed 32768 1
+s32 splash-2 bash scripts/run-arm.sh splash speed 32768 2
+s32 omlx-2 bash scripts/run-arm.sh omlx speed 32768 2
+s32 omlx-3 bash scripts/run-arm.sh omlx speed 32768 3
+s32 splash-3 bash scripts/run-arm.sh splash speed 32768 3
+#: s256 | Agent turn at 256K, 1 start per engine
+s256 splash-1 bash scripts/run-arm.sh splash speed 262144 1
+s256 omlx-1 bash scripts/run-arm.sh omlx speed 262144 1

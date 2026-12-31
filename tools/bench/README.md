@@ -13,6 +13,7 @@ its own. They run with the `python3` of macOS on the rig and need no package, ex
 | [`recordings.py`](recordings.py) | keep a copy of the files that the live page plays, outside of the worktree ([use](#the-recordings)). `run_queue.py`, `with_server.py` and `rig` use it |
 | [`index_past.py`](index_past.py) | write the run index of a campaign that ran before the index existed ([use](#the-index-of-an-old-campaign)) |
 | [`probe/cache_probe.py`](probe/cache_probe.py) | turn time, prefix cache and decode speed, at a context size |
+| [`probe/decode_probe.py`](probe/decode_probe.py) | decode speed for 8 types of text, at two context sizes. For a new engine or draft: a draft guesses some texts better than others |
 | [`probe/tool_loop.py`](probe/tool_loop.py) | one session of tool calls, with a verdict. For a new engine; the standard test of tool calls is `tool_eval.py` |
 | [`probe/vision_probe.py`](probe/vision_probe.py) | does the server read images? Receipts, sketches, a tool call and the Anthropic format, graded |
 | [`tool_eval.py`](tool_eval.py) | run [tool-eval-bench](https://github.com/SeraphimSerapis/tool-eval-bench) (tool calls, 112 scenarios) at one pinned commit, one record per scenario |
@@ -272,8 +273,9 @@ python3 tools/bench/index_past.py --campaign bench/<campaign> --titles titles.tx
 
 ## Limits
 
-- **Tested with real models on Splash 1.8.2 and 1.9.2 only** (40 starts in `bench/splash192-quick-2026-12/`). `macmon` agreed
-  with the memory in use, 90.2 GB against 90.0 GB. With another engine, do a short run at 32K before a long queue.
+- **Speed tests with real models ran on Splash 1.8.2, 1.9.2 and 1.9.3, and on oMLX 0.8.9** (`bench/splash192-quick-2026-12/` and
+  `bench/nemochonk-splash193-2026-12/`). A pack that loads in less than 10 s can give a wrong memory after loading: read `memory_after_load.py --starts`.
+  `macmon` agreed with the memory in use on Splash, 90.2 GB against 90.0 GB. With another engine, do a short run at 32K before a long queue.
 - **Splash 1.9:** its `timings.prompt_n` does not count the cached tokens; the total is `prompt_n + cache_n`. The probe does not
   read `timings`: it reads `usage.prompt_tokens` and the cached tokens of `usage`. On 1.9.2 the fields
   of `usage` are correct. Check the first record of a new version: the `prompt_tokens` of `identical` must be near the context size.

@@ -22,8 +22,9 @@ Required in every manifest: `id`, `title`, `status`, `track`, `topics`, `created
 - `short_title` has at most 40 characters. The live page of the rig shows it. The build warns when an open campaign has a longer
   `title` and no `short_title`.
 - `plain_question` (at most 140 characters) and `about` (at most 300) are the title and the first text of the live page, for a person who got a
-  link and does not know the project. Optional, but give both to a campaign that runs on the rig. Use plain words: no slot, no arm, no
-  pack name. Keep each one on one line. `question` stays the exact question of the campaign.
+  link and does not know the project. Optional, but give both to a campaign that runs on the rig. Use plain words, but name what
+  the campaign compares: the models, the quantization and the engines with their versions. Never write "our model", "two programs", "I" or "my". No slot, no arm, no
+  repository name. The other rules are in [The words of a campaign](../../../tools/scripts/rig-live/README.md#the-words-of-a-campaign). Keep each one on one line. `question` stays the exact question of the campaign.
 - `plain_result` has the conclusion of the campaign for the live page. The build and the CI fail when a campaign that finished on or after
   2026-12-29 is `done` without it or without `plain_question`. Only a campaign with `machine: client` needs neither.
   `answer` (at most 240 characters, plain words) answers the `plain_question`, and it is the "Conclusion" at the start of the phase "Final Result".
@@ -34,6 +35,8 @@ Required in every manifest: `id`, `title`, `status`, `track`, `topics`, `created
   `not measured`. Take the numbers and the words from `results/summary.md`. Example: `bench/splash192-quality-2026-12/campaign.yaml`.
   Before the merge, the live page reads it from `reports/campaigns.json` of the worktree on the rig: `close` writes that file, and after an edit
   by hand run `uv run tools/campaigns/build.py` there.
+- Every text field (`title`, `question`, `plain_question`, `about`, `verdict`, `plain_result`, `next_step`, `notes`) has the models and the engines as
+  the objects of the study, with no first person ([rule](../../../AGENTS.md#text-for-readers-models-and-engines-are-the-objects-of-study)).
 - Dates use `YYYY-MM-DD`: `created`, `started`, `finished`.
 - `status` is one of `proposed`, `approved`, `running`, `blocked`, `done`, `abandoned`,
   `superseded`, `unknown`, `standing`. `idea` is valid only in `bench/backlog.yaml`.

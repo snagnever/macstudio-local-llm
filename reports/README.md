@@ -77,6 +77,7 @@ The line below the title has the authors, the date and the category. The names a
    ```
 
    - Do not write `<title>`, `<h1>`, `<header>`, a theme button or a link to the index. The frame has them.
+   - Write about the models and the engines as the objects of a study, with little first person ([rule](../AGENTS.md#text-for-readers-models-and-engines-are-the-objects-of-study)).
    - Each `<section>` of the first level has an `id` and a `data-toc`, its name in the contents, with at most 26 characters.
      The contents appear when the page has three parts or more. "Full stack" comes from `stack.py` and counts as one.
      They are a list at the side from 1040 px. In a narrower window they are a bar with as many names side by side as fit, and a button
