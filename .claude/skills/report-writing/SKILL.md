@@ -18,6 +18,8 @@ The rules for noise, model names, effort, full stack and sizes are in [CLAUDE.md
 **A full review** of a page ("full review", "revisão completa"), with the voice, the structure, the relevance and a rewrite that he edits, has its own steps:
 read [full-review.md](full-review.md) and follow it. The rest of this file has the rules that it applies.
 
+**A new story, or a new lead or conclusion:** before you write, ask Vitor for his words. After the draft, check its numbers and do the reader test. [draft-checks.md](draft-checks.md) has the steps.
+
 ## Two kinds of page
 
 | | Story | Reference |
@@ -62,10 +64,10 @@ Only the headline, the lead, the baseline table, the limits, the conclusion and 
 | Part | Content |
 |---|---|
 | Headline | The most interesting finding, in at most 70 characters and in words that a stranger understands. It is the `title` of `pages.yaml`, the only title: the page, the index and a link show it. No slot, rule, arm or quant code, and no first person, also in the summary |
-| Lead | The question of the test, the most interesting result, and the decision. It names the models, their quantization and the engines, and says what each one is. "My default" enters only when it explains the decision. At most 4 short paragraphs and 5 numbers (the ones in a name or a version do not count). The memory of each side is one of them when the sides differ. When a limit changed after the result, the lead says it |
+| Lead | The question of the test, the most interesting result, and the decision. It names the models, their quantization and the engines, and says what each one is. "My default" enters only when it explains the decision. At most 4 short paragraphs and 5 numbers (the ones in a name or a version do not count). The memory of each side is one of them when the sides differ. When the decision depends on [a limit that changed after the result](#a-limit-that-changed-after-the-result), the lead says it |
 | The interesting results | One section each, the best one first. The heading says the finding |
 | Everything else, side by side | One table. First what each side needs: full name of the pack, engine, GB on disk, GB in memory after loading and at the peak. Then ahead, close and behind. A `<small>` says what each benchmark or task is |
-| What I ran into along the way | A list. From the events and corrections of the campaign's `summary.md`. A rule that changed after the result goes here |
+| What I ran into along the way | A list. From the events and corrections of the campaign's `summary.md`. A limit that changed after the result goes here only when [the answer depends on it](#a-limit-that-changed-after-the-result) |
 | What I can't tell you yet | At most 4 items, in order of importance to the reader. Only what is not known: the test that would answer it goes in the next steps |
 | Conclusion | The last text of the story, with the heading "Conclusion". See [The conclusion](#the-conclusion) |
 | All the numbers | The full tables and the charts of the baseline, in `<details>`, with the statistics |
@@ -79,8 +81,18 @@ does not decide here, but it can decide on a smaller Mac. Give the total time of
 Swift 1.5 and needed the same time for the whole list, because a few long answers took most of it. Put a difference in "close" when the test cannot separate the sides, or when two runs of the same side differ as much. The question "main model?" is for a model or a quantization: for an engine
 or a setting, ask if I would change to it.
 
-The limits of the plan are a method, not a story. When they did not change, the title of their table says that I fixed them before the test. When they changed,
-"What I ran into along the way" tells the first limit, the change and what each one gives. The table of limits is in "All the numbers" in both cases.
+The limits of the plan are a method, not a story. Their table is in "All the numbers", and its title says that I fixed them before the test.
+
+#### A limit that changed after the result
+
+Ask: with the first limit, would a verdict or a decision of the page be different?
+
+| Answer | The page |
+|---|---|
+| **Yes.** Example: a model is approved, and it passes only with the new limit | Tells the change: the lead says it, "What I ran into along the way" has the first limit, the change and what each one gives, and the table has both verdicts |
+| **No.** Example: a pack fails the first limit by 0.1 point, and the page leaves it out for its memory and its speed | Has only the first limit and its verdict. It does not name the change or the new limit, and never says that the side passes |
+
+The summary of the campaign has both verdicts in both cases.
 
 ### The conclusion
 
@@ -231,6 +243,8 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 - [ ] The headline and the first section have the most interesting result. Each paragraph says something that the table does not.
 - [ ] The length follows the table of "First: what do I have that is interesting here?".
 - [ ] No paragraph, list item or caption has more than 4 lines at 1280 px.
+- [ ] The lead and the conclusion start from his words, or he said to write without him.
+- [ ] The [reader test](draft-checks.md#the-reader-test) has no wrong answer left.
 - [ ] A stranger understands the headline and the lead without the rest of the site.
 - [ ] The lead could not describe another campaign: it names what is compared, what is the same and what is different.
 - [ ] Each sentence with "I" or "my" is a decision, a doubt or a mistake. In the others, the subject is a model, an engine or a test.
@@ -238,11 +252,13 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
   does not have, such as "I don't trust it", is a question for the user.
 - [ ] The final message has the block "Sentences in your name to check" of `vitor-voice`, also after a small change. It lists each sentence that speaks for the
   user and that the user did not say, also one without "I", such as "Swift 1.5 stays as the main model". Ask before the merge.
+- [ ] The draft went through the two checks of `vitor-voice`, "After the draft: the patterns, then the facts". For a page that was rewritten, the final message has its block
+  "Changes of meaning".
 - [ ] No word of the left column of "Words for the reader" is in the text of a story. "Full stack" is exempt.
 - [ ] Each benchmark has its name wherever its result appears, and its explanation once, after the name.
 - [ ] Each model that is not the subject has its size, its memory and the reason for the comparison before its first number.
 - [ ] A story with the older quality tests has their common limit.
-- [ ] Every number matches its file in `bench/*/results/`. The final message lists the numbers that you calculated, and how.
+- [ ] `check_draft.py numbers` has no `OUT`, and you read each `ok` line: the record is of the same model, test and settings as the sentence. The final message lists the numbers that you calculated, and how.
 - [ ] Each interesting result has a chart, and the chart shows its uncertainty.
 - [ ] The page works at 375 px: no table of the text is wider than the screen.
 - [ ] Each chart label has the model, the variant, the quantization and the effort. Each group has all the sides.

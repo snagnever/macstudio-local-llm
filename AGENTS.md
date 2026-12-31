@@ -86,6 +86,8 @@ destination asks for (for example, the published reports and the texts of `tools
   story, the words for a reader from outside, the charts and what to do with a score that was graded again.
   For a full review, with an impartial opinion and a rewrite that the user edits in a private artifact, follow its
   [full-review.md](.claude/skills/report-writing/full-review.md). The page changes only after the user says that the text is ready.
+  Before a new lead or conclusion, ask the user for their own words. After a draft, check its numbers and its changes with `check_draft.py`
+  ([draft-checks.md](.claude/skills/report-writing/draft-checks.md)).
 - **Every report ends with its full stack.** See [Reports: thinking effort and full stack](#reports-thinking-effort-and-full-stack).
 - **A cross-model analysis note** → `research/`.
 
@@ -507,7 +509,9 @@ as "within noise", "likely real" or "not enough data".
 - A high p-value does not prove that two sides are equal. With few questions, write "not enough data".
 - With one run and no pairs, say that the noise is not measured. Do not invent a margin.
 - A decision rule that was fixed before the run does not change. Give its verdict and the statistic side by side.
-- When the user changes a limit after the first result, give both verdicts, with the old limit and with the new one, and the date of the change.
+- When the user changes a limit after the first result, `results/summary.md` and `campaign.yaml` always give both verdicts, with the old limit and with the
+  new one, and the date of the change. A page of `reports/`, a model card or another text for readers tells the change only when a verdict or a decision
+  in it would be different with the first limit. If not, it gives the first limit and its verdict, and does not name the new limit.
 
 **Give each arm a clear name.** An arm code such as `nch` or `cv2` means nothing to a reader outside the campaign.
 

@@ -202,14 +202,15 @@ are executed with a 12s per-test timeout; pass@1 = all tests pass.
 `benchmarks/lcb-<name>.json`, with the ids, their subjects and the problems that were replaced.
 
 **The LiveCodeBench grader compares the exact text, with two exceptions.** `LCB_RULES` has a
-rule for each of seven problems whose statement accepts more than one right output.
+rule for each of eight problems whose statement accepts more than one right output.
 `LCB_INVALID_TESTS` lists the tests that contradict their statement, and the grader skips them.
 The rules and 33 of these tests are from 2026-12-29. **A score from before that day is not
 comparable with a new one when the sample has `abc315_e`, `abc324_f`, `abc396_e`, `arc181_c`,
 `arc185_c`, `arc190_a`, `arc191_c`, `arc192_b`, `abc392_f`, `3025`, `3344`, `3364`, `3376`,
 `3402`, `3482` or `3531`.** The sample of `--examples 50` has only `3025`. `abc355_e` is interactive and
 cannot be graded, so it is not in `lcb-hard-100`: leave it out of a score of another sample. To grade stored answers again:
-`python scripts/lcb_regrade.py --out <new folder> <answers>.jsonl`.
+`python scripts/lcb_regrade.py --out <new folder> <answers>.jsonl`. The rule of `arc188_c` and the 17 skipped
+tests of `abc378_g` are from 2026-12-30, and both problems are in `lcb-hard-extra-25` only.
 
 **Isolation of the graded code.** `humaneval` and `livecodebench` run code that the model
 wrote. `bench2.py` runs each program with `sandbox-exec` (macOS). The profile denies by

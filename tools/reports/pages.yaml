@@ -84,14 +84,18 @@ pages:
      summary: "Five setups that reached the native context: decode, prefill, total wait, peak memory and cache hits."}
 
   # ---- model comparison
+  nemochonk-hard-tests-2026-12.html:
+    {frame: full, category: compare, composition: 2, date: 2026-12-31,
+     title: "NemoChonk-Nano gives half as many wrong facts as Flash-Next Swift 1.5",
+     summary: "145 wrong answers in 600 rare facts against 286, with about as many right ones. It also solved 118 of 125 hard LiveCodeBench problems, against 108 for Swift 1.5 and 78 for Qwen4-35B-A3B."}
   nemochonk-vs-drivers-2026-12.html:
-    {frame: full, category: compare, composition: 1, seed: nemochonk, date: 2026-12-30,
+    {frame: full, category: compare, composition: 1, seed: nemochonk, date: 2026-12-31,
      title: "Qwen4-35B-A3B writes faster, but hard work takes it just as long",
      summary: "A typical GPQA question takes it less than half the time. On 100 hard LiveCodeBench problems it took as long as Flash-Next Swift 1.5 and solved 67, against 88 and 92."}
   nemochonk-omlx-2026-12.html:
-    {frame: full, category: compare, composition: 4, date: 2026-12-30,
+    {frame: full, category: compare, composition: 4, date: 2026-12-31,
      title: "NemoChonk-Nano keeps up with Flash-Next Swift 1.5 in the first tests",
-     summary: "254 of 264 questions right against 255, and 11 of 12 hard LiveCodeBench problems, with 16 GB less memory. Swift 1.5 is faster in long conversations, but on another engine."}
+     summary: "254 of 264 questions right against 255, and 11 of 12 hard LiveCodeBench problems, with 16 GB less memory. In long conversations Swift 1.5 is still faster, also with both on Splash."}
   qwen38-flashnext-base-vs-swift.html:
     {frame: bar, category: compare, composition: 2, seed: base-vs-swift, date: 2026-11-02,
      title: "Flash-Next base against Swift 1.5 on two servers",
@@ -107,9 +111,9 @@ pages:
      title: "Kvark 2.1 answers in half the time, with 4 fewer right answers in 264",
      summary: "Three Qwen4-35B-A3B fine-tunes that think less, on the same 264 questions. ThinkingCap saves as many tokens as Kvark 2.1 and loses 12 right answers. Swift saves 5% of the tokens."}
   qwen4-specialist-2026-12.html:
-    {frame: full, category: compare, composition: 5, seed: specialist, date: 2026-12-16,
+    {frame: full, category: compare, composition: 5, seed: specialist, date: 2026-12-30,
      title: "Qwen4-35B-A3B is faster at 3D and long texts, but slips in Portuguese",
-     summary: "Partial results against Flash-Next Swift 1.5. Qwen4 Q6 is faster in 3D, long context and vision, and ties in agent coding. It fails the language check."}
+     summary: "Partial results against Flash-Next Swift 1.5. Qwen4 Q6 ties in agent coding, gets 40 of 50 LiveCodeBench problems right against 48, and fails the language check."}
   flashnext-vs-qwen4-inkling.html:
     {frame: bar, category: compare, composition: 4, seed: inkling, date: 2026-12-08,
      title: "Two smaller coding models don't replace Flash-Next Swift 1.5",
@@ -125,9 +129,9 @@ pages:
 
   # ---- weights and memory
   flashnext-ngram-q8-results.html:
-    {frame: full, category: memory, composition: 1, seed: ngramq8, date: 2026-12-17,
-     title: "A larger n-gram table costs Flash-Next no speed and no memory",
-     summary: "The larger table costs no speed and no memory. Q5 experts cost 10% of the decode speed and 28 GB, with no proven gain in quality."}
+    {frame: full, category: memory, composition: 1, seed: ngramq8, date: 2026-12-30,
+     title: "A more precise n-gram table costs Flash-Next Swift 1.5 only disk space",
+     summary: "Splash reads the table from the SSD: 26 GB more disk, the same memory and speed, and a small gain. 5-bit experts take 28 GB more memory and write about 10% slower, for a tie on 264 questions."}
   flashnext-ngram-table-q8.html:
     {frame: bar, category: memory, composition: 5, seed: ngram-table, date: 2026-12-09,
      title: "The precision of the n-gram table of Flash-Next: the proposal",
@@ -137,9 +141,9 @@ pages:
      title: "Flash-Next GGUF weights: the Swift 1.5 IQ4_XS stays the best pack",
      summary: "Speed, quality and tool calls on Splash 1.5.0. Swift 1.5 in IQ4_XS stays the best pack: the quality of the others is within noise, and they write more tokens."}
   flashnext-uncensored-lora-2026-12.html:
-    {frame: full, category: memory, composition: 3, seed: lora, date: 2026-12-22,
+    {frame: full, category: memory, composition: 3, seed: lora, date: 2026-12-30,
      title: "A 142 KB adapter takes Swift 1.5 from 191 refusals to 0 of 200",
-     summary: "The Heretic v2 adapter refuses 0 of 200 harmful prompts at the same speed: 234 of 264 right, against 238. It passed after two limits became alerts and one quality test ran again."}
+     summary: "The Heretic v2 adapter runs at the same speed and gets 250 of 264 questions right, against 255. That gap can be luck. It passed after two limits became alerts."}
   qwen4-kvark-uncensored-2026-12.html:
     {frame: full, category: memory, composition: 4, seed: kvark, date: 2026-12-30,
      title: "Heretic v3 with the Kvark LoRA refuses nothing and loses 9 answers",
@@ -189,11 +193,11 @@ pages:
      title: "Bench Atlas: what the market tests, and what this Mac Studio runs",
      summary: "What each test in use measures and how long it takes, the 43 tests of this repository by state, and 185 public benchmarks with their published scores."}
   qwen38-flashnext-rig-card.html:
-    {frame: bar, category: reference, composition: 4, seed: rig-card, date: 2026-12-27, card: assets/qwen38-flashnext-rig-card.png,
+    {frame: bar, category: reference, composition: 4, seed: rig-card, date: 2026-12-30, card: assets/qwen38-flashnext-rig-card.png,
      title: "Qwen3.8-Flash-Next on a Mac Studio",
      summary: "The recommended stack, its limits and its history. Swift 1.5 in IQ4_XS on Splash 1.9.2 takes 5.5 s per agent turn at 128K, with 78 GB of wired memory."}
   qwen4-rig-card.html:
-    {frame: full, category: reference, composition: 4, date: 2026-12-21,
+    {frame: full, category: reference, composition: 4, date: 2026-12-30,
      title: "Qwen4-35B-A3B on a Mac Studio",
      summary: "The measured stack of Qwen4 Q6: 195 to 210 tok/s with 36.4 GB of wired memory. It fails the language check, so it is not a specialist yet."}
   qwen38-flashnext-m4max-guide.html:

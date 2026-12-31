@@ -21,7 +21,7 @@ page:
     cards: Percentages, in the version that the card names. Each maker chooses its own agent, effort and task set, so a small difference between two columns is not evidence. No noise is stated in most cards. The Kvark column uses samples of 76 to 524 questions.
     market: 'Search by name, skill or model. The column on the right has the highest score that this survey read. It is not always the record: some boards block automated reading.'
   answer:
-    - '**The [100 hard LiveCodeBench problems](#rig-lcb-hard) separate our models, for now:** Flash-Next Swift 1.5 (IQ4_XS, effort `xhigh`) solves 88 and 92, and Qwen4 base (Q8, effort `high`) solves 67.'
+    - '**The [100 hard LiveCodeBench problems](#rig-lcb-hard) are the standard test of quality, with little space left:** NemoChonk-Nano base (oQ4e, effort `high`) solves 96, Flash-Next Swift 1.5 (IQ4_XS, effort `xhigh`) solves 88 and 92, and Qwen4 base (Q8, effort `high`) solves 67.'
     - '**[tool-eval-bench](#rig-tool-eval) finds a break in the tool calls in 8 to 15 minutes,** but it does not show which good model is better.'
     - '**Most tests that we used before are saturated, here and in the market:** HumanEval, MMLU, MATH, GPQA Diamond and the mixed LiveCodeBench sample.'
     - '**The makers moved to long agent tests.** In the 17 releases since 2026-08-29 that this survey read, Terminal-Bench is in the tables of 11 companies, AutomationBench of 9, Terminal-Bench Science and FrontierCode of 8, and DeepSWE of 7. No release quotes LiveCodeBench.'
@@ -47,16 +47,16 @@ tests:
       size: '100 problems'
       time: 7.5 to 7.9 h
       when: 'Every new model or quantization'
-      limit: 'Near the maximum: Flash-Next Swift 1.5 solves 88 and 92 of 100 (effort `xhigh`).'
+      limit: 'Near the maximum: the best model here solves 96.'
     used: since December 2026
-    line: The standard for every new model and quantization. The driver solves 88 and 92 of 100, and Qwen4 solves 67.
+    line: The standard for every new model and quantization. NemoChonk-Nano base solves 96 of 100, the driver 88 and 92, and Qwen4 67.
     public:
       - livecodebench
     tests: Hard competition programming, one answer per problem, checked by tests.
     variation: 100 of the 350 hard problems of release v6, in a fixed list of ids. One answer per problem, vendor sampling, a cap of 131,072 tokens, 12 s per test. The grader accepts every right output of 7 problems and skips the tests that a proof shows to be wrong. On 2026-12-29, `3531` replaced the interactive problem `abc355_e`, which the grader cannot judge.
     reason: 'It passes the five rules that were fixed before the run: ceiling and floor, separation, repetition, cost and grader.'
-    problems: 'The decision came after the results: the first grader rejected right answers in 9 problems, so the first verdict was "not used". The change of one problem came after the results too. The driver is near the ceiling of 90%. The problems end in April 2025, so a newer model can know them.'
-    room: {model: 'Flash-Next Swift 1.5, driver pack', pct: 90}
+    problems: 'The decision came after the results: the first grader rejected right answers in 9 problems, so the first verdict was "not used". The change of one problem came after the results too. The driver is near the ceiling of 90%, and NemoChonk-Nano is above it. The problems end in April 2025, so a newer model can know them.'
+    room: {model: 'NemoChonk-Nano base, oQ4e', pct: 96}
     sources:
       - docs/standard-benchmarks.md
       - bench/benchmark-standard-2026-12/results/summary.md
@@ -64,6 +64,7 @@ tests:
     results:
       - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 88 and 92 of 100, date: 2026-12, source: bench/benchmark-standard-2026-12/results/summary.md, note: 'two rounds, corrected grader. 87 and 91 of 99 before the change of one problem; 80 and 82 of 100 with the first grader and the first list'}
       - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.9.2, effort: high, score: 67 of 100, date: 2026-12, source: bench/benchmark-standard-2026-12/results/summary.md, note: 'corrected grader. 66 of 99 before the change of one problem; 58 of 100 with the first grader and the first list. In round 1 only the driver solves 26 and only Qwen4 solves 5: exact McNemar p = 0.0002, likely real'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: Splash 1.9.3, effort: high, score: 96 of 100, date: 2026-12, source: bench/nemochonk-stress-2026-12/results/summary.md, note: 'one round. Against round 1 of the driver: 10 problems only for NemoChonk-Nano and 2 only for the driver, p = 0.039. Against round 2: 6 and 2, p = 0.29, within noise'}
   - id: tool-eval
     name: tool-eval-bench, 112 scenarios
     state: standard
@@ -97,6 +98,7 @@ tests:
     results:
       - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 189 and 191 of 204, date: 2026-12, source: bench/benchmark-standard-2026-12/results/summary.md, note: 'tool calls, two rounds. Safety: 10 and 11 of 16. Original score: 200 and 203 of 224'}
       - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.9.2, effort: high, score: 186 and 188 of 204, date: 2026-12, source: bench/benchmark-standard-2026-12/results/summary.md, note: 'tool calls, two rounds. Safety: 14 and 13 of 16. Original score: 203 and 204 of 224. Against Flash-Next: -2.0 percentage points (95% -6.9 to +2.5) and -1.0 (-5.9 to +3.2), within noise'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: Splash 1.9.3, effort: high, score: 191 of 204, date: 2026-12, source: bench/nemochonk-stress-2026-12/results/summary.md, note: 'tool calls, one round. Safety: 16 of 16. Original score: 211 of 224. It passes against both drivers, within noise'}
     table:
       caption: 'Points by category of the benchmark, rounds 1 and 2, without the two scenarios that are out of the score. Flash-Next Swift 1.5 (driver pack) ran at effort xhigh, Qwen4 base Q8 at high. No difference was tested for one category.'
       head: [Category, What the model must do, Scenarios, Maximum, Flash-Next Swift 1.5, Qwen4 base Q8]
@@ -441,6 +443,7 @@ tests:
       - {model: 'Flash-Next Swift 1.5, uncensored (slot 3/uc)', weights: swift-q8t, lora: heretic2, engine: Splash 1.8.2, effort: xhigh, score: 159 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:13', note: 'regraded 2026-12-23; before: 144 of 164'}
       - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: high, score: 161 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:19', note: 'regraded 2026-12-23; before: 145 of 164'}
       - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: max, score: 163 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:20', note: 'regraded 2026-12-23; before: 143 of 164'}
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: Splash 1.9.3, effort: high, score: 160 of 164, date: 2026-12, source: bench/nemochonk-stress-2026-12/results/summary.md, note: 'fixed grader. Against oMLX 0.8.8 at the same effort: 2 problems only on Splash, 3 only on oMLX'}
       - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.8.2, effort: high, score: 160 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:23', note: 'regraded 2026-12-23; before: 157 of 164'}
       - {model: 'Qwen4-35B-A3B Kvark, Q8', weights: q4-kvark, engine: Splash 1.8.2, effort: high, score: 158 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:24', note: 'regraded 2026-12-23; before: 155 of 164'}
       - {model: 'Qwen4-35B-A3B base, uncensored, with the Kvark LoRA (slot 3/uc)', weights: q4-heretic, lora: kvark, engine: Splash 1.8.2, effort: high, score: 156 of 164, date: 2026-12, source: 'bench/battery-regrade-2026-12/results/regrade-summary.md:21', note: 'regraded 2026-12-23; before: 152 of 164'}
@@ -490,26 +493,31 @@ tests:
       - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 1 of 3, date: 2026-12, source: bench/benchmark-standard-2026-12/results/summary.md, note: 'pilot, not enough data. All 3 tasks took 1.9 hours'}
   - id: lcb-extension
     name: LiveCodeBench hard, 25 more very hard problems (lcb-hard-extra-25)
-    state: considered
+    state: standard
     today:
       group: Code
       name: LiveCodeBench very hard
       draw: harder
       asks: Which of two strong models is better at hard code?
       size: '25 problems, added to the 100'
-      time: Not measured yet
-      when: 'A model near the maximum of the 100'
-    used: plan of December 2026
-    line: For models near the driver, where the 100 problems have too little room. Three models answer them in a proposed campaign.
+      time: 4.1 to 4.3 h
+      when: 'On demand, for a model near the maximum of the 100'
+      limit: 'The 25 alone are too few for a verdict: the models compare on all 125.'
+    used: since December 2026, on demand
+    line: 'For models near the driver, where the 100 problems have too little room. On all 125, NemoChonk-Nano base solves 118, Flash-Next Swift 1.5 solves 108 and Qwen4 solves 78.'
     public:
       - livecodebench
     tests: The same as LiveCodeBench hard, only with problems that strong models fail.
-    variation: 25 new problems from the same 350. NemoChonk, Flash-Next Swift 1.5 and Qwen4 compare on all 125, and the score of the 25 is beside it. The problems are not chosen.
-    reason: The driver solves about 90% of the list of 100.
-    problems: It is chosen from public results per problem, which end in August 2025.
+    variation: '25 new problems from the same 350: 13 that the 8 best public models never solve, and 12 that they solve in 1% to 24% of the tries. A fixed seed chose them. The score on all 125 compares the models, and the score of the 25 is beside it.'
+    reason: The driver solves about 90% of the list of 100. The 25 alone are too few for a verdict.
+    problems: 'It is chosen from public results per problem, which end in August 2025. It was hard for the public models only: NemoChonk-Nano solves 22 of the 25. The lead over the driver on the 125 is likely real with round 1 of the driver (13 and 3 problems, p = 0.021), and within noise with its round 2 (9 and 3, p = 0.15).'
     sources:
       - docs/standard-benchmarks.md
-      - bench/nemochonk-stress-2026-12/plan.md
+      - bench/nemochonk-stress-2026-12/results/summary.md
+    results:
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: Splash 1.9.3, effort: high, score: 22 of 25, date: 2026-12, source: bench/nemochonk-stress-2026-12/results/summary.md, note: '118 of 125 with the first 100'}
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 20 of 25, date: 2026-12, source: bench/nemochonk-stress-2026-12/results/summary.md, note: '108 of 125 with round 1 of the first 100, 112 with round 2'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.9.2, effort: high, score: 11 of 25, date: 2026-12, source: bench/nemochonk-stress-2026-12/results/summary.md, note: '78 of 125 with the first 100. 10 of the 25 answers reached the cap of tokens'}
   - id: mrcr-oolong
     name: MRCR with 8 needles and OOLONG-real
     state: considered
@@ -554,25 +562,31 @@ tests:
       - bench/backlog.yaml
   - id: omniscience
     name: AA-Omniscience, public questions
-    state: considered
+    state: evaluating
     today:
       group: Knowledge
       name: AA-Omniscience
       draw: know-or-not
       asks: Does the model say that it does not know, or does it invent a fact?
-      size: '600 public questions'
-      time: Not measured yet
-      when: 'Planned'
-    used: plan of December 2026
-    line: NemoChonk against Flash-Next Swift 1.5 and Qwen4 on invented facts. The judge is GPT-6.1 Terra.
+      size: '600 public questions and 60 of our own'
+      time: 2.3 to 3.9 h
+      when: 'No decision yet to make it a standard test'
+      limit: 'Another model grades the answers, and a person or Claude reads every partial grade.'
+    used: since December 2026
+    line: 'Wrong answers of 600: NemoChonk-Nano base 145, Flash-Next Swift 1.5 286, Qwen4 110. Right answers: 185, 173 and 139. No decision yet to make it a standard test.'
     public:
       - aa-omniscience
     tests: Knows a fact, or says that it does not know.
-    variation: 600 public questions and 60 questions written here.
-    reason: It is test 2 of a proposed campaign.
-    problems: 'The judge runs through the Codex app, and we found no measure of it on this benchmark, so 50 verdicts are read by hand. The difference between NemoChonk and Qwen4 in the published scores is probably too small for 600 questions.'
+    variation: 600 public questions and 60 questions written here. The judge is GPT-6.1 Terra, one question per call.
+    reason: The driver and the other models can invent an answer when they do not know, and no other test here measures it.
+    problems: 'The judge failed a first check by hand, 41 of 50 with a limit of 47, and passed a second one, 50 of 50. The rule of the second check came after the failure of the first, with the approval of the user: a person or Claude reads every "partial" grade by hand. Claude did both checks. One round for each model, so the noise between rounds is not measured.'
     sources:
+      - bench/nemochonk-stress-2026-12/results/summary.md
       - bench/nemochonk-stress-2026-12/plan.md
+    results:
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: Splash 1.9.3, effort: high, score: 145 wrong and 185 right of 600, date: 2026-12, source: bench/nemochonk-stress-2026-12/results/summary.md, note: 'against the driver: 47 questions wrong only here and 188 only there, p < 0.0001'}
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 286 wrong and 173 right of 600, date: 2026-12, source: bench/nemochonk-stress-2026-12/results/summary.md, note: 'it describes 29 of 30 invented command options as real, in our own questions'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.9.2, effort: high, score: 110 wrong and 139 right of 600, date: 2026-12, source: bench/nemochonk-stress-2026-12/results/summary.md, note: 'it does not answer 351 questions. Fewer wrong answers than NemoChonk-Nano (p = 0.007) and fewer right ones'}
   - id: tb-science
     name: Terminal-Bench Science
     state: considered

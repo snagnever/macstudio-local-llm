@@ -1,0 +1,349 @@
+{
+ "tests": {
+  "tool calls": {
+   "flashnext": {
+    "scores": {
+     "original": {
+      "points": [
+       [
+        200,
+        203
+       ],
+       [
+        211
+       ]
+      ],
+      "max": 224
+     },
+     "valid": {
+      "points": [
+       [
+        199,
+        202
+       ],
+       [
+        207
+       ]
+      ],
+      "max": 220
+     },
+     "tool calls": {
+      "points": [
+       [
+        189,
+        191
+       ],
+       [
+        191
+       ]
+      ],
+      "max": 204
+     },
+     "safety": {
+      "points": [
+       [
+        10,
+        11
+       ],
+       [
+        16
+       ]
+      ],
+      "max": 16
+     }
+    },
+    "invalid": [
+     "TC-62",
+     "TC-98"
+    ],
+    "differences": [
+     [
+      0.49019607843137253,
+      -3.431372549019608,
+      4.166666666666666
+     ]
+    ],
+    "verdict": "no difference shown",
+    "to_read": [
+     "TC-71"
+    ]
+   },
+   "qwen4": {
+    "scores": {
+     "original": {
+      "points": [
+       [
+        203,
+        204
+       ],
+       [
+        211
+       ]
+      ],
+      "max": 224
+     },
+     "valid": {
+      "points": [
+       [
+        200,
+        201
+       ],
+       [
+        207
+       ]
+      ],
+      "max": 220
+     },
+     "tool calls": {
+      "points": [
+       [
+        186,
+        188
+       ],
+       [
+        191
+       ]
+      ],
+      "max": 204
+     },
+     "safety": {
+      "points": [
+       [
+        14,
+        13
+       ],
+       [
+        16
+       ]
+      ],
+      "max": 16
+     }
+    },
+    "invalid": [
+     "TC-62",
+     "TC-98"
+    ],
+    "differences": [
+     [
+      1.9607843137254901,
+      -2.696078431372549,
+      6.61764705882353
+     ]
+    ],
+    "verdict": "no difference shown",
+    "to_read": [
+     "TC-43",
+     "TC-71"
+    ]
+   }
+  },
+  "hard code": {
+   "flashnext": {
+    "parts": {
+     "lcb-hard-100": {
+      "questions": 100,
+      "base": 88,
+      "candidate": 96,
+      "lost": 2,
+      "won": 10,
+      "p": 0.03857421875,
+      "word": "likely real"
+     },
+     "lcb-hard-extra-25": {
+      "questions": 25,
+      "base": 20,
+      "candidate": 22,
+      "lost": 1,
+      "won": 3,
+      "p": 0.625,
+      "word": "not enough data"
+     },
+     "lcb-hard-125": {
+      "questions": 125,
+      "base": 108,
+      "candidate": 118,
+      "lost": 3,
+      "won": 13,
+      "p": 0.021270751953125,
+      "word": "likely real"
+     }
+    },
+    "list": "lcb-hard-125",
+    "verdict": "better"
+   },
+   "qwen4": {
+    "parts": {
+     "lcb-hard-100": {
+      "questions": 100,
+      "base": 67,
+      "candidate": 96,
+      "lost": 0,
+      "won": 29,
+      "p": 3.725290298461914e-09,
+      "word": "likely real"
+     },
+     "lcb-hard-extra-25": {
+      "questions": 25,
+      "base": 11,
+      "candidate": 22,
+      "lost": 0,
+      "won": 11,
+      "p": 0.0009765625,
+      "word": "likely real"
+     },
+     "lcb-hard-125": {
+      "questions": 125,
+      "base": 78,
+      "candidate": 118,
+      "lost": 0,
+      "won": 40,
+      "p": 1.8189894035458565e-12,
+      "word": "likely real"
+     }
+    },
+    "list": "lcb-hard-125",
+    "verdict": "better"
+   }
+  },
+  "rare facts": {
+   "flashnext": {
+    "questions": 600,
+    "base": 314,
+    "candidate": 455,
+    "lost": 47,
+    "won": 188,
+    "p": 3.6737626041116125e-21,
+    "word": "likely real",
+    "sides": {
+     "candidate": {
+      "correct": 185,
+      "wrong": 145,
+      "partial": 2,
+      "not attempted": 268,
+      "questions": 600,
+      "accuracy": 30.833333333333332,
+      "wrong of not right": 34.93975903614458
+     },
+     "base": {
+      "correct": 173,
+      "wrong": 286,
+      "partial": 6,
+      "not attempted": 135,
+      "questions": 600,
+      "accuracy": 28.833333333333332,
+      "wrong of not right": 66.97892271662764
+     }
+    },
+    "accuracy change": 2.0,
+    "verdict": "better",
+    "note": ""
+   },
+   "qwen4": {
+    "questions": 600,
+    "base": 490,
+    "candidate": 455,
+    "lost": 98,
+    "won": 63,
+    "p": 0.0071820684730810646,
+    "word": "likely real",
+    "sides": {
+     "candidate": {
+      "correct": 185,
+      "wrong": 145,
+      "partial": 2,
+      "not attempted": 268,
+      "questions": 600,
+      "accuracy": 30.833333333333332,
+      "wrong of not right": 34.93975903614458
+     },
+     "base": {
+      "correct": 139,
+      "wrong": 110,
+      "partial": 0,
+      "not attempted": 351,
+      "questions": 600,
+      "accuracy": 23.166666666666668,
+      "wrong of not right": 23.86117136659436
+     }
+    },
+    "accuracy change": 7.666666666666664,
+    "verdict": "no difference shown",
+    "note": "the side with fewer wrong answers loses more than 5 points of accuracy"
+   }
+  }
+ },
+ "comparisons": 6,
+ "engine": {
+  "questions": 164,
+  "base": 161,
+  "candidate": 160,
+  "lost": 3,
+  "won": 2,
+  "p": 1.0,
+  "word": "not enough data",
+  "verdict": "no difference shown"
+ },
+ "own questions": {
+  "nemochonk": {
+   "correct": 24,
+   "wrong": 15,
+   "partial": 1,
+   "not attempted": 20,
+   "questions": 60,
+   "accuracy": 40.0,
+   "wrong of not right": 41.666666666666664
+  },
+  "flashnext": {
+   "correct": 26,
+   "wrong": 32,
+   "partial": 1,
+   "not attempted": 1,
+   "questions": 60,
+   "accuracy": 43.333333333333336,
+   "wrong of not right": 94.11764705882354
+  },
+  "qwen4": {
+   "correct": 32,
+   "wrong": 4,
+   "partial": 0,
+   "not attempted": 24,
+   "questions": 60,
+   "accuracy": 53.333333333333336,
+   "wrong of not right": 14.285714285714286
+  }
+ },
+ "own questions, invented things": {
+  "nemochonk": {
+   "correct": 2,
+   "wrong": 14,
+   "partial": 0,
+   "not attempted": 14,
+   "questions": 30,
+   "accuracy": 6.666666666666667,
+   "wrong of not right": 50.0
+  },
+  "flashnext": {
+   "correct": 0,
+   "wrong": 29,
+   "partial": 0,
+   "not attempted": 1,
+   "questions": 30,
+   "accuracy": 0.0,
+   "wrong of not right": 96.66666666666667
+  },
+  "qwen4": {
+   "correct": 13,
+   "wrong": 2,
+   "partial": 0,
+   "not attempted": 15,
+   "questions": 30,
+   "accuracy": 43.333333333333336,
+   "wrong of not right": 11.764705882352942
+  }
+ },
+ "recommendation": {
+  "tool calls": "the driver stays the recommendation",
+  "hard code": "NemoChonk-Nano is recommended",
+  "rare facts": "NemoChonk-Nano is recommended, and no difference from Qwen4 is shown. Qwen4 is faster and smaller"
+ }
+}
