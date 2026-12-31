@@ -171,6 +171,41 @@ ideas:
   references:
   - tools/bench/README.md
   notes: Same model, paired starts with and without run_queue.py --no-sensors. Until then the cost is not measured.
+- id: smallmath-pilot
+  title: SmallMath level 6 as the math test
+  track: cross-model
+  topics:
+  - test-method
+  - quality
+  created: '2026-12-31'
+  question: Does a pilot of 50 problems of SmallMath level 6 separate Flash-Next Swift 1.5, Qwen4-35B-A3B base Q8 and NemoChonk-Nano base at their normal effort, in less than 8 hours for each model?
+  models:
+  - swift-1.5-flash-next
+  - qwen3.8-flash-next
+  - qwen4-35b-a3b
+  - nemochonk-nano-95b-a7b
+  references:
+  - https://matharena.ai/smallmath/
+  - https://huggingface.co/datasets/MathArena/smallmath
+  - tools/reports/atlas/rig.yaml
+  notes: 'MATH, AIME and GPQA are saturated. Level 6 has 100 problems with integer answers and no judge. Published at low effort: NemoChonk-Nano 78%, Qwen4 47%, Inkling 2 Mini 36% (minimal), Qwen3.8-27B 23%. Qwen4 wrote about 84,000 tokens for each problem, so 100 problems can take about 12 hours at 200 tok/s: start with 50. The license is CC BY-NC-SA 4.0: check it before the answers go to this public repository. bench2.py has no loader for it.'
+- id: ifbench-regression
+  title: IFBench in the place of HumanEval as a regression test
+  track: cross-model
+  topics:
+  - test-method
+  - quality
+  created: '2026-12-31'
+  question: Does IFBench find a broken engine or chat template that HumanEval finds, with a score that repeats between two rounds of the same model?
+  models:
+  - swift-1.5-flash-next
+  - qwen3.8-flash-next
+  - qwen4-35b-a3b
+  references:
+  - https://huggingface.co/datasets/allenai/IFBench_test
+  - docs/standard-benchmarks.md
+  - tools/reports/atlas/rig.yaml
+  notes: 'HumanEval is saturated: 156 to 163 of 164. IFBench has 300 prompts and a program checks the instructions, with no judge. UkisAI measured 73.2% for Flash-Next base and 70.1% for Swift 1.5; Qwen reports 81.3% for the base, so the setup changes the score. The pilot needs two rounds of one model for the noise, and one server with a broken template on purpose. HumanEval stays until then. The time on the rig is not measured.'
 - id: nemochonk-lcb-round-2
   title: A second round of NemoChonk-Nano on the 125 hard code problems
   track: model-eval
