@@ -84,8 +84,12 @@ pages:
      summary: "Five setups that reached the native context: decode, prefill, total wait, peak memory and cache hits."}
 
   # ---- model comparison
+  nemochonk-hard-tests-2026-12.html:
+    {frame: full, category: compare, composition: 2, date: 2026-12-31,
+     title: "NemoChonk-Nano gives half as many wrong facts as Flash-Next Swift 1.5",
+     summary: "145 wrong answers in 600 rare facts against 286, with as many right ones. It also solved 118 of 125 hard LiveCodeBench problems, against 108 for Swift 1.5 and 78 for Qwen4-35B-A3B."}
   nemochonk-vs-drivers-2026-12.html:
-    {frame: full, category: compare, composition: 1, seed: nemochonk, date: 2026-12-30,
+    {frame: full, category: compare, composition: 1, seed: nemochonk, date: 2026-12-31,
      title: "Qwen4-35B-A3B writes faster, but hard work takes it just as long",
      summary: "A typical GPQA question takes it less than half the time. On 100 hard LiveCodeBench problems it took as long as Flash-Next Swift 1.5 and solved 67, against 88 and 92."}
   nemochonk-omlx-2026-12.html:

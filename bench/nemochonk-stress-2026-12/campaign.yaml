@@ -75,7 +75,8 @@ links:
   plans:
   - plan.md
   summary: results/summary.md
-  reports: []
+  reports:
+  - nemochonk-hard-tests-2026-12.html
   demos: []
   prs: [132, 245]
   branch: bench/nemochonk-stress-2026-12

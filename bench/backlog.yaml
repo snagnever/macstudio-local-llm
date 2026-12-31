@@ -206,3 +206,20 @@ ideas:
   - bench/nemochonk-stress-2026-12/results/summary.md
   - docs/standard-benchmarks.md
   notes: 'The lead is likely real with round 1 of the driver (13 problems and 3, p = 0.021) and within noise with its round 2 (9 and 3, p = 0.15). NemoChonk-Nano has one round. Time: about 11.6 hours for NemoChonk-Nano, and 4.1 hours for round 2 of the driver on the 25, because its round 2 of the 100 exists.'
+- id: rare-facts-flashnext-base
+  title: Rare facts on Flash-Next base, to see if the Swift 1.5 fine-tune guesses more
+  track: flash-next
+  topics:
+  - quality
+  - less-thinking
+  created: '2026-12-31'
+  question: Does Flash-Next base give fewer wrong answers than Flash-Next Swift 1.5 on the 600 public questions of AA-Omniscience, so that the fine-tune is the cause of the guesses?
+  models:
+  - qwen3.8-flash-next
+  - swift-1.5-flash-next
+  runtimes:
+  - splash-1.9.2
+  references:
+  - bench/nemochonk-stress-2026-12/results/summary.md
+  - reports/nemochonk-hard-tests-2026-12.html
+  notes: 'Swift 1.5 gives 286 wrong answers of 600, and it describes 29 of 30 invented command-line options as real. The published scores of the full test have only the base, and it also makes up more than NemoChonk-Nano and Qwen4 there. The base is not on the rig: the test needs a download, with a row in rig-weights.tsv. Use the scripts, the judge and the 60 own questions of nemochonk-stress-2026-12; a second campaign needs them in tools/. Time of Swift 1.5 for the 660 questions: 3.9 hours. The base thinks more, so its time is not known.'

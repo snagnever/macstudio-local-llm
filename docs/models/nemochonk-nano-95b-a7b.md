@@ -123,7 +123,7 @@ The base pack of slot 0/o on both engines, effort `high`, context 262144, text o
 
 ## Hard tests on Splash 1.9.3 (2026-12-30/31)
 
-Campaign: [`bench/nemochonk-stress-2026-12/results/summary.md`](../../bench/nemochonk-stress-2026-12/results/summary.md). Slot 0/o, effort `high`, draft
+Campaign: [`bench/nemochonk-stress-2026-12/results/summary.md`](../../bench/nemochonk-stress-2026-12/results/summary.md), and the [report](https://snagnever.github.io/macstudio-local-llm/nemochonk-hard-tests-2026-12.html). Slot 0/o, effort `high`, draft
 `tlwu/NemoChonk-Nano-95B-A7B-DFlash2` @ `9ab9d4a`. 58.4 GB on disk and 55.0 GB in memory after loading.
 
 | Test | NemoChonk-Nano base, `high` | Flash-Next Swift 1.5 (the driver), `xhigh` | Qwen4-35B-A3B base Q8, `high` |
