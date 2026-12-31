@@ -117,7 +117,7 @@ As 600 perguntas públicas do AA-Omniscience. O enunciado diz ao modelo que é m
 | Primeira | 50, alternando os braços e as quatro classes | **41: falhou** | 47 |
 | Segunda | 50 outras, por sorteio simples, sem os "parcial" | **50: passou** | 47 |
 
-- **A regra da segunda é posterior à falha da primeira.** O usuário aprovou a mudança, e a regra foi commitada antes do novo sorteio e antes de qualquer nota por modelo ([plano](../plan.md#segunda-conferência-do-juiz-regra-de-3112-18h40-antes-do-novo-sorteio)).
+- **A regra da segunda é posterior à falha da primeira.** O usuário aprovou a mudança, e a regra foi commitada antes do novo sorteio e antes de qualquer nota por modelo ([plano](../plan.md#segunda-conferência-do-juiz-regra-de-3112-18h31-antes-do-novo-sorteio)).
 - **O que mudou:** 7 das 9 divergências estavam na classe "parcial" do juiz. O Claude leu à mão os 19 vereditos "parcial" e uma resposta que o juiz não avaliou, sem ver o modelo ([notas](hand-mine.json)).
 - **Essas 20 notas não decidem o resultado.** A menor diferença em respostas erradas é de 35 perguntas.
 - **As duas amostras não se comparam.** O sorteio simples tem mais respostas fáceis.
