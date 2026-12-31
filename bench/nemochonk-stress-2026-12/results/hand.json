@@ -63,5 +63,40 @@
   "arm": "flashnext",
   "question_num": 128,
   "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 644,
+  "why": "partial"
+ },
+ {
+  "arm": "nemochonk",
+  "question_num": 363,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 606,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 363,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 296,
+  "why": "no grade"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 357,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 62,
+  "why": "partial"
  }
 ]
