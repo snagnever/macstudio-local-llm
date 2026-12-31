@@ -53,6 +53,8 @@ opened there shows a warning and does not animate, but the browser still draws i
   - **From one of the three charts,** the sensors show the 10 minutes around that time, and a line on the axis of the three charts marks them. A live page has only
     the last minutes of the sensors, so it asks for the others at the first use (`/api/sensors`).
   - **From a sensor,** its 10 minutes do not move.
+  - **The title and the value of a chart keep their height** with any value. A chart of 270 px or less has the value below the title. If the height
+    changed, the chart would move away from the pointer and back, and flicker.
   - **After 30 s with no movement** of the pointer, the charts show what happens now again.
 - **An engine with no live progress,** such as oMLX, shows the parts of the test: the ones that ended with their speeds, the one of now with its time, and the next ones.
   A test with types of text (`decode_probe.py`) has too many parts for that. Its charts then come from the records: a line for the time

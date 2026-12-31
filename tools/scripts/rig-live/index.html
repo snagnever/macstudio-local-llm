@@ -518,16 +518,19 @@ canvas{display:block; width:100%}
 @media (max-width:599px){#verdict-body>.open-it span{display:none} #verdict-body>.is:is(.right,.wrong) span{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}}  /* the sign and the number are enough */
 
 .charts{display:grid; grid-template-columns:repeat(3,1fr); gap:28px}
-.chart h2{display:flex; justify-content:space-between; gap:10px; align-items:baseline}
+/* The title and the value have the same height with any value: a change of height moves the chart away from the pointer. A narrow chart has them in two lines. */
+.chart{container-type:inline-size} .chart h2{display:flex; justify-content:space-between; gap:10px; align-items:baseline; white-space:nowrap}
+@container (max-width:270px){.chart h2{flex-direction:column; align-items:flex-start; gap:0}}
 .chart h2 span{font-weight:400; color:var(--ink-2); font-size:.9rem; font-variant-numeric:tabular-nums}
 .chart svg{display:block; width:100%; height:150px; margin-top:8px; overflow:visible}
 .chart,.read-of{position:relative} .chart>svg{touch-action:pan-y}
 /* The time that a person points at: a column of small dots, as in the mesh of the sensors. What comes after it is pale. */
+:root{--pointed:color-mix(in srgb,var(--ink) 38%,var(--plane))}  /* quieter than the data, in the two themes */
 .moment{position:absolute; inset:auto 0 0; pointer-events:none} .chart .moment{height:150px} .moment[hidden]{display:none}
 .moment>*{position:absolute} .moment s{inset:0 -7px 0 auto; background:color-mix(in srgb,var(--plane) 62%,transparent)} .chart .moment s{bottom:18px}
-.moment i{top:0; bottom:20px; width:3px; margin-left:-1.5px; background:radial-gradient(circle,var(--ink-2) .8px,transparent 1.2px) 0 100%/3px 5px} .read-of .moment i{display:none}
+.moment i{top:0; bottom:20px; width:3px; margin-left:-1.5px; background:radial-gradient(circle,var(--pointed) .8px,transparent 1.2px) 0 100%/3px 5px} .read-of .moment i{display:none}
 .moment b{width:7px; height:7px; margin:-3.5px 0 0 -3.5px; border-radius:50%; box-shadow:0 0 0 2px var(--plane)}
-.moment u{bottom:19px; height:2px; border-radius:1px; background:var(--ink-2)}
+.moment u{bottom:19px; height:2px; border-radius:1px; background:var(--pointed)}
 .moment span{top:100%; transform:translateX(-50%); color:var(--ink); font-size:11px; line-height:16px; font-variant-numeric:tabular-nums; white-space:nowrap} .chart .moment span{top:135px}
 .browsing .chart h2 span{color:var(--ink)}
 .chart text{font-size:11px; fill:var(--muted); font-variant-numeric:tabular-nums}
