@@ -87,7 +87,7 @@ pages:
   nemochonk-hard-tests-2026-12.html:
     {frame: full, category: compare, composition: 2, date: 2026-12-31,
      title: "NemoChonk-Nano gives half as many wrong facts as Flash-Next Swift 1.5",
-     summary: "145 wrong answers in 600 rare facts against 286, with as many right ones. It also solved 118 of 125 hard LiveCodeBench problems, against 108 for Swift 1.5 and 78 for Qwen4-35B-A3B."}
+     summary: "145 wrong answers in 600 rare facts against 286, with about as many right ones. It also solved 118 of 125 hard LiveCodeBench problems, against 108 for Swift 1.5 and 78 for Qwen4-35B-A3B."}
   nemochonk-vs-drivers-2026-12.html:
     {frame: full, category: compare, composition: 1, seed: nemochonk, date: 2026-12-31,
      title: "Qwen4-35B-A3B writes faster, but hard work takes it just as long",
