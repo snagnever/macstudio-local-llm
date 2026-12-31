@@ -84,6 +84,10 @@ pages:
      summary: "Five setups that reached the native context: decode, prefill, total wait, peak memory and cache hits."}
 
   # ---- model comparison
+  qwen4-vs-popular-models-2026-12.html:
+    {frame: full, category: compare, composition: 3, date: 2026-12-31,
+     title: "Reddit's most upvoted model, Qwen4-35B-A3B, trails on hard code",
+     summary: "On this Mac it solved 78 of 125 hard LiveCodeBench problems, against 108 and 118 for two rivals. A public ranking has it below Muse Glimmer 1.5 too. It's still the fastest on short questions."}
   nemochonk-hard-tests-2026-12.html:
     {frame: full, category: compare, composition: 2, date: 2026-12-31,
      title: "NemoChonk-Nano gives half as many wrong facts as Flash-Next Swift 1.5",
