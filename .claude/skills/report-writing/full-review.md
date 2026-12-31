@@ -53,7 +53,8 @@ Before you write a finding, because your findings must not reach the reader:
 3. Run `check` on the draft. The target for the words is the table of "First: what do I have that is interesting here?", and the script has only its highest row. Each `OUT` that stays
    needs a reason in the review. The line `title` is about the old title: `build` measures the new one.
 4. Do the two checks of `vitor-voice` for a draft, "After the draft: the patterns, then the facts". The source is the page of today. The rows of its block "Changes of meaning" go in
-   `meaning` of `review.yaml`. A change that a point explains has no row.
+   `meaning` of `review.yaml`. A part that changed still needs its point ([each change has a point](draft-checks.md#each-change-has-a-point)). A row is for a change of
+   meaning that the text of the point does not say.
 5. List in `names.md` the sentences in his name that he did not say, as `vitor-voice` tells. `review.py scan draft.html` of
    `confirm-statements` finds the ones with a pronoun, also in a closed section.
 6. Write in `todo.md` each change that the rewrite needs outside of the page: `stacks.yaml`, a link or a sentence in another page, the backlog.
@@ -75,7 +76,7 @@ summary: On 100 hard LiveCodeBench problems, both take as long, and Swift 1.5 so
 verdict: A descoberta é boa, mas o texto demora a chegar nela e termina sem conclusão.   # one sentence, yours
 opinion: opinion.md
 my_view: Concordo com o corte do NemoChonk-Nano. Discordo de tirar os limites.           # one to three sentences
-meaning:                           # the changes of meaning that no point explains. [] when there is none
+meaning:                           # the changes of meaning that the text of no point says. [] when there is none
   - today: It wrote about 1.5 times more before it answered      # leave it out for a fact that is new
     now: It wrote 1.5 times more                                 # leave it out for a fact that left
     why: 4,1 contra 2,7 milhões de tokens, que dá 1,52
