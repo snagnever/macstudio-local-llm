@@ -141,7 +141,7 @@ links:
   summary: results/summary.md
   reports: []
   demos: []
-  prs: []
+  prs: [263]
   branch: bench/nemochonk-splash193-2026-12
   references:
   - docs/models/nemochonk-nano-95b-a7b.md
