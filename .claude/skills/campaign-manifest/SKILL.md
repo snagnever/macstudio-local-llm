@@ -33,6 +33,8 @@ Required in every manifest: `id`, `title`, `status`, `track`, `topics`, `created
   engine. Each test has `name`, `what`, `sides`
   (a number for each name), `of` for right answers or `unit` for a measure, and `reads`: `likely real`, `within noise`, `not enough data` or
   `not measured`. Take the numbers and the words from `results/summary.md`. Example: `bench/splash192-quality-2026-12/campaign.yaml`.
+  Before the merge, the live page reads it from `reports/campaigns.json` of the worktree on the rig: `close` writes that file, and after an edit
+  by hand run `uv run tools/campaigns/build.py` there.
 - Every text field (`title`, `question`, `plain_question`, `about`, `verdict`, `plain_result`, `next_step`, `notes`) has the models and the engines as
   the objects of the study, with no first person ([rule](../../../AGENTS.md#text-for-readers-models-and-engines-are-the-objects-of-study)).
 - Dates use `YYYY-MM-DD`: `created`, `started`, `finished`.

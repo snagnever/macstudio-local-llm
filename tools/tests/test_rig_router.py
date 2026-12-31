@@ -16,6 +16,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from fakes import fake
+
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 SRC, DRIVERS = SCRIPTS / "rig-router", SCRIPTS / "rig-drivers"
 CONFIG = yaml.safe_load((SRC / "config.yaml").read_text())
@@ -257,13 +259,12 @@ class Installed:
 
     def __init__(self, tmp):
         self.tmp, self.opt, self.src = tmp, tmp / "opt", stand_in_source(tmp)
-        python, uv = f'#!/bin/bash\necho "python $*" >> {tmp}/calls\n', tmp / "uv"
-        (tmp / "python").write_text(python)
-        uv.write_text(f"""#!/bin/bash
-echo "uv $*" >> {tmp}/calls
-[[ "$1" != venv ]] || {{ mkdir -p "${{@: -1}}/bin" && install -m 0755 {tmp}/python "${{@: -1}}/bin/python"; }}
+        uv = tmp / "uv"
+        fake(tmp / "python", '#!/bin/bash\necho "python $*" >> "${ROUTER_ROOT%/opt}/calls"\n')
+        fake(uv, """#!/bin/bash
+echo "uv $*" >> "${ROUTER_ROOT%/opt}/calls"
+[[ "$1" != venv ]] || { mkdir -p "${@: -1}/bin" && ln "${ROUTER_ROOT%/opt}/python" "${@: -1}/bin/python"; }
 """)
-        uv.chmod(0o755)
         self.env = {"ROUTER_ROOT": str(self.opt), "ROUTER_STATE": f"{tmp}/var", "ROUTER_PLIST": f"{tmp}/s.plist",
                     "ROUTER_INSTALL_TEST": "1", "UV": str(uv), "ROUTER_TEST_UV_SHA256": hashlib.sha256(uv.read_bytes()).hexdigest()}
         self.first = self.install()

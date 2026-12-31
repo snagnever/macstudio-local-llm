@@ -13,6 +13,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 LIVE = TOOLS / "scripts/rig-live"
 sys.path[:0] = [str(LIVE), str(TOOLS / "bench"), str(Path(__file__).parent)]
 import server  # noqa: E402
+from fakes import fake  # noqa: E402
 
 NAME = "mac-studio.example-net.ts.net"
 TAILSCALE = f"""#!{sys.executable}
@@ -39,8 +40,7 @@ OTHER = {"TCP": {"4001": {"HTTPS": True}}, "Web": {f"{NAME}:4001": {"Handlers": 
 
 @pytest.fixture
 def home(tmp_path):
-    (tmp_path / "tailscale").write_text(TAILSCALE)
-    (tmp_path / "tailscale").chmod(0o755)
+    fake(tmp_path / "tailscale", TAILSCALE)
     (tmp_path / "serve.json").write_text(json.dumps(OTHER))
     (tmp_path / ".config/rig-live").mkdir(parents=True)
     (tmp_path / ".config/rig-live/hosts").write_text(f"{NAME}\n")

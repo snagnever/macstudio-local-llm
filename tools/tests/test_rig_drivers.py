@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from fakes import fake
+
 SRC = Path(__file__).resolve().parents[1] / "scripts" / "rig-drivers"
 pytestmark = pytest.mark.mac  # chflags and the stat of macOS
 
@@ -306,8 +308,7 @@ def boot(installed, tmp_path):
                         'else echo "started $*"; fi',
         "omlx": 'if [ "$1" = --version ]; then echo "${FAKE_VERSION:-0.8.8}"; else echo "started $*"; env | grep ^OMLX_ | sort; fi',
     }.items():
-        (fakes / name).write_text(f"#!/bin/sh\n{body}\n")
-        (fakes / name).chmod(0o755)
+        fake(fakes / name, f"#!/bin/sh\n{body}\n")
     (tmp / "mlx-pack").mkdir()
     (tmp / "mlx-pack" / "config.json").write_text("{}")
     return tmp, {**env, "HOME": str(tmp), "PATH": f"{fakes}:{env['PATH']}", "NEMOCHONK_OMLX_BIN": str(fakes / "omlx"),
@@ -381,7 +382,8 @@ def test_the_guard_ignores_lm_studio_the_embedding_service_and_a_log_reader(boot
 def test_the_guard_waits_for_a_server_that_is_stopping(boot):
     """The campaign queues wait for the port to close, and the engine of Splash exits some seconds later."""
     tmp, env = boot
-    (tmp / "bin" / "pgrep").write_text('#!/bin/sh\n[ ! -e "$HOME/stopped" ] && echo "123 $FAKE_SERVER"\n')
+    (tmp / "bin" / "pgrep").unlink()
+    fake(tmp / "bin" / "pgrep", '#!/bin/sh\n[ ! -e "$HOME/stopped" ] && echo "123 $FAKE_SERVER"\n')
     out = start({**env, "FAKE_SERVER": "/opt/engine/splash serve-native", "FAKE_SERVER_STOPS": "1"}, "serve-flashnext.sh")
     assert out.returncode == 0 and "started" in out.stdout, out.stderr
     assert (tmp / "slept").read_text().split() == ["1"]

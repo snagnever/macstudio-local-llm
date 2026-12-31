@@ -28,6 +28,12 @@ def texts(value: object) -> list[str]:
     return [one for one in value if text(one)] if isinstance(value, list) else []
 
 
+def result_of(campaign: object) -> Optional[dict]:
+    """The conclusion of a finished campaign in plain words, and its numbers, if it gives them. The build of the list checked its form."""
+    found = campaign.get("plain_result") if isinstance(campaign, dict) else None
+    return found if isinstance(found, dict) and text(found.get("answer")) and isinstance(found.get("tests", []), list) else None
+
+
 class Catalog:
     def __init__(self, url: Optional[str] = None, say: Callable[[str], None] = lambda line: None):
         self.url, self.say = url, say
@@ -66,9 +72,7 @@ class Catalog:
         return text(((self.campaigns or {}).get(campaign) or {}).get(key))
 
     def result(self, campaign: Optional[str]) -> Optional[dict]:
-        """The conclusion of a finished campaign in plain words, and its numbers, if it gives them. The build of the site checked its form."""
-        found = ((self.campaigns or {}).get(campaign) or {}).get("plain_result")
-        return found if isinstance(found, dict) and text(found.get("answer")) and isinstance(found.get("tests", []), list) else None
+        return result_of((self.campaigns or {}).get(campaign))
 
     def stack(self, campaign: Optional[str], models: list[str]) -> Optional[dict]:
         """The computer, the engines and the packs of a campaign. `models`: the names that its server reported. An engine is

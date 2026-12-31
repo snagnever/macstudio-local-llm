@@ -110,6 +110,9 @@ faltam e não muda os que existem. Assim, uma página antiga não fica com metad
 A capa ocupa a largura toda. O título fica em uma placa da cor do fundo, alinhada ao texto e sobreposta à parte de baixo da capa. A placa
 chega sempre à borda inferior da capa, também com um título de uma linha. Abaixo do título: a data e a categoria.
 
+> Mudança de 30/12/2026 **[usuário]**: o texto usa Source Serif 4 com 18 px, o resto usa Schibsted Grotesk, e o primeiro parágrafo é igual
+> aos outros. O uso atual está em [reports/README.md](../../../reports/README.md#fonts).
+
 O título e os `h2` usam Schibsted Grotesk **[usuário]**. O texto e as tabelas continuam na fonte do sistema. **[proposta]** O arquivo da
 fonte fica no site, e a página não faz pedido a outro domínio. Sem o arquivo, a página usa a fonte do sistema.
 

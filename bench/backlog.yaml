@@ -125,24 +125,26 @@ ideas:
   - bench/battery-regrade-2026-12/results/regrade-summary.md
   notes: 'No model runs: the answers of arms k1f (base) and k2f (Swift 1.5) are in bench/flashnext-weights-2026-11/results/w1/t1/. battery-regrade-2026-12 did not cover the batteries before December. The slot o of reports/official-drivers.html shows these two arms with the old graders; the regrade lets the page compare the base with the slots of today. For LiveCodeBench, use tools/local-llm-bench-m4-32gb/scripts/lcb_regrade.py.'
 - id: deepswe-two-arms
-  title: DeepSWE v1.1 with 30 to 40 tasks in two arms
+  title: DeepSWE v1.1 with 30 to 40 tasks in three arms
   track: cross-model
   topics:
   - test-method
   - agents
   created: '2026-12-29'
-  question: Does DeepSWE v1.1 with 30 to 40 tasks separate Flash-Next Swift 1.5 from Qwen4-35B-A3B base Q8 as coding agents, so that it can be an on-demand benchmark for driver candidates?
+  question: Does DeepSWE v1.1 with 30 to 40 tasks separate Flash-Next Swift 1.5, Qwen4-35B-A3B base Q8 and NemoChonk-Nano base as coding agents, so that it can be an on-demand benchmark for driver candidates?
   models:
   - qwen3.8-flash-next
   - swift-1.5-flash-next
   - qwen4-35b-a3b
+  - nemochonk-nano-95b-a7b
   runtimes:
   - splash-1.9.2
   references:
   - bench/benchmark-standard-2026-12/results/summary.md
   - docs/standard-benchmarks.md
+  - bench/nemochonk-stress-2026-12/plan.md
   - https://github.com/datacurve-ai/deep-swe
-  notes: 'The pilot of benchmark-standard-2026-12 (2026-12-29) works on the rig: 3 tasks of the driver in 1.9 hours, 38 min per task with the image and the tests, 1 of 3 solved, no server problem. Estimate: 19 to 25 hours per arm for 30 to 40 tasks, 38 to 51 hours for two arms; 12 tasks fit in 8 hours. The time of Qwen4 is not measured. Start Splash with --max-memory 88G: the sum of the wired memory and the virtual machine of Docker was 128.1 of 137.4 GB. Decide before the run: the number of tasks, the rule for noise (a second round or more tasks) and the limit of 30 s per command of mini-swe-agent, which 11 of 604 commands passed because the amd64 images run in emulation. The scripts are in the closed campaign: a second campaign needs them in tools/. Pier 0.3.1 and the DeepSWE checkout stay in ~/.local/opt on the rig.'
+  notes: 'NemoChonk-Nano base is the third arm since 2026-12-30, by decision of the user: agent work is where its published scores are the furthest above the other two (Terminal-Bench 4.1: 32.8, against 24.2 for Flash-Next base and 21.2 for Qwen4), and nemochonk-stress-2026-12 does not measure it. Its engine is Splash 1.9.3, by the verdict of nemochonk-splash193-2026-12, and its time per task is not measured. The pilot of benchmark-standard-2026-12 (2026-12-29) works on the rig: 3 tasks of the driver in 1.9 hours, 38 min per task with the image and the tests, 1 of 3 solved, no server problem. Estimate: 19 to 25 hours per arm for 30 to 40 tasks, 38 to 51 hours for two arms and 57 to 76 hours for three, if the others take the time of the driver; 12 tasks fit in 8 hours. The time of Qwen4 is not measured. Start Splash with --max-memory 88G: the sum of the wired memory and the virtual machine of Docker was 128.1 of 137.4 GB. Decide before the run: the number of tasks, the rule for noise (a second round or more tasks) and the limit of 30 s per command of mini-swe-agent, which 11 of 604 commands passed because the amd64 images run in emulation. The scripts are in the closed campaign: a second campaign needs them in tools/. Pier 0.3.1 and the DeepSWE checkout stay in ~/.local/opt on the rig.'
 - id: tool-eval-portuguese-long-context
   title: 'tool-eval-bench: scenarios in Portuguese and with a long context'
   track: cross-model
@@ -158,25 +160,6 @@ ideas:
   - docs/standard-benchmarks.md
   - https://github.com/SeraphimSerapis/tool-eval-bench
   notes: 'Two separate tests, each with its own score, never mixed with the 112 scenarios. Portuguese: the benchmark has translations for de, es, zh and ja only, and it accepts a pack of our own scenarios in YAML (--scenario-pack, with the common tools only). Long context: the option --context-fill-tokens fills the context before each scenario, and it is nearer to the daily use with agents. Measure the time with a few scenarios first, because it is not known if the prefix cache serves the filled part.'
-- id: lcb-hard-extension
-  title: 'LiveCodeBench hard: an extension of 25 problems for strong candidates'
-  track: cross-model
-  topics:
-  - test-method
-  - quality
-  created: '2026-12-29'
-  question: Do 25 more very hard LiveCodeBench problems (lcb-hard-extra-25), added to lcb-hard-100, show that a candidate is better than Flash-Next Swift 1.5 when lcb-hard-100 has no room above its score?
-  models:
-  - qwen3.8-flash-next
-  - swift-1.5-flash-next
-  references:
-  - bench/benchmark-standard-2026-12/plan.md
-  - docs/standard-benchmarks.md
-  - https://github.com/LiveCodeBench/livecodebench.github.io
-  - https://simoneresearch.com/evidence/livecodebench-audit-2026.json
-  - https://github.com/guregodevo/memdoor/pull/380
-  - https://arxiv.org/pdf/2609.17394
-  notes: 'Start it only when a candidate comes near the driver on lcb-hard-100. The driver and the candidate answer the 25 new problems one time each. They compare on lcb-hard-125, and the score of lcb-hard-extra-25 alone is beside it, because the candidate entered with a good result on the first 100. The other models answer only lcb-hard-100. Source of the difficulty: build/performances_generation.json of livecodebench.github.io (commit f186ab50) has pass@1 of 28 models on all 1055 problems of release_v6, until August 2025, with the official exact-text grader. Mean of its 8 best models on hard problems, against round 1 of the driver on 89 valid problems, before the correction of the grader: 0% = driver 2 of 7, 15.6 min each; 1-24% = 7 of 9, 8.4 min; 25-49% = 13 of 14; 50-74% = 14 of 14; 75% or more = 43 of 45. With half of the 25 from each of the two lowest bands, that gives about 12 errors of the driver and about 5 h, so about 12.5 to 13 h for the 125. The estimate comes from 16 problems only. Rules for the choice: (1) level hard, mean of the 8 best public models below 25%, and never our own right and wrong answers, because a choice by the errors of the driver favours the candidate; (2) no known defect: 19 of the 44 problems at 0% have one; read each statement and check the constraints and the expected outputs before the run, with the checks of docs/standard-benchmarks.md; (3) no interactive problem, no missing figure, no test suite that is too small; (4) a rule in bench2.py for each problem with several right answers; (5) a fixed seed inside each band, a mix of topics and dates, and the list frozen before the first run; (6) an order in blocks with the same mix, so that a stop at the end of a block gives a fair partial score. After the exclusions, 25 problems at 0% and 29 at 1-24% remain. The first draw of 100 had 7 and 9 of them, so 18 and 20 are free.'
 - id: nemochonk-splash193-quality
   title: 'NemoChonk-Nano base on Splash 1.9.3: quality and tool calls'
   track: runtime
@@ -195,3 +178,14 @@ ideas:
   - docs/rig-tests.md
   - docs/standard-benchmarks.md
   notes: 'The speed rule of nemochonk-splash193-2026-12 passed: agent turn 0.825x at 128K. Splash writes the prompt with its own template and keeps the KV cache in int8, so the scores of oMLX do not count for it. Run HumanEval and tool-eval-bench. HumanEval has a recorded base on oMLX 0.8.8, effort high: 161 of 164 with the fixed graders (nemochonk-omlx-2026-12). tool-eval-bench has no recorded result of NemoChonk, so the oMLX arm must run too. Decide with the user if the gain is worth it: over 8 types of text the decode gain is within noise (1.041x at 128K), and the turn is then about 0.91x. The engine and the draft are on the rig. A change of the engine of the slot also needs a launcher, the panel and the other slots.'
+- id: macmon-cost
+  title: Cost of macmon during a test of speed
+  track: runtime
+  topics:
+  - test-method
+  - speed
+  created: '2026-12-29'
+  question: Does macmon, which the queue runs for the live page, change the reading or writing speed of a model?
+  references:
+  - tools/bench/README.md
+  notes: Same model, paired starts with and without run_queue.py --no-sensors. Until then the cost is not measured.

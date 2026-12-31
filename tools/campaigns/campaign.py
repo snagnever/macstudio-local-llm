@@ -47,7 +47,7 @@ can be newer than this plan. Delete the section when the campaign does not use t
 
 - **Who runs it:** TODO (long work: a [linked session on the rig](../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent))
 - **Before the first queue:** `rig hold {id}`. The embedding service: TODO (stop it when the campaign measures speed)
-- **After `rig pause --now`:** TODO (what the interrupted line loses, and whether it [goes on](../../tools/bench/README.md#a-quality-test-that-can-be-interrupted))
+- **After `rig pause`:** TODO (what the interrupted line loses, and whether it [goes on](../../tools/bench/README.md#a-quality-test-that-can-be-interrupted))
 - **[`--live-text`](../../tools/bench/README.md#the-live-text-of-the-answers):** TODO (yes or no, and the reason; no when the campaign measures speed)
 - **After the last queue, with any result:** `rig release {id}`, start the embedding service if it was stopped, and `rig load flashnext-concise`
 """

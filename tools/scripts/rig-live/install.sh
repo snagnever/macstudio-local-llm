@@ -48,7 +48,7 @@ if [[ "$ACTION" == stop ]]; then
   exit 0
 fi
 
-SOURCES=("$HERE/server.py" "$HERE/reader.py" "$HERE/catalog.py" "$HERE/index.html" "$HERE/format.js" "$HERE/motion.js" "$HERE/talk.js" "$HERE/result.js" "$HERE/temml.min.js" "$HERE/temml.LICENSE" "$HERE/atkinson-next.woff2" "$HERE/atkinson-next.LICENSE" "$HERE/atkinson-mono.woff2" "$HERE/atkinson-mono.LICENSE" "$HERE/run-live.sh" "$HERE/../../bench/state.py" "$HERE/../../bench/queue_file.py" "$HERE/../../bench/stats.py")
+SOURCES=("$HERE/server.py" "$HERE/reader.py" "$HERE/catalog.py" "$HERE/index.html" "$HERE/format.js" "$HERE/motion.js" "$HERE/talk.js" "$HERE/pause.js" "$HERE/check.js" "$HERE/cost.js" "$HERE/result.js" "$HERE/temml.min.js" "$HERE/temml.LICENSE" "$HERE/atkinson-next.woff2" "$HERE/atkinson-next.LICENSE" "$HERE/atkinson-mono.woff2" "$HERE/atkinson-mono.LICENSE" "$HERE/run-live.sh" "$HERE/../../bench/state.py" "$HERE/../../bench/queue_file.py" "$HERE/../../bench/stats.py")
 for f in "${SOURCES[@]}"; do
   [[ -f "$f" ]] || { echo "install: missing $f" >&2; exit 66; }
 done
