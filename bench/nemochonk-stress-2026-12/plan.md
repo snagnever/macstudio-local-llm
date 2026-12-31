@@ -216,6 +216,13 @@ O NemoChonk é comparado com o driver e com o Qwen4. São duas comparações por
 
 **Thinking de turnos anteriores:** o Splash o reenvia sempre, também com `preserve_thinking: false`. O `mistral_common` monta o mesmo prompt, então este é o formato do modelo.
 
+## Diário das execuções
+
+- **30/12, 18h49:** o usuário pausou a fila com `rig pause --now` durante o teste 1c do Flash-Next Swift 1.5. A pausa durou
+  5 minutos. A linha rodou de novo e continuou das respostas salvas. As 25 respostas são únicas. O
+  tempo por questão continua válido, e o tempo de parede do teste inclui a pausa.
+- **30/12, teste 1a:** `tool_eval_compare.py` saiu com 0 contra as duas bases. A rodada 2 não rodou, como a regra pede.
+
 ## Execution
 
 Comparar esta seção com o [AGENTS.md](../../AGENTS.md#share-the-rig) antes do primeiro run: as regras podem ser mais novas que o plano.
