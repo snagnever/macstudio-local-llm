@@ -356,6 +356,62 @@ def test_the_line_below_the_title_keeps_its_height(page):
     assert found["gap"]["say"] == "Flash-Next Swift 1.5 has no large request now" and "in this state." in found["gap"]["own"][1]
 
 
+def test_the_head_names_the_model_that_runs(page):
+    found = page("the_head_names_the_model")
+    assert not found["errors"]
+    small, wide, name = found["small"], found["wide"], "Flash-Next Swift 1.5 + Heretic v2 LoRA"
+    assert small["say"] == wide["say"] == f"{name} is reading question 4 of 6"
+    # The phases say how many questions there are and how many are right. On a small screen they are lower on the page.
+    assert small["sub"].startswith("LiveCodeBench hard, 100 problems, round 2. ") and "3 of 6 questions answered, 1 right." in small["sub"]
+    assert wide["sub"].startswith("LiveCodeBench hard, round 2. ") and "answered" not in wide["sub"] and " in." in wide["sub"]
+    assert wide["button"] == [False, "Model details", "false"] and wide["more"] is None
+    assert found["open"]["button"] == [False, "Model details", "true"]
+    rows = dict(found["open"]["more"])
+    assert rows["LoRA"].startswith("Heretic v2, someone/heretic @ c6bd0c1") and rows["Engine"] == "Splash 1.9.2" and rows["Quantization"] == "GGUF IQ4_XS, n-gram table Q8_0"
+    assert rows["Memory after loading"] == "71.1 GB" and rows["Draft model"] == "DFlash2, incoai/Fast-DFlash2 @ a22a174" and rows["Thinking effort"] == "xhigh"
+    assert found["shut"]["more"] is None and found["shut"]["button"][2] == "false"
+    assert found["load"]["say"] == f"Loading {name}" and found["load"]["sub"].startswith("LiveCodeBench hard, round 2. ")
+    assert found["cooldown"]["say"] == "Cooling down before the next step" and found["cooldown"]["button"][:2] == [False, "Last model: details"]
+    assert dict(found["trial"]["more"]) == {"Quantization": "Q2_0"}  # only what the page knows
+    assert found["opening"]["button"][0] and found["opening"]["more"] is None and found["none"]["button"][0]
+
+
+def test_a_step_whose_title_is_not_its_model_still_has_it_in_the_title(page):
+    found = page("the_name_of_the_model_in_a_step_with_another_name")
+    assert found["say"] == "Fast is writing one answer" and found["sub"].startswith("Two sessions of 256K. ") and not found["errors"]
+
+
+def test_the_sides_of_the_campaign_are_at_the_top(page):
+    found = page("the_sides_at_the_top")
+    assert not found["errors"] and found["none"] is found["one_model"] is None
+    running, texts = found["running"], lambda name: [side[2] for side in found[name]["sides"]]
+    assert running["says"].startswith("Competing models") and texts("running") == ["Qwen4 baseQ8_K_XL", "FastIQ4_XSrunning now"]
+    assert [side[0] for side in running["sides"]] == ["", "here"] and running["table"] is None
+    assert [side[1] for side in running["sides"]] == ["--side:var(--side-1)", "--side:var(--side-2)"]
+    rows = {row[0]: row[1:] for row in found["open"]["table"]}
+    assert rows["Quantization"] == ["GGUF Q8_K_XL", "GGUF IQ4_XS, n-gram table Q8_0"] and rows["Thinking effort"] == ["high", "xhigh"]
+    assert rows["Engine"] == ["Splash 1.9.2"] and rows["LoRA"] == ["None"]  # the same in both, so it has one value
+    assert found["outside"]["says"].endswith("The current phase is not part of this comparison. It tests Fast + Heretic v2 LoRA.")
+    assert not any(side[0] for side in found["outside"]["sides"])
+    assert texts("loading")[1].endswith("loading now") and texts("last")[1].endswith("ran last") and "not part" not in found["last"]["says"]
+
+
+def test_the_sides_are_the_versions_of_an_engine(page):
+    found = page("the_sides_at_the_top")
+    assert found["engines"]["says"].startswith("Competing engines") and "both with Fast" in found["engines"]["says"]
+    assert [side[2] for side in found["engines"]["sides"]] == ["Splash 1.8.2", "Splash 1.9.2running now"]
+    rows = {row[0]: row[1:] for row in found["engines_open"]["table"]}
+    assert rows["Engine"] == ["Splash 1.8.2", "Splash 1.9.2"] and rows["Memory after loading"] == ["Not recorded", "71.1 GB"]
+    unknown = found["engine_not_known"]  # an old index does not say the version, so the page does not guess
+    assert not any(side[0] for side in unknown["sides"]) and "not part" not in unknown["says"]
+
+
+def test_a_campaign_that_gives_no_sides_shows_the_models_that_ran(page):
+    found = page("the_sides_at_the_top")
+    assert found["no_sides"]["says"].startswith("Models in this campaign") and [side[2] for side in found["no_sides"]["sides"]] == ["FastIQ4_XSrunning now", "Qwen4 baseQ8_K_XL"]
+    assert found["no_pack"]["sides"][0][2] == "new-one" and "Compare" not in found["no_pack"]["says"]  # no pack in the catalog, so nothing to compare
+
+
 def test_a_dead_queue_does_not_count_the_time_of_its_step(page):
     found = page("dead_queue")
     assert found["sub"].startswith("Since ") and " in" not in found["sub"].split("Since ")[0]

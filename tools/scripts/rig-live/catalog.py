@@ -7,6 +7,7 @@ manifests of `main`. This module reads it only while a page is open, at most eac
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 import urllib.request
@@ -26,6 +27,27 @@ def text(value: object) -> Optional[str]:
 
 def texts(value: object) -> list[str]:
     return [one for one in value if text(one)] if isinstance(value, list) else []
+
+
+def option(words: list[str], *names: str) -> Optional[str]:
+    """The first value of an option in the command of a server."""
+    return next((after for word, after in zip(words, words[1:]) if word in names and not after.startswith("-")), None)
+
+
+def pack_of(value: Optional[str]) -> tuple[Optional[str], Optional[str], Optional[str]]:
+    """The name, the repository and the revision of a pack. `value` is a repository or a path, and no part of a path stays except its last one."""
+    if not value:
+        return None, None, None
+    hub = re.search(r"models--([^/]+?)--([^/]+)/snapshots/([0-9a-f]+)", value)
+    if hub:
+        return hub[2], f"{hub[1]}/{hub[2]}", hub[3]
+    if value.startswith(("/", "~", ".")):
+        return value.rstrip("/").rsplit("/", 1)[-1], None, None
+    return value.rsplit("/", 1)[-1], value, None
+
+
+def cited(repo: Optional[str], rev: Optional[str]) -> Optional[str]:
+    return repo and (f"{repo} @ {rev[:7]}" if rev else repo)
 
 
 class Catalog:
@@ -85,6 +107,64 @@ class Catalog:
         if not self.technical or not (engines or packs):
             return None
         return {"computer": part("computer"), "engines": list(engines.values()), "models": packs}
+
+    def engine_name(self, engine: Optional[str]) -> Optional[str]:
+        """`splash-1.9.2` for a reader: "Splash 1.9.2"."""
+        name, _, version = (engine or "").rpartition("-")
+        known = (self.technical.get("engines") or {}).get(name)
+        return engine and (f"{known['name']} {version}" if isinstance(known, dict) and text(known.get("name")) else engine)
+
+    def compares(self, campaign: Optional[str], sides: Optional[list[str]] = None) -> list[dict]:
+        """The sides of a campaign, also the ones that did not run. `sides`: the ones of the worktree, which is newer than the list."""
+        found = texts(((self.campaigns or {}).get(campaign) or {}).get("compares")) if sides is None else sides
+        split = [side.partition(" on ") for side in found]
+        return [{"model": model, "engine": engine or None, "engine_name": self.engine_name(engine or None)} for model, _, engine in split]
+
+    def running(self, campaign: Optional[str], model_id: Optional[str], server: object) -> Optional[dict]:
+        """What a server runs: the words of its command, and for the rest the slot with the same weights. It gives no path.
+        `server` is None for a step whose tools did not write the command. None when neither of the two is known."""
+        words = server if isinstance(server, list) and server and all(isinstance(word, str) for word in server) else []
+        models = {key: one for key, one in (self.technical.get("models") or {}).items() if isinstance(one, dict)}
+        served = model_id or option(words, "--served-model-name", "--model-id", "--alias")
+        slot = models.get(served)
+        name, repo, rev = pack_of(option(words, "--model"))
+        rev = option(words, "--revision") or rev or pack_of(option(words, "--model-dir"))[2]
+        if slot and rev and text(slot.get("rev")) and not rev.startswith(slot["rev"]):
+            slot = None  # a trial of other weights with the name of the slot
+        if not slot and not name:
+            return None
+        program = re.findall(r"([A-Za-z][\w.-]*?)-v?(\d[\w.]*)(?=/)", words[0]) if words else []
+        engine = "-".join(program[-1]) if program else None
+        if not words:
+            ran = texts(((self.campaigns or {}).get(campaign) or {}).get("runtimes"))
+            engine = ran[0] if len(ran) == 1 else None
+        if slot:
+            found = {"known": True, **slot, "id": served}
+        else:
+            repo, _, quant = (repo or "").partition(":")
+            found = {"known": False, "id": served, "name": name.partition(":")[0], "repo": repo or None, "rev": rev and rev[:7], "quant": quant or None,
+                     "draft": None, "lora": None, "effort": None}
+        lora, lora_repo, lora_rev = pack_of(option(words, "--lora"))
+        if lora and not (found["lora"] and (not lora_repo or lora_repo in found["lora"])):
+            found.update(name=f"{self.plain(models, found)} + {lora} LoRA", lora=cited(lora_repo, lora_rev) or lora)
+        elif found["lora"] and not lora and program and program[-1][0] == "splash":  # the command of this engine names each LoRA
+            found.update(name=self.plain(models, found), lora=None)
+        draft, draft_repo, draft_rev = pack_of(option(words, "--draft-model", "--drafter-id", "--drafter"))
+        if draft:
+            draft_rev = option(words, "--draft-revision", "--drafter-revision") or draft_rev
+            same = [one["draft"] for one in models.values() if draft_repo and draft_repo in (text(one.get("draft")) or "")
+                    and (not draft_rev or f"@ {draft_rev[:7]}" in one["draft"])]
+            found["draft"] = same[0] if same else cited(draft_repo, draft_rev) or draft
+        return {**found, "engine": engine, "engine_name": self.engine_name(engine),
+                "effort": option(words, "--default-reasoning-effort") or found.get("effort")}
+
+    @staticmethod
+    def plain(models: dict[str, dict], one: dict) -> str:
+        """The name of a pack with no LoRA."""
+        if not one["lora"]:
+            return one["name"]
+        same = [other["name"] for other in models.values() if not other.get("lora") and all(other.get(key) == one.get(key) for key in ("repo", "rev", "quant"))]
+        return same[0] if same else re.sub(r" \+ .* LoRA$", "", one["name"])
 
     def finished(self) -> list[dict]:
         """The campaigns that reached their verdict, the newest first."""

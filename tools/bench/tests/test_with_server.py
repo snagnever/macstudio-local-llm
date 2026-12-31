@@ -404,6 +404,15 @@ def test_a_second_run_in_one_step_does_not_keep_the_model_of_the_first(rig, port
     assert (seen[0]["run"], seen[0]["model_id"]) == ("a", None) and rig.index()["steps"][0]["model_id"] == "one"
 
 
+def test_the_index_has_the_server_command_before_the_server_starts(rig, port, monkeypatch):
+    """The live page says which model loads. A second run in the same step replaces the command of the first one."""
+    in_this_process(rig, monkeypatch)
+    seen = []
+    monkeypatch.setattr(with_server, "wait_for_memory", lambda need: seen.append(rig.index()["steps"][0]))
+    assert with_server.main(list(map(str, args(rig, port, "true")))[1:]) == 0
+    assert seen[0]["server_command"] == list(map(str, rig.server(port, "ok"))) and seen[0]["model_id"] is None
+
+
 def test_the_memory_goes_into_a_record_with_a_unicode_line_separator(tmp_path):
     """bench2.py writes U+2028 as it is, and str.splitlines() would cut the record there."""
     out = tmp_path / "a.jsonl"

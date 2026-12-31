@@ -589,6 +589,18 @@ MANIFESTS: dict[Path, tuple] = {}
 QUEUES: dict[Path, tuple] = {}
 
 
+def sides_in(path: Path) -> Optional[list[str]]:
+    """The list `compares` of a campaign.yaml, on one line or with a line for each side. None when the file does not have it."""
+    try:
+        found = re.search(r"^compares:[ \t]*(?:\[([^\]\n]*)\][^\n]*|(?:#[^\n]*)?((?:\n[ \t]*- [^\n]*)+))", path.read_text(encoding="utf-8"), re.M)
+    except (OSError, ValueError):
+        return None
+    if not found:
+        return None
+    sides = found[1].split(",") if found[1] is not None else [line.strip()[2:].partition(" #")[0] for line in found[2].strip().splitlines()]
+    return [side for one in sides if (side := one.strip().strip("'\""))]
+
+
 def manifest(folder: Path) -> dict:
     """The status and the words for the page in the campaign.yaml of the worktree that ran the campaign, read again only when it changed."""
     path = folder / "campaign.yaml"
@@ -598,7 +610,7 @@ def manifest(folder: Path) -> dict:
     except OSError:
         return {}
     if MANIFESTS.get(path, (None,))[0] != mark:
-        MANIFESTS[path] = mark, {key: state.text_of(folder, key) for key in ("status", *WORDS)}
+        MANIFESTS[path] = mark, {key: state.text_of(folder, key) for key in ("status", *WORDS)} | {"compares": sides_in(path)}
     return MANIFESTS[path][1]
 
 
@@ -673,11 +685,17 @@ def campaign_of(document: dict, live: bool, folder: Path) -> dict:
                 "title": s.get("title") or s["id"], "model_id": model_of(s.get("model_id")), "parts_done": sum(parts), "answers": answers_of(folder, s)}
 
     phases, steps = planned(document, folder) if open_now(folder, live) else ([], [])
+    compares = catalog.compares(document.get("campaign"), manifest(folder).get("compares"))
+    ran = [model_of(s["model_id"]) for s in document["steps"] if s.get("model_id")]
+    for side in compares:  # what the server of its last step loaded can be different from the slot, for example the thinking effort
+        loaded = (catalog.running(document.get("campaign"), model_of(s.get("model_id")), s["server_command"]) for s in reversed(document["steps"])
+                  if s.get("server_command") and model_of(s.get("model_id")) == side["model"])
+        side["pack"] = next((pack for pack in loaded if pack and side["engine"] in (None, pack["engine"])), None)
     return {**{k: v for k, v in entry(document, live, folder).items() if k != "updated"}, "current": document.get("current"),
             "result": catalog.result(document.get("campaign")), "comparisons": comparisons(folder, document), "usage": usage(folder, document),
             "regraded": any(regraded_of(folder, s) for s in document["steps"]),
-            "technical": catalog.stack(document.get("campaign"), list(dict.fromkeys(
-                model_of(s["model_id"]) for s in document["steps"] if s.get("model_id")))),
+            "compares": compares,
+            "technical": catalog.stack(document.get("campaign"), list(dict.fromkeys([*ran, *(side["model"] for side in compares)]))),
             "phases": [{"id": p.get("id"), "title": p.get("title") or p.get("id")} for p in document["phases"]] + phases,
             "steps": [step(s) for s in document["steps"]] + steps}
 
@@ -1089,6 +1107,7 @@ class Step:
 def named(document: dict, step: dict) -> dict:
     """What the index says about a step."""
     return {"id": step["id"], "title": step.get("title") or step["id"], "model_id": model_of(step.get("model_id")),
+            "model": catalog.running(document.get("campaign"), model_of(step.get("model_id")), step.get("server_command")),
             "started": step.get("started"), "ended": step.get("ended"), "estimate_s": estimate(document, step),
             "plan": plan_of(step)}
 

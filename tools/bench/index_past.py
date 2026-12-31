@@ -85,6 +85,7 @@ def add_past(document: dict, campaign: Path, queue: run_queue.Queue, file: str, 
             continue
         files = {key: path.format(run) for key, path in FILES.items()}
         step.update(started=runs[run]["wall_start"], ended=runs[run]["wall_end"], run=run, model_id=runs[run].get("model_id"),
+                    server_command=runs[run].get("server_command"),
                     files={"line_log": log, **{key: path for key, path in files.items() if (campaign / path).is_file()}})
         found += 1
     return found

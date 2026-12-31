@@ -185,6 +185,8 @@ It is one pause with one end. Before a new phase, the line starts only when the 
 its parts and the paths of its files. It points to the measurements and does not copy them. `run_queue.py`, `with_server.py` and the
 two probes write it, so a campaign needs no code for it. `rig status` reads it.
 
+- **`server_command` of a step** is the command of its server, from before the load. The live page reads the model from it
+  ([how](../scripts/rig-live/README.md#where-the-model-comes-from)), so do not put a key in a command.
 - **`paused` is an activity,** not an end: a person uses the rig, and the queue goes on after `rig resume`.
 - **Find it in any worktree:** `~/.local/state/rig-campaigns/<campaign>.json` on the rig has the path of the last one that ran.
 - **A script of the campaign** can add its own parts and files. Outside a campaign these commands do nothing:
