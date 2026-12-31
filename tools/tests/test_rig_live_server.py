@@ -114,7 +114,7 @@ def test_the_headers_keep_the_page_closed(port):
 
 
 def test_the_scripts_of_the_page(port):
-    for name in ("format.js", "motion.js", "talk.js", "pause.js", "result.js", "temml.min.js"):
+    for name in ("format.js", "motion.js", "talk.js", "pause.js", "check.js", "cost.js", "result.js", "temml.min.js"):
         response, body = ask(port, f"/{name}")
         assert response.status == 200 and response.headers["Content-Type"] == "text/javascript; charset=utf-8"
         assert body == (LIVE / name).read_text(encoding="utf-8")
@@ -299,6 +299,30 @@ def test_one_question(port, campaign):
     assert (json.loads(body)["answer"], json.loads(body)["expected"]) == ("<b>B</b>", "C")
     for query in ("", "?campaign=alpha&step=b1", "?campaign=alpha&step=b1&question=x", "?campaign=alpha&step=b1&question=3"):
         assert ask(port, f"/api/question{query}")[0].status == 404
+
+
+def test_the_sensors_of_a_step(port, campaign):
+    campaign.step(run="b1")
+    started = next(s for s in campaign.document()["steps"] if s["id"] == "b1")["started"]
+    assert ask(port, "/api/sensors?campaign=alpha&step=b1")[0].status == 404
+    (campaign.dir / "logs/queue-sensors.jsonl").write_text(json.dumps({"t": started, "chip_temp_c": 55, "gpu_use": .5}) + "\n")
+    response, body = ask(port, "/api/sensors?campaign=alpha&step=b1")
+    assert response.status == 200 and json.loads(body) == [[started, 55, 50, None, None, None]]
+    for query in ("", "?campaign=alpha", "?campaign=alpha&step=x", "?campaign=..&step=b1"):
+        assert ask(port, f"/api/sensors{query}")[0].status == 404
+
+
+def test_the_check_of_one_question(port, campaign):
+    row = {"question_num": 1, "correct": False, "raw_response": "x", "grade_reason": 'fail_test0:rc=1: File "/var/folders/x/T/lcb_a.py", line 3',
+           "error": "no file '/Users/x/y/a.json'"}
+    detail = {"done": 1, "of": 3, "reason": {"kind": "error", "test": 1, "error": "ValueError"}}
+    folder = campaign.dir / "logs/b1-answers"
+    folder.mkdir()
+    (folder / "lcb.jsonl").write_text("".join(json.dumps(r) + "\n" for r in (row, {**row, "question_num": 2, "error": None, "grade_detail": detail})))
+    campaign.step(run="b1")
+    old, new = (json.loads(ask(port, f"/api/question?campaign=alpha&step=b1&question={n}")[1]) for n in (1, 2))
+    assert old["check"] is None and new["check"] == {"question": 2, "state": "wrong", "code": None, **detail}
+    assert (old["reason"], old["error"]) == ('fail_test0:rc=1: File "lcb_a.py", line 3', "no file 'a.json'")
 
 
 def test_a_number_that_json_does_not_have_is_left_out(port, campaign):

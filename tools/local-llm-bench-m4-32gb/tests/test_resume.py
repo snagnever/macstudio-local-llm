@@ -163,9 +163,19 @@ def test_the_run_index_has_the_progress(bench, tmp_path, monkeypatch):
     (step,) = json.loads(index.read_text())["steps"]
     assert step["files"]["answers"] == str(bench.log().relative_to(tmp_path))
     assert (step["parts_total"], step["parts"]["answers"]["done"]) == (3, 2)
+    assert (step["parts"]["answers"]["total"], step["parts"]["answers"]["resumes"]) == (3, True)   # rig pause waits for one answer
     bench.run("--resume")
     (step,) = json.loads(index.read_text())["steps"]
     assert step["parts"]["answers"]["done"] == 3
+
+
+def test_a_run_without_resume_does_not_say_that_it_goes_on(bench, tmp_path, monkeypatch):
+    """`rig pause` then waits for its end: a new start asks every question again."""
+    monkeypatch.setenv("BENCH_STATE", str(tmp_path / "logs/state.json"))
+    monkeypatch.setenv("BENCH_STEP", "gpqa")
+    bench.run()
+    (step,) = json.loads((tmp_path / "logs/state.json").read_text())["steps"]
+    assert step["parts"]["answers"]["done"] == 3 and "resumes" not in step["parts"]["answers"]
 
 
 def test_the_questions_are_saved_before_the_first_answer(bench):
@@ -214,3 +224,9 @@ def test_without_the_flag_each_run_is_new(bench):
     time.sleep(1)       # the name of the file has the second
     bench.run()
     assert bench.asked() == ["q1", "q2", "q3"] and len(list(bench.out.glob("*.jsonl"))) == 2
+
+
+def test_each_record_has_the_detail_of_its_grade(bench):
+    bench.server.text = "\\boxed{5}"
+    bench.run()
+    assert [(r["correct"], r["grade_reason"], r["grade_detail"]["reason"]["got"]) for r in bench.rows()] == [(False, "wrong", "5")] * 3

@@ -2,7 +2,8 @@
 """Turn the files of a campaign into the data of the live page. Python 3.9 (the rig's) and no dependency.
 
 It sends no request to the engine, and writes only what it read from the recordings (kept()). The run index (tools/bench/state.py) says which files. A result has no
-command, no log line and no absolute path. It has the text of a prompt or an answer only for a quality test: question() and Talk.
+command, no log line and no absolute path. It has the text of a prompt or an answer only for a quality test: question(), Talk
+and check_of(). The input, the expected output and the output of the program in a check are cut, but a path in them stays: it is data of the question.
 
 Every time is in epoch seconds. README.md has the format of the data.
 """
@@ -25,7 +26,7 @@ from functools import lru_cache
 from statistics import fmean, median
 from typing import Callable, ContextManager, Optional
 
-from catalog import CLOSED, WAITS, Catalog
+from catalog import CLOSED, WAITS, Catalog, result_of
 
 try:
     import state  # install.sh puts it, queue_file.py and stats.py beside this file
@@ -43,12 +44,23 @@ TEXT_KEEP = 20000  # characters of the live text that a browser gets when it com
 MAC_KEEP_S, MAC_READ = 610, 64_000  # the page draws ten minutes of the sensors. The first look reads this many bytes, not a file of days
 PLAN_MAX = 6  # the page draws each part of a step, so a longer plan is only counted
 MIN_TOKENS = 32  # fewer tokens in an interval give no speed
+REASON_MAX = 300  # characters of each text in the reason of a wrong answer
+WRONG = {"output": ("test", "input", "expected", "got", "many"), "error": ("test", "input", "expected", "error"), "timeout": ("test", "input", "expected"),
+         "choice": ("expected", "got"), "value": ("expected", "got"), "missing": ("what",), "cut": ()}  # the fields of each kind
 PHASES = {"queued": "wait", "prefill": "read", "decode": "write"}
 
 
 def number(value: object) -> Optional[float]:
     """A finite number, or None: JSON for a browser has no NaN."""
-    return value if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else None
+    try:
+        return value if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) else None
+    except OverflowError:  # a whole number that no float can hold
+        return None
+
+
+def count(value: object) -> Optional[int]:
+    """A whole number from 0, or None."""
+    return value if isinstance(value, int) and number(value) is not None and value >= 0 else None
 
 
 def field(data: object, *path: str) -> object:
@@ -133,13 +145,36 @@ def sample_of(row: dict) -> dict:
 
 
 def sensors_of(row: dict) -> Optional[list]:
-    """[t, chip in C, GPU use in %, CPU use in %, wired GB] of a row of the queue (Sensors in bench/with_server.py)."""
+    """[t, chip in C, GPU use in %, CPU use in %, wired GB, GPU power in W] of a row of the queue (Sensors in bench/with_server.py)."""
     def at(key: str, factor: float = 1, digits: Optional[int] = None) -> Optional[float]:
         value = number(row.get(key))
         return None if value is None else round(value * factor, digits)
 
     t = number(row.get("t"))
-    return None if t is None else [t, at("chip_temp_c", 1, 1), at("gpu_use", 100), at("cpu_use", 100), at("wired_gb", 1, 1)]
+    return None if t is None else [t, at("chip_temp_c", 1, 1), at("gpu_use", 100), at("cpu_use", 100), at("wired_gb", 1, 1),
+                                   at("gpu_power_w", 1, 1)]
+
+
+def sensors_in(folder: Path, step: dict) -> Optional[list]:
+    """The sensors during a step, for its recording: the rows that bench/recordings.py kept, or the file of the queue. An older campaign has
+    none, and with older tools a new queue deleted the rows of the one before it."""
+    start, end = number(step.get("started")), number(step.get("ended")) or time.time()
+    if start is None:
+        return None
+    for path in (state.sensors_path(state.recordings() / folder.name, step["id"]), folder / state.SENSORS):
+        rows = [row for row in Tail(path, sensors_of).read()[1] if row and start <= row[0] <= end] if path else []
+        if rows:
+            return rows
+    return None
+
+
+def sensors(campaign: Optional[str], step_id: Optional[str]) -> Optional[list]:
+    """The sensors of a step from its start, also while it runs. The page has the last minutes, and asks for the others when a person points at them."""
+    for folder, document in Registry().load():
+        step = next((s for s in document["steps"] if s["id"] == step_id), None)
+        if document.get("campaign") == campaign and step is not None:
+            return sensors_in(folder, step)
+    return None
 
 
 class Mac:
@@ -182,6 +217,11 @@ def thinking_of(row: dict) -> Optional[float]:
     return thinking if thinking or number(row.get("reasoning_chars")) == 0 else None
 
 
+def empty(row: dict) -> bool:
+    """The model reached the token limit before the first text of its answer."""
+    return row.get("finish_reason") == "length" and row.get("correct") is not True and not str(row.get("raw_response", "?") or "").strip()
+
+
 def record_of(row: dict) -> Optional[dict]:
     """The numbers of one record, or None when the page does not know its kind."""
     common = {"t": number(row.get("wall_end")), "session": name_of(row.get("session_id")), "prompt": number(row.get("prompt_tokens")),
@@ -204,9 +244,7 @@ def record_of(row: dict) -> Optional[dict]:
         return {"kind": "question", "test": name_of(row.get("benchmark"), r"[\w.-]{1,40}"), "question": row["question_num"],
                 "of": number(row.get("question_of")), "time_s": number(row.get("elapsed_s")), "write_tps": number(row.get("tok_s")),
                 "correct": correct if isinstance(correct, bool) else None, "cut": row.get("finish_reason") == "length",
-                # the model reached the token limit before the first text of its answer
-                "empty": row.get("finish_reason") == "length" and correct is not True and not str(row.get("raw_response", "?") or "").strip(),
-                "thinking": thinking_of(row), **common}
+                "empty": empty(row), "thinking": thinking_of(row), **common}
     if row.get("case_id") is not None:  # a scenario of tool-eval-bench, without its texts
         correct = row.get("correct")
         return {"kind": "case", "test": name_of(row.get("benchmark"), r"[\w.-]{1,40}"), "case": name_of(row["case_id"], r"[\w.-]{1,40}"),
@@ -437,6 +475,88 @@ class Talk:
         self.new, self.fresh = {}, False
 
 
+# The check of an answer
+
+def no_paths(text: str) -> str:
+    """The text with the name of each file and not its folders. bench2.py has the same expression."""
+    return re.sub(r"""(?<![\w./:])/(?:[^\s"':,/]+/)+([^\s"':,/]*)""", r"\1", text)
+
+
+def cut(value: object) -> Optional[str]:
+    """A short text, or None when the value is not a text."""
+    if not isinstance(value, str):
+        return None
+    return value if len(value) <= REASON_MAX else value[:REASON_MAX - 1] + "…"
+
+
+def clean(value: object) -> Optional[str]:
+    """A short text with no folder of the computer."""
+    return cut(no_paths(value) if isinstance(value, str) else None)
+
+
+def reason_of(value: object) -> Optional[dict]:
+    """Why an answer is wrong, with only the fields that its kind has. None when the page does not know the kind."""
+    kind = field(value, "kind")
+    if not isinstance(kind, str) or kind not in WRONG:
+        return None
+    known = {"test": lambda v: count(v) or None, "many": lambda v: v if isinstance(v, bool) else None,
+             "what": lambda v: v if v in ("code", "result") else None, "error": clean}
+    found = {name: known.get(name, cut)(value.get(name)) for name in WRONG[kind]}
+    return {"kind": kind, **{name: v for name, v in found.items() if v is not None}}
+
+
+def checked_as(question: float, correct: object, detail: object) -> dict:
+    """The check of an answer that has its grade. `detail` is {done, of, reason}, from the grader."""
+    of, done = count(field(detail, "of")), count(field(detail, "done"))
+    return {"question": question, "of": of, "done": None if None not in (of, done) and done > of else done,
+            "state": ("right" if correct else "wrong") if isinstance(correct, bool) else "open",
+            "reason": reason_of(field(detail, "reason")) if correct is False else None, "code": None}
+
+
+def check_of(row: dict) -> Optional[dict]:
+    """The check in a record of bench2.py, or None when it is not of a question. An older record, and a test that has a fault, have only
+    the code of the reason."""
+    asked, detail = number(row.get("question_num")), row.get("grade_detail")
+    if asked is None:
+        return None
+    if row.get("error") or empty(row):
+        return {**checked_as(asked, None, None), "state": "failed" if row.get("error") else "none"}
+    check = checked_as(asked, row.get("correct"), detail)
+    return {**check, "code": clean(row.get("grade_reason"))} if check["state"] == "wrong" and not check["reason"] else check
+
+
+class Grader:
+    """The check of the answer of now, from the same rows as Talk. The last result stays until the check of the next answer."""
+
+    def __init__(self) -> None:
+        self.now: Optional[dict] = None
+        self.since: Optional[float] = None  # the start of the question of `now`
+        self.question: Optional[float] = None  # the newest question, and its start
+        self.started: Optional[float] = None
+
+    def add(self, row: dict) -> None:
+        kind, value, asked = row.get("kind"), row.get("value"), number(row.get("question"))
+        checking = self.now is not None and self.now["state"] == "checking"
+        if asked is None:
+            return
+        if kind == "start":
+            self.question, self.started = asked, number(row.get("t"))
+            self.now = None if checking else self.now
+        elif asked != self.question:
+            return
+        elif kind == "end" and value is True:
+            self.since = self.started
+            self.now = {"question": asked, "of": None, "done": None, "state": "checking", "reason": None, "code": None}
+        elif not checking:
+            return
+        elif kind == "check" and (value is None or count(value) is not None):
+            self.now = {**self.now, "of": value, "done": 0}
+        elif kind == "test" and count(value) is not None and self.now["of"] is not None and value <= self.now["of"]:
+            self.now = {**self.now, "done": value}
+        elif kind == "verdict" and isinstance(value, dict) and (value.get("correct") is None or isinstance(value["correct"], bool)):
+            self.now = checked_as(asked, value.get("correct"), value)
+
+
 # The campaigns
 
 class Registry:
@@ -560,6 +680,32 @@ def situation(document: dict, live: bool, now: float, last_sample: Optional[floa
     return answer(key, title, detail, step.get("stage_since") or since)
 
 
+def asked_for(document: dict, live: bool, folder: Path) -> Optional[dict]:
+    """The request of a person for the rig that the queue did not fulfill yet: {since, waits}. The file is there also when the tools of the
+    queue are older than this page. `waits`: "answer", "step", "unknown" (one of them) or "soon"."""
+    if not live or not field(document, "runner", "can_pause") or field(document, "activity", "kind") == "paused":
+        return None
+    try:
+        request = state.pause_request(folder / "logs")
+    except (OSError, ValueError):
+        return None
+    point = request and state.pause_point(document, request[0])
+    return {"since": request[1], "waits": "step" if point == "older" else point} if request else None
+
+
+def pauses_of(document: dict, live: bool) -> list[dict]:
+    """The times that a person used the rig during the campaign. `after` is only in the pause of now, and says what comes next: the test
+    "goes_on" with its answers, it runs "again" from its start, or a test that did not run "starts"."""
+    pauses = document.get("pauses")
+    found = [{**{key: number(p.get(key)) for key in ("requested", "started", "ended")}, "next": p["next"] if isinstance(p.get("next"), str) else None,
+              "interrupted": bool(p.get("interrupted")), "after": None}
+             for p in (pauses if isinstance(pauses, list) else []) if isinstance(p, dict) and number(p.get("started")) is not None]
+    if found and live and field(document, "activity", "kind") == "paused" and found[-1]["ended"] is None:
+        step = next((s for s in document["steps"] if s["id"] == found[-1]["next"]), {})
+        found[-1]["after"] = "starts" if not found[-1]["interrupted"] else "goes_on" if state.goes_on(step) else "again"
+    return found
+
+
 def pause_of(document: dict, activity: dict, late: bool) -> dict:
     """The wait between two steps. An index of older tools does not name the next step: then it is the first one that did not run."""
     since, steps = number(activity.get("since")) or 0, document["steps"]
@@ -591,6 +737,7 @@ catalog = Catalog()  # server.py gives it the address. Without one, the page has
 WORDS = ("short_title", "plain_question", "about")  # the fields of campaign.yaml that the page shows
 MANIFESTS: dict[Path, tuple] = {}
 QUEUES: dict[Path, tuple] = {}
+BUILT: dict[Path, tuple] = {}
 
 
 def manifest(folder: Path) -> dict:
@@ -604,6 +751,24 @@ def manifest(folder: Path) -> dict:
     if MANIFESTS.get(path, (None,))[0] != mark:
         MANIFESTS[path] = mark, {key: state.text_of(folder, key) for key in ("status", *WORDS)}
     return MANIFESTS[path][1]
+
+
+def result(document: dict, folder: Path) -> Optional[dict]:
+    """The conclusion of the campaign. The published list has it only after the merge. Until then it comes from the list that campaign.py
+    built in the worktree, when the campaign closed there: that list is JSON, and the service has no YAML library."""
+    name, path = document.get("campaign"), folder.parent.parent / "reports/campaigns.json"
+    if (found := catalog.result(name)) or manifest(folder).get("status") not in CLOSED:
+        return found
+    try:
+        info = path.stat()
+        mark = (name, info.st_ino, info.st_size, info.st_mtime_ns)
+        if BUILT.get(path, (None,))[0] != mark:
+            BUILT[path] = mark, None  # a list that is not readable is not read again until it changes
+            campaigns = json.loads(path.read_text(encoding="utf-8"))["campaigns"]
+            BUILT[path] = mark, next((result_of(c) for c in campaigns if isinstance(c, dict) and c.get("id") == name), None)
+        return BUILT[path][1]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def open_now(folder: Path, live: bool) -> bool:
@@ -678,8 +843,8 @@ def campaign_of(document: dict, live: bool, folder: Path) -> dict:
 
     phases, steps = planned(document, folder) if open_now(folder, live) else ([], [])
     return {**{k: v for k, v in entry(document, live, folder).items() if k != "updated"}, "current": document.get("current"),
-            "result": catalog.result(document.get("campaign")), "comparisons": comparisons(folder, document), "usage": usage(folder, document),
-            "regraded": any(regraded_of(folder, s) for s in document["steps"]),
+            "result": result(document, folder), "comparisons": comparisons(folder, document), "usage": usage(folder, document),
+            "pauses": pauses_of(document, live), "regraded": any(regraded_of(folder, s) for s in document["steps"]),
             "technical": catalog.stack(document.get("campaign"), list(dict.fromkeys(
                 model_of(s["model_id"]) for s in document["steps"] if s.get("model_id")))),
             "phases": [{"id": p.get("id"), "title": p.get("title") or p.get("id")} for p in document["phases"]] + phases,
@@ -716,18 +881,33 @@ def regraded_of(campaign: Path, step: dict) -> Optional[Path]:
     return path if path and path.is_file() else None
 
 
+def asked_in(row: dict) -> object:
+    """The question of a record or of a grade."""
+    asked = row.get("question_num", row.get("case_id"))
+    return asked if isinstance(asked, (int, float, str)) else None
+
+
 def grades_in(path: Optional[Path]) -> dict:
     """{question: its corrected grade}."""
     rows = Tail(path).read()[1] if path else []
-    return {row.get("question_num", row.get("case_id")): row for row in rows if isinstance(row.get("correct"), bool)}
+    return {asked_in(row): row for row in rows if isinstance(row.get("correct"), bool)}
+
+
+def start_of(reason: object) -> object:
+    """The test that failed and the kind of its error. A text with another format is given as it is."""
+    found = re.match(r"fail_test\d+:(?:rc|mismatch|timeout|exec_error)", reason) if isinstance(reason, str) else None
+    return found.group() if found else reason
 
 
 def regraded(row: dict, grades: dict) -> dict:
-    """The answer with its corrected grade. A grade that is older than the answer is of an earlier try."""
-    grade = grades.get(row.get("question_num", row.get("case_id")))
+    """The answer with its corrected grade. A grade that is older than the answer is of an earlier try. The detail of the first grade
+    stays only when the corrected one found the same error."""
+    grade = grades.get(asked_in(row))
     if not grade or (number(grade.get("wall_end")) or math.inf) < (number(row.get("wall_end")) or 0):
         return row
-    return {**row, "correct": grade["correct"], "grade_reason": grade.get("grade_reason")}
+    same = grade["correct"] is row.get("correct") and start_of(grade.get("grade_reason")) == start_of(row.get("grade_reason"))
+    return {**{key: value for key, value in row.items() if same or key != "grade_detail"},
+            "correct": grade["correct"], "grade_reason": grade.get("grade_reason")}
 
 
 def questions_of(path: Optional[Path]) -> list[dict]:
@@ -806,7 +986,9 @@ def used_by(rows: list[dict]) -> dict:
         whole = r["time_s"] if r["time_s"] is not None else end - start if None not in (start, end) else None
         # Only `elapsed_s` is the time of the model. The time of a DeepSWE task also has the commands that the agent ran.
         used[r["test"], r["question" if r["kind"] == "question" else "case"]] = None if r["failed"] or r["output"] is None else {
-            "written": r["output"], "read": r["prompt"], "thinking": r.get("thinking"), "time_s": whole, "model_s": r["time_s"] or None, "cut": bool(r.get("cut"))}
+            "written": r["output"], "read": r["prompt"], "thinking": r.get("thinking"), "time_s": whole, "model_s": r["time_s"] or None, "cut": bool(r.get("cut")),
+            # A scenario adds up the prompts of its requests, and the provider reads most of them from its cache. Not known: a maximum.
+            "cached": r["cached"], "bound": r["kind"] == "case" and r["cached"] is None and r["turns"] != 1}
     return used
 
 
@@ -827,14 +1009,16 @@ def by_model(group: list[tuple[dict, dict]], document: dict) -> dict[str, list[t
     """The steps of a group for each model, in the order of the queue."""
     order, sides = [s["id"] for s in document["steps"]], {}
     for step, asked in sorted(group, key=lambda one: order.index(one[0]["id"])):
-        sides.setdefault(model_of(step.get("model_id")) or step["id"], []).append((step, asked))
+        sides.setdefault(model_of(step["model_id"]), []).append((step, asked))
     return sides
 
 
 def by_test(folder: Path, document: dict, part: int) -> dict[str, list[tuple[dict, dict]]]:
-    """{test: its steps, each one with its questions}. `part` is the place of the questions in the answer of graded()."""
+    """{test: its steps, each one with its questions}. `part` is the place of the questions in the answer of graded().
+
+    A step has no model until its engine is ready, and it can have the answers of an earlier try then. It is left out: its id is not a model."""
     tests: dict[str, list[tuple[dict, dict]]] = {}
-    for step in document["steps"]:
+    for step in (s for s in document["steps"] if s.get("model_id")):
         asked = graded(folder, step)[part]
         for name in dict.fromkeys(test for test, _ in asked):
             tests.setdefault(name, []).append((step, {q: value for q, value in asked.items() if q[0] == name}))
@@ -842,7 +1026,28 @@ def by_test(folder: Path, document: dict, part: int) -> dict[str, list[tuple[dic
 
 
 RATES = {"right": ("right", None), "written": ("written", None), "thinking": ("thinking", None), "time_s": ("time_s", None),
-         "tps": ("written", "model_s"), "written_right": ("written", "right"), "time_right": ("time_s", "right")}
+         "tps": ("written", "model_s"), "written_right": ("written", "right"), "time_right": ("time_s", "right"), "api_right": ("usd", "right")}
+
+
+def price_at(slot: dict, day: str) -> Optional[dict]:
+    """The API price of a slot on a day, such as 2026-12-30: the last one until then, or the first one when all are newer. The rows
+    are in the order of their dates (tools/campaigns/technical.py), so a new price does not change an old result."""
+    rows = slot.get("api") or []
+    return next((row for row in reversed(rows) if row["as_of"] <= day), rows[0] if rows else None)
+
+
+def day_of(document: dict) -> str:
+    """The local date of the last step of a campaign."""
+    times = [t for step in document["steps"] for key in ("started", "ended") if (t := number(step.get(key)))]
+    return time.strftime("%Y-%m-%d", time.localtime(max(times, default=None)))
+
+
+def bill(one: dict, row: Optional[dict]) -> Optional[float]:
+    """The price of an answer in US$. The rows have US$ for each million tokens, and the providers sell the thinking as output."""
+    if row is None or one["read"] is None:
+        return None
+    cached = min(one["cached"] or 0, one["read"])
+    return ((one["read"] - cached) * row["read"] + cached * row["cached"] + one["written"] * row["write"]) / 1e6
 
 
 def usage(folder: Path, document: dict) -> list[dict]:
@@ -850,11 +1055,14 @@ def usage(folder: Path, document: dict) -> list[dict]:
 
     The averages count only the questions that every model answered, and a question that a model answered in two rounds counts
     once, with its mean: the models then have the same work. The totals count every answer of these steps."""
-    out = []
+    out, day, slots = [], day_of(document), field(catalog.technical, "models")
     for test, ran in by_test(folder, document, 3).items():
         for group in same_questions(ran, document.get("current")):
-            sides = {}
+            sides, prices = {}, {}
             for model, steps in by_model(group, document).items():
+                slot = field(slots, model) or {}
+                row = price_at(slot, day)
+                steps = [(step, {q: one and {**one, "usd": bill(one, row)} for q, one in asked.items()}) for step, asked in steps]
                 answers: dict = {}
                 for _, asked in steps:
                     for q, one in asked.items():
@@ -862,6 +1070,9 @@ def usage(folder: Path, document: dict) -> list[dict]:
                             answers.setdefault(q, []).append(one)
                 if answers:
                     sides[model] = steps, answers
+                    prices[model] = row and {**{key: row[key] for key in ("provider", "as_of", "name")},
+                                             "mark": "similar" if row["similar"] else None if slot.get("tune") == "Base" else "base",
+                                             "at_most": any(one["bound"] for ones in answers.values() for one in ones)}
             if not sides:
                 continue
             common = sorted(set.intersection(*(set(answers) for _, answers in sides.values())))
@@ -869,9 +1080,13 @@ def usage(folder: Path, document: dict) -> list[dict]:
                          for model, (steps, _) in sides.items()}
             both = set.intersection(*(set().union(*rounds) for rounds in graded_by.values()))
             models = [{**spent(model, steps, answers, common), **scored(graded_by[model], both),
+                       "price": prices[model], "split": {"api": split(steps, graded_by[model], common, "usd")},
                        "effort": next((e for e in (graded(folder, step)[2] for step, _ in steps) if e), None),
                        "points": points(steps, graded_by[model][0], common)} for model, (steps, answers) in sides.items()]
             each = [columns(answers, graded_by[model], common) for model, (_, answers) in sides.items()]
+            for side, mine in zip(models, each):
+                if side["price"] and (side["price"]["mark"] == "similar" or side["price"]["at_most"]):
+                    mine["usd"] = None  # a price for reference only: the page does not say which model costs less
             for side, mine in zip(models[1:], each[1:]):
                 side["ratios"] = ratios(each[0], mine)
             out.append({"test": test, "unit": "task" if isinstance(next(iter(group[0][1]))[1], str) else "question",
@@ -887,11 +1102,14 @@ def spent(model: str, steps: list, answers: dict, common: list) -> dict:
         values = [[one[key] for one in answers[q]] for q in common]
         return fmean(map(fmean, values)) if values and all(None not in v for v in values) else None
 
+    def total(key: str) -> Optional[float]:
+        return None if any(one[key] is None for one in every) else sum(one[key] for one in every)
+
     here = [one for q in common for one in answers[q]]
     timed = bool(here) and all(one["model_s"] for one in here)
     return {"model": model, "step": steps[0][0]["id"], "answers": len(every), "cut": sum(one["cut"] for one in every),
             "total_written": sum(one["written"] for one in every),
-            "total_read": None if any(one["read"] is None for one in every) else sum(one["read"] for one in every),
+            "total_read": total("read"), "api": average("usd"), "total_api": total("usd"),
             "written": average("written"), "thinking": average("thinking"), "time_s": average("time_s"),
             "tps": sum(one["written"] for one in here) / sum(one["model_s"] for one in here) if timed else None,
             "spread": {"written": spread([one["written"] for one in every]), "time_s": spread([one["time_s"] for one in every]),
@@ -920,15 +1138,31 @@ def scored(rounds: list[dict], both: set) -> dict:
             "rounds": [{"right": sum(one.values()), "of": len(one)} for one in rounds]}
 
 
+def split(steps: list, rounds: list[dict], common: list, key: str) -> Optional[list[float]]:
+    """[in right answers, in wrong answers]: the parts of a cost on the questions of all models, with the mean of the rounds. Each answer
+    counts on the side of its own grade. None when an answer has no cost or no grade."""
+    sides = [0.0, 0.0]
+    for q in common:
+        ran = [(asked[q][key], grades.get(q)) for (_, asked), grades in zip(steps, rounds) if asked.get(q)]
+        if any(None in one for one in ran):
+            return None
+        for value, right in ran:
+            sides[0 if right else 1] += value / len(ran)
+    return sides if common else None
+
+
 def points(steps: list, grades: dict, common: list) -> list[list]:
-    """[tokens, seconds, right] of each question in the first round of a model, in the same order for every model."""
+    """[tokens, seconds, right, Wh, US$ from a provider] of each question in the first round of a model, in the same order for every model."""
+    def point(one: dict, right: Optional[bool]) -> list:
+        return [one["written"], one["time_s"] and round(one["time_s"], 2), right, None, None if one["usd"] is None else round(one["usd"], 9)]
+
     asked = steps[0][1]
-    return [[one["written"], one["time_s"] and round(one["time_s"], 2), grades.get(q)] if (one := asked.get(q)) else [None, None, None] for q in common]
+    return [point(one, grades.get(q)) if (one := asked.get(q)) else [None] * 5 for q in common]
 
 
 def columns(answers: dict, rounds: list[dict], common: list) -> dict[str, Optional[tuple]]:
     """A number for each question that every model answered: the mean of the rounds. None in place of a column that is not complete."""
-    values = {key: [[one[key] for one in answers[q]] for q in common] for key in ("written", "thinking", "time_s", "model_s")}
+    values = {key: [[one[key] for one in answers[q]] for q in common] for key in ("written", "thinking", "time_s", "model_s", "usd")}
     values["right"] = [[float(one[q]) for one in rounds if q in one] or [None] for q in common]
     return {key: tuple(map(fmean, rows)) if rows and all(None not in row for row in rows) else None for key, rows in values.items()}
 
@@ -1016,7 +1250,9 @@ class Step:
         self.tails = {name: Tail(path, looking(sample_of if name == "engine_status" else dict)) for name, path in paths.items()}
         self.engine, self.memory, self.records = Engine(), [], []
         self.other, self.finished = 0, False
-        self.talk = Talk()
+        self.talk, self.grader = Talk(), Grader()
+        self.graded: Optional[dict] = None  # the check in the last record of a question, and the time of the end of its answer
+        self.graded_at = 0.0
         self.own_memory = False  # the memory comes from the file of the system, and not from the engine
         self.last_sample: Optional[float] = None
         self.last_answer: Optional[float] = None
@@ -1034,7 +1270,8 @@ class Step:
     def read(self, step: dict) -> bool:
         """Read what is new. False: a file started again, and the caller must make a new Step."""
         again, rows = self.tails["records"].read() if "records" in self.tails else (False, [])
-        found = [record_of(regraded(row, self.grades)) for row in rows if self.answers or self.new(row.get("wall_end"))]  # a test goes on after a pause
+        rows = [regraded(row, self.grades) for row in rows if self.answers or self.new(row.get("wall_end"))]  # a test goes on after a pause
+        found = [record_of(row) for row in rows]
         records = [r for r in found if r]
         if again:  # with_server.py writes the records again at the end of the run
             if records[:len(self.records)] != self.records:
@@ -1042,6 +1279,9 @@ class Step:
             records, self.other = records[len(self.records):], 0
         self.other += found.count(None)
         self.records += records
+        for row, record in zip(rows, found):
+            if record and record["kind"] == "question":
+                self.graded, self.graded_at = check_of(row), record["t"] or 0.0
         again, rows = self.tails["memory"].read() if "memory" in self.tails else (False, [])
         points = [[row["t"], row["wired_gb"]] for row in rows
                   if number(row.get("t")) is not None and number(row.get("wired_gb")) is not None and self.new(row["t"])]
@@ -1067,6 +1307,7 @@ class Step:
         for row in texts:
             if number(row.get("t")) is not None and self.new(row["t"]):
                 self.talk.add(row)
+                self.grader.add(row)
         for sample in samples:  # after the text: each sample needs the text until its time
             if self.new(sample["t"]):
                 self.talk.sample(sample)
@@ -1084,7 +1325,18 @@ class Step:
     def found(self, step: dict) -> dict:
         return {"interval_s": self.engine.interval_s, "engine": self.engine.live, "more_requests": self.engine.more_requests,
                 "short_requests": self.engine.short_requests, "other_records": self.other,
-                "questions": self.questions, "live": None if step.get("ended") else self.talk.live}
+                "questions": self.questions, "live": None if step.get("ended") else self.talk.live, "check": self.check(step)}
+
+    def check(self, step: dict) -> Optional[dict]:
+        """The check of now, or the last one. The live text has it first. A record that came later replaces a check with no result,
+        the check of another question, and a wrong result that does not say why when the record does."""
+        now = self.grader.now
+        if step.get("ended") or not now:
+            return self.graded
+        if not self.graded or self.graded_at <= self.grader.since:
+            return now
+        why = now["state"] == "wrong" and not now["reason"] and (self.graded["reason"] or self.graded["code"])
+        return self.graded if now["state"] == "checking" or self.graded["question"] != now["question"] or why else now
 
     def lists(self) -> dict:
         return {"speed": self.engine.speed, "memory": self.memory, "records": self.records}
@@ -1154,6 +1406,7 @@ class View:
                       self.mac.chip() if self.mac else None) if document else
             {"key": "none", "title": "No campaign to show", "detail": "A campaign that uses tools/bench shows here when it starts.",
              "since": None, "until": None})
+        simple["situation"]["asked"] = asked_for(document, live[self.shown], folder) if document else None
         fields = self.step.fields(document, step) if self.step else None
         change: dict = {k: v for k, v in simple.items() if v != self.simple.get(k)}
         if again or self.mac is not old_mac:
@@ -1223,7 +1476,9 @@ def question(campaign: Optional[str], step_id: Optional[str], wanted: int) -> Op
         texts = {"text": (asked or {}).get("text"), **{name: (row or {}).get(key) for name, key in (
             ("answer", "raw_response"), ("expected", "expected_answer"), ("extracted", "extracted_answer"),
             ("reason", "grade_reason"), ("error", "error"))}}
-        return {"question": wanted, **{name: None if value is None else str(value) for name, value in texts.items()}}
+        texts = {name: None if value is None else str(value) for name, value in texts.items()}
+        return {"question": wanted, **{name: no_paths(value) if value and name in ("reason", "error") else value for name, value in texts.items()},
+                "check": check_of(row) if row and isinstance(row.get("grade_detail"), dict) else None}
     return None
 
 
@@ -1314,6 +1569,6 @@ def replay(campaign: Optional[str], step_id: Optional[str],
         data = recording(document, folder, step, reading)
         return {"now": time.time(), "campaigns": [entry(d, registry.live(d), f) for f, d in found],
                 "finished": catalog.finished(),
-                "campaign": campaign_of(document, registry.live(document), folder), "situation": None, "mac": None,
+                "campaign": campaign_of(document, registry.live(document), folder), "situation": None, "mac": sensors_in(folder, step),
                 "step": {**named(document, step), **data}}
     return None

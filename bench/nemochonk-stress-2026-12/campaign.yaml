@@ -1,6 +1,6 @@
 id: nemochonk-stress-2026-12
 short_title: NemoChonk-Nano on hard tests
-title: NemoChonk-Nano against Flash-Next Swift 1.5 on hard tests
+title: NemoChonk-Nano against Flash-Next Swift 1.5 and Qwen4 on hard tests
 status: proposed
 track: model-eval
 topics:
@@ -9,15 +9,15 @@ topics:
 created: '2026-12-23'
 started: null
 finished: null
-question: In which work, if any, does NemoChonk-Nano at effort high give better results than the Flash-Next driver (Swift 1.5, effort xhigh) on tests that are not saturated?
+plain_question: Is NemoChonk better than two faster AI models at hard code, or at saying that it does not know?
+about: Three AI models solve hard programming problems and answer questions about rare facts. We count the right answers, and the wrong answers that a model gives when it does not know.
+question: In which work, if any, does NemoChonk-Nano at effort high give better results than the Flash-Next driver (Swift 1.5, effort xhigh) and Qwen4-35B-A3B base Q8 (effort high) on tests that are not saturated?
 verdict: ''
 waiting_for:
-- campaign
-- user
 - scripts
-next_step: Choose the judge of the hallucination test, a local model of another family or a paid API. The runs start after benchmark-standard-2026-12.
-models: [nemochonk-nano-95b-a7b, qwen3.8-flash-next, swift-1.5-flash-next]
-runtimes: [omlx-0.8.8, splash-1.8.2]
+next_step: Choose and check the 25 problems of lcb-hard-extra-25, then write the scripts. NemoChonk runs on Splash 1.9.3.
+models: [nemochonk-nano-95b-a7b, qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b]
+runtimes: [splash-1.9.3, splash-1.9.2]
 machine: rig
 metrics: []
 links:
@@ -32,7 +32,15 @@ links:
   - bench/nemochonk-omlx-2026-12/results/summary.md
   - https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview
   - https://huggingface.co/datasets/ArtificialAnalysis/AA-Omniscience-Public
+  - https://epoch.ai/benchmarks/aa-omniscience/review
+  - bench/benchmark-standard-2026-12/results/summary.md
+  - docs/standard-benchmarks.md
+  - https://github.com/LiveCodeBench/livecodebench.github.io
+  - https://simoneresearch.com/evidence/livecodebench-audit-2026.json
+  - https://github.com/guregodevo/memdoor/pull/380
+  - https://arxiv.org/pdf/2609.17394
+  - https://github.com/incoai/splash/releases/tag/1.9.3
 depends_on: [nemochonk-omlx-2026-12, benchmark-standard-2026-12]
 superseded_by: null
 parts: []
-notes: 'Requested by the user on 2026-12-23. The plan is written; the scripts are not, and nothing was downloaded or run. Reduced on 2026-12-26 with the approval of the user, before any run, because NemoChonk has official slots since 2026-12-25. Tests that stay: the chat template, the benchmarks that benchmark-standard-2026-12 approves, and hallucination. Cancelled: Aider Polyglot, the 12 tasks of the user repositories, the long sessions and Terminal-Bench 2.1. One input is missing: the judge of the hallucination test.'
+notes: 'Requested by the user on 2026-12-23. The plan is written; the scripts are not, and nothing was downloaded or run. Reduced on 2026-12-26 with the approval of the user, before any run, because NemoChonk has official slots since 2026-12-25. Cancelled then: Aider Polyglot, the 12 tasks of the user repositories, the long sessions and Terminal-Bench 2.1. Changed on 2026-12-30 with the approval of the user, before any run: Qwen4-35B-A3B base Q8 is the third arm, all three models answer the 25 very hard LiveCodeBench problems (lcb-hard-extra-25, the former backlog idea lcb-hard-extension), and NemoChonk runs on Splash 1.9.3, because nemochonk-splash193-2026-12 closed on 2026-12-30 with the verdict to test the quality there (agent turn at 128K: 0.825x of oMLX 0.8.9). HumanEval is in for that reason. That campaign is not on main yet: add it to depends_on after its merge. The judge of the hallucination test is GPT-6.1 Terra through Codex 0.180.0 on the MacBook, with the subscription of the user and no API key. The user wrote GPT-6 Terra, and only gpt-6.1-terra exists there. A trial of 2026-12-30 with synthetic answers works with one question per call; a batch changed 1 of 8 hard verdicts. Flash-Next and Qwen4 do not repeat lcb-hard-100 and tool-eval-bench: their scores are in benchmark-standard-2026-12.'

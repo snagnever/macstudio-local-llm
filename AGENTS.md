@@ -75,11 +75,12 @@ destination asks for (for example, the published reports and the texts of `tools
   the index of the published site, `https://snagnever.github.io/macstudio-local-llm/`, from that file. For a new page:
   1. Write only the content, as [Create a page](reports/README.md#create-a-page) tells. Do not write a title, a bar, a theme button
      or a list of contents. Do not copy the style sheet of another page.
-  2. Add the entry, with `frame: full`, the category, the title, the summary and the date. The text is in English.
+  2. Add the entry, with `frame: full`, the category, the title, the summary and the date. The page and the index show the same title. The text is in English.
   3. Run `uv run tools/reports/page.py --cards`. It writes the frame, the cover and the index, and draws the social image.
 
   Do not edit `reports/index.html`, a file of `reports/assets/covers/` or `reports/assets/cards/`, or the text between the
-  `page-*` markers of a page by hand. When the content of a page changes, change its `date`, and its `summary` if the result changed.
+  `page-*` markers of a page by hand. When the content of a page changes, change its `date`
+  and read its `summary` again: correct it in the same change if a fact in it changed ([steps](reports/README.md#change-a-published-page)).
   When a report replaces an older one, update the page and the entry of the older one instead of adding a second page.
 - **Write and review every page of `reports/` with the `report-writing` skill** (`.claude/skills/report-writing/`): the order of a
   story, the words for a reader from outside, the charts and what to do with a score that was graded again.
@@ -104,11 +105,13 @@ uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
 - **Give each phase of the queue a title** (`#: <phase> | <title>`), and keep the output paths of `with_server.py`. The run index,
   `logs/state.json`, then shows what the campaign does and where its data is, with no code of the campaign.
 - **The queue records the sensors of the Mac** (`macmon`, every 5 s) also during the tests, for the live page. Their cost in a test of speed is not
-  measured: `run_queue.py --no-sensors` turns them off ([limits](tools/bench/README.md#a-pause-between-two-tests)).
+  measured: `run_queue.py --no-sensors` turns them off ([limits](tools/bench/README.md#a-pause-between-two-tests)). They also give the
+  energy of each answer, `energy_wh` ([how](tools/bench/README.md#the-energy-of-each-answer)), so a quality test needs them.
 - **Give a quality test `bench2.py --resume` and a folder with a fixed name.** A person can then take the rig with
-  `rig pause --now`, and the test loses one question ([example](tools/bench/README.md#a-quality-test-that-can-be-interrupted)).
+  `rig pause` after the answer in progress, and the test loses nothing ([example](tools/bench/README.md#a-quality-test-that-can-be-interrupted)).
 - **A quality test can show its text live, with `with_server.py --live-text`.** The live page then has the question, the thinking and the
-  answer while the model writes them. Do not use it when the campaign measures speed ([use and limits](tools/bench/README.md#the-live-text-of-the-answers)).
+  answer while the model writes them, and then the check of the answer with the reason of a wrong one. Do not use it when the
+  campaign measures speed ([use and limits](tools/bench/README.md#the-live-text-of-the-answers)).
 - **Promote on the second use.** When a second campaign needs a script, move the mechanism to `tools/` with its tests,
   in the same PR. The arms and the settings stay in each campaign. Do not copy the script.
 - **Record the version.** A campaign records the commit of the shared tools that it ran; `tools/bench/with_server.py` does it. To reproduce a closed campaign,
@@ -291,11 +294,13 @@ and a change of model.
 - **To show the live page to a person outside of the tailnet,** use [`share.py`](tools/scripts/rig-live/README.md#share-the-page). Only the user
   decides who gets a link and when the page is open to the internet. A link has a key and the tailnet name: never write one in the repository.
 - **While a measurement runs, do not change what runs on the rig:** load or stop no model, run no build, and send no
-  request to its model. This holds for a quality run too, because its records have times. To read a file is fine.
+  request to its model. This holds for a quality run too, because its records have times. To read a file is fine. So are the update of the main checkout on
+  the rig and the install of the live page, which stops only that page for some seconds.
 - **Do not stop a model or a process that you did not start.** Ask the user. The model that runs can be the daily driver or a
   part of a measurement.
-- **When the user wants the rig during a campaign, run `rig pause`.** The queue waits after its current line, keeps the hold and
-  unlocks the panel. Tell the user how long the line can take. `--now` interrupts the line, which runs again later: ask first.
+- **When the user wants the rig during a campaign, run `rig pause`.** The queue waits after the answer in progress, keeps the hold and
+  unlocks the panel. A test that cannot go on, such as a speed test, ends first, and the command says so: tell the user how long that can take.
+  `--line` always waits for the end of the line. `--now` interrupts it, and it runs again later: ask first.
   Run `rig resume` only when the user says that they finished ([how it works](docs/rig-operations.md#use-the-rig-during-a-campaign)).
   Do not pause a campaign for your own work: ask its session or the user.
 - **A paused queue of your campaign is not a failure.** `rig status` shows the pause. Leave the queue, the hold and the model of the
@@ -376,6 +381,10 @@ The data of the slots is in the `drivers` block of `tools/reports/stacks.yaml`: 
 from it. The "Technical Details" of the live page come from the same file, with the blocks `computer` and `engines`: update them when the rig
 or the main engine changes. Do not edit the text between the `drivers:` markers of that document by hand. The CI check
 `.github/workflows/tests.yml` fails when the page or a table is stale.
+
+The API price of a model is in `api` of `catalog.models` in the same file, in US$ for each million tokens. The live page shows it as a
+reference. The provider is the maker of the model; without it, write "median of N providers". A new price is a new row with its date: do not
+change a published row. Use `similar: true` and `name` when the provider sells another model, not these weights.
 
 The weights of the slots are in `~/rig-drivers/` on the rig, with launchers beside them. The source of the
 launchers is `tools/scripts/rig-drivers/`; `install.sh` there moves the files of `manifest.tsv` out of the
@@ -590,6 +599,8 @@ also has both sizes in its comparison table, not only in the full stack.
   the key file.
 - **A merge does not change the rig.** If it changes `tools/scripts/rig-*/`, say in the pull request which installer to run
   ([After a merge](docs/rig-operations.md#after-a-merge)).
+- **When the user asks to send work to the rig,** use the `ship-to-rig` skill (`.claude/skills/ship-to-rig/`). The request approves the commit, the push,
+  the pull request, Auto-fix, the merge and the update of the checkout on the rig. The install needs `install` in the request, or an answer at the end.
 - Write code and git messages in English, even when the conversation or the
   document being changed is in another language:
   - Code: identifiers, comments, docstrings, test names, and log and error

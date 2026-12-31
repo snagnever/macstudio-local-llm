@@ -6,6 +6,7 @@
 const talk = (() => {
   const ENTER_S = 1.1;     // the time that the new text of one update takes to come in
   const READ_S = .8;       // the shortest time to read a question on the screen
+  const ASK_MS = 5000;     // the longest wait for the text of the question. After it, the live text goes on, and the text can still come
   const WINDOW = 6000;     // characters of the thinking in the page while it moves. A pause shows all of them
   const HEAT = [.03, .07, .12, .18, .25, .33, .42, .52, .63, .75];  // s: a new word comes out of the background in the color of its stage, and has its color after the last time
   const PARTS = ['thinking', 'answer'], BOXES = ['talk-question', 'talk-thinking', 'talk-answer'];
@@ -29,13 +30,19 @@ const talk = (() => {
 
   async function ask(o) {  // the text of the question
     const [campaign, step] = o.key;
+    const has = asked => {
+      o.asked = asked;
+      o.code ||= /^### Question:|^(def |import |from [\w.]+ import )/m.test(asked);  // no record says yet which test it is
+      if (held?.source === o) Object.assign(held, {asked, code: o.code});
+    };
+    const late = setTimeout(() => has(''), ASK_MS);
+    let asked = null;
     try {
       const response = await fetch(`/api/question?campaign=${encodeURIComponent(campaign)}&step=${encodeURIComponent(step)}&question=${o.live.question}`);
-      if (response.ok) o.asked = (await response.json()).text;
+      if (response.ok) asked = (await response.json()).text;
     } catch { /* below */ }
-    o.asked ??= '';
-    o.code ||= /^### Question:|^(def |import |from [\w.]+ import )/m.test(o.asked);  // no record says yet which test it is
-    if (held?.source === o) Object.assign(held, {asked: o.asked, code: o.code});
+    clearTimeout(late);
+    has(asked ?? '');
   }
 
   /* The time passes for the text: how much of it is on the screen. */
@@ -239,6 +246,7 @@ const talk = (() => {
     whole() { whole = !whole; fit(); },
     reset() { one = null; hold(false); },
     get held() { return !!held; },
+    get seen() { return (held ?? one)?.live.question ?? null; },  // the question on the screen
     get now() { return one && {question: one.live.question, at: state(one), read: one.seen.read, chars: charsOf(one)}; },  // read: the part of the question that it read, from 0 to 1
   };
 })();

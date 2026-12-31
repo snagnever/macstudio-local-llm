@@ -5,6 +5,13 @@
 # catalog.models holds the parameters that the maker states in its model card (read on 2026-12-23).
 # A row with text in weights can have disk and memory too, in the form that catalog.weights uses.
 # Write "not recorded" for a value that no campaign record states.
+# catalog.models.<id>.api: the API prices for the live page of the rig, in US$ for each million tokens. `read` is the price of the
+# prompt, `cached` of the part of it that comes from the cache, and `write` of the answer with its thinking.
+# - The provider is the maker of the model. When the maker does not sell it, write "median of N providers" and the median of each
+#   price on OpenRouter, without the free, batch, flex and tee variants.
+# - A new price is a new row with its date. Do not change a published row: a closed campaign uses the price of its own time.
+# - `similar: true` is for a model with other weights. `name` says which one. A fine-tune has the price of its base model, with no mark
+#   here: the page adds the mark from `tune`.
 catalog:
   machine: Mac Studio M4 Max, 40 GPU cores, 128 GB
   # The computer and the engines for the "Technical Details" of the live page (tools/campaigns/technical.py publishes them).
@@ -46,15 +53,18 @@ catalog:
     heretic2: "Heretic v2, `jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic` @ `c6bd0c1`, applied at runtime"
     mrfake: "`mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF` @ `edbc213`, converted to PEFT, applied at runtime"
   models:
-    flashnext: {name: Qwen3.8-Flash-Next, repo: Qwen/Qwen3.8-Flash-Next, maker: Qwen, total: 125B, active: 6B, extra: "51B n-gram embedding and 4B MTP", experts: 512, experts_active: 10 + 1 shared, layers: 48, context: 262K, license: Qwen Community 1.0}
+    flashnext: {name: Qwen3.8-Flash-Next, repo: Qwen/Qwen3.8-Flash-Next, maker: Qwen, total: 125B, active: 6B, extra: "51B n-gram embedding and 4B MTP", experts: 512, experts_active: 10 + 1 shared, layers: 48, context: 262K, license: Qwen Community 1.0,
+      api: [{as_of: "2026-12-30", via: OpenRouter, provider: Alibaba, id: qwen/qwen3.8-flash, read: 0.15, cached: 0.016, write: 0.47, similar: true, name: Qwen3.8 Flash}]}
     # The card states 256 of 512 experts. The GGUF metadata has 116.5B, less the 51B n-gram table: 65B. The router still
     # runs 10 + 1 experts per token, so the active count is the one of the full model.
     flashnext-coder: {name: Qwen3.8-Flash-Next Coder, repo: ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF, maker: "ISTA-DASLab, pruned from Qwen3.8-Flash-Next", total: 65B, active: 6B, extra: 51B n-gram embedding, experts: 256 of the 512, experts_active: 10 + 1 shared, layers: 48, context: 262K, license: Apache-2.0}
-    qwen4: {name: Qwen4-35B-A3B, repo: Qwen/Qwen4-35B-A3B, maker: Qwen, total: 35B, active: 3B, extra: "20B n-gram embedding and 2B MTP", experts: 256, experts_active: 8 + 1 shared, layers: 40, context: 1M, license: Apache-2.0}
+    qwen4: {name: Qwen4-35B-A3B, repo: Qwen/Qwen4-35B-A3B, maker: Qwen, total: 35B, active: 3B, extra: "20B n-gram embedding and 2B MTP", experts: 256, experts_active: 8 + 1 shared, layers: 40, context: 1M, license: Apache-2.0,
+      api: [{as_of: "2026-12-30", via: OpenRouter, provider: Alibaba, id: qwen/qwen4-35b-a3b, read: 0.06, cached: 0.003, write: 0.36}]}
     qwen27: {name: Qwen3.8-27B, repo: Qwen/Qwen3.8-27B, maker: Qwen, total: 27B, kind: dense, layers: 64, context: 262K, license: Apache-2.0}
     inkling: {name: Inkling-2-Mini, repo: thinkingmachines/Inkling-2-Mini, maker: Thinking Machines, total: 26.4B, active: 3.4B, experts: 128, experts_active: 8, layers: 24, layers_note: the middle 12 run 3 times, context: 1M, license: Apache-2.0}
     # Parameters, context and license: the card of mistralai. Experts and layers: config.json of the mlx-community pack.
-    nemochonk: {name: NemoChonk-Nano-95B-A7B-Preview, repo: mistralai/NemoChonk-Nano-95B-A7B-Preview, maker: Mistral, total: 95.2B, active: 6.7B, experts: 512, experts_active: 10 + 1 shared, layers: 40, context: 1M, license: Mistral 5 Ecosystem Open-Weight}
+    nemochonk: {name: NemoChonk-Nano-95B-A7B-Preview, repo: mistralai/NemoChonk-Nano-95B-A7B-Preview, maker: Mistral, total: 95.2B, active: 6.7B, experts: 512, experts_active: 10 + 1 shared, layers: 40, context: 1M, license: Mistral 5 Ecosystem Open-Weight,
+      api: [{as_of: "2026-12-30", via: OpenRouter, provider: Mistral, id: mistralai/mistral-5-nano, read: 0.042, cached: 0.005, write: 0.12}]}
     # The models of the suites of May to August 2026. Values: their cards in docs/models/, which read the cards of the makers.
     qwen36-27: {name: Qwen3.6-27B, repo: Qwen/Qwen3.6-27B, maker: Qwen, total: 27B, kind: dense, layers: 64, context: 262K, license: Apache-2.0}
     qwen36-35: {name: Qwen3.6-35B-A3B, repo: Qwen/Qwen3.6-35B-A3B, maker: Qwen, total: 35B, active: 3B, experts: 256, experts_active: 8 + 1 shared, layers: 40, context: 262K, license: Apache-2.0}

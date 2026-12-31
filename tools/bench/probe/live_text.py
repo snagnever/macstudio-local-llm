@@ -9,6 +9,11 @@ read    [tokens of the prompt that the model has, tokens of the prompt, tokens f
 think   the new text of the thinking
 answer  the new text of the answer
 end     true, or false when the answer did not come
+
+After the end, the program that grades the answer can add its rows:
+check   the number of tests, or null
+test    the number of tests that ran
+verdict {"correct": true, false or null, "done": ..., "of": ..., "reason": ...}
 """
 import json
 import sys
@@ -69,6 +74,32 @@ class Writer:
 
     def end(self, complete: bool) -> None:
         self.row("end", complete)
+        if self.file:
+            self.file.close()
+
+
+class Grading(Writer):
+    """The rows of the grader, after the text of the answer."""
+
+    def __init__(self, path: Path, question: object):
+        super().__init__(path, question)
+        self.done = None  # the number of tests that has no row yet
+
+    def begin(self, of: Optional[int]) -> None:
+        self.row("check", of)
+
+    def ran(self, done: int) -> None:
+        self.done = done
+        if time.monotonic() - self.written >= EVERY_S:
+            self.flush()
+
+    def flush(self) -> None:
+        if self.done is not None:
+            self.write("test", self.done)
+            self.done = None
+
+    def verdict(self, correct: Optional[bool], detail: dict) -> None:
+        self.row("verdict", {"correct": correct, **detail})
         if self.file:
             self.file.close()
 
