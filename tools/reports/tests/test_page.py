@@ -231,6 +231,25 @@ def test_the_top_of_a_full_page(data):
     assert out.index("</main>") < out.index("page-end:start") < out.index("<script>1</script>")
 
 
+def test_the_title_has_the_ink_of_its_category_and_the_contents_bar_has_the_colour_of_the_page(data):
+    name = next(n for n, p in data["pages"].items() if p["frame"] == "full")
+    light, dark = page.covers.TITLE[data["pages"][name]["category"]]
+    out = page.inks(data["pages"][name]["category"])
+    assert f"--title-ink:light-dark({light},{dark})" in out and "--ground:light-dark(" in out
+    style = page.css("page.css")
+    assert "color:var(--title-ink,var(--ink))" in style and "--cat" not in style
+    fixed = [rule for rule in style.split("}") if ".stuck" in rule]
+    assert fixed and not any("#fff" in rule for rule in fixed)  # white marks cannot be seen on the plane of the page
+
+
+def test_the_models_have_their_own_colours_and_the_other_series_have_eight():
+    style = page.css("page.css")
+    colours = dict(re.findall(r"--([sc]\d):(light-dark\([^)]*\))", style))
+    assert sorted(colours) == [f"c{i}" for i in range(9)] + ["s1", "s2", "s3"]
+    assert len({colours[f"c{i}"] for i in range(9)}) == 9
+    assert all(f".{k}{{--c:var(--{k})}}" in style for k in colours)
+
+
 def test_the_contents_work_without_script(data):
     hidden = [name for name, body in rules(page.render(FULL, "f.html", data, True)) if "pg-list" in name and "display:none" in body]
     assert hidden and all(".js " in name for name in hidden)

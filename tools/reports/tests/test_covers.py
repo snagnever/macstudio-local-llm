@@ -90,3 +90,9 @@ def test_each_category_has_a_sign_with_its_colours_and_a_cell_for_each_place_of_
         assert any(f"light-dark({a},{b})" in out for a, b in zip(light[2], dark[2]))
         assert 'aria-hidden="true"' in out and not re.search(r"\b(id|class)=|<style", out)
     assert len({covers.sign(c) for c in covers.INK}) == 5
+
+
+def test_the_title_and_the_ground_of_each_category_are_readable_in_the_two_themes():
+    assert list(covers.TITLE) == list(covers.INK)
+    for category, (light, dark) in covers.TITLE.items():
+        assert contrast(light, "#f9f9f7") >= 7 and contrast(dark, "#0d0d0d") >= 7, category
