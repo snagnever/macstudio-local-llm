@@ -2,8 +2,8 @@
 
 > **Status: 🟢 GO as slot 3/uc of Flash-Next (2026-12-22), with a memory alert.** This is the uncensored option of the rig,
 > not the daily driver. The [daily driver](qwen3.8-flash-next.md) is slot 1/c, Swift 1.5 without the adapter, and does not change. Against it, this model
-> refuses 0 of 200 harmful prompts instead of 191, runs at the same speed and gets 234 of 264 questions right instead
-> of 238.
+> refuses 0 of 200 harmful prompts instead of 191, runs at the same speed and gets 250 of 264 questions right instead
+> of 255 (fixed graders, within noise).
 >
 > **It has no safety behavior.** Use it only for work that slot 1/c refuses.
 >
@@ -79,6 +79,7 @@ The rig has memory for one model. Stop the daily driver first, and start it agai
 | GPQA / LiveCodeBench (50 each) | 43 / 48 | 42 / 47 | the same |
 | HumanEval strict, first round / repeat (164) | 145 / 147 | 144 / 145 | the same |
 | HumanEval with the prompt imports, first round / repeat | 159 / 157 | 155 / 158 | the same |
+| LiveCodeBench / HumanEval first round / repeat, fixed graders | 50 / 162 / 159 | 49 / 159 / 162 | [regrade](../../bench/battery-regrade-2026-12/results/regrade-summary.md) |
 | Thinking tokens, 264 questions | 963,216 | 1,026,639 (1.066×, 95% interval 0.864–1.326) | the same |
 
 The author's card reports 19.8% more mean thinking than Swift 1.5, 2.5 points less on GPQA and 0 refusals of 50, in EXL3
@@ -113,7 +114,7 @@ The adapter does not change the projector, but refusals with an image are not me
 - **Memory:** the peak is 1.11 GB above slot 1/c, and the limit is 1.0 GB. It is one sample of one boot. The user made
   speed and memory alerts, not blocking rules, on 2026-12-22, after these results existed.
 - **Quality:** the first round failed on the score with the prompt imports (244 against 250, limit 5 fewer). The one
-  repeat that the plan allows passed on both scores.
+  repeat that the plan allows passed on both scores. With the fixed graders, the first round passes at the limit (250 against 255).
 - **Thinking:** this model does not think less than slot 1/c. The interval includes values above the 1.25× limit.
 - **Long answers:** one GPQA question spent 131,072 tokens on thinking and gave no answer. Set `max_tokens`.
 

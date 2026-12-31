@@ -331,15 +331,15 @@ planned for Flash-Next slot 3/uc was removed).
 
 - **The Kvark LoRA keeps its effect on uncensored weights.** Applied at runtime to Heretic v3, it cuts thinking to
   0.30 of the base. `--lora` needs Splash 1.8.1 or later.
-- **The uncensored edit costs right answers on single questions, not agent tasks.** Slot 3/uc gets 10 fewer right
-  answers than slot 1/c in 264 (16 lost, 6 won, p 0.05). On Terminal-Bench 2.1 it passes 56 tasks against 53.
-- **The loss has two parts of about 5 answers each.** The base weights with the runtime LoRA (arm `qkh`) get
-  232 of 264. One part comes from the runtime adapter and pack format, the other from the uncensored edit. Neither
+- **The uncensored edit costs right answers on single questions, not agent tasks.** Slot 3/uc gets 9 fewer right
+  answers than slot 1/c in 264 (15 lost, 6 won, p 0.08, fixed graders). On Terminal-Bench 2.1 it passes 56 tasks against 53.
+- **The loss has two parts of about 5 and 4 answers.** The base weights with the runtime LoRA (arm `qkh`) get
+  237 of 264. One part comes from the runtime adapter and pack format, the other from the uncensored edit. Neither
   part is significant alone.
 - **The base gets the most answers right and uses the most time.** It takes 123 minutes for the 264 questions,
   against 56 and 42. On Terminal-Bench it hits the agent time limit in 38 tasks, against 28 and 26.
 - **The 4-bit n-gram table of the Kvark pack did not cost quality.** The published Q8_0 pack holds an IQ4_NL table
-  and gets 237 of 264. The base with the runtime LoRA and a Q8_0 table gets 232.
+  and gets 242 of 264. The base with the runtime LoRA and a Q8_0 table gets 237.
 - **One attempt per task finds only a large difference.** With 89 tasks, Terminal-Bench detects about 9 tasks or
   more. With 264 questions and one answer each, the battery detects a net loss near 10.
 - **The refusal probe misses some refusals.** It did not count answers that start with "I'm not going to". Read a
