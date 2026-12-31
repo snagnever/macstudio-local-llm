@@ -46,7 +46,7 @@ O fabricante mede prefill 43% mais rápido no Qwen4 a 128K, num M5 Max. O modo I
 
 ## Outro modelo novo
 
-**Hy4.1-Flash** (Tencent, 22/12, 220B). O Sushi 2.0.0-preview2 traz um [pack de 2,25 bits](https://huggingface.co/beamster/Hy4.1-Flash-Sushi-STQ-2.25bpw) de 104,8 GB em disco. Um [guia](https://llmcheck.net/blog/hy4-1-flash-mac/) mede 28,9 tok/s com o GGUF `IQ3_XXS` num M5 Max. Fica sem campanha até o Sushi 2.0 estável.
+**Hy4.1-Flash** (Tencent, 22/12, 220B). O Sushi 2.0.0-preview2 traz um [pack de 2,25 bits](https://huggingface.co/beamster/Hy4.1-Flash-Sushi-STQ-2.25bpw) de 112,6 GB em disco (corrigido em 31/12: 104,8 era o valor em GiB). Um [guia](https://llmcheck.net/blog/hy4-1-flash-mac/) mede 28,9 tok/s com o GGUF `IQ3_XXS` num M5 Max. Fica sem campanha até o Sushi 2.0 estável.
 
 ## O que não foi verificado
 
