@@ -65,8 +65,9 @@ opened there shows a warning and does not animate, but the browser still draws i
   | Part | Content |
   |---|---|
   | "Conclusion" | what the campaign found, in the words of its `plain_result`. A campaign without one starts with the summary |
-  | The summary | for each test, the better model in quality (right answers), speed (tokens each second), time (for each answer) and cost (the API price for 100 right answers), how much better it is, and a bar for each model. The page names a better model only when the difference is likely real. When the `plain_result` has numbers (`tests`), they take this place |
+  | The summary | for each test, the better model in quality (right answers), speed (tokens each second), time (for each answer) and cost (the energy for 100 right answers, or the API price when the energy was not measured), how much better it is, and a bar for each model. The page names a better model only when the difference is likely real. When the `plain_result` has numbers (`tests`), they take this place |
   | "All the numbers" | each measure of each test: the first model at the left, the other one at the right, and a bar that grows to the side of the better one. The last column says how many times better it is. With three models or more, there is a table for each one against the first model |
+  | "This Mac or the API" | for each model, the electricity of 100 right answers on this Mac beside the price of the same tokens from a provider. The field below it changes the [price of the energy](#the-price-of-the-energy) |
   | "A closer look" | for the test that the buttons choose: what 100 right answers cost, with the part of the wrong answers, which questions each model gets right, how many answers are right with a time limit or for a budget, and the tokens of each answer |
   | "Technical Analysis" | closed until a click opens it: each ratio with its 95% interval, the same question in the two models, the speed against the length, the McNemar tests, the spread, the totals and the method |
 
@@ -327,12 +328,21 @@ the ones of the result, so a short trial does not count. A model that did a test
 
 ### How the cost is calculated
 
+Both costs are for 100 right answers: the mean of the questions, multiplied by the questions and divided by the right answers. It is a rate, so it is valid for
+a test with fewer questions. The wrong answers cost too.
+
+"Energy for 100 right answers" is the energy of the whole Mac while it answered, in Wh, with its cost in US$ below it.
+
+- **The energy of an answer** is `energy_wh` of its record ([how](../../bench/README.md#the-energy-of-each-answer)). It comes at the end of the test, so a test
+  that runs has "At the end of the test". For `bench2.py`, the service takes it from `results/<name>.jsonl`, by the question and `wall_end`.
+- **"Not measured"**: a common question of that model has no energy. This is so for each campaign that ran with tools older than 2026-12-30.
+- **The sensors** of the Mac give the power, and nobody compared them with a meter at the wall socket. The energy includes what the Mac uses when it is idle.
+- **It is valid for the engine and its version** that ran, not only for the model.
+
 "API price for 100 right answers" says what the same tokens cost from a provider, in US$. It is a reference: it changes with the provider and the date, and it
 does not measure this Mac.
 
 - **The price of an answer** is `((read − cached) × read price + cached × cache price + written × write price) ÷ 1,000,000`. The thinking has the write price.
-- **For 100 right answers**, it is the mean of the questions, multiplied by the questions and divided by the right answers. It is a rate, so it is valid for a
-  test with fewer questions. The wrong answers cost too.
 - **The prices** are in `api` of `catalog.models` in [`tools/reports/stacks.yaml`](../../reports/stacks.yaml), each one with its date. The page uses the last
   price until the last step of the campaign, or the first one when all are newer. So a new price does not change a campaign that ended after the first price.
 - **"≈"** marks the price of other weights: a similar model (`similar: true`), or the base model of a fine-tune. **"at most"** marks a test with several
@@ -340,7 +350,23 @@ does not measure this Mac.
 - **"Reference price only"**: when one of two prices is of a similar model or "at most", the page does not say which model costs less.
 - **"No price"**: the model is not an official slot, or its model has no `api`. **"No right answers"**: there is nothing to divide by.
 - **"What 100 right answers cost"** has the total of the table, divided by the grade of each answer. **"Right answers for a budget"** adds up the first round of each
-  model, in the order of the questions. A price "at most" is in neither chart, and a question with no price removes the second one.
+  model, in the order of the questions. Its two buttons choose the cost. A price "at most" is in neither chart, and a question with no energy or no price
+  removes that cost from the second one.
+- **"This Mac or the API"** divides the larger cost by the smaller one, and says which one is above. "About" and "At most" come from the marks of the price. It has no
+  interval and names no winner: it is an account with two prices. It has only the electricity, and the price of the provider also pays for its computers. So it
+  does not say when this Mac pays for itself. The provider can use another quantization, so the quality can be different too.
+
+#### The price of the energy
+
+The page changes Wh into US$. The records and the service have only Wh, so a new price changes all the campaigns at once, and no difference between two models.
+
+- **For one browser:** write the price in the field "Energy price", in US$ for each kWh, and press Enter or leave the field. A comma is valid too. The browser keeps it
+  (`usd-per-kwh`), and it goes to no other place. "Use the default" removes it.
+- **For all:** change `usd_per_kwh` in `catalog.energy` of [`tools/reports/stacks.yaml`](../../reports/stacks.yaml), with its note. The page has it after the merge.
+  It comes with each campaign, also with one that has no technical details.
+  The words "without taxes" show when the note has them. The page does not follow the exchange rate.
+- **With no price**, the page gives the energy in Wh only, and compares nothing with the API. With a price of zero, the budget is in Wh.
+- The field shows only when a test on the page has its energy.
 
 ### Where the technical details come from
 
@@ -520,20 +546,22 @@ Every time is in epoch seconds.
 snapshot  = {now, local, campaigns, next, campaign, situation, mac, step}
 campaigns = [{id, title, name, live, running, updated}]   the newest first. name: the short one, or null
 next      = null | [{id, title, name, place, waiting_for, after: [names], next_step}]   null: the list was never read
-campaign  = {id, title, name, live, running, closed, regraded, pauses, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
+campaign  = {id, title, name, live, running, closed, regraded, energy_price: null | {usd_per_kwh, without_taxes}, pauses, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
 usage     = [{test, unit: "question"|"task", common, all, models: [{model, step, effort, answers, cut, total_written, total_read, written, thinking, time_s,
              tps, right, of, rounds: [{right, of}], again: null | {only: [first, second], of, p, reads}, points: [[tokens, seconds, right, Wh, US$]],
-             api, total_api, price: null | {provider, as_of, name, mark: null|"similar"|"base", at_most}, split: {api: null | [right, wrong]},
+             api, total_api, price: null | {provider, as_of, name, mark: null|"similar"|"base", at_most}, split: {api, energy: null | [right, wrong]},
+             energy, total_energy, waits,
              spread: {written, time_s, tps: null | [mean, 5%, median, 95%, highest]},
-             ratios?: {right, written, thinking, time_s, tps, written_right, time_right, api_right: null | {ratio, low, high, reads}}}]}]
+             ratios?: {right, written, thinking, time_s, tps, written_right, time_right, energy_right, api_right: null | {ratio, low, high, reads}}}]}]
              in campaign. common: the questions that every model answered. cut: the answers at the token limit. again: the first round against the second.
-             api: US$ for each question. total_api: of all the answers. split: the same US$ of the common questions, in right and in wrong answers. Wh is null
+             api: US$ for each question. total_api: of all the answers. split: the same US$ of the common questions, in right and in wrong answers.
+             energy, total_energy: the same in Wh. waits: a step of the model did not end, so its energy is still to come
 answers   = null | {right, wrong, none, open, of}          the records of the step: `none` has no answer, `open` has no grade, `of` is the number of questions
 situation = {key, title, detail, since, until, pause?, asked}
 asked     = null | {since, waits: "answer"|"step"|"unknown"|"soon"}   a person asked for the rig, and the queue did not pause yet. unknown: the answer or the step
 pauses    = [{requested, started, ended, next, interrupted, after: null | "goes_on"|"again"|"starts"}]   in campaign: the times that a person used the rig
 pause     = {since, until, late, limit_c, before, next, next_s}   only in a pause between two tests. before, next: the id of a step, or null
-mac       = null | [[t, chip in C, GPU %, CPU %, wired GB, GPU in W]]   the last 10 minutes, or the whole test in a recording. A row every 5 s. A value can be null
+mac       = null | [[t, chip in C, GPU %, CPU %, wired GB, GPU in W, whole Mac in W]]   the last 10 minutes, or the whole test in a recording. A row every 5 s. A value can be null
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
              plan: null | {names, done}, questions: [{question, name, detail}], live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
 live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended,

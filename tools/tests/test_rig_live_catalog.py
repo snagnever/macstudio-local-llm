@@ -206,6 +206,16 @@ def test_without_an_address_nothing_is_read():
     assert found.asked == float("-inf") and not found.reading.locked()
 
 
+def test_the_default_price_of_the_energy(tmp_path):
+    """It does not need the technical details: a campaign that the list does not have, with no official slot, has it too."""
+    Campaign(tmp_path)
+    price = {"usd_per_kwh": 0.13, "without_taxes": True}
+    for listed, want in (({}, None), ({"energy": price}, price), ({"energy": "0.13"}, None)):
+        reader.catalog.use({"campaigns": [], "technical": listed})
+        found = reader.View().snapshot()["campaign"]
+        assert found["energy_price"] == want and found["technical"] is None
+
+
 def test_the_result_and_the_technical_details():
     technical = {"computer": {"Machine": "Mac"}, "engines": {"splash": {"name": "Splash"}}, "models": {"fn-concise": {"name": "Fast"}}}
     result = {"answer": "Yes.", "tests": []}

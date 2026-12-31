@@ -16,7 +16,7 @@ const document = {body: new Node(), documentElement: new Node(), hidden: false, 
 
 let now = 0, frames = [], timers = [], added = 0;  // added: the places that the page put in the history
 const wall = live.now, listeners = {}, location = {hash: '', protocol: scenario.endsWith('of_a_visitor') ? 'https:' : 'http:', hostname: 'mac.test'}, navigator = {onLine: true}, sources = [], asked = [], errors = [];
-const setTimeout_ = (f, ms) => timers.push({f, at: now + ms}) && timers.at(-1);
+const setTimeout_ = (f, ms = 0) => timers.push({f, at: now + ms}) && timers.at(-1);
 const setInterval_ = (f, ms) => { const again = () => { f(); setTimeout_(again, ms); }; return setTimeout_(again, ms); };
 const clearTimeout_ = timer => { timers = timers.filter(one => one !== timer); };
 class EventSource {
@@ -32,7 +32,7 @@ const fetch = (url, options) => new Promise(answer => asked.push({url, signal: o
   fail: status => answer({ok: false, status, json: async () => { throw new Error('no JSON'); }})}));
 const replays = () => asked.filter(a => a.url.startsWith('/api/replay'));
 const history = {replaceState: (_, __, hash) => { location.hash = hash; }, pushState: () => { added++; }};
-const kept = {phases: 'scroll'}, localStorage = {getItem: key => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; }};  // the view with everything about each phase
+const kept = {phases: 'scroll'}, localStorage = {getItem: key => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; }, removeItem: key => { delete kept[key]; }};  // the view with everything about each phase
 const screen = {wide: false, turn: null, still: false};  // a small screen, until a test makes it wide. still: the person asked for less motion
 const env = {window: {}, localStorage, document, location, navigator, history, EventSource, fetch, performance: {now: () => now}, setTimeout: setTimeout_, clearTimeout: clearTimeout_,
   setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: query => ({get matches() { return query.includes('min-width') ? screen.wide : query.includes('reduced-motion') && screen.still; }, addEventListener: (_, f) => { if (query.includes('min-width')) screen.turn = f; }}),
@@ -209,14 +209,14 @@ function measuredCampaign() {
   const step = (id, phase, title, model_id) => ({id, phase, status: 'ok', started: wall - 900, ended: wall - 300, parts_total: null, parts_done: 0, title, model_id, answers: null});
   const steps = [step('s0', 'a', 'Flash-Next Swift 1.5 (slot 1/c)', 'flash'), step('s1', 'a', 'Qwen4-35B base (slot 0/o)', 'qwen'), step('s3', 'b', 'Flash-Next Swift 1.5 (slot 1/c)', 'flash'), step('s4', 'b', 'Qwen4-35B base (slot 0/o)', 'qwen')];
   const real = (ratio, low, high) => ({ratio, low, high, reads: 'likely real'}), noise = (ratio, low, high) => ({ratio, low, high, reads: 'within noise'}), spread = {written: [1000, 100, 900, 2000, 3000], time_s: [10, 1, 9, 20, 30], tps: [100, 94, 100, 114, 120]};
-  const model = (name, id, more) => ({model: name, step: id, effort: 'high', answers: 200, cut: 0, total_written: 200000, total_read: 40000, written: 1000, thinking: 900, time_s: 276, tps: 100.1, spread, right: 80, of: 100, rounds: [{right: 80, of: 100}], again: null, points: [[1000, 10, true], [2000, 20, true], [500, 5, false]], ...more});
+  const model = (name, id, more) => ({model: name, step: id, effort: 'high', answers: 200, cut: 0, total_written: 200000, total_read: 40000, written: 1000, thinking: 900, time_s: 276, tps: 100.1, spread, right: 80, of: 100, rounds: [{right: 80, of: 100}], again: null, energy: null, total_energy: null, waits: false, points: [[1000, 10, true], [2000, 20, true], [500, 5, false]], ...more});
   const usage = [{test: 'livecodebench', unit: 'question', common: 100, all: true, models: [
-    model('flash', 's0', {api: .0131028, price: SIMILAR, total_api: 2.62, split: {api: [.956504, .353776]}, points: [[1000, 10, true, null, .01], [2000, 20, true, null, .02], [500, 5, false, null, .005]], right: 89.5, rounds: [{right: 88, of: 100}, {right: 91, of: 100}], again: {only: [4, 7], of: 100, p: 0.549, reads: 'within noise'}}),
-    model('qwen', 's1', {api: .0148566, price: ALIBABA, total_api: 1.49, split: {api: [.98, .50566]}, written: 2000, thinking: 1990, time_s: 272.7, tps: 151, right: 66, rounds: [{right: 66, of: 100}], cut: 9, points: [[4000, 20, true, null, .03], [1500, 15, false, null, .02], [800, 4, false, null, .01]],
-      ratios: {right: real(.74, .64, .84), written: real(2, 1.5, 2.4), thinking: real(2.2, 1.6, 2.6), time_s: noise(.99, .84, 1.16), tps: real(1.51, 1.48, 1.53), written_right: real(2.71, 2.1, 3), time_right: real(1.04, 1.01, 1.08)}})]},
+    model('flash', 's0', {api: .0131028, price: SIMILAR, total_api: 2.62, energy: 4.68085, total_energy: 936.2, split: {api: [.956504, .353776], energy: [337.0212, 131.0638]}, points: [[1000, 10, true, 1, .01], [2000, 20, true, 2, .02], [500, 5, false, 1, .005]], right: 89.5, rounds: [{right: 88, of: 100}, {right: 91, of: 100}], again: {only: [4, 7], of: 100, p: 0.549, reads: 'within noise'}}),
+    model('qwen', 's1', {api: .0148566, price: ALIBABA, total_api: 1.49, energy: 5.148, total_energy: 514.8, split: {api: [.98, .50566], energy: [339.768, 175.032]}, written: 2000, thinking: 1990, time_s: 272.7, tps: 151, right: 66, rounds: [{right: 66, of: 100}], cut: 9, points: [[4000, 20, true, 2, .03], [1500, 15, false, 1, .02], [800, 4, false, 1, .01]],
+      ratios: {right: real(.74, .64, .84), written: real(2, 1.5, 2.4), thinking: real(2.2, 1.6, 2.6), time_s: noise(.99, .84, 1.16), tps: real(1.51, 1.48, 1.53), written_right: real(2.71, 2.1, 3), time_right: real(1.04, 1.01, 1.08), energy_right: real(1.49, 1.2, 1.8)}})]},
   {test: 'tool-eval-bench', unit: 'task', common: 3, all: true, models: [model('flash', 's3', {right: 2, of: 3, rounds: [{right: 2, of: 3}], thinking: null, tps: null}), model('qwen', 's4', {right: 3, of: 3, rounds: [{right: 3, of: 3}], thinking: null, tps: null, ratios: {written: {ratio: 1, low: null, high: null, reads: 'not enough data'}, time_s: null}})]}];
   const compared = (test, a, b, right, only, of, p, reads) => ({test, of, sides: [{model: 'flash', step: a, right: right[0], effort: 'xhigh'}, {model: 'qwen', step: b, right: right[1], effort: 'high'}], rounds: [{right, only, of, p, reads}], more: []});
-  return {...live.campaign, live: false, running: false, closed: true, current: null, regraded: false, result: null, technical: null, steps, phases: [{id: 'a', title: 'LiveCodeBench hard, 100 problems, round 1'}, {id: 'b', title: 'tool-eval-bench, 3 scenarios'}], usage,
+  return {...live.campaign, live: false, running: false, closed: true, current: null, regraded: false, result: null, technical: null, energy_price: {usd_per_kwh: .13, without_taxes: true}, steps, phases: [{id: 'a', title: 'LiveCodeBench hard, 100 problems, round 1'}, {id: 'b', title: 'tool-eval-bench, 3 scenarios'}], usage,
     comparisons: [compared('livecodebench', 's0', 's1', [88, 66], [27, 5], 100, 0.0001, 'likely real'), compared('tool-eval-bench', 's3', 's4', [2, 3], [0, 1], 3, 1, 'not enough data')]};
 }
 const old = node => !withClass({children: [node]}, 'final').length;  // the place of the result has its own test
@@ -918,6 +918,77 @@ const SCENARIOS = {
       one: await look({}, none), neither: await look(none, none), old: await look({api: undefined, price: undefined, total_api: undefined}, {api: undefined, price: undefined, total_api: undefined}),
       zero: await look({}, {right: 0}), free: await look({api: 0, price: ALIBABA}, {api: 0})});
   },
+  async the_energy_price() {
+    const box = $('result'), send = async change => { const campaign = measuredCampaign(); change?.(campaign); sources.at(-1).send('update', {campaign}); await run(1); };
+    const row = () => tableOf($('result'))[0].find(cells => cells[0].startsWith('Energy for')), rate = () => withClass($('result'), 'rate')[0], part = tag => rate().children.find(c => c.tag === tag);
+    const words = () => rate().children.map(c => c.tag === 'input' ? c.value : c.hidden ? '' : c.textContent).join(''), warning = () => part('output').textContent;
+    const type = value => { part('input').value = value; part('input').oninput(); }, enter = value => { type(value); part('input').onkeydown({key: 'Enter'}); }, leave = async value => { type(value); part('input').onblur(); await run(1); };
+    sources[0].send('snapshot', live); await run(1); await send();
+    const node = part('input'), before = asked.length, steps = [], warnings = {}, step = what => { steps.push([what, row(), words(), warning()]); warnings[what] = warning(); };
+    step('start');
+    enter('0,26'); step('0,26'); const other_value = words(), kept_value = kept['usd-per-kwh'];
+    await leave('0'); step('0');
+    for (const wrong of ['', '-1', 'abc', '1e3', 'Infinity', '9'.repeat(400)]) { await leave(wrong); step(wrong); }
+    part('button').onclick(); step('default');
+    const kept_after_default = kept['usd-per-kwh'] ?? null, invalid = [node['aria-invalid']];
+    // A click on a button takes the focus from the field first. The button must stay in its place until the click comes.
+    const drawn = box.replaceChildren, press = async (value, click) => {
+      let draws = 0; box.replaceChildren = (...nodes) => { draws++; drawn.apply(box, nodes); };
+      listeners.pointerdown?.({}); type(value); part('input').onblur(); await run(1); const held = draws;
+      listeners.pointerup?.({}); const before_click = draws; click?.(); await run(1); box.replaceChildren = drawn;
+      return {held, before_click, after: draws > 0, cost: row()[1], kept: kept['usd-per-kwh'] ?? null};
+    };
+    const pressed = {other: await press('0.26'), reset: await press('0.5', () => part('button').onclick())};
+    // New data comes while a person types. A browser takes the focus from a node that moves, and it says so.
+    const put = box.replaceChildren;
+    box.replaceChildren = (...nodes) => { document.activeElement = null; node.onblur(); put.apply(box, nodes); };
+    Object.assign(node, {focus: () => { document.activeElement = node; }, selectionStart: 1, selectionEnd: 2, setSelectionRange: (a, b) => { node.selected = [a, b]; }});
+    node.focus(); type('0.2'); await send(c => { c.regraded = true; });
+    const while_typing = {text: node.value, focus: document.activeElement === node, selected: node.selected, cost: row()[1], same: part('input') === node};
+    document.activeElement = null; node.selected = null; await send();
+    const not_typing = [document.activeElement, node.selected];
+    const reset = part('button'); reset.focus = () => { document.activeElement = reset; };
+    enter('0.26'); reset.focus(); reset.onclick(); const after_reset = document.activeElement === reset; document.activeElement = null;
+    box.replaceChildren = put;
+    enter('0.26'); startAgain(); sources.at(-1).send('snapshot', live); await run(1); await send(); const opened_again = row()[1];
+    part('button').onclick(); localStorage.setItem = localStorage.removeItem = () => { throw new Error('denied'); };
+    enter('0.26'); await send(c => { c.regraded = true; }); const no_storage = row()[1];
+    part('button').onclick(); const no_storage_default = row()[1];
+    await send(c => { delete c.energy_price; }); const no_price = row()[1], empty = words();
+    enter('0.26'); const own = row()[1];
+    return shown({steps, warnings, other_value, kept_value, kept_after_default, invalid, while_typing, not_typing, after_reset, pressed, opened_again, no_storage, no_storage_default, no_price, empty, own, asked: asked.slice(before).map(a => a.url).filter(url => !url.startsWith('/api/steps'))});
+  },
+  async the_energy_that_is_missing() {
+    const box = $('result'), look = async change => {
+      const campaign = measuredCampaign(); change?.(campaign.usage[0].models, campaign); sources[0].send('update', {campaign}); await run(1);
+      const figure = title => withClass(box, 'fig').find(f => f.children[0].textContent === title)?.textContent;
+      return {rows: tableOf(box).map(t => t.find(cells => cells[0].startsWith('Energy for')) ?? null), field: withClass(box, 'rate').length, totals: figure('Totals'), method: figure('Method'), intervals: figure('One model divided by the other, with 95% intervals'), text: box.textContent};
+    };
+    const none = {energy: null, total_energy: null};
+    sources[0].send('snapshot', live); await run(1);
+    return shown({all: await look(), old: await look(models => models.forEach(m => Object.assign(m, none))),
+      runs: await look((models, c) => { Object.assign(c, {live: true, running: true, closed: false}); models.forEach(m => Object.assign(m, none, {waits: true})); }),
+      one: await look(([, b]) => { Object.assign(b, none, {ratios: {...b.ratios, energy_right: null}}); }), no_right: await look(([, b]) => { Object.assign(b, {right: 0, ratios: {...b.ratios, energy_right: null}}); }),
+      small: await look(([a]) => { a.energy = .0716; }), before: await look((models, c) => { for (const m of c.usage.flatMap(u => u.models)) for (const key of ['energy', 'total_energy', 'waits']) delete m[key]; })});
+  },
+  async this_mac_or_the_api() {
+    const box = $('result'), board = () => withClass(box, 'versus')[0], sides = () => withClass(board(), 'against'), none = {energy: null, total_energy: null}, unpriced = {api: null, price: null, total_api: null};
+    const send = async change => { const campaign = measuredCampaign(); change?.(campaign.usage[0].models, campaign); sources[0].send('update', {campaign}); await run(1); };
+    const texts = node => [withClass(node, 'times')[0].textContent, ...withClass(node, 'way').map(way => way.children[0].textContent), withClass(node, 'rod').length], all = [];
+    const look = async change => { await send(change); all.push(box.textContent); return board() ? texts(sides()[0]) : null; }, price = more => ([a]) => { a.price = {...ALIBABA, ...more}; };
+    const rate = (usd, then) => (models, campaign) => { campaign.energy_price.usd_per_kwh = usd; then?.(models); };
+    sources[0].send('snapshot', live); await run(1);
+    const found = {similar: await look(), limit: withClass(board(), 'limit')[0].textContent, widths: withClass(board(), 'rod').map(rod => Math.round(10 * parseFloat(rod.style.slice(6))) / 10),
+      groups: withClass(board(), 'one-test').map(g => [g.children[0].textContent, withClass(g, 'against').map(one => one.children[0].textContent)]), order: box.children.map(one => one.class).filter(name => ['duel', 'versus', 'rate'].includes(name))};
+    Object.assign(found, {exact: await look(price()), base: await look(price({mark: 'base'})), at_most: await look(price({at_most: true})), at_most_similar: await look(price({...SIMILAR, at_most: true})), median: await look(price({provider: 'median of 5 providers'})),
+      cheap_api: await look(rate(14, price())), cheap_at_most: await look(rate(14, price({at_most: true}))), near_ten: await look(rate(.2808, price())),
+      old: await look(models => models.forEach(m => Object.assign(m, none))), runs: await look((models, c) => { Object.assign(c, {live: true, running: true, closed: false}); models.forEach(m => Object.assign(m, none, {waits: true})); }),
+      no_api: await look(([a]) => { Object.assign(a, unpriced); }), no_price: await look((models, c) => { delete c.energy_price; }), zero: await look(rate(0)), free_api: await look(([a]) => { Object.assign(a, {api: 0, price: ALIBABA}); }),
+      failed: await look(([a]) => { a.of += 1; }), neither: await look(models => models.forEach(m => Object.assign(m, none, unpriced)))});
+    await send(([a]) => { Object.assign(a, {right: 0}); }); found.no_right = sides().map(one => one.children[0].textContent);
+    await send(models => models.forEach(m => { m.right = 0; })); found.nobody_right = withClass(box, 'versus').length;
+    return shown({...found, all});
+  },
   async the_cost_in_the_final_result() {
     const box = $('result'), send = async change => { const campaign = measuredCampaign(); change?.(campaign.usage[0].models, campaign); sources[0].send('update', {campaign}); await run(1); };
     const titles = () => withClass(box, 'fig').map(f => f.children[0].textContent), budget = () => withClass(box, 'budget')[0], slider = () => withClass(budget(), 'slide')[0];
@@ -927,13 +998,28 @@ const SCENARIOS = {
     const one = {tiles: tilesOf(box), figures: titles(), halves: withClass(box, 'half-of').map(h => h.children[0].textContent), about: withClass(box, 'half-of').map(h => h.children[1].textContent),
       bills: withClass(box, 'bill').map(b => [withClass(b, 'all')[0].textContent, withClass(b, 'lost')[0].textContent]), parts: withClass(box, 'parts').map(b => b['aria-label']), focus: withClass(box, 'parts').map(b => b.tabindex),
       widths: withClass(box, 'parts').map(b => b.children.map(i => Math.round(parseFloat(i.style.slice(6))))), buttons: withClass(box, 'kinds').flatMap(k => k.children.map(b => [b.textContent, b['aria-pressed']])),
-      budget: {start: reads(), says: slider()['aria-valuetext'], label: slider()['aria-label']}};
+      also: withClass(box, 'also').map(p => p.textContent), budget: {start: reads(), about: withClass(box, 'fig').find(f => f.children[0].textContent === 'Right answers for a budget').textContent}};
+    const buttons = () => withClass(box, 'kinds').flatMap(k => k.children), second = buttons()[1];
+    second.onclick(); Object.assign(one.budget, {api: reads(), says: slider()['aria-valuetext'], label: slider()['aria-label'], buttons: buttons().map(b => [b.textContent, b['aria-pressed']]), same: buttons()[1] === second});
     withClass(box, 'parts')[0].onfocus(); one.tip = [$('tip').hidden, $('tip').textContent]; withClass(box, 'parts')[0].onblur(); one.gone = $('tip').hidden;
     move(40); one.budget.at_40 = reads();
-    await send((models, campaign) => { campaign.regraded = true; }); one.budget.again = [...reads(), String(slider().value)];
+    await send((models, campaign) => { campaign.regraded = true; }); one.budget.again = [...reads(), String(slider().value)]; one.budget.kept = buttons().map(b => b['aria-pressed']);
     move(100); one.budget.at_100 = reads(); one.budget.text = withClass(box, 'fig').find(f => f.children[0].textContent === 'Right answers for a budget').textContent;
     move(0); one.budget.at_0 = reads();
-    const look = async change => { await send(change); return {tiles: tilesOf(box), figures: titles(), text: box.textContent, row: tableOf(box)[0].find(cells => cells[0].startsWith('API price')) ?? null, bills: withClass(box, 'bill').length}; };
+    const all = async change => { await send(change); return {tiles: tilesOf(box), also: withClass(box, 'also').length, figures: titles(), text: box.textContent, row: tableOf(box)[0].find(cells => cells[0].startsWith('API price')) ?? null, bills: withClass(box, 'bill').length,
+      halves: withClass(box, 'half-of').map(h => h.children[0].textContent), all: withClass(box, 'all').map(b => b.textContent), buttons: buttons().length, budget: budget() ? reads() : null}; };
+    const dark = {energy: null, total_energy: null}, without = m => Object.assign(m, dark, {split: {...m.split, energy: null}, points: m.points.map(p => [...p.slice(0, 3), null, p[4]])});
+    const look = change => all((models, campaign) => { models.forEach(without); change(models, campaign); });  // a campaign with no measure of the energy
+    buttons()[0].onclick(); one.budget.electricity = reads();
+    move(50);
+    one.one_energy = await all(([, b]) => { without(b); });
+    one.no_tariff = await all((models, campaign) => { delete campaign.energy_price; });
+    one.free = await all((models, campaign) => { campaign.energy_price.usd_per_kwh = 0; });
+    one.tie = (await all(([, b]) => { b.ratios.energy_right = {ratio: 1.1, low: .9, high: 1.3, reads: 'within noise'}; })).tiles[3];
+    one.limit = await all(models => { for (const m of models) m.price = {...m.price, at_most: true}; });
+    one.energy_gap = await all(([a]) => { a.points[1][3] = null; });
+    one.energy_only = await all(models => { for (const m of models) Object.assign(m, {api: null, price: null, total_api: null, split: {...m.split, api: null}, points: m.points.map(p => [...p.slice(0, 4), null])}); });
+    one.nobody_right = await all(([, b]) => { Object.assign(b, {right: 0, ratios: {...b.ratios, energy_right: null}, split: {api: [0, 1.4], energy: [0, 500]}, points: b.points.map(p => [p[0], p[1], false, p[3], p[4]])}); });
     const ratio = {ratio: 1.5376, low: 1.2, high: 1.9, reads: 'likely real'}, none = {api: null, price: null, total_api: null, split: {api: null}};
     one.same_weights = (await look(([a, b]) => { a.price = ALIBABA; b.ratios.api_right = ratio; })).tiles[3];
     one.none = (await look(models => { for (const m of models) Object.assign(m, none, {points: m.points.map(p => [...p.slice(0, 4), null])}); })).tiles.map(t => t[0]);
@@ -943,7 +1029,7 @@ const SCENARIOS = {
     one.no_price = await look(([, b]) => { Object.assign(b, none, {points: b.points.map(p => [...p.slice(0, 4), null])}); });
     one.failed = await look(([a, b]) => { a.of += 1; b.of += 1; });  // a request that failed is graded and has no cost
     one.failed_one = await look(([, b]) => { b.of += 1; });
-    one.old = await look(models => { for (const m of models) { for (const key of ['api', 'price', 'split', 'total_api']) delete m[key]; m.points = m.points.map(p => p.slice(0, 3)); } });
+    one.old = await look(models => { for (const m of models) { for (const key of ['api', 'price', 'split', 'total_api', 'energy', 'total_energy', 'waits']) delete m[key]; m.points = m.points.map(p => p.slice(0, 3)); } });
     return shown(one);
   },
   async the_words_at_the_top() {
