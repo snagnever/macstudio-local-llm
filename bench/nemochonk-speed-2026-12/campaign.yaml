@@ -1,20 +1,20 @@
 id: nemochonk-speed-2026-12
 short_title: 'NemoChonk-Nano: a faster setup'
 title: 'NemoChonk-Nano base on Splash 1.9.3: iterative search for the fastest configuration'
-status: approved
+status: running
 track: runtime
 topics:
 - speed
 - engine
 created: '2026-12-31'
-started: null
+started: '2026-12-31'
 finished: null
 plain_question: Which setup makes NemoChonk-Nano write faster on Splash?
 about: 'One model, NemoChonk-Nano, on one engine, Splash 1.9.3. Each round changes one thing: the small draft model that guesses the next words, the quantization of the weights, or the format of the memory of the conversation. The faster setup goes to the next round.'
 question: Which configuration of Splash makes NemoChonk-Nano base (effort high) the fastest on the rig, and does it reach the agent turn of Flash-Next Swift 1.5 at 128K?
 verdict: ''
 waiting_for: []
-next_step: Download the two drafts and the pack, then start the smoke
+next_step: Run the smoke, then the iterations
 models:
 - nemochonk-nano-95b-a7b
 - qwen3.8-flash-next
