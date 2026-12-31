@@ -1,0 +1,159 @@
+id: nemochonk-splash193-2026-12
+short_title: 'NemoChonk-Nano: Splash or oMLX'
+title: 'NemoChonk-Nano base: Splash 1.9.3 against oMLX 0.8.9, with the settings that each maker recommends'
+status: done
+track: runtime
+topics:
+- engine
+- speed
+created: '2026-12-29'
+started: '2026-12-29'
+finished: '2026-12-30'
+compute_hours: 1.24
+tokens_out: 166683
+tokens_in: 16733784
+plain_question: How much faster is NemoChonk-Nano on Splash than on oMLX?
+about: 'The same model, NemoChonk-Nano, runs with the same 4-bit quantization, oQ4e, on two engines: oMLX 0.8.9 and Splash 1.9.3, both focused on speed and performance.'
+plain_result:
+  answer: Splash 1.9.3 is faster than oMLX 0.8.9. With a 128K context, NemoChonk-Nano takes 21% less time to read the prompt and 17% less for an agent turn. Over 8 other types of text, the writing speed shows no clear gain.
+  tests:
+  - {name: Agent turn, what: '128K of context, 3 starts per engine. Less is better', unit: s, sides: {oMLX 0.8.9: 7.16, Splash 1.9.3: 5.92}, reads: likely real}
+  - {name: First token, what: 'reads a new prompt of 128K. Less is better', unit: s, sides: {oMLX 0.8.9: 135.4, Splash 1.9.3: 107.7}, reads: likely real}
+  - {name: Writing speed in the agent turn, what: '128K of context. More is better', unit: tok/s, sides: {oMLX 0.8.9: 92.0, Splash 1.9.3: 106.5}, reads: likely real}
+  - {name: Writing speed over 8 types of text, what: 'code, prose and analysis, 128K of context. More is better', unit: tok/s, sides: {oMLX 0.8.9: 80.1, Splash 1.9.3: 83.4}, reads: within noise}
+  conditions: 'Model: NemoChonk-Nano, original weights, quantization oQ4e, thinking effort high, on both engines. One request at a time. The quality of the answers on Splash 1.9.3 is not measured.'
+question: How much faster does NemoChonk-Nano base (oQ4e, effort high) run on Splash 1.9.3 with its DFlash2 draft than on oMLX 0.8.9 with Lightning MTP, and how close does it get to Flash-Next Swift 1.5 on Splash?
+verdict: 'Test the quality: with the same oQ4e pack and effort high, NemoChonk-Nano base on Splash 1.9.3 takes 0.825x the agent turn time of oMLX 0.8.9 at 128K (95% 0.811 to 0.840) and 0.841x at 32K, against a limit of 0.90x. The cold first token takes 0.79x. The warm decode is 1.16x in the agent turn, but over 8 types of text it is within noise (1.041x at 128K, 95% 0.991 to 1.096). The turn at 128K is still 1.096x that of Flash-Next Swift 1.5 on Splash 1.9.2 (effort xhigh). The slot stays on oMLX until a quality test.'
+waiting_for: []
+next_step: null
+models:
+- nemochonk-nano-95b-a7b
+- qwen3.8-flash-next
+- swift-1.5-flash-next
+runtimes:
+- splash-1.9.3
+- omlx-0.8.9
+machine: rig
+metrics:
+- name: T_turn ratio
+  value: 0.841
+  unit: x
+  context: 'NemoChonk base oQ4e, effort high, 32K, Splash 1.9.3 over oMLX 0.8.9, 95% 0.772 to 0.915'
+- name: T_turn
+  value: 6.56
+  unit: s
+  context: 'NemoChonk base oQ4e, effort high, 32K, oMLX 0.8.9'
+- name: decode
+  value: 96.9
+  unit: tok/s
+  context: 'NemoChonk base oQ4e, effort high, 32K, oMLX 0.8.9, warm, agent turn'
+- name: cold TTFT
+  value: 28.1
+  unit: s
+  context: 'NemoChonk base oQ4e, effort high, 32K, oMLX 0.8.9'
+- name: T_turn
+  value: 5.6
+  unit: s
+  context: 'NemoChonk base oQ4e, effort high, 32K, Splash 1.9.3'
+- name: decode
+  value: 110.6
+  unit: tok/s
+  context: 'NemoChonk base oQ4e, effort high, 32K, Splash 1.9.3, warm, agent turn'
+- name: cold TTFT
+  value: 22.3
+  unit: s
+  context: 'NemoChonk base oQ4e, effort high, 32K, Splash 1.9.3'
+- name: T_turn ratio
+  value: 0.825
+  unit: x
+  context: 'NemoChonk base oQ4e, effort high, 128K, Splash 1.9.3 over oMLX 0.8.9, 95% 0.811 to 0.840'
+- name: T_turn
+  value: 7.16
+  unit: s
+  context: 'NemoChonk base oQ4e, effort high, 128K, oMLX 0.8.9'
+- name: decode
+  value: 92.0
+  unit: tok/s
+  context: 'NemoChonk base oQ4e, effort high, 128K, oMLX 0.8.9, warm, agent turn'
+- name: cold TTFT
+  value: 135.4
+  unit: s
+  context: 'NemoChonk base oQ4e, effort high, 128K, oMLX 0.8.9'
+- name: T_turn
+  value: 5.92
+  unit: s
+  context: 'NemoChonk base oQ4e, effort high, 128K, Splash 1.9.3'
+- name: decode
+  value: 106.5
+  unit: tok/s
+  context: 'NemoChonk base oQ4e, effort high, 128K, Splash 1.9.3, warm, agent turn'
+- name: cold TTFT
+  value: 107.7
+  unit: s
+  context: 'NemoChonk base oQ4e, effort high, 128K, Splash 1.9.3'
+- name: T_turn
+  value: 8.6
+  unit: s
+  context: 'NemoChonk base oQ4e, effort high, 256K, oMLX 0.8.9, one start, noise not measured'
+- name: decode
+  value: 77.5
+  unit: tok/s
+  context: 'NemoChonk base oQ4e, effort high, 256K, oMLX 0.8.9, warm, agent turn, one start'
+- name: cold TTFT
+  value: 293.2
+  unit: s
+  context: 'NemoChonk base oQ4e, effort high, 256K, oMLX 0.8.9, one start'
+- name: T_turn
+  value: 5.94
+  unit: s
+  context: 'NemoChonk base oQ4e, effort high, 256K, Splash 1.9.3, one start, noise not measured'
+- name: decode
+  value: 111.7
+  unit: tok/s
+  context: 'NemoChonk base oQ4e, effort high, 256K, Splash 1.9.3, warm, agent turn, one start'
+- name: cold TTFT
+  value: 233.7
+  unit: s
+  context: 'NemoChonk base oQ4e, effort high, 256K, Splash 1.9.3, one start'
+- name: decode
+  value: 80.1
+  unit: tok/s
+  context: 'NemoChonk base oQ4e, effort high, 128K, oMLX 0.8.9, mean over 8 types of text'
+- name: decode
+  value: 83.4
+  unit: tok/s
+  context: 'NemoChonk base oQ4e, effort high, 128K, Splash 1.9.3, mean over 8 types of text, within noise'
+- name: T_turn ratio
+  value: 1.096
+  unit: x
+  context: 'NemoChonk base (Splash 1.9.3, effort high) over Flash-Next Swift 1.5 (Splash 1.9.2, effort xhigh), 128K, 95% 1.038 to 1.156'
+- name: peak wired memory
+  value: 67.1
+  unit: GB
+  context: 'NemoChonk base oQ4e, effort high, up to 256K, oMLX 0.8.9'
+- name: peak wired memory
+  value: 59.9
+  unit: GB
+  context: 'NemoChonk base oQ4e, effort high, up to 256K, Splash 1.9.3'
+links:
+  plans:
+  - plan.md
+  summary: results/summary.md
+  reports: []
+  demos: []
+  prs: [263]
+  branch: bench/nemochonk-splash193-2026-12
+  references:
+  - docs/models/nemochonk-nano-95b-a7b.md
+  - bench/nemochonk-omlx-2026-12/results/summary.md
+  - https://github.com/incoai/splash/releases/tag/1.9.3
+  - https://github.com/incoai/splash/blob/1.9.3/docs/models.md#mistral-5-nano
+  - https://github.com/incoai/splash/issues/1610
+  - https://huggingface.co/tlwu/NemoChonk-Nano-95B-A7B-DFlash2
+  - bench/splash192-quick-2026-12/results/summary.md
+  - bench/nemochonk-omlx089-2026-12/results/tables.md
+  - https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview
+depends_on: []
+superseded_by: null
+parts: []
+notes: 'Requested by the user on 2026-12-29, who reduced the scope to the original weights (slot 0/o) and to speed, and asked for the parameters that the maker of the model and each engine recommend. The plan has the source of each one. The Flash-Next numbers are recorded ones (splash192-quick-2026-12) and do not run again. The user approved the limit of 0.90x, the install, the download and the whole run on 2026-12-29. No line failed or repeated. A calculation after the run, outside the rule: with the mean decode of the 8 types of text, the turn at 128K is about 0.91x and not 0.825x, so the gain in common text is smaller. Splash gives more tokens per cycle than oMLX, and each cycle takes longer (results/draft-stats.json). 256K has one start per engine. Open item for the user: the quality test (HumanEval and tool-eval-bench) before a change of the engine of slot 0/o, idea nemochonk-splash193-quality in the backlog, because Splash writes the prompt with its own template. The draft stays on the rig with the state keep.'

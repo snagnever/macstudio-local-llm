@@ -160,27 +160,24 @@ ideas:
   - docs/standard-benchmarks.md
   - https://github.com/SeraphimSerapis/tool-eval-bench
   notes: 'Two separate tests, each with its own score, never mixed with the 112 scenarios. Portuguese: the benchmark has translations for de, es, zh and ja only, and it accepts a pack of our own scenarios in YAML (--scenario-pack, with the common tools only). Long context: the option --context-fill-tokens fills the context before each scenario, and it is nearer to the daily use with agents. Measure the time with a few scenarios first, because it is not known if the prefix cache serves the filled part.'
-- id: nemochonk-splash193
-  title: NemoChonk-Nano on Splash 1.9.3 against oMLX 0.8.8
+- id: nemochonk-splash193-quality
+  title: 'NemoChonk-Nano base on Splash 1.9.3: quality and tool calls'
   track: runtime
   topics:
+  - quality
   - engine
-  - speed
-  created: '2026-12-29'
-  question: Does NemoChonk-Nano base oQ4e on Splash 1.9.3 with the DFlash2 draft give a shorter agent turn at 32K, 128K and 256K than on oMLX 0.8.8 with Lightning MTP, with no loss in tool calls or long context?
+  created: '2026-12-30'
+  question: Does NemoChonk-Nano base (slot 0/o, oQ4e, effort high) on Splash 1.9.3 with its DFlash2 draft keep the right answers and the tool calls that it has on oMLX?
   models:
   - nemochonk-nano-95b-a7b
   runtimes:
   - splash-1.9.3
   - omlx-0.8.8
   references:
-  - docs/models/nemochonk-nano-95b-a7b.md
-  - bench/nemochonk-omlx-2026-12/results/summary.md
-  - https://github.com/incoai/splash/releases/tag/1.9.3
-  - https://github.com/incoai/splash/blob/1.9.3/docs/models.md#mistral-5-nano
-  - https://github.com/incoai/splash/issues/1610
-  - https://huggingface.co/tlwu/NemoChonk-Nano-95B-A7B-DFlash2
-  notes: 'Requested by the user on 2026-12-29. Splash 1.9.3 (2026-12-28) is the first release with this model. Its guide lists the pack of slot 0/o (mlx-community oQ4e-mtp, 58 GB) for Macs with 96 GB or more, but its authors did not run it on that size. Needs the install of Splash 1.9.3 beside 1.9.2 and a download of the DFlash2 draft, with its row in rig-weights.tsv. Splash does not load the MTP head of the pack. Check first that slots 1/c (Concise v1) and 2/u (Heretic) load too: they are local conversions in the same format. Reference, oMLX 0.8.8 at effort max: cold prefill 965, 923 and 872 tok/s and warm decode 96.1, 88.0 and 80.6 tok/s at 32K, 128K and 256K. Use the same effort in both engines, or run oMLX again. A large speed gain is not expected on the M4 Max: the INT8 prefill of Splash needs an M5 or later, and one user report on an M4 Max with another quant (IQ3_XXS) has 969 tok/s of prefill and 79 tok/s of decode at 146K. Other possible gains: one engine for all the drivers, and image input. Mistral 5 Flash is not in 1.9.3.'
+  - bench/nemochonk-splash193-2026-12/results/summary.md
+  - docs/rig-tests.md
+  - docs/standard-benchmarks.md
+  notes: 'The speed rule of nemochonk-splash193-2026-12 passed: agent turn 0.825x at 128K. Splash writes the prompt with its own template and keeps the KV cache in int8, so the scores of oMLX do not count for it. Run HumanEval and tool-eval-bench. HumanEval has a recorded base on oMLX 0.8.8, effort high: 161 of 164 with the fixed graders (nemochonk-omlx-2026-12). tool-eval-bench has no recorded result of NemoChonk, so the oMLX arm must run too. Decide with the user if the gain is worth it: over 8 types of text the decode gain is within noise (1.041x at 128K), and the turn is then about 0.91x. The engine and the draft are on the rig. A change of the engine of the slot also needs a launcher, the panel and the other slots.'
 - id: macmon-cost
   title: Cost of macmon during a test of speed
   track: runtime

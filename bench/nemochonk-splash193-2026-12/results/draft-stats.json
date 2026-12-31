@@ -1,0 +1,21 @@
+{"note": "One row per server start, all its requests together, the short first ones too. A decode start has replies at 32K and at 128K. omlx: the sum of the MTP lines of the server log with cycles above 0; decode_ms is backbone + mtp + sample + cache; copied tokens are not in proposed and accepted. splash: the last /status page, which comes every 5 s, so the end of the last reply is missing; cycles is tokens minus accepted.",
+ "starts": [
+  {"engine": "omlx", "probe": "decode", "context": 131072, "start": 1, "tokens": 33063, "cycles": 17674, "proposed": 24173, "accepted": 14960, "decode_ms": 397879.6},
+  {"engine": "omlx", "probe": "decode", "context": 131072, "start": 2, "tokens": 33241, "cycles": 17947, "proposed": 23866, "accepted": 14776, "decode_ms": 391527.4},
+  {"engine": "omlx", "probe": "speed", "context": 131072, "start": 1, "tokens": 2531, "cycles": 1136, "proposed": 1827, "accepted": 1325, "decode_ms": 27459.9},
+  {"engine": "omlx", "probe": "speed", "context": 131072, "start": 2, "tokens": 2462, "cycles": 1062, "proposed": 1797, "accepted": 1323, "decode_ms": 26309.2},
+  {"engine": "omlx", "probe": "speed", "context": 131072, "start": 3, "tokens": 3224, "cycles": 1289, "proposed": 2436, "accepted": 1866, "decode_ms": 33228.8},
+  {"engine": "omlx", "probe": "speed", "context": 262144, "start": 1, "tokens": 3296, "cycles": 1646, "proposed": 2186, "accepted": 1577, "decode_ms": 41052.7},
+  {"engine": "omlx", "probe": "speed", "context": 32768, "start": 1, "tokens": 2186, "cycles": 897, "proposed": 1691, "accepted": 1235, "decode_ms": 21887.6},
+  {"engine": "omlx", "probe": "speed", "context": 32768, "start": 2, "tokens": 2076, "cycles": 850, "proposed": 1609, "accepted": 1174, "decode_ms": 20660.5},
+  {"engine": "omlx", "probe": "speed", "context": 32768, "start": 3, "tokens": 1767, "cycles": 748, "proposed": 1344, "accepted": 965, "decode_ms": 18019.9},
+  {"engine": "splash", "probe": "decode", "context": 131072, "start": 1, "tokens": 33117, "cycles": 13464, "proposed": 73630, "accepted": 19653, "decode_ms": 386161.4},
+  {"engine": "splash", "probe": "decode", "context": 131072, "start": 2, "tokens": 32842, "cycles": 13773, "proposed": 73517, "accepted": 19069, "decode_ms": 394325.8},
+  {"engine": "splash", "probe": "speed", "context": 131072, "start": 1, "tokens": 2348, "cycles": 709, "proposed": 4566, "accepted": 1639, "decode_ms": 21804.8},
+  {"engine": "splash", "probe": "speed", "context": 131072, "start": 2, "tokens": 1858, "cycles": 549, "proposed": 3613, "accepted": 1309, "decode_ms": 16755.0},
+  {"engine": "splash", "probe": "speed", "context": 131072, "start": 3, "tokens": 1839, "cycles": 557, "proposed": 3772, "accepted": 1282, "decode_ms": 16729.4},
+  {"engine": "splash", "probe": "speed", "context": 262144, "start": 1, "tokens": 1440, "cycles": 410, "proposed": 2704, "accepted": 1030, "decode_ms": 13157.0},
+  {"engine": "splash", "probe": "speed", "context": 32768, "start": 1, "tokens": 1645, "cycles": 491, "proposed": 3214, "accepted": 1154, "decode_ms": 14491.9},
+  {"engine": "splash", "probe": "speed", "context": 32768, "start": 2, "tokens": 1606, "cycles": 492, "proposed": 3238, "accepted": 1114, "decode_ms": 14501.3},
+  {"engine": "splash", "probe": "speed", "context": 32768, "start": 3, "tokens": 1612, "cycles": 491, "proposed": 3207, "accepted": 1121, "decode_ms": 14464.5}
+]}

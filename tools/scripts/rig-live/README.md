@@ -264,7 +264,18 @@ folders out of an error and of a grade. The input, the expected output and the o
 | `compares` | the sides at the top: "Competing models", or "Competing engines" when all of them have the same model | the models that ran, as "Models in this campaign", when there are two or more |
 | `plain_result` | the "Conclusion" at the start of the "Final Result" (`answer`, at most 240 characters) and a small text below it (`conditions`). With `tests`, also the numbers of each side, in place of the summary | no conclusion: the page only compares the models by itself, or has no "Final Result" |
 
-A campaign of the rig cannot close as `done` without `plain_question` and `plain_result.answer`. Write them for a person who does not know the project: no slot, no arm and no name of a pack. The first three are on one line of the file, because the
+A campaign of the rig cannot close as `done` without `plain_question` and `plain_result.answer`. Write them for a person who does not know the project:
+
+- **Name what you compare:** each model by its name, the quantization, and each engine with its version. Never write "our model", "the driver" or
+  "two programs". A text that could describe another campaign is too general.
+- **Say what is the same, what is different and what the test looks at.**
+- **Write about the models and the engines as the objects of a study.** They are the subjects of the sentences: "The same model runs on two engines".
+  Do not write "I", "my default" or "I want to see" ([the rule for all texts](../../../AGENTS.md#text-for-readers-models-and-engines-are-the-objects-of-study)).
+- **Write "engine"** for the program that runs a model, as the page does. Do not change to "runtime" in the same text.
+- **Leave out** the slots, the arms and the names of the repositories.
+- **Do not repeat the first sentence of the page.** It writes "We are running a Benchmark Campaign on a Mac Studio" before `about`.
+
+The first three are on one line of the file, because the
 service has no YAML library. The service reads the worktree that ran the campaign first, and then the published list. So the words can
 come after the start of the campaign, with a merge.
 

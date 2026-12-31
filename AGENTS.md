@@ -476,6 +476,18 @@ that thinks with fewer tokens, so a comparison that says only "Flash-Next" hides
   Flash-Next driver" there by date: base before 2026-10-11, Swift 1.5 from that day on. An arm that names its pack
   overrides the date.
 
+## Text for readers: models and engines are the objects of study
+
+This rule covers every text that a reader outside of the project can see: the fields of `campaign.yaml` and `bench/backlog.yaml`, the live page,
+`tools/reports/pages.yaml`, the pages of `reports/`, a `results/summary.md` and a model card.
+
+- **Make the model or the engine the subject of the sentence,** with its name, its version and what it is for: "The same model, NemoChonk-Nano,
+  runs with the same 4-bit quantization, oQ4e, on two engines: oMLX 0.8.9 and Splash 1.9.3, both focused on speed and performance."
+- **Do not write "our model", "my default" or "I want to see".** A field of a manifest, the live page, a summary and a model card have no first person.
+- **A page that the owner signs can have a little first person,** only for a decision, a doubt or a mistake of the owner. A test and its results
+  do not need it.
+- Do not rewrite the texts of closed campaigns for this rule.
+
 ## Comparisons: noise and arm names
 
 These two rules cover every comparison: a chat answer, a `results/summary.md`, a report and a model card.
