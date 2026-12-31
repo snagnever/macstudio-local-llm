@@ -6,9 +6,12 @@ and helper modules have the same names.
 
 With --changed BASE, it runs only the suites that the changes since the commit BASE can reach. See select().
 
+On a Mac, two large suites run at a time, also when several sessions start this script. See turn().
+
 usage: run_tests.py [--jobs N] [--timeout SECONDS] [--list] [--changed BASE | SUITE ...]
 """
 import argparse
+import fcntl
 import os
 import re
 import signal
@@ -17,6 +20,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -34,10 +38,19 @@ SAMPLE_REPOS = ("/fixtures/", "/claude-tasks/")  # tasks for the agents: their t
 # The suites that one process per suite makes too slow on a Mac, and their number of processes. The CI does not split
 # them: it leaves out the slow tests, which need macOS. A suite here must pass when its tests run in any order.
 SPLIT = {"tools/bench/tests": 8, "tools/tests": 8}
+# The locks of turn(). They are outside the repository, because each worktree and each clone uses the same ones.
+TURN_DIR = Path.home() / ".cache/macstudio-local-llm"
+# One session has two large suites, so it never waits for itself. With 1, two sessions took 395 s and 508 s in place of 259 s.
+TURNS = 2
+TURN_POLL = 0.5  # seconds
 # The suites of 15 s or more on the CI, the slowest first. A slow suite that starts last runs alone at the end.
 SLOW_FIRST = ["tools/bench/tests", "tools/tests"] + [f"bench/{c}/tests" for c in (
     "nemochonk-variants-2026-12", "qwen4-vs-flashnext-2026-12", "qwen4-kvark-uncensored-2026-12", "splash16-2026-11",
     "flashnext-concurrency-2026-10", "harness-delivery-2026-11")]
+# The suites outside bench/ that run only when one of these paths changes. The paths are all that the tests read.
+INPUTS = {"tools/bench/tests": (
+    "tools/bench", "tools/scripts/rig-drivers/lib.sh", "bench/benchmark-standard-2026-12/results",
+    "bench/flashnext-ngram-q8-2026-12/results", "bench/qwen4-less-thinking-2026-12/results/battery/t1")}
 RUNNER = ("tools/ci/", ".github/workflows/tests.yml", "pytest.ini")  # a change here runs every suite
 CLOSED = {"done", "abandoned", "superseded"}
 NO_TESTS_RAN = 5  # pytest exit code
@@ -83,9 +96,10 @@ def is_named(path: str, changed: str) -> bool:
 def select(repo: Path, suites: list[str], changed: list[str]) -> list[str]:
     """The suites that a change can reach.
 
-    The suites outside bench/ always run: the CI never runs their Mac-only tests, so nothing else finds a wrong
-    selection. The suite of a campaign runs when the change is in the campaign, when its code names a changed file, or
-    when tools/ changes and the campaign is not closed.
+    A suite outside bench/ always runs, unless INPUTS has its paths: the CI never runs the Mac-only tests, so nothing
+    else finds a wrong selection. INPUTS has only a slow suite with few of these tests. The suite of a campaign runs
+    when the change is in the campaign, when its code names a changed file, or when tools/ changes and the campaign is
+    not closed.
     This misses a path that is built at run time, so the CI runs every suite every night.
     """
     if any(f.startswith(RUNNER) for f in changed):
@@ -97,7 +111,12 @@ def select(repo: Path, suites: list[str], changed: list[str]) -> list[str]:
                 or any(is_named(path, f) for path in references.get(campaign, ()) for f in changed)
                 or (any(f.startswith("tools/") for f in changed) and not is_closed(repo, campaign)))
 
-    return [s for s in suites if not s.startswith("bench/") or reached(s.split("/")[1])]
+    def runs(suite: str) -> bool:
+        if suite.startswith("bench/"):
+            return reached(suite.split("/")[1])
+        return suite not in INPUTS or any(is_named(path, f) for path in INPUTS[suite] for f in changed)
+
+    return [s for s in suites if runs(s)]
 
 
 def slow_first(suites: list[str]) -> list[str]:
@@ -109,11 +128,40 @@ def is_success(code: int, output: str) -> bool:
     return code == 0 or (code == NO_TESTS_RAN and " deselected" in output)
 
 
-def _kill(process: subprocess.Popen) -> None:
+def _send(kill, pid: int, number: int) -> None:
     try:
-        os.killpg(process.pid, signal.SIGKILL)
-    except ProcessLookupError:
+        kill(pid, number)
+    except (ProcessLookupError, PermissionError):  # macOS: no permission for a group of ended processes
         pass
+
+
+def _descendants(root: int) -> set[int]:
+    children: dict[int, list[int]] = {}
+    for line in subprocess.run(["ps", "-axo", "pid=,ppid="], capture_output=True, text=True).stdout.splitlines():
+        pid, parent = map(int, line.split())
+        children.setdefault(parent, []).append(pid)
+    found = [root]
+    for pid in found:  # it grows
+        found += children.get(pid, [])
+    return set(found[1:])
+
+
+def _kill(process: subprocess.Popen) -> None:
+    """Stop a suite with every process that it started.
+
+    A test can start a process in a session of its own, as with_server.py does with a model server. The signal to the group
+    of the suite does not reach that process. The processes pause first, so that none starts another one or loses its parent
+    before the list is complete.
+    """
+    _send(os.killpg, process.pid, signal.SIGSTOP)
+    found: set[int] = set()
+    while new := _descendants(process.pid) - found:
+        for pid in new:
+            _send(os.kill, pid, signal.SIGSTOP)
+        found |= new
+    _send(os.killpg, process.pid, signal.SIGKILL)
+    for pid in found:
+        _send(os.kill, pid, signal.SIGKILL)
 
 
 def stop_all() -> None:
@@ -124,6 +172,42 @@ def stop_all() -> None:
             _kill(process)
 
 
+class Stopped(Exception):
+    pass
+
+
+def free_turn(files: list) -> bool:
+    for file in files:
+        try:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except BlockingIOError:
+            pass
+    return False
+
+
+@contextmanager
+def turn(suite: str):
+    """Wait until less than TURNS large suites run on this Mac.
+
+    An antivirus and macOS check each process that starts, and a Mac with Kaspersky starts about 500 processes per second,
+    with 8 or with 16 tests at a time. The suites of several sessions share that rate, and each one can go over its time
+    limit. The system frees a lock when this process ends, and the suite does not inherit it.
+    """
+    TURN_DIR.mkdir(parents=True, exist_ok=True)
+    files = [open(TURN_DIR / f"tests-{i}.lock", "a") for i in range(TURNS)]
+    try:
+        if not free_turn(files):
+            print(f"     {suite} waits: {TURNS} large suites run on this Mac", flush=True)
+            while not free_turn(files):
+                if _stopping.wait(TURN_POLL):
+                    raise Stopped
+        yield
+    finally:
+        for file in files:
+            file.close()
+
+
 def pytest_command(suite: str, platform: str = sys.platform) -> list[str]:
     if platform != "darwin" or suite not in SPLIT:
         return PYTEST
@@ -131,7 +215,17 @@ def pytest_command(suite: str, platform: str = sys.platform) -> list[str]:
     return [*PYTEST[:2], "--with", "pytest-xdist", *PYTEST[2:], "-n", str(processes)]
 
 
-def run_suite(repo: Path, suite: str, timeout: float, base: list[str] | None = None) -> Result:
+def run_suite(repo: Path, suite: str, timeout: float, base: list[str] | None = None,
+              platform: str = sys.platform) -> Result:
+    """Run one suite. The time and the timeout start after the wait for the turn."""
+    try:
+        with turn(suite) if platform == "darwin" and suite in SPLIT else nullcontext():
+            return _run(repo, suite, timeout, base)
+    except Stopped:
+        return Result(suite, False, 0, f"{suite} did not start")
+
+
+def _run(repo: Path, suite: str, timeout: float, base: list[str] | None) -> Result:
     start = time.monotonic()
     base = base or pytest_command(suite)
     # A new session, because uv starts child processes: the timeout must stop all of them. Ctrl-C does not reach a
@@ -170,7 +264,7 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Run every test suite of the repository.")
     parser.add_argument("suites", nargs="*", metavar="SUITE", help="run only these tests/ directories")
     parser.add_argument("--jobs", type=int, default=3, help="suites at the same time (default: 3)")
-    parser.add_argument("--timeout", type=float, default=300, help="seconds for each suite (default: 300)")
+    parser.add_argument("--timeout", type=float, default=300, help="seconds for each suite, without the wait for its turn (default: 300)")
     parser.add_argument("--list", action="store_true", help="print the suites and run nothing")
     parser.add_argument("--changed", metavar="BASE", help="run only the suites that the changes since BASE can reach")
     args = parser.parse_args(argv)

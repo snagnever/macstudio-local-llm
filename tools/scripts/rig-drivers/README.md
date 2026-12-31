@@ -16,8 +16,8 @@ Each driver has four slots. The numbers are from 2026-12-25, and the last column
 The older names still work: `base` is `original`, `reduced` is `concise`, and `heretic` is `uncensored-concise`.
 `serve-flashnext-heretic.sh` starts `serve-flashnext.sh uncensored-concise`. An empty slot exits with 64 and says why.
 
-On this rig, NemoChonk-Nano runs on oMLX 0.8.8, not on Splash. Splash supports it since 1.9.3, which this rig has not tested
-(idea `nemochonk-splash193` in `bench/backlog.yaml`). Its oMLX server answers on `127.0.0.1` only, and it reads text only.
+On this rig, NemoChonk-Nano runs on oMLX 0.8.8, not on Splash. Splash 1.9.3 is faster with the pack of slot 0/o
+([nemochonk-splash193-2026-12](../../../bench/nemochonk-splash193-2026-12/results/summary.md)), but its quality is not tested, so no slot uses it. Its oMLX server answers on `127.0.0.1` only, and it reads text only.
 Do not leave it running idle (jundot/omlx issue 6895). Its state folder is `~/.cache/local-llms/nemochonk-omlx/`:
 settings, logs and a prompt cache of at most 100 GB. Each pack booted from this folder on 2026-12-25.
 

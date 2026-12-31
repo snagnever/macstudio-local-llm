@@ -5,6 +5,15 @@
 # catalog.models holds the parameters that the maker states in its model card (read on 2026-12-23).
 # A row with text in weights can have disk and memory too, in the form that catalog.weights uses.
 # Write "not recorded" for a value that no campaign record states.
+# catalog.models.<id>.api: the API prices for the live page of the rig, in US$ for each million tokens. `read` is the price of the
+# prompt, `cached` of the part of it that comes from the cache, and `write` of the answer with its thinking.
+# - The provider is the maker of the model. When the maker does not sell it, write "median of N providers" and the median of each
+#   price on OpenRouter, without the free, batch, flex and tee variants.
+# - A new price is a new row with its date. Do not change a published row: a closed campaign uses the price of its own time.
+# - `similar: true` is for a model with other weights. `name` says which one. A fine-tune has the price of its base model, with no mark
+#   here: the page adds the mark from `tune`.
+# catalog.energy: the default price of the electricity on the live page, in US$ for each kWh. A person can change it on the page, for
+#   their browser only. With the words "without taxes" in the note, the page says so.
 catalog:
   machine: Mac Studio M4 Max, 40 GPU cores, 128 GB
   # The computer and the engines for the "Technical Details" of the live page (tools/campaigns/technical.py publishes them).
@@ -15,6 +24,7 @@ catalog:
     Processor: 16 CPU cores, 40 GPU cores
     Memory: 128 GB, shared by the CPU and the GPU
     System: macOS 26.7.5
+  energy: {usd_per_kwh: 0.13, note: "residential, without taxes, December 2026; R$ 0.74 at 5.68 for each US dollar"}
   engines:
     splash:
       name: Splash
@@ -46,15 +56,18 @@ catalog:
     heretic2: "Heretic v2, `jeffpeng3/Swift-1.5-Qwen3.8-Flash-Next-heretic` @ `c6bd0c1`, applied at runtime"
     mrfake: "`mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF` @ `edbc213`, converted to PEFT, applied at runtime"
   models:
-    flashnext: {name: Qwen3.8-Flash-Next, repo: Qwen/Qwen3.8-Flash-Next, maker: Qwen, total: 125B, active: 6B, extra: "51B n-gram embedding and 4B MTP", experts: 512, experts_active: 10 + 1 shared, layers: 48, context: 262K, license: Qwen Community 1.0}
+    flashnext: {name: Qwen3.8-Flash-Next, repo: Qwen/Qwen3.8-Flash-Next, maker: Qwen, total: 125B, active: 6B, extra: "51B n-gram embedding and 4B MTP", experts: 512, experts_active: 10 + 1 shared, layers: 48, context: 262K, license: Qwen Community 1.0,
+      api: [{as_of: "2026-12-30", via: OpenRouter, provider: Alibaba, id: qwen/qwen3.8-flash, read: 0.15, cached: 0.016, write: 0.47, similar: true, name: Qwen3.8 Flash}]}
     # The card states 256 of 512 experts. The GGUF metadata has 116.5B, less the 51B n-gram table: 65B. The router still
     # runs 10 + 1 experts per token, so the active count is the one of the full model.
     flashnext-coder: {name: Qwen3.8-Flash-Next Coder, repo: ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-Coder-GGUF, maker: "ISTA-DASLab, pruned from Qwen3.8-Flash-Next", total: 65B, active: 6B, extra: 51B n-gram embedding, experts: 256 of the 512, experts_active: 10 + 1 shared, layers: 48, context: 262K, license: Apache-2.0}
-    qwen4: {name: Qwen4-35B-A3B, repo: Qwen/Qwen4-35B-A3B, maker: Qwen, total: 35B, active: 3B, extra: "20B n-gram embedding and 2B MTP", experts: 256, experts_active: 8 + 1 shared, layers: 40, context: 1M, license: Apache-2.0}
+    qwen4: {name: Qwen4-35B-A3B, repo: Qwen/Qwen4-35B-A3B, maker: Qwen, total: 35B, active: 3B, extra: "20B n-gram embedding and 2B MTP", experts: 256, experts_active: 8 + 1 shared, layers: 40, context: 1M, license: Apache-2.0,
+      api: [{as_of: "2026-12-30", via: OpenRouter, provider: Alibaba, id: qwen/qwen4-35b-a3b, read: 0.06, cached: 0.003, write: 0.36}]}
     qwen27: {name: Qwen3.8-27B, repo: Qwen/Qwen3.8-27B, maker: Qwen, total: 27B, kind: dense, layers: 64, context: 262K, license: Apache-2.0}
     inkling: {name: Inkling-2-Mini, repo: thinkingmachines/Inkling-2-Mini, maker: Thinking Machines, total: 26.4B, active: 3.4B, experts: 128, experts_active: 8, layers: 24, layers_note: the middle 12 run 3 times, context: 1M, license: Apache-2.0}
     # Parameters, context and license: the card of mistralai. Experts and layers: config.json of the mlx-community pack.
-    nemochonk: {name: NemoChonk-Nano-95B-A7B-Preview, repo: mistralai/NemoChonk-Nano-95B-A7B-Preview, maker: Mistral, total: 95.2B, active: 6.7B, experts: 512, experts_active: 10 + 1 shared, layers: 40, context: 1M, license: Mistral 5 Ecosystem Open-Weight}
+    nemochonk: {name: NemoChonk-Nano-95B-A7B-Preview, repo: mistralai/NemoChonk-Nano-95B-A7B-Preview, maker: Mistral, total: 95.2B, active: 6.7B, experts: 512, experts_active: 10 + 1 shared, layers: 40, context: 1M, license: Mistral 5 Ecosystem Open-Weight,
+      api: [{as_of: "2026-12-30", via: OpenRouter, provider: Mistral, id: mistralai/mistral-5-nano, read: 0.042, cached: 0.005, write: 0.12}]}
     # The models of the suites of May to August 2026. Values: their cards in docs/models/, which read the cards of the makers.
     qwen36-27: {name: Qwen3.6-27B, repo: Qwen/Qwen3.6-27B, maker: Qwen, total: 27B, kind: dense, layers: 64, context: 262K, license: Apache-2.0}
     qwen36-35: {name: Qwen3.6-35B-A3B, repo: Qwen/Qwen3.6-35B-A3B, maker: Qwen, total: 35B, active: 3B, experts: 256, experts_active: 8 + 1 shared, layers: 40, context: 262K, license: Apache-2.0}
@@ -112,7 +125,7 @@ catalog:
     d27-oq8: {tune: "Base", arch: qwen27, repo: Jundot/Qwen3.8-27B-oQ8e-mtp, rev: "6c76ddf", quant: "MLX oQ8e", draft: mtp, disk: 30.0, memory: not recorded}
     d27-oq4: {tune: "Base", arch: qwen27, repo: Jundot/Qwen3.8-27B-oQ4e-mtp, rev: "49c1d60", quant: "MLX oQ4e", draft: mtp, disk: 17.0, memory: not recorded}
     d27-swift: {tune: "Swift 1.5 fine-tune", arch: qwen27, repo: scottlowry/Swift-1.5-Qwen3.8-27b-oQ4e-mtp, rev: "881dc19", quant: "MLX oQ4e", draft: mtp, disk: 17.0, memory: not recorded}
-    nemo: {tune: "Base", arch: nemochonk, repo: mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp, rev: "a4c320e", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk", draft: "Lightning MTP, the head of the pack", disk: 58.4, memory: {oMLX 0.8.8: 55.6, Splash 1.9.3: 55.0}}
+    nemo: {tune: "Base", arch: nemochonk, repo: mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp, rev: "a4c320e", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk", draft: "Lightning MTP, the head of the pack", disk: 58.4, memory: {oMLX 0.8.8: 55.6, oMLX 0.8.9: 55.8, Splash 1.9.3: 55.0}}
     nemo-c1: {tune: "Concise v1 fine-tune", arch: nemochonk, repo: detectivevoke/Mistral-5-Nano-Concise, rev: "e243730", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk (local pack)", draft: "Lightning MTP, the head of the pack", disk: 58.4, memory: {oMLX 0.8.8: 55.9}}
     nemo-heretic: {tune: "Base, uncensored", arch: nemochonk, repo: synthetic0x/NemoChonk-Nano-95B-A7B-Heretic, rev: "10de1c6", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk (local pack)", draft: "Lightning MTP, the head of the pack", disk: 58.4, memory: {oMLX 0.8.8: 56.6}}
     d27-gguf: {tune: "Base", arch: qwen27, repo: ggml-org/Qwen3.8-27B-GGUF, rev: "71bc7b6", quant: "GGUF `Q8_0`", draft: "MTP `Q8_0` draft, and none", disk: 28.6, memory: not recorded}
@@ -451,7 +464,7 @@ drivers:
           effort: {value: high, origin: default of the chat template}
           sampling: {value: &nemo "temperature 1.0, top_p 1.0, top_k 0, min_p 0.005", origin: launcher}
           speed:
-            # No speed test ran at effort high. The decode is the warm decode: identical, append and tool_turn scenarios.
+            # No speed test ran at effort high on oMLX 0.8.8, the engine of the slot; nemochonk-splash193-2026-12 has oMLX 0.8.9. The decode is the warm decode: identical, append and tool_turn scenarios.
             - {context: 32K, prefill_tps: 965, cold_ttft_s: 28.2, decode_tps: 96.1, engine: oMLX 0.8.8, effort: max, note: warm decode, source: [bench/nemochonk-omlx-2026-12/results/summary.md, bench/nemochonk-omlx-2026-12/results/ncx-32768-t1.0-b.jsonl]}
             - {context: 128K, prefill_tps: 923, cold_ttft_s: 136.0, decode_tps: "88.0", engine: oMLX 0.8.8, effort: max, note: warm decode, source: [bench/nemochonk-omlx-2026-12/results/summary.md, bench/nemochonk-omlx-2026-12/results/ncx-131072-t1.0-b.jsonl]}
             - {context: 256K, prefill_tps: 872, cold_ttft_s: 294.4, decode_tps: 80.6, engine: oMLX 0.8.8, effort: max, note: warm decode, source: [bench/nemochonk-omlx-2026-12/results/summary.md, bench/nemochonk-omlx-2026-12/results/ncx-262144-t1.0-b.jsonl]}

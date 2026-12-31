@@ -16,7 +16,7 @@ opened there shows a warning and does not animate, but the browser still draws i
   line below it says the state (it runs, it waits for its next test, or it is finished) and what the campaign does. The button **"?"**
   opens a help with the words of the page. A word with a dotted line, such as LiveCodeBench, explains itself with a click. The words of the
   campaign come from its `campaign.yaml`. See [The words of a campaign](#the-words-of-a-campaign).
-- **The title of the test and the two lines below it** say what the model does now, the phase, and the time and the answers so far. They have a reserved
+- **The title of the test and the two lines below it** say what the model does now, the phase, and the time and the number of answers. They have a reserved
   height, so the page below does not move when their words change. Between two requests, the title keeps the model: "... has no large request now".
 - **The band at the top** says "Live" or "Recording of <date>", the short name of the campaign, and the phase of now with a small part for
   each phase. A click on the phase goes to the list of the phases. The band is blue when the campaign runs, dark for a recording and plain when
@@ -25,15 +25,35 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **Above the question** the page says "Current Campaign", or "Finished Campaign" after its end.
 - **The contents** are at the left on a screen of 1,100 px or more. On a smaller one, the button "Contents" in the corner opens them. Each line
   has its value of now, such as "Question 61 of 100", and the part on the screen is marked. A click also opens a closed part.
-- **The order of the page:** the phases, what the model does now, the charts, the result, the questions, the measurements, the recordings, the
-  technical details and the other campaigns. The last three are closed until a click opens them. On a screen of less than 1,100 px, the phases come after
-  the charts, because the band already has the phase of now. A recording keeps the order of a live test. `arrange()` in `index.html` has these rules.
+- **The order of the page:** what the model does now, the charts, the phases, the result, the questions, the measurements, the recordings, the
+  pauses for a person, the technical details and the other campaigns. The last four are closed until a click opens them. The phases come after the charts because the band
+  already has the phase of now. When the campaign ends, the phases and then the result are first. A recording keeps the order of a live test. `arrange()`
+  in `index.html` has these rules.
 - **A pause between two tests** has a part of its own, in place of the test that ended: what just finished, a countdown, and what comes next. The queue
   waits 2 min between two tests, and 12 min before a new phase, so that the chip is cool. When the time is over and the chip is still too warm, the
   page shows its temperature in place of the countdown. The names are the titles of the lines of the queue, so [give each line one](../../bench/README.md#a-pause-between-two-tests).
-- **"The Mac now"** has the temperature of the chip, the use of the GPU and of the CPU, and the memory in use, during the tests and the pauses, for the
-  last 10 minutes. Gray marks a pause. The data comes from the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests). A campaign with older tools or with `--no-sensors` does not have this
-  part, and a recording does not have it. A value older than 15 s is gray, with its age.
+- **When a person uses the rig** (`rig pause`), the page says it at each step. A request that still waits is a sentence below the title, with what it waits for:
+  the answer or the test. During the pause the band says "Paused", the phase has the sign of a pause, and the test that waits is not a failed test.
+  "Pauses for a Person" lists all of them, with the time of the request, the start and how long each one took. It is in the recordings too. A queue with tools from
+  before 2026-12-31 shows the request and the pause, and has no list.
+- **The three charts** are what matters most for a model: the reading speed, the writing speed and the memory in use. They do not depend on the sensors.
+- **"The Mac now"** is a row of small gray charts below them, with the [sensors of the queue](../../bench/README.md#a-pause-between-two-tests) for the last
+  10 minutes: the temperature of the chip, the power of the GPU and the use of the GPU. Each dot is about 8 seconds. An amount has a column of dots, and a
+  level has one dot.
+  - **The button at its right** chooses the sensors. The use of the CPU is off at first. The browser keeps the choice.
+  - **It has few words.** A note comes below a chart only when something is not normal: a value older than 15 s is gray, with its age.
+  - **In a pause** it also has the memory, because the three charts are not there. The line on the temperature is the limit for the next test.
+  - **In a recording** its title is "The Mac", and the 10 minutes end at the time of the player. A test from before 2026-12-31 has no sensors in its recording,
+    unless their file is still in the worktree.
+  - **A sensor with no data is not on the page.** With no sensor (`--no-sensors` or older tools), the part is not there. To add a sensor, add its value at the
+    end of `sensors_of()` in `reader.py` and a line in `SENSORS` of `pause.js`.
+- **The pointer on a chart** shows the same time on all of them, the three charts and the sensors: a column of small dots and a dot on the value. What
+  comes after that time is pale. The chart below the pointer has the time in the test. The value beside each title is the one of that time, or "–" when there
+  was nothing to measure.
+  - **From one of the three charts,** the sensors show the 10 minutes around that time, and a line on the axis of the three charts marks them. A live page has only
+    the last minutes of the sensors, so it asks for the others at the first use (`/api/sensors`).
+  - **From a sensor,** its 10 minutes do not move.
+  - **After 30 s with no movement** of the pointer, the charts show what happens now again.
 - **An engine with no live progress,** such as oMLX, shows the parts of the test: the ones that ended with their speeds, the one of now with its time, and the next ones.
   A test with types of text (`decode_probe.py`) has too many parts for that. Its charts then come from the records: a line for the time
   of each new prompt, and the writing speed at the end of each answer. An answer shows only after its end.
@@ -45,12 +65,14 @@ opened there shows a warning and does not animate, but the browser still draws i
   | Part | Content |
   |---|---|
   | "Conclusion" | what the campaign found, in the words of its `plain_result`. A campaign without one starts with the summary |
-  | The summary | for each test, the better model in quality (right answers), speed (tokens each second) and time (for each answer), how much better it is, and a bar for each model. The page names a better model only when the difference is likely real. When the `plain_result` has numbers (`tests`), they take this place |
+  | The summary | for each test, the better model in quality (right answers), speed (tokens each second), time (for each answer) and cost (the energy for 100 right answers, or the API price when the energy was not measured), how much better it is, and a bar for each model. The page names a better model only when the difference is likely real. When the `plain_result` has numbers (`tests`), they take this place |
   | "All the numbers" | each measure of each test: the first model at the left, the other one at the right, and a bar that grows to the side of the better one. The last column says how many times better it is. With three models or more, there is a table for each one against the first model |
-  | "A closer look" | for the test that the buttons choose: which questions each model gets right, how many answers are right with a time limit, and the tokens of each answer |
+  | "This Mac or the API" | for each model, the electricity of 100 right answers on this Mac beside the price of the same tokens from a provider. The field below it changes the [price of the energy](#the-price-of-the-energy) |
+  | "A closer look" | for the test that the buttons choose: what 100 right answers cost, with the part of the wrong answers, which questions each model gets right, how many answers are right with a time limit or for a budget, and the tokens of each answer |
   | "Technical Analysis" | closed until a click opens it: each ratio with its 95% interval, the same question in the two models, the speed against the length, the McNemar tests, the spread, the totals and the method |
 
-  See [How the result is calculated](#how-the-result-is-calculated) and [How the tokens and the speed are calculated](#how-the-tokens-and-the-speed-are-calculated).
+  See [How the result is calculated](#how-the-result-is-calculated), [How the tokens and the speed are calculated](#how-the-tokens-and-the-speed-are-calculated)
+  and [How the cost is calculated](#how-the-cost-is-calculated).
 - **"Technical Details"** has the computer, the engine and how it works, and a table with the weights of each model.
   See [Where the technical details come from](#where-the-technical-details-come-from).
 - **"Other Benchmark Campaigns"** has the 5 latest campaigns that finished. A campaign with recordings opens here, and another one opens in the
@@ -63,17 +85,24 @@ opened there shows a warning and does not animate, but the browser still draws i
   has the same color in the whole page, and its name is always beside it. After the fifth model, the bars are gray. When the sides of a `plain_result`
   are not models, such as two versions of an engine, they have these colors in their own order.
 - **The other colors:** steel blue is the live step and a right answer. Graphite (almost white in the dark theme) is a wrong answer in the bar of a phase.
-  Green is a phase that ended with no error. Red is a phase or a step that failed, and a wrong answer in the list of the questions. The three
-  stages of a request have their own mark and color:
+  Green is a phase that ended with no error, and a right answer in the check of the answer. Red is a phase or a step that failed, and a wrong answer in
+  the list of the questions and in the check. The stages of a question have their own mark and color:
 
   | Stage | Mark | Color | Also in this color |
   |---|---|---|---|
   | Read | square | blue | the mark on the question, and the chart "Reading speed" |
   | Thinking | open dot | teal | the new words of the thinking |
   | Answer | full dot | orange | the new words of the answer, and the chart "Writing speed", which measures the thinking and the answer together |
+  | Check | upright bar | steel blue | the bar of the tests that ran |
 
   The shape is different too, because some people do not see the difference between blue and teal. When the page does not know the thinking of a
   request, all of its dots are full, and the legend says "Written" in place of "Answer".
+- **The model that runs** is in the title of the live part, with its LoRA, also while it loads. "Model details", at the right of the line below,
+  opens the rest: the original model, the weights, the draft model, the files, the engine, the thinking effort and the memory.
+  When nothing runs, the button says "Last model: details". See [Where the model comes from](#where-the-model-comes-from).
+- **The sides of the campaign** are a line of small text below its question, with the colors of the result, also before they run. The side that
+  has the model and the engine of now has a bold name and "running now". When the phase tests another model, a line says it.
+  "Compare" shows the values that are different, and below them the equal ones. They come from [`compares`](#the-words-of-a-campaign).
 - **The phases** are in the order of the queue, with their number: the title says how many are done. A phase has a sign, its name, a bar and its
   results in words, and each view shows a part of them. The bar is the same with one step or with more: it is the sum of the steps. A step with no
   phase is an item of its own, and the title says "Steps" when the campaign has no phases. The title of an item has its state and its numbers in
@@ -118,6 +147,17 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **A recording that opens** says "Opening the recording", with its phase and its time. The campaign stays on the page, the parts of the step are
   empty, and the player waits. When the rig does not answer, the page says it and has "Try again". The next recording of a phase opens 15 s before
   the end of the one that plays, so the phase goes on with no wait.
+- **The connection.** Until the first data comes, the page has only a drawing of the Mac Studio and the screen, with "Connecting to the Mac Studio".
+  A connection that opens in less than about 0.3 s does not show it. When the page has no data after 5 s, or when the connection fails, it gives
+  "Try again" and other places to look: the campaign tracker, the reports and, on the network of the owner, the model panel. A visitor with a link
+  does not get the link to the panel.
+  - The page tries again by itself after 3, 5, 10 and 20 s, and then each 30 s. It shows the time to the next try. It also tries at once when the
+    network of the device comes back. An attempt with no answer fails after 15 s, because a Mac that is off gives no error.
+  - The title says what is wrong: the Mac Studio does not answer, this device is offline, too many pages are open, or the link of a visitor does
+    not work any more. For the last one the page does not try again.
+  - When the page already has data, it keeps them, gray, below "Reconnecting". The button and the links come at the second failure, so a short cut does
+    not move the page.
+  - The rig serves the page. When the rig is off, a new visit gets the error of the browser and not this screen.
 - **Recording:** it plays at 10, 30 or 120 times the real speed. During a recording, the page asks for the state of the campaign each
   15 s, so the phases show when the live step ends or another one starts.
 - **Animation:** the page is 1.4 samples behind the engine (7 s with Splash), so it moves between two real samples. It does not guess: when the
@@ -141,20 +181,55 @@ opened there shows a warning and does not animate, but the browser still draws i
   its result, tokens and time. For a coding problem the list has the name and the level of the problem. Open a question to read it,
   the answer and the grade. The test does not save the thinking.
 - **Live text:** when the campaign asks for it (`with_server.py --live-text`), the page shows the question of now, the thinking and
-  the answer while the model writes them, about 2 s late. One line has the three stages with their tokens: Read, Thinking and Answer.
-  Each stage has the mark that it draws, so this line is the legend too. A ring beats around the mark of the stage of now, and a pale mark is a
-  stage that did not start. An engine with no progress for each request gives characters in place of tokens. At first, only the last lines of the text show: three on a low screen, and more on a high one.
+  the answer while the model writes them, about 2 s late. One line has four stages: Read, Thinking and Answer with their tokens, and Check. In
+  LiveCodeBench, Check has the tests that ran, such as "12 of 44". In the other tests it has no count. Each stage has the mark that it draws, so this
+  line is the legend too. A ring beats around the mark of the stage of now, and a pale mark is a stage that did not start. An engine with no progress for
+  each request gives characters in place of tokens. At first, only the last lines of the text show: three on a low screen, and more on a high one.
   - A click on the line of the question expands it: the question is beside the text, and "Show all of the question" opens a long one.
   - "Pause to read" stops the text and the drawing, and opens all of the text. It works with the text expanded or not. "Follow again" goes back
     to now. The button shows with the pointer or the keyboard focus, and always on a touch screen.
   - The part of the question that the model has read gets a blue mark. New words come in one after the other: they appear slowly in the color of
     their stage and then get the color of the text.
   - A page that opens in the middle of a question gets the last 20,000 characters. A recording has no live text.
+- **The check of the answer:** a program grades each answer, and one line below the live text shows the last result. It says whose result it is, "Right" in
+  green or "Wrong" in red, the name of the question, and the reason in one sentence. For example: "Previous ✕ Wrong 97. Replace Test 33 of 44 gave another output."
+  - "Current" is the question that the live text shows, and "Previous" is one before it. The line says "Last" without the live text, and for a
+    newer question than the one that a person reads after "Pause to read".
+  - During the check, the line says "Checking". In LiveCodeBench it also says "Test 12 of 44". In the other tests the grader does not count tests, and the
+    line says "The result comes when the check ends." The result stays until the next check.
+  - With the live text, the title at the top of the page says "Checking the answer to question 97", and then if it is right or wrong. It says no other
+    result, and it changes when the next question starts.
+  - A small arrow at the end of the line opens the details of a wrong answer: the input, the expected output, and what the program gave or its error. A program that took too long
+    has no output and no error. A HumanEval program has only its error. A wrong value, in MATH or DROP, has the expected answer and the given one. A
+    wrong option, a missing answer and an answer at the token limit have only the sentence.
+  - The details show at most eight lines of each text. The browser keeps the choice to open them. A click on the name of the question opens it in the
+    list, with more lines.
+  - The line never gets a second row while the details are closed: a sentence that is too long ends with "…", and the arrow shows all of it. On a screen of less
+    than 600 px, a right or wrong result has only its sign and the number of the question.
+- **"Answers so far"** is below that line: the count of the right and the wrong answers, and a map with a mark for each question. Red is wrong, gray is right or
+  not graded, an outline has no answer, black (almost white in the dark theme) is the question of now, and a pale one did not start. The pointer shows the name,
+  and a click opens the question. The map is one row, as wide as the drawing of the tokens, and a screen of less than 900 px has 50 marks in a row. A test
+  with more than 200 questions has only the count.
+  - The counts, the map and the list wait until the tests came in on the page. They need the record of the question, so the line can show the result
+    a little before them.
+  - Only a live test with a grader has the line and the map. A probe, a tool loop, tool-eval-bench and a test with no grades do not have it.
+
+  The page shows what it knows and does not guess a reason:
+
+  | Data of the test | What the page shows |
+  |---|---|
+  | The live text and its check | the check while it runs, then the result with its reason |
+  | No live text | the result with its reason, when the record of the question comes. The stages do not show |
+  | The live text of an older `bench2.py`, with no check | "Checking" with no number, then the result when the record comes |
+  | An older record, with no `grade_detail` | right or wrong, with the reason that the record has. It can have the number of the test, but not the input and the outputs |
+
+  A recording has none of them. There, an open question in the list shows the result and the reason.
 - **The squares and the dots** are the tokens of a request. A blue square is a part of the prompt that the model has read, a pale one came from
   the cache, and a gray one is not read yet. A dot is what the model writes: open for the thinking, full for the answer. Below the drawing,
-  one sentence says how many tokens one square and one dot are: 64 to 1,024 for a square and 1 to 5,000 for a dot. The largest prompt of the step gives the size of a square. The
+  the legend says how many tokens one square and one dot are: 64 to 1,024 for a square and 1 to 5,000 for a dot. The largest prompt of the step gives the size of a square. The
   thinking has its own dots when the record of the question has `reasoning_tokens`, also in a recording, or when the page had the live text of the
-  request. A probe, a tool loop and a scenario of tool-eval-bench do not have it. With the live text, the drawing is only of the question of now.
+  request. A probe, a tool loop and a scenario of tool-eval-bench do not have it. With the live text, the drawing is above the text and only of the question of now, and
+  the pointer on it shows how many tokens a square and a dot are.
   The dots fill a strip of a fixed height from the left. In a recording, it has room for the longest answer of the
   step. Live, it has room for the median answer, so an answer of the usual length fills most of it. When the live answer is longer, a
   dot becomes more tokens and the strip gets narrower slowly. After three answers, a black line marks the median answer of the test so far. In
@@ -176,8 +251,8 @@ progress of each request. For another engine, the page shows the steps, the memo
 progress. The live text works with oMLX too.
 
 It shows the texts of a quality test, whose questions are public, and with the live text also the thinking of the model. Every person
-who can open the page can read them. It does not show the texts of other prompts and answers, a file path, or a campaign without a
-run index.
+who can open the page can read them. It does not show the texts of other prompts and answers, or a campaign without a run index. It takes the
+folders out of an error and of a grade. The input, the expected output and the output of the program keep a path, because it is data of the question.
 
 ### The words of a campaign
 
@@ -186,14 +261,42 @@ run index.
 | `plain_question`, at most 140 characters | the title, and the line of the campaign in the lists | the long title |
 | `about`, at most 300 characters | the text below the title | only the state shows |
 | `short_title`, at most 40 characters | the name in the band and in the lists | the long title |
+| `compares` | the sides at the top: "Competing models", or "Competing engines" when all of them have the same model | the models that ran, with no title, when there are two or more |
 | `plain_result` | the "Conclusion" at the start of the "Final Result" (`answer`, at most 240 characters) and a small text below it (`conditions`). With `tests`, also the numbers of each side, in place of the summary | no conclusion: the page only compares the models by itself, or has no "Final Result" |
 
-A campaign of the rig cannot close as `done` without `plain_question` and `plain_result.answer`. Write them for a person who does not know the project: no slot, no arm and no name of a pack. The first three are on one line of the file, because the
-service has no YAML library. `plain_result` comes only from the published list. The service reads the worktree that ran the campaign first, and then the published list. So the words can
+A campaign of the rig cannot close as `done` without `plain_question` and `plain_result.answer`. Write them for a person who does not know the project:
+
+- **Name what you compare:** each model by its name, the quantization, and each engine with its version. Never write "our model", "the driver" or
+  "two programs". A text that could describe another campaign is too general.
+- **Say what is the same, what is different and what the test looks at.**
+- **Write about the models and the engines as the objects of a study.** They are the subjects of the sentences: "The same model runs on two engines".
+  Do not write "I", "my default" or "I want to see" ([the rule for all texts](../../../AGENTS.md#text-for-readers-models-and-engines-are-the-objects-of-study)).
+- **Write "engine"** for the program that runs a model, as the page does. Do not change to "runtime" in the same text.
+- **Leave out** the slots, the arms and the names of the repositories.
+- **Do not repeat the first sentence of the page.** It writes "We are running a Benchmark Campaign on a Mac Studio" before `about`.
+
+The first three are on one line of the file, because the
+service has no YAML library. The service reads the worktree that ran the campaign first, and then the published list. So the words can
 come after the start of the campaign, with a merge.
+
+`plain_result` comes from the published list. Before the merge, it comes from `reports/campaigns.json` in the worktree, when the manifest there is closed.
+`campaign.py close` writes that file. After an edit of `plain_result` by hand, run `uv run tools/campaigns/build.py` in the worktree, or the page
+does not show the edit before the merge.
 
 A campaign is finished when its worktree or the published list says `done`, `abandoned` or `superseded`. A campaign with no process and another status
 waits for its next test.
+
+A side of `compares` is the name of a slot in the catalog, such as `flashnext-concise`, or the served name of another model. Add the engine
+when the sides run different ones: `compares: [flashnext-concise on splash-1.8.2, flashnext-concise on splash-1.9.2]`.
+
+### Where the model comes from
+
+`with_server.py` writes the command of the server in the run index before the server starts. The page takes from it the served name, the
+engine with its version, the thinking effort, the LoRA and the draft model. The rest comes from the slot of that name in the catalog, when the
+revision of the weights is the same. Other weights with the name of a slot do not get the data of the slot. No path of the command goes to the page.
+
+A campaign with older tools has no command in its index. The page then uses the slot, and it does not know the version of the engine when the
+campaign has two. It marks no side in a comparison of engines.
 
 ### How the result is calculated
 
@@ -204,6 +307,7 @@ The service finds the steps of two models that answered the same questions of th
   "Not enough data" is fewer than 6 questions that only one side gets right, and "Statistical tie" is the rest.
 - With two rounds or more, each round has its own p. The page says "The rounds do not agree" when their words are different.
 - A round that only one model did shows how much a result changes by chance. A step that stopped, or a short trial, is not a round.
+- A step with no model in the run index is not in the result. A step that starts again has no model until its engine is ready.
 - The name of a model and its quantization come from its official slot. A model that is not in a slot has the title of its step, with no quantization.
 - The thinking effort comes from the records, or from the official slot when they do not state it.
 - Speed tests, and two versions of one engine, are not compared by the page. Write a `plain_result` with `tests` for them when the campaign ends.
@@ -213,6 +317,9 @@ The service finds the steps of two models that answered the same questions of th
 When a grader had an error, grade the stored answers again and write them to `results/regraded/`, with the file name of the records in `results/`
 ([how for LiveCodeBench](../../../docs/standard-benchmarks.md)). The page then uses the corrected grade of each answer in the result, in the bar of the phase
 and in the recording, and the last line of the result says so. A corrected grade that is older than the answer does not count, because the test ran again.
+
+The details of a wrong answer stay only when the corrected grade has the same result, the same test and the same kind of error. If not, they can be false,
+so the page shows only the reason of the corrected grade.
 
 After the correction, run `rig save <campaign>` on the rig. The copy of the recordings then has the corrected grades too.
 
@@ -237,6 +344,48 @@ the ones of the result, so a short trial does not count. A model that did a test
 - **What the records do not have:** `tool_eval.py` and DeepSWE do not separate the thinking, so their tests have no line for it. The time of a DeepSWE task
   also has the commands that the agent ran, so the page gives the time and no speed.
 - A speed probe has no questions. Its numbers are in "Measured in this step" and in the `plain_result`.
+
+### How the cost is calculated
+
+Both costs are for 100 right answers: the mean of the questions, multiplied by the questions and divided by the right answers. It is a rate, so it is valid for
+a test with fewer questions. The wrong answers cost too.
+
+"Energy for 100 right answers" is the energy of the whole Mac while it answered, in Wh, with its cost in US$ below it.
+
+- **The energy of an answer** is `energy_wh` of its record ([how](../../bench/README.md#the-energy-of-each-answer)). It comes at the end of the test, so a test
+  that runs has "At the end of the test". For `bench2.py`, the service takes it from `results/<name>.jsonl`, by the question and `wall_end`.
+- **"Not measured"**: a common question of that model has no energy. This is so for each campaign that ran with tools older than 2026-12-30.
+- **The sensors** of the Mac give the power, and nobody compared them with a meter at the wall socket. The energy includes what the Mac uses when it is idle.
+- **It is valid for the engine and its version** that ran, not only for the model.
+
+"API price for 100 right answers" says what the same tokens cost from a provider, in US$. It is a reference: it changes with the provider and the date, and it
+does not measure this Mac.
+
+- **The price of an answer** is `((read − cached) × read price + cached × cache price + written × write price) ÷ 1,000,000`. The thinking has the write price.
+- **The prices** are in `api` of `catalog.models` in [`tools/reports/stacks.yaml`](../../reports/stacks.yaml), each one with its date. The page uses the last
+  price until the last step of the campaign, or the first one when all are newer. So a new price does not change a campaign that ended after the first price.
+- **"≈"** marks the price of other weights: a similar model (`similar: true`), or the base model of a fine-tune. **"at most"** marks a test with several
+  requests for each question and no `cached_tokens` in its records, such as tool-eval-bench: the provider reads a part of the prompt from its cache.
+- **"Reference price only"**: when one of two prices is of a similar model or "at most", the page does not say which model costs less.
+- **"No price"**: the model is not an official slot, or its model has no `api`. **"No right answers"**: there is nothing to divide by.
+- **"What 100 right answers cost"** has the total of the table, divided by the grade of each answer. **"Right answers for a budget"** adds up the first round of each
+  model, in the order of the questions. Its two buttons choose the cost. A price "at most" is in neither chart, and a question with no energy or no price
+  removes that cost from the second one.
+- **"This Mac or the API"** divides the larger cost by the smaller one, and says which one is above. "About" and "At most" come from the marks of the price. It has no
+  interval and names no winner: it is an account with two prices. It has only the electricity, and the price of the provider also pays for its computers. So it
+  does not say when this Mac pays for itself. The provider can use another quantization, so the quality can be different too.
+
+#### The price of the energy
+
+The page changes Wh into US$. The records and the service have only Wh, so a new price changes all the campaigns at once, and no difference between two models.
+
+- **For one browser:** write the price in the field "Energy price", in US$ for each kWh, and press Enter or leave the field. A comma is valid too. The browser keeps it
+  (`usd-per-kwh`), and it goes to no other place. "Use the default" removes it.
+- **For all:** change `usd_per_kwh` in `catalog.energy` of [`tools/reports/stacks.yaml`](../../reports/stacks.yaml), with its note. The page has it after the merge.
+  It comes with each campaign, also with one that has no technical details.
+  The words "without taxes" show when the note has them. The page does not follow the exchange rate.
+- **With no price**, the page gives the energy in Wh only, and compares nothing with the API. With a price of zero, the budget is in Wh.
+- The field shows only when a test on the page has its energy.
 
 ### Where the technical details come from
 
@@ -287,7 +436,8 @@ On the rig, from a checkout, without `sudo`:
 2. `bash tools/scripts/rig-live/install.sh`
 
 It copies the program to `~/.local/opt/rig-live/` and starts the service `local.rig-live` of the user. The service starts at login. Run
-the installer again to update. `install.sh stop` stops the service and removes it from the login; it keeps the files.
+the installer again to update: a merge does not change the page on the rig. `install.sh stop` stops the service and removes it from
+the login; it keeps the files.
 
 An update prepares the new files beside the installed ones, and only then stops the page. What the installer does after a failure:
 
@@ -321,7 +471,7 @@ commands on the rig, from a checkout:
 | `python3 tools/scripts/rig-live/share.py status` | say if it is on, and the names that have a link |
 
 - **What a visitor sees:** the same as you, with every campaign, the replays, and the questions, the thinking and the answers of the
-  quality tests.
+  quality tests. That includes when a person used the rig, and for how long.
 - **A link is a key.** A person who gets the link from another person can open the page too. To know who enters, a login is necessary, and
   this page has none.
 - **The link has the name of the tailnet,** which is private. Do not write a link in the repository.
@@ -356,7 +506,9 @@ speed.
 | `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
 | `motion.js` | moves what is new: the squares, the digits, the words of the state and the lines of the live text |
 | `talk.js` | shows the live text: the question, the thinking and the answer while they come |
-| `pause.js` | shows the pause between two tests, the parts of a test on an engine with no live progress, and "The Mac now" |
+| `pause.js` | shows the pause between two tests, the pauses for a person, the parts of a test on an engine with no live progress, and "The Mac now" |
+| `check.js` | shows the check of the answer: the line of the last result, its details, the map, the stage Check and the reason in an open question |
+| `cost.js` | the words and the marks of a cost, and its two charts. `result.js` puts them in their places |
 | `result.js` | shows the result: the summary, the table, the charts and the technical analysis |
 | `temml.min.js` | [Temml](https://temml.org) 0.14.1, from the npm package, with no change: LaTeX to MathML. SHA-256 `1e43ebf42cc38da23ce77bc31fad7bce034998af75ca5123ecf60eeeaa0189af`. The browser asks for it (169 KB) at the first formula |
 | `temml.LICENSE` | the MIT license of Temml |
@@ -371,8 +523,8 @@ speed.
 
 ## Security of the texts
 
-A question or an answer can have any text, so the page never puts it in as HTML. `format.js` and `talk.js` make each node themselves and give it the
-text as text. Temml makes its nodes in the same way, and it refuses links, pictures and styles. The page runs only its own scripts (`Content-Security-Policy`).
+A question or an answer can have any text, so the page never puts it in as HTML. `format.js`, `talk.js` and `check.js` make each node themselves and give
+it the text as text. Temml makes its nodes in the same way, and it refuses links, pictures and styles. The page runs only its own scripts (`Content-Security-Policy`).
 
 To update Temml, copy `dist/temml.min.js` and `LICENSE` from the npm package, and write the version and the SHA-256 in the table above. A test compares it.
 
@@ -395,14 +547,15 @@ above. A test compares it.
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/motion.js`, `/talk.js`, `/pause.js`, `/result.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/motion.js`, `/talk.js`, `/pause.js`, `/check.js`, `/cost.js`, `/result.js`, `/temml.min.js` | its other scripts |
 | `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
 | `/api/steps` | the campaigns, and their steps that have data |
 | `/api/state?campaign=<id>` | `{now, campaigns, campaign}`: the state of the campaign now, for a page that shows a recording |
 | `/api/replay?campaign=<id>&step=<id>` | a `snapshot` of one step. 503: other recordings are being read |
-| `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error}`: the texts of one question of a quality test. The page asks for them when a person opens the question |
+| `/api/question?campaign=<id>&step=<id>&question=<n>` | `{question, text, answer, expected, extracted, reason, error, check}`: the texts of one question of a quality test. The page asks for them when a person opens the question. `check` is null when the record has no `grade_detail` |
+| `/api/sensors?campaign=<id>&step=<id>` | the rows of `mac` from the start of the step, also while it runs. 404: the step has none |
 
 On port 4004, a request without a good key gets 403. `/?key=<key>` with a good key gives the cookie `rig_live` and goes to `/`.
 
@@ -412,20 +565,29 @@ Every time is in epoch seconds.
 snapshot  = {now, local, campaigns, next, campaign, situation, mac, step}
 campaigns = [{id, title, name, live, running, updated}]   the newest first. name: the short one, or null
 next      = null | [{id, title, name, place, waiting_for, after: [names], next_step}]   null: the list was never read
-campaign  = {id, title, name, live, running, closed, regraded, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
+campaign  = {id, title, name, live, running, closed, regraded, energy_price: null | {usd_per_kwh, without_taxes}, pauses, phases, steps: [{id, phase, title, status, stage, started, ended, parts_total, parts_done, answers}], current}
 usage     = [{test, unit: "question"|"task", common, all, models: [{model, step, effort, answers, cut, total_written, total_read, written, thinking, time_s,
-             tps, right, of, rounds: [{right, of}], again: null | {only: [first, second], of, p, reads}, points: [[tokens, seconds, right]],
+             tps, right, of, rounds: [{right, of}], again: null | {only: [first, second], of, p, reads}, points: [[tokens, seconds, right, Wh, US$]],
+             api, total_api, price: null | {provider, as_of, name, mark: null|"similar"|"base", at_most}, split: {api, energy: null | [right, wrong]},
+             energy, total_energy, waits,
              spread: {written, time_s, tps: null | [mean, 5%, median, 95%, highest]},
-             ratios?: {right, written, thinking, time_s, tps, written_right, time_right: null | {ratio, low, high, reads}}}]}]
-             in campaign. common: the questions that every model answered. cut: the answers at the token limit. again: the first round against the second
+             ratios?: {right, written, thinking, time_s, tps, written_right, time_right, energy_right, api_right: null | {ratio, low, high, reads}}}]}]
+             in campaign. common: the questions that every model answered. cut: the answers at the token limit. again: the first round against the second.
+             api: US$ for each question. total_api: of all the answers. split: the same US$ of the common questions, in right and in wrong answers.
+             energy, total_energy: the same in Wh. waits: a step of the model did not end, so its energy is still to come
 answers   = null | {right, wrong, none, open, of}          the records of the step: `none` has no answer, `open` has no grade, `of` is the number of questions
-situation = {key, title, detail, since, until, pause?}
+situation = {key, title, detail, since, until, pause?, asked}
+asked     = null | {since, waits: "answer"|"step"|"unknown"|"soon"}   a person asked for the rig, and the queue did not pause yet. unknown: the answer or the step
+pauses    = [{requested, started, ended, next, interrupted, after: null | "goes_on"|"again"|"starts"}]   in campaign: the times that a person used the rig
 pause     = {since, until, late, limit_c, before, next, next_s}   only in a pause between two tests. before, next: the id of a step, or null
-mac       = null | [[t, chip in C, GPU %, CPU %, wired GB]]        the last 10 minutes, a row every 5 s. A value can be null
+mac       = null | [[t, chip in C, GPU %, CPU %, wired GB, GPU in W, whole Mac in W]]   the last 10 minutes, or the whole test in a recording. A row every 5 s. A value can be null
 step      = {id, title, model_id, started, ended, estimate_s, interval_s, engine, more_requests, short_requests, other_records,
-             plan: null | {names, done}, questions: [{question, name, detail}], live, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
+             plan: null | {names, done}, questions: [{question, name, detail}], live, check, speed: [[t, read, write]], memory: [[t, gb]], records, requests}
 live      = null | {question, started, read: null | [done, total, cached], thinking, answer, chars: [thinking, answer], answer_at, ended,
              tokens: [[characters, tokens]]}
+check     = null | {question, of, done, state: "checking"|"right"|"wrong"|"open"|"none"|"failed", reason, code}
+reason    = null | {kind: "output", test, input, expected, got, many} | {kind: "error", test, input, expected, error} | {kind: "timeout", test, input, expected}
+          | {kind: "choice"|"value", expected, got} | {kind: "missing", what: "code"|"result"} | {kind: "cut"}
 request   = {id, lane, prompt, cached, thinking, start, end, points: [[t, done, generated]], phases: [[t, "wait"|"read"|"write"]]}
 record    = {kind: "probe", t, session, scenario, prompt, cached, ttft_ms, output, write_tps, failed}
           | {kind: "text", t, session, task: "cold"|name, context, prompt, cached, ttft_ms, output, write_tps, failed}   decode_probe.py. "cold" is the new prompt
@@ -441,7 +603,10 @@ update    = {now, campaigns?, next?, campaign?, situation?, mac?, mac_add?: [new
   Mac, but the browser does not.
 - `late` is true when the time of the pause is over and the test did not start: the chip is warm, or the memory is not free. `limit_c` is null in a pause
   that does not wait for the chip. `before` is null when the last test ended more than 3 minutes before the pause.
+- `after` is only in the pause of now, and says what comes next: the interrupted test goes on with its answers, it runs again from its start, or a test that did not run
+  starts. `next` is the id of that step. `requested` can be null. `ended` is null in the pause of now and in one whose queue died.
 - `mac` is null when the queue writes no sensors or does not run. The service reads only the file that `runner.sensors` of the run index names.
+  For a recording, it reads `logs/sensors/<step>.jsonl` of the copy, and then the time of the step in `logs/queue-sensors.jsonl`.
 - `plan` has the parts of a step with one session and at most 6 parts.
 - `engine` is false when the engine gives no progress of its requests.
 - `thinking` is the number of tokens of the thinking, or null when no record tells it. `bench2.py` writes 0 also when the engine does not tell it, so a 0
@@ -452,6 +617,14 @@ update    = {now, campaigns?, next?, campaign?, situation?, mac?, mac_add?: [new
   `tokens` has a pair for each sample of the engine: all the characters until that time, and the tokens that the engine had written. The record of
   the question gives the last pair, with the exact number.
   `ended` is false when the answer did not come. The file is `text` of the run index ([format](../../bench/probe/live_text.py)).
+- `check` is the check of now, or the last one. It comes from the file of the live text. A record that came later replaces a check with no result, the
+  check of another question, and a wrong result with no `reason` when the record has a `reason` or a `code`. Without that file,
+  or when the step ended, it comes from the last record.
+- In `check`, `of` is the number of tests that the grader runs, or null when the grade does not come from tests with a number. `done` is how many ran.
+  `open` has no grade, `none` reached the token limit with no text, and `failed` is a request that failed. `code` is the `grade_reason`, with no folders,
+  of a wrong answer whose record has no `reason`: an older record, or a test that has a fault (`no_tests`, `no_fn_name`).
+- In `reason`, a field that is not known is not there. `test` starts at 1 and does not count the tests that the grader skips. `many` is true when the
+  problem accepts more than one right output. `cut` is an answer at the token limit. Each text has at most 300 characters.
 - A new step, or a new file of engine samples, sends a full `snapshot`.
 - The service leaves out the rows from before the start of the step: the files can still have the rows of an earlier try. The
   answers of a quality test are the exception, because a test that was interrupted goes on with the answers that it has.

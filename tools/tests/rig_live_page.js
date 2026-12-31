@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const {Node, Text, html, pen} = require('./rig_live_dom.js');
 const [page, dataFile, scenario] = process.argv.slice(2);
-const code = ['format.js', 'motion.js', 'talk.js', 'pause.js', 'result.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = ['format.js', 'motion.js', 'talk.js', 'pause.js', 'check.js', 'cost.js', 'result.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -15,11 +15,12 @@ const document = {body: new Node(), documentElement: new Node(), hidden: false, 
   querySelectorAll: () => [10, 30, 120].map(x => Object.assign(new Node(), {dataset: {x: String(x)}}))};
 
 let now = 0, frames = [], timers = [], added = 0;  // added: the places that the page put in the history
-const wall = live.now, listeners = {}, location = {hash: ''}, sources = [], asked = [], errors = [];
-const setTimeout_ = (f, ms) => timers.push({f, at: now + ms}) && timers.at(-1);
+const wall = live.now, listeners = {}, location = {hash: '', protocol: scenario.endsWith('of_a_visitor') ? 'https:' : 'http:', hostname: 'mac.test'}, navigator = {onLine: true}, sources = [], asked = [], errors = [];
+const setTimeout_ = (f, ms = 0) => timers.push({f, at: now + ms}) && timers.at(-1);
 const setInterval_ = (f, ms) => { const again = () => { f(); setTimeout_(again, ms); }; return setTimeout_(again, ms); };
 const clearTimeout_ = timer => { timers = timers.filter(one => one !== timer); };
 class EventSource {
+  static CONNECTING = 0;
   static OPEN = 1;
   static CLOSED = 2;
   constructor(url) { this.url = url; this.readyState = 1; this.on = {}; sources.push(this); }
@@ -31,14 +32,20 @@ const fetch = (url, options) => new Promise(answer => asked.push({url, signal: o
   fail: status => answer({ok: false, status, json: async () => { throw new Error('no JSON'); }})}));
 const replays = () => asked.filter(a => a.url.startsWith('/api/replay'));
 const history = {replaceState: (_, __, hash) => { location.hash = hash; }, pushState: () => { added++; }};
-const kept = {phases: 'scroll'}, localStorage = {getItem: key => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; }};  // the view with everything about each phase
-const screen = {wide: false, turn: null};  // a small screen, until a test makes it wide
-const env = {window: {}, localStorage, document, location, history, EventSource, fetch, performance: {now: () => now}, setTimeout: setTimeout_, clearTimeout: clearTimeout_,
-  setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: query => ({get matches() { return query.includes('min-width') && screen.wide; }, addEventListener: (_, f) => { if (query.includes('min-width')) screen.turn = f; }}),
+const kept = {phases: 'scroll'}, localStorage = {getItem: key => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; }, removeItem: key => { delete kept[key]; }};  // the view with everything about each phase
+const screen = {wide: false, turn: null, still: false};  // a small screen, until a test makes it wide. still: the person asked for less motion
+const env = {window: {}, localStorage, document, location, navigator, history, EventSource, fetch, performance: {now: () => now}, setTimeout: setTimeout_, clearTimeout: clearTimeout_,
+  setInterval: setInterval_, requestAnimationFrame: f => frames.push(f), matchMedia: query => ({get matches() { return query.includes('min-width') ? screen.wide : query.includes('reduced-motion') && screen.still; }, addEventListener: (_, f) => { if (query.includes('min-width')) screen.turn = f; }}),
   getComputedStyle: () => ({getPropertyValue: name => name}), devicePixelRatio: 1, innerWidth: 1000, innerHeight: 800, scrollY: 0, scrollTo() {},
   addEventListener: (kind, f) => { listeners[kind] = f; }};
 if (scenario.startsWith('first_view')) ({first_view_none: () => { delete kept.phases; }, first_view_old: () => { kept.phases = 'gone'; }, first_view_closed: () => { localStorage.getItem = localStorage.setItem = () => { throw new Error('denied'); }; }})[scenario]();
-const {clock, store, draw, contents} = new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents};`)(...Object.values(env));
+const start = () => new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents, cost};`)(...Object.values(env));
+const {clock, store, draw, contents, cost} = start();
+function startAgain() {  // the browser opens the page again: only what it kept is still there
+  frames = []; timers = [];
+  for (const id of Object.keys(ids)) delete ids[id];
+  start();
+}
 const settle = () => new Promise(done => setImmediate(done));
 async function run(seconds, step = 250) {  // time passes, with a frame each `step` ms
   for (const end = now + seconds * 1000; now < end;) {
@@ -48,9 +55,27 @@ async function run(seconds, step = 250) {  // time passes, with a frame each `st
     await settle();
   }
 }
+async function hide(seconds, meanwhile) {  // a tab in the background: its timers run and it gets no picture
+  const kept = frames; frames = [];
+  meanwhile(); await run(seconds);
+  frames = [...kept, ...frames];
+}
 const visit = async hash => { location.hash = hash; listeners.hashchange(); await settle(); };
 const shown = more => ({say: $('say').textContent, sub: $('sub').textContent, mode: $('mode').textContent, pulse: $('mode').names.has('live'),
   lost: document.body.names.has('lost'), sources: sources.length, errors, ...more});
+
+const PACK = {id: 'fn-concise', known: true, name: 'Fast', base: 'Flash-Next', base_repo: 'Qwen/Flash-Next', maker: 'Qwen', tune: 'Swift 1.5 fine-tune', total: '125B', active: '6B', layers: 48, experts: 512, experts_active: '10 + 1 shared',
+  context: '262K', repo: 'ukisai/Fast-GGUF', rev: '0142554', quant: 'GGUF IQ4_XS, n-gram table Q8_0', draft: 'DFlash2, incoai/Fast-DFlash2 @ a22a174', lora: null, disk: 123.3, ngram: 54.4, memory: {'Splash 1.9.2': 71.1}, effort: 'xhigh',
+  sampling: 'temperature 1.0, as the maker recommends', engine: 'splash-1.9.2', engine_name: 'Splash 1.9.2'};
+/* The rows of a table or of a list of terms: the text of each cell. */
+const nodesIn = (node, tags) => (node.children ?? []).flatMap(one => tags.includes(one.tag) ? [one] : nodesIn(one, tags));
+const listOf = node => nodesIn(node, ['li']).map(li => { li.children[0].style_ = li.children[0].style; return li; });
+const rowsIn = node => nodesIn(node, ['tr', 'dt']).map(one => one.tag === 'tr' ? one.children.map(cell => cell.textContent) : [one.textContent, one.parent.children[1].textContent]);
+
+/* What the page says about its connection, and what a person can do. */
+const meeting = () => ({say: $('say').textContent, sub: $('sub').textContent, next: $('next').hidden ? null : $('next').textContent, again: !$('again').hidden,
+  blank: document.body.names.has('blank'), lost: document.body.names.has('lost'), trying: document.body.names.has('trying'), cut: document.body.dataset.cut ?? null,
+  links: $('elsewhere').hidden ? null : ['else-tracker', 'else-reports', 'else-panel'].filter(id => !$(`${id}-line`).hidden).map(id => $(id).href)});
 
 /* A quality test with 6 questions and 3 answers. */
 function quality() {
@@ -77,7 +102,7 @@ const answerAsked = (text = 'Is 4 odd?') => asked.filter(a => a.url.startsWith('
 const signOf = node => node.children[0]?.class ?? '';
 const stages = () => ($('talk-hold').earlier ?? []).filter(s => !s.hidden).map(({class: kind, children: [, word, count]}) => [kind || 'done', word.textContent, count.textContent]);
 const marks = () => $('talk-hold').earlier.map(({children: [mark]}) => signOf(mark));
-const scale = () => $('scale').hidden ? null : $('scale').textContent;
+const scale = () => $('work').title || null;  // the scale of the drawing is a note of it
 const lane = i => { const [mark, word, reads, out] = $('lanes').children[i].children[0].children; return [signOf(mark), word.textContent, reads.textContent, out.textContent]; };
 const key = () => ['square', 'ring', 'dot'].map(id => $(id).textContent);
 /* What one picture draws: the squares (an empty one and the read part), the open dots and the full ones. */
@@ -108,6 +133,17 @@ function pausing(fields = {}) {
   return data;
 }
 
+/* A person uses the Mac since 5 minutes. The pause ended an earlier try of b1, which has 12 answers of 100. */
+function lent(after = 'goes_on', next = 'b1') {
+  const data = queue(live, {current: null}), since = data.now - 300, step = data.campaign.steps[4];
+  Object.assign(step, {status: after === 'starts' ? 'ok' : 'interrupted', ended: since, answers: {right: 9, wrong: 3, none: 0, open: 0, of: 100}});
+  data.situation = {key: 'paused', title: 'Paused: a person uses the rig', detail: 'The queue goes on after the command rig resume.', since, until: null, asked: null};
+  data.campaign.pauses = [{requested: since - 90000, started: since - 89700, ended: since - 86100, next: 'm1', interrupted: false, after: null}, {requested: since - 9000, started: since - 8990, ended: null, next: 'gone', interrupted: true, after: null},
+    {requested: since - 360, started: since, ended: null, next, interrupted: after !== 'starts', after}];
+  if (!after) data.campaign.pauses = [];  // a queue with older tools
+  return data;
+}
+
 /* The steps: a queue with a step in each state. b1 runs, or it is the recording on the page. */
 const withClass = (node, name) => (node.children ?? []).flatMap(c => [...(`${c.class ?? ''}`.split(' ').includes(name) ? [c] : []), ...withClass(c, name)]);
 function queue(from = live, fields = {}) {
@@ -121,24 +157,74 @@ function queue(from = live, fields = {}) {
   data.campaigns = [{...data.campaigns[0], live: data.campaign.live}];
   return data;
 }
+/* The check of an answer: a live test with a grader, and what its line and its details show. */
+function graded(check, fields = {}) {
+  const test = speaking(fields);
+  test.campaign.live = true;
+  test.step.check = check && {of: null, done: null, reason: null, code: null, question: 4, ...check};
+  return test;
+}
+const quiet = test => { test.step.live = null; return test; };  // no live text, so a check does not wait for its last words
+const opens = async check => { await visit(''); sources.at(-1).send('snapshot', graded(check)); await run(.5); };  // a page that opens now: its result does not play
+function verdictLine() {
+  const body = $('verdict-body'), more = $('verdict-more'), one = (name, root = body) => withClass(root, name)[0];
+  return {hidden: $('verdict').hidden, whose: one('whose')?.textContent ?? null, name: one('open-it')?.textContent ?? null, word: one('is')?.textContent ?? null, sentence: one('why')?.textContent ?? null, note: one('why', more)?.textContent ?? null,
+    more: !$('fold').hidden, facts: (one('reason', more)?.children ?? []).map(row => row.children.map(cell => cell.textContent)), bar: !!one('tests-run'), checked: $('engine').names.has('checked')};
+}
+const OUTPUT = {kind: 'output', test: 33, input: '<b>1 & 2', expected: '9', got: '10', many: false}, WRONG = {state: 'wrong', of: 44, done: 33, reason: OUTPUT};
+const CHECKS = [
+  {state: 'checking', of: 44, done: 12}, {state: 'checking'}, {state: 'right', of: 43, done: 43}, {state: 'right'}, WRONG,
+  {...WRONG, reason: {...OUTPUT, input: '1', got: '', many: true}},
+  {state: 'wrong', of: 24, done: 1, reason: {kind: 'error', test: 1, input: '1', expected: '9', error: 'TypeError: x'}},
+  {state: 'wrong', reason: {kind: 'error', error: 'AssertionError'}},
+  {state: 'wrong', of: 40, done: 7, reason: {kind: 'timeout', test: 7, input: '1', expected: '9'}},
+  {state: 'wrong', reason: {kind: 'choice', expected: 'D', got: 'B'}}, {state: 'wrong', reason: {kind: 'value', expected: '4', got: '5'}},
+  {state: 'wrong', reason: {kind: 'missing', what: 'code'}}, {state: 'wrong', reason: {kind: 'missing', what: 'result'}}, {state: 'wrong', reason: {kind: 'cut'}},
+  ...['fail_test32:mismatch', 'fail_test0:timeout', 'fail_test0:runtime_error: x', 'wrong(exp=D,got=B)', 'truncated', 'no_code', 'no_boxed', 'wrong(exp=C,got=?)', 'no_tests', 'no_fn_name'].map(code => ({state: 'wrong', code})), {state: 'wrong'},
+  {state: 'open'}, {state: 'none'}, {state: 'failed'}];
+function heard(node) {  // each text that the node gets from now on
+  const all = []; let {children} = node;
+  Object.defineProperty(node, 'children', {get: () => children, set: now => { children = now; all.push(now.join('')); }});
+  return all;
+}
+/* Question 4 has its answer, and then its check, its record and, with `next`, the start of question 5 come in one update. */
+const ANSWERED = {read: [20, 20, 0], thinking: 'one', answer: 'No', chars: [3, 2], answer_at: wall};
+async function answered(check = null, fields = {}) { sources[0].send('snapshot', graded(check, {...ANSWERED, ...fields})); await run(1); answerAsked(); await run(3); }
+function result(check = WRONG, next = false) {
+  const {records} = quality().step, row = {...records[1], question: 4, correct: check.state === 'right', t: wall, cut: false}, full = {of: null, done: null, reason: null, code: null, question: 4, ...check};
+  const live = next ? {live: {question: 5, started: wall + 9, read: null, thinking: '', answer: '', chars: [0, 0], answer_at: null, ended: null, tokens: []}} : {};
+  sources[0].send('update', {step: {fields: {check: full, ...live}, add: {records: [row]}, requests: [], ...(next ? {} : {text: {ended: true}})}});
+}
+async function looks(seconds, step = 250) {  // what the page shows in each picture: the word, the sentence, the score, the title, the state of question 4 in the list and the stage
+  const all = [];
+  for (let i = 0; i < seconds * 1000 / step; i++) {
+    await run(step / 1000, step);
+    const c = verdictLine(), row = listed().find(([number]) => number === '4');
+    all.push({word: c.word, sentence: c.sentence, score: $('score').textContent, title: $('say').textContent, sub: $('sub').textContent, contents: contents.find(one => one.id === 'test').value.textContent, state: row[1], stage: stages().at(-1)});
+  }
+  return all;
+}
+const once = values => values.filter((value, i) => value !== values[i - 1]);  // each value one time
 const recorded = (...ids) => asked.filter(a => a.url === '/api/steps').at(-1).answer([{id: 'alpha', steps: ids.map(id => ({id}))}]);
 /* What the page shows of each phase with a name: its state, its link, the words of its score, the label of the live phase, its sign, its bar in percent. */
 /* A campaign that ended, with the numbers of two models in two tests. The answers of a question have the same place in the points of both. */
 const tableOf = box => withClass(box, 'duel').flatMap(t => t.children.slice(2)).map(body => body.children.map(row => row.children.map(cell => cell.textContent)));
+const tilesOf = box => withClass(box, 'tile').map(t => [t.children[0].textContent, t.children[1].textContent, t.children[2].textContent, withClass(t, 'unseen').map(u => u.textContent), t.children[3].children.filter(c => c.tag === 'b').map(b => b.children.at(-1).textContent ?? b.children.at(-1))]);
 const circles = node => (node.children ?? []).flatMap(c => [...(c.tag === 'circle' ? [c] : []), ...circles(c)]);
 const finalPhase = () => { const [node] = withClass($('route'), 'final'); return node ? [node.class, node.href ?? null, node['aria-current'] ?? null] : null; };
+const ALIBABA = {provider: 'Alibaba', as_of: '2026-12-30', name: null, mark: null, at_most: false}, SIMILAR = {...ALIBABA, name: 'Qwen3.8 Flash', mark: 'similar'};
 function measuredCampaign() {
   const step = (id, phase, title, model_id) => ({id, phase, status: 'ok', started: wall - 900, ended: wall - 300, parts_total: null, parts_done: 0, title, model_id, answers: null});
   const steps = [step('s0', 'a', 'Flash-Next Swift 1.5 (slot 1/c)', 'flash'), step('s1', 'a', 'Qwen4-35B base (slot 0/o)', 'qwen'), step('s3', 'b', 'Flash-Next Swift 1.5 (slot 1/c)', 'flash'), step('s4', 'b', 'Qwen4-35B base (slot 0/o)', 'qwen')];
   const real = (ratio, low, high) => ({ratio, low, high, reads: 'likely real'}), noise = (ratio, low, high) => ({ratio, low, high, reads: 'within noise'}), spread = {written: [1000, 100, 900, 2000, 3000], time_s: [10, 1, 9, 20, 30], tps: [100, 94, 100, 114, 120]};
-  const model = (name, id, more) => ({model: name, step: id, effort: 'high', answers: 200, cut: 0, total_written: 200000, total_read: 40000, written: 1000, thinking: 900, time_s: 276, tps: 100.1, spread, right: 80, of: 100, rounds: [{right: 80, of: 100}], again: null, points: [[1000, 10, true], [2000, 20, true], [500, 5, false]], ...more});
+  const model = (name, id, more) => ({model: name, step: id, effort: 'high', answers: 200, cut: 0, total_written: 200000, total_read: 40000, written: 1000, thinking: 900, time_s: 276, tps: 100.1, spread, right: 80, of: 100, rounds: [{right: 80, of: 100}], again: null, energy: null, total_energy: null, waits: false, points: [[1000, 10, true], [2000, 20, true], [500, 5, false]], ...more});
   const usage = [{test: 'livecodebench', unit: 'question', common: 100, all: true, models: [
-    model('flash', 's0', {right: 89.5, rounds: [{right: 88, of: 100}, {right: 91, of: 100}], again: {only: [4, 7], of: 100, p: 0.549, reads: 'within noise'}}),
-    model('qwen', 's1', {written: 2000, thinking: 1990, time_s: 272.7, tps: 151, right: 66, rounds: [{right: 66, of: 100}], cut: 9, points: [[4000, 20, true], [1500, 15, false], [800, 4, false]],
-      ratios: {right: real(.74, .64, .84), written: real(2, 1.5, 2.4), thinking: real(2.2, 1.6, 2.6), time_s: noise(.99, .84, 1.16), tps: real(1.51, 1.48, 1.53), written_right: real(2.71, 2.1, 3), time_right: real(1.04, 1.01, 1.08)}})]},
+    model('flash', 's0', {api: .0131028, price: SIMILAR, total_api: 2.62, energy: 4.68085, total_energy: 936.2, split: {api: [.956504, .353776], energy: [337.0212, 131.0638]}, points: [[1000, 10, true, 1, .01], [2000, 20, true, 2, .02], [500, 5, false, 1, .005]], right: 89.5, rounds: [{right: 88, of: 100}, {right: 91, of: 100}], again: {only: [4, 7], of: 100, p: 0.549, reads: 'within noise'}}),
+    model('qwen', 's1', {api: .0148566, price: ALIBABA, total_api: 1.49, energy: 5.148, total_energy: 514.8, split: {api: [.98, .50566], energy: [339.768, 175.032]}, written: 2000, thinking: 1990, time_s: 272.7, tps: 151, right: 66, rounds: [{right: 66, of: 100}], cut: 9, points: [[4000, 20, true, 2, .03], [1500, 15, false, 1, .02], [800, 4, false, 1, .01]],
+      ratios: {right: real(.74, .64, .84), written: real(2, 1.5, 2.4), thinking: real(2.2, 1.6, 2.6), time_s: noise(.99, .84, 1.16), tps: real(1.51, 1.48, 1.53), written_right: real(2.71, 2.1, 3), time_right: real(1.04, 1.01, 1.08), energy_right: real(1.49, 1.2, 1.8)}})]},
   {test: 'tool-eval-bench', unit: 'task', common: 3, all: true, models: [model('flash', 's3', {right: 2, of: 3, rounds: [{right: 2, of: 3}], thinking: null, tps: null}), model('qwen', 's4', {right: 3, of: 3, rounds: [{right: 3, of: 3}], thinking: null, tps: null, ratios: {written: {ratio: 1, low: null, high: null, reads: 'not enough data'}, time_s: null}})]}];
   const compared = (test, a, b, right, only, of, p, reads) => ({test, of, sides: [{model: 'flash', step: a, right: right[0], effort: 'xhigh'}, {model: 'qwen', step: b, right: right[1], effort: 'high'}], rounds: [{right, only, of, p, reads}], more: []});
-  return {...live.campaign, live: false, running: false, closed: true, current: null, regraded: false, result: null, technical: null, steps, phases: [{id: 'a', title: 'LiveCodeBench hard, 100 problems, round 1'}, {id: 'b', title: 'tool-eval-bench, 3 scenarios'}], usage,
+  return {...live.campaign, live: false, running: false, closed: true, current: null, regraded: false, result: null, technical: null, energy_price: {usd_per_kwh: .13, without_taxes: true}, steps, phases: [{id: 'a', title: 'LiveCodeBench hard, 100 problems, round 1'}, {id: 'b', title: 'tool-eval-bench, 3 scenarios'}], usage,
     comparisons: [compared('livecodebench', 's0', 's1', [88, 66], [27, 5], 100, 0.0001, 'likely real'), compared('tool-eval-bench', 's3', 's4', [2, 3], [0, 1], 3, 1, 'not enough data')]};
 }
 const old = node => !withClass({children: [node]}, 'final').length;  // the place of the result has its own test
@@ -448,7 +534,7 @@ const SCENARIOS = {
   /* The engine told its first tokens a long time before the time of the drawing, and it has no newer sample. */
   async the_dots_go_with_the_text() {
     const test = speaking({read: [200, 200, 0]}), last = Math.max(...test.step.speed.map(p => p[0])), out = {};
-    const look = () => { const {open, full} = drawing(); return {open, full, stages: stages().slice(1).map(([kind, , count]) => [kind, count])}; };
+    const look = () => { const {open, full} = drawing(); return {open, full, stages: stages().slice(1, 3).map(([kind, , count]) => [kind, count])}; };
     test.step.requests = []; test.step.live.started = last - 3;
     for (const r of test.step.records) if (r.kind === 'question') r.output = 900;  // one dot is 2 tokens
     sources[0].send('snapshot', {...test, now: last + 1}); await run(.5); answerAsked(); await run(1); out.reads = look();
@@ -625,7 +711,7 @@ const SCENARIOS = {
     }
     return shown(seen);
   },
-  async live() { sources[0].send('snapshot', live); await run(3); return shown(); },
+  async live() { sources[0].send('snapshot', live); await run(3); return shown({result: $('result').textContent}); },
   async a_recording_that_opens() {
     const b1 = live.campaign.steps.find(s => s.id === 'b1'); b1.ended = b1.started + 1200;
     sources[0].send('snapshot', live); await run(1);
@@ -698,6 +784,58 @@ const SCENARIOS = {
     const silent = shown({}); sources.at(-1).send('snapshot', live); await run(1);
     return {alive, silent, back: shown({})};
   },
+  async the_first_connection() {
+    const first = meeting(); await run(4); const early = meeting(); await run(2);
+    const slow = meeting(); sources[0].send('snapshot', live); await run(1);
+    return shown({first, early, slow, then: meeting()});
+  },
+  async the_first_connection_fails() {
+    await run(1); const seen = [];
+    for (let i = 0; i < 7; i++) {
+      sources.at(-1).onerror(); await settle(); const before = sources.length, fails = meeting(), from = now;
+      while (sources.length === before) await run(.25);
+      seen.push([fails.next, Math.round((now - from) / 1000)]);
+      if (!i) seen.first = [fails, meeting()];
+    }
+    sources.at(-1).onerror(); await run(1); const count = meeting().next, before = sources.length;
+    $('again').onclick(); const click = [sources.length - before, meeting()];
+    sources.at(-1).send('snapshot', live); await run(1); const back = meeting();
+    sources.at(-1).onerror(); await settle();
+    return shown({seen, first: seen.first, count, click, back, after: store.data != null, sub: $('sub').textContent});
+  },
+  async the_first_connection_fails_of_a_visitor() { sources[0].onerror(); await settle(); return shown(meeting()); },
+  async a_connection_that_ends() {
+    sources[0].send('snapshot', live); await run(1); sources[0].onerror(); await settle();
+    const one = meeting(); await run(4); sources.at(-1).onerror(); await settle();
+    const two = meeting(); $('again').onclick(); await settle();
+    return shown({one, two, kept: store.data != null, click: meeting()});
+  },
+  async a_connection_that_the_service_refuses() {
+    const out = {};
+    for (const status of [503, 403]) {
+      const events = sources.at(-1); events.readyState = 2; events.onerror(); await settle();
+      asked.filter(a => a.url.startsWith('/api/events')).at(-1).fail(status); await settle(); await settle();
+      out[status] = meeting(); const before = sources.length; await run(status === 503 ? 31 : 120);
+      out[`tries_${status}`] = sources.length - before;
+    }
+    return shown(out);
+  },
+  async a_device_with_no_network() {
+    navigator.onLine = false; sources[0].onerror(); await settle(); const off = meeting(), before = sources.length;
+    navigator.onLine = true; listeners.online(); await settle();
+    return shown({off, tries: sources.length - before});
+  },
+  async the_list_loses_its_connection() {
+    await visit('#campaigns'); sources.at(-1).send('snapshot', live); await run(1);
+    sources.at(-1).onerror(); await run(4); sources.at(-1).onerror(); await settle(); return shown(meeting());
+  },
+  async a_connection_with_no_answer() { sources[0].readyState = 0; await run(21); return shown(meeting()); },
+  async another_campaign_that_does_not_come() {
+    sources[0].send('snapshot', live); await run(1); await visit('#campaign=beta'); await run(.1, 50);
+    const quick = meeting(); await run(.2, 50); const wait = meeting(); sources.at(-1).onerror(); await settle(); const fails = meeting();
+    await visit('#replay=beta/b1'); await run(.4, 50); replays().at(-1).fail(404); await run(1); const recording = meeting(), before = sources.length; await run(60);
+    return shown({quick, wait, fails, recording, tries: sources.length - before});
+  },
   async the_latest_campaigns() {
     const rows = () => $('latest').children.map(li => [li.children[0].href, ...li.children.map(c => c.textContent)]), other = (id, more) => ({...live.campaigns[0], id, name: null, title: `Title of ${id}`, live: false, running: false, closed: true, ...more});
     sources[0].send('snapshot', live); await run(1);
@@ -706,7 +844,7 @@ const SCENARIOS = {
     sources[0].send('update', {finished: [{id: 'alpha', title: 'Alpha', name: null, question: null, finished: '2026-12-09'}, ...listed], campaigns: [live.campaigns[0], other('b'), other('c', {closed: false})]});
     asked.filter(a => a.url === '/api/steps').at(-1).answer([{id: 'b', steps: [{id: 'x'}, {id: 'y'}]}, {id: 'c', steps: [{id: 'x'}]}]); await run(1);
     return shown({none, rows: rows(), brief: $('others-brief').textContent, closed: !$('others-drawer').open,
-      arrows: ['recordings', 'tech', 'others'].map(id => ($(`${id}-brief`).later ?? []).map(node => node.class))});
+      arrows: ['recordings', 'pauses', 'tech', 'others'].map(id => ($(`${id}-brief`).later ?? []).map(node => node.class))});
   },
   async the_result() {
     const box = $('result'), steps = ['b1', 'q1', 'b2'].map((id, i) => ({id, phase: ['a', 'a', 'b'][i], status: 'ok', started: wall - 900, ended: wall - 300, parts_total: null, parts_done: 0, title: i % 2 ? 'Qwen4 base (slot 0/o)' : `Swift 1.5 (slot 1/c), round ${i + 1}`, model_id: i % 2 ? 'qwen4-original' : 'swift-concise'}));
@@ -742,7 +880,7 @@ const SCENARIOS = {
     const running = {text: box.textContent, tiles: say('tile').length, charts: withClass(box, 'chart-of').length, hidden: hidden(), table: tableOf(box), phase: finalPhase()};
     await send(ended);
     const [deep] = withClass(box, 'deep'), look = () => ({bars: withClass(box, 'pick')[0].children[1].children.map(b => [b.textContent, b['aria-pressed']]), figures: withClass(box, 'fig').map(f => f.children[0].textContent), dots: withClass(box, 'chart-of').map(c => circles(c).length)});
-    const tiles = withClass(box, 'tile').map(t => [t.children[0].textContent, t.children[1].textContent, t.children[2].textContent, withClass(t, 'unseen').map(u => u.textContent), t.children[3].children.filter(c => c.tag === 'b').map(b => b.children.at(-1).textContent ?? b.children.at(-1))]);
+    const tiles = tilesOf(box);
     const final = {text: box.textContent, tiles, table: tableOf(box), hidden: hidden(), ended: document.body.names.has('ended'), mode: $('mode').textContent, what: $('what').textContent, phase: finalPhase(), squares: say('squares'), open: !!deep.open, first: look(), top: contents.filter(c => !c.button.hidden).map(c => c.id)};
     deep.open = true;
     withClass(box, 'pick')[0].children[1].children[1].onclick();
@@ -768,6 +906,140 @@ const SCENARIOS = {
       empty: await look({...ended, usage: [], comparisons: []}),
     });
   },
+  async the_words_of_a_cost() {
+    const lab = {provider: 'Lab', as_of: '2026-12-30', name: null, mark: null, at_most: false}, near = {...lab, name: 'Near 2', mark: 'similar'};
+    return shown({dollars: [0, 1.4e-7, 0.00041, 0.06799, 0.0996, 0.1, 1.464, 1234.5].map(cost.dollars),
+      marked: [lab, near, {...lab, mark: 'base'}, {...lab, at_most: true}, {...near, at_most: true}].map(p => cost.marked(1.464, p)),
+      source: [lab, near, {...lab, mark: 'base'}].map(cost.source), reference: [[lab, lab], [lab, {...lab, mark: 'base'}], [near, lab], [lab, {...lab, at_most: true}]].map(p => cost.reference(...p))});
+  },
+  async the_api_price_in_the_table() {  // `hard` changes the two models of the first test
+    const box = $('result'), look = async (first = {}, second = {}) => {
+      const campaign = measuredCampaign(), {models} = campaign.usage[0]; Object.assign(models[0], first); Object.assign(models[1], second);
+      sources[0].send('update', {campaign}); await run(1);
+      const figure = title => withClass(box, 'fig').find(f => f.children[0].textContent === title);
+      return {row: tableOf(box)[0].find(cells => cells[0].startsWith('API price')) ?? null, bar: withClass(box, 'duel')[0].children[2].children.at(-1).children[2].children[0].children.length, totals: figure('Totals').textContent,
+        method: figure('Method').textContent, intervals: figure('One model divided by the other, with 95% intervals').textContent, text: box.textContent};
+    };
+    sources[0].send('snapshot', live); await run(1);
+    const ratios = {...measuredCampaign().usage[0].models[1].ratios, api_right: {ratio: 1.5376, low: 1.2, high: 1.9, reads: 'likely real'}}, none = {api: null, price: null, total_api: null};
+    return shown({reference: await look(), sure: await look({price: ALIBABA}, {ratios}), base: await look({price: {...ALIBABA, mark: 'base'}}, {ratios}),
+      one: await look({}, none), neither: await look(none, none), old: await look({api: undefined, price: undefined, total_api: undefined}, {api: undefined, price: undefined, total_api: undefined}),
+      zero: await look({}, {right: 0}), free: await look({api: 0, price: ALIBABA}, {api: 0})});
+  },
+  async the_energy_price() {
+    const box = $('result'), send = async change => { const campaign = measuredCampaign(); change?.(campaign); sources.at(-1).send('update', {campaign}); await run(1); };
+    const row = () => tableOf($('result'))[0].find(cells => cells[0].startsWith('Energy for')), rate = () => withClass($('result'), 'rate')[0], part = tag => rate().children.find(c => c.tag === tag);
+    const words = () => rate().children.map(c => c.tag === 'input' ? c.value : c.hidden ? '' : c.textContent).join(''), warning = () => part('output').textContent;
+    const type = value => { part('input').value = value; part('input').oninput(); }, enter = value => { type(value); part('input').onkeydown({key: 'Enter'}); }, leave = async value => { type(value); part('input').onblur(); await run(1); };
+    sources[0].send('snapshot', live); await run(1); await send();
+    const node = part('input'), before = asked.length, steps = [], warnings = {}, step = what => { steps.push([what, row(), words(), warning()]); warnings[what] = warning(); };
+    step('start');
+    enter('0,26'); step('0,26'); const other_value = words(), kept_value = kept['usd-per-kwh'];
+    await leave('0'); step('0');
+    for (const wrong of ['', '-1', 'abc', '1e3', 'Infinity', '9'.repeat(400)]) { await leave(wrong); step(wrong); }
+    part('button').onclick(); step('default');
+    const kept_after_default = kept['usd-per-kwh'] ?? null, invalid = [node['aria-invalid']];
+    // A click on a button takes the focus from the field first. The button must stay in its place until the click comes.
+    const drawn = box.replaceChildren, press = async (value, click) => {
+      let draws = 0; box.replaceChildren = (...nodes) => { draws++; drawn.apply(box, nodes); };
+      listeners.pointerdown?.({}); type(value); part('input').onblur(); await run(1); const held = draws;
+      listeners.pointerup?.({}); const before_click = draws; click?.(); await run(1); box.replaceChildren = drawn;
+      return {held, before_click, after: draws > 0, cost: row()[1], kept: kept['usd-per-kwh'] ?? null};
+    };
+    const pressed = {other: await press('0.26'), reset: await press('0.5', () => part('button').onclick())};
+    // New data comes while a person types. A browser takes the focus from a node that moves, and it says so.
+    const put = box.replaceChildren;
+    box.replaceChildren = (...nodes) => { document.activeElement = null; node.onblur(); put.apply(box, nodes); };
+    Object.assign(node, {focus: () => { document.activeElement = node; }, selectionStart: 1, selectionEnd: 2, setSelectionRange: (a, b) => { node.selected = [a, b]; }});
+    node.focus(); type('0.2'); await send(c => { c.regraded = true; });
+    const while_typing = {text: node.value, focus: document.activeElement === node, selected: node.selected, cost: row()[1], same: part('input') === node};
+    document.activeElement = null; node.selected = null; await send();
+    const not_typing = [document.activeElement, node.selected];
+    const reset = part('button'); reset.focus = () => { document.activeElement = reset; };
+    enter('0.26'); reset.focus(); reset.onclick(); const after_reset = document.activeElement === reset; document.activeElement = null;
+    box.replaceChildren = put;
+    enter('0.26'); startAgain(); sources.at(-1).send('snapshot', live); await run(1); await send(); const opened_again = row()[1];
+    part('button').onclick(); localStorage.setItem = localStorage.removeItem = () => { throw new Error('denied'); };
+    enter('0.26'); await send(c => { c.regraded = true; }); const no_storage = row()[1];
+    part('button').onclick(); const no_storage_default = row()[1];
+    await send(c => { delete c.energy_price; }); const no_price = row()[1], empty = words();
+    enter('0.26'); const own = row()[1];
+    return shown({steps, warnings, other_value, kept_value, kept_after_default, invalid, while_typing, not_typing, after_reset, pressed, opened_again, no_storage, no_storage_default, no_price, empty, own, asked: asked.slice(before).map(a => a.url).filter(url => !url.startsWith('/api/steps'))});
+  },
+  async the_energy_that_is_missing() {
+    const box = $('result'), look = async change => {
+      const campaign = measuredCampaign(); change?.(campaign.usage[0].models, campaign); sources[0].send('update', {campaign}); await run(1);
+      const figure = title => withClass(box, 'fig').find(f => f.children[0].textContent === title)?.textContent;
+      return {rows: tableOf(box).map(t => t.find(cells => cells[0].startsWith('Energy for')) ?? null), field: withClass(box, 'rate').length, totals: figure('Totals'), method: figure('Method'), intervals: figure('One model divided by the other, with 95% intervals'), text: box.textContent};
+    };
+    const none = {energy: null, total_energy: null};
+    sources[0].send('snapshot', live); await run(1);
+    return shown({all: await look(), old: await look(models => models.forEach(m => Object.assign(m, none))),
+      runs: await look((models, c) => { Object.assign(c, {live: true, running: true, closed: false}); models.forEach(m => Object.assign(m, none, {waits: true})); }),
+      one: await look(([, b]) => { Object.assign(b, none, {ratios: {...b.ratios, energy_right: null}}); }), no_right: await look(([, b]) => { Object.assign(b, {right: 0, ratios: {...b.ratios, energy_right: null}}); }),
+      small: await look(([a]) => { a.energy = .0716; }), before: await look((models, c) => { for (const m of c.usage.flatMap(u => u.models)) for (const key of ['energy', 'total_energy', 'waits']) delete m[key]; })});
+  },
+  async this_mac_or_the_api() {
+    const box = $('result'), board = () => withClass(box, 'versus')[0], sides = () => withClass(board(), 'against'), none = {energy: null, total_energy: null}, unpriced = {api: null, price: null, total_api: null};
+    const send = async change => { const campaign = measuredCampaign(); change?.(campaign.usage[0].models, campaign); sources[0].send('update', {campaign}); await run(1); };
+    const texts = node => [withClass(node, 'times')[0].textContent, ...withClass(node, 'way').map(way => way.children[0].textContent), withClass(node, 'rod').length], all = [];
+    const look = async change => { await send(change); all.push(box.textContent); return board() ? texts(sides()[0]) : null; }, price = more => ([a]) => { a.price = {...ALIBABA, ...more}; };
+    const rate = (usd, then) => (models, campaign) => { campaign.energy_price.usd_per_kwh = usd; then?.(models); };
+    sources[0].send('snapshot', live); await run(1);
+    const found = {similar: await look(), limit: withClass(board(), 'limit')[0].textContent, widths: withClass(board(), 'rod').map(rod => Math.round(10 * parseFloat(rod.style.slice(6))) / 10),
+      groups: withClass(board(), 'one-test').map(g => [g.children[0].textContent, withClass(g, 'against').map(one => one.children[0].textContent)]), order: box.children.map(one => one.class).filter(name => ['duel', 'versus', 'rate'].includes(name))};
+    Object.assign(found, {exact: await look(price()), base: await look(price({mark: 'base'})), at_most: await look(price({at_most: true})), at_most_similar: await look(price({...SIMILAR, at_most: true})), median: await look(price({provider: 'median of 5 providers'})),
+      cheap_api: await look(rate(14, price())), cheap_at_most: await look(rate(14, price({at_most: true}))), near_ten: await look(rate(.2808, price())),
+      old: await look(models => models.forEach(m => Object.assign(m, none))), runs: await look((models, c) => { Object.assign(c, {live: true, running: true, closed: false}); models.forEach(m => Object.assign(m, none, {waits: true})); }),
+      no_api: await look(([a]) => { Object.assign(a, unpriced); }), no_price: await look((models, c) => { delete c.energy_price; }), zero: await look(rate(0)), free_api: await look(([a]) => { Object.assign(a, {api: 0, price: ALIBABA}); }),
+      failed: await look(([a]) => { a.of += 1; }), neither: await look(models => models.forEach(m => Object.assign(m, none, unpriced)))});
+    await send(([a]) => { Object.assign(a, {right: 0}); }); found.no_right = sides().map(one => one.children[0].textContent);
+    await send(models => models.forEach(m => { m.right = 0; })); found.nobody_right = withClass(box, 'versus').length;
+    return shown({...found, all});
+  },
+  async the_cost_in_the_final_result() {
+    const box = $('result'), send = async change => { const campaign = measuredCampaign(); change?.(campaign.usage[0].models, campaign); sources[0].send('update', {campaign}); await run(1); };
+    const titles = () => withClass(box, 'fig').map(f => f.children[0].textContent), budget = () => withClass(box, 'budget')[0], slider = () => withClass(budget(), 'slide')[0];
+    const reads = () => [withClass(budget(), 'sum')[0].textContent, ...withClass(budget(), 'got').map(b => b.textContent)], move = value => { slider().value = String(value); slider().oninput({target: slider()}); };
+    sources[0].send('snapshot', live); await run(1);
+    await send();
+    const one = {tiles: tilesOf(box), figures: titles(), halves: withClass(box, 'half-of').map(h => h.children[0].textContent), about: withClass(box, 'half-of').map(h => h.children[1].textContent),
+      bills: withClass(box, 'bill').map(b => [withClass(b, 'all')[0].textContent, withClass(b, 'lost')[0].textContent]), parts: withClass(box, 'parts').map(b => b['aria-label']), focus: withClass(box, 'parts').map(b => b.tabindex),
+      widths: withClass(box, 'parts').map(b => b.children.map(i => Math.round(parseFloat(i.style.slice(6))))), buttons: withClass(box, 'kinds').flatMap(k => k.children.map(b => [b.textContent, b['aria-pressed']])),
+      also: withClass(box, 'also').map(p => p.textContent), budget: {start: reads(), about: withClass(box, 'fig').find(f => f.children[0].textContent === 'Right answers for a budget').textContent}};
+    const buttons = () => withClass(box, 'kinds').flatMap(k => k.children), second = buttons()[1];
+    second.onclick(); Object.assign(one.budget, {api: reads(), says: slider()['aria-valuetext'], label: slider()['aria-label'], buttons: buttons().map(b => [b.textContent, b['aria-pressed']]), same: buttons()[1] === second});
+    withClass(box, 'parts')[0].onfocus(); one.tip = [$('tip').hidden, $('tip').textContent]; withClass(box, 'parts')[0].onblur(); one.gone = $('tip').hidden;
+    move(40); one.budget.at_40 = reads();
+    await send((models, campaign) => { campaign.regraded = true; }); one.budget.again = [...reads(), String(slider().value)]; one.budget.kept = buttons().map(b => b['aria-pressed']);
+    move(100); one.budget.at_100 = reads(); one.budget.text = withClass(box, 'fig').find(f => f.children[0].textContent === 'Right answers for a budget').textContent;
+    move(0); one.budget.at_0 = reads();
+    const all = async change => { await send(change); return {tiles: tilesOf(box), also: withClass(box, 'also').length, figures: titles(), text: box.textContent, row: tableOf(box)[0].find(cells => cells[0].startsWith('API price')) ?? null, bills: withClass(box, 'bill').length,
+      halves: withClass(box, 'half-of').map(h => h.children[0].textContent), all: withClass(box, 'all').map(b => b.textContent), buttons: buttons().length, budget: budget() ? reads() : null}; };
+    const dark = {energy: null, total_energy: null}, without = m => Object.assign(m, dark, {split: {...m.split, energy: null}, points: m.points.map(p => [...p.slice(0, 3), null, p[4]])});
+    const look = change => all((models, campaign) => { models.forEach(without); change(models, campaign); });  // a campaign with no measure of the energy
+    buttons()[0].onclick(); one.budget.electricity = reads();
+    move(50);
+    one.one_energy = await all(([, b]) => { without(b); });
+    one.no_tariff = await all((models, campaign) => { delete campaign.energy_price; });
+    one.free = await all((models, campaign) => { campaign.energy_price.usd_per_kwh = 0; });
+    one.tie = (await all(([, b]) => { b.ratios.energy_right = {ratio: 1.1, low: .9, high: 1.3, reads: 'within noise'}; })).tiles[3];
+    one.limit = await all(models => { for (const m of models) m.price = {...m.price, at_most: true}; });
+    one.energy_gap = await all(([a]) => { a.points[1][3] = null; });
+    one.energy_only = await all(models => { for (const m of models) Object.assign(m, {api: null, price: null, total_api: null, split: {...m.split, api: null}, points: m.points.map(p => [...p.slice(0, 4), null])}); });
+    one.nobody_right = await all(([, b]) => { Object.assign(b, {right: 0, ratios: {...b.ratios, energy_right: null}, split: {api: [0, 1.4], energy: [0, 500]}, points: b.points.map(p => [p[0], p[1], false, p[3], p[4]])}); });
+    const ratio = {ratio: 1.5376, low: 1.2, high: 1.9, reads: 'likely real'}, none = {api: null, price: null, total_api: null, split: {api: null}};
+    one.same_weights = (await look(([a, b]) => { a.price = ALIBABA; b.ratios.api_right = ratio; })).tiles[3];
+    one.none = (await look(models => { for (const m of models) Object.assign(m, none, {points: m.points.map(p => [...p.slice(0, 4), null])}); })).tiles.map(t => t[0]);
+    one.at_most = await look(models => { for (const m of models) m.price = {...m.price, at_most: true}; });
+    one.gap = await look(([a]) => { a.points[1][4] = null; });
+    one.no_right = await look(([, b]) => { Object.assign(b, {right: 0, split: {api: [0, 1.4]}, points: b.points.map(p => [p[0], p[1], false, null, p[4]])}); });
+    one.no_price = await look(([, b]) => { Object.assign(b, none, {points: b.points.map(p => [...p.slice(0, 4), null])}); });
+    one.failed = await look(([a, b]) => { a.of += 1; b.of += 1; });  // a request that failed is graded and has no cost
+    one.failed_one = await look(([, b]) => { b.of += 1; });
+    one.old = await look(models => { for (const m of models) { for (const key of ['api', 'price', 'split', 'total_api', 'energy', 'total_energy', 'waits']) delete m[key]; m.points = m.points.map(p => p.slice(0, 3)); } });
+    return shown(one);
+  },
   async the_words_at_the_top() {
     const head = () => [$('ask').textContent, $('about').textContent], more = fields => ({campaign: {...live.campaign, ...fields}}), before = $('title').hidden;
     sources[0].send('snapshot', live); await run(1);
@@ -787,6 +1059,50 @@ const SCENARIOS = {
     const button = $('sub').children[0], first = [button.tag, button.textContent, $('sub').textContent];
     await run(3);
     return shown({first, same: $('sub').children[0] === button});
+  },
+  async the_head_names_the_model() {
+    const test = speaking({read: [100, 400, 0]}), step = test.campaign.steps[0], phase = test.campaign.phases.find(p => p.id === step.phase);
+    phase.title = 'LiveCodeBench hard, 100 problems'; step.title = test.step.title = 'Flash-Next Swift 1.5, uncensored, round 2 (slot 3/uc)'; test.step.model_id = step.model_id = 'flashnext-free';
+    test.step.model = {...PACK, id: 'flashnext-free', name: 'Flash-Next Swift 1.5 + Heretic v2 LoRA', lora: 'Heretic v2, someone/heretic @ c6bd0c1, applied at runtime'};
+    const see = () => ({say: $('say').textContent, sub: $('sub').textContent, button: [$('model-open').hidden, $('model-open').textContent, $('model-open')['aria-expanded']], more: $('model-more').hidden ? null : rowsIn($('model-more'))});
+    sources[0].send('snapshot', test); await run(1);
+    const small = see(); screen.wide = true; screen.turn(); const wide = see();
+    $('model-open').onclick(); const open = see(); $('model-open').onclick(); const shut = see();
+    test.situation = {key: 'load', title: 'Loading the model', detail: '', since: wall}; test.step.model_id = null; test.step.live = null;
+    sources[0].send('snapshot', test); await run(1); const load = see();
+    test.situation = {key: 'cooldown', title: 'Cooling down before the next step', detail: '', since: wall, until: null}; test.campaign.current = null; test.step.model_id = 'flashnext-free';
+    sources[0].send('snapshot', test); await run(1); const cooldown = see();
+    test.step.model = {id: 'x', name: 'Trial-GGUF', known: false, repo: null, rev: null, quant: 'Q2_0', draft: null, lora: null, effort: null, engine: null, engine_name: null}; $('model-open').onclick();
+    sources[0].send('snapshot', test); await run(1); const trial = see();
+    await visit('#replay=alpha/b1'); await run(.5, 50); const opening = see();
+    replay.step.model = null; asked.at(-1).answer(replay); await run(1);
+    return shown({small, wide, open, shut, load, cooldown, trial, opening, none: see()});
+  },
+  async the_name_of_the_model_in_a_step_with_another_name() {  // two versions of an engine: the title of the step does not have the model
+    const test = quality(), step = test.campaign.steps[0]; step.title = test.step.title = 'Splash 1.9.2, round 1'; test.step.model_id = step.model_id = 'fn-concise'; test.step.model = PACK;
+    sources[0].send('snapshot', test); await run(1); return shown();
+  },
+  async the_sides_at_the_top() {
+    const see = () => $('rivals').hidden ? null : {says: $('rivals').textContent, sides: listOf($('rivals')).map(li => [li.class ?? '', li.children[0].style_, li.textContent]), table: $('rival-table').hidden ? null : rowsIn($('rival-table'))};
+    const test = quality(), {campaign, step} = test, q4 = {...PACK, id: 'q4', name: 'Qwen4 base', tune: 'Base', quant: 'GGUF Q8_K_XL', effort: 'high'}, other = {...PACK, id: 'fn-free', name: 'Fast + Heretic v2 LoRA', lora: 'Heretic v2'};
+    const side = (model, version) => ({model, engine: version ? `splash-${version}` : null, engine_name: version ? `Splash ${version}` : null, pack: null}), says = {};
+    const show = async (name, change = {}) => { sources[0].send('snapshot', {...test, ...change, campaign: {...campaign, ...change.campaign}, step: {...step, ...change.step}}); await run(1); says[name] = see(); };
+    const on = (model_id, model) => ({campaign: {...change2, steps: campaign.steps.map((s, i) => i ? s : {...s, model_id})}, step: {model_id, model}});
+    const technical = {computer: {}, engines: [{name: 'Splash', versions: ['1.9.2']}], models: [PACK, q4]}, change2 = {technical, compares: [side('q4'), side('fn-concise')]};
+    await show('none'); await show('running', on('fn-concise', PACK));
+    $('rival-open').onclick(); await show('open', on('fn-concise', PACK)); $('rival-open').onclick();
+    await show('outside', on('fn-free', other));
+    await show('loading', {...on(null, PACK), situation: {key: 'load', title: 'Loading the model', since: wall}});
+    await show('last', {...on('fn-concise', PACK), situation: {key: 'cooldown', title: 'Cooling down', since: wall, until: null}});
+    const engines = {technical, compares: [side('fn-concise', '1.8.2'), side('fn-concise', '1.9.2')]};
+    await show('engines', {campaign: engines, step: {model_id: 'fn-concise', model: PACK}});
+    await show('engine_not_known', {campaign: engines, step: {model_id: 'fn-concise', model: {...PACK, engine: null, engine_name: null}}});
+    $('rival-open').onclick(); await show('engines_open', {campaign: engines, step: {model_id: 'fn-concise', model: PACK}}); $('rival-open').onclick();
+    const two = ['fn-concise', 'q4'].map((model_id, i) => ({...campaign.steps[0], id: i ? 'b9' : campaign.steps[0].id, model_id}));
+    await show('no_sides', {campaign: {technical, compares: [], steps: two}, step: {model_id: 'fn-concise', model: PACK}});
+    await show('one_model', {campaign: {technical, compares: []}, step: {model_id: 'fn-concise', model: PACK}});
+    await show('no_pack', {campaign: {technical: null, compares: [side('new-one'), side('fn-concise')]}, step: {model_id: 'fn-concise', model: null}});
+    return shown(says);
   },
   async the_line_below_the_title() {  // a recording, during a request and in the gap after it
     replay.campaign.steps.find(s => s.id === 'b1').title = replay.step.title = 'Flash-Next Swift 1.5 (slot 1/c)'; replay.step.model_id = 'flashnext-concise';
@@ -917,28 +1233,99 @@ const SCENARIOS = {
     sources[0].send('snapshot', data); await run(1);
     return shown({words: $('pause').textContent});
   },
+  async a_person_uses_the_mac() {
+    const see = async data => { sources[0].send('snapshot', data); await run(2); return {say: $('say').textContent, sub: $('sub').textContent, mode: $('mode').textContent, pulse: $('mode').names.has('live'), quiet: $('mode').names.has('quiet'),
+      signs: withClass($('route'), 'pause-sign').length, far: withClass($('route'), 'pause-far').map(f => f.textContent), bad: withClass($('route'), 'bad').length, scores: withClass($('route'), 'score').map(n => n.textContent),
+      titles: ($('route').children ?? []).map(n => n.title).filter(Boolean), heading: $('track-done').textContent, contents: contents.find(c => c.id === 'track').value.textContent, part: contents.filter(c => c.id === 'pauses' && !c.button.hidden).map(c => c.label.textContent)}; };
+    const out = {goes_on: await see(lent()), again: await see(lent('again')), starts: await see(lent('starts', 'm1')), older: await see(lent(null))};
+    const first = lent('goes_on', 'm1'); first.campaign.pauses = first.campaign.pauses.slice(2); sources[0].send('snapshot', first); await run(1); out.one = $('pauses-brief').textContent;
+    out.recording = await (async () => {  // the test that waits is not a failure for a person who watches a recording either
+      const {campaign} = lent('goes_on', 'm1'), [b1, m1] = campaign.steps.slice(4); b1.status = 'ok'; Object.assign(m1, {status: 'interrupted', started: wall - 900, ended: wall - 300});
+      await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer({...replay, campaign}); await run(1);
+      return {signs: withClass($('route'), 'pause-sign').length, bad: withClass($('route'), 'bad').length};
+    })();
+    return shown(out);
+  },
+  async a_request_for_a_pause() {
+    const subs = {};
+    for (const waits of ['answer', 'step', 'unknown', 'soon']) {
+      const data = copy(live); data.situation = {...data.situation, asked: {since: wall - 60, waits}};
+      sources[0].send('snapshot', data); await run(2); subs[waits] = $('sub').textContent;
+    }
+    sources[0].send('snapshot', live); await run(2);
+    return shown({subs, without: $('sub').textContent});
+  },
+  async the_history_of_the_pauses() {
+    const rows = () => $('pauses-list').children.map(li => li.children.map(c => c.textContent));
+    sources[0].send('snapshot', live); await run(1); const none = $('pauses').hidden;
+    sources[0].send('snapshot', lent()); await run(1);
+    const out = {none, hidden: $('pauses').hidden, brief: $('pauses-brief').textContent, rows: rows()};
+    await run(120); return shown({...out, later: $('pauses-brief').textContent, last: rows()[0]});
+  },
   async a_pause_with_nothing_before_it() {
     const data = pausing({before: null, next_s: null});
     sources[0].send('snapshot', data); await run(1);
     return shown({heads: withClass($('pause'), 'head-of').map(h => h.textContent)});
   },
   async the_mac_now() {
-    const box = $('mac'), big = () => withClass(box, 'big').map(b => b.textContent), notes = () => withClass(box, 'read-of').map(r => r.children[2].textContent), old = () => withClass(box, 'read-of').map(r => r.names.has('old'));
-    const charts = () => [$('charts').hidden, $('charts').className];
+    const box = $('mac'), all = name => withClass(box, name), reads = () => all('read-of').map(r => [r.children[0].children[0].textContent, r.children[0].children[1].textContent, r.children[2].textContent, r.names.has('old')]);
+    const charts = () => [$('charts').hidden, $('charts').className], title = () => box.children[0].children.slice(0, 2).map(n => n.textContent), svg = i => all('read-of')[i].children[1];
+    const menu = () => box.children.at(-1).children.filter(n => n.tag === 'label').map(({children: [input, name, state]}) => [name.textContent, input.checked, state.textContent]);
+    const pick = (i, on) => { const input = box.children.at(-1).children.filter(n => n.tag === 'label')[i].children[0]; input.checked = on; input.onchange(); };
     sources[0].send('snapshot', {...live, mac: null}); await run(1);
     const none = [box.hidden, charts()];
+    sources[0].send('snapshot', {...live, mac: [[wall - 65, 70, 40, 7, 58.2, 20], [wall - 5, 73.6, 96, 7, 58.2, 36.4]]}); await run(1);
+    const test = {hidden: box.hidden, title: title(), reads: reads(), charts: charts(), menu: menu()};
+    svg(0).getBoundingClientRect = () => ({left: 0, top: 0, width: 600, height: 65}); svg(0).onpointermove({clientX: 535, clientY: 9});
+    const before = {title: title(), reads: reads(), marks: all('read-of').map(r => r.children[3].hidden)};
+    svg(0).onpointerleave();
+    before.after = [reads(), all('read-of').map(r => r.children[3].hidden)];
+    pick(3, true); pick(0, false); await run(1);
+    const other = {names: reads().map(r => r[0]), kept: kept.sensors};
+    for (const i of [1, 2, 3]) pick(i, false);
+    const nothing = [reads().length, all('none-of')[0].hidden];
+    box.children.at(-1).children.at(-1).children[1].onclick(); await run(1);
+    const reset = reads().map(r => r[0]);
     sources[0].send('snapshot', {...live, mac: [[wall - 5, 73.6, 96, 7, 58.2]]}); await run(1);
-    const test = {hidden: box.hidden, big: big(), notes: notes(), charts: charts()};
-    sources[0].send('update', {mac_add: [[wall + 1, null, 0, 1, 58.2]]}); await run(1);
-    const blank = big();
+    const older = {names: reads().map(r => r[0]), menu: menu()[1]};  // rows with no power
+    sources[0].send('update', {mac_add: [[wall + 1, null, 0, 1, 58.2, null]]}); await run(1);
+    const blank = reads();
     await run(30);
-    const stale = {old: old(), notes: notes()};
+    const stale = reads();
     const data = pausing();
-    data.mac = [[wall - 65, 79.2, 97, 9, 63], [wall - 40, 70, 0, 1, 3], [wall + now / 1000, 54.6, 0, 1, 3]];
+    data.mac = [[wall - 65, 79.2, 97, 9, 63, 36], [wall - 40, 70, 0, 1, 3, .4], [wall, 54.6, 0, 1, 3, .4]];
     sources[0].send('snapshot', data); await run(1);
-    const pause = {big: big(), notes: notes(), svg: box.children[1].children[0].children[3].innerHTML};
-    await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);
-    return shown({none, test, blank, stale, pause, replay: [box.hidden, charts()]});
+    const pause = {reads: reads(), limit: svg(0).innerHTML.includes('stroke-dasharray'), svg: all('read-of').map(r => r.children[1].innerHTML).join('')};
+    const start = replay.step.started, sensors = [0, 100, 200].map((s, i) => [start + s, 60 + i, 90, 5, 58, 30 + i]);
+    await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer({...replay, mac: sensors}); await run(1);
+    clock.playing = false; clock.t = start + 103; draw(true);
+    const recording = {hidden: box.hidden, title: title(), reads: reads(), charts: charts()};
+    await visit('#replay=alpha/b2'); asked.findLast(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);
+    return shown({none, test, before, other, nothing, reset, older, blank, stale, pause, recording, old: [box.hidden, charts()]});
+  },
+  async one_time_on_all_the_charts() {  // a person points at a chart, and the others show the same time
+    const data = copy(live), from = data.now - 3600, chart = i => $('charts').children[i], read = i => withClass($('mac'), 'read-of')[i], of = '/api/sensors';
+    const mark = node => { const m = withClass(node, 'moment')[0], [, band, line, dot, words] = m.children; return m.hidden ? null : {band: !band.hidden, dot: !dot.hidden, words: words.textContent, says: !words.hidden}; };
+    const look = () => ({values: [0, 1, 2].map(i => chart(i).children[0].children[1].textContent), marks: [0, 1, 2].map(i => mark(chart(i))), title: $('mac').children[0].children.slice(0, 2).map(n => n.textContent),
+      sensors: withClass($('mac'), 'read-of').map(r => r.children[0].children[1].textContent), dots: withClass($('mac'), 'read-of').map(mark)});
+    const point = (node, x) => { node.getBoundingClientRect = () => ({left: 0, top: 0, width: node.clientWidth, height: 150}); node.onpointermove({clientX: x, clientY: 9}); };
+    Object.assign(data.step, {started: from, estimate_s: 3600, interval_s: 5, speed: [[from + 895, 400, null], [from + 900, 420, null], [from + 1200, null, 90], [from + 3595, null, 100]], memory: [[from, 60], [from + 1800, 70], [from + 3595, 80]]});
+    data.mac = [[data.now - 600, 71, 90, 5, 60, 40], [data.now - 300, 72, 91, 5, 60, 41], [data.now - 2, 74, 96, 7, 60, 43]];
+    sources[0].send('snapshot', data); await run(1);
+    const w = chart(0).children[1].clientWidth, x = s => 38 + s / 3600 * (w - 38), now = look();
+    point(chart(2).children[1], x(900));
+    const waits = {...look(), urls: asked.filter(a => a.url.startsWith(of)).map(a => a.url)};
+    point(chart(2).children[1], x(899));  // the same request
+    asked.find(a => a.url.startsWith(of)).answer([[from + 700, 50, 10, 5, 60, 20], [from + 900, 55, 20, 5, 60, 30], [data.now - 300, 1, 1, 1, 1, 1]]); await run(1);
+    const old = {...look(), asked: asked.filter(a => a.url.startsWith(of)).length};
+    sources[0].send('update', {mac_add: [[data.now + 3, 75, 97, 7, 60, 44]]}); await run(1);
+    const kept = look().sensors;
+    chart(2).children[1].onpointerleave();
+    const left = look();
+    point(read(0).children[1], read(0).children[1].clientWidth / 2);
+    const middle = look();
+    await run(20); const stays = !!look().marks[0]; await run(12);
+    return shown({now, waits, old, kept, left, middle, stays, end: look()});
   },
   async the_parts_of_a_test() {  // an engine that says nothing before the end of each part
     const data = queue(), from = data.now, box = $('plan'), part = () => box.children[0].children.map(c => c.children.slice(1).map(n => n.textContent));
@@ -997,6 +1384,273 @@ const SCENARIOS = {
   async dead_queue() {
     sources[0].send('snapshot', {...live, situation: {key: 'dead', title: 'The queue ended without closing', detail: '', since: wall - 9000}});
     await run(1); return shown();
+  },
+  async the_words_of_a_check() {
+    const words = [];
+    for (const check of CHECKS) { await opens(check); const c = verdictLine(); words.push([c.word, c.sentence, c.note, c.facts]); }
+    return shown({words});
+  },
+  async a_check_with_few_facts() {  // one test, a reason with no number of its test or no number of tests, and a check that starts
+    const words = [];
+    for (const check of [{state: 'right', of: 1, done: 1}, {state: 'wrong', reason: {kind: 'timeout'}}, {state: 'wrong', reason: {kind: 'output', test: 2}}, {state: 'checking', of: 44, done: 0}]) {
+      await opens(check); words.push([verdictLine().sentence, verdictLine().facts]);
+    }
+    return shown({words});
+  },
+  async when_the_line_is_there() {
+    const see = async test => { sources.at(-1).send('snapshot', quiet(test)); await run(1.5); return verdictLine(); }, failed = {failed: true, correct: null};
+    const records = (test, fields) => { for (const r of test.step.records) Object.assign(r, fields); return test; };
+    const out = {}, first = graded(null, {question: 1}); first.step.records = [];
+    out.first = await see(first);
+    out.checking = await see(graded(CHECKS[0]));
+    out.wrong = await see(graded(WRONG)); out.said = $('verdict-said').textContent;
+    out.only_failed = await see(records(graded({state: 'failed'}), failed));
+    const paused = graded(WRONG); paused.situation = {key: 'paused', title: 'Paused: a person uses the rig', detail: '', since: wall - 9, until: null};
+    out.rig_pause = await see(paused);
+    out.ungraded = await see(records(graded({state: 'open'}), {correct: null}));
+    out.ungraded_checking = await see(records(graded({state: 'checking'}), {correct: null}));
+    const cases = graded(null); cases.step.questions = []; cases.step.records = [{kind: 'case', t: wall, test: 'tool-eval-bench', case: 'TC-01', prompt: 10, output: 5, time_s: 2, turns: 1, correct: true, partial: false, failed: false}];
+    out.case = await see(cases);
+    const probe = graded(null); probe.step.questions = []; probe.step.records = [{kind: 'probe', t: wall, scenario: 'cold', prompt: 100000, cached: 0, ttft_ms: 100000, output: 200, write_tps: 90, failed: false}];
+    out.probe = await see(probe);
+    out.pause = await see({...pausing(), step: graded(WRONG).step});
+    const off = graded(WRONG); off.campaign.live = false;
+    out.not_live = await see(off);
+    await see(graded(WRONG));
+    const tape = copy(replay); Object.assign(tape.step, {records: quality().step.records, questions: quality().step.questions, check: {...graded(WRONG).step.check}});
+    await visit('#replay=alpha/b1'); out.left = verdictLine(); asked.find(a => a.url.startsWith('/api/replay')).answer(tape); await run(1);
+    out.recording = verdictLine();
+    return shown(out);
+  },
+  async the_check_is_the_fourth_stage() {
+    const see = async (check, fields) => { sources[0].send('snapshot', graded(check, fields)); await run(.5); answerAsked(); await run(4); return stages(); };
+    const old = {...WRONG, question: 3}, done = {read: [20, 20, 0], thinking: 'one', answer: 'No', chars: [3, 2], answer_at: wall, ended: true}, out = {};
+    out.think = await see(old, {read: [20, 20, 0], thinking: 'one', chars: [3, 0]}); out.marks = marks();
+    out.checking = await see(CHECKS[0], done); out.over = await see(WRONG, done); out.plain = await see({state: 'right'}, done);
+    out.none = await see({state: 'none'}, done);
+    const test = graded({state: 'open'}, done); for (const r of test.step.records) r.correct = null;
+    sources[0].send('snapshot', test); await run(1); out.ungraded = stages();
+    return shown(out);
+  },
+  async what_a_screen_reader_hears() {
+    const said = heard($('verdict-said')), out = {}, see = async (name, test) => { sources[0].send('snapshot', quiet(test)); await run(1.5); out[name] = said.splice(0); };
+    const step = (id, check) => { const test = graded(check); test.step.id = test.campaign.current = id; return test; };
+    await see('there', graded({...WRONG, question: 3})); await see('named', (test => { test.step.questions[2].name = 'Another name'; return test; })(graded({...WRONG, question: 3})));
+    await see('checking', graded(CHECKS[0])); await see('more', graded({...CHECKS[0], done: 30}));
+    await see('result', graded(WRONG)); await see('again', graded(WRONG));
+    await see('next_step', step('b2', null)); await see('first', step('b2', {state: 'right', question: 1})); await see('later_step', step('b3', {state: 'right', question: 6}));
+    return shown(out);
+  },
+  async the_stage_that_does_not_change() {
+    sources[0].send('snapshot', graded(CHECKS[0], {read: [20, 20, 0], thinking: 'one', answer: 'No', chars: [3, 2], answer_at: wall, ended: true})); await run(1); answerAsked(); await run(4);
+    const node = $('talk-hold').earlier[3], set = node.setAttribute; let times = 0;
+    node.setAttribute = function (...all) { times++; set.apply(this, all); };
+    await run(2);
+    return shown({times, stage: stages()[3]});
+  },
+  async a_result_comes(step = 250) {
+    await answered(); result();
+    const all = await looks(4, step), wrong = all.findIndex(one => one.word === 'Wrong'), of = name => all.map(one => one[name]);
+    return shown({words: once(of('word')), sentences: of('sentence'), titles: once(of('title')), took: (wrong + 1) * step / 1000, scores_before: of('score').slice(0, wrong), score_after: all[wrong].score,
+      before: all[wrong - 1], after: all[wrong], stages: once(of('stage').map(String))});
+  },
+  async a_result_that_was_there() {
+    sources[0].send('snapshot', graded(WRONG, {...ANSWERED, ended: true})); await run(.25);
+    const {word, sentence} = verdictLine(), later = await looks(3);
+    return shown({first: [word, sentence], later: once(later.map(one => one.word))});
+  },
+  async the_next_question_starts_at_once() {
+    await answered(); result(WRONG, true);
+    const all = await looks(3);
+    return shown({words: once(all.map(one => one.word)), score_after: all.at(-1).score, title: all.at(-1).title, titles: once(all.map(one => one.title))});
+  },
+  async a_result_with_less_motion() {
+    screen.still = true; await answered(); result();
+    const all = await looks(4), changes = all.filter(one => one.word);  // one look each second
+    return shown({words: once(changes.map(one => one.word)), scores: once(changes.map(one => one.score))});
+  },
+  async the_tests_of_a_check_come_in() {  // the tests of two looks, the result with the last ones, and one with no number of tests
+    await answered({state: 'checking', of: 44, done: 0}, {ended: true});
+    const more = async (fields, seconds) => { sources[0].send('update', {step: {fields: {check: {...store.data.step.check, ...fields}}, add: {}, requests: []}}); return (await looks(seconds)).map(one => one.sentence); };
+    const out = {two: await more({done: 2}, 1), ten: await more({done: 10}, 1.5)};
+    result({state: 'right', of: 44, done: 44}); out.last = once((await looks(2)).map(one => one.word)); out.score = $('score').textContent;
+    return shown(out);
+  },
+  async a_result_after_the_last_words() {
+    await answered(null, {thinking: '', answer: '', chars: [0, 0], answer_at: null});
+    more({answer: 'word '.repeat(300), chars: [0, 1500]}); result();
+    const all = [];
+    for (let i = 0; i < 40; i++) { const [one] = await looks(.1, 100); all.push({...one, answer: $('talk-answer').textContent.length}); }
+    const counts = all.findIndex(one => /^Test ([2-9]|\d\d)/.test(one.sentence ?? ''));
+    return shown({at_the_count: all[counts].answer, titles: once(all.map(one => one.title)), stage: all[0].stage, words: once(all.map(one => one.word))});
+  },
+  async a_result_in_the_background() {
+    const back = async () => { const all = await looks(1, 50); return {words: once(all.map(one => one.word)), scores: once(all.map(one => one.score)), said: $('verdict-said').textContent}; }, out = {};
+    await answered(); await hide(30, () => result()); out.whole = await back();
+    live.step.started++;  // another run of the step: the page did not say its result
+    await answered(); result(); await run(.5); out.half = verdictLine().word; await hide(30, () => {}); out.rest = await back();
+    return shown(out);
+  },
+  async a_result_after_a_lost_connection() {
+    await answered(); sources[0].onerror(); await run(4);  // the page opens a new connection after 3 s
+    const test = graded(WRONG, {...ANSWERED, ended: true}); test.step.records.push({...test.step.records[1], question: 4});
+    sources.at(-1).send('snapshot', test);
+    return shown({words: once((await looks(2, 50)).map(one => one.word)), said: $('verdict-said').textContent});
+  },
+  async a_result_with_no_live_text() {
+    const test = graded({...WRONG, question: 3}); test.step.live = null;
+    sources[0].send('snapshot', test); await run(2);
+    const said = heard($('verdict-said')), {records} = test.step;
+    sources[0].send('update', {step: {fields: {check: {...test.step.check, question: 4}}, add: {records: [{...records[1], question: 4}]}, requests: []}});
+    const all = await looks(1, 50);
+    return shown({words: once(all.map(one => one.word)), scores: once(all.map(one => one.score)), said});
+  },
+  async a_pause_during_a_result() {  // the line goes away, so its result does not wait for it
+    await answered(); result(); await run(.5);
+    const before = $('score').textContent; store.data.campaign.live = false; await run(.25);
+    return shown({before, after: $('score').textContent, hidden: verdictLine().hidden});
+  },
+  async a_check_that_goes_away(end = {}) {  // the check of question 5 starts and stops, and the service goes back to the result of question 4
+    const send = fields => sources[0].send('update', {step: {fields, add: {}, requests: []}});
+    await answered(); result(WRONG, true); await looks(3);
+    const four = copy(store.data.step.check), said = heard($('verdict-said'));
+    send({check: {...four, question: 5, state: 'checking', done: 3, reason: null}, live: {...store.data.step.live, ...ANSWERED, ended: true}});
+    answerAsked(); const during = (await looks(6)).at(-1);
+    send({check: four, ...end});
+    const all = await looks(3);
+    return shown({during: [during.word, during.sentence], words: once(all.map(one => one.word)), scores: once(all.map(one => one.score)), said, comes: withClass($('verdict-body'), 'comes').length});
+  },
+  a_check_that_goes_away_with_its_step: () => SCENARIOS.a_check_that_goes_away({ended: wall + 20, live: null}),
+  async a_result_before_its_record() {
+    await answered(); const {check} = graded(WRONG).step;
+    sources[0].send('update', {step: {fields: {check}, add: {}, requests: [], text: {ended: true}}});
+    const before = await looks(3); result();
+    const after = await looks(2), of = (all, name) => once(all.map(one => one[name]));
+    return shown({before: [of(before, 'word'), of(before, 'score')], after: [of(after, 'word'), of(after, 'score')]});
+  },
+  async the_record_says_why(quick = false) {  // the live check has no reason, and the record of the question has one. quick: it comes before the result is on the page
+    await answered(); const bare = {state: 'wrong', of: 44, done: 33}, said = heard($('verdict-said'));
+    result(bare); const before = await looks(quick ? .5 : 3);
+    const first = said.splice(0);
+    sources[0].send('update', {step: {fields: {check: {...store.data.step.check, code: 'no_tests'}}, add: {}, requests: []}});
+    const after = await looks(3), of = (all, name) => once(all.map(one => one[name]));
+    return shown({before: of(before, 'word'), after: of(after, 'word'), sentence: of(after, 'sentence').at(-1), scores: of(after, 'score'), first, said, comes: withClass($('verdict-body'), 'comes').length});
+  },
+  the_record_says_why_at_once: () => SCENARIOS.the_record_says_why(true),
+  async a_question_that_does_not_load() {  // the request for its text never ends, or it ends late
+    sources[0].send('snapshot', graded(null, ANSWERED)); await run(1); result();
+    const all = await looks(9), late = all.findIndex(one => one.word === 'Wrong'), asked_ = $('talk-question').children.map(html).join(''), thinking = $('talk-thinking').textContent;
+    const said = heard($('verdict-said')); answerAsked(); const after = await looks(3);
+    return shown({words: once(all.map(one => one.word)), scores: once(all.map(one => one.score)), took: 1 + (late + 1) / 4, asked: asked_, thinking,
+      after: [once(after.map(one => one.word)), once(after.map(one => one.score)), once(after.map(one => one.title))], said, question: $('talk-question').children.map(html).join('')});
+  },
+  async a_test_with_no_grade() {
+    const test = graded(null); for (const r of test.step.records) r.correct = null;
+    sources[0].send('snapshot', test); await run(1);
+    return shown({contents: contents.find(one => one.id === 'test').value.textContent});
+  },
+  async the_check_of_an_engine_that_says_nothing() {  // the line is alone in the part of the engine
+    const test = graded(WRONG); Object.assign(test.step, {engine: false, requests: [], speed: [], live: null});
+    test.situation = {key: 'no_engine', title: 'Measuring', detail: '', since: wall - 9, until: null};
+    sources[0].send('snapshot', test); await run(1);
+    const there = [$('engine').hidden, $('work').hidden, verdictLine().word];
+    test.step.check = null; for (const r of test.step.records) r.correct = null;
+    sources[0].send('snapshot', test); await run(1);
+    return shown({there, none: $('engine').hidden});
+  },
+  async the_name_opens_the_question() {
+    sources[0].send('snapshot', graded({...WRONG, question: 2})); await run(1);
+    const button = withClass($('verdict-body'), 'open-it')[0], row = $('questions').children[3];
+    $('wrong').onclick(); button.onclick(); await run(1);
+    const same = async check => { sources[0].send('snapshot', quiet(graded(check))); await run(2); return withClass($('verdict-body'), 'open-it')[0] === button; };
+    const first = [row.open, row.seen, $('all')['aria-pressed']];
+    const kept = [await same(CHECKS[0])], body = $('verdict-body').children; kept.push(await same({...CHECKS[0], done: 13}), body === $('verdict-body').children);
+    return shown({first, kept, sentence: verdictLine().sentence, width: withClass($('verdict-body'), 'tests-run')[0].children[0].style.width});
+  },
+  async the_map_of_errors() {  // a mark is 9 px, with 4 px to the next one
+    const marks = () => $('marks').children.map(node => node.class), out = {}, test = answered => { const all = graded(answered && {...answered, question: 5}); all.step.records.push({...all.step.records[0], question: 4, correct: null, empty: true}); return all; };
+    const send = async all => { sources[0].send('snapshot', quiet(all)); await run(1.5); };
+    const none = graded(null, {question: 1}); none.step.records = []; await send(none); out.none = [$('line').hidden, $('line-score').textContent];
+    await send(test(null)); Object.assign(out, {marks: marks(), label: $('marks')['aria-label'], score: $('line-score').textContent});
+    $('marks').children.forEach((node, i) => Object.assign(node, {left: i * 13, right: i * 13 + 9, bottom: 9}));
+    const near = {clientX: 24, clientY: 12}, tips = x => { $('marks').onpointermove({clientX: x, clientY: 4}); return $('tip').textContent; };  // below the second mark
+    $('marks').onpointermove(near); out.tip = $('tip').textContent; out.tips = [4, 30, 43, 56, 69].map(tips); $('marks').onpointerleave(); out.gone = $('tip').hidden;
+    $('marks').onclick(near); await run(.5); out.opened = +$('questions').children.find(row => row.open).children[0].children[0].textContent;
+    const nodes = $('marks').children, first = nodes[0], set = first.setAttribute; let times = 0;
+    first.setAttribute = function (...all) { times++; set.apply(this, all); };
+    await send(test(CHECKS[0])); out.checking = marks(); out.tip_checking = tips(56);
+    const last = test(WRONG); last.step.records.push({...last.step.records[1], question: 5});
+    await send(last); out.last = marks(); out.tip_last = tips(56); Object.assign(out, {times, same: nodes[0] === $('marks').children[0]});
+    for (const n of [100, 200, 201]) {
+      const many = graded({...WRONG, question: 2}); many.step.questions = Array.from({length: n}, (_, i) => ({question: i + 1, name: `Problem ${i + 1}`, detail: ''}));
+      await send(many); Object.assign(out, {[`of_${n}`]: $('marks').hidden ? null : $('marks').children.length, [`row_${n}`]: ['--n', '--few'].map(name => $('marks').style[name])});
+    }
+    return shown(out);
+  },
+  async the_map_waits_for_the_result() {  // the marks and the score in each picture
+    await answered(); result();
+    const all = [];
+    for (let i = 0; i < 12; i++) { await run(.25); all.push([$('marks').children[3].class, verdictLine().word, $('score').textContent[0], listed().find(([number]) => number === '4')[1]].join()); }
+    return shown({all: once(all)});
+  },
+  async the_details_open() {
+    const fold = () => $('fold'), see = () => ({open: $('verdict').names.has('open'), shows: !$('verdict-more').hidden, button: !fold().hidden, label: fold()['aria-label'], expanded: fold()['aria-expanded'], kept: kept.check ?? null});
+    const send = async check => { sources.at(-1).send('snapshot', quiet(graded(check))); await run(1.5); return see(); }, out = {};
+    out.first = await send(WRONG);
+    fold().onclick(); await run(.5); out.open = see();
+    out.right = await send({state: 'right', of: 43, done: 43}); out.noted = await send({state: 'wrong', code: 'fail_test32:mismatch'});
+    startAgain(); out.new_visit = await send(WRONG);
+    fold().onclick(); await run(.5); out.shut = see();
+    delete kept.check; localStorage.getItem = localStorage.setItem = () => { throw new Error('denied'); };
+    startAgain(); await visit(''); out.no_storage = [(await send(WRONG)).open];
+    for (let i = 0; i < 2; i++) { fold().onclick(); await run(.5); out.no_storage.push(see().open); }
+    return shown(out);
+  },
+  async a_sentence_that_does_not_fit() {  // the button is there also with no details, because it shows all of the sentence
+    const send = async (state, wide) => { Node.prototype.scrollWidth = wide; sources.at(-1).send('snapshot', quiet(graded({state}))); await run(1.5); return !$('fold').hidden; };  // a node has 800 px
+    const out = {fits: await send('none', 800), cut: await send('failed', 900)};
+    $('fold').onclick(); await run(.5); out.open = !$('fold').hidden; out.again = await send('none', 800);
+    startAgain(); $('verdict-body').clientWidth = 0; await send('failed', 0);  // the line is not on the page yet, so nothing has a width
+    $('verdict-body').clientWidth = 800; Node.prototype.scrollWidth = 900; await run(.5); out.placed = !$('fold').hidden;
+    return shown(out);
+  },
+  async the_arrow_keeps_the_focus() {  // to hide a node takes its focus away
+    const button = $('fold'), send = async check => { sources.at(-1).send('snapshot', quiet(graded(check))); await run(1.5); return active(); };
+    const active = () => document.activeElement === button ? 'arrow' : document.activeElement?.class ?? null, out = {};
+    let hides = false; Object.defineProperty(button, 'hidden', {get: () => hides, set: value => { hides = value; if (value && document.activeElement === button) document.activeElement = null; }});
+    Node.prototype.focus = function () { document.activeElement = this; };
+    await send(WRONG); button.focus(); out.kept = [];
+    for (let i = 0; i < 2; i++) { button.onclick(); await run(.5); out.kept.push(active()); }
+    Node.prototype.scrollWidth = 900; out.cut = await send({state: 'failed'});
+    button.onclick(); await run(.5); out.opened = active();
+    Node.prototype.scrollWidth = 800; out.gone = [await send({state: 'none'}), hides];
+    return shown(out);
+  },
+  async whose_result_it_is() {  // the check of question 4, then question 5, then no live text
+    const whose = () => verdictLine().whose, out = {};
+    await answered(CHECKS[0], {ended: true}); out.checking = whose(); result(); await run(3); out.result = [whose(), verdictLine().word];
+    $('talk-hold').onclick(); result(WRONG, true); await run(1); out.reads = whose(); $('talk-hold').onclick(); await run(.5);  // the person still reads question 4
+    out.next = [whose(), verdictLine().word, withClass($('verdict-body'), 'whose')[0].title];
+    $('talk-hold').onclick(); await run(.5); out.held = whose();
+    sources[0].send('update', {step: {fields: {check: {...store.data.step.check, question: 6}}, add: {}, requests: []}}); await run(3); out.newer = [whose(), withClass($('verdict-body'), 'whose')[0].title];
+    $('talk-hold').onclick();
+    sources[0].send('snapshot', quiet(graded(WRONG))); await run(1); out.no_text = whose();
+    const none = graded(null, {question: 1}); none.step.records = []; sources[0].send('snapshot', quiet(none)); await run(1);
+    return shown({...out, none: [whose(), verdictLine().sentence, verdictLine().more]});
+  },
+  async an_open_question_has_its_check() {
+    sources[0].send('snapshot', quality()); await run(1);
+    const row = $('questions').children.find(node => node.children[0].children[0].textContent === '2'), out = {};
+    const data = {question: 2, text: 'Is it odd?', answer: 'No', expected: null, extracted: null, reason: 'fail_test32:mismatch', error: null}, check = {question: 2, of: null, done: null, reason: null, code: null};
+    const answers = {with: {check: {...check, ...WRONG}}, right: {check: {...check, state: 'right', of: 43, done: 43}}, without: {check: null},
+      fault: {reason: 'no_tests', check: {...check, state: 'wrong', code: 'no_tests'}},
+      value: {expected: '4', extracted: '5', check: {...check, state: 'wrong', reason: {kind: 'value', expected: '4', got: '5'}}}};
+    row.open = true; row.ontoggle(); await run(.5);
+    for (const [name, more] of Object.entries(answers)) {
+      asked.at(-1).answer({...data, ...more}); await run(.5); out[name] = opened(row);
+      sources[0].send('update', {step: {fields: {records: copy(store.data.step.records)}, add: {}, requests: []}}); await run(.5);  // a new record: the page asks again
+    }
+    return shown(out);
   },
   async slow_frames() {
     await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);

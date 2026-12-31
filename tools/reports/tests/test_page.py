@@ -17,7 +17,7 @@ spec = importlib.util.spec_from_file_location("report_page", TOOLS / "page.py")
 page = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(page)
 
-SITE = {"url": "https://example.org/site/", "note": "A note.", "authors": ["An Author"]}
+SITE = {"url": "https://example.org/site/", "authors": ["An Author"]}
 
 
 def entry(**changes):
@@ -36,7 +36,7 @@ def data_of(tmp_path, pages, demos=()):
 
 def test_load_gives_the_seed_and_the_date_as_text(tmp_path):
     path = tmp_path / "pages.yaml"
-    path.write_text("site: {url: 'https://example.org/', note: n}\npages:\n  a-b.html: {date: 2026-12-01}\ndemos: []\n", encoding="utf-8")
+    path.write_text("site: {url: 'https://example.org/'}\npages:\n  a-b.html: {date: 2026-12-01}\ndemos: []\n", encoding="utf-8")
     loaded = page.load(path)["pages"]["a-b.html"]
     assert loaded["seed"] == "a-b" and loaded["date"] == "2026-12-01"
 
@@ -50,8 +50,8 @@ def test_load_gives_the_seed_and_the_date_as_text(tmp_path):
     ({"date": "December"}, "x.html: date 'December' is not YYYY-MM-DD"),
     ({"composition": 6}, "x.html: composition 6 is not from 1 to 5"),
     ({"card": "assets/none.png"}, "x.html: no file assets/none.png"),
-    ({"frame": "full"}, "x.html: a full page needs headline"),
-    ({"headline": "H"}, "x.html: headline is only for a full page"),
+    ({"frame": "full", "other_title": "A reason."}, "x.html: other_title is only for a bar page"),
+    ({"headline": "H"}, "x.html: unknown field 'headline'"),
     ({"sumary": "typo"}, "x.html: unknown field 'sumary'"),
 ])
 def test_a_wrong_entry_is_reported(tmp_path, changes, message):
@@ -119,7 +119,7 @@ ROW = {"effort": "`high`", "rows": [{"model": "A", "weights": "`a`, hosted", "en
 def data(tmp_path):
     return data_of(tmp_path, {"a.html": entry(), "own.html": entry(card="assets/own.png"),
                               "q.html": entry(title='A "B" & <C>'),
-                              "f.html": entry(frame="full", headline="The headline & more", date="2026-12-27")})
+                              "f.html": entry(frame="full", title="The title & more", date="2026-12-27")})
 
 
 def block_of(doc, name):
@@ -148,11 +148,34 @@ def test_the_order_of_the_two_tools_does_not_matter(data, name, doc):
     assert first.index(name == "f.html" and "The lead." or "</header>") < first.index("effort:start")
 
 
-def test_a_bar_page_keeps_its_own_metadata(data):
-    own = '<meta name="description" content="mine"><meta property="og:image" content="own.png">'
+def test_a_bar_page_keeps_its_own_image(data):
+    own = '<meta property="og:image" content="own.png">'
     out = page.render(BAR.replace("<title>", own + "<title>", 1), "a.html", data, True)
-    assert out.count('name="description"') == 1 and out.count('property="og:image"') == 1
-    assert "og:image:width" not in out and out.count('property="og:title"') == 1
+    assert out.count('property="og:image"') == 1 and "og:image:width" not in out
+
+
+def test_a_link_to_a_bar_page_reads_the_title_and_the_summary_of_pages_yaml_first(data):
+    own = '<meta name="description" content="mine"><meta property="og:title" content="mine"><meta property="og:description" content="mine">'
+    doc = BAR.replace("<title>", own + "<title>", 1)
+    out = page.render(doc, "a.html", data, True)
+    for key, text in (("description", "A summary."), ("og:title", "A title"), ("og:description", "A summary.")):
+        assert re.findall(rf'="{key}" content="([^"]*)"', out) == [text, "mine"]
+    assert page.strip(out) == doc
+
+
+@pytest.mark.parametrize("heading, changes, message", [
+    ("<h1>A title</h1>", {}, None),
+    ('<h1 class="x">A <span\n>title</span>\n</h1>', {}, None),
+    ("<svg><h1>In a chart</h1></svg><h1>A title</h1>", {}, None),
+    ("<p>x</p>", {}, None),
+    ("<h1>Other</h1>", {}, "a.html: the page has the title 'Other', and pages.yaml has 'A title'"),
+    ("<h1>Other</h1>", {"other_title": "A reason."}, None),
+    ("<h1>A title</h1>", {"other_title": "A reason."}, "a.html: remove other_title, the page has the title of pages.yaml"),
+])
+def test_a_bar_page_shows_the_title_of_the_index(data, heading, changes, message):
+    data["pages"]["a.html"].update(changes)
+    out = page.render(BAR.replace("<h1>T</h1>", heading), "a.html", data, True)
+    assert page.frame_problems(out, "a.html", data) == ([message] if message else [])
 
 
 def test_a_link_shows_the_title_the_summary_and_the_image(data):
@@ -201,16 +224,26 @@ def test_a_page_with_fewer_than_three_parts_has_no_contents(data):
 def test_the_top_of_a_full_page(data):
     out = page.render(FULL, "f.html", data, True)
     top = block_of(out, "page-top")
-    assert re.findall(r"<h1[^>]*>(.*?)</h1>", out) == ["The headline &amp; more"]
+    assert re.findall(r"<h1[^>]*>(.*?)</h1>", out) == ["The title &amp; more"]
     assert "27 December 2026, engines and speed" in top and 'aria-hidden="true"' in top and "light-dark(" in top
-    assert out.count("<title>") == 1 and "<title>A title</title>" in out
+    assert out.count("<title>") == 1 and "<title>The title &amp; more</title>" in out
     assert out.index("page-head:end") < out.index("<style>.own{}")  # the rules of the page win over the common ones
     assert out.index("</main>") < out.index("page-end:start") < out.index("<script>1</script>")
 
 
 def test_the_contents_work_without_script(data):
-    hidden = [name for name, body in rules(page.render(FULL, "f.html", data, True)) if "pg-toc nav" in name and "display:none" in body]
+    hidden = [name for name, body in rules(page.render(FULL, "f.html", data, True)) if "pg-list" in name and "display:none" in body]
     assert hidden and all(".js " in name for name in hidden)
+
+
+def test_the_bar_for_the_names_is_empty_until_the_script_fills_it(data):
+    out = page.render(FULL, "f.html", data, True)
+    assert '<div class="pg-tabs"></div>' in out
+    assert any(".pg-toc:not(.tabs) .pg-tabs" in name and "display:none" in body for name, body in rules(out))
+
+
+def test_the_bar_measures_the_names_again_when_the_font_loads(data):
+    assert 'document.fonts.addEventListener("loadingdone"' in page.render(FULL, "f.html", data, True)
 
 
 def test_a_page_opens_when_the_browser_blocks_its_storage(data):
@@ -369,13 +402,28 @@ def test_the_workflow_corrects_the_paths_of_the_screenshots():
     assert re.search(r"sed -i\.bak -E 's#\\\.\\\./bench/#bench/#g' [^\n]*\bsite/index\.html", workflow)
 
 
-def test_the_index_has_the_note_the_filters_and_the_metadata(listed):
+def test_the_index_has_the_title_the_filters_and_the_metadata(listed):
     out = page.index_html(listed)
-    assert out.count("A note.") == 1 and out.count("<h1>") == 1 and out.count("<title>") == 1
+    assert out.count("<h1>") == 1 and out.count("<title>") == 1
     assert re.findall(r'data-filter="(\w*)" aria-pressed="(\w+)"', out) == [("", "true"), *((c, "false") for c in page.CATEGORIES)]
     assert 'property="og:image" content="https://example.org/site/assets/cards/index.png"' in out
     assert 'property="og:url" content="https://example.org/site/"' in out and 'property="og:type" content="website"' in out
     assert page.external(out) == []
+
+
+def test_the_index_opens_with_the_band_of_the_categories(listed):
+    out = page.index_html(listed)
+    hero = re.search(r'<div class="hero" aria-hidden="true">(.*?)</div>\n<main class="pg-wrap index">\n<div class="plate">\n<h1>', out, re.S)
+    assert hero and hero[1].count("<svg") == 2 and hero[1] == page.covers.band(230, 16) + page.covers.band(130, 8)
+    assert out.index('class="plate"') < out.index('class="lead"') < out.index('class="filters"')
+
+
+def test_each_category_button_of_the_index_has_the_sign_of_its_category(listed):
+    out = page.index_html(listed)
+    for category, text in page.CATEGORIES.items():
+        label = text[0].upper() + text[1:]
+        assert f'<button type="button" data-filter="{category}" aria-pressed="false">{page.covers.sign(category)}{label}</button>' in out
+    assert '<button type="button" data-filter="" aria-pressed="true">All</button>' in out
 
 
 def test_the_index_and_the_covers_are_files_of_the_script(listed, tmp_path):
@@ -458,7 +506,7 @@ def test_the_recent_pages_have_the_whole_standard():
 
 
 def test_the_title_does_not_break_a_name_at_its_hyphen(data):
-    data["pages"]["f.html"]["headline"] = "Keep Qwen3.8-Flash-Next & more"
+    data["pages"]["f.html"]["title"] = "Keep Qwen3.8-Flash-Next & more"
     assert '<h1>Keep <span class="nb">Qwen3.8-Flash-Next</span> &amp; more</h1>' in page.render(FULL, "f.html", data, True)
 
 

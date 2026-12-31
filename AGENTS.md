@@ -30,7 +30,8 @@ destination asks for (for example, the published reports and the texts of `tools
   and raw logs under `logs/`. A campaign is a coherent line of work (a model's
   phase, or a cross-model study like `terminal-bench/` or `degeneration/`), not
   one script. Add `campaign.yaml` in the first commit of the directory. An idea
-  without a directory goes in `bench/backlog.yaml`.
+  without a directory goes in `bench/backlog.yaml`. Start it with the
+  [`campaign-start` skill](#start-a-campaign).
 - **A test of a model, a quant, an engine or a template** starts at [Tests of the rig](docs/rig-tests.md): which test to run for each
   change, its time and its command. A quality test uses the [standard benchmarks](docs/standard-benchmarks.md): the settings to keep,
   the baseline and the limits.
@@ -74,14 +75,17 @@ destination asks for (for example, the published reports and the texts of `tools
   the index of the published site, `https://snagnever.github.io/macstudio-local-llm/`, from that file. For a new page:
   1. Write only the content, as [Create a page](reports/README.md#create-a-page) tells. Do not write a title, a bar, a theme button
      or a list of contents. Do not copy the style sheet of another page.
-  2. Add the entry, with `frame: full`, the category, the title, the summary and the date. The text is in English.
+  2. Add the entry, with `frame: full`, the category, the title, the summary and the date. The page and the index show the same title. The text is in English.
   3. Run `uv run tools/reports/page.py --cards`. It writes the frame, the cover and the index, and draws the social image.
 
   Do not edit `reports/index.html`, a file of `reports/assets/covers/` or `reports/assets/cards/`, or the text between the
-  `page-*` markers of a page by hand. When the content of a page changes, change its `date`, and its `summary` if the result changed.
+  `page-*` markers of a page by hand. When the content of a page changes, change its `date`
+  and read its `summary` again: correct it in the same change if a fact in it changed ([steps](reports/README.md#change-a-published-page)).
   When a report replaces an older one, update the page and the entry of the older one instead of adding a second page.
 - **Write and review every page of `reports/` with the `report-writing` skill** (`.claude/skills/report-writing/`): the order of a
   story, the words for a reader from outside, the charts and what to do with a score that was graded again.
+  For a full review, with an impartial opinion and a rewrite that the user edits in a private artifact, follow its
+  [full-review.md](.claude/skills/report-writing/full-review.md). The page changes only after the user says that the text is ready.
 - **Every report ends with its full stack.** See [Reports: thinking effort and full stack](#reports-thinking-effort-and-full-stack).
 - **A cross-model analysis note** → `research/`.
 
@@ -103,11 +107,13 @@ uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
 - **Give each phase of the queue a title** (`#: <phase> | <title>`), and keep the output paths of `with_server.py`. The run index,
   `logs/state.json`, then shows what the campaign does and where its data is, with no code of the campaign.
 - **The queue records the sensors of the Mac** (`macmon`, every 5 s) also during the tests, for the live page. Their cost in a test of speed is not
-  measured: `run_queue.py --no-sensors` turns them off ([limits](tools/bench/README.md#a-pause-between-two-tests)).
+  measured: `run_queue.py --no-sensors` turns them off ([limits](tools/bench/README.md#a-pause-between-two-tests)). They also give the
+  energy of each answer, `energy_wh` ([how](tools/bench/README.md#the-energy-of-each-answer)), so a quality test needs them.
 - **Give a quality test `bench2.py --resume` and a folder with a fixed name.** A person can then take the rig with
-  `rig pause --now`, and the test loses one question ([example](tools/bench/README.md#a-quality-test-that-can-be-interrupted)).
+  `rig pause` after the answer in progress, and the test loses nothing ([example](tools/bench/README.md#a-quality-test-that-can-be-interrupted)).
 - **A quality test can show its text live, with `with_server.py --live-text`.** The live page then has the question, the thinking and the
-  answer while the model writes them. Do not use it when the campaign measures speed ([use and limits](tools/bench/README.md#the-live-text-of-the-answers)).
+  answer while the model writes them, and then the check of the answer with the reason of a wrong one. Do not use it when the
+  campaign measures speed ([use and limits](tools/bench/README.md#the-live-text-of-the-answers)).
 - **Promote on the second use.** When a second campaign needs a script, move the mechanism to `tools/` with its tests,
   in the same PR. The arms and the settings stay in each campaign. Do not copy the script.
 - **Record the version.** A campaign records the commit of the shared tools that it ran; `tools/bench/with_server.py` does it. To reproduce a closed campaign,
@@ -122,7 +128,9 @@ uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
 `tools/ci/campaign_exceptions.txt`. That list only shrinks: do not add a line for a new campaign.
 
 On a pull request and on a push to `main`, the CI runs the suites of `tools/` and the suites of the campaigns that the
-change can reach. A change in `tools/` reaches every campaign that is not closed. Every night, the CI runs every suite.
+change can reach. A change in `tools/` reaches every campaign that is not closed. The slow suite `tools/bench/tests` runs
+only when a path of `INPUTS` in `tools/ci/run_tests.py` changes: when a test there reads a new path outside `tools/bench/`,
+add the path. Every night, the CI runs every suite.
 To run every suite by hand, start the `tests` workflow on GitHub (`gh workflow run tests`).
 
 ## Campaign lifecycle
@@ -155,9 +163,11 @@ Keep it current in the same change as the work, at each of these steps:
   project. The rules are in [The words of a campaign](tools/scripts/rig-live/README.md#the-words-of-a-campaign). To close it, give its
   conclusion too, with `close --conclusion`: the page shows it first in the final result. From 2026-12-29, the build fails when a `done` campaign of the rig
   has no `plain_question` or no conclusion.
+- Give a campaign that compares models or engines the list `compares`, with its sides: slots such as `flashnext-concise`, or
+  `flashnext-concise on splash-1.9.2`. The live page shows who competes at its top, also before a side runs.
 - The list `next` in `bench/backlog.yaml` has the order of the campaigns that run next, and the list of all campaigns on the live page shows it. Only the user decides
   the order. `status` and `close` remove a campaign from the list when it no longer waits.
-- Use `uv run tools/campaigns/campaign.py` for these steps: `idea`, `new`, `status`, `close` and `stale`. Each command that
+- Use `uv run tools/campaigns/campaign.py` for these steps: `idea`, `new`, `ready`, `status`, `close` and `stale`. Each command that
   writes also validates the manifests and rebuilds the tracker.
 - When you close a campaign, `close` sets the status, the dates, `compute_hours`, `tokens_out` and `tokens_in`. Fill
   `metrics`, `links` and `notes` by hand. The build warns when a campaign that finished on or after 2026-12-15 has no
@@ -170,6 +180,18 @@ Keep it current in the same change as the work, at each of these steps:
 - The CI check `.github/workflows/tests.yml` fails when a manifest is invalid.
 
 The `campaign-manifest` skill has the fields and the step-by-step recipes.
+
+### Start a campaign
+
+The `campaign-start` skill (`.claude/skills/campaign-start/`) has the steps from the request to the first run, the design card and the brief
+for the session on the rig. Other documents have only the details of one step.
+
+- **The rig starts after the user says yes to the design card.** An order to run a campaign is not a yes to arms, a rule and a time that the
+  user did not see.
+- **Use the settings that the maker of the model and the engine recommend:** the sampling, the thinking effort and the engine flags. Write the
+  source of each value in the plan, and read it again for each campaign. Write each value that is not the recommended one, and why.
+- **Before the first run,** `campaign.py ready <id>` lists each TODO of the plan, the empty fields, a dependency that is open or closed, and a
+  download with no row in `rig-weights.tsv`. `campaign.py status <id> approved` shows the same list. It does not judge the design.
 
 ## The results boundary (important)
 
@@ -278,11 +300,13 @@ and a change of model.
 - **To show the live page to a person outside of the tailnet,** use [`share.py`](tools/scripts/rig-live/README.md#share-the-page). Only the user
   decides who gets a link and when the page is open to the internet. A link has a key and the tailnet name: never write one in the repository.
 - **While a measurement runs, do not change what runs on the rig:** load or stop no model, run no build, and send no
-  request to its model. This holds for a quality run too, because its records have times. To read a file is fine.
+  request to its model. This holds for a quality run too, because its records have times. To read a file is fine. So are the update of the main checkout on
+  the rig and the install of the live page, which stops only that page for some seconds.
 - **Do not stop a model or a process that you did not start.** Ask the user. The model that runs can be the daily driver or a
   part of a measurement.
-- **When the user wants the rig during a campaign, run `rig pause`.** The queue waits after its current line, keeps the hold and
-  unlocks the panel. Tell the user how long the line can take. `--now` interrupts the line, which runs again later: ask first.
+- **When the user wants the rig during a campaign, run `rig pause`.** The queue waits after the answer in progress, keeps the hold and
+  unlocks the panel. A test that cannot go on, such as a speed test, ends first, and the command says so: tell the user how long that can take.
+  `--line` always waits for the end of the line. `--now` interrupts it, and it runs again later: ask first.
   Run `rig resume` only when the user says that they finished ([how it works](docs/rig-operations.md#use-the-rig-during-a-campaign)).
   Do not pause a campaign for your own work: ask its session or the user.
 - **A paused queue of your campaign is not a failure.** `rig status` shows the pause. Leave the queue, the hold and the model of the
@@ -363,6 +387,13 @@ The data of the slots is in the `drivers` block of `tools/reports/stacks.yaml`: 
 from it. The "Technical Details" of the live page come from the same file, with the blocks `computer` and `engines`: update them when the rig
 or the main engine changes. Do not edit the text between the `drivers:` markers of that document by hand. The CI check
 `.github/workflows/tests.yml` fails when the page or a table is stale.
+
+The API price of a model is in `api` of `catalog.models` in the same file, in US$ for each million tokens. The live page shows it as a
+reference. The provider is the maker of the model; without it, write "median of N providers". A new price is a new row with its date: do not
+change a published row. Use `similar: true` and `name` when the provider sells another model, not these weights.
+
+The default price of the electricity on that page is `catalog.energy` in the same file, in US$ for each kWh. The repository is public: do not write
+the name of the energy company or the city.
 
 The weights of the slots are in `~/rig-drivers/` on the rig, with launchers beside them. The source of the
 launchers is `tools/scripts/rig-drivers/`; `install.sh` there moves the files of `manifest.tsv` out of the
@@ -447,6 +478,18 @@ that thinks with fewer tokens, so a comparison that says only "Flash-Next" hides
   Flash-Next driver" there by date: base before 2026-10-11, Swift 1.5 from that day on. An arm that names its pack
   overrides the date.
 
+## Text for readers: models and engines are the objects of study
+
+This rule covers every text that a reader outside of the project can see: the fields of `campaign.yaml` and `bench/backlog.yaml`, the live page,
+`tools/reports/pages.yaml`, the pages of `reports/`, a `results/summary.md` and a model card.
+
+- **Make the model or the engine the subject of the sentence,** with its name, its version and what it is for: "The same model, NemoChonk-Nano,
+  runs with the same 4-bit quantization, oQ4e, on two engines: oMLX 0.8.9 and Splash 1.9.3, both focused on speed and performance."
+- **Do not write "our model", "my default" or "I want to see".** A field of a manifest, the live page, a summary and a model card have no first person.
+- **A page that the owner signs can have a little first person,** only for a decision, a doubt or a mistake of the owner. A test and its results
+  do not need it.
+- Do not rewrite the texts of closed campaigns for this rule.
+
 ## Comparisons: noise and arm names
 
 These two rules cover every comparison: a chat answer, a `results/summary.md`, a report and a model card.
@@ -464,6 +507,7 @@ as "within noise", "likely real" or "not enough data".
 - A high p-value does not prove that two sides are equal. With few questions, write "not enough data".
 - With one run and no pairs, say that the noise is not measured. Do not invent a margin.
 - A decision rule that was fixed before the run does not change. Give its verdict and the statistic side by side.
+- When the user changes a limit after the first result, give both verdicts, with the old limit and with the new one, and the date of the change.
 
 **Give each arm a clear name.** An arm code such as `nch` or `cv2` means nothing to a reader outside the campaign.
 
@@ -576,6 +620,8 @@ also has both sizes in its comparison table, not only in the full stack.
   the key file.
 - **A merge does not change the rig.** If it changes `tools/scripts/rig-*/`, say in the pull request which installer to run
   ([After a merge](docs/rig-operations.md#after-a-merge)).
+- **When the user asks to send work to the rig,** use the `ship-to-rig` skill (`.claude/skills/ship-to-rig/`). The request approves the commit, the push,
+  the pull request, Auto-fix, the merge and the update of the checkout on the rig. The install needs `install` in the request, or an answer at the end.
 - Write code and git messages in English, even when the conversation or the
   document being changed is in another language:
   - Code: identifiers, comments, docstrings, test names, and log and error

@@ -30,7 +30,7 @@ def campaign(tmp_path, monkeypatch):
         (folder / f"logs/done/{step}").write_text(f"{code}\n")
         (folder / f"results/{run}.jsonl").write_text("{}\n")
         runs += [{"name": run, "wall_start": 1.0, "wall_end": 2.0},  # an earlier try
-                 {"name": run, "wall_start": 1000.0 + at * 100, "wall_end": 1050.0 + at * 100, "model_id": "m"}]
+                 {"name": run, "wall_start": 1000.0 + at * 100, "wall_end": 1050.0 + at * 100, "model_id": "m", "server_command": ["splash", run]}]
     (folder / "logs/r1-status.jsonl").write_text("{}\n")
     (folder / "logs/lines/check-c1.log").write_text("fine\n")
     (folder / "logs/done/check-c1").write_text("0\n")
@@ -51,6 +51,7 @@ def test_an_old_campaign_gets_its_index(campaign):
     found = index(campaign)
     a1, a2, c1, a3 = found["steps"]
     assert (a1["title"], a1["started"], a1["ended"], a1["status"], a1["run"], a1["model_id"]) == ("Splash 1.8.2", 1000.0, 1050.0, "ok", "r1", "m")
+    assert a1["server_command"] == ["splash", "r1"]
     assert a1["files"] == {"line_log": "logs/lines/speed-a1.log", "records": "results/r1.jsonl", "engine_status": "logs/r1-status.jsonl"}
     assert (a2["status"], a2["exit_code"]) == ("failed", 3)
     assert (c1["status"], c1["started"], c1["files"]) == ("ok", None, {}) and a3["status"] == "pending"

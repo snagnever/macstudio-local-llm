@@ -206,6 +206,16 @@ def test_without_an_address_nothing_is_read():
     assert found.asked == float("-inf") and not found.reading.locked()
 
 
+def test_the_default_price_of_the_energy(tmp_path):
+    """It does not need the technical details: a campaign that the list does not have, with no official slot, has it too."""
+    Campaign(tmp_path)
+    price = {"usd_per_kwh": 0.13, "without_taxes": True}
+    for listed, want in (({}, None), ({"energy": price}, price), ({"energy": "0.13"}, None)):
+        reader.catalog.use({"campaigns": [], "technical": listed})
+        found = reader.View().snapshot()["campaign"]
+        assert found["energy_price"] == want and found["technical"] is None
+
+
 def test_the_result_and_the_technical_details():
     technical = {"computer": {"Machine": "Mac"}, "engines": {"splash": {"name": "Splash"}}, "models": {"fn-concise": {"name": "Fast"}}}
     result = {"answer": "Yes.", "tests": []}
@@ -222,3 +232,169 @@ def test_the_result_and_the_technical_details():
 def test_an_older_list_has_no_technical_details():
     reader.catalog.use(LIST)
     assert reader.catalog.stack("alpha", ["fn-concise"]) is None and reader.catalog.result("alpha") is None
+
+
+# The model that runs, and the sides of the campaign
+
+REV, DRAFT = "0142554c963a", "DFlash2, incoai/Flash-DFlash2 @ a22a174"
+PACK = {"name": "Fast", "repo": "ukisai/Fast-GGUF", "rev": "0142554", "quant": "GGUF IQ4_XS, table Q8_0", "draft": DRAFT, "lora": None, "effort": "xhigh",
+        "disk": 123.3, "memory": {"Splash 1.9.2": 71.1}, "sampling": "temperature 1.0"}
+FREE = {**PACK, "name": "Fast + Heretic v2 LoRA", "lora": "Heretic v2, someone/heretic @ c6bd0c1, applied at runtime"}
+TECHNICAL = {"computer": {}, "engines": {"splash": {"name": "Splash"}, "omlx": {"name": "oMLX"}},
+             "models": {"fast-concise": PACK, "fast-free": FREE, "qwen4-original": {**PACK, "name": "Qwen4", "rev": "3260a77", "draft": "DFlash2, Radix/Q4-Dflash2 @ cb9d9b2"}}}
+
+
+def command(name="fast-concise", *more, engine="splash-v1.9.2/bin/splash", model="rig-local/Fast-GGUF:IQ4_XS", revision=REV):
+    return [f"/Users/someone/.local/opt/{engine}", "serve", "--model", model, "--revision", revision, "--default-reasoning-effort", "high",
+            "--served-model-name", name, "--served-model-name", "other", *more]
+
+
+@pytest.fixture
+def running():
+    def ask(model_id, server=None, runtimes=("splash-1.8.2", "splash-1.9.2")):
+        reader.catalog.use({"technical": TECHNICAL, "campaigns": [one("alpha", runtimes=list(runtimes))]})
+        return reader.catalog.running("alpha", model_id, server)
+    return ask
+
+
+def test_the_model_that_loads_is_known_from_the_command_of_its_server(running):
+    found = running(None, command())
+    assert (found["id"], found["name"], found["known"]) == ("fast-concise", "Fast", True)
+    assert (found["engine"], found["engine_name"], found["effort"]) == ("splash-1.9.2", "Splash 1.9.2", "high")  # the command, and not the slot
+    assert (found["quant"], found["lora"], found["draft"], found["disk"]) == (PACK["quant"], None, DRAFT, 123.3)
+    assert "/Users" not in json.dumps(found)
+
+
+def test_without_a_command_the_slot_says_the_model(running):
+    found = running("fast-free")
+    assert (found["name"], found["lora"], found["effort"]) == (FREE["name"], FREE["lora"], "xhigh")
+    assert found["engine"] is found["engine_name"] is None  # two versions ran in this campaign
+    assert running("fast-free", runtimes=["splash-1.9.2"])["engine_name"] == "Splash 1.9.2"
+    assert running("other") is running(None) is None
+
+
+@pytest.mark.parametrize("model_id, more, name, lora", [
+    ("fast-free", ["--lora", "/Users/someone/lora/heretic-v2"], FREE["name"], FREE["lora"]),
+    ("fast-free", [], "Fast", None),
+    ("fast-concise", ["--lora", "/Users/someone/lora/new-style/"], "Fast + new-style LoRA", "new-style")])
+def test_the_lora_is_the_one_of_the_command(running, model_id, more, name, lora):
+    found = running(model_id, command(model_id, *more))
+    assert (found["name"], found["lora"]) == (name, lora) and "/Users" not in json.dumps(found)
+
+
+@pytest.mark.parametrize("more, draft", [
+    (["--draft-model", "Radix/Q4-Dflash2", "--draft-revision", "cb9d9b21871526"], "DFlash2, Radix/Q4-Dflash2 @ cb9d9b2"),
+    (["--draft-model", "/Users/someone/hub/models--Radix--Q4-Dflash2/snapshots/cb9d9b21871526/"], "DFlash2, Radix/Q4-Dflash2 @ cb9d9b2"),
+    (["--draft-model", "tlwu/New-DFlash2", "--draft-revision", "f8417c127ef82f"], "tlwu/New-DFlash2 @ f8417c1"),
+    (["--draft-model", "/Users/someone/drafts/mine"], "mine"),
+    ([], DRAFT)])  # Splash finds the draft by itself, and the command does not name it
+def test_the_draft_is_the_one_of_the_command(running, more, draft):
+    found = running("fast-concise", command("fast-concise", *more))
+    assert found["draft"] == draft and "/Users" not in json.dumps(found)
+
+
+def test_other_weights_with_the_name_of_a_slot_are_not_the_slot(running):
+    found = running("fast-concise", command(model="someone/Trial-GGUF:Q2_0", revision="99bb8f7aaaa"))
+    assert (found["name"], found["known"], found["quant"], found["repo"], found["rev"]) == ("Trial-GGUF", False, "Q2_0", "someone/Trial-GGUF", "99bb8f7")
+    assert "disk" not in found and "tune" not in found
+    local = running("mine", ["/opt/omlx-v0.8.9/bin/omlx", "serve", "--model", "/Users/someone/models/Mine-4bit/"])
+    assert (local["name"], local["engine_name"], local["repo"], local["quant"]) == ("Mine-4bit", "oMLX 0.8.9", None, None)
+    assert "/Users" not in json.dumps(local)
+
+
+def test_the_weights_are_known_from_the_folder_of_their_revision(running):
+    words = ["/opt/splash-v1.9.2/bin/splash", "serve", "--model", "x/y:IQ4_XS", "--model-dir", f"/hub/models--x--y/snapshots/{REV}/IQ4_XS"]
+    assert running("fast-concise", words)["known"] is True
+
+
+def test_an_engine_whose_command_does_not_name_its_lora_keeps_the_one_of_the_slot(running):
+    found = running("fast-free", ["/opt/omlx-v0.8.9/bin/omlx", "serve", "--model-dir", f"/models/{REV}"])
+    assert (found["lora"], found["engine"]) == (FREE["lora"], "omlx-0.8.9")
+
+
+@pytest.mark.parametrize("bad", ["splash serve", [], [3, None], {"a": 1}, ["splash", "--model"]])
+def test_a_command_that_cannot_be_read_changes_nothing(running, bad):
+    assert running("fast-concise", bad)["name"] == "Fast" and running("other", bad) is None
+
+
+def test_the_step_on_the_page_has_its_model(tmp_path):
+    ran = Campaign(tmp_path)
+    reader.catalog.use({"technical": TECHNICAL, "campaigns": [one("alpha")]})
+    ran.step(stage="load", model_id=None, server_command=command(), started=time.time())
+    step = reader.View().snapshot()["step"]
+    assert (step["model"]["name"], step["model"]["engine_name"]) == ("Fast", "Splash 1.9.2") and "server_command" not in json.dumps(step)
+    ran.state.end_step("b1", 0)
+    assert reader.replay("alpha", "b1")["step"]["model"]["name"] == "Fast"
+
+
+@pytest.mark.parametrize("words", ["compares: [fast-concise on splash-1.8.2, 'fast-concise on splash-1.9.2']\n",
+                                   "compares:\n- fast-concise on splash-1.8.2\n- fast-concise on splash-1.9.2\nmodels: [a]\n"])
+def test_the_sides_of_a_campaign_before_they_run(tmp_path, words):
+    ran = Campaign(tmp_path)
+    reader.catalog.use({"technical": TECHNICAL, "campaigns": [one("alpha", compares=["qwen4-original", "fast-concise"])]})
+    campaign = reader.View().snapshot()["campaign"]
+    assert campaign["compares"] == [{"model": "qwen4-original", "engine": None, "engine_name": None, "pack": None}, {"model": "fast-concise", "engine": None, "engine_name": None, "pack": None}]
+    assert [m["id"] for m in campaign["technical"]["models"]] == ["qwen4-original", "fast-concise"]
+    (ran.dir / "campaign.yaml").write_text("title: Alpha\n" + words)  # the worktree is newer
+    campaign = reader.View().snapshot()["campaign"]
+    assert [(s["model"], s["engine"], s["engine_name"]) for s in campaign["compares"]] == [
+        ("fast-concise", "splash-1.8.2", "Splash 1.8.2"), ("fast-concise", "splash-1.9.2", "Splash 1.9.2")]
+    assert [m["id"] for m in campaign["technical"]["models"]] == ["fast-concise"]
+
+
+def test_a_campaign_with_no_sides(tmp_path):
+    ran = Campaign(tmp_path)
+    assert reader.View().snapshot()["campaign"]["compares"] == []
+    (ran.dir / "campaign.yaml").write_text("title: Alpha\ncompares: []\n")
+    assert reader.View().snapshot()["campaign"]["compares"] == []
+
+
+def test_a_side_that_ran_has_what_its_server_loaded(tmp_path):
+    ran = Campaign(tmp_path)
+    reader.catalog.use({"technical": TECHNICAL, "campaigns": [one("alpha", compares=["fast-concise on splash-1.8.2", "fast-concise on splash-1.9.2"])]})
+    ran.step("b1", model_id="fast-concise", server_command=command(engine="splash-v1.8.2/bin/splash"))
+    ran.step("b2", model_id="fast-concise")  # a step of older tools does not say its engine
+    old, new = reader.View().snapshot()["campaign"]["compares"]
+    assert (old["pack"]["engine_name"], old["pack"]["effort"], new["pack"]) == ("Splash 1.8.2", "high", None)
+
+
+def built(root, *campaigns):
+    """The list that campaign.py writes in a worktree when it closes a campaign."""
+    (root / "reports").mkdir(exist_ok=True)
+    (root / "reports/campaigns.json").write_text(json.dumps({"campaigns": list(campaigns)}))
+
+
+def closed_in(root, status="done"):
+    c = Campaign(root / "bench")
+    c.state.end_runner("done")
+    (c.dir / "campaign.yaml").write_text(f"title: T\nstatus: {status}\n")
+    return c
+
+
+def shown():
+    return reader.View("alpha").snapshot()["campaign"]["result"]
+
+
+def test_the_result_of_a_campaign_comes_before_its_merge(tmp_path):
+    ours, merged = {"answer": "Yes.", "tests": []}, {"answer": "Yes, 2 times."}
+    closed_in(tmp_path)
+    reader.catalog.use(LIST)
+    assert shown() is None  # nothing built the list in the worktree
+    built(tmp_path, one("beta"), one("alpha", "done", plain_result=ours))
+    assert shown() == ours and reader.campaign_state("alpha")["campaign"]["result"] == ours
+    reader.catalog.use({"campaigns": [one("alpha", "done", plain_result=merged)]})
+    assert shown() == merged  # a correction after the merge does not reach the worktree
+
+
+def test_a_campaign_that_is_open_has_no_result_from_its_worktree(tmp_path):
+    closed_in(tmp_path, "running")
+    built(tmp_path, one("alpha", "running", plain_result={"answer": "A draft."}))
+    assert shown() is None
+
+
+@pytest.mark.parametrize("text", ["{", "[]", '{"campaigns": 1}', '{"campaigns": ["alpha", {"id": "alpha", "plain_result": "Yes"}]}'])
+def test_a_broken_list_in_the_worktree_gives_no_result(tmp_path, text):
+    closed_in(tmp_path)
+    built(tmp_path)
+    (tmp_path / "reports/campaigns.json").write_text(text)
+    assert shown() is None

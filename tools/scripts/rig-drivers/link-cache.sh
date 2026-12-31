@@ -11,7 +11,7 @@ while IFS=$'\t' read -r dest repo rev file; do
   target="$RIG_DRIVERS_ROOT/$dest"; snap="$(cache_path "$repo" "$rev" "$file")"
   [[ -f "$target" ]] || { echo "link-cache: missing $target" >&2; exit 66; }
   [[ -e "$snap" ]] && continue
-  mkdir -p "$(dirname "$snap")"
+  [[ -d "${snap%/*}" ]] || mkdir -p "${snap%/*}"
   ln -sfn "$target" "$snap"
   echo "linked: $snap"
 done < <(rows "$HERE/manifest.tsv")

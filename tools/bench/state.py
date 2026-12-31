@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Write and read the run index of a campaign, logs/state.json. Python 3.9 (the rig's) and no dependency.
 
-usage: state.py part --key KEY [--plan A,B,C] [--current A] [--done N]
+usage: state.py part --key KEY [--plan A,B,C] [--current A] [--done N] [--resumes]
        state.py file --key KEY PATH
 
-part   say which part of the step runs, for example a scenario or a session. An empty --current ends the current part
+part   say which part of the step runs, for example a scenario or a session. An empty --current ends the current part.
+       --resumes: a new start keeps the --done parts, so rig pause can interrupt the step after one more. Give it in each call
 file   add a file of the campaign to the step
 
 The index says what runs now and where each file is. It holds no measurement. run_queue.py writes the queue, the phases and the
@@ -73,6 +74,14 @@ def recordings() -> Path:
     return Path(moved).with_name("rig-recordings") if moved else Path.home() / ".local/share/rig-recordings"
 
 
+SENSORS = "logs/queue-sensors.jsonl"  # run_queue.py writes it in the folder of the campaign
+
+
+def sensors_path(copy: Path, step: str) -> Optional[Path]:
+    """The sensors of a step in the copy of its campaign (recordings.py). A step whose name is no file name has none."""
+    return copy / "logs/sensors" / f"{step}.jsonl" if re.fullmatch(r"\w[\w.+-]*", str(step)) else None
+
+
 def valid(document: object) -> bool:
     return (isinstance(document, dict) and document.get("schema") == SCHEMA
             and isinstance(document.get("steps"), list) and isinstance(document.get("phases"), list))
@@ -125,7 +134,7 @@ def write_json(path: Path, data: dict) -> None:
 
 def new_step(step_id: str) -> dict:
     return {"id": step_id, "phase": None, "title": None, "status": "pending", "stage": None, "stage_since": None,
-            "started": None, "ended": None, "exit_code": None, "run": None, "model_id": None, "parts_total": None,
+            "started": None, "ended": None, "exit_code": None, "run": None, "model_id": None, "server_command": None, "parts_total": None,
             "parts": {}, "files": {}}
 
 
@@ -239,7 +248,8 @@ class State:
             say(f"the start time of this process is not known: {error!r}")
             self.me = (os.getpid(), None)
         runner = {"kind": kind, "file": file, "pid": self.me[0], "pid_started": self.me[1], "started": time.time(), "ended": None,
-                  "can_pause": kind == "queue"}   # it reads logs/PAUSE (run_queue.py)
+                  "can_pause": kind == "queue",         # it reads logs/PAUSE (run_queue.py)
+                  "pauses_at_part": kind == "queue"}    # also the request to wait only for the answer in progress
         activity = activity_of("check")
 
         def change(document: dict) -> None:
@@ -276,6 +286,28 @@ class State:
         and `since`, when the wait started before this call."""
         activity = {**activity_of(kind, until), **more}
         self.apply(lambda document: document.update(activity=activity) if self.mine(document) else None)
+
+    def begin_pause(self, requested: Optional[float], following: Optional[str], interrupted: bool) -> None:
+        """A person uses the rig from now on. `requested`: when they asked. `following`: the step after the pause, and `interrupted`
+        says that the pause ended an earlier try of it. The list `pauses` stays for the next queues and in the recording."""
+        activity = activity_of("paused")
+        pause = {"requested": requested, "started": activity["since"], "ended": None, "next": following, "interrupted": interrupted}
+
+        def change(document: dict) -> None:
+            if self.mine(document):
+                document.update(activity=activity, pauses=[*document.get("pauses", []), pause])
+
+        self.apply(change)
+
+    def end_pause(self) -> None:
+        """A pause whose queue died before this call has no end: nothing says when the person finished."""
+        now = time.time()
+
+        def change(document: dict) -> None:
+            if self.mine(document) and document.get("pauses") and document["pauses"][-1]["ended"] is None:
+                document["pauses"][-1]["ended"] = now
+
+        self.apply(change)
 
     def begin_step(self, step_id: str, phase: Optional[str] = None, title: Optional[str] = None,
                    files: Optional[dict] = None) -> None:
@@ -315,12 +347,15 @@ class State:
 
         self.apply(change)
 
-    def part(self, step_id: str, key: str, plan=KEEP, current=KEEP, done=KEEP) -> None:
-        fields = {k: v for k, v in (("plan", plan), ("current", current), ("done", done)) if v is not KEEP}
+    def part(self, step_id: str, key: str, plan=KEEP, current=KEEP, done=KEEP, total=KEEP, resumes: bool = False) -> None:
+        """`resumes`: a new start of the command keeps the `done` parts, so a pause can interrupt it between two of them. Say it in
+        each call: a call without it takes it back."""
+        fields = {k: v for k, v in (("plan", plan), ("current", current), ("done", done), ("total", total)) if v is not KEEP}
 
         def change(document: dict) -> None:
-            parts = find_step(document, step_id)["parts"]
-            parts.setdefault(key, {"plan": [], "done": 0, "current": None}).update(fields)
+            part = find_step(document, step_id)["parts"].setdefault(key, {"plan": [], "done": 0, "current": None})
+            part.pop("resumes", None)
+            part.update(fields, **({"resumes": True} if resumes else {}))
 
         self.apply(change)
 
@@ -338,12 +373,52 @@ def from_env() -> Optional[tuple[State, str]]:
     return _from_env[path], step_id
 
 
-def announce(key: str, plan=KEEP, current=KEEP, done=KEEP) -> None:
+def goes_on(step: dict) -> bool:
+    """An interruption of this step loses only the answer in progress: each of its parts says so (State.part)."""
+    parts = step.get("parts")
+    return isinstance(parts, dict) and bool(parts) and all(isinstance(p, dict) and p.get("resumes") is True for p in parts.values())
+
+
+def kept_answers(step: dict) -> dict[str, int]:
+    """{part: its number of answers} of a step that keeps them after an interruption, else {}. A finished part is left out: the line
+    then ends by itself."""
+    if not goes_on(step):
+        return {}
+    return {key: p["done"] for key, p in step["parts"].items()
+            if isinstance(p.get("done"), int) and not (isinstance(p.get("total"), int) and 0 < p["total"] <= p["done"])}
+
+
+def pause_request(logs: Path) -> Optional[tuple[str, float]]:
+    """(word, time) of the request in logs/PAUSE, or None: "part" after the answer in progress, "now" at once, "line" after the
+    current line, also for every other word. `rig pause --now` can change the word later, and the birth time of the file stays."""
+    file = logs / "PAUSE"
+    try:
+        word, info = file.read_text().strip(), file.stat()
+    except FileNotFoundError:
+        return None
+    return word if word in ("now", "part") else "line", getattr(info, "st_birthtime", info.st_mtime)  # Linux has no birth time
+
+
+def pause_point(document: dict, word: str) -> str:
+    """Where a pause that a person asked for starts, for this word of logs/PAUSE. "soon": the queue does not wait for a test. "answer":
+    after the answer in progress. "step": after the step. "older": after the step too, because the queue does not know the word "part".
+    "unknown": after the answer or the step, because the step did not announce a part yet."""
+    step = next((s for s in document["steps"] if s["id"] == document.get("current")), None)
+    if word == "now" or not step:
+        return "soon"
+    if word != "part":
+        return "step"
+    if not (document.get("runner") or {}).get("pauses_at_part"):
+        return "older"
+    return "answer" if kept_answers(step) else "step" if step.get("parts") else "unknown"
+
+
+def announce(key: str, plan=KEEP, current=KEEP, done=KEEP, total=KEEP, resumes: bool = False) -> None:
     """Say which part of the step runs. Without a campaign it does nothing."""
     try:
         here = from_env()
         if here:
-            here[0].part(here[1], key, plan, current, done)
+            here[0].part(here[1], key, plan, current, done, total, resumes)
     except Exception as error:
         say(f"the part is not announced: {error!r}")
 
@@ -366,6 +441,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--plan", type=lambda text: [name for name in text.split(",") if name], default=KEEP)
     p.add_argument("--current", type=lambda text: text or None, default=KEEP)
     p.add_argument("--done", type=int, default=KEEP)
+    p.add_argument("--resumes", action="store_true")
     p = commands.add_parser("file")
     p.add_argument("--key", required=True)
     p.add_argument("path", type=Path)
@@ -377,7 +453,7 @@ def main(argv: list[str]) -> int:
     if not here:
         return 0
     if args.command == "part":
-        announce(args.key, args.plan, args.current, args.done)
+        announce(args.key, args.plan, args.current, args.done, resumes=args.resumes)
         return 0
     path = inside(here[0].campaign, args.path)
     if path is None:

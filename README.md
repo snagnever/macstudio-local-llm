@@ -108,13 +108,21 @@ python3 tools/ci/run_tests.py --changed origin/main        # the suites that you
 ```
 
 The script needs `uv`. It finds every tracked `tests/` directory with a `test_*.py` file, so a new
-campaign needs no registration. On a pull request and on a push to `main`, the CI runs it with `--changed`. Every night,
-the CI runs every suite. The script does not run the shell tests (`tests/test_*.sh`) of a few campaigns: run them by
+campaign needs no registration. On a pull request and on a push to `main`, the CI runs it with `--changed`. The slow
+suite `tools/bench/tests` then runs only when one of its inputs changed (`INPUTS` in the script). Every night, the CI runs
+every suite. The script does not run the shell tests (`tests/test_*.sh`) of a few campaigns: run them by
 hand.
 
 The `tests` workflow also checks that the generated pages are current. It runs on Linux and does not block a merge. It
 leaves out the tests with the marker `mac`, which need a tool of macOS, such as `sandbox-exec`. The script runs them on
 a Mac, where it splits two slow suites into several processes (`SPLIT` in the script).
+
+On a Mac, at most two of these large suites run at a time, also when several sessions or worktrees run the script. A suite
+that waits prints `waits`, and its limit of 300 s starts after the wait. A Mac with an antivirus starts about 500
+processes per second for all the tests together, so more tests at a time are not faster.
+
+macOS also checks each new program at its first start, one at a time. A test of `tools/tests` that needs a fake program
+writes it with `fake()` of `tools/tests/fakes.py`, which uses one file for each content.
 
 A test that needs the weights or the engines of the rig has the marker `rig`. The script and the CI leave it out. On
 the rig, run these tests with:

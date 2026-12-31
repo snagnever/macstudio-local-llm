@@ -154,7 +154,7 @@ São sete comparações com regra: duas de código, duas de tool calls, duas de 
 
 - Uma segunda rodada do NemoChonk-Nano em código. Ela mostraria se a vantagem contra o driver se repete.
 - Uma segunda rodada em fatos raros. O ruído entre duas rodadas do mesmo modelo não foi medido.
-- Trabalho longo de agente, contexto longo e velocidade no Splash com estes testes. A velocidade está na campanha `nemochonk-splash193-2026-12`, que ainda não está na `main`.
+- Trabalho longo de agente, contexto longo e velocidade no Splash com estes testes. A velocidade está na campanha [nemochonk-splash193-2026-12](../../nemochonk-splash193-2026-12/results/summary.md).
 - Os outros slots do NemoChonk-Nano no Splash.
 
 ## Stack completa

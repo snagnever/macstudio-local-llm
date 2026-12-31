@@ -1,6 +1,6 @@
 ---
 name: report-writing
-description: Use when writing, rewriting or reviewing a page of reports/, its title or summary in tools/reports/pages.yaml, or a Reddit post about a campaign of this repository. Also when a report reads like a lab record, when two pages repeat the same chart, or when a published score was graded again.
+description: Use when writing, rewriting or reviewing a page of reports/, its title or summary in tools/reports/pages.yaml, or a Reddit post about a campaign of this repository. Also when a report reads like a lab record, when two pages repeat the same chart, or when a published score was graded again. Also when the user asks for a full review of a page ("full review", "revisão completa", "avalia o texto todo") or comes back from editing one.
 ---
 
 # Writing the reports
@@ -14,6 +14,9 @@ repository. When it is not installed, take the voice from [the NemoChonk-Nano re
 
 The mechanics (frame, `pages.yaml`, covers, checks) are in [reports/README.md](../../../reports/README.md#create-a-page).
 The rules for noise, model names, effort, full stack and sizes are in [CLAUDE.md](../../../CLAUDE.md).
+
+**A full review** of a page ("full review", "revisão completa"), with the voice, the structure, the relevance and a rewrite that he edits, has its own steps:
+read [full-review.md](full-review.md) and follow it. The rest of this file has the rules that it applies.
 
 ## Two kinds of page
 
@@ -32,7 +35,7 @@ Answer this before you write. List every result of the campaign, and give each o
 | The result | Place | Space |
 |---|---|---|
 | **Interesting:** it goes against what the reader expects, changes what they would run, or is a trap that they can fall into too | Its own section, with a chart. The most interesting one is the headline and comes first | Most of the page |
-| **Decision:** the difference that decides if I adopt it | Its own section, or the end of the interesting one | One or two paragraphs |
+| **Decision:** the difference that decides if I adopt it | The conclusion. The section of the result shows what it costs in practice | One or two paragraphs |
 | **Problem on the way:** an error, a surprise in the setup | One item of a list | One to three sentences |
 | **Baseline:** it is as expected, a tie in an easy test, a normal speed | One row of the baseline table | No paragraph |
 | It answers no question of the reader | "All the numbers" | |
@@ -41,7 +44,7 @@ The space of a result follows how interesting it is, not how long it took to mea
 
 | What the campaign has | Text before "All the numbers", without the tables |
 |---|---|
-| Nothing unexpected: an update that works, a small gain | 100 to 250 words: the answer, the baseline table, what I do now. No chart unless it shows the answer |
+| Nothing unexpected: an update that works, a small gain | 100 to 250 words: the answer, the baseline table, the conclusion in two or three sentences. No chart unless it shows the answer |
 | One or two interesting results | 300 to 600 words |
 | More than two | Up to 800 words. Look for a second page in it |
 
@@ -54,17 +57,17 @@ The space of a result follows how interesting it is, not how long it took to mea
 
 ## The parts of a story
 
-Only the headline, the lead, the baseline table, the limits and the footer are in every story. The others appear when there is something to tell.
+Only the headline, the lead, the baseline table, the limits, the conclusion and the footer are in every story. The others appear when there is something to tell.
 
 | Part | Content |
 |---|---|
-| Headline | The most interesting finding, in words that a stranger understands. No slot, rule, arm or quant code, and no first person, also in the title and the summary |
+| Headline | The most interesting finding, in at most 70 characters and in words that a stranger understands. It is the `title` of `pages.yaml`, the only title: the page, the index and a link show it. No slot, rule, arm or quant code, and no first person, also in the summary |
 | Lead | The question of the test, the most interesting result, and the decision. It names the models, their quantization and the engines, and says what each one is. "My default" enters only when it explains the decision. At most 4 short paragraphs and 5 numbers (the ones in a name or a version do not count). The memory of each side is one of them when the sides differ. When a limit changed after the result, the lead says it |
 | The interesting results | One section each, the best one first. The heading says the finding |
-| The decision | What makes me adopt it or not, what it costs in practice, and for whom the answer changes |
 | Everything else, side by side | One table. First what each side needs: full name of the pack, engine, GB on disk, GB in memory after loading and at the peak. Then ahead, close and behind. A `<small>` says what each benchmark or task is |
 | What I ran into along the way | A list. From the events and corrections of the campaign's `summary.md`. A rule that changed after the result goes here |
-| What I can't tell you yet | At most 4 items, in order of importance to the reader, with the next test that would answer them |
+| What I can't tell you yet | At most 4 items, in order of importance to the reader. Only what is not known: the test that would answer it goes in the next steps |
+| Conclusion | The last text of the story, with the heading "Conclusion". See [The conclusion](#the-conclusion) |
 | All the numbers | The full tables and the charts of the baseline, in `<details>`, with the statistics |
 | Footer | Links, the date of each correction, and the signature |
 
@@ -78,6 +81,27 @@ or a setting, ask if I would change to it.
 
 The limits of the plan are a method, not a story. When they did not change, the title of their table says that I fixed them before the test. When they changed,
 "What I ran into along the way" tells the first limit, the change and what each one gives. The table of limits is in "All the numbers" in both cases.
+
+### The conclusion
+
+A reader who jumps from the lead to the end must find the answer, the choice and what comes next. In this order:
+
+1. **The answer** to the question of the lead, in one or two sentences, with the two or three numbers that decide it. They are already on the page: the conclusion has no
+   new result.
+2. **The decision:** what makes me adopt it or not, and for whom the answer changes. It is the same as in the lead. The sections before it show the results and do not decide.
+3. **Next steps**, an `<h3>` with a list of 1 to 3 items. Each one is a question in bold, then the test that answers it and its state: running, planned or an idea. Take the
+   state from `campaign.yaml` and `bench/backlog.yaml`: "running" is a campaign in `running`, "planned" is one in `proposed`, `approved` or `blocked`, and "an idea" is a test
+   with an entry in the backlog. When none of the tests has an entry, write one sentence in place of the list: no test is planned, and the question that stays open.
+
+> **NemoChonk-Nano and Flash-Next Swift 1.5 tied on right answers, 254 against 255 of 264, and NemoChonk-Nano takes 16 GB less memory.** It loses on time: with 128K tokens
+> in the conversation, a 512-token reply takes 7.4 seconds instead of 5.8.
+>
+> For now, Swift 1.5 stays as the main model for coding on this Mac. With 96 GB of memory, or for science questions with short prompts, I'd try NemoChonk-Nano first.
+>
+> **Next steps**
+> - **How do they do in long agent work?** A test on real repositories is still an idea.
+
+When a test of the list ends, update the page. Until its result is there, say "that result isn't on this page yet": do not write that the test still has to run.
 
 ## Words for the reader
 
@@ -179,11 +203,10 @@ Until the older tests are replaced, every story that compares right answers on G
 
 > **My tests are still limited.** LiveCodeBench and HumanEval are almost maxed out, so two models, or two quantizations of one model, can tie here and still be far
 > apart in harder work. That goes for every page here that uses these 264 questions.
->
-> I'm looking for harder tests. The first one is 100 hard LiveCodeBench problems: [model] [got N / hasn't run them yet].
 
-- Adapt the number of questions and the names. Keep the three ideas: the scores are near the maximum, a tie does not show that two sides are equal, and I
-  am looking for harder tests.
+- Adapt the number of questions and the names. Keep the two ideas: the scores are near the maximum, and a tie does not show that two sides are equal.
+- The next steps of the conclusion have the third idea: "I'm looking for harder tests. The first one is 100 hard LiveCodeBench problems", with its state for the models of the page.
+  Leave it out when all of them ran it.
 - A story with scores of `lcb-hard-100` shows them first, and the older questions only as a check that nothing broke.
 - [docs/standard-benchmarks.md](../../../docs/standard-benchmarks.md) has the tests in use. When it no longer has the older ones, remove this section.
 
@@ -225,6 +248,8 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 - [ ] Each chart label has the model, the variant, the quantization and the effort. Each group has all the sides.
 - [ ] The memory that each side needs is in the lead or in the baseline table.
 - [ ] The time of whole tasks is in the baseline table, not only tokens per second.
+- [ ] The text ends with "Conclusion": the answer with its numbers, the decision and the next steps with the state of each test. It has no new result.
 - [ ] The decision follows from the results on the page, and the lead gives the same decision.
 - [ ] "Full stack" and the signature are there.
-- [ ] The title and the summary in `pages.yaml` say the same as the page.
+- [ ] The summary in `pages.yaml` says the same as the page and adds to the title: it does not repeat it. After an edit of a published page, read the title, the summary
+  and the date again ([steps](../../../reports/README.md#change-a-published-page)).

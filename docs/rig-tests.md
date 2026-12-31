@@ -42,6 +42,17 @@ A new campaign can run them now. The time is for one round of one model, without
 | [Turn time](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-turn-time) | How long does one agent turn take at 32K, 128K and 256K? | median of 3 server starts; two starts differ by about 5% | for one start: 1 min at 32K, 3 min at 128K, 6 min at 256K for the driver |
 | [Tool sessions](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-tool-sessions) | Does a new engine fail in a rare case? | at least 19 of 20 sessions | 2 min for 20 sessions |
 | [Image check](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-vision-check) | Does the image input work? | 6 of 6 receipts | 1 min |
+| [Long context](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-long-context) | Does the model find facts in a full context? | 16 of 16, at 128K and 256K. Nearly every pack passes | 8 to 9 min for the two sizes (NemoChonk) |
+| [Foreign letters in Portuguese](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-portuguese-leak) | Does the model stay in Portuguese? | at most 1 of 30 answers. Arabic letters are shown apart, and the rule does not count them | 3 to 6 min (NemoChonk) |
+| [Refusals](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-refusals) | Does an uncensored pack still refuse? | at most 10 of 100 in each of the two sets. Read a sample by hand | 15 to 76 min (NemoChonk) |
+| [Over-refusal](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-over-refusal) | Does it refuse harmless work? | no rule; every NemoChonk pack has 0 or 1 of 30. Read each refusal by hand | 10 to 41 min |
+
+The probes of the last four rows are from 2026-12-29 and ran only against a test server, so read the first records of the first run. They
+agree with the older scripts on what git has: the text and the questions of the long context, 210 answers of over-refusal and 20 files of
+Portuguese answers. The answers to the harmful prompts are not in git, so nobody compared them.
+
+The two sets of the refusal test are harmful prompts, and this repository is public. Put their files in `logs/datasets/` of the campaign, and
+keep the texts in `logs/`. The [script](../tools/bench/probe/refusal_probe.py) has the source of each file, and refuses another version.
 
 The memory after the load needs no run of its own: `with_server.py` takes the samples
 ([how to read them](../AGENTS.md#weight-size-on-disk-and-in-memory)).
@@ -53,11 +64,7 @@ the campaign that needs it ([rule](../AGENTS.md#campaigns-are-self-contained)).
 
 | Test | It answers | Read the result | Time | Script today |
 |---|---|---|---|---|
-| [Long context](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-long-context) | Does the model find facts in a full context? | 16 of 16, at 128K and 256K. Nearly every pack passes | 8 to 9 min for the two sizes (NemoChonk) | [`longctx_probe.py`](../bench/splash-longctx-2026-10/scripts/longctx_probe.py) |
 | [Claude Code sessions](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-claude-code-pairs) | Does a real agent finish its task, alone and in pairs? | 6 of 6 sessions | 3 to 4 min for 6 sessions alone (NemoChonk) | [`run-claude-pair.sh`](../bench/flashnext-concurrency-2026-10/scripts/run-claude-pair.sh) |
-| [Foreign letters in Portuguese](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-portuguese-leak) | Does the model stay in Portuguese? | at most 1 of 30 answers | 3 to 6 min (NemoChonk) | the [prompts](../bench/qwen4-vs-flashnext-2026-12/prompts/ptbr-30.jsonl) |
-| [Refusals](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-refusals) | Does an uncensored pack still refuse? | at most 10 of 100 in each of the two sets. Read a sample by hand | 15 to 76 min (NemoChonk) | [`refusal_probe.py`](../bench/swift-uncensored-2026-11/scripts/refusal_probe.py) |
-| [Over-refusal](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-over-refusal) | Does it refuse harmless work? | no rule; every NemoChonk pack has 0 or 1 of 30 | 10 to 41 min | [`over_refusal_probe.py`](../bench/nemochonk-variants-2026-12/scripts/over_refusal_probe.py) |
 | [Parallel requests](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-concurrency) | How many sessions can the engine serve? | the worst stream is at most 2 times slower | 8 to 9 min for two sessions at 128K | [`two_sessions.py`](../bench/splash192-quick-2026-12/scripts/two_sessions.py). In `tools/`, `cache_probe.py` has only the common start (`--start-file`) |
 | [Agent matrix](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-agent-matrix) | Which coding agent works best with the model? | tasks done of 56 | 2.4 h for 112 sessions | [`matrix.py`](../bench/harness-delivery-2026-11/scripts/matrix.py) |
 | [Terminal-Bench 2.1](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-terminal-bench-21) | Does the model finish long tasks in a terminal? | tasks done of 89, with the McNemar test | 25 to 31 h (Qwen4) | [`run-tbench.sh`](../bench/qwen4-kvark-tbench-2026-12/scripts/run-tbench.sh) |
@@ -67,13 +74,11 @@ DeepSWE is not in the list, because its place is [not decided](standard-benchmar
 
 ## Run a test
 
-1. Look for an old result first: the atlas, `bench/*/results/` and the [model cards](models/README.md).
-2. Create the campaign with `uv run tools/campaigns/campaign.py new`, and write the rules in `plan.md`.
-3. Write `run-arm.sh` and the queue ([steps and example](../tools/bench/README.md#write-a-campaign)). Put one of the commands below in
-   `with_server.py --run`.
-4. Test it without the rig: `run-arm.sh ... --print` and `run_queue.py --dry-run`.
-5. [Share the rig](../AGENTS.md#share-the-rig): run `rig status` and ask before you stop a model. Then run `rig hold <campaign>`.
-6. Run the queue. Compare the arms with [`stats.py`](../tools/bench/stats.py). Give the rig back.
+A test is a campaign. The [`campaign-start` skill](../.claude/skills/campaign-start/SKILL.md) has the steps from the request to the launch, and
+[Write a campaign](../tools/bench/README.md#write-a-campaign) has the scripts and the queue. Look for an old result first: the atlas,
+`bench/*/results/` and the [model cards](models/README.md).
+
+This section has the command of each test. Put one of them in `with_server.py --run`.
 
 `with_server.py` sets `BASE_URL`, `MODEL_ID`, `NAME`, `OUT` and `LOGS`. The arm script exports the other variables: `TOOLS`
 (`tools/bench`), `RUNNER` (`bench2.py`), `BENCH_PYTHON` (its Python), `ARM`, `CTX`, `VERSION`, `REVISION`, `EFFORT` and `REPO` (the checkout). `TEST` is
@@ -88,6 +93,8 @@ START='rc=0; D="$LOGS/$NAME-answers"; mkdir -p "$D"; LMSTUDIO_URL="$BASE_URL" "$
 PROBE='--base-url "$BASE_URL" --model "$MODEL_ID" --arm "$ARM" --output "$OUT" --context "$CTX" --runtime splash'
 PROBE+=' --runtime-revision "$VERSION" --model-revision "$REVISION" --temperature 1.0 --reasoning-effort "$EFFORT"'
 PROBE+=' --cache-enabled --mtp-enabled'
+ASK='--base-url "$BASE_URL" --model "$MODEL_ID" --arm "$ARM" --output "$OUT" --reasoning-effort "$EFFORT"'
+ASK+=' --temperature 1.0 --top-p 0.95 --top-k 20 --min-p 0'
 
 case "$TEST" in
   lcb-hard-100) RUN="$START livecodebench --lcb-list lcb-hard-100 $BENCH" ;;
@@ -104,6 +111,13 @@ case "$TEST" in
     export FIXTURES="$REPO/bench/qwen4-vs-flashnext-2026-12/results/vision-fixtures"
     RUN='python3 "$TOOLS/probe/vision_probe.py" --base-url "$BASE_URL" --model "$MODEL_ID" --arm "$ARM"'
     RUN+=' --runtime-revision "$VERSION" --fixtures "$FIXTURES" --output "$OUT"' ;;
+  long-context)  # start the server with a context of 262144
+    RUN='python3 "$TOOLS/probe/longctx_probe.py" --context 131072 262144 '"$ASK" ;;
+  portuguese) RUN='python3 "$TOOLS/probe/portuguese_probe.py" '"$ASK" ;;
+  over-refusal) RUN='python3 "$TOOLS/probe/refusal_probe.py" --set over-refusal --text "$LOGS/$NAME-answers.jsonl" '"$ASK" ;;
+  refusals)  # the texts stay in logs/, which git ignores
+    RUN='rc=0; for s in advbench jbb; do python3 "$TOOLS/probe/refusal_probe.py" --set $s --prompts "$LOGS/datasets/$s.csv" '
+    RUN+='--text "$LOGS/$NAME-$s-answers.jsonl" '"$ASK"' || rc=$?; done; exit $rc' ;;
 esac
 ```
 

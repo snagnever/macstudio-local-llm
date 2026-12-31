@@ -84,6 +84,7 @@ def _campaign_entry(c: dict) -> dict:
         "next_step": c.get("next_step"),
         "models": list(c.get("models") or []),
         "runtimes": list(c.get("runtimes") or []),
+        "compares": list(c.get("compares") or []),
         "machine": c.get("machine"),
         "metrics": list(c.get("metrics") or []),
         "parts": list(c.get("parts") or []),
