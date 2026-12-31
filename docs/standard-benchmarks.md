@@ -123,6 +123,7 @@ python3 tools/bench/tool_eval_compare.py --base <round 1>.jsonl <round 2>.jsonl 
 
 ## Limits of `lcb-hard-100`
 
+- **NemoChonk-Nano base solves 96 of 100,** so the list cannot show that a model is better than it.
 - **The driver is at the ceiling.** The rule allows 90% in round 1, and the driver has 88%. Its mean of two rounds is 90%, and round 2
   alone (92%) is above the limit. The benchmark shows that a model is worse than the driver. It has 8 to 12 points of space to show
   that a model is better.
@@ -156,6 +157,20 @@ problems. NemoChonk-Nano base, Flash-Next Swift 1.5 (the driver) and Qwen4-35B-A
 - **The checks came before the first run.** An independent solution confirms the expected output of each valid test, and each input agrees with the
   constraints. Two defects that no public list has came out: `arc188_c` accepts several outputs, and 17 tests of `abc378_g` break a constraint.
 - **The list is in 5 blocks** with the same mixture, so a run that stops at the end of a block still has a fair part of the list.
+
+**Results of 2026-12-30/31** ([summary](../bench/nemochonk-stress-2026-12/results/summary.md)):
+
+| | NemoChonk-Nano base oQ4e, Splash 1.9.3, effort `high` | Flash-Next Swift 1.5 (the driver), Splash 1.9.2, effort `xhigh` | Qwen4-35B-A3B base Q8, Splash 1.9.2, effort `high` |
+|---|---:|---:|---:|
+| `lcb-hard-100` | 96 | 88 (round 2: 92) | 67 |
+| `lcb-hard-extra-25` | 22 | 20 | 11 |
+| **`lcb-hard-125`** | **118** | **108** (with round 2 of the 100: 112) | **78** |
+| Time of the 25 | 4.3 h | 4.1 h | 4.2 h |
+
+- **NemoChonk-Nano against Qwen4:** likely real (40 problems and 0, p < 0.0001).
+- **NemoChonk-Nano against the driver:** likely real with round 1 of the driver, the rule of the plan (13 and 3, p = 0.021). With round 2 it is within
+  noise (9 and 3, p = 0.15).
+- **Two rounds of each side are better** when two models are this near. NemoChonk-Nano has one round.
 
 ## The LiveCodeBench grader
 

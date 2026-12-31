@@ -1,6 +1,6 @@
 # Tests of the rig: which one, when and how
 
-> Last updated: 2026-12-29. This page helps you choose a test and start it. It covers the tests that are in use.
+> Last updated: 2026-12-31. This page helps you choose a test and start it. It covers the tests that are in use.
 
 | You want to know | Open |
 |---|---|
@@ -22,7 +22,7 @@ long one: a short test shows a broken setup before the long one spends a night.
 | **A candidate for an official slot** | the tests of a new model, long context, Claude Code sessions, foreign letters in Portuguese | for slots 2/u and 3/uc: refusals and over-refusal |
 | **More sessions at the same time** | parallel requests, Claude Code sessions in pairs | |
 | **A new coding agent** | agent matrix | |
-| **A candidate near the driver** | Terminal-Bench 2.1, only when the user asks for it | |
+| **A candidate near the driver** | `lcb-hard-extra-25`, after `lcb-hard-100` | Terminal-Bench 2.1, only when the user asks for it |
 | **The embedding service** | embedding retrieval | |
 
 Write the rule of the decision in `plan.md` before the first run. The last slot campaign has an
@@ -35,7 +35,8 @@ A new campaign can run them now. The time is for one round of one model, without
 
 | Test | It answers | Read the result | Time |
 |---|---|---|---|
-| [`lcb-hard-100`](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-lcb-hard) | Is the model good at hard code? | right answers of 100, with the McNemar test | 7.5 to 7.9 h |
+| [`lcb-hard-100`](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-lcb-hard) | Is the model good at hard code? | right answers of 100, with the McNemar test | 7.3 to 7.9 h |
+| [`lcb-hard-extra-25`](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-lcb-extension) | Which of two models near the driver is better at hard code? | right answers of all 125, with the McNemar test; the 25 alone give no verdict | 4.1 to 4.3 h |
 | [tool-eval-bench](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-tool-eval) | Did the tool calls get worse? | the verdict of `tool_eval_compare.py` | 8 to 15 min |
 | [HumanEval](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-humaneval) | Is the engine or the template broken? | right answers of 164; the packs of December 2026 have 156 to 163 | 40 min for the driver |
 | [Turn time](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-turn-time) | How long does one agent turn take at 32K, 128K and 256K? | median of 3 server starts; two starts differ by about 5% | for one start: 1 min at 32K, 3 min at 128K, 6 min at 256K for the driver |

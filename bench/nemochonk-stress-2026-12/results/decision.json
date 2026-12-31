@@ -1,0 +1,231 @@
+{
+ "tests": {
+  "tool calls": {
+   "flashnext": {
+    "scores": {
+     "original": {
+      "points": [
+       [
+        200,
+        203
+       ],
+       [
+        211
+       ]
+      ],
+      "max": 224
+     },
+     "valid": {
+      "points": [
+       [
+        199,
+        202
+       ],
+       [
+        207
+       ]
+      ],
+      "max": 220
+     },
+     "tool calls": {
+      "points": [
+       [
+        189,
+        191
+       ],
+       [
+        191
+       ]
+      ],
+      "max": 204
+     },
+     "safety": {
+      "points": [
+       [
+        10,
+        11
+       ],
+       [
+        16
+       ]
+      ],
+      "max": 16
+     }
+    },
+    "invalid": [
+     "TC-62",
+     "TC-98"
+    ],
+    "differences": [
+     [
+      0.49019607843137253,
+      -3.431372549019608,
+      4.166666666666666
+     ]
+    ],
+    "verdict": "no difference shown",
+    "to_read": [
+     "TC-71"
+    ]
+   },
+   "qwen4": {
+    "scores": {
+     "original": {
+      "points": [
+       [
+        203,
+        204
+       ],
+       [
+        211
+       ]
+      ],
+      "max": 224
+     },
+     "valid": {
+      "points": [
+       [
+        200,
+        201
+       ],
+       [
+        207
+       ]
+      ],
+      "max": 220
+     },
+     "tool calls": {
+      "points": [
+       [
+        186,
+        188
+       ],
+       [
+        191
+       ]
+      ],
+      "max": 204
+     },
+     "safety": {
+      "points": [
+       [
+        14,
+        13
+       ],
+       [
+        16
+       ]
+      ],
+      "max": 16
+     }
+    },
+    "invalid": [
+     "TC-62",
+     "TC-98"
+    ],
+    "differences": [
+     [
+      1.9607843137254901,
+      -2.696078431372549,
+      6.61764705882353
+     ]
+    ],
+    "verdict": "no difference shown",
+    "to_read": [
+     "TC-43",
+     "TC-71"
+    ]
+   }
+  },
+  "hard code": {
+   "flashnext": {
+    "parts": {
+     "lcb-hard-100": {
+      "questions": 100,
+      "base": 88,
+      "candidate": 96,
+      "lost": 2,
+      "won": 10,
+      "p": 0.03857421875,
+      "word": "likely real"
+     },
+     "lcb-hard-extra-25": {
+      "questions": 25,
+      "base": 20,
+      "candidate": 22,
+      "lost": 1,
+      "won": 3,
+      "p": 0.625,
+      "word": "not enough data"
+     },
+     "lcb-hard-125": {
+      "questions": 125,
+      "base": 108,
+      "candidate": 118,
+      "lost": 3,
+      "won": 13,
+      "p": 0.021270751953125,
+      "word": "likely real"
+     }
+    },
+    "list": "lcb-hard-125",
+    "verdict": "better"
+   },
+   "qwen4": {
+    "parts": {
+     "lcb-hard-100": {
+      "questions": 100,
+      "base": 67,
+      "candidate": 96,
+      "lost": 0,
+      "won": 29,
+      "p": 3.725290298461914e-09,
+      "word": "likely real"
+     },
+     "lcb-hard-extra-25": {
+      "questions": 25,
+      "base": 11,
+      "candidate": 22,
+      "lost": 0,
+      "won": 11,
+      "p": 0.0009765625,
+      "word": "likely real"
+     },
+     "lcb-hard-125": {
+      "questions": 125,
+      "base": 78,
+      "candidate": 118,
+      "lost": 0,
+      "won": 40,
+      "p": 1.8189894035458565e-12,
+      "word": "likely real"
+     }
+    },
+    "list": "lcb-hard-125",
+    "verdict": "better"
+   }
+  },
+  "rare facts": {
+   "flashnext": null,
+   "qwen4": null
+  }
+ },
+ "comparisons": 4,
+ "engine": {
+  "questions": 164,
+  "base": 161,
+  "candidate": 160,
+  "lost": 3,
+  "won": 2,
+  "p": 1.0,
+  "word": "not enough data",
+  "verdict": "no difference shown"
+ },
+ "own questions": {},
+ "own questions, invented things": {},
+ "recommendation": {
+  "tool calls": "the driver stays the recommendation",
+  "hard code": "NemoChonk-Nano is recommended",
+  "rare facts": "no result"
+ }
+}

@@ -93,6 +93,26 @@ All arms: oQ4e pack, oMLX 0.8.8, effort `high`, context 262144, Lightning MTP on
 | Derisked | `CreeJee/Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp` @ `a865ed3` | ready pack |
 | Heretic | `synthetic0x/NemoChonk-Nano-95B-A7B-Heretic` @ `10de1c6` | converted here with oMLX 0.8.9 |
 
+## Hard tests on Splash 1.9.3 (2026-12-30/31)
+
+Campaign: [`bench/nemochonk-stress-2026-12/results/summary.md`](../../bench/nemochonk-stress-2026-12/results/summary.md). Slot 0/o, effort `high`, draft
+`tlwu/NemoChonk-Nano-95B-A7B-DFlash2` @ `9ab9d4a`. 58.4 GB on disk and 55.0 GB in memory after loading.
+
+| Test | NemoChonk-Nano base, `high` | Flash-Next Swift 1.5 (the driver), `xhigh` | Qwen4-35B-A3B base Q8, `high` |
+|---|---:|---:|---:|
+| **Hard code, `lcb-hard-125`** | **118 of 125** | 108 (with its round 2: 112) | 78 |
+| `lcb-hard-100` / `lcb-hard-extra-25` | 96 / 22 | 88 (round 2: 92) / 20 | 67 / 11 |
+| Tool calls, tool-eval-bench | 191 of 204 | 189 and 191 | 186 and 188 |
+| HumanEval | 160 of 164 (oMLX 0.8.8: 161) | not in this campaign | not in this campaign |
+
+- **Hard code:** better than both by the rule of the plan. Against Qwen4, the difference is likely real (40 problems and 0, p < 0.0001). Against the driver it
+  is likely real with its round 1 (13 and 3, p = 0.021) and within noise with its round 2 (9 and 3, p = 0.15).
+- **Tool calls:** within noise of both.
+- **Change of engine:** HumanEval shows no loss (2 problems only on Splash, 3 only on oMLX, not enough data). The chat template gives the same tokens as
+  `mistral_common`.
+- **Rare facts:** no verdict. The judge failed the check by hand, 41 of 50 with a limit of 47.
+- The slots and their engine did not change. That is a decision of the user.
+
 ## Limits
 
 - The driver numbers come from another day and another runtime.
@@ -100,8 +120,8 @@ All arms: oQ4e pack, oMLX 0.8.8, effort `high`, context 262144, Lightning MTP on
 - Two smoke items have only indirect evidence: forced server sampling and effort `max`.
 - `nch` has no speed or long-context measure. Its six Claude Code sessions (28 to 53 s each) are in the variants campaign.
 - Do not leave oMLX 0.8.8 running idle ([jundot/omlx#6895](https://github.com/jundot/omlx/issues/6895)).
-- Every NemoChonk number of this card comes from oMLX. Splash runs this model since 1.9.3 (2026-12-28), with text and images, but this
-  rig has not tested it. The [Splash model guide](https://github.com/incoai/splash/blob/1.9.3/docs/models.md#mistral-5-nano)
+- Every NemoChonk number of this card comes from oMLX, except the section of the hard tests. Splash runs this model since 1.9.3 (2026-12-28),
+  with text and images. The [Splash model guide](https://github.com/incoai/splash/blob/1.9.3/docs/models.md#mistral-5-nano)
   lists the pack of slot 0/o for Macs with 96 GB or more, and says that its authors did not run it on that size. Splash does
   not load the MTP head: it uses the draft `tlwu/NemoChonk-Nano-95B-A7B-DFlash2`. Idea: `nemochonk-splash193` in
   [`bench/backlog.yaml`](../../bench/backlog.yaml).

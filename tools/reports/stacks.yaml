@@ -112,7 +112,7 @@ catalog:
     d27-oq8: {tune: "Base", arch: qwen27, repo: Jundot/Qwen3.8-27B-oQ8e-mtp, rev: "6c76ddf", quant: "MLX oQ8e", draft: mtp, disk: 30.0, memory: not recorded}
     d27-oq4: {tune: "Base", arch: qwen27, repo: Jundot/Qwen3.8-27B-oQ4e-mtp, rev: "49c1d60", quant: "MLX oQ4e", draft: mtp, disk: 17.0, memory: not recorded}
     d27-swift: {tune: "Swift 1.5 fine-tune", arch: qwen27, repo: scottlowry/Swift-1.5-Qwen3.8-27b-oQ4e-mtp, rev: "881dc19", quant: "MLX oQ4e", draft: mtp, disk: 17.0, memory: not recorded}
-    nemo: {tune: "Base", arch: nemochonk, repo: mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp, rev: "a4c320e", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk", draft: "Lightning MTP, the head of the pack", disk: 58.4, memory: {oMLX 0.8.8: 55.6}}
+    nemo: {tune: "Base", arch: nemochonk, repo: mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp, rev: "a4c320e", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk", draft: "Lightning MTP, the head of the pack", disk: 58.4, memory: {oMLX 0.8.8: 55.6, Splash 1.9.3: 55.0}}
     nemo-c1: {tune: "Concise v1 fine-tune", arch: nemochonk, repo: detectivevoke/Mistral-5-Nano-Concise, rev: "e243730", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk (local pack)", draft: "Lightning MTP, the head of the pack", disk: 58.4, memory: {oMLX 0.8.8: 55.9}}
     nemo-heretic: {tune: "Base, uncensored", arch: nemochonk, repo: synthetic0x/NemoChonk-Nano-95B-A7B-Heretic, rev: "10de1c6", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk (local pack)", draft: "Lightning MTP, the head of the pack", disk: 58.4, memory: {oMLX 0.8.8: 56.6}}
     d27-gguf: {tune: "Base", arch: qwen27, repo: ggml-org/Qwen3.8-27B-GGUF, rev: "71bc7b6", quant: "GGUF `Q8_0`", draft: "MTP `Q8_0` draft, and none", disk: 28.6, memory: not recorded}
@@ -523,6 +523,7 @@ pages:
       - {model: "Flash-Next Swift 1.5, driver pack. LiveCodeBench hard, tool sessions, turn time, tool-eval-bench, DeepSWE pilot, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: swift-q8t, engine: "Splash 1.9.2", effort: "`xhigh`"}
       - {model: "Flash-Next Swift 1.5, driver pack. tool sessions, long context, refusals, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: swift-q8t, engine: "Splash 1.8.2", effort: "`xhigh`"}
       - {model: "Qwen4-35B-A3B base, Q8. LiveCodeBench hard, tool-eval-bench", weights: q4-q8, engine: "Splash 1.9.2", effort: "`high`"}
+      - {model: "NemoChonk-Nano base, oQ4e. LiveCodeBench hard, tool-eval-bench, HumanEval 164", weights: nemo, draft: "DFlash2 `tlwu/NemoChonk-Nano-95B-A7B-DFlash2` @ `9ab9d4a`", engine: "Splash 1.9.3", effort: "`high`"}
       - {model: "Qwen4-35B-A3B base, Q8. Terminal-Bench 2.1, tool sessions, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: q4-q8, engine: "Splash 1.8.2", effort: "`high`"}
       - {model: "Qwen4-35B-A3B base, Q8. tool sessions, Portuguese, HumanEval 164, Battery 264, LiveCodeBench 50, GPQA 50", weights: q4-q8, engine: "Splash 1.7.8", effort: "`xhigh`"}
       - {model: "Qwen4-35B-A3B base, Q8. Portuguese", weights: q4-q8, engine: "Splash 1.7.8", effort: "`high`"}

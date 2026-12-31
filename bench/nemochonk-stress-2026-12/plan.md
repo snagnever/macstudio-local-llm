@@ -222,6 +222,13 @@ O NemoChonk é comparado com o driver e com o Qwen4. São duas comparações por
   5 minutos. A linha rodou de novo e continuou das respostas salvas. As 25 respostas são únicas. O
   tempo por questão continua válido, e o tempo de parede do teste inclui a pausa.
 - **30/12, teste 1a:** `tool_eval_compare.py` saiu com 0 contra as duas bases. A rodada 2 não rodou, como a regra pede.
+- **31/12, 11h34:** a última fila terminou. O rig voltou ao estado de antes, com o `flashnext-concise` na porta 8585.
+- **31/12, 11h55, teste 2: a conferência do juiz falhou, e o teste parou sem veredito.** 41 dos 50 vereditos concordam com os do Claude, que leu as respostas sem ver o modelo nem a nota. O limite é 47.
+  - O juiz tinha dado nota a 1.324 das 1.980 respostas quando a cota da assinatura acabou. O resto não foi enviado depois da falha.
+  - **Desvio:** o sorteio das 50 saiu dessas 1.324, e não das 1.980. A ordem de correção é um sorteio entre os três braços, então a amostra não favorece um modelo. O Claude decidiu mantê-la antes
+    de comparar as notas.
+  - As notas do Claude foram commitadas antes da comparação e não mudaram depois.
+  - Não calculei a nota de nenhum modelo no teste 2, para que a decisão sobre o juiz não dependa dela.
 
 ## Execution
 
@@ -242,7 +249,7 @@ Comparar esta seção com o [AGENTS.md](../../AGENTS.md#share-the-rig) antes do 
 - [x] **Task 2:** fixar o engine do `nch` com o veredito da `nemochonk-splash193-2026-12`: Splash 1.9.3 (30/12).
 - [x] **Task 3:** script do teste 0 e o resultado em `results/etapa0-template.md`.
 - [x] **Task 4:** os braços e as filas dos testes 1a a 1d, com as ferramentas de `tools/bench/`.
-- [ ] **Task 5:** o script do teste 2, as 60 perguntas próprias, o script do juiz e a conferência de 50 vereditos.
+- [x] **Task 5:** o script do teste 2, as 60 perguntas próprias, o script do juiz e a conferência de 50 vereditos.
 - [x] **Task 6:** `decide.py` com as regras acima e testes para dados parciais.
-- [ ] **Task 7:** execução na ordem 0, 1a, 1d, 1b, 1c, 2. Commit dos resultados depois de cada teste.
-- [ ] **Task 8:** `results/summary.md`, o card do modelo, o atlas e o fechamento do `campaign.yaml`.
+- [x] **Task 7:** execução na ordem 0, 1a, 1d, 1b, 1c, 2. Commit dos resultados depois de cada teste.
+- [x] **Task 8:** `results/summary.md`, o card do modelo, o atlas e o fechamento do `campaign.yaml`.
