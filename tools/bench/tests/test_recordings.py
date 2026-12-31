@@ -72,6 +72,17 @@ def test_the_answers_and_the_questions_of_a_quality_test_go_too(campaign, named)
     assert {p.name for p in (folder / "logs/a-answers").iterdir()} == {"lcb_1.jsonl", "lcb_1_questions.json"}
 
 
+def test_the_corrected_grades_go_too(campaign):
+    """They come after the end of the campaign, in results/regraded/ (rig-live/reader.py)."""
+    step(campaign, "a", records="results/a.jsonl")
+    for name in ("results/a.jsonl", "results/regraded/a.jsonl"):
+        (campaign.campaign / name).parent.mkdir(parents=True, exist_ok=True)
+        (campaign.campaign / name).write_text("{}\n")
+    recordings.save(campaign.campaign)
+    folder, _ = copy_of()
+    assert (folder / "results/regraded/a.jsonl").is_file()
+
+
 def test_a_step_that_runs_waits_for_its_end(campaign):
     step(campaign, "a")
     step(campaign, "b", phase="p2", code=None)
@@ -135,6 +146,37 @@ def test_a_file_outside_of_the_campaign_is_not_copied(campaign, tmp_path):
     assert not [p for p in tmp_path.rglob("*") if "rig-recordings" in p.parts and p.name in ("secret", "link")]
 
 
+def sensors_of(campaign, name):
+    path = state.sensors_path(state.recordings() / "alpha", name)
+    return [json.loads(line)["n"] for line in path.read_text().splitlines()] if path.exists() else None
+
+
+def test_the_copy_has_the_sensors_of_each_step(campaign):
+    step(campaign, "a")
+    step(campaign, "b")
+    for i, name in enumerate("ab", 1):
+        campaign.step(name, started=100 * i, ended=100 * i + 50)
+    queue = campaign.campaign / state.SENSORS
+    queue.write_text("".join(json.dumps({"t": t, "n": n}) + "\n" for n, t in enumerate((99, 100, 150, 151, 220))) + '{"t": 2')
+    recordings.save(campaign.campaign)
+    assert sensors_of(campaign, "a") == [1, 2] and sensors_of(campaign, "b") == [4]
+    queue.write_text("")  # a new queue starts its file again
+    recordings.save(campaign.campaign)
+    assert sensors_of(campaign, "a") == [1, 2]
+
+
+def test_a_step_with_a_name_that_is_a_path_has_no_sensors(tmp_path):
+    assert state.sensors_path(tmp_path, "../a") is None and state.sensors_path(tmp_path, "a-1.b") is not None
+
+
+def test_sensors_that_fail_do_not_lose_the_recording(campaign, monkeypatch, capfd):
+    def fail(*_):
+        raise OSError("full")
+    monkeypatch.setattr(recordings, "save_sensors", fail)
+    step(campaign, "a")
+    assert recordings.save(campaign.campaign) == 1 and copy_of()[1]["steps"] and "the sensors are not in the recording" in capfd.readouterr().err
+
+
 def test_a_campaign_with_no_step_that_ended_makes_no_copy(campaign):
     assert recordings.save(campaign.campaign) == 0 and not state.recordings().exists()
 
@@ -163,3 +205,32 @@ def test_a_run_without_a_queue_is_saved(rig, port):
     assert rig.run(*server_args(rig, port, "true")).returncode == 0
     folder = rig.tmp / "rig-recordings/campaign"
     assert json.loads((folder / "logs/state.json").read_text())["steps"][0]["id"] == "a" and (folder / "logs/a-mem.jsonl").exists()
+
+
+def test_the_copy_keeps_the_pauses_of_each_worktree(campaign, tmp_path):
+    step(campaign, "a")
+    campaign.begin_pause(10.0, "b", False)
+    campaign.end_pause()
+    recordings.save(campaign.campaign)
+    recordings.save(campaign.campaign)      # the same pause is there one time
+    other = make(tmp_path / "other")
+    step(other, "b")
+    other.begin_pause(20.0, "c", True)
+    recordings.save(other.campaign)
+    other.end_pause()
+    recordings.save(other.campaign)         # and it gets its end
+    assert [(p["requested"], bool(p["ended"])) for p in copy_of()[1]["pauses"]] == [(10.0, True), (20.0, True)]
+
+
+def test_a_campaign_with_no_pause_gets_no_list(campaign):
+    step(campaign, "a")
+    recordings.save(campaign.campaign)
+    assert "pauses" not in copy_of()[1]
+
+
+def test_a_pause_that_is_not_readable_does_not_stop_the_copy(campaign):
+    step(campaign, "a")
+    campaign.begin_pause(10.0, "b", False)
+    campaign.apply(lambda d: d["pauses"].extend(["broken", {"started": None}]))
+    assert recordings.save(campaign.campaign) == 1
+    assert [p["requested"] for p in copy_of()[1]["pauses"]] == [10.0]

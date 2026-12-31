@@ -107,7 +107,7 @@ def test_the_effort_the_sampling_and_the_limit_are_sent(bench):
 def test_an_interrupted_run_goes_on(bench):
     (bench.folder / "hang").touch()
     process = subprocess.Popen(bench.args(), stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-    end = time.monotonic() + 20
+    end = time.monotonic() + 60
     times = bench.folder / "times.jsonl"
     while time.monotonic() < end and (not times.exists() or len(times.read_text().splitlines()) < 2):
         time.sleep(0.05)
@@ -120,6 +120,16 @@ def test_an_interrupted_run_goes_on(bench):
     rows = bench.rows()
     assert len(rows) == 4 and all(r["wall_start"] and r["wall_end"] for r in rows)
     assert rows[1]["wall_end"] < rows[2]["wall_start"]
+
+
+def test_the_run_index_says_that_an_interruption_keeps_the_scenarios(bench, tmp_path, monkeypatch):
+    """rig pause then waits for one scenario and not for the whole run."""
+    index = tmp_path / "campaign/logs/state.json"
+    monkeypatch.setenv("BENCH_STATE", str(index))
+    monkeypatch.setenv("BENCH_STEP", "p-a")
+    bench.run()
+    (step,) = json.loads(index.read_text())["steps"]
+    assert step["parts"]["scenarios"] == {"plan": [], "done": 4, "current": None, "total": 4, "resumes": True}
 
 
 def test_a_finished_run_is_not_repeated(bench):

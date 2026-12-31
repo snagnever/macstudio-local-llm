@@ -8,6 +8,7 @@ import signal
 import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -81,13 +82,13 @@ class Rig:
         (self.bin / name).write_text(f"#!/bin/sh\n{body}\n")
         (self.bin / name).chmod(0o755)
 
-    def set(self, ports=(), processes="", wired_gb=4.0, anonymous_gb=10.0, swap_mb=0.0, gpu=40.0) -> None:
+    def set(self, ports=(), processes="", wired_gb=4.0, anonymous_gb=10.0, swap_mb=0.0, gpu=40.0, cpu=None) -> None:
         (self.tmp / "ports").write_text("".join(f"{p}\n" for p in ports))
         (self.tmp / "processes").write_text(processes)
         pages = {k: int(v * 1e9 / 16384) for k, v in (("wired", wired_gb), ("anonymous", anonymous_gb))}
         (self.tmp / "vm").write_text(VM_STAT.format(**pages))
         (self.tmp / "swap").write_text(f"total = 2048.00M  used = {swap_mb:.2f}M  free = 10.00M  (encrypted)\n")
-        (self.tmp / "macmon").write_text(json.dumps({"temp": {"gpu_temp_avg": gpu}}))
+        (self.tmp / "macmon").write_text(json.dumps({"temp": {"gpu_temp_avg": gpu, **({} if cpu is None else {"cpu_temp_avg": cpu})}}))
 
     def env(self) -> dict:
         """The registry and the hold are temporary: a test must not write to ~/.local/state, or see who holds the rig."""
@@ -102,6 +103,16 @@ class Rig:
     def popen(self, script: str, *args) -> subprocess.Popen:
         return subprocess.Popen([sys.executable, str(TOOLS / script), *map(str, args)], env=self.env(), text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    def wait_for_file(self, name: str, process: subprocess.Popen, seconds: float = 60) -> None:
+        """Wait until the command of `process` writes the file. On a busy computer, the start can take more than 10 s."""
+        end = time.monotonic() + seconds
+        while not (self.tmp / name).exists():
+            if process.poll() is not None or time.monotonic() > end:
+                process.terminate()
+                out, err = process.communicate(timeout=30)
+                raise AssertionError(f"no file {name}; exit code {process.returncode}\n{out}\n{err}")
+            time.sleep(0.05)
 
     def run_with_no_stderr(self, script: str, *args) -> int:
         """The exit code of a run whose stderr cannot be written, as on a full disk."""

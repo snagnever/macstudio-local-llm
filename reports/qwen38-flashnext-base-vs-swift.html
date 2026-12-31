@@ -1,6 +1,23 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
+<meta charset="utf-8"><!-- page-head:start (tools/reports/page.py) -->
+<meta name="description" content="The accuracy is the same, and Swift 1.5 answers with a third of the tokens. The server changes the agent turn more than the model does.">
+<meta property="og:title" content="Flash-Next base against Swift 1.5 on two servers">
+<meta property="og:description" content="The accuracy is the same, and Swift 1.5 answers with a third of the tokens. The server changes the agent turn more than the model does.">
+<meta property="og:url" content="https://snagnever.github.io/macstudio-local-llm/qwen38-flashnext-base-vs-swift.html">
+<meta property="og:image" content="https://snagnever.github.io/macstudio-local-llm/assets/cards/qwen38-flashnext-base-vs-swift.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>.pg-top{box-sizing:border-box;margin:calc(-1*var(--pg-out,0px)) calc(-1*var(--pg-out,0px)) var(--pg-out,0px);padding:0;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left;font:500 15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0}
+.pg-top .pg-wrap{box-sizing:border-box;display:flex;align-items:center;gap:20px;max-width:1180px;min-height:56px;margin:0 auto;padding:0 max(3vw,20px)}
+.pg-top a{color:inherit;font-size:15px}
+.pg-top .pg-home{display:flex;align-items:center;gap:10px;margin:0 auto 0 0;font-weight:620;text-decoration:none}
+.pg-top .pg-home svg{display:block;flex:none;width:26px;height:26px}
+.pg-top a:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
+@media(max-width:700px){.pg-top .pg-all{display:none}}</style>
+<!-- page-head:end -->
+
 <title>Flash-Next: base vs Swift 1.5, two engines</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Qwen3.8-Flash-Next base and the Swift 1.5 fine-tune on mlx-serve and on Splash, on an Apple M4 Max: accuracy, time and tokens per answer, agent turn by context size up to 1M, cache, memory and agent tasks.">
@@ -259,6 +276,9 @@ details[open] > summary h2.sec::after{content:" ▾"}
 @media (max-width:560px){.bline{grid-template-columns:min(var(--lw,150px),130px) 1fr min(var(--vw,230px),110px)} .t-row b{font-size:1.1rem}}
 
 </style>
+<!-- page-top:start (tools/reports/page.py) -->
+<div class="pg-top"><div class="pg-wrap"><a class="pg-home" href="index.html"><svg viewBox="5 17 118 118" aria-hidden="true"><path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/><path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>Mac Studio Local LLM</a><a class="pg-all" href="index.html">All reports</a></div></div>
+<!-- page-top:end -->
 <div class="wrap">
   <header>
     <div>

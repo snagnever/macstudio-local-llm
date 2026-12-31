@@ -379,6 +379,28 @@ def test_close_with_a_date_before_the_start_changes_nothing(repo, capsys):
     assert "is before started" in capsys.readouterr().err
 
 
+def test_close_asks_for_the_conclusion_of_the_live_page(repo, capsys):
+    before = snapshot(repo)
+    close = lambda *more: run(repo, "close", "c1", "--verdict", "V", "--finished", "2026-12-29", *more)
+    assert close() == 1 and snapshot(repo) == before
+    err = capsys.readouterr().err
+    assert "--conclusion" in err and "--plain-question" in err
+    assert close("--plain-question", "Is it fast?") == 1 and snapshot(repo) == before
+    assert "--plain-question" not in capsys.readouterr().err
+    assert close("--plain-question", "Is it fast?", "--conclusion", "A" * 241) == 1 and snapshot(repo) == before
+    assert close("--plain-question", "Is it fast?", "--conclusion", "Yes: it is.") == 0
+    assert (manifest(repo)["plain_question"], manifest(repo)["plain_result"]) == ("Is it fast?", {"answer": "Yes: it is."})
+
+
+def test_close_keeps_the_conclusion_and_the_numbers_of_the_manifest(repo):
+    path = repo / "bench" / "c1" / "campaign.yaml"
+    path.write_text(MANIFEST.replace("question:", "plain_question: Is it fast?\nplain_result:\n  answer: Old\n  conditions: One trial\nquestion:", 1))
+    assert run(repo, "close", "c1", "--verdict", "V", "--finished", "2026-12-29", "--conclusion", "New") == 0
+    assert manifest(repo)["plain_result"] == {"answer": "New", "conditions": "One trial"}
+    path.write_text(path.read_text().replace("status: done", "status: running"))
+    assert run(repo, "close", "c1") == 0 and manifest(repo)["plain_result"]["answer"] == "New"
+
+
 # --- stale ---
 
 def test_stale_lists_a_running_campaign_with_no_new_result(repo, capsys):

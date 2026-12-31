@@ -25,6 +25,22 @@ def test_section_goes_before_the_footer_and_the_effort_after_the_header():
     assert order == sorted(order)
 
 
+def test_a_page_can_leave_out_the_effort_line():
+    page = {k: v for k, v in PAGE.items() if k != "effort"} | {"effort_line": False}
+    out = stack.render(stack.render(DOC, PAGE, CATALOG), page, CATALOG)
+    assert "effort:start" not in out and "Splash 1.0, effort <code>high</code>" in out
+    assert stack.strip(out) == DOC
+
+
+def test_a_page_with_no_effort_line_says_so(tmp_path):
+    (tmp_path / "a.html").write_text(DOC)
+    page = {k: v for k, v in PAGE.items() if k != "effort"}
+    found = lambda p: [x for x in stack.problems({"catalog": CATALOG, "pages": {"a.html": p}, "without_stack": {}}, tmp_path) if "effort" in x]
+    assert found({**page, "effort_line": False}) == []
+    assert found(page) == ["a.html: needs effort and rows"]
+    assert found({**PAGE, "effort_line": False}) == ["a.html: has effort_line: false, so remove its effort"]
+
+
 def test_render_is_idempotent_and_replaces_old_data():
     once = stack.render(DOC, PAGE, CATALOG)
     assert stack.render(once, PAGE, CATALOG) == once

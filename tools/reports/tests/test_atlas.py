@@ -31,6 +31,13 @@ def test_the_page_is_current(capsys):
     assert atlas.main(["--check"]) == 0, capsys.readouterr().err
 
 
+def test_the_page_has_one_title_and_only_its_main_parts_in_the_contents(real):
+    out = atlas.render(*real)
+    assert out.count("<h1") == 1 and "<header" not in out and "themeBtn" not in out and 'class="toc"' not in out
+    contents = out[out.index('<nav class="pg-toc"'):out.index("</nav>")]
+    assert re.findall(r'href="#([^"]+)"', contents) == ["room", "here", "cards", "market", "method", "model-stack"]
+
+
 def test_every_link_inside_the_page_has_a_target():
     page = (atlas.ROOT / "reports" / atlas.PAGE).read_text(encoding="utf-8")
     ids = re.findall(r'\sid="([^"]+)"', page)

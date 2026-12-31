@@ -269,7 +269,7 @@ stack = drivers.stack
 
 def test_the_page_has_the_sections_in_order_and_escapes_its_text():
     out = drivers.html_page(DATA)
-    order = [out.index(x) for x in ("<header", "Official drivers of the rig", "</header>", '<nav class="toc"', 'id="slots"', 'id="big"', 'id="big-slots"',
+    order = [out.index(x) for x in ('<p class="lead">', 'id="slots"', 'id="big"', 'id="big-slots"',
                                      'id="big-size"', 'id="big-speed"', 'id="big-quality"', 'id="big-links"', "<footer")]
     assert order == sorted(order)
     assert "Big &amp; Co" in out and "<code>~/serve.sh &lt;slot&gt;</code>" in out
@@ -277,10 +277,17 @@ def test_the_page_has_the_sections_in_order_and_escapes_its_text():
     assert "not recorded" in out and "41.8 GB (Splash 1.0)" in out and "2026-12-23" in out
 
 
+def test_the_page_writes_its_content_and_leaves_the_frame_to_page_py():
+    out = drivers.html_page(DATA)
+    assert drivers.page_frame.frame_problems(out, drivers.PAGE, drivers.page_frame.load()) == []
+    assert drivers.page_frame.toc(out, True) == [("slots", "Overview"), ("big", "Big & Co"), ("model-stack", "Full stack")]
+    assert "themeBtn" not in out and "data-theme" not in out and 'class="toc"' not in out and out.index("<footer") < out.index("</main>")
+
+
 def test_the_page_of_the_repository_is_current():
     data = stack.load()
     page = (drivers.ROOT / "reports" / drivers.PAGE).read_text(encoding="utf-8")
-    assert stack.strip(page) == drivers.html_page(data)
+    assert drivers.page_frame.strip(stack.strip(page)) == drivers.html_page(data)
 
 
 def test_a_link_leaves_the_site_only_for_a_file_outside_reports():
@@ -380,7 +387,7 @@ def test_the_size_chart_has_the_memory_and_the_disk_of_each_pack_against_the_mem
 
 def test_the_colors_of_the_slots_are_in_both_themes():
     css = drivers.CSS
-    assert css.count("--k0:") == 3 and ".k0{--k:var(--k0)} .k1{--k:var(--s1)} .k2{--k:var(--s2)} .k3{--k:var(--s3)}" in css
+    assert "--k0:light-dark(#76746d,#c3c2b7)" in css and ".k0{--k:var(--k0)} .k1{--k:var(--s1)} .k2{--k:var(--s2)} .k3{--k:var(--s3)}" in css
 
 
 def test_the_page_names_a_slot_by_its_letter_only():
@@ -494,7 +501,7 @@ def test_the_area_side_by_side_compares_slots_with_quality_speed_and_size(root):
     data = with_compare()
     assert drivers.problems(data, root) == []
     out = drivers.html_compare(data)
-    assert '<section class="block" id="compare">' in out and '<span class="slot k1"><i></i>Big <b>c</b></span>' in out
+    assert '<section id="compare" data-toc="Side by side">' in out and '<span class="slot k1"><i></i>Big <b>c</b></span>' in out
     assert "quality tests on Splash 0.9" in out and "Two slots, one run each." in out
     # quality: the count against its total, each benchmark in its group, and a bar per value with a unit
     assert [w in out for w in ('<div class="bgroup">GPQA<small>of 100</small></div>', 'width:95.45%', 'width:53.27%')] == [True] * 3
@@ -504,8 +511,8 @@ def test_the_area_side_by_side_compares_slots_with_quality_speed_and_size(root):
     assert '<td class="txt">Memory after load</td>' in out and "Memory after load and size on disk, GB" in out
     assert '<p class="foot-note">Right answers, 264 questions: Loses 14, wins 2.</p>' in out
     page = drivers.html_page(data)
-    assert '<a href="#compare">Side by side</a>' in page and page.index('id="compare"') < page.index('id="big"')
-    assert '<a href="#compare">' not in drivers.html_page(DATA)
+    assert ("compare", "Side by side") in drivers.page_frame.toc(page, True) and page.index('id="compare"') < page.index('id="big"')
+    assert 'id="compare"' not in drivers.html_page(DATA)
 
 
 @pytest.mark.parametrize("change, message", [
