@@ -285,3 +285,20 @@ ideas:
   - https://huggingface.co/beamster/Hy4.1-Flash-Sushi-STQ
   - https://github.com/beamivalice/sushi/releases/tag/v2.0.0
   notes: 'Sushi 2.0.0 is stable since 2026-12-31 and declares support for M1 to M4. The 4 bpw pack (7d91a87) has 146.0 GB on disk: 81.3 GB of weights, and an n-gram table that stays on the SSD. The 2.25 bpw pack (43464ca) has 112.6 GB. The maker of the engine measures 102 tok/s at 128K on an M5 Ultra; no speed on an M4 Max was found. Start with a speed and memory screening. Read the license of Tencent first. Sushi is not on the rig, and deepseek-1214-sushi-2026-12 needs it too.'
+- id: qwen4-two-slots-shared-memory
+  title: Two Qwen4 slots at the same time, with 48 GiB each
+  track: runtime
+  topics:
+  - concurrency
+  - memory
+  - side-model
+  created: '2026-12-31'
+  question: Can two slots of Qwen4-35B-A3B run together on the rig, each with Splash limited to 48 GiB, below 110 GB of wired memory, and how much speed does each one lose?
+  models:
+  - qwen4-35b-a3b
+  runtimes:
+  - splash-1.9.2
+  references:
+  - tools/scripts/rig-panel/README.md
+  - https://github.com/snagnever/macstudio-local-llm/tree/worktree-rig-panel-capacity
+  notes: The code of 2026-12-26 is in the branch worktree-rig-panel-capacity (commit c8dff4f1) and was not merged. It uses the capacity router of llama-swap and adds the option --shared to the Qwen4 launcher, so slot 3/uc fits beside slot 0/o or 1/c. It ran only with small servers in place of the models, and it conflicts with main in AGENTS.md, serve-qwen4-35b.sh and the README of the panel. Measure first the wired memory of the pair, the speed of each model alone with the 48 GiB limit, and the speed of the two together. Without a limit, Qwen4 Q8 reached 108.6 GB of wired memory in qwen4-kvark-tbench-2026-12.
