@@ -86,7 +86,7 @@ Lidos de novo em 31/12.
 | Result | Condition | Next step |
 |---|---|---|
 | `propose for the slot` | turno a 128K ≤ 0,95× da base, com o IC inteiro abaixo de 1 | propor a configuração para o slot 0/o. Com `gsq` ou `st16`, primeiro o teste de qualidade |
-| `keep the default` | qualquer outro resultado válido, ou nenhuma vencedora | o padrão do Splash fica. Propor em outro cartão o ajuste dos kernels para o M4 Max |
+| `keep the default` | qualquer outro resultado válido, ou nenhuma vencedora | o padrão do Splash fica. Propor em outro cartão o [ajuste dos kernels para o M4 Max](#possible-next-steps) |
 
 ## Limits of the test
 
@@ -95,6 +95,16 @@ Lidos de novo em 31/12.
 - **A campanha não muda o motor do slot.** O slot 0/o roda no oMLX, e a troca para o Splash é outra decisão do usuário (ideia `nemochonk-splash193-quality`).
 - **Não medidos:** qualidade das respostas, tool calls em volume, sessões paralelas, imagens e 256K.
 - **Os sensores da fila ficam ligados** em todos os braços. O custo deles na velocidade não foi medido.
+
+## Possible next steps
+
+Fora desta campanha. Cada um pede o seu cartão e a aprovação do usuário.
+
+- **Ajuste dos kernels para o M4 Max (`tune-kernels`)**, registrado a pedido do usuário em 31/12 na ideia `nemochonk-splash-kernels` do [backlog](../backlog.yaml).
+  - A ferramenta `make tune-kernels` saiu do Splash na 1.3.1 ([PR 346](https://github.com/incoai/splash/pull/346)). O ganho de 20% da [issue 154](https://github.com/incoai/splash/issues/154) era do Qwen3.8-27B em um M5 Max de 40 núcleos, e a 1.2.0 já o incluiu. Ele não é uma previsão para este rig.
+  - Na 1.9.3, o equivalente é medir com `decode_profile` e mudar a linha do M4 Max em `KernelCalibration.hpp`. A [PR 1453](https://github.com/incoai/splash/pull/1453), aberta, já faz isso para o M4 Pro e Max: o autor mede cerca de 2% com 3 ou 4 pedidos simultâneos no Qwen3.8-27B, e nenhuma mudança com um só.
+  - Pede uma compilação do Splash. O rig não tem o Xcode nem o Metal Toolchain.
+- **Teste de qualidade** (HumanEval e tool-eval-bench) se a vencedora usar `gsq` ou `st16`.
 
 ## Approvals
 
