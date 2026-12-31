@@ -25,6 +25,15 @@ INK = {
     "reference": (("#f6ecd2", "#a8650a", ("#23566b", "#5a3204", "#b23a2c")), ("#241a08", "#dc9a34", ("#74b9d3", "#fbe3b0", "#ef7a66"))),
 }
 
+# The ink of the title of a page, for the light theme and then for the dark theme: the main ink of its category, dark or light enough for text.
+TITLE = {
+    "speed": ("#123f86", "#a9cbf7"),
+    "compare": ("#8a2b10", "#ffb596"),
+    "memory": ("#0d4a38", "#9adfc4"),
+    "agents": ("#4b2069", "#d9b8f0"),
+    "reference": ("#6e4106", "#f3cd8a"),
+}
+
 # The band at the top of the index: the category, the composition and the seed of each zone, and the left edge of the part
 # of that cover that the zone shows, from 0 to 1.
 ZONES = (("speed", 2, "parallel", 0.3), ("compare", 5, "nemochonk-vs-drivers-2026-12", 0.28), ("memory", 2, "flashnext-ngram-q8-results", 0.1),
