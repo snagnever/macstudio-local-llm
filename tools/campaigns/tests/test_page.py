@@ -77,7 +77,7 @@ def test_page_loads_pinned_icons_and_mono_font(page):
 
 
 def test_page_has_light_and_dark_tokens(page):
-    assert "--accent-fill:#1f66bd" in page
+    assert "--accent-fill:#1f5fbf" in page
     assert "prefers-color-scheme: dark" in page
 
 
