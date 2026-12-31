@@ -86,6 +86,8 @@ destination asks for (for example, the published reports and the texts of `tools
   story, the words for a reader from outside, the charts and what to do with a score that was graded again.
   For a full review, with an impartial opinion and a rewrite that the user edits in a private artifact, follow its
   [full-review.md](.claude/skills/report-writing/full-review.md). The page changes only after the user says that the text is ready.
+  Before a new lead or conclusion, ask the user for their own words. After a draft, check its numbers and its changes with `check_draft.py`
+  ([draft-checks.md](.claude/skills/report-writing/draft-checks.md)).
 - **Every report ends with its full stack.** See [Reports: thinking effort and full stack](#reports-thinking-effort-and-full-stack).
 - **A cross-model analysis note** → `research/`.
 
