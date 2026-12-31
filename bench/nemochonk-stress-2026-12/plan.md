@@ -229,10 +229,10 @@ O NemoChonk é comparado com o driver e com o Qwen4. São duas comparações por
     de comparar as notas.
   - As notas do Claude foram commitadas antes da comparação e não mudaram depois.
   - Não calculei a nota de nenhum modelo no teste 2, para que a decisão sobre o juiz não dependa dela.
-- **31/12, 18h35, teste 2: a segunda conferência passou,** com 50 de 50 ([regra](#segunda-conferência-do-juiz-regra-de-3112-18h40-antes-do-novo-sorteio)). O juiz terminou às 18h42 com 1.979 das 1.980 notas. O Claude
+- **31/12, 18h32, teste 2: a segunda conferência passou,** com 50 de 50 ([regra](#segunda-conferência-do-juiz-regra-de-3112-18h31-antes-do-novo-sorteio)). O juiz terminou às 18h42 com 1.979 das 1.980 notas. O Claude
   leu à mão 19 vereditos "parcial" e a resposta que faltava (pergunta 296: o juiz tentou uma chamada de tool nas duas execuções).
 
-## Segunda conferência do juiz (regra de 31/12, 18h40, antes do novo sorteio)
+## Segunda conferência do juiz (regra de 31/12, 18h31, antes do novo sorteio)
 
 O usuário aprovou esta regra depois da falha da primeira conferência. **Ela é posterior ao resultado da primeira,** e o resumo diz isso.
 Nenhuma nota por modelo foi calculada até aqui.
