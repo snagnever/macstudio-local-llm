@@ -7,7 +7,7 @@ Add --results DIR for another folder. The outcome is one of:
   driver        every rule passes with the limits of a driver
   second model  every rule passes with the limits of a second model
   stop          a rule fails with the limits of a second model
-  incomplete    data is missing, or the starts differ so much that they are on both sides of a limit
+  incomplete    data is missing, tool-eval-bench needs round 2, or the starts are on both sides of a limit
 """
 from __future__ import annotations
 
@@ -20,11 +20,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2] / "tools/bench"))
 import stats  # noqa: E402
+import tool_eval_compare  # noqa: E402
 
 PASS, FAIL, UNSURE, NO_DATA = "PASS", "FAIL", "INCONCLUSIVE", "NO DATA"
 K32, K128, K256 = 32768, 131072, 262144
 # The highest ratio of Muse Glimmer over the driver, at 128K.
 LIMITS = {"driver": {"t_turno_s": 1.05, "cold_ttft_s": 1.05}, "second model": {"t_turno_s": 1.5, "cold_ttft_s": 3.0}}
+DRIVER_TOOLS = [HERE.parents[1] / f"benchmark-standard-2026-12/results/flashnext-tool-eval-r{n}.jsonl" for n in (1, 2)]
 NAMES = {"t_turno_s": "Turn time at 128K", "cold_ttft_s": "Cold first token at 128K"}
 
 
@@ -90,18 +92,21 @@ def rule_memory(base: list[list[dict]], cand: list[list[dict]]) -> tuple[str, st
 
 
 def rule_tools(results: Path) -> tuple[str, str]:
-    path = results / f"glimmer-tools-{K256}-b1.jsonl"
-    rows = stats.read([path]) if path.exists() else []
-    verdicts = [r for r in rows if r.get("record_type") == "verdict"]
-    if len(verdicts) != 20:
-        return NO_DATA, f"{len(verdicts)} of 20 sessions"
-    right, silent = sum(bool(v["correct"]) for v in verdicts), 0
-    for row in rows:
-        if row.get("record_type") == "tool_turn" and row.get("tool_name") is None:
-            reply = results.parent / "logs/tool-loop" / f"{row['session_id']}-turn{row['turn']}-fail.json"
-            message = json.loads(reply.read_text()).get("message", {}) if reply.exists() else {}
-            silent += not message.get("content")  # with no saved reply, count it: the rule must not pass by a lost file
-    return (PASS if right >= 19 and not silent else FAIL), f"{right} of 20 sessions right, {silent} turns with thinking only"
+    """The standard rule of tool-eval-bench: docs/standard-benchmarks.md. The base has the two rounds of the driver."""
+    rounds = [path for n in (1, 2) if (path := results / f"glimmer-tool-eval-{K256}-b{n}.jsonl").exists()]
+    if not rounds:
+        return NO_DATA, "no round of tool-eval-bench"
+    try:
+        found = tool_eval_compare.compare([tool_eval_compare.read(p) for p in DRIVER_TOOLS], [tool_eval_compare.read(p) for p in rounds])
+    except tool_eval_compare.Stop as stop:
+        return NO_DATA, str(stop)
+    score = found["scores"]["tool calls"]
+    sides = " -> ".join(" and ".join(map(str, side)) for side in score["points"])
+    text = f"{sides} of {score['max']} points, " + ", ".join(f"{mean:+.1f} (95% {low:+.1f} to {high:+.1f})" for mean, low, high in found["differences"])
+    text += f"; to read: {', '.join(found['to_read']) or 'none'}"
+    if found["verdict"] == tool_eval_compare.AGAIN:
+        return UNSURE, f"{text}; run round 2"
+    return (PASS if found["verdict"] == tool_eval_compare.PASS else FAIL), text
 
 
 def screening(results: Path) -> dict:

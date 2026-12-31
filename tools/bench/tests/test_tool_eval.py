@@ -104,6 +104,16 @@ def test_the_effort_the_sampling_and_the_limit_are_sent(bench):
     assert call["env"] == []  # a TOOL_EVAL_ variable of the shell can change the test
 
 
+def test_a_model_of_another_maker_has_its_own_sampling(bench):
+    bench.run("--top-p", "1.0", "--top-k", "0", "--min-p", "0.005")
+    text = " ".join(bench.calls()[0]["args"])
+    assert "--temperature 1.0 --top-p 1.0 --top-k 0 --min-p 0.005 --repeat-penalty 1.0" in text
+    row = bench.rows()[0]
+    assert (row["top_p"], row["top_k"], row["min_p"]) == (1.0, 0, 0.005)
+    bad = subprocess.run(bench.args("--top-k", "many"), capture_output=True, text=True, timeout=60)
+    assert bad.returncode == 64
+
+
 def test_an_interrupted_run_goes_on(bench):
     (bench.folder / "hang").touch()
     process = subprocess.Popen(bench.args(), stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True)

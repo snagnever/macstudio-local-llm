@@ -11,6 +11,7 @@ CAMPAIGN = Path(__file__).resolve().parents[1]
 SCRIPTS = CAMPAIGN / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import decide  # noqa: E402
+import tool_eval_compare as compare  # noqa: E402  decide.py adds the path of tools/bench
 
 K32, K128, K256 = decide.K32, decide.K128, decide.K256
 
@@ -74,9 +75,12 @@ def boot(results, name, number, context=K128, turn=1.0, cold=1.0, **more):
     write(results / f"{name}-speed-{context}-b{number}.jsonl", rows)
 
 
-def tools(results, right=20):
-    write(results / f"glimmer-tools-{K256}-b1.jsonl",
-          [{"record_type": "verdict", "correct": n < right, "session_id": f"s{n}"} for n in range(20)])
+def tools(results, lost=0, number=1, **more):
+    """A round with the points of round 1 of the driver, but with 0 in the first `lost` scenarios of tool calls."""
+    rows = [json.loads(line) for line in decide.DRIVER_TOOLS[0].read_text().split("\n") if line.strip()]
+    bad = [r["case_id"] for r in rows if r["points"] == 2 and r["case_id"] not in {*compare.SAFETY, *compare.INVALID}][:lost]
+    write(results / f"glimmer-tool-eval-{K256}-b{number}.jsonl",
+          [{**r, "model": "muse-glimmer", "seed": 41 + number, "points": 0 if r["case_id"] in bad else r["points"], **more} for r in rows])
 
 
 def fill(results, turn, cold):
@@ -108,23 +112,25 @@ def test_missing_data_never_passes(tmp_path):
     assert decide.screening(tmp_path / "results")["outcome"] == "incomplete"
 
 
-@pytest.mark.parametrize("right,want", [(19, "second model"), (18, "stop")])
-def test_tool_calls(tmp_path, right, want):
+@pytest.mark.parametrize("lost,want", [((0,), "second model"), ((25,), "incomplete"), ((25, 25), "stop"), ((25, 0), "second model")])
+def test_tool_calls(tmp_path, lost, want):
     fill(tmp_path / "results", 1.3, 2.5)
-    tools(tmp_path / "results", right)
+    for number, count in enumerate(lost, 1):
+        tools(tmp_path / "results", count, number)
     assert decide.screening(tmp_path / "results")["outcome"] == want
 
 
-@pytest.mark.parametrize("content,want", [("I am done.", "second model"), ("", "stop"), (None, "stop")])
-def test_a_turn_with_thinking_only_stops(tmp_path, content, want):
-    results = tmp_path / "results"
-    fill(results, 1.3, 2.5)
-    tools(results, 19)
-    with (results / f"glimmer-tools-{K256}-b1.jsonl").open("a") as f:
-        f.write(json.dumps({"record_type": "tool_turn", "tool_name": None, "session_id": "s0", "turn": 2}) + "\n")
-    if content is not None:
-        write(tmp_path / "logs/tool-loop/s0-turn2-fail.json", [{"message": {"content": content}}])
-    assert decide.screening(results)["outcome"] == want
+def test_a_round_with_an_error_of_the_server_is_no_data(tmp_path):
+    fill(tmp_path / "results", 1.3, 2.5)
+    tools(tmp_path / "results", error="http_500")
+    assert decide.screening(tmp_path / "results")["outcome"] == "incomplete"
+
+
+def test_tool_eval_has_the_sampling_of_the_maker_and_the_seed_of_the_round():
+    for number in (1, 2):
+        done = arm("glimmer", "tool-eval", K256, number, "--print")
+        assert done.returncode == 0 and '--top-k \\"$TOP_K\\"' in done.stdout and "--hardmode" in done.stdout
+    assert arm("glimmer", "tool-eval", K256, 0).returncode == 64
 
 
 def test_smoke_and_the_files(tmp_path):

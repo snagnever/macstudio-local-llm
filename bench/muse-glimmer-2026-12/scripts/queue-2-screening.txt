@@ -10,5 +10,6 @@ s128 glimmer-3 bash scripts/run-arm.sh glimmer speed 131072 3
 s32 glimmer-1 bash scripts/run-arm.sh glimmer speed 32768 1
 s32 glimmer-2 bash scripts/run-arm.sh glimmer speed 32768 2
 s32 glimmer-3 bash scripts/run-arm.sh glimmer speed 32768 3
-#: tool | 20 sessions of tool calls
-tool glimmer bash scripts/run-arm.sh glimmer tools 262144 1
+#: tool-eval | Tool calls, 112 scenarios
+# When decide.py screening asks for round 2, run the same line with the start 2, from a queue of its own.
+tool-eval glimmer bash scripts/run-arm.sh glimmer tool-eval 262144 1

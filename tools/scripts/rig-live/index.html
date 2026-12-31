@@ -81,11 +81,11 @@ h1{font-size:clamp(1.55rem,3vw,2.15rem); line-height:1.12; letter-spacing:-.025e
 :is(#model-more,#rival-table){margin:10px 0 16px; padding:18px 20px; border-radius:12px; background:color-mix(in srgb,var(--ink) 4%,var(--plane))} :is(#model-more,#rival-table) a{text-underline-offset:3px; text-decoration-color:color-mix(in srgb,currentColor 40%,transparent)}
 #model-more:not([hidden]){display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px 36px} #model-more h3{margin:0 0 6px; font-size:.92rem; font-weight:650; color:var(--ink)} #model-more dl{margin:0; font-size:.88rem; line-height:1.45}
 #model-more dl div{display:grid; grid-template-columns:118px minmax(0,1fr); gap:12px; padding:6px 0; border-top:1px solid var(--line)} #model-more dt{color:var(--muted)} #model-more dd{margin:0; overflow-wrap:anywhere; color:var(--ink)}
-/* The sides of the campaign, below its question. The colors are the ones of the result. */
-#rivals:not([hidden]){display:flex; flex-wrap:wrap; align-items:center; gap:4px 18px; margin:16px 0 0; font-size:.95rem} #rivals .label{color:var(--muted)} #rivals .quant{color:var(--ink-2)}
-#rivals ul{display:flex; flex-wrap:wrap; gap:6px 10px; margin:0; padding:0; list-style:none} #rivals li{display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; padding:5px 12px; border:1px solid var(--line); border-radius:8px} #rivals b{font-weight:650}
-#rivals .here{border-color:color-mix(in srgb,var(--right) 45%,transparent); background:color-mix(in srgb,var(--right) 8%,transparent)} #rivals .when{color:var(--right); font-weight:600; font-size:.86rem} #rivals p{flex-basis:100%; margin:2px 0 0; font-size:.9rem; color:var(--ink-2)}
-:is(#rivals,#rival-table) .dot{display:inline-block; flex:none; width:10px; height:10px; border-radius:50%; background:var(--side)} #rivals .dot{margin:0} #rival-table th .dot{margin:0 8px 0 0}
+/* The sides of the campaign, below its question: one quiet line, because the title of the live part has the model that runs. The colors are the ones of the result. */
+#rivals:not([hidden]){display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 16px; margin:10px 0 0; font-size:.86rem; color:var(--ink-2)} #rivals :is(.label,.quant,.when){color:var(--muted)}
+#rivals ul{display:flex; flex-wrap:wrap; gap:2px 16px; margin:0; padding:0; list-style:none} #rivals li{display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px} #rivals b{font-weight:400}
+#rivals .here b{font-weight:600; color:var(--ink)} #rivals p{flex-basis:100%; margin:0} #rivals p b{font-weight:600} #rivals .more-button{font-size:inherit}
+:is(#rivals,#rival-table) .dot{display:inline-block; flex:none; width:10px; height:10px; border-radius:50%; background:var(--side)} #rivals .dot{width:8px; height:8px; margin:0} #rival-table th .dot{margin:0 8px 0 0}
 #rival-table table{width:100%; border-collapse:collapse; table-layout:fixed; font-size:.92rem} #rival-table :is(th,td){padding:7px 16px 7px 0; border:0; text-align:left; vertical-align:top; white-space:normal; overflow-wrap:anywhere; font-weight:400} #rival-table tr>:first-child{width:180px; color:var(--muted)}
 #rival-table thead th{font-weight:650; color:var(--ink)} #rival-table tbody tr{border-top:1px solid var(--line)}
 #rival-table h3{margin:14px 0 4px; padding-top:12px; border-top:1px solid var(--line); font-size:.86rem; font-weight:650} #rival-table dl{display:flex; flex-wrap:wrap; gap:2px 22px; margin:0; font-size:.86rem} #rival-table dl div{display:flex; gap:6px} #rival-table dt{color:var(--muted)} #rival-table dd{margin:0}
@@ -518,16 +518,19 @@ canvas{display:block; width:100%}
 @media (max-width:599px){#verdict-body>.open-it span{display:none} #verdict-body>.is:is(.right,.wrong) span{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}}  /* the sign and the number are enough */
 
 .charts{display:grid; grid-template-columns:repeat(3,1fr); gap:28px}
-.chart h2{display:flex; justify-content:space-between; gap:10px; align-items:baseline}
+/* The title and the value have the same height with any value: a change of height moves the chart away from the pointer. A narrow chart has them in two lines. */
+.chart{container-type:inline-size} .chart h2{display:flex; justify-content:space-between; gap:10px; align-items:baseline; white-space:nowrap}
+@container (max-width:270px){.chart h2{flex-direction:column; align-items:flex-start; gap:0}}
 .chart h2 span{font-weight:400; color:var(--ink-2); font-size:.9rem; font-variant-numeric:tabular-nums}
 .chart svg{display:block; width:100%; height:150px; margin-top:8px; overflow:visible}
 .chart,.read-of{position:relative} .chart>svg{touch-action:pan-y}
 /* The time that a person points at: a column of small dots, as in the mesh of the sensors. What comes after it is pale. */
+:root{--pointed:color-mix(in srgb,var(--ink) 38%,var(--plane))}  /* quieter than the data, in the two themes */
 .moment{position:absolute; inset:auto 0 0; pointer-events:none} .chart .moment{height:150px} .moment[hidden]{display:none}
 .moment>*{position:absolute} .moment s{inset:0 -7px 0 auto; background:color-mix(in srgb,var(--plane) 62%,transparent)} .chart .moment s{bottom:18px}
-.moment i{top:0; bottom:20px; width:3px; margin-left:-1.5px; background:radial-gradient(circle,var(--ink-2) .8px,transparent 1.2px) 0 100%/3px 5px} .read-of .moment i{display:none}
+.moment i{top:0; bottom:20px; width:3px; margin-left:-1.5px; background:radial-gradient(circle,var(--pointed) .8px,transparent 1.2px) 0 100%/3px 5px} .read-of .moment i{display:none}
 .moment b{width:7px; height:7px; margin:-3.5px 0 0 -3.5px; border-radius:50%; box-shadow:0 0 0 2px var(--plane)}
-.moment u{bottom:19px; height:2px; border-radius:1px; background:var(--ink-2)}
+.moment u{bottom:19px; height:2px; border-radius:1px; background:var(--pointed)}
 .moment span{top:100%; transform:translateX(-50%); color:var(--ink); font-size:11px; line-height:16px; font-variant-numeric:tabular-nums; white-space:nowrap} .chart .moment span{top:135px}
 .browsing .chart h2 span{color:var(--ink)}
 .chart text{font-size:11px; fill:var(--muted); font-variant-numeric:tabular-nums}
@@ -632,7 +635,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   body.replay .wrap{padding-bottom:190px}
   .charts{grid-template-columns:1fr}
   #what:empty+.go{margin:4px 0} #which{margin-top:18px} #about{font-size:.95rem} #live-head{margin-top:18px}
-  #say{display:flex; align-items:flex-end; min-height:2.6em} #live-head #sub{flex-basis:100%; min-height:4.5em} #model-more,#rival-table{padding:14px 16px} #rivals .label{flex-basis:100%} #rivals ul{flex:1 0 100%; flex-direction:column}
+  #say{display:flex; align-items:flex-end; min-height:2.6em} #live-head #sub{flex-basis:100%; min-height:4.5em} #model-more,#rival-table{padding:14px 16px} #rivals .label{flex-basis:100%} #rivals ul{flex:1 0 100%}
   #rival-table tr{display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr))} #rival-table tr>:first-child{grid-column:1/-1; width:auto; padding-bottom:0} #rival-table thead tr>:first-child{display:none} #rival-table td{padding-top:1px}
   .lane .out{min-height:3em} #key{min-height:calc(3em + 2px); align-content:flex-start}
   #what{margin-left:-8px; flex-basis:100%; min-height:36px} body.replay #toc-open{bottom:130px} body.replay #toc.shown{bottom:184px}
@@ -1447,11 +1450,11 @@ function drawModel(named = false) {
 }
 modelOpen.onclick = () => { head.open = !head.open; drawModel(modelSays.textContent === 'Model details'); };
 /* The sides at the top. Without the field `compares`, they are the models that ran, and the page does not say that they compete. */
-const rivalOpen = $('rival-open'), rivalSays = el('span'); rivalOpen.append(rivalSays, icon('down'));
+const rivalOpen = $('rival-open'); rivalOpen.append(el('span', {}, 'Compare'), icon('down'));
 const rivals = {open: false, key: null, table: false};
 function showTable() {
   $('rival-table').hidden = $('rivals').hidden || !rivals.table || !rivals.open;
-  rivalOpen.setAttribute('aria-expanded', String(rivals.open)); text(rivalSays, rivals.open ? 'Close the comparison' : 'Compare them');
+  rivalOpen.setAttribute('aria-expanded', String(rivals.open));
 }
 rivalOpen.onclick = () => { rivals.open = !rivals.open; showTable(); };
 function drawRivals() {
@@ -1468,8 +1471,8 @@ function drawRivals() {
   const packs = sides.map(side => side.pack ?? packOf(c, side.model)), nameIn = side => byEngine ? side.engine_name : sideOf(c, side).name, dot = i => el('i', {class: 'dot', style: byEngine ? sideColor(i) : colorOf(c, sides[i].model)});
   const apart = given.length && marks && m.name && !past && !sides.some(side => here(side) || runs(side) && !m.engine), focused = document.activeElement === rivalOpen;
   rivals.table = packs.every(Boolean);
-  $('rivals').replaceChildren(el('span', {class: 'label'}, !given.length ? 'Models in this campaign' : byEngine ? 'Competing engines' : 'Competing models'),
-    el('ul', {}, ...sides.map((side, i) => el('li', {class: marks && here(side) ? 'here' : null}, dot(i), el('b', {}, nameIn(side)), !byEngine && quantOf(packs[i]) ? el('span', {class: 'quant'}, quantOf(packs[i])) : null,
+  $('rivals').replaceChildren(...(given.length ? [el('span', {class: 'label'}, byEngine ? 'Competing engines' : 'Competing models')] : []),
+    el('ul', {'aria-label': given.length ? null : 'Models in this campaign'}, ...sides.map((side, i) => el('li', {class: marks && here(side) ? 'here' : null}, dot(i), el('b', {}, nameIn(side)), !byEngine && quantOf(packs[i]) ? el('span', {class: 'quant'}, quantOf(packs[i])) : null,
       !byEngine && side.engine ? el('span', {class: 'quant'}, `on ${side.engine_name}`) : null, marks && here(side) ? el('span', {class: 'when'}, when) : null))),
     ...(byEngine ? [el('span', {class: 'quant'}, `${sides.length === 2 ? 'both' : 'all'} with ${sideOf(c, sides[0]).name}`)] : []), ...(rivals.table ? [rivalOpen] : []),
     ...(apart ? [el('p', {}, `${clock.replay ? 'This recording' : 'The current phase'} is not part of this comparison. It tests `, el('b', {}, m.name), '.')] : []));

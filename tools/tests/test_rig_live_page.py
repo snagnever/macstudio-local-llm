@@ -659,6 +659,15 @@ def test_the_style_of_the_pointer_is_of_the_charts_only():
     assert len(re.findall(r"\.mark\{", source)) == 1 and ".mark>" not in source
 
 
+def test_the_title_of_a_chart_keeps_its_height():
+    """A value that wraps only when it is long moves the chart away from the pointer, and back, without end."""
+    source = (TOOLS / "scripts/rig-live/index.html").read_text()
+    assert re.search(r"\.chart h2\{[^}]*white-space:nowrap", source)
+    # the longest title and value, "Reading speed" and "last 10,000 tokens/s", need 253 px in one line
+    limit = re.search(r"@container \(max-width:(\d+)px\)\{\.chart h2\{flex-direction:column", source)
+    assert limit and int(limit[1]) >= 253 and re.search(r"\.chart\{container-type:inline-size", source)
+
+
 def test_the_parts_of_a_test(page):
     found = page("the_parts_of_a_test")
     parts = found["first"]["parts"]
@@ -767,7 +776,7 @@ def test_the_sides_are_the_versions_of_an_engine(page):
 
 def test_a_campaign_that_gives_no_sides_shows_the_models_that_ran(page):
     found = page("the_sides_at_the_top")
-    assert found["no_sides"]["says"].startswith("Models in this campaign") and [side[2] for side in found["no_sides"]["sides"]] == ["FastIQ4_XSrunning now", "Qwen4 baseQ8_K_XL"]
+    assert found["no_sides"]["says"].startswith("Fast") and [side[2] for side in found["no_sides"]["sides"]] == ["FastIQ4_XSrunning now", "Qwen4 baseQ8_K_XL"]
     assert found["no_pack"]["sides"][0][2] == "new-one" and "Compare" not in found["no_pack"]["says"]  # no pack in the catalog, so nothing to compare
 
 

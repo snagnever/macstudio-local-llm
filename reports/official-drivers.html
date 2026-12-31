@@ -144,6 +144,17 @@ div.bar{--lab:11em;--val:6.5em;padding:5px 0}
 .sb .tr i:hover,.bar:hover .tr i{filter:brightness(1.12)}
 .sb b,.bar b{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
 .sb small{display:block;color:var(--ink-2);font-size:13px}
+.dp{display:grid;grid-template-columns:13em minmax(0,1fr) 7em;gap:12px;align-items:center;padding:6px 0;font-size:15px}
+.bar span small,.dp span small{display:block;color:var(--ink-2);font-size:13px;line-height:1.3}
+.dp b{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+.dp .t{position:relative;height:20px;margin:0 8px;border-bottom:1px solid var(--grid)}
+.dp .t i{position:absolute;top:4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--c);border:1px solid var(--surface);opacity:.85}
+.dp .t u{position:absolute;top:0;width:2px;height:20px;margin-left:-1px;background:var(--ink)}
+.dp.axis .t{border:0;height:16px}
+.axis small{position:absolute;color:var(--ink-2);font-size:13px;white-space:nowrap;transform:translateX(-50%)}
+.axis small:first-child{transform:none}
+.axis small:last-child{transform:translateX(-90%)}
+main .cap{margin:12px 0 0}
 .grp{font-weight:600;font-size:14px;color:var(--ink-2);margin:12px 0 2px}
 .grp:first-child{margin-top:0}
 main svg{display:block;width:100%;height:auto;overflow:visible}
@@ -168,6 +179,10 @@ main th,main td{padding:8px 6px}
 .sb,div.bar{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
 .sb .tr,.bar .tr{grid-column:1/-1;grid-row:2}
 .sb .v,.bar b{text-align:right}
+.dp{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+.dp .t{grid-column:1/-1;grid-row:2}
+.dp.axis{display:block}
+.axis span,.axis b{display:none}
 }</style>
 <script>document.documentElement.classList.add("js");try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <!-- page-head:end -->
@@ -1484,6 +1499,7 @@ ul.legend svg{flex:none; width:30px; height:12px}
 <h3 id="nemochonk-links">Links and sources</h3>
 <ul class="links">
 <li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/docs/models/nemochonk-nano-95b-a7b.md">Model card: NemoChonk-Nano</a></li>
+<li><a href="nemochonk-hard-tests-2026-12.html">Report: NemoChonk-Nano on hard code and rare facts</a></li>
 <li><a href="nemochonk-vs-drivers-2026-12.html">Report: NemoChonk-Nano next to three Qwen models</a></li>
 <li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-omlx-2026-12/results/summary.md">Campaign: NemoChonk-Nano on oMLX</a></li>
 <li><a href="https://github.com/snagnever/macstudio-local-llm/blob/main/bench/nemochonk-variants-2026-12/results/summary.md">Campaign: NemoChonk variants with less thinking or without refusals</a></li>

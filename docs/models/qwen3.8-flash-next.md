@@ -16,7 +16,7 @@ This card covers two sets of weights. Each section and table row belongs to one 
 > within noise): [`bench/splash192-quality-2026-12/results/summary.md`](../../bench/splash192-quality-2026-12/results/summary.md).
 > **512K, 1M and a long agent load are not measured on 1.9.2.**
 > The previous release was 1.8.2 (2026-12-17 to 2026-12-27). On 1.8.2 at 256K the driver takes 5.6 s per T_turno against
-> 5.9 s with the `IQ4_NL` table, and the quality battery is 236 against 229 of 264 (p = 0.17, no gain proven):
+> 5.9 s with the `IQ4_NL` table, and the quality battery is 255 against 250 of 264 (fixed graders, p = 0.27, no gain proven):
 > [`bench/flashnext-ngram-q8-2026-12/results/summary.md`](../../bench/flashnext-ngram-q8-2026-12/results/summary.md).
 > Check of the running driver against 1.7.8:
 > [`driver-swap.md`](../../bench/flashnext-ngram-q8-2026-12/results/driver-swap.md).
@@ -101,13 +101,13 @@ measurements against the full BF16 model say a `Q8_0` table cuts the KLD by 5.6%
 at the same speed; on the rig it costs ~26 GB of SSD and no extra RAM. Splash 1.8.2 and 1.9.2 have no flag to load a separate table.
 Findings: [`research/flashnext-ngram-precision-20261209.md`](../../research/flashnext-ngram-precision-20261209.md).
 Measured on the rig on 2026-12-16/17, Splash 1.8.2 at 256K: the same pack with a `Q8_0` table (`t8k`) passes every rule
-against `IQ4_NL`: T_turno 5.6 vs 5.9 s, wired peak 81.2 vs 81.4 GB, tool calls 20/20 both, battery 236 vs 229 of 264
-(p = 0.17, so no quality gain is proven). It is the daily driver since 2026-12-17.
+against `IQ4_NL`: T_turno 5.6 vs 5.9 s, wired peak 81.2 vs 81.4 GB, tool calls 20/20 both, battery 255 vs 250 of 264
+(fixed graders, p = 0.27, so no quality gain is proven). It is the daily driver since 2026-12-17.
 The ukisai `Q5_K_L` pack (Q5 experts, same table, `t5k`) was an option, not the recommendation. It left the rig on
 2026-12-25. It needs
 `iogpu.wired_limit_mb=124518`. Against `t8k`, its decode is 0.899× at 128K and 0.911× at 256K. That fails the original
-0.90× rule and passes the 0.85× rule the user set after the result. Battery 239 vs 236 of 264 (p = 0.69, no gain
-proven), tool calls 20/20, long context 16/16. The wired peak in the battery is 120.2 GB, with no swap growth and 12.9 GB
+0.90× rule and passes the 0.85× rule the user set after the result. Battery 254 vs 255 of 264 (fixed graders, p = 1.0, no
+gain), tool calls 20/20, long context 16/16. The wired peak in the battery is 120.2 GB, with no swap growth and 12.9 GB
 left outside wired and compressed memory, with Docker Desktop closed. Summary:
 [`bench/flashnext-ngram-q8-2026-12/results/summary.md`](../../bench/flashnext-ngram-q8-2026-12/results/summary.md).
 
@@ -344,7 +344,7 @@ Arm `t8k`, 3 boots per row. The two 256K rows are two queues on different days; 
 | 256K | **5.6 s** | 332.2 s | 1.5 s | 1.00 / 1.00 | 126.3 tok/s | 81.2 GB | 0 | [compare](../../bench/flashnext-ngram-q8-2026-12/results/compare.md) |
 | 256K | **5.9 s** | 332.1 s | 1.5 s | 1.00 / 1.00 | 118.5 tok/s | 81.3 GB | 0 | [compare-q5](../../bench/flashnext-ngram-q8-2026-12/results/compare-q5.md) |
 
-Quality of the same arm: battery 236 of 264 (GPQA 43/50, LiveCodeBench 48/50, HumanEval 145/164), tool calls 20/20,
+Quality of the same arm: battery 255 of 264 with the fixed graders (GPQA 43/50, LiveCodeBench 50/50, HumanEval 162/164; the campaign graders gave 236), tool calls 20/20,
 long context 16/16 ([etapa 3](../../bench/flashnext-ngram-q8-2026-12/results/etapa3-qualidade.md)). The battery peaks at
 108.5 GB wired. T_turno at 32K, 512K, 1M, parallel sessions and Terminal-Bench were not repeated on 1.8.2. The last
 numbers are 5.9 s at 32K and 7.1 s at 1M on 1.7.7, and 6.7 s at 512K on 1.4.0.
@@ -450,9 +450,9 @@ an approved driver: no quality battery ran on it.
   | `l8k`: driver pack + mrfakename abliteration LoRA | 2 | 1.123× | 0.879× | +0.08 GB | not measured | speed (limits 1.10× and 0.90×) |
   | `z8k`: `z4` with the `Q8_0` table | 0 | 1.03× | 0.97× | +2.43 GB | not measured | memory |
 
-  `h8k` also gets 20/20 tool calls and 16/16 long context. Quality passes after one planned repeat of HumanEval: 234
-  against 238 of 264 on the strict score, 247 against 248 with the prompt imports. The first run failed on the score
-  with the imports (244 against 250, limit 5).
+  `h8k` also gets 20/20 tool calls and 16/16 long context. Quality passes with the fixed graders, at the limit of 5: 250
+  against 255 of 264 (p = 0.30). With the planned repeat of HumanEval it is 253 against 252. With the campaign graders, the
+  first run failed one of its two scores (244 against 250), and the repeat passed.
 
   `h8k` is slot 3/uc of Flash-Next, installed on 2026-12-22: `~/rig-drivers/serve-flashnext.sh uncensored-concise`, port 8586
   ([`official-drivers.md`](../official-drivers.md)). Its own card:
