@@ -103,6 +103,8 @@ Campaign: [`bench/nemochonk-stress-2026-12/results/summary.md`](../../bench/nemo
 | **Hard code, `lcb-hard-125`** | **118 of 125** | 108 (with its round 2: 112) | 78 |
 | `lcb-hard-100` / `lcb-hard-extra-25` | 96 / 22 | 88 (round 2: 92) / 20 | 67 / 11 |
 | Tool calls, tool-eval-bench | 191 of 204 | 189 and 191 | 186 and 188 |
+| Rare facts, AA-Omniscience public, 600 questions: wrong answers | **145** | 286 | 110 |
+| Rare facts: right answers | 185 | 173 | 139 |
 | HumanEval | 160 of 164 (oMLX 0.8.8: 161) | not in this campaign | not in this campaign |
 
 - **Hard code:** better than both by the rule of the plan. Against Qwen4, the difference is likely real (40 problems and 0, p < 0.0001). Against the driver it
@@ -110,7 +112,9 @@ Campaign: [`bench/nemochonk-stress-2026-12/results/summary.md`](../../bench/nemo
 - **Tool calls:** within noise of both.
 - **Change of engine:** HumanEval shows no loss (2 problems only on Splash, 3 only on oMLX, not enough data). The chat template gives the same tokens as
   `mistral_common`.
-- **Rare facts:** no verdict. The judge failed the check by hand, 41 of 50 with a limit of 47.
+- **Rare facts:** better than the driver, and no winner against Qwen4. It gives half the wrong answers of the driver (likely real, p < 0.0001) with the same number of right ones
+  (within noise). Qwen4 gives fewer wrong answers (p = 0.007), but also fewer right ones (p < 0.0001). The judge failed a first check by hand and passed a second one
+  with a rule that the user approved.
 - The slots and their engine did not change. That is a decision of the user.
 
 ## Limits

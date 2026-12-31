@@ -191,23 +191,6 @@ ideas:
   references:
   - tools/bench/README.md
   notes: Same model, paired starts with and without run_queue.py --no-sensors. Until then the cost is not measured.
-- id: omniscience-judge
-  title: A judge that passes the check, for the saved answers of the rare facts test
-  track: cross-model
-  topics:
-  - test-method
-  - quality
-  created: '2026-12-31'
-  question: Which judge and which rule for the class "partial" agree with a check by hand, so that the saved AA-Omniscience answers of NemoChonk-Nano, Flash-Next Swift 1.5 and Qwen4 get a verdict?
-  models:
-  - nemochonk-nano-95b-a7b
-  - qwen3.8-flash-next
-  - swift-1.5-flash-next
-  - qwen4-35b-a3b
-  references:
-  - bench/nemochonk-stress-2026-12/results/summary.md
-  - https://epoch.ai/benchmarks/aa-omniscience/review
-  notes: 'It needs a decision of the user, because the check of nemochonk-stress-2026-12 failed (41 of 50, limit 47). The 1980 answers are saved, so it does not use the rig. The judge gave "partial" to 13 of 1324 answers, and 7 of the 10 checked ones are right or wrong for the check. Proposal: a check by hand of every "partial" verdict, and a new sample of 50 that the model and the class do not choose, with the same limit of 47. Fix the rule before the new sample. The scores per model were not calculated, so that they do not influence the choice.'
 - id: nemochonk-lcb-round-2
   title: A second round of NemoChonk-Nano on the 125 hard code problems
   track: model-eval

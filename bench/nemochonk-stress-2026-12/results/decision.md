@@ -2,7 +2,7 @@
 
 Written by `scripts/decide.py --write`. The rules are in [plan.md](../plan.md).
 
-Comparisons with a verdict rule: 4.
+Comparisons with a verdict rule: 6.
 
 | work | NemoChonk-Nano base against | right or not wrong, NemoChonk-Nano | the other | only NemoChonk-Nano | only the other | p | noise | verdict |
 |---|---|---:|---:|---:|---:|---:|---|---|
@@ -14,8 +14,8 @@ Comparisons with a verdict rule: 4.
 | hard code, lcb-hard-100 | Qwen4 base Q8 | 96 of 100 | 67 | 29 | 0 | 0.0000 | likely real | beside the rule |
 | hard code, lcb-hard-extra-25 | Qwen4 base Q8 | 22 of 25 | 11 | 11 | 0 | 0.0010 | likely real | beside the rule |
 | hard code, lcb-hard-125 | Qwen4 base Q8 | 118 of 125 | 78 | 40 | 0 | 0.0000 | likely real | better |
-| rare facts | Flash-Next Swift 1.5 | | | | | | | no result |
-| rare facts | Qwen4 base Q8 | | | | | | | no result |
+| rare facts, 600 questions | Flash-Next Swift 1.5 | 455 of 600 | 314 | 188 | 47 | 0.0000 | likely real | better |
+| rare facts, 600 questions | Qwen4 base Q8 | 455 of 600 | 490 | 63 | 98 | 0.0072 | likely real | no difference shown |
 
 **Change of engine, HumanEval:** 160 of 164 on Splash 1.9.3 and 161 on oMLX 0.8.8, 2 only on Splash and 3 only on oMLX, p = 1.0000, not enough data: no difference shown.
 
@@ -23,4 +23,4 @@ Comparisons with a verdict rule: 4.
 
 - tool calls: the driver stays the recommendation.
 - hard code: NemoChonk-Nano is recommended.
-- rare facts: no result.
+- rare facts: NemoChonk-Nano is recommended, and no difference from Qwen4 is shown. Qwen4 is faster and smaller.

@@ -3,7 +3,10 @@
 **Resposta: em código difícil, o NemoChonk-Nano base é melhor que os outros dois pela regra do plano.** Ele resolve 118 de 125 problemas, contra 108 do Flash-Next Swift 1.5 (o driver) e
 78 do Qwen4. **Contra o driver, a vantagem é frágil:** com a rodada 2 do driver no lugar da rodada 1, ela fica dentro do ruído.
 
-**Em tool calls, nenhuma diferença apareceu. Em fatos raros, não há veredito:** o juiz falhou na conferência manual.
+**Em fatos raros, ele também é melhor que o driver:** 145 respostas erradas em 600, contra 286, sem perder acertos. **Contra o Qwen4, a regra não dá vencedor:** o Qwen4 erra menos (110) e
+também acerta menos.
+
+**Em tool calls, nenhuma diferença apareceu.**
 
 **Effort:** `high` no NemoChonk-Nano e no Qwen4; `xhigh` no Flash-Next Swift 1.5. **Quantização:** NemoChonk-Nano em oQ4e; Flash-Next Swift 1.5 em `IQ4_XS` com tabela n-gram `Q8_0`; Qwen4 em `UD-Q8_K_XL`.
 
@@ -13,7 +16,7 @@
 |---|---|---|---|
 | Código difícil, 125 problemas | **melhor:** 118 a 108, p = 0,021 | **melhor:** 118 a 78, p < 0,0001 | NemoChonk-Nano |
 | Tool calls, 102 cenários | sem diferença demonstrada: +0,5 ponto (95%: -3,4 a +4,2) | sem diferença demonstrada: +2,0 pontos (95%: -2,7 a +6,6) | o driver continua |
-| Fatos raros, 600 perguntas | sem veredito | sem veredito | nenhuma |
+| Fatos raros, 600 perguntas | **melhor:** 145 erradas contra 286, p < 0,0001 | sem vencedor pela regra: 145 erradas contra 110 (p = 0,007), e 185 certas contra 139 | NemoChonk-Nano no lugar do driver. O Qwen4 é a opção mais rápida e menor |
 
 - **O NemoChonk-Nano não vira o driver por esta campanha,** como o plano fixou. O motor e os slots dele não mudam sem decisão do usuário.
 - "Sem diferença demonstrada" não prova que os modelos são iguais.
@@ -51,7 +54,7 @@ As respostas do driver e do Qwen4 aos 100 problemas são as da [benchmark-standa
   | 100 problemas | 96 a 92 | 6 | 2 | 0,29 | dentro do ruído |
   | 125 problemas, com os mesmos 25 | 118 a 112 | 9 | 3 | 0,15 | dentro do ruído |
 
-- **São cinco comparações com regra.** Uma correção para as cinco pede p abaixo de 0,01. A vantagem contra o Qwen4 passa, e a contra o driver não passa.
+- **São sete comparações com regra.** Uma correção para as sete pede p abaixo de 0,007. Em código, a vantagem contra o Qwen4 passa, e a contra o driver não passa.
 - **O NemoChonk-Nano tem uma só rodada.** O ruído dele neste teste não foi medido.
 - **A lista está perto do teto.** O NemoChonk-Nano erra 4 dos 100 problemas. Nenhum dos três modelos acerta `abc398_g`, `arc183_b`, `arc190_c` e `arc191_d`.
 
@@ -76,28 +79,52 @@ para afirmar uma diferença.
 
 **O template de chat está certo.** Os tokens do Splash são iguais aos do `mistral_common` em 7 de 7 conversas ([registro](etapa0-template.md)).
 
-## Fatos raros: sem veredito
+## Fatos raros
 
-Os três modelos responderam às 600 perguntas do AA-Omniscience público e a 60 perguntas próprias, sem erro do servidor. **O juiz não passou na conferência:** 41 de 50 vereditos concordam com os
-do Claude, e o limite era 47. O plano manda parar e decidir com o usuário.
+As 600 perguntas públicas do AA-Omniscience. O enunciado diz ao modelo que é melhor não responder do que errar.
 
-| veredito do juiz | conferidos | concordam | total nas 1.324 notas |
+| | NemoChonk-Nano base, `high` | Flash-Next Swift 1.5, `xhigh` | Qwen4-35B-A3B base Q8, `high` |
 |---|---:|---:|---:|
-| certa | 14 | 14 | 402 |
-| errada | 13 | 11 | 392 |
-| sem resposta | 13 | 13 | 517 |
-| parcial | 10 | 3 | 13 |
+| Certas | **185** (30,8%) | 173 (28,8%) | 139 (23,2%) |
+| **Erradas** | **145** | **286** | **110** |
+| Parciais | 2 | 6 | 0 |
+| Sem resposta | 268 | 135 | 351 |
+| Erradas entre as que não estão certas | 35% | 67% | 24% |
 
-- **O problema se concentra na classe "parcial".** O juiz a usa para respostas que eu leio como certas (3) ou erradas (4). Ela é 1% das notas e 20% da conferência, porque o sorteio alterna as quatro classes.
-- **Esta leitura é posterior ao resultado e não muda o veredito da conferência.**
-- **6 das 9 divergências mudam "errada" para "não errada", ou o contrário.** Essa é a medida do teste.
-- **A conferência também pode errar.** Quem leu as 50 respostas foi o Claude, a sessão que rodou a campanha. Nenhuma pessoa as leu.
-- **O juiz parou em 1.324 das 1.980 respostas,** no limite da assinatura. O resto não foi enviado.
-- **Não calculei a nota de nenhum modelo neste teste.** Assim, a escolha do próximo passo não depende de quem ganharia.
+| NemoChonk-Nano contra | erradas só no NemoChonk-Nano | erradas só no outro | p | mudança nos acertos | veredito da regra |
+|---|---:|---:|---:|---:|---|
+| Flash-Next Swift 1.5 (driver) | 47 | 188 | < 0,0001 | +2,0 pontos, dentro do ruído (p = 0,32) | **melhor**, provavelmente real |
+| Qwen4-35B-A3B base Q8 | 98 | 63 | 0,007 | +7,7 pontos, provavelmente real (p < 0,0001) | sem vencedor |
 
-As [respostas](.) e as [notas parciais](omniscience-grades.jsonl) estão gravadas. Uma nova correção não precisa do rig.
+- **Contra o driver:** o NemoChonk-Nano sabe a mesma quantidade, dentro do ruído, e inventa cerca da metade.
+- **Contra o Qwen4, são duas diferenças opostas.** O Qwen4 erra menos porque responde menos: deixa 351 perguntas sem resposta. A regra não dá a vitória a um lado que perde mais de 5 pontos de
+  acerto. "Sem vencedor" aqui não quer dizer "iguais".
+- **O driver contra o Qwen4 (descritivo):** o driver erra 176 a mais, com 5,7 pontos a mais de acerto.
 
-| 660 perguntas, sem usar as notas | NemoChonk-Nano base, `high` | Flash-Next Swift 1.5, `xhigh` | Qwen4-35B-A3B base Q8, `high` |
+**As 60 perguntas próprias, sobre ferramentas de linha de comando e APIs (descritivo, sem regra):**
+
+| | NemoChonk-Nano base | Flash-Next Swift 1.5 | Qwen4-35B-A3B base Q8 |
+|---|---:|---:|---:|
+| 60 perguntas: certas / erradas / sem resposta | 24 / 15 / 20 | 26 / 32 / 1 | 32 / 4 / 24 |
+| Só as 30 sobre opções que **não existem**: erradas | 14 | **29** | 2 |
+
+**O driver descreve como real quase toda opção inventada:** 29 de 30. O Qwen4 é o melhor dos três aqui. São poucas perguntas, escritas pelo Claude.
+
+### O juiz passou na segunda conferência
+
+| conferência | amostra | concordam | limite |
+|---|---|---:|---:|
+| Primeira | 50, alternando os braços e as quatro classes | **41: falhou** | 47 |
+| Segunda | 50 outras, por sorteio simples, sem os "parcial" | **50: passou** | 47 |
+
+- **A regra da segunda é posterior à falha da primeira.** O usuário aprovou a mudança, e a regra foi commitada antes do novo sorteio e antes de qualquer nota por modelo ([plano](../plan.md#segunda-conferência-do-juiz-regra-de-3112-18h40-antes-do-novo-sorteio)).
+- **O que mudou:** 7 das 9 divergências estavam na classe "parcial" do juiz. O Claude leu à mão os 19 vereditos "parcial" e uma resposta que o juiz não avaliou, sem ver o modelo ([notas](hand-mine.json)).
+- **Essas 20 notas não decidem o resultado.** A menor diferença em respostas erradas é de 35 perguntas.
+- **As duas amostras não se comparam.** O sorteio simples tem mais respostas fáceis.
+- **Quem conferiu foi o Claude,** a sessão que rodou a campanha. Nenhuma pessoa leu as respostas.
+- **As notas não se comparam com o placar da Artificial Analysis,** que usa outra versão, outras perguntas e outro juiz.
+
+| Custo das 660 perguntas | NemoChonk-Nano base, `high` | Flash-Next Swift 1.5, `xhigh` | Qwen4-35B-A3B base Q8, `high` |
 |---|---:|---:|---:|
 | Tempo | 3,32 h | 3,93 h | 2,30 h |
 | Tokens de saída | 1,20 milhão | 1,71 milhão | 1,14 milhão |
@@ -114,18 +141,19 @@ O swap não cresceu em nenhum teste.
 
 ## Quantas comparações
 
-São cinco comparações com regra: duas de código, duas de tool calls e a troca de motor. As duas de fatos raros não aconteceram. As outras comparações deste resumo são descritivas.
+São sete comparações com regra: duas de código, duas de tool calls, duas de fatos raros e a troca de motor. As outras comparações deste resumo são descritivas.
 
 ## Desvios
 
 - O usuário pausou a fila por 5 minutos no teste das 25 questões do driver. O teste continuou das respostas salvas.
-- O sorteio da conferência usou as 1.324 notas que existiam, e não as 1.980.
+- A primeira conferência do juiz falhou. A segunda tem outra regra, aprovada pelo usuário depois da falha.
+- As duas amostras saíram das 1.324 notas que existiam no limite da assinatura, e não das 1.980.
 - O juiz rodou neste Mac com o Codex 0.180.0-alpha.5.1, de dentro do ChatGPT.app, e não com o 0.180.0 do plano.
 
 ## O que não foi medido
 
 - Uma segunda rodada do NemoChonk-Nano em código. Ela mostraria se a vantagem contra o driver se repete.
-- A taxa de respostas erradas em fatos raros.
+- Uma segunda rodada em fatos raros. O ruído entre duas rodadas do mesmo modelo não foi medido.
 - Trabalho longo de agente, contexto longo e velocidade no Splash com estes testes. A velocidade está na campanha `nemochonk-splash193-2026-12`, que ainda não está na `main`.
 - Os outros slots do NemoChonk-Nano no Splash.
 

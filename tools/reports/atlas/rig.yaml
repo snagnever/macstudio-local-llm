@@ -398,16 +398,20 @@ tests:
     name: AA-Omniscience, public questions
     state: evaluating
     used: since December 2026
-    line: 'No score yet: three models answered, but the judge failed our check. 41 of 50 verdicts agree, and the limit was 47.'
+    line: 'Wrong answers of 600: NemoChonk-Nano base 145, Flash-Next Swift 1.5 286, Qwen4 110. Right answers: 185, 173 and 139. No decision yet to make it a standard test.'
     public:
       - aa-omniscience
     tests: Knows a fact, or says that it does not know.
     variation: 600 public questions and 60 questions written here. The judge is GPT-6.1 Terra, one question per call.
     reason: The driver and the other models can invent an answer when they do not know, and no other test here measures it.
-    problems: 'The judge and the check disagree most on the class "partial": 7 of the 9 different verdicts. The answers are saved, so a new grading does not need the Mac Studio. The rule for the judge is a decision of the user.'
+    problems: 'The judge failed a first check by hand, 41 of 50 with a limit of 47, and passed a second one, 50 of 50. The rule of the second check came after the failure of the first, with the approval of the user: a person or Claude reads every "partial" grade by hand. Claude did both checks. One round for each model, so the noise between rounds is not measured.'
     sources:
       - bench/nemochonk-stress-2026-12/results/summary.md
       - bench/nemochonk-stress-2026-12/plan.md
+    results:
+      - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: Splash 1.9.3, effort: high, score: 145 wrong and 185 right of 600, date: 2026-12, source: bench/nemochonk-stress-2026-12/results/summary.md, note: 'against the driver: 47 questions wrong only here and 188 only there, p < 0.0001'}
+      - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.9.2, effort: xhigh, score: 286 wrong and 173 right of 600, date: 2026-12, source: bench/nemochonk-stress-2026-12/results/summary.md, note: 'it describes 29 of 30 invented command options as real, in our own questions'}
+      - {model: 'Qwen4-35B-A3B base, Q8', weights: q4-q8, engine: Splash 1.9.2, effort: high, score: 110 wrong and 139 right of 600, date: 2026-12, source: bench/nemochonk-stress-2026-12/results/summary.md, note: 'it does not answer 351 questions. Fewer wrong answers than NemoChonk-Nano (p = 0.007) and fewer right ones'}
   - id: tb-science
     name: Terminal-Bench Science
     state: considered

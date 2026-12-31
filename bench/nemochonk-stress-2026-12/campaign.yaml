@@ -9,15 +9,16 @@ topics:
 created: '2026-12-23'
 started: '2026-12-30'
 finished: '2026-12-31'
-compute_hours: 32.44
-tokens_out: 12267178
-tokens_in: 15048946
+compute_hours: 32.61
+tokens_out: 12283348
+tokens_in: 22117151
 plain_question: Is NemoChonk-Nano better than two faster AI models at hard code, or at saying that it does not know?
 about: Three AI models solve hard programming problems and answer questions about rare facts. We count the right answers, and the wrong answers that a model gives when it does not know.
 plain_result:
-  answer: 'At hard code, yes: it solved 118 of 125 problems, against 108 and 78. The lead over the second model is small and may not repeat. For "I do not know", there is no result: the AI judge was not reliable enough.'
+  answer: 'Yes against Flash-Next: 118 against 108 hard problems, a small lead, and half the wrong answers on rare facts. Qwen4 solves only 78 problems. It gives fewer wrong answers than NemoChonk-Nano, but also fewer right ones.'
+  conditions: 'One round for each model. An AI judge graded the rare facts. Its first check failed, and a second check with a new rule passed.'
 question: In which work, if any, does NemoChonk-Nano at effort high give better results than the Flash-Next driver (Swift 1.5, effort xhigh) and Qwen4-35B-A3B base Q8 (effort high) on tests that are not saturated?
-verdict: In hard code, NemoChonk-Nano base (effort high) is better than Flash-Next Swift 1.5 (effort xhigh), 118 against 108 of 125 problems (p = 0.021), and than Qwen4-35B-A3B base Q8 (effort high), 78 (p < 0.0001). The lead over the driver is within noise with round 2 of the driver (112, p = 0.15). Tool calls show no difference. Rare facts have no verdict, because the judge failed the check by hand (41 of 50, limit 47).
+verdict: 'NemoChonk-Nano base (effort high) is better than Flash-Next Swift 1.5 (effort xhigh) in hard code, 118 against 108 of 125 (p = 0.021; within noise with round 2 of the driver), and in rare facts, 145 against 286 wrong answers of 600 (p < 0.0001). Against Qwen4-35B-A3B base Q8 (effort high) it is better in hard code, 118 against 78, and rare facts have no winner: Qwen4 has 110 wrong answers, but fewer right ones. Tool calls show no difference.'
 waiting_for: []
 next_step: null
 models: [nemochonk-nano-95b-a7b, qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b]
@@ -55,6 +56,21 @@ metrics:
   value: 83.5
   unit: 'GB'
   context: 'NemoChonk-Nano base oQ4e (slot 0/o), effort high, Splash 1.9.3, one round, rare facts test'
+- name: AA-Omniscience public, wrong answers
+  value: 145
+  unit: of 600
+  context: 'NemoChonk-Nano base oQ4e (slot 0/o), effort high, Splash 1.9.3; 185 right'
+  one_off: true
+- name: AA-Omniscience public, wrong answers
+  value: 286
+  unit: of 600
+  context: 'Flash-Next Swift 1.5 (slot 1/c), effort xhigh, Splash 1.9.2; 173 right'
+  one_off: true
+- name: AA-Omniscience public, wrong answers
+  value: 110
+  unit: of 600
+  context: 'Qwen4-35B-A3B base Q8 (slot 0/o), effort high, Splash 1.9.2; 139 right'
+  one_off: true
 links:
   plans:
   - plan.md
@@ -78,4 +94,4 @@ links:
 depends_on: [nemochonk-omlx-2026-12, benchmark-standard-2026-12]
 superseded_by: null
 parts: []
-notes: 'Requested by the user on 2026-12-23. The plan is written; the scripts are not, and nothing was downloaded or run. Reduced on 2026-12-26 with the approval of the user, before any run, because NemoChonk has official slots since 2026-12-25. Cancelled then: Aider Polyglot, the 12 tasks of the user repositories, the long sessions and Terminal-Bench 2.1. Changed on 2026-12-30 with the approval of the user, before any run: Qwen4-35B-A3B base Q8 is the third arm, all three models answer the 25 very hard LiveCodeBench problems (lcb-hard-extra-25, the former backlog idea lcb-hard-extension), and NemoChonk runs on Splash 1.9.3, because nemochonk-splash193-2026-12 closed on 2026-12-30 with the verdict to test the quality there (agent turn at 128K: 0.825x of oMLX 0.8.9). HumanEval is in for that reason. That campaign is not on main yet: add it to depends_on after its merge. The judge of the hallucination test is GPT-6.1 Terra through Codex 0.180.0 on the MacBook, with the subscription of the user and no API key. The user wrote GPT-6 Terra, and only gpt-6.1-terra exists there. A trial of 2026-12-30 with synthetic answers works with one question per call; a batch changed 1 of 8 hard verdicts. Flash-Next and Qwen4 do not repeat lcb-hard-100 and tool-eval-bench: their scores are in benchmark-standard-2026-12. Closed on 2026-12-31. OPEN, a decision of the user: test 2 (rare facts) has no verdict, because only 41 of 50 verdicts of the judge agree with the check, and the limit is 47. 7 of the 9 differences are in the class "partial". The judge stopped at 1324 of 1980 answers, at the limit of the subscription. No score of a model was calculated. All the answers are saved, and a new grading does not need the rig: idea omniscience-judge. The judge ran on the rig with Codex 0.180.0-alpha.5.1, not on the MacBook. tokens_in has 14.0 million tokens of the judge; the three models read 1.1 million.'
+notes: 'Requested by the user on 2026-12-23. The plan is written; the scripts are not, and nothing was downloaded or run. Reduced on 2026-12-26 with the approval of the user, before any run, because NemoChonk has official slots since 2026-12-25. Cancelled then: Aider Polyglot, the 12 tasks of the user repositories, the long sessions and Terminal-Bench 2.1. Changed on 2026-12-30 with the approval of the user, before any run: Qwen4-35B-A3B base Q8 is the third arm, all three models answer the 25 very hard LiveCodeBench problems (lcb-hard-extra-25, the former backlog idea lcb-hard-extension), and NemoChonk runs on Splash 1.9.3, because nemochonk-splash193-2026-12 closed on 2026-12-30 with the verdict to test the quality there (agent turn at 128K: 0.825x of oMLX 0.8.9). HumanEval is in for that reason. That campaign is not on main yet: add it to depends_on after its merge. The judge of the hallucination test is GPT-6.1 Terra through Codex 0.180.0 on the MacBook, with the subscription of the user and no API key. The user wrote GPT-6 Terra, and only gpt-6.1-terra exists there. A trial of 2026-12-30 with synthetic answers works with one question per call; a batch changed 1 of 8 hard verdicts. Flash-Next and Qwen4 do not repeat lcb-hard-100 and tool-eval-bench: their scores are in benchmark-standard-2026-12. Closed on 2026-12-31. Test 2 (rare facts): the judge failed the first check by hand, 41 of 50 with a limit of 47, and stopped at 1324 of 1980 answers, at the limit of the subscription. The user approved a second check on 2026-12-31: the grades "partial" are read by hand, and a simple random sample of 50 other answers keeps the limit. It passed, 50 of 50, and the judge finished. The rule was committed before the sample and before any score of a model. The judge ran on the rig with Codex 0.180.0-alpha.5.1, not on the MacBook. tokens_in has the tokens of the judge too; the three models read 1.1 million.'
