@@ -142,7 +142,10 @@ Estado do rig em 26/12: macOS 26.6.2 (o Sushi pede 26.2), 1,0 TB livre, `iogpu.w
 - **Registro do peso:** antes do download, incluir a linha `testing` em `tools/scripts/rig-weights.tsv`, no PR que inicia a campanha.
 - **Servidor:** `127.0.0.1:12345`, sem acesso pela rede.
 - **Limite de wired:** o valor atual serve para o orçamento de 108 GiB (o Sushi pede ≥ 120000). Ele volta ao padrão no reboot, e só o usuário o define.
-- **Driver:** nenhum outro modelo cabe junto. Travar e descarregar o modelo no [painel do rig](http://mac-studio:4002/ui/) antes de cada fila. Nunca alterar `~/rig-drivers/`.
+- **Quem executa:** uma [sessão do app do Claude na conexão SSH `macstudio`](../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent).
+- **Antes da primeira fila:** `rig hold deepseek-1214-sushi-2026-12`, que para o driver e trava o painel. Nenhum outro modelo cabe junto. Parar também o serviço de embeddings, com `~/rig-drivers/embed-service.sh stop`, porque a etapa 2 mede velocidade. Nunca alterar `~/rig-drivers/`.
+- **Depois da última fila, com qualquer resultado:** `rig release deepseek-1214-sushi-2026-12`, `~/rig-drivers/embed-service.sh` (sem argumento, liga o serviço) e `rig load flashnext-concise`.
+- **`rig pause --now` e `--live-text`:** decidir ao escrever os scripts. As etapas 1 a 4 medem velocidade e não usam `--live-text`.
 - **KV cache:** o Sushi grava até 20 GB em `~/.sushi/kv-cache`. Medir e registrar.
 - **Registro:** cada linha tem `wall_start`, `wall_end`, `prompt_tokens`, `completion_tokens`, leitura do SSD e taxa de acerto do cache de experts.
 - **Parar e esperar o usuário se:** o swap crescer mais de 2 GB, o wired passar de 118 GB, houver kernel panic ou o rig não voltar ao estado inicial.
