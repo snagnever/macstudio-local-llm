@@ -16,7 +16,6 @@
 site:
   authors: [Vitor de Araujo, Claude]  # below the title of each full page, before the date
   url: https://snagnever.github.io/macstudio-local-llm/
-  note: On this site, "Flash-Next base" is the model with no fine-tune, and "Swift 1.5" is the fine-tune of it that thinks less.
 
 pages:
   # ---- engines and speed

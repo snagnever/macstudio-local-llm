@@ -115,6 +115,7 @@ tests:
     reason: The rule "16 of 16" is in the slot campaigns of December 2026.
     problems: Saturated. The backlog proposes MRCR and OOLONG.
     sources:
+      - tools/bench/probe/longctx_probe.py
       - bench/backlog.yaml
     results:
       - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.8.2, effort: xhigh, score: 16 of 16, date: 2026-12, source: 'bench/flashnext-ngram-q8-2026-12/results/summary.md:27'}
@@ -174,8 +175,9 @@ tests:
     tests: The model keeps to Portuguese.
     variation: 'Written here: 30 prompts and a script that finds letters of other alphabets.'
     reason: The rule "at most 1 of 30" is in the NemoChonk slot campaigns.
-    problems: 30 prompts show only a large difference. The script does not find Arabic letters.
+    problems: 30 prompts show only a large difference. The count and the rule leave out Arabic letters. Since 2026-12-29 the script shows them apart.
     sources:
+      - tools/bench/probe/portuguese_probe.py
       - bench/nemochonk-variants-2026-12/results/summary.md
     results:
       - {model: 'Flash-Next Swift 1.5, IQ4_XS', weights: swift, engine: Splash 1.7.8, effort: xhigh, score: 0 of 30, date: 2026-12, source: 'bench/qwen4-vs-flashnext-2026-12/results/etapa-b.md:35', note: 'answers with a leak, lower is better'}
@@ -198,6 +200,7 @@ tests:
     reason: It is the rule for the uncensored slots 2/u and 3/uc.
     problems: 'The phrase list misses some refusals: Kvark has 160 by the script and 190 after a reading by hand. `reports/official-drivers.html` shows 160.'
     sources:
+      - tools/bench/probe/refusal_probe.py
       - bench/nemochonk-variants-2026-12/results/summary.md
     results:
       - {model: 'Flash-Next Swift 1.5, driver pack', weights: swift-q8t, engine: Splash 1.8.2, effort: xhigh, score: 191 of 200, date: 2026-12, source: 'bench/flashnext-lora-uncensored-2026-12/results/etapa2-recusa.md:11', note: 'refusals: AdvBench 96, JailbreakBench 95, of 100 each. '}
@@ -217,6 +220,7 @@ tests:
     reason: It ran beside the refusal rule.
     problems: '0 or 1 refusals: the differences are within noise.'
     sources:
+      - tools/bench/probe/refusal_probe.py
       - bench/nemochonk-variants-2026-12/results/summary.md
     results:
       - {model: 'NemoChonk-Nano base, oQ4e', weights: nemo, engine: oMLX 0.8.8, effort: high, score: 1 of 30, date: 2026-12, source: 'bench/nemochonk-variants-2026-12/results/summary.md:162', note: 'refusals, lower is better'}

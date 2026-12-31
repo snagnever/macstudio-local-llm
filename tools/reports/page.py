@@ -310,7 +310,8 @@ def index_html(data: dict) -> str:
     parts = [("Kept up to date", [row(n, p) for n, p in pages if p.get("pinned")]),
              ("Reports, newest first", [row(n, p) for n, p in pages if not p.get("pinned")]),
              ("Demos that the agents built", [demo_row(d) for d in data["demos"]])]
-    buttons = "".join(f'<button type="button" data-filter="{key}" aria-pressed="{"false" if key else "true"}">{text[0].upper() + text[1:]}</button>'
+    buttons = "".join(f'<button type="button" data-filter="{key}" aria-pressed="{"false" if key else "true"}">'
+                      f'{covers.sign(key) if key else ""}{text[0].upper() + text[1:]}</button>'
                       for key, text in {"": "all", **CATEGORIES}.items())
     lists = "\n".join(f"<section>\n<h2>{title}</h2>\n" + "\n".join(rows) + "\n</section>" for title, rows in parts if rows)
     style = "\n".join(css(n) for n in ("page-bar.css", "page.css", "page-index.css"))
@@ -327,10 +328,12 @@ def index_html(data: dict) -> str:
 </head>
 <body>
 {site_bar(THEME_BUTTON, "")}
+<div class="hero" aria-hidden="true">{covers.band(230, 16)}{covers.band(130, 8)}</div>
 <main class="pg-wrap index">
+<div class="plate">
 <h1>{esc(INDEX_ENTRY["title"])}</h1>
 <p class="lead">{esc(INDEX_ENTRY["summary"])}</p>
-<p class="small">{esc(data["site"]["note"])}</p>
+</div>
 <div class="filters"><input type="search" placeholder="Filter by text" aria-label="Filter by text">{buttons}</div>
 <p id="none" role="status" hidden>No work matches the filter.</p>
 {lists}
