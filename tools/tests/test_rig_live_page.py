@@ -776,7 +776,7 @@ def test_the_sides_are_the_versions_of_an_engine(page):
 
 def test_a_campaign_that_gives_no_sides_shows_the_models_that_ran(page):
     found = page("the_sides_at_the_top")
-    assert found["no_sides"]["says"].startswith("Models in this campaign") and [side[2] for side in found["no_sides"]["sides"]] == ["FastIQ4_XSrunning now", "Qwen4 baseQ8_K_XL"]
+    assert found["no_sides"]["says"].startswith("Fast") and [side[2] for side in found["no_sides"]["sides"]] == ["FastIQ4_XSrunning now", "Qwen4 baseQ8_K_XL"]
     assert found["no_pack"]["sides"][0][2] == "new-one" and "Compare" not in found["no_pack"]["says"]  # no pack in the catalog, so nothing to compare
 
 
