@@ -2,7 +2,7 @@ from index import build_index, dump_json, render_html
 from schema import normalize
 
 CAMPAIGN_KEYS = {"id", "short_title", "title", "status", "track", "topics", "plain_question", "about", "plain_result", "created", "started", "finished",
-                 "question", "verdict", "models", "runtimes", "machine", "metrics", "parts",
+                 "question", "verdict", "models", "runtimes", "compares", "machine", "metrics", "parts",
                  "depends_on", "superseded_by", "notes", "source", "links", "days", "compute_hours",
                  "tokens_out", "tokens_in", "waiting_for", "next_step"}
 REPO = "https://github.com/snagnever/macstudio-local-llm"
@@ -120,6 +120,11 @@ def test_github_file_references_are_docs_named_by_their_path():
 def test_the_plain_words_of_the_live_page_reach_the_page():
     index = build_index([camp(plain_question="Is it fast?", about="We measure it."), camp("c2")], [])
     assert {c["id"]: (c["plain_question"], c["about"]) for c in index["campaigns"]} == {"c1": ("Is it fast?", "We measure it."), "c2": (None, None)}
+
+
+def test_the_sides_of_a_campaign_reach_the_page():
+    index = build_index([camp(compares=["a on x-1", "a on x-2"]), camp("c2")], [])
+    assert {c["id"]: c["compares"] for c in index["campaigns"]} == {"c1": ["a on x-1", "a on x-2"], "c2": []}
 
 
 def test_the_order_of_the_next_campaigns_and_the_short_title_reach_the_page():

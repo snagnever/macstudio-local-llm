@@ -308,6 +308,14 @@ def test_the_plain_words_of_the_live_page_are_short(make_campaign):
     assert found(plain_question="Q" * 141, about="A" * 141) == ["plain_question"]
 
 
+def test_the_sides_that_a_campaign_compares(make_campaign):
+    found = lambda value: [i.path.split(": ")[1] for i in errors(check(make_campaign, status="unknown", compares=value))]
+    assert found(None) == found([]) == found(["flashnext-concise", "qwen4-original"]) == []
+    assert found(["flashnext-concise on splash-1.8.2", "flashnext-concise on splash-1.9.2"]) == []
+    for bad in ("flashnext-concise", ["flashnext-concise"], ["a", "a"], ["a", 7], ["a", "b with c"], ["a", "b on "], ["a", ""]):
+        assert found(bad) == ["compares"], bad
+
+
 RESULT = {"answer": "Yes.", "conditions": "Model: M, effort high.",
           "tests": [{"name": "HumanEval", "what": "164 tasks", "of": 164, "sides": {"Old": 162, "New": 163}, "reads": "not enough data"},
                     {"name": "Turn", "what": "Shorter is better", "unit": "s", "sides": {"Old": 5.79, "New": 5.47}, "reads": "likely real"}]}

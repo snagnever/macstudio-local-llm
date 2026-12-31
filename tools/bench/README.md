@@ -232,6 +232,8 @@ of the run, from the `sys_power` of `macmon`. No other process runs during the t
 its parts and the paths of its files. It points to the measurements and does not copy them. `run_queue.py`, `with_server.py` and the
 two probes write it, so a campaign needs no code for it. `rig status` reads it.
 
+- **`server_command` of a step** is the command of its server, from before the load. The live page reads the model from it
+  ([how](../scripts/rig-live/README.md#where-the-model-comes-from)), so do not put a key in a command.
 - **`paused` is an activity,** not an end: a person uses the rig, and the queue goes on after `rig resume`.
 - **`pauses` has each pause of the campaign:** `requested`, `started` and `ended` in epoch seconds, `next` (the step after it) and `interrupted` (it ended an
   earlier try of that step). `ended` is null in a pause of now, and in one whose queue was killed. When a signal or `logs/STOP` ends the queue during a pause, `ended` is that

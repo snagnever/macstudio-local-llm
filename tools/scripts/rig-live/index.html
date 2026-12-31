@@ -72,8 +72,24 @@ h1{font-size:clamp(1.55rem,3vw,2.15rem); line-height:1.12; letter-spacing:-.025e
 #about{margin:0; color:var(--ink-2); max-width:84ch} #about b{font-weight:600; color:var(--ink)}
 #open-help{flex:none; position:relative; width:28px; height:28px; margin-top:.2rem; padding:0; border:1.5px solid color-mix(in srgb,var(--ink) 35%,transparent); border-radius:50%; background:none; color:var(--ink-2); font:650 .95rem/1 var(--page); cursor:pointer}
 #open-help::before{content:""; position:absolute; inset:-9px} #open-help:hover{background:var(--ink); border-color:var(--ink); color:var(--plane)}
-#say{font-size:1.2rem; line-height:1.3; letter-spacing:-.01em; font-weight:650; margin:26px 0 2px; min-height:1.3em} #sub{font-size:.92rem; max-width:none}
-#sub .now{display:block; min-height:1.5em}  /* the words that change have their own line and its room, so the page below does not move */
+#say{font-size:1.2rem; line-height:1.3; letter-spacing:-.01em; font-weight:650; margin:0 0 2px; min-height:1.3em} #sub{font-size:.92rem; max-width:none}
+/* The head of the live part. The button has its own place at the right, so the time that changes in the line does not move it. */
+#live-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:0 20px; margin:26px 0 4px} #live-head>*{flex:0 0 100%} #live-head #sub{flex:1 1 0; min-width:0; margin:0} #live-head #model-open{flex:none}
+.more-button{display:inline-flex; align-items:center; gap:7px; min-height:32px; margin:0 -8px; padding:3px 8px; border:0; border-radius:7px; background:none; color:var(--right); font:600 .88rem/1.4 var(--page); cursor:pointer} .more-button[hidden]{display:none}
+.more-button:hover{background:color-mix(in srgb,var(--right) 10%,transparent)}
+.more-button svg{width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round} .more-button[aria-expanded=true] svg{transform:rotate(180deg)}
+:is(#model-more,#rival-table){margin:10px 0 16px; padding:18px 20px; border-radius:12px; background:color-mix(in srgb,var(--ink) 4%,var(--plane))} :is(#model-more,#rival-table) a{text-underline-offset:3px; text-decoration-color:color-mix(in srgb,currentColor 40%,transparent)}
+#model-more:not([hidden]){display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px 36px} #model-more h3{margin:0 0 6px; font-size:.92rem; font-weight:650; color:var(--ink)} #model-more dl{margin:0; font-size:.88rem; line-height:1.45}
+#model-more dl div{display:grid; grid-template-columns:118px minmax(0,1fr); gap:12px; padding:6px 0; border-top:1px solid var(--line)} #model-more dt{color:var(--muted)} #model-more dd{margin:0; overflow-wrap:anywhere; color:var(--ink)}
+/* The sides of the campaign, below its question. The colors are the ones of the result. */
+#rivals:not([hidden]){display:flex; flex-wrap:wrap; align-items:center; gap:4px 18px; margin:16px 0 0; font-size:.95rem} #rivals .label{color:var(--muted)} #rivals .quant{color:var(--ink-2)}
+#rivals ul{display:flex; flex-wrap:wrap; gap:6px 10px; margin:0; padding:0; list-style:none} #rivals li{display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; padding:5px 12px; border:1px solid var(--line); border-radius:8px} #rivals b{font-weight:650}
+#rivals .here{border-color:color-mix(in srgb,var(--right) 45%,transparent); background:color-mix(in srgb,var(--right) 8%,transparent)} #rivals .when{color:var(--right); font-weight:600; font-size:.86rem} #rivals p{flex-basis:100%; margin:2px 0 0; font-size:.9rem; color:var(--ink-2)}
+:is(#rivals,#rival-table) .dot{display:inline-block; flex:none; width:10px; height:10px; border-radius:50%; background:var(--side)} #rivals .dot{margin:0} #rival-table th .dot{margin:0 8px 0 0}
+#rival-table table{width:100%; border-collapse:collapse; table-layout:fixed; font-size:.92rem} #rival-table :is(th,td){padding:7px 16px 7px 0; border:0; text-align:left; vertical-align:top; white-space:normal; overflow-wrap:anywhere; font-weight:400} #rival-table tr>:first-child{width:180px; color:var(--muted)}
+#rival-table thead th{font-weight:650; color:var(--ink)} #rival-table tbody tr{border-top:1px solid var(--line)}
+#rival-table h3{margin:14px 0 4px; padding-top:12px; border-top:1px solid var(--line); font-size:.86rem; font-weight:650} #rival-table dl{display:flex; flex-wrap:wrap; gap:2px 22px; margin:0; font-size:.86rem} #rival-table dl div{display:flex; gap:6px} #rival-table dt{color:var(--muted)} #rival-table dd{margin:0}
+@media (max-width:1000px){#model-more:not([hidden]){grid-template-columns:minmax(0,1fr)}}
 /* A word with an explanation, and its box. */
 .term{font:inherit; color:inherit; padding:0; border:0; background:none; text-decoration:underline dotted 1.5px color-mix(in srgb,currentColor 55%,transparent); text-underline-offset:4px; cursor:help; text-align:left}
 .term:is(:hover,:focus-visible){color:var(--right); text-decoration-color:currentColor}
@@ -204,7 +220,8 @@ body.blank :is(.band,#which,.title,#about,#toc,#toc-open,#top,#data,.note){displ
 body.blank #state{max-width:460px; margin:clamp(28px,13vh,130px) auto 0; animation:arrive .35s .25s both} @keyframes arrive{from{opacity:0}} body.blank.lost #state{animation:none}
 body.blank #wire{display:block; width:100%; height:auto; margin-bottom:30px; fill:none; stroke:var(--ink-2); stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 body.blank #say{display:block; min-height:0; margin:0; font-size:1.55rem; line-height:1.15; letter-spacing:-.02em; text-wrap:balance}
-body.blank #sub{margin-top:8px; font-size:1rem} body.blank #sub .now{min-height:0}
+body.blank #live-head{display:block; margin:0} body.blank :is(#rivals,#rival-table,#model-open,#model-more){display:none!important}
+body.blank #live-head #sub{min-height:0; margin-top:8px; font-size:1rem} body.blank #sub .now{min-height:0}
 body.blank #retry{margin-top:20px} body.blank #elsewhere{margin-top:40px}
 body.blank #again{padding:7px 18px; min-height:42px; border-color:var(--ink); background:var(--ink); color:var(--plane); font-weight:650} body.blank #again:hover{background:var(--ink-2)}
 #wire .data{fill:var(--right); stroke:none} #wire .data rect{opacity:.16; animation:data 1.8s calc(var(--i)*.12s) ease-in-out infinite} @keyframes data{0%,45%,100%{opacity:.16} 15%{opacity:1}}
@@ -348,7 +365,7 @@ a.phase:is(:hover,:focus-visible) .go{opacity:1}
 
 /* The result, after the last phase. */
 .phase.final .fill{background:var(--ok)} .phase.final b{font-weight:650} .phase.final.next b{font-weight:500} .phase.final.open:not(.live){background:color-mix(in srgb,var(--ok) 14%,transparent)} .phase.card.final .sign{color:var(--ok)}
-body.ended:not(.lost,.opening) :is(#say,#sub){display:none}
+body.ended:not(.lost,.opening) #live-head{display:none}
 
 /* The recordings and the other campaigns: lines with a link. */
 #recordings h3{font-size:.84rem; font-weight:500; color:var(--ink-2); margin:4px 0 2px} #live-group:not([hidden])+#recorded-group h3{margin-top:18px}
@@ -362,7 +379,7 @@ div.recording b{font-weight:650; text-decoration:none}
 #older,#onward a{display:inline-block; margin:12px 0 0; padding:4px 0; border:0; background:none; font:inherit; font-size:.92rem; font-weight:600; color:var(--ink); cursor:pointer; text-decoration:underline; text-underline-offset:3px} #onward{margin:2px 0 0}
 @media (hover:none){.recording,.lines li{padding:11px 0} #older,#onward a{padding:11px 0}}
 /* The screen with all the campaigns. */
-#list,body.index :is(.band,#which,.title,#about,#top,#data,.note,#toc,#toc-open),body.index:not(.lost,.blank) #state{display:none!important}
+#list,body.index :is(.band,#which,.title,#about,#rivals,#rival-table,#model-open,#model-more,#top,#data,.note,#toc,#toc-open),body.index:not(.lost,.blank) #state{display:none!important}
 body.index:not(.blank) #list{display:block!important} body.index:not(.blank) #state{margin-bottom:30px}
 #list header{display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; justify-content:space-between}
 #list h1{margin:6px 0}
@@ -614,8 +631,10 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   .wrap{padding:14px 16px 60px}
   body.replay .wrap{padding-bottom:190px}
   .charts{grid-template-columns:1fr}
-  #what:empty+.go{margin:4px 0} #which{margin-top:18px} #about{font-size:.95rem} #say{margin-top:18px}
-  #say{display:flex; align-items:flex-end; min-height:2.6em} #sub .now{min-height:3em} .lane .out{min-height:3em} #key{min-height:calc(3em + 2px); align-content:flex-start}
+  #what:empty+.go{margin:4px 0} #which{margin-top:18px} #about{font-size:.95rem} #live-head{margin-top:18px}
+  #say{display:flex; align-items:flex-end; min-height:2.6em} #live-head #sub{flex-basis:100%; min-height:4.5em} #model-more,#rival-table{padding:14px 16px} #rivals .label{flex-basis:100%} #rivals ul{flex:1 0 100%; flex-direction:column}
+  #rival-table tr{display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr))} #rival-table tr>:first-child{grid-column:1/-1; width:auto; padding-bottom:0} #rival-table thead tr>:first-child{display:none} #rival-table td{padding-top:1px}
+  .lane .out{min-height:3em} #key{min-height:calc(3em + 2px); align-content:flex-start}
   #what{margin-left:-8px; flex-basis:100%; min-height:36px} body.replay #toc-open{bottom:130px} body.replay #toc.shown{bottom:184px}
   .pair{grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; padding:5px 0} .pair .rail{grid-row:2; grid-column:1/-1; height:14px} .compare .test header .reads{margin:4px 0 2px} .compare .test header:has(.tag)::before{content:""; order:1; flex-basis:100%} .compare .test header .tag{order:2} #result.final{margin-inline:-11px; padding:0 10px 18px} #result.final h2{margin-inline:-10px; padding-inline:10px}
   #result.final{padding-inline:16px} #result.final h2{margin-inline:-16px; padding-inline:16px} #result.final .conclusion{margin-inline:-16px; padding:14px 16px 16px} .conclusion p{font-size:1.12rem}
@@ -659,6 +678,8 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
   <p id="which" hidden></p>
   <div class="title" id="title" hidden><h1 id="ask"></h1><button id="open-help" popovertarget="help" aria-label="What is this page?" title="What is this page?">?</button></div>
   <p id="about"></p>
+  <div id="rivals" hidden><button id="rival-open" type="button" class="more-button" aria-controls="rival-table"></button></div>
+  <div id="rival-table" hidden></div>
   <nav id="toc" aria-label="Contents of this page"></nav>
   <div id="top"></div>
   <div id="state">
@@ -667,8 +688,12 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
       <g class="data"><rect x="106" y="42" width="12" height="12" rx="2.5" style="--i:9"/><rect x="130" y="42" width="12" height="12" rx="2.5" style="--i:8"/><rect x="154" y="42" width="12" height="12" rx="2.5" style="--i:7"/><rect x="178" y="42" width="12" height="12" rx="2.5" style="--i:6"/><rect x="202" y="42" width="12" height="12" rx="2.5" style="--i:5"/><rect x="226" y="42" width="12" height="12" rx="2.5" style="--i:4"/><rect x="250" y="42" width="12" height="12" rx="2.5" style="--i:3"/><rect x="274" y="42" width="12" height="12" rx="2.5" style="--i:2"/><rect x="298" y="42" width="12" height="12" rx="2.5" style="--i:1"/><rect x="322" y="42" width="12" height="12" rx="2.5" style="--i:0"/></g>
       <g class="there"><rect x="354" y="26" width="84" height="44" rx="9"/><path d="M368 48v9M378 48v9M390 53h15"/><circle cx="424" cy="53" r="3"/></g>
     </svg>
-    <h2 id="say" aria-live="polite">Connecting to the Mac Studio</h2>
-    <p class="sub" id="sub"></p>
+    <div id="live-head">
+      <h2 id="say" aria-live="polite">Connecting to the Mac Studio</h2>
+      <p class="sub" id="sub"></p>
+      <button id="model-open" type="button" class="more-button" aria-controls="model-more" hidden></button>
+      <div id="model-more" hidden></div>
+    </div>
     <p id="retry"><button id="again" hidden>Try again</button><span id="next" hidden></span></p>
     <div id="elsewhere" hidden>
       <h3>Other places to look</h3>
@@ -823,6 +848,15 @@ function el(tag, attributes = {}, ...children) {
   node.append(...children.filter(c => c != null));
   return node;
 }
+const ICON = {down: 'M4 6l4 4 4-4', to: 'M8 3v10M4 9l4 4 4-4', play: 'M5 3.5v9l7-4.5z', right: 'M3 8.6l3.3 3.3L13 4.6', wrong: 'M4 4l8 8M12 4l-8 8', open: 'M4 8h8', failed: 'M8 3v6M8 12.6v.01', wait: 'M8 3.5a4.5 4.5 0 1 0 .01 0z', pause: 'M6 4v8M10 4v8', set: 'M2 5h6M12 5h2M2 11h2M8 11h6M10 3.1a1.9 1.9 0 1 0 .01 0zM6 9.1a1.9 1.9 0 1 0 .01 0z', out: 'M6 3.5H3.5v9h9V10M9 3.5h3.5V7M12.2 3.8L7.5 8.5',
+  eye: 'M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8zM8 6.2a1.8 1.8 0 1 0 .01 0z'};
+function icon(state) {
+  if (state === 'now') return el('i', {class: 'led'});
+  const [svg, path] = ['svg', 'path'].map(tag => document.createElementNS('http://www.w3.org/2000/svg', tag));
+  svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', state); path.setAttribute('d', ICON[state]);
+  svg.append(path);
+  return svg;
+}
 document.fonts?.load('1em "Atkinson Mono"');  // before its first text comes, so the text does not change its font while a person reads
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -910,7 +944,7 @@ const lettersOf = name => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 /* The step on the page: `who` is the model, when the title of the step is its name, and `where` is the rest of its name. */
 function placeOfStep(campaign, step) {
   if (!campaign?.steps.some(s => s.id === step.id)) return {who: null, where: plain(step.title)};
-  const {phase, full} = nameOf(campaign, step), model = lettersOf((step.model_id ?? '').split('-')[0]);
+  const {phase, full} = nameOf(campaign, step), model = lettersOf((step.model_id ?? step.model?.id ?? '').split('-')[0]);
   const who = model && lettersOf(step.title).startsWith(model) ? plain(step.title) : null;
   return {who, where: who ? phase : full};
 }
@@ -937,8 +971,14 @@ function words(t, lanes) {
   title = rest.title() ?? title;
   const parts = [];
   const current = clock.replay || (step && store.data.campaign?.current === step.id), test = current && testAt(t);
-  const {who, where} = step && current ? placeOfStep(store.data.campaign, step) : {};
+  let {who, where} = step && current ? placeOfStep(store.data.campaign, step) : {};
+  if (current && step?.model && (step.model.known || !who)) {  // the server says the model, and the title of the step can have more words
+    const more = (who ?? '').split(', ').slice(1).filter(x => x !== 'uncensored' && !where.includes(x));
+    [who, where] = [step.model.name, [where, ...more].filter(Boolean).join(', ')];
+  }
+  if (wide.matches && route.view !== 'cards') where = where?.replace(/, \d+ (problems|scenarios)\b/, '');  // the phases are above and say it
   if (who && /^(Reading|Thinking|Writing)/.test(title)) title = `${who} is ${title[0].toLowerCase()}${title.slice(1)}${/question \d+$/.test(title) && test?.of ? ` of ${fmt(test.of)}` : ''}`;
+  else if (who && situation?.key === 'load' && !clock.replay) title = `Loading ${who}`;
   else if (who && title === IDLE) title = `${who} has no large request now`;  // the gap between two requests is short: the model stays in its place
   else if (who) parts.push(`${who}.`);
   if (step && current && (clock.replay || situation?.key !== 'dead')) {
@@ -948,14 +988,14 @@ function words(t, lanes) {
   }
   const {campaign} = store.data, coming = !clock.replay && campaign?.live && situation?.key === 'checking' && campaign.steps.find(s => s.status === 'pending');
   if (coming) parts.push(`Next: ${nameOf(campaign, coming).full}.`);
-  if (test) parts.push(verdict.counts ? `${test.text}.` : `${test.text}, ${ungraded(test) ?? `${fmt(test.right)} right`}.`);
+  if (test && !(wide.matches && route.view !== 'cards')) parts.push(verdict.counts ? `${test.text}.` : `${test.text}, ${ungraded(test) ?? `${fmt(test.right)} right`}.`);
   if (situation?.until && !clock.replay && situation.until > now) parts.push(`At least ${span(situation.until - now)} more.`);
   else if (since != null) parts.push(situation && ['stopped', 'dead', 'done'].includes(situation.key) && !clock.replay ? `Since ${day(since)}.` : `${upper(span(now - since))} in this state.`);
   if (detail) parts.push(detail);
   const lent = clock.replay ? null : rest.lent(), after = lent && campaign.steps.find(s => s.id === lent.next);
   if (after) parts.push(AFTER[lent.after](nameOf(campaign, after).full));
   if (!clock.replay && situation?.asked) parts.push(`A person asked for the Mac: the tests pause ${ASKED[situation.asked.waits]}.`);
-  return [title, parts.join(' '), situation?.key === 'dead' && !clock.replay ? '' : where ?? ''];
+  return [title, parts.join(' '), situation?.key === 'dead' && !clock.replay ? '' : where ?? '', !!who && title.includes(who)];
 }
 
 /* The words with an explanation. A click shows it in #tipbox. */
@@ -974,6 +1014,7 @@ Object.assign(TERMS, {
   'Draft model': 'A small model that proposes the next tokens. The large model checks them, so the text comes faster and the answer has the same quality.',
   'LoRA': 'A small file that changes how a model behaves, with no change of its weights.',
   'Thinking effort': 'How much the model is asked to think before it answers.',
+  'Engine': 'The program that loads the model and writes its answers.',
   'Sampling': 'The rules to choose each next token. With these rules, the same question can get a different answer on another day.',
 });
 const term = name => el('button', {class: 'term', type: 'button', 'data-term': name}, name);
@@ -1369,12 +1410,80 @@ function sideOf(campaign, side) {
 }
 /* A sentence has the quantization only when two sides are the same model in two packs. The bars always have it. */
 const inSentence = (one, all) => one.quant && all.some(o => o !== one && o.name === one.name) ? `${one.name} ${one.quant}` : one.name;
-/* The color of a model is its place in the queue, so it is the same in the whole page. After the fifth one, the models are gray. */
+/* The color of a model is its place in the sides of the campaign and then in the queue, so it is the same in the whole page. After the fifth one, the models are gray. */
 const sideColor = at => `--side:${at >= 0 && at < 5 ? `var(--side-${at + 1})` : 'var(--done)'}`;
-const modelsOf = campaign => [...new Set(campaign.steps.map(s => s.model_id).filter(Boolean))];
+const modelsOf = campaign => [...new Set([...(campaign.compares ?? []).map(side => side.model), ...campaign.steps.map(s => s.model_id).filter(Boolean)])];
 const colorOf = (campaign, model) => sideColor(modelsOf(campaign).indexOf(model));
 const large = n => n >= 1e6 ? `${(n / 1e6).toFixed(n < 1e8 ? 2 : 0)} million` : fmt(n);
 const long = s => s < 10 ? `${s.toFixed(1)} s` : s < 90 ? `${Math.round(s)} s` : s < 3600 ? `${Math.floor(Math.round(s) / 60)} min ${Math.round(s) % 60} s` : span(s);
+
+/* The model that runs, and the sides of the campaign. The first comes from the command of the server, and the rest from the catalog. */
+const hub = (repo, words = repo) => outside(`https://huggingface.co/${repo}`, words);
+const linked = value => { const [, before, repo, after] = value.match(/^(.*?, )?([\w.-]+\/[\w.-]+)(.*)$/) ?? []; return repo ? [before ?? '', hub(repo), after] : [value]; };
+/* What the page knows about a pack, in three groups of rows. */
+const factsOf = (m, engine) => [
+  ['Model', [['Original model', m.base && hub(m.base_repo, m.base), m.maker && `, by ${m.maker}`], ['Version', m.tune === 'Base' ? 'The original weights' : m.tune], ['Parameters', m.total && `${m.total} in total${m.active ? `, ${m.active} active` : ''}`],
+    ['Structure', m.layers && `${m.layers} layers${m.experts ? `, ${m.experts} experts (${m.experts_active} active)` : ''}`], ['Longest context', m.context && `${m.context} tokens`]]],
+  ['Weights', [['Quantization', m.quant], ['LoRA', ...(m.lora ? linked(m.lora) : [])], ['Draft model', ...(m.draft ? linked(m.draft) : [])], ['Files', m.repo && (m.repo.startsWith('rig-local/') ? m.repo : hub(m.repo)), m.rev && ` @ ${m.rev}`],
+    ['Size on disk', m.disk && `${m.disk} GB${m.ngram ? `, of which ${m.ngram} GB is the n-gram table` : ''}`]]],
+  ['In this test', [['Engine', engine], ['Thinking effort', m.effort], ['Sampling', m.sampling?.split(', as ')[0]], ['Memory after loading', m.memory && engine && (m.memory[engine] ? `${m.memory[engine]} GB` : 'Not recorded')]]],
+].map(([group, rows]) => [group, rows.map(([name, ...value]) => [name, value.filter(Boolean)])]);
+const listOfFacts = rows => el('dl', {}, ...rows.map(([name, value]) => el('div', {}, el('dt', {}, ...titled(name)), el('dd', {}, ...value))));
+const PAST = ['cooldown', 'gap', 'checking', 'paused', 'stop_server', 'done', 'stopped', 'dead'];  // the model of the step does not run
+const inPast = () => !clock.replay && PAST.includes(store.data.situation?.key);
+const written = {model: null, text: ''}, textOf = model => { if (written.model !== model) Object.assign(written, {model, text: JSON.stringify(model)}); return written.text; };  // it is asked in each frame
+/* The button at the end of the line below the title. `named`: the title has the name of the model. */
+const modelOpen = $('model-open'), modelSays = el('span'); modelOpen.append(modelSays, icon('down'));
+const head = {open: false, model: null};
+function drawModel(named = false) {
+  const m = store.data?.step?.model ?? null;
+  modelOpen.hidden = !m; $('model-more').hidden = !m || !head.open; modelOpen.setAttribute('aria-expanded', String(head.open));
+  if (!m) return;
+  text(modelSays, named ? 'Model details' : `${clock.replay ? 'Model in this recording' : inPast() ? 'Last model' : 'Model'}: details`);
+  if (head.model === textOf(m)) return;
+  head.model = textOf(m);
+  const groups = factsOf(m, m.engine_name).map(([group, rows]) => [group, rows.filter(([, value]) => value.length)]).filter(([, rows]) => rows.length);
+  $('model-more').replaceChildren(...groups.map(([group, rows]) => el('div', {}, el('h3', {}, group), listOfFacts(rows))));
+}
+modelOpen.onclick = () => { head.open = !head.open; drawModel(modelSays.textContent === 'Model details'); };
+/* The sides at the top. Without the field `compares`, they are the models that ran, and the page does not say that they compete. */
+const rivalOpen = $('rival-open'), rivalSays = el('span'); rivalOpen.append(rivalSays, icon('down'));
+const rivals = {open: false, key: null, table: false};
+function showTable() {
+  $('rival-table').hidden = $('rivals').hidden || !rivals.table || !rivals.open;
+  rivalOpen.setAttribute('aria-expanded', String(rivals.open)); text(rivalSays, rivals.open ? 'Close the comparison' : 'Compare them');
+}
+rivalOpen.onclick = () => { rivals.open = !rivals.open; showTable(); };
+function drawRivals() {
+  const {campaign: c, step, situation} = store.data ?? {}, given = c?.compares ?? [], m = step?.model ?? (step?.model_id ? {id: step.model_id} : null);
+  const sides = given.length ? given : c ? modelsOf(c).map(model => ({model, engine: null, engine_name: null, pack: null})) : [], past = inPast(), when = clock.replay ? 'in this recording' : past ? 'ran last' : situation?.key === 'load' ? 'loading now' : 'running now';
+  const key = JSON.stringify([c?.id, sides, m && textOf(m), when, c?.closed, c?.technical, c?.steps.map(s => s.title)]);
+  if (key === rivals.key) return;
+  rivals.key = key;
+  $('rivals').hidden = sides.length < 2;
+  if (sides.length < 2) return showTable();
+  /* The model and the engine say which side runs. An old run index does not have the engine: then the page does not guess. */
+  const other = m && m.known === false, runs = side => !!m && side.model === m.id && !(other && packOf(c, m.id)), here = side => runs(side) && (!side.engine || side.engine === m.engine);
+  const byEngine = new Set(sides.map(s => s.model)).size === 1, marks = m && !(c.closed && !clock.replay), engines = c.technical?.engines ?? [], one = engines.length === 1 && engines[0].versions.length === 1 ? versionsOf(engines[0]) : null;
+  const packs = sides.map(side => side.pack ?? packOf(c, side.model)), nameIn = side => byEngine ? side.engine_name : sideOf(c, side).name, dot = i => el('i', {class: 'dot', style: byEngine ? sideColor(i) : colorOf(c, sides[i].model)});
+  const apart = given.length && marks && m.name && !past && !sides.some(side => here(side) || runs(side) && !m.engine), focused = document.activeElement === rivalOpen;
+  rivals.table = packs.every(Boolean);
+  $('rivals').replaceChildren(el('span', {class: 'label'}, !given.length ? 'Models in this campaign' : byEngine ? 'Competing engines' : 'Competing models'),
+    el('ul', {}, ...sides.map((side, i) => el('li', {class: marks && here(side) ? 'here' : null}, dot(i), el('b', {}, nameIn(side)), !byEngine && quantOf(packs[i]) ? el('span', {class: 'quant'}, quantOf(packs[i])) : null,
+      !byEngine && side.engine ? el('span', {class: 'quant'}, `on ${side.engine_name}`) : null, marks && here(side) ? el('span', {class: 'when'}, when) : null))),
+    ...(byEngine ? [el('span', {class: 'quant'}, `${sides.length === 2 ? 'both' : 'all'} with ${sideOf(c, sides[0]).name}`)] : []), ...(rivals.table ? [rivalOpen] : []),
+    ...(apart ? [el('p', {}, `${clock.replay ? 'This recording' : 'The current phase'} is not part of this comparison. It tests `, el('b', {}, m.name), '.')] : []));
+  if (focused) rivalOpen.focus({preventScroll: true});
+  if (rivals.table) {
+    const all = packs.map((pack, i) => factsOf(pack, sides[i].engine_name ?? pack.engine_name ?? one).flatMap(([, rows]) => rows).filter(([name]) => name !== 'Files'));
+    const rows = all[0].map(([name], at) => [name, all.map(facts => facts[at][1])]).filter(([name, cells]) => name === 'LoRA' || cells.some(cell => cell.length)).map(([name, cells]) => [name, cells.map(cell => cell.length ? cell : [name === 'LoRA' ? 'None' : 'Not recorded'])]);
+    const differ = ([, cells]) => new Set(cells.map(cell => el('span', {}, ...cell.map(part => part.textContent ?? part)).textContent)).size > 1;
+    $('rival-table').replaceChildren(el('table', {style: `--n:${sides.length}`}, el('thead', {}, el('tr', {}, el('td'), ...sides.map((side, i) => el('th', {scope: 'col'}, dot(i), nameIn(side))))),
+      el('tbody', {}, ...rows.filter(differ).map(([name, cells]) => el('tr', {}, el('th', {scope: 'row'}, ...titled(name)), ...cells.map(cell => el('td', {}, ...cell)))))),
+      el('h3', {}, `The same in ${sides.length === 2 ? 'both' : 'all'}`), listOfFacts(rows.filter(row => !differ(row)).map(([name, cells]) => [name, cells[0]])));
+  }
+  showTable();
+}
 
 /* The technical details. All of them come from tools/reports/stacks.yaml and from the manifest of the campaign. */
 const versionsOf = e => [e.name, e.versions.join(' and ')].filter(Boolean).join(' ');
@@ -1388,7 +1497,6 @@ function drawTech() {
   text($('tech-brief'), [computer.Machine, engines.map(versionsOf).join(', '), count && `${count} model${count === 1 ? '' : 's'}`].filter(Boolean).join(', '));
   const list = rows => el('dl', {}, ...rows.map(([name, ...value]) => el('div', {}, el('dt', {}, ...titled(name)), el('dd', {}, ...value))));
   const memory = m => { const ran = engines.flatMap(e => e.versions.map(v => `${e.name} ${v}`)).findLast(v => m.memory[v] != null), last = ran ?? Object.keys(m.memory).at(-1); return last ? `${m.memory[last]} GB on ${last}` : 'Not recorded'; };
-  const hub = (repo, words = repo) => outside(`https://huggingface.co/${repo}`, words);
   const rows = [['Original model', m => [hub(m.base_repo, m.base), `, by ${m.maker}`]], ['Version', m => [m.tune === 'Base' ? 'The original weights' : m.tune]],
     ['Parameters', m => [`${m.total} in total${m.active ? `, ${m.active} active` : ''}`]], ['Other parameters', m => m.extra && [m.extra]],
     ['Structure', m => [`${m.layers} layers${m.experts ? `, ${m.experts} experts (${m.experts_active} active)` : ''}`]], ['Longest context', m => m.context && [`${m.context} tokens`]],
@@ -1767,15 +1875,6 @@ function drawTables(t) {
 /* The questions of a quality test. A row stays the same node, so an open question stays open when an answer comes. */
 const CODE = ['humaneval', 'livecodebench'];
 const rows = {key: null, nodes: new Map(), wrong: false};
-const ICON = {down: 'M4 6l4 4 4-4', to: 'M8 3v10M4 9l4 4 4-4', play: 'M5 3.5v9l7-4.5z', right: 'M3 8.6l3.3 3.3L13 4.6', wrong: 'M4 4l8 8M12 4l-8 8', open: 'M4 8h8', failed: 'M8 3v6M8 12.6v.01', wait: 'M8 3.5a4.5 4.5 0 1 0 .01 0z', pause: 'M6 4v8M10 4v8', set: 'M2 5h6M12 5h2M2 11h2M8 11h6M10 3.1a1.9 1.9 0 1 0 .01 0zM6 9.1a1.9 1.9 0 1 0 .01 0z', out: 'M6 3.5H3.5v9h9V10M9 3.5h3.5V7M12.2 3.8L7.5 8.5',
-  eye: 'M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8zM8 6.2a1.8 1.8 0 1 0 .01 0z'};
-function icon(state) {
-  if (state === 'now') return el('i', {class: 'led'});
-  const [svg, path] = ['svg', 'path'].map(tag => document.createElementNS('http://www.w3.org/2000/svg', tag));
-  svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', state); path.setAttribute('d', ICON[state]);
-  svg.append(path);
-  return svg;
-}
 function questionRow(number) {
   const parts = ['num', 'state', 'name', 'detail', 'cost'].map(name => el('span', {class: name}));
   const body = el('div', {class: 'texts'}), node = el('details', {}, el('summary', {}, ...parts), body);
@@ -1962,9 +2061,9 @@ function draw(force) {
   const second = Math.floor(clock.replay ? t : clock.now()), same = !force && !strip.moving && !motion.moving && drawn.t === t && drawn.revision === revision;
   if (same && drawn.second === second) return;
   const over = outcome.on(), test = over || rest.pause() ? null : step;  // the result or the pause takes the place of the last test
-  const [title, sub, where] = words(t, lanes);
+  const [title, sub, where, named] = words(t, lanes);
   $('mode').classList.toggle('quiet', !clock.replay && ['no_data', 'paused'].includes(data.situation?.key));
-  if (!document.body.classList.contains('lost')) { text($('say'), title); drawSub(where, sub); document.title = `${over ? RESULT : title} | Benchmark Campaign`; }
+  if (!document.body.classList.contains('lost')) { text($('say'), title); drawSub(where, sub); drawModel(named); document.title = `${over ? RESULT : title} | Benchmark Campaign`; }
   text($('when'), engineTitle(t)); $('when').hidden = !$('talk').hidden;
   rest.draw(force);
   if (same) { drawn.second = second; return; }
@@ -1973,6 +2072,7 @@ function draw(force) {
   const slow = force || drawn.revision !== revision || drawn.count !== count || drawn.seen !== seen || innerWidth !== drawn.width;
   document.body.classList.toggle('ended', over);
   if (test) drawLanes(t, lanes);
+  if (slow || drawn.now !== data.situation?.key) drawRivals();
   if (slow) {
     for (const id of ['charts', 'measured']) $(id).hidden = !test;
     if (!test) $('engine').hidden = true;
@@ -1992,7 +2092,7 @@ function draw(force) {
     $('seek').value = t;
     text($('clock'), `${clockText(parts.before + t - clock.start)} of ${clockText(parts.before + clock.end - clock.start + parts.after)}`);
   }
-  drawn = {t, revision, count, seen, second, width: innerWidth};
+  drawn = {t, revision, count, seen, second, width: innerWidth, now: data.situation?.key};
 }
 function drawTalk(seconds) {
   const {campaign, step, situation, live = step?.live} = store.data ?? {};
@@ -2067,7 +2167,8 @@ function opening(campaign, step) {
   store.data = null; found(); rest.clear();
   document.body.classList.add('opening'); document.body.classList.toggle('fresh', !known);
   $('data').setAttribute('aria-busy', 'true');
-  if (!known) { store.campaign = null; drawHead(); }
+  if (!known) { store.campaign = null; drawHead(); drawRivals(); }
+  drawModel();
   drawBand(s);
   text($('say'), title); drawSub(s ? nameOf(known, s).full : '', s?.ended != null ? `${span(s.ended - s.started)} of recording.` : ''); document.title = `${title} | Benchmark Campaign`;
   text($('clock'), '');

@@ -27,6 +27,7 @@ waiting_for: []
 next_step: null
 models: [qwen3.8-flash-next, swift-1.5-flash-next, kvark-sparkle-2.1-35b-a3b, qwen4-35b-a3b-heretic-v3]
 runtimes: [splash-1.8.2, splash-1.9.2]
+compares: [flashnext-concise on splash-1.8.2, flashnext-concise on splash-1.9.2]
 machine: rig
 metrics:
 - name: T_turn

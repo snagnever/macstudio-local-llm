@@ -478,13 +478,14 @@ def test_a_campaign_that_starts_leaves_the_list(ordered):
 
 def test_the_commands_for_ideas_keep_the_list(ordered):
     new = ["--title", "T", "--track", "runtime", "--topics", "speed", "--question", "Q?"]
-    assert run(ordered, "new", "c2", "--from-idea", "idea-a", "--short-title", "Short", "--plain-question", "Is it fast?", "--about", "We measure it.") == 0
+    assert run(ordered, "new", "c2", "--from-idea", "idea-a", "--short-title", "Short", "--plain-question", "Is it fast?", "--about", "We measure it.", "--compares", "a on x-1", "a on x-2") == 0
     assert run(ordered, "new", "c3", "--from-idea", "idea-b") == 0
     assert ideas(ordered) == [] and following(ordered) == ["c0", "c1"]
     assert run(ordered, "idea", "idea-c", *new) == 0
     assert ideas(ordered) == ["idea-c"] and following(ordered) == ["c0", "c1"]
     assert manifest(ordered, "c2")["short_title"] == "Short" and "short_title" not in manifest(ordered, "c3")
     assert [manifest(ordered, "c2")[key] for key in ("plain_question", "about")] == ["Is it fast?", "We measure it."] and "about" not in manifest(ordered, "c3")
+    assert manifest(ordered, "c2")["compares"] == ["a on x-1", "a on x-2"] and "compares" not in manifest(ordered, "c3")
 
 
 # --- ready ---

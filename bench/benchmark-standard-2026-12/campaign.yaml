@@ -22,6 +22,7 @@ waiting_for: []
 next_step: null
 models: [qwen3.8-flash-next, swift-1.5-flash-next, qwen4-35b-a3b]
 runtimes: [splash-1.9.2]
+compares: [flashnext-concise, qwen4-original]
 machine: rig
 metrics:
 - name: lcb-hard-100

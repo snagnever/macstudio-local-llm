@@ -64,6 +64,14 @@ const visit = async hash => { location.hash = hash; listeners.hashchange(); awai
 const shown = more => ({say: $('say').textContent, sub: $('sub').textContent, mode: $('mode').textContent, pulse: $('mode').names.has('live'),
   lost: document.body.names.has('lost'), sources: sources.length, errors, ...more});
 
+const PACK = {id: 'fn-concise', known: true, name: 'Fast', base: 'Flash-Next', base_repo: 'Qwen/Flash-Next', maker: 'Qwen', tune: 'Swift 1.5 fine-tune', total: '125B', active: '6B', layers: 48, experts: 512, experts_active: '10 + 1 shared',
+  context: '262K', repo: 'ukisai/Fast-GGUF', rev: '0142554', quant: 'GGUF IQ4_XS, n-gram table Q8_0', draft: 'DFlash2, incoai/Fast-DFlash2 @ a22a174', lora: null, disk: 123.3, ngram: 54.4, memory: {'Splash 1.9.2': 71.1}, effort: 'xhigh',
+  sampling: 'temperature 1.0, as the maker recommends', engine: 'splash-1.9.2', engine_name: 'Splash 1.9.2'};
+/* The rows of a table or of a list of terms: the text of each cell. */
+const nodesIn = (node, tags) => (node.children ?? []).flatMap(one => tags.includes(one.tag) ? [one] : nodesIn(one, tags));
+const listOf = node => nodesIn(node, ['li']).map(li => { li.children[0].style_ = li.children[0].style; return li; });
+const rowsIn = node => nodesIn(node, ['tr', 'dt']).map(one => one.tag === 'tr' ? one.children.map(cell => cell.textContent) : [one.textContent, one.parent.children[1].textContent]);
+
 /* What the page says about its connection, and what a person can do. */
 const meeting = () => ({say: $('say').textContent, sub: $('sub').textContent, next: $('next').hidden ? null : $('next').textContent, again: !$('again').hidden,
   blank: document.body.names.has('blank'), lost: document.body.names.has('lost'), trying: document.body.names.has('trying'), cut: document.body.dataset.cut ?? null,
@@ -1051,6 +1059,50 @@ const SCENARIOS = {
     const button = $('sub').children[0], first = [button.tag, button.textContent, $('sub').textContent];
     await run(3);
     return shown({first, same: $('sub').children[0] === button});
+  },
+  async the_head_names_the_model() {
+    const test = speaking({read: [100, 400, 0]}), step = test.campaign.steps[0], phase = test.campaign.phases.find(p => p.id === step.phase);
+    phase.title = 'LiveCodeBench hard, 100 problems'; step.title = test.step.title = 'Flash-Next Swift 1.5, uncensored, round 2 (slot 3/uc)'; test.step.model_id = step.model_id = 'flashnext-free';
+    test.step.model = {...PACK, id: 'flashnext-free', name: 'Flash-Next Swift 1.5 + Heretic v2 LoRA', lora: 'Heretic v2, someone/heretic @ c6bd0c1, applied at runtime'};
+    const see = () => ({say: $('say').textContent, sub: $('sub').textContent, button: [$('model-open').hidden, $('model-open').textContent, $('model-open')['aria-expanded']], more: $('model-more').hidden ? null : rowsIn($('model-more'))});
+    sources[0].send('snapshot', test); await run(1);
+    const small = see(); screen.wide = true; screen.turn(); const wide = see();
+    $('model-open').onclick(); const open = see(); $('model-open').onclick(); const shut = see();
+    test.situation = {key: 'load', title: 'Loading the model', detail: '', since: wall}; test.step.model_id = null; test.step.live = null;
+    sources[0].send('snapshot', test); await run(1); const load = see();
+    test.situation = {key: 'cooldown', title: 'Cooling down before the next step', detail: '', since: wall, until: null}; test.campaign.current = null; test.step.model_id = 'flashnext-free';
+    sources[0].send('snapshot', test); await run(1); const cooldown = see();
+    test.step.model = {id: 'x', name: 'Trial-GGUF', known: false, repo: null, rev: null, quant: 'Q2_0', draft: null, lora: null, effort: null, engine: null, engine_name: null}; $('model-open').onclick();
+    sources[0].send('snapshot', test); await run(1); const trial = see();
+    await visit('#replay=alpha/b1'); await run(.5, 50); const opening = see();
+    replay.step.model = null; asked.at(-1).answer(replay); await run(1);
+    return shown({small, wide, open, shut, load, cooldown, trial, opening, none: see()});
+  },
+  async the_name_of_the_model_in_a_step_with_another_name() {  // two versions of an engine: the title of the step does not have the model
+    const test = quality(), step = test.campaign.steps[0]; step.title = test.step.title = 'Splash 1.9.2, round 1'; test.step.model_id = step.model_id = 'fn-concise'; test.step.model = PACK;
+    sources[0].send('snapshot', test); await run(1); return shown();
+  },
+  async the_sides_at_the_top() {
+    const see = () => $('rivals').hidden ? null : {says: $('rivals').textContent, sides: listOf($('rivals')).map(li => [li.class ?? '', li.children[0].style_, li.textContent]), table: $('rival-table').hidden ? null : rowsIn($('rival-table'))};
+    const test = quality(), {campaign, step} = test, q4 = {...PACK, id: 'q4', name: 'Qwen4 base', tune: 'Base', quant: 'GGUF Q8_K_XL', effort: 'high'}, other = {...PACK, id: 'fn-free', name: 'Fast + Heretic v2 LoRA', lora: 'Heretic v2'};
+    const side = (model, version) => ({model, engine: version ? `splash-${version}` : null, engine_name: version ? `Splash ${version}` : null, pack: null}), says = {};
+    const show = async (name, change = {}) => { sources[0].send('snapshot', {...test, ...change, campaign: {...campaign, ...change.campaign}, step: {...step, ...change.step}}); await run(1); says[name] = see(); };
+    const on = (model_id, model) => ({campaign: {...change2, steps: campaign.steps.map((s, i) => i ? s : {...s, model_id})}, step: {model_id, model}});
+    const technical = {computer: {}, engines: [{name: 'Splash', versions: ['1.9.2']}], models: [PACK, q4]}, change2 = {technical, compares: [side('q4'), side('fn-concise')]};
+    await show('none'); await show('running', on('fn-concise', PACK));
+    $('rival-open').onclick(); await show('open', on('fn-concise', PACK)); $('rival-open').onclick();
+    await show('outside', on('fn-free', other));
+    await show('loading', {...on(null, PACK), situation: {key: 'load', title: 'Loading the model', since: wall}});
+    await show('last', {...on('fn-concise', PACK), situation: {key: 'cooldown', title: 'Cooling down', since: wall, until: null}});
+    const engines = {technical, compares: [side('fn-concise', '1.8.2'), side('fn-concise', '1.9.2')]};
+    await show('engines', {campaign: engines, step: {model_id: 'fn-concise', model: PACK}});
+    await show('engine_not_known', {campaign: engines, step: {model_id: 'fn-concise', model: {...PACK, engine: null, engine_name: null}}});
+    $('rival-open').onclick(); await show('engines_open', {campaign: engines, step: {model_id: 'fn-concise', model: PACK}}); $('rival-open').onclick();
+    const two = ['fn-concise', 'q4'].map((model_id, i) => ({...campaign.steps[0], id: i ? 'b9' : campaign.steps[0].id, model_id}));
+    await show('no_sides', {campaign: {technical, compares: [], steps: two}, step: {model_id: 'fn-concise', model: PACK}});
+    await show('one_model', {campaign: {technical, compares: []}, step: {model_id: 'fn-concise', model: PACK}});
+    await show('no_pack', {campaign: {technical: null, compares: [side('new-one'), side('fn-concise')]}, step: {model_id: 'fn-concise', model: null}});
+    return shown(says);
   },
   async the_line_below_the_title() {  // a recording, during a request and in the gap after it
     replay.campaign.steps.find(s => s.id === 'b1').title = replay.step.title = 'Flash-Next Swift 1.5 (slot 1/c)'; replay.step.model_id = 'flashnext-concise';

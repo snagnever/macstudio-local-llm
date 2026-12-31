@@ -97,6 +97,12 @@ opened there shows a warning and does not animate, but the browser still draws i
 
   The shape is different too, because some people do not see the difference between blue and teal. When the page does not know the thinking of a
   request, all of its dots are full, and the legend says "Written" in place of "Answer".
+- **The model that runs** is in the title of the live part, with its LoRA, also while it loads. "Model details", at the right of the line below,
+  opens the rest: the original model, the weights, the draft model, the files, the engine, the thinking effort and the memory.
+  When nothing runs, the button says "Last model: details". See [Where the model comes from](#where-the-model-comes-from).
+- **The sides of the campaign** are below its question, with the colors of the result, also before they run. "Running now" is on the side that
+  has the model and the engine of now. When the phase tests another model, a line says it. "Compare them" shows the values that are different, and
+  below them the equal ones. They come from [`compares`](#the-words-of-a-campaign).
 - **The phases** are in the order of the queue, with their number: the title says how many are done. A phase has a sign, its name, a bar and its
   results in words, and each view shows a part of them. The bar is the same with one step or with more: it is the sum of the steps. A step with no
   phase is an item of its own, and the title says "Steps" when the campaign has no phases. The title of an item has its state and its numbers in
@@ -255,6 +261,7 @@ folders out of an error and of a grade. The input, the expected output and the o
 | `plain_question`, at most 140 characters | the title, and the line of the campaign in the lists | the long title |
 | `about`, at most 300 characters | the text below the title | only the state shows |
 | `short_title`, at most 40 characters | the name in the band and in the lists | the long title |
+| `compares` | the sides at the top: "Competing models", or "Competing engines" when all of them have the same model | the models that ran, as "Models in this campaign", when there are two or more |
 | `plain_result` | the "Conclusion" at the start of the "Final Result" (`answer`, at most 240 characters) and a small text below it (`conditions`). With `tests`, also the numbers of each side, in place of the summary | no conclusion: the page only compares the models by itself, or has no "Final Result" |
 
 A campaign of the rig cannot close as `done` without `plain_question` and `plain_result.answer`. Write them for a person who does not know the project:
@@ -278,6 +285,18 @@ does not show the edit before the merge.
 
 A campaign is finished when its worktree or the published list says `done`, `abandoned` or `superseded`. A campaign with no process and another status
 waits for its next test.
+
+A side of `compares` is the name of a slot in the catalog, such as `flashnext-concise`, or the served name of another model. Add the engine
+when the sides run different ones: `compares: [flashnext-concise on splash-1.8.2, flashnext-concise on splash-1.9.2]`.
+
+### Where the model comes from
+
+`with_server.py` writes the command of the server in the run index before the server starts. The page takes from it the served name, the
+engine with its version, the thinking effort, the LoRA and the draft model. The rest comes from the slot of that name in the catalog, when the
+revision of the weights is the same. Other weights with the name of a slot do not get the data of the slot. No path of the command goes to the page.
+
+A campaign with older tools has no command in its index. The page then uses the slot, and it does not know the version of the engine when the
+campaign has two. It marks no side in a comparison of engines.
 
 ### How the result is calculated
 

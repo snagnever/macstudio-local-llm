@@ -355,6 +355,7 @@ def cmd_new(args, root: Path, today: date) -> None:
         "next_step": args.next_step or "Write the plan and the scripts",
         "models": field("models", []),
         "runtimes": field("runtimes", []),
+        **({"compares": args.compares} if args.compares else {}),
         **({"machine": args.machine} if args.machine else {}),
         "metrics": [],
         "links": {"plans": ["plan.md"], "summary": None, "reports": [], "demos": [], "prs": [],
@@ -509,6 +510,9 @@ def parser() -> argparse.ArgumentParser:
                                               f"{MAX_PLAIN['plain_question']} characters")
     new.add_argument("--about", help="what the campaign compares, with the names of the models and the engines and no first person, at most "
                                      f"{MAX_PLAIN['about']} characters")
+    new.add_argument("--compares", nargs="+", metavar="SIDE",
+                     help="the sides that the campaign compares, for the top of the live page: a slot, such as flashnext-concise, "
+                          "or 'flashnext-concise on splash-1.9.2' when the engine is different")
     new.add_argument("--machine", choices=MACHINES)
     waiting(new, "Default: scripts")
 

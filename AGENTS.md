@@ -163,6 +163,8 @@ Keep it current in the same change as the work, at each of these steps:
   project. The rules are in [The words of a campaign](tools/scripts/rig-live/README.md#the-words-of-a-campaign). To close it, give its
   conclusion too, with `close --conclusion`: the page shows it first in the final result. From 2026-12-29, the build fails when a `done` campaign of the rig
   has no `plain_question` or no conclusion.
+- Give a campaign that compares models or engines the list `compares`, with its sides: slots such as `flashnext-concise`, or
+  `flashnext-concise on splash-1.9.2`. The live page shows who competes at its top, also before a side runs.
 - The list `next` in `bench/backlog.yaml` has the order of the campaigns that run next, and the list of all campaigns on the live page shows it. Only the user decides
   the order. `status` and `close` remove a campaign from the list when it no longer waits.
 - Use `uv run tools/campaigns/campaign.py` for these steps: `idea`, `new`, `ready`, `status`, `close` and `stale`. Each command that

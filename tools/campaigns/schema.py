@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import re
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -74,6 +75,8 @@ MAX_PLAIN_ANSWER = 240
 # How the live page says a difference: the words of tools/bench/stats.py. "not measured" is a comparison with no statistic.
 READS = ("likely real", "within noise", "not enough data", "not measured")
 MACHINES = ("rig", "client", "both")
+# A side of `compares`: a slot of an official driver or a served name, and the engine when the sides run different ones.
+SIDE = re.compile(r"\S+( on \S+)?")
 # A campaign that finishes on or after this date records its run time (see AGENTS.md).
 COMPUTE_HOURS_SINCE = date(2026, 12, 15)
 # A campaign that finishes on or after this date gives its question and its conclusion in plain words (see AGENTS.md).
@@ -85,7 +88,7 @@ LIST_LINKS = ("plans", "reports", "demos", "prs", "references")
 
 CAMPAIGN_KEYS = ("id", "short_title", "title", "status", "track", "topics", "created", "started", "finished",
                  "compute_hours", "tokens_out", "tokens_in", "plain_question", "about", "plain_result", "question", "verdict", "waiting_for",
-                 "next_step", "models", "runtimes", "machine", "metrics",
+                 "next_step", "models", "runtimes", "compares", "machine", "metrics",
                  "links", "depends_on", "superseded_by", "parts", "notes")
 LINK_KEYS = ("plans", "summary", "reports", "demos", "prs", "branch", "references")
 BACKLOG_KEYS = ("id", "title", "status", "track", "topics", "created", "question", "models",
@@ -117,7 +120,7 @@ def _iso(value):
 def normalize(raw: dict) -> dict:
     """Return a copy of raw with dates as ISO strings and defaults filled in."""
     data = _iso(copy.deepcopy(raw))
-    for key in ("topics", "waiting_for", "models", "runtimes", "metrics", "depends_on", "parts"):
+    for key in ("topics", "waiting_for", "models", "runtimes", "compares", "metrics", "depends_on", "parts"):
         if data.get(key) is None:
             data[key] = []
     for key in ("started", "finished", "question", "verdict", "next_step", "superseded_by", "machine",
@@ -234,6 +237,15 @@ def _check_plain(data: dict, where: str, issues: list[Issue]) -> None:
             issues.append(Issue("error", f"{where}: {key}", f"must have 1 to {most} characters"))
         elif isinstance(value, str) and "\n" in value.strip():
             issues.append(Issue("error", f"{where}: {key}", "must be on one line: the live page reads the file with no YAML library"))
+
+
+def _check_compares(data: dict, where: str, issues: list[Issue]) -> None:
+    """The live page puts the sides of the campaign at its top, also before they run."""
+    sides = data.get("compares")
+    if sides and not (isinstance(sides, list) and len(sides) > 1 and all(isinstance(one, str) and SIDE.fullmatch(one) for one in sides)
+                      and len(set(sides)) == len(sides)):
+        issues.append(Issue("error", f"{where}: compares", "must have two or more different sides, such as `flashnext-concise` "
+                                                           "or `flashnext-concise on splash-1.9.2`"))
 
 
 def conclusion_missing(data: dict, finished: date | None) -> list[str]:
@@ -369,6 +381,7 @@ def validate_campaign(data: dict, campaign_dir: Path, reports_dir: Path,
 
     for key in ("models", "runtimes", "depends_on"):
         _check_strings(data, key, where, issues)
+    _check_compares(data, where, issues)
     _check_unknown(data, CAMPAIGN_KEYS, "top-level", where, issues)
     if isinstance(data.get("links"), dict):
         _check_unknown(data["links"], LINK_KEYS, "links", where, issues)

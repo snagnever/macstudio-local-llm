@@ -25,6 +25,10 @@ Required in every manifest: `id`, `title`, `status`, `track`, `topics`, `created
   link and does not know the project. Optional, but give both to a campaign that runs on the rig. Use plain words, but name what
   the campaign compares: the models, the quantization and the engines with their versions. Never write "our model", "two programs", "I" or "my". No slot, no arm, no
   repository name. The other rules are in [The words of a campaign](../../../tools/scripts/rig-live/README.md#the-words-of-a-campaign). Keep each one on one line. `question` stays the exact question of the campaign.
+- `compares` has the two or more sides of the campaign, for the top of the live page, also before they run. A side is a slot, such as
+  `flashnext-concise`, or the served name of another model. Add ` on <engine>-<version>` when the sides run different engines. Optional, but give it
+  to each campaign that compares. `models` does not replace it: it mixes families and variants. Example:
+  `compares: [flashnext-concise on splash-1.8.2, flashnext-concise on splash-1.9.2]`. Option of `campaign.py new`: `--compares`.
 - `plain_result` has the conclusion of the campaign for the live page. The build and the CI fail when a campaign that finished on or after
   2026-12-29 is `done` without it or without `plain_question`. Only a campaign with `machine: client` needs neither.
   `answer` (at most 240 characters, plain words) answers the `plain_question`, and it is the "Conclusion" at the start of the phase "Final Result".
