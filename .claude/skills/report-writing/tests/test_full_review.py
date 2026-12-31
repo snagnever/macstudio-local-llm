@@ -43,7 +43,7 @@ DRAFT = PAGE.replace("My driver stays.", "Alpha stays.")
 REVIEW = {
     "page": "today.html", "draft": "draft.html", "lang": "pt", "round": 1, "name": "Revisão da página Alpha",
     "title": "Alpha is fast, but Beta solves more", "summary": "Two models, 100 problems.",
-    "verdict": "Vale ler depois de um corte.", "opinion": "opinion.md", "my_view": "Concordo com o corte.",
+    "verdict": "Vale ler depois de um corte.", "opinion": "opinion.md", "my_view": "Concordo com o corte.", "meaning": [],
     "points": [
         {"id": 1, "areas": ["structure", "relevance"], "weight": "high", "where": "hard", "quote": "It wrote 1.5 times more.",
          "problem": "A decisão não aparece.", "change": "Entra uma conclusão."},
@@ -202,6 +202,50 @@ def test_an_answered_point_goes_to_its_own_group_and_the_round_says_what_changed
     assert page.index("O que mudou na rodada 2") < page.index("O título é o seu.") < page.index("O que só você pode responder")
     assert page.index("O que só você pode responder") < page.index("O que você já respondeu") < page.index('id="point-1"')
     assert "Muda o que o leitor" not in page
+
+
+def test_the_changes_of_meaning_are_a_table_of_the_review(folder):
+    page = build(folder, meaning=[{"today": "over 60 tokens/s", "now": "about 60 tokens/s", "why": "A tabela diz 59,8 <b>"},
+                                  {"today": "It ran on 8 GB", "why": "Não muda a conclusão"}])
+    assert "<td lang=\"en\">over 60 tokens/s</td><td lang=\"en\">about 60 tokens/s</td><td>A tabela diz 59,8 &lt;b&gt;</td>" in page
+    assert "<td lang=\"en\">It ran on 8 GB</td><td>(saiu)</td>" in page
+
+
+def test_the_page_to_confirm_has_the_new_title_and_no_old_contents(folder):
+    draft = DRAFT.replace('class="pg-body"', 'class="pg-body has-toc"')
+    (folder / "draft.html").write_text(draft)
+    build(folder)
+    page = (folder / "confirm-page.html").read_text()
+    assert "<h1>Alpha is fast, but Beta solves more</h1>" in page and "Alpha stays." in page
+    assert "pg-toc" not in page and "has-toc" not in page
+    assert (folder / "assets/fonts/s.woff2").exists()
+    assert (folder / "draft.html").read_text() == draft
+
+
+def test_too_many_numbers_in_the_lead():
+    assert measure(PAGE, "lead numbers").ok
+    assert not measure(PAGE.replace("My driver stays.", "It got 1, 2, 3, 4 and 5."), "lead numbers").ok
+
+
+def test_no_change_of_meaning_is_said(folder):
+    assert "Nada mudou de sentido" in build(folder, meaning=[])
+
+
+def test_a_change_of_meaning_needs_its_reason(folder):
+    with pytest.raises(fr.Problem, match="why"):
+        build(folder, meaning=[{"today": "over 60", "now": "about 60"}])
+
+
+def test_a_review_that_does_not_compare_the_meaning_stops_the_build(folder):
+    (folder / "review.yaml").write_text(yaml.safe_dump({k: v for k, v in REVIEW.items() if k != "meaning"}))
+    with pytest.raises(fr.Problem, match="meaning"):
+        fr.build(folder / "review.yaml", folder / "out", folder / "editor")
+
+
+def test_a_request_that_is_still_in_the_draft_stops_the_build(folder):
+    (folder / "draft.html").write_text(DRAFT.replace("Alpha stays.", "Alpha stays. {{explain why}}"))
+    with pytest.raises(fr.Problem, match="explain why"):
+        build(folder)
 
 
 @pytest.mark.parametrize("change, message", [
