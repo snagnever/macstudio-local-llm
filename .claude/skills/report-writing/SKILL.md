@@ -1,6 +1,6 @@
 ---
 name: report-writing
-description: Use when writing, rewriting or reviewing a page of reports/, its title or summary in tools/reports/pages.yaml, or a Reddit post about a campaign of this repository. Also when a report reads like a lab record, when two pages repeat the same chart, or when a published score was graded again.
+description: Use when writing, rewriting or reviewing a page of reports/, its title or summary in tools/reports/pages.yaml, or a Reddit post about a campaign of this repository. Also when a report reads like a lab record, when two pages repeat the same chart, or when a published score was graded again. Also when the user asks for a full review of a page ("full review", "revisão completa", "avalia o texto todo") or comes back from editing one.
 ---
 
 # Writing the reports
@@ -14,6 +14,9 @@ repository. When it is not installed, take the voice from [the NemoChonk-Nano re
 
 The mechanics (frame, `pages.yaml`, covers, checks) are in [reports/README.md](../../../reports/README.md#create-a-page).
 The rules for noise, model names, effort, full stack and sizes are in [CLAUDE.md](../../../CLAUDE.md).
+
+**A full review** of a page ("full review", "revisão completa"), with the voice, the structure, the relevance and a rewrite that he edits, has its own steps:
+read [full-review.md](full-review.md) and follow it. The rest of this file has the rules that it applies.
 
 ## Two kinds of page
 
@@ -87,8 +90,8 @@ A reader who jumps from the lead to the end must find the answer, the choice and
    new result.
 2. **The decision:** what makes me adopt it or not, and for whom the answer changes. It is the same as in the lead. The sections before it show the results and do not decide.
 3. **Next steps**, an `<h3>` with a list of 1 to 3 items. Each one is a question in bold, then the test that answers it and its state: running, planned or an idea. Take the
-   state from `campaign.yaml` and `bench/backlog.yaml`: "an idea" is a test with an entry in the backlog. When none of the tests has an entry, write one sentence in place of
-   the list: no test is planned, and the question that stays open.
+   state from `campaign.yaml` and `bench/backlog.yaml`: "running" is a campaign in `running`, "planned" is one in `proposed`, `approved` or `blocked`, and "an idea" is a test
+   with an entry in the backlog. When none of the tests has an entry, write one sentence in place of the list: no test is planned, and the question that stays open.
 
 > **NemoChonk-Nano and Flash-Next Swift 1.5 tied on right answers, 254 against 255 of 264, and NemoChonk-Nano takes 16 GB less memory.** It loses on time: with 128K tokens
 > in the conversation, a 512-token reply takes 7.4 seconds instead of 5.8.

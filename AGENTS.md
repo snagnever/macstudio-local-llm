@@ -83,6 +83,8 @@ destination asks for (for example, the published reports and the texts of `tools
   When a report replaces an older one, update the page and the entry of the older one instead of adding a second page.
 - **Write and review every page of `reports/` with the `report-writing` skill** (`.claude/skills/report-writing/`): the order of a
   story, the words for a reader from outside, the charts and what to do with a score that was graded again.
+  For a full review, with an impartial opinion and a rewrite that the user edits in a private artifact, follow its
+  [full-review.md](.claude/skills/report-writing/full-review.md). The page changes only after the user says that the text is ready.
 - **Every report ends with its full stack.** See [Reports: thinking effort and full stack](#reports-thinking-effort-and-full-stack).
 - **A cross-model analysis note** → `research/`.
 

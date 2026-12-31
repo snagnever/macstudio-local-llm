@@ -46,6 +46,7 @@ Self-contained dashboards and pages for local-LLM benchmarks on the Mac Studio (
 ## Create a page
 
 The [`report-writing` skill](../.claude/skills/report-writing/SKILL.md) says what to write and in which order. This section has the mechanics.
+To review a page that exists, with a rewrite that you edit in a private artifact, ask for a [full review](../.claude/skills/report-writing/full-review.md).
 
 `tools/reports/page.py` writes the common frame of every page: the site bar with the link to the index, the cover, the title,
 the contents, the theme button, the metadata for social links, the index and its small covers, and the social images. You write
