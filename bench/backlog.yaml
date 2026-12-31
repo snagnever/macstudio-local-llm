@@ -258,25 +258,6 @@ ideas:
   - bench/nemochonk-stress-2026-12/results/summary.md
   - reports/nemochonk-hard-tests-2026-12.html
   notes: 'Swift 1.5 gives 286 wrong answers of 600, and it describes 29 of 30 invented command-line options as real. The published scores of the full test have only the base, and it also makes up more than NemoChonk-Nano and Qwen4 there. The base is not on the rig: the test needs a download, with a row in rig-weights.tsv. Use the scripts, the judge and the 60 own questions of nemochonk-stress-2026-12; a second campaign needs them in tools/. Time of Swift 1.5 for the 660 questions: 3.9 hours. The base thinks more, so its time is not known.'
-- id: nemochonk-speed
-  title: What makes NemoChonk-Nano base faster on the rig
-  track: runtime
-  topics:
-  - speed
-  - engine
-  created: '2026-12-31'
-  question: Which change of engine, draft, quantization or setting makes NemoChonk-Nano base (effort high) at least as fast as Flash-Next Swift 1.5 in an agent turn at 128K, with the same right answers?
-  models:
-  - nemochonk-nano-95b-a7b
-  - swift-1.5-flash-next
-  runtimes:
-  - splash-1.9.3
-  - omlx-0.8.9
-  references:
-  - bench/nemochonk-splash193-2026-12/results/summary.md
-  - bench/nemochonk-stress-2026-12/results/summary.md
-  - reports/nemochonk-hard-tests-2026-12.html
-  notes: 'Requested by the user on 2026-12-31, after the hard tests. Start: an agent turn at 128K takes 5.92 s on Splash 1.9.3 and 7.16 s on oMLX 0.8.9, against 5.47 s for Swift 1.5 on Splash 1.9.2 (ratio 1.096, 95% interval 1.038 to 1.156). The missing part is the writing speed, 106.5 against 121.2 tok/s: the first token of a new 128K prompt already takes 0.81 times the time of Swift 1.5. The decode depends on the text: over 8 types of text, Splash is within noise of oMLX. No option was chosen yet. Look first at the draft and its settings, a newer engine and other packs, and at the open issues of the engines. A change of pack needs a quality test.'
 - id: qwen4-kvark-22
   title: Kvark Sparkle 2.2 against 2.1 for slot 1/c of Qwen4
   track: model-eval

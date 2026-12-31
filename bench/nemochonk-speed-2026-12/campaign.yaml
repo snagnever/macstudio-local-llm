@@ -1,0 +1,47 @@
+id: nemochonk-speed-2026-12
+short_title: 'NemoChonk-Nano: a faster setup'
+title: 'NemoChonk-Nano base on Splash 1.9.3: iterative search for the fastest configuration'
+status: approved
+track: runtime
+topics:
+- speed
+- engine
+created: '2026-12-31'
+started: null
+finished: null
+plain_question: Which setup makes NemoChonk-Nano write faster on Splash?
+about: 'One model, NemoChonk-Nano, on one engine, Splash 1.9.3. Each round changes one thing: the small draft model that guesses the next words, the quantization of the weights, or the format of the memory of the conversation. The faster setup goes to the next round.'
+question: Which configuration of Splash makes NemoChonk-Nano base (effort high) the fastest on the rig, and does it reach the agent turn of Flash-Next Swift 1.5 at 128K?
+verdict: ''
+waiting_for: []
+next_step: Download the two drafts and the pack, then start the smoke
+models:
+- nemochonk-nano-95b-a7b
+- qwen3.8-flash-next
+- swift-1.5-flash-next
+runtimes:
+- splash-1.9.3
+machine: rig
+metrics: []
+links:
+  plans:
+  - plan.md
+  summary: null
+  reports: []
+  demos: []
+  prs: []
+  branch: bench/nemochonk-speed-2026-12
+  references:
+  - bench/nemochonk-splash193-2026-12/results/summary.md
+  - bench/nemochonk-stress-2026-12/results/summary.md
+  - reports/nemochonk-hard-tests-2026-12.html
+  - bench/splash192-quick-2026-12/results/summary.md
+  - https://github.com/incoai/splash/releases/tag/1.9.3
+  - https://huggingface.co/andginja/NemoChonk-Nano-95B-A7B-DFlash2-v13
+  - https://huggingface.co/andginja/NemoChonk-Nano-95B-A7B-DFlash2-v12
+  - https://huggingface.co/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF
+  - https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview
+depends_on: []
+superseded_by: null
+parts: []
+notes: 'Requested by the user on 2026-12-31, with a maximum of iterations or time: 8 iterations, 8 hours of rig, or 3 iterations in a row with no gain. The user approved the design and the execution on 2026-12-31. The Flash-Next numbers are recorded ones (splash192-quick-2026-12) and do not run again. A change of the pack or of the state format needs a quality test before a slot uses it.'
