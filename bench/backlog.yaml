@@ -242,3 +242,46 @@ ideas:
   - bench/nemochonk-stress-2026-12/results/summary.md
   - reports/nemochonk-hard-tests-2026-12.html
   notes: 'Requested by the user on 2026-12-31, after the hard tests. Start: an agent turn at 128K takes 5.92 s on Splash 1.9.3 and 7.16 s on oMLX 0.8.9, against 5.47 s for Swift 1.5 on Splash 1.9.2 (ratio 1.096, 95% interval 1.038 to 1.156). The missing part is the writing speed, 106.5 against 121.2 tok/s: the first token of a new 128K prompt already takes 0.81 times the time of Swift 1.5. The decode depends on the text: over 8 types of text, Splash is within noise of oMLX. No option was chosen yet. Look first at the draft and its settings, a newer engine and other packs, and at the open issues of the engines. A change of pack needs a quality test.'
+- id: qwen4-kvark-22
+  title: Kvark Sparkle 2.2 against 2.1 for slot 1/c of Qwen4
+  track: model-eval
+  topics:
+  - less-thinking
+  - quality
+  - agents
+  created: '2026-12-31'
+  question: Does Qwen4-35B-A3B Kvark Sparkle 2.2 (Q8_0) give more right answers or finish agent tasks better than Kvark Sparkle 2.1 (Q8_0, slot 1/c), without more thinking tokens?
+  models:
+  - qwen4-35b-a3b
+  runtimes:
+  - splash-1.9.3
+  references:
+  - research/rig-stack-updates-20261231.md
+  - docs/official-drivers.md
+  - bench/qwen4-less-thinking-2026-12/results/summary.md
+  - https://huggingface.co/Egzakta/Kvark-Sparkle-2.2-35B-A3B-GGUF
+  - https://www.reddit.com/r/LocalLLaMA/comments/1yy3iox/kvarksparkle2235ba3b_qwen4_finetune_update_for/
+  notes: 'Published on 2026-12-31. Q8_0 has 60.0 GB at b71d86a, against 49.9 GB for 2.1. The maker reports gains over the Qwen4 base in every harness. One user on an M5 Max prefers 2.1: 20 against 17 right answers of 30, with 30% more output tokens for 2.2; the quants and the drafts differ, and the noise is not measured. The maker recommends temperature 0.6 in coding agents and 1.0 for general prompts; the slot uses 1.0. No LoRA of 2.2 was found, so slot 3/uc stays on 2.1. Check first that Splash loads the Q8_0 file with the DFlash2 draft of 2.2.'
+- id: hy41-flash-sushi2
+  title: Hy4.1-Flash 220B on Sushi 2.0.0
+  track: model-eval
+  topics:
+  - new-model
+  - engine
+  - speed
+  created: '2026-12-31'
+  question: Does Hy4.1-Flash (4 bpw, effort high) on Sushi 2.0.0 fit in the memory of the rig and run at a speed that is useful next to the Flash-Next driver (Swift 1.5)?
+  models:
+  - hy4.1-flash
+  - swift-1.5-flash-next
+  - qwen3.8-flash-next
+  runtimes:
+  - sushi-2.0.0
+  - splash-1.9.2
+  references:
+  - research/rig-stack-updates-20261231.md
+  - research/rig-stack-updates-20261226.md
+  - https://huggingface.co/tencent/Hy4.1-flash
+  - https://huggingface.co/beamster/Hy4.1-Flash-Sushi-STQ
+  - https://github.com/beamivalice/sushi/releases/tag/v2.0.0
+  notes: 'Sushi 2.0.0 is stable since 2026-12-31 and declares support for M1 to M4. The 4 bpw pack (7d91a87) has 146.0 GB on disk: 81.3 GB of weights, and an n-gram table that stays on the SSD. The 2.25 bpw pack (43464ca) has 112.6 GB. The maker of the engine measures 102 tok/s at 128K on an M5 Ultra; no speed on an M4 Max was found. Start with a speed and memory screening. Read the license of Tencent first. Sushi is not on the rig, and deepseek-1214-sushi-2026-12 needs it too.'

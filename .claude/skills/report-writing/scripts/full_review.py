@@ -35,7 +35,7 @@ AREAS = {"structure": ("estrutura", "structure"), "voice": ("voz", "voice"), "re
 WEIGHTS = {"high": ("Muda o que o leitor entende ou decide", "Changes what the reader understands or decides"),
            "medium": ("Atrapalha a leitura", "Gets in the way of the reading"), "low": ("Acabamento", "Finish")}
 POINT_FIELDS = {"id", "areas", "weight", "where", "quote", "problem", "change", "ask", "reply"}
-REVIEW_FIELDS = {"page", "draft", "lang", "round", "name", "title", "summary", "verdict", "opinion", "my_view", "changes", "points"}
+REVIEW_FIELDS = {"page", "draft", "lang", "round", "name", "title", "summary", "verdict", "opinion", "my_view", "changes", "meaning", "points"}
 # From the tables "Words for the reader" and "Charts" of SKILL.md. A test checks that the skill has each one.
 INTERNAL = ["driver", "my model", "our model", "runtime", "slot", "arm", "gate", "verdict", "battery", "agent turn", "agent step",
             "wired memory", "cold first token", "n-gram table", "within noise", "likely real"]
@@ -263,8 +263,8 @@ def measures(source):
     return [
         Measure("title", len(title), f"at most {LIMIT_TITLE} characters, no first person", len(title) <= LIMIT_TITLE and not FIRST_PERSON.search(title), title),
         Measure("words", count, f"at most {LIMIT_WORDS}, and less in the table of SKILL.md for one or two results. With the captions", count <= LIMIT_WORDS),
-        Measure("lead", len(lead), "at most 4 paragraphs and 5 numbers", len(lead) <= 4,
-                f"numbers in it: {', '.join(figures) or 'none'}"),
+        Measure("lead", len(lead), "at most 4 paragraphs", len(lead) <= 4),
+        Measure("lead numbers", len(figures), "at most 5, without the versions", len(figures) <= 5, ", ".join(figures)),
         Measure("paragraphs", len(long), f"none over {LIMIT_PARAGRAPH} words", not long, "; ".join(f"{n} words: “{cut(t)}”" for n, t in long)),
         Measure("tables", len(wide), f"none over {LIMIT_COLUMNS} columns", not wide, "; ".join(cut(t.words()) for t in wide)),
         Measure("conclusion", "yes" if ends else "no", 'the last section before "All the numbers", with "Next steps"', ends and steps,
@@ -373,6 +373,14 @@ def check_review(data, today, draft):
     missing = {"page", "draft", "name", "title", "summary", "verdict", "opinion", "points"} - {k for k, v in data.items() if v}
     if missing:
         raise Problem(f"review: missing {', '.join(sorted(missing))}")
+    if not isinstance(data.get("meaning"), list):
+        raise Problem("review: missing meaning, the changes of meaning from the page of today to the draft. [] says that nothing changed")
+    for row in data["meaning"]:
+        if set(row) - {"today", "now", "why"} or not row.get("why") or not (row.get("today") or row.get("now")):
+            raise Problem(f"meaning: each row has why, and today, now or both: {row}")
+    request = re.search(r"\{\{.*?(\}\}|$)", " ".join([data["title"], data["summary"], main_of(parse(draft)).words()]))
+    if request:
+        raise Problem(f"a request is still in the new text: {request[0]}")
     if len(data["summary"]) > LIMIT_SUMMARY:
         raise Problem(f"summary: {len(data['summary'])} characters, at most {LIMIT_SUMMARY}")
     root = parse(today)
@@ -432,9 +440,16 @@ def review_html(data, today, draft, opinion, t):
                    "From an impartial reader who read only the page of today. It is whole, as it came.")
                + f'</p><div class="rv-md">{esc(opinion)}</div>'
                + (f'<h3>{t("O que eu acho", "What I think")}</h3>{lines(data["my_view"])}' if data.get("my_view") else "") + "</section>")
+    row = lambda r: (f'<td lang="en">{esc(r["today"])}</td>' if r.get("today") else f'<td>{t("(não estava)", "(not there)")}</td>') + (
+        f'<td lang="en">{esc(r["now"])}</td>' if r.get("now") else f'<td>{t("(saiu)", "(cut)")}</td>') + f'<td>{esc(r["why"])}</td>'
+    out.append(f'<section><h2>{t("O que mudou de sentido", "Changes of meaning")}</h2>'
+               + (f'<table><thead><tr><th>{t("No texto de hoje", "In the text of today")}</th><th>{t("No texto novo", "In the new text")}</th>'
+                  f'<th>{t("Por quê", "Why")}</th></tr></thead><tbody>{"".join(f"<tr>{row(r)}</tr>" for r in data["meaning"])}</tbody></table>'
+                  if data["meaning"] else f'<p>{t("Nada mudou de sentido, fora dos pontos acima.", "Nothing changed in meaning, apart from the points above.")}</p>')
+               + "</section>")
     before, after = measures(today), measures(draft_with_title(draft, data["title"]))
     names = {"title": ("Título, em caracteres", "Title, in characters"), "words": ("Palavras antes dos números", "Words before the numbers"),
-             "lead": ("Parágrafos da abertura", "Paragraphs of the lead"), "paragraphs": ("Parágrafos longos", "Long paragraphs"),
+             "lead": ("Parágrafos da abertura", "Paragraphs of the lead"), "lead numbers": ("Números da abertura", "Numbers of the lead"), "paragraphs": ("Parágrafos longos", "Long paragraphs"),
              "tables": ("Tabelas largas", "Wide tables"), "conclusion": ("Conclusão no fim", "Conclusion at the end"),
              "limits": ("Itens de limites", "Items of limits"), "internal words": ("Palavras internas", "Internal words")}
     value = {"yes": t("sim", "yes"), "no": t("não", "no")}
@@ -448,6 +463,15 @@ def review_html(data, today, draft, opinion, t):
 def draft_with_title(draft, title):
     head = parse(draft).find("h1")
     return replace_all(draft, [(head.inner, head.close, esc(title))]) if head else draft
+
+
+def confirm_page(draft, title):
+    """The draft as confirm-statements needs it: with the new title, and with no list of contents, which has the old sections."""
+    text = draft_with_title(draft, title)
+    root = parse(text)
+    changes = [(n.start, n.end, "") for n in root.all("nav") if n.has_class("pg-toc")]
+    changes += [(n.start, n.inner, text[n.start:n.inner].replace(" has-toc", "")) for n in root.all("div") if n.has_class("has-toc")]
+    return replace_all(text, changes)
 
 
 def marks(data):
@@ -524,9 +548,11 @@ def build(review, out, editor=EDITOR):
     for file in ("editable.js", "editable.css"):
         shutil.copyfile(editor / file, out / file)
     source = (review.parent / data["page"]).resolve().parent
+    (review.parent / "confirm-page.html").write_text(confirm_page(draft, data["title"]))
     for font in set(re.findall(r"url\((assets/fonts/[\w./-]+)\)", styles)):
-        (out / font).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source / font, out / font)
+        for folder in {out.resolve(), review.parent.resolve()} - {source}:
+            (folder / font).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source / font, folder / font)
     return page
 
 
