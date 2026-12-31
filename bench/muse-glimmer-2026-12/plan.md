@@ -71,13 +71,17 @@ Usuários relatam que o modelo dá tarefas incompletas como prontas, ignora inst
 | 1a | primeiro start do Glimmer, a 32K, e `decide.py smoke` | `queue-1-smoke.txt` |
 | 1b | 128K, 3 starts por modelo, na ordem `a b b a a b` | `queue-2-screening.txt` |
 | 1c | 32K, 3 starts do Glimmer, sem limite. O driver já tem essa medida | `queue-2-screening.txt` |
-| 1d | 20 sessões de 4 tool calls no Glimmer | `queue-2-screening.txt` |
+| 1d | tool-eval-bench no Glimmer: 112 cenários, semente 42 | `queue-2-screening.txt` |
 
 **Tempo:** cerca de 50 min de medida. O resto das 2 h são as pausas da fila, de 2 min entre linhas e de 10 min antes de cada fase.
 
 **Data no template.** O template do Glimmer aceita a data atual no system prompt. Num teste com vLLM, a troca do dia anulou o cache ([doug.sh](https://doug.sh/posts/glimmer-prompt-cache-midnight/)). Não confirmei se o Splash entrega a data ao template. Nenhum start da triagem deve passar da meia-noite. Se passar, a regra "Validade" acusa a perda do cache, e a linha roda de novo.
 
 ### Regras da triagem (fixadas antes do run)
+
+**Mudança de 31/12, decidida pelo usuário antes de qualquer run:** o tool-eval-bench substitui as 20 sessões com a regra "19 de 20". Quase todo modelo acerta as 20
+sessões, e o driver, o Qwen4 e o NemoChonk-Nano já têm nota no tool-eval-bench. A base são as duas rodadas do driver na benchmark-standard-2026-12. O Glimmer reprova só se o
+intervalo de 95% da diferença ficar todo abaixo de zero nas duas rodadas. A rodada 2 roda só quando o `decide.py screening` pede.
 
 As razões são do Glimmer sobre o driver, com a mediana de 3 starts.
 
@@ -87,7 +91,7 @@ As razões são do Glimmer sobre o driver, com a mediana de 3 starts.
 | **Prompt frio a 128K** | TTFT ≤ 1,05× | TTFT ≤ 3,0× |
 | **Validade** | zero erro, chaves certas e acerto do cache ≥ 0,90 nos cenários quentes | igual |
 | **Memória** | pico de wired até o do driver, swap Δ ≤ 0,5 GB | igual |
-| **Tool calls** | ≥ 19 de 20 sessões certas, sem turno só de thinking | igual |
+| **Tool calls** | tool-eval-bench: não pior que o driver, pela [regra padrão](../../docs/standard-benchmarks.md#tool-eval-bench-the-standard-test-of-tool-calls) | igual |
 
 | resultado do `decide.py screening` | próximo passo |
 |---|---|
@@ -105,13 +109,13 @@ Esta etapa espera o fechamento da benchmark-standard-2026-12. A lista abaixo seg
 |---|---|
 | padrão | roda no Glimmer |
 | sob demanda | roda só se a triagem der `driver`, ou se o usuário pedir |
-| regressão | roda, mas não entra na decisão |
+| regressão | roda, mas não entra na decisão. O tool-eval-bench já rodou na etapa 1 e não se repete |
 | não entra | não roda |
 
 - **Situação em 28/12.** A campanha está em execução. Com uma rodada, o driver fez 80 de 100 no LiveCodeBench difícil, em 7,45 h. No tool-eval-bench, o driver fez 200 e o Qwen4 fez 203 de 224 pontos, dentro do ruído. O DeepSWE ainda não rodou. Nada disso é o veredito dela.
 - **Notas do driver e do Qwen4:** vêm de lá, sem repetir. Se a versão do Splash dos slots mudar antes desta etapa, os controles rodam de novo.
 - **Itens, avaliador e lista de itens inválidos:** os mesmos de lá.
-- **Sampling do Glimmer.** O `bench2.py` aceita `--top-k 64`. O `tools/bench/tool_eval.py` fixa o sampling do Qwen, com top_k 20, e precisa de uma opção nova antes desta etapa.
+- **Sampling do Glimmer.** O `bench2.py` aceita `--top-k 64`. O `tools/bench/tool_eval.py` aceita também, desde a nemochonk-stress-2026-12.
 - **Tempo.** O driver gerou 2,68 milhões de tokens no LiveCodeBench difícil. A 80 tok/s, o mesmo volume leva 9,3 h.
 - **Se nenhum benchmark virar padrão:** parar e decidir com o usuário. Não usar a bateria de 264 questões, que está saturada.
 
@@ -196,7 +200,7 @@ O teste conta desvios que um script confere, sem juiz. Ele cobre os três relato
 - [x] **1. Scripts da triagem.** `run-arm.sh`, as duas filas e `decide.py`, com testes (28/12).
 - [ ] **2. Etapa 0.** As linhas em `rig-weights.tsv`, o download, o SHA-256 e o `run-arm.sh ... --print` no rig.
 - [ ] **3. Etapa 1.** Fila 1, `decide.py smoke`, fila 2 e `decide.py screening`. Commit dos resultados.
-- [ ] **4. Preparo da etapa 2,** depois do veredito da benchmark-standard: a opção de sampling do `tool_eval.py`, os comandos dos benchmarks aprovados e as regras no `decide.py`, com testes. Escrever aqui a lista final antes do run.
+- [ ] **4. Preparo da etapa 2,** depois do veredito da benchmark-standard: os comandos dos benchmarks aprovados e as regras no `decide.py`, com testes. Escrever aqui a lista final antes do run.
 - [ ] **5. Etapa 2.** Rodar, ler as respostas cortadas e aplicar as regras.
 - [ ] **6. Etapa 3.** Escrever as 12 tarefas e os verificadores, rodar um piloto de 3 sessões e depois as 36 por braço.
 - [ ] **7. Fechamento.** `results/summary.md` com a stack completa, o card em `docs/models/`, o `stacks.yaml`, o estado dos pesos e `campaign.py close`.

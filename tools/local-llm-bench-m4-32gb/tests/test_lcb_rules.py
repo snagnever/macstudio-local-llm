@@ -12,6 +12,7 @@ GRID = "3\n1 2 3\n2 1 3\n"
 XOR = "2 1\n1 2 1\n"
 TRIPLE = "5 9\n3 3 3 3 1\n"
 COVER = "5 4\n2 4\n3 5\n1 4\n2 5\n"
+CLAIMS = "3 3\n1 2 1\n1 3 0\n2 3 0\n"
 BOOKS = "6\n3 2 3 4\n2 3 5\n0\n1 5\n0\n0\n"
 
 # (problem, input, expected text, other right answers, wrong answers)
@@ -28,6 +29,10 @@ CASES = [
      ["000\n000\n000", "001\n101", "001\n101\n111\n111", "0 0 1\n1 0 1\n1 1 1", "001 101 111", "002\n101\n111", "110\n101\n001"]),
     ("arc185_c", TRIPLE, "1 2 3", ["2 3 4"], ["3 2 1", "2 2 3", "1 2 5", "0 1 2", "3 4 6", "-1", "2 3", "2 3 4 5", "2\n3\n4", "2 3 4\n1 2 3"]),
     ("arc185_c", "5 20\n1 8 5 10 13\n", "-1", [], ["1 2 3", "-1 -1"]),
+    # The three testimonies agree when villager 2 is confused, and the others can be anything.
+    ("arc188_c", CLAIMS, "010", ["110", "011", "111\n"], ["000", "101", "001", "100", "01", "0100", "0 1 0", "012", "-1", "010\n010", ""]),
+    ("arc188_c", "3 0\n", "000", ["111", "010"], ["00", "-1"]),
+    ("arc188_c", "3 6\n1 2 1\n1 3 0\n2 1 1\n2 3 0\n3 1 1\n3 2 0\n", "-1", ["-1\n"], ["000", "011", "111"]),
     ("arc190_a", COVER, "2\n2 0 1 0", ["2\n0 0 1 1"],
      ["2\n1 1 0 0", "3\n2 0 1 1", "1\n0 0 1 1", "2\n0 0 1", "2\n0 0 1 3", "-1", "2 0 0 1 1", "2\n0 0 1 1\nok", "2"]),
     ("arc190_a", "5 2\n1 3\n2 4\n", "-1", [], ["2\n1 1", "0\n0 0"]),
@@ -80,7 +85,8 @@ def test_the_grader_uses_the_rule_of_the_problem_only(problem, program, result):
 
 
 @pytest.mark.mac
-@pytest.mark.parametrize("problem,invalid,size", [("abc392_f", {16, 25}, 42), ("arc190_a", {14}, 44), ("arc192_b", {20}, 43)])
+@pytest.mark.parametrize("problem,invalid,size", [("abc392_f", {16, 25}, 42), ("arc190_a", {14}, 44), ("arc192_b", {20}, 43),
+                                                  ("abc378_g", {2, 3, 5, 6, 12, 17, 21, 22, 23, 24, 27, 28, 30, 32, 37, 40, 41}, 43)])
 def test_the_tests_that_break_the_statement_are_skipped(problem, invalid, size):
     def echo(bad):
         return question(problem, [(str(i), "wrong" if i in bad else str(i)) for i in range(size)])

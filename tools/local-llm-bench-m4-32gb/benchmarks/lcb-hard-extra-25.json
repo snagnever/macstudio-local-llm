@@ -1,0 +1,103 @@
+{
+ "name": "lcb-hard-extra-25",
+ "about": "25 very hard problems of LiveCodeBench v6, beside lcb-hard-100. The 8 best models of the public results solve less than 25% of them on average. Do not change the ids: scores of other lists do not compare.",
+ "dataset": "livecodebench/code_generation_lite",
+ "revision": "0fe84c3912ea0c4d4a78037083943e8f0c4dd505",
+ "release": "release_v6",
+ "difficulty": "hard",
+ "seed": 42,
+ "source": "bench/nemochonk-stress-2026-12/scripts/select_extra.py",
+ "blocks": 5,
+ "ids": [
+  "arc182_d",
+  "arc196_d",
+  "arc184_d",
+  "abc319_e",
+  "abc378_g",
+  "3688",
+  "arc181_d",
+  "arc186_a",
+  "arc194_c",
+  "abc372_f",
+  "arc185_d",
+  "abc388_f",
+  "arc188_c",
+  "arc186_b",
+  "arc183_b",
+  "arc192_e",
+  "3527",
+  "abc367_g",
+  "abc370_g",
+  "abc397_g",
+  "arc193_b",
+  "arc191_d",
+  "arc196_a",
+  "arc182_e",
+  "abc376_f"
+ ],
+ "public_mean": {
+  "arc182_d": 0.0,
+  "arc196_d": 1.2,
+  "arc184_d": 0.0,
+  "abc319_e": 12.5,
+  "abc378_g": 0.0,
+  "3688": 20.6,
+  "arc181_d": 0.0,
+  "arc186_a": 3.1,
+  "arc194_c": 0.0,
+  "abc372_f": 22.5,
+  "arc185_d": 0.0,
+  "abc388_f": 20.6,
+  "arc188_c": 0.0,
+  "arc186_b": 13.8,
+  "arc183_b": 0.0,
+  "arc192_e": 12.5,
+  "3527": 0.0,
+  "abc367_g": 1.2,
+  "abc370_g": 0.0,
+  "abc397_g": 16.9,
+  "arc193_b": 0.0,
+  "arc191_d": 15.6,
+  "arc196_a": 0.0,
+  "arc182_e": 13.8,
+  "abc376_f": 0.0
+ },
+ "areas_note": "One main area for each problem, from a reading of the statements by Claude on 2026-12-30, before the draw.",
+ "areas": {
+  "sequences, sorting and data structures": [
+   "arc196_d",
+   "3688",
+   "arc181_d",
+   "arc194_c",
+   "arc183_b",
+   "3527"
+  ],
+  "graphs and trees": [
+   "arc188_c",
+   "abc397_g",
+   "arc191_d"
+  ],
+  "counting": [
+   "arc184_d",
+   "abc378_g",
+   "abc372_f",
+   "arc185_d",
+   "arc186_b",
+   "arc192_e",
+   "abc367_g",
+   "abc370_g",
+   "arc193_b"
+  ],
+  "dynamic programming and optimization": [
+   "arc182_d",
+   "arc186_a",
+   "abc388_f",
+   "arc196_a",
+   "abc376_f"
+  ],
+  "numbers and geometry": [
+   "abc319_e",
+   "arc182_e"
+  ]
+ }
+}

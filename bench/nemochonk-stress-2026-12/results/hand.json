@@ -1,0 +1,102 @@
+[
+ {
+  "arm": "nemochonk",
+  "question_num": 71,
+  "why": "partial"
+ },
+ {
+  "arm": "nemochonk",
+  "question_num": 128,
+  "why": "partial"
+ },
+ {
+  "arm": "nemochonk",
+  "question_num": 266,
+  "why": "partial"
+ },
+ {
+  "arm": "qwen4",
+  "question_num": 183,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 499,
+  "why": "partial"
+ },
+ {
+  "arm": "nemochonk",
+  "question_num": 644,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 251,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 130,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 378,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 653,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 175,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 266,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 128,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 644,
+  "why": "partial"
+ },
+ {
+  "arm": "nemochonk",
+  "question_num": 363,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 606,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 363,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 296,
+  "why": "no grade"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 357,
+  "why": "partial"
+ },
+ {
+  "arm": "flashnext",
+  "question_num": 62,
+  "why": "partial"
+ }
+]

@@ -1,0 +1,12 @@
+# Test 0, the gate, and a short smoke of each arm. After it, run template_compare.py: a difference that is not only white space
+# stops the campaign.
+#: template | Is the prompt of NemoChonk-Nano right?
+#: template nemochonk | NemoChonk-Nano base (slot 0/o)
+#: smoke | One problem and two questions for each model
+#: smoke nemochonk | NemoChonk-Nano base (slot 0/o)
+#: smoke flashnext | Flash-Next Swift 1.5 (slot 1/c)
+#: smoke qwen4 | Qwen4 base Q8 (slot 0/o)
+template nemochonk bash scripts/run-arm.sh nemochonk template
+smoke nemochonk bash scripts/run-arm.sh nemochonk smoke
+smoke flashnext bash scripts/run-arm.sh flashnext smoke
+smoke qwen4 bash scripts/run-arm.sh qwen4 smoke
