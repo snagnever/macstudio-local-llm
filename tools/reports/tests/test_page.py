@@ -78,7 +78,7 @@ def test_a_missing_composition_gets_a_proposal(tmp_path):
 def test_the_real_data_is_right():
     data = page.load()
     assert page.data_problems(data, REPO / "reports") == []
-    assert Counter(p["category"] for p in data["pages"].values()) == {"speed": 15, "compare": 10, "memory": 5, "agents": 7, "reference": 9}
+    assert Counter(p["category"] for p in data["pages"].values()) == {"speed": 15, "compare": 11, "memory": 5, "agents": 7, "reference": 9}
     assert len(data["demos"]) == 9
 
 

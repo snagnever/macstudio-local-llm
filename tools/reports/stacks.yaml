@@ -68,6 +68,8 @@ catalog:
     # Parameters, context and license: the card of mistralai. Experts and layers: config.json of the mlx-community pack.
     nemochonk: {name: NemoChonk-Nano-95B-A7B-Preview, repo: mistralai/NemoChonk-Nano-95B-A7B-Preview, maker: Mistral, total: 95.2B, active: 6.7B, experts: 512, experts_active: 10 + 1 shared, layers: 40, context: 1M, license: Mistral 5 Ecosystem Open-Weight,
       api: [{as_of: "2026-12-30", via: OpenRouter, provider: Mistral, id: mistralai/mistral-5-nano, read: 0.042, cached: 0.005, write: 0.12}]}
+    # Cited with published scores only. Values: the safetensors count and config.json of the repository, read on 2026-12-31.
+    glimmer15: {name: Muse-Glimmer-1.5-30B, repo: meta-models/Muse-Glimmer-1.5-30B, maker: Meta, total: 29.8B, kind: dense, layers: 52, context: 1M, license: Apache-2.0}
     # The models of the suites of May to August 2026. Values: their cards in docs/models/, which read the cards of the makers.
     qwen36-27: {name: Qwen3.6-27B, repo: Qwen/Qwen3.6-27B, maker: Qwen, total: 27B, kind: dense, layers: 64, context: 262K, license: Apache-2.0}
     qwen36-35: {name: Qwen3.6-35B-A3B, repo: Qwen/Qwen3.6-35B-A3B, maker: Qwen, total: 35B, active: 3B, experts: 256, experts_active: 8 + 1 shared, layers: 40, context: 262K, license: Apache-2.0}
@@ -931,6 +933,24 @@ pages:
       - {model: "Flash-Next Swift 1.5 (`t8k`): every test of this page", weights: swift-q8t, engine: Splash 1.9.2, effort: "`xhigh`"}
       - {model: "Qwen4-35B-A3B (`q8h`): facts, code and tool calls", weights: q4-q8, engine: Splash 1.9.2, effort: "`high`"}
       - {model: "Qwen4-35B-A3B (`q8h`): speed", weights: q4-q8, engine: Splash 1.7.8, effort: "`high`"}
+  qwen4-vs-popular-models-2026-12.html:
+    effort_line: false  # the labels of the charts and the tables name the effort
+    sampling: "On this Mac, NemoChonk-Nano: temperature 1.0, top_p 1.0, min_p 0.005. Flash-Next Swift 1.5 and Qwen4-35B-A3B: temperature 1.0, top_p 0.95, top_k 20. In the published ranking: the settings of each model card."
+    tools: "LiveCodeBench v6: the lists `lcb-hard-100` and `lcb-hard-extra-25`. tool-eval-bench `6092b2e`, seeds 42 and 43 (NemoChonk-Nano: 42). AA-Omniscience public `e4883edb`, graded by `gpt-6.1-terra` at effort `xhigh` through Codex 0.180.0-alpha.5.1. Terminal-Bench 2.1 on this Mac: terminus-2; harbor 0.8.0 for Qwen4-35B-A3B and 0.24.0 for Flash-Next Swift 1.5. Published ranking: v0.2 preview, Pi 1.10.0, DeepSWE `6d6f134`, Terminal-Bench 2.1 `3e235df`."
+    note: "The rows of the published ranking did not run on this machine. The size of Qwen4-35B-A3B on Splash 1.9.2 in the text, 41 GB, is without the vision projector."
+    rows:
+      - {model: "Qwen4-35B-A3B: hard code, rare facts, tool calls and memory", weights: q4-q8, engine: Splash 1.9.2, effort: "`high`"}
+      - {model: "Qwen4-35B-A3B: Terminal-Bench 2.1 and the time of GPQA", weights: q4-q8, engine: Splash 1.8.2, effort: "`high`"}
+      - {model: "Qwen4-35B-A3B: speed at 128K", weights: q4-q8, engine: Splash 1.7.8, effort: "`high`"}
+      - {model: "Qwen4-35B-A3B: published ranking", weights: "`unsloth/Qwen4-35B-A3B-GGUF`, revision not recorded", arch: qwen4, disk: 36.61, quant: "GGUF UD3.5 `Q4_K_XL`", draft: not recorded, engine: "llama.cpp, version not recorded", effort: "`xhigh`"}
+      - {model: "Muse Glimmer 1.5 30B: published ranking", weights: "`ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF`, revision not recorded", arch: glimmer15, disk: 13.44, quant: "GGUF GSQ-RCO `IQ3_S`", draft: not recorded, engine: "llama.cpp, version not recorded", effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5: hard code, rare facts, tool calls, speed and memory", weights: swift-q8t, engine: Splash 1.9.2, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5: the time of GPQA", weights: swift-q8t, engine: Splash 1.8.2, effort: "`xhigh`"}
+      - {model: "Flash-Next Swift 1.5: Terminal-Bench 2.1", weights: swift, engine: Splash 1.4.0, effort: "`xhigh`"}
+      - {model: "Flash-Next, the original: published ranking", weights: "a pack of `unsloth`, repository and revision not recorded", arch: flashnext, disk: 111.33, quant: "GGUF `UD-Q4_K_XL`", draft: not recorded, engine: "llama.cpp, version not recorded", effort: "`xhigh`"}
+      - {model: "NemoChonk-Nano: hard code, rare facts, tool calls, speed and memory", weights: nemo, draft: "DFlash2, `tlwu/NemoChonk-Nano-95B-A7B-DFlash2` @ `9ab9d4a`", engine: Splash 1.9.3, effort: "`high`"}
+      - {model: "NemoChonk-Nano: the time of GPQA", weights: nemo, engine: oMLX 0.8.8, effort: "`high`"}
+      - {model: "NemoChonk-Nano: published ranking", weights: "`unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF`, revision not recorded", arch: nemochonk, disk: 53.38, quant: "GGUF `UD-Q4_K_XL`", draft: not recorded, engine: "llama.cpp b13464", effort: "`max`"}
   nemochonk-vs-drivers-2026-12.html:
     effort_line: false  # the labels of the charts and the tables name the effort
     sampling: "NemoChonk-Nano: temperature 1.0, top_p 1.0, min_p 0.005. The Qwen models: temperature 1.0, top_p 0.95, top_k 20."
