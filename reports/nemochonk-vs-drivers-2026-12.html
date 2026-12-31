@@ -237,19 +237,19 @@ main .sum td{overflow-wrap:break-word}
 <p>Harder problems widen the gap. In <a href="nemochonk-hard-tests-2026-12.html#code">a later test</a> with 125 hard LiveCodeBench problems, NemoChonk-Nano solved 94% and Qwen4 62%. Swift 1.5 solved 86% and 90% in two runs, so the lead of NemoChonk-Nano over it could be luck.</p></section>
 
 <section id="long" data-toc="Long conversations"><h2>On Splash, it gets close to Swift 1.5 in long conversations</h2>
-<p>With oMLX, NemoChonk-Nano is slower than Swift 1.5 and Qwen4 in a long conversation. Part of that was the engine: the same oQ4e pack on Splash 1.9.3 takes 5.9 seconds for a reply, instead of 7.2. Swift 1.5 is still a bit faster.</p>
+<p>With oMLX, NemoChonk-Nano is slower than Swift 1.5 and Qwen4 in a long conversation. On Splash 1.9.3, the same oQ4e pack takes 5.9 seconds for a reply, instead of 7.2. Swift 1.5 is still a bit faster.</p>
 <div class="panel"><h3>A 512-token reply in a conversation of 128K tokens</h3><div class="grp">Time of one reply (lower is better)</div><div class="bar"><span>NemoChonk-Nano<small>oQ4e on oMLX 0.8.9, thinking high</small></span><div class="tr"><i class="s1" style="width:96.0%"></i></div><b>7.2 s</b></div><div class="bar"><span>NemoChonk-Nano<small>oQ4e on Splash 1.9.3, thinking high</small></span><div class="tr"><i class="s1 again" style="width:78.7%"></i></div><b>5.9 s</b></div><div class="bar"><span>Flash-Next Swift 1.5<small>IQ4_XS on Splash 1.9.2, thinking xhigh</small></span><div class="tr"><i class="s2" style="width:73.3%"></i></div><b>5.5 s</b></div><div class="bar"><span>Qwen4-35B-A3B<small>Q8 on Splash 1.7.8, thinking high</small></span><div class="tr"><i class="s3" style="width:52.0%"></i></div><b>3.9 s</b></div>
 <p class="small cap">The gain of Splash and the lead of Swift 1.5 are both probably real. The original Flash-Next has no measure on a recent Splash.</p></div>
 <p>It answered the 264 questions on oMLX. On Splash, HumanEval gave the same 98%.</p></section>
 
 <section id="baseline" data-toc="Everything else"><h2>Everything else, side by side</h2>
 <div class="scroll"><table class="sum"><thead><tr><th></th><th><i class="md s1"></i>NemoChonk-Nano<small>oQ4e</small></th><th><i class="md s2"></i>Flash-Next Swift 1.5<small>IQ4_XS</small></th><th><i class="md s3"></i>Qwen4-35B-A3B<small>Q8</small></th></tr></thead><tbody><tr class="g"><th colspan="4" scope="colgroup">What each one needs</th></tr><tr><td>Pack</td><td>NemoChonk-Nano-95B-A7B-Preview, MLX oQ4e</td><td>Swift-1.5-Qwen3.8-Flash-Next, GGUF IQ4_XS</td><td>Qwen4-35B-A3B, GGUF UD-Q8_K_XL</td></tr><tr><td>Engine</td><td>oMLX</td><td>Splash</td><td>Splash</td></tr><tr><td>On disk</td><td>58 GB</td><td>123 GB</td><td>62 GB</td></tr><tr><td>In memory<small>after loading</small></td><td>56 GB</td><td>72 GB</td><td>42 GB</td></tr><tr><td>Highest memory<small>in the 264 questions</small></td><td>66 GB</td><td>109 GB</td><td>69 GB</td></tr><tr class="g"><th colspan="4" scope="colgroup">Right answers</th></tr><tr><td>GPQA<small>50 graduate-level science questions</small></td><td>44</td><td>43</td><td>43</td></tr><tr><td>HumanEval<small>164 small Python functions</small></td><td>161</td><td>162</td><td>160</td></tr><tr><td>Tool calls<small>20 sessions of 4 calls</small></td><td>20</td><td>20</td><td>20</td></tr><tr><td>Portuguese answers with a foreign word<small>Chinese or Cyrillic, in 30 answers</small></td><td>0</td><td>0</td><td>3</td></tr><tr class="g"><th colspan="4" scope="colgroup">Time</th></tr><tr><td>GPQA, typical time<small>one science question</small></td><td>9.7 s</td><td>15.0 s</td><td>3.5 s</td></tr><tr><td>LiveCodeBench, typical time<small>one programming problem</small></td><td>11.5 s</td><td>13.2 s</td><td>3.2 s</td></tr><tr><td>HumanEval, typical time<small>one small function</small></td><td>4.6 s</td><td>2.9 s</td><td>1.3 s</td></tr><tr><td>Reading a 128K-token text<small>for the first time</small></td><td>2 min 15 s; 1 min 48 s on Splash</td><td>2 min 13 s</td><td>1 min 19 s</td></tr></tbody></table></div>
-<p class="small cap">Thinking level: high for NemoChonk-Nano (max for its highest memory) and Qwen4, xhigh for Swift 1.5. The scores of Qwen4 are the better of two runs, and HumanEval and LiveCodeBench <a href="#limits">are almost maxed out</a>. Splash keeps the conversations in memory, so its highest memory is not the minimum.</p></section>
+<p class="small cap">Thinking level: high for NemoChonk-Nano (max for its highest memory) and Qwen4, xhigh for Swift 1.5. The scores of Qwen4 are the better of two runs, and HumanEval and LiveCodeBench <a href="#limits">are almost maxed out</a>.</p></section>
 
 <section id="limits" data-toc="What I can't tell you"><h2>What I can't tell you yet</h2>
 <ul>
 <li><b>How far apart these models are.</b> HumanEval and the 50 mixed LiveCodeBench problems are almost maxed out, so two models can tie there and still be far apart in harder work. <p style="margin:8px 0 0">The <a href="nemochonk-hard-tests-2026-12.html">harder tests</a> do separate NemoChonk-Nano from Qwen4. The original Flash-Next hasn't run them.</p></li>
-<li><b>If the original Flash-Next loses points to its token limit.</b> It hit the limit in 6 answers, and NemoChonk-Nano in none, with a limit at least twice as high.</li>
+<li><b>If the original Flash-Next loses points to its token limit.</b> It hit the limit in 6 answers, and NemoChonk-Nano in none.</li>
 </ul></section>
 
 <section id="conclusion" data-toc="Conclusion"><h2>Conclusion</h2>
@@ -258,10 +258,12 @@ main .sum td{overflow-wrap:break-word}
 <li><b>Against Qwen4,</b> the total time ties and the code decides. NemoChonk-Nano wins, with 94% of the hard LiveCodeBench problems against 62%.</li>
 <li><b>Against Swift 1.5,</b> right answers and total time are too close for a winner. NemoChonk-Nano wins on memory, with 22% less, and on rare facts, with half as many wrong answers.</li>
 </ul>
-<p>For coding with agents I'd still pick Swift 1.5 for now, because it was faster in long conversations. With 96 GB of memory, or for science questions with short prompts, I'd try NemoChonk-Nano first.</p>
+<p><b>Overall, NemoChonk-Nano wins.</b> But I'm keeping Swift 1.5 as the main model on this Mac until I test NemoChonk-Nano more and make it faster.</p>
+<p>With 96 GB of memory, or for science questions with short prompts, I'd try NemoChonk-Nano first.</p>
 <h3>Next steps</h3>
 <ul>
-<li><b>How does it do as a coding agent on real repositories?</b> A test with DeepSWE is still an idea.</li>
+<li><b>Can it be as fast as Swift 1.5 in long conversations?</b> The test is still an idea.</li>
+<li><b>How does it do as a coding agent on real repositories?</b> A test with DeepSWE is an idea too.</li>
 </ul></section>
 
 <section id="numbers" data-toc="All the numbers"><h2>All the numbers</h2>
