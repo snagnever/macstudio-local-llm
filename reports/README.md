@@ -116,6 +116,10 @@ Run the tool again after a renderer rebuilds a page. The generators of the drive
 The covers are drawn by `tools/reports/covers.py`. A cover is abstract: it shows no data, and a new composition must not look like a
 chart with bars, lines or points on axes. A published cover changes only when the entry of its page changes.
 
+The index opens with a band that `covers.band()` draws: one zone for each category, with a part of a cover of that category. `ZONES` in
+`covers.py` has the cover of each zone. The button of each category has an icon that `covers.sign()` draws from `SIGNS`, a grid of 8 x 6
+cells. A new category needs a zone and a sign there.
+
 In the index, the text of a page is on a plate of glass over the lower part of its cover. A cover with a new colour must keep the text easy to
 read: check the index in both themes. A demo has no cover. Its entry in `demos` of `pages.yaml` has `href`, `title`, `summary` and `shot`,
 the path of a screenshot of 1280 x 800 that git tracks in the `results/` of its campaign. The publish workflow exports the `results/` of
