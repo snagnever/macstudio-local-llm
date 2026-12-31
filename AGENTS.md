@@ -509,7 +509,9 @@ as "within noise", "likely real" or "not enough data".
 - A high p-value does not prove that two sides are equal. With few questions, write "not enough data".
 - With one run and no pairs, say that the noise is not measured. Do not invent a margin.
 - A decision rule that was fixed before the run does not change. Give its verdict and the statistic side by side.
-- When the user changes a limit after the first result, give both verdicts, with the old limit and with the new one, and the date of the change.
+- When the user changes a limit after the first result, `results/summary.md` and `campaign.yaml` always give both verdicts, with the old limit and with the
+  new one, and the date of the change. A page of `reports/`, a model card or another text for readers tells the change only when a verdict or a decision
+  in it would be different with the first limit. If not, it gives the first limit and its verdict, and does not name the new limit.
 
 **Give each arm a clear name.** An arm code such as `nch` or `cv2` means nothing to a reader outside the campaign.
 
