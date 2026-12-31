@@ -38,6 +38,10 @@ SPLIT = {"tools/bench/tests": 8, "tools/tests": 8}
 SLOW_FIRST = ["tools/bench/tests", "tools/tests"] + [f"bench/{c}/tests" for c in (
     "nemochonk-variants-2026-12", "qwen4-vs-flashnext-2026-12", "qwen4-kvark-uncensored-2026-12", "splash16-2026-11",
     "flashnext-concurrency-2026-10", "harness-delivery-2026-11")]
+# The suites outside bench/ that run only when one of these paths changes. The paths are all that the tests read.
+INPUTS = {"tools/bench/tests": (
+    "tools/bench", "tools/scripts/rig-drivers/lib.sh", "bench/benchmark-standard-2026-12/results",
+    "bench/flashnext-ngram-q8-2026-12/results", "bench/qwen4-less-thinking-2026-12/results/battery/t1")}
 RUNNER = ("tools/ci/", ".github/workflows/tests.yml", "pytest.ini")  # a change here runs every suite
 CLOSED = {"done", "abandoned", "superseded"}
 NO_TESTS_RAN = 5  # pytest exit code
@@ -83,9 +87,10 @@ def is_named(path: str, changed: str) -> bool:
 def select(repo: Path, suites: list[str], changed: list[str]) -> list[str]:
     """The suites that a change can reach.
 
-    The suites outside bench/ always run: the CI never runs their Mac-only tests, so nothing else finds a wrong
-    selection. The suite of a campaign runs when the change is in the campaign, when its code names a changed file, or
-    when tools/ changes and the campaign is not closed.
+    A suite outside bench/ always runs, unless INPUTS has its paths: the CI never runs the Mac-only tests, so nothing
+    else finds a wrong selection. INPUTS has only a slow suite with few of these tests. The suite of a campaign runs
+    when the change is in the campaign, when its code names a changed file, or when tools/ changes and the campaign is
+    not closed.
     This misses a path that is built at run time, so the CI runs every suite every night.
     """
     if any(f.startswith(RUNNER) for f in changed):
@@ -97,7 +102,12 @@ def select(repo: Path, suites: list[str], changed: list[str]) -> list[str]:
                 or any(is_named(path, f) for path in references.get(campaign, ()) for f in changed)
                 or (any(f.startswith("tools/") for f in changed) and not is_closed(repo, campaign)))
 
-    return [s for s in suites if not s.startswith("bench/") or reached(s.split("/")[1])]
+    def runs(suite: str) -> bool:
+        if suite.startswith("bench/"):
+            return reached(suite.split("/")[1])
+        return suite not in INPUTS or any(is_named(path, f) for path in INPUTS[suite] for f in changed)
+
+    return [s for s in suites if runs(s)]
 
 
 def slow_first(suites: list[str]) -> list[str]:
