@@ -485,3 +485,112 @@ def test_the_commands_for_ideas_keep_the_list(ordered):
     assert ideas(ordered) == ["idea-c"] and following(ordered) == ["c0", "c1"]
     assert manifest(ordered, "c2")["short_title"] == "Short" and "short_title" not in manifest(ordered, "c3")
     assert [manifest(ordered, "c2")[key] for key in ("plain_question", "about")] == ["Is it fast?", "We measure it."] and "about" not in manifest(ordered, "c3")
+
+
+# --- ready ---
+
+READY_PLAN = "# T\n\n## Execution\n\n- `rig hold c1`, and `hf download r/one --revision v`\n"
+READY_MANIFEST = (MANIFEST.replace("running", "proposed").replace("question:", "plain_question: Is it fast?\nabout: Two engines.\nquestion:", 1)
+                  + "machine: rig\nwaiting_for: [user]\nnext_step: Approve it\n")
+
+
+def make_ready(root: Path, text: str = READY_MANIFEST, plan: str = READY_PLAN) -> Path:
+    folder = root / "bench" / "c1"
+    (folder / "scripts").mkdir(exist_ok=True)
+    (folder / "scripts" / "queue.txt").write_text("e1 a true\n")
+    (folder / "plan.md").write_text(plan)
+    (folder / "campaign.yaml").write_text(text)
+    weights = root / "tools" / "scripts" / "rig-weights.tsv"
+    weights.write_text(WEIGHTS.replace("p/one.gguf\tr\t", "p/one.gguf\tr/one\t"))
+    return folder
+
+
+def test_ready_says_nothing_is_missing_and_writes_nothing(repo, capsys):
+    make_ready(repo)
+    before = snapshot(repo)
+    assert run(repo, "ready", "c1") == 0
+    assert snapshot(repo) == before
+    assert "nothing is missing" in capsys.readouterr().out
+
+
+def test_ready_lists_each_todo_with_its_line(repo, capsys):
+    make_ready(repo, plan=READY_PLAN + "- Who: TODO (a session)\n")
+    assert run(repo, "ready", "c1") == 1
+    assert "plan.md:6: - Who: TODO (a session)" in capsys.readouterr().out
+
+
+def test_ready_finds_every_todo_of_a_new_plan(repo, capsys):
+    assert run(repo, "new", "c2", "--title", "Two", "--track", "harness", "--topics", "speed", "--question", "Q?", "--machine", "rig") == 0
+    assert run(repo, "ready", "c2") == 1
+    out = capsys.readouterr().out
+    plan = (repo / "bench" / "c2" / "plan.md").read_text()
+    assert out.count("plan.md:") == sum("TODO" in line for line in plan.splitlines()) > 10
+    assert "plain_question" in out and "about" in out and "scripts/" in out
+
+
+@pytest.mark.parametrize("old, new, says", [
+    ("plain_question: Is it fast?\n", "", "plain_question"),
+    ("about: Two engines.\n", "", "about"),
+    ("machine: rig\n", "", "machine"),
+    ("models: [m1, m2]  # keep this comment\n", "", "models"),
+    ("waiting_for: [user]", "waiting_for: [scripts]", "waiting_for has scripts"),
+])
+def test_ready_lists_the_empty_fields_of_the_manifest(repo, capsys, old, new, says):
+    assert old in READY_MANIFEST
+    make_ready(repo, READY_MANIFEST.replace(old, new))
+    assert run(repo, "ready", "c1") == 1
+    assert says in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("plan, says", [("# T\n\nrig hold c1\n", "Execution"), ("# T\n\n## Execução\n", "rig hold")])
+def test_ready_wants_the_steps_that_share_the_rig(repo, capsys, plan, says):
+    make_ready(repo, plan=plan)
+    assert run(repo, "ready", "c1") == 1
+    assert says in capsys.readouterr().out
+
+
+def test_ready_asks_no_rig_step_of_a_campaign_of_the_client(repo):
+    make_ready(repo, READY_MANIFEST.replace("machine: rig", "machine: client").replace("about: Two engines.\n", ""), plan="# T\n")
+    assert run(repo, "ready", "c1") == 0
+
+
+@pytest.mark.parametrize("status, waits, says", [("done", "campaign", "c0 is done"), ("running", "user", "c0 is running")])
+def test_ready_compares_the_dependency_with_what_the_campaign_waits_for(repo, capsys, status, waits, says):
+    other = repo / "bench" / "c0"
+    other.mkdir()
+    (other / "campaign.yaml").write_text(MANIFEST.replace("id: c1", "id: c0").replace("running", status))
+    make_ready(repo, READY_MANIFEST.replace("[user]", f"[{waits}]") + "depends_on: [c0]\n")
+    assert run(repo, "ready", "c1") == 1
+    assert says in capsys.readouterr().out
+
+
+def test_ready_finds_a_download_with_no_record(repo, capsys):
+    folder = make_ready(repo)
+    (folder / "scripts" / "get.sh").write_text("uvx --from huggingface_hub hf download o/New-Pack --revision x\n")
+    assert run(repo, "ready", "c1") == 1
+    out = capsys.readouterr().out
+    assert "o/New-Pack" in out and "r/one" not in out
+
+
+def test_ready_accepts_a_download_of_an_official_driver(repo):
+    folder = make_ready(repo)
+    (folder / "scripts" / "get.sh").write_text("hf download o/Slot\n")
+    drivers = repo / "tools" / "scripts" / "rig-drivers" / "manifest.tsv"
+    drivers.parent.mkdir()
+    drivers.write_text("# comment\na\to/Slot\tfile\n")
+    assert run(repo, "ready", "c1") == 0
+
+
+def test_status_approved_shows_what_is_missing_and_still_writes(repo, capsys):
+    make_ready(repo, plan=READY_PLAN + "TODO\n")
+    assert run(repo, "status", "c1", "approved", "--waiting-for", "--next-step", "Run the queue") == 0
+    assert manifest(repo)["status"] == "approved"
+    assert "plan.md:6: TODO" in capsys.readouterr().out
+
+
+def test_new_plan_has_the_parts_of_a_start(repo):
+    assert run(repo, "new", "c2", "--title", "Two", "--track", "harness", "--topics", "speed", "--question", "Q?") == 0
+    plan = (repo / "bench" / "c2" / "plan.md").read_text()
+    heads = [line[3:] for line in plan.splitlines() if line.startswith("## ")]
+    assert heads == ["Arms", "Recommended settings", "Measures", "Reading and rule (fixed before the run)", "Limits of the test",
+                     "Approvals", "Execution", "Tasks"]

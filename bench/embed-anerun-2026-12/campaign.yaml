@@ -7,9 +7,12 @@ topics:
 - side-model
 - engine
 created: '2026-12-26'
+plain_question: Can a small search model run on a part of the chip that the main AI model does not use?
+about: A search model and the main AI model share the graphics part of the chip, and one makes the other slower. The test runs the search model on the Neural Engine, another part of the same chip, and measures its answers, its speed and the speed of the main model.
 question: 'Which small models and engines do useful work on the Neural Engine of the rig with no measurable loss on the daily driver? First test: does ANERun 0.3.7 serve EmbeddingGemma 2 with the quality and speed of the test server of embed-model-2026-12?'
 waiting_for:
 - user
+- scripts
 - install
 next_step: Approve the ANERun binary (1.4 MB), the model package (1.00 GB) and 1 hour of rig time with the embedding service stopped.
 models:

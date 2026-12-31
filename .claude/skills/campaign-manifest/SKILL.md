@@ -191,10 +191,13 @@ fails, the command restores the files. Edit the YAML by hand only for the fields
 
 ### Open a campaign
 
+The `campaign-start` skill comes first: it has the critique of the design, the approvals of the user and the launch. This recipe has the
+files.
+
 1. Run `campaign.py new <id> --title ... --short-title ... --track ... --topics ... --question ... --plain-question ... --about ...`. It creates `bench/<id>/` with `campaign.yaml`
-   (`status: proposed`) and a `plan.md` with the pointer line to the manifest and a section "Execution" to fill.
+   (`status: proposed`) and a `plan.md` with the pointer line to the manifest and every section of a plan, with a TODO in each empty place.
 2. If the idea sits in `bench/backlog.yaml`, add `--from-idea <idea-id>`. The command copies its fields and removes the item.
-3. Write the plan, and replace each TODO of its section "Execution". `new` sets `waiting_for: [scripts]`; give `--waiting-for` and `--next-step` when something else is missing.
+3. Write the plan, and replace each TODO. `new` sets `waiting_for: [scripts]`; give `--waiting-for` and `--next-step` when something else is missing.
 4. Take shared scripts from `tools/`, never from another campaign (AGENTS.md, "Campaigns are self-contained").
 5. When the user gave the campaign a place in the order, add its id to `next`. See "Order the next campaigns".
 6. Commit the manifest, `plan.md` and the backlog together.
@@ -211,8 +214,8 @@ Do this for an older plan too: a rule can be newer than the plan.
 
 1. Compare the plan and the scripts with the present AGENTS.md ("Campaigns are self-contained", "Share the rig", "Long work on
    the rig") and with `tools/bench/README.md`.
-2. Fill what is missing. When the plan has no section "Execution", copy the one of `PLAN` in `tools/campaigns/campaign.py`.
-3. Check that no TODO is left in `plan.md`.
+2. Run `campaign.py ready <id>` and fill what it lists. `PLAN` in `tools/campaigns/campaign.py` has the text of each section of a plan.
+   The command reads only the files: it does not judge the design. `status <id> approved` shows the same list.
 
 ### Change the status
 
@@ -260,7 +263,7 @@ Backlog items have no `status`: they are always `idea`.
 ## Commands
 
 ```bash
-uv run tools/campaigns/campaign.py --help  # idea, new, status, close, stale; `<command> --help` lists the flags
+uv run tools/campaigns/campaign.py --help  # idea, new, ready, status, close, stale; `<command> --help` lists the flags
 uv run tools/campaigns/build.py          # validate, then write reports/campaigns.{json,html}
 uv run tools/campaigns/build.py --check  # validate and render the page; writes nothing
 uv run tools/campaigns/runtime.py --write  # set compute_hours and the token counts from bench/*/results/
