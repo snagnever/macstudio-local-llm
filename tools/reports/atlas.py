@@ -297,7 +297,7 @@ main .answer li{margin:0; max-width:none; padding-left:16px; border-left:3px sol
 .st,.mk{display:inline-block; font-size:0.82rem; line-height:1.3; padding:2px 8px; border-radius:4px; white-space:nowrap; border:1px solid var(--k); color:var(--ink)}
 .st{background:color-mix(in srgb,var(--k) 16%,var(--surface))}
 .mk{--k:var(--base); color:var(--ink-2); border-style:dashed}
-.st-standard{--k:var(--s3)} .st-regression{--k:var(--s1)} .st-evaluating{--k:var(--s4)} .st-considered{--k:var(--s6)} .st-dropped{--k:var(--k0)} .st-rejected{--k:var(--crit)} .st-cited{--k:var(--base)} .st-none{--k:var(--base)}
+.st-standard{--k:var(--good)} .st-regression{--k:var(--c1)} .st-evaluating{--k:var(--c2)} .st-considered{--k:var(--c3)} .st-dropped{--k:var(--k0)} .st-rejected{--k:var(--crit)} .st-cited{--k:var(--base)} .st-none{--k:var(--base)}
 i.sq{display:inline-block; width:11px; height:11px; border-radius:3px; background:var(--k); margin-right:8px}
 main h3 small{font-weight:400; color:var(--ink-2)}
 
@@ -314,11 +314,11 @@ main .room h3{margin:16px 0 6px; padding:0; border:0; font-size:0.92rem} main .r
 .room-track .gap{position:absolute; top:0; bottom:0; right:0; background:var(--accent-soft)}
 .m{position:absolute; top:50%; width:11px; height:11px; margin:-5.5px 0 0 -5.5px; box-shadow:0 0 0 2px var(--surface)}
 .m-top{background:var(--ink); border-radius:50%}
-.m-local{background:var(--s2); transform:rotate(45deg); width:9px; height:9px; margin:-4.5px 0 0 -4.5px}
-.m-own{background:var(--s3); border-radius:2px; width:6px; height:17px; margin:-8.5px 0 0 -3px}
+.m-local{background:var(--c2); transform:rotate(45deg); width:9px; height:9px; margin:-4.5px 0 0 -4.5px}
+.m-own{background:var(--good); border-radius:2px; width:6px; height:17px; margin:-8.5px 0 0 -3px}
 .room-num{font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--ink)}
 .room-num span::before{content:""; display:inline-block; width:7px; height:7px; margin:0 4px 1px 6px}
-.t-local::before{background:var(--s2); transform:rotate(45deg)} .t-own::before{background:var(--s3)}
+.t-local::before{background:var(--c2); transform:rotate(45deg)} .t-own::before{background:var(--good)}
 .room-axis .room-track{background:none; height:20px; color:var(--ink-2); font-size:0.82rem}
 .room-axis .room-track span{position:absolute; transform:translateX(-50%)}
 
@@ -341,7 +341,7 @@ details.b .top.none,.none{color:var(--ink-2)}
 .body .tbl-scroll table{min-width:560px} .body td.when{white-space:nowrap}
 caption{caption-side:top; text-align:left; padding:8px 11px 4px; font-size:0.82rem; color:var(--ink-2)}
 .body td small{display:block; color:var(--ink-2); font-size:0.82rem}
-tr.local td:first-child{font-weight:600; box-shadow:inset 3px 0 0 var(--s2)}
+tr.local td:first-child{font-weight:600; box-shadow:inset 3px 0 0 var(--c2)}
 .cards-tbl th[scope=row]{position:sticky; left:0; background:var(--surface); font-weight:500; min-width:210px; border-right:1px solid var(--border)}
 .cards-tbl th small{display:block; color:var(--ink-2); font-weight:400; font-size:0.82rem}
 .cards-tbl thead th:first-child{position:sticky; left:0; background:var(--surface); z-index:1}

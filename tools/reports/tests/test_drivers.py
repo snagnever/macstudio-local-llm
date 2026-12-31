@@ -387,7 +387,7 @@ def test_the_size_chart_has_the_memory_and_the_disk_of_each_pack_against_the_mem
 
 def test_the_colors_of_the_slots_are_in_both_themes():
     css = drivers.CSS
-    assert "--k0:light-dark(#76746d,#c3c2b7)" in css and ".k0{--k:var(--k0)} .k1{--k:var(--s1)} .k2{--k:var(--s2)} .k3{--k:var(--s3)}" in css
+    assert "--k0:light-dark(#76746d,#8f8d84)" in css and ".k0{--k:var(--k0)} .k1{--k:var(--c1)} .k2{--k:var(--c2)} .k3{--k:var(--c3)}" in css
 
 
 def test_the_page_names_a_slot_by_its_letter_only():

@@ -11,24 +11,24 @@
 /* Only what page.css of tools/reports does not have. The other colors, the text and the frame of the page are there. */
 :root{
   --muted:#898781; --baseline:#c3c2b7;
-  --accent:#2a78d6; --accent-fill:#1f66bd; --on-accent:#ffffff; --warn:#b06a00; --warn-bg:#fbf1dd;
-  --s4:#eda100; --s5:#e87ba4;
-  --s6:#d23f4a; --s7:#7a5fd0; --s8:#5f7f9c; --s9:#7f9a12; --topic-l:0.55; --topic-c:0.15;
+  --accent:#1f5fbf; --accent-fill:#1f5fbf; --on-accent:#ffffff; --warn:#7d4a04; --warn-bg:#f4e5bf;
+  --s4:#c98a00; --s5:#6a3391;
+  --s6:#8f1838; --s7:#76746d; --s8:#2f97d0; --s9:#23566b; --topic-l:0.55; --topic-c:0.15;
   --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --baseline:#383835;
-    --accent:#3987e5; --accent-fill:#3987e5; --on-accent:#0b0b0b; --warn:#e0a63a; --warn-bg:#2a2312;
-    --s4:#c98500; --s5:#d55181;
-    --s6:#e0616b; --s7:#9a85e6; --s8:#8aa5bf; --s9:#a3b944; --topic-l:0.74; --topic-c:0.13;
+    --accent:#76a7e9; --accent-fill:#76a7e9; --on-accent:#0b0b0b; --warn:#dc9a34; --warn-bg:#35270e;
+    --s4:#f0b93a; --s5:#a874d6;
+    --s6:#e8688a; --s7:#8f8d84; --s8:#85d0f5; --s9:#74b9d3; --topic-l:0.74; --topic-c:0.13;
   }
 }
 :root[data-theme="dark"]{
   --baseline:#383835;
-  --accent:#3987e5; --accent-fill:#3987e5; --on-accent:#0b0b0b; --warn:#e0a63a; --warn-bg:#2a2312;
-  --s4:#c98500; --s5:#d55181;
-  --s6:#e0616b; --s7:#9a85e6; --s8:#8aa5bf; --s9:#a3b944; --topic-l:0.74; --topic-c:0.13;
+  --accent:#76a7e9; --accent-fill:#76a7e9; --on-accent:#0b0b0b; --warn:#dc9a34; --warn-bg:#35270e;
+  --s4:#f0b93a; --s5:#a874d6;
+  --s6:#e8688a; --s7:#8f8d84; --s8:#85d0f5; --s9:#74b9d3; --topic-l:0.74; --topic-c:0.13;
 }
 [hidden]{display:none !important}
 /* the table needs more width than a report */
@@ -42,11 +42,11 @@ button, a, label.check, .card{transition:color .15s, background-color .15s, bord
 input.filter, button.toggle{font-family:var(--mono); font-size:0.78rem; color:var(--ink); background:var(--surface);
   border:1px solid var(--border); border-radius:7px; padding:7px 12px}
 
-/* status colors, shared by the badges, the Kanban cards and the timeline bars */
+/* status colors, from the inks of the covers. They are shared by the badges, the Kanban cards and the timeline bars */
 [data-status]{--c:var(--muted)}
-[data-status="done"]{--c:var(--s3)}
-[data-status="running"]{--c:var(--s1)}
-[data-status="blocked"]{--c:var(--s2)}
+[data-status="done"]{--c:var(--good)}
+[data-status="running"]{--c:var(--s2)}
+[data-status="blocked"]{--c:var(--s3)}
 [data-status="proposed"]{--c:var(--s4)}
 [data-status="approved"]{--c:var(--s9)}
 [data-status="standing"]{--c:var(--s5)}

@@ -243,12 +243,18 @@ def byline(p: dict, authors: list[str]) -> str:
     return f'<p class="pg-meta">By {names}, {date[0].lower() + date[1:]}, {CATEGORIES[p["category"]]}</p>'
 
 
+def inks(category: str) -> str:
+    """The colours of a category in a full page: the ink of the title, and the ground of the cover for the subject of a table."""
+    title, ground = covers.TITLE[category], [theme[0] for theme in covers.INK[category]]
+    return f":root{{--title-ink:light-dark({title[0]},{title[1]});--ground:light-dark({ground[0]},{ground[1]})}}"
+
+
 def full_top(p: dict, parts: list[tuple[str, str]], authors: list[str]) -> str:
     """The site bar, the cover, the title on its plate and the contents. It opens .pg-body, which page-end closes."""
     contents = ""
     if len(parts) > 2 and p.get("toc") is not False:
         links = "".join(f'<a href="#{key}">{esc(short)}</a>' for key, short in parts)
-        contents = (f'\n<nav class="pg-toc" aria-label="On this page" style="--cat:{covers.INK[p["category"]][0][1]}"><div class="pg-tabs"></div><button class="pg-now" type="button" aria-expanded="false" '
+        contents = (f'\n<nav class="pg-toc" aria-label="On this page"><div class="pg-tabs"></div><button class="pg-now" type="button" aria-expanded="false" '
                     f'aria-controls="pg-contents"><b>{esc(parts[0][1])}</b><small>1 of {len(parts)}</small><i></i></button>'
                     f'<div class="pg-list" id="pg-contents">{links}</div></nav>')
     return (site_bar(THEME_BUTTON)
@@ -267,7 +273,7 @@ def render(doc: str, name: str, data: dict, stacked: bool) -> str:
     # The size of an image belongs to the image of this script only.
     has = set(re.findall(r'<meta\s+(?:name|property)="([^"]+)"', masked)) - {"description", "og:title", "og:description"}
     tags = [(k, v) for k, v in metadata(name, data) if k not in has and not (k.startswith("og:image:") and "og:image" in has)]
-    style = css("page-bar.css") + ("\n" + css("page.css") if full else p.get("bar_css", ""))
+    style = css("page-bar.css") + ("\n" + css("page.css") + "\n" + inks(p["category"]) if full else p.get("bar_css", ""))
     head = "\n".join([*([f"<title>{esc(p['title'])}</title>"] if full else []), *([meta_tags(tags)] if tags else []),
                       f"<style>{style}</style>", *([THEME] if full else [])])
     at_head = re.search(r"<meta\s+charset[^>]*>", masked, re.I) or re.search(r"</title>", masked, re.I)
