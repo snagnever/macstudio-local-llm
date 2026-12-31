@@ -10,12 +10,14 @@ topics:
 created: '2026-12-28'
 started: null
 finished: null
+plain_question: Is Muse Glimmer 1.5 fast and good enough to use on this Mac?
+about: The test first compares the speed of Muse Glimmer 1.5 30B with that of Flash-Next, the model of daily use on this Mac. If the speed is good enough, both do the same coding tests.
 question: Is Muse Glimmer 1.5 30B (base, INT4-Q4_K, effort xhigh) on Splash 1.9.2 fast enough on the rig to replace the Flash-Next driver (Swift 1.5) or to be a second model for closed coding tasks, and does it then give better results than Qwen4-35B-A3B on the standard benchmarks?
 verdict: ''
 waiting_for:
-- campaign
+- user
 - install
-next_step: When benchmark-standard-2026-12 releases the rig, add the two rows to rig-weights.tsv, download 21.2 GB (target and draft), and run queue 1 (smoke) and queue 2 (screening), about 2 hours of rig time.
+next_step: 'Choose the test of tool calls of the screening: the plan has the 20 sessions with the rule 19 of 20, and tool-eval-bench replaced them as the standard on 2026-12-29. Then add the two rows to rig-weights.tsv, download 21.2 GB (target and draft), and run queue 1 (smoke) and queue 2 (screening), about 2 hours of rig time. benchmark-standard-2026-12 closed on 2026-12-29, so no campaign blocks this one.'
 models:
 - muse-glimmer-1.5-30b
 - qwen3.8-flash-next

@@ -30,7 +30,8 @@ destination asks for (for example, the published reports and the texts of `tools
   and raw logs under `logs/`. A campaign is a coherent line of work (a model's
   phase, or a cross-model study like `terminal-bench/` or `degeneration/`), not
   one script. Add `campaign.yaml` in the first commit of the directory. An idea
-  without a directory goes in `bench/backlog.yaml`.
+  without a directory goes in `bench/backlog.yaml`. Start it with the
+  [`campaign-start` skill](#start-a-campaign).
 - **A test of a model, a quant, an engine or a template** starts at [Tests of the rig](docs/rig-tests.md): which test to run for each
   change, its time and its command. A quality test uses the [standard benchmarks](docs/standard-benchmarks.md): the settings to keep,
   the baseline and the limits.
@@ -83,6 +84,10 @@ destination asks for (for example, the published reports and the texts of `tools
   When a report replaces an older one, update the page and the entry of the older one instead of adding a second page.
 - **Write and review every page of `reports/` with the `report-writing` skill** (`.claude/skills/report-writing/`): the order of a
   story, the words for a reader from outside, the charts and what to do with a score that was graded again.
+  For a full review, with an impartial opinion and a rewrite that the user edits in a private artifact, follow its
+  [full-review.md](.claude/skills/report-writing/full-review.md). The page changes only after the user says that the text is ready.
+  Before a new lead or conclusion, ask the user for their own words. After a draft, check its numbers and its changes with `check_draft.py`
+  ([draft-checks.md](.claude/skills/report-writing/draft-checks.md)).
 - **Every report ends with its full stack.** See [Reports: thinking effort and full stack](#reports-thinking-effort-and-full-stack).
 - **A cross-model analysis note** → `research/`.
 
@@ -125,7 +130,9 @@ uncontrolled field usage, so treat it as a trend, not a clean benchmark; see
 `tools/ci/campaign_exceptions.txt`. That list only shrinks: do not add a line for a new campaign.
 
 On a pull request and on a push to `main`, the CI runs the suites of `tools/` and the suites of the campaigns that the
-change can reach. A change in `tools/` reaches every campaign that is not closed. Every night, the CI runs every suite.
+change can reach. A change in `tools/` reaches every campaign that is not closed. The slow suite `tools/bench/tests` runs
+only when a path of `INPUTS` in `tools/ci/run_tests.py` changes: when a test there reads a new path outside `tools/bench/`,
+add the path. Every night, the CI runs every suite.
 To run every suite by hand, start the `tests` workflow on GitHub (`gh workflow run tests`).
 
 ## Campaign lifecycle
@@ -158,9 +165,11 @@ Keep it current in the same change as the work, at each of these steps:
   project. The rules are in [The words of a campaign](tools/scripts/rig-live/README.md#the-words-of-a-campaign). To close it, give its
   conclusion too, with `close --conclusion`: the page shows it first in the final result. From 2026-12-29, the build fails when a `done` campaign of the rig
   has no `plain_question` or no conclusion.
+- Give a campaign that compares models or engines the list `compares`, with its sides: slots such as `flashnext-concise`, or
+  `flashnext-concise on splash-1.9.2`. The live page shows who competes at its top, also before a side runs.
 - The list `next` in `bench/backlog.yaml` has the order of the campaigns that run next, and the list of all campaigns on the live page shows it. Only the user decides
   the order. `status` and `close` remove a campaign from the list when it no longer waits.
-- Use `uv run tools/campaigns/campaign.py` for these steps: `idea`, `new`, `status`, `close` and `stale`. Each command that
+- Use `uv run tools/campaigns/campaign.py` for these steps: `idea`, `new`, `ready`, `status`, `close` and `stale`. Each command that
   writes also validates the manifests and rebuilds the tracker.
 - When you close a campaign, `close` sets the status, the dates, `compute_hours`, `tokens_out` and `tokens_in`. Fill
   `metrics`, `links` and `notes` by hand. The build warns when a campaign that finished on or after 2026-12-15 has no
@@ -173,6 +182,18 @@ Keep it current in the same change as the work, at each of these steps:
 - The CI check `.github/workflows/tests.yml` fails when a manifest is invalid.
 
 The `campaign-manifest` skill has the fields and the step-by-step recipes.
+
+### Start a campaign
+
+The `campaign-start` skill (`.claude/skills/campaign-start/`) has the steps from the request to the first run, the design card and the brief
+for the session on the rig. Other documents have only the details of one step.
+
+- **The rig starts after the user says yes to the design card.** An order to run a campaign is not a yes to arms, a rule and a time that the
+  user did not see.
+- **Use the settings that the maker of the model and the engine recommend:** the sampling, the thinking effort and the engine flags. Write the
+  source of each value in the plan, and read it again for each campaign. Write each value that is not the recommended one, and why.
+- **Before the first run,** `campaign.py ready <id>` lists each TODO of the plan, the empty fields, a dependency that is open or closed, and a
+  download with no row in `rig-weights.tsv`. `campaign.py status <id> approved` shows the same list. It does not judge the design.
 
 ## The results boundary (important)
 
@@ -373,6 +394,9 @@ The API price of a model is in `api` of `catalog.models` in the same file, in US
 reference. The provider is the maker of the model; without it, write "median of N providers". A new price is a new row with its date: do not
 change a published row. Use `similar: true` and `name` when the provider sells another model, not these weights.
 
+The default price of the electricity on that page is `catalog.energy` in the same file, in US$ for each kWh. The repository is public: do not write
+the name of the energy company or the city.
+
 The weights of the slots are in `~/rig-drivers/` on the rig, with launchers beside them. The source of the
 launchers is `tools/scripts/rig-drivers/`; `install.sh` there moves the files of `manifest.tsv` out of the
 Hugging Face cache, or out of `~/.cache/local-llms` for the NemoChonk packs, and leaves a symbolic link at the old
@@ -456,6 +480,18 @@ that thinks with fewer tokens, so a comparison that says only "Flash-Next" hides
   Flash-Next driver" there by date: base before 2026-10-11, Swift 1.5 from that day on. An arm that names its pack
   overrides the date.
 
+## Text for readers: models and engines are the objects of study
+
+This rule covers every text that a reader outside of the project can see: the fields of `campaign.yaml` and `bench/backlog.yaml`, the live page,
+`tools/reports/pages.yaml`, the pages of `reports/`, a `results/summary.md` and a model card.
+
+- **Make the model or the engine the subject of the sentence,** with its name, its version and what it is for: "The same model, NemoChonk-Nano,
+  runs with the same 4-bit quantization, oQ4e, on two engines: oMLX 0.8.9 and Splash 1.9.3, both focused on speed and performance."
+- **Do not write "our model", "my default" or "I want to see".** A field of a manifest, the live page, a summary and a model card have no first person.
+- **A page that the owner signs can have a little first person,** only for a decision, a doubt or a mistake of the owner. A test and its results
+  do not need it.
+- Do not rewrite the texts of closed campaigns for this rule.
+
 ## Comparisons: noise and arm names
 
 These two rules cover every comparison: a chat answer, a `results/summary.md`, a report and a model card.
@@ -473,6 +509,7 @@ as "within noise", "likely real" or "not enough data".
 - A high p-value does not prove that two sides are equal. With few questions, write "not enough data".
 - With one run and no pairs, say that the noise is not measured. Do not invent a margin.
 - A decision rule that was fixed before the run does not change. Give its verdict and the statistic side by side.
+- When the user changes a limit after the first result, give both verdicts, with the old limit and with the new one, and the date of the change.
 
 **Give each arm a clear name.** An arm code such as `nch` or `cv2` means nothing to a reader outside the campaign.
 

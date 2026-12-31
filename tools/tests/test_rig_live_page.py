@@ -204,6 +204,7 @@ def test_the_result(page):
         assert words in found["tech"], words
 
 
+ENERGY = ["Energy for 100 right answersalso counts the wrong answers", "523 Wh$0.068", "", "780 Wh$0.10", "33% lesswith Flash-Next"]
 HARD = [["LiveCodeBench hard100 problems"],
         ["Right answers", "89.588 and 91 of 100", "", "66of 100", "1.4× morewith Flash-Next"],
         ["Tokens for each answer", "1,000", "", "2,000", "2.0× fewerwith Flash-Next"],
@@ -212,6 +213,7 @@ HARD = [["LiveCodeBench hard100 problems"],
         ["Average speed", "100 tokens/s", "", "151 tokens/s", "1.5× fasterwith Qwen4"],
         ["Tokens for each right answeralso counts the wrong answers", "1,117", "", "3,030", "2.7× fewerwith Flash-Next"],
         ["Time for each right answeralso counts the wrong answers", "5 min 8 s", "", "6 min 53 s", "4% fasterwith Flash-Next"],
+        ENERGY,
         ["API price for 100 right answersalso counts the wrong answers", "≈ $1.46Qwen3.8 Flash, a similar model, Alibaba, 2026-12-30", "", "$2.25Alibaba, 2026-12-30", "Reference price only"]]
 
 
@@ -257,13 +259,13 @@ def test_the_parts_of_the_final_result(page):
     # The other test has no speed. Its place stays, so the tiles of the two tests are in line.
     assert final["tiles"][4][1] == "Not enough data" and final["tiles"][5] == ["Speed", "Not measured", "", names, ["Not recorded"] * 2] and len(final["tiles"]) == 8
     # The table has the row of a measure only when a model has it: this test has no thinking and no speed.
-    assert final["table"][0] == HARD and [row[0] for row in final["table"][1][1:]] == ["Right answers", "Tokens for each answer", "Time for each answer", HARD[6][0], HARD[7][0]]
+    assert final["table"][0] == HARD and [row[0] for row in final["table"][1][1:]] == ["Right answers", "Tokens for each answer", "Time for each answer", HARD[6][0], HARD[7][0], ENERGY[0]]
     # The squares: both right, only one of them, and neither.
     assert final["squares"] == ["61Both right27Only Flash-Next5Only Qwen47Neither"]
     assert final["first"]["bars"] == [["LiveCodeBench hard", "true"], ["tool-eval-bench", "false"]]
     assert final["first"]["figures"] == ["What 100 right answers cost", "The same questions, side by side", "Right answers with a time limit", "Right answers for a budget", "The length of each answer", "One model divided by the other, with 95% intervals",
                                          "The same question in the two models", "Speed and length of the answer", "Is the difference real?", "Spread of the answers", "Totals", "Method"]
-    assert final["first"]["dots"] == [2, 4, 6, 7, 3, 6]  # the ends of the curves, the ends and the budget, the answers, the ratios, the questions, the answers
+    assert final["first"]["dots"] == [2, 4, 6, 8, 3, 6]  # the ends of the curves, the ends and the budget, the answers, the ratios, the questions, the answers
     assert not final["open"] and "9 answers of Qwen4 stopped at the limit of tokens" in final["text"] and "0.99 (0.84 to 1.16)" in final["text"]
     # A click changes the charts of single answers. The other test has no speed. New data keeps the test and the open part.
     assert final["second"]["bars"][1][1] == "true" and "Speed and length of the answer" not in final["second"]["figures"]
@@ -293,24 +295,120 @@ def test_the_api_price_in_the_table(page):
     assert not any(word in one["text"] for one in found.values() if isinstance(one, dict) for word in ("NaN", "Infinity", "undefined"))
 
 
+def test_the_energy_price(page):
+    found = page("the_energy_price")
+    assert not found["errors"]
+    costs = {what: (row[1], row[3], row[4]) for what, row, *_ in found["steps"]}
+    less = "33% lesswith Flash-Next"
+    assert found["steps"][0][1] == ENERGY and found["steps"][0][2] == "Energy price: $0.13for each kWh, without taxes.Use the default"
+    assert costs["0,26"] == ("523 Wh$0.14", "780 Wh$0.20", less) and costs["0"] == ("523 Wh$0", "780 Wh$0", less)
+    for wrong in ("", "-1", "abc", "1e3", "Infinity", "9" * 400):
+        assert costs[wrong] == costs["0"] and found["warnings"][wrong] == "Write a number, such as 0.13."
+    assert found["warnings"]["0"] == found["warnings"]["default"] == "" and found["invalid"] == ["false"]
+    assert costs["default"] == costs["start"] and found["kept_after_default"] is None
+    assert found["other_value"] == "Energy price: $0.26for each kWh.Use the default" and found["kept_value"] == "0.26"
+    assert found["opened_again"] == "523 Wh$0.14" and found["no_storage"] == "523 Wh$0.14"  # a browser that keeps nothing uses it until the page closes
+    assert found["no_storage_default"] == "523 Wh$0.068"
+    assert found["no_price"] == "523 Wh" and found["empty"] == "Energy price: $for each kWh." and found["own"] == "523 Wh$0.14"
+    assert found["asked"] == []  # the value goes to no address
+
+
+def test_a_click_that_leaves_the_field_of_the_energy_price(page):
+    pressed = page("the_energy_price")["pressed"]
+    # The browser sends no click to a button that a new drawing replaced between the press and the release.
+    assert [(one["held"], one["before_click"], one["after"]) for one in pressed.values()] == [(0, 0, True)] * 2
+    assert (pressed["other"]["cost"], pressed["other"]["kept"]) == ("523 Wh$0.14", "0.26")
+    assert (pressed["reset"]["cost"], pressed["reset"]["kept"]) == ("523 Wh$0.068", None)  # the button is newer than the typed price
+
+
+def test_new_data_while_a_person_types_the_energy_price(page):
+    found = page("the_energy_price")
+    assert found["while_typing"] == {"text": "0.2", "focus": True, "selected": [1, 2], "cost": "523 Wh$0.068", "same": True}
+    assert found["not_typing"] == [None, None]  # the page takes the focus of nothing
+    assert found["after_reset"]  # a person with a keyboard stays at the button
+
+
+def test_the_energy_that_is_missing(page):
+    found = page("the_energy_that_is_missing")
+    name, method = ENERGY[0], "The power comes from the sensors of the Mac, not from the wall socket.The energy includes what the Mac uses when it is idle.The cost of the electricity uses the energy price of the field."
+    assert not found["errors"] and found["all"]["rows"] == [ENERGY, [name, "Not measured", "", "Not measured", ""]] and found["all"]["field"] == 1
+    assert found["old"]["rows"][0] == [name, "Not measured", "", "Not measured", ""] and found["runs"]["rows"][0] == [name, "At the end of the test", "", "At the end of the test", ""]
+    assert found["one"]["rows"][0] == [name, "523 Wh$0.068", "", "Not measured", ""] and found["one"]["field"] == 1
+    assert found["no_right"]["rows"][0][3:] == ["No right answers", ""] and found["small"]["rows"][0][1] == "8.0 Wh$0.0010"
+    assert found["before"]["rows"] == [None, None]  # an older service: the page stays as it was
+    for dark in ("old", "runs", "before"):
+        assert found[dark]["field"] == 0 and "Electricity" not in found[dark]["text"] and method not in found[dark]["text"]
+    assert method in found["all"]["method"] and "Energy for 100 right answers" in found["all"]["intervals"]
+    assert "Electricity, kWh" in found["all"]["totals"] and "0.936" in found["all"]["totals"] and "0.515" in found["all"]["totals"] and "Not measured" in found["one"]["totals"]
+    assert not any(word in one["text"] for one in found.values() if isinstance(one, dict) for word in ("NaN", "Infinity", "undefined"))
+
+
+def test_this_mac_or_the_api(page):
+    found = page("this_mac_or_the_api")
+    way, back = "API price ÷ electricity of this Mac", "electricity of this Mac ÷ API price"
+    mac, near = "This Mac, electricity$0.068523 Wh", "API, price of a similar model≈ $1.46"
+    assert not found["errors"] and found["similar"] == [f"About 22×{way}", mac, near, 2]
+    assert found["exact"] == [f"22×{way}", mac, "API, at Alibaba$1.46", 2]
+    assert found["base"] == [f"About 22×{way}", mac, "API, price of the base model≈ $1.46", 2]
+    assert found["at_most"] == [f"At most 22×{way}", mac, "API, at Alibabaat most $1.46", 2]
+    assert found["at_most_similar"] == [f"At most about 22×{way}", mac, "API, price of a similar modelat most ≈ $1.46", 2]
+    assert found["median"][2] == "API, median of 5 providers$1.46" and found["near_ten"][0] == f"10×{way}"  # 9.95 is not "9.9" and not "10.0"
+    assert found["cheap_api"] == [f"5.0×{back}", "This Mac, electricity$7.32523 Wh", "API, at Alibaba$1.46", 2]
+    assert found["cheap_at_most"][0] == f"At least 5.0×{back}"
+    assert found["old"] == ["No comparison yet", "This Mac, electricityNot measured", near, 1]
+    assert found["runs"][1] == "This Mac, electricityAt the end of the test"
+    assert found["no_api"] == ["No comparison yet", mac, "APINo price", 1]
+    assert found["no_price"] == ["No comparison yet", "This Mac, electricity523 Wh", near, 0]
+    assert found["zero"] == ["The electricity has no price", "This Mac, electricity$0523 Wh", near, 2]
+    assert found["free_api"] == ["The API is free", mac, "API, at Alibaba$0", 2]
+    assert found["failed"] == ["No comparison yet", "This Mac, electricityNot measured", "API, price of a similar modelNot measured", 0]
+    assert found["neither"] is None
+    assert found["limit"] == "This Mac has only the cost of electricity here. The price of the computer is not included."
+    assert found["widths"] == [3.0, 65.0, 4.5, 100.0]  # one scale for all the bars of a test
+    assert found["order"] == ["duel", "versus", "rate"]
+    # A test with no energy and no price has no group, and a model with no right answer has no cost of a right answer.
+    assert found["groups"] == [["LiveCodeBench hard", ["Flash-Next Swift 1.5effort high", "Qwen4-35B baseeffort high"]]]
+    assert found["no_right"] == ["Qwen4-35B baseeffort high"] and found["nobody_right"] == 0
+    assert not any(word in text for text in found["all"] for word in ("NaN", "Infinity", "undefined", "null"))
+
+
 def test_the_fourth_tile(page):
     found = page("the_cost_in_the_final_result")
     names = ["Flash-Next ", "Qwen4 "]
     assert not found["errors"]
-    assert found["tiles"][3] == ["API price for 100 right answers", "Reference price only", "", names, ["≈ $1.46", "$2.25"]]
-    assert found["tiles"][7] == ["API price for 100 right answers", "Not measured", "", names, ["No price"] * 2]  # its place stays
+    assert found["tiles"][3] == ["Energy for 100 right answers", "Flash-Next", "uses 33% less", names, ["523 Wh, $0.068", "780 Wh, $0.10"]]
+    assert found["tiles"][7] == ["Energy for 100 right answers", "Not measured", "", names, ["Not measured"] * 2]  # its place stays
+    assert found["also"] == ["API price: ≈ $1.46 and $2.25. For reference only."]
+    assert found["tie"][1:3] == ["Statistical tie", ""] and found["no_tariff"]["tiles"][3][4] == ["523 Wh", "780 Wh"] and found["energy_only"]["also"] == 0
+    # With no energy in two models, the tile has the API price.
+    price = ["API price for 100 right answers", "Reference price only", "", names, ["≈ $1.46", "$2.25"]]
+    assert found["one_energy"]["tiles"][3] == found["gap"]["tiles"][3] == price and found["one_energy"]["also"] == 0
+    assert found["gap"]["tiles"][7] == [price[0], "Not measured", "", names, ["No price"] * 2]
     assert found["same_weights"] == ["API price for 100 right answers", "Flash-Next", "costs 35% less", names, ["$1.46", "$2.25"]]
     assert found["none"] == [tile[0] for tile in found["old"]["tiles"]] == ["Quality", "Speed", "Time"] * 2  # no price in any test
 
 
 def test_what_100_right_answers_cost(page):
     found = page("the_cost_in_the_final_result")
-    assert found["figures"][0] == "What 100 right answers cost" and found["halves"] == ["The same tokens from a provider"]
-    assert found["about"] == ["Alibaba, 2026-12-30. ≈ The price of Flash-Next is the one of a similar model, Qwen3.8 Flash."]
-    assert found["bills"] == [["≈ $1.46", "27% went to wrong answers"], ["$2.25", "34% went to wrong answers"]]
-    assert found["parts"] == ["$1.07 in right answers and $0.40 in wrong answers", "$1.48 in right answers and $0.77 in wrong answers"]
-    assert found["focus"] == [0, 0] and found["tip"] == [False, found["parts"][0]] and found["gone"]
-    assert found["widths"] == [[47, 18], [66, 34]]  # one scale for the models
+    assert found["figures"][0] == "What 100 right answers cost" and found["halves"] == ["Electricity on this Mac", "The same tokens from a provider"]
+    assert found["about"] == ["Measured by the sensors of the Mac.", "Alibaba, 2026-12-30. ≈ The price of Flash-Next is the one of a similar model, Qwen3.8 Flash."]
+    assert found["bills"] == [["$0.068523 Wh", "28% went to wrong answers"], ["$0.10780 Wh", "34% went to wrong answers"], ["≈ $1.46", "27% went to wrong answers"], ["$2.25", "34% went to wrong answers"]]
+    assert found["parts"] == ["$0.049 in right answers and $0.019 in wrong answers", "$0.067 in right answers and $0.034 in wrong answers", "$1.07 in right answers and $0.40 in wrong answers", "$1.48 in right answers and $0.77 in wrong answers"]
+    assert found["focus"] == [0] * 4 and found["tip"] == [False, found["parts"][0]] and found["gone"]
+    assert found["widths"] == [[48, 19], [66, 34], [47, 18], [66, 34]]  # one scale for the models
+
+
+def test_the_electricity_in_the_charts(page):
+    found = page("the_cost_in_the_final_result")
+    electricity, provider = "Electricity on this Mac", "The same tokens from a provider"
+    assert found["one_energy"]["halves"] == [electricity, provider] and found["one_energy"]["bills"] == 3 and found["one_energy"]["buttons"] == 0
+    assert found["no_tariff"]["all"][:2] == ["523 Wh", "780 Wh"] and found["no_tariff"]["budget"] == ["2.0 Wh", "1", "1"]
+    assert found["free"]["all"][:2] == ["$0523 Wh", "$0780 Wh"] and found["free"]["budget"] == ["2.0 Wh", "1", "1"]  # a budget of $0 says nothing
+    for one in ("limit", "energy_only"):
+        assert found[one]["halves"] == [electricity] and found[one]["buttons"] == 0 and found[one]["budget"] == ["$0.00026", "1", "1"]
+    assert found["energy_gap"]["halves"] == [electricity, provider] and found["energy_gap"]["buttons"] == 0 and found["energy_gap"]["budget"] == ["$0.030", "2", "1"]
+    assert found["nobody_right"]["bills"] == 2 and "No right answers" in found["nobody_right"]["text"]
+    assert not any(word in found[one]["text"] for one in ("one_energy", "no_tariff", "free", "limit", "energy_gap", "energy_only", "nobody_right") for word in ("NaN", "Infinity", "undefined", "null"))
 
 
 def test_the_chart_of_the_cost_follows_the_table(page):
@@ -323,8 +421,11 @@ def test_the_chart_of_the_cost_follows_the_table(page):
 def test_right_answers_for_a_budget(page):
     found = page("the_cost_in_the_final_result")
     budget = found["budget"]
-    assert found["figures"][2:4] == ["Right answers with a time limit", "Right answers for a budget"] and found["buttons"] == []
-    assert budget["start"] == ["$0.030", "2", "1"] and budget["label"] == "Budget" and budget["says"] == "$0.030: 2 right with Flash-Next, 1 right with Qwen4"
+    assert found["figures"][2:4] == ["Right answers with a time limit", "Right answers for a budget"] and found["buttons"] == [["Electricity", "true"], ["API price", "false"]]
+    assert budget["start"] == ["$0.00026", "1", "1"] and budget["electricity"] == ["$0", "0", "0"]  # the button changes the cost and keeps the place
+    assert "Electricity of the answers, in the order of the test." in budget["about"] and budget["buttons"] == [["Electricity", "false"], ["API price", "true"]] and budget["same"]
+    assert budget["kept"] == ["false", "true"]  # new data keeps the button too
+    assert budget["api"] == ["$0.030", "2", "1"] and budget["label"] == "Budget" and budget["says"] == "$0.030: 2 right with Flash-Next, 1 right with Qwen4"
     assert budget["at_40"] == ["$0.024", "1", "0"] and budget["at_100"] == ["$0.060", "2", "1"] and budget["at_0"] == ["$0", "0", "0"]
     assert budget["again"] == ["$0.024", "1", "0", "40"]  # new data keeps the budget
     assert "≈ The price of Flash-Next is the one of a similar model, Qwen3.8 Flash." in budget["text"] and "This is round 1." in budget["text"]
@@ -558,6 +659,15 @@ def test_the_style_of_the_pointer_is_of_the_charts_only():
     assert len(re.findall(r"\.mark\{", source)) == 1 and ".mark>" not in source
 
 
+def test_the_title_of_a_chart_keeps_its_height():
+    """A value that wraps only when it is long moves the chart away from the pointer, and back, without end."""
+    source = (TOOLS / "scripts/rig-live/index.html").read_text()
+    assert re.search(r"\.chart h2\{[^}]*white-space:nowrap", source)
+    # the longest title and value, "Reading speed" and "last 10,000 tokens/s", need 253 px in one line
+    limit = re.search(r"@container \(max-width:(\d+)px\)\{\.chart h2\{flex-direction:column", source)
+    assert limit and int(limit[1]) >= 253 and re.search(r"\.chart\{container-type:inline-size", source)
+
+
 def test_the_parts_of_a_test(page):
     found = page("the_parts_of_a_test")
     parts = found["first"]["parts"]
@@ -612,6 +722,62 @@ def test_the_line_below_the_title_keeps_its_height(page):
         assert now["say"].startswith("Flash-Next Swift 1.5 ") and "Flash-Next" not in now["sub"]
         assert now["own"][0] == "now" and " in." in now["own"][1]
     assert found["gap"]["say"] == "Flash-Next Swift 1.5 has no large request now" and "in this state." in found["gap"]["own"][1]
+
+
+def test_the_head_names_the_model_that_runs(page):
+    found = page("the_head_names_the_model")
+    assert not found["errors"]
+    small, wide, name = found["small"], found["wide"], "Flash-Next Swift 1.5 + Heretic v2 LoRA"
+    assert small["say"] == wide["say"] == f"{name} is reading question 4 of 6"
+    # The phases say how many questions there are. On a small screen they are lower on the page. The right answers are with the map.
+    assert small["sub"].startswith("LiveCodeBench hard, 100 problems, round 2. ") and small["sub"].endswith("3 of 6 questions answered.")
+    assert wide["sub"].startswith("LiveCodeBench hard, round 2. ") and "answered" not in wide["sub"] and " in." in wide["sub"]
+    assert wide["button"] == [False, "Model details", "false"] and wide["more"] is None
+    assert found["open"]["button"] == [False, "Model details", "true"]
+    rows = dict(found["open"]["more"])
+    assert rows["LoRA"].startswith("Heretic v2, someone/heretic @ c6bd0c1") and rows["Engine"] == "Splash 1.9.2" and rows["Quantization"] == "GGUF IQ4_XS, n-gram table Q8_0"
+    assert rows["Memory after loading"] == "71.1 GB" and rows["Draft model"] == "DFlash2, incoai/Fast-DFlash2 @ a22a174" and rows["Thinking effort"] == "xhigh"
+    assert found["shut"]["more"] is None and found["shut"]["button"][2] == "false"
+    assert found["load"]["say"] == f"Loading {name}" and found["load"]["sub"].startswith("LiveCodeBench hard, round 2. ")
+    assert found["cooldown"]["say"] == "Cooling down before the next step" and found["cooldown"]["button"][:2] == [False, "Last model: details"]
+    assert dict(found["trial"]["more"]) == {"Quantization": "Q2_0"}  # only what the page knows
+    assert found["opening"]["button"][0] and found["opening"]["more"] is None and found["none"]["button"][0]
+
+
+def test_a_step_whose_title_is_not_its_model_still_has_it_in_the_title(page):
+    found = page("the_name_of_the_model_in_a_step_with_another_name")
+    assert found["say"] == "Fast is writing one answer" and found["sub"].startswith("Two sessions of 256K. ") and not found["errors"]
+
+
+def test_the_sides_of_the_campaign_are_at_the_top(page):
+    found = page("the_sides_at_the_top")
+    assert not found["errors"] and found["none"] is found["one_model"] is None
+    running, texts = found["running"], lambda name: [side[2] for side in found[name]["sides"]]
+    assert running["says"].startswith("Competing models") and texts("running") == ["Qwen4 baseQ8_K_XL", "FastIQ4_XSrunning now"]
+    assert [side[0] for side in running["sides"]] == ["", "here"] and running["table"] is None
+    assert [side[1] for side in running["sides"]] == ["--side:var(--side-1)", "--side:var(--side-2)"]
+    rows = {row[0]: row[1:] for row in found["open"]["table"]}
+    assert rows["Quantization"] == ["GGUF Q8_K_XL", "GGUF IQ4_XS, n-gram table Q8_0"] and rows["Thinking effort"] == ["high", "xhigh"]
+    assert rows["Engine"] == ["Splash 1.9.2"] and rows["LoRA"] == ["None"]  # the same in both, so it has one value
+    assert found["outside"]["says"].endswith("The current phase is not part of this comparison. It tests Fast + Heretic v2 LoRA.")
+    assert not any(side[0] for side in found["outside"]["sides"])
+    assert texts("loading")[1].endswith("loading now") and texts("last")[1].endswith("ran last") and "not part" not in found["last"]["says"]
+
+
+def test_the_sides_are_the_versions_of_an_engine(page):
+    found = page("the_sides_at_the_top")
+    assert found["engines"]["says"].startswith("Competing engines") and "both with Fast" in found["engines"]["says"]
+    assert [side[2] for side in found["engines"]["sides"]] == ["Splash 1.8.2", "Splash 1.9.2running now"]
+    rows = {row[0]: row[1:] for row in found["engines_open"]["table"]}
+    assert rows["Engine"] == ["Splash 1.8.2", "Splash 1.9.2"] and rows["Memory after loading"] == ["Not recorded", "71.1 GB"]
+    unknown = found["engine_not_known"]  # an old index does not say the version, so the page does not guess
+    assert not any(side[0] for side in unknown["sides"]) and "not part" not in unknown["says"]
+
+
+def test_a_campaign_that_gives_no_sides_shows_the_models_that_ran(page):
+    found = page("the_sides_at_the_top")
+    assert found["no_sides"]["says"].startswith("Fast") and [side[2] for side in found["no_sides"]["sides"]] == ["FastIQ4_XSrunning now", "Qwen4 baseQ8_K_XL"]
+    assert found["no_pack"]["sides"][0][2] == "new-one" and "Compare" not in found["no_pack"]["says"]  # no pack in the catalog, so nothing to compare
 
 
 def test_a_dead_queue_does_not_count_the_time_of_its_step(page):

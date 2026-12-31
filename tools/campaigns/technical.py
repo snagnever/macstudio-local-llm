@@ -40,6 +40,15 @@ def _prices(arch: str, model: dict) -> list[dict]:
     return sorted(rows, key=lambda row: row["as_of"])
 
 
+def _energy(price: object) -> dict | None:
+    """The default price of the electricity of the rig, in US$ for each kWh. The live page gets no other word of the note."""
+    if price is None:
+        return None
+    if not isinstance(price, dict) or not _amount(price.get("usd_per_kwh")):
+        raise ValueError(f"catalog.energy: usd_per_kwh must be a number, zero or more: {price}")
+    return {"usd_per_kwh": price["usd_per_kwh"], "without_taxes": "without taxes" in str(price.get("note") or "")}
+
+
 def _slot(slot: dict, catalog: dict, prices: dict) -> dict:
     pack = catalog["weights"][slot["weights"]]
     model = catalog["models"][pack["arch"]]
@@ -69,4 +78,5 @@ def technical(root: Path) -> dict | None:
     prices = {arch: _prices(arch, model) for arch, model in catalog["models"].items()}
     slots = {f"{driver['id']}-{name.replace('_', '-')}": _slot(slot, catalog, prices)
              for driver in data["drivers"]["list"] for name, slot in driver["slots"].items() if "weights" in slot}
-    return {"computer": catalog.get("computer") or {}, "engines": catalog.get("engines") or {}, "models": slots}
+    return {"computer": catalog.get("computer") or {}, "engines": catalog.get("engines") or {}, "models": slots,
+            "energy": _energy(catalog.get("energy"))}

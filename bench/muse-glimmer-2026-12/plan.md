@@ -159,7 +159,7 @@ O teste conta desvios que um script confere, sem juiz. Ele cobre os três relato
 ## Execução
 
 - **Quem executa:** uma sessão do app do Claude na conexão SSH `macstudio`, ligada à sessão do MacBook ([regra](../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent)). O worktree no rig é `~/LocalProjects/macstudio-local-llm-glimmer`.
-- **Antes da primeira fila:** esperar a benchmark-standard-2026-12 liberar o rig. Depois, rodar `rig hold muse-glimmer-2026-12`.
+- **Antes da primeira fila:** a benchmark-standard-2026-12 fechou em 29/12 e não bloqueia mais esta campanha. Rodar `rig hold muse-glimmer-2026-12`.
 - **Embeddings:** parar o serviço com `~/rig-drivers/embed-service.sh stop` na etapa 1, que mede velocidade. Nas etapas 2 e 3 ele pode ficar ligado.
 - **Download, aprovado pelo usuário em 28/12.** São 21,23 GB. Não baixar enquanto outra campanha mede no rig. Antes, gravar as duas linhas em [`rig-weights.tsv`](../../tools/scripts/rig-weights.tsv) com `testing`.
 

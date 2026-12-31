@@ -9,13 +9,13 @@
 # title        the finding of the page, up to 70 characters. The page, the tab, the index, a link and the social image show it.
 # other_title  the reason why a bar page shows another title. Without it, page.py fails when the <h1> of the page is not title.
 # summary      the text in the index and in a link, up to 200 characters. It does not repeat the title. Keep the limits of a result in it.
+#              The title and the summary are about the models and the engines, with no first person (AGENTS.md, "Text for readers").
 # date         the last change of the content.
 # pinned, historical, card (its own social image), built_by (git does not track the page), toc: false and
 # bar_css (a correction of the bar for the layout of an older page) are optional.
 site:
   authors: [Vitor de Araujo, Claude]  # below the title of each full page, before the date
   url: https://snagnever.github.io/macstudio-local-llm/
-  note: On this site, "Flash-Next base" is the model with no fine-tune, and "Swift 1.5" is the fine-tune of it that thinks less.
 
 pages:
   # ---- engines and speed
@@ -89,9 +89,9 @@ pages:
      title: "Qwen4-35B-A3B writes faster, but hard work takes it just as long",
      summary: "A typical GPQA question takes it less than half the time. On 100 hard LiveCodeBench problems it took as long as Flash-Next Swift 1.5 and solved 67, against 88 and 92."}
   nemochonk-omlx-2026-12.html:
-    {frame: full, category: compare, composition: 4, date: 2026-12-30,
+    {frame: full, category: compare, composition: 4, date: 2026-12-31,
      title: "NemoChonk-Nano keeps up with Flash-Next Swift 1.5 in the first tests",
-     summary: "254 of 264 questions right against 255, and 11 of 12 hard LiveCodeBench problems, with 16 GB less memory. Swift 1.5 is faster in long conversations, but on another engine."}
+     summary: "254 of 264 questions right against 255, and 11 of 12 hard LiveCodeBench problems, with 16 GB less memory. In long conversations Swift 1.5 is still faster, also with both on Splash."}
   qwen38-flashnext-base-vs-swift.html:
     {frame: bar, category: compare, composition: 2, seed: base-vs-swift, date: 2026-11-02,
      title: "Flash-Next base against Swift 1.5 on two servers",

@@ -10,6 +10,8 @@ topics:
 created: '2026-12-26'
 started: null
 finished: null
+plain_question: Can this Mac run a model that is larger than its memory, at a useful speed?
+about: DeepSeek-V4.1-Flash-1214 does not fit in 128 GB of memory. The program Sushi keeps a part of it in memory and reads the rest from the disk. The test measures the speed, then the right answers on hard coding problems.
 question: Does DeepSeek-V4.1-Flash-1214 on Sushi run on the rig at a speed that is useful on demand, without swap or loops, and does it solve more hard problems than the Flash-Next driver (Swift 1.5)?
 verdict: ''
 waiting_for:

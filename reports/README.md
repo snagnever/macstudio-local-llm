@@ -46,6 +46,7 @@ Self-contained dashboards and pages for local-LLM benchmarks on the Mac Studio (
 ## Create a page
 
 The [`report-writing` skill](../.claude/skills/report-writing/SKILL.md) says what to write and in which order. This section has the mechanics.
+To review a page that exists, with a rewrite that you edit in a private artifact, ask for a [full review](../.claude/skills/report-writing/full-review.md).
 
 `tools/reports/page.py` writes the common frame of every page: the site bar with the link to the index, the cover, the title,
 the contents, the theme button, the metadata for social links, the index and its small covers, and the social images. You write
@@ -77,6 +78,7 @@ The line below the title has the authors, the date and the category. The names a
    ```
 
    - Do not write `<title>`, `<h1>`, `<header>`, a theme button or a link to the index. The frame has them.
+   - Write about the models and the engines as the objects of a study, with little first person ([rule](../AGENTS.md#text-for-readers-models-and-engines-are-the-objects-of-study)).
    - Each `<section>` of the first level has an `id` and a `data-toc`, its name in the contents, with at most 26 characters.
      The contents appear when the page has three parts or more. "Full stack" comes from `stack.py` and counts as one.
      They are a list at the side from 1040 px. In a narrower window they are a bar with as many names side by side as fit, and a button
@@ -114,6 +116,10 @@ Run the tool again after a renderer rebuilds a page. The generators of the drive
 
 The covers are drawn by `tools/reports/covers.py`. A cover is abstract: it shows no data, and a new composition must not look like a
 chart with bars, lines or points on axes. A published cover changes only when the entry of its page changes.
+
+The index opens with a band that `covers.band()` draws: one zone for each category, with a part of a cover of that category. `ZONES` in
+`covers.py` has the cover of each zone. The button of each category has an icon that `covers.sign()` draws from `SIGNS`, a grid of 8 x 6
+cells. A new category needs a zone and a sign there.
 
 In the index, the text of a page is on a plate of glass over the lower part of its cover. A cover with a new colour must keep the text easy to
 read: check the index in both themes. A demo has no cover. Its entry in `demos` of `pages.yaml` has `href`, `title`, `summary` and `shot`,

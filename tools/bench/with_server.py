@@ -420,7 +420,8 @@ def measure(args: argparse.Namespace, index: State, step: str) -> int:
         files["sensors"] = f"logs/{args.name}-sensors.jsonl"  # else the energy comes from the rows of the queue
     if args.live_text:
         files["text"] = f"logs/{args.name}-text.jsonl"
-    index.step(step, stage="wait_memory", run=args.name, model_id=None, parts_total=args.parts, files=files)
+    index.step(step, stage="wait_memory", run=args.name, model_id=None, server_command=args.server,
+               parts_total=args.parts, files=files)
     wait_for_memory(args.min_free_gb)
     results.mkdir(parents=True, exist_ok=True)
     logs.mkdir(parents=True, exist_ok=True)

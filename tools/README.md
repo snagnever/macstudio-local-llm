@@ -37,7 +37,7 @@ On a Mac, `run_tests.py` can wait for the large suites of other sessions ([why](
 
 | Script | Use |
 |---|---|
-| `campaign.py` | add an idea, open, change and close a campaign, list the stale ones. Start here |
+| `campaign.py` | add an idea, open, change and close a campaign, list what one needs before its first run (`ready`), list the stale ones. Start here |
 | `build.py` | validate the manifests, and write the tracker page |
 | `runtime.py` | measure the run time and the tokens that a campaign recorded |
 | `backfill.py` | write a draft manifest for an old campaign directory that has none |
@@ -47,7 +47,7 @@ On a Mac, `run_tests.py` can wait for the large suites of other sessions ([why](
 
 | Script | Use |
 |---|---|
-| `reports/covers.py` | draw the abstract cover of a public page from its category, composition and seed; `reports/page.py` calls it |
+| `reports/covers.py` | draw the abstract cover of a public page from its category, composition and seed, the band at the top of the index and the icons of the category buttons; `reports/page.py` calls it |
 | `reports/page.py` | write the common frame of every public page, the index and the social images, from `pages.yaml` |
 | `reports/fonts.py` | write the two font files of the public pages from the Google Fonts originals. Run it only to change a font |
 | `reports/stack.py` | write the "Full stack" section and the effort line of each report, from `stacks.yaml` |

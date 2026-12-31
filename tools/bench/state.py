@@ -134,7 +134,7 @@ def write_json(path: Path, data: dict) -> None:
 
 def new_step(step_id: str) -> dict:
     return {"id": step_id, "phase": None, "title": None, "status": "pending", "stage": None, "stage_since": None,
-            "started": None, "ended": None, "exit_code": None, "run": None, "model_id": None, "parts_total": None,
+            "started": None, "ended": None, "exit_code": None, "run": None, "model_id": None, "server_command": None, "parts_total": None,
             "parts": {}, "files": {}}
 
 

@@ -1,7 +1,7 @@
 """Draw the abstract cover of a public page: a grid of 128 columns, one per GB of the machine, and 34 rows.
 
 The category gives the ground, the main ink and the kind of drawing. The page gives the composition, the accent ink and
-the details, from a seed. The same input always gives the same drawing. page.py calls svg().
+the details, from a seed. The same input always gives the same drawing. page.py calls svg(), and band() and sign() for the index.
 
 A new composition must not look like a chart of measured data: no bars from one base line, no axes, no line of points.
 """
@@ -23,6 +23,21 @@ INK = {
     "memory": (("#e0eee7", "#12694f", ("#d98a14", "#0a332a", "#c2482f")), ("#0b201a", "#3fae88", ("#f2ae42", "#c4eedd", "#f07a5c"))),
     "agents": (("#efe5f1", "#6a3391", ("#e0563b", "#32124c", "#1f7d86")), ("#1d1127", "#a874d6", ("#ff8264", "#e8d3f8", "#5cc3cc"))),
     "reference": (("#f6ecd2", "#a8650a", ("#23566b", "#5a3204", "#b23a2c")), ("#241a08", "#dc9a34", ("#74b9d3", "#fbe3b0", "#ef7a66"))),
+}
+
+# The band at the top of the index: the category, the composition and the seed of each zone, and the left edge of the part
+# of that cover that the zone shows, from 0 to 1.
+ZONES = (("speed", 2, "parallel", 0.3), ("compare", 5, "nemochonk-vs-drivers-2026-12", 0.28), ("memory", 2, "flashnext-ngram-q8-results", 0.1),
+         ("agents", 3, "index", 0.02), ("reference", 2, "index", 0.3))
+
+# The sign of each category on its button in the index: which of the three accent inks it uses, and 6 rows of 8 cells.
+# "#" is the main ink, "o" the accent ink and "." an empty cell.
+SIGNS = {
+    "speed": (0, ("##..oo..", ".##..oo.", "..##..oo", "..##..oo", ".##..oo.", "##..oo..")),
+    "compare": (1, (".###....", "####ooo.", "####oooo", "####oooo", ".###oooo", "....ooo.")),
+    "memory": (0, ("########", "#......#", "#..oo..#", "#..oo..#", "#......#", "########")),
+    "agents": (0, ("..###o..", ".##..oo.", "##....oo", "##....##", ".##..##.", "..####..")),
+    "reference": (2, ("###..ooo", "###..ooo", "........", "........", "###..###", "###..###")),
 }
 
 Cell = tuple[float, bool]  # the height from 0 to 1, and whether the cell takes the accent ink
@@ -339,13 +354,18 @@ def numbers(category: str, seed: str) -> list[float]:
     return [random() for _ in range(12)]
 
 
+def size(height: float) -> int:
+    """The height of a cell in hundredths of a row, from 9 to 88."""
+    return floor(max(1.6, min(1, height) * CELL_H * 0.88) / CELL_H * 100 + 0.5)
+
+
 def cells(category: str, composition: int, seed: str) -> list[list[tuple[int, bool]]]:
     """34 rows of 128 cells: the height in hundredths of a row, from 9 to 88, and whether the cell takes the accent ink."""
     field = FIELDS[category][composition - 1](numbers(category, seed))
     out = []
     for j in range(ROWS):
         row = [field((i + 0.5) / COLUMNS, (j + 0.5) / ROWS) for i in range(COLUMNS)]
-        out.append([(floor(max(1.6, min(1, height) * CELL_H * 0.88) / CELL_H * 100 + 0.5), bool(two)) for height, two in row])
+        out.append([(size(height), bool(two)) for height, two in row])
     return out
 
 
@@ -356,7 +376,7 @@ def marks(grid: list[list[tuple[int, bool]]], accent: bool) -> str:
     """
     step, row_h = round(CELL_W / UNIT), CELL_H / UNIT
     path, x, y = [f"M{step // 2} 0"], 0, 0
-    for i in range(COLUMNS):
+    for i in range(len(grid[0])):
         for j in range(ROWS):
             height, two = grid[j][i]
             if two != accent or (height == EMPTY and not two):  # the dashed lines draw the empty cells
@@ -369,11 +389,24 @@ def marks(grid: list[list[tuple[int, bool]]], accent: bool) -> str:
     return "".join(path)
 
 
+def inks(category: str, composition: int, seed: str) -> tuple[tuple[str, str, str], tuple[str, str, str]]:
+    """The ground, the main ink and the accent ink of a cover, for the light theme and for the dark theme."""
+    which = (composition - 1 + floor(numbers(category, seed)[10] * 3)) % 3
+    light, dark = ((ground, ink, accents[which]) for ground, ink, accents in INK[category])
+    return light, dark
+
+
+def strokes(lines: str, grid: list[list[tuple[int, bool]]], ink: str, accent: str) -> str:
+    """The cells of a grid: the dashed lines of the empty cells, then the marks of the two inks."""
+    return (f'<path d="{lines}" stroke-width="1.6" stroke-dasharray="{CELL_W * 0.62:.6g} {CELL_W * 0.38:.6g}" style="stroke:{ink}"/>'
+            f'<g transform="scale({UNIT})" stroke-width="31"><path d="{marks(grid, False)}" style="stroke:{ink}"/>'
+            f'<path d="{marks(grid, True)}" style="stroke:{accent}"/></g>')
+
+
 def svg(category: str, composition: int, seed: str, mode: str) -> str:
     """The drawing. mode: "inline" follows the color-scheme of the page, "file" the theme of the system, "light" is fixed."""
     grid = cells(category, composition, seed)
-    which = (composition - 1 + floor(numbers(category, seed)[10] * 3)) % 3
-    light, dark = ((ground, ink, accents[which]) for ground, ink, accents in INK[category])
+    light, dark = inks(category, composition, seed)
     if mode == "inline":
         colours, style = [f"light-dark({a},{b})" for a, b in zip(light, dark)], ""
     elif mode == "file":
@@ -389,6 +422,46 @@ def svg(category: str, composition: int, seed: str, mode: str) -> str:
     lines = "".join(f"M{start:.5g} {(j + 0.5) * CELL_H:.5g}H{W}" for j in range(ROWS))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" preserveAspectRatio="xMidYMid slice">{style}'
             f'<path d="M0 0H{W}V{H}H0z" style="fill:{ground}"/><g fill="none">'
-            f'<path d="{lines}" stroke-width="1.6" stroke-dasharray="{CELL_W * 0.62:.6g} {CELL_W * 0.38:.6g}" style="stroke:{ink}"/>'
-            f'<g transform="scale({UNIT})" stroke-width="31"><path d="{marks(grid, False)}" style="stroke:{ink}"/>'
-            f'<path d="{marks(grid, True)}" style="stroke:{accent}"/></g></g></svg>')
+            f'{strokes(lines, grid, ink, accent)}</g></svg>')
+
+
+def zone_edge(zone: int, row: int, columns: int, slant: int) -> int:
+    """The first column of a zone of the band in this row. The edge between two zones moves by `slant` columns from top to bottom."""
+    if zone in (0, len(ZONES)):
+        return columns * zone // len(ZONES)
+    return round(zone * columns / len(ZONES) + slant * ((ROWS - 1) / 2 - row) / ROWS)
+
+
+def band(columns: int, slant: int) -> str:
+    """The drawing at the top of the index: one grid with a zone for each category. It follows the color-scheme of the page."""
+    width, parts = columns * CELL_W, []
+    for i, (category, composition, seed, left) in enumerate(ZONES):
+        field = FIELDS[category][composition - 1](numbers(category, seed))
+        ground, ink, accent = (f"light-dark({a},{b})" for a, b in zip(*inks(category, composition, seed)))
+        starts = [zone_edge(i, j, columns, slant) for j in range(ROWS)]
+        grid = [[(EMPTY, False)] * columns for _ in range(ROWS)]
+        for j, start in enumerate(starts):
+            for x in range(start, zone_edge(i + 1, j, columns, slant)):
+                height, two = field(left + (x + 0.5 - i * columns / len(ZONES)) / COLUMNS, (j + 0.5) / ROWS)
+                grid[j][x] = size(height), bool(two)
+        # The ground goes to the right edge, and the next zone covers the rest of it: no line shows between two grounds.
+        edge = "".join(f"H{start * CELL_W:.6g}V{(j + 1) * CELL_H:.6g}" for j, start in enumerate(starts))
+        lines = "".join(f"M{(start + 0.19) * CELL_W:.6g} {(j + 0.5) * CELL_H:.5g}H{zone_edge(i + 1, j, columns, slant) * CELL_W:.6g}"
+                        for j, start in enumerate(starts))
+        parts.append(f'<path d="M{width:.6g} 0{edge}H{width:.6g}z" style="fill:{ground}"/><g fill="none">{strokes(lines, grid, ink, accent)}</g>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width:.6g} {H}" preserveAspectRatio="xMidYMid slice">'
+            f'{"".join(parts)}</svg>')
+
+
+def sign(category: str) -> str:
+    """The icon of a category, 27 px wide: the cells of a cover on a grid of whole pixels, so that they stay sharp in a small size."""
+    which, rows = SIGNS[category]
+    light, dark = ((ground, ink, accents[which]) for ground, ink, accents in INK[category])
+    ground, ink, accent = (f"light-dark({a},{b})" for a, b in zip(light, dark))
+    paths = {"#": "", "o": "", ".": ""}
+    for j, row in enumerate(rows):
+        for i, cell in enumerate(row):
+            paths[cell] += f"M{i * 3 + 3} {j * 4 + 3}v1" if cell == "." else f"M{i * 3 + 3} {j * 4 + 2}v3"
+    return (f'<svg viewBox="0 0 27 27" width="27" height="27" aria-hidden="true"><path d="M0 0H27V27H0z" style="fill:{ground}"/>'
+            f'<g fill="none" stroke-width="2"><path d="{paths["."]}" style="stroke:{ink}" opacity=".45"/><path d="{paths["#"]}" style="stroke:{ink}"/>'
+            f'<path d="{paths["o"]}" style="stroke:{accent}"/></g></svg>')

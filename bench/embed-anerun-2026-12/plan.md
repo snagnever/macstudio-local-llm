@@ -201,6 +201,16 @@ servidor que o teste iniciou, pelo número do processo.
 Tudo fica em `~/.cache/local-llms/embed-anerun-2026-12/`, com `--data-dir`. Com a cópia compilada, são cerca de 1,7 GB (estimativa). O rig tem
 1,0 TB livre. Baixar só os 309 MB que faltam é possível, mas exige montar o pacote à mão, e o ANERun copia tudo de qualquer modo.
 
+### Execução
+
+- **Quem executa:** uma [sessão do app do Claude na conexão SSH `macstudio`](../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent).
+- **Antes da primeira fila:** `rig hold embed-anerun-2026-12`, que para o driver e trava o painel. As etapas 2 a 4 rodam assim.
+- **Etapa 5:** ela precisa do driver, e o `rig load` recusa durante o hold. O script da campanha inicia o driver com o launcher do slot 1/c e o encerra no fim. Isso ainda não foi testado.
+- **`--live-text`:** não, porque a campanha mede velocidade.
+- **Depois de `rig pause --now`:** a etapa interrompida roda de novo, do início. A maior perda é de cerca de 10 min.
+- **Depois da última etapa, com qualquer resultado:** `rig release embed-anerun-2026-12`, `~/rig-drivers/embed-service.sh` (sem argumento, liga o serviço) e `rig load flashnext-concise`.
+- **Os scripts não existem.** A lista está em "Configuração do teste".
+
 ### Antes de começar
 
 1. O usuário diz sim no chat aos downloads, à execução do binário e a 1 hora de rig.

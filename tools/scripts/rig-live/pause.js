@@ -133,15 +133,15 @@ const rest = (() => {
     for (const row of known) sums[place(row[0])]?.push(row[s.at]);
     const shares = sums.map(all => all.length ? share(all.reduce((a, b) => a + b, 0) / all.length) : null), sorted = shares.filter(f => f != null).sort((a, b) => a - b), usual = top * (sorted[sorted.length >> 1] ?? 0);
     const level = f => s.amount ? (f > .03 ? Math.max(1, Math.round(f * LEVELS)) : 0) - 1 : Math.round(Math.abs(f * top - usual) < .75 ? usual : f * top);  // a value between two rows does not jump
-    const marked = here && !old ? place(here[0]) : -1, column = at == null ? -1 : marked >= 0 ? marked : place(at), lit = [], below = [], dark = [];
+    const marked = here && !old ? place(here[0]) : -1, column = at == null ? -1 : marked >= 0 ? marked : place(at), lit = [], below = [], dark = [], pointed = [];
     shares.forEach((f, x) => {
       const y = f == null ? -1 : level(f);
       if (y < 0) return;
-      if (s.amount) for (let k = 0; k < y; k++) (x === column ? lit : below).push([x, top - k, 1.8]);
+      if (s.amount) for (let k = 0; k < y; k++) (x === column ? pointed : below).push([x, top - k, 1.8]);
       (x === marked ? dark : lit).push([x, top - y, 1.8]);
     });
-    if (column >= 0 && column < columns) for (let y = 0; y < LEVELS; y++) lit.push([column, y, .8]);  // the pointed time is a column of the mesh
-    let body = `<path d="${meshOf(columns)}${dots(below)}" fill="var(--station)"/><path d="${dots(lit)}" fill="var(--ink-2)"/><path d="${dots(dark)}" fill="var(--ink)"/>`;
+    if (column >= 0 && column < columns) for (let y = 0; y < LEVELS; y++) pointed.push([column, y, .8]);  // the pointed time is a column of the mesh
+    let body = `<path d="${meshOf(columns)}${dots(below)}" fill="var(--station)"/>${pointed.length ? `<path d="${dots(pointed)}" fill="var(--pointed)"/>` : ''}<path d="${dots(lit)}" fill="var(--ink-2)"/><path d="${dots(dark)}" fill="var(--ink)"/>`;
     if (limit != null) { const y = (PITCH * (LEVELS - .5 - share(limit) * top)).toFixed(1), line = `<path d="M0 ${y}H${PITCH * columns}"`; body += `${line} stroke="var(--plane)" stroke-width="5"/>${line} stroke="var(--ink)" stroke-width="1.3" stroke-dasharray="6 4"/>`; }
     s.svg.setAttribute('viewBox', `0 0 ${PITCH * columns} ${PITCH * LEVELS}`);
     s.svg.innerHTML = body;  // only numbers

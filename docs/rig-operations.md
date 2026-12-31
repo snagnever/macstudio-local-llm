@@ -143,7 +143,7 @@ or `no-install`. With no argument, the agent asks before the install.
 |---|---|---|
 | `tools/scripts/rig-drivers/` | `bash tools/scripts/rig-drivers/install.sh`. When the difference that it shows is only the merged change, again with `--replace-scripts`. For the embedding service, then `~/rig-drivers/embed-service.sh` | nothing; the embedding service for some seconds |
 | `tools/scripts/rig-panel/` | unload the model in the panel, then `bash tools/scripts/rig-panel/install.sh` | the model that the panel started. It also removes the lock of a hold and does not check it, so wait until no campaign holds the rig |
-| `tools/scripts/rig-live/`, or `state.py`, `queue_file.py` or `stats.py` of `tools/bench/` | `bash tools/scripts/rig-live/install.sh` | the live page, for some seconds |
+| `tools/scripts/rig-live/`, or `state.py`, `queue_file.py`, `stats.py` or `energy.py` of `tools/bench/` | `bash tools/scripts/rig-live/install.sh` | the live page, for some seconds |
 | `tools/scripts/rig-router/` | `sudo bash tools/scripts/rig-router/install.sh`, by the owner | the router, for some seconds |
 
 The merge that added `rig save` needs one more step, once: `rig save`, with no name, for the campaigns that ran before it.

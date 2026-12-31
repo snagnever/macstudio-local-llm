@@ -29,10 +29,11 @@ from typing import Callable, ContextManager, Optional
 from catalog import CLOSED, WAITS, Catalog, result_of
 
 try:
-    import state  # install.sh puts it, queue_file.py and stats.py beside this file
+    import state  # install.sh puts it, energy.py, queue_file.py and stats.py beside this file
 except ImportError:
     sys.path.append(str(Path(__file__).resolve().parents[2] / "bench"))
     import state
+import energy  # noqa: E402
 from queue_file import BadQueue, Queue, read_queue  # noqa: E402
 from stats import mcnemar, ratios_paired, word  # noqa: E402
 
@@ -145,14 +146,16 @@ def sample_of(row: dict) -> dict:
 
 
 def sensors_of(row: dict) -> Optional[list]:
-    """[t, chip in C, GPU use in %, CPU use in %, wired GB, GPU power in W] of a row of the queue (Sensors in bench/with_server.py)."""
+    """[t, chip in C, GPU use in %, CPU use in %, wired GB, GPU power in W, power of the whole Mac in W] of a row of the queue (Sensors in
+    bench/with_server.py). The last one is None when the sensor gives only the chip."""
     def at(key: str, factor: float = 1, digits: Optional[int] = None) -> Optional[float]:
         value = number(row.get(key))
         return None if value is None else round(value * factor, digits)
 
     t = number(row.get("t"))
+    whole = None if t is None else energy.row_of(row)[1]
     return None if t is None else [t, at("chip_temp_c", 1, 1), at("gpu_use", 100), at("cpu_use", 100), at("wired_gb", 1, 1),
-                                   at("gpu_power_w", 1, 1)]
+                                   at("gpu_power_w", 1, 1), None if whole is None else round(whole, 1)]
 
 
 def sensors_in(folder: Path, step: dict) -> Optional[list]:
@@ -740,6 +743,18 @@ QUEUES: dict[Path, tuple] = {}
 BUILT: dict[Path, tuple] = {}
 
 
+def sides_in(path: Path) -> Optional[list[str]]:
+    """The list `compares` of a campaign.yaml, on one line or with a line for each side. None when the file does not have it."""
+    try:
+        found = re.search(r"^compares:[ \t]*(?:\[([^\]\n]*)\][^\n]*|(?:#[^\n]*)?((?:\n[ \t]*- [^\n]*)+))", path.read_text(encoding="utf-8"), re.M)
+    except (OSError, ValueError):
+        return None
+    if not found:
+        return None
+    sides = found[1].split(",") if found[1] is not None else [line.strip()[2:].partition(" #")[0] for line in found[2].strip().splitlines()]
+    return [side for one in sides if (side := one.strip().strip("'\""))]
+
+
 def manifest(folder: Path) -> dict:
     """The status and the words for the page in the campaign.yaml of the worktree that ran the campaign, read again only when it changed."""
     path = folder / "campaign.yaml"
@@ -749,7 +764,7 @@ def manifest(folder: Path) -> dict:
     except OSError:
         return {}
     if MANIFESTS.get(path, (None,))[0] != mark:
-        MANIFESTS[path] = mark, {key: state.text_of(folder, key) for key in ("status", *WORDS)}
+        MANIFESTS[path] = mark, {key: state.text_of(folder, key) for key in ("status", *WORDS)} | {"compares": sides_in(path)}
     return MANIFESTS[path][1]
 
 
@@ -842,11 +857,18 @@ def campaign_of(document: dict, live: bool, folder: Path) -> dict:
                 "title": s.get("title") or s["id"], "model_id": model_of(s.get("model_id")), "parts_done": sum(parts), "answers": answers_of(folder, s)}
 
     phases, steps = planned(document, folder) if open_now(folder, live) else ([], [])
+    compares = catalog.compares(document.get("campaign"), manifest(folder).get("compares"))
+    ran = [model_of(s["model_id"]) for s in document["steps"] if s.get("model_id")]
+    for side in compares:  # what the server of its last step loaded can be different from the slot, for example the thinking effort
+        loaded = (catalog.running(document.get("campaign"), model_of(s.get("model_id")), s["server_command"]) for s in reversed(document["steps"])
+                  if s.get("server_command") and model_of(s.get("model_id")) == side["model"])
+        side["pack"] = next((pack for pack in loaded if pack and side["engine"] in (None, pack["engine"])), None)
     return {**{k: v for k, v in entry(document, live, folder).items() if k != "updated"}, "current": document.get("current"),
             "result": result(document, folder), "comparisons": comparisons(folder, document), "usage": usage(folder, document),
             "pauses": pauses_of(document, live), "regraded": any(regraded_of(folder, s) for s in document["steps"]),
-            "technical": catalog.stack(document.get("campaign"), list(dict.fromkeys(
-                model_of(s["model_id"]) for s in document["steps"] if s.get("model_id")))),
+            "energy_price": catalog.energy_price(),
+            "compares": compares,
+            "technical": catalog.stack(document.get("campaign"), list(dict.fromkeys([*ran, *(side["model"] for side in compares)]))),
             "phases": [{"id": p.get("id"), "title": p.get("title") or p.get("id")} for p in document["phases"]] + phases,
             "steps": [step(s) for s in document["steps"]] + steps}
 
@@ -897,6 +919,12 @@ def start_of(reason: object) -> object:
     """The test that failed and the kind of its error. A text with another format is given as it is."""
     found = re.match(r"fail_test\d+:(?:rc|mismatch|timeout|exec_error)", reason) if isinstance(reason, str) else None
     return found.group() if found else reason
+
+
+def energy_in(path: Optional[Path]) -> dict:
+    """{(question, end): Wh} of the records of a step. The time of the end separates two tries of one question."""
+    rows = Tail(path).read()[1] if path else []
+    return {(asked_in(row), number(row.get("wall_end"))): row.get("energy_wh") for row in rows if number(row.get("wall_end")) is not None}
 
 
 def regraded(row: dict, grades: dict) -> dict:
@@ -959,6 +987,9 @@ def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str
     if key not in _answers or _answers[key][0] != mark:
         rows = Tail(path).read()[1] if mark else []
         grades = grades_in(again)
+        if step.get("ended") and "answers" in paths:  # with_server.py writes the energy at the end, in the copy of the answers
+            spent_by = energy_in(paths.get("records"))
+            rows = [{**row, "energy_wh": spent_by.get((asked_in(row), number(row.get("wall_end"))))} for row in rows]
         rows = [regraded(row, grades) for row in rows if "answers" in paths or (number(row.get("wall_end")) or math.inf) >= step["started"] - 1]
         found, efforts = [r for r in map(record_of, rows) if r], {name_of(row.get("reasoning_effort")) for row in rows} - {None}
         _answers[key] = (mark, count_of(found, len(questions_of(paths.get("questions")))), grades_of(found),
@@ -983,10 +1014,12 @@ def used_by(rows: list[dict]) -> dict:
         if r is None or r["kind"] not in ("question", "case"):
             continue
         start, end = number(row.get("wall_start")), number(row.get("wall_end"))
+        wh = number(row.get("energy_wh"))
         whole = r["time_s"] if r["time_s"] is not None else end - start if None not in (start, end) else None
         # Only `elapsed_s` is the time of the model. The time of a DeepSWE task also has the commands that the agent ran.
         used[r["test"], r["question" if r["kind"] == "question" else "case"]] = None if r["failed"] or r["output"] is None else {
             "written": r["output"], "read": r["prompt"], "thinking": r.get("thinking"), "time_s": whole, "model_s": r["time_s"] or None, "cut": bool(r.get("cut")),
+            "wh": wh if wh is not None and wh >= 0 else None,
             # A scenario adds up the prompts of its requests, and the provider reads most of them from its cache. Not known: a maximum.
             "cached": r["cached"], "bound": r["kind"] == "case" and r["cached"] is None and r["turns"] != 1}
     return used
@@ -1026,7 +1059,8 @@ def by_test(folder: Path, document: dict, part: int) -> dict[str, list[tuple[dic
 
 
 RATES = {"right": ("right", None), "written": ("written", None), "thinking": ("thinking", None), "time_s": ("time_s", None),
-         "tps": ("written", "model_s"), "written_right": ("written", "right"), "time_right": ("time_s", "right"), "api_right": ("usd", "right")}
+         "tps": ("written", "model_s"), "written_right": ("written", "right"), "time_right": ("time_s", "right"), "api_right": ("usd", "right"),
+         "energy_right": ("wh", "right")}
 
 
 def price_at(slot: dict, day: str) -> Optional[dict]:
@@ -1080,7 +1114,7 @@ def usage(folder: Path, document: dict) -> list[dict]:
                          for model, (steps, _) in sides.items()}
             both = set.intersection(*(set().union(*rounds) for rounds in graded_by.values()))
             models = [{**spent(model, steps, answers, common), **scored(graded_by[model], both),
-                       "price": prices[model], "split": {"api": split(steps, graded_by[model], common, "usd")},
+                       "price": prices[model], "split": {key: split(steps, graded_by[model], common, part) for key, part in (("api", "usd"), ("energy", "wh"))},
                        "effort": next((e for e in (graded(folder, step)[2] for step, _ in steps) if e), None),
                        "points": points(steps, graded_by[model][0], common)} for model, (steps, answers) in sides.items()]
             each = [columns(answers, graded_by[model], common) for model, (_, answers) in sides.items()]
@@ -1110,6 +1144,7 @@ def spent(model: str, steps: list, answers: dict, common: list) -> dict:
     return {"model": model, "step": steps[0][0]["id"], "answers": len(every), "cut": sum(one["cut"] for one in every),
             "total_written": sum(one["written"] for one in every),
             "total_read": total("read"), "api": average("usd"), "total_api": total("usd"),
+            "energy": average("wh"), "total_energy": total("wh"), "waits": any(not step.get("ended") for step, _ in steps),
             "written": average("written"), "thinking": average("thinking"), "time_s": average("time_s"),
             "tps": sum(one["written"] for one in here) / sum(one["model_s"] for one in here) if timed else None,
             "spread": {"written": spread([one["written"] for one in every]), "time_s": spread([one["time_s"] for one in every]),
@@ -1154,7 +1189,7 @@ def split(steps: list, rounds: list[dict], common: list, key: str) -> Optional[l
 def points(steps: list, grades: dict, common: list) -> list[list]:
     """[tokens, seconds, right, Wh, US$ from a provider] of each question in the first round of a model, in the same order for every model."""
     def point(one: dict, right: Optional[bool]) -> list:
-        return [one["written"], one["time_s"] and round(one["time_s"], 2), right, None, None if one["usd"] is None else round(one["usd"], 9)]
+        return [one["written"], one["time_s"] and round(one["time_s"], 2), right, one["wh"], None if one["usd"] is None else round(one["usd"], 9)]
 
     asked = steps[0][1]
     return [point(one, grades.get(q)) if (one := asked.get(q)) else [None] * 5 for q in common]
@@ -1162,7 +1197,7 @@ def points(steps: list, grades: dict, common: list) -> list[list]:
 
 def columns(answers: dict, rounds: list[dict], common: list) -> dict[str, Optional[tuple]]:
     """A number for each question that every model answered: the mean of the rounds. None in place of a column that is not complete."""
-    values = {key: [[one[key] for one in answers[q]] for q in common] for key in ("written", "thinking", "time_s", "model_s", "usd")}
+    values = {key: [[one[key] for one in answers[q]] for q in common] for key in ("written", "thinking", "time_s", "model_s", "usd", "wh")}
     values["right"] = [[float(one[q]) for one in rounds if q in one] or [None] for q in common]
     return {key: tuple(map(fmean, rows)) if rows and all(None not in row for row in rows) else None for key, rows in values.items()}
 
@@ -1345,6 +1380,7 @@ class Step:
 def named(document: dict, step: dict) -> dict:
     """What the index says about a step."""
     return {"id": step["id"], "title": step.get("title") or step["id"], "model_id": model_of(step.get("model_id")),
+            "model": catalog.running(document.get("campaign"), model_of(step.get("model_id")), step.get("server_command")),
             "started": step.get("started"), "ended": step.get("ended"), "estimate_s": estimate(document, step),
             "plan": plan_of(step)}
 

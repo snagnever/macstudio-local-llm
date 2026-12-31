@@ -1,6 +1,6 @@
 ---
 name: report-writing
-description: Use when writing, rewriting or reviewing a page of reports/, its title or summary in tools/reports/pages.yaml, or a Reddit post about a campaign of this repository. Also when a report reads like a lab record, when two pages repeat the same chart, or when a published score was graded again.
+description: Use when writing, rewriting or reviewing a page of reports/, its title or summary in tools/reports/pages.yaml, or a Reddit post about a campaign of this repository. Also when a report reads like a lab record, when two pages repeat the same chart, or when a published score was graded again. Also when the user asks for a full review of a page ("full review", "revisão completa", "avalia o texto todo") or comes back from editing one.
 ---
 
 # Writing the reports
@@ -14,6 +14,11 @@ repository. When it is not installed, take the voice from [the NemoChonk-Nano re
 
 The mechanics (frame, `pages.yaml`, covers, checks) are in [reports/README.md](../../../reports/README.md#create-a-page).
 The rules for noise, model names, effort, full stack and sizes are in [CLAUDE.md](../../../CLAUDE.md).
+
+**A full review** of a page ("full review", "revisão completa"), with the voice, the structure, the relevance and a rewrite that he edits, has its own steps:
+read [full-review.md](full-review.md) and follow it. The rest of this file has the rules that it applies.
+
+**A new story, or a new lead or conclusion:** before you write, ask Vitor for his words. After the draft, check its numbers and do the reader test. [draft-checks.md](draft-checks.md) has the steps.
 
 ## Two kinds of page
 
@@ -87,8 +92,8 @@ A reader who jumps from the lead to the end must find the answer, the choice and
    new result.
 2. **The decision:** what makes me adopt it or not, and for whom the answer changes. It is the same as in the lead. The sections before it show the results and do not decide.
 3. **Next steps**, an `<h3>` with a list of 1 to 3 items. Each one is a question in bold, then the test that answers it and its state: running, planned or an idea. Take the
-   state from `campaign.yaml` and `bench/backlog.yaml`: "an idea" is a test with an entry in the backlog. When none of the tests has an entry, write one sentence in place of
-   the list: no test is planned, and the question that stays open.
+   state from `campaign.yaml` and `bench/backlog.yaml`: "running" is a campaign in `running`, "planned" is one in `proposed`, `approved` or `blocked`, and "an idea" is a test
+   with an entry in the backlog. When none of the tests has an entry, write one sentence in place of the list: no test is planned, and the question that stays open.
 
 > **NemoChonk-Nano and Flash-Next Swift 1.5 tied on right answers, 254 against 255 of 264, and NemoChonk-Nano takes 16 GB less memory.** It loses on time: with 128K tokens
 > in the conversation, a 512-token reply takes 7.4 seconds instead of 5.8.
@@ -228,6 +233,8 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
 - [ ] The headline and the first section have the most interesting result. Each paragraph says something that the table does not.
 - [ ] The length follows the table of "First: what do I have that is interesting here?".
 - [ ] No paragraph, list item or caption has more than 4 lines at 1280 px.
+- [ ] The lead and the conclusion start from his words, or he said to write without him.
+- [ ] The [reader test](draft-checks.md#the-reader-test) has no wrong answer left.
 - [ ] A stranger understands the headline and the lead without the rest of the site.
 - [ ] The lead could not describe another campaign: it names what is compared, what is the same and what is different.
 - [ ] Each sentence with "I" or "my" is a decision, a doubt or a mistake. In the others, the subject is a model, an engine or a test.
@@ -235,11 +242,13 @@ The graders of HumanEval and LiveCodeBench were fixed on 2026-12-23. Before you 
   does not have, such as "I don't trust it", is a question for the user.
 - [ ] The final message has the block "Sentences in your name to check" of `vitor-voice`, also after a small change. It lists each sentence that speaks for the
   user and that the user did not say, also one without "I", such as "Swift 1.5 stays as the main model". Ask before the merge.
+- [ ] The draft went through the two checks of `vitor-voice`, "After the draft: the patterns, then the facts". For a page that was rewritten, the final message has its block
+  "Changes of meaning".
 - [ ] No word of the left column of "Words for the reader" is in the text of a story. "Full stack" is exempt.
 - [ ] Each benchmark has its name wherever its result appears, and its explanation once, after the name.
 - [ ] Each model that is not the subject has its size, its memory and the reason for the comparison before its first number.
 - [ ] A story with the older quality tests has their common limit.
-- [ ] Every number matches its file in `bench/*/results/`. The final message lists the numbers that you calculated, and how.
+- [ ] `check_draft.py numbers` has no `OUT`, and you read each `ok` line: the record is of the same model, test and settings as the sentence. The final message lists the numbers that you calculated, and how.
 - [ ] Each interesting result has a chart, and the chart shows its uncertainty.
 - [ ] The page works at 375 px: no table of the text is wider than the screen.
 - [ ] Each chart label has the model, the variant, the quantization and the effort. Each group has all the sides.

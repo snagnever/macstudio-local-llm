@@ -1,0 +1,6 @@
+# The first start of each engine. Then run compare.py smoke before the next queue.
+#: smoke | First start, 32K
+#: smoke splash | Splash 1.9.3
+#: smoke omlx | oMLX 0.8.9
+smoke splash bash scripts/run-arm.sh splash speed 32768 0
+smoke omlx bash scripts/run-arm.sh omlx speed 32768 0

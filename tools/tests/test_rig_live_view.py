@@ -751,7 +751,7 @@ def test_the_page_gets_the_last_ten_minutes_of_the_sensors(campaign):
     now = time.time()
     assert reader.View().snapshot()["mac"] is None  # an older queue, or one with no sensors
     sensors(campaign, sensor(now - 900), sensor(now - 300), sensor(now - 5, chip=None))
-    assert reader.View().snapshot()["mac"] == [[now - 300, 55.2, 50, 7, 4.5, 36.0], [now - 5, None, 50, 7, 4.5, 36.0]]
+    assert reader.View().snapshot()["mac"] == [[now - 300, 55.2, 50, 7, 4.5, 36.0, None], [now - 5, None, 50, 7, 4.5, 36.0, None]]
 
 
 def test_a_new_row_of_the_sensors_is_an_update(campaign):
@@ -760,7 +760,7 @@ def test_a_new_row_of_the_sensors_is_an_update(campaign):
     view = reader.View()
     sensors(campaign, sensor(now))
     kind, change = view.poll()
-    assert kind == "update" and change["mac_add"] == [[now, 55.2, 50, 7, 4.5, 36.0]] and "mac" not in change
+    assert kind == "update" and change["mac_add"] == [[now, 55.2, 50, 7, 4.5, 36.0, None]] and "mac" not in change
     assert view.poll() is None and len(view.snapshot()["mac"]) == 2
 
 
@@ -769,7 +769,7 @@ def test_the_sensors_of_another_queue_replace_the_old_ones(campaign):
     sensors(campaign, sensor(now - 9), sensor(now - 5))
     view = reader.View()
     (campaign.dir / "logs/queue-sensors.jsonl").write_text(json.dumps(sensor(now, chip=41.0)) + "\n")
-    assert view.poll()[1]["mac"] == [[now, 41, 50, 7, 4.5, 36.0]]
+    assert view.poll()[1]["mac"] == [[now, 41, 50, 7, 4.5, 36.0, None]]
 
 
 def test_a_long_file_of_sensors_is_not_read_from_its_start(campaign):
@@ -792,12 +792,12 @@ def test_a_recording_has_the_sensors_of_its_step(campaign):
     middle = (step["started"] + step["ended"]) / 2
     assert reader.replay("alpha", "b1")["mac"] is None  # an older queue
     sensors(campaign, sensor(step["started"] - 5), sensor(middle), sensor(step["ended"] + 5))
-    assert reader.replay("alpha", "b1")["mac"] == [[middle, 55.2, 50, 7, 4.5, 36.0]]
+    assert reader.replay("alpha", "b1")["mac"] == [[middle, 55.2, 50, 7, 4.5, 36.0, None]]
     kept = reader.state.sensors_path(reader.state.recordings() / campaign.dir.name, "b1")
     kept.parent.mkdir(parents=True)
     kept.write_text(json.dumps(sensor(middle, chip=60)) + "\n")
     (campaign.dir / "logs/queue-sensors.jsonl").write_text("")  # a new queue
-    assert reader.replay("alpha", "b1")["mac"] == [[middle, 60, 50, 7, 4.5, 36.0]]
+    assert reader.replay("alpha", "b1")["mac"] == [[middle, 60, 50, 7, 4.5, 36.0, None]]
 
 
 def test_the_sensors_of_a_step_that_runs(campaign):
@@ -1284,7 +1284,7 @@ def test_the_tokens_and_the_speed_of_two_models(campaign):
     assert (swift["tps"], qwen["tps"], swift["cut"]) == (100, 100, 0)
     assert swift["spread"] == {"written": [200, 100, 200, 300, 300], "time_s": [2, 2, 2, 2, 2], "tps": [100, 50, 100, 150, 150]}
     same = {"ratio": 1, "low": 1, "high": 1, "reads": "within noise"}
-    assert qwen["ratios"] == {**dict.fromkeys(("right", "written", "time_s", "tps", "written_right", "time_right"), same), "api_right": None,
+    assert qwen["ratios"] == {**dict.fromkeys(("right", "written", "time_s", "tps", "written_right", "time_right"), same), "api_right": None, "energy_right": None,
                               "thinking": {"ratio": pytest.approx(150 / 180), "low": pytest.approx(150 / 180), "high": pytest.approx(150 / 180), "reads": "likely real"}}
     assert swift["points"] == [[100, 2, True, None, None]] * 10 and qwen["points"] == [[200, 2, True, None, None]] * 10  # of the first round
 
@@ -1463,6 +1463,69 @@ def test_an_old_list_of_campaigns_has_no_price(campaign, monkeypatch):
         swift, qwen = spent(campaign)[0]["models"]
         assert swift["written"] == 100 and qwen["ratios"]["written"]["ratio"] == 2 and qwen["ratios"]["api_right"] is None
         assert [m[key] for m in (swift, qwen) for key in ("api", "price", "total_api")] == [None] * 6
+
+
+# The energy of each answer (tools/bench/energy.py), which with_server.py writes in the records at the end of the test
+
+def records(campaign, step, *rows):
+    """The copy of the answers in results/, with their energy."""
+    (campaign.dir / f"results/{step}.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows))
+    campaign.edit(lambda d: campaign.find(d, step)["files"].update(records=f"results/{step}.jsonl"))
+
+
+def test_the_energy_comes_at_the_end_of_the_test(campaign):
+    answers = {n: {**cost(100), "correct": n > 5, "wall_end": 100.0 + n} for n in range(1, 11)}
+    used(campaign, "a1", "swift", answers, ended=False)
+    records(campaign, "a1", *({"question_num": n, "wall_end": 100.0 + n, "energy_wh": 2.0} for n in answers))
+    [before] = spent(campaign)[0]["models"]
+    assert before["energy"] is None and before["waits"]
+    campaign.state.end_step("a1", 0)
+    [after] = spent(campaign)[0]["models"]
+    assert (after["energy"], after["total_energy"], after["split"]["energy"], after["waits"]) == (2.0, 20.0, [10.0, 10.0], False)
+    assert after["points"][0] == [100, 2, False, 2.0, None]
+
+
+def test_the_energy_of_a_right_answer_counts_the_wrong_answers(campaign):
+    for name, model, right in (("a1", "swift", 10), ("b1", "qwen", 5)):
+        used(campaign, name, model, {n: {**cost(100), "correct": n <= right, "wall_end": 100.0 + n} for n in range(1, 11)}, ended=False)
+        records(campaign, name, *({"question_num": n, "wall_end": 100.0 + n, "energy_wh": 3.0} for n in range(1, 11)))
+        campaign.state.end_step(name, 0)
+    qwen = spent(campaign)[0]["models"][1]
+    assert qwen["energy"] == 3 and qwen["ratios"]["energy_right"]["ratio"] == pytest.approx(2)
+
+
+def test_an_answer_of_another_try_does_not_get_the_energy(campaign):
+    used(campaign, "a1", "swift", {1: {**cost(100), "wall_end": 101.0}, 2: {**cost(100), "wall_end": 102.0}}, ended=False)
+    records(campaign, "a1", {"question_num": 1, "wall_end": 101.0, "energy_wh": 2.0}, {"question_num": 2, "wall_end": 99.0, "energy_wh": 2.0})
+    campaign.state.end_step("a1", 0)
+    [model] = spent(campaign)[0]["models"]
+    assert model["energy"] is model["total_energy"] is model["split"]["energy"] is None and [p[3] for p in model["points"]] == [2.0, None]
+
+
+@pytest.mark.parametrize("wrong", [None, "2", True, -1, float("nan")])
+def test_a_wrong_energy_is_no_energy(campaign, wrong):
+    used(campaign, "a1", "swift", {1: {**cost(100), "wall_end": 101.0}}, ended=False)
+    records(campaign, "a1", {"question_num": 1, "wall_end": 101.0, "energy_wh": wrong})
+    campaign.state.end_step("a1", 0)
+    assert spent(campaign)[0]["models"][0]["energy"] is None
+
+
+def test_the_energy_of_a_scenario_is_in_its_own_record(campaign):
+    """tool-eval-bench has no folder of answers: the page reads the records."""
+    now = time.time()
+    (campaign.dir / "results/a1.jsonl").write_text("".join(json.dumps(
+        {"benchmark": "tool-eval-bench", "case_id": f"TC-{n}", "wall_start": now, "wall_end": now + 2, "elapsed_s": 2.0, "prompt_tokens": 10,
+         "completion_tokens": 100, "correct": n > 1, "energy_wh": 0.5}) + "\n" for n in range(1, 5)))
+    campaign.step("a1", files={"records": "results/a1.jsonl"}, model_id="swift")
+    campaign.state.end_step("a1", 0)
+    [model] = spent(campaign)[0]["models"]
+    assert (model["energy"], model["split"]["energy"]) == (0.5, [1.5, 0.5])
+
+
+def test_the_power_of_the_whole_mac_or_nothing():
+    row = {"t": 1, "sys_power_w": 61.52, "chip_power_w": 48.0}
+    assert reader.sensors_of(row)[-1] == 61.5 and reader.sensors_of({**row, "chip_power_w": 61.52})[-1] is None and reader.sensors_of({"t": 1})[-1] is None
+
 
 
 # The copy of a campaign (tools/bench/recordings.py)

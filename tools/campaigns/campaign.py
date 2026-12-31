@@ -27,8 +27,8 @@ sys.path.insert(0, str(HERE))
 import build  # noqa: E402
 from load import load_all  # noqa: E402
 from runtime import last_result, measured  # noqa: E402
-from schema import (CAMPAIGN_KEYS, MACHINES, MAX_PLAIN, MAX_PLAIN_ANSWER, MAX_SHORT_TITLE, STATUSES, TOPICS, TRACKS, WAITING_FOR,  # noqa: E402
-                    WAITS, _iso, conclusion_missing)
+from schema import (CAMPAIGN_KEYS, CLOSED, MACHINES, MAX_PLAIN, MAX_PLAIN_ANSWER, MAX_SHORT_TITLE, STATUSES, TOPICS, TRACKS,  # noqa: E402
+                    WAITING_FOR, WAITS, _iso, conclusion_missing)
 
 CAMPAIGN_ID = re.compile(r"[a-z0-9][a-z0-9.-]*")
 OUTPUTS = ("reports/campaigns.json", "reports/campaigns.html")
@@ -40,6 +40,65 @@ PLAN = """\
 
 **Question:** {question}
 
+**Origin:** TODO (who asked for it and when, or the campaign that led to it)
+
+## Arms
+
+| | TODO: clear name of the arm (`code`) | TODO: clear name of the baseline (`code`) |
+|---|---|---|
+| Engine and version | TODO | TODO |
+| Pack and revision | TODO | TODO |
+| Draft or MTP | TODO | TODO |
+| Thinking effort | TODO | TODO |
+| Runs in this campaign | TODO | TODO (no: link the record, and list each setting that differs) |
+
+- **Only this differs between the arms:** TODO
+- **Not in the test, and why:** TODO
+
+## Recommended settings
+
+The maker of the model and the engine recommend these values. Read each source again for this campaign.
+
+| Setting | Value | Source |
+|---|---|---|
+| Sampling: temperature, top_p, top_k, min_p | TODO | TODO (model card of the maker) |
+| Thinking effort | TODO | TODO |
+| Engine flags | TODO | TODO (guide of the engine). Write each value that is not the default, and why |
+
+## Measures
+
+| Step | Content | Queue | Rig time |
+|---|---|---|---|
+| Smoke | TODO | TODO | TODO |
+| TODO | TODO | TODO | TODO |
+
+**Rig time in total:** TODO (and the record that the estimate comes from)
+
+## Reading and rule (fixed before the run)
+
+- **Statistic:** TODO (McNemar, or the ratio with its 95% interval, from `tools/bench/stats.py`)
+- **Noise:** TODO (how much two runs of the same arm differ, and its record). The limit is larger than this noise
+- **A run is valid when:** TODO
+
+| Result | Condition | Next step |
+|---|---|---|
+| TODO | TODO | TODO |
+| TODO | any other valid result | TODO |
+| `incomplete` | data is missing or not valid | TODO |
+
+## Limits of the test
+
+- TODO (what a win does not prove, and what the campaign does not measure)
+
+## Approvals
+
+| What the user approved | Date | Words of the user |
+|---|---|---|
+| The design: arms, settings, rule and rig time | TODO | TODO |
+| The execution: downloads, installs and hours without the driver | TODO | TODO |
+
+**Not approved:** TODO
+
 ## Execution
 
 Compare this section with [AGENTS.md](../../AGENTS.md#share-the-rig) before the first run: the rules
@@ -49,8 +108,17 @@ can be newer than this plan. Delete the section when the campaign does not use t
 - **Before the first queue:** `rig hold {id}`. The embedding service: TODO (stop it when the campaign measures speed)
 - **After `rig pause`:** TODO (what the interrupted line loses, and whether it [goes on](../../tools/bench/README.md#a-quality-test-that-can-be-interrupted))
 - **[`--live-text`](../../tools/bench/README.md#the-live-text-of-the-answers):** TODO (yes or no, and the reason; no when the campaign measures speed)
+- **Stop before the end when:** TODO (for example: the same line fails twice, swap grows by more than 2 GB, wired memory goes over 118 GB)
 - **After the last queue, with any result:** `rig release {id}`, start the embedding service if it was stopped, and `rig load flashnext-concise`
+
+## Tasks
+
+- [ ] **1. Scripts and queues**, tested without the rig
+- [ ] **2. Smoke**
+- [ ] **3. Measures**, and the commit of the results
+- [ ] **4. Close:** `results/summary.md`, the weights and `campaign.py close`
 """
+DOWNLOAD = re.compile(r"(?:\bhf|huggingface-cli)\s+download\s+([\w.-]+/[\w.-]+)")
 
 
 class CommandError(Exception):
@@ -172,6 +240,56 @@ def testing_weights(root: Path, cid: str) -> list[str]:
             if row["state"] == "testing" and row["campaign"] == cid]
 
 
+def recorded_repositories(root: Path) -> set[str]:
+    """Every field of the two records of the weights. A repository is one of the fields."""
+    scripts = root / "tools" / "scripts"
+    return {field for path in (scripts / "rig-weights.tsv", scripts / "rig-drivers" / "manifest.tsv") if path.is_file()
+            for line in path.read_text(encoding="utf-8").splitlines() if not line.startswith("#") for field in line.split("\t")}
+
+
+def missing_for_start(root: Path, cid: str) -> list[str]:
+    """What a campaign still needs before its first run. It reads the files only: it does not judge the design."""
+    path, _, data = read_manifest(root, cid)
+    folder, on_rig, found = path.parent, data.get("machine") != "client", []
+
+    fields = ["models", "machine", *(MAX_PLAIN if on_rig else ())]
+    empty = [key for key in fields if not data.get(key)]
+    if empty:
+        found.append(f"campaign.yaml: empty: {', '.join(empty)}")
+    waits = data.get("waiting_for") or []
+    found += [f"campaign.yaml: waiting_for has {value}: {WAITING_FOR.get(value, 'unknown value')}" for value in waits
+              if value in ("scripts", "install")]
+    for other in data.get("depends_on") or []:
+        status = read_manifest(root, other)[2].get("status")
+        if status not in CLOSED:
+            found.append(f"campaign.yaml: depends_on: {other} is {status}, so this campaign cannot start")
+        elif "campaign" in waits:
+            found.append(f"campaign.yaml: waiting_for has campaign, but {other} is {status}")
+
+    plans = [folder / name for name in (data.get("links") or {}).get("plans") or []]
+    texts = {plan: plan.read_text(encoding="utf-8") for plan in plans if plan.is_file()}
+    if not texts:
+        found.append("campaign.yaml: links.plans has no plan")
+    for plan, text in texts.items():
+        found += [f"{plan.relative_to(folder)}:{number}: {line.strip()}" for number, line in enumerate(text.splitlines(), 1)
+                  if re.search(r"\bTODO\b", line)]
+    whole = "\n".join(texts.values())
+    if on_rig and texts:
+        if not re.search(r"^#+ .*\b(?:Execution|Execução)\b", whole, re.M):
+            found.append("plan: no section Execution (`PLAN` in tools/campaigns/campaign.py has it)")
+        if "rig hold" not in whole:
+            found.append("plan: `rig hold` is not in it (AGENTS.md, \"Share the rig\")")
+
+    scripts = [p for p in sorted((folder / "scripts").rglob("*")) if p.is_file() and "__pycache__" not in p.parts]
+    if not scripts:
+        found.append("scripts/: no file")
+    sources = [whole, *(p.read_text(encoding="utf-8", errors="replace") for p in scripts)]
+    downloads = {repository for source in sources for repository in DOWNLOAD.findall(source)}
+    found += [f"tools/scripts/rig-weights.tsv: no row for {repository}, which the campaign downloads"
+              for repository in sorted(downloads - recorded_repositories(root))]
+    return found
+
+
 # --- Dates ---
 
 def _result_date(campaign_dir: Path) -> date | None:
@@ -237,6 +355,7 @@ def cmd_new(args, root: Path, today: date) -> None:
         "next_step": args.next_step or "Write the plan and the scripts",
         "models": field("models", []),
         "runtimes": field("runtimes", []),
+        **({"compares": args.compares} if args.compares else {}),
         **({"machine": args.machine} if args.machine else {}),
         "metrics": [],
         "links": {"plans": ["plan.md"], "summary": None, "reports": [], "demos": [], "prs": [],
@@ -273,6 +392,18 @@ def cmd_status(args, root: Path, today: date) -> None:
     apply(root, {path: text, **(out_of_next(root, args.id) if args.status not in WAITS else {})})
     if args.status == "approved" and "user" in (yaml.safe_load(text).get("waiting_for") or []):
         print("the campaign still waits for the user; if that is not true, change --waiting-for and --next-step")
+    if args.status == "approved":
+        for line in missing_for_start(root, args.id):
+            print(f"missing before the first run: {line}")
+
+
+def cmd_ready(args, root: Path, today: date) -> None:
+    found = missing_for_start(root, args.id)
+    for line in found:
+        print(line)
+    if found:
+        raise CommandError(f"{args.id} is not ready: {len(found)} item(s)")
+    print(f"{args.id}: nothing is missing in the files. This command does not judge the design: use the campaign-start skill for that")
 
 
 def cmd_close(args, root: Path, today: date) -> None:
@@ -377,8 +508,11 @@ def parser() -> argparse.ArgumentParser:
     new.add_argument("--short-title", help=f"the name on the live page, at most {MAX_SHORT_TITLE} characters")
     new.add_argument("--plain-question", help="the question in plain words, the title of the live page, at most "
                                               f"{MAX_PLAIN['plain_question']} characters")
-    new.add_argument("--about", help="what the campaign does, for a person who does not know the project, at most "
+    new.add_argument("--about", help="what the campaign compares, with the names of the models and the engines and no first person, at most "
                                      f"{MAX_PLAIN['about']} characters")
+    new.add_argument("--compares", nargs="+", metavar="SIDE",
+                     help="the sides that the campaign compares, for the top of the live page: a slot, such as flashnext-concise, "
+                          "or 'flashnext-concise on splash-1.9.2' when the engine is different")
     new.add_argument("--machine", choices=MACHINES)
     waiting(new, "Default: scripts")
 
@@ -388,10 +522,13 @@ def parser() -> argparse.ArgumentParser:
     status.add_argument("--superseded-by", metavar="ID")
     waiting(status, "The status blocked needs it. Give no value when nothing is missing")
 
+    ready = command("ready", cmd_ready, "List what the plan, the manifest and the weights still need before the first run. Writes nothing.")
+    ready.add_argument("id")
+
     close = command("close", cmd_close, "Close a campaign and measure its run time and tokens.")
     close.add_argument("id")
     close.add_argument("--verdict", help="default: the verdict in the manifest")
-    close.add_argument("--conclusion", help="what the campaign found, in plain words: the Conclusion of the live page, at most "
+    close.add_argument("--conclusion", help="what the campaign found, in plain words and with no first person: the Conclusion of the live page, at most "
                                             f"{MAX_PLAIN_ANSWER} characters; default: plain_result.answer in the manifest")
     close.add_argument("--plain-question", help="the question in plain words, when the manifest does not have it")
     close.add_argument("--finished", type=_iso_date, metavar="YYYY-MM-DD",

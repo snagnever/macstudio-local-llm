@@ -13,7 +13,8 @@ const outcome = (() => {
   const plural = (n, word) => `${fmt(n)} ${word}${n === 1 ? '' : 's'}`;
   const and = words => words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
 
-  /* The numbers of a model in a test. `up`: more is better. `none`: the words when the model does not have it. */
+  /* The numbers of a model in a test. `up`: more is better. `none`: the words when the model does not have it.
+     `asked`: the row is in the table also when no model has the measure. An older service does not send it. */
   const {each} = cost;
   const hundred = (m, t, key) => { const one = each(m, t, key); return one == null ? null : 100 * one; };
   const WRONG_TOO = 'also counts the wrong answers';
@@ -25,9 +26,12 @@ const outcome = (() => {
     tps: {name: 'Average speed', up: true, word: 'faster', of: m => m.tps, show: n => `${fmt(n)} tokens/s`, none: 'Not measured'},
     written_right: {name: 'Tokens for each right answer', hint: WRONG_TOO, word: 'fewer', of: (m, t) => each(m, t, 'written'), show: n => fmt(n)},
     time_right: {name: 'Time for each right answer', hint: WRONG_TOO, word: 'faster', of: (m, t) => each(m, t, 'time_s'), show: s => long(s)},
+    energy_right: {name: 'Energy for 100 right answers', hint: WRONG_TOO, word: 'less', of: (m, t) => hundred(m, t, 'energy'), show: wh => cost.watts(wh), note: (m, t) => { const usd = cost.power(hundred(m, t, 'energy'), store.data.campaign); return usd == null ? null : cost.dollars(usd); },
+      asked: m => m.energy !== undefined, none: m => m.waits ? 'At the end of the test' : m.energy != null && m.right === 0 ? 'No right answers' : 'Not measured'},
     api_right: {name: 'API price for 100 right answers', hint: WRONG_TOO, word: 'less', of: (m, t) => hundred(m, t, 'api'), show: (usd, m) => cost.marked(usd, m.price), note: m => cost.source(m.price),
       none: m => !m.price ? 'No price' : m.api != null && m.right === 0 ? 'No right answers' : 'Not measured'},
   };
+  const measured = tests => tests.some(t => t.models.some(m => m.energy != null));
   const shareOf = part => part >= 0.995 && part < 1 ? 'more than 99%' : `${Math.round(100 * part)}%`;
   function roundsOf({rounds, of}) {  // "88 and 91 of 100"
     if (rounds.length < 2) return `of ${fmt(of)}`;
@@ -110,16 +114,17 @@ const outcome = (() => {
   /* The quick summary has these questions for each test: which model has more right answers, which one writes faster, which one answers in
      less time, and which one costs less. A tile has the name of the better model, how much better it is, and a bar for each model. */
   const sizeOf = t => [t.size, t.models.some(m => m.rounds.length > 1) ? t.models.every(m => m.rounds.length === t.models[0].rounds.length) ? `done ${t.models[0].rounds.length === 2 ? 'twice' : `${t.models[0].rounds.length} times`}` : '' : ''].filter(Boolean).join(', ');
-  const COSTS = {api_right: ['api_right', 'API price for 100 right answers', says => `costs ${says}`]};
+  const COSTS = {energy_right: ['energy_right', 'Energy for 100 right answers', says => `uses ${says}`], api_right: ['api_right', 'API price for 100 right answers', says => `costs ${says}`]};
   const TILES = [['right', 'Quality', says => `${says} right answers`], ['tps', 'Speed', says => `writes ${says}`], ['time_s', 'Time', says => `answers ${says}`]];
   function tile(t, [key, title, words], models) {
     const {of, up, show, none} = MEASURES[key], values = t.models.map(m => of(m, t)), most = Math.max(...values.filter(v => v != null));
     const order = values.map((v, i) => i).filter(i => values[i] != null).sort((a, b) => (values[b] - values[a]) * (up ? 1 : -1)), lead = values[0] == null || order.length < 2 ? null : leadOf(t, order[0] || order[1], key);
+    const usd = t.models.map(m => MEASURES.api_right.of(m, t)), also = key === 'energy_right' && lead && usd.every(v => v != null) ? el('p', {class: 'also'}, `API price: ${and(t.models.map((m, i) => cost.marked(usd[i], m.price)))}. For reference only.`) : null;
     const best = lead?.real ? models.get(t.models[lead.best].model) : null;
     return el('div', {class: 'tile'}, el('h4', {}, title), el('p', {class: `lead${best ? '' : ' no'}`}, ...(best ? dotOf(best, best.short) : [lead?.says ?? 'Not measured'])),
       el('span', {class: 'ahead'}, best ? words(lead.says) : ''),
       el('div', {class: 'sizes'}, ...t.models.flatMap((m, i) => [el('span', {style: models.get(m.model).color, 'aria-hidden': 'true'}, values[i] ? el('i', {style: `width:${100 * values[i] / most}%`}) : null),
-        el('b', {title: models.get(m.model).says}, el('span', {class: 'unseen'}, `${models.get(m.model).short} `), values[i] == null ? typeof none === 'function' ? none(m) : 'Not recorded' : `${show(values[i], m)}${key === 'right' ? ` of ${fmt(m.of)}` : ''}`)])));
+        el('b', {title: models.get(m.model).says}, el('span', {class: 'unseen'}, `${models.get(m.model).short} `), values[i] == null ? typeof none === 'function' ? none(m) : 'Not recorded' : `${show(values[i], m)}${key === 'right' ? ` of ${fmt(m.of)}` : key === 'energy_right' && MEASURES[key].note(m, t) ? `, ${MEASURES[key].note(m, t)}` : ''}`)]), also));
   }
   const testHead = t => [...titled(t.name), el('span', {}, sizeOf(t))];
   function glance(tests, models) {
@@ -132,10 +137,10 @@ const outcome = (() => {
   /* The table: the first model at the left, another one at the right, and between them an axis whose bar grows to the side of the better one. */
   const cell = (m, t, key, side) => {
     const {of, show, note, none} = MEASURES[key], value = m && of(m, t);
-    return el('td', {class: side}, ...(value == null ? [el('small', {}, !m ? key === 'right' ? 'Not done' : '' : (typeof none === 'function' ? none(m) : none) ?? 'Not recorded')] : [el('b', {}, show(value, m)), note && el('small', {}, note(m))]));
+    return el('td', {class: side}, ...(value == null ? [el('small', {}, !m ? key === 'right' ? 'Not done' : '' : (typeof none === 'function' ? none(m) : none) ?? 'Not recorded')] : [el('b', {}, show(value, m)), note && el('small', {}, note(m, t))]));
   };
   const rowHead = key => el('th', {scope: 'row'}, MEASURES[key].name, MEASURES[key].hint && el('small', {}, MEASURES[key].hint));
-  const measuresOf = (t, some = t.models) => Object.keys(MEASURES).filter(key => some.some(m => m && MEASURES[key].of(m, t) != null));
+  const measuresOf = (t, some = t.models) => Object.keys(MEASURES).filter(key => some.some(m => m && (MEASURES[key].of(m, t) != null || MEASURES[key].asked?.(m))));
   function rowOf(t, key, pair, models) {
     const [a, b] = pair.map(id => t.models.find(m => m.model === id)), lead = a && b ? leadOf(t, t.models.indexOf(b), key) : null, winner = lead && models.get(t.models[lead.best].model);
     const bars = lead && !lead.only, width = bars ? Math.max(0.7, 50 * Math.min(1, Math.log(lead.most) / Math.log(LONGEST))) || 0.7 : 0, [first, second] = pair.map(id => models.get(id).short);
@@ -310,8 +315,9 @@ const outcome = (() => {
   }
   function totalsTable(tests, models) {
     const priced = tests.some(t => t.models.some(m => m.total_api != null)), price = m => m.total_api == null ? MEASURES.api_right.none(m) : cost.marked(m.total_api, m.price);
-    const rows = tests.flatMap(t => t.models.filter(m => m.total_written != null).map(m => line(dotOf(models.get(m.model), `${t.name}, ${models.get(m.model).short}`), fmt(m.answers), fmt(m.total_written), m.total_read == null ? 'Not recorded' : fmt(m.total_read), fmt(m.cut ?? 0), ...(priced ? [price(m)] : []))));
-    return rows.length ? figure('Totals', 'The tokens of all the rounds. A model that did a test two times has a larger total. The tokens read count each request, also the part that came from the cache.', true, plain(['Test and model', 'Answers', 'Written', 'Read', 'Stopped at the limit', ...(priced ? ['API price'] : [])], rows)) : null;
+    const powered = measured(tests), kwh = m => m.total_energy == null ? MEASURES.energy_right.none(m) : (m.total_energy / 1000).toLocaleString('en-US', {maximumSignificantDigits: 3});
+    const rows = tests.flatMap(t => t.models.filter(m => m.total_written != null).map(m => line(dotOf(models.get(m.model), `${t.name}, ${models.get(m.model).short}`), fmt(m.answers), fmt(m.total_written), m.total_read == null ? 'Not recorded' : fmt(m.total_read), fmt(m.cut ?? 0), ...(powered ? [kwh(m)] : []), ...(priced ? [price(m)] : []))));
+    return rows.length ? figure('Totals', 'The tokens of all the rounds. A model that did a test two times has a larger total. The tokens read count each request, also the part that came from the cache.', true, plain(['Test and model', 'Answers', 'Written', 'Read', 'Stopped at the limit', ...(powered ? ['Electricity, kWh'] : []), ...(priced ? ['API price'] : [])], rows)) : null;
   }
   function method(tests) {
     const n = comparedIn(tests).reduce((sum, {m}) => sum + Object.values(m.ratios ?? {}).filter(r => r?.low != null).length, 0), tasks = tests.some(t => t.models.some(m => m.tps == null && m.time_s != null));
@@ -320,6 +326,7 @@ const outcome = (() => {
       'The average speed is all the tokens divided by all the time of the answers, with the reading of the prompt. The mean speed of the answers is a different number: there, a short answer counts as much as a long one.',
       tasks ? 'When the time of a task includes the commands that the model ran, the page gives no speed.' : '',
       'The tokens and the time for each right answer divide the total of all the answers by the right ones.',
+      ...(measured(tests) ? ['The power comes from the sensors of the Mac, not from the wall socket.', 'The energy includes what the Mac uses when it is idle.', 'The cost of the electricity uses the energy price of the field.'] : []),
       tests.some(t => t.models.some(m => m.price)) ? 'The API price is a reference from one provider and one date. It does not measure this Mac.' : '',
       n > 1 ? `The chart of the intervals makes ${fmt(n)} comparisons. With so many, one of them can look real by chance.` : ''].filter(Boolean).map(words => el('li', {}, words))));
   }
@@ -333,8 +340,8 @@ const outcome = (() => {
     const pick = () => {
       const t = now(), names = named(t);
       buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(shown[i] === t)));  // the same buttons stay, so the keyboard keeps its place
-      const pairs = t.compared.flatMap((x, at) => x ? [[x, [names[0], names[at]]]] : []), budget = cost.budget(t, names, pen), single = budget && drawable(t) && pairs.length % 2;  // the two charts of right answers are side by side
-      figures.replaceChildren(...[cost.split(t, names, pen), ...pairs.map(([x, two], i) => squares(x, two, single && i === pairs.length - 1)), ...(drawable(t) ? [limitChart(t, names), budget, lengthChart(t, names)] : [budget])].filter(Boolean));
+      const pairs = t.compared.flatMap((x, at) => x ? [[x, [names[0], names[at]]]] : []), budget = cost.budget(t, names, pen, store.data.campaign), single = budget && drawable(t) && pairs.length % 2;  // the two charts of right answers are side by side
+      figures.replaceChildren(...[cost.split(t, names, pen, store.data.campaign), ...pairs.map(([x, two], i) => squares(x, two, single && i === pairs.length - 1)), ...(drawable(t) ? [limitChart(t, names), budget, lengthChart(t, names)] : [budget])].filter(Boolean));
       points.replaceChildren(...(drawable(t) ? [...t.models.slice(1).map((m, i) => sameQuestion(t, i + 1, names)), speedChart(t, names)].filter(Boolean) : []));
     };
     pick();
@@ -368,7 +375,7 @@ const outcome = (() => {
     const c = store.data.campaign, box = $('result');
     box.hidden = !has(c) || (clock.replay && !!c.closed);
     if (box.hidden) return;
-    const phases = phasesOf(c), done = doneOf(phases), key = JSON.stringify([c.id, c.closed, c.regraded, c.result, c.comparisons, c.usage, c.technical, done]);
+    const phases = phasesOf(c), done = doneOf(phases), key = JSON.stringify([c.id, c.closed, c.regraded, c.result, c.comparisons, c.usage, c.technical, c.energy_price, done]);
     if (kept.key === key) return;
     if (kept.id !== c.id) Object.assign(kept, {id: c.id, test: null, deep: null});
     kept.key = key;
@@ -376,13 +383,15 @@ const outcome = (() => {
     const tests = c.closed ? found.sort((a, b) => realIn(b) - realIn(a)) : found, models = modelsIn(c, tests), {result, closed} = c, head = words => el('h3', {class: 'next-part'}, words);
     box.classList.toggle('final', !!closed);
     const numbers = tests.length ? tables(tests, models) : [], pairs = tests.some(t => t.models.length > 1), look = closed ? closer(tests, models) : null;
+    const price = measured(tests) ? cost.tariff.field(c, () => { kept.key = null; draw(); }) : null, back = cost.tariff.hold();
     box.replaceChildren(...[
       el('h2', {}, ...(closed ? [icon('right'), 'Final Result'] : result ? ['Result'] : ['Result so far', el('span', {}, done < phases.length ? `Partial: ${done} of ${phases.length} phases done` : 'Partial: more tests can come')])),
       result ? conclusion(result) : null,
       ...(result?.tests?.length ? [inWords(c, result), result.conditions && el('p', {class: 'foot'}, result.conditions)] : closed && pairs ? glance(tests, models) : []),
-      numbers.length && (closed || result) ? head('All the numbers') : null, ...numbers,
+      numbers.length && (closed || result) ? head('All the numbers') : null, ...numbers, cost.versus(tests, models, c), price,
       ...(closed ? [...look.nodes, tests.length ? deep(tests, models, look.points) : null] : result ? [] : waiting(c, tests, phases)),
       tests.length ? foot(c, tests, models) : null].filter(Boolean));
+    back();
   }
   return {draw, has, on};
 })();
