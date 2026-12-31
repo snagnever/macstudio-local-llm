@@ -6,7 +6,7 @@
 |---|---|
 | Which test to run, its cost and its command | this page |
 | The settings, the baseline and the limits of the standard tests | [standard-benchmarks.md](standard-benchmarks.md) |
-| Every test, also the old and the rejected ones, with its results | [benchmark atlas](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html) |
+| Every test, also the old and the rejected ones, with its results | [Bench Atlas](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html) |
 | How to write a campaign: server, queue, pause | [tools/bench/README.md](../tools/bench/README.md) |
 
 ## Which tests to run
@@ -17,7 +17,7 @@ long one: a short test shows a broken setup before the long one spends a night.
 | What changed | Run | Add |
 |---|---|---|
 | **A new model or quantization** | turn time, tool-eval-bench, `lcb-hard-100` | the image check, if it reads images |
-| **A new version of an engine** | turn time against the present version, tool-eval-bench, HumanEval | 20 tool sessions; the image check; parallel requests, if the scheduler changed |
+| **A new version of an engine** | turn time against the present version, tool-eval-bench, HumanEval | the speed probe; 20 tool sessions; the image check; parallel requests, if the scheduler changed |
 | **A new chat template, effort or sampling** | tool-eval-bench, HumanEval | `lcb-hard-100`, if the thinking changes; 20 tool sessions, if an agent sends its own sampling |
 | **A candidate for an official slot** | the tests of a new model, long context, Claude Code sessions, foreign letters in Portuguese | for slots 2/u and 3/uc: refusals and over-refusal |
 | **More sessions at the same time** | parallel requests, Claude Code sessions in pairs | |
@@ -40,6 +40,7 @@ A new campaign can run them now. The time is for one round of one model, without
 | [tool-eval-bench](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-tool-eval) | Did the tool calls get worse? | the verdict of `tool_eval_compare.py` | 8 to 15 min |
 | [HumanEval](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-humaneval) | Is the engine or the template broken? | right answers of 164; the packs of December 2026 have 156 to 163 | 40 min for the driver |
 | [Turn time](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-turn-time) | How long does one agent turn take at 32K, 128K and 256K? | median of 3 server starts; two starts differ by about 5% | for one start: 1 min at 32K, 3 min at 128K, 6 min at 256K for the driver |
+| [Speed probe](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-speed-by-text) | Which types of text does a new engine or draft write faster? | the mean ratio of the 8 types of text with its interval; one type alone has no measure of noise | 9 to 10 min for one start, 32K and 128K together (NemoChonk) |
 | [Tool sessions](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-tool-sessions) | Does a new engine fail in a rare case? | at least 19 of 20 sessions | 2 min for 20 sessions |
 | [Image check](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-vision-check) | Does the image input work? | 6 of 6 receipts | 1 min |
 | [Long context](https://snagnever.github.io/macstudio-local-llm/benchmark-atlas.html#rig-long-context) | Does the model find facts in a full context? | 16 of 16, at 128K and 256K. Nearly every pack passes | 8 to 9 min for the two sizes (NemoChonk) |
@@ -104,6 +105,9 @@ case "$TEST" in
     RUN+=' --dir "$LOGS/$NAME-tool-eval" --out "$OUT" -- --hardmode' ;;
   turn-time)  # 3 server starts for each size
     RUN='python3 "$TOOLS/probe/cache_probe.py" --session-id "$NAME" --repeat 1 --scenarios cold,identical,append,tool_turn '"$PROBE" ;;
+  speed-probe)  # 2 server starts for each engine
+    RUN='python3 "$TOOLS/probe/decode_probe.py" --contexts 32768,131072 --top-p 0.95 --top-k 20 --min-p 0 --temperature 1.0'
+    RUN+=' --base-url "$BASE_URL" --model "$MODEL_ID" --arm "$ARM" --output "$OUT" --reasoning-effort "$EFFORT"' ;;
   tool-sessions)  # exit code 2 is a wrong session, not an error of the script
     RUN='rc=0; for s in $(seq 20); do python3 "$TOOLS/probe/tool_loop.py" --session-id "$NAME-s$s" --turns 4 --max-tokens 131072 '
     RUN+="$PROBE"' || { e=$?; [ $e = 2 ] || rc=$e; }; done; exit $rc' ;;

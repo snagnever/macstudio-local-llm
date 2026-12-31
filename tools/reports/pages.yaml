@@ -194,8 +194,8 @@ pages:
      summary: "Every benchmark campaign with its status, its verdict and its links, as a table, a board and a timeline."}
   benchmark-atlas.html:
     {frame: full, category: reference, composition: 1, seed: atlas, date: 2026-12-31,
-     title: "Which benchmarks the market uses, and which ones this Mac Studio runs",
-     summary: "185 public benchmarks with their known problems and published scores, and the 40 tests of this repository with their results."}
+     title: "Bench Atlas: what the market tests, and what this Mac Studio runs",
+     summary: "What each test in use measures and how long it takes, the 43 tests of this repository by state, and 185 public benchmarks with their published scores."}
   qwen38-flashnext-rig-card.html:
     {frame: bar, category: reference, composition: 4, seed: rig-card, date: 2026-12-30, card: assets/qwen38-flashnext-rig-card.png,
      title: "Qwen3.8-Flash-Next on a Mac Studio",
