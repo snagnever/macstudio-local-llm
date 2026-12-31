@@ -12,7 +12,10 @@
 > verified. Slots: [`docs/official-drivers.md`](../official-drivers.md). Tests:
 > [Variants with less thinking or without refusals](#variants-with-less-thinking-or-without-refusals-2026-12-24).
 >
-> Last updated: 2026-12-25
+> **Splash 1.9.3 (2026-12-30):** the agent turn of the base takes 0.825 × the time of oMLX 0.8.9 at 128K. The slot stays on oMLX until a
+> quality test: [Splash against oMLX](#splash-193-against-omlx-089-2026-12-30).
+>
+> Last updated: 2026-12-30
 
 ## Variant on this rig
 
@@ -21,7 +24,7 @@
 | Base model | [mistralai/NemoChonk-Nano-95B-A7B-Preview](https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview): 95B total, 7B active, `model_type` `mistral_large5` |
 | License | Mistral 5 Ecosystem Open Weight License (`license: other` on Hugging Face). Read the license before any use outside this rig |
 | Pack | [`mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp`](https://huggingface.co/mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp), revision `a4c320e9bbdc8185075ba58cf82cf51c6d71ca73` (requantized on 2026-12-22, [jundot/omlx#6837](https://github.com/jundot/omlx/pull/6837)) |
-| Size of the weights | 58.4 GB on disk. 55.6 GB in memory after loading (oMLX 0.8.8, text only, median of 3 starts). Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory). |
+| Size of the weights | 58.4 GB on disk. 55.6 GB in memory after loading (oMLX 0.8.8, text only, median of 3 starts); 55.8 GB on oMLX 0.8.9 and 55.0 GB on Splash 1.9.3. Measure: [AGENTS.md](../../AGENTS.md#weight-size-on-disk-and-in-memory). |
 | Runtime | oMLX 0.8.8 in `~/.local/opt/qwen38/omlx-v0.8.8`, port 8000 (8588 for slot 2/u), one request at a time |
 | Server flags | `--headless --no-hf-cache --max-concurrent-requests 1 --memory-guard balanced --paged-ssd-cache-max-size 100GB` |
 | Model settings | `mtp_enabled: true`, `skip_vision_encoder: true`, `max_context_window: 262144`, `temperature 1.0`, `top_p 1.0`, `min_p 0.005`. The campaigns also used `force_sampling: true`, which ignores the sampling of a request. The launcher does not since 2026-12-25 |
@@ -93,15 +96,38 @@ All arms: oQ4e pack, oMLX 0.8.8, effort `high`, context 262144, Lightning MTP on
 | Derisked | `CreeJee/Concise-NemoChonk-Nano-95B-A7B-Derisked-MLX-oQ4e-mtp` @ `a865ed3` | ready pack |
 | Heretic | `synthetic0x/NemoChonk-Nano-95B-A7B-Heretic` @ `10de1c6` | converted here with oMLX 0.8.9 |
 
+## Splash 1.9.3 against oMLX 0.8.9 (2026-12-30)
+
+Campaign: [`bench/nemochonk-splash193-2026-12/results/summary.md`](../../bench/nemochonk-splash193-2026-12/results/summary.md).
+The base pack of slot 0/o on both engines, effort `high`, context 262144, text only. Splash uses the draft
+`tlwu/NemoChonk-Nano-95B-A7B-DFlash2` @ `9ab9d4a` (1.12 GB) in place of the MTP head. Medians of 3 starts per engine at 32K and 128K.
+
+| Measure | oMLX 0.8.9 | Splash 1.9.3 | Ratio (95% interval) | Reading |
+|---|---:|---:|---|---|
+| Agent turn at 32K | 6.56 s | 5.60 s | 0.841 (0.772 to 0.915) | likely real |
+| Agent turn at 128K | 7.16 s | 5.92 s | 0.825 (0.811 to 0.840) | likely real |
+| Agent turn at 256K, one start | 8.60 s | 5.94 s | 0.690 | noise not measured |
+| Warm decode at 128K | 92.0 tok/s | 106.5 tok/s | 1.160 (1.129 to 1.193) | likely real |
+| Cold first token at 128K | 135.4 s | 107.7 s | 0.794 (0.787 to 0.800) | likely real |
+| Decode over 8 types of text, 32K | 84.7 tok/s | 86.0 tok/s | 1.015 (0.964 to 1.081) | within noise |
+| Decode over 8 types of text, 128K | 80.1 tok/s | 83.4 tok/s | 1.041 (0.991 to 1.096) | within noise |
+| Memory after loading | 55.8 GB | 55.0 GB | | noise not compared |
+| Peak wired memory | 67.1 GB | 59.9 GB | | noise not compared |
+
+- **Verdict of the rule: `test the quality`.** The slot stays on oMLX until a quality test passes, because Splash writes the prompt with its
+  own template (idea `nemochonk-splash193-quality` in [`bench/backlog.yaml`](../../bench/backlog.yaml)).
+- **The gain in decode depends on the text.** SQL gets 1.2 times the speed of oMLX, and a written analysis 0.92 to 0.94 times.
+- **Against Flash-Next Swift 1.5 on Splash 1.9.2 (effort `xhigh`, recorded):** the agent turn takes 1.096 times as long at 128K (1.038 to
+  1.156, likely real) and is within noise at 32K. The cold first token takes 0.81 times as long at 128K.
+
 ## Limits
 
 - The driver numbers come from another day and another runtime.
 - One answer per question at temperature 1.0. One request at a time.
 - Two smoke items have only indirect evidence: forced server sampling and effort `max`.
-- `nch` has no speed or long-context measure. Its six Claude Code sessions (28 to 53 s each) are in the variants campaign.
+- `nch` has no long-context measure, and no speed measure on oMLX 0.8.8. Its six Claude Code sessions (28 to 53 s each) are in the variants campaign.
 - Do not leave oMLX 0.8.8 running idle ([jundot/omlx#6895](https://github.com/jundot/omlx/issues/6895)).
-- Every NemoChonk number of this card comes from oMLX. Splash runs this model since 1.9.3 (2026-12-28), with text and images, but this
-  rig has not tested it. The [Splash model guide](https://github.com/incoai/splash/blob/1.9.3/docs/models.md#mistral-5-nano)
-  lists the pack of slot 0/o for Macs with 96 GB or more, and says that its authors did not run it on that size. Splash does
-  not load the MTP head: it uses the draft `tlwu/NemoChonk-Nano-95B-A7B-DFlash2`. The campaign
-  [nemochonk-splash193-2026-12](../../bench/nemochonk-splash193-2026-12/plan.md) compares the speed of the two engines. It has not run yet.
+- The numbers come from oMLX, except the ones of [Splash against oMLX](#splash-193-against-omlx-089-2026-12-30). Quality, tool calls
+  and long context are not measured on Splash.
+- The [Splash model guide](https://github.com/incoai/splash/blob/1.9.3/docs/models.md#mistral-5-nano) lists the pack of slot 0/o for
+  Macs with 96 GB or more, and says that its authors did not run it on that size.

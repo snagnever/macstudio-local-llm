@@ -112,7 +112,7 @@ catalog:
     d27-oq8: {tune: "Base", arch: qwen27, repo: Jundot/Qwen3.8-27B-oQ8e-mtp, rev: "6c76ddf", quant: "MLX oQ8e", draft: mtp, disk: 30.0, memory: not recorded}
     d27-oq4: {tune: "Base", arch: qwen27, repo: Jundot/Qwen3.8-27B-oQ4e-mtp, rev: "49c1d60", quant: "MLX oQ4e", draft: mtp, disk: 17.0, memory: not recorded}
     d27-swift: {tune: "Swift 1.5 fine-tune", arch: qwen27, repo: scottlowry/Swift-1.5-Qwen3.8-27b-oQ4e-mtp, rev: "881dc19", quant: "MLX oQ4e", draft: mtp, disk: 17.0, memory: not recorded}
-    nemo: {tune: "Base", arch: nemochonk, repo: mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp, rev: "a4c320e", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk", draft: "Lightning MTP, the head of the pack", disk: 58.4, memory: {oMLX 0.8.8: 55.6}}
+    nemo: {tune: "Base", arch: nemochonk, repo: mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp, rev: "a4c320e", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk", draft: "Lightning MTP, the head of the pack", disk: 58.4, memory: {oMLX 0.8.8: 55.6, oMLX 0.8.9: 55.8, Splash 1.9.3: 55.0}}
     nemo-c1: {tune: "Concise v1 fine-tune", arch: nemochonk, repo: detectivevoke/Mistral-5-Nano-Concise, rev: "e243730", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk (local pack)", draft: "Lightning MTP, the head of the pack", disk: 58.4, memory: {oMLX 0.8.8: 55.9}}
     nemo-heretic: {tune: "Base, uncensored", arch: nemochonk, repo: synthetic0x/NemoChonk-Nano-95B-A7B-Heretic, rev: "10de1c6", quant: "MLX oQ4e: MXFP4 experts, 8-bit trunk (local pack)", draft: "Lightning MTP, the head of the pack", disk: 58.4, memory: {oMLX 0.8.8: 56.6}}
     d27-gguf: {tune: "Base", arch: qwen27, repo: ggml-org/Qwen3.8-27B-GGUF, rev: "71bc7b6", quant: "GGUF `Q8_0`", draft: "MTP `Q8_0` draft, and none", disk: 28.6, memory: not recorded}
@@ -451,7 +451,7 @@ drivers:
           effort: {value: high, origin: default of the chat template}
           sampling: {value: &nemo "temperature 1.0, top_p 1.0, top_k 0, min_p 0.005", origin: launcher}
           speed:
-            # No speed test ran at effort high. The decode is the warm decode: identical, append and tool_turn scenarios.
+            # No speed test ran at effort high on oMLX 0.8.8, the engine of the slot; nemochonk-splash193-2026-12 has oMLX 0.8.9. The decode is the warm decode: identical, append and tool_turn scenarios.
             - {context: 32K, prefill_tps: 965, cold_ttft_s: 28.2, decode_tps: 96.1, engine: oMLX 0.8.8, effort: max, note: warm decode, source: [bench/nemochonk-omlx-2026-12/results/summary.md, bench/nemochonk-omlx-2026-12/results/ncx-32768-t1.0-b.jsonl]}
             - {context: 128K, prefill_tps: 923, cold_ttft_s: 136.0, decode_tps: "88.0", engine: oMLX 0.8.8, effort: max, note: warm decode, source: [bench/nemochonk-omlx-2026-12/results/summary.md, bench/nemochonk-omlx-2026-12/results/ncx-131072-t1.0-b.jsonl]}
             - {context: 256K, prefill_tps: 872, cold_ttft_s: 294.4, decode_tps: 80.6, engine: oMLX 0.8.8, effort: max, note: warm decode, source: [bench/nemochonk-omlx-2026-12/results/summary.md, bench/nemochonk-omlx-2026-12/results/ncx-262144-t1.0-b.jsonl]}
