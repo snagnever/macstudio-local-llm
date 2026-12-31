@@ -6,10 +6,16 @@
 :root{color-scheme:light dark;--sans:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--title:var(--sans);--serif:"Report Serif",Georgia,serif;
 --plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
 --ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
---base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f66c1,#6aa8f0);
---s1:light-dark(#2a78d6,#3987e5);--s2:light-dark(#eb6834,#d95926);--s3:light-dark(#1baf7a,#199e70);
---good:light-dark(#0a7a0a,#4ccb57);--bad:light-dark(#b92626,#ff8080);--warn:light-dark(#8a5a00,#f0b44c);
---good-bg:light-dark(#e3f3e1,#16301a);--bad-bg:light-dark(#fbe4e1,#3d1a1a);--warn-bg:light-dark(#fbefd6,#3a2c10)}
+--base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f5fbf,#76a7e9);
+--good:light-dark(#12694f,#5cc9a3);--bad:light-dark(#8f1838,#ff9db0);--warn:light-dark(#7d4a04,#dc9a34);
+--good-bg:light-dark(#d5e8de,#123026);--bad-bg:light-dark(#f8dce1,#3a1620);--warn-bg:light-dark(#f4e5bf,#35270e);
+/* The colours of the charts are the inks of the covers. Every fill is flat. --s1 to --s3 are three models and nothing else:
+   NemoChonk, Flash-Next and Qwen4. --c1 to --c8 are for all other series, in this order: engines, tests, versions, slots.
+   --c0 is for a ninth series. */
+--s1:light-dark(#1c7a68,#4fc3a9);--s2:light-dark(#1f5fbf,#4d8fe8);--s3:light-dark(#c2451f,#ec7348);
+--c1:light-dark(#2f97d0,#85d0f5);--c2:light-dark(#c98a00,#f0b93a);--c3:light-dark(#6a3391,#a874d6);--c4:light-dark(#d1487f,#f78ab4);
+--c5:light-dark(#a92c8a,#dd74c4);--c6:light-dark(#1f8f9c,#5cc3cc);--c7:light-dark(#4c8f2f,#8fd06a);--c8:light-dark(#1f5fbf,#4d8fe8);
+--c0:light-dark(#57554e,#b9b7ad)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 html{-webkit-text-size-adjust:100%}
@@ -28,7 +34,7 @@ html:not(.js) .pg-theme{display:none}
 .pg-cover svg{display:block;width:100%;height:clamp(230px,35vw,460px)}
 .pg-head{position:relative;margin-top:-150px}
 .pg-plate{background:var(--plane);padding:30px 36px 0;margin-left:-36px;max-width:856px;min-height:152px}
-.pg-plate h1{font:700 clamp(30px,4.4vw,50px)/1.08 var(--title);letter-spacing:-.025em;margin:0;max-width:20em;text-wrap:balance}
+.pg-plate h1{font:700 clamp(30px,4.4vw,50px)/1.08 var(--title);letter-spacing:-.025em;margin:0;max-width:20em;text-wrap:balance;color:var(--title-ink,var(--ink))}
 .pg-meta{margin:14px 0 0;font-size:14px;color:var(--ink-2)}
 .pg-meta b{font-weight:620;color:var(--ink)}
 @media(max-width:700px){.pg-head{margin-top:-60px}.pg-plate{padding:22px 20px 0;margin:0 24px 0 -20px;min-height:62px}}
@@ -54,19 +60,17 @@ main [id]{scroll-margin-top:28px}
 .pg-toc a{font-size:16px;padding:11px 14px;border-left:3px solid transparent}
 .pg-toc a[aria-current]{border-left-color:var(--accent);background:var(--surface-2)}
 .js .pg-toc{--edge:calc(50% - 50vw);position:sticky;top:0;z-index:5;border:0}
-/* The band behind the bar: plain in the flow of the page, the colour of the category while the bar is fixed. */
+/* The band behind the bar has the colour of the page. While the bar is fixed, it goes from side to side and has a shadow. */
 .js .pg-toc::before{content:"";position:absolute;z-index:-1;inset:0;border-bottom:1px solid var(--border);background:var(--plane)}
-.js .pg-toc.stuck::before{inset-inline:var(--edge);background:var(--cat);border-color:transparent;box-shadow:0 3px 12px rgba(0,0,0,.22)}
+.js .pg-toc.stuck::before{inset-inline:var(--edge);box-shadow:0 4px 14px light-dark(rgba(0,0,0,.14),rgba(0,0,0,.6))}
 .js .pg-toc::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--done,.1)*100%);background:var(--accent)}
-.js .pg-toc.stuck::after{left:var(--edge);width:calc(var(--done,.1)*100vw);background:#fff}
+.js .pg-toc.stuck::after{left:var(--edge);width:calc(var(--done,.1)*100vw)}
 .js .pg-now{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0;border:0;background:none;color:var(--ink);font:600 15px/1.3 var(--sans);text-align:left;cursor:pointer}
 .pg-now b{font-weight:620;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pg-now small{margin-left:auto;font-size:13px;font-weight:400;color:var(--ink-2);white-space:nowrap}
 .pg-now i{flex:none;width:8px;height:8px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
 .open .pg-now i{transform:rotate(225deg) translate(-2px,-2px)}
-.stuck .pg-now small{color:#fff}
-.stuck .pg-now i{border-color:#fff}
-.stuck .pg-now:focus-visible{outline-color:#fff;outline-offset:-3px}
+.stuck .pg-now:focus-visible{outline-offset:-3px}
 .js .pg-list{display:none;position:absolute;inset-inline:var(--edge);top:100%;padding:6px max(3vw,20px) 10px;max-height:70vh;overflow-y:auto;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 14px 30px rgba(0,0,0,.18)}
 .js .pg-toc.open .pg-list{display:block}
 /* The names side by side. A line below the current one replaces the line of progress. */
@@ -78,9 +82,7 @@ main [id]{scroll-margin-top:28px}
 .pg-tabs a[aria-current],.js .tabs .pg-now.here{color:var(--ink);border-bottom-color:var(--accent)}
 .js .tabs .pg-now[hidden],.tabs .pg-now small{display:none}
 .tabs .pg-now b{font-weight:600}
-.stuck .pg-tabs a,.js .stuck .pg-now{color:#fff}
-.stuck .pg-tabs a[aria-current],.js .stuck.tabs .pg-now.here{border-bottom-color:#fff}
-.stuck .pg-tabs a:focus-visible{outline-color:#fff;outline-offset:-3px}
+.stuck .pg-tabs a:focus-visible{outline-offset:-3px}
 .js .tabs .pg-list{left:auto;right:0;min-width:240px;padding:6px 0;border:1px solid var(--border);border-top:0;border-radius:0 0 10px 10px}
 .js main [id]{scroll-margin-top:62px}
 }
@@ -127,6 +129,21 @@ main summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
 .s1{--c:var(--s1)}
 .s2{--c:var(--s2)}
 .s3{--c:var(--s3)}
+.c0{--c:var(--c0)}
+.c1{--c:var(--c1)}
+.c2{--c:var(--c2)}
+.c3{--c:var(--c3)}
+.c4{--c:var(--c4)}
+.c5{--c:var(--c5)}
+.c6{--c:var(--c6)}
+.c7{--c:var(--c7)}
+.c8{--c:var(--c8)}
+/* The square of a model in the head of a table. .again is the second round of the same model, in a bar or in a square: its colour, lighter. */
+i.md{display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--c);margin-right:7px;vertical-align:-1px}
+.bar .tr i.again,i.md.again{background:color-mix(in srgb,var(--c) 42%,var(--surface))}
+/* The table of all the measures: the column of the subject has the ground of the cover. */
+main .sum td:nth-child(2),main .sum thead th:nth-child(2){background:color-mix(in srgb,var(--ground,var(--plane)) 75%,var(--plane))}
+main .sum thead th{padding-top:12px}
 /* Bars drawn as HTML: a label, the track .tr and a value. --lab and --val are the widths of the two texts. */
 .sb,div.bar{display:grid;grid-template-columns:var(--lab,8.5em) minmax(0,1fr) var(--val,10em);gap:12px;align-items:center;padding:8px 0;font-size:15px}
 .sb{border-top:1px solid var(--grid)}

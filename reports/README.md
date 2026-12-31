@@ -145,6 +145,28 @@ index and in the link previews. In the same change as the content:
 
 Tests fix some words of three summaries, for example "refuses 256K". If one fails, read why the words are there before you change the test.
 
+### Colours
+
+The colours of the charts are the inks of the covers. They are in `tools/reports/page.css`, each one with a value for the light theme and one for the
+dark theme. A class sets `--c`, the colour of a bar, a dot or a mark of a legend. Every fill is flat, with no gradient and no pattern.
+
+| Class | Colour | Use |
+|---|---|---|
+| `s1`, `s2`, `s3` | Green, blue, rust | Three models and nothing else: NemoChonk, Flash-Next and Qwen4 |
+| `c1` to `c8` | Sky blue, amber, purple, pink, magenta, turquoise, leaf green, blue | All other series, in this order: engines, tests, versions, slots |
+| `c0` | Graphite | A ninth series |
+| `again`, after the class of the model | 42% of the colour | The second round of the same model |
+| `md` on an `<i>`, with the class of the model | The colour of the model | The square before the name of a model in the head of a table |
+| `--good`, `--warn`, `--bad` | Green, amber, wine | A verdict or a state, always with a word beside it |
+
+- The tests have the same colour on every page: GPQA `c1`, LiveCodeBench `c2`, HumanEval `c3`.
+- `c8` is the blue of Flash-Next. Do not use it in a chart that has this model.
+- Up to four series of `c1` to `c8` are easy to tell apart. Purple, pink and magenta are similar, so from five series on write the name beside each bar.
+- Amber has a contrast of 2.9:1 on the light ground, and the tone of `again` about 1.9:1. Write the value beside the bar, and never use them for text.
+- The title has the ink of its category, `TITLE` in `tools/reports/covers.py`. The second column of a table with the class `sum` has the ground of
+  the cover: put the subject of the page there.
+- Do not write a colour in a page. The generators of the drivers page, of the atlas and of the tracker take their colours from the same inks.
+
 ### Fonts
 
 A page has two fonts, and `page.css` gives each one its place:

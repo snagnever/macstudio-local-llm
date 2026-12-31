@@ -78,6 +78,9 @@ destination asks for (for example, the published reports and the texts of `tools
   2. Add the entry, with `frame: full`, the category, the title, the summary and the date. The page and the index show the same title. The text is in English.
   3. Run `uv run tools/reports/page.py --cards`. It writes the frame, the cover and the index, and draws the social image.
 
+  The charts use the inks of the covers: `s1` to `s3` are three models, `c1` to `c8` are all other series ([Colours](reports/README.md#colours)). Do not
+  write a colour in a page.
+
   Do not edit `reports/index.html`, a file of `reports/assets/covers/` or `reports/assets/cards/`, or the text between the
   `page-*` markers of a page by hand. When the content of a page changes, change its `date`
   and read its `summary` again: correct it in the same change if a fact in it changed ([steps](reports/README.md#change-a-published-page)).

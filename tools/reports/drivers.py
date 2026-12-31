@@ -53,12 +53,13 @@ PARTS = (("slots", "Slots"), ("size", "Size"), ("speed", "Speed"), ("quality", "
 SPEED_CHARTS = (("Decode", "tok/s", "decode_tps"), ("Cold first token", "s", "cold_ttft_s"), ("Cold prefill", "tok/s", "prefill_tps"))
 INTERVAL = re.compile(r"([\d.]+) \(([\d.]+)[–-]([\d.]+)\)")
 # Only what page.css does not have. The other colors, the text and the frame of the page are there.
-# Slot colors: --k0 is a neutral for the reference slot, then --s1, --s2 and --s3 of page.css. These four pass the palette
-# check of every pair in both themes, for a reader with or without color blindness. Do not add a fifth hue: use a shape or a label.
+# Slot colors: --k0 is a neutral for the reference slot, then --c1, --c2 and --c3 of page.css, because --s1 to --s3 are models.
+# These four pass the palette check of every pair in both themes, for a reader with or without color blindness. Do not add a fifth
+# hue: use a shape or a label.
 CSS = """:root{
-  --k0:light-dark(#76746d,#c3c2b7); --k:var(--k0);
-  --s4:light-dark(#eda100,#c98500); --s6:light-dark(#7c5cd6,#9277e6); --crit:#dc3c3d; --caution:#fbb315;
-  --accent-soft:light-dark(rgba(42,120,214,0.16),rgba(57,135,229,0.22));
+  --k0:light-dark(#76746d,#8f8d84); --k:var(--k0);
+  --crit:var(--bad); --caution:var(--c2);
+  --accent-soft:color-mix(in srgb,var(--accent) 18%,transparent);
   --mono:ui-monospace,"SF Mono",Menlo,monospace;
 }
 main h3{margin:30px 0 10px; padding-top:14px; border-top:1px solid var(--border)}
@@ -72,7 +73,7 @@ main h4.run{font-size:1rem; margin:26px 0 6px; padding-top:16px; border-top:1px 
 main .foot-note.lead{font-size:0.94rem; margin:10px 0}
 ul.legend.sides{flex-direction:column; gap:6px; margin:10px 0 4px}
 
-.k0{--k:var(--k0)} .k1{--k:var(--s1)} .k2{--k:var(--s2)} .k3{--k:var(--s3)} .kr{--k:var(--k0)}
+.k0{--k:var(--k0)} .k1{--k:var(--c1)} .k2{--k:var(--c2)} .k3{--k:var(--c3)} .kr{--k:var(--k0)}
 .slot{display:inline-flex; align-items:center; gap:6px; font-size:0.8rem; font-weight:500; color:var(--ink); white-space:nowrap}
 .slot i{flex:none; width:10px; height:10px; border-radius:3px; background:var(--k)}
 .slot.kr i{background:none; border:2px solid var(--k); border-radius:50%}
