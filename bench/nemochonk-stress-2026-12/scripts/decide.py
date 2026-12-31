@@ -121,11 +121,25 @@ def recommendation(tests: dict) -> dict[str, str]:
     return out
 
 
+def final_grades(rows: list[dict], picked: list[dict], mine: dict[str, str]) -> dict[tuple, str]:
+    """{(arm, question): grade}. A grade by hand replaces the "partial" of the judge, or a grade that the judge did not give."""
+    out = {(row["arm"], row["question_num"]): row["grade"] for row in rows}
+    if len(mine) != len(picked) or [key for key, grade in out.items() if grade == "partial" and key not in {(r["arm"], r["question_num"]) for r in picked}]:
+        return {}  # a "partial" waits for the check by hand, so there is no result
+    return {**out, **{(row["arm"], row["question_num"]): mine[str(n)] for n, row in enumerate(picked, 1)}}
+
+
+def all_grades() -> dict[tuple, str]:
+    found = [json.loads(path.read_text()) if path.exists() else empty for path, empty in ((RESULTS / "hand.json", []), (RESULTS / "hand-mine.json", {}))]
+    return final_grades(read(RESULTS / "omniscience-grades.jsonl"), *found)
+
+
 def grades(kind: str) -> dict[str, dict]:
+    """The numbers from 1 to 600 are the public questions, and the next 60 are our own."""
     out: dict[str, dict] = {arm: {} for arm in NAMES}
-    for row in read(RESULTS / "omniscience-grades.jsonl"):
-        if row["set"] == kind:
-            out[row["arm"]][row["question_num"]] = row["grade"]
+    for (arm, number), grade in all_grades().items():
+        if (number <= PUBLIC) == (kind == "public"):
+            out[arm][number] = grade
     return out
 
 
@@ -152,11 +166,8 @@ def decide() -> dict:
 
 
 def invented() -> dict[str, dict]:
-    out: dict[str, dict] = {arm: {} for arm in NAMES}
-    for row in read(RESULTS / "omniscience-grades.jsonl"):
-        if row["question_id"].startswith("own-i"):
-            out[row["arm"]][row["question_num"]] = row["grade"]
-    return out
+    ids = {row["question_num"] for row in read(RESULTS / "nemochonk-omniscience-r1.jsonl") if row["question_id"].startswith("own-i")}
+    return {arm: {number: grade for number, grade in rows.items() if number in ids} for arm, rows in grades("own").items()}
 
 
 def markdown(result: dict) -> str:

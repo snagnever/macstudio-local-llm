@@ -230,6 +230,22 @@ O NemoChonk é comparado com o driver e com o Qwen4. São duas comparações por
   - As notas do Claude foram commitadas antes da comparação e não mudaram depois.
   - Não calculei a nota de nenhum modelo no teste 2, para que a decisão sobre o juiz não dependa dela.
 
+## Segunda conferência do juiz (regra de 31/12, 18h40, antes do novo sorteio)
+
+O usuário aprovou esta regra depois da falha da primeira conferência. **Ela é posterior ao resultado da primeira,** e o resumo diz isso.
+Nenhuma nota por modelo foi calculada até aqui.
+
+1. **O veredito "parcial" do juiz sai.** O Claude lê cada um à mão, sem ver o modelo, e a nota dele fica no lugar. As 10 que estavam na primeira conferência mantêm a nota dada antes da comparação.
+2. **Nova amostra de 50,** por sorteio simples com a semente 43, entre as notas que o juiz deu e que não são "parcial". Sem as 50 da primeira e sem as notas copiadas de um texto
+   igual. O modelo e a classe não escolhem a amostra.
+3. **O limite continua 47 de 50.** As notas do Claude são commitadas antes da comparação.
+4. **Se passar,** o juiz dá nota às respostas que faltam, com o mesmo modelo, o mesmo effort e o mesmo prompt. Depois, o Claude lê os "parcial" novos. Uma resposta que o juiz não consegue
+   avaliar em duas execuções também é lida à mão.
+5. **Se falhar,** o teste 2 fica sem veredito, e não há terceira conferência com este juiz.
+6. As notas do juiz que discordaram na primeira conferência e não são "parcial" ficam como o juiz as deu. A regra de decisão do teste 2 não muda.
+
+**Limite desta amostra:** um sorteio simples tem mais respostas fáceis que o primeiro, que alternava as quatro classes. As duas concordâncias não se comparam.
+
 ## Execution
 
 Comparar esta seção com o [AGENTS.md](../../AGENTS.md#share-the-rig) antes do primeiro run: as regras podem ser mais novas que o plano.

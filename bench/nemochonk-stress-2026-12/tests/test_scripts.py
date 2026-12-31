@@ -181,6 +181,29 @@ def test_the_draw_takes_every_arm_and_grade():
     assert len({(r["arm"], r["grade"]) for r in picked}) == 12 and not any(r.get("by") for r in picked)
 
 
+def test_the_second_draw_has_no_partial_and_no_answer_of_the_first():
+    rows = [{"arm": "a", "question_num": n, "grade": "partial" if n < 20 else "wrong"} for n in range(100)] + [{"arm": "b", "question_num": 1, "grade": "wrong", "by": "same answer"}]
+    seen = {("a", n) for n in range(20, 40)}
+    picked = check_verdicts.draw_second(rows, seen)
+    assert len(picked) == 50 and picked == check_verdicts.draw_second(rows[::-1], seen)
+    assert {r["question_num"] for r in picked} <= set(range(40, 100)) and len({r["question_num"] for r in picked}) == 50
+
+
+def test_the_list_to_read_by_hand_keeps_its_numbers():
+    answers = [{"arm": "a", "question_num": n} for n in range(6)]
+    graded = [{**row, "grade": "partial" if row["question_num"] < 3 else "wrong"} for row in answers[:5]]
+    first = check_verdicts.by_hand(graded[:2], answers, [], False)
+    after = check_verdicts.by_hand(graded, answers, first, True)
+    assert len(first) == 2 and after[:2] == first and [(r["question_num"], r["why"]) for r in after[2:]] in ([(2, "partial"), (5, "no grade")], [(5, "no grade"), (2, "partial")])
+
+
+def test_a_grade_by_hand_replaces_the_partial():
+    rows = [{"arm": "a", "question_num": 1, "grade": "partial"}, {"arm": "a", "question_num": 2, "grade": "wrong"}]
+    picked = [{"arm": "a", "question_num": 1}, {"arm": "a", "question_num": 3}]
+    assert decide.final_grades(rows, picked, {"1": "correct", "2": "wrong"}) == {("a", 1): "correct", ("a", 2): "wrong", ("a", 3): "wrong"}
+    assert decide.final_grades(rows, [], {}) == {} and decide.final_grades(rows, picked, {"1": "correct"}) == {}
+
+
 def test_the_comparison_of_the_verdicts():
     picked = [{"arm": "a", "question_num": n, "grade": "correct"} for n in range(3)]
     assert check_verdicts.compare(picked, {"1": "correct", "2": "wrong", "3": "correct"})[0] == 2
