@@ -412,7 +412,7 @@ def queue(rig, tmp_path, monkeypatch):
 def test_pause_waits_for_the_queue_and_then_a_person_can_load(rig, queue, capsys):
     queue.answer(queue.paused)
     assert rig.main(["pause"]) == 0
-    assert queue.pause.read_text() == "line\n" and rig.fake.calls == ["resume"]
+    assert queue.pause.read_text() == "part\n" and rig.fake.calls == ["resume"]
     assert "e1-a" in capsys.readouterr().out       # what it waits for
     assert rig.main(["load", "qwen4-concise"]) == 0 and rig.main(["unload", "--yes"]) == 0
     assert rig.HOLD_FILE.exists() and rig.main(["hold", "other-2026-12"]) == 75
@@ -435,6 +435,50 @@ def test_pause_now_asks_for_an_interruption_also_after_a_normal_pause(rig, queue
     assert rig.main(["pause", "--now"]) == 0
 
 
+def test_pause_line_waits_for_the_end_of_the_line(rig, queue, capsys):
+    queue.index.part("e1-a", "answers", done=3, total=100, resumes=True)
+    queue.answer(queue.paused)
+    assert rig.main(["pause", "--line"]) == 0 and queue.pause.read_text() == "line\n"
+    assert "the end of this line" in capsys.readouterr().out
+
+
+def test_an_option_changes_a_request_that_waits(rig, queue):
+    queue.pause.write_text("part\n")
+    queue.answer(queue.paused, lambda pause: pause.read_text() == "line\n")
+    assert rig.main(["pause", "--line"]) == 0
+
+
+def test_now_and_line_do_not_go_together(rig, queue):
+    with pytest.raises(SystemExit) as stop:
+        rig.main(["pause", "--now", "--line"])
+    assert stop.value.code == 64 and not queue.pause.exists()
+
+
+@pytest.mark.parametrize("resumes, older, waits", [
+    (True, False, "the end of the answer in progress"),
+    (False, False, "the end of this line, because its test cannot go on after an interruption"),
+    (True, True, "the end of this line, because the tools of the queue are older"),
+    (None, False, "the end of the answer in progress if the test can go on after an interruption, or else the end of this line"),
+])
+def test_pause_says_what_it_waits_for(rig, queue, capsys, resumes, older, waits):
+    if resumes is not None:     # None: the model still loads, and the test did not say it yet
+        queue.index.part("e1-a", "answers", done=3, total=100, resumes=resumes)
+    if older:
+        queue.index.apply(lambda document: document["runner"].pop("pauses_at_part"))
+    queue.answer(queue.paused)
+    assert rig.main(["pause"]) == 0
+    out = capsys.readouterr().out
+    assert f"Waiting for {waits}. rig pause --now" in out
+
+
+def test_a_pause_between_two_lines_names_no_line(rig, queue, capsys):
+    queue.index.end_step("e1-a", 0)
+    queue.index.activity("cooldown", time.time() + 60)
+    queue.answer(queue.paused)
+    assert rig.main(["pause"]) == 0
+    assert "Waiting for the queue, which has no line now" in capsys.readouterr().out
+
+
 def test_a_normal_pause_does_not_weaken_a_pause_now(rig, queue):
     queue.pause.write_text("now\n")
     queue.paused()
@@ -446,7 +490,7 @@ def test_no_model_starts_before_the_queue_is_paused(rig, queue, capsys):
     queue.pause.write_text("line\n")
     assert rig.main(["load", "qwen4-concise", "--yes"]) == 75 and rig.fake.calls == []
     rig.main(["status"])
-    assert "pause requested" in capsys.readouterr().out
+    assert "splash-2026-12: pause requested, waits for the end of this line. rig pause --now" in capsys.readouterr().out
 
 
 def test_an_index_that_is_lost_does_not_look_like_a_pause(rig, queue):

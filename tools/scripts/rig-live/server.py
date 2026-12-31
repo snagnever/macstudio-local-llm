@@ -11,13 +11,14 @@ usage: server.py [--host ADDRESS] [--port N] [--hosts FILE] [--visitors-port N] 
 --catalog  the published list of the campaigns, for the next ones (default: the site of the repository). "" reads none
 
 GET /                                     the page
-GET /format.js, /motion.js, /talk.js, /temml.min.js   its other scripts
+GET /format.js, /motion.js, /talk.js, /pause.js, /check.js, /cost.js, /result.js, /temml.min.js   its other scripts
 GET /atkinson-next.woff2, /atkinson-mono.woff2  its fonts
 GET /api/events[?campaign=ID]             server-sent events: a snapshot, then an update for each change or alive
 GET /api/steps                            the steps that have data
 GET /api/state?campaign=ID                the campaign and its steps now, for a page that shows a recording
 GET /api/replay?campaign=ID&step=ID       one step in the format of a snapshot
 GET /api/question?campaign=ID&step=ID&question=N   the texts of one question of a quality test and of its answer
+GET /api/sensors?campaign=ID&step=ID      the sensors of the Mac from the start of one step
 GET /health                               ok
 
 It reads the files of the campaigns, and writes only what it read from the recordings, in ~/.cache/rig-live.
@@ -53,7 +54,7 @@ from catalog import SITE, Catalog
 
 HERE = Path(__file__).resolve().parent
 NAMES = {"mac-studio", "macstudio.local", "localhost"}
-SCRIPTS = {"/format.js", "/motion.js", "/talk.js", "/temml.min.js"}
+SCRIPTS = {"/format.js", "/motion.js", "/talk.js", "/pause.js", "/check.js", "/cost.js", "/result.js", "/temml.min.js"}
 FONTS = {"/atkinson-next.woff2", "/atkinson-mono.woff2"}
 POLL_S = 1.0
 WAKE_S = 5.0   # how often a quiet connection looks if its browser is gone
@@ -221,7 +222,7 @@ class Handler(BaseHTTPRequestHandler):
         if url.path in FONTS:  # a font changes only with an update of the service, so the browser keeps it for a day
             return self.answer(200, (HERE / url.path[1:]).read_bytes(), "font/woff2", **{"Cache-Control": "max-age=86400"})
         route = {"/": self.page, "/health": self.health, "/api/events": self.events, "/api/steps": self.steps,
-                 "/api/state": self.state, "/api/replay": self.replay, "/api/question": self.question}.get(url.path)
+                 "/api/state": self.state, "/api/replay": self.replay, "/api/question": self.question, "/api/sensors": self.sensors}.get(url.path)
         if not route:
             return self.answer(404, "not found\n")
         route(query)
@@ -275,6 +276,12 @@ class Handler(BaseHTTPRequestHandler):
         data = reader.question(query.get("campaign"), query.get("step"), int(number)) if re.fullmatch(r"[0-9]{1,6}", number) else None
         if data is None:
             return self.answer(404, "no such question\n")
+        self.answer(200, json.dumps(data), "application/json")
+
+    def sensors(self, query: dict) -> None:
+        data = reader.sensors(query.get("campaign"), query.get("step"))
+        if data is None:
+            return self.answer(404, "no sensors\n")
         self.answer(200, json.dumps(data), "application/json")
 
     def replay(self, query: dict) -> None:

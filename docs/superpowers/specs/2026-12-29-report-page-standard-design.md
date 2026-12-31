@@ -110,6 +110,9 @@ faltam e não muda os que existem. Assim, uma página antiga não fica com metad
 A capa ocupa a largura toda. O título fica em uma placa da cor do fundo, alinhada ao texto e sobreposta à parte de baixo da capa. A placa
 chega sempre à borda inferior da capa, também com um título de uma linha. Abaixo do título: a data e a categoria.
 
+> Mudança de 30/12/2026 **[usuário]**: o texto usa Source Serif 4 com 18 px, o resto usa Schibsted Grotesk, e o primeiro parágrafo é igual
+> aos outros. O uso atual está em [reports/README.md](../../../reports/README.md#fonts).
+
 O título e os `h2` usam Schibsted Grotesk **[usuário]**. O texto e as tabelas continuam na fonte do sistema. **[proposta]** O arquivo da
 fonte fica no site, e a página não faz pedido a outro domínio. Sem o arquivo, a página usa a fonte do sistema.
 
@@ -191,10 +194,11 @@ lado da arte" fica fora.
 
 `page.py` escreve `reports/index.html` a partir de `pages.yaml`. A regra atual de escrever um cartão à mão sai de `AGENTS.md`.
 
-- Uma lista com miniatura pequena, título, resumo e data, da página mais nova para a mais antiga.
+- **[usuário, 2026-12-29]** Até três colunas de capas com 165 px de altura, da página mais nova para a mais antiga. O título, o resumo e a
+  data ficam em uma placa de vidro fosco sobre a parte de baixo da capa. A primeira versão era uma lista com miniatura pequena.
 - Um filtro por texto, como hoje, e um filtro por categoria.
 - O tracker e a página dos drivers oficiais ficam no início, porque são as páginas que o leitor consulta mais de uma vez.
-- As nove demos ficam no fim, sem capa. Os dados delas ficam em `pages.yaml`.
+- As nove demos ficam no fim, com uma captura de tela no lugar da capa e o texto abaixo dela. Os dados delas ficam em `pages.yaml`.
 - Os textos longos das seções atuais saem do index. A explicação sobre Flash-Next base e Swift 1.5 fica em uma linha no topo da lista.
 - As âncoras antigas (`#flashnext`, `#dense`) deixam de existir. Nenhum link do repositório as usa; dois testes as
   usam (ver "Testes de campanhas fechadas").

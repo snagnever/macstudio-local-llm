@@ -7,4 +7,4 @@ body>svg{display:block;width:1200px;height:630px}
 .site{display:flex;align-items:center;gap:13px;margin-bottom:22px;font:600 28px/1.55 system-ui,-apple-system,sans-serif}
 .site svg{width:50px;height:50px}
 h1{font:700 59px/1.08 "Schibsted Grotesk",sans-serif;letter-spacing:-.025em;text-wrap:balance}
-h1 span{white-space:nowrap}
+.nb{white-space:nowrap}

@@ -1,62 +1,46 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<title>Mac Studio Local LLM — Benchmark campaigns</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Status of every benchmark campaign: table, kanban, timeline and next steps, with filters.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.56.0/dist/tabler-icons.min.css">
 <style>
+/* Only what page.css of tools/reports does not have. The other colors, the text and the frame of the page are there. */
 :root{
-  color-scheme: light;
-  --plane:#f9f9f7; --surface:#fcfcfb; --surface-2:#f3f2ee;
-  --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781;
-  --border:rgba(11,11,11,0.10); --baseline:#c3c2b7;
+  --muted:#898781; --baseline:#c3c2b7;
   --accent:#2a78d6; --accent-fill:#1f66bd; --on-accent:#ffffff; --warn:#b06a00; --warn-bg:#fbf1dd;
-  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4;
+  --s4:#eda100; --s5:#e87ba4;
   --s6:#d23f4a; --s7:#7a5fd0; --s8:#5f7f9c; --s9:#7f9a12; --topic-l:0.55; --topic-c:0.15;
   --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    color-scheme: dark;
-    --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
-    --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
-    --border:rgba(255,255,255,0.10); --baseline:#383835;
+    --baseline:#383835;
     --accent:#3987e5; --accent-fill:#3987e5; --on-accent:#0b0b0b; --warn:#e0a63a; --warn-bg:#2a2312;
-    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
+    --s4:#c98500; --s5:#d55181;
     --s6:#e0616b; --s7:#9a85e6; --s8:#8aa5bf; --s9:#a3b944; --topic-l:0.74; --topic-c:0.13;
   }
 }
 :root[data-theme="dark"]{
-  color-scheme: dark;
-  --plane:#0d0d0d; --surface:#1a1a19; --surface-2:#232321;
-  --ink:#ffffff; --ink-2:#c3c2b7; --muted:#898781;
-  --border:rgba(255,255,255,0.10); --baseline:#383835;
+  --baseline:#383835;
   --accent:#3987e5; --accent-fill:#3987e5; --on-accent:#0b0b0b; --warn:#e0a63a; --warn-bg:#2a2312;
-  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
+  --s4:#c98500; --s5:#d55181;
   --s6:#e0616b; --s7:#9a85e6; --s8:#8aa5bf; --s9:#a3b944; --topic-l:0.74; --topic-c:0.13;
 }
-*{box-sizing:border-box}
 [hidden]{display:none !important}
-html,body{margin:0}
-body{background:var(--plane); color:var(--ink); font-family:var(--sans); line-height:1.5; -webkit-font-smoothing:antialiased}
-.wrap{max-width:1400px; margin:0 auto; padding:22px 20px 64px}
-header{display:flex; gap:12px 24px; align-items:flex-start; justify-content:space-between}
-header > div:first-child{flex:1 1 0; min-width:0}
-h1{font-size:1.7rem; font-weight:700; letter-spacing:-0.02em; margin:0; text-wrap:balance}
-.sub{color:var(--ink-2); max-width:70ch; margin:4px 0 0; font-size:0.9rem}
-.eyebrow{font-family:var(--mono); font-size:0.72rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); margin:0 0 6px}
-.tools{display:flex; flex:none; gap:10px; align-items:center}
+/* the table needs more width than a report */
+.pg-wrap, .pg-top .pg-wrap{max-width:1400px}
+main h2, main h3{font-family:var(--sans); max-width:none}
+main section{margin-top:0; padding-top:0; border-top:0}
+main p, main li{margin:0; max-width:none}
+main .lead{margin:0 0 12px; max-width:70ch}
 button, input{font:inherit}
 button, a, label.check, .card{transition:color .15s, background-color .15s, border-color .15s}
-button.theme, a.back, input.filter, button.toggle{font-family:var(--mono); font-size:0.78rem; color:var(--ink); background:var(--surface);
+input.filter, button.toggle{font-family:var(--mono); font-size:0.78rem; color:var(--ink); background:var(--surface);
   border:1px solid var(--border); border-radius:7px; padding:7px 12px}
-button.theme, a.back{cursor:pointer; color:var(--ink-2); text-decoration:none}
-button:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 
 /* status colors, shared by the badges, the Kanban cards and the timeline bars */
 [data-status]{--c:var(--muted)}
@@ -96,7 +80,7 @@ button.kpi-line[aria-expanded="true"]::after{content:"▴"}
 
 /* The search with the filters and the row of tabs stay on screen.
    The script sets --filter-h, the height of the bar, and --bar-h, the height of the bar and the tabs. */
-.bar{position:sticky; top:0; z-index:6; background:var(--plane); margin-top:8px; padding:10px 0 4px}
+.searchbar{position:sticky; top:0; z-index:6; background:var(--plane); margin-top:8px; padding:10px 0 4px}
 .controls{display:flex; flex-wrap:wrap; gap:8px; align-items:flex-start}
 input.filter{flex:0 1 240px; min-width:0}
 .toggles{display:flex; flex:1 1 440px; flex-wrap:wrap; gap:6px}
@@ -159,7 +143,7 @@ button.seg[aria-pressed="true"]{color:var(--ink); background:var(--surface-2); b
 .tabs button{font-family:var(--mono); font-size:0.78rem; color:var(--ink-2); background:none; border:0; border-bottom:2px solid transparent;
   padding:8px 14px; cursor:pointer; margin-bottom:-1px}
 .tabs button[aria-selected="true"]{color:var(--ink); border-bottom-color:var(--accent)}
-.panel{margin-top:14px}
+.view{margin-top:14px}
 
 .st{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:0.72rem; white-space:nowrap; border-radius:6px; padding:1px 8px}
 .st::before, button.chip[data-status]::before{content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--c)}
@@ -177,14 +161,14 @@ button.tag:hover{background:color-mix(in srgb, var(--c) 26%, transparent)}
 table.ct{width:100%; border-collapse:separate; border-spacing:0; font-size:0.88rem}
 table.ct th{text-align:left; font-family:var(--mono); font-size:0.68rem; letter-spacing:0.08em; text-transform:uppercase;
   color:var(--muted); font-weight:500; padding:10px 14px; white-space:nowrap;
-  position:sticky; top:var(--bar-h, 0px); z-index:2; background:var(--surface); box-shadow:inset 0 -1px 0 var(--border)}
+  border-top:0; position:sticky; top:var(--bar-h, 0px); z-index:2; background:var(--surface); box-shadow:inset 0 -1px 0 var(--border)}
 table.ct th button{font:inherit; letter-spacing:inherit; text-transform:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
 table.ct th button:hover, table.ct th[aria-sort] button{color:var(--ink)}
 /* the status takes the width of its text; the verdict takes what the title and the links leave */
 table.ct th:nth-child(1){width:1%}
 table.ct th:nth-child(2){width:38%}
 table.ct th:nth-child(4){width:170px}
-table.ct td{padding:11px 14px; vertical-align:top; border-bottom:1px solid var(--border)}
+table.ct td{padding:11px 14px; vertical-align:top; border-top:0; border-bottom:1px solid var(--border)}
 table.ct tr.row{cursor:pointer}
 table.ct tr.row:hover td{background:var(--surface-2)}
 table.ct tr:last-child td{border-bottom:0}
@@ -227,7 +211,7 @@ button.waiting-toggle::after{content:" ▾"}
 .next-group p{margin:2px 0 0; color:var(--ink-2)}
 .next-group .when{font-family:var(--mono); font-size:0.74rem; color:var(--ink-2); white-space:nowrap}
 .next-group .waits{display:block; margin-top:3px; font-family:var(--mono); font-size:0.74rem; color:var(--ink-2)}
-.waiting ul{list-style:none; margin:0; padding:0; display:grid; gap:6px; font-size:0.84rem}
+.waiting ul{list-style:none; margin:0; padding:0; display:grid; gap:6px; font-family:var(--sans); font-size:0.84rem}
 .waiting li{display:grid; grid-template-columns:minmax(0, 38%) 1fr; gap:2px 16px; color:var(--ink-2)}
 .waiting button.linkish{font-family:var(--sans); font-size:inherit; text-align:left; color:color-mix(in oklab, var(--accent-fill) 80%, var(--ink))}
 .links{display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-family:var(--mono); font-size:0.74rem}
@@ -278,7 +262,7 @@ button.card:hover{border-color:var(--baseline); border-left-color:var(--c)}
 
 .tlwrap{overflow-x:auto; border:1px solid var(--border); border-radius:12px; background:var(--surface); padding:6px}
 svg.tl{display:block; width:100%; min-width:760px; height:auto; font-family:var(--mono)}
-.tl text{fill:var(--ink-2); font-size:11px}
+.tl text{font-family:var(--mono); fill:var(--ink-2); font-size:11px}
 .tl .tl-axis text{fill:var(--muted); font-size:10px}
 .tl .tl-grid{stroke:var(--border); stroke-width:1}
 .tl .tl-group text{fill:var(--ink); font-weight:700; font-size:11px; letter-spacing:0.06em}
@@ -288,9 +272,7 @@ svg.tl{display:block; width:100%; min-width:760px; height:auto; font-family:var(
 
 /* narrow screens: each table row is a card (status and period, title, days and run time, verdict, links) */
 @media (max-width:700px){
-  header{flex-wrap:wrap}
-  header > div:first-child{flex:1 1 100%}
-  .bar, .tabrow{position:static}
+  .searchbar, .tabrow{position:static}
   .pop{position:fixed; left:0 !important; right:0; top:auto !important; bottom:0; width:auto; max-height:75vh; border-width:1px 0 0;
     border-radius:16px 16px 0 0; padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
   .pop-foot{display:block}
@@ -328,27 +310,15 @@ svg.tl{display:block; width:100%; min-width:760px; height:auto; font-family:var(
 }
 
 .placeholder{color:var(--muted); font-size:0.9rem; padding:28px; text-align:center; border:1px dashed var(--border); border-radius:12px}
-
-footer{margin-top:40px; color:var(--ink-2); font-size:0.82rem; max-width:82ch}
-footer code{font-family:var(--mono); font-size:0.9em; background:var(--surface-2); padding:1px 5px; border-radius:4px}
-footer a{color:var(--accent)}
 </style>
 
-<div class="wrap">
-  <header>
-    <div>
-      <p class="eyebrow">Campaigns</p>
-      <h1>Benchmark campaigns</h1>
-      <p class="sub">Every benchmark campaign in this repository, with its status, verdict and links. Generated from the
-      <code>campaign.yaml</code> manifests.</p>
-    </div>
-    <div class="tools">
-      <a class="back" href="index.html">index</a>
-      <button class="theme" id="themeBtn" type="button">theme: auto</button>
-    </div>
-  </header>
+</head>
+<body>
+<main>
+  <p class="lead">Every benchmark campaign in this repository, with its status, verdict and links. Generated from the
+  <code>campaign.yaml</code> manifests.</p>
 
-  <div class="bar" id="bar">
+  <div class="searchbar" id="bar">
     <div class="controls" role="search">
       <input class="filter" id="q" type="search" placeholder="search all text" aria-label="Search campaigns">
       <div class="toggles" id="toggles" role="group" aria-label="Filters"></div>
@@ -377,14 +347,14 @@ footer a{color:var(--accent)}
 
   <section class="waiting" id="waiting" aria-label="Campaigns that wait for you" hidden></section>
 
-  <div class="panel" id="view-table" role="tabpanel"></div>
-  <div class="panel" id="view-kanban" role="tabpanel" hidden></div>
-  <div class="panel" id="view-timeline" role="tabpanel" hidden></div>
-  <div class="panel" id="view-next" role="tabpanel" hidden></div>
+  <div class="view" id="view-table" role="tabpanel"></div>
+  <div class="view" id="view-kanban" role="tabpanel" hidden></div>
+  <div class="view" id="view-timeline" role="tabpanel" hidden></div>
+  <div class="view" id="view-next" role="tabpanel" hidden></div>
 
   <footer>Source: <code>bench/*/campaign.yaml</code> and <code>bench/backlog.yaml</code>, built by
   <code>tools/campaigns/build.py</code>. Do not edit this page by hand; edit the manifests and rebuild.</footer>
-</div>
+</main>
 
 <script type="application/json" id="campaigns-data"><!-- CAMPAIGNS_JSON --></script>
 <script>
@@ -1232,17 +1202,6 @@ $("kpiToggle").addEventListener("click", () => CT.setState({totals:!state.totals
 document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => CT.setState({tab:b.dataset.tab})));
 window.addEventListener("hashchange", () => { readParams(new URLSearchParams(location.hash.slice(1))); syncControls(); CT.render(); });
 
-const btn = $("themeBtn");
-function applyLabel(){ btn.textContent = "theme: " + (document.documentElement.getAttribute("data-theme") || "auto"); }
-btn.addEventListener("click", () => {
-  const cur = document.documentElement.getAttribute("data-theme");
-  const next = cur == null ? "light" : cur === "light" ? "dark" : null;
-  if(next) document.documentElement.setAttribute("data-theme", next); else document.documentElement.removeAttribute("data-theme");
-  try{ next ? localStorage.setItem("theme", next) : localStorage.removeItem("theme"); }catch(e){}
-  applyLabel();
-});
-try{ const s = localStorage.getItem("theme"); if(s) document.documentElement.setAttribute("data-theme", s); }catch(e){}
-applyLabel();
 
 // The tabs stick under the bar and the table head sticks under the tabs, so they need the heights.
 function measureBar(){
@@ -1264,3 +1223,5 @@ CT.render();
 measureBar();
 })();
 </script>
+</body>
+</html>

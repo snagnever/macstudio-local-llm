@@ -1,7 +1,6 @@
 # The tests of this repository. Read by tools/reports/atlas.py. States: see STATES there.
 # room: our best percentage for the first chart. weights: a pack of catalog.weights in tools/reports/stacks.yaml. cited: a note quotes a published score, and nothing ran here.
 page:
-  title: Which benchmarks the market uses, and which ones this Mac Studio runs
   sub: '{n} public benchmarks with {scores} published scores, and the {tests} tests of this repository: what each one measures, its state, and what the models score.'
   date: '2026-12-29'
   heads:
@@ -363,17 +362,17 @@ tests:
   - id: lcb-extension
     name: LiveCodeBench hard, 25 more very hard problems (lcb-hard-extra-25)
     state: considered
-    used: idea of December 2026
-    line: For candidates at or above the driver, where the 100 problems have too little room.
+    used: plan of December 2026
+    line: For models near the driver, where the 100 problems have too little room. Three models answer them in a proposed campaign.
     public:
       - livecodebench
     tests: The same as LiveCodeBench hard, only with problems that strong models fail.
-    variation: 25 new problems from the same 350. The driver and the candidate compare on all 125, and the score of the 25 is beside it. The problems are not chosen.
+    variation: 25 new problems from the same 350. NemoChonk, Flash-Next Swift 1.5 and Qwen4 compare on all 125, and the score of the 25 is beside it. The problems are not chosen.
     reason: The driver solves about 90% of the list of 100.
     problems: It is chosen from public results per problem, which end in August 2025.
     sources:
       - docs/standard-benchmarks.md
-      - bench/backlog.yaml
+      - bench/nemochonk-stress-2026-12/plan.md
   - id: mrcr-oolong
     name: MRCR with 8 needles and OOLONG-real
     state: considered
@@ -392,13 +391,13 @@ tests:
     name: AA-Omniscience, public questions
     state: considered
     used: plan of December 2026
-    line: NemoChonk against Flash-Next on invented facts. It waits for the choice of a judge.
+    line: NemoChonk against Flash-Next Swift 1.5 and Qwen4 on invented facts. The judge is GPT-6.1 Terra.
     public:
       - aa-omniscience
     tests: Knows a fact, or says that it does not know.
     variation: 600 public questions and 60 questions written here.
     reason: It is test 2 of a proposed campaign.
-    problems: It needs a judge model that is not one of the two sides, and 50 verdicts read by hand.
+    problems: 'The judge runs through the Codex app, and we found no measure of it on this benchmark, so 50 verdicts are read by hand. The difference between NemoChonk and Qwen4 in the published scores is probably too small for 600 questions.'
     sources:
       - bench/nemochonk-stress-2026-12/plan.md
   - id: tb-science

@@ -322,12 +322,28 @@ def test_the_plain_result_of_the_live_page(make_campaign):
     assert found() == []
     assert found(lambda r: r.update(answer="A" * 241)) == ["plain_result.answer"]
     assert found(lambda r: r.pop("conditions")) == ["plain_result.conditions"]
+    # A campaign whose models the page compares by itself gives only its conclusion.
+    assert found(lambda r: r.pop("tests")) == found(lambda r: (r.pop("tests"), r.pop("conditions"))) == []
+    assert found(lambda r: (r.pop("tests"), r.update(conditions=" "))) == ["plain_result.conditions"]
     assert found(lambda r: r.update(tests=[])) == ["plain_result.tests"]
     assert found(lambda r: r.update(more=1)) == ["plain_result.more"]
     assert test(reads="better") == ["plain_result.tests[0].reads"]
     assert test(sides={"Old": 162}) == test(sides={"Old": 162, "New": "x"}) == ["plain_result.tests[0].sides"]
     assert test(of=100) == ["plain_result.tests[0].of"] and test(unit="s") == ["plain_result.tests[0]"]
     assert test(name="") == ["plain_result.tests[0].name"]
+
+
+def test_a_done_campaign_needs_its_question_and_its_conclusion_from_the_rule_date(make_campaign):
+    def found(finished="2026-12-29", status="done", **fields):
+        issues = check(make_campaign, status=status, verdict="V", links={"plans": ["plan.md"]}, compute_hours=1, started="2026-12-02", finished=finished, **fields)
+        return [(i.level, i.path.split(": ")[1]) for i in issues]
+    question, conclusion = ("error", "plain_question"), ("error", "plain_result.answer")
+    both = dict(plain_question="Is it fast?", plain_result={"answer": "Yes."})
+    assert found() == found(machine="rig") == found(machine="both") == [question, conclusion]
+    assert found(plain_question="Is it fast?") == [conclusion] and found(plain_result={"answer": "Yes."}) == [question]
+    assert found(**both) == [] and found(**{**both, "plain_result": {"answer": " "}}) == [conclusion]  # one error, and not two
+    # The rule is not for an older campaign, one that was dropped, or one that did not use the rig.
+    assert found("2026-12-28") == found(status="abandoned") == found(machine="client") == []
 
 
 def test_the_words_of_the_statistics_are_the_ones_of_the_shared_tool():

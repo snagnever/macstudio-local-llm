@@ -151,11 +151,12 @@ jobs:
           # references them as ../bench/<campaign>/... . harness-matrix is already
           # exported above; export the two results subtrees it also needs (arms.json,
           # the per-arm notes, and the shots/ WebPs — all tracked and small), then
-          # rewrite every ../bench/ in the assembled copy the same way.
+          # rewrite every ../bench/ in the assembled copy the same way. The index shows
+          # the screenshots of the demos from the same two subtrees.
           git archive HEAD bench/agent-build-off/results | tar -x -C site/
           git archive HEAD bench/layout-skill-bench/results | tar -x -C site/
-          sed -i.bak -E 's#\.\./bench/#bench/#g' site/artifacts.html
-          rm -f site/artifacts.html.bak
+          sed -i.bak -E 's#\.\./bench/#bench/#g' site/artifacts.html site/index.html
+          rm -f site/artifacts.html.bak site/index.html.bak
 
       - name: Apply the default favicon
         run: python3 tools/publish/add-default-favicon.py site
@@ -169,6 +170,7 @@ jobs:
           test -f site/assets/covers/campaigns.svg
           test -f site/assets/cards/index.png
           test -f site/assets/fonts/schibsted-grotesk.woff2
+          test -f site/assets/fonts/report-serif.woff2
           test -f site/overview.html
           test -f site/perf-lines.html
           test -f site/agent-build-off.html
@@ -194,6 +196,8 @@ jobs:
           test -f site/bench/agent-build-off/results/clips/claude-opus5.mp4
           test -f site/bench/harness-matrix/results/svgbench/participants.json
           test -f site/bench/layout-skill-bench/results/shots/taste2-5.webp
+          if grep -q '\.\./bench/' site/index.html; then exit 1; fi
+          grep -oE 'src="bench/[^"]+"' site/index.html | cut -d'"' -f2 | while read -r shot; do test -f "site/$shot"; done
           if grep -rIl 'src="/assets/\|href="/assets/' site/demos >/dev/null 2>&1; then
             echo "root-absolute asset paths survived the base fix:"
             grep -rIl 'src="/assets/\|href="/assets/' site/demos

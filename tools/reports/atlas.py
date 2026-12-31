@@ -292,23 +292,21 @@ def filters(data: dict) -> str:
 
 
 CSS = drivers.CSS + """
-h1{max-width:26ch}
-.answer{margin:22px 0 0; padding:0; list-style:none; display:grid; gap:10px; max-width:80ch}
-.answer li{padding-left:16px; border-left:3px solid var(--baseline)}
-section.block>h2.sec+.s-note{margin-bottom:16px}
-.st,.mk{display:inline-block; font-size:0.72rem; line-height:1.3; padding:2px 8px; border-radius:4px; white-space:nowrap; border:1px solid var(--k); color:var(--ink)}
+.answer{margin:0 0 24px; padding:0; list-style:none; display:grid; gap:10px; max-width:80ch}
+main .answer li{margin:0; max-width:none; padding-left:16px; border-left:3px solid var(--base)}
+.st,.mk{display:inline-block; font-size:0.82rem; line-height:1.3; padding:2px 8px; border-radius:4px; white-space:nowrap; border:1px solid var(--k); color:var(--ink)}
 .st{background:color-mix(in srgb,var(--k) 16%,var(--surface))}
-.mk{--k:var(--baseline); color:var(--ink-2); border-style:dashed}
-.st-standard{--k:var(--s3)} .st-regression{--k:var(--s1)} .st-evaluating{--k:var(--s4)} .st-considered{--k:var(--s6)} .st-dropped{--k:var(--k0)} .st-rejected{--k:var(--crit)} .st-cited{--k:var(--baseline)} .st-none{--k:var(--baseline)}
+.mk{--k:var(--base); color:var(--ink-2); border-style:dashed}
+.st-standard{--k:var(--s3)} .st-regression{--k:var(--s1)} .st-evaluating{--k:var(--s4)} .st-considered{--k:var(--s6)} .st-dropped{--k:var(--k0)} .st-rejected{--k:var(--crit)} .st-cited{--k:var(--base)} .st-none{--k:var(--base)}
 i.sq{display:inline-block; width:11px; height:11px; border-radius:3px; background:var(--k); margin-right:8px}
-.block h3 small{font-weight:400; color:var(--muted)}
+main h3 small{font-weight:400; color:var(--ink-2)}
 
 .room-key{list-style:none; display:flex; flex-wrap:wrap; gap:6px 22px; margin:0 0 14px; padding:0; font-size:0.82rem; color:var(--ink-2)}
 .room-key li{display:inline-flex; align-items:center; gap:8px}
 .room-key .m{position:static; margin:0; flex:none}
 .gap-key{width:26px; height:8px; flex:none; background:var(--accent-soft)}
 .room{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px 8px}
-.room h3{margin:16px 0 6px; padding:0; border:0; font-size:0.92rem} .room h3:first-child{margin-top:0}
+main .room h3{margin:16px 0 6px; padding:0; border:0; font-size:0.92rem} main .room h3:first-child{margin-top:0}
 .room-row{display:grid; grid-template-columns:minmax(150px,260px) 1fr 128px; gap:12px; align-items:center; min-height:23px; font-size:0.82rem}
 .room-row a{color:var(--ink); text-decoration:none; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .room-row a:hover{text-decoration:underline}
@@ -321,46 +319,49 @@ i.sq{display:inline-block; width:11px; height:11px; border-radius:3px; backgroun
 .room-num{font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--ink)}
 .room-num span::before{content:""; display:inline-block; width:7px; height:7px; margin:0 4px 1px 6px}
 .t-local::before{background:var(--s2); transform:rotate(45deg)} .t-own::before{background:var(--s3)}
-.room-axis .room-track{background:none; height:20px; color:var(--muted); font-size:0.74rem}
+.room-axis .room-track{background:none; height:20px; color:var(--ink-2); font-size:0.82rem}
 .room-axis .room-track span{position:absolute; transform:translateX(-50%)}
 
-details.t,details.b{background:var(--surface); border:1px solid var(--border); border-radius:6px; margin-top:6px; scroll-margin-top:120px}
-summary{cursor:pointer; list-style:none; padding:10px 14px}
+main details{font-size:1rem; background:var(--surface); border:1px solid var(--border); border-radius:6px; margin-top:6px}
+main summary{cursor:pointer; list-style:none; padding:10px 14px; color:var(--ink)}
 summary::-webkit-details-marker{display:none}
 summary:hover{background:var(--surface-2)}
 details.t summary{display:flex; flex-wrap:wrap; gap:2px 14px; align-items:baseline}
-details.t .used{color:var(--muted); font-size:0.8rem}
+details.t .used{color:var(--ink-2); font-size:0.8rem}
 details.t .line{flex-basis:100%; color:var(--ink-2); font-size:0.88rem; max-width:96ch}
 details.b summary{display:grid; grid-template-columns:minmax(170px,1fr) minmax(0,2.1fr) minmax(150px,0.95fr); gap:4px 18px; align-items:start}
 details.b .n b{display:block; line-height:1.3}
 .chips{display:flex; flex-wrap:wrap; gap:4px; margin-top:4px} .chips:empty{display:none}
 details.b .d{color:var(--ink-2); font-size:0.86rem}
 details.b .top{font-size:0.82rem; color:var(--ink-2); overflow-wrap:anywhere} .top b{display:block; font-size:1rem; color:var(--ink); font-variant-numeric:tabular-nums}
-details.b .top.none,.none{color:var(--muted)}
+details.b .top.none,.none{color:var(--ink-2)}
 .body{padding:2px 14px 14px; border-top:1px solid var(--border)}
 .body>p{max-width:80ch; margin:10px 0 0; font-size:0.92rem} .body .by{font-size:0.84rem; color:var(--ink-2)}
 .body dl.kv dd{max-width:88ch}
-.body table{min-width:560px} .body td.when{white-space:nowrap}
-caption{caption-side:top; text-align:left; padding:8px 11px 4px; font-size:0.78rem; color:var(--muted)}
-.body td small{display:block; color:var(--muted); font-size:0.78rem}
+.body .tbl-scroll table{min-width:560px} .body td.when{white-space:nowrap}
+caption{caption-side:top; text-align:left; padding:8px 11px 4px; font-size:0.82rem; color:var(--ink-2)}
+.body td small{display:block; color:var(--ink-2); font-size:0.82rem}
 tr.local td:first-child{font-weight:600; box-shadow:inset 3px 0 0 var(--s2)}
 .cards-tbl th[scope=row]{position:sticky; left:0; background:var(--surface); font-weight:500; min-width:210px; border-right:1px solid var(--border)}
-.cards-tbl th small{display:block; color:var(--muted); font-weight:400; font-size:0.76rem}
+.cards-tbl th small{display:block; color:var(--ink-2); font-weight:400; font-size:0.82rem}
 .cards-tbl thead th:first-child{position:sticky; left:0; background:var(--surface); z-index:1}
 .cards-tbl .na{font-style:normal}
-.filters{position:sticky; top:46px; z-index:4; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:end; padding:10px 0; background:var(--plane); border-bottom:1px solid var(--border)}
+.filters{position:sticky; top:0; z-index:4; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:end; padding:10px 0; background:var(--plane); border-bottom:1px solid var(--border)}
 .filters[hidden]{display:none}
-.filters label{font-size:0.78rem; color:var(--ink-2); display:grid; gap:3px}
-.filters input,.filters select{font:inherit; font-size:0.88rem; color:var(--ink); background:var(--surface); border:1px solid var(--baseline); border-radius:6px; padding:6px 9px; min-width:0}
+.filters label{font-size:0.82rem; color:var(--ink-2); display:grid; gap:3px}
+.filters input,.filters select{font:inherit; font-size:0.88rem; color:var(--ink); background:var(--surface); border:1px solid var(--base); border-radius:6px; padding:6px 9px; min-width:0}
 .filters input{width:240px}
 .filters output{font-size:0.84rem; color:var(--ink-2); padding-bottom:7px}
 .filters :focus-visible{outline:2px solid var(--accent); outline-offset:1px}
-section.cat{scroll-margin-top:120px} [hidden]{display:none!important}
+[hidden]{display:none!important}
+main section.cat{margin-top:20px; padding:0; border:0}
+/* An address opens an entry below the search bar, and below the contents bar of a narrow window. */
+main details[id],main section.cat{scroll-margin-top:90px}
+@media (max-width:1039.98px){.filters{top:48px} .js main details[id],.js main section.cat{scroll-margin-top:136px}}
 @media (max-width:760px){
   .room-row{grid-template-columns:1fr auto; gap:3px 10px; margin-bottom:9px} .room-row a{text-align:left} .room-track{grid-column:1/-1; order:3} .room-axis span:first-child,.room-axis>span:last-child{display:none}
   details.b summary{grid-template-columns:1fr} .filters{position:static} .filters input{width:100%} .filters label:first-child{flex-basis:100%}
-  details.b,details.t,section.cat{scroll-margin-top:60px}
-  nav.toc{position:static}
+  .js main details[id],.js main section.cat{scroll-margin-top:62px}
   dl.kv{grid-template-columns:1fr} dl.kv dt{margin-top:5px}
 }
 """
@@ -392,28 +393,21 @@ def render(data: dict, stacks: dict) -> str:
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Benchmark atlas: the tests of the market and the tests of this Mac Studio</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="{counts['n']} public LLM benchmarks: what each one tests, its published scores, and which ones this repository runs on a Mac Studio.">
 <style>{CSS}</style>
 </head>
 <body>
 <!-- Generated by tools/reports/atlas.py from tools/reports/atlas/. Do not edit by hand. -->
-<div class="wrap">
-<header class="top"><div>
-<h1>{esc(text['title'])}</h1>
-<p class="sub">{rich(text['sub']).format(**counts)}</p>
-</div><button class="theme" id="themeBtn" type="button">theme: auto</button></header>
+<main>
+<p class="lead">{rich(text['sub']).format(**counts)}</p>
 <ul class="answer">{answer}</ul>
-<nav class="toc"><a href="#room">Room left</a><a href="#here">Our tests</a><a href="#cards">Model cards</a><a href="#market">All benchmarks</a><a href="#method">Method</a><a href="#model-stack">Full stack</a></nav>
-<section class="block" id="room"><h2 class="sec">{esc(text['heads']['room'])}</h2><p class="s-note">{note['room']}</p>{room(data)}</section>
-<section class="block" id="here"><h2 class="sec">{esc(text['heads']['here'])}</h2><p class="s-note">{note['here']}</p>{rig(data)}</section>
-<section class="block" id="cards"><h2 class="sec">{esc(text['heads']['cards'])}</h2><p class="s-note">{note['cards']}</p>{cards(data)}</section>
-<section class="block" id="market"><h2 class="sec">{esc(text['heads']['market'])}</h2><p class="s-note">{note['market']}</p>{filters(data)}{catalog(data)}</section>
-<section class="block" id="method"><h2 class="sec">How the numbers were collected</h2><ul class="links">{method}</ul></section>
+<section id="room" data-toc="Room left"><h2>{esc(text['heads']['room'])}</h2><p class="s-note">{note['room']}</p>{room(data)}</section>
+<section id="here" data-toc="Our tests"><h2>{esc(text['heads']['here'])}</h2><p class="s-note">{note['here']}</p>{rig(data)}</section>
+<section id="cards" data-toc="Model cards"><h2>{esc(text['heads']['cards'])}</h2><p class="s-note">{note['cards']}</p>{cards(data)}</section>
+<section id="market" data-toc="All benchmarks"><h2>{esc(text['heads']['market'])}</h2><p class="s-note">{note['market']}</p>{filters(data)}{catalog(data)}</section>
+<section id="method" data-toc="Method"><h2>How the numbers were collected</h2><ul class="links">{method}</ul></section>
 <footer>Survey of {esc(text['date'])}. Data: <a href="{GITHUB}tools/reports/atlas/market.yaml">market</a>, <a href="{GITHUB}tools/reports/atlas/cards.yaml">model cards</a>, <a href="{GITHUB}tools/reports/atlas/rig.yaml">this repository</a>.</footer>
-</div>
-{drivers.THEME}
+</main>
 {SCRIPT}
 </body>
 </html>

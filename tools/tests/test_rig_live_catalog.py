@@ -210,8 +210,9 @@ def test_the_result_and_the_technical_details():
     technical = {"computer": {"Machine": "Mac"}, "engines": {"splash": {"name": "Splash"}}, "models": {"fn-concise": {"name": "Fast"}}}
     result = {"answer": "Yes.", "tests": []}
     reader.catalog.use({"next": [], "technical": technical, "campaigns": [
-        one("a", plain_result=result, runtimes=["splash-1.8.2", "splash-1.9.2", "llama.cpp-b11609", "coreml"]), one("b", plain_result="Yes"), one("c")]})
-    assert reader.catalog.result("a") == result and reader.catalog.result("b") is reader.catalog.result("gone") is None
+        one("a", plain_result=result, runtimes=["splash-1.8.2", "splash-1.9.2", "llama.cpp-b11609", "coreml"]), one("b", plain_result="Yes"), one("c"), one("d", plain_result={"answer": "Yes."}), one("e", plain_result={"answer": "Yes.", "tests": 1})]})
+    assert reader.catalog.result("a") == result and reader.catalog.result("d") == {"answer": "Yes."}  # a conclusion can have no numbers
+    assert reader.catalog.result("b") is reader.catalog.result("e") is reader.catalog.result("gone") is None
     stack = reader.catalog.stack("a", ["fn-concise", "other"])
     assert stack["engines"] == [{"name": "Splash", "versions": ["1.8.2", "1.9.2"]}, {"name": "llama.cpp", "versions": ["b11609"]}, {"name": "coreml", "versions": []}]
     assert stack["models"] == [{"id": "fn-concise", "name": "Fast"}] and stack["computer"] == {"Machine": "Mac"}
@@ -221,3 +222,45 @@ def test_the_result_and_the_technical_details():
 def test_an_older_list_has_no_technical_details():
     reader.catalog.use(LIST)
     assert reader.catalog.stack("alpha", ["fn-concise"]) is None and reader.catalog.result("alpha") is None
+
+
+def built(root, *campaigns):
+    """The list that campaign.py writes in a worktree when it closes a campaign."""
+    (root / "reports").mkdir(exist_ok=True)
+    (root / "reports/campaigns.json").write_text(json.dumps({"campaigns": list(campaigns)}))
+
+
+def closed_in(root, status="done"):
+    c = Campaign(root / "bench")
+    c.state.end_runner("done")
+    (c.dir / "campaign.yaml").write_text(f"title: T\nstatus: {status}\n")
+    return c
+
+
+def shown():
+    return reader.View("alpha").snapshot()["campaign"]["result"]
+
+
+def test_the_result_of_a_campaign_comes_before_its_merge(tmp_path):
+    ours, merged = {"answer": "Yes.", "tests": []}, {"answer": "Yes, 2 times."}
+    closed_in(tmp_path)
+    reader.catalog.use(LIST)
+    assert shown() is None  # nothing built the list in the worktree
+    built(tmp_path, one("beta"), one("alpha", "done", plain_result=ours))
+    assert shown() == ours and reader.campaign_state("alpha")["campaign"]["result"] == ours
+    reader.catalog.use({"campaigns": [one("alpha", "done", plain_result=merged)]})
+    assert shown() == merged  # a correction after the merge does not reach the worktree
+
+
+def test_a_campaign_that_is_open_has_no_result_from_its_worktree(tmp_path):
+    closed_in(tmp_path, "running")
+    built(tmp_path, one("alpha", "running", plain_result={"answer": "A draft."}))
+    assert shown() is None
+
+
+@pytest.mark.parametrize("text", ["{", "[]", '{"campaigns": 1}', '{"campaigns": ["alpha", {"id": "alpha", "plain_result": "Yes"}]}'])
+def test_a_broken_list_in_the_worktree_gives_no_result(tmp_path, text):
+    closed_in(tmp_path)
+    built(tmp_path)
+    (tmp_path / "reports/campaigns.json").write_text(text)
+    assert shown() is None

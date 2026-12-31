@@ -5,6 +5,7 @@ Git ignores the logs/ of a campaign, so `git worktree remove` deletes them with 
 campaign.yaml, the run index and the files that the index names for each step that ended.
 
 run_queue.py and with_server.py save after each step. `rig release` and `rig save` do it for a worktree with older tools.
+The sensors are one file for the whole queue, so the copy has the rows of each step in logs/sensors/<step>.jsonl.
 Only the disk-cleanup skill deletes a copy.
 """
 from __future__ import annotations
@@ -15,7 +16,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Iterator
+from typing import Iterable, Iterator
 
 import state
 
@@ -29,6 +30,9 @@ def files_of(campaign: Path, step: dict) -> Iterator[Path]:
     if not files.get("answers") and step.get("run"):  # an older index does not name them (rig-live/reader.py)
         found += (campaign / "logs" / f"{step['run']}-answers").glob("*.jsonl")
     found += [path.with_name(f"{path.stem}_questions.json") for path in found if path.suffix == ".jsonl"]
+    if files.get("records"):  # the corrected grades, when an answer was graded again
+        records = campaign / str(files["records"])
+        found.append(records.parent / "regraded" / records.name)
     for path in found:
         try:
             relative = Path(os.path.normpath(path)).relative_to(campaign)
@@ -49,6 +53,32 @@ def clone(source: Path, target: Path) -> None:
         os.replace(part, target)
     finally:
         part.unlink(missing_ok=True)
+
+
+def save_sensors(campaign: Path, copy: Path, steps: Iterable[dict]) -> None:
+    """Cut the file of the queue in the time of each step. Rows that were kept stay when the file has none for that step now."""
+    source, waits = campaign / state.SENSORS, []
+    for step in steps:
+        path = state.sensors_path(copy, step["id"])
+        if path and step.get("started") and step.get("ended") and not (path.exists() and path.stat().st_mtime >= step["ended"]):
+            waits.append((step["started"], step["ended"], path, []))
+    if not waits or not source.is_file():
+        return
+    with source.open(encoding="utf-8", errors="replace") as f:
+        for line in f:
+            try:
+                t = json.loads(line)["t"]
+                for start, end, _, rows in waits:
+                    if start <= t <= end:
+                        rows.append(line)
+            except (ValueError, KeyError, TypeError):  # a line that is not complete
+                continue
+    for *_, path, rows in waits:
+        if rows:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            part = path.with_name(f"{path.name}.{os.getpid()}.part")
+            part.write_text("".join(rows), encoding="utf-8")
+            os.replace(part, path)
 
 
 def same(source: Path, target: Path) -> bool:
@@ -75,12 +105,19 @@ def save(campaign: Path) -> int:
     for path in {Path("campaign.yaml"), *(path for step in ended.values() for path in files_of(campaign, step))}:
         if (campaign / path).is_file() and not same(campaign / path, copy.campaign / path):
             clone(campaign / path, copy.campaign / path)
+    try:
+        save_sensors(campaign, copy.campaign, ended.values())
+    except OSError as error:  # the recording is worth more than its sensors
+        state.say(f"the sensors are not in the recording: {error!r}")
     with copy.locked():  # the index is last, so it names only files that are there
         old = copy.read()
         steps = [ended.pop(s["id"], s) for s in old["steps"]] + list(ended.values())
         phases = {p["id"]: p for p in old["phases"] + document["phases"]}
         used = {s.get("phase") for s in steps}
-        state.write_json(copy.path, {**document, "current": None, "steps": steps,
+        pauses = {p["started"]: p for p in [*(old.get("pauses") or []), *(document.get("pauses") or [])]  # of each worktree
+                  if isinstance(p, dict) and isinstance(p.get("started"), (int, float))}
+        state.write_json(copy.path, {**document, **({"pauses": sorted(pauses.values(), key=lambda p: p["started"])} if pauses else {}),
+                                     "current": None, "steps": steps,
                                      "phases": [p for p in phases.values() if p["id"] in used]})
     return len(steps)
 

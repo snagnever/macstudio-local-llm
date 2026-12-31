@@ -19,8 +19,9 @@
 .pg-top .pg-home svg{display:block;flex:none;width:26px;height:26px}
 .pg-top a:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
 @media(max-width:700px){.pg-top .pg-all{display:none}}
-@font-face{font-family:"Schibsted Grotesk";font-weight:600 700;font-display:swap;src:url(assets/fonts/schibsted-grotesk.woff2) format("woff2")}
-:root{color-scheme:light dark;--title:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+@font-face{font-family:"Schibsted Grotesk";font-weight:400 700;font-display:swap;src:url(assets/fonts/schibsted-grotesk.woff2) format("woff2")}
+@font-face{font-family:"Report Serif";font-weight:400 700;font-display:swap;src:url(assets/fonts/report-serif.woff2) format("woff2")}
+:root{color-scheme:light dark;--sans:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--title:var(--sans);--serif:"Report Serif",Georgia,serif;
 --plane:light-dark(#f9f9f7,#0d0d0d);--surface:light-dark(#fcfcfb,#1a1a19);--surface-2:light-dark(#efeee9,#262624);
 --ink:light-dark(#0b0b0b,#fff);--ink-2:light-dark(#52514e,#c3c2b7);--grid:light-dark(#e1e0d9,#30302d);
 --base:light-dark(#8f8d84,#77756c);--border:light-dark(rgba(11,11,11,.12),rgba(255,255,255,.14));--accent:light-dark(#1f66c1,#6aa8f0);
@@ -32,10 +33,11 @@
 html{-webkit-text-size-adjust:100%}
 @media(prefers-reduced-motion:no-preference){html.smooth{scroll-behavior:smooth}}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 .pg-wrap{max-width:1180px;margin:0 auto;padding:0 max(3vw,20px)}
+.pg-top{font-family:var(--sans)}
 .pg-top .pg-all{color:var(--ink-2)}
 .pg-theme{font:inherit;font-size:14px;color:var(--ink-2);background:none;border:1px solid var(--border);border-radius:7px;padding:5px 11px;cursor:pointer}
 html:not(.js) .pg-theme{display:none}
@@ -43,19 +45,20 @@ html:not(.js) .pg-theme{display:none}
 .pg-head{position:relative;margin-top:-150px}
 .pg-plate{background:var(--plane);padding:30px 36px 0;margin-left:-36px;max-width:856px;min-height:152px}
 .pg-plate h1{font:700 clamp(30px,4.4vw,50px)/1.08 var(--title);letter-spacing:-.025em;margin:0;max-width:20em;text-wrap:balance}
-.pg-meta{margin:14px 0 0;font-size:15px;color:var(--ink-2)}
+.pg-meta{margin:14px 0 0;font-size:14px;color:var(--ink-2)}
+.pg-meta b{font-weight:620;color:var(--ink)}
 @media(max-width:700px){.pg-head{margin-top:-60px}.pg-plate{padding:22px 20px 0;margin:0 24px 0 -20px;min-height:62px}}
 
 .pg-body{position:relative;margin-top:36px;padding-bottom:64px}
 .pg-toc a{display:block;color:var(--ink-2);text-decoration:none;font-size:14px;line-height:1.35}
 .pg-toc a:hover,.pg-toc a[aria-current]{color:var(--ink)}
 .pg-toc a[aria-current]{font-weight:620}
-.pg-now{display:none}
+.pg-now,.pg-toc:not(.tabs) .pg-tabs{display:none}
 main [id]{scroll-margin-top:28px}
 @media(min-width:1040px){
 .pg-body.has-toc{display:grid;grid-template-columns:196px minmax(0,1fr);gap:56px}
 .pg-toc{position:sticky;top:28px;align-self:start;max-height:calc(100vh - 56px);overflow-y:auto}
-.pg-toc nav{display:grid;gap:2px}
+.pg-list{display:grid;gap:2px}
 .pg-toc a{padding:5px 0 5px 14px;border-left:2px solid var(--border)}
 .pg-toc a[aria-current]{border-left-color:var(--accent)}
 }
@@ -68,24 +71,35 @@ main [id]{scroll-margin-top:28px}
 .js .pg-toc.stuck::before{inset-inline:var(--edge);background:var(--cat);border-color:transparent;box-shadow:0 3px 12px rgba(0,0,0,.22)}
 .js .pg-toc::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--done,.1)*100%);background:var(--accent)}
 .js .pg-toc.stuck::after{left:var(--edge);width:calc(var(--done,.1)*100vw);background:#fff}
-.js .pg-now{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0;border:0;background:none;color:var(--ink);font:600 15px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left;cursor:pointer}
+.js .pg-now{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0;border:0;background:none;color:var(--ink);font:600 15px/1.3 var(--sans);text-align:left;cursor:pointer}
 .pg-now b{font-weight:620;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pg-now small{margin-left:auto;font-size:13px;font-weight:400;color:var(--ink-2);white-space:nowrap}
 .pg-now i{flex:none;width:8px;height:8px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
 .open .pg-now i{transform:rotate(225deg) translate(-2px,-2px)}
-.stuck .pg-now,.stuck .pg-now small{color:#fff}
+.stuck .pg-now small{color:#fff}
 .stuck .pg-now i{border-color:#fff}
 .stuck .pg-now:focus-visible{outline-color:#fff;outline-offset:-3px}
-.js .pg-toc nav{display:none;position:absolute;inset-inline:var(--edge);top:100%;padding:6px max(3vw,20px) 10px;max-height:70vh;overflow-y:auto;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 14px 30px rgba(0,0,0,.18)}
-.js .pg-toc.open nav{display:block}
+.js .pg-list{display:none;position:absolute;inset-inline:var(--edge);top:100%;padding:6px max(3vw,20px) 10px;max-height:70vh;overflow-y:auto;background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 14px 30px rgba(0,0,0,.18)}
+.js .pg-toc.open .pg-list{display:block}
+.js .pg-toc.tabs{display:flex;justify-content:space-between;gap:24px}
+.js .pg-toc.tabs::after{display:none}
+.pg-tabs{display:flex;gap:24px}
+.pg-tabs a,.js .tabs .pg-now{flex:none;width:auto;display:flex;align-items:center;min-height:48px;padding:3px 0 0;border:0;border-bottom:3px solid transparent;font-size:15px;font-weight:600;line-height:1.3;white-space:nowrap;color:var(--ink-2)}
+.pg-tabs a[aria-current]{font-weight:600;background:none}
+.pg-tabs a[aria-current],.js .tabs .pg-now.here{color:var(--ink);border-bottom-color:var(--accent)}
+.js .tabs .pg-now[hidden],.tabs .pg-now small{display:none}
+.tabs .pg-now b{font-weight:600}
+.stuck .pg-tabs a,.js .stuck .pg-now{color:#fff}
+.stuck .pg-tabs a[aria-current],.js .stuck.tabs .pg-now.here{border-bottom-color:#fff}
+.stuck .pg-tabs a:focus-visible{outline-color:#fff;outline-offset:-3px}
+.js .tabs .pg-list{left:auto;right:0;min-width:240px;padding:6px 0;border:1px solid var(--border);border-top:0;border-radius:0 0 10px 10px}
 .js main [id]{scroll-margin-top:62px}
 }
 
 main h2{font-family:var(--title);font-size:clamp(21px,3vw,26px);line-height:1.2;letter-spacing:-.015em;margin:0 0 8px;text-wrap:balance;max-width:32em}
 main h3{font-size:17px;line-height:1.3;margin:0 0 8px}
 main p{margin:0 0 12px;max-width:68ch}
-main .lead{font-size:18px;margin:0 0 24px;color:var(--ink-2)}
-main .lead b{color:var(--ink)}
+:where(main)>.lead,:where(main,main section:not(#model-stack),main section>div:not([class]))>:is(p,ul,ol):not([class],[id]){font-family:var(--serif);font-size:18px}
 main a{color:var(--accent)}
 main code{font:.9em ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 main section{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
@@ -101,6 +115,8 @@ main .num td:not(:first-child),main .num th:not(:first-child){text-align:right;f
 main td small,main th small{display:block;color:var(--ink-2);font-size:13px;font-weight:400;margin-top:2px}
 main .key{background:var(--surface-2)}
 .scroll{overflow-x:auto}
+.scroll+p,.scroll+.scroll,.panel+p,.two+p,.two+.scroll{margin-top:16px}
+table.wide{min-width:620px}
 main details{margin-top:12px;font-size:14px}
 main summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
 .panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px}
@@ -114,12 +130,24 @@ main summary{cursor:pointer;color:var(--ink-2);padding:6px 0}
 .mark.open{color:var(--warn);background:var(--warn-bg)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:0 0 12px}
 .legend span{display:inline-flex;align-items:center;gap:7px}
-i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
+.legend i,i.k{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block;background:var(--c)}
 .s1{--c:var(--s1)}
 .s2{--c:var(--s2)}
 .s3{--c:var(--s3)}
+.sb,div.bar{display:grid;grid-template-columns:var(--lab,8.5em) minmax(0,1fr) var(--val,10em);gap:12px;align-items:center;padding:8px 0;font-size:15px}
+.sb{border-top:1px solid var(--grid)}
+.sb:first-child{border-top:0}
+div.bar{--lab:11em;--val:6.5em;padding:5px 0}
+.sb .tr,.bar .tr{display:flex;gap:2px;height:20px;border-left:1px solid var(--base)}
+.sb .tr i,.bar .tr i{display:block;height:100%;min-width:1px;background:var(--c)}
+.sb .tr i:last-child,.bar .tr i:last-child{border-radius:0 4px 4px 0}
+.sb .tr i:hover,.bar:hover .tr i{filter:brightness(1.12)}
+.sb b,.bar b{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+.sb small{display:block;color:var(--ink-2);font-size:13px}
+.grp{font-weight:600;font-size:14px;color:var(--ink-2);margin:12px 0 2px}
+.grp:first-child{margin-top:0}
 main svg{display:block;width:100%;height:auto;overflow:visible}
-main svg text{font:13px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink-2)}
+main svg text{font:13px var(--sans);fill:var(--ink-2)}
 main svg text.v{fill:var(--ink);font-weight:600}
 main svg .g{stroke:var(--grid);stroke-width:1}
 main svg .ax{stroke:var(--base);stroke-width:1}
@@ -128,7 +156,8 @@ main svg .dot{fill:var(--c);stroke:var(--surface);stroke-width:1.5}
 main svg .med{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round}
 main svg .h{paint-order:stroke;stroke:var(--surface);stroke-width:5px}
 #tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--plane);font-size:13px;line-height:1.4;padding:6px 10px;border-radius:6px;max-width:260px;display:none}
-main .model-effort{margin-block:0 24px}
+main .model-effort{margin-block:0 24px;font-size:14px;color:var(--ink-2)}
+main .model-effort code{font:inherit}
 #model-stack{max-width:none}
 @media(max-width:700px){
 .two{grid-template-columns:1fr}
@@ -136,6 +165,9 @@ main table{font-size:14px}
 main th,main td{padding:8px 6px}
 .panel{padding:14px 12px}
 .mark{white-space:normal}
+.sb,div.bar{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
+.sb .tr,.bar .tr{grid-column:1/-1;grid-row:2}
+.sb .v,.bar b{text-align:right}
 }</style>
 <script>document.documentElement.classList.add("js");try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <!-- page-head:end -->
@@ -148,9 +180,9 @@ main th,main td{padding:8px 6px}
 <body><!-- page-top:start (tools/reports/page.py) -->
 <div class="pg-top"><div class="pg-wrap"><a class="pg-home" href="index.html"><svg viewBox="5 17 118 118" aria-hidden="true"><path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 6-9 11-11z"/><path d="m43 74 13 9-13 9m25 0h17" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>Mac Studio Local LLM</a><a class="pg-all" href="index.html">All reports</a><button class="pg-theme" type="button">Dark theme</button></div></div>
 <div class="pg-cover" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" preserveAspectRatio="xMidYMid slice"><path d="M0 0H1200V630H0z" style="fill:light-dark(#e4ecf5,#0d1a2c)"/><g fill="none"><path d="M1.7812 9.2647H1200M1.7812 27.794H1200M1.7812 46.324H1200M1.7812 64.853H1200M1.7812 83.382H1200M1.7812 101.91H1200M1.7812 120.44H1200M1.7812 138.97H1200M1.7812 157.5H1200M1.7812 176.03H1200M1.7812 194.56H1200M1.7812 213.09H1200M1.7812 231.62H1200M1.7812 250.15H1200M1.7812 268.68H1200M1.7812 287.21H1200M1.7812 305.74H1200M1.7812 324.26H1200M1.7812 342.79H1200M1.7812 361.32H1200M1.7812 379.85H1200M1.7812 398.38H1200M1.7812 416.91H1200M1.7812 435.44H1200M1.7812 453.97H1200M1.7812 472.5H1200M1.7812 491.03H1200M1.7812 509.56H1200M1.7812 528.09H1200M1.7812 546.62H1200M1.7812 565.15H1200M1.7812 583.68H1200M1.7812 602.21H1200M1.7812 620.74H1200" stroke-width="1.6" stroke-dasharray="5.8125 3.5625" style="stroke:light-dark(#1f5fbf,#4d8fe8)"/><g transform="scale(0.1875)" stroke-width="31"><path d="M25 0m0 43v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 86v13m0 85v13m0 86v13m0 86v13m0 185v13m0 85v13m0 86v13m0 185v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 86v13m0 85v13m0 86v13m0 86v13m0 185v13m0 85v13m0 86v13m50-3175v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 86v13m0 85v13m0 86v13m0 86v13m0 185v13m0 85v13m0 86v13m0 185v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 86v13m0 85v13m0 86v13m0 86v13m0 185v13m0 85v13m0 86v13m50-3175v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 86v13m0 85v13m0 86v13m0 86v13m0 185v13m0 85v13m0 86v13m0 185v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 86v13m0 85v13m0 86v13m0 86v13m0 185v13m0 85v13m0 86v13m50-3175v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 86v13m0 85v13m0 86v13m0 86v13m0 185v13m0 85v13m0 86v13m0 185v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 86v13m0 85v13m0 86v13m0 86v13m0 185v13m0 85v13m0 86v13m50-3175v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 86v13m0 85v13m0 86v13m0 86v13m0 185v13m0 85v13m0 86v13m0 185v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 86v13m0 85v13m0 86v13m0 86v13m0 185v13m0 85v13m0 86v13m50-3175v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 86v13m0 85v13m0 86v13m0 86v13m0 185v13m0 85v13m0 86v13m0 185v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 86v13m0 85v13m0 86v13m0 86v13m0 185v13m0 85v13m0 86v13m50-3175v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 86v13m0 85v13m0 86v13m0 86v13m0 185v13m0 85v13m0 86v13m0 185v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 85v14m0 85v14m0 85v14m0 84v14m0 185v13m0 85v13m0 86v13m50-3175v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 86v13m0 85v13m0 86v13m0 86v13m0 185v13m0 85v13m0 86v13m0 185v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 85v14m0 85v14m0 85v14m0 84v14m0 185v13m0 85v13m0 86v13m50-3175v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 85v14m0 85v14m0 85v14m0 84v14m0 184v14m0 85v14m0 85v14m0 183v14m0 85v14m0 85v14m0 184v13m0 86v13m0 86v13m0 86v13m0 85v14m0 85v14m0 85v14m0 84v14m0 184v14m0 85v14m0 85v14m50-3176v13m0 86v13m0 86v13m0 184v13m0 86v13m0 86v13m0 86v13m0 85v14m0 85v14m0 85v14m0 84v14m0 184v14m0 85v14m0 85v14m0 183v14m0 85v14m0 85v14m0 184v13m0 86v13m0 86v13m0 86v13m0 85v14m0 85v14m0 85v14m0 84v14m0 184v14m0 85v14m0 85v14m50-3177v14m0 85v14m0 85v14m0 184v14m0 85v14m0 84v14m0 85v14m0 85v14m0 85v14m0 85v14m0 84v14m0 184v14m0 85v14m0 85v14m0 183v14m0 85v14m0 85v14m0 184v14m0 85v14m0 84v14m0 85v14m0 85v14m0 85v14m0 85v14m0 84v14m0 184v14m0 85v14m0 85v14m50-3177v14m0 85v14m0 85v14m0 184v14m0 85v14m0 84v14m0 85v14m0 85v14m0 85v14m0 85v14m0 84v14m0 184v14m0 85v14m0 85v14m0 183v14m0 85v14m0 85v14m0 184v14m0 85v14m0 84v14m0 85v14m0 84v15m0 84v15m0 84v15m0 84v15m0 183v14m0 85v14m0 85v14m50-3177v14m0 85v14m0 85v14m0 184v14m0 85v14m0 84v14m0 85v14m0 85v14m0 85v14m0 85v14m0 84v14m0 184v14m0 85v14m0 85v14m0 183v14m0 85v14m0 85v14m0 184v14m0 85v14m0 84v14m0 85v14m0 84v15m0 84v15m0 84v15m0 84v15m0 183v14m0 85v14m0 85v14m50-3177v14m0 85v14m0 85v14m0 184v14m0 85v14m0 84v14m0 85v14m0 85v14m0 85v14m0 85v14m0 84v14m0 184v14m0 85v14m0 85v14m0 183v14m0 85v14m0 85v14m0 184v14m0 85v14m0 84v14m0 85v14m0 84v15m0 84v15m0 84v15m0 84v15m0 183v14m0 85v14m0 85v14m50-3177v14m0 85v14m0 85v14m0 184v14m0 85v14m0 84v14m0 85v14m0 85v14m0 85v14m0 85v14m0 84v14m0 184v14m0 85v14m0 85v14m0 183v14m0 85v14m0 85v14m0 184v14m0 85v14m0 84v14m0 85v14m0 84v16m0 83v16m0 83v16m0 82v16m0 183v14m0 85v14m0 85v14m50-3177v14m0 85v14m0 85v14m0 184v14m0 85v14m0 84v14m0 85v14m0 85v14m0 85v14m0 85v14m0 84v14m0 184v15m0 83v15m0 84v15m0 183v14m0 85v14m0 85v14m0 184v14m0 85v14m0 84v14m0 85v14m0 84v16m0 83v16m0 83v16m0 82v16m0 183v15m0 83v15m0 84v15m50-3177v14m0 85v14m0 85v14m0 184v14m0 85v14m0 84v14m0 85v14m0 84v15m0 84v15m0 84v15m0 84v15m0 183v15m0 83v15m0 84v15m0 183v15m0 84v15m0 84v15m0 183v14m0 85v14m0 84v14m0 85v14m0 84v16m0 83v16m0 83v16m0 82v16m0 183v15m0 83v15m0 84v15m50-3177v14m0 85v14m0 85v14m0 184v14m0 85v14m0 84v14m0 85v14m0 84v15m0 84v15m0 84v15m0 84v15m0 183v15m0 83v15m0 84v15m0 183v15m0 84v15m0 84v15m0 183v14m0 85v14m0 84v14m0 85v14m0 84v17m0 81v17m0 82v17m0 82v17m0 182v15m0 83v15m0 84v15m50-3177v14m0 85v14m0 85v14m0 184v14m0 85v14m0 84v14m0 85v14m0 84v15m0 84v15m0 84v15m0 84v15m0 183v15m0 83v15m0 84v15m0 183v15m0 84v15m0 84v15m0 183v14m0 85v14m0 84v14m0 85v14m0 84v17m0 81v17m0 82v17m0 82v17m0 182v15m0 83v15m0 84v15m50-3177v15m0 84v15m0 84v15m0 182v15m0 84v15m0 84v15m0 84v15m0 83v15m0 84v15m0 84v15m0 84v15m0 182v16m0 83v16m0 83v16m0 182v15m0 84v15m0 84v15m0 183v14m0 85v14m0 84v14m0 85v14m0 83v18m0 81v18m0 81v18m0 80v18m0 182v15m0 83v15m0 84v15m50-3177v15m0 84v15m0 84v15m0 182v15m0 84v15m0 84v15m0 84v15m0 83v15m0 84v15m0 84v15m0 84v15m0 182v16m0 83v16m0 83v16m0 182v15m0 84v15m0 84v15m0 182v15m0 84v15m0 84v15m0 84v15m0 82v18m0 81v18m0 81v18m0 80v18m0 181v16m0 83v16m0 83v16m50-3178v15m0 84v15m0 84v15m0 182v15m0 84v15m0 84v15m0 84v15m0 83v16m0 83v16m0 83v16m0 82v16m0 182v16m0 83v16m0 83v16m0 181v16m0 83v16m0 83v16m0 182v15m0 84v15m0 84v15m0 84v15m0 81v19m0 80v19m0 80v19m0 80v19m0 180v16m0 83v16m0 83v16m50-3178v15m0 84v15m0 84v15m0 182v15m0 84v15m0 84v15m0 84v15m0 83v16m0 83v16m0 83v16m0 82v16m0 182v16m0 83v16m0 83v16m0 181v16m0 83v16m0 83v16m0 182v15m0 84v15m0 84v15m0 84v15m0 81v20m0 79v20m0 79v20m0 78v20m0 180v16m0 83v16m0 83v16m50-3178v15m0 84v15m0 84v15m0 182v15m0 84v15m0 84v15m0 84v15m0 83v16m0 83v16m0 83v16m0 82v16m0 182v17m0 81v17m0 82v17m0 181v16m0 83v16m0 83v16m0 182v15m0 84v15m0 84v15m0 84v15m0 81v20m0 79v20m0 79v20m0 78v20m0 180v17m0 81v17m0 82v17m50-3178v15m0 84v15m0 84v15m0 182v16m0 83v16m0 82v16m0 83v16m0 83v16m0 83v16m0 83v16m0 82v16m0 182v17m0 81v17m0 82v17m0 181v17m0 82v17m0 82v17m0 181v15m0 84v15m0 84v15m0 84v15m0 81v21m0 77v21m0 78v21m0 78v21m0 179v17m0 81v17m0 82v17m50-3179v16m0 83v16m0 83v16m0 182v16m0 83v16m0 82v16m0 83v16m0 83v17m0 81v17m0 82v17m0 82v17m0 181v17m0 81v17m0 82v17m0 181v17m0 82v17m0 82v17m0 181v15m0 84v15m0 84v15m0 84v15m0 80v22m0 77v22m0 77v22m0 76v22m0 179v17m0 81v17m0 82v17m50-3179v16m0 83v16m0 83v16m0 182v16m0 83v16m0 82v16m0 83v16m0 83v17m0 81v17m0 82v17m0 82v17m0 180v18m0 81v18m0 81v18m0 180v17m0 82v17m0 82v17m0 181v16m0 83v16m0 82v16m0 83v16m0 80v22m0 77v22m0 77v22m0 76v22m0 178v18m0 81v18m0 81v18m50-3180v16m0 83v16m0 83v16m0 182v16m0 83v16m0 82v16m0 83v16m0 83v17m0 81v17m0 82v17m0 82v17m0 180v18m0 81v18m0 81v18m0 180v17m0 82v17m0 82v17m0 181v16m0 83v16m0 82v16m0 83v16m0 79v23m0 76v23m0 76v23m0 76v23m0 177v18m0 81v18m0 81v18m50-3180v16m0 83v16m0 83v16m0 181v17m0 82v17m0 82v17m0 82v17m0 81v18m0 81v18m0 81v18m0 80v18m0 180v19m0 79v19m0 80v19m0 179v18m0 81v18m0 81v18m0 181v16m0 83v16m0 82v16m0 83v16m0 79v24m0 75v24m0 75v24m0 74v24m0 177v18m0 81v18m0 81v18m50-3180v17m0 82v17m0 82v17m0 180v17m0 82v17m0 82v17m0 82v17m0 81v18m0 81v18m0 81v18m0 80v18m0 180v19m0 79v19m0 80v19m0 179v18m0 81v18m0 81v18m0 181v16m0 83v16m0 82v16m0 83v16m0 79v25m0 73v25m0 74v25m0 74v25m0 176v19m0 79v19m0 80v19m50-3180v17m0 82v17m0 82v17m0 180v17m0 82v17m0 82v17m0 82v17m0 81v18m0 81v18m0 81v18m0 80v18m0 180v19m0 79v19m0 80v19m0 179v19m0 80v19m0 80v19m0 179v17m0 82v17m0 82v17m0 82v17m0 77v26m0 73v26m0 73v26m0 72v26m0 176v19m0 79v19m0 80v19m50-3180v17m0 82v17m0 82v17m0 180v17m0 82v17m0 82v17m0 82v17m0 80v19m0 80v19m0 80v19m0 80v19m0 178v20m0 79v20m0 79v20m0 178v19m0 80v19m0 80v19m0 179v17m0 82v17m0 82v17m0 82v17m0 76v27m0 72v27m0 72v27m0 72v27m0 174v20m0 79v20m0 79v20m50-3181v17m0 82v17m0 82v17m0 180v18m0 81v18m0 80v18m0 81v18m0 80v19m0 80v19m0 80v19m0 80v19m0 178v20m0 79v20m0 79v20m0 178v19m0 80v19m0 80v19m0 179v17m0 82v17m0 82v17m0 82v17m0 76v28m0 71v28m0 71v28m0 70v28m0 174v20m0 79v20m0 79v20m50-3182v18m0 81v18m0 81v18m0 180v18m0 81v18m0 80v18m0 81v18m0 80v19m0 80v19m0 80v19m0 80v19m0 178v21m0 77v21m0 78v21m0 177v20m0 79v20m0 79v20m0 179v17m0 82v17m0 82v17m0 82v17m0 76v29m0 69v29m0 70v29m0 70v29m0 173v21m0 77v21m0 78v21m50-3182v18m0 81v18m0 81v18m0 180v18m0 81v18m0 80v18m0 81v18m0 80v20m0 79v20m0 79v20m0 78v20m0 178v21m0 77v21m0 78v21m0 177v20m0 79v20m0 79v20m0 179v18m0 81v18m0 80v18m0 81v18m0 75v30m0 69v30m0 69v30m0 68v30m0 173v21m0 77v21m0 78v21m50-3182v18m0 81v18m0 81v18m0 179v19m0 80v19m0 80v19m0 80v19m0 79v20m0 79v20m0 79v20m0 78v20m0 177v22m0 77v22m0 77v22m0 176v21m0 78v21m0 78v21m0 178v18m0 81v18m0 80v18m0 81v18m0 74v31m0 68v31m0 68v31m0 68v31m0 171v22m0 77v22m0 77v22m50-3183v19m0 80v19m0 80v19m0 178v19m0 80v19m0 80v19m0 80v19m0 79v21m0 77v21m0 78v21m0 78v21m0 176v22m0 77v22m0 77v22m0 176v21m0 78v21m0 78v21m0 178v18m0 81v18m0 80v18m0 81v18m0 74v32m0 67v32m0 67v32m0 66v32m0 171v22m0 77v22m0 77v22m50-3183v19m0 80v19m0 80v19m0 178v19m0 80v19m0 80v19m0 80v19m0 79v21m0 77v21m0 78v21m0 78v21m0 176v23m0 75v23m0 76v23m0 175v22m0 77v22m0 77v22m0 178v18m0 81v18m0 80v18m0 81v18m0 74v33m0 65v33m0 66v33m0 66v33m0 170v23m0 75v23m0 76v23m50-3183v19m0 80v19m0 80v19m0 178v20m0 79v20m0 78v20m0 79v20m0 78v22m0 77v22m0 77v22m0 76v22m0 175v24m0 75v24m0 75v24m0 174v22m0 77v22m0 77v22m0 177v19m0 80v19m0 80v19m0 80v19m0 72v34m0 65v34m0 65v34m0 64v34m0 170v23m0 75v23m0 76v23m50-3184v20m0 79v20m0 79v20m0 178v20m0 79v20m0 78v20m0 79v20m0 78v22m0 77v22m0 77v22m0 76v22m0 175v24m0 75v24m0 75v24m0 174v23m0 76v23m0 76v23m0 176v19m0 80v19m0 80v19m0 80v19m0 71v35m0 64v35m0 64v35m0 64v35m0 168v24m0 75v24m0 75v24m50-3185v20m0 79v20m0 79v20m0 178v20m0 79v20m0 78v20m0 79v20m0 77v23m0 76v23m0 76v23m0 76v23m0 174v25m0 73v25m0 74v25m0 174v23m0 76v23m0 76v23m0 176v19m0 80v19m0 80v19m0 80v19m0 71v36m0 63v36m0 63v36m0 62v36m0 168v25m0 73v25m0 74v25m50-3185v20m0 79v20m0 79v20m0 177v21m0 78v21m0 78v21m0 78v21m0 76v23m0 76v23m0 76v23m0 76v23m0 173v26m0 73v26m0 73v26m0 172v24m0 75v24m0 75v24m0 176v20m0 79v20m0 78v20m0 79v20m0 70v38m0 61v38m0 61v38m0 60v38m0 167v25m0 73v25m0 74v25m50-3185v21m0 78v21m0 78v21m0 176v21m0 78v21m0 78v21m0 78v21m0 76v24m0 75v24m0 75v24m0 74v24m0 173v26m0 73v26m0 73v26m0 172v24m0 75v24m0 75v24m0 176v20m0 79v20m0 78v20m0 79v20m0 69v39m0 60v39m0 60v39m0 60v39m0 165v26m0 73v26m0 73v26m50-3186v21m0 78v21m0 78v21m0 176v22m0 77v22m0 76v22m0 77v22m0 76v24m0 75v24m0 75v24m0 74v24m0 173v27m0 71v27m0 72v27m0 172v25m0 74v25m0 74v25m0 174v21m0 78v21m0 78v21m0 78v21m0 68v40m0 59v40m0 59v40m0 58v40m0 165v27m0 71v27m0 72v27m50-3186v21m0 78v21m0 78v21m0 176v22m0 77v22m0 76v22m0 77v22m0 76v25m0 73v25m0 74v25m0 74v25m0 171v28m0 71v28m0 71v28m0 171v25m0 74v25m0 74v25m0 174v21m0 78v21m0 78v21m0 78v21m0 67v42m0 57v42m0 57v42m0 56v42m0 164v27m0 71v27m0 72v27m50-3187v22m0 77v22m0 77v22m0 175v23m0 76v23m0 76v23m0 76v23m0 75v25m0 73v25m0 74v25m0 74v25m0 171v28m0 71v28m0 71v28m0 170v26m0 73v26m0 73v26m0 174v21m0 78v21m0 78v21m0 78v21m0 67v42m0 57v42m0 57v42m0 56v42m0 163v28m0 71v28m0 71v28m50-3188v22m0 77v22m0 77v22m0 175v23m0 76v23m0 76v23m0 76v23m0 74v26m0 73v26m0 73v26m0 72v26m0 171v29m0 69v29m0 70v29m0 170v27m0 72v27m0 72v27m0 173v22m0 77v22m0 76v22m0 77v22m0 66v44m0 55v44m0 55v44m0 54v44m0 162v29m0 69v29m0 70v29m50-3188v23m0 76v23m0 76v23m0 174v24m0 75v24m0 74v24m0 75v24m0 73v27m0 72v27m0 72v27m0 72v27m0 169v30m0 69v30m0 69v30m0 169v27m0 72v27m0 72v27m0 173v22m0 77v22m0 76v22m0 77v22m0 66v45m0 53v45m0 54v45m0 54v45m0 161v29m0 69v29m0 70v29m50-3188v23m0 76v23m0 76v23m0 174v24m0 75v24m0 74v24m0 75v24m0 73v27m0 72v27m0 72v27m0 72v27m0 169v31m0 67v31m0 68v31m0 168v28m0 71v28m0 71v28m0 172v23m0 76v23m0 76v23m0 76v23m0 63v47m0 52v47m0 52v47m0 52v47m0 159v30m0 69v30m0 69v30m50-3190v24m0 75v24m0 75v24m0 173v25m0 74v25m0 74v25m0 74v25m0 72v28m0 71v28m0 71v28m0 70v28m0 169v31m0 67v31m0 68v31m0 168v29m0 70v29m0 70v29m0 171v23m0 76v23m0 76v23m0 76v23m0 63v48m0 51v48m0 51v48m0 50v48m0 159v31m0 67v31m0 68v31m50-3190v24m0 75v24m0 75v24m0 173v25m0 74v25m0 74v25m0 74v25m0 72v29m0 69v29m0 70v29m0 70v29m0 167v32m0 67v32m0 67v32m0 167v29m0 70v29m0 70v29m0 171v23m0 76v23m0 76v23m0 76v23m0 62v50m0 49v50m0 49v50m0 48v50m0 157v32m0 67v32m0 67v32m50-3191v25m0 74v25m0 74v25m0 172v26m0 73v26m0 72v26m0 73v26m0 72v29m0 69v29m0 70v29m0 70v29m0 167v33m0 65v33m0 66v33m0 166v30m0 69v30m0 69v30m0 171v24m0 75v24m0 74v24m0 75v24m0 61v52m0 47v52m0 47v52m0 46v52m0 156v33m0 65v33m0 66v33m50-3191v25m0 74v25m0 74v25m0 172v26m0 73v26m0 72v26m0 73v26m0 71v30m0 69v30m0 69v30m0 68v30m0 166v34m0 65v34m0 65v34m0 165v31m0 68v31m0 68v31m0 170v24m0 75v24m0 74v24m0 75v24m0 61v53m0 45v53m0 46v53m0 46v53m0 154v34m0 65v34m0 65v34m50-3193v26m0 73v26m0 73v26m0 171v27m0 72v27m0 72v27m0 72v27m0 69v31m0 68v31m0 68v31m0 68v31m0 165v35m0 63v35m0 64v35m0 164v32m0 67v32m0 67v32m0 169v25m0 74v25m0 74v25m0 74v25m0 58v55m0 44v55m0 44v55m0 44v55m0 153v34m0 65v34m0 65v34m50-3193v26m0 73v26m0 73v26m0 171v27m0 72v27m0 72v27m0 72v27m0 69v31m0 68v31m0 68v31m0 68v31m0 164v36m0 63v36m0 63v36m0 163v32m0 67v32m0 67v32m0 169v25m0 74v25m0 74v25m0 74v25m0 58v57m0 41v57m0 42v57m0 42v57m0 152v35m0 63v35m0 64v35m50-3193v27m0 72v27m0 72v27m0 170v28m0 71v28m0 70v28m0 71v28m0 69v32m0 67v32m0 67v32m0 66v32m0 164v37m0 61v37m0 62v37m0 163v33m0 66v33m0 66v33m0 168v26m0 73v26m0 72v26m0 73v26m0 56v59m0 40v59m0 40v59m0 40v59m0 150v36m0 63v36m0 63v36m50-3194v27m0 72v27m0 72v27m0 170v28m0 71v28m0 70v28m0 71v28m0 69v33m0 65v33m0 66v33m0 66v33m0 163v37m0 61v37m0 62v37m0 162v34m0 65v34m0 65v34m0 168v26m0 73v26m0 72v26m0 73v26m0 56v61m0 37v61m0 38v61m0 38v61m0 149v37m0 61v37m0 62v37m50-3195v28m0 71v28m0 71v28m0 169v29m0 70v29m0 70v29m0 70v29m0 67v34m0 65v34m0 65v34m0 64v34m0 162v38m0 61v38m0 61v38m0 161v35m0 64v35m0 64v35m0 166v27m0 72v27m0 72v27m0 72v27m0 560v38m0 61v38m0 61v38m50-3196v28m0 71v28m0 71v28m0 169v30m0 69v30m0 68v30m0 69v30m0 67v34m0 65v34m0 65v34m0 64v34m0 162v39m0 59v39m0 60v39m0 160v36m0 63v36m0 63v36m0 166v27m0 72v27m0 72v27m0 72v27m0 560v39m0 59v39m0 60v39m50-3196v29m0 70v29m0 70v29m0 168v30m0 69v30m0 68v30m0 69v30m0 66v35m0 64v35m0 64v35m0 64v35m0 160v40m0 59v40m0 59v40m0 159v36m0 63v36m0 63v36m0 166v28m0 71v28m0 70v28m0 71v28m0 559v40m0 59v40m0 59v40m50-3197v29m0 70v29m0 70v29m0 167v31m0 68v31m0 68v31m0 68v31m0 65v36m0 63v36m0 63v36m0 62v36m0 160v41m0 57v41m0 58v41m0 159v37m0 62v37m0 62v37m0 165v28m0 71v28m0 70v28m0 71v28m0 559v41m0 57v41m0 58v41m50-3198v30m0 69v30m0 69v30m0 167v31m0 68v31m0 68v31m0 68v31m0 65v37m0 61v37m0 62v37m0 62v37m0 158v42m0 57v42m0 57v42m0 157v38m0 61v38m0 61v38m0 164v29m0 70v29m0 70v29m0 70v29m0 557v42m0 57v42m0 57v42m50-3199v31m0 68v31m0 68v31m0 166v32m0 67v32m0 66v32m0 67v32m0 64v38m0 61v38m0 61v38m0 60v38m0 158v43m0 55v43m0 56v43m0 157v39m0 60v39m0 60v39m0 163v29m0 70v29m0 70v29m0 70v29m0 557v42m0 57v42m0 57v42m50-3199v31m0 68v31m0 68v31m0 165v33m0 66v33m0 66v33m0 66v33m0 62v39m0 60v39m0 60v39m0 60v39m0 156v44m0 55v44m0 55v44m0 155v40m0 59v40m0 59v40m0 163v30m0 69v30m0 68v30m0 69v30m0 557v43m0 55v43m0 56v43m50-3200v32m0 67v32m0 67v32m0 165v33m0 66v33m0 66v33m0 66v33m0 62v39m0 60v39m0 60v39m0 60v39m0 156v45m0 53v45m0 54v45m0 155v41m0 58v41m0 58v41m0 161v31m0 68v31m0 68v31m0 68v31m0 555v44m0 55v44m0 55v44m50-3201v33m0 66v33m0 66v33m0 164v34m0 65v34m0 64v34m0 65v34m0 62v40m0 59v40m0 59v40m0 58v40m0 155v46m0 53v46m0 53v46m0 153v42m0 57v42m0 57v42m0 161v31m0 68v31m0 68v31m0 68v31m0 555v45m0 53v45m0 54v45m50-3201v33m0 66v33m0 66v33m0 163v35m0 64v35m0 64v35m0 64v35m0 61v41m0 57v41m0 58v41m0 58v41m0 154v47m0 51v47m0 52v47m0 153v42m0 57v42m0 57v42m0 161v32m0 67v32m0 66v32m0 67v32m0 554v46m0 53v46m0 53v46m50-3203v34m0 65v34m0 65v34m0 163v36m0 63v36m0 62v36m0 63v36m0 60v42m0 57v42m0 57v42m0 56v42m0 153v48m0 51v48m0 51v48m0 152v43m0 56v43m0 56v43m0 160v32m0 67v32m0 66v32m0 67v32m0 553v48m0 51v48m0 51v48m50-3204v35m0 64v35m0 64v35m0 162v36m0 63v36m0 62v36m0 63v36m0 60v42m0 57v42m0 57v42m0 56v42m0 153v49m0 49v49m0 50v49m0 151v44m0 55v44m0 55v44m0 159v33m0 66v33m0 66v33m0 66v33m0 552v49m0 49v49m0 50v49m50-3204v35m0 64v35m0 64v35m0 161v37m0 62v37m0 62v37m0 62v37m0 58v43m0 56v43m0 56v43m0 56v43m0 151v51m0 47v51m0 48v51m0 150v45m0 54v45m0 54v45m0 158v34m0 65v34m0 64v34m0 65v34m0 551v50m0 49v50m0 49v50m50-3206v36m0 63v36m0 63v36m0 161v38m0 61v38m0 60v38m0 61v38m0 58v44m0 55v44m0 55v44m0 54v44m0 150v52m0 47v52m0 47v52m0 148v46m0 53v46m0 53v46m0 158v34m0 65v34m0 64v34m0 65v34m0 551v51m0 47v51m0 48v51m50-3206v37m0 62v37m0 62v37m0 159v39m0 60v39m0 60v39m0 60v39m0 57v45m0 53v45m0 54v45m0 54v45m0 149v53m0 45v53m0 46v53m0 148v47m0 52v47m0 52v47m0 156v35m0 64v35m0 64v35m0 64v35m0 549v52m0 47v52m0 47v52m50-3207v37m0 62v37m0 62v37m0 159v39m0 60v39m0 60v39m0 60v39m0 56v46m0 53v46m0 53v46m0 52v46m0 148v54m0 45v54m0 45v54m0 146v48m0 51v48m0 51v48m0 156v36m0 63v36m0 62v36m0 63v36m0 548v54m0 45v54m0 45v54m50-3209v38m0 61v38m0 61v38m0 159v40m0 59v40m0 58v40m0 59v40m0 55v47m0 52v47m0 52v47m0 52v47m0 146v56m0 43v56m0 43v56m0 145v49m0 50v49m0 50v49m0 155v36m0 63v36m0 62v36m0 63v36m0 548v55m0 43v55m0 44v55m50-3209v39m0 60v39m0 60v39m0 157v41m0 58v41m0 58v41m0 58v41m0 54v48m0 51v48m0 51v48m0 50v48m0 146v57m0 41v57m0 42v57m0 144v50m0 49v50m0 49v50m0 154v37m0 62v37m0 62v37m0 62v37m0 546v56m0 43v56m0 43v56m50-3211v40m0 59v40m0 59v40m0 157v42m0 57v42m0 56v42m0 57v42m0 54v49m0 49v49m0 50v49m0 50v49m0 144v58m0 41v58m0 41v58m0 142v52m0 47v52m0 47v52m0 153v38m0 61v38m0 60v38m0 61v38m0 546v57m0 41v57m0 42v57m50-3211v40m0 59v40m0 59v40m0 157v42m0 57v42m0 56v42m0 57v42m0 53v50m0 49v50m0 49v50m0 48v50m0 143v60m0 39v60m0 39v60m0 141v53m0 46v53m0 46v53m0 151v39m0 60v39m0 60v39m0 60v39m0 544v59m0 39v59m0 40v59m50-3212v41m0 58v41m0 58v41m0 155v43m0 56v43m0 56v43m0 56v43m0 51v52m0 47v52m0 47v52m0 46v52m0 142v61m0 37v61m0 38v61m0 140v54m0 45v54m0 45v54m0 151v39m0 60v39m0 60v39m0 60v39m0 543v60m0 39v60m0 39v60m50-3214v42m0 57v42m0 57v42m0 155v43m0 56v43m0 56v43m0 56v43m0 51v53m0 45v53m0 46v53m0 46v53m0 140v62m0 37v62m0 37v62m0 139v55m0 44v55m0 44v55m0 150v40m0 59v40m0 58v40m0 59v40m0 543v61m0 37v61m0 38v61m50-3214v42m0 57v42m0 57v42m0 155v44m0 55v44m0 54v44m0 55v44m0 50v54m0 45v54m0 45v54m0 44v54m0 139v64m0 35v64m0 35v64m0 137v56m0 43v56m0 43v56m0 149v41m0 58v41m0 58v41m0 58v41m0 541v63m0 35v63m0 36v63m50-3215v43m0 56v43m0 56v43m0 153v45m0 54v45m0 54v45m0 54v45m0 48v55m0 44v55m0 44v55m0 44v55m0 138v65m0 33v65m0 34v65m0 137v57m0 42v57m0 42v57m0 148v42m0 57v42m0 56v42m0 57v42m0 540v64m0 35v64m0 35v64m50-3217v44m0 55v44m0 55v44m0 153v46m0 53v46m0 52v46m0 53v46m0 48v56m0 43v56m0 43v56m0 42v56m0 137v67m0 31v67m0 32v67m0 135v59m0 40v59m0 40v59m0 147v42m0 57v42m0 56v42m0 57v42m0 539v66m0 33v66m0 33v66m50-3218v44m0 55v44m0 55v44m0 152v47m0 52v47m0 52v47m0 52v47m0 47v57m0 41v57m0 42v57m0 42v57m0 135v68m0 31v68m0 31v68m0 133v60m0 39v60m0 39v60m0 147v42m0 57v42m0 56v42m0 57v42m0 539v67m0 31v67m0 32v67m50-3218v45m0 54v45m0 54v45m0 151v48m0 51v48m0 50v48m0 51v48m0 45v59m0 40v59m0 40v59m0 40v59m0 533v61m0 38v61m0 38v61m0 145v43m0 56v43m0 56v43m0 56v43m50-2417v46m0 53v46m0 53v46m0 150v49m0 50v49m0 50v49m0 50v49m0 44v60m0 39v60m0 39v60m0 38v60m0 532v63m0 36v63m0 36v63m0 144v44m0 55v44m0 54v44m0 55v44m50-2417v47m0 52v47m0 52v47m0 149v50m0 49v50m0 48v50m0 49v50m0 44v61m0 37v61m0 38v61m0 38v61m0 530v64m0 35v64m0 35v64m0 143v45m0 54v45m0 54v45m0 54v45m50-2419v48m0 51v48m0 51v48m0 148v51m0 48v51m0 48v51m0 48v51m0 42v62m0 37v62m0 37v62m0 36v62m0 530v65m0 34v65m0 34v65m0 142v45m0 54v45m0 54v45m0 54v45m50-2419v49m0 50v49m0 50v49m0 147v52m0 47v52m0 46v52m0 47v52m0 41v64m0 35v64m0 35v64m0 34v64m0 528v67m0 32v67m0 32v67m0 141v46m0 53v46m0 52v46m0 53v46m50-2420v50m0 49v50m0 49v50m0 146v53m0 46v53m0 46v53m0 46v53m0 40v65m0 33v65m0 34v65m0 34v65m0 526v68m0 31v68m0 31v68m0 140v47m0 52v47m0 52v47m0 52v47m50-2421v51m0 48v51m0 48v51m0 145v54m0 45v54m0 44v54m0 45v54m0 39v66m0 33v66m0 33v66m0 32v66m0 526v69m0 30v69m0 30v69m0 139v48m0 51v48m0 50v48m0 51v48m50-2422v52m0 47v52m0 47v52m0 144v55m0 44v55m0 44v55m0 44v55m0 37v68m0 31v68m0 31v68m0 30v68m0 930v49m0 50v49m0 50v49m0 50v49m50-2423v53m0 46v53m0 46v53m0 143v56m0 43v56m0 42v56m0 43v56m0 37v69m0 29v69m0 30v69m0 30v69m0 929v50m0 49v50m0 48v50m0 49v50m50-2424v54m0 45v54m0 45v54m0 142v57m0 42v57m0 42v57m0 42v57m0 1329v51m0 48v51m0 48v51m0 48v51m50-2425v55m0 44v55m0 44v55m0 141v58m0 41v58m0 40v58m0 41v58m0 1329v52m0 47v52m0 46v52m0 47v52m50-2426v56m0 43v56m0 43v56m0 140v59m0 40v59m0 40v59m0 40v59m0 1327v53m0 46v53m0 46v53m0 46v53m50-2427v57m0 42v57m0 42v57m0 139v60m0 39v60m0 38v60m0 39v60m0 1327v54m0 45v54m0 44v54m0 45v54m50-2428v58m0 41v58m0 41v58m0 138v61m0 38v61m0 38v61m0 38v61m0 1325v55m0 44v55m0 44v55m0 44v55m50-2429v59m0 40v59m0 40v59m0 137v62m0 37v62m0 36v62m0 37v62m0 1325v56m0 43v56m0 42v56m0 43v56m50-2430v60m0 39v60m0 39v60m0 136v64m0 35v64m0 34v64m0 35v64m0 1323v57m0 42v57m0 42v57m0 42v57m50-2431v61m0 38v61m0 38v61m0 134v65m0 34v65m0 34v65m0 34v65m0 1322v57m0 42v57m0 42v57m0 42v57m50-2432v62m0 37v62m0 37v62m0 134v66m0 33v66m0 32v66m0 33v66m0 1321v59m0 40v59m0 40v59m0 40v59m50-2433v63m0 36v63m0 36v63m0 132v67m0 32v67m0 32v67m0 32v67m0 1320v60m0 39v60m0 38v60m0 39v60m50-2434v64m0 35v64m0 35v64m0 132v68m0 31v68m0 30v68m0 31v68m0 1319v61m0 38v61m0 38v61m0 38v61m50-2435v65m0 34v65m0 34v65m0 130v70m0 29v70m0 28v70m0 29v70m0 1318v62m0 37v62m0 36v62m0 37v62m50-2436v66m0 33v66m0 33v66m0 129v71m0 28v71m0 28v71m0 28v71m0 1316v63m0 36v63m0 36v63m0 36v63m50-2438v68m0 31v68m0 31v68m0 1812v64m0 35v64m0 34v64m0 35v64m50-2438v69m0 30v69m0 30v69m0 1810v65m0 34v65m0 34v65m0 34v65m50-2440v70m0 29v70m0 29v70m0 1810v66m0 33v66m0 32v66m0 33v66m50-2440v71m0 28v71m0 28v71m0 1808v67m0 32v67m0 32v67m0 32v67m50-364v68m0 31v68m0 30v68m0 31v68m50-365v69m0 30v69m0 30v69m0 30v69m50-366v70m0 29v70m0 28v70m0 29v70m50-367v72m0 27v72m0 26v72m0 27v72" style="stroke:light-dark(#1f5fbf,#4d8fe8)"/><path d="M25 0m2850 2488v63m0 36v63m0 36v63m0 36v63m50-360v65m0 33v65m0 34v65m0 34v65m50-362v66m0 33v66m0 33v66m0 32v66m50-363v69m0 29v69m0 30v69m0 30v69m50-367v71m0 28v71m0 28v71m0 28v71m50-368v73m0 25v73m0 26v73m0 26v73m50-371v75m0 24v75m0 24v75m0 24v75m50-372v77m0 21v77m0 22v77m0 22v77m50-375v79m0 20v79m0 20v79m0 20v79m50-377v82m0 17v82m0 17v82m0 16v82m50-379v84m0 15v84m0 15v84m0 14v84m50-381v86m0 13v86m0 13v86m0 12v86m750-1560v70m0 29v70m0 29v70m0 1413v69m0 29v69m0 30v69m50-1947v71m0 27v71m0 28v71m0 1412v70m0 29v70m0 29v70m50-1949v73m0 25v73m0 26v73m0 1410v72m0 27v72m0 27v72m50-1951v74m0 25v74m0 25v74m0 1409v73m0 25v73m0 26v73m50-1952v76m0 23v76m0 23v76m0 1407v75m0 23v75m0 24v75m50-1953v77m0 21v77m0 22v77m0 1406v76m0 23v76m0 23v76m50-1955v79m0 19v79m0 20v79m0 1404v78m0 21v78m0 21v78m50-1957v81m0 17v81m0 18v81m0 122v71m0 28v71m0 28v71m0 1012v79m0 19v79m0 20v79m50-1958v82m0 17v82m0 17v82m0 120v72m0 27v72m0 27v72m0 1011v81m0 17v81m0 18v81m50-2447v70m0 29v70m0 29v70m0 28v70m0 121v84m0 15v84m0 15v84m0 118v74m0 25v74m0 25v74m0 1009v83m0 15v83m0 16v83m50-2449v72m0 27v72m0 27v72m0 26v72m0 119v86m0 13v86m0 13v86m0 117v75m0 24v75m0 24v75m0 1007v84m0 15v84m0 15v84m50-2450v73m0 25v73m0 26v73m0 26v73m0 518v77m0 22v77m0 22v77m0 1005v86m0 13v86m0 13v86m50-2453v75m0 24v75m0 24v75m0 24v75m0 516v78m0 21v78m0 21v78m50-1164v76m0 23v76m0 23v76m0 22v76m0 515v80m0 19v80m0 19v80m50-1165v77m0 21v77m0 22v77m0 22v77m0 514v81m0 18v81m0 18v81m50-1168v79m0 20v79m0 20v79m0 20v79m0 512v83m0 16v83m0 16v83m50-1169v80m0 19v80m0 19v80m0 18v80m0 511v84m0 15v84m0 15v84m50-1170v82m0 17v82m0 17v82m0 16v82m0 509v86m0 13v86m0 13v86m50-1172v83m0 16v83m0 16v83m0 16v83m50-380v85m0 13v85m0 14v85m0 14v85m50-383v87m0 12v87m0 12v87m0 12v87m100-771v72m0 27v72m0 26v72m0 27v72m50-369v73m0 26v73m0 26v73m0 26v73m50-371v75m0 24v75m0 24v75m0 24v75m50-372v76m0 23v76m0 22v76m0 23v76m50-766v72m0 27v72m0 27v72m0 123v77m0 22v77m0 22v77m0 22v77m50-767v73m0 26v73m0 26v73m0 122v78m0 21v78m0 20v78m0 21v78m50-768v75m0 24v75m0 24v75m0 120v80m0 19v80m0 18v80m0 19v80m50-770v76m0 23v76m0 23v76m0 119v81m0 18v81m0 18v81m0 18v81m50-771v77m0 22v77m0 22v77m0 118v82m0 17v82m0 16v82m0 17v82m0 1306v73m0 26v73m0 26v73m0 26v73m50-2448v78m0 21v78m0 21v78m0 117v84m0 15v84m0 14v84m0 15v84m0 1305v74m0 25v74m0 24v74m0 25v74m50-2449v80m0 19v80m0 19v80m0 115v85m0 14v85m0 14v85m0 14v85m0 1303v75m0 24v75m0 24v75m0 24v75m50-2450v81m0 18v81m0 18v81m0 113v87m0 12v87m0 12v87m0 12v87m0 1302v76m0 23v76m0 22v76m0 23v76m50-2451v82m0 17v82m0 17v82m0 1798v78m0 21v78m0 20v78m0 21v78m50-2453v84m0 15v84m0 15v84m0 1796v79m0 20v79m0 20v79m0 20v79m50-2454v85m0 14v85m0 14v85m0 1795v80m0 19v80m0 18v80m0 19v80m50-2455v86m0 13v86m0 13v86m0 1794v81m0 18v81m0 18v81m0 18v81m50-378v82m0 17v82m0 16v82m0 17v82m50-379v84m0 15v84m0 14v84m0 15v84m50-381v85m0 14v85m0 14v85m0 14v85m50-382v86m0 13v86m0 12v86m0 13v86" style="stroke:light-dark(#c98a00,#f0b93a)"/></g></g></svg></div>
-<div class="pg-wrap pg-head"><div class="pg-plate"><h1>Splash 1.9.2 reads long prompts 16% sooner, and the drivers now run on it</h1><p class="pg-meta">27 December 2026, engines and speed</p></div></div>
+<div class="pg-wrap pg-head"><div class="pg-plate"><h1>Splash 1.9.2 reads long prompts 16% sooner</h1><p class="pg-meta">By <b>Vitor de Araujo</b> and <b>Claude</b>, 27 December 2026, engines and speed</p></div></div>
 <div class="pg-wrap pg-body has-toc">
-<div class="pg-toc" style="--cat:#1f5fbf"><button class="pg-now" type="button" aria-expanded="false" aria-controls="pg-contents"><b>Flash-Next, both versions</b><small>1 of 10</small><i></i></button><nav id="pg-contents" aria-label="On this page"><a href="#both">Flash-Next, both versions</a><a href="#prompt">A new prompt</a><a href="#decode">Decode</a><a href="#sessions">Two sessions</a><a href="#qwen4">Qwen4</a><a href="#images">Images</a><a href="#slots-speed">The four slots</a><a href="#quality">Answer quality</a><a href="#limits">Not covered</a><a href="#model-stack">Full stack</a></nav></div>
+<nav class="pg-toc" aria-label="On this page" style="--cat:#1f5fbf"><div class="pg-tabs"></div><button class="pg-now" type="button" aria-expanded="false" aria-controls="pg-contents"><b>Flash-Next, both versions</b><small>1 of 10</small><i></i></button><div class="pg-list" id="pg-contents"><a href="#both">Flash-Next, both versions</a><a href="#prompt">A new prompt</a><a href="#decode">Decode</a><a href="#sessions">Two sessions</a><a href="#qwen4">Qwen4</a><a href="#images">Images</a><a href="#slots-speed">The four slots</a><a href="#quality">Answer quality</a><a href="#limits">Not covered</a><a href="#model-stack">Full stack</a></div></nav>
 <!-- page-top:end -->
 
 <main>
@@ -343,10 +375,41 @@ main th,main td{padding:8px 6px}
 
   const toc = document.querySelector(".pg-toc");
   if (!toc) return;
-  const now = toc.querySelector(".pg-now"), links = [...toc.querySelectorAll("a")];
+  const now = toc.querySelector(".pg-now"), tabs = toc.querySelector(".pg-tabs"), list = toc.querySelector(".pg-list");
+  const label = now.querySelector("b"), narrow = matchMedia("(max-width:1039.98px)"), links = [...toc.querySelectorAll("a")];
   const parts = links.map(a => document.getElementById(a.hash.slice(1)));
-  let current = -1, held = -1; // held: the section of the last click, until the reader scrolls by hand
+  let current = -1, shown = 0, width = 0; // shown: how many names are side by side in the bar
+  let held = -1; // held: the section of the last click, until the reader scrolls by hand
   const open = on => { toc.classList.toggle("open", on); now.setAttribute("aria-expanded", on); };
+  const more = n => `${n} more`;
+  /* Put in the bar as many names as fit, from the first, and leave the others in the list of the button. */
+  function fit() {
+    if (innerWidth === width) return; // the bars of a phone change only the height
+    width = innerWidth;
+    open(false);
+    shown = 0;
+    toc.classList.toggle("tabs", narrow.matches);
+    if (narrow.matches) {
+      now.hidden = false;
+      tabs.append(...links);
+      const size = e => e.getBoundingClientRect().width, gap = parseFloat(getComputedStyle(tabs).columnGap);
+      const names = links.map(size), arrow = size(now) - size(label);
+      label.textContent = more(links.length);
+      const least = size(label);
+      // The button shows the name of the current section when the list has it, so it needs room for the longest one.
+      const needs = n => names.slice(0, n).reduce((sum, w) => sum + w + gap, 0)
+        + (n < links.length ? Math.max(least, ...names.slice(n)) + arrow : -gap);
+      shown = links.length;
+      while (shown && needs(shown) > size(toc)) shown--;
+      if (shown < 2) shown = 0;
+      toc.classList.toggle("tabs", shown > 0);
+    }
+    now.hidden = shown === links.length;
+    list.append(...links.slice(shown));
+    tabs.replaceChildren(...links.slice(0, shown));
+    current = -1;
+    follow();
+  }
   function follow() {
     toc.classList.toggle("stuck", toc.getBoundingClientRect().top <= 0 && scrollY > 0);
     let i = held;
@@ -357,7 +420,8 @@ main th,main td{padding:8px 6px}
     if (i === current) return;
     current = i;
     links.forEach((a, k) => k === i ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
-    now.querySelector("b").textContent = links[i].textContent;
+    label.textContent = i < shown ? more(links.length - shown) : links[i].textContent;
+    now.classList.toggle("here", i >= shown);
     now.querySelector("small").textContent = `${i + 1} of ${links.length}`;
     toc.style.setProperty("--done", (i + 1) / links.length);
   }
@@ -379,8 +443,10 @@ main th,main td{padding:8px 6px}
   for (const type of ["wheel", "touchmove", "keydown", "pointerdown"])
     addEventListener(type, () => { held = -1; root.classList.remove("smooth"); }, { passive: true });
   addEventListener("scroll", follow, { passive: true });
-  addEventListener("resize", follow);
-  follow();
+  addEventListener("resize", () => { fit(); follow(); });
+  // The names have another width when the font of the page replaces the one of the system.
+  document.fonts.addEventListener("loadingdone", () => { width = 0; fit(); });
+  fit();
 })();
 </script>
 <!-- page-end:end -->

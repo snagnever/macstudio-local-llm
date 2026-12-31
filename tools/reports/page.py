@@ -46,7 +46,7 @@ COVERS = "assets/covers"
 LIMITS = {"title": 70, "summary": 200}
 TOC_LIMIT = 26
 REQUIRED = ("frame", "category", "title", "summary", "date")
-OPTIONAL = ("composition", "seed", "headline", "pinned", "historical", "card", "built_by", "toc", "bar_css")
+OPTIONAL = ("composition", "seed", "other_title", "pinned", "historical", "card", "built_by", "toc", "bar_css")
 COMPOSITIONS = 5
 LOGO = ('<svg viewBox="5 17 118 118" aria-hidden="true"><path fill="#236bd4" d="M31 38c-12 0-23 13-23 24v24c0 11 8 19 18 21v3c0 3 2 5 5 5h9c3 0 '
         '5-2 5-5v-2h38v2c0 3 2 5 5 5h9c3 0 5-2 5-5v-3c10-2 18-10 18-21V62c0-11-11-24-23-24v6c5 2 9 6 11 11 1 4-2 6-7 6H27c-5 0-8-2-7-6 2-5 '
@@ -76,7 +76,8 @@ def data_problems(data: dict, reports: Path) -> list[str]:
     """Pages of reports/ with no entry, entries with no page, and wrong or missing fields."""
     pages = data["pages"]
     names = {p.name for p in reports.glob("*.html")} - {INDEX, *TEMPLATES}
-    out = [f"{n}: add it to {DATA.name}" for n in sorted(names - set(pages))]
+    out = [] if data["site"].get("authors") else ["site: has no authors"]
+    out += [f"{n}: add it to {DATA.name}" for n in sorted(names - set(pages))]
     out += [f"{n}: in {DATA.name}, not in reports/" for n in sorted(set(pages) - names) if not pages[n].get("built_by")]
     for name, p in pages.items():
         out += [f"{name}: has no {k}" for k in REQUIRED if not p.get(k)]
@@ -94,15 +95,23 @@ def data_problems(data: dict, reports: Path) -> list[str]:
             out.append(f"{name}: date {p['date']!r} is not YYYY-MM-DD")
         if p.get("card") and not (reports / p["card"]).is_file():
             out.append(f"{name}: no file {p['card']}")
-        if p.get("frame") == "full" and not p.get("headline"):
-            out.append(f"{name}: a full page needs headline")
-        if p.get("frame") == "bar" and p.get("headline"):
-            out.append(f"{name}: headline is only for a full page")
+        if p.get("frame") == "full" and p.get("other_title"):
+            out.append(f"{name}: other_title is only for a bar page, the frame writes the title of a full page")
+    for d in data["demos"]:
+        if not d.get("shot"):
+            out.append(f"{d['href']}: has no shot")
+        elif not (ROOT / d["shot"]).is_file():
+            out.append(f"{d['href']}: no file {d['shot']}")
     return out
 
 
 def esc(text: str) -> str:
     return html.escape(text, quote=True)
+
+
+def unbroken(title: str) -> str:
+    """A title as HTML, in which a name such as Qwen4-35B-A3B stays on one line."""
+    return re.sub(r"\S*\w-\w\S*", r'<span class="nb">\g<0></span>', esc(title))
 
 
 def js(name: str) -> str:
@@ -182,13 +191,26 @@ def external(doc: str) -> list[str]:
     return tags + re.findall(r"""(?:url\(\s*|@import\s+)["']?((?:https?:)?//[^"')\s]+)""", styles, re.I)
 
 
-def frame_problems(doc: str, name: str, data: dict) -> list[str]:
-    """What the author of a full page must change: the frame writes the title, and each section needs a short name."""
-    if data["pages"][name]["frame"] != "full":
+def title_problems(doc: str, name: str, p: dict) -> list[str]:
+    """A bar page writes its own <h1>, which must say what the index says. other_title is the reason of an exception."""
+    heading = re.search(r"<h1\b[^>]*>(.*?)</h1>", re.sub(r"<svg\b.*?</svg>", "", mask(strip(doc)), flags=re.S | re.I), re.S | re.I)
+    if not heading:
         return []
+    shown = re.sub(r"\s+", " ", html.unescape(re.sub("<[^>]+>", "", heading.group(1)))).strip()
+    if shown == p["title"]:
+        return [f"{name}: remove other_title, the page has the title of pages.yaml"] if p.get("other_title") else []
+    return [] if p.get("other_title") else [f"{name}: the page has the title {shown!r}, and pages.yaml has {p['title']!r}"]
+
+
+def frame_problems(doc: str, name: str, data: dict) -> list[str]:
+    """What the author of a page must change: one title for a bar page, and the parts of the page standard for a full page."""
+    if data["pages"][name]["frame"] != "full":
+        return title_problems(doc, name, data["pages"][name])
     doc = re.sub(r"<!-- (stack|effort):start.*?<!-- \1:end -->\n", "", strip(doc), flags=re.S)
     masked, out, seen = mask(doc), [], set()
-    out += [f"{name}: remove <{tag}>, the frame writes it" for tag in ("title", "h1", "header") if re.search(rf"<{tag}\b", masked, re.I)]
+    # A <title> inside an SVG is the hint of a mark, not the title of the page.
+    outside = re.sub(r"<svg\b.*?</svg>", "", masked, flags=re.S | re.I)
+    out += [f"{name}: remove <{tag}>, the frame writes it" for tag in ("title", "h1", "header") if re.search(rf"<{tag}\b", outside, re.I)]
     if "</main>" not in masked:
         out.append(f"{name}: has no </main>")
     if data["pages"][name].get("toc") is not False:
@@ -210,18 +232,29 @@ def long_date(date: str) -> str:
     return f"{day.day} {day:%B} {day.year}"
 
 
-def full_top(p: dict, parts: list[tuple[str, str]]) -> str:
+def when(p: dict) -> str:
+    """The date of a page. A page that a build writes changes with its data, so its first date says nothing."""
+    return "Updated with every change" if p.get("built_by") else long_date(p["date"])
+
+
+def byline(p: dict, authors: list[str]) -> str:
+    """The authors, the date and the category, below the title of a full page."""
+    date, names = when(p), " and ".join(f"<b>{esc(a)}</b>" for a in authors)
+    return f'<p class="pg-meta">By {names}, {date[0].lower() + date[1:]}, {CATEGORIES[p["category"]]}</p>'
+
+
+def full_top(p: dict, parts: list[tuple[str, str]], authors: list[str]) -> str:
     """The site bar, the cover, the title on its plate and the contents. It opens .pg-body, which page-end closes."""
     contents = ""
     if len(parts) > 2 and p.get("toc") is not False:
         links = "".join(f'<a href="#{key}">{esc(short)}</a>' for key, short in parts)
-        contents = (f'\n<div class="pg-toc" style="--cat:{covers.INK[p["category"]][0][1]}"><button class="pg-now" type="button" aria-expanded="false" '
+        contents = (f'\n<nav class="pg-toc" aria-label="On this page" style="--cat:{covers.INK[p["category"]][0][1]}"><div class="pg-tabs"></div><button class="pg-now" type="button" aria-expanded="false" '
                     f'aria-controls="pg-contents"><b>{esc(parts[0][1])}</b><small>1 of {len(parts)}</small><i></i></button>'
-                    f'<nav id="pg-contents" aria-label="On this page">{links}</nav></div>')
+                    f'<div class="pg-list" id="pg-contents">{links}</div></nav>')
     return (site_bar(THEME_BUTTON)
             + f'\n<div class="pg-cover" aria-hidden="true">{covers.svg(p["category"], p["composition"], p["seed"], "inline")}</div>'
-            + f'\n<div class="pg-wrap pg-head"><div class="pg-plate"><h1>{esc(p["headline"])}</h1>'
-            + f'<p class="pg-meta">{long_date(p["date"])}, {CATEGORIES[p["category"]]}</p></div></div>'
+            + f'\n<div class="pg-wrap pg-head"><div class="pg-plate"><h1>{unbroken(p["title"])}</h1>'
+            + f'{byline(p, authors)}</div></div>'
             + f'\n<div class="pg-wrap pg-body{" has-toc" if contents else ""}">{contents}')
 
 
@@ -229,8 +262,10 @@ def render(doc: str, name: str, data: dict, stacked: bool) -> str:
     """The page with its frame. stacked: stacks.yaml lists the page, so it has a "Full stack" section."""
     doc, p = strip(doc), data["pages"][name]
     masked, full = mask(doc), p["frame"] == "full"
-    # The older pages keep the tags that they have. The size of an image belongs to the image of this script only.
-    has = set(re.findall(r'<meta\s+(?:name|property)="([^"]+)"', masked))
+    # The older pages keep the tags that they have, because a script of a closed campaign can write them again. The title and the
+    # summary are there twice then: the ones of pages.yaml come first, and a link preview reads the first one.
+    # The size of an image belongs to the image of this script only.
+    has = set(re.findall(r'<meta\s+(?:name|property)="([^"]+)"', masked)) - {"description", "og:title", "og:description"}
     tags = [(k, v) for k, v in metadata(name, data) if k not in has and not (k.startswith("og:image:") and "og:image" in has)]
     style = css("page-bar.css") + ("\n" + css("page.css") if full else p.get("bar_css", ""))
     head = "\n".join([*([f"<title>{esc(p['title'])}</title>"] if full else []), *([meta_tags(tags)] if tags else []),
@@ -247,7 +282,7 @@ def render(doc: str, name: str, data: dict, stacked: bool) -> str:
     end = masked.rfind("</main>") + len("</main>")
     if end < top:
         raise SystemExit(f"page: {name} has no </main>")
-    return (start + block("page-top", full_top(p, toc(doc, stacked))) + doc[top:end]
+    return (start + block("page-top", full_top(p, toc(doc, stacked), data["site"]["authors"])) + doc[top:end]
             + block("page-end", f"</div>\n{js('page.js')}") + doc[end:])
 
 
@@ -259,18 +294,22 @@ def row(name: str, p: dict) -> str:
     """One page in the index. href is the last attribute: the tests of older campaigns look for href="x.html">."""
     label = "<em>historical</em>" if p.get("historical") else ""
     return (f'<a class="row" data-cat="{p["category"]}" href="{name}"><img src="{cover_path(name)}" alt="" loading="lazy" width="1200" height="630">'
-            f'<span><b>{esc(p["title"])}</b> <i>{esc(p["summary"])}</i> <small>{long_date(p["date"])}, {CATEGORIES[p["category"]]}{label}</small></span></a>')
+            f'<span><b>{esc(p["title"])}</b> <i>{esc(p["summary"])}</i> <small>{when(p)}, {CATEGORIES[p["category"]]}{label}</small></span></a>')
+
+
+def demo_row(d: dict) -> str:
+    """One demo in the index, with its screenshot from bench/. The publish workflow changes ../bench/ to bench/."""
+    return (f'<a class="row demo" data-cat="agents" href="{esc(d["href"])}"><img src="../{esc(d["shot"])}" alt="" loading="lazy" width="1280" height="800">'
+            f'<span><b>{esc(d["title"])}</b> <i>{esc(d["summary"])}</i></span></a>')
 
 
 def index_html(data: dict) -> str:
     """The landing page of the site: the pinned pages, the other pages from the newest to the oldest, and the demos."""
     pages = sorted(data["pages"].items())
     pages.sort(key=lambda item: item[1]["date"], reverse=True)
-    demos = [f'<a class="row demo" data-cat="agents" href="{esc(d["href"])}"><span><b>{esc(d["title"])}</b> <i>{esc(d["summary"])}</i></span></a>'
-             for d in data["demos"]]
     parts = [("Kept up to date", [row(n, p) for n, p in pages if p.get("pinned")]),
              ("Reports, newest first", [row(n, p) for n, p in pages if not p.get("pinned")]),
-             ("Demos that the agents built", demos)]
+             ("Demos that the agents built", [demo_row(d) for d in data["demos"]])]
     buttons = "".join(f'<button type="button" data-filter="{key}" aria-pressed="{"false" if key else "true"}">{text[0].upper() + text[1:]}</button>'
                       for key, text in {"": "all", **CATEGORIES}.items())
     lists = "\n".join(f"<section>\n<h2>{title}</h2>\n" + "\n".join(rows) + "\n</section>" for title, rows in parts if rows)
@@ -307,10 +346,9 @@ def index_html(data: dict) -> str:
 def card_html(name: str, data: dict) -> str:
     """The page that Chrome photographs for the social image."""
     p = entry_of(name, data)
-    title = re.sub(r"\S*\w-\w\S*", r"<span>\g<0></span>", esc(p["title"]))
     return (f'<!doctype html><html lang="en"><meta charset="utf-8"><title>{esc(p["title"])}</title><style>{css("page-card.css")}</style>'
             f'<body>{covers.svg(p["category"], p["composition"], p["seed"], "light")}<div class="plate"><div class="site">{LOGO}'
-            f'Mac Studio Local LLM</div><h1>{title}</h1></div></body></html>\n')
+            f'Mac Studio Local LLM</div><h1>{unbroken(p["title"])}</h1></div></body></html>\n')
 
 
 def card_key(name: str, data: dict) -> str:

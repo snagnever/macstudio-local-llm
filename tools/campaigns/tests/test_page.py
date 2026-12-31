@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+import build
 from index import build_index, render_html
 from load import load_all
 from schema import STATUSES, TOPICS
@@ -51,6 +52,15 @@ def test_page_has_controls_tabs_and_panels(page):
 ALLOWED_HOSTS = {"fonts.googleapis.com", "fonts.gstatic.com", "cdn.jsdelivr.net"}
 
 
+def test_the_template_writes_its_content_and_leaves_the_frame_to_page_py(page):
+    data = build.page.load()
+    assert data["pages"]["campaigns.html"]["frame"] == "full" and build.page.frame_problems(page, "campaigns.html", data) == []
+    out = build.page.render(page, "campaigns.html", data, False)
+    assert out.count("<h1") == 1 and out.count('class="pg-theme"') == 1 and "themeBtn" not in out and "applyLabel" not in out
+    assert '<a class="pg-all" href="index.html">All reports</a>' in out
+    assert '<nav class="pg-toc"' not in out and '<p class="lead">Every benchmark campaign in this repository' in out
+
+
 def test_page_loads_only_allowed_hosts(page):
     tags = re.findall(r"<(?:script|link)\b[^>]*>", page)
     hosts = set()
@@ -67,7 +77,7 @@ def test_page_loads_pinned_icons_and_mono_font(page):
 
 
 def test_page_has_light_and_dark_tokens(page):
-    assert "--plane:#f9f9f7" in page
+    assert "--accent-fill:#1f66bd" in page
     assert "prefers-color-scheme: dark" in page
 
 
@@ -605,7 +615,7 @@ def test_table_verdict_is_cut_at_four_lines():
 
 
 def test_filters_and_table_head_stay_on_screen():
-    assert "position:sticky" in _css_rule(".bar")
+    assert "position:sticky" in _css_rule(".searchbar")
     assert "position:sticky" in _css_rule(".tabrow")
     assert "position:sticky" in _css_rule("table.ct th")
     # A scroll container on the table would stop the head from sticking to the page.
@@ -656,7 +666,7 @@ def test_campaign_id_shows_only_in_the_detail_panel(page):
 
 
 def test_page_uses_wide_screens():
-    assert "max-width:1400px" in _css_rule(".wrap")
+    assert "max-width:1400px" in _css_rule(".pg-wrap, .pg-top .pg-wrap")
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
