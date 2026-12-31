@@ -176,8 +176,8 @@ The labels name the effort, so a story has no effort line at the top: set `effor
 - **Show the uncertainty in the chart:** one dot per run, or the interval as a line. With one run, the caption says "one run". For right answers,
   show the questions that only one side got right, or the interval of `difference_paired` in `tools/bench/stats.py`.
 - **One model, one colour, on every page:** NemoChonk `s1` (green), Flash-Next `s2` (blue), Qwen4 `s3` (rust).
-  Variants of one model have the same colour, and their labels tell them apart. A second round of the same model adds the class
-  `again`, a light tone of the colour.
+  A second round of the same model, or a second variant in the same chart, adds the class `again`, a light tone of the colour.
+  Flash-Next Swift 1.5 keeps the full colour, and the original Flash-Next has the light tone.
 - **Everything that is not one of these models uses `c1` to `c8`, in this order:** engines, tests, versions, slots. The tests are the same on every
   page: GPQA `c1`, LiveCodeBench `c2`, HumanEval `c3`. Every fill is flat. See [Colours](../../../reports/README.md#colours).
 - **A caption says what to see**, and then the conditions and the test: "They tied: 7 questions lost, 6 won, p = 1.0".

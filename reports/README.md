@@ -155,7 +155,7 @@ dark theme. A class sets `--c`, the colour of a bar, a dot or a mark of a legend
 | `s1`, `s2`, `s3` | Green, blue, rust | Three models and nothing else: NemoChonk, Flash-Next and Qwen4 |
 | `c1` to `c8` | Sky blue, amber, purple, pink, magenta, turquoise, leaf green, blue | All other series, in this order: engines, tests, versions, slots |
 | `c0` | Graphite | A ninth series |
-| `again`, after the class of the model | 42% of the colour | The second round of the same model |
+| `again`, after the class of the model | 42% of the colour | The second round of the same model, or a second variant in the same chart: the original Flash-Next beside Swift 1.5 |
 | `md` on an `<i>`, with the class of the model | The colour of the model | The square before the name of a model in the head of a table |
 | `--good`, `--warn`, `--bad` | Green, amber, wine | A verdict or a state, always with a word beside it |
 
