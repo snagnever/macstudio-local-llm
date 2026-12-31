@@ -1,0 +1,14 @@
+{
+  "refused": [
+    "v13",
+    "v12"
+  ],
+  "smoke": [
+    "base: ok",
+    "v13: no record: the server or the probe failed",
+    "v12: no record: the server or the probe failed",
+    "gsq: ok",
+    "kv16: ok",
+    "st16: ok"
+  ]
+}

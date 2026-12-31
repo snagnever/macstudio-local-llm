@@ -1,0 +1,14 @@
+# Written by iterate.py.
+#: i1 | Iteration 1: pack GSQ-RCO IQ3_XXS against base configuration
+#: i1 base-speed-131072-i1s1 | base configuration: agent turn at 128K, start 1
+i1 base-speed-131072-i1s1 bash scripts/run-arm.sh base speed 131072 i1s1
+#: i1 gsq-speed-131072-i1s1 | pack GSQ-RCO IQ3_XXS: agent turn at 128K, start 1
+i1 gsq-speed-131072-i1s1 bash scripts/run-arm.sh gsq speed 131072 i1s1
+#: i1 gsq-speed-131072-i1s2 | pack GSQ-RCO IQ3_XXS: agent turn at 128K, start 2
+i1 gsq-speed-131072-i1s2 bash scripts/run-arm.sh gsq speed 131072 i1s2
+#: i1 base-speed-131072-i1s2 | base configuration: agent turn at 128K, start 2
+i1 base-speed-131072-i1s2 bash scripts/run-arm.sh base speed 131072 i1s2
+#: i1 base-decode-131072-i1s1 | base configuration: 8 types of text, start 1
+i1 base-decode-131072-i1s1 bash scripts/run-arm.sh base decode 131072 i1s1
+#: i1 gsq-decode-131072-i1s1 | pack GSQ-RCO IQ3_XXS: 8 types of text, start 1
+i1 gsq-decode-131072-i1s1 bash scripts/run-arm.sh gsq decode 131072 i1s1
