@@ -204,6 +204,109 @@ def test_the_result(page):
         assert words in found["tech"], words
 
 
+def test_the_speeds(page):
+    found = page("the_speeds")
+    assert found["none"] is found["absent"] is None and not found["errors"]
+    first = found["first"]
+    assert "Result so farPartial: 1 of 3 phases done" in first["text"] and not first["final"] and first["brief"] == "ResultPartial"
+    assert first["heads"] == ["Iteration 2: BF16 against pack GSQ"]
+    assert first["how"] == ["Partial: 2 starts of each side. A bar is the mean, and each dot is one start of the engine."]
+    assert first["labels"] == [["reads tag real", "25% faster"], ["reads tag", "Not clear yet"], ["reads tag", "No difference that matters"], ["reads", "One side measured"], ["reads", "Not started"]]
+    turn, time, read, texts, tools, waits = first["tests"]
+    assert turn == "Writing speed in an agent turntokens each second, more is better25% fasterBase configuration101.0 tokens/sPack GSQ126.0 tokens/sPack GSQ is 25% faster than base configuration."
+    assert time.endswith("Pack GSQ5.19 sThe two means are 15% apart, but 2 starts each are too few: chance can still explain it.")
+    assert "125,543 tokens, less is better" in read and read.endswith("The two means are only 0.2% apart.")
+    assert "Writing speed in 8 types of text" in texts and texts.endswith("Pack GSQRunning now")
+    assert tools == "Tool callsBase configurationNot startedPack GSQFailed" and waits == "HumanEval164 tasksNot started"
+    assert first["rails"][:2] == [["rail", "width:76.5%", 2], ["rail", "width:95.4%", 2]]  # the axis ends 4% after the fastest start
+    assert [r[0] for r in first["rails"][6:]] == ["rail", "rail none runs", "rail none", "rail none"] and first["rails"][6][2] == 0  # one start: no dot
+    assert first["colors"] == ["--side:var(--side-1)", "--side:var(--side-2)"] * 5
+    assert first["rows"][0] == ["Measure", "Start 1", "Start 2", "Mean", "With the change", "95% interval"]
+    assert ["Pack GSQ", "5.27", "5.11", "5.19", "15% less", "30% less to 3% more"] in first["rows"]
+    assert found["open"] and found["tipped"] == ["Base configuration. Start 1: 100.0. Start 2: 102.0. Mean: 101.0 tokens/s", True]  # new data keeps the drawer open
+
+
+def test_the_speeds_of_the_earlier_phases(page):
+    past = page("the_speeds")["both"]
+    assert past["heads"] == ["Iteration 2: BF16 against pack GSQ", "Earlier phases"]
+    assert past["past"][0] == ["The phase", "Writing speed in an agent turn", "Writing speed in different types of text"]
+    assert past["past"][1] == ["Iteration 1: pack GSQ against baseBase configuration → Pack GSQ", "101 → 126 tokens/sPack GSQ is 25% faster than base configuration", "84 → 70 tokens/sBase configuration is 20% faster than pack GSQ"]
+
+
+def test_the_speeds_of_other_sides(page):
+    found = page("the_speeds")
+    three = found["three"]
+    assert three["labels"][0] == ["reads", ""] and "Pack GSQ is 25% faster than base." in three["tests"][0] and "Pack GSQ against" not in three["tests"][0] and "Setup 3 against base: Not clear yet." in three["tests"][0]
+    assert "The campaign did not name" in three["how"][0] and "Setup 1" in found["unnamed"]["tests"][0] and "Setup 2 is 25% faster than Setup 1." in found["unnamed"]["tests"][0]
+    assert "Setup" not in found["models"]["tests"][0] and "nemo" in found["models"]["tests"][0]
+    assert found["slower"]["tests"][0].endswith("Base configuration is 20% faster than pack GSQ.")
+    assert "oMLX 0.8.9126.0" in found["cased"]["tests"][0] and found["cased"]["tests"][0].endswith("oMLX 0.8.9 is 25% faster than Splash 1.9.3.")  # a name that has a capital stays
+    assert found["alone"]["labels"][0][1] == found["few"]["labels"][0][1] == "Not clear yet"
+    assert found["alone"]["tests"][0].endswith("The two means are 24% apart, but one side has only one start: nothing tells the role of chance.")
+    assert found["few"]["tests"][0].endswith("The two means are 18% apart, but 3 types of text are too few: nothing tells the role of chance.")
+    assert found["single"]["how"] == ["Partial: 1 start of one side. A bar is one start of the engine."]
+    assert [t.split("tokens each")[0] for t in found["contexts"]["tests"][:2]] == ["Writing speed in an agent turn, 32K", "Writing speed in an agent turn, 128K"]
+
+
+def test_the_speeds_of_a_campaign_that_ended(page):
+    found = page("the_speeds")
+    ended = found["ended"]
+    assert ended["final"] and "Not clear: can be chance" in ended["text"] and "yet" not in ended["text"] and "Partial" not in ended["text"]
+    assert "Keep the pack." in found["words"]["text"] and "Writing speed" not in found["words"]["text"]  # the words of the campaign take their place
+    quality = found["quality"]
+    assert quality["text"].index("Right answers") < quality["text"].index("Writing speed in an agent turn")
+
+
+def test_the_speeds_in_the_phases(page):
+    found = page("the_speeds_in_the_phases")
+    assert not found["errors"] and found["kept_node"]
+    scores = {name: p["score"] for name, p in found["scroll"].items()}
+    assert scores["live"] == ["103 → 126 tokens/s", "Agent turn so far, not clear yet"]  # partial, with no word of a winner
+    assert scores["clear"] == ["101 → 123 tokens/s", "Agent turn, clear difference", "1 step failed"]
+    assert scores["slower"] == ["106 → 92 tokens/s", "Agent turn, clear difference", "2 failed"]  # requests that failed
+    assert scores["same"] == ["100 → 100 tokens/s", "Agent turn, no real difference"]
+    assert scores["texts"] == ["86 → 95 tokens/s", "8 text types, clear difference"]  # one line at 210 px: the title has the context
+    assert "Writing speed in 8 types of text, 128K: " in found["scroll"]["texts"]["title"]
+    assert scores["three"] == ["100, 123, 101 tokens/s", "Agent turn, not all clear"]
+    # One side, a smoke and a quality test keep their words.
+    assert scores["alone"] == ["16 measurements"] and scores["smoke"] == ["8 measurements", "1 step failed"] and scores["both"] == ["18 right", "2 wrong"] and scores["later"] == []
+
+
+def test_the_words_of_a_phase_have_its_speeds(page):
+    found = page("the_speeds_in_the_phases")
+    live, slower = found["scroll"]["live"], found["scroll"]["slower"]
+    assert live["said"].endswith("Writing speed in an agent turn so far: base configuration 103 tokens/s, pack GSQ 126 tokens/s. Not clear yet")
+    assert live["said"] in live["title"] and "measurements" not in live["said"] and "faster" not in live["said"]
+    assert slower["said"].endswith("base configuration 106 tokens/s, pack GSQ 92 tokens/s. Base configuration is 16% faster than pack GSQ. 2 failed")
+    assert "pack GSQ against" not in found["scroll"]["three"]["said"] and "KV cache in BF16 against base configuration: Not clear: can be chance" in found["scroll"]["three"]["said"]
+    assert "tokens/s" not in found["scroll"]["both"]["said"] + found["scroll"]["alone"]["said"]
+
+
+def test_the_phases_and_the_result_have_the_same_speeds(page):
+    found = page("the_speeds_in_the_phases")
+    rows = {row[0].split("Base")[0].removeprefix("Phase "): row[1:] for row in found["past"][1:]}
+    for name in ("clear", "slower", "same"):
+        assert rows[name][0].startswith(found["scroll"][name]["score"][0]), name
+
+
+def test_the_speeds_in_every_view_of_the_phases(page):
+    found = page("the_speeds_in_the_phases")
+    same = found["scroll"]
+    for name in ("list", "cards", "groups"):
+        shown = {phase: p["score"] for phase, p in found["views"][name].items()}
+        assert shown["clear"][:2] == same["clear"]["score"][:2] and shown["slower"][:2] == same["slower"]["score"][:2], name
+    assert found["views"]["row"]["live"]["score"] == found["views"]["small"]["live"]["score"] == same["live"]["score"]
+    assert any("pack GSQ 123 tokens/s" in hint for hint in found["hints"])  # a narrow phase has them in its box
+
+
+def test_the_speeds_in_the_phases_change_and_stay(page):
+    found = page("the_speeds_in_the_phases")
+    assert found["changed"] == ["100 → 140 tokens/s", "Agent turn so far, clear difference"]  # only the speeds changed, and the band is new
+    for state in (found["ended"], found["recording"]):  # with the words of the campaign as the result, and in a recording
+        assert state["live"]["score"] == ["103 → 126 tokens/s", "Agent turn, not clear"] and state["clear"]["score"][0] == "101 → 123 tokens/s"
+    assert "Keep the pack." in found["box"] and "Writing speed" not in found["box"]
+
+
 ENERGY = ["Energy for 100 right answersalso counts the wrong answers", "523 Wh$0.068", "", "780 Wh$0.10", "33% lesswith Flash-Next"]
 HARD = [["LiveCodeBench hard100 problems"],
         ["Right answers", "89.588 and 91 of 100", "", "66of 100", "1.4× morewith Flash-Next"],
@@ -556,8 +659,42 @@ def test_the_pause(page):
     left = [60 * int(text[:-3]) + int(text[-2:]) for text in (first["count"], found["later"]["count"])]  # the page draws once in a second
     assert 657 <= left[0] <= 660 and 59 <= left[0] - left[1] <= 62
     assert found["later"]["same"]  # the nodes stay: only the number and the line change
+    longer = "The pause is longer before a new phase, and the next test starts below 50 °C."
+    assert "left of 12 min. " + longer in first["words"] and "left of 4 min. " + longer in found["sized"]["240"]
+    assert found["sized"]["120"].endswith("left of 2 min. The next test starts below 50 °C.")  # not longer than the pause between two tests
     assert late["count"] == "50.5 °C" and "below 50 °C" in late["words"] and "Pause, longer than planned" in late["words"] and late["say"] == "Too warm"
     assert found["unknown"] == "Waiting"
+
+
+def test_the_energy_of_a_pause(page):
+    found = page("the_energy_of_a_pause")
+    (test, pause, coming), first = found["first"]["traces"], found["first"]
+    assert not found["errors"] and first["mac"] and "In 3 min 17 s, with 17 Wh." in first["words"]
+    assert first["parents"] == ["is-done", "is-now", "is-next"] and coming == {"tags": [], "svg": None}  # the three bars stay on one line
+    assert sorted(t[0] for t in test["tags"]) == ["115 W on average", "72 °C"]
+    (power, chip) = sorted(pause["tags"])[::-1]
+    assert (power[0], chip[0]) == ("6 W", "44 °C") and power[1] == chip[1] != "auto"
+    assert float(chip[3][:-2]) - float(power[3][:-2]) >= 18  # one does not cover the other
+    for svg in (test["svg"], pause["svg"]):
+        assert "NaN" not in svg and "undefined" not in svg and "Infinity" not in svg and "var(--chip-hot)" in svg
+    assert 'class="limit"' in pause["svg"] and 'class="limit"' not in test["svg"]
+    assert "the next test starts below 50 °C." in first["words"]
+    assert found["next"]["same"] and "43 °C" in [t[0] for t in found["next"]["traces"][1]["tags"]]
+
+
+def test_the_colours_of_the_pause_do_not_reach_the_text_of_the_model():
+    roots = re.findall(r":root[^{]*\{([^}]*)\}", (TOOLS / "scripts/rig-live/index.html").read_text())
+    assert sum("--chip-cool:" in root for root in roots) == 2  # light and dark
+    assert not any(re.search(r"--cool\s*:", root) for root in roots)  # talk.js has its own value for a place that does not set --cool
+
+
+def test_a_pause_with_a_part_of_its_sensors(page):
+    found = page("the_energy_of_a_pause")
+    assert [t[0] for t in found["part"]["traces"][0]["tags"]] == ["47 °C"] and "Wh" not in found["part"]["words"]
+    assert 'class="limit"' not in found["part"]["traces"][1]["svg"]
+    assert found["unknown"][0] == {"tags": [], "svg": None} and found["unknown"][1]["tags"]
+    assert found["old"][1]["tags"] == [] and "NaN" not in found["late"][1]["svg"] and 'class="limit"' in found["late"][1]["svg"]
+    assert found["none"] == 0  # a queue with no sensors has the bars only
 
 
 def test_the_pause_after_a_quality_test(page):
@@ -619,10 +756,15 @@ def test_the_mac_now(page):
     assert before["title"] == ["The Mac now", "Last 10 min"] and before["after"] == [test["reads"], [True] * 3]
     assert found["blank"][0][:2] == ["Temperature", "74°C"] and found["blank"][1][:2] == ["GPU use", "0%"]
     assert [r[3] for r in found["stale"]] == [True, True] and found["stale"][1][2].endswith("s ago")
-    assert [r[:2] for r in pause["reads"]] == [["Temperature", "55°C"], ["GPU power", "0W"], ["GPU use", "0%"], ["Memory", "3GB"]]
-    assert pause["reads"][0][2] == "Next test below 50 °C" and pause["limit"] and "NaN" not in pause["svg"] and "Infinity" not in pause["svg"]
+    assert pause is True  # a pause has its own charts
     assert recording["title"] == ["The Mac", "Last 10 min"] and [r[1] for r in recording["reads"]] == ["61°C", "31W", "90%"]  # not the rows after the clock
     assert found["old"] == [True, [False, "charts"]]  # a recording from before the sensors
+
+
+def test_a_sensor_is_a_line_with_a_gap_where_it_has_no_value(page):
+    found = page("the_mac_now")
+    assert found["lines"] == [[3, 1], [4, 1], [4, 1]]  # one null is not a gap, 40 s are, and a row older than the 10 minutes is not drawn
+    assert found["ends"] == [1] * 3
 
 
 def test_a_person_chooses_the_sensors(page):
@@ -981,6 +1123,47 @@ def test_the_live_text_reads_thinks_and_answers(page):
     assert (write["state"], write["answer"], write["reply"]) == ("Writing the answer", "<p><strong>No</strong></p>", False)
     assert done["state"] == "Finished" and [kind for kind, *_ in done["stages"]] == ["done"] * 3 + ["later"]
     assert (after["state"], after["thinking"], after["reply"], found["name"]) == ("Reading the question", "", True, "5. Problem 5")
+
+
+def test_a_recording_shows_its_text_at_each_time(page):
+    found = page("the_text_of_a_recording")
+    assert not found["errors"] and len(found["urls"]) == 2 and found["before"] and found["start"]
+    first, second = (float(url.split("&t=")[1]) for url in found["urls"])
+    assert found["urls"][0].startswith("/api/texts?campaign=alpha&step=b1&t=") and 98 < second - first <= 100  # the next part comes before its time
+    assert found["read"]["stages"] == [["on", "Read", "10 of 20 tokens"], ["later", "Thinking", ""], ["later", "Answer", ""]]
+    assert found["read"]["question"] == "<p>Is 1 odd?</p>" and found["read"]["title"] == "Reading question 1"
+    assert found["part"] == found["back"] == "one two "  # a word comes in whole, and the text goes back with the time
+    assert (found["think"]["thinking"], found["think"]["title"], found["think"]["class"]) == ("one two three four", "Thinking about question 1", "think")
+    assert found["lane"][3].endswith("tokens written")  # the request in the engine is too short for the list, and the record has its tokens
+    assert found["write"]["answer"] == "<p><strong>Yes</strong></p>" and found["write"]["class"] == "write"
+    assert found["done"]["stages"] == [["done", "Read", "20 tokens"], ["done", "Thinking", "28 tokens"], ["done", "Answer", "11 tokens"]]
+    assert found["failed"]["title"] == "Question 2 got no answer" and "did not load" in found["failed"]["question"]
+    assert found["waits"]["title"] == "Question 2 got no answer" and not found["waits"]["hidden"]
+    assert (found["next"]["title"], found["next"]["question"], found["name"], found["asked"]) == ("Thinking about question 3", "<p>Is 3 odd?</p>", "Question 3", 2)
+
+
+def test_a_recording_stops_while_a_person_reads_its_text(page):
+    found = page("a_recording_stops_while_a_person_reads")
+    assert not found["errors"] and found["held"][:3] == [False, "Follow again", "Play"] and found["held"][3] == "one two three four"
+    assert found["follows"][:3] == [True, "Pause to read", "Pause"] and found["moved"] == pytest.approx(1)
+    assert found["plays"] == [True, "Pause to read", "Pause"] and found["seeks"] == [False, "Pause to read", "Play", ""]
+
+
+def test_a_part_of_the_text_that_does_not_come_is_asked_again(page):
+    found = page("a_part_of_the_text_that_does_not_come")
+    assert not found["errors"] and found["first"] == [1, True] and found["then"] == [False, "one two three four"]
+    assert found["left"] and found["aborted"]  # the page is live again
+
+
+def test_a_recording_with_no_text_asks_for_none(page):
+    found = page("a_recording_with_no_text")
+    assert (found["asked"], found["hidden"], found["errors"]) == (0, True, [])
+
+
+def test_an_open_question_has_its_thinking(page):
+    found = page("the_thinking_of_a_question")
+    assert '<details class="thought"><summary>Thinking, 1,234 tokens</summary><pre>a &lt;b>c</pre></details><h3>Answer</h3>' in found["texts"]
+    assert found["closed"] is None and found["open"] == "" and not found["errors"]  # it stays open when the texts are drawn again
 
 
 def test_the_live_text_of_an_engine_with_no_progress(page):

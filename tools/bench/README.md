@@ -151,6 +151,7 @@ python3 "$TOOLS/with_server.py" --campaign "$CAMPAIGN" --name "$NAME" --port 859
 The file also has the check of each answer: how many tests ran, when the grader counts them, the result and the reason of a wrong one. The live page
 [shows it](../scripts/rig-live/README.md#what-it-shows), and you turn on nothing else. Without `--live-text`, the result and its reason come with the record,
 because `bench2.py` always writes [`grade_detail`](../local-llm-bench-m4-32gb/README.md#run-a-test-against-the-rig).
+The recording of the test plays the text too, and only this file has the thinking: without `--live-text`, nobody can read it later.
 
 - **You can use it in a quality test.** It is off by default, so the campaign must ask for it. Give all the arms of a comparison the same setting
   and the same version of `bench2.py`: the pause between two questions can differ between versions.
@@ -195,6 +196,9 @@ It is one pause with one end. Before a new phase, the line starts only when the 
 - **Do not add `--sensors` to `with_server.py` in a queue:** it starts a second `macmon`. Use it for a run with no queue.
 - **Give each line a title** (`#: <phase> <id> | <title>`). The live page shows it in the pause, as what just finished and what comes next. An id such as
   `s128-omlx-3` tells nothing to a person with a link.
+- **Give a speed test the title `<side>: <what it measures>, start <N>`,** such as "base configuration: agent turn at 128K, start 1". The live page takes the
+  name of each side from it when it [compares the speeds](../scripts/rig-live/README.md#how-the-speed-tests-are-compared). Without it, the page writes
+  "Setup 1" and "Setup 2".
 
 ## What a run records
 

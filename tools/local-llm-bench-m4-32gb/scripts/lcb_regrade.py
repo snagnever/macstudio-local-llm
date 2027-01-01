@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Grade stored LiveCodeBench answers again with the present grader of bench2.py. No model runs.
+"""Grade stored LiveCodeBench and HumanEval answers again with the present grader of bench2.py. No model runs.
 
 usage: lcb_regrade.py --out DIR [--jobs N] FILE.jsonl...
 
@@ -41,6 +41,17 @@ def load_questions(ids: set[str], version: str) -> dict[str, dict]:
     return out
 
 
+def load_humaneval() -> dict[int, dict]:
+    return {q["dataset_idx"]: q for q in bench2.load_humaneval_questions(164)}
+
+
+def key(row: dict) -> tuple:
+    """The dataset and the question of a stored answer. A record with no benchmark is from LiveCodeBench."""
+    if row.get("benchmark") == "humaneval":
+        return "humaneval", row["dataset_idx"]
+    return row.get("lcb_version") or "release_v6", row["lcb_question_id"]
+
+
 def commit() -> str:
     """The commit of the grader. "+changes" when bench2.py is not the committed file."""
     def git(*args):
@@ -50,8 +61,10 @@ def commit() -> str:
 
 def regrade(row: dict, question: dict, grader: str) -> dict:
     start = time.time()
-    ok, _, reason = bench2.grade("livecodebench", question, row.get("raw_response") or "", row.get("finish_reason"))
-    return {"question_num": row.get("question_num"), "lcb_question_id": row["lcb_question_id"], "correct": bool(ok), "grade_reason": reason,
+    name = row.get("benchmark") or "livecodebench"
+    ok, _, reason = bench2.grade(name, question, row.get("raw_response") or "", row.get("finish_reason"))
+    field = "dataset_idx" if name == "humaneval" else "lcb_question_id"
+    return {"benchmark": name, "question_num": row.get("question_num"), field: row[field], "correct": bool(ok), "grade_reason": reason,
             "original_correct": bool(row["correct"]), "original_reason": row.get("grade_reason"), "grader": grader,
             "wall_start": start, "wall_end": time.time()}
 
@@ -67,11 +80,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"lcb_regrade: --out would replace {', '.join(same)}", file=sys.stderr)
         return 64
     stored = {f: [json.loads(line) for line in f.read_text(encoding="utf-8").split("\n") if line.strip()] for f in a.files}
-    versions: dict[str, set] = {}
-    for row in (r for rows in stored.values() for r in rows):
-        versions.setdefault(row.get("lcb_version") or "release_v6", set()).add(row["lcb_question_id"])
-    questions = {(version, i): q for version, ids in versions.items() for i, q in load_questions(ids, version).items()}
-    missing = sorted(i for version, ids in versions.items() for i in ids if (version, i) not in questions)
+    wanted: dict[str, set] = {}
+    for dataset, i in (key(r) for rows in stored.values() for r in rows):
+        wanted.setdefault(dataset, set()).add(i)
+    questions = {(dataset, i): q for dataset, ids in wanted.items()
+                 for i, q in (load_humaneval() if dataset == "humaneval" else load_questions(ids, dataset)).items()}
+    missing = sorted(str(i) for dataset, ids in wanted.items() for i in ids if (dataset, i) not in questions)
     if missing:
         print(f"lcb_regrade: the dataset does not have {', '.join(missing)}", file=sys.stderr)
         return 66
@@ -79,13 +93,13 @@ def main(argv: list[str] | None = None) -> int:
     grader = commit()
     with ThreadPoolExecutor(a.jobs) as pool:
         for path, rows in stored.items():
-            new = list(pool.map(lambda r: regrade(r, questions[r.get("lcb_version") or "release_v6", r["lcb_question_id"]], grader), rows))
+            new = list(pool.map(lambda r: regrade(r, questions[key(r)], grader), rows))
             (a.out / path.name).write_text("".join(json.dumps(r) + "\n" for r in new), encoding="utf-8")
             print(f"{path.name}: {sum(r['original_correct'] for r in new)} of {len(new)} before, {sum(r['correct'] for r in new)} of {len(new)} now")
             for r in new:
                 if r["correct"] != r["original_correct"]:
                     names = {True: "right", False: "wrong"}
-                    print(f"  {r['lcb_question_id']}: {names[r['original_correct']]} to {names[r['correct']]} ({r['original_reason']} -> {r['grade_reason']})",
+                    print(f"  {key(r)[1]}: {names[r['original_correct']]} to {names[r['correct']]} ({r['original_reason']} -> {r['grade_reason']})",
                           flush=True)
     return 0
 

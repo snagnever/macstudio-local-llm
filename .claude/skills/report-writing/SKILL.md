@@ -99,14 +99,15 @@ The summary of the campaign has both verdicts in both cases.
 A reader who jumps from the lead to the end must find the answer, the choice and what comes next. In this order:
 
 1. **The answer** to the question of the lead, in one or two sentences, with the two or three numbers that decide it. They are already on the page: the conclusion has no
-   new result.
+   new result. Prefer percentages to counts and minutes ("96% and 95%", "58% less time"). After a tie, say what separates the two sides and name the winner. When the noise
+   permits no winner, say so.
 2. **The decision:** what makes me adopt it or not, and for whom the answer changes. It is the same as in the lead. The sections before it show the results and do not decide.
 3. **Next steps**, an `<h3>` with a list of 1 to 3 items. Each one is a question in bold, then the test that answers it and its state: running, planned or an idea. Take the
    state from `campaign.yaml` and `bench/backlog.yaml`: "running" is a campaign in `running`, "planned" is one in `proposed`, `approved` or `blocked`, and "an idea" is a test
    with an entry in the backlog. When none of the tests has an entry, write one sentence in place of the list: no test is planned, and the question that stays open.
 
-> **NemoChonk-Nano and Flash-Next Swift 1.5 tied on right answers, 254 against 255 of 264, and NemoChonk-Nano takes 16 GB less memory.** It loses on time: with 128K tokens
-> in the conversation, a 512-token reply takes 7.4 seconds instead of 5.8.
+> **NemoChonk-Nano and Flash-Next Swift 1.5 tie on right answers, with 96% and 97%. In long conversations the time decides, and Swift 1.5 wins:** NemoChonk-Nano takes 28%
+> longer for the same reply. It also takes 22% less memory.
 >
 > For now, Swift 1.5 stays as the main model for coding on this Mac. With 96 GB of memory, or for science questions with short prompts, I'd try NemoChonk-Nano first.
 >
@@ -122,7 +123,7 @@ go in "All the numbers" and in "Full stack".
 | Internal word | Write |
 |---|---|
 | driver, daily driver, my model, our model | the name of the model: Flash-Next Swift 1.5, Qwen's model |
-| runtime, server, "two programs" | engine, with its name and version. Explain it once: "the program that runs the model" |
+| runtime, server, "two programs" | "inference engine" at the first mention, with its name and version, and then "engine". It needs no explanation: do not write "the program that runs the model" |
 | slot 1/c, `t8k`, arm | the name of the model and its variant |
 | rule, gate, verdict | the limit that I set before the test |
 | battery | the 264 questions of GPQA (graduate-level science), LiveCodeBench (programming contests) and HumanEval (small Python functions) |
@@ -175,8 +176,9 @@ The labels name the effort, so a story has no effort line at the top: set `effor
 - **Show the uncertainty in the chart:** one dot per run, or the interval as a line. With one run, the caption says "one run". For right answers,
   show the questions that only one side got right, or the interval of `difference_paired` in `tools/bench/stats.py`.
 - **One model, one colour, on every page:** NemoChonk `s1` (green), Flash-Next `s2` (blue), Qwen4 `s3` (rust).
-  Variants of one model have the same colour, and their labels tell them apart. A second round of the same model adds the class
-  `again`, a light tone of the colour.
+  A second round, variant or engine of the same model in the same chart adds the class `again`, a light tone of the colour.
+  The full colour is the side that the other charts of the page show.
+  Flash-Next Swift 1.5 keeps the full colour, and the original Flash-Next has the light tone.
 - **Everything that is not one of these models uses `c1` to `c8`, in this order:** engines, tests, versions, slots. The tests are the same on every
   page: GPQA `c1`, LiveCodeBench `c2`, HumanEval `c3`. Every fill is flat. See [Colours](../../../reports/README.md#colours).
 - **A caption says what to see**, and then the conditions and the test: "They tied: 7 questions lost, 6 won, p = 1.0".

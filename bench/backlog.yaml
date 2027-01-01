@@ -106,23 +106,6 @@ ideas:
   - bench/splash192-quick-2026-12/plan.md
   - https://github.com/incoai/splash/issues/1371
   notes: Part B of splash192-quick-2026-12, removed by the user on 2026-12-26 before any run. The slot runs 1.9.2 since 2026-12-27, with an image check and no speed record on that release. Slot 1/c is 1.19 times as fast in decode at 128K on 1.9.2. The slot has speed records only from Splash 1.7.8, at 32K and 128K. The plan of that campaign has the rules in its git history (commit c04a5520), and its scripts have the other two Qwen4 slots, so the arm is one more line in run-arm.sh.
-- id: flashnext-base-regrade
-  title: Regrade the November battery of Flash-Next base and Swift 1.5 with the fixed graders
-  track: flash-next
-  topics:
-  - test-method
-  - quality
-  created: '2026-12-27'
-  question: How many right answers do Flash-Next base and Swift 1.5 have on the 264 questions of November 2026 with the fixed HumanEval and LiveCodeBench graders?
-  models:
-  - qwen3.8-flash-next
-  - swift-1.5-flash-next
-  runtimes:
-  - splash-1.5.0
-  references:
-  - bench/flashnext-weights-2026-11/results/etapaW1-fila.md
-  - bench/battery-regrade-2026-12/results/regrade-summary.md
-  notes: 'No model runs: the answers of arms k1f (base) and k2f (Swift 1.5) are in bench/flashnext-weights-2026-11/results/w1/t1/. battery-regrade-2026-12 did not cover the batteries before December. The slot o of reports/official-drivers.html shows these two arms with the old graders; the regrade lets the page compare the base with the slots of today. For LiveCodeBench, use tools/local-llm-bench-m4-32gb/scripts/lcb_regrade.py.'
 - id: deepswe-two-arms
   title: DeepSWE v1.1 with 30 to 40 tasks in three arms
   track: cross-model

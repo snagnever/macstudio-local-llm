@@ -24,7 +24,7 @@ from contextlib import nullcontext
 from pathlib import Path
 from functools import lru_cache
 from statistics import fmean, median
-from typing import Callable, ContextManager, Optional
+from typing import Callable, ContextManager, Iterator, Optional
 
 from catalog import CLOSED, WAITS, Catalog, result_of
 
@@ -35,14 +35,16 @@ except ImportError:
     import state
 import energy  # noqa: E402
 from queue_file import BadQueue, Queue, read_queue  # noqa: E402
-from stats import mcnemar, ratios_paired, word  # noqa: E402
+from stats import difference_paired, mcnemar, ratio_runs, ratios_paired, served, turn, word  # noqa: E402
 
 LANES = 4
 LANE_MIN, LANE_ANSWER = 2000, 200  # tokens of the prompt, or of the answer. A smaller request is only counted
 NO_DATA_S = 15
 JUST_S = 180  # a step that ended this long before a pause is the one before it. The cooldown of older tools starts after the gap
+TEXTS_KEEP = 200000  # characters in one part of the text of a recording. The last answer of a part can go over it
 TEXT_KEEP = 20000  # characters of the live text that a browser gets when it comes late
-MAC_KEEP_S, MAC_READ = 610, 64_000  # the page draws ten minutes of the sensors. The first look reads this many bytes, not a file of days
+MAC_KEEP_S, MAC_READ = 900, 64_000  # the page draws ten minutes of the sensors, and a whole pause of 12. The first look reads this many bytes, not a file of days
+USED_ROWS, USED_AGAIN_S = 120, 30  # the chart of the test before a pause has at most these points. With no sensors yet, look again after this time
 PLAN_MAX = 6  # the page draws each part of a step, so a longer plan is only counted
 MIN_TOKENS = 32  # fewer tokens in an interval give no speed
 REASON_MAX = 300  # characters of each text in the reason of a wrong answer
@@ -178,6 +180,24 @@ def sensors(campaign: Optional[str], step_id: Optional[str]) -> Optional[list]:
         if document.get("campaign") == campaign and step is not None:
             return sensors_in(folder, step)
     return None
+
+
+def what_used(folder: Path, step: dict) -> Optional[dict]:
+    """What a step that ended used, for the pause after it: its energy, its mean power, and its sensors as [t, chip in C, whole Mac in W]. Each
+    row is the mean of a part of the step. None with no sensors. The energy is None when they do not cover the step."""
+    rows, start, end = sensors_in(folder, step), number(step.get("started")), number(step.get("ended"))
+    if not rows or start is None or end is None or end <= start:
+        return None
+    wh, size = energy.energy([[row[0], row[6]] for row in rows], start, end), max(1e-9, (end - start) / USED_ROWS)
+    parts: dict[int, list] = {}
+    for row in rows:
+        parts.setdefault(min(USED_ROWS - 1, int((row[0] - start) / size)), []).append(row)
+
+    def mean(part: list, at: int) -> Optional[float]:
+        known = [row[at] for row in part if row[at] is not None]
+        return round(sum(known) / len(known), 1) if known else None
+    return {"wh": None if wh is None else round(wh, 2), "watts": None if wh is None else round(wh * 3600 / (end - start), 1),
+            "rows": [[mean(part, 0), mean(part, 1), mean(part, 6)] for _, part in sorted(parts.items())]}
 
 
 class Mac:
@@ -863,8 +883,9 @@ def campaign_of(document: dict, live: bool, folder: Path) -> dict:
         loaded = (catalog.running(document.get("campaign"), model_of(s.get("model_id")), s["server_command"]) for s in reversed(document["steps"])
                   if s.get("server_command") and model_of(s.get("model_id")) == side["model"])
         side["pack"] = next((pack for pack in loaded if pack and side["engine"] in (None, pack["engine"])), None)
+    written = result(document, folder)
     return {**{k: v for k, v in entry(document, live, folder).items() if k != "updated"}, "current": document.get("current"),
-            "result": result(document, folder), "comparisons": comparisons(folder, document), "usage": usage(folder, document),
+            "result": written, "comparisons": comparisons(folder, document), "speeds": speeds(folder, document, tuple(steps), written), "usage": usage(folder, document),
             "pauses": pauses_of(document, live), "regraded": any(regraded_of(folder, s) for s in document["steps"]),
             "energy_price": catalog.energy_price(),
             "compares": compares,
@@ -995,6 +1016,212 @@ def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str
         _answers[key] = (mark, count_of(found, len(questions_of(paths.get("questions")))), grades_of(found),
                          " and ".join(sorted(efforts)) or None, used_by(rows))
     return _answers[key][1:]
+
+
+_speeds: dict = {}
+STARTS = re.compile(r",? start \d+$")
+CONTEXT = re.compile(r", ((?:speed at )?\d+K)$")
+MEASURES = {"turn": (("turn_tps", "warm_decode_tps"), ("turn_s", "t_turno_s"), ("read_s", "cold_ttft_s")), "text": (("text_tps", None),)}
+TEXTS_MIN = 6  # types of text for an interval
+WAITING = ("pending", "planned", "interrupted")
+
+
+def side_in(title: Optional[str]) -> tuple[Optional[str], Optional[str], bool, bool]:
+    """(side, what it measures, `what` came after a colon, the title has a start) of the title of a step:
+    "base configuration: agent turn at 128K, start 1" or "Splash 1.9.2, 32K, start 1"."""
+    if not isinstance(title, str) or not title.strip():
+        return None, None, False, False
+    short = STARTS.sub("", title.strip())
+    name, colon, what = short.partition(": ")
+    size = CONTEXT.search(name)
+    name = re.sub(r" \(slot [^)]*\)", "", CONTEXT.sub("", name)).strip()
+    return name or None, what.strip() or (size and size[1]) or None, bool(colon), short != title.strip()
+
+
+def speed_in(rows: list[dict]) -> list[dict]:
+    """The speeds in the records of one start of the engine: one entry for each arm, probe and context.
+    `cache_probe.py` writes a `scenario`, and `decode_probe.py` a `record_type`."""
+    groups: dict = {}
+    for row in rows:
+        kind = "turn" if name_of(row.get("scenario")) else "text" if row.get("record_type") == "decode" else None
+        if kind:
+            context = number(row.get("context_target")) or number(row.get("context"))
+            groups.setdefault((name_of(row.get("arm")), kind, context), []).append(row)
+    found = []
+    for (arm, kind, context), own in groups.items():
+        if kind == "turn":
+            values = turn(own)
+            sizes = [n for n in (number(r.get("prompt_tokens")) for r in own if r["scenario"] == "cold" and served(r)) if n]
+            more = {"values": {key: values[field] for key, field in MEASURES["turn"] if values[field]}, "prompt": median(sizes) if sizes else None}
+        else:
+            more = {"texts": text_speeds(own)}
+        found.append({"arm": arm, "kind": kind, "context": context, **more})
+    return found
+
+
+def text_speeds(rows: list[dict]) -> dict[str, list]:
+    """{type of text: [tokens, seconds]} of decode_probe.py. An answer of less than 256 tokens does not measure a speed, and a type of
+    text needs half of its answers."""
+    texts: dict = {}
+    for row in rows:
+        tokens, seconds = number(row.get("completion_tokens")), number(row.get("decode_s"))
+        good = served(row) and tokens is not None and tokens >= 256 and seconds
+        texts.setdefault(str(row.get("task")), []).append((tokens - 1, seconds) if good else None)
+    good = {task: [v for v in values if v] for task, values in texts.items()}
+    return {task: [sum(v[0] for v in good[task]), sum(v[1] for v in good[task])] for task in texts if 2 * len(good[task]) >= len(texts[task])}
+
+
+def speed_of(folder: Path, step: dict) -> list[dict]:
+    """The result of speed_in for a step. The records of an earlier try are left out, and a quality test has none."""
+    if not number(step.get("started")):
+        return []
+    key = (folder, step["id"], step["started"], step.get("ended"))
+    if key in _speeds and step.get("ended"):
+        return _speeds[key][1]
+    paths = files_of(folder, step)
+    path = None if "answers" in paths else paths.get("records")
+    try:
+        info = path.stat() if path else None
+    except OSError:
+        info = None
+    mark = info and (path, info.st_ino, info.st_size, info.st_mtime_ns)
+    if key not in _speeds or _speeds[key][0] != mark:
+        rows = Tail(path).read()[1] if mark else []
+        _speeds[key] = (mark, speed_in([r for r in rows if (number(r.get("wall_end")) or math.inf) >= step["started"] - 1]))
+    return _speeds[key][1]
+
+
+@lru_cache(maxsize=256)
+def texts_ratio(base: tuple, cand: tuple) -> tuple[float, float, float]:
+    """The ratio of the geometric means over the same types of text, and its 95% interval."""
+    return tuple(math.exp(v) for v in difference_paired([math.log(v) for v in base], [math.log(v) for v in cand]))
+
+
+def geometric(values: list[float]) -> Optional[float]:
+    return math.exp(fmean(math.log(v) for v in values)) if values else None
+
+
+def compared_speed(base: dict, cand: dict, texts: list[str]) -> Optional[dict]:
+    """cand / base. With no interval, the ratio alone: the noise is not known."""
+    if not (base["mean"] and cand["mean"]):
+        return None
+    found = None
+    if texts:
+        if len(texts) >= TEXTS_MIN:
+            found = texts_ratio(*(tuple(side["texts"][t] for t in texts) for side in (base, cand)))
+    elif min(len(base["starts"]), len(cand["starts"])) > 1:
+        found = ratio_runs(base["starts"], cand["starts"])
+    ratio, low, high = found or (cand["mean"] / base["mean"], None, None)
+    return {"ratio": ratio, "low": low, "high": high, "reads": word(interval=found) if found else "not enough data"}
+
+
+def speeds(folder: Path, document: dict, later: tuple = (), written: Optional[dict] = None) -> list[dict]:
+    """The speed tests of each phase, one value for each start of the engine, and the ratio of each side to the first one.
+
+    Two starts of one side in a phase make a measurement: one start alone, such as a smoke, does not tell its noise. The types of
+    text are an exception, because the interval comes from the texts. `later` has the steps of the queues that did not start.
+    `written` is the result of the campaign: its sides give the order, because the page shows it beside the phases."""
+    steps = []
+    for step in [*document["steps"], *later]:
+        name, what, colon, start = side_in(step.get("title") if step.get("title") != step["id"] else None)
+        state = {"ok": None, "running": "runs", "failed": "failed"}.get(step["status"], "waits" if step["status"] in WAITING else None)
+        found = speed_of(folder, step) if state != "waits" else []
+        arms = {entry["arm"] for entry in found}
+        if found or start:  # the title of a step without records must say that it is a start
+            steps.append({"phase": step.get("phase"), "name": name if len(arms) < 2 else None, "what": what, "colon": colon, "state": state,
+                          "found": found, "arms": arms, "model": model_of(step.get("model_id"))})
+    titled: dict = {}  # {arm: its names}
+    for step in steps:
+        for arm in step["arms"] if step["name"] else ():
+            titled.setdefault(arm, set()).add(step["name"])
+    # The sides in the order of the campaign, so that the reference of two phases is the same side.
+    listed = [field(test, "sides") for test in (written or {}).get("tests") or ()]  # the service did not check the form of a test
+    order = {("name", name): i for i, name in enumerate(dict.fromkeys(name for sides in listed if isinstance(sides, dict) for name in sides))}
+    phases = []
+    for phase in dict.fromkeys(step["phase"] for step in steps):
+        own, users = [step for step in steps if step["phase"] == phase], {}
+        for step in own:
+            for arm in step["arms"] if step["name"] else ():
+                users.setdefault(step["name"], set()).add(arm)
+
+        def side(step: dict, arm: Optional[str]) -> Optional[tuple]:
+            name = step["name"]
+            if name is None and len(titled.get(arm, ())) == 1:
+                (name,) = titled[arm]
+                if sum(name in names for names in titled.values()) > 1:
+                    name = None
+            return ("name", name) if name and len(users.get(name, ())) < 2 else ("arm", arm) if step["arms"] else None
+
+        sides: dict = {}  # {side: its model}
+        groups: dict = {}  # {(probe, context): {side: {starts: [...], states: {...}}}}
+        kinds: dict = {}  # {what: the probes and contexts of its records}
+        for step in own:
+            for entry in step["found"]:
+                kinds.setdefault(step["what"], set()).add((entry["kind"], entry["context"]))
+        for step in own:
+            places = [(side(step, e["arm"]), (e["kind"], e["context"]), e) for e in step["found"]]
+            if step["state"]:  # its place comes from the other steps that measure the same thing
+                who = side(step, next(iter(step["arms"]), None))
+                places = [(who, group, None) for group in kinds.get(step["what"], ())]
+                if who and (places or step["colon"]):
+                    sides.setdefault(who, step["model"])
+            for who, group, entry in places:
+                if who is None:
+                    continue
+                sides[who] = sides.get(who) or step["model"]
+                cell = groups.setdefault(group, {}).setdefault(who, {"starts": [], "states": set()})
+                if entry and (entry.get("values") or entry.get("texts")):
+                    cell["starts"].append(entry)
+                elif step["state"]:
+                    cell["states"].add(step["state"])
+                    cell["next"] = cell.get("next", 0) + (step["state"] != "failed")
+        for who in sides:
+            order.setdefault(who, len(order))
+        names = sorted(sides, key=order.get)
+        measures = [m for (kind, context), cells in sorted(groups.items(), key=lambda g: (g[0][0] == "text", g[0][1] or 0))
+                    for m in measures_of(kind, context, [cells.get(who, {"starts": [], "states": set()}) for who in names])]
+        if measures:
+            more = {}
+            for step in own:
+                if step["colon"] and step["state"] and not any(s["what"] == step["what"] and not s["state"] for s in own):
+                    more.setdefault(step["what"], {}).setdefault(side(step, next(iter(step["arms"]), None)), set()).add(step["state"])
+            phases.append({"phase": phase, "sides": [{"name": who[1] if who[0] == "name" else None, "model": sides[who]} for who in names],
+                           "measures": measures,
+                           "more": [{"name": what, "states": [state_of(states.get(who, ())) for who in names]} for what, states in more.items()]})
+    return phases
+
+
+def state_of(states: object) -> Optional[str]:
+    return next((state for state in ("runs", "waits", "failed") if state in states), None)
+
+
+def measures_of(kind: str, context: Optional[float], cells: list[dict]) -> list[dict]:
+    """The measures of one probe at one context. Empty: it is not a measurement yet."""
+    if not any(cell["starts"] for cell in cells) or kind == "turn" and max(len(c["starts"]) + c.get("next", 0) for c in cells) < 2:
+        return []
+    found = []
+    have = [set().union(*(start["texts"] for start in cell["starts"])) for cell in cells if cell["starts"]] if kind == "text" else []
+    texts = sorted(set.intersection(*have)) if have else []
+    for key, _ in MEASURES[kind]:
+        sides = []
+        for cell in cells:
+            states = cell["states"] - ({"failed"} if cell["starts"] else set())
+            if kind == "turn":
+                starts, by_text = [s["values"][key] for s in cell["starts"] if key in s["values"]], {}
+                mean = geometric(starts)
+            else:
+                pairs = {t: [s["texts"][t] for s in cell["starts"] if t in s["texts"]] for t in texts}
+                by_text = {t: sum(p[0] for p in values) / sum(p[1] for p in values) for t, values in pairs.items() if values}
+                starts = [geometric([s["texts"][t][0] / s["texts"][t][1] for t in texts if t in s["texts"]]) for s in cell["starts"]]
+                starts, mean = [v for v in starts if v], geometric(list(by_text.values()))
+            sides.append({"starts": starts, "mean": mean, "state": state_of(states), "texts": by_text})
+        if not any(side["starts"] for side in sides):
+            continue
+        ratios = [None, *(compared_speed(sides[0], side, texts) for side in sides[1:])]
+        prompts = [s["prompt"] for cell in cells for s in cell["starts"] if s.get("prompt")]
+        found.append({"key": key, "context": context, "prompt": median(prompts) if prompts else None, "texts": len(texts) or None,
+                      "sides": [{k: side[k] for k in ("starts", "mean", "state")} for side in sides], "ratios": ratios})
+    return found
 
 
 def grades_of(records: list[dict]) -> dict:
@@ -1273,7 +1500,7 @@ class Step:
         """`look` is called at each row. It raises Left when nobody waits for the step any more."""
         self.key, paths = self.key_of(campaign, step), files_of(campaign, step)
         if step.get("ended"):
-            paths.pop("text", None)  # the live text is only of the question of now, and its file is half of the work
+            paths.pop("text", None)  # its file is half of the work, and the page asks for its parts with texts()
         self.answers = "answers" in paths
         self.questions = [short(row) for row in questions_of(paths.pop("questions", None))]
         if self.answers:
@@ -1402,6 +1629,7 @@ class View:
         self.registry = Registry()
         self.step: Optional[Step] = None
         self.mac: Optional[Mac] = None
+        self.used: tuple = (None, None, 0.0)  # the step before the pause of now, what it used, and when to look again
         self.simple: dict = {}  # the parts that go as a whole when they change
         self.fields: Optional[dict] = None
         self.sent: dict = {}
@@ -1442,6 +1670,8 @@ class View:
                       self.mac.chip() if self.mac else None) if document else
             {"key": "none", "title": "No campaign to show", "detail": "A campaign that uses tools/bench shows here when it starts.",
              "since": None, "until": None})
+        if "pause" in simple["situation"]:
+            simple["situation"]["pause"]["used"] = self.used_before(folder, document, simple["situation"]["pause"]["before"], now)
         simple["situation"]["asked"] = asked_for(document, live[self.shown], folder) if document else None
         fields = self.step.fields(document, step) if self.step else None
         change: dict = {k: v for k, v in simple.items() if v != self.simple.get(k)}
@@ -1468,6 +1698,17 @@ class View:
         if whole:
             return "snapshot", self.snapshot()
         return ("update", {"now": now, **change}) if change else None
+
+    def used_before(self, folder: Path, document: dict, name: Optional[str], now: float) -> Optional[dict]:
+        """what_used() of the step before a pause. It reads the files one time, and again later only when they had nothing."""
+        step = next((s for s in document["steps"] if s["id"] == name), None) if name else None
+        if not step:
+            return None
+        key, (known, found, again) = (folder, name, step.get("ended")), self.used
+        if key != known or (found is None and now >= again):
+            found = what_used(folder, step)
+            self.used = (key, found, now + USED_AGAIN_S)
+        return found
 
     @staticmethod
     def current(document: dict) -> Optional[dict]:
@@ -1497,6 +1738,89 @@ def steps() -> list[dict]:
     return found
 
 
+# The text of a recording
+
+def starts_in(path: Path) -> list[tuple[float, int, float]]:
+    """(time, place in the file, question) of each answer. Only these lines are parsed, so a file of 20 MB takes some hundredths of a second."""
+    found, place = [], 0
+    try:
+        with path.open("rb") as f:
+            for line in f:
+                if b'"kind": "start"' in line and line.endswith(b"\n"):  # a text has its quotation marks as \\", so it cannot have this
+                    row = json.loads(line)
+                    if number(row.get("t")) is not None and number(row.get("question")) is not None:
+                        found.append((row["t"], place, row["question"]))
+                place += len(line)
+    except (OSError, ValueError):
+        pass
+    return found
+
+
+def answers_from(path: Path, place: int) -> Iterator[dict]:
+    """The answers from a place of starts_in(), one after the other: the rows of tools/bench/probe/live_text.py with the seconds from the
+    start of the answer. An answer with no end did not come."""
+    one, over = None, False
+    with path.open("rb") as f:
+        f.seek(place)
+        for line in f:
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(row, dict) or number(row.get("t")) is None or not line.endswith(b"\n"):
+                continue
+            kind, value, t = row.get("kind"), row.get("value"), row["t"]
+            if kind == "start" and number(row.get("question")) is not None:
+                if one:
+                    yield one
+                one, over = {"question": row["question"], "started": t, "until": t, "ended": False, "read": [], "rows": []}, False
+            elif not one or over or row.get("question") != one["question"]:  # after the end, the rows are of the check
+                continue
+            elif kind in ("think", "answer") and isinstance(value, str) and value:
+                one["rows"].append([round(t - one["started"], 3), 0 if kind == "think" else 1, value])
+                one["until"] = t
+            elif kind == "read" and isinstance(value, list) and len(value) == 3 and all(number(v) is not None for v in value):
+                one["read"].append([round(t - one["started"], 3), *value])
+            elif kind == "end":
+                one["until"], one["ended"], over = t, value is True, True
+    if one:
+        yield one
+
+
+def texts(campaign: Optional[str], step_id: Optional[str], t: float) -> Optional[dict]:
+    """A part of the text of a recording: the answer of the time `t` and the ones after it, until TEXTS_KEEP. The part is good from `from` until
+    `next`, and None is no limit. None when the step has no text."""
+    for folder, document in Registry().load():
+        step = next((s for s in document["steps"] if s["id"] == step_id), None)
+        if document.get("campaign") != campaign or step is None:
+            continue
+        paths, since = files_of(folder, step), (number(step.get("started")) or 0) - 1  # the file keeps the text of an earlier try
+        starts = [one for one in starts_in(paths["text"]) if one[0] >= since] if "text" in paths else []
+        if not starts:
+            return None
+        first = max(0, sum(one[0] <= t for one in starts) - 1)
+        asked = {row["question"]: row.get("text") for row in questions_of(paths.get("questions"))}
+        tries, size = [], 0
+        for one in answers_from(paths["text"], starts[first][1]):
+            tries.append({**one, "text": asked.get(one["question"])})
+            size += len(tries[-1]["text"] or "") + sum(len(row[2]) for row in one["rows"])
+            if size >= TEXTS_KEEP:
+                break
+        after = first + len(tries)
+        return {"from": starts[first][0] if first else None, "next": starts[after][0] if after < len(starts) else None, "tries": tries}
+    return None
+
+
+def thinking_in(path: Optional[Path], wanted: int) -> Optional[str]:
+    """The thinking of the last answer of a question that came to its end."""
+    for _, place, asked in reversed(starts_in(path) if path else []):
+        if asked == wanted:
+            one = next(answers_from(path, place))
+            if one["ended"]:
+                return "".join(value for _, part, value in one["rows"] if part == 0) or None
+    return None
+
+
 def question(campaign: Optional[str], step_id: Optional[str], wanted: int) -> Optional[dict]:
     """The texts of one question of a quality test and of its answer, or None when the step does not have it."""
     for folder, document in Registry().load():
@@ -1514,6 +1838,7 @@ def question(campaign: Optional[str], step_id: Optional[str], wanted: int) -> Op
             ("reason", "grade_reason"), ("error", "error"))}}
         texts = {name: None if value is None else str(value) for name, value in texts.items()}
         return {"question": wanted, **{name: no_paths(value) if value and name in ("reason", "error") else value for name, value in texts.items()},
+                "thinking": thinking_in(paths.get("text"), wanted) if row else None,
                 "check": check_of(row) if row and isinstance(row.get("grade_detail"), dict) else None}
     return None
 
@@ -1606,5 +1931,5 @@ def replay(campaign: Optional[str], step_id: Optional[str],
         return {"now": time.time(), "campaigns": [entry(d, registry.live(d), f) for f, d in found],
                 "finished": catalog.finished(),
                 "campaign": campaign_of(document, registry.live(document), folder), "situation": None, "mac": sensors_in(folder, step),
-                "step": {**named(document, step), **data}}
+                "step": {**named(document, step), **data, "texts": bool((text := files_of(folder, step).get("text")) and text.is_file())}}
     return None

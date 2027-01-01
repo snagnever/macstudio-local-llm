@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const {Node, Text, html, pen} = require('./rig_live_dom.js');
 const [page, dataFile, scenario] = process.argv.slice(2);
-const code = ['format.js', 'motion.js', 'talk.js', 'pause.js', 'check.js', 'cost.js', 'result.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = ['format.js', 'motion.js', 'talk.js', 'replay.js', 'pause.js', 'check.js', 'cost.js', 'speed.js', 'result.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -39,8 +39,8 @@ const env = {window: {}, localStorage, document, location, navigator, history, E
   getComputedStyle: () => ({getPropertyValue: name => name}), devicePixelRatio: 1, innerWidth: 1000, innerHeight: 800, scrollY: 0, scrollTo() {},
   addEventListener: (kind, f) => { listeners[kind] = f; }};
 if (scenario.startsWith('first_view')) ({first_view_none: () => { delete kept.phases; }, first_view_old: () => { kept.phases = 'gone'; }, first_view_closed: () => { localStorage.getItem = localStorage.setItem = () => { throw new Error('denied'); }; }})[scenario]();
-const start = () => new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents, cost};`)(...Object.values(env));
-const {clock, store, draw, contents, cost} = start();
+const start = () => new Function(...Object.keys(env), `${code}\nreturn {clock, store, draw, contents, cost, setSpeed};`)(...Object.values(env));
+const {clock, store, draw, contents, cost, setSpeed} = start();
 function startAgain() {  // the browser opens the page again: only what it kept is still there
   frames = []; timers = [];
   for (const id of Object.keys(ids)) delete ids[id];
@@ -98,6 +98,20 @@ function speaking(fields = {}) {
 }
 const more = text => sources.at(-1).send('update', {step: {fields: {}, add: {}, requests: [], text}});
 const answerAsked = (text = 'Is 4 odd?') => asked.filter(a => a.url.startsWith('/api/question')).at(-1).answer({question: 4, text, answer: null});
+/* A recording with the text of three questions, which the service gives in two parts. It does not play. */
+const PARTS = t0 => {
+  const row = {text: 'Is 1 odd?', ended: true, read: [[1, 0, 20, 4], [2, 20, 20, 4]], rows: [[3, 0, 'one two '], [4, 0, 'three four'], [6, 1, '**Yes**']]};
+  return [{from: null, next: t0 + 100, tries: [{...row, question: 1, started: t0 + 10, until: t0 + 50}, {...row, question: 2, started: t0 + 60, until: t0 + 90, ended: false, text: null}]},
+    {from: t0 + 100, next: null, tries: [{...row, question: 3, started: t0 + 100, until: t0 + 150, text: 'Is 3 odd?'}]}];
+};
+async function playing(texts = true) {
+  const test = copy(replay), t0 = test.step.started, [first] = test.step.requests, parts = () => asked.filter(a => a.url.startsWith('/api/texts'));
+  Object.assign(test.step, {texts, records: [{kind: 'question', test: 'gpqa', question: 1, of: 3, t: t0 + 50, prompt: 20, output: 40, thinking: 30, correct: true, failed: false}],
+    requests: [{...copy(first), id: 7, lane: 0, prompt: 20, cached: 0, thinking: null, start: t0 + 200, end: t0 + 250, phases: [[t0 + 200, 'write']], points: [[t0 + 200, 20, 0], [t0 + 250, 20, 9]]}]});
+  await visit('#replay=alpha/b1');
+  asked.find(a => a.url.startsWith('/api/replay')).answer(test); await run(.25); clock.playing = false; await run(.25);
+  return {t0, parts, go: async s => { clock.t = t0 + s; await run(.5); }};
+}
 /* The three stages of the live text: the state (on, done, later or bad), the word and the number. Their marks are the ones of the drawing. */
 const signOf = node => node.children[0]?.class ?? '';
 const stages = () => ($('talk-hold').earlier ?? []).filter(s => !s.hidden).map(({class: kind, children: [, word, count]}) => [kind || 'done', word.textContent, count.textContent]);
@@ -325,6 +339,43 @@ const SCENARIOS = {
     sources[0].send('snapshot', data); await run(.5); recorded(...data.campaign.steps.map(s => s.id)); await run(1);
     const few = list(); $('older').onclick(); await run(1);
     return shown({few, every: list()});
+  },
+  async the_text_of_a_recording() {
+    const {t0, go, parts} = await playing(), out = {};
+    out.urls = parts().map(a => a.url); await go(5); out.before = said().hidden;
+    parts()[0].answer(PARTS(t0)[0]); await run(.5); out.urls.push(...parts().slice(1).map(a => a.url)); out.start = said().hidden;
+    await go(11.5); out.read = said();
+    await go(13.85); out.part = said().thinking; await go(15); out.think = said(); out.lane = lane(0);
+    await go(16); out.write = said(); await go(55); out.done = said(); await go(13.85); out.back = said().thinking;
+    await go(95); out.failed = said(); await go(105); out.waits = said();  // the next part did not come yet
+    parts()[1].answer(PARTS(t0)[1]); await run(.5); out.next = said(); out.name = $('talk-name').textContent; out.asked = parts().length;
+    return shown(out);
+  },
+  async a_recording_stops_while_a_person_reads() {
+    const {t0, go, parts} = await playing(), out = {}, look = () => [clock.playing, $('talk-hold').textContent, $('play').textContent, said().thinking];
+    parts()[0].answer(PARTS(t0)[0]); await go(14); setSpeed(1); $('play').onclick(); await run(.25);
+    $('talk-hold').onclick(); await run(1); out.held = look(); const t = clock.t;
+    $('talk-hold').onclick(); await run(1); out.follows = look(); out.moved = clock.t - t;
+    $('talk-hold').onclick(); await run(.25); $('play').onclick(); await run(.25); out.plays = look().slice(0, 3);
+    $('talk-hold').onclick(); await run(.25); $('seek').oninput({target: {value: String(t0 + 12)}}); await run(.25); out.seeks = look();
+    return shown(out);
+  },
+  async a_part_of_the_text_that_does_not_come() {
+    const {t0, go, parts} = await playing();
+    await go(15); parts()[0].fail(500); await run(1); const first = [parts().length, said().hidden];
+    await run(6); parts()[1].answer(PARTS(t0)[0]); await run(.5); const then = [said().hidden, said().thinking];
+    await visit(''); sources.at(-1).send('snapshot', live); await run(1);
+    return shown({first, then, left: said().hidden, aborted: parts().at(-1).signal.aborted});
+  },
+  async a_recording_with_no_text() { const {parts, go} = await playing(false); await go(15); return shown({asked: parts().length, hidden: said().hidden}); },
+  async the_thinking_of_a_question() {
+    sources[0].send('snapshot', quality()); await run(1);
+    const open = async (row, data) => { row.open = true; row.ontoggle(); asked.at(-1).answer({text: 'Is it odd?', expected: null, extracted: null, reason: null, error: null, ...data}); await run(.5); };
+    const row = $('questions').children.find(one => one.children[0].children[0].textContent === '1'), body = () => row.children.at(-1).children, thought = () => body().find(one => one.class === 'thought');
+    store.data.step.records[0].thinking = 1234;
+    await open(row, {answer: 'Yes', thinking: 'a <b>c'}); const out = {texts: opened(row), closed: thought().open ?? null};
+    thought().open = true; thought().ontoggle(); button(row).onclick(); out.open = thought().open;
+    return shown(out);
   },
   async the_live_text() {
     sources[0].send('snapshot', speaking()); await run(.5); answerAsked(); await run(.5);
@@ -872,6 +923,55 @@ const SCENARIOS = {
     const words = look().tiles;
     return shown({none, so_far, tech, brief, two, packs, end, words});
   },
+  async the_speeds() {  // the speed tests in "Result so far": each case is what the page shows for one state of the campaign
+    const box = $('result'), step = (id, phase, more) => ({id, phase, status: 'ok', started: wall - 900, ended: wall - 300, parts_total: null, parts_done: 0, title: `Base: agent turn, ${id}`, model_id: 'nemo', answers: null, ...more});
+    const base = {...live.campaign, live: true, running: true, closed: false, current: 'b2', result: null, comparisons: [], usage: [], technical: null, steps: [step('a1', 'a'), step('b1', 'b'), step('b2', 'b', {status: 'running', ended: null}), step('c1', 'c', {status: 'pending', started: null, ended: null})],
+      phases: [{id: 'a', title: 'Iteration 1: pack GSQ against base'}, {id: 'b', title: 'Iteration 2: BF16 against pack GSQ'}, {id: 'c', title: 'HumanEval, 164 tasks'}]};
+    const side = (starts, state = null) => ({starts, mean: starts.length ? starts.reduce((a, b) => a + b) / starts.length : null, state}), ratio = (ratio, low, high, reads) => ({ratio, low, high, reads});
+    const one = (key, sides, ratios, more) => ({key, context: 131072, prompt: 125543, texts: null, sides, ratios: [null, ...ratios], ...more}), texts = {prompt: null, texts: 8};
+    const phase = (measures, more) => ({phase: 'b', sides: [{name: 'base configuration', model: 'nemo'}, {name: 'pack GSQ', model: 'nemo'}], measures, more: [], ...more});
+    const real = one('turn_tps', [side([100, 102]), side([125, 127])], [ratio(1.248, 1.2, 1.3, 'likely real')]), unsure = one('turn_s', [side([6.08, 6.11]), side([5.27, 5.11])], [ratio(.851, .703, 1.031, 'within noise')]);
+    const same = one('read_s', [side([107.66, 107.65]), side([107.83, 107.86])], [ratio(1.002, 1, 1.003, 'likely real')]), half = one('text_tps', [side([84.1]), side([], 'runs')], [null], texts);
+    const look = async change => { sources[0].send('update', {campaign: {...base, ...change}}); await run(1); return box.hidden ? null : {text: box.textContent, final: box.classList.contains('final'), heads: nodesIn(box, ['h3']).map(h => h.textContent), how: withClass(box, 'how').map(p => p.textContent),
+      tests: withClass(box, 'test').map(t => t.textContent), labels: withClass(box, 'reads').map(r => [r.class, r.textContent]), rails: withClass(box, 'rail').map(r => [r.class, r.children[0]?.style, r.children.slice(1).length]), colors: withClass(box, 'pair').map(p => p.style),
+      rows: withClass(box, 'numbers').flatMap(d => rowsIn(d)), past: withClass(box, 'past-of').flatMap(t => rowsIn(t)), brief: contents.find(c => c.id === 'result')?.button.textContent}; };
+    sources[0].send('snapshot', live); await run(1);
+    const now = [phase([real, unsure, same, half], {more: [{name: 'tool calls', states: ['waits', 'failed']}]})], earlier = phase([real, one('text_tps', [side([84.1]), side([70])], [ratio(.832, .8, .86, 'likely real')], texts)], {phase: 'a'});
+    const first = await look({speeds: now}), drawer = withClass(box, 'numbers')[0]; drawer.open = true;
+    const open = (await look({speeds: [earlier, ...now]}), withClass(box, 'numbers')[0].open);
+    const tipped = (() => { const pair = withClass(box, 'pair')[0]; pair.onpointermove({clientX: 10, clientY: 10}); const words = $('tip').textContent; pair.onpointerleave(); return [words, $('tip').hidden]; })();
+    const three = phase([one('turn_tps', [side([100, 102]), side([125, 127]), side([103, 99])], [real.ratios[1], ratio(1, .9, 1.1, 'within noise')])], {sides: [{name: 'base', model: 'nemo'}, {name: 'pack GSQ', model: 'nemo'}, {name: null, model: 'nemo'}]});
+    const unnamed = {sides: [{name: null, model: 'nemo'}, {name: null, model: 'nemo'}]}, models = {sides: [{name: null, model: 'nemo'}, {name: null, model: 'flash'}]}, slower = one('turn_s', [side([5, 5.1]), side([6, 6.1])], [ratio(1.2, 1.1, 1.3, 'likely real')]);
+    const ended = {live: false, running: false, closed: true, current: null, steps: base.steps.map(s => ({...s, status: 'ok', started: wall - 900, ended: wall - 300}))}, quality = measuredCampaign();
+    return shown({none: await look({speeds: []}), absent: await look({}), first, open, tipped, both: await look({speeds: [earlier, ...now]}), three: await look({speeds: [three]}), unnamed: await look({speeds: [phase([real], unnamed)]}), models: await look({speeds: [phase([real], models)]}),
+      slower: await look({speeds: [phase([slower])]}), alone: await look({speeds: [phase([one('turn_tps', [side([100, 102]), side([125])], [ratio(1.24, null, null, 'not enough data')])])]}), few: await look({speeds: [phase([one('text_tps', [side([84]), side([99])], [ratio(1.18, null, null, 'not enough data')], {prompt: null, texts: 3})])]}),
+      contexts: await look({speeds: [phase([{...real, context: 32768}, real])]}), single: await look({speeds: [phase([one('turn_tps', [side([103.6], 'waits'), side([], 'runs')], [null])])]}), cased: await look({speeds: [phase([real], {sides: [{name: 'Splash 1.9.3', model: 'nemo'}, {name: 'oMLX 0.8.9', model: 'nemo'}]})]}), ended: await look({...ended, speeds: now}), words: await look({...ended, speeds: now, result: {answer: 'Keep the pack.'}}), quality: await look({...quality, live: true, closed: false, running: true, speeds: [phase([real], {phase: 'a'})]})});
+  },
+  async the_speeds_in_the_phases() {
+    const route = $('route'), count = (open, wrong = 0) => ({right: 0, wrong, none: 0, open, of: null}), step = (id, phase, more) => ({id, phase, status: 'ok', started: wall - 900, ended: wall - 300, parts_total: null, parts_done: 0, title: `Title of ${id}`, model_id: 'nemo', answers: count(8), ...more}), waits = {status: 'pending', started: null, ended: null, answers: null};
+    const side = starts => ({starts, mean: starts.length ? starts.reduce((a, b) => a + b) / starts.length : null, state: null}), ratio = (ratio, low, high, reads = 'likely real') => ({ratio, low, high, reads}), real = ratio(1.22, 1.2, 1.3), unsure = ratio(1.219, .947, 1.568, 'within noise');
+    const one = (key, values, ratios, more) => ({key, context: 131072, prompt: null, texts: key === 'text_tps' ? 8 : null, sides: values.map(side), ratios: [null, ...ratios], ...more}), two = [{name: 'base configuration', model: 'nemo'}, {name: 'pack GSQ', model: 'nemo'}];
+    const phase = (id, measures, sides = two) => ({phase: id, sides, measures, more: []}), three = [...two, {name: 'KV cache in BF16', model: 'nemo'}];
+    const speeds = [phase('clear', [one('turn_tps', [[100, 102], [123, 123.4]], [real]), one('text_tps', [[80], [70]], [ratio(.87, .8, .9)])]), phase('slower', [one('turn_tps', [[106.4], [91.7]], [ratio(.862, .838, .886)])]), phase('same', [one('turn_tps', [[100], [100.4]], [ratio(1.004, .99, 1.01, 'within noise')])]),
+      phase('alone', [one('turn_tps', [[103], []], [null])]), phase('three', [one('turn_tps', [[100], [123], [101]], [real, unsure])], three), phase('texts', [one('text_tps', [[85.8], [101.1]], [real], {context: 32768}), one('text_tps', [[85.8], [94.8]], [real])]),
+      phase('both', [one('turn_tps', [[100], [123]], [real])]), phase('live', [one('turn_tps', [[103.56, 102.35], [123.12, 127.88]], [unsure])])];
+    const ids = ['smoke', ...speeds.map(s => s.phase), 'later'], steps = ids.slice(0, -2).flatMap(id => [step(`${id}1`, id), step(`${id}2`, id)]);
+    steps[1] = {...steps[1], status: 'failed', answers: count(0)}; Object.assign(steps.find(s => s.id === 'clear1'), {status: 'failed'}); steps.find(s => s.id === 'slower1').answers = count(6, 2);
+    for (const s of steps.filter(s => s.phase === 'both')) s.answers = {right: 9, wrong: 1, none: 0, open: 0, of: 10};
+    const campaign = {...live.campaign, live: true, running: true, closed: false, current: 'live1', result: null, comparisons: [], usage: [], technical: null, speeds, steps: [...steps, step('live1', 'live', {status: 'running', ended: null}), step('live2', 'live', waits), step('later1', 'later', waits)], phases: ids.map(id => ({id, title: `Phase ${id}`}))};
+    const texts = () => Object.fromEntries(withClass(route, 'phase').filter(c => withClass(c, 'score').length && old(c)).map(c => [c.dataset.step.replace(/^now /, ''), {score: withClass(c, 'score')[0].children.map(n => n.textContent), title: c.title, said: withClass(c, 'said')[0].textContent}]));
+    const view = async name => { $('view').value = name; $('view').onchange(); await run(1); return texts(); }, send = async change => { sources.at(-1).send('update', {campaign: {...campaign, ...change}}); await run(1); return texts(); };
+    sources[0].send('snapshot', live); await run(.5); sources[0].send('update', {campaign}); await run(1); recorded(...steps.map(s => s.id)); route.clientWidth = 1200;
+    const scroll = await view('scroll'), past = rowsIn(withClass($('result'), 'past-of')[0]), views = {};
+    for (const name of ['row', 'list', 'cards', 'groups', 'small']) { views[name] = await view(name); if (name === 'list') {  // the groups then have the earlier phases open too
+      withClass(route, 'fold')[0].onclick(); await run(1); views[name] = texts(); } }
+    await view('small'); const hints = withClass(route, 'hint').map(h => h.textContent);
+    await view('scroll'); const node = route.children[1]; await run(1); const kept_node = node === route.children[1];
+    const changed = (await send({speeds: speeds.map(s => s.phase === 'live' ? {...s, measures: [one('turn_tps', [[100], [140]], [real])]} : s)})).live.score;
+    const closed = {live: false, running: false, closed: true, current: null, steps: campaign.steps.map(s => ({...s, status: 'ok', started: wall - 900, ended: wall - 300}))}, ended = await send({...closed, result: {answer: 'Keep the pack.'}}), box = $('result').textContent;
+    await visit('#replay=alpha/live1'); asked.filter(a => a.url.startsWith('/api/replay')).at(-1).answer({...replay, step: {...replay.step, id: 'live1'}, campaign: {...campaign, ...closed, id: 'alpha'}}); await run(1);
+    return shown({scroll, past, views, hints, kept_node, changed, ended, box, recording: texts()});
+  },
   async the_final_result() {
     const box = $('result'), ended = measuredCampaign(), send = async campaign => { sources[0].send('update', {campaign}); await run(1); };
     const say = name => withClass(box, name).map(one => one.textContent), hidden = () => ['engine', 'charts', 'test', 'measured'].map(id => $(id).hidden);
@@ -1218,6 +1318,8 @@ const SCENARIOS = {
       words: box.textContent, full: withClass(box, 'line-of')[1].children[0].style.width, signs: withClass($('route'), 'far').map(f => f.textContent), where: withClass($('route'), 'pause-sign').length};
     const node = box.children[0]; await run(30); sources[0].send('alive', {}); await run(30);
     const later = {count: says('clock-of')[0], same: node === box.children[0]};
+    const {since} = data.situation.pause, until = s => ({...data, situation: {...data.situation, until: since + s, pause: {...data.situation.pause, until: since + s}}}), sized = {};
+    for (const s of [120, 240]) { const one = until(s); one.now = since + 30; sources[0].send('snapshot', one); await run(1); sized[s] = says('is-now')[0]; }  // the first pause of a queue can be as short as the one between two tests
     data.situation = {...data.situation, title: 'Too warm', until: null, pause: {...data.situation.pause, late: true}};
     data.mac = [[wall + 60, 50.5, 0, 1, 3]];
     sources[0].send('snapshot', data); await run(1);
@@ -1225,7 +1327,27 @@ const SCENARIOS = {
     sources[0].send('update', {mac: null}); await run(1);
     const unknown = says('clock-of')[0];
     sources[0].send('snapshot', live); await run(1);
-    return shown({test, first, later, late, unknown, after: hidden()});
+    return shown({test, first, later, sized, late, unknown, after: hidden()});
+  },
+  async the_energy_of_a_pause() {  // the power and the temperature, above the bar of the test that ended and above the bar of the pause
+    const box = $('pause'), traces = () => withClass(box, 'trace-of'), tags = node => withClass(node, 'value-of').filter(n => !n.hidden).map(n => [n.textContent, n.style.left, n.style.right, n.style.bottom]);
+    const look = () => traces().map(node => ({tags: tags(node), svg: node.children[0]?.innerHTML ?? null}));
+    const data = pausing(), {since} = data.situation, start = since - 197;
+    data.mac = [[since - 3, 72, 100, 1, 59, 37, 111], [since + 1, 71, 79, 2, 3, 29, null], [since + 6, 41, 0, 1, 3, 0, 6], [since + 56, 44, 0, 1, 3, 0, 5.6]];
+    data.situation.pause.used = {wh: 17.2, watts: 114.8, rows: [[start + 5, 47, 42], [start + 10, 70, 120], [start + 190, 71.7, 110.9]]};
+    sources[0].send('snapshot', data); await run(1);
+    const first = {traces: look(), words: box.textContent, mac: $('mac').hidden, parents: traces().map(n => n.parent.class)}, node = traces()[1];
+    sources[0].send('update', {mac_add: [[since + 61, 43, 0, 1, 3, 0, 5.8]]}); await run(1);
+    const next = {traces: look(), same: node === traces()[1]};
+    data.situation.pause.limit_c = null; data.situation.pause.used = {wh: null, watts: null, rows: [[start + 5, 47, null]]};
+    sources[0].send('snapshot', data); await run(1); const part = {traces: look(), words: box.textContent};
+    data.situation.pause.used = null;
+    sources[0].send('snapshot', data); await run(1); const unknown = look();
+    await run(20); const old = look();  // no new row: the values are not the ones of now
+    Object.assign(data.situation.pause, {late: true, limit_c: 50, until: since + 30});
+    sources[0].send('snapshot', data); await run(1); const late = look();
+    sources[0].send('snapshot', {...data, mac: null}); await run(1);
+    return shown({first, next, part, unknown, old, late, none: traces().length});
   },
   async the_pause_after_a_quality_test() {
     const data = pausing();
@@ -1272,6 +1394,7 @@ const SCENARIOS = {
     const charts = () => [$('charts').hidden, $('charts').className], title = () => box.children[0].children.slice(0, 2).map(n => n.textContent), svg = i => all('read-of')[i].children[1];
     const menu = () => box.children.at(-1).children.filter(n => n.tag === 'label').map(({children: [input, name, state]}) => [name.textContent, input.checked, state.textContent]);
     const pick = (i, on) => { const input = box.children.at(-1).children.filter(n => n.tag === 'label')[i].children[0]; input.checked = on; input.onchange(); };
+    const lineOf = node => node.innerHTML.match(/class="level" d="([^"]*)"/)[1].split('M').slice(1).map(part => part.split('L').length);  // the values in each part of the line
     sources[0].send('snapshot', {...live, mac: null}); await run(1);
     const none = [box.hidden, charts()];
     sources[0].send('snapshot', {...live, mac: [[wall - 65, 70, 40, 7, 58.2, 20], [wall - 5, 73.6, 96, 7, 58.2, 36.4]]}); await run(1);
@@ -1287,6 +1410,9 @@ const SCENARIOS = {
     box.children.at(-1).children.at(-1).children[1].onclick(); await run(1);
     const reset = reads().map(r => r[0]);
     sources[0].send('snapshot', {...live, mac: [[wall - 5, 73.6, 96, 7, 58.2]]}); await run(1);
+    sources[0].send('snapshot', {...live, mac: [[wall - 700, 40, 0, 1, 3, 0], [wall - 60, 70, 90, 1, 3, 40], [wall - 55, 71, 90, 1, 3, 40], [wall - 50, null, 90, 1, 3, 40], [wall - 45, 72, 90, 1, 3, 40], [wall - 5, 73, 96, 1, 3, 40]]}); await run(1);
+    const lines = all('read-of').map(r => lineOf(r.children[1])), ends = all('read-of').map(r => (r.children[1].innerHTML.match(/<circle/g) ?? []).length);
+    sources[0].send('snapshot', {...live, mac: [[wall - 5, 73.6, 96, 7, 58.2]]}); await run(1);
     const older = {names: reads().map(r => r[0]), menu: menu()[1]};  // rows with no power
     sources[0].send('update', {mac_add: [[wall + 1, null, 0, 1, 58.2, null]]}); await run(1);
     const blank = reads();
@@ -1295,13 +1421,13 @@ const SCENARIOS = {
     const data = pausing();
     data.mac = [[wall - 65, 79.2, 97, 9, 63, 36], [wall - 40, 70, 0, 1, 3, .4], [wall, 54.6, 0, 1, 3, .4]];
     sources[0].send('snapshot', data); await run(1);
-    const pause = {reads: reads(), limit: svg(0).innerHTML.includes('stroke-dasharray'), svg: all('read-of').map(r => r.children[1].innerHTML).join('')};
+    const pause = box.hidden;
     const start = replay.step.started, sensors = [0, 100, 200].map((s, i) => [start + s, 60 + i, 90, 5, 58, 30 + i]);
     await visit('#replay=alpha/b1'); asked.find(a => a.url.startsWith('/api/replay')).answer({...replay, mac: sensors}); await run(1);
     clock.playing = false; clock.t = start + 103; draw(true);
     const recording = {hidden: box.hidden, title: title(), reads: reads(), charts: charts()};
     await visit('#replay=alpha/b2'); asked.findLast(a => a.url.startsWith('/api/replay')).answer(replay); await run(1);
-    return shown({none, test, before, other, nothing, reset, older, blank, stale, pause, recording, old: [box.hidden, charts()]});
+    return shown({none, test, before, other, nothing, reset, lines, ends, older, blank, stale, pause, recording, old: [box.hidden, charts()]});
   },
   async one_time_on_all_the_charts() {  // a person points at a chart, and the others show the same time
     const data = copy(live), from = data.now - 3600, chart = i => $('charts').children[i], read = i => withClass($('mac'), 'read-of')[i], of = '/api/sensors';

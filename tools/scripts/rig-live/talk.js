@@ -14,11 +14,12 @@ const talk = (() => {
   let one = null, held = null, drawn = null;  // the question of now, the copy that a person reads, and the one on the screen
   let open = false, whole = false, stages = null, width = 0;  // open: the question is beside the text; whole: all of the question
 
+  const isCode = asked => /^### Question:|^(def |import |from [\w.]+ import )/m.test(asked ?? '');
   const all = live => ({read: 1, thinking: live.thinking.length, answer: live.answer.length});
   function begin(live, key, code) {
     const late = live.thinking.length + live.answer.length > 2000;  // the page came in the middle: this text is not new
-    const seen = late ? all(live) : {read: 0, thinking: 0, answer: 0};
-    return {live, key, code, seen, speed: {thinking: 0, answer: 0}, goal: {thinking: 0, answer: 0}, size: {thinking: seen.thinking, answer: seen.answer}, heat: {}, asked: null, base: null};
+    const seen = late ? all(live) : {read: 0, thinking: 0, answer: 0}, asked = live.asked ?? null;  // the text of a recording comes with its question
+    return {live, key, code: code || isCode(asked), seen, speed: {thinking: 0, answer: 0}, goal: {thinking: 0, answer: 0}, size: {thinking: seen.thinking, answer: seen.answer}, heat: {}, asked, base: null};
   }
   /* The characters of the thinking and of the answer until the last one on the screen, with the ones that the page did not get. */
   const charsOf = ({live, seen}) => PARTS.map((part, i) => live.chars[i] - live[part].length + Math.floor(seen[part]));
@@ -32,7 +33,7 @@ const talk = (() => {
     const [campaign, step] = o.key;
     const has = asked => {
       o.asked = asked;
-      o.code ||= /^### Question:|^(def |import |from [\w.]+ import )/m.test(asked);  // no record says yet which test it is
+      o.code ||= isCode(asked);  // no record says yet which test it is
       if (held?.source === o) Object.assign(held, {asked, code: o.code});
     };
     const late = setTimeout(() => has(''), ASK_MS);
@@ -48,6 +49,7 @@ const talk = (() => {
   /* The time passes for the text: how much of it is on the screen. */
   function move(o, seconds) {
     const {live, seen, speed, goal: pace, size} = o;
+    if (live.seen) return Object.assign(seen, live.seen);  // a recording: its time says how much (replay.js)
     if (still()) return Object.assign(seen, all(live));
     const [done, total] = live.read ?? [0, 1], goal = live.thinking || live.answer || live.ended != null ? 1 : total ? Math.min(1, done / total) : 0;
     if (o.asked != null || live.thinking.length > 1000) seen.read = Math.min(goal, seen.read + seconds / READ_S);
@@ -110,7 +112,7 @@ const talk = (() => {
     const trail = o.heat[part] ??= [[now, shown > 400 ? shown : 0]];
     if (trail.at(-1)[1] !== shown) trail.push([now, shown]);
     while (trail.length > 1 && now - trail[1][0] > HEAT.at(-1)) trail.shift();
-    if (still() || held === o || !nodes.length) return;
+    if (still() || held === o || !nodes.length || (clock.replay && clock.speed > 1)) return;  // in a fast recording, all the text on the screen is new
     let to = shown;
     HEAT.forEach((age, i) => {
       const from = Math.min(to, (trail.findLast(([t]) => now - t >= age) ?? trail[0])[1]);
@@ -210,7 +212,7 @@ const talk = (() => {
 
   function hold(on) {  // the copy does not grow while a person reads it
     if (held && held.source !== one) whole = false;  // the next question starts short
-    held = on && one ? {...one, source: one, live: {...one.live}, seen: all(one.live)} : null;
+    held = on && one ? {...one, source: one, live: {...one.live}, seen: one.live.seen ? {...one.seen} : all(one.live)} : null;
     drawn = null;
     text($('talk-hold'), held ? 'Follow again' : 'Pause to read');
     $('talk-hold').setAttribute('aria-pressed', !!held);
@@ -226,8 +228,16 @@ const talk = (() => {
         one.seen[part] = Math.min(one.seen[part], live[part].length);
       });
       Object.assign(one, {live, base: null, shown: null, answer: null, size: {}});
-    } else if (one?.live !== live) { ask(one = begin(live, key, code)); if (!held) whole = false; }
-    if (one) move(one, seconds);
+    } else if (one?.live !== live) {
+      one = begin(live, key, code);
+      if (one.asked == null) ask(one);
+      if (!held) whole = false;
+    }
+    if (one) {
+      const {thinking, answer} = one.seen;
+      move(one, seconds);
+      if (one.seen.thinking < thinking || one.seen.answer < answer) drawn = null;  // a person went back in a recording
+    }
     const o = held ?? one;
     $('talk').hidden = !o;
     if (o) show(o, now);

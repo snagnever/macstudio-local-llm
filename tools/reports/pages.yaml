@@ -94,8 +94,8 @@ pages:
      summary: "145 wrong answers in 600 rare facts against 286, with about as many right ones. It also solved 118 of 125 hard LiveCodeBench problems, against 108 for Swift 1.5 and 78 for Qwen4-35B-A3B."}
   nemochonk-vs-drivers-2026-12.html:
     {frame: full, category: compare, composition: 1, seed: nemochonk, date: 2026-12-31,
-     title: "Qwen4-35B-A3B writes faster, but hard work takes it just as long",
-     summary: "A typical GPQA question takes it less than half the time. On 100 hard LiveCodeBench problems it took as long as Flash-Next Swift 1.5 and solved 67, against 88 and 92."}
+     title: "NemoChonk-Nano ties the original Flash-Next in under half the time",
+     summary: "On the same 264 questions it got 96% right, against 95%, with half of the thinking. Flash-Next Swift 1.5 ties too, and Qwen4-35B-A3B is as fast but misses more code."}
   nemochonk-omlx-2026-12.html:
     {frame: full, category: compare, composition: 4, date: 2026-12-31,
      title: "NemoChonk-Nano keeps up with Flash-Next Swift 1.5 in the first tests",
@@ -133,7 +133,7 @@ pages:
 
   # ---- weights and memory
   flashnext-ngram-q8-results.html:
-    {frame: full, category: memory, composition: 1, seed: ngramq8, date: 2026-12-30,
+    {frame: full, category: memory, composition: 1, seed: ngramq8, date: 2026-12-31,
      title: "A more precise n-gram table costs Flash-Next Swift 1.5 only disk space",
      summary: "Splash reads the table from the SSD: 26 GB more disk, the same memory and speed, and a small gain. 5-bit experts take 28 GB more memory and write about 10% slower, for a tie on 264 questions."}
   flashnext-ngram-table-q8.html:
