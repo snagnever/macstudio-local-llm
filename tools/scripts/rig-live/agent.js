@@ -18,7 +18,7 @@ const agent = (() => {
   const ARROW = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg>', CROSS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
   const CALL_MS = 1100, WORD_MS = 62, FIRST_MS = 420;  // the pill calls, and then the words come in
   const OPEN_MS = 20000, LOOK_MS = 250;  // a note closes after this time. index.html has it too (agent-drain)
-  const REST_MS = 8000, AWAY_MS = 1200, LEAVES_MS = 220;  // the pill closes to its logo
+  const REST_MS = 8000, AWAY_MS = 1200, LEAVES_MS = 220, LEAST = .3;  // the pill closes to its logo. LEAST: the smallest size that a note grows from
   const LIVE_S = 60, RECENT_S = 600;  // the sign "Live", and the age of a note that still comes in or that opens the text of the pill
 
   let view = null, node = null, ages = [], list = null, button = null;  // what the dock shows, and its nodes that change
@@ -66,10 +66,10 @@ const agent = (() => {
     text($('agent-notes-brief'), `${fmt(all.length)} note${all.length === 1 ? '' : 's'}`);
     text($('agent-notes-role'), `${many ? 'AI agents' : 'An AI agent'} ${campaign.closed ? 'ran the tests, followed them and wrote' : many ? 'start the tests, follow them and write' : 'starts the tests, follows them and writes'} these notes. A person approved the plan.`);
     $('agent-notes-list').replaceChildren(...listOf());
-    if (view === 'history') { list.replaceChildren(...listOf()); $('dock').style.height = `${node.offsetHeight}px`; }
+    if (view === 'history') { list.replaceChildren(...listOf()); }
   }
 
-  /* One object changes its size from the pill to the note and to the history, so the eye follows it. */
+  /* The larger one grows from the place of the smaller one, or goes back to it, so the eye follows it. Only transform and opacity change. */
   function show(name, next, most = null) {
     const dock = $('dock'), old = node, held = dock.contains(document.activeElement);
     small(false);
@@ -77,7 +77,9 @@ const agent = (() => {
     next.classList.add('agent-view');
     next.style.width = most ? `${Math.min(most, innerWidth - 40)}px` : 'max-content';
     dock.append(next);
-    dock.style.width = `${next.offsetWidth}px`; dock.style.height = `${next.offsetHeight}px`;
+    const grows = old ? next.offsetWidth / old.offsetWidth : 1;
+    if (grows > 1) next.style.setProperty('--from', Math.max(LEAST, 1 / grows));
+    else old?.style.setProperty('--to', Math.max(LEAST, grows));
     dock.dataset.view = view = name; node = next; width = innerWidth;
     if (held) button?.focus({preventScroll: true});  // the button with the focus goes away
     if (old) { old.inert = true; old.classList.add('goes'); setTimeout(() => old.remove(), LEAVES_MS); }
@@ -89,7 +91,7 @@ const agent = (() => {
   function pill(calls = false) {
     stop(); ages = [];
     const {agent: id} = last();
-    button = el('button', {class: 'agent-pill', type: 'button', 'aria-label': `${whoRuns(id)}. Open its last note`}, logoOf(id), make('b', '', calls ? 'New note' : nameOf(id)), calls ? null : ageNode());
+    button = el('button', {class: 'agent-pill', type: 'button', 'aria-label': `${whoRuns(id)}. Open its last note`}, make('i', 'agent-body'), make('span', 'agent-disc', logoOf(id)), make('b', '', calls ? 'New note' : nameOf(id)), calls ? null : ageNode());
     button.onclick = () => note();
     show('pill', button);
     $('dock').classList.toggle('calls', calls);
@@ -104,7 +106,7 @@ const agent = (() => {
   function note(comes = false) {
     stop(); ages = [];
     const one = last(), all = one.text.split(' ').map(word => make('span', 'agent-word', word)), phase = phaseOf(one, phasesOf(store.data.campaign));
-    const box = make('div', 'agent-note', logoOf(one.agent),
+    const box = make('div', 'agent-card agent-note', logoOf(one.agent),
       make('div', 'agent-text', make('header', '', make('b', 'agent-who', whoRuns(one.agent)), make('span', 'agent-live', 'Live'), ageNode()),
         make('p', 'agent-words', ...all.flatMap(word => [word, ' '])),
         make('footer', '', make('span', 'agent-phase', phase ?? ''), button = el('button', {class: 'agent-history', type: 'button'}, `History: ${fmt(notes().length)} note${notes().length === 1 ? '' : 's'}`, drawing('i', '', ARROW)))),
@@ -125,7 +127,7 @@ const agent = (() => {
     const many = writers().length > 1;
     list = el('div', {class: 'agent-scroll agent-rows', tabindex: '0', role: 'group', 'aria-label': 'All the notes'}, ...listOf());
     button = shut();
-    show('history', make('div', 'agent-all', make('header', '', logoOf(last().agent), make('div', '', make('b', 'agent-who', titleOf()),
+    show('history', make('div', 'agent-card agent-all', make('header', '', logoOf(last().agent), make('div', '', make('b', 'agent-who', titleOf()),
       make('small', '', `${many ? 'These AI agents start and follow' : 'This AI agent starts and follows'} the tests. A person approved the plan.`)), button), list), 620);
   }
   function comes() {

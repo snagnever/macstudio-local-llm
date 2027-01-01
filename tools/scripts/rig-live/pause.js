@@ -116,7 +116,7 @@ const rest = (() => {
     text(card.count, late ? warm ? `${chip.toFixed(1)} °C` : 'Waiting' : clockText(left));
     text(card.words, late ? warm ? `The next test starts below ${p.limit_c} °C.` : chip == null ? 'The next test starts when the Mac is cool and its memory is free.' : 'The next test starts when the memory is free.'
       : left ? `left of ${span(whole)}.${!cools ? '' : whole > USUAL_S + 1 ? ` The pause is longer before a new phase, and the next test starts below ${p.limit_c} °C.` : ` The next test starts below ${p.limit_c} °C.`}` : 'The next test starts now.');
-    card.bar.style.width = late ? '0' : `${Math.min(100, 100 * (now - p.since) / Math.max(1, whole)).toFixed(2)}%`;
+    card.bar.style.transform = `scaleX(${late ? 0 : Math.min(1, (now - p.since) / Math.max(1, whole)).toFixed(4)})`;
     if (card.now) drawTraces(p, now);
   }
 
@@ -188,7 +188,7 @@ const rest = (() => {
     const here = near && (at == null || Math.abs(near[0] - at) < HOLE_S) ? near : null;
     s.box.classList.toggle('old', old);
     const say = here ? `${shown(here[s.at])} ${s.unit}` : '–';
-    if (s.said !== say) { s.said = say; s.big.replaceChildren(...(here ? [shown(here[s.at]), el('small', {}, s.unit)] : ['–'])); }
+    if (s.said !== say) { s.said = say; s.big.replaceChildren(...(here ? [shown(here[s.at]), el('small', {}, s.unit)] : ['–'])); enter.value(s.big, at != null); }
     text(s.note, at != null ? '' : old ? `${span(now - last[0])} ago` : '');
     const w = s.svg.clientWidth, from = (s.stop = stop) - WINDOW_S, X = t => (t - from) / WINDOW_S * (w - END), Y = v => BASE - Math.max(0, Math.min(1, (v - s.low) / (s.high - s.low))) * (BASE - TOP);
     const parts = partsOf(known.filter(row => row[0] >= from), s.at, X, Y);

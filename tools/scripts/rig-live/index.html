@@ -81,7 +81,7 @@ h1{font-size:clamp(1.55rem,3vw,2.15rem); line-height:1.12; letter-spacing:-.025e
 #live-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:0 20px; margin:26px 0 4px} #live-head>*{flex:0 0 100%} #live-head #sub{flex:1 1 0; min-width:0; margin:0} #live-head #model-open{flex:none}
 .more-button{display:inline-flex; align-items:center; gap:7px; min-height:32px; margin:0 -8px; padding:3px 8px; border:0; border-radius:7px; background:none; color:var(--right); font:600 .88rem/1.4 var(--page); cursor:pointer} .more-button[hidden]{display:none}
 .more-button:hover{background:color-mix(in srgb,var(--right) 10%,transparent)}
-.more-button svg{width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round} .more-button[aria-expanded=true] svg{transform:rotate(180deg)}
+.more-button svg{width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round} .more-button[aria-expanded=true] svg{transform:rotate(180deg)} :is(.more-button,#fold) svg{transition:transform .2s}
 :is(#model-more,#rival-table){margin:10px 0 16px; padding:18px 20px; border-radius:12px; background:color-mix(in srgb,var(--ink) 4%,var(--plane))} :is(#model-more,#rival-table) a{text-underline-offset:3px; text-decoration-color:color-mix(in srgb,currentColor 40%,transparent)}
 #model-more:not([hidden]){display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px 36px} #model-more h3{margin:0 0 6px; font-size:.92rem; font-weight:650; color:var(--ink)} #model-more dl{margin:0; font-size:.88rem; line-height:1.45}
 #model-more dl div{display:grid; grid-template-columns:118px minmax(0,1fr); gap:12px; padding:6px 0; border-top:1px solid var(--line)} #model-more dt{color:var(--muted)} #model-more dd{margin:0; overflow-wrap:anywhere; color:var(--ink)}
@@ -111,7 +111,10 @@ h1{font-size:clamp(1.55rem,3vw,2.15rem); line-height:1.12; letter-spacing:-.025e
 .toc-side:not(.index,.blank) .wrap,.toc-side .bar>div{max-width:1390px; padding-left:220px}
 .toc-side #toc{position:fixed; top:24px; left:max(20px,calc(50vw - 675px)); width:176px; display:flex; flex-direction:column; gap:2px}
 .toc-side #toc button{padding:7px 12px; border-left:2px solid var(--line); font-size:.86rem; line-height:1.35} .toc-side #toc b{font-weight:500; color:var(--ink-2)}
-.toc-side #toc button:hover b{color:var(--ink)} .toc-side #toc .now{border-color:var(--right)} .toc-side #toc .now b{color:var(--right); font-weight:650} .toc-side #toc span{font-size:.78rem}
+.toc-side #toc button:hover b{color:var(--ink)} .toc-side #toc .now b{color:var(--right); font-weight:650} .toc-side #toc span{font-size:.78rem}
+/* One mark goes to the part on the screen. markContents() gives its place and its height. */
+.toc-side #toc b{transition:color .27s} .toc-side #toc::before{content:""; position:absolute; left:0; top:0; width:2px; height:1px; background:var(--right); transform-origin:0 0; transform:translateY(var(--mark-y,0)) scaleY(var(--mark-h,0))}
+.toc-side #toc.placed::before{transition:transform .4s var(--ease)}
 #toc-open{display:none} .toc-button #toc-open{position:fixed; z-index:5; right:20px; bottom:20px; display:flex; align-items:center; gap:8px; min-height:44px; padding:8px 18px; border:0; border-radius:99px; background:var(--ink); color:var(--plane); font:600 .92rem var(--page); box-shadow:0 4px 18px rgba(0,0,0,.25); cursor:pointer}
 #toc-open svg{width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round}
 .toc-button:not(.replay) .wrap{padding-bottom:96px} .toc-button #toc{display:none}
@@ -123,23 +126,25 @@ body.replay #toc-open{bottom:84px} body.replay #toc.shown{bottom:138px}
 .drawer>summary{display:flex; align-items:center; gap:4px 14px; min-height:60px; padding:10px 0; cursor:pointer; list-style:none} .drawer>summary::-webkit-details-marker{display:none}
 .drawer>summary h2{flex:none} .drawer>summary:hover h2{text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px}
 .drawer>summary .brief{flex:1; min-width:0; text-align:right; font-size:.86rem; color:var(--muted)}
-.drawer>summary svg{flex:none; width:14px; height:14px; fill:none; stroke:var(--ink-2); stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; transition:transform .15s} .drawer[open]>summary svg{transform:rotate(180deg)}
+.drawer>summary svg{flex:none; width:14px; height:14px; fill:none; stroke:var(--ink-2); stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; transition:transform .2s} .drawer[open]>summary svg{transform:rotate(180deg)}
 .drawer[open]{padding-bottom:30px}
-/* The agent that runs the campaign (agent.js): a pill that stays on the screen with the size of the button "Contents". It grows to its last note and
-   to all the notes. With no activity it closes to the logo. Nothing in it moves when no note came. */
-#dock{position:fixed; z-index:6; bottom:20px; left:50%; transform:translateX(-50%); overflow:hidden; border-radius:22px; background:var(--agent); color:#fff; box-shadow:0 2px 6px rgba(0,0,0,.14),0 14px 44px rgba(20,20,70,.34); transition:width .56s cubic-bezier(.16,1,.3,1),height .56s cubic-bezier(.16,1,.3,1),border-radius .4s}
-#dock[data-view=note]{border-radius:24px} #dock[data-view=history]{border-radius:20px} .toc-button #dock{left:20px; transform:none}
-.agent-view{position:absolute; left:50%; bottom:0; transform:translateX(-50%); animation:agent-comes .3s .1s both} .agent-view.goes{animation:agent-goes .18s both; pointer-events:none} @keyframes agent-comes{from{opacity:0}} @keyframes agent-goes{to{opacity:0}}
+/* The agent that runs the campaign (agent.js): a pill that stays on the screen with the size of the button "Contents". Its last note and all the
+   notes grow from it (--from and --to are sizes of agent.js). With no activity it closes to the logo. Nothing in it moves when no note came. The dock has no size. */
+#dock{position:fixed; z-index:6; bottom:20px; left:50%; color:#fff; --shade:0 2px 6px rgba(0,0,0,.14),0 14px 44px rgba(20,20,70,.34)} .toc-button #dock{left:20px}
+.agent-view{position:absolute; left:0; bottom:0; translate:-50%; transform-origin:50% 100%; animation:agent-comes .4s var(--ease)} .toc-button .agent-view{translate:0; transform-origin:22px 100%} .agent-card{overflow:hidden; border-radius:24px; background:var(--agent); box-shadow:var(--shade)} .agent-card.agent-all{border-radius:20px}
+.agent-view.goes{animation:agent-goes .2s ease-in both; pointer-events:none} @keyframes agent-comes{from{opacity:0; transform:scale(var(--from,1))}} @keyframes agent-goes{to{opacity:0; transform:scale(var(--to,1))}}
 #dock button{font:inherit; color:inherit; cursor:pointer} #dock :focus-visible{outline:2px solid #fff; outline-offset:-3px}
 /* The logo has its own colors on a white disc. It keeps its shape: only the disc moves. */
-.agent-logo{flex:none; display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#fff} .agent-logo svg{display:block; width:60%; height:60%}
+.agent-logo{position:relative; flex:none; display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#fff} .agent-logo svg{display:block; width:60%; height:60%}
 .agent-logo.robot{background:var(--agent)} .robot svg{width:100%; height:100%; fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round}
-#dock .agent-pill{display:flex; align-items:center; gap:8px; height:44px; padding:0 18px 0 7px; border:0; background:none; font-size:.92rem; white-space:nowrap} #dock .agent-pill:hover{background:rgba(255,255,255,.1)} .agent-pill b{font-weight:600} .agent-pill .agent-logo{width:30px; height:30px}
-.agent-view.agent-pill{left:0; transform:none} .agent-pill>:not(.agent-logo){transition:opacity .25s} .agent-pill .agent-age{min-width:4.2em; text-align:right}  /* the left edge stays, so the logo does not move when the text goes away */
-#dock.small{width:44px!important} .small .agent-pill>:not(.agent-logo){opacity:0} .agent-age{font-size:.86rem; opacity:.8}
-#dock.calls{animation:agent-ring .95s ease-out 2} .calls .agent-logo{animation:agent-hop .5s .1s 2} .talks .agent-logo{animation:agent-beat 1.1s ease-out infinite}
-@keyframes agent-ring{from{box-shadow:0 14px 44px rgba(20,20,70,.34),0 0 0 0 color-mix(in srgb,var(--agent) 60%,transparent)} to{box-shadow:0 14px 44px rgba(20,20,70,.34),0 0 0 22px transparent}}
-@keyframes agent-hop{40%{transform:translateY(-5px) rotate(-6deg)}} @keyframes agent-beat{from{box-shadow:0 0 0 0 rgba(255,255,255,.55)} to{box-shadow:0 0 0 9px rgba(255,255,255,0)}}
+#dock .agent-pill{display:flex; align-items:center; height:44px; padding:0 18px 0 0; border:0; border-radius:22px; background:none; font-size:.92rem; white-space:nowrap} .agent-pill b{margin-left:1px; font-weight:600} .agent-pill .agent-logo{width:30px; height:30px} .agent-pill .agent-age{min-width:4.2em; margin-left:8px; text-align:right}
+/* The pill is a disc with the logo and a body behind it. To close, the body goes behind the disc, and the disc goes to the middle. */
+.agent-disc{position:relative; flex:none; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:var(--agent)} .agent-body,.agent-disc::after{position:absolute; inset:0; z-index:-1; border-radius:22px; background:var(--agent); box-shadow:var(--shade)} .agent-disc::after{content:""; opacity:0} .agent-body{transform-origin:22px 50%} .agent-pill:hover .agent-body{background:color-mix(in srgb,var(--agent) 90%,#fff)}
+#dock .agent-view.agent-pill{transition:translate .4s var(--ease),scale .2s var(--ease)} .agent-body,.agent-disc::after,.agent-pill>:is(b,.agent-age){transition:transform .4s var(--ease),opacity .25s}
+#dock.small .agent-pill{translate:-22px; pointer-events:none} .toc-button #dock.small .agent-pill{translate:0} .small .agent-disc{pointer-events:auto} .small .agent-disc::after{opacity:1} .small .agent-body{opacity:0; transform:scaleX(.4)} .small .agent-pill>:is(b,.agent-age){opacity:0; transform:translateX(-10px)} .agent-age{font-size:.86rem; opacity:.8}
+.calls .agent-pill::before{content:""; position:absolute; inset:0; z-index:-1; border-radius:22px; background:var(--agent); opacity:0; animation:agent-ring .95s ease-out 2} .calls .agent-logo{animation:agent-hop .5s .1s 2} .talks .agent-logo::before{content:""; position:absolute; inset:0; z-index:-1; border-radius:50%; background:#fff; animation:agent-beat 1.1s ease-out infinite}
+@keyframes agent-ring{from{opacity:.6; transform:none} to{opacity:0; transform:scale(1.3,1.8)}}
+@keyframes agent-hop{40%{transform:translateY(-5px) rotate(-6deg)}} @keyframes agent-beat{from{opacity:.55; transform:none} to{opacity:0; transform:scale(1.45)}}
 .agent-note{display:grid; grid-template-columns:38px minmax(0,1fr) 34px; gap:0 12px; padding:14px 12px 16px 14px} .agent-note header{display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; min-height:28px; padding-top:4px} .agent-who{font-weight:650}
 .agent-live{display:none; align-items:center; gap:6px; padding:1px 9px 1px 8px; border-radius:99px; background:#fff; color:#3a3fae; font-size:.78rem; font-weight:700; line-height:1.5} .fresh .agent-live{display:inline-flex}
 .agent-live::before{content:""; width:7px; height:7px; border-radius:50%; background:currentColor; animation:agent-blink 1.4s ease-in-out infinite} @keyframes agent-blink{50%{opacity:.25}}
@@ -334,14 +339,14 @@ a.card:is(:hover,:focus-visible) .rest{opacity:0} .as-cards .fold{gap:6px; align
 #route.as-scroll{position:relative; display:flex; gap:4px; padding-top:12px; overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain; --a:0px; --b:0px; mask-image:linear-gradient(90deg,transparent,#000 var(--a),#000 calc(100% - var(--b)),transparent)}
 #route.as-scroll.before{--a:56px} #route.as-scroll.after{--b:56px} .as-scroll>.phase{flex:1 0 210px}
 .phase .track{position:relative; display:block}
-.phase .bar-of{display:flex; gap:1px; height:8px; border-radius:3px; background:var(--empty); overflow:hidden}
+.phase .bar-of{position:relative; display:flex; gap:1px; height:8px; border-radius:3px; background:var(--empty); overflow:hidden}
 .phase.next .bar-of{background:none; border:1px solid var(--empty)}
-.phase .fill{flex:0 1 auto; min-width:2px}
+.phase .fill{position:relative; z-index:1; flex:0 1 auto; min-width:2px}
 .fill.right{background:var(--right)} .fill.wrong{background:var(--wrong)} .fill.done{background:var(--done)}
 .fill.blank{background:repeating-linear-gradient(135deg,var(--muted) 0 1.5px,var(--plane) 1.5px 3.5px)}
-/* A slow light goes over the part of the live bar that has no result yet, and then it rests. It is the only movement in a phase. */
-.phase.live .bar-of::after{content:""; flex:1; background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--right) 55%,transparent),transparent) no-repeat -150% 0/60% 100%; animation:sweep 3.2s ease-in-out infinite}
-@keyframes sweep{75%,to{background-position:250% 0}}
+/* A slow light goes over the part of the live bar that has no result yet, and then it rests. It moves with transform, which has no new painting. */
+.phase.live .bar-of::after{content:""; flex:1; background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--right) 55%,transparent),transparent) no-repeat 0 0/60% 100%; transform:translateX(-60%); animation:sweep 3.2s ease-in-out infinite}
+@keyframes sweep{75%,to{transform:translateX(100%)}}
 /* The pause, the parts of a test and the Mac (pause.js). */
 :is(#pause,#plan){margin-top:22px}
 .beside{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr); gap:0 8px} .beside.two{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
@@ -349,8 +354,8 @@ a.card:is(:hover,:focus-visible) .rest{opacity:0} .as-cards .fold{gap:6px; align
 .beside>div{min-width:0; padding-right:12px; font-size:.9rem; color:var(--ink-2)} .beside p{margin:2px 0 0}
 .line-of{position:relative; display:block; height:8px; margin-bottom:12px; border-radius:3px; background:var(--done); overflow:hidden}
 .is-now .line-of{background:color-mix(in srgb,var(--right) 22%,var(--plane))} .is-next .line-of{background:none; border:1px solid var(--station)}
-.line-of i{position:absolute; inset:0 auto 0 0; background:var(--right); transition:width 1s linear}
-.busy .line-of::after{content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--right) 70%,transparent),transparent) no-repeat -150% 0/60% 100%; animation:sweep 3.2s ease-in-out infinite}
+.line-of i{position:absolute; inset:0; background:var(--right); transform-origin:0 0; transition:transform 1s linear}
+.busy .line-of::after{content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--right) 70%,transparent),transparent) no-repeat 0 0/60% 100%; transform:translateX(-60%); animation:sweep 3.2s ease-in-out infinite}
 .beside .head-of{display:flex; align-items:center; gap:7px; margin:0; font-weight:600} .is-now .head-of{color:var(--right)}
 .head-of svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
 /* The charts above the bars. The height is HIGH in pause.js. */
@@ -496,7 +501,7 @@ canvas{display:block; width:100%}
 .ask b{font-weight:500; color:var(--ink)}
 .ask #talk-start{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .ask .more{font-size:.8rem; color:var(--ink); transition:opacity .12s}
-.ask svg{transition:transform .15s} .ask[aria-expanded=true] svg{transform:rotate(180deg)}
+.ask svg{transition:transform .2s} .ask[aria-expanded=true] svg{transform:rotate(180deg)}
 @media (hover:hover){#talk:not(:hover,:focus-within,.held) #talk-hold,.ask:not(:hover,:focus-visible) .more{opacity:0}}
 @media (hover:none){.ask .more{display:none}}
 .asked,.said{display:flex; flex-direction:column; min-height:0; height:4.3rem}
@@ -678,7 +683,20 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 #parts a:is(:hover,:focus-visible){color:var(--ink)} #parts a:is(:hover,:focus-visible) .words{text-decoration:underline; text-underline-offset:3px}
 .bar output{min-width:104px; font-variant-numeric:tabular-nums}
 :focus-visible{outline:2px solid var(--read); outline-offset:2px}
+/* What opens and what comes (enter.js has the bars, the numbers and the screens). What a person opens leaves faster than it comes. */
+:root{--ease:cubic-bezier(.33,1,.68,1); --leave:.17s}
+@keyframes comes{from{opacity:0; transform:translateY(-6px)}} @keyframes from-right{from{opacity:0; transform:translateX(28px)}} @keyframes from-below{from{opacity:0; transform:translateY(8px)}} @keyframes bar-in{from{transform:translateY(100%)}}
+:is(#help,#sensors,#tipbox){opacity:0; transform:translateY(-6px); transition:opacity var(--leave) ease-in,transform var(--leave) ease-in,overlay var(--leave) allow-discrete,display var(--leave) allow-discrete} #help{transform:translateX(28px)}
+:is(#help,#sensors,#tipbox):popover-open{opacity:1; transform:none; transition:none; animation:comes .3s var(--ease)} #help:popover-open{animation-name:from-right}
+.toc-button #toc.shown{animation:from-below .3s var(--ease)} .bar:not([hidden]){animation:bar-in .42s var(--ease)}
+[data-comes]>:not(summary),[data-comes]:not(details){animation:comes .35s var(--ease)}
+/* A button that a person presses. "scale" is not "transform", so a button that has a transform keeps it. */
+:is(button,.go a,.row,a.phase):not(.term,#toc button){transition:scale .2s var(--ease),background-color .12s,color .12s,opacity .12s}
+:is(button,.go a):not(.term,#toc button):active{scale:.96} :is(.row,a.phase,.ask):active{scale:.99}
+/* A bar has no width until a person sees it. */
+@media screen and (prefers-reduced-motion:no-preference){body:not(.local) [data-waits]>i{transform:scaleX(0)} body:not(.local) [data-waits]>u{opacity:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important; animation:none!important}}
+body.local *,body.local *::before,body.local *::after{transition:none!important; animation:none!important}
 @media (max-width:1100px){.tiles.four{grid-template-columns:repeat(2,minmax(0,1fr)); gap:26px 28px}}
 @media (max-width:760px){
   .wrap{padding:14px 16px 60px}
@@ -887,6 +905,7 @@ mfrac>:nth-child(2),msqrt,mover>:first-child{math-shift:compact}
 </div></div>
 <script src="/format.js"></script>
 <script src="/motion.js"></script>
+<script src="/enter.js"></script>
 <script src="/talk.js"></script>
 <script src="/replay.js"></script>
 <script src="/pause.js"></script>
@@ -1399,7 +1418,7 @@ $('view').value = route.view;
 $('view').onchange = () => {
   route.view = $('view').value;
   try { localStorage.setItem('phases', route.view); } catch { /* as above */ }
-  draw(true);
+  draw(true); enter.view();
 };
 function drawPhases(campaign, all) {
   const focus = document.activeElement?.dataset?.step, nodes = new Map(), phases = campaign ? phasesNow(campaign, all) : [], box = $('route');
@@ -1864,9 +1883,9 @@ function showMark(c) {
   const {at} = browse, out = at == null || at < c.from, time = !out && browse.mark === c.mark.node ? c.X(at) : null;
   const covered = ({x, width}) => x < time + 24 && x + width > time - 24;
   for (const tick of c.svg.children) if (tick.matches('.tick')) tick.style.opacity = time != null && covered(tick.getBBox()) ? 0 : 1;  // the pointed time takes the place of the time of the axis
-  if (out) { c.mark.node.hidden = true; return text(c.value, at == null ? c.now : '–'); }
+  if (out) { c.mark.node.hidden = true; text(c.value, at == null ? c.now : '–'); return enter.value(c.value, at != null); }
   const p = valueAt(c.points.filter(p => p[0] <= clock.t), at, Math.max(15, c.x(4) - c.x(0))), stop = rest.hasMac() ? rest.stop() : null;
-  text(c.value, p ? `${fmt(p[1])} ${c.unit}` : '–');
+  text(c.value, p ? `${fmt(p[1])} ${c.unit}` : '–'); enter.value(c.value, true);
   const left = stop && Math.max(c.X(c.from), c.X(stop - 600)), right = stop && Math.min(c.X(clock.t), c.X(stop));
   c.mark.put({x: c.X(at), dot: p && [c.X(p[0]), c.Y(p[1])], words: momentOf(at), width: c.svg.clientWidth, band: right > left ? [left, right - left] : null});
 }
@@ -2095,11 +2114,16 @@ function drawContents(t) {
   text(contents.find(c => c.id === 'mac').label, clock.replay ? 'The Mac' : PARTS.mac);
   markContents();
 }
+let marked = null;  // the place of the mark
 function markContents() {  // the last part whose start is near the top, or the last one at the end of the page
   const shown = inOrder(), top = c => $(c.id).getBoundingClientRect().top;
   const end = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
   const now = shown.find(c => c.id === aim) ?? (end ? shown.at(-1) : shown.findLast(c => top(c) < 120) ?? shown[0]);
   for (const c of contents) c.button.classList.toggle('now', c === now);
+  const box = $('toc'), place = now && [`${now.button.offsetTop}px`, now.button.offsetHeight];
+  if (!place || place.join() === marked) return;
+  marked = place.join(); box.style.setProperty('--mark-y', place[0]); box.style.setProperty('--mark-h', place[1]);
+  if (!box.classList.contains('placed')) requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('placed')));  // the first place is there at once
 }
 $('toc-open').onclick = e => { e.stopPropagation(); showContents(!$('toc').classList.contains('shown')); };
 document.addEventListener('click', () => showContents(false));
@@ -2178,7 +2202,7 @@ let before = performance.now();
 function frame(now) {
   const seconds = Math.min(1, (now - before) / 1000);
   before = now;
-  try { clock.tick(seconds); drawTalk(seconds); verdict.draw(seconds); draw(); prepare(); } finally { schedule(); }  // an error in one picture does not end the drawing
+  try { clock.tick(seconds); drawTalk(seconds); verdict.draw(seconds); draw(); enter.draw(); prepare(); } finally { schedule(); }  // an error in one picture does not end the drawing
 }
 function schedule() {  // without motion, one look in a second is enough
   if (still() && !(clock.replay && clock.playing)) setTimeout(() => requestAnimationFrame(frame), 1000);
@@ -2270,7 +2294,7 @@ async function startReplay(campaign, step, mine) {
   clock.t = clock.start;
   $('seek').min = clock.start; $('seek').max = clock.end;
   drawn = {}; thoughts.clear(); talk.reset(); replayed.reset(); verdict.reset();
-  found(); store.put(data); more();
+  found(); store.put(data); more(); enter.comes();
   $('play').disabled = $('seek').disabled = false;
   setPlaying(true);
   draw(true);  // a page with no motion draws only each second
@@ -2286,6 +2310,7 @@ let visit = 0, source = null, retry = 0, heard = 0, wanted = null, index = false
 let failures = 0, due = null, waits = [], named = null;  // due: when the next try starts. waits: the timers of the first connection. named: the campaign of the address
 function go() {
   const starts = !visit++;  // the page just loaded, so it has nothing older to show
+  if (!starts) enter.leaves();
   source?.close(); source = null; calm();
   document.body.classList.remove('ended');
   store.data = null; drawn = {}; thoughts.clear(); talk.reset(); replayed.reset(); verdict.reset(); agent.reset();
@@ -2296,7 +2321,7 @@ function go() {
   document.body.classList.toggle('index', index);
   document.body.classList.toggle('replay', clock.replay);
   $('bar').hidden = !clock.replay;
-  scrollTo(0, 0);
+  scrollTo({top: 0, behavior: 'instant'});  // a slow scroll would pass over the bars of the new screen
   if (clock.replay) {
     drawBand(stepHere(campaign, step));  // it does not say "Live" after the click
     return startReplay(campaign, step, visit);
@@ -2331,8 +2356,8 @@ function count() {  // the time to the next try
   $('next').hidden = due == null || $('again').hidden;
   text($('next'), left > 0 ? `Next try in ${left} s` : 'Trying now');
 }
-function lost(title, sub, again = false, links = true) { ways(links); $('again').hidden = !again; document.body.classList.add('lost'); text($('say'), title); drawSub('', sub); document.title = `${title} | Benchmark Campaign`; }
-function found() { $('again').hidden = $('next').hidden = $('elsewhere').hidden = true; $('data').setAttribute('aria-busy', 'false'); document.body.classList.remove('lost', 'opening', 'fresh', 'blank'); }
+function lost(title, sub, again = false, links = true) { enter.shows(); ways(links); $('again').hidden = !again; document.body.classList.add('lost'); text($('say'), title); drawSub('', sub); document.title = `${title} | Benchmark Campaign`; }
+function found() { enter.shows(); $('again').hidden = $('next').hidden = $('elsewhere').hidden = true; $('data').setAttribute('aria-busy', 'false'); document.body.classList.remove('lost', 'opening', 'fresh', 'blank'); }
 
 /* Live. */
 function connect(campaign) {
@@ -2341,7 +2366,7 @@ function connect(campaign) {
   if (failures) { due = heard; count(); }
   const url = `/api/events${campaign ? `?campaign=${encodeURIComponent(campaign)}` : ''}`, events = source = new EventSource(url);
   const hear = (e, use) => { const data = JSON.parse(e.data); heard = performance.now(); clock.hear(data.now); use(data); };
-  events.addEventListener('snapshot', e => hear(e, data => { clock.offset = -Infinity; clock.hear(data.now); calm(); found(); store.put(data); more(); }));
+  events.addEventListener('snapshot', e => hear(e, data => { clock.offset = -Infinity; clock.hear(data.now); calm(); found(); store.put(data); more(); enter.comes(); }));
   events.addEventListener('update', e => hear(e, data => { store.apply(data); if (data.campaign || data.campaigns) more(); }));
   events.addEventListener('alive', e => hear(e, () => {}));
   events.onerror = async () => {
@@ -2425,7 +2450,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { co
 $('talk-hold').onclick = () => { talk.toggle(); if (clock.replay) setPlaying(!talk.held); }; $('talk-open').onclick = talk.expand; $('talk-all').onclick = talk.whole;
 $('talk-open').prepend(icon('down')); verdict.listen(); agent.listen();
 for (const id of ['recordings-brief', 'agent-notes-brief', 'pauses-brief', 'tech-brief', 'others-brief']) $(id).after(icon('down'));
-setSpeed(30); colors(); layout(); go(); schedule();
+setSpeed(30); colors(); layout(); enter.listen(); go(); schedule();
 </script>
 </body>
 </html>
