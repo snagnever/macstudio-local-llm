@@ -320,3 +320,21 @@ ideas:
   - tools/scripts/rig-panel/README.md
   - https://github.com/snagnever/macstudio-local-llm/tree/worktree-rig-panel-capacity
   notes: The code of 2026-12-26 is in the branch worktree-rig-panel-capacity (commit c8dff4f1) and was not merged. It uses the capacity router of llama-swap and adds the option --shared to the Qwen4 launcher, so slot 3/uc fits beside slot 0/o or 1/c. It ran only with small servers in place of the models, and it conflicts with main in AGENTS.md, serve-qwen4-35b.sh and the README of the panel. Measure first the wired memory of the pair, the speed of each model alone with the 48 GiB limit, and the speed of the two together.
+- id: quant-loss-new-text
+  title: Loss of each quantization on text published after the training, in bits per byte
+  track: cross-model
+  topics:
+  - quantization
+  - quality
+  - test-method
+  created: '2027-01-01'
+  question: On code and articles published after the training of Qwen4-35B-A3B, how many bits per byte does each smaller pack lose against the UD-Q8_K_XL pack of the same weights, and is the loss larger than the noise between texts?
+  models:
+  - qwen4-35b-a3b
+  runtimes:
+  - splash-1.9.2
+  references:
+  - https://river.ai/river-1-base
+  - https://www.reddit.com/r/LocalLLaMA/comments/1yybnrj/
+  - https://github.com/incoai/splash/blob/1.9.2/dev/benchmarks/teacher_logits.mm
+  notes: 'Requested by the user on 2027-01-01. The method comes from River AI, which scores its base model on about 2,000 code files and papers newer than the training data, so the model cannot know the text by heart. River AI did not release the texts, so the campaign must collect its own. Compare only packs of the same weights: the tuning for chat changes this score, so it does not rank different chat models. The source of Splash 1.9.2 has the tool teacher-logits, which writes the logits of a given text. It was read, not built or run. The pack sizes to compare and the other models, such as Flash-Next Swift 1.5 and NemoChonk-Nano, are open. Check first if the loss says something that the published KLD of the packs does not.'
