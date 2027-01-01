@@ -104,7 +104,8 @@ Fora desta campanha. Cada um pede o seu cartão e a aprovação do usuário.
   - A ferramenta `make tune-kernels` saiu do Splash na 1.3.1 ([PR 346](https://github.com/incoai/splash/pull/346)). O ganho de 20% da [issue 154](https://github.com/incoai/splash/issues/154) era do Qwen3.8-27B em um M5 Max de 40 núcleos, e a 1.2.0 já o incluiu. Ele não é uma previsão para este rig.
   - Na 1.9.3, o equivalente é medir com `decode_profile` e mudar a linha do M4 Max em `KernelCalibration.hpp`. A [PR 1453](https://github.com/incoai/splash/pull/1453), aberta, já faz isso para o M4 Pro e Max: o autor mede cerca de 2% com 3 ou 4 pedidos simultâneos no Qwen3.8-27B, e nenhuma mudança com um só.
   - Pede uma compilação do Splash. O rig não tem o Xcode nem o Metal Toolchain.
-- **Teste de qualidade** (HumanEval e tool-eval-bench) se a vencedora usar `gsq` ou `st16`.
+- **Teste de qualidade do pack GSQ-RCO** se ele vencer: HumanEval, tool-eval-bench e tarefas de agente. O usuário concordou com os três em 31/12. Está na ideia `nemochonk-gsq-quality` do [backlog](../backlog.yaml). As versões menores do autor perdem nas tarefas de agente, e não nas perguntas.
+- **Teste de qualidade do estado em BF16** se a vencedora usar `st16`.
 
 ## Approvals
 

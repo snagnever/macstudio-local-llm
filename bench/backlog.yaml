@@ -337,3 +337,22 @@ ideas:
   - https://github.com/incoai/splash/pull/1616
   - bench/nemochonk-speed-2026-12/plan.md
   notes: 'Requested by the user on 2026-12-31 as a possible next step of nemochonk-speed-2026-12. The tool make tune-kernels no longer exists: Splash 1.3.1 removed it (PR 346) and closed issue 154. The +20% of that issue was for Qwen3.8-27B on a 40-core M5 Max, and Splash 1.2.0 already has it, so it is not a gain to expect here. In 1.9.3 the constants are in runtime/ops/KernelCalibration.hpp, and dev/benchmarks/decode_profile.mm measures a decode cycle. Two parts: (1) test the open pull requests for the M4 Max, first 1453 (its author measures about 2% on Qwen3.8-27B with 3 or 4 requests at once, and no change with one) and 1616 (decode of FP4, the format of the experts of the oQ4e pack); (2) measure the kernel choices for the formats of the pack that won nemochonk-speed-2026-12 and change the row of the M4 Max. It needs a build from source: Xcode and the Metal Toolchain are not on the rig, so the build needs an approval of the user. Run the engine tests of Splash before any speed test.'
+- id: nemochonk-gsq-quality
+  title: 'NemoChonk-Nano GSQ-RCO IQ3_XXS: quality before slot 0/o'
+  track: model-eval
+  topics:
+  - quality
+  - quantization
+  - agents
+  created: '2026-12-31'
+  question: Does NemoChonk-Nano base in the GSQ-RCO IQ3_XXS pack (37 GB) keep the right answers, the tool calls and the finished agent tasks of the oQ4e pack (58 GB), both on Splash with effort high?
+  models:
+  - nemochonk-nano-95b-a7b
+  runtimes:
+  - splash-1.9.3
+  references:
+  - bench/nemochonk-speed-2026-12/plan.md
+  - bench/nemochonk-stress-2026-12/results/summary.md
+  - docs/rig-tests.md
+  - https://huggingface.co/ISTA-DASLab/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-GGUF
+  notes: 'The user agreed on 2026-12-31 to test the quality with HumanEval, tool-eval-bench and agent tasks. Run it only if nemochonk-speed-2026-12 confirms this pack. Agent tasks are in the plan because the smaller packs of the maker lose there and not in questions: on DeepSWE 1.1, 70.8 for the original, 69.0 for IQ3_XXS and 57.5 for IQ2_XXS, one run each. The oQ4e pack keeps the experts of the original in their format, MXFP4. It has recorded results on Splash 1.9.3 for HumanEval (160 of 164), lcb-hard-100 (96 of 100) and tool-eval-bench (nemochonk-stress-2026-12): check that the draft, the sampling and the graders are equal before a comparison. Candidate for the agent tasks: the agent matrix (56 tasks, about 1.2 hours for each pack), whose script must first move to tools/. Terminal-Bench 2.1 takes more than a day for each pack, so only the user can ask for it. lcb-hard-100 is the standard test of a new quantization. The design card, with the rule and the time, still needs the approval of the user.'
