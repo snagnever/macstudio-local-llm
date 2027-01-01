@@ -126,14 +126,18 @@ const motion = (() => {
     const digits = nodes.filter(node => node !== ',').reverse();
     digits.forEach((node, i) => {
       const size = 10 ** i, whole = Math.floor(n / size);
-      const place = whole - rest(moves.map(([start, from, to]) => [start, turns(Math.floor(to / size) - Math.floor(from / size))])), low = Math.floor(place + 1e-6), up = Math.max(0, place - low);
-      if (low === whole) return node.setAttribute('class', 'digit');
-      node.setAttribute('data-a', i && low < 1 && whole < 10 ? '' : String(low % 10));  // no zero before the number
-      node.setAttribute('data-b', String((low + 1) % 10));
-      node.setAttribute('style', `--up:${up.toFixed(3)}`);
-      node.setAttribute('class', 'digit roll');
+      digit(node, whole, whole - rest(moves.map(([start, from, to]) => [start, turns(Math.floor(to / size) - Math.floor(from / size))])), i > 0);
     });
     while (moves.length && part(moves[0][0]) === 1) moves.shift();
+  }
+  /* One digit on its way. whole: its last value, with the digits before it. place: where it is now. high: a zero here is before the number, so it does not show. */
+  function digit(node, whole, place, high) {
+    const low = Math.floor(place + 1e-6), up = Math.max(0, place - low);
+    if (low === whole && up < 1e-3) return node.setAttribute('class', 'digit');
+    node.setAttribute('data-a', high && low < 1 && whole < 10 ? '' : String(low % 10));
+    node.setAttribute('data-b', String((low + 1) % 10));
+    node.setAttribute('style', `--up:${up.toFixed(3)}`);
+    node.setAttribute('class', 'digit roll');
   }
 
   /* A word that changes: the old one goes out above, and the new one comes from below. */
@@ -145,5 +149,5 @@ const motion = (() => {
     turn.addEventListener('animationend', () => { if (node.firstChild === turn) node.textContent = value; });  // a part of the page that shows again does not repeat it
     node.replaceChildren(turn);
   }
-  return {squares, film, front, follow, slide, number, word, leave: box => boxes.delete(box), get moving() { return now() < until; }};
+  return {squares, film, front, follow, slide, number, word, ease, digit, LONGEST, leave: box => boxes.delete(box), get moving() { return now() < until; }};
 })();
