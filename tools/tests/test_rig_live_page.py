@@ -1703,3 +1703,87 @@ def test_no_movement_changes_the_layout():
     assert set(re.findall(r"([\w-]+):", frames)) == {"opacity", "transform"}
     assert not re.search(r"transition:[^;}]*\b(width|height|margin|top|left)\b", text)
     assert "body.local *,body.local *::before,body.local *::after{transition:none!important; animation:none!important}" in text
+
+
+# The notes of the agent
+
+def test_the_notes_of_the_agent(page):
+    found = page("the_notes_of_the_agent")
+    first, small, opened = (found[k] for k in ("first", "small", "opened"))
+    assert not found["errors"] and found["before"] == [True, True]  # no note: no pill, and no empty part
+    assert (first["view"], first["small"]) == ("pill", True) and first["text"].endswith("Claude | 20 min ago")
+    assert found["heard"] == ""  # a note from before the page opened does not call
+    assert (found["hidden"], found["title"], found["brief"]) == (False, "Notes from Claude", "2 notes") and found["contents"] == ["2 notes"]
+    assert found["role"] == "An AI agent starts the tests, follows them and writes these notes. A person approved the plan."
+    assert found["list"] == ["Today", "It does not fit. | Phase 1: Two sessions of 256K", "day", "The campaign starts."]
+    assert small["small"] and small["view"] == "pill"
+    assert opened["view"] == "note" and "Claude, an AI agent, runs this campaign" in opened["text"] and opened["words"][0] == opened["words"][1] == 4
+    assert found["history"] == ["history", found["list"]]
+    assert found["during"] == ["history", "A new one. | Phase 1: Two sessions of 256K", "Note from Claude, an AI agent: A new one."]
+    assert found["escape"]["view"] == "pill"
+
+
+def test_a_note_comes_in(page):
+    found = page("a_note_comes_in")
+    calls, part, whole, closes, old = (found[k] for k in ("calls", "part", "all", "closes", "old"))
+    assert not found["errors"] and calls["calls"] and calls["view"] == "pill" and "New note" in calls["text"]
+    assert found["heard"] == "Note from Claude, an AI agent: It runs again with 64k."
+    assert part["view"] == "note" and 0 <= part["words"][0] < part["words"][1] == 5 and not part["calls"]
+    assert whole["words"] == [5, 5] and whole["fresh"] and "It runs again with 64k." in whole["text"] and "s ago" in whole["text"]
+    assert found["stays"] == "note" and (closes["view"], closes["small"]) == ("pill", False) and found["icon"]["small"]
+    assert found["again"] == "pill"  # the same note after a new connection is not new
+    assert old["view"] == "note" and not old["fresh"]
+
+
+def test_a_note_that_a_person_reads_stays_open(page):
+    found = page("a_note_that_a_person_reads_stays_open")
+    assert not found["errors"] and found["held"]["view"] == "note" and found["left"] == "pill"
+    assert [found["icon"], found["over"], found["away"]] == [True, False, True]
+
+
+def test_the_first_note_of_a_campaign_comes_in(page):
+    found = page("the_first_note_of_a_campaign_comes_in")
+    assert not found["errors"] and found["first"]["view"] == "note" and found["title"] == "Notes from Codex"
+    assert found["list"] == ["Today", "The campaign starts."]  # with no phase, it says none
+
+
+def test_the_writers_of_the_notes(page):
+    found = page("the_writers_of_the_notes")
+    assert not found["errors"]
+    for agent, name in (("claude", "Claude"), ("codex", "Codex"), ("qwen", "Qwen"), ("opencode", "OpenCode")):
+        title, pill, logo, drawn, rows = found[agent]
+        assert title == f"Notes from {name}" and name in pill and logo == "agent-logo" and drawn and rows == ["Note 0. | Phase 1: Two sessions of 256K"]
+    for agent in ("Hermes", "<b>x</b>", "constructor"):  # no logo: the robot, and the name as text
+        title, pill, logo, drawn, _ = found[agent]
+        assert title == f"Notes from {agent}" and agent in pill and logo == "agent-logo robot" and drawn
+    assert found["null"][0] == "Notes from the AI Agent" and "AI agent" in found["null"][1]
+    title, pill, _, _, rows = found["two"]
+    assert title == "Notes from Codex and Claude" and "Codex" in pill
+    assert rows[:2] == ["Note 2. | Codex. Phase 1: Two sessions of 256K", "Note 1. | Claude. Phase 1: Two sessions of 256K"]
+
+
+def test_the_pill_goes_away_with_the_campaign(page):
+    found = page("the_pill_goes_away_with_the_campaign")
+    assert not found["errors"] and found["between"][:2] == ["pill", False] and found["live"][:2] == ["pill", False]
+    assert found["closed"] == [None, False, "An AI agent ran the tests, followed them and wrote these notes. A person approved the plan."]
+    assert found["index"] is None and found["replay"] == [None, False]
+
+
+def test_a_note_comes_in_while_a_person_uses_the_rig(page):
+    found = page("a_note_in_a_pause")
+    assert not found["errors"] and found["mode_"] == "Paused"
+    assert found["note"]["view"] == "note" and "So far, 31 of 50 answers are right." in found["note"]["text"]
+
+
+def test_a_note_with_no_motion(page):
+    found = page("a_note_with_no_motion")
+    assert not found["errors"] and found["open"]["view"] == "note" and found["open"]["words"] == [3, 3] and not found["open"]["calls"]
+    assert found["closes"] == "pill"
+
+
+def test_the_page_has_a_logo_for_each_agent_that_the_command_knows():
+    """rig note writes these names (AGENTS in rig.py)."""
+    known = re.search(r"^AGENTS = \{(.*?)\}", (TOOLS / "scripts/rig.py").read_text(), re.M)[1]
+    source = (TOOLS / "scripts/rig-live/agent.js").read_text()
+    for name in re.findall(r'"(\w+)":', known):
+        assert len(re.findall(rf"^    {name}: ", source, re.M)) == 1

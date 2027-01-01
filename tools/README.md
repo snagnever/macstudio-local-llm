@@ -70,7 +70,7 @@ On a Mac, `run_tests.py` can wait for the large suites of other sessions ([why](
 | [`rig-panel/`](scripts/rig-panel/README.md) | the web page that starts, stops and changes the model |
 | [`rig-live/`](scripts/rig-live/README.md) | the web page that shows the campaign that runs, and replays a finished step |
 | [`rig-router/`](scripts/rig-router/README.md) | the one address of the apps, with its own panel |
-| `rig.py`, the command `rig` | show the state of the rig, list the slots, load or unload a model, reserve the rig for a campaign, pause a campaign, and save its recordings, from a terminal ([use](../docs/rig-operations.md#the-rig-command)) |
+| `rig.py`, the command `rig` | show the state of the rig, list the slots, load or unload a model, reserve the rig for a campaign, pause a campaign, save its recordings, and show a note of the agent on the live page, from a terminal ([use](../docs/rig-operations.md#the-rig-command)) |
 | `rig_weights_check.py` | compare the weights on the rig with their records; it deletes nothing |
 | `rig-weights.tsv` | the record of each weight outside the drivers |
 

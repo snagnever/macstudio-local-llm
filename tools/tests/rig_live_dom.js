@@ -34,6 +34,9 @@ class Node {
   setAttribute(name, value) { this[name] = value; }
   after(...nodes) { (this.later ??= []).push(...put(nodes)); }  // the nodes that came after this one
   addEventListener() {}
+  remove() { if (this.parent) this.parent.children = this.parent.children.filter(one => one !== this); this.parent = null; this.gone = true; }
+  contains(node) { return node === this || this.children.some(one => one instanceof Node && one.contains(node)); }
+  focus() {}
   matches(names) { return names.split(',').some(path => found(this, path)); }
   closest(names) { return this.matches(names) ? this : this.parent?.closest(names) ?? null; }
   querySelectorAll(names) { return this.children.filter(c => c instanceof Node).flatMap(c => [...(c.matches(names) ? [c] : []), ...c.querySelectorAll(names)]); }

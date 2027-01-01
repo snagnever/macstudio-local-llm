@@ -6,6 +6,7 @@ campaign.yaml, the run index and the files that the index names for each step th
 
 run_queue.py and with_server.py save after each step. `rig release` and `rig save` do it for a worktree with older tools.
 The sensors are one file for the whole queue, so the copy has the rows of each step in logs/sensors/<step>.jsonl.
+The notes of the agent (`rig note`) are one file for the campaign, with the notes of each worktree.
 Only the disk-cleanup skill deletes a copy.
 """
 from __future__ import annotations
@@ -81,6 +82,26 @@ def save_sensors(campaign: Path, copy: Path, steps: Iterable[dict]) -> None:
             os.replace(part, path)
 
 
+def save_notes(campaign: Path, copy: Path) -> None:
+    """The notes of the agent, from each worktree. A line that is not complete is left out."""
+    source, target, rows = campaign / state.NOTES, copy / state.NOTES, {}
+    if not source.exists():
+        return
+    for path in (target, source):
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines() if path.exists() else ():
+            try:
+                row = json.loads(line)
+                rows[float(row["t"]), str(row["text"])] = line
+            except (ValueError, KeyError, TypeError):
+                continue
+    text = "".join(f"{rows[key]}\n" for key in sorted(rows))
+    if text and not (target.exists() and target.read_text(encoding="utf-8") == text):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        part = target.with_name(f"{target.name}.{os.getpid()}.part")
+        part.write_text(text, encoding="utf-8")
+        os.replace(part, target)
+
+
 def same(source: Path, target: Path) -> bool:
     try:
         a, b = source.stat(), target.stat()
@@ -105,10 +126,11 @@ def save(campaign: Path) -> int:
     for path in {Path("campaign.yaml"), *(path for step in ended.values() for path in files_of(campaign, step))}:
         if (campaign / path).is_file() and not same(campaign / path, copy.campaign / path):
             clone(campaign / path, copy.campaign / path)
-    try:
-        save_sensors(campaign, copy.campaign, ended.values())
-    except OSError as error:  # the recording is worth more than its sensors
-        state.say(f"the sensors are not in the recording: {error!r}")
+    for name, keep in (("sensors", lambda: save_sensors(campaign, copy.campaign, ended.values())), ("notes", lambda: save_notes(campaign, copy.campaign))):
+        try:
+            keep()
+        except OSError as error:  # the recording is worth more than these
+            state.say(f"the {name} are not in the recording: {error!r}")
     with copy.locked():  # the index is last, so it names only files that are there
         old = copy.read()
         steps = [ended.pop(s["id"], s) for s in old["steps"]] + list(ended.values())

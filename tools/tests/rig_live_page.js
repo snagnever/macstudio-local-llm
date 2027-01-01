@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const {Node, Text, html, pen} = require('./rig_live_dom.js');
 const [page, dataFile, scenario] = process.argv.slice(2);
-const code = ['format.js', 'motion.js', 'enter.js', 'talk.js', 'replay.js', 'pause.js', 'check.js', 'cost.js', 'speed.js', 'result.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = ['format.js', 'motion.js', 'enter.js', 'talk.js', 'replay.js', 'pause.js', 'check.js', 'cost.js', 'speed.js', 'result.js', 'agent.js'].map(name => fs.readFileSync(path.join(path.dirname(page), name), 'utf8')).join('\n') + fs.readFileSync(page, 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 const {live, replay} = JSON.parse(fs.readFileSync(dataFile, 'utf8'));
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -271,6 +271,15 @@ const NEXT = [
   {id: 'gamma', title: 'Gamma', name: null, place: 2, waiting_for: ['campaign'], after: ['Beta', 'Alpha'], next_step: null},
   {id: 'delta', title: 'Delta', name: null, place: null, waiting_for: [], after: [], next_step: 'Start it'},
   {id: 'more', title: 'More', name: null, place: null, waiting_for: ['new word'], after: [], next_step: 'Wait'}];
+/* The notes of the agent. Two of them are older than the page. */
+const noted = (notes = [{t: wall - 86400, agent: 'claude', text: 'The campaign starts.', phase: null}, {t: wall - 1200, agent: 'claude', text: 'It does not fit.', phase: 'a'}]) => ({...copy(live), notes});
+const agentRows = root => nodesIn(root, ['h3', 'li']).map(one => one.tag === 'h3' ? one.textContent.startsWith('Today') ? 'Today' : 'day' : one.children[1].children.map(c => c.textContent).join(' | '));
+function dock() {
+  if ($('dock').hidden) return {view: null};
+  const words = withClass($('dock'), 'agent-word'), [live_] = withClass($('dock'), 'agent-live');
+  return {view: $('dock').dataset.view, text: $('dock').children.at(-1).children.map(c => c.textContent).join(' | '), small: $('dock').names.has('small'), calls: $('dock').names.has('calls'), fresh: $('dock').names.has('fresh'), tag: !!live_,
+    words: words.length ? [words.filter(w => w.names.has('in')).length, words.length] : null};
+}
 const SCENARIOS = {
   async the_steps_of_a_live_queue() {
     sources[0].send('snapshot', queue()); await run(.5);
@@ -1388,6 +1397,69 @@ const SCENARIOS = {
     }
     sources[0].send('snapshot', live); await run(2);
     return shown({subs, without: $('sub').textContent});
+  },
+  /* The notes of the agent: the pill, the note that comes in, and the history. */
+  async the_notes_of_the_agent() {
+    const none = quality(); none.notes = []; sources[0].send('snapshot', none); await run(1);
+    const before = [$('dock').hidden, $('agent-notes').hidden];
+    sources[0].send('snapshot', noted()); await run(1);
+    const out = {before, first: dock(), heard: $('heard').textContent, hidden: $('agent-notes').hidden, title: $('agent-notes-title').textContent, brief: $('agent-notes-brief').textContent, role: $('agent-notes-role').textContent,
+      list: agentRows($('agent-notes-list')), contents: contents.filter(c => c.id === 'agent-notes' && !c.button.hidden).map(c => c.value.textContent)};
+    await run(8); out.small = dock();
+    withClass($('dock'), 'agent-pill')[0].onclick(); await run(.5); out.opened = dock();
+    withClass($('dock'), 'agent-history')[0].onclick(); await run(.5); out.history = [dock().view, agentRows($('dock'))];
+    sources[0].send('update', {notes: [...noted().notes, {t: wall + now / 1000, agent: 'claude', text: 'A new one.', phase: 'a'}]}); await run(.5);
+    out.during = [dock().view, agentRows($('dock'))[1], $('heard').textContent];
+    listeners.keydown({key: 'Escape'}); await run(.5); out.escape = dock();
+    return shown(out);
+  },
+  async a_note_comes_in() {
+    const first = noted(); sources[0].send('snapshot', first); await run(1);
+    sources[0].send('update', {notes: [...first.notes, {t: wall + now / 1000, agent: 'claude', text: 'It runs again with 64k.', phase: 'a'}]}); await run(.25);
+    const out = {calls: dock(), heard: $('heard').textContent};
+    await run(1.5); out.part = dock(); await run(3); out.all = dock();
+    await run(15); out.stays = dock().view; await run(6); out.closes = dock(); await run(9); out.icon = dock();
+    sources[0].send('snapshot', {...first, now: wall + now / 1000, notes: [...first.notes, {t: wall + 1, agent: 'claude', text: 'It runs again with 64k.', phase: 'a'}]}); await run(.5); out.again = dock().view;  // a new connection
+    await run(60); withClass($('dock'), 'agent-pill')[0].onclick(); await run(.5); out.old = dock();
+    return shown(out);
+  },
+  async a_note_that_a_person_reads_stays_open() {
+    const first = noted(); sources[0].send('snapshot', first); await run(1);
+    withClass($('dock'), 'agent-pill')[0].onclick(); $('dock').onpointerenter({pointerType: 'mouse'}); await run(40); const held = dock();
+    $('dock').onpointerleave(); await run(25); const left = dock().view;
+    await run(10); const icon = dock().small; $('dock').onpointerenter({pointerType: 'mouse'}); await run(20); const over = dock().small;
+    $('dock').onpointerleave(); await run(2); return shown({held, left, icon, over, away: dock().small});
+  },
+  async the_first_note_of_a_campaign_comes_in() {
+    const first = noted([]); sources[0].send('snapshot', first); await run(1);
+    sources[0].send('update', {notes: [{t: wall + 1, agent: 'codex', text: 'The campaign starts.', phase: null}]}); await run(4);
+    return shown({first: dock(), title: $('agent-notes-title').textContent, list: agentRows($('agent-notes-list'))});
+  },
+  async the_writers_of_the_notes() {
+    const out = {}, say = async (...agents) => { sources[0].send('snapshot', noted(agents.map((agent, i) => ({t: wall - 900 + i, agent, text: `Note ${i}.`, phase: 'a'})))); await run(1);
+      const logo = withClass($('dock'), 'agent-logo')[0]; return [$('agent-notes-title').textContent, dock().text, logo.class, /<svg/.test(logo.innerHTML), agentRows($('agent-notes-list')).slice(1)]; };
+    for (const agent of ['claude', 'codex', 'qwen', 'opencode', 'Hermes', '<b>x</b>', 'constructor', null]) out[agent] = await say(agent);
+    out.two = await say('codex', 'claude', 'codex');
+    return shown(out);
+  },
+  async the_pill_goes_away_with_the_campaign() {
+    const out = {}, show = async (name, change) => { const test = noted(); change(test); sources.at(-1).send('snapshot', test); await run(1); out[name] = [dock().view, $('agent-notes').hidden, $('agent-notes-role').textContent]; };
+    await show('between', d => { d.campaign.live = false; d.campaign.closed = false; });
+    await show('closed', d => { d.campaign.live = false; d.campaign.closed = true; });
+    await show('live', () => {});
+    await visit('#campaigns'); await run(1); out.index = dock().view;
+    await visit('#replay=alpha/b1'); replays().at(-1).answer({...replay, notes: noted().notes}); await run(2); out.replay = [dock().view, $('agent-notes').hidden];
+    return shown(out);
+  },
+  async a_note_in_a_pause() {
+    const pause = {...lent(), notes: noted().notes}; sources[0].send('snapshot', pause); await run(1);
+    sources[0].send('update', {notes: [...pause.notes, {t: wall + now / 1000, agent: 'claude', text: 'So far, 31 of 50 answers are right.', phase: 'a'}]}); await run(4);
+    return shown({mode_: $('mode').textContent, note: dock()});
+  },
+  async a_note_with_no_motion() {
+    screen.still = true; const first = noted(); sources[0].send('snapshot', first); await run(1);
+    sources[0].send('update', {notes: [...first.notes, {t: wall + 1, agent: 'claude', text: 'It runs again.', phase: 'a'}]}); await run(1);
+    const open = dock(); await run(25); return shown({open, closes: dock().view});
   },
   async the_history_of_the_pauses() {
     const rows = () => $('pauses-list').children.map(li => li.children.map(c => c.textContent));

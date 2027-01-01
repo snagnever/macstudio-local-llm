@@ -76,6 +76,8 @@ def recordings() -> Path:
 
 SENSORS = "logs/queue-sensors.jsonl"  # run_queue.py writes it in the folder of the campaign
 
+NOTES = "logs/notes.jsonl"  # what the agent of the campaign writes for the live page (`rig note`)
+
 
 def sensors_path(copy: Path, step: str) -> Optional[Path]:
     """The sensors of a step in the copy of its campaign (recordings.py). A step whose name is no file name has none."""

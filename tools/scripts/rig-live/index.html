@@ -20,6 +20,7 @@
   --read:#257de0; --think:#0f9d8a; --hot-think:#0a5f54; --write:#f47230; --hot:#c2410c; --fail:#dc3c3d; --right:#275f98; --wrong:#2b2b29;
   --key:#7c3aad; --string:#0f766e; --number:#b45309; --done:#a09e94; --ok:#15803d;
   --side-1:#275f98; --side-2:#d9609f; --side-3:#6f8f12; --side-4:#7450d8; --side-5:#b07d00;  /* the models, in the order of the queue */
+  --agent:#3a3fae;  /* the agent that runs the campaign: no other part has this color */
   --watts:#85837b; --chip-cool:#c97a98; --chip-hot:#97204f;  /* the energy in a pause: the power, and the chip from cool to hot */
 }
 @media (prefers-color-scheme:dark){
@@ -30,6 +31,7 @@
     --read:#338ced; --think:#16a394; --hot-think:#a5f3e6; --write:#e76624; --hot:#ffd08a; --fail:#ec5a5b; --right:#7fadd9; --wrong:#e6e5df;
     --key:#c69af0; --string:#6cc7b9; --number:#e5a663; --done:#7d7b74; --ok:#4cae6b;
     --side-1:#4f8fcb; --side-2:#e0609f; --side-3:#6f9c2a; --side-4:#9887ef; --side-5:#c98a0a;
+    --agent:#464cc4;
     --watts:#6d6a64; --chip-cool:#94506a; --chip-hot:#f08fb2;
   }
 }
@@ -120,12 +122,45 @@ h1{font-size:clamp(1.55rem,3vw,2.15rem); line-height:1.12; letter-spacing:-.025e
 .toc-button #toc button{display:flex; justify-content:space-between; gap:12px; width:100%; min-height:42px; align-items:center; padding:6px 12px; border-radius:8px; font-size:.9rem} .toc-button #toc button:hover{background:color-mix(in srgb,var(--right) 10%,transparent)} .toc-button #toc span{font-size:.82rem}
 body.replay #toc-open{bottom:84px} body.replay #toc.shown{bottom:138px}
 /* The parts that are closed until a person opens them. */
-#recordings,#pauses,#tech,#others{margin:0; border-top:1px solid var(--line)} #recordings{margin-top:48px} #others{border-bottom:1px solid var(--line)}
+#recordings,#agent-notes,#pauses,#tech,#others{margin:0; border-top:1px solid var(--line)} #recordings{margin-top:48px} #others{border-bottom:1px solid var(--line)}
 .drawer>summary{display:flex; align-items:center; gap:4px 14px; min-height:60px; padding:10px 0; cursor:pointer; list-style:none} .drawer>summary::-webkit-details-marker{display:none}
 .drawer>summary h2{flex:none} .drawer>summary:hover h2{text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px}
 .drawer>summary .brief{flex:1; min-width:0; text-align:right; font-size:.86rem; color:var(--muted)}
 .drawer>summary svg{flex:none; width:14px; height:14px; fill:none; stroke:var(--ink-2); stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; transition:transform .2s} .drawer[open]>summary svg{transform:rotate(180deg)}
 .drawer[open]{padding-bottom:30px}
+/* The agent that runs the campaign (agent.js): a pill that stays on the screen with the size of the button "Contents". Its last note and all the
+   notes grow from it (--from and --to are sizes of agent.js). With no activity it closes to the logo. Nothing in it moves when no note came. The dock has no size. */
+#dock{position:fixed; z-index:6; bottom:20px; left:50%; color:#fff; --shade:0 2px 6px rgba(0,0,0,.14),0 14px 44px rgba(20,20,70,.34)} .toc-button #dock{left:20px}
+.agent-view{position:absolute; left:0; bottom:0; translate:-50%; transform-origin:50% 100%; animation:agent-comes .4s var(--ease)} .toc-button .agent-view{translate:0; transform-origin:22px 100%} .agent-card{overflow:hidden; border-radius:24px; background:var(--agent); box-shadow:var(--shade)} .agent-card.agent-all{border-radius:20px}
+.agent-view.goes{animation:agent-goes .2s ease-in both; pointer-events:none} @keyframes agent-comes{from{opacity:0; transform:scale(var(--from,1))}} @keyframes agent-goes{to{opacity:0; transform:scale(var(--to,1))}}
+#dock button{font:inherit; color:inherit; cursor:pointer} #dock :focus-visible{outline:2px solid #fff; outline-offset:-3px}
+/* The logo has its own colors on a white disc. It keeps its shape: only the disc moves. */
+.agent-logo{position:relative; flex:none; display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#fff} .agent-logo svg{display:block; width:60%; height:60%}
+.agent-logo.robot{background:var(--agent)} .robot svg{width:100%; height:100%; fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round}
+#dock .agent-pill{display:flex; align-items:center; height:44px; padding:0 18px 0 0; border:0; border-radius:22px; background:none; font-size:.92rem; white-space:nowrap} .agent-pill b{margin-left:1px; font-weight:600} .agent-pill .agent-logo{width:30px; height:30px} .agent-pill .agent-age{min-width:4.2em; margin-left:8px; text-align:right}
+/* The pill is a disc with the logo and a body behind it. To close, the body goes behind the disc, and the disc goes to the middle. */
+.agent-disc{position:relative; flex:none; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:var(--agent)} .agent-body,.agent-disc::after{position:absolute; inset:0; z-index:-1; border-radius:22px; background:var(--agent); box-shadow:var(--shade)} .agent-disc::after{content:""; opacity:0} .agent-body{transform-origin:22px 50%} .agent-pill:hover .agent-body{background:color-mix(in srgb,var(--agent) 90%,#fff)}
+#dock .agent-view.agent-pill{transition:translate .4s var(--ease),scale .2s var(--ease)} .agent-body,.agent-disc::after,.agent-pill>:is(b,.agent-age){transition:transform .4s var(--ease),opacity .25s}
+#dock.small .agent-pill{translate:-22px; pointer-events:none} .toc-button #dock.small .agent-pill{translate:0} .small .agent-disc{pointer-events:auto} .small .agent-disc::after{opacity:1} .small .agent-body{opacity:0; transform:scaleX(.4)} .small .agent-pill>:is(b,.agent-age){opacity:0; transform:translateX(-10px)} .agent-age{font-size:.86rem; opacity:.8}
+.calls .agent-pill::before{content:""; position:absolute; inset:0; z-index:-1; border-radius:22px; background:var(--agent); opacity:0; animation:agent-ring .95s ease-out 2} .calls .agent-logo{animation:agent-hop .5s .1s 2} .talks .agent-logo::before{content:""; position:absolute; inset:0; z-index:-1; border-radius:50%; background:#fff; animation:agent-beat 1.1s ease-out infinite}
+@keyframes agent-ring{from{opacity:.6; transform:none} to{opacity:0; transform:scale(1.3,1.8)}}
+@keyframes agent-hop{40%{transform:translateY(-5px) rotate(-6deg)}} @keyframes agent-beat{from{opacity:.55; transform:none} to{opacity:0; transform:scale(1.45)}}
+.agent-note{display:grid; grid-template-columns:38px minmax(0,1fr) 34px; gap:0 12px; padding:14px 12px 16px 14px} .agent-note header{display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; min-height:28px; padding-top:4px} .agent-who{font-weight:650}
+.agent-live{display:none; align-items:center; gap:6px; padding:1px 9px 1px 8px; border-radius:99px; background:#fff; color:#3a3fae; font-size:.78rem; font-weight:700; line-height:1.5} .fresh .agent-live{display:inline-flex}
+.agent-live::before{content:""; width:7px; height:7px; border-radius:50%; background:currentColor; animation:agent-blink 1.4s ease-in-out infinite} @keyframes agent-blink{50%{opacity:.25}}
+/* The words come in as the live text of a model does: in a color, and then in the color of the text. */
+.agent-words{margin:5px 0 0; font-size:1.06rem; line-height:1.45; text-wrap:pretty; overflow-wrap:anywhere} .agent-word{opacity:0; color:#aeb5ff} .agent-word.in{opacity:1; color:inherit; transition:opacity .22s,color .9s .5s}
+.agent-note footer{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:2px 14px; margin-top:10px} .agent-phase{font-size:.86rem; opacity:.8}
+#dock .agent-history{display:inline-flex; align-items:center; gap:7px; min-height:34px; padding:4px 13px; border:1px solid rgba(255,255,255,.42); border-radius:99px; background:none; font-size:.88rem; font-weight:600} #dock :is(.agent-history,.agent-shut):hover{background:rgba(255,255,255,.17)}
+#dock .agent-shut{display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:50%; background:none} .agent-history i,.agent-shut svg{display:block; width:14px; height:14px} :is(.agent-history,.agent-shut) svg{fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
+/* The time until the note closes: OPEN_MS in agent.js. */
+.agent-drain{position:absolute; left:0; right:0; bottom:0; height:3px; background:rgba(255,255,255,.5); transform-origin:0 50%; transform:scaleX(0)} .told .agent-drain{animation:agent-drain 20s linear both} .held .agent-drain,.agent-note:has(:focus-visible) .agent-drain{animation-play-state:paused} @keyframes agent-drain{from{transform:scaleX(1)} to{transform:scaleX(0)}}
+.agent-all{display:flex; flex-direction:column; max-height:min(560px,calc(100dvh - 120px))} .agent-all>header{flex:none; display:grid; grid-template-columns:38px minmax(0,1fr) 34px; gap:0 12px; align-items:center; padding:12px 12px 12px 14px} .agent-all>header small{display:block; font-size:.82rem; line-height:1.35; opacity:.84}
+.agent-scroll{flex:0 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:4px 20px 18px; background:var(--surface); color:var(--ink)} #dock .agent-scroll:focus-visible{outline-color:var(--agent)}
+.agent-rows h3{margin:16px 0 4px; font-size:.86rem; font-weight:650; color:var(--ink-2)} .agent-rows ol{list-style:none; margin:0; padding:0} .agent-rows li{display:grid; grid-template-columns:3.3rem minmax(0,1fr); padding:10px 0; border-top:1px solid var(--line); font-size:.95rem} .agent-rows time{color:var(--muted)}
+.agent-rows p{margin:0; max-width:84ch; text-wrap:pretty; overflow-wrap:anywhere} .agent-rows small{display:block; margin-top:2px; font-size:.84rem; color:var(--muted)} .agent-rows .agent-logo{display:inline-grid; width:18px; height:18px; margin-right:6px; vertical-align:-4px; box-shadow:0 0 0 1px var(--line)}
+#agent-notes-role{margin:0; font-size:.88rem; color:var(--ink-2)} #dock.calm,#dock.calm *,#dock.calm ::before{animation:none!important; transition:none!important}
+@media (max-width:760px){.agent-pill .agent-age{display:none} .agent-note .agent-who{flex-basis:100%} .agent-note .agent-text{grid-column:2/4; grid-row:1; padding-right:6px} .agent-note .agent-shut{grid-column:3; grid-row:1} .agent-note header{padding-right:30px} .agent-scroll{padding-inline:16px}}
 /* The result (result.js). In the words of a campaign, a bar for each side, and what the statistics say. */
 #result h2{font-size:1.25rem; letter-spacing:-.01em} #result h2 span{margin-left:8px; font-size:.88rem; font-weight:400; letter-spacing:0; color:var(--muted)}
 .compare{display:grid; gap:26px; margin-top:20px}
@@ -806,6 +841,11 @@ body.local *,body.local *::before,body.local *::after{transition:none!important;
       <div id="live-group"><h3>Live now</h3><div id="live-row"></div></div>
       <div id="recorded-group"><h3>The newest first</h3><div id="recorded"></div><button id="older" hidden></button></div>
     </details></section>
+    <section id="agent-notes" hidden><details class="drawer" id="agent-notes-drawer">
+      <summary><h2 id="agent-notes-title"></h2><span class="brief" id="agent-notes-brief"></span></summary>
+      <p id="agent-notes-role"></p>
+      <div class="agent-rows" id="agent-notes-list"></div>
+    </details></section>
     <section id="pauses" hidden><details class="drawer" id="pauses-drawer">
       <summary><h2>Pauses for a Person</h2><span class="brief" id="pauses-brief"></span></summary>
       <p>A person used the Mac, and the Benchmark Campaign waited.</p>
@@ -829,6 +869,8 @@ body.local *,body.local *::before,body.local *::after{transition:none!important;
   </main>
 </div>
 <button id="toc-open" aria-expanded="false" aria-controls="toc"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h8"/></svg>Contents</button>
+<div id="dock" role="region" aria-label="The AI agent that runs this campaign" hidden></div>
+<div class="unseen" id="heard" role="status"></div>
 <div id="tipbox" popover></div>
 <div id="help" popover role="dialog" aria-label="What is this page?">
   <header><h2>What is this page?</h2><button popovertarget="help" popovertargetaction="hide">Close</button></header>
@@ -871,6 +913,7 @@ body.local *,body.local *::before,body.local *::after{transition:none!important;
 <script src="/cost.js"></script>
 <script src="/speed.js"></script>
 <script src="/result.js"></script>
+<script src="/agent.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -2044,7 +2087,7 @@ function drawQuestions(t) {
 for (const [id, only] of [['all', false], ['wrong', true]]) $(id).onclick = () => { rows.wrong = only; draw(true); };
 
 /* The contents. The address has the state of the page after #, so a click moves the page and does not change the address. */
-const wide = matchMedia('(min-width:1100px)'), PARTS = {pause: 'Pause', engine: 'Live', charts: 'Speed', mac: 'The Mac now', track: 'Phases', result: 'Result', test: 'Questions', measured: 'Measurements', recordings: 'Recordings', pauses: 'Pauses', tech: 'Technical Details', others: 'Other Campaigns'};
+const wide = matchMedia('(min-width:1100px)'), PARTS = {pause: 'Pause', engine: 'Live', charts: 'Speed', mac: 'The Mac now', track: 'Phases', result: 'Result', test: 'Questions', measured: 'Measurements', recordings: 'Recordings', 'agent-notes': 'Agent Notes', pauses: 'Pauses', tech: 'Technical Details', others: 'Other Campaigns'};
 let aim = null;  // the part that the person chose: the page can be too short to put it at the top
 const showContents = on => { $('toc').classList.toggle('shown', on); $('toc-open').setAttribute('aria-expanded', on); };
 const contents = Object.entries(PARTS).map(([id, name]) => {
@@ -2065,7 +2108,7 @@ function drawContents(t) {
   const {campaign, step} = store.data, test = testAt(t), phases = campaign ? phasesOf(campaign) : [], done = doneOf(phases);
   const speed = step && charts[1].rows(step).findLast(p => p[0] <= t && p[1] != null)?.[1], n = campaign ? recordingsOf(campaign, campaign.steps).length : 0;
   const values = {engine: !test?.of ? '' : test.done >= test.of ? `${fmt(test.of)} ${test.unit}${test.of === 1 ? '' : 's'}` : `${upper(test.unit)} ${fmt(Math.min(test.done + 1, test.of))} of ${fmt(test.of)}`, charts: speed == null ? '' : `${fmt(speed)} tokens/s`, track: `${done} of ${phases.length} done`, result: campaign?.closed ? 'Final' : 'Partial',
-    test: test ? ungraded(test) ?? `${fmt(test.right)} right, ${fmt(test.wrong)} wrong` : '', recordings: n ? `${fmt(n)} to watch` : ''};
+    test: test ? ungraded(test) ?? `${fmt(test.right)} right, ${fmt(test.wrong)} wrong` : '', recordings: n ? `${fmt(n)} to watch` : '', 'agent-notes': $('agent-notes-brief').textContent};
   for (const c of contents) { c.button.hidden = $(c.id).hidden; text(c.value, values[c.id] ?? ''); }
   text(contents.find(c => c.id === 'engine').label, clock.replay ? 'Recording' : campaign?.live ? 'Live' : 'Last test');
   text(contents.find(c => c.id === 'mac').label, clock.replay ? 'The Mac' : PARTS.mac);
@@ -2084,7 +2127,7 @@ function markContents() {  // the last part whose start is near the top, or the 
 }
 $('toc-open').onclick = e => { e.stopPropagation(); showContents(!$('toc').classList.contains('shown')); };
 document.addEventListener('click', () => showContents(false));
-addEventListener('keydown', e => { aim = null; if (e.key === 'Escape') showContents(false); });
+addEventListener('keydown', e => { aim = null; if (e.key === 'Escape') { showContents(false); agent.close(); } });
 for (const kind of ['wheel', 'touchmove']) addEventListener(kind, () => { aim = null; }, {passive: true});
 addEventListener('scroll', () => { if ($('tipbox').matches(':popover-open')) $('tipbox').hidePopover(); markContents(); }, {passive: true});
 /* The order of the page. The phases come after the live part and the charts, beside the result so far, because the band has the phase of now. When the
@@ -2120,7 +2163,7 @@ function draw(force) {
   $('mode').classList.toggle('quiet', !clock.replay && ['no_data', 'paused'].includes(data.situation?.key));
   if (!document.body.classList.contains('lost')) { text($('say'), title); drawSub(where, sub); drawModel(named); document.title = `${over ? RESULT : title} | Benchmark Campaign`; }
   text($('when'), engineTitle(t)); $('when').hidden = !$('talk').hidden;
-  rest.draw(force);
+  rest.draw(force); agent.draw(force);
   if (same) { drawn.second = second; return; }
   const count = step ? step.speed.findLastIndex(p => p[0] <= t) + step.memory.findLastIndex(p => p[0] <= t) : 0;
   const seen = step ? step.records.filter(r => r.t == null || r.t <= t).length : 0;
@@ -2270,7 +2313,7 @@ function go() {
   if (!starts) enter.leaves();
   source?.close(); source = null; calm();
   document.body.classList.remove('ended');
-  store.data = null; drawn = {}; thoughts.clear(); talk.reset(); replayed.reset(); verdict.reset();
+  store.data = null; drawn = {}; thoughts.clear(); talk.reset(); replayed.reset(); verdict.reset(); agent.reset();
   const [, kind, rest] = location.hash.match(/^#(replay|campaign)=(.+)$/) ?? [], [campaign, step] = (rest ?? '').split('/').map(decodeURIComponent);
   named = kind ? campaign : null;
   clock.replay = kind === 'replay';
@@ -2391,9 +2434,9 @@ async function look() {
   try {
     const response = await fetch(`/api/state?campaign=${encodeURIComponent(store.data.campaign.id)}`);
     if (!response.ok) return;
-    const {campaigns, campaign} = await response.json(), {data} = store;
-    if (mine !== visit || !data || JSON.stringify([campaigns, campaign]) === JSON.stringify([data.campaigns, data.campaign])) return;
-    store.apply({campaigns, campaign}); more();
+    const {campaigns, campaign, notes} = await response.json(), {data} = store;
+    if (mine !== visit || !data || JSON.stringify([campaigns, campaign, notes]) === JSON.stringify([data.campaigns, data.campaign, data.notes])) return;
+    store.apply({campaigns, campaign, notes}); more();
   } catch { /* the next look tries again */ }
 }
 addEventListener('hashchange', go);
@@ -2405,8 +2448,8 @@ setInterval(count, 500);
 setInterval(look, LOOK_MS);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colors(); draw(true); });
 $('talk-hold').onclick = () => { talk.toggle(); if (clock.replay) setPlaying(!talk.held); }; $('talk-open').onclick = talk.expand; $('talk-all').onclick = talk.whole;
-$('talk-open').prepend(icon('down')); verdict.listen();
-for (const id of ['recordings-brief', 'pauses-brief', 'tech-brief', 'others-brief']) $(id).after(icon('down'));
+$('talk-open').prepend(icon('down')); verdict.listen(); agent.listen();
+for (const id of ['recordings-brief', 'agent-notes-brief', 'pauses-brief', 'tech-brief', 'others-brief']) $(id).after(icon('down'));
 setSpeed(30); colors(); layout(); enter.listen(); go(); schedule();
 </script>
 </body>

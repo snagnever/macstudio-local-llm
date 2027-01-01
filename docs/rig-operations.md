@@ -35,6 +35,7 @@ for all.
 | `rig save [<campaign>]` | save the recordings of a campaign, or of all of them. It changes no model and no hold |
 | `rig pause [--line \| --now]` | lend the rig of the running campaign to a person ([below](#use-the-rig-during-a-campaign)) |
 | `rig resume` | give the rig back to that campaign |
+| `rig note "<text>"` | show a note of the agent on the live page ([below](#the-notes-of-the-agent)) |
 
 - `load`, `unload`, `hold` and `resume` ask before they stop a running model. `--yes` answers that question.
 - `load` and `unload` refuse to act, also with `--yes`, while a campaign holds the rig or runs, or while a model server runs that
@@ -75,6 +76,34 @@ for all.
 - **The embedding service** can be off during a campaign. If you start it, stop it before `rig resume`.
 - **A queue from before 2026-12-28 cannot pause,** and the command says so. The file `logs/STOP` of the campaign stops it after its
   line. Remove the file and start the queue again to continue.
+
+## The notes of the agent
+
+The agent that runs a campaign tells the persons on the [live page](../tools/scripts/rig-live/README.md) what happens. It works from the rig and from the
+MacBook, and the page shows the note in about 1 second:
+
+```bash
+rig note "The model does not fit in memory with a context of 128k. The test runs again with 64k."
+```
+
+- **When:** the page already shows the tests and their progress, so a note says what the page cannot know: why something happened and what comes next.
+
+  | Moment | The note says |
+  |---|---|
+  | The campaign starts, after its first queue starts | what it compares and why |
+  | A failure or a decision | what happened, and what the agent does now |
+  | A person pauses the campaign (`rig pause`) | the results so far, with the number of answers or tests behind them. They are partial, so the note names no winner |
+  | A queue ends | what it measured, and what comes next |
+  | The verdict, before `campaign.py close` | the conclusion with its main number. The pill goes away when the campaign closes |
+
+  For the results in a pause, read only the files that exist: the person uses the Mac, so run no model and no test.
+- **The text** is in English, at most 280 characters, for a person who does not know the project. Name the model or the engine, and do not write "I". Write no
+  path, no key and no name of a person: a visitor with a link reads it, and no command removes a note.
+- **The agent** is found by itself for Claude Code, Codex, Qwen Code and OpenCode, from the variable that each one sets for its commands. In another program, or when one
+  agent runs inside another, the command asks for the name: `rig note --agent <name> "<text>"`.
+- **The campaign** is the one that holds the rig, or the only one that runs. For another one, or after `rig release`: `--campaign <campaign>`. It needs a run index, so send the first note
+  after the first queue starts.
+- The notes are in `logs/notes.jsonl` of the campaign, and [the recordings](#the-recordings-of-the-campaigns) have a copy.
 
 ## The recordings of the campaigns
 
