@@ -121,6 +121,7 @@ Feito no MacBook em 01/01, fora do rig:
 ## Execution
 
 - **Order with `deepseek-1214-sushi`:** ela tem prioridade. `queue-correct.txt` pode rodar durante o download dela, se o usuário confirmar. Todo o resto espera o `rig release` dela.
+  Em 01/01, das 20:39 às 20:53, `queue-correct.txt` rodou inteira durante o download. O smoke e as etapas 2 a 4 ainda não rodaram.
 
 - **Who runs it:** uma [sessão do app do Claude na conexão SSH `macstudio`](../../AGENTS.md#long-work-on-the-rig-a-desktop-session-on-the-rig-not-a-headless-agent), no worktree `~/LocalProjects/macstudio-local-llm-splash-turbo`.
 - **Engines on the rig:** `~/.local/opt/qwen38/splash-v1.9.3-<código>`, copiados por [`deploy_splash.sh`](../../tools/bench/deploy_splash.sh). `base` e `paired` já estão lá. A versão oficial não muda.

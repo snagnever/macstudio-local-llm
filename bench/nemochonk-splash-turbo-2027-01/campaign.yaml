@@ -15,7 +15,7 @@ about: One model, NemoChonk-Nano, in two quantized packs (GSQ-RCO IQ3_XXS, about
 question: On the 40-core M4 Max, which of four changes to Splash 1.9.3 (the Neural Engine patch Splash-turbo, PR 1706, PR 1699 and the BF16 state) make NemoChonk-Nano base (effort high) faster, and how much faster is the combination of those that pass, with the packs GSQ-RCO IQ3_XXS and oQ4e?
 verdict: ''
 waiting_for: []
-next_step: Stage 1 on the rig, when deepseek-1214-sushi-2026-12 releases the rig
+next_step: The rest of stage 1 (one turn at 32K in 10 arms), when deepseek-1214-sushi-2026-12 releases the rig. The tests of the builds and the predictions ran on 2027-01-01
 models:
 - nemochonk-nano-95b-a7b
 runtimes:
