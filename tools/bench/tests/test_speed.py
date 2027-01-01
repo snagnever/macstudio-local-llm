@@ -57,3 +57,13 @@ def test_splash_cycles(tmp_path):
     assert speed.splash_cycles(path) == {"tokens_per_cycle": 2.5, "ms_per_cycle": 30.0, "accepted": 60}
     assert speed.splash_cycles(tmp_path / "none.jsonl") is None
     assert speed.splash_cycles(write(tmp_path / "e.jsonl", [{}])) is None
+
+
+def test_compare_starts(tmp_path):
+    base = [replies(tmp_path / f"b{n}.jsonl", tps) for n, tps in enumerate((80, 81, 82))]
+    cand = [replies(tmp_path / f"c{n}.jsonl", tps) for n, tps in enumerate((88, 89, 90))]
+    found = speed.compare_starts(base, cand, (32768, K))
+    assert 1.08 < found["ratio"] < 1.1 and min(found["texts_interval"] + found["starts_interval"]) > 1
+    assert len(found["pairs"]) == 16 and [len(side) for side in found["start_tps"]] == [3, 3]
+    with pytest.raises(ValueError):
+        speed.compare_starts(base, [replies(tmp_path / "d.jsonl", 90, tasks=7)] * 2, (32768, K))

@@ -1,0 +1,19 @@
+# Stage 2. Each line is 12 runs of about 1 min. Run it with --idle-min 2 --gap-s 30.
+#: cycles-gsq | NemoChonk-Nano GSQ-RCO IQ3_XXS: time of one writing step, three builds of Splash
+#: cycles-gsq gsq-1 | GSQ-RCO IQ3_XXS: time of one writing step, round 1 of 4
+cycles-gsq gsq-1 python3 scripts/cycles.py gsq 1
+#: cycles-gsq gsq-2 | GSQ-RCO IQ3_XXS: time of one writing step, round 2 of 4
+cycles-gsq gsq-2 python3 scripts/cycles.py gsq 2
+#: cycles-gsq gsq-3 | GSQ-RCO IQ3_XXS: time of one writing step, round 3 of 4
+cycles-gsq gsq-3 python3 scripts/cycles.py gsq 3
+#: cycles-gsq gsq-4 | GSQ-RCO IQ3_XXS: time of one writing step, round 4 of 4
+cycles-gsq gsq-4 python3 scripts/cycles.py gsq 4
+#: cycles-oq | NemoChonk-Nano oQ4e: time of one writing step, three builds of Splash
+#: cycles-oq oq-1 | oQ4e: time of one writing step, round 1 of 4
+cycles-oq oq-1 python3 scripts/cycles.py oq 1
+#: cycles-oq oq-2 | oQ4e: time of one writing step, round 2 of 4
+cycles-oq oq-2 python3 scripts/cycles.py oq 2
+#: cycles-oq oq-3 | oQ4e: time of one writing step, round 3 of 4
+cycles-oq oq-3 python3 scripts/cycles.py oq 3
+#: cycles-oq oq-4 | oQ4e: time of one writing step, round 4 of 4
+cycles-oq oq-4 python3 scripts/cycles.py oq 4

@@ -1,0 +1,38 @@
+# Stage 1. Nothing here is a measurement of speed. Run it with --idle-min 0 --gap-s 10.
+#: check | Does each new build of Splash give the right results on the M4 Max and its Neural Engine?
+#: check p1706 | Splash 1.9.3 with PR 1706, faster IQ3_S kernel: the tests of the source
+check p1706 bash scripts/check-engine.sh p1706
+#: check p1699 | Splash 1.9.3 with PR 1699, zeros of the MXFP4 experts skipped: the tests of the source
+check p1699 bash scripts/check-engine.sh p1699
+#: check turbo | Splash 1.9.3 with Splash-turbo, Neural Engine: the tests of the source
+check turbo bash scripts/check-engine.sh turbo
+#: check all | Splash 1.9.3 with Splash-turbo and the two PRs: the tests of the source
+check all bash scripts/check-engine.sh all
+#: smoke | Does each build of Splash load each pack and answer?
+#: smoke gsq-paired | GSQ-RCO IQ3_XXS, experts beside the attention: one turn at 32K
+smoke gsq-paired bash scripts/run-arm.sh gsq-paired smoke 1
+#: smoke gsq-p1706 | GSQ-RCO IQ3_XXS, PR 1706, faster IQ3_S kernel: one turn at 32K
+smoke gsq-p1706 bash scripts/run-arm.sh gsq-p1706 smoke 1
+#: smoke gsq-paired-st16 | GSQ-RCO IQ3_XXS, experts beside the attention, state in BF16: one turn at 32K
+smoke gsq-paired-st16 bash scripts/run-arm.sh gsq-paired-st16 smoke 1
+#: smoke gsq-turbo | GSQ-RCO IQ3_XXS, Splash-turbo, Neural Engine: one turn at 32K
+smoke gsq-turbo bash scripts/run-arm.sh gsq-turbo smoke 1
+#: smoke gsq-all | GSQ-RCO IQ3_XXS, Splash-turbo and the two PRs: one turn at 32K
+smoke gsq-all bash scripts/run-arm.sh gsq-all smoke 1
+#: smoke oq-base | oQ4e, Splash 1.9.3, no change: one turn at 32K
+smoke oq-base bash scripts/run-arm.sh oq-base smoke 1
+#: smoke oq-paired | oQ4e, experts beside the attention: one turn at 32K
+smoke oq-paired bash scripts/run-arm.sh oq-paired smoke 1
+#: smoke oq-p1699 | oQ4e, PR 1699, zeros of the MXFP4 experts skipped: one turn at 32K
+smoke oq-p1699 bash scripts/run-arm.sh oq-p1699 smoke 1
+#: smoke oq-turbo | oQ4e, Splash-turbo, Neural Engine: one turn at 32K
+smoke oq-turbo bash scripts/run-arm.sh oq-turbo smoke 1
+#: smoke oq-all | oQ4e, Splash-turbo and the two PRs: one turn at 32K
+smoke oq-all bash scripts/run-arm.sh oq-all smoke 1
+smoke gsq-cycles python3 scripts/cycles.py gsq smoke
+smoke oq-cycles python3 scripts/cycles.py oq smoke
+#: predictions | How far does each change move the predictions of NemoChonk-Nano?
+#: predictions gsq | GSQ-RCO IQ3_XXS: predictions of the next word, each change against the same build
+predictions gsq python3 scripts/predictions.py gsq
+#: predictions oq | oQ4e: predictions of the next word, each change against the same build
+predictions oq python3 scripts/predictions.py oq

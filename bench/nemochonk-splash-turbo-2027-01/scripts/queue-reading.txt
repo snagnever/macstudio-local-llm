@@ -1,0 +1,35 @@
+# Stage 3. Splash-turbo against the same build without it. Run it with --idle-min 2.
+#: reading-gsq | NemoChonk-Nano GSQ-RCO IQ3_XXS: time to read a prompt, with and without the Neural Engine
+#: reading-gsq gsq-paired-turn128-1 | GSQ-RCO IQ3_XXS, experts beside the attention: agent turn at 128K, start 1
+reading-gsq gsq-paired-turn128-1 bash scripts/run-arm.sh gsq-paired turn128 1
+#: reading-gsq gsq-paired-turn32-1 | GSQ-RCO IQ3_XXS, experts beside the attention: agent turn at 32K, start 1
+reading-gsq gsq-paired-turn32-1 bash scripts/run-arm.sh gsq-paired turn32 1
+#: reading-gsq gsq-turbo-turn128-1 | GSQ-RCO IQ3_XXS, Splash-turbo, Neural Engine: agent turn at 128K, start 1
+reading-gsq gsq-turbo-turn128-1 bash scripts/run-arm.sh gsq-turbo turn128 1
+#: reading-gsq gsq-turbo-turn32-1 | GSQ-RCO IQ3_XXS, Splash-turbo, Neural Engine: agent turn at 32K, start 1
+reading-gsq gsq-turbo-turn32-1 bash scripts/run-arm.sh gsq-turbo turn32 1
+#: reading-gsq gsq-turbo-turn128-2 | GSQ-RCO IQ3_XXS, Splash-turbo, Neural Engine: agent turn at 128K, start 2
+reading-gsq gsq-turbo-turn128-2 bash scripts/run-arm.sh gsq-turbo turn128 2
+#: reading-gsq gsq-turbo-turn32-2 | GSQ-RCO IQ3_XXS, Splash-turbo, Neural Engine: agent turn at 32K, start 2
+reading-gsq gsq-turbo-turn32-2 bash scripts/run-arm.sh gsq-turbo turn32 2
+#: reading-gsq gsq-paired-turn128-2 | GSQ-RCO IQ3_XXS, experts beside the attention: agent turn at 128K, start 2
+reading-gsq gsq-paired-turn128-2 bash scripts/run-arm.sh gsq-paired turn128 2
+#: reading-gsq gsq-paired-turn32-2 | GSQ-RCO IQ3_XXS, experts beside the attention: agent turn at 32K, start 2
+reading-gsq gsq-paired-turn32-2 bash scripts/run-arm.sh gsq-paired turn32 2
+#: reading-oq | NemoChonk-Nano oQ4e: time to read a prompt, with and without the Neural Engine
+#: reading-oq oq-paired-turn128-1 | oQ4e, experts beside the attention: agent turn at 128K, start 1
+reading-oq oq-paired-turn128-1 bash scripts/run-arm.sh oq-paired turn128 1
+#: reading-oq oq-paired-turn32-1 | oQ4e, experts beside the attention: agent turn at 32K, start 1
+reading-oq oq-paired-turn32-1 bash scripts/run-arm.sh oq-paired turn32 1
+#: reading-oq oq-turbo-turn128-1 | oQ4e, Splash-turbo, Neural Engine: agent turn at 128K, start 1
+reading-oq oq-turbo-turn128-1 bash scripts/run-arm.sh oq-turbo turn128 1
+#: reading-oq oq-turbo-turn32-1 | oQ4e, Splash-turbo, Neural Engine: agent turn at 32K, start 1
+reading-oq oq-turbo-turn32-1 bash scripts/run-arm.sh oq-turbo turn32 1
+#: reading-oq oq-turbo-turn128-2 | oQ4e, Splash-turbo, Neural Engine: agent turn at 128K, start 2
+reading-oq oq-turbo-turn128-2 bash scripts/run-arm.sh oq-turbo turn128 2
+#: reading-oq oq-turbo-turn32-2 | oQ4e, Splash-turbo, Neural Engine: agent turn at 32K, start 2
+reading-oq oq-turbo-turn32-2 bash scripts/run-arm.sh oq-turbo turn32 2
+#: reading-oq oq-paired-turn128-2 | oQ4e, experts beside the attention: agent turn at 128K, start 2
+reading-oq oq-paired-turn128-2 bash scripts/run-arm.sh oq-paired turn128 2
+#: reading-oq oq-paired-turn32-2 | oQ4e, experts beside the attention: agent turn at 32K, start 2
+reading-oq oq-paired-turn32-2 bash scripts/run-arm.sh oq-paired turn32 2
