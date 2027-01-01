@@ -88,6 +88,15 @@ Um `output digest` diferente significa que a mudança altera o texto. `paired` e
 
 Se mais de um braço passar, vale o mais rápido. Com menos de 1% entre eles, vale o que tem uma só mudança.
 
+**Etapa 4, pedida pelo usuário em 01/01, depois do resultado das etapas 2 e 3:** a velocidade de escrita de `paired` e `both`, que o filtro da etapa 2 tirou.
+
+- **Arms:** `base`, `paired` e `both`, intercalados, com 5 starts cada (números 4 a 8). `base` roda de novo, porque a comparação pede medidas do mesmo período. `floor` não roda de novo.
+- **Settings:** os mesmos da etapa 3.
+- **Rule:** a tabela da etapa 3, sem mudança, só com os starts 4 a 8. Os starts 1 a 3 de `base` não entram.
+- **Por que 5 starts:** os starts da etapa 3 variaram mais que o previsto (desvio de 1,3%). Com 3 por lado, o intervalo esperado é de ±3,0%, igual ao limite. Com 5, ele é de ±1,9%.
+- **Both verdicts:** o resumo dá o veredito da regra original, em que o filtro tira os dois motores, e o da etapa 4, com a data do pedido.
+- **Comparisons:** a campanha passa a ter quatro comparações. Um resultado perto do limite pode ser acaso.
+
 ## Limits of the test
 
 - **O primeiro start de cada motor mede o custo de cada número de linhas, e os outros reutilizam essa medida.** O Splash guarda os custos por compilação. Uma medida ruim no smoke pode pesar nos 3 starts daquele motor.
@@ -116,8 +125,9 @@ A etapa 1 verifica o que o MacBook não prova: se os motores funcionam no rig, e
 | The design: arms, settings, rule and rig time | 2027-01-01 | "pode tocar no rig, parece que ja vai estar livre", em resposta ao cartão |
 | The execution: the build of `both`, the Python packages on the MacBook, the engines on the rig, up to 4 h without the driver and the embeddings, running before `embed-anerun`, `deepseek-1214-sushi` and `muse-glimmer`, and commit, push and pull request in this repository | 2027-01-01 | as mesmas |
 | Stages 2 and 3 on the same day, with up to 2 h 30 min more without the driver, counted from the new hold, and going on if `mediaanalysisd` comes back | 2027-01-01 | "Sim", na sessão do MacBook, em resposta a "Posso pedir à sessão do rig que comece agora, com até 2 h 30 min a mais sem o driver, e que continue se o `mediaanalysisd` voltar?" |
+| Stage 4: `base`, `paired` and `both` on the 8 texts, 5 starts each, up to 3 h 15 min without the driver and the embeddings, going on with `mediaanalysisd` active, and commit and push in pull request 295 | 2027-01-01 | "Execute os testes com isso também", e depois "Sim", em resposta a "Posso começar agora no rig a medida de `base`, `paired` e `both`, com 5 inicializações de cada e até 3 h 15 min sem o driver?" |
 
-**Not approved:** `sudo`, a change of slot, a pull request or a comment in the repository of Splash, another candidate, and more than 4 h.
+**Not approved:** `sudo`, a change of slot, a pull request or a comment in the repository of Splash, another candidate, and more time on the rig than the table says.
 
 ## Execution
 
@@ -149,6 +159,12 @@ A etapa 1 verifica o que o MacBook não prova: se os motores funcionam no rig, e
 
 - **Etapa 3:** `queue-texts-4.txt` se `paired` passou, `queue-texts-2.txt` se saiu, com `--idle-min 2`. Depois, `decide.py texts`.
 
+- **Etapa 4,** e depois `decide.py extra`, que escreve `results/comparison-extra.{md,json}`. `cpu-load.sh` grava o uso de CPU durante a fila. Limite de 3 h 15 min, contado do hold:
+
+  ```bash
+  python3 tools/bench/run_queue.py --campaign bench/nemochonk-splash-kernels-2027-01 --idle-min 2 bench/nemochonk-splash-kernels-2027-01/scripts/queue-texts-extra.txt
+  ```
+
 ## Progress
 
 **2027-01-01, 01:09 to 03:20: stage 1 ran, and stages 2 and 3 did not start.**
@@ -170,3 +186,4 @@ A etapa 1 verifica o que o MacBook não prova: se os motores funcionam no rig, e
 - [x] **3. `campaign.py ready`** e a sessão no rig
 - [x] **4. Etapas 1, 2 e 3**
 - [x] **5. `results/summary.md`**, fechamento e `rig save`
+- [ ] **6. Etapa 4,** o resumo com os dois vereditos e o novo fechamento

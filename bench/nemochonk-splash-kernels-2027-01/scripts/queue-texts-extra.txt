@@ -1,0 +1,17 @@
+# Stage 4, asked by the user after the gate took `paired` and `both` out. Each block has the three builds, and no build has one place only.
+#: extra | Writing speed in 8 types of text, 3 builds of Splash, 5 starts each
+extra base-4 bash scripts/run-arm.sh base decode 4
+extra paired-4 bash scripts/run-arm.sh paired decode 4
+extra both-4 bash scripts/run-arm.sh both decode 4
+extra both-5 bash scripts/run-arm.sh both decode 5
+extra paired-5 bash scripts/run-arm.sh paired decode 5
+extra base-5 bash scripts/run-arm.sh base decode 5
+extra paired-6 bash scripts/run-arm.sh paired decode 6
+extra base-6 bash scripts/run-arm.sh base decode 6
+extra both-6 bash scripts/run-arm.sh both decode 6
+extra both-7 bash scripts/run-arm.sh both decode 7
+extra base-7 bash scripts/run-arm.sh base decode 7
+extra paired-7 bash scripts/run-arm.sh paired decode 7
+extra base-8 bash scripts/run-arm.sh base decode 8
+extra both-8 bash scripts/run-arm.sh both decode 8
+extra paired-8 bash scripts/run-arm.sh paired decode 8

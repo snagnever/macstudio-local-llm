@@ -3,6 +3,8 @@
 
 usage: decide.py gate    after stage 2: does `paired` go to the texts? Exit 0 yes, 3 no, 65 data is missing or not valid
        decide.py texts   after stage 3: the verdict of each engine, and results/comparison.{md,json}. Exit 0 or 65
+       decide.py extra   after stage 4, which the user asked for after the gate: the same rule for `paired` and `both`, and
+                         results/comparison-extra.{md,json}. Exit 0 or 65
 """
 from __future__ import annotations
 
@@ -18,7 +20,8 @@ import speed  # noqa: E402
 import stats  # noqa: E402
 
 RESULTS, LOGS = CAMPAIGN / "results", CAMPAIGN / "logs"
-GATE, LIMIT, ROWS, REPEATS, STARTS = 0.98, 1.03, (4, 8), 4, 3
+GATE, LIMIT, ROWS, REPEATS, STARTS = 0.98, 1.03, (4, 8), 4, range(1, 4)
+EXTRA_ARMS, EXTRA_STARTS = ("base", "paired", "both"), range(4, 9)
 CONTEXTS = (32768, 131072)
 RECORDED, RECORDED_BAND = 98.0, 0.02  # tok/s of the released 1.9.3 with this pack, nemochonk-speed-2026-12
 TIE = 1.01
@@ -89,8 +92,11 @@ def texts(results: Path = RESULTS, logs: Path = LOGS) -> dict:
     gate_file = results / "gate.json"
     if not gate_file.exists():
         return {"verdict": "incomplete", "problems": ["results/gate.json: run decide.py gate first"]}
-    arms = ["base", "paired", "floor", "both"] if json.loads(gate_file.read_text())["verdict"] == "pass" else ["base", "floor"]
-    files = {arm: [results / f"{arm}-decode-{n}.jsonl" for n in range(1, STARTS + 1)] for arm in arms}
+    return judge(("base", "paired", "floor", "both") if json.loads(gate_file.read_text())["verdict"] == "pass" else ("base", "floor"), STARTS, results, logs)
+
+
+def judge(arms, numbers, results: Path = RESULTS, logs: Path = LOGS) -> dict:
+    files = {arm: [results / f"{arm}-decode-{n}.jsonl" for n in numbers] for arm in arms}
     problems = [p for paths in files.values() for path in paths for p in start_problems(path)]
     if problems:
         return {"verdict": "incomplete", "problems": problems}
@@ -118,7 +124,7 @@ def page(result: dict) -> str:
 
 
 def main(argv: list[str]) -> int:
-    if argv not in (["gate"], ["texts"]):
+    if argv not in (["gate"], ["texts"], ["extra"]):
         print(__doc__, file=sys.stderr)
         return 64
     if argv == ["gate"]:
@@ -129,12 +135,12 @@ def main(argv: list[str]) -> int:
             return 65
         (RESULTS / "gate.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         return 0 if result["verdict"] == "pass" else 3
-    result = texts()
+    result, name = (texts(), "comparison") if argv == ["texts"] else (judge(EXTRA_ARMS, EXTRA_STARTS), "comparison-extra")
     if result["verdict"] == "incomplete":
         print(json.dumps(result, indent=2))
         return 65
-    (RESULTS / "comparison.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    (RESULTS / "comparison.md").write_text(page(result), encoding="utf-8")
+    (RESULTS / f"{name}.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    (RESULTS / f"{name}.md").write_text(page(result), encoding="utf-8")
     print(page(result))
     return 0
 

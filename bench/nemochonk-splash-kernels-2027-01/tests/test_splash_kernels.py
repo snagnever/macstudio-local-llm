@@ -38,7 +38,7 @@ def test_usage(args):
     assert arm(*args).returncode == 64
 
 
-@pytest.mark.parametrize("name,lines", [("smoke", 9), ("profile", 1), ("texts-4", 12), ("texts-2", 6)])
+@pytest.mark.parametrize("name,lines", [("smoke", 9), ("profile", 1), ("texts-4", 12), ("texts-2", 6), ("texts-extra", 15)])
 def test_the_queues_are_valid(name, lines):
     sys.path.insert(0, str(TOOLS))
     from queue_file import read_queue
@@ -118,6 +118,21 @@ def test_one_change_wins_a_tie(tmp_path, both, winner):
 def test_without_paired_only_floor_is_read(tmp_path):
     result = verdicts(tmp_path, {"base": 98, "floor": 98}, gate="out")
     assert list(result["arms"]) == ["floor"] and result["verdict"] == "keep the release"
+
+
+def test_the_extra_stage_reads_its_own_starts(tmp_path):
+    for engine, tps in {"base": 98, "paired": 96, "both": 103}.items():
+        write(tmp_path, engine, 1, 500)  # a start of stage 3 must not count
+        for start in decide.EXTRA_STARTS:
+            write(tmp_path, engine, start, tps * (1 + start / 2000))
+    result = decide.judge(decide.EXTRA_ARMS, decide.EXTRA_STARTS, tmp_path, tmp_path)
+    assert {a: r["verdict"] for a, r in result["arms"].items()} == {"paired": "no gain", "both": "propose the build"}
+    assert len(result["start_tps"]["base"]) == 5 and max(result["start_tps"]["base"]) < 200
+
+
+def test_the_extra_queue_writes_the_starts_that_the_rule_reads():
+    lines = [line.split()[-3::2] for line in (SCRIPTS / "queue-texts-extra.txt").read_text().splitlines() if line.startswith("extra ")]
+    assert sorted(lines) == sorted([a, str(n)] for a in decide.EXTRA_ARMS for n in decide.EXTRA_STARTS)
 
 
 def test_a_missing_start_and_a_short_reply_are_not_valid(tmp_path):
