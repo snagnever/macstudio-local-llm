@@ -18,7 +18,7 @@ import pytest
 from fakes import fake
 
 SRC = Path(__file__).resolve().parents[1] / "scripts/rig-live"
-FILES = {"server.py", "reader.py", "catalog.py", "state.py", "queue_file.py", "stats.py", "energy.py", "index.html", "format.js", "motion.js", "talk.js", "replay.js", "pause.js", "check.js", "cost.js", "speed.js", "result.js", "temml.min.js",
+FILES = {"server.py", "reader.py", "catalog.py", "state.py", "queue_file.py", "stats.py", "energy.py", "index.html", "format.js", "motion.js", "enter.js", "talk.js", "replay.js", "pause.js", "check.js", "cost.js", "speed.js", "result.js", "temml.min.js",
          "temml.LICENSE", "run-live.sh", "atkinson-next.woff2", "atkinson-next.LICENSE", "atkinson-mono.woff2", "atkinson-mono.LICENSE"}
 # `loaded` is the service in launchd. A test makes the other files: `refuse-new` refuses each version that is not the earlier one,
 # `refuse-all` refuses every version, `no-bootout` keeps the service, `bootout-error` stops it and reports an error, `slow-bootstrap`

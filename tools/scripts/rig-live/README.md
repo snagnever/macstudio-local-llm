@@ -128,7 +128,7 @@ opened there shows a warning and does not animate, but the browser still draws i
 - **The bar of a quality test** has the right answers in blue, the wrong ones in graphite and the questions with no answer with stripes. A question
   has no answer when its request failed, or when the model reached the token limit before the first text of the answer. When the test ended, the
   questions that it did not reach count there too. A gray part has no grade, or no result yet: tool-eval-bench writes its results only at its end.
-  A slow light goes over the empty part of the live bar. It is the only movement in a phase.
+  A slow light goes over the empty part of the live bar. The bar grows one time, and then the light is its only movement.
 - **"62% done"**, above the bar of the live phase, is always visible, but not in the view "Cards". It counts the questions of all the steps of the
   phase, also of the steps that did not start. A phase with no quality test counts its steps. When the live step does not say how far it is, the label has its time.
 - **A phase with measurements** has their number, and says how many failed. "1 step failed" is about the steps of a phase.
@@ -189,6 +189,15 @@ opened there shows a warning and does not animate, but the browser still draws i
     state rolls too, for example from "Reading" to "Writing".
   - The live text rolls up to a new line. A way that is longer than the box is a jump.
   - Nothing rolls when the system of the reader asks for less motion, nor on the Mac Studio.
+- **What a person opens or reaches moves too** (`enter.js`, with the styles in `index.html`):
+  - A bar of the phases, of the result or of the costs grows from its start, in 0.85 s, when a person sees it. Its number rolls from zero at the same time.
+    Each bar does it one time on a screen: new data does not repeat it, and another screen starts again.
+  - The speeds, the memory and the sensors roll from the old value to the new one. A value that changes again in less than 0.56 s, or that follows the
+    pointer, is there at once.
+  - The help, the small boxes, the drawers, the player and another screen come with a short movement. A new screen starts at its top. The contents have one
+    mark that goes to the part on the screen.
+  - Only `transform` and `opacity` change, so the browser calculates no new layout. `test_no_movement_changes_the_layout` checks the styles.
+  - Nothing of this moves with less motion, nor on the Mac Studio.
 - **Questions:** a quality test has a list of its questions: the one that the model answers now, the next one, and each answer with
   its result, tokens and time. For a coding problem the list has the name and the level of the problem. Open a question to read it,
   the answer and the grade. When the test ran with the live text, the question also has its thinking, closed until a click opens it.
@@ -582,6 +591,7 @@ speed.
 | `index.html` | the page. No build, and nothing from another server |
 | `format.js` | makes the nodes of the questions and the answers: formulas, markdown, colors and options |
 | `motion.js` | moves what is new: the squares, the digits, the words of the state and the lines of the live text |
+| `enter.js` | moves what a person opens or reaches: another screen, a drawer, the bars with their numbers, and the live values |
 | `talk.js` | shows the live text: the question, the thinking and the answer while they come |
 | `replay.js` | gets the live text of a recording in parts, and gives `talk.js` the text of each time |
 | `pause.js` | shows the pause between two tests, the pauses for a person, the parts of a test on an engine with no live progress, and "The Mac now" |
@@ -626,7 +636,7 @@ above. A test compares it.
 | Address | Answer |
 |---|---|
 | `/` | the page |
-| `/format.js`, `/motion.js`, `/talk.js`, `/replay.js`, `/pause.js`, `/check.js`, `/cost.js`, `/speed.js`, `/result.js`, `/temml.min.js` | its other scripts |
+| `/format.js`, `/motion.js`, `/enter.js`, `/talk.js`, `/replay.js`, `/pause.js`, `/check.js`, `/cost.js`, `/speed.js`, `/result.js`, `/temml.min.js` | its other scripts |
 | `/atkinson-next.woff2`, `/atkinson-mono.woff2` | its fonts. The browser keeps them for a day |
 | `/health` | `ok` |
 | `/api/events?campaign=<id>` | server-sent events: one `snapshot`, then an `update` for each change, and an `alive` with the time when nothing changes. With no `campaign`, the one that runs |
