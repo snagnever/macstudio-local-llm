@@ -194,6 +194,9 @@ It is one pause with one end. Before a new phase, the line starts only when the 
 - **Do not add `--sensors` to `with_server.py` in a queue:** it starts a second `macmon`. Use it for a run with no queue.
 - **Give each line a title** (`#: <phase> <id> | <title>`). The live page shows it in the pause, as what just finished and what comes next. An id such as
   `s128-omlx-3` tells nothing to a person with a link.
+- **Give a speed test the title `<side>: <what it measures>, start <N>`,** such as "base configuration: agent turn at 128K, start 1". The live page takes the
+  name of each side from it when it [compares the speeds](../scripts/rig-live/README.md#how-the-speed-tests-are-compared). Without it, the page writes
+  "Setup 1" and "Setup 2".
 
 ## What a run records
 

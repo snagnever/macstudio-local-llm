@@ -356,7 +356,7 @@ const outcome = (() => {
   }
 
   /* Has the campaign a result, and is it what the page shows now? A recording shows its test, and not the result. */
-  const has = c => !!c && !!(c.result || started(c).length || c.usage?.length);
+  const has = c => !!c && !!(c.result || started(c).length || c.usage?.length || speed.has(c));
   const on = () => { const c = store.data?.campaign; return !clock.replay && !!c?.closed && !c.live && has(c); };
   function waiting(c, tests, phases) {  // the tests that did not start, one line for each
     const names = new Set(tests.map(t => termIn(t.name) ?? t.name)), out = [];
@@ -375,7 +375,7 @@ const outcome = (() => {
     const c = store.data.campaign, box = $('result');
     box.hidden = !has(c) || (clock.replay && !!c.closed);
     if (box.hidden) return;
-    const phases = phasesOf(c), done = doneOf(phases), key = JSON.stringify([c.id, c.closed, c.regraded, c.result, c.comparisons, c.usage, c.technical, c.energy_price, done]);
+    const phases = phasesOf(c), done = doneOf(phases), key = JSON.stringify([c.id, c.closed, c.regraded, c.result, c.comparisons, c.usage, c.speeds, speed.has(c) && c.phases, c.technical, c.energy_price, done]);
     if (kept.key === key) return;
     if (kept.id !== c.id) Object.assign(kept, {id: c.id, test: null, deep: null});
     kept.key = key;
@@ -388,7 +388,7 @@ const outcome = (() => {
       el('h2', {}, ...(closed ? [icon('right'), 'Final Result'] : result ? ['Result'] : ['Result so far', el('span', {}, done < phases.length ? `Partial: ${done} of ${phases.length} phases done` : 'Partial: more tests can come')])),
       result ? conclusion(result) : null,
       ...(result?.tests?.length ? [inWords(c, result), result.conditions && el('p', {class: 'foot'}, result.conditions)] : closed && pairs ? glance(tests, models) : []),
-      numbers.length && (closed || result) ? head('All the numbers') : null, ...numbers, cost.versus(tests, models, c), price,
+      numbers.length && (closed || result) ? head('All the numbers') : null, ...numbers, cost.versus(tests, models, c), price, ...speed.nodes(c, tests.length > 0, pen),
       ...(closed ? [...look.nodes, tests.length ? deep(tests, models, look.points) : null] : result ? [] : waiting(c, tests, phases)),
       tests.length ? foot(c, tests, models) : null].filter(Boolean));
     back();

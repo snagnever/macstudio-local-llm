@@ -35,7 +35,7 @@ except ImportError:
     import state
 import energy  # noqa: E402
 from queue_file import BadQueue, Queue, read_queue  # noqa: E402
-from stats import mcnemar, ratios_paired, word  # noqa: E402
+from stats import difference_paired, mcnemar, ratio_runs, ratios_paired, served, turn, word  # noqa: E402
 
 LANES = 4
 LANE_MIN, LANE_ANSWER = 2000, 200  # tokens of the prompt, or of the answer. A smaller request is only counted
@@ -863,8 +863,9 @@ def campaign_of(document: dict, live: bool, folder: Path) -> dict:
         loaded = (catalog.running(document.get("campaign"), model_of(s.get("model_id")), s["server_command"]) for s in reversed(document["steps"])
                   if s.get("server_command") and model_of(s.get("model_id")) == side["model"])
         side["pack"] = next((pack for pack in loaded if pack and side["engine"] in (None, pack["engine"])), None)
+    written = result(document, folder)
     return {**{k: v for k, v in entry(document, live, folder).items() if k != "updated"}, "current": document.get("current"),
-            "result": result(document, folder), "comparisons": comparisons(folder, document), "usage": usage(folder, document),
+            "result": written, "comparisons": comparisons(folder, document), "speeds": speeds(folder, document, tuple(steps), written), "usage": usage(folder, document),
             "pauses": pauses_of(document, live), "regraded": any(regraded_of(folder, s) for s in document["steps"]),
             "energy_price": catalog.energy_price(),
             "compares": compares,
@@ -995,6 +996,212 @@ def graded(folder: Path, step: dict) -> tuple[Optional[dict], dict, Optional[str
         _answers[key] = (mark, count_of(found, len(questions_of(paths.get("questions")))), grades_of(found),
                          " and ".join(sorted(efforts)) or None, used_by(rows))
     return _answers[key][1:]
+
+
+_speeds: dict = {}
+STARTS = re.compile(r",? start \d+$")
+CONTEXT = re.compile(r", ((?:speed at )?\d+K)$")
+MEASURES = {"turn": (("turn_tps", "warm_decode_tps"), ("turn_s", "t_turno_s"), ("read_s", "cold_ttft_s")), "text": (("text_tps", None),)}
+TEXTS_MIN = 6  # types of text for an interval
+WAITING = ("pending", "planned", "interrupted")
+
+
+def side_in(title: Optional[str]) -> tuple[Optional[str], Optional[str], bool, bool]:
+    """(side, what it measures, `what` came after a colon, the title has a start) of the title of a step:
+    "base configuration: agent turn at 128K, start 1" or "Splash 1.9.2, 32K, start 1"."""
+    if not isinstance(title, str) or not title.strip():
+        return None, None, False, False
+    short = STARTS.sub("", title.strip())
+    name, colon, what = short.partition(": ")
+    size = CONTEXT.search(name)
+    name = re.sub(r" \(slot [^)]*\)", "", CONTEXT.sub("", name)).strip()
+    return name or None, what.strip() or (size and size[1]) or None, bool(colon), short != title.strip()
+
+
+def speed_in(rows: list[dict]) -> list[dict]:
+    """The speeds in the records of one start of the engine: one entry for each arm, probe and context.
+    `cache_probe.py` writes a `scenario`, and `decode_probe.py` a `record_type`."""
+    groups: dict = {}
+    for row in rows:
+        kind = "turn" if name_of(row.get("scenario")) else "text" if row.get("record_type") == "decode" else None
+        if kind:
+            context = number(row.get("context_target")) or number(row.get("context"))
+            groups.setdefault((name_of(row.get("arm")), kind, context), []).append(row)
+    found = []
+    for (arm, kind, context), own in groups.items():
+        if kind == "turn":
+            values = turn(own)
+            sizes = [n for n in (number(r.get("prompt_tokens")) for r in own if r["scenario"] == "cold" and served(r)) if n]
+            more = {"values": {key: values[field] for key, field in MEASURES["turn"] if values[field]}, "prompt": median(sizes) if sizes else None}
+        else:
+            more = {"texts": text_speeds(own)}
+        found.append({"arm": arm, "kind": kind, "context": context, **more})
+    return found
+
+
+def text_speeds(rows: list[dict]) -> dict[str, list]:
+    """{type of text: [tokens, seconds]} of decode_probe.py. An answer of less than 256 tokens does not measure a speed, and a type of
+    text needs half of its answers."""
+    texts: dict = {}
+    for row in rows:
+        tokens, seconds = number(row.get("completion_tokens")), number(row.get("decode_s"))
+        good = served(row) and tokens is not None and tokens >= 256 and seconds
+        texts.setdefault(str(row.get("task")), []).append((tokens - 1, seconds) if good else None)
+    good = {task: [v for v in values if v] for task, values in texts.items()}
+    return {task: [sum(v[0] for v in good[task]), sum(v[1] for v in good[task])] for task in texts if 2 * len(good[task]) >= len(texts[task])}
+
+
+def speed_of(folder: Path, step: dict) -> list[dict]:
+    """The result of speed_in for a step. The records of an earlier try are left out, and a quality test has none."""
+    if not number(step.get("started")):
+        return []
+    key = (folder, step["id"], step["started"], step.get("ended"))
+    if key in _speeds and step.get("ended"):
+        return _speeds[key][1]
+    paths = files_of(folder, step)
+    path = None if "answers" in paths else paths.get("records")
+    try:
+        info = path.stat() if path else None
+    except OSError:
+        info = None
+    mark = info and (path, info.st_ino, info.st_size, info.st_mtime_ns)
+    if key not in _speeds or _speeds[key][0] != mark:
+        rows = Tail(path).read()[1] if mark else []
+        _speeds[key] = (mark, speed_in([r for r in rows if (number(r.get("wall_end")) or math.inf) >= step["started"] - 1]))
+    return _speeds[key][1]
+
+
+@lru_cache(maxsize=256)
+def texts_ratio(base: tuple, cand: tuple) -> tuple[float, float, float]:
+    """The ratio of the geometric means over the same types of text, and its 95% interval."""
+    return tuple(math.exp(v) for v in difference_paired([math.log(v) for v in base], [math.log(v) for v in cand]))
+
+
+def geometric(values: list[float]) -> Optional[float]:
+    return math.exp(fmean(math.log(v) for v in values)) if values else None
+
+
+def compared_speed(base: dict, cand: dict, texts: list[str]) -> Optional[dict]:
+    """cand / base. With no interval, the ratio alone: the noise is not known."""
+    if not (base["mean"] and cand["mean"]):
+        return None
+    found = None
+    if texts:
+        if len(texts) >= TEXTS_MIN:
+            found = texts_ratio(*(tuple(side["texts"][t] for t in texts) for side in (base, cand)))
+    elif min(len(base["starts"]), len(cand["starts"])) > 1:
+        found = ratio_runs(base["starts"], cand["starts"])
+    ratio, low, high = found or (cand["mean"] / base["mean"], None, None)
+    return {"ratio": ratio, "low": low, "high": high, "reads": word(interval=found) if found else "not enough data"}
+
+
+def speeds(folder: Path, document: dict, later: tuple = (), written: Optional[dict] = None) -> list[dict]:
+    """The speed tests of each phase, one value for each start of the engine, and the ratio of each side to the first one.
+
+    Two starts of one side in a phase make a measurement: one start alone, such as a smoke, does not tell its noise. The types of
+    text are an exception, because the interval comes from the texts. `later` has the steps of the queues that did not start.
+    `written` is the result of the campaign: its sides give the order, because the page shows it beside the phases."""
+    steps = []
+    for step in [*document["steps"], *later]:
+        name, what, colon, start = side_in(step.get("title") if step.get("title") != step["id"] else None)
+        state = {"ok": None, "running": "runs", "failed": "failed"}.get(step["status"], "waits" if step["status"] in WAITING else None)
+        found = speed_of(folder, step) if state != "waits" else []
+        arms = {entry["arm"] for entry in found}
+        if found or start:  # the title of a step without records must say that it is a start
+            steps.append({"phase": step.get("phase"), "name": name if len(arms) < 2 else None, "what": what, "colon": colon, "state": state,
+                          "found": found, "arms": arms, "model": model_of(step.get("model_id"))})
+    titled: dict = {}  # {arm: its names}
+    for step in steps:
+        for arm in step["arms"] if step["name"] else ():
+            titled.setdefault(arm, set()).add(step["name"])
+    # The sides in the order of the campaign, so that the reference of two phases is the same side.
+    listed = [field(test, "sides") for test in (written or {}).get("tests") or ()]  # the service did not check the form of a test
+    order = {("name", name): i for i, name in enumerate(dict.fromkeys(name for sides in listed if isinstance(sides, dict) for name in sides))}
+    phases = []
+    for phase in dict.fromkeys(step["phase"] for step in steps):
+        own, users = [step for step in steps if step["phase"] == phase], {}
+        for step in own:
+            for arm in step["arms"] if step["name"] else ():
+                users.setdefault(step["name"], set()).add(arm)
+
+        def side(step: dict, arm: Optional[str]) -> Optional[tuple]:
+            name = step["name"]
+            if name is None and len(titled.get(arm, ())) == 1:
+                (name,) = titled[arm]
+                if sum(name in names for names in titled.values()) > 1:
+                    name = None
+            return ("name", name) if name and len(users.get(name, ())) < 2 else ("arm", arm) if step["arms"] else None
+
+        sides: dict = {}  # {side: its model}
+        groups: dict = {}  # {(probe, context): {side: {starts: [...], states: {...}}}}
+        kinds: dict = {}  # {what: the probes and contexts of its records}
+        for step in own:
+            for entry in step["found"]:
+                kinds.setdefault(step["what"], set()).add((entry["kind"], entry["context"]))
+        for step in own:
+            places = [(side(step, e["arm"]), (e["kind"], e["context"]), e) for e in step["found"]]
+            if step["state"]:  # its place comes from the other steps that measure the same thing
+                who = side(step, next(iter(step["arms"]), None))
+                places = [(who, group, None) for group in kinds.get(step["what"], ())]
+                if who and (places or step["colon"]):
+                    sides.setdefault(who, step["model"])
+            for who, group, entry in places:
+                if who is None:
+                    continue
+                sides[who] = sides.get(who) or step["model"]
+                cell = groups.setdefault(group, {}).setdefault(who, {"starts": [], "states": set()})
+                if entry and (entry.get("values") or entry.get("texts")):
+                    cell["starts"].append(entry)
+                elif step["state"]:
+                    cell["states"].add(step["state"])
+                    cell["next"] = cell.get("next", 0) + (step["state"] != "failed")
+        for who in sides:
+            order.setdefault(who, len(order))
+        names = sorted(sides, key=order.get)
+        measures = [m for (kind, context), cells in sorted(groups.items(), key=lambda g: (g[0][0] == "text", g[0][1] or 0))
+                    for m in measures_of(kind, context, [cells.get(who, {"starts": [], "states": set()}) for who in names])]
+        if measures:
+            more = {}
+            for step in own:
+                if step["colon"] and step["state"] and not any(s["what"] == step["what"] and not s["state"] for s in own):
+                    more.setdefault(step["what"], {}).setdefault(side(step, next(iter(step["arms"]), None)), set()).add(step["state"])
+            phases.append({"phase": phase, "sides": [{"name": who[1] if who[0] == "name" else None, "model": sides[who]} for who in names],
+                           "measures": measures,
+                           "more": [{"name": what, "states": [state_of(states.get(who, ())) for who in names]} for what, states in more.items()]})
+    return phases
+
+
+def state_of(states: object) -> Optional[str]:
+    return next((state for state in ("runs", "waits", "failed") if state in states), None)
+
+
+def measures_of(kind: str, context: Optional[float], cells: list[dict]) -> list[dict]:
+    """The measures of one probe at one context. Empty: it is not a measurement yet."""
+    if not any(cell["starts"] for cell in cells) or kind == "turn" and max(len(c["starts"]) + c.get("next", 0) for c in cells) < 2:
+        return []
+    found = []
+    have = [set().union(*(start["texts"] for start in cell["starts"])) for cell in cells if cell["starts"]] if kind == "text" else []
+    texts = sorted(set.intersection(*have)) if have else []
+    for key, _ in MEASURES[kind]:
+        sides = []
+        for cell in cells:
+            states = cell["states"] - ({"failed"} if cell["starts"] else set())
+            if kind == "turn":
+                starts, by_text = [s["values"][key] for s in cell["starts"] if key in s["values"]], {}
+                mean = geometric(starts)
+            else:
+                pairs = {t: [s["texts"][t] for s in cell["starts"] if t in s["texts"]] for t in texts}
+                by_text = {t: sum(p[0] for p in values) / sum(p[1] for p in values) for t, values in pairs.items() if values}
+                starts = [geometric([s["texts"][t][0] / s["texts"][t][1] for t in texts if t in s["texts"]]) for s in cell["starts"]]
+                starts, mean = [v for v in starts if v], geometric(list(by_text.values()))
+            sides.append({"starts": starts, "mean": mean, "state": state_of(states), "texts": by_text})
+        if not any(side["starts"] for side in sides):
+            continue
+        ratios = [None, *(compared_speed(sides[0], side, texts) for side in sides[1:])]
+        prompts = [s["prompt"] for cell in cells for s in cell["starts"] if s.get("prompt")]
+        found.append({"key": key, "context": context, "prompt": median(prompts) if prompts else None, "texts": len(texts) or None,
+                      "sides": [{k: side[k] for k in ("starts", "mean", "state")} for side in sides], "ratios": ratios})
+    return found
 
 
 def grades_of(records: list[dict]) -> dict:
